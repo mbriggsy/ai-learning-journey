@@ -18,7 +18,7 @@ created: 2026-10-05
 - **(map)** = taken from the reader maps and not re-opened by me.
 - **unverified** = no one opened it.
 
-*Coupled entry:* the Tier 1 entry "The live solve ranks survival at `tieTolerance` 0…" (`backlog.md:1273-1283`, map). It stays BLOCKED and untouched. This build unblocks it on paper and does not execute it.
+*Coupled entry:* the Tier 1 entry "The live solve ranks survival at `tieTolerance` 0…" (`backlog.md:1274-1284`, map). It stays BLOCKED and untouched. This build unblocks it on paper and does not execute it.
 
 ## 0. Ruled scope, not re-opened
 
@@ -130,12 +130,12 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 - `solve.ts:214-224, :385-390` (deltaSkew wording).
 - `stateTaxDisclosure.ts:152-156`: the priced-state layer reaches the hero through the tax addend; the logic is unchanged.
 - `recommendationView.ts:102` and `line 719 at b69c28483`.
-- `copy.ts:2183` comment and `:5686`.
+- `copy.ts:2183` comment and `:5690`.
 - the `recommendationView.test.ts line 596 at b69c28483` comment.
 
 The viz suppression off leave-more stays correct, because all-in is still lower-is-better.
 
-**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:5917-5918`, read), `goalPayLessTaxGloss` (`:2223`), `recDiscNiit` (`:2378-2379`), `recDiscStateTax` (`:2285-2286`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:3796-3815`) only under a "$X less" hero.
+**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:5921-5922`, read), `goalPayLessTaxGloss` (`:2223`), `recDiscNiit` (`:2378-2379`), `recDiscStateTax` (`:2285-2286`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:3800-3819`) only under a "$X less" hero.
 
 **Calibration:**
 - Add "an objective-statistic change" to the RE-MEASURE triggers at `fallback.ts:44, :58, :72` (map).

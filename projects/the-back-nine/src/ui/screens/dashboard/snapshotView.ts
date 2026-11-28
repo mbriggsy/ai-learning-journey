@@ -303,7 +303,7 @@ function investedView(draft: MemoryModelSnapshot['draft'], agedBalancesYear: num
     rows: kinds.map((k) => ({ label: k.label, value: dollars(k.value) })),
     total: { label: copy.snapshotInvestedTotal, value: dollars(total) },
     asEntered: agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
-    stopgap: copy.snapshotInvestedStopgap,
+    stopgap: (draft.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale') ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap,
   }
 }
 

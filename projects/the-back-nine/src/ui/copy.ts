@@ -2533,6 +2533,9 @@ export const copy = {
   snapshotInvestedTotal: 'Total',
   snapshotInvestedAsEntered: 'Balances as you entered them.',
   snapshotInvestedStopgap: 'B9 doesn’t count your home, debts or bank accounts yet.',
+  // …on a plan holding a home sale (U11's Caddie pre-walk: "doesn't count your home" beside a counted sale read as the
+  // house still in reserve on top of the answer).
+  snapshotInvestedStopgapSale: 'Your home isn’t counted beyond the home sale in your plan, and debts and bank accounts aren’t counted yet.',
   snapshotInvestedOpen: 'See your accounts',
   // --- Act 6 · RC16, Dashboard → Balance Sheet (plan RC16; `balanceSheetView.ts`): the invested accounts by kind. Never
   // "net worth" or liabilities (B9 holds no home, debts or bank accounts: the stopgap line says so). Every figure is one
@@ -3571,8 +3574,8 @@ export const copy = {
   homeSaleClosedYes: 'Yes, it had',
   homeSaleClosedYesNow: 'Yes, it has',
   homeSaleClosedNo: 'No, not yet',
-  homeSaleClosedHelp: 'If it had, its money is already in those balances, so the answer adds none of it and still counts the tax on its gain.',
-  homeSaleClosedHelpNow: 'If it has, its money is already in your balances, so the answer adds none of it and still counts the tax on its gain.',
+  homeSaleClosedHelp: 'If it had, the answer adds none of its money, counting only what those balances hold, and still counts the tax on its gain.',
+  homeSaleClosedHelpNow: 'If it has, the answer adds none of its money, counting only what your balances hold, and still counts the tax on its gain.',
   homeSaleSoldForLabel: 'What it would sell for, in today’s dollars',
   homeSaleSoldForHelp: 'What it would bring now, after agent fees and closing costs. The answer grows it with prices to the year it closes.',
   // R4's price paid in full (U10's review): the basis the law reads, in the dollars actually paid, never re-priced.
@@ -3584,8 +3587,9 @@ export const copy = {
   // R4: the law's joint test, §121(b)(2)(A): everyone lived in it, either of them owned it (a home only one of them lived
   // in answers no: the gloomy side, the plan's non-goals). "Owned and lived in" by everyone (U11 as built) sent a couple
   // with one name on the deed to "no" and $0 left out (U11's Caddie pre-walk, 2026-11-28).
-  homeSaleMainHomeLegend: 'Will everyone in your household have lived in it as the main home, and at least one of you owned it, for at least 2 of the 5 years before the sale?',
-  homeSaleMainHomeHelp: 'With no other main home sold in the 2 years before it. If so, part of the gain is left out of tax.',
+  homeSaleMainHomeLegend: 'For at least 2 of the 5 years before the sale, will you have owned it and lived in it as your main home?',
+  homeSaleMainHomeLegendCouple: 'For at least 2 of the 5 years before the sale, will both of you have lived in it as your main home, with at least one of you owning it?',
+  homeSaleMainHomeHelp: 'And no gain on another main home left out of tax in the 2 years before it. If so, part of this gain is left out of tax.',
   homeSaleRentedLegend:
     'Was any part of it ever rented out or used for work, such as a home office, or was it a rental or second home after 2008 before it became the main home?',
   // R14 with D7's one unknowable for a sale.
@@ -3594,7 +3598,7 @@ export const copy = {
   homeSaleKeptNone: 'With nothing kept to invest, the answer adds no money from this sale. The tax on its gain still counts.',
   // R11's state lines: the plan's one state is read for the whole plan (the plan's Scope Boundaries).
   homeSaleStateUnpriced: 'State income tax on the gain isn’t counted: the tool doesn’t work out this plan’s state yet.',
-  homeSaleOtherStateNote: 'If the home is in another state, that state’s tax on it isn’t counted.',
+  homeSaleOtherStateNote: 'If the home is in another state, that state can tax this gain too, and that tax isn’t counted, so the sale year’s tax may read low.',
   // The card (R17): a closed sale says it closed and that its gain's tax counts, never "Adds $0".
   profileRowKept: 'Kept to invest',
   profileRowClosed: 'Closed',
@@ -5501,8 +5505,8 @@ export const slots = {
   /** R17's closed sale: its money is in the balances; its tax still counts (`now`: the balances were entered this session). */
   homeSaleReadBackClosed: (year: number, now: boolean): string =>
     now
-      ? `This sale has already closed, so its money is in your account balances and the answer adds none of it. The tax on its gain still counts, in ${year}.`
-      : `This sale had closed by the time your account balances were entered, so its money is already in them and the answer adds none of it. The tax on its gain still counts, in ${year}.`,
+      ? `This sale has already closed, so the answer adds none of its money: it counts only what your account balances hold. The tax on its gain still counts, in ${year}.`
+      : `This sale had closed by the time your account balances were entered, so the answer adds none of its money: it counts only what those balances hold. The tax on its gain still counts, in ${year}.`,
   /** R11: what it brings in its year (exact where the year's dollars are today's) and the gain over what was paid; `gain`
    *  null when there is none. A closed sale (R17) speaks in the past tense. */
   homeSaleGainLine: (year: number, soldFor: string, exact: boolean, paid: string, gain: string | null, closed = false): string =>
@@ -5553,7 +5557,7 @@ export const slots = {
     `Your account balances are from ${saveYear}, after this sale’s year. If you entered them after paying the tax on this sale, they already hold that payment, and the plan counts that tax twice.`,
   /** Settings' sale line (R14; the plan's U11 step 5), the exclusion's two amounts from `homeSaleExclusion`. */
   settingsOneTimeSaleLine: (joint: string, single: string): string =>
-    `A home sale’s gain, what it sells for less what you paid, is taxed in its year as a long-term capital gain, above the part this tool leaves out for a main home: $${joint} while you’re both living and in the first year one of you is on your own, and $${single} after that. Those amounts and what you paid are fixed dollars, so as prices rise they leave out less. For a survivor the law can leave out $${joint} for a sale up to 2 years after a death, and it resets the late spouse’s half of the home to its value at that time; this tool does neither, so a survivor’s taxed gain can read high. A federal surtax on higher investment income isn’t counted here, and it could apply.`,
+    `A home sale’s gain is what it sells for less what you paid. For a main home this tool leaves part of it out of tax: $${joint} while you’re both living and in the first year one of you is on your own, and $${single} after that. The rest is taxed in the sale’s year as a long-term capital gain. Those amounts and what you paid are fixed dollars, so as prices rise they leave out less. For a survivor the law can leave out $${joint} for a sale up to 2 years after a death, and it resets the late spouse’s half of the home to its value at that time; this tool does neither, so a survivor’s taxed gain can read high. A federal surtax on higher investment income isn’t counted here, and it could apply.`,
   /** Settings' line for one sale: open, with what it keeps; closed (R17), with no amount. */
   settingsHomeSaleValue: (name: string, year: number, kept: string | null): string =>
     kept === null ? `${name}: a home sale that closed in ${year}` : `${name}: a home sale in ${year}, keeping $${kept}`,
@@ -6003,8 +6007,8 @@ export const slots = {
   /** The step card's room is the anchor year's; where a later year's middle path already pays a surcharge (a home sale's
    *  gain, a large withdrawal), the card names the first bill, the income year it looks back to, and the later years
    *  that pay one too (U11's Caddie pre-walk, 2026-11-28). */
-  irmaaStepCrossedLater: (incomeYear: number, billYear: number, surchargeFormatted: string, moreYears: number): string =>
-    `On the middle-of-the-road path, the plan’s income in ${incomeYear} runs above that step, so the Medicare bills in ${billYear}, which look back to it, carry a surcharge of about ~$${surchargeFormatted}${
+  irmaaStepCrossedLater: (incomeYear: number, incomeFormatted: string | null, billYear: number, surchargeFormatted: string, moreYears: number): string =>
+    `On the middle-of-the-road path, the plan expects ${incomeFormatted === null ? 'more' : `about ~$${incomeFormatted}`} of income in ${incomeYear}. Medicare looks back to it, so the bills in ${billYear} carry a surcharge of about ~$${surchargeFormatted} that year${
       moreYears === 0 ? '.' : moreYears === 1 ? ', and 1 later year carries one too.' : `, and ${moreYears} later years carry one too.`
     }`,
   // --- The fact-readout figure ANCHORS (aria-hidden in render — every figure also lives in a

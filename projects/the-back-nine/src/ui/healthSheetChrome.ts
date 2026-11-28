@@ -594,6 +594,9 @@ export function composeHealthSheet(
       const laterSurcharged = quotableYears(readout).filter((y) => y.yearsFromNow > medicare.yearsFromNow && roundDollar(y.irmaaSurchargeP50) > 0)
       const firstLater = laterSurcharged[0]
       const billYear = firstLater === undefined ? 0 : draft.startCalendarYear + firstLater.yearsFromNow - 1
+      // The income the bill looks back to, quoted beside the step's line above (rule 1: both ends of the gap); a row the
+      // readout doesn't carry (before its first year) is named without a figure.
+      const incomeRow = firstLater === undefined ? undefined : readout.byYear.find((y) => y.yearsFromNow === firstLater.yearsFromNow - irmaa.value.magiLookbackYears)
       facts.push({
         id: 'step',
         eyebrow: copy.healthFactStep,
@@ -612,6 +615,7 @@ export function composeHealthSheet(
             : [
                 slots.irmaaStepCrossedLater(
                   billYear - irmaa.value.magiLookbackYears,
+                  incomeRow === undefined ? null : formatDollar(incomeRow.irmaaMagiP50),
                   billYear,
                   formatDollar(firstLater.irmaaSurchargeP50),
                   laterSurcharged.length - 1,

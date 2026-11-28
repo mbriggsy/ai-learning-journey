@@ -376,6 +376,6 @@ export function taxAllocationView(d: ScenarioDraft, picked: TaxBucketId | null, 
     picked: shown?.id ?? null,
     list: shown === null ? null : { title: slots.taxAllocListTitle(shown.name, shown.accounts.length), rows: shown.accounts },
     total: money(all),
-    notes: [agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear), copy.snapshotInvestedStopgap],
+    notes: [agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear), (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale') ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap],
   }
 }

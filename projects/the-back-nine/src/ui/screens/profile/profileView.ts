@@ -720,7 +720,7 @@ export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefi
     add: readOnly ? null : { label: copy.profileAddAccount, items: accountAddItems('net-worth') },
     notes: [
       agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
-      copy.snapshotInvestedStopgap,
+      (d.oneTimeInflows ?? []).some((i) => i.kind === 'homeSale') ? copy.snapshotInvestedStopgapSale : copy.snapshotInvestedStopgap,
     ],
   }
 }

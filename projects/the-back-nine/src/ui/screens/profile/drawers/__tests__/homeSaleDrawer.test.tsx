@@ -83,7 +83,7 @@ describe('the drawer: add, edit, delete (R1, R4)', () => {
     type(box(dialog, copy.homeSaleSoldForLabel), '900000')
     type(box(dialog, copy.homeSalePaidLabel), '300000')
     type(box(dialog, copy.homeSaleKeptLabel), '400000')
-    pickIn(dialog, copy.homeSaleMainHomeLegend, copy.profileYes)
+    pickIn(dialog, copy.homeSaleMainHomeLegendCouple, copy.profileYes)
     pickIn(dialog, copy.homeSaleRentedLegend, copy.profileNo)
     save(dialog)
     const items = model.getSnapshot().draft.oneTimeInflows!
@@ -114,7 +114,7 @@ describe('the drawer: add, edit, delete (R1, R4)', () => {
     refusal(copy.errOneTimePaidRequired)
     type(box(dialog, copy.homeSalePaidLabel), '300000')
     refusal(copy.errOneTimeMainHomeRequired)
-    pickIn(dialog, copy.homeSaleMainHomeLegend, copy.profileNo)
+    pickIn(dialog, copy.homeSaleMainHomeLegendCouple, copy.profileNo)
     refusal(copy.errOneTimeRentedRequired)
     expect(model.getSnapshot().draft.oneTimeInflows, 'nothing written').toBeUndefined()
     // The price paid is the dollars actually paid, never re-priced (U10's review: R4's full basis wording).

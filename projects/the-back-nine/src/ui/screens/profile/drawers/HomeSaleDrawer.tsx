@@ -184,7 +184,7 @@ export function HomeSaleDrawer({
         </Fact>
         <Fact stamp="inflow.mainHome">
           <ChoiceGroup<YesNo>
-            legend={copy.homeSaleMainHomeLegend}
+            legend={opened.people.length >= 2 ? copy.homeSaleMainHomeLegendCouple : copy.homeSaleMainHomeLegend}
             description={copy.homeSaleMainHomeHelp}
             name="home-sale-main-home"
             items={[

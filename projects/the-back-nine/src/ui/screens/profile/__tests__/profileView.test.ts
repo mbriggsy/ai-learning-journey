@@ -145,6 +145,10 @@ describe('Net Worth', () => {
   it('the stopgap line, word for word (the inherited IRA’s left when its drawer landed, U13)', () => {
     const v = netWorthView(retired, undefined, false)
     expect(v.notes.slice(1)).toEqual(['B9 doesn’t count your home, debts or bank accounts yet.'])
+    // A plan holding a home sale counts its kept money, so the home is no reserve on top (U11's Caddie pre-walk).
+    expect(netWorthView(DEV_SEEDS.homesale, undefined, false).notes.slice(1)).toEqual([
+      'Your home isn’t counted beyond the home sale in your plan, and debts and bank accounts aren’t counted yet.',
+    ])
   })
 
   it('aged balances name the year they were entered', () => {

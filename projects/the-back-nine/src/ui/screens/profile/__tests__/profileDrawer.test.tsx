@@ -103,6 +103,11 @@ describe('dismiss', () => {
     const { model, recompute } = profileStore(DEV_SEEDS.retired)
     const before = model.getSnapshot().draft
     const dialog = openSs(model)
+    // Base UI lands the opening focus on the title a microtask and a frame after the drawer opens (FloatingFocusManager's
+    // enqueueFocus). Under jsdom that microtask waits for this test's first await, by which time the field and then the
+    // ask hold focus, so the frame takes it back to the title; a slow runner let it land before the Keep check (CI run
+    // 46195776688). Let it settle first, as a person's first frame does.
+    await waitFor(() => expect(within(dialog).getByRole('heading', { name: 'Alex’s Social Security' })).toHaveFocus())
     const field = within(dialog).getByLabelText(copy.ssAmountLabel)
     type(field, '2,600', true)
     // Typed text not yet committed holds the leave guard (RC13b): a browser Back blurs nothing, so it must ask first.

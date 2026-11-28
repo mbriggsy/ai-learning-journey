@@ -316,6 +316,14 @@ even when one exists; the plain `/` route is the Unlock check.
 
 ## The unit test suite
 
+- **(b9-4, 11-28) A Base UI drawer or dialog takes focus back to its opening target a frame after any await, if the test
+  moved focus inside it first.** `FloatingFocusManager` queues the opening focus in a microtask, then a frame
+  (`enqueueFocus`); its `hadFocusInside` read happens in that microtask, which jsdom runs only at the test's first `await`.
+  A test that opens, focuses a field or an ask synchronously, then awaits and checks focus inside races the frame: CI run
+  46195776688 found the drawer's title holding focus instead of "Keep editing" (first red in 30 suite runs; a 50 ms pause
+  before the check reproduces it every time). Before moving focus inside a just-opened drawer, `await waitFor(...)` its
+  opening target's focus (`profileDrawer.test.tsx`'s dismiss arm). Not a product bug: in a browser the microtask runs
+  before any input can.
 - **(b9-6, 11-28) `pnpm vitest run $(grep -l … )` with a grep that matches nothing runs the WHOLE suite** (no file
   argument means every file: 291 files, 200 s, beside whatever else is running). Check the list is non-empty first, or
   name the files by hand.

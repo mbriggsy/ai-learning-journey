@@ -10,18 +10,26 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildCandidateParams } from '@engine/dateSearch'
+import { homeSaleExclusion } from '@engine/constants/tax'
+import { homeSaleTaxableGain } from '@engine/homeSale'
+import { cumulativePriceIndex } from '@engine/priceIndex'
 import { validateParams } from '@engine/simulate'
-import type { OneTimeInflow, SimulationParams } from '@shared/model'
+import type { OneTimeHomeSale, OneTimeInflow, SimulationParams } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { fieldErrorText } from '../fieldErrors'
 import { buildDateInput, buildSpineParams, missingRequiredFacts, oneTimeYearRange } from '../intakeMap'
 import {
+  buildHomeSale,
   buildOneTimeInflow,
+  homeSaleFormFrom,
+  homeSaleReadBack,
   oneTimeInflowFormFrom,
+  type HomeSaleForm,
   type OneTimeInflowContext,
   type OneTimeInflowForm,
 } from '../oneTimeInflow'
+import { nominalDeflator } from '../priceFrame'
 
 const retired: ScenarioDraft = DEV_SEEDS.retired
 const RANGE = oneTimeYearRange(retired)
@@ -199,8 +207,8 @@ describe('the params the engine runs (KTD2, KTD12)', () => {
     expect(validateParams(params)).toBeNull()
   })
 
-  it('a home sale never runs as a tax-free gift: its params throw until gap 5’s U10 builds them (U7, insight 147)', () => {
-    const sale: OneTimeInflow = {
+  it('a home sale never runs as a tax-free gift: its params carry the figures its gain is taxed from, and no heir (U10, insight 147)', () => {
+    const sale: OneTimeHomeSale = {
       id: 'sale-a',
       kind: 'homeSale',
       name: 'Selling the house',
@@ -211,7 +219,16 @@ describe('the params the engine runs (KTD2, KTD12)', () => {
       mainHome: true,
     }
     expect(missingRequiredFacts(withItems(retired, [BOTH, sale])), '[setup] nothing else blocks the run').toEqual([])
-    expect(() => buildSpineParams(withItems(retired, [BOTH, sale]))).toThrow(`a home sale ("Selling the house") has no params before gap 5's U10`)
+    const params = buildSpineParams(withItems(retired, [BOTH, sale]))!
+    expect(params.overlay!.oneTimeInflows).toEqual([
+      { year: BOTH.year, cashReal: 200_000 },
+      {
+        year: sale.year,
+        cashReal: 300_000,
+        homeSale: { soldForReal: 900_000, paidDollars: 300_000, excludable: true, deflator: cumulativePriceIndex(sale.year) },
+      },
+    ])
+    expect(validateParams(params)).toBeNull()
   })
 
   it('a plan with no item builds params with no new key, on both routes', () => {
@@ -232,5 +249,236 @@ describe('the params the engine runs (KTD2, KTD12)', () => {
     expect(params.overlay!.taxEnabled).toBe(true)
     expect(params.overlay!.oneTimeInflows).toEqual([{ year: BOTH.year, cashReal: 200_000 }])
     expect(validateParams(params)).toBeNull()
+  })
+})
+
+// ---------------------------------------------------------------------------
+// A home sale (gap 5's U10; R4, R8, R17; KTD4, KTD6)
+// ---------------------------------------------------------------------------
+
+const SALE: OneTimeHomeSale = {
+  id: 'sale-a',
+  kind: 'homeSale',
+  name: 'Selling the house',
+  year: retired.startCalendarYear + 5,
+  amountReal: 300_000,
+  soldForReal: 900_000,
+  paidDollars: 300_000,
+  mainHome: true,
+}
+const saleForm: HomeSaleForm = {
+  name: 'Selling the house',
+  year: retired.startCalendarYear + 5,
+  arrivedBySave: undefined,
+  soldForReal: 900_000,
+  paidDollars: 300_000,
+  amountReal: 300_000,
+  mainHome: true,
+  rentedOrDepreciated: false,
+}
+const saleRefusal = (form: HomeSaleForm, ctx: OneTimeInflowContext = CTX) => {
+  const r = buildHomeSale(form, ctx, 'sale-new')
+  if (r.ok) throw new Error('expected a refusal')
+  return { field: r.field, words: fieldErrorText(r.message) }
+}
+
+describe('a home sale’s form and its one decision tree (R4)', () => {
+  it('a sale round-trips through the form unchanged, and an edit keeps its id', () => {
+    expect(buildHomeSale(homeSaleFormFrom(SALE), CTX, SALE.id)).toEqual({ ok: true, item: SALE })
+    const edited = buildHomeSale({ ...homeSaleFormFrom(SALE), soldForReal: 950_000 }, CTX, SALE.id)
+    expect(edited).toEqual({ ok: true, item: { ...SALE, soldForReal: 950_000 } })
+    // $0 kept and $0 paid are answers, not blanks.
+    expect(buildHomeSale({ ...saleForm, amountReal: 0, paidDollars: 0 }, CTX, 's').ok).toBe(true)
+    // A home that was not the main home is saved as answered.
+    const notMain = buildHomeSale({ ...saleForm, mainHome: false }, CTX, 's')
+    expect(notMain.ok && notMain.item.mainHome).toBe(false)
+  })
+
+  it.each<[string, Partial<HomeSaleForm>, string, string]>([
+    ['a blank name', { name: ' ' }, 'name', 'Still need a name for it.'],
+    ['no year', { year: undefined }, 'year', 'Still need the year it closes.'],
+    ['a year one past the plan’s last', { year: 2081 }, 'year', 'The year it closes is one from 2026 to 2080, the years this plan covers.'],
+    ['no sold-for figure', { soldForReal: undefined }, 'soldForReal', 'Still need what the home would sell for.'],
+    ['a $0 sold-for figure', { soldForReal: 0 }, 'soldForReal', 'What the home would sell for is more than $0. To leave the sale out, delete it instead.'],
+    [
+      'no paid figure',
+      { paidDollars: undefined },
+      'paidDollars',
+      'Still need what you paid for the home, plus buying costs and improvements, less any tax credits or rolled-over gain on it.',
+    ],
+    ['no kept figure', { amountReal: undefined }, 'amountReal', 'Still need how much of the money you’d keep to invest.'],
+    ['kept above sold-for', { amountReal: 900_001 }, 'amountReal', 'What you’d keep can’t be more than the $900,000 the home would sell for.'],
+    [
+      'the main-home question unanswered (never a yes)',
+      { mainHome: undefined },
+      'mainHome',
+      'Still need whether it will have been the main home of everyone in your household for at least 2 of the 5 years before the sale.',
+    ],
+    ['the rented-or-depreciated question unanswered', { rentedOrDepreciated: undefined }, 'rentedOrDepreciated', 'Still need whether any part of the home was ever rented out or used for work.'],
+    [
+      'a yes to rented out or depreciated',
+      { rentedOrDepreciated: true },
+      'rentedOrDepreciated',
+      'This tool can’t work out the tax on this sale yet. Part of the gain on a home that was ever rented out, had wear and tear written off on a tax return (a home office counts), or was a rental or second home after 2008 before it became the main home is taxed in ways these questions can’t capture.',
+    ],
+  ])('%s is refused in words, under its own field', (_, change, field, words) => {
+    expect(saleRefusal({ ...saleForm, ...change })).toEqual({ field, words })
+  })
+
+  it('with an age unknown, a year before the first is named from the first year alone, in the sale’s words', () => {
+    const noLast = { ...CTX, range: { first: 2026, last: undefined } }
+    expect(saleRefusal({ ...saleForm, year: 2025 }, noLast)).toEqual({ field: 'year', words: 'The year it closes is 2026 or later, from this plan’s first year on.' })
+  })
+
+  it('kept equal to what it sells for is allowed', () => {
+    expect(buildHomeSale({ ...saleForm, amountReal: 900_000 }, CTX, 's').ok).toBe(true)
+  })
+})
+
+describe('R17 for a home sale: dated in or before the save year, an arrived sale is saved closed', () => {
+  const saved2028: OneTimeInflowContext = { ...CTX, saveYear: 2028 }
+  const inYear: HomeSaleForm = { ...saleForm, year: 2028 }
+
+  it('unanswered, it is still needed, in the tense of the balances on screen', () => {
+    expect(saleRefusal(inYear, saved2028)).toEqual({ field: 'arrivedBySave', words: 'Still need whether the sale had already closed when you entered your account balances.' })
+    expect(saleRefusal(inYear, { ...saved2028, balancesNow: true })).toEqual({ field: 'arrivedBySave', words: 'Still need whether this sale has already closed.' })
+  })
+
+  it('"had already closed": saved closed, its kept money $0, its gain’s figures kept (its tax still counts), with no kept answer asked', () => {
+    const r = buildHomeSale({ ...inYear, arrivedBySave: true, amountReal: undefined }, saved2028, 'sale-a')
+    expect(r).toEqual({ ok: true, item: { ...SALE, year: 2028, amountReal: 0, closed: true } })
+    // A kept figure left over from before the answer is not saved: the money is in the balances already.
+    const leftover = buildHomeSale({ ...inYear, arrivedBySave: true, amountReal: 300_000 }, saved2028, 'sale-a')
+    expect(leftover.ok && leftover.item.amountReal).toBe(0)
+  })
+
+  it('reopening a closed sale shows it closed, its kept question blank, and it round-trips unchanged', () => {
+    const closed: OneTimeHomeSale = { ...SALE, year: 2028, amountReal: 0, closed: true }
+    const form = homeSaleFormFrom(closed)
+    expect(form).toMatchObject({ arrivedBySave: true, amountReal: undefined, soldForReal: 900_000, paidDollars: 300_000, mainHome: true })
+    expect(buildHomeSale(form, saved2028, closed.id)).toEqual({ ok: true, item: closed })
+    // Saved two years on, it stays closed on an edit that keeps its year (R15 flags it; nothing is asked again).
+    expect(buildHomeSale(form, { ...CTX, saveYear: 2030 }, closed.id)).toEqual({ ok: true, item: closed })
+  })
+
+  it('"not yet closed": saved open with its kept figure; the answer is never saved and an open sale never seeds it', () => {
+    const r = buildHomeSale({ ...inYear, arrivedBySave: false }, saved2028, 'sale-a')
+    expect(r).toEqual({ ok: true, item: { ...SALE, year: 2028 } })
+    expect(r.ok && 'closed' in r.item).toBe(false)
+    expect(homeSaleFormFrom({ ...SALE, year: 2028 }).arrivedBySave).toBeUndefined()
+  })
+
+  it('a sale dated after the save year is never asked and never closed', () => {
+    expect(buildHomeSale({ ...saleForm, year: 2029 }, saved2028, 's').ok, 'not asked').toBe(true)
+    const r = buildHomeSale({ ...saleForm, year: 2029, arrivedBySave: true }, saved2028, 's')
+    expect(r.ok && 'closed' in r.item).toBe(false)
+    expect(r.ok && r.item.amountReal).toBe(300_000)
+  })
+
+  // The U10 review (wf_efe2d165-3c0): a sale dated BEFORE the save year is asked too (a gift is not), so the gate's "open
+  // it on the Income page and say it had closed" is a door that exists.
+  it('a sale dated before the save year is asked; answered closed, it saves `closed` with $0 kept and keeps its gain’s figures', () => {
+    const before: HomeSaleForm = { ...saleForm, year: 2027 }
+    expect(saleRefusal(before, saved2028)).toEqual({ field: 'arrivedBySave', words: 'Still need whether the sale had already closed when you entered your account balances.' })
+    expect(buildHomeSale({ ...before, arrivedBySave: true }, saved2028, 'sale-a')).toEqual({ ok: true, item: { ...SALE, year: 2027, amountReal: 0, closed: true } })
+    expect(buildHomeSale({ ...before, arrivedBySave: false }, saved2028, 'sale-a')).toEqual({ ok: true, item: { ...SALE, year: 2027 } })
+    // A gift dated before the save year keeps today's rule: not asked.
+    expect(buildOneTimeInflow({ ...filled, year: 2027 }, saved2028, 'g').ok).toBe(true)
+  })
+})
+
+describe('a home sale re-judged against the live draft (KTD11)', () => {
+  it('a sale whose year fell outside the plan’s years is re-asked under its own label; the seed carries no problem', () => {
+    expect(missingRequiredFacts(DEV_SEEDS.homesale)).toEqual([])
+    expect(missingRequiredFacts(withItems(retired, [{ ...SALE, year: 2025 }]))).toEqual([{ labelKey: 'oneTimeSaleYearLabel', kind: 'absent' }])
+  })
+})
+
+describe('a home sale’s params: the deflator and the excludable flag (KTD4, KTD6)', () => {
+  const saleAt = (id: string, year: number, mainHome = true): OneTimeHomeSale => ({ ...SALE, id, year, mainHome })
+  const flags = (items: readonly OneTimeInflow[]) =>
+    buildSpineParams(withItems(retired, items))!.overlay!.oneTimeInflows!.map((p) => p.homeSale?.excludable)
+
+  it('the deflator is `nominalDeflator(startCalendarYear, t)` per sale, exactly `cumulativePriceIndex` on this anchor-year build', () => {
+    const items = [saleAt('a', 2026), saleAt('b', 2031), saleAt('c', 2040)]
+    const got = buildSpineParams(withItems(retired, items))!.overlay!.oneTimeInflows!.map((p) => p.homeSale!.deflator)
+    expect(got).toEqual(items.map((s) => nominalDeflator(retired.startCalendarYear, s.year - retired.startCalendarYear)))
+    expect(got).toEqual(items.map((s) => cumulativePriceIndex(s.year)))
+    expect(got[0]).toBe(1)
+    expect(got[2]).toBeGreaterThan(got[1]!)
+  })
+
+  it('two main-home sales two calendar years apart: the later is not excludable; three apart: both are; the same year: neither', () => {
+    expect(flags([saleAt('a', 2030), saleAt('b', 2032)])).toEqual([true, false])
+    expect(flags([saleAt('b', 2032), saleAt('a', 2030)]), 'list order does not matter').toEqual([false, true])
+    expect(flags([saleAt('a', 2030), saleAt('b', 2033)])).toEqual([true, true])
+    expect(flags([saleAt('a', 2030), saleAt('b', 2030)])).toEqual([false, false])
+  })
+
+  it('a home that was not the main home is not excludable, and does not take the exclusion from a main home sold beside it', () => {
+    expect(flags([saleAt('a', 2030, false)])).toEqual([false])
+    expect(flags([saleAt('a', 2030, false), saleAt('b', 2031)])).toEqual([false, true])
+  })
+
+  it('a gift carries no `homeSale` key; a closed sale carries its gain’s figures and $0 cash', () => {
+    const closed: OneTimeHomeSale = { ...SALE, amountReal: 0, closed: true }
+    const [gift, sale] = buildSpineParams(withItems(retired, [BOTH, closed]))!.overlay!.oneTimeInflows!
+    expect('homeSale' in gift!).toBe(false)
+    expect(sale).toEqual({ year: SALE.year, cashReal: 0, homeSale: { soldForReal: 900_000, paidDollars: 300_000, excludable: true, deflator: cumulativePriceIndex(SALE.year) } })
+  })
+
+  it('the `homesale` seed builds params the engine accepts, its sale excludable, in North Carolina', () => {
+    const params = buildSpineParams(DEV_SEEDS.homesale)!
+    expect(validateParams(params)).toBeNull()
+    expect(params.overlay!.retirementState).toBe('NC')
+    const item = DEV_SEEDS.homesale.oneTimeInflows![0]!
+    expect(params.overlay!.oneTimeInflows).toEqual([
+      { year: item.year, cashReal: 450_000, homeSale: { soldForReal: 1_100_000, paidDollars: 250_000, excludable: true, deflator: cumulativePriceIndex(item.year) } },
+    ])
+  })
+})
+
+describe('a home sale read back through the engine’s own rule (R11, insight 081)', () => {
+  const sale = DEV_SEEDS.homesale.oneTimeInflows![0]! as OneTimeHomeSale
+  const d = DEV_SEEDS.homesale
+  const t = sale.year - d.startCalendarYear
+  const deflator = cumulativePriceIndex(sale.year)
+  const { single, joint } = homeSaleExclusion.value
+
+  it('the `homesale` seed: the couple’s case and the survivor’s, each by hand from the figures (Pub 523’s worksheet) and each the engine’s', () => {
+    const r = homeSaleReadBack(d, sale)
+    const whole = 1_100_000 - 250_000 / deflator
+    expect(r.year).toBe(sale.year)
+    expect(r.deflator).toBe(deflator)
+    expect(r.excludable).toBe(true)
+    expect(r.gain.wholeGainReal).toBeCloseTo(whole, 6)
+    expect(r.gain.excludedReal).toBeCloseTo(joint / deflator, 6)
+    expect(r.gain.taxedReal).toBeCloseTo(whole - joint / deflator, 6)
+    expect(r.survivorGain!.taxedReal).toBeCloseTo(whole - single / deflator, 6)
+    // The seed's gain is above the couple's amount, so both the federal slice and North Carolina's channel price.
+    expect(r.gain.taxedReal).toBeGreaterThan(0)
+    // Each case IS the engine's helper on the engine's own paths: both living, the first year after a death, and a
+    // survivor whose partner's last year living was two years before the sale.
+    const input = buildSpineParams(d)!.overlay!.oneTimeInflows![0]!.homeSale!
+    expect(r.gain).toEqual(homeSaleTaxableGain(input, t, [t + 5, t + 9]))
+    expect(r.gain).toEqual(homeSaleTaxableGain(input, t, [t, t + 9]))
+    expect(r.survivorGain).toEqual(homeSaleTaxableGain(input, t, [t - 1, t + 9]))
+  })
+
+  it('the survivor’s case only where a path can reach it: no path has anyone not living in year 0, so sale years 0 and 1 show none on a couple’s plan, and year 2 can', () => {
+    const at = (offset: number) => homeSaleReadBack(d, { ...sale, year: d.startCalendarYear + offset })
+    expect(at(0).survivorGain).toBeUndefined()
+    expect(at(1).survivorGain).toBeUndefined()
+    expect(at(2).survivorGain).toBeDefined()
+    expect(at(2).survivorGain!.taxedReal).toBeGreaterThan(at(2).gain.taxedReal)
+  })
+
+  it('the survivor’s case is left out when it reads the same: a sale that leaves nothing out, a gain the smaller amount covers, a one-person plan', () => {
+    expect(homeSaleReadBack(d, { ...sale, mainHome: false }).survivorGain).toBeUndefined()
+    expect(homeSaleReadBack(d, { ...sale, soldForReal: 400_000 }).survivorGain).toBeUndefined()
+    const one = { ...d, people: [d.people[0]!] } as unknown as ScenarioDraft // the read-back reads a one-person plan by its people
+    const r = homeSaleReadBack(one, sale)
+    expect(r.survivorGain).toBeUndefined()
+    expect(r.gain.excludedReal).toBeCloseTo(single / deflator, 6)
   })
 })

@@ -17,10 +17,28 @@
  *
  * The year the balances were saved (R17) is the caller's too: the persisted plan's `savedAt` year, or the plan's first
  * year on a plan never saved. Intake reads no clock.
+ *
+ * A HOME SALE (the plan's U10; R4, R8, R17; KTD4, KTD6) has its own form and tree beside the gift's, and its params carry
+ * the figures its gain is taxed from: what it sells for (today's dollars), what was paid (its own dollars), the deflator
+ * for its year (`nominalDeflator`, the household-figure frame) and whether any of the gain may be left out (KTD6's
+ * two-year rule over the list, decided here and handed to the engine). The drawer's read-back calls the engine's own
+ * `homeSaleTaxableGain` on those same figures, so the words can never compute the gain differently from the run
+ * (insight 081).
  */
 import type { CatalogMessage, CopyKey } from '@ui/copy'
-import type { InheritedLeftTo, OneTimeGift, OneTimeInflow, OneTimeInflowParams } from '@shared/model'
+import { homeSaleTaxableGain, type HomeSaleGain } from '@engine/homeSale'
+import type {
+  HomeSaleGainInput,
+  InheritedLeftTo,
+  OneTimeGift,
+  OneTimeHomeSale,
+  OneTimeInflow,
+  OneTimeInflowKind,
+  OneTimeInflowParams,
+} from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { formatMoney } from './moneyFormat'
+import { nominalDeflator } from './priceFrame'
 
 /** The calendar years an item can fall in: the plan's first year through its last horizon year, both inclusive. `last`
  *  is undefined while a person's age is unknown: the horizon reads the youngest age, and the household's own missing
@@ -70,14 +88,27 @@ export function oneTimeInflowFormFrom(item: OneTimeGift | undefined, couple: boo
   }
 }
 
-/** Is R17's question asked of this year: the item is dated in the year the balances were last saved. */
+/** Is R17's question asked of a GIFT dated this year: it is dated in the year the balances were last saved. */
 export const asksArrivedBySave = (year: number | undefined, saveYear: number): boolean => year === saveYear
+
+/** Is R17's question asked of a HOME SALE dated this year: any year in or before the one the balances were last saved
+ *  (the U10 review, wf_efe2d165-3c0). A sale dated before the save may have closed before it, and saying so is how its
+ *  money counts once while its tax still counts: the gate points there and never says to delete a sale, which would drop
+ *  a tax still owed and take it off the two-year rule's list. A year after the save year is never asked. */
+export const asksSaleClosedBySave = (year: number | undefined, saveYear: number): boolean => year !== undefined && year <= saveYear
 
 /** The words a year outside the range takes, naming the range (the first year alone while the last is unknown). */
 function yearRangeMessage(range: OneTimeYearRange): CatalogMessage {
   return range.last === undefined
     ? { messageKey: 'errOneTimeYearFrom', params: { limitFormatted: String(range.first) } }
     : { messageKey: 'errOneTimeYearRange', params: { firstYear: String(range.first), lastYear: String(range.last) } }
+}
+
+/** …and a home sale's, in its own name for its year ("the year it closes"). */
+function saleYearRangeMessage(range: OneTimeYearRange): CatalogMessage {
+  return range.last === undefined
+    ? { messageKey: 'errOneTimeSaleYearFrom', params: { limitFormatted: String(range.first) } }
+    : { messageKey: 'errOneTimeSaleYearRange', params: { firstYear: String(range.first), lastYear: String(range.last) } }
 }
 
 /** Is a year inside the plan's years: the one range rule the tree, the problems and the drawer's read-back share. */
@@ -133,21 +164,26 @@ export interface OneTimeInflowProblem {
   readonly kind: 'absent'
 }
 
+/** The year an item is re-asked by, named for its kind (an exhaustive record, insight 147: a new kind fails to compile
+ *  here rather than borrow another's words). */
+const YEAR_PROBLEM: Readonly<Record<OneTimeInflowKind, OneTimeInflowProblem>> = {
+  gift: { labelKey: 'oneTimeYearLabel', kind: 'absent' },
+  homeSale: { labelKey: 'oneTimeSaleYearLabel', kind: 'absent' },
+}
+
 /** What stands between a stored item and a run, judged against the live draft's year range: empty when the engine can
  *  run it. The year is the one fact another card can move out from under it (a birth year moved in Family moves the
- *  last horizon year), and the engine refuses a year outside the range by name. */
+ *  last horizon year), and the engine refuses a year outside the range by name. A home sale's other answers can't go
+ *  stale: each is the household's own, saved only once the sale's tree accepted it (`buildHomeSale`). */
 export function oneTimeInflowProblems(item: OneTimeInflow, range: OneTimeYearRange): readonly OneTimeInflowProblem[] {
-  return inRange(item.year, range) ? [] : [{ labelKey: 'oneTimeYearLabel', kind: 'absent' }]
+  return inRange(item.year, range) ? [] : [YEAR_PROBLEM[item.kind]]
 }
 
 /** One item as the engine runs it (KTD12): its calendar year, its amount as the cash that joins the taxable account,
- *  and, only for a couple's item that is one person's, the heir and who it goes to if that person has died first.
- *  Called only on a draft with no missing fact (`buildParams`' gate), so the year is in range.
- *
- *  Exhaustive over the kind (insight 147), so no kind runs as another. A home sale THROWS until the plan's U10 gives it
- *  params (its gain's figures, the deflator and the excludable flag, which the engine taxes from U9): run as a gift it
- *  would count the kept money with no tax on the gain, the rosy reading. No writer creates a home sale before U10's
- *  seed and U11's drawer, so the throw is unreachable from the app; it stands so nothing calm can stand there. */
+ *  and, only for a couple's item that is one person's, the heir and who it goes to if that person has died first; for
+ *  a home sale, the figures its gain is taxed from ({@link homeSaleGainInput}). Called only on a draft with no missing
+ *  fact (`buildParams`' gate), so the year is in range. Exhaustive over the kind (insight 147), so no kind runs as
+ *  another: a home sale never runs as a tax-free gift. */
 export function oneTimeInflowParams(d: ScenarioDraft, item: OneTimeInflow): OneTimeInflowParams {
   switch (item.kind) {
     case 'gift':
@@ -159,10 +195,181 @@ export function oneTimeInflowParams(d: ScenarioDraft, item: OneTimeInflow): OneT
           : {}),
       }
     case 'homeSale':
-      throw new Error(`oneTimeInflowParams: a home sale ("${item.name}") has no params before gap 5's U10; never run it as a tax-free gift`)
+      // A home is the household's: no heir fields (KTD10). A closed sale's kept money is $0 (R17); its tax still counts.
+      return { year: item.year, cashReal: item.amountReal, homeSale: homeSaleGainInput(d, item) }
     default: {
       const _exhaustive: never = item
       return _exhaustive
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// A home sale (the plan's U10)
+// ---------------------------------------------------------------------------
+
+/**
+ * KTD6's two-year rule, on whole calendar years and read gloomily: a sale's gain may be left out only when the household
+ * said it was the main home AND no OTHER main-home sale in the list falls in the same calendar year or the 2 before it
+ * (the federal and Pennsylvania rules, §121(b)(3) and 61 Pa. Code §103.13(h)). Same year counts on purpose: the household
+ * gives the year, never the date, so neither of two same-year sales is known to be the first, and both lose it (the
+ * gloomy side; a household selling two main homes in one year is the far edge). Any earlier main-home sale counts, even
+ * one that itself could not leave anything out (the plan's wording; the law would let it through, so this is gloomy too).
+ * Another sale is told apart by its id, so an edited sale never counts against its own saved self.
+ */
+export function homeSaleExcludable(item: OneTimeHomeSale, list: readonly OneTimeInflow[]): boolean {
+  if (!item.mainHome) return false
+  return !list.some((other) => other.id !== item.id && other.kind === 'homeSale' && other.mainHome && item.year - other.year >= 0 && item.year - other.year <= 2)
+}
+
+/** The figures a sale's gain is taxed from, as the engine and the read-back both read them (KTD4): what it sells for in
+ *  today's dollars, what was paid in its own dollars, the excludable flag over the draft's list ({@link homeSaleExcludable};
+ *  the item itself need not be in it yet, so a drawer can read back a sale before it is saved) and the household-figure
+ *  deflator for its year, `nominalDeflator(startCalendarYear, t)`: exactly `cumulativePriceIndex` for a plan built in
+ *  or before the price index's anchor year (`priceFrame.ts`'s header, test-pinned). The year must be in the plan's
+ *  years (the deflator refuses a year before its first). */
+export function homeSaleGainInput(d: ScenarioDraft, item: OneTimeHomeSale): HomeSaleGainInput {
+  return {
+    soldForReal: item.soldForReal,
+    paidDollars: item.paidDollars,
+    excludable: homeSaleExcludable(item, d.oneTimeInflows ?? []),
+    deflator: nominalDeflator(d.startCalendarYear, item.year - d.startCalendarYear),
+  }
+}
+
+/** A sale's gain read back for the drawer (R11), from the engine's own rule (`homeSaleTaxableGain`), never a second
+ *  formula. In today's dollars; `deflator` turns any figure into the sale year's dollars (× it). */
+export interface HomeSaleReadBack {
+  readonly year: number
+  readonly deflator: number
+  /** Whether any of the gain may be left out (KTD6). */
+  readonly excludable: boolean
+  /** While both are living, and in the first year after a death (a one-person plan's only case). */
+  readonly gain: HomeSaleGain
+  /** A couple's survivor in any later year, PRESENT only when a path can reach it (the sale in sim year 2 or later) and it
+   *  differs from {@link gain} (a smaller amount left out): never on a one-person plan, a sale that leaves nothing out, or
+   *  a gain the smaller amount still covers. */
+  readonly survivorGain?: HomeSaleGain
+}
+
+/** The earliest sim year a sampled path can have a person not living: `sampleDeathYearOffset` (`src/engine/longevity.ts`)
+ *  returns a first year not living of at least 1 (everyone is living in year 0). The engine exports no name for it. */
+const EARLIEST_FIRST_YEAR_NOT_LIVING = 1
+
+/**
+ * The read-back of one sale (R11; KTD6's table). The engine's paths are spoken as two cases: both living (each person's
+ * first year not living after the sale year), and, for a couple, a survivor whose partner's last year living was two or
+ * more years before the sale (the first not-living year the year before it), which takes the smaller amount. The first
+ * year after a death takes the joint amount, so it reads as the couple's case. The survivor's case is read only for a
+ * sale year some path can reach it in: its partner's first year not living, `t − 1`, is no earlier than
+ * {@link EARLIEST_FIRST_YEAR_NOT_LIVING}, so not before sim year 2 (U10's review, wf_efe2d165-3c0: in years 0 and 1 every
+ * path leaves out the joint amount, and naming a smaller one would be a case no path runs).
+ */
+export function homeSaleReadBack(d: ScenarioDraft, item: OneTimeHomeSale): HomeSaleReadBack {
+  const input = homeSaleGainInput(d, item)
+  const t = item.year - d.startCalendarYear
+  const couple = d.people.length > 1
+  const gain = homeSaleTaxableGain(input, t, couple ? [t + 1, t + 1] : [t + 1])
+  const survivorReachable = couple && t - 1 >= EARLIEST_FIRST_YEAR_NOT_LIVING
+  const survivor = survivorReachable ? homeSaleTaxableGain(input, t, [t - 1, t + 1]) : undefined
+  return {
+    year: item.year,
+    deflator: input.deflator,
+    excludable: input.excludable,
+    gain,
+    ...(survivor !== undefined && survivor.taxedReal !== gain.taxedReal ? { survivorGain: survivor } : {}),
+  }
+}
+
+/** The form a home sale is entered through (R4, R17). `arrivedBySave` is R17's answer for a sale: had it closed by the
+ *  time the balances were saved. A saved sale seeds it only when it was saved closed; a sale saved open is asked again on
+ *  every edit dated in or before the save year (the gift's rule, over a sale's wider years). `rentedOrDepreciated` is R4's
+ *  last question: a saved sale answered no (a yes is refused, never saved), so a saved sale seeds `false`. */
+export interface HomeSaleForm {
+  readonly name: string | undefined
+  readonly year: number | undefined
+  readonly arrivedBySave: boolean | undefined
+  /** What it would sell for today after agent fees and closing costs, in today's dollars. */
+  readonly soldForReal: number | undefined
+  /** The basis the law reads, in the dollars it was paid in (R4): what was paid, plus buying costs and improvements, less
+   *  any home energy tax credit claimed, insurance money for damage (or a casualty loss deducted) not spent on repairs,
+   *  and any gain rolled into it from a home sold before May 1997. */
+  readonly paidDollars: number | undefined
+  /** What is kept to invest, in today's dollars. Not asked of a closed sale (its money is in the balances). */
+  readonly amountReal: number | undefined
+  readonly mainHome: boolean | undefined
+  readonly rentedOrDepreciated: boolean | undefined
+}
+
+/** The field each of a sale's refusals belongs to. */
+export type HomeSaleField = 'name' | 'year' | 'arrivedBySave' | 'soldForReal' | 'paidDollars' | 'amountReal' | 'mainHome' | 'rentedOrDepreciated'
+
+/** The form a saved home sale seeds (absent: a new, empty form). A closed sale seeds its R17 answer and a blank kept
+ *  figure (its $0 is not an answer to "how much would you keep": answering not closed asks it afresh, the plan's U11). */
+export function homeSaleFormFrom(item: OneTimeHomeSale | undefined): HomeSaleForm {
+  const closed = item?.closed === true
+  return {
+    name: item?.name,
+    year: item?.year,
+    arrivedBySave: closed ? true : undefined,
+    soldForReal: item?.soldForReal,
+    paidDollars: item?.paidDollars,
+    amountReal: item === undefined || closed ? undefined : item.amountReal,
+    mainHome: item?.mainHome,
+    rentedOrDepreciated: item === undefined ? undefined : false,
+  }
+}
+
+/**
+ * Build the saved home sale, or the first thing that blocks it, in the drawer's field order (R4, R17): a name; a year
+ * inside the plan's years; for a year in or before the save year ({@link asksSaleClosedBySave}), whether the sale had
+ * closed by then (a yes saves it `closed`, its kept money $0, its gain's figures kept: the tax still counts); what it
+ * would sell for, above $0; what was paid ($0 allowed); unless closed, what is kept, from $0 to what it sells for; whether
+ * it was the main home (never defaulted: a yes leaves part of the gain out); and whether it was ever rented out or
+ * depreciated (a yes is refused: the tool can't price that sale yet). A year after the save year is never closed.
+ */
+export function buildHomeSale(
+  form: HomeSaleForm,
+  ctx: OneTimeInflowContext,
+  id: string,
+):
+  | { readonly ok: true; readonly item: OneTimeHomeSale }
+  | { readonly ok: false; readonly field: HomeSaleField; readonly message: CatalogMessage } {
+  const refuse = (field: HomeSaleField, message: CatalogMessage) => ({ ok: false, field, message }) as const
+  const key = (messageKey: CopyKey): CatalogMessage => ({ messageKey })
+  const name = form.name?.trim() ?? ''
+  if (name === '') return refuse('name', key('errOneTimeNameRequired'))
+  if (form.year === undefined) return refuse('year', key('errOneTimeSaleYearRequired'))
+  if (!inRange(form.year, ctx.range)) return refuse('year', saleYearRangeMessage(ctx.range))
+  const asked = asksSaleClosedBySave(form.year, ctx.saveYear)
+  if (asked && form.arrivedBySave === undefined) {
+    return refuse('arrivedBySave', key(ctx.balancesNow === true ? 'errOneTimeClosedRequiredNow' : 'errOneTimeClosedRequired'))
+  }
+  const closed = asked && form.arrivedBySave === true
+  if (form.soldForReal === undefined) return refuse('soldForReal', key('errOneTimeSoldForRequired'))
+  if (!(form.soldForReal > 0)) return refuse('soldForReal', key('errOneTimeSoldForZero'))
+  if (form.paidDollars === undefined || !(form.paidDollars >= 0)) return refuse('paidDollars', key('errOneTimePaidRequired'))
+  if (!closed) {
+    if (form.amountReal === undefined || !(form.amountReal >= 0)) return refuse('amountReal', key('errOneTimeKeptRequired'))
+    if (form.amountReal > form.soldForReal) {
+      return refuse('amountReal', { messageKey: 'errOneTimeKeptAboveSoldFor', params: { limitFormatted: formatMoney(form.soldForReal) } })
+    }
+  }
+  if (form.mainHome === undefined) return refuse('mainHome', key('errOneTimeMainHomeRequired'))
+  if (form.rentedOrDepreciated === undefined) return refuse('rentedOrDepreciated', key('errOneTimeRentedRequired'))
+  if (form.rentedOrDepreciated) return refuse('rentedOrDepreciated', key('errOneTimeRentedYes'))
+  return {
+    ok: true,
+    item: {
+      id,
+      kind: 'homeSale',
+      name,
+      year: form.year,
+      amountReal: closed ? 0 : form.amountReal!,
+      soldForReal: form.soldForReal,
+      paidDollars: form.paidDollars,
+      mainHome: form.mainHome,
+      ...(closed ? { closed: true as const } : {}),
+    },
   }
 }

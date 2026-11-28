@@ -55,7 +55,7 @@ import { workingYearLeftOverMoved } from '@intake/workingYearLeftOver'
 import type { ScenarioDraft } from '../memoryModel'
 import { CURRENT_APP_DEFAULT_VERSION, appDefaultEraFor } from '@shared/appDefaults'
 import type { PricedState } from '@engine/constants/stateTax'
-import type { HealthcareVintageV3, CurrentScenario, StateTaxVintageV3 } from '@shared/model'
+import type { HealthcareVintageV3, CurrentScenario, OneTimeInflow, StateTaxVintageV3 } from '@shared/model'
 import {
   ENGINE_PRICING_LEDGER,
   FIRST_UNAMBIGUOUS_SAVE_DAY,
@@ -1467,8 +1467,8 @@ describe('gap 5’s R15 — one-time money dated in or before the year the balan
 
   it('balances saved two years on flag an item dated the year before (firm) and one dated that year (in the year); a later one is not flagged', () => {
     const saved = juneOf(Y0 + 2)
-    expect(flags(savedWith(DEV_SEEDS.dateinherit, Y0 + 1, saved))).toEqual([{ index: 0, id: 'gift-estate', year: Y0 + 1, inSaveYear: false }])
-    expect(flags(savedWith(DEV_SEEDS.dateinherit, Y0 + 2, saved))).toEqual([{ index: 0, id: 'gift-estate', year: Y0 + 2, inSaveYear: true }])
+    expect(flags(savedWith(DEV_SEEDS.dateinherit, Y0 + 1, saved))).toEqual([{ index: 0, id: 'gift-estate', year: Y0 + 1, inSaveYear: false, flag: 'gift' }])
+    expect(flags(savedWith(DEV_SEEDS.dateinherit, Y0 + 2, saved))).toEqual([{ index: 0, id: 'gift-estate', year: Y0 + 2, inSaveYear: true, flag: 'gift' }])
     expect(flags(savedWith(DEV_SEEDS.dateinherit, Y0 + 3, saved))).toEqual([])
   })
 
@@ -1477,7 +1477,7 @@ describe('gap 5’s R15 — one-time money dated in or before the year the balan
   })
 
   it('the same plan re-saved in the item’s own year flags it (the save stamp moves on every save)', () => {
-    expect(flags(savedWith(DEV_SEEDS.dateinherit, Y0 + 1, juneOf(Y0 + 1)))).toEqual([{ index: 0, id: 'gift-estate', year: Y0 + 1, inSaveYear: true }])
+    expect(flags(savedWith(DEV_SEEDS.dateinherit, Y0 + 1, juneOf(Y0 + 1)))).toEqual([{ index: 0, id: 'gift-estate', year: Y0 + 1, inSaveYear: true, flag: 'gift' }])
   })
 
   it('a spine-route plan flags exactly as a date-route one does', () => {
@@ -1489,7 +1489,7 @@ describe('gap 5’s R15 — one-time money dated in or before the year the balan
 
   it('with no save stamp it keys on the plan’s first year', () => {
     const start = DEV_SEEDS.dateinherit.startCalendarYear
-    expect(flags(savedWith(DEV_SEEDS.dateinherit, start, undefined))).toEqual([{ index: 0, id: 'gift-estate', year: start, inSaveYear: true }])
+    expect(flags(savedWith(DEV_SEEDS.dateinherit, start, undefined))).toEqual([{ index: 0, id: 'gift-estate', year: start, inSaveYear: true, flag: 'gift' }])
     expect(flags(savedWith(DEV_SEEDS.dateinherit, start + 1, undefined))).toEqual([])
   })
 
@@ -1500,5 +1500,52 @@ describe('gap 5’s R15 — one-time money dated in or before the year the balan
     expect(quiet.anyStale, '[control] nothing else on this save is stale').toBe(false)
     expect(flagged.anyStale).toBe(true)
     expect(flagged.rulesMoved).toBe(false)
+  })
+
+  // Gap 5's U10 and its review (wf_efe2d165-3c0): a home sale's flag kind. With money kept, `sale-open` in or before the
+  // save year; counting $0 kept (saved closed, or open with $0 kept), `sale-tax` only BEFORE it (the tax on a year's gain
+  // is paid after that year ends, so in the save year nothing counts twice and no line shows).
+  type SaleState = 'open' | 'open-zero' | 'closed'
+  const savedWithSale = (itemYear: number, savedAt: number, state: SaleState): CurrentScenario => {
+    const sale: OneTimeInflow = {
+      id: 'sale-home',
+      kind: 'homeSale',
+      name: 'Selling the house',
+      year: itemYear,
+      amountReal: state === 'open' ? 300_000 : 0,
+      soldForReal: 900_000,
+      paidDollars: 300_000,
+      mainHome: true,
+      ...(state === 'closed' ? { closed: true as const } : {}),
+    }
+    const r = scenarioFromDraft({ ...DEV_SEEDS.retired, oneTimeInflows: [sale] })
+    if (!r.ready) throw new Error('the sale fixture should be save-ready')
+    return { ...r.scenario, savedAt }
+  }
+  const saleFlag = (year: number, inSaveYear: boolean, flag: 'sale-open' | 'sale-tax') => [{ index: 0, id: 'sale-home', year, inSaveYear, flag }]
+
+  it('a sale with money kept is `sale-open` in and before the save year; after it, nothing', () => {
+    const saved = juneOf(Y0 + 2)
+    expect(flags(savedWithSale(Y0 + 2, saved, 'open'))).toEqual(saleFlag(Y0 + 2, true, 'sale-open'))
+    expect(flags(savedWithSale(Y0 + 1, saved, 'open'))).toEqual(saleFlag(Y0 + 1, false, 'sale-open'))
+    expect(flags(savedWithSale(Y0 + 3, saved, 'open'))).toEqual([])
+  })
+
+  it('a sale counting $0 kept (closed, or open with $0 kept) is `sale-tax` before the save year and quiet in it', () => {
+    const saved = juneOf(Y0 + 2)
+    for (const state of ['closed', 'open-zero'] as const) {
+      expect(flags(savedWithSale(Y0 + 1, saved, state)), state).toEqual(saleFlag(Y0 + 1, false, 'sale-tax'))
+      expect(flags(savedWithSale(Y0 + 2, saved, state)), state).toEqual([])
+    }
+  })
+
+  it('anyStale counts exactly the lines shown: a flagged sale is worth a look (never a rule that moved); a save-year $0-kept sale is quiet', () => {
+    const saved = juneOf(Y0 + 2)
+    const flagged = deriveStaleness(savedWithSale(Y0 + 1, saved, 'closed'), TODAY, ACA_PRICED, ANSWERS_FRESH)
+    expect(flagged.anyStale).toBe(true)
+    expect(flagged.rulesMoved).toBe(false)
+    for (const state of ['closed', 'open-zero'] as const) {
+      expect(deriveStaleness(savedWithSale(Y0 + 2, saved, state), TODAY, ACA_PRICED, ANSWERS_FRESH).anyStale, state).toBe(false)
+    }
   })
 })

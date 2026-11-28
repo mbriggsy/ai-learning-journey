@@ -13,9 +13,9 @@
  * here is stored, stamped, or later displayed as "confirmed on DATE" — a reflexive tap must
  * not be laundered into a freshness claim (R19).
  */
-import type { CurrentScenario } from '@shared/model'
+import type { CurrentScenario, OneTimeInflow } from '@shared/model'
 import { KIND_TO_BUCKET, type KindBucket } from '@intake/intakeMap'
-import { balancesSaveYear, type StalenessReport } from '@store/staleness'
+import { balancesSaveYear, type OneTimeFlagKind, type StalenessReport } from '@store/staleness'
 import type { PricingFamily } from '@engine/pricingVersion'
 import { copy, slots, type CopyKey } from './copy'
 import { notePartsText, type GateDoor, type NoteParts } from './noteParts'
@@ -38,6 +38,20 @@ function joinFamilies(families: readonly PricingFamily[]): string {
 }
 
 const formatDollar = (v: number): string => Math.round(v).toLocaleString('en-US')
+
+/** R15's line at the gate for each flag kind (gap 5's U10 and its review, wf_efe2d165-3c0; `OneTimeFlagKind` in
+ *  `src/store/staleness.ts` says what each means). Exhaustive (insight 147). A home sale's lines never say to delete it:
+ *  that would drop a tax still owed and take it off the list the two-year rule reads, both rosy. */
+const ONE_TIME_GATE_LINE: Readonly<
+  Record<OneTimeFlagKind, (item: OneTimeInflow, saveYear: number, inSaveYear: boolean) => string>
+> = {
+  gift: (item, saveYear, inSaveYear) => slots.stalenessOneTimeLine(item.name, formatDollar(item.amountReal), item.year, saveYear, inSaveYear),
+  'sale-open': (item, saveYear, inSaveYear) =>
+    inSaveYear
+      ? slots.stalenessSaleOpenInYearLine(item.name, formatDollar(item.amountReal), item.year)
+      : slots.stalenessSaleOpenBeforeLine(item.name, formatDollar(item.amountReal), item.year, saveYear),
+  'sale-tax': (item, saveYear) => slots.stalenessOneTimeClosedLine(item.name, item.year, saveYear),
+}
 
 export interface ReentryRow {
   /** The row's label (already-resolved copy — bucket name or the person's own name). */
@@ -361,15 +375,15 @@ export function composeReentry(
     seenBoundaryYears.add(line.endCalendarYear)
     noteLines.push(slots.stalenessBudgetLine(line.endCalendarYear))
   }
-  // Gap 5's U4 (R15): one line per inheritance or gift dated in or before the year the balances were saved, beside the
-  // budget re-confirms (an input re-confirm, counted in `anyStale` by the report). Named with its amount and year, so two
-  // items never read alike; an identical sentence is said once (the notes key by their text).
+  // Gap 5's U4 (R15): one line per flagged item dated in or before the year the balances were saved, beside the budget
+  // re-confirms (an input re-confirm, counted in `anyStale` by the report), in its flag kind's words (U10). Named with its
+  // year (and its amount where it counts money), so two items never read alike; an identical sentence is said once.
   const saveYear = balancesSaveYear(scenario)
   const seenOneTime = new Set<string>()
   for (const flagged of report.oneTimeMoney.atOrBeforeSave) {
     const item = scenario.oneTimeInflows?.[flagged.index]
     if (item === undefined) continue
-    const line = slots.stalenessOneTimeLine(item.name, formatDollar(item.amountReal), item.year, saveYear, flagged.inSaveYear)
+    const line = ONE_TIME_GATE_LINE[flagged.flag](item, saveYear, flagged.inSaveYear)
     if (seenOneTime.has(line)) continue
     seenOneTime.add(line)
     noteLines.push(line)

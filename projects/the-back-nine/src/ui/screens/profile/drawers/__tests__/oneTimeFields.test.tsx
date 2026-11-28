@@ -244,6 +244,67 @@ describe('the read-back (R11) and the save-year flag (R15, R17)', () => {
     expect(lines).toContain(slots.stalenessOneTimeLine('Gift from Dad', '30,000', Y + 2, Y + 2, true))
     expect(lines.filter((l) => typeof l === 'string' && l.includes('“Mom’s estate”'))).toHaveLength(1)
   })
+
+  // Gap 5's U10 and its review (wf_efe2d165-3c0): a home sale's gate line never says to delete it (that would drop a tax
+  // still owed and take it off the two-year rule's list), and never quotes "$0" as counting twice.
+  describe('a home sale at the re-entry gate', () => {
+    type SaleState = 'open' | 'open-zero' | 'closed'
+    const gate = (year: number, state: SaleState) => {
+      const sale: OneTimeInflow = {
+        id: 's1',
+        kind: 'homeSale',
+        name: 'Selling the house',
+        year,
+        amountReal: state === 'open' ? 450_000 : 0,
+        soldForReal: 900_000,
+        paidDollars: 300_000,
+        mainHome: true,
+        ...(state === 'closed' ? { closed: true as const } : {}),
+      }
+      const draft = withGifts(RETIRED, [sale])
+      const r = scenarioFromDraft(draft)
+      if (!r.ready) throw new Error('[test setup] the draft must be save-ready')
+      const scenario = { ...r.scenario, savedAt: dayIn(Y + 2) }
+      const report = deriveStaleness(scenario, dayIn(Y + 2), exposureForDraft(draft), { costStale: false, leftOverStale: false })
+      const all = composeReentry(scenario, report, { costStale: null, leftOverStale: null, typedBelow: null }).noteLines
+      const lines = all.filter((l): l is string => typeof l === 'string' && l.includes('“Selling the house”'))
+      for (const l of lines) {
+        expect(l).not.toMatch(/delete/i)
+        expect(l).not.toContain('$0')
+      }
+      return { lines, anyStale: report.anyStale }
+    }
+
+    it('open with money kept, dated in the save year: "say it had closed" words, counted', () => {
+      expect(gate(Y + 2, 'open')).toEqual({ lines: [slots.stalenessSaleOpenInYearLine('Selling the house', '450,000', Y + 2)], anyStale: true })
+    })
+
+    it('open with money kept, dated before the save year: the same advice, naming the save year', () => {
+      expect(gate(Y + 1, 'open')).toEqual({ lines: [slots.stalenessSaleOpenBeforeLine('Selling the house', '450,000', Y + 1, Y + 2)], anyStale: true })
+    })
+
+    it('counting $0 kept (open or closed) in the save year: no line, and nothing counted', () => {
+      expect(gate(Y + 2, 'open-zero')).toEqual({ lines: [], anyStale: false })
+      expect(gate(Y + 2, 'closed')).toEqual({ lines: [], anyStale: false })
+    })
+
+    it('counting $0 kept (open or closed) before the save year: the tax words, counted', () => {
+      const tax = { lines: [slots.stalenessOneTimeClosedLine('Selling the house', Y + 1, Y + 2)], anyStale: true }
+      expect(gate(Y + 1, 'open-zero')).toEqual(tax)
+      expect(gate(Y + 1, 'closed')).toEqual(tax)
+    })
+
+    it('a gift’s lines are unchanged beside a sale', () => {
+      const draft = withGifts(RETIRED, [gift({ year: Y + 1 }), { id: 's1', kind: 'homeSale', name: 'Selling the house', year: Y + 1, amountReal: 450_000, soldForReal: 900_000, paidDollars: 300_000, mainHome: true }])
+      const r = scenarioFromDraft(draft)
+      if (!r.ready) throw new Error('[test setup] the draft must be save-ready')
+      const scenario = { ...r.scenario, savedAt: dayIn(Y + 2) }
+      const report = deriveStaleness(scenario, dayIn(Y + 2), exposureForDraft(draft), { costStale: false, leftOverStale: false })
+      const lines = composeReentry(scenario, report, { costStale: null, leftOverStale: null, typedBelow: null }).noteLines
+      expect(lines).toContain(slots.stalenessOneTimeLine('Mom’s estate', '200,000', Y + 1, Y + 2, false))
+      expect(lines).toContain(slots.stalenessSaleOpenBeforeLine('Selling the house', '450,000', Y + 1, Y + 2))
+    })
+  })
 })
 
 describe('Blueprint (R13) and the Add menus', () => {

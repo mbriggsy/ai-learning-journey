@@ -910,6 +910,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     errRothStartPast: slots.errRothStartPast('2026'),
     errOneTimeYearRange: slots.errOneTimeYearRange('2026', '2088'),
     errOneTimeYearFrom: slots.errOneTimeYearFrom('2026'),
+    // Gap 5's U10: a home sale's kept money above what it sells for, that figure named.
+    errOneTimeKeptAboveSoldFor: slots.errOneTimeKeptAboveSoldFor('1,100,000'),
+    // …and its year, in the sale's own words ("the year it closes"; the U10 review).
+    errOneTimeSaleYearRange: slots.errOneTimeSaleYearRange('2026', '2088'),
+    errOneTimeSaleYearFrom: slots.errOneTimeSaleYearFrom('2026'),
     // Gap 5's U4: the inheritance or gift drawer, card and gate, every arm that carries words of its own.
     oneTimeYearHelp: slots.oneTimeYearHelp(2026, 2080),
     oneTimeArrivedLegend: slots.oneTimeArrivedLegend(2026),
@@ -921,6 +926,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     oneTimeFlagBefore: slots.oneTimeFlagBefore(2028),
     oneTimeFlagInYear: slots.oneTimeFlagInYear(2028),
     stalenessOneTimeLine: slots.stalenessOneTimeLine('Mom’s estate', '250,000', 2027, 2028, false),
+    // Gap 5's U10 (and its review): a home sale at the gate, of its tax when it counts $0 kept, else "say it had closed".
+    stalenessOneTimeClosedLine: slots.stalenessOneTimeClosedLine('Selling the house', 2027, 2028),
+    stalenessSaleOpenInYearLine: slots.stalenessSaleOpenInYearLine('Selling the house', '450,000', 2028),
+    stalenessSaleOpenBeforeLine: slots.stalenessSaleOpenBeforeLine('Selling the house', '450,000', 2027, 2028),
     // P3·U12 — the AssumptionPanel's market disclosure figures (read from productionMarket
     // at render; the % strings arrive pre-formatted — the templates stay numeral-free).
     assumptionMarketStocks: slots.assumptionMarketStocks('5%', '18%'),
@@ -1632,6 +1641,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.errRothStartPast(S),
       slots.errOneTimeYearRange(S, S),
       slots.errOneTimeYearFrom(S),
+      slots.errOneTimeKeptAboveSoldFor(S),
+      slots.errOneTimeSaleYearRange(S, S),
+      slots.errOneTimeSaleYearFrom(S),
       slots.budgetMedicalExceedsTotal(S, S),
       slots.oopExceedsSpend(S, S),
     ]) {
@@ -2740,7 +2752,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   // 2026-09-08 — THE rec* SCOPE CANARY. copyGuard's scopes are prefix ALLOWLISTS, so a NEW `rec*` key
   // lands in NEITHER scope silently — the hole that left the RecommendationViz aria sentence outside
   // require-hedge until it was renamed `recDeltaVizAria`. `/^rec(?!over)/` is the net: a bare `/^rec/`
-  // would sweep the 16 `recovery*`/`recover*` intake keys (copy.ts:959-972, :1021-1038), which are correctly
+  // would sweep the 16 `recovery*`/`recover*` intake keys (copy.ts:980-993, :1042-1059), which are correctly
   // unscoped. The two allowlists are SPLIT because the surfaces differ: an unscoped FLAT key rides only
   // the three universal gates (the `entries` loops at the top of this file — superlative and free-numeral
   // are verdict-scoped); an unscoped SLOT rides the four voice gates (survival-claim included) + catastrophe (the SLOT_RENDER loop

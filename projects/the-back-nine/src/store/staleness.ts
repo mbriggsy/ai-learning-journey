@@ -403,15 +403,47 @@ export interface ExpiredBudgetLine {
   readonly endCalendarYear: number
 }
 
-/** Gap 5's R15 (KTD11): one inheritance or gift dated in or before the calendar year the plan's balances were last saved.
- *  If its money came, it is in those balances, so the item counts it twice; `inSaveYear` is the year itself, where that
- *  holds only if the money came in before the save. */
+/** Which words an item's R15 flag takes (gap 5's U10, the review wf_efe2d165-3c0):
+ *  - `gift`: if its money came, those balances hold it, and the item counts it twice (the item should be deleted).
+ *  - `sale-open`: a home sale with money kept that may have closed before the save: the household says so on the item
+ *    (R17), so its money counts once and its tax still counts. NEVER "delete": that would drop a tax still owed and take
+ *    the sale off the list the two-year rule reads, both rosy.
+ *  - `sale-tax`: a home sale counting $0 kept (saved closed, or open with $0 kept), dated before the save year: only its
+ *    tax can count twice, if the balances were entered after it was paid. No remedy is offered yet (the register's gap 5
+ *    entry). */
+export type OneTimeFlagKind = 'gift' | 'sale-open' | 'sale-tax'
+
+/** Gap 5's R15 (KTD11): one item dated in or before the calendar year the plan's balances were last saved; `inSaveYear`
+ *  is the year itself. Its words are its {@link OneTimeFlagKind}. */
 export interface OneTimeInflowAtOrBeforeSave {
   /** Index into the persisted `oneTimeInflows` list. */
   readonly index: number
   readonly id: string
   readonly year: number
   readonly inSaveYear: boolean
+  readonly flag: OneTimeFlagKind
+}
+
+/** An item's flag kind, exhaustive over the item's kind (insight 147). */
+function oneTimeFlagKind(item: OneTimeInflow): OneTimeFlagKind {
+  switch (item.kind) {
+    case 'gift':
+      return 'gift'
+    case 'homeSale':
+      return item.closed === true || item.amountReal === 0 ? 'sale-tax' : 'sale-open'
+    default: {
+      const _exhaustive: never = item
+      return _exhaustive
+    }
+  }
+}
+
+/** Through which year each flag kind is flagged. A sale counting $0 kept is quiet in the save year itself: its money is
+ *  not counted, and the tax on a year's gain is paid after that year ends, so nothing counts twice (KTD11). */
+const FLAGGED_THROUGH_SAVE_YEAR: Readonly<Record<OneTimeFlagKind, (year: number, saveYear: number) => boolean>> = {
+  gift: (year, saveYear) => year <= saveYear,
+  'sale-open': (year, saveYear) => year <= saveYear,
+  'sale-tax': (year, saveYear) => year < saveYear,
 }
 
 /** The calendar year the plan's balances were last saved (gap 5's R15 and R17, one rule): `savedAt`'s year, or the plan's
@@ -422,15 +454,19 @@ export function balancesSaveYear(scenario: Pick<CurrentScenario, 'savedAt' | 'st
 }
 
 /** R15's flag: every item dated in or before `saveYear`, in list order. On both routes alike (an item is keyed by its
- *  calendar year on either), and beside, never inside, the budget's wall-clock check. The home sale's `closed` arm (the
- *  plan's U10) joins here: a sale saved as closed is flagged only when dated before the save year. */
+ *  calendar year on either), and beside, never inside, the budget's wall-clock check. A home sale counting $0 kept (the
+ *  plan's U10, KTD11) is flagged only when dated before the save year ({@link FLAGGED_THROUGH_SAVE_YEAR}), so every flag
+ *  here is a line the gate shows and `anyStale` counts exactly those. */
 export function oneTimeInflowsAtOrBeforeSave(
   items: readonly OneTimeInflow[] | undefined,
   saveYear: number,
 ): readonly OneTimeInflowAtOrBeforeSave[] {
-  return (items ?? []).flatMap((item, index) =>
-    item.year <= saveYear ? [{ index, id: item.id, year: item.year, inSaveYear: item.year === saveYear }] : [],
-  )
+  return (items ?? []).flatMap((item, index) => {
+    const flag = oneTimeFlagKind(item)
+    return FLAGGED_THROUGH_SAVE_YEAR[flag](item.year, saveYear)
+      ? [{ index, id: item.id, year: item.year, inSaveYear: item.year === saveYear, flag }]
+      : []
+  })
 }
 
 export interface StalenessReport {

@@ -419,6 +419,25 @@ export const copy = {
   // KTD12: whose it is is never inferred or defaulted to both (both reads rosy on the paths where its heir has died).
   errOneTimeWhoseRequired: 'Still need whose it is: one of you, or both.',
   errOneTimeLeftToRequired: 'Still need whether it would still come to the other of you if the one it’s for has died first.',
+  // A home sale's form (gap 5's U10; `buildHomeSale` in `src/intake/oneTimeInflow.ts`, the sale's one decision tree), in
+  // the drawer's field order. The name refusal is the gift's own (above); the year's are the sale's ("the year it
+  // closes"), its range in slots (`slots.errOneTimeSaleYearRange`, `…From`), and what is kept above what it sells for
+  // rides a slot too (`slots.errOneTimeKeptAboveSoldFor`). Shipped flagged for Briggsy's later read.
+  // R17 for a sale: asked only of a sale dated in the year the balances were last saved.
+  errOneTimeClosedRequired: 'Still need whether the sale had already closed when you entered your account balances.',
+  errOneTimeClosedRequiredNow: 'Still need whether this sale has already closed.',
+  errOneTimeSaleYearRequired: 'Still need the year it closes.',
+  errOneTimeSoldForRequired: 'Still need what the home would sell for.',
+  errOneTimeSoldForZero: 'What the home would sell for is more than $0. To leave the sale out, delete it instead.',
+  // The short form of R4's price paid (the basis the law reads: Pub 523's increases and decreases).
+  errOneTimePaidRequired: 'Still need what you paid for the home, plus buying costs and improvements, less any tax credits or rolled-over gain on it.',
+  errOneTimeKeptRequired: 'Still need how much of the money you’d keep to invest.',
+  // An unanswered main-home question is a fact still owed, never a "yes" (a yes leaves part of the gain untaxed).
+  errOneTimeMainHomeRequired: 'Still need whether it will have been the main home of everyone in your household for at least 2 of the 5 years before the sale.',
+  errOneTimeRentedRequired: 'Still need whether any part of the home was ever rented out or used for work.',
+  // R4's last question answered yes: such a sale's gain is partly taxed in ways the form can't capture (R4, the non-goals).
+  errOneTimeRentedYes:
+    'This tool can’t work out the tax on this sale yet. Part of the gain on a home that was ever rented out, had wear and tear written off on a tax return (a home office counts), or was a rental or second home after 2008 before it became the main home is taxed in ways these questions can’t capture.',
   // --- THE PAY CHECK'S W STEP, ITS MONEY PICTURE AND THE PANEL'S W ROW (U8;
   //     `docs/plans/features/working-year-pay-check-build-spec.md` KTD3, KTD5, KTD12, KTD17, KTD18,
   //     KTD21). Date route only, asked after the other-income loop: W is what a year costs while
@@ -696,6 +715,8 @@ export const copy = {
   // An inheritance or gift whose year fell outside the plan's years after it was saved (gap 5's U3; KTD11: a birth year
   // moved in Family moves the plan's last year), as the missing-fact lists name it after "Still needed:".
   oneTimeYearLabel: 'Inheritance or gift: the year it comes in, within this plan’s years',
+  // The same for a home sale (gap 5's U10).
+  oneTimeSaleYearLabel: 'Home sale: the year it closes, within this plan’s years',
   // --- THE INHERITED IRA'S DRAWER (the Act 5 plan's U13; KTD17, KTD25; `src/intake/inheritedIraQuestions.ts`, the one
   //     decision tree). "The person who left it" is the dead owner throughout, never "the owner", which the drawer's own
   //     select would read as the heir. Each refusal is written from its predicate (insight 101): true for every answer that
@@ -3795,7 +3816,13 @@ export function workingCostExtras(stateTax: boolean): readonly string[] {
  * `slots[messageKey](params.limitFormatted)`, and every param-less violation renders
  * `copy[messageKey]` byte-identically to before.
  */
-export type SlottedErrorKey = 'errContributionCeiling' | 'errAdditionsCeiling' | 'errRothStartPast' | 'errOneTimeYearFrom'
+export type SlottedErrorKey =
+  | 'errContributionCeiling'
+  | 'errAdditionsCeiling'
+  | 'errRothStartPast'
+  | 'errOneTimeYearFrom'
+  | 'errOneTimeSaleYearFrom'
+  | 'errOneTimeKeptAboveSoldFor'
 export interface SlottedErrorParams {
   /** The quoted bound, PRE-formatted at fire time — for the two ceiling errors the statutory
    *  limit dollar (intake money formatter: digits + grouping, no `$` — the slot template
@@ -3835,7 +3862,7 @@ export type CatalogMessage =
   | { readonly messageKey: SlottedErrorKey; readonly params: SlottedErrorParams }
   | { readonly messageKey: 'errWorkingCostStaleBelowQuote'; readonly params: WorkingCostStaleBelowQuoteParams }
   | { readonly messageKey: 'errWorkingCostStaleKeep'; readonly params: WorkingCostStaleKeepParams }
-  | { readonly messageKey: 'errOneTimeYearRange'; readonly params: OneTimeYearRangeParams }
+  | { readonly messageKey: 'errOneTimeYearRange' | 'errOneTimeSaleYearRange'; readonly params: OneTimeYearRangeParams }
 
 /**
  * The hedge vocabulary — the words a probabilistic reading is authored FROM (U10's
@@ -5345,6 +5372,14 @@ export const slots = {
     `The year it comes in is one from ${firstYear} to ${lastYear}, the years this plan covers.`,
   /** …and while a person's age is still unknown, so the plan's last year is too: the first year alone. */
   errOneTimeYearFrom: (firstYear: string): string => `The year it comes in is ${firstYear} or later, from this plan’s first year on.`,
+  /** Gap 5's U10: a home sale's kept money above what it sells for, that figure named (pre-formatted by intake). */
+  errOneTimeKeptAboveSoldFor: (soldForFormatted: string): string =>
+    `What you’d keep can’t be more than the $${soldForFormatted} the home would sell for.`,
+  /** A home sale's year outside the plan's years (gap 5's U10 review): the gift's two refusals, in the sale's own name for
+   *  its year, "the year it closes". */
+  errOneTimeSaleYearRange: (firstYear: string, lastYear: string): string =>
+    `The year it closes is one from ${firstYear} to ${lastYear}, the years this plan covers.`,
+  errOneTimeSaleYearFrom: (firstYear: string): string => `The year it closes is ${firstYear} or later, from this plan’s first year on.`,
   /** Gap 5's U4: the year box's help, the range named as the refusal names it (the plan's first year through its last). */
   oneTimeYearHelp: (firstYear: number, lastYear: number | undefined): string =>
     lastYear === undefined ? `A calendar year, ${firstYear} or later.` : `A calendar year from ${firstYear} to ${lastYear}, the years this plan covers.`,
@@ -5627,7 +5662,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2491` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2503` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -5883,6 +5918,19 @@ export const slots = {
     inSaveYear
       ? `“${name}”, $${amount} in ${year}, is dated the year your balances were saved. If that money came in before the save, those balances already hold it, and it counts twice until the item is deleted on the Income page.`
       : `“${name}”, $${amount} in ${year}, is dated before your balances were saved in ${saveYear}. If that money came, those balances already hold it, and it counts twice until the item is deleted on the Income page.`,
+  /** Gap 5's U10 (and its review, wf_efe2d165-3c0), R15 of a home sale counting $0 kept (saved closed, or open with $0
+   *  kept) and dated before the year the balances were saved: only its tax can count twice, and only if those balances
+   *  were entered after it was paid (the tax on a year's gain is paid after that year ends). No delete advice: deleting
+   *  the sale would drop a tax that may still be owed. */
+  stalenessOneTimeClosedLine: (name: string, year: number, saveYear: number): string =>
+    `“${name}”, a home sale that closed in ${year}, is dated before your balances were saved in ${saveYear}. If you entered those balances after paying the tax on that sale, they already hold that payment, and the plan counts that tax twice.`,
+  /** …a home sale with money kept, dated the year the balances were saved: it may have closed before the save. Saying so
+   *  on the item (R17) counts its money once and keeps its tax. Never "delete". */
+  stalenessSaleOpenInYearLine: (name: string, kept: string, year: number): string =>
+    `“${name}”, a home sale in ${year} keeping $${kept} to invest, is dated the year your balances were saved. If it had closed by then, open it on the Income page and say so: its money then counts once, and its tax still counts.`,
+  /** …and the same dated before that year. */
+  stalenessSaleOpenBeforeLine: (name: string, kept: string, year: number, saveYear: number): string =>
+    `“${name}”, a home sale in ${year} keeping $${kept} to invest, is dated before your balances were saved in ${saveYear}. If it had closed by then, open it on the Income page and say so: its money then counts once, and its tax still counts.`,
   /** The engine-method line (see `copy.stalenessPricing*`): ONE sentence naming only the families
    *  the household's run priced, Medicare last (its phrase carries its own trailing clause). */
   stalenessPricing: (families: string): string =>

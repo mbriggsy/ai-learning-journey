@@ -19,6 +19,8 @@ export const fieldErrorText = (m: CatalogMessage): string => {
       return slots.errWorkingCostStaleKeep(m.params.keepLabel)
     case 'errOneTimeYearRange':
       return slots.errOneTimeYearRange(m.params.firstYear, m.params.lastYear)
+    case 'errOneTimeSaleYearRange':
+      return slots.errOneTimeSaleYearRange(m.params.firstYear, m.params.lastYear)
     default:
       return slots[m.messageKey](m.params.limitFormatted)
   }

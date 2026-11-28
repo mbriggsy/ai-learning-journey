@@ -289,6 +289,8 @@ const FACT_STEPS: Readonly<Record<string, readonly SetupStepId[]>> = {
   inheritedPaceYearLabel: ['net-worth'],
   // An inheritance or gift (gap 5's U3): it is added on Income (R1), so its year is re-asked there.
   oneTimeYearLabel: ['income'],
+  // A home sale (gap 5's U10) lives on Income too (R1).
+  oneTimeSaleYearLabel: ['income'],
   spendLabel: ['expenses'],
   enrolledPremiumLabel: ['goals'],
   slcspLabel: ['goals'],

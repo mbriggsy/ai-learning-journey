@@ -1239,6 +1239,32 @@ const noPretaxSteer: ScenarioDraft = {
 const ncAffirmation: ScenarioDraft = { ...retiredOnTrack, retirementState: 'NC' }
 
 /**
+ * THE HOME-SALE WITNESS — `?seed=homesale` (gap 5's U10): `nc`'s retired couple selling their main home in 2030, sim year
+ * 4. It sells for $1,100,000 after costs in today's dollars, was bought for $250,000 (its own dollars, buying costs and
+ * improvements in), and they keep $450,000 to invest after buying the next home. The gain, about $879,600 in today's
+ * dollars (the price paid deflated to 2030 by the plan's own index, about 1.134), is well above the $500,000 a couple
+ * leaves out (about $440,800 in today's dollars by 2030), so about $438,800 is taxed: the federal slice and North
+ * Carolina's channel (which taxes the federally taxed part) both price. A main home with no other sale in the list, so
+ * it is excludable. A SPINE seed (both retired). Its year is written from `SEED_BUILD_YEAR`, so rolling the seeds' year
+ * moves it too (insight 166). Fact-complete.
+ */
+const homeSaleSeed: ScenarioDraft = {
+  ...ncAffirmation,
+  oneTimeInflows: [
+    {
+      id: 'sale-home',
+      kind: 'homeSale',
+      name: 'Selling the house',
+      year: SEED_BUILD_YEAR + 4,
+      amountReal: 450_000,
+      soldForReal: 1_100_000,
+      paidDollars: 250_000,
+      mainHome: true,
+    },
+  ],
+}
+
+/**
  * THE PA AFFIRMATION ("usually a small piece") — `retiredOnTrack`'s couple in Pennsylvania. At
  * qualified age (both 65+) PA EXEMPTS the IRA withdrawal AND conversions, and SS is exempt — but PA
  * taxes taxable-account income (`capGains: taxed-ordinary` at 3.07%), and this all-retired household
@@ -2183,6 +2209,8 @@ export const DEV_SEEDS = {
   daterising: withConfirmedW(dateRisingSeed),
   // Gap 5's U3: a $250,000 inheritance, both people's, in 2030 (a working year on the later stops).
   dateinherit: withConfirmedW(dateInheritSeed),
+  // Gap 5's U10: a retired North Carolina couple selling their main home in 2030, its gain above the joint exclusion.
+  homesale: homeSaleSeed,
 } satisfies Record<string, ScenarioDraft>
 
 export type DevSeedKey = keyof typeof DEV_SEEDS

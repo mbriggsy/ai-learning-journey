@@ -1000,6 +1000,7 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Claude Code, workflows and sessions
 
+- **(b9-1, 11-28) Builder and review agents write probe files into the ORCHESTRATOR's scratchpad** (they inherit it), and the TS server keeps reporting errors from those files after they are deleted, on every later edit. Sweep the scratchpad after each fan-out (`rm -- "${S:?}/${f:?}"`), and read a red diagnostic on a scratch path as stale: `pnpm typecheck` is the judge.
 - **(b9-2, 11-28) `ce-doc-review` at full depth with six reviewers cost about 20% of the session's own window** (10% to 30%: its references, six JSON returns, the code checks behind each finding and the plan's rewrite) and about 1.45M helper tokens. Start it before 20%.
 - **(b9-3, 11-25) A lead's message that lands while a teammate's shell call is still waiting on auto mode's safety
   check cancels that call, and the teammate is told "User rejected tool use … STOP and wait for the user"** (the

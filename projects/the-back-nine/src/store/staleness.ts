@@ -165,7 +165,7 @@
  * a moved left over under the smaller of the stored and live figures (R8), so neither is a rule
  * that moved.
  */
-import type { BudgetCategory, CurrentScenario, OneTimeInflow } from '@shared/model'
+import type { BudgetCategory, CurrentScenario, OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
 import { appDefaultEraFor, CURRENT_APP_DEFAULT_VERSION } from '@shared/appDefaults'
 import { healthcareVintageStamp } from '@engine/constants/health'
 import { taxVintageStamp } from '@engine/constants/tax'
@@ -424,8 +424,12 @@ export interface OneTimeInflowAtOrBeforeSave {
   readonly flag: OneTimeFlagKind
 }
 
-/** An item's flag kind, exhaustive over the item's kind (insight 147). */
-function oneTimeFlagKind(item: OneTimeInflow): OneTimeFlagKind {
+/** An item's flag kind, exhaustive over the item's kind (insight 147). The ONE rule the gate, the card and the drawer
+ *  read (gap 5's U11: the card's and the drawer's sale words key on it, never on a compare of their own). A drawer passes
+ *  its live form as `{ kind, closed, amountReal }`, so an unsaved answer flags as it would once saved. */
+export function oneTimeFlagKind(
+  item: Pick<OneTimeGift, 'kind'> | (Pick<OneTimeHomeSale, 'kind' | 'closed'> & { readonly amountReal: number | undefined }),
+): OneTimeFlagKind {
   switch (item.kind) {
     case 'gift':
       return 'gift'
@@ -445,6 +449,9 @@ const FLAGGED_THROUGH_SAVE_YEAR: Readonly<Record<OneTimeFlagKind, (year: number,
   'sale-open': (year, saveYear) => year <= saveYear,
   'sale-tax': (year, saveYear) => year < saveYear,
 }
+
+/** Is an item of this flag kind, dated `year`, flagged against balances saved in `saveYear` (R15)? */
+export const oneTimeFlagged = (flag: OneTimeFlagKind, year: number, saveYear: number): boolean => FLAGGED_THROUGH_SAVE_YEAR[flag](year, saveYear)
 
 /** The calendar year the plan's balances were last saved (gap 5's R15 and R17, one rule): `savedAt`'s year, or the plan's
  *  first year on a plan never saved (a draft's balances are being entered in its first year). Never today's year: balances

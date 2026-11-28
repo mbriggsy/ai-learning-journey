@@ -287,6 +287,30 @@ describe('the inherited-IRA pace row (U17)', () => {
   })
 })
 
+describe('how a home sale counts (gap 5’s U11, R14)', () => {
+  const HOMESALE = DEV_SEEDS.homesale
+  const sale = HOMESALE.oneTimeInflows![0]!
+
+  it('the row names the sale as its card does, carries the sale’s tax line with the statute’s amounts and the unknowable, and never says “adds nothing to any tax”', () => {
+    const r = rowsOf(HOMESALE).methodology.find((x) => x.seat === 'one-time-money')!
+    expect(r.name).toBe(copy.assumptionOneTimeNameSale)
+    expect(r.values).toEqual([slots.settingsHomeSaleValue('Selling the house', sale.year, '450,000')])
+    expect(r.lines).toEqual([copy.settingsOneTimeLine, slots.settingsOneTimeSaleLine('500,000', '250,000'), copy.settingsOneTimeSaleUnknowable])
+    expect(r.lines.join(' ')).not.toContain('adds nothing to any tax')
+    expect(r.door).toBeUndefined()
+  })
+
+  it('a closed sale names no amount; a plan with a gift and a sale names both kinds and carries both tax lines', () => {
+    if (sale.kind !== 'homeSale') throw new Error('[test setup] the homesale seed holds a sale')
+    const closed: ScenarioDraft = { ...HOMESALE, oneTimeInflows: [{ ...sale, amountReal: 0, closed: true }] }
+    expect(rowsOf(closed).methodology.find((x) => x.seat === 'one-time-money')!.values).toEqual([slots.settingsHomeSaleValue('Selling the house', sale.year, null)])
+    const both: ScenarioDraft = { ...HOMESALE, oneTimeInflows: [{ id: 'g1', kind: 'gift', name: 'Mom’s estate', year: sale.year + 1, amountReal: 100_000 }, sale] }
+    const r = rowsOf(both).methodology.find((x) => x.seat === 'one-time-money')!
+    expect(r.name).toBe(copy.assumptionOneTimeNameBoth)
+    expect(r.lines).toEqual([copy.settingsOneTimeLine, copy.settingsOneTimeGiftLine, slots.settingsOneTimeSaleLine('500,000', '250,000'), copy.settingsOneTimeSaleUnknowable])
+  })
+})
+
 describe('how an inheritance or gift counts (gap 5’s U5, R14)', () => {
   const INHERIT = DEV_SEEDS.dateinherit
   const year = INHERIT.oneTimeInflows![0]!.year
@@ -295,8 +319,8 @@ describe('how an inheritance or gift counts (gap 5’s U5, R14)', () => {
     const r = rowsOf(INHERIT).methodology.find((x) => x.seat === 'one-time-money')!
     expect(r.name).toBe(copy.assumptionOneTimeName)
     expect(r.values).toEqual([`Aunt Jo’s estate: ${slots.oneTimeComesIn('250,000', year)}`])
-    // A both-people item: no heir line.
-    expect(r.lines).toEqual([copy.settingsOneTimeLine])
+    // A both-people item: no heir line; a gift's tax line alone (no sale on the plan).
+    expect(r.lines).toEqual([copy.settingsOneTimeLine, copy.settingsOneTimeGiftLine])
     expect(r.door).toBeUndefined()
   })
 
@@ -304,7 +328,7 @@ describe('how an inheritance or gift counts (gap 5’s U5, R14)', () => {
     const seeded = INHERIT.oneTimeInflows![0]!
     if (seeded.kind !== 'gift') throw new Error('[test setup] the dateinherit seed holds a gift')
     const oneOf: ScenarioDraft = { ...INHERIT, oneTimeInflows: [{ ...seeded, heirIndex: 0, leftTo: 'someone-else' }] }
-    expect(rowsOf(oneOf).methodology.find((x) => x.seat === 'one-time-money')!.lines).toEqual([copy.settingsOneTimeLine, copy.settingsOneTimeHeirLine])
+    expect(rowsOf(oneOf).methodology.find((x) => x.seat === 'one-time-money')!.lines).toEqual([copy.settingsOneTimeLine, copy.settingsOneTimeGiftLine, copy.settingsOneTimeHeirLine])
     for (const d of [RETIRED, SAVED]) expect(allRows(d).some((x) => x.seat === 'one-time-money')).toBe(false)
   })
 })

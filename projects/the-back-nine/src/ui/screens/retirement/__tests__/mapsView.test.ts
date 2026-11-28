@@ -403,7 +403,7 @@ describe('mapsView — the parts of a year', () => {
       const v = at(run, r.t)
       const m = mapOf(v)
       const item = m.nodes.find((n) => n.id === 'other-inflows-0')!
-      expect(item).toMatchObject({ name: run.meta.oneTime![0], column: 0, group: 'other-inflows', value: r.oneTimeInByItem![0] })
+      expect(item).toMatchObject({ name: run.meta.oneTime![0]!.name, column: 0, group: 'other-inflows', value: r.oneTimeInByItem![0] })
       expect(m.nodes.find((n) => n.id === 'one-time-kept')).toMatchObject({ name: copy.cashFlowsColOneTimeKept, group: 'saving', value: r.oneTimeIn })
       expect(m.gap).toBe(false)
       // Its tile follows Planned distribution's on the money-in side, named as the Summary's group.
@@ -425,6 +425,43 @@ describe('mapsView — the parts of a year', () => {
       expect(cell({ tab: 'summary', drill: 'other' }, 'other-inflows-0')).toBe(r.oneTimeIn)
       expect(cell({ tab: 'summary', drill: 'saving' }, 'one-time-kept')).toBe(r.oneTimeIn)
       expect(cell({ tab: 'accounts', accounts: 'deposits' }, 'one-time-taxable')).toBe(r.oneTimeIn)
+    }
+  })
+
+  it('a home sale’s year (`homesale`, gap 5’s U11): its kept money comes in named as kept from the sale and goes out kept in taxable; its taxed gain is a taxed-part line in the Income drill and a note on the map, never a node; the year balances', () => {
+    for (const run of seedRuns(['homesale'])) {
+      const k = run.rows.findIndex((r) => (r.oneTimeIn ?? 0) > 0)
+      expect(k, `[test setup] ${run.view}: homesale credits its kept money in some year`).toBeGreaterThanOrEqual(0)
+      const r = run.rows[k]!
+      expect(r.homeSaleTaxedGain ?? 0, `[non-vacuity] ${run.view}: the seed's gain is above the couple's amount`).toBeGreaterThan(0)
+      expect(run.meta.oneTime).toEqual([{ name: 'Selling the house', kind: 'homeSale' }])
+      const v = at(run, r.t)
+      const m = mapOf(v)
+      expect(m.nodes.find((n) => n.id === 'other-inflows-0')).toMatchObject({ name: slots.cashFlowsOneTimeSaleItem('Selling the house'), group: 'other-inflows', value: r.oneTimeInByItem![0] })
+      expect(m.nodes.find((n) => n.id === 'one-time-kept')).toMatchObject({ name: copy.cashFlowsColOneTimeKeptSale, group: 'saving', value: r.oneTimeIn })
+      expect(m.gap).toBe(false)
+      expect(v.notes).toContain(copy.mapsOneTimeKeptSale)
+      expect(v.notes).toContain(slots.mapsHomeSaleTaxed(formatTableDollars(r.homeSaleTaxedGain!)))
+      // The taxed gain is income with no money moved: no node of its own, and a sale is never called a gift.
+      expect(m.nodes.some((n) => n.id === 'home-sale-taxed')).toBe(false)
+      expect(v.notes.join(' ')).not.toMatch(/inheritance or gift/i)
+      const table = (over: Partial<CashFlowsInput>) => {
+        const t = cashFlowsView(mapsInput(run, over))
+        if (t.body.kind !== 'table') throw new Error('no table')
+        return { body: t.body, footnotes: t.footnotes }
+      }
+      const summary = table({ tab: 'summary' })
+      expect(summary.body.rows[k]!.cells['other-inflows']!.value).toBe(r.oneTimeIn)
+      expect(leavesOf(summary.body.columns).find((l) => l.id === 'other-inflows')!.header).toBe(copy.cashFlowsColOneTimeSale)
+      const other = table({ tab: 'summary', drill: 'other' })
+      expect(leavesOf(other.body.columns).find((l) => l.id === 'other-inflows-0')!.header).toBe(slots.cashFlowsOneTimeSaleItem('Selling the house'))
+      expect(other.footnotes).toContain(copy.cashFlowsOneTimeNoteSale)
+      // The Income drill's taxed-part line: the engine's one field, in the sale year only.
+      const income = table({ tab: 'summary', drill: 'income' })
+      expect(income.body.rows[k]!.cells['home-sale-taxed']!.value).toBe(r.homeSaleTaxedGain)
+      expect(income.body.rows.filter((_, j) => j !== k).every((row) => row.cells['home-sale-taxed']!.value === null)).toBe(true)
+      expect(income.footnotes).toContain(copy.cashFlowsHomeSaleTaxedNote)
+      expect(cashFlowsView(mapsInput(run, { tab: 'accounts', accounts: 'deposits' })).body.kind === 'table').toBe(true)
     }
   })
 

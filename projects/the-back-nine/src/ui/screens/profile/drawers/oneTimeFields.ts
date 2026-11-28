@@ -1,9 +1,13 @@
 /**
- * src/ui/screens/profile/drawers/oneTimeFields.ts: an inheritance or gift's drawer, its pure half (gap 5's U4; plan
- * `docs/plans/features/one-time-money-in-build-spec.md`, R1 to R3, R11, R14, R15, R17; KTD11, KTD12). The form and its ONE
- * decision tree are intake's (`buildOneTimeInflow` in `src/intake/oneTimeInflow.ts`); this places the built item in the
- * draft's list, deletes one, and writes the drawer's and the card's words: the read-back, the save-year flag, the
- * no-savings line.
+ * src/ui/screens/profile/drawers/oneTimeFields.ts: the one-time list's drawers, their pure half (gap 5's U4 for an
+ * inheritance or gift, U11 for a home sale; plan `docs/plans/features/one-time-money-in-build-spec.md`, R1 to R4, R11, R14,
+ * R15, R17; KTD11, KTD12). The forms and their ONE decision tree per kind are intake's (`buildOneTimeInflow` and
+ * `buildHomeSale` in `src/intake/oneTimeInflow.ts`); this places the built item in the draft's list, deletes one, and
+ * writes the drawers' and the cards' words: the read-backs, the save-year flags, the no-savings line.
+ *
+ * R15'S FLAG KEYS ON ONE RULE: `oneTimeFlagKind` and `oneTimeFlagged` in `src/store/staleness.ts`, the rule the re-entry
+ * gate reads, so a card, a drawer and the gate can never disagree about which items are flagged (the gift half's review
+ * found the split written as three compares that agreed only by accident). A sale's words never say to delete it.
  *
  * THE YEAR THE BALANCES ON SCREEN WERE ENTERED (R15, R17) is handed down from `IntakeApp` to the shell and the stepper
  * alike (`balancesYearFor` in `src/ui/resultSave.ts`): the last save's year while the balances are unchanged since, today's
@@ -14,14 +18,26 @@
  *
  * The list is presence-keyed (KTD2): the last item deleted removes the key, never an empty list.
  */
-import { buildOneTimeInflow, inOneTimeYearRange, type OneTimeInflowContext, type OneTimeInflowField, type OneTimeInflowForm } from '@intake/oneTimeInflow'
+import {
+  asksSaleClosedBySave,
+  buildHomeSale,
+  buildOneTimeInflow,
+  homeSaleReadBack,
+  inOneTimeYearRange,
+  type HomeSaleField,
+  type HomeSaleForm,
+  type OneTimeInflowContext,
+  type OneTimeInflowField,
+  type OneTimeInflowForm,
+} from '@intake/oneTimeInflow'
 import { oneTimeYearRange, isDateRoute } from '@intake/intakeMap'
 import { fieldErrorText } from '@intake/fieldErrors'
 import { formatMoney } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
-import type { OneTimeGift, OneTimeInflow } from '@shared/model'
+import { isPricedState, type PricedState } from '@engine/constants/stateTax'
+import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
-import { balancesSaveYear } from '@store/staleness'
+import { balancesSaveYear, oneTimeFlagged, oneTimeFlagKind, type OneTimeFlagKind } from '@store/staleness'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
 import type { BalancesYear } from '../../../resultSave'
@@ -30,10 +46,10 @@ import type { FieldErrors } from './drawerSave'
 
 export type OneTimeField = OneTimeInflowField
 
-/** The saved inheritance or gift the drawer edits (`'new'`: none). Exhaustive over the kind (insight 147, gap 5's U7):
- *  a home sale THROWS until the plan's U11 gives it its own drawer, because the gift drawer's Save would rebuild it as a
- *  tax-free gift and drop its sale figures. No writer creates a home sale before U10's seed, and U11 routes a sale's
- *  card to its own drawer, so the throw is unreachable from the app once U11 lands. */
+/** The saved inheritance or gift the drawer edits (`'new'`: none). Exhaustive over the kind (insight 147, gap 5's U7): a
+ *  home sale THROWS, because the gift drawer's Save would rebuild it as a tax-free gift and drop its sale figures. Every
+ *  card and tile routes by kind (`oneTimeTargetOf` in `profileView.ts`, gap 5's U11), so the throw is unreachable from
+ *  the app; {@link storedSaleAt} is its mirror. */
 export function storedGiftAt(d: ScenarioDraft, index: number | 'new'): OneTimeGift | undefined {
   if (index === 'new') return undefined
   const item = d.oneTimeInflows?.[index]
@@ -96,13 +112,27 @@ export function deleteOneTime(d: ScenarioDraft, index: number): ScenarioDraft {
   return rest
 }
 
-/** R15's words for an item dated in or before the save year (null after it): on the card, in the drawer. In the save
- *  year itself, balances entered now are this year's, so the words name no year (and on the stepper's Income step they
- *  may not be entered yet). */
+/** R15's words by flag kind (exhaustive, insight 147), for an item the rule flags. In the save year itself, balances
+ *  entered now are this year's, so the words name no year (and on the stepper's Income step they may not be entered yet).
+ *  A sale's words never say delete (U10's review): with money kept they point at R17's question; counting $0 kept, only
+ *  its tax can count twice. */
+const FLAG_WORDS: Readonly<Record<OneTimeFlagKind, (year: number, saveYear: number, balancesNow: boolean) => string>> = {
+  gift: (year, saveYear, now) => (year < saveYear ? slots.oneTimeFlagBefore(saveYear) : now ? copy.oneTimeFlagInYearNow : slots.oneTimeFlagInYear(saveYear)),
+  'sale-open': (year, saveYear, now) =>
+    year < saveYear ? slots.homeSaleFlagOpenBefore(saveYear) : now ? copy.homeSaleFlagOpenInYearNow : slots.homeSaleFlagOpenInYear(saveYear),
+  'sale-tax': (_year, saveYear) => slots.homeSaleFlagTax(saveYear),
+}
+
+/** R15's words for a GIFT (null when the rule doesn't flag it): the gift drawer, over its live year. */
 export function oneTimeFlagWords(year: number | undefined, saveYear: number, balancesNow: boolean): string | null {
-  if (year === undefined || year > saveYear) return null
-  if (year < saveYear) return slots.oneTimeFlagBefore(saveYear)
-  return balancesNow ? copy.oneTimeFlagInYearNow : slots.oneTimeFlagInYear(saveYear)
+  if (year === undefined || !oneTimeFlagged('gift', year, saveYear)) return null
+  return FLAG_WORDS.gift(year, saveYear, balancesNow)
+}
+
+/** R15's words on a saved item's card (and its Blueprint tile), either kind: null when the rule doesn't flag it. */
+export function oneTimeCardFlagWords(item: OneTimeInflow, saveYear: number, balancesNow: boolean): string | null {
+  const flag = oneTimeFlagKind(item)
+  return oneTimeFlagged(flag, item.year, saveYear) ? FLAG_WORDS[flag](item.year, saveYear, balancesNow) : null
 }
 
 /** The other person of a couple's (who an item left to the other goes to). */
@@ -137,13 +167,166 @@ export function oneTimeLeftToWords(d: ScenarioDraft, i: 0 | 1): { readonly legen
   }
 }
 
-/** The card a saved item draws on Income (and, through it, its Blueprint tile): its name, when it comes and how much,
- *  whose it is for a couple, and R15's flag as its note. */
+/** The rows a saved item's card draws on Income (and, through its first, its Blueprint tile), by its kind (exhaustive):
+ *  a gift's amount and year and, for a couple, whose it is; a sale's money kept and year (a home is the household's, so
+ *  no "For"), or, closed by the save (R17), that it closed and that its gain's tax still counts, never "Adds $0". */
 export function oneTimeCardRows(d: ScenarioDraft, item: OneTimeInflow): readonly { readonly label: string; readonly value: string }[] {
-  const comes = { label: copy.profileRowComesIn, value: slots.oneTimeComesIn(formatMoney(Math.round(item.amountReal)), item.year) }
-  if (d.people.length < 2) return [comes]
-  // Only an inheritance or gift can be one person's; a home sale is the household's (gap 5's U7).
-  const heir = 'heirIndex' in item ? item.heirIndex : undefined
-  const whose = heir === undefined ? copy.blueprintBothOfYou : tablePerson(d, heir, 0, 0).label
-  return [comes, { label: copy.profileRowFor, value: whose }]
+  switch (item.kind) {
+    case 'gift': {
+      const comes = { label: copy.profileRowComesIn, value: slots.oneTimeComesIn(formatMoney(Math.round(item.amountReal)), item.year) }
+      if (d.people.length < 2) return [comes]
+      const whose = item.heirIndex === undefined ? copy.blueprintBothOfYou : tablePerson(d, item.heirIndex, 0, 0).label
+      return [comes, { label: copy.profileRowFor, value: whose }]
+    }
+    case 'homeSale':
+      return item.closed === true
+        ? [
+            { label: copy.profileRowClosed, value: slots.homeSaleClosedIn(item.year) },
+            { label: copy.profileRowGainTax, value: slots.homeSaleTaxCounted(item.year) },
+          ]
+        : [{ label: copy.profileRowKept, value: slots.oneTimeComesIn(formatMoney(Math.round(item.amountReal)), item.year) }]
+    default: {
+      const _exhaustive: never = item
+      return _exhaustive
+    }
+  }
 }
+
+// ---------------------------------------------------------------------------
+// A home sale's drawer (gap 5's U11)
+// ---------------------------------------------------------------------------
+
+export type HomeSaleDrawerField = HomeSaleField
+
+/** The saved home sale the sale drawer edits (`'new'`: none). The mirror of {@link storedGiftAt}: a gift THROWS, because
+ *  the sale drawer's Save would rebuild it as a sale. Every card and tile routes by kind (`oneTimeTargetOf` in
+ *  `profileView.ts`), so the throw is unreachable from the app. */
+export function storedSaleAt(d: ScenarioDraft, index: number | 'new'): OneTimeHomeSale | undefined {
+  if (index === 'new') return undefined
+  const item = d.oneTimeInflows?.[index]
+  if (item === undefined) return undefined
+  switch (item.kind) {
+    case 'homeSale':
+      return item
+    case 'gift':
+      throw new Error(`storedSaleAt: an inheritance or gift ("${item.name}") reached the home-sale drawer`)
+    default: {
+      const _exhaustive: never = item
+      return _exhaustive
+    }
+  }
+}
+
+/**
+ * Save a sale: built by intake's one tree (`buildHomeSale`), an edit in its own place, a new one on the list's end. A
+ * Save whose built item equals the stored one writes nothing (R17's "no" on an open sale saves nothing new).
+ */
+export function buildSale(
+  d: ScenarioDraft,
+  index: number | 'new',
+  form: HomeSaleForm,
+  ctx: OneTimeInflowContext,
+  id: string,
+): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<HomeSaleDrawerField> } {
+  const built = buildHomeSale(form, ctx, id)
+  if (!built.ok) return { ok: false, fields: { [built.field]: fieldErrorText(built.message) } }
+  const stored = index === 'new' ? undefined : d.oneTimeInflows?.[index]
+  if (stored !== undefined && canonicalIdentityToken(stored) === canonicalIdentityToken(built.item)) return { ok: true, draft: d }
+  const list = [...(d.oneTimeInflows ?? [])]
+  if (index === 'new') list.push(built.item)
+  else list[index] = built.item
+  return { ok: true, draft: { ...d, oneTimeInflows: list } }
+}
+
+/** Has the live form's sale closed by the save (R17): asked for its year and answered yes. */
+export const homeSaleFormClosed = (form: HomeSaleForm, ctx: OneTimeInflowContext): boolean =>
+  asksSaleClosedBySave(form.year, ctx.saveYear) && form.arrivedBySave === true
+
+/** R15 in the sale drawer, over the live form: only the tax words (a sale counting $0 kept, dated before the save year).
+ *  A sale with money kept draws none: R17's question shows for every year it is flagged in, and its help says why. */
+export function homeSaleDrawerFlag(form: HomeSaleForm, ctx: OneTimeInflowContext): string | null {
+  if (form.year === undefined) return null
+  const closed = homeSaleFormClosed(form, ctx)
+  const flag = oneTimeFlagKind({ kind: 'homeSale', ...(closed ? { closed: true as const } : {}), amountReal: closed ? 0 : form.amountReal })
+  return flag === 'sale-tax' && oneTimeFlagged(flag, form.year, ctx.saveYear) ? FLAG_WORDS[flag](form.year, ctx.saveYear, ctx.balancesNow === true) : null
+}
+
+/** To the nearest $100: the read-back's computed figures are "about" figures. */
+const toHundred = (v: number): number => Math.round(v / 100) * 100
+
+/** The plan's priced states by name, for the state line (the state picker's own words). */
+const STATE_NAME: Readonly<Record<PricedState, string>> = { NC: copy.stateOptionNC, PA: copy.stateOptionPA, FL: copy.stateOptionFL }
+
+/** R11's state line by the plan's priced state (R9; exhaustive): North Carolina taxes the federally taxed part;
+ *  Pennsylvania none of a main home's gain and all of any other's; Florida has no income tax. */
+const STATE_LINE: Readonly<Record<PricedState, (name: string, excludable: boolean) => string>> = {
+  NC: (name) => slots.homeSaleStateSamePart(name),
+  PA: (name, excludable) => (excludable ? slots.homeSaleStateNoneOfMainHome(name) : slots.homeSaleStateAll(name)),
+  FL: (name) => slots.homeSaleStateNoIncomeTax(name),
+}
+
+/** The sale drawer's read-back (R11), each part its own paragraph: the money (kept, none, closed, or no savings), the
+ *  gain and the parts left out and taxed at the sale year's prices for the couple and, where it differs, a survivor (the
+ *  engine's own `homeSaleTaxableGain`, through intake's `homeSaleReadBack`; never a dollar of tax), the plan's state, the
+ *  surtax note where any part is taxed, and the housing sentence by route. */
+export interface HomeSaleReadBackLines {
+  readonly money: string | null
+  readonly gain: readonly string[]
+  readonly state: readonly string[]
+  readonly surtax: string | null
+  readonly housing: string
+}
+
+export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx: OneTimeInflowContext, id: string): HomeSaleReadBackLines {
+  const dateRoute = isDateRoute(d)
+  const year = form.year !== undefined && inOneTimeYearRange(form.year, ctx.range) ? form.year : undefined
+  const housing = slots.homeSaleHousingLine(year ?? null, dateRoute)
+  const none = { money: null, gain: [], state: [], surtax: null, housing }
+  if (year === undefined) return none
+  const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear)
+  const closed = homeSaleFormClosed(form, ctx)
+  const money = ((): string | null => {
+    if (closed) return slots.homeSaleReadBackClosed(year, ctx.balancesNow === true)
+    const kept = form.amountReal
+    if (kept === undefined || !(kept >= 0)) return null
+    if (kept === 0) return copy.homeSaleKeptNone
+    if (!dateRoute && d.enteredAccounts.reduce((s, a) => s + (Number.isFinite(a.valueToday) ? a.valueToday : 0), 0) <= 0) return copy.oneTimeNoSavings
+    return slots.homeSaleReadBackKept(formatMoney(Math.round(kept)), year, deflator === 1 ? null : formatMoney(Math.round(kept * deflator)))
+  })()
+  const { soldForReal, paidDollars, mainHome } = form
+  if (soldForReal === undefined || !(soldForReal > 0) || paidDollars === undefined || !(paidDollars >= 0)) return { ...none, money }
+  // The sale as its tree would save it, for the engine's own rule. Until the main-home question is answered, only the gain.
+  const item: OneTimeHomeSale = { id, kind: 'homeSale', name: form.name ?? '', year, amountReal: 0, soldForReal, paidDollars, mainHome: mainHome === true }
+  const rb = homeSaleReadBack(d, item)
+  const gainShown = toHundred(rb.gain.wholeGainReal * rb.deflator)
+  const soldFor = deflator === 1 ? formatMoney(Math.round(soldForReal)) : formatMoney(toHundred(soldForReal * rb.deflator))
+  const gainLine = slots.homeSaleGainLine(year, soldFor, deflator === 1, formatMoney(Math.round(paidDollars)), gainShown > 0 ? formatMoney(gainShown) : null)
+  if (gainShown <= 0 || mainHome === undefined) return { ...none, money, gain: [gainLine] }
+  // The statute's amount left out is exact in the sale year's dollars; the taxed part is the rest of the shown gain, so
+  // the two shown figures always add up to it.
+  const excludedShown = (g: HomeSaleGainParts): number => Math.round(g.excludedReal * rb.deflator)
+  const taxedShown = (g: HomeSaleGainParts): number => (g.taxedReal > 0 ? Math.max(0, gainShown - excludedShown(g)) : 0)
+  const gain: string[] = [gainLine]
+  if (!rb.excludable) {
+    gain.push(mainHome ? slots.homeSaleTwoYearLine(formatMoney(gainShown), year) : slots.homeSaleNotMainLine(formatMoney(gainShown), year))
+  } else {
+    const taxed = taxedShown(rb.gain)
+    gain.push(slots.homeSaleLeftOutLine(formatMoney(excludedShown(rb.gain)), taxed > 0 ? formatMoney(taxed) : null, year))
+    // A survivor on their own by the year before the sale (KTD6's single amount; `homeSaleReadBack`'s survivor case: the
+    // partner's first year not living is the year before the sale's, the first year on one's own the sale's own is joint).
+    if (rb.survivorGain !== undefined) gain.push(slots.homeSaleSurvivorLine(year - 1, formatMoney(excludedShown(rb.survivorGain)), formatMoney(taxedShown(rb.survivorGain))))
+  }
+  // The state and the surtax speak only where some part is taxed (a gain all left out is taxed by none of the priced states).
+  const anyTaxed = rb.gain.taxedReal > 0 || (rb.survivorGain?.taxedReal ?? 0) > 0
+  const state = d.retirementState
+  const stateLines = state !== undefined && isPricedState(state) ? [STATE_LINE[state](STATE_NAME[state], rb.excludable), copy.homeSaleOtherStateNote] : [copy.homeSaleStateUnpriced]
+  return {
+    money,
+    gain,
+    state: anyTaxed ? stateLines : [],
+    surtax: anyTaxed ? slots.homeSaleSurtax(year) : null,
+    housing,
+  }
+}
+
+type HomeSaleGainParts = { readonly excludedReal: number; readonly taxedReal: number }

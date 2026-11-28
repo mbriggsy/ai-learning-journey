@@ -24,7 +24,7 @@ afterEach(cleanup)
 
 const ALL_DRAWERS: readonly FactDrawerId[] = [
   'person', 'state', 'salary', 'social-security', 'work-invest', 'income', 'new-income', 'account', 'new-account',
-  'living', 'medical', 'working-cost', 'health', 'medicare', 'one-time', 'new-one-time',
+  'living', 'medical', 'working-cost', 'health', 'medicare', 'one-time', 'new-one-time', 'home-sale', 'new-home-sale',
 ]
 
 const addTargets = (items: readonly AddItem[]): DrawerTarget[] =>

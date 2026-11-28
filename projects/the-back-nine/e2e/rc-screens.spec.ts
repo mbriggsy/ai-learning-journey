@@ -4398,6 +4398,101 @@ for (const size of RC12_SIZES) {
   })
 }
 
+// ── Gap 5's U11 · a home sale on Income, Cash Flows and Maps (2026-11-28): on `?seed=homesale` (nc's retired couple selling
+// their main home four years in, a gain well above the couple's amount) the sale's card opens its own drawer, whose
+// read-back is the longest it draws: the money kept, the gain, the part left out and taxed for the couple and for a
+// survivor, the state and the other-state note, the surtax note, the housing sentence and the estimate line. The drawer
+// fits at open; filled to its longest, its body scrolls nothing sideways, Save stays in the window, every line and box
+// sits inside the body and no word breaks across two lines. Moved to the plan's first year (the save year of a plan never
+// saved) and answered closed, the kept question goes and the closed words show. Then Cash Flows: the Summary's column
+// named for the sale, the Income drill's taxed-part line, and the sale year's map with its kept leaf and the taxed note.
+for (const size of RC12_SIZES) {
+  test.describe(`Gap 5 · U11 · a home sale ${size.title}`, () => {
+    test.use(size.use)
+    test('?seed=homesale: the sale drawer with every read-back line fits, every line inside, no word broken; closed, it hides the kept question; Cash Flows and Maps name the sale and its taxed gain', async ({ page }) => {
+      test.setTimeout(2 * FINAL_TIER_MS + 180_000)
+      const who = `homesale U11 ${size.phone ? 'phone' : 'window'}`
+      await gotoSeedFinal(page, 'homesale')
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      await toProfile(page, PROFILE.income, size.phone)
+      const card = page.locator('main.result [data-profile-card="one-time-0"]')
+      await expect(card).toContainText(copy.homeSaleKind)
+      await card.click()
+      await assertDrawerFits(page, who, size.phone)
+      const dialog = page.getByRole('dialog')
+      await expect(dialog.getByRole('textbox', { name: copy.homeSaleSoldForLabel }), `${who}: the sale's own drawer`).toBeVisible()
+      // R4's last question answered no (a saved sale was answered no; the form seeds it), the read-back at its longest.
+      await expect(dialog.locator('[data-home-sale-gain]')).toHaveCount(3)
+      await expect(dialog.locator('[data-home-sale-state]')).toHaveCount(2)
+      await expect(dialog.locator('[data-home-sale-surtax]')).toHaveText(slots.homeSaleSurtax(SEED_BUILD_YEAR + 4))
+      await expect(dialog.locator('[data-home-sale-money]')).toContainText('$450,000')
+      await dialog.locator('[data-one-time-estimate]').scrollIntoViewIfNeeded()
+      await settleLayout(page)
+      const body = dialog.locator('[data-profile-drawer-body]')
+      const r = await oneTimeLayout(body)
+      expect(r.outside, `${who}: a line or box outside the drawer's body`).toEqual([])
+      expect(r.splits, `${who}: words broken across two lines`).toEqual([])
+      const frame = await dialog.evaluate((dlg) => {
+        const scroller = dlg.querySelector('[data-profile-drawer-body]')!.parentElement!
+        return { sideways: scroller.scrollWidth - scroller.clientWidth, footerBottom: dlg.querySelector('footer')!.getBoundingClientRect().bottom, vh: window.innerHeight }
+      })
+      expect(frame.sideways, `${who}: the drawer's body scrolls sideways`).toBeLessThanOrEqual(0)
+      expect(frame.footerBottom, `${who}: Save and Cancel inside the window`).toBeLessThanOrEqual(frame.vh + 0.5)
+      // The plan's first year is the save year of a plan never saved: R17 asks in the present tense; closed, no kept question.
+      const year = dialog.getByRole('textbox', { name: copy.homeSaleYearFieldLabel })
+      await year.fill(String(SEED_BUILD_YEAR))
+      await year.press('Tab')
+      const closedGroup = dialog.getByRole('group', { name: copy.homeSaleClosedLegendNow })
+      await expect(closedGroup).toBeVisible()
+      await closedGroup.getByText(copy.homeSaleClosedYesNow, { exact: true }).click()
+      await expect(dialog.getByRole('textbox', { name: copy.homeSaleKeptLabel })).toHaveCount(0)
+      await expect(dialog.locator('[data-home-sale-money]')).toHaveText(slots.homeSaleReadBackClosed(SEED_BUILD_YEAR, true))
+      await settleLayout(page)
+      const closed = await oneTimeLayout(body)
+      expect(closed.outside, `${who} closed: a line or box outside the drawer's body`).toEqual([])
+      expect(closed.splits, `${who} closed: words broken across two lines`).toEqual([])
+      await dialog.getByRole('button', { name: copy.profileDrawerCancel }).click()
+      await dialog.getByRole('button', { name: copy.profileUnsavedDrop }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      expect((await oneTimeLayout(card)).splits, `${who}: the card's words broken across two lines`).toEqual([])
+      await noSidewaysScroll(page, `${who} Income`)
+      // Cash Flows: the Summary's column named for the sale; the Income drill's taxed-part line, opened at its left edge.
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await toCashFlows(page, 'homesale', size.phone)
+      await noSidewaysScroll(page, `${who} Summary`)
+      await expect(cfFrame(page).locator('thead th[data-col="other-inflows"]')).toHaveText(copy.cashFlowsColOneTimeSale)
+      expect((await oneTimeLayout(cfFrame(page).locator('thead th[data-col="other-inflows"]'))).splits, `${who}: the column's words broken`).toEqual([])
+      await cfFrame(page).locator('th[data-group="income"]').getByRole('button', { name: copy.cashFlowsGroupIncome, exact: true }).click()
+      await expect(cfFrame(page).locator('thead th[data-col="home-sale-taxed"]')).toHaveText(copy.cashFlowsHomeSaleTaxed)
+      expect(await cfFrame(page).evaluate((f) => f.scrollLeft), `${who}: the drill opens at its frame's left edge`).toBe(0)
+      expect((await oneTimeLayout(cfFrame(page).locator('thead'))).splits, `${who} Income drill: header words broken`).toEqual([])
+      await expect(page.locator('[data-cash-flows-notes]')).toContainText(copy.cashFlowsHomeSaleTaxedNote)
+      await noSidewaysScroll(page, `${who} Income drill`)
+      await page.locator('[data-cash-flows-title]').getByRole('button', { name: copy.cashFlowsTabSummary }).click()
+      // Maps on the sale's year: the kept leaf by the sale's name, the note that its taxed gain is income with no money moved.
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await toMaps(page)
+      await page.locator('[data-maps-thumb] input').focus()
+      for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
+      await expect(page.locator('[data-maps-thumb] input'), `${who}: the scrubber on the sale's year`).toHaveAttribute('aria-valuetext', new RegExp(`^${SEED_BUILD_YEAR + 4}: `))
+      await expect(page.locator('[data-cash-flows-notes]')).toContainText(copy.mapsOneTimeKeptSale)
+      await expect(page.locator('[data-cash-flows-notes]')).toContainText('of a home sale’s gain counts as this year’s income')
+      if (!size.phone) {
+        await mapsDrawn(page, who)
+        await assertMapIsChosenYear(page, who)
+        const labels = await page.locator(`${MAPS_CHART} .highcharts-data-label`).allTextContents()
+        expect(labels.some((t) => t.startsWith(`${slots.cashFlowsOneTimeSaleItem('Selling the house')}:`)), `${who}: the sale's node, by its name`).toBe(true)
+        console.log(`[u11 ${who} nodes] ${await auditMaps(page, who)}`)
+        await auditMapsProportion(page, who)
+      } else {
+        await expect(page.locator('[data-maps-tile="other-inflows"] [data-maps-leaf="other-inflows-0"]')).toContainText(slots.cashFlowsOneTimeSaleItem('Selling the house'))
+        expect((await oneTimeLayout(page.locator('[data-maps-tiles]'))).splits, `${who}: tile words broken across two lines`).toEqual([])
+      }
+      await noSidewaysScroll(page, `${who} Maps`)
+    })
+  })
+}
+
 // ── Gap 4's U15 · Probability's spending clause with a repeat in the first year (b9-16, 2026-11-27): the clause that
 // quotes the entered spend says when it is the first year's and names the repeat inside it, so the key-metric column
 // grows by a sentence. On `surpluswidestrelief` (retired, a budget, direction room, the widest names: the longest clause

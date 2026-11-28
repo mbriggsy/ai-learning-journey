@@ -331,7 +331,7 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
 
 describe('cashFlowsView — an inheritance or gift (gap 5’s U5): Other inflows, kept in taxable, and the Additions line', () => {
   // Two items: the first lands in year 1 ($250,000), the second in year 0 ($40,000); each year's total is its item's.
-  const ONE_TIME_META: TableMeta = { ...META, oneTime: ['Aunt Jo’s estate', 'Dad’s gift'] }
+  const ONE_TIME_META: TableMeta = { ...META, oneTime: [{ name: 'Aunt Jo’s estate', kind: 'gift' }, { name: 'Dad’s gift', kind: 'gift' }] }
   const rows = [distinctRow(0, { oneTimeIn: 40_000, oneTimeInByItem: [0, 40_000] }), distinctRow(1, { oneTimeIn: 250_000, oneTimeInByItem: [250_000, 0] })]
   const withOneTime = (r: LedgerYearRow): Record<string, number> => ({
     ...oracle(r),

@@ -324,7 +324,8 @@ export function homeSaleFormFrom(item: OneTimeHomeSale | undefined): HomeSaleFor
  * Build the saved home sale, or the first thing that blocks it, in the drawer's field order (R4, R17): a name; a year
  * inside the plan's years; for a year in or before the save year ({@link asksSaleClosedBySave}), whether the sale had
  * closed by then (a yes saves it `closed`, its kept money $0, its gain's figures kept: the tax still counts); what it
- * would sell for, above $0; what was paid ($0 allowed); unless closed, what is kept, from $0 to what it sells for; whether
+ * would sell for, above $0; unless closed, what is kept, from $0 to what it sells for (the drawer pairs the two today's-
+ * dollars figures in one row, gap 5's U11); what was paid ($0 allowed, in its own dollars, its own full row); whether
  * it was the main home (never defaulted: a yes leaves part of the gain out); and whether it was ever rented out or
  * depreciated (a yes is refused: the tool can't price that sale yet). A year after the save year is never closed.
  */
@@ -348,13 +349,13 @@ export function buildHomeSale(
   const closed = asked && form.arrivedBySave === true
   if (form.soldForReal === undefined) return refuse('soldForReal', key('errOneTimeSoldForRequired'))
   if (!(form.soldForReal > 0)) return refuse('soldForReal', key('errOneTimeSoldForZero'))
-  if (form.paidDollars === undefined || !(form.paidDollars >= 0)) return refuse('paidDollars', key('errOneTimePaidRequired'))
   if (!closed) {
     if (form.amountReal === undefined || !(form.amountReal >= 0)) return refuse('amountReal', key('errOneTimeKeptRequired'))
     if (form.amountReal > form.soldForReal) {
       return refuse('amountReal', { messageKey: 'errOneTimeKeptAboveSoldFor', params: { limitFormatted: formatMoney(form.soldForReal) } })
     }
   }
+  if (form.paidDollars === undefined || !(form.paidDollars >= 0)) return refuse('paidDollars', key('errOneTimePaidRequired'))
   if (form.mainHome === undefined) return refuse('mainHome', key('errOneTimeMainHomeRequired'))
   if (form.rentedOrDepreciated === undefined) return refuse('rentedOrDepreciated', key('errOneTimeRentedRequired'))
   if (form.rentedOrDepreciated) return refuse('rentedOrDepreciated', key('errOneTimeRentedYes'))

@@ -114,7 +114,12 @@ export const FULL: ScenarioDraft = {
   ],
   // Gap 5's U4: an inheritance that is one person's and left to someone else, so its drawer asks every question
   // (whose it is, and whether it still comes to the other).
-  oneTimeInflows: [{ id: 'gift-full', kind: 'gift', name: 'Mom’s estate', year: Y + 4, amountReal: 250_000, heirIndex: 1, leftTo: 'someone-else' }],
+  // A gift, and a home sale that had closed in the plan's first year (the save year of a plan never saved), so its drawer
+  // draws R17's question and stamps `closed` (gap 5's U11).
+  oneTimeInflows: [
+    { id: 'gift-full', kind: 'gift', name: 'Mom’s estate', year: Y + 4, amountReal: 250_000, heirIndex: 1, leftTo: 'someone-else' },
+    { id: 'sale-full', kind: 'homeSale', name: 'Selling the house', year: Y, amountReal: 0, soldForReal: 900_000, paidDollars: 300_000, mainHome: true, closed: true },
+  ],
   incomeStreams: [
     {
       ownerIndex: 1,

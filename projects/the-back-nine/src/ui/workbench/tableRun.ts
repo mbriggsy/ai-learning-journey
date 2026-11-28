@@ -25,7 +25,7 @@ import { isPricedState } from '@engine/constants/stateTax'
 import type { EngineRunRequest } from '@store/runLanes'
 import type { ModelAnswer } from '@store/memoryModel'
 import { kindLabel } from '@intake/accountKinds'
-import type { AccountKind, EnteredAccount, NamedFuture, WorkingYearStateTaxReading } from '@shared/model'
+import type { AccountKind, EnteredAccount, NamedFuture, OneTimeInflowKind, WorkingYearStateTaxReading } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { LongevityPerson } from '@engine/longevity'
 import { copy, slots } from '../copy'
@@ -92,11 +92,69 @@ export interface TableMeta {
   /** The saved left over this run carries (its own params; absent where nothing is carried): the stored half of the
    *  credit's cap, so a row can name the cap that binds. */
   readonly leftOverSaved?: number
-  /** Each inheritance or gift this run carries, by the household's own name (gap 5's U5, KTD9), index-aligned with
-   *  `OverlayParams.oneTimeInflows` and so with every row's `oneTimeInByItem`: the Summary's Other inflows drill and the
-   *  map name an item by it. PRESENT only when the run carries one-time money, as the row fields are. */
-  readonly oneTime?: readonly string[]
+  /** Each one-time item this run carries, by the household's own name and its kind (gap 5's U5, KTD9; the kind since U11,
+   *  so a sale's money is never named as a gift), index-aligned with `OverlayParams.oneTimeInflows` and so with every row's
+   *  `oneTimeInByItem`: the Summary's Other inflows drill and the map name an item by it. PRESENT only when the run
+   *  carries one-time money, as the row fields are. */
+  readonly oneTime?: readonly OneTimeItemMeta[]
 }
+
+export interface OneTimeItemMeta {
+  readonly name: string
+  readonly kind: OneTimeInflowKind
+}
+
+/** Which kinds a set of one-time items holds, for the words that name them together (gap 5's U11). Null for none. */
+export type OneTimeMix = 'gift' | 'sale' | 'both'
+export function oneTimeMixOf(kinds: Iterable<OneTimeInflowKind>): OneTimeMix | null {
+  let gift = false
+  let sale = false
+  for (const k of kinds) {
+    if (k === 'gift') gift = true
+    else sale = true
+  }
+  return gift && sale ? 'both' : gift ? 'gift' : sale ? 'sale' : null
+}
+
+/** The words that name a plan's one-time money together, by the kinds it holds: an inheritance or gift's, a home sale's
+ *  kept money, or both. One home for every screen that names them (Cash Flows' columns and note, Maps' saving leaf and
+ *  note, Settings' row name). */
+export const ONE_TIME_WORDS: Readonly<
+  Record<OneTimeMix, { readonly col: string; readonly kept: string; readonly taxable: string; readonly note: string; readonly mapsKept: string; readonly settingsName: string }>
+> = {
+  gift: {
+    col: copy.cashFlowsColOneTime,
+    kept: copy.cashFlowsColOneTimeKept,
+    taxable: copy.cashFlowsColOneTimeTaxable,
+    note: copy.cashFlowsOneTimeNote,
+    mapsKept: copy.mapsOneTimeKept,
+    settingsName: copy.assumptionOneTimeName,
+  },
+  sale: {
+    col: copy.cashFlowsColOneTimeSale,
+    kept: copy.cashFlowsColOneTimeKeptSale,
+    taxable: copy.cashFlowsColOneTimeTaxableSale,
+    note: copy.cashFlowsOneTimeNoteSale,
+    mapsKept: copy.mapsOneTimeKeptSale,
+    settingsName: copy.assumptionOneTimeNameSale,
+  },
+  both: {
+    col: copy.cashFlowsColOneTimeBoth,
+    kept: copy.cashFlowsColOneTimeKeptBoth,
+    taxable: copy.cashFlowsColOneTimeTaxableBoth,
+    note: copy.cashFlowsOneTimeNoteBoth,
+    mapsKept: copy.mapsOneTimeKeptBoth,
+    settingsName: copy.assumptionOneTimeNameBoth,
+  },
+}
+
+/** One item's own name where it shows alone (its drill column, its map leaf): a sale's names its money as kept from it.
+ *  Exhaustive over the kind (insight 147). */
+const ONE_TIME_ITEM_NAME: Readonly<Record<OneTimeInflowKind, (name: string) => string>> = {
+  gift: (name) => name,
+  homeSale: (name) => slots.cashFlowsOneTimeSaleItem(name),
+}
+export const oneTimeItemName = (item: OneTimeItemMeta): string => ONE_TIME_ITEM_NAME[item.kind](item.name)
 
 /** One view's request, or the rough market's refusal by name (a market whose correlation is not 0). */
 export type ViewRequest = { readonly kind: 'run'; readonly request: EngineRunRequest } | { readonly kind: 'refused'; readonly reason: string }
@@ -210,7 +268,7 @@ export function tableRequestsOn(
   const state = params.overlay?.retirementState
   const saved = accumulation?.workingYearLeftOverSavedReal
   // The params list is built from the draft's items in their order (`buildOverlay`), so the names line up with it.
-  const oneTime = params.overlay?.oneTimeInflows !== undefined ? (draft.oneTimeInflows ?? []).map((item) => item.name) : undefined
+  const oneTime = params.overlay?.oneTimeInflows !== undefined ? (draft.oneTimeInflows ?? []).map((item) => ({ name: item.name, kind: item.kind })) : undefined
   return {
     meta: {
       sources: base.sources,

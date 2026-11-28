@@ -64,6 +64,7 @@ export type FactStamp =
 const ACCOUNT_DRAWERS: readonly FactDrawerId[] = ['account', 'new-account']
 const INCOME_DRAWERS: readonly FactDrawerId[] = ['income', 'new-income']
 const INFLOW_DRAWERS: readonly FactDrawerId[] = ['one-time', 'new-one-time']
+const SALE_DRAWERS: readonly FactDrawerId[] = ['home-sale', 'new-home-sale']
 
 export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   people: { kind: 'nested', record: 'person' },
@@ -183,24 +184,22 @@ export const INCOME_FACTS: Record<IncomeFactKey, FactDisposition> = {
   exclusionFraction: shown(...INCOME_DRAWERS),
 }
 
-/** One-time money's facts, every kind's fields (gap 5's U4; the home sale's at U7): an inheritance or gift's drawer
- *  (`OneTimeDrawer.tsx`) asks each of its own, from its Income card or Add income's entry. */
+/** One-time money's facts, every kind's fields (gap 5's U4; the home sale's at U7, its drawer at U11): an inheritance or
+ *  gift's drawer (`OneTimeDrawer.tsx`) and a home sale's (`HomeSaleDrawer.tsx`) each ask their own, from the item's
+ *  Income card or Add income's entry. The name, year and amount are both kinds' (a sale's amount is what it keeps). */
 export const INFLOW_FACTS: Record<OneTimeInflowKey, FactDisposition> = {
   id: notAFact('A stable id the tool mints so a drawer can name the item; never something the household told it.'),
-  kind: notAFact(
-    'The Add menu entry picks it and each kind’s drawer is named for it, so no drawer changes a saved item’s kind (the home sale, version 10’s kind, gets its own entry and drawer at gap 5’s U11).',
-  ),
-  name: shown(...INFLOW_DRAWERS),
-  year: shown(...INFLOW_DRAWERS),
-  amountReal: shown(...INFLOW_DRAWERS),
+  kind: notAFact('The Add menu entry picks it and each kind’s drawer is named for it, so no drawer changes a saved item’s kind.'),
+  name: shown(...INFLOW_DRAWERS, ...SALE_DRAWERS),
+  year: shown(...INFLOW_DRAWERS, ...SALE_DRAWERS),
+  amountReal: shown(...INFLOW_DRAWERS, ...SALE_DRAWERS),
   heirIndex: shown(...INFLOW_DRAWERS),
   leftTo: shown(...INFLOW_DRAWERS),
-  // A home sale's own fields (version 10, gap 5's U7): an interim `not-a-fact` until U11's drawer asks them, because the
-  // registry's walk fails on a shown field no drawer stamps. U11 moves each to `shown` in its drawer.
-  soldForReal: notAFact('No drawer writes a home sale until gap 5’s U11, which asks what it sells for.'),
-  paidDollars: notAFact('No drawer writes a home sale until gap 5’s U11, which asks what was paid for it.'),
-  mainHome: notAFact('No drawer writes a home sale until gap 5’s U11, which asks whether it was the main home.'),
-  closed: notAFact('No drawer writes a home sale until gap 5’s U11, which asks whether it had closed by the save.'),
+  soldForReal: shown(...SALE_DRAWERS),
+  paidDollars: shown(...SALE_DRAWERS),
+  mainHome: shown(...SALE_DRAWERS),
+  // Stamped on R17's question, asked of a sale dated in or before the year the balances were saved.
+  closed: shown(...SALE_DRAWERS),
 }
 
 const RECORDS = [

@@ -23,6 +23,6 @@ export interface DrawerBodyProps {
   readonly checkAtOpen?: boolean
   /** The year the balances on screen were entered and whether that is now (`balancesYearFor` over IntakeApp's persist
    *  state and live draft); absent before any save, where the draft's own reading holds (`oneTimeFields.ts`'s header).
-   *  Read by the inheritance or gift drawer (R15, R17). */
+   *  Read by the inheritance or gift drawer and the home-sale drawer (R15, R17). */
   readonly balancesYear?: BalancesYear
 }

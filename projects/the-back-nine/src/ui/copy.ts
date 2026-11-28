@@ -1556,6 +1556,9 @@ export const copy = {
   assumptionRothName: 'Roth conversions',
   assumptionInheritedPaceName: 'Inherited IRA pace',
   assumptionOneTimeName: 'Inheritances and gifts',
+  // …named by the kinds the plan holds (gap 5's U11): a sale is never called a gift.
+  assumptionOneTimeNameSale: 'Home sales',
+  assumptionOneTimeNameBoth: 'Inheritances, gifts and home sales',
   assumptionRegimeName: 'Health-subsidy rules',
   // The retirement-state row (the state-tax unit, S3): the editable "where you’ll retire" pick —
   // a changeable best guess, edit → re-run (the SC-vs-GA what-if lever). The picker's own legend
@@ -2630,8 +2633,12 @@ export const copy = {
   settingsPaceDoor: 'Try another pace in the action items',
   // How an inheritance or gift counts (gap 5's U5, R14): one row, a line per item, no door (each item's home is its
   // Profile → Income drawer). The heir line only where an item is one person's (KTD12). Shipped flagged.
+  // Since gap 5's U11 the row's first line holds for both kinds, and the tax lines follow by the kinds the plan holds:
+  // "adds nothing to any tax" is a gift's alone (a home sale's gain is taxed).
   settingsOneTimeLine:
-    'Each is your own estimate, counted as you entered it. It joins your taxable savings at the end of its year, so none of it pays that year’s bills. It adds nothing to any tax, and none of the amount itself is taxed when it’s taken out later. In a future where your savings run out by its year, none of it is counted.',
+    'Each is your own estimate, counted as you entered it. Its money joins your taxable savings at the end of its year, so none of it pays that year’s bills. In a future where your savings run out by its year, none of it is counted.',
+  settingsOneTimeGiftLine: 'An inheritance or gift adds nothing to any tax, and none of the amount itself is taxed when it’s taken out later.',
+  settingsOneTimeSaleUnknowable: 'What a home will sell for, nobody can know ahead of time.',
   settingsOneTimeHeirLine:
     'One that comes to one of you counts only in futures where that person is living in its year, unless you said it would still come to the other.',
   settingsMedicareDoor: 'Change it in Medicare',
@@ -2996,6 +3003,22 @@ export const copy = {
   cashFlowsColOneTimeTaxable: 'Taxable, from inheritances and gifts',
   cashFlowsOneTimeNote:
     'An inheritance or gift is counted as you entered it, at the end of its year: none of it pays that year’s bills. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
+  // The same columns and note on a plan holding a home sale (gap 5's U11): named by the kinds the plan holds, so a sale's
+  // kept money is never called a gift (`oneTimeMixOf` in `tableRun.ts` picks the set).
+  cashFlowsColOneTimeSale: 'Kept from home sales',
+  cashFlowsColOneTimeKeptSale: 'Kept from home sales, in taxable',
+  cashFlowsColOneTimeTaxableSale: 'Taxable, kept from home sales',
+  cashFlowsOneTimeNoteSale:
+    'Money kept from a home sale is counted as you entered it, at the end of its year: none of it pays that year’s bills, the tax on the sale included. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
+  cashFlowsColOneTimeBoth: 'Inheritances, gifts and home sales',
+  cashFlowsColOneTimeKeptBoth: 'Inheritances, gifts and home sales, kept in taxable',
+  cashFlowsColOneTimeTaxableBoth: 'Taxable, from inheritances, gifts and home sales',
+  cashFlowsOneTimeNoteBoth:
+    'An inheritance, a gift or money kept from a home sale is counted as you entered it, at the end of its year: none of it pays that year’s bills. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
+  // A home sale's taxed slice in the Income drill (KTD9): income with no money moved, its tax inside Income tax.
+  cashFlowsHomeSaleTaxed: 'Home sale gain counted for tax',
+  cashFlowsHomeSaleTaxedNote:
+    'Home sale gain counted for tax is the part of a sale’s gain above what’s left out of tax. It counts as that year’s income, so its tax is inside Income tax, but it isn’t money coming in: the money is what was kept, under Other inflows.',
   cashFlowsPairedNote: 'Each year shows your plan’s row over the what-if’s, each named. The what-if is the one open on Analysis.',
   /** The steady sentence over a table that isn't your plan alone (a what-if's, or the paired form): the answer pinned
    *  above is your plan's, never this table's run. */
@@ -3032,6 +3055,11 @@ export const copy = {
   // An inheritance or gift's year (gap 5's U5): drawn coming in under Other inflows and going out under Planned saving.
   mapsOneTimeKept:
     'An inheritance or gift arrives at the end of its year, so none of it pays this year’s bills. It goes into your savings, so the map shows it going out again under Planned saving, kept in taxable.',
+  // …named by the kinds that bring money in that year (gap 5's U11).
+  mapsOneTimeKeptSale:
+    'Money kept from a home sale arrives at the end of its year, so none of it pays this year’s bills, the tax on the sale included. It goes into your savings, so the map shows it going out again under Planned saving, kept in taxable.',
+  mapsOneTimeKeptBoth:
+    'An inheritance, a gift or money kept from a home sale arrives at the end of its year, so none of it pays this year’s bills. It goes into your savings, so the map shows it going out again under Planned saving, kept in taxable.',
   mapsKindsMissing: 'Bank accounts aren’t in these figures yet: the tool doesn’t take them so far.',
   mapsPayCheckNoteFederal:
     'In a working year, the pay check’s income tax is the federal income tax on your pay, Social Security, other income and any investment income you entered. The Income tax figure holds only what drawing on your savings adds, money moved to Roth included.',
@@ -3493,7 +3521,7 @@ export const copy = {
   profileNetWorthNoAccountsReadOnly: 'No accounts yet.',
   profileSavingsLimitsNote:
     'Each person’s deposits are held to this year’s legal limits, counted across all of that person’s accounts of one kind. Open an account to see its limit.',
-  profileIncomeOtherNone: 'No other income is entered. Add a pension, rental, annuity, other income, or an inheritance or gift with Add income.',
+  profileIncomeOtherNone: 'No other income is entered. Add a pension, rental, annuity, other income, an inheritance or gift, or a home sale with Add income.',
   // With an inheritance or gift's card on the page and no ongoing income (gap 5's U4): "no other income" would be false.
   profileIncomeOngoingNone: 'No pension, rental, annuity or other ongoing income is entered. Add one with Add income.',
   profileIncomeOngoingNoneReadOnly: 'No pension, rental, annuity or other ongoing income is entered.',
@@ -3520,7 +3548,7 @@ export const copy = {
   // R3: what belongs in the amount, and the kinds that don't (taxed as money comes out; the giver's cost kept; a home
   // sale, whose gain can be taxed, until the plan's home-sale half is built: the gift half's review, round 1).
   oneTimeAmountHelp:
-    'The cash or investments you expect to receive, after any estate or inheritance tax, or a gift of cash. An IRA, 401(k), 403(b) or annuity doesn’t go here, because it’s taxed as money comes out of it, and neither do shares given by someone living, which keep the giver’s cost. Money from selling a home doesn’t go here either: part of a sale’s gain can be taxed, and the tool doesn’t count that tax yet.',
+    'The cash or investments you expect to receive, after any estate or inheritance tax, or a gift of cash. An IRA, 401(k), 403(b) or annuity doesn’t go here, because it’s taxed as money comes out of it, and neither do shares given by someone living, which keep the giver’s cost. Money from selling a home goes in a home sale instead, under Add income, where the tax on its gain is counted.',
   oneTimeWhoseLegend: 'Who is it coming to?',
   oneTimeLeftToNo: 'No, it would go to someone else',
   // R14 with D7's one unknowable: the household's own year and amount are counted as entered.
@@ -3529,6 +3557,52 @@ export const copy = {
   // R11's no-savings arm: a $0 plan runs out in its first year (`stepYear`: nothing left after the year's draw), so the
   // year-end credit is never reached. The spine route only: the date route asks for an account first (`addAccount`).
   oneTimeNoSavings: 'With $0 in savings, the plan runs out in its first year, so the answer counts none of this money.',
+  // --- A HOME SALE ON INCOME (gap 5's U11; `profileView.ts`'s card, `drawers/HomeSaleDrawer.tsx`, the pure half in
+  //     `drawers/oneTimeFields.ts`; R1, R4, R11, R14, R15, R17). The refusals are U10's `errOneTime*` (above); every
+  //     figure rides a slot (`slots.homeSale*`), the exclusion's amounts from `homeSaleExclusion`, never typed here.
+  //     Shipped flagged for Briggsy's later read. ---
+  homeSaleKind: 'Home sale',
+  homeSaleNewTitle: 'New home sale',
+  homeSaleNameHelp: 'Your own name for it, such as “Selling the house”.',
+  homeSaleYearFieldLabel: 'Year it closes',
+  // R17 for a sale, asked of a sale dated in or before the year the balances were saved; the help says why it matters,
+  // so the drawer needs no separate flag for a sale with money kept (the card's flag points here).
+  homeSaleClosedLegendNow: 'Has this sale already closed?',
+  homeSaleClosedYes: 'Yes, it had',
+  homeSaleClosedYesNow: 'Yes, it has',
+  homeSaleClosedNo: 'No, not yet',
+  homeSaleClosedHelp: 'If it had, its money is already in those balances, so the answer adds none of it and still counts the tax on its gain.',
+  homeSaleClosedHelpNow: 'If it has, its money is already in your balances, so the answer adds none of it and still counts the tax on its gain.',
+  homeSaleSoldForLabel: 'What it would sell for, in today’s dollars',
+  homeSaleSoldForHelp: 'What it would bring now, after agent fees and closing costs. The answer grows it with prices to the year it closes.',
+  // R4's price paid in full (U10's review): the basis the law reads, in the dollars actually paid, never re-priced.
+  homeSalePaidLabel: 'What you paid for it, in the dollars you paid',
+  homeSalePaidHelp:
+    'The price, plus the closing costs you paid when buying it and what any improvements cost, each in the dollars actually paid back then, never adjusted for prices since. Less any home energy tax credit claimed on the home or its improvements, any insurance money for damage (or casualty loss deducted) not spent on repairs, and any gain rolled into it from a home sold before May 1997.',
+  homeSaleKeptLabel: 'Kept to invest, in today’s dollars',
+  homeSaleKeptHelp: 'What’s left after paying off any loan on it and buying the next home, before any income tax on the sale. $0 if nothing is left.',
+  // R4: both of them, the law's joint test (a home only one of them lived in answers no: the gloomy side, the plan's non-goals).
+  homeSaleMainHomeLegend: 'Will it have been the main home of everyone in your household, owned and lived in, for at least 2 of the 5 years before the sale?',
+  homeSaleMainHomeHelp: 'With no other main home sold in the 2 years before it. If so, part of the gain is left out of tax.',
+  homeSaleRentedLegend:
+    'Was any part of it ever rented out or used for work, such as a home office, or was it a rental or second home after 2008 before it became the main home?',
+  // R14 with D7's one unknowable for a sale.
+  homeSaleEstimateNote:
+    'What a home will sell for, nobody can know ahead of time. The year and figures are your own estimate, and the answer counts them as you enter them.',
+  homeSaleKeptNone: 'With nothing kept to invest, the answer adds no money from this sale. The tax on its gain still counts.',
+  // R11's state lines: the plan's one state is read for the whole plan (the plan's Scope Boundaries).
+  homeSaleStateUnpriced: 'State income tax on the gain isn’t counted: the tool doesn’t work out this plan’s state yet.',
+  homeSaleOtherStateNote: 'If the home is in another state, that state’s tax on it isn’t counted.',
+  // The card (R17): a closed sale says it closed and that its gain's tax counts, never "Adds $0".
+  profileRowKept: 'Kept to invest',
+  profileRowClosed: 'Closed',
+  profileRowGainTax: 'Tax on its gain',
+  homeSaleTileClosed: 'Closed; its tax still counts',
+  // R15 on a sale's card with money kept, dated the save year while the balances are this session's (the gift's
+  // `oneTimeFlagInYearNow` arm): no year named. Never "delete" (U10's review).
+  homeSaleFlagOpenInYearNow: 'If this sale has already closed, open it and say so: its money then counts once, and its tax still counts.',
+  // Blueprint's Goals legend on a plan holding both kinds (each tile still prints its own kind's word).
+  blueprintCatOneTimeBoth: 'One-time money',
   profileSalaryStopgap:
     'B9 holds pay as one steady yearly figure in today’s dollars until work stops. Raises and part-time years come with a later build.',
   profileNetWorthInvestment: 'Investment',
@@ -5409,6 +5483,74 @@ export const slots = {
   /** …and one dated in that year. */
   oneTimeFlagInYear: (saveYear: number): string =>
     `Your account balances are from ${saveYear}, this money’s year. If it came in before you entered them, they already hold it, and it counts twice until this item is deleted.`,
+  // --- A home sale (gap 5's U11): its card, its drawer's read-back (R11) and its flags (R15). Every figure arrives
+  //     pre-formatted: the read-back's from the engine's own `homeSaleTaxableGain`, the exclusion's from its constant. ---
+  /** The card of a sale that had closed by the save (R17): it says the sale closed in its year, never "Adds $0". */
+  homeSaleClosedIn: (year: number): string => `In ${year}: its money is in your balances`,
+  homeSaleTaxCounted: (year: number): string => `Counted in ${year}`,
+  /** Blueprint's Goals tile of an open sale: the money kept. */
+  homeSaleTileKept: (amount: string): string => `Keeps ${amount}`,
+  /** R17 for a sale dated in or before the year the balances were saved (its present-tense form is static). */
+  homeSaleClosedLegend: (saveYear: number): string => `Had this sale closed when you entered your account balances in ${saveYear}?`,
+  /** R11: the money kept, added at the end of its year (the gift's read-back with the sale's own tax named among the
+   *  year's costs it does not pay: U9 found the sale's tax drawn from savings before the money lands). */
+  homeSaleReadBackKept: (amount: string, year: number, nominal: string | null): string =>
+    `The answer adds $${amount} to your taxable account at the end of ${year}${nominal === null ? '' : `, about $${nominal} in ${year}’s dollars`}, in every future where your savings last through ${year} and one of you is living that year. It joins at the end of the year, so none of it pays that year’s costs, the tax on this sale included.`,
+  /** R17's closed sale: its money is in the balances; its tax still counts (`now`: the balances were entered this session). */
+  homeSaleReadBackClosed: (year: number, now: boolean): string =>
+    now
+      ? `This sale has already closed, so its money is in your account balances and the answer adds none of it. The tax on its gain still counts, in ${year}.`
+      : `This sale had closed by the time your account balances were entered, so its money is already in them and the answer adds none of it. The tax on its gain still counts, in ${year}.`,
+  /** R11: what it brings in its year (exact where the year's dollars are today's) and the gain over what was paid; `gain`
+   *  null when there is none. */
+  homeSaleGainLine: (year: number, soldFor: string, exact: boolean, paid: string, gain: string | null): string =>
+    `Closing in ${year}, it brings ${exact ? `$${soldFor}` : `about $${soldFor} in ${year}’s dollars`}. Less the $${paid} you paid, ${gain === null ? 'there’s no gain, so none of it is taxed.' : `the gain is about $${gain}.`}`,
+  /** …a main home's part left out (the statute's amount, exact) and the part taxed; `taxed` null when the amount covers it. */
+  homeSaleLeftOutLine: (excluded: string, taxed: string | null, year: number): string =>
+    taxed === null
+      ? 'Because it was your main home, all of the gain is left out of tax, so none of it is taxed.'
+      : `Because it was your main home, $${excluded} of the gain is left out of tax, and about $${taxed} is taxed as a long-term capital gain in ${year}.`,
+  /** …a couple's survivor two or more years on (KTD6's single amount): on their own by the year before the sale (the
+   *  first year on one's own takes the couple's amount). Calm survivor words, never the catastrophe lexicon. */
+  homeSaleSurvivorLine: (aloneByYear: number, excluded: string, taxed: string): string =>
+    `In a future where one of you is on your own by ${aloneByYear}, $${excluded} is left out and about $${taxed} is taxed.`,
+  /** …a sale that leaves nothing out: not the main home, or another main-home sale on the plan within 2 years before it. */
+  homeSaleNotMainLine: (taxed: string, year: number): string =>
+    `It wasn’t your main home, so none of the gain is left out of tax: about $${taxed} is taxed as a long-term capital gain in ${year}.`,
+  homeSaleTwoYearLine: (taxed: string, year: number): string =>
+    `Another main-home sale on this plan closes within 2 years before it, so none of this gain is left out of tax: about $${taxed} is taxed as a long-term capital gain in ${year}.`,
+  /** R11's state line, by the plan's priced state (R9). */
+  homeSaleStateSamePart: (state: string): string => `${state}, this plan’s state, taxes the part the federal tax does.`,
+  homeSaleStateNoneOfMainHome: (state: string): string => `${state}, this plan’s state, taxes none of a main home’s gain.`,
+  homeSaleStateAll: (state: string): string => `${state}, this plan’s state, taxes all of the gain.`,
+  homeSaleStateNoIncomeTax: (state: string): string => `${state}, this plan’s state, has no income tax.`,
+  /** R11's surtax note, where any part is taxed (his NIIT words, `recDiscNiit`'s, with the sale year named). */
+  homeSaleSurtax: (year: number): string =>
+    `A federal surtax on higher investment income isn’t counted here, and it could apply to this gain, so ${year}’s tax may read low.`,
+  /** R11's housing sentence, by route (`year` null until the drawer has one); gap 4's `budgetDateRouteEndNote` the pattern. */
+  homeSaleHousingLine: (year: number | null, dateRoute: boolean): string =>
+    `Selling a home can end some housing costs, such as a mortgage payment or property tax, and start others, such as rent or a retirement community’s monthly fee. The answer counts only the spending you entered: those are yours to change or add in Expenses.${
+      dateRoute
+        ? ` A spending line’s years count from when work stops, so a line can’t yet be set to start or end in ${year === null ? 'the year it closes' : year}, and it may start or end in a different year on each stop the answer tries.`
+        : ''
+    }`,
+  /** R15 on a sale's card (`OneTimeFlagKind` in `src/store/staleness.ts`): never "delete" (U10's review). With money kept,
+   *  dated before the save year… */
+  homeSaleFlagOpenBefore: (saveYear: number): string =>
+    `Your account balances are from ${saveYear}, after this sale’s year. If it had closed by then, open it and say so: its money then counts once, and its tax still counts.`,
+  /** …dated in the save year (balances entered then)… */
+  homeSaleFlagOpenInYear: (saveYear: number): string =>
+    `Your account balances are from ${saveYear}, this sale’s year. If it closed before you entered them, open it and say so: its money then counts once, and its tax still counts.`,
+  /** …and counting $0 kept, dated before the save year: only its tax can count twice (no remedy yet: the register's gap 5
+   *  entry). The drawer shows it too. */
+  homeSaleFlagTax: (saveYear: number): string =>
+    `Your account balances are from ${saveYear}, after this sale’s year. If you entered them after paying the tax on this sale, they already hold that payment, and the plan counts that tax twice.`,
+  /** Settings' sale line (R14; the plan's U11 step 5), the exclusion's two amounts from `homeSaleExclusion`. */
+  settingsOneTimeSaleLine: (joint: string, single: string): string =>
+    `A home sale’s gain, what it sells for less what you paid, is taxed in its year as a long-term capital gain, above the part the law leaves out for a main home: $${joint} while you’re both living and in the first year one of you is on your own, and $${single} after that. Those amounts and what you paid are fixed dollars, so as prices rise they leave out less. The late spouse’s half of the home isn’t reset to its value at that time, so a survivor’s taxed gain can read high. A federal surtax on higher investment income isn’t counted here, and it could apply.`,
+  /** Settings' line for one sale: open, with what it keeps; closed (R17), with no amount. */
+  settingsHomeSaleValue: (name: string, year: number, kept: string | null): string =>
+    kept === null ? `${name}: a home sale that closed in ${year}` : `${name}: a home sale in ${year}, keeping $${kept}`,
   // --- U7 verdict grammar (the confidence statement's magnitude clause) -----------------
   // The second line of the verdict, keyed off the engine's dollar DIRECTION
   // (DollarAdjustment.direction — NEVER re-derived UI-side) + its $/month figures, each pre-formatted
@@ -6221,6 +6363,12 @@ export const slots = {
   mapsInheritedBooked: (amount: string, name: string): string =>
     `~$${amount} came out of ${name} before the balance you entered. It counts as this year’s income, so its tax is on the map, but the money isn’t.`,
   cashFlowsInheritedMoved: (label: string): string => `${label}, moved to taxable`,
+  /** A home sale's own column in the Other inflows drill, and its leaf on Maps (gap 5's U11): the money kept, by the
+   *  household's own name for the sale. */
+  cashFlowsOneTimeSaleItem: (name: string): string => `${name}, kept from the sale`,
+  /** Maps in a year with a home sale's taxed slice (KTD9; `mapsInheritedBooked`'s shape): income with no money moved. */
+  mapsHomeSaleTaxed: (amount: string): string =>
+    `~$${amount} of a home sale’s gain counts as this year’s income, so its tax is on the map, but the gain itself isn’t money coming in.`,
   workbenchRowRmdMoved: (amount: string): string =>
     `~$${amount} of the required withdrawal was more than this year needed, so it moved to taxable.`,
   workbenchRowNotKeptRetired: (amount: string): string =>

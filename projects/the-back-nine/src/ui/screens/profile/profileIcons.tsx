@@ -13,6 +13,7 @@ import {
   HandCoins,
   HeartPulse,
   House,
+  HouseArrowRight,
   Landmark,
   MapPin,
   PiggyBank,
@@ -72,5 +73,7 @@ export function ProfileIcon({ icon }: { readonly icon: CardIcon | 'investment' }
       return <ReceiptText {...props} />
     case 'one-time':
       return <Gift {...props} />
+    case 'home-sale':
+      return <HouseArrowRight {...props} />
   }
 }

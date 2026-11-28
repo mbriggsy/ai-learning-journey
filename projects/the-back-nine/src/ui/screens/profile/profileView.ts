@@ -13,7 +13,7 @@
  * READ-ONLY (plan 4.0): a view-only tab's view carries no Add menu, and its drawers open with no Save or Delete
  * (`readOnly` on the view, which the drawers read).
  */
-import type { AccountKind, EnteredAccount, IncomeStream, IncomeType, RetirementState, TickerClassification } from '@shared/model'
+import type { AccountKind, EnteredAccount, IncomeStream, IncomeType, OneTimeInflow, OneTimeInflowKind, RetirementState, TickerClassification } from '@shared/model'
 import { budgetGoverns, repeatsOnAtYearZero } from '@budget/budgetModel'
 import { firstYearRepeatNote } from '@intake/budgetForm'
 import { INCOME_TYPES } from '@shared/model'
@@ -39,7 +39,7 @@ import { copy, slots } from '../../copy'
 import { tablePerson } from '../../workbench/tableRun'
 import { accountName } from '../investment/investmentView'
 import type { AccountFacet } from './drawers/accountFields'
-import { oneTimeBalancesNow, oneTimeCardRows, oneTimeFlagWords, oneTimeSaveYear } from './drawers/oneTimeFields'
+import { oneTimeBalancesNow, oneTimeCardFlagWords, oneTimeCardRows, oneTimeSaveYear } from './drawers/oneTimeFields'
 import type { BalancesYear } from '../../resultSave'
 
 export type ProfileScreenId =
@@ -60,9 +60,13 @@ export type DrawerTarget =
   | { readonly kind: 'work-invest'; readonly index: 0 | 1 }
   | { readonly kind: 'income'; readonly index: number }
   | { readonly kind: 'new-income'; readonly type: IncomeType }
-  /** An inheritance or gift (gap 5's U4), by its place in the list; a new one from Add income. */
+  /** An inheritance or gift (gap 5's U4), by its place in the one-time list; a new one from Add income. */
   | { readonly kind: 'one-time'; readonly index: number }
   | { readonly kind: 'new-one-time' }
+  /** A home sale (gap 5's U11), by its place in the same list; a new one from Add income. Its own drawer: the gift
+   *  drawer would rebuild it as a tax-free gift (`oneTimeTargetOf` routes each item by its kind). */
+  | { readonly kind: 'home-sale'; readonly index: number }
+  | { readonly kind: 'new-home-sale' }
   | { readonly kind: 'account'; readonly index: number; readonly facet: Exclude<AccountFacet, 'all'> }
   /** A new account; `ownerIndex` names its first owner (the first-run stepper's pre-made card for a working person). */
   | { readonly kind: 'new-account'; readonly accountKind: AccountKind; readonly ownerIndex?: 0 | 1 }
@@ -94,6 +98,7 @@ export type CardIcon =
   | 'medicare'
   | 'money-picture'
   | 'one-time'
+  | 'home-sale'
 
 export interface CardView {
   /** Stamped on the card (`data-profile-card`): focus comes back to it when its drawer closes. */
@@ -270,12 +275,22 @@ function raiseValue(s: IncomeStream): string {
   return s.colaPct === undefined ? copy.profileNotAnswered : slots.profileRises(formatPercent(s.colaPct))
 }
 
-/** Income's Add menu: the other-income kinds, then an inheritance or gift (gap 5's U4, R1). Blueprint's Income group
- *  offers the same entries. */
+/** Income's Add menu: the other-income kinds, then an inheritance or gift (gap 5's U4) and a home sale (U11; R1).
+ *  Blueprint's Income group offers the same entries. */
 export const incomeAddItems = (): readonly { readonly id: string; readonly label: string; readonly target: DrawerTarget }[] => [
   ...INCOME_TYPES.map((type) => ({ id: type, label: incomeTypeLabel(type), target: { kind: 'new-income', type } as const })),
   { id: 'one-time', label: copy.oneTimeKind, target: { kind: 'new-one-time' } },
+  { id: 'home-sale', label: copy.homeSaleKind, target: { kind: 'new-home-sale' } },
 ]
+
+/** A one-time item's card look and its drawer, by its kind (exhaustive, insight 147): every host that opens an item (its
+ *  Income card, its Blueprint tiles) routes through here, so a home sale can never open the gift drawer. */
+const ONE_TIME_CARD: Readonly<Record<OneTimeInflowKind, { readonly kind: string; readonly icon: CardIcon; readonly target: (index: number) => DrawerTarget }>> = {
+  gift: { kind: copy.oneTimeKind, icon: 'one-time', target: (index) => ({ kind: 'one-time', index }) },
+  homeSale: { kind: copy.homeSaleKind, icon: 'home-sale', target: (index) => ({ kind: 'home-sale', index }) },
+}
+export const oneTimeTargetOf = (item: OneTimeInflow, index: number): DrawerTarget => ONE_TIME_CARD[item.kind].target(index)
+export const oneTimeKindWord = (item: OneTimeInflow): string => ONE_TIME_CARD[item.kind].kind
 
 /** `balances`: the year the balances on screen were entered and whether that is now (`balancesYearFor`; absent before any
  *  save: the draft's own reading, `oneTimeSaveYear`), for R15's note on an inheritance or gift's card. */
@@ -340,19 +355,21 @@ export function incomeView(d: ScenarioDraft, readOnly: boolean, balances?: Balan
       target: { kind: 'income', index },
     })
   })
-  // Gap 5's U4: each inheritance or gift, after the ongoing income; R15's flag as its note (R1, R15).
+  // Gap 5's U4 and U11: each inheritance or gift and each home sale, after the ongoing income, by its kind; R15's flag as
+  // its note (R1, R15).
   const balancesYear = oneTimeSaveYear(d, balances)
   const balancesNow = oneTimeBalancesNow(balances)
   ;(d.oneTimeInflows ?? []).forEach((item, index) => {
-    const flag = oneTimeFlagWords(item.year, balancesYear, balancesNow)
+    const flag = oneTimeCardFlagWords(item, balancesYear, balancesNow)
+    const look = ONE_TIME_CARD[item.kind]
     cards.push({
       id: `one-time-${index}`,
-      kind: copy.oneTimeKind,
-      icon: 'one-time',
+      kind: look.kind,
+      icon: look.icon,
       name: item.name,
       rows: oneTimeCardRows(d, item),
       ...(flag !== null ? { note: flag } : {}),
-      target: { kind: 'one-time', index },
+      target: look.target(index),
     })
   })
   const add: AddMenuView | null = readOnly ? null : { label: copy.profileAddIncome, items: incomeAddItems() }
@@ -740,8 +757,10 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
     case 'new-income':
       return newIndex === undefined ? null : `income-${newIndex}`
     case 'one-time':
+    case 'home-sale':
       return `one-time-${target.index}`
     case 'new-one-time':
+    case 'new-home-sale':
       return newIndex === undefined ? null : `one-time-${newIndex}`
     case 'new-account':
       return newIndex === undefined ? null : `account-${newIndex}`

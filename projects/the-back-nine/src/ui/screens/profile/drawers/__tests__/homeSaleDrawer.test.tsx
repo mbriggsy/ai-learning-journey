@@ -1,0 +1,343 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest'
+import '@testing-library/jest-dom/vitest'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { homeSaleExclusion } from '@engine/constants'
+import { homeSaleTaxableGain } from '@engine/homeSale'
+import { homeSaleGainInput } from '@intake/oneTimeInflow'
+import { formatMoney } from '@intake/moneyFormat'
+import { nominalDeflator } from '@intake/priceFrame'
+import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
+import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
+import { DEV_SEEDS, SEED_BUILD_YEAR } from '../../../../devSeeds'
+import { copy, slots } from '../../../../copy'
+import type { BalancesYear } from '../../../../resultSave'
+import { profileStore } from '../../__tests__/profileStore'
+import { blueprintView, type BlueprintInput } from '../../blueprintView'
+import { DrawerFor } from '../../drawerHost'
+import { incomeView, type DrawerTarget } from '../../profileView'
+import { storedSaleAt } from '../oneTimeFields'
+
+/**
+ * Gap 5's U11 (the plan's U11 test scenarios), on the real store and the real composers: a home sale added, edited and
+ * deleted through its own drawer; every R4 problem refused under its field (R4's last question at once, in place); the
+ * read-back's figures matching the engine's own rule for the couple and the survivor, checked against the gain worked by
+ * hand from the seed's facts (DND 012: sold for today × the plan's own deflator, less what was paid, less the statute's
+ * amount); a closed sale (R17) hiding the kept question and saying why; the housing sentence by route; R15's sale words on
+ * the card and in the drawer, never "delete"; every card and tile routed to the sale's own drawer; Blueprint's tiles.
+ */
+afterEach(cleanup)
+
+const HOMESALE = DEV_SEEDS.homesale // nc's retired couple: a main home sold in SEED_BUILD_YEAR + 4, $1.1mm, paid $250k, $450k kept
+const RETIRED = DEV_SEEDS.retired
+const INHERIT = DEV_SEEDS.dateinherit // a date-route household
+const Y = SEED_BUILD_YEAR
+const sale = (over: Partial<Omit<OneTimeHomeSale, 'kind'>> = {}): OneTimeHomeSale => ({
+  id: 's1',
+  kind: 'homeSale',
+  name: 'Selling the house',
+  year: Y + 4,
+  amountReal: 400_000,
+  soldForReal: 900_000,
+  paidDollars: 300_000,
+  mainHome: true,
+  ...over,
+})
+const gift: OneTimeGift = { id: 'g1', kind: 'gift', name: 'Mom’s estate', year: Y + 3, amountReal: 200_000 }
+const withItems = (d: ScenarioDraft, items: readonly OneTimeInflow[]): ScenarioDraft => ({ ...d, oneTimeInflows: items })
+const dayIn = (year: number): number => Math.floor(Date.UTC(year, 6, 1) / 86_400_000)
+
+function open(model: MemoryModel, target: DrawerTarget, balancesYear?: BalancesYear) {
+  render(
+    <DrawerFor
+      target={target}
+      model={model}
+      open
+      readOnly={false}
+      onClose={() => {}}
+      onClosed={() => {}}
+      finalFocus={() => null}
+      {...(balancesYear !== undefined ? { balancesYear } : {})}
+    />,
+  )
+  return screen.getByRole('dialog')
+}
+function type(box: HTMLElement, text: string) {
+  act(() => box.focus())
+  fireEvent.change(box, { target: { value: text } })
+  act(() => box.blur())
+}
+const box = (dialog: HTMLElement, label: string) => within(dialog).getByRole('textbox', { name: label })
+const radioIn = (dialog: HTMLElement, group: string, label: string) => within(within(dialog).getByRole('group', { name: group })).getByRole('radio', { name: label })
+const pickIn = (dialog: HTMLElement, group: string, label: string) => act(() => fireEvent.click(radioIn(dialog, group, label)))
+const save = (dialog: HTMLElement) => act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave })))
+const texts = (dialog: HTMLElement, sel: string) => [...dialog.querySelectorAll(sel)].map((el) => el.textContent)
+
+describe('the drawer: add, edit, delete (R1, R4)', () => {
+  it('adds a sale from Add income: the list gains it as typed, with a fresh id; its card is a Home sale that opens the sale drawer', () => {
+    const { model } = profileStore(RETIRED)
+    const dialog = open(model, { kind: 'new-home-sale' })
+    expect(within(dialog).getByRole('heading', { name: copy.homeSaleNewTitle })).toBeInTheDocument()
+    type(box(dialog, copy.oneTimeNameLabel), 'Selling the house')
+    type(box(dialog, copy.homeSaleYearFieldLabel), String(Y + 4))
+    type(box(dialog, copy.homeSaleSoldForLabel), '900000')
+    type(box(dialog, copy.homeSalePaidLabel), '300000')
+    type(box(dialog, copy.homeSaleKeptLabel), '400000')
+    pickIn(dialog, copy.homeSaleMainHomeLegend, copy.profileYes)
+    pickIn(dialog, copy.homeSaleRentedLegend, copy.profileNo)
+    save(dialog)
+    const items = model.getSnapshot().draft.oneTimeInflows!
+    expect(items).toEqual([{ ...sale(), id: items[0]!.id }])
+    expect(items[0]!.id).toMatch(/^[0-9a-f]{24}$/)
+    const card = incomeView(model.getSnapshot().draft, false).cards.find((c) => c.id === 'one-time-0')!
+    expect(card).toMatchObject({ kind: copy.homeSaleKind, icon: 'home-sale', name: 'Selling the house', target: { kind: 'home-sale', index: 0 } })
+    expect(card.rows).toEqual([{ label: copy.profileRowKept, value: slots.oneTimeComesIn('400,000', Y + 4) }])
+  })
+
+  it('Save refuses each problem under its own field, in the tree’s order, and writes nothing; the price-paid help never speaks of today’s dollars', () => {
+    const { model } = profileStore(RETIRED)
+    const dialog = open(model, { kind: 'new-home-sale' })
+    const refusal = (text: string) => {
+      save(dialog)
+      expect(within(dialog).getByText(text)).toBeInTheDocument()
+    }
+    refusal(copy.errOneTimeNameRequired)
+    type(box(dialog, copy.oneTimeNameLabel), 'Selling the house')
+    refusal(copy.errOneTimeSaleYearRequired)
+    type(box(dialog, copy.homeSaleYearFieldLabel), String(Y + 4))
+    refusal(copy.errOneTimeSoldForRequired)
+    type(box(dialog, copy.homeSaleSoldForLabel), '900000')
+    refusal(copy.errOneTimeKeptRequired)
+    type(box(dialog, copy.homeSaleKeptLabel), '950000')
+    refusal(slots.errOneTimeKeptAboveSoldFor('900,000'))
+    type(box(dialog, copy.homeSaleKeptLabel), '400000')
+    refusal(copy.errOneTimePaidRequired)
+    type(box(dialog, copy.homeSalePaidLabel), '300000')
+    refusal(copy.errOneTimeMainHomeRequired)
+    pickIn(dialog, copy.homeSaleMainHomeLegend, copy.profileNo)
+    refusal(copy.errOneTimeRentedRequired)
+    expect(model.getSnapshot().draft.oneTimeInflows, 'nothing written').toBeUndefined()
+    // The price paid is the dollars actually paid, never re-priced (U10's review: R4's full basis wording).
+    expect(box(dialog, copy.homeSalePaidLabel)).toHaveAccessibleDescription(expect.stringContaining('never adjusted for prices since'))
+    expect(copy.homeSalePaidLabel + copy.homeSalePaidHelp).not.toMatch(/today/i)
+  })
+
+  it('R4’s last question refuses a yes at once, in place, before any Save; a no clears it and saves', () => {
+    const { model } = profileStore(RETIRED)
+    const dialog = open(model, { kind: 'new-home-sale' })
+    pickIn(dialog, copy.homeSaleRentedLegend, copy.profileYes)
+    expect(within(dialog).getByText(copy.errOneTimeRentedYes)).toBeInTheDocument()
+    pickIn(dialog, copy.homeSaleRentedLegend, copy.profileNo)
+    expect(within(dialog).queryByText(copy.errOneTimeRentedYes)).toBeNull()
+  })
+
+  it('an edit replaces the sale in place with its own id; a Save with nothing changed writes nothing; Delete takes the last item and the key', () => {
+    const { model } = profileStore(withItems(RETIRED, [sale()]))
+    let dialog = open(model, { kind: 'home-sale', index: 0 })
+    expect(within(dialog).getByRole('heading', { name: 'Selling the house' })).toBeInTheDocument()
+    const before = model.getSnapshot().draft
+    save(dialog)
+    expect(model.getSnapshot().draft, 'unchanged: nothing written').toBe(before)
+    cleanup()
+    dialog = open(model, { kind: 'home-sale', index: 0 })
+    type(box(dialog, copy.homeSaleKeptLabel), '350000')
+    save(dialog)
+    expect(model.getSnapshot().draft.oneTimeInflows).toEqual([sale({ amountReal: 350_000 })])
+    cleanup()
+    dialog = open(model, { kind: 'home-sale', index: 0 })
+    const del = () => act(() => fireEvent.click(within(dialog).getByRole('button', { name: /delete/i })))
+    del()
+    del()
+    expect('oneTimeInflows' in model.getSnapshot().draft).toBe(false)
+  })
+})
+
+describe('every host routes a sale to its own drawer (insight 147)', () => {
+  it('the card and the Goals tile of a sale open the sale drawer and a gift’s the gift drawer; storedSaleAt throws on a gift', () => {
+    const d = withItems(RETIRED, [gift, sale()])
+    const cards = incomeView(d, false).cards.filter((c) => c.id.startsWith('one-time-'))
+    expect(cards.map((c) => c.target)).toEqual([
+      { kind: 'one-time', index: 0 },
+      { kind: 'home-sale', index: 1 },
+    ])
+    expect(cards.map((c) => c.kind)).toEqual([copy.oneTimeKind, copy.homeSaleKind])
+    expect(storedSaleAt(d, 1)).toEqual(sale())
+    expect(storedSaleAt(d, 'new')).toBeUndefined()
+    expect(() => storedSaleAt(d, 0)).toThrow('storedSaleAt: an inheritance or gift ("Mom’s estate") reached the home-sale drawer')
+    const { model } = profileStore(d)
+    expect(within(open(model, cards[1]!.target)).getByRole('textbox', { name: copy.homeSaleSoldForLabel })).toBeInTheDocument()
+  })
+})
+
+describe('the read-back (R11)', () => {
+  it('on `homesale` it names the money kept, the gain and the parts left out and taxed for the couple and a survivor, matching the engine’s rule and the gain worked by hand', () => {
+    const item = HOMESALE.oneTimeInflows![0]!
+    if (item.kind !== 'homeSale') throw new Error('[test setup] the homesale seed holds a sale')
+    const t = item.year - HOMESALE.startCalendarYear
+    const deflator = nominalDeflator(HOMESALE.startCalendarYear, t)
+    expect(deflator, '[non-vacuity] a later year’s prices').toBeGreaterThan(1)
+    // The engine's own rule, couple and survivor (KTD6's two cases).
+    const input = homeSaleGainInput(HOMESALE, item)
+    const couple = homeSaleTaxableGain(input, t, [t + 1, t + 1])
+    const survivor = homeSaleTaxableGain(input, t, [t - 1, t + 1])
+    // By hand, in the sale year's dollars: sold for × deflator, less what was paid; the statute's amounts left out.
+    const handGain = item.soldForReal * deflator - item.paidDollars
+    const joint = homeSaleExclusion.value.joint
+    const single = homeSaleExclusion.value.single
+    expect(couple.wholeGainReal * deflator).toBeCloseTo(handGain, 4)
+    expect(couple.excludedReal * deflator).toBeCloseTo(joint, 4)
+    expect(survivor.excludedReal * deflator).toBeCloseTo(single, 4)
+    const gainShown = Math.round(handGain / 100) * 100
+    const { model } = profileStore(HOMESALE)
+    const dialog = open(model, { kind: 'home-sale', index: 0 })
+    expect(texts(dialog, '[data-home-sale-money]')).toEqual([
+      slots.homeSaleReadBackKept(formatMoney(item.amountReal), item.year, formatMoney(Math.round(item.amountReal * deflator))),
+    ])
+    expect(texts(dialog, '[data-home-sale-gain]')).toEqual([
+      slots.homeSaleGainLine(item.year, formatMoney(Math.round((item.soldForReal * deflator) / 100) * 100), false, formatMoney(item.paidDollars), formatMoney(gainShown)),
+      slots.homeSaleLeftOutLine(formatMoney(joint), formatMoney(gainShown - joint), item.year),
+      slots.homeSaleSurvivorLine(item.year - 1, formatMoney(single), formatMoney(gainShown - single)),
+    ])
+    // The plan's state by name, the surtax note (a part is taxed), the spine route's housing sentence, the estimate line.
+    expect(texts(dialog, '[data-home-sale-state]')).toEqual([slots.homeSaleStateSamePart(copy.stateOptionNC), copy.homeSaleOtherStateNote])
+    expect(texts(dialog, '[data-home-sale-surtax]')).toEqual([slots.homeSaleSurtax(item.year)])
+    expect(texts(dialog, '[data-home-sale-housing]')).toEqual([slots.homeSaleHousingLine(item.year, false)])
+    expect(dialog.querySelector('[data-one-time-estimate]')).toHaveTextContent(copy.homeSaleEstimateNote)
+    // Never a dollar of tax: the read-back names gains, never what the tax comes to.
+    expect(texts(dialog, '[data-home-sale-gain]').join(' ')).not.toMatch(/tax (is|of|comes to) about \$/)
+  })
+
+  it('a gain the main-home amount covers is all left out: no surtax note and no state line; a home not the main one leaves nothing out', () => {
+    // Under even the one-person amount in the sale year's dollars (about $453,700 less $300,000), so no future taxes any.
+    const covered = withItems(HOMESALE, [sale({ soldForReal: 400_000, paidDollars: 300_000 })])
+    let dialog = open(profileStore(covered).model, { kind: 'home-sale', index: 0 })
+    expect(texts(dialog, '[data-home-sale-gain]')[1]).toBe(slots.homeSaleLeftOutLine(formatMoney(homeSaleExclusion.value.joint), null, Y + 4))
+    expect(dialog.querySelector('[data-home-sale-surtax]')).toBeNull()
+    expect(dialog.querySelector('[data-home-sale-state]')).toBeNull()
+    cleanup()
+    dialog = open(profileStore(withItems(HOMESALE, [sale({ mainHome: false })])).model, { kind: 'home-sale', index: 0 })
+    expect(texts(dialog, '[data-home-sale-gain]')[1]).toMatch(/^It wasn’t your main home, so none of the gain is left out of tax: about \$[\d,]+ is taxed as a long-term capital gain in \d{4}\.$/)
+    expect(dialog.querySelector('[data-home-sale-surtax]')).not.toBeNull()
+  })
+
+  it('Pennsylvania taxes none of a main home’s gain and all of another; an unpriced state says no state tax is counted', () => {
+    const pa = (mainHome: boolean) => withItems({ ...HOMESALE, retirementState: 'PA' }, [sale({ mainHome, soldForReal: 1_100_000, paidDollars: 250_000 })])
+    let dialog = open(profileStore(pa(true)).model, { kind: 'home-sale', index: 0 })
+    expect(texts(dialog, '[data-home-sale-state]')[0]).toBe(slots.homeSaleStateNoneOfMainHome(copy.stateOptionPA))
+    cleanup()
+    dialog = open(profileStore(pa(false)).model, { kind: 'home-sale', index: 0 })
+    expect(texts(dialog, '[data-home-sale-state]')[0]).toBe(slots.homeSaleStateAll(copy.stateOptionPA))
+    cleanup()
+    const { retirementState: _gone, ...unpriced } = HOMESALE
+    dialog = open(profileStore(unpriced).model, { kind: 'home-sale', index: 0 })
+    expect(texts(dialog, '[data-home-sale-state]')).toEqual([copy.homeSaleStateUnpriced])
+  })
+
+  it('the housing sentence on the date route adds that a line’s years count from when work stops', () => {
+    const dialog = open(profileStore(withItems(INHERIT, [sale()])).model, { kind: 'home-sale', index: 0 })
+    expect(texts(dialog, '[data-home-sale-housing]')).toEqual([slots.homeSaleHousingLine(Y + 4, true)])
+    expect(slots.homeSaleHousingLine(Y + 4, true)).toContain('count from when work stops')
+    expect(slots.homeSaleHousingLine(Y + 4, false)).not.toContain('work stops')
+  })
+
+  it('nothing kept says no money comes from the sale and its tax still counts; a spine plan with $0 saved says none of it counts', () => {
+    let dialog = open(profileStore(withItems(HOMESALE, [sale({ amountReal: 0 })])).model, { kind: 'home-sale', index: 0 })
+    expect(texts(dialog, '[data-home-sale-money]')).toEqual([copy.homeSaleKeptNone])
+    cleanup()
+    const broke = { ...HOMESALE, enteredAccounts: HOMESALE.enteredAccounts.map((a) => ({ ...a, valueToday: 0 })), oneTimeInflows: [sale()] }
+    dialog = open(profileStore(broke).model, { kind: 'home-sale', index: 0 })
+    expect(texts(dialog, '[data-home-sale-money]')).toEqual([copy.oneTimeNoSavings])
+  })
+})
+
+describe('a closed sale (R17) and the save-year flags (R15)', () => {
+  it('a sale dated in the save year is asked whether it had closed; a yes hides the kept question, saves it closed, and the card says it closed and its tax counts', () => {
+    const balances: BalancesYear = { year: Y + 4, enteredNow: false }
+    const { model } = profileStore(withItems({ ...HOMESALE, savedAt: dayIn(Y + 4) }, [sale()]))
+    let dialog = open(model, { kind: 'home-sale', index: 0 }, balances)
+    const legend = slots.homeSaleClosedLegend(Y + 4)
+    expect(within(dialog).getByRole('group', { name: legend })).toHaveAccessibleDescription(copy.homeSaleClosedHelp)
+    expect(dialog.querySelector('[data-one-time-flag]'), 'with money kept, the question carries R15, no separate flag').toBeNull()
+    pickIn(dialog, legend, copy.homeSaleClosedYes)
+    expect(within(dialog).queryByRole('textbox', { name: copy.homeSaleKeptLabel })).toBeNull()
+    expect(texts(dialog, '[data-home-sale-money]')).toEqual([slots.homeSaleReadBackClosed(Y + 4, false)])
+    // A no brings the kept question back blank: a closed sale's $0 was never an answer to it.
+    pickIn(dialog, legend, copy.homeSaleClosedNo)
+    expect(box(dialog, copy.homeSaleKeptLabel)).toHaveValue('')
+    pickIn(dialog, legend, copy.homeSaleClosedYes)
+    save(dialog)
+    const saved = model.getSnapshot().draft.oneTimeInflows![0]!
+    expect(saved).toEqual(sale({ amountReal: 0, closed: true }))
+    const card = incomeView(model.getSnapshot().draft, false, balances).cards.find((c) => c.id === 'one-time-0')!
+    expect(card.rows).toEqual([
+      { label: copy.profileRowClosed, value: slots.homeSaleClosedIn(Y + 4) },
+      { label: copy.profileRowGainTax, value: slots.homeSaleTaxCounted(Y + 4) },
+    ])
+    expect(card.note, 'a closed sale in the save year: nothing counts twice').toBeUndefined()
+    // Moving the year past the save year drops the question and asks the kept figure afresh.
+    cleanup()
+    dialog = open(model, { kind: 'home-sale', index: 0 }, balances)
+    expect(within(dialog).queryByRole('textbox', { name: copy.homeSaleKeptLabel })).toBeNull()
+    type(box(dialog, copy.homeSaleYearFieldLabel), String(Y + 5))
+    expect(within(dialog).queryByRole('group', { name: legend })).toBeNull()
+    expect(box(dialog, copy.homeSaleKeptLabel)).toHaveValue('')
+  })
+
+  it('the card flags a sale with money kept by R17’s words and a $0-kept sale before the save year by the tax words, never by “delete”', () => {
+    const d = withItems(RETIRED, [sale({ year: Y + 2 }), sale({ id: 's2', year: Y + 3 }), sale({ id: 's3', year: Y + 4 }), sale({ id: 's4', year: Y + 2, amountReal: 0, closed: true }), sale({ id: 's5', year: Y + 3, amountReal: 0, closed: true })])
+    const notes = (balances: BalancesYear) => incomeView(d, false, balances).cards.filter((c) => c.id.startsWith('one-time-')).map((c) => c.note)
+    expect(notes({ year: Y + 3, enteredNow: false })).toEqual([
+      slots.homeSaleFlagOpenBefore(Y + 3),
+      slots.homeSaleFlagOpenInYear(Y + 3),
+      undefined,
+      slots.homeSaleFlagTax(Y + 3),
+      undefined,
+    ])
+    expect(notes({ year: Y + 3, enteredNow: true })[1]).toBe(copy.homeSaleFlagOpenInYearNow)
+    for (const n of [...notes({ year: Y + 3, enteredNow: false }), ...notes({ year: Y + 3, enteredNow: true })]) expect(n ?? '').not.toMatch(/delet/i)
+  })
+
+  it('the drawer shows the tax words for a closed sale dated before the save year', () => {
+    const { model } = profileStore(withItems(RETIRED, [sale({ year: Y + 2, amountReal: 0, closed: true })]))
+    const dialog = open(model, { kind: 'home-sale', index: 0 }, { year: Y + 3, enteredNow: false })
+    expect(dialog.querySelector('[data-one-time-flag]')).toHaveTextContent(slots.homeSaleFlagTax(Y + 3))
+    expect(radioIn(dialog, slots.homeSaleClosedLegend(Y + 3), copy.homeSaleClosedYes)).toBeChecked()
+  })
+})
+
+describe('Blueprint (R13) and the Add menus', () => {
+  const input = (draft: ScenarioDraft, over: Partial<BlueprintInput>): BlueprintInput => ({
+    draft,
+    tab: 'goals',
+    readOnly: false,
+    agedBalancesYear: undefined,
+    answer: { kind: 'pending' },
+    refiguring: false,
+    anchor: { startCalendarYear: draft.startCalendarYear, yearsSincePlanBuilt: 0 },
+    ...over,
+  })
+
+  it('the Goals tile prints “Home sale” at its year and opens the sale drawer; the legend names the kinds the plan holds', () => {
+    const v = blueprintView(input(withItems(RETIRED, [sale(), sale({ id: 's2', year: Y + 6, amountReal: 0, closed: true })]), {}))
+    if (v.body.kind !== 'goals') throw new Error('goals body')
+    const tiles = v.body.groups.flatMap((g) => g.tiles).filter((t) => t.id.startsWith('one-time-'))
+    expect(tiles.map((t) => [t.category, t.value, t.target])).toEqual([
+      [copy.homeSaleKind, slots.homeSaleTileKept(slots.workbenchFactDollars('400,000')), { kind: 'home-sale', index: 0 }],
+      [copy.homeSaleKind, copy.homeSaleTileClosed, { kind: 'home-sale', index: 1 }],
+    ])
+    expect(v.legend.find((l) => l.id === 'one-time')!.label).toBe(copy.homeSaleKind)
+    expect(blueprintView(input(withItems(RETIRED, [gift, sale()]), {})).legend.find((l) => l.id === 'one-time')!.label).toBe(copy.blueprintCatOneTimeBoth)
+    expect(blueprintView(input(withItems(RETIRED, [gift]), {})).legend.find((l) => l.id === 'one-time')!.label).toBe(copy.oneTimeKind)
+  })
+
+  it('the Income lane holds a sale in the “Both of you” row; both Add menus offer “Home sale”', () => {
+    const v = blueprintView(input(withItems(RETIRED, [sale()]), { tab: 'ise' }))
+    if (v.body.kind !== 'ise') throw new Error('ise body')
+    expect(v.body.lanes.find((l) => l.id === 'income')!.shared?.tiles.map((t) => [t.id, t.category, t.target])).toEqual([['one-time-0', copy.shellPageIncome, { kind: 'home-sale', index: 0 }]])
+    const leaves = (items: NonNullable<typeof v.add>['items']) => items.flatMap((i) => ('items' in i ? i.items.map((l) => l.target) : [i.target]))
+    expect(leaves(v.add!.items)).toContainEqual({ kind: 'new-home-sale' })
+    expect(leaves(incomeView(RETIRED, false).add!.items)).toContainEqual({ kind: 'new-home-sale' })
+    expect(incomeView({ ...RETIRED, incomeStreams: [] }, false).lines).toContain(copy.profileIncomeOtherNone)
+    expect(copy.profileIncomeOtherNone).toContain('a home sale')
+  })
+})

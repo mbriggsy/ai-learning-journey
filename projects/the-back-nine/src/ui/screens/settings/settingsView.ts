@@ -22,10 +22,10 @@
  *
  * READ-ONLY (plan 4.0): a read-only tab shows every value and line and no door at all.
  */
-import type { WhatIfLeverKind } from '@shared/model'
+import type { OneTimeInflow, WhatIfLeverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { productionMarket } from '@engine/reference/methodology'
-import { solverAssumedHeirBracket } from '@engine/constants'
+import { homeSaleExclusion, solverAssumedHeirBracket } from '@engine/constants'
 import { budgetGoverns } from '@budget/budgetModel'
 import { methodologyArmFor, workingCostValueLine } from '@intake/assumptionLines'
 import { draftPretaxTotal, healthcarePriced, isDateRoute, workingYearLeftOverShownState } from '@intake/intakeMap'
@@ -41,7 +41,7 @@ import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotation
 import { copy, slots, type CopyKey } from '../../copy'
 import { formatBracketPercent } from '../../money'
 import { paceOffers, paceWords, policyWords, rothDoorOpen } from '../../workbench/railChrome'
-import { tablePerson } from '../../workbench/tableRun'
+import { ONE_TIME_WORDS, oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
 import { extrasValue, stateLabel, type DrawerTarget } from '../profile/profileView'
 
 export const SETTINGS_TABS = ['methodology', 'returns', 'tax', 'health', 'other'] as const
@@ -120,6 +120,21 @@ const disclosure = (id: MethodologyDisclosure['id']): MethodologyDisclosure => {
 
 /** A methodology disclosure as a row: its name, its lines for this draft's arm (the working-year row reads the W arm
  *  where the run carries W, one state-tax line by the W answer's reading, one left-over line by the shown state). */
+/** One one-time item's line on Settings, in its card's words: a gift's amount and year; a sale's year and what it keeps,
+ *  or, closed by the save (R17), only that it closed. Exhaustive over the kind (insight 147). */
+function settingsOneTimeValue(item: OneTimeInflow): string {
+  switch (item.kind) {
+    case 'gift':
+      return `${item.name}: ${slots.oneTimeComesIn(formatMoney(item.amountReal), item.year)}`
+    case 'homeSale':
+      return slots.settingsHomeSaleValue(item.name, item.year, item.closed === true ? null : formatMoney(item.amountReal))
+    default: {
+      const _exhaustive: never = item
+      return _exhaustive
+    }
+  }
+}
+
 function disclosureRow(d: ScenarioDraft, id: MethodologyDisclosure['id'], values: readonly string[] = []): SettingsRow {
   const m = disclosure(id)
   const keys =
@@ -209,15 +224,26 @@ export function settingsRows(
       ...trayDoor((t) => paceOffers(t).length > 0, { kind: 'tray', lever: 'inherited-pace', label: copy.settingsPaceDoor } as const),
     })
   }
-  // How an inheritance or gift counts (gap 5's U5, R14): a line per item in its card's words, then the rule. No door:
+  // How one-time money counts (gap 5's U5, R14; the home sale's since U11): a line per item in its card's words, then the
+  // rule, then each kind's tax line by the kinds the plan holds ("adds nothing to any tax" is a gift's alone). No door:
   // each item's one home is its Profile → Income drawer (insight 058). The heir line only where an item is one person's.
   const oneTime = d.oneTimeInflows ?? []
-  if (oneTime.length > 0) {
+  const mix = oneTimeMixOf(oneTime.map((item) => item.kind))
+  if (mix !== null) {
+    const gifts = mix !== 'sale'
+    const sales = mix !== 'gift'
     methodology.push({
       seat: 'one-time-money',
-      name: copy.assumptionOneTimeName,
-      values: oneTime.map((item) => `${item.name}: ${slots.oneTimeComesIn(formatMoney(item.amountReal), item.year)}`),
-      lines: [copy.settingsOneTimeLine, ...(oneTime.some((item) => 'heirIndex' in item && item.heirIndex !== undefined) ? [copy.settingsOneTimeHeirLine] : [])],
+      name: ONE_TIME_WORDS[mix].settingsName,
+      values: oneTime.map((item) => settingsOneTimeValue(item)),
+      lines: [
+        copy.settingsOneTimeLine,
+        ...(gifts ? [copy.settingsOneTimeGiftLine] : []),
+        ...(sales
+          ? [slots.settingsOneTimeSaleLine(formatMoney(homeSaleExclusion.value.joint), formatMoney(homeSaleExclusion.value.single)), copy.settingsOneTimeSaleUnknowable]
+          : []),
+        ...(oneTime.some((item) => 'heirIndex' in item && item.heirIndex !== undefined) ? [copy.settingsOneTimeHeirLine] : []),
+      ],
     })
   }
   methodology.push(survivor)

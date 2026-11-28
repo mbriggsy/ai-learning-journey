@@ -22,6 +22,7 @@ import { LivingDrawer, MedicalDrawer } from './drawers/ExpensesDrawers'
 import { PersonDrawer, StateDrawer } from './drawers/FamilyDrawers'
 import { HealthDrawer, MedicareDrawer } from './drawers/GoalsDrawers'
 import { SalaryDrawer, SocialSecurityDrawer, WorkInvestDrawer } from './drawers/IncomeDrawers'
+import { HomeSaleDrawer } from './drawers/HomeSaleDrawer'
 import { OneTimeDrawer } from './drawers/OneTimeDrawer'
 import { OtherIncomeDrawer } from './drawers/OtherIncomeDrawer'
 import { WorkingCostDrawer } from './drawers/WorkingCostDrawer'
@@ -48,6 +49,10 @@ export function DrawerFor({ target, ...props }: DrawerBodyProps & { readonly tar
       return <OneTimeDrawer at={{ index: target.index }} {...props} />
     case 'new-one-time':
       return <OneTimeDrawer at="new" {...props} />
+    case 'home-sale':
+      return <HomeSaleDrawer at={{ index: target.index }} {...props} />
+    case 'new-home-sale':
+      return <HomeSaleDrawer at="new" {...props} />
     case 'account':
       return <AccountDrawer at={{ index: target.index, facet: target.facet }} {...props} />
     case 'new-account':

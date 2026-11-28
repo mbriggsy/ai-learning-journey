@@ -41,13 +41,15 @@ import type { BandPlanClockAnchor } from '../../bandAnnotations'
 import { heroLead } from '../../dateHero'
 import { composeDateSplit } from '../../dateSplit'
 import type { BalancesYear } from '../../resultSave'
-import { tablePerson } from '../../workbench/tableRun'
+import { oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
 import {
   accountCardName,
   expensesView,
   incomeAddItems,
   incomeView,
   netWorthView,
+  oneTimeKindWord,
+  oneTimeTargetOf,
   savingsView,
   treatmentIdOf,
   type AddMenuView,
@@ -265,8 +267,9 @@ const GOALS_LEGEND: readonly LegendItem[] = [
   { id: 'social-security', label: copy.profileKindSocialSecurity, tone: 'blue' },
   { id: 'medicare', label: copy.profileKindMedicare, tone: 'sky' },
   { id: 'spending', label: copy.blueprintCatSpending, tone: 'coral' },
-  // Gap 5's U4: an inheritance or gift at its calendar year, orange (RC_PAIRS: beside green, blue, the tile sky and red).
-  // Drawn only on a plan that holds one (`blueprintView`'s legend).
+  // Gap 5's U4: an inheritance or gift at its calendar year, orange (RC_PAIRS: beside green, blue, the tile sky and red);
+  // since U11 a home sale shares it, each tile printing its own kind's word. Drawn only on a plan that holds one, and
+  // named by the kinds it holds (`blueprintView`'s legend).
   { id: 'one-time', label: copy.oneTimeKind, tone: 'orange' },
 ]
 const goalsLegend = (id: string): LegendItem => GOALS_LEGEND.find((l) => l.id === id)!
@@ -420,18 +423,21 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
   const lines: string[] = []
   if (budgetGoverns(d.budget) && d.budget !== undefined) d.budget.forEach((line, k) => placed.push(lineTile(line, k, stop, start)))
   else lines.push(copy.blueprintSpendingOneFigure)
-  // Each inheritance or gift at its own calendar year (KTD1: never a year counted from the work stop), on both routes.
+  // Each inheritance or gift and each home sale at its own calendar year (KTD1: never a year counted from the work stop),
+  // on both routes; its own kind's word and its own drawer (gap 5's U11). A sale's value is the money it keeps, or, closed
+  // by the save (R17), that it closed and its tax still counts: never "$0".
   const oneTime = goalsLegend('one-time')
   ;(d.oneTimeInflows ?? []).forEach((item, k) =>
     placed.push({
       tile: {
         id: `one-time-${k}`,
         legend: oneTime.id,
-        category: oneTime.label,
+        category: oneTimeKindWord(item),
         tone: oneTime.tone,
         name: item.name,
-        value: dollars(item.amountReal),
-        target: { kind: 'one-time', index: k },
+        value:
+          item.kind === 'gift' ? dollars(item.amountReal) : item.closed === true ? copy.homeSaleTileClosed : slots.homeSaleTileKept(dollars(item.amountReal)),
+        target: oneTimeTargetOf(item, k),
       },
       at: { kind: 'year', year: item.year },
       rank: 4,
@@ -579,8 +585,12 @@ function hide(body: BlueprintBody, hidden: ReadonlySet<string>): BlueprintBody {
 export function blueprintView(input: BlueprintInput): BlueprintView {
   const { draft: d, tab, readOnly, agedBalancesYear, answer, refiguring, anchor } = input
   const hidden = input.hidden ?? new Set<string>()
-  // Goals names an inheritance or gift only on a plan that holds one (an entry with no tile would be a category of nothing).
-  const legend = tab === 'goals' && (d.oneTimeInflows?.length ?? 0) === 0 ? legendFor(tab).filter((l) => l.id !== 'one-time') : legendFor(tab)
+  // Goals names one-time money only on a plan that holds some (an entry with no tile would be a category of nothing), and
+  // by the kinds it holds (gap 5's U11): an inheritance or gift, a home sale, or both.
+  const mix = oneTimeMixOf((d.oneTimeInflows ?? []).map((item) => item.kind))
+  const oneTimeLabel = mix === 'sale' ? copy.homeSaleKind : mix === 'both' ? copy.blueprintCatOneTimeBoth : copy.oneTimeKind
+  const legend =
+    tab !== 'goals' ? legendFor(tab) : mix === null ? legendFor(tab).filter((l) => l.id !== 'one-time') : legendFor(tab).map((l) => (l.id === 'one-time' ? { ...l, label: oneTimeLabel } : l))
   const dateRoute = isDateRoute(d)
   let body: BlueprintBody
   let headline: string

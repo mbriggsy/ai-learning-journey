@@ -32,6 +32,8 @@
  * An inheritance or gift (gap 5's U5) comes in under its own group, Other inflows, one leaf per item by the household's
  * own name (`oneTimeInByItem`), and the year's whole (`oneTimeIn`, their exact sum) goes out under Planned saving, kept in
  * taxable: the money lands at the year's end and pays none of its bills, so it is in and out in the same year, said so.
+ * A home sale's kept money does the same (U11); its taxed gain (`homeSaleTaxedGain`) is income with no money moved, so,
+ * as `booked`, it is said in words and only its tax is on the map.
  * Where the two sides still differ by more than the grain, or the printed sides differ by more than a dollar of
  * flooring per part (a negative part, an ACA year's income tax below zero, prints unsigned), the difference is drawn as
  * its own labelled node on the short side ("Not explained by the year's figures") with a note, never absorbed into
@@ -47,7 +49,7 @@
 import type { LedgerYearRow } from '@shared/model'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import { copy, slots } from '../../copy'
-import type { TableMeta, TableView } from '../../workbench/tableRun'
+import { ONE_TIME_WORDS, oneTimeItemName, oneTimeMixOf, type TableMeta, type TableView } from '../../workbench/tableRun'
 import { formatTableDollars, inheritedYearNotes, payCheckNotes, rowNotesAt, tableFigure, type TableFigure } from '../../workbench/yearTableChrome'
 
 export type MapsChoice = 'flow' | 'breakdown'
@@ -205,7 +207,7 @@ function inSpecs(meta: TableMeta): LeafSpec[] {
     ...meta.inherited.map((inh, k): LeafSpec => ({ id: `draw-inherited-${k}`, name: slots.workbenchPairTakenFrom(inh.label), group: 'distribution', read: (r) => r.inherited?.[k]?.taken })),
     // Each inheritance or gift by the household's own name (gap 5's U5), under the Other inflows drill's id, so the flow
     // names what came in; the whole goes out again under Planned saving (`one-time-kept`, `outSpecs`).
-    ...(meta.oneTime ?? []).map((name, k): LeafSpec => ({ id: `other-inflows-${k}`, name, group: 'other-inflows', read: (r) => r.oneTimeInByItem?.[k], entered })),
+    ...(meta.oneTime ?? []).map((item, k): LeafSpec => ({ id: `other-inflows-${k}`, name: oneTimeItemName(item), group: 'other-inflows', read: (r) => r.oneTimeInByItem?.[k], entered })),
   ]
 }
 
@@ -231,7 +233,7 @@ function outSpecs(meta: TableMeta): LeafSpec[] {
     ...meta.inherited.map((inh, k): LeafSpec => ({ id: `inherited-${k}-moved`, name: slots.cashFlowsInheritedMoved(inh.label), group: 'saving', read: (r) => r.inherited?.[k]?.movedToTaxable })),
     // The year's inheritances and gifts, landed in taxable at its end (gap 5's U5): the Summary's Planned saving drill
     // prints it under the same id.
-    { id: 'one-time-kept', name: copy.cashFlowsColOneTimeKept, group: 'saving', read: (r) => r.oneTimeIn, entered: () => true },
+    { id: 'one-time-kept', name: ONE_TIME_WORDS[oneTimeMixOf((meta.oneTime ?? []).map((i) => i.kind)) ?? 'gift'].kept, group: 'saving', read: (r) => r.oneTimeIn, entered: () => true },
     { id: 'not-kept', name: copy.cashFlowsColNotKept, group: 'not-kept', read: (r) => r.incomeNotKept },
   ]
 }
@@ -426,7 +428,10 @@ export function mapsView(input: MapsInput): MapsView {
     ...(tableFigure(r.conversion, { sign: '', entered: false, t: r.t }) !== null ? [slots.mapsConversion(formatTableDollars(r.conversion))] : []),
     ...(tableFigure(r.rmdToTaxable, { sign: '', entered: false, t: r.t }) !== null ? [copy.mapsRmdOff] : []),
     ...((r.inherited ?? []).some((e) => tableFigure(e.movedToTaxable, { sign: '', entered: false, t: r.t }) !== null) ? [copy.mapsInheritedMoved] : []),
-    ...(shows('one-time-kept') ? [copy.mapsOneTimeKept] : []),
+    // Named by the kinds whose money came in this year (gap 5's U11): a sale's kept money is never called a gift.
+    ...(shows('one-time-kept') ? [ONE_TIME_WORDS[oneTimeMixOf((meta.oneTime ?? []).flatMap((i, k) => ((r.oneTimeInByItem?.[k] ?? 0) > 0 ? [i.kind] : []))) ?? 'gift'].mapsKept] : []),
+    // A home sale's taxed slice is income with no money moved (KTD9): only its tax is on the map, said so.
+    ...(r.homeSaleTaxedGain !== undefined && tableFigure(r.homeSaleTaxedGain, { sign: '', entered: false, t: r.t }) !== null ? [slots.mapsHomeSaleTaxed(formatTableDollars(r.homeSaleTaxedGain))] : []),
     ...(r.inherited ?? []).flatMap((e, k) => {
       const booked = tableFigure(e.booked, { sign: '', entered: false, t: r.t })
       const name = meta.inherited[k]?.name

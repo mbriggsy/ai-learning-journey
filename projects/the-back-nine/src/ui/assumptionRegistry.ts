@@ -51,7 +51,7 @@ export type AssumptionSeat =
   | 'roth-conversion' // the Roth plan — tried and applied in the Action Items tray
   | 'subsidy-regime' // the marketplace subsidy rules — tried and applied in the Action Items tray
   | 'inherited-pace' // each inherited IRA's withdrawal pace (U17) — tried and applied in the Action Items tray; a nested fact (`enteredAccounts[].inherited.pace`), so the fact registry's INHERITED_FACTS accounts for it, not a draft disposition
-  | 'one-time-money' // how an inheritance or gift counts (gap 5's U5, R14), present only when the plan holds one — a disclosure with no door: the items are facts whose one home is Profile → Income (`oneTimeInflows`' `profile` disposition), never a second editor here
+  | 'one-time-money' // how an inheritance, gift or home sale counts (gap 5's U5 and U11, R14), present only when the plan holds one — a disclosure with no door: the items are facts whose one home is Profile → Income (`oneTimeInflows`' `profile` disposition), never a second editor here
   | 'working-year-cost' // W, what a year costs while someone still works (date route); its door is the W drawer
   | 'working-year-left-over' // build 2's left-over answer (date route, where the question is asked); the W drawer holds it
   | 'medicare-extras' // the per-person Medicare-extras answer (the details home for the funded typical); its door is the Medicare drawer
@@ -110,7 +110,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   people: { kind: 'profile', why: 'Names, birth years, work, stop ages, pay and Social Security: Profile → Family and Income.' },
   enteredAccounts: { kind: 'profile', why: 'The accounts, their balances, deposits and mix: Profile → Net Worth and Savings.' },
   incomeStreams: { kind: 'profile', why: 'Pensions and other income: Profile → Income.' },
-  oneTimeInflows: { kind: 'profile', why: 'Inheritances and gifts the household expects once: Profile → Income.' },
+  oneTimeInflows: { kind: 'profile', why: 'Inheritances, gifts and home sales the household expects once: Profile → Income.' },
   tickerClassifications: {
     kind: 'internal',
     why: 'Rides the accounts: a per-ticker classification is edited where its account is edited (its Profile drawer), never as a free-floating row.',

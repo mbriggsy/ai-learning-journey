@@ -23,7 +23,7 @@
 import { ledgerRowEndTotal } from '@engine/sequencing'
 import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
-import type { TableMeta, TableView } from '../../workbench/tableRun'
+import { ONE_TIME_WORDS, oneTimeItemName, oneTimeMixOf, type TableMeta, type TableView } from '../../workbench/tableRun'
 import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, tableFigure, yieldLine, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './mapsView'
@@ -244,10 +244,13 @@ const leaf = (f: FieldSpec): CfLeaf => ({ kind: 'leaf', id: f.id, header: f.head
 
 /** Gap 5's one-time money (KTD9): the year's total coming in (Other inflows) and the same total going into taxable
  *  (Planned saving's drill), each the engine's one row field. An item's amount is the household's own, so year 0's
- *  prints exact, as entered pay and other income do. */
+ *  prints exact, as entered pay and other income do. Each is named by the kinds the plan holds (U11): a sale's kept money
+ *  is never called a gift. */
 const oneTimeEntered = () => true
-const oneTimeInField: FieldSpec = { id: 'other-inflows', header: copy.cashFlowsColOneTime, read: (r) => r.oneTimeIn, entered: oneTimeEntered }
-const oneTimeKeptField: FieldSpec = { id: 'one-time-kept', header: copy.cashFlowsColOneTimeKept, read: (r) => r.oneTimeIn, entered: oneTimeEntered }
+/** The words naming the plan's one-time money together (the gift's on a run with none: their columns don't show then). */
+const oneTimeWords = (meta: TableMeta) => ONE_TIME_WORDS[oneTimeMixOf((meta.oneTime ?? []).map((i) => i.kind)) ?? 'gift']
+const oneTimeInField = (meta: TableMeta): FieldSpec => ({ id: 'other-inflows', header: oneTimeWords(meta).col, read: (r) => r.oneTimeIn, entered: oneTimeEntered })
+const oneTimeKeptField = (meta: TableMeta): FieldSpec => ({ id: 'one-time-kept', header: oneTimeWords(meta).kept, read: (r) => r.oneTimeIn, entered: oneTimeEntered })
 
 /** The Summary's bands, groups and fields, in RightCapital's reading order. */
 function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec[] {
@@ -269,6 +272,9 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
             ...people.map((p, i): FieldSpec => ({ id: `other-${i}`, header: slots.cashFlowsOther(p.label), read: (r) => r.otherIncomeByPerson[i]?.gross, entered: enteredYear0 })),
             ...people.map((p, i): FieldSpec => ({ id: `pay-taxed-${i}`, header: slots.cashFlowsPayTaxed(p.label), read: (r) => r.payTaxableByPerson[i], drillOnly: true })),
             ...people.map((p, i): FieldSpec => ({ id: `other-taxed-${i}`, header: slots.cashFlowsOtherTaxed(p.label), read: (r) => r.otherIncomeByPerson[i]?.taxable, drillOnly: true })),
+            // A home sale's federally taxed slice (gap 5's U11, KTD9): income with no money moved, so a taxed-part line here
+            // beside the others, never under Income tax (`taxPaid` alone holds its tax) and never on Maps.
+            { id: 'home-sale-taxed', header: copy.cashFlowsHomeSaleTaxed, read: (r) => r.homeSaleTaxedGain, drillOnly: true },
           ],
         },
         {
@@ -313,8 +319,8 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
           header: copy.cashFlowsGroupOther,
           drill: 'other',
           fields: [
-            oneTimeInField,
-            ...(meta.oneTime ?? []).map((name, k): FieldSpec => ({ id: `other-inflows-${k}`, header: name, read: (r) => r.oneTimeInByItem?.[k], entered: enteredYear0, drillOnly: true })),
+            oneTimeInField(meta),
+            ...(meta.oneTime ?? []).map((item, k): FieldSpec => ({ id: `other-inflows-${k}`, header: oneTimeItemName(item), read: (r) => r.oneTimeInByItem?.[k], entered: enteredYear0, drillOnly: true })),
           ],
         },
       ],
@@ -359,7 +365,7 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
             { id: 'into-savings', header: copy.workbenchLineIntoSavings, read: (r) => r.workingYear?.ownDeposits, drillOnly: true },
             { id: 'left-over', header: copy.workbenchLineLeftOver, read: (r) => r.workingYear?.leftOver, sign: 'signed', drillOnly: true },
             { id: 'kept-in-taxable', header: copy.workbenchLineKeptInTaxable, read: (r) => r.leftOverCredit, drillOnly: true },
-            { ...oneTimeKeptField, drillOnly: true },
+            { ...oneTimeKeptField(meta), drillOnly: true },
           ],
         },
       ],
@@ -406,9 +412,9 @@ function accountsFields(table: AccountsTable, meta: TableMeta, rows: readonly Le
     case 'deposits':
       return [
         { id: 'taxable', header: copy.workbenchSourceTaxable, read: (r) => r.contribution.taxable },
-        // An inheritance or gift joins taxable at the end of its year (gap 5's U5): its own line, so the ending balance's
-        // jump that year has one.
-        { id: 'one-time-taxable', header: copy.cashFlowsColOneTimeTaxable, read: (r) => r.oneTimeIn, entered: oneTimeEntered },
+        // One-time money joins taxable at the end of its year (gap 5's U5): its own line, so the ending balance's jump
+        // that year has one.
+        { id: 'one-time-taxable', header: oneTimeWords(meta).taxable, read: (r) => r.oneTimeIn, entered: oneTimeEntered },
         { id: 'pretax', header: copy.workbenchSourcePretax, read: (r) => r.contribution.pretax },
         { id: 'roth', header: copy.workbenchSourceRoth, read: (r) => r.contribution.roth },
         { id: 'hsa', header: copy.workbenchSourceHsa, read: (r) => r.contribution.hsa },
@@ -629,7 +635,8 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, rows: read
     ...(shown.has('rmd') ? [copy.workbenchRequiredNote] : []),
     ...([...shown].some((id) => /^inherited-\d+-required$/.test(id)) ? [copy.cashFlowsInheritedRequiredNote] : []),
     ...([...shown].some((id) => /^inherited-\d+-already-out$/.test(id)) ? [copy.cashFlowsInheritedBookedNote] : []),
-    ...([...shown].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [copy.cashFlowsOneTimeNote] : []),
+    ...([...shown].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [oneTimeWords(meta).note] : []),
+    ...(shown.has('home-sale-taxed') ? [copy.cashFlowsHomeSaleTaxedNote] : []),
     ...(shown.has('spending') && rows.some((r) => r.spending === undefined) ? [copy.workbenchNoSpendingNote] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]

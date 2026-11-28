@@ -5,6 +5,7 @@ import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SET
 // Every word the walk presses or waits on is the CATALOG's, never re-typed here: a literal is a second copy of the
 // product's words, and a re-word would silently break the walk that reads it.
 import { copy } from '../src/ui/copy'
+import { SEED_BUILD_YEAR } from '../src/ui/devSeeds'
 import { ROUTE_ROWS, routeHash, routeOf } from '../src/ui/shell/routes'
 
 /**
@@ -35,7 +36,9 @@ import { ROUTE_ROWS, routeHash, routeOf } from '../src/ui/shell/routes'
  *  - `seed:<key>` — the seed's settled answer lands on the home: `landing` (Dashboard → Snapshot), then every page the
  *    shell draws, in the route table's order (`page-<screen>`: Balance Sheet, Investment, Analysis's five tabs, Stress
  *    Test, Social Security, Health Care, Cash Flows, Tax Strategies, Profile's pages, Settings), each reached by its
- *    address and settled; then, where the home's StaleBanner carries a standing line with a door, that door's drawer
+ *    address and settled; then the seed's own extras where `SEED_EXTRAS` has a row (`homesale`: the sale's drawer three
+ *    ways, Add income → Home sale, Blueprint's Goals, Cash Flows' Income drill, Maps on the sale year, Settings'
+ *    Methodology); then, where the home's StaleBanner carries a standing line with a door, that door's drawer
  *    (`door-<slug>`), the shell's one home for a "this answer may be out of date" fix.
  *  - `vault:<key>` — the decrypt-on-return arc: the unlock card (`unlock`), the re-entry gate where the return raises
  *    one (`gate`), the affirmed home (`landing`) and its standing line's drawer where it has one.
@@ -312,7 +315,99 @@ async function walkStandingDoor(page: Page, outDir: string): Promise<void> {
   await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
 }
 
-/** `seed:<key>`: the home, every shell page in the route table's order, then the standing line's drawer. */
+/** A shell page's address by its screen, from the route table (never a typed hash). */
+function hashOf(screen: string): string {
+  const row = ROUTE_ROWS.find((r) => r.screen === screen)
+  if (row === undefined) throw new Error(`no route row draws the screen "${screen}"`)
+  return routeHash(routeOf(row))
+}
+
+/** Picks a page's folder tab by its words, where it is not already the one shown, and lets the page settle. */
+async function pickTab(page: Page, name: string): Promise<boolean> {
+  const tab = page.locator('main.result').getByRole('tab', { name, exact: true })
+  await expect(tab, `no "${name}" tab on the page`).toBeVisible({ timeout: 30_000 })
+  if ((await tab.getAttribute('aria-selected')) === 'true') return false
+  await tab.click()
+  await expect(tab).toHaveAttribute('aria-selected', 'true')
+  await page.waitForTimeout(600)
+  return true
+}
+
+/**
+ * `?seed=homesale` (gap 5's U11): the states a page walk never opens. The sale's own drawer from its Income card, at
+ * open, scrolled to its read-back, and moved to the plan's first year and answered closed; Add income → Home sale, empty;
+ * Blueprint's Goals tab; Cash Flows' Income drill (the sale's taxed gain); Maps on the sale's year (four years in);
+ * Settings' Methodology tab where it is not the one the page opens on.
+ */
+async function walkHomeSale(page: Page, outDir: string): Promise<void> {
+  await showPage(page, hashOf('profile-income'), 'profile-income')
+  await page.locator('main.result [data-profile-card="one-time-0"]').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('textbox', { name: copy.homeSaleSoldForLabel }), 'the sale card opened no sale drawer').toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(600)
+  await captureState(page, path.join(outDir, 'drawer-home-sale'))
+  await dialog.locator('[data-one-time-estimate]').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(300)
+  await captureState(page, path.join(outDir, 'drawer-home-sale-readback'))
+  const year = dialog.getByRole('textbox', { name: copy.homeSaleYearFieldLabel })
+  await year.fill(String(SEED_BUILD_YEAR))
+  await year.press('Tab')
+  const closed = dialog.getByRole('group', { name: copy.homeSaleClosedLegendNow })
+  await expect(closed, 'moved to the first year, the drawer never asked whether the sale has closed').toBeVisible()
+  await closed.getByText(copy.homeSaleClosedYesNow, { exact: true }).click()
+  await expect(dialog.getByRole('textbox', { name: copy.homeSaleKeptLabel })).toHaveCount(0)
+  await page.waitForTimeout(300)
+  await captureState(page, path.join(outDir, 'drawer-home-sale-closed'))
+  await dialog.getByRole('button', { name: copy.profileDrawerCancel }).click()
+  await dialog.getByRole('button', { name: copy.profileUnsavedDrop }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+
+  await page.locator('main.result').getByRole('button', { name: copy.profileAddIncome, exact: true }).click()
+  await page.getByRole('menuitem', { name: copy.homeSaleKind, exact: true }).click()
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: copy.homeSaleSoldForLabel }), 'Add income → Home sale opened no sale drawer').toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(600)
+  await captureState(page, path.join(outDir, 'drawer-home-sale-new'))
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+
+  await showPage(page, hashOf('profile-blueprint'), 'profile-blueprint')
+  await pickTab(page, copy.shellPageGoals)
+  await captureState(page, path.join(outDir, 'blueprint-goals'))
+
+  await showPage(page, hashOf('cash-flows'), 'cash-flows')
+  const frame = page.locator('[data-table-frame]')
+  await expect(frame, 'Cash Flows: the table never landed').toBeVisible({ timeout: FINAL_TIER_MS })
+  await expect(page.locator('[data-table-frame][data-busy]')).toHaveCount(0, { timeout: FINAL_TIER_MS })
+  await frame.locator('th[data-group="income"]').getByRole('button', { name: copy.cashFlowsGroupIncome, exact: true }).click()
+  await expect(frame.locator('thead th[data-col="home-sale-taxed"]'), 'the Income drill names no taxed gain').toHaveText(copy.cashFlowsHomeSaleTaxed)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(300)
+  await captureState(page, path.join(outDir, 'cash-flows-income-drill'))
+  await page.locator('[data-cash-flows-title]').getByRole('button', { name: copy.cashFlowsTabSummary }).click()
+  await expect(page.locator('[data-cash-flows-title]')).toHaveText(copy.cashFlowsTabSummary)
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.getByRole('tab', { name: copy.cashFlowsTabMaps }).click()
+  await expect(page.locator('[data-maps]')).toBeAttached({ timeout: FINAL_TIER_MS })
+  const thumb = page.locator('[data-maps-thumb] input')
+  await thumb.focus()
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
+  await expect(thumb, 'Maps: the scrubber never reached the sale year').toHaveAttribute('aria-valuetext', new RegExp(`^${SEED_BUILD_YEAR + 4}: `))
+  await thumb.blur()
+  await page.waitForTimeout(900) // the map's morph to the new year
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await captureState(page, path.join(outDir, 'maps-sale-year'))
+
+  await showPage(page, hashOf('settings'), 'settings')
+  if (await pickTab(page, copy.settingsTabMethodology)) await captureState(page, path.join(outDir, 'settings-methodology'))
+}
+
+/** A seed's own extra states, walked after its pages (drawers, drills and tabs a page walk never opens). */
+const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promise<void>>> = {
+  homesale: walkHomeSale,
+}
+
+/** `seed:<key>`: the home, every shell page in the route table's order, the seed's own extras, then the standing line's drawer. */
 async function walkSeed(page: Page, key: string, outDir: string): Promise<void> {
   await gotoSeedFinal(page, key)
   await expect(page.locator('main.result[data-shell-screen="snapshot"]'), `?seed=${key}: the answer never landed on the home`).toBeAttached()
@@ -323,6 +418,7 @@ async function walkSeed(page: Page, key: string, outDir: string): Promise<void> 
     await showPage(page, routeHash(routeOf(row)), row.screen)
     await captureState(page, path.join(outDir, `page-${row.screen}`))
   }
+  await SEED_EXTRAS[key]?.(page, outDir)
   await showPage(page, '#/dashboard/snapshot', 'snapshot')
   await walkStandingDoor(page, outDir)
 }

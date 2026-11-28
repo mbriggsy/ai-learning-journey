@@ -61,6 +61,13 @@ working tree untouched; `fsck` proves nothing else was hit.
 
 ## Windows and the shell
 
+- **(b9-2, 11-28) Git Bash's `grep -c` for a trailing carriage return counts every line of an LF file as CRLF.** It
+  reported 1036 of 1036 on `src/store/staleness.ts`, which holds no carriage return. Count line endings by bytes (Python,
+  reading the file in binary and counting the CR LF pair) before trusting a mixed-ending verdict;
+  `src/ui/__tests__/copyGuard.test.ts` is the one CRLF file the one-time edits touched.
+- **(b9-2, 11-28) The Bash tool's built-in safety check refuses a heredoc whose body holds template-literal text (`${…}`).**
+  It cannot read the command the way the shell will and blocks it as a possible `rm`, though nothing deletes. Put an edit
+  carrying TypeScript template strings through the Edit tool, or write the script to a scratchpad file first.
 - **(b9-16, 11-27) `TaskStop` on a background `pnpm dev` stops pnpm and leaves its vite child holding the port.** Twice
   on 4199 the `node …vite.js --port 4199` process kept listening after the stop. After stopping, read
   `Get-NetTCPConnection -LocalPort <port> -State Listen`, confirm the owning process's command line is your own vite
@@ -842,6 +849,10 @@ is a guess a verifier must check, never a fact
 
 ## Copy and copyGuard
 
+- **(b9-2, 11-28) A slot whose key names a survivor is swept by the catastrophe lexicon** (`CATASTROPHE_LEXICON` in
+  `src/ui/copyGuard.ts`: dies, died, death, widow and more; `isMortalityKey` picks the keys). A plan's "the death year" is
+  never a sentence: the survivor line says "on your own by <year>", where the first year on one's own is the year after the
+  death (`homeSaleSurvivorLine`).
 - (migrated from TODO's standing block by b9-5, 11-20) **One composer feeds every host** (the Result's slot, the gate, the seat in the sheet AND on the money-picture step): a change reds the fit gate's `PAY_CHECK_UNLOCKS` (TM's and the pension's doorless blocks and their seat blocks in the open sheet), the coordinate-tap arm, `reentry.test.tsx`, `resultPayCheckLine.test.tsx`, `IntakeApp.test.tsx`, `src/engine/__tests__/typedBelowTaxRider.test.ts` (it reads the near-line household's spans; U2's full suite caught it, no lane's own files did) and the caddie `intake:typedbelow` arm; since U2 also `src/intake/__tests__/typedBelowAmount.pbt.test.ts` (the amount rule through the real slots), `assumptionPanel.test.tsx`, `workingCostStep.test.tsx`, `devSeeds.test.ts` and `notePartsBlock.test.tsx`. The unit suite never runs Playwright: grep `e2e/` for every slot a round renames.
 - **(the typed-below line's standing rules, migrated from TODO's close block 2026-11-20, b9-2):**
   - **The rider is ONE constant, `COMPARISON_RIDER` (`src/ui/copy.ts`), through `withRider(clause, glossYears)`**, the gloss on
@@ -1307,6 +1318,10 @@ refusal witness), so `gotoSeedFinal` times out on it — anchor on `main.result`
 
 ## UI and product
 
+- **(b9-2, 11-28) The home-sale drawer's field order is not R4's.** What it sells for and what is kept share one row (both
+  today's dollars), what was paid takes its own row after them (`drawers/HomeSaleDrawer.tsx`), and `buildHomeSale`
+  (`src/intake/oneTimeInflow.ts`) refuses in that order, kept before paid. Move the drawer and the tree together, or a Save
+  names a field below one it skipped.
 - **(b9-5, 11-24) Two Highcharts charts that must compare need one scale, and a live chart drops a new scale on update:**
   Probability's two balance bars each scaled to their own top, so ~$1.1mm and ~$675k drew the same height (calm-but-wrong);
   then passing one shared lattice still failed, because Highcharts ignored the new `yAxis` max and ticks applied as an update.

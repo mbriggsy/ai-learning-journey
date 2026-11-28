@@ -587,6 +587,13 @@ export function composeHealthSheet(
       const perPersonYear = step.surchargeDeltaMonthlyPerPerson * 12
       const addEach = formatDollar(perPersonYear)
       const addBoth = formatDollar(perPersonYear * 2)
+      // The room above is the anchor year's; a LATER year the middle path already pays a surcharge in (a home sale's
+      // gain, a large withdrawal) would leave "under it" standing over a cost the answer counts (U11's Caddie pre-walk,
+      // 2026-11-28: `homesale`'s 2030 gain bills ~$16,900 in 2032 under "roughly ~$138,800 under it"). Name the first
+      // such bill, the income year it looks back to, and how many later years pay one too.
+      const laterSurcharged = quotableYears(readout).filter((y) => y.yearsFromNow > medicare.yearsFromNow && roundDollar(y.irmaaSurchargeP50) > 0)
+      const firstLater = laterSurcharged[0]
+      const billYear = firstLater === undefined ? 0 : draft.startCalendarYear + firstLater.yearsFromNow - 1
       facts.push({
         id: 'step',
         eyebrow: copy.healthFactStep,
@@ -600,6 +607,16 @@ export function composeHealthSheet(
             addBoth,
             bothEnrolled,
           ),
+          ...(firstLater === undefined
+            ? []
+            : [
+                slots.irmaaStepCrossedLater(
+                  billYear - irmaa.value.magiLookbackYears,
+                  billYear,
+                  formatDollar(firstLater.irmaaSurchargeP50),
+                  laterSurcharged.length - 1,
+                ),
+              ]),
         ],
       })
     }

@@ -144,7 +144,7 @@ describe('Net Worth', () => {
 
   it('the stopgap line, word for word (the inherited IRA’s left when its drawer landed, U13)', () => {
     const v = netWorthView(retired, undefined, false)
-    expect(v.notes.slice(1)).toEqual(['B9 doesn’t ask about your home, debts or bank accounts yet.'])
+    expect(v.notes.slice(1)).toEqual(['B9 doesn’t count your home, debts or bank accounts yet.'])
   })
 
   it('aged balances name the year they were entered', () => {

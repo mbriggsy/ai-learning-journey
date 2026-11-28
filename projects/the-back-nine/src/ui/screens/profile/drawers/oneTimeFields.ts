@@ -300,18 +300,20 @@ export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx:
   const rb = homeSaleReadBack(d, item)
   const gainShown = toHundred(rb.gain.wholeGainReal * rb.deflator)
   const soldFor = deflator === 1 ? formatMoney(Math.round(soldForReal)) : formatMoney(toHundred(soldForReal * rb.deflator))
-  const gainLine = slots.homeSaleGainLine(year, soldFor, deflator === 1, formatMoney(Math.round(paidDollars)), gainShown > 0 ? formatMoney(gainShown) : null)
+  const gainLine = slots.homeSaleGainLine(year, soldFor, deflator === 1, formatMoney(Math.round(paidDollars)), gainShown > 0 ? formatMoney(gainShown) : null, closed)
   if (gainShown <= 0 || mainHome === undefined) return { ...none, money, gain: [gainLine] }
   // The statute's amount left out is exact in the sale year's dollars; the taxed part is the rest of the shown gain, so
   // the two shown figures always add up to it.
   const excludedShown = (g: HomeSaleGainParts): number => Math.round(g.excludedReal * rb.deflator)
   const taxedShown = (g: HomeSaleGainParts): number => (g.taxedReal > 0 ? Math.max(0, gainShown - excludedShown(g)) : 0)
+  // The taxed part in today's dollars where the sale year's differ: the figure Cash Flows and Maps print for it.
+  const taxedToday = (g: HomeSaleGainParts): string | null => (deflator === 1 ? null : formatMoney(toHundred(g.taxedReal)))
   const gain: string[] = [gainLine]
   if (!rb.excludable) {
-    gain.push(mainHome ? slots.homeSaleTwoYearLine(formatMoney(gainShown), year) : slots.homeSaleNotMainLine(formatMoney(gainShown), year))
+    gain.push(mainHome ? slots.homeSaleTwoYearLine(formatMoney(gainShown), year, taxedToday(rb.gain)) : slots.homeSaleNotMainLine(formatMoney(gainShown), year, taxedToday(rb.gain)))
   } else {
     const taxed = taxedShown(rb.gain)
-    gain.push(slots.homeSaleLeftOutLine(formatMoney(excludedShown(rb.gain)), taxed > 0 ? formatMoney(taxed) : null, year))
+    gain.push(slots.homeSaleLeftOutLine(formatMoney(excludedShown(rb.gain)), taxed > 0 ? formatMoney(taxed) : null, year, taxed > 0 ? taxedToday(rb.gain) : null))
     // A survivor on their own by the year before the sale (KTD6's single amount; `homeSaleReadBack`'s survivor case: the
     // partner's first year not living is the year before the sale's, the first year on one's own the sale's own is joint).
     if (rb.survivorGain !== undefined) gain.push(slots.homeSaleSurvivorLine(year - 1, formatMoney(excludedShown(rb.survivorGain)), formatMoney(taxedShown(rb.survivorGain))))

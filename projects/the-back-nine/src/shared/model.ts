@@ -2505,8 +2505,9 @@ export interface OneTimeHomeSale extends OneTimeInflowCommon {
    *  into it from a home sold before May 1997 (R4), in the FIXED dollars it was paid in: never today's dollars, so the
    *  engine deflates it to the sale year beside the exclusion (KTD4). $0 allowed. */
   readonly paidDollars: number
-  /** The household's answer: owned and lived in as the main home of everyone in the household for at least 2 of the 5
-   *  years before the sale, with no other main home sold in the 2 years before it (R4). Intake reads it, with the
+  /** The household's answer: lived in as the main home by everyone in the household, and owned by at least one of them,
+   *  for at least 2 of the 5 years before the sale (§121(b)(2)(A)'s joint test), with no other main home sold in the 2
+   *  years before it (R4). Intake reads it, with the
    *  list's other sales, into whether the sale's gain can be left out (KTD6). */
   readonly mainHome: boolean
   /** Written, as the literal `true`, only when the sale had closed by the year the balances were saved (R17); then

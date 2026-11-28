@@ -195,7 +195,8 @@ describe('the read-back (R11)', () => {
     ])
     expect(texts(dialog, '[data-home-sale-gain]')).toEqual([
       slots.homeSaleGainLine(item.year, formatMoney(Math.round((item.soldForReal * deflator) / 100) * 100), false, formatMoney(item.paidDollars), formatMoney(gainShown)),
-      slots.homeSaleLeftOutLine(formatMoney(joint), formatMoney(gainShown - joint), item.year),
+      // The taxed part also in today's dollars, the figure Cash Flows and Maps print (about $438,800 here).
+      slots.homeSaleLeftOutLine(formatMoney(joint), formatMoney(gainShown - joint), item.year, formatMoney(Math.round(couple.taxedReal / 100) * 100)),
       slots.homeSaleSurvivorLine(item.year - 1, formatMoney(single), formatMoney(gainShown - single)),
     ])
     // The plan's state by name, the surtax note (a part is taxed), the spine route's housing sentence, the estimate line.
@@ -216,7 +217,7 @@ describe('the read-back (R11)', () => {
     expect(dialog.querySelector('[data-home-sale-state]')).toBeNull()
     cleanup()
     dialog = open(profileStore(withItems(HOMESALE, [sale({ mainHome: false })])).model, { kind: 'home-sale', index: 0 })
-    expect(texts(dialog, '[data-home-sale-gain]')[1]).toMatch(/^It wasn’t your main home, so none of the gain is left out of tax: about \$[\d,]+ is taxed as a long-term capital gain in \d{4}\.$/)
+    expect(texts(dialog, '[data-home-sale-gain]')[1]).toMatch(/^It wasn’t your main home, so none of the gain is left out of tax: about \$[\d,]+ is taxed as a long-term capital gain in \d{4}, about \$[\d,]+ in today’s dollars\.$/)
     expect(dialog.querySelector('[data-home-sale-surtax]')).not.toBeNull()
   })
 
@@ -261,6 +262,9 @@ describe('a closed sale (R17) and the save-year flags (R15)', () => {
     pickIn(dialog, legend, copy.homeSaleClosedYes)
     expect(within(dialog).queryByRole('textbox', { name: copy.homeSaleKeptLabel })).toBeNull()
     expect(texts(dialog, '[data-home-sale-money]')).toEqual([slots.homeSaleReadBackClosed(Y + 4, false)])
+    // Closed, the price is known: the gain line speaks in the past tense and the unknowable line goes (U11's pre-walk).
+    expect(texts(dialog, '[data-home-sale-gain]')[0]).toMatch(new RegExp(`^It closed in ${Y + 4} for about \\$[\\d,]+ in ${Y + 4}’s dollars\\. `))
+    expect(dialog.querySelector('[data-one-time-estimate]')).toBeNull()
     // A no brings the kept question back blank: a closed sale's $0 was never an answer to it.
     pickIn(dialog, legend, copy.homeSaleClosedNo)
     expect(box(dialog, copy.homeSaleKeptLabel)).toHaveValue('')

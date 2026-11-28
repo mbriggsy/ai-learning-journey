@@ -885,6 +885,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // Sampled on the EACH-OF-YOU arm (2026-09-14): two figures, both under "about ~$" — the two-of-you
     // arm is the older, shorter sentence and shares every hedge word.
     irmaaStepNext: slots.irmaaStepNext('218,000', '150,000', '68,000', '1,100', '2,300', false),
+    irmaaStepCrossedLater: slots.irmaaStepCrossedLater(2030, 2032, '16,900', 2),
     // The two-figure premium card (council 2026-09-13) — every figure-carrying arm rendered, so the
     // require-hedge sweep reaches each surcharge state, the on-ramp span, and the extras carve-out.
     irmaaStepEraStart: slots.irmaaStepEraStart('5,800', 6, 2032),

@@ -358,6 +358,19 @@ describe('composeHealthSheet', () => {
     })
   })
 
+  it('a LATER year whose middle path pays a surcharge (a home sale’s gain) is named under the room, with its income year, its bill year and how many later years pay one too; a surcharge under $50 rounds to none and adds nothing (U11’s Caddie pre-walk)', () => {
+    const anchor = year({ yearsFromNow: 1, medicareBaseP50: 4_870, medicareEnrolledP50: 2, irmaaMagiP50: 150_000 })
+    const later = (k: number, surcharge: number) => year({ yearsFromNow: k, medicareBaseP50: 4_870, medicareEnrolledP50: 2, irmaaMagiP50: 150_000, irmaaSurchargeP50: surcharge })
+    const room = slots.irmaaStepNext('232,000', '150,000', '82,000', '1,200', '2,400', true)
+    const linesOf = (byYear: HealthReadoutYear[]) => factOf(composeHealthSheet({ byYear }, draft({ ages: [66, 66], extras: NONE_BOTH }), FRESH, undefined), 'step')?.lines
+    // Row 7 is calendar 2032 (2026 + 7 − 1); the look-back constant (2) puts its income in 2030. 16,949 → '16,900'.
+    expect(linesOf([anchor, later(2, 0), later(7, 16_949), later(8, 49)])).toEqual([room, slots.irmaaStepCrossedLater(2030, 2032, '16,900', 0)])
+    expect(linesOf([anchor, later(7, 16_949), later(9, 3_100), later(12, 3_100)])).toEqual([room, slots.irmaaStepCrossedLater(2030, 2032, '16,900', 2)])
+    expect(slots.irmaaStepCrossedLater(2030, 2032, '16,900', 1)).toContain(', and 1 later year carries one too.')
+    // None later: the room stands alone, as before.
+    expect(linesOf([anchor, later(2, 0), later(8, 49)])).toEqual([room])
+  })
+
   it('ONE spouse enrolled at the anchor quotes the per-person figure on the each-of-you arm (never a flat ×2)', () => {
     const readout: HealthReadout = {
       byYear: [year({ yearsFromNow: 1, medicareBaseP50: 2_435, medicareEnrolledP50: 1, irmaaMagiP50: 150_000 })],

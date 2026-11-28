@@ -242,9 +242,12 @@ export function HomeSaleDrawer({
       <p className="text-body text-stone-900" data-home-sale-housing="">
         {lines.housing}
       </p>
-      <p className="text-label text-stone-600" data-one-time-estimate="">
-        {copy.homeSaleEstimateNote}
-      </p>
+      {/* D7's unknowable is a sale still ahead: a closed sale's price is known (U11's Caddie pre-walk). */}
+      {closed ? null : (
+        <p className="text-label text-stone-600" data-one-time-estimate="">
+          {copy.homeSaleEstimateNote}
+        </p>
+      )}
     </ProfileDrawer>
   )
 }

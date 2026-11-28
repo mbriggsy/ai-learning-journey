@@ -585,8 +585,8 @@ Screens: `rc-cashflow-tax/help-retirement-cash-flows-summary-tab-cash-flows-51.p
   - B9-only columns: Roth conversion; income not kept (R13's flag); a short year (`ranOut`).
   - Accounts tab ← `start`, `end`, `draw`, `conversion`, `rmd`, `contribution` per ledger (and per person for pre-tax).
   - Other Inflows ← `oneTimeIn`, an inheritance or gift in its year, with a drill column per item (`oneTimeInByItem`),
-    and the same money again under Planned Saving, kept in taxable (built 2026-11-28, gap 5's gift half; a home sale
-    joins it with that gap's home-sale half).
+    and the same money again under Planned Saving, kept in taxable (built 2026-11-28, gap 5's gift half; a home sale's
+    kept money joined it the same day with the home-sale half, its taxed gain a line in the Income drill).
   - Federal vs State vs FICA split, Goals, and Net Worth beyond invested money are not emitted today (6).
   - Maps: one year's ledger row feeds the Sankey (Highcharts' sankey module); build after the tables.
 

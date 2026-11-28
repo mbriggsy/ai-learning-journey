@@ -5551,8 +5551,8 @@ export const slots = {
   /** …dated in the save year (balances entered then)… */
   homeSaleFlagOpenInYear: (saveYear: number): string =>
     `Your account balances are from ${saveYear}, this sale’s year. If it closed before you entered them, open it and say so: its money then counts once, and its tax still counts.`,
-  /** …and counting $0 kept, dated before the save year: only its tax can count twice (no remedy yet: the register's gap 5
-   *  entry). The drawer shows it too. */
+  /** …and counting $0 kept, dated before the save year: only its tax can count twice (no remedy yet: the register's
+   *  *A closed home sale whose tax was paid…*). The drawer shows it too. */
   homeSaleFlagTax: (saveYear: number): string =>
     `Your account balances are from ${saveYear}, after this sale’s year. If you entered them after paying the tax on this sale, they already hold that payment, and the plan counts that tax twice.`,
   /** Settings' sale line (R14; the plan's U11 step 5), the exclusion's two amounts from `homeSaleExclusion`. */

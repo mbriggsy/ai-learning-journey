@@ -23,7 +23,7 @@
 import { ledgerRowEndTotal } from '@engine/sequencing'
 import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
-import { ONE_TIME_WORDS, oneTimeItemName, oneTimeMixOf, type TableMeta, type TableView } from '../../workbench/tableRun'
+import { oneTimeItemName, oneTimeWords, type TableMeta, type TableView } from '../../workbench/tableRun'
 import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, tableFigure, yieldLine, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './mapsView'
@@ -247,8 +247,6 @@ const leaf = (f: FieldSpec): CfLeaf => ({ kind: 'leaf', id: f.id, header: f.head
  *  prints exact, as entered pay and other income do. Each is named by the kinds the plan holds (U11): a sale's kept money
  *  is never called a gift. */
 const oneTimeEntered = () => true
-/** The words naming the plan's one-time money together (the gift's on a run with none: their columns don't show then). */
-const oneTimeWords = (meta: TableMeta) => ONE_TIME_WORDS[oneTimeMixOf((meta.oneTime ?? []).map((i) => i.kind)) ?? 'gift']
 const oneTimeInField = (meta: TableMeta): FieldSpec => ({ id: 'other-inflows', header: oneTimeWords(meta).col, read: (r) => r.oneTimeIn, entered: oneTimeEntered })
 const oneTimeKeptField = (meta: TableMeta): FieldSpec => ({ id: 'one-time-kept', header: oneTimeWords(meta).kept, read: (r) => r.oneTimeIn, entered: oneTimeEntered })
 
@@ -777,6 +775,9 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       ...payCheck,
       ...(kept.has('required') ? [copy.workbenchRequiredPairedNote] : []),
       ...([...kept].some((id) => id.startsWith('inherited-required:')) ? [copy.cashFlowsInheritedRequiredNote] : []),
+      // The one-time what-if's Other inflows column (its KTD7): the note under one run's table, named by the plan's kinds,
+      // as the column's header is.
+      ...(kept.has('other-inflows') ? [oneTimeWords(planMeta).note] : []),
       ...(kept.has('spending') && blankSpending ? [copy.workbenchNoSpendingNote] : []),
       copy.cashFlowsPairedNote,
     ]

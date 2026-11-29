@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
-import type { WhatIfLeverV6 } from '@shared/model'
+import type { OneTimeInflow, WhatIfLeverV6 } from '@shared/model'
 import { applyBundle } from '@intake/whatIf'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
@@ -20,6 +20,7 @@ import {
   drawerLine,
   mixCommit,
   moveBucket,
+  oneTimeCommit,
   orderCommit,
   paceCommit,
   rothCommit,
@@ -486,5 +487,205 @@ describe('the inherited-IRA pace (U17, KTD21)', () => {
     const bundle: WhatIfLeverV6[] = [{ kind: 'inherited-pace', accountId: A, pace: { kind: 'even' } }, order, { kind: 'inherited-pace', accountId: B, pace: { kind: 'law-minimum' } }]
     expect(withoutHidden(bundle, new Set(['inherited-pace']))).toEqual([order])
     expect(withoutHidden(bundle, new Set(['claim-age']))).toEqual(bundle)
+  })
+})
+
+describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () => {
+  const homesale = DEV_SEEDS.homesale
+  const dateinherit = DEV_SEEDS.dateinherit
+  const SALE = 'one-time-inflow:sale-home'
+  const GIFT = 'one-time-inflow:gift-estate'
+  const sale = (id: string, name: string, year: number, over: Partial<Extract<OneTimeInflow, { kind: 'homeSale' }>> = {}): OneTimeInflow => ({
+    id,
+    kind: 'homeSale',
+    name,
+    year,
+    amountReal: 450_000,
+    soldForReal: 1_100_000,
+    paidDollars: 250_000,
+    mainHome: true,
+    ...over,
+  })
+  const gift = (id: string, name: string, year: number): OneTimeInflow => ({ id, kind: 'gift', name, year, amountReal: 100_000 })
+  const withItems = (draft: ScenarioDraft, items: readonly OneTimeInflow[]): ScenarioDraft => ({ ...draft, oneTimeInflows: items })
+  const control = (r: TrayRowView | undefined) => {
+    if (r?.control.kind !== 'one-time') throw new Error(`[test setup] not a one-time row: ${JSON.stringify(r)}`)
+    return r.control
+  }
+  const oneTimeSection = (v: ReturnType<typeof trayView>) => v.right.find((s) => s.id === 'one-time')
+
+  it('AE1: `homesale` shows the section after Strategies with one row: its name, the plan’s year compared, the three choices', () => {
+    const v = trayView(input(homesale))
+    expect(v.right.map((s) => s.title)).toEqual([copy.traySectionStrategies, copy.traySectionOneTime])
+    const r = row(v, SALE)!
+    expect(r).toMatchObject({ label: 'Selling the house', compared: '2030', changed: false, notes: [], lever: 'one-time-inflow' })
+    expect(control(r)).toMatchObject({ choices: ['planned', 'out', 'moved'], value: 'planned', year: 2030 })
+    expect(slots.trayOneTimePlanned(2030)).toBe('In 2030, as planned')
+    expect(v.editSections.find((s) => s.title === copy.traySectionOneTime)!.items).toEqual([{ id: SALE, label: 'Selling the house' }])
+  })
+
+  it('a plan with no one-time item, or whose only item is a closed sale, has no section and no Edit drawer item for it', () => {
+    for (const draft of [dip, withItems(homesale, [sale('s', 'Sold last spring', 2026, { closed: true, amountReal: 0 })])]) {
+      const v = trayView(input(draft))
+      expect(oneTimeSection(v)).toBeUndefined()
+      expect(v.editSections.some((s) => s.title === copy.traySectionOneTime)).toBe(false)
+    }
+  })
+
+  it('a gift’s move takes the offer’s years: on `dateinherit` 2027 to the plan’s last; 2026 has the counts-twice words, 2025 and past the last the range words, a blank waits, its own year is no lever', () => {
+    const offer = control(row(trayView(input(dateinherit)), GIFT)).offer
+    expect(offer).toMatchObject({ planYear: 2030, firstYear: 2027, lastYear: 2088, startYear: 2026, balancesYear: 2026, leaveOut: true, move: true })
+    expect(oneTimeCommit(offer, 'moved', 2027)).toEqual({ kind: 'lever', lever: { kind: 'one-time-inflow', itemId: 'gift-estate', op: 'move', year: 2027 } })
+    expect(oneTimeCommit(offer, 'moved', 2088)).toMatchObject({ kind: 'lever', lever: { year: 2088 } })
+    expect(oneTimeCommit(offer, 'moved', 2026)).toEqual({ kind: 'wait', words: slots.trayOneTimeInBalances(2026, 2026) })
+    expect(slots.trayOneTimeInBalances(2026, 2026)).toContain('which asks whether it came')
+    expect(oneTimeCommit(offer, 'moved', 2025)).toEqual({ kind: 'wait', words: slots.trayOneTimePickYear(2027, 2088) })
+    expect(oneTimeCommit(offer, 'moved', 2089)).toEqual({ kind: 'wait', words: slots.trayOneTimePickYear(2027, 2088) })
+    expect(oneTimeCommit(offer, 'moved', undefined)).toEqual({ kind: 'wait', words: slots.trayOneTimePickYear(2027, 2088) })
+    expect(oneTimeCommit(offer, 'moved', 2030)).toEqual({ kind: 'lever', lever: null })
+    expect(oneTimeCommit(offer, 'planned', 2034)).toEqual({ kind: 'lever', lever: null })
+    expect(oneTimeCommit(offer, 'out', 2030)).toEqual({ kind: 'lever', lever: { kind: 'one-time-inflow', itemId: 'gift-estate', op: 'leave-out' } })
+  })
+
+  it('every year the commit lets through is one the arm runs, and every year it holds back the arm refuses (one rule, one clock)', () => {
+    for (const [draft, id] of [
+      [dateinherit, GIFT],
+      [homesale, SALE],
+    ] as const) {
+      for (const balancesYear of [2026, 2028]) {
+        const offer = control(row(trayView(input(draft, { balancesYear })), id)).offer
+        for (let year = 2020; year <= 2095; year++) {
+          const out = oneTimeCommit(offer, 'moved', year)
+          if (out.kind === 'lever' && out.lever === null) continue
+          const lever: WhatIfLeverV6 = { kind: 'one-time-inflow', itemId: offer.itemId, op: 'move', year }
+          expect(applyBundle(draft, [lever], balancesYear).ok, `${offer.name} to ${year}, balances ${balancesYear}`).toBe(out.kind === 'lever')
+        }
+      }
+    }
+  })
+
+  it('AE11: on `homesale` a move takes 2031 onward; 2028 has the sale’s words and holds no lever, never clamped', () => {
+    const offer = control(row(trayView(input(homesale)), SALE)).offer
+    expect(offer).toMatchObject({ firstYear: 2031, lastYear: 2080, mainHome: true })
+    expect(oneTimeCommit(offer, 'moved', 2028)).toEqual({ kind: 'wait', words: slots.trayOneTimeSaleYearRange(2031, 2080, 2030) })
+    expect(slots.trayOneTimeSaleYearRange(2031, 2080, 2030)).toBe(
+      'Pick a year from 2031 to 2080. A home sale moves only to a later year here, because what you told us about living there, and what you’d keep after the loan, is for 2030.',
+    )
+    expect(oneTimeCommit(offer, 'moved', 2031)).toMatchObject({ kind: 'lever', lever: { op: 'move', year: 2031 } })
+  })
+
+  it('a sale dated in the plan’s last year offers “as planned” and “Leave it out” only, with no note', () => {
+    const r = row(trayView(input(withItems(homesale, [sale('sale-home', 'Selling the house', 2080)]))), SALE)!
+    expect(control(r).choices).toEqual(['planned', 'out'])
+    expect(r.notes).toEqual([])
+  })
+
+  it('AE12: a gift dated 2026 on balances as of 2026 offers its year and “Leave it out” with the flagged note; a kept move shows its held choice and the refusal line, and gives way to “Leave it out”', () => {
+    const draft = withItems(dateinherit, [gift('gift-estate', 'Aunt Jo’s estate', 2026)])
+    const r = row(trayView(input(draft)), GIFT)!
+    expect(control(r).choices).toEqual(['planned', 'out'])
+    expect(r.notes).toEqual([slots.trayOneTimeFlaggedGiftNote('Aunt Jo’s estate', 2026, 2026)])
+    const kept: WhatIfLeverV6 = { kind: 'one-time-inflow', itemId: 'gift-estate', op: 'move', year: 2030 }
+    const v = trayView(input(draft, { pending: [kept], committed: [kept] }))
+    expect(control(row(v, GIFT))).toMatchObject({ choices: ['planned', 'out', 'moved'], value: 'moved', year: 2030 })
+    expect(v.refusal).toBe(slots.workbenchRailRefusedOneTimeUnsettledGift('Aunt Jo’s estate', 2026, 2026))
+    const out = oneTimeCommit(control(row(v, GIFT)).offer, 'out', 2030)
+    if (out.kind !== 'lever' || out.lever === null) throw new Error('[test setup] no leave-out')
+    const replaced = withLever([kept], GIFT, out.lever)
+    expect(replaced).toEqual([{ kind: 'one-time-inflow', itemId: 'gift-estate', op: 'leave-out' }])
+    expect(trayView(input(draft, { pending: replaced })).refusal).toBeUndefined()
+  })
+
+  it('AE7: open sales dated 2026 on balances as of 2026 (one keeping money, one keeping $0) show no choice and the in-question note; a kept leave-out shows its way back and the refusal line', () => {
+    const draft = withItems(homesale, [sale('a', 'Selling the house', 2026), sale('b', 'Selling the cabin', 2026, { amountReal: 0, mainHome: false })])
+    const v = trayView(input(draft))
+    expect(control(row(v, 'one-time-inflow:a')).choices).toEqual(['planned'])
+    expect(row(v, 'one-time-inflow:a')!.notes).toEqual([slots.trayOneTimeUnsettledSaleNote('Selling the house', 2026, 2026)])
+    expect(control(row(v, 'one-time-inflow:b')).choices).toEqual(['planned'])
+    expect(row(v, 'one-time-inflow:b')!.notes).toEqual([slots.trayOneTimeUnsettledSaleNote('Selling the cabin', 2026, 2026)])
+    const kept: WhatIfLeverV6 = { kind: 'one-time-inflow', itemId: 'a', op: 'leave-out' }
+    const held = trayView(input(draft, { pending: [kept], committed: [kept] }))
+    const r = row(held, 'one-time-inflow:a')!
+    expect(control(r)).toMatchObject({ choices: ['planned', 'out'], value: 'out' })
+    expect(r.changed).toBe(true)
+    // A refused change says nothing of what it would do: only the row's own note, and the footer's refusal says why.
+    expect(r.notes).toEqual([slots.trayOneTimeUnsettledSaleNote('Selling the house', 2026, 2026)])
+    expect(held.refusal).toBe(slots.workbenchRailRefusedOneTimeUnsettledSale('Selling the house', 2026, 2026))
+  })
+
+  it('an aged frame (balances as of 2030): a sale dated 2029 keeping $0 shows no choice and the in-question note; a closed sale has no row', () => {
+    const draft = withItems(homesale, [sale('a', 'Selling the house', 2029, { amountReal: 0 }), sale('c', 'Sold already', 2027, { amountReal: 0, closed: true, mainHome: false })])
+    const v = trayView(input(draft, { balancesYear: 2030 }))
+    expect(control(row(v, 'one-time-inflow:a')).choices).toEqual(['planned'])
+    expect(row(v, 'one-time-inflow:a')!.notes).toEqual([slots.trayOneTimeUnsettledSaleNote('Selling the house', 2029, 2030)])
+    expect(row(v, 'one-time-inflow:c')).toBeUndefined()
+  })
+
+  it('AE8: two main-home sales show no choice, each naming the other; a main-home sale beside one not answered as the main home keeps every choice', () => {
+    const two = trayView(input(withItems(homesale, [sale('a', 'Selling the house', 2030), sale('b', 'Selling the cabin', 2032)])))
+    expect(control(row(two, 'one-time-inflow:a')).choices).toEqual(['planned'])
+    expect(row(two, 'one-time-inflow:a')!.notes).toEqual([slots.trayOneTimeMainHomesNote('Selling the house', 'Selling the cabin')])
+    expect(row(two, 'one-time-inflow:b')!.notes).toEqual([slots.trayOneTimeMainHomesNote('Selling the cabin', 'Selling the house')])
+    const mixed = trayView(input(withItems(homesale, [sale('a', 'Selling the house', 2030), sale('b', 'Selling the cabin', 2032, { mainHome: false })])))
+    expect(control(row(mixed, 'one-time-inflow:a')).choices).toEqual(['planned', 'out', 'moved'])
+    expect(control(row(mixed, 'one-time-inflow:b')).choices).toEqual(['planned', 'out', 'moved'])
+  })
+
+  it('the tray refuses on the balances’ year it is handed: a gift dated 2030 moved to 2027 is refused on balances as of 2028, runs on 2026', () => {
+    const move: WhatIfLeverV6 = { kind: 'one-time-inflow', itemId: 'gift-estate', op: 'move', year: 2027 }
+    expect(trayView(input(dateinherit, { pending: [move], balancesYear: 2028 })).refusal).toBe(slots.workbenchRailRefusedOneTimeInBalances('Aunt Jo’s estate', 2027, 2028))
+    expect(trayView(input(dateinherit, { pending: [move], balancesYear: 2026 })).refusal).toBeUndefined()
+    // The offer reads the same clock: its first year is the one after the balances', and 2027's words leave out the ask.
+    const offer = control(row(trayView(input(dateinherit, { balancesYear: 2028 })), GIFT)).offer
+    expect(offer.firstYear).toBe(2029)
+    expect(oneTimeCommit(offer, 'moved', 2027)).toEqual({ kind: 'wait', words: slots.trayOneTimeInBalances(2027, 2028) })
+    expect(slots.trayOneTimeInBalances(2027, 2028)).not.toContain('which asks whether it came')
+  })
+
+  it('a sale’s changed row says what goes with the sale (R3): left out, its tax with the money; moved, the new year; the housing line with either; a gift’s row says none of it', () => {
+    const left = row(trayView(input(homesale, { pending: [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }] })), SALE)!
+    expect(left.notes).toEqual([`${copy.trayOneTimeSaleLeftOut} ${copy.trayOneTimeSaleHousing}`])
+    const moved = row(trayView(input(homesale, { pending: [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 }] })), SALE)!
+    expect(moved.notes).toEqual([`${slots.trayOneTimeSaleMoved(2034, 2030, true)} ${copy.trayOneTimeSaleHousing}`])
+    expect(slots.trayOneTimeSaleMoved(2034, 2030, true)).toMatch(/^This assumes you live there as your main home until 2034\./)
+    // A sale not answered as the main home assumes nothing about living there.
+    const rental = withItems(homesale, [sale('sale-home', 'Selling the rental', 2030, { mainHome: false })])
+    const rentalMoved = row(trayView(input(rental, { pending: [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 }] })), SALE)!
+    expect(rentalMoved.notes).toEqual([`${slots.trayOneTimeSaleMoved(2034, 2030, false)} ${copy.trayOneTimeSaleHousing}`])
+    expect(rentalMoved.notes[0]).not.toMatch(/main home/)
+    for (const lever of [{ op: 'leave-out' }, { op: 'move', year: 2034 }] as const) {
+      expect(row(trayView(input(dateinherit, { pending: [{ kind: 'one-time-inflow', itemId: 'gift-estate', ...lever }] })), GIFT)!.notes).toEqual([])
+    }
+  })
+
+  it('the Edit drawer hides a one-time row, and its Save drops that row’s lever', () => {
+    const v = trayView(input(homesale, { hidden: new Set([SALE]) }))
+    expect(row(v, SALE)).toBeUndefined()
+    expect(v.editSections.find((s) => s.title === copy.traySectionOneTime)!.items).toEqual([{ id: SALE, label: 'Selling the house' }])
+    const lever: WhatIfLeverV6 = { kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }
+    const mix: WhatIfLeverV6 = { kind: 'mix', stockPct: 50, bondPct: 50, cashPct: 0 }
+    expect(withoutHidden([lever, mix], new Set([SALE]))).toEqual([mix])
+  })
+
+  it('beside Apply (R7): a leave-out names the item Apply would delete; a move says nothing; beside the working-year note, both show', () => {
+    const open = (draft: ScenarioDraft, committed: readonly WhatIfLeverV6[]) =>
+      trayApply({ draft, balancesYear: BALANCES_YEAR, committed, pendingDiffers: false, current: true, readOnly: false })
+    expect(open(homesale, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'leave-out' }])).toEqual({ kind: 'open', words: slots.trayOneTimeApplyDeletes(['Selling the house']) })
+    expect(slots.trayOneTimeApplyDeletes(['Selling the house'])).toBe('Applying deletes “Selling the house” from your plan, with what you told us about it.')
+    expect(slots.trayOneTimeApplyDeletes(['A', 'B', 'C'])).toBe('Applying deletes “A”, “B” and “C” from your plan, with what you told us about them.')
+    expect(open(homesale, [{ kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 }])).toEqual({ kind: 'open' })
+    // A confirmed working-year cost with a left-over credit, and a gift on it: a spending change and a leave-out.
+    const saved = withItems(DEV_SEEDS.datesaved, [gift('g', 'Aunt Jo’s estate', 2030)])
+    const spending: WhatIfLeverV6 =
+      saved.budget !== undefined
+        ? (() => {
+            const line = saved.budget.find((x) => x.id !== undefined)!
+            return { kind: 'spending', op: 'replace', line: { ...line, id: line.id!, annualAmountReal: line.annualAmountReal - 6_000 } }
+          })()
+        : { kind: 'spending', op: 'total', annualSpendingReal: (saved.annualSpendingReal ?? 0) - 6_000 }
+    expect(open(saved, [spending, { kind: 'one-time-inflow', itemId: 'g', op: 'leave-out' }])).toEqual({
+      kind: 'open',
+      words: `${copy.workbenchRailApplyLeftOver} ${slots.trayOneTimeApplyDeletes(['Aunt Jo’s estate'])}`,
+    })
   })
 })

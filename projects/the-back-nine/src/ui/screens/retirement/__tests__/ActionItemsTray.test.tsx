@@ -14,6 +14,7 @@ import type { TableLanes } from '../../../shell/Shell'
 import { PAGES, RoutedShell, showPage, shownScreen } from '../../../shell/__tests__/routedShell'
 import type { RailRecommendation } from '../../../workbench/useWhatIf'
 import type { WhatIfSlotLanes } from '../../../workbench/whatIfRun'
+import type { BalancesYear } from '../../../resultSave'
 import { appModel } from '../../../appModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
@@ -120,11 +121,21 @@ function dated(draft: ScenarioDraft, offset: number, inputKey = 'k1'): ModelAnsw
   return { kind: 'date', tier: 'final', draft, outcome, inputKey } as ModelAnswer
 }
 
-function Room(props: { readonly answer: ModelAnswer; readonly tableLanes: TableLanes; readonly whatIfLanes: WhatIfSlotLanes; readonly recommendation?: RailRecommendation; readonly readOnly?: boolean; readonly initialRoute?: (typeof PAGES)[keyof typeof PAGES] }) {
+function Room(props: {
+  readonly answer: ModelAnswer
+  readonly tableLanes: TableLanes
+  readonly whatIfLanes: WhatIfSlotLanes
+  readonly recommendation?: RailRecommendation
+  readonly readOnly?: boolean
+  readonly initialRoute?: (typeof PAGES)[keyof typeof PAGES]
+  /** IntakeApp's `balancesYearFor` (absent: the draft's own reading, its first year on an unsaved draft). */
+  readonly balancesYear?: BalancesYear
+}) {
   const snap = useSyncExternalStore(appModel.subscribe, appModel.getSnapshot)
   return (
     <RoutedShell
       initialRoute={props.initialRoute ?? PAGES.probability}
+      {...(props.balancesYear !== undefined ? { balancesYear: props.balancesYear } : {})}
       save={{ kind: 'none' }}
       snapshot={{ ...snap, answer: props.answer }}
       model={appModel}
@@ -781,6 +792,79 @@ describe('the inherited-IRA pace (U17)', () => {
     }
     expect(l.many.request, 'no second run on 2029 under a box showing 2040').toHaveBeenCalledTimes(1)
     expect(paceOf(), 'Apply writes nothing under a box showing 2040').toEqual(before)
+  })
+})
+
+describe('one-time money (the one-time what-if plan’s U4)', () => {
+  const homesale = DEV_SEEDS.homesale
+  const saleRow = () => tray().querySelector('[data-tray-row="one-time-inflow:sale-home"]') as HTMLElement
+  const yearLabel = slots.trayOneTimeYearOf('Selling the house')
+  const pick = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    await user.click(within(saleRow()).getByRole('combobox'))
+    await user.click(await screen.findByRole('option', { name }))
+  }
+  const words = () => tray().querySelector('[data-tray-words]')!.textContent
+
+  it('“Leave it out”: Refresh runs the copy with no sale, the row says what goes with it, Apply names the sale, then deletes it as the Income page does (AE9)', async () => {
+    const user = userEvent.setup()
+    const l = openTray(homesale)
+    expect(within(saleRow()).getByText('2030')).toBeInTheDocument()
+    await pick(user, copy.trayOneTimeOut)
+    await waitFor(() => expect(saleRow()).toHaveTextContent(copy.trayOneTimeSaleLeftOut))
+    expect(saleRow()).toHaveTextContent(copy.trayOneTimeSaleHousing)
+    expect(l.many.request, 'a pending pick runs nothing').not.toHaveBeenCalled()
+    fireEvent.click(refresh())
+    expect(l.many.request).toHaveBeenCalledTimes(1)
+    expect(l.many.request.mock.calls[0]![0].params.overlay?.oneTimeInflows, 'the copy carries no sale').toBeUndefined()
+    await l.settleWhatIf()
+    expect(applyButton()).toHaveAttribute('aria-disabled', 'false')
+    expect(words()).toBe(slots.trayOneTimeApplyDeletes(['Selling the house']))
+    fireEvent.click(applyButton())
+    expect('oneTimeInflows' in draftNow(), 'the key is gone, never an empty list').toBe(false)
+    expect(within(tray()).getByText(copy.workbenchRailApplyDone)).toBeInTheDocument()
+  })
+
+  it('“A different year” opens a year box: 2028 is refused in the sale’s words and Refresh runs nothing; 2034 is the move Refresh sends', async () => {
+    const user = userEvent.setup()
+    const l = openTray(homesale)
+    await pick(user, copy.trayOneTimeOther)
+    const box = await within(tray()).findByLabelText(yearLabel)
+    expect(box, 'the box opens on the plan’s year, which holds no lever').toHaveValue('2030')
+    typeIn(yearLabel, '2028')
+    // While a move is chosen the row's lines ride under the year box, the item's last row.
+    const yearRow = () => tray().querySelector('[data-tray-row="one-time-inflow:sale-home:year"]') as HTMLElement
+    await waitFor(() => expect(within(yearRow()).getByRole('alert')).toHaveTextContent(slots.trayOneTimeSaleYearRange(2031, 2080, 2030)))
+    expect(within(saleRow()).queryByRole('alert')).toBeNull()
+    fireEvent.click(refresh())
+    expect(l.many.request, 'no run while the row waits').not.toHaveBeenCalled()
+    typeIn(yearLabel, '2034')
+    await waitFor(() => expect(within(yearRow()).queryByRole('alert')).toBeNull())
+    expect(yearRow()).toHaveTextContent(slots.trayOneTimeSaleMoved(2034, 2030, true))
+    expect(saleRow()).not.toHaveTextContent(slots.trayOneTimeSaleMoved(2034, 2030, true))
+    fireEvent.click(refresh())
+    expect(l.many.request).toHaveBeenCalledTimes(1)
+    expect(l.many.request.mock.calls[0]![0].params.overlay?.oneTimeInflows?.[0]?.year).toBe(2034)
+    // Back to the plan: the row's own way back drops the lever and closes the box.
+    fireEvent.click(within(saleRow()).getByRole('button', { name: slots.workbenchRailBackName('Selling the house') }))
+    await waitFor(() => expect(within(tray()).queryByLabelText(yearLabel)).toBeNull())
+    expect(tray().querySelector('[data-tray-words]')).toHaveTextContent(copy.trayPending)
+  })
+
+  it('a re-dated clock re-asks: with a move shown, the balances’ year moving from 2026 to 2027 asks the run again, and the old reading shows only as updating', async () => {
+    const user = userEvent.setup()
+    const l = openTray(homesale)
+    await pick(user, copy.trayOneTimeOther)
+    await within(tray()).findByLabelText(yearLabel)
+    typeIn(yearLabel, '2034')
+    fireEvent.click(refresh())
+    await l.settleWhatIf()
+    expect(l.many.request).toHaveBeenCalledTimes(1)
+    expect(leftBusy()).toBe(false)
+    l.view.rerender(<Room answer={l.answer} tableLanes={l.tableLanes} whatIfLanes={l.whatIfLanes} balancesYear={{ year: 2027, enteredNow: false }} />)
+    await waitFor(() => expect(l.many.request).toHaveBeenCalledTimes(2))
+    expect(leftBusy(), 'the 2026 reading is never shown as current for the 2027 key').toBe(true)
+    await l.settleWhatIf()
+    expect(leftBusy()).toBe(false)
   })
 })
 

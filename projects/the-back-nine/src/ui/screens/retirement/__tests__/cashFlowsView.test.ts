@@ -640,6 +640,27 @@ describe('cashFlowsView — the paired view keeps the pay check’s taxes (the m
     expect(leafIds(tableOf(v).columns)).toEqual(['year', 'run', 'income-tax', 'end-total'])
     expect(v.footnotes).toEqual([copy.workbenchApproxNote, copy.cashFlowsPairedNote])
   })
+
+  it('a one-time what-if pairs Other inflows (the one-time what-if plan’s U4, R11): the sale’s money in the plan’s row, none in a left-out what-if’s, beside income tax; named, and its note under the table, by the plan’s kinds', () => {
+    const saleMeta: TableMeta = { ...META, oneTime: [{ name: 'Selling the house', kind: 'homeSale' }] }
+    const plan = retired([distinctRow(0, { oneTimeIn: 0, oneTimeInByItem: [0] }), distinctRow(1, { oneTimeIn: 450_000, oneTimeInByItem: [450_000], taxPaid: 61_000 })])
+    // The what-if left the sale out: its run carries no one-time money (no field, no meta), and a smaller year-1 tax.
+    const left = retired([distinctRow(0), distinctRow(1, { taxPaid: 18_000 })])
+    const v = cashFlowsView(input({ offers, pick: 'paired', plan: ready(plan, saleMeta), other: ready(left), otherName: 'No sale', pairedColumns: ['other-inflows', 'income-tax', 'end-total'] }))
+    const t = tableOf(v)
+    expect(leafIds(t.columns)).toEqual(['year', 'run', 'other-inflows', 'income-tax', 'end-total'])
+    expect(leavesOf(t.columns).find((l) => l.id === 'other-inflows')!.header).toBe(copy.cashFlowsColOneTimeSale)
+    const side = (run: string) => t.rows.filter((r) => r.cells['run']!.text === run)
+    expect(side(copy.workbenchRailPlanLabel).map((r) => r.cells['other-inflows']!.value)).toEqual([null, 450_000])
+    expect(side('No sale').map((r) => r.cells['other-inflows']!.value)).toEqual([null, null])
+    expect(side(copy.workbenchRailPlanLabel)[1]!.cells['income-tax']!.value).toBe(61_000)
+    expect(side('No sale')[1]!.cells['income-tax']!.value).toBe(18_000)
+    expect(v.footnotes).toEqual([copy.workbenchApproxNote, copy.cashFlowsOneTimeNoteSale, copy.cashFlowsPairedNote])
+    // Neither run with one-time money: the column drops, and its note with it.
+    const none = cashFlowsView(input({ offers, pick: 'paired', plan: ready(retired(ROWS)), other: ready(retired(ROWS)), otherName: 'No sale', pairedColumns: ['other-inflows', 'income-tax', 'end-total'] }))
+    expect(leafIds(tableOf(none).columns)).toEqual(['year', 'run', 'income-tax', 'end-total'])
+    expect(none.footnotes).not.toContain(copy.cashFlowsOneTimeNoteSale)
+  })
 })
 
 describe('cashFlowsView — the file’s name, the paired title and the notes beside the shown columns', () => {

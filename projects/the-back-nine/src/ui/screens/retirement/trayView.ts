@@ -36,6 +36,7 @@ import {
   BUCKET_LABEL,
   leverTarget,
   lineName,
+  oneTimeOffers,
   paceWords,
   POLICY_LABEL,
   policyWords,
@@ -45,6 +46,7 @@ import {
   stopWords,
   type ClaimOffer,
   type DepositOffer,
+  type OneTimeOffer,
   type PaceOffer,
   type RailOffers,
 } from '../../workbench/railChrome'
@@ -67,6 +69,11 @@ export type TrayControl =
   | { readonly kind: 'aca'; readonly plan: boolean; readonly value: boolean }
   /** An inherited IRA's pace (U17): the rule shown (the held lever's, else the plan's). */
   | { readonly kind: 'pace'; readonly offer: PaceOffer; readonly value: InheritedPace }
+  /** An inheritance, gift or home sale (the one-time what-if plan's KTD7): the choices the row draws (the offer's open
+   *  ones, plus the held lever's even where the offer no longer opens it, so the row always shows what the what-if holds
+   *  with its way back; just "planned" draws the plan's year as text), the choice shown, and the year a move shows (the
+   *  held move's, else the plan's). */
+  | { readonly kind: 'one-time'; readonly offer: OneTimeOffer; readonly choices: readonly OneTimeChoice[]; readonly value: OneTimeChoice; readonly year: number }
   /** A group's own row (Social Security over its people, the inherited IRAs' pace over its accounts): its name, no
    *  control. */
   | { readonly kind: 'group' }
@@ -89,8 +96,11 @@ export interface TrayRowView {
   readonly control: TrayControl
 }
 
+/** A one-time row's three choices: the plan's own year, leave it out, or another year. */
+export type OneTimeChoice = 'planned' | 'out' | 'moved'
+
 export interface TraySectionView {
-  readonly id: 'goals' | 'savings' | 'expenses' | 'strategies'
+  readonly id: 'goals' | 'savings' | 'expenses' | 'strategies' | 'one-time'
   readonly title: string
   readonly rows: readonly TrayRowView[]
   /** Lines under the section's rows (what a deposit change means; why an old budget line can't be changed here). */
@@ -415,6 +425,31 @@ export function trayView(input: TrayInput): TrayView {
   }
   edit.push({ title: copy.traySectionStrategies, items: strategyItems })
 
+  // ── One-time money (the one-time what-if plan's KTD7): RightCapital's "Existing asset sales", after Strategies ──
+  const oneTime: TrayRowView[] = []
+  const oneTimeItems: TrayEditItem[] = []
+  for (const offer of oneTimeOffers(draft, balancesYear)) {
+    const id = `one-time-inflow:${offer.itemId}`
+    oneTimeItems.push({ id, label: offer.name })
+    if (!shows(id)) continue
+    const lever = find(pending, id)
+    const held = lever?.kind === 'one-time-inflow' ? lever : undefined
+    const value: OneTimeChoice = held === undefined ? 'planned' : held.op === 'leave-out' ? 'out' : 'moved'
+    const choices: OneTimeChoice[] = ['planned']
+    if (offer.leaveOut || value === 'out') choices.push('out')
+    if (offer.move || value === 'moved') choices.push('moved')
+    oneTime.push({
+      id,
+      lever: 'one-time-inflow',
+      label: offer.name,
+      compared: String(offer.planYear),
+      changed: held !== undefined,
+      notes: oneTimeNotes(draft, balancesYear, offer, held),
+      control: { kind: 'one-time', offer, choices, value, year: held?.op === 'move' ? held.year : offer.planYear },
+    })
+  }
+  if (oneTimeItems.length > 0) edit.push({ title: copy.traySectionOneTime, items: oneTimeItems })
+
   const section = (id: TraySectionView['id'], title: string, rows: readonly TrayRowView[], notes: readonly string[] = []): TraySectionView[] =>
     rows.length > 0 ? [{ id, title, rows, notes }] : []
   const applied = pending.length === 0 ? null : applyBundle(draft, pending, balancesYear)
@@ -423,7 +458,7 @@ export function trayView(input: TrayInput): TrayView {
       ...section('goals', copy.traySectionGoals, goals), ...section('savings', copy.traySectionSavings, savings, [copy.workbenchRailDepositsSpent]),
       ...section('expenses', copy.traySectionExpenses, expenses, spending.kind === 'lines' && spending.unnamed > 0 ? [copy.workbenchRailSpendUnnamed] : []),
     ],
-    right: section('strategies', copy.traySectionStrategies, strategies),
+    right: [...section('strategies', copy.traySectionStrategies, strategies), ...section('one-time', copy.traySectionOneTime, oneTime)],
     editSections: edit,
     canAddLine: spending.kind === 'lines',
     pendingDiffers: canonicalIdentityToken(pending) !== canonicalIdentityToken(committed),
@@ -431,7 +466,53 @@ export function trayView(input: TrayInput): TrayView {
   }
 }
 
+type OneTimeLever = Extract<WhatIfLeverV6, { readonly kind: 'one-time-inflow' }>
+
+/** A one-time row's lines (KTD7): why its choices are narrowed, where they are (R9, R13), and, for a home sale whose held
+ *  change the arm accepts, what goes with the sale and what does not (R3). A held change the arm refuses says nothing of
+ *  what it would do: the footer's refusal line says why it isn't run. */
+function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTimeOffer, held: OneTimeLever | undefined): string[] {
+  const shut = offer.shut
+  const narrowed =
+    shut === undefined
+      ? []
+      : shut.kind === 'main-homes'
+        ? [slots.trayOneTimeMainHomesNote(offer.name, shut.otherName)]
+        : offer.itemKind === 'gift'
+          ? [slots.trayOneTimeFlaggedGiftNote(offer.name, offer.planYear, offer.balancesYear)]
+          : [slots.trayOneTimeUnsettledSaleNote(offer.name, offer.planYear, offer.balancesYear)]
+  if (offer.itemKind !== 'homeSale' || held === undefined || !applyBundle(draft, [held], balancesYear).ok) return narrowed
+  const what = held.op === 'leave-out' ? copy.trayOneTimeSaleLeftOut : slots.trayOneTimeSaleMoved(held.year, offer.planYear, offer.mainHome)
+  return [...narrowed, `${what} ${copy.trayOneTimeSaleHousing}`]
+}
+
 // ── Commits: a typed value to the lever it means (null: the plan's own, no lever) ────────────────────────────────
+
+/** A one-time row (KTD7): the plan's year is no lever; leave it out; or a move, whose year waits while blank and is refused
+ *  in words outside the offer's years, never clamped (a year R15's rule flags for a gift gets its own words, R8). The
+ *  offer's bounds are the arm's own (`oneTimeOffers`), so a year this lets through is one `applyBundle` runs. */
+export function oneTimeCommit(
+  offer: OneTimeOffer,
+  choice: OneTimeChoice,
+  year: number | undefined,
+): { readonly kind: 'lever'; readonly lever: WhatIfLeverV6 | null } | { readonly kind: 'wait'; readonly words: string } {
+  if (choice === 'planned') return { kind: 'lever', lever: null }
+  if (choice === 'out') return { kind: 'lever', lever: { kind: 'one-time-inflow', itemId: offer.itemId, op: 'leave-out' } }
+  if (year === offer.planYear) return { kind: 'lever', lever: null }
+  const last = offer.lastYear
+  const range =
+    offer.itemKind === 'homeSale' ? slots.trayOneTimeSaleYearRange(offer.firstYear, last, offer.planYear) : slots.trayOneTimePickYear(offer.firstYear, last)
+  if (year === undefined || !Number.isInteger(year)) return { kind: 'wait', words: range }
+  if (year >= offer.firstYear && (last === undefined || year <= last)) {
+    return { kind: 'lever', lever: { kind: 'one-time-inflow', itemId: offer.itemId, op: 'move', year } }
+  }
+  // A gift's year inside the plan's years but before the first open one: R15's rule flags it (the offer's first year is
+  // the first it leaves unflagged).
+  if (offer.itemKind === 'gift' && year >= offer.startYear && year < offer.firstYear) {
+    return { kind: 'wait', words: slots.trayOneTimeInBalances(year, offer.balancesYear) }
+  }
+  return { kind: 'wait', words: range }
+}
 
 /** The stop year (every person still working stops then, KTD15); a year outside the window is not offered. */
 export function stopCommit(planYear: number, year: number): WhatIfLeverV6 | null {
@@ -694,7 +775,9 @@ export function trayApply(input: {
   if (s.kind === 'empty') return { kind: 'shut' }
   if (s.kind === 'withheld') return { kind: 'shut', words: s.words }
   if (s.kind === 'waiting') return { kind: 'shut', words: copy.workbenchRailApplyWaiting }
-  return { kind: 'open', ...(s.leftOverNote !== undefined ? { words: s.leftOverNote } : {}) }
+  // Beside an open Apply: the left-over note and the one-time leave-out's delete line (R7), each where it stands.
+  const notes = [s.leftOverNote, s.deleteNote].filter((n): n is string => n !== undefined)
+  return { kind: 'open', ...(notes.length > 0 ? { words: notes.join(' ') } : {}) }
 }
 
 /** A bucket's words, for the custom order's rows. */

@@ -42,6 +42,7 @@ import {
   drawerLine,
   mixCommit,
   moveBucket,
+  oneTimeCommit,
   orderCommit,
   paceCommit,
   policyLabel,
@@ -53,6 +54,7 @@ import {
   trayView,
   withoutHidden,
   awaitingWithoutHidden,
+  type OneTimeChoice,
   type RothFields,
   type TrayRowView,
 } from './trayView'
@@ -668,6 +670,8 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
       return <TrayRow {...common} {...(row.notes.length > 0 ? { notes: <Notes notes={row.notes} /> } : {})} control={null} />
     case 'pace':
       return <PaceRows row={row} offer={c.offer} value={c.value} set={set} common={common} back={back} start={draft.startCalendarYear} anchor={anchor} wallCalendarYear={wallCalendarYear} />
+    case 'one-time':
+      return <OneTimeRows row={row} control={c} set={set} common={common} back={back} />
     case 'aca':
       return (
         <TrayRow
@@ -898,6 +902,108 @@ function PaceRows({
               onCommit={(y) => {
                 setYear(y)
                 send('even-to-year', y)
+              }}
+            />
+          }
+        />
+      ) : null}
+    </>
+  )
+}
+
+/** An inheritance, gift or home sale (the one-time what-if plan's KTD7): a picker of the row's choices (the plan's year as
+ *  plain text when it has none to offer), and for "A different year" an indented year row. The choice is held here while
+ *  its year is blank or refused, as the pace row holds its rule: no lever until the year reads (`oneTimeCommit`), and the
+ *  row's held words stop Refresh and Apply meanwhile. */
+function OneTimeRows({
+  row,
+  control,
+  set,
+  common,
+  back,
+}: {
+  readonly row: TrayRowView
+  readonly control: Extract<TrayRowView['control'], { kind: 'one-time' }>
+  readonly set: WhatIf['setLever']
+  readonly common: Common
+  readonly back: (onBack: () => void) => ReactNode
+}) {
+  const { offer, choices } = control
+  const [choice, setChoice] = useState<OneTimeChoice>(control.value)
+  const [year, setYear] = useState<number | undefined>(control.year)
+  const [wait, setWait] = useHeldWords(row.id)
+  // As the pace row's: after an Apply that moved this item, its plan year moves once the refigured answer lands, after the
+  // rows remounted on the old one; a row still on "as planned" takes the new year, so a later "A different year" opens on it.
+  const [seenYear, setSeenYear] = useState(offer.planYear)
+  if (seenYear !== offer.planYear) {
+    setSeenYear(offer.planYear)
+    if (choice === 'planned') setYear(offer.planYear)
+  }
+  const send = (c: OneTimeChoice, y: number | undefined) => {
+    const out = oneTimeCommit(offer, c, y)
+    if (out.kind === 'wait') {
+      setWait(out.words)
+      return
+    }
+    setWait(undefined)
+    set(row.id, out.lever)
+  }
+  const notes = wait !== undefined || row.notes.length > 0 ? { notes: <Notes notes={row.notes} error={wait} /> } : {}
+  // While a move is chosen the lines ride under the year box, the item's last row: the box stays beside its picker, and a
+  // refused year's words sit under the box that holds it.
+  const moving = choice === 'moved'
+  // No choice to offer (R9, R13): the plan's year as text, and the row's note says why and where to change it.
+  if (choices.length === 1) {
+    return <TrayRow {...common} {...notes} control={<span className="text-body text-stone-900 tabular-nums">{offer.planYear}</span>} />
+  }
+  const label = (c: OneTimeChoice): string => (c === 'planned' ? slots.trayOneTimePlanned(offer.planYear) : c === 'out' ? copy.trayOneTimeOut : copy.trayOneTimeOther)
+  return (
+    <>
+      <TrayRow
+        back={back(() => {
+          setChoice('planned')
+          setYear(offer.planYear)
+          setWait(undefined)
+          set(row.id, null)
+        })}
+        {...common}
+        {...(moving ? {} : notes)}
+        control={
+          <Select<OneTimeChoice>
+            label={row.label}
+            hideLabel
+            items={choices.map((c) => ({ value: c, label: label(c) }))}
+            value={choice}
+            changed={row.changed || choice !== 'planned'}
+            onValueChange={(c) => {
+              setChoice(c)
+              send(c, year)
+            }}
+            // Its choices wrap inside the box, as the pace picker's do: grown to its words, a box widens the tray's shared
+            // control column until the names beside it break inside a word (`docs/landmines.md`, the tray control bullet).
+            className={PACE_BOX}
+          />
+        }
+      />
+      {moving ? (
+        <TrayRow
+          rowId={`${row.id}:year`}
+          group="one-time-inflow"
+          indent
+          label={copy.trayOneTimeYear}
+          compared=""
+          {...notes}
+          control={
+            <WholeInput
+              label={slots.trayOneTimeYearOf(offer.name)}
+              hideLabel
+              value={year}
+              changed={row.changed}
+              invalidMessage={copy.trayInvalidWhole}
+              className={NARROW_BOX}
+              onCommit={(y) => {
+                setYear(y)
+                send('moved', y)
               }}
             />
           }

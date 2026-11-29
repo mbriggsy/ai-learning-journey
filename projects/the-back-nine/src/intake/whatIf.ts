@@ -240,29 +240,34 @@ export function oneTimeMoveFirstYear(draft: ScenarioDraft, item: OneTimeInflow, 
   return year
 }
 
-/** What each kind of one-time item refuses before the year checks (KTD4's checks 2 to 5, in that order), or null.
- *  Exhaustive over the kind (insight 147), so a new kind fails to compile here rather than change unguarded. */
-function oneTimeKindRefusal(w: Working, item: OneTimeInflow, lever: LeverOf<'one-time-inflow'>): WhatIfRefusal | null {
-  const named = { itemId: item.id, name: item.name }
-  const unsettled = { kind: 'one-time-unsettled', ...named, itemKind: item.kind, year: item.year, balancesYear: w.balancesYear } as const
+/** What a one-time item shuts before any year is read (KTD4's checks 2 to 4, in that order), or null where every change is
+ *  open (a sale's move still only later, R14). ONE rule: the arm refuses by it and the tray offers by it (KTD5,
+ *  `oneTimeOffers` in `src/ui/workbench/railChrome.ts`), so the tray never offers a choice the arm refuses.
+ *  - `sale-closed`: a home sale saved as closed; its money is in the balances and its tax still counts (R9). No change.
+ *  - `unsettled`: money that may already be in the balances (R9). A sale R17 would ask about, whatever it keeps (its
+ *    closing is in question, so its tax may still be owed): no change. A gift R15 flags at its own year: `leaveOut` stays
+ *    open, since leaving it out never counts it twice, while moving it past the balances' year would turn off its flag
+ *    with the money maybe still there.
+ *  - `main-homes`: a main-home sale while the plan carries another (R13). No change.
+ *  `plan` is the draft `applyBundle` was handed, the plan's own: the main-home count never reads a copy that earlier
+ *  levers changed, so the order of a bundle's levers never changes the result. Exhaustive over the kind (insight 147). */
+export type OneTimeShut =
+  | { readonly kind: 'sale-closed' }
+  | { readonly kind: 'unsettled'; readonly leaveOut: boolean }
+  | { readonly kind: 'main-homes'; readonly otherName: string }
+
+export function oneTimeShut(plan: ScenarioDraft, item: OneTimeInflow, balancesYear: number): OneTimeShut | null {
   switch (item.kind) {
     case 'gift':
-      // R9: a gift R15 flags at its own year may hold money the balances already have. Leaving it out never counts it
-      // twice; moving it past the balances' year would turn off its flag while the money may still sit there.
-      return lever.op === 'move' && oneTimeFlagged(oneTimeFlagKind(item), item.year, w.balancesYear) ? unsettled : null
+      return oneTimeFlagged(oneTimeFlagKind(item), item.year, balancesYear) ? { kind: 'unsettled', leaveOut: true } : null
     case 'homeSale': {
-      // Closed first: R15's flag kind calls a closed sale `sale-tax`, and no change to it is ever open (R9).
-      if (item.closed === true) return { kind: 'one-time-sale-closed', ...named }
-      // R17's question, whatever the sale keeps: its closing is in question, so its tax may still be owed (R9).
-      if (asksSaleClosedBySave(item.year, w.balancesYear)) return unsettled
-      // R13: counted on the plan's own list, never the copy as earlier levers left it, so the order of a bundle's levers
-      // never changes the result.
+      // Closed first: R15's flag kind calls a closed sale `sale-tax`, and no change to it is ever open.
+      if (item.closed === true) return { kind: 'sale-closed' }
+      if (asksSaleClosedBySave(item.year, balancesYear)) return { kind: 'unsettled', leaveOut: false }
       if (item.mainHome) {
-        const other = (w.plan.oneTimeInflows ?? []).find((o) => o.id !== item.id && o.kind === 'homeSale' && o.mainHome)
-        if (other !== undefined) return { kind: 'one-time-main-homes', ...named, otherName: other.name }
+        const other = (plan.oneTimeInflows ?? []).find((o) => o.id !== item.id && o.kind === 'homeSale' && o.mainHome)
+        if (other !== undefined) return { kind: 'main-homes', otherName: other.name }
       }
-      // R14: the answers about living there and what is kept hold for the sale's year and later, never earlier.
-      if (lever.op === 'move' && lever.year < item.year) return { kind: 'one-time-sale-earlier', ...named, year: lever.year, saleYear: item.year }
       return null
     }
     default: {
@@ -270,6 +275,23 @@ function oneTimeKindRefusal(w: Working, item: OneTimeInflow, lever: LeverOf<'one
       return _exhaustive
     }
   }
+}
+
+/** What a one-time lever is refused before the year checks (KTD4's checks 2 to 5, in that order), or null: the item's
+ *  shut choices ({@link oneTimeShut}), then a sale's move to a year before its own (R14: the answers about living there and
+ *  what is kept hold for the sale's year and later, never earlier). */
+function oneTimeKindRefusal(w: Working, item: OneTimeInflow, lever: LeverOf<'one-time-inflow'>): WhatIfRefusal | null {
+  const named = { itemId: item.id, name: item.name }
+  const shut = oneTimeShut(w.plan, item, w.balancesYear)
+  if (shut?.kind === 'sale-closed') return { kind: 'one-time-sale-closed', ...named }
+  if (shut?.kind === 'unsettled' && !(shut.leaveOut && lever.op === 'leave-out')) {
+    return { kind: 'one-time-unsettled', ...named, itemKind: item.kind, year: item.year, balancesYear: w.balancesYear }
+  }
+  if (shut?.kind === 'main-homes') return { kind: 'one-time-main-homes', ...named, otherName: shut.otherName }
+  if (item.kind === 'homeSale' && lever.op === 'move' && lever.year < item.year) {
+    return { kind: 'one-time-sale-earlier', ...named, year: lever.year, saleYear: item.year }
+  }
+  return null
 }
 
 const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {

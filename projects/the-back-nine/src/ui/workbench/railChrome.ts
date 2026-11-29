@@ -27,11 +27,12 @@ import {
   isDateRoute,
   isWorkingOwner,
   KIND_TO_BUCKET,
+  oneTimeYearRange,
   workingYearLeftOverShownState,
   type KindBucket,
 } from '@intake/intakeMap'
 import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
-import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
+import { applyBundle, oneTimeMoveFirstYear, oneTimeShut, type OneTimeShut, type WhatIfRefusal } from '@intake/whatIf'
 import { inheritedOwnerOf, isInheritedAccount } from '@intake/inheritedIra'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { LEFT_OVER_CARRIES } from '@intake/workingYearLeftOverState'
@@ -58,7 +59,7 @@ import { dateOddsText } from '../dateOdds'
 import { verdictReadingText } from '../verdictSentence'
 import { copy, slots, type CopyKey } from '../copy'
 import type { BandPlanClockAnchor } from '../bandAnnotations'
-import { capFirst, enteredAccountName, tablePerson, type TableMeta } from './tableRun'
+import { capFirst, enteredAccountName, oneTimeWords, tablePerson, type TableMeta } from './tableRun'
 import { tableDollars, yieldLine } from './yearTableChrome'
 import type { WhatIfReading, WhatIfRunRefusal } from './whatIfRun'
 
@@ -112,6 +113,62 @@ export function paceOffers(draft: ScenarioDraft): readonly PaceOffer[] {
     if (lastYear <= firstYear) return []
     const name = enteredAccountName(draft, a)
     return [{ accountId: a.id, name, label: capFirst(name), plan: a.inherited.pace, firstYear, lastYear }]
+  })
+}
+
+/** One inheritance, gift or home sale's lever (the one-time what-if plan's KTD5): what its row offers, read through the
+ *  arm's own rules (`oneTimeShut`, `oneTimeMoveFirstYear`, the one range rule) on the arm's clock, never a re-typed
+ *  compare, so the tray offers exactly what `applyBundle` accepts. */
+export interface OneTimeOffer {
+  readonly itemId: string
+  readonly itemKind: OneTimeInflowKind
+  /** The household's own name for it. */
+  readonly name: string
+  /** The plan's year: the compared value, and the choice "as planned". */
+  readonly planYear: number
+  /** A home sale answered as the main home (its moved note says the household lives there until the new year). */
+  readonly mainHome: boolean
+  /** Why the row's choices are narrowed (its one note), absent where none is. A closed sale has no offer. */
+  readonly shut?: Exclude<OneTimeShut, { readonly kind: 'sale-closed' }>
+  readonly leaveOut: boolean
+  /** "A different year" is open: nothing shuts it and a year from `firstYear` to `lastYear` exists. */
+  readonly move: boolean
+  /** The year the balances on screen are as of, and the plan's first year: a year between them R15's rule flags, one before
+   *  the plan's first is outside the plan's years (`oneTimeCommit` tells them apart). */
+  readonly balancesYear: number
+  readonly startYear: number
+  /** The years a move may take: the first R15's rule leaves unflagged (for a sale, after its own year), to the plan's last
+   *  (undefined while an age is unknown, when the plan has no answer and the tray draws nothing). */
+  readonly firstYear: number
+  readonly lastYear: number | undefined
+}
+
+/** Each inheritance, gift and home sale on the committed draft, in the list's order, except a sale saved as closed (R1, R9:
+ *  its money is in the balances and leaving it out would drop a tax that still counts). `balancesYear` is the clock the
+ *  arm reads (the Shell's one `oneTimeSaveYear`). */
+export function oneTimeOffers(draft: ScenarioDraft, balancesYear: number): readonly OneTimeOffer[] {
+  const range = oneTimeYearRange(draft)
+  return (draft.oneTimeInflows ?? []).flatMap((item): OneTimeOffer[] => {
+    const shut = oneTimeShut(draft, item, balancesYear)
+    if (shut?.kind === 'sale-closed') return []
+    const firstYear = oneTimeMoveFirstYear(draft, item, balancesYear)
+    const room = range.last === undefined || firstYear <= range.last
+    return [
+      {
+        itemId: item.id,
+        itemKind: item.kind,
+        name: item.name,
+        planYear: item.year,
+        mainHome: item.kind === 'homeSale' && item.mainHome,
+        ...(shut !== null ? { shut } : {}),
+        leaveOut: shut === null || (shut.kind === 'unsettled' && shut.leaveOut),
+        move: shut === null && room,
+        balancesYear,
+        startYear: range.first,
+        firstYear,
+        lastYear: range.last,
+      },
+    ]
   })
 }
 
@@ -268,8 +325,11 @@ export type ApplyState =
   /** The what-if is not yet worked out on the answer it would be applied to: Apply waits. */
   | { readonly kind: 'waiting' }
   /** Apply is open. `leftOverNote` when applying it leaves the plan's working-year figure needing a fresh yes, so the
-   *  left-over credit the comparison carried stops until it is confirmed (the plan's U15, the adversary's L3). */
-  | { readonly kind: 'open'; readonly leftOverNote?: string }
+   *  left-over credit the comparison carried stops until it is confirmed (the plan's U15, the adversary's L3).
+   *  `deleteNote` while the bundle leaves a one-time item out (the one-time what-if plan's R7): Apply deletes it, as the
+   *  Income page's Delete does. Both can stand at once; the tray shows each beside Apply. Only the left-over note says
+   *  something still true after the press, so only it rides Apply's own words after the write (`useWhatIf.apply`). */
+  | { readonly kind: 'open'; readonly leftOverNote?: string; readonly deleteNote?: string }
 
 /** Apply's state for a bundle on the committed draft. `balancesYear`: the year the balances on screen are as of, the clock
  *  `applyBundle` takes (the one-time what-if plan's KTD4). `current`: the what-if's reading is worked out on this answer. */
@@ -281,7 +341,19 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
     return { kind: 'withheld', words: stop && mix ? copy.workbenchRailApplyWithheldBoth : stop ? copy.workbenchRailApplyWithheldStop : copy.workbenchRailApplyWithheldMix }
   }
   if (!current) return { kind: 'waiting' }
-  return { kind: 'open', ...(leftOverNoteFor(draft, bundle, balancesYear) ? { leftOverNote: copy.workbenchRailApplyLeftOver } : {}) }
+  const deleted = leftOutNames(draft, bundle)
+  return {
+    kind: 'open',
+    ...(leftOverNoteFor(draft, bundle, balancesYear) ? { leftOverNote: copy.workbenchRailApplyLeftOver } : {}),
+    ...(deleted.length > 0 ? { deleteNote: slots.trayOneTimeApplyDeletes(deleted) } : {}),
+  }
+}
+
+/** The names of the one-time items a bundle leaves out, in the plan's list order. An id no item holds names nothing (the
+ *  bundle is refused by name then, `one-time-gone`). */
+function leftOutNames(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]): readonly string[] {
+  const out = new Set(bundle.flatMap((l) => (l.kind === 'one-time-inflow' && l.op === 'leave-out' ? [l.itemId] : [])))
+  return (draft.oneTimeInflows ?? []).filter((item) => out.has(item.id)).map((item) => item.name)
 }
 
 /** Does applying this bundle turn the plan's confirmed working-year figure stale while the plan carries a left-over
@@ -419,6 +491,7 @@ export const PAIRED_COLUMNS = [
   'pay-0',
   'pay-1',
   'social-security',
+  'other-inflows',
   'spending',
   'marketplace',
   'put-in-pretax',
@@ -479,9 +552,8 @@ const KIND_COLUMNS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   // That account's own required and taken columns (U17); income tax and the year's end total ride every set, and the end
   // total already counts each inherited ledger (U12's row total).
   'inherited-pace': (l) => [`inherited-required:${l.accountId}`, `inherited-taken:${l.accountId}`],
-  // None of its own until the one-time what-if plan's U4 gives it the Other inflows column; income tax and the year's end
-  // total ride every set.
-  'one-time-inflow': () => [],
+  // The year's one-time money in (the one-time what-if plan's U4); income tax and the year's end total ride every set.
+  'one-time-inflow': () => ['other-inflows'],
 }
 
 /** The paired column set for a bundle: the union of its kinds' own columns, then income tax and the year's end total,
@@ -542,6 +614,10 @@ const COLUMN_READS: Readonly<Record<HouseholdPairedColumnId, ColumnRead>> = {
   'pay-0': { header: (m) => slots.workbenchPairPay(m.people[0]?.label ?? copy.personYou), read: (r) => r.payByPerson[0], enteredInYear0: () => true },
   'pay-1': { header: (m) => slots.workbenchPairPay(m.people[1]?.label ?? copy.personSpouse), read: (r) => r.payByPerson[1], enteredInYear0: () => true },
   'social-security': { header: () => copy.workbenchColSocialSecurity, read: (r) => r.socialSecurity },
+  // The year's one-time money in, the engine's own total (`oneTimeIn`), never an item's place: each run's list follows
+  // its own copy, and a leave-out shifts the places (the one-time what-if plan's KTD7). Named by the kinds the plan holds,
+  // as Cash Flows' Summary column is; an item's amount is the household's own, so year 0's prints exact.
+  'other-inflows': { header: (m) => oneTimeWords(m).col, read: (r) => r.oneTimeIn, enteredInYear0: () => true },
   spending: {
     header: () => copy.workbenchColSpending,
     read: (r) => r.spending,

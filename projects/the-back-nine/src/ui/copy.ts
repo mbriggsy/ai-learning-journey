@@ -2789,6 +2789,16 @@ export const copy = {
   trayPaceChosen: 'Even amounts, ending in a year you pick',
   trayPaceYear: 'Last year',
   trayPaceNote: 'Each year takes at least what the law requires, and the law’s last year takes whatever is left.',
+  // One-time money (the one-time what-if plan's U4, KTD7; RightCapital's "Existing asset sales"). The pilot's drafts,
+  // shipped flagged for Briggsy's read. No word says leaving an item out or moving it helps or costs (R4).
+  traySectionOneTime: 'One-time money',
+  trayOneTimeOut: 'Leave it out',
+  trayOneTimeOther: 'A different year',
+  trayOneTimeYear: 'Year',
+  /** A home sale's row, left out (R3). */
+  trayOneTimeSaleLeftOut: 'Leaving the sale out leaves out its tax as well as the money you keep.',
+  /** A home sale's row, left out or moved (R3): the housing lines stay where the household set them. */
+  trayOneTimeSaleHousing: 'Your housing costs on Expenses don’t follow it: if you set them to change when you sell, they still change in the year you set.',
   trayEditTitle: 'Add or remove action items',
   trayEditSections: 'The rows to show',
   trayEditSelectAll: 'Select all',
@@ -4055,6 +4065,15 @@ const fromThrough = (from: number, through: number): string => (from === through
  *  the first year is past the last (a sale in the plan's last year), that no year is open. */
 const oneTimePickYear = (first: number, last: number | undefined): string =>
   last === undefined ? `Pick a year from ${first} on.` : first > last ? 'Your plan has no year it can move to.' : `Pick a year from ${first} to ${last}.`
+
+/** Why a home sale moves only later (R14): the tray's year words and the year refusal's, one sentence. */
+const oneTimeSaleLater = (saleYear: number): string =>
+  `A home sale moves only to a later year here, because what you told us about living there, and what you’d keep after the loan, is for ${saleYear}.`
+
+/** A gift's year R15's rule flags against the balances on screen (R8): the tray's year words and the refusal's. The Income
+ *  page asks whether the money came only for the balances' own year, so only that year's words say it does. */
+const oneTimeInBalances = (year: number, balancesYear: number): string =>
+  `Your balances are as of ${balancesYear}, so money that came in ${year} may already be in them and count twice. To plan on it in ${year}, change its year on the Income page${year === balancesYear ? ', which asks whether it came' : ''}.`
 
 /** The subject of a run of two or more short working years on W's stale line and its waiting seat. Under the survivor
  *  scope (U11 walk 8's W8-R12 (a), the walk-8 form spec's U4) the years lead and the scope rides the head noun, the
@@ -5830,7 +5849,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2513` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2523` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -6533,6 +6552,40 @@ export const slots = {
   trayPaceYearPast: (year: number): string => `The last year can’t be before ${year}.`,
   trayPaceYearRange: (first: number, last: number): string =>
     `The last year can be ${first} to ${last}: the law says this account is empty by ${last}.`,
+  // One-time money's row (the one-time what-if plan's U4, KTD7). The pilot's drafts, shipped flagged for Briggsy's read: a
+  // name in quotes after its noun; the balances "are as of" a year (true whether that year is the last save's or this
+  // year's, `balancesYearFor`); the page is "the Income page".
+  /** The row's own choice: the plan's year. */
+  trayOneTimePlanned: (year: number): string => `In ${year}, as planned`,
+  /** The year box's accessible name: the item's name rides with it (two items' boxes read apart). */
+  trayOneTimeYearOf: (name: string): string => `${name}: year`,
+  /** A blank year, or one outside a gift's years (R10). */
+  trayOneTimePickYear: (first: number, last: number | undefined): string => oneTimePickYear(first, last),
+  /** A home sale's year outside its years: from the year after its own (R14). */
+  trayOneTimeSaleYearRange: (first: number, last: number | undefined, saleYear: number): string =>
+    `${oneTimePickYear(first, last)} ${oneTimeSaleLater(saleYear)}`,
+  /** A gift's year R15's rule flags (R8). */
+  trayOneTimeInBalances: (year: number, balancesYear: number): string => oneTimeInBalances(year, balancesYear),
+  /** A gift R15's rule flags at its own year (R9): leave-out only. */
+  trayOneTimeFlaggedGiftNote: (name: string, year: number, balancesYear: number): string =>
+    `The inheritance or gift “${name}” is dated ${year}, and your balances are as of ${balancesYear}, so its money may be in them already: it can be left out here, but not moved.`,
+  /** A home sale R17 would ask about (R9): no change. */
+  trayOneTimeUnsettledSaleNote: (name: string, year: number, balancesYear: number): string =>
+    `The home sale “${name}” is dated ${year}, and your balances are as of ${balancesYear}, so it may have closed already and can’t be changed here. Say on the Income page whether it has closed; if not, give it the year you now expect there.`,
+  /** A main-home sale beside another (R13): no change. */
+  trayOneTimeMainHomesNote: (name: string, other: string): string =>
+    `Another main-home sale, “${other}”, is on your plan, and each one’s tax depends on the other’s year, so “${name}” can’t be changed here. Change either on the Income page.`,
+  /** A home sale's row, moved (R3). Only a sale answered as the main home assumes the household lives there until then. */
+  trayOneTimeSaleMoved: (newYear: number, year: number, mainHome: boolean): string =>
+    mainHome
+      ? `This assumes you live there as your main home until ${newYear}. Its tax is worked out for that year, and the money you keep stays the figure you gave for ${year}, likely low for a later sale.`
+      : `Its tax is worked out for ${newYear}, and the money you keep stays the figure you gave for ${year}, likely low for a later sale.`,
+  /** Beside Apply while the what-if leaves an item out (R7): Apply deletes it, as the Income page's Delete does. */
+  trayOneTimeApplyDeletes: (names: readonly string[]): string => {
+    const quoted = names.map((n) => `“${n}”`)
+    const list = quoted.length === 1 ? quoted[0]! : `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1)}`
+    return `Applying deletes ${list} from your plan, with what you told us about ${quoted.length === 1 ? 'it' : 'them'}.`
+  },
   // --- The lever rail (Act 5, U15). The pilot's drafts, shipped flagged. Each count rides whole from its one producer
   // (`verdictReadingText`, `dateOddsText`); a run's name rides whole ("Your plan", "This what-if"). ---
   /** Equal counts: the even line (R20). */
@@ -6592,12 +6645,12 @@ export const slots = {
     `The inheritance or gift “${name}” can’t move to ${year}. ${oneTimePickYear(first, last)} This what-if isn’t run.`,
   /** …a home sale's, with the tray's words for why a sale moves only later. */
   workbenchRailRefusedOneTimeYearOutsideSale: (name: string, year: number, first: number, last: number | undefined, saleYear: number): string =>
-    `The home sale “${name}” can’t move to ${year}. ${oneTimePickYear(first, last)} A home sale moves only to a later year here, because what you told us about living there, and what you’d keep after the loan, is for ${saleYear}. This what-if isn’t run.`,
+    `The home sale “${name}” can’t move to ${year}. ${oneTimePickYear(first, last)} ${oneTimeSaleLater(saleYear)} This what-if isn’t run.`,
   /** A gift moved into a year R15's rule flags, in or before the balances' year (R8): the item in quotes ahead of the
    *  tray's flagged-year words. The Income page asks whether the money came only for the balances' own year, so only
    *  that year's words say it does. */
   workbenchRailRefusedOneTimeInBalances: (name: string, year: number, balancesYear: number): string =>
-    `The inheritance or gift “${name}” can’t move to ${year} here. Your balances are as of ${balancesYear}, so money that came in ${year} may already be in them and count twice. To plan on it in ${year}, change its year on the Income page${year === balancesYear ? ', which asks whether it came' : ''}. This what-if isn’t run.`,
+    `The inheritance or gift “${name}” can’t move to ${year} here. ${oneTimeInBalances(year, balancesYear)} This what-if isn’t run.`,
   // The paired form.
   workbenchPairPay: (label: string): string => `Pay, ${label}`,
   workbenchPairPutIn: (source: string): string => `${source}, put in`,

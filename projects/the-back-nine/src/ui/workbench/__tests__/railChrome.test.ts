@@ -98,6 +98,7 @@ function row(t: number, base: number, over: Partial<LedgerYearRow> = {}): Ledger
     ],
     socialSecurity: v(),
     spending: v(),
+    oneTimeIn: v(),
     incomeNotKept: 0,
     ...over,
   }
@@ -108,6 +109,7 @@ const FIELD: Readonly<Record<HouseholdPairedColumnId, (r: LedgerYearRow) => numb
   'pay-0': (r) => r.payByPerson[0],
   'pay-1': (r) => r.payByPerson[1],
   'social-security': (r) => r.socialSecurity,
+  'other-inflows': (r) => r.oneTimeIn,
   spending: (r) => r.spending,
   marketplace: (r) => r.premiums.acaNet,
   'put-in-pretax': (r) => r.contribution.pretax,
@@ -537,8 +539,14 @@ describe('the paired form — an inherited IRA’s own columns (U17)', () => {
     expect(leverTarget({ kind: 'one-time-inflow', itemId: 'gift-b', op: 'leave-out' })).toBe('one-time-inflow:gift-b')
   })
 
-  it('a one-time lever pairs no column of its own yet (U4 adds Other inflows): income tax and the year’s end total', () => {
-    expect(pairedColumnsFor([{ kind: 'one-time-inflow', itemId: 'gift-a', op: 'leave-out' }], DEV_SEEDS.dip)).toEqual(['income-tax', 'end-total'])
+  it('a one-time lever pairs the Other inflows column (U4), after Social Security, with income tax and the year’s end total', () => {
+    expect(pairedColumnsFor([{ kind: 'one-time-inflow', itemId: 'gift-a', op: 'leave-out' }], DEV_SEEDS.dip)).toEqual(['other-inflows', 'income-tax', 'end-total'])
+    expect(pairedColumnsFor([{ kind: 'one-time-inflow', itemId: 'gift-a', op: 'move', year: 2030 }, { kind: 'claim-age', personIndex: 0, claimAge: 68 }], DEV_SEEDS.dip)).toEqual([
+      'social-security',
+      'other-inflows',
+      'income-tax',
+      'end-total',
+    ])
   })
 })
 

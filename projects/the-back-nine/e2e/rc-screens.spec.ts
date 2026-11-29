@@ -990,6 +990,90 @@ test.describe(`RC4b · the Action Items tray at the laptop seam (${SEAM.width}×
   }
 })
 
+// ── The one-time what-if's tray row (its plan's U4, KTD7; `docs/plans/features/one-time-what-if-build-spec.md`): at his
+// window, at the 1088 seam (where the tray's two column groups first sit side by side, and the widest control sets every
+// row's floor: insight 180) and on the phone. The row's picker, its year row and its notes (the sale's changed note, the
+// refused year's words) break no word (read through a Range, the seam arm's walk), no control runs into the compared
+// column, every control takes a tap at its centre (the year box among them), and nothing scrolls sideways.
+const ONE_TIME_SIZES = [
+  { name: 'his window', viewport: REAL, dpr: REAL_DPR, phone: false },
+  { name: 'the laptop seam', viewport: SEAM, dpr: REAL_DPR, phone: false },
+  { name: 'the phone', viewport: PHONE, dpr: PHONE_DPR, phone: true },
+] as const
+
+/** The tray's words and columns whole: no word on two lines (`/[^\s-]+/`, the seam arm's rule), no control past its
+ *  column into the compared one, no sideways scroll (the page's, and the phone sheet's own body). */
+async function assertTrayWhole(page: Page, who: string, phone: boolean): Promise<void> {
+  const r = await tray(page).evaluate((root) => {
+    const splits: string[] = []
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
+      for (const m of (n.textContent ?? '').matchAll(/[^\s-]+/g)) {
+        const range = document.createRange()
+        range.setStart(n, m.index!)
+        range.setEnd(n, m.index! + m[0].length)
+        const tops = new Set([...range.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top)))
+        if (tops.size > 1) splits.push(m[0])
+      }
+    }
+    const past: string[] = []
+    for (const row of root.querySelectorAll('[data-tray-row]')) {
+      const [, ctl, cmp] = [...row.children]
+      if (ctl === undefined || cmp === undefined) continue
+      const kids = [...ctl.querySelectorAll('input, [role="combobox"], [role="slider"]')]
+      if (kids.length === 0) continue
+      const right = Math.max(...kids.map((k) => k.getBoundingClientRect().right))
+      const c = cmp.getBoundingClientRect()
+      const k0 = kids[0]!.getBoundingClientRect()
+      if (k0.top < c.bottom && c.top < k0.bottom && right > c.left + 0.5) past.push(row.getAttribute('data-tray-row') ?? '?')
+    }
+    const body = root.querySelector('.overflow-y-auto') as HTMLElement | null
+    return { splits, past, sheet: body === null ? null : { scroll: body.scrollWidth, client: body.clientWidth } }
+  })
+  expect(r.splits, `${who}: words broken across two lines`).toEqual([])
+  expect(r.past, `${who}: controls past their column`).toEqual([])
+  if (phone && r.sheet !== null) expect(r.sheet.scroll, `${who}: the sheet scrolls sideways`).toBeLessThanOrEqual(r.sheet.client)
+  await noSidewaysScroll(page, who)
+}
+
+for (const size of ONE_TIME_SIZES) {
+  test.describe(`The one-time what-if's tray row at ${size.name} (${size.viewport.width}×${size.viewport.height} @ ${size.dpr}dpr)`, () => {
+    test.use({ viewport: size.viewport, deviceScaleFactor: size.dpr, ...(size.phone ? { isMobile: true, hasTouch: true } : {}) })
+    test('?seed=homesale: left out, then a refused year and a good one: every word whole, the year row reachable, every control takes a tap at its centre', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 90_000)
+      const who = `homesale ${size.name}`
+      await openTrayOn(page, 'homesale')
+      const row = tray(page).locator('[data-tray-row="one-time-inflow:sale-home"]')
+      await row.scrollIntoViewIfNeeded()
+      await expect(row, `${who}: the row names the sale and compares its year`).toContainText('Selling the house')
+      await expect(row).toContainText('2030')
+      await assertTrayWhole(page, `${who}, as planned`, size.phone)
+      const choose = async (name: string) => {
+        await row.getByRole('combobox').click()
+        await page.getByRole('option', { name, exact: true }).click()
+      }
+      await choose(copy.trayOneTimeOut)
+      await expect(row).toContainText(copy.trayOneTimeSaleLeftOut)
+      await assertTrayWhole(page, `${who}, left out`, size.phone)
+      await choose(copy.trayOneTimeOther)
+      const box = tray(page).getByLabel(slots.trayOneTimeYearOf('Selling the house'), { exact: true })
+      await expect(box, `${who}: the year row opened`).toBeVisible()
+      // While a move is chosen the row's lines ride under the year box, the item's last row.
+      const yearRow = tray(page).locator('[data-tray-row="one-time-inflow:sale-home:year"]')
+      await box.fill('2028')
+      await box.press('Enter')
+      await expect(yearRow.getByRole('alert')).toHaveText(slots.trayOneTimeSaleYearRange(2031, 2080, 2030))
+      await assertTrayWhole(page, `${who}, a refused year`, size.phone)
+      await box.fill('2034')
+      await box.press('Enter')
+      await expect(yearRow.getByRole('alert')).toHaveCount(0)
+      await expect(yearRow).toContainText(slots.trayOneTimeSaleMoved(2034, 2030, true))
+      await assertTrayWhole(page, `${who}, moved`, size.phone)
+      await assertSheetTapsReach(tray(page), who, 4)
+    })
+  })
+}
+
 // ── The top bar's names and Analysis's tabs past the phone tier (b9-12, 2026-11-27; the register's Tier 2 *At the 1088 px
 // laptop seam the top bar's household names break inside a word…*). With two 20-letter names the names' column shrank to
 // nothing at 768 (every word broken, the bar 771 px tall) and to 41 px at the seam; and Analysis's tabs, end-justified in a

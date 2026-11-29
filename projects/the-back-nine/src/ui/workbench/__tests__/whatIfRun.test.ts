@@ -40,6 +40,7 @@ import {
   workingYearLeftOverLive,
 } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
+import { simulate } from '@engine/simulate'
 import { writeWorkingYearLeftOver } from '@intake/workingYearLeftOver'
 import { canonicalIdentityToken } from '@shared/model'
 import type {
@@ -258,6 +259,25 @@ describe('whatIfRunFor — each lever kind moves only its own fields of the comp
     const early: WhatIfLeverV6 = { kind: 'one-time-inflow', itemId: gift.id, op: 'move', year: BALANCES_YEAR + 1 }
     expect(runFor([early]).kind).toBe('run')
     expect(runFor([early], BALANCES_YEAR + 2)).toMatchObject({ kind: 'refused', refusal: { kind: 'one-time-year-in-balances', year: BALANCES_YEAR + 1, balancesYear: BALANCES_YEAR + 2 } })
+  })
+
+  it('leaving out the first of two items: the copy run’s meta names only the second, and its rows’ first per-item figure is the second item’s money (the one-time what-if plan’s U4)', () => {
+    const base = DEV_SEEDS.dateinherit
+    const first = base.oneTimeInflows![0]!
+    const second = { id: 'gift-second', kind: 'gift', name: 'Dad’s gift', year: 2032, amountReal: 100_000 } as const
+    const draft: ScenarioDraft = { ...base, oneTimeInflows: [first, second] }
+    const run = runOf(whatIfRunFor(dated(draft, 5), SEED, [{ kind: 'one-time-inflow', itemId: first.id, op: 'leave-out' }], BALANCES_YEAR))
+    expect(run.meta.oneTime).toEqual([{ name: 'Dad’s gift', kind: 'gift' }])
+    const steady = run.views.steady
+    if (steady.kind !== 'run') throw new Error('[test setup] the steady view is refused')
+    const out = simulate(steady.request.params, steady.request.seed, steady.request.options)
+    if (out.indeterminate || out.infeasible) throw new Error('[test setup] the steady row run failed')
+    const rows = out.distribution.ledgerRows!
+    const at = (year: number) => rows.find((r) => r.t === year - draft.startCalendarYear)!
+    expect(at(2032).oneTimeInByItem).toEqual([100_000])
+    expect(at(2032).oneTimeIn).toBe(100_000)
+    // The left-out gift's year carries nothing: the list shifted, and nothing reads an item by its old place.
+    expect(at(first.year).oneTimeIn ?? 0).toBe(0)
   })
 
   it('a retired household runs through its spine: a lever moves only its own field of the spine run', () => {

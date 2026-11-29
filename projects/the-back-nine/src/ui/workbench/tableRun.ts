@@ -148,6 +148,12 @@ export const ONE_TIME_WORDS: Readonly<
   },
 }
 
+/** The words naming a run's one-time money together, by the kinds its meta carries (the gift's on a run with none: their
+ *  columns don't show then). Read by Cash Flows' single-run columns and note and by the paired Other inflows column
+ *  (`railChrome.ts`), which reads the plan's run (the one-time what-if plan's KTD7). */
+export const oneTimeWords = (meta: Pick<TableMeta, 'oneTime'>): (typeof ONE_TIME_WORDS)[OneTimeMix] =>
+  ONE_TIME_WORDS[oneTimeMixOf((meta.oneTime ?? []).map((i) => i.kind)) ?? 'gift']
+
 /** One item's own name where it shows alone (its drill column, its map leaf): a sale's names its money as kept from it.
  *  Exhaustive over the kind (insight 147). */
 const ONE_TIME_ITEM_NAME: Readonly<Record<OneTimeInflowKind, (name: string) => string>> = {

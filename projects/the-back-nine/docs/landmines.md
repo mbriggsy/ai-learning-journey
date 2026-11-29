@@ -704,6 +704,12 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   then 3 matches). Map each token with the re-anchor tool's own `mappingFor` (inside a changed hunk: judge by content),
   and move a line like that by position: read its bare tokens in order, check them against what HEAD's line held, and
   write the mapped list back.
+- **(b9-6, 11-29) An UNMOVED token may already be wrong at BASE.** The tool skips a bare token more than 60 characters
+  past its file name for commit after commit, and earlier hand-moves stack on top, so mapping it from BASE can land it
+  on the wrong code while the pair-check reads clean. After U2 and U3 of the surtax build, most of the 31 UNMOVED
+  tokens were already wrong at the base (`400288e22`'s `:2906` was `solveAcaFundedGross(`, not the basis line the doc
+  meant). Read what the BASE line holds before mapping; if it is not what the doc describes, trace back to the last
+  commit where it was, and map forward from there.
 - **(b9-2, 11-28) `node scripts/check-citation-pairs.mjs HEAD <file>` throws `Command failed: git grep -l -E <file>:[0-9]`** when no doc cites the file (git grep exits 1 on no match): that means nothing to pair, never a failure.
 - **(b9-15, 11-27) `pnpm doc:reanchor <BASE> --apply` a second time against the same base shifts every citation twice.**
   It maps each cited line through the diff BASE → tree, so after one apply the docs already hold the new numbers and a

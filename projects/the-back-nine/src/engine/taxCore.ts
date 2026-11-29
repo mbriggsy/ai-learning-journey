@@ -275,8 +275,9 @@ export function federalMagi(ordinaryIncome: number, realizedGain: number): numbe
 
 /** Form 8960 line 14 in the calendar year's real dollars: the filing's statute line ($250,000 joint, $200,000 single,
  *  read from `niit`, never re-typed) over `cumulativePriceIndex(calendarYear)` — the statute's figure at and before the
- *  index's anchor year, a lower real line every year after. The ONE home of the line (the health tile reads it, the
- *  surtax build's U4). THROWS on a non-integer calendar year. */
+ *  index's anchor year, a lower real line every year after. The ONE home of the line, read only by
+ *  `netInvestmentIncomeTax` below (the health tile reaches it through that pricer, the surtax build's U4). THROWS on a
+ *  non-integer calendar year. */
 export function netInvestmentIncomeTaxLine(filing: FilingStatus, calendarYear: number): number {
   if (!Number.isInteger(calendarYear)) {
     throw new Error(`[taxCore] calendarYear must be an integer calendar year (got ${calendarYear})`)

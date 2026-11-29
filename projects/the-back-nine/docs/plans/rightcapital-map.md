@@ -162,8 +162,8 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
     only where it moves his numbers. *NIIT built 2026-11-29, ahead of this order, as its own plan,
     [niit-surtax-build-spec.md](features/niit-surtax-build-spec.md): U1 to U6 (`400288e2` to `2278adc7`; the surtax
     charged at U3, `095e5d70`), because leaving it out was a Tier 0 rosy error in features already shipped (the working-year
-    check and the home sale). It was measured first (U1), as this item asks. Still owed: the build's whole-file review and
-    its `/distill`.*
+    check and the home sale). It was measured first (U1), as this item asks. Its whole-file review ran 2026-11-29
+    (seven lenses, one fault-planted test gap and one wording error fixed); its `/distill` is still owed.*
 
 ## After the ruling
 

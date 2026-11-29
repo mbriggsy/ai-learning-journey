@@ -1370,7 +1370,10 @@ export interface HealthReadoutYear {
   readonly ssBenefitP50: number
   /** Median net INVESTMENT income (real $/yr) — the figure the 3.8% surtax (IRC §1411, Form 8960 line 12) was charged
    *  on that year: the converged draw's realized gain plus a sale's taxed part plus the ongoing income's investment part,
-   *  the same sum the gross-up hands `ordinaryPlusCapitalGainsTax` (single producer, never re-assembled from inputs). The
+   *  the same sum the gross-up hands `ordinaryPlusCapitalGainsTax`, read from the converged components (`realizedGain` +
+   *  the context's `ongoingInvestment`), never from inputs; a new investment-income source added to the gross-up's sum is
+   *  added here too, or the tile reads the surtax low. In a §7-clamped year it holds the portfolio's part alone (B's
+   *  investment part and I ride the floor), so a reader of a clamped year would read it low. The
    *  health sheet's conversion tile reads it to price the surtax a converted dollar adds where the income past the line,
    *  not the investment income, is the smaller side (the surtax build's U4, KTD9). PRESENT only when the year's median is
    *  above 0 (absent ⇔ $0), so a run with no investment income carries the readout it always carried. Like every median

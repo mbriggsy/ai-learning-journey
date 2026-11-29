@@ -443,6 +443,17 @@ describe('the working-year floor — each reading’s own investment base (KTD5)
     expect(floor.readings[0]!.baseTax).toBeCloseTo(pre[0]! + 0.038 * 26_400, 6)
   })
 
+  it('with no investment income entered (I = 0), the one reading still carries B’s investment part: a working household’s rent pays its surtax', () => {
+    // The whole-file review's planted fault (the I = 0 branch's base set to 0) passed all 3,166 engine and intake tests.
+    const floor = prepareWorkingYearFloor({ ordinaryBase: B, investmentIncome: 0, ordinaryBaseInvestment: B_INV }, ctx)
+    expect(floor.readings.map((r) => r.investmentBase)).toEqual([B_INV])
+    // Form 8960 by line: $26,400 of net rent (line 4a), MAGI $426,400; the rent is the smaller side, so $1,003.20.
+    const f = form8960({ line4a: B_INV, line13: B }, 'mfj', START)
+    expect(f.line16).toBe(B_INV)
+    expect(f.line17).toBeCloseTo(1_003.2, 9)
+    expect(floor.readings[0]!.baseTax).toBeCloseTo(t0(B, 0, 0, 'mfj', START) + f.line17, 6)
+  })
+
   it('with the surtax binding, the excluded reading never becomes the costliest, and the costliest reading is the pre-surtax one on every point of a grid', () => {
     let binding = 0
     for (const filing of ['mfj', 'single'] as const) {

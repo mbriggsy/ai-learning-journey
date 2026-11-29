@@ -1258,8 +1258,8 @@ export const copy = {
   // swaps it for the NARROWED residual below, because the engine prices the conversion→MAGI→
   // discount coupling in both preview arms, making the blanket "not counted" claim FALSE for
   // exactly the convert-in-the-gap-years household; only a pre-65 run that prices NO ACA keeps
-  // the original clause, where it is true. The single-item variant says "it", never "each" —
-  // grammar honesty; "could" carries require-hedge on every arm. The state-priced all-65+ arm has no item left since the
+  // the original clause, where it is true. A single-item variant takes its noun's own number ("it" or
+  // "they"), never "each" — grammar honesty; "could" carries require-hedge on every arm. The state-priced all-65+ arm has no item left since the
   // surtax build's U5 (its only item was the surtax), so it composes no note (`composeRothOmissionsNote` returns null).
   rothOmissionsNoteAll65:
     'Not counted here: state income tax — it could move this picture.',
@@ -5563,7 +5563,7 @@ export const slots = {
    *  common, so nothing else would catch a drift). It never says when dividends or interest are taxed: a sentence like
    *  that was withdrawn on 2026-10-20/21 when a cold reader took it as a tax rule (the register's yield entry). */
   assumptionInvestmentTaxLine: (rate: string, joint: string, single: string): string =>
-    `Federal tax includes the ${rate}% tax on investment income once your income for the year passes $${joint} for the two of you together (one line for the couple, not one each), or $${single} once one of you is on your own. That income is your total for the year before deductions: pay, pensions, the taxed part of Social Security, money taken from retirement accounts (conversions to a Roth included) and investment income. The tax is charged on whichever is smaller: your investment income, or how far your income goes past that line. Those two lines are set by law and don’t rise with prices, so in today’s dollars they fall a little each year. Investment income here means gains on what’s sold from a taxable account, the taxed part of a home sale’s gain, rent, the taxed part of an annuity bought with after-tax money, the investment income you enter for a working year, and any income entered as “Other”. The tool doesn’t ask what “Other” income is, so if it isn’t investment income, this tax can read high. Money taken from retirement accounts is never investment income.`,
+    `Federal tax includes the ${rate}% tax on investment income once your income for the year passes $${joint} for the two of you together (one line for the couple, not one each), or $${single} once one of you is on your own. That income is everything taxed in the year, before deductions: pay, pensions, the taxed part of Social Security and of money taken from retirement accounts (conversions to a Roth included), investment income, and any other taxed income. The tax is charged on whichever is smaller: your investment income, or how far your income goes past that line. Those two lines are set by law and don’t rise with prices, so in today’s dollars they fall a little each year. Investment income here means gains on what’s sold from a taxable account, the taxed part of a home sale’s gain, rent, the taxed part of an annuity bought with after-tax money, the investment income you enter for a working year, and any income entered as “Other”. The tool doesn’t ask what “Other” income is, so if it isn’t investment income, this tax can read high. Money taken from retirement accounts is never investment income.`,
   /** Settings' line for one sale: open, with what it keeps; closed (R17), with no amount. */
   settingsHomeSaleValue: (name: string, year: number, kept: string | null): string =>
     kept === null ? `${name}: a home sale that closed in ${year}` : `${name}: a home sale in ${year}, keeping $${kept}`,

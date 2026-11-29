@@ -143,6 +143,7 @@ const OTHER_INCOME_PASSES = 64
  * threshold, phase rate or 85 % is re-typed here (the register entry's NEGATIVE):
  *
  *   federal = marginalOrdinaryRate(taxable) × (taxable dollars one more converted dollar adds)
+ *             + the 3.8% surtax across the AGI dollars it adds (below)
  *
  * The anchor's other income is recovered from the AGI the bracket term already reads: AGI = other +
  * taxableSocialSecurity(other, benefit) rises at least a dollar per dollar of `other`, so bisection
@@ -154,8 +155,8 @@ const OTHER_INCOME_PASSES = 64
  * (taxable 0) the run charges no federal tax on the next dollar; the tile has always read the first
  * bracket there (the next TAXABLE dollar's rate — the overstating direction), and the probe leaves
  * that figure as it was rather than multiply a rate the run does not charge. A year with no benefit
- * adds exactly 0 to both slopes, so every such household reads the bare bracket it always read,
- * byte-identically.
+ * adds exactly 0 to both slopes, so every such household with no surtax term (under the line, or no
+ * investment income) reads the bare bracket it always read, byte-identically.
  *
  * THE 3.8% SURTAX (the surtax build's U4, KTD9): the run charges 3.8% of the smaller of the year's investment income
  * and its AGI past the line, so a converted dollar adds 3.8¢ on each AGI dollar it makes (`agiStep`, the benefit it
@@ -347,7 +348,8 @@ export function composeHealthSheet(
     const agi = anchor.irmaaMagiP50
     // The federal tax on the converted dollar — the bracket times the taxable dollars it adds, the
     // Social Security it pulls into tax included (the register's Tier 0 "The health sheet's
-    // conversion tile prices the federal tax at the bare bracket rate — …").
+    // conversion tile prices the federal tax at the bare bracket rate — …"), plus the 3.8% surtax
+    // those AGI dollars add where the income past the line is the smaller side (the surtax build's U4).
     const marginal = federalConversionMarginal({
       filing: draft.filing,
       calendarYear: anchorCalendarYear,

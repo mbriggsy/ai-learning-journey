@@ -42,8 +42,7 @@ export interface ConsumedConstant {
  * Registry entries with NO run-layer consumer (import-audited against src 2026-07-18; the
  * source-bind test re-asserts every row against the live tree): doc/meta/parked entries whose
  * VALUES price nothing in any run — the rule they describe is either code-embodied (the
- * mfj→single flip, deemed filing, the HSA spend rules), a vintage-stamp text (legalBasis), a
- * deliberately-OUT record (niit — supersession item 1 keeps NIIT out-but-disclosed), or a
+ * mfj→single flip, deemed filing, the HSA spend rules), a vintage-stamp text (legalBasis), or a
  * parked reference figure (partA2026, acaPtc, magiDefinitions, obbbaHsa2026). A doc entry
  * that later goes directional must never falsely block a household — and if one ever GAINS a
  * run-layer importer, the source-bind test forces this set to shrink in the same change.
@@ -55,7 +54,6 @@ export interface ConsumedConstant {
 const NOT_RUN_CONSUMED: ReadonlySet<string> = new Set([
   'tax.legalBasis',
   'tax.mfjToSingleTransition',
-  'tax.niit',
   'tax.inOutRule',
   'socialSecurity.deemedFilingDobCutoff',
   'health.acaPtc',

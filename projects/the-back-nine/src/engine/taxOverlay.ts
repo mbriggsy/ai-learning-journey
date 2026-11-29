@@ -426,7 +426,7 @@ export interface TaxYearInputs {
    *  bought with after-tax money taxable part, never a pension's, alimony's or a retirement-account annuity's
    *  (ABSOLUTE-year-indexed, AUXILIARY — a missing/short entry ⇒ a $0 year). The UNCLAMPED years only: a clamped
    *  year's investment part rides {@link WorkingYearOutsideIncome.ordinaryBaseInvestment}. `simulate` supplies it
-   *  only when a stream carries investment income (absent ⇒ every year $0). Carried, not yet priced. */
+   *  only when a stream carries investment income (absent ⇒ every year $0). Priced since the surtax build's U3 (the 3.8% surtax, `taxCore.netInvestmentIncomeTax`). */
   readonly ongoingInvestmentGrossUp?: readonly number[]
   /** The working-year tax floor (2026-10-20 — `docs/plans/features/working-year-tax-floor-build-spec.md`):
    *  per-year OUTSIDE income of each §7-CLAMPED working year, ABSOLUTE-year-indexed, a HOLE in every
@@ -667,6 +667,49 @@ const AGE_65_THRESHOLD = 65
 // ENGINE_MAX_DOLLAR (validateParams), so a year's tax stays inside the ~$10^13 the unbounded tail (2) already budgets,
 // and past ~$4.5e8 of tax the float staircase (spacing ≈ 2.2e-16 of the gross, the FLOAT note above) caps the passes
 // near ln(4.5e15)/ln(1/0.78) ≈ 145 whatever the size — the U9 test runs a sale at the dollar ceiling to convergence.
+//
+// THE 3.8% SURTAX (the surtax build's U3, KTD7 of `docs/plans/features/niit-surtax-build-spec.md`; insight 007's
+// re-check). The surtax is 0.038 × min(NII, MAGI − line), line = the statute's $250,000 joint / $200,000 single over the
+// year's price index. It adds slope on ONE side at a time, and k is re-derived through the Social Security torpedo's
+// bound, not a bracket cap — the naive +0.070 (0.038 × 1.85) on every corner above would ask ~284 passes at corners the
+// bound shows unreachable.
+//   - WHERE EACH SIDE BINDS. The MAGI side binds only where MAGI less investment income is under the line; a pre-tax
+//     dollar then owes 0.038 on each dollar of MAGI it adds (× 1.85 while the torpedo is uncapped). The torpedo's
+//     1.85 also needs taxable benefits below 85 % of the benefit. Together these bound provisional income by
+//     (line − the 50 % band's $6,000 joint / $4,500 single) ÷ 0.85 + §86's second base: about $331,000 joint and
+//     $264,000 single in 2026, all deflating together. Taxable benefits ride on top, up to about the line, so the
+//     ordinary base reaches about $434,000 joint and $346,000 single. Where investment income binds, a pre-tax dollar
+//     adds no surtax at all; a taxable-funded (gain) dollar adds 0.038 itself.
+//   - THE CORNERS, each with NC's ≈0.04 (checked against the 2026 constants):
+//       · joint, the 12 % bracket with the 0→15 % straddle: (0.12 + 0.15 + 0.038) × 1.85 + 0.04 ≈ 0.61 (a sliver about
+//         $400 wide in 2026, widening as the line deflates); the joint ordinary base tops out in the 24 % bracket, ≈ 0.55;
+//       · single, the 35 % bracket, reached through ORDINARY investment income (rent, `other`, an after-tax annuity, I on
+//         the ordinary reading): (0.35 + 0.038) × 1.85 + 0.04 ≈ 0.76. Witness, 2026, single, NC: rent $140,000 and
+//         Social Security $230,000 give $192,350 of taxable benefits (uncapped; the cap is $195,500), MAGI $332,350,
+//         investment income above MAGI − $200,000, and ordinary taxable $314,200 inside the 35 % band. The corner closes
+//         once the index passes about 1.27;
+//       · torpedo capped, the 15→20 % straddle: 0.35 + 0.05 + 0.038 + 0.04 ≈ 0.48 (an uncapped torpedo there would need
+//         provisional income over $331,000);
+//       · a taxable-funded dollar at the 15→20 % straddle, torpedo uncapped, investment income binding: g·(0.20 + 0.038)
+//         + 0.85·g·(0.35 + 0.05) + 0.04·g ≈ 0.62 at g = 1 (0.59 in the 37 % bracket). Where MAGI binds, the gain also
+//         lifts provisional income, so it adds 0.038·1.85·g instead; under the bound those corners top out near 0.56·g.
+//   - THE SENIOR BONUS never stacks with the MAGI side: its phase-out band ends exactly at the joint line ($150,000 +
+//     $100,000, both deflated by the same index) and at $175,000 single, $25,000 under the single line.
+//   - A LATE YEAR only lowers k: the bound falls by 1 ÷ index while the brackets and gain breakpoints stay flat in real
+//     dollars.
+//   - THE WORKING-YEAR FLOOR: each reading's investment base is year-constant (KTD5) and the portfolio's own investment
+//     income is the draw's gain, so a reading is the same monotone map with the corners above; I on the ordinary
+//     reading is the single corner's ordinary investment income.
+//   - SUP k STAYS 0.78. At the federal-worst pre-tax straddle corner above (ordinary ≈ $645k), MAGI less investment
+//     income is far over the line, so the surtax adds 0 to a pre-tax dollar there. The highest new corner is 0.76, about
+//     ln(10^5/ε)/ln(1/0.76) ≈ 100 passes at its roughly $10^5 tax; the headroom over it is 0.02. The 0.725 unbounded
+//     tail and its 185 passes below stand, and GROSS_UP_MAX_PASSES stays 192 (raising it was rejected: no reachable
+//     corner needs it). The 0.61 and 0.76 corners are upper bounds from this derivation, and they are reachable: a
+//     taxable-first fixed point (single 2026, NC, rent $140,000, SS $230,000, a small full-basis taxable bucket, then
+//     pre-tax) measured k ≈ 0.758 on the 2026-11-29 review, still under 0.78. They are guarded by this derivation and
+//     the witness's slope arm (`netInvestmentIncomeTax.test.ts`), not by the convergence sweep: its surtax axis
+//     (taxOverlay.test.ts; a large rental, both filings, 2026 and 2066) draws proportionally from a 50/50 pool, never a
+//     pure pre-tax marginal dollar, and shows convergence across the axis with a highest measured k of about 0.66.
 //
 // 192 passes SUFFICES at k_total ≈ 0.78 (geometric: n ≈ ln(tax/ε)/ln(1/k), ε = 10^-7). Two corners,
 // mirroring the federal derivation: (1) the self-limiting cap-gains-straddle corner k ≈ 0.78 pins a
@@ -1140,8 +1183,8 @@ const PENALTY_FREE_AGE = 59.5
  *     senior-bonus deduction phased on the gain-inclusive MAGI and any unused deduction sheltering
  *     the gain.
  *
- * Monotone-increasing and bounded (a contraction — worst-case effective marginal rate k ≈ 0.74,
- * see {@link GROSS_UP_MAX_PASSES}) → converges from below. THROWS if it has not converged within
+ * Monotone-increasing and bounded (a contraction — worst-case effective marginal rate k ≈ 0.78 with
+ * the state term and the 3.8% surtax, see {@link GROSS_UP_MAX_PASSES}) → converges from below. THROWS if it has not converged within
  * {@link GROSS_UP_MAX_PASSES} (no in-range default, burned/062).
  *
  * Returns the converged gross AND the floored MAGI ingredients read off the converging pass (M3 —
@@ -1188,6 +1231,13 @@ interface GrossUpContext {
    *  every fold an exact IEEE no-op — reduce-to-spine byte-identical). This is the gross-up feed; the
    *  KTD-9 clamped-working-year IRMAA-only taxable is recorded separately at the history site. */
   readonly ongoingTaxable: number
+  /** The surtax build's U3 (KTD3): the part of {@link ongoingTaxable} that is net investment income — a rental's, an
+   *  `other` stream's and an after-tax annuity's taxable part (`TaxYearInputs.ongoingInvestmentGrossUp[t]`, 0 when
+   *  absent). The year's investment income is the portfolio's own (the draw's realized gain plus a home sale's taxed
+   *  part — the `gain` local) plus this; it is never derived from the gain argument. 0 in a clamped year (the clamped
+   *  ongoing income's investment part rides the floor's `ordinaryBaseInvestment`). REQUIRED, so the one builder below
+   *  cannot leave it out and read calm. */
+  readonly ongoingInvestment: number
   /** The household's retirement state (the state-tax unit). READ only inside the `isPricedState`
    *  MEMBERSHIP branch below — absent / `'elsewhere'` / an unbuilt roster code take the structural
    *  `+ 0` no-op (the state module is NEVER called for them; a computed-then-zeroed value would
@@ -1302,7 +1352,7 @@ export interface WorkingYearOutsideIncome {
   /** B's investment part (the 3.8% surtax build's KTD5): the part of {@link ordinaryBase} that is net investment
    *  income — the clamped ongoing other income's investment part (pay is never investment income), so never above
    *  B. Each reading's investment-income base starts from it. Required, so no builder of an entry can leave it out
-   *  and read calm. Carried, not yet priced. */
+   *  and read calm. Priced since the surtax build's U3 (the 3.8% surtax, `taxCore.netInvestmentIncomeTax`). */
   readonly ordinaryBaseInvestment: number
 }
 
@@ -1314,10 +1364,13 @@ const WORKING_YEAR_INCREMENT_FLOOR = -1e-6
 /** T(ordinaryOther, gainOther; ss): the year's federal tax on the given non-SS ordinary income and
  *  realized gain beside the year's Social Security — the gross-up's OWN order of operations (the
  *  §86 provisional reads ordinary + gain; the ordinary base adds the taxable SS; the gain stacks on
- *  top), so a zero base reproduces the pre-floor expression bit for bit. */
+ *  top), so a zero base reproduces the pre-floor expression bit for bit. `investmentOther` is the net
+ *  investment income inside those two (the surtax build's KTD5: a reading's base plus the portfolio's
+ *  own), stated by every caller, never derived from `gainOther`. */
 function federalTaxBesideSs(
   ordinaryOther: number,
   gainOther: number,
+  investmentOther: number,
   ssBenefit: number,
   filing: FilingStatus,
   count65: number,
@@ -1325,16 +1378,21 @@ function federalTaxBesideSs(
 ): { readonly tax: number; readonly ssTaxable: number } {
   const ssTaxable = taxableSocialSecurity(ordinaryOther + gainOther, ssBenefit, filing, calendarYear)
   return {
-    tax: ordinaryPlusCapitalGainsTax(ordinaryOther + ssTaxable, gainOther, filing, count65, calendarYear),
+    tax: ordinaryPlusCapitalGainsTax(ordinaryOther + ssTaxable, gainOther, investmentOther, filing, count65, calendarYear),
     ssTaxable,
   }
 }
 
-/** One reading of the outside income: its ordinary and preferential halves and the federal tax that
- *  base carries by itself beside the year's SS (portfolio income zero). */
+/** One reading of the outside income: its ordinary and preferential halves, the net investment income inside
+ *  them (the surtax build's KTD5), and the federal tax that base carries by itself beside the year's SS (portfolio
+ *  income zero). */
 interface WorkingYearReading {
   readonly ordinaryBase: number
   readonly gainBase: number
+  /** The reading's net investment income (KTD5's table): B's investment part on the excluded reading (I is
+   *  tax-exempt there, so out of MAGI and investment income alike); B's investment part + I on the ordinary and
+   *  preferential readings. Never derived from `gainBase`. */
+  readonly investmentBase: number
   readonly baseTax: number
 }
 
@@ -1378,8 +1436,16 @@ export interface WorkingYearFloorContext {
 
 /**
  * Prepare one clamped year's floor: T(0, ss), each reading's base tax, and the priced state's two
- * baselines. THROWS on a non-finite or negative B or I (burned/062 — an in-range default for a figure
- * that moves the answer is the calm-but-wrong sin, and a NaN would sail through every compare below).
+ * baselines. THROWS on a non-finite or negative B, I or B's investment part (burned/062 — an in-range
+ * default for a figure that moves the answer is the calm-but-wrong sin, and a NaN would sail through
+ * every compare below).
+ *
+ * THE SURTAX (the surtax build's KTD5): each reading carries its own investment-income base — the
+ * excluded reading B's investment part alone (I is tax-exempt there: out of MAGI and investment income
+ * alike, Form 8960's instructions), the ordinary and preferential readings B's investment part + I —
+ * and `zeroTax`, T(0, ss), takes 0. The ordinary and preferential readings carry the same MAGI and the
+ * same base, so they gain the same surtax, and the excluded reading gains no more than they do: the
+ * costliest reading can switch only on a tie (`costliestReading` takes the first).
  */
 export function prepareWorkingYearFloor(
   outside: WorkingYearOutsideIncome,
@@ -1387,27 +1453,29 @@ export function prepareWorkingYearFloor(
 ): PreparedWorkingYearFloor {
   const b = outside.ordinaryBase
   const i = outside.investmentIncome
-  if (!(Number.isFinite(b) && b >= 0) || !(Number.isFinite(i) && i >= 0)) {
+  const bInv = outside.ordinaryBaseInvestment
+  if (!(Number.isFinite(b) && b >= 0) || !(Number.isFinite(i) && i >= 0) || !(Number.isFinite(bInv) && bInv >= 0)) {
     throw new Error(
-      `[taxOverlay] a working-year outside income must be finite and ≥ 0 (ordinaryBase=${b}, investmentIncome=${i}) — insights 008/010; burned/062`,
+      `[taxOverlay] a working-year outside income must be finite and ≥ 0 (ordinaryBase=${b}, investmentIncome=${i}, ordinaryBaseInvestment=${bInv}) — insights 008/010; burned/062`,
     )
   }
   const { ssBenefit, filing, count65, calendarYear } = ctx
-  const taxAt = (ordinary: number, gain: number) =>
-    federalTaxBesideSs(ordinary, gain, ssBenefit, filing, count65, calendarYear)
-  const zero = taxAt(0, 0)
-  const shapes: ReadonlyArray<readonly [ordinaryBase: number, gainBase: number]> =
+  const taxAt = (ordinary: number, gain: number, investment: number) =>
+    federalTaxBesideSs(ordinary, gain, investment, ssBenefit, filing, count65, calendarYear)
+  const zero = taxAt(0, 0, 0)
+  const shapes: ReadonlyArray<readonly [ordinaryBase: number, gainBase: number, investmentBase: number]> =
     i === 0
-      ? [[b, 0]]
+      ? [[b, 0, bInv]]
       : [
-          [b, 0], // I excluded
-          [b + i, 0], // I as ordinary income
-          [b, i], // I as preferential income (the gain argument and §86's other income)
+          [b, 0, bInv], // I excluded (tax-exempt: out of MAGI and investment income alike)
+          [b + i, 0, bInv + i], // I as ordinary income
+          [b, i, bInv + i], // I as preferential income (the gain argument and §86's other income)
         ]
-  const readings = shapes.map(([ordinaryBase, gainBase]) => ({
+  const readings = shapes.map(([ordinaryBase, gainBase, investmentBase]) => ({
     ordinaryBase,
     gainBase,
-    baseTax: taxAt(ordinaryBase, gainBase).tax,
+    investmentBase,
+    baseTax: taxAt(ordinaryBase, gainBase, investmentBase).tax,
   }))
   let stateFloor: WorkingYearStateFloor | undefined
   if (ctx.pricedState !== undefined) {
@@ -1421,7 +1489,7 @@ export function prepareWorkingYearFloor(
       baseTax: stateIncomeTax({
         ...common,
         ...zeroChannels,
-        ssBenefitTaxable: taxAt(stateBase, 0).ssTaxable,
+        ssBenefitTaxable: taxAt(stateBase, 0, bInv + i).ssTaxable,
         clampedOrdinaryBase: stateBase,
       }),
       zeroTax: stateIncomeTax({ ...common, ...zeroChannels, ssBenefitTaxable: zero.ssTaxable }),
@@ -1442,15 +1510,19 @@ export function prepareWorkingYearFloor(
  * One pass's federal charge in a clamped year (KTD1 × KTD11): max over the readings of
  * T(base + P) − T(base), plus T(0, ss) once — `portfolioOrdinary` / `portfolioGain` are everything the
  * portfolio supplies this pass (the RMD-or-draw pre-tax distribution, the conversion, the funding
- * draw's realized gain). `ssTaxable` is the year's taxable SS on the provisional that carries ALL of
- * the year's AGI — B + I + the portfolio income (I is in AGI under either character, §86(b)(2)) — the
- * figure the returned `MagiComponents` carry. THROWS when a reading's increment is negative beyond
- * dust (a monotonicity breach is a defect, never a silent negative tax).
+ * draw's realized gain). `portfolioInvestment` is the net investment income inside them (the surtax
+ * build's KTD5, P_nii: the draw's realized gain plus a sale's taxed part — never the pre-tax money),
+ * added on top of each reading's own investment base. `ssTaxable` is the year's taxable SS on the
+ * provisional that carries ALL of the year's AGI — B + I + the portfolio income (I is in AGI under
+ * either character, §86(b)(2)) — the figure the returned `MagiComponents` carry. THROWS when a
+ * reading's increment is negative beyond dust (a monotonicity breach is a defect, never a silent
+ * negative tax; the surtax is non-decreasing in both its inputs, so the floor holds across its kink).
  */
 export function workingYearFederalCharge(
   floor: PreparedWorkingYearFloor,
   portfolioOrdinary: number,
   portfolioGain: number,
+  portfolioInvestment: number,
 ): { readonly tax: number; readonly ssTaxable: number } {
   const { ssBenefit, filing, count65, calendarYear, zeroTax, readings } = floor
   let tax = Number.NEGATIVE_INFINITY
@@ -1460,6 +1532,7 @@ export function workingYearFederalCharge(
     const full = federalTaxBesideSs(
       portfolioOrdinary + reading.ordinaryBase,
       portfolioGain + reading.gainBase,
+      portfolioInvestment + reading.investmentBase,
       ssBenefit,
       filing,
       count65,
@@ -1712,6 +1785,7 @@ export function workingYearLawSteps(prior: PreparedWorkingYearFloor, floor: Prep
     const { ssTaxable } = federalTaxBesideSs(
       costliest.ordinaryBase,
       costliest.gainBase,
+      costliest.investmentBase, // inert for the taxable SS read here (the surtax build's KTD5)
       prior.ssBenefit,
       prior.filing,
       prior.count65,
@@ -1752,7 +1826,7 @@ export interface WorkingYearProbe {
 }
 
 function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution {
-  const { drawPool, policy, customOrder, rmd, conversion, taxableBasis, filing, count65, calendarYear, ssBenefit, bracketFillCeiling, ongoingTaxable, retirementState, minLivingAge, workingYear, inherited, homeSale } = ctx
+  const { drawPool, policy, customOrder, rmd, conversion, taxableBasis, filing, count65, calendarYear, ssBenefit, bracketFillCeiling, ongoingTaxable, ongoingInvestment, retirementState, minLivingAge, workingYear, inherited, homeSale } = ctx
   const taxableValue = drawPool.taxable
   // The working-year floor (2026-10-20), as the year loop prepared it — every baseline is
   // gross-independent. ABSENT (every unclamped / construct-absent / retired-route year) ⇒ undefined ⇒
@@ -1814,7 +1888,10 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
       // these converged channels (NC folds SS out + gains into ordinary; PA age-gates the distribution +
       // conversion; FL is a structural 0) — the state term rides WITHOUT the SS torpedo (k re-derivation
       // above). The k_total ≈ 0.78 contraction still converges within GROSS_UP_MAX_PASSES.
-      const federalTax = ordinaryPlusCapitalGainsTax(ordinaryIncome, gain, filing, count65, calendarYear)
+      // The surtax build's U3 (KTD3): the year's net investment income is its own term — the portfolio's (the draw's
+      // realized gain plus a sale's taxed part, `gain`) plus the ongoing income's investment part — never derived from
+      // the gain argument. Retirement-account money, the conversion, pay and Social Security sit in MAGI only.
+      const federalTax = ordinaryPlusCapitalGainsTax(ordinaryIncome, gain, gain + ongoingInvestment, filing, count65, calendarYear)
       nextGross = net + federalTax
       if (retirementState !== undefined && isPricedState(retirementState)) {
         nextGross += stateIncomeTax({
@@ -1836,8 +1913,10 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
     } else {
       // A clamped working year: the portfolio funds what its own income adds on top of the outside
       // income, plus SS's own tax (KTD1 × KTD11), federal and priced-state alike (KTD7). The taxable SS
-      // the components carry rides the provisional that holds the year's whole AGI (KTD6).
-      const federal = workingYearFederalCharge(floor, nonSSordinary, gain)
+      // the components carry rides the provisional that holds the year's whole AGI (KTD6). The portfolio's
+      // own investment income is `gain` (the surtax build's KTD5: the charge adds P_nii on top of each
+      // reading's base); a clamped year's ongoing investment part rides the floor, never `ongoingInvestment`.
+      const federal = workingYearFederalCharge(floor, nonSSordinary, gain, gain)
       ssBenefitTaxable = federal.ssTaxable
       nextGross = net + federal.tax
       if (floor.stateFloor !== undefined) {
@@ -1866,8 +1945,9 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
   throw new Error(
     `tax gross-up did not converge in ${GROSS_UP_MAX_PASSES} passes (net=${net}, rmd=${rmd}, ss=${ssBenefit}, conversion=${conversion}` +
       (workingYear !== undefined
-        ? `, working-year ordinaryBase=${workingYear.outside.ordinaryBase}, investmentIncome=${workingYear.outside.investmentIncome}`
+        ? `, working-year ordinaryBase=${workingYear.outside.ordinaryBase}, investmentIncome=${workingYear.outside.investmentIncome}, ordinaryBaseInvestment=${workingYear.outside.ordinaryBaseInvestment}`
         : '') +
+      `, ongoing investment income=${ongoingInvestment}` +
       (homeSale !== undefined ? `, home-sale slice=${homeSale.taxedReal}` : '') +
       `) — refusing an unconverged tax (burned/062)`,
   )
@@ -2909,6 +2989,8 @@ export function runTaxAwareDecumulation(
         // clamped working-year taxable rides `ongoingTaxableIrmaaOnly` and lands at the history site
         // below, never here (no phantom gross-up withdrawal, KTD-9). Absent ⇒ `?? 0`, an IEEE no-op.
         ongoingTaxable: ongoingTaxableGrossUp[t] ?? 0,
+        // The surtax build's U3 (KTD3): the unclamped year's ongoing investment part (absent ⇒ 0, a $0 year).
+        ongoingInvestment: ongoingInvestmentGrossUp[t] ?? 0,
         // The state-tax unit: presence-keyed (the membership check lives in solveGrossWithdrawal —
         // absent ⇒ the field is omitted ⇒ the structural `+ 0` no-op path, reduce-to-spine clean).
         ...(config.household.retirementState !== undefined

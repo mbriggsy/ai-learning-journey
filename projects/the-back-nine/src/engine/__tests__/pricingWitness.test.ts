@@ -38,6 +38,14 @@
  * verbatim slice that still digests to the v6 pins (the floor is additive), and a "floor ignored" mutant
  * (the helper handed B = 0, or I = 0, or a zero wage) is kept as an arm that must move each digest.
  *
+ * THE 3.8% SURTAX PROBES (ledger v13, 2026-11-29, the surtax build's U3). The `tax` grid gained the surtax: its pricer
+ * (`netInvestmentIncomeTax`) and line helper, `ordinaryPlusCapitalGainsTax` with investment income over the line on each
+ * side (investment income the smaller side, and MAGI's excess the smaller side) and each filing, and the floor helpers
+ * with B's investment part. The pre-v12 probes stay a verbatim slice (investment income 0, so they still digest to the
+ * v6 pin); the v12 floor probes keep their inputs, now handing the portfolio's gain as its investment income (the
+ * gross-up's own call), so they move wherever a reading or the gain crosses the line. A planted "surtax ignored" arm
+ * (every investment-income argument the grid controls handed 0) must move the digest — the v12 precedent.
+ *
  * CROSS-ENGINE GUARD: every pricer here is basic IEEE arithmetic (no transcendental), but a probe value
  * whose fractional part sat within 1e-4 of .5 would still round on a knife edge. One arm asserts no
  * probe output does, so a CI Linux run can never flip a digest a Windows run pinned.
@@ -52,7 +60,14 @@
 import { describe, expect, it } from 'vitest'
 import { ENGINE_PRICING_LEDGER, type PricingFamily, type PricingLedgerRow } from '@engine/pricingVersion'
 import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
-import { deductionStack, ordinaryIncomeTax, ordinaryPlusCapitalGainsTax, taxableSocialSecurity } from '@engine/taxCore'
+import {
+  deductionStack,
+  netInvestmentIncomeTax,
+  netInvestmentIncomeTaxLine,
+  ordinaryIncomeTax,
+  ordinaryPlusCapitalGainsTax,
+  taxableSocialSecurity,
+} from '@engine/taxCore'
 import { stateIncomeTax, type StateTaxYearContext } from '@engine/stateTax'
 import {
   boundPartBPricingSchedule,
@@ -116,6 +131,23 @@ interface FloorGrid {
   /** P — what the portfolio supplies: [ordinary (RMD/draw/conversion), realized gain]. */
   readonly portfolio: ReadonlyArray<readonly [ordinary: number, gain: number]>
 }
+/** The 3.8% surtax's probe (ledger v13, 2026-11-29): the pricer and its line over investment income × MAGI (each
+ *  side binding, both filings, the anchor and deflated years); the federal total over ordinary × gain × investment
+ *  income; and the floor helpers with B's investment part (B, I and the portfolio's own gain as its investment
+ *  income). */
+interface SurtaxGrid {
+  readonly years: readonly number[]
+  /** Investment income (Form 8960 line 12). */
+  readonly investment: readonly number[]
+  /** MAGI (line 13): under, near and over both lines. */
+  readonly magis: readonly number[]
+  /** [ordinary, gain, investment] for `ordinaryPlusCapitalGainsTax` — rent and an IRA draw in the ordinary half. */
+  readonly totals: ReadonlyArray<readonly [ordinary: number, gain: number, investment: number]>
+  /** The floor: [B, I, B's investment part] and the portfolio's [ordinary, gain]. */
+  readonly floorOutside: ReadonlyArray<readonly [b: number, i: number, bInv: number]>
+  readonly floorPortfolio: ReadonlyArray<readonly [ordinary: number, gain: number]>
+  readonly floorSs: readonly number[]
+}
 interface TaxGrid {
   readonly years: readonly number[]
   readonly magis: readonly number[]
@@ -124,15 +156,18 @@ interface TaxGrid {
   readonly ordinary: readonly number[]
   readonly gains: readonly number[]
   readonly floor: FloorGrid
+  readonly surtax: SurtaxGrid
 }
 const count65sFor = (filing: FilingStatus): readonly number[] => (filing === 'mfj' ? [0, 1, 2] : [0, 1])
 /** The gross-up's floor-ABSENT federal expression — the §86 provisional over ordinary + gain, the taxable
  *  SS added to the ordinary base, the gain stacked on top (`taxOverlay.federalTaxBesideSs`'s order of
- *  operations, which is module-private; re-composed here from the same exported pricers). */
+ *  operations, which is module-private; re-composed here from the same exported pricers). The gain is the
+ *  year's investment income (ledger v13: the gross-up hands the draw's gain to the surtax). */
 const floorAbsentTax = (ordinary: number, gain: number, ss: number, filing: FilingStatus, c: number, y: number): number =>
-  ordinaryPlusCapitalGainsTax(ordinary + taxableSocialSecurity(ordinary + gain, ss, filing, y), gain, filing, c, y)
+  ordinaryPlusCapitalGainsTax(ordinary + taxableSocialSecurity(ordinary + gain, ss, filing, y), gain, gain, filing, c, y)
 /** The pre-v12 tax probes, VERBATIM — kept as their own slice so the arm below can prove the floor is
- *  purely additive: this slice still digests to the v6 pin. */
+ *  purely additive: this slice still digests to the v6 pin. Since ledger v13 the federal total takes a required
+ *  investment-income argument; this slice hands it 0, so every output here is the pre-surtax figure bit for bit. */
 const taxLegacyProbes = (g: TaxGrid): Probed => {
   const out: Array<readonly [string, number]> = []
   for (const filing of FILING_STATUSES) {
@@ -142,7 +177,7 @@ const taxLegacyProbes = (g: TaxGrid): Probed => {
         for (const o of g.ordinary) out.push([`ordinaryIncomeTax ${filing} ${c}×65 ${o} ${y}`, ordinaryIncomeTax(o, filing, c, y)])
         for (const o of g.ordinary.slice(0, 3)) {
           for (const gain of g.gains) {
-            out.push([`ordinary+LTCG ${filing} ${c}×65 ${o}+${gain} ${y}`, ordinaryPlusCapitalGainsTax(o, gain, filing, c, y)])
+            out.push([`ordinary+LTCG ${filing} ${c}×65 ${o}+${gain} ${y}`, ordinaryPlusCapitalGainsTax(o, gain, 0, filing, c, y)])
           }
         }
       }
@@ -154,10 +189,13 @@ const taxLegacyProbes = (g: TaxGrid): Probed => {
   return out
 }
 /** The floor probes. `outsideFor` is the seam the planted "floor ignored" mutant is recorded through
- *  (the B the helper is handed) — identity here. */
+ *  (the B the helper is handed) — identity here. `portfolioInvestmentFor` is the seam the planted "surtax ignored"
+ *  mutant is recorded through (the investment income the charge is handed) — the portfolio's gain here, as the
+ *  gross-up hands it (ledger v13). */
 const taxFloorProbes = (
   f: FloorGrid,
   outsideFor: (b: number, i: number) => { ordinaryBase: number; investmentIncome: number; ordinaryBaseInvestment: number } = (b, i) => ({ ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: 0 }),
+  portfolioInvestmentFor: (pg: number) => number = (pg) => pg,
 ): Probed => {
   const out: Array<readonly [string, number]> = []
   for (const filing of FILING_STATUSES) {
@@ -171,7 +209,7 @@ const taxFloorProbes = (
             for (const i of f.investments) {
               const floor = prepareWorkingYearFloor(outsideFor(b, i), { ssBenefit: ss, filing, count65: c, calendarYear: y, minLivingAge: 60 })
               for (const [po, pg] of f.portfolio) {
-                const charge = workingYearFederalCharge(floor, po, pg)
+                const charge = workingYearFederalCharge(floor, po, pg, portfolioInvestmentFor(pg))
                 const at = `${filing} ${c}×65 ss ${ss} B ${b} I ${i} P ${po}+${pg} ${y}`
                 out.push([`floor tax ${at}`, charge.tax])
                 out.push([`floor ssTaxable ${at}`, charge.ssTaxable])
@@ -184,6 +222,45 @@ const taxFloorProbes = (
   }
   return out
 }
+/** The surtax probes (ledger v13). `investmentFor` is the seam the planted "surtax ignored" mutant is recorded through
+ *  (every investment-income argument this slice hands a pricer) — identity here; `bInvFor` the seam a "B's investment
+ *  part ignored" mutant is recorded through. */
+const taxSurtaxProbes = (
+  g: SurtaxGrid,
+  investmentFor: (inv: number) => number = (inv) => inv,
+  bInvFor: (bInv: number) => number = (bInv) => bInv,
+): Probed => {
+  const out: Array<readonly [string, number]> = []
+  for (const filing of FILING_STATUSES) {
+    for (const y of g.years) {
+      out.push([`niit line ${filing} ${y}`, netInvestmentIncomeTaxLine(filing, y)])
+      for (const inv of g.investment) {
+        for (const m of g.magis) out.push([`niit ${filing} nii ${inv} magi ${m} ${y}`, netInvestmentIncomeTax(investmentFor(inv), m, filing, y)])
+      }
+      for (const c of count65sFor(filing)) {
+        for (const [o, gain, inv] of g.totals) {
+          out.push([`ordinary+LTCG+NIIT ${filing} ${c}×65 ${o}+${gain} nii ${inv} ${y}`, ordinaryPlusCapitalGainsTax(o, gain, investmentFor(inv), filing, c, y)])
+        }
+        for (const ss of g.floorSs) {
+          for (const [b, i, bInv] of g.floorOutside) {
+            const floor = prepareWorkingYearFloor(
+              { ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: bInvFor(investmentFor(bInv)) },
+              { ssBenefit: ss, filing, count65: c, calendarYear: y, minLivingAge: 60 },
+            )
+            for (const [po, pg] of g.floorPortfolio) {
+              const charge = workingYearFederalCharge(floor, po, pg, investmentFor(pg))
+              const at = `${filing} ${c}×65 ss ${ss} B ${b} I ${i} Binv ${bInv} P ${po}+${pg} ${y}`
+              out.push([`surtax floor tax ${at}`, charge.tax])
+              out.push([`surtax floor base ${at}`, floor.readings.reduce((m, r) => Math.max(m, r.baseTax), 0) - floor.zeroTax])
+            }
+          }
+        }
+      }
+    }
+  }
+  return out
+}
+
 /** The tax inputs carry ODD CENTS on purpose: round-dollar inputs × the statutory rates (10/12/15/22/
  *  24/32/35/37 %, the 6 % phase-out, the 50/85 % SS inclusions) land EXACTLY on $x.50 — 75 such probe
  *  outputs in the first cut — which the cross-engine guard below refuses. Exact is not the hazard
@@ -214,8 +291,33 @@ const TAX: FamilyProbe<TaxGrid> = {
         [90_021.53, 0],
       ],
     },
+    // Ledger v13: both lines' neighbourhoods at the anchor and two deflated years (2036, 2066), investment income
+    // under and over each MAGI excess, and a floor whose B carries rent (its investment part) beside I.
+    surtax: {
+      years: [2026, 2036, 2066],
+      investment: [0, 13_007.41, 65_011.23, 240_017.19],
+      magis: [150_003.37, 210_007.53, 267_511.71, 317_513.39, 520_019.17],
+      totals: [
+        [227_513.33, 40_007.29, 65_013.47],
+        [277_517.41, 40_007.29, 65_013.47],
+        [140_009.63, 0, 140_009.63],
+        [90_011.17, 300_013.21, 300_013.21],
+        [600_017.39, 25_003.13, 25_003.13],
+      ],
+      floorOutside: [
+        [262_011.37, 21_003.41, 26_401.19],
+        [180_007.13, 50_009.27, 0],
+        [95_003.71, 120_011.53, 60_007.29],
+      ],
+      floorPortfolio: [
+        [0, 0],
+        [34_001.19, 0],
+        [0, 100_003.17],
+      ],
+      floorSs: [0, 61_013.29],
+    },
   },
-  run: (g) => [...taxLegacyProbes(g), ...taxFloorProbes(g.floor)],
+  run: (g) => [...taxLegacyProbes(g), ...taxFloorProbes(g.floor), ...taxSurtaxProbes(g.surtax)],
   perturb: (g) => ({ ...g, magis: g.magis.map((m) => (m === 150_011.29 ? 151_011.29 : m)) }),
 }
 
@@ -673,13 +775,16 @@ export function checkWitness(
 /**
  * THE PINS — the baseline, computed from the tree the ledger shipped with (ledger v10, 2026-09-27;
  * the `spending` family first pinned at ledger v11, 2026-10-09; `tax` and `stateTax` re-pinned at ledger
- * v12, 2026-10-20, the working-year tax floor). `atVersion` = the newest row declaring the family
+ * v12, 2026-10-20, the working-year tax floor; `tax` again at ledger v13, 2026-11-29, the 3.8% surtax). `atVersion` = the
+ * newest row declaring the family
  * (`aca`: none yet). Re-pin ONLY as `checkWitness`'s message prescribes.
  */
 const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   // v12 (the working-year tax floor): the grids GREW (the floor helpers; the wage axis) — the pre-v12
   // probes are a verbatim slice that still digests to the v6 pins below ({@link PRE_FLOOR_PINS}).
-  tax: { atVersion: 12, digest: 934_978_903 },
+  // v13 (the 3.8% surtax, 2026-11-29): `tax` re-pinned — the floor probes move where they cross the line and the
+  // grid GREW (the surtax probes); `stateTax` is unmoved (the surtax is federal), still at v12.
+  tax: { atVersion: 13, digest: 3_298_710_115 },
   stateTax: { atVersion: 12, digest: 556_955_509 },
   medicare: { atVersion: 10, digest: 412_678_172 },
   aca: { atVersion: 0, digest: 2_928_507_043 },
@@ -696,6 +801,10 @@ const PRE_FLOOR_PINS = {
   tax: { atVersion: 6, digest: 16_675_659 },
   stateTax: { atVersion: 6, digest: 612_050_713 },
 } as const satisfies Partial<Record<PricingFamily, WitnessPin>>
+
+/** The `tax` pin as it stood before ledger v13 (the working-year floor's grid, the surtax not yet priced). Against the
+ *  shipped ledger it reads `'row-unpinned'` (v13 declares `tax`, so it could never have stayed). */
+const PRE_SURTAX_TAX_PIN = { atVersion: 12, digest: 934_978_903 } as const satisfies WitnessPin
 
 // =============================================================================================
 // The arms.
@@ -761,9 +870,9 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
             for (const [po, pg] of floorGrid.portfolio) {
               const absent = floorAbsentTax(po, pg, ss, filing, c, y)
               const at = `${filing} ${c}×65 ss ${ss} P ${po}+${pg} ${y}`
-              expect(Object.is(workingYearFederalCharge(zero, po, pg).tax, absent), `B = I = 0: ${at}`).toBe(true)
+              expect(Object.is(workingYearFederalCharge(zero, po, pg, pg).tax, absent), `B = I = 0: ${at}`).toBe(true)
               checked += 1
-              const paid = workingYearFederalCharge(withPay, po, pg).tax
+              const paid = workingYearFederalCharge(withPay, po, pg, pg).tax
               // On this grid's small benefits the pay never lowers the charge — a grid property, not a law.
               if (ss <= MONOTONE_SS_MAX) expect(paid, `B > 0 never charges less: ${at}`).toBeGreaterThanOrEqual(absent - 1e-6)
               if (po + pg > 0 && paid > absent + 1) movedByBase += 1
@@ -780,8 +889,16 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
   it('FLOOR IGNORED (the recorded "helper ignores B" mutant, kept as an arm): handing the helper B = 0 — or I = 0 — moves the tax digest off its pin', () => {
     const pinned = witnessDigest(TAX.run(TAX.grid))
     expect(pinned, 'premise: the live grid is the pinned one').toBe(PINNED.tax.digest)
-    const ignoringB = witnessDigest([...taxLegacyProbes(TAX.grid), ...taxFloorProbes(floorGrid, (_b, i) => ({ ordinaryBase: 0, investmentIncome: i, ordinaryBaseInvestment: 0 }))])
-    const ignoringI = witnessDigest([...taxLegacyProbes(TAX.grid), ...taxFloorProbes(floorGrid, (b) => ({ ordinaryBase: b, investmentIncome: 0, ordinaryBaseInvestment: 0 }))])
+    const ignoringB = witnessDigest([
+      ...taxLegacyProbes(TAX.grid),
+      ...taxFloorProbes(floorGrid, (_b, i) => ({ ordinaryBase: 0, investmentIncome: i, ordinaryBaseInvestment: 0 })),
+      ...taxSurtaxProbes(TAX.grid.surtax),
+    ])
+    const ignoringI = witnessDigest([
+      ...taxLegacyProbes(TAX.grid),
+      ...taxFloorProbes(floorGrid, (b) => ({ ordinaryBase: b, investmentIncome: 0, ordinaryBaseInvestment: 0 })),
+      ...taxSurtaxProbes(TAX.grid.surtax),
+    ])
     expect(ignoringB, 'a floor blind to the pay is caught').not.toBe(pinned)
     expect(ignoringI, 'a floor blind to the investment income is caught').not.toBe(pinned)
   })
@@ -793,15 +910,108 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
     expect(ignoringWage).not.toBe(pinned)
   })
 
-  it('against the SHIPPED ledger the pre-v12 pins read `row-unpinned` for BOTH families — v12 declares tax AND stateTax, so neither pin could have stayed', () => {
+  it('against the SHIPPED ledger the pre-v12 pins read `row-unpinned` for BOTH families — v12 declared tax AND stateTax (and v13 tax again), so neither pin could have stayed', () => {
+    const newest = { tax: /v13 declares/, stateTax: /v12 declares/ } as const
     for (const family of ['tax', 'stateTax'] as const) {
       const old = PRE_FLOOR_PINS[family]
       const v = checkWitness(family, old.digest, old, ENGINE_PRICING_LEDGER)
       expect(v.ok, family).toBe(false)
       if (v.ok) continue
       expect(v.reason, family).toBe('row-unpinned')
-      expect(v.message, family).toMatch(/v12 declares/)
+      expect(v.message, family).toMatch(newest[family])
     }
+  })
+})
+
+describe('the 3.8% surtax’s probes (ledger v13, 2026-11-29) — seen, not blind, and the floor slice moves only where the line is crossed', () => {
+  const surtaxGrid = TAX.grid.surtax
+
+  it('SURTAX IGNORED (the planted mutant, kept as an arm): every investment-income argument the grid controls handed 0 moves the tax digest off its pin', () => {
+    const pinned = witnessDigest(TAX.run(TAX.grid))
+    expect(pinned, 'premise: the live grid is the pinned one').toBe(PINNED.tax.digest)
+    const ignored = witnessDigest([...taxLegacyProbes(TAX.grid), ...taxFloorProbes(TAX.grid.floor, undefined, () => 0), ...taxSurtaxProbes(surtaxGrid, () => 0)])
+    expect(ignored, 'a surtax dropped from the federal total is caught').not.toBe(pinned)
+    // …and each slice sees it on its own: the surtax slice, and the floor slice through the gain it hands.
+    expect(witnessDigest(taxSurtaxProbes(surtaxGrid, () => 0))).not.toBe(witnessDigest(taxSurtaxProbes(surtaxGrid)))
+    expect(witnessDigest(taxFloorProbes(TAX.grid.floor, undefined, () => 0))).not.toBe(witnessDigest(taxFloorProbes(TAX.grid.floor)))
+  })
+
+  it('B’S INVESTMENT PART IGNORED: handing the floor B’s investment part as 0 moves the surtax slice (the floor reads it)', () => {
+    expect(witnessDigest(taxSurtaxProbes(surtaxGrid, undefined, () => 0))).not.toBe(witnessDigest(taxSurtaxProbes(surtaxGrid)))
+  })
+
+  it('the grid reaches BOTH sides of the min and both lines: investment income the smaller side, MAGI’s excess the smaller side, and under the line, at every filing', () => {
+    let investmentBinds = 0
+    let excessBinds = 0
+    let under = 0
+    for (const filing of FILING_STATUSES) {
+      for (const y of surtaxGrid.years) {
+        const line = netInvestmentIncomeTaxLine(filing, y)
+        for (const inv of surtaxGrid.investment) {
+          for (const m of surtaxGrid.magis) {
+            if (m <= line) under += 1
+            else if (inv > 0 && inv < m - line) investmentBinds += 1
+            else if (inv > m - line) excessBinds += 1
+          }
+        }
+      }
+    }
+    expect(investmentBinds, 'investment income the smaller side').toBeGreaterThan(5)
+    expect(excessBinds, 'MAGI over the line the smaller side').toBeGreaterThan(5)
+    expect(under, 'under the line').toBeGreaterThan(5)
+  })
+
+  it('the v12 floor slice moves only where the line is crossed: at every probe point whose readings and portfolio stay under the line, its figure is the pre-surtax composition', () => {
+    // The pre-surtax figure, re-composed from the pricers with investment income 0 (federal, no state; the readings'
+    // costliest increment plus T(0, ss), as `workingYearFederalCharge` composes it — the same order of operations).
+    const t = (o: number, g: number, ss: number, filing: FilingStatus, c: number, y: number) =>
+      ordinaryPlusCapitalGainsTax(o + taxableSocialSecurity(o + g, ss, filing, y), g, 0, filing, c, y)
+    const magiOf = (o: number, g: number, ss: number, filing: FilingStatus, y: number) => o + taxableSocialSecurity(o + g, ss, filing, y) + g
+    const f = TAX.grid.floor
+    let unmovedChecked = 0
+    let moved = 0
+    for (const filing of FILING_STATUSES) {
+      for (const y of f.years) {
+        const line = netInvestmentIncomeTaxLine(filing, y)
+        for (const c of count65sFor(filing)) {
+          for (const ss of f.ss) {
+            for (const b of f.bases) {
+              for (const i of f.investments) {
+                const floor = prepareWorkingYearFloor({ ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: 0 }, { ssBenefit: ss, filing, count65: c, calendarYear: y, minLivingAge: 60 })
+                for (const [po, pg] of f.portfolio) {
+                  const charge = workingYearFederalCharge(floor, po, pg, pg).tax
+                  const highestMagi = Math.max(magiOf(po + b + i, pg, ss, filing, y), magiOf(po + b, pg + i, ss, filing, y))
+                  if (highestMagi <= line) {
+                    const zero = t(0, 0, ss, filing, c, y)
+                    const shapes: ReadonlyArray<readonly [number, number]> = i === 0 ? [[b, 0]] : [[b, 0], [b + i, 0], [b, i]]
+                    let pre = Number.NEGATIVE_INFINITY
+                    for (const [ob, gb] of shapes) {
+                      const base = t(ob, gb, ss, filing, c, y)
+                      const full = t(po + ob, pg + gb, ss, filing, c, y)
+                      pre = Math.max(pre, base === zero ? full : full - base + zero)
+                    }
+                    expect(Object.is(charge, pre), `under the line, unmoved: ${filing} ${c}×65 ss ${ss} B ${b} I ${i} P ${po}+${pg} ${y}`).toBe(true)
+                    unmovedChecked += 1
+                  } else if ((i > 0 || pg > 0)) {
+                    moved += 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(unmovedChecked, 'non-vacuity: many floor points sit under the line').toBeGreaterThan(200)
+    expect(moved, 'non-vacuity: some floor points cross it with investment income').toBeGreaterThan(20)
+  })
+
+  it('against the SHIPPED ledger the pre-v13 tax pin reads `row-unpinned` — v13 declares tax, so it could never have stayed', () => {
+    const v = checkWitness('tax', PRE_SURTAX_TAX_PIN.digest, PRE_SURTAX_TAX_PIN, ENGINE_PRICING_LEDGER)
+    expect(v.ok).toBe(false)
+    if (v.ok) return
+    expect(v.reason).toBe('row-unpinned')
+    expect(v.message).toMatch(/v13 declares/)
   })
 })
 

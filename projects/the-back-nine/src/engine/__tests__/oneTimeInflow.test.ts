@@ -511,9 +511,21 @@ const ssWorksheet = (benefit: number, other: number, filing: FilingStatus, year:
   return Math.min(line15, benefit * 0.85) // lines 16–18
 }
 
+/** Form 8960 (2025), lines 12 to 17 (the surtax build's U3): 3.8% of the smaller of line 12 (net investment income) and
+ *  line 15 (line 13's MAGI over line 14's threshold, from the form's table: $250,000 married filing jointly, $200,000
+ *  single — frozen nominal, so over the year's price level like the SS worksheet's base amounts). */
+const form8960Line17 = (line12: number, line13: number, filing: FilingStatus, year: number): number => {
+  const line14 = (filing === 'mfj' ? 250_000 : 200_000) / cumulativePriceIndex(year)
+  const line15 = Math.max(0, line13 - line14)
+  const line16 = Math.min(line12, line15)
+  return line16 * 0.038
+}
+
 /** One year's federal tax by the worksheets, for a household with no one 65 or over (the deduction is the standard one
- *  alone, no senior bonus): the SS worksheet, then the Qualified Dividends and Capital Gain Tax Worksheet, lines 1–25. */
-const federalByWorksheet = (ordinary: number, gain: number, ss: number, filing: FilingStatus, year: number) => {
+ *  alone, no senior bonus): the SS worksheet, then the Qualified Dividends and Capital Gain Tax Worksheet, lines 1–25,
+ *  then Form 8960's line 17 on top (Schedule 2's NIIT line). `investment` is Form 8960's line 12: by default the gain
+ *  (a home sale's taxed part is line 5a); the pension in `ordinary` is never investment income. */
+const federalByWorksheet = (ordinary: number, gain: number, ss: number, filing: FilingStatus, year: number, investment = gain) => {
   const ssTaxable = ssWorksheet(ss, ordinary + gain, filing, year)
   const deduction = filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value
   const brackets = filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value
@@ -532,7 +544,8 @@ const federalByWorksheet = (ordinary: number, gain: number, ss: number, filing: 
   const line20 = line10 - (line9 + line17)
   const line23 = line17 * 0.15 + line20 * 0.2 + bracketTax(line5, brackets)
   const line24 = bracketTax(line1, brackets)
-  return { tax: Math.min(line23, line24), ssTaxable }
+  const niit = form8960Line17(investment, ordinary + ssTaxable + gain, filing, year)
+  return { tax: Math.min(line23, line24) + niit, ssTaxable }
 }
 
 const P62 = person(1964) // 62 in 2026
@@ -658,8 +671,12 @@ describe('U9 · the federal slice in its year (AE2; R8, KTD7)', () => {
   it('the sale’s own tax is charged in its year and can run savings out before the kept money lands, forfeiting it (R6)', () => {
     // $100,000 of Roth against $40,000 a year lasts both years without the sale. A sale in year 1 that may leave nothing
     // out ($700,000 less $100,000: a $600,000 gain) owes, by the capital-gain worksheet, (600,000 − 32,200 − 98,900) ×
-    // 15% = $70,335 that year: $40,000 + $70,335 is more than the $60,000 left, so year 1 runs out and the $400,000 kept,
-    // which lands only at year end, never arrives (the review's presence twin, wf_5708f410-799).
+    // 15% = $70,335 that year, and by Form 8960 (the surtax build's U3, re-derived by hand from the form): line 12 is the
+    // $600,000 gain (line 5a), line 13 the $600,000 of MAGI, line 14 the $250,000 joint line in 2027's real dollars
+    // (÷ 1.032, the Trustees' 3.2 % for 2027: $242,248.06), line 15 $357,751.94, line 16 the smaller, $357,751.94, and
+    // line 17 3.8 % of it, $13,594.57 — $83,929.57 in all. $40,000 + $83,929.57 is more than the $60,000 left, so year 1
+    // runs out and the $400,000 kept, which lands only at year end, never arrives (the review's presence twin,
+    // wf_5708f410-799).
     const run = (items?: readonly OneTimeInflowParams[]) => {
       const rows: LedgerLoopRow[] = []
       const out = runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: 100_000 }, [0, 0], [0, 0], [40_000, 40_000], 0.6, 'proportional', on(under65Couple()), {
@@ -673,7 +690,9 @@ describe('U9 · the federal slice in its year (AE2; R8, KTD7)', () => {
     expect(out.depletionYear).toBe(1)
     expect(rows[1]!.ranOut).toBe(true)
     expect(rows[1]!.taxPaid).toBeCloseTo(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax, 4)
-    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(70_335, 6)
+    expect(cumulativePriceIndex(START + 1), '[premise] 2027 is one Trustees year past the anchor').toBeCloseTo(1.032, 12)
+    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(70_335 + 0.038 * (600_000 - 250_000 / 1.032), 6)
+    expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(83_929.57, 2)
     expect('homeSaleTaxedGain' in rows[1]!).toBe(false)
     expect(rows[1]!.oneTimeIn).toBe(0)
   })
@@ -769,6 +788,40 @@ describe('U9 · a clamped working year (KTD7; the working-year floor’s charges
     expect(none.recorded).toEqual([B])
     expect(got.recorded[0]).toBeCloseTo(B + 100_000, 9)
     expect(got.row.irmaaIncome).toBeCloseTo(B + 100_000, 9)
+  })
+
+  it('a slice that lifts the clamped year over the surtax line: the charge carries Form 8960’s line 17 on the slice (B $180,000, I $20,000, S $100,000 → $16,900)', () => {
+    // The surtax build's U3 review (2026-11-29): the run-level twin of the floor's attribution arm, and the arm that
+    // reads the investment income `solveGrossWithdrawal` hands the clamped-year charge (its 4th argument, the gain).
+    // 2026, joint, both under 65, no Social Security, no state, Roth-funded (the slice is the portfolio's only income).
+    // By hand from Rev. Proc. 2025-32 (deduction $32,200; 10 % to $24,800 = 2,480, 12 % to $100,800 = 11,600 in all,
+    // 22 % to $211,400; the 0 % gain edge $98,900, the 20 % edge far above) and Form 8960 (line 14 $250,000 in 2026):
+    //   EXCLUDED (ordinary 180,000, no investment base): taxable 147,800 → 11,600 + 22 % × 47,000 = 21,940. With S the
+    //     gain sits at 147,800..247,800, all 15 % → +15,000. MAGI 280,000: line 12 = S = 100,000, line 15 = 30,000,
+    //     line 17 = 1,140. Increment 16,140.
+    //   ORDINARY (ordinary 200,000, base I = 20,000): taxable 167,800 → 26,340; MAGI 200,000, under the line. With S:
+    //     +15,000; MAGI 300,000, line 12 = 20,000 + 100,000 = 120,000, line 15 = 50,000, line 17 = 1,900. Increment 16,900.
+    //   PREFERENTIAL (ordinary 180,000, gain 20,000): 21,940 + 15 % × 20,000 = 24,940. With S: gains 120,000 at
+    //     147,800..267,800 → 18,000, so 39,940, + line 17 1,900 = 41,840. Increment 16,900.
+    // The charge is the costliest, 16,900 (T(0, 0) = 0). Were the slice dropped from the charge's investment income,
+    // line 12 would be I alone on the ordinary and preferential readings (line 17 = 760) and 0 on the excluded one:
+    // a charge of 15,760.
+    const run = (items?: readonly OneTimeInflowParams[]) =>
+      saleRun({
+        years: 1,
+        net: 0,
+        household: under65Couple(),
+        ...(items !== undefined ? { items } : {}),
+        inputs: {
+          contributions: [{ taxableByPerson: [0, 0], pretaxByPerson: [0, 0], rothByPerson: [0, 0], hsaByPerson: [0, 0] }],
+          workingYearOutsideIncome: [{ ordinaryBase: 180_000, investmentIncome: 20_000, ordinaryBaseInvestment: 0 }],
+          bridgeYearMask: [true],
+        },
+      }).rows[0]!
+    expect(run().taxPaid, 'no portfolio income, no charge').toBeCloseTo(0, 6)
+    const got = run([sale(START, 0)])
+    expect(got.homeSaleTaxedGain).toBe(100_000)
+    expect(got.taxPaid).toBeCloseTo(16_900, 6)
   })
 })
 

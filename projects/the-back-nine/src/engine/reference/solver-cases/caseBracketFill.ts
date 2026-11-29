@@ -157,6 +157,7 @@ export const caseBracketFill: SolverCaseFixture = {
       'hb 0.23 sits strictly between the 22% and 24% bands — the optimum is the 22%-top by construction; a table vintage moving either band re-derives this fixture, never re-pins it blind',
       'the 24%-top anchor exceeds post-RMD headroom ⇒ the legality filter rejection is part of the fixture',
       'spending drawn taxable-first at basis == value ⇒ the conversion tax is the world’s ONLY tax',
+      'investment income 0 (no income stream carries an investment vector, and no draw realizes a gain) ⇒ the 3.8% surtax is $0 whatever the MAGI (the surtax build’s U3)',
     ],
   },
   seed: 0x5eed2,

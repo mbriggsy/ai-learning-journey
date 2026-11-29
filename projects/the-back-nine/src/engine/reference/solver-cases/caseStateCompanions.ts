@@ -93,6 +93,7 @@ export const caseStateNc: SolverCaseFixture = {
       'fed 22% + NC flat ≈4% > hb 0.23 > fed 12% + ≈4% — the state term moves the optimum DOWN one band (the flip this fixture exists to pin)',
       'the conversion year is the ONLY state-taxed year (return-of-basis draws realize zero gain; SS exempt-and-zero)',
       'a federal-only known-best applied here crowns the WRONG candidate — the refusal gate’s raison d’être',
+      'investment income 0 (no income stream carries an investment vector, and no draw realizes a gain) ⇒ the 3.8% surtax is $0 whatever the MAGI (the surtax build’s U3)',
     ],
   },
   seed: 0x5eed6,
@@ -143,6 +144,7 @@ export const caseStatePa: SolverCaseFixture = {
       'both spouses 60 ≥ the PA 59½ qualified-age gate ⇒ the conversion is PA-exempt (the taxed-if-under arm is NOT exercised here — the date route owns the under-59½ side)',
       'gains zero (basis == value) ⇒ the one PA channel that DOES tax a retiree (brokerage income at the flat rate) carries $0',
       'the run must be BYTE-IDENTICAL to the state-absent case-(ii) run — the +0 addend leaves every fixed-point iterate untouched',
+      'investment income 0 (no income stream carries an investment vector, and no draw realizes a gain) ⇒ the 3.8% surtax is $0 whatever the MAGI (the surtax build’s U3)',
     ],
   },
   seed: 0x5eed2, // deliberately the case-(ii) seed — the byte-identity twin runs the same draws

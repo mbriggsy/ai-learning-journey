@@ -944,8 +944,11 @@ describe('composeReentry — the engine-pricing lines', () => {
 // =============================================================================================
 describe('composeReentry — the working-year tax floor (ledger v12)', () => {
   const V12 = ENGINE_PRICING_LEDGER.find((r) => r.version === 12)!
-  /** The day before v12 shipped — after v11 (2026-10-09), so v12 is the only row this save crosses. */
+  /** The day before v12 shipped — after v11 (2026-10-09), so this save crosses v12 and v13 (the 3.8% surtax,
+   *  2026-11-29: `tax` alone, no reach, so it names "your taxes" for every tax-on vault). v12's reach is read through the
+   *  family it alone carries, NC's state tax. */
   const DAY_BEFORE = V12.sinceEpochDay - 1
+  const TAX_LINE = slots.stalenessPricing(copy.stalenessPricingTax)
   const savedOnDay = (s: CurrentScenario, savedAt: number): CurrentScenario => ({ ...s, savedAt })
   const linesFor = (key: keyof typeof DEV_SEEDS | CurrentScenario, exposure: StalenessExposure, savedAt: number) => {
     const s = savedOnDay(typeof key === 'string' ? scenarioFor(key) : key, savedAt)
@@ -970,13 +973,15 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
     return r.scenario
   }
 
-  it('premise: v12 is the working-year floor row (tax + NC state tax, gated on the working-years reach), and the day before it crosses no other row', () => {
+  it('premise: v12 is the working-year floor row (tax + NC state tax, gated on the working-years reach), and the day before it crosses v12 and v13 only (v13: tax alone, no reach)', () => {
     expect({ families: V12.families, states: V12.states, reach: V12.reach }).toEqual({
       families: ['tax', 'stateTax'],
       states: ['NC'],
       reach: 'working-years',
     })
-    expect(ENGINE_PRICING_LEDGER.filter((r) => r.sinceEpochDay >= DAY_BEFORE).map((r) => r.version)).toEqual([12])
+    expect(ENGINE_PRICING_LEDGER.filter((r) => r.sinceEpochDay >= DAY_BEFORE).map((r) => r.version)).toEqual([12, 13])
+    const V13 = ENGINE_PRICING_LEDGER.find((r) => r.version === 13)!
+    expect({ families: V13.families, states: V13.states, reach: V13.reach }).toEqual({ families: ['tax'], states: undefined, reach: undefined })
   })
 
   it('a `dip` vault saved before the ship day renders the shipped tax line — exactly that sentence, nothing else', () => {
@@ -997,23 +1002,25 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
     ])
   })
 
-  it('RETIRED vaults crossing v12 — `retired`, and `nc` (an NC-priced retired household) — get NO v12 line: their taxes did not move', () => {
-    expect(linesFor('retired', RETIRED_EXPOSURE, DAY_BEFORE)).toEqual([])
+  it('RETIRED vaults crossing v12 — `retired`, and `nc` (an NC-priced retired household) — get NO v12 line: no state-tax line in NC; the one line is v13’s "your taxes"', () => {
+    expect(linesFor('retired', RETIRED_EXPOSURE, DAY_BEFORE)).toEqual([TAX_LINE])
     const ncExposure = exposureForDraft(DEV_SEEDS.nc)
     expect(ncExposure.pricedState, 'premise: the run prices NC').toBe('NC')
     expect(ncExposure.workingYearTax, 'premise: and reaches no working year').toBe('unpriced')
-    expect(linesFor('nc', ncExposure, DAY_BEFORE)).toEqual([])
+    expect(linesFor('nc', ncExposure, DAY_BEFORE)).toEqual([TAX_LINE])
   })
 
-  it('an UNREACHABLE date-route vault crossing v12 gets no line', () => {
+  it('an UNREACHABLE date-route vault crossing v12 gets no v12 line — only v13’s "your taxes"', () => {
     const exposure = exposureForDraft(youngDraft)
     expect(exposure.workingYearTax, 'premise: unreached').toBe('unpriced')
-    expect(linesFor(youngScenario(), exposure, DAY_BEFORE)).toEqual([])
+    expect(linesFor(youngScenario(), exposure, DAY_BEFORE)).toEqual([TAX_LINE])
   })
 
-  it('THE SHIP DAY: an unreached vault saved ON v12’s day is silent; a reached one is spoken namelessly', () => {
-    expect(linesFor(youngScenario(), exposureForDraft(youngDraft), V12.sinceEpochDay)).toEqual([])
-    expect(linesFor('dip', exposureForDraft(DEV_SEEDS.dip), V12.sinceEpochDay)).toEqual([copy.stalenessPricingHedged])
+  it('THE SHIP DAY: an unreached vault saved ON v12’s day hears only v13’s tax line; a reached NC one adds the nameless line (its state tax)', () => {
+    expect(linesFor(youngScenario(), exposureForDraft(youngDraft), V12.sinceEpochDay)).toEqual([TAX_LINE])
+    const datenc = exposureForDraft(DEV_SEEDS.datenc)
+    expect(datenc.workingYearTax).toBe('priced')
+    expect(linesFor('datenc', datenc, V12.sinceEpochDay)).toEqual([TAX_LINE, copy.stalenessPricingHedged])
   })
 
   it('GUARD: a retired vault saved before the ledger began STILL names "your taxes" — the reach gates v12 alone, never the rows before it', () => {

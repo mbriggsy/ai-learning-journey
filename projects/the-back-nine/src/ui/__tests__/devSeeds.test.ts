@@ -153,7 +153,10 @@ describe('the "not sure" Medicare-extras seeds (the composites plan\'s U2, and t
     ['pasurplustypical', 'surplus', { retirementState: 'PA' }],
   ] as const
   const notSure = { kind: 'typical', adoptionVintage: medicareExtrasTypical.value.vintage } as const
-  const TODAY = currentEpochDay()
+  // A save "by this build" sits at or after the first unambiguous save day, never at the wall clock's today: on a ledger
+  // row's ship day that is the ambiguous day and the gate speaks its nameless line (`FIRST_UNAMBIGUOUS_SAVE_DAY`'s
+  // docblock — the date bomb the surtax build's row v13 tripped on its own ship day, 2026-11-29).
+  const TODAY = Math.max(currentEpochDay(), FIRST_UNAMBIGUOUS_SAVE_DAY)
 
   for (const [key, base, also] of TYPICAL) {
     const named = Object.keys(also).length === 0 ? 'nothing else changed' : `only ${Object.keys(also).join(', ')} besides`
@@ -179,8 +182,9 @@ describe('the "not sure" Medicare-extras seeds (the composites plan\'s U2, and t
 
     it(`'${key}': a fresh save fires no staleness clock, and the same save under a moved extras vintage fires the extras-typical clock`, () => {
       const d = DEV_SEEDS[key]
-      const built = scenarioFromDraft(d)
-      if (!built.ready) throw new Error(`${key} must be save-ready`)
+      const minted = scenarioFromDraft(d)
+      if (!minted.ready) throw new Error(`${key} must be save-ready`)
+      const built = { ...minted, scenario: { ...minted.scenario, savedAt: Math.max(minted.scenario.savedAt ?? FIRST_UNAMBIGUOUS_SAVE_DAY, FIRST_UNAMBIGUOUS_SAVE_DAY) } }
       const exposure = exposureForDraft(d)
       const fresh = deriveStaleness(built.scenario, TODAY, exposure, { costStale: false, leftOverStale: false })
       expect(fresh.healthcare.movedClocks, `${key}: nothing moved at a fresh save`).toEqual([])
@@ -2380,7 +2384,8 @@ describe('the working-year tax floor — `dip`’s year-4 conversion priced on t
 // purpose (its answer stays fresh; the clock is what fires).
 // ---------------------------------------------------------------------------
 describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
-  const TODAY = currentEpochDay()
+  // At or after the first unambiguous save day, as the typical seeds' arm above says (the ship-day date bomb).
+  const TODAY = Math.max(currentEpochDay(), FIRST_UNAMBIGUOUS_SAVE_DAY)
   const keys = Object.keys(DEV_SEEDS) as (keyof typeof DEV_SEEDS)[]
 
   it('every date seed carries W and no spine seed does — no const literal leaks it into a spread', () => {
@@ -2545,7 +2550,12 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     const ledger = workingYearLedgerForRun(drift)
     if (ledger === 'unknown') throw new Error('the drift household draws a picture')
     expect(ledger.laterYears.map((y) => y.calendarYear), 'the picture lists only the event years').toEqual([2031, 2033, 2035])
-    expect(ledger.workingYears.map((w) => w.bottomLine)).toEqual([26_985, 26_693, 26_410, 26_136, 25_869, 25_974, 25_722, 45_353, 45_117, 67_650])
+    // 2035 re-pinned 67,650 → 67,046 (2026-11-29, the surtax build's U3): the research probe's P_W column predates the
+    // 3.8% surtax and no longer holds for 2035. In Alex's claim year the ordinary reading's MAGI is $130,000 of pay +
+    // I $30,000 + 0.85 × $52,000 of benefits = $204,200, over Form 8960's line 14 of $250,000 ÷ 1.032⁹ ≈ $188,288; line 16
+    // is min($30,000, $15,912), so the check's tax line rises by 3.8% × ($204,200 − $250,000 ÷ 1.032⁹) = $604.65 (raw
+    // cash 67,650.86 → 67,046.20). 2033 and 2034 ($180,400) stay under their lines, so the other nine are unchanged.
+    expect(ledger.workingYears.map((w) => w.bottomLine)).toEqual([26_985, 26_693, 26_410, 26_136, 25_869, 25_974, 25_722, 45_353, 45_117, 67_046])
   })
 
   // Build 2's KTD4 arm (U4): inside the run, year 0's Left over is the money picture's own printed bottom line, on
@@ -2951,8 +2961,9 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
   // clause rides only a saved answer waiting on W): both figures and the cause (no lean: $84,000 held above
   // $78,000 now is the safe side).
   it("'datecoststale' as a vault speaks KTD21's stale line alone on the unlock gate — never a rules line", () => {
-    const built = scenarioFromDraft(DEV_SEEDS.datecoststale)
-    if (!built.ready) throw new Error('[test setup] datecoststale must be save-ready')
+    const minted = scenarioFromDraft(DEV_SEEDS.datecoststale)
+    if (!minted.ready) throw new Error('[test setup] datecoststale must be save-ready')
+    const built = { ...minted, scenario: { ...minted.scenario, savedAt: Math.max(minted.scenario.savedAt ?? FIRST_UNAMBIGUOUS_SAVE_DAY, FIRST_UNAMBIGUOUS_SAVE_DAY) } }
     const hydrated = draftFromScenario(built.scenario)
     if (!hydrated.ok) throw new Error(`[test setup] datecoststale must hydrate: ${hydrated.detail}`)
     expect(hydrated.draft.workingYearCost, 'the stale answer survives the save').toEqual(DEV_SEEDS.datecoststale.workingYearCost)

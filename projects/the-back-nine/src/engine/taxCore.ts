@@ -22,6 +22,7 @@ import {
   seniorBonus,
   ssProvisionalThresholds,
   capitalGainsBreakpoints,
+  niit,
   type OrdinaryBracket,
   type CapitalGainsRateBreakpoints,
 } from '@engine/constants'
@@ -263,9 +264,52 @@ export function federalMagi(ordinaryIncome: number, realizedGain: number): numbe
   return ordinaryIncome + Math.max(0, realizedGain)
 }
 
+// =========================================================================
+// The net-investment-income tax (IRC §1411; the surtax build's U3, `docs/plans/features/niit-surtax-build-spec.md`
+// KTD1/KTD2) — Form 8960 lines 12 to 17: 3.8% of the SMALLER of the year's net investment income and its MAGI over
+// the filing's line, never below 0. The line is FROZEN nominal (§1411(b), no indexing clause), so it divides by the
+// engine's one price index for the calendar year: the MAGI it meets is that same year's (architecture §7.1's frozen-
+// figure rule, as for §86 and the Additional Medicare Tax). Never intake's household deflator: that frame belongs to
+// figures the household types (the home-sale exclusion's price paid).
+// =========================================================================
+
+/** Form 8960 line 14 in the calendar year's real dollars: the filing's statute line ($250,000 joint, $200,000 single,
+ *  read from `niit`, never re-typed) over `cumulativePriceIndex(calendarYear)` — the statute's figure at and before the
+ *  index's anchor year, a lower real line every year after. The ONE home of the line (the health tile reads it, the
+ *  surtax build's U4). THROWS on a non-integer calendar year. */
+export function netInvestmentIncomeTaxLine(filing: FilingStatus, calendarYear: number): number {
+  if (!Number.isInteger(calendarYear)) {
+    throw new Error(`[taxCore] calendarYear must be an integer calendar year (got ${calendarYear})`)
+  }
+  const n = niit.value
+  return (filing === 'mfj' ? n.thresholdMfj : n.thresholdSingle) / cumulativePriceIndex(calendarYear)
+}
+
+/**
+ * The 3.8% surtax on net investment income (Form 8960 lines 12 to 17): `rate × max(0, min(investmentIncome, magi −
+ * line))`. `investmentIncome` is line 12 (Part II's allocable deductions are not modeled — gloomy, R10); `magi` is
+ * line 13, the year's AGI. Below the line it returns +0 exactly (`Math.max(0, ·)` never yields −0), so a caller that
+ * adds it only when positive keeps every bit of a run that never crosses the line (R6, KTD2).
+ *
+ * THROWS on a non-finite or negative investment income: a NaN would fail the `> 0` add and read a silent $0 (insight
+ * 010), and no producer can hand a negative one (every source is floored or validated ≥ 0 upstream).
+ */
+export function netInvestmentIncomeTax(
+  investmentIncome: number,
+  magi: number,
+  filing: FilingStatus,
+  calendarYear: number,
+): number {
+  if (!(Number.isFinite(investmentIncome) && investmentIncome >= 0)) {
+    throw new Error(`[taxCore] the year's investment income must be finite and ≥ 0 (got ${investmentIncome}) — insights 008/010; burned/062`)
+  }
+  return niit.value.rate * Math.max(0, Math.min(investmentIncome, magi - netInvestmentIncomeTaxLine(filing, calendarYear)))
+}
+
 /**
  * The full per-year federal tax (M5): progressive ordinary tax on the deduction-reduced ordinary
- * income PLUS the preferential cap-gains tax on the realized gain stacked on top.
+ * income PLUS the preferential cap-gains tax on the realized gain stacked on top PLUS (the surtax
+ * build's U3) the 3.8% net-investment-income tax.
  *
  * Two subtleties the naive form gets wrong (both calm-but-wrong in this tool's CENTRAL regimes):
  *   1. The deduction stack is computed on the gain-INCLUSIVE MAGI — a realized gain is in AGI, so
@@ -275,13 +319,23 @@ export function federalMagi(ordinaryIncome: number, realizedGain: number): numbe
  *      a low-ordinary-income retiree living off a brokerage realizes gain into the 0% band. So the
  *      gain's taxable portion is `max(0, realizedGain − max(0, deduction − ordinaryIncome))`.
  *
- * With `realizedGain = 0` this is byte-identical to {@link ordinaryIncomeTax} (MAGI = ordinary
- * income, nothing to shelter or stack), so an overlay year with no taxable-bucket realization
- * reduces EXACTLY to the M3/M4 fixed point.
+ * THE SURTAX (KTD2, KTD3): `investmentIncome` is REQUIRED, so every caller states the year's net investment income
+ * as its own term — never derived from `realizedGain` (a rental is investment income in the ordinary argument; an
+ * IRA draw is ordinary and never investment income). Its MAGI is this function's own {@link federalMagi}, and the
+ * leftover deduction that shelters the gain never shelters investment income (Form 8960 line 12 takes no standard
+ * deduction). The surtax is added LAST and only when positive, so below the line the total keeps its bits: the sum
+ * above is never −0 (`progressiveOrdinaryTax` returns a literal 0 and `capitalGainsTax` floors through `Math.max`).
+ * Rejected: an optional argument defaulting to 0 (a forgotten caller compiles and reads calm), and a bolt-on after the
+ * gross-up (ACA-MAGI would come from a gross without the surtax — rosy).
+ *
+ * With `realizedGain = 0` and `investmentIncome = 0` this is byte-identical to {@link ordinaryIncomeTax} (MAGI =
+ * ordinary income, nothing to shelter, stack or surtax), so an overlay year with no taxable-bucket realization and no
+ * investment income reduces EXACTLY to the M3/M4 fixed point.
  */
 export function ordinaryPlusCapitalGainsTax(
   ordinaryIncome: number,
   realizedGain: number,
+  investmentIncome: number,
   filing: FilingStatus,
   count65: number,
   calendarYear: number,
@@ -292,8 +346,7 @@ export function ordinaryPlusCapitalGainsTax(
   const ordinaryTaxable = Math.max(0, ordinaryIncome - deduction)
   const leftoverDeduction = Math.max(0, deduction - ordinaryIncome)
   const gainTaxable = Math.max(0, gain - leftoverDeduction)
-  return (
-    progressiveOrdinaryTax(ordinaryTaxable, bracketsFor(filing)) +
-    capitalGainsTax(gainTaxable, ordinaryTaxable, filing)
-  )
+  const regular = progressiveOrdinaryTax(ordinaryTaxable, bracketsFor(filing)) + capitalGainsTax(gainTaxable, ordinaryTaxable, filing)
+  const surtax = netInvestmentIncomeTax(investmentIncome, magi, filing, calendarYear)
+  return surtax > 0 ? regular + surtax : regular
 }

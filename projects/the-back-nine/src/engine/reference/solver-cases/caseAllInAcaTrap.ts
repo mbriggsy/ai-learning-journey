@@ -234,6 +234,7 @@ export const caseAllInAcaTrap: SolverCaseFixture = {
       'years 0–1 are funded from taxable at basis == value ⇒ MAGI = the conversion exactly, inside the 12% band',
       'year 2 exhausts pre-tax for BOTH candidates inside the 22% band, over the cliff ⇒ income tax = const − 0.20·A',
       'Medicare is absent (ages 60–62) — the Medicare addend is covered by the synthetic arms and the hl50 witness',
+      'investment income 0 (no income stream carries an investment vector, and no draw realizes a gain) ⇒ the 3.8% surtax is $0 whatever the MAGI (the surtax build’s U3)',
     ],
   },
   seed: 0x5eed6,

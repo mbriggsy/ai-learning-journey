@@ -518,14 +518,15 @@ describe('taxOverlay — M3 ordinary-income tax', () => {
       //   0% band runs to 98,900 (MFJ zeroRateUpTo) → 92,500 fits entirely → tax $0.
       // 2029 (post-sunset): deduction 35,500; leftover 15,500; gainTaxable 104,500 →
       //   104,500 − 98,900 = 5,600 lands in the 15% band → 0.15 × 5,600 = $840.
-      //   The sunset costs $840 through the SHELTER alone.
-      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 'mfj', 2, 2026)).toBeCloseTo(0, 6)
-      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 'mfj', 2, 2029)).toBeCloseTo(840, 6)
+      //   The sunset costs $840 through the SHELTER alone. (The gain is the year's investment income;
+      //   MAGI $140,000 sits under the surtax's line in every year asked, so Form 8960 line 17 is $0.)
+      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2026)).toBeCloseTo(0, 6)
+      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2029)).toBeCloseTo(840, 6)
     })
     it('the gain-shelter CROSSING sits exactly at the statutory edge (2028 → 2029), and the lower edge mirrors it', () => {
-      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 'mfj', 2, 2028)).toBeCloseTo(0, 6)
-      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 'mfj', 2, 2024)).toBeCloseTo(840, 6)
-      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 'mfj', 2, 2025)).toBeCloseTo(0, 6)
+      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2028)).toBeCloseTo(0, 6)
+      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2024)).toBeCloseTo(840, 6)
+      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2025)).toBeCloseTo(0, 6)
     })
     it('a non-integer calendarYear fails LOUD (insight 010 — NaN would silently price a $0 bonus)', () => {
       expect(() => ordinaryIncomeTax(150_000, 'mfj', 2, Number.NaN)).toThrow(/integer calendar year/)
@@ -1069,7 +1070,7 @@ describe('taxOverlay — M5 Roth conversion + cap-gains/QD stacking', () => {
       // O = 20k ordinary, gain 120k, MFJ both 65 → deduction 47,500. Ordinary taxable = 0; the leftover
       // 27,500 of deduction shelters the gain → gainTaxable 92,500, which is still < the 98,900 0%-ceiling
       // → $0. The raw-gain bug would tax the FULL 120k and invent $3,165 of phantom tax on a $0 bill.
-      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 'mfj', 2, 2026)).toBe(0)
+      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2026)).toBe(0)
       expect(capitalGainsTax(120_000, 0, 'mfj')).toBeCloseTo(3_165, 6) // the phantom tax the shelter avoids
     })
     it('the senior bonus phases on the GAIN-inclusive MAGI, not ordinary income alone', () => {
@@ -1078,14 +1079,16 @@ describe('taxOverlay — M5 Roth conversion + cap-gains/QD stacking', () => {
       // 2,480 + 0.12×56,100 = 9,212. Gain fully above the deduction → gainTaxable 100k stacked on 80,900:
       // 18,000 at 0%, 82,000 at 15% = 12,300. Total 21,512. A magi=ordinary-income bug keeps the full
       // bonus and under-taxes (~19,244). (The pooled one-$12,000 reading gave 20,378 until 2026-09-25.)
-      expect(ordinaryPlusCapitalGainsTax(120_000, 100_000, 'mfj', 2, 2026)).toBeCloseTo(21_512, 6)
+      // The $100,000 gain is the year's investment income; MAGI $220,000 is under the $250,000 line, so
+      // Form 8960 line 17 adds $0.
+      expect(ordinaryPlusCapitalGainsTax(120_000, 100_000, 100_000, 'mfj', 2, 2026)).toBeCloseTo(21_512, 6)
     })
-    it('with zero realized gain it is byte-identical to ordinaryIncomeTax (reduce-to-M3/M4 at the fn level)', () => {
+    it('with zero realized gain and zero investment income it is byte-identical to ordinaryIncomeTax (reduce-to-M3/M4 at the fn level)', () => {
       // Both in-window AND post-sunset years — the identity is year-invariant.
       for (const y of [2026, 2029]) {
         for (const o of [0, 80_000, 150_000, 250_000]) {
-          expect(ordinaryPlusCapitalGainsTax(o, 0, 'mfj', 2, y)).toBe(ordinaryIncomeTax(o, 'mfj', 2, y))
-          expect(ordinaryPlusCapitalGainsTax(o, 0, 'single', 1, y)).toBe(ordinaryIncomeTax(o, 'single', 1, y))
+          expect(ordinaryPlusCapitalGainsTax(o, 0, 0, 'mfj', 2, y)).toBe(ordinaryIncomeTax(o, 'mfj', 2, y))
+          expect(ordinaryPlusCapitalGainsTax(o, 0, 0, 'single', 1, y)).toBe(ordinaryIncomeTax(o, 'single', 1, y))
         }
       }
     })
@@ -1095,6 +1098,17 @@ describe('taxOverlay — M5 Roth conversion + cap-gains/QD stacking', () => {
   // composed in ordinaryPlusCapitalGainsTax; taxableSocialSecurity for the SS layer) — the external
   // oracle for the integration tests, mirroring M3/M4's solveGross helpers. A WIRING bug (wrong draw
   // pool, gain not in provisional, gain taxed as ordinary) makes the engine disagree with this.
+  // THE 3.8% SURTAX (the surtax build's U3) is added BY FORM 8960's LINES, never through the pricer (the
+  // brackets above are called with investment income 0): in these worlds the only investment income is
+  // the draw's realized gain (line 5a = line 8 = line 12), line 13 is AGI (ordinary + taxable SS + gain),
+  // line 14 the form's table ($250,000 joint, $200,000 single) over the closed-form index, line 15 the
+  // excess, line 16 the smaller of 12 and 15, line 17 3.8% of it.
+  const form8960Line17 = (line12: number, line13: number, filing: 'mfj' | 'single', calendarYear: number): number => {
+    const line14 = (filing === 'mfj' ? 250_000 : 200_000) / closedFormIndex(calendarYear)
+    const line15 = Math.max(0, line13 - line14)
+    const line16 = Math.min(line12, line15)
+    return line16 * 0.038
+  }
   const solveGrossM5 = (
     net: number,
     nonSSfromGross: (g: number) => number,
@@ -1109,7 +1123,8 @@ describe('taxOverlay — M5 Roth conversion + cap-gains/QD stacking', () => {
       const nonSS = nonSSfromGross(gross)
       const rg = gainFromGross(gross)
       const ordInc = nonSS + taxableSocialSecurity(nonSS + rg, ss, filing, calendarYear)
-      gross = net + ordinaryPlusCapitalGainsTax(ordInc, rg, filing, count65, calendarYear)
+      gross =
+        net + ordinaryPlusCapitalGainsTax(ordInc, rg, 0, filing, count65, calendarYear) + form8960Line17(rg, ordInc + rg, filing, calendarYear)
     }
     return gross
   }
@@ -4874,6 +4889,47 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
         }
       }
     })
+
+    // The 3.8% surtax's axis (the surtax build's U3, KTD7 — the derivation lives in the GROSS_UP_MAX_PASSES comment): a
+    // large rental (taxable AND investment income) beside Social Security, both filings, 2026 and 2066 (the line
+    // deflated to about $90,000 joint), NC on, small net. What it shows is CONVERGENCE across rent × SS × pool × basis ×
+    // net × filing × year (288 runs), not the KTD7 corners. Measured at the fixed points (2026-11-29 review probe): the
+    // pre-tax half of the proportional 50/50 draw that pays the tax caps the torpedo and pushes MAGI's excess past the
+    // investment income, so investment income binds almost everywhere, every $2,000,000-of-rent point included; the
+    // MAGI side binds only at rent $140,000 with no or small benefits (4 of 288 points with an uncapped torpedo, k at
+    // most about 0.51). The (rent $140,000, SS $230,000) inputs, the single 35 % corner's pre-draw witness, converge
+    // with the torpedo capped and investment income binding (k ≈ 0.31). The highest k measured anywhere on the axis is
+    // about 0.66 (single 2026, rent $20,000, SS $5,000,000), and a half-taxable draw never makes a pure pre-tax marginal
+    // dollar, so the 0.61 and 0.76 corners are never sampled here: the derivation and the witness's slope arm in
+    // `netInvestmentIncomeTax.test.ts` guard them. The basis axis runs a near-all-gain taxable pool (the gain is
+    // investment income too) and an all-basis one.
+    it('…and with a large rental over the surtax’s line (both filings, 2026 and 2066, each side binding) it still converges', () => {
+      for (const filing of ['mfj', 'single'] as const) {
+        for (const start of [2026, 2066]) {
+          const household: Household =
+            filing === 'mfj' ? mkHousehold(start, start - 66, start - 66) : { startCalendarYear: start, filing: 'single', owner: { birthYear: start - 66 } }
+          const config: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...household, retirementState: 'NC' } }
+          for (const rent of [20_000, 140_000, 2_000_000]) {
+            for (const ss of [0, 230_000, 5_000_000]) {
+              for (const pool of [2_000_000, 50_000_000]) {
+                for (const basis of [1, pool / 2]) {
+                  for (const net of [0, 60_000]) {
+                    expect(() =>
+                      runTaxAwareDecumulation({ taxable: pool / 2, pretax: pool / 2, roth: 0 }, realStock, realBond, [net], STOCK_W, 'proportional', config, {
+                        ssBenefits: [ss],
+                        initialTaxableBasis: basis,
+                        ongoingTaxableGrossUp: [rent],
+                        ongoingInvestmentGrossUp: [rent],
+                      }),
+                    ).not.toThrow()
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    })
   })
 
   // The working-year tax floor's NC half (2026-10-20, KTD7) inside the real gross-up: `dip`'s clamped 2030
@@ -5026,13 +5082,43 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
         CUSTOM_TEST_ORDER,
       ).totalTaxPaidReal
 
-    it('ORDINARY wins: B = $150,000, I = $80,000, X = $34,000 → $7,888', () => {
+    it('ORDINARY wins: B = $150,000, I = $80,000, X = $34,000 → $9,180 ($7,888 of income tax + $1,292 of the 3.8% surtax)', () => {
       // Excluded (base 150,000 → 117,800 taxable): +34,000 stays in 22 % → 7,480.
       // Ordinary (base 230,000 → 197,800): 11,600 + 22 % × 97,000 = 32,940; +34,000 → 231,800:
       //   35,932 + 24 % × 20,400 = 40,828. Increment 7,888.
       // Preferential (ordinary 150,000, gain 80,000): the gain already sits wholly above the $98,900 edge
       //   (117,800..197,800 → all 15 %), and stays at 15 % when the conversion lifts it — 7,480 + 0.
-      expect(run(150_000, 80_000, 34_000)).toBeCloseTo(7_888, 6)
+      // THE 3.8% SURTAX (the surtax build's U3), by Form 8960: line 14 in 2030 is $250,000 ÷ 1.032⁴ ≈ $220,405
+      //   (frozen nominal, four Trustees years past the anchor (2027 to 2030)). On the ordinary and preferential readings
+      //   line 12 is I = $80,000 and line 13 MAGI $230,000 → $264,000 with the conversion: the excess (about
+      //   $9,595 → $43,595) is the smaller side both times, so line 17 rises by 3.8 % × $34,000 = $1,292 (the
+      //   line cancels). The excluded reading's MAGI ($150,000 → $184,000) stays under it, and I is no
+      //   investment income there: 0. So ordinary 7,888 + 1,292 = 9,180, preferential 7,480 + 1,292 = 8,772,
+      //   excluded 7,480 — the ordinary reading still wins.
+      expect(250_000 / closedFormIndex(2030), '[premise] the base already sits over the 2030 line').toBeLessThan(230_000)
+      expect(run(150_000, 80_000, 34_000)).toBeCloseTo(7_888 + 0.038 * 34_000, 6)
+    })
+
+    it('the conversion is never investment income: B = $230,000, I = $80,000, X = $34,000 (2026) → $8,920 ($8,160 of income tax + $760 of surtax, never $1,292)', () => {
+      // The surtax build's U3 review (2026-11-29): the run-level twin of the floor's "pre-tax money is never the base"
+      // arm, reading the investment income `solveGrossWithdrawal` hands the clamped-year charge (the gain alone, 0 here:
+      // Roth-first, the conversion is the year's only portfolio income). 2026, joint, nobody 65, no SS, no state. Table 1
+      // by hand (deduction 32,200; 11,600 at 100,800; 35,932 at 211,400; 24 % to 403,550; the 0 % gain edge 98,900) and
+      // Form 8960 (line 14 = $250,000 in 2026, the index anchor):
+      //   EXCLUDED (ordinary 230,000, no investment base): 197,800 → 11,600 + 22 % × 97,000 = 32,940; with X 231,800 →
+      //     35,932 + 24 % × 20,400 = 40,828. Increment 7,888; line 12 = 0 both sides, so no surtax.
+      //   ORDINARY (ordinary 310,000, line 12 = I = 80,000): 277,800 → 35,932 + 24 % × 66,400 = 51,868, + line 17 on
+      //     MAGI 310,000 (line 15 = 60,000 < 80,000) 2,280 = 54,148. With X: 311,800 → 35,932 + 24 % × 100,400 = 60,028,
+      //     + line 17 on MAGI 344,000 (line 15 = 94,000 > 80,000, so line 16 = 80,000) 3,040 = 63,068. Increment
+      //     8,160 + 760 = 8,920.
+      //   PREFERENTIAL (ordinary 230,000, gain 80,000): 32,940 + 15 % × 80,000 = 44,940, + 2,280 = 47,220. With X:
+      //     40,828 + 12,000 = 52,828, + 3,040 = 55,868. Increment 7,888 + 760 = 8,648.
+      // The charge is the ordinary 8,920. Were the conversion handed over as investment income, line 12 would be 114,000
+      // after it, the excess would bind both times (3.8 % × 34,000 = 1,292), and the excluded reading would gain
+      // 3.8 % × 14,000 = 532: a charge of 8,160 + 1,292 = 9,452.
+      const MFJ_56_IN_2026: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: mkHousehold(2026, 1970, 1970) }
+      expect(closedFormIndex(2026)).toBe(1)
+      expect(run(230_000, 80_000, 34_000, MFJ_56_IN_2026)).toBeCloseTo(8_920, 6)
     })
 
     it('PREFERENTIAL wins: B = $100,000, I = $20,000 of gains, X = $34,000 → $7,180', () => {
@@ -5078,7 +5164,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       expect(at0.readings).toHaveLength(1)
       expect(at0.readings[0]!.baseTax).toBeCloseTo(7_880, 6)
       expect(prepareWorkingYearFloor({ ordinaryBase: 102_000, investmentIncome: 10_000, ordinaryBaseInvestment: 0 }, ctx).readings).toHaveLength(3)
-      expect(workingYearFederalCharge(at0, 34_000, 0).tax).toBeCloseTo(4_380, 6)
+      expect(workingYearFederalCharge(at0, 34_000, 0, 0).tax).toBeCloseTo(4_380, 6)
     })
   })
 
@@ -5286,15 +5372,24 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
         count65: 0,
         calendarYear: 2030,
         zeroTax: 0,
-        readings: [{ ordinaryBase: 0, gainBase: 0, baseTax: 1_000 }],
+        readings: [{ ordinaryBase: 0, gainBase: 0, investmentBase: 0, baseTax: 1_000 }],
       }
-      expect(() => workingYearFederalCharge(doctored, 0, 0)).toThrow(/increment is negative/)
+      expect(() => workingYearFederalCharge(doctored, 0, 0, 0)).toThrow(/increment is negative/)
     })
 
     it('prepareWorkingYearFloor rejects a NaN base directly (the helper’s own backstop)', () => {
       expect(() =>
         prepareWorkingYearFloor({ ordinaryBase: Number.NaN, investmentIncome: 0, ordinaryBaseInvestment: 0 }, { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2030, minLivingAge: 57 }),
       ).toThrow(/finite and ≥ 0/)
+    })
+
+    it('prepareWorkingYearFloor rejects a NaN or negative B investment part too (the surtax build’s U3: the floor now reads it)', () => {
+      const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: 2030, minLivingAge: 57 }
+      for (const bad of [Number.NaN, -1, Number.POSITIVE_INFINITY]) {
+        expect(() => prepareWorkingYearFloor({ ordinaryBase: 50_000, investmentIncome: 0, ordinaryBaseInvestment: bad }, ctx), `${bad}`).toThrow(
+          /ordinaryBaseInvestment=/,
+        )
+      }
     })
   })
 })

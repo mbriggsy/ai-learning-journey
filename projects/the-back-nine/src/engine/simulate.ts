@@ -547,7 +547,7 @@ export function cashTermsForYear(
   readonly ongoingTaxableIrmaaOnly: number
   /** The 3.8% surtax build's KTD4: the investment part of `ongoingTaxableGrossUp`, split on the SAME clamp — the
    *  year's ongoing investment income in an UNCLAMPED year, 0 in a clamped one (where it rides
-   *  `workingYearOutside.ordinaryBaseInvestment` instead). Carried, not yet priced. */
+   *  `workingYearOutside.ordinaryBaseInvestment` instead). Priced since the surtax build's U3 (the 3.8% surtax, `taxCore.netInvestmentIncomeTax`). */
   readonly ongoingInvestmentGrossUp: number
   /** The year's NON-PORTFOLIO household income (U7 e1b) = earned + ongoing other income + SS — every
    *  dollar that funds spending BEFORE any portfolio withdrawal. UNCLAMPED by the §7 working-year
@@ -757,7 +757,7 @@ export function cashTermsForYear(
       }
     }
     // The surtax build's KTD5: B's investment part is the clamped ongoing investment income (pay is never
-    // investment income), carried beside B for the floor's readings, not yet priced.
+    // investment income), carried beside B for the floor's readings, each of which prices it (the surtax build's U3, KTD5).
     workingYearOutside = { ordinaryBase: taxablePay + sel.taxable, investmentIncome, ordinaryBaseInvestment: sel.investment }
     if (accumulation !== undefined && workingYearCost !== undefined && wagesByPerson !== undefined) {
       workingYearCheck = {
@@ -2426,7 +2426,7 @@ export function simulate(
                 ongoingTaxableGrossUp,
                 ongoingTaxableIrmaaOnly,
                 // The surtax build's KTD4: the gross-up feed's investment part, spread only when a stream carries
-                // investment income (absent ⇒ the byte-identical taxInputs). Carried, not yet priced.
+                // investment income (absent ⇒ the byte-identical taxInputs). Priced by the gross-up since the surtax build's U3.
                 ...(carriesInvestmentIncome ? { ongoingInvestmentGrossUp } : {}),
               }
             : {}),

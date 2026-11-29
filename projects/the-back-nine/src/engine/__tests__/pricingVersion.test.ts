@@ -147,7 +147,7 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
     }
   })
 
-  it('PIN (moves with the next solver bump): the solver is at 14 with NO ledger row for 12, 13 or 14 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
+  it('PIN (moves with the next solver bump): the solver is at 15, shipped WITH ledger row v13 (the 3.8% surtax, a scored reprice); there is NO ledger row for 12, 13 or 14 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
     const newestReprice = [...rows].reverse().find((r) => r.kind === 'reprice')!
     expect(
       {
@@ -174,8 +174,11 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
         'slice 2) is ranking logic only: an inherited IRA’s committed withdrawal reaches the anchors and the bracket-fill ' +
         'rails, no pricer moved and no saved plan can hold one before U13 — no row. SOLVER 14 (2026-11-28, gap 5’s U9) ' +
         'is the same kind: a home sale’s taxed slice reaches the anchors and the bracket-fill rails as a committed gain; ' +
-        'a run without a sale prices byte for byte and no saved plan can hold a sale’s figures before U10 — no row.',
-    ).toEqual({ solverCodeVersion: 14, newestRepriceVersion: 12, newestRepriceRow: 11, survivorLeanRow: 11 })
+        'a run without a sale prices byte for byte and no saved plan can hold a sale’s figures before U10 — no row. ' +
+        'SOLVER 15 (2026-11-29, the surtax build’s U3) is the first kind again: the 3.8% surtax is a SCORED pricing change ' +
+        '(a conversion or IRA draw over the line pays it where the MAGI side binds), so it bumped 14 → 15 AND appended ledger ' +
+        'row v13 recording 15.',
+    ).toEqual({ solverCodeVersion: 15, newestRepriceVersion: 13, newestRepriceRow: 15, survivorLeanRow: 11 })
   })
 
   it('the row-level `reach` is ABSENT on every row that shipped before it existed (v1–v11) — the reader takes those rows’ family reads verbatim', () => {
@@ -209,6 +212,33 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
     expect(v12!.what).toMatch(/stale-PWA residual/)
     // The copy law reaches the ledger's prose too: the floor is described by HOW it is modeled.
     expect(v12!.what).not.toMatch(/conservative|worst case|\bfixed\b/i)
+  })
+
+  it('v13 — the 3.8% surtax: a reprice of `tax` alone, no reach qualifier, shipped 2026-11-29 at solver 15, R10’s residuals in its `what`', () => {
+    const v13 = rows.find((r) => r.version === 13)
+    expect(v13, 'the row exists').toBeDefined()
+    expect({
+      kind: v13!.kind,
+      families: v13!.families,
+      states: v13!.states,
+      reach: v13!.reach,
+      shippedOn: v13!.shippedOn,
+      solverCodeVersion: v13!.solverCodeVersion,
+    }).toEqual({ kind: 'reprice', families: ['tax'], states: undefined, reach: undefined, shippedOn: '2026-11-29', solverCodeVersion: 15 })
+    // R10's residuals, each with its direction, for the next reader (never rendered; KTD8).
+    for (const residual of [
+      /yearly yield of a taxable account nothing is drawn from \(rosy/,
+      /lines 9a to 10’s allocable deductions \(gloomy\)/,
+      /\$3,000 capital-loss offset \(gloomy\)/,
+      /`other` counted as investment income until the household is asked \(gloomy\)/,
+      /no surviving-spouse status for a widow\(er\) with a dependent child \(gloomy\)/,
+      /investment income asked only of members still working \(rosy, pre-existing\)/,
+      /exclusion ratio that never ends \(rosy, pre-existing\)/,
+      /cost basis held in today’s dollars \(rosy, pre-existing\)/,
+    ]) {
+      expect(v13!.what).toMatch(residual)
+    }
+    expect(v13!.what).not.toMatch(/conservative|worst case|\bfixed\b/i)
   })
 
   it('FIRST_UNAMBIGUOUS_SAVE_DAY is the day AFTER the newest ship day (a save ON a ship day is the ambiguous day)', () => {

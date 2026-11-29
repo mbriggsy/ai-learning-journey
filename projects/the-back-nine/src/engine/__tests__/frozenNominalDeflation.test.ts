@@ -19,6 +19,8 @@
  *   - The Additional Medicare Tax lines ($250,000 joint / $200,000 single — 26 U.S.C. §3101(b)(2), "aren't
  *     indexed for inflation" per the Form 8959 instructions), inside `payrollTaxForYear` (the pay check's
  *     payroll producer); the 0.9 % rate is a rate, and the wage base is wage-indexed, so neither deflates.
+ *   - The 3.8% net-investment-income tax's lines ($250,000 joint / $200,000 single — 26 U.S.C. §1411(b), no indexing
+ *     clause), inside `netInvestmentIncomeTax` through its line helper (the surtax build's U3); the 3.8% is a rate.
  *   - The HSA age-55 catch-up ($1,000, IRC §223(b)(3)(B), outside §223(g)'s COLA) is intake-side: its
  *     arm lives in `src/intake/__tests__/intakeMap.test.ts` (the runway ceiling, `contributionCeilingInYear`).
  *   - NOT the IRMAA top tier. It IS frozen nominal through bill year 2027, but the statute compares each
@@ -33,13 +35,14 @@
  */
 import { describe, it, expect } from 'vitest'
 import { stateIncomeTax, type StateTaxYearContext } from '@engine/stateTax'
-import { deductionStack } from '@engine/taxCore'
+import { deductionStack, netInvestmentIncomeTax, netInvestmentIncomeTaxLine } from '@engine/taxCore'
 import { payrollTaxForYear } from '@engine/payrollTax'
 import {
   additionalMedicareTax,
   age65AdditionMFJ,
   age65AdditionSingle,
   medicareCostTrend,
+  niit,
   seniorBonus,
   standardDeductionMFJ,
   standardDeductionSingle,
@@ -211,5 +214,42 @@ describe('the Additional Medicare Tax lines — $250,000 joint / $200,000 single
     expect(later.socialSecurity).toBe(at.socialSecurity)
     expect(later.medicare).toBe(at.medicare)
     expect(later.additionalMedicare).toBeGreaterThan(at.additionalMedicare)
+  })
+})
+
+describe('AE6 — the 3.8% surtax’s lines ($250,000 joint / $200,000 single) fall in real terms (the surtax build’s U3)', () => {
+  // §1411(b) has no indexing clause, so in the engine's real dollars each line is the statute's figure over the price
+  // level of the year whose MAGI it meets. The 3.8% is a rate, never deflated.
+  const N = niit.value
+  const handNiit = (nii: number, magi: number, filing: 'mfj' | 'single', year: number): number =>
+    N.rate * Math.max(0, Math.min(nii, magi - (filing === 'mfj' ? N.thresholdMfj : N.thresholdSingle) / oracleIndex(year)))
+
+  it('at the anchor year each line is the statute figure itself: MAGI exactly at it owes nothing', () => {
+    expect(netInvestmentIncomeTaxLine('mfj', ANCHOR)).toBe(N.thresholdMfj)
+    expect(netInvestmentIncomeTax(50_000, N.thresholdMfj, 'mfj', ANCHOR)).toBe(0)
+    expect(netInvestmentIncomeTax(50_000, N.thresholdSingle, 'single', ANCHOR)).toBe(0)
+  })
+
+  it('ten years out, the SAME real MAGI and investment income owe 3.8% of the excess over the line ÷ the index — more than at the anchor, where the MAGI side binds', () => {
+    const y = ANCHOR + 10
+    for (const filing of ['mfj', 'single'] as const) {
+      const line = filing === 'mfj' ? N.thresholdMfj : N.thresholdSingle
+      const magi = line + 10_000
+      const later = netInvestmentIncomeTax(100_000, magi, filing, y)
+      expect(later, filing).toBeCloseTo(handNiit(100_000, magi, filing, y), 6)
+      expect(later, `${filing}: the deflated line lifts it`).toBeGreaterThan(netInvestmentIncomeTax(100_000, magi, filing, ANCHOR) + 500)
+    }
+  })
+
+  it('monotone in the year at a fixed real MAGI, and EQUAL across years where investment income is the smaller side', () => {
+    let prior = -1
+    for (let y = ANCHOR; y <= ANCHOR + 40; y++) {
+      const v = netInvestmentIncomeTax(120_000, 265_000, 'mfj', y)
+      expect(v, `${y}`).toBeGreaterThanOrEqual(prior)
+      prior = v
+    }
+    // $5,000 of investment income under a $300,000 MAGI: the investment side binds in 2026 and in 2036 alike.
+    expect(netInvestmentIncomeTax(5_000, 300_000, 'single', ANCHOR + 10)).toBe(netInvestmentIncomeTax(5_000, 300_000, 'single', ANCHOR))
+    expect(netInvestmentIncomeTax(5_000, 300_000, 'single', ANCHOR)).toBeCloseTo(190, 9)
   })
 })

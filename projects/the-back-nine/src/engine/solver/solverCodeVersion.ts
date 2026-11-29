@@ -175,5 +175,13 @@
  * one prices byte for byte and no saved plan can hold a sale's figures before U10, so `ENGINE_PRICING_LEDGER` appends
  * no row (pricingVersion.test pins the split). The stamp is global, so every record re-stales (the when-in-doubt
  * over-re-run; no real save exists).
+ *
+ * VERSION 15 (2026-11-29) — the surtax build's U3 (`docs/plans/features/niit-surtax-build-spec.md`, KTD8): the 3.8%
+ * net-investment-income tax is charged inside every federal tax figure (`taxCore.netInvestmentIncomeTax`, through the
+ * required investment-income argument of `ordinaryPlusCapitalGainsTax`, at both pricing sites). A SCORED pricing
+ * change: a conversion or IRA draw that lifts MAGI past the line pays 3.8 cents more per dollar wherever the MAGI side
+ * is the smaller one, and every taxable draw's gain over the line pays it too, so candidates' lifetime tax, bequest and
+ * survival move. It appends `ENGINE_PRICING_LEDGER` row v13 recording this same version (pricingVersion.test pins the
+ * pair). The stamp is global, so every record re-stales (no real save exists).
  */
-export const SOLVER_CODE_VERSION = 14
+export const SOLVER_CODE_VERSION = 15

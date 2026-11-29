@@ -112,6 +112,7 @@ export const caseLeaveMore: SolverCaseFixture = {
       'hb 0.32 exceeds every reachable band (10/12/22) ⇒ after-tax is strictly increasing over the grid while gross is strictly decreasing — exact anti-alignment by construction',
       'the gross ranking is asserted as the REVERSE of the after-tax ranking (the fails-loud control arm)',
       'r = 0, basis == value, taxable-first spending ⇒ the conversion tax is the only tax (case-(ii) mechanics)',
+      'investment income 0 (no income stream carries an investment vector, and no draw realizes a gain) ⇒ the 3.8% surtax is $0 whatever the MAGI (the surtax build’s U3)',
     ],
   },
   seed: 0x5eed4,

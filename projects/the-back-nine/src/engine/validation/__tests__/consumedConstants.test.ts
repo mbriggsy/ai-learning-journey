@@ -75,9 +75,10 @@ describe('consumedConstantEntries — the derivation is the run, not the registr
     expect(keys).toContain('tax.ordinaryBracketsMFJ')
     expect(keys).toContain('tax.uniformLifetimeTableDivisors')
     expect(keys).toContain('tax.seniorBonus')
+    // The 3.8% surtax is priced in every tax-on run since the surtax build's U3 (a deliberately-OUT record until then).
+    expect(keys).toContain('tax.niit')
     // Doc/meta/parked rows price nothing in a run — a directional flip on one must never
     // block a household (the NOT_RUN_CONSUMED contract, import-audited + source-bound below).
-    expect(keys).not.toContain('tax.niit')
     expect(keys).not.toContain('tax.inOutRule')
     expect(keys).not.toContain('tax.mfjToSingleTransition')
     expect(keys).not.toContain('tax.legalBasis')
@@ -228,6 +229,8 @@ const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: stri
   ['tax.rmdStartAge', 'src/engine/rmd.ts', 'rmdStartAge'],
   // Gap 5's U8: the home-sale exclusion, read by its one producer (the year loop calls it from U9).
   ['tax.homeSaleExclusion', 'src/engine/homeSale.ts', 'homeSaleExclusion'],
+  // The surtax build's U3: the 3.8% surtax's rate and two lines, read by its one pricer (and the line helper beside it).
+  ['tax.niit', 'src/engine/taxCore.ts', 'niit'],
   ['state.* (the whole priced-profile family)', 'src/engine/stateTax.ts', 'STATE_TAX_PROFILES'],
   ['health.acaApplicablePercentage', 'src/engine/taxOverlay.ts', 'acaApplicablePercentage'],
   ['health.acaApplicablePercentageEnhanced', 'src/engine/taxOverlay.ts', 'acaApplicablePercentageEnhanced'],
@@ -261,7 +264,6 @@ const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: stri
 const EXCLUDED_ROWS = [
   'legalBasis',
   'mfjToSingleTransition',
-  'niit',
   'inOutRule',
   'deemedFilingDobCutoff',
   'acaPtc',

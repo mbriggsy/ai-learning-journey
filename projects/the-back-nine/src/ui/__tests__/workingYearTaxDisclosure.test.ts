@@ -157,7 +157,7 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     )
 
   it('REFERENT — "uses whichever comes out highest": the floor charges the costliest pure reading, whichever wins (hand-derived, DND 012)', () => {
-    const charged = workingYearFederalCharge(floor(), X, 0).tax
+    const charged = workingYearFederalCharge(floor(), X, 0, 0).tax
     expect(charged, 'the gains reading — the costliest of 1,000 / 2,200 / 2,500').toBeCloseTo(2_500, 6)
     // A second household where the ORDINARY reading wins, so no single fixed reading passes both
     // (the handoff's ordinary-wins witness, re-derived here from the same Table 1): pay $150,000
@@ -167,45 +167,53 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     //                (2,992 + 4,896)                                                    = 7,888
     //   I as gains:  ordinary 117,800 → 151,800 at 22 % (7,480); the base already sits above the
     //                98,900 edge, so every gain dollar was at 15 % before and after       = 7,480
+    // The 3.8% surtax (the surtax build's U3), by Form 8960: with the conversion, the ordinary and gains
+    // readings put MAGI (line 13) at $264,000, $14,000 over the $250,000 line (lines 14, 15), and the
+    // $80,000 of I is line 12, so line 16 is $14,000 and line 17 $532 — on both readings, never on the
+    // excluded one (I is out of MAGI and investment income there: $184,000). The base alone ($230,000)
+    // is under the line, so the whole $532 is the conversion's increment: 7,888 + 532 = 8,420 on the
+    // ordinary reading, 7,480 + 532 = 8,012 on the gains reading, 7,480 excluded.
     const ordinaryWins = prepareWorkingYearFloor(
       { ordinaryBase: 150_000, investmentIncome: 80_000, ordinaryBaseInvestment: 0 },
       { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, minLivingAge: 50 },
     )
     expect(
-      workingYearFederalCharge(ordinaryWins, 34_000, 0).tax,
-      'the ordinary reading — the costliest of 7,480 / 7,888 / 7,480',
-    ).toBeCloseTo(7_888, 6)
+      workingYearFederalCharge(ordinaryWins, 34_000, 0, 0).tax,
+      'the ordinary reading — the costliest of 7,480 / 8,420 / 8,012',
+    ).toBeCloseTo(8_420, 6)
   })
 
   it('REFERENT — "your real tax could still be higher or lower": a 20/80 split costs MORE than the charge, an all-gains household LESS (hand-derived)', () => {
     // HIGHER: the 20/80 split above costs more than the max the floor charges.
-    const charged = workingYearFederalCharge(floor(), X, 0).tax
+    const charged = workingYearFederalCharge(floor(), X, 0, 0).tax
     const ordinaryPart = 20_000
     const gainPart = I - ordinaryPart
+    // All of I is investment income whatever its character (MAGI $152,000 here: under the line, no surtax).
     const split =
-      ordinaryPlusCapitalGainsTax(B + ordinaryPart + X, gainPart, 'mfj', 0, 2026) -
-      ordinaryPlusCapitalGainsTax(B + ordinaryPart, gainPart, 'mfj', 0, 2026)
+      ordinaryPlusCapitalGainsTax(B + ordinaryPart + X, gainPart, I, 'mfj', 0, 2026) -
+      ordinaryPlusCapitalGainsTax(B + ordinaryPart, gainPart, I, 'mfj', 0, 2026)
     expect(split, 'the 20/80 split’s increment, by hand').toBeCloseTo(2_700, 6)
     expect(split, 'a mixed character costs more than the max the floor charges — "higher" is true').toBeGreaterThan(charged)
-    // LOWER: the ordinary-wins household of the arm above is charged $7,888, but if its $80,000 were
-    // really all gains its real increment is $7,480 (its "I as gains" line, by hand from Table 1).
+    // LOWER: the ordinary-wins household of the arm above is charged $8,420, but if its $80,000 were
+    // really all gains its real increment is $8,012 (its "I as gains" line, by hand from Table 1 and
+    // Form 8960: $7,480 plus the conversion's $532 of surtax).
     const ordinaryWins = prepareWorkingYearFloor(
       { ordinaryBase: 150_000, investmentIncome: 80_000, ordinaryBaseInvestment: 0 },
       { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, minLivingAge: 50 },
     )
     const allGains =
-      ordinaryPlusCapitalGainsTax(150_000 + 34_000, 80_000, 'mfj', 0, 2026) -
-      ordinaryPlusCapitalGainsTax(150_000, 80_000, 'mfj', 0, 2026)
-    expect(allGains, 'the all-gains real increment, by hand').toBeCloseTo(7_480, 6)
+      ordinaryPlusCapitalGainsTax(150_000 + 34_000, 80_000, 80_000, 'mfj', 0, 2026) -
+      ordinaryPlusCapitalGainsTax(150_000, 80_000, 80_000, 'mfj', 0, 2026)
+    expect(allGains, 'the all-gains real increment, by hand').toBeCloseTo(8_012, 6)
     expect(allGains, 'a pure character the max did not pick costs less than the charge — "lower" is true').toBeLessThan(
-      workingYearFederalCharge(ordinaryWins, 34_000, 0).tax,
+      workingYearFederalCharge(ordinaryWins, 34_000, 0, 0).tax,
     )
   })
 
   it('REFERENT — pay covers "the tax on your pay and investment income": with no portfolio income the charge is T(0, ss) — here 0 — whatever B and I are', () => {
     // The pay and the investment income carry real tax by themselves (the ordinary reading alone is
     // $13,624 by Table 1), and none of it is portfolio-funded: R3's NEGATIVE, as the row words it.
-    expect(workingYearFederalCharge(floor(), 0, 0).tax).toBe(0)
+    expect(workingYearFederalCharge(floor(), 0, 0, 0).tax).toBe(0)
   })
 })
 

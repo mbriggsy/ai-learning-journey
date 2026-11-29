@@ -161,6 +161,7 @@ export const caseConstantRate: SolverCaseFixture = {
       'r = 0 AND basis == value ⇒ realizedGain ≡ 0 in EVERY year — with r > 0 the unscaled basis makes year-1+ draws realize gains (the boundary the first authoring crossed; the engine caught it)',
       'ages 60–64 < RMD start 75 ⇒ rmd ≡ 0 with rmdEnabled true (the guard is live, the world sits under it)',
       'a LOW-other-income world is deliberately NOT this case — that is the bracket-filling regime of case (ii)',
+      'investment income 0 ⇒ the 3.8% surtax is $0 though MAGI (≈950,000) is far over its line: the stream carries no investment vector (a pension’s shape) and basis == value ⇒ no realized gain (the surtax build’s U3)',
     ],
   },
   seed: 0x5eed1,

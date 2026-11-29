@@ -83,7 +83,12 @@ describe('taxVintageStamp — the controls-surface clock producer', () => {
       // since 1997). NO vintage bump: it prices only a home sale, which no saved plan can hold before schema version 10
       // (landed the same day, with no writer until gap 5's U10 and U11), and the year loop reads it from U9. A bump would
       // fire every saved vault's note on an identical answer. A conscious re-pin.
-      contentDigest: 2_366_336_303,
+      // Re-pinned 2026-11-29 (the surtax build's U3): `niit.value` became { rate, thresholdMfj, thresholdSingle } (the
+      // §1411 lines, $250,000 / $200,000, frozen since 2013) and lost its `status` field, because the engine now prices
+      // the 3.8% surtax. NO vintage bump: no statute moved (§1411 is unchanged since 2013), so this is a METHOD change,
+      // which ENGINE_PRICING_LEDGER row v13 discloses (with SOLVER_CODE_VERSION 15); a TAX_YEAR or legalBasis bump would
+      // tell every vault "the rules changed", a double disclosure (pricingVersion.ts: "do not double-disclose").
+      contentDigest: 2_111_903_506,
     })
   })
 })

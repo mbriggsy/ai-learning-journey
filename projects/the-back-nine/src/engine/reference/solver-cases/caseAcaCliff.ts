@@ -192,6 +192,7 @@ export const caseAcaCliff: SolverCaseFixture = {
       'every equilibrium MAGI sits inside the 12% federal band AND (under-cliff) the flat [3,4) FPL band — guarded in expected(), fail-loud on any vintage move',
       'the conversion years ARE the crossing years (the crossing-year drive: the under candidate re-prices its premium in exactly those years; the over candidate pays full enrolled in exactly those years)',
       'the blind counterfactual is recomputed from the engine’s OWN parallel surfaces (terminal + lifetimeNetPremiumReal) — never a second engine',
+      'investment income 0 (no income stream carries an investment vector, and no draw realizes a gain) ⇒ the 3.8% surtax is $0 whatever the MAGI (the surtax build’s U3)',
     ],
   },
   seed: 0x5eed3,

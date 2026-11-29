@@ -26,6 +26,7 @@ import {
   additionalMedicareTax,
   earningsTestExemptAmounts,
   earningsTestWithholdingRates,
+  niit,
 } from '../index'
 import { isUnsourced, sourced } from '../types'
 
@@ -396,6 +397,20 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     // The frozen lines say so (the consumer deflates them); the wage base says it is wage-indexed.
     expect(additionalMedicareTax.note).toMatch(/FROZEN in nominal dollars/)
     expect(oasdiWageBase.note).toMatch(/WAGE-INDEXED/)
+  })
+
+  it('the 3.8% surtax’s figures are §1411’s own, pinned WHOLE (the surtax build’s U3: the value carries no status field, and a primary read keeps it flag-false)', () => {
+    // Typed from the primary (DND 012), never from the module: 26 U.S.C. §1411(a)(1) "3.8 percent of the lesser of",
+    // §1411(b) "a joint return … $250,000", "in any other case, $200,000" (no indexing clause). Pinned whole, so a stray
+    // field (the old `status`) or a re-typed line reds here.
+    expect(niit.value).toEqual({ rate: 0.038, thresholdMfj: 250_000, thresholdSingle: 200_000 })
+    // Flag-false with a dated primary read: the consumed-constants walk counts every `tax.*` entry in every tax-on run,
+    // so a directional flag would withhold every tax-on household's oracle token (the plan's System-Wide Impact).
+    expect(niit.directionalUntilPinned).toBe(false)
+    expect(niit.citation).toMatch(/§1411\(a\)\(1\)/)
+    expect(niit.citation).toMatch(/read 2026-11-28/)
+    expect(niit.pinTo).toBeDefined()
+    expect(niit.note).toMatch(/FROZEN in nominal dollars/)
   })
 
   it('the earnings-test figures are the primaries’ own, each read 2026-10-21 (FR Doc 2025-19763; 42 U.S.C. §403(f)(3))', () => {

@@ -354,8 +354,8 @@ export const ssProvisionalThresholds = sourced(
  *  LANDMINES: (1) do NOT derive single from MFJ by halving — the 0% single top ($49,450)
  *  IS half MFJ, but the 15% single top ($545,500) is NOT half MFJ ($613,700). (2) On the
  *  first death the survivor flips MFJ→single and the 0% ceiling drops $98,900 → $49,450
- *  (a real lever effect). (3) NIIT (3.8%) is a separate surtax (`niit`), not part of
- *  these edges. (MFS, out of scope, is exactly half MFJ: $49,450 / $306,850.) */
+ *  (a real lever effect). (3) NIIT (3.8%) is a separate surtax (`niit`, priced on its own
+ *  line inside `taxCore.ordinaryPlusCapitalGainsTax`), not part of these edges. (MFS, out of scope, is exactly half MFJ: $49,450 / $306,850.) */
 export const capitalGainsBreakpoints = sourced<CapitalGainsBreakpoints>(
   {
     single: { zeroRateUpTo: 49_450, fifteenRateUpTo: 545_500 },
@@ -398,14 +398,31 @@ export const homeSaleExclusion = sourced(
   },
 )
 
-/** NIIT — OUT but disclosed (neither sequencing nor conversion moves it; it only
- *  blunts a delta, never inverts a ranking). */
+/** The net-investment-income tax (NIIT, IRC §1411; the surtax build, `docs/plans/features/niit-surtax-build-spec.md`,
+ *  KTD1): 3.8% of the SMALLER of the year's net investment income and its MAGI over the filing's line (Form 8960 lines
+ *  12 to 17), never below 0. PRICED since the surtax build's U3, inside `taxCore.ordinaryPlusCapitalGainsTax` through
+ *  its one pricer (`taxCore.netInvestmentIncomeTax`), so every reader of the year's federal tax carries it.
+ *
+ *  What counts as investment income (R1, R2): a taxable draw's realized gain, a home sale's taxed part, a rental's, an
+ *  `other` stream's and an after-tax annuity's taxable part, and a working year's entered investment income on the
+ *  readings that tax it. Retirement-account money (IRA and 401(k) draws, required withdrawals, an inherited IRA's
+ *  withdrawals, a Roth conversion), pay, pensions, alimony and Social Security are never investment income, but each
+ *  raises MAGI where it is taxable — so a conversion or an IRA draw MOVES the surtax whenever the MAGI side is the
+ *  smaller one (the old "neither sequencing nor conversion moves it" was false at the primary).
+ *
+ *  The two lines are FROZEN in nominal dollars (§1411(b) has no indexing clause): the constant stays the statute's
+ *  figure, and the pricer divides it by the engine's one price index for the calendar year (`priceIndex.ts`), the
+ *  frame of the MAGI it is compared with — never here (insight 135; `additionalMedicareTax`'s shape). The 3.8% is a
+ *  rate, never deflated. The engine has no married-filing-separately status, so the $125,000 line is not carried. */
 export const niit = sourced(
-  { rate: 0.038, status: 'OUT-but-disclosed' as const },
+  { rate: 0.038, thresholdMfj: 250_000, thresholdSingle: 200_000 },
   {
-    citation: 'IRC §1411(a)(1) ("a tax equal to 3.8 percent of the lesser of" net investment income or MAGI over the threshold; uscode.house.gov granule currentthrough 119-111, read 2026-09-30) · the OUT-but-disclosed status is the findings §Strand 5 scope ruling (supersession item 1), not an external figure',
+    citation:
+      '26 U.S.C. §1411(a)(1) ("a tax equal to 3.8 percent of the lesser of" net investment income or modified adjusted gross income over the threshold amount) and §1411(b) ("in the case of a taxpayer making a joint return under section 6013 or a surviving spouse … $250,000", "in any other case, $200,000"; no indexing clause), law.cornell.edu, read 2026-11-28 (the surtax plan) and again 2026-11-29 (U3) · IRS Form 8960 (2025) lines 12 to 17 and the Instructions for Form 8960 dated Feb 4, 2026 (the line 14 threshold table), irs.gov f8960.pdf and i8960.pdf, read 2026-11-28',
     directionalUntilPinned: false,
-    note: 'Disclosed adjacent to the delta as a candidate future lever; never silently dropped.',
+    pinTo: '26 U.S.C. §1411; IRS Form 8960 and its instructions',
+    legalBasis: '26 U.S.C. §1411 (P.L. 111-152 §1402, in force since tax year 2013)',
+    note: 'Per RETURN: a joint return (both spouses living, and the year of a death) uses $250,000; a single return (a survivor from the year after the death, or a one-person household) uses $200,000. The engine files no surviving-spouse status (a widow(er) with a dependent child keeps $250,000 for two years under §2(a); gloomy, not modeled). The lines are FROZEN in nominal dollars; the consumer deflates each by the price index for its calendar year, never here. Form 8960 Part II (lines 9a to 11, allocable deductions) is not modeled (it can only lower the tax: gloomy).',
   },
 )
 
@@ -434,7 +451,7 @@ export const inOutRule = sourced(
   {
     citation: 'findings §Strand 5 banner',
     directionalUntilPinned: false,
-    note: 'IN: ordinary brackets, standard deduction, RMDs, SS-taxation, MFJ→single, ACA-PTC (pre-65), IRMAA (post-65), cap-gains/QD stacking, the lever-sensitive §1014/IRD heir-tax adjustment (leave-more), AND state income tax FOR THE PRICED ROSTER {NC, PA, FL} (NC taxes conversions — sequencing/conversion move it; see stateTaxConstants). OUT-but-disclosed: NIIT, and state income tax for every state OUTSIDE the built roster.',
+    note: 'IN: ordinary brackets, standard deduction, RMDs, SS-taxation, MFJ→single, ACA-PTC (pre-65), IRMAA (post-65), cap-gains/QD stacking, the lever-sensitive §1014/IRD heir-tax adjustment (leave-more), the 3.8% NIIT (since the surtax build’s U3: a conversion or an IRA draw raises the MAGI it is measured against, so sequencing/conversion move it; see `niit`), AND state income tax FOR THE PRICED ROSTER {NC, PA, FL} (NC taxes conversions — sequencing/conversion move it; see stateTaxConstants). OUT-but-disclosed: state income tax for every state OUTSIDE the built roster.',
   },
 )
 

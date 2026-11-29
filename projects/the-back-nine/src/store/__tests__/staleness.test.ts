@@ -437,7 +437,7 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
     ['part-b-trend', { partBTrendVintage: 'part-b-trend-2025x' }],
     // THE F1 CORRECTION, pinned as an equal member of the family. `irmaaTopTierFrozenThrough`
     // has no engine reader of its own; the table it DATES (`irmaa`) is read at simulate.ts:1593,
-    // solveAnchor.ts:236-246 and taxOverlay.ts:2204, and consumedConstants.ts:127 consumes the
+    // solveAnchor.ts:236-246 and taxOverlay.ts:2284, and consumedConstants.ts:125 consumes the
     // whole `health.` family on `healthcareEnabled`. Re-bucketing it to the aggregate reds here.
     ['irmaa-freeze', { irmaaTopTierFrozenThrough: hv.irmaaTopTierFrozenThrough + 1 }],
   ] as const)(
@@ -451,7 +451,7 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
       expect(named.rulesMoved).toBe(true)
       // The SWEPT part-b-trend comment claimed "no exposure gate: the trend prices every
       // Medicare-bearing year both routes reach". FALSE: `partBPricingByT` is built only under
-      // `healthcareEnabled && taxEnabled` (taxOverlay.ts:2212-2213). Reverting it to ungated
+      // `healthcareEnabled && taxEnabled` (taxOverlay.ts:2292-2293). Reverting it to ungated
       // reds this arm.
       const silent = deriveStaleness(moved, TODAY, NO_OVERLAY, ANSWERS_FRESH)
       expect(silent.healthcare.movedClocks).toEqual([])
@@ -580,7 +580,7 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
   it('extras-typical: the typical-exposed conjunct is NECESSARY BUT NOT SUFFICIENT — an ABSENT fork field on a run that priced no healthcare funds NO extras, so it must not name itself (U17 §S4)', () => {
     // The exact hole the ruling named: absence satisfies conjunct (c) while the run prices
     // nothing at all (`buildOverlay` resolves the extras vector only on `healthcareOn ||
-    // medicareOnly`; consumedConstants.ts:133 requires `medicareExtrasMonthly` present).
+    // medicareOnly`; consumedConstants.ts:131 requires `medicareExtrasMonthly` present).
     const exposedAbsent = {
       ...s,
       healthcareVintage: { ...hv, medicareExtrasTypicalVintage: 'extras-2024x' },
@@ -1225,16 +1225,20 @@ describe('deriveStaleness — the engine-pricing ledger', () => {
   })
 
   it('an ambiguous day is silent where the row does not REACH the run — the hedge never speaks for a figure the run does not price', () => {
-    // The newest row (v12, the working-year tax floor) declares `tax` — which this fixture prices — but
-    // its row-level `working-years` reach is PROVEN unpriced for it (no working year to clamp), so the
-    // row reaches nothing here and the run hears nothing on that day. (Before v12 this premise read "the
-    // newest row reaches no family this fixture prices" — v11 declared `spending` alone; v12 broke it.)
-    expect(NEWEST.families, 'premise: the newest row declares a family this fixture prices').toContain('tax')
-    expect(NEWEST.families.every((f) => !reaches(NEWEST, f, OVERLAY_NO_HEALTH_FAMILIES, undefined)), 'premise: …and reaches none of them').toBe(true)
-    expect(deriveStaleness(savedOn(NEWEST.sinceEpochDay), TODAY, OVERLAY_NO_HEALTH, ANSWERS_FRESH).pricing).toEqual(QUIET)
-    // Non-vacuity: the SAME run with the reach proven priced hears the nameless line on that day.
-    const reached = deriveStaleness(savedOn(NEWEST.sinceEpochDay), TODAY, withRead(OVERLAY_NO_HEALTH, { workingYearTax: 'priced' }), ANSWERS_FRESH)
-    expect(reached.pricing).toEqual({ namedFamilies: [], hedged: true, reconfirmMedicareSpending: false, moved: true })
+    // v12 (the working-year tax floor) declares `tax` and NC's `stateTax` under the `working-years` reach, which is
+    // PROVEN unpriced for this NC fixture (no working year to clamp). Saved ON v12's day, the run crosses v13 (the 3.8%
+    // surtax, `tax` with no reach), which names "your taxes"; v12's own ambiguous families reach nothing, so no hedge.
+    // (Before v13 this arm read v12 as the newest row and expected silence; v13's reach-less `tax` names the tax line
+    // for every tax-on run, so v12's reach is read through the family it alone carries: NC's state tax.)
+    const V12_ROW = rowV(12)
+    const nc = pricing(OVERLAY_NO_HEALTH, 'NC')
+    expect(V12_ROW.families, 'premise: v12 declares a family this fixture prices').toContain('stateTax')
+    expect(V12_ROW.families.every((f) => !reaches(V12_ROW, f, OVERLAY_NO_HEALTH_FAMILIES, 'NC')), 'premise: …and reaches none of them').toBe(true)
+    const day = V12_ROW.sinceEpochDay
+    expect(deriveStaleness(savedOn(day), TODAY, nc, ANSWERS_FRESH).pricing).toEqual({ namedFamilies: ['tax'], hedged: false, reconfirmMedicareSpending: false, moved: true })
+    // Non-vacuity: the SAME run with the reach proven priced hears the nameless line for the state tax on that day.
+    const reached = deriveStaleness(savedOn(day), TODAY, withRead(nc, { workingYearTax: 'priced' }), ANSWERS_FRESH)
+    expect(reached.pricing).toEqual({ namedFamilies: ['tax'], hedged: true, reconfirmMedicareSpending: false, moved: true })
   })
 
   it('SUPPRESSION: saved ON an earlier ship day that a LATER row crosses for the same family ⇒ that family is named and its hedge is suppressed', () => {
@@ -1249,22 +1253,25 @@ describe('deriveStaleness — the engine-pricing ledger', () => {
     expect(report.pricing.hedged).toBe(expectedHedged(day, MEDICARE_ONLY_FAMILIES))
   })
 
-  it('…and the suppression is PER FAMILY: an ambiguous tax day still hedges while Medicare, crossed later, is named', () => {
-    // v6 (2026-09-25) is the newest tax row that REACHES this all-retired run; later rows cross Medicare,
-    // (v11) spending, and (v12) tax again — but v12's `working-years` reach is proven unpriced here.
-    // (Before v12 this premise read "no later tax row"; v12 is one, so the premise is stated as reach.)
+  it('…and the suppression is PER FAMILY: an ambiguous state-tax day still hedges while Medicare and tax, crossed later, are named', () => {
+    // v6 (2026-09-25) is the newest NC state-tax row that REACHES this all-retired NC run; later rows cross Medicare
+    // (v7–v10), and tax again (v13, the 3.8% surtax, no reach) — while v12's state tax sits under the `working-years`
+    // reach, proven unpriced here. So on v6's day the state tax is ambiguous and named by no later row: it hedges.
+    // (Before v13 this arm used the tax family, ambiguous on v6's day; v13 now names tax for every tax-on run.)
     const day = rowV(6).sinceEpochDay
-    expect(REPRICE.some((r) => r.sinceEpochDay > day && r.families.includes('tax')), 'premise: a later tax row exists (v12)').toBe(true)
+    const nc = pricing(MEDICARE_ONLY, 'NC')
+    expect(REPRICE.some((r) => r.sinceEpochDay > day && r.families.includes('stateTax')), 'premise: a later state-tax row exists (v12)').toBe(true)
     expect(
-      REPRICE.some((r) => r.sinceEpochDay > day && reaches(r, 'tax', MEDICARE_ONLY_FAMILIES, undefined)),
-      'premise: …but no later tax row REACHES this fixture',
+      REPRICE.some((r) => r.sinceEpochDay > day && reaches(r, 'stateTax', MEDICARE_ONLY_FAMILIES, 'NC')),
+      'premise: …but no later state-tax row REACHES this fixture',
     ).toBe(false)
-    const report = deriveStaleness(savedOn(day), TODAY, MEDICARE_ONLY, ANSWERS_FRESH)
-    expect(report.pricing.namedFamilies).toEqual(expectedNamed(day, MEDICARE_ONLY_FAMILIES))
-    expect(report.pricing.namedFamilies).not.toContain('tax')
+    const report = deriveStaleness(savedOn(day), TODAY, nc, ANSWERS_FRESH)
+    expect(report.pricing.namedFamilies).toEqual(expectedNamed(day, MEDICARE_ONLY_FAMILIES, 'NC'))
+    expect(report.pricing.namedFamilies).not.toContain('stateTax')
     expect(report.pricing.namedFamilies).toContain('medicare')
-    expect(report.pricing.hedged, 'tax is ambiguous and not named elsewhere').toBe(true)
-    expect(report.pricing.hedged).toBe(expectedHedged(day, MEDICARE_ONLY_FAMILIES))
+    expect(report.pricing.namedFamilies).toContain('tax')
+    expect(report.pricing.hedged, 'the state tax is ambiguous and not named elsewhere').toBe(true)
+    expect(report.pricing.hedged).toBe(expectedHedged(day, MEDICARE_ONLY_FAMILIES, 'NC'))
   })
 
   it('every ship day and every day-before, for every hand-stated fixture: named and hedged match the ledger filter exactly', () => {
@@ -1379,19 +1386,23 @@ describe('deriveStaleness — the engine-pricing ledger', () => {
   // its run can reach a §7-clamped working year with a portfolio income channel. The reader narrows each
   // family's read by the reach read — `'unpriced'` beats `'unknown'` beats `'priced'`.
   const V12 = rowV(12)
-  /** Saved the day before v12 shipped (and long after v11): v12 is the ONLY row this save crosses. */
+  const V13 = rowV(13)
+  /** Saved the day before v12 shipped (and long after v11): it crosses v12 and v13 (the 3.8% surtax, 2026-11-29). v13
+   *  declares `tax` alone with no reach, so it names "your taxes" for every tax-on run; v12's reach is read through the
+   *  family it alone carries — NC's state tax — and through the tax family wherever v13 cannot name it. */
   const ONLY_V12 = V12.sinceEpochDay - 1
 
-  it('premise: v12 is the working-year floor row, and a save the day before it crosses no other row', () => {
+  it('premise: v12 is the working-year floor row, and a save the day before it crosses v12 and v13 only (v13: tax alone, no reach, no state)', () => {
     expect({ families: V12.families, states: V12.states, reach: V12.reach }).toEqual({
       families: ['tax', 'stateTax'],
       states: ['NC'],
       reach: 'working-years',
     })
-    expect(ENGINE_PRICING_LEDGER.filter((r) => crosses(ONLY_V12, r) || r.sinceEpochDay === ONLY_V12).map((r) => r.version)).toEqual([12])
+    expect({ families: V13.families, states: V13.states, reach: V13.reach }).toEqual({ families: ['tax'], states: undefined, reach: undefined })
+    expect(ENGINE_PRICING_LEDGER.filter((r) => crosses(ONLY_V12, r) || r.sinceEpochDay === ONLY_V12).map((r) => r.version)).toEqual([12, 13])
   })
 
-  it('a REACHED date-route run crossing v12 hears "your taxes" — and "your state tax" in NC; the SAME run with the reach proven unpriced hears NOTHING, NC included', () => {
+  it('a REACHED date-route run crossing v12 hears "your taxes" — and "your state tax" in NC; the SAME run with the reach proven unpriced never hears the state tax, NC included (its tax line is v13’s)', () => {
     expect(deriveStaleness(savedOn(ONLY_V12), TODAY, ACA_PRICED, ANSWERS_FRESH).pricing).toEqual({ namedFamilies: ['tax'], hedged: false, reconfirmMedicareSpending: false, moved: true })
     expect(deriveStaleness(savedOn(ONLY_V12), TODAY, pricing(ACA_PRICED, 'NC'), ANSWERS_FRESH).pricing.namedFamilies).toEqual(['tax', 'stateTax'])
     // PA and FL never hear the state line (v12's states are NC only) — the tax line still speaks.
@@ -1399,40 +1410,63 @@ describe('deriveStaleness — the engine-pricing ledger', () => {
       expect(deriveStaleness(savedOn(ONLY_V12), TODAY, pricing(ACA_PRICED, state), ANSWERS_FRESH).pricing.namedFamilies, state).toEqual(['tax'])
     }
     for (const state of [undefined, 'NC', 'PA', 'FL'] as const) {
-      expect(deriveStaleness(savedOn(ONLY_V12), TODAY, pricing(ACA_UNREACHED, state), ANSWERS_FRESH).pricing, `unreached ${String(state)}`).toEqual(QUIET)
+      expect(deriveStaleness(savedOn(ONLY_V12), TODAY, pricing(ACA_UNREACHED, state), ANSWERS_FRESH).pricing, `unreached ${String(state)}`).toEqual({
+        namedFamilies: ['tax'],
+        hedged: false,
+        reconfirmMedicareSpending: false,
+        moved: true,
+      })
     }
   })
 
-  it('the reach gates EVERY family on the row: a RETIRED run crossing v12 — NC-priced or not — gets no v12 line', () => {
+  it('the reach gates EVERY family on the row: a RETIRED run crossing v12 — NC-priced or not — gets no v12 line (no state-tax line in NC; its tax line is v13’s)', () => {
     for (const state of [undefined, 'NC'] as const) {
       const report = deriveStaleness(savedOn(ONLY_V12), TODAY, pricing(MEDICARE_ONLY, state), ANSWERS_FRESH)
-      expect(report.pricing, String(state)).toEqual(QUIET)
-      expect(report.anyStale, String(state)).toBe(false)
+      expect(report.pricing, String(state)).toEqual({ namedFamilies: ['tax'], hedged: false, reconfirmMedicareSpending: false, moved: true })
+      expect(report.pricing.namedFamilies, String(state)).toEqual(expectedNamed(ONLY_V12, MEDICARE_ONLY_FAMILIES, state))
     }
   })
 
-  it('THE COMBINE LAW, every pair: `unpriced` on EITHER axis is silent, else `unknown` on either is the nameless hedge, else named — the tax family read (overlayBuilt) × the reach read', () => {
+  it('THE COMBINE LAW, every pair: `unpriced` on EITHER axis is silent, else `unknown` on either is the nameless hedge, else named — v12’s own family (NC’s state tax: NC priced, PA unpriced, no state with the overlay unknown) × the reach read', () => {
+    // v13 crosses too, naming tax wherever the overlay is priced (and hedging where it is unknown), so the law is read
+    // on the state tax, the family v12 alone carries.
     const reads = ['priced', 'unpriced', 'unknown'] as const
+    const familyExposure = {
+      priced: pricing(OVERLAY_NO_HEALTH, 'NC'),
+      unpriced: pricing(OVERLAY_NO_HEALTH, 'PA'),
+      unknown: withRead(pricing(OVERLAY_NO_HEALTH, undefined), { overlayBuilt: 'unknown' }),
+    } as const
     let cells = 0
     for (const family of reads) {
       for (const reach of reads) {
-        const exposure = withRead(OVERLAY_NO_HEALTH, { overlayBuilt: family, workingYearTax: reach })
+        const exposure = withRead(familyExposure[family], { workingYearTax: reach })
         const p = deriveStaleness(savedOn(ONLY_V12), TODAY, exposure, ANSWERS_FRESH).pricing
         const at = `family ${family} × reach ${reach}`
-        if (family === 'unpriced' || reach === 'unpriced') expect(p, at).toEqual(QUIET)
-        else if (family === 'unknown' || reach === 'unknown') {
-          expect(p, at).toEqual({ namedFamilies: [], hedged: true, reconfirmMedicareSpending: false, moved: true })
-        } else expect(p, at).toEqual({ namedFamilies: ['tax'], hedged: false, reconfirmMedicareSpending: false, moved: true })
+        // v13's own contribution: the tax line named where the overlay is priced, the hedge where it is unknown.
+        const v13Named = family === 'unknown' ? [] : ['tax']
+        const v13Hedged = family === 'unknown'
+        if (family === 'unpriced' || reach === 'unpriced') {
+          expect(p.namedFamilies, at).toEqual(v13Named)
+          expect(p.hedged, at).toBe(v13Hedged)
+        } else if (family === 'unknown' || reach === 'unknown') {
+          expect(p.namedFamilies, at).toEqual(v13Named)
+          expect(p.hedged, at).toBe(true)
+        } else expect(p, at).toEqual({ namedFamilies: ['tax', 'stateTax'], hedged: false, reconfirmMedicareSpending: false, moved: true })
         cells += 1
       }
     }
     expect(cells).toBe(9)
   })
 
-  it('the ship-day rules hold under the reach: an UNREACHED vault saved ON v12’s day is silent; a REACHED one is spoken namelessly', () => {
-    expect(deriveStaleness(savedOn(V12.sinceEpochDay), TODAY, ACA_UNREACHED, ANSWERS_FRESH).pricing).toEqual(QUIET)
-    expect(deriveStaleness(savedOn(V12.sinceEpochDay), TODAY, ACA_PRICED, ANSWERS_FRESH).pricing).toEqual({
-      namedFamilies: [],
+  it('the ship-day rules hold under the reach: an UNREACHED NC vault saved ON v12’s day hears only v13’s tax line; a REACHED one adds the nameless line (its state tax)', () => {
+    expect(deriveStaleness(savedOn(V12.sinceEpochDay), TODAY, pricing(ACA_UNREACHED, 'NC'), ANSWERS_FRESH).pricing).toEqual({
+      namedFamilies: ['tax'],
+      hedged: false,
+      reconfirmMedicareSpending: false,
+      moved: true,
+    })
+    expect(deriveStaleness(savedOn(V12.sinceEpochDay), TODAY, pricing(ACA_PRICED, 'NC'), ANSWERS_FRESH).pricing).toEqual({
+      namedFamilies: ['tax'],
       hedged: true,
       reconfirmMedicareSpending: false,
       moved: true,

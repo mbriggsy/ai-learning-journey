@@ -17,6 +17,7 @@ import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { verdictReadingText } from '../../../verdictSentence'
 import type { KeptEdit, KeptWriteOutcome } from '../planListView'
+import type { BalancesYear } from '../../../resultSave'
 
 /**
  * The plan list and kept what-ifs through the real shell over the app's real store (plan 6, RC5's test scenarios): two
@@ -96,6 +97,8 @@ function Room(props: {
   readonly readOnly?: boolean
   readonly onWriteKept?: (edit: KeptEdit, keep?: string) => Promise<KeptWriteOutcome>
   readonly onWhatIfHeld?: (held: boolean) => void
+  /** IntakeApp's `balancesYearFor` (absent: the draft's own reading, its first year on an unsaved draft). */
+  readonly balancesYear?: BalancesYear
 }) {
   const snap = useSyncExternalStore(appModel.subscribe, appModel.getSnapshot)
   const table = heldLane()
@@ -103,6 +106,7 @@ function Room(props: {
   return (
     <RoutedShell
       initialRoute={PAGES.probability}
+      {...(props.balancesYear !== undefined ? { balancesYear: props.balancesYear } : {})}
       save={props.save}
       snapshot={{ ...snap, answer: props.answer }}
       model={appModel}
@@ -117,7 +121,7 @@ function Room(props: {
   )
 }
 
-function mount(opts: { readonly kept?: readonly KeptWhatIfV6[]; readonly save?: ResultSaveProp; readonly readOnly?: boolean; readonly onWriteKept?: (edit: KeptEdit, keep?: string) => Promise<KeptWriteOutcome>; readonly onWhatIfHeld?: (held: boolean) => void; readonly base?: ScenarioDraft } = {}) {
+function mount(opts: { readonly kept?: readonly KeptWhatIfV6[]; readonly save?: ResultSaveProp; readonly readOnly?: boolean; readonly onWriteKept?: (edit: KeptEdit, keep?: string) => Promise<KeptWriteOutcome>; readonly onWhatIfHeld?: (held: boolean) => void; readonly base?: ScenarioDraft; readonly balancesYear?: BalancesYear } = {}) {
   const draft: ScenarioDraft = { ...(opts.base ?? DEV_SEEDS.retired), seed: SEED, keptWhatIfs: opts.kept ?? KEPT }
   act(() => appModel.update(() => draft))
   const left = slotLanes()
@@ -131,6 +135,7 @@ function mount(opts: { readonly kept?: readonly KeptWhatIfV6[]; readonly save?: 
       {...(opts.readOnly !== undefined ? { readOnly: opts.readOnly } : {})}
       {...(opts.onWriteKept !== undefined ? { onWriteKept: opts.onWriteKept } : {})}
       {...(opts.onWhatIfHeld !== undefined ? { onWhatIfHeld: opts.onWhatIfHeld } : {})}
+      {...(opts.balancesYear !== undefined ? { balancesYear: opts.balancesYear } : {})}
     />,
   )
   return { left, right }
@@ -172,6 +177,38 @@ describe('the two-up: any two, one per picker, each side on its own slot', () =>
     // Neither picker offers what the other side shows.
     await user.click(screen.getByRole('combobox', { name: copy.probabilityComparedLabel }))
     expect(screen.queryByRole('option', { name: 'Spend a lot less' }), 'the right picker leaves out the left side’s kept what-if').toBeNull()
+  })
+
+  describe('a kept one-time move (the one-time what-if build’s whole-file review, round 1)', () => {
+    const gift = (year: number) => ({ id: 'gift-estate', kind: 'gift', name: 'Aunt Jo’s estate', year, amountReal: 250_000 }) as const
+    const keptMove = (name: string, year: number): KeptWhatIfV6 => ({ id: 'kept-move', name, levers: [{ kind: 'one-time-inflow', itemId: 'gift-estate', op: 'move', year }] })
+
+    it('the right side refuses it on the balances’ year the Shell hands it, and runs it on the plan’s own', async () => {
+      const user = userEvent.setup()
+      const base = { ...DEV_SEEDS.retired, oneTimeInflows: [gift(2030)] }
+      // Balances as of 2028: a move to 2027 may count money already in them.
+      const late = mount({ base, kept: [keptMove('Gift in 2027', 2027)], balancesYear: { year: 2028, enteredNow: false } })
+      await pick(user, copy.probabilityComparedLabel, 'Gift in 2027')
+      expect(late.right.many.request, 'nothing is run').not.toHaveBeenCalled()
+      expect(document.querySelector('[data-half="compared"] [data-half-status]')!.textContent).toBe(slots.workbenchRailRefusedOneTimeInBalances('Aunt Jo’s estate', 2027, 2028))
+      cleanup()
+      // The draft's own reading (an unsaved draft: its first year, 2026): the same move runs.
+      const early = mount({ base, kept: [keptMove('Gift in 2027', 2027)] })
+      await pick(user, copy.probabilityComparedLabel, 'Gift in 2027')
+      expect(early.right.many.request).toHaveBeenCalledTimes(1)
+    })
+
+    it('reopened on a row whose move is shut (a gift dated in the balances’ year), the held year shows as text, never a box offering years the arm refuses', async () => {
+      const user = userEvent.setup()
+      mount({ base: { ...DEV_SEEDS.retired, oneTimeInflows: [gift(2026)] }, kept: [keptMove('Gift in 2030', 2030)] })
+      await pick(user, copy.probabilityPickerLabel, 'Gift in 2030')
+      expect(document.querySelector('[data-half="alternative"] [data-half-status]')!.textContent).toBe(slots.workbenchRailRefusedOneTimeUnsettledGift('Aunt Jo’s estate', 2026, 2026))
+      fireEvent.click(screen.getByRole('button', { name: copy.trayHandle }))
+      const tray = document.getElementById('b9-action-items') as HTMLElement
+      const yearRow = tray.querySelector('[data-tray-row="one-time-inflow:gift-estate:year"]') as HTMLElement
+      expect(yearRow).toHaveTextContent('2030')
+      expect(within(tray).queryByLabelText(slots.trayOneTimeYearOf('Aunt Jo’s estate')), 'no year box').toBeNull()
+    })
   })
 
   it('a kept what-if whose account is gone says so and runs nothing (insight 102)', async () => {

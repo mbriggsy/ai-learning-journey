@@ -1270,8 +1270,12 @@ chair; chair from a digest script, never the raw result, and expect the window t
   `useSlotRun` host, the plan-meta `whatIfRunFor`, the tray, `trayApply` and `applyState`. A new caller passes that same
   year, never today's year or the draft's `savedAt` (insight 193's two wrong clocks), and a slot whose bundle can hold a
   one-time lever keys its run through `whatIfBundleKey` (`src/ui/workbench/whatIfRun.ts`), so a save that moves the year
-  re-asks the run. The tray's offers read the arm's own rule (`oneTimeShut` in `src/intake/whatIf.ts`), never a re-typed
-  compare.
+  re-asks the run. That key also carries the committed answer's one-time list (the whole-file review, b9-11): an
+  Income-page answer that leaves the plan's built inputs unchanged (a second main-home sale within two years of the first
+  is taxed either way) settles under the SAME answer key (`memoryModel.ts`'s same-input settle), so a key without the list
+  kept a reading the arm now refuses on screen as current. A new lever whose arm reads a draft field the plan's own run
+  may not read takes a `true` row in `READS_BEYOND_ANSWER_KEY`. The tray's offers read the arm's own rule (`oneTimeShut`
+  in `src/intake/whatIf.ts`), never a re-typed compare.
 - **(b9-2, 11-28) Since gap 5's U1 (`4b59f034`) the codec refuses a one-time item's `heirIndex` / `leftTo` on a one-person plan**, as it refuses an inherited IRA's `leftTo` there: a writer that carries them onto a plan with one person fails the save's codec round trip. Write them only while `people.length > 1` (gap 3's spread in `src/intake/inheritedIra.ts`).
 - **(2026-09-27, b9-11)** a fixture or dev plant saved at the WALL CLOCK's today sits on the ledger's ambiguous ship day whenever a row lands — it reds CI on exactly that day and greens the next; stamp "saved by this build" at `FIRST_UNAMBIGUOUS_SAVE_DAY` (every existing fixture and plant already does); a date-derived pin (`?vault=stale`'s note count) is DERIVED from the ledger in both its unit arm and its fit arm, never hand-typed
 

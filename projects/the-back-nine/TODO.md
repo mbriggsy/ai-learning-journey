@@ -462,7 +462,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    (`copy.ts:1167`, `:1172, :1224, :1178, :1186, :1188` — selected by `composeRothOmissionsNote`'s 2×3 matrix, whose
    ACA-priced arm already AFFIRMS the subsidy is counted, so a trend sentence must reconcile with that
    affirmation, not append to it) + the two health-control siblings (`copy.ts:1309`, `:1315`), which CANNOT take it
-   (gated on `statePriced` alone — `copy.ts:1301-1303`). Unfiled: `shadowRateHeadroom` (`copy.ts:5299`)
+   (gated on `statePriced` alone — `copy.ts:1301-1303`). Unfiled: `shadowRateHeadroom` (`copy.ts:5300`)
    quotes cliff headroom against an SLCSP that never trends — the headroom figure inherits the held-price
    optimism; and there is NO ACA cost-trend constant at all (`health.ts` carries only `medicareCostTrend`)
    — ACA premiums are the one health channel with no trend, no clause AND no disclosure, in the
@@ -715,7 +715,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     copy" and both nearest register entries — *The aged surface — every 2026 plan changes wording on 2027-01-01, unreviewed* and *Unscored Caddie tape rows plus the four aged-surface tone calls due before 2027-01-01* — are owned **briggsy**; neither is a copy fix; the "three arms with
     corrected costs" existed NOWHERE — they are now written, with sizes, under the register's "The aged
     surface" entry. A shipped copy defect on the SAME cohort WAS pilot and is FIXED (2026-09-04: the singular arm ships at
-    `copy.ts:5206-5208` under the NUMBER AGREEMENT post-mortem at `copy.ts:5192`, covered by `copyGuard.test.ts:1139`):
+    `copy.ts:5207-5209` under the NUMBER AGREEMENT post-mortem at `copy.ts:5193`, covered by `copyGuard.test.ts:1139`):
     `rothPlanRanked` hardcoded the plural "Those years are counted from…" after a correctly-singular "for 1 year" —
     live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:278-279`) — and no test
     covered `years: 1, passed: true`. (b) THE LADDER is register `L` · **pilot**, and the v2→v3 ALGORITHM IS
@@ -816,7 +816,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     page and the codified G.S. page both still show the struck "after 2025 — 3.99%", so they read as
     CONTRADICTING the pinned record until they recompile — **session law wins, do not "correct" the
     engine table back to a flat 3.99%.** Comment-only; typecheck · lint · 3289 tests · state-tax gate
-    all green. (`copy.ts:5679` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
+    all green. (`copy.ts:5680` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
     ⚑ **The CVD half of this cluster is PARKED, not owed — do not re-propose it.** The filed gap ("the CVD
     crops prove PRESENCE only") is real, and a `verify:cvd` pixel-regression gate was designed for it on
     2026-08-02. **Briggsy declined it on the only authority that can:** *"I'm pretty color blind and I think
@@ -906,6 +906,10 @@ line keeps the facts `/distill` needs; its source line is in this file as it sto
 
 - *Extend 169* (b9-10, U5's walk, `d89363fd`): five cold seats, two at blocker, filed Probability's what-if bar as drawn at the plan's height (~$635k as tall as ~$1.2mm); a live browser with motion on drew it right (57 px against 111 px). The Caddie harness pins the page clock, which freezes a Highcharts redraw at its first frame, so a chart given new data keeps its old shape under new labels; `emulateMedia({ reducedMotion })` switched on after the chart was built changed nothing. A pixels-against-figures finding from a pinned-clock capture is settled in a live browser before it counts, and reduced motion goes on before the first navigation (the walk now does).
 - *Extend 168* (b9-9, U4's look, `826cbed3`): the one-time row's four-line note sat under its picker, so the year box it explained was pushed four lines away and a refused year's words sat above the box that held them; the fit arm passed at all three sizes (nothing broke or overflowed). The eye at 1440 found it. Lesson: a row with a sub-row puts its lines on the item's LAST row, under the box they explain.
+- *New* (b9-11, the one-time what-if build's whole-file review, round 1): a what-if slot keyed its run on the answer's key (`kind:tier:inputKey`, the BUILT inputs) plus the bundle, but the one-time arm reads draft fields the plan's own run may not (a second sale answered as the main home within two years of the first is taxed either way, so the built inputs don't move). The store's same-input settle swaps `answer.draft` under the same key, the slot never re-asks, and a reading the arm now refuses (R13) stays on screen as current, the rosy copy (probed: the stale copy excludes the big gain, the honest one the small). Fixed by keying a one-time bundle on the committed answer's one-time list (`READS_BEYOND_ANSWER_KEY`). Lesson: a derived run's key covers every input its own writer reads, not the inputs the parent run reads; where the parent settles on "same built inputs", list what the child reads beyond them.
+- *Extend 101* (b9-11, the same review, the money adversary): the in-balances words told the household "To plan on it in 2027, change its year on the Income page" on balances as of 2028; the drawer asks whether the money came only at the save year (`asksArrivedBySave`), so 2027 there saves with no question and counts twice. The clause "which asks whether it has come in" was already gated to the balances' year, but the instruction before it was not. Lesson: a remedy that sends the household to another page is checked against what that page does on THAT branch, the instruction as well as its reassurance.
+- *Extend 081* (b9-11, the same review; found by four of seven lenses): the arm treats a kept move to the item's own year as no change, but the row's note ("likely low for a later sale") and Apply's line ("Applying moves … to 2031") read only the lever, so a no-change move read as a real one. Fixed by one exported predicate (`oneTimeLeverChanges`) read by the arm, the notes and Apply's line. Lesson: "does this change anything" is a rule too; every surface that describes a change reads the primitive's, not just its "is it allowed".
+- *Extend DND 012's law* (b9-11, the same review, the testing lens): stop condition 1 (a what-if's inputs equal the plan's with the item re-dated by hand) was tested for a gift only, and its expected draft was built with the arm's own `{ ...item, year }`; a moved sale's kept amount ×1.3 and a moved gift losing its heir both passed all 662 lever tests. Fixed by building the expected draft through the Income page's own writers (`buildSale`, `buildOneTime`). Lesson: "by hand" in an equality oracle means through the page's writer, never the code under test's own spread.
 
 ## Driving the app
 

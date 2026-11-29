@@ -865,6 +865,26 @@ describe('one-time money (the one-time what-if plan’s U4)', () => {
     await l.settleWhatIf()
     expect(leftBusy()).toBe(false)
   })
+
+  it('an Income-page answer under the same answer key re-asks: a second main-home sale settled in under the shown move turns the reading into R13’s refusal (the review’s round 1)', async () => {
+    const user = userEvent.setup()
+    const l = openTray(homesale)
+    await pick(user, copy.trayOneTimeOther)
+    await within(tray()).findByLabelText(yearLabel)
+    typeIn(yearLabel, '2034')
+    fireEvent.click(refresh())
+    await l.settleWhatIf()
+    expect(leftCount(), '[test setup] the move’s reading is shown').not.toBeNull()
+    // The store's same-input settle: the plan's built inputs did not move (a second main-home sale within two years of
+    // the first is taxed either way), so the answer keeps its key and only its draft changes.
+    const condo = { id: 'sale-condo', kind: 'homeSale', name: 'The condo', year: 2031, amountReal: 50_000, soldForReal: 300_000, paidDollars: 250_000, mainHome: true } as const
+    const settled = { ...(l.answer as object), draft: { ...(l.answer as { draft: ScenarioDraft }).draft, oneTimeInflows: [...homesale.oneTimeInflows!, condo] } } as unknown as ModelAnswer
+    l.view.rerender(<Room answer={settled} tableLanes={l.tableLanes} whatIfLanes={l.whatIfLanes} />)
+    const alt = () => document.querySelector('[data-half="alternative"]') as HTMLElement
+    await waitFor(() => expect(alt()).toHaveTextContent(slots.workbenchRailRefusedOneTimeMainHomes('Selling the house', 'The condo')))
+    expect(leftCount(), 'the old reading never stays on screen for a move the arm now refuses').toBeNull()
+    expect(l.many.request, 'refused before any run').toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('the stop row’s refusal goes with its value (gap 3’s review, round 2)', () => {

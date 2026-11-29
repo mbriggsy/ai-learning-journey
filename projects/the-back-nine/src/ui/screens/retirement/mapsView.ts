@@ -49,7 +49,7 @@
 import type { LedgerYearRow } from '@shared/model'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import { copy, slots } from '../../copy'
-import { ONE_TIME_WORDS, oneTimeItemName, oneTimeMixOf, type TableMeta, type TableView } from '../../workbench/tableRun'
+import { ONE_TIME_WORDS, oneTimeItemName, oneTimeMixOf, oneTimeWords, type TableMeta, type TableView } from '../../workbench/tableRun'
 import { formatTableDollars, inheritedYearNotes, payCheckNotes, rowNotesAt, tableFigure, type TableFigure } from '../../workbench/yearTableChrome'
 
 export type MapsChoice = 'flow' | 'breakdown'
@@ -233,7 +233,7 @@ function outSpecs(meta: TableMeta): LeafSpec[] {
     ...meta.inherited.map((inh, k): LeafSpec => ({ id: `inherited-${k}-moved`, name: slots.cashFlowsInheritedMoved(inh.label), group: 'saving', read: (r) => r.inherited?.[k]?.movedToTaxable })),
     // The year's inheritances and gifts, landed in taxable at its end (gap 5's U5): the Summary's Planned saving drill
     // prints it under the same id.
-    { id: 'one-time-kept', name: ONE_TIME_WORDS[oneTimeMixOf((meta.oneTime ?? []).map((i) => i.kind)) ?? 'gift'].kept, group: 'saving', read: (r) => r.oneTimeIn, entered: () => true },
+    { id: 'one-time-kept', name: oneTimeWords(meta).kept, group: 'saving', read: (r) => r.oneTimeIn, entered: () => true },
     { id: 'not-kept', name: copy.cashFlowsColNotKept, group: 'not-kept', read: (r) => r.incomeNotKept },
   ]
 }

@@ -79,9 +79,10 @@ export function useSlotRun({
 }): SlotRun {
   const [slot] = useState(() => createWhatIfSlot(lanes))
   const slotSnapshot = useSyncExternalStore(slot.subscribe, slot.getSnapshot)
-  // The run's bundle key (`whatIfBundleKey`): the bundle's identity, plus the balances' year where a lever reads it, so a
-  // save that moves the year re-asks such a bundle and its old reading never shows as current.
-  const runKey = whatIfBundleKey(shown, balancesYear)
+  // The run's bundle key (`whatIfBundleKey`): the bundle's identity, plus the balances' year and the committed answer's
+  // one-time list where a lever reads them, so a save that moves the year, or an Income-page answer that leaves the
+  // answer's key where it was, re-asks such a bundle and its old reading never shows as current.
+  const runKey = whatIfBundleKey(shown, balancesYear, snapshot.answer)
   const aKey = answerKeyOf(snapshot.answer)
   const seed = snapshot.draft.seed
   // One ask per committed answer and shown bundle. An empty bundle is the plan itself: nothing to run. A bundle put
@@ -90,7 +91,8 @@ export function useSlotRun({
   useEffect(() => {
     if (shown.length > 0) slot.ask(snapshot.answer, seed, { bundle: shown, balancesYear })
     // Keyed on the answer's key, the seed and the run's bundle key: `snapshot.answer`, `shown` and `balancesYear` are
-    // that key's values (the year moves the key only where a lever reads it, and no other lever's run reads it).
+    // that key's values (the year and the answer's one-time list move the key only where a lever reads them, and no other
+    // lever's run reads them).
   }, [aKey, seed, runKey, slot])
   const view = shown.length > 0 && slotSnapshot.run.bundleKey === runKey ? whatIfSlotView(slotSnapshot) : null
   // The newest figure this side showed under its tag (derived during render: the plan's own for an empty bundle, or the

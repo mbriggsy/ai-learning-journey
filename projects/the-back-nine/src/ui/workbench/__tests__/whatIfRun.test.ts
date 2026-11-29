@@ -40,6 +40,8 @@ import {
   workingYearLeftOverLive,
 } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
+import { homeSaleFormFrom, oneTimeInflowFormFrom } from '@intake/oneTimeInflow'
+import { buildOneTime, buildSale, oneTimeContext } from '../../screens/profile/drawers/oneTimeFields'
 import { simulate } from '@engine/simulate'
 import { writeWorkingYearLeftOver } from '@intake/workingYearLeftOver'
 import { canonicalIdentityToken } from '@shared/model'
@@ -261,6 +263,32 @@ describe('whatIfRunFor — each lever kind moves only its own fields of the comp
     expect(runFor([early], BALANCES_YEAR + 2)).toMatchObject({ kind: 'refused', refusal: { kind: 'one-time-year-in-balances', year: BALANCES_YEAR + 1, balancesYear: BALANCES_YEAR + 2 } })
   })
 
+  it('stop condition 1, against the Income page’s own writers: a moved home sale and a moved gift left to an heir compile exactly as the item re-dated in its drawer (the review’s round 1; never the arm’s own spread, DND 012)', () => {
+    // The home sale on `homesale` (spine), moved 2030 → 2034, against `buildSale` over its own form with the year changed.
+    const hs = DEV_SEEDS.homesale
+    const sale = hs.oneTimeInflows![0]!
+    if (sale.kind !== 'homeSale') throw new Error('[test setup] homesale carries no sale')
+    const copy = applyBundle(hs, [{ kind: 'one-time-inflow', itemId: sale.id, op: 'move', year: 2034 }], BALANCES_YEAR)
+    const byPage = buildSale(hs, 0, { ...homeSaleFormFrom(sale), year: 2034 }, oneTimeContext(hs, undefined), sale.id)
+    if (!copy.ok || !byPage.ok) throw new Error('[test setup] the move or the drawer refused')
+    expect(canonicalIdentityToken(buildSpineParams(copy.draft))).toBe(canonicalIdentityToken(buildSpineParams(byPage.draft)))
+    // Not vacuous: the sale's own compiled figures move with its year.
+    expect(canonicalIdentityToken(buildSpineParams(copy.draft))).not.toBe(canonicalIdentityToken(buildSpineParams(hs)))
+    // A couple's gift left to one of them with someone else named (the heir rule), moved 2030 → 2034, against `buildOneTime`.
+    const di = DEV_SEEDS.dateinherit
+    const g0 = di.oneTimeInflows![0]!
+    if (g0.kind !== 'gift') throw new Error('[test setup] dateinherit carries no gift')
+    const heirGift = { ...g0, heirIndex: 0, leftTo: 'someone-else' } as const
+    const withHeir: ScenarioDraft = { ...di, oneTimeInflows: [heirGift] }
+    const gCopy = applyBundle(withHeir, [{ kind: 'one-time-inflow', itemId: g0.id, op: 'move', year: 2034 }], BALANCES_YEAR)
+    const ctx = oneTimeContext(withHeir, undefined)
+    const seed = oneTimeInflowFormFrom(heirGift, ctx.couple)
+    const gPage = buildOneTime(withHeir, 0, seed, { ...seed, year: 2034 }, ctx, g0.id)
+    if (!gCopy.ok || !gPage.ok) throw new Error('[test setup] the gift move or the drawer refused')
+    expect(canonicalIdentityToken(buildDateInput(gCopy.draft))).toBe(canonicalIdentityToken(buildDateInput(gPage.draft)))
+    expect(gCopy.draft.oneTimeInflows![0]).toMatchObject({ heirIndex: 0, leftTo: 'someone-else', year: 2034 })
+  })
+
   it('leaving out the first of two items: the copy run’s meta names only the second, and its rows’ first per-item figure is the second item’s money (the one-time what-if plan’s U4)', () => {
     const base = DEV_SEEDS.dateinherit
     const first = base.oneTimeInflows![0]!
@@ -422,7 +450,8 @@ describe('whatIfRunFor — keys and waiting states', () => {
     expect(whatIfRunFor(answer, SEED, [x], BALANCES_YEAR).key).toBe(whatIfRunFor(answer, SEED, [x], BALANCES_YEAR).key)
   })
 
-  it('the bundle key: a bundle with no kind that reads the clock keys exactly as its identity token, whatever the balances’ year; one holding a one-time lever keys once per year', () => {
+  it('the bundle key: a bundle with no kind that reads the clock keys exactly as its identity token, whatever the balances’ year and the answer; one holding a one-time lever keys once per year and per one-time list', () => {
+    const answer = dated(dip, 5)
     // One lever of every kind (exhaustive: a kind added later fails to compile here until it has a sample).
     const sample: { readonly [K in WhatIfLeverKind]: Extract<WhatIfLeverV6, { readonly kind: K }> } = {
       'stop-year': { kind: 'stop-year', calendarYear: dip.startCalendarYear + 3 },
@@ -441,17 +470,26 @@ describe('whatIfRunFor — keys and waiting states', () => {
     const levers = Object.values(sample)
     const quiet = levers.filter((l) => !readsClock(l))
     const bundles: (readonly WhatIfLeverV6[])[] = [[], ...quiet.map((l) => [l]), quiet]
+    // A plan whose one-time list differs under the same answer key (the store's same-input settle swaps the draft).
+    const gift = { id: 'gift-1', kind: 'gift', name: 'Aunt Jo’s estate', year: dip.startCalendarYear + 4, amountReal: 250_000 } as const
+    const settled = { ...(answer as object), draft: { ...dip, oneTimeInflows: [gift] } } as unknown as ModelAnswer
     for (const bundle of bundles) {
-      for (const year of [2026, 2027]) expect(whatIfBundleKey(bundle, year)).toBe(canonicalIdentityToken(bundle))
+      for (const year of [2026, 2027]) {
+        for (const a of [answer, settled, { kind: 'pending' } as ModelAnswer]) expect(whatIfBundleKey(bundle, year, a)).toBe(canonicalIdentityToken(bundle))
+      }
     }
     // The same answer and a bundle holding a one-time lever: two keys under 2026 and 2027 (a save that moves the clock
-    // re-asks), each still carrying the bundle's identity; beside the other kinds too.
+    // re-asks), and two under the same year when the answer's one-time list differs (an Income-page answer the plan's own
+    // run never reads re-asks), each still carrying the bundle's identity; beside the other kinds too.
     for (const bundle of [[sample['one-time-inflow']], levers]) {
-      const k26 = whatIfBundleKey(bundle, 2026)
-      const k27 = whatIfBundleKey(bundle, 2027)
+      const k26 = whatIfBundleKey(bundle, 2026, answer)
+      const k27 = whatIfBundleKey(bundle, 2027, answer)
       expect(k26).not.toBe(k27)
+      expect(whatIfBundleKey(bundle, 2026, settled)).not.toBe(k26)
       expect(k26.startsWith(canonicalIdentityToken(bundle))).toBe(true)
-      expect(whatIfBundleKey(bundle, 2026)).toBe(k26)
+      expect(whatIfBundleKey(bundle, 2026, answer)).toBe(k26)
+      // The run's own key agrees with the slot's (both read the same answer): the slot's current-view compare holds.
+      expect(whatIfRunFor(settled, SEED, bundle, 2026).bundleKey).toBe(whatIfBundleKey(bundle, 2026, settled))
     }
   })
 

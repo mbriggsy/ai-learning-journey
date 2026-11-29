@@ -21,7 +21,7 @@
  *
  * NO LEAN WORDS (R20): nothing here says a change helps or costs; the left half's counts say what it does.
  */
-import { applyBundle } from '@intake/whatIf'
+import { applyBundle, oneTimeLeverChanges } from '@intake/whatIf'
 import { nominalDeflator } from '@intake/priceFrame'
 import { acaPricedForRun, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, pricedStateForRun, spineMedicarePriced } from '@intake/intakeMap'
 import { rothPlanMissingField } from '@intake/rothPlan'
@@ -484,13 +484,17 @@ function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTime
         : offer.itemKind === 'gift'
           ? [slots.trayOneTimeFlaggedGiftNote(offer.name, offer.planYear, offer.balancesYear)]
           : [slots.trayOneTimeUnsettledSaleNote(offer.name, offer.planYear, offer.balancesYear)]
-  if (held === undefined || !applyBundle(draft, [held], balancesYear).ok) return narrowed
+  // A move to the item's own year changes nothing (`oneTimeLeverChanges`): no line says it does.
+  if (held === undefined || !oneTimeLeverChanges({ year: offer.planYear }, held) || !applyBundle(draft, [held], balancesYear).ok) return narrowed
   const amount = dollars(offer.amount)
   if (offer.itemKind === 'gift') {
     if (held.op === 'leave-out') return [...narrowed, slots.trayOneTimeGiftLeftOut(amount)]
-    // A set sum of the same face value, priced on the tool's one path for a figure that doesn't follow prices (KTD3).
-    const worth = Math.round(offer.amount / nominalDeflator(offer.startYear, held.year - offer.startYear) / 1000) * 1000
-    return [...narrowed, slots.trayOneTimeGiftMoved(amount, held.year, dollars(worth))]
+    // A set sum of the same face value, priced on the tool's one path for a figure that doesn't follow prices (KTD3), to
+    // the nearest $1,000 from $100,000 and the nearest $100 below. A move too small to change it at that scale says
+    // nothing of a set sum: "a set $10,000 … about $10,000" would contradict its own lean (the review's round 1).
+    const unit = offer.amount >= 100_000 ? 1000 : 100
+    const worth = Math.round(offer.amount / nominalDeflator(offer.startYear, held.year - offer.startYear) / unit) * unit
+    return [...narrowed, slots.trayOneTimeGiftMoved(amount, held.year, worth < offer.amount ? dollars(worth) : undefined)]
   }
   const what = held.op === 'leave-out' ? slots.trayOneTimeSaleLeftOut(amount) : slots.trayOneTimeSaleMoved(held.year, offer.planYear, offer.mainHome, amount)
   return [...narrowed, draft.budget === undefined ? what : `${what} ${slots.trayOneTimeSaleHousing(offer.planYear)}`]

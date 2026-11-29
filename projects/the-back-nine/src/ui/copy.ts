@@ -4075,9 +4075,10 @@ const oneTimeSaleLater = (saleYear: number): string =>
   `A home sale moves only to a later year here, because what you told us about living there, and what you’d keep after the loan, is for ${saleYear}.`
 
 /** A gift's year R15's rule flags against the balances on screen (R8): the tray's year words and the refusal's. The Income
- *  page asks whether the money came only for the balances' own year, so only that year's words say it does. */
+ *  page asks whether the money came only for the balances' own year (`asksArrivedBySave`), so only that year's words send
+ *  the household there: a year before it saves with no question and counts twice (the whole-file review, round 1). */
 const oneTimeInBalances = (year: number, balancesYear: number): string =>
-  `Your balances are as of ${balancesYear}, so money that came in ${year} may already be in them and count twice. To plan on it in ${year}, change its year on the Income page${year === balancesYear ? ', which asks whether it has come in' : ''}.`
+  `Your balances are as of ${balancesYear}, so money that came in ${year} may already be in them and count twice.${year === balancesYear ? ` To plan on it in ${year}, change its year on the Income page, which asks whether it has come in.` : ''}`
 
 /** The subject of a run of two or more short working years on W's stale line and its waiting seat. Under the survivor
  *  scope (U11 walk 8's W8-R12 (a), the walk-8 form spec's U4) the years lead and the scope rides the head noun, the
@@ -6596,9 +6597,11 @@ export const slots = {
   /** An inheritance or gift's row, left out (U5's card: the row quoted no dollars). */
   trayOneTimeGiftLeftOut: (amount: string): string => `This what-if runs without its ${amount}.`,
   /** …moved: its amount is asked in today's dollars, so a set sum moved later is worth less than it says, by the tool's own
-   *  price path (`worth`: formatted, to the nearest $1,000; U5's card and its re-read). */
-  trayOneTimeGiftMoved: (amount: string, newYear: number, worth: string): string =>
-    `Its ${amount} stays the same in today’s dollars in ${newYear}. If it’s a set ${amount}, by then it would equal about ${worth} in today’s dollars, so this can read better than it should.`,
+   *  price path (U5's card and its re-read). `worth`: formatted, to the nearest $1,000 from $100,000 and the nearest $100
+   *  below; undefined, which drops the set-sum sentence, when that figure is not below the face amount (the whole-file
+   *  review, round 1: "a set $10,000 … about $10,000" contradicted its own lean). */
+  trayOneTimeGiftMoved: (amount: string, newYear: number, worth: string | undefined): string =>
+    `Its ${amount} stays the same in today’s dollars in ${newYear}.${worth === undefined ? '' : ` If it’s a set ${amount}, by then it would equal about ${worth} in today’s dollars, so this can read better than it should.`}`,
   /** Beside Apply while the what-if leaves an item out (R7): Apply deletes it, as the Income page's Delete does. */
   trayOneTimeApplyDeletes: (names: readonly string[]): string => {
     const quoted = names.map((n) => `“${n}”`)

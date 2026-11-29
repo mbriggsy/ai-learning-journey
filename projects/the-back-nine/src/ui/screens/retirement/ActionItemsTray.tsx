@@ -994,18 +994,24 @@ function OneTimeRows({
           compared=""
           {...notes}
           control={
-            <WholeInput
-              label={slots.trayOneTimeYearOf(offer.name)}
-              hideLabel
-              value={year}
-              changed={row.changed}
-              invalidMessage={copy.trayInvalidWhole}
-              className={NARROW_BOX}
-              onCommit={(y) => {
-                setYear(y)
-                send('moved', y)
-              }}
-            />
+            // A held move on a row whose move is shut (a kept move on a gift now flagged at its own year, or on a sale now
+            // in question): its year as text, never a box offering years the arm refuses; Back or another choice replaces it.
+            offer.move ? (
+              <WholeInput
+                label={slots.trayOneTimeYearOf(offer.name)}
+                hideLabel
+                value={year}
+                changed={row.changed}
+                invalidMessage={copy.trayInvalidWhole}
+                className={NARROW_BOX}
+                onCommit={(y) => {
+                  setYear(y)
+                  send('moved', y)
+                }}
+              />
+            ) : (
+              <span className="text-body text-stone-900 tabular-nums">{year}</span>
+            )
           }
         />
       ) : null}

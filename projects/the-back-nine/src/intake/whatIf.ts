@@ -240,6 +240,12 @@ export function oneTimeMoveFirstYear(draft: ScenarioDraft, item: OneTimeInflow, 
   return year
 }
 
+/** Does a one-time lever change its item? A leave-out does; a move only to a year other than the item's own (R14: a kept
+ *  move whose item has since been re-dated to that year on the Income page is no change). ONE rule: the arm applies it as
+ *  no change, and the tray's notes and Apply's line say nothing of a move it is not (the whole-file review, round 1). */
+export const oneTimeLeverChanges = (item: Pick<OneTimeInflow, 'year'>, lever: LeverOf<'one-time-inflow'>): boolean =>
+  lever.op === 'leave-out' || lever.year !== item.year
+
 /** What a one-time item shuts before any year is read (KTD4's checks 2 to 4, in that order), or null where every change is
  *  open (a sale's move still only later, R14). ONE rule: the arm refuses by it and the tray offers by it (KTD5,
  *  `oneTimeOffers` in `src/ui/workbench/railChrome.ts`), so the tray never offers a choice the arm refuses.
@@ -430,7 +436,7 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
     const item = list[at]!
     // A move to its own year changes nothing, before any check (R14: a kept move whose item has since been re-dated to
     // that year on the Income page is no change, never a refusal).
-    if (l.op === 'move' && l.year === item.year) return null
+    if (!oneTimeLeverChanges(item, l)) return null
     const refused = oneTimeKindRefusal(w, item, l)
     if (refused !== null) return refused
     if (l.op === 'leave-out') {

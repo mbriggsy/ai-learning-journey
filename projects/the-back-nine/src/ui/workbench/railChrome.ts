@@ -32,7 +32,7 @@ import {
   type KindBucket,
 } from '@intake/intakeMap'
 import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
-import { applyBundle, oneTimeMoveFirstYear, oneTimeShut, type OneTimeShut, type WhatIfRefusal } from '@intake/whatIf'
+import { applyBundle, oneTimeLeverChanges, oneTimeMoveFirstYear, oneTimeShut, type OneTimeShut, type WhatIfRefusal } from '@intake/whatIf'
 import { inheritedOwnerOf, isInheritedAccount } from '@intake/inheritedIra'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { LEFT_OVER_CARRIES } from '@intake/workingYearLeftOverState'
@@ -356,12 +356,13 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   }
 }
 
-/** The one-time items a bundle moves, each with its new year, in the plan's list order (`leftOutNames`' rule). */
+/** The one-time items a bundle moves, each with its new year, in the plan's list order (`leftOutNames`' rule). A move to
+ *  the item's own year moves nothing (`oneTimeLeverChanges`), so Apply's line never names it. */
 function movedItems(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]): readonly { readonly name: string; readonly year: number }[] {
-  const to = new Map(bundle.flatMap((l) => (l.kind === 'one-time-inflow' && l.op === 'move' ? [[l.itemId, l.year] as const] : [])))
+  const to = new Map(bundle.flatMap((l) => (l.kind === 'one-time-inflow' && l.op === 'move' ? [[l.itemId, l] as const] : [])))
   return (draft.oneTimeInflows ?? []).flatMap((item) => {
-    const year = to.get(item.id)
-    return year === undefined ? [] : [{ name: item.name, year }]
+    const lever = to.get(item.id)
+    return lever === undefined || !oneTimeLeverChanges(item, lever) ? [] : [{ name: item.name, year: lever.year }]
   })
 }
 

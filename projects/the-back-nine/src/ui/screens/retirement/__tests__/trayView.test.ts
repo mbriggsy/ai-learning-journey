@@ -642,7 +642,16 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     const offer = control(row(trayView(input(dateinherit, { balancesYear: 2028 })), GIFT)).offer
     expect(offer.firstYear).toBe(2029)
     expect(oneTimeCommit(offer, 'moved', 2027)).toEqual({ kind: 'wait', words: slots.trayOneTimeGiftYearInBalances(2029, 2088, 2027, 2028) })
-    expect(slots.trayOneTimeGiftYearInBalances(2029, 2088, 2027, 2028)).not.toContain('which asks whether it has come in')
+    // A year before the balances' year never sends the household to the Income page: the drawer asks whether the money
+    // came only for the balances' own year, so 2027 there would save with no question and count twice (the review's round 1).
+    for (const words of [slots.trayOneTimeGiftYearInBalances(2029, 2088, 2027, 2028), slots.workbenchRailRefusedOneTimeInBalances('Aunt Jo’s estate', 2027, 2028)]) {
+      expect(words).toContain('Your balances are as of 2028, so money that came in 2027 may already be in them and count twice.')
+      expect(words).not.toContain('Income page')
+    }
+    // The balances' own year does: the drawer asks there.
+    expect(slots.workbenchRailRefusedOneTimeInBalances('Aunt Jo’s estate', 2028, 2028)).toContain(
+      'To plan on it in 2028, change its year on the Income page, which asks whether it has come in.',
+    )
   })
 
   it('a changed row says what it does in the household’s dollars (R3, U5’s card): a sale left out, its tax with the money kept; moved, the new year; a gift, its amount, and moved, how today’s dollars lean', () => {
@@ -677,6 +686,39 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     expect(worth).toBeLessThan(250_000)
     expect(giftMoved.notes).toEqual([slots.trayOneTimeGiftMoved('$250,000', 2034, `$${worth.toLocaleString('en-US')}`)])
     expect(giftMoved.notes[0]).toMatch(/^Its \$250,000 stays the same in today’s dollars in 2034\. If it’s a set \$250,000, by then it would equal about \$\d{3},000 in today’s dollars/)
+    // The set sum is priced from the plan's first year, never from the balances' year (the review's round 1): on balances
+    // as of 2028 the same move quotes the same figure, which an offset counted from 2028 would not.
+    const later = row(trayView(input(dateinherit, { pending: [{ kind: 'one-time-inflow', itemId: 'gift-estate', op: 'move', year: 2034 }], balancesYear: 2028 })), GIFT)!
+    expect(later.notes).toEqual(giftMoved.notes)
+    expect(Math.round(250_000 / nominalDeflator(2026, 6) / 1000) * 1000, '[test setup] the wrong offset quotes another figure').not.toBe(worth)
+  })
+
+  it('a moved gift’s set sum rounds to a scale that fits it, and a move too small to change it says nothing of a set sum (the review’s round 1)', () => {
+    const small = (amount: number) => withItems(dateinherit, [{ id: 'gift-estate', kind: 'gift', name: 'Aunt Jo’s estate', year: 2030, amountReal: amount }])
+    const movedNotes = (amount: number, year: number) => row(trayView(input(small(amount), { pending: [{ kind: 'one-time-inflow', itemId: 'gift-estate', op: 'move', year }] })), GIFT)!.notes
+    // $10,000 to 2034: the nearest $100, below the face amount (was "about $10,000", contradicting its own lean).
+    const worth = Math.round(10_000 / nominalDeflator(2026, 8) / 100) * 100
+    expect(worth).toBeLessThan(10_000)
+    expect(movedNotes(10_000, 2034)).toEqual([slots.trayOneTimeGiftMoved('$10,000', 2034, `$${worth.toLocaleString('en-US')}`)])
+    // $1,000 to 2027: a set sum one year out is worth within $50 of its face, so only the first sentence shows.
+    expect(movedNotes(1_000, 2027)).toEqual([slots.trayOneTimeGiftMoved('$1,000', 2027, undefined)])
+    expect(slots.trayOneTimeGiftMoved('$1,000', 2027, undefined)).toBe('Its $1,000 stays the same in today’s dollars in 2027.')
+  })
+
+  it('a kept move to the item’s own year is no change (R14, AE11): no line says it moves, and Apply names no move (the review’s round 1)', () => {
+    const redated = withItems(homesale, [sale('sale-home', 'Selling the house', 2031)])
+    const toOwn: WhatIfLeverV6 = { kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2031 }
+    const r = row(trayView(input(redated, { pending: [toOwn], committed: [toOwn] })), SALE)!
+    expect(r.notes, 'no moved note, no "likely low for a later sale"').toEqual([])
+    const applied = trayApply({ draft: redated, balancesYear: BALANCES_YEAR, committed: [toOwn], pendingDiffers: false, current: true, readOnly: false })
+    expect(JSON.stringify(applied)).not.toContain(slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2031 }]))
+    // A real move still says both.
+    const real: WhatIfLeverV6 = { kind: 'one-time-inflow', itemId: 'sale-home', op: 'move', year: 2034 }
+    expect(row(trayView(input(redated, { pending: [real] })), SALE)!.notes).not.toEqual([])
+    expect(trayApply({ draft: redated, balancesYear: BALANCES_YEAR, committed: [real], pendingDiffers: false, current: true, readOnly: false })).toEqual({
+      kind: 'open',
+      words: slots.trayOneTimeApplyMoves([{ name: 'Selling the house', year: 2034 }]),
+    })
   })
 
   it('the Edit drawer hides a one-time row, and its Save drops that row’s lever', () => {

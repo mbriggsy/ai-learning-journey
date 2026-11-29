@@ -116,7 +116,7 @@ Sizes are rough: S is about a session, M a few, L a week of sessions.
 | Per-year tax: effective rate (federal, state, payroll), top bracket, capital-gains bracket | Lifetime totals only | Gap: S once the table exists |
 | A projected 1040 with schedules for any year | None | Gap: M |
 | Read an uploaded past return | None | Out (every figure is typed; the app makes no network calls) |
-| NIIT, AMT, itemized deductions | NIIT is left out; standard deduction only; no AMT | Gap only where it moves his numbers: measure first. S–M each |
+| NIIT, AMT, itemized deductions | NIIT is charged inside every year's federal tax (since 2026-11-29); standard deduction only; no AMT | NIIT: built ([the surtax plan](features/niit-surtax-build-spec.md), `095e5d70`). AMT and itemized deductions: gap only where it moves his numbers: measure first. S–M each |
 
 ### 5. Social Security
 
@@ -156,10 +156,14 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
 7. **Social Security claim comparison**, on the what-if runner.
 8. **Stress tests.**
 9. **Spending that reacts to the markets** (guardrails, floor and ceiling).
-10. **Per-year tax detail**, then a 1040-style year.
+10. **Per-year tax detail**, then a 1040-style year. *The 3.8% surtax (built under item 12) rides inside federal tax and has no dollars of its own on any screen; it gets its own figure when this gap splits federal, state and payroll (the surtax plan's Key Decisions).*
 11. **Positions and bank accounts** (U20, U10).
 12. **Pay that changes** (raises, part-time years), **long-term care cost**, then QCD, NIIT, AMT and itemized deductions, each
-    only where it moves his numbers.
+    only where it moves his numbers. *NIIT built 2026-11-29, ahead of this order, as its own plan,
+    [niit-surtax-build-spec.md](features/niit-surtax-build-spec.md): U1 to U6 (`400288e2` to `2278adc7`; the surtax
+    charged at U3, `095e5d70`), because leaving it out was a Tier 0 rosy error in features already shipped (the working-year
+    check and the home sale). It was measured first (U1), as this item asks. Still owed: the build's whole-file review and
+    its `/distill`.*
 
 ## After the ruling
 

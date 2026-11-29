@@ -110,6 +110,7 @@ Every deferral names its direction (the conservative-or-disclose rule). Read "di
 - **Alimony payer-death termination — OPTIMISTIC, disclosed.** Alimony ends at the recipient's death (`survivorPct = 0`) **and at the payer's death** — but the payer has no presence / sampled death in the household model. v1 pays alimony for the recipient's full modeled life, **overstating safety if the payer dies first.** Disclosed, not modeled.
 - **Compounding-only COLA — the optimistic side, disclosed.** Simple (non-compounding) COLA erodes faster in real terms; v1 models **compounding** (the common case, but the optimistic side). The fixed-pct compounding convention is golden-pinned; simple-COLA deferred.
 - **NIIT** (3.8% > $250k MFJ MAGI), **state-level alimony decoupling**, **annuity LIFO** for non-annuitized partial withdrawals (v1 models annuitized streams) — **OUT, disclosed.**
+  - *Note, 2026-11-29: NIIT is now IN.* The surtax build ([`niit-surtax-build-spec.md`](../plans/features/niit-surtax-build-spec.md)) charges it in every year's federal tax: investment income plumbed at `ab44150c`, the surtax charged at `095e5d70`, the health tile at `b1c27fe4`, the "isn't counted" sentences removed at `54360da0`. A rental's, an `other` stream's and an after-tax annuity's taxable part count as investment income; a pension, alimony and an annuity paid from a retirement account do not. The other two items on this line stay OUT.
 
 ---
 

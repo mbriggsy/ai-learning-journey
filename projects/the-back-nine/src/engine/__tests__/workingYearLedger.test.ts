@@ -1102,7 +1102,7 @@ describe('the tax on the outside income splits by government, and the parts sum 
 
   it('a malformed floor fails loud: a reading whose tax is not a number, or a floor with no reading, throws — never a NaN cash', () => {
     const floor = prepareWorkingYearFloor(
-      { ordinaryBase: 40_000, investmentIncome: 0 },
+      { ordinaryBase: 40_000, investmentIncome: 0, ordinaryBaseInvestment: 0 },
       { ssBenefit: 0, filing: 'single', count65: 0, calendarYear: START, minLivingAge: 50 },
     )
     const terms = { wagesByPerson: [40_000], ongoingGross: 0, ownDeposits: 0, workingYearCost: 20_000, ongoingTaxable: 0, investmentIncome: 0, allAlive: true } // allAlive: build 2 KTD5 (a named edit)
@@ -1315,7 +1315,7 @@ describe('the closed form: year-0 `zeroTax` is $0, federal and state (KTD8)', ()
     // under $16,100 ⇒ $0. NC exempts Social Security.
     for (const [ssBenefit, filing] of [[140_000, 'mfj'], [70_000, 'single']] as const) {
       const floor = prepareWorkingYearFloor(
-        { ordinaryBase: 0, investmentIncome: 0 },
+        { ordinaryBase: 0, investmentIncome: 0, ordinaryBaseInvestment: 0 },
         { ssBenefit, filing, count65: 0, calendarYear: START, pricedState: 'NC', minLivingAge: 60 },
       )
       expect(floor.zeroTax).toBe(0)
@@ -1404,7 +1404,7 @@ describe('workingYearLawSteps reads consecutive years of one household', () => {
   it('two floors a year apart compare; two years apart throw', () => {
     const floorIn = (calendarYear: number) =>
       prepareWorkingYearFloor(
-        { ordinaryBase: 50_000, investmentIncome: 0 },
+        { ordinaryBase: 50_000, investmentIncome: 0, ordinaryBaseInvestment: 0 },
         { ssBenefit: 0, filing: 'single', count65: 0, calendarYear, pricedState: 'NC', minLivingAge: 55 },
       )
     expect(workingYearLawSteps(floorIn(2026), floorIn(2027))).toEqual({ stateRateStep: true, seniorBonusSunset: false })

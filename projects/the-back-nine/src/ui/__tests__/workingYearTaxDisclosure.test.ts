@@ -152,7 +152,7 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
   const X = 10_000
   const floor = () =>
     prepareWorkingYearFloor(
-      { ordinaryBase: B, investmentIncome: I },
+      { ordinaryBase: B, investmentIncome: I, ordinaryBaseInvestment: 0 },
       { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, minLivingAge: 50 },
     )
 
@@ -168,7 +168,7 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     //   I as gains:  ordinary 117,800 → 151,800 at 22 % (7,480); the base already sits above the
     //                98,900 edge, so every gain dollar was at 15 % before and after       = 7,480
     const ordinaryWins = prepareWorkingYearFloor(
-      { ordinaryBase: 150_000, investmentIncome: 80_000 },
+      { ordinaryBase: 150_000, investmentIncome: 80_000, ordinaryBaseInvestment: 0 },
       { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, minLivingAge: 50 },
     )
     expect(
@@ -190,7 +190,7 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     // LOWER: the ordinary-wins household of the arm above is charged $7,888, but if its $80,000 were
     // really all gains its real increment is $7,480 (its "I as gains" line, by hand from Table 1).
     const ordinaryWins = prepareWorkingYearFloor(
-      { ordinaryBase: 150_000, investmentIncome: 80_000 },
+      { ordinaryBase: 150_000, investmentIncome: 80_000, ordinaryBaseInvestment: 0 },
       { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, minLivingAge: 50 },
     )
     const allGains =

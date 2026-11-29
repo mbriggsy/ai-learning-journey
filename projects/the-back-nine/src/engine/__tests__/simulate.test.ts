@@ -443,9 +443,9 @@ describe('R19 engine half + dire-but-honest edges', () => {
       expect(r.indeterminate).toBe(true) // the DEFINED output — simulate did NOT throw/crash (R19)
       return r.indeterminate ? r.reason : ''
     }
-    expect(reasonOf(overlay({}))).toMatch(/irmaaMagiSeed/) // MISSING seed → the coverage gate (simulate.ts:1584-1586)
-    expect(reasonOf(overlay({ irmaaMagiSeed: [Number.NaN, 60_000] }))).toMatch(/irmaaMagiSeed/) // NaN → finiteness gate (simulate.ts:1362)
-    expect(reasonOf(overlay({ irmaaMagiSeed: [-1, 60_000] }))).toMatch(/irmaaMagiSeed/) // negative → finiteness gate (simulate.ts:1362)
+    expect(reasonOf(overlay({}))).toMatch(/irmaaMagiSeed/) // MISSING seed → the coverage gate (simulate.ts:1600-1602)
+    expect(reasonOf(overlay({ irmaaMagiSeed: [Number.NaN, 60_000] }))).toMatch(/irmaaMagiSeed/) // NaN → finiteness gate (simulate.ts:1375)
+    expect(reasonOf(overlay({ irmaaMagiSeed: [-1, 60_000] }))).toMatch(/irmaaMagiSeed/) // negative → finiteness gate (simulate.ts:1375)
   })
 
   it('R19 enum + person-field + empty-bucket-basis gaps → indeterminate (U3-exit code-review pilot)', () => {
@@ -2227,27 +2227,28 @@ describe('R40 · ongoingIncomeForYear — the per-owner death-gated SELECT (KTD-
   const income: IncomeParams = {
     incomeByPerson: [
       { grossFull: flatN(10, 30_000), taxableFull: flatN(10, 30_000), grossSurvivor: flatN(10, 15_000), taxableSurvivor: flatN(10, 15_000) },
-      { grossFull: flatN(10, 20_000), taxableFull: flatN(10, 20_000), grossSurvivor: flatN(10, 20_000), taxableSurvivor: flatN(10, 20_000) },
+      // The rental's taxable part is investment income (the surtax build's KTD4); the pension's is not.
+      { grossFull: flatN(10, 20_000), taxableFull: flatN(10, 20_000), grossSurvivor: flatN(10, 20_000), taxableSurvivor: flatN(10, 20_000), investmentFull: flatN(10, 20_000), investmentSurvivor: flatN(10, 20_000) },
     ],
   }
 
   it('both alive: FULL for both (30k + 20k = 50k)', () => {
-    expect(ongoingIncomeForYear(2, income, [50, 50])).toEqual({ gross: 50_000, taxable: 50_000 })
+    expect(ongoingIncomeForYear(2, income, [50, 50])).toEqual({ gross: 50_000, taxable: 50_000, investment: 20_000 })
   })
 
   it('owner 0 dead, spouse 1 alive: owner 0 SURVIVOR (15k) + owner 1 FULL (20k) = 35k (the per-owner gate)', () => {
-    expect(ongoingIncomeForYear(5, income, [3, 50])).toEqual({ gross: 35_000, taxable: 35_000 })
+    expect(ongoingIncomeForYear(5, income, [3, 50])).toEqual({ gross: 35_000, taxable: 35_000, investment: 20_000 })
   })
 
   it('owner 1 dead, spouse 0 alive: owner 1 SURVIVOR (20k) + owner 0 FULL (30k) = 50k (the ASYMMETRIC order)', () => {
     // The cross-owner-death-order discriminator: a single household gate keyed off the first death
     // would credit owner 0 its SURVIVOR (15k) here instead of its FULL (30k). The per-owner gate
     // gives 50k. (Mirror of the prior case with the death order flipped.)
-    expect(ongoingIncomeForYear(5, income, [50, 3])).toEqual({ gross: 50_000, taxable: 50_000 })
+    expect(ongoingIncomeForYear(5, income, [50, 3])).toEqual({ gross: 50_000, taxable: 50_000, investment: 20_000 })
   })
 
   it('BOTH dead: 0 (the survivor both-dead floor)', () => {
-    expect(ongoingIncomeForYear(5, income, [3, 4])).toEqual({ gross: 0, taxable: 0 })
+    expect(ongoingIncomeForYear(5, income, [3, 4])).toEqual({ gross: 0, taxable: 0, investment: 0 })
   })
 
   it('the cross-owner-death-order SWAP-MUTANT: a single household death gate FAILS the asymmetric case (KTD-7)', () => {
@@ -2274,8 +2275,22 @@ describe('R40 · ongoingIncomeForYear — the per-owner death-gated SELECT (KTD-
 
   it('a leaf with no SURVIVOR variant (alimony, survivorPct 0) pays 0 once the owner dies', () => {
     const alimony: IncomeParams = { incomeByPerson: [{ grossFull: flatN(10, 12_000), taxableFull: flatN(10, 12_000) }, {}] }
-    expect(ongoingIncomeForYear(2, alimony, [3, 50])).toEqual({ gross: 12_000, taxable: 12_000 })
-    expect(ongoingIncomeForYear(5, alimony, [3, 50])).toEqual({ gross: 0, taxable: 0 })
+    expect(ongoingIncomeForYear(2, alimony, [3, 50])).toEqual({ gross: 12_000, taxable: 12_000, investment: 0 })
+    expect(ongoingIncomeForYear(5, alimony, [3, 50])).toEqual({ gross: 0, taxable: 0, investment: 0 })
+  })
+
+  it('the investment part rides the SAME per-owner gate: a dead owner’s rental pays its SURVIVOR investment vector, never its FULL one (the surtax build’s KTD4)', () => {
+    // FULL 26,400 and SURVIVOR 13,200 (a 0.5 survivor share) differ, so a select reading the FULL investment vector
+    // after the death reads 26,400 here; the pension beside it adds nothing to the investment part in either state.
+    const rental: IncomeParams = {
+      incomeByPerson: [
+        { grossFull: flatN(10, 26_400), taxableFull: flatN(10, 26_400), grossSurvivor: flatN(10, 13_200), taxableSurvivor: flatN(10, 13_200), investmentFull: flatN(10, 26_400), investmentSurvivor: flatN(10, 13_200) },
+        { grossFull: flatN(10, 30_000), taxableFull: flatN(10, 30_000) },
+      ],
+    }
+    expect(ongoingIncomeForYear(2, rental, [3, 50]).investment, 'owner alive: FULL').toBe(26_400)
+    expect(ongoingIncomeForYear(5, rental, [3, 50]).investment, 'owner dead at 3, spouse alive: SURVIVOR').toBe(13_200)
+    expect(ongoingIncomeForYear(5, rental, [3, 4]).investment, 'both dead: 0').toBe(0)
   })
 })
 
@@ -2455,7 +2470,7 @@ describe('the working-year tax floor — cashTermsForYear carries the clamped ye
       const cash = outsideAt(t, params)
       expect(cash.net, `t=${t}: clamped — the household lives on its pay`).toBe(0)
       // A match-subtracting wire reads 98,000; an every-channel one 92,000; a household-I one is the same here.
-      expect(cash.workingYearOutside, `t=${t}`).toEqual({ ordinaryBase: 102_000, investmentIncome: 10_000 })
+      expect(cash.workingYearOutside, `t=${t}`).toEqual({ ordinaryBase: 102_000, investmentIncome: 10_000, ordinaryBaseInvestment: 0 })
     }
   })
 
@@ -2474,12 +2489,14 @@ describe('the working-year tax floor — cashTermsForYear carries the clamped ye
     expect(outsideAt(2, params, [3, 50]).workingYearOutside, 't=2: both alive and working').toEqual({
       ordinaryBase: 102_000,
       investmentIncome: 12_500,
+      ordinaryBaseInvestment: 0,
     })
     const widowed = outsideAt(4, params, [3, 50])
     expect(widowed.net, 't=4: Sam still works — the clamp holds').toBe(0)
     expect(widowed.workingYearOutside, 't=4: Alex died at 3 — only Sam’s pay and Sam’s slot').toEqual({
       ordinaryBase: 35_000,
       investmentIncome: 2_500,
+      ordinaryBaseInvestment: 0,
     })
   })
 
@@ -2489,10 +2506,12 @@ describe('the working-year tax floor — cashTermsForYear carries the clamped ye
     expect(outsideAt(1, params).workingYearOutside, 't=1: both working').toEqual({
       ordinaryBase: 102_000,
       investmentIncome: 12_500,
+      ordinaryBaseInvestment: 0,
     })
     expect(outsideAt(4, params).workingYearOutside, 't=4: Sam alive but retired — Alex alone').toEqual({
       ordinaryBase: 67_000,
       investmentIncome: 10_000,
+      ordinaryBaseInvestment: 0,
     })
     expect(outsideAt(5, params).workingYearOutside, 't=5: nobody works — unclamped').toBeUndefined()
   })
@@ -2500,7 +2519,7 @@ describe('the working-year tax floor — cashTermsForYear carries the clamped ye
   it('contributions above pay floor at 0 PER PERSON (never a negative wage, never netted against a spouse’s pay)', () => {
     const params = floorParams([{ ...ALEX, earnedIncomeReal: 5_000 }, SAM], withI([10_000, 0]))
     // max(0, 5,000 − 8,000) + max(0, 35,000 − 0) = 35,000; a household-level floor would read 32,000.
-    expect(outsideAt(4, params).workingYearOutside).toEqual({ ordinaryBase: 35_000, investmentIncome: 10_000 })
+    expect(outsideAt(4, params).workingYearOutside).toEqual({ ordinaryBase: 35_000, investmentIncome: 10_000, ordinaryBaseInvestment: 0 })
   })
 
   it('an UNCLAMPED year carries no entry (undefined — a hole on the overlay stream): a retired year, and every year without the construct', () => {
@@ -2517,7 +2536,7 @@ describe('the working-year tax floor — cashTermsForYear carries the clamped ye
     )
     const cash = outsideAt(2, params)
     expect(cash.net, 'clamped (presence-keyed)').toBe(0)
-    expect(cash.workingYearOutside).toEqual({ ordinaryBase: 0, investmentIncome: 0 })
+    expect(cash.workingYearOutside).toEqual({ ordinaryBase: 0, investmentIncome: 0, ordinaryBaseInvestment: 0 })
   })
 
   it('a working-year PENSION lands in B (its TAXABLE, never its gross) AND still rides ongoingTaxableIrmaaOnly (KTD2 beside R40 KTD-9)', () => {
@@ -2529,12 +2548,39 @@ describe('the working-year tax floor — cashTermsForYear carries the clamped ye
     expect(clamped.workingYearOutside, '102,000 of pay + the 24,000 taxable').toEqual({
       ordinaryBase: 126_000,
       investmentIncome: 10_000,
+      ordinaryBaseInvestment: 0,
     })
     expect(clamped.ongoingTaxableIrmaaOnly, 'KTD-9 unchanged: still IRMAA-only').toBe(24_000)
     expect(clamped.ongoingTaxableGrossUp, 'never a phantom gross-up withdrawal').toBe(0)
     const retired = outsideAt(5, params)
     expect(retired.workingYearOutside).toBeUndefined()
     expect(retired.ongoingTaxableGrossUp, 'unclamped: the gross-up feed carries it').toBe(24_000)
+    expect(retired.ongoingInvestmentGrossUp, 'a pension is never investment income').toBe(0)
+  })
+
+  it('a working-year RENTAL: its investment part rides B’s investment part in a clamped year and the gross-up’s investment feed in an unclamped one, split on the SAME clamp as its taxable (the surtax build’s KTD4/KTD5)', () => {
+    // Alex's pension (taxable 24,000, never investment income) beside Sam's rental (26,400, all of it taxable and all
+    // of it investment income). B gains both taxable parts; B's investment part only the rental's; the entered I
+    // stays its own field.
+    const streams: IncomeParams = {
+      incomeByPerson: [
+        { grossFull: flatN(40, 30_000), taxableFull: flatN(40, 24_000) },
+        { grossFull: flatN(40, 26_400), taxableFull: flatN(40, 26_400), investmentFull: flatN(40, 26_400) },
+      ],
+    }
+    const params = floorParams([ALEX, SAM], withI([10_000, 0]), streams)
+    const clamped = outsideAt(4, params)
+    expect(clamped.workingYearOutside, '102,000 of pay + 24,000 + 26,400; the rental alone is investment income').toEqual({
+      ordinaryBase: 152_400,
+      investmentIncome: 10_000,
+      ordinaryBaseInvestment: 26_400,
+    })
+    expect(clamped.ongoingInvestmentGrossUp, 'clamped: nothing reaches the gross-up’s investment feed').toBe(0)
+    expect(clamped.ongoingTaxableGrossUp).toBe(0)
+    const retired = outsideAt(5, params)
+    expect(retired.workingYearOutside, 'unclamped: no floor entry').toBeUndefined()
+    expect(retired.ongoingTaxableGrossUp).toBe(50_400)
+    expect(retired.ongoingInvestmentGrossUp, 'unclamped: the rental’s investment part, never the pension’s').toBe(26_400)
   })
 
   describe('the R19 arm — validateParams rejects a malformed workingYearInvestmentByPerson (aligned, finite ≥ 0, no holes)', () => {
@@ -2692,6 +2738,28 @@ describe('R40 · validateParams income block (vectors only; scalars are entity-s
     const out = simulate(withIncome(short), 1)
     expect(out.indeterminate).toBe(true)
     if (out.indeterminate) expect(out.reason).toContain('income incomeByPerson length must match people')
+  })
+
+  it.each([
+    ['investmentFull', 'NaN', Number.NaN],
+    ['investmentFull', 'negative', -1],
+    ['investmentSurvivor', 'NaN', Number.NaN],
+    ['investmentSurvivor', 'negative', -1],
+  ] as const)('a %s entry that is %s is rejected through the same income-vector message (the surtax build’s KTD4)', (vector, _label, bad) => {
+    const leaf = {
+      grossFull: flatN(3, 26_400),
+      taxableFull: flatN(3, 26_400),
+      grossSurvivor: flatN(3, 26_400),
+      taxableSurvivor: flatN(3, 26_400),
+      investmentFull: flatN(3, 26_400),
+      investmentSurvivor: flatN(3, 26_400),
+    }
+    // The control: the same leaf with every entry valid is admitted, so the refusal below is the planted entry's.
+    expect(validateParams(withIncome({ incomeByPerson: [leaf, {}] }))).toBeNull()
+    const income: IncomeParams = { incomeByPerson: [{ ...leaf, [vector]: [26_400, bad, 26_400] }, {}] }
+    const out = simulate(withIncome(income), 1)
+    expect(out.indeterminate).toBe(true)
+    if (out.indeterminate) expect(out.reason).toContain('income vector invalid')
   })
 
   it('a > ENGINE_MAX_DOLLAR income figure is rejected (the computable-domain bound)', () => {

@@ -4348,6 +4348,14 @@ describe('taxOverlay — R40 seam 2: the ongoing-income taxable enters ordinary 
         ongoingTaxableIrmaaOnly: [-1],
       }),
     ).toThrow(/ongoingTaxableIrmaaOnly/)
+    // The surtax build's investment feed (U2), guarded like its siblings though nothing prices it yet.
+    for (const bad of [Number.NaN, -1]) {
+      expect(() =>
+        runTaxAwareDecumulation(POOL, realStock, realBond, [40_000], STOCK_W, 'pre-tax-first', bothBorn1959MFJ, {
+          ongoingInvestmentGrossUp: [bad],
+        }),
+      ).toThrow(/ongoingInvestmentGrossUp/)
+    }
   })
 })
 
@@ -4857,7 +4865,7 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
                     initialTaxableBasis: 1,
                     contributions: [],
                     bridgeYearMask: [true],
-                    workingYearOutsideIncome: [{ ordinaryBase: b, investmentIncome: i }],
+                    workingYearOutsideIncome: [{ ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: 0 }],
                   }),
                 ).not.toThrow()
               }
@@ -4883,7 +4891,7 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
     const run = (inputs: TaxYearInputs) =>
       runTaxAwareDecumulation(pool, realStock, realBond, [0], STOCK_W, 'custom', nc, { conversions: [34_000], contributions: [], ...inputs }, CUSTOM_TEST_ORDER)
         .totalTaxPaidReal
-    expect(run({ bridgeYearMask: [true], workingYearOutsideIncome: [{ ordinaryBase: 102_000, investmentIncome: 10_000 }] })).toBeCloseTo(
+    expect(run({ bridgeYearMask: [true], workingYearOutsideIncome: [{ ordinaryBase: 102_000, investmentIncome: 10_000, ordinaryBaseInvestment: 0 }] })).toBeCloseTo(
       5_880 + rate * 34_000,
       6,
     )
@@ -4915,7 +4923,7 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
       STOCK_W,
       'custom',
       nc,
-      { conversions: [20_000], contributions: [], bridgeYearMask: [true], workingYearOutsideIncome: [{ ordinaryBase: 10_000, investmentIncome: 30_000 }] },
+      { conversions: [20_000], contributions: [], bridgeYearMask: [true], workingYearOutsideIncome: [{ ordinaryBase: 10_000, investmentIncome: 30_000, ordinaryBaseInvestment: 0 }] },
       CUSTOM_TEST_ORDER,
     ).totalTaxPaidReal
     expect(got).toBeCloseTo(2_060 + rate * 20_000, 6)
@@ -4963,10 +4971,10 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
 describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year pays only what its portfolio income adds on top of the pay', () => {
   const MFJ_57_IN_2030: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: mkHousehold(2030, 1973, 1973) }
   /** A §7-clamped year as `simulate` wires it: the construct marker, the mask (the clamp), one floor entry. */
-  const clampedYear = (ordinaryBase: number, investmentIncome: number): TaxYearInputs => ({
+  const clampedYear = (ordinaryBase: number, investmentIncome: number, ordinaryBaseInvestment = 0): TaxYearInputs => ({
     contributions: [],
     bridgeYearMask: [true],
-    workingYearOutsideIncome: [{ ordinaryBase, investmentIncome }],
+    workingYearOutsideIncome: [{ ordinaryBase, investmentIncome, ordinaryBaseInvestment }],
   })
   /** The SAME year with the floor absent — today's (pre-floor) pricing, the control arm. */
   const unclampedControl: TaxYearInputs = { contributions: [] }
@@ -5066,10 +5074,10 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       // evaluation at I = 0 prices identically, so no tax figure can see it) and against Table 1 by hand:
       // base 102,000 − 32,200 = 69,800 → 2,480 + 12 % × 45,000 = 7,880; + 34,000 → the 4,380 increment.
       const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: 2030, minLivingAge: 57 }
-      const at0 = prepareWorkingYearFloor({ ordinaryBase: 102_000, investmentIncome: 0 }, ctx)
+      const at0 = prepareWorkingYearFloor({ ordinaryBase: 102_000, investmentIncome: 0, ordinaryBaseInvestment: 0 }, ctx)
       expect(at0.readings).toHaveLength(1)
       expect(at0.readings[0]!.baseTax).toBeCloseTo(7_880, 6)
-      expect(prepareWorkingYearFloor({ ordinaryBase: 102_000, investmentIncome: 10_000 }, ctx).readings).toHaveLength(3)
+      expect(prepareWorkingYearFloor({ ordinaryBase: 102_000, investmentIncome: 10_000, ordinaryBaseInvestment: 0 }, ctx).readings).toHaveLength(3)
       expect(workingYearFederalCharge(at0, 34_000, 0).tax).toBeCloseTo(4_380, 6)
     })
   })
@@ -5255,18 +5263,20 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
         expect(call({ ...clampedYear(bad, 0) })).toThrow(/workingYearOutsideIncome/)
         expect(call({ ...clampedYear(0, bad) })).toThrow(/workingYearOutsideIncome/)
+        // The surtax build's B investment part (U2): the same backstop, though nothing prices it yet.
+        expect(call({ ...clampedYear(50_000, 0, bad) })).toThrow(/workingYearOutsideIncome/)
       }
     })
 
     it('a masked (clamped) year with no entry throws, and an entry on an unmasked year throws', () => {
       expect(call({ contributions: [], bridgeYearMask: [true] })).toThrow(/clamped working year with no/)
-      expect(call({ contributions: [], bridgeYearMask: [false], workingYearOutsideIncome: [{ ordinaryBase: 1, investmentIncome: 0 }] })).toThrow(
+      expect(call({ contributions: [], bridgeYearMask: [false], workingYearOutsideIncome: [{ ordinaryBase: 1, investmentIncome: 0, ordinaryBaseInvestment: 0 }] })).toThrow(
         /not a clamped working year but carries/,
       )
     })
 
     it('an entry with no construct marker throws (no clamp, no floor)', () => {
-      expect(call({ workingYearOutsideIncome: [{ ordinaryBase: 1, investmentIncome: 0 }] })).toThrow(/needs the accumulation construct/)
+      expect(call({ workingYearOutsideIncome: [{ ordinaryBase: 1, investmentIncome: 0, ordinaryBaseInvestment: 0 }] })).toThrow(/needs the accumulation construct/)
     })
 
     it('a negative increment beyond dust throws (a doctored floor whose base out-taxes its own base-plus-income)', () => {
@@ -5283,7 +5293,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
 
     it('prepareWorkingYearFloor rejects a NaN base directly (the helper’s own backstop)', () => {
       expect(() =>
-        prepareWorkingYearFloor({ ordinaryBase: Number.NaN, investmentIncome: 0 }, { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2030, minLivingAge: 57 }),
+        prepareWorkingYearFloor({ ordinaryBase: Number.NaN, investmentIncome: 0, ordinaryBaseInvestment: 0 }, { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2030, minLivingAge: 57 }),
       ).toThrow(/finite and ≥ 0/)
     })
   })
@@ -5484,7 +5494,7 @@ describe('the pay check’s A6 — the A5 review’s filed items on the hoisted 
           healthcareEnabled: true,
           enrolledPremium: Array.from({ length: H4 }, () => 12_000),
           slcsp: Array.from({ length: H4 }, () => 10_000),
-          workingYearOutsideIncome: [{ ordinaryBase: 50_000, investmentIncome: 0 }],
+          workingYearOutsideIncome: [{ ordinaryBase: 50_000, investmentIncome: 0, ordinaryBaseInvestment: 0 }],
           ...inputs,
         },
       )
@@ -5511,7 +5521,7 @@ describe('the pay check’s A6 — the A5 review’s filed items on the hoisted 
     const floored = (n: number): TaxYearInputs => ({
       contributions: [],
       bridgeYearMask: Array.from({ length: n }, () => true),
-      workingYearOutsideIncome: Array.from({ length: n }, () => ({ ordinaryBase: 102_000, investmentIncome: 10_000 })),
+      workingYearOutsideIncome: Array.from({ length: n }, () => ({ ordinaryBase: 102_000, investmentIncome: 10_000, ordinaryBaseInvestment: 0 })),
     })
     const pool: AccountBuckets = { taxable: 0, pretax: 500_000, roth: 300_000 }
     const runWith = (household: Household, conversions: number[], probe?: WorkingYearProbe) =>

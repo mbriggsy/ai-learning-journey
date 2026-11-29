@@ -421,6 +421,13 @@ export interface TaxYearInputs {
    *  provisional, the senior-bonus MAGI, the gain-stacking base and NC's base — as income whose own tax
    *  the household pays outside the portfolio (only what the PORTFOLIO's income adds on top is funded). */
   readonly ongoingTaxableIrmaaOnly?: readonly number[]
+  /** The 3.8% surtax build (`docs/plans/features/niit-surtax-build-spec.md`, KTD3/KTD4): per-year the part of
+   *  {@link ongoingTaxableGrossUp} that is net investment income — a rental's, an `other` stream's and an annuity's
+   *  bought with after-tax money taxable part, never a pension's, alimony's or a retirement-account annuity's
+   *  (ABSOLUTE-year-indexed, AUXILIARY — a missing/short entry ⇒ a $0 year). The UNCLAMPED years only: a clamped
+   *  year's investment part rides {@link WorkingYearOutsideIncome.ordinaryBaseInvestment}. `simulate` supplies it
+   *  only when a stream carries investment income (absent ⇒ every year $0). Carried, not yet priced. */
+  readonly ongoingInvestmentGrossUp?: readonly number[]
   /** The working-year tax floor (2026-10-20 — `docs/plans/features/working-year-tax-floor-build-spec.md`):
    *  per-year OUTSIDE income of each §7-CLAMPED working year, ABSOLUTE-year-indexed, a HOLE in every
    *  unclamped year. A present entry prices that year's tax as what the portfolio's own income adds on
@@ -431,7 +438,7 @@ export interface TaxYearInputs {
    *  every masked year must carry an entry and every entry must sit on a masked year — under the
    *  construct the mask IS the clamp (`∃` a living worker), so a mismatch is a wiring fault and throws
    *  (a silently dropped floor re-opens the wage-blind optimistic year). A present entry is finite ≥ 0
-   *  in both fields; an entry with no construct marker throws (a floor needs a clamp to describe). */
+   *  in every field; an entry with no construct marker throws (a floor needs a clamp to describe). */
   readonly workingYearOutsideIncome?: readonly (WorkingYearOutsideIncome | undefined)[]
   /** The working-year pay check (2026-10-21 — `docs/plans/features/working-year-pay-check-build-spec.md`,
    *  KTD6): per-year {@link WorkingYearCheckTerms} of each §7-CLAMPED year, ABSOLUTE-year-indexed, a HOLE
@@ -1283,7 +1290,7 @@ function inheritedSplit(
 /** One §7-clamped working year's OUTSIDE income — what the household's pay and its own entered
  *  working-year investment income bring to the year's return, which no modeled cash in the engine
  *  pays (the clamp: wages fund their own tax). Built by `simulate.cashTermsForYear` and supplied
- *  per year as {@link TaxYearInputs.workingYearOutsideIncome}; both fields are real $, finite ≥ 0. */
+ *  per year as {@link TaxYearInputs.workingYearOutsideIncome}; every field is real $, finite ≥ 0. */
 export interface WorkingYearOutsideIncome {
   /** B (KTD2/KTD4) — Σ over the LIVING workers of max(0, `earnedIncomeReal_i` − that person's own
    *  pre-tax deferral this year), plus the year's clamped ongoing other-income taxable (R40 KTD-9's
@@ -1292,6 +1299,11 @@ export interface WorkingYearOutsideIncome {
   /** I (KTD11) — the household sum of the entered working-year investment income of the members
    *  working this year. Priced at the costliest of three readings (excluded / ordinary / preferential). */
   readonly investmentIncome: number
+  /** B's investment part (the 3.8% surtax build's KTD5): the part of {@link ordinaryBase} that is net investment
+   *  income — the clamped ongoing other income's investment part (pay is never investment income), so never above
+   *  B. Each reading's investment-income base starts from it. Required, so no builder of an entry can leave it out
+   *  and read calm. Carried, not yet priced. */
+  readonly ordinaryBaseInvestment: number
 }
 
 /** The tax a reading's base adds may not fall below this when portfolio income is added on top —
@@ -1950,6 +1962,7 @@ export function runTaxAwareDecumulation(
     contributions = [],
     ongoingTaxableGrossUp = [],
     ongoingTaxableIrmaaOnly = [],
+    ongoingInvestmentGrossUp = [],
     workingYearOutsideIncome = [],
     workingYearCheck = [],
     workingYearLeftOverSavedReal: savedLeftOver,
@@ -2057,10 +2070,15 @@ export function runTaxAwareDecumulation(
   if (!ongoingTaxableIrmaaOnly.every((x) => Number.isFinite(x) && x >= 0)) {
     throw new Error('[taxOverlay] ongoingTaxableIrmaaOnly entries must be finite and ≥ 0 (insights 008/010; burned/062)')
   }
+  // The surtax build's investment feed (KTD4), guarded like its siblings: finite ≥ 0, holes legal. No check against
+  // `ongoingTaxableGrossUp` (validateParams has none either: an excess could only overstate the surtax).
+  if (!ongoingInvestmentGrossUp.every((x) => Number.isFinite(x) && x >= 0)) {
+    throw new Error('[taxOverlay] ongoingInvestmentGrossUp entries must be finite and ≥ 0 (insights 008/010; burned/062)')
+  }
   // The working-year tax floor (2026-10-20, R8) — the overlay's own backstop, finiteness FIRST
   // (insights 008/010: a NaN sails through every compare and `?? 0`). A hole is an unclamped year
-  // (`.every` skips it, and an explicit `undefined` is the same reading); a PRESENT entry is two
-  // finite ≥ 0 dollars. Then the wiring cross-check: under the construct the bridge mask IS the §7
+  // (`.every` skips it, and an explicit `undefined` is the same reading); a PRESENT entry is three
+  // finite ≥ 0 dollars (B's investment part included since the surtax build's U2). Then the wiring cross-check: under the construct the bridge mask IS the §7
   // clamp (`∃` a living worker — `simulate`'s mask predicate is `(earned > 0 || accumulating) && t <
   // retire && alive`), so an entry off the mask or a masked year with no entry is a wiring fault —
   // and a silently missing entry is the wage-blind, optimistic year this floor exists to close.
@@ -2068,10 +2086,15 @@ export function runTaxAwareDecumulation(
     !workingYearOutsideIncome.every(
       (e) =>
         e === undefined ||
-        (Number.isFinite(e.ordinaryBase) && e.ordinaryBase >= 0 && Number.isFinite(e.investmentIncome) && e.investmentIncome >= 0),
+        (Number.isFinite(e.ordinaryBase) &&
+          e.ordinaryBase >= 0 &&
+          Number.isFinite(e.investmentIncome) &&
+          e.investmentIncome >= 0 &&
+          Number.isFinite(e.ordinaryBaseInvestment) &&
+          e.ordinaryBaseInvestment >= 0),
     )
   ) {
-    throw new Error('[taxOverlay] workingYearOutsideIncome entries must be finite and ≥ 0 in both fields (insights 008/010; burned/062)')
+    throw new Error('[taxOverlay] workingYearOutsideIncome entries must be finite and ≥ 0 in every field (insights 008/010; burned/062)')
   }
   if (config.taxEnabled) {
     const constructMarker = taxInputs.contributions !== undefined

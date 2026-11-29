@@ -267,9 +267,11 @@ export type SimOutput = SimResolved | SimIndeterminate | SimInfeasible
  * `select = (t < deathOffset_i) ? FULL : (anySpouseAlive ? SURVIVOR : 0)` — locked at the death
  * offset, NEVER ramped. Each person's bundle is gated on THAT person's OWN death (a single
  * household-level death gate is the cross-owner-death-order swap-mutant bug — KTD-7). Returns the
- * summed household `{gross, taxable}`: `gross` nets the withdrawal (seam 1), `taxable` enters
- * `nonSSordinary` (seam 2; SS-§86 / ACA-MAGI / IRMAA-MAGI all ride it — KTD-1). Zero `new Array`,
- * two household scalars, integer death-offset comparisons only (the hot-loop zero-alloc contract).
+ * summed household `{gross, taxable, investment}`: `gross` nets the withdrawal (seam 1), `taxable` enters
+ * `nonSSordinary` (seam 2; SS-§86 / ACA-MAGI / IRMAA-MAGI all ride it — KTD-1), and `investment` is the
+ * part of `taxable` that is net investment income (the 3.8% surtax build's KTD4, selected on the same
+ * gate). Zero `new Array`, three household scalars, integer death-offset comparisons only (the hot-loop
+ * zero-alloc contract).
  * Consumes ZERO draws (CRN-safe — a pure function of the death timeline + the compiled vectors).
  * Exported for direct unit testing of the seam (the per-owner death gate, the survivor select).
  */
@@ -281,7 +283,7 @@ export function ongoingIncomeForYear(
    *  stream while alive, a dead owner's survivor variant credited to the first living person. Arrays
    *  must arrive zeroed and person-aligned. */
   byPerson?: { readonly gross: number[]; readonly taxable: number[] },
-): { readonly gross: number; readonly taxable: number } {
+): { readonly gross: number; readonly taxable: number; readonly investment: number } {
   const leaves = income.incomeByPerson
   // Is ANY person other than a given dead owner still alive? (The SURVIVOR-continuation gate: a
   // dead owner's stream pays its survivor variant only while a spouse remains — KTD-4.) Computed
@@ -297,6 +299,7 @@ export function ongoingIncomeForYear(
   }
   let gross = 0
   let taxable = 0
+  let investment = 0
   for (let i = 0; i < leaves.length; i++) {
     const leaf = leaves[i]
     if (leaf === undefined) continue
@@ -307,6 +310,7 @@ export function ongoingIncomeForYear(
       const x = leaf.taxableFull?.[t] ?? 0
       gross += g
       taxable += x
+      investment += leaf.investmentFull?.[t] ?? 0
       if (byPerson) {
         byPerson.gross[i]! += g
         byPerson.taxable[i]! += x
@@ -318,13 +322,14 @@ export function ongoingIncomeForYear(
       const x = leaf.taxableSurvivor?.[t] ?? 0
       gross += g
       taxable += x
+      investment += leaf.investmentSurvivor?.[t] ?? 0
       if (byPerson) {
         byPerson.gross[firstAlive]! += g
         byPerson.taxable[firstAlive]! += x
       }
     }
   }
-  return { gross, taxable }
+  return { gross, taxable, investment }
 }
 
 /** One year's income by person for the year-by-year table (workbench plan U3), filled by
@@ -540,6 +545,10 @@ export function cashTermsForYear(
   readonly ss: number
   readonly ongoingTaxableGrossUp: number
   readonly ongoingTaxableIrmaaOnly: number
+  /** The 3.8% surtax build's KTD4: the investment part of `ongoingTaxableGrossUp`, split on the SAME clamp — the
+   *  year's ongoing investment income in an UNCLAMPED year, 0 in a clamped one (where it rides
+   *  `workingYearOutside.ordinaryBaseInvestment` instead). Carried, not yet priced. */
+  readonly ongoingInvestmentGrossUp: number
   /** The year's NON-PORTFOLIO household income (U7 e1b) = earned + ongoing other income + SS — every
    *  dollar that funds spending BEFORE any portfolio withdrawal. UNCLAMPED by the §7 working-year
    *  draw clamp (the clamp zeroes the WITHDRAWAL, never the income). Pure observation; consumed by the
@@ -556,7 +565,8 @@ export function cashTermsForYear(
    *  B = Σ over the LIVING workers of max(0, `earnedIncomeReal_i` − that person's own pre-tax deferral
    *  this year, read BEFORE the employer match merges in) + the clamped ongoing taxable (KTD2/KTD4),
    *  and I = Σ of the entered working-year investment income of the members working this year
-   *  (KTD11). `undefined` in every UNCLAMPED year (a hole on the overlay's stream). Decided by the SAME
+   *  (KTD11), and B's investment part (the clamped ongoing investment income; the surtax build's KTD5).
+   *  `undefined` in every UNCLAMPED year (a hole on the overlay's stream). Decided by the SAME
    *  clamp as `net` and the KTD-9 split, so the floor and the clamp can never disagree on a year. */
   readonly workingYearOutside: WorkingYearOutsideIncome | undefined
   /** The pay check (KTD6): the clamped year's terms the overlay composes into the shortfall — present
@@ -699,7 +709,7 @@ export function cashTermsForYear(
   const sel =
     income !== undefined
       ? ongoingIncomeForYear(t, income, deathOffsets, incomeOut ? { gross: incomeOut.otherGross, taxable: incomeOut.otherTaxable } : undefined)
-      : { gross: 0, taxable: 0 }
+      : { gross: 0, taxable: 0, investment: 0 }
 
   const accumulating = params.overlay?.accumulation !== undefined
   // The clamp single-sources the working-year regime (C2 §7): a living worker on the accumulation
@@ -746,7 +756,9 @@ export function cashTermsForYear(
         if (wagesByPerson !== undefined) wagesByPerson[i] = o.earnedIncomeReal
       }
     }
-    workingYearOutside = { ordinaryBase: taxablePay + sel.taxable, investmentIncome }
+    // The surtax build's KTD5: B's investment part is the clamped ongoing investment income (pay is never
+    // investment income), carried beside B for the floor's readings, not yet priced.
+    workingYearOutside = { ordinaryBase: taxablePay + sel.taxable, investmentIncome, ordinaryBaseInvestment: sel.investment }
     if (accumulation !== undefined && workingYearCost !== undefined && wagesByPerson !== undefined) {
       workingYearCheck = {
         wagesByPerson,
@@ -767,6 +779,7 @@ export function cashTermsForYear(
     ss,
     ongoingTaxableGrossUp: clamped ? 0 : sel.taxable,
     ongoingTaxableIrmaaOnly: clamped ? sel.taxable : 0,
+    ongoingInvestmentGrossUp: clamped ? 0 : sel.investment,
     // The raw non-portfolio income (U7 e1b) — earned + ongoing + SS, independent of the draw clamp.
     nonPortfolioIncomeReal: earned + sel.gross + ss,
     // The year's full-track spend itself (the survivor card's basis, ruled 2026-10-14) — the SAME
@@ -1529,7 +1542,10 @@ export function validateParams(params: SimulationParams): string | null {
       if (inc.incomeByPerson.length !== params.people.length)
         return 'overlay income incomeByPerson length must match people'
       for (const leaf of inc.incomeByPerson) {
-        for (const v of [leaf.grossFull, leaf.taxableFull, leaf.grossSurvivor, leaf.taxableSurvivor]) {
+        // The surtax build's two investment vectors join the same loop (KTD4). No check that an investment entry stays
+        // at or under its taxable twin: the compile builds both from one per-stream term, and an excess could only
+        // overstate the surtax.
+        for (const v of [leaf.grossFull, leaf.taxableFull, leaf.grossSurvivor, leaf.taxableSurvivor, leaf.investmentFull, leaf.investmentSurvivor]) {
           if (v === undefined) continue
           if (!v.every(finiteNonNeg)) return 'overlay income vector invalid'
         }
@@ -2120,6 +2136,10 @@ export function simulate(
   // Build 2's saved left over (KTD2): present ⇒ the overlay credits each eligible working year's left over;
   // absent ⇒ the key never reaches `taxInputs` and no credit code runs.
   const savedLeftOver = overlay?.accumulation?.workingYearLeftOverSavedReal
+  // The 3.8% surtax build's KTD4: an income stream whose taxable part is investment income compiles an investment
+  // vector; only then does the per-year investment feed reach `taxInputs` (presence-keyed, like the vectors).
+  const carriesInvestmentIncome =
+    overlay?.income?.incomeByPerson.some((leaf) => leaf.investmentFull !== undefined || leaf.investmentSurvivor !== undefined) === true
   const { people: overlayPeople, config: overlayConfig } = overlayHouseholdFor(params)
 
   const terminalValuesReal: number[] = new Array(paths)
@@ -2270,6 +2290,8 @@ export function simulate(
     // the income construct is present (presence-keyed spread below ⇒ byte-identical reduce-to-spine).
     const ongoingTaxableGrossUp: number[] = []
     const ongoingTaxableIrmaaOnly: number[] = []
+    // The 3.8% surtax build's KTD4: the investment part of `ongoingTaxableGrossUp`, assembled beside it.
+    const ongoingInvestmentGrossUp: number[] = []
     // The working-year tax floor (2026-10-20): each clamped year's outside income, a HOLE in every
     // unclamped year — assembled per-path (the clamp is death-aware) from the SAME cash call that sets
     // the year's net, and forwarded only when the accumulation construct rides with tax on.
@@ -2313,6 +2335,7 @@ export function simulate(
         if (overlay.income) {
           ongoingTaxableGrossUp.push(cash.ongoingTaxableGrossUp)
           ongoingTaxableIrmaaOnly.push(cash.ongoingTaxableIrmaaOnly)
+          if (carriesInvestmentIncome) ongoingInvestmentGrossUp.push(cash.ongoingInvestmentGrossUp)
         }
         if (cash.workingYearOutside !== undefined) workingYearOutsideIncome[t] = cash.workingYearOutside
         if (cash.workingYearCheck !== undefined) workingYearCheck[t] = cash.workingYearCheck
@@ -2402,6 +2425,9 @@ export function simulate(
             ? {
                 ongoingTaxableGrossUp,
                 ongoingTaxableIrmaaOnly,
+                // The surtax build's KTD4: the gross-up feed's investment part, spread only when a stream carries
+                // investment income (absent ⇒ the byte-identical taxInputs). Carried, not yet priced.
+                ...(carriesInvestmentIncome ? { ongoingInvestmentGrossUp } : {}),
               }
             : {}),
           // The working-year tax floor (2026-10-20, KTD5): spread ONLY when the accumulation construct

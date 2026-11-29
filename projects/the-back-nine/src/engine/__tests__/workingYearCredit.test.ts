@@ -48,7 +48,7 @@ const dist = (o: SimOutput) => {
 // THE DIRECT-CALL HARNESS — runTaxAwareDecumulation with a hand-built check stream.
 // ===========================================================================
 const CONFIG: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { startCalendarYear: 2026, filing: 'single', owner: { birthYear: 1976 } } }
-const OUTSIDE = { ordinaryBase: 34_000, investmentIncome: 0 }
+const OUTSIDE = { ordinaryBase: 34_000, investmentIncome: 0, ordinaryBaseInvestment: 0 }
 const DEPOSIT = { taxableByPerson: [0], pretaxByPerson: [6_000], rothByPerson: [0], hsaByPerson: [0] }
 const terms = (W: number, allAlive = true): WorkingYearCheckTerms => ({
   wagesByPerson: [40_000],

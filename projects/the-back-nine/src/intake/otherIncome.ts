@@ -37,6 +37,25 @@ export function effectiveTaxableFraction(s: IncomeStream): number {
   }
 }
 
+/** Is a stream's taxable part net investment income (the 3.8% surtax build, `docs/plans/features/niit-surtax-build-spec.md`
+ *  KTD4; IRC §1411(c)(1)(A), Form 8960 lines 4a and 7)? A rental's is (line 4a takes net rent; the entered taxable
+ *  part stands for it), and so is an annuity's bought with after-tax money (`qualified: false`; Treas. Reg.
+ *  §1.1411-1(d)(1): the §72 taxable part). An `other` stream's counts until the household is asked what it is (KTD6:
+ *  never rosy). A pension's, alimony's and an annuity's paid from a retirement account (`qualified: true`) are not
+ *  (§1411(c)(5); Treas. Reg. §1.1411-1(d)(4)(ii)): each still raises MAGI through its taxable part. */
+function taxablePartIsInvestmentIncome(s: IncomeStream): boolean {
+  switch (s.type) {
+    case 'rental':
+    case 'other':
+      return true
+    case 'annuity':
+      return !s.qualified
+    case 'pension':
+    case 'alimony':
+      return false
+  }
+}
+
 /** One stream's REAL gross at sim-year `t` (KTD-2). `real-flat` holds the real value (a deterministic,
  *  zero-variance curve — the U6/D2 band floor). `nominal-flat`/`fixed-pct` grow at the (0 / `colaPct`)
  *  NOMINAL rate then DEFLATE by the deterministic inflation point estimate; the exponent is the ABSOLUTE
@@ -80,6 +99,10 @@ export function compileIncomeStreams(
     taxableFull: new Array<number>(horizonYears).fill(0),
     grossSurvivor: new Array<number>(horizonYears).fill(0),
     taxableSurvivor: new Array<number>(horizonYears).fill(0),
+    // The surtax build's KTD4: the part of each taxable vector that is net investment income, from the SAME
+    // per-stream term, so an entry is never above its taxable twin's.
+    investmentFull: new Array<number>(horizonYears).fill(0),
+    investmentSurvivor: new Array<number>(horizonYears).fill(0),
   }))
 
   for (const s of streams) {
@@ -90,6 +113,7 @@ export function compileIncomeStreams(
     const currentAge = currentAges[p]!
     const a = acc[p]!
     const effFrac = effectiveTaxableFraction(s)
+    const investment = taxablePartIsInvestmentIncome(s)
     const startOffset = Math.max(0, s.startAge - currentAge) // KTD-8b: already-receiving clamps to t=0
     // `endAge` is the OWNER's age the stream STOPS (its last paying year); ABSENT ≡ lifetime (DND-009).
     const lastOffset = s.endAge === undefined ? horizonYears - 1 : s.endAge - currentAge
@@ -97,10 +121,16 @@ export function compileIncomeStreams(
     for (let t = startOffset; t <= lastT; t += 1) {
       const gross = grossAtYear(s, t, inflationMean)
       const survivorGross = gross * s.survivorPct // per-STREAM survivor weight (KTD-4), never a FULL reweight
+      const taxableGross = gross * effFrac
+      const taxableSurvivorGross = survivorGross * effFrac
       a.grossFull[t]! += gross
-      a.taxableFull[t]! += gross * effFrac
+      a.taxableFull[t]! += taxableGross
       a.grossSurvivor[t]! += survivorGross
-      a.taxableSurvivor[t]! += survivorGross * effFrac
+      a.taxableSurvivor[t]! += taxableSurvivorGross
+      if (investment) {
+        a.investmentFull[t]! += taxableGross
+        a.investmentSurvivor[t]! += taxableSurvivorGross
+      }
     }
   }
 
@@ -109,6 +139,9 @@ export function compileIncomeStreams(
     ...(hasSignal(a.taxableFull) ? { taxableFull: a.taxableFull } : {}),
     ...(hasSignal(a.grossSurvivor) ? { grossSurvivor: a.grossSurvivor } : {}),
     ...(hasSignal(a.taxableSurvivor) ? { taxableSurvivor: a.taxableSurvivor } : {}),
+    // Dropped when all-zero like its siblings: a household with no investment income compiles the same leaf as before.
+    ...(hasSignal(a.investmentFull) ? { investmentFull: a.investmentFull } : {}),
+    ...(hasSignal(a.investmentSurvivor) ? { investmentSurvivor: a.investmentSurvivor } : {}),
   }))
 
   // Reduce-to-spine: a household with no live gross anywhere ⇒ no income construct. `grossFull`/

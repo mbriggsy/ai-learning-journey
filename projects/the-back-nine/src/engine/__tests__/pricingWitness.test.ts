@@ -157,7 +157,7 @@ const taxLegacyProbes = (g: TaxGrid): Probed => {
  *  (the B the helper is handed) — identity here. */
 const taxFloorProbes = (
   f: FloorGrid,
-  outsideFor: (b: number, i: number) => { ordinaryBase: number; investmentIncome: number } = (b, i) => ({ ordinaryBase: b, investmentIncome: i }),
+  outsideFor: (b: number, i: number) => { ordinaryBase: number; investmentIncome: number; ordinaryBaseInvestment: number } = (b, i) => ({ ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: 0 }),
 ): Probed => {
   const out: Array<readonly [string, number]> = []
   for (const filing of FILING_STATUSES) {
@@ -275,7 +275,7 @@ const stateWageProbes = (g: StateGrid, wageFor: (w: number) => number = (w) => w
       for (const calendarYear of g.floorYears) {
         for (const [b, i] of g.floorOutside) {
           const floor = prepareWorkingYearFloor(
-            { ordinaryBase: wageFor(b), investmentIncome: i },
+            { ordinaryBase: wageFor(b), investmentIncome: i, ordinaryBaseInvestment: 0 },
             { ssBenefit: 0, filing, count65: 0, calendarYear, pricedState: state, minLivingAge: 58 },
           )
           g.channels.forEach((ch, k) => {
@@ -755,8 +755,8 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
         for (const c of count65sFor(filing)) {
           for (const ss of floorGrid.ss) {
             const ctx = { ssBenefit: ss, filing, count65: c, calendarYear: y, minLivingAge: 60 }
-            const zero = prepareWorkingYearFloor({ ordinaryBase: 0, investmentIncome: 0 }, ctx)
-            const withPay = prepareWorkingYearFloor({ ordinaryBase: 102_003.67, investmentIncome: 0 }, ctx)
+            const zero = prepareWorkingYearFloor({ ordinaryBase: 0, investmentIncome: 0, ordinaryBaseInvestment: 0 }, ctx)
+            const withPay = prepareWorkingYearFloor({ ordinaryBase: 102_003.67, investmentIncome: 0, ordinaryBaseInvestment: 0 }, ctx)
             if (zero.zeroTax > 0) ssTaxedAlone += 1
             for (const [po, pg] of floorGrid.portfolio) {
               const absent = floorAbsentTax(po, pg, ss, filing, c, y)
@@ -780,8 +780,8 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
   it('FLOOR IGNORED (the recorded "helper ignores B" mutant, kept as an arm): handing the helper B = 0 — or I = 0 — moves the tax digest off its pin', () => {
     const pinned = witnessDigest(TAX.run(TAX.grid))
     expect(pinned, 'premise: the live grid is the pinned one').toBe(PINNED.tax.digest)
-    const ignoringB = witnessDigest([...taxLegacyProbes(TAX.grid), ...taxFloorProbes(floorGrid, (_b, i) => ({ ordinaryBase: 0, investmentIncome: i }))])
-    const ignoringI = witnessDigest([...taxLegacyProbes(TAX.grid), ...taxFloorProbes(floorGrid, (b) => ({ ordinaryBase: b, investmentIncome: 0 }))])
+    const ignoringB = witnessDigest([...taxLegacyProbes(TAX.grid), ...taxFloorProbes(floorGrid, (_b, i) => ({ ordinaryBase: 0, investmentIncome: i, ordinaryBaseInvestment: 0 }))])
+    const ignoringI = witnessDigest([...taxLegacyProbes(TAX.grid), ...taxFloorProbes(floorGrid, (b) => ({ ordinaryBase: b, investmentIncome: 0, ordinaryBaseInvestment: 0 }))])
     expect(ignoringB, 'a floor blind to the pay is caught').not.toBe(pinned)
     expect(ignoringI, 'a floor blind to the investment income is caught').not.toBe(pinned)
   })

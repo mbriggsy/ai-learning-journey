@@ -790,7 +790,7 @@ describe('workingYearTaxReach — can the working-year tax floor move this house
     const { offsets, higherClaimOffset } = personOffsetsFor(candidate.people)
     const outside = cashTermsForYear(0, candidate, offsets, [HORIZON, HORIZON], higherClaimOffset).workingYearOutside
     // B = (95,000 − 19,000 deferral) + (60,000 − 0) = 136,000 (the match is never pay); I = 10,000 + 4,000.
-    expect(outside).toEqual({ ordinaryBase: 136_000, investmentIncome: 14_000 })
+    expect(outside).toEqual({ ordinaryBase: 136_000, investmentIncome: 14_000, ordinaryBaseInvestment: 0 })
     expect(workingYearTaxReach(input)).toBe('unpriced')
   })
 

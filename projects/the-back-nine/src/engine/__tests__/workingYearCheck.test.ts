@@ -234,7 +234,7 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
     //   preferential (gain): 3,820 on the pay, then 15,550 of the gain at 0 % and 4,450 at 15 % = 667.50 → 4,487.50.
     // The costliest is the ordinary reading: $6,570.
     const floor = prepareWorkingYearFloor(
-      { ordinaryBase: 50_000, investmentIncome: 20_000 },
+      { ordinaryBase: 50_000, investmentIncome: 20_000, ordinaryBaseInvestment: 0 },
       { ssBenefit: 0, filing: 'single', count65: 0, calendarYear: 2026, minLivingAge: 50 },
     )
     expect(floor.readings.map((r) => cents(r.baseTax))).toEqual([382_000, 657_000, 448_750])
@@ -527,7 +527,7 @@ describe('no double counts: a retired spouse’s Medicare is never in the shortf
 
   it('a worker with no pay and a large benefit: the outside income adds no tax, so zeroTax (> 0) stays off the cash', () => {
     const floor = prepareWorkingYearFloor(
-      { ordinaryBase: 0, investmentIncome: 0 },
+      { ordinaryBase: 0, investmentIncome: 0, ordinaryBaseInvestment: 0 },
       { ssBenefit: 2_000_000, filing: 'single', count65: 1, calendarYear: 2026, minLivingAge: 70 },
     )
     expect(floor.zeroTax, 'the companion: SS alone is taxed here').toBeGreaterThan(0)
@@ -541,7 +541,7 @@ describe('no double counts: a retired spouse’s Medicare is never in the shortf
     // Federal (MFJ 2026: $32,200; 10 % to $24,800, 12 % to $100,800): 100,000 − 32,200 = 67,800 →
     // 2,480 + 12 % × 43,000 = 7,640. NC: its flat rate on B less its $25,500 joint deduction (SS-free here).
     const floor = prepareWorkingYearFloor(
-      { ordinaryBase: 100_000, investmentIncome: 0 },
+      { ordinaryBase: 100_000, investmentIncome: 0, ordinaryBaseInvestment: 0 },
       { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, pricedState: 'NC', minLivingAge: 50 },
     )
     const lines = workingYearCashLines(checkTerms({ wagesByPerson: [100_000, 0] }), floor)
@@ -748,7 +748,7 @@ describe('the overlay backstop: the check stream’s wiring faults fail loud (KT
   const H = 3
   const config: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { startCalendarYear: 2026, filing: 'single', owner: { birthYear: 1976 } } }
   const terms: WorkingYearCheckTerms = checkTerms({ wagesByPerson: [40_000], ownDeposits: 6_000, workingYearCost: 35_000 })
-  const outside = { ordinaryBase: 34_000, investmentIncome: 0 }
+  const outside = { ordinaryBase: 34_000, investmentIncome: 0, ordinaryBaseInvestment: 0 }
   const contrib = { taxableByPerson: [0], pretaxByPerson: [6_000], rothByPerson: [0], hsaByPerson: [0] }
   const wired: TaxYearInputs = {
     contributions: flat(H, 0).map(() => contrib),
@@ -812,7 +812,7 @@ describe('the gross-up still converges with the check on (the slow corner: small
                 initialTaxableBasis: 1,
                 contributions: [],
                 bridgeYearMask: [true],
-                workingYearOutsideIncome: [{ ordinaryBase: b, investmentIncome: 0 }],
+                workingYearOutsideIncome: [{ ordinaryBase: b, investmentIncome: 0, ordinaryBaseInvestment: 0 }],
                 workingYearCheck: [checkTerms({ wagesByPerson: [b, 0], workingYearCost: W })],
               }),
             ).not.toThrow()
@@ -871,7 +871,7 @@ describe('the A6 review’s confirmed gaps', () => {
     const paRate = stateRateForYear('PA', 2026)
     const floorIn = (state: 'PA' | 'FL' | undefined) =>
       prepareWorkingYearFloor(
-        { ordinaryBase: 62_000, investmentIncome: 10_000 },
+        { ordinaryBase: 62_000, investmentIncome: 10_000, ordinaryBaseInvestment: 0 },
         { ssBenefit: 0, filing: 'single', count65: 0, calendarYear: 2026, ...(state ? { pricedState: state } : {}), minLivingAge: 50 },
       )
     const terms = checkTerms({ wagesByPerson: [50_000], ongoingGross: 12_000, ongoingTaxable: 12_000, investmentIncome: 10_000 })
@@ -882,7 +882,7 @@ describe('the A6 review’s confirmed gaps', () => {
       expect(cents(workingYearCashLines(terms, floorIn(undefined)).taxOnOutsideIncome)).toBe(701_000)
       // Pay alone carries no PA charge here: that tax is in W. Federal only: 33,900 → 1,240 + 12 % × 21,500.
       const payOnly = prepareWorkingYearFloor(
-        { ordinaryBase: 50_000, investmentIncome: 0 },
+        { ordinaryBase: 50_000, investmentIncome: 0, ordinaryBaseInvestment: 0 },
         { ssBenefit: 0, filing: 'single', count65: 0, calendarYear: 2026, pricedState: 'PA', minLivingAge: 50 },
       )
       expect(workingYearCashLines(checkTerms({ wagesByPerson: [50_000] }), payOnly).taxOnOutsideIncome).toBeCloseTo(3_820, 6)
@@ -918,7 +918,7 @@ describe('the A6 review’s confirmed gaps', () => {
   it('two earners: pay sums, each worker’s Social Security tax stops at their OWN wage base, Medicare on all of it', () => {
     // Joint, 2026, $100,000 each: 6.2 % × 100,000 × 2 = 12,400; 1.45 % × 200,000 = 2,900; under the $250,000 line.
     const floor = prepareWorkingYearFloor(
-      { ordinaryBase: 200_000, investmentIncome: 0 },
+      { ordinaryBase: 200_000, investmentIncome: 0, ordinaryBaseInvestment: 0 },
       { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, minLivingAge: 50 },
     )
     const lines = workingYearCashLines(checkTerms({ wagesByPerson: [100_000, 100_000] }), floor)

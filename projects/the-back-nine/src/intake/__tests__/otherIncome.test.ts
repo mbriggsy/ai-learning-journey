@@ -15,6 +15,7 @@ import { compileIncomeStreams, effectiveTaxableFraction, survivorNoteFor } from 
  */
 
 const INFL = 0.03
+const flat = (len: number, val: number): number[] => Array.from({ length: len }, () => val)
 
 describe('compileIncomeStreams (R40 U2)', () => {
   it('real-flat: holds the real value; gross[0] === annualRealToday (the KTD-8b anchor) + survivor variant', () => {
@@ -228,6 +229,64 @@ describe('compileIncomeStreams (R40 U2)', () => {
     it('an already-ended stream (endAge < currentAge) ⇒ undefined', () => {
       const s: IncomeStream = { ownerIndex: 0, type: 'pension', annualRealToday: 30_000, startAge: 50, endAge: 60, colaMode: 'real-flat', survivorPct: 0.5 }
       expect(compileIncomeStreams([s], [65, 70], 5, INFL)).toBeUndefined() // currentAge 65 > endAge 60
+    })
+  })
+
+  describe('the investment-income vectors (the 3.8% surtax build’s KTD4: the taxable part of a rental, an `other` stream and an after-tax annuity; never a pension, alimony or a retirement-account annuity)', () => {
+    it('a rental of $26,400, taxable part 1: the investment vector equals the taxable vector in every year, $26,400 inside the window and 0 outside it', () => {
+      // currentAge 65, startAge 67, endAge 70 ⇒ paying t = 2..5 of 10.
+      const s: IncomeStream = { ownerIndex: 0, type: 'rental', annualRealToday: 26_400, taxableFraction: 1, startAge: 67, endAge: 70, colaMode: 'real-flat', survivorPct: 1 }
+      const leaf = compileIncomeStreams([s], [65, 63], 10, INFL)!.incomeByPerson[0]!
+      expect(leaf.investmentFull).toEqual(leaf.taxableFull)
+      expect(leaf.investmentFull).toEqual([0, 0, 26_400, 26_400, 26_400, 26_400, 0, 0, 0, 0])
+      expect(leaf.investmentSurvivor).toEqual(leaf.taxableSurvivor)
+    })
+
+    it('an annuity bought with after-tax money (qualified: false), exclusion 0.4: investment = 0.6 × gross; at exclusion 1 there is no vector at all', () => {
+      const base = { ownerIndex: 0 as const, type: 'annuity' as const, qualified: false as const, annualRealToday: 24_000, startAge: 60, colaMode: 'real-flat' as const, survivorPct: 0.5 }
+      const leaf = compileIncomeStreams([{ ...base, exclusionFraction: 0.4 }], [66, 70], 4, INFL)!.incomeByPerson[0]!
+      for (const v of leaf.investmentFull!) expect(v).toBeCloseTo(14_400, 6) // 24,000 × 0.6
+      for (const v of leaf.investmentSurvivor!) expect(v).toBeCloseTo(7_200, 6) // 24,000 × 0.5 × 0.6
+      const allExcluded = compileIncomeStreams([{ ...base, exclusionFraction: 1 }], [66, 70], 4, INFL)!.incomeByPerson[0]!
+      expect(allExcluded.grossFull!.every((v) => v === 24_000)).toBe(true) // still nets the draw
+      expect(allExcluded.investmentFull).toBeUndefined()
+      expect(allExcluded.investmentSurvivor).toBeUndefined()
+    })
+
+    it('a pension, a taxable alimony and a qualified annuity together: no investment vector, though each is taxable', () => {
+      const pension: IncomeStream = { ownerIndex: 0, type: 'pension', annualRealToday: 30_000, startAge: 60, colaMode: 'real-flat', survivorPct: 0.5 }
+      const alimony: IncomeStream = { ownerIndex: 0, type: 'alimony', executedAfter2018: false, annualRealToday: 12_000, startAge: 60, colaMode: 'real-flat', survivorPct: 0 }
+      const annuity: IncomeStream = { ownerIndex: 0, type: 'annuity', qualified: true, annualRealToday: 24_000, startAge: 60, colaMode: 'real-flat', survivorPct: 1 }
+      const leaf = compileIncomeStreams([pension, alimony, annuity], [66, 70], 4, INFL)!.incomeByPerson[0]!
+      expect(leaf.taxableFull!.every((v) => v === 66_000)).toBe(true) // 30,000 + 12,000 + 24,000, all taxable
+      expect(leaf.investmentFull).toBeUndefined()
+      expect(leaf.investmentSurvivor).toBeUndefined()
+    })
+
+    it('an `other` stream: investment = its taxable part (KTD6’s stopgap: counted until the household is asked what it is)', () => {
+      const s: IncomeStream = { ownerIndex: 1, type: 'other', annualRealToday: 40_000, taxableFraction: 0.5, startAge: 60, colaMode: 'real-flat', survivorPct: 0 }
+      const out = compileIncomeStreams([s], [66, 64], 3, INFL)!
+      expect(out.incomeByPerson[1]!.investmentFull).toEqual([20_000, 20_000, 20_000])
+      expect(out.incomeByPerson[1]!.investmentSurvivor).toBeUndefined() // survivorPct 0 ⇒ all-zero ⇒ dropped
+      expect(out.incomeByPerson[0]).toEqual({})
+    })
+
+    it('a rental with survivor percent 0.5: the survivor vector is half the taxable rent (what the select pays from the year after the owner’s death), built exactly as the taxable survivor vector', () => {
+      const s: IncomeStream = { ownerIndex: 0, type: 'rental', annualRealToday: 26_400, startAge: 60, colaMode: 'real-flat', survivorPct: 0.5 }
+      const leaf = compileIncomeStreams([s], [66, 64], 5, INFL)!.incomeByPerson[0]!
+      expect(leaf.investmentFull).toEqual(flat(5, 26_400))
+      expect(leaf.investmentSurvivor).toEqual(flat(5, 13_200))
+      expect(leaf.investmentSurvivor).toEqual(leaf.taxableSurvivor)
+    })
+
+    it('per kind on one owner: a pension beside a rental adds nothing to the investment part (the taxable vector carries both)', () => {
+      const pension: IncomeStream = { ownerIndex: 0, type: 'pension', annualRealToday: 30_000, startAge: 60, colaMode: 'real-flat', survivorPct: 0.5 }
+      const rental: IncomeStream = { ownerIndex: 0, type: 'rental', annualRealToday: 12_000, startAge: 60, colaMode: 'real-flat', survivorPct: 1 }
+      const leaf = compileIncomeStreams([pension, rental], [66, 64], 3, INFL)!.incomeByPerson[0]!
+      expect(leaf.taxableFull).toEqual(flat(3, 42_000))
+      expect(leaf.investmentFull).toEqual(flat(3, 12_000))
+      expect(leaf.taxableSurvivor).toEqual(flat(3, 27_000)) // 15,000 + 12,000
+      expect(leaf.investmentSurvivor).toEqual(flat(3, 12_000))
     })
   })
 

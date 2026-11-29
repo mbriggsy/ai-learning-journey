@@ -410,7 +410,8 @@ export interface AccumulationParams {
  *  across this person's streams so the path loop does ZERO allocation — it only SELECTS (KTD-4): FULL
  *  while the owner lives, SURVIVOR (`Σ streams·survivorPct`, derived PER-STREAM) once the owner has died
  *  with the spouse alive, $0 once both are dead. `gross` nets the household withdrawal (seam 1);
- *  `taxable` enters `nonSSordinary` (seam 2 — SS-§86 / ACA-MAGI / IRMAA-MAGI ride it, KTD-1). Each vector
+ *  `taxable` enters `nonSSordinary` (seam 2 — SS-§86 / ACA-MAGI / IRMAA-MAGI ride it, KTD-1); `investment`
+ *  is the part of `taxable` that is net investment income (the surtax build's KTD4). Each vector
  *  is DROPPED when all-zero (`nonZero`), so absence is the reduce-to-spine signal — never a zero-fill. */
 export interface PersonIncomeStream {
   /** FULL gross (owner alive): Σ this person's streams' per-year real $. */
@@ -422,6 +423,15 @@ export interface PersonIncomeStream {
   readonly grossSurvivor?: readonly number[]
   /** SURVIVOR taxable: Σ streams' `gross·survivorPct·effectiveTaxableFraction`. */
   readonly taxableSurvivor?: readonly number[]
+  /** FULL investment income (the 3.8% surtax build, `docs/plans/features/niit-surtax-build-spec.md` KTD4): Σ the
+   *  streams' taxable part that is net investment income (IRC §1411(c)(1)(A); Form 8960) — a rental's, an `other`
+   *  stream's (KTD6's stopgap until the household is asked) and a `qualified: false` annuity's
+   *  (`gross·effectiveTaxableFraction`, the same per-stream term as {@link taxableFull}); a pension's, alimony's and a
+   *  `qualified: true` annuity's add 0. So each entry is at most the same year's `taxableFull` entry. */
+  readonly investmentFull?: readonly number[]
+  /** SURVIVOR investment income: {@link investmentFull}'s streams × each stream's `survivorPct`, inside the owner's
+   *  window, exactly as {@link taxableSurvivor} is built. */
+  readonly investmentSurvivor?: readonly number[]
 }
 
 /** The other-income construct (R40 · KTD-3). Its PRESENCE on `OverlayParams.income` — not its values —
@@ -1262,7 +1272,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3146`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3169`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

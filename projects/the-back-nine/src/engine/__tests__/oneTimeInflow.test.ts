@@ -749,7 +749,7 @@ describe('U9 · a clamped working year (KTD7; the working-year floor’s charges
       ...(items !== undefined ? { items } : {}),
       inputs: {
         contributions: [{ taxableByPerson: [0, 0], pretaxByPerson: [0, 0], rothByPerson: [0, 0], hsaByPerson: [0, 0] }],
-        workingYearOutsideIncome: [{ ordinaryBase: B, investmentIncome: 0 }],
+        workingYearOutsideIncome: [{ ordinaryBase: B, investmentIncome: 0, ordinaryBaseInvestment: 0 }],
         bridgeYearMask: [true],
         healthcareEnabled: true,
         irmaaMagiOverride: [B],

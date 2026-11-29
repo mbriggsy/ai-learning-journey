@@ -12,14 +12,14 @@ execution: code
 
 ## Goal Capsule
 
-- **Objective.** Every federal tax figure the tool shows or ranks on includes the 3.8% surtax on investment income wherever the household's income passes the law's line. That covers each year's tax, a working year's check, the year-0 money picture, the date, the grade, the spend room and the recommendation's lifetime cost. Leaving the surtax out never makes an answer read rosier than the truth.
+- **Objective.** Every federal tax figure the tool shows or ranks on includes the 3.8% surtax on investment income wherever the household's income passes the law's line. That covers each year's tax, a working year's check, the year-0 money picture, the date, the grade, the spend room and the recommendation's lifetime cost. Outside the residuals R10 records with their direction, leaving the surtax out never makes an answer read rosier than the truth.
 - **Means.** One pure surtax term inside the one federal total, fed a net-investment-income figure that travels as its own term from intake through both pricing sites (KTD1 to KTD5).
 - **Authority.** Requirements win on product behavior and KTDs win on mechanism. Project law outranks both: `CLAUDE.md`, `docs/architecture.md` (the invariants, §7 tax, §8 constants), `docs/product.md` §4 (D7). On the tax rule itself, 26 U.S.C. §1411 and the IRS's Form 8960 (2025) and its instructions outrank this plan. A conflict found at build is fixed toward the primary and recorded here.
 - **Execution profile.** Commits on main, one per unit (the project's rule: no branches, no pull requests). Every commit that touches `src/engine`, `src/intake/intakeMap.ts` or `src/intake/otherIncome.ts` carries `pnpm engine:identity`'s first line in its message. U3, U4 and U5 land back to back, because between U3 and U5 the words still say the surtax isn't counted.
-- **Who finishes.** The pilot builds every unit. New words ship flagged for Briggsy's read, never held (his 2026-07-11 clearance grant). The one fork that leaves the pilot is a flipped recommendation (U3's verification): it goes to `/council` before U5.
+- **Who finishes.** The pilot builds every unit. New words ship flagged for Briggsy's read, never held (his 2026-07-11 clearance grant). The forks that leave the pilot are a flipped recommendation traced to draw gain, which goes to `/council` before U5, and a council lean toward withholding the recommendation, which parks for Briggsy (U3's verification). Briggsy's yield-word call (the Key Decisions) never holds U5.
 - **Stop conditions.** Stop and diagnose when:
   1. a key moves that U1's predicate predicted IDENTICAL;
-  2. a recommendation's winner or runner-up differs between U1's and U3's measurement;
+  2. a recommendation's winner or runner-up differs between U1's and U3's measurement (diagnosed, then routed as U3's verification says);
   3. the gross-up throws in any sweep;
   4. a hand-worked Form 8960 fixture disagrees with the engine (never re-pin to the engine's number);
   5. a primary source contradicts a KTD.
@@ -36,9 +36,9 @@ The engine charges the net-investment-income tax (NIIT, IRC §1411) in every sim
 
 Nothing in `src/engine/` charges the surtax. `niit` in `src/engine/constants/tax.ts` is "OUT-but-disclosed", and `tax.niit` is a deliberately-OUT record in `src/engine/validation/consumedConstants.ts`. Its docblock's reason, "neither sequencing nor conversion moves it", is false at the primary: a conversion or IRA draw raises MAGI, which is Form 8960 line 13. Each such dollar costs 3.8 cents whenever MAGI's excess over the line is the smaller side.
 
-D7 (Briggsy, 2026-10-21) sorted the surtax as "figure it". Since the pay check, a working household over the line has its check's tax line read low, so that year's cash reads high, one way: rosy. On `homesale` the surtax is certain, about $15,300 a year in today's dollars on the median path. There it moves the Probability page's room line one $100 step high (the register's MEASURED bullet). The U11 pre-walk card (`docs/caddie/cold-read-log.md`, 2026-11-28) is HARD-FLAG, held for this build alone.
+D7 (Briggsy, 2026-10-21) sorted the surtax as "figure it". Since the pay check, a working household over the line has its check's tax line read low, so that year's cash reads high, one way: rosy. On `homesale` the surtax is certain, about $15,300 in today's dollars in the sale's year (2030) on the median path. There it moves the Probability page's room line one $100 step high (the register's MEASURED bullet). The U11 pre-walk card (`docs/caddie/cold-read-log.md`, 2026-11-28) is HARD-FLAG, held for this build alone.
 
-The origin is the register's Tier 0 entry *The 3.8% surtax on investment income is never charged…* in `docs/backlog.md` (its MEASURED bullet, Prescription and NEGATIVE), and `TODO.md`'s close-block bullet "The surtax build bites first".
+The origin is the register's Tier 0 entry *The 3.8% surtax on investment income is never charged…* in `docs/backlog.md` (its MEASURED bullet, Prescription and NEGATIVE), and `TODO.md`'s close-block bullet "The surtax build bites first". It is built ahead of its place in Briggsy's map order (`docs/plans/rightcapital-map.md`, item 12) because it is a Tier 0 rosy error in features already shipped (the working-year check and the home sale), and the U11 card holds for it; the map's "measure first" is U1.
 
 ### Requirements
 
@@ -62,12 +62,12 @@ The origin is the register's Tier 0 entry *The 3.8% surtax on investment income 
 - R3. The surtax is 3.8% of the smaller of the year's net investment income and its MAGI over the line, and never below 0 (Form 8960 lines 12 to 17). MAGI is the year's AGI.
 - R4. The line is $250,000 on a joint return and $200,000 on a single return. A joint return covers years with both spouses living, plus the year of a death. Each line is in that year's real dollars: the statute's figure divided by the price index for that calendar year.
 - R5. The surtax is part of the year's federal tax wherever that tax is figured: a retired year's gross-up, a working year's check (its tax line and the portfolio's increment) and a sale year. Every reader of the tax therefore carries it: cash, shortfall, lifetime tax, IRMAA's look-back and ACA.
-- R6. A run whose every year has no investment income, or MAGI at or under the line, reads byte-identical to today's.
+- R6. A run whose every year has no investment income, or MAGI at or under the line, reads byte-identical to today's. The new investment vectors and the readout's median investment-income field are presence-keyed (absent when zero), and the pricer's term is a structural +0 (KTD2, KTD4, KTD9).
 
 **What the household sees**
 
 - R7. The health sheet's conversion tile counts the surtax a converted dollar adds in the run.
-- R8. Every sentence that says the surtax isn't counted goes. Methodology says how it is figured, in plain words, including the stopgap for `other` income.
+- R8. Every sentence that says the surtax isn't counted goes. A new methodology row, on Settings' Tax Assumptions tab beside the conversion-tax and working-year-tax rows, says how it is figured, in plain words, including the stopgap for `other` income.
 - R9. The U11 pre-walk card's hold is re-walked on the changed screens and released or re-held with its reason.
 
 **What it still leaves out**
@@ -79,14 +79,16 @@ The origin is the register's Tier 0 entry *The 3.8% surtax on investment income 
   - `other` counted as investment income (gloomy);
   - no surviving-spouse status for a widow(er) with a dependent child (gloomy);
   - investment income asked only for members still working (rosy, pre-existing);
-  - an annuity's exclusion ratio that never ends (rosy, pre-existing).
+  - an annuity's exclusion ratio that never ends (rosy, pre-existing);
+  - the inflation part of a realized gain, from a cost basis held in today's dollars (rosy, pre-existing: the register's *The brokerage account's cost basis is held at today's dollars forever…*).
 
 ### Key Decisions
 
-- **Build the surtax now, on the investment income the engine already produces, ahead of the yearly yield model.** Every answer moves toward the truth. The tilt this can give the ranking is measured (U1, U3), and the yield gap stays its own build. Governs R1, R10.
+- **Build the surtax now, on the investment income the engine already produces, ahead of the yearly yield model.** Every figure moves toward the truth, since adding a real charge only lowers it. The ranking may tilt (the Risks table's first row): that is measured at U1 and U3, never stated before, and the yield gap stays its own build. Governs R1, R10.
 - **`other` income counts as investment income until the household is asked.** That is never rosy, and D7's ask is filed as its own build. Governs R1, R8.
 - **No new screen shows the surtax in its own dollars.** It rides inside federal tax until map gap 10 (per-year tax detail) splits federal, state and payroll. Governs R5.
 - **A line the build makes false is removed, never reworded.** This includes Briggsy's `recDiscNiit` (his 2026-10-05 words). A list sentence loses the item and keeps its grammar, and every changed string ships flagged. Governs R8.
+- **The surtax on an undrawn taxable account's yearly yield gets no new word in this build.** On Cash Flows it is already covered: whenever a year holds taxable money, the stopgap list under the table carries `workbenchYieldAllYears` ("The tool leaves out the interest and dividends your taxable savings earn each year: they aren't in any year's income or tax here, and in real life they are taxed every year"), beside `recDiscNiit` in `cashFlowsView.ts`'s `stopgapLines`. Tax Strategies loses `recDiscNiit`, its only surtax word, and carries no yield word. Whether it should is Briggsy's: the register's yield entry gives him every yield-disclosure word, after his off-course discussion (its Prescription (2)). Default: no word until then. This plan's commit puts it in that session's "For Briggsy" line, before U1; it never holds U5 (his clearance grant). Governs R8, R10.
 
 ### Acceptance Examples
 
@@ -95,7 +97,7 @@ The origin is the register's Tier 0 entry *The 3.8% surtax on investment income 
 - AE3. **Covers R1, R4.** Given a joint home sale realizing $600,000 with $500,000 excluded, $125,000 of other investment income and $300,000 of MAGI, the surtax is $1,900.
 - AE4. **Covers R4.** Given a single return with $220,000 of MAGI that includes $50,000 of investment income, the surtax is $760.
 - AE5. **Covers R4.** Given a couple where one spouse dies in year d, year d meets the $250,000 line and year d + 1 the $200,000 line. A sale in year d + 1 excludes $500,000 and meets the $200,000 line.
-- AE6. **Covers R4.** Given the same real MAGI and investment income in 2026 and in 2036, the 2036 surtax is larger, because the real line is the 2026 line divided by the index's growth.
+- AE6. **Covers R4.** Given the same real MAGI and investment income in 2026 and in 2036, with the MAGI side binding in 2036, the 2036 surtax is larger, because the real line is the 2026 line divided by the index's growth. Where investment income is the smaller side in both years, the two are equal.
 - AE7. **Covers R6.** Given a household with investment income every year and MAGI under the line every year, its rows equal the rows computed with investment income set to zero, field for field.
 - AE8. **Covers R1, R5.** Given a clamped working year with a rental in the outside income and entered I, both count on every reading that taxes them, and the check's tax line carries the surtax.
 - AE9. **Covers R7.** Given a pre-65 anchor where MAGI is over the line and its excess is below investment income, the tile adds 3.8¢ times the AGI step a converted dollar makes. Where investment income is the smaller side, it adds nothing.
@@ -137,7 +139,7 @@ The origin is the register's Tier 0 entry *The 3.8% surtax on investment income 
 ### Key Technical Decisions
 
 - KTD1. **One pure pricer in `taxCore` prices the surtax: 3.8% × max(0, min(investment income, MAGI − line)).** The line is the filing's statute figure ÷ `cumulativePriceIndex(calendarYear)`. The `niit` constant gains `{ rate, thresholdMfj, thresholdSingle }`, the `additionalMedicareTax` shape. The line meets engine MAGI in the same year, so the index is its frame, as for §86 and the Additional Medicare Tax (architecture §7.1). Rejected: intake's household deflator. That frame belongs to figures the household types, which is why the home-sale exclusion uses it beside the price paid.
-- KTD2. **The surtax joins the federal total inside `ordinaryPlusCapitalGainsTax`, through a REQUIRED investment-income argument, added last and only when positive.** So every caller must state its investment income. Below the line the total keeps its bits because `max(0, ·)` returns +0 and the federal sum is never −0 (`progressiveOrdinaryTax` returns a literal 0; `capitalGainsTax` floors through `Math.max`). The positive-only add is belt-and-braces. MAGI is the function's own `federalMagi`. The product callers are `solveGrossWithdrawal` and the private `federalTaxBesideSs`, whose own callers are `prepareWorkingYearFloor`, `workingYearFederalCharge` and `workingYearLawSteps`. Rejected:
+- KTD2. **The surtax joins the federal total inside `ordinaryPlusCapitalGainsTax`, through a REQUIRED investment-income argument, added last and only when positive.** So every caller must state its investment income. Below the line the total keeps its bits because `max(0, ·)` returns +0 and the federal sum is never −0 (`progressiveOrdinaryTax` returns a literal 0; `capitalGainsTax` floors through `Math.max`). The positive-only add is belt-and-braces. Presence against a structural zero (the planner's request asked for the call): the term is a structural +0, never a presence key, because the function's inputs carry no "absent" state and +0 keeps every bit; the vectors (KTD4) and the readout field (KTD9) are presence-keyed. MAGI is the function's own `federalMagi`. The product callers are `solveGrossWithdrawal` and the private `federalTaxBesideSs`, whose own callers are `prepareWorkingYearFloor`, `workingYearFederalCharge` and `workingYearLawSteps`. Rejected:
   - an optional argument defaulting to 0, because a forgotten caller compiles and reads calm (the `disclosuresFor` trapdoor named in `healthSheetChrome.ts`);
   - a bolt-on after the gross-up or after the ACA solve, because ACA-MAGI would then come from a gross without the surtax, reading rosy.
 - KTD3. **Investment income is its own term at every call, never derived from the gain argument.**
@@ -151,7 +153,7 @@ The origin is the register's Tier 0 entry *The 3.8% surtax on investment income 
   - `other`: its taxable part (KTD6);
   - pension, alimony and a `qualified: true` annuity: 0.
 
-  Each vector is built like `taxableFull` and `taxableSurvivor`: survivor percent and the owner's window included, and dropped when all-zero. `validateParams` refuses a vector that is not finite, is negative, or exceeds its taxable twin. The engine's select returns the year's investment part, and `cashTermsForYear` splits it on the §7 clamp exactly as it splits `taxable`. In a clamped year `WorkingYearOutsideIncome` gains the investment part of B. The leaves are compiled, never saved, so there is no codec change and no schema version.
+  Each vector is built like `taxableFull` and `taxableSurvivor`: survivor percent and the owner's window included, and dropped when all-zero. `validateParams`' existing income-vector loop (finite and non-negative, one message) covers the two new vectors, and the overlay's backstop mirrors it. No check that an investment entry stays at or under its taxable twin: each is built from the same per-stream term (`gross × effectiveTaxableFraction`) as the twin, so it cannot exceed it, and an excess could only overstate the surtax. The engine's select returns the year's investment part, and `cashTermsForYear` splits it on the §7 clamp exactly as it splits `taxable`. In a clamped year `WorkingYearOutsideIncome` gains the investment part of B. The leaves are compiled, never saved, so there is no codec change and no schema version. One persisted thing does move: the saved recommendation's fingerprint serializes the whole built params (`solverRunFingerprint.ts`), so after U2 a recommendation saved with a rental, `other` stream or after-tax annuity reads "inputs-changed", a wrong cause on a record U3's solver bump demotes anyway. No real save exists (Briggsy's ruling), so nothing is built for it.
 - KTD5. **Each working-year reading carries its own investment-income base.** I is tax-exempt on the excluded reading, so it is out of both MAGI and investment income there (Form 8960 instructions: tax-exempt interest is excluded). `zeroTax`, T(0, ss), takes 0. The charge adds P_nii on top. The ordinary and preferential readings gain the same surtax, and the excluded reading gains no more. So the costliest reading can switch only on a tie (`costliestReading` takes the first). Its one other reader, `workingYearLawSteps`, matters only for 2028, and a tie with the surtax charged in 2028 would need a price index above about 1.86: unreachable. The surtax is non-decreasing in both its inputs, so `WORKING_YEAR_INCREMENT_FLOOR` holds across its kink.
 
   | Reading | Ordinary base | Gain base | Investment-income base |
@@ -179,17 +181,17 @@ The origin is the register's Tier 0 entry *The 3.8% surtax on investment income 
   - the tax vintage digest re-pinned without a `TAX_YEAR` bump, with a dated reason. §1411 has not moved since 2013, so this is a method change, which is the ledger's job (`pricingVersion.ts`: "do not double-disclose").
 - KTD9. **The health tile counts the surtax by carrying the anchor year's median investment income on the readout.**
   - The tile adds 0.038 × `agiStep` only where, at the medians, MAGI is over the line and its excess is below investment income. `agiStep` already holds the benefit the dollar pulls into tax.
-  - This lands in its own commit after the pricing commit, because the new readout field moves the digest of every key that records a readout.
+  - The field is present only when the anchor year's median investment income is above 0, the overlay's PRESENT-only pattern for readout fields. So U4 moves the readout arm only on keys whose anchor median is positive, and `engine:identity` (which digests the readout as one value) still shows a stray change to an existing field on every other key. It lands in its own commit after the pricing commit.
   - Rejected: a flat 3.8¢ (rosy by 3.2¢ in the torpedo); adding whenever MAGI is over the line (overstates in the common case, where IRA draws already push the excess past investment income).
   - The two medians are not one path's figures. That is the sheet's standing convention (it already pairs `irmaaMagiP50` with `ssBenefitP50`), named in the tile's doc.
-- KTD10. **Identity is predicted by a static predicate, measured on a frozen copy before any code.**
-  - A key whose compiled inputs carry no investment-income source is predicted IDENTICAL. That means no taxable balance, no rental, no `qualified: false` annuity with a taxable part, no `other` stream, no entered I and no sale with a taxed part. For such a key investment income is 0 every year, so min(0, ·) is 0.
-  - Every other key may move, and its MOVED arms are read line by line.
+- KTD10. **Identity is predicted by measurement on a frozen copy, before any code.**
+  - A static predicate cannot work. The engine builds a taxable bucket mid-run from a household that starts with none: a forced RMD's excess is relocated to taxable at full basis (`taxOverlay.ts`'s year loop), and inherited paced cash beyond the gross, one-time money (a sale's kept money included, taxed or not) and the working-year left-over credit all land there; the bucket grows, and a later draw realizes gain. Every dev seed holds a taxable or a pre-tax account, so a predicate listing those sources calls all 88 keys "may move" and catches nothing. `surplus` is the worked case: a traditional IRA alone, yet its RMD excess ($103,000 to $137,000 a year from year 9) builds a taxable bucket drawn in 17 later years with MAGI over the deflated line (measured at the document check, 2026-11-28).
+  - So U1 measures an upper bound on each key's surtax with a scratch probe (U1, steps 2 and 3). A key whose run prices no federal tax, or whose bound is 0 on every path and year, is predicted IDENTICAL. Every other key may move, and its MOVED arms are read line by line.
   - No `--strip`: it drops an arm on every key at once and would hide an unplanned move.
   - Recommendation winners are measured on the frozen copy and on the tree.
-- KTD11. **The words: remove what the build makes false, fix grammar where a list loses an item, and add one Methodology line.**
+- KTD11. **The words: remove what the build makes false, fix grammar where a list loses an item, and add one methodology row (on Settings' Tax Assumptions tab).**
   - An arm left empty renders no note. That is `rothOmissionsNoteStatePricedAll65`, whose only item is the surtax.
-  - The Methodology line names the rate, the two lines, that they don't rise with prices, what counts and what doesn't.
+  - The row names the rate, the two lines, that the tax falls on the smaller of investment income and income past the line, that the lines don't rise with prices, what counts and what doesn't, and that "Other" income can make it read high.
   - It never states when dividends or interest are taxed. A sentence like that was withdrawn on 2026-10-20/21 because a cold reader took it as a tax rule (the register's yield entry).
 
 ### High-Level Technical Design
@@ -209,7 +211,7 @@ flowchart TB
     Sel -->|clamped year: B and B's investment part| F[prepareWorkingYearFloor: three readings]
     I --> F
     H --> G
-    G -->|P_nii = draw gain + sale + ongoing investment part| T[ordinaryPlusCapitalGainsTax with investment income]
+    G -->|investment income = P_nii: draw gain + sale's taxed part, plus the ongoing investment part| T[ordinaryPlusCapitalGainsTax with investment income]
     F -->|reading base + P_nii| T
     T --> N[surtax: 3.8% of min of investment income and MAGI over the deflated line]
   end
@@ -243,19 +245,20 @@ What each income is (R1, R2; Form 8960):
 
 ### System-Wide Impact
 
-- **Engine identity.** U2 moves only the `inputs` arm, on keys whose compiled params carry an investment vector. U3 moves keys per KTD10's predicate. U4 moves the readout arm on every key that records one.
+- **Engine identity.** U2 moves only the `inputs` arm, on keys whose compiled params carry an investment vector. U3 moves keys per KTD10's measured prediction. U4 moves the readout arm only on keys whose anchor-year median investment income is positive (KTD9).
+- **The MAGI landscape.** `magiLandscape.ts` prices no federal tax (it reads brackets, the deduction stack and taxable Social Security), so the surtax moves none of its rails. Its anchors miss the surtax's line, an optimality gap deferred above (the conversion-anchor entry), and its marginal-rate read feeds the health tile, which U4 fixes.
 - **The solver and saved recommendations.** `SOLVER_CODE_VERSION` 15 makes every saved recommendation read as solved by an older engine. The `rec*` aged plants show it.
 - **Staleness.** Ledger row v13 names every tax-on vault (the `tax` family reads `overlayBuilt`).
 - **The oracle token.** Once consumed, `niit` joins the pinning walk. It stays `directionalUntilPinned: false` with a dated primary citation (the regex in `constants.shape.test.ts`), or every tax-on household's token is withheld.
 - **Performance.** One more array read per person-year in the hot loop, and one more `min`/`max` per gross-up pass.
 - **CSP and saved data.** No change: no new library, no saved field.
-- **Docs.** Line citations move in `taxOverlay.ts` and `taxCore.ts`. Run `pnpm doc:reanchor` once, then `verify:doc-stats`.
+- **Docs.** Line citations move in `taxOverlay.ts`, `taxCore.ts`, `simulate.ts`, `model.ts` and `otherIncome.ts`, and U2 to U5 each add tests, which moves the test count in README and the roadmap. Each such commit runs `pnpm doc:reanchor`, then `verify:doc-stats` (the Verification Contract's row).
 
 ### Risks
 
 | Risk | Mitigation |
 |---|---|
-| The ranking tilts toward strategies that leave the taxable account untouched, whose yearly yield the engine never sees (R10). | U1 and U3 measure winners; a flip stops the build for `/council`; v13's `what` and the yield entry name the lean, hedged per insight 133. |
+| The ranking may tilt toward strategies that leave the taxable account untouched, whose yearly yield the engine never sees (R10). Its direction is unmeasured until U3, and a correct surtax can also flip a winner for reasons unrelated to the yield (AE2's conversion cost). | U1 and U3 measure winners on seeds that can show the tilt; a flip stops the build and U3's verification routes it by channel; v13's `what` and the yield entry name the lean, hedged per insight 133. |
 | A caller passes the gain argument as investment income, or forgets it. | KTD2's required argument; KTD5's table; a test per reading. |
 | Byte identity breaks below the line. | KTD2's positive-only add, last in the sum; AE7's test; U3's identity run against KTD10. |
 | A k corner the proof missed throws for real inputs. | KTD7's derivation in the comment; the sweep's new axis; the existing burned/062 throw fails loud and names the year's investment income. |
@@ -267,6 +270,17 @@ What each income is (R1, R2; Form 8960):
 - Exact names (the pricer, the vectors, the readout field, the outside-income field).
 - Which seeds U1 crowns. The rule is in U1.
 
+### The blind readers' minor findings (2026-11-28), for the unit named
+
+Listed here, not folded into the units (the plan step's rule). Each is checked against the code.
+
+- **U1:** `homesale`'s room. The MEASURED bullet's $7,300 charged the surtax once as kept money lost (its 1x bound); the gross-up also taxes the dollars that pay it, toward the 2x bound, so the built room may read $7,300 or $7,200. Either passes; anything else is diagnosed, never re-pinned.
+- **U2:** the field for B's investment part in `WorkingYearOutsideIncome` must not reuse `investmentIncome`, which already means the entered I there and in `WorkingYearCheckTerms`.
+- **U2 stays its own commit**, though its identity run costs about 32 minutes: its "every output arm IDENTICAL on all 88 keys" is the plan's strongest key-level proof that the plumbing changes no output.
+- **U3:** one run-level test that an RMD and an inherited IRA's withdrawal raise the MAGI side but never the base. AE2 checks a conversion at the pricer only, and the Act 5 plan promised this test once a surtax exists.
+- **U3:** the seed-pinned suites `src/ui/__tests__/devSeeds.test.ts` (bands and equalities on keys the build reaches: `pa`, the `surplus` family, `tablewidest`) and `src/ui/__tests__/spendSolveSeedGate.test.ts` (`surplus`'s room). A seed that leaves its band gets its move recorded in its docblock and the smallest knob re-tuned, never a loosened pin (insight 135).
+- **U3:** `surplus` is also `verify:fit:rv`'s seed (`e2e/chart-text-rv.spec.ts` needs an ACTIVE Winner card). A shipped flip that turns it into a hold or a no-change winner reds that CI job; re-pick the gate's seed as its own message says.
+
 ---
 
 ## Implementation Units
@@ -276,14 +290,15 @@ What each income is (R1, R2; Form 8960):
 - **Goal.** Write down, before any code, which keys can move and what each recommendation crowns today.
 - **Requirements.** R5, R6, R10; KTD10.
 - **Dependencies.** None.
-- **Files.** This plan (its "As measured" bullet). The probe lives outside the repo, beside `engine:identity`'s frozen copy.
+- **Files.** This plan (its "As measured" bullet). The frozen copy, the probe copy and their scripts live outside the repo, beside `engine:identity`'s frozen copies.
 - **Approach.**
-  1. Freeze HEAD with `git archive`, as `scripts/engine-sweep/run.mjs` does.
-  2. For each of the 88 keys (`DEV_SEEDS` and `AGED_PLANTS`), build the inputs through the app's own calls and apply KTD10's predicate. Record IDENTICAL or may-move per key.
-  3. For the seeds the register names (`date`, `atceiling`, `date65`, `datenc`, `dateborder`, `dip`, `homesale`) and `tablewidest`, write the expected move in words.
+  1. Freeze HEAD with `git archive`, as `scripts/engine-sweep/run.mjs` does. This copy is never edited.
+  2. Copy the freeze once more as a scratch probe copy, never committed. In it, add one hook in the pattern of the overlay's existing probe hooks (`irmaaMagiRecorded`, `floorPrepared`) that records, per path and year: the realized gain (`solveGrossWithdrawal`'s `gain` local, the sale's taxed part included), the year's ongoing taxable other income, a clamped year's I, `federalMagi`, the filing and the deflated line. Drive it with `engine:identity`'s own recorder (`scripts/engine-sweep/record.ts`) in the probe copy, so every run the identity check makes passes the hook.
+  3. Per key, bound the surtax in each path and year by 3.8% × max(0, min(gain + ongoing taxable other income + I, MAGI − line)). It is an upper bound because all ongoing taxable income stands in for its investment part. A key whose run prices no federal tax, or whose bound is 0 everywhere, is predicted IDENTICAL; every other key may move. Record the prediction and each moving key's largest bound.
+  4. For the seeds the register names (`date`, `atceiling`, `date65`, `datenc`, `dateborder`, `dip`, `homesale`) and `tablewidest`, write the expected move in words.
      - `tablewidest`: about 3.8% × (rent + I) in each working year, investment income binding, worked by hand.
      - `homesale`: its readables are checked against the MEASURED bullet (room about $7,300 a month at 1x); they are never re-derived as a new source.
-  4. Pick the recommendation seeds: every dev seed whose Tax Strategies winner the app solves and whose household holds a taxable account with embedded gain, at most four, `surplus` included. Record each one's winner, runner-up and ranking figures from a full-precision solve on the frozen copy.
+  5. Pick the recommendation seeds from step 2's records. A dev seed qualifies when the app solves its Tax Strategies winner and some retired year draws a gain from a taxable bucket while MAGI is over that year's deflated line. The bucket may start with a gain or be built by forced RMD excess, as on `surplus`. Take `surplus` and the three other qualifiers with the largest year-0 embedded gain in a taxable account, and record the full qualifying list, where it was cut, and the years that qualified each. For each chosen seed, record its winner, runner-up and ranking figures from a full-precision solve on the frozen copy: a scratch `.mts` run with `pnpm exec tsx --tsconfig tsconfig.json`, calling `buildSolveRequest` and `solveWithMint` (`src/intake/solveDispatch.ts`, `src/engine/solver/solveEntry.ts`; the TODO's "Driving the app" recipe). If no seed qualifies, the tilt goes to `/council` as unmeasured before U5.
 - **Execution note.** Landmines from insight 148: make the `node_modules` junction from PowerShell, give the runner absolute spec paths, and remove a junction alone before deleting its folder.
 - **Test expectation.** None. This unit only measures, and its record is the plan's "As measured" bullet.
 - **Verification.** Every key has a prediction, and each chosen seed has a recorded winner and runner-up, all before U2's first edit.
@@ -294,6 +309,7 @@ What each income is (R1, R2; Form 8960):
 - **Requirements.** R1, R2; KTD3, KTD4.
 - **Dependencies.** U1.
 - **Files.**
+  - `src/engine/constants/tax.ts`: only `homeSaleExclusion`'s note, which says leaving the late spouse's half reset out leans either way (higher where the home rose, lower on a step-down; the register's *On a survivor path a home sale's gain misses two survivor rules…*). The planner's request put it in the first `src/engine` commit; a note edit moves no vintage stamp.
   - `src/shared/model.ts` (`PersonIncomeStream` gains the two vectors)
   - `src/intake/otherIncome.ts` (`compileIncomeStreams`: per-kind investment fraction, accumulated like `taxable`)
   - `src/engine/simulate.ts` (`ongoingIncomeForYear` returns the investment part; `cashTermsForYear` splits it on the clamp; the finiteness loop; `validateParams`)
@@ -311,8 +327,9 @@ What each income is (R1, R2; Form 8960):
   - A pension, alimony and a `qualified: true` annuity together: no investment vector.
   - An `other` stream: investment = its taxable part.
   - A rental with survivor percent 0.5, owner dies in year d: from d + 1 the survivor vector is half the taxable rent.
-  - `validateParams` refuses a NaN entry, a negative entry, and an entry above its taxable twin, each with its own message.
+  - `validateParams` refuses a NaN entry and a negative entry in either investment vector, through the existing income-vector message.
   - A clamped year with a rental: the floor's outside income carries the rental's investment part; the gross-up's ongoing investment part is 0.
+  - An unclamped retired year with a rental, through `simulate`'s own hand-off (not an overlay-level object): `TaxYearInputs`' new array carries the rental's investment part. The array is optional like its siblings (`ongoingTaxableGrossUp?`), so a missed hand-off compiles; this test and U3's run-level twin are what catch it.
 - **Verification.** `engine:identity` reads MOVED only on the `inputs` arm, only on keys whose params now carry an investment vector. Every output arm is IDENTICAL on all 88 keys.
 
 ### U3. The surtax charged
@@ -322,9 +339,8 @@ What each income is (R1, R2; Form 8960):
 - **Dependencies.** U2.
 - **Files.**
   - `src/engine/constants/tax.ts`:
-    - `niit` gains its value, primary citation and consumed status; its docblock says how the surtax is figured and that a conversion moves it.
+    - `niit.value` becomes `{ rate, thresholdMfj, thresholdSingle }`; its `status` field leaves the value (nothing reads it, and the shape test pins the value whole). It gains a primary citation and consumed status; its docblock says how the surtax is figured and that a conversion moves it.
     - `inOutRule`'s note moves NIIT to IN.
-    - `homeSaleExclusion`'s note says leaving the late spouse's half reset out leans either way (higher where the home rose, lower on a step-down; the register's *On a survivor path a home sale's gain misses two survivor rules…*). A note edit moves no vintage stamp.
   - `src/engine/taxCore.ts` (the pricer; `ordinaryPlusCapitalGainsTax`'s required argument)
   - `src/engine/taxOverlay.ts` (both sites; the readings' bases; the k comment; the throw names the year's investment income)
   - `src/engine/validation/consumedConstants.ts`, `src/engine/pricingVersion.ts`, `src/engine/solver/solverCodeVersion.ts`
@@ -357,6 +373,7 @@ What each income is (R1, R2; Form 8960):
   - Covers AE8: a clamped year with rent and I, investment income binding. The check's tax line rises by 3.8% × (rent + I), and the costliest reading is the same reading as without the surtax.
   - The excluded reading's investment base excludes I. With the surtax binding, the excluded reading never becomes the costliest.
   - A sale in a clamped year that lifts MAGI over the line: the surtax on the base's I lands in the portfolio's increment (Cash Flows' Income tax), not in the check's tax line. That is the floor's attribution rule, pinned so it never reads as a misfile.
+  - Through `simulate`, a retired household with no taxable bucket and rent over the line: each row's `taxPaid` rises by 3.8% of the binding side over the same run with the surtax at 0, so the unclamped investment array reaches the gross-up.
   - IRMAA's history: a year whose surtax raises the gross records a higher IRMAA MAGI, read two years on.
   - A pre-65 household over the line: ACA-MAGI comes from the gross that pays the surtax.
   - The convergence sweep's new axis converges within 192 passes. It covers a large rental with an uncapped torpedo, both filings, 2026 and 2066, and each side binding.
@@ -365,7 +382,10 @@ What each income is (R1, R2; Form 8960):
   - The ledger and solver pin reads `{ solverCodeVersion: 15, newestRepriceVersion: 13, … }`.
 - **Verification.**
   1. `engine:identity`'s MOVED set sits inside U1's may-move set, and every predicted-IDENTICAL key is IDENTICAL. The readables of each moved named seed (date, grade, room) are recorded in this plan's "As built" bullet.
-  2. U1's recommendation measurement is re-run on the tree. An unchanged winner and runner-up passes. A flip stops the build before U5 and goes to `/council` with both runs' figures. The question for the council: ship with v13 naming the lean, or hold the retired-year draw-gain channel until the yield model.
+  2. U1's recommendation measurement is re-run on the tree, on the seeds U1 step 5 qualified; their count goes into U7's yield-entry bullet. An unchanged winner and runner-up passes, and a pass is evidence for those seeds only. A flip stops the build before U5. Diagnose which candidate's surtax rose and through which channel:
+     - a flip traced to the MAGI channel (a conversion's or IRA draw's surtax, as in AE2) is the truth: it ships, and v13's `what` names it;
+     - a flip traced to draw gain goes to `/council` with both runs' figures: ship with v13 naming the lean, or not. If the council favors withholding the changed recommendation until the yield build, that changes what the product promises, a framing fork, so it parks for Briggsy with the council's recommendation.
+     Dropping the surtax from any figure is never an option: it reads rosy, against the Goal Capsule and R1.
 
 ### U4. The health tile counts the surtax
 
@@ -382,32 +402,32 @@ What each income is (R1, R2; Form 8960):
   - Covers AE9: in the 85% phase with the MAGI side binding, the tile adds 0.038 × 1.85 ≈ 7.0¢ over today's figure. With investment income the smaller side, it adds nothing.
   - MAGI under the line, or no investment income: the figure equals today's exactly.
   - The readout's median investment income matches a hand median over a small path set.
-- **Verification.** `engine:identity` reads MOVED only on `spine.healthReadout` and `deep.healthReadout`, on every key that records a readout, and nothing else moves.
+- **Verification.** `engine:identity` reads MOVED only on `spine.healthReadout` and `deep.healthReadout`, only on keys whose anchor-year median investment income is positive (the field is absent elsewhere, KTD9), and nothing else moves.
 
 ### U5. The words
 
-- **Goal.** No sentence says the surtax is uncounted, and Methodology says how it is counted.
+- **Goal.** No sentence says the surtax is uncounted, and a new row on Settings' Tax Assumptions tab says how it is counted.
 - **Requirements.** R8; KTD6, KTD11.
 - **Dependencies.** U3 (and U4 before the Caddie walk).
 - **Files.**
   - `src/ui/copy.ts`:
     - remove `recDiscNiit`, the `homeSaleSurtax` slot, `settingsOneTimeSaleLine`'s last sentence, and the second sentence of `assumptionWorkingYearTaxOmissions` (its first sentence stays true);
-    - take the surtax out of `controlHealthOmissionsNote`, `controlHealthOmissionsNoteStatePriced`, `healthOmissionsNoteMedicare` and the six `rothOmissionsNote*`;
-    - add the new Methodology words;
+    - take the surtax out of `controlHealthOmissionsNote`, `controlHealthOmissionsNoteStatePriced`, `healthOmissionsNoteMedicare` and the six `rothOmissionsNote*`, deleting `rothOmissionsNoteStatePricedAll65` outright (its only item is the surtax);
+    - add the new row's name and words (step 3);
     - fix the comments that carry the old premise.
   - `src/ui/recommendationView.ts` (the `niit` disclosure id: its type union, its builder entry, `DISCLOSURE_ORDER` and the comment that orders the scope note before it)
   - `src/ui/screens/retirement/cashFlowsView.ts` (its appended note)
-  - `src/ui/stateTaxDisclosure.ts`: `composeRothOmissionsNote` returns `string | null` and returns `null` for an empty arm; its callers `src/ui/screens/retirement/trayView.ts` and Health Care's `src/ui/screens/retirement/healthCareView.ts` render nothing on `null`
+  - `src/ui/stateTaxDisclosure.ts`: `composeRothOmissionsNote` returns `string | null` and returns `null` for an empty arm; its one product caller, `src/ui/screens/retirement/trayView.ts` (`rothNotes`), renders nothing on `null`. Health Care's notes come from `composeControlHealthOmissionsNote` and `healthOmissionsNoteMedicare`, edited in `copy.ts` above
   - `src/ui/screens/profile/drawers/oneTimeFields.ts`, `HomeSaleDrawer.tsx` (the read-back's surtax field)
-  - `src/ui/screens/settings/settingsView.ts` (the sale line; the new row among the Tax rows), `src/ui/assumptionRegistry.ts` (the new row: its id in the union, its `AssumptionSeat`, its entry in `METHODOLOGY_DISCLOSURES`), `src/ui/copyGuard.ts`
+  - `src/ui/screens/settings/settingsView.ts` (the sale line on the Methodology tab; the new row pushed onto the `tax` array, which renders on the Tax Assumptions tab after `conversion-tax` and `working-year-tax`). The row is hand-built the way the one-time-money row is (`{ seat, name, values, lines }`), because its lines carry a slot and a `METHODOLOGY_DISCLOSURES` entry takes only static `lineKeys`. `src/ui/assumptionRegistry.ts` gains only its `AssumptionSeat`. `src/ui/copyGuard.ts`
   - `e2e/rc-screens.spec.ts`: its "Gap 5 · U11 · a home sale" arm reads `slots.homeSaleSurtax`. `tsconfig.json` leaves `e2e` out, so typecheck won't flag the removed slot; only the fit run would.
-  - Tests: `src/ui/__tests__/recommendationView.test.ts` (the arms that pin "the scope note right before NIIT" and `recDiscNiit` verbatim are rewritten or deleted), `src/ui/screens/tax/__tests__/strategiesView.test.ts`, `src/ui/shell/__tests__/Shell.test.tsx`, `src/ui/screens/retirement/__tests__/cashFlowsView.test.ts`, `src/ui/__tests__/workingYearTaxDisclosure.test.ts` (its copy and its row list), `src/ui/__tests__/stateTaxDisclosure.test.ts`, `src/ui/screens/retirement/__tests__/trayView.test.ts`, `src/ui/screens/retirement/__tests__/healthCareView.test.ts`, `src/ui/screens/settings/__tests__/settingsView.test.ts`, `src/ui/screens/profile/drawers/__tests__/homeSaleDrawer.test.tsx`, `src/ui/__tests__/copyGuard.test.ts`
+  - Tests: `src/ui/__tests__/recommendationView.test.ts` (the arms that pin "the scope note right before NIIT" and `recDiscNiit` verbatim are rewritten or deleted), `src/ui/screens/tax/__tests__/strategiesView.test.ts`, `src/ui/shell/__tests__/Shell.test.tsx`, `src/ui/screens/retirement/__tests__/cashFlowsView.test.ts`, `src/ui/__tests__/workingYearTaxDisclosure.test.ts` (its copy and its row list), `src/ui/__tests__/stateTaxDisclosure.test.ts`, `src/ui/screens/retirement/__tests__/trayView.test.ts`, `src/ui/screens/retirement/__tests__/ActionItemsTray.test.tsx` (its omissions array names `rothOmissionsNoteStatePricedAll65`), `src/ui/screens/retirement/__tests__/healthCareView.test.ts`, `src/ui/screens/settings/__tests__/settingsView.test.ts`, `src/ui/screens/profile/drawers/__tests__/homeSaleDrawer.test.tsx`, `src/ui/__tests__/copyGuard.test.ts`
 - **Approach.**
   1. Removals first (KTD11). A list that keeps one item takes a singular verb ("it could move this picture").
-  2. No Methodology row lists what federal tax counts today (the rows are market, longevity, survivor-ss, outlive-order, conversion-tax and working-year-tax), so the words get a new row beside the Tax rows. They are a slot fed from `niit.value` and the pricer's line helper, the way `settingsOneTimeSaleLine` reads `homeSaleExclusion`. Never type $250,000, $200,000 or 3.8% into copy: the shape gate's inlined-values list leaves those figures out as too common, so nothing would catch a drift.
-  3. The words, drafted here and flagged (the builder may tighten them, never widen them): "Federal tax includes the 3.8% tax on investment income once your income for the year passes $250,000 for a couple or $200,000 for one person. Those two lines are set by law and don't rise with prices, so in today's dollars they fall a little each year. Investment income here means gains on what's sold from a taxable account, the taxed part of a home sale, rent, the taxed part of an annuity bought with after-tax money, investment income while working, and any income entered as "other", since the tool doesn't ask what that is. Money taken from retirement accounts, conversions to a Roth included, is never investment income, but it counts toward the income measured against the line."
+  2. No methodology row lists what federal tax counts today (the rows are market, longevity, survivor-ss, outlive-order, conversion-tax and working-year-tax), so the words get a new row in the `tax` array, on Settings' Tax Assumptions tab. Its body is a slot that reads `niit.value`'s rate, `thresholdMfj` and `thresholdSingle` directly, the way `settingsOneTimeSaleLine` reads `homeSaleExclusion.value`. Never the pricer's deflated line helper: in any year but the index's anchor it returns an amount no law sets, beside the words "set by law". Never type $250,000, $200,000 or 3.8% into copy: the shape gate's inlined-values list leaves those figures out as too common, so nothing would catch a drift.
+  3. The words, drafted here and flagged (the builder may tighten them, never widen them). The row's name, a static copy key with no figure in it: "Tax on investment income". Its body: "Federal tax includes the 3.8% tax on investment income once your income for the year passes $250,000 for a couple or $200,000 for one person. It's charged on whichever is smaller: your investment income, or how far your income goes past that line. Those two lines are set by law and don't rise with prices, so in today's dollars they fall a little each year. Investment income here means gains on what's sold from a taxable account, the taxed part of a home sale, rent, the taxed part of an annuity bought with after-tax money, investment income while working, and any income entered as "Other". The tool doesn't ask what "Other" income is, so if it isn't investment income, this tax can read high. Money taken from retirement accounts, conversions to a Roth included, is never investment income, but it counts toward the income measured against the line."
   4. `settingsOneTimeSaleLine` keeps its survivor clause ("this tool does neither, so a survivor's taxed gain can read high"), though U3's code note says the left-out reset leans either way. The register's Tier 0 *On a survivor path a home sale's gain misses two survivor rules…* already records that both "can read high" lines name only the usual direction, and its build changes them. Leave them for that build, not this one.
-  5. Every changed string is quoted verbatim in the commit message and in the plan's "U5's new words" bullet.
+  5. Every new or changed string is quoted verbatim in the commit message and in the plan's "U5's new words" bullet, and every removed one is named there too, Briggsy's own `recDiscNiit` and the `homeSaleSurtax` slot that carries his words included (the register gives him any change to his words).
 - **Patterns to follow.** `composeRothOmissionsNote`'s per-arm composition; the `SLOT_RENDER` samples in `copyGuard.test.ts`.
 - **Test scenarios.**
   - Tax Strategies' disclosures no longer include `niit`: `DISCLOSURE_ORDER` reads `['ss-claim-fixed', 'inherited-pace', 'all-in-scope', 'state-tax', 'heir-bracket', 'aca-slcsp']`, and the one-household list in `strategiesView.test.ts` drops `'niit'`.
@@ -415,23 +435,23 @@ What each income is (R1, R2; Form 8960):
   - `healthOmissionsNoteMedicare`'s remaining item reads with a singular verb.
   - The sale drawer's read-back has no surtax line on `homesale`.
   - Settings' Home sales row ends at its survivor sentence.
-  - Methodology's `working-year-tax` row carries one sentence in both arms. The new line renders on its row.
+  - The `working-year-tax` row on the Tax Assumptions tab carries one sentence in both arms. The new row renders on that tab, after `working-year-tax`.
   - `copyGuard`: no key or slot is left unrendered, and a new slot has its sample.
-- **Verification.** The `verify:fit` arms that read the changed slots (Health Care's footnotes, the tray's Roth row, Settings and Methodology, and `rc-screens.spec.ts`'s home-sale arm), run on Windows alone with `-g` (`docs/landmines.md`, the fit gate's slot bullet).
+- **Verification.** The `verify:fit` arms that read the changed slots (Health Care's footnotes, the tray's Roth row, Settings' Methodology and Tax Assumptions tabs, and `rc-screens.spec.ts`'s home-sale arm), run on Windows alone with `-g` (`docs/landmines.md`, the fit gate's slot bullet).
 
 ### U6. The Caddie pre-walk on the changed screens
 
-- **Goal.** A cold read of every changed surface, which releases or re-holds U11's HARD-FLAG.
+- **Goal.** A cold read of every surface whose words change. The U11 card's own release condition, "PILOT-CLEARED when the surtax build charges it" (`docs/caddie/cold-read-log.md`), is met at U3; this walk confirms it or re-holds it with a reason. A figure that moves with no new words is U3's readables, a correctness question the Caddie does not own.
 - **Requirements.** R9.
 - **Dependencies.** U4, U5.
-- **Files.** `docs/caddie/cold-read-log.md`; `e2e/caddie-walk.spec.ts` (`SEED_EXTRAS`, only for a state behind a click that no walker reaches yet).
-- **Approach.** Walk these through `/caddie`:
-  - `homesale`: the sale drawer's read-back, Settings' Home sales row, Probability's room line, Health Care's surcharge card;
-  - `tablewidest`: the money picture's federal line;
-  - the Action Items tray's Roth row (a state-priced, all-65 household and a marketplace household);
-  - Health Care's footnotes;
-  - Tax Strategies' disclosures;
-  - Settings → Methodology.
+- **Files.** `docs/caddie/cold-read-log.md`; `e2e/caddie-walk.spec.ts`'s `SEED_EXTRAS`, which today has a row for `homesale` alone:
+  1. `homesale` gains a `pickTab(copy.settingsTabTax)` capture: the walk opens only Settings' Methodology tab today, and no walker reaches Tax Assumptions.
+  2. A tray walker: open Action Items, pick Strategies → the Roth row, choose "a set amount each year" (the omissions note renders only then: `ActionItemsTray.test.tsx`). Rows for `nc` (state-priced, all 65+) and for a pre-65 seed on marketplace coverage, chosen at U6 from the arm the tray shows.
+- **Approach.** Walk through `/caddie` with `CADDIE_TARGETS`:
+  1. `seed:homesale`: the sale drawer's read-back, Settings → Methodology's Home sales row, Settings → Tax Assumptions' new row and trimmed `working-year-tax` row, Health Care's footnotes, Cash Flows' notes under the table.
+  2. The tray walker's two seeds: the Roth row's note.
+  3. `solve:surplus`: Tax Strategies' disclosures, which render only after a solve.
+  4. One false-pass hunt over the sale's figure screens (Probability's room line, Cash Flows' Summary and Income drill, Maps on 2030), for a calm-but-wrong reading.
 
   Each state is proven present in the bundle before any seat reads.
 - **Test expectation.** None. A cold-read walk; the chaired card is the record.
@@ -443,17 +463,20 @@ What each income is (R1, R2; Form 8960):
 - **Requirements.** R10.
 - **Dependencies.** U3 to U6.
 - **Files.**
-  - `docs/architecture.md`: a §7 bullet (what counts, the line's frame, the readings' bases, KTD7's corners); §8's `niit` consumed; the IN list.
-  - `docs/product.md`: D6's IN/OUT line moves NIIT to IN, by the line's own test, as the state-tax unit did.
+  - `docs/architecture.md`: a §7 bullet (what counts, the line's frame, the readings' bases, KTD7's corners); §8's `niit` consumed; the IN list; the surtax taken out of §7's home-sale bullet's "Left out" list and out of both of §7.4's "What it leaves out" bullets.
+  - `docs/product.md`: NIIT moves to IN in §4's D6 row and in Scope boundaries' tax IN/OUT line, by the line's own test, as the state-tax unit did; it leaves R40's income-side OUT list.
+  - `docs/decisions/other-income-r40.md`: a dated note on its NIIT line that the surtax build moved it IN (the record keeps its original words).
   - `docs/glossary.md`: an entry for the surtax.
   - `docs/roadmap.md`: a You-Are-Here row.
   - `docs/plans/rightcapital-map.md`: gap 12's NIIT built; a gap 10 bullet.
   - `docs/backlog.md`:
     - close the surtax entry with where each leftover went;
     - the Tier 3 *Knowingly omitted costs* bullet;
-    - bullets on the yield entry (with U3's measured winners, worded per insight 133), the annuity exclusion-ratio entry and the price-index-anchor entry;
+    - bullets on the yield entry (U3's measured winners and the count of seeds that measured the tilt, worded per insight 133; its Prescription (2) gains the surtax slice for Briggsy's words; its title's "nothing says so" is stale against Cash Flows' `workbenchYieldAllYears`), the annuity exclusion-ratio entry, the price-index-anchor entry, and the brokerage cost-basis entry (its build moves the surtax's base, so its hand fixture carries the Form 8960 term);
+    - the Tier 0 *The 2026-10-06 pre-land read's other pre-existing findings…*: its NIIT-direction bullet answered by U1 and U3's measurement, its `working-year-tax` "here" bullet closed by U5's removal;
     - new entries for the `other` ask, the rental's taxable part in rental terms, and a surtax-line conversion anchor.
-  - `docs/landmines.md`: the positive-only add; the per-reading investment base; the required argument.
+  - `docs/plans/5-workbench-plan.md`: its lines that keep `recDiscNiit` verbatim and say the engine computes no investment-income surtax, amended to the built state.
+  - `docs/landmines.md`: the per-reading investment base; the required argument. (The positive-only add guards a −0 that KTD2 shows cannot occur, so it gets no landmine.)
 - **Test expectation.** None. Documents only.
 - **Verification.** `pnpm verify:doc-stats` exits 0, after `pnpm doc:reanchor` has re-anchored moved citations once.
 
@@ -468,18 +491,18 @@ What each income is (R1, R2; Form 8960):
 | U3 | U1's recommendation measurement re-run on the tree |
 | A copy slot added or removed (U5) | its `SLOT_RENDER` sample in `copyGuard.test.ts` |
 | A changed slot's text (U5) | the `verify:fit` arms that read it, on Windows, alone, with `-g` |
-| A doc or citation move (U3, U7) | `pnpm doc:reanchor` once, then `pnpm verify:doc-stats` |
+| Any commit that adds tests or edits a cited file (U2 to U5, U7) | the test count in README and the roadmap updated, `pnpm doc:reanchor`, then `pnpm verify:doc-stats`, before the push |
 | After each push | CI's four jobs, read by the full sha |
 
 ---
 
 ## Definition of Done
 
-- Each unit was opened with `/brief <its topic>`.
+- Each engine or words unit (U1 to U5) was opened with `/brief <its topic>`.
 - U1's predictions were written before U2's first edit, and U3's MOVED list was read against them with no unexplained key.
 - AE1 to AE9 each hold in a named test.
 - The whole-file review ran with an adversary, and every finding was verified against the code.
 - U6's card is filed, and U11's hold is released or re-held with its reason.
 - Every scope item and residual has its register entry or bullet, and the surtax entry is closed.
-- Every new or changed string is quoted verbatim in the plan's "U5's new words" bullet and in the close's "For Briggsy" line.
+- Every new or changed string is quoted verbatim, and every removed one named, in the plan's "U5's new words" bullet and in the close's "For Briggsy" line.
 - No code from an abandoned approach is left in the diff.

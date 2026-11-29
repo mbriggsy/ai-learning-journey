@@ -140,10 +140,12 @@ export interface TrayInput {
  */
 export function rothNotes(draft: ScenarioDraft, crownedOffset: number | undefined): readonly string[] {
   const medicarePriced = isDateRoute(draft) || spineMedicarePriced(draft)
+  // `null` where nothing is left out (the state-priced all-65+ household since the surtax build's U5): no note at all.
+  const omissions = composeRothOmissionsNote(pricedStateForRun(draft) !== undefined, medicareOnlyPriced(draft), acaPricedForRun(draft, crownedOffset))
   return [
     ...(showMedicarePricedNote({ medicarePriced, reachesHealthDoor: healthcarePriced(draft) }) ? [copy.rothMedicareResidualNote] : []),
     copy.rothFundingNote,
-    composeRothOmissionsNote(pricedStateForRun(draft) !== undefined, medicareOnlyPriced(draft), acaPricedForRun(draft, crownedOffset)),
+    ...(omissions === null ? [] : [omissions]),
   ]
 }
 

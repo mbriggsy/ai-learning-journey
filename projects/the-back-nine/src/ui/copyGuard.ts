@@ -120,7 +120,7 @@ export const CONTROL_KEY_PREFIXES: readonly string[] = [
   // baseline nameplate, held HEADINGS, and the calm-unavailable ride `recommend*` = verdict-scoped, and a
   // forced hedge would mush a terse verdict ("A confident lean") into weaker copy (the isControlKey law).
   'recDelta', 'recSkew', 'recGradeNote', 'recCompose', 'recHold', 'recRunnerUp',
-  // U16 §S3b — the disclosures adjacent to the delta (NIIT + state-tax scope, the SS-claim-held-fixed
+  // U16 §S3b — the disclosures adjacent to the delta (the state-tax scope, the SS-claim-held-fixed
   // note, the leave-more heir bracket): each qualifies a plan-moving figure, so it must WEAR its modal.
   'recDisc',
 ]

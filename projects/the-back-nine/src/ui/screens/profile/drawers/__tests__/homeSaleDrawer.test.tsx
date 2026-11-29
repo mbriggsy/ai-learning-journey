@@ -199,26 +199,27 @@ describe('the read-back (R11)', () => {
       slots.homeSaleLeftOutLine(formatMoney(joint), formatMoney(gainShown - joint), item.year, formatMoney(Math.round(couple.taxedReal / 100) * 100)),
       slots.homeSaleSurvivorLine(item.year - 1, formatMoney(single), formatMoney(gainShown - single)),
     ])
-    // The plan's state by name, the surtax note (a part is taxed), the spine route's housing sentence, the estimate line.
+    // The plan's state by name, the spine route's housing sentence, the estimate line. No surtax note: a part is taxed, and
+    // since the surtax build's U3 the sale's surtax is charged (U5 took the "isn't counted" note out).
     expect(texts(dialog, '[data-home-sale-state]')).toEqual([slots.homeSaleStateSamePart(copy.stateOptionNC), copy.homeSaleOtherStateNote])
-    expect(texts(dialog, '[data-home-sale-surtax]')).toEqual([slots.homeSaleSurtax(item.year)])
+    expect(dialog.querySelector('[data-home-sale-surtax]')).toBeNull()
+    expect(dialog.textContent, 'no sentence says the surtax isn’t counted').not.toMatch(/surtax/i)
     expect(texts(dialog, '[data-home-sale-housing]')).toEqual([slots.homeSaleHousingLine(item.year, false)])
     expect(dialog.querySelector('[data-one-time-estimate]')).toHaveTextContent(copy.homeSaleEstimateNote)
     // Never a dollar of tax: the read-back names gains, never what the tax comes to.
     expect(texts(dialog, '[data-home-sale-gain]').join(' ')).not.toMatch(/tax (is|of|comes to) about \$/)
   })
 
-  it('a gain the main-home amount covers is all left out: no surtax note and no state line; a home not the main one leaves nothing out', () => {
+  it('a gain the main-home amount covers is all left out: no state line; a home not the main one leaves nothing out', () => {
     // Under even the one-person amount in the sale year's dollars (about $453,700 less $300,000), so no future taxes any.
     const covered = withItems(HOMESALE, [sale({ soldForReal: 400_000, paidDollars: 300_000 })])
     let dialog = open(profileStore(covered).model, { kind: 'home-sale', index: 0 })
     expect(texts(dialog, '[data-home-sale-gain]')[1]).toBe(slots.homeSaleLeftOutLine(formatMoney(homeSaleExclusion.value.joint), null, Y + 4))
-    expect(dialog.querySelector('[data-home-sale-surtax]')).toBeNull()
     expect(dialog.querySelector('[data-home-sale-state]')).toBeNull()
     cleanup()
     dialog = open(profileStore(withItems(HOMESALE, [sale({ mainHome: false })])).model, { kind: 'home-sale', index: 0 })
     expect(texts(dialog, '[data-home-sale-gain]')[1]).toMatch(/^It wasn’t your main home, so none of the gain is left out of tax: about \$[\d,]+ is taxed as a long-term capital gain in \d{4}, about \$[\d,]+ in today’s dollars\.$/)
-    expect(dialog.querySelector('[data-home-sale-surtax]')).not.toBeNull()
+    expect(dialog.querySelector('[data-home-sale-state]'), 'a taxed gain names the state').not.toBeNull()
   })
 
   it('Pennsylvania taxes none of a main home’s gain and all of another; an unpriced state says no state tax is counted', () => {

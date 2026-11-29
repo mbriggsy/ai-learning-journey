@@ -455,17 +455,17 @@ describe('recommendationView — the disclosures adjacent to the delta', () => {
     expect([...seen].sort()).toEqual([...DISCLOSURE_ORDER].sort())
   })
 
-  // The pinned position of the all-in scope note: directly BEFORE the NIIT note — the rule, then its
-  // exception (the 2026-10-06 pre-land Caddie read; recommendationView.ts's DISCLOSURE_ORDER comment).
-  it('DISCLOSURE_ORDER pins the all-in scope note directly BEFORE the NIIT note (the rule, then its exception — the 2026-10-06 Caddie read)', () => {
-    expect(DISCLOSURE_ORDER).toEqual(['ss-claim-fixed', 'inherited-pace', 'all-in-scope', 'niit', 'state-tax', 'heir-bracket', 'aca-slcsp'])
+  // The pinned order. The NIIT note that sat right after the all-in scope note (the 2026-10-06 pre-land Caddie read: the
+  // rule, then its exception) left with the surtax build's U5, once U3 charged the surtax in every federal figure.
+  it('DISCLOSURE_ORDER pins the order, with no NIIT note since the surtax is counted (the surtax build’s U5)', () => {
+    expect(DISCLOSURE_ORDER).toEqual(['ss-claim-fixed', 'inherited-pace', 'all-in-scope', 'state-tax', 'heir-bracket', 'aca-slcsp'])
   })
 
-  it('the ALWAYS disclosures (SS-claim-held-fixed, NIIT) ride EVERY committed recommendation', () => {
+  it('the ALWAYS disclosure (SS-claim-held-fixed) rides EVERY committed recommendation, and no surtax note rides any', () => {
     const v = asRec(recommendationView(committed(leaveMoreRec()), { spineConfidence: spine }))
     const ids = v.disclosures.map((d) => d.id)
     expect(ids).toContain('ss-claim-fixed')
-    expect(ids).toContain('niit')
+    expect(ids as readonly string[]).not.toContain('niit')
     for (const d of v.disclosures) expect(d.text.length, `${d.id} has real copy`).toBeGreaterThan(10)
   })
 
@@ -489,7 +489,6 @@ describe('recommendationView — the disclosures adjacent to the delta', () => {
     // NON-VACUITY: the drop is surgical — the household still reads its other disclosures.
     const ncIds = disclosuresFor(payload, 'NC', false, false).map((d) => d.id)
     expect(ncIds, 'the drop takes the state note ONLY').toContain('ss-claim-fixed')
-    expect(ncIds).toContain('niit')
   })
 
   // THE WIRE, not just the composer: the defect was never a wrong decision — `pricedStateForRun` was
@@ -694,14 +693,16 @@ describe('recommendationView — the pay-less-tax ALL-IN hero follows the run’
     expect(copy.recDiscAllInScope).toBe(
       'This counts your income tax plus the health-insurance premiums a strategy can move; changes to your copays and deductibles aren’t counted and could move this.',
     )
-    expect(copy.recDiscNiit).toBe('A federal surtax on higher investment income isn’t counted here, and it could apply.')
+    // His NIIT words ("A federal surtax on higher investment income isn’t counted here, and it could apply.") left with
+    // the surtax build's U5: the surtax is counted, so the sentence was false. Named for him in that commit.
+    expect('recDiscNiit' in copy, 'the NIIT note is gone, not re-worded').toBe(false)
     expect(copy.recDiscStateTax).toBe(
       'Where we can’t yet price a state’s income tax, it’s left out of this comparison — the state piece could move it either way.',
     )
     expect(copy.goalPayLessTaxLabel, 'the label stays (his call)').toBe('Pay less tax')
   })
 
-  it('PRICED: the hero quotes baseline all-in − winner all-in (NOT the income-tax delta), in the all-in words, with the scope note right before NIIT', () => {
+  it('PRICED: the hero quotes baseline all-in − winner all-in (NOT the income-tax delta), in the all-in words, with the scope note beside it', () => {
     const wTax = [40_000, 42_000]
     const wPrem = [6_000, 8_000]
     const wMed = [20_000, 21_000]
@@ -721,7 +722,7 @@ describe('recommendationView — the pay-less-tax ALL-IN hero follows the run’
     expect(v.grade.heroLine, 'the priced arm names what the figure counts').toMatch(/health-insurance premiums/)
     const ids = v.disclosures.map((d) => d.id)
     expect(ids, 'the scope note rides on a priced pay-less-tax run').toContain('all-in-scope')
-    expect(ids.indexOf('niit'), 'the scope note directly BEFORE NIIT (the rule, then its exception)').toBe(ids.indexOf('all-in-scope') + 1)
+    expect(ids as readonly string[], 'no surtax note follows the scope note (the surtax build’s U5)').not.toContain('niit')
     expect(v.disclosures.find((d) => d.id === 'all-in-scope')!.text).toBe(copy.recDiscAllInScope)
     // copyGuard compliance on what actually renders (the hero + every disclosure beside it).
     expect(lintCopy(v.grade.heroLine, GATES), v.grade.heroLine).toEqual([])

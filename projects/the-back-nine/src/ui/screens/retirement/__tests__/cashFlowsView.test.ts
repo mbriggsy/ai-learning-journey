@@ -522,11 +522,12 @@ describe('cashFlowsView — the CSV holds exactly the shown cells', () => {
 })
 
 describe('cashFlowsView — the sentences around the table', () => {
-  it('which future, the lifespans, whose age is which; the state clause, the missing kinds and the surtax; each year’s notes', () => {
+  it('which future, the lifespans, whose age is which; the state clause and the missing kinds (no surtax note since the surtax build’s U5); each year’s notes', () => {
     const rough = cashFlowsView(input({ future: 'rough', plan: ready([distinctRow(0), distinctRow(1, { ranOut: true })]) }))
     expect(rough.lines[0]).toBe(slots.workbenchRoughWhat(1966, 1995, ROUGH_WINDOW_YEARS))
     expect(rough.lines).toContain(slots.cashFlowsAgesKey(['Sam', 'Alex']))
-    expect(rough.stopgaps).toEqual(expect.arrayContaining([copy.verdictStateUnpricedNote, copy.workbenchKindsMissing, copy.recDiscNiit]))
+    expect(rough.stopgaps).toEqual(expect.arrayContaining([copy.verdictStateUnpricedNote, copy.workbenchKindsMissing]))
+    expect(rough.stopgaps.join(' '), 'the surtax is charged, so no stopgap says it isn’t').not.toMatch(/surtax/i)
     expect(rough.yearNotes).toContain(slots.cashFlowsYearNote(2027, copy.workbenchRowRanOut))
     expect(cashFlowsView(input()).lines[0]).toBe(copy.workbenchSteadyWhat)
   })

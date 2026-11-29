@@ -123,15 +123,17 @@ export function composeVerdictStateNote(
  *    - pre-65, no ACA priced: the original clause stays — it is true there (no health model).
  *
  *  Age wins over ACA by construction (an all-65+ run builds no quote stream, so `acaPriced` is
- *  false for it — the guard order below just makes the precedence explicit). Six static catalog
- *  keys so every arm rides the require-hedge sweep. */
+ *  false for it — the guard order below just makes the precedence explicit). Static catalog keys so
+ *  every arm rides the require-hedge sweep. `null` for an arm with nothing left to name: the
+ *  state-priced all-65+ household, whose only item was the net-investment-income tax until the surtax
+ *  build's U5 (its caller renders no note, never an empty "Not counted here:"). */
 export function composeRothOmissionsNote(
   statePriced: boolean,
   householdAll65: boolean,
   acaPriced: boolean,
-): string {
+): string | null {
   if (householdAll65) {
-    return statePriced ? copy.rothOmissionsNoteStatePricedAll65 : copy.rothOmissionsNoteAll65
+    return statePriced ? null : copy.rothOmissionsNoteAll65
   }
   if (acaPriced) {
     return statePriced ? copy.rothOmissionsNoteStatePricedAcaPriced : copy.rothOmissionsNoteAcaPriced

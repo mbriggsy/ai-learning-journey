@@ -287,6 +287,24 @@ describe('the inherited-IRA pace row (U17)', () => {
   })
 })
 
+describe('the surtax on investment income (the surtax build’s U5, KTD11)', () => {
+  it('every household’s Tax Assumptions tab carries the row right after the working-year row, with no door', () => {
+    for (const d of [RETIRED, LEAVE_MORE, SAVED, STALE]) {
+      const seats = rowsOf(d).tax.map((r) => r.seat)
+      expect(seats.indexOf('investment-income-tax'), 'right after the working-year row').toBe(seats.indexOf('working-year-tax') + 1)
+      expect(row(d, 'investment-income-tax').door).toBeUndefined()
+    }
+  })
+
+  it('its words carry the statute’s rate and its two lines — 3.8%, $250,000 joint, $200,000 single (IRC §1411(a)(1), (b)), typed here by hand so a drift in the constant reds', () => {
+    const r = row(RETIRED, 'investment-income-tax')
+    expect(r.name).toBe(copy.assumptionInvestmentTaxName)
+    expect(r.values).toEqual([])
+    expect(r.lines).toEqual([slots.assumptionInvestmentTaxLine('3.8', '250,000', '200,000')])
+    expect(r.lines[0]).toContain('Federal tax includes the 3.8% tax on investment income once your income for the year passes $250,000 for a couple or $200,000 for one person.')
+  })
+})
+
 describe('how a home sale counts (gap 5’s U11, R14)', () => {
   const HOMESALE = DEV_SEEDS.homesale
   const sale = HOMESALE.oneTimeInflows![0]!
@@ -298,6 +316,9 @@ describe('how a home sale counts (gap 5’s U11, R14)', () => {
     expect(r.lines).toEqual([copy.settingsOneTimeLine, slots.settingsOneTimeSaleLine('500,000', '250,000'), copy.settingsOneTimeSaleUnknowable])
     expect(r.lines.join(' ')).not.toContain('adds nothing to any tax')
     expect(r.door).toBeUndefined()
+    // The surtax build's U5: the sale line ends at its survivor sentence; the surtax is charged, so no line says otherwise.
+    expect(slots.settingsOneTimeSaleLine('500,000', '250,000').endsWith('so a survivor’s taxed gain can read high.')).toBe(true)
+    expect(r.lines.join(' ')).not.toMatch(/surtax/i)
   })
 
   it('a closed sale names no amount; a plan with a gift and a sale names both kinds and carries both tax lines', () => {

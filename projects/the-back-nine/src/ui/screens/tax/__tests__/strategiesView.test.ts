@@ -246,7 +246,7 @@ describe('Strategies: every state renders its copy, and no bars or list where th
   it('the adjacent disclosures ride under the card, and the state clause stays out when the state-tax note speaks', () => {
     // An unpriced state (the retired seed names none): the state-tax disclosure speaks, so the footnotes carry no clause.
     const v = solveView(strategiesView(solved()))
-    expect(v.disclosures.map((d) => d.id)).toEqual(['ss-claim-fixed', 'niit', 'state-tax', 'heir-bracket'])
+    expect(v.disclosures.map((d) => d.id)).toEqual(['ss-claim-fixed', 'state-tax', 'heir-bracket'])
     expect(v.footnotes).toEqual([])
     // A priced state (NC): no state-tax disclosure, so the footnote row carries the state's own clause.
     const nc = DEV_SEEDS.nc

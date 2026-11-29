@@ -1239,13 +1239,15 @@ export const copy = {
   // was ported with its surface, plan 5.2).
   rothFundingNote:
     'We assume the conversion’s tax comes out of your withdrawals in the same order as everything else. Paying it from taxable savings instead could make converting look a little better than shown.',
+  // The surtax build's U5 (KTD11): the net-investment-income tax left every arm of this family once U3 charged it; a list
+  // left with one item takes its own verb ("they" for a plural noun, "it" for a singular one), never "each".
   rothOmissionsNote:
-    'Not counted here: state income tax, the net-investment-income tax, and pre-65 health-plan side effects — each could move this picture.',
+    'Not counted here: state income tax and pre-65 health-plan side effects — each could move this picture.',
   // S5.2 — the state-priced twin (the state-tax unit): the state-tax item DROPS from the list for
   // a household whose run prices its state (the composeRothOmissionsNote seam gates it on the
   // producer's-output predicate). 'roth' prefix ⇒ require-hedge-swept: keeps "could move this picture".
   rothOmissionsNoteStatePriced:
-    'Not counted here: the net-investment-income tax and pre-65 health-plan side effects — each could move this picture.',
+    'Not counted here: pre-65 health-plan side effects — they could move this picture.',
   // O9 CLOSED (2026-07-17, rode the O14 sweep — the sweep touched these exact strings): the
   // "pre-65 health-plan side effects" clause is age-gated OFF for an all-65+ household — no
   // pre-65 years exist, so the clause was inapplicable noise for exactly the population that
@@ -1257,11 +1259,10 @@ export const copy = {
   // discount coupling in both preview arms, making the blanket "not counted" claim FALSE for
   // exactly the convert-in-the-gap-years household; only a pre-65 run that prices NO ACA keeps
   // the original clause, where it is true. The single-item variant says "it", never "each" —
-  // grammar honesty; "could" carries require-hedge on all six.
+  // grammar honesty; "could" carries require-hedge on every arm. The state-priced all-65+ arm has no item left since the
+  // surtax build's U5 (its only item was the surtax), so it composes no note (`composeRothOmissionsNote` returns null).
   rothOmissionsNoteAll65:
-    'Not counted here: state income tax and the net-investment-income tax — each could move this picture.',
-  rothOmissionsNoteStatePricedAll65:
-    'Not counted here: the net-investment-income tax — it could move this picture.',
+    'Not counted here: state income tax — it could move this picture.',
   // O16 (2026-07-17) — the ACA-priced pre-65 variants: the discount coupling is IN the numbers,
   // so the residual narrows to what genuinely is not: plan cost-sharing (the health sheet's own
   // words, rule 36 — converting past an income line can also cost cost-sharing help the tool
@@ -1269,9 +1270,9 @@ export const copy = {
   // affirmation names the mechanism (E13: mechanism-naming lands) so the reader who was told
   // "not counted" for a year is actively corrected — affirm-with-residual, the house pattern.
   rothOmissionsNoteAcaPriced:
-    'Not counted here: state income tax, the net-investment-income tax, and differences in plan cost-sharing — each could move this picture. The income-based discount itself is already in these numbers, including what a conversion does to it.',
+    'Not counted here: state income tax and differences in plan cost-sharing — each could move this picture. The income-based discount itself is already in these numbers, including what a conversion does to it.',
   rothOmissionsNoteStatePricedAcaPriced:
-    'Not counted here: the net-investment-income tax and differences in plan cost-sharing — each could move this picture. The income-based discount itself is already in these numbers, including what a conversion does to it.',
+    'Not counted here: differences in plan cost-sharing — they could move this picture. The income-based discount itself is already in these numbers, including what a conversion does to it.',
 
   // --- P3·U11 — the health picture (the Healthcare sheet's words; since Act 6 · RC10 Retirement → Health Care's). Chrome
   // rides lever* (hedge-exempt, the prefix law above); plan-moving READOUTS ride the U11 control prefixes (shadowRate* /
@@ -1382,7 +1383,7 @@ export const copy = {
   //
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
-  // (`stateTaxDisclosure.ts:145`) — they carry no ACA-priced axis, so the identical sentence also
+  // (`stateTaxDisclosure.ts:147`) — they carry no ACA-priced axis, so the identical sentence also
   // ships to a Medicare-only household (`intakeMap.ts:855-858`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
@@ -1390,14 +1391,15 @@ export const copy = {
   // What is genuinely unmodelled about the benchmark is the COST TREND (`escalateQuote` climbs with
   // the age-rating curve and nothing else) — a separate, cliff-scoped disclosure that belongs on the
   // Roth strings, NOT smuggled in here as a vaguer version of a claim that was already wrong.
+  // The surtax build's U5 (KTD11): the net-investment-income tax left both arms once U3 charged it.
   controlHealthOmissionsNote:
-    'Not counted here: state income tax, the net-investment-income tax, differences in plan cost-sharing, state-level subsidy top-ups, and a surviving spouse’s chance to have the Medicare surcharge rechecked sooner — each could move this picture.',
+    'Not counted here: state income tax, differences in plan cost-sharing, state-level subsidy top-ups, and a surviving spouse’s chance to have the Medicare surcharge rechecked sooner — each could move this picture.',
   // S5.2 — the state-priced twin (the state-tax unit), gated INDEPENDENTLY of the other homes
   // (insight 078 — different population, own chrome): the state-tax item DROPS for a priced
-  // household. Everything else (NIIT, cost-sharing, top-ups, the survivor recheck) stays.
+  // household. Everything else (cost-sharing, top-ups, the survivor recheck) stays.
   // 'control' prefix ⇒ require-hedge-swept: keeps "could move this picture".
   controlHealthOmissionsNoteStatePriced:
-    'Not counted here: the net-investment-income tax, differences in plan cost-sharing, state-level subsidy top-ups, and a surviving spouse’s chance to have the Medicare surcharge rechecked sooner — each could move this picture.',
+    'Not counted here: differences in plan cost-sharing, state-level subsidy top-ups, and a surviving spouse’s chance to have the Medicare surcharge rechecked sooner — each could move this picture.',
   // The extras block's lead (the ask-for-Medicare-extras unit, F5's door home). Deliberately
   // NOT a control* key (the require-hedge sweep is for plan-moving readouts; this is a
   // mechanism disclosure — the universal gates still apply). Mechanism-named (rule 37):
@@ -1668,8 +1670,8 @@ export const copy = {
   //  - the costliest of the readings, and that a mix can cost MORE (the 20/80 witness in
   //    `workingYearTaxDisclosure.test.ts`, by hand: $2,700 against the $2,500 the max charges);
   //  - what is left out: I counts only for a working member (`buildDateInput` force-zeroes a retired
-  //    member's slot); NIIT — `recDiscNiit` VERBATIM, HIS words 2026-10-05, never re-worded on a pilot
-  //    call (the register's NEGATIVE).
+  //    member's slot). Its second sentence, his NIIT words (`recDiscNiit`, 2026-10-05), left with the surtax
+  //    build's U5: U3 charges the surtax on I in the readings that tax it.
   // The second walk (`wf_78c8c7fe-9e0`) moved three things: pay also has to fund what goes into savings
   // each year (the clamp adds the contributions while drawing nothing), so "all of that" names the
   // whole load; a conversion MOVES money inside savings, so savings "create taxable income" rather than
@@ -1690,15 +1692,19 @@ export const copy = {
   assumptionWorkingYearTaxReadings:
     'Investment income can be taxed like pay or at the lower rate for dividends and gains, and the tool doesn’t know your split. So it figures the tax on that income from savings a few ways and uses whichever comes out highest. Depending on your mix, your real tax could still be higher or lower.',
   assumptionWorkingYearTaxOmissions:
-    'Investment income counts only for whoever is still working; the tool doesn’t ask for it from someone who has stopped. A federal surtax on higher investment income isn’t counted here, and it could apply.',
+    'Investment income counts only for whoever is still working; the tool doesn’t ask for it from someone who has stopped.',
+  // The surtax build's U5 (KTD11): Settings → Tax Assumptions' row on the 3.8% tax on investment income, after the
+  // working-year row. Its name carries no figure; its body is `slots.assumptionInvestmentTaxLine`, fed from `niit.value`.
+  // PILOT-DRAFTED, shipped flagged (the plan's U5 step 3).
+  assumptionInvestmentTaxName: 'Tax on investment income',
   // THE PAY CHECK'S ARM of the same row (U9, R17; `docs/plans/features/working-year-pay-check-build-spec.md`).
   // It renders INSTEAD of `assumptionWorkingYearTaxValue` for a household whose run carries W (the arm is
   // the BUILT run's, `intakeMap.workingYearCostForRun` — insight 132); a household without W keeps the
   // paragraph above verbatim (KTD22). One whole paragraph, never a split of the old key (insight 086): its
   // first two sentences are rewritten (the check now runs on the household's own figure, and a short year is
   // drawn from savings), its last two carry over word for word. The Readings and Omissions paragraphs render
-  // unchanged after it (the Omissions sentence already names the investment-income surtax, so it gets no
-  // key). Then ONE key per open register gap that can move the check, each naming its lean in plain words —
+  // unchanged after it (the surtax got no key of its own here; since the surtax build's U3 it is charged, and the Tax
+  // Assumptions tab's own row says how). Then ONE key per open register gap that can move the check, each naming its lean in plain words —
   // looks better than it really is, could go either way, looks a little worse — in that pinned order; and,
   // between the either-way and the a-little-worse groups, build 2's left-over family, which names no lean
   // (one line per shown state, below). The build that closes a gap deletes its key. K14 is retired (the RIB-LIM read settled it); K15 is the
@@ -2427,15 +2433,12 @@ export const copy = {
   // The SS claim-age held-fixed note (a disclosure seat — NOT optimized in the comparison). "assume" hedges.
   recDiscSsClaimFixed:
     'We assume you each claim Social Security at the ages you entered, and hold those steady while we compare.',
-  // The NIIT scope note — the federal surtax on higher investment income, the one lever-inert omission
-  // on BOTH goals. HIS words (2026-10-05): the old "This weighs your federal income tax" was already
-  // false on a priced NC/PA/FL run and is false on every pay-less-tax run once premiums are in the
-  // objective. "could" hedges; no bare numeral (the surtax rate is named in plain language).
+  // The NIIT scope note (`recDiscNiit`, HIS words 2026-10-05: "A federal surtax on higher investment income isn't
+  // counted here, and it could apply.") left with the surtax build's U5: U3 charges the surtax in every federal figure the
+  // comparison ranks on, so the sentence became false. Settings → Tax Assumptions' row says how it is counted.
   // The held-pace note (the Act 5 plan's U13, KTD21): only on a plan with an inherited IRA; the solver keeps its pace.
   recDiscInheritedPace:
     'We assume each inherited IRA keeps the withdrawal pace set for it, and hold that steady while we compare.',
-  recDiscNiit:
-    'A federal surtax on higher investment income isn’t counted here, and it could apply.',
   // The state-tax scope note — priced only for the roster states; elsewhere the state piece is left
   // out. HIS words (2026-10-05): "compares federal tax only" became false on pay-less-tax once premiums
   // are in the comparison, and renders on BOTH goals. Drops for a priced state (stateTaxDisclosure.ts).
@@ -3373,7 +3376,7 @@ export const copy = {
   healthSurvivorNoteMedicare:
     'If one of you is on your own later, the same income can trip the Medicare surcharge sooner; it shows up about two years later, since Medicare looks back two years at income.',
   healthOmissionsNoteMedicare:
-    'Not counted here: the net-investment-income tax and a surviving spouse’s chance to have the Medicare surcharge rechecked sooner — each could move this picture.',
+    'Not counted here: a surviving spouse’s chance to have the Medicare surcharge rechecked sooner — it could move this picture.',
   healthCliffKey:
     'The count over a bracket: about how many of 10 of the futures that buy marketplace cover that year have income past the line, so that year’s discount disappears entirely.',
   /** The count's key inside the marketplace chart's own box, whenever a bracket draws (the full key above stays in the
@@ -5534,9 +5537,6 @@ export const slots = {
   homeSaleStateNoneOfMainHome: (state: string): string => `${state}, this plan’s state, taxes none of a main home’s gain.`,
   homeSaleStateAll: (state: string): string => `${state}, this plan’s state, taxes all of the gain.`,
   homeSaleStateNoIncomeTax: (state: string): string => `${state}, this plan’s state, has no income tax.`,
-  /** R11's surtax note, where any part is taxed (his NIIT words, `recDiscNiit`'s, with the sale year named). */
-  homeSaleSurtax: (year: number): string =>
-    `A federal surtax on higher investment income isn’t counted here, and it could apply to this gain, so ${year}’s tax may read low.`,
   /** R11's housing sentence, by route (`year` null until the drawer has one); gap 4's `budgetDateRouteEndNote` the pattern. */
   homeSaleHousingLine: (year: number | null, dateRoute: boolean): string =>
     `Selling a home can end some housing costs, such as a mortgage payment or property tax, and start others, such as rent or a retirement community’s monthly fee. The answer doesn’t change your spending when the home sells: change those costs, or add new ones, in Expenses.${
@@ -5557,7 +5557,13 @@ export const slots = {
     `Your account balances are from ${saveYear}, after this sale’s year. If you entered them after paying the tax on this sale, they already hold that payment, and the plan counts that tax twice.`,
   /** Settings' sale line (R14; the plan's U11 step 5), the exclusion's two amounts from `homeSaleExclusion`. */
   settingsOneTimeSaleLine: (joint: string, single: string): string =>
-    `A home sale’s gain is what it sells for less what you paid. For a main home this tool leaves part of it out of tax: $${joint} while you’re both living and in the first year one of you is on your own, and $${single} after that. The rest is taxed in the sale’s year as a long-term capital gain. Those amounts and what you paid are fixed dollars, so as prices rise they leave out less. For a survivor the law can leave out $${joint} for a sale up to 2 years after a death, and it resets the late spouse’s half of the home to its value at that time; this tool does neither, so a survivor’s taxed gain can read high. A federal surtax on higher investment income isn’t counted here, and it could apply.`,
+    `A home sale’s gain is what it sells for less what you paid. For a main home this tool leaves part of it out of tax: $${joint} while you’re both living and in the first year one of you is on your own, and $${single} after that. The rest is taxed in the sale’s year as a long-term capital gain. Those amounts and what you paid are fixed dollars, so as prices rise they leave out less. For a survivor the law can leave out $${joint} for a sale up to 2 years after a death, and it resets the late spouse’s half of the home to its value at that time; this tool does neither, so a survivor’s taxed gain can read high.`,
+  /** Settings → Tax Assumptions' surtax row (the surtax build's U5, KTD11): the rate and the two statute lines read from
+   *  `niit.value` by the caller, never typed here (the shape gate's inlined-values list leaves these figures out as too
+   *  common, so nothing else would catch a drift). It never says when dividends or interest are taxed: a sentence like
+   *  that was withdrawn on 2026-10-20/21 when a cold reader took it as a tax rule (the register's yield entry). */
+  assumptionInvestmentTaxLine: (rate: string, joint: string, single: string): string =>
+    `Federal tax includes the ${rate}% tax on investment income once your income for the year passes $${joint} for a couple or $${single} for one person. It’s charged on whichever is smaller: your investment income, or how far your income goes past that line. Those two lines are set by law and don’t rise with prices, so in today’s dollars they fall a little each year. Investment income here means gains on what’s sold from a taxable account, the taxed part of a home sale’s gain, rent, the taxed part of an annuity bought with after-tax money, investment income while working, and any income entered as “Other”. The tool doesn’t ask what “Other” income is, so if it isn’t investment income, this tax can read high. Money taken from retirement accounts, conversions to a Roth included, is never investment income, but it counts toward the income measured against the line.`,
   /** Settings' line for one sale: open, with what it keeps; closed (R17), with no amount. */
   settingsHomeSaleValue: (name: string, year: number, kept: string | null): string =>
     kept === null ? `${name}: a home sale that closed in ${year}` : `${name}: a home sale in ${year}, keeping $${kept}`,

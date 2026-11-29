@@ -85,10 +85,10 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
 describe('S5 — the omission-list homes (state-tax item drops when priced, gated independently)', () => {
   it('composeRothOmissionsNote: priced DROPS the state-tax item; unpriced keeps today’s words verbatim', () => {
     expect(composeRothOmissionsNote(false, false, false)).toBe(copy.rothOmissionsNote)
-    const priced = composeRothOmissionsNote(true, false, false)
+    const priced = composeRothOmissionsNote(true, false, false)!
     expect(priced, 'the run prices state tax ⇒ it is no longer "not counted"').not.toContain('state income tax')
-    expect(priced, 'the NIIT + pre-65 items STAY for an age-mixed non-ACA household').toContain('net-investment-income tax')
-    expect(priced).toContain('pre-65 health-plan side effects')
+    expect(priced, 'the pre-65 item STAYS for an age-mixed non-ACA household').toContain('pre-65 health-plan side effects')
+    expect(priced, 'its one plural item takes "they", never a dangling "each"').toContain('they could move this picture')
     // 'roth' prefix ⇒ require-hedge-swept: the priced variant still wears its hedge.
     expect(lintCopy(priced, ['require-hedge'])).toEqual([])
   })
@@ -97,22 +97,16 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
   // household has no pre-65 years, so the "pre-65 health-plan side effects" item drops; the
   // state axis composes independently. The FALSE arm of the age axis is the conservative default
   // (an unknown age keeps a clause — the caller's predicate, medicareOnlyPriced, is false there).
-  it('composeRothOmissionsNote all-65+ axis: the pre-65 item drops; both all-65+ variants wear their hedge', () => {
-    const all65Unpriced = composeRothOmissionsNote(false, true, false)
+  it('composeRothOmissionsNote all-65+ axis: the pre-65 item drops; the state-priced arm has nothing left, so it composes no note', () => {
+    const all65Unpriced = composeRothOmissionsNote(false, true, false)!
     expect(all65Unpriced).toBe(copy.rothOmissionsNoteAll65)
     expect(all65Unpriced, 'state-tax item STAYS while unpriced').toContain('state income tax')
     expect(all65Unpriced, 'the pre-65 clause dies for an all-65+ household').not.toContain('pre-65')
+    expect(all65Unpriced, 'the single-item variant reads "it", never a dangling "each"').not.toContain('each')
+    expect(lintCopy(all65Unpriced, ['require-hedge'])).toEqual([])
 
-    const all65Priced = composeRothOmissionsNote(true, true, false)
-    expect(all65Priced).toBe(copy.rothOmissionsNoteStatePricedAll65)
-    expect(all65Priced, 'both axes drop their items — the NIIT alone remains').not.toContain('state income tax')
-    expect(all65Priced).not.toContain('pre-65')
-    expect(all65Priced).toContain('net-investment-income tax')
-    expect(all65Priced, 'the single-item variant reads "it", never a dangling "each"').not.toContain('each')
-
-    for (const v of [all65Unpriced, all65Priced]) {
-      expect(lintCopy(v, ['require-hedge'])).toEqual([])
-    }
+    // Both axes drop their items, and the surtax that was the last one is counted since the surtax build's U3/U5.
+    expect(composeRothOmissionsNote(true, true, false), 'nothing left to name ⇒ no note, never an empty "Not counted here:"').toBeNull()
   })
 
   // O16 (council 2026-07-17, wf_fd7f75cb-916 — the hawk-shaped middle state): an ACA-priced run
@@ -122,14 +116,14 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
   // Routing this household to the All65 words instead was VETOED: it would silently drop the
   // cost-sharing omission (one-way optimistic on the conversion delta).
   it('composeRothOmissionsNote ACA-priced axis: the blanket pre-65 claim dies, cost-sharing named, the discount affirmed in', () => {
-    const acaUnpricedState = composeRothOmissionsNote(false, false, true)
+    const acaUnpricedState = composeRothOmissionsNote(false, false, true)!
     expect(acaUnpricedState).toBe(copy.rothOmissionsNoteAcaPriced)
     expect(acaUnpricedState, 'the blanket claim is gone').not.toContain('pre-65 health-plan side effects')
     expect(acaUnpricedState, 'the TRUE residual is named (never silently dropped — the veto)').toContain('differences in plan cost-sharing')
     expect(acaUnpricedState, 'the affirmation names the priced coupling').toContain('income-based discount')
     expect(acaUnpricedState, 'state-tax item STAYS while unpriced').toContain('state income tax')
 
-    const acaPricedState = composeRothOmissionsNote(true, false, true)
+    const acaPricedState = composeRothOmissionsNote(true, false, true)!
     expect(acaPricedState).toBe(copy.rothOmissionsNoteStatePricedAcaPriced)
     expect(acaPricedState).not.toContain('state income tax')
     expect(acaPricedState).toContain('differences in plan cost-sharing')
@@ -141,16 +135,23 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
     }
   })
 
+  it('no arm of the Roth family names the surtax (counted since the surtax build’s U3)', () => {
+    for (const statePriced of [false, true]) for (const all65 of [false, true]) for (const aca of [false, true]) {
+      expect(composeRothOmissionsNote(statePriced, all65, aca) ?? '').not.toContain('net-investment-income tax')
+    }
+  })
+
   it('composeRothOmissionsNote precedence: age WINS over ACA (an all-65+ run has no ACA years — the composer makes the structural fact explicit)', () => {
     expect(composeRothOmissionsNote(false, true, true)).toBe(copy.rothOmissionsNoteAll65)
-    expect(composeRothOmissionsNote(true, true, true)).toBe(copy.rothOmissionsNoteStatePricedAll65)
+    expect(composeRothOmissionsNote(true, true, true)).toBeNull()
   })
 
   it('composeControlHealthOmissionsNote: priced DROPS the state-tax item; the rest of the list STAYS; unpriced verbatim', () => {
     expect(composeControlHealthOmissionsNote(false)).toBe(copy.controlHealthOmissionsNote)
     const priced = composeControlHealthOmissionsNote(true)
     expect(priced).not.toContain('state income tax')
-    expect(priced).toContain('net-investment-income tax')
+    expect(priced, 'the surtax is counted since the surtax build’s U3, so neither list names it').not.toContain('net-investment-income tax')
+    expect(composeControlHealthOmissionsNote(false)).not.toContain('net-investment-income tax')
     expect(priced, 'the cost-sharing/top-ups/survivor items stay').toContain('plan cost-sharing')
     expect(priced).toContain('state-level subsidy top-ups')
     expect(priced).toContain('rechecked sooner')

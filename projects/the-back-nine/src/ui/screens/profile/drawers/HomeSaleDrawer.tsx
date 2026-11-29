@@ -5,8 +5,8 @@
  * what it would sell for and, unless closed, what is kept to invest (the two today's-dollars figures, one row), what was
  * paid (its own dollars, its own row), whether it was the main home, and whether it was ever rented out or depreciated (a
  * yes is refused in place, at once: the tool can't price that sale). Each refusal shows under the field it names. Under the fields: R15's tax words where they stand,
- * the read-back in the household's own numbers (the money, the gain and its parts, the state, the surtax note, the housing
- * sentence) and the estimate line. Delete removes the sale.
+ * the read-back in the household's own numbers (the money, the gain and its parts, the state, the housing sentence) and
+ * the estimate line. Delete removes the sale.
  *
  * A closed sale (R17) hides the kept question: its money is in the balances. Answering yes clears any kept figure, so
  * answering no again, or moving the year past the save year, brings the question back blank (the plan's U11, step 3).
@@ -234,11 +234,6 @@ export function HomeSaleDrawer({
           {line}
         </p>
       ))}
-      {lines.surtax !== null ? (
-        <p className="text-body text-stone-900" data-home-sale-surtax="">
-          {lines.surtax}
-        </p>
-      ) : null}
       <p className="text-body text-stone-900" data-home-sale-housing="">
         {lines.housing}
       </p>

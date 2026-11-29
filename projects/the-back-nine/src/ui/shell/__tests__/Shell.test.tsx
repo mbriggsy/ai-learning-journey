@@ -84,7 +84,7 @@ describe('Shell — the table’s three states', () => {
     expect(screen.getByRole('table')).toBeInTheDocument()
     expect(screen.getByText(copy.workbenchSteadyWhat)).toBeInTheDocument()
     expect(screen.getByText(copy.workbenchKindsMissing)).toBeInTheDocument()
-    expect(screen.getByText(copy.recDiscNiit)).toBeInTheDocument()
+    expect(screen.queryByText(/surtax/i), 'no stopgap says the surtax isn’t counted (the surtax build’s U5)').toBeNull()
     expect(screen.queryByText(copy.workbenchTableLoading)).toBeNull()
     expect(screen.getByRole('rowheader', { name: new RegExp(`^${BUILD_YEAR}`) })).toBeInTheDocument()
   })

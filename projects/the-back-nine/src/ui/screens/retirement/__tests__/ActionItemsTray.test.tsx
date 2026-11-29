@@ -666,7 +666,7 @@ describe('the Roth row carries the Roth sheet’s honesty lines while it holds a
     await within(tray()).findByLabelText(copy.leverRothAmountLabel)
     typeIn(copy.leverRothAmountLabel, '20,000')
     await waitFor(() => expect(within(row()).getByText(copy.rothFundingNote)).toBeInTheDocument())
-    const omissions = [copy.rothOmissionsNote, copy.rothOmissionsNoteStatePriced, copy.rothOmissionsNoteAll65, copy.rothOmissionsNoteStatePricedAll65, copy.rothOmissionsNoteAcaPriced, copy.rothOmissionsNoteStatePricedAcaPriced]
+    const omissions = [copy.rothOmissionsNote, copy.rothOmissionsNoteStatePriced, copy.rothOmissionsNoteAll65, copy.rothOmissionsNoteAcaPriced, copy.rothOmissionsNoteStatePricedAcaPriced]
     expect(omissions.some((o) => within(row()).queryByText(o) !== null), 'one of the omissions note’s arms').toBe(true)
     await user.click(within(row()).getByRole('combobox'))
     await user.click(await screen.findByRole('option', { name: copy.workbenchRailRothNone }))

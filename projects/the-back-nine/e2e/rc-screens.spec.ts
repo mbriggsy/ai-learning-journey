@@ -944,7 +944,10 @@ async function assertDateRouteOrder(page: Page, who: string): Promise<string[]> 
 // by side, the kit grid let the names' column shrink to a 6rem floor under `break-words` ("Withdrawal" and "conversions"
 // broke inside the word) and the control column shrink below its pickers (each ran ~25 px into the compared column).
 // Neither shows at his window or on the phone; U17's pace rows add the longest picker choice. Each word is read through a
-// Range: a word whose boxes sit on two lines is broken.
+// Range: a word whose boxes sit on two lines is broken. The tray's prose rides the same walk, so a word is a run of
+// `/[^\s-]+/`, never `/\S+/` (`docs/landmines.md`, the Range word-split bullet): a hyphenated compound may break after
+// its hyphen ("cost-" / "sharing" in the Roth row's omissions note on `dip` at this width, once the surtax build's U5
+// shortened that note), and that is a line break, not a word broken inside its letters.
 const SEAM = { width: 1088, height: 731 } as const
 
 test.describe(`RC4b · the Action Items tray at the laptop seam (${SEAM.width}×${SEAM.height} @ ${REAL_DPR}dpr)`, () => {
@@ -957,7 +960,7 @@ test.describe(`RC4b · the Action Items tray at the laptop seam (${SEAM.width}×
         const splits: string[] = []
         const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
         for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
-          for (const m of (n.textContent ?? '').matchAll(/\S+/g)) {
+          for (const m of (n.textContent ?? '').matchAll(/[^\s-]+/g)) {
             const range = document.createRange()
             range.setStart(n, m.index!)
             range.setEnd(n, m.index! + m[0].length)
@@ -4401,7 +4404,8 @@ for (const size of RC12_SIZES) {
 // ── Gap 5's U11 · a home sale on Income, Cash Flows and Maps (2026-11-28): on `?seed=homesale` (nc's retired couple selling
 // their main home four years in, a gain well above the couple's amount) the sale's card opens its own drawer, whose
 // read-back is the longest it draws: the money kept, the gain, the part left out and taxed for the couple and for a
-// survivor, the state and the other-state note, the surtax note, the housing sentence and the estimate line. The drawer
+// survivor, the state and the other-state note, the housing sentence and the estimate line (the surtax note left with the
+// surtax build's U5: the sale's surtax is charged). The drawer
 // fits at open; filled to its longest, its body scrolls nothing sideways, Save stays in the window, every line and box
 // sits inside the body and no word breaks across two lines. Moved to the plan's first year (the save year of a plan never
 // saved) and answered closed, the kept question goes and the closed words show. Then Cash Flows: the Summary's column
@@ -4424,7 +4428,7 @@ for (const size of RC12_SIZES) {
       // R4's last question answered no (a saved sale was answered no; the form seeds it), the read-back at its longest.
       await expect(dialog.locator('[data-home-sale-gain]')).toHaveCount(3)
       await expect(dialog.locator('[data-home-sale-state]')).toHaveCount(2)
-      await expect(dialog.locator('[data-home-sale-surtax]')).toHaveText(slots.homeSaleSurtax(SEED_BUILD_YEAR + 4))
+      await expect(dialog.locator('[data-home-sale-surtax]'), `${who}: no "isn't counted" surtax note (the surtax build's U5)`).toHaveCount(0)
       await expect(dialog.locator('[data-home-sale-money]')).toContainText('$450,000')
       await dialog.locator('[data-one-time-estimate]').scrollIntoViewIfNeeded()
       await settleLayout(page)

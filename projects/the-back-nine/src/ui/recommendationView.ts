@@ -47,7 +47,7 @@ import { composeRecStateTaxDisclosure } from './stateTaxDisclosure'
 // ---- the disclosures adjacent to the delta (§S3 "its nets" — R7 on the recommendation surface) ----
 
 /** The closed vocabulary of disclosures the delta rides beside. A DEDICATED registry (not the
- *  draft-keyed `DRAFT_DISPOSITIONS`): each disclosure is a property of the RUN — ss-claim-fixed/niit
+ *  draft-keyed `DRAFT_DISPOSITIONS`): each disclosure is a property of the RUN — ss-claim-fixed
  *  unconditional, all-in-scope the goal + the run's BUILT healthcare pricing, state-tax the run's priced
  *  state, aca-slcsp the named driver, heir-bracket the payload's
  *  `heirBracket` — so the ids are keyed by disclosure, not by draft field, and cannot ride `keyof ScenarioDraft`;
@@ -55,7 +55,6 @@ import { composeRecStateTaxDisclosure } from './stateTaxDisclosure'
 export type RecommendationDisclosureId =
   | 'ss-claim-fixed'
   | 'inherited-pace'
-  | 'niit'
   | 'all-in-scope'
   | 'state-tax'
   | 'heir-bracket'
@@ -99,8 +98,6 @@ const DISCLOSURE_BUILDERS: Record<
   // (insight 140), the Social Security note's own register.
   'inherited-pace': (_p, _pricedState, _healthcarePriced, inheritedHeld) =>
     inheritedHeld ? { id: 'inherited-pace', text: copy.recDiscInheritedPace, disposition: 'disclosure' } : null,
-  // Always: the one lever-inert omission on BOTH goals (the 3.8% NIIT surtax caveat).
-  niit: () => ({ id: 'niit', text: copy.recDiscNiit, disposition: 'disclosure' }),
   // pay-less-tax on a healthcare-PRICED run ONLY (2026-10-05, HIS words): the objective counts income
   // tax + the premiums a strategy can move, and the hero names "health-insurance premiums" — this note
   // names the residual the hero cannot (plan cost-sharing is not counted), so "premiums" is never read
@@ -136,11 +133,9 @@ export const DISCLOSURE_ORDER: readonly RecommendationDisclosureId[] = [
   'ss-claim-fixed',
   // Beside the other held-fixed note: both say what the comparison keeps as entered.
   'inherited-pace',
-  // The scope note BEFORE the NIIT note: it states what the figure counts, and the surtax line is
-  // then read as the exception to it (the 2026-10-06 pre-land Caddie read — the reverse order put an
-  // exclusion before the counted set it carves from).
+  // The scope note states what the figure counts; the NIIT note that followed it as its exception (the 2026-10-06
+  // pre-land Caddie read) left with the surtax build's U5, once the surtax was counted.
   'all-in-scope',
-  'niit',
   'state-tax',
   'heir-bracket',
   'aca-slcsp',
@@ -288,7 +283,7 @@ export interface RecommendedView {
    *  their true reason(s) + the coupling caveat. Present iff any lever is withheld (dormant today: the
    *  Medicare trend is sourced, so the whole roster ranks — but the render is built for the day it isn't). */
   readonly withheldConversion: { readonly reasons: readonly string[]; readonly coupling: string } | undefined
-  /** The disclosures adjacent to the delta (§S3 nets): NIIT + state-tax scope, the SS-claim-held-fixed
+  /** The disclosures adjacent to the delta (§S3 nets): the state-tax scope, the SS-claim-held-fixed
    *  note, the leave-more heir bracket (r7-editable seat), the ACA SLCSP caveat by reference when the
    *  delta leans on ACA. Compile-enforced complete over `RecommendationDisclosureId`. */
   readonly disclosures: readonly RecommendationDisclosure[]

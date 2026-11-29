@@ -461,6 +461,21 @@ Listed here, not folded into the units (the plan step's rule). Each is checked a
   - The `working-year-tax` row on the Tax Assumptions tab carries one sentence in both arms. The new row renders on that tab, after `working-year-tax`.
   - `copyGuard`: no key or slot is left unrendered, and a new slot has its sample.
 - **Verification.** The `verify:fit` arms that read the changed slots (Health Care's footnotes, the tray's Roth row, Settings' Methodology and Tax Assumptions tabs, and `rc-screens.spec.ts`'s home-sale arm), run on Windows alone with `-g` (`docs/landmines.md`, the fit gate's slot bullet).
+- **U5's new words (b9-7, 2026-11-29; each flagged for Briggsy, none held).**
+  - REMOVED, Briggsy's own words: `recDiscNiit` ("A federal surtax on higher investment income isn't counted here, and it could apply.") on Tax Strategies, Cash Flows' notes and as `assumptionWorkingYearTaxOmissions`' second sentence; the `homeSaleSurtax` slot that carried them on the sale drawer ("…and it could apply to this gain, so {year}'s tax may read low."); the same sentence at the end of `settingsOneTimeSaleLine`. The `niit` disclosure id left `recommendationView.ts`.
+  - REMOVED outright: `rothOmissionsNoteStatePricedAll65` ("Not counted here: the net-investment-income tax — it could move this picture."); that arm now composes no note.
+  - CHANGED (the surtax taken out of each list):
+    - `rothOmissionsNote`: "Not counted here: state income tax and pre-65 health-plan side effects — each could move this picture."
+    - `rothOmissionsNoteStatePriced`: "Not counted here: pre-65 health-plan side effects — they could move this picture."
+    - `rothOmissionsNoteAll65`: "Not counted here: state income tax — it could move this picture."
+    - `rothOmissionsNoteAcaPriced`: "Not counted here: state income tax and differences in plan cost-sharing — each could move this picture. The income-based discount itself is already in these numbers, including what a conversion does to it."
+    - `rothOmissionsNoteStatePricedAcaPriced`: "Not counted here: differences in plan cost-sharing — they could move this picture. The income-based discount itself is already in these numbers, including what a conversion does to it."
+    - `controlHealthOmissionsNote`: "Not counted here: state income tax, differences in plan cost-sharing, state-level subsidy top-ups, and a surviving spouse's chance to have the Medicare surcharge rechecked sooner — each could move this picture."
+    - `controlHealthOmissionsNoteStatePriced`: the same without "state income tax,".
+    - `healthOmissionsNoteMedicare`: "Not counted here: a surviving spouse's chance to have the Medicare surcharge rechecked sooner — it could move this picture."
+    - `assumptionWorkingYearTaxOmissions`: its first sentence alone.
+  - The plan's rule said a one-item list takes "it"; the build tightened it to the noun's own number ("they" for "side effects" and "differences", "it" for "state income tax" and "chance").
+  - NEW, Settings → Tax Assumptions, after the working-year row: the name "Tax on investment income" and the plan's step 3 words, tightened in one place ("the taxed part of a home sale's gain", where the draft said "of a home sale"), the rate and both lines read from `niit.value`.
 
 ### U6. The Caddie pre-walk on the changed screens
 

@@ -267,13 +267,12 @@ const STATE_LINE: Readonly<Record<PricedState, (name: string, excludable: boolea
 
 /** The sale drawer's read-back (R11), each part its own paragraph: the money (kept, none, closed, or no savings), the
  *  gain and the parts left out and taxed at the sale year's prices for the couple and, where it differs, a survivor (the
- *  engine's own `homeSaleTaxableGain`, through intake's `homeSaleReadBack`; never a dollar of tax), the plan's state, the
- *  surtax note where any part is taxed, and the housing sentence by route. */
+ *  engine's own `homeSaleTaxableGain`, through intake's `homeSaleReadBack`; never a dollar of tax), the plan's state, and
+ *  the housing sentence by route. (The surtax note left with the surtax build's U5: the sale's surtax is charged.) */
 export interface HomeSaleReadBackLines {
   readonly money: string | null
   readonly gain: readonly string[]
   readonly state: readonly string[]
-  readonly surtax: string | null
   readonly housing: string
 }
 
@@ -281,7 +280,7 @@ export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx:
   const dateRoute = isDateRoute(d)
   const year = form.year !== undefined && inOneTimeYearRange(form.year, ctx.range) ? form.year : undefined
   const housing = slots.homeSaleHousingLine(year ?? null, dateRoute)
-  const none = { money: null, gain: [], state: [], surtax: null, housing }
+  const none = { money: null, gain: [], state: [], housing }
   if (year === undefined) return none
   const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear)
   const closed = homeSaleFormClosed(form, ctx)
@@ -318,7 +317,7 @@ export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx:
     // partner's first year not living is the year before the sale's, the first year on one's own the sale's own is joint).
     if (rb.survivorGain !== undefined) gain.push(slots.homeSaleSurvivorLine(year - 1, formatMoney(excludedShown(rb.survivorGain)), formatMoney(taxedShown(rb.survivorGain))))
   }
-  // The state and the surtax speak only where some part is taxed (a gain all left out is taxed by none of the priced states).
+  // The state speaks only where some part is taxed (a gain all left out is taxed by none of the priced states).
   const anyTaxed = rb.gain.taxedReal > 0 || (rb.survivorGain?.taxedReal ?? 0) > 0
   const state = d.retirementState
   const stateLines = state !== undefined && isPricedState(state) ? [STATE_LINE[state](STATE_NAME[state], rb.excludable), copy.homeSaleOtherStateNote] : [copy.homeSaleStateUnpriced]
@@ -326,7 +325,6 @@ export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx:
     money,
     gain,
     state: anyTaxed ? stateLines : [],
-    surtax: anyTaxed ? slots.homeSaleSurtax(year) : null,
     housing,
   }
 }

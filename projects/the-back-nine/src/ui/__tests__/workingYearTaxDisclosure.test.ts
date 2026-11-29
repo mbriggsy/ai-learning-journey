@@ -29,8 +29,8 @@ import { ordinaryPlusCapitalGainsTax } from '@engine/taxCore'
  *    so a line added to it later is swept with no edit here; a planted corpus proves each pattern bites;
  *  - R13 COVERAGE: each point the row owes is still present (LEXEME DISCIPLINE, stated honestly: these
  *    patterns pin the OBLIGATION, deliberately loose; a reword that keeps the point updates its
- *    pattern, one that drops the point reds here). One of them is HIS words verbatim — the NIIT clause
- *    (`recDiscNiit`, 2026-10-05) — so it pins as an exact string, never a loose pattern;
+ *    pattern, one that drops the point reds here). HIS NIIT clause (`recDiscNiit`, 2026-10-05), once pinned
+ *    here verbatim, left with the surtax build's U5: U3 charges the surtax, so the row no longer names it;
  *  - REFERENT: the row's floor claims are TRUE of the shipped floor, on figures derived by hand from
  *    Rev. Proc. 2025-32 (DND 012 — never computed by the function under test): "uses whichever comes
  *    out highest" (the charge IS the costliest reading); "your real tax could still be higher or
@@ -125,9 +125,9 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     // Investment income counts only for a working member; a retired member's is never asked for.
     expect(out).toMatch(/counts only for whoever is still working/i)
     expect(out).toMatch(/doesn’t ask for it from someone who has stopped/i)
-    // HIS words, verbatim: the NIIT clause (recDiscNiit, 2026-10-05). Exact, never loose — a pilot
-    // reword is the register's NEGATIVE.
-    expect(out).toContain(copy.recDiscNiit)
+    // HIS NIIT clause (recDiscNiit, 2026-10-05) left with the surtax build's U5 (the surtax is charged): the Omissions
+    // paragraph is its first sentence alone, never a reword of his.
+    expect(out).toBe('Investment income counts only for whoever is still working; the tool doesn’t ask for it from someone who has stopped.')
   })
 
   // Rev. Proc. 2025-32 (irs.gov/pub/irs-drop/rp-25-32.pdf, read 2026-10-20), MFJ: §4.01 Table 1 — 10 %
@@ -400,10 +400,8 @@ describe('the pay check’s arm of the working-year row (U9, R17)', () => {
     }
   })
 
-  it('the investment-income surtax is said exactly once in the W arm — through Omissions, never a key of its own', () => {
-    const strings = wArmStrings()
-    expect(strings.filter((s) => s.includes(copy.recDiscNiit))).toHaveLength(1)
-    expect(strings.filter((s) => /surtax/i.test(s))).toHaveLength(1)
+  it('the W arm names no surtax: it is charged since the surtax build’s U3, and Tax Assumptions’ own row says how (U5)', () => {
+    expect(wArmStrings().filter((s) => /surtax/i.test(s))).toHaveLength(0)
   })
 
   it('BANNED and the house voice hold on every W-arm string', () => {

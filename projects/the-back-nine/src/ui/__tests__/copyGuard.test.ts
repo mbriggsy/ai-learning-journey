@@ -947,12 +947,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     homeSaleStateNoneOfMainHome: slots.homeSaleStateNoneOfMainHome('Pennsylvania'),
     homeSaleStateAll: slots.homeSaleStateAll('Pennsylvania'),
     homeSaleStateNoIncomeTax: slots.homeSaleStateNoIncomeTax('Florida'),
-    homeSaleSurtax: slots.homeSaleSurtax(2030),
     homeSaleHousingLine: slots.homeSaleHousingLine(2030, true),
     homeSaleFlagOpenBefore: slots.homeSaleFlagOpenBefore(2028),
     homeSaleFlagOpenInYear: slots.homeSaleFlagOpenInYear(2028),
     homeSaleFlagTax: slots.homeSaleFlagTax(2028),
     settingsOneTimeSaleLine: slots.settingsOneTimeSaleLine('500,000', '250,000'),
+    assumptionInvestmentTaxLine: slots.assumptionInvestmentTaxLine('3.8', '250,000', '200,000'),
     settingsHomeSaleValue: slots.settingsHomeSaleValue('Selling the house', 2030, '450,000'),
     // P3·U12 — the AssumptionPanel's market disclosure figures (read from productionMarket
     // at render; the % strings arrive pre-formatted — the templates stay numeral-free).
@@ -2763,7 +2763,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(isControlKey('recComposeAlready'), 'the compose reassurance is control-scoped').toBe(true)
     expect(isControlKey('recHoldTrend'), 'the withheld reasons are control-scoped').toBe(true)
     expect(isControlKey('recRunnerUpWhy'), 'the runner-up "why this beat it" is control-scoped').toBe(true)
-    expect(isControlKey('recDiscNiit'), 'the delta disclosures are control-scoped').toBe(true)
+    expect(isControlKey('recDiscSsClaimFixed'), 'the delta disclosures are control-scoped').toBe(true)
     // The pay-less-tax ALL-IN copy (build spec D7, HIS words 2026-10-05): the unpriced hero arm and the
     // all-in scope note are plan-moving claims, so their PREFIXES must put them under require-hedge.
     expect(isControlKey('recDeltaPayLessTaxUnpriced'), 'the unpriced hero arm is control-scoped').toBe(true)

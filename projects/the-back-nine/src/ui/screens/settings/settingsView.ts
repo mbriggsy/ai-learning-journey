@@ -25,7 +25,7 @@
 import type { OneTimeInflow, WhatIfLeverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { productionMarket } from '@engine/reference/methodology'
-import { homeSaleExclusion, solverAssumedHeirBracket } from '@engine/constants'
+import { homeSaleExclusion, niit, solverAssumedHeirBracket } from '@engine/constants'
 import { budgetGoverns } from '@budget/budgetModel'
 import { methodologyArmFor, workingCostValueLine } from '@intake/assumptionLines'
 import { draftPretaxTotal, healthcarePriced, isDateRoute, workingYearLeftOverShownState } from '@intake/intakeMap'
@@ -301,7 +301,17 @@ export function settingsRows(
     lines: [state === undefined ? (budgetGoverns(d.budget) ? copy.assumptionStateUnsetNoteBudget : copy.assumptionStateUnsetNote) : copy.settingsStateLine],
     ...door(true, { kind: 'drawer', target: { kind: 'state' }, label: copy.settingsStateDoor } as const),
   }
-  const tax: SettingsRow[] = [stateRow, disclosureRow(d, 'conversion-tax'), disclosureRow(d, 'working-year-tax')]
+  // The surtax build's U5 (KTD11): how the 3.8% tax on investment income is counted, after the working-year row. Hand-built
+  // (the one-time-money row's shape), because its line is a slot fed from `niit.value`, never a `METHODOLOGY_DISCLOSURES`
+  // entry's static keys. Every household: the engine charges it wherever income passes the line. No door.
+  const surtax = niit.value
+  const investmentTaxRow: SettingsRow = {
+    seat: 'investment-income-tax',
+    name: copy.assumptionInvestmentTaxName,
+    values: [],
+    lines: [slots.assumptionInvestmentTaxLine(formatPercent(surtax.rate), formatMoney(surtax.thresholdMfj), formatMoney(surtax.thresholdSingle))],
+  }
+  const tax: SettingsRow[] = [stateRow, disclosureRow(d, 'conversion-tax'), disclosureRow(d, 'working-year-tax'), investmentTaxRow]
   // The heirs' bracket ranks only the leave-more goal's strategies, and Tax Strategies ranks nothing on the date route
   // (its working-route words): anywhere else a row would be a hollow door. Unchosen, the line says the figure is the
   // tool's starting one (Tax Strategies' own words beside its picker).

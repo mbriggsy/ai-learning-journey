@@ -47,6 +47,7 @@ export type AssumptionSeat =
   | 'outlive-order' // the per-path sampled death-order mixture — disclosure (no conditional knob exists)
   | 'conversion-tax' // the v1 per-policy gross-up funding rule — disclosure + its conservative direction
   | 'working-year-tax' // the working-year tax floor (2026-10-20, R13) — how a working year's investment income is priced, and what is left out
+  | 'investment-income-tax' // the 3.8% surtax on investment income (the surtax build's U5, KTD11) — a disclosure with no door, hand-built in `settingsView.ts` because its line carries a slot
   | 'drawdown' // the withdrawal order — tried and applied in the Action Items tray (U15's rule; one home per fact, insight 058)
   | 'roth-conversion' // the Roth plan — tried and applied in the Action Items tray
   | 'subsidy-regime' // the marketplace subsidy rules — tried and applied in the Action Items tray

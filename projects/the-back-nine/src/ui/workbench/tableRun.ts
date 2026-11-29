@@ -104,14 +104,26 @@ export interface OneTimeItemMeta {
   readonly kind: OneTimeInflowKind
 }
 
-/** Which kinds a set of one-time items holds, for the words that name them together (gap 5's U11). Null for none. */
+/** Which kinds a set of one-time items holds, for the words that name them together (gap 5's U11). Null for none.
+ *  Exhaustive over the kind (insight 147; the home-sale half's whole-file review): a kind added to the vocabulary fails
+ *  to compile here, never silently named as a home sale's money. */
 export type OneTimeMix = 'gift' | 'sale' | 'both'
 export function oneTimeMixOf(kinds: Iterable<OneTimeInflowKind>): OneTimeMix | null {
   let gift = false
   let sale = false
   for (const k of kinds) {
-    if (k === 'gift') gift = true
-    else sale = true
+    switch (k) {
+      case 'gift':
+        gift = true
+        break
+      case 'homeSale':
+        sale = true
+        break
+      default: {
+        const _exhaustive: never = k
+        return _exhaustive
+      }
+    }
   }
   return gift && sale ? 'both' : gift ? 'gift' : sale ? 'sale' : null
 }

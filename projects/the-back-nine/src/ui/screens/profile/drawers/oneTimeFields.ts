@@ -292,7 +292,15 @@ export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx:
   // The sale as its tree would save it, for the engine's own rule. Until the main-home question is answered, only the gain.
   const item: OneTimeHomeSale = { id, kind: 'homeSale', name: form.name ?? '', year, amountReal: 0, soldForReal, paidDollars, mainHome: mainHome === true }
   const rb = homeSaleReadBack(d, item)
-  const gainShown = toHundred(rb.gain.wholeGainReal * rb.deflator)
+  // The gain to the nearest $100, unless that would round a taxed part away (a gain within about $50 of the amount left
+  // out, or a whole gain under $50): then to the dollar, so "none of it is taxed" is never said of a gain the engine
+  // taxes, and the state line below, which reads the unrounded part, never speaks beside it (the home-sale half's
+  // whole-file review).
+  const gainHundred = toHundred(rb.gain.wholeGainReal * rb.deflator)
+  const gainShown =
+    rb.gain.taxedReal > 0 && gainHundred - Math.round(rb.gain.excludedReal * rb.deflator) <= 0
+      ? Math.round(rb.gain.wholeGainReal * rb.deflator)
+      : gainHundred
   const soldFor = deflator === 1 ? formatMoney(Math.round(soldForReal)) : formatMoney(toHundred(soldForReal * rb.deflator))
   const gainLine = slots.homeSaleGainLine(year, soldFor, deflator === 1, formatMoney(Math.round(paidDollars)), gainShown > 0 ? formatMoney(gainShown) : null, closed)
   if (gainShown <= 0 || mainHome === undefined) return { ...none, money, gain: [gainLine] }

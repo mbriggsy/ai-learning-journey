@@ -929,6 +929,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     stalenessOneTimeLine: slots.stalenessOneTimeLine('Mom’s estate', '250,000', 2027, 2028, false),
     // Gap 5's U10 (and its review): a home sale at the gate, of its tax when it counts $0 kept, else "say it had closed".
     stalenessOneTimeClosedLine: slots.stalenessOneTimeClosedLine('Selling the house', 2027, 2028),
+    stalenessSaleKeptNoneLine: slots.stalenessSaleKeptNoneLine('Selling the house', 2027, 2028),
     stalenessSaleOpenInYearLine: slots.stalenessSaleOpenInYearLine('Selling the house', '450,000', 2028),
     stalenessSaleOpenBeforeLine: slots.stalenessSaleOpenBeforeLine('Selling the house', '450,000', 2027, 2028),
     // Gap 5's U11: a home sale's card, drawer read-back, flags and Settings line, at the homesale seed's figures.
@@ -2802,7 +2803,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   // 2026-09-08 — THE rec* SCOPE CANARY. copyGuard's scopes are prefix ALLOWLISTS, so a NEW `rec*` key
   // lands in NEITHER scope silently — the hole that left the RecommendationViz aria sentence outside
   // require-hedge until it was renamed `recDeltaVizAria`. `/^rec(?!over)/` is the net: a bare `/^rec/`
-  // would sweep the 16 `recovery*`/`recover*` intake keys (copy.ts:980-993, :1042-1059), which are correctly
+  // would sweep the 16 `recovery*`/`recover*` intake keys (copy.ts:983-996, :1045-1062), which are correctly
   // unscoped. The two allowlists are SPLIT because the surfaces differ: an unscoped FLAT key rides only
   // the three universal gates (the `entries` loops at the top of this file — superlative and free-numeral
   // are verdict-scoped); an unscoped SLOT rides the four voice gates (survival-claim included) + catastrophe (the SLOT_RENDER loop

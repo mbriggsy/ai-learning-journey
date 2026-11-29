@@ -16,6 +16,7 @@ import { cumulativePriceIndex } from '@engine/priceIndex'
 import { validateParams } from '@engine/simulate'
 import type { OneTimeHomeSale, OneTimeInflow, SimulationParams } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { copy } from '@ui/copy'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { fieldErrorText } from '../fieldErrors'
 import { buildDateInput, buildSpineParams, missingRequiredFacts, oneTimeYearRange } from '../intakeMap'
@@ -352,6 +353,15 @@ describe('R17 for a home sale: dated in or before the save year, an arrived sale
     expect(leftover.ok && leftover.item.amountReal).toBe(0)
   })
 
+  it('a closed sale’s $0 sold-for is refused without sending it to Delete: its gain’s tax still counts (R15’s rule)', () => {
+    // The home-sale half's whole-file review: an open sale's refusal says to delete it to leave it out; a closed sale's
+    // must not, because deleting drops the tax it still owes and frees a later main-home sale's exclusion.
+    const closedZero = saleRefusal({ ...inYear, arrivedBySave: true, amountReal: undefined, soldForReal: 0 }, saved2028)
+    expect(closedZero).toEqual({ field: 'soldForReal', words: copy.errOneTimeSoldForZeroClosed })
+    expect(closedZero.words).not.toMatch(/delete/i)
+    expect(saleRefusal({ ...inYear, arrivedBySave: false, soldForReal: 0 }, saved2028).words).toBe(copy.errOneTimeSoldForZero)
+  })
+
   it('reopening a closed sale shows it closed, its kept question blank, and it round-trips unchanged', () => {
     const closed: OneTimeHomeSale = { ...SALE, year: 2028, amountReal: 0, closed: true }
     const form = homeSaleFormFrom(closed)
@@ -413,6 +423,14 @@ describe('a home sale’s params: the deflator and the excludable flag (KTD4, KT
     expect(flags([saleAt('b', 2032), saleAt('a', 2030)]), 'list order does not matter').toEqual([false, true])
     expect(flags([saleAt('a', 2030), saleAt('b', 2033)])).toEqual([true, true])
     expect(flags([saleAt('a', 2030), saleAt('b', 2030)])).toEqual([false, false])
+  })
+
+  it('an earlier main-home sale counts against a later one when it closed or keeps $0: the two-year rule reads the gain, never the money kept', () => {
+    // The home-sale half's whole-file review: a sale saved closed (R17) or keeping nothing still had its gain left out,
+    // so a main-home sale 2 years after it leaves nothing out (§121(b)(3)). Dropping it from the list would leave $500,000
+    // of the later gain out (rosy).
+    expect(flags([{ ...saleAt('a', 2030), amountReal: 0, closed: true }, saleAt('b', 2032)])).toEqual([true, false])
+    expect(flags([{ ...saleAt('a', 2030), amountReal: 0 }, saleAt('b', 2032)])).toEqual([true, false])
   })
 
   it('a home that was not the main home is not excludable, and does not take the exclusion from a main home sold beside it', () => {

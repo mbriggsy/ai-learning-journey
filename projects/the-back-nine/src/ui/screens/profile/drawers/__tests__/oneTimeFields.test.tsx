@@ -304,10 +304,11 @@ describe('the read-back (R11) and the save-year flag (R15, R17)', () => {
       expect(gate(Y + 2, 'closed')).toEqual({ lines: [], anyStale: false })
     })
 
-    it('counting $0 kept (open or closed) before the save year: the tax words, counted', () => {
-      const tax = { lines: [slots.stalenessOneTimeClosedLine('Selling the house', Y + 1, Y + 2)], anyStale: true }
-      expect(gate(Y + 1, 'open-zero')).toEqual(tax)
-      expect(gate(Y + 1, 'closed')).toEqual(tax)
+    it('counting $0 kept (open or closed) before the save year: the tax words, counted, and "closed" only for a sale saved closed', () => {
+      // The home-sale half's whole-file review: an open sale keeping $0 was told it "closed in" its year, which nobody said.
+      expect(gate(Y + 1, 'open-zero')).toEqual({ lines: [slots.stalenessSaleKeptNoneLine('Selling the house', Y + 1, Y + 2)], anyStale: true })
+      expect(gate(Y + 1, 'closed')).toEqual({ lines: [slots.stalenessOneTimeClosedLine('Selling the house', Y + 1, Y + 2)], anyStale: true })
+      expect(slots.stalenessSaleKeptNoneLine('Selling the house', Y + 1, Y + 2)).not.toMatch(/closed/)
     })
 
     it('a gift’s lines are unchanged beside a sale', () => {

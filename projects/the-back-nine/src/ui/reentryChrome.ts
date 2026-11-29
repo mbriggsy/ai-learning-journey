@@ -50,7 +50,11 @@ const ONE_TIME_GATE_LINE: Readonly<
     inSaveYear
       ? slots.stalenessSaleOpenInYearLine(item.name, formatDollar(item.amountReal), item.year)
       : slots.stalenessSaleOpenBeforeLine(item.name, formatDollar(item.amountReal), item.year, saveYear),
-  'sale-tax': (item, saveYear) => slots.stalenessOneTimeClosedLine(item.name, item.year, saveYear),
+  // A sale counting $0 kept: "closed" only when the household said so (a sale saved open with $0 kept never closed here).
+  'sale-tax': (item, saveYear) =>
+    item.kind === 'homeSale' && item.closed === true
+      ? slots.stalenessOneTimeClosedLine(item.name, item.year, saveYear)
+      : slots.stalenessSaleKeptNoneLine(item.name, item.year, saveYear),
 }
 
 export interface ReentryRow {

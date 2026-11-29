@@ -37,6 +37,7 @@ import type {
   OneTimeInflowParams,
 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { oneTimeFlagged } from '@store/staleness'
 import { formatMoney } from './moneyFormat'
 import { nominalDeflator } from './priceFrame'
 
@@ -94,8 +95,11 @@ export const asksArrivedBySave = (year: number | undefined, saveYear: number): b
 /** Is R17's question asked of a HOME SALE dated this year: any year in or before the one the balances were last saved
  *  (the U10 review, wf_efe2d165-3c0). A sale dated before the save may have closed before it, and saying so is how its
  *  money counts once while its tax still counts: the gate points there and never says to delete a sale, which would drop
- *  a tax still owed and take it off the two-year rule's list. A year after the save year is never asked. */
-export const asksSaleClosedBySave = (year: number | undefined, saveYear: number): boolean => year !== undefined && year <= saveYear
+ *  a tax still owed and take it off the two-year rule's list. A year after the save year is never asked. ONE window with
+ *  R15's: it is the store's `sale-open` flag rule itself, so the question shows for every year a sale can be flagged in
+ *  and the card's "open it and say so" always finds it (the home-sale half's whole-file review). */
+export const asksSaleClosedBySave = (year: number | undefined, saveYear: number): boolean =>
+  year !== undefined && oneTimeFlagged('sale-open', year, saveYear)
 
 /** The words a year outside the range takes, naming the range (the first year alone while the last is unknown). */
 function yearRangeMessage(range: OneTimeYearRange): CatalogMessage {
@@ -348,7 +352,9 @@ export function buildHomeSale(
   }
   const closed = asked && form.arrivedBySave === true
   if (form.soldForReal === undefined) return refuse('soldForReal', key('errOneTimeSoldForRequired'))
-  if (!(form.soldForReal > 0)) return refuse('soldForReal', key('errOneTimeSoldForZero'))
+  // A closed sale is never sent to Delete: that would drop the tax its gain still owes (R15's rule; the home-sale half's
+  // whole-file review).
+  if (!(form.soldForReal > 0)) return refuse('soldForReal', key(closed ? 'errOneTimeSoldForZeroClosed' : 'errOneTimeSoldForZero'))
   if (!closed) {
     if (form.amountReal === undefined || !(form.amountReal >= 0)) return refuse('amountReal', key('errOneTimeKeptRequired'))
     if (form.amountReal > form.soldForReal) {

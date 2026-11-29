@@ -429,6 +429,9 @@ export const copy = {
   errOneTimeSaleYearRequired: 'Still need the year it closes.',
   errOneTimeSoldForRequired: 'Still need what the home would sell for.',
   errOneTimeSoldForZero: 'What the home would sell for is more than $0. To leave the sale out, delete it instead.',
+  // …and a sale that had closed by the save (R17): never "delete", which would drop the tax its gain still owes (R15's
+  // rule; the home-sale half's whole-file review).
+  errOneTimeSoldForZeroClosed: 'What the home sold for is more than $0. Keep this sale on your plan even though it has closed: the tax on its gain still counts.',
   // The short form of R4's price paid (the basis the law reads: Pub 523's increases and decreases).
   errOneTimePaidRequired: 'Still need what you paid for the home, plus buying costs and improvements, less any tax credits or rolled-over gain on it.',
   errOneTimeKeptRequired: 'Still need how much of the money you’d keep to invest.',
@@ -5565,7 +5568,7 @@ export const slots = {
   homeSaleNotMainLine: (taxed: string, year: number, taxedToday: string | null = null): string =>
     `It wasn’t your main home, so none of the gain is left out of tax: about $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
   homeSaleTwoYearLine: (taxed: string, year: number, taxedToday: string | null = null): string =>
-    `Another main-home sale on this plan closes within 2 years before it, so none of this gain is left out of tax: about $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
+    `Another main-home sale on this plan closes the same year or within 2 years before it, so none of this gain is left out of tax: about $${taxed} is taxed as a long-term capital gain in ${year}${taxedToday === null ? '' : `, about $${taxedToday} in today’s dollars`}.`,
   /** R11's state line, by the plan's priced state (R9). */
   homeSaleStateSamePart: (state: string): string => `${state}, this plan’s state, taxes the part the federal tax does.`,
   homeSaleStateNoneOfMainHome: (state: string): string => `${state}, this plan’s state, taxes none of a main home’s gain.`,
@@ -5854,7 +5857,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2528` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2529` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -6123,6 +6126,10 @@ export const slots = {
    *  the sale would drop a tax that may still be owed. */
   stalenessOneTimeClosedLine: (name: string, year: number, saveYear: number): string =>
     `“${name}”, a home sale that closed in ${year}, is dated before your balances were saved in ${saveYear}. If you entered those balances after paying the tax on that sale, they already hold that payment, and the plan counts that tax twice.`,
+  /** …the same for a sale saved open with $0 kept: nobody said it closed, so the line never says it did (the home-sale
+   *  half's whole-file review). */
+  stalenessSaleKeptNoneLine: (name: string, year: number, saveYear: number): string =>
+    `“${name}”, a home sale in ${year} keeping nothing to invest, is dated before your balances were saved in ${saveYear}. If you entered those balances after paying the tax on that sale, they already hold that payment, and the plan counts that tax twice.`,
   /** …a home sale with money kept, dated the year the balances were saved: it may have closed before the save. Saying so
    *  on the item (R17) counts its money once and keeps its tax. Never "delete". */
   stalenessSaleOpenInYearLine: (name: string, kept: string, year: number): string =>

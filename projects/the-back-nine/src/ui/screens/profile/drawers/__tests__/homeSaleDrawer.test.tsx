@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { homeSaleExclusion } from '@engine/constants'
+import { STATE_TAX_PROFILES, type PricedState } from '@engine/constants/stateTax'
 import { homeSaleTaxableGain } from '@engine/homeSale'
 import { homeSaleGainInput } from '@intake/oneTimeInflow'
 import { formatMoney } from '@intake/moneyFormat'
@@ -222,6 +223,19 @@ describe('the read-back (R11)', () => {
     expect(dialog.querySelector('[data-home-sale-state]'), 'a taxed gain names the state').not.toBeNull()
   })
 
+  it('a taxed part the $100 grain would round away is shown to the dollar: never "none of it is taxed" beside a state line', () => {
+    // The home-sale half's whole-file review: a couple's main home in the plan's first year (today's dollars are that
+    // year's), sold for $800,040 against $300,000 paid: a $500,040 gain, $40 of it taxed by the engine's rule. To the
+    // nearest $100 the gain read $500,000, so the drawer said none of it was taxed while North Carolina's line spoke.
+    const first = HOMESALE.startCalendarYear
+    expect(nominalDeflator(first, 0), '[premise] the first year’s dollars are today’s').toBe(1)
+    const dialog = open(profileStore(withItems(HOMESALE, [sale({ year: first, soldForReal: 800_040, paidDollars: 300_000 })])).model, { kind: 'home-sale', index: 0 })
+    const gain = texts(dialog, '[data-home-sale-gain]')
+    expect(gain[0]).toBe(slots.homeSaleGainLine(first, formatMoney(800_040), true, formatMoney(300_000), formatMoney(500_040)))
+    expect(gain[1]).toBe(slots.homeSaleLeftOutLine(formatMoney(homeSaleExclusion.value.joint), formatMoney(40), first))
+    expect(texts(dialog, '[data-home-sale-state]')[0]).toBe(slots.homeSaleStateSamePart(copy.stateOptionNC))
+  })
+
   it('Pennsylvania taxes none of a main home’s gain and all of another; an unpriced state says no state tax is counted', () => {
     const pa = (mainHome: boolean) => withItems({ ...HOMESALE, retirementState: 'PA' }, [sale({ mainHome, soldForReal: 1_100_000, paidDollars: 250_000 })])
     let dialog = open(profileStore(pa(true)).model, { kind: 'home-sale', index: 0 })
@@ -233,6 +247,27 @@ describe('the read-back (R11)', () => {
     const { retirementState: _gone, ...unpriced } = HOMESALE
     dialog = open(profileStore(unpriced).model, { kind: 'home-sale', index: 0 })
     expect(texts(dialog, '[data-home-sale-state]')).toEqual([copy.homeSaleStateUnpriced])
+  })
+
+  it('each priced state’s sentence says what its sourced treatment taxes, so a re-verified treatment cannot leave the words behind', () => {
+    // The home-sale half's whole-file review: the drawer picks its state line by state (`STATE_LINE`), never off the
+    // profile the engine prices by, so each sentence is pinned here to the profile's two treatments (KTD7).
+    const words: Readonly<Record<'taxed-ordinary' | 'exempt' | 'none', RegExp>> = {
+      'taxed-ordinary': /taxes (the part the federal tax does|all of the gain)\.$/,
+      exempt: /taxes none of a main home’s gain\.$/,
+      none: /has no income tax\.$/,
+    }
+    for (const state of Object.keys(STATE_TAX_PROFILES) as PricedState[]) {
+      for (const mainHome of [true, false]) {
+        const profile = STATE_TAX_PROFILES[state]
+        const treatment = mainHome ? profile.homeSaleGainExcludableTreatment : profile.homeSaleGainNotExcludableTreatment
+        if (treatment === 'taxed-if-under-qualified-age') throw new Error(`[test] ${state}'s sale treatment has no drawer words yet`)
+        const draft = withItems({ ...HOMESALE, retirementState: state }, [sale({ mainHome, soldForReal: 1_100_000, paidDollars: 250_000 })])
+        const dialog = open(profileStore(draft).model, { kind: 'home-sale', index: 0 })
+        expect(texts(dialog, '[data-home-sale-state]')[0], `${state}, main home ${String(mainHome)}`).toMatch(words[treatment])
+        cleanup()
+      }
+    }
   })
 
   it('the housing sentence on the date route adds that a line’s years count from when work stops', () => {

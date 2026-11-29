@@ -519,7 +519,8 @@ export interface InheritedLedgerParams {
 export interface HomeSaleGainInput {
   /** What the home sells for after agent fees and closing costs (the amount realized), in TODAY's dollars. */
   readonly soldForReal: number
-  /** What was paid for it, plus buying costs and improvements, in the FIXED dollars it was paid in. */
+  /** What was paid for it, as R4 asks it (the basis the law reads: {@link OneTimeHomeSale.paidDollars}), in the FIXED
+   *  dollars it was paid in. */
   readonly paidDollars: number
   /** Whether any of the gain may be left out (KTD6: decided by intake from the main-home answer and the list). */
   readonly excludable: boolean
@@ -2525,13 +2526,15 @@ export interface OneTimeHomeSale extends OneTimeInflowCommon {
   /** What the home would sell for today after agent fees and closing costs, in TODAY's dollars (R4; a home keeps pace
    *  with prices until it is sold, the plan's assumption). Above $0. */
   readonly soldForReal: number
-  /** What was paid for the home, plus the closing costs paid when buying it and any improvements, less any gain rolled
-   *  into it from a home sold before May 1997 (R4), in the FIXED dollars it was paid in: never today's dollars, so the
+  /** What was paid for the home, plus the closing costs paid when buying it and any improvements, less any home energy
+   *  tax credit claimed on the home or its improvements, less any insurance money for damage (or casualty loss deducted)
+   *  not spent on repairs, and less any gain rolled into it from a home sold before May 1997 (R4 as amended by U10's
+   *  review, wf_efe2d165-3c0: the basis the law reads), in the FIXED dollars it was paid in: never today's dollars, so the
    *  engine deflates it to the sale year beside the exclusion (KTD4). $0 allowed. */
   readonly paidDollars: number
   /** The household's answer: lived in as the main home by everyone in the household, and owned by at least one of them,
-   *  for at least 2 of the 5 years before the sale (§121(b)(2)(A)'s joint test), with no other main home sold in the 2
-   *  years before it (R4). Intake reads it, with the
+   *  for at least 2 of the 5 years before the sale (§121(b)(2)(A)'s joint test), with no gain on another main home left
+   *  out of tax in the 2 years before it (R4; §121(b)(3), the drawer's `homeSaleMainHomeHelp`). Intake reads it, with the
    *  list's other sales, into whether the sale's gain can be left out (KTD6). */
   readonly mainHome: boolean
   /** Written, as the literal `true`, only when the sale had closed by the year the balances were saved (R17); then

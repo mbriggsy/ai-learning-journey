@@ -759,12 +759,12 @@ describe('U9 · a clamped working year (KTD7; the working-year floor’s charges
   // T(B, 0) − T(B, 0) + T(0, 0), state NC(B) − NC(B) + NC(0). With the slice S = $100,000 the federal charge is
   // T(B, S) − T(B, 0) by the worksheets, and the state's is North Carolina's rate on S (B is above its deduction).
   const B = 150_000
-  const workingRun = (items?: readonly OneTimeInflowParams[]) => {
+  const workingRun = (items?: readonly OneTimeInflowParams[], state: RetirementState = 'NC') => {
     const recorded: number[] = []
     const { rows } = saleRun({
       years: 1,
       net: 0,
-      household: under65Couple('NC'),
+      household: under65Couple(state),
       ...(items !== undefined ? { items } : {}),
       inputs: {
         contributions: [{ taxableByPerson: [0, 0], pretaxByPerson: [0, 0], rothByPerson: [0, 0], hsaByPerson: [0, 0] }],
@@ -788,6 +788,23 @@ describe('U9 · a clamped working year (KTD7; the working-year floor’s charges
     expect(none.recorded).toEqual([B])
     expect(got.recorded[0]).toBeCloseTo(B + 100_000, 9)
     expect(got.row.irmaaIncome).toBeCloseTo(B + 100_000, 9)
+  })
+
+  it('Pennsylvania tells the two channels apart in the working-year state charge: an excludable slice adds none, a sale that leaves nothing out its flat rate on the whole gain', () => {
+    // The home-sale half's whole-file review: North Carolina prices the draws' gain and both sale channels alike, so the
+    // arm above cannot see which carries the sale. Pennsylvania exempts a main home's gain (72 P.S. §7303(a)(3)(vii)) and
+    // taxes any other sale's whole gain at its flat rate, with no deduction: the excludable $100,000 slice adds $0 of state
+    // charge, so the year's charge is the federal increment alone; the $600,000 gain of a sale that leaves nothing out
+    // adds the rate on all of it. A sale riding the draws' `realizedGain` instead would tax the first; swapped channels
+    // would tax the first and miss the second.
+    const pa = stateRateForYear('PA', START)
+    expect(workingRun(undefined, 'PA').row.taxPaid).toBeCloseTo(0, 6)
+    const excludable = workingRun([sale(START, 0)], 'PA')
+    const federalExcludable = federalByWorksheet(B, 100_000, 0, 'mfj', START).tax - federalByWorksheet(B, 0, 0, 'mfj', START).tax
+    expect(excludable.row.taxPaid).toBeCloseTo(federalExcludable, 6)
+    const notExcludable = workingRun([sale(START, 0, { excludable: false })], 'PA')
+    const federalNot = federalByWorksheet(B, 600_000, 0, 'mfj', START).tax - federalByWorksheet(B, 0, 0, 'mfj', START).tax
+    expect(notExcludable.row.taxPaid).toBeCloseTo(federalNot + pa * 600_000, 6)
   })
 
   it('a slice that lifts the clamped year over the surtax line: the charge carries Form 8960’s line 17 on the slice (B $180,000, I $20,000, S $100,000 → $16,900)', () => {
@@ -892,6 +909,20 @@ describe('U9 · the solver’s anchor and the frames it hands the enumerator (KT
       expect(f.committedGain, `${START + k}`).toBe(k === 2 ? 350_000 : 0)
       expect(f.committedGain).toBe(committedIncomeForYear(base, k).committedGain)
     })
+  })
+
+  it('a couple’s frame takes the joint figure: everyone is living in the anchor’s frame', () => {
+    // The home-sale half's whole-file review: every caller of `homeSaleCommittedGainAllLiving` was pinned on one person
+    // only, so a living list of one, or one of deaths at year 0, stayed green. Pub 523: $900,000 less $300,000 paid,
+    // less the joint $500,000: $100,000 in 2028.
+    const one = params([sale(START + 2, 0)])
+    const couple: SimulationParams = {
+      ...one,
+      people: [one.people[0]!, { ...one.people[0]!, sex: 'male', currentAge: 60, birthYear: 1966 }],
+      overlay: { ...one.overlay!, filing: 'mfj' },
+    }
+    expect(committedIncomeForYear(couple, 2).committedGain).toBe(100_000)
+    expect(committedIncomeForYear(couple, 1).committedGain).toBe(0)
   })
 
   it('no sale — no list, or gifts alone — carries no gain term in any frame', () => {

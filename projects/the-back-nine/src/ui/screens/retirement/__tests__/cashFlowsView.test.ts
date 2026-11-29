@@ -655,11 +655,13 @@ describe('cashFlowsView — the paired view keeps the pay check’s taxes (the m
     expect(side('No sale').map((r) => r.cells['other-inflows']!.value)).toEqual([null, null])
     expect(side(copy.workbenchRailPlanLabel)[1]!.cells['income-tax']!.value).toBe(61_000)
     expect(side('No sale')[1]!.cells['income-tax']!.value).toBe(18_000)
-    expect(v.footnotes).toEqual([copy.workbenchApproxNote, copy.cashFlowsOneTimeNoteSale, copy.cashFlowsPairedNote])
+    // The paired view's own note: its table has no Planned saving column to point at (U5's card).
+    expect(v.footnotes).toEqual([copy.workbenchApproxNote, copy.cashFlowsOneTimeNotePairedSale, copy.cashFlowsPairedNote])
+    expect(copy.cashFlowsOneTimeNotePairedSale).not.toContain('Planned saving')
     // Neither run with one-time money: the column drops, and its note with it.
     const none = cashFlowsView(input({ offers, pick: 'paired', plan: ready(retired(ROWS)), other: ready(retired(ROWS)), otherName: 'No sale', pairedColumns: ['other-inflows', 'income-tax', 'end-total'] }))
     expect(leafIds(tableOf(none).columns)).toEqual(['year', 'run', 'income-tax', 'end-total'])
-    expect(none.footnotes).not.toContain(copy.cashFlowsOneTimeNoteSale)
+    expect(none.footnotes).not.toContain(copy.cashFlowsOneTimeNotePairedSale)
   })
 })
 

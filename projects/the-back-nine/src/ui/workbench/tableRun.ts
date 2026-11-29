@@ -117,16 +117,17 @@ export function oneTimeMixOf(kinds: Iterable<OneTimeInflowKind>): OneTimeMix | n
 }
 
 /** The words that name a plan's one-time money together, by the kinds it holds: an inheritance or gift's, a home sale's
- *  kept money, or both. One home for every screen that names them (Cash Flows' columns and note, Maps' saving leaf and
- *  note, Settings' row name). */
+ *  kept money, or both. One home for every screen that names them (Cash Flows' columns and note, the paired view's note,
+ *  Maps' saving leaf and note, Settings' row name). */
 export const ONE_TIME_WORDS: Readonly<
-  Record<OneTimeMix, { readonly col: string; readonly kept: string; readonly taxable: string; readonly note: string; readonly mapsKept: string; readonly settingsName: string }>
+  Record<OneTimeMix, { readonly col: string; readonly kept: string; readonly taxable: string; readonly note: string; readonly pairedNote: string; readonly mapsKept: string; readonly settingsName: string }>
 > = {
   gift: {
     col: copy.cashFlowsColOneTime,
     kept: copy.cashFlowsColOneTimeKept,
     taxable: copy.cashFlowsColOneTimeTaxable,
     note: copy.cashFlowsOneTimeNote,
+    pairedNote: copy.cashFlowsOneTimeNotePaired,
     mapsKept: copy.mapsOneTimeKept,
     settingsName: copy.assumptionOneTimeName,
   },
@@ -135,6 +136,7 @@ export const ONE_TIME_WORDS: Readonly<
     kept: copy.cashFlowsColOneTimeKeptSale,
     taxable: copy.cashFlowsColOneTimeTaxableSale,
     note: copy.cashFlowsOneTimeNoteSale,
+    pairedNote: copy.cashFlowsOneTimeNotePairedSale,
     mapsKept: copy.mapsOneTimeKeptSale,
     settingsName: copy.assumptionOneTimeNameSale,
   },
@@ -143,6 +145,7 @@ export const ONE_TIME_WORDS: Readonly<
     kept: copy.cashFlowsColOneTimeKeptBoth,
     taxable: copy.cashFlowsColOneTimeTaxableBoth,
     note: copy.cashFlowsOneTimeNoteBoth,
+    pairedNote: copy.cashFlowsOneTimeNotePairedBoth,
     mapsKept: copy.mapsOneTimeKeptBoth,
     settingsName: copy.assumptionOneTimeNameBoth,
   },

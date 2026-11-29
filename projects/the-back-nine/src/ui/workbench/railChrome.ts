@@ -128,6 +128,9 @@ export interface OneTimeOffer {
   readonly planYear: number
   /** A home sale answered as the main home (its moved note says the household lives there until the new year). */
   readonly mainHome: boolean
+  /** Its dollars as the household entered them, in today's dollars: a gift's amount, or what a sale keeps after the loan
+   *  (the row's notes quote it, U5's card). */
+  readonly amount: number
   /** Why the row's choices are narrowed (its one note), absent where none is. A closed sale has no offer. */
   readonly shut?: Exclude<OneTimeShut, { readonly kind: 'sale-closed' }>
   readonly leaveOut: boolean
@@ -160,6 +163,7 @@ export function oneTimeOffers(draft: ScenarioDraft, balancesYear: number): reado
         name: item.name,
         planYear: item.year,
         mainHome: item.kind === 'homeSale' && item.mainHome,
+        amount: item.amountReal,
         ...(shut !== null ? { shut } : {}),
         leaveOut: shut === null || (shut.kind === 'unsettled' && shut.leaveOut),
         move: shut === null && room,
@@ -327,9 +331,10 @@ export type ApplyState =
   /** Apply is open. `leftOverNote` when applying it leaves the plan's working-year figure needing a fresh yes, so the
    *  left-over credit the comparison carried stops until it is confirmed (the plan's U15, the adversary's L3).
    *  `deleteNote` while the bundle leaves a one-time item out (the one-time what-if plan's R7): Apply deletes it, as the
-   *  Income page's Delete does. Both can stand at once; the tray shows each beside Apply. Only the left-over note says
-   *  something still true after the press, so only it rides Apply's own words after the write (`useWhatIf.apply`). */
-  | { readonly kind: 'open'; readonly leftOverNote?: string; readonly deleteNote?: string }
+   *  Income page's Delete does. `moveNote` while it moves one (U5's card): Apply writes the item's new year. All can stand at
+   *  once; the tray shows each beside Apply. Only the left-over note says something still true after the press, so only
+   *  it rides Apply's own words after the write (`useWhatIf.apply`). */
+  | { readonly kind: 'open'; readonly leftOverNote?: string; readonly deleteNote?: string; readonly moveNote?: string }
 
 /** Apply's state for a bundle on the committed draft. `balancesYear`: the year the balances on screen are as of, the clock
  *  `applyBundle` takes (the one-time what-if plan's KTD4). `current`: the what-if's reading is worked out on this answer. */
@@ -342,11 +347,22 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   }
   if (!current) return { kind: 'waiting' }
   const deleted = leftOutNames(draft, bundle)
+  const moved = movedItems(draft, bundle)
   return {
     kind: 'open',
     ...(leftOverNoteFor(draft, bundle, balancesYear) ? { leftOverNote: copy.workbenchRailApplyLeftOver } : {}),
     ...(deleted.length > 0 ? { deleteNote: slots.trayOneTimeApplyDeletes(deleted) } : {}),
+    ...(moved.length > 0 ? { moveNote: slots.trayOneTimeApplyMoves(moved) } : {}),
   }
+}
+
+/** The one-time items a bundle moves, each with its new year, in the plan's list order (`leftOutNames`' rule). */
+function movedItems(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]): readonly { readonly name: string; readonly year: number }[] {
+  const to = new Map(bundle.flatMap((l) => (l.kind === 'one-time-inflow' && l.op === 'move' ? [[l.itemId, l.year] as const] : [])))
+  return (draft.oneTimeInflows ?? []).flatMap((item) => {
+    const year = to.get(item.id)
+    return year === undefined ? [] : [{ name: item.name, year }]
+  })
 }
 
 /** The names of the one-time items a bundle leaves out, in the plan's list order. An id no item holds names nothing (the

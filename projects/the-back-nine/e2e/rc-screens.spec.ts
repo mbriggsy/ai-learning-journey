@@ -1053,7 +1053,7 @@ for (const size of ONE_TIME_SIZES) {
         await page.getByRole('option', { name, exact: true }).click()
       }
       await choose(copy.trayOneTimeOut)
-      await expect(row).toContainText(copy.trayOneTimeSaleLeftOut)
+      await expect(row).toContainText(slots.trayOneTimeSaleLeftOut('$450,000'))
       await assertTrayWhole(page, `${who}, left out`, size.phone)
       await choose(copy.trayOneTimeOther)
       const box = tray(page).getByLabel(slots.trayOneTimeYearOf('Selling the house'), { exact: true })
@@ -1067,7 +1067,7 @@ for (const size of ONE_TIME_SIZES) {
       await box.fill('2034')
       await box.press('Enter')
       await expect(yearRow.getByRole('alert')).toHaveCount(0)
-      await expect(yearRow).toContainText(slots.trayOneTimeSaleMoved(2034, 2030, true))
+      await expect(yearRow).toContainText(slots.trayOneTimeSaleMoved(2034, 2030, true, '$450,000'))
       await assertTrayWhole(page, `${who}, moved`, size.phone)
       await assertSheetTapsReach(tray(page), who, 4)
     })

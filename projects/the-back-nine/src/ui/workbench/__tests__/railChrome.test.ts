@@ -401,8 +401,8 @@ describe('the bundle the rail holds', () => {
     expect(wordsOf(unsettled.find((r) => r.itemKind === 'gift')!)).toMatch(/If it has come in, delete it on the Income page/)
     expect(wordsOf(unsettled.find((r) => r.itemKind === 'homeSale')!)).toMatch(/Say on the Income page whether it has closed/)
     // The Income page asks whether a gift came only for the balances' own year.
-    expect(wordsOf({ kind: 'one-time-year-in-balances', itemId: 'g', name: 'G', year: 2026, balancesYear: 2026 })).toContain('which asks whether it came')
-    expect(wordsOf({ kind: 'one-time-year-in-balances', itemId: 'g', name: 'G', year: 2025, balancesYear: 2026 })).not.toContain('which asks whether it came')
+    expect(wordsOf({ kind: 'one-time-year-in-balances', itemId: 'g', name: 'G', year: 2026, balancesYear: 2026 })).toContain('which asks whether it has come in')
+    expect(wordsOf({ kind: 'one-time-year-in-balances', itemId: 'g', name: 'G', year: 2025, balancesYear: 2026 })).not.toContain('which asks whether it has come in')
     // The range words: from a first year on while an age is unknown, and none open past the last year.
     const outside = { kind: 'one-time-year-outside', itemId: 'g', name: 'G', itemKind: 'gift', itemYear: 2030, year: 2025, firstYear: 2027 } as const
     expect(wordsOf({ ...outside, lastYear: 2088 })).toContain('Pick a year from 2027 to 2088.')

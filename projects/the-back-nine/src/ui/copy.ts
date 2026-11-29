@@ -2795,10 +2795,6 @@ export const copy = {
   trayOneTimeOut: 'Leave it out',
   trayOneTimeOther: 'A different year',
   trayOneTimeYear: 'Year',
-  /** A home sale's row, left out (R3). */
-  trayOneTimeSaleLeftOut: 'Leaving the sale out leaves out its tax as well as the money you keep.',
-  /** A home sale's row, left out or moved (R3): the housing lines stay where the household set them. */
-  trayOneTimeSaleHousing: 'Your housing costs on Expenses don’t follow it: if you set them to change when you sell, they still change in the year you set.',
   trayEditTitle: 'Add or remove action items',
   trayEditSections: 'The rows to show',
   trayEditSelectAll: 'Select all',
@@ -3025,12 +3021,20 @@ export const copy = {
   cashFlowsColOneTimeKeptSale: 'Kept from home sales, in taxable',
   cashFlowsColOneTimeTaxableSale: 'Taxable, kept from home sales',
   cashFlowsOneTimeNoteSale:
-    'Money kept from a home sale is counted as you entered it, at the end of its year: none of it pays that year’s bills, the tax on the sale included. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
+    'Money kept from a home sale is counted as you entered it, at the end of its year: none of it pays that year’s bills, not even the tax on the sale. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
   cashFlowsColOneTimeBoth: 'Inheritances, gifts and home sales',
   cashFlowsColOneTimeKeptBoth: 'Inheritances, gifts and home sales, kept in taxable',
   cashFlowsColOneTimeTaxableBoth: 'Taxable, from inheritances, gifts and home sales',
   cashFlowsOneTimeNoteBoth:
     'An inheritance, a gift or money kept from a home sale is counted as you entered it, at the end of its year: none of it pays that year’s bills. It goes into your taxable savings, so on the Summary it also shows under Planned saving, kept in taxable. In a future where your savings run out first, none of it is counted.',
+  // The same three notes under "Your plan beside the what-if", whose table has no Planned saving column to point at
+  // (the one-time what-if plan's U5 card).
+  cashFlowsOneTimeNotePaired:
+    'An inheritance or gift is counted as you entered it, at the end of its year: none of it pays that year’s bills. It goes into your taxable savings. In a future where your savings run out first, none of it is counted.',
+  cashFlowsOneTimeNotePairedSale:
+    'Money kept from a home sale is counted as you entered it, at the end of its year: none of it pays that year’s bills, not even the tax on the sale. It goes into your taxable savings. In a future where your savings run out first, none of it is counted.',
+  cashFlowsOneTimeNotePairedBoth:
+    'An inheritance, a gift or money kept from a home sale is counted as you entered it, at the end of its year: none of it pays that year’s bills. It goes into your taxable savings. In a future where your savings run out first, none of it is counted.',
   // A home sale's taxed slice in the Income drill (KTD9): income with no money moved, its tax inside Income tax.
   cashFlowsHomeSaleTaxed: 'Home sale gain counted for tax',
   cashFlowsHomeSaleTaxedNote:
@@ -4073,7 +4077,7 @@ const oneTimeSaleLater = (saleYear: number): string =>
 /** A gift's year R15's rule flags against the balances on screen (R8): the tray's year words and the refusal's. The Income
  *  page asks whether the money came only for the balances' own year, so only that year's words say it does. */
 const oneTimeInBalances = (year: number, balancesYear: number): string =>
-  `Your balances are as of ${balancesYear}, so money that came in ${year} may already be in them and count twice. To plan on it in ${year}, change its year on the Income page${year === balancesYear ? ', which asks whether it came' : ''}.`
+  `Your balances are as of ${balancesYear}, so money that came in ${year} may already be in them and count twice. To plan on it in ${year}, change its year on the Income page${year === balancesYear ? ', which asks whether it has come in' : ''}.`
 
 /** The subject of a run of two or more short working years on W's stale line and its waiting seat. Under the survivor
  *  scope (U11 walk 8's W8-R12 (a), the walk-8 form spec's U4) the years lead and the scope rides the head noun, the
@@ -5849,7 +5853,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2523` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2528` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -6564,8 +6568,10 @@ export const slots = {
   /** A home sale's year outside its years: from the year after its own (R14). */
   trayOneTimeSaleYearRange: (first: number, last: number | undefined, saleYear: number): string =>
     `${oneTimePickYear(first, last)} ${oneTimeSaleLater(saleYear)}`,
-  /** A gift's year R15's rule flags (R8). */
-  trayOneTimeInBalances: (year: number, balancesYear: number): string => oneTimeInBalances(year, balancesYear),
+  /** A gift's year R15's rule flags (R8): the open years first, as a sale's refused year leads with them, so the words
+   *  say the year isn't taken before they say why (U5's card: read alone, the why read as a caution on a year used). */
+  trayOneTimeGiftYearInBalances: (first: number, last: number | undefined, year: number, balancesYear: number): string =>
+    `${oneTimePickYear(first, last)} ${oneTimeInBalances(year, balancesYear)}`,
   /** A gift R15's rule flags at its own year (R9): leave-out only. */
   trayOneTimeFlaggedGiftNote: (name: string, year: number, balancesYear: number): string =>
     `The inheritance or gift “${name}” is dated ${year}, and your balances are as of ${balancesYear}, so its money may be in them already: it can be left out here, but not moved.`,
@@ -6575,16 +6581,35 @@ export const slots = {
   /** A main-home sale beside another (R13): no change. */
   trayOneTimeMainHomesNote: (name: string, other: string): string =>
     `Another main-home sale, “${other}”, is on your plan, and each one’s tax depends on the other’s year, so “${name}” can’t be changed here. Change either on the Income page.`,
+  /** A home sale's row, left out (R3), with what it keeps in dollars (`kept`: formatted, the household's own figure). */
+  trayOneTimeSaleLeftOut: (kept: string): string => `Leaving the sale out leaves out its tax as well as the ${kept} you keep.`,
   /** A home sale's row, moved (R3). Only a sale answered as the main home assumes the household lives there until then. */
-  trayOneTimeSaleMoved: (newYear: number, year: number, mainHome: boolean): string =>
+  trayOneTimeSaleMoved: (newYear: number, year: number, mainHome: boolean, kept: string): string =>
     mainHome
-      ? `This assumes you live there as your main home until ${newYear}. Its tax is worked out for that year, and the money you keep stays the figure you gave for ${year}, likely low for a later sale.`
-      : `Its tax is worked out for ${newYear}, and the money you keep stays the figure you gave for ${year}, likely low for a later sale.`,
+      ? `This assumes you live there as your main home until ${newYear}. If you move out years before the sale, more of its gain can be taxed than shown. Its tax is worked out for ${newYear}, and the ${kept} you keep stays the figure you gave for ${year}, in today’s dollars, likely low for a later sale.`
+      : `Its tax is worked out for ${newYear}, and the ${kept} you keep stays the figure you gave for ${year}, in today’s dollars, likely low for a later sale.`,
+  /** A home sale's row, left out or moved, on a plan with spending lines (R3): a line timed to the sale's year stays
+   *  there, and the way it leans (U5's card: the old words asked the couple to recall their own setup and named no
+   *  direction; a one-figure plan has no line to time, so it gets none). */
+  trayOneTimeSaleHousing: (year: number): string =>
+    `Your spending lines on Expenses don’t follow it: a line you set to end or start in ${year} still does, so if a cost of the house ends then, this what-if can read better than it should.`,
+  /** An inheritance or gift's row, left out (U5's card: the row quoted no dollars). */
+  trayOneTimeGiftLeftOut: (amount: string): string => `This what-if runs without its ${amount}.`,
+  /** …moved: its amount is asked in today's dollars, so a set sum moved later is worth less than it says, by the tool's own
+   *  price path (`worth`: formatted, to the nearest $1,000; U5's card and its re-read). */
+  trayOneTimeGiftMoved: (amount: string, newYear: number, worth: string): string =>
+    `Its ${amount} stays the same in today’s dollars in ${newYear}. If it’s a set ${amount}, by then it would equal about ${worth} in today’s dollars, so this can read better than it should.`,
   /** Beside Apply while the what-if leaves an item out (R7): Apply deletes it, as the Income page's Delete does. */
   trayOneTimeApplyDeletes: (names: readonly string[]): string => {
     const quoted = names.map((n) => `“${n}”`)
     const list = quoted.length === 1 ? quoted[0]! : `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1)}`
     return `Applying deletes ${list} from your plan, with what you told us about ${quoted.length === 1 ? 'it' : 'them'}.`
+  },
+  /** Beside Apply while the what-if moves an item (U5's card: a move's Apply said nothing of what it writes). */
+  trayOneTimeApplyMoves: (moves: readonly { readonly name: string; readonly year: number }[]): string => {
+    const each = moves.map((m) => `“${m.name}” to ${m.year}`)
+    const list = each.length === 1 ? each[0]! : `${each.slice(0, -1).join(', ')} and ${each.at(-1)}`
+    return `Applying moves ${list} in your plan.`
   },
   // --- The lever rail (Act 5, U15). The pilot's drafts, shipped flagged. Each count rides whole from its one producer
   // (`verdictReadingText`, `dateOddsText`); a run's name rides whole ("Your plan", "This what-if"). ---

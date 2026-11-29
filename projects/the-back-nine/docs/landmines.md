@@ -613,6 +613,10 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   missing in every motion-on capture while a real clock faded them in within 1.5 s. A probe that finds a chart word
   missing runs once on a plain `@playwright/test` page (no pin) before calling it a product bug; and a chart's printed
   values are never deferred (`defer: false` on the SERIES' `dataLabels`: a point-level `defer` is ignored).
+  (b9-10, 11-29) The Caddie walk met it on new data: after a tray Refresh, Probability's what-if bar kept its old height
+  under its new label (~$635k drawn as tall as ~$1.2mm) in every frame, and five cold readers filed it as a blocker; a live
+  browser with motion on drew 57 px against 111 px. `page.emulateMedia({ reducedMotion: 'reduce' })` switched on after the
+  chart was built changed nothing, so set it before the first navigation: the walk now does, for every target.
 - **(b9-12, 11-25) `assertOneVisibleCaveat` in `e2e/rc-screens.spec.ts` asserts the R13 tie too** (since `a883c5e4`): at
   least one element in `main.result` must carry an `aria-describedby` naming the caveat (`IN_FRAME_DISCLAIMER_ID`). A new
   figured page whose figures lack `verdictDescribedBy()` reds; a state with no figure (Tax Strategies before a Winner card,

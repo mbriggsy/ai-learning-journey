@@ -4,7 +4,7 @@ import * as path from 'node:path'
 import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SETTLED_RESULT, gotoSeedFinal, settleLayout } from './reviewSurface'
 // Every word the walk presses or waits on is the CATALOG's, never re-typed here: a literal is a second copy of the
 // product's words, and a re-word would silently break the walk that reads it.
-import { copy } from '../src/ui/copy'
+import { copy, slots } from '../src/ui/copy'
 import { SEED_BUILD_YEAR } from '../src/ui/devSeeds'
 import { ROUTE_ROWS, routeHash, routeOf } from '../src/ui/shell/routes'
 
@@ -38,9 +38,11 @@ import { ROUTE_ROWS, routeHash, routeOf } from '../src/ui/shell/routes'
  *    Test, Social Security, Health Care, Cash Flows, Tax Strategies, Profile's pages, Settings), each reached by its
  *    address and settled; then the seed's own extras where `SEED_EXTRAS` has a row (`homesale`: the sale's drawer three
  *    ways, Add income → Home sale, Blueprint's Goals, Cash Flows' Income drill, Maps on the sale year, Settings'
- *    Methodology and Tax Assumptions; `nc` and `health`: the tray's Roth row holding a set amount, with its notes);
+ *    Methodology and Tax Assumptions, then the tray's "One-time money" row on the sale; `dateinherit`: that row on a
+ *    gift; `nc` and `health`: the tray's Roth row holding a set amount, with its notes);
  *    then, where the home's StaleBanner carries a standing line with a door, that door's drawer
- *    (`door-<slug>`), the shell's one home for a "this answer may be out of date" fix.
+ *    (`door-<slug>`), the shell's one home for a "this answer may be out of date" fix. `CADDIE_EXTRAS_ONLY=1` walks a
+ *    seed's extras alone (a pre-walk of one new surface).
  *  - `vault:<key>` — the decrypt-on-return arc: the unlock card (`unlock`), the re-entry gate where the return raises
  *    one (`gate`), the affirmed home (`landing`) and its standing line's drawer where it has one.
  *  - `solve:<key>` — the recommend-second arc on Tax Strategies: its first frame (`landing`), the goal picked by its
@@ -102,6 +104,8 @@ const CROP_TARGETS = [
   { name: 'left-over-seat', selector: '[role="dialog"] [data-left-over-seat]', cvd: true },
   // R13's caveat: the page's own in its frame, else App's trailing mount (exactly one is visible).
   { name: 'caveat', selector: '[data-caveat]:visible' },
+  // The Action Items tray while open: at his window it opens below Probability's card, under the pinned above-fold frame.
+  { name: 'tray', selector: '#b9-action-items' },
 ] as const
 
 /** The Chrome-native colour-vision arms (CDP emulation — the same transform DevTools applies). */
@@ -428,27 +432,131 @@ async function walkRothNote(page: Page, outDir: string): Promise<void> {
   await captureState(page, path.join(outDir, 'tray-roth-amount'))
 }
 
+/** The one-time item a seed's tray walk changes: its id (the row's `data-tray-row` key), its name as the seed stores it,
+ *  and the move year its rules refuse (the one-time what-if plan's U1 "As measured": on `homesale` a year before the sale's
+ *  own, the sale's words; on `dateinherit` the balances' own year, the counts-twice words). */
+interface OneTimeWalk {
+  readonly id: string
+  readonly name: string
+  readonly refusedYear: number
+}
+
+/**
+ * The Action Items tray's "One-time money" row (the one-time what-if plan's U5): Probability's tray, "Leave it out"
+ * refreshed (`tray-left-out`) and the page's two halves with the tray shut (`reading-left-out`); "A different year" with a
+ * refused year typed (`tray-refused-year`); the move year typed and refreshed (`tray-moved`, `reading-moved`); then
+ * Cash Flows' "Your plan beside the what-if" on that move (`cash-flows-paired`). A refresh has landed when the footer no
+ * longer says the edits wait for Refresh, no part of the what-if's half is busy, and Apply is open (a landed reading).
+ */
+async function walkOneTimeTray(page: Page, outDir: string, item: OneTimeWalk): Promise<void> {
+  const phone = (page.viewportSize()?.width ?? 0) < 768
+  const handle = page.getByRole('button', { name: copy.trayHandle, exact: true })
+  const tray = page.locator('#b9-action-items')
+  const row = tray.locator(`[data-tray-row="one-time-inflow:${item.id}"]`)
+  const yearRow = tray.locator(`[data-tray-row="one-time-inflow:${item.id}:year"]`)
+  const open = async () => {
+    await handle.click()
+    await expect(tray, 'the tray never opened').toBeVisible({ timeout: 30_000 })
+    await expect(row, `the tray draws no one-time row for "${item.name}"`).toBeVisible({ timeout: 30_000 })
+    await page.waitForTimeout(400)
+  }
+  const shut = async () => {
+    if (phone) await page.keyboard.press('Escape')
+    else await handle.click()
+    await expect(tray).toHaveCount(0, { timeout: 10_000 })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForTimeout(600)
+  }
+  const choose = async (name: string) => {
+    await row.getByRole('combobox').click()
+    await page.getByRole('option', { name, exact: true }).click()
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+  }
+  const refresh = async (what: string) => {
+    await tray.locator('[data-tray-refresh]').click()
+    await expect(tray.locator('[data-tray-words]'), `${what}: the edit still waits for Refresh`).not.toHaveText(copy.trayPending, { timeout: 10_000 })
+    await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), `${what}: the reading never landed`).toHaveCount(0, { timeout: 180_000 })
+    await expect(tray.getByRole('button', { name: copy.workbenchRailApply, exact: true }), `${what}: Apply never opened on a landed reading`).toHaveAttribute('aria-disabled', 'false', { timeout: 180_000 })
+    await row.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(600)
+  }
+
+  await showPage(page, hashOf('probability'), 'probability')
+  await open()
+  await choose(copy.trayOneTimeOut)
+  await refresh('left out')
+  await captureState(page, path.join(outDir, 'tray-left-out'))
+  await shut()
+  await captureState(page, path.join(outDir, 'reading-left-out'))
+
+  await open()
+  await choose(copy.trayOneTimeOther)
+  const box = tray.getByLabel(slots.trayOneTimeYearOf(item.name), { exact: true })
+  await expect(box, 'the year row never opened').toBeVisible()
+  await box.fill(String(item.refusedYear))
+  await box.press('Enter')
+  await expect(yearRow.getByRole('alert'), `${item.refusedYear}: the refused year drew no words`).toBeVisible()
+  await yearRow.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
+  await captureState(page, path.join(outDir, 'tray-refused-year'))
+  await box.fill(String(SEED_BUILD_YEAR + 8))
+  await box.press('Enter')
+  await expect(yearRow.getByRole('alert'), `${SEED_BUILD_YEAR + 8}: the move year was refused`).toHaveCount(0)
+  await refresh('moved')
+  await yearRow.scrollIntoViewIfNeeded()
+  await captureState(page, path.join(outDir, 'tray-moved'))
+  await shut()
+  await captureState(page, path.join(outDir, 'reading-moved'))
+
+  await showPage(page, hashOf('cash-flows'), 'cash-flows')
+  // The page keeps its last tab, and Maps draws one run, so it offers no paired view (`homesale`'s extras leave it there).
+  await pickTab(page, copy.cashFlowsTabSummary)
+  await page.locator('[data-cash-flows-controls]').getByRole('combobox', { name: copy.cashFlowsPlanLabel }).click()
+  await page.getByRole('option', { name: copy.cashFlowsPickPaired, exact: true }).click()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(page.locator('[data-table-frame]'), 'Cash Flows: the paired table never landed').toBeVisible({ timeout: FINAL_TIER_MS })
+  await expect(page.locator('[data-table-frame][data-busy]')).toHaveCount(0, { timeout: FINAL_TIER_MS })
+  await expect(page.locator('[data-table-frame] thead th[data-col="other-inflows"]'), 'the paired view has no Other inflows column').toBeAttached()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(600)
+  await captureState(page, path.join(outDir, 'cash-flows-paired'))
+}
+
 /** A seed's own extra states, walked after its pages (drawers, drills and tabs a page walk never opens). */
 const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promise<void>>> = {
-  homesale: walkHomeSale,
+  homesale: async (page, outDir) => {
+    await walkHomeSale(page, outDir)
+    // The one-time what-if plan's U5: the tray's "One-time money" row on the sale.
+    await walkOneTimeTray(page, outDir, { id: 'sale-home', name: 'Selling the house', refusedYear: SEED_BUILD_YEAR + 2 })
+  },
+  // The one-time what-if plan's U5: the same row on a gift, on the date route.
+  dateinherit: (page, outDir) => walkOneTimeTray(page, outDir, { id: 'gift-estate', name: 'Aunt Jo’s estate', refusedYear: SEED_BUILD_YEAR }),
   // The surtax build's U6: the Roth row's omissions note on a state-priced all-65+ household (it now composes none)
   // and on a pre-65 household on marketplace cover (its narrowed list).
   nc: walkRothNote,
   health: walkRothNote,
 }
 
+/** `CADDIE_EXTRAS_ONLY=1`: a seed walk captures only its `SEED_EXTRAS` states (a pre-walk of one new surface, whose
+ *  panel reads those states alone), skipping the home, the page walk and the standing line's drawer. */
+const EXTRAS_ONLY = process.env.CADDIE_EXTRAS_ONLY === '1'
+
 /** `seed:<key>`: the home, every shell page in the route table's order, the seed's own extras, then the standing line's drawer. */
 async function walkSeed(page: Page, key: string, outDir: string): Promise<void> {
+  if (EXTRAS_ONLY && SEED_EXTRAS[key] === undefined) throw new Error(`CADDIE_EXTRAS_ONLY=1, but seed:${key} has no SEED_EXTRAS row`)
   await gotoSeedFinal(page, key)
   await expect(page.locator('main.result[data-shell-screen="snapshot"]'), `?seed=${key}: the answer never landed on the home`).toBeAttached()
-  await showPage(page, '#/dashboard/snapshot', 'snapshot')
-  await captureState(page, path.join(outDir, 'landing'))
-  for (const row of ROUTE_ROWS) {
-    if (row.screen === 'snapshot') continue
-    await showPage(page, routeHash(routeOf(row)), row.screen)
-    await captureState(page, path.join(outDir, `page-${row.screen}`))
+  if (!EXTRAS_ONLY) {
+    await showPage(page, '#/dashboard/snapshot', 'snapshot')
+    await captureState(page, path.join(outDir, 'landing'))
+    for (const row of ROUTE_ROWS) {
+      if (row.screen === 'snapshot') continue
+      await showPage(page, routeHash(routeOf(row)), row.screen)
+      await captureState(page, path.join(outDir, `page-${row.screen}`))
+    }
   }
   await SEED_EXTRAS[key]?.(page, outDir)
+  if (EXTRAS_ONLY) return
   await showPage(page, '#/dashboard/snapshot', 'snapshot')
   await walkStandingDoor(page, outDir)
 }
@@ -554,6 +662,11 @@ for (const target of TARGETS) {
         // A seed walk visits every page (each waits out its own runs); a solve adds the full-precision pooled solve.
         test.setTimeout(target.kind === 'solve' ? SOLVE_TEST_MS : target.kind === 'seed' ? FINAL_TIER_MS + 20 * 60_000 : FINAL_TIER_MS + 180_000)
         const consoleLog = hookConsole(page)
+        // The harness's pinned clock freezes every Highcharts redraw at its first frame, so a chart redrawn after new data
+        // keeps its old shape under its new labels (the tray walk's what-if bar drew ~$635k as tall as ~$1.2mm, while a
+        // live browser drew 57 px against 111 px). Reduced motion, set before the first page builds a chart, draws each
+        // redraw at once; the final frame is the same with motion on or off (`docs/landmines.md`, the pinned page clock).
+        await page.emulateMedia({ reducedMotion: 'reduce' })
         const outDir = path.join(OUT_ROOT, targetSlug, v.name)
         if (target.kind === 'vault') await walkVaultReturn(page, target.key, outDir)
         else if (target.kind === 'intake') await walkIntakeNew(page, outDir)

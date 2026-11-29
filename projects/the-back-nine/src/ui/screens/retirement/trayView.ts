@@ -22,6 +22,7 @@
  * NO LEAN WORDS (R20): nothing here says a change helps or costs; the left half's counts say what it does.
  */
 import { applyBundle } from '@intake/whatIf'
+import { nominalDeflator } from '@intake/priceFrame'
 import { acaPricedForRun, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, pricedStateForRun, spineMedicarePriced } from '@intake/intakeMap'
 import { rothPlanMissingField } from '@intake/rothPlan'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -468,9 +469,11 @@ export function trayView(input: TrayInput): TrayView {
 
 type OneTimeLever = Extract<WhatIfLeverV6, { readonly kind: 'one-time-inflow' }>
 
-/** A one-time row's lines (KTD7): why its choices are narrowed, where they are (R9, R13), and, for a home sale whose held
- *  change the arm accepts, what goes with the sale and what does not (R3). A held change the arm refuses says nothing of
- *  what it would do: the footer's refusal line says why it isn't run. */
+/** A one-time row's lines (KTD7): why its choices are narrowed, where they are (R9, R13), and, for a held change the arm
+ *  accepts, what it does in the household's own dollars: a sale's, what goes with it and what does not (R3), and the
+ *  spending-lines sentence only on a plan that has lines to time; a gift's, its amount, and moved, the way today's
+ *  dollars lean (U5's card). A held change the arm refuses says nothing of what it would do: the footer's refusal line
+ *  says why it isn't run. */
 function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTimeOffer, held: OneTimeLever | undefined): string[] {
   const shut = offer.shut
   const narrowed =
@@ -481,9 +484,16 @@ function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTime
         : offer.itemKind === 'gift'
           ? [slots.trayOneTimeFlaggedGiftNote(offer.name, offer.planYear, offer.balancesYear)]
           : [slots.trayOneTimeUnsettledSaleNote(offer.name, offer.planYear, offer.balancesYear)]
-  if (offer.itemKind !== 'homeSale' || held === undefined || !applyBundle(draft, [held], balancesYear).ok) return narrowed
-  const what = held.op === 'leave-out' ? copy.trayOneTimeSaleLeftOut : slots.trayOneTimeSaleMoved(held.year, offer.planYear, offer.mainHome)
-  return [...narrowed, `${what} ${copy.trayOneTimeSaleHousing}`]
+  if (held === undefined || !applyBundle(draft, [held], balancesYear).ok) return narrowed
+  const amount = dollars(offer.amount)
+  if (offer.itemKind === 'gift') {
+    if (held.op === 'leave-out') return [...narrowed, slots.trayOneTimeGiftLeftOut(amount)]
+    // A set sum of the same face value, priced on the tool's one path for a figure that doesn't follow prices (KTD3).
+    const worth = Math.round(offer.amount / nominalDeflator(offer.startYear, held.year - offer.startYear) / 1000) * 1000
+    return [...narrowed, slots.trayOneTimeGiftMoved(amount, held.year, dollars(worth))]
+  }
+  const what = held.op === 'leave-out' ? slots.trayOneTimeSaleLeftOut(amount) : slots.trayOneTimeSaleMoved(held.year, offer.planYear, offer.mainHome, amount)
+  return [...narrowed, draft.budget === undefined ? what : `${what} ${slots.trayOneTimeSaleHousing(offer.planYear)}`]
 }
 
 // ── Commits: a typed value to the lever it means (null: the plan's own, no lever) ────────────────────────────────
@@ -509,7 +519,7 @@ export function oneTimeCommit(
   // A gift's year inside the plan's years but before the first open one: R15's rule flags it (the offer's first year is
   // the first it leaves unflagged).
   if (offer.itemKind === 'gift' && year >= offer.startYear && year < offer.firstYear) {
-    return { kind: 'wait', words: slots.trayOneTimeInBalances(year, offer.balancesYear) }
+    return { kind: 'wait', words: slots.trayOneTimeGiftYearInBalances(offer.firstYear, last, year, offer.balancesYear) }
   }
   return { kind: 'wait', words: range }
 }
@@ -775,8 +785,9 @@ export function trayApply(input: {
   if (s.kind === 'empty') return { kind: 'shut' }
   if (s.kind === 'withheld') return { kind: 'shut', words: s.words }
   if (s.kind === 'waiting') return { kind: 'shut', words: copy.workbenchRailApplyWaiting }
-  // Beside an open Apply: the left-over note and the one-time leave-out's delete line (R7), each where it stands.
-  const notes = [s.leftOverNote, s.deleteNote].filter((n): n is string => n !== undefined)
+  // Beside an open Apply: the left-over note, the one-time leave-out's delete line (R7) and a move's line, each where it
+  // stands.
+  const notes = [s.leftOverNote, s.deleteNote, s.moveNote].filter((n): n is string => n !== undefined)
   return { kind: 'open', ...(notes.length > 0 ? { words: notes.join(' ') } : {}) }
 }
 

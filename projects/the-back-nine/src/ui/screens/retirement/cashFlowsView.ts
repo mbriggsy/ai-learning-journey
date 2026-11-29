@@ -777,7 +777,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       ...([...kept].some((id) => id.startsWith('inherited-required:')) ? [copy.cashFlowsInheritedRequiredNote] : []),
       // The one-time what-if's Other inflows column (its KTD7): the note under one run's table, named by the plan's kinds,
       // as the column's header is.
-      ...(kept.has('other-inflows') ? [oneTimeWords(planMeta).note] : []),
+      ...(kept.has('other-inflows') ? [oneTimeWords(planMeta).pairedNote] : []),
       ...(kept.has('spending') && blankSpending ? [copy.workbenchNoSpendingNote] : []),
       copy.cashFlowsPairedNote,
     ]

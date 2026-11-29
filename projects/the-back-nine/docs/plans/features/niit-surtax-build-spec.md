@@ -494,6 +494,11 @@ Listed here, not folded into the units (the plan step's rule). Each is checked a
   Each state is proven present in the bundle before any seat reads.
 - **Test expectation.** None. A cold-read walk; the chaired card is the record.
 - **Verification.** A chaired card is filed. U11's card says released, or re-held with the hold's reason.
+- **As built (b9-7, 2026-11-29).** The card (`docs/caddie/cold-read-log.md`, 2026-11-29) is PILOT-CLEARED for the unit's slice, and U11's card is released. Two rounds changed U5's words, each flagged for Briggsy:
+  - the row's first sentence: "…passes $250,000 for the two of you together (one line for the couple, not one each), or $200,000 once one of you is on your own. That income is your total for the year before deductions: pay, pensions, the taxed part of Social Security, money taken from retirement accounts (conversions to a Roth included) and investment income. The tax is charged on whichever is smaller…";
+  - its list item "the investment income you enter for a working year", and its last sentence cut to "Money taken from retirement accounts is never investment income.";
+  - `assumptionWorkingYearTaxOmissions`: "The investment income you enter for a working year counts only for whoever is still working; the tool doesn't ask for it from someone who has stopped."
+  - Three seats asked why dividends and interest are not on the row's list (the yield residual): parked on Briggsy's yield call, never drafted (KTD11). U7's register pass carries the Cash Flows pointer (`verdictStatePricedDoorTail`), the Winner card's mixed rounding grains and the yield's reach on Health Care's marketplace room.
 
 ### U7. The docs and register
 

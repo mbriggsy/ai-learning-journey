@@ -301,7 +301,7 @@ describe('the surtax on investment income (the surtax build’s U5, KTD11)', () 
     expect(r.name).toBe(copy.assumptionInvestmentTaxName)
     expect(r.values).toEqual([])
     expect(r.lines).toEqual([slots.assumptionInvestmentTaxLine('3.8', '250,000', '200,000')])
-    expect(r.lines[0]).toContain('Federal tax includes the 3.8% tax on investment income once your income for the year passes $250,000 for a couple or $200,000 for one person.')
+    expect(r.lines[0]).toContain('Federal tax includes the 3.8% tax on investment income once your income for the year passes $250,000 for the two of you together (one line for the couple, not one each), or $200,000 once one of you is on your own.')
   })
 })
 

@@ -25,6 +25,38 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 
 ---
 
+## 2026-11-29 (b9-7) — the 3.8% surtax build's U6 pre-walk: the words U5 changed, on `seed:homesale` · `seed:nc` · `seed:health` · `solve:surplus` — walk 1 on `54360da0` (`temp/caddie/u6-surtax`, 8/8 in 5.2 m; the harness gains `homesale`'s Tax Assumptions capture and a Roth-row walker for `nc` and `health`), REAL+PHONE; 5 fresh Opus xhigh seats (a cold first look on the new Tax Assumptions row; an unprimed spouse; a copy-law finder; a calm reader; a hunter, given the sale's figure screens too); round 1's fixes re-walked (`…-fix`) and re-read by one fresh seat; round 2's fix re-walked (`…-fix2`); every seat a de-authored Agent writing its report to a file. No CVD seat: U5 moved words only, no mark or colour.
+
+**surface:** Settings → Tax Assumptions (the new "Tax on investment income" row; the working-year row's trimmed Omissions), Methodology's Home sales row, the sale drawer's read-back, Health Care's notes (marketplace and Medicare-only), Cash Flows' notes, the tray's Roth row holding a set amount (`nc`: state-priced, all 65+, now no omissions note; `health`: the narrowed list), Tax Strategies' disclosures after a solve, and the sale's figure screens (the hunt).
+
+**firstImpression:** (the new row, his window) *"candid, almost confessional, about where the tool leans one way or the other, which earns trust; but walls of fine print are tiring."* Every figure read back right (3.8%, $250,000, $200,000; no capture defect).
+
+**toneVerdict:** SOFT-FLAG → fixed in two rounds for the unit's slice. No "isn't counted" surtax line survives on any captured state (every state proven in the bundle before any seat read).
+
+**findings (each checked against the bundle):**
+- **U6-1 High, both, FIXED (round 1, three seats) — the new row left "your income" bare and named only retirement money as counting toward the line.** It now says what that income is: "your total for the year before deductions: pay, pensions, the taxed part of Social Security, money taken from retirement accounts (conversions to a Roth included) and investment income".
+- **U6-2 High, both, FIXED (round 2, the re-read's top) — "$200,000 for one person" / "for one of you on your own" read as a line per spouse or a filing choice, up to $400,000 of room in a couple's head (rosy).** Now: "$250,000 for the two of you together (one line for the couple, not one each), or $200,000 once one of you is on your own".
+- **U6-3 High, tone, FIXED (round 1, two seats) — the working-year row's "Investment income counts only for whoever is still working" sat right above a row about all investment income and read as a contradiction (insight 160).** Now "The investment income you enter for a working year counts only for…", and the new row's list says the same.
+- **U6-4 High, both, ROUTED TO BRIGGSY (his open yield call; three seats: the calm reader, the copy-law finder, the re-read) — the row's list of what counts reads as complete and its one lean says "can read high", while the yearly dividends and interest on savings nothing is drawn from never reach the surtax (R10's rosy residual), so in a year past the line it can read low.** Not drafted: the plan gives the yield words to his off-course talk, never holding U5, and a sentence about when dividends are taxed was withdrawn on 2026-10-21 when a reader took it as a tax rule. Three seats converging is the signal for that talk.
+- **Filed (U7's register pass):** Cash Flows' "The few costs this tool leaves out are listed on the Health Care page" (`verdictStatePricedDoorTail`) now points at a Medicare-only list of one non-cost item, the surcharge recheck (copy-law top, the hunter's second; U11's card filed the line); the Winner card's arms round at different grains (~$5,200,000 − ~$4,940,000 beside "~$250,000 more"; the headline is the unrounded difference, so the figure holds); the row name beside "Investment income can be taxed like pay" one row up (nit).
+- **Pre-existing, outside the unit (the hunter's blocker):** Health Care's "~$19,500 of room" under the marketplace cliff on `health` leaves out the yearly yield on its brokerage account (about $21,000 a year by the hunter's guess, never the engine's). It is the yield entry's own reach (the register's *The taxable account's yield never reaches a year's tax base…*, Act 5's U23), measured there, never here.
+
+**falsePassHunt:** attempted (the hunter, with the figure screens). Found: the yield's reach on the ACA room (pre-existing, above) and the pointer (filed). Came up empty on the sale: no screen lets the couple read its tax lower or its kept money higher; on the `nc` Roth row: with no omissions note, the funding note still says how the conversion's tax is paid, and the state, the surtax and Medicare are all priced for that household.
+
+**colorBlindCheck:** not seated (words only).
+
+**comprehension:** "which income?" (first look, fixed); "one line each?" (re-read, fixed); "we get dividends; why aren't they on the list?" (three seats; Briggsy's yield call); "what will the house cost us in tax?" (the spouse: U11's filed dollars item).
+
+**routedToOracle:** none new; the yield's ACA-room reach to its open entry.
+
+**prediction:** he reads the row once and asks why dividends aren't on the list; he does not flag the line or the income any more.
+
+**disposition:** PILOT-CLEARED for the unit's slice; the yield words PARKED-FOR-BRIGGSY (his open call, reason above). **U11's card (below) is released:** its one hold, U11-1 ("could apply" where the surtax certainly applies), closed when U3 charged the surtax (`095e5d70`: `homesale`'s room $7,400 → $7,300, its lasting share 97.95% → 97.65%), and this walk found no "isn't counted" line left on the sale's screens.
+
+**evidence:** `temp/caddie/u6-surtax` (walk 1 and `panel/`: five reports), `…-fix` (the re-read), `…-fix2`. Corpus current (no read since E20).
+
+---
+
 ## 2026-11-28 (b9-3) — gap 5's U11 pre-walk: the home sale on Profile, Blueprint, Cash Flows, Maps, Settings and Health Care, on `?seed=homesale` — walk 1 on `d4faa717` (`temp/caddie/caddie-u11-b9-3-homesale`, 2/2 in 50 s; the harness's new `SEED_EXTRAS` row, `89de63cc`, opens the sale drawer three ways, Add income → Home sale, Blueprint's Goals, Cash Flows' Income drill and Maps on 2030), REAL+PHONE; 8 fresh Opus xhigh seats (three cold first looks: the drawer at his window, the read-back on the phone, Maps on 2030; an unprimed spouse; a copy-law finder; a calm reader; a CVD screener; a hunter); round 1's fixes `aaa54140`, re-walked (`…-homesale-fix`) and re-read by two fresh seats (a hunter and a copy-law finder); round 2's fixes `0168245c`, re-walked (`…-homesale-fix2`); every seat a de-authored Agent writing its report to a file
 
 **surface:** the sale's card and drawer (open, scrolled to its read-back, closed by an unsaved move to 2026, and new), Blueprint's Goals tile, Cash Flows' Summary and Income drill, Maps on the sale year, Settings → Methodology's Home sales row, and Health Care's surcharge card (the page the sale's 2032 surcharge lands on).
@@ -53,7 +85,7 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 
 **prediction:** he asks "so what does the sale cost us in tax?"; he flags "could apply" once he sees the taxed part is twice the line; the Health Care line reads clean.
 
-**disposition:** HARD-FLAG — HELD FOR THE ORACLE on U11-1 alone; PILOT-CLEARED when the surtax build charges it. Every other finding fixed (two rounds) or filed.
+**disposition:** HARD-FLAG — HELD FOR THE ORACLE on U11-1 alone; PILOT-CLEARED when the surtax build charges it. Every other finding fixed (two rounds) or filed. **⚑ RELEASED 2026-11-29 (b9-7): PILOT-CLEARED** — U3 charges the surtax (`095e5d70`) and U5 took the "could apply" lines out (`54360da0`); the surtax build's U6 card above walked the sale's screens.
 
 **evidence:** `temp/caddie/caddie-u11-b9-3-homesale` (walk 1 and `panel/`: the eight reports, the re-read's two), `…-homesale-fix`, `…-homesale-fix2`; the surtax probe in the session's scratchpad, its numbers in the register's surtax entry. Corpus current (no read since E20).
 

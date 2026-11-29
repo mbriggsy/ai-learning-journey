@@ -38,7 +38,8 @@ import { ROUTE_ROWS, routeHash, routeOf } from '../src/ui/shell/routes'
  *    Test, Social Security, Health Care, Cash Flows, Tax Strategies, Profile's pages, Settings), each reached by its
  *    address and settled; then the seed's own extras where `SEED_EXTRAS` has a row (`homesale`: the sale's drawer three
  *    ways, Add income → Home sale, Blueprint's Goals, Cash Flows' Income drill, Maps on the sale year, Settings'
- *    Methodology); then, where the home's StaleBanner carries a standing line with a door, that door's drawer
+ *    Methodology and Tax Assumptions; `nc` and `health`: the tray's Roth row holding a set amount, with its notes);
+ *    then, where the home's StaleBanner carries a standing line with a door, that door's drawer
  *    (`door-<slug>`), the shell's one home for a "this answer may be out of date" fix.
  *  - `vault:<key>` — the decrypt-on-return arc: the unlock card (`unlock`), the re-entry gate where the return raises
  *    one (`gate`), the affirmed home (`landing`) and its standing line's drawer where it has one.
@@ -400,11 +401,40 @@ async function walkHomeSale(page: Page, outDir: string): Promise<void> {
 
   await showPage(page, hashOf('settings'), 'settings')
   if (await pickTab(page, copy.settingsTabMethodology)) await captureState(page, path.join(outDir, 'settings-methodology'))
+  // The surtax build's U6: Tax Assumptions, where the surtax row and the trimmed working-year row live.
+  if (await pickTab(page, copy.settingsTabTax)) await captureState(page, path.join(outDir, 'settings-tax'))
+}
+
+/**
+ * The Action Items tray's Roth row holding "A set amount each year" (the surtax build's U6): its funding and omissions
+ * notes render only while the row holds a plan (`ActionItemsTray.test.tsx`'s port arm), so no page walk reaches them.
+ * Probability's tray handle, the Roth row's picker, $20,000 typed whole, the row captured with its notes.
+ */
+async function walkRothNote(page: Page, outDir: string): Promise<void> {
+  await showPage(page, hashOf('probability'), 'probability')
+  await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+  const tray = page.locator('#b9-action-items')
+  await expect(tray, 'the tray never opened').toBeVisible({ timeout: 30_000 })
+  const row = tray.locator('[data-tray-row="roth"]')
+  await expect(row, 'the tray draws no Roth row').toBeVisible({ timeout: 30_000 })
+  await row.getByRole('combobox').click()
+  await page.getByRole('option', { name: copy.workbenchRailRothAmount, exact: true }).click()
+  const amount = tray.getByLabel(copy.leverRothAmountLabel)
+  await amount.fill('20,000')
+  await amount.press('Tab')
+  await expect(row.getByText(copy.rothFundingNote), 'the set amount drew no Roth notes').toBeVisible({ timeout: 30_000 })
+  await row.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
+  await captureState(page, path.join(outDir, 'tray-roth-amount'))
 }
 
 /** A seed's own extra states, walked after its pages (drawers, drills and tabs a page walk never opens). */
 const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promise<void>>> = {
   homesale: walkHomeSale,
+  // The surtax build's U6: the Roth row's omissions note on a state-priced all-65+ household (it now composes none)
+  // and on a pre-65 household on marketplace cover (its narrowed list).
+  nc: walkRothNote,
+  health: walkRothNote,
 }
 
 /** `seed:<key>`: the home, every shell page in the route table's order, the seed's own extras, then the standing line's drawer. */

@@ -127,7 +127,7 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     expect(out).toMatch(/doesn’t ask for it from someone who has stopped/i)
     // HIS NIIT clause (recDiscNiit, 2026-10-05) left with the surtax build's U5 (the surtax is charged): the Omissions
     // paragraph is its first sentence alone, never a reword of his.
-    expect(out).toBe('Investment income counts only for whoever is still working; the tool doesn’t ask for it from someone who has stopped.')
+    expect(out).toBe('The investment income you enter for a working year counts only for whoever is still working; the tool doesn’t ask for it from someone who has stopped.')
   })
 
   // Rev. Proc. 2025-32 (irs.gov/pub/irs-drop/rp-25-32.pdf, read 2026-10-20), MFJ: §4.01 Table 1 — 10 %

@@ -20,8 +20,18 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer
 const baseCode = git('show', `${BASE}:./${CODE}`).split('\n')
 const treeCode = fs.readFileSync(CODE, 'utf8').split('\n')
 
-// Every tracked file under the project that mentions the code file's basename followed by a colon and digit.
-const files = git('grep', '-l', '-E', `${codeBase.replace(/\./g, '\\.')}:[0-9]`, '--', '.')
+// Every tracked file under the project that mentions the code file's basename followed by a colon and digit. `git grep`
+// exits 1 when nothing matches, which `execFileSync` throws as an error: no file cites this one by line, so nothing to pair
+// (the "errored inside its git call" the landmine left untraced, b9-11). Any other status is a real failure.
+const grepCiting = () => {
+  try {
+    return git('grep', '-l', '-E', `${codeBase.replace(/\./g, '\\.')}:[0-9]`, '--', '.')
+  } catch (e) {
+    if (e.status === 1) return ''
+    throw e
+  }
+}
+const files = grepCiting()
   .split('\n')
   .filter(Boolean)
   .filter((f) => f !== CODE)

@@ -713,8 +713,8 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   judge it by content), then `git grep -n -E '<file>[^|]{0,200}:[0-9]+–[0-9]+'` and check each en-dash end by hand.
   (b9-7, 11-29: 32 more across the surtax build's U4 and U5, a fourth session paying for it. The fix is the tool's rule,
   never another pass: in `scripts/reanchor-citations.mjs`, attribute a bare continuation to the NEAREST preceding file
-  name on its line, with no 60-character limit. And `check-citation-pairs.mjs` errored inside its `git` call on four
-  `src/ui/screens/…` files; untraced.)
+  name on its line, with no 60-character limit. `check-citation-pairs.mjs`'s error inside its `git` call was a file no
+  doc cites by line: `git grep -l` exits 1 on no match; since b9-11 the script reads that as 0 citing files.)
 - **(b9-4, 11-28) Moving the pair-check's UNMOVED bare tokens through the line map by find-and-replace breaks where the
   apply already moved a named token onto a number an old bare token still holds.** The pay-less spec's line 103 held
   `:829-835` (moved to `:851-857`) beside an unmoved bare `:851-857`, so a text match could not tell the two apart (2

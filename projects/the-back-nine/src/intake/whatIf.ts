@@ -42,6 +42,7 @@ import type {
   DrawdownPolicy,
   EnteredAccount,
   KeptWhatIfV6,
+  OneTimeInflow,
   RothConversionPlan,
   WhatIfLeverKind,
   WhatIfLeverV6,
@@ -99,6 +100,15 @@ export function withEnhancedSubsidies(d: ScenarioDraft, enhanced: boolean): Scen
 export function withKeptWhatIfs(d: ScenarioDraft, list: readonly KeptWhatIfV6[]): ScenarioDraft {
   if (list.length > 0) return { ...d, keptWhatIfs: list }
   const { keptWhatIfs: _list, ...rest } = d
+  return rest
+}
+
+/** The one-time money list (gap 5's KTD2; the one-time what-if plan's KTD3): set it, or strip the KEY when empty (absence
+ *  ≡ none, the shape the builders and the codec read; never `[]`). Profile's Delete (`deleteOneTime`) writes through it,
+ *  so a what-if that leaves an item out writes exactly what Delete writes. */
+export function withOneTimeInflows(d: ScenarioDraft, list: readonly OneTimeInflow[]): ScenarioDraft {
+  if (list.length > 0) return { ...d, oneTimeInflows: list }
+  const { oneTimeInflows: _list, ...rest } = d
   return rest
 }
 

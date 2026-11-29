@@ -9,8 +9,8 @@
  *    anything compares the draft for unsaved changes. DETERMINISTIC (the kind and the position at
  *    open), so two opens of one plan mint the same ids, the re-entry chain's persist seed and the live
  *    draft agree, and a freshly opened version-5 plan reads as saved.
- *  - AN EDITOR'S ADD: {@link freshStableId}, RANDOM, never one a live account or line holds or that any
- *    kept what-if names ({@link idsInUse}). It reads `crypto.getRandomValues`, never `randomUUID`: the
+ *  - AN EDITOR'S ADD: {@link freshStableId}, RANDOM, never one a live account, line or one-time item
+ *    holds or that any kept what-if names ({@link idsInUse}). It reads `crypto.getRandomValues`, never `randomUUID`: the
  *    plain-HTTP LAN dev server is not a secure context, and `randomUUID` is absent there.
  *
  * NO ID EVER REACHES THE ENGINE. No params builder reads one, so the solver's run fingerprint, every
@@ -18,13 +18,14 @@
  * (`src/ui/__tests__/draftFromScenario.test.ts` pins the built params byte-identical across the mint).
  * Not imported by `src/engine` (it reads entropy, which engine purity bans).
  */
-import type { BudgetLineItem, EnteredAccount, KeptWhatIfV6, WhatIfLeverKind, WhatIfLeverV6 } from './model'
+import type { BudgetLineItem, EnteredAccount, KeptWhatIfV6, OneTimeInflow, WhatIfLeverKind, WhatIfLeverV6 } from './model'
 
 /** The plan fields ids live in or name — a structural slice both the persisted plan and the draft fit
  *  (`src/shared` may not import the store's draft type). */
 export interface IdBearingPlan {
   readonly enteredAccounts: readonly EnteredAccount[]
   readonly budget?: readonly BudgetLineItem[]
+  readonly oneTimeInflows?: readonly OneTimeInflow[]
   readonly keptWhatIfs?: readonly KeptWhatIfV6[]
 }
 
@@ -42,13 +43,16 @@ const LEVER_IDS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLeverV
   'inherited-pace': (l) => [l.accountId],
 }
 
-/** Every id the plan holds or names: each account's and line's, each kept what-if's own, and each id a
- *  kept what-if's levers point at (an account, a removed or replaced line, an added line). An Add must
- *  avoid all of them — a fresh line taking an id a kept what-if names would silently re-target it. */
+/** Every id the plan holds or names: each account's, line's and one-time item's, each kept what-if's own,
+ *  and each id a kept what-if's levers point at (an account, a removed or replaced line, an added line).
+ *  An Add must avoid all of them — a fresh line taking an id a kept what-if names would silently re-target
+ *  it. The one-time items' ids are counted here, in the primitive, so no drawer adds them by hand (the
+ *  one-time what-if plan's KTD8, insight 180). */
 export function idsInUse(plan: IdBearingPlan): Set<string> {
   const out = new Set<string>()
   for (const a of plan.enteredAccounts) if (a.id !== undefined) out.add(a.id)
   for (const l of plan.budget ?? []) if (l.id !== undefined) out.add(l.id)
+  for (const i of plan.oneTimeInflows ?? []) out.add(i.id)
   for (const k of plan.keptWhatIfs ?? []) {
     out.add(k.id)
     for (const lever of k.levers) {

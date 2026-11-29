@@ -319,7 +319,7 @@ Every move also stays inside the plan's years (R10), and a move to an item's own
   - `idsInUse` holds each one-time item's id.
   - A fresh id minted against `idsInUse` never equals a live one-time item's id (the injectable random bytes forced to collide once).
 - **Verification.** The touched suites green; typecheck and lint green.
-- **As built.** _(empty until built)_
+- **As built (b9-8, 2026-11-29).** The writer is `withOneTimeInflows(d, list)` in `src/intake/whatIf.ts`, beside `withKeptWhatIfs`: it sets the list, or strips the key when it empties. `deleteOneTime(d, index)` keeps its index signature and writes through it. `idsInUse` counts each one-time item's id (`IdBearingPlan.oneTimeInflows`, optional), so both drawers mint with `freshStableId(idsInUse(opened))` and their hand-built unions are gone. Side effect, safe: `withMissingIds` now also steers clear of an id a one-time item holds, which changes a result only where two ids would have collided. `LEVER_IDS` waits for U3 (the kind does not exist yet). Three tests: Delete through the writer (the only item takes the key; one of two leaves the other at either index; the draft handed in unchanged); `idsInUse` holds a gift's and a sale's id; a fresh id never equals a live item's (the random bytes forced to collide once). typecheck 0, lint 0; touched files 358/358; no doc cites a moved file by line.
 
 ### U3. The lever: its kind, the version-11 step and the arm with its refusals
 

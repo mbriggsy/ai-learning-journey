@@ -1,14 +1,17 @@
 /**
  * The stable-id mints (schema version 6; the workbench plan's U9): the deterministic open-time mint
- * (`withMissingIds`) and the random Add mint (`freshStableId` over `idsInUse`). Every plan here is made up.
+ * (`withMissingIds`) and the random Add mint (`freshStableId` over `idsInUse`, which counts the one-time items'
+ * ids too since the one-time what-if plan's U7). Every plan here is made up.
  */
 import { describe, expect, it } from 'vitest'
-import type { BudgetLineItem, EnteredAccount, KeptWhatIfV6 } from '../model'
+import type { BudgetLineItem, EnteredAccount, KeptWhatIfV6, OneTimeGift, OneTimeHomeSale } from '../model'
 import { freshStableId, idsInUse, withMissingIds, type IdBearingPlan } from '../stableIds'
 
 const ira: EnteredAccount = { ownerIndex: 0, kind: 'traditional-ira', valueToday: 500_000, manualBlend: { kind: 'simple', choice: 'stocks' } }
 const roth: EnteredAccount = { ownerIndex: 1, kind: 'roth-ira', valueToday: 100_000, manualBlend: { kind: 'simple', choice: 'bonds' } }
 const food: BudgetLineItem = { category: 'food', label: '', annualAmountReal: 12_000, tier: 'essentials', startYear: 0 }
+const estate: OneTimeGift = { id: 'gift-estate', kind: 'gift', name: 'Aunt Jo’s estate', year: 2030, amountReal: 250_000 }
+const sale: OneTimeHomeSale = { id: 'sale-house', kind: 'homeSale', name: 'Selling the house', year: 2032, amountReal: 300_000, soldForReal: 900_000, paidDollars: 300_000, mainHome: true }
 
 /** Bytes that spell a chosen 24-hex id, then a second one — a fake entropy source for the collision arm. */
 function scriptedBytes(...ids: string[]): (n: number) => Uint8Array {
@@ -75,6 +78,20 @@ describe('freshStableId and idsInUse — the Add mint (random)', () => {
     }
     const plan: IdBearingPlan = { enteredAccounts: [{ id: 'acct-1', ...ira }, roth], budget: [{ id: 'line-1', ...food }], keptWhatIfs: [kept] }
     expect([...idsInUse(plan)].sort()).toEqual(['acct-1', 'acct-gone', 'line-1', 'line-gone', 'line-new', 'wi'])
+  })
+
+  // The one-time what-if plan's U7 (KTD8): the one-time items' ids are counted in the primitive, so no drawer adds them by hand.
+  it('idsInUse holds each one-time item’s id, a gift’s and a home sale’s', () => {
+    const plan: IdBearingPlan = { enteredAccounts: [{ id: 'acct-1', ...ira }], oneTimeInflows: [estate, sale] }
+    expect([...idsInUse(plan)].sort()).toEqual(['acct-1', 'gift-estate', 'sale-house'])
+  })
+
+  it('a fresh id minted against idsInUse never equals a live one-time item’s id: a draw that collides is drawn again', () => {
+    const live = 'cc'.repeat(12)
+    const free = 'dd'.repeat(12)
+    const plan: IdBearingPlan = { enteredAccounts: [ira], oneTimeInflows: [{ ...estate, id: live }] }
+    // MUTANT: drop the one-time loop from idsInUse: the first draw, the live item's id, comes back and this reds.
+    expect(freshStableId(idsInUse(plan), scriptedBytes(live, free))).toBe(free)
   })
 
   it('a fresh id is 24 hex characters from the platform CSPRNG, and two draws differ', () => {

@@ -31,6 +31,7 @@ import {
   type OneTimeInflowForm,
 } from '@intake/oneTimeInflow'
 import { oneTimeYearRange, isDateRoute } from '@intake/intakeMap'
+import { withOneTimeInflows } from '@intake/whatIf'
 import { fieldErrorText } from '@intake/fieldErrors'
 import { formatMoney } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
@@ -100,12 +101,10 @@ export function buildOneTime(
   return { ok: true, draft: { ...d, oneTimeInflows: list } }
 }
 
-/** Delete: the item leaves the list; the last one takes the key with it (KTD2). */
+/** Delete: the item leaves the list; the last one takes the key with it (KTD2), through the list's one writer
+ *  (`withOneTimeInflows`), the same write a what-if's leave-out makes. */
 export function deleteOneTime(d: ScenarioDraft, index: number): ScenarioDraft {
-  const list = (d.oneTimeInflows ?? []).filter((_, j) => j !== index)
-  if (list.length > 0) return { ...d, oneTimeInflows: list }
-  const { oneTimeInflows: _gone, ...rest } = d
-  return rest
+  return withOneTimeInflows(d, (d.oneTimeInflows ?? []).filter((_, j) => j !== index))
 }
 
 /** R15's words by flag kind (exhaustive, insight 147), for an item the rule flags. In the save year itself, balances

@@ -56,7 +56,7 @@ export function HomeSaleDrawer({
   const ctx = oneTimeContext(opened, balancesYear)
   const [seed] = useState<HomeSaleForm>(() => homeSaleFormFrom(stored))
   // A new sale's id, minted once per open (never shared with any id the plan holds).
-  const [id] = useState(() => stored?.id ?? freshStableId(new Set([...idsInUse(opened), ...(opened.oneTimeInflows ?? []).map((i) => i.id)])))
+  const [id] = useState(() => stored?.id ?? freshStableId(idsInUse(opened)))
   const edit = useDrawerEdit<HomeSaleForm, HomeSaleDrawerField>(seed, open)
   const { form, check, set } = edit
   const err = (k: HomeSaleDrawerField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})

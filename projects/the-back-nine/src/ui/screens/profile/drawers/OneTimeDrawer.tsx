@@ -42,7 +42,7 @@ export function OneTimeDrawer({
   const ctx = oneTimeContext(opened, balancesYear)
   const [seed] = useState<OneTimeInflowForm>(() => oneTimeInflowFormFrom(stored, ctx.couple))
   // A new item's id, minted once per open (never shared with any id the plan holds).
-  const [id] = useState(() => stored?.id ?? freshStableId(new Set([...idsInUse(opened), ...(opened.oneTimeInflows ?? []).map((i) => i.id)])))
+  const [id] = useState(() => stored?.id ?? freshStableId(idsInUse(opened)))
   const edit = useDrawerEdit<OneTimeInflowForm, OneTimeField>(seed, open)
   const { form, check, set } = edit
   const err = (k: OneTimeField) => (check.fields[k] !== undefined ? { error: check.fields[k] } : {})

@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { buildDateInput } from '@intake/intakeMap'
 import { nominalDeflator } from '@intake/priceFrame'
 import { formatMoney } from '@intake/moneyFormat'
+import { withOneTimeInflows } from '@intake/whatIf'
 import type { OneTimeGift, OneTimeInflow } from '@shared/model'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
 import { deriveStaleness } from '@store/staleness'
@@ -17,7 +18,7 @@ import { exposureForDraft } from '../../../../stalenessExposure'
 import { profileStore } from '../../__tests__/profileStore'
 import { blueprintView, type BlueprintInput } from '../../blueprintView'
 import { DrawerFor } from '../../drawerHost'
-import { storedGiftAt } from '../oneTimeFields'
+import { deleteOneTime, storedGiftAt } from '../oneTimeFields'
 import { incomeView } from '../../profileView'
 import type { DrawerTarget } from '../../profileView'
 
@@ -155,6 +156,21 @@ describe('the drawer: add, edit, delete (R1 to R3)', () => {
     del()
     del()
     expect('oneTimeInflows' in model.getSnapshot().draft, 'the last item deleted removes the key (KTD2)').toBe(false)
+  })
+
+  // The one-time what-if plan's U7: Delete writes through the list's one writer (`withOneTimeInflows`), so a what-if's
+  // leave-out writes exactly this draft.
+  it('deleteOneTime of the only item writes no list key; of one of two it leaves the other in place; both equal the list writer’s draft', () => {
+    const only = withGifts(RETIRED, [gift()])
+    const gone = deleteOneTime(only, 0)
+    expect('oneTimeInflows' in gone, 'never an empty list').toBe(false)
+    expect(gone).toEqual(withOneTimeInflows(only, []))
+    const second = gift({ id: 'g2', name: 'Gift from Dad', year: Y + 6 })
+    const two = withGifts(RETIRED, [gift(), second])
+    expect(deleteOneTime(two, 0).oneTimeInflows).toEqual([second])
+    expect(deleteOneTime(two, 1).oneTimeInflows).toEqual([gift()])
+    expect(deleteOneTime(two, 0)).toEqual(withOneTimeInflows(two, [second]))
+    expect(two.oneTimeInflows, 'the handed draft is never written').toEqual([gift(), second])
   })
 })
 

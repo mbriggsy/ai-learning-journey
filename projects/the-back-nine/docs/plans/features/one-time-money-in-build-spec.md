@@ -62,7 +62,7 @@ RightCapital handles both: an inheritance under Income → Other → Inheritance
 
 **Compatibility**
 
-- R16. Schema version 9 holds the list and its inheritance-or-gift items; version 10 adds the home-sale kind. A plan saved by a build opens in an older build as "saved by a newer version", and an older plan opens here unchanged. A kept what-if carries the plan's items unchanged.
+- R16. Schema version 9 holds the list and its inheritance-or-gift items; version 10 adds the home-sale kind. A plan saved by a build opens in an older build as "saved by a newer version", and an older plan opens here unchanged. A kept what-if carries the plan's items unchanged. *(Dated note, 2026-11-29: the one-time what-if build lets a kept what-if leave an item out or move it, through the copy's list, at schema version 11: `docs/plans/features/one-time-what-if-build-spec.md`.)*
 
 ### Key Decisions
 
@@ -71,7 +71,7 @@ RightCapital handles both: an inheritance under Income → Other → Inheritance
 - **Two halves, the gift half first.** The inheritance-or-gift half is built whatever Briggsy's answer to the Open Question; the home-sale half is its own units and its own schema version, so a "no" skips it whole (insight 190). Governs R1, R16.
 - **The kept figure is asked, never derived.** B9 has no loan record and doesn't model the next home, so only the household knows what it keeps. The tax still reads the gain, from the sale and cost figures. Governs R4.
 - **The money arrives at the end of its year.** The convention every year-end credit in the engine already follows. It reads the arrival year low on a path whose arrival-year return is positive or whose draw empties savings first, and high on a path whose return is negative, where the money skips that year's loss; U2 and U9 measure both directions (KTD3). Governs R5, R6.
-- **No Action Items lever in this gap.** No lever touches income today, and a what-if carries the plan's items as they are. RightCapital's tray has an "Existing asset sales" section; that is filed for later. Governs R16.
+- **No Action Items lever in this gap.** No lever touches income today, and a what-if carries the plan's items as they are. RightCapital's tray has an "Existing asset sales" section; that is filed for later. Governs R16. *(Dated note, 2026-11-29: built after this gap as its own plan, `docs/plans/features/one-time-what-if-build-spec.md`, on Briggsy's "yeah lets do it" as the pilot read it.)*
 
 ### Acceptance Examples
 

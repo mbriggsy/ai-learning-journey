@@ -393,7 +393,9 @@ Screens: `rc-analysis/action-items__cleanshot-2024-10-28-at-15-44-44-copy.png` (
     (`$` prefix, `%` suffix, or a grey locked "Max"), then the compared plan's value right-aligned as plain text.
   - **Right group (strategies)**, sections Strategies and Existing asset sales. Each row: label, a dropdown about 310 px
     ("Current allocation ▾", "Current strategy ▾", "Inflation Adjusted ▾"), the compared plan's choice as text.
-    Social Security has indented sub-rows, one per person ("Barry Allen · Age 62").
+    Social Security has indented sub-rows, one per person ("Barry Allen · Age 62"). B9's Existing asset sales is its
+    "One-time money" section (2026-11-29, `docs/plans/features/one-time-what-if-build-spec.md`): a row per inheritance,
+    gift or home sale, the dropdown "In {year}, as planned" / "Leave it out" / "A different year", the plan's year as text.
   - Row height about 44 px at 1x, thin dividers between sections.
 - **States.** A changed value turns blue (blue text on a pale blue `#e8eefb` box). Hovering a row gives it a pale blue
   band and a `⋮⋮` handle (rows reorder within a group). A row added only to this proposal has a green dot before its name

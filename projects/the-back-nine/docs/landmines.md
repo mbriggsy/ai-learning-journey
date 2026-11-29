@@ -695,7 +695,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 
 - **(b9-3, 11-28) `doc:reanchor` misses a bare `:N` more than 60 characters past its file name, and `check-citation-pairs.mjs`
   never sees an en-dash range end.** At `b66b3f4a` the pair-check listed 27 UNMOVED continuations (taxOverlay 25, simulate
-  2) after one apply, and `:2917–2926` in `docs/backlog.md` came out half-moved (`:2941–2927`) with no line naming it. Move
+  2) after one apply, and `:2917–2926` in `docs/backlog.md` came out half-moved (`:2951–2937`) with no line naming it. Move
   each UNMOVED token through `git diff -U0 HEAD -- <code file>`'s line map (a line inside a changed hunk maps to nothing:
   judge it by content), then `git grep -n -E '<file>[^|]{0,200}:[0-9]+–[0-9]+'` and check each en-dash end by hand.
   (b9-7, 11-29: 32 more across the surtax build's U4 and U5, a fourth session paying for it. The fix is the tool's rule,
@@ -1251,6 +1251,14 @@ chair; chair from a digest script, never the raw result, and expect the window t
   and every drawer (`DrawerBodyProps.balancesYear`). The stepper renders the same Income composer and drawer host as the
   shell, so a prop handed to one must reach both (b9-7's review, round 1); the draft's own reading is right only before
   any save.
+- **(b9-9, 11-29) `applyBundle(draft, bundle, balancesYear)` takes the balances' year as a REQUIRED argument** (the one-time
+  what-if plan's KTD4): the one-time lever's guards read R15's rule and R17's question on it. The Shell resolves it once,
+  `balancesAsOf = oneTimeSaveYear(draft, balancesYear)` (`src/ui/resultSave.ts`), and hands it to `useWhatIf`, every
+  `useSlotRun` host, the plan-meta `whatIfRunFor`, the tray, `trayApply` and `applyState`. A new caller passes that same
+  year, never today's year or the draft's `savedAt` (insight 193's two wrong clocks), and a slot whose bundle can hold a
+  one-time lever keys its run through `whatIfBundleKey` (`src/ui/workbench/whatIfRun.ts`), so a save that moves the year
+  re-asks the run. The tray's offers read the arm's own rule (`oneTimeShut` in `src/intake/whatIf.ts`), never a re-typed
+  compare.
 - **(b9-2, 11-28) Since gap 5's U1 (`4b59f034`) the codec refuses a one-time item's `heirIndex` / `leftTo` on a one-person plan**, as it refuses an inherited IRA's `leftTo` there: a writer that carries them onto a plan with one person fails the save's codec round trip. Write them only while `people.length > 1` (gap 3's spread in `src/intake/inheritedIra.ts`).
 - **(2026-09-27, b9-11)** a fixture or dev plant saved at the WALL CLOCK's today sits on the ledger's ambiguous ship day whenever a row lands — it reds CI on exactly that day and greens the next; stamp "saved by this build" at `FIRST_UNAMBIGUOUS_SAVE_DAY` (every existing fixture and plant already does); a date-derived pin (`?vault=stale`'s note count) is DERIVED from the ledger in both its unit arm and its fit arm, never hand-typed
 

@@ -137,6 +137,7 @@ import { holdUnsavedBuffer } from '@intake/unsavedBuffer'
 import { validateDraft } from '@intake/sanity'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { epochDayToCalendarYear } from '@store/staleness'
+import { FIRST_UNAMBIGUOUS_SAVE_DAY } from '@engine/pricingVersion'
 import { CURRENT_SCHEMA_VERSION, scenarioIdentityKey, type CurrentScenario } from '@shared/model'
 import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
 
@@ -214,10 +215,14 @@ describe('IntakeApp — the hydrate gate admits exactly the current version (the
 // a literal `leftOverStale: false` left at the call site would turn red (the devSeeds vault arms rebuild the call
 // with their own literals and never run it).
 describe('IntakeApp — build 2’s moved left over reaches the re-entry gate from the real hydrate path', () => {
+  // The save is stamped no earlier than the first unambiguous save day (`FIRST_UNAMBIGUOUS_SAVE_DAY`'s docblock): a
+  // wall-clock save on a ledger row's ship day speaks the ledger's nameless method line beside the note under test,
+  // a red on exactly the day a row lands (CI run 46269193075, the surtax build's U3, ledger v13).
   const plantedVault = (d: ScenarioDraft, doctor?: (s: CurrentScenario) => CurrentScenario) => {
     const built = scenarioFromDraft(d)
     if (!built.ready) throw new Error('[test setup] the seed must save')
-    return doctor === undefined ? built.scenario : doctor(built.scenario)
+    const floored = { ...built.scenario, savedAt: Math.max(built.scenario.savedAt ?? FIRST_UNAMBIGUOUS_SAVE_DAY, FIRST_UNAMBIGUOUS_SAVE_DAY) }
+    return doctor === undefined ? floored : doctor(floored)
   }
 
   it('`datesavedmoved`: the gate names both figures under the left-over lead, with the door sentence; the Result hears no clause host', async () => {

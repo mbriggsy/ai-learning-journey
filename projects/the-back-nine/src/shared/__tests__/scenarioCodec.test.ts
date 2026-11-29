@@ -47,6 +47,7 @@ import {
   ROTH_CONVERSION_CHOICE_KINDS,
   WHAT_IF_LEVER_KINDS,
   WHAT_IF_SPENDING_OPS,
+  WHAT_IF_ONE_TIME_OPS,
   INHERITED_ASKED_FIGURE_KINDS,
   INHERITED_LEFT_TO,
   INHERITED_PACE_KINDS,
@@ -289,6 +290,23 @@ const WITH_V10: CurrentScenario = {
     ...WITH_V9.oneTimeInflows!,
     { id: 'oti-house', kind: 'homeSale', name: 'Selling the house', year: 2034, amountReal: 300_000, soldForReal: 900_000, paidDollars: 300_000, mainHome: true },
     { id: 'oti-condo', kind: 'homeSale', name: 'The beach condo', year: 2026, amountReal: 0, soldForReal: 400_000, paidDollars: 150_000, mainHome: false, closed: true },
+  ],
+}
+
+/** Schema version 11 (the one-time what-if build's U3): version 10's plan, and a kept what-if that leaves the gift out
+ *  and moves the main-home sale, each op once ([5]). Made up; the codec judges only the shapes. */
+const WITH_V11: CurrentScenario = {
+  ...WITH_V10,
+  keptWhatIfs: [
+    ...WITH_V10.keptWhatIfs!,
+    {
+      id: 'wi-one-time',
+      name: 'No gift, sell later',
+      levers: [
+        { kind: 'one-time-inflow', itemId: 'oti-gift', op: 'leave-out' },
+        { kind: 'one-time-inflow', itemId: 'oti-house', op: 'move', year: 2036 },
+      ],
+    },
   ],
 }
 
@@ -549,13 +567,47 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   // The schema-v10 bump's own literal (gap 5's U7). Under a reverted constant (9) every save fails its round trip and the
   // floor test reds on its own message once the follow-up commit raises FLOOR to 10.
-  it('THE ABSOLUTE PIN AT 10: a plan labeled with the literal 10 decodes as version 10 (the schema-v10 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+  it('THE ABSOLUTE PIN AT 10: a plan labeled with the literal 10 decodes as the current version — a version-10 save opens in this build and in every later one (the schema-v10 bump’s typed literal; it stays)', () => {
     const decoded = decodeScenario(asVersion(WITH_V10, 10))
     expect(decoded.ok, 'a version-10 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(10)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario, 'every step from 10 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V10)
+  })
+
+  // The schema-v11 bump's own literal (the one-time what-if build's U3). Under a reverted constant (10) every save fails
+  // its round trip and the floor test reds on its own message once the follow-up commit raises FLOOR to 11.
+  it('THE ABSOLUTE PIN AT 11: a plan labeled with the literal 11 decodes as version 11 (the schema-v11 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+    const decoded = decodeScenario(asVersion(WITH_V11, 11))
+    expect(decoded.ok, 'a version-11 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(11)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario, 'every step from 11 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V11)
+  })
+
+  it('a plan whose DISK label is 6 to 10 and that carries a one-time lever is refused as a writer bug naming the lever — its version-11 twin opens, so the version clause alone refuses it (insight 152)', () => {
+    // On a plan holding no one-time list (the lever names an absent item, which decodes, §7.3), so at labels 6 to 8 the
+    // 8 → 9 step has nothing to refuse and only the 10 → 11 step can. Kept what-ifs at labels 3 to 5 meet the 5 → 6 step
+    // first. The lever sits after another kind's, so the path names its own place.
+    for (const op of [{ op: 'leave-out' }, { op: 'move', year: 2030 }] as const) {
+      const plan: CurrentScenario = {
+        ...CURRENT,
+        keptWhatIfs: [
+          { id: 'wi-plain', name: 'Plain', levers: [{ kind: 'aca-subsidy', enhanced: true }] },
+          { id: 'wi-one-time', name: 'One-time', levers: [{ kind: 'aca-subsidy', enhanced: true }, { kind: 'one-time-inflow', itemId: 'oti-gone', ...op }] },
+        ],
+      }
+      expect(decodeScenario(asVersion(plan, 11)).ok, `the version-11 twin opens (${op.op})`).toBe(true)
+      for (const label of [6, 7, 8, 9, 10]) {
+        expect(decodeScenario(asVersion(plan, label)), `${op.op}, labeled ${label}`).toEqual({
+          ok: false,
+          reason: 'corrupt',
+          detail: `keptWhatIfs[1].levers[1].kind: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+        })
+      }
+    }
   })
 
   it('a plan whose DISK label is 9 and that carries a home sale is refused as a writer bug naming the item — its version-10 twin opens, so the version clause alone refuses it (insight 152)', () => {
@@ -679,7 +731,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] decodeScenario is in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {4}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -735,8 +787,11 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     SPEND_ENTRY_PERIODS: ['month', 'year'],
     STATE_ROSTER: ['NC', 'PA', 'FL', 'SC', 'GA', 'DE', 'elsewhere'],
     TICKER_CLASSIFICATION_CHOICES: ['stocks', 'bonds', 'cash'],
-    WHAT_IF_LEVER_KINDS: ['stop-year', 'spending', 'deposits', 'mix', 'roth', 'withdrawal-order', 'claim-age', 'aca-subsidy', 'inherited-pace'],
+    // `one-time-inflow` joins at the schema-v11 bump (the one-time what-if build's U3), with its own op vocabulary below,
+    // both recorded in the bump's own commit (§7.3 rule (b)).
+    WHAT_IF_LEVER_KINDS: ['stop-year', 'spending', 'deposits', 'mix', 'roth', 'withdrawal-order', 'claim-age', 'aca-subsidy', 'inherited-pace', 'one-time-inflow'],
     WHAT_IF_SPENDING_OPS: ['add', 'replace', 'remove', 'total'],
+    WHAT_IF_ONE_TIME_OPS: ['leave-out', 'move'],
     WORK_STATUSES: ['working', 'retired'],
     WORKING_YEAR_COST_KINDS: ['confirmed', 'entered'],
     // Build 2's left-over answer — recorded in the schema-v5 bump's own commit (the bump §7.3 rule (a) owes).
@@ -788,6 +843,7 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     TICKER_CLASSIFICATION_CHOICES,
     WHAT_IF_LEVER_KINDS,
     WHAT_IF_SPENDING_OPS,
+    WHAT_IF_ONE_TIME_OPS,
     WORK_STATUSES,
     WORKING_YEAR_COST_KINDS,
     WORKING_YEAR_LEFT_OVER_KINDS,
@@ -1815,8 +1871,8 @@ describe('the current shape — the v3 field set (U8, the first v3 writer), writ
 
   it('a NON-Corrupt throw from INSIDE a validator ESCAPES decodeScenario — a programming defect is never laundered into a calm dropped atom', () => {
     // THE TWO RE-THROWS THIS COVERS, and they CHAIN, so one arm holds both:
-    //   `scenarioCodec.ts:1473`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
-    //   `scenarioCodec.ts:1725`  `throw e`                              (decodeScenario's outer catch)
+    //   `scenarioCodec.ts:1496`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
+    //   `scenarioCodec.ts:1778`  `throw e`                              (decodeScenario's outer catch)
     // Both were UNEXERCISED. They were filed as "correct-by-inspection but SEAM-LESS" on the
     // reasoning that decodeScenario builds its input from `JSON.parse` — data properties only,
     // no getters — and that no validator here recurses or calls a method on an unchecked value.
@@ -2398,17 +2454,59 @@ describe('schema version 10 — a home sale on the one-time list (gap 5’s U7, 
   })
 })
 
+describe('schema version 11 — the one-time lever in a kept what-if (the one-time what-if build’s U3, KTD1, KTD2)', () => {
+  const detailOf = (bytes: Uint8Array): string => {
+    const d = decodeScenario(bytes)
+    return d.ok ? 'opened' : d.reason === 'corrupt' ? d.detail : d.reason
+  }
+  // The kept what-if at keptWhatIfs[5]: a leave-out ([0]) and a move ([1]). Each refusal below breaks exactly one rule on
+  // a lever that opens as it stands (insight 152).
+  const withLever = (index: number, mutate: (lever: Obj) => void): Uint8Array =>
+    mutated(WITH_V11, (o) => mutate(((o.keptWhatIfs as Obj[])[5]!.levers as Obj[])[index]!))
+  const p = 'keptWhatIfs[5].levers'
+
+  it('a leave-out and a move round-trip byte for byte, nothing dropped', () => {
+    const bytes = encodeScenario(WITH_V11)
+    const decoded = decodeScenario(bytes)
+    expect(decoded).toEqual({ ok: true, scenario: WITH_V11, droppedAtoms: [] })
+    if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
+  })
+
+  it('a lever naming an id no item holds opens (a kept what-if may outlive its item, §7.3), and so does a move to any integer year (the codec reads no clock)', () => {
+    expect(detailOf(withLever(0, (l) => (l.itemId = 'oti-deleted')))).toBe('opened')
+    expect(detailOf(withLever(1, (l) => (l.year = 1990)))).toBe('opened')
+    expect(detailOf(withLever(1, (l) => (l.year = 2300)))).toBe('opened')
+  })
+
+  it.each([
+    ['a leave-out carrying a year', 0, (l: Obj) => (l.year = 2030), `${p}[0].year: a leave-out carries no year (writer bug)`],
+    ['a move without a year', 1, (l: Obj) => delete l.year, `${p}[1].year: expected an integer`],
+    ['a move to a fractional year', 1, (l: Obj) => (l.year = 2036.5), `${p}[1].year: expected an integer`],
+    ['an unknown op', 0, (l: Obj) => (l.op = 'shrink'), `${p}[0].op: expected one of [leave-out, move]`],
+    ['no item id', 0, (l: Obj) => delete l.itemId, `${p}[0].itemId: expected a string`],
+    ['an empty item id', 1, (l: Obj) => (l.itemId = ''), `${p}[1].itemId: expected a non-empty id`],
+  ])('refused: %s', (_name, index, mutate, detail) => {
+    expect(detailOf(withLever(index, mutate))).toBe(detail)
+  })
+
+  it('two one-time levers on one item are one too many; on two items they open', () => {
+    expect(detailOf(withLever(1, (l) => (l.itemId = 'oti-gift')))).toBe(`${p}[1]: a second one-time-inflow lever on the same target (one lever per kind and target)`)
+  })
+})
+
 describe('schema version 6 — ids, the kept what-ifs and the record’s Roth plan (the workbench plan’s U9, KTD16, KTD18)', () => {
-  it('a plan holding every lever kind (the version-7 pace lever included), every spending op and both Roth choices round-trips byte for byte, nothing dropped', () => {
-    const levers = WITH_V7.keptWhatIfs!.flatMap((k) => k.levers)
+  it('a plan holding every lever kind (the version-7 pace lever and the version-11 one-time lever included), every spending op, both Roth choices and both one-time ops round-trips byte for byte, nothing dropped', () => {
+    const levers = WITH_V11.keptWhatIfs!.flatMap((k) => k.levers)
     expect([...new Set(levers.map((l) => l.kind))].sort(), '[non-vacuity] every lever kind is held').toEqual([...WHAT_IF_LEVER_KINDS].sort())
     const ops = new Set(levers.flatMap((l) => (l.kind === 'spending' ? [l.op] : [])))
     expect([...ops].sort(), '[non-vacuity] every spending op is held').toEqual([...WHAT_IF_SPENDING_OPS].sort())
     const choices = new Set(levers.flatMap((l) => (l.kind === 'roth' ? [l.conversion.kind] : [])))
     expect([...choices].sort(), '[non-vacuity] both Roth choices are held').toEqual([...ROTH_CONVERSION_CHOICE_KINDS].sort())
-    const bytes = encodeScenario(WITH_V7)
+    const oneTimeOps = new Set(levers.flatMap((l) => (l.kind === 'one-time-inflow' ? [l.op] : [])))
+    expect([...oneTimeOps].sort(), '[non-vacuity] both one-time ops are held').toEqual([...WHAT_IF_ONE_TIME_OPS].sort())
+    const bytes = encodeScenario(WITH_V11)
     const decoded = decodeScenario(bytes)
-    expect(decoded).toEqual({ ok: true, scenario: WITH_V7, droppedAtoms: [] })
+    expect(decoded).toEqual({ ok: true, scenario: WITH_V11, droppedAtoms: [] })
     if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
   })
 

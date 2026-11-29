@@ -2105,11 +2105,14 @@ export interface ScenarioV2 {
 // money (§7.3's rule (a)). The schema-v10 bump (gap 5's U7) adds the home-sale kind to that list and
 // relabels the shape 10: a version-9 copy refuses the new kind as damaged and, read as a gift, would
 // count the kept money with no tax on the gain (§7.3's rules (a) and (b)) — it must refuse the plan.
-// Versions 3 to 9 carry every field version 10 requires and never the new ones; the codec relabels
-// 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 at decode, forever (`scenarioCodec.ts`). The sub-types keep their `V3`
+// The schema-v11 bump (the one-time what-if build's U3) adds one lever KIND a kept what-if can hold,
+// `one-time-inflow` (leave a one-time item out, or move its year), with its own op vocabulary, and
+// relabels the shape 11: a version-10 copy refuses the new kind as damaged (§7.3's rule (b)) — it must
+// refuse the plan. Versions 3 to 10 carry every field version 11 requires and never the new ones; the
+// codec relabels 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 at decode, forever (`scenarioCodec.ts`). The sub-types keep their `V3`
 // names (`PersonInputsV3`, `SavedRecommendationV3`, `WorkingYearCostV3`, the `*VintageV3` stamps,
 // `SCENARIO_V3_FIELDS`, the codec's `checkV3Fields`): they name this field GENERATION, which
-// versions 4 to 10 carry; a shape a later version added is named for its version
+// versions 4 to 11 carry; a shape a later version added is named for its version
 // ({@link WorkingYearLeftOverV5}, {@link KeptWhatIfV6}, {@link InheritedIraV7}). When a future field must bump the version:
 // `docs/architecture.md` §7.3.
 //
@@ -2562,7 +2565,7 @@ void _oneTimeKindsMatchUnion
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9 and 9 → 10), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10 and 10 → 11), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -2573,13 +2576,14 @@ void _oneTimeKindsMatchUnion
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 10
+export const CURRENT_SCHEMA_VERSION = 11
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 9 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 10 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
- *  and rate at 8; the one-time money list at 9; its home-sale kind at 10 — and relabel at decode).
+ *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
+ *  11 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -3157,8 +3161,8 @@ export type RothConversionChoiceV6 =
   | { readonly kind: 'none' }
   | { readonly kind: 'plan'; readonly plan: RothConversionPlan }
 
-/** The nine lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
- *  version 7, U13): the choices still open. A CLOSED vocabulary — every home that chooses by kind
+/** The ten lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
+ *  version 7, U13; `one-time-inflow` at version 11, the one-time what-if build's U3): the choices still open. A CLOSED vocabulary — every home that chooses by kind
  *  is an exhaustive `Record<WhatIfLeverKind, …>` (insight 147), so a kind added later fails to
  *  compile in each one. */
 export const WHAT_IF_LEVER_KINDS = [
@@ -3171,6 +3175,7 @@ export const WHAT_IF_LEVER_KINDS = [
   'claim-age',
   'aca-subsidy',
   'inherited-pace',
+  'one-time-inflow',
 ] as const
 export type WhatIfLeverKind = (typeof WHAT_IF_LEVER_KINDS)[number]
 
@@ -3178,6 +3183,12 @@ export type WhatIfLeverKind = (typeof WHAT_IF_LEVER_KINDS)[number]
  *  one-figure total of a household with no itemized budget. */
 export const WHAT_IF_SPENDING_OPS = ['add', 'replace', 'remove', 'total'] as const
 export type WhatIfSpendingOp = (typeof WHAT_IF_SPENDING_OPS)[number]
+
+/** What a one-time lever does to the item it names (schema version 11; the one-time what-if plan's KTD1): leave it
+ *  out (the what-if runs as if the item were deleted), or move it to another calendar year. Persisted forever once a
+ *  real save carries them (§7.3's newer reader's half). */
+export const WHAT_IF_ONE_TIME_OPS = ['leave-out', 'move'] as const
+export type WhatIfOneTimeOp = (typeof WHAT_IF_ONE_TIME_OPS)[number]
 
 /** A budget line inside a spending lever: `BudgetLineItem`'s own shape, years counted from the stop
  *  exactly as the plan's lines are (KTD18), so Apply writes it unchanged — which is why its id is
@@ -3212,6 +3223,10 @@ export type WhatIfWithdrawalOrderV6 =
  *    unlike the plan's presence-keyed `enhancedSubsidies: true`.
  *  - `inherited-pace` (schema version 7, U13 — offered by U17's tray row): per inherited IRA, by
  *    `accountId`, the pace its withdrawals follow (KTD21).
+ *  - `one-time-inflow` (schema version 11, the one-time what-if plan's U3): per one-time item, by its stable
+ *    `itemId` (never its place in the list, insight 167), leave it out, or move it to `year`, a CALENDAR year (the
+ *    frame the item's own `year` uses). A leave-out carries no year (the codec refuses one; absence never carries a
+ *    meaning, DND 009). The apply arm refuses by name what may count money twice or leave a gain untaxed (KTD4).
  */
 export interface WhatIfLeverFieldsV6 {
   readonly 'stop-year': { readonly calendarYear: number }
@@ -3231,6 +3246,9 @@ export interface WhatIfLeverFieldsV6 {
   readonly 'claim-age': { readonly personIndex: number; readonly claimAge: number }
   readonly 'aca-subsidy': { readonly enhanced: boolean }
   readonly 'inherited-pace': { readonly accountId: string; readonly pace: InheritedPace }
+  readonly 'one-time-inflow':
+    | { readonly itemId: string; readonly op: 'leave-out' }
+    | { readonly itemId: string; readonly op: 'move'; readonly year: number }
 }
 
 // Compile-time: the table's keys ARE the kind vocabulary (both directions) — a kind added to the array

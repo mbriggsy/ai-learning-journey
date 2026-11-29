@@ -2059,7 +2059,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:1112-1116 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:1135-1139 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -3174,6 +3174,10 @@ export const copy = {
   workbenchRailRefusedClaimPast: 'That age has already passed, so Social Security can’t start then.',
   workbenchRailRefusedNoSeed: 'This what-if waits for your answer’s first run.',
   workbenchRailRefusedFutures: 'This what-if couldn’t be read on the same futures as your plan, so no comparison is shown.',
+  /** The one-time what-if plan's KTD6: a one-time lever on an item no longer in the plan (R6). Names no item (it is gone;
+   *  the lever keeps only its id). U4's draft with "a" before "gift" and "home sale": copyGuard reads a clause that opens
+   *  on "gift" as the directive verb. Shipped flagged for Briggsy's read. */
+  workbenchRailRefusedOneTimeGone: 'An inheritance, a gift or a home sale this what-if changes is no longer in your plan, so it isn’t run.',
   // The paired form.
   workbenchPairToRoth: 'Moved to Roth',
   workbenchPairRequired: 'Required withdrawal',
@@ -4045,6 +4049,12 @@ const yearSpan = (firstYear: number, lastYear: number): string => (firstYear ===
 /** A figure's window opening a sentence: "From 2031 through 2058", or "In 2035" where it is one year (milestone 4's
  *  review, round 2: "From 2035 through 2035"). Every from/through slot on Analysis's tabs opens with it. */
 const fromThrough = (from: number, through: number): string => (from === through ? `In ${from}` : `From ${from} through ${through}`)
+
+/** The years a one-time item may move to, as the tray's range words say them (the one-time what-if plan's U4): "Pick a
+ *  year from 2027 to 2088."; from the first year on while an age is unknown (the plan has no last year yet); and, where
+ *  the first year is past the last (a sale in the plan's last year), that no year is open. */
+const oneTimePickYear = (first: number, last: number | undefined): string =>
+  last === undefined ? `Pick a year from ${first} on.` : first > last ? 'Your plan has no year it can move to.' : `Pick a year from ${first} to ${last}.`
 
 /** The subject of a run of two or more short working years on W's stale line and its waiting seat. Under the survivor
  *  scope (U11 walk 8's W8-R12 (a), the walk-8 form spec's U4) the years lead and the scope rides the head noun, the
@@ -5820,7 +5830,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2504` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2513` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -6558,6 +6568,36 @@ export const slots = {
   workbenchRailRecAction: (order: string, roth: string): string => `Withdrawal order: ${order}. Roth conversions: ${roth}.`,
   workbenchRailRefusedStopWindow: (first: number, last: number): string =>
     `That stop year is outside the years your answer looks across, ${first} to ${last}.`,
+  // The one-time lever's worded refusals (the one-time what-if plan's KTD6; U4 drafted them; shipped flagged for Briggsy's
+  // read). A name in quotes after its noun; the balances "are as of" a year (true whether that year is the last save's or
+  // this year's, `balancesYearFor`); never when the balances were entered or saved; each says the what-if isn't run.
+  /** A home sale saved as closed (R9). */
+  workbenchRailRefusedOneTimeClosed: (name: string): string =>
+    `The home sale “${name}” has closed, so a what-if can’t leave it out or move it, and this one isn’t run.`,
+  /** A move of a gift whose own year R15's rule flags (R9): its money may already be in the balances. */
+  workbenchRailRefusedOneTimeUnsettledGift: (name: string, year: number, balancesYear: number): string =>
+    `The inheritance or gift “${name}” is dated ${year}, and your balances are as of ${balancesYear}, so its money may be in them already and this what-if isn’t run. If it has come in, delete it on the Income page; if not, give it the year you now expect there.`,
+  /** Any change to a home sale R17 would ask about, dated in or before the balances' year (R9). */
+  workbenchRailRefusedOneTimeUnsettledSale: (name: string, year: number, balancesYear: number): string =>
+    `The home sale “${name}” is dated ${year}, and your balances are as of ${balancesYear}, so this what-if can’t change it and isn’t run. Say on the Income page whether it has closed; if not, give it the year you now expect there.`,
+  /** A home sale moved to a year before its own (R14). */
+  workbenchRailRefusedOneTimeSaleEarlier: (name: string, saleYear: number): string =>
+    `The home sale “${name}” moves only to a year after ${saleYear} here, so this what-if isn’t run.`,
+  /** Any change to a main-home sale while another main-home sale is on the plan (R13), naming both. */
+  workbenchRailRefusedOneTimeMainHomes: (name: string, other: string): string =>
+    `The home sale “${name}” can’t be changed here while another main-home sale, “${other}”, is on your plan, because each one’s tax depends on the other’s year, so this what-if isn’t run. Change either on the Income page.`,
+  /** A gift moved outside the plan's years (R10): the item in quotes ahead of the tray's range words. `last` is undefined
+   *  while an age is unknown; a first year past the last means no year is open to it. */
+  workbenchRailRefusedOneTimeYearOutsideGift: (name: string, year: number, first: number, last: number | undefined): string =>
+    `The inheritance or gift “${name}” can’t move to ${year}. ${oneTimePickYear(first, last)} This what-if isn’t run.`,
+  /** …a home sale's, with the tray's words for why a sale moves only later. */
+  workbenchRailRefusedOneTimeYearOutsideSale: (name: string, year: number, first: number, last: number | undefined, saleYear: number): string =>
+    `The home sale “${name}” can’t move to ${year}. ${oneTimePickYear(first, last)} A home sale moves only to a later year here, because what you told us about living there, and what you’d keep after the loan, is for ${saleYear}. This what-if isn’t run.`,
+  /** A gift moved into a year R15's rule flags, in or before the balances' year (R8): the item in quotes ahead of the
+   *  tray's flagged-year words. The Income page asks whether the money came only for the balances' own year, so only
+   *  that year's words say it does. */
+  workbenchRailRefusedOneTimeInBalances: (name: string, year: number, balancesYear: number): string =>
+    `The inheritance or gift “${name}” can’t move to ${year} here. Your balances are as of ${balancesYear}, so money that came in ${year} may already be in them and count twice. To plan on it in ${year}, change its year on the Income page${year === balancesYear ? ', which asks whether it came' : ''}. This what-if isn’t run.`,
   // The paired form.
   workbenchPairPay: (label: string): string => `Pay, ${label}`,
   workbenchPairPutIn: (source: string): string => `${source}, put in`,

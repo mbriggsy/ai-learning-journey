@@ -94,6 +94,20 @@ describe('freshStableId and idsInUse — the Add mint (random)', () => {
     expect(freshStableId(idsInUse(plan), scriptedBytes(live, free))).toBe(free)
   })
 
+  // The one-time what-if plan's U3 (KTD8): `LEVER_IDS` names a one-time lever's item, so an item deleted while a kept
+  // lever names it still holds its id, and no Add can hand it to a new item the lever would then quietly point at.
+  it('after an item a kept lever names is deleted, a fresh id minted against idsInUse never equals that item’s id', () => {
+    const gone = 'ee'.repeat(12)
+    const free = 'ff'.repeat(12)
+    const kept: KeptWhatIfV6 = { id: 'wi', name: 'No estate', levers: [{ kind: 'one-time-inflow', itemId: gone, op: 'leave-out' }] }
+    const afterDelete: IdBearingPlan = { enteredAccounts: [ira], keptWhatIfs: [kept] }
+    expect(idsInUse(afterDelete).has(gone)).toBe(true)
+    // MUTANT: `'one-time-inflow': () => []` in LEVER_IDS: the first draw, the deleted item's id, comes back and this reds.
+    expect(freshStableId(idsInUse(afterDelete), scriptedBytes(gone, free))).toBe(free)
+    const moved: KeptWhatIfV6 = { ...kept, levers: [{ kind: 'one-time-inflow', itemId: gone, op: 'move', year: 2031 }] }
+    expect(idsInUse({ ...afterDelete, keptWhatIfs: [moved] }).has(gone), 'a move names its item too').toBe(true)
+  })
+
   it('a fresh id is 24 hex characters from the platform CSPRNG, and two draws differ', () => {
     const a = freshStableId(new Set())
     const b = freshStableId(new Set())

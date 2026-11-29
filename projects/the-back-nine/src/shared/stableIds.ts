@@ -41,10 +41,14 @@ const LEVER_IDS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLeverV
   'claim-age': () => [],
   'aca-subsidy': () => [],
   'inherited-pace': (l) => [l.accountId],
+  // The item's id, never `[]` (which compiles too): once the item is deleted, a drawer must still never mint its id
+  // for a new item, or a kept lever would quietly point at the new one (the one-time what-if plan's KTD8).
+  'one-time-inflow': (l) => [l.itemId],
 }
 
 /** Every id the plan holds or names: each account's, line's and one-time item's, each kept what-if's own,
- *  and each id a kept what-if's levers point at (an account, a removed or replaced line, an added line).
+ *  and each id a kept what-if's levers point at (an account, a removed or replaced line, an added line, a
+ *  one-time item).
  *  An Add must avoid all of them — a fresh line taking an id a kept what-if names would silently re-target
  *  it. The one-time items' ids are counted here, in the primitive, so no drawer adds them by hand (the
  *  one-time what-if plan's KTD8, insight 180). */

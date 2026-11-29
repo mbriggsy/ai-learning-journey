@@ -6,14 +6,26 @@ import {
   withEnhancedSubsidies,
   withoutBudget,
   withRothConversion,
+  type WhatIfRefusal,
 } from '../whatIf'
-import { blendSourceOf, householdStockWeight } from '../intakeMap'
+import { blendSourceOf, buildDateInput, buildSpineParams, householdStockWeight, oneTimeYearRange } from '../intakeMap'
 import { contributionCeilingFor } from '../sanity'
 import { budgetYearZeroFullTotal, commitBudgetPatch } from '@budget/budgetToSpending'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { DEV_SEEDS } from '@ui/devSeeds'
+import { deleteOneTime } from '@ui/screens/profile/drawers/oneTimeFields'
 import { canonicalIdentityToken } from '@shared/model'
-import type { BudgetLineItem, DrawdownOrderKey, DrawdownPolicy, EnteredAccount, RothConversionPlan, WhatIfLeverV6 } from '@shared/model'
+import type {
+  BudgetLineItem,
+  DrawdownOrderKey,
+  DrawdownPolicy,
+  EnteredAccount,
+  OneTimeGift,
+  OneTimeHomeSale,
+  OneTimeInflow,
+  RothConversionPlan,
+  WhatIfLeverV6,
+} from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 
 /** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
@@ -350,7 +362,216 @@ describe('a replaced line’s repeat and rate follow the plan line (gap 4’s U9
   })
 })
 
+describe('the one-time lever: leave an item out or move its year, refused by name on the balances’ year (the one-time what-if plan’s U3, KTD3, KTD4)', () => {
+  const homesale = DEV_SEEDS.homesale
+  const dateinherit = DEV_SEEDS.dateinherit
+  /** The dev seeds are unsaved drafts: their balances are as of their first year (U1's record), 2026. */
+  const B = dip.startCalendarYear
+  const leaveOut = (itemId: string): WhatIfLeverV6 => ({ kind: 'one-time-inflow', itemId, op: 'leave-out' })
+  const move = (itemId: string, year: number): WhatIfLeverV6 => ({ kind: 'one-time-inflow', itemId, op: 'move', year })
+  const gift = (id: string, year: number): OneTimeGift => ({ id, kind: 'gift', name: `Gift ${id}`, year, amountReal: 50_000 })
+  const sale = (id: string, name: string, year: number, over: Partial<OneTimeHomeSale> = {}): OneTimeHomeSale => ({
+    id,
+    kind: 'homeSale',
+    name,
+    year,
+    amountReal: 200_000,
+    soldForReal: 600_000,
+    paidDollars: 250_000,
+    mainHome: false,
+    ...over,
+  })
+  /** `dip`'s household (the date route, every age known) carrying these items. */
+  const withItems = (items: readonly OneTimeInflow[]): ScenarioDraft => ({ ...dip, oneTimeInflows: items })
+  const refusalOf = (draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear = B): WhatIfRefusal | null => {
+    const out = applyBundle(draft, bundle, balancesYear)
+    return out.ok ? null : out.refusal
+  }
+
+  it('AE2: leaving out `homesale`’s sale builds exactly what Profile’s Delete builds: no sale, no taxed gain, no kept money', () => {
+    const copy = applied(homesale, [leaveOut('sale-home')]).draft
+    const deleted = deleteOneTime(homesale, 0)
+    expect(buildSpineParams(copy)).toEqual(buildSpineParams(deleted))
+    expect('oneTimeInflows' in buildSpineParams(copy)!.overlay!, 'no one-time money reaches the engine').toBe(false)
+  })
+
+  it('AE9: leaving out a plan’s only item writes no list key, exactly the draft Profile’s Delete writes', () => {
+    const copy = applied(dateinherit, [leaveOut('gift-estate')]).draft
+    expect('oneTimeInflows' in copy).toBe(false)
+    expect(copy).toEqual(deleteOneTime(dateinherit, 0))
+    // One of two: the other stays where it was.
+    const two = withItems([gift('g-a', B + 4), gift('g-b', B + 6)])
+    expect(applied(two, [leaveOut('g-a')]).draft.oneTimeInflows).toEqual([two.oneTimeInflows![1]])
+  })
+
+  it('AE3: moving `dateinherit`’s gift to 2034 builds exactly what the plan builds with the year set to 2034 by hand, on every stop the date search tests', () => {
+    const year = B + 8
+    const copy = applied(dateinherit, [move('gift-estate', year)]).draft
+    const item = dateinherit.oneTimeInflows![0]!
+    const byHand: ScenarioDraft = { ...dateinherit, oneTimeInflows: [{ ...item, year }] }
+    expect(buildDateInput(copy)).toEqual(buildDateInput(byHand))
+    expect(buildDateInput(copy)!.params.overlay!.oneTimeInflows).toEqual([{ year, cashReal: 250_000 }])
+    // A new item in a new list, same id and place; the plan's item untouched.
+    expect(copy.oneTimeInflows![0]).not.toBe(item)
+    expect(copy.oneTimeInflows![0]!.id).toBe('gift-estate')
+    expect(item.year).toBe(B + 4)
+  })
+
+  it('AE4: balances as of 2026 and a gift dated 2030: a move to 2026 is refused as in the balances, to 2027 runs, to 2025 is outside the plan’s years', () => {
+    const plan = withItems([gift('g-a', B + 4)])
+    expect(refusalOf(plan, [move('g-a', B)])).toEqual({ kind: 'one-time-year-in-balances', itemId: 'g-a', name: 'Gift g-a', year: B, balancesYear: B })
+    expect(applied(plan, [move('g-a', B + 1)]).draft.oneTimeInflows![0]!.year).toBe(B + 1)
+    expect(refusalOf(plan, [move('g-a', B - 1)])).toEqual({
+      kind: 'one-time-year-outside',
+      itemId: 'g-a',
+      name: 'Gift g-a',
+      itemKind: 'gift',
+      itemYear: B + 4,
+      year: B - 1,
+      firstYear: B + 1,
+      lastYear: oneTimeYearRange(plan).last,
+    })
+    // Past the plan's last year too.
+    const last = oneTimeYearRange(plan).last!
+    expect(refusalOf(plan, [move('g-a', last + 1)])).toMatchObject({ kind: 'one-time-year-outside', year: last + 1, firstYear: B + 1, lastYear: last })
+    expect(applied(plan, [move('g-a', last)]).draft.oneTimeInflows![0]!.year).toBe(last)
+  })
+
+  it('AE5: the same kept move to 2027 runs while the balances are as of 2026 and is refused by name once they are as of 2028', () => {
+    const plan = withItems([gift('g-a', B + 4)])
+    expect(refusalOf(plan, [move('g-a', B + 1)], B)).toBeNull()
+    expect(refusalOf(plan, [move('g-a', B + 1)], B + 2)).toEqual({
+      kind: 'one-time-year-in-balances',
+      itemId: 'g-a',
+      name: 'Gift g-a',
+      year: B + 1,
+      balancesYear: B + 2,
+    })
+  })
+
+  it('AE6: a lever on an id no item holds is refused as gone, a leave-out and a move alike', () => {
+    for (const lever of [leaveOut('g-deleted'), move('g-deleted', B + 3)]) {
+      expect(refusalOf(withItems([gift('g-a', B + 4)]), [lever])).toEqual({ kind: 'one-time-gone', itemId: 'g-deleted' })
+      expect(refusalOf(dip, [lever]), 'a plan with no list at all').toEqual({ kind: 'one-time-gone', itemId: 'g-deleted' })
+    }
+  })
+
+  it('AE7: a closed sale is refused as closed; open sales dated in the balances’ year, keeping money or $0, are refused as unsettled, a leave-out and a move alike', () => {
+    const closed = sale('s-closed', 'The beach condo', B - 1, { amountReal: 0, closed: true })
+    const keeps = sale('s-keeps', 'Selling the house', B)
+    const keepsNone = sale('s-none', 'The cabin', B, { amountReal: 0 })
+    const plan = withItems([closed, keeps, keepsNone])
+    for (const lever of [leaveOut('s-closed'), move('s-closed', B + 3)]) {
+      expect(refusalOf(plan, [lever])).toEqual({ kind: 'one-time-sale-closed', itemId: 's-closed', name: 'The beach condo' })
+    }
+    for (const item of [keeps, keepsNone]) {
+      for (const lever of [leaveOut(item.id), move(item.id, B + 3)]) {
+        expect(refusalOf(plan, [lever]), `${item.id} ${lever.kind}`).toEqual({
+          kind: 'one-time-unsettled',
+          itemId: item.id,
+          name: item.name,
+          itemKind: 'homeSale',
+          year: B,
+          balancesYear: B,
+        })
+      }
+    }
+    // A sale dated before the balances' year is in question too (R17 asks it), and one after is not.
+    expect(refusalOf(withItems([sale('s-old', 'Old', B - 1)]), [leaveOut('s-old')], B)).toMatchObject({ kind: 'one-time-unsettled' })
+    expect(refusalOf(withItems([sale('s-new', 'New', B + 1)]), [leaveOut('s-new')], B)).toBeNull()
+  })
+
+  it('AE12: a gift dated in the balances’ year may be left out, never moved (refused as unsettled, its kind a gift)', () => {
+    const plan = withItems([gift('g-now', B)])
+    expect(applied(plan, [leaveOut('g-now')]).draft.oneTimeInflows).toBeUndefined()
+    expect(refusalOf(plan, [move('g-now', B + 4)])).toEqual({
+      kind: 'one-time-unsettled',
+      itemId: 'g-now',
+      name: 'Gift g-now',
+      itemKind: 'gift',
+      year: B,
+      balancesYear: B,
+    })
+  })
+
+  it('AE11: `homesale`’s 2030 sale moves only later: 2028 is refused as earlier, 2030 is no change (the plan’s own draft), 2031 runs; a kept move to 2031 after the plan’s sale is re-dated there is no change, never refused', () => {
+    const saleYear = homesale.oneTimeInflows![0]!.year
+    expect(refusalOf(homesale, [move('sale-home', saleYear - 2)])).toEqual({
+      kind: 'one-time-sale-earlier',
+      itemId: 'sale-home',
+      name: 'Selling the house',
+      year: saleYear - 2,
+      saleYear,
+    })
+    expect(applied(homesale, [move('sale-home', saleYear)]).draft).toBe(homesale)
+    expect(applied(homesale, [move('sale-home', saleYear + 1)]).draft.oneTimeInflows![0]!.year).toBe(saleYear + 1)
+    const reDated: ScenarioDraft = { ...homesale, oneTimeInflows: [{ ...homesale.oneTimeInflows![0]!, year: saleYear + 1 }] }
+    expect(applied(reDated, [move('sale-home', saleYear + 1)]).draft).toBe(reDated)
+    // Past the plan's last year: outside, its first year the one after the sale's own.
+    const last = oneTimeYearRange(homesale).last!
+    expect(refusalOf(homesale, [move('sale-home', last + 1)])).toEqual({
+      kind: 'one-time-year-outside',
+      itemId: 'sale-home',
+      name: 'Selling the house',
+      itemKind: 'homeSale',
+      itemYear: saleYear,
+      year: last + 1,
+      firstYear: saleYear + 1,
+      lastYear: last,
+    })
+  })
+
+  it('AE8: two main-home sales freeze each other, in either order within a bundle and beside an unrelated gift lever; a main-home sale beside one not answered as the main home keeps every choice', () => {
+    const a = sale('s-a', 'Selling the house', B + 4, { mainHome: true })
+    const b = sale('s-b', 'Selling the cabin', B + 6, { mainHome: true })
+    const plan = withItems([a, b, gift('g-a', B + 5)])
+    const both = new Set([a.name, b.name])
+    const namesOf = (r: WhatIfRefusal | null): Set<string> => {
+      if (r?.kind !== 'one-time-main-homes') throw new Error(`[test setup] expected main-homes, got ${JSON.stringify(r)}`)
+      return new Set([r.name, r.otherName])
+    }
+    const bundles: (readonly WhatIfLeverV6[])[] = [
+      [leaveOut('s-a')],
+      [move('s-a', B + 9)],
+      [leaveOut('s-b')],
+      [move('s-b', B + 9)],
+      [leaveOut('g-a'), leaveOut('s-a')],
+      [leaveOut('s-a'), leaveOut('g-a')],
+      [leaveOut('s-a'), move('s-b', B + 9)],
+      [move('s-b', B + 9), leaveOut('s-a')],
+    ]
+    for (const bundle of bundles) expect(namesOf(refusalOf(plan, bundle)), JSON.stringify(bundle)).toEqual(both)
+    const mixed = withItems([a, sale('s-c', 'Selling the rental', B + 6)])
+    for (const bundle of [[leaveOut('s-a')], [move('s-a', B + 9)], [leaveOut('s-c')], [move('s-c', B + 9)]]) {
+      expect(refusalOf(mixed, bundle), JSON.stringify(bundle)).toBeNull()
+    }
+  })
+
+  it('two one-time levers on one item are refused as one target twice; levers on two items both apply', () => {
+    const plan = withItems([gift('g-a', B + 4), gift('g-b', B + 6)])
+    expect(refusalOf(plan, [leaveOut('g-a'), move('g-a', B + 7)])).toEqual({ kind: 'duplicate-target', lever: 'one-time-inflow', target: 'item:g-a' })
+    const copy = applied(plan, [leaveOut('g-a'), move('g-b', B + 7)]).draft
+    expect(copy.oneTimeInflows).toEqual([{ ...plan.oneTimeInflows![1]!, year: B + 7 }])
+    expect(movedKeys(plan, copy)).toEqual(['oneTimeInflows'])
+  })
+})
+
 describe('applyBundle never writes the plan’s draft', () => {
+  it('both one-time ops on a deep-frozen plan', () => {
+    const plan = frozen(structuredClone({ ...dip, oneTimeInflows: [
+      { id: 'g-a', kind: 'gift', name: 'A', year: dip.startCalendarYear + 4, amountReal: 10_000 },
+      { id: 'g-b', kind: 'gift', name: 'B', year: dip.startCalendarYear + 6, amountReal: 20_000 },
+    ] } as ScenarioDraft))
+    const before = canonicalIdentityToken(plan)
+    for (const bundle of [
+      [{ kind: 'one-time-inflow', itemId: 'g-a', op: 'leave-out' }],
+      [{ kind: 'one-time-inflow', itemId: 'g-b', op: 'move', year: dip.startCalendarYear + 9 }],
+    ] as const) {
+      expect(applyBundle(plan, bundle, BALANCES_YEAR).ok).toBe(true)
+      expect(canonicalIdentityToken(plan)).toBe(before)
+    }
+  })
+
   it('every lever kind on a deep-frozen plan', () => {
     const plan = frozen(structuredClone(dip))
     const before = canonicalIdentityToken(plan)

@@ -30,6 +30,13 @@
  *  - claim age: refused when the person's claim is already in effect, or when the lever's age is already past (a claim
  *    cannot start in a year gone by); both in the run's own frame (claimed at t = 0 when the current age has reached
  *    the claim age, the engine's own test).
+ *  - one-time money (schema version 11, the one-time what-if plan's KTD3 and KTD4): leaves the item out, or moves it to
+ *    another calendar year, by writing the COPY's one-time list ({@link withOneTimeInflows}; a moved item is a new object
+ *    at the same index with the same id, never the plan's item mutated), so the two-year rule, the heir rule, a sale's
+ *    deflator and the date search's stops all re-derive through the plan's own builders. Refused by name, on the
+ *    balances' year the caller hands over (R15's one rule and one clock): an item gone; a closed sale; a sale whose
+ *    closing R17 would ask about, or a move of a gift R15 flags at its own year; a main-home sale while the plan carries
+ *    another; a sale moved earlier; a year outside the plan's years; a gift moved into a year R15 flags.
  * A lever whose line or account is gone is refused by name, never re-targeted (R21). A bundle holding two levers of one
  * kind on one target is refused (the codec refuses it in a kept what-if; a live bundle is checked here).
  */
@@ -43,11 +50,14 @@ import type {
   EnteredAccount,
   KeptWhatIfV6,
   OneTimeInflow,
+  OneTimeInflowKind,
   RothConversionPlan,
   WhatIfLeverKind,
   WhatIfLeverV6,
 } from '@shared/model'
-import { isDateRoute, isWorkingOwner } from './intakeMap'
+import { oneTimeFlagged, oneTimeFlagKind } from '@store/staleness'
+import { isDateRoute, isWorkingOwner, oneTimeYearRange } from './intakeMap'
+import { asksSaleClosedBySave, inOneTimeYearRange } from './oneTimeInflow'
 import { inheritedOwnerOf, isInheritedAccount } from './inheritedIra'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { accountField, isEmployerPlanKind, takesDeposits, validateDraft } from './sanity'
@@ -141,6 +151,43 @@ export type WhatIfRefusal =
   | { readonly kind: 'claim-age-in-the-past'; readonly personIndex: number; readonly claimAge: number }
   | { readonly kind: 'pace-not-inherited'; readonly accountId: string }
   | { readonly kind: 'pace-year-outside'; readonly accountId: string; readonly lastYear: number }
+  // The one-time lever's seven (the one-time what-if plan's KTD6). Each carries the item's id; every one but `gone` its
+  // name too (a kept what-if can name two sales), and each what its words need.
+  /** No item on the plan holds the lever's id (R6: a kept what-if may outlive its item). */
+  | { readonly kind: 'one-time-gone'; readonly itemId: string }
+  /** A home sale saved as closed: its money is in the balances and its tax still counts (R9). */
+  | { readonly kind: 'one-time-sale-closed'; readonly itemId: string; readonly name: string }
+  /** An item whose money may already be in the balances (R9): any change to a sale R17 would ask about, or a move of a
+   *  gift R15 flags at its own year. `itemKind` picks the words: a gift's ask whether its money came, a sale's whether
+   *  it closed. */
+  | {
+      readonly kind: 'one-time-unsettled'
+      readonly itemId: string
+      readonly name: string
+      readonly itemKind: OneTimeInflowKind
+      readonly year: number
+      readonly balancesYear: number
+    }
+  /** Any change to a main-home sale while the plan carries another (R13); `otherName` is the first other one's. */
+  | { readonly kind: 'one-time-main-homes'; readonly itemId: string; readonly name: string; readonly otherName: string }
+  /** A sale moved to a year before its own (R14); `saleYear` is its own year. */
+  | { readonly kind: 'one-time-sale-earlier'; readonly itemId: string; readonly name: string; readonly year: number; readonly saleYear: number }
+  /** A move outside the plan's years (R10). `firstYear` is the first year the item may move to
+   *  ({@link oneTimeMoveFirstYear}), `lastYear` the plan's last (undefined while an age is unknown); `itemKind` and
+   *  `itemYear`, the item's own year, pick the words (a sale's say it moves only after its own year). */
+  | {
+      readonly kind: 'one-time-year-outside'
+      readonly itemId: string
+      readonly name: string
+      readonly itemKind: OneTimeInflowKind
+      readonly itemYear: number
+      readonly year: number
+      readonly firstYear: number
+      readonly lastYear: number | undefined
+    }
+  /** A gift moved into a year R15 flags against the balances' year (R8): in or before it, so its money may already be
+   *  in them. Only a gift reaches it (a sale meets R9 and R14 first, which put its new year after the balances'). */
+  | { readonly kind: 'one-time-year-in-balances'; readonly itemId: string; readonly name: string; readonly year: number; readonly balancesYear: number }
 
 /** An applied bundle: the copy, and the stop-year lever's offset (absent with no stop lever: the run uses the plan's
  *  own base offset). */
@@ -154,6 +201,11 @@ type LeverOf<K extends WhatIfLeverKind> = Extract<WhatIfLeverV6, { readonly kind
  *  every arm has run. */
 interface Working {
   draft: ScenarioDraft
+  /** The draft `applyBundle` was handed, the plan's own: what an arm reads when its rule must not depend on the order of
+   *  a bundle's levers (the one-time arm's main-home count, KTD4). */
+  readonly plan: ScenarioDraft
+  /** The calendar year the balances on screen are as of (`applyBundle`'s required clock). */
+  readonly balancesYear: number
   stopOffsetYears?: number
   /** The copy's lines while line levers apply; `undefined` until the first line lever. */
   lines?: BudgetLineItem[]
@@ -174,6 +226,50 @@ const TARGET: { readonly [K in WhatIfLeverKind]: (lever: LeverOf<K>) => string }
   'claim-age': (l) => `person:${l.personIndex}`,
   'aca-subsidy': () => 'household',
   'inherited-pace': (l) => `account:${l.accountId}`,
+  'one-time-inflow': (l) => `item:${l.itemId}`,
+}
+
+/** The first calendar year a one-time item may move to (the one-time what-if plan's KTD5): the first year R15's rule
+ *  leaves unflagged for the item against the balances' year, asked year by year from the plan's first year (never
+ *  written as the balances' year plus one), and for a home sale also after its own year (R14). The arm's year words
+ *  read it, and the tray's offer reads the same rule. */
+export function oneTimeMoveFirstYear(draft: ScenarioDraft, item: OneTimeInflow, balancesYear: number): number {
+  const flag = oneTimeFlagKind(item)
+  let year = item.kind === 'homeSale' ? Math.max(draft.startCalendarYear, item.year + 1) : draft.startCalendarYear
+  while (oneTimeFlagged(flag, year, balancesYear)) year += 1
+  return year
+}
+
+/** What each kind of one-time item refuses before the year checks (KTD4's checks 2 to 5, in that order), or null.
+ *  Exhaustive over the kind (insight 147), so a new kind fails to compile here rather than change unguarded. */
+function oneTimeKindRefusal(w: Working, item: OneTimeInflow, lever: LeverOf<'one-time-inflow'>): WhatIfRefusal | null {
+  const named = { itemId: item.id, name: item.name }
+  const unsettled = { kind: 'one-time-unsettled', ...named, itemKind: item.kind, year: item.year, balancesYear: w.balancesYear } as const
+  switch (item.kind) {
+    case 'gift':
+      // R9: a gift R15 flags at its own year may hold money the balances already have. Leaving it out never counts it
+      // twice; moving it past the balances' year would turn off its flag while the money may still sit there.
+      return lever.op === 'move' && oneTimeFlagged(oneTimeFlagKind(item), item.year, w.balancesYear) ? unsettled : null
+    case 'homeSale': {
+      // Closed first: R15's flag kind calls a closed sale `sale-tax`, and no change to it is ever open (R9).
+      if (item.closed === true) return { kind: 'one-time-sale-closed', ...named }
+      // R17's question, whatever the sale keeps: its closing is in question, so its tax may still be owed (R9).
+      if (asksSaleClosedBySave(item.year, w.balancesYear)) return unsettled
+      // R13: counted on the plan's own list, never the copy as earlier levers left it, so the order of a bundle's levers
+      // never changes the result.
+      if (item.mainHome) {
+        const other = (w.plan.oneTimeInflows ?? []).find((o) => o.id !== item.id && o.kind === 'homeSale' && o.mainHome)
+        if (other !== undefined) return { kind: 'one-time-main-homes', ...named, otherName: other.name }
+      }
+      // R14: the answers about living there and what is kept hold for the sale's year and later, never earlier.
+      if (lever.op === 'move' && lever.year < item.year) return { kind: 'one-time-sale-earlier', ...named, year: lever.year, saleYear: item.year }
+      return null
+    }
+    default: {
+      const _exhaustive: never = item
+      return _exhaustive
+    }
+  }
 }
 
 const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
@@ -303,6 +399,45 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
     w.draft = { ...w.draft, enteredAccounts: w.draft.enteredAccounts.map((a, i) => (i === at ? next : a)) }
     return null
   },
+  // Schema version 11 (the one-time what-if plan's U3): leave the named item out, or move it, on the copy's list, in
+  // KTD4's order. Two levers never name one item (the target check), so the item is the same on the copy and the plan.
+  'one-time-inflow': (w, l) => {
+    const list = w.draft.oneTimeInflows ?? []
+    const at = list.findIndex((item) => item.id === l.itemId)
+    if (at === -1) return { kind: 'one-time-gone', itemId: l.itemId }
+    const item = list[at]!
+    // A move to its own year changes nothing, before any check (R14: a kept move whose item has since been re-dated to
+    // that year on the Income page is no change, never a refusal).
+    if (l.op === 'move' && l.year === item.year) return null
+    const refused = oneTimeKindRefusal(w, item, l)
+    if (refused !== null) return refused
+    if (l.op === 'leave-out') {
+      w.draft = withOneTimeInflows(w.draft, list.filter((_, i) => i !== at))
+      return null
+    }
+    // R10, through the one range rule the drawer and the problems share.
+    const range = oneTimeYearRange(w.draft)
+    if (!inOneTimeYearRange(l.year, range)) {
+      return {
+        kind: 'one-time-year-outside',
+        itemId: item.id,
+        name: item.name,
+        itemKind: item.kind,
+        itemYear: item.year,
+        year: l.year,
+        firstYear: oneTimeMoveFirstYear(w.draft, item, w.balancesYear),
+        lastYear: range.last,
+      }
+    }
+    // R8: a year R15's rule flags against the balances on screen, whose money may already be in them. Only a gift gets
+    // here with such a year (R9 and R14 put a sale's new year after the balances').
+    if (oneTimeFlagged(oneTimeFlagKind(item), l.year, w.balancesYear)) {
+      return { kind: 'one-time-year-in-balances', itemId: item.id, name: item.name, year: l.year, balancesYear: w.balancesYear }
+    }
+    // A new item at the same index with the same id, in a new list: the copy starts from the plan's own draft object.
+    w.draft = withOneTimeInflows(w.draft, list.map((x, i) => (i === at ? { ...item, year: l.year } : x)))
+    return null
+  },
 }
 
 /** The deposits-ceiling rules of the family-wide draft rule (`validateDraft`). */
@@ -314,9 +449,10 @@ const CEILING_RULES: ReadonlySet<string> = new Set(['contribution-over-ceiling',
  *
  * `balancesYear` is the calendar year the balances on screen are as of (the UI resolves it once through
  * `oneTimeSaveYear`, `src/ui/resultSave.ts`). It is REQUIRED, never optional with a default, so a host that forgets it
- * fails typecheck rather than run a lever unguarded (the one-time what-if plan's KTD4). No arm reads it yet.
+ * fails typecheck rather than run a lever unguarded (the one-time what-if plan's KTD4). The one-time arm reads it: R15's
+ * rule and R17's question, on the clock the drawers and the re-entry gate read.
  */
-export function applyBundle(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], _balancesYear: number): AppliedBundle {
+export function applyBundle(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number): AppliedBundle {
   const targets = new Set<string>()
   for (const lever of bundle) {
     const target = (TARGET[lever.kind] as (l: WhatIfLeverV6) => string)(lever)
@@ -324,7 +460,7 @@ export function applyBundle(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6
     if (targets.has(key)) return { ok: false, refusal: { kind: 'duplicate-target', lever: lever.kind, target } }
     targets.add(key)
   }
-  const w: Working = { draft, depositIndices: [] }
+  const w: Working = { draft, plan: draft, balancesYear, depositIndices: [] }
   for (const lever of bundle) {
     const refusal = (ARMS[lever.kind] as Arm<WhatIfLeverKind>)(w, lever as never)
     if (refusal !== null) return { ok: false, refusal }

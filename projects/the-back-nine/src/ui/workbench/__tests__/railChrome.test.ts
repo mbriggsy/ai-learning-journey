@@ -20,7 +20,7 @@ import {
 } from '../railChrome'
 import type { TableMeta, TablePerson } from '../tableRun'
 import type { WhatIfReading } from '../whatIfRun'
-import { applyBundle } from '@intake/whatIf'
+import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
 import { workingYearLeftOverShownState } from '@intake/intakeMap'
 import { totalAcrossBuckets } from '@engine/sequencing'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
@@ -31,6 +31,20 @@ import type { ScenarioDraft } from '@store/memoryModel'
 
 /** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
 const BALANCES_YEAR = 2026
+
+/** One of each one-time refusal (the one-time what-if plan's KTD6), every named one "Selling the house"; the main-home
+ *  one names "Selling the cabin" as the other sale. */
+const ONE_TIME_REFUSALS = [
+  { kind: 'one-time-gone', itemId: 'gone' },
+  { kind: 'one-time-sale-closed', itemId: 's', name: 'Selling the house' },
+  { kind: 'one-time-unsettled', itemId: 's', name: 'Selling the house', itemKind: 'gift', year: 2026, balancesYear: 2026 },
+  { kind: 'one-time-unsettled', itemId: 's', name: 'Selling the house', itemKind: 'homeSale', year: 2026, balancesYear: 2026 },
+  { kind: 'one-time-main-homes', itemId: 's', name: 'Selling the house', otherName: 'Selling the cabin' },
+  { kind: 'one-time-sale-earlier', itemId: 's', name: 'Selling the house', year: 2028, saleYear: 2030 },
+  { kind: 'one-time-year-outside', itemId: 's', name: 'Selling the house', itemKind: 'gift', itemYear: 2030, year: 2025, firstYear: 2027, lastYear: 2088 },
+  { kind: 'one-time-year-outside', itemId: 's', name: 'Selling the house', itemKind: 'homeSale', itemYear: 2030, year: 2081, firstYear: 2031, lastYear: 2080 },
+  { kind: 'one-time-year-in-balances', itemId: 's', name: 'Selling the house', year: 2026, balancesYear: 2026 },
+] as const satisfies readonly WhatIfRefusal[]
 
 /**
  * The lever rail's composer (workbench plan U15; R17 to R20, R22, KTD12, KTD15): what the rail offers, the two readings'
@@ -351,10 +365,47 @@ describe('the bundle the rail holds', () => {
       { kind: 'claim-age-in-the-past', personIndex: 0, claimAge: 60 },
       { kind: 'no-seed' },
       { kind: 'futures-differ', field: 'paths' },
+      ...ONE_TIME_REFUSALS,
     ] as const
     const words = kinds.map((r) => refusalWords(r, 2026))
     expect(new Set(words).size).toBe(kinds.length)
     for (const w of words) expect(w.length).toBeGreaterThan(10)
+  })
+
+  it('the one-time refusals (KTD6): each worded one names its item in quotes after its noun and says the what-if isn’t run; gone names none; none says when the balances were entered or saved', () => {
+    const wordsOf = (r: WhatIfRefusal) => refusalWords(r, 2026)
+    const noun = (r: WhatIfRefusal): string =>
+      r.kind === 'one-time-unsettled' || r.kind === 'one-time-year-outside'
+        ? r.itemKind === 'gift'
+          ? 'The inheritance or gift'
+          : 'The home sale'
+        : r.kind === 'one-time-year-in-balances'
+          ? 'The inheritance or gift'
+          : 'The home sale'
+    for (const r of ONE_TIME_REFUSALS) {
+      const w = wordsOf(r)
+      expect(w, r.kind).toMatch(/isn’t run/)
+      expect(w, r.kind).not.toMatch(/\b(entered|saved)\b/)
+      if (r.kind === 'one-time-gone') {
+        expect(w).not.toMatch(/“/)
+        continue
+      }
+      expect(w, r.kind).toContain(`${noun(r)} “Selling the house”`)
+    }
+    const homes = ONE_TIME_REFUSALS.find((r) => r.kind === 'one-time-main-homes')!
+    expect(wordsOf(homes)).toContain('“Selling the cabin”')
+    // A gift is asked whether its money came; a sale whether it closed.
+    const unsettled = ONE_TIME_REFUSALS.filter((r) => r.kind === 'one-time-unsettled')
+    expect(wordsOf(unsettled.find((r) => r.itemKind === 'gift')!)).toMatch(/If it has come in, delete it on the Income page/)
+    expect(wordsOf(unsettled.find((r) => r.itemKind === 'homeSale')!)).toMatch(/Say on the Income page whether it has closed/)
+    // The Income page asks whether a gift came only for the balances' own year.
+    expect(wordsOf({ kind: 'one-time-year-in-balances', itemId: 'g', name: 'G', year: 2026, balancesYear: 2026 })).toContain('which asks whether it came')
+    expect(wordsOf({ kind: 'one-time-year-in-balances', itemId: 'g', name: 'G', year: 2025, balancesYear: 2026 })).not.toContain('which asks whether it came')
+    // The range words: from a first year on while an age is unknown, and none open past the last year.
+    const outside = { kind: 'one-time-year-outside', itemId: 'g', name: 'G', itemKind: 'gift', itemYear: 2030, year: 2025, firstYear: 2027 } as const
+    expect(wordsOf({ ...outside, lastYear: 2088 })).toContain('Pick a year from 2027 to 2088.')
+    expect(wordsOf({ ...outside, lastYear: undefined })).toContain('Pick a year from 2027 on.')
+    expect(wordsOf({ ...outside, firstYear: 2081, lastYear: 2080 })).toContain('Your plan has no year it can move to.')
   })
 })
 
@@ -480,6 +531,14 @@ describe('the paired form — an inherited IRA’s own columns (U17)', () => {
     expect(leverTarget({ kind: 'roth', conversion: { kind: 'none' } })).toBe('roth')
     expect(leverTarget({ kind: 'withdrawal-order', policy: 'proportional' })).toBe('withdrawal-order')
     expect(leverTarget({ kind: 'aca-subsidy', enhanced: true })).toBe('aca-subsidy')
+    // One target per one-time item, whatever the op, so a leave-out replaces a move on the same item.
+    expect(leverTarget({ kind: 'one-time-inflow', itemId: 'gift-a', op: 'leave-out' })).toBe('one-time-inflow:gift-a')
+    expect(leverTarget({ kind: 'one-time-inflow', itemId: 'gift-a', op: 'move', year: 2030 })).toBe('one-time-inflow:gift-a')
+    expect(leverTarget({ kind: 'one-time-inflow', itemId: 'gift-b', op: 'leave-out' })).toBe('one-time-inflow:gift-b')
+  })
+
+  it('a one-time lever pairs no column of its own yet (U4 adds Other inflows): income tax and the year’s end total', () => {
+    expect(pairedColumnsFor([{ kind: 'one-time-inflow', itemId: 'gift-a', op: 'leave-out' }], DEV_SEEDS.dip)).toEqual(['income-tax', 'end-total'])
   })
 })
 

@@ -115,6 +115,8 @@ const READS_BALANCES_YEAR: { readonly [K in WhatIfLeverKind]: boolean } = {
   'claim-age': false,
   'aca-subsidy': false,
   'inherited-pace': false,
+  // R15's rule and R17's question, against the balances' year (the one-time what-if plan's KTD4).
+  'one-time-inflow': true,
 }
 
 /**

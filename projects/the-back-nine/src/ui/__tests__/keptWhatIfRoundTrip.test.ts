@@ -94,6 +94,36 @@ describe('a plan holding kept what-ifs, saved and reopened', () => {
   })
 })
 
+describe('a kept one-time lever (the one-time what-if plan’s U3, R6)', () => {
+  const plan = DEV_SEEDS.dateinherit
+  const gift = plan.oneTimeInflows![0]!
+  const kept: readonly KeptWhatIfV6[] = [
+    { id: 'kept-no-estate', name: 'No estate', levers: [{ kind: 'one-time-inflow', itemId: gift.id, op: 'leave-out' }] },
+    { id: 'kept-later-estate', name: 'Estate later', levers: [{ kind: 'one-time-inflow', itemId: gift.id, op: 'move', year: gift.year + 4 }] },
+  ]
+
+  it('survives save, encode, decode and open field for field, and runs the same copy after as before', () => {
+    const before = { ...plan, keptWhatIfs: kept }
+    const back = reopen(save(before))
+    expect(back.keptWhatIfs).toEqual(kept)
+    for (const k of kept) {
+      const a = applyBundle(before, k.levers, BALANCES_YEAR)
+      const b = applyBundle(back, k.levers, BALANCES_YEAR)
+      if (!a.ok || !b.ok) throw new Error('[test setup] a kept one-time lever refused')
+      expect(b.draft.oneTimeInflows).toEqual(a.draft.oneTimeInflows)
+    }
+  })
+
+  it('AE6: after its item is deleted on Profile and the plan saved and reopened, it is refused as gone in words naming no item, and the plan still opens', () => {
+    const deleted: ScenarioDraft = { ...plan, keptWhatIfs: kept, oneTimeInflows: undefined }
+    const back = reopen(save(deleted))
+    expect(back.keptWhatIfs).toEqual(kept)
+    const applied = applyBundle(back, kept[0]!.levers, BALANCES_YEAR)
+    expect(applied.ok ? null : applied.refusal).toEqual({ kind: 'one-time-gone', itemId: gift.id })
+    expect(refusalWords({ kind: 'one-time-gone', itemId: gift.id }, back.startCalendarYear)).toBe(copy.workbenchRailRefusedOneTimeGone)
+  })
+})
+
 describe('a kept stop year (a calendar year)', () => {
   const working = DEV_SEEDS.dip
   // The year is the plan's own start plus an offset, never a typed calendar year a real clock will pass (insight 166).

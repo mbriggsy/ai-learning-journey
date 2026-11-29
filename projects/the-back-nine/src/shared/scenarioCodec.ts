@@ -12,7 +12,7 @@
  * SEMANTICS (ranges, sums, age ordering) and remains in the path of every decoded
  * scenario before an answer renders — the codec never re-implements a domain rule,
  * so the two gates cannot disagree. It moves no field, and it changes the parsed object in
- * exactly two ways: it relabels a version-3, -4, -5, -6, -7, -8 or -9 plan (the steps below), and it deletes a
+ * exactly two ways: it relabels a version-3, -4, -5, -6, -7, -8, -9 or -10 plan (the steps below), and it deletes a
  * savedRecommendation that fails its checks — the one tolerated atom, reported on
  * `droppedAtoms` (the bottom of `checkV3Fields`, and the 5 → 6 step). Anything else it returns is the disk's.
  *
@@ -55,8 +55,12 @@
  *   · 9 → 10 (gap 5's U7: the home-sale kind on that list), LABEL ONLY: it refuses first a plan whose disk
  *     label is 3 to 9 and that carries a home sale (a writer bug, named), then relabels to its LITERAL
  *     successor, 10, and reads version 9 forever.
+ *   · 10 → 11 (the one-time what-if build's U3: the `one-time-inflow` lever kind in a kept what-if), LABEL ONLY: it
+ *     refuses first a plan whose disk label is 6 to 10 and that carries one (a writer bug, named; labels 3 to 5 meet
+ *     the 5 → 6 step's kept-what-ifs refusal first), then relabels to its LITERAL successor, 11, and reads version 10
+ *     forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 10 carry, plus the fields versions 5 to 10 added).
+ *     field GENERATION, which versions 4 to 11 carry, plus the fields versions 5 to 11 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -87,6 +91,7 @@ import {
   TICKER_CLASSIFICATION_CHOICES,
   WHAT_IF_LEVER_KINDS,
   WHAT_IF_SPENDING_OPS,
+  WHAT_IF_ONE_TIME_OPS,
   WORK_STATUSES,
   WORKING_YEAR_COST_KINDS,
   WORKING_YEAR_LEFT_OVER_KINDS,
@@ -103,6 +108,7 @@ import {
   type CurrentScenario,
   type WhatIfLeverKind,
   type WhatIfSpendingOp,
+  type WhatIfOneTimeOp,
 } from './model'
 import { COLA_PCT_MAX, COLA_PCT_MIN, colaRateInRange } from './incomeBounds'
 import { EVERY_YEARS_MAX, EVERY_YEARS_MIN, GROWTH_RATE_MAX, GROWTH_RATE_MIN, everyYearsInRange, growthRateInRange } from './spendingBounds'
@@ -838,6 +844,12 @@ const SPENDING_OP_ARMS: Record<WhatIfSpendingOp, (v: Obj, path: string) => strin
   },
 }
 
+/** Each one-time op's own fields (schema version 11), both directions: a move carries its year, a leave-out none. */
+const ONE_TIME_OP_ARMS: Record<WhatIfOneTimeOp, (v: Obj, path: string) => void> = {
+  'leave-out': (v, p) => refuseFields(v, ['year'], p, 'a leave-out carries no year'),
+  move: (v, p) => needInteger(v, 'year', p),
+}
+
 /**
  * Each lever kind's arm (the table in model.ts, `WhatIfLeverFieldsV6`): checks that kind's fields and
  * returns the lever's TARGET, so a bundle holding two levers of one kind on one target is refused by
@@ -920,6 +932,17 @@ const LEVER_ARMS: Record<WhatIfLeverKind, LeverArm> = {
     const accountId = needId(v, 'accountId', p)
     checkInheritedPaceV7(v.pace, `${p}.pace`)
     return `account:${accountId}`
+  },
+  // Schema version 11 (the one-time what-if plan's U3): per one-time item, by its id, an op in its vocabulary. A
+  // leave-out carries no year and a move carries an integer calendar year, with no floor or ceiling (the one-time
+  // item's own year rule: the apply arm refuses a year outside the plan's years, or one whose money may already be in
+  // the balances, by name, and the codec never reads a clock — the hydrate step re-runs it on every open). Never that
+  // the item still exists (a kept what-if may outlive it, §7.3). The kind prefixes the target, so it never collides.
+  'one-time-inflow': (v, p) => {
+    const itemId = needId(v, 'itemId', p)
+    needVocab(v, 'op', WHAT_IF_ONE_TIME_OPS, p)
+    ONE_TIME_OP_ARMS[v.op as WhatIfOneTimeOp](v, p)
+    return `item:${itemId}`
   },
 }
 
@@ -1561,6 +1584,20 @@ function versionTenFieldIn(o: Obj): string | undefined {
   return at === -1 ? undefined : `scenario.oneTimeInflows[${at}]`
 }
 
+/** The path of the first lever only version 11 writes (a `one-time-inflow` lever in a kept what-if) — `undefined` when
+ *  the plan carries none. Read by the 10 → 11 step BEFORE any field is checked, so every access is guarded (the
+ *  6 → 7 probe's kept-lever scan); the arms judge the shapes afterwards. */
+function versionElevenFieldIn(o: Obj): string | undefined {
+  if (!Array.isArray(o.keptWhatIfs)) return undefined
+  for (let k = 0; k < o.keptWhatIfs.length; k++) {
+    const kept = o.keptWhatIfs[k]
+    if (!isObj(kept) || !Array.isArray(kept.levers)) continue
+    const j = kept.levers.findIndex((l) => isObj(l) && l.kind === 'one-time-inflow')
+    if (j !== -1) return `keptWhatIfs[${k}].levers[${j}].kind`
+  }
+  return undefined
+}
+
 /**
  * Decode + structurally validate plaintext vault/export bytes. Never throws on bad DATA:
  * every data failure is a typed result the store maps to its calm states ("data damaged" /
@@ -1715,6 +1752,22 @@ export function decodeScenario(bytes: Uint8Array): ScenarioDecode {
       }
       parsed.schemaVersion = 10
       version = 10
+    }
+    // 10 → 11, LABEL ONLY (the one-time what-if build's U3): version 11 adds one lever KIND a kept what-if can hold,
+    // `one-time-inflow`, with its own op vocabulary, so a version-10 plan is a version-11 plan holding none, and the
+    // step writes nothing into it. Before the relabel, a plan whose DISK label is 6 to 10 and that carries one is
+    // refused: no build writing those labels writes it, and after the relabel the kind vocabulary would accept it, so
+    // such a plan is a writer bug, named (§7.3). (Kept what-ifs at labels 3 to 5 are refused by the 5 → 6 step first.)
+    // The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+    if (version === 10) {
+      const newer = versionElevenFieldIn(parsed)
+      if (newer !== undefined) {
+        throw new Corrupt(
+          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+        )
+      }
+      parsed.schemaVersion = 11
+      version = 11
     }
     if (version === CURRENT_SCHEMA_VERSION) {
       const droppedAtoms = [...stepDrops, ...checkV3Fields(parsed)]

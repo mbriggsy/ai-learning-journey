@@ -46,6 +46,7 @@ import type {
   DrawdownPolicy,
   InheritedPace,
   LedgerYearRow,
+  OneTimeInflowKind,
   RothConversionPlan,
   SavedRecommendationV3,
   WhatIfBudgetLineV6,
@@ -220,6 +221,7 @@ const LEVER_TARGET: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   'claim-age': (l) => `claim-age:${l.personIndex}`,
   'aca-subsidy': () => 'aca-subsidy',
   'inherited-pace': (l) => `inherited-pace:${l.accountId}`,
+  'one-time-inflow': (l) => `one-time-inflow:${l.itemId}`,
 }
 
 /** A lever's target inside a bundle (the rail holds at most one lever per target, as `applyBundle` requires). */
@@ -477,6 +479,9 @@ const KIND_COLUMNS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   // That account's own required and taken columns (U17); income tax and the year's end total ride every set, and the end
   // total already counts each inherited ledger (U12's row total).
   'inherited-pace': (l) => [`inherited-required:${l.accountId}`, `inherited-taken:${l.accountId}`],
+  // None of its own until the one-time what-if plan's U4 gives it the Other inflows column; income tax and the year's end
+  // total ride every set.
+  'one-time-inflow': () => [],
 }
 
 /** The paired column set for a bundle: the union of its kinds' own columns, then income tax and the year's end total,
@@ -665,7 +670,19 @@ export const lineName = (line: BudgetLineItem): string => lineDisplayName(line)
 /** Money as the rail prints a plan's own figure: exact, whole dollars (a fact reads exactly, R11). */
 export const railMoney = (v: number): string => formatMoney(v)
 
-const REFUSAL_KEYS: Readonly<Record<Exclude<WhatIfRunRefusal['kind'], 'stop-year-outside-window' | 'deposits-over-limit'>, CopyKey>> = {
+/** The refusals whose words take what the refusal carries (a year, an item's name), each with its own arm in
+ *  {@link refusalWords}: a static key here would drop the name (the one-time what-if plan's KTD6). */
+type WordedRefusal =
+  | 'stop-year-outside-window'
+  | 'deposits-over-limit'
+  | 'one-time-sale-closed'
+  | 'one-time-unsettled'
+  | 'one-time-main-homes'
+  | 'one-time-sale-earlier'
+  | 'one-time-year-outside'
+  | 'one-time-year-in-balances'
+
+const REFUSAL_KEYS: Readonly<Record<Exclude<WhatIfRunRefusal['kind'], WordedRefusal>, CopyKey>> = {
   'duplicate-target': 'workbenchRailRefusedDuplicate',
   'stop-year-all-retired': 'workbenchRailRefusedAllRetired',
   'line-gone': 'workbenchRailRefusedLineGone',
@@ -686,12 +703,32 @@ const REFUSAL_KEYS: Readonly<Record<Exclude<WhatIfRunRefusal['kind'], 'stop-year
   'pace-year-outside': 'workbenchRailRefusedPaceYear',
   'no-seed': 'workbenchRailRefusedNoSeed',
   'futures-differ': 'workbenchRailRefusedFutures',
+  'one-time-gone': 'workbenchRailRefusedOneTimeGone',
+}
+
+/** The unsettled item's words by its kind (exhaustive, insight 147): a gift's ask whether its money came, a sale's
+ *  whether it closed. */
+const ONE_TIME_UNSETTLED_WORDS: Readonly<Record<OneTimeInflowKind, (name: string, year: number, balancesYear: number) => string>> = {
+  gift: slots.workbenchRailRefusedOneTimeUnsettledGift,
+  homeSale: slots.workbenchRailRefusedOneTimeUnsettledSale,
+}
+
+/** A move outside the plan's years, by the item's kind: a sale's words say it moves only after its own year. */
+const ONE_TIME_YEAR_OUTSIDE_WORDS: Readonly<Record<OneTimeInflowKind, (r: Extract<WhatIfRefusal, { kind: 'one-time-year-outside' }>) => string>> = {
+  gift: (r) => slots.workbenchRailRefusedOneTimeYearOutsideGift(r.name, r.year, r.firstYear, r.lastYear),
+  homeSale: (r) => slots.workbenchRailRefusedOneTimeYearOutsideSale(r.name, r.year, r.firstYear, r.lastYear, r.itemYear),
 }
 
 /** A refusal in words, by name (exhaustive over U14's refusals and the runner's). */
 export function refusalWords(r: WhatIfRunRefusal | WhatIfRefusal, startCalendarYear: number): string {
   if (r.kind === 'stop-year-outside-window') return slots.workbenchRailRefusedStopWindow(startCalendarYear, startCalendarYear + DATE_OFFSET_WINDOW_TOP)
   if (r.kind === 'deposits-over-limit') return copy.workbenchRailRefusedOverLimit
+  if (r.kind === 'one-time-sale-closed') return slots.workbenchRailRefusedOneTimeClosed(r.name)
+  if (r.kind === 'one-time-unsettled') return ONE_TIME_UNSETTLED_WORDS[r.itemKind](r.name, r.year, r.balancesYear)
+  if (r.kind === 'one-time-main-homes') return slots.workbenchRailRefusedOneTimeMainHomes(r.name, r.otherName)
+  if (r.kind === 'one-time-sale-earlier') return slots.workbenchRailRefusedOneTimeSaleEarlier(r.name, r.saleYear)
+  if (r.kind === 'one-time-year-outside') return ONE_TIME_YEAR_OUTSIDE_WORDS[r.itemKind](r)
+  if (r.kind === 'one-time-year-in-balances') return slots.workbenchRailRefusedOneTimeInBalances(r.name, r.year, r.balancesYear)
   return copy[REFUSAL_KEYS[r.kind]]
 }
 

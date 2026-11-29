@@ -245,6 +245,21 @@ describe('whatIfRunFor — each lever kind moves only its own fields of the comp
     expect(diffPaths(base, run.many.params)).toEqual(['annualSpendingReal'])
   })
 
+  it('a one-time lever moves only the one-time money (the gift on `dateinherit`): a move its year, a leave-out the list; refused by name on the balances’ year it is handed', () => {
+    const inherit = dated(DEV_SEEDS.dateinherit, 5)
+    const base = planParams(inherit)
+    const gift = DEV_SEEDS.dateinherit.oneTimeInflows![0]!
+    const runFor = (bundle: readonly WhatIfLeverV6[], balancesYear = BALANCES_YEAR) => whatIfRunFor(inherit, SEED, bundle, balancesYear)
+    const moved = runOf(runFor([{ kind: 'one-time-inflow', itemId: gift.id, op: 'move', year: gift.year + 4 }]))
+    expect(diffPaths(base, moved.many.params)).toEqual(['overlay.oneTimeInflows.0.year'])
+    const left = runOf(runFor([{ kind: 'one-time-inflow', itemId: gift.id, op: 'leave-out' }]))
+    expect(diffPaths(base, left.many.params)).toEqual(['overlay.oneTimeInflows'])
+    // A move to 2027 runs on balances as of 2026, and is refused once they are as of 2028.
+    const early: WhatIfLeverV6 = { kind: 'one-time-inflow', itemId: gift.id, op: 'move', year: BALANCES_YEAR + 1 }
+    expect(runFor([early]).kind).toBe('run')
+    expect(runFor([early], BALANCES_YEAR + 2)).toMatchObject({ kind: 'refused', refusal: { kind: 'one-time-year-in-balances', year: BALANCES_YEAR + 1, balancesYear: BALANCES_YEAR + 2 } })
+  })
+
   it('a retired household runs through its spine: a lever moves only its own field of the spine run', () => {
     const answer = spine(DEV_SEEDS.retired)
     const run = runOf(whatIfRunFor(answer, SEED, [{ kind: 'withdrawal-order', policy: 'taxable-first' }], BALANCES_YEAR))
@@ -387,7 +402,7 @@ describe('whatIfRunFor — keys and waiting states', () => {
     expect(whatIfRunFor(answer, SEED, [x], BALANCES_YEAR).key).toBe(whatIfRunFor(answer, SEED, [x], BALANCES_YEAR).key)
   })
 
-  it('the bundle key: a bundle of any existing kind keys exactly as its identity token, whatever the balances’ year', () => {
+  it('the bundle key: a bundle with no kind that reads the clock keys exactly as its identity token, whatever the balances’ year; one holding a one-time lever keys once per year', () => {
     // One lever of every kind (exhaustive: a kind added later fails to compile here until it has a sample).
     const sample: { readonly [K in WhatIfLeverKind]: Extract<WhatIfLeverV6, { readonly kind: K }> } = {
       'stop-year': { kind: 'stop-year', calendarYear: dip.startCalendarYear + 3 },
@@ -399,10 +414,24 @@ describe('whatIfRunFor — keys and waiting states', () => {
       'claim-age': { kind: 'claim-age', personIndex: 0, claimAge: 70 },
       'aca-subsidy': { kind: 'aca-subsidy', enhanced: true },
       'inherited-pace': { kind: 'inherited-pace', accountId: 'acct-inherited', pace: { kind: 'even' } },
+      'one-time-inflow': { kind: 'one-time-inflow', itemId: 'gift-1', op: 'leave-out' },
     }
-    const bundles: (readonly WhatIfLeverV6[])[] = [[], ...Object.values(sample).map((l) => [l]), Object.values(sample)]
+    // The one kind that reads the balances' year (U3's one `true`); every other key stays byte for byte.
+    const readsClock = (l: WhatIfLeverV6) => l.kind === 'one-time-inflow'
+    const levers = Object.values(sample)
+    const quiet = levers.filter((l) => !readsClock(l))
+    const bundles: (readonly WhatIfLeverV6[])[] = [[], ...quiet.map((l) => [l]), quiet]
     for (const bundle of bundles) {
       for (const year of [2026, 2027]) expect(whatIfBundleKey(bundle, year)).toBe(canonicalIdentityToken(bundle))
+    }
+    // The same answer and a bundle holding a one-time lever: two keys under 2026 and 2027 (a save that moves the clock
+    // re-asks), each still carrying the bundle's identity; beside the other kinds too.
+    for (const bundle of [[sample['one-time-inflow']], levers]) {
+      const k26 = whatIfBundleKey(bundle, 2026)
+      const k27 = whatIfBundleKey(bundle, 2027)
+      expect(k26).not.toBe(k27)
+      expect(k26.startsWith(canonicalIdentityToken(bundle))).toBe(true)
+      expect(whatIfBundleKey(bundle, 2026)).toBe(k26)
     }
   })
 

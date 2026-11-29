@@ -744,6 +744,8 @@ describe('draftFromScenario — the schema-v6 open-time mint (U9)', () => {
           { kind: 'stop-year', calendarYear: date.startCalendarYear + 6 },
           { kind: 'deposits', accountId: date.enteredAccounts[0]!.id!, annualContribution: 24_000 },
           { kind: 'roth', conversion: { kind: 'none' } },
+          // Schema version 11 (the one-time what-if build's U3): the plan's answer never reads it either (KTD9).
+          { kind: 'one-time-inflow', itemId: 'oti-later', op: 'move', year: date.startCalendarYear + 5 },
         ],
       },
     ]

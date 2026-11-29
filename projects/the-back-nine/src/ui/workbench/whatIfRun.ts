@@ -33,6 +33,12 @@
  * THE ONE CORE (Act 6 · RC11): the builder and the slot are `copyRunFor` and `createCopySlot` over any writer of the
  * committed draft's copy; a what-if is the core over `applyBundle`, a Stress Test bar the core over `src/intake/stress.ts`'s
  * writers (`stressRun.ts`), so the plan's reading, KTD11's check and the one-key rule are written once.
+ *
+ * THE BALANCES' YEAR (the one-time what-if plan's KTD4): `applyBundle` takes the year the balances on screen are as of,
+ * and a save moves that year with no change to the draft. So a what-if asks with the year beside its bundle
+ * ({@link WhatIfAsk}), and its bundle key is {@link whatIfBundleKey}: the bundle's identity, plus the year only where a
+ * lever in it reads the clock ({@link READS_BALANCES_YEAR}), so a re-save re-asks that bundle and every other slot's key
+ * stays byte for byte.
  */
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
 import { buildTableBase, carriedWorkingYearLeftOver, workingYearLeftOverShownState, type TableBase } from '@intake/intakeMap'
@@ -50,6 +56,7 @@ import {
   type SimulationResult,
   type SurvivorReading,
   type TaxAwareDistribution,
+  type WhatIfLeverKind,
   type WhatIfLeverV6,
 } from '@shared/model'
 import { answerKey, tableRequestsOn, type TableMeta, type TableRun, type TableView, type ViewRequest } from './tableRun'
@@ -95,6 +102,31 @@ type TableWithheldReason = Extract<TableRun, { kind: 'withheld' }>['reason']
 export type PlanHealth =
   | { readonly kind: 'known'; readonly plan: number | undefined }
   | { readonly kind: 'run'; readonly planRun: EngineRunRequest }
+
+/** Which lever kinds read the balances' year inside `applyBundle` (exhaustive over the kinds, insight 147: a kind added
+ *  to `WHAT_IF_LEVER_KINDS` fails to compile here until its row says whether it reads the clock). */
+const READS_BALANCES_YEAR: { readonly [K in WhatIfLeverKind]: boolean } = {
+  'stop-year': false,
+  spending: false,
+  deposits: false,
+  mix: false,
+  roth: false,
+  'withdrawal-order': false,
+  'claim-age': false,
+  'aca-subsidy': false,
+  'inherited-pace': false,
+}
+
+/**
+ * A what-if run's bundle key: the bundle's identity token, plus the balances' year only when a lever in the bundle reads
+ * it (the header). The one key of a slot's run: `whatIfRunFor`'s, `useSlotRun`'s ask and current-view compare, Apply's
+ * `isCurrent`. A bundle identity shared across slots (`useWhatIf`'s `shownKey`, the Shell's Cash Flows share test, the
+ * tray's edits) stays the plain token: a shared view is current by the slot's own compare.
+ */
+export function whatIfBundleKey(bundle: readonly WhatIfLeverV6[], balancesYear: number): string {
+  const token = canonicalIdentityToken(bundle)
+  return bundle.some((l) => READS_BALANCES_YEAR[l.kind]) ? `${token}|balances:${balancesYear}` : token
+}
 
 /** Does a bundle try the subsidy rules (the one lever the health line serves)? */
 export const triesSubsidyRules = (bundle: readonly WhatIfLeverV6[]): boolean => bundle.some((l) => l.kind === 'aca-subsidy')
@@ -229,9 +261,10 @@ export function whatIfReading(
   return { kind: 'offset', reading: offsetReading({ offsetYears, survivalFraction }, DATE_SEARCH_PATHS.final), track }
 }
 
-/** The request builder for one what-if slot: its bundle applied to the copy (`applyBundle`), through the one core. */
-export function whatIfRunFor(answer: ModelAnswer, liveSeed: number | undefined, bundle: readonly WhatIfLeverV6[]): WhatIfRun {
-  return copyRunFor(answer, liveSeed, canonicalIdentityToken(bundle), (draft) => applyBundle(draft, bundle), triesSubsidyRules(bundle))
+/** The request builder for one what-if slot: its bundle applied to the copy (`applyBundle`, on the balances' year),
+ *  through the one core, keyed by {@link whatIfBundleKey}. */
+export function whatIfRunFor(answer: ModelAnswer, liveSeed: number | undefined, bundle: readonly WhatIfLeverV6[], balancesYear: number): WhatIfRun {
+  return copyRunFor(answer, liveSeed, whatIfBundleKey(bundle, balancesYear), (draft) => applyBundle(draft, bundle, balancesYear), triesSubsidyRules(bundle))
 }
 
 /**
@@ -372,13 +405,19 @@ export interface CopySlot<A, R> {
   subscribe(listener: () => void): () => void
 }
 
-export type WhatIfSlot = CopySlot<readonly WhatIfLeverV6[], WhatIfRefusal>
+/** A what-if slot's ask: the bundle, and the year the balances on screen are as of (`applyBundle`'s clock; the header). */
+export interface WhatIfAsk {
+  readonly bundle: readonly WhatIfLeverV6[]
+  readonly balancesYear: number
+}
+
+export type WhatIfSlot = CopySlot<WhatIfAsk, WhatIfRefusal>
 
 /** One what-if slot: its lanes (made here, once), its newest state and its newest delivered parts. */
 export function createWhatIfSlot(
   lanes: WhatIfSlotLanes = { many: engineRunLane(), steady: engineRunLane(), rough: engineRunLane(), plan: engineRunLane() },
 ): WhatIfSlot {
-  return createCopySlot(lanes, whatIfRunFor)
+  return createCopySlot(lanes, (answer, liveSeed, a: WhatIfAsk) => whatIfRunFor(answer, liveSeed, a.bundle, a.balancesYear))
 }
 
 /** One slot over the one core: `build` turns the ask into its state ({@link copyRunFor} under it), the lanes are made by

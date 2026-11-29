@@ -17,12 +17,13 @@
  *    pays the rise: under a budget the total re-reconciles to the lines plus the new figure (the plan's own OOP write,
  *    `AssumptionPanel.tsx`'s), with no budget the one spending figure rises by the same dollars, and a working year's
  *    pay-check figure (W, which holds the same medical cost) rises by them too. Nothing else moves.
- *  - THE ACA SUBSIDY RULES switch: the `aca-subsidy` lever through `applyBundle` (the plan's own lever write), to current
- *    law's smaller discount. Offered only where the engine prices marketplace cover (`healthcarePriced`: a marketplace
- *    quote entered and someone under 65 today) AND the plan counts on the bigger discount coming back: on a plan already
- *    on current law the switch is the hopeful case, never a stress, and a bar that rose under "stress" (or a Combined bar
- *    it lifted) would read as false comfort. The gate reads today's ages, not the years a plan actually buys cover in: a
- *    plan whose years before 65 all sit on an employer plan still draws this bar, where it moves nothing.
+ *  - THE ACA SUBSIDY RULES switch: the `aca-subsidy` lever's own writer (`withEnhancedSubsidies`, the one write that
+ *    lever's arm in `applyBundle` makes, so the same draft), to current law's smaller discount. Offered only where the
+ *    engine prices marketplace cover (`healthcarePriced`: a marketplace quote entered and someone under 65 today) AND
+ *    the plan counts on the bigger discount coming back: on a plan already on current law the switch is the hopeful
+ *    case, never a stress, and a bar that rose under "stress" (or a Combined bar it lifted) would read as false comfort.
+ *    The gate reads today's ages, not the years a plan actually buys cover in: a plan whose years before 65 all sit on
+ *    an employer plan still draws this bar, where it moves nothing.
  *
  * A stress with nothing to act on is REFUSED BY NAME: no benefit to scale, no out-of-pocket figure to raise, no one under
  * 65 with a marketplace quote, or a plan already on current law.
@@ -32,7 +33,7 @@ import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { WorkingYearCostV3 } from '@shared/model'
 import { healthcarePriced } from './intakeMap'
-import { applyBundle } from './whatIf'
+import { withEnhancedSubsidies } from './whatIf'
 
 /** The stresses, in the page's order (after Baseline; Combined last). */
 export const STRESS_IDS = ['social-security', 'out-of-pocket', 'subsidy-rules'] as const
@@ -115,9 +116,9 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice): Stresse
       },
     }
   }
-  const applied = applyBundle(draft, [{ kind: 'aca-subsidy', enhanced: false }])
-  // The lever's arm never refuses; a refusal here would be a broken invariant, said by name rather than run.
-  return applied.ok ? { ok: true, draft: applied.draft } : { ok: false, refusal: { kind: 'no-marketplace-years' } }
+  // The lever's shared writer, called directly: `applyBundle` would hand back exactly this draft (its arm never refuses),
+  // and it takes the balances' year, a clock this switch never reads.
+  return { ok: true, draft: withEnhancedSubsidies(draft, false) }
 }
 
 /** Every chosen stress at once (Combined), in the page's order; the first refusal by name. */

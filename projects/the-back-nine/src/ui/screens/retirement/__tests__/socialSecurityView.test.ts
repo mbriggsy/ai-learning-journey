@@ -29,6 +29,9 @@ import {
   type StrategyId,
 } from '../socialSecurityView'
 
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
+
 /**
  * Retirement → Social Security (Act 6 · RC9): the strategies (each a claim-age bundle on the plan, changing claim ages
  * and nothing else; a claimed person never in one; an age never refused as past), the coinciding line, the break-even
@@ -59,7 +62,7 @@ const withClaims = (d: ScenarioDraft, ages: readonly (number | null)[]): Scenari
 })
 
 function steadyRows(answer: ModelAnswer, bundle: readonly WhatIfLeverV6[]): { rows: readonly LedgerYearRow[]; meta: TableMeta } {
-  const run = bundle.length === 0 ? tableRunFor(answer) : whatIfRunFor(answer, 1, bundle)
+  const run = bundle.length === 0 ? tableRunFor(answer) : whatIfRunFor(answer, 1, bundle, BALANCES_YEAR)
   if (run.kind !== 'run' || run.views.steady.kind !== 'run') throw new Error(`no steady run: ${run.kind}`)
   const { params, seed, options } = run.views.steady.request
   const out = simulate(params, seed, options)
@@ -101,7 +104,7 @@ describe('the strategies', () => {
     for (const d of [RETIRED, DATE, person(RETIRED, 0, { currentAge: 64, birthYear: 1962 })]) {
       for (const s of choicesOf(d).strategies) {
         expect(s.bundle.every((l) => l.kind === 'claim-age'), `${s.id}: claim-age levers only`).toBe(true)
-        const applied = applyBundle(d, s.bundle)
+        const applied = applyBundle(d, s.bundle, BALANCES_YEAR)
         if (!applied.ok) throw new Error(`${s.id} refused: ${applied.refusal.kind}`)
         expect(applied.draft, `${s.id}: only the claim ages move`).toEqual(withClaims(d, s.ages))
         expect(applied.stopOffsetYears, `${s.id}: never a stop-year lever`).toBeUndefined()

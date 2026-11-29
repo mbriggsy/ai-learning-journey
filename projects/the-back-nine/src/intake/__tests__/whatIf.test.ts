@@ -16,6 +16,9 @@ import { canonicalIdentityToken } from '@shared/model'
 import type { BudgetLineItem, DrawdownOrderKey, DrawdownPolicy, EnteredAccount, RothConversionPlan, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
+
 /**
  * A what-if's bundle applied to a copy of the plan's draft (the workbench plan's U14, KTD10, KTD15, KTD16): every arm
  * writes only its own fields, a gone target is refused by name (R21), and the front-room sheets' writers moved here
@@ -27,7 +30,7 @@ const date = DEV_SEEDS.date
 
 /** Apply, or fail the test with the refusal. */
 function applied(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]) {
-  const out = applyBundle(draft, bundle)
+  const out = applyBundle(draft, bundle, BALANCES_YEAR)
   if (!out.ok) throw new Error(`[test setup] refused: ${JSON.stringify(out.refusal)}`)
   return out
 }
@@ -72,13 +75,13 @@ describe('applyBundle — each arm moves only its own fields', () => {
   })
 
   it('the stop year’s window: 0 and the top apply; −1 and the top plus 1 are refused by name; an all-retired household is refused', () => {
-    const at = (offset: number) => applyBundle(dip, [{ kind: 'stop-year', calendarYear: dip.startCalendarYear + offset }])
+    const at = (offset: number) => applyBundle(dip, [{ kind: 'stop-year', calendarYear: dip.startCalendarYear + offset }], BALANCES_YEAR)
     expect(at(0)).toEqual({ ok: true, draft: dip, stopOffsetYears: 0 })
     expect(at(DATE_OFFSET_WINDOW_TOP)).toEqual({ ok: true, draft: dip, stopOffsetYears: DATE_OFFSET_WINDOW_TOP })
     expect(at(-1)).toEqual({ ok: false, refusal: { kind: 'stop-year-outside-window', calendarYear: dip.startCalendarYear - 1, offsetYears: -1 } })
     expect(at(DATE_OFFSET_WINDOW_TOP + 1)).toMatchObject({ ok: false, refusal: { kind: 'stop-year-outside-window' } })
     const retired = DEV_SEEDS.retired
-    expect(applyBundle(retired, [{ kind: 'stop-year', calendarYear: retired.startCalendarYear + 2 }])).toEqual({
+    expect(applyBundle(retired, [{ kind: 'stop-year', calendarYear: retired.startCalendarYear + 2 }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'stop-year-all-retired' },
     })
@@ -117,11 +120,11 @@ describe('applyBundle — each arm moves only its own fields', () => {
     const out = applied(monthly, [{ kind: 'spending', op: 'total', annualSpendingReal: 70_000 }])
     expect(movedKeys(monthly, out.draft)).toEqual(['annualSpendingReal', 'spendEntryPeriod'])
     expect(out.draft).toMatchObject({ annualSpendingReal: 70_000, spendEntryPeriod: 'year' })
-    expect(applyBundle(dip, [{ kind: 'spending', op: 'total', annualSpendingReal: 70_000 }])).toEqual({
+    expect(applyBundle(dip, [{ kind: 'spending', op: 'total', annualSpendingReal: 70_000 }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'spending-total-on-budget' },
     })
-    expect(applyBundle(date, [{ kind: 'spending', op: 'add', line: line({ id: 'x' }) }])).toEqual({
+    expect(applyBundle(date, [{ kind: 'spending', op: 'add', line: line({ id: 'x' }) }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'spending-no-budget' },
     })
@@ -129,10 +132,10 @@ describe('applyBundle — each arm moves only its own fields', () => {
 
   it('a bundle that removes every line is refused by name, never the builder’s back-to-one-number escape', () => {
     const removeAll = dip.budget!.map((l): WhatIfLeverV6 => ({ kind: 'spending', op: 'remove', lineId: l.id! }))
-    expect(applyBundle(dip, removeAll)).toEqual({ ok: false, refusal: { kind: 'budget-dropped' } })
+    expect(applyBundle(dip, removeAll, BALANCES_YEAR)).toEqual({ ok: false, refusal: { kind: 'budget-dropped' } })
     // The floor-track household too (its floor pass needs the budget construct).
     const mixed = DEV_SEEDS.datemixed
-    expect(applyBundle(mixed, mixed.budget!.map((l): WhatIfLeverV6 => ({ kind: 'spending', op: 'remove', lineId: l.id! })))).toEqual({
+    expect(applyBundle(mixed, mixed.budget!.map((l): WhatIfLeverV6 => ({ kind: 'spending', op: 'remove', lineId: l.id! })), BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'budget-dropped' },
     })
@@ -152,15 +155,15 @@ describe('applyBundle — each arm moves only its own fields', () => {
   })
 
   it('deposits are refused on a retired owner’s account, and for an employer figure the account’s kind cannot carry', () => {
-    expect(applyBundle(date, [{ kind: 'deposits', accountId: 'acct-1-roth-ira', annualContribution: 1_000 }])).toEqual({
+    expect(applyBundle(date, [{ kind: 'deposits', accountId: 'acct-1-roth-ira', annualContribution: 1_000 }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'deposits-owner-not-working', accountId: 'acct-1-roth-ira' },
     })
-    expect(applyBundle(dip, [{ kind: 'deposits', accountId: 'acct-0-401k', annualContribution: 1_000, hsaEmployerAnnual: 500 }])).toEqual({
+    expect(applyBundle(dip, [{ kind: 'deposits', accountId: 'acct-0-401k', annualContribution: 1_000, hsaEmployerAnnual: 500 }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'deposits-field-not-on-kind', accountId: 'acct-0-401k', field: 'hsaEmployerAnnual' },
     })
-    expect(applyBundle(dip, [{ kind: 'deposits', accountId: 'acct-1-roth-ira', annualContribution: 1_000, employerMatchAnnual: 500 }])).toEqual({
+    expect(applyBundle(dip, [{ kind: 'deposits', accountId: 'acct-1-roth-ira', annualContribution: 1_000, employerMatchAnnual: 500 }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'deposits-field-not-on-kind', accountId: 'acct-1-roth-ira', field: 'employerMatchAnnual' },
     })
@@ -179,21 +182,21 @@ describe('applyBundle — each arm moves only its own fields', () => {
     const plan: ScenarioDraft = { ...date, enteredAccounts: [...date.enteredAccounts, ira('ira-a', 'traditional-ira'), ira('ira-b', 'roth-ira')] }
     const share = Math.floor(ceiling * 0.6)
     // Each alone passes.
-    expect(applyBundle(plan, [{ kind: 'deposits', accountId: 'ira-a', annualContribution: share }]).ok).toBe(true)
-    expect(applyBundle(plan, [{ kind: 'deposits', accountId: 'ira-b', annualContribution: share }]).ok).toBe(true)
+    expect(applyBundle(plan, [{ kind: 'deposits', accountId: 'ira-a', annualContribution: share }], BALANCES_YEAR).ok).toBe(true)
+    expect(applyBundle(plan, [{ kind: 'deposits', accountId: 'ira-b', annualContribution: share }], BALANCES_YEAR).ok).toBe(true)
     // Together they are over the one IRA ceiling: refused by name, never trimmed by the run's family scale.
     expect(
       applyBundle(plan, [
         { kind: 'deposits', accountId: 'ira-a', annualContribution: share },
         { kind: 'deposits', accountId: 'ira-b', annualContribution: share },
-      ]),
+      ], BALANCES_YEAR),
     ).toEqual({ ok: false, refusal: { kind: 'deposits-over-limit', accountId: 'ira-a', rule: 'contribution-over-ceiling' } })
     // A lever that takes the household past the plan's own entered figure on the other account is caught too.
     const entered: ScenarioDraft = {
       ...plan,
       enteredAccounts: plan.enteredAccounts.map((a) => (a.id === 'ira-a' ? { ...a, annualContribution: share } : a)),
     }
-    expect(applyBundle(entered, [{ kind: 'deposits', accountId: 'ira-b', annualContribution: share }])).toEqual({
+    expect(applyBundle(entered, [{ kind: 'deposits', accountId: 'ira-b', annualContribution: share }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'deposits-over-limit', accountId: 'ira-b', rule: 'contribution-over-ceiling' },
     })
@@ -243,13 +246,13 @@ describe('applyBundle — each arm moves only its own fields', () => {
     expect(out.draft.people[1]).toEqual({ ...dip.people[1], socialSecurityClaimAge: 67 })
     // A claim in effect when the plan was built (the run's own t = 0 test: current age ≥ claim age) is a fact.
     const claimed: ScenarioDraft = { ...dip, people: [{ ...dip.people[0], socialSecurityClaimAge: 57 }, dip.people[1]] }
-    expect(applyBundle(claimed, [{ kind: 'claim-age', personIndex: 0, claimAge: 70 }])).toEqual({
+    expect(applyBundle(claimed, [{ kind: 'claim-age', personIndex: 0, claimAge: 70 }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'claim-age-already-claimed', personIndex: 0 },
     })
     // A claim cannot start in a year gone by.
     const older: ScenarioDraft = { ...dip, people: [{ ...dip.people[0], currentAge: 64, socialSecurityClaimAge: 67 }, dip.people[1]] }
-    expect(applyBundle(older, [{ kind: 'claim-age', personIndex: 0, claimAge: 63 }])).toEqual({
+    expect(applyBundle(older, [{ kind: 'claim-age', personIndex: 0, claimAge: 63 }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'claim-age-in-the-past', personIndex: 0, claimAge: 63 },
     })
@@ -258,28 +261,28 @@ describe('applyBundle — each arm moves only its own fields', () => {
 
 describe('applyBundle — a gone target is refused by name, never re-targeted (R21)', () => {
   it('a line or an account no longer in the plan', () => {
-    expect(applyBundle(dip, [{ kind: 'spending', op: 'replace', line: line({ id: 'deleted-line' }) }])).toEqual({
+    expect(applyBundle(dip, [{ kind: 'spending', op: 'replace', line: line({ id: 'deleted-line' }) }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'line-gone', lineId: 'deleted-line' },
     })
-    expect(applyBundle(dip, [{ kind: 'spending', op: 'remove', lineId: 'deleted-line' }])).toEqual({
+    expect(applyBundle(dip, [{ kind: 'spending', op: 'remove', lineId: 'deleted-line' }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'line-gone', lineId: 'deleted-line' },
     })
-    expect(applyBundle(dip, [{ kind: 'deposits', accountId: 'deleted-account', annualContribution: 1 }])).toEqual({
+    expect(applyBundle(dip, [{ kind: 'deposits', accountId: 'deleted-account', annualContribution: 1 }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'account-gone', accountId: 'deleted-account' },
     })
     // A line deleted and a new one added at its position: the lever still says gone.
     const swapped: ScenarioDraft = { ...dip, budget: dip.budget!.map((l) => (l.id === 'line-food' ? { ...l, id: 'fresh-id' } : l)) }
-    expect(applyBundle(swapped, [{ kind: 'spending', op: 'remove', lineId: 'line-food' }])).toEqual({
+    expect(applyBundle(swapped, [{ kind: 'spending', op: 'remove', lineId: 'line-food' }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'line-gone', lineId: 'line-food' },
     })
   })
 
   it('an added line whose id the plan already holds, and two levers on one target, are refused', () => {
-    expect(applyBundle(dip, [{ kind: 'spending', op: 'add', line: line({ id: 'line-food' }) }])).toEqual({
+    expect(applyBundle(dip, [{ kind: 'spending', op: 'add', line: line({ id: 'line-food' }) }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'line-already-there', lineId: 'line-food' },
     })
@@ -287,7 +290,7 @@ describe('applyBundle — a gone target is refused by name, never re-targeted (R
       applyBundle(dip, [
         { kind: 'claim-age', personIndex: 0, claimAge: 65 },
         { kind: 'claim-age', personIndex: 0, claimAge: 67 },
-      ]),
+      ], BALANCES_YEAR),
     ).toEqual({ ok: false, refusal: { kind: 'duplicate-target', lever: 'claim-age', target: 'person:0' } })
   })
 })
@@ -313,13 +316,13 @@ describe('a replaced line’s repeat and rate follow the plan line (gap 4’s U9
   it('a plan line whose repeat has changed since the line was kept is refused by name (an old amount under a new repeat would run several times too low)', () => {
     const repeating: ScenarioDraft = { ...dip, budget: dip.budget!.map((l) => (l.id === 'line-food' ? { ...l, everyYears: 5 } : l)) }
     const kept = line({ id: 'line-food', label: 'Living', annualAmountReal: 18_000 })
-    expect(applyBundle(repeating, [{ kind: 'spending', op: 'replace', line: kept }])).toEqual({
+    expect(applyBundle(repeating, [{ kind: 'spending', op: 'replace', line: kept }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'line-repeat-changed', lineId: 'line-food' },
     })
     // The same repeat on both runs as kept; a repeat taken off the plan line is a change too.
-    expect(applyBundle(repeating, [{ kind: 'spending', op: 'replace', line: { ...kept, everyYears: 5 } }]).ok).toBe(true)
-    expect(applyBundle(dip, [{ kind: 'spending', op: 'replace', line: { ...kept, everyYears: 5 } }])).toMatchObject({
+    expect(applyBundle(repeating, [{ kind: 'spending', op: 'replace', line: { ...kept, everyYears: 5 } }], BALANCES_YEAR).ok).toBe(true)
+    expect(applyBundle(dip, [{ kind: 'spending', op: 'replace', line: { ...kept, everyYears: 5 } }], BALANCES_YEAR)).toMatchObject({
       ok: false,
       refusal: { kind: 'line-repeat-changed' },
     })
@@ -328,15 +331,15 @@ describe('a replaced line’s repeat and rate follow the plan line (gap 4’s U9
   it('a repeating plan line whose start has moved since the line was kept is refused by name (the stored window would shift every charge year: later and fewer, the rosy side)', () => {
     const repeating: ScenarioDraft = { ...dip, budget: dip.budget!.map((l) => (l.id === 'line-food' ? { ...l, startYear: 0, everyYears: 5 } : l)) }
     const kept = line({ id: 'line-food', label: 'Living', annualAmountReal: 18_000, startYear: 3, everyYears: 5 })
-    expect(applyBundle(repeating, [{ kind: 'spending', op: 'replace', line: kept }])).toEqual({
+    expect(applyBundle(repeating, [{ kind: 'spending', op: 'replace', line: kept }], BALANCES_YEAR)).toEqual({
       ok: false,
       refusal: { kind: 'line-start-changed', lineId: 'line-food' },
     })
     // The same start runs; a line that does not repeat keeps gap 2's stale window (no refusal over its start).
-    expect(applyBundle(repeating, [{ kind: 'spending', op: 'replace', line: { ...kept, startYear: 0 } }]).ok).toBe(true)
+    expect(applyBundle(repeating, [{ kind: 'spending', op: 'replace', line: { ...kept, startYear: 0 } }], BALANCES_YEAR).ok).toBe(true)
     const { everyYears: _r, ...flat } = kept
     const plain: ScenarioDraft = { ...dip, budget: dip.budget!.map((l) => (l.id === 'line-food' ? { ...l, startYear: 0 } : l)) }
-    expect(applyBundle(plain, [{ kind: 'spending', op: 'replace', line: flat }]).ok).toBe(true)
+    expect(applyBundle(plain, [{ kind: 'spending', op: 'replace', line: flat }], BALANCES_YEAR).ok).toBe(true)
   })
 
   it('an added line keeps its own repeat and rate as stored', () => {
@@ -360,7 +363,7 @@ describe('applyBundle never writes the plan’s draft', () => {
       { kind: 'withdrawal-order', policy: 'pre-tax-first' },
       { kind: 'claim-age', personIndex: 0, claimAge: 66 },
       { kind: 'aca-subsidy', enhanced: true },
-    ])
+    ], BALANCES_YEAR)
     expect(out.ok).toBe(true)
     expect(canonicalIdentityToken(plan)).toBe(before)
   })

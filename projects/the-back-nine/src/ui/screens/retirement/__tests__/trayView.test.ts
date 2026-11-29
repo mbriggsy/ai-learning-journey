@@ -34,6 +34,9 @@ import {
   type TrayRowView,
 } from '../trayView'
 
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
+
 /**
  * The Action Items tray's composer (plan 6, RC4, "The Action Items tray"): which rows show in which column group, the
  * compared values, the changed marks, how a typed value becomes a lever, the pending bundle's refusal by name, and
@@ -50,6 +53,7 @@ function input(draft: ScenarioDraft, over: Partial<TrayInput> = {}): TrayInput {
   const planStop = draft.people.some((p) => p.workStatus === 'working') ? draft.startCalendarYear + 5 : undefined
   return {
     draft,
+    balancesYear: BALANCES_YEAR,
     offers: railOffers(draft, planStop),
     pending: [],
     committed: [],
@@ -348,17 +352,17 @@ describe('Apply’s face', () => {
   const mix: WhatIfLeverV6 = { kind: 'mix', stockPct: 50, bondPct: 50, cashPct: 0 }
 
   it('a read-only tab has no Apply, only its words', () => {
-    expect(trayApply({ draft: retired, committed: [spend], pendingDiffers: false, current: true, readOnly: true })).toEqual({ kind: 'hidden', words: copy.workbenchRailApplyReadOnly })
+    expect(trayApply({ draft: retired, balancesYear: BALANCES_YEAR, committed: [spend], pendingDiffers: false, current: true, readOnly: true })).toEqual({ kind: 'hidden', words: copy.workbenchRailApplyReadOnly })
   })
 
   it('withheld for a stop year, the mix, or both, with each reason; waiting while the tray holds changes not yet run', () => {
-    expect(trayApply({ draft: dip, committed: [stop], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'shut', words: copy.workbenchRailApplyWithheldStop })
-    expect(trayApply({ draft: dip, committed: [mix], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'shut', words: copy.workbenchRailApplyWithheldMix })
-    expect(trayApply({ draft: dip, committed: [stop, mix], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'shut', words: copy.workbenchRailApplyWithheldBoth })
-    expect(trayApply({ draft: retired, committed: [spend], pendingDiffers: true, current: true, readOnly: false })).toEqual({ kind: 'shut', words: copy.trayApplyRefreshFirst })
-    expect(trayApply({ draft: retired, committed: [spend], pendingDiffers: false, current: false, readOnly: false })).toEqual({ kind: 'shut', words: copy.workbenchRailApplyWaiting })
-    expect(trayApply({ draft: retired, committed: [], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'shut' })
-    expect(trayApply({ draft: retired, committed: [spend], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'open' })
+    expect(trayApply({ draft: dip, balancesYear: BALANCES_YEAR, committed: [stop], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'shut', words: copy.workbenchRailApplyWithheldStop })
+    expect(trayApply({ draft: dip, balancesYear: BALANCES_YEAR, committed: [mix], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'shut', words: copy.workbenchRailApplyWithheldMix })
+    expect(trayApply({ draft: dip, balancesYear: BALANCES_YEAR, committed: [stop, mix], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'shut', words: copy.workbenchRailApplyWithheldBoth })
+    expect(trayApply({ draft: retired, balancesYear: BALANCES_YEAR, committed: [spend], pendingDiffers: true, current: true, readOnly: false })).toEqual({ kind: 'shut', words: copy.trayApplyRefreshFirst })
+    expect(trayApply({ draft: retired, balancesYear: BALANCES_YEAR, committed: [spend], pendingDiffers: false, current: false, readOnly: false })).toEqual({ kind: 'shut', words: copy.workbenchRailApplyWaiting })
+    expect(trayApply({ draft: retired, balancesYear: BALANCES_YEAR, committed: [], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'shut' })
+    expect(trayApply({ draft: retired, balancesYear: BALANCES_YEAR, committed: [spend], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'open' })
   })
 
   it('a spending what-if on a confirmed working-year cost says the cost must be confirmed again', () => {
@@ -370,7 +374,7 @@ describe('Apply’s face', () => {
             return { kind: 'spending', op: 'replace', line: { ...line, id: line.id!, annualAmountReal: line.annualAmountReal - 6_000 } }
           })()
         : { kind: 'spending', op: 'total', annualSpendingReal: (draft.annualSpendingReal ?? 0) - 6_000 }
-    expect(trayApply({ draft, committed: [lever], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'open', words: copy.workbenchRailApplyLeftOver })
+    expect(trayApply({ draft, balancesYear: BALANCES_YEAR, committed: [lever], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'open', words: copy.workbenchRailApplyLeftOver })
   })
 })
 
@@ -448,8 +452,8 @@ describe('the inherited-IRA pace (U17, KTD21)', () => {
     // The same bounds as the writer's own (`applyBundle`): what the tray lets through, the writer runs.
     const ok = paceCommit(a, 'even-to-year', 2033, ...FRESH)
     if (ok.kind !== 'lever' || ok.lever === null) throw new Error('[test setup]')
-    expect(applyBundle(inh, [ok.lever]).ok).toBe(true)
-    expect(applyBundle(inh, [{ kind: 'inherited-pace', accountId: A, pace: { kind: 'even-to-year', lastYear: 2034 } }])).toMatchObject({ ok: false, refusal: { kind: 'pace-year-outside' } })
+    expect(applyBundle(inh, [ok.lever], BALANCES_YEAR).ok).toBe(true)
+    expect(applyBundle(inh, [{ kind: 'inherited-pace', accountId: A, pace: { kind: 'even-to-year', lastYear: 2034 } }], BALANCES_YEAR)).toMatchObject({ ok: false, refusal: { kind: 'pace-year-outside' } })
   })
 
   it('on a plan opened a year after it was built, a last year already gone is refused in words before any run', () => {

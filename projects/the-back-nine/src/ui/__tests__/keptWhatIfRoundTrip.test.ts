@@ -9,6 +9,9 @@ import { deriveResultSave, persistSeedFor } from '../resultSave'
 import { applyState, refusalWords } from '../workbench/railChrome'
 import { copy } from '../copy'
 
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
+
 /**
  * Kept what-ifs across a save and a reopen (plan 6, RC5's test scenarios; insights 073 and 102): the list survives with
  * the same bytes on a plan aged by DAYS (time never passes inside a test run, so the age is written into the fixture's
@@ -65,7 +68,7 @@ describe('a plan holding kept what-ifs, saved and reopened', () => {
     const lever = back.keptWhatIfs![0]!.levers[0]!
     expect(lever.kind === 'deposits' && back.enteredAccounts.some((a) => a.id === lever.accountId)).toBe(true)
     // Pointed at, so it is judged on that account (here: its owner no longer works, said by name), never "gone".
-    const applied = applyBundle(back, KEPT[0]!.levers)
+    const applied = applyBundle(back, KEPT[0]!.levers, BALANCES_YEAR)
     expect(applied.ok ? null : applied.refusal.kind).not.toBe('account-gone')
   })
 
@@ -82,8 +85,8 @@ describe('a plan holding kept what-ifs, saved and reopened', () => {
     // The new entries took fresh ids, never the ones the kept what-ifs point at.
     expect(back.enteredAccounts.some((a) => a.id === account.id)).toBe(false)
     expect(back.budget!.some((l) => l.id === line.id)).toBe(false)
-    const deposit = applyBundle(back, back.keptWhatIfs![0]!.levers)
-    const spend = applyBundle(back, back.keptWhatIfs![1]!.levers)
+    const deposit = applyBundle(back, back.keptWhatIfs![0]!.levers, BALANCES_YEAR)
+    const spend = applyBundle(back, back.keptWhatIfs![1]!.levers, BALANCES_YEAR)
     expect(deposit.ok ? null : deposit.refusal).toEqual({ kind: 'account-gone', accountId: account.id })
     expect(spend.ok ? null : spend.refusal).toEqual({ kind: 'line-gone', lineId: line.id })
     expect(refusalWords({ kind: 'account-gone', accountId: account.id! }, back.startCalendarYear)).toBe(copy.workbenchRailRefusedAccountGone)
@@ -98,13 +101,13 @@ describe('a kept stop year (a calendar year)', () => {
 
   it('on a household that has since fully retired, says so and runs nothing', () => {
     const retired: ScenarioDraft = { ...working, people: working.people.map((p) => ({ ...p, workStatus: 'retired' as const })) as unknown as ScenarioDraft['people'] }
-    const applied = applyBundle(retired, [stop])
+    const applied = applyBundle(retired, [stop], BALANCES_YEAR)
     expect(applied.ok ? null : applied.refusal).toEqual({ kind: 'stop-year-all-retired' })
     expect(refusalWords({ kind: 'stop-year-all-retired' }, retired.startCalendarYear)).toBe(copy.workbenchRailRefusedAllRetired)
   })
 
   it('reopened in the tray, withholds Apply with its reason; without the stop year the rest can apply', () => {
-    expect(applyState(working, [stop], true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldStop })
-    expect(applyState(working, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], true).kind).toBe('open')
+    expect(applyState(working, [stop], BALANCES_YEAR, true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldStop })
+    expect(applyState(working, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], BALANCES_YEAR, true).kind).toBe('open')
   })
 })

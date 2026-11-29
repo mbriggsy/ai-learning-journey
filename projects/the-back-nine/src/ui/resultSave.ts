@@ -220,3 +220,10 @@ export function balancesYearFor(
     ? { year: balancesSaveYear(persist.scenario), enteredNow: false }
     : { year: epochDayToCalendarYear(todayEpochDay), enteredNow: true }
 }
+
+/** The year the balances on screen were entered: the handed-down frame's (`balancesYearFor`), else the draft's own reading
+ *  of the same rule (`balancesSaveYear`: its `savedAt`, else its first year). The one clock the one-time drawers, the
+ *  Profile cards and every `applyBundle` host read (the one-time what-if plan's KTD4); it lives here, beside the frame it
+ *  reads, so the Shell and the workbench never import a profile drawer module. */
+export const oneTimeSaveYear = (d: Pick<CurrentScenario, 'savedAt' | 'startCalendarYear'>, handed: BalancesYear | undefined): number =>
+  handed?.year ?? balancesSaveYear(d)

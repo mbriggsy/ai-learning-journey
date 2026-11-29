@@ -28,7 +28,7 @@ import { canonicalIdentityToken, type KeptWhatIfV6, type SavedRecommendationV3, 
 import { copy } from '../copy'
 import { recomputeAfterEdit } from '../recompute'
 import { answerKey } from './tableRun'
-import { createWhatIfSlot, whatIfRunFor, whatIfSlotView, type ReadingPair, type WhatIfSlot, type WhatIfSlotLanes, type WhatIfSlotSnapshot, type WhatIfSlotView } from './whatIfRun'
+import { createWhatIfSlot, whatIfBundleKey, whatIfRunFor, whatIfSlotView, type ReadingPair, type WhatIfSlot, type WhatIfSlotLanes, type WhatIfSlotSnapshot, type WhatIfSlotView } from './whatIfRun'
 
 /** Where the left side's working bundle came from: a new what-if, or a kept one reopened (by id). */
 export type LeftSource = { readonly kind: 'new' } | { readonly kind: 'kept'; readonly id: string }
@@ -67,25 +67,32 @@ export function useSlotRun({
   lanes,
   shown,
   tag,
+  balancesYear,
 }: {
   readonly snapshot: MemoryModelSnapshot
   readonly lanes?: WhatIfSlotLanes
   readonly shown: readonly WhatIfLeverV6[]
   readonly tag: string
+  /** The year the balances on screen are as of, asked with the bundle (`applyBundle`'s clock); the run's key reads it
+   *  through `whatIfBundleKey`. */
+  readonly balancesYear: number
 }): SlotRun {
   const [slot] = useState(() => createWhatIfSlot(lanes))
   const slotSnapshot = useSyncExternalStore(slot.subscribe, slot.getSnapshot)
-  const shownKey = canonicalIdentityToken(shown)
+  // The run's bundle key (`whatIfBundleKey`): the bundle's identity, plus the balances' year where a lever reads it, so a
+  // save that moves the year re-asks such a bundle and its old reading never shows as current.
+  const runKey = whatIfBundleKey(shown, balancesYear)
   const aKey = answerKeyOf(snapshot.answer)
   const seed = snapshot.draft.seed
   // One ask per committed answer and shown bundle. An empty bundle is the plan itself: nothing to run. A bundle put
   // back while a run for another was in flight is asked again (its key moved twice), so the slot settles on what is
   // shown (insight 159: the skip keys on "never moved", never on equal endpoints).
   useEffect(() => {
-    if (shown.length > 0) slot.ask(snapshot.answer, seed, shown)
-    // Keyed on the answer's key, the seed and the bundle's key: `snapshot.answer` and `shown` are that key's values.
-  }, [aKey, seed, shownKey, slot])
-  const view = shown.length > 0 && slotSnapshot.run.bundleKey === shownKey ? whatIfSlotView(slotSnapshot) : null
+    if (shown.length > 0) slot.ask(snapshot.answer, seed, { bundle: shown, balancesYear })
+    // Keyed on the answer's key, the seed and the run's bundle key: `snapshot.answer`, `shown` and `balancesYear` are
+    // that key's values (the year moves the key only where a lever reads it, and no other lever's run reads it).
+  }, [aKey, seed, runKey, slot])
+  const view = shown.length > 0 && slotSnapshot.run.bundleKey === runKey ? whatIfSlotView(slotSnapshot) : null
   // The newest figure this side showed under its tag (derived during render: the plan's own for an empty bundle, or the
   // reading that landed current on the slot's own key).
   const many = slotSnapshot.many
@@ -150,6 +157,7 @@ export function useWhatIf({
   lanes,
   recommendation,
   initialKept,
+  balancesYear,
 }: {
   readonly snapshot: MemoryModelSnapshot
   readonly model: MemoryModel
@@ -157,6 +165,9 @@ export function useWhatIf({
   readonly recommendation?: RailRecommendation
   /** A kept what-if to open on the left when the shell mounts (the one Keep just kept through the save ceremony). */
   readonly initialKept?: KeptWhatIfV6
+  /** The year the balances on screen are as of (the Shell's one `oneTimeSaveYear`): the slot's asks, Apply's `isCurrent`
+   *  key and its `applyBundle` calls all read it (the one-time what-if plan's KTD4). */
+  readonly balancesYear: number
 }): WhatIf {
   const [own, setOwnState] = useState<readonly WhatIfLeverV6[]>(() => initialKept?.levers ?? [])
   const [pending, setPendingState] = useState<readonly WhatIfLeverV6[]>(() => initialKept?.levers ?? [])
@@ -180,7 +191,7 @@ export function useWhatIf({
   const answerRef = useRef(snapshot.answer)
   answerRef.current = snapshot.answer
   const tag = effectiveMode === 'recommendation' ? 'recommendation' : source.kind === 'kept' ? `kept:${source.id}` : 'new'
-  const { slot, view, landed } = useSlotRun({ snapshot, ...(lanes !== undefined ? { lanes } : {}), shown, tag })
+  const { slot, view, landed } = useSlotRun({ snapshot, ...(lanes !== undefined ? { lanes } : {}), shown, tag, balancesYear })
 
   const setLever = useCallback((target: string, lever: WhatIfLeverV6 | null) => {
     const next = withLever(pendingRef.current, target, lever)
@@ -200,8 +211,8 @@ export function useWhatIf({
     // household's own mode sends exactly one ask. The mode is the one SHOWN: a recommendation pick whose record can no
     // longer run (gone stale) shows the household's own, and its Refresh asks like any other.
     const inRec = modeRef.current === 'recommendation' && recBundle !== null
-    if (same && next.length > 0 && !inRec) slot.ask(answerRef.current, model.getSnapshot().draft.seed, next)
-  }, [model, slot, recBundle])
+    if (same && next.length > 0 && !inRec) slot.ask(answerRef.current, model.getSnapshot().draft.seed, { bundle: next, balancesYear })
+  }, [model, slot, recBundle, balancesYear])
   const reset = useCallback(() => {
     ownRef.current = []
     pendingRef.current = []
@@ -224,15 +235,15 @@ export function useWhatIf({
     const bundle = inRec ? recBundle : ownRef.current
     const answer = answerRef.current
     if (answer.kind !== 'headline' && answer.kind !== 'date') return not(copy.workbenchRailApplyWaiting)
-    const state = applyState(answer.draft, bundle, isCurrent(slot.getSnapshot(), whatIfRunFor(answer, now.draft.seed, bundle).key, now.refiguring))
+    const state = applyState(answer.draft, bundle, balancesYear, isCurrent(slot.getSnapshot(), whatIfRunFor(answer, now.draft.seed, bundle, balancesYear).key, now.refiguring))
     if (state.kind === 'empty') return not(copy.workbenchRailApplyEmpty)
     if (state.kind === 'withheld') return not(state.words)
     if (state.kind === 'waiting') return not(copy.workbenchRailApplyWaiting)
     // The writers' own checks, on the draft Apply writes (insight 158): a refusal applies nothing.
-    const applied = applyBundle(now.draft, bundle)
+    const applied = applyBundle(now.draft, bundle, balancesYear)
     if (!applied.ok) return not(refusalWords(applied.refusal, now.draft.startCalendarYear))
     model.update((d) => {
-      const again = applyBundle(d, bundle)
+      const again = applyBundle(d, bundle, balancesYear)
       return again.ok ? again.draft : d
     })
     recomputeAfterEdit(model)
@@ -252,7 +263,7 @@ export function useWhatIf({
     setModeState('own')
     const done = inRec ? [copy.workbenchRailApplyDoneRec, ...(ownRef.current.length > 0 ? [copy.workbenchRailApplyOwnStays] : [])] : [copy.workbenchRailApplyDone]
     return { words: [...done, ...(state.leftOverNote !== undefined ? [state.leftOverNote] : [])].join(' '), applied: true }
-  }, [model, recBundle, slot])
+  }, [model, recBundle, slot, balancesYear])
 
   const load = useCallback((bundle: readonly WhatIfLeverV6[], next: LeftSource) => {
     ownRef.current = bundle

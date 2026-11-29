@@ -39,8 +39,8 @@ import { copy, slots } from '../../copy'
 import { tablePerson } from '../../workbench/tableRun'
 import { accountName } from '../investment/investmentView'
 import type { AccountFacet } from './drawers/accountFields'
-import { oneTimeBalancesNow, oneTimeCardFlagWords, oneTimeCardRows, oneTimeSaveYear } from './drawers/oneTimeFields'
-import type { BalancesYear } from '../../resultSave'
+import { oneTimeBalancesNow, oneTimeCardFlagWords, oneTimeCardRows } from './drawers/oneTimeFields'
+import { oneTimeSaveYear, type BalancesYear } from '../../resultSave'
 
 export type ProfileScreenId =
   | 'profile-net-worth'

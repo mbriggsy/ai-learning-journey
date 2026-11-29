@@ -15,6 +15,9 @@ import { armBundle, COMPARISON_CHARTS, comparisonView, detailsView, taxBundles, 
 import { DEFAULT_HEIR_BRACKET, strategiesView } from '../strategiesView'
 import { armFor, committed, grade, headlineAnswer, leaveMoreRec, snap } from './fixtures'
 
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
+
 /**
  * Tax → Tax Strategies → Comparison and Details (Act 6 · RC8): the two runs' bundles, U14's shared-futures check on
  * both, every chart and table named for its one future, the income tax chart's state clause, the withdrawal stacks on
@@ -63,10 +66,10 @@ describe('the two runs’ bundles', () => {
     const p = leaveMoreRec()
     const b = taxBundles(p, { ...RETIRED, drawdownPolicy: 'taxable-first' })
     for (const bundle of [b.winner, b.baseline === 'plan' ? [] : b.baseline]) {
-      const run = whatIfRunFor(answer, 1, bundle)
+      const run = whatIfRunFor(answer, 1, bundle, BALANCES_YEAR)
       expect(run.kind, 'on the plan’s own futures').toBe('run')
     }
-    expect(whatIfRunFor(answer, 2, b.winner)).toMatchObject({ kind: 'refused', refusal: { kind: 'futures-differ' } })
+    expect(whatIfRunFor(answer, 2, b.winner, BALANCES_YEAR)).toMatchObject({ kind: 'refused', refusal: { kind: 'futures-differ' } })
   })
 })
 

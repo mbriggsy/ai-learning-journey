@@ -118,6 +118,9 @@ export interface TrayView {
 export interface TrayInput {
   /** The committed answer's draft: the draft every what-if is applied to. */
   readonly draft: ScenarioDraft
+  /** The year the balances on screen are as of (the Shell's one `oneTimeSaveYear`), the clock `applyBundle` takes (the
+   *  one-time what-if plan's KTD4). */
+  readonly balancesYear: number
   readonly offers: RailOffers
   readonly pending: readonly WhatIfLeverV6[]
   readonly committed: readonly WhatIfLeverV6[]
@@ -169,7 +172,7 @@ const dollars = (v: number): string => slots.trayDollars(railMoney(v))
 const find = (bundle: readonly WhatIfLeverV6[], target: string): WhatIfLeverV6 | undefined => bundle.find((l) => leverTarget(l) === target)
 
 export function trayView(input: TrayInput): TrayView {
-  const { draft, offers, pending, committed, hidden, awaitingEmployer, anchor, crownedOffset } = input
+  const { draft, balancesYear, offers, pending, committed, hidden, awaitingEmployer, anchor, crownedOffset } = input
   const shows = (id: string) => !hidden.has(id)
   const edit: { title: string; items: TrayEditItem[] }[] = []
 
@@ -414,7 +417,7 @@ export function trayView(input: TrayInput): TrayView {
 
   const section = (id: TraySectionView['id'], title: string, rows: readonly TrayRowView[], notes: readonly string[] = []): TraySectionView[] =>
     rows.length > 0 ? [{ id, title, rows, notes }] : []
-  const applied = pending.length === 0 ? null : applyBundle(draft, pending)
+  const applied = pending.length === 0 ? null : applyBundle(draft, pending, balancesYear)
   return {
     left: [
       ...section('goals', copy.traySectionGoals, goals), ...section('savings', copy.traySectionSavings, savings, [copy.workbenchRailDepositsSpent]),
@@ -675,6 +678,8 @@ export type TrayApply =
  *  reasons; waiting for Refresh while the tray holds changes the left half has not run; waiting on the run. */
 export function trayApply(input: {
   readonly draft: ScenarioDraft
+  /** The year the balances on screen are as of, handed to `applyState` (its `applyBundle` clock). */
+  readonly balancesYear: number
   readonly committed: readonly WhatIfLeverV6[]
   readonly pendingDiffers: boolean
   readonly current: boolean
@@ -682,10 +687,10 @@ export function trayApply(input: {
 }): TrayApply {
   if (input.readOnly) return { kind: 'hidden', words: copy.workbenchRailApplyReadOnly }
   if (input.pendingDiffers) {
-    const s = applyState(input.draft, input.committed, false)
+    const s = applyState(input.draft, input.committed, input.balancesYear, false)
     return { kind: 'shut', words: s.kind === 'withheld' ? s.words : copy.trayApplyRefreshFirst }
   }
-  const s = applyState(input.draft, input.committed, input.current)
+  const s = applyState(input.draft, input.committed, input.balancesYear, input.current)
   if (s.kind === 'empty') return { kind: 'shut' }
   if (s.kind === 'withheld') return { kind: 'shut', words: s.words }
   if (s.kind === 'waiting') return { kind: 'shut', words: copy.workbenchRailApplyWaiting }

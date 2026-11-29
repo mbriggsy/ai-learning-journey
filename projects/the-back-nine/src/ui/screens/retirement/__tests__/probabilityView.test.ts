@@ -20,6 +20,9 @@ import { recommendationBundle } from '../../../workbench/railChrome'
 import { createWhatIfSlot, headlineExtras, whatIfSlotView, type WhatIfReading, type WhatIfSlotLanes, type WhatIfSlotView } from '../../../workbench/whatIfRun'
 import { landingPick, probabilityView, recommendedOffer, shareRowNotes, type HalfView, type ProbabilityInput, type ProbabilityView } from '../probabilityView'
 
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
+
 /**
  * Probability's composer (Act 6 · RC4, the plan's RC4 test scenarios that belong to the page): every honesty law of the
  * two halves, the intro, the key-metric column, the states and the Odds by stop year chart is decided here and read by
@@ -40,7 +43,7 @@ function realRun(draft: ScenarioDraft): SimulationResult {
 const RETIRED_RUN = realRun(RETIRED)
 
 function applyBundleOk(draft: ScenarioDraft, bundle: ProbabilityInput['whatIf']['bundle']): ScenarioDraft {
-  const applied = applyBundle(draft, bundle)
+  const applied = applyBundle(draft, bundle, BALANCES_YEAR)
   if (!applied.ok) throw new Error(`[test setup] refused: ${applied.refusal.kind}`)
   return applied.draft
 }
@@ -751,7 +754,7 @@ describe('The subsidy-rules health line (the register’s Tier 0 line RC10 lost)
   }
   const settled = async (bundle: ProbabilityInput['whatIf']['bundle']): Promise<WhatIfSlotView> => {
     const slot = createWhatIfSlot(engineLanes())
-    slot.ask(answer, HEALTH.seed, bundle)
+    slot.ask(answer, HEALTH.seed, { bundle: bundle, balancesYear: BALANCES_YEAR })
     for (let i = 0; i < 20; i++) await new Promise<void>((r) => setTimeout(r, 0))
     return whatIfSlotView(slot.getSnapshot())
   }

@@ -14,6 +14,9 @@ import { taxAllocationView } from '../../investment/investmentView'
 import { netWorthView } from '../../profile/profileView'
 import { cashFlowsView, leavesOf, type AccountsTable, type CashFlowsInput, type CashFlowsTab, type SummaryDrill } from '../cashFlowsView'
 
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
+
 /**
  * The inherited-IRA screens (the Act 5 plan's U13, slice 2) on the two-inherited dev seed (`?seed=inherited`): Alex's IRA
  * inherited in 2023 (a yearly minimum through 2033) and Alex's IRA inherited in 2021 (no yearly minimum, everything out
@@ -205,7 +208,7 @@ describe('U17: an inherited IRA’s pace, tried beside the plan', () => {
   it.each(OTHER_RULES)('account %i, %j: the what-if’s copy differs from the plan in that account’s pace alone, and its paired columns differ from the plan’s', (k, pace) => {
     const accountId = IDS[k]!
     const lever: WhatIfLeverV6 = { kind: 'inherited-pace', accountId, pace }
-    const applied = applyBundle(draft, [lever])
+    const applied = applyBundle(draft, [lever], BALANCES_YEAR)
     if (!applied.ok) throw new Error(applied.refusal.kind)
     expect(applied.draft.enteredAccounts.find((a) => a.id === accountId)?.inherited?.pace).toEqual(pace)
     // Put the plan's pace back on the copy and it is the plan's draft, every field: nothing else moved.

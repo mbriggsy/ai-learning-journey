@@ -37,10 +37,10 @@ import { nominalDeflator } from '@intake/priceFrame'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
-import { balancesSaveYear, oneTimeFlagged, oneTimeFlagKind, type OneTimeFlagKind } from '@store/staleness'
+import { oneTimeFlagged, oneTimeFlagKind, type OneTimeFlagKind } from '@store/staleness'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
-import type { BalancesYear } from '../../../resultSave'
+import { oneTimeSaveYear, type BalancesYear } from '../../../resultSave'
 import { tablePerson } from '../../../workbench/tableRun'
 import type { FieldErrors } from './drawerSave'
 
@@ -65,10 +65,6 @@ export function storedGiftAt(d: ScenarioDraft, index: number | 'new'): OneTimeGi
     }
   }
 }
-
-/** The year the balances on screen were entered: the handed-down frame's, else the draft's own reading of the same rule
- *  (the header). */
-export const oneTimeSaveYear = (d: ScenarioDraft, handed: BalancesYear | undefined): number => handed?.year ?? balancesSaveYear(d)
 
 /** Were the balances on screen entered this session: changed since the last save, or a plan never saved (nothing handed
  *  down). R17 then asks in the present tense and the in-year flag names no year. */

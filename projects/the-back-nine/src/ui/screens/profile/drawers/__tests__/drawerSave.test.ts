@@ -14,6 +14,9 @@ import { birthYearMoves, buildPerson, ownPersonField, personFormFrom } from '../
 import { buildSocialSecurity, ownSocialSecurityField, socialSecurityFormFrom } from '../incomeFields'
 import { buildOtherIncome, otherIncomeFormFrom } from '../otherIncomeFields'
 
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
+
 /**
  * The drawer frame's Save (Act 6 · RC13a; `drawerSave.ts`), on the real store: every check the walk's Continue runs for
  * the drawer's fields refuses here and shows under the field; a fact this edit breaks on another card refuses too
@@ -136,9 +139,9 @@ describe('a passed Save', () => {
 describe('delete', () => {
   it('an account a kept what-if changes: the what-if is then refused by name, never aimed at another account', () => {
     const lever = { kind: 'deposits', accountId: working.enteredAccounts[0]!.id!, annualContribution: 10_000 } as unknown as WhatIfLeverV6
-    expect(applyBundle(working, [lever]).ok, '[test setup] the what-if runs while the account stands').toBe(true)
+    expect(applyBundle(working, [lever], BALANCES_YEAR).ok, '[test setup] the what-if runs while the account stands').toBe(true)
     const after = deleteAccount(working, 0)
-    const applied = applyBundle(after, [lever])
+    const applied = applyBundle(after, [lever], BALANCES_YEAR)
     expect(applied.ok).toBe(false)
     if (applied.ok) return
     expect(applied.refusal).toEqual({ kind: 'account-gone', accountId: 'acct-0-401k' })

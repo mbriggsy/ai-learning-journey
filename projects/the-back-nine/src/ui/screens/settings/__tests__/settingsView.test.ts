@@ -20,6 +20,9 @@ import { formatBracketPercent } from '../../../money'
 import { DEFAULT_HEIR_BRACKET } from '../../tax/strategiesView'
 import { SETTINGS_TABS, settingsRows, settingsView, type SettingsRow, type SettingsTab } from '../settingsView'
 
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
+
 const anchorOf = (d: ScenarioDraft) => planClockAnchor(d.startCalendarYear, d.startCalendarYear)
 /** A committed reading of the same draft by default (the tray reads it); `trayDraft` null is no reading yet. */
 const rowsOf = (d: ScenarioDraft, readOnly = false, trayDraft: ScenarioDraft | null = d) => settingsRows(d, readOnly, anchorOf(d), trayDraft)
@@ -238,7 +241,7 @@ describe('the doors: each editable row opens its one home', () => {
     expect(r.lines).toEqual([copy.settingsRothPlanNoPretax])
     const offers = railOffers(stranded, undefined)
     expect(offers.roth).toEqual({ plan })
-    const tray = trayView({ draft: stranded, offers, pending: [], committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: anchorOf(stranded) })
+    const tray = trayView({ draft: stranded, balancesYear: BALANCES_YEAR, offers, pending: [], committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: anchorOf(stranded) })
     expect([...tray.left, ...tray.right].flatMap((g) => g.rows).find((x) => x.id === 'roth')?.control).toMatchObject({ kind: 'roth', plan })
   })
 
@@ -275,7 +278,7 @@ describe('the inherited-IRA pace row (U17)', () => {
     expect(r.lines).toEqual([copy.settingsPaceLine])
     expect(r.door).toEqual({ kind: 'tray', lever: 'inherited-pace', label: copy.settingsPaceDoor })
     // The door lands where the tray draws a pace row (the tray's own offers over the same draft).
-    expect(trayView({ draft: INH, offers: railOffers(INH, undefined), pending: [], committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: anchorOf(INH) }).right[0]!.rows.some((x) => x.lever === 'inherited-pace')).toBe(true)
+    expect(trayView({ draft: INH, balancesYear: BALANCES_YEAR, offers: railOffers(INH, undefined), pending: [], committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: anchorOf(INH) }).right[0]!.rows.some((x) => x.lever === 'inherited-pace')).toBe(true)
   })
 
   it('no inherited IRA, no row; no committed reading or a read-only tab, no door', () => {

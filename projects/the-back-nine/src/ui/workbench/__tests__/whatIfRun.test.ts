@@ -49,6 +49,7 @@ import type {
   Headline,
   SimulationParams,
   SimulationResult,
+  WhatIfLeverKind,
   WhatIfLeverV6,
 } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
@@ -58,12 +59,16 @@ import {
   createWhatIfSlot,
   futuresDiffer,
   planReadingFor,
+  whatIfBundleKey,
   whatIfReading,
   whatIfRunFor,
   whatIfSlotView,
   type WhatIfRun,
   type WhatIfSlotLanes,
 } from '../whatIfRun'
+
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
 
 /**
  * The what-if runner (the workbench plan's U14, KTD10 to KTD13): the request builder compiles a bundle's copy through
@@ -137,7 +142,7 @@ const planParams = (answer: ModelAnswer): SimulationParams => {
 describe('whatIfRunFor — the empty bundle is the plan itself', () => {
   it('a working household: the plan’s own candidate at the final tier, the plan’s own rows, the plan’s reading off its curve', () => {
     const answer = dated(dip, 5)
-    const run = runOf(whatIfRunFor(answer, SEED, []))
+    const run = runOf(whatIfRunFor(answer, SEED, [], BALANCES_YEAR))
     expect(run.many.params).toEqual(planParams(answer))
     expect(run.many.params.paths).toBe(DATE_SEARCH_PATHS.final)
     expect(run.many.seed).toBe(SEED)
@@ -153,7 +158,7 @@ describe('whatIfRunFor — the empty bundle is the plan itself', () => {
 
   it('an all-retired household: the spine run on its copy, the plan’s side the store’s own headline', () => {
     const answer = spine(DEV_SEEDS.retired)
-    const run = runOf(whatIfRunFor(answer, SEED, []))
+    const run = runOf(whatIfRunFor(answer, SEED, [], BALANCES_YEAR))
     expect(run.many.params).toEqual(buildSpineParams(DEV_SEEDS.retired))
     expect(run.offsetYears).toBeUndefined()
     expect(run.plan).toEqual({ kind: 'headline', headline: HEADLINE })
@@ -163,10 +168,10 @@ describe('whatIfRunFor — the empty bundle is the plan itself', () => {
 describe('whatIfRunFor — each lever kind moves only its own fields of the compiled run (the dip seed)', () => {
   const answer = dated(dip, 5)
   const plan = planParams(answer)
-  const moved = (bundle: readonly WhatIfLeverV6[]) => diffPaths(plan, runOf(whatIfRunFor(answer, SEED, bundle)).many.params).sort()
+  const moved = (bundle: readonly WhatIfLeverV6[]) => diffPaths(plan, runOf(whatIfRunFor(answer, SEED, bundle, BALANCES_YEAR)).many.params).sort()
 
   it('the stop year: exactly the plan’s own candidate at the lever’s offset (buildCandidateParams’ fields, every working member)', () => {
-    const run = runOf(whatIfRunFor(answer, SEED, [{ kind: 'stop-year', calendarYear: dip.startCalendarYear + 3 }]))
+    const run = runOf(whatIfRunFor(answer, SEED, [{ kind: 'stop-year', calendarYear: dip.startCalendarYear + 3 }], BALANCES_YEAR))
     expect(run.many.params).toEqual(buildCandidateParams(buildDateInput(dip)!, 3, DATE_SEARCH_PATHS.final))
     expect(run.offsetYears).toBe(3)
     expect(run.meta.stopYear).toBe(dip.startCalendarYear + 3)
@@ -176,12 +181,12 @@ describe('whatIfRunFor — each lever kind moves only its own fields of the comp
   })
 
   it('a stop year equal to the plan’s base offset returns the bytes of the plan’s own candidate', () => {
-    const run = runOf(whatIfRunFor(answer, SEED, [{ kind: 'stop-year', calendarYear: dip.startCalendarYear + 5 }]))
+    const run = runOf(whatIfRunFor(answer, SEED, [{ kind: 'stop-year', calendarYear: dip.startCalendarYear + 5 }], BALANCES_YEAR))
     expect(run.many.params).toEqual(plan)
   })
 
   it('the window: 0 and the top run; −1 and the top plus 1 are refused by name before any run', () => {
-    const at = (offset: number) => whatIfRunFor(answer, SEED, [{ kind: 'stop-year', calendarYear: dip.startCalendarYear + offset }])
+    const at = (offset: number) => whatIfRunFor(answer, SEED, [{ kind: 'stop-year', calendarYear: dip.startCalendarYear + offset }], BALANCES_YEAR)
     expect(runOf(at(0)).offsetYears).toBe(0)
     expect(runOf(at(DATE_OFFSET_WINDOW_TOP)).offsetYears).toBe(DATE_OFFSET_WINDOW_TOP)
     expect(at(-1)).toMatchObject({ kind: 'refused', refusal: { kind: 'stop-year-outside-window', offsetYears: -1 } })
@@ -207,7 +212,7 @@ describe('whatIfRunFor — each lever kind moves only its own fields of the comp
     const wide = dated(DEV_SEEDS.tablewidest, 6)
     const paths = diffPaths(
       planParams(wide),
-      runOf(whatIfRunFor(wide, SEED, [{ kind: 'deposits', accountId: 'acct-1-hsa', annualContribution: 4_000, hsaEmployerAnnual: 600 }])).many
+      runOf(whatIfRunFor(wide, SEED, [{ kind: 'deposits', accountId: 'acct-1-hsa', annualContribution: 4_000, hsaEmployerAnnual: 600 }], BALANCES_YEAR)).many
         .params,
     ).sort()
     expect(paths).toEqual(['overlay.accumulation.contributionsByPerson.1.hsa', 'overlay.accumulation.employerHsaByPerson.1'])
@@ -236,13 +241,13 @@ describe('whatIfRunFor — each lever kind moves only its own fields of the comp
   it('the one-figure total moves only the total, on a household with no budget', () => {
     const noBudget = dated(DEV_SEEDS.date, 4)
     const base = planParams(noBudget)
-    const run = runOf(whatIfRunFor(noBudget, SEED, [{ kind: 'spending', op: 'total', annualSpendingReal: 70_000 }]))
+    const run = runOf(whatIfRunFor(noBudget, SEED, [{ kind: 'spending', op: 'total', annualSpendingReal: 70_000 }], BALANCES_YEAR))
     expect(diffPaths(base, run.many.params)).toEqual(['annualSpendingReal'])
   })
 
   it('a retired household runs through its spine: a lever moves only its own field of the spine run', () => {
     const answer = spine(DEV_SEEDS.retired)
-    const run = runOf(whatIfRunFor(answer, SEED, [{ kind: 'withdrawal-order', policy: 'taxable-first' }]))
+    const run = runOf(whatIfRunFor(answer, SEED, [{ kind: 'withdrawal-order', policy: 'taxable-first' }], BALANCES_YEAR))
     expect(diffPaths(buildSpineParams(DEV_SEEDS.retired), run.many.params)).toEqual(['drawdownPolicy'])
     expect(run.plan).toEqual({ kind: 'headline', headline: HEADLINE })
   })
@@ -260,22 +265,22 @@ describe('whatIfRunFor — the shared futures (KTD11) and the seed', () => {
 
   it('a working household’s what-if and the plan’s reading share futures: the final tier, the plan’s seed', () => {
     const answer = dated(dip, 5)
-    const run = runOf(whatIfRunFor(answer, SEED, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }]))
+    const run = runOf(whatIfRunFor(answer, SEED, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], BALANCES_YEAR))
     expect(run.many.params.paths).toBe(DATE_SEARCH_PATHS.final)
     expect(futuresDiffer(planParams(answer), SEED, run.many.params, run.many.seed)).toBeNull()
   })
 
   it('a live seed that is not the one the committed answer ran on is refused by name before any request', () => {
-    expect(whatIfRunFor(dated(dip, 5), SEED + 1, [])).toMatchObject({ kind: 'refused', refusal: { kind: 'futures-differ', field: 'seed' } })
+    expect(whatIfRunFor(dated(dip, 5), SEED + 1, [], BALANCES_YEAR)).toMatchObject({ kind: 'refused', refusal: { kind: 'futures-differ', field: 'seed' } })
   })
 
   it('on a draft with no seed until its first run, the what-if’s runs carry the live draft’s seed', () => {
     const { seed: _seed, ...seedless } = dip
     const answer = dated(seedless as ScenarioDraft, 5)
-    const run = runOf(whatIfRunFor(answer, SEED, [{ kind: 'aca-subsidy', enhanced: true }]))
+    const run = runOf(whatIfRunFor(answer, SEED, [{ kind: 'aca-subsidy', enhanced: true }], BALANCES_YEAR))
     expect(run.many.seed).toBe(SEED)
     // No live seed at all: a calm refusal, never a guessed seed.
-    expect(whatIfRunFor(answer, undefined, [])).toMatchObject({ kind: 'refused', refusal: { kind: 'no-seed' } })
+    expect(whatIfRunFor(answer, undefined, [], BALANCES_YEAR)).toMatchObject({ kind: 'refused', refusal: { kind: 'no-seed' } })
   })
 })
 
@@ -284,7 +289,7 @@ describe('whatIfRunFor — the spending track is a read', () => {
   const answer = dated(mixed, 7, 'floor')
 
   it('on the floor-dated seed both readings come from the floor pass and both row runs carry ledgerTrack floor', () => {
-    const run = runOf(whatIfRunFor(answer, SEED, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }]))
+    const run = runOf(whatIfRunFor(answer, SEED, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], BALANCES_YEAR))
     expect(run.track).toBe('floor')
     const outcome = (answer as Extract<ModelAnswer, { kind: 'date' }>).outcome as Extract<DateSearchOutcome, { kind: 'dates' }>
     // The plan's reading carries the pass it reads (one source: the table base), so every caption of it can say so.
@@ -312,7 +317,7 @@ describe('whatIfRunFor — the spending track is a read', () => {
 
   it('a what-if that drops the budget there is refused by name', () => {
     const removeAll = mixed.budget!.map((l): WhatIfLeverV6 => ({ kind: 'spending', op: 'remove', lineId: l.id! }))
-    expect(whatIfRunFor(answer, SEED, removeAll)).toMatchObject({ kind: 'refused', refusal: { kind: 'budget-dropped' } })
+    expect(whatIfRunFor(answer, SEED, removeAll, BALANCES_YEAR)).toMatchObject({ kind: 'refused', refusal: { kind: 'budget-dropped' } })
   })
 })
 
@@ -326,11 +331,11 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
     const food = saved.budget!.find((l) => l.id === 'line-food')!
     const bundle: WhatIfLeverV6[] = [{ kind: 'spending', op: 'replace', line: { ...food, id: 'line-food', annualAmountReal: 12_000 } }]
     // Non-vacuity: re-judged on the copy, the moved quote stales W and drops the credit.
-    const copy = applyBundle(saved, bundle)
+    const copy = applyBundle(saved, bundle, BALANCES_YEAR)
     if (!copy.ok) throw new Error('[test setup] refused')
     expect(carriedWorkingYearLeftOver(copy.draft), '[test setup] a re-judgment would drop it').toBeUndefined()
     const answer = dated(saved, 5)
-    const run = runOf(whatIfRunFor(answer, SEED, bundle))
+    const run = runOf(whatIfRunFor(answer, SEED, bundle, BALANCES_YEAR))
     expect(run.many.params.overlay?.accumulation?.workingYearLeftOverSavedReal).toBe(carried)
     expect(run.meta.leftOverSaved).toBe(carried)
     // Field by field against the copy built with the plan's figure: only the budget fields moved from the plan.
@@ -357,10 +362,10 @@ describe('whatIfRunFor — a spending line rides the stop, as the plan’s own l
     // The plan holding that same line, as a plan line.
     const holding: ScenarioDraft = { ...dip, budget: [...dip.budget!, extra] }
     for (const offset of [2, 5, 8]) {
-      const leverRun = runOf(whatIfRunFor(dated(dip, offset), SEED, [lever]))
-      const planRun = runOf(whatIfRunFor(dated(holding, offset), SEED, []))
+      const leverRun = runOf(whatIfRunFor(dated(dip, offset), SEED, [lever], BALANCES_YEAR))
+      const planRun = runOf(whatIfRunFor(dated(holding, offset), SEED, [], BALANCES_YEAR))
       expect(leverRun.many.params.budget).toEqual(planRun.many.params.budget)
-      const stopped = runOf(whatIfRunFor(dated(dip, 5), SEED, [lever, { kind: 'stop-year', calendarYear: dip.startCalendarYear + offset }]))
+      const stopped = runOf(whatIfRunFor(dated(dip, 5), SEED, [lever, { kind: 'stop-year', calendarYear: dip.startCalendarYear + offset }], BALANCES_YEAR))
       expect(stopped.many.params.budget).toEqual(planRun.many.params.budget)
     }
   })
@@ -372,21 +377,40 @@ describe('whatIfRunFor — keys and waiting states', () => {
     const x: WhatIfLeverV6 = { kind: 'withdrawal-order', policy: 'pre-tax-first' }
     const y: WhatIfLeverV6 = { kind: 'aca-subsidy', enhanced: true }
     const keys = [
-      whatIfRunFor(answer, SEED, [x, y]).key,
-      whatIfRunFor(answer, SEED, [x]).key, // "back to the plan" on y
-      whatIfRunFor(answer, SEED, []).key, // the empty bundle
-      whatIfRunFor(answer, SEED, [x, { kind: 'stop-year', calendarYear: 1900 }]).key, // a refusal
-      whatIfRunFor(dated(dip, 5, 'lifestyle', 'k2'), SEED, [x]).key, // a new answer
+      whatIfRunFor(answer, SEED, [x, y], BALANCES_YEAR).key,
+      whatIfRunFor(answer, SEED, [x], BALANCES_YEAR).key, // "back to the plan" on y
+      whatIfRunFor(answer, SEED, [], BALANCES_YEAR).key, // the empty bundle
+      whatIfRunFor(answer, SEED, [x, { kind: 'stop-year', calendarYear: 1900 }], BALANCES_YEAR).key, // a refusal
+      whatIfRunFor(dated(dip, 5, 'lifestyle', 'k2'), SEED, [x], BALANCES_YEAR).key, // a new answer
     ]
     expect(new Set(keys).size).toBe(keys.length)
-    expect(whatIfRunFor(answer, SEED, [x]).key).toBe(whatIfRunFor(answer, SEED, [x]).key)
+    expect(whatIfRunFor(answer, SEED, [x], BALANCES_YEAR).key).toBe(whatIfRunFor(answer, SEED, [x], BALANCES_YEAR).key)
+  })
+
+  it('the bundle key: a bundle of any existing kind keys exactly as its identity token, whatever the balances’ year', () => {
+    // One lever of every kind (exhaustive: a kind added later fails to compile here until it has a sample).
+    const sample: { readonly [K in WhatIfLeverKind]: Extract<WhatIfLeverV6, { readonly kind: K }> } = {
+      'stop-year': { kind: 'stop-year', calendarYear: dip.startCalendarYear + 3 },
+      spending: { kind: 'spending', op: 'total', annualSpendingReal: 70_000 },
+      deposits: { kind: 'deposits', accountId: 'acct-0-401k', annualContribution: 1_000 },
+      mix: { kind: 'mix', stockPct: 50, bondPct: 50, cashPct: 0 },
+      roth: { kind: 'roth', conversion: { kind: 'none' } },
+      'withdrawal-order': { kind: 'withdrawal-order', policy: 'pre-tax-first' },
+      'claim-age': { kind: 'claim-age', personIndex: 0, claimAge: 70 },
+      'aca-subsidy': { kind: 'aca-subsidy', enhanced: true },
+      'inherited-pace': { kind: 'inherited-pace', accountId: 'acct-inherited', pace: { kind: 'even' } },
+    }
+    const bundles: (readonly WhatIfLeverV6[])[] = [[], ...Object.values(sample).map((l) => [l]), Object.values(sample)]
+    for (const bundle of bundles) {
+      for (const year of [2026, 2027]) expect(whatIfBundleKey(bundle, year)).toBe(canonicalIdentityToken(bundle))
+    }
   })
 
   it('no final answer waits; an error answer and an incomplete one say so', () => {
-    expect(whatIfRunFor({ ...(dated(dip, 5) as object), tier: 'provisional' } as ModelAnswer, SEED, []).kind).toBe('waiting')
-    expect(whatIfRunFor({ kind: 'pending' }, SEED, []).kind).toBe('waiting')
-    expect(whatIfRunFor({ kind: 'compute-error', reason: 'x' }, SEED, []).kind).toBe('answer-error')
-    expect(whatIfRunFor({ kind: 'inputs-incomplete' }, SEED, [])).toMatchObject({ kind: 'withheld', reason: 'no-run' })
+    expect(whatIfRunFor({ ...(dated(dip, 5) as object), tier: 'provisional' } as ModelAnswer, SEED, [], BALANCES_YEAR).kind).toBe('waiting')
+    expect(whatIfRunFor({ kind: 'pending' }, SEED, [], BALANCES_YEAR).kind).toBe('waiting')
+    expect(whatIfRunFor({ kind: 'compute-error', reason: 'x' }, SEED, [], BALANCES_YEAR).kind).toBe('answer-error')
+    expect(whatIfRunFor({ kind: 'inputs-incomplete' }, SEED, [], BALANCES_YEAR)).toMatchObject({ kind: 'withheld', reason: 'no-run' })
   })
 })
 
@@ -451,21 +475,21 @@ describe('createWhatIfSlot — the one-key rule (insights 094 and 159)', () => {
   it('a result renders on its key, paired with the plan’s reading from the same answer', async () => {
     const { lanes, settleAll } = controlledLanes()
     const slot = createWhatIfSlot(lanes)
-    slot.ask(answer, SEED, [mix(40)])
+    slot.ask(answer, SEED, { bundle: [mix(40)], balancesYear: BALANCES_YEAR })
     expect(manyOf(whatIfSlotView(slot.getSnapshot()))).toEqual({ kind: 'loading' })
     await settleAll()
     const many = manyOf(whatIfSlotView(slot.getSnapshot()))
     if (many.kind !== 'ready') throw new Error(`[test] ${many.kind}`)
     expect(many.updating).toBe(false)
     expect(many.value.whatIf).toEqual({ kind: 'offset', reading: offsetReading({ offsetYears: 5, survivalFraction: 0.4 }, DATE_SEARCH_PATHS.final), track: 'full' })
-    expect(many.value.plan).toEqual(runOf(whatIfRunFor(answer, SEED, [])).plan)
+    expect(many.value.plan).toEqual(runOf(whatIfRunFor(answer, SEED, [], BALANCES_YEAR)).plan)
   })
 
   it('a refusal drops a late result from an earlier key', async () => {
     const { lanes, settleAll } = controlledLanes()
     const slot = createWhatIfSlot(lanes)
-    slot.ask(answer, SEED, [mix(40)])
-    slot.ask(answer, SEED, [mix(40), { kind: 'stop-year', calendarYear: 1900 }])
+    slot.ask(answer, SEED, { bundle: [mix(40)], balancesYear: BALANCES_YEAR })
+    slot.ask(answer, SEED, { bundle: [mix(40), { kind: 'stop-year', calendarYear: 1900 }], balancesYear: BALANCES_YEAR })
     await settleAll() // the earlier run lands after the refusal
     expect(whatIfSlotView(slot.getSnapshot())).toMatchObject({ kind: 'refused', refusal: { kind: 'stop-year-outside-window' } })
   })
@@ -473,24 +497,24 @@ describe('createWhatIfSlot — the one-key rule (insights 094 and 159)', () => {
   it('the empty bundle moves the key: an earlier bundle’s result, landed or late, never shows under it', async () => {
     const { lanes, settleAll } = controlledLanes()
     const slot = createWhatIfSlot(lanes)
-    slot.ask(answer, SEED, [mix(40)])
+    slot.ask(answer, SEED, { bundle: [mix(40)], balancesYear: BALANCES_YEAR })
     await settleAll() // landed and shown
     expect(manyOf(whatIfSlotView(slot.getSnapshot()))).toMatchObject({ kind: 'ready', updating: false })
-    slot.ask(answer, SEED, []) // the empty bundle: its own key, its own requests
+    slot.ask(answer, SEED, { bundle: [], balancesYear: BALANCES_YEAR }) // the empty bundle: its own key, its own requests
     expect(manyOf(whatIfSlotView(slot.getSnapshot()))).toEqual({ kind: 'loading' })
     await settleAll()
     const many = manyOf(whatIfSlotView(slot.getSnapshot()))
     if (many.kind !== 'ready' || many.value.whatIf.kind !== 'offset') throw new Error(`[test] ${many.kind}`)
-    expect(many.value.whatIf.reading.survivalFraction).toBe(runOf(whatIfRunFor(answer, SEED, [])).many.params.stockWeight)
+    expect(many.value.whatIf.reading.survivalFraction).toBe(runOf(whatIfRunFor(answer, SEED, [], BALANCES_YEAR)).many.params.stockWeight)
   })
 
   it('“back to the plan” on one lever moves the key: the two-lever result never shows under the one-lever bundle', async () => {
     const { lanes, settleAll } = controlledLanes()
     const slot = createWhatIfSlot(lanes)
     const regime: WhatIfLeverV6 = { kind: 'aca-subsidy', enhanced: true }
-    slot.ask(answer, SEED, [mix(40), regime])
+    slot.ask(answer, SEED, { bundle: [mix(40), regime], balancesYear: BALANCES_YEAR })
     await settleAll()
-    slot.ask(answer, SEED, [mix(40)]) // back to the plan on the regime
+    slot.ask(answer, SEED, { bundle: [mix(40)], balancesYear: BALANCES_YEAR }) // back to the plan on the regime
     expect(manyOf(whatIfSlotView(slot.getSnapshot()))).toEqual({ kind: 'loading' })
     await settleAll()
     const snap = slot.getSnapshot()
@@ -501,16 +525,16 @@ describe('createWhatIfSlot — the one-key rule (insights 094 and 159)', () => {
     const { lanes, sent, settleAll } = controlledLanes()
     const slot = createWhatIfSlot(lanes)
     const regime: WhatIfLeverV6 = { kind: 'aca-subsidy', enhanced: true }
-    slot.ask(answer, SEED, [mix(40), regime]) // in flight
-    slot.ask(answer, SEED, [mix(40)]) // the regime pulled: queued behind the in-flight run
-    slot.ask(answer, SEED, [mix(40), regime]) // put back while the pulled run is still queued
+    slot.ask(answer, SEED, { bundle: [mix(40), regime], balancesYear: BALANCES_YEAR }) // in flight
+    slot.ask(answer, SEED, { bundle: [mix(40)], balancesYear: BALANCES_YEAR }) // the regime pulled: queued behind the in-flight run
+    slot.ask(answer, SEED, { bundle: [mix(40), regime], balancesYear: BALANCES_YEAR }) // put back while the pulled run is still queued
     await settleAll()
     await settleAll()
     // The pulled bundle's run never reached the engine: the put-back request superseded it on the lane.
-    const pulledMany = runOf(whatIfRunFor(answer, SEED, [mix(40)])).many
+    const pulledMany = runOf(whatIfRunFor(answer, SEED, [mix(40)], BALANCES_YEAR)).many
     expect(sent.some((r) => canonicalIdentityToken(r) === canonicalIdentityToken(pulledMany))).toBe(false)
     const snap = slot.getSnapshot()
-    expect(snap.run.kind === 'run' && snap.many?.key).toBe(runOf(whatIfRunFor(answer, SEED, [mix(40), regime])).key)
+    expect(snap.run.kind === 'run' && snap.many?.key).toBe(runOf(whatIfRunFor(answer, SEED, [mix(40), regime], BALANCES_YEAR)).key)
     const many = manyOf(whatIfSlotView(snap))
     if (many.kind !== 'ready') throw new Error(`[test] ${many.kind}`)
     expect(many.updating).toBe(false)
@@ -521,17 +545,17 @@ describe('createWhatIfSlot — the one-key rule (insights 094 and 159)', () => {
   it('a stale resolve is held: an older answer’s result never renders as current, only marked as updating for the same bundle', async () => {
     const { lanes, settleAll } = controlledLanes()
     const slot = createWhatIfSlot(lanes)
-    slot.ask(answer, SEED, [mix(40)])
+    slot.ask(answer, SEED, { bundle: [mix(40)], balancesYear: BALANCES_YEAR })
     // A newer answer is being worked out (provisional): no request, the older run still in flight.
-    slot.ask({ ...(dated(dip, 5, 'lifestyle', 'k2') as object), tier: 'provisional' } as ModelAnswer, SEED, [mix(40)])
+    slot.ask({ ...(dated(dip, 5, 'lifestyle', 'k2') as object), tier: 'provisional' } as ModelAnswer, SEED, { bundle: [mix(40)], balancesYear: BALANCES_YEAR })
     await settleAll()
     const held = manyOf(whatIfSlotView(slot.getSnapshot()))
     expect(held).toMatchObject({ kind: 'ready', updating: true, answerKey: 'date:final:k1' })
     // Under another bundle the older result does not render at all.
-    slot.ask({ ...(dated(dip, 5, 'lifestyle', 'k2') as object), tier: 'provisional' } as ModelAnswer, SEED, [mix(60)])
+    slot.ask({ ...(dated(dip, 5, 'lifestyle', 'k2') as object), tier: 'provisional' } as ModelAnswer, SEED, { bundle: [mix(60)], balancesYear: BALANCES_YEAR })
     expect(manyOf(whatIfSlotView(slot.getSnapshot()))).toEqual({ kind: 'loading' })
     // The newer answer's own run lands as current.
-    slot.ask(dated(dip, 5, 'lifestyle', 'k2'), SEED, [mix(40)])
+    slot.ask(dated(dip, 5, 'lifestyle', 'k2'), SEED, { bundle: [mix(40)], balancesYear: BALANCES_YEAR })
     await settleAll()
     expect(manyOf(whatIfSlotView(slot.getSnapshot()))).toMatchObject({ kind: 'ready', updating: false, answerKey: 'date:final:k2' })
   })
@@ -539,20 +563,20 @@ describe('createWhatIfSlot — the one-key rule (insights 094 and 159)', () => {
   it('every ask with a runnable state sends its requests, even when the bundle is what is shown', async () => {
     const { lanes, calls, settleAll } = controlledLanes()
     const slot = createWhatIfSlot(lanes)
-    slot.ask(answer, SEED, [mix(40)])
+    slot.ask(answer, SEED, { bundle: [mix(40)], balancesYear: BALANCES_YEAR })
     await settleAll()
-    slot.ask(answer, SEED, [mix(40)])
+    slot.ask(answer, SEED, { bundle: [mix(40)], balancesYear: BALANCES_YEAR })
     expect(calls.length).toBe(3)
   })
 
   it('a same-bundle retry of a failed run shows the run working, never the failure it retries, until it lands', async () => {
     const { lanes, calls, settleAll } = controlledLanes()
     const slot = createWhatIfSlot(lanes)
-    slot.ask(answer, SEED, [mix(40)])
+    slot.ask(answer, SEED, { bundle: [mix(40)], balancesYear: BALANCES_YEAR })
     for (const c of calls.splice(0)) c.d.resolve({ ok: false, reason: 'stub' })
     await flush()
     expect(manyOf(whatIfSlotView(slot.getSnapshot()))).toEqual({ kind: 'error' })
-    slot.ask(answer, SEED, [mix(40)]) // the same key again: Refresh over the error
+    slot.ask(answer, SEED, { bundle: [mix(40)], balancesYear: BALANCES_YEAR }) // the same key again: Refresh over the error
     expect(manyOf(whatIfSlotView(slot.getSnapshot()))).toEqual({ kind: 'loading' })
     await settleAll()
     expect(manyOf(whatIfSlotView(slot.getSnapshot()))).toMatchObject({ kind: 'ready', updating: false })
@@ -567,7 +591,7 @@ describe('createWhatIfSlot — its lanes call only engine.run, and a reset reach
   it('no bundle starts a solve, a date search, a reset or an epoch move', async () => {
     h.run.mockResolvedValue({ kind: 'calm-error', reason: 'stub' })
     const slot = createWhatIfSlot()
-    slot.ask(dated(dip, 5), SEED, [{ kind: 'stop-year', calendarYear: dip.startCalendarYear + 2 }, { kind: 'mix', stockPct: 50, bondPct: 50, cashPct: 0 }])
+    slot.ask(dated(dip, 5), SEED, { bundle: [{ kind: 'stop-year', calendarYear: dip.startCalendarYear + 2 }, { kind: 'mix', stockPct: 50, bondPct: 50, cashPct: 0 }], balancesYear: BALANCES_YEAR })
     await flush()
     await flush()
     expect(h.run).toHaveBeenCalledTimes(3)
@@ -590,7 +614,7 @@ describe('createWhatIfSlot — its lanes call only engine.run, and a reset reach
       steady: (await import('@store/runLanes')).engineRunLane(),
       rough: (await import('@store/runLanes')).engineRunLane(),
     })
-    slot.ask(dated(dip, 5), SEED, [])
+    slot.ask(dated(dip, 5), SEED, { bundle: [], balancesYear: BALANCES_YEAR })
     for (let i = 0; i < 5; i++) await flush()
     // The many lane's first call was killed by the reset and re-sent: four calls in all, and its part is the second
     // call's own answer (here a calm error from the stub), never the reset.
@@ -609,23 +633,23 @@ describe('the health line’s plan side (asked only where the bundle tries the s
   })
 
   it('a bundle that leaves the rules alone carries no plan side, on either route', () => {
-    expect(runOf(whatIfRunFor(dated(dip, 5), SEED, [MIX])).health).toBeUndefined()
-    expect(runOf(whatIfRunFor(spine(DEV_SEEDS.retired), SEED, [MIX])).health).toBeUndefined()
+    expect(runOf(whatIfRunFor(dated(dip, 5), SEED, [MIX], BALANCES_YEAR)).health).toBeUndefined()
+    expect(runOf(whatIfRunFor(spine(DEV_SEEDS.retired), SEED, [MIX], BALANCES_YEAR)).health).toBeUndefined()
   })
 
   it('working: the plan’s own candidate at its base offset on the plan’s seed, the empty bundle’s own compile', () => {
     const answer = dated(dip, 5)
-    const run = runOf(whatIfRunFor(answer, SEED, [ACA, { kind: 'stop-year', calendarYear: dip.startCalendarYear + 7 }]))
+    const run = runOf(whatIfRunFor(answer, SEED, [ACA, { kind: 'stop-year', calendarYear: dip.startCalendarYear + 7 }], BALANCES_YEAR))
     expect(run.health).toEqual({ kind: 'run', planRun: { params: planParams(answer), seed: SEED } })
-    expect(run.health?.kind === 'run' && run.health.planRun.params).toEqual(runOf(whatIfRunFor(answer, SEED, [])).many.params)
+    expect(run.health?.kind === 'run' && run.health.planRun.params).toEqual(runOf(whatIfRunFor(answer, SEED, [], BALANCES_YEAR)).many.params)
   })
 
   it('all retired: the committed run’s own figure, the median of each future’s total, with no run', () => {
     const totals = [100, 400, 200, 300, 900]
     const answer = { ...spine(DEV_SEEDS.retired), result: { headline: HEADLINE, seed: SEED, distribution: { taxAware: taxAwareOf(totals) } } } as unknown as ModelAnswer
-    expect(runOf(whatIfRunFor(answer, SEED, [ACA])).health).toEqual({ kind: 'known', plan: 300 })
+    expect(runOf(whatIfRunFor(answer, SEED, [ACA], BALANCES_YEAR)).health).toEqual({ kind: 'known', plan: 300 })
     // A committed run with no tax surfaces has no figure: undefined, never a guess.
-    expect(runOf(whatIfRunFor(spine(DEV_SEEDS.retired), SEED, [ACA])).health).toEqual({ kind: 'known', plan: undefined })
+    expect(runOf(whatIfRunFor(spine(DEV_SEEDS.retired), SEED, [ACA], BALANCES_YEAR)).health).toEqual({ kind: 'known', plan: undefined })
   })
 
   /** Four lanes whose results carry a tax surface: the plan run's totals centre on 500, every other run's on 300. */
@@ -659,7 +683,7 @@ describe('the health line’s plan side (asked only where the bundle tries the s
     const answer = dated(dip, 5)
     const { lanes, calls, settle } = healthLanes()
     const slot = createWhatIfSlot(lanes)
-    slot.ask(answer, SEED, [ACA])
+    slot.ask(answer, SEED, { bundle: [ACA], balancesYear: BALANCES_YEAR })
     const planCall = calls.find((c) => c.lane === 'plan')
     expect(planCall?.req).toEqual({ params: planParams(answer), seed: SEED })
     await settle((l) => l === 'many')
@@ -675,12 +699,12 @@ describe('the health line’s plan side (asked only where the bundle tries the s
     const answer = { ...spine(DEV_SEEDS.retired), result: { headline: HEADLINE, seed: SEED, distribution: { taxAware: taxAwareOf(totals) } } } as unknown as ModelAnswer
     const { lanes, calls } = healthLanes()
     const slot = createWhatIfSlot(lanes)
-    slot.ask(answer, SEED, [ACA])
+    slot.ask(answer, SEED, { bundle: [ACA], balancesYear: BALANCES_YEAR })
     expect(calls.map((c) => c.lane).sort()).toEqual(['many', 'rough', 'steady'])
     expect(shown(slot).planHealth).toMatchObject({ kind: 'ready', value: 200, updating: false })
     const three = healthLanes(false)
     const bare = createWhatIfSlot(three.lanes)
-    bare.ask(dated(dip, 5), SEED, [ACA])
+    bare.ask(dated(dip, 5), SEED, { bundle: [ACA], balancesYear: BALANCES_YEAR })
     expect(three.calls.map((c) => c.lane).sort()).toEqual(['many', 'rough', 'steady'])
     expect(shown(bare).planHealth).toEqual({ kind: 'loading' })
   })

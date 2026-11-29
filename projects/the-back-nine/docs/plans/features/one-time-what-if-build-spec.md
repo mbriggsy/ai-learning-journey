@@ -300,7 +300,7 @@ Every move also stays inside the plan's years (R10), and a move to an item's own
 - **Test scenarios.**
   - The helper: a bundle of any existing kind keys exactly as `canonicalIdentityToken(bundle)` under balances' years 2026 and 2027 (`whatIfRun.test.ts`).
 - **Verification.** `pnpm typecheck` and `pnpm lint` green; the touched test files green, unchanged in what they assert beyond the helper's one test.
-- **As built.** _(empty until built)_
+- **As built (b9-8, 2026-11-29).** `applyBundle(draft, bundle, _balancesYear)`, required, read by no arm yet; `stress.ts` calls `withEnhancedSubsidies(draft, false)` directly (the same draft; its dead refusal branch gone). `oneTimeSaveYear` lives in `src/ui/resultSave.ts`, its draft widened to `Pick<CurrentScenario, 'savedAt' | 'startCalendarYear'>`. The helper is `whatIfBundleKey(bundle, balancesYear)` in `src/ui/workbench/whatIfRun.ts` over an exhaustive `READS_BALANCES_YEAR` table (every kind `false`); a what-if slot asks with `WhatIfAsk { bundle, balancesYear }`. The Shell resolves `balancesAsOf = oneTimeSaveYear(draft, balancesYear)` once and hands it to `useWhatIf`, the seven other `useSlotRun` hosts, the plan-meta `whatIfRunFor` (its memo depends on it) and the tray; `cfShares` and `shownKey` stay plain identity. `ActionItemsTray.test.tsx` needed no edit (it renders through the Shell). 14 test files take a named `BALANCES_YEAR = 2026`; the one new test keys a sample bundle of every kind, the empty bundle and the all-kinds bundle as `canonicalIdentityToken` under 2026 and 2027. typecheck 0, lint 0, 17 touched files 481/481; no doc cites a moved file by line.
 
 ### U7. Groundwork that changes no saved shape: the list writer and the id rule
 

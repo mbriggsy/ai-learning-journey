@@ -17,6 +17,9 @@ import { buildLiving, livingFormFrom, ownLivingField } from '../expensesFields'
 import { buildWorkingCost, ownWorkingCostField, workingCostFormFrom, workingCostTouches, applyWrite } from '../workingCostFields'
 import { writeEnteredWorkingYearCost } from '@intake/workingYearQuote'
 
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
+
 /**
  * Expenses' and Goals' Saves (Act 6 · RC13b), on the real store: the worksheet's refusals and its delete, the survivor's
  * share, and the Pre-retirement living expenses drawer as the W step's one home after the walk (its gate, its period, its
@@ -28,7 +31,7 @@ afterEach(cleanup)
 describe('the budget worksheet', () => {
   it('deleting a budget line a kept what-if names: Save passes, and the what-if then refuses by name, never aimed at another line', () => {
     const lever = FULL.keptWhatIfs![0]!.levers.find((l) => l.kind === 'spending')!
-    expect(applyBundle(GOVERNED, [lever]).ok, '[test setup] the what-if runs while the line stands').toBe(true)
+    expect(applyBundle(GOVERNED, [lever], BALANCES_YEAR).ok, '[test setup] the what-if runs while the line stands').toBe(true)
     const { model, recompute } = profileStore(GOVERNED)
     const seed = livingFormFrom(GOVERNED)
     const res = saveEdit(model, (d) => buildLiving(d, seed, { ...seed, lines: seed.lines.filter((l) => l.id !== 'line-travel') }), ownLivingField)
@@ -36,7 +39,7 @@ describe('the budget worksheet', () => {
     expect(recompute).toHaveBeenCalledTimes(1)
     const after = model.getSnapshot().draft
     expect(after.budget?.map((l) => l.id)).toEqual(['line-housing', 'line-food'])
-    const applied = applyBundle(after, [lever])
+    const applied = applyBundle(after, [lever], BALANCES_YEAR)
     expect(applied.ok).toBe(false)
     if (applied.ok) return
     expect(applied.refusal).toEqual({ kind: 'line-gone', lineId: 'line-travel' })
@@ -181,7 +184,7 @@ describe('the Living drawer’s 12× check after setup keys on the plan at open'
     const seed = livingFormFrom(governed)
     expect(saveEdit(escape.model, (d) => buildLiving(d, seed, { ...seed, lines: [] }), ownLivingField).saved).toBe(true)
     const escaped = escape.model.getSnapshot().draft
-    const totalled = applyBundle(DEV_SEEDS.retired, [{ kind: 'spending', op: 'total', annualSpendingReal: 120_000 }])
+    const totalled = applyBundle(DEV_SEEDS.retired, [{ kind: 'spending', op: 'total', annualSpendingReal: 120_000 }], BALANCES_YEAR)
     expect(totalled.ok, '[test setup] the tray’s total applies').toBe(true)
     if (!totalled.ok) return
     for (const start of [escaped, totalled.draft]) {

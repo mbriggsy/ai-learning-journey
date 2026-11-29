@@ -16,6 +16,9 @@ import { axisTicks, fanOptions } from '@viz/charts/fanOptions'
 import { fanLabels, retiredRows, snapshotView, steadyStats, type SnapshotInput, type SteadyRows } from '../snapshotView'
 import { taxAllocationView } from '../../investment/investmentView'
 
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
+
 /**
  * Snapshot's composer (Act 6 · RC3, the plan's RC3 test scenarios): the honesty laws of the home, each decided here and
  * read by `Snapshot.tsx` (insight 048). The steady-future rows come from the engine's own run of the plan's table
@@ -258,7 +261,7 @@ describe('Snapshot: the ring card’s states and its one state clause', () => {
     const view = snapshotView(input(snap(RETIRED, answer))).ring.view
     expect(view.kind === 'reading' && view.face).toEqual(ringFace(plan!))
     // The what-if's plan side is the same reading (Probability's right ring reads it, RC4).
-    const run = whatIfRunFor(answer, 1, [])
+    const run = whatIfRunFor(answer, 1, [], BALANCES_YEAR)
     expect(run.kind === 'run' && run.plan).toEqual(plan)
   })
 })

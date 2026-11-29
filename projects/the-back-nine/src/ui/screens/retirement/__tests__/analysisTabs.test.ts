@@ -16,6 +16,9 @@ import { comparisonsView, type ComparisonsChart } from '../comparisonsView'
 import { retirementDetailsView, type RetirementDetailsChart } from '../retirementDetailsView'
 import { savingsView, type SavingsChart } from '../savingsView'
 
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
+
 /**
  * Analysis's Comparisons, Savings and Retirement Details (Act 6 · RC17): each series equals its row fields; the year the
  * money ran out draws a hatched band and no dollar figure; every window a total covers is chosen and said (insight 175:
@@ -646,7 +649,7 @@ const bandAt = (offsetYears: number): DateSearchOutcome =>
   ({ kind: 'dates', tier: 'final', windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1, band: { offsetYears, track: 'lifestyle' } }) as unknown as DateSearchOutcome
 function realRuns(draft: ScenarioDraft, offsetYears: number, bundle?: readonly WhatIfLeverV6[]): RealRuns {
   const outcome = isDateRoute(draft) ? bandAt(offsetYears) : undefined
-  const applied = bundle === undefined ? undefined : applyBundle(draft, bundle)
+  const applied = bundle === undefined ? undefined : applyBundle(draft, bundle, BALANCES_YEAR)
   if (applied !== undefined && !applied.ok) throw new Error(`refused: ${JSON.stringify(applied.refusal)}`)
   const base =
     applied === undefined

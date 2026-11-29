@@ -269,8 +269,9 @@ export type ApplyState =
    *  left-over credit the comparison carried stops until it is confirmed (the plan's U15, the adversary's L3). */
   | { readonly kind: 'open'; readonly leftOverNote?: string }
 
-/** Apply's state for a bundle on the committed draft. `current`: the what-if's reading is worked out on this answer. */
-export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], current: boolean): ApplyState {
+/** Apply's state for a bundle on the committed draft. `balancesYear`: the year the balances on screen are as of, the clock
+ *  `applyBundle` takes (the one-time what-if plan's KTD4). `current`: the what-if's reading is worked out on this answer. */
+export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number, current: boolean): ApplyState {
   if (bundle.length === 0) return { kind: 'empty' }
   const stop = bundle.some((l) => l.kind === 'stop-year')
   const mix = bundle.some((l) => l.kind === 'mix')
@@ -278,16 +279,16 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
     return { kind: 'withheld', words: stop && mix ? copy.workbenchRailApplyWithheldBoth : stop ? copy.workbenchRailApplyWithheldStop : copy.workbenchRailApplyWithheldMix }
   }
   if (!current) return { kind: 'waiting' }
-  return { kind: 'open', ...(leftOverNoteFor(draft, bundle) ? { leftOverNote: copy.workbenchRailApplyLeftOver } : {}) }
+  return { kind: 'open', ...(leftOverNoteFor(draft, bundle, balancesYear) ? { leftOverNote: copy.workbenchRailApplyLeftOver } : {}) }
 }
 
 /** Does applying this bundle turn the plan's confirmed working-year figure stale while the plan carries a left-over
  *  credit? Read through the producers the answer reads (`workingYearLeftOverShownState`), on the copy Apply would
  *  write: the plan carries the credit, and the copy waits on W. */
-export function leftOverNoteFor(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]): boolean {
+export function leftOverNoteFor(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number): boolean {
   if (!bundle.some((l) => l.kind === 'spending')) return false
   if (!LEFT_OVER_CARRIES[workingYearLeftOverShownState(draft)]) return false
-  const applied = applyBundle(draft, bundle)
+  const applied = applyBundle(draft, bundle, balancesYear)
   return applied.ok && workingYearLeftOverShownState(applied.draft) === 'waiting-on-w'
 }
 

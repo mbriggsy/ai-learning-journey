@@ -29,6 +29,9 @@ import { copy, slots } from '../../copy'
 import type { LedgerYearRow, SavedRecommendationV3, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 
+/** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
+const BALANCES_YEAR = 2026
+
 /**
  * The lever rail's composer (workbench plan U15; R17 to R20, R22, KTD12, KTD15): what the rail offers, the two readings'
  * words (the counts and nothing else, R20), Apply's withheld and left-over states, and the paired rows (each figure one
@@ -207,11 +210,11 @@ describe('applyState — Apply is withheld for a stop year and the mix, with wor
   const aca: WhatIfLeverV6 = { kind: 'aca-subsidy', enhanced: true }
 
   it('a stop-only bundle, a mixed bundle holding a stop year, and any bundle holding a mix: each withheld with its reason', () => {
-    expect(applyState(draft, [stop], true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldStop })
-    expect(applyState(draft, [aca, stop], true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldStop })
-    expect(applyState(draft, [mix], true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldMix })
-    expect(applyState(draft, [aca, mix], true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldMix })
-    expect(applyState(draft, [stop, mix], true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldBoth })
+    expect(applyState(draft, [stop], BALANCES_YEAR, true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldStop })
+    expect(applyState(draft, [aca, stop], BALANCES_YEAR, true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldStop })
+    expect(applyState(draft, [mix], BALANCES_YEAR, true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldMix })
+    expect(applyState(draft, [aca, mix], BALANCES_YEAR, true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldMix })
+    expect(applyState(draft, [stop, mix], BALANCES_YEAR, true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldBoth })
     // Each reason says that taking those out lets the rest apply as compared.
     for (const k of ['workbenchRailApplyWithheldStop', 'workbenchRailApplyWithheldMix', 'workbenchRailApplyWithheldBoth'] as const) {
       expect(copy[k]).toContain('the rest applies exactly as compared')
@@ -219,9 +222,9 @@ describe('applyState — Apply is withheld for a stop year and the mix, with wor
   })
 
   it('the rest of the bundle, once those are out: open on a current reading, waiting otherwise; empty says so', () => {
-    expect(applyState(draft, [aca], true).kind).toBe('open')
-    expect(applyState(draft, [aca], false).kind).toBe('waiting')
-    expect(applyState(draft, [], true).kind).toBe('empty')
+    expect(applyState(draft, [aca], BALANCES_YEAR, true).kind).toBe('open')
+    expect(applyState(draft, [aca], BALANCES_YEAR, false).kind).toBe('waiting')
+    expect(applyState(draft, [], BALANCES_YEAR, true).kind).toBe('empty')
   })
 })
 
@@ -235,21 +238,21 @@ describe('the left-over note — a spending what-if on a plan with a confirmed w
 
   it('[test setup] the seed carries the left over, and the spending lever applies', () => {
     expect(['saved', 'saved-moved']).toContain(workingYearLeftOverShownState(draft))
-    expect(applyBundle(draft, [spend]).ok).toBe(true)
+    expect(applyBundle(draft, [spend], BALANCES_YEAR).ok).toBe(true)
   })
 
   it('Apply’s words say the working-year cost must be confirmed again; after the write the plan waits on W, never a silent re-confirm', () => {
-    expect(leftOverNoteFor(draft, [spend])).toBe(true)
-    expect(applyState(draft, [spend], true)).toEqual({ kind: 'open', leftOverNote: copy.workbenchRailApplyLeftOver })
-    const applied = applyBundle(draft, [spend])
+    expect(leftOverNoteFor(draft, [spend], BALANCES_YEAR)).toBe(true)
+    expect(applyState(draft, [spend], BALANCES_YEAR, true)).toEqual({ kind: 'open', leftOverNote: copy.workbenchRailApplyLeftOver })
+    const applied = applyBundle(draft, [spend], BALANCES_YEAR)
     if (!applied.ok) throw new Error('[test setup] the spending lever applies')
     expect(workingYearLeftOverShownState(applied.draft)).toBe('waiting-on-w')
     expect(applied.draft.workingYearCost).toEqual(draft.workingYearCost)
   })
 
   it('deposits and the regime move no working-year quote: no note', () => {
-    expect(leftOverNoteFor(draft, [{ kind: 'aca-subsidy', enhanced: true }])).toBe(false)
-    expect(leftOverNoteFor(DEV_SEEDS.dip, [spend])).toBe(workingYearLeftOverShownState(DEV_SEEDS.dip) === 'saved')
+    expect(leftOverNoteFor(draft, [{ kind: 'aca-subsidy', enhanced: true }], BALANCES_YEAR)).toBe(false)
+    expect(leftOverNoteFor(DEV_SEEDS.dip, [spend], BALANCES_YEAR)).toBe(workingYearLeftOverShownState(DEV_SEEDS.dip) === 'saved')
   })
 })
 

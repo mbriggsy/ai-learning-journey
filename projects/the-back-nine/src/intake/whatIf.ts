@@ -301,8 +301,12 @@ const CEILING_RULES: ReadonlySet<string> = new Set(['contribution-over-ceiling',
 /**
  * Apply a bundle to a copy of `draft`: the copy, or the first refusal by name. Never writes `draft`. An empty bundle
  * returns `draft` itself (the plan's own bytes for every build).
+ *
+ * `balancesYear` is the calendar year the balances on screen are as of (the UI resolves it once through
+ * `oneTimeSaveYear`, `src/ui/resultSave.ts`). It is REQUIRED, never optional with a default, so a host that forgets it
+ * fails typecheck rather than run a lever unguarded (the one-time what-if plan's KTD4). No arm reads it yet.
  */
-export function applyBundle(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]): AppliedBundle {
+export function applyBundle(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], _balancesYear: number): AppliedBundle {
   const targets = new Set<string>()
   for (const lever of bundle) {
     const target = (TARGET[lever.kind] as (l: WhatIfLeverV6) => string)(lever)

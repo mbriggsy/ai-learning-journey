@@ -70,6 +70,9 @@ export interface ActionItemsTrayProps {
   readonly whatIf: WhatIf
   /** The committed answer's draft (the draft every what-if is applied to). */
   readonly draft: ScenarioDraft
+  /** The year the balances on screen are as of (the Shell's one `oneTimeSaveYear`): the pending bundle's and Apply's
+   *  `applyBundle` clock. */
+  readonly balancesYear: number
   readonly offers: RailOffers
   /** The left side's name ("New what-if", "Recommended"): the edited column's head. */
   readonly editedLabel: string
@@ -144,7 +147,7 @@ function useHeldWords(key: string): readonly [string | undefined, (words: string
 }
 
 export function ActionItemsTray(props: ActionItemsTrayProps) {
-  const { id, open, onOpenChange, whatIf, draft, offers, editedLabel, anchor, crownedOffset, wallCalendarYear, readOnly, current, recommendation, hidden, onHidden, awaiting, focus, announce } = props
+  const { id, open, onOpenChange, whatIf, draft, balancesYear, offers, editedLabel, anchor, crownedOffset, wallCalendarYear, readOnly, current, recommendation, hidden, onHidden, awaiting, focus, announce } = props
   const held = useRef(new Map<string, string>()).current
   // A lowered deposit waiting for the employer's figure is held too (it is no lever until that figure is given). Its map
   // is the Shell's, so the press reads this mirror, written in the same call as the hand-off.
@@ -154,8 +157,8 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
     awaitingNow.current = next
     props.onAwaiting(next)
   }
-  const view = trayView({ draft, offers, pending: whatIf.pending, committed: whatIf.own, hidden, awaitingEmployer: awaiting, anchor, ...(crownedOffset !== undefined ? { crownedOffset } : {}) })
-  const apply = trayApply({ draft, committed: recommendation !== undefined ? whatIf.shown : whatIf.own, pendingDiffers: recommendation === undefined && view.pendingDiffers, current, readOnly })
+  const view = trayView({ draft, balancesYear, offers, pending: whatIf.pending, committed: whatIf.own, hidden, awaitingEmployer: awaiting, anchor, ...(crownedOffset !== undefined ? { crownedOffset } : {}) })
+  const apply = trayApply({ draft, balancesYear, committed: recommendation !== undefined ? whatIf.shown : whatIf.own, pendingDiffers: recommendation === undefined && view.pendingDiffers, current, readOnly })
   // What Apply last said, held for the state it was said in: a write's words for the bundle shown after it and the edits
   // typed since (none), so the first edit typed after an Apply takes "Applied" away and the line says it waits for
   // Refresh (round 3 of the milestone-1 review: "Your plan now holds these changes" stood beside an edit the plan did

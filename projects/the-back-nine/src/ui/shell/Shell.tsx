@@ -95,7 +95,7 @@ import { appModel } from '../appModel'
 import { planClockAnchor } from '../bandAnnotations'
 import { DEFAULT_DISPLAY, type DisplaySettings } from '../displaySettings'
 import { useSaveAnnouncer, type ResultSaveProp } from '../saveAnnouncer'
-import type { BalancesYear } from '../resultSave'
+import { oneTimeSaveYear, type BalancesYear } from '../resultSave'
 import { pinnedLines, reserveForms } from '../workbench/pinnedLines'
 import { tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
@@ -471,6 +471,10 @@ export default function Shell({
 
   // ── The plan's facts as they stand (the live draft) ────────────────────────────────────────────────────────────
   const { draft } = snapshot
+  // THE BALANCES' YEAR, resolved ONCE (the one-time what-if plan's KTD4): the year the balances on screen are as of, the
+  // clock the drawers read (`oneTimeSaveYear` over IntakeApp's `balancesYearFor`, else the draft's own reading). Every
+  // host of `applyBundle` below takes it: the what-if's slot and Apply, every `useSlotRun`, the plan's meta and the tray.
+  const balancesAsOf = oneTimeSaveYear(draft, balancesYear)
   const anchor = useMemo(() => planClockAnchor(draft.startCalendarYear, wallCalendarYear), [draft.startCalendarYear, wallCalendarYear])
   // Where a drawer's focus lands on close when its opening control has unmounted: the page's own heading.
   const restoreFallback = useCallback((): HTMLElement | null => headingRef.current, [])
@@ -492,6 +496,7 @@ export default function Shell({
     ...(whatIfLanes !== undefined ? { lanes: whatIfLanes } : {}),
     ...(recommendation !== undefined ? { recommendation } : {}),
     ...(initialKept !== undefined ? { initialKept } : {}),
+    balancesYear: balancesAsOf,
   })
   // Probability's first showing in a session (the landing pick, below): a door that arrives with its own pick sets it, so
   // the landing never overrides the side the door asked for.
@@ -552,7 +557,7 @@ export default function Shell({
   // A pick that can no longer be made (a deleted kept what-if, a record no longer current) reads your plan.
   const rightPick: RightPick = rightPickState === 'recommended' ? (rightRec !== null ? 'recommended' : 'plan') : rightKept !== undefined ? rightPickState : 'plan'
   const rightBundle = useMemo((): readonly WhatIfLeverV6[] => (rightPick === 'recommended' && rightRec !== null ? rightRec : (rightKept?.levers ?? [])), [rightPick, rightRec, rightKept])
-  const right = useSlotRun({ snapshot, ...(compareLanes !== undefined ? { lanes: compareLanes } : {}), shown: rightBundle, tag: rightPick })
+  const right = useSlotRun({ snapshot, ...(compareLanes !== undefined ? { lanes: compareLanes } : {}), shown: rightBundle, tag: rightPick, balancesYear: balancesAsOf })
   // ── The plan list drawer (RC5): open or shut (declared with the sheets above: a page change shuts it), the typed name
   // box (kept here, so a close or a page move drops nothing) and what its last write said.
   const [nameBox, setNameBox] = useState<NameBox | null>(null)
@@ -761,7 +766,7 @@ export default function Shell({
   // A run already made on Analysis is read from its slot (the left half's, or the right's); only a pick neither side
   // shows runs on the page's own slot, and only while the page shows.
   const cfShares = cfBundle.length === 0 ? null : cfKey === whatIf.shownKey ? whatIf.view : cfKey === canonicalIdentityToken(rightBundle) ? right.view : undefined
-  const cfOwn = useSlotRun({ snapshot, shown: screen === 'cash-flows' && cfShares === undefined ? cfBundle : [], tag: 'cash-flows' })
+  const cfOwn = useSlotRun({ snapshot, shown: screen === 'cash-flows' && cfShares === undefined ? cfBundle : [], tag: 'cash-flows', balancesYear: balancesAsOf })
   const cfView = useMemo(() => {
     if (screen !== 'cash-flows') return null
     const startCalendarYear = cfAnswer?.draft.startCalendarYear ?? snapshot.draft.startCalendarYear
@@ -817,9 +822,9 @@ export default function Shell({
   const committedAnswer = snapshot.answer.kind === 'headline' || snapshot.answer.kind === 'date' ? snapshot.answer : null
   const planMeta = useMemo(() => {
     if (!trayTab) return undefined
-    const r = whatIfRunFor(snapshot.answer, snapshot.draft.seed, [] as readonly WhatIfLeverV6[])
+    const r = whatIfRunFor(snapshot.answer, snapshot.draft.seed, [] as readonly WhatIfLeverV6[], balancesAsOf)
     return r.kind === 'run' ? r.meta : undefined
-  }, [trayTab, snapshot.answer, snapshot.draft.seed])
+  }, [trayTab, snapshot.answer, snapshot.draft.seed, balancesAsOf])
   const offers = useMemo(
     () => (trayTab && committedAnswer !== null ? railOffers(committedAnswer.draft, planMeta?.stopYear) : null),
     [trayTab, committedAnswer, planMeta?.stopYear],
@@ -849,6 +854,7 @@ export default function Shell({
         onOpenChange={setTrayOpen}
         whatIf={whatIf}
         draft={committedAnswer.draft}
+        balancesYear={balancesAsOf}
         offers={offers}
         editedLabel={prob?.kind === 'reading' ? prob.halves.alternative.title : copy.probabilityPickNew}
         anchor={anchor}
@@ -968,8 +974,8 @@ export default function Shell({
   const taxGate = strat !== null && strat.kind === 'solve' ? taxRunsGate(strat, taxPayload) : null
   const taxRuns = onTaxScreen && (taxTab === 'comparison' || taxTab === 'details') && committedAnswer !== null && taxGate?.kind === 'run'
   const bundles = useMemo(() => (taxPayload !== null && committedAnswer !== null ? taxBundles(taxPayload, committedAnswer.draft) : null), [taxPayload, committedAnswer])
-  const taxWinnerRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner' })
-  const taxBaselineRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null && bundles.baseline !== 'plan' ? bundles.baseline : NO_LEVERS, tag: 'tax-baseline' })
+  const taxWinnerRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner', balancesYear: balancesAsOf })
+  const taxBaselineRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null && bundles.baseline !== 'plan' ? bundles.baseline : NO_LEVERS, tag: 'tax-baseline', balancesYear: balancesAsOf })
   const taxCaveat = <Caveat lines={CASH_FLOWS_CAVEAT} />
   const taxStateClause = committedAnswer !== null ? composeVerdictStateNote(pricedStateForRun(committedAnswer.draft), false) : null
   const taxPanels = ((): { readonly summary: ReactNode; readonly comparison: ReactNode; readonly details: ReactNode } => {
@@ -1047,9 +1053,9 @@ export default function Shell({
   const claimsAnswer = committedAnswer !== null && committedAnswer.tier === 'final' ? committedAnswer : null
   const claimChoices = useMemo(() => (onClaims && claimsAnswer !== null ? claimStrategies(claimsAnswer.draft) : null), [onClaims, claimsAnswer])
   const claimOthers = claimChoices?.kind === 'choices' ? claimChoices.strategies.filter((st) => st.id !== 'plan') : []
-  const claimRun0 = useSlotRun({ snapshot, shown: claimOthers[0]?.bundle ?? NO_LEVERS, tag: 'claims-0' })
-  const claimRun1 = useSlotRun({ snapshot, shown: claimOthers[1]?.bundle ?? NO_LEVERS, tag: 'claims-1' })
-  const claimRun2 = useSlotRun({ snapshot, shown: claimOthers[2]?.bundle ?? NO_LEVERS, tag: 'claims-2' })
+  const claimRun0 = useSlotRun({ snapshot, shown: claimOthers[0]?.bundle ?? NO_LEVERS, tag: 'claims-0', balancesYear: balancesAsOf })
+  const claimRun1 = useSlotRun({ snapshot, shown: claimOthers[1]?.bundle ?? NO_LEVERS, tag: 'claims-1', balancesYear: balancesAsOf })
+  const claimRun2 = useSlotRun({ snapshot, shown: claimOthers[2]?.bundle ?? NO_LEVERS, tag: 'claims-2', balancesYear: balancesAsOf })
   // THE PAGE WORDS of a figured page with no table (Social Security, Health Care, Stress Test) where it has no answer to
   // read, never Cash Flows' table words: a failed answer points to Analysis's Try again; a plan missing facts (or with
   // nothing figured yet) prints the pinned answer words, which name what is missing; a run the plan withholds says why in

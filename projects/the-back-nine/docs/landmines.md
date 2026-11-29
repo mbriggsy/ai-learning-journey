@@ -698,6 +698,10 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   2) after one apply, and `:2917–2926` in `docs/backlog.md` came out half-moved (`:2941–2927`) with no line naming it. Move
   each UNMOVED token through `git diff -U0 HEAD -- <code file>`'s line map (a line inside a changed hunk maps to nothing:
   judge it by content), then `git grep -n -E '<file>[^|]{0,200}:[0-9]+–[0-9]+'` and check each en-dash end by hand.
+  (b9-7, 11-29: 32 more across the surtax build's U4 and U5, a fourth session paying for it. The fix is the tool's rule,
+  never another pass: in `scripts/reanchor-citations.mjs`, attribute a bare continuation to the NEAREST preceding file
+  name on its line, with no 60-character limit. And `check-citation-pairs.mjs` errored inside its `git` call on four
+  `src/ui/screens/…` files; untraced.)
 - **(b9-4, 11-28) Moving the pair-check's UNMOVED bare tokens through the line map by find-and-replace breaks where the
   apply already moved a named token onto a number an old bare token still holds.** The pay-less spec's line 103 held
   `:829-835` (moved to `:851-857`) beside an unmoved bare `:851-857`, so a text match could not tell the two apart (2

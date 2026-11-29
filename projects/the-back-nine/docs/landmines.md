@@ -1030,6 +1030,11 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Claude Code, workflows and sessions
 
+- **(b9-8, 11-29) After a helper agent edits a shared type (a new union member in `src/shared/model.ts`), the editor's
+  diagnostics keep reporting the OLD type** in every file that uses it ("'one-time-inflow' is not assignable to …",
+  "Cannot find name …") while `pnpm typecheck` exits 0. It came three times in one session, after U7's and U3's builders.
+  Read `pnpm typecheck`'s exit code before acting on a diagnostic that names a type a helper just changed; never "fix"
+  one against a clean tsc.
 - **(b9-1, 11-28) Builder and review agents write probe files into the ORCHESTRATOR's scratchpad** (they inherit it), and the TS server keeps reporting errors from those files after they are deleted, on every later edit. Sweep the scratchpad after each fan-out (`rm -- "${S:?}/${f:?}"`), and read a red diagnostic on a scratch path as stale: `pnpm typecheck` is the judge.
 - **(b9-2, 11-28) `ce-doc-review` at full depth with six reviewers cost about 20% of the session's own window** (10% to 30%: its references, six JSON returns, the code checks behind each finding and the plan's rewrite) and about 1.45M helper tokens. Start it before 20%.
 - **(b9-3, 11-25) A lead's message that lands while a teammate's shell call is still waiting on auto mode's safety

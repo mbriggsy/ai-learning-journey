@@ -697,6 +697,15 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 
 ## Citations and the doc gates
 
+- **(b9-10, 11-29) `scripts/check-citation-pairs.mjs` pairs nothing in a citing doc whose line count changed**, and nearly
+  every commit that re-anchors also edits docs: it prints "line count changed … pair by hand" and skips the file (b9-9's
+  two runs: `copy.ts` and `copyGuard.test.ts` cite each other, `docs/backlog.md` and `docs/landmines.md` both grew).
+  b9-10 paired them through `git diff -U0 <BASE> -- <citing doc>` with a scratch aligner (unchanged lines by offset, a hunk
+  of equal old and new counts line by line, an unequal hunk listed by hand), which found three dead cold-read-log tokens
+  (frozen "(then)") and three `caddie/SKILL.md` citations the re-anchor never moves (it skips dot-directories, the
+  register's `reanchor-citations.mjs` entry). The fix is the tool's: replace the line-count refusal in
+  `check-citation-pairs.mjs` with that hunk alignment, and accept `WORKTREE` as the tree so it runs before the commit.
+
 - **(b9-3, 11-28) `doc:reanchor` misses a bare `:N` more than 60 characters past its file name, and `check-citation-pairs.mjs`
   never sees an en-dash range end.** At `b66b3f4a` the pair-check listed 27 UNMOVED continuations (taxOverlay 25, simulate
   2) after one apply, and `:2917–2926` in `docs/backlog.md` came out half-moved (`:2951–2937`) with no line naming it. Move

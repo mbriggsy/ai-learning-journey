@@ -190,7 +190,7 @@ interface YearRunOptions {
 function yearRun(household: Household, years: number, inputs: TaxYearInputs, opts: YearRunOptions = {}) {
   const rows: LedgerLoopRow[] = []
   const health: HealthYearSink = {
-    acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], acaCliffState: [],
+    acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], acaCliffState: [],
   }
   const out = runTaxAwareDecumulation(
     opts.buckets ?? ROTH_ONLY,
@@ -237,6 +237,28 @@ describe('AE7 (R6) — below the line every bit is unchanged', () => {
     expect(withNii.rows).toStrictEqual(without.rows)
     expect(Object.is(withNii.out.terminalReal, without.out.terminalReal)).toBe(true)
     expect(Object.is(withNii.out.totalTaxPaidReal, without.out.totalTaxPaidReal)).toBe(true)
+  })
+})
+
+describe('U4 (KTD9) — the health sink records the investment income the year’s surtax was charged on', () => {
+  it('the draw’s realized gain plus the ongoing investment part: a taxable-only household at 60% basis realizes 40¢ of gain on each dollar drawn in year 0, beside $30,000 of rent', () => {
+    // Year 0 at zero returns: gain = draw × (1 − 600,000 / 1,000,000) = 0.4 × draw; the rent's $30,000 is all
+    // investment income (Form 8960 line 4a). Both figures by hand, never from the gross-up's formula.
+    const { rows, health } = yearRun(
+      single(person(1960)),
+      1,
+      { initialTaxableBasis: 600_000, ongoingTaxableGrossUp: [30_000], ongoingInvestmentGrossUp: [30_000] },
+      { buckets: { taxable: 1_000_000, pretax: 0, roth: 0 } },
+    )
+    const drawn = rows[0]!.draw.taxable
+    expect(drawn, 'premise: the year draws from taxable').toBeGreaterThan(0)
+    expect(health.investmentIncome).toHaveLength(1)
+    expect(health.investmentIncome[0]!).toBeCloseTo(0.4 * drawn + 30_000, 6)
+  })
+
+  it('a Roth-only year with no investment stream records an exact $0 (the readout field it feeds is then absent)', () => {
+    const { health } = yearRun(single(person(1960)), 2, {})
+    expect(health.investmentIncome.map((x) => Object.is(x, 0))).toEqual([true, true])
   })
 })
 

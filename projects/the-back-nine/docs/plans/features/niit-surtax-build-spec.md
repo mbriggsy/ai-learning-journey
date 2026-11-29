@@ -421,6 +421,11 @@ Listed here, not folded into the units (the plan step's rule). Each is checked a
   - MAGI under the line, or no investment income: the figure equals today's exactly.
   - The readout's median investment income matches a hand median over a small path set.
 - **Verification.** `engine:identity` reads MOVED only on `spine.healthReadout` and `deep.healthReadout`, only on keys whose anchor-year median investment income is positive (the field is absent elsewhere, KTD9), and nothing else moves.
+- **As built (b9-7, 2026-11-29).**
+  - The tile's surtax is a finite difference on the engine's own `netInvestmentIncomeTax` across the AGI step, the tile's existing pattern, so neither the rate nor the deflated line is re-typed. It equals KTD9's 0.038 × `agiStep` where the income past the line is the smaller side and +0 where investment income is; a step that straddles either kink reads the part on the far side. `investmentIncome` is a required argument (the absent field passes 0).
+  - The field records the converged components' `realizedGain` plus the context's `ongoingInvestment`: the pair the gross-up hands the pricer.
+  - Identity vs `095e5d7`: MOVED 76 of 88, each on its `healthReadout` arm alone. The sentence above was loose: the readout moves wherever ANY year's median is positive, and every key with a readout has such a year (KTD10's mid-run taxable bucket). The 12 unmoved are the 11 failing spine seeds and the refused `datesolo`. The move is additive: re-recording `health`, `homesale` and `tablewidest` with the field stripped reads the base bit for bit.
+  - On screen: no shipped seed's tile moves (`healthSheetSeedGate.test.ts` pins 26¢ on the priced seeds and 28¢ on the early-claim seed through the real engine). AE9's 44¢ → 51¢ is the unit fixture's.
 
 ### U5. The words
 

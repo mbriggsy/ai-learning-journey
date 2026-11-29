@@ -97,7 +97,7 @@ status: shipped
 ## S2 — engine shape
 
 1. **Placement:** a pure per-state family beside taxCore's primitives, joining the SAME
-   per-year gross-up fixed point as a **second addend at `taxOverlay.ts:1896-1912`**
+   per-year gross-up fixed point as a **second addend at `taxOverlay.ts:1902-1918`**
    (`solveGrossWithdrawal`) — never bolted on after convergence. `GrossUpContext` carries the
    state code; the calendar threads as `startCalendarYear + t` (the senior-bonus pattern —
    the rate lookup **CONSUMES the year**, insight 074). That last point stopped being
@@ -122,8 +122,8 @@ status: shipped
    NC/PA exempt SS, so the state term rides WITHOUT the ×1.85 torpedo multiplier — the state's
    flat rate enters additively at the federal-worst corner instead of multiplied. The
    re-derived worst-case contraction factor and the raised `GROSS_UP_MAX_PASSES` have ONE home,
-   [architecture.md §7.1](../../architecture.md) and `taxOverlay.ts:727`; the derivation is
-   justified in the comment at `taxOverlay.ts:583-725` with the new corner. The convergence
+   [architecture.md §7.1](../../architecture.md) and `taxOverlay.ts:733`; the derivation is
+   justified in the comment at `taxOverlay.ts:589-731` with the new corner. The convergence
    stress sweep was **RE-RUN STATE-ON at the federal-worst corner** (small-net × low-basis ×
    large-SS × NC) — a state-OFF or large-net probe samples the benign regime (insight 006's
    exact trap).
@@ -145,10 +145,10 @@ status: shipped
    priced state is flat-or-zero (a constant flat rate cannot move the conversion-size
    optimum; NC engineNotes, five-elder triangulation). **This ruling REOPENS the moment a
    graduated state (SC/GA/DE) joins the roster** — a standing constraint carried in the
-   k-derivation comment (`taxOverlay.ts:613-616`) and re-stated in
+   k-derivation comment (`taxOverlay.ts:619-622`) and re-stated in
    [architecture.md §7.1](../../architecture.md).
 9. **Accounting:** state tax folds into the year's tax-paid surface the way federal does
-   (`taxPaidThisYear`, taxOverlay.ts:3081 family) — one lifetime-tax lens, no parallel ledger
+   (`taxPaidThisYear`, taxOverlay.ts:3091 family) — one lifetime-tax lens, no parallel ledger
    in v1.
 
 ## S3 — intake + the R7 seat

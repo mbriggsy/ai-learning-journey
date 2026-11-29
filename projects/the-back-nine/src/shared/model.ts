@@ -1272,7 +1272,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3251`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3261`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted
@@ -1368,6 +1368,14 @@ export interface HealthReadoutYear {
    *  in the 85 % phase one more ordinary dollar adds $0.85 of taxable benefit) — the two MAGIs alone
    *  cannot recover it, because medians do not subtract. 0 in a year nobody has claimed. */
   readonly ssBenefitP50: number
+  /** Median net INVESTMENT income (real $/yr) — the figure the 3.8% surtax (IRC §1411, Form 8960 line 12) was charged
+   *  on that year: the converged draw's realized gain plus a sale's taxed part plus the ongoing income's investment part,
+   *  the same sum the gross-up hands `ordinaryPlusCapitalGainsTax` (single producer, never re-assembled from inputs). The
+   *  health sheet's conversion tile reads it to price the surtax a converted dollar adds where the income past the line,
+   *  not the investment income, is the smaller side (the surtax build's U4, KTD9). PRESENT only when the year's median is
+   *  above 0 (absent ⇔ $0), so a run with no investment income carries the readout it always carried. Like every median
+   *  here it is taken path by path, so it and the MAGI medians are not one path's figures (the sheet's convention). */
+  readonly investmentIncomeP50?: number
   /** Fraction of the year's ACA-PRICED paths whose MAGI landed strictly over the 400%-FPL
    *  cliff (PTC = 0). 0 when no path priced — read it only where `acaPricedFraction > 0`. */
   readonly overCliffFraction: number

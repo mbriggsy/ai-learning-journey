@@ -34,7 +34,7 @@ import {
   nextIrmaaStep,
   subsidyLossPerDollar,
 } from '@engine/magiLandscape'
-import { deductionStack, taxableSocialSecurity } from '@engine/taxCore'
+import { deductionStack, netInvestmentIncomeTax, taxableSocialSecurity } from '@engine/taxCore'
 import { stateIncomeTax, type StateTaxYearContext } from '@engine/stateTax'
 import type { PricedState } from '@engine/constants/stateTax'
 import { fplForHousehold, irmaaBillScalesFor, irmaaScheduleAsCompared } from '@engine/healthOverlay'
@@ -156,6 +156,18 @@ const OTHER_INCOME_PASSES = 64
  * that figure as it was rather than multiply a rate the run does not charge. A year with no benefit
  * adds exactly 0 to both slopes, so every such household reads the bare bracket it always read,
  * byte-identically.
+ *
+ * THE 3.8% SURTAX (the surtax build's U4, KTD9): the run charges 3.8% of the smaller of the year's investment income
+ * and its AGI past the line, so a converted dollar adds 3.8¢ on each AGI dollar it makes (`agiStep`, the benefit it
+ * pulls into tax included) only where the income past the line is the smaller side; where investment income is, the
+ * dollar adds nothing. A third finite difference, on the engine's own `netInvestmentIncomeTax` across that AGI step,
+ * so the rate and the line (frozen nominal, deflated to the anchor's calendar year) are never re-typed here. THE
+ * MEDIANS CONVENTION: `investmentIncome` (`investmentIncomeP50`) and `agi` (`irmaaMagiP50`) are each the year's median
+ * taken path by path, so they are not one path's figures — the sheet's standing convention, as `agi` already pairs
+ * with `ssBenefit`. `investmentIncome` is REQUIRED (the readout's absent field is passed as 0): a caller that forgot
+ * it would compile and read the surtax-free figure, calm. Under the line, or with no investment income, the term is
+ * +0 and the figure is byte-identical to the surtax-free one. The sheltered anchor returns before it: an AGI the
+ * deduction still covers sits far under the line.
  */
 export function federalConversionMarginal(at: {
   readonly filing: FilingStatus
@@ -163,6 +175,7 @@ export function federalConversionMarginal(at: {
   readonly count65: number
   readonly agi: number
   readonly ssBenefit: number
+  readonly investmentIncome: number
 }): number {
   const deduction = (agi: number): number => deductionStack(at.filing, at.count65, agi, at.calendarYear)
   const taxable = Math.max(0, at.agi - deduction(at.agi))
@@ -175,7 +188,13 @@ export function federalConversionMarginal(at: {
   const agiStep = FEDERAL_PROBE_DOLLARS + (taxedBenefit(other + FEDERAL_PROBE_DOLLARS) - taxedBenefit(other))
   // Taxable dollars: that AGI step + whatever the deduction stack shrinks by across it.
   const deductionShrink = deduction(at.agi) - deduction(at.agi + agiStep)
-  return (bracket * (agiStep + deductionShrink)) / FEDERAL_PROBE_DOLLARS
+  // The surtax across the same AGI step: 3.8¢ an AGI dollar where the income past the line binds, +0 elsewhere.
+  const surtax =
+    at.investmentIncome > 0
+      ? netInvestmentIncomeTax(at.investmentIncome, at.agi + agiStep, at.filing, at.calendarYear) -
+        netInvestmentIncomeTax(at.investmentIncome, at.agi, at.filing, at.calendarYear)
+      : 0
+  return (bracket * (agiStep + deductionShrink) + surtax) / FEDERAL_PROBE_DOLLARS
 }
 
 /** The other income (AGI less taxable benefit) behind `agi` — the root of `other + taxed(other) =
@@ -335,6 +354,7 @@ export function composeHealthSheet(
       count65,
       agi,
       ssBenefit: anchor.ssBenefitP50,
+      investmentIncome: anchor.investmentIncomeP50 ?? 0,
     })
     const slcspAnnual = (draft.health.slcspMonthlyToday ?? 0) * 12
     // The drag term exists only while the credit is genuinely alive at the anchor: past the

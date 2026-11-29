@@ -542,6 +542,12 @@ export interface HealthYearSink {
    *  read (observed, never consumed): the health sheet prices the benefit taxation a converted
    *  dollar triggers off it, since the two MAGIs' medians cannot be subtracted back into it. */
   readonly ssBenefit: number[]
+  /** The year's net investment income as the surtax was charged on it (the surtax build's U4, KTD9): the converged
+   *  components' `realizedGain` (the draw's realized gain plus a sale's taxed part) plus the year's ongoing investment
+   *  part, the same `gain + ongoingInvestment` the gross-up hands `ordinaryPlusCapitalGainsTax`. In a §7-CLAMPED working
+   *  year it is the portfolio's part alone (the outside income's investment part rides the floor; the ongoing vector
+   *  carries unclamped years only), unread there: the readout is spine-only. Observed, never consumed. */
+  readonly investmentIncome: number[]
   /** The year's ACA cliff state: 1 = priced and landed strictly over the 400%-FPL cliff
    *  (PTC 0); 0 = priced, under (or at) the cliff; -1 = not an ACA-priced year. */
   readonly acaCliffState: number[]
@@ -2784,6 +2790,7 @@ export function runTaxAwareDecumulation(
     let acaMagiThisYear = 0
     let irmaaMagiThisYear = 0
     let ssBenefitThisYear = 0
+    let investmentIncomeThisYear = 0
     let acaCliffStateThisYear = -1
     if (config.taxEnabled && regime) {
       // IRMAA (M4): the year's post-65 Medicare cost is a CONSTANT addend to the spending the gross-up
@@ -3034,6 +3041,9 @@ export function runTaxAwareDecumulation(
         acaMagiThisYear = acaMagi(magiComponentsThisYear)
         irmaaMagiThisYear = irmaaMagi(magiComponentsThisYear)
         ssBenefitThisYear = magiComponentsThisYear.ssBenefitFull
+        // The surtax build's U4 (KTD9): the investment income the year's surtax was charged on — the converged gain
+        // the components carry plus the ongoing investment part the context handed the same gross-up (KTD3).
+        investmentIncomeThisYear = magiComponentsThisYear.realizedGain + grossUpCtx.ongoingInvestment
       }
       // The year-by-year sink's ACA income: the cliff's own reading, only in a year the ACA is priced.
       if (ledgerOut && acaPricedThisYear) ledgerAcaIncome = acaMagi(magiComponentsThisYear)
@@ -3268,6 +3278,7 @@ export function runTaxAwareDecumulation(
       healthOut.acaMagi.push(acaMagiThisYear)
       healthOut.irmaaMagi.push(irmaaMagiThisYear)
       healthOut.ssBenefit.push(ssBenefitThisYear)
+      healthOut.investmentIncome.push(investmentIncomeThisYear)
       healthOut.acaCliffState.push(acaCliffStateThisYear)
     }
 

@@ -15,7 +15,7 @@
  * from the canonical table (the single-source gate).
  */
 import { describe, it, expect } from 'vitest'
-import { simulate, type SimOutput } from '../simulate'
+import { buildHealthReadout, simulate, type SimOutput } from '../simulate'
 import { runTaxAwareDecumulation, type HealthYearSink, type TaxOverlayConfig } from '../taxOverlay'
 import { irmaa, medicareCostTrend, partB2026 } from '@engine/constants'
 import { validationMarket } from '@engine/reference/methodology'
@@ -197,6 +197,30 @@ describe('healthReadout — the simulate-level emission (opt-in, observe-only)',
     expect(byYear[3]!.medicareBaseP50).toBeCloseTo(2 * 12 * baseRealAt(2029), 6)
   })
 
+  it('investmentIncomeP50 (the surtax build’s U4, KTD9) is PRESENT only where the year’s median is above $0: at full basis year 1 realizes no gain and carries no field; the same household at 40% basis realizes gain on every path’s year-1 draw and carries it', () => {
+    const fullBasis = dist(simulate(healthParams(), 777, { healthReadout: true })).healthReadout!.byYear
+    expect('investmentIncomeP50' in fullBasis[0]!, 'basis = value: the year-1 draw realizes $0 of gain').toBe(false)
+    const lowBasis = dist(simulate(healthParams({}, { initialTaxableBasis: 400_000 }), 777, { healthReadout: true })).healthReadout!.byYear
+    expect(lowBasis[0]!.investmentIncomeP50!).toBeGreaterThan(0)
+  })
+
+  it('investmentIncomeP50 is the hand median of the funded paths’ figures, and absent where that median is $0 (buildHealthReadout over a three-path set)', () => {
+    const rows = (a: number, b: number, c: number) => [[a, b, c]]
+    const zeros = () => [[0, 0, 0], [0, 0, 0]]
+    const readout = buildHealthReadout(
+      {
+        acaNetPremium: zeros(), medicareBase: zeros(), irmaaSurcharge: zeros(), medicareExtras: zeros(), medicareEnrolled: zeros(),
+        acaMagi: zeros(), irmaaMagi: zeros(), ssBenefit: zeros(),
+        // Year 1: 30,000 / 10,000 / 20,000 → the middle figure, 20,000. Year 2: one path of three has any → median 0.
+        investmentIncome: [...rows(30_000, 10_000, 20_000), [0, 0, 5_000]],
+        overCliff: [0, 0], acaPriced: [0, 0], cohort: [3, 3],
+      },
+      3,
+    )
+    expect(readout.byYear[0]!.investmentIncomeP50).toBe(20_000)
+    expect('investmentIncomeP50' in readout.byYear[1]!).toBe(false)
+  })
+
   it('the domain gate: a healthcare-OFF overlay run emits NO series even when opted in (the categorical-door contract), and its lifetime Σs are zero', () => {
     const params = healthParams({}, { healthcareEnabled: false, slcsp: [], enrolledPremium: [] })
     const out = dist(simulate(params, 777, { healthReadout: true }))
@@ -272,7 +296,7 @@ describe('healthReadout — the simulate-level emission (opt-in, observe-only)',
 // ---------------------------------------------------------------------------
 
 const freshSink = (): HealthYearSink => ({
-  acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], acaCliffState: [],
+  acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], acaCliffState: [],
 })
 const zeros = (n: number) => Array.from({ length: n }, () => 0)
 const STOCK_W = 0.5

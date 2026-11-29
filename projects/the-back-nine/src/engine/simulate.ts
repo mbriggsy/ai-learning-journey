@@ -1784,10 +1784,16 @@ interface HealthAgg {
   readonly acaMagi: number[][]
   readonly irmaaMagi: number[][]
   readonly ssBenefit: number[][]
+  readonly investmentIncome: number[][]
   readonly overCliff: number[]
   readonly acaPriced: number[]
   readonly cohort: number[]
 }
+
+/** The readout's PRESENT-only investment-income field (the surtax build's U4, KTD9): absent ⇔ the year's median is $0,
+ *  so a run with no investment income emits the readout it always emitted. */
+const presentInvestmentIncome = (p50: number): { readonly investmentIncomeP50?: number } =>
+  p50 > 0 ? { investmentIncomeP50: p50 } : {}
 
 /** Reduce the year-major healthcare observations into the {@link HealthReadout} series
  *  (P3·U11) — the {@link buildBandFan} discipline verbatim: medians among the year's funded
@@ -1823,6 +1829,9 @@ export function buildHealthReadout(agg: HealthAgg, paths: number): HealthReadout
       // The same converged component both MAGIs read — the health sheet's conversion tile prices
       // the benefit taxation a converted dollar triggers off it (medians do not subtract).
       ssBenefitP50: median(agg.ssBenefit[t] ?? []),
+      // The surtax build's U4 (KTD9): the investment income the year's surtax was charged on, PRESENT only above $0 —
+      // the conversion tile prices the surtax a converted dollar adds off it.
+      ...presentInvestmentIncome(median(agg.investmentIncome[t] ?? [])),
       overCliffFraction: priced > 0 ? (agg.overCliff[t] ?? 0) / priced : 0,
       acaPricedFraction: paths > 0 ? priced / paths : 0,
       cohortFraction: paths > 0 ? count / paths : 0,
@@ -2193,6 +2202,7 @@ export function simulate(
         acaMagi: Array.from({ length: maxHorizon }, (): number[] => []),
         irmaaMagi: Array.from({ length: maxHorizon }, (): number[] => []),
         ssBenefit: Array.from({ length: maxHorizon }, (): number[] => []),
+        investmentIncome: Array.from({ length: maxHorizon }, (): number[] => []),
         overCliff: new Array<number>(maxHorizon).fill(0),
         acaPriced: new Array<number>(maxHorizon).fill(0),
         cohort: new Array<number>(maxHorizon).fill(0),
@@ -2388,7 +2398,7 @@ export function simulate(
     const floorSink = fanTrack === 'floor' ? pathBalances : undefined
     // P3·U11 — this path's healthcare observation sink (FULL track only; fresh per path).
     const healthSink: HealthYearSink | undefined = wantHealth
-      ? { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], acaCliffState: [] }
+      ? { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], acaCliffState: [] }
       : undefined
     let res: DecumulationResult
     let floorRes: DecumulationResult | undefined
@@ -2669,6 +2679,7 @@ export function simulate(
           healthAgg.acaMagi[t]!.push(healthSink.acaMagi[t]!)
           healthAgg.irmaaMagi[t]!.push(healthSink.irmaaMagi[t]!)
           healthAgg.ssBenefit[t]!.push(healthSink.ssBenefit[t]!)
+          healthAgg.investmentIncome[t]!.push(healthSink.investmentIncome[t]!)
           const cliffState = healthSink.acaCliffState[t]!
           if (cliffState >= 0) {
             healthAgg.acaPriced[t]!++

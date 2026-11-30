@@ -3,7 +3,7 @@ title: A timing convention's direction is a per-path fact, judged against the ex
 date: 2026-11-28
 phase: The RightCapital mandate, gap 5 (one-time money in): the plan's check (b9-2, 2026-11-27) and U2's measure (b9-3, `b66b3f4a`)
 modules: [src/engine/decumulation.ts, docs/plans/features/one-time-money-in-build-spec.md]
-tags: [timing-convention, year-end-credit, conservative-direction, per-path, monte-carlo, rosy-flip, gloomy-flip, counterfactual, bracket-edge, expected-truth, spread-over-year, share-lasting, KTD3, stepYear, inheritance, gift, measurement-design, average-vs-path]
+tags: [timing-convention, year-end-credit, conservative-direction, per-path, monte-carlo, rosy-flip, gloomy-flip, counterfactual, bracket-edge, expected-truth, spread-over-year, share-lasting, KTD3, stepYear, inheritance, gift, measurement-design, average-vs-path, home-sale, event-year-tax, R6, mildest-case, zero-band, fixture-channels]
 ---
 
 ## Problem
@@ -55,3 +55,14 @@ statistic the household reads (the share of paths that last) beside the per-path
   comment is a claim about the gate, not a fact).
 - [[133]]: a modeling lean that reaches both arms of a comparison has no net direction.
 - [[045]]: a counterfactual differenced at an event understates when the stream's onset is decoupled from it.
+
+## Extended (2026-11-29, gap 5's U9 review): a timing measure's fixture must carry every channel that moves money in the event year
+
+U9 ran the sale half of KTD3's measure (named in Also Applies To above). Its review (`wf_5708f410-799`, b9-1) found it
+measured one fixture, the sale's mildest case: an excludable sale whose taxed slice sat in the 0% band, so the sale's
+own tax was $0. A sale that may leave nothing out of tax read up to 25 points gloomier under the year-end credit,
+because its own tax is drawn from savings during the year (R6) while the kept money lands only at year end.
+
+What it adds: a convention's direction depends on every flow in the event year, the event's own tax among them. A
+timing measure's fixtures must carry each channel that moves money in that year, at a size where it is nonzero, or the
+measure judges the convention where it matters least.

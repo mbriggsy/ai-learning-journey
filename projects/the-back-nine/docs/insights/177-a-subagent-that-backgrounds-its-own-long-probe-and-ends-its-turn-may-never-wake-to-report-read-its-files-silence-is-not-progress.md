@@ -3,7 +3,7 @@ title: A subagent that backgrounds its own long probe and ends its turn may neve
 date: 2026-11-25
 phase: Act 6 milestone 2's whole-file review, round 3 (the harm-class gate, b9-1)
 modules: [process]
-tags: [agents, subagent, teammate, refuter, seat, orchestrator, background, run_in_background, monitor, task-notification, idle, idle-notification, wake, nudge, foreground, probe, vitest, console-log, writeFileSync, silence, deadline, abstention, insight-019, ultramode-review]
+tags: [agents, subagent, teammate, refuter, seat, orchestrator, background, run_in_background, monitor, task-notification, idle, idle-notification, wake, nudge, foreground, probe, vitest, console-log, writeFileSync, silence, deadline, abstention, insight-019, ultramode-review, workflow, fixer, fix-round, verifier-seat, empty-report, report-is-the-wait]
 ---
 
 ## Problem
@@ -63,3 +63,13 @@ file).
 - The orchestrator's own waits: a wait on teammates needs a deadline, the same as a CI poll.
 - Insight 084's report file: the brief that names a seat's report file should also name its probe's readings file.
 - Any vitest probe in this repo: write to a file, never to the console (`docs/landmines.md`, the unit test suite).
+
+## Extended (2026-11-29, the surtax build's U3 fix round): inside a workflow, a fixer's report can be the wait itself
+
+In U3's fix round (b9-6), a workflow fixer seat ended its turn on "I'm waiting on the vitest run to finish before I
+report", and the workflow returned that sentence as the seat's whole report. The verifier seat after it waited out the
+run, planted both faults and reported the evidence.
+
+What it adds: the same failure inside a workflow, where no nudge is possible, because a seat's turn ending IS its
+report. Never let a fix seat's own words be the proof. Put the proof in a verifier seat that runs after it and reads the
+tree, so a fixer that returns nothing useful costs a report, not the evidence.

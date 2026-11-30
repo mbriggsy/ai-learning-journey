@@ -151,7 +151,7 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
 2. **The workspace, with what-ifs on every input, kept by name** (U14–U16), and the flow question answered. Since the plan's 2026-11-23 amendment: U9 (a slim schema version 6), then U14–U16, then U25 (the workspace home). *Built 2026-11-23 to 2026-11-24: U9, U14 and U15 (`5953cca9`, `00d8192a`, `7f8fccba`); U16 as Act 6's RC5 (the plan list and kept what-ifs); U25 superseded by the shell (RC2 and RC4: the home is Dashboard → Snapshot), per [the Act 6 plan](6-rightcapital-ui-plan.md).*
 3. **The inherited-IRA account kind** (U11–U13). *Built 2026-11-27 (U10 to U13 and U17): the kind, its ledger and producer, its screens, the Net Worth drawer and the tray's pace lever; its whole-file review done (`7927693f`). The cases version 1 refuses are each a build (register *Version 1 of the inherited IRA refuses fourteen cases in words…*).*
 4. **Repeating expenses, a per-line inflation rate, a fixed payment that ends** (U18 plus the register's mortgage entry). *Built 2026-11-27 as its own plan, [spending-line-repeat-and-rate-build-spec.md](features/spending-line-repeat-and-rate-build-spec.md): the line half (the repeat and the rate) whole; the loan half waits on whether his plan needs a loan.*
-5. **One-time money in** (inheritance, home sale). *Built 2026-11-28 as its own plan, [one-time-money-in-build-spec.md](features/one-time-money-in-build-spec.md): an inheritance or gift, U1 to U6 (`4b59f034` to `1aa38f28`; reviewed in three rounds and distilled); a home sale, U7 to U12 (`878bb291` to `d4faa717`, on Briggsy's answer to the plan's Open Question). Still owed: the home-sale half's whole-file review and its `/distill`. The Action Items switch to try an item with and without (his yes, 2026-11-28) is built as its own plan, [one-time-what-if-build-spec.md](features/one-time-what-if-build-spec.md) (U1 to U4 and U6, 2026-11-29; its Caddie pre-walk and whole-file review owed).*
+5. **One-time money in** (inheritance, home sale). *Built 2026-11-28 as its own plan, [one-time-money-in-build-spec.md](features/one-time-money-in-build-spec.md): an inheritance or gift, U1 to U6 (`4b59f034` to `1aa38f28`; reviewed in three rounds and distilled); a home sale, U7 to U12 (`878bb291` to `d4faa717`, on Briggsy's answer to the plan's Open Question), its whole-file review run 2026-11-29 (`23a97c8b`) and the gap's `/distill` after it. The Action Items switch to try an item with and without (his yes, 2026-11-28) is built as its own plan, [one-time-what-if-build-spec.md](features/one-time-what-if-build-spec.md) (U1 to U7, 2026-11-29: its Caddie pre-walk `d89363fd`, its whole-file review `bd3586c0`).*
 6. **Fill-to-a-line conversions and the yearly income-against-the-lines view** (U19, U22).
 7. **Social Security claim comparison**, on the what-if runner.
 8. **Stress tests.**
@@ -163,7 +163,8 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
     [niit-surtax-build-spec.md](features/niit-surtax-build-spec.md): U1 to U6 (`400288e2` to `2278adc7`; the surtax
     charged at U3, `095e5d70`), because leaving it out was a Tier 0 rosy error in features already shipped (the working-year
     check and the home sale). It was measured first (U1), as this item asks. Its whole-file review ran 2026-11-29
-    (seven lenses, one fault-planted test gap and one wording error fixed); its `/distill` is still owed.*
+    (seven lenses, one fault-planted test gap and one wording error fixed); its lessons were distilled with gap 5's on
+    2026-11-29 (b9-12).*
 
 ## After the ruling
 

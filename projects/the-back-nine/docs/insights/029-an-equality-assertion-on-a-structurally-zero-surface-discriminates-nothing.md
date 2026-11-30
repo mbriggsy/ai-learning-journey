@@ -3,7 +3,7 @@ title: An equality assertion on a structurally-zero surface discriminates nothin
 date: 2026-06-10
 phase: P1·U3·M6 (the per-path taxAware collection + boundary review)
 modules: [src/engine/simulate.ts, src/engine/__tests__/simulate.test.ts]
-tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion]
+tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion, zero-band, tax-charged, bracket, home-sale, R6, run-out-year, presence-twin]
 ---
 
 ## Problem
@@ -89,3 +89,13 @@ every pattern a both-sides check reads, and after every change to the figures a 
   was checked only through a sibling assertion that implied it, so a mutant on the parent survived wherever that
   sibling's fixtures did not reach. Assert each parent directly. (The other half of that arm's lesson, varying the
   incidental property every fixture shares, is insight 140's.)
+
+## Extended (2026-11-29, gap 5's U9 review): a "tax charged" fixture whose taxed slice sits in a 0% band charges nothing either way
+
+The R6 run-out test (U9, a home sale's taxed gain) was titled as proving the sale's tax is charged in the run-out year.
+Its sale's taxed slice, $100,000, sat in the 0% long-term band, so the tax was $0 with the sale and without it, and the
+test could not fail on a missing charge. The review found it (b9-1). The presence twin, a $600,000 sale that is not
+excludable ($70,335 by a hand worksheet), is the arm that can go red.
+
+What it adds: a tax is structurally zero below its first bracket. A fixture meant to show a tax is charged must land
+where the tax is nonzero, so that the missing charge changes the expected figure.

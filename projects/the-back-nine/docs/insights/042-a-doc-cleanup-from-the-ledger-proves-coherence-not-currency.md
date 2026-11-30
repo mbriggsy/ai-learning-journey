@@ -3,7 +3,7 @@ title: A doc cleanup re-authored "from the ledger" proves coherence, not currenc
 date: 2026-06-19
 phase: P2 (Act 2 — Where You Stand)
 modules: [README.md, docs/roadmap.md, scripts/verify-doc-stats.ts]
-tags: [docs, drift, test-count, single-source, verify-gate, coherence-vs-currency, cold-read, summary-surface, spec-drift, reachability-claim, filing-list, verify-against-code, comment-paraphrase, record-folder, inherited-conclusion, direction-bullet, rosy-twin, two-producers, plan-case-list, tier-ladder, gloomy-in-every-case]
+tags: [docs, drift, test-count, single-source, verify-gate, coherence-vs-currency, cold-read, summary-surface, spec-drift, reachability-claim, filing-list, verify-against-code, comment-paraphrase, record-folder, inherited-conclusion, direction-bullet, rosy-twin, two-producers, plan-case-list, tier-ladder, gloomy-in-every-case, never-understates, step-down, basis-reset, fixed-nominal, real-dollar, survivor, home-sale, independent-verifier]
 ---
 
 ## Problem
@@ -89,3 +89,19 @@ named the case both producers count. The rosy one was a line one producer counts
 "in every case", list what each side counts and walk the lines only one side holds: there the gap can run the other
 way. This is the same channel as the extensions above. A doc written from the plan inherits what the plan left out,
 not only what it got wrong.
+
+## Extended (2026-11-29, gap 5's U12 verifier): "never understates" fails where a fixed past figure meets a real-dollar one
+
+Gap 5's plan, its constant's note and U12's first draft (b9-4) all said that leaving out the reset of the late spouse's
+half of a home's basis "overstates a survivor's taxed gain, never understates it". The draft added that a home worth
+less at the death than was paid would step down, "a case those figures cannot reach". The independent verifier showed
+the code reaches it. The price paid is a fixed past figure, and intake allows it above the sale amount; the home's
+value at a death is the sale amount at that year's prices. So a recent purchase and an early death step the half DOWN:
+paid $1.25M, worth $1.2M at the death, sold at a deflator of 1.7, the engine counts $540,000 of gain where the law
+counts $565,000. That is rosy, so Tier 0, not Tier 1 (`5f27fef1` filed it so and corrected the plan; the constant's
+note in `tax.ts` waits for the next engine commit). The verifier also caught the draft's own prescription (half the
+sale amount in today's dollars) as rosy; the entry carries each death year's deflator instead.
+
+What it adds: a direction claim carried from the plan into a doc is checked against the code's own inputs, as above.
+Before writing "never understates", put the rule's fixed-nominal input against its real-dollar input at the event's
+date, and walk the case where the fixed one is larger.

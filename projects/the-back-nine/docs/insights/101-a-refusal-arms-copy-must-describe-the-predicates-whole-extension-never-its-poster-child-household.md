@@ -3,7 +3,7 @@ title: A refusal arm's copy must describe the predicate's whole extension — ne
 date: 2026-07-23
 phase: The median-advantage + typed-refusal steer increment (review wf_6f89fe6f-35a)
 modules: [src/ui/copy.ts, src/intake/solveDispatch.ts, src/engine/solver/candidates.ts]
-tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness]
+tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice]
 ---
 
 ## Problem
@@ -91,3 +91,22 @@ Three cases from U11's walks on the working-year left-over question, each the ex
   brings the money back under any answer. Three of four review lenses found it; `360bea64` keyed the words on the
   predicate's real input (year 0 at the quote). The sentence's extension is every answer the household can hold, so
   the decider must read the quantity that sets the truth, never the narrowest witness that happens to carry it.
+
+## Extended (2026-11-29, gap 5's home sale and the one-time what-if build): a REMEDY is checked for every kind it covers, and on the branch it sends the household to
+
+- **A remedy inherited by a new kind** (U10's review `wf_efe2d165-3c0`, b9-1). The re-entry gate gave a home sale the
+  gift's words. The gift's remedy, that the money "counts twice until the item is deleted", is right for a gift and
+  rosy for a sale: deleting a closed sale drops the tax it still owes, and lets a later sale take the main-home exclusion the
+  two-year rule would have denied. (The home-sale half's review, b9-12 `23a97c8b`, found the same remedy once more:
+  `buildHomeSale`'s refusal of a closed sale's $0 price said "delete it instead".)
+- **A remedy that sends the household to a page that does something else on that branch** (the one-time what-if
+  build's whole-file review, b9-11 `bd3586c0`, the money adversary). On balances as of 2028 the tray's words said "To
+  plan on it in 2027, change its year on the Income page". The Income page's drawer asks whether the money has already
+  come only at the balances' own year (`asksArrivedBySave`), so 2027 there saves with no question and the money counts
+  twice. The clause after it ("which asks whether it came") was already gated to the balances' year; the instruction
+  before it was not. The whole sentence now shows only for the balances' own year.
+
+What they add: a remedy is a claim about what an action does to the run, so it belongs to the predicate's extension
+too. When a new kind joins a closed vocabulary, re-check each inherited sentence's remedy for that kind, not only its
+facts. When a remedy sends the household to another page, check what that page does on that branch, the instruction as
+well as its reassurance.

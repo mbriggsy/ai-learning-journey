@@ -3,7 +3,7 @@ title: A structural citation gate proves the cited LINE exists, not that it says
 date: 2026-09-25
 phase: post-Act-4 hardening (the 2026-09-24/25 doc audit)
 modules: [scripts/verify-doc-stats.ts, scripts/reanchor-citations.mjs, docs/**]
-tags: [doc-stats, citations, re-anchor, semantic-vs-structural, gates-that-dont-bite, doc-audit, pure-shift, wrong-before-the-edit, frozen-dated-number, then-marker, history-rewrite, range-diff-at-anchor-commit, bare-token-attribution, quoted-number, tier-reference, register-move, tierrefs, first-file-not-nearest, 60-character-reach, extraction, cross-file, edit-after-run, throwaway-base, temporary-index, skipped-reanchor, re-anchor-every-commit, check-reanchor-moves, attribution-unchecked, dry-run-before-apply, digits-only-diff, stale-lines-after-reanchor, en-dash-range, check-citation-pairs, diff-line-map, git-diff-U0, unmoved-continuations]
+tags: [doc-stats, citations, re-anchor, semantic-vs-structural, gates-that-dont-bite, doc-audit, pure-shift, wrong-before-the-edit, frozen-dated-number, then-marker, history-rewrite, range-diff-at-anchor-commit, bare-token-attribution, quoted-number, tier-reference, register-move, tierrefs, first-file-not-nearest, 60-character-reach, extraction, cross-file, edit-after-run, throwaway-base, temporary-index, skipped-reanchor, re-anchor-every-commit, check-reanchor-moves, attribution-unchecked, dry-run-before-apply, digits-only-diff, stale-lines-after-reanchor, en-dash-range, check-citation-pairs, diff-line-map, git-diff-U0, unmoved-continuations, pair-check-in-step, wrong-at-base, repeated-hand-pass, fix-the-tool, LAST_FILE, nearest-file]
 ---
 
 ## Problem
@@ -167,3 +167,18 @@ hunk is a pure shift), then grep the docs for en-dash ranges and move their ends
 **What it adds.** A gap no tool covers is the place two tools' blind spots overlap. After a large move, list what the
 re-anchor left unmoved and move it through the diff's line map; and grep for any range written with an en dash, whose
 end the pair check never reads.
+
+## Extended (2026-11-29, the surtax build's U2 to U5): the pair check belongs in the re-anchor step, and a hand pass paid four sessions running is the tool's rule to fix
+
+- **Green doc-stats, 31 tokens unmoved** (U2 and U3, b9-6). `doc:reanchor` was applied for both units and
+  `verify:doc-stats` stayed green, yet the pair check (`scripts/check-citation-pairs.mjs`) found 31 bare tokens unmoved,
+  25 of them `taxOverlay.ts`'s: the gap the b9-3 extension above names. The session's close caught it only by reading
+  `docs/landmines.md`. Most of the 31 were already wrong at the base, because tokens the tool skips commit after commit
+  sit under earlier hand moves (`docs/landmines.md`, *Citations*, b9-6's bullet).
+- **32 more** (U4 and U5, b9-7). Two runs left 22, then 10, every one a bare token more than 60 characters past its file
+  name, the re-anchor's attribution window: a fourth session paying for the same gap.
+
+What it adds: run the pair check in the same step as every re-anchor, never at the close. And when the same hand pass
+is paid session after session, the fix is the tool's rule, not another pass: attribute a bare continuation to the
+nearest preceding file name on its line, with no 60-character limit. That change to `scripts/reanchor-citations.mjs`
+(`LAST_FILE`) is still open; its prescription is the landmine's.

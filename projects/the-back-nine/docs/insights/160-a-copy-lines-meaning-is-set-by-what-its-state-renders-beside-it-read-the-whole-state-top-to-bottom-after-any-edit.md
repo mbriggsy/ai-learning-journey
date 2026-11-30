@@ -3,7 +3,7 @@ title: A copy line's meaning is set by what its state renders beside it — a fi
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 4 to 9, and b9-10's 2026-09-27 price re-pin
 modules: [src/ui/copy.ts, src/ui/FuckOffDate.tsx, src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx]
-tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6]
+tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale]
 ---
 
 ## Problem
@@ -142,3 +142,16 @@ have shipped a banned claim. Before adopting a fix sentence, check it against th
 decision records, not only the lint). The lint is a list of phrasings: it catches "the same odds" and passes "had the
 better odds". When a paraphrase slips through, widen the pattern and pin that sample, as `ff4e1c0d4` did for "on the
 odds".
+
+## Extended (2026-11-29, gap 5's U11): a rule in the engine's mortality terms is translated before it becomes a sentence, and its year moves with it
+
+U11 (b9-2, `d4faa717`) put the home sale's survivor case on the sale drawer's read-back. The plan's rule (KTD6) speaks
+in the engine's terms, "the death year", so the sentence could not ship as "one of you died in 2028": the copy guard's
+catastrophe lexicon (`CATASTROPHE_LEXICON` in `src/ui/copyGuard.ts`) sweeps every slot whose key names a survivor, and
+it refused "died". The line reads "In a future where one of you is on your own by 2029, …", the copy's own idiom. The
+year moved with the words: the first year on one's own is the year after the death.
+
+What it adds: a sentence built from a plan's rule inherits the rule's vocabulary unless someone translates it. Put a
+rule worded in the engine's terms (a death year, a horizon, a depletion index) into the household's calm terms before
+it becomes copy, and check that every figure it carries still means the same thing in the new words. Here the year is
+one later.

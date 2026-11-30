@@ -3,7 +3,7 @@ title: Single-sourcing by re-deriving a producer's INPUTS forks at its first ear
 date: 2026-07-10
 phase: Act 3 follow-up (the Medicare pricing unit — ultramode fold, wf_f185192f-11c)
 modules: [ui, intake]
-tags: [single-source, producer, early-return, disclosure, proxy, mutant, vacuous-witness, source-bind, medicare, counterfactual-run, producer-write, weakmap-memo, two-lists, host-list, clause-host, core-carries-decision, membership-test, countsRated, producer-record, two-causes, predicate-naming, quoteIsAveraged, ratedQuoteNote, first-year-lead, working-year-quote, rated-line]
+tags: [single-source, producer, early-return, disclosure, proxy, mutant, vacuous-witness, source-bind, medicare, counterfactual-run, producer-write, weakmap-memo, two-lists, host-list, clause-host, core-carries-decision, membership-test, countsRated, producer-record, two-causes, predicate-naming, quoteIsAveraged, ratedQuoteNote, first-year-lead, working-year-quote, rated-line, oneTimeLeverChanges, no-change, is-a-change, lever, apply-line, what-if-notes, one-time-money]
 ---
 
 ## Problem
@@ -110,3 +110,13 @@ membership test, however close the test looks. And when a property has two cause
 (`repeats.length > 0` standing in for "this figure is no year's own total") is a fork waiting for the second cause. Name
 the predicate after the property, keep it beside the producer, and have every sentence that leans on the property read
 it.
+
+## Extended (2026-11-29, the one-time what-if build's whole-file review): "does this change anything?" is the producer's rule too
+
+The one-time lever's arm treats a kept move to the item's own year as no change, but the row's note ("likely low for a
+later sale") and Apply's line ("Applying moves … to 2031") read only the lever, so a move that changes nothing read as
+a real one. Four of the review's seven lenses found it (b9-11, `bd3586c0`). The fix is one exported predicate,
+`oneTimeLeverChanges` (`src/intake/whatIf.ts`), read by the arm, the notes and Apply's line.
+
+What it adds: this insight's rule covers "is it a change?" as well as "is it allowed?". Every surface that describes a
+change reads the producer's own predicate for whether it changes anything, never the raw lever.

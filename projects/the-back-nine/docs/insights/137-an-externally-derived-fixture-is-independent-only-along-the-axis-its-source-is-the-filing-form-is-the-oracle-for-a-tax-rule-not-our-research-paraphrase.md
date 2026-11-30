@@ -3,7 +3,7 @@ title: "An 'externally derived' fixture is independent only along the axis its S
 date: 2026-09-25
 phase: Act 4 hardening (the frozen-nominal Tier 0 — the senior bonus's per-person phase-out, found by that build's statute check)
 modules: [src/engine/taxCore.ts, src/engine/constants/tax.ts, src/engine/__tests__/taxOverlay.test.ts, src/engine/__tests__/magiLandscape.test.ts, src/engine/constants/__tests__/constants.shape.test.ts, docs/research/engine-validation-and-tax.md]
-tags: [dnd-012, externally-derived, fixtures, oracle-independence, primary-source, irs-forms, senior-bonus, obbba, phase-out, calm-but-wrong, rosy-direction, landmine-comments, no-oracle-claim, poms-underline, self-referential-oracle, ties, publisher, one-witness, library-of-congress, aca, presentment, corroboration, ui-clone, rightcapital, screenshots, shipped-css, stack-choice, tailwind, highcharts-styled-mode, clone-research]
+tags: [dnd-012, externally-derived, fixtures, oracle-independence, primary-source, irs-forms, senior-bonus, obbba, phase-out, calm-but-wrong, rosy-direction, landmine-comments, no-oracle-claim, poms-underline, self-referential-oracle, ties, publisher, one-witness, library-of-congress, aca, presentment, corroboration, ui-clone, rightcapital, screenshots, shipped-css, stack-choice, tailwind, highcharts-styled-mode, clone-research, search-summary, grounded-search, cited-not-read, pennsylvania, home-sale, tax-base-list, agi, settings-row, cold-reader-limit, surtax, by-hand-oracle, page-writer, spread, stop-condition, equality-oracle, what-if]
 ---
 
 ## Problem
@@ -101,3 +101,28 @@ radii, palette and chart styling became a matter of CSS; the token sheet's exact
 For a clone, the target's shipped artifacts are the filing form: read them before choosing tools, and look at each
 screen yourself rather than a summary of it. A description of a product is a paraphrase, with the same risk as a
 research summary of a statute.
+
+## Extended (2026-11-29, gap 5, the surtax build and the one-time what-if build): a search summary is a paraphrase, a listed tax base is a tax rule, and "by hand" means through the page's writer
+
+Three more cases of one witness counted as two:
+
+- **A summary that cites a primary is not a read of it** (gap 5's U8, b9-1). The pilot told Briggsy two pa.gov
+  documents backed Pennsylvania's home-sale rule, when what had been read was a grounded search's summary that cited
+  them. The plan was corrected the same session. A search summary citing a primary is one more paraphrase: write "a
+  search agreed, citing X" unless X itself was opened.
+- **A sentence that lists a tax base is a tax rule** (the surtax build's whole-file review, b9-8, `072435e1`). The
+  Settings row on the surtax said the income its line is measured on counts "money taken from retirement accounts
+  (conversions to a Roth included)". That reads as counting a Roth withdrawal, and the list left out other taxed income
+  such as alimony. Two Caddie rounds cleared it, because cold readers judge whether words are clear, not whether they
+  are true to the law. The words lens checked the list against what AGI holds and caught it; the row now counts "the
+  taxed part of Social Security and of money taken from retirement accounts (conversions to a Roth included),
+  investment income, and any other taxed income". Check each item of such a list against the form's line ("the taxed
+  part of"), the way a fixture is checked.
+- **An equality oracle "by hand" built with the code's own spread** (the one-time what-if build's whole-file review,
+  b9-11, `bd3586c0`, the testing lens). Stop condition 1 says a what-if's inputs equal the plan's with the item
+  re-dated by hand. It was tested for a gift only, and its expected draft was built with the arm's own
+  `{ ...item, year }`, so a moved sale's kept amount ×1.3 and a moved gift losing its heir both passed all 662 lever
+  tests. The expected draft is now built through the Income page's own writers (`buildSale`, `buildOneTime`), the path
+  a household's own re-dating takes. This is the 2026-10-27 extension's property-test case (an oracle that calls the
+  function under test) at the size of a whole draft: "by hand" means through the page's writer, never the code under
+  test's own expression.

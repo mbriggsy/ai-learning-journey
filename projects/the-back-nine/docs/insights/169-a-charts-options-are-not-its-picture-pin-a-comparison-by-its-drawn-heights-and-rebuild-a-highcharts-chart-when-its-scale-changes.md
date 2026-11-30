@@ -3,7 +3,7 @@ title: A chart's options are not its picture — two balance bars of about $1.1m
 date: 2026-11-25
 phase: Act 6, the RightCapital clone (RC4b, b9-5, 2026-11-24)
 modules: [src/viz/charts/BalanceBar.tsx, src/viz/charts/balanceBarOptions.ts, src/viz/charts/Chart.tsx, e2e/rc-screens.spec.ts]
-tags: [highcharts, chart-update, yaxis, shared-scale, lattice, react-key, rebuild, drawn-heights, options-vs-picture, calm-but-wrong, side-by-side, comparison, pinned-clock, redraw-animation, instrument, deferred-label, data-labels, defer, setFixedTime, unpinned-probe]
+tags: [highcharts, chart-update, yaxis, shared-scale, lattice, react-key, rebuild, drawn-heights, options-vs-picture, calm-but-wrong, side-by-side, comparison, pinned-clock, redraw-animation, instrument, deferred-label, data-labels, defer, setFixedTime, unpinned-probe, caddie-harness, reduced-motion, emulateMedia, first-navigation, stale-shape, new-labels-old-chart, false-blocker, live-browser-check]
 ---
 
 ## Problem
@@ -88,3 +88,16 @@ column summing to its total. It was red on the old floor (18.6 px off) and green
 **What it adds.** In a chart whose marks encode amounts, a floor on mark size is a second scale that silently takes
 over for small values, and in a dense chart it can take over for all of them. Make room for labels with padding or
 spacing, never by enlarging marks, and pin the picture by drawn proportion, not by label layout.
+
+## Extended (2026-11-29, the one-time what-if build's U5 walk, `d89363fd`): a pinned-clock capture can draw new labels over the old chart, and five cold seats believed it
+
+On the Caddie walk of the tray's "One-time money" row (b9-10), five cold seats, two at blocker, filed Probability's
+what-if bar as drawn at the plan's height: about $635k as tall as about $1.2mm. A live browser with motion on drew it
+right (57 px against 111 px). The Caddie harness pins the page clock, which freezes a Highcharts redraw at its first
+frame, so a chart given new data keeps its old shape under its new labels. Switching reduced motion on with
+`emulateMedia({ reducedMotion })` after the chart was built changed nothing. The walk now sets reduced motion before
+the first navigation.
+
+What it adds: the question left open in Root Cause above, answered for one more case: the wrong picture was the
+harness's, not the product's. A finding that compares drawn pixels with printed figures, taken from a pinned-clock
+capture, is settled in a live browser before it counts; and reduced motion goes on before the first page loads.

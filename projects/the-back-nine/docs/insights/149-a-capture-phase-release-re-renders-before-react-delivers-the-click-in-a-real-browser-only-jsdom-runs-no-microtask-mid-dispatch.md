@@ -3,7 +3,7 @@ title: "A state change made in a capture-phase click listener on window re-rende
 date: 2026-10-31
 phase: the pay check's h2 cure (b9-1). The register's CLOSED Tier 0 on the W period tap, and the Keep door found while building it
 modules: [src/intake/gestureHold.ts, src/intake/__tests__/gestureHold.test.tsx, e2e/vertical-fit.spec.ts]
-tags: [react, event-order, capture-phase, bubble-phase, microtask, trusted-event, jsdom-vs-browser, pointer-events, isPrimary, label-forwarded-click, gesture-hold, blur-commit, testing-library, playwright, release-after-task, held-label, forwarded-click-live-render, onEdit, live-text, notice-before-save, commit-on-blur, pointer-press]
+tags: [react, event-order, capture-phase, bubble-phase, microtask, trusted-event, jsdom-vs-browser, pointer-events, isPrimary, label-forwarded-click, gesture-hold, blur-commit, testing-library, playwright, release-after-task, held-label, forwarded-click-live-render, onEdit, live-text, notice-before-save, commit-on-blur, pointer-press, base-ui, FloatingFocusManager, enqueueFocus, hadFocusInside, deferred-on-open, first-await, drawer-focus, flake, flake-proof, pause-probe, ci-red]
 ---
 
 ## Problem
@@ -74,3 +74,19 @@ so the update got default priority and the probe's next event could get in first
 from the other side: it can invent a race as well as hide one. Before filing a race found with `fireEvent`, reproduce
 it with `window.event` set to the click, or with trusted input in Playwright. A race that exists only under a bare
 `fireEvent` is a fact about the test, not the app.
+
+## Extended (2026-11-29, gap 5's CI red, `af1288a7`): a library's deferred work on open runs under jsdom at the test's first await, and a pause proves a flake's cause
+
+CI run 46195776688 went red on the profile drawer's dismiss arm (`profileDrawer.test.tsx`): focus sat on the drawer's
+title instead of "Keep editing". It was the first red in 30 suite runs. Base UI's `FloatingFocusManager` queues a
+dialog's opening focus in a microtask and then a frame (`enqueueFocus`), and reads `hadFocusInside` in that microtask.
+Under jsdom the microtask runs only at the test's first `await`. By then the test had focused the field and the ask had
+focused "Keep editing", so `hadFocusInside` read true, a state the browser never has at that moment, and the frame took
+focus back to the title. A slow runner let that frame land before the check. A scratch copy with a 50 ms pause before
+the check failed the same way every time; the same pause on the fixed test passed. The arm now awaits the title's focus
+before typing. Not a product bug: in a browser the microtask runs before any input can.
+
+What it adds: the gap this insight names (jsdom drains microtasks at other moments than a browser) also moves a
+library's on-open work to the test's first await. Settle what a component does on open (await its result) before the
+test acts. And prove a flake's cause by making it fail every time (a pause where the race lands), then run the same
+pause on the fix; a fix that only reruns green proves little about a 1-in-30 failure ([[106]]).

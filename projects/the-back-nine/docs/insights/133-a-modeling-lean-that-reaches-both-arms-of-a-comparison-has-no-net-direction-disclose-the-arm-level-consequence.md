@@ -3,7 +3,7 @@ title: "A modeling lean that reaches BOTH arms of a comparison has no net direct
 date: 2026-09-23
 phase: Act 4 hardening (the assumptions row's "never oversold" — Card 7 of the 2026-09-13 sibling-sheets walk)
 modules: [src/ui/copy.ts, src/engine/healthOverlay.ts, src/engine/roth.ts, src/engine/taxOverlay.ts, src/ui/__tests__/conversionTaxDisclosure.test.ts]
-tags: [calm-but-wrong, disclosure, direction-honesty, two-arm-comparison, roth-conversion, irmaa, part-d, hold, copy-law, review-fleet, re-anchor, conditional-verb, can-reads-as-is, measured-direction, lean-per-arm, either-way, tier-lift, difference-bound, death-path, sequencing, taxable-first, typed-below]
+tags: [calm-but-wrong, disclosure, direction-honesty, two-arm-comparison, roth-conversion, irmaa, part-d, hold, copy-law, review-fleet, re-anchor, conditional-verb, can-reads-as-is, measured-direction, lean-per-arm, either-way, tier-lift, difference-bound, death-path, sequencing, taxable-first, typed-below, partial-base, surtax, niit, dividends, realized-gain, ranking-tilt, crown-before-after, strategy-avoidance]
 ---
 
 ## Problem
@@ -99,3 +99,17 @@ Four later cases push this insight's "which arm?" one level further each time:
 
 The Refinement above said "say a direction where it is measured for THIS household". These cases add the rest of
 the address: this arm, this household, this withdrawal order, and every path where one side's rule changes.
+
+## Extended (2026-11-29, the surtax plan's edge-case pass): pricing one channel of a tax base tilts the ranking toward the strategies that avoid it
+
+The engine folds a taxable account's yearly dividends into the gain realized on a later draw. So charging the 3.8%
+surtax only on the investment income the engine produces would tax a strategy that draws from the taxable account,
+while a strategy that leaves the account untouched would show none, though in life both pay on the yearly yield. Where
+pricing nothing tilted nothing, pricing one channel of a base whose other channel the engine never models can tilt the
+ranking toward the strategies that avoid the modeled channel (b9-5, the plan's edge-case pass,
+`docs/plans/features/niit-surtax-build-spec.md`). The plan built the charge anyway, since every figure moves toward
+the truth, and named the tilt in its Risks table: U1 recorded the winners on the seeds that can show it before any code
+(`400288e2`), and U3 re-ran them on the tree, with a flip stopping the build.
+
+What it adds: this insight's "which arm?" asked of a ranking over many strategies. Before pricing part of a tax base,
+ask which strategies avoid that part, and measure the crown before and after.

@@ -3,7 +3,7 @@ title: "A schema version ladder blinds the tests that guard it: once the codec r
 date: 2026-10-31
 phase: the schema-v4 bump — b9-2 plan (KTD1–KTD8), b9-3 build (`c2864eb9`, `9b0ef9db`), b9-4 whole-file review `wf_edc27bef-48a` and mutant pass (`bb26cbca`, `1fb8b25e`)
 modules: [src/shared/scenarioCodec.ts, src/shared/model.ts, src/ui/scenarioFromDraft.ts, src/shared/__tests__/scenarioCodec.test.ts, src/shared/__tests__/schemaVersionFloor.test.ts, src/shared/__tests__/fixtures/scenario-v3-date-prew.json, src/shared/__tests__/fixtures/scenario-v3-date-postw.json, src/ui/__tests__/scenarioFromDraft.test.ts, src/store/__tests__/session.test.ts, src/store/__tests__/backup.test.ts, src/ui/__tests__/IntakeApp.test.tsx, docs/architecture.md]
-tags: [schema-version, version-ladder, relabel, migration, one-way-door, git-revert, revert-guard, version-floor, module-namespace, frozen-fixture, DND-012, old-build-oracle, raw-bytes, vacuous-test, equivalent-mutant, typecheck-guard, derived-pin, older-reader, newer-reader, tolerant-reader, persisted-schema, codec, real-revert-plant, revert-conflict, floor-proof]
+tags: [schema-version, version-ladder, relabel, migration, one-way-door, git-revert, revert-guard, version-floor, module-namespace, frozen-fixture, DND-012, old-build-oracle, raw-bytes, vacuous-test, equivalent-mutant, typecheck-guard, derived-pin, older-reader, newer-reader, tolerant-reader, persisted-schema, codec, real-revert-plant, revert-conflict, floor-proof, absolute-pin, toEqual, whole-plan, round-trip-moves, dropped-field, step-content, WITH_V9, oneTimeInflows]
 ---
 
 ## Problem
@@ -82,3 +82,16 @@ will meet that conflict first.
 The lesson: a guard that exists for an event is proven by running that event. When the event is a revert, run the real
 revert in a copy, resolve it, and read which tests fail. A plant of its shape shows the guard's logic. Only the real
 revert shows that the guard is still in the tree afterwards, and what else the revert drags along.
+
+## Extended (2026-11-29, gap 5's U7 review): at each bump, the old version's absolute pin must compare the whole decoded plan
+
+Before the version-10 bump (gap 5's U7, `878bb291`), WITH_V9's byte round trip proved that a version-9 save opens
+whole, because the encoder stamped 9. The bump moved that round trip to label 10. The version-9 absolute pin was left
+checking `ok`, the label and `droppedAtoms` only, so a step that drops a field passed it:
+`delete parsed.oneTimeInflows` planted in the 9 → 10 step turned 0 of 444 tests red, and a second plant stripping each
+gift's heir pair also turned 0. U7's review (`wf_73c63611-be6`, b9-8) found the pins at versions 5 to 8 had the same gap from
+their own bumps. `f16d54b9` added `toEqual(<its fixture>)` to each.
+
+What it adds: a bump moves the round trip, which was the old version's real proof, onto the new label, so the proof is
+now on the near side of the move. At every bump, the old version's absolute pin must compare the whole decoded plan
+with its fixture, since nothing else checks what the step did to the content.

@@ -3,7 +3,7 @@ title: "Measure a change BEFORE making it, on a frozen `git archive` HEAD copy t
 date: 2026-10-31
 phase: the pay check's Phase C — U10's seed measurement (b9-6), the whole-file review's fix lanes (b9-9); the A6 byte-identity proof (b9-14)
 modules: [src/ui/devSeeds.ts, src/intake/workingYearQuote.ts]
-tags: [measurement, method, frozen-copy, git-archive, byte-identity, before-after, fix-lanes, parallel-agents, merge-file, junction, pure-refactor, verbatim-copy-in-test, seeded-sweep, engine-identity, live-side, tree-side, mtime, self-check]
+tags: [measurement, method, frozen-copy, git-archive, byte-identity, before-after, fix-lanes, parallel-agents, merge-file, junction, pure-refactor, verbatim-copy-in-test, seeded-sweep, engine-identity, live-side, tree-side, mtime, self-check, one-hook-probe, static-predicate, may-move, mid-run-state, predicted-identical, cached-base, tree-record, strip-field, additive-proof, digest, healthReadout, surtax]
 ---
 
 ## Problem
@@ -73,3 +73,22 @@ tree held still, that compared byte-equal (`cmp`) to the first.
 
 Lesson: a frozen-copy method is only as frozen as its least frozen side. Freeze the tree side too, or finish every edit
 before it starts, and check the edited files' mtimes against the record's start before saying what a run proved.
+
+## Extended (2026-11-29, the surtax build's U1 and U4): a static "may move" predicate sees nothing where the engine builds state mid-run, and "only added" is proved by stripping
+
+- **A one-hook probe bounds what a static predicate cannot** (U1, b9-6, `400288e2`). The surtax build had to predict
+  which `engine:identity` keys the new charge could move. A static "can this key move?" predicate failed: a forced
+  required withdrawal's excess builds a taxable bucket from none in the middle of a run, so every one of 88 keys read
+  "may move" and the identity check could have caught nothing. A probe on a scratch copy of the frozen base, with one
+  hook at the gross-up's converged pass and driven by `engine:identity`'s own recorder, bounded each key's would-be
+  surtax over every run the check makes (68 min). It predicted 11 keys IDENTICAL, and all 11 held through U3. And a
+  unit's tree record, taken with no edit during its run, is the next unit's cached base: copying it saved about an
+  hour a unit.
+- **"Only added" is proved by stripping** (U4, b9-7, `b1c27fe4`). `engine:identity` digests each arm whole, so an added
+  field and a changed field move it the same way. U4 moved 76 of 88 keys, every move in the `healthReadout` arm. A
+  recorder copy that strips the new field (`investmentIncomeP50`) before digesting, run on three keys (health,
+  homesale, tablewidest; 0.7 min), read the base bit for bit, which proved every move purely additive.
+
+What they add: where the engine makes state its inputs do not show, measure on the engine's own runs, never by a
+predicate over the inputs. And to prove a change only adds, take the addition out and demand the old bytes; reading the
+list of moved keys cannot tell an addition from a change.

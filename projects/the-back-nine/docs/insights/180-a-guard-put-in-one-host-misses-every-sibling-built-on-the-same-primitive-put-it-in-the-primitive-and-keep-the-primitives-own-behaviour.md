@@ -3,7 +3,7 @@ title: A guard put in one host misses every sibling built on the same primitive 
 date: 2026-11-26
 phase: Act 6 milestone 3's whole-file review, rounds 1 to 3 (b9-4, b9-5, 2026-11-26)
 modules: [src/ui/kit/Drawer.tsx, src/ui/kit/NumberInputs.tsx, src/ui/screens/profile/drawers/ProfileDrawer.tsx, src/ui/screens/retirement/ActionItemsTray.tsx]
-tags: [guard, primitive, kit, host, sibling, refused-text, data-typed-refused, save, blur-commit, focus, portal, calm-but-wrong, single-home, grid-column-floor, minmax, min-content, break-words, word-split, seam-1088, action-items-tray, Range, hand-down, prop, stepper-re-walk, saved-plan, every-caller, balancesYearFor]
+tags: [guard, primitive, kit, host, sibling, refused-text, data-typed-refused, save, blur-commit, focus, portal, calm-but-wrong, single-home, grid-column-floor, minmax, min-content, break-words, word-split, seam-1088, action-items-tray, Range, hand-down, prop, stepper-re-walk, saved-plan, every-caller, balancesYearFor, test-fixture, fixture-floor, FIRST_UNAMBIGUOUS_SAVE_DAY, plantedVault, date-bomb, ship-day, shared-helper, ci-red]
 ---
 
 ## Problem
@@ -68,3 +68,15 @@ which hid the saved-plan case ([[158]]: a docstring's
 
 What it adds: a value handed down as a prop is a guard's input, and the same rule holds. Before calling a hand-down
 done, grep every caller of the consumer (the view, the drawer host) and ask which of them can run on a saved plan.
+
+## Extended (2026-11-29, the surtax build's U3 CI red, `6532648d`): a floor every test fixture must remember belongs in the helper they all call
+
+`FIRST_UNAMBIGUOUS_SAVE_DAY` (`src/engine/pricingVersion.ts`, the day after the newest ledger row ships) is a floor each
+re-entry gate fixture applies to its save day by hand: devSeeds' doctors, `reentry.test.tsx`, `staleness.test.ts`.
+`IntakeApp.test.tsx`'s `plantedVault` forgot it. `scenarioFromDraft` stamps `savedAt` at the wall clock's today, so on
+ledger v13's ship day (2026-11-29) the gate spoke the ledger's nameless method line and CI went red (run 46269193075);
+the arm would have read green again the next day. `6532648d` floors `plantedVault` too.
+
+What it adds: the same rule at the level of tests. A guard each caller must remember is the one the next caller
+forgets. Put it in the one helper every caller goes through, so a new fixture inherits it, the way this insight puts
+the guard in the primitive instead of the host.

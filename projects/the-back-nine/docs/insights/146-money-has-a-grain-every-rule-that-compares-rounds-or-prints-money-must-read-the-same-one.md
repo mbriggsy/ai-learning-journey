@@ -3,7 +3,7 @@ title: "Money has a grain, and every rule that compares, rounds or prints a mone
 date: 2026-10-31
 phase: the pay check (A7 and its review, Phase B, the whole-file review — rulings 39 and 40); the RIB-LIM reorder (b9-11); the earnings test (b9-12)
 modules: [src/intake/sanity.ts, src/intake/fields.tsx, src/engine/workingYearLedger.ts, src/engine/moneyGrain.ts, src/engine/earningsTest.ts, src/engine/socialSecurityBenefit.ts]
-tags: [money, grain, rounding, cents, float-dust, tie-rule, gloomy-side, edge, display, mixed-basis, dime, round-fixtures, stored-precision, roundCents, difference-of-rounded, snap-operands, silent-comparison, same]
+tags: [money, grain, rounding, cents, float-dust, tie-rule, gloomy-side, edge, display, mixed-basis, dime, round-fixtures, stored-precision, roundCents, difference-of-rounded, snap-operands, silent-comparison, same, print-rounding, predicate-grain, yes-no, none-taxed, read-back, home-sale, exclusion-edge, homeSaleReadBackLines]
 ---
 
 ## Problem
@@ -86,3 +86,13 @@ Five cases from build 2, each the same law at a new site:
 
 **Rule:** sweep every comparison of two money figures for its grain, the silent ones included. Snap operands before
 any arithmetic between them. Put one fixture where the grains or the orders disagree, or the suite cannot tell them apart.
+
+## Extended (2026-11-29, the home-sale half's whole-file review): a figure rounded for print must never feed a yes/no that a neighbour decides from the raw value
+
+The sale drawer's read-back (`homeSaleReadBackLines` in `src/ui/screens/profile/drawers/oneTimeFields.ts`) rounded the
+gain to $100, then took the taxed part as that rounded gain less the exact exclusion. So a gain within about $50 of the
+exclusion read "none of it is taxed", while the state line beside it, which read the unrounded taxed part, said the
+state taxes it. `23a97c8b` (b9-12) shows the gain to the dollar wherever the $100 grain would round a taxed part away.
+
+What it adds: a yes/no (is anything taxed?) reads a grain too. Derive every yes/no on one surface from one grain, and
+never from a figure rounded for print while the line beside it decides from the raw value.

@@ -3,7 +3,7 @@ title: A rendered defect is green on every check until someone looks — ten def
 date: 2026-11-25
 phase: Act 6, the RightCapital clone (RC1 to RC7, b9-4 to b9-6, 2026-11-24)
 modules: [e2e/held/rc-look.spec.ts, e2e/rc-screens.spec.ts, e2e/hcTextAudit.ts, src/viz/charts/]
-tags: [look-audit, screenshots, eye-in-the-loop, orchestrator, builder-agent, green-checks, visual-defect, calm-but-wrong, ellipsis-exemption, planted-red, highcharts, fit, phone, clone, vacuous-audit, zero-labels, presence-count, html-overlay, donut, hole, geometric-check, assertCentreInHole, hcAudit, held-instrument, rc-look, RC_ONLY, env-filter, index-lookup, by-id, screenById, wrong-screen, rename, instrument-state, known-state, call-log, progress-mark, stepper-check, legend-paging, series-name, aligned-columns, unnamed-column, inherited-ira, svg-clip, narrow-column, full-width, living-drawer, row-audit, sr-only, hidden-input, base-ui-select, instrument-blind-spot, hyphen, word-split, range-check, no-break-space, nbsp, number-and-unit, every-n-years, fan-note, lone-word, orphan, text-wrap-pretty, text-pretty, blueprint-tile, fix-the-class]
+tags: [look-audit, screenshots, eye-in-the-loop, orchestrator, builder-agent, green-checks, visual-defect, calm-but-wrong, ellipsis-exemption, planted-red, highcharts, fit, phone, clone, vacuous-audit, zero-labels, presence-count, html-overlay, donut, hole, geometric-check, assertCentreInHole, hcAudit, held-instrument, rc-look, RC_ONLY, env-filter, index-lookup, by-id, screenById, wrong-screen, rename, instrument-state, known-state, call-log, progress-mark, stepper-check, legend-paging, series-name, aligned-columns, unnamed-column, inherited-ira, svg-clip, narrow-column, full-width, living-drawer, row-audit, sr-only, hidden-input, base-ui-select, instrument-blind-spot, hyphen, word-split, range-check, no-break-space, nbsp, number-and-unit, every-n-years, fan-note, lone-word, orphan, text-wrap-pretty, text-pretty, blueprint-tile, fix-the-class, field-order, decision-tree, refusal-order, form-layout, home-sale-drawer, sub-row, note-placement, one-time-row, action-items-tray]
 ---
 
 ## Problem
@@ -146,3 +146,20 @@ short wrapped value balance with `text-wrap: pretty`. When the eye catches one b
 shape in the same pass (grep for the shape), because the next unit writes it again. And when an audit goes red, first
 ask whether it measured something a person sees: a hidden input or a hyphen is the instrument's blind spot, not the
 page's fault.
+
+## Extended (2026-11-29, gap 5's U11 look and the one-time what-if build's U4 look): a form's field order is a layout, and a row's words go under the box they explain
+
+- **The decision tree's order left each box alone** (U11, b9-2, `d4faa717`). The sale drawer laid its fields out in its
+  decision tree's order (sold for, paid, kept), so each money box sat alone in the left column beside an empty one.
+  Every fit arm passed: nothing overflowed or broke. The cure put the two today's-dollars figures (what it sells for,
+  what is kept) in one row, gave the price paid (in its own year's dollars) a row of its own, and reordered
+  `buildHomeSale` (`src/intake/oneTimeInflow.ts`) to refuse kept before paid, in the drawer's new order.
+- **A sub-row's note sat over the wrong line** (U4, b9-9, `826cbed3`). The tray's one-time row put its four-line note
+  under its picker, so the year box the note explained sat four lines further down, and a refused year's words sat
+  above the box that held them. The fit arm passed at all three sizes. The eye at 1440 found it; while a move is
+  chosen, the lines now sit under the year box.
+
+What they add: group a form's fields by the frame the reader fills them in (today's dollars together, the past price
+alone), then make the code's refusal order follow the screen, never the screen follow the code. A row with a sub-row
+puts its words on the item's last row, under the box they explain. No overflow check sees either one: both layouts fit
+and read wrong.

@@ -3,7 +3,7 @@ title: A confirming review-fold loop never reaches zero findings — closure is 
 date: 2026-06-10
 phase: P1 (the fuck-off-date re-plan, rounds 3–11)
 modules: [docs/plans, workflow-orchestration]
-tags: [doc-review, adversarial-verify, convergence, closure-criterion, prescription-verification, review-fold-loop, fix-regression, fixed-sentence, second-round, caddie-rewalk]
+tags: [doc-review, adversarial-verify, convergence, closure-criterion, prescription-verification, review-fold-loop, fix-regression, fixed-sentence, second-round, caddie-rewalk, pilot-fix, fresh-reread, hold, threshold, unquoted-quantity, corpus-rule-1, era-naked-twins, irmaa, home-sale]
 ---
 
 ## Problem
@@ -66,3 +66,19 @@ holds-type defect in each fix's neighborhood: walk 1, "keep" read as already cou
 and the Keep door's mirror ([[103]]'s extension). U11's docs unit (b9-8) verified its drafts against the code (70
 findings, [[042]]'s extension), and its own fix pass's new sentences then carried 11 more. Put every fixed sentence in front of fresh readers
 or verifiers before clearing it, and plan the second round into the unit's budget instead of discovering it.
+
+## Extended (2026-11-29): the pilot's own fix to a hold is new words too, and a sentence that names a threshold quotes the figure on its other side
+
+Gap 5's U11 pre-walk (b9-3, the home sale on the screens). Finding U11-2, a hold: Health Care's step card read
+"roughly ~$138,800 under it" while its own chart billed a ~$16,900 surcharge in 2032. The pilot's round-1 fix
+(`aaa54140`) wrote "the plan's income in 2030 runs above that step", after a card that priced the step at ~$2,400,
+then charged ~$16,900. Only the fresh re-read (a hunter and a copy-law finder on the committed tree) caught that the
+fix failed the taste corpus's rule 1 (a quantity named without its dollar figure) and rule 6 (two figures under one
+name that disagree read as a data bug), and it did read as a data bug. Round 2 (`0168245c`) quotes the income the bill
+looks back to: "On the middle-of-the-road path, the plan expects about ~$622,500 of income in 2030. Medicare looks back
+to it, so the bills in 2032 carry a surcharge of about ~$16,900 that year." (`docs/caddie/cold-read-log.md`,
+2026-11-28 (b9-3)).
+
+What it adds: the rule above holds for the pilot's own words as much as for a seat's. A fix to a hold is new words, so
+a fresh seat re-reads it before the card clears. And a sentence that names a threshold ("above that step") quotes the
+figure on the other side of it, here the household's income, not only the price of the step.

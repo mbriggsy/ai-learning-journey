@@ -3,7 +3,7 @@ title: A byte-identity guard over a SUM passes any reallocation — a CRN law mu
 date: 2026-07-18
 phase: Act 4 · the U14 ultramode-review fold
 modules: [src/engine/validation/rankingStability.ts]
-tags: [crn, byte-identity, conservation, presence-companion, insight-029, perturbation, solver, producer-omission-oracle, converse-pin, multi-site-write, destination-delta, zero-delta, asset-location, working-year-credit, growth-scale, per-ledger-arm, inherited-ledger, pooled-ratio, presence-keyed, same-expression, absent-path, engine-identity, reduce-to-spine, rated-track, growthRate, cashTermsForYear, factor-of-one, empty-list, key-presence]
+tags: [crn, byte-identity, conservation, presence-companion, insight-029, perturbation, solver, producer-omission-oracle, converse-pin, multi-site-write, destination-delta, zero-delta, asset-location, working-year-credit, growth-scale, per-ledger-arm, inherited-ledger, pooled-ratio, presence-keyed, same-expression, absent-path, engine-identity, reduce-to-spine, rated-track, growthRate, cashTermsForYear, factor-of-one, empty-list, key-presence, channel-swap, priced-alike, state-tax, pennsylvania, north-carolina, home-sale, realized-gain, working-year-state-charge]
 ---
 
 ## Problem
@@ -105,3 +105,15 @@ same operands in the same order, and no new key in the inputs. Gate the new term
 them into locals before the old expression, and write no key when it is absent. A neutral stand-in (a factor of 1, an
 empty list) is equal in value and still moves the bytes the check compares. [[055]] is the presence-keyed precedent the
 field's docblock and the compile cite.
+
+## Extended (2026-11-29, the home-sale half's whole-file review): a check that a total is right passes any move of money between channels priced alike
+
+The only test of a working year's state charge on a home sale ran in North Carolina, which taxes the draws' realized
+gain and both of the sale's channels at the same rate. So swapping the sale's two channels, or letting the sale ride
+the draws' gain, kept every test green. Pennsylvania tells them apart: it exempts a main home's gain and taxes any
+other sale's whole gain. The review (b9-12, `23a97c8b`) added a Pennsylvania arm to
+`src/engine/__tests__/oneTimeInflow.test.ts`.
+
+What it adds: this insight's conservation trap with prices in place of sums. Where channels are priced alike, a right
+total cannot see money moved between them. Put the fixture where the channels are priced differently, so each channel
+the money could cross changes the figure.

@@ -3,7 +3,7 @@ title: Cap-gains stacking raised the gross-up's worst-case k to ≈0.74 and made
 date: 2026-06-06
 phase: P1·U2 (tax overlay) M5 — Roth conversion + cap-gains/QD stacking
 modules: [src/engine/taxOverlay.ts]
-tags: [fixed-point, convergence, contraction, capital-gains, stacking, tax-torpedo, GROSS_UP_MAX_PASSES, disjointness]
+tags: [fixed-point, convergence, contraction, capital-gains, stacking, tax-torpedo, GROSS_UP_MAX_PASSES, disjointness, surtax, niit, magi-side, ordinary-investment-income, rent, bracket-cap, corner-rederivation, research-lane-arithmetic]
 ---
 
 ## Problem
@@ -68,3 +68,18 @@ disjoint, and probe it at small net.
   for the whole gross-up, keeping the fail-loud throw as the backstop.
 - Any optimizer/solver (U14/U15) that assumes the per-year tax solve is cheap: the worst-corner
   pass count is logarithmic in the tax bill, so a pathological candidate is bounded, not free.
+
+## Extended (2026-11-29, the surtax plan's check): a bound that says "this side binds only below X" must name every income that fills the brackets without counting toward X
+
+The 3.8% surtax plan (`docs/plans/features/niit-surtax-build-spec.md`, b9-5) re-derived k with the surtax as a new
+stacked channel. Its first argument said the surtax's MAGI side "caps the ordinary bracket at 24%": that side binds
+only where MAGI less investment income is under the $250,000 line, so the argument took the ordinary brackets above
+24% to be out of reach there. A re-derivation from the 2026 constants found the single filer's corner at 0.76 in the
+35% bracket (rent $140,000 and Social Security $230,000: ordinary taxable income $314,200 with the MAGI side binding).
+ORDINARY investment income (rent, an annuity's taxable part) fills the ordinary brackets without counting toward MAGI
+less investment income. The corner held under the 0.78 the cap is sized for, with 0.02 of headroom; the research
+lane's 0.70 and its 24% premise were both wrong.
+
+What it adds: when a new channel binds on only part of the income, this insight's rule (re-derive k from the channel
+sum, prove the worst corner disjoint) needs one more step. Name every income that fills the brackets without counting
+toward the binding side's measure, and re-derive the corners from the constants, never from a lane's arithmetic.

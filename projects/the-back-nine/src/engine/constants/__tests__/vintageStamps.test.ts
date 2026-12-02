@@ -19,6 +19,7 @@ import {
 } from '../health'
 import { stateTaxVintageStamp, STATE_TAX_PROFILES, ncRateSchedule } from '../stateTax'
 import { WORKING_YEARS_VINTAGE, workingYearsConstants } from '../workingYears'
+import { YIELD_TABLE_AS_OF, yieldTableConstants } from '../yieldTable'
 import { BLEND_SNAPSHOT_AS_OF, TICKER_BLEND_ROWS } from '../../reference/tickerBlend'
 
 describe('taxVintageStamp — the controls-surface clock producer', () => {
@@ -127,14 +128,56 @@ describe('stateTaxVintageStamp — the state-tax clock producer', () => {
 })
 
 describe('dateVintageStamp — the fuck-off-date clock producer', () => {
-  it('source-binds contributionYear to CONTRIBUTION_YEAR, blendSnapshotAsOf to the table aggregate, and workingYearsVintage to the working-years stamp', () => {
+  it('source-binds contributionYear to CONTRIBUTION_YEAR, blendSnapshotAsOf to the table aggregate, workingYearsVintage to the working-years stamp, and yieldTableAsOf to the yield table’s as-of date', () => {
     // Edited by the pay check's U13 (R18 names this assertion): the third field is the
     // working-years table's own stamp, read from its canonical export — never a re-typed literal.
+    // The yearly yield build's U3 (KTD12): the fourth is the yield table's as-of date, read from its own export.
     expect(dateVintageStamp()).toEqual({
       contributionYear: CONTRIBUTION_YEAR,
       blendSnapshotAsOf: BLEND_SNAPSHOT_AS_OF,
       workingYearsVintage: WORKING_YEARS_VINTAGE,
+      yieldTableAsOf: YIELD_TABLE_AS_OF,
     })
+  })
+
+  /**
+   * THE STAMP↔CONTENT BINDING for the YIELD TABLE (the yearly yield build's KTD12 and R18): the as-of date moves when a
+   * figure changes and only then, so a saved plan's re-entry hears that the estimate's figures were updated. Any change
+   * to a row under an unchanged date fails here. The rows are typed by hand from the funds' documents (the module's
+   * header has every distribution), never read back off the module (DND 012).
+   */
+  it('the table CONTENT is bound to YIELD_TABLE_AS_OF — a figure edit must move the as-of date (or consciously re-pin here)', () => {
+    const content = Object.fromEntries(Object.entries(yieldTableConstants).map(([k, entry]) => [k, entry.value]))
+    expect(
+      { asOf: YIELD_TABLE_AS_OF, content },
+      'The yield table’s figures changed under an unchanged YIELD_TABLE_AS_OF. If a figure moved (a re-verify over a new ' +
+        'window), move the as-of date to the new window’s last day so every saved plan that reads the estimate hears it ' +
+        '(R18) — THEN update this pin. A re-verify that confirms every figure moves neither.',
+    ).toEqual({
+      asOf: '2026-12-01',
+      content: {
+        // VTI: 0.9508 + 0.9982 + 1.0437 + 0.9555 = 3.9482 per share over $364.42; QDI 93.58% of income dividends × (1 − 0).
+        stocks: { yield: 3.9482 / 364.42, qualifiedShare: 0.9358, distributionShare: 0 },
+        // BND: twelve monthly dividends, 2.967469 per share, over $70.67.
+        bonds: { yield: 2.967469 / 70.67, qualifiedShare: 0, distributionShare: 0 },
+        // VMFXX: twelve monthly dividends, 0.036594023 per share, over its $1.00 NAV.
+        cash: { yield: 0.036594023, qualifiedShare: 0, distributionShare: 0 },
+      },
+    })
+  })
+
+  it('each stored per-share total is the sum of the distributions the fund printed (typed by hand from its history)', () => {
+    const sum = (xs: readonly number[]): number => xs.reduce((t, x) => t + x, 0)
+    expect(sum([0.9508, 0.9982, 1.0437, 0.9555])).toBeCloseTo(3.9482, 12)
+    expect(
+      sum([0.246638, 0.24547, 0.227824, 0.250016, 0.241713, 0.247259, 0.24447, 0.25155, 0.252886, 0.248502, 0.256802, 0.254339]),
+    ).toBeCloseTo(2.967469, 12)
+    expect(
+      sum([
+        0.003187608, 0.003093063, 0.00275803, 0.003041408, 0.002936727, 0.003015783, 0.002935277, 0.003043029, 0.00307354,
+        0.003037003, 0.003256266, 0.003216289,
+      ]),
+    ).toBeCloseTo(0.036594023, 14)
   })
 
   /**

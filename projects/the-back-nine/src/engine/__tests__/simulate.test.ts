@@ -29,6 +29,8 @@ import {
   type PersonInputs,
   type OverlayParams,
   type RetirementState,
+  type TaxableYieldProfile,
+  type TaxableYieldRates,
 } from '@shared/model'
 
 const MALE_65: PersonInputs = {
@@ -443,9 +445,9 @@ describe('R19 engine half + dire-but-honest edges', () => {
       expect(r.indeterminate).toBe(true) // the DEFINED output — simulate did NOT throw/crash (R19)
       return r.indeterminate ? r.reason : ''
     }
-    expect(reasonOf(overlay({}))).toMatch(/irmaaMagiSeed/) // MISSING seed → the coverage gate (simulate.ts:1600-1602)
-    expect(reasonOf(overlay({ irmaaMagiSeed: [Number.NaN, 60_000] }))).toMatch(/irmaaMagiSeed/) // NaN → finiteness gate (simulate.ts:1375)
-    expect(reasonOf(overlay({ irmaaMagiSeed: [-1, 60_000] }))).toMatch(/irmaaMagiSeed/) // negative → finiteness gate (simulate.ts:1375)
+    expect(reasonOf(overlay({}))).toMatch(/irmaaMagiSeed/) // MISSING seed → the coverage gate (simulate.ts:1606-1608)
+    expect(reasonOf(overlay({ irmaaMagiSeed: [Number.NaN, 60_000] }))).toMatch(/irmaaMagiSeed/) // NaN → finiteness gate (simulate.ts:1381)
+    expect(reasonOf(overlay({ irmaaMagiSeed: [-1, 60_000] }))).toMatch(/irmaaMagiSeed/) // negative → finiteness gate (simulate.ts:1381)
   })
 
   it('R19 enum + person-field + empty-bucket-basis gaps → indeterminate (U3-exit code-review pilot)', () => {
@@ -2767,6 +2769,49 @@ describe('R40 · validateParams income block (vectors only; scalars are entity-s
     const out = simulate(withIncome(huge), 1)
     expect(out.indeterminate).toBe(true)
     if (out.indeterminate) expect(out.reason).toContain('income vector invalid')
+  })
+})
+
+describe('the yearly yield build’s U3 · validateParams refuses a malformed yield profile in ONE message (KTD4)', () => {
+  const good: TaxableYieldRates = { ordinary: 0.0075, qualified: 0.0125, capitalGainDistributions: 0.0025, taxFree: 0.00375 }
+  const withYield = (taxableYield: unknown): SimulationParams =>
+    makeParams({
+      people: [{ ...MALE_65, currentAge: 65 }],
+      initialPortfolio: 1_000_000,
+      annualSpendingReal: 40_000,
+      paths: 50,
+      overlay: {
+        taxEnabled: true, rmdEnabled: false, startCalendarYear: 2026,
+        buckets: { taxable: 400_000, pretax: 600_000, roth: 0 }, initialTaxableBasis: 300_000, filing: 'single',
+        taxableYield: taxableYield as TaxableYieldProfile,
+      },
+    })
+  const MESSAGE = 'overlay taxableYield rates must be finite and ≥ 0 in both profiles (pool and built)'
+
+  it('a well-formed profile is admitted (the control), and a run carrying one returns the run without it, field for field (nothing charges it until U4)', () => {
+    expect(validateParams(withYield({ pool: good, built: good }))).toBeNull()
+    const { taxableYield: _dropped, ...bare } = withYield({ pool: good, built: good }).overlay!
+    expect(simulate(withYield({ pool: good, built: good }), 3)).toEqual(simulate({ ...withYield({ pool: good, built: good }), overlay: bare }, 3))
+  })
+
+  it.each([
+    ['NaN', Number.NaN],
+    ['negative', -0.001],
+    ['+Infinity', Number.POSITIVE_INFINITY],
+  ] as const)('a %s rate in either profile, in any of the four rates, is refused with the one message', (_label, bad) => {
+    for (const key of ['ordinary', 'qualified', 'capitalGainDistributions', 'taxFree'] as const) {
+      expect(validateParams(withYield({ pool: { ...good, [key]: bad }, built: good })), `pool.${key}`).toBe(MESSAGE)
+      expect(validateParams(withYield({ pool: good, built: { ...good, [key]: bad } })), `built.${key}`).toBe(MESSAGE)
+    }
+    const out = simulate(withYield({ pool: { ...good, ordinary: bad }, built: good }), 1)
+    expect(out.indeterminate).toBe(true)
+    if (out.indeterminate) expect(out.reason).toContain(MESSAGE)
+  })
+
+  it('a missing profile or a non-number rate is refused with the same message (never a TypeError)', () => {
+    expect(validateParams(withYield({ pool: good }))).toBe(MESSAGE)
+    expect(validateParams(withYield({ pool: good, built: { ...good, taxFree: '0' } }))).toBe(MESSAGE)
+    expect(validateParams(withYield(null))).toBe(MESSAGE)
   })
 })
 

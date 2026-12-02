@@ -201,6 +201,21 @@ describe('consumedConstantEntries — the derivation is the run, not the registr
     }
   })
 
+  it('the yield table is consumed iff a TAX-ON run carries the taxable yield profile (the yearly yield build’s U3: intake-baked)', () => {
+    const family = Object.keys(ALL_CONSTANTS).filter((k) => k.startsWith('yieldTable.'))
+    expect(family, '[non-vacuity] the table has rows').toEqual(['yieldTable.stocks', 'yieldTable.bonds', 'yieldTable.cash'])
+    const rates = { ordinary: 0.01, qualified: 0.005, capitalGainDistributions: 0, taxFree: 0 }
+    const taxableYield = { pool: rates, built: rates }
+    const yieldKeys = (overlay: OverlayParams | undefined): string[] =>
+      keysOf(makeParams(overlay === undefined ? {} : { overlay })).filter((k) => k.startsWith('yieldTable.'))
+    expect(yieldKeys({ ...baseOverlay, taxableYield }).sort()).toEqual([...family].sort())
+    // No profile: nothing read the table (a hand-built overlay, or a run with no overlay at all).
+    expect(yieldKeys(baseOverlay)).toEqual([])
+    expect(yieldKeys(undefined)).toEqual([])
+    // A tax-off run prices no yield, so it reads no table even if a profile rode along.
+    expect(yieldKeys({ taxEnabled: false, rmdEnabled: true, startCalendarYear: 2026, buckets: { taxable: 0, pretax: 1000, roth: 0 }, filing: 'mfj', taxableYield })).toEqual([])
+  })
+
   it('solver.* calibration entries NEVER join the walk (their enforcement is the ε clause)', () => {
     const everything = makeParams({
       people: [{ ...P65, pia: 24_000 }],
@@ -257,6 +272,10 @@ const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: stri
   // The pay check's earnings-test keys (A4), bound to the producer that reads them.
   ['workingYears.earningsTestExemptAmounts', 'src/engine/earningsTest.ts', 'earningsTestExemptAmounts'],
   ['workingYears.earningsTestWithholdingRates', 'src/engine/earningsTest.ts', 'earningsTestWithholdingRates'],
+  // The yearly yield build's U3: the estimate's table, read by its one producer in intake (intake-baked into the profile).
+  ['yieldTable.stocks', 'src/intake/taxableYield.ts', 'yieldTableStocks'],
+  ['yieldTable.bonds', 'src/intake/taxableYield.ts', 'yieldTableBonds'],
+  ['yieldTable.cash', 'src/intake/taxableYield.ts', 'yieldTableCash'],
 ] as const
 
 /** Doc/meta/parked rows: NO run-layer (engine outside constants, or intake) file may import

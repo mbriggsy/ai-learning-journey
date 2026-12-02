@@ -18,6 +18,7 @@ import { contributionConstants, CONTRIBUTION_YEAR } from './contributions'
 import { socialSecurityConstants } from './socialSecurity'
 import { solverConstants } from './solver'
 import { workingYearsConstants, WORKING_YEARS_VINTAGE } from './workingYears'
+import { yieldTableConstants, YIELD_TABLE_AS_OF } from './yieldTable'
 import type { ConstantEntry } from './types'
 import { BLEND_SNAPSHOT_AS_OF } from '../reference/tickerBlend'
 import type { DateVintageV3 } from '@shared/model'
@@ -34,6 +35,7 @@ export * from './contributions'
 export * from './socialSecurity'
 export * from './solver'
 export * from './workingYears'
+export * from './yieldTable'
 
 /** Flattened registry: dotted key → entry. Derived from the structured tables. */
 export const ALL_CONSTANTS: Readonly<Record<string, ConstantEntry>> = Object.freeze({
@@ -50,6 +52,8 @@ export const ALL_CONSTANTS: Readonly<Record<string, ConstantEntry>> = Object.fre
   ...Object.fromEntries(
     Object.entries(workingYearsConstants).map(([k, v]) => [`workingYears.${k}`, v]),
   ),
+  // The yearly yield build's estimate table (KTD3): a market snapshot, never under `tax.*` (the tax vintage digest).
+  ...Object.fromEntries(Object.entries(yieldTableConstants).map(([k, v]) => [`yieldTable.${k}`, v])),
 })
 
 /** The vintage these constants describe. */
@@ -68,11 +72,14 @@ export const CONSTANTS_VINTAGE = Object.freeze({
  *  working-years table's vintage (payroll tax and the earnings test): a bumpable stamp, not
  *  a year, because the roll tripwire pins `WORKING_YEARS_YEAR` equal to its siblings, so an
  *  in-year correction could never move a year-keyed stamp. It stays OUT of
- *  `CONSTANTS_VINTAGE`, whose three-year shape the tripwire and the scaffold smoke test pin. */
+ *  `CONSTANTS_VINTAGE`, whose three-year shape the tripwire and the scaffold smoke test pin. The yearly yield build's
+ *  U3 adds a fourth, the yield table's as-of date (KTD12): the date its figures describe, which moves only when a
+ *  figure changes (never on a re-verify that confirms them; the table's `YIELD_TABLE_VERIFIED_ON` is separate). */
 export function dateVintageStamp(): DateVintageV3 {
   return {
     contributionYear: CONTRIBUTION_YEAR,
     blendSnapshotAsOf: BLEND_SNAPSHOT_AS_OF,
     workingYearsVintage: WORKING_YEARS_VINTAGE,
+    yieldTableAsOf: YIELD_TABLE_AS_OF,
   }
 }

@@ -3,7 +3,8 @@
  * docs/plans/6-rightcapital-ui-plan.md, RC12; ref 2.19). PURE: the plan's facts (the live draft, as the facts page reads
  * them), the picker's choice and the what-if open on Analysis in; the pages' views out. Every word through `copy.ts`.
  *
- * THE MIX IS THE RUN'S. Each account's mix is read through `blendSourceOf` (`intakeMap.ts`), the one home of which mix a
+ * THE MIX IS THE RUN'S (the shares' one home is `src/intake/householdMix.ts`, since the yearly yield build's U3). Each
+ * account's mix is read through `blendSourceOf` (`intakeMap.ts`), the one home of which mix a
  * run reads (a ticker the fund table knows, else the household's classification of it, else the mix entered by hand; a
  * ticker'd account's hand mix is never read), normalised by its own sum exactly as `stockWeightForBlend` divides (a
  * fund's parts can sum to 97 or 101), and weighted by balance. So the stock share drawn is `householdStockWeight`'s, the
@@ -20,7 +21,8 @@
  * AN ACCOUNT WITH NO MIX: `householdStockWeight` is null, the plan names the missing mix and the run does not run, so the
  * page draws no donut and names each such account (never a default split).
  */
-import { blendOf, blendSourceOf, KIND_BUCKETS, KIND_TO_BUCKET, type KindBucket } from '@intake/intakeMap'
+import { KIND_BUCKETS, KIND_TO_BUCKET, type KindBucket } from '@intake/intakeMap'
+import { MIX_PARTS, accountMix, blendedMix, type Mix, type MixPart } from '@intake/householdMix'
 import { formatMoney } from '@intake/moneyFormat'
 import type { EnteredAccount, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -54,37 +56,9 @@ export function wholePercents(shares: readonly number[]): number[] {
 
 // ── Mixes ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export const MIX_PARTS = ['stock', 'bond', 'cash'] as const
-export type MixPart = (typeof MIX_PARTS)[number]
-
-/** A stock, bond and cash split as shares of 1. */
-export type Mix = Readonly<Record<MixPart, number>>
-
-/** An account's mix as the run reads it (`blendSourceOf`), each part over the three's own sum (`stockWeightForBlend`'s
- *  division), or null where none resolves. */
-export function accountMix(account: EnteredAccount, classifications: ScenarioDraft['tickerClassifications']): Mix | null {
-  const source = blendSourceOf(account, classifications)
-  if (source === null) return null
-  const parts = source.kind === 'fund' ? source.row : blendOf(source.blend)
-  const sum = parts.stock + parts.bond + parts.cash
-  if (!(sum > 0)) return null
-  return { stock: parts.stock / sum, bond: parts.bond / sum, cash: parts.cash / sum }
-}
-
-/** The balance-weighted mix of some accounts and their total, or null where the accounts hold nothing (an account with
- *  no mix is the caller's to have refused first). */
-export function blendedMix(accounts: readonly EnteredAccount[], classifications: ScenarioDraft['tickerClassifications']): { readonly mix: Mix; readonly total: number } | null {
-  let total = 0
-  const sums = { stock: 0, bond: 0, cash: 0 }
-  for (const a of accounts) {
-    const m = accountMix(a, classifications)
-    if (m === null || !Number.isFinite(a.valueToday)) return null
-    total += a.valueToday
-    for (const p of MIX_PARTS) sums[p] += m[p] * a.valueToday
-  }
-  if (!(total > 0)) return null
-  return { mix: { stock: sums.stock / total, bond: sums.bond / total, cash: sums.cash / total }, total }
-}
+// The household's shares moved to intake (the yearly yield build's U3: the run's yield producer reads them, and intake
+// cannot import a page); this page reads and re-exports the one home.
+export { MIX_PARTS, accountMix, blendedMix, type Mix, type MixPart } from '@intake/householdMix'
 
 /** A mix's printed percents, by the one rule. */
 export function mixPercents(mix: Mix): Readonly<Record<MixPart, number>> {

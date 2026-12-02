@@ -27,6 +27,8 @@ import {
   earningsTestExemptAmounts,
   earningsTestWithholdingRates,
   niit,
+  yieldTableConstants,
+  YIELD_TABLE_VERIFIED_ON,
 } from '../index'
 import { isUnsourced, sourced } from '../types'
 
@@ -375,8 +377,33 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
       Object.keys(contributionConstants).length +
       Object.keys(socialSecurityConstants).length +
       Object.keys(solverConstants).length +
-      Object.keys(workingYearsConstants).length
+      Object.keys(workingYearsConstants).length +
+      Object.keys(yieldTableConstants).length
     expect(Object.keys(ALL_CONSTANTS).length).toBe(expected)
+  })
+
+  it('the yield table is a market snapshot outside tax.* (the yearly yield build’s KTD3): three sleeves, each disclosed-never-blocking, each read from its fund’s own documents', () => {
+    expect(Object.keys(yieldTableConstants)).toEqual(['stocks', 'bonds', 'cash'])
+    expect(Object.keys(ALL_CONSTANTS).filter((k) => k.startsWith('yieldTable.'))).toEqual(['yieldTable.stocks', 'yieldTable.bonds', 'yieldTable.cash'])
+    // Never a tax.* entry: the tax tables' values feed the tax vintage digest, and a fund's payout is no statute.
+    expect(Object.keys(taxConstants).some((k) => /yield/i.test(k))).toBe(false)
+    const funds = { stocks: '/etfs/profile/vti', bonds: '/etfs/profile/bnd', cash: '/mutual-funds/profile/vmfxx' } as const
+    for (const [sleeve, entry] of Object.entries(yieldTableConstants)) {
+      // A market snapshot has no pin event: directional, the substrate kind (flipping the flag to clear a gate is laundering).
+      expect(entry.directionalUntilPinned, sleeve).toBe(true)
+      expect(entry.directionalKind, sleeve).toBe('methodology-substrate')
+      expect(entry.pinTo, `${sleeve} names its fund's page`).toContain(funds[sleeve as keyof typeof funds])
+      expect(entry.pinTo, `${sleeve} names the qualified-dividend data`).toContain('qdi-yearend-qualified-dividend-income')
+      expect(entry.citation, `${sleeve} names its read date`).toContain(`read ${YIELD_TABLE_VERIFIED_ON}`)
+      expect(entry.citation, `${sleeve} names its window`).toMatch(/twelve/)
+      const { yield: rate, qualifiedShare, distributionShare } = entry.value
+      // Each a fraction: the yield of the opening balance, the two shares of that whole yield (R6), never above it together.
+      expect(rate > 0 && rate < 0.2, `${sleeve} yield ${rate}`).toBe(true)
+      expect(qualifiedShare >= 0 && distributionShare >= 0 && qualifiedShare + distributionShare <= 1, sleeve).toBe(true)
+    }
+    // Bond and money-market funds pay no qualified dividends (Vanguard's 2025 QDI entries are blank).
+    expect(yieldTableConstants.bonds.value.qualifiedShare).toBe(0)
+    expect(yieldTableConstants.cash.value.qualifiedShare).toBe(0)
   })
 
   it('the working-years payroll figures are the primaries’ own, each read 2026-10-21 (§3101; FR Doc 2025-19763; the Form 8959 instructions)', () => {
@@ -858,6 +885,9 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
       // earnings test's two 2026 exempt amounts. (Its $250,000 / $200,000 Additional Medicare lines and
       // the rates are too collision-prone.)
       '184500', '24480', '65160',
+      // The yield table (single-sourced in yieldTable.ts, the yearly yield build's KTD3): each fund's window-end price and
+      // the money-market fund's per-share total. A test reads the table's rows, never re-types them.
+      '364.42', '70.67', '0.036594023',
     ]
     // Underscore-insensitive so 768_700 and 768700 both match.
     const norm = (s: string) => s.replace(/_/g, '')

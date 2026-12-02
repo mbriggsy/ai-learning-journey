@@ -12,7 +12,7 @@
  * SEMANTICS (ranges, sums, age ordering) and remains in the path of every decoded
  * scenario before an answer renders — the codec never re-implements a domain rule,
  * so the two gates cannot disagree. It moves no field, and it changes the parsed object in
- * exactly two ways: it relabels a version-3, -4, -5, -6, -7, -8, -9 or -10 plan (the steps below), and it deletes a
+ * exactly two ways: it relabels a version-3, -4, -5, -6, -7, -8, -9, -10 or -11 plan (the steps below), and it deletes a
  * savedRecommendation that fails its checks — the one tolerated atom, reported on
  * `droppedAtoms` (the bottom of `checkV3Fields`, and the 5 → 6 step). Anything else it returns is the disk's.
  *
@@ -59,8 +59,11 @@
  *     refuses first a plan whose disk label is 6 to 10 and that carries one (a writer bug, named; labels 3 to 5 meet
  *     the 5 → 6 step's kept-what-ifs refusal first), then relabels to its LITERAL successor, 11, and reads version 10
  *     forever.
+ *   · 11 → 12 (the yearly yield build's U3: a brokerage account's 1099 figures, `yieldForm`, and the date stamp's
+ *     `yieldTableAsOf`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 11 and that carries the form (a
+ *     writer bug, named), then relabels to its LITERAL successor, 12, and reads version 11 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 11 carry, plus the fields versions 5 to 11 added).
+ *     field GENERATION, which versions 4 to 12 carry, plus the fields versions 5 to 12 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -414,6 +417,11 @@ function checkTickerClassification(v: unknown, path: string): void {
     if (stockPct + bondPct + cashPct <= 0) {
       throw new Corrupt(`${path}: blend must not sum to zero`)
     }
+    // A finite sum too: parts near 1e308 sum to Infinity, and dividing by it reads every part as 0, so the account would
+    // grow and yield as if it held nothing (the yield's estimate rosy; U3's review, 2026-12-02).
+    if (!Number.isFinite(stockPct + bondPct + cashPct)) {
+      throw new Corrupt(`${path}: blend must sum to a finite figure`)
+    }
   }
 }
 
@@ -466,6 +474,13 @@ function checkEnteredAccount(v: unknown, peopleCount: number, path: string): voi
   } else {
     refuseFields(v, ['inherited'], path, "only an 'inherited-ira' account carries inherited facts")
   }
+  // A brokerage account's 1099 figures (schema version 12, the yearly yield build's KTD5): on that kind alone, both
+  // directions (only a taxable account's yield is charged), and only whole.
+  if (v.kind === 'brokerage') {
+    if (v.yieldForm !== undefined) checkYieldFormV12(v.yieldForm, `${path}.yieldForm`)
+  } else {
+    refuseFields(v, ['yieldForm'], path, "only a 'brokerage' account carries 1099 figures")
+  }
   if (v.ticker !== undefined) needString(v, 'ticker', path)
   if (v.manualBlend !== undefined) checkTickerClassification(v.manualBlend, `${path}.manualBlend`)
   // P3·U11 (the filed insight-046 follow-up): every account dollar gets the full RANGE gate,
@@ -486,6 +501,39 @@ function checkEnteredAccount(v: unknown, peopleCount: number, path: string): voi
 function needDollar(o: Obj, field: string, path: string): void {
   needFinite(o, field, path)
   needNonNegativeDollar(o, field, path)
+}
+
+/** The seven dollar figures of a brokerage account's 1099 form ({@link YieldFormV12}), in its declared order. */
+const YIELD_FORM_DOLLARS = [
+  'ordinaryDividends',
+  'qualifiedDividends',
+  'capitalGainDistributions',
+  'interest',
+  'treasuryInterest',
+  'taxFreeInterest',
+  'decemberBalance',
+] as const
+
+/**
+ * A brokerage account's 1099 figures (schema version 12, the yearly yield build's KTD5 and AE7): their SHAPES. The tax
+ * year is an integer (its shape only, as one-time money's year: a plan keeps its build year as it ages, so a ceiling
+ * there would refuse every newer form, and a clock-read ceiling would call a saved plan damaged). Every one of the seven
+ * dollars is present, finite, at least $0 and inside the computable domain (a blank box is never saved as $0, so a
+ * missing one is a partial form: corruption). Box 1b (qualified dividends) is part of box 1a, so it is never above it;
+ * the December 31 balance is every rate's denominator, so it is above $0. A $0 box is a real answer and passes.
+ */
+function checkYieldFormV12(v: unknown, path: string): void {
+  needObject(v, path)
+  needInteger(v, 'taxYear', path)
+  for (const field of YIELD_FORM_DOLLARS) needDollar(v, field, path)
+  if ((v.qualifiedDividends as number) > (v.ordinaryDividends as number)) {
+    throw new Corrupt(`${path}.qualifiedDividends: box 1b is part of box 1a, so it cannot be above it`)
+  }
+  // At least $1, not merely above $0: every rate divides by it, and a balance of a cent's fraction (1e-300) makes an
+  // Infinity rate the engine then refuses on every run, so the plan would open and never figure (U3's review, 2026-12-02).
+  if (!((v.decemberBalance as number) >= 1)) {
+    throw new Corrupt(`${path}.decemberBalance: every rate is a figure over this balance, so it must be at least $1`)
+  }
 }
 
 /**
@@ -1002,15 +1050,17 @@ function checkTaxVintageV3(v: unknown, path: string): void {
   needString(v, 'legalBasis', path)
 }
 
-/** P3·U13 — the date-surface vintage (same atomic-object contract). ONE additive-optional member
- *  rides inside it: the working-years table's vintage (the pay check's U13) — a stamp minted before
- *  that table existed legitimately lacks it, and absence reads not-comparable (the clock stays
- *  quiet), never "unchanged" (the healthcare sub-vintage precedent above). */
+/** P3·U13 — the date-surface vintage (same atomic-object contract). TWO additive-optional members
+ *  ride inside it: the working-years table's vintage (the pay check's U13) and the yield table's as-of
+ *  date (the yearly yield build's U3, schema version 12) — a stamp minted before either table existed
+ *  legitimately lacks it, and absence reads not-comparable (the clock stays quiet), never "unchanged"
+ *  (the healthcare sub-vintage precedent above). */
 function checkDateVintageV3(v: unknown, path: string): void {
   needObject(v, path)
   needInteger(v, 'contributionYear', path)
   needString(v, 'blendSnapshotAsOf', path)
   if (v.workingYearsVintage !== undefined) needString(v, 'workingYearsVintage', path)
+  if (v.yieldTableAsOf !== undefined) needString(v, 'yieldTableAsOf', path)
 }
 
 /** The state-tax vintage stamp. Each field is a serialized per-state profile (a plain string);
@@ -1598,6 +1648,15 @@ function versionElevenFieldIn(o: Obj): string | undefined {
   return undefined
 }
 
+/** The path of the first field only version 12 writes (a brokerage account's 1099 figures, `yieldForm`) — `undefined`
+ *  when the plan carries none. Read by the 11 → 12 step BEFORE any field is checked, so every access is guarded; the
+ *  account arm judges the shape afterwards. */
+function versionTwelveFieldIn(o: Obj): string | undefined {
+  if (!Array.isArray(o.enteredAccounts)) return undefined
+  const at = o.enteredAccounts.findIndex((a) => isObj(a) && a.yieldForm !== undefined)
+  return at === -1 ? undefined : `enteredAccounts[${at}].yieldForm`
+}
+
 /**
  * Decode + structurally validate plaintext vault/export bytes. Never throws on bad DATA:
  * every data failure is a typed result the store maps to its calm states ("data damaged" /
@@ -1768,6 +1827,22 @@ export function decodeScenario(bytes: Uint8Array): ScenarioDecode {
       }
       parsed.schemaVersion = 11
       version = 11
+    }
+    // 11 → 12, LABEL ONLY (the yearly yield build's U3, KTD5): version 12 adds one NESTED optional field on a brokerage
+    // account, its 1099 figures (`yieldForm`), and one optional key in the date stamp (`yieldTableAsOf`), so a version-11
+    // plan is a version-12 plan holding neither, and the step writes nothing into it. Before the relabel, a plan whose
+    // DISK label is 3 to 11 and that carries the form is refused: no build writing those labels writes it, and a copy at
+    // those labels would drop it on save (§7.3's rule (c)), so such a plan is a writer bug, named. The LITERAL successor
+    // again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+    if (version === 11) {
+      const newer = versionTwelveFieldIn(parsed)
+      if (newer !== undefined) {
+        throw new Corrupt(
+          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+        )
+      }
+      parsed.schemaVersion = 12
+      version = 12
     }
     if (version === CURRENT_SCHEMA_VERSION) {
       const droppedAtoms = [...stepDrops, ...checkV3Fields(parsed)]

@@ -10,6 +10,7 @@ import {
 } from '../whatIf'
 import { blendSourceOf, buildDateInput, buildSpineParams, householdStockWeight, oneTimeYearRange } from '../intakeMap'
 import { contributionCeilingFor } from '../sanity'
+import { estimateRates, formRates, SHIPPED_YIELD_TABLE } from '../taxableYield'
 import { budgetYearZeroFullTotal, commitBudgetPatch } from '@budget/budgetToSpending'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { DEV_SEEDS } from '@ui/devSeeds'
@@ -227,6 +228,28 @@ describe('applyBundle — each arm moves only its own fields', () => {
     // The one producer of the household mix reads the split: cash folds into bonds (stock ÷ the three).
     expect(householdStockWeight(out.draft)).toBeCloseTo(0.3, 12)
     expect(plan.enteredAccounts.map((a) => a.ticker)).toEqual(['VTI', 'VFIFX'])
+  })
+
+  it('the mix sets each account’s 1099 figures aside (the yearly yield build’s KTD4): the what-if’s run reads the estimate at the lever’s mix, while the plan keeps its form', () => {
+    const form = { taxYear: 2025, ordinaryDividends: 6_000, qualifiedDividends: 5_000, capitalGainDistributions: 1_000, interest: 2_000, treasuryInterest: 0, taxFreeInterest: 1_500, decemberBalance: 400_000 }
+    const health = DEV_SEEDS.health
+    const plan = frozen(structuredClone({
+      ...health,
+      enteredAccounts: health.enteredAccounts.map((a) => (a.kind === 'brokerage' ? { ...a, yieldForm: form } : a)),
+    }))
+    // The plan's own run reads the typed form as its pool, apart from the estimate.
+    const planYield = buildSpineParams(plan)!.overlay!.taxableYield!
+    expect(planYield.pool).toEqual(formRates(form))
+    const out = applied(plan, [{ kind: 'mix', stockPct: 30, bondPct: 60, cashPct: 10 }])
+    expect(out.draft.enteredAccounts.every((a) => a.yieldForm === undefined), 'every form set aside on the copy').toBe(true)
+    expect(plan.enteredAccounts.some((a) => a.yieldForm !== undefined), 'the plan keeps its form').toBe(true)
+    // The what-if's run: no typed account, so the pool IS the estimate, at the lever's 30/60/10 for every account.
+    const whatIfYield = buildSpineParams(out.draft)!.overlay!.taxableYield!
+    expect(whatIfYield.pool).toBe(whatIfYield.built)
+    const atLever = estimateRates({ stock: 0.3, bond: 0.6, cash: 0.1 }, SHIPPED_YIELD_TABLE)
+    for (const k of ['ordinary', 'qualified', 'capitalGainDistributions', 'taxFree'] as const) {
+      expect(whatIfYield.built[k], k).toBeCloseTo(atLever[k], 14)
+    }
   })
 
   it('the Roth plan sets or strips the key; withdrawal order writes the pair; the regime is the one-key write', () => {

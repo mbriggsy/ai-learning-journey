@@ -447,6 +447,40 @@ describe('the required choice is announced up front (the walk’s aria-required,
   })
 })
 
+describe('a brokerage account’s 1099 figures ride every edit (schema version 12, the yearly yield build’s KTD5)', () => {
+  const form = { taxYear: 2025, ordinaryDividends: 6_000, qualifiedDividends: 5_000, capitalGainDistributions: 1_000, interest: 2_000, treasuryInterest: 400, taxFreeInterest: 1_500, decemberBalance: 400_000 }
+  const typed: EnteredAccount = { id: 'acct-typed', ownerIndex: 0, kind: 'brokerage', valueToday: 420_000, basis: 300_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 35, cashPct: 5 }, yieldForm: form }
+  const d: ScenarioDraft = { ...at61, enteredAccounts: [typed] }
+  const edit = (over: Partial<AccountDrawerForm>): EnteredAccount => {
+    const seed = accountFormFromDraft(d, { index: 0 })
+    return builtAccount(buildAccountEdit(d, 0, seed, { ...seed, ...over }), 0)
+  }
+
+  it('a balance edit keeps the form (no drawer asks it yet: the edit carries the committed account’s own across)', () => {
+    expect(edit({ valueToday: 450_000 })).toEqual({ ...typed, valueToday: 450_000 })
+  })
+
+  it('a mix edit keeps the form', () => {
+    const account = edit({ legs: { stock: '70', bond: '25', cash: '5' } })
+    expect(account.manualBlend).toEqual({ kind: 'exact', stockPct: 70, bondPct: 25, cashPct: 5 })
+    expect(account.yieldForm).toEqual(form)
+  })
+
+  it('a ticker edit (by fund) keeps the form', () => {
+    const account = edit({ mixHow: 'fund', ticker: 'VTI' })
+    expect(account.ticker).toBe('VTI')
+    expect(account).not.toHaveProperty('manualBlend')
+    expect(account.yieldForm).toEqual(form)
+  })
+
+  it('a kind change away from brokerage drops the form (as it drops the basis)', () => {
+    const account = edit({ kind: 'roth-ira' })
+    expect(account.kind).toBe('roth-ira')
+    expect(account).not.toHaveProperty('yieldForm')
+    expect(account).not.toHaveProperty('basis')
+  })
+})
+
 describe('the inherited IRA’s drawer (the Act 5 plan’s U13)', () => {
   const seed = DEV_SEEDS.inherited
   const at = seed.enteredAccounts.findIndex((a) => a.kind === 'inherited-ira')

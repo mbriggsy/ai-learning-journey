@@ -703,6 +703,37 @@ export interface OverlayParams {
   //     credit alone, and no row carries a one-time field. Never an empty list (R19 refuses one). ---
   /** One entry per inheritance or gift (U9 adds a home sale). Requires `taxEnabled` (R19). */
   readonly oneTimeInflows?: readonly OneTimeInflowParams[]
+  // --- The yearly yield build's U3 (`docs/plans/features/yearly-yield-build-spec.md`, KTD4): the taxable money's yearly
+  //     yield profile. ABSENT ⇒ no yield (presence-keyed, so hand-built fixtures keep their figures). ---
+  /** The yield rates the taxable money pays each year (`src/intake/taxableYield.ts`, the one producer): `pool`, year 0's
+   *  dollar-weighted profile over the entered brokerage accounts (a typed 1099 at its own rates, an untyped account at the
+   *  estimate), and `built`, the estimate every dollar the run moves into taxable money carries (R7). Attached by
+   *  `buildOverlay` to every tax-on run. Carried and validated since U3; charged by nothing until U4. */
+  readonly taxableYield?: TaxableYieldProfile
+}
+
+/**
+ * One taxable yield profile (the yearly yield build, R2, R5, R6): four rates, each a FRACTION of the year's opening
+ * taxable balance (0.0075 means 0.75% a year; insight 188), so the year's yield in each part is that balance times the
+ * rate. Finite and at least 0 (`validateParams` and the overlay's backstop refuse anything else).
+ */
+export interface TaxableYieldRates {
+  /** Ordinary income: interest (1099-INT boxes 1 and 3) and the dividends that are not qualified (1099-DIV 1a less 1b). */
+  readonly ordinary: number
+  /** Qualified dividends (1099-DIV box 1b), taxed at the long-term rates. */
+  readonly qualified: number
+  /** Capital-gain distributions (1099-DIV box 2a), taxed at the long-term rates. */
+  readonly capitalGainDistributions: number
+  /** Tax-free interest (1099-INT box 8 plus 1099-DIV box 12): typed only, never estimated (R10), so 0 on the estimate. */
+  readonly taxFree: number
+}
+
+/** The two profiles the run carries (KTD4): `pool` for the taxable money at year 0, `built` for run-built money. When no
+ *  entered brokerage account with dollars carries a typed form, `pool` IS `built` (the same object), never a re-computed
+ *  mean of the same rates (a mean can miss them by one rounding step, and KTD7's skip compares them exactly). */
+export interface TaxableYieldProfile {
+  readonly pool: TaxableYieldRates
+  readonly built: TaxableYieldRates
 }
 
 // ---------------------------------------------------------------------------
@@ -1273,7 +1304,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3266`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3298`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted
@@ -2109,12 +2140,16 @@ export interface ScenarioV2 {
 // The schema-v11 bump (the one-time what-if build's U3) adds one lever KIND a kept what-if can hold,
 // `one-time-inflow` (leave a one-time item out, or move its year), with its own op vocabulary, and
 // relabels the shape 11: a version-10 copy refuses the new kind as damaged (§7.3's rule (b)) — it must
-// refuse the plan. Versions 3 to 10 carry every field version 11 requires and never the new ones; the
-// codec relabels 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 at decode, forever (`scenarioCodec.ts`). The sub-types keep their `V3`
+// refuse the plan. The schema-v12 bump (the yearly yield build's U3, KTD5) adds one NESTED optional field on a
+// brokerage account, its 1099 figures (`yieldForm`), and one key in the date vintage stamp (`yieldTableAsOf`), and
+// relabels the shape 12: a version-11 copy's account editor rebuilds the account without the form and drops it on
+// save (§7.3's rule (c)) — it must refuse the plan. Versions 3 to 11 carry every field version 12 requires and never
+// the new ones; the codec relabels 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 at decode, forever (`scenarioCodec.ts`).
+// The sub-types keep their `V3`
 // names (`PersonInputsV3`, `SavedRecommendationV3`, `WorkingYearCostV3`, the `*VintageV3` stamps,
 // `SCENARIO_V3_FIELDS`, the codec's `checkV3Fields`): they name this field GENERATION, which
-// versions 4 to 11 carry; a shape a later version added is named for its version
-// ({@link WorkingYearLeftOverV5}, {@link KeptWhatIfV6}, {@link InheritedIraV7}). When a future field must bump the version:
+// versions 4 to 12 carry; a shape a later version added is named for its version
+// ({@link WorkingYearLeftOverV5}, {@link KeptWhatIfV6}, {@link InheritedIraV7}, {@link YieldFormV12}). When a future field must bump the version:
 // `docs/architecture.md` §7.3.
 //
 // What follows is the shape's history as first written (dated, kept as written):
@@ -2236,6 +2271,38 @@ export interface EnteredAccount {
    *  `'inherited-ira'` (codec-enforced both ways). The account's owner (`ownerIndex`) is the HEIR. An inherited IRA
    *  carries no basis, deposit, match or HSA employer dollar (codec-refused on the kind). */
   readonly inherited?: InheritedIraV7
+  /** One tax year's 1099 figures for a brokerage account (schema version 12, the yearly yield build's KTD5): the account's
+   *  own yield rates (R5) in place of the estimate. PRESENT only on `kind: 'brokerage'` (codec-enforced both ways), and
+   *  only complete: a blank box is never saved as $0 (AE7). Carried through every account edit, a mix or ticker edit
+   *  included, and dropped only on a kind change away from brokerage (`buildAccount`); a what-if's mix lever sets it
+   *  aside (it describes holdings the lever replaced). No drawer asks it until the build's U5. */
+  readonly yieldForm?: YieldFormV12
+}
+
+/**
+ * One tax year's 1099 figures for a brokerage account (schema version 12; the yearly yield build's R5 and KTD5): the tax
+ * year and seven NOMINAL dollar figures of that tax year, as the forms print them. The account's yield rates are each
+ * figure over the same year's December 31 balance (`formRates`, `src/intake/taxableYield.ts`). Every dollar is finite
+ * and at least $0, box 1b never above box 1a, and the balance above $0 (codec-enforced).
+ */
+export interface YieldFormV12 {
+  /** The tax year the forms are for (an integer; no ceiling at the plan's build year: a plan keeps its build year as it
+   *  ages, so a newer form is still a good one). */
+  readonly taxYear: number
+  /** 1099-DIV box 1a, total ordinary dividends. */
+  readonly ordinaryDividends: number
+  /** 1099-DIV box 1b, qualified dividends (part of box 1a). */
+  readonly qualifiedDividends: number
+  /** 1099-DIV box 2a, total capital-gain distributions. */
+  readonly capitalGainDistributions: number
+  /** 1099-INT box 1, interest income (it leaves out box 3's). */
+  readonly interest: number
+  /** 1099-INT box 3, interest on U.S. savings bonds and Treasury obligations. */
+  readonly treasuryInterest: number
+  /** Tax-free interest: 1099-INT box 8 plus 1099-DIV box 12, one figure. */
+  readonly taxFreeInterest: number
+  /** The account's balance on December 31 of the tax year: the denominator of every rate. */
+  readonly decemberBalance: number
 }
 
 /**
@@ -2568,7 +2635,7 @@ void _oneTimeKindsMatchUnion
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10 and 10 → 11), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11 and 11 → 12), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -2579,14 +2646,14 @@ void _oneTimeKindsMatchUnion
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 11
+export const CURRENT_SCHEMA_VERSION = 12
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 10 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 11 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
- *  11 — and relabel at decode).
+ *  11; a brokerage account's 1099 figures and the yield table's stamp at 12 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -3296,6 +3363,10 @@ export interface DateVintageV3 {
    *  Security earnings test — the pay check's U13). Additive-optional: a save without it is not
    *  comparable, so the clock stays quiet (the healthcare sub-vintage precedent). */
   readonly workingYearsVintage?: string
+  /** The yield table's as-of date (ISO; `YIELD_TABLE_AS_OF`, the yearly yield build's KTD12): the date the estimate's
+   *  figures describe, moved only when a figure changes. Additive-optional like {@link workingYearsVintage}: a save
+   *  without it is not comparable, so the clock stays quiet. Written since schema version 12. */
+  readonly yieldTableAsOf?: string
 }
 
 /** The persisted state-tax vintage (the state-tax unit → the `controls.stateTaxMoved` clock in

@@ -60,6 +60,7 @@ import {
   type WhatIfLeverV6,
   type WorkingYearCostV3,
   type WorkingYearLeftOverV5,
+  type YieldFormV12,
 } from '../model'
 import { decodeScenario, encodeScenario, MAX_REAL_DOLLAR } from '../scenarioCodec'
 
@@ -308,6 +309,23 @@ const WITH_V11: CurrentScenario = {
       ],
     },
   ],
+}
+
+/** Schema version 12 (the yearly yield build's U3, KTD5): one tax year's 1099 figures on the brokerage account, AE4's
+ *  forms with $400 in box 3. Made up; the codec judges only the shapes. */
+const YIELD_FORM: YieldFormV12 = {
+  taxYear: 2025,
+  ordinaryDividends: 6_000,
+  qualifiedDividends: 5_000,
+  capitalGainDistributions: 1_000,
+  interest: 2_000,
+  treasuryInterest: 400,
+  taxFreeInterest: 1_500,
+  decemberBalance: 400_000,
+}
+const WITH_V12: CurrentScenario = {
+  ...WITH_V11,
+  enteredAccounts: WITH_V11.enteredAccounts.map((a) => (a.kind === 'brokerage' ? { ...a, yieldForm: YIELD_FORM } : a)),
 }
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -578,13 +596,52 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   // The schema-v11 bump's own literal (the one-time what-if build's U3). Under a reverted constant (10) every save fails
   // its round trip and the floor test reds on its own message once the follow-up commit raises FLOOR to 11.
-  it('THE ABSOLUTE PIN AT 11: a plan labeled with the literal 11 decodes as version 11 (the schema-v11 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+  it('THE ABSOLUTE PIN AT 11: a plan labeled with the literal 11 decodes as the current version — a version-11 save opens in this build and in every later one (the schema-v11 bump’s typed literal; it stays)', () => {
     const decoded = decodeScenario(asVersion(WITH_V11, 11))
     expect(decoded.ok, 'a version-11 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(11)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
+    // The WHOLE decoded plan against its fixture (insight 151's 2026-11-29 extension): the 11 → 12 step writes nothing.
     expect(decoded.scenario, 'every step from 11 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V11)
+  })
+
+  // The schema-v12 bump's own literal (the yearly yield build's U3). Under a reverted constant (11) every save fails its
+  // round trip and the floor test reds on its own message once the follow-up commit raises FLOOR to 12.
+  it('THE ABSOLUTE PIN AT 12: a plan labeled with the literal 12 decodes as version 12 (the schema-v12 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+    const decoded = decodeScenario(asVersion(WITH_V12, 12))
+    expect(decoded.ok, 'a version-12 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(12)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario, 'every step from 12 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V12)
+  })
+
+  it('a plan whose DISK label is 3 to 11 and that carries a brokerage account’s 1099 figures is refused as a writer bug naming the field — its version-12 twin opens, so the version clause alone refuses it (insight 152)', () => {
+    // On the current fixture, which carries no field of versions 5 to 11 (no answer, no id, no kept what-if, no inherited
+    // IRA, no repeat or rate, no one-time list), so at every label only the 11 → 12 step can refuse. The form sits on
+    // the account at [0], the brokerage one.
+    const plan: CurrentScenario = {
+      ...CURRENT,
+      enteredAccounts: CURRENT.enteredAccounts.map((a) => (a.kind === 'brokerage' ? { ...a, yieldForm: YIELD_FORM } : a)),
+    }
+    expect(plan.enteredAccounts[0]!.yieldForm, '[test setup] the form is on [0]').toEqual(YIELD_FORM)
+    expect(decodeScenario(asVersion(plan, 12)).ok, 'the version-12 twin opens').toBe(true)
+    for (const label of [3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+      expect(decodeScenario(asVersion(plan, label)), `labeled ${label}`).toEqual({
+        ok: false,
+        reason: 'corrupt',
+        detail: `enteredAccounts[0].yieldForm: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+      })
+    }
+  })
+
+  it('a version-11 plan with no form loads as version 12 and saves as version 12 (the next save’s bytes carry the new label)', () => {
+    const decoded = decodeScenario(asVersion(WITH_V11, 11))
+    expect(decoded.ok).toBe(true)
+    if (!decoded.ok) return
+    const saved = JSON.parse(new TextDecoder().decode(encodeScenario(decoded.scenario))) as Obj
+    expect(saved.schemaVersion).toBe(12)
   })
 
   it('a plan whose DISK label is 6 to 10 and that carries a one-time lever is refused as a writer bug naming the lever — its version-11 twin opens, so the version clause alone refuses it (insight 152)', () => {
@@ -731,7 +788,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] decodeScenario is in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {4}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -821,7 +878,9 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
       'partBTrendVintage',
     ],
     taxVintageDetail: ['taxYear', 'legalBasis'],
-    dateVintage: ['contributionYear', 'blendSnapshotAsOf', 'workingYearsVintage'],
+    // The yield table's as-of date joins at the schema-v12 bump (the yearly yield build's U3), in the bump's own commit
+    // (§7.3 rule (c): a version-11 copy would drop it on save; the bump covers it).
+    dateVintage: ['contributionYear', 'blendSnapshotAsOf', 'workingYearsVintage', 'yieldTableAsOf'],
     stateTaxVintage: ['ncProfile', 'paProfile', 'flProfile'],
   }
   const LIVE_VOCABULARIES: Readonly<Record<string, readonly string[]>> = {
@@ -1871,8 +1930,8 @@ describe('the current shape — the v3 field set (U8, the first v3 writer), writ
 
   it('a NON-Corrupt throw from INSIDE a validator ESCAPES decodeScenario — a programming defect is never laundered into a calm dropped atom', () => {
     // THE TWO RE-THROWS THIS COVERS, and they CHAIN, so one arm holds both:
-    //   `scenarioCodec.ts:1496`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
-    //   `scenarioCodec.ts:1778`  `throw e`                              (decodeScenario's outer catch)
+    //   `scenarioCodec.ts:1546`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
+    //   `scenarioCodec.ts:1853`  `throw e`                              (decodeScenario's outer catch)
     // Both were UNEXERCISED. They were filed as "correct-by-inspection but SEAM-LESS" on the
     // reasoning that decodeScenario builds its input from `JSON.parse` — data properties only,
     // no getters — and that no validator here recurses or calls a method on an unchecked value.
@@ -2061,6 +2120,9 @@ describe('the current shape — the v3 field set (U8, the first v3 writer), writ
     expect(decodeScenario(mutated(CURRENT, (o) => { (o.tickerClassifications as Obj).VFIAX = { kind: 'exact', stockPct: 0, bondPct: 0, cashPct: 0 } })).ok).toBe(false)
     // the same guard on an account's manualBlend
     expect(decodeScenario(mutated(CURRENT, (o) => { (o.enteredAccounts as Obj[])[0]!.manualBlend = { kind: 'exact', stockPct: -1, bondPct: 1, cashPct: 0 } })).ok).toBe(false)
+    // Parts whose sum overflows to Infinity would divide every part to 0 (U3's review): refused, finite parts beside them kept legal.
+    const overflow = decodeScenario(mutated(CURRENT, (o) => { (o.enteredAccounts as Obj[])[0]!.manualBlend = { kind: 'exact', stockPct: 1e308, bondPct: 1e308, cashPct: 0 } }))
+    expect(overflow).toEqual({ ok: false, reason: 'corrupt', detail: 'enteredAccounts[0].manualBlend: blend must sum to a finite figure' })
   })
 
   it('health: a present scalar must be finite; a MAGI array with a null entry rejects; all-absent passes', () => {
@@ -2491,6 +2553,99 @@ describe('schema version 11 — the one-time lever in a kept what-if (the one-ti
 
   it('two one-time levers on one item are one too many; on two items they open', () => {
     expect(detailOf(withLever(1, (l) => (l.itemId = 'oti-gift')))).toBe(`${p}[1]: a second one-time-inflow lever on the same target (one lever per kind and target)`)
+  })
+})
+
+describe('schema version 12 — a brokerage account’s 1099 figures (the yearly yield build’s U3, KTD5, AE7)', () => {
+  const detailOf = (bytes: Uint8Array): string => {
+    const d = decodeScenario(bytes)
+    return d.ok ? 'opened' : d.reason === 'corrupt' ? d.detail : d.reason
+  }
+  // WITH_V12's brokerage account is enteredAccounts[0] (its id, acct-brokerage, is version 6's).
+  const withForm = (mutate: (form: Obj) => void): Uint8Array =>
+    mutated(WITH_V12, (o) => mutate((o.enteredAccounts as Obj[])[0]!.yieldForm as Obj))
+  const p = 'enteredAccounts[0].yieldForm'
+
+  it('a complete form round-trips byte for byte, nothing dropped', () => {
+    expect(WITH_V12.enteredAccounts[0]!.yieldForm, '[test setup] the form sits on [0]').toEqual(YIELD_FORM)
+    const bytes = encodeScenario(WITH_V12)
+    const decoded = decodeScenario(bytes)
+    expect(decoded).toEqual({ ok: true, scenario: WITH_V12, droppedAtoms: [] })
+    if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
+  })
+
+  it('a box typed $0 is a real answer and opens (AE7: interest boxes 1 and 3 at $0), and so does 1b equal to 1a', () => {
+    expect(detailOf(withForm((f) => { f.interest = 0; f.treasuryInterest = 0 }))).toBe('opened')
+    for (const field of ['qualifiedDividends', 'capitalGainDistributions', 'taxFreeInterest'] as const) {
+      expect(detailOf(withForm((f) => { f[field] = 0 })), field).toBe('opened')
+    }
+    // Box 1a at $0 holds box 1b at $0 with it (1b is part of 1a).
+    expect(detailOf(withForm((f) => { f.ordinaryDividends = 0; f.qualifiedDividends = 0 }))).toBe('opened')
+    expect(detailOf(withForm((f) => { f.qualifiedDividends = f.ordinaryDividends }))).toBe('opened')
+  })
+
+  it('a tax year after the plan’s build year opens (no ceiling: a plan keeps its build year as it ages), and so does one well before it', () => {
+    expect(WITH_V12.startCalendarYear, '[test setup] the plan is built in 2026').toBe(2026)
+    expect(detailOf(withForm((f) => { f.taxYear = 2031 }))).toBe('opened')
+    expect(detailOf(withForm((f) => { f.taxYear = 2019 }))).toBe('opened')
+  })
+
+  it.each([
+    'taxYear',
+    'ordinaryDividends',
+    'qualifiedDividends',
+    'capitalGainDistributions',
+    'interest',
+    'treasuryInterest',
+    'taxFreeInterest',
+    'decemberBalance',
+  ])('a partial form (no %s) is refused: a blank box is never saved as $0', (field) => {
+    expect(detailOf(withForm((f) => { delete f[field] }))).toBe(`${p}.${field}: expected ${field === 'taxYear' ? 'an integer' : 'a finite number'}`)
+  })
+
+  it.each([
+    ['a null box (a NaN through JSON)', (f: Obj) => (f.interest = null), `${p}.interest: expected a finite number`],
+    ['a string box', (f: Obj) => (f.interest = '2000'), `${p}.interest: expected a finite number`],
+    ['a negative box', (f: Obj) => (f.capitalGainDistributions = -1), `${p}.capitalGainDistributions: expected a non-negative real-$ amount (corruption)`],
+    ['a negative tax-free figure', (f: Obj) => (f.taxFreeInterest = -0.01), `${p}.taxFreeInterest: expected a non-negative real-$ amount (corruption)`],
+    ['a box above the computable domain', (f: Obj) => (f.ordinaryDividends = MAX_REAL_DOLLAR * 2), `${p}.ordinaryDividends: exceeds the ${MAX_REAL_DOLLAR} real-$ computable-domain ceiling (corruption)`],
+    ['1b one dollar above 1a', (f: Obj) => (f.qualifiedDividends = (f.ordinaryDividends as number) + 1), `${p}.qualifiedDividends: box 1b is part of box 1a, so it cannot be above it`],
+    ['a $0 December balance', (f: Obj) => (f.decemberBalance = 0), `${p}.decemberBalance: every rate is a figure over this balance, so it must be at least $1`],
+    ['a December balance under $1', (f: Obj) => (f.decemberBalance = 0.5), `${p}.decemberBalance: every rate is a figure over this balance, so it must be at least $1`],
+    ['a December balance so small its rates would be Infinity', (f: Obj) => (f.decemberBalance = 1e-300), `${p}.decemberBalance: every rate is a figure over this balance, so it must be at least $1`],
+    ['a negative December balance', (f: Obj) => (f.decemberBalance = -400_000), `${p}.decemberBalance: expected a non-negative real-$ amount (corruption)`],
+    ['a fractional tax year', (f: Obj) => (f.taxYear = 2025.5), `${p}.taxYear: expected an integer`],
+    ['a tax year typed as a string', (f: Obj) => (f.taxYear = '2025'), `${p}.taxYear: expected an integer`],
+  ])('refused: %s', (_name, mutate, detail) => {
+    expect(detailOf(withForm(mutate))).toBe(detail)
+  })
+
+  it('a form that is not an object is refused', () => {
+    expect(detailOf(mutated(WITH_V12, (o) => { (o.enteredAccounts as Obj[])[0]!.yieldForm = 'forms' }))).toContain(`${p}`)
+  })
+
+  it.each(ACCOUNT_KINDS.filter((k) => k !== 'brokerage' && k !== 'inherited-ira'))('the form on a %s account is refused: only a brokerage account carries 1099 figures', (kind) => {
+    // On WITH_V12's own brokerage account, its kind changed: every other fact of a brokerage account stays (a basis is
+    // refused only on an inherited IRA), so the form's own arm is what refuses it.
+    const { basis: _basis, ...rest } = WITH_V12.enteredAccounts[0]!
+    const plan: CurrentScenario = { ...WITH_V12, enteredAccounts: [{ ...rest, kind }, ...WITH_V12.enteredAccounts.slice(1)] }
+    expect(detailOf(encodeScenario(plan))).toBe(`enteredAccounts[0].yieldForm: only a 'brokerage' account carries 1099 figures (writer bug)`)
+  })
+
+  it('the form on an inherited IRA is refused too: its own facts check first, then the form’s arm refuses it', () => {
+    const i = WITH_V12.enteredAccounts.findIndex((a) => a.kind === 'inherited-ira')
+    expect(i, 'premise: the fixture holds an inherited IRA').toBeGreaterThan(-1)
+    const form = WITH_V12.enteredAccounts[0]!.yieldForm
+    expect(form, 'premise: the brokerage account in the fixture carries a form').toBeDefined()
+    const plan: CurrentScenario = { ...WITH_V12, enteredAccounts: WITH_V12.enteredAccounts.map((a, j) => (j === i ? { ...a, yieldForm: form } : a)) }
+    expect(detailOf(encodeScenario(plan))).toBe(`enteredAccounts[${i}].yieldForm: only a 'brokerage' account carries 1099 figures (writer bug)`)
+  })
+
+  it('the date stamp’s yield-table date is a string where present; a stamp without it opens (absent is not comparable, never "unchanged")', () => {
+    const stamp = { contributionYear: 2026, blendSnapshotAsOf: '2026-04-30', workingYearsVintage: 'working-years-2026a' }
+    expect(detailOf(mutated(WITH_V12, (o) => { o.dateVintage = { ...stamp, yieldTableAsOf: '2026-12-01' } }))).toBe('opened')
+    expect(detailOf(mutated(WITH_V12, (o) => { o.dateVintage = stamp }))).toBe('opened')
+    expect(detailOf(mutated(WITH_V12, (o) => { o.dateVintage = { ...stamp, yieldTableAsOf: 20261201 } }))).toBe('scenario.dateVintage.yieldTableAsOf: expected a string')
   })
 })
 

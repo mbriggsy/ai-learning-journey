@@ -4379,6 +4379,24 @@ describe('taxOverlay — R40 seam 2: the ongoing-income taxable enters ordinary 
       ).toThrow(/ongoingInvestmentGrossUp/)
     }
   })
+
+  it('the yearly yield build’s U3: a NaN or negative rate in either yield profile fails loud (the overlay backstop, the predicate validateParams reads); a good profile runs, charged by nothing yet', () => {
+    const good = { ordinary: 0.0075, qualified: 0.0125, capitalGainDistributions: 0.0025, taxFree: 0.00375 }
+    const run = (taxableYield: unknown) =>
+      runTaxAwareDecumulation(POOL, realStock, realBond, [40_000], STOCK_W, 'pre-tax-first', bothBorn1959MFJ, {
+        taxableYield: taxableYield as never,
+      })
+    const without = runTaxAwareDecumulation(POOL, realStock, realBond, [40_000], STOCK_W, 'pre-tax-first', bothBorn1959MFJ, {})
+    // The control: a good profile is admitted, and nothing reads it until U4, so the run is the profile-less one.
+    expect(run({ pool: good, built: good })).toEqual(without)
+    for (const bad of [Number.NaN, -1, Number.POSITIVE_INFINITY]) {
+      for (const key of ['ordinary', 'qualified', 'capitalGainDistributions', 'taxFree'] as const) {
+        expect(() => run({ pool: { ...good, [key]: bad }, built: good }), `pool.${key} = ${bad}`).toThrow(/taxableYield rates/)
+        expect(() => run({ pool: good, built: { ...good, [key]: bad } }), `built.${key} = ${bad}`).toThrow(/taxableYield rates/)
+      }
+    }
+    expect(() => run({ pool: good }), 'a missing profile').toThrow(/taxableYield rates/)
+  })
 })
 
 describe('taxOverlay — R40 · KTD-9: the IRMAA decouple (clamped working-year taxable lifts IRMAA-MAGI, never the gross-up)', () => {

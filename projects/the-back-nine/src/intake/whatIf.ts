@@ -26,6 +26,8 @@
  *    ceiling is a refusal by name, never a silent trim.
  *  - mix: the household split written as every account's hand mix on the copy, each ticker cleared (`blendSourceOf`
  *    reads a ticker first), so `householdStockWeight` over `resolveBlend` stays the one producer of the household mix.
+ *    Each account's 1099 figures are set aside too (the yearly yield build's KTD4): they describe the holdings the lever
+ *    replaced, so the what-if's run reads the estimate at the lever's mix (`taxableYield.ts`).
  *  - Roth plan, withdrawal order, the ACA regime: the shared writers below.
  *  - claim age: refused when the person's claim is already in effect, or when the lever's age is already past (a claim
  *    cannot start in a year gone by); both in the run's own frame (claimed at t = 0 when the current age has reached
@@ -379,7 +381,7 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
     w.draft = {
       ...w.draft,
       enteredAccounts: w.draft.enteredAccounts.map((a) => {
-        const { ticker: _ticker, ...rest } = a
+        const { ticker: _ticker, yieldForm: _form, ...rest } = a
         return { ...rest, manualBlend }
       }),
     }

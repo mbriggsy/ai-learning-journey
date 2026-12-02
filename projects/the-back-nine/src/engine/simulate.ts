@@ -20,6 +20,7 @@ import { middleLifespanScores, sampleCouplePath, type LongevityPerson } from '@e
 import {
   inheritedCommittedIncome,
   runTaxAwareDecumulation,
+  taxableYieldProfileValid,
   type HealthYearSink,
   type TaxOverlayConfig,
   type Household,
@@ -1325,6 +1326,11 @@ export function validateParams(params: SimulationParams): string | null {
       const refused = oneTimeInflowsRefusal(o.oneTimeInflows, o, params, finiteNonNeg)
       if (refused !== null) return refused
     }
+    // The yearly yield build's U3 (KTD4): the yield profile, when carried, is well formed — every rate of both profiles a
+    // finite fraction at least 0, in ONE message whichever profile or rate is bad (the overlay's backstop reads the same
+    // predicate). A NaN would poison every year's yield once U4 charges it; a negative rate would net income away.
+    if (o.taxableYield !== undefined && !taxableYieldProfileValid(o.taxableYield))
+      return 'overlay taxableYield rates must be finite and ≥ 0 in both profiles (pool and built)'
     const bucketSum = portfolioTotal(b, inh?.map((l) => l.balance))
     if (Math.abs(bucketSum - params.initialPortfolio) > 1e-6 * Math.max(1, Math.abs(params.initialPortfolio)))
       return inh === undefined
@@ -2459,6 +2465,9 @@ export function simulate(
           // Gap 5's U2: the one-time money, spread ONLY when carried (absent ⇒ the byte-identical taxInputs), inside
           // `taxInputs` so the essentials-floor pass credits the SAME money.
           ...(overlay.oneTimeInflows !== undefined ? { oneTimeInflows: overlay.oneTimeInflows } : {}),
+          // The yearly yield build's U3 (KTD4): the yield profile, spread ONLY when carried (absent ⇒ the byte-identical
+          // taxInputs), inside `taxInputs` so the essentials-floor pass reads the SAME profile. Charged from U4.
+          ...(overlay.taxableYield !== undefined ? { taxableYield: overlay.taxableYield } : {}),
           ...(options?._workingYearProbe !== undefined ? { _workingYearProbe: options._workingYearProbe } : {}),
           ...(overlay.healthcareEnabled || overlay.accumulation ? { bridgeYearMask: bridgeMask } : {}),
           // U3 · M3 Slice 4 healthcare streams: spread ONLY when the overlay is enabled, so a

@@ -69,6 +69,7 @@ import { annualAdditionsCeilingFor, contributionCeilingFor, contributionCeilingI
 import { compileIncomeStreams } from './otherIncome'
 import { inheritedFactsProblems, inheritedLedgerParams, isInheritedAccount, type InheritedAccount } from './inheritedIra'
 import { oneTimeInflowParams, oneTimeInflowProblems, type OneTimeYearRange } from './oneTimeInflow'
+import { taxableYieldProfile } from './taxableYield'
 // One way only (build 2's KTD2): `workingYearQuote` imports nothing from this module, and the shown-state
 // leaf imports no intake module, so neither edge closes a loop.
 import { isWorkingYearCostStale, workingYearCostFigure } from './workingYearQuote'
@@ -821,6 +822,12 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number): OverlayParams | u
   // balances stay in `buildParams`' kind-blind portfolio sum, which is exactly the R19 gate's buckets plus the ledgers.
   const inheritedIras = sources.inherited.map((s) => inheritedLedgerParams(d, d.enteredAccounts[s.index] as InheritedAccount))
 
+  // The yearly yield build's U3 (KTD4): the taxable money's yield profile, from the ONE producer, on EVERY tax-on run
+  // (this overlay is always tax-on): a household with no taxable money today can still build it (required-withdrawal
+  // excess, deposits, the left-over credit, one-time money), and that money carries the estimate. The accounts the
+  // producer lists on the estimate never ride the params. Carried since U3; charged from U4.
+  const { pool, built } = taxableYieldProfile(d)
+
   return {
     taxEnabled: true,
     rmdEnabled: true,
@@ -870,6 +877,7 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number): OverlayParams | u
     // Gap 5's KTD2: PRESENCE-keyed, in the draft's order (the row's `oneTimeInByItem` is index-aligned with it). A plan
     // with none writes no field: the engine refuses an empty list (one OFF shape).
     ...(oneTimeInflows.length > 0 ? { oneTimeInflows } : {}),
+    taxableYield: { pool, built },
   }
 }
 
@@ -1065,7 +1073,7 @@ function acaPricedOverlayArm(o: OverlayParams | undefined): boolean {
  *  This is the read that makes the all-65+ household honest: it takes `buildOverlay`'s
  *  Medicare-only branch (`intakeMap.ts:683-686` — "healthcareEnabled with NO ACA quote pair"),
  *  so `enrolledPremium` is absent, the engine's per-year ACA gate
- *  (`taxOverlay.ts:2872-2877`) can never open, and this correctly reads FALSE. `buildSpineParams`
+ *  (`taxOverlay.ts:2904-2909`) can never open, and this correctly reads FALSE. `buildSpineParams`
  *  returns null on the date route ⇒ false there (the caller handles that route separately —
  *  reading false as "unpriced" off-route would be the insight-080 shortcut, not a fact). */
 export function spineAcaPriced(d: ScenarioDraft): boolean {
@@ -1128,7 +1136,7 @@ function builtRunParams(d: ScenarioDraft): SimulationParams | null {
 
 /** "Did THIS run build a tax overlay at all?" — the FEDERAL tax family's exposure read for U17
  *  §S4's staleness gate. `taxEnabled: true` is hardcoded on every built overlay
- *  (`intakeMap.ts:653`) and `consumedConstants.ts:109` gates the whole `tax.` family on exactly
+ *  (`intakeMap.ts:653`) and `consumedConstants.ts:114` gates the whole `tax.` family on exactly
  *  that flag, so overlay-absent ⟺ no tax constant was consumed ⟺ the recompute is byte-identical
  *  under any tax vintage. The population that reads FALSE is real and save-ready: `buildOverlay`'s
  *  degenerate early return (no accounts, no marketplace premium, no ongoing income) — a
@@ -1155,7 +1163,7 @@ export function overlayBuiltForRun(d: ScenarioDraft): boolean {
  *  `accumulation` only when `anyContributions` holds: some WORKING owner's account carries a
  *  positive contribution, match, or employer-HSA dollar (`intakeMap.ts:620-626`). A 66/retired +
  *  62/working couple whose accounts all belong to the retired spouse therefore sweeps candidates
- *  with `{}` streams and reads no limit: `consumedConstants.ts:137` gates the `contributions.`
+ *  with `{}` streams and reads no limit: `consumedConstants.ts:142` gates the `contributions.`
  *  family on the construct, and the limits' only pricing read is `annualAdditionsCeilingFor`'s
  *  §415(c) match trim INSIDE `contributionStreamsFor`, which returns early for a non-working
  *  owner (`intakeMap.ts:467-470`) and never runs for an owner with no accounts. */

@@ -138,7 +138,10 @@ const ALLOWED: Readonly<Record<string, { readonly reason: string; readonly count
   "src/intake/whatIf.ts | compare | account.kind !== 'hsa'": { reason: 'safe: an HSA check (HSA employer money on any other kind is refused)' },
   "src/ui/workbench/railChrome.ts | compare | a.kind === 'hsa'": { reason: 'safe: an HSA check (which employer field a kind takes; a new kind takes none)' },
   "src/intake/accountForm.ts | compare | form.kind === 'hsa'": { reason: 'safe: an HSA check (the HSA employer field)' },
-  "src/intake/accountForm.ts | compare | form.kind === 'brokerage'": { reason: 'safe: the brokerage-only basis' },
+  "src/intake/accountForm.ts | compare | form.kind === 'brokerage'": {
+    reason: 'safe: the brokerage-only basis, and the brokerage-only 1099 figures (schema version 12; the codec refuses them on any other kind)',
+    count: 2,
+  },
   "src/ui/screens/profile/drawers/accountFields.ts | compare | form.kind === 'hsa'": { reason: 'safe: an HSA check (the HSA employer field\'s error)' },
   "src/ui/screens/retirement/healthCareView.ts | compare | a.kind === 'hsa'": { reason: 'safe: an HSA check (the HSA note when the household holds one)' },
   "src/ui/screens/profile/drawers/AccountDrawer.tsx | compare | kind === 'hsa'": { reason: 'safe: HSA checks (the HSA icon and the HSA employer field)', count: 2 },

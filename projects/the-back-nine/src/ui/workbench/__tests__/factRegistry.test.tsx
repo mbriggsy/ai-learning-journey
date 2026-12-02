@@ -7,7 +7,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { DrawerFor } from '../../screens/profile/drawerHost'
 import { expensesView, familyView, goalsView, incomeView, netWorthView, savingsView, type AddItem, type CardsPageView, type DrawerTarget } from '../../screens/profile/profileView'
 import { profileStore } from '../../screens/profile/__tests__/profileStore'
-import { ACCOUNT_FACTS, DRAFT_FACTS, elsewhereFacts, INFLOW_FACTS, INHERITED_FACTS, shownFacts, type FactDrawerId } from '../factRegistry'
+import { ACCOUNT_FACTS, DRAFT_FACTS, elsewhereFacts, INFLOW_FACTS, INHERITED_FACTS, shownFacts, YIELD_FORM_FACTS, type FactDrawerId } from '../factRegistry'
 import { FULL, GOVERNED } from './factDrafts'
 
 /**
@@ -121,6 +121,7 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
       ...Object.entries(ACCOUNT_FACTS).map(([k, v]) => [`account.${k}`, v] as const),
       ...Object.entries(INHERITED_FACTS).map(([k, v]) => [`inherited.${k}`, v] as const),
       ...Object.entries(INFLOW_FACTS).map(([k, v]) => [`inflow.${k}`, v] as const),
+      ...Object.entries(YIELD_FORM_FACTS).map(([k, v]) => [`yieldForm.${k}`, v] as const),
     ]) {
       if (d.kind !== 'not-a-fact') continue
       expect(d.why.length, key).toBeGreaterThan(20)
@@ -132,6 +133,8 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
       'seed', 'savedAt', 'filing', 'startCalendarYear', 'savedRecommendation', 'taxVintage', 'appDefaultVersion',
       'healthcareVintage', 'taxVintageDetail', 'dateVintage', 'stateTaxVintage', 'keptWhatIfs', 'account.id', 'inherited.askedYear',
       'inflow.id', 'inflow.kind',
+      // A brokerage account's 1099 figures (the yearly yield build's U3): not-a-fact until U5 gives them a drawer.
+      ...Object.keys(YIELD_FORM_FACTS).map((k) => `yieldForm.${k}`),
     ]
     expect(FULL.keptWhatIfs?.length, '[non-vacuity] the made-up household keeps a what-if').toBeGreaterThan(0)
     expect(GOVERNED.budget?.every((l) => l.id !== undefined), '[non-vacuity] every line carries an id').toBe(true)

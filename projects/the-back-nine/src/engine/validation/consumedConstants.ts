@@ -18,7 +18,7 @@
  * TWO deliberate postures, both documented:
  *  - INTAKE-BAKED constants (the ACA age-rating curve behind the premium streams, the
  *    Medicare-extras typical behind resolved extras dollars, the contribution ceilings
- *    behind accumulation streams): the engine never sees provenance (model.ts pins this),
+ *    behind accumulation streams, the yield table behind the taxable yield profile): the engine never sees provenance (model.ts pins this),
  *    so presence of the baked FEATURE includes the constant. This can over-include (a
  *    household that hand-entered every dollar still counts the typical as consumed) —
  *    over-inclusion can only over-BLOCK/over-disclose, the conservative direction.
@@ -85,6 +85,11 @@ const NOT_RUN_CONSUMED: ReadonlySet<string> = new Set([
  *    key — the `medicareExtrasTypical` presence refinement): W keys the payroll tax and the earnings
  *    test, so a run without it reads none of the family, and a run with it reads every one (over-inclusion
  *    where no one is tested is the conservative side). No spine run carries W.
+ *  - `yieldTable.*` — consumed iff a TAX-ON run carries the taxable yield profile (`overlay.taxableYield`, the yearly
+ *    yield build's U3): intake baked the table into its `built` profile, and into its `pool` for every untyped account.
+ *    A run whose every account is typed still carries `built` for the money the run itself moves into taxable money, so
+ *    the presence of the profile includes the whole table (over-inclusion only over-discloses: each row is a
+ *    methodology substrate, disclosed and never blocking). A tax-off run prices no yield.
  *  - `socialSecurity.*` — consumed iff any person carries a positive PIA (the pre-loop
  *    benefit sub-engine runs; the FRA tables resolve through every person's birth year).
  *  - `methodology.productionMarket` — consumed iff the run's market moments are byte-equal to
@@ -139,6 +144,10 @@ export function consumedConstantEntries(params: SimulationParams): readonly Cons
 
   if (o?.accumulation?.workingYearCostReal !== undefined) {
     includeFamily('workingYears.')
+  }
+
+  if (o?.taxEnabled === true && o.taxableYield !== undefined) {
+    includeFamily('yieldTable.')
   }
 
   if (params.people.some((p) => p.pia > 0)) {

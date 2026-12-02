@@ -6,7 +6,7 @@
  * component's header holds the why of each arm.
  */
 import type { SlottedErrorKey, SlottedErrorParams } from '@ui/copy'
-import type { AccountKind, EnteredAccount, InheritedIraV7, TickerClassification } from '@shared/model'
+import type { AccountKind, EnteredAccount, InheritedIraV7, TickerClassification, YieldFormV12 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { classifyLegs, legsOf } from './allocation'
@@ -26,6 +26,10 @@ export interface AccountFormState {
   /** An inherited IRA's facts (U13), built by the drawer's questions (`inheritedIraQuestions.ts`): carried through every
    *  rebuild, so an edit of the balance or the mix keeps them. Read only on the `inherited-ira` kind. */
   inherited: InheritedIraV7 | undefined
+  /** A brokerage account's 1099 figures (schema version 12, the yearly yield build's KTD5): carried through every
+   *  rebuild, a balance, mix or ticker edit included, and kept only while the kind is `brokerage`. No drawer asks them
+   *  until the build's U5, so an edit carries the committed account's own figures across. */
+  yieldForm: YieldFormV12 | undefined
 }
 
 /** The reason an account could not be built: each arm names the fact in plain text. */
@@ -55,6 +59,7 @@ export function accountFormFrom(initial: EnteredAccount | undefined): AccountFor
     allocationInvalid:
       initial?.manualBlend !== undefined && classifyLegs(legsOf(initial.manualBlend)).kind === 'invalid',
     inherited: initial?.inherited,
+    yieldForm: initial?.yieldForm,
   }
 }
 
@@ -146,6 +151,9 @@ export function buildAccount(
         : {}),
       ...(form.manualBlend !== undefined ? { manualBlend: form.manualBlend } : {}),
       ...(form.kind === 'inherited-ira' && form.inherited !== undefined ? { inherited: form.inherited } : {}),
+      // The 1099 figures ride every edit and leave only with the kind (KTD5): a kind change away from brokerage drops
+      // them, as it drops the basis (the codec refuses them on any other kind).
+      ...(form.kind === 'brokerage' && form.yieldForm !== undefined ? { yieldForm: form.yieldForm } : {}),
     },
   }
 }

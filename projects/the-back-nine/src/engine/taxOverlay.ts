@@ -149,6 +149,7 @@ import {
   type LedgerWorkingYear,
   type OneTimeInflowParams,
   type RetirementState,
+  type TaxableYieldProfile,
 } from '@shared/model'
 
 // Filing status is shared model vocabulary (the persisted scenario speaks it too). Re-exported
@@ -485,6 +486,10 @@ export interface TaxYearInputs {
    *  in its year (KTD6 to KTD8) — the federal gain, §86, both MAGIs, the state's own two channels, the working-year
    *  charges, the bracket-fill rails and the row's `homeSaleTaxedGain`; a list with no sale runs none of that code. */
   readonly oneTimeInflows?: readonly OneTimeInflowParams[]
+  /** The yearly yield build's U3 (KTD4): the taxable money's yield profile (`OverlayParams.taxableYield`, passed through
+   *  presence-keyed by `simulate`). Carried and checked here ({@link taxableYieldProfileValid}, the backstop), read by
+   *  nothing until U4 charges it. ABSENT ⇒ no yield. */
+  readonly taxableYield?: TaxableYieldProfile
   /** PROBE-ONLY — the pay check's observation hook ({@link WorkingYearProbe}); never set by product code. */
   readonly _workingYearProbe?: WorkingYearProbe
   // --- U6/U7 band fan: an OPTIONAL output sink (not an input). ABSENT ⇒ no observation, the
@@ -1988,6 +1993,27 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
  */
 export const PART_B_PRICING_MODE: 'real-flat' | 'trended' = 'trended'
 
+/** The four rate keys of a {@link TaxableYieldProfile}'s each profile. */
+const TAXABLE_YIELD_RATE_KEYS = ['ordinary', 'qualified', 'capitalGainDistributions', 'taxFree'] as const
+
+/**
+ * The yearly yield build's U3 (KTD4): is a yield profile well formed — both `pool` and `built` present, every one of
+ * their four rates a finite fraction at least 0? The ONE predicate `validateParams` (the calm indeterminate) and the
+ * overlay's own backstop (a throw, for a direct caller) both read, so the two layers can never disagree. Finiteness
+ * FIRST (insights 008/010): a NaN sails through every compare. No ceiling: a typed form from an account funded during
+ * its tax year can read high, and the plan's non-goals keep it (the drawer's dollar sentence shows it, U5).
+ */
+export function taxableYieldProfileValid(profile: TaxableYieldProfile): boolean {
+  const ratesValid = (rates: unknown): boolean =>
+    typeof rates === 'object' &&
+    rates !== null &&
+    TAXABLE_YIELD_RATE_KEYS.every((k) => {
+      const x = (rates as Record<string, unknown>)[k]
+      return typeof x === 'number' && Number.isFinite(x) && x >= 0
+    })
+  return typeof profile === 'object' && profile !== null && ratesValid(profile.pool) && ratesValid(profile.built)
+}
+
 /**
  * Run a tax-aware decumulation path. Tracks per-bucket balances + the taxable cost basis for the
  * tax computation while advancing the authoritative TOTAL through the shared {@link stepYear}, so
@@ -2057,6 +2083,7 @@ export function runTaxAwareDecumulation(
     workingYearOutsideIncome = [],
     workingYearCheck = [],
     workingYearLeftOverSavedReal: savedLeftOver,
+    taxableYield,
     _workingYearProbe: probe,
     balancesOut,
     healthOut,
@@ -2165,6 +2192,11 @@ export function runTaxAwareDecumulation(
   // `ongoingTaxableGrossUp` (validateParams has none either: an excess could only overstate the surtax).
   if (!ongoingInvestmentGrossUp.every((x) => Number.isFinite(x) && x >= 0)) {
     throw new Error('[taxOverlay] ongoingInvestmentGrossUp entries must be finite and ≥ 0 (insights 008/010; burned/062)')
+  }
+  // The yearly yield build's U3 (KTD4): the yield profile's backstop, the SAME predicate validateParams reads. A NaN
+  // rate would poison every year's yield once U4 charges it, and a negative one would net a sibling's income away.
+  if (taxableYield !== undefined && !taxableYieldProfileValid(taxableYield)) {
+    throw new Error('[taxOverlay] taxableYield rates must be finite and ≥ 0 in both profiles (pool and built) (insights 008/010; burned/062)')
   }
   // The working-year tax floor (2026-10-20, R8) — the overlay's own backstop, finiteness FIRST
   // (insights 008/010: a NaN sails through every compare and `?? 0`). A hole is an unclamped year

@@ -11,7 +11,8 @@
  *
  * THE GATE REACHES EVERY LEVEL (the R7 registry's GATE-SCOPE warning, answered): `keyof ScenarioDraft` sees only
  * the draft's own keys, so the containers each get a sibling FLAT record of their own — a new field on a person, the
- * health answers, an account, an inherited IRA's facts (U13) or an income stream fails `tsc` here until it is placed. The income
+ * health answers, an account, an inherited IRA's facts (U13), a brokerage account's 1099 figures (the yearly yield build's
+ * U3) or an income stream fails `tsc` here until it is placed. The income
  * stream (and, since gap 5's U4, an inheritance or gift) is placed the same way. The income
  * stream is `{…} & IncomeTaxTreatment`, a union whose arms share only `type`, so a plain `keyof` would drop every
  * arm's own field (`executedAfter2018`, the most consequential answer in the union, among them). Its record is
@@ -23,7 +24,7 @@
  * Add menus offer over made-up drafts that hold every field between them, and fails on a SHOWN field no drawer stamps,
  * or one stamped in a drawer this record does not name.
  */
-import type { EnteredAccount, InheritedIraV7, OneTimeInflowKey } from '@shared/model'
+import type { EnteredAccount, InheritedIraV7, OneTimeInflowKey, YieldFormV12 } from '@shared/model'
 import type { IncomeStream } from '@shared/model'
 import type { HealthDraft, PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import type { DrawerTarget } from '../screens/profile/profileView'
@@ -43,7 +44,7 @@ export type FactDisposition =
   /** Changed outside Profile, never in a drawer. */
   | { readonly kind: 'elsewhere'; readonly home: FactElsewhereId; readonly why: string }
   /** A container: its fields are walked by the named sibling record. */
-  | { readonly kind: 'nested'; readonly record: 'person' | 'health' | 'account' | 'inherited' | 'income' | 'inflow' }
+  | { readonly kind: 'nested'; readonly record: 'person' | 'health' | 'account' | 'inherited' | 'yieldForm' | 'income' | 'inflow' }
   /** Not something the household told the tool: the why. */
   | { readonly kind: 'not-a-fact'; readonly why: string }
 
@@ -58,6 +59,7 @@ export type FactStamp =
   | `health.${keyof HealthDraft}`
   | `account.${keyof EnteredAccount}`
   | `inherited.${keyof InheritedIraV7}`
+  | `yieldForm.${keyof YieldFormV12}`
   | `income.${IncomeFactKey}`
   | `inflow.${OneTimeInflowKey}`
 
@@ -145,6 +147,26 @@ export const ACCOUNT_FACTS: Record<keyof EnteredAccount, FactDisposition> = {
   // An inherited IRA's own facts (schema version 7): walked by their own record, by the gate-scope rule.
   inherited: { kind: 'nested', record: 'inherited' },
   ticker: shown(...ACCOUNT_DRAWERS),
+  // A brokerage account's 1099 figures (schema version 12, the yearly yield build's KTD5): walked by their own record.
+  yieldForm: { kind: 'nested', record: 'yieldForm' },
+}
+
+/** No drawer asks a 1099 figure until the yearly yield build's U5 puts the section in the account drawer. */
+const noYieldDrawerYet = (what: string): FactDisposition =>
+  notAFact(`${what}: no drawer asks it yet (the yearly yield build's U5 adds the account drawer's 1099 section).`)
+
+/** A brokerage account's 1099 figures (the yearly yield build's U3, KTD5). Each is marked not-a-fact until U5 turns it to
+ *  shown in the `account` and `new-account` drawers, whose field walk then proves every stamp: marked shown now, the
+ *  walk's "shown fields no drawer stamps" arm would red until then. */
+export const YIELD_FORM_FACTS: Record<keyof YieldFormV12, FactDisposition> = {
+  taxYear: noYieldDrawerYet('The tax year of the account’s 1099 forms'),
+  ordinaryDividends: noYieldDrawerYet('Box 1a of the account’s 1099-DIV'),
+  qualifiedDividends: noYieldDrawerYet('Box 1b of the account’s 1099-DIV'),
+  capitalGainDistributions: noYieldDrawerYet('Box 2a of the account’s 1099-DIV'),
+  interest: noYieldDrawerYet('Box 1 of the account’s 1099-INT'),
+  treasuryInterest: noYieldDrawerYet('Box 3 of the account’s 1099-INT'),
+  taxFreeInterest: noYieldDrawerYet('The account’s tax-free interest (1099-INT box 8 and 1099-DIV box 12)'),
+  decemberBalance: noYieldDrawerYet('The account’s December 31 balance for the forms’ tax year'),
 }
 
 /** An inherited IRA's facts (U13): its drawer's questions (`InheritedIraFields.tsx`) ask each one, on Net Worth's account
@@ -208,6 +230,7 @@ const RECORDS = [
   ['health.', HEALTH_FACTS],
   ['account.', ACCOUNT_FACTS],
   ['inherited.', INHERITED_FACTS],
+  ['yieldForm.', YIELD_FORM_FACTS],
   ['income.', INCOME_FACTS],
   ['inflow.', INFLOW_FACTS],
 ] as const

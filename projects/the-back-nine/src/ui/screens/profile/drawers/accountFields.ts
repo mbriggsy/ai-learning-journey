@@ -244,6 +244,9 @@ export function buildAccountEdit(
     manualBlend: hand?.kind === 'valid' ? hand.blend : undefined,
     allocationInvalid: hand?.kind === 'invalid',
     inherited: undefined,
+    // A brokerage account's 1099 figures (schema version 12): no drawer field asks them yet (the yearly yield build's U5),
+    // so an edit carries the committed account's own across; `buildAccount` keeps them while the kind stays brokerage.
+    yieldForm: initial?.yieldForm,
   }
   if (form.kind === 'inherited-ira') {
     // The questions first: a refusal, an impossible figure, the heir's birth year still to enter, or a blank answer

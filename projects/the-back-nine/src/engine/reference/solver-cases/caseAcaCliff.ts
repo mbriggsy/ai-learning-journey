@@ -14,7 +14,7 @@
  * pre-tax-first (every drawn dollar is ordinary income ⇒ MAGI = gross + conversion — the
  * cleanest MAGI ledger); enrolled premium = SLCSP = 24,000/yr; household FPL(2) = 15,650 +
  * 5,500 = 21,150 ⇒ cliff = 4.0 × 21,150 = 84,600 (derived, never stored). Spending 60,000.
- * pia 0, gains impossible (taxable basis == value, and taxable is never even drawn), rmd 0.
+ * pia 0, gains impossible (the basis sits above the value through the horizon’s price rise (`handBasisAboveValue`), and taxable is never even drawn), rmd 0.
  *
  * THE CLOSED FORMS (worked 2026-07-18; expected() re-derives each coefficient from the
  * canonical tables and FAILS LOUD if a vintage moves any band premise):
@@ -40,7 +40,7 @@
 import type { PersonInputs, SimulationParams } from '@shared/model'
 import { acaApplicablePercentage, federalPovertyGuidelines } from '@engine/constants'
 import type { CandidateStrategy } from '../../solver/candidates'
-import { handBandTop, handStandardDeduction } from './handTax'
+import { handBandTop, handBasisAboveValue, handStandardDeduction } from './handTax'
 import type { SolverCaseFixture } from './types'
 
 export const CASE_III_HEIR_BRACKET = 0.3
@@ -80,7 +80,7 @@ function buildBase(): SimulationParams {
       rmdEnabled: true, // inert — ages 60–64
       startCalendarYear: 2026,
       buckets: { taxable: 20_000, pretax: 500_000, roth: 5_000 },
-      initialTaxableBasis: 20_000,
+      initialTaxableBasis: handBasisAboveValue(20_000, 2026, HORIZON),
       filing: 'mfj',
       healthcareEnabled: true,
       enrolledPremium: Array.from({ length: HORIZON }, () => ENROLLED),

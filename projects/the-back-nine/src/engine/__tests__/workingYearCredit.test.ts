@@ -29,6 +29,7 @@ import {
 import { totalAcrossBuckets, type AccountBuckets } from '@engine/sequencing'
 import { workingYearBottomLine, workingYearCredit } from '@engine/moneyGrain'
 import { validationMarket } from '@engine/reference/methodology'
+import { medicareCostTrend } from '@engine/constants'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { buildDateInput } from '@intake/intakeMap'
 import { workingYearTypedBelowWindow } from '@intake/workingYearLeftOver'
@@ -47,6 +48,11 @@ const dist = (o: SimOutput) => {
 // ===========================================================================
 // THE DIRECT-CALL HARNESS — runTaxAwareDecumulation with a hand-built check stream.
 // ===========================================================================
+/** The yearly yield build's commit A (KTD1): at each funded year's end the taxable basis is divided by the price rise
+ *  into the next year. Every year these runs reach (2026 → 2029) sits inside the Trustees' printed table, so each step
+ *  is 1 + the near-term average, typed from the table's own rate, never the engine's step. A basis the household paid
+ *  in 2026 dollars is worth that over P in 2027's, over P² in 2028's. */
+const P = 1 + medicareCostTrend.value.cpiNearTermAvg
 const CONFIG: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { startCalendarYear: 2026, filing: 'single', owner: { birthYear: 1976 } } }
 const OUTSIDE = { ordinaryBase: 34_000, investmentIncome: 0, ordinaryBaseInvestment: 0 }
 const DEPOSIT = { taxableByPerson: [0], pretaxByPerson: [6_000], rothByPerson: [0], hsaByPerson: [0] }
@@ -105,58 +111,62 @@ describe('R8–R9 on a direct overlay call: where the credit lands, and how much
     // W = $25,000 ⇒ cash 4,040; S = 10,000 ⇒ credit 4,040. Without: pre-tax 500,000 × 1.035 + 6,000 = 523,500;
     // Roth 50,000 × 1.035 = 51,750; taxable 0; terminal 550,000 × 1.035 + 6,000 = 575,250. With: taxable
     // 4,040, basis 4,040, terminal 579,290. A credit folded BEFORE the scale would read 4,040 × 1.035 =
-    // 4,181.40; a scale that included it would move pre-tax and Roth.
+    // 4,181.40; a scale that included it would move pre-tax and Roth. The basis then takes the year's price step:
+    // 4,040 ÷ P in 2027's prices (commit A).
     const m = { ...ONE_YEAR, buckets: { taxable: 0, pretax: 500_000, roth: 50_000 } }
     const without = run(m, { Ws: [25_000] })
     const got = run(m, { Ws: [25_000], saved: 10_000 })
     expect(without.finalBuckets.taxable).toBeCloseTo(0, 9)
     expect(got.finalBuckets.taxable).toBeCloseTo(4_040, 6)
-    expect(got.finalTaxableBasis).toBeCloseTo(4_040, 6)
+    expect(got.finalTaxableBasis).toBeCloseTo(4_040 / P, 6)
     expect(got.finalBuckets.pretax).toBeCloseTo(523_500, 6)
     expect(got.finalBuckets.roth).toBeCloseTo(51_750, 6)
     expect(got.finalBuckets.pretax - without.finalBuckets.pretax).toBe(0)
     expect(got.finalBuckets.roth - without.finalBuckets.roth).toBe(0)
     expect((got.finalBuckets.hsa ?? 0) - (without.finalBuckets.hsa ?? 0)).toBe(0)
-    expect(got.finalTaxableBasis - without.finalTaxableBasis).toBeCloseTo(4_040, 6)
+    expect(got.finalTaxableBasis - without.finalTaxableBasis).toBeCloseTo(4_040 / P, 6)
     expect(without.terminalReal).toBeCloseTo(575_250, 6)
     expect(got.terminalReal).toBeCloseTo(579_290, 6)
     expect(Math.abs(totalAcrossBuckets(got.finalBuckets) - got.terminalReal)).toBeLessThan(1e-6)
   })
 
-  it('DESTINATION into an OPEN taxable bucket: $100,000 at basis $60,000 ends $107,540 at basis $64,040', () => {
-    // Taxable 100,000 × 1.035 + 4,040 = 107,540; basis 60,000 + 4,040 (growth never touches basis). Pre-tax
+  it('DESTINATION into an OPEN taxable bucket: $100,000 at basis $60,000 ends $107,540 at basis $64,040, which is $64,040 ÷ P in the next year’s prices', () => {
+    // Taxable 100,000 × 1.035 + 4,040 = 107,540; basis 60,000 + 4,040 (growth never touches basis), then the year's
+    // price step (commit A): 64,040 ÷ P; without the credit 60,000 ÷ P. Pre-tax
     // 400,000 × 1.035 + 6,000 = 420,000 and Roth 51,750, both unmoved by the credit.
     const m = { ...ONE_YEAR, buckets: { taxable: 100_000, pretax: 400_000, roth: 50_000 } }
     const without = run(m, { Ws: [25_000], basis: 60_000 })
     const got = run(m, { Ws: [25_000], basis: 60_000, saved: 10_000 })
     expect(got.finalBuckets.taxable).toBeCloseTo(107_540, 6)
-    expect(got.finalTaxableBasis).toBeCloseTo(64_040, 6)
+    expect(got.finalTaxableBasis).toBeCloseTo(64_040 / P, 6)
     expect(got.finalBuckets.pretax).toBeCloseTo(420_000, 6)
     expect(got.finalBuckets.pretax - without.finalBuckets.pretax).toBe(0)
     expect(got.finalBuckets.roth - without.finalBuckets.roth).toBe(0)
-    expect(without.finalTaxableBasis).toBe(60_000)
+    expect(without.finalTaxableBasis).toBeCloseTo(60_000 / P, 6)
   })
 
-  it('BASIS THROUGH A DRAW: year 1 draws $2,000 from taxable, and the credited basis falls pro rata to $7,783.5719', () => {
-    // Year 0 (checked, +5 % / +2 %): taxable 10,000 × 1.035 + 4,040 = 14,390, basis 5,000 + 4,040 = 9,040.
-    // Year 1 (unchecked, 0 % / 0 %, net $2,000, taxable-first): the gain realized is 2,000 × (1 − 9,040/14,390)
-    // = $743.57, under the standard deduction, so the tax is $0 and the draw is $2,000; basis 9,040 × 12,390 /
-    // 14,390 = 7,783.5719…; taxable 12,390.
+  it('BASIS THROUGH A DRAW: year 1 draws $2,000 from taxable, and the credited basis falls pro rata, each year’s end taking its price step', () => {
+    // Year 0 (checked, +5 % / +2 %): taxable 10,000 × 1.035 + 4,040 = 14,390, basis 5,000 + 4,040 = 9,040, then the
+    // step into 2027: 9,040 ÷ P. Year 1 (unchecked, 0 % / 0 %, net $2,000, taxable-first): the gain realized is
+    // 2,000 × (1 − (9,040 ÷ P) / 14,390), about $784, under the standard deduction, so the tax is $0 and the draw is
+    // $2,000; basis (9,040 ÷ P) × 12,390 / 14,390, then the step into 2028: 9,040 × 12,390 / 14,390 ÷ P²
+    // (7,783.5719… ÷ P², where it read 7,783.5719… before commit A); taxable 12,390.
     const m: Market = { buckets: { taxable: 10_000, pretax: 500_000, roth: 0 }, stock: [0.05, 0], bond: [0.02, 0], net: [0, 2_000], policy: 'taxable-first' }
     const got = run(m, { Ws: [25_000], after: 1, basis: 5_000, saved: 10_000 })
-    expect(got.finalTaxableBasis).toBeCloseTo(7_783.5719, 4)
+    expect(got.finalTaxableBasis).toBeCloseTo((9_040 * 12_390) / 14_390 / (P * P), 6)
     expect(got.finalBuckets.taxable).toBeCloseTo(12_390, 6)
   })
 
-  it('TAXABLE PROJECTION: on a path that never draws taxable, taxable moves by the credits grown and basis by their sum', () => {
+  it('TAXABLE PROJECTION: on a path that never draws taxable, taxable moves by the credits grown and basis by their sum, each year’s end stepped', () => {
     // W 25,000 / 20,000 / 25,000 ⇒ cash 4,040 / 9,040 / 4,040; S = 20,000, year 0's 4,040 caps all three.
     // Growth 1.035, then 0.5 × 1.10 + 0.5 × 1.00 = 1.05, then 1.00. Taxable: 4,040 × 1.05 × 1.00 + 4,040 × 1.00
-    // + 4,040 = 12,322. Basis: 3 × 4,040 = 12,120.
+    // + 4,040 = 12,322. Basis: each credit at full value, then every later year-end step (commit A):
+    // 4,040 ÷ P³ + 4,040 ÷ P² + 4,040 ÷ P (3 × 4,040 = 12,120 before commit A).
     const m: Market = { buckets: { taxable: 0, pretax: 500_000, roth: 0 }, stock: [0.05, 0.1, 0], bond: [0.02, 0, 0], net: [0, 0, 0] }
     const without = run(m, { Ws: [25_000, 20_000, 25_000] })
     const got = run(m, { Ws: [25_000, 20_000, 25_000], saved: 20_000 })
     expect(got.finalBuckets.taxable - without.finalBuckets.taxable).toBeCloseTo(12_322, 6)
-    expect(got.finalTaxableBasis - without.finalTaxableBasis).toBeCloseTo(12_120, 6)
+    expect(got.finalTaxableBasis - without.finalTaxableBasis).toBeCloseTo(4_040 / P ** 3 + 4_040 / P ** 2 + 4_040 / P, 6)
     expect(got.finalBuckets.pretax - without.finalBuckets.pretax).toBe(0)
   })
 
@@ -202,17 +212,18 @@ describe('R8–R9 on a direct overlay call: where the credit lands, and how much
     expect(Object.is(got, without)).toBe(true)
   })
 
-  it('SAME-YEAR DRAW, BASIS: a credited year drawing $20,000 from $100,000 at basis $50,000 ends at basis $44,040 and taxable $86,840', () => {
+  it('SAME-YEAR DRAW, BASIS: a credited year drawing $20,000 from $100,000 at basis $50,000 ends at basis $44,040 (÷ P into the next year) and taxable $86,840', () => {
     // The gain realized is 20,000 × (1 − 50,000 / 100,000) = 10,000, and 17,900 + 10,000 sits under the 0 % line,
     // so the draw is $20,000 untaxed. Basis: 50,000 × (1 − 20,000 / 100,000) + 4,040 = 44,040 — the reduction's
-    // denominator is the draw-time balance, and the credit joins after it at full value. Taxable: (100,000 −
+    // denominator is the draw-time balance, and the credit joins after it at full value; the year's price step then
+    // takes the whole of it, 44,040 ÷ P (commit A). Taxable: (100,000 −
     // 20,000) × 1.035 + 4,040 = 86,840. Without the figure: 40,000 and 82,800.
     const without = run(DRAWS(20_000), { Ws: [25_000], basis: 50_000 })
     const got = run(DRAWS(20_000), { Ws: [25_000], basis: 50_000, saved: 10_000 })
     expect(grossOf(DRAWS(20_000), { Ws: [25_000], basis: 50_000, saved: 10_000 })).toBeCloseTo(20_000, 6)
-    expect(got.finalTaxableBasis).toBeCloseTo(44_040, 6)
+    expect(got.finalTaxableBasis).toBeCloseTo(44_040 / P, 6)
     expect(got.finalBuckets.taxable).toBeCloseTo(86_840, 6)
-    expect(without.finalTaxableBasis).toBeCloseTo(40_000, 6)
+    expect(without.finalTaxableBasis).toBeCloseTo(40_000 / P, 6)
     expect(without.finalBuckets.taxable).toBeCloseTo(82_800, 6)
     expect(got.finalBuckets.pretax - without.finalBuckets.pretax).toBe(0)
   })
@@ -310,12 +321,12 @@ describe('R8–R9 on a direct overlay call: where the credit lands, and how much
       expect(got.depletionYear).not.toBe(0)
     })
 
-    it('with a deposit that year: fresh buckets hold the credit in taxable beside the deposit, and the basis is the taxable inflow', () => {
+    it('with a deposit that year: fresh buckets hold the credit in taxable beside the deposit, and the basis is the taxable inflow, then the year’s price step', () => {
       const { got } = knife({ Ws: [25_000], saved: 10_000 })
       expect(got.finalBuckets.taxable).toBeCloseTo(4_040, 6)
       expect(got.finalBuckets.pretax).toBe(6_000)
       expect(got.finalBuckets.roth).toBe(0)
-      expect(got.finalTaxableBasis).toBeCloseTo(4_040, 6)
+      expect(got.finalTaxableBasis).toBeCloseTo(4_040 / P, 6)
       const { got: without } = knife({ Ws: [25_000] })
       expect(without.finalBuckets.taxable).toBe(0)
       expect(without.finalTaxableBasis).toBe(0)
@@ -327,7 +338,7 @@ describe('R8–R9 on a direct overlay call: where the credit lands, and how much
       expect(got.finalBuckets.pretax).toBe(0)
       expect(got.finalBuckets.roth).toBe(0)
       expect(got.finalBuckets.hsa ?? 0).toBe(0)
-      expect(got.finalTaxableBasis).toBeCloseTo(4_040, 6)
+      expect(got.finalTaxableBasis).toBeCloseTo(4_040 / P, 6)
       const { got: without } = knife({ Ws: [25_000], deposits: false })
       expect(totalAcrossBuckets(without.finalBuckets)).toBe(0)
     })
@@ -385,12 +396,13 @@ describe('through simulate', () => {
   })
 
   it('a carried figure moves the run (the presence companion of every absent-is-HEAD pin): every path ends with the three credits in taxable', () => {
-    // Pre-tax-first never draws taxable here, so the terminal basis is the three credits exactly: 3 × 4,040.
+    // Pre-tax-first never draws taxable here, so the terminal basis is the three credits, each stepped at every later
+    // year's end (commit A): 4,040 ÷ P³ + 4,040 ÷ P² + 4,040 ÷ P.
     const without = dist(simulate(earnerParams(25_000, undefined), 7))
     const got = dist(simulate(earnerParams(25_000, 5_000), 7))
     expect(without.taxAware!.terminalTaxableReal.every((x) => x === 0)).toBe(true)
     expect(without.taxAware!.terminalTaxableBasisReal.every((x) => x === 0)).toBe(true)
-    for (const b of got.taxAware!.terminalTaxableBasisReal) expect(b).toBeCloseTo(12_120, 6)
+    for (const b of got.taxAware!.terminalTaxableBasisReal) expect(b).toBeCloseTo(4_040 / P ** 3 + 4_040 / P ** 2 + 4_040 / P, 6)
     expect(got.taxAware!.terminalTaxableReal.every((x) => x > 0)).toBe(true)
   })
 

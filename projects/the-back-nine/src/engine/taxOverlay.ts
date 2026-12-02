@@ -48,7 +48,9 @@
  *     deferred boundary) and the senior-bonus MAGI — but is taxed at preferential rates, never the
  *     ordinary base, and is sheltered by any unused deduction (the QDCGT-worksheet effect). The
  *     new ledger is the taxable bucket's BASIS (absolute $, NOT scaled by growth — growth is
- *     unrealized gain). Within-year order: RMD → conversion (reserved out of the draw pool) →
+ *     unrealized gain — but divided by the price step into the next year at each funded year's end, from
+ *     B′ on, tax on only: the household paid fixed NOMINAL dollars, so in the engine's real dollars the basis
+ *     loses value with prices; the yearly yield plan's commit A, KTD1). Within-year order: RMD → conversion (reserved out of the draw pool) →
  *     spending. QD is subsumed into realization-on-withdrawal in EVERY year (no sourced dividend-yield
  *     constant): the taxable bucket throws off no annual income, so its yield never reaches a year's
  *     ordinary base, gain block or MAGI reads (§86, the senior bonus, IRMAA, ACA, a priced state's
@@ -132,6 +134,7 @@ import { solveAcaFundedGross, fplForHousehold, medicareAnnualCharge, acaMagi, ir
 import { payrollTaxForYear, type PayrollTaxYear } from '@engine/payrollTax'
 import { workingYearBottomLine, workingYearCredit } from '@engine/moneyGrain'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
+import { framePriceStep } from '@engine/priceIndex'
 import {
   NEVER_DEPLETED,
   isRetirementState,
@@ -706,6 +709,8 @@ const AGE_65_THRESHOLD = 65
 //   - THE WORKING-YEAR FLOOR: each reading's investment base is year-constant (KTD5) and the portfolio's own investment
 //     income is the draw's gain, so a reading is the same monotone map with the corners above; I on the ordinary
 //     reading is the single corner's ordinary investment income.
+//   - THE SHRINKING BASIS (commit A, KTD2) adds no corner: a smaller basis only raises a draw's gain share inside
+//     [0, 1], and the corners above already take it at its largest, 1.
 //   - SUP k STAYS 0.78. At the federal-worst pre-tax straddle corner above (ordinary ≈ $645k), MAGI less investment
 //     income is far over the line, so the surtax adds 0 to a pre-tax dollar there. The highest new corner is 0.76, about
 //     ln(10^5/ε)/ln(1/0.76) ≈ 100 passes at its roughly $10^5 tax; the headroom over it is 0.02. The 0.725 unbounded
@@ -3355,7 +3360,8 @@ export function runTaxAwareDecumulation(
 
       // Taxable basis (M5): the draw removes basis pro-rata to the taxable value; the RMD-relocated
       // dollars enter at FULL basis (already ordinary-taxed → after-tax money). Basis is NOT scaled by
-      // growth — market appreciation is unrealized gain (scaling basis would zero all future gain).
+      // growth — market appreciation is unrealized gain (scaling basis would zero all future gain). It does take
+      // the year's PRICE step, once, after both branches below (commit A, KTD1).
       // C2: a taxable CONTRIBUTION also enters at FULL basis (after-tax dollars: basis += the
       // contribution, UNSCALED), applied AFTER the pro-rata reduction — whose denominator
       // (`taxableValue` = the draw-time balance) correctly excludes the end-of-year arrival.
@@ -3410,6 +3416,18 @@ export function runTaxAwareDecumulation(
             ? { taxable: yearEndTaxableCash, pretax: 0, roth: 0, hsa: 0 }
             : EMPTY_BUCKETS
           : { taxable: yearEndTaxableCash > 0 ? cTaxable + yearEndTaxableCash : cTaxable, pretax: cPretaxTotal, roth: cRoth, hsa: cHsa }
+    }
+
+    // The yearly yield plan's commit A (KTD1, `docs/plans/features/yearly-yield-build-spec.md`): the household paid
+    // fixed dollars for what it holds, so in the engine's real dollars the basis loses value with prices. At the funded
+    // year's end the whole basis (after the draw's pro-rata cut and every arrival at full basis, on either branch above:
+    // each arrival was bought during the year, at its prices) is divided by the price step into the next calendar year,
+    // from B′ on (`framePriceStep`: exactly 1 before it, and a step of 1 never divides, so its bits stay). Tax on only:
+    // the basis prices nothing otherwise, and `rankingStability` reads a tax-off run's final basis. The horizon-end
+    // basis (`finalTaxableBasis`) is then in the next year's prices; only validation reads it.
+    if (config.taxEnabled) {
+      const priceStep = framePriceStep(config.household.startCalendarYear, config.household.startCalendarYear + t)
+      if (priceStep !== 1) basis /= priceStep
     }
 
     // The year-by-year sink (U3): the funded year's row, once the ledgers are re-derived.

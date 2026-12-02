@@ -183,5 +183,12 @@
  * is the smaller one, and every taxable draw's gain over the line pays it too, so candidates' lifetime tax, bequest and
  * survival move. It appends `ENGINE_PRICING_LEDGER` row v13 recording this same version (pricingVersion.test pins the
  * pair). The stamp is global, so every record re-stales (no real save exists).
+ *
+ * VERSION 16 (2026-12-02) — the yearly yield build's commit A (`docs/plans/features/yearly-yield-build-spec.md`, KTD1,
+ * KTD2): the taxable cost basis is divided by the price step into the next year at each funded year's end, tax on, from
+ * the later of the build year and the price index's anchor (`priceIndex.framePriceStep`). A SCORED pricing change: every
+ * taxable draw after year 0 realizes more gain, so candidates' lifetime tax, bequest and survival move. It appends
+ * `ENGINE_PRICING_LEDGER` row v14 recording this same version (pricingVersion.test pins the pair). The stamp is global,
+ * so every record re-stales (no real save exists).
  */
-export const SOLVER_CODE_VERSION = 15
+export const SOLVER_CODE_VERSION = 16

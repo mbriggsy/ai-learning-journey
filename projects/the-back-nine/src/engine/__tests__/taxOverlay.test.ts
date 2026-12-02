@@ -1416,7 +1416,8 @@ describe('taxOverlay — M5 Roth conversion + cap-gains/QD stacking', () => {
 
     it('the taxable-basis recurrence holds ACROSS years (a 2-year externally-derived fixture, M2 precedent)', () => {
       // taxable-only, taxable-first, no RMD/SS/conversion. Growth lifts the taxable VALUE but NOT the
-      // basis (basis-no-scale), so the year-1 gain fraction strictly exceeds year-0's — a cross-year
+      // basis (basis-no-scale), and the year's price step SHRINKS it (commit A: the dollars paid stay fixed, so in
+      // 2027's prices they are worth B ÷ the 2027 level), so the year-1 gain fraction strictly exceeds year-0's — a cross-year
       // wiring a single-year fixture cannot pin (exactly the gap M2 closed for the RMD recurrence).
       const V = 2_000_000
       const B = 500_000
@@ -1427,9 +1428,9 @@ describe('taxOverlay — M5 Roth conversion + cap-gains/QD stacking', () => {
       const g0 = solveGrossM5(net, () => 0, (g) => g * (1 - B / V), 0, 'mfj', 2, 2026)
       const scale0 = spine(V, [0]).terminalReal / V // the year-0 blended growth factor (zero-withdrawal probe)
       const value1 = (V - g0) * scale0 // taxable value at the start of year 1 (grown)
-      const basis1 = B * (1 - g0 / V) // basis depleted pro-rata, UNSCALED — the load-bearing recurrence
+      const basis1 = (B * (1 - g0 / V)) / closedFormIndex(2027) // depleted pro-rata, unscaled by growth, then the 2026 → 2027 price step
       const g1 = solveGrossM5(net, () => 0, (g) => g * (1 - basis1 / value1), 0, 'mfj', 2, 2027) // year 1 at ITS calendar
-      // the year-1 gain fraction rose because growth raised value, not basis (proves basis-no-scale across years).
+      // the year-1 gain fraction rose because growth raised value and prices shrank the basis (basis-no-scale + commit A).
       expect(1 - basis1 / value1).toBeGreaterThan(1 - B / V)
       const ref = spine(V, [g0, g1])
       expect(on.terminalReal).toBeCloseTo(ref.terminalReal, 2)
@@ -1655,7 +1656,9 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
         slcsp: [12_000, 12_000],
         enrolledPremium: [14_000, 14_000],
         conversions: [60_000, 60_000],
-        initialTaxableBasis: 1_000_000, // basis === value ⇒ zero realized gain ⇒ MAGI is exactly the fill + conversion
+        // Above the value through the horizon's price rise (commit A shrinks the basis each year): every floored gain
+        // stays $0 ⇒ MAGI is exactly the fill + conversion. At basis = value, year 1's draw would realize a gain.
+        initialTaxableBasis: 1_000_000 * closedFormIndex(2028) + 1_000,
       }
       const spend = [100_000, 100_000]
       const derived = runTaxAwareDecumulation(buckets, zeros(2), zeros(2), spend, STOCK_W, 'bracket-fill', pre65, health)
@@ -1743,7 +1746,9 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
         healthcareEnabled: true,
         irmaaMagiSeed: [100_000, 100_000], // seed years bill below tier 1 → base Part B only
         conversions: [200_000, 200_000, 200_000, 200_000],
-        initialTaxableBasis: 1_000_000,
+        // Above the value through the horizon's price rise (commit A): every floored gain stays $0, so each recorded MAGI
+        // is the conversion + the fill exactly and sits ON its line. At basis = value a later draw's gain tips it over.
+        initialTaxableBasis: 1_000_000 * closedFormIndex(2030) + 1_000,
       }
       const derived = runTaxAwareDecumulation(buckets, zeros(4), zeros(4), spend, STOCK_W, 'bracket-fill', both66, extra)
       expect(line35Mfj(246_900, 2028), '2028: the per-person bonus is fully phased out at the edge').toBe(0)
@@ -3436,10 +3441,11 @@ describe('C2 — the contribution fold (§2c): destination, direction, and the e
     expect(got.terminalReal).toBeCloseTo(1150, 9)
   })
 
-  it('TAXABLE projection: a taxable contribution raises value AND basis at full, unscaled value (tax ON)', () => {
+  it('TAXABLE projection: a taxable contribution raises value AND basis at full value, unscaled by growth (tax ON)', () => {
     // Hand-derived + panel-confirmed (fixture C): taxable 1000 (basis 1000), returns +10% then
-    // 0%, net 0, +100 taxable end of each year → value 1300, basis 1200 (growth never touches
-    // basis; each contribution enters at full basis — after-tax dollars).
+    // 0%, net 0, +100 taxable end of each year → value 1300 (growth never touches basis; each contribution enters at
+    // full basis — after-tax dollars). The basis then takes each year's price step (commit A): (1000 + 100) ÷ the 2027
+    // level, then (that + 100) ÷ the 2027 → 2028 step, = 1100 ÷ L(2028) + 100 ÷ (L(2028) ÷ L(2027)) (1200 before).
     const cfg: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: mkHousehold(2026, 1980) }
     const got = runTaxAwareDecumulation(
       { taxable: 1000, pretax: 0, roth: 0 },
@@ -3459,7 +3465,7 @@ describe('C2 — the contribution fold (§2c): destination, direction, and the e
     )
     expect(got.terminalReal).toBeCloseTo(1300, 9)
     expect(got.finalBuckets.taxable).toBeCloseTo(1300, 9)
-    expect(got.finalTaxableBasis).toBeCloseTo(1200, 9)
+    expect(got.finalTaxableBasis).toBeCloseTo(1100 / closedFormIndex(2028) + 100 / (closedFormIndex(2028) / closedFormIndex(2027)), 9)
   })
 
   it('ZERO-VALUED contribution entries are byte-identical to an absent stream (everything live, tax ON)', () => {
@@ -3663,7 +3669,8 @@ describe('C2 — hsaLive is re-derived from the inflow (the M5 forward landmine,
     // Under the OLD initial-balance-only derivation the spend mechanics stayed dark and the
     // qualified spend would read 0 — exactly the silent, optimistic hole the re-derive closes.
     // Zero returns: terminal = 100,000 + 5,000 − 2,000 (y0 gross) − 2,000 (y1 gross 1,000 +
-    // hsa-paid 1,000) = 101,000; basis == value throughout so the draws realize no gain (tax 0).
+    // hsa-paid 1,000) = 101,000; the basis sits above the value through the horizon's price rise (commit A shrinks it
+    // each year), so the draws realize no gain (tax 0).
     const got = runTaxAwareDecumulation(
       { taxable: 100_000, pretax: 0, roth: 0 },
       [0, 0],
@@ -3672,7 +3679,7 @@ describe('C2 — hsaLive is re-derived from the inflow (the M5 forward landmine,
       0.5,
       'proportional',
       cfg,
-      { initialTaxableBasis: 100_000, hsaOwnerIndex: 0, oopMedical: [0, 1_000], contributions: hsaInflow },
+      { initialTaxableBasis: 100_000 * closedFormIndex(2028) + 1_000, hsaOwnerIndex: 0, oopMedical: [0, 1_000], contributions: hsaInflow },
     )
     expect(got.totalQualifiedHsaSpendReal).toBeCloseTo(1_000, 9)
     expect(got.terminalReal).toBeCloseTo(101_000, 6)

@@ -25,6 +25,7 @@ import { anchoredConversionAmounts } from '@engine/solver/candidates'
 import {
   age65AdditionMFJ,
   capitalGainsBreakpoints,
+  medicareCostTrend,
   ordinaryBracketsMFJ,
   ordinaryBracketsSingle,
   seniorBonus,
@@ -51,6 +52,10 @@ import {
 import type { AccountBuckets } from '@engine/sequencing'
 
 const START = 2026
+/** The yearly yield build's commit A (KTD1): at each funded year's end the taxable basis is divided by the price rise
+ *  into the next year; every year through the Trustees' printed table's edge (2035) steps by 1 + the near-term average,
+ *  typed from the table's own rate, never the engine's step. */
+const P = 1 + medicareCostTrend.value.cpiNearTermAvg
 
 // ---------------------------------------------------------------------------------------------------------------
 // The overlay's own year loop, on fixed returns.
@@ -117,7 +122,7 @@ describe('the year-end credit (AE1; R5, R7, KTD3)', () => {
     expect(got.rows.map((r) => r.oneTimeInByItem)).toEqual([[0], [0], [0]])
   })
 
-  it('the arrival year: the same draw and tax, and the taxable bucket, its basis and the total each end exactly $200,000 higher', () => {
+  it('the arrival year: the same draw and tax, and the taxable bucket and the total each end exactly $200,000 higher, its basis $200,000 ÷ the year’s price step', () => {
     const base = run({ years: 4 })
     const got = run({ years: 4, items })
     const [b, g] = [base.rows[3]!, got.rows[3]!]
@@ -130,9 +135,10 @@ describe('the year-end credit (AE1; R5, R7, KTD3)', () => {
     expect(g.contribution).toStrictEqual(b.contribution) // never a deposit
     expect(g.oneTimeIn).toBe(200_000)
     expect(g.oneTimeInByItem).toEqual([200_000])
-    // The site deltas (insight 093): taxable and its basis take the money, every other bucket takes $0.
+    // The site deltas (insight 093): taxable and its basis take the money, every other bucket takes $0. The basis takes
+    // it at full value, then the year's price step into 2030 (commit A).
     expect(g.end.taxable - b.end.taxable).toBeCloseTo(200_000, 6)
-    expect(got.out.finalTaxableBasis - base.out.finalTaxableBasis).toBeCloseTo(200_000, 6)
+    expect(got.out.finalTaxableBasis - base.out.finalTaxableBasis).toBeCloseTo(200_000 / P, 6)
     expect(g.end.pretax).toBe(b.end.pretax)
     expect(g.end.roth).toBe(b.end.roth)
     expect(g.end.hsa).toBe(b.end.hsa)
@@ -215,7 +221,7 @@ describe('THE KNIFE-EDGE (KTD3, site 4): the post-draw ledger reads 0 while step
     })
   }
 
-  it('fresh buckets hold the year’s money in taxable at full basis, every other bucket empty', () => {
+  it('fresh buckets hold the year’s money in taxable at full basis, then the year’s price step, every other bucket empty', () => {
     expect(plant).toBeDefined()
     const without = knife()
     expect(without.depletionYear).toBe(NEVER_DEPLETED)
@@ -223,7 +229,7 @@ describe('THE KNIFE-EDGE (KTD3, site 4): the post-draw ledger reads 0 while step
     const got = knife([gift(START, 7_000)])
     expect(got.depletionYear).toBe(NEVER_DEPLETED)
     expect(got.finalBuckets.taxable).toBe(7_000)
-    expect(got.finalTaxableBasis).toBe(7_000)
+    expect(got.finalTaxableBasis).toBeCloseTo(7_000 / P, 9)
     expect(got.finalBuckets.pretax).toBe(0)
     expect(got.finalBuckets.roth).toBe(0)
     expect(got.finalBuckets.hsa ?? 0).toBe(0)

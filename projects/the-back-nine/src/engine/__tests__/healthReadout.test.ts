@@ -330,7 +330,10 @@ describe('healthReadout — the overlay healthOut sink', () => {
       { taxable: 1_000_000, pretax: 500_000, roth: 0 }, zeros(4), zeros(4), flatN(4, 40_000), STOCK_W,
       'taxable-first', cfg,
       {
-        initialTaxableBasis: 1_000_000, // gain 0 ⇒ ACA-MAGI is exactly the 70k conversion, every year
+        // Above the value through the horizon's price rise (commit A shrinks the basis each year; every year here is
+        // inside the Trustees' table, so each step is the near-term average): gain 0 ⇒ ACA-MAGI is exactly the 70k
+        // conversion, every year.
+        initialTaxableBasis: 1_000_000 * (1 + medicareCostTrend.value.cpiNearTermAvg) ** 4 + 1_000,
         healthcareEnabled: true,
         slcsp: flatN(4, 12_000),
         enrolledPremium: flatN(4, 15_000),
@@ -366,7 +369,8 @@ describe('healthReadout — the overlay healthOut sink', () => {
       { taxable: 1_500_000, pretax: 1_000_000, roth: 0 }, zeros(6), zeros(6), flatN(6, 40_000), STOCK_W,
       'taxable-first', cfg,
       {
-        initialTaxableBasis: 1_500_000, // gain 0 ⇒ IRMAA-MAGI is exactly the 120k conversion
+        // Above the value through the horizon's price rise (commit A): gain 0 ⇒ IRMAA-MAGI is exactly the 120k conversion.
+        initialTaxableBasis: 1_500_000 * (1 + medicareCostTrend.value.cpiNearTermAvg) ** 6 + 1_000,
         healthcareEnabled: true,
         irmaaMagiSeed: [120_000, 120_000], // both enrolled at year 0 (age 68) — the pre-sim bills, under MFJ tier 1
         conversions: flatN(6, 120_000),

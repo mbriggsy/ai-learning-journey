@@ -18,11 +18,11 @@
  * decumulation), never a stand-in primitive alone.
  *
  * Scope vs the shipped U11 battery (CITED, deliberately NOT duplicated):
- *   - taxOverlay M4 (taxOverlay.test.ts:2525-2725) already pins, on the SAME streamless shape:
+ *   - taxOverlay M4 (taxOverlay.test.ts:2530-2730) already pins, on the SAME streamless shape:
  *     the +2yr lag, the per-index seed read (seed[0]@t0, seed[1]@t1), the cross-65 history
  *     handoff, taxable-SS vs full-SS, THE SURVIVOR MFJ→SINGLE FILING FLIP (2378-2410, born 1955,
  *     no ACA streams, single-thresholded surcharge lands at death+2), and depletion non-accrual.
- *   - healthReadout.test.ts:351-396 pins the survivor crossing in the per-year sink (base halves
+ *   - healthReadout.test.ts:354-400 pins the survivor crossing in the per-year sink (base halves
  *     immediately, surcharge bites at death+lookback) on the same streamless domain.
  *   - The primitive tier-edge step is pinned at healthOverlay.test.ts:300-305 (tiers 1–4, exclusive)
  *     and :330-346 (the top tier, inclusive).
@@ -153,7 +153,7 @@ const flatZeroMarket: MarketAssumptions = {
 //
 // The billed IRMAA-MAGI for sim-year t is IRMAA-MAGI[t−LOOKBACK]: for t < LOOKBACK
 // it reads irmaaMagiSeed[t] (pre-sim), and at t = LOOKBACK it FIRST reads the
-// RECORDED irmaaMagiHistory[0] (taxOverlay.ts:990). Choose the seed values (BOTH in
+// RECORDED irmaaMagiHistory[0] (taxOverlay.ts:995). Choose the seed values (BOTH in
 // the no-surcharge tier) and the simulated-MAGI (a Roth conversion putting recorded
 // IRMAA-MAGI cleanly in MFJ tier 1) in DIFFERENT tiers, so the surcharge CHANGES at
 // exactly t = LOOKBACK (=2) — never t=1 (still the flat seed window), never t=3
@@ -186,7 +186,7 @@ describe('post-65 Medicare pricing — the seed→history handoff crossing (simu
       stockWeight: STOCK_W,
       people: [P66, P66F],
       survivorSpendingRatio: 0.75,
-      drawdownPolicy: 'taxable-first', // fund from taxable (basis = value ⇒ zero realized gain)
+      drawdownPolicy: 'taxable-first', // fund from taxable (basis above value through the horizon ⇒ zero realized gain)
       market: flatZeroMarket,
       paths: 4, // all identical under the zero market ⇒ the medians are exact
       maxHorizonYears: YEARS,
@@ -196,7 +196,9 @@ describe('post-65 Medicare pricing — the seed→history handoff crossing (simu
         rmdEnabled: false,
         startCalendarYear: 2026,
         buckets: { taxable: 2_000_000, pretax: 3_000_000, roth: 0 },
-        initialTaxableBasis: 2_000_000, // basis = value ⇒ IRMAA-MAGI is exactly the conversion
+        // Above the value through the horizon's price rise (commit A shrinks the basis each year; each step inside the
+        // Trustees' table is the near-term average) ⇒ every floored gain is $0 ⇒ IRMAA-MAGI is exactly the conversion.
+        initialTaxableBasis: 2_000_000 * (1 + medicareCostTrend.value.cpiNearTermAvg) ** 6 + 1_000,
         filing: 'mfj',
         healthcareEnabled: true, // NO enrolledPremium / slcsp — the streamless Medicare-only shape
         irmaaMagiSeed: [SEED, SEED],
@@ -338,7 +340,7 @@ describe('post-65 Medicare pricing — the tier-edge < / <= witness on the runti
 // ===========================================================================
 // DELIVERABLE 4 — the HSA qualified cap now that medicareCost is NONZERO for the
 // all-65+ household. Cap = min(hsaBalance, oopMedical + (owner-65+ ? medicareCost : 0),
-// fundingNeed) (healthOverlay.ts:940-941, taxOverlay.ts:2843-2853). Pub 969 exception (4)
+// fundingNeed) (healthOverlay.ts:940-941, taxOverlay.ts:2848-2858). Pub 969 exception (4)
 // — a 65+ HSA owner may pay Medicare premiums (base Part B + the surcharge) tax-free.
 // ===========================================================================
 describe('post-65 Medicare pricing — the HSA qualified cap includes the now-nonzero Medicare cost (Pub 969 exception 4)', () => {
@@ -347,7 +349,7 @@ describe('post-65 Medicare pricing — the HSA qualified cap includes the now-no
     // OOP = 10,000 (qualified at any age). HSA = 100,000 (covers the whole qualified set); net spend
     // 40,000 > OOP (so the fundingNeed term never binds below the qualified set).
     //   cap = min( 100,000 , 10,000 + 2×BASE×12 , 40,000 + 2×BASE×12 ) = 10,000 + 2×BASE×12
-    // The existing owner-65+ fixture (taxOverlay.test.ts:3044) pins cap = medicareCost with OOP = 0;
+    // The existing owner-65+ fixture (taxOverlay.test.ts:3049) pins cap = medicareCost with OOP = 0;
     // this pins the SUM (both terms live) — the arithmetic identity oopMedical + medicareCost.
     const OOP = 10_000
     const POST67: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: mkHousehold(1959, 1959) }
@@ -369,7 +371,7 @@ describe('post-65 Medicare pricing — the HSA qualified cap includes the now-no
   it('the U9a oopMedical containment gate does NOT falsely fire for a budget-carrying all-65+ Medicare household (premiums ride on top, engine-funded)', () => {
     // The gate (simulate.ts:1706-1732) fences oopMedical ONLY — the floor essentials must dominate the
     // out-of-pocket medical the HSA cap is sized off. The Medicare PREMIUM (≈ 2×BASE×12) is funded on
-    // top via fundingNet (taxOverlay.ts:2974), never checked against the budget floor. So a household
+    // top via fundingNet (taxOverlay.ts:2979), never checked against the budget floor. So a household
     // whose floor covers its OOP validates even though the floor is far below spend-plus-premium.
     const H = 12
     const OOP = 6_000

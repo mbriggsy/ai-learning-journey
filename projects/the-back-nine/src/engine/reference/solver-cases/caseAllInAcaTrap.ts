@@ -10,7 +10,7 @@
  * — the inversion the all-in switch exists to fix, witnessed on a deterministic engine run.
  *
  * THE WORLD: MFJ 60/60 (pre65 = 2 every year), fixed-horizon 3 (2026–28), r = 0, paths 2;
- * taxable-first; pia 0; taxable basis == value (no gains); Roth 0; enrolled premium = SLCSP =
+ * taxable-first; pia 0; the basis sits above the value through the horizon’s price rise (`handBasisAboveValue`) (no gains); Roth 0; enrolled premium = SLCSP =
  * 24,000/yr; no Medicare (ages 60–62); state absent; rmd inert. Spending 210,000/yr — large on
  * purpose: year 2 must EXHAUST pre-tax for BOTH candidates (see below), and the under-cliff
  * candidate arrives at year 2 with ~36k more taxable left (its cheaper conversion years).
@@ -24,7 +24,7 @@
  * THE MECHANISM (worked 2026-10-05; `expected()` re-derives every figure and FAILS LOUD on each
  * premise — insight 023):
  *  - Years 0–1: spending + the conversion's tax + the net premium are funded from taxable at
- *    basis == value, so MAGI = A EXACTLY (no ACA fixed point). Income tax T(A) = 0.12·A − c12 in
+ *    no gain, so MAGI = A EXACTLY (no ACA fixed point). Income tax T(A) = 0.12·A − c12 in
  *    the 12% band. Under the cliff the flat band's k·A is the net premium; over it, the full 24,000.
  *  - Year 2: taxable runs out, then the WHOLE remaining pre-tax G2 = P0 − 2A is drawn (exhausted —
  *    Roth funds the rest), so MAGI = G2, inside the 22% band and over the cliff for both:
@@ -44,7 +44,7 @@
 import type { PersonInputs, SimulationParams } from '@shared/model'
 import { acaApplicablePercentage, federalPovertyGuidelines } from '@engine/constants'
 import type { CandidateStrategy } from '../../solver/candidates'
-import { handBandTop, handMarginalRate, handOrdinaryTax, handStandardDeduction } from './handTax'
+import { handBandTop, handBasisAboveValue, handMarginalRate, handOrdinaryTax, handStandardDeduction } from './handTax'
 import type { SolverCaseFixture } from './types'
 
 const HORIZON = 3
@@ -104,7 +104,7 @@ function buildBase(): SimulationParams {
       rmdEnabled: true, // inert — ages 60–62
       startCalendarYear: 2026,
       buckets: { taxable: TAXABLE, pretax: PRETAX, roth: 0 },
-      initialTaxableBasis: TAXABLE,
+      initialTaxableBasis: handBasisAboveValue(TAXABLE, 2026, HORIZON),
       filing: 'mfj',
       healthcareEnabled: true,
       enrolledPremium: Array.from({ length: HORIZON }, () => ENROLLED),
@@ -231,7 +231,7 @@ export const caseAllInAcaTrap: SolverCaseFixture = {
     ruleBoundaries: [
       'SHARED CLIFF PREMISE with case (iii): both rest on the 400%-FPL cliff — if enhanced subsidies return, both flip and every live mint fails (named in the verify:aca runbook — aca-last-verified.json howToClear step 10)',
       'the amounts are chosen from the FPL table (3.8× and 4.6×, rounded to $1,000) with ≥ 5%-of-FPL margins, so a guideline re-pin moves the fixture instead of breaking it',
-      'years 0–1 are funded from taxable at basis == value ⇒ MAGI = the conversion exactly, inside the 12% band',
+      'years 0–1 are funded from taxable on a basis above its value every year ⇒ MAGI = the conversion exactly, inside the 12% band',
       'year 2 exhausts pre-tax for BOTH candidates inside the 22% band, over the cliff ⇒ income tax = const − 0.20·A',
       'Medicare is absent (ages 60–62) — the Medicare addend is covered by the synthetic arms and the hl50 witness',
       'investment income 0 (no income stream carries an investment vector, and no draw realizes a gain) ⇒ the 3.8% surtax is $0 whatever the MAGI (the surtax build’s U3)',

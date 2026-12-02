@@ -39,7 +39,9 @@ export interface FixturePreconditions {
   readonly survivorTransition: boolean
   /** Social Security priced? (pia 0 ⇒ every SS term provably 0 — taxCore.ts:196 gate.) */
   readonly socialSecurity: boolean
-  /** Capital-gains realization possible? (basis === value ⇒ realizedGain provably 0.) */
+  /** Capital-gains realization possible? (a basis above the value through the horizon's price rise ⇒ realizedGain
+   *  provably 0: `handBasisAboveValue`; since the yearly yield build's commit A a basis equal to the value is not
+   *  enough, the engine shrinking it with prices each year.) */
   readonly capitalGains: boolean
   /** ACA / IRMAA cliffs priced? */
   readonly healthcareCliffs: boolean

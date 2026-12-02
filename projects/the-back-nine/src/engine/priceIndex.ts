@@ -96,3 +96,31 @@ export function cpiGrowth(fromYear: number, toYear: number): number {
   for (let y = fromYear + 1; y <= toYear; y++) growth *= 1 + cpiRateFor(y)
   return growth
 }
+
+/**
+ * B′, the first year a dollar figure the household typed starts losing value with prices: the later of the plan's
+ * build year and the index's anchor year. The household typed its figures in the build year's dollars, and nothing is
+ * deflated before the sourced path begins, so a figure typed in or before the anchor year starts there and one typed
+ * later starts in its own build year. The one home of the build-year frame: intake's `nominalDeflator` (a typed dollar
+ * line) and the engine's taxable basis (the yearly yield plan's KTD1) both read it.
+ */
+export function priceFrameBase(startCalendarYear: number): number {
+  if (!Number.isInteger(startCalendarYear)) {
+    throw new Error(`[priceIndex] priceFrameBase needs an integer build year (got ${startCalendarYear})`)
+  }
+  return Math.max(startCalendarYear, medicareCostTrend.value.anchorYear)
+}
+
+/**
+ * The price step from calendar year `calendarYear` into the next, in the frame of a plan built in `startCalendarYear`:
+ * `cpiGrowth(C, C + 1)` from B′ on ({@link priceFrameBase}), and exactly 1 before it, so a caller can skip the division
+ * and keep its bits. The product of the steps over a plan's years 0 .. t − 1 is intake's `nominalDeflator` of t
+ * (test-pinned). A growth read, never a quotient of two clamped levels (insight 138); before B′ it never calls
+ * `cpiGrowth`, whose base would fall before the sourced path for an aged plan.
+ */
+export function framePriceStep(startCalendarYear: number, calendarYear: number): number {
+  if (!Number.isInteger(calendarYear)) {
+    throw new Error(`[priceIndex] framePriceStep needs an integer calendar year (got ${calendarYear})`)
+  }
+  return calendarYear >= priceFrameBase(startCalendarYear) ? cpiGrowth(calendarYear, calendarYear + 1) : 1
+}

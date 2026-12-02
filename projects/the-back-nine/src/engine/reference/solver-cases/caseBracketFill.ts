@@ -5,7 +5,7 @@
  * cleanest marginal-rate-equalization regime: with r = 0, WHEN a dollar converts changes
  * nothing; only the RATE it converts at vs the rate the heirs would pay matters, so the
  * classic "fill to the top of the target bracket and no further" is EXACT, not asymptotic.
- * SS off (pia 0), gains off (basis == value), cliffs off (healthcare OFF), rmd off (ages
+ * SS off (pia 0), gains off (the basis sits above the value through the horizon’s price rise (`handBasisAboveValue`)), cliffs off (healthcare OFF), rmd off (ages
  * 60–63), state absent, count65 0. Spending 40,000/yr drawn taxable-first — tax-free return
  * of basis, so the ONLY tax in the world is the conversion's own.
  *
@@ -32,7 +32,7 @@
  */
 import type { PersonInputs, SimulationParams } from '@shared/model'
 import { enumerateCandidates, type CandidateStrategy } from '../../solver/candidates'
-import { handBandTop, handOrdinaryTax, handStandardDeduction } from './handTax'
+import { handBandTop, handBasisAboveValue, handOrdinaryTax, handStandardDeduction } from './handTax'
 import type { SolverCaseFixture } from './types'
 
 export const CASE_II_HEIR_BRACKET = 0.23 // declared FIXTURE parameter (never a minted default)
@@ -70,7 +70,7 @@ export function caseIiBuildBase(): SimulationParams {
       rmdEnabled: true, // inert — ages 60–63
       startCalendarYear: 2026,
       buckets: { taxable: TAXABLE, pretax: PRETAX, roth: 0 },
-      initialTaxableBasis: TAXABLE,
+      initialTaxableBasis: handBasisAboveValue(TAXABLE, 2026, HORIZON),
       filing: 'mfj',
     },
   }
@@ -156,7 +156,7 @@ export const caseBracketFill: SolverCaseFixture = {
       'committed income 0 ⇒ every anchor is edge + SD by linear arithmetic (the enumerator and the hand form must agree)',
       'hb 0.23 sits strictly between the 22% and 24% bands — the optimum is the 22%-top by construction; a table vintage moving either band re-derives this fixture, never re-pins it blind',
       'the 24%-top anchor exceeds post-RMD headroom ⇒ the legality filter rejection is part of the fixture',
-      'spending drawn taxable-first at basis == value ⇒ the conversion tax is the world’s ONLY tax',
+      'spending drawn taxable-first on a basis above its value every year ⇒ the conversion tax is the world’s ONLY tax',
       'investment income 0 (no income stream carries an investment vector, and no draw realizes a gain) ⇒ the 3.8% surtax is $0 whatever the MAGI (the surtax build’s U3)',
     ],
   },

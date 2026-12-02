@@ -3,7 +3,7 @@
  * NC-vs-PA conversion-delta fixture, promoted to whole-run lifetime-tax dollars).
  *
  * Both ride the case-(ii) world (r = 0, MFJ 60/60 ≥ the PA 59½ gate, fixed-horizon 4,
- * spending 40,000 drawn taxable-first at basis == value, hb 0.23) with `retirementState`
+ * spending 40,000 drawn taxable-first on a basis above its value every year, hb 0.23) with `retirementState`
  * set — so every figure below is the case-(ii) figure PLUS exactly the state's own term.
  *
  * NC — THE KNOWN-BEST FLIP (why the state refusal gate is load-bearing, not ceremonial):
@@ -25,7 +25,7 @@
  * zero realized gain ⇒ zero NC tax; SS exempt and zero anyway; no other income).
  *
  * PA — THE PRICED-ZERO POLE: a 59½+ conversion is NOT PA-taxable (the eligible-plan rule),
- * gains are zero (basis == value), SS is exempt-and-zero ⇒ PA adds LITERALLY $0 every year
+ * gains are zero (the basis sits above the value through the horizon’s price rise (`handBasisAboveValue`)), SS is exempt-and-zero ⇒ PA adds LITERALLY $0 every year
  * and every pass of the fixed point (`nextGross += 0`) — the run must be BYTE-IDENTICAL to
  * the state-absent case-(ii) run, and the PA known-best stays the federal 22%-top. That
  * byte-identity is the state unit's "PA usually a small piece" honesty, witnessed at the
@@ -142,7 +142,7 @@ export const caseStatePa: SolverCaseFixture = {
     heirBracket: CASE_II_HEIR_BRACKET,
     ruleBoundaries: [
       'both spouses 60 ≥ the PA 59½ qualified-age gate ⇒ the conversion is PA-exempt (the taxed-if-under arm is NOT exercised here — the date route owns the under-59½ side)',
-      'gains zero (basis == value) ⇒ the one PA channel that DOES tax a retiree (brokerage income at the flat rate) carries $0',
+      'gains zero (a basis above the value every year) ⇒ the one PA channel that DOES tax a retiree (brokerage income at the flat rate) carries $0',
       'the run must be BYTE-IDENTICAL to the state-absent case-(ii) run — the +0 addend leaves every fixed-point iterate untouched',
       'investment income 0 (no income stream carries an investment vector, and no draw realizes a gain) ⇒ the 3.8% surtax is $0 whatever the MAGI (the surtax build’s U3)',
     ],

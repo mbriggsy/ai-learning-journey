@@ -147,7 +147,7 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
     }
   })
 
-  it('PIN (moves with the next solver bump): the solver is at 15, shipped WITH ledger row v13 (the 3.8% surtax, a scored reprice); there is NO ledger row for 12, 13 or 14 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
+  it('PIN (moves with the next solver bump): the solver is at 16, shipped WITH ledger row v14 (the taxable basis follows prices, a scored reprice; 15 shipped WITH v13, the 3.8% surtax); there is NO ledger row for 12, 13 or 14 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
     const newestReprice = [...rows].reverse().find((r) => r.kind === 'reprice')!
     expect(
       {
@@ -177,8 +177,10 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
         'a run without a sale prices byte for byte and no saved plan can hold a sale’s figures before U10 — no row. ' +
         'SOLVER 15 (2026-11-29, the surtax build’s U3) is the first kind again: the 3.8% surtax is a SCORED pricing change ' +
         '(a conversion or IRA draw over the line pays it where the MAGI side binds), so it bumped 14 → 15 AND appended ledger ' +
-        'row v13 recording 15.',
-    ).toEqual({ solverCodeVersion: 15, newestRepriceVersion: 13, newestRepriceRow: 15, survivorLeanRow: 11 })
+        'row v13 recording 15. SOLVER 16 (2026-12-02, the yearly yield build’s commit A) is the first kind once more: the ' +
+        'taxable basis divided by the price step each year is a SCORED pricing change (every taxable draw after year 0 ' +
+        'realizes more gain), so it bumped 15 → 16 AND appended ledger row v14 recording 16.',
+    ).toEqual({ solverCodeVersion: 16, newestRepriceVersion: 14, newestRepriceRow: 16, survivorLeanRow: 11 })
   })
 
   it('the row-level `reach` is ABSENT on every row that shipped before it existed (v1–v11) — the reader takes those rows’ family reads verbatim', () => {
@@ -239,6 +241,24 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
       expect(v13!.what).toMatch(residual)
     }
     expect(v13!.what).not.toMatch(/conservative|worst case|\bfixed\b/i)
+  })
+
+  it('v14 — the taxable basis follows prices: a reprice of `tax` and NC’s and PA’s `stateTax`, no reach qualifier, shipped 2026-12-02 at solver 16, the aged-plant residual in its `what`', () => {
+    const v14 = rows.find((r) => r.version === 14)
+    expect(v14, 'the row exists').toBeDefined()
+    expect({
+      kind: v14!.kind,
+      families: v14!.families,
+      states: v14!.states,
+      reach: v14!.reach,
+      shippedOn: v14!.shippedOn,
+      solverCodeVersion: v14!.solverCodeVersion,
+    }).toEqual({ kind: 'reprice', families: ['tax', 'stateTax'], states: ['NC', 'PA'], reach: undefined, shippedOn: '2026-12-02', solverCodeVersion: 16 })
+    // The plan's R21 residual for commit A, with its direction (never rendered), and the marketplace and Medicare moves
+    // named as riding `tax` (row v5's precedent), so the next reader knows why `aca` and `medicare` are absent.
+    expect(v14!.what).toMatch(/a plan built before the index’s anchor year keeps its basis flat until the anchor.*\(rosy, aged plants only\)/)
+    expect(v14!.what).toMatch(/ride `tax`, as row v5’s/)
+    expect(v14!.what).not.toMatch(/conservative|worst case|\bfixed\b/i)
   })
 
   it('FIRST_UNAMBIGUOUS_SAVE_DAY is the day AFTER the newest ship day (a save ON a ship day is the ambiguous day)', () => {

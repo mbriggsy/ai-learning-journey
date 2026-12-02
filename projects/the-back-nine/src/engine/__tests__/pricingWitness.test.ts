@@ -46,6 +46,14 @@
  * gross-up's own call), so they move wherever a reading or the gain crosses the line. A planted "surtax ignored" arm
  * (every investment-income argument the grid controls handed 0) must move the digest — the v12 precedent.
  *
+ * THE BASIS PROBES (ledger v14, 2026-12-02, the yearly yield build's commit A). No pricer moved: the year loop divides
+ * the taxable basis by the price step each year, which the witness cannot see (WHAT IT CANNOT SEE, below). So both
+ * grids gained a slice that composes the exported frame helper (`priceIndex.framePriceStep`) with the pricers the way
+ * the loop does: a basis stepped from its build year, a draw's pro-rata gain on it, that gain priced federally and
+ * through NC's and PA's channels. The earlier probes stay a verbatim slice that digests to the v13 `tax` pin and the
+ * v12 `stateTax` pin (the change is additive to the pricers), and a planted "basis never shrinks" arm (every step
+ * handed 1) must move each digest.
+ *
  * CROSS-ENGINE GUARD: every pricer here is basic IEEE arithmetic (no transcendental), but a probe value
  * whose fractional part sat within 1e-4 of .5 would still round on a knife edge. One arm asserts no
  * probe output does, so a CI Linux run can never flip a digest a Windows run pinned.
@@ -85,6 +93,7 @@ import { acaApplicablePercentage, acaApplicablePercentageEnhanced, irmaa, PRICED
 import { FILING_STATUSES, type AccountKind, type FilingStatus, type MarketAssumptions, type PersonInputs, type SimulationParams } from '@shared/model'
 import { cashTermsForYear } from '@engine/simulate'
 import { prepareWorkingYearFloor, workingYearFederalCharge, workingYearStateCharge } from '@engine/taxOverlay'
+import { framePriceStep } from '@engine/priceIndex'
 import { annualAdditionsCeilingFor, contributionCeilingInYear } from '@intake/sanity'
 import { escalateQuote } from '@intake/intakeMap'
 
@@ -261,6 +270,77 @@ const taxSurtaxProbes = (
   return out
 }
 
+/** The taxable basis's price frame (ledger v14). A basis typed in a build year, stepped by `framePriceStep` for
+ *  each year it is held (1 before B′, the later of the build year and the index's anchor), then a draw's pro-rata gain
+ *  on it: gain = draw × (1 − stepped basis ÷ value), floored at 0. `stepFor` is the seam the planted "basis never
+ *  shrinks" mutant is recorded through (every step handed 1) — identity here. */
+interface BasisGrid {
+  /** Build years: before the anchor (an aged plant), at it, and after it. */
+  readonly builds: readonly number[]
+  /** Years held before the draw. */
+  readonly spans: readonly number[]
+  /** [value, typed basis, draw] — a draw under the value, on a low and a high basis. */
+  readonly draws: ReadonlyArray<readonly [value: number, basis: number, draw: number]>
+  /** The ordinary income the gain stacks on. */
+  readonly ordinary: readonly number[]
+}
+const steppedGains = (g: BasisGrid, stepFor: (step: number) => number): Array<readonly [string, number, number]> => {
+  const out: Array<readonly [string, number, number]> = []
+  for (const build of g.builds) {
+    for (const span of g.spans) {
+      let deflator = 1
+      for (let k = 0; k < span; k++) {
+        const step = stepFor(framePriceStep(build, build + k))
+        if (step !== 1) deflator *= step
+      }
+      for (const [value, basis, draw] of g.draws) {
+        out.push([`built ${build} held ${span} value ${value} basis ${basis} draw ${draw}`, build + span, Math.max(0, draw * (1 - basis / deflator / value))])
+      }
+    }
+  }
+  return out
+}
+const taxBasisProbes = (g: BasisGrid, stepFor: (step: number) => number = (step) => step): Probed => {
+  const out: Array<readonly [string, number]> = []
+  for (const build of g.builds) {
+    for (let c = build; c < build + 8; c++) out.push([`frame step built ${build} ${c}`, stepFor(framePriceStep(build, c))])
+  }
+  for (const [at, year, gain] of steppedGains(g, stepFor)) {
+    out.push([`stepped gain ${at}`, gain])
+    for (const filing of FILING_STATUSES) {
+      for (const o of g.ordinary) out.push([`stepped gain tax ${filing} ordinary ${o} ${at}`, ordinaryPlusCapitalGainsTax(o, gain, gain, filing, 0, year)])
+    }
+  }
+  return out
+}
+const stateBasisProbes = (g: BasisGrid, stepFor: (step: number) => number = (step) => step): Probed => {
+  const out: Array<readonly [string, number]> = []
+  for (const [at, calendarYear, gain] of steppedGains(g, stepFor)) {
+    // The state rate tables begin in 2026 and refuse an earlier year (burned/062); an aged plant's earlier draws are the
+    // federal slice's alone.
+    if (calendarYear < 2026) continue
+    for (const state of PRICED_STATES) {
+      for (const filing of FILING_STATUSES) {
+        out.push([
+          `stepped gain stateIncomeTax ${state} ${filing} ${at}`,
+          stateIncomeTax({ state, filing, calendarYear, minLivingAge: 62, pretaxDistribution: 0, conversion: 0, ongoingTaxable: 0, realizedGain: gain, ssBenefitTaxable: 0 }),
+        ])
+      }
+    }
+  }
+  return out
+}
+/** One grid both families read (the same stepped gains, priced federally and by the states). */
+const BASIS_GRID: BasisGrid = {
+  builds: [2020, 2024, 2026, 2028],
+  spans: [0, 1, 2, 5, 15],
+  draws: [
+    [1_000_013.37, 600_007.41, 120_011.29],
+    [250_019.83, 231_003.17, 61_007.53],
+  ],
+  ordinary: [40_013.37, 230_029.11],
+}
+
 /** The tax inputs carry ODD CENTS on purpose: round-dollar inputs × the statutory rates (10/12/15/22/
  *  24/32/35/37 %, the 6 % phase-out, the 50/85 % SS inclusions) land EXACTLY on $x.50 — 75 such probe
  *  outputs in the first cut — which the cross-engine guard below refuses. Exact is not the hazard
@@ -317,7 +397,7 @@ const TAX: FamilyProbe<TaxGrid> = {
       floorSs: [0, 61_013.29],
     },
   },
-  run: (g) => [...taxLegacyProbes(g), ...taxFloorProbes(g.floor), ...taxSurtaxProbes(g.surtax)],
+  run: (g) => [...taxLegacyProbes(g), ...taxFloorProbes(g.floor), ...taxSurtaxProbes(g.surtax), ...taxBasisProbes(BASIS_GRID)],
   perturb: (g) => ({ ...g, magis: g.magis.map((m) => (m === 150_011.29 ? 151_011.29 : m)) }),
 }
 
@@ -412,7 +492,7 @@ const STATE_TAX: FamilyProbe<StateGrid> = {
     ],
     floorYears: [2026, 2030, 2040],
   },
-  run: (g) => [...stateLegacyProbes(g), ...stateWageProbes(g)],
+  run: (g) => [...stateLegacyProbes(g), ...stateWageProbes(g), ...stateBasisProbes(BASIS_GRID)],
   perturb: (g) => ({ ...g, channels: g.channels.map((c, i) => (i === 1 ? { ...c, pretaxDistribution: 39_000 } : c)) }),
 }
 
@@ -784,8 +864,10 @@ const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   // probes are a verbatim slice that still digests to the v6 pins below ({@link PRE_FLOOR_PINS}).
   // v13 (the 3.8% surtax, 2026-11-29): `tax` re-pinned — the floor probes move where they cross the line and the
   // grid GREW (the surtax probes); `stateTax` is unmoved (the surtax is federal), still at v12.
-  tax: { atVersion: 13, digest: 3_298_710_115 },
-  stateTax: { atVersion: 12, digest: 556_955_509 },
+  // v14 (the taxable basis follows prices, 2026-12-02): both grids GREW (the basis slice); no pricer moved, so every
+  // earlier probe still digests to its pre-v14 pin ({@link PRE_BASIS_PINS}).
+  tax: { atVersion: 14, digest: 2_150_552_515 },
+  stateTax: { atVersion: 14, digest: 2_665_996_680 },
   medicare: { atVersion: 10, digest: 412_678_172 },
   aca: { atVersion: 0, digest: 2_928_507_043 },
   contributions: { atVersion: 6, digest: 2_046_752_883 },
@@ -805,6 +887,14 @@ const PRE_FLOOR_PINS = {
 /** The `tax` pin as it stood before ledger v13 (the working-year floor's grid, the surtax not yet priced). Against the
  *  shipped ledger it reads `'row-unpinned'` (v13 declares `tax`, so it could never have stayed). */
 const PRE_SURTAX_TAX_PIN = { atVersion: 12, digest: 934_978_903 } as const satisfies WitnessPin
+
+/** The `tax` and `stateTax` pins as they stood before ledger v14 (the surtax's grid; the floor's wage axis): the
+ *  digest of each family's probes without the basis slice. Two arms read them: no pricer moved (the earlier probes
+ *  still digest to them), and against the shipped ledger they read `'row-unpinned'` (v14 declares both). */
+const PRE_BASIS_PINS = {
+  tax: { atVersion: 13, digest: 3_298_710_115 },
+  stateTax: { atVersion: 12, digest: 556_955_509 },
+} as const satisfies Partial<Record<PricingFamily, WitnessPin>>
 
 // =============================================================================================
 // The arms.
@@ -911,7 +1001,7 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
   })
 
   it('against the SHIPPED ledger the pre-v12 pins read `row-unpinned` for BOTH families — v12 declared tax AND stateTax (and v13 tax again), so neither pin could have stayed', () => {
-    const newest = { tax: /v13 declares/, stateTax: /v12 declares/ } as const
+    const newest = { tax: /v14 declares/, stateTax: /v14 declares/ } as const
     for (const family of ['tax', 'stateTax'] as const) {
       const old = PRE_FLOOR_PINS[family]
       const v = checkWitness(family, old.digest, old, ENGINE_PRICING_LEDGER)
@@ -1011,7 +1101,44 @@ describe('the 3.8% surtax’s probes (ledger v13, 2026-11-29) — seen, not blin
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v13 declares/)
+    expect(v.message).toMatch(/v14 declares/)
+  })
+})
+
+describe('the basis probes (ledger v14, 2026-12-02) — additive to the pricers, and not blind', () => {
+  it('no pricer moved: each family’s probes without the basis slice still digest to their pre-v14 pins', () => {
+    expect(witnessDigest([...taxLegacyProbes(TAX.grid), ...taxFloorProbes(TAX.grid.floor), ...taxSurtaxProbes(TAX.grid.surtax)]), 'tax').toBe(PRE_BASIS_PINS.tax.digest)
+    expect(witnessDigest([...stateLegacyProbes(STATE_TAX.grid), ...stateWageProbes(STATE_TAX.grid)]), 'stateTax').toBe(PRE_BASIS_PINS.stateTax.digest)
+  })
+
+  it('BASIS NEVER SHRINKS (the planted mutant, kept as an arm): every step handed 1 moves the tax and the stateTax digests off their pins', () => {
+    const never = (): number => 1
+    const taxPinned = witnessDigest(TAX.run(TAX.grid))
+    const statePinned = witnessDigest(STATE_TAX.run(STATE_TAX.grid))
+    expect(taxPinned, 'premise: the live tax grid is the pinned one').toBe(PINNED.tax.digest)
+    expect(statePinned, 'premise: the live stateTax grid is the pinned one').toBe(PINNED.stateTax.digest)
+    const taxPlanted = witnessDigest([...taxLegacyProbes(TAX.grid), ...taxFloorProbes(TAX.grid.floor), ...taxSurtaxProbes(TAX.grid.surtax), ...taxBasisProbes(BASIS_GRID, never)])
+    const statePlanted = witnessDigest([...stateLegacyProbes(STATE_TAX.grid), ...stateWageProbes(STATE_TAX.grid), ...stateBasisProbes(BASIS_GRID, never)])
+    expect(taxPlanted).not.toBe(taxPinned)
+    expect(statePlanted).not.toBe(statePinned)
+  })
+
+  it('the slice reaches both sides of B′: a step of exactly 1 before it (an aged plant, and the year a later plan is built in is a step of its own) and a rise after it', () => {
+    expect(framePriceStep(2020, 2025), 'an aged plant before the anchor').toBe(1)
+    expect(framePriceStep(2024, 2026), 'the anchor year steps into the next').toBeGreaterThan(1)
+    expect(framePriceStep(2028, 2027), 'a year before a late plan’s build year').toBe(1)
+    expect(framePriceStep(2028, 2028), 'a late plan steps from its own build year').toBeGreaterThan(1)
+  })
+
+  it('against the SHIPPED ledger the pre-v14 pins read `row-unpinned` for both families — v14 declares tax and stateTax', () => {
+    for (const family of ['tax', 'stateTax'] as const) {
+      const pin = PRE_BASIS_PINS[family]
+      const v = checkWitness(family, pin.digest, pin, ENGINE_PRICING_LEDGER)
+      expect(v.ok, family).toBe(false)
+      if (v.ok) continue
+      expect(v.reason, family).toBe('row-unpinned')
+      expect(v.message, family).toMatch(/v14 declares/)
+    }
   })
 })
 

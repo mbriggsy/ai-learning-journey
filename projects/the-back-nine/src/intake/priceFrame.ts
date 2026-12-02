@@ -7,7 +7,7 @@
  *
  * THE DEFLATOR (KTD3). The engine's real dollars are the price index's anchor year's (`priceIndex.ts`'s header). With
  * C = `startCalendarYear` + t and B′ = the later of the build year and the anchor year (read from the constants, never
- * typed), a dollar figure in sim year t is divided by `cpiGrowth(B′, C)` for C after B′, and by 1 otherwise. For a plan
+ * typed; `priceFrameBase`, shared with the engine's taxable basis), a dollar figure in sim year t is divided by `cpiGrowth(B′, C)` for C after B′, and by 1 otherwise. For a plan
  * built in or before the anchor year that is exactly `cumulativePriceIndex(C)`, the level every frozen-dollar figure in
  * the same run already reads (test-pinned). For a plan built later it rebases to the build year, on purpose: the
  * household typed the figure in the build year's dollars, so year 0 charges exactly what it typed. A GROWTH read, so
@@ -22,8 +22,7 @@
  * year (KTD1), and the engine only multiplies by what it is handed. Pure: a function of its arguments and the canonical
  * constants; reads no clock.
  */
-import { medicareCostTrend } from '@engine/constants'
-import { cpiGrowth } from '@engine/priceIndex'
+import { cpiGrowth, priceFrameBase } from '@engine/priceIndex'
 import { growthRateInRange } from '@shared/spendingBounds'
 
 /** KTD3's divisor for a dollar figure in sim year `t` of a plan built in `startCalendarYear`. */
@@ -31,7 +30,7 @@ export function nominalDeflator(startCalendarYear: number, t: number): number {
   if (!Number.isInteger(startCalendarYear) || !Number.isInteger(t) || t < 0) {
     throw new Error(`[priceFrame] nominalDeflator needs an integer build year and a sim year ≥ 0 (got ${startCalendarYear}, ${t})`)
   }
-  const base = Math.max(startCalendarYear, medicareCostTrend.value.anchorYear)
+  const base = priceFrameBase(startCalendarYear) // B′: the one home of the build-year frame (`priceIndex.ts`)
   const calendar = startCalendarYear + t
   return calendar > base ? cpiGrowth(base, calendar) : 1
 }

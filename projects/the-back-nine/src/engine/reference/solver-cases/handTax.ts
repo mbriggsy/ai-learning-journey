@@ -9,12 +9,30 @@
  * independent.
  */
 import {
+  medicareCostTrend,
   ordinaryBracketsMFJ,
   ordinaryBracketsSingle,
   standardDeductionMFJ,
   standardDeductionSingle,
   type OrdinaryBracket,
 } from '@engine/constants'
+
+/** A typed basis that stays above the account's value for every year of a world, so every draw's floored gain is $0
+ *  exactly (the yearly yield build's commit A, KTD1: the engine divides the basis by the price rise into each next
+ *  year, so a basis equal to the value would realize a gain from year 1 on). The value times the horizon's whole price
+ *  rise, counted year by year from the Trustees' table (the near-term average through the printed table's edge, the
+ *  ultimate rate beyond it: the rule `priceIndex` follows, worked out here as a running product of the table's rates,
+ *  never by calling it), plus $1,000 so float dust can never leave a cent of gain sitting on a line. The figure is a
+ *  premise, never an expected value: no closed form below reads it. */
+export function handBasisAboveValue(value: number, startCalendarYear: number, horizon: number): number {
+  const trend = medicareCostTrend.value
+  const tableEdge = trend.anchorYear + trend.premiums.length
+  let rise = 1
+  for (let year = Math.max(startCalendarYear, trend.anchorYear) + 1; year <= startCalendarYear + horizon; year++) {
+    rise *= 1 + (year <= tableEdge ? trend.cpiNearTermAvg : trend.cpiUltimate)
+  }
+  return value * rise + 1_000
+}
 
 const bracketsFor = (filing: 'mfj' | 'single'): readonly OrdinaryBracket[] =>
   filing === 'mfj' ? ordinaryBracketsMFJ.value : ordinaryBracketsSingle.value

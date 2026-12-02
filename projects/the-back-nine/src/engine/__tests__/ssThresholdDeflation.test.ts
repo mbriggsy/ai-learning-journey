@@ -18,7 +18,8 @@
 import { describe, it, expect } from 'vitest'
 import { taxableSocialSecurity } from '@engine/taxCore'
 import { irmaaMagiAtFill } from '@engine/magiLandscape'
-import { cpiGrowth, cumulativePriceIndex } from '@engine/priceIndex'
+import { cpiGrowth, cumulativePriceIndex, framePriceStep, priceFrameBase } from '@engine/priceIndex'
+import { nominalDeflator } from '@intake/priceFrame'
 import { buildPartBPricingSchedule } from '@engine/healthOverlay'
 import { medicareCostTrend, ssProvisionalThresholds, irmaa, partB2026 } from '@engine/constants'
 
@@ -128,6 +129,37 @@ describe('cpiGrowth — prices’ growth between two years on the same path, unc
     expect(() => cpiGrowth(ANCHOR + 3, ANCHOR + 2)).toThrow(/backward/)
     expect(() => cpiGrowth(ANCHOR, Number.NaN)).toThrow(/integer calendar years/)
     expect(cpiGrowth(ANCHOR + 4, ANCHOR + 4)).toBe(1)
+  })
+})
+
+describe('the build-year frame — B′ and the yearly price step (the yearly yield build’s commit A, KTD1)', () => {
+  it('B′ is the later of the build year and the anchor; it refuses a non-integer build year', () => {
+    expect(priceFrameBase(ANCHOR - 6)).toBe(ANCHOR)
+    expect(priceFrameBase(ANCHOR)).toBe(ANCHOR)
+    expect(priceFrameBase(ANCHOR + 2)).toBe(ANCHOR + 2)
+    expect(() => priceFrameBase(Number.NaN)).toThrow(/integer build year/)
+    expect(() => framePriceStep(ANCHOR, Number.NaN)).toThrow(/integer calendar year/)
+  })
+
+  it('the product of the yearly steps over years 0 .. t − 1 is an independent running product of the table’s CPI rates, and intake’s nominalDeflator of t, for plans built in 2020, 2024, 2026 and 2028', () => {
+    for (const built of [ANCHOR - 6, ANCHOR - 2, ANCHOR, ANCHOR + 2]) {
+      const base = Math.max(built, ANCHOR) // counted by hand: no year before B′ carries a rise
+      let steps = 1
+      let oracle = 1
+      for (let t = 1; t <= 40; t++) {
+        steps *= framePriceStep(built, built + t - 1)
+        const year = built + t // the year the step just carried prices INTO
+        if (year > base) oracle *= 1 + (year <= TABLE_EDGE ? TREND.cpiNearTermAvg : TREND.cpiUltimate)
+        expect(steps, `built ${built}, t=${t}: the running product`).toBeCloseTo(oracle, 9)
+        expect(steps, `built ${built}, t=${t}: nominalDeflator`).toBeCloseTo(nominalDeflator(built, t), 12)
+      }
+    }
+  })
+
+  it('before B′ the step is exactly 1, never a cpiGrowth call (an aged plant’s 2020 → 2021 step would refuse), so a caller skips the division and keeps its bits', () => {
+    for (let c = ANCHOR - 6; c < ANCHOR; c++) expect(framePriceStep(ANCHOR - 6, c), `${c}`).toBe(1)
+    expect(framePriceStep(ANCHOR + 2, ANCHOR + 1), 'a year before a late plan’s build year').toBe(1)
+    expect(framePriceStep(ANCHOR - 6, ANCHOR), 'the anchor steps into the next year').toBeCloseTo(1 + TREND.cpiNearTermAvg, 12)
   })
 })
 

@@ -19,7 +19,7 @@ import { validateParams } from '@engine/simulate'
 import { afterTaxBequestPerPath } from '@engine/solver/objectiveHeadline'
 import { decisionSurfaceIdentical } from '@engine/validation/rankingStability'
 import { productionMarket } from '@engine/reference/methodology'
-import { stateRateForYear, stateStandardDeductionFor } from '@engine/constants'
+import { medicareCostTrend, stateRateForYear, stateStandardDeductionFor } from '@engine/constants'
 import type {
   Distribution,
   InheritedLedgerParams,
@@ -31,6 +31,10 @@ import type {
 import type { AccountBuckets } from '@engine/sequencing'
 
 const START = 2026
+/** The yearly yield build's commit A (KTD1): at each funded year's end the taxable basis is divided by the price rise
+ *  into the next year; every year through the Trustees' printed table's edge (2035) steps by 1 + the near-term average,
+ *  typed from the table's own rate, never the engine's step. */
+const P = 1 + medicareCostTrend.value.cpiNearTermAvg
 const zeros = (n: number) => new Array<number>(n).fill(0)
 
 /** AE5: an owner born 1945 who died in 2023, past the required beginning date, and an heir born 1968 (56 in 2024).
@@ -225,11 +229,12 @@ describe('the pace (KTD21)', () => {
 
 describe('the money: inside the total, paced cash first, the excess to taxable, the last source (KTD22)', () => {
   it('a paced withdrawal beyond the year’s need enters taxable at full basis, and the move leaves the total unchanged', () => {
-    // No spending: the $3,496.50 is below the single standard deduction, so no tax, and all of it is excess.
+    // No spending: the $3,496.50 is below the single standard deduction, so no tax, and all of it is excess. It enters
+    // at full basis, then the year's price step takes the basis into 2027's prices: 3,496.50 ÷ P (commit A).
     const r = run({ years: 1, net: 0, buckets: { taxable: 0, pretax: 0, roth: 100_000 }, ledgers: [ae5()] })
     expect(r.totalTaxPaidReal).toBe(0)
     expect(r.finalBuckets.taxable).toBeCloseTo(3_496.5, 9)
-    expect(r.finalTaxableBasis).toBeCloseTo(3_496.5, 9)
+    expect(r.finalTaxableBasis).toBeCloseTo(3_496.5 / P, 9)
     expect(r.terminalReal).toBeCloseTo(200_000, 6)
   })
 

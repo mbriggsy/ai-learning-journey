@@ -8,11 +8,11 @@
  *    NAMED boundary (insight 023, learned the honest way — the first authoring priced +3%
  *    and the engine rightly disagreed): with r > 0 the taxable bucket's VALUE grows while
  *    its BASIS does not, so year-1+ draws realize a growing gain fraction at the 20% CG
- *    rate and the "basis == value ⇒ no gains" premise dies after year 0. r = 0 keeps
- *    basis == value ALL five years, which is what makes the closed forms exact.
+ *    rate and the "no gains" premise dies after year 0. r = 0, with the basis sits above the value through the horizon’s price rise (`handBasisAboveValue`),
+ *    keeps every floored gain at $0 ALL five years, which is what makes the closed forms exact.
  *  - pia 0 ⇒ every SS term provably 0 (taxCore's `ssBenefit ≤ 0 → 0` gate).
  *  - healthcare OFF ⇒ no ACA/IRMAA rails; state ABSENT.
- *  - taxable basis == value (3,000,000) ⇒ realizedGain ≡ 0 ⇒ cap-gains never fires and
+ *  - taxable basis above the value (3,000,000) through the horizon's price rise ⇒ realizedGain ≡ 0 ⇒ cap-gains never fires and
  *    taxable draws are tax-free return of basis.
  *  - A fully-taxable ongoing income stream of 950,000/yr against 1,050,000/yr spending ⇒
  *    net portfolio draw = 100,000/yr, and baseline TAXABLE income (950,000 − SD 32,200 =
@@ -49,7 +49,7 @@
  */
 import type { PersonInputs, SimulationParams } from '@shared/model'
 import { enumerateCandidates, type CandidateStrategy } from '../../solver/candidates'
-import { handMarginalRate, handOrdinaryTax, handStandardDeduction } from './handTax'
+import { handBasisAboveValue, handMarginalRate, handOrdinaryTax, handStandardDeduction } from './handTax'
 import type { SolverCaseFixture } from './types'
 
 const STREAM_TAXABLE = 950_000
@@ -92,7 +92,7 @@ function buildBase(): SimulationParams {
       rmdEnabled: true, // live but provably inert (ages 60–64 < RMD start 75)
       startCalendarYear: 2026,
       buckets: { taxable: 3_000_000, pretax: 4_000_000, roth: 1_000_000 },
-      initialTaxableBasis: 3_000_000, // basis == value ⇒ realizedGain ≡ 0 (declared boundary)
+      initialTaxableBasis: handBasisAboveValue(3_000_000, 2026, HORIZON), // above the value every year ⇒ realizedGain ≡ 0 (declared boundary)
       filing: 'mfj',
       income: {
         incomeByPerson: [
@@ -158,10 +158,10 @@ export const caseConstantRate: SolverCaseFixture = {
     ruleBoundaries: [
       'baseline taxable 917,800 > the top bracket edge ⇒ every candidate dollar at one marginal rate (the case premise)',
       'count65 0 ⇒ no age-65 SD addition and no senior bonus despite calendarYear 2026 in the window',
-      'r = 0 AND basis == value ⇒ realizedGain ≡ 0 in EVERY year — with r > 0 the unscaled basis makes year-1+ draws realize gains (the boundary the first authoring crossed; the engine caught it)',
+      'r = 0 AND a basis above the value through the horizon’s price rise ⇒ realizedGain ≡ 0 in EVERY year — with r > 0 the unscaled basis makes year-1+ draws realize gains (the boundary the first authoring crossed; the engine caught it), and at basis == value the yearly price step does (commit A)',
       'ages 60–64 < RMD start 75 ⇒ rmd ≡ 0 with rmdEnabled true (the guard is live, the world sits under it)',
       'a LOW-other-income world is deliberately NOT this case — that is the bracket-filling regime of case (ii)',
-      'investment income 0 ⇒ the 3.8% surtax is $0 though MAGI (≈950,000) is far over its line: the stream carries no investment vector (a pension’s shape) and basis == value ⇒ no realized gain (the surtax build’s U3)',
+      'investment income 0 ⇒ the 3.8% surtax is $0 though MAGI (≈950,000) is far over its line: the stream carries no investment vector (a pension’s shape) and a basis above the value ⇒ no realized gain (the surtax build’s U3)',
     ],
   },
   seed: 0x5eed1,

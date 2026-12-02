@@ -26,7 +26,7 @@
  */
 import type { SimulationParams } from '@shared/model'
 import { enumerateCandidates, type CandidateStrategy } from '../../solver/candidates'
-import { handBandTop, handOrdinaryTax, handStandardDeduction } from './handTax'
+import { handBandTop, handBasisAboveValue, handOrdinaryTax, handStandardDeduction } from './handTax'
 import type { SolverCaseFixture } from './types'
 import { caseIiBuildBase } from './caseBracketFill'
 
@@ -46,7 +46,7 @@ function buildBase(): SimulationParams {
     overlay: {
       ...base.overlay!,
       buckets: { taxable: TAXABLE, pretax: PRETAX, roth: 0 },
-      initialTaxableBasis: TAXABLE,
+      initialTaxableBasis: handBasisAboveValue(TAXABLE, 2026, HORIZON),
     },
   }
 }
@@ -111,7 +111,7 @@ export const caseLeaveMore: SolverCaseFixture = {
     ruleBoundaries: [
       'hb 0.32 exceeds every reachable band (10/12/22) ⇒ after-tax is strictly increasing over the grid while gross is strictly decreasing — exact anti-alignment by construction',
       'the gross ranking is asserted as the REVERSE of the after-tax ranking (the fails-loud control arm)',
-      'r = 0, basis == value, taxable-first spending ⇒ the conversion tax is the only tax (case-(ii) mechanics)',
+      'r = 0, a basis above the value every year, taxable-first spending ⇒ the conversion tax is the only tax (case-(ii) mechanics)',
       'investment income 0 (no income stream carries an investment vector, and no draw realizes a gain) ⇒ the 3.8% surtax is $0 whatever the MAGI (the surtax build’s U3)',
     ],
   },

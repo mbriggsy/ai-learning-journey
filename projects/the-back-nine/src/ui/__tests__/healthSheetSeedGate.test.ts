@@ -91,7 +91,7 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
     expect(tier1CrossingAt(2028), 'the literals above ARE the Trustees-row derivation for the 2028 bill').toEqual({ each: '1,200', both: '2,400' })
   })
 
-  it('`healthnc` (61/59): the anchor is year 5 with ONE enrolled (2,703), the era is year 7 with two (5,765) → the loud figure 5,800, the on-ramp 2,700 over two years, neither surcharged, the extras spoken per quoted year (5,856 → 5,900 once both are on it; 2,928 → 2,900 while one is) — and the step card keeps the anchor (MAGI 46,078 → the each-of-you arm; 46,020 before the NC standard deduction was deflated per sim year, 2026-09-25) against the line its MAGI year (2030) meets: 2 × round1000(109,000 × 1.032⁶) ÷ 1.032⁴ = 232,748 → 232,700 (SIX Augusts past the August-2025 base); headroom 186,670 → 186,700; the crossing priced at the 2032 BILL’s scales (past the IRA §11201 Part D reset): 140.59/mo per person → 1,687 → 1,700 each, 3,374 → 3,400 for two — the 2026 anchor’s 95.7 read 1,100 / 2,300, ~35 % low', () => {
+  it('`healthnc` (61/59): the anchor is year 5 with ONE enrolled (2,703), the era is year 7 with two (5,765) → the loud figure 5,800, the on-ramp 2,700 over two years, neither surcharged, the extras spoken per quoted year (5,856 → 5,900 once both are on it; 2,928 → 2,900 while one is) — and the step card keeps the anchor (MAGI 50,413 → the each-of-you arm; 46,078 before the taxable basis followed prices, ledger v14, 2026-12-02: the year’s realized gain 8,727 → 12,700; 46,020 before the NC standard deduction was deflated per sim year, 2026-09-25) against the line its MAGI year (2030) meets: 2 × round1000(109,000 × 1.032⁶) ÷ 1.032⁴ = 232,748 → 232,700 (SIX Augusts past the August-2025 base); headroom 182,335 → 182,300; the crossing priced at the 2032 BILL’s scales (past the IRA §11201 Part D reset): 140.59/mo per person → 1,687 → 1,700 each, 3,374 → 3,400 for two — the 2026 anchor’s 95.7 read 1,100 / 2,300, ~35 % low', () => {
     const readout = readoutOf('healthnc')
     const anchor = medicareAnchor(readout)
     const era = medicareEraYear(readout, 2)
@@ -117,7 +117,7 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
       id: 'step',
       eyebrow: copy.healthFactStep,
       figure: slots.healthFigStepAddEach('1,700'),
-      lines: [slots.irmaaStepNext('232,700', '46,100', '186,700', '1,700', '3,400', false)],
+      lines: [slots.irmaaStepNext('232,700', '50,400', '182,300', '1,700', '3,400', false)],
     })
     expect(tier1CrossingAt(2032), 'the literals above ARE the Trustees-row derivation for the 2032 bill').toEqual({ each: '1,700', both: '3,400' })
   })

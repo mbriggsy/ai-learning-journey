@@ -946,13 +946,16 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
   const V12 = ENGINE_PRICING_LEDGER.find((r) => r.version === 12)!
   /** The day before v12 shipped — after v11 (2026-10-09), so this save crosses v12 and v13 (the 3.8% surtax,
    *  2026-11-29: `tax` alone, no reach, so it names "your taxes" for every tax-on vault). v12's reach is read through the
-   *  family it alone carries, NC's state tax. */
+   *  family it alone carries, NC's state tax. v14 (2026-12-02, the basis follows prices) names NC's state tax too, with
+   *  no reach, and crosses every save before it, so on the shipped ledger v12's reach changes no line: this block reads
+   *  the ledger through v13 (`deriveStaleness`'s `ledger` seam), where the reach alone decides. */
   const DAY_BEFORE = V12.sinceEpochDay - 1
+  const THROUGH_V13 = ENGINE_PRICING_LEDGER.filter((r) => r.version <= 13)
   const TAX_LINE = slots.stalenessPricing(copy.stalenessPricingTax)
   const savedOnDay = (s: CurrentScenario, savedAt: number): CurrentScenario => ({ ...s, savedAt })
   const linesFor = (key: keyof typeof DEV_SEEDS | CurrentScenario, exposure: StalenessExposure, savedAt: number) => {
     const s = savedOnDay(typeof key === 'string' ? scenarioFor(key) : key, savedAt)
-    return composeReentry(s, deriveStaleness(s, TODAY, exposure, { costStale: false, leftOverStale: false }), NO_SENTENCES).noteLines
+    return composeReentry(s, deriveStaleness(s, TODAY, exposure, { costStale: false, leftOverStale: false }, THROUGH_V13), NO_SENTENCES).noteLines
   }
   /** `date` made young and two-earner (45 + 47) — nothing in any clamped year for the floor to price. A
    *  still-working person carries no retirement age (the save gate refuses one), so Sam's is dropped. W is
@@ -979,7 +982,7 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
       states: ['NC'],
       reach: 'working-years',
     })
-    expect(ENGINE_PRICING_LEDGER.filter((r) => r.sinceEpochDay >= DAY_BEFORE).map((r) => r.version)).toEqual([12, 13])
+    expect(THROUGH_V13.filter((r) => r.sinceEpochDay >= DAY_BEFORE).map((r) => r.version)).toEqual([12, 13])
     const V13 = ENGINE_PRICING_LEDGER.find((r) => r.version === 13)!
     expect({ families: V13.families, states: V13.states, reach: V13.reach }).toEqual({ families: ['tax'], states: undefined, reach: undefined })
   })

@@ -798,7 +798,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     riders, the open copy obligations, the deferred richer market draw, and the `dateinvert` (c) mint —
     its own session, a size-L parameter hunt.
     ⚑ **2026-09-04:** two bullets were half-dead and are closed — the `partBTrendVintage` "no exposure gate"
-    clause was swept in `staleness.ts:830-833` but still lived verbatim at `model.ts:3454` (swept), and
+    clause was swept in `staleness.ts:835-838` but still lived verbatim at `model.ts:3454` (swept), and
     Plan 4's "the record carries `seedA`/`seedB`" (`plans/4-recommendation.md:283`) had outlived its own
     "kill BEFORE S5 mints" deadline — the shipped `SavedRecommendationV3` (`model.ts:2866-2888`) has no seed
     field (struck in the plan). ⚑ (b)'s SOURCE twin outlived that close — `heldOutSeed.ts:13-14` still said

@@ -679,12 +679,17 @@ export interface WorkingYearAnswerStaleness {
  *   computed by the caller off the hydrated draft. Each feeds `anyStale` ONLY, and each is silenced
  *   only where the exposure record proves the run never reads W (`workingYear.costStale`,
  *   `workingYear.leftOverStale`).
+ * @param ledger The engine-pricing ledger the save is read against: always the shipped
+ *   {@link ENGINE_PRICING_LEDGER} in the app. A test passes an earlier slice of it to pin one row's
+ *   mechanism (a family, a state, a reach) that a later reach-less row re-crossing the same family would
+ *   otherwise mask on every save before it (v14, 2026-12-02, masks v12's reach this way).
  */
 export function deriveStaleness(
   scenario: CurrentScenario,
   todayEpochDay: number,
   exposure: StalenessExposure,
   answers: WorkingYearAnswerStaleness,
+  ledger: readonly PricingLedgerRow[] = ENGINE_PRICING_LEDGER,
 ): StalenessReport {
   const wallYear = epochDayToCalendarYear(todayEpochDay)
 
@@ -942,7 +947,7 @@ export function deriveStaleness(
   const namedPricing = new Set<PricingFamily>()
   const hedgedPricing = new Set<PricingFamily>()
   let reconfirmMedicareSpending = false
-  for (const r of ENGINE_PRICING_LEDGER) {
+  for (const r of ledger) {
     const crossed = savedAt === undefined || savedAt < r.sinceEpochDay
     const sameDay = savedAt === r.sinceEpochDay
     if (r.kind === 'reconfirm-input') {

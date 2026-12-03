@@ -100,7 +100,8 @@ Walk shapes:
   return raises one (`gate`: its notes, its door under the buttons), the affirmed home (`landing`)
   and its standing line's drawer. Every planted vault key (`src/ui/devSeeds.ts`) rides it unedited.
 - `solve:<key>` — the recommend-second arc on Tax Strategies: its first frame (`landing`), the goal
-  picked by its label (`surplus` and `steer` Leave more behind, every other Pay less tax) and Find
+  picked by its label (`surplus`, `steer` and `health` Leave more behind — `health`'s crown goal, where
+  solver 18's no-conversion hinge fires — every other Pay less tax) and Find
   pressed (`pending`, the Calculating frame), then the Winner card and its ranked list at full
   worker precision (`committed`, polled up to 300 s inside a 480 s test); a household the solve
   refuses ends on its own words (`after-find`). Solve runs serialize (`workers: 1`).

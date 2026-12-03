@@ -585,10 +585,13 @@ async function walkVaultReturn(page: Page, key: string, outDir: string): Promise
 const SOLVE_LOCKUP_MS = 300_000
 const SOLVE_TEST_MS = 480_000
 
-/** The goal each solve household's world is read under, by its rendered label (never an index); default: Pay less tax. */
+/** The goal each solve household's world is read under, by its rendered label (never an index); default: Pay less tax.
+ *  `health` reads at "Leave more behind", the goal its crown is read at (the yield plan's KTD16) and where solver 18's
+ *  no-conversion demotion and its hinge line fire. */
 const SOLVE_GOAL: Readonly<Record<string, string>> = {
   surplus: copy.goalLeaveMoreLabel,
   steer: copy.goalLeaveMoreLabel,
+  health: copy.goalLeaveMoreLabel,
 }
 
 /** `solve:<key>`: Tax Strategies' first frame, the goal and Find, Calculating, then the Winner card (or the refusal). */

@@ -37,6 +37,8 @@ back to month when the draft's W stops being `entered` and no period was tapped 
 face unmounts. Eight new arms; 9 of 9 planted mutants killed. For Back: `discardOnBack` (`flow.tsx`) — if the step's
 own field rules fire on the current draft, the step's discard clears the field before leaving.
 
+> **Out of date (corrected 2026-12-03):** `src/intake/WorkingCostQuestion.tsx` and `src/intake/flow.tsx` left with the intake walk at Act 6 · RC14 (`c43d7a50`, 2026-11-25). Ruling 38's one-home block now lives in `WorkingCostFace`, `src/ui/screens/profile/drawers/WorkingCostDrawer.tsx` (its header's "RULING 38" bullet); Back's successor is the profile drawers' buffered edit and leave guard (`useDrawerBuffer`, `ProfileDrawer.tsx`'s header), where the store's draft moves only on Save.
+
 ## Key Insight
 
 **Before adding a second channel for one fact, ask which component knows the moment it stops being true — and put

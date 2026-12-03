@@ -424,6 +424,14 @@ tests
 
 ## The fit gate and e2e
 
+- **(b9-5, 12-03) A new `verify:fit:rv` arm needs its own solve budget, set from a CI `[rv-lockup]` reading.**
+  `COMMITTED_LOCKUP_MS` in `e2e/chart-text-rv.spec.ts` is per seed, and `lockupMs` throws for a seed with none. CI's
+  4-vCPU runner solves several times slower than the laptop, and the ratio between seeds holds (`health` 2.9 to 3.2×
+  `surplus` on both), but the runner's own speed swings about 2× (`surplus` 115 s to 218.7 s). `a5f15bac`'s `health`
+  arm read 89 s on the laptop and timed out at the shared 360 s on CI. Scale a new seed's laptop lockup by the
+  slowest `surplus` CI reading, budget about 2× that, raise the test's own timeout above it (the config's 900 s is per
+  test), then replace the estimate with the first CI reading.
+
 - **(b9-6, 11-28) Insight 186's held group name works only where the group is wider than its name.** `GROUP_NAME_HELD`
   (`src/ui/kit/DataTable.tsx`) keeps a name sticky inside its own header cell, so a one-column group (Cash Flows' Other
   inflows) has no room to move: scrolled half under Year and Age, the name slides under them as far as its column does.
@@ -946,6 +954,14 @@ is a guess a verifier must check, never a fact
 - **(b9-2, 11-20; migrated from TODO’s close block by b9-3) The levels caption's figures round** (`formatAbsoluteDollar`): ST's $105,000 budget prints "about $110,000" beside the line's exact figure, pre-existing and filed on the W8-R7 register entry; never change the rounding inside a copy round.
 
 ## Caddie walks and fleets
+
+- **(b9-5, 12-03) A walker must follow the app's own order, or it waits out the whole test timeout.** Tax → Details
+  fills in only after the Strategies tab has found a strategy ("This view fills in once the Strategies tab has found a
+  strategy."), so `showDetailsMedicare` presses Find first; a seed walk's timeout is 22.5 min, and a missing select
+  waited all of it. A walker that presses Save on a form must expect the form's refusal order too. The panel's fix round
+  (`31f20815`) made the 1099 form name every refusal on one Save, but a walker that types a deliberately wrong form
+  still has to read which refusals show before it fixes them. A refuter's probe file can land in the tree mid-panel
+  (`temp/*.test.ts`, `src/ui/__tests__/zz-tmp-*.test.ts`); sweep `git status -uall` after every panel.
 
 - **(b9-4, 12-03) A `solve:` walk picks its goal from `SOLVE_GOAL` (`e2e/caddie-walk.spec.ts`), default "Pay less tax".** A change that fires only under another goal (solver 18's hinge fires at "Leave more behind", the crowns' goal) is invisible to a walk at the default: add the seed to `SOLVE_GOAL` first (`health` since `2d2d06cc`; `order` still walks at "Pay less tax").
 - **(b9-1, 11-12) A walk failure that does not reproduce on a fresh server is the server's first.** Before reading a

@@ -11,7 +11,7 @@ import { copy, slots } from '../src/ui/copy'
  *
  * WHAT IT DRIVES. `?seed=surplus`, the over-funded household whose solve commits a RECOMMENDED payload with a real
  * leave-more delta: Tax → Tax Strategies, "Leave more behind" on the page's own radio, Find, Calculating, then the Winner
- * card, polled for up to COMMITTED_LOCKUP_MS. A held card, or the no-change register, is a RED, never a skip: the gate
+ * card, polled for up to its seed's COMMITTED_LOCKUP_MS. A held card, or the no-change register, is a RED, never a skip: the gate
  * exists to read the hero's figure and the Summary bars, and a seed that stops committing one must be re-picked.
  *
  * WHAT IT AUDITS, at PHONE (the narrowest box: the two bars' printed figures sit closest) and REAL (his window):
@@ -23,9 +23,19 @@ import { copy, slots } from '../src/ui/copy'
  *    figure, nothing past the chart's frame (RC8's look found the two figures overprinting each other on the phone).
  */
 
-/** The committed solve's own wait (re-budgeted 2026-10-04 from CI's `[rv-lockup]` lines on the pooled v9 build: worst arm
- *  175.2 s on CI's 4-vCPU runner; 360 s is ≥ 2× it). Re-read the `[rv-lockup]` lines after any roster growth. */
-const COMMITTED_LOCKUP_MS = 360_000
+/** The committed solve's own wait, per seed, each at least 2× its measured lockup on CI's 4-vCPU runner. Re-read the
+ *  `[rv-lockup]` lines after any roster growth.
+ *  - `surplus`: re-budgeted 2026-10-04 from CI's `[rv-lockup]` lines on the pooled v9 build (worst arm 175.2 s; 218.7 s
+ *    at `a5f15bac`, run 47082426432).
+ *  - `health` (2026-12-03): its first CI run (`a5f15bac`) ran past the shared 360 s on both tries. On the laptop it
+ *    took 89.4 s against `surplus`'s 27.9 s (3.2×), which puts CI near 700 s, so 1,500 s until a CI `[rv-lockup]`
+ *    reading replaces the estimate (then 2× that reading). */
+const COMMITTED_LOCKUP_MS: Readonly<Record<string, number>> = { surplus: 360_000, health: 1_500_000 }
+const lockupMs = (seed: string): number => {
+  const ms = COMMITTED_LOCKUP_MS[seed]
+  if (ms === undefined) throw new Error(`?seed=${seed} has no measured lockup budget: measure its [rv-lockup] on CI first`)
+  return ms
+}
 
 const ARMS = [
   { name: 'PHONE', use: { viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true } },
@@ -50,11 +60,11 @@ async function gotoWinner(page: Page, seed = 'surplus'): Promise<void> {
   await page.getByRole('button', { name: copy.taxStratFind, exact: true }).click()
   await expect(page.locator('[data-calculating]'), 'Calculating never showed (a refusal would land at once here)').toBeVisible()
   const pendingAt = Date.now()
-  await expect(page.locator('[data-winner], [data-notice="held"]'), 'no Winner card after the full-precision solve').toBeVisible({ timeout: COMMITTED_LOCKUP_MS })
+  await expect(page.locator('[data-winner], [data-notice="held"]'), 'no Winner card after the full-precision solve').toBeVisible({ timeout: lockupMs(seed) })
   // THE RE-BUDGET INSTRUMENT: CI's reporters print no per-test time on a green run, so this line is the measurement.
   const lockupS = (Date.now() - pendingAt) / 1000
   const arm = test.info().titlePath.at(-2) ?? test.info().title
-  console.log(`[rv-lockup] ${arm}: ${lockupS.toFixed(1)} s of the ${COMMITTED_LOCKUP_MS / 1000} s budget`)
+  console.log(`[rv-lockup] ${arm}: ${lockupS.toFixed(1)} s of the ${lockupMs(seed) / 1000} s budget`)
   await expect(page.locator('[data-winner="active"]'), `?seed=${seed} produced no ACTIVE Winner card (a hold, or the no-change register): this gate has no figure to read; re-pick the seed`).toHaveCount(1)
   await settleLayout(page)
 }
@@ -141,6 +151,8 @@ test.describe(`Recommendation chart text — the no-conversion hinge on ?seed=he
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
 
   test('“A close call” names the plan that converts nothing and the order it must not be confused with; the whole card stays in the first frame', async ({ page }) => {
+    // The config's 900 s per test is under this seed's solve budget on CI: the budget plus five minutes for the rest.
+    test.setTimeout(lockupMs('health') + 300_000)
     await gotoWinner(page, 'health')
     const grade = page.locator('[data-winner-grade]')
     await expect(grade.locator('p').first(), 'the grade word').toContainText(copy.recommendGradeCoinFlip)

@@ -38,6 +38,8 @@ was "static". It read like a design rule. The pay check's deepen had recorded th
 Before obeying a constraint a plan states, find why it exists. A limit of today's component is a build item; only a
 reason about the household binds. See also [[164]] (a plan fails on what its sentences imply).
 
+> **Out of date (corrected 2026-12-03):** `src/intake/fields.tsx` left with the walk at Act 6 · RC14 (`c43d7a50`). The current `legend` string, fed by `slots.workingCostLegendFigure`, lives in `src/ui/screens/profile/drawers/WorkingCostDrawer.tsx`.
+
 ## Extended (2026-11-27): a plan written from the template puts back a step Briggsy retired
 
 Gap 4's draft plan (`b3a68293`) took its checks from the project's standing pattern. Its Verification Contract asked

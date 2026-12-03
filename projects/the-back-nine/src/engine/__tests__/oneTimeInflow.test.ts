@@ -590,7 +590,7 @@ interface SaleRun {
 function saleRun(r: SaleRun) {
   const rows: LedgerLoopRow[] = []
   const healthOut: HealthYearSink = {
-    acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], acaCliffState: [],
+    acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [],
   }
   const out = runTaxAwareDecumulation(
     { taxable: 0, pretax: 0, roth: 5_000_000 },

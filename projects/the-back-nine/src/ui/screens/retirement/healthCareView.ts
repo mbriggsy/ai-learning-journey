@@ -47,10 +47,10 @@ import { healthcarePriced, medicareExtrasDisclosureView, pricedStateForRun } fro
 import type { WhatIfLeverKind } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { offsetFromAge, type TimeAxis } from '../../displaySettings'
-import { composeHealthSheet, composeMedicareExtrasLines, composeMedicareExtrasTypicalNote, quotableYears, withYieldEstimate, type HealthFact } from '../../healthSheetChrome'
+import { composeHealthSheet, composeMedicareExtrasLines, composeMedicareExtrasTypicalNote, quotableYears, withYieldEstimate, type ConversionCounter, type HealthFact } from '../../healthSheetChrome'
 import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 import { composeControlHealthOmissionsNote, composeVerdictMedicareResidual } from '../../stateTaxDisclosure'
-import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
+import { deltaDollarBlock, formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { lifetimeHealthMedianReal, medianOf } from '../../workbench/whatIfRun'
 import { tablePerson, type TableMeta } from '../../workbench/tableRun'
 import type { CardView, DrawerTarget } from '../profile/profileView'
@@ -306,6 +306,10 @@ export interface HealthCareInput {
    *  or the saved forms'): drawn on the marketplace fact and the Medicare step card. REQUIRED (an empty list where none applies), so a host that forgot it
    *  cannot compile and read calm. */
   readonly estimate: readonly YieldEstimateFlag[]
+  /** The run without the anchor year's conversion, where the conversion tile needs it (`conversionCounterRequest`; the
+   *  Tier 0 26¢ entry's 2026-12-03 bullet): `none` where none is owed. REQUIRED, so a host that forgot it cannot compile
+   *  (the composer would fail closed to words, never to the marginal figure, but the block would never show). */
+  readonly conversionCounter: ConversionCounter
 }
 
 /** The page's x axis: its title (whose age, or "Year") and what to add to an age to reach its number. */
@@ -344,7 +348,7 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
   const { answer } = input
   const draft = answer.draft
   const status = withYieldEstimate(
-    composeHealthSheet(answer.kind === 'headline' ? answer.readout : undefined, draft, input.todayEpochDay, pricedStateForRun(draft), input.sincePlanBuilt),
+    composeHealthSheet(answer.kind === 'headline' ? answer.readout : undefined, draft, input.todayEpochDay, pricedStateForRun(draft), input.sincePlanBuilt, input.conversionCounter),
     input.estimate,
   )
   const acaLines = healthcarePriced(draft) ? [status.statusLine] : []
@@ -373,6 +377,8 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
     const parts = partCharts(years, { age: firstAge, start: draft.startCalendarYear }, axisTitle, false, cliff, cliffKey)
     const lattice = niceLattice(Math.max(1, ...parts.flatMap((p) => p.bars.map((b) => b.value))))
     const life = lifetimeMedians(answer.taxAware)
+    // The hero and its two parts on one grain (the U6 card's M19).
+    const lifeFig = life === undefined ? formatDeltaDollar : deltaDollarBlock(life.total, life.aca, life.medicare)
     // Each future's lifetime sums accrue only the years it could pay for (`taxOverlay.ts`), so where any future runs out
     // they stop there: said under the figures (the rosy direction, the steady market's `healthRanOut` twin).
     const ranOut = answer.depletionYears.some(isDepleted) ? [copy.healthLifetimeStopsAtRunOut] : []
@@ -402,12 +408,12 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
       ages: { first: firstAge + years[0]!.t, last: firstAge + years.at(-1)!.t },
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
-      hero: life === undefined ? '' : slots.healthFigure(formatDeltaDollar(life.total)),
+      hero: life === undefined ? '' : slots.healthFigure(lifeFig(life.total)),
       heroLine: life === undefined ? '' : copy.healthHeroLine,
       metricLines:
         life === undefined
           ? chartsStop
-          : [slots.healthLifetimeAca(formatDeltaDollar(life.aca)), slots.healthLifetimeMedicare(formatDeltaDollar(life.medicare)), copy.healthLifetimeEachOwn, ...ranOut, ...chartsStop],
+          : [slots.healthLifetimeAca(lifeFig(life.aca)), slots.healthLifetimeMedicare(lifeFig(life.medicare)), copy.healthLifetimeEachOwn, ...ranOut, ...chartsStop],
       notes,
       footnotes: pageFootnotes(draft),
       // While the store figures the answer again the committed charts stay, veiled and saying so.
@@ -437,6 +443,8 @@ function workingView(rows: readonly LedgerYearRow[], meta: TableMeta, updating: 
   const sum = (f: (y: PartYear) => number) => years.reduce((a, y) => a + f(y), 0)
   const aca = sum((y) => y.aca)
   const medicare = sum((y) => y.medicare + y.irmaa + y.extras)
+  // The hero and its two parts on one grain (the U6 card's M19), so the parts the line above promises add up do, as printed.
+  const lifeFig = deltaDollarBlock(aca + medicare, aca, medicare)
   const end = rows[rows.length - 1]
   // The year the money runs out is the run's last row: the premiums after it are not in these rows.
   const ranOut = end !== undefined && end.ranOut ? [slots.healthRanOut(meta.startCalendarYear + end.t)] : []
@@ -460,9 +468,9 @@ function workingView(rows: readonly LedgerYearRow[], meta: TableMeta, updating: 
     ages: { first: first.currentAge + years[0]!.t, last: first.currentAge + years.at(-1)!.t },
     lattice,
     axisDollar: mmAxisFormatterFor(lattice.ceiling),
-    hero: slots.healthFigure(formatDeltaDollar(aca + medicare)),
+    hero: slots.healthFigure(lifeFig(aca + medicare)),
     heroLine: floor ? copy.healthHeroLineSteadyEssentials : copy.healthHeroLineSteady,
-    metricLines: [slots.healthLifetimeAca(formatDeltaDollar(aca)), slots.healthLifetimeMedicare(formatDeltaDollar(medicare))],
+    metricLines: [slots.healthLifetimeAca(lifeFig(aca)), slots.healthLifetimeMedicare(lifeFig(medicare))],
     notes,
     footnotes: [copy.healthWorkingStopgap, ...ranOut, lifespansLine(meta.people), ...stop, ...(floor ? [copy.healthFloorTrack] : []), ...pageFootnotes(draft)],
     updating,

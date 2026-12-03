@@ -5336,7 +5336,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
   describe('§86 with the pay in the base, the regime-conditional sign, and the single filer', () => {
     /** The components surface through the healthOut sink: irmaaMagi = nonSS + gain + taxable SS,
      *  acaMagi = nonSS + gain + full SS. */
-    const sink = (): HealthYearSink => ({ acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], acaCliffState: [] })
+    const sink = (): HealthYearSink => ({ acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [] })
 
     it('B = $60,000, SS $30,000, X = $20,000 (2030): the returned taxable SS carries B; the returned ordinary income does not', () => {
       // With B: provisional 60,000 + 20,000 + 15,000 = 95,000 — far past the deflated $44,000 line ⇒ the
@@ -5616,7 +5616,7 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
 
     it('the year loop charges exactly this: its recorded base, surcharge and extras are the charge’s, Object.is, every year', () => {
       const H5 = 5
-      const sink: HealthYearSink = { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], acaCliffState: [] }
+      const sink: HealthYearSink = { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [] }
       const seed = [midTier(0, 'mfjMagiThreshold'), LOW]
       const extras = [150, 40]
       const cfg: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: POST65 }

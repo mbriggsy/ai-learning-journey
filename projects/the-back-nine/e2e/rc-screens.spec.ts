@@ -3240,6 +3240,15 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
         expect(brackets, 'healthgap: its marketplace years carry a cliff share').toBeGreaterThan(0)
         await expect(page.locator('[data-health-note]', { hasText: copy.healthCliffKey })).toHaveCount(1)
       }
+      // The conversion that takes its year past the line (the Tier 0 26¢ entry's 2026-12-03 bullet, M1): the Shell asks the
+      // second run on a lane and the card lands its block, in a real browser (the unit arms pin the words; this pins the
+      // round trip). All three retired seeds convert $20,000 in 2026 and cross the line only with it.
+      if (route === 'retired') {
+        const conversion = page.locator('[data-health-fact-card="conversion"]')
+        await expect(conversion, `${seed}: the conversion card never priced the block`).toContainText('on ~$20,000 converted', { timeout: 60_000 })
+        await expect(conversion).toContainText('is what takes that year past the line')
+        await expect(conversion).not.toContainText(slots.healthConversionWorking(2026))
+      }
       if (route === 'working') expect(brackets, 'the working route draws no bracket').toBe(0)
       // The stopgaps: the surcharge's (retired), the steady market's (working).
       const stopgap = route === 'retired' ? copy.healthIrmaaStopgap : copy.healthWorkingStopgap

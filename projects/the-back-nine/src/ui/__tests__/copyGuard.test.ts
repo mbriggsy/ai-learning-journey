@@ -873,6 +873,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     acaCostStatusOverdue: slots.acaCostStatusOverdue('July 3, 2026'),
     acaCostStatusEnhancedOverdue: slots.acaCostStatusEnhancedOverdue('July 3, 2026'),
     acaCostNet: slots.acaCostNet('11,200'),
+    // The U6 card's M17: the full-price twin, past the line on the middle path.
+    acaCostNetFull: slots.acaCostNetFull('19,200'),
     acaCostCliff: slots.acaCostCliff(3),
     acaCostCliffOverCliff: slots.acaCostCliffOverCliff(3, '84,600'),
     dateFloorNotWithin: slots.dateFloorNotWithin(11),
@@ -880,6 +882,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     dateFloorNotWithinEither: slots.dateFloorNotWithinEither(11),
     shadowRateLine: slots.shadowRateLine(34),
     shadowRateHeadroom: slots.shadowRateHeadroom('66,600', '84,600', '18,000'),
+    // The U6 card's M3 and M1: the past-the-line discount fact, and the conversion tile's tax-alone and block arms.
+    shadowRateOverLine: slots.shadowRateOverLine('90,900', '84,600', '6,300'),
+    shadowRateTaxOnly: slots.shadowRateTaxOnly(12),
+    shadowRateBlock: slots.shadowRateBlock('20,000', 2026, '13,300', '3,000', '10,300'),
     irmaaStepNowBase: slots.irmaaStepNowBase('4,900'),
     irmaaStepNowSurcharged: slots.irmaaStepNowSurcharged('7,300', '2,400'),
     // Sampled on the EACH-OF-YOU arm (2026-09-14): two figures, both under "about ~$" — the two-of-you
@@ -901,6 +907,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     irmaaStepExtrasAddOne: slots.irmaaStepExtrasAddOne('2,900'),
     healthFigPerYear: slots.healthFigPerYear('8,900'),
     healthFigRoom: slots.healthFigRoom('19,500'),
+    healthFigPast: slots.healthFigPast('6,300'),
+    healthFigBlock: slots.healthFigBlock('13,300', '20,000'),
+    healthConversionWorking: slots.healthConversionWorking(2026),
+    healthConversionUnworked: slots.healthConversionUnworked(2026),
     healthFigCents: slots.healthFigCents(22),
     healthFigStepAdd: slots.healthFigStepAdd('1,100'),
     healthFigStepAddEach: slots.healthFigStepAddEach('1,100'),

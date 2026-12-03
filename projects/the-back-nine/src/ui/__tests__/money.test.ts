@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { axisDollarFormatterFor, formatAbsoluteDollar, formatActionableDollar, formatAxisDollar, formatDeltaDollar, formatEnteredDollar, formatPerMonth } from '../money'
+import { axisDollarFormatterFor, deltaDollarBlock, formatAbsoluteDollar, formatActionableDollar, formatAxisDollar, formatDeltaDollar, formatEnteredDollar, formatPerMonth } from '../money'
 import { buildYTicks, niceLattice } from '@viz/bandData'
 
 /**
@@ -311,5 +311,23 @@ describe('formatEnteredDollar — the household’s own figure, quoted back exac
 
   it('is BARE of the "$" glyph, like the rest of the family — the copy SLOT supplies it', () => {
     expect(formatEnteredDollar(43_617).startsWith('$')).toBe(false)
+  })
+})
+
+/** deltaDollarBlock — a total and its parts printed on ONE grain (Health Care's lifetime block, the yearly yield build's U6
+ *  card M19: on two grains a part rose ~$9,000 while the total, at its $10,000 step, held). Hand-derived. */
+describe('deltaDollarBlock', () => {
+  it('prints the block at the smallest figure’s step, never coarser than $1,000', () => {
+    const fig = deltaDollarBlock(384_600, 104_400, 280_200)
+    // Alone, the total would round at $10,000 (380,000) and the parts at $10,000 too; together, $1,000.
+    expect([fig(384_600), fig(104_400), fig(280_200)]).toEqual(['385,000', '104,000', '280,000'])
+    expect(formatDeltaDollar(384_600), 'the old total’s grain').toBe('380,000')
+  })
+  it('a part under $10,000 brings the whole block to its $100 step', () => {
+    const fig = deltaDollarBlock(289_150, 8_950, 280_200)
+    expect([fig(289_150), fig(8_950), fig(280_200)]).toEqual(['289,200', '9,000', '280,200'])
+  })
+  it('is sign-agnostic, like its sibling', () => {
+    expect(deltaDollarBlock(-12_345)(-12_345)).toBe('12,000')
   })
 })

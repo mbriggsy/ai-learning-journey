@@ -97,7 +97,8 @@ import { DEFAULT_DISPLAY, type DisplaySettings } from '../displaySettings'
 import { useSaveAnnouncer, type ResultSaveProp } from '../saveAnnouncer'
 import { oneTimeSaveYear, type BalancesYear } from '../resultSave'
 import { pinnedLines, reserveForms } from '../workbench/pinnedLines'
-import { tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
+import { answerKey, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
+import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
 import { planReadingFor, whatIfRunFor, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords } from '../workbench/railChrome'
@@ -170,6 +171,9 @@ import { TopBar } from './TopBar'
 
 export type TableLanes = Readonly<Record<TableView, Lane<EngineRunRequest, SimulationResult>>>
 
+const COUNTER_NONE: ConversionCounter = { kind: 'none' }
+const COUNTER_WORKING: ConversionCounter = { kind: 'working' }
+
 /** The ask a Back press (or the wordmark) raises over work it would drop. */
 export interface ShellLeaveAsk {
   /** What the leave drops, one sentence each (an open entry; an unkept what-if). */
@@ -216,6 +220,8 @@ export interface ShellProps {
   /** The unlock's read-only arm: no control that writes the plan or the vault. */
   readonly readOnly?: boolean
   readonly lanes?: TableLanes
+  /** Health Care's conversion tile's second run (`conversionCounterRequest`): a test's mount injects it, as `lanes`. */
+  readonly healthCounterLane?: Lane<EngineRunRequest, SimulationResult>
   readonly wallCalendarYear?: number
   readonly recommendation?: RailRecommendation
   readonly whatIfLanes?: WhatIfSlotLanes
@@ -379,6 +385,7 @@ export default function Shell({
   model = appModel,
   readOnly = false,
   lanes: lanesProp,
+  healthCounterLane: counterLaneProp,
   wallCalendarYear = epochDayToCalendarYear(currentEpochDay()),
   recommendation,
   whatIfLanes,
@@ -827,6 +834,38 @@ export default function Shell({
   // ── The Action Items tray (RC4b): what it offers is read off the COMMITTED answer's draft, with the plan's stop year as
   // the plan's own run carries it (insight 132), as U15's rail read them.
   const committedAnswer = snapshot.answer.kind === 'headline' || snapshot.answer.kind === 'date' ? snapshot.answer : null
+
+  // ── The conversion tile's second run (the Tier 0 26¢ entry's 2026-12-03 bullet; the yearly yield build's U6 card, M1):
+  // where the committed answer's own conversion takes its first marketplace year past the line, the same params with only
+  // that year's conversion taken out, so Health Care prices the conversion as a block. Asked on each committed answer
+  // whichever page shows (as the table's runs are), keyed on the answer's key, so a same-input settle never asks twice.
+  const counterLane = useMemo(() => counterLaneProp ?? engineRunLane(), [counterLaneProp])
+  const counterAsk = useMemo(
+    () =>
+      committedAnswer?.kind === 'headline' && committedAnswer.result.headline.outcomeState !== 'indeterminate'
+        ? conversionCounterRequest(committedAnswer.draft, committedAnswer.result.distribution.healthReadout)
+        : null,
+    [committedAnswer],
+  )
+  const counterKey = counterAsk !== null && committedAnswer !== null ? answerKey(committedAnswer) : null
+  const [counterDone, setCounterDone] = useState<{ readonly key: string; readonly counter: ConversionCounter } | null>(null)
+  useEffect(() => {
+    if (counterAsk === null || counterKey === null) return
+    let live = true
+    void counterLane.request(counterAsk).then((res) => {
+      if (!live || res.kind === 'superseded') return
+      setCounterDone({ key: counterKey, counter: res.kind === 'ok' ? { kind: 'ready', readout: res.value.distribution.healthReadout } : { kind: 'failed' } })
+    })
+    return () => {
+      live = false
+    }
+    // One request per committed answer: `counterKey` names it, and `counterAsk` is that answer's.
+  }, [counterKey, counterLane])
+  const conversionCounter = useMemo<ConversionCounter>(
+    () => (counterKey === null ? COUNTER_NONE : counterDone !== null && counterDone.key === counterKey ? counterDone.counter : COUNTER_WORKING),
+    [counterKey, counterDone],
+  )
+
   const planMeta = useMemo(() => {
     if (!trayTab) return undefined
     const r = whatIfRunFor(snapshot.answer, snapshot.draft.seed, [] as readonly WhatIfLeverV6[], balancesAsOf)
@@ -1157,8 +1196,9 @@ export default function Shell({
       timeAxis: display.timeAxis,
       // The run's own draft: its entered accounts are the ones its marketplace and Medicare incomes read (KTD11).
       estimate: yieldEstimateFlags(committedAnswer.draft, readOnly),
+      conversionCounter,
     })
-  }, [onHealth, committedAnswer, run, results.steady, snapshot.refiguring, todayEpochDay, anchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis, readOnly])
+  }, [onHealth, committedAnswer, run, results.steady, snapshot.refiguring, todayEpochDay, anchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis, readOnly, conversionCounter])
   // The tray's facts are the plan as it stands (the live draft, as the Profile cards print it): a door opens the fact's
   // Profile drawer over this page, so an edit's figures redraw here.
   const healthTray = useMemo(

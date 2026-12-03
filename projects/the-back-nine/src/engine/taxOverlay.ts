@@ -562,6 +562,15 @@ export interface HealthYearSink {
   /** The year's tax-free interest (U4, KTD13): the converged components' `taxFreeInterest` (0 in a year with none).
    *  Observed, never consumed. */
   readonly taxFreeInterest: number[]
+  /** The year's income tax the portfolio funds (`taxPaidThisYear`: federal, state and the 3.8% surtax, the same figure the
+   *  ledger's `taxPaid` and the lifetime tax sum read). Observed, never consumed: the health sheet's conversion tile prices
+   *  a conversion that crosses the marketplace line as a block, from this figure and the net premium in two runs on the
+   *  same futures, one without that year's conversion. */
+  readonly taxPaid: number[]
+  /** The year's Roth conversion as the overlay made it (`conversion`: the requested figure clamped to the pre-tax money
+   *  left after the year's required withdrawal; 0 in a year with none). Observed, never consumed: the conversion tile reads
+   *  whether the anchor year carries one, and how much, off this, never off the draft (insight 132). */
+  readonly conversion: number[]
   /** The year's ACA cliff state: 1 = priced and landed strictly over the 400%-FPL cliff
    *  (PTC 0); 0 = priced, under (or at) the cliff; -1 = not an ACA-priced year. */
   readonly acaCliffState: number[]
@@ -3513,6 +3522,8 @@ export function runTaxAwareDecumulation(
       healthOut.investmentIncome.push(investmentIncomeThisYear)
       healthOut.agi.push(agiThisYear)
       healthOut.taxFreeInterest.push(taxFreeInterestThisYear)
+      healthOut.taxPaid.push(taxPaidThisYear)
+      healthOut.conversion.push(conversion)
       healthOut.acaCliffState.push(acaCliffStateThisYear)
     }
 

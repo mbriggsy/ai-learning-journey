@@ -16,13 +16,15 @@
  */
 import { describe, it, expect } from 'vitest'
 import { DEV_SEEDS } from '@ui/devSeeds'
-import { buildSpineParams, pricedStateForRun } from '@intake/intakeMap'
+import { buildSpineParams, buildTableBase, pricedStateForRun, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { runEngine } from '@engine/engineProtocol'
-import { acaAnchor, composeHealthSheet, medicareAnchor, medicareEraYear, quotableYears } from '@ui/healthSheetChrome'
+import { acaAnchor, composeHealthSheet, conversionCounterRequest, medicareAnchor, medicareEraYear, quotableYears } from '@ui/healthSheetChrome'
+import { tableRequestsOn } from '@ui/workbench/tableRun'
 import { copy, slots } from '@ui/copy'
 import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
 import { acaEnhancedSubsidyStatus, irmaa, medicareCostTrend, medicareExtrasTypicalMonthly, partB2026 } from '@engine/constants/health'
-import type { HealthReadout } from '@shared/model'
+import type { HealthReadout, SimulationParams } from '@shared/model'
+import type { ScenarioDraft } from '@store/memoryModel'
 
 /** A clock inside the ACA re-verify window, RELATIVE to the live record (the status line is not
  *  under test here; the facts are). */
@@ -225,11 +227,12 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
  *  3.99¢. All told: 12 + 0 + 3.99 = 15.99 → 16¢ (26¢ while the yield was left out: 12 + 9.96 + 3.99); the twin 12 + 0 =
  *  12¢ (22¢ before). */
 describe('the conversion tile on the priced seeds, through the real engine', () => {
-  it('`healthnc` and `healthgap` (NC-priced) read 16¢ all told past the cliff; their unpriced twin `health` reads 12¢', () => {
+  // The marginal reading the block replaced, kept as the derivation's witness: the next dollar past the line costs the tax
+  // alone, 16¢ priced in NC and 12¢ on the twin. It never renders on these seeds any more (M1, below).
+  it('the derivation’s bands hold on the wire: past the cliff, the AGI in the 12 % band, the rise at least the yield, NC priced on two of the three', () => {
     for (const name of ['healthnc', 'healthgap'] as const) {
       expect(pricedStateForRun(DEV_SEEDS[name]), `${name}: the run prices NC`).toBe('NC')
-      const readout = readoutOf(name)
-      const anchor = acaAnchor(readout)
+      const anchor = acaAnchor(readoutOf(name))
       expect(anchor?.yearsFromNow, `${name}: the anchor is calendar 2026`).toBe(1)
       // The derivation's bands, asserted on the wire: the AGI inside the 12 % band (32,200 + 24,800 = 57,000 to
       // 32,200 + 100,800 = 133,000), the ACA-MAGI past the cliff, and the rise at least the hand-worked yield.
@@ -237,21 +240,103 @@ describe('the conversion tile on the priced seeds, through the real engine', () 
       expect(anchor!.irmaaMagiP50).toBeLessThan(133_000)
       expect(anchor!.acaMagiP50, `${name}: past the cliff`).toBeGreaterThan(84_600)
       expect(anchor!.irmaaMagiP50 - 66_031.95, `${name}: the rise holds the year-0 yield`).toBeGreaterThan(20_396)
-      const view = composeHealthSheet(readout, DEV_SEEDS[name], FRESH, pricedStateForRun(DEV_SEEDS[name]))
-      expect(factOf(view, 'conversion'), name).toEqual({
-        id: 'conversion',
-        eyebrow: copy.healthFactConversion,
-        figure: slots.healthFigCents(16),
-        lines: [slots.shadowRateLine(16)],
-      })
     }
     expect(pricedStateForRun(DEV_SEEDS.health), 'the twin prices no state').toBeUndefined()
-    const twinReadout = readoutOf('health')
-    const twinAnchor = acaAnchor(twinReadout)!
+    const twinAnchor = acaAnchor(readoutOf('health'))!
     expect(twinAnchor.acaMagiP50, 'the twin is past the cliff too').toBeGreaterThan(84_600)
     expect(twinAnchor.irmaaMagiP50 - 65_124.64, 'the twin’s rise holds the year-0 yield').toBeGreaterThan(20_396)
-    const twin = composeHealthSheet(twinReadout, DEV_SEEDS.health, FRESH, pricedStateForRun(DEV_SEEDS.health))
-    expect(factOf(twin, 'conversion')?.figure).toBe(slots.healthFigCents(12))
+  }, 120_000)
+})
+
+/** M1 — THE HOUSEHOLD'S OWN CONVERSION TAKES ITS YEAR PAST THE LINE (the Tier 0 26¢ entry's 2026-12-03 bullet; the yearly
+ *  yield build's U6 Caddie card, M1, M3, M17). The marginal reading above prices a dollar on top of the planned $20,000,
+ *  which is what crossed the line: the second run (`conversionCounterRequest`, the app's own request) takes out only 2026's
+ *  conversion, and every seed lands under the line without it. THE ORACLE IS ANOTHER ENGINE SURFACE (DND 012): the block's
+ *  figures are read off the steady future's LEDGER rows (`taxPaid` and `premiums.acaNet`, the year-by-year table's
+ *  own run), with and without that year's conversion — never the composer's subtraction of the readout's medians. At the
+ *  first year every future starts from the same balances, so the one path and the medians must agree to the dollar; a
+ *  drift between the two surfaces reds HERE. Measured 2026-12-03 through the app's calls: `health` $2,991 of tax and
+ *  $10,301 of discount (income 90,875 → 65,250 without it), `healthnc` and `healthgap` $4,103 and $10,211 (92,261 →
+ *  66,151; NC's 3.99 % rides the tax), `health` on a typed form $2,982 and $9,816 (95,464 → 70,120). */
+describe('the conversion that takes its year past the line, through the real engine (M1)', () => {
+  const fmt = (v: number) => (Math.round(v / 100) * 100).toLocaleString('en-US')
+  /** The walk's typed 1099 (`e2e/caddie-walk.spec.ts`, its saved form): $24,000 on an $860,000 December balance. */
+  const FORM = { taxYear: 2025, ordinaryDividends: 22_000, qualifiedDividends: 6_500, capitalGainDistributions: 1_500, interest: 500, treasuryInterest: 0, taxFreeInterest: 0, decemberBalance: 860_000 }
+  const withForm = (d: ScenarioDraft): ScenarioDraft => ({ ...d, enteredAccounts: d.enteredAccounts.map((a) => (a.kind === 'brokerage' ? { ...a, yieldForm: FORM } : a)) })
+  /** The steady future's first ledger row, as the year-by-year table runs it, on `params`. */
+  const ledgerYear0 = (d: ScenarioDraft, params: SimulationParams) => {
+    const base = buildTableBase(d, undefined)
+    if (base.kind !== 'run') throw new Error('the table is withheld')
+    const steady = tableRequestsOn(d, { ...base, params }, workingYearLeftOverShownState(d)).views.steady
+    if (steady.kind !== 'run') throw new Error('the steady view is refused')
+    const wire = runEngine(steady.request.params, steady.request.seed, steady.request.options)
+    if (wire.kind !== 'resolved' || wire.ledgerRows === undefined) throw new Error('no ledger rows')
+    return wire.ledgerRows[0]!
+  }
+
+  for (const [label, draftOf, year0] of [
+    ['health', () => DEV_SEEDS.health, { magi: '90,900', past: '6,300' }],
+    ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700' }],
+    ['healthgap', () => DEV_SEEDS.healthgap, { magi: '92,300', past: '7,700' }],
+    ['health on a typed form', () => withForm(DEV_SEEDS.health), { magi: '95,500', past: '10,900' }],
+  ] as const) {
+    it(`${label}: the conversion priced as a block, the income named past the line, the coverage line its full price`, () => {
+      const d = draftOf()
+      const params = buildSpineParams(d)!
+      const wire = runEngine(params, d.seed!, { bandFan: true, survivorConditioned: true, healthReadout: true })
+      if (wire.kind !== 'resolved' || wire.healthReadout === undefined) throw new Error('no readout')
+      const readout = wire.healthReadout
+      const req = conversionCounterRequest(d, readout)
+      expect(req, `${label}: the second run is owed`).not.toBeNull()
+      const counterWire = runEngine(req!.params, req!.seed, req!.options)
+      if (counterWire.kind !== 'resolved' || counterWire.healthReadout === undefined) throw new Error('no counter readout')
+      const anchor = acaAnchor(readout)!
+      const counterAnchor = acaAnchor(counterWire.healthReadout)!
+      expect(anchor.yearsFromNow, 'the anchor is calendar 2026').toBe(1)
+      expect(anchor.conversionP50, 'the planned conversion, as the overlay made it').toBe(20_000)
+      expect(counterAnchor.conversionP50).toBe(0)
+      expect(anchor.acaMagiP50, 'past the line with it').toBeGreaterThan(84_600)
+      expect(counterAnchor.acaMagiP50, 'under the line without it').toBeLessThan(84_600)
+      expect(anchor.overCliffFraction, 'every future past with it').toBe(1)
+      expect(counterAnchor.overCliffFraction, 'none past without it').toBe(0)
+
+      // The oracle: the ledger's year 0, with and without that conversion (the same one-year cut the request made).
+      const withRow = ledgerYear0(d, params)
+      const withoutRow = ledgerYear0(d, req!.params)
+      expect(withRow.conversion).toBe(20_000)
+      expect(withoutRow.conversion).toBe(0)
+      const tax = withRow.taxPaid - withoutRow.taxPaid
+      const discount = withRow.premiums.acaNet - withoutRow.premiums.acaNet
+      // The two surfaces agree at the first year (the medians are the one path's figures there).
+      expect(anchor.taxPaidP50).toBeCloseTo(withRow.taxPaid, 6)
+      expect(counterAnchor.taxPaidP50).toBeCloseTo(withoutRow.taxPaid, 6)
+      expect(anchor.acaNetPremiumP50).toBeCloseTo(withRow.premiums.acaNet, 6)
+      expect(counterAnchor.acaNetPremiumP50).toBeCloseTo(withoutRow.premiums.acaNet, 6)
+      // The year's whole discount: the full price with it, the credit's worth without it.
+      expect(withRow.premiums.acaNet, 'the full price, 12 × $1,600').toBeCloseTo(19_200, 6)
+
+      const view = composeHealthSheet(readout, d, FRESH, pricedStateForRun(d), 0, { kind: 'ready', readout: counterWire.healthReadout })
+      expect(factOf(view, 'conversion')).toEqual({
+        id: 'conversion',
+        eyebrow: copy.healthFactConversion,
+        figure: slots.healthFigBlock(fmt(tax + discount), '20,000'),
+        lines: [slots.shadowRateBlock('20,000', 2026, fmt(tax + discount), fmt(tax), fmt(discount))],
+      })
+      // M3: the household's own income, and how far past the line it sits (more than 9 in 10 futures, its odds).
+      expect(factOf(view, 'discount')?.figure).toBe(slots.healthFigPast(year0.past))
+      expect(factOf(view, 'discount')?.lines).toEqual([slots.shadowRateOverLine(year0.magi, '84,600', year0.past), slots.acaCostCliff(10)])
+      // M17: the coverage line names the full price, never "after the income-based discount".
+      expect(factOf(view, 'coverage')?.lines).toEqual([slots.acaCostNetFull('19,200')])
+    }, 120_000)
+  }
+
+  it('the measured figures, so a drift that moves both surfaces together still reds (2026-12-03)', () => {
+    const d = DEV_SEEDS.health
+    const req = conversionCounterRequest(d, readoutOf('health'))!
+    const withRow = ledgerYear0(d, buildSpineParams(d)!)
+    const withoutRow = ledgerYear0(d, req.params)
+    expect(Math.round(withRow.taxPaid - withoutRow.taxPaid)).toBe(2_991)
+    expect(Math.round(withRow.premiums.acaNet - withoutRow.premiums.acaNet)).toBe(10_301)
   }, 120_000)
 })
 

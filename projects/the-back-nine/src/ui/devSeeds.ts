@@ -899,10 +899,12 @@ const customOrderSeed: ScenarioDraft = {
  * 2026-12-02 (the yearly yield build's U4): the $900,000 brokerage account now pays its yearly yield at the household
  * blend's estimate ($20,396 in year 0, the yield table's header), so the anchor year's income is over the $84,600
  * marketplace cliff on every measured path (ACA-MAGI median 90,875, from 65,125; 9 in 10 futures and more over): the
- * Health Care page shows the over-cliff reading, not the room, and the conversion tile reads 12¢ (12 % federal, no
- * discount left to lose), re-derived by hand in `healthSheetSeedGate.test.ts`. The truth for this household, and the
+ * Health Care page shows the over-cliff reading, not the room. 2026-12-03 (the yield build's fix unit, the U6 card's M1):
+ * the planned $20,000 conversion is what crosses (0 in 10 futures past without it), so the conversion tile prices it as a
+ * block from a second run without it, about $13,300 that year (`healthSheetSeedGate.test.ts`, against the steady
+ * ledger); the marginal tile it replaced read 12¢ (12 % federal, no discount left to lose). The truth for this household, and the
  * reason the build exists; never re-tuned (a crown seed, KTD16). A re-verify that moves the yield table can carry it
- * back across: the reads that crossing moves are the conversion-tile pins there and the Health Care fit arms for
+ * back across: the reads that crossing moves are the conversion-block pins there and the Health Care fit arms for
  * `health`, `healthnc` and `healthgap`.
  */
 const retiredHealth: ScenarioDraft = {
@@ -1568,8 +1570,8 @@ const dateNcSeed: ScenarioDraft = { ...stillWorkingAllMedicare, retirementState:
  * more lifetime tax than the state-absent `health` twin (the flat rate on the pretax draw + the
  * brokerage gains). Stateless-base rule N/A: this seed is never doctored into an aged vault.
  * 2026-12-02 (the yearly yield build's U4): over the marketplace cliff at the anchor year like `health` (ACA-MAGI
- * median 92,261, from 66,032), so its conversion tile reads 16¢ (12 % federal + NC's 3.99 %, no discount left to lose),
- * re-derived by hand; the Medicare step card's income rises to the engine's 66,895 (from 50,413), its line (232,700) and
+ * median 92,261, from 66,032); its own conversion is what crosses, so since 2026-12-03 its conversion tile prices it as a
+ * block, about $14,300 that year (the marginal tile read 16¢: 12 % federal + NC's 3.99 %); the Medicare step card's income rises to the engine's 66,895 (from 50,413), its line (232,700) and
  * crossing price (1,700 / 3,400) unmoved.
  */
 const healthNcSeed: ScenarioDraft = { ...retiredHealth, retirementState: 'NC' }
@@ -1587,7 +1589,8 @@ const healthNcSeed: ScenarioDraft = { ...retiredHealth, retirementState: 'NC' }
  * reached. Pinned through the real engine in healthSheetSeedGate.test.ts. Never doctored into a
  * vault; a 40-year-old "retired at 40" is a witness shape, not a plan.
  * 2026-12-02 (the yearly yield build's U4): over the marketplace cliff at the anchor year, as `healthnc` (the same
- * anchor income, 92,261), so its conversion tile reads 16¢, re-derived by hand.
+ * anchor income, 92,261), its own conversion what crosses, so its conversion tile prices that conversion as a block (since
+ * 2026-12-03), as `healthnc`'s does.
  */
 const healthGapSeed: ScenarioDraft = {
   ...healthNcSeed,

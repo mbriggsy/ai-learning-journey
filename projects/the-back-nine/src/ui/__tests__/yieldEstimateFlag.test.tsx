@@ -42,8 +42,8 @@ const withAccounts = (accounts: readonly EnteredAccount[]): ScenarioDraft => ({ 
 describe('which readouts get a line: the producer’s accounts, on the estimate or on their forms', () => {
   const DOOR = { kind: 'account', index: 1, facet: 'holdings', section: 'yield-form', accountId: 'acct-b' } as const
   // Hand-worked (never through the producer): the Roth's 100/0/0 on $200,000 and the brokerage account's 60/40/0 on
-  // $300,000 blend to 76% stocks and 24% bonds; at the table's VTI 3.9482 ÷ 364.42 and BND 2.967469 ÷ 70.67 that is
-  // 1.831% a year, $5,494 on $300,000, $5,500 on the sentence's $100 grain. FORM pays 6,000 + 1,000 + 2,000 + 400 + 1,500 =
+  // $300,000 blend to 76% stocks and 24% bonds; at the table's VTI and BND yields (`yieldTable.ts`, about 1.08% and 4.2%;
+  // the shape gate keeps the table's own figures out of every other file) that is 1.831% a year, $5,494 on $300,000, $5,500 on the sentence's $100 grain. FORM pays 6,000 + 1,000 + 2,000 + 400 + 1,500 =
   // $10,900 on $400,000 (box 1b inside 1a), 2.725%, $8,175 on $300,000: $8,200.
   const ESTIMATE = '5,500'
   const TYPED = '8,200'

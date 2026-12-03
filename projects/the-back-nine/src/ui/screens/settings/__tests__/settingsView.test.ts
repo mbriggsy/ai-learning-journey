@@ -318,8 +318,8 @@ describe('interest and dividends (the yearly yield build’s U5, R17)', () => {
   })
 
   it('its words name the yield table’s own date and three yields, the household’s mix, which ways it cuts, and what tax-exempt interest counts toward (typed here by hand, so a moved table or mix reds)', () => {
-    // RETIRED holds one IRA at 60/30/10; the table (as of 2026-12-01): VTI 3.9482 ÷ 364.42 = 1.08%, BND 2.967469 ÷ 70.67 =
-    // 4.2%, VMFXX 0.036594023 = 3.66%.
+    // RETIRED holds one IRA at 60/30/10; the table (as of 2026-12-01, `yieldTable.ts`, whose dividend and price figures the
+    // shape gate keeps out of every other file): VTI 1.08%, BND 4.2%, VMFXX 3.66%.
     const r = row(RETIRED, 'taxable-yield')
     expect(r.name).toBe(copy.assumptionYieldName)
     expect(r.values).toEqual([])

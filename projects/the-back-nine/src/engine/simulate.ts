@@ -1793,6 +1793,8 @@ interface HealthAgg {
   readonly investmentIncome: number[][]
   readonly agi: number[][]
   readonly taxFreeInterest: number[][]
+  readonly taxPaid: number[][]
+  readonly conversion: number[][]
   readonly overCliff: number[]
   readonly acaPriced: number[]
   readonly cohort: number[]
@@ -1853,6 +1855,11 @@ export function buildHealthReadout(agg: HealthAgg, paths: number): HealthReadout
       ...presentInvestmentIncome(median(agg.investmentIncome[t] ?? [])),
       // The yearly yield build's KTD13: the AGI and tax-free medians, present only in a year tax-free interest rode.
       ...presentTaxFree(agg.agi[t] ?? [], agg.taxFreeInterest[t] ?? [], median),
+      // The year's income tax the portfolio funds: the conversion tile's block price reads it beside the net premium,
+      // in this run and in one without that year's conversion (observe-only, like every field here).
+      taxPaidP50: median(agg.taxPaid[t] ?? []),
+      // The year's conversion as the overlay made it (clamped): the tile reads off this whether that year carries one.
+      conversionP50: median(agg.conversion[t] ?? []),
       overCliffFraction: priced > 0 ? (agg.overCliff[t] ?? 0) / priced : 0,
       acaPricedFraction: paths > 0 ? priced / paths : 0,
       cohortFraction: paths > 0 ? count / paths : 0,
@@ -2226,6 +2233,8 @@ export function simulate(
         investmentIncome: Array.from({ length: maxHorizon }, (): number[] => []),
         agi: Array.from({ length: maxHorizon }, (): number[] => []),
         taxFreeInterest: Array.from({ length: maxHorizon }, (): number[] => []),
+        taxPaid: Array.from({ length: maxHorizon }, (): number[] => []),
+        conversion: Array.from({ length: maxHorizon }, (): number[] => []),
         overCliff: new Array<number>(maxHorizon).fill(0),
         acaPriced: new Array<number>(maxHorizon).fill(0),
         cohort: new Array<number>(maxHorizon).fill(0),
@@ -2421,7 +2430,7 @@ export function simulate(
     const floorSink = fanTrack === 'floor' ? pathBalances : undefined
     // P3·U11 — this path's healthcare observation sink (FULL track only; fresh per path).
     const healthSink: HealthYearSink | undefined = wantHealth
-      ? { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], acaCliffState: [] }
+      ? { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [] }
       : undefined
     let res: DecumulationResult
     let floorRes: DecumulationResult | undefined
@@ -2708,6 +2717,8 @@ export function simulate(
           healthAgg.investmentIncome[t]!.push(healthSink.investmentIncome[t]!)
           healthAgg.agi[t]!.push(healthSink.agi[t]!)
           healthAgg.taxFreeInterest[t]!.push(healthSink.taxFreeInterest[t]!)
+          healthAgg.taxPaid[t]!.push(healthSink.taxPaid[t]!)
+          healthAgg.conversion[t]!.push(healthSink.conversion[t]!)
           const cliffState = healthSink.acaCliffState[t]!
           if (cliffState >= 0) {
             healthAgg.acaPriced[t]!++

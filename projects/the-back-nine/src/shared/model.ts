@@ -1324,7 +1324,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3493`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3502`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted
@@ -1439,6 +1439,14 @@ export interface HealthReadoutYear {
   /** Median tax-free interest (real $), path by path: the typed 1099 figure the yield carries into §86's provisional
    *  income and both health incomes, never AGI (R10). PRESENT with {@link agiP50}. */
   readonly taxFreeInterestP50?: number
+  /** Median income tax the portfolio funds (real $/yr; federal, state and the 3.8% surtax: the overlay's `taxPaidThisYear`,
+   *  which the ledger's `taxPaid` also reads). The conversion tile prices a conversion that takes the year past the
+   *  marketplace line as a block: this plus {@link acaNetPremiumP50}, here and in a run without that year's conversion. */
+  readonly taxPaidP50: number
+  /** Median Roth conversion made that year (real $; the overlay's request clamped to the pre-tax money left after the
+   *  year's required withdrawal, 0 in a year with none). The conversion tile reads whether its anchor year carries one,
+   *  and how much, off this field, never off the draft's schedule (insight 132: the engine decides the clamp). */
+  readonly conversionP50: number
   /** Fraction of the year's ACA-PRICED paths whose MAGI landed strictly over the 400%-FPL
    *  cliff (PTC = 0). 0 when no path priced — read it only where `acaPricedFraction > 0`. */
   readonly overCliffFraction: number

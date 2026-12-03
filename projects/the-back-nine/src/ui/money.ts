@@ -55,8 +55,19 @@ function stepPerMonth(perMonthReal: number): number {
  *  the slot input so the rendered comparative carries no hardcoded numeral (copy.ts SLOT DISCIPLINE). */
 export function formatDeltaDollar(deltaReal: number): string {
   const v = Math.abs(deltaReal)
-  const step = v < 10_000 ? 100 : v < 100_000 ? 1_000 : 10_000
-  return grouped.format(Math.round(v / step) * step)
+  return grouped.format(Math.round(v / deltaStep(v)) * deltaStep(v))
+}
+
+/** {@link formatDeltaDollar}'s step for a magnitude: $100 under $10,000, $1,000 under $100,000, else $10,000. */
+const deltaStep = (v: number): number => (v < 10_000 ? 100 : v < 100_000 ? 1_000 : 10_000)
+
+/** A block of figures printed TOGETHER (a total and its parts) on ONE grain: the smallest figure's own
+ *  {@link formatDeltaDollar} step, and never coarser than $1,000, so a part's move shows in the total at the same grain
+ *  (Health Care's lifetime block, the yearly yield build's U6 card M19: on two grains a part rose ~$9,000 while the total,
+ *  rounded to $10,000, held). Returns one formatter for the block, sign-agnostic and bare of "$" like its sibling. */
+export function deltaDollarBlock(...figures: readonly number[]): (v: number) => string {
+  const step = Math.min(1_000, ...figures.map((f) => deltaStep(Math.abs(f))))
+  return (v) => grouped.format(Math.round(Math.abs(v) / step) * step)
 }
 
 /** The recommendation lockup's ABSOLUTE-magnitude prose dialect — the portfolio-scale figures quoted in

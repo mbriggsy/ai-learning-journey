@@ -33,6 +33,8 @@ const year = (k: number, over: Partial<HealthReadoutYear> = {}): HealthReadoutYe
   acaMagiP50: 60_000,
   irmaaMagiP50: 60_000,
   ssBenefitP50: 0,
+  taxPaidP50: 0,
+  conversionP50: 0,
   overCliffFraction: 0,
   acaPricedFraction: 0,
   cohortFraction: 1,
@@ -63,7 +65,7 @@ const taxAware = {
 
 /** The retired route's input with every default, for a test that sets one field of its own. */
 const retiredInput = () => ({
-  estimate: [],
+  estimate: [], conversionCounter: { kind: 'none' as const },
   answer: { kind: 'headline' as const, draft, readout, taxAware, depletionYears: [-1, -1, -1] },
   steady: { kind: 'loading' as const },
   todayEpochDay: FRESH,
@@ -74,7 +76,7 @@ const retiredInput = () => ({
 
 const retired = (over: { readout?: HealthReadout; taxAware?: TaxAwareDistribution; depletionYears?: readonly number[]; refiguring?: boolean; draft?: typeof draft; timeAxis?: TimeAxis } = {}) =>
   healthCareView({
-    estimate: [],
+    estimate: [], conversionCounter: { kind: 'none' as const },
     answer: { kind: 'headline', draft: over.draft ?? draft, readout: 'readout' in over ? over.readout : readout, taxAware: over.taxAware ?? taxAware, depletionYears: over.depletionYears ?? [-1, -1, -1] },
     steady: { kind: 'loading' },
     todayEpochDay: FRESH,
@@ -225,7 +227,7 @@ describe('the words come from the sheet’s composers', () => {
   it('the HSA line rides only where the plan holds an HSA (the old sheet’s own rule)', () => {
     expect(charts(retired()).footnotes).not.toContain(copy.controlHealthHsaNote)
     const withHsa = { ...draft, enteredAccounts: [...draft.enteredAccounts, { id: 'acct-0-hsa', ownerIndex: 0 as const, kind: 'hsa' as const, valueToday: 20_000 }] }
-    const v = healthCareView({ estimate: [], answer: { kind: 'headline', draft: withHsa, readout, taxAware, depletionYears: [-1] }, steady: { kind: 'loading' }, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
+    const v = healthCareView({ estimate: [], conversionCounter: { kind: 'none' as const }, answer: { kind: 'headline', draft: withHsa, readout, taxAware, depletionYears: [-1] }, steady: { kind: 'loading' }, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
     expect(charts(v).footnotes).toContain(copy.controlHealthHsaNote)
   })
 
@@ -316,7 +318,7 @@ function working(over: Partial<TableMeta> = {}, timeAxis: TimeAxis = 'ages') {
     row(4, { acaNet: 0, medicare: 6_400, irmaaSurcharge: 0, medicareExtras: 5_800 }),
   ]
   return healthCareView({
-    estimate: [],
+    estimate: [], conversionCounter: { kind: 'none' as const },
     answer: { kind: 'date', draft: DEV_SEEDS.date65 },
     steady: { kind: 'ready', rows, meta: { ...meta, ...over }, updating: false, answerKey: 'k' } as never,
     todayEpochDay: FRESH,
@@ -366,7 +368,7 @@ describe('the working route: the steady market’s own rows', () => {
   })
 
   it('waits for the steady rows, and says so when they fail', () => {
-    const at = (steady: never) => healthCareView({ estimate: [], answer: { kind: 'date', draft: DEV_SEEDS.date65 }, steady, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
+    const at = (steady: never) => healthCareView({ estimate: [], conversionCounter: { kind: 'none' as const }, answer: { kind: 'date', draft: DEV_SEEDS.date65 }, steady, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
     expect(at({ kind: 'loading' } as never)).toEqual({ kind: 'words', words: copy.healthRowsWaiting })
     expect(at({ kind: 'error' } as never)).toEqual({ kind: 'words', words: copy.healthRowsError })
   })

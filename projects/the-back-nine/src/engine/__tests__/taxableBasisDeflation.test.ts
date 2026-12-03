@@ -59,7 +59,7 @@ const person = (birthYear: number): OverlayPerson => ({ birthYear })
 const on = (household: Household, rmdEnabled = false): TaxOverlayConfig => ({ taxEnabled: true, rmdEnabled, household })
 const single = (start: number, birthYear = 1966): Household => ({ startCalendarYear: start, filing: 'single', owner: person(birthYear) })
 const emptySink = (): HealthYearSink => ({
-  acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], acaCliffState: [],
+  acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [],
 })
 
 interface Run {

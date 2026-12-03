@@ -15,7 +15,7 @@
  * from the canonical table (the single-source gate).
  */
 import { describe, it, expect } from 'vitest'
-import { buildHealthReadout, simulate, type SimOutput } from '../simulate'
+import { buildHealthReadout, simulate, steadyFuture, type SimOutput } from '../simulate'
 import { runTaxAwareDecumulation, type HealthYearSink, type TaxOverlayConfig } from '../taxOverlay'
 import { irmaa, medicareCostTrend, partB2026 } from '@engine/constants'
 import { validationMarket } from '@engine/reference/methodology'
@@ -210,7 +210,7 @@ describe('healthReadout — the simulate-level emission (opt-in, observe-only)',
     const readout = buildHealthReadout(
       {
         acaNetPremium: zeros(), medicareBase: zeros(), irmaaSurcharge: zeros(), medicareExtras: zeros(), medicareEnrolled: zeros(),
-        acaMagi: zeros(), irmaaMagi: zeros(), ssBenefit: zeros(), agi: zeros(), taxFreeInterest: zeros(),
+        acaMagi: zeros(), irmaaMagi: zeros(), ssBenefit: zeros(), agi: zeros(), taxFreeInterest: zeros(), taxPaid: zeros(), conversion: zeros(),
         // Year 1: 30,000 / 10,000 / 20,000 → the middle figure, 20,000. Year 2: one path of three has any → median 0.
         investmentIncome: [...rows(30_000, 10_000, 20_000), [0, 0, 5_000]],
         overCliff: [0, 0], acaPriced: [0, 0], cohort: [3, 3],
@@ -221,12 +221,44 @@ describe('healthReadout — the simulate-level emission (opt-in, observe-only)',
     expect('investmentIncomeP50' in readout.byYear[1]!).toBe(false)
   })
 
+  it('taxPaidP50 and conversionP50 (the conversion tile’s block, the Tier 0 26¢ entry’s 2026-12-03 bullet) are the overlay’s own figures: on one named future each readout year equals the ledger row’s taxPaid and conversion — one producer, two sinks', () => {
+    const params = { ...healthParams({}, { conversions: [20_000, 20_000] }), paths: 1 }
+    const d = dist(simulate(params, 777, { healthReadout: true, namedFuture: steadyFuture(params), ledgerRows: true }))
+    const rows = d.ledgerRows!
+    const years = d.healthReadout!.byYear
+    expect(years.length, '[non-vacuity] a year to read').toBeGreaterThan(2)
+    for (const y of years) {
+      const row = rows[y.yearsFromNow - 1]!
+      expect(y.taxPaidP50, `row ${y.yearsFromNow}`).toBe(row.taxPaid)
+      expect(y.conversionP50, `row ${y.yearsFromNow}`).toBe(row.conversion)
+    }
+    expect(years[0]!.conversionP50, 'the first year’s conversion').toBe(20_000)
+    expect(years[2]!.conversionP50, 'none in the third year').toBe(0)
+    expect(years[0]!.taxPaidP50, '[non-vacuity] the year pays tax').toBeGreaterThan(0)
+  })
+
+  it('taxPaidP50 and conversionP50 are the hand medians of the funded paths’ figures (buildHealthReadout over a three-path set)', () => {
+    const zeros = () => [[0, 0, 0]]
+    const readout = buildHealthReadout(
+      {
+        acaNetPremium: zeros(), medicareBase: zeros(), irmaaSurcharge: zeros(), medicareExtras: zeros(), medicareEnrolled: zeros(),
+        acaMagi: zeros(), irmaaMagi: zeros(), ssBenefit: zeros(), investmentIncome: zeros(), agi: zeros(), taxFreeInterest: zeros(),
+        taxPaid: [[5_000, 3_000, 4_000]],
+        conversion: [[20_000, 0, 20_000]],
+        overCliff: [0], acaPriced: [0], cohort: [3],
+      },
+      3,
+    )
+    expect(readout.byYear[0]!.taxPaidP50).toBe(4_000)
+    expect(readout.byYear[0]!.conversionP50).toBe(20_000)
+  })
+
   it('agiP50 and taxFreeInterestP50 (the yearly yield build’s KTD13) are the hand medians, PRESENT only in a year some path carried tax-free interest', () => {
     const zeros = () => [[0, 0, 0], [0, 0, 0]]
     const readout = buildHealthReadout(
       {
         acaNetPremium: zeros(), medicareBase: zeros(), irmaaSurcharge: zeros(), medicareExtras: zeros(), medicareEnrolled: zeros(),
-        acaMagi: zeros(), ssBenefit: zeros(), investmentIncome: zeros(),
+        acaMagi: zeros(), ssBenefit: zeros(), investmentIncome: zeros(), taxPaid: zeros(), conversion: zeros(),
         // Year 1: AGI 50,000 / 70,000 / 60,000 and tax-free 0 / 3,000 / 1,000 → medians 60,000 and 1,000; the Medicare
         // income (AGI + tax-free) is 50,000 / 73,000 / 61,000 → 61,000, which is NOT AGI's 60,000 plus 1,000 by accident
         // of the order only: medians are taken path by path. Year 2: no path has any, so neither field is emitted.
@@ -319,7 +351,7 @@ describe('healthReadout — the simulate-level emission (opt-in, observe-only)',
 // ---------------------------------------------------------------------------
 
 const freshSink = (): HealthYearSink => ({
-  acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], acaCliffState: [],
+  acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [],
 })
 const zeros = (n: number) => Array.from({ length: n }, () => 0)
 const STOCK_W = 0.5

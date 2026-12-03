@@ -6025,7 +6025,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2561` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2571` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -6058,6 +6058,11 @@ export const slots = {
    *  intake question), net of the computed discount — never a national average. */
   acaCostNet: (amountFormatted: string): string =>
     `Before Medicare, the health plan you entered could run your household around ~$${amountFormatted} a year after the income-based discount.`,
+  /** The coverage line where the middle-of-the-road path is PAST the marketplace line (the yearly yield build's U6 card,
+   *  M17): there the median net premium IS the plan's full price (every credit past the line is 0), so "after the
+   *  income-based discount" named a discount the household does not get. */
+  acaCostNetFull: (amountFormatted: string): string =>
+    `Before Medicare, the health plan you entered could run your household around ~$${amountFormatted} a year. That’s its full price, with no income-based discount: on the middle-of-the-road path your income is past the line where the discount stops.`,
   /** The over-cliff frequency (a per-year FRACTION of futures, never a mean — insight 062).
    *  Takes the UNCLAMPED count: at ≥ 10 the frequency renders the valence-neutral
    *  {@link XOFTEN_CEILING_ADVERSE} via {@link adverseOddsPhrase} — the good-news "better than"
@@ -6079,6 +6084,19 @@ export const slots = {
    *  discount. Vocabulary rides the intro's "income-based discount", never "marketplace". */
   shadowRateLine: (cents: number): string =>
     `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Around those years, a converted dollar could cost about ${cents}¢ all told — the tax on it, plus the discount lost.`,
+  /** The conversion tile where the year is PAST the line without a conversion of its own (none that year, or past even
+   *  without it — the U6 card's M1): no discount is left to lose, so the next converted dollar costs the tax on it alone
+   *  ("plus the discount lost" there named a loss the dollar cannot make). */
+  shadowRateTaxOnly: (cents: number): string =>
+    `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Around those years your income is past the line already, so there’s no discount left to lose, and a converted dollar could cost about ${cents}¢: the tax on it alone.`,
+  /** The conversion tile where the household's OWN conversion in the anchor year is what takes that year past the line (the
+   *  U6 card's M1): priced as a block, from two runs on the same futures (the year's income tax and net premium, with and
+   *  without that conversion). No per-dollar rate (an average over this one amount reads as each dollar's price, while a
+   *  smaller conversion that keeps the year under the line costs far less a dollar), and no income figure for the year
+   *  without it (subtracting that from the line overstates the room: the conversion's own draws add income too, so the
+   *  naive room reads rosy; subtracting the conversion from the over-the-line income reads cautious). */
+  shadowRateBlock: (convertedFormatted: string, calendarYear: number, costFormatted: string, taxFormatted: string, discountFormatted: string): string =>
+    `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan’s ~$${convertedFormatted} conversion in ${calendarYear} is what takes that year past the line; without it, the year would stay under. So that conversion could cost about ~$${costFormatted} in ${calendarYear}: about ~$${taxFormatted} more income tax, and the year’s whole discount, about ~$${discountFormatted}.`,
   /** The cliff headroom at the empirical anchor — carries its OWN context (cold-read
    *  2026-07-03: "What is my income, and what is the cliff?"): the income figure IS the plan's
    *  middle-of-the-road counted income at the anchor, and the cutoff IS the all-at-once end of
@@ -6091,6 +6109,11 @@ export const slots = {
   //  with no era on them read as a data bug (cold-read: "test data issue?").
   shadowRateHeadroom: (magiFormatted: string, cliffFormatted: string, headroomFormatted: string): string =>
     `In the years before Medicare, the plan expects about ~$${magiFormatted} a year of income for your household. That is the number the discount is judged on. Above about ~$${cliffFormatted} the discount disappears entirely, so there’s roughly ~$${headroomFormatted} of room.`,
+  /** The discount fact's PAST-the-line twin of {@link shadowRateHeadroom} (the U6 card's M3): the household's own
+   *  marketplace-years income and how far past the line it sits. Before it the over-the-line branch named no income of
+   *  theirs, so the page's only income figure, the Medicare years' lower one, read as room under the line. */
+  shadowRateOverLine: (magiFormatted: string, cliffFormatted: string, pastFormatted: string): string =>
+    `In the years before Medicare, the plan expects about ~$${magiFormatted} a year of income for your household. That is the number the discount is judged on. It’s about ~$${pastFormatted} past about ~$${cliffFormatted}, where the discount disappears entirely.`,
   /** What Medicare costs BEFORE any next step — the anchor the step line is measured from
    *  (cold-read 2026-07-03: "What are they before the next step?"). The wire's base/surcharge
    *  split (council Q3) earns its render seat here. Base arm: the middle path pays no
@@ -6226,6 +6249,17 @@ export const slots = {
   //     hedged body sentence, so AT hears it once; the ~ carries the humane-precision hedge). ---
   healthFigPerYear: (amountFormatted: string): string => `~$${amountFormatted} a year`,
   healthFigRoom: (amountFormatted: string): string => `~$${amountFormatted} of room`,
+  /** The discount fact's past-the-line figure ({@link slots.shadowRateOverLine}'s distance). */
+  healthFigPast: (amountFormatted: string): string => `~$${amountFormatted} past the line`,
+  /** The conversion tile's block figure ({@link slots.shadowRateBlock}): what the plan's own conversion costs that year, on
+   *  the amount it converts — never a per-dollar rate (the slot's note says why). */
+  healthFigBlock: (costFormatted: string, convertedFormatted: string): string => `~$${costFormatted} on ~$${convertedFormatted} converted`,
+  /** The conversion tile while the run without that year's conversion is working (a figure-free placeholder: the marginal
+   *  figure would be the very reading the block replaces). */
+  healthConversionWorking: (calendarYear: number): string => `Working out what your plan’s conversion costs in ${calendarYear}…`,
+  /** The conversion tile where that run could not be had (the lane's calm error, or none came): words, never the marginal
+   *  figure (fail closed). */
+  healthConversionUnworked: (calendarYear: number): string => `What your plan’s conversion costs in ${calendarYear} couldn’t be worked out here.`,
   // --- The ask-for-Medicare-extras figures (templates carry NO digit — the slot law; the
   //     dollar is the single-sourced constant, medicareExtrasTypicalMonthly(), pre-formatted). ---
   /** The intake fork's typical-arm label. */

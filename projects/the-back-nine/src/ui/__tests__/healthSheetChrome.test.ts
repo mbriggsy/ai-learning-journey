@@ -12,6 +12,8 @@ import {
   acaAnchor,
   composeHealthSheet,
   composeMedicareExtrasTypicalNote,
+  conversionCounterRequest,
+  conversionCounterYear,
   federalConversionMarginal,
   medicareAnchor,
   medicareEraYear,
@@ -19,6 +21,7 @@ import {
   quotableYears,
   stateConversionMarginal,
   withYieldEstimate,
+  type ConversionCounter,
 } from '../healthSheetChrome'
 import { copy, slots } from '../copy'
 import {
@@ -30,6 +33,7 @@ import { acaEnhancedSubsidyStatus } from '@engine/constants/health'
 import { solverAcaFreshnessWindowDays } from '@engine/constants/solver'
 import type { HealthReadout, HealthReadoutYear, MedicareExtrasEntryV3 } from '@shared/model'
 import { DEV_SEEDS } from '../devSeeds'
+import { buildSpineParams } from '@intake/intakeMap'
 import { yieldEstimateFlags } from '../yieldEstimateFlag'
 
 /** The injected clock, expressed RELATIVE to the live record rather than as a literal date —
@@ -80,6 +84,8 @@ const year = (over: Partial<HealthReadoutYear>): HealthReadoutYear => ({
   // The anchor year's Social Security (0 — nobody has claimed): the conversion tile's federal
   // term reads the bare bracket until an arm sets it.
   ssBenefitP50: 0,
+  taxPaidP50: 0,
+  conversionP50: 0,
   overCliffFraction: 0,
   acaPricedFraction: 0,
   cohortFraction: 1,
@@ -284,12 +290,21 @@ describe('composeHealthSheet', () => {
     expect(factOf(at2029, 'conversion')?.figure).toBe(slots.healthFigCents(22))
   })
 
-  it('an OVER-cliff anchor quotes the cutoff dollar INLINE (no headroom sentence precedes it in that branch — audit 2026-07-03)', () => {
+  it('a PAST-the-line anchor names the household’s own income and how far past the line it sits, then the odds (the U6 card’s M3: before it the page’s only income figure was the Medicare years’ lower one)', () => {
     const readout: HealthReadout = {
       byYear: [year({ acaPricedFraction: 1, acaNetPremiumP50: 20_000, acaMagiP50: 90_000, irmaaMagiP50: 85_000, overCliffFraction: 0.62 })],
     }
     const discount = factOf(composeHealthSheet(readout, draft(), FRESH, undefined), 'discount')
-    expect(discount?.figure).toBeUndefined() // no room to quote past the cutoff
+    expect(discount?.figure).toBe(slots.healthFigPast('5,400')) // 90,000 − 84,600
+    expect(discount?.lines).toEqual([slots.shadowRateOverLine('90,000', '84,600', '5,400'), slots.acaCostCliff(6)])
+  })
+
+  it('an anchor AT the line to the dollar (no room, not past) keeps the odds line with the cutoff dollar INLINE (no headroom sentence precedes it in that branch — audit 2026-07-03)', () => {
+    const readout: HealthReadout = {
+      byYear: [year({ acaPricedFraction: 1, acaNetPremiumP50: 9_000, acaMagiP50: 84_600, irmaaMagiP50: 80_000, overCliffFraction: 0.62 })],
+    }
+    const discount = factOf(composeHealthSheet(readout, draft(), FRESH, undefined), 'discount')
+    expect(discount?.figure).toBeUndefined()
     expect(discount?.lines).toEqual([slots.acaCostCliffOverCliff(6, '84,600')])
   })
 
@@ -306,11 +321,17 @@ describe('composeHealthSheet', () => {
     expect(cliffLine).not.toContain('about more than')
     expect(cliffLine).not.toContain('10 of 10')
 
-    // Over-cliff anchor: the inline-cutoff sibling rides the same adverse ceiling.
+    // Past-the-line anchor: its odds line, after the income sentence, rides the same adverse ceiling; and the at-the-line
+    // inline-cutoff sibling too.
     const overReadout: HealthReadout = {
       byYear: [year({ acaPricedFraction: 1, acaNetPremiumP50: 20_000, acaMagiP50: 90_000, irmaaMagiP50: 85_000, overCliffFraction: 0.96 })],
     }
-    const overLine = factOf(composeHealthSheet(overReadout, draft(), FRESH, undefined), 'discount')?.lines[0]
+    const pastLine = factOf(composeHealthSheet(overReadout, draft(), FRESH, undefined), 'discount')?.lines[1]
+    expect(pastLine).toBe(slots.acaCostCliff(10))
+    const atReadout: HealthReadout = {
+      byYear: [year({ acaPricedFraction: 1, acaNetPremiumP50: 9_000, acaMagiP50: 84_600, irmaaMagiP50: 80_000, overCliffFraction: 0.96 })],
+    }
+    const overLine = factOf(composeHealthSheet(atReadout, draft(), FRESH, undefined), 'discount')?.lines[0]
     expect(overLine).toBe(slots.acaCostCliffOverCliff(10, '84,600'))
     expect(overLine).toContain('In more than 9 in 10 futures')
     expect(overLine).not.toContain('better than')
@@ -1160,7 +1181,7 @@ describe('the estimate line on the readouts that measure the room to a line (KTD
   it('[non-vacuity] the health seed’s brokerage account rests on the estimate, and the three fixtures draw their facts', () => {
     expect(flags.length).toBe(1)
     expect(factOf(composeHealthSheet(room, draft(), FRESH, undefined), 'discount')?.figure).toBeDefined()
-    expect(factOf(composeHealthSheet(over, draft(), FRESH, undefined), 'discount')?.figure).toBeUndefined()
+    expect(factOf(composeHealthSheet(over, draft(), FRESH, undefined), 'discount')?.figure).toBe(slots.healthFigPast('5,400'))
     expect(factOf(composeHealthSheet(step, draft({ ages: [66, 66] }), FRESH, undefined), 'step')).toBeDefined()
   })
 
@@ -1185,5 +1206,80 @@ describe('the estimate line on the readouts that measure the room to a line (KTD
     expect(yieldEstimateFlags({ ...health, enteredAccounts: health.enteredAccounts.filter((a) => a.kind !== 'brokerage') }, false)).toEqual([])
     const sheet = composeHealthSheet(room, draft(), FRESH, undefined)
     expect(withYieldEstimate(sheet, [])).toBe(sheet)
+  })
+})
+
+/** THE CONVERSION THAT TAKES ITS YEAR PAST THE LINE (the Tier 0 26¢ entry's 2026-12-03 bullet; the yearly yield build's U6
+ *  card, M1 and M17). Every figure below is the fixture's own arithmetic, never the composer's: the planned year pays
+ *  $5,400 of tax and the full $20,000 premium on $90,000 of income; the run without its $20,000 conversion pays $2,400 and
+ *  $9,700 on $65,000 (under the $84,600 line), so the conversion costs $3,000 + $10,300 = $13,300 that year. */
+describe('the conversion tile past the line (M1)', () => {
+  const past = (over: Partial<HealthReadoutYear> = {}): HealthReadout => ({
+    byYear: [year({ acaPricedFraction: 1, acaNetPremiumP50: 20_000, acaMagiP50: 90_000, irmaaMagiP50: 85_000, overCliffFraction: 1, taxPaidP50: 5_400, conversionP50: 20_000, ...over })],
+  })
+  const without = (over: Partial<HealthReadoutYear> = {}): HealthReadout => ({
+    byYear: [year({ acaPricedFraction: 1, acaNetPremiumP50: 9_700, acaMagiP50: 65_000, irmaaMagiP50: 60_000, overCliffFraction: 0, taxPaidP50: 2_400, conversionP50: 0, ...over })],
+  })
+  const tile = (readout: HealthReadout, counter: ConversionCounter) => factOf(composeHealthSheet(readout, draft(), FRESH, undefined, 0, counter), 'conversion')
+  // The tax alone on the fixture's anchor: AGI 85,000 − 32,200 = 52,800 taxable, the 12 % band, no benefit, no surtax.
+  const taxOnly = { id: 'conversion', eyebrow: copy.healthFactConversion, figure: slots.healthFigCents(12), lines: [slots.shadowRateTaxOnly(12)] }
+
+  it('the household’s own conversion takes the year past the line: the conversion priced as a block, in dollars, with its year', () => {
+    expect(tile(past(), { kind: 'ready', readout: without() })).toEqual({
+      id: 'conversion',
+      eyebrow: copy.healthFactConversion,
+      figure: slots.healthFigBlock('13,300', '20,000'),
+      lines: [slots.shadowRateBlock('20,000', 2026, '13,300', '3,000', '10,300')],
+    })
+  })
+
+  it('past the line without its conversion too, or with no conversion that year: the tax alone, never "plus the discount lost"', () => {
+    expect(tile(past(), { kind: 'ready', readout: without({ acaMagiP50: 85_000 }) })).toEqual(taxOnly)
+    expect(tile(past({ conversionP50: 0 }), { kind: 'none' })).toEqual(taxOnly)
+  })
+
+  it('while the second run works, or where it could not be had, words and no figure: never the marginal reading the block replaces (fail closed)', () => {
+    expect(tile(past(), { kind: 'working' })).toEqual({ id: 'conversion', eyebrow: copy.healthFactConversion, lines: [slots.healthConversionWorking(2026)] })
+    const unworked = { id: 'conversion', eyebrow: copy.healthFactConversion, lines: [slots.healthConversionUnworked(2026)] }
+    expect(tile(past(), { kind: 'failed' })).toEqual(unworked)
+    expect(tile(past(), { kind: 'none' })).toEqual(unworked)
+    expect(tile(past(), { kind: 'ready', readout: undefined })).toEqual(unworked)
+    expect(tile(past(), { kind: 'ready', readout: { byYear: [] } })).toEqual(unworked)
+    // A second run that still converts as much (it took nothing out) prices nothing.
+    expect(tile(past(), { kind: 'ready', readout: without({ conversionP50: 20_000 }) })).toEqual(unworked)
+  })
+
+  it('under the line the marginal tile is unchanged: the drag is right inside the room, whatever the counter holds', () => {
+    const under = past({ acaMagiP50: 66_600, acaNetPremiumP50: 12_000 })
+    expect(tile(under, { kind: 'none' })?.lines).toEqual(tile(under, { kind: 'ready', readout: without() })?.lines)
+    expect(tile(under, { kind: 'none' })?.lines[0]).toContain('plus the discount lost')
+  })
+
+  it('the coverage line says "its full price" where the middle path is past the line (M17), and "after the income-based discount" under it', () => {
+    expect(factOf(composeHealthSheet(past(), draft(), FRESH, undefined), 'coverage')?.lines).toEqual([slots.acaCostNetFull('20,000')])
+    expect(factOf(composeHealthSheet(without(), draft(), FRESH, undefined), 'coverage')?.lines).toEqual([slots.acaCostNet('9,700')])
+  })
+
+  it('conversionCounterYear asks the second run exactly where the tile needs it: past a live cliff with a conversion that year', () => {
+    expect(conversionCounterYear(past(), undefined)).toBe(0)
+    expect(conversionCounterYear(past({ yearsFromNow: 3 }), undefined), 'row 3 is sim-year 2').toBe(2)
+    expect(conversionCounterYear(past({ conversionP50: 0 }), undefined), 'no conversion that year').toBeNull()
+    expect(conversionCounterYear(past({ acaMagiP50: 84_600 }), undefined), 'at the line is not past it').toBeNull()
+    expect(conversionCounterYear(past(), true), 'an applied enhanced regime has no cliff').toBeNull()
+    expect(conversionCounterYear(undefined, undefined)).toBeNull()
+  })
+
+  it('conversionCounterRequest takes out ONLY that year’s conversion, on the answer’s own seed, observing the readout alone', () => {
+    const d = DEV_SEEDS.health
+    const req = conversionCounterRequest(d, past())!
+    expect(req, '[non-vacuity] the health seed converts in its first year').not.toBeNull()
+    const planned = buildSpineParams(d)!.overlay!.conversions!
+    expect(planned[0], '[non-vacuity] a conversion to take out').toBeGreaterThan(0)
+    expect(req.params.overlay!.conversions).toEqual(planned.map((c, i) => (i === 0 ? 0 : c)))
+    expect({ ...req.params, overlay: { ...req.params.overlay!, conversions: planned } }).toEqual(buildSpineParams(d))
+    expect(req.seed).toBe(d.seed)
+    expect(req.options).toEqual({ healthReadout: true })
+    expect(conversionCounterRequest({ ...d, seed: undefined }, past()), 'no seed, no run').toBeNull()
+    expect(conversionCounterRequest(d, past({ conversionP50: 0 })), 'none owed').toBeNull()
   })
 })

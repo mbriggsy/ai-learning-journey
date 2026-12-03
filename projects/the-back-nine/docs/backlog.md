@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **283 open items** (365 entries, 82 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **284 open items** (366 entries, 82 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -5127,6 +5127,10 @@ re-clear it from this list.
     deliberate (Comlink's expose catches every in-call error), recorded · eleven byte-identical
     `EngineClient` test fakes — one new member cost a 19-file sweep (hygiene: a shared helper)
 
+- **Say the landing (council `wf_61a00a4d-cc4`, 2026-12-02, register-filed).** When Calculating ends on Tax Strategies, the
+  polite live region says nothing; at solver 18 the grade word can change between solves of the same household (`health`:
+  "A confident lean" → "A close call"). Announce the grade word plus the hero sentence once, when the solve lands.
+
 ### ✅ CLOSED 2026-09-27 — A vault saved before either spend-help boundary flip double-counts its Medicare premiums — Part B and IRMAA as well as Part D / Medigap, no migration, no clock
 
 **✅ BUILT 2026-09-27 (b9-11) — rides the engine-pricing ledger (the council's Q3: same ledger, its own kind).** The two flips are the ledger's `reconfirm-input` rows (v2 `3454c224`, v3 `503213f4`); a household whose run prices Medicare (or cannot be decided) and whose save predates a flip — or falls on its day, or carries a healthcare stamp without the extras marker — hears ONE conditional sentence: "If the spending you entered still includes the Medicare premiums the plan now prices itself — Part B, its income surcharge, or any Part D, Medigap or Medicare Advantage premium — they’re counted twice. Worth a look." (`stalenessReconfirmMedicareSpending`, pilot-drafted — ✅ RULED by Briggsy's cold read 2026-09-28 (b9-1), "Good!", with the ledger's other two lines (`b344f591`); it mirrors the intake's own boundary sentence and is never a directive). `anyStale` only. ⚑ The PARKED residual (a one-way door — Tier 3): the question keys on the save day, so a pre-flip vault RE-SAVED after the flip without its spending being re-entered stops being asked (every save re-mints the extras marker — `scenarioFromDraft.ts`); an affirmation-written marker would close it. The Q7 era-entry prescription below is WITHDRAWN (the era map cannot express this — the engine-domain entry's G1.3).
@@ -5748,6 +5752,27 @@ re-clear it from this list.
   payload-agnostic and already ships for token withholds, so the unproven link is narrow. Mint a seed
   from the probe's `2.5M/120k/pretax30%` world to close it.
 - The evidence for the call is the crash-fix entry's measured frequency (Tier 0, *Well-funded household with a converting winner crashes…*: 3–4 of 27 well-funded leave-more worlds, 11–15 %, stable across path counts, NOT modal). Its pre-fix "⚑ BRIGGSY DECIDES … modal target user" bullet is refuted by that measurement and stays in the closed record.
+- **The comparator, whichever way the call goes (council `wf_61a00a4d-cc4`, 2026-12-02).** At solver 18 the survival-axis demotion
+  also tests the best-ranked plan that converts nothing, not only the named runner-up (`health`'s "A confident lean" rested
+  on an exact tie for second broken toward a converting plan). A dollar-axis width, if calibrated, must test that same
+  comparator: the runner-up-only scope is the gap the survival axis just closed.
+
+### The conversion demotion's 10× width was measured on Medicare-age worlds only — re-measure it on a marketplace (pre-65) class
+
+`M` · **pilot** (the measurement) → **council** (only if it moves the width) · filed 2026-12-02 (b9-3) by council `wf_61a00a4d-cc4`'s dissent
+
+- **The gap.** `solverConversionNearTieDemotionSeMultiple` (10, `src/engine/constants/solver.ts`) was calibrated on
+  Medicare-bearing 65+ worlds (2026-07-19): the market model's residual flatters a conversion against a plan that converts
+  nothing, there. `health` (61/59, on the marketplace) now demotes at margin/SE 7.15–7.56 against its tied no-conversion
+  plan, and its edge is a real ACA effect (the yield lifts a taxable-first plan's early income over the poverty line, where
+  the credit starts), so its close call may be right for the wrong reason (the red team's attacks 4–5; the rule was chosen
+  after reading `health`'s B family).
+- **The prescription.** Re-run the Q4d calibration's method (16,000 paths × the 5-member B family, the real engine) on a
+  class of pre-65 marketplace households near the cliff and the poverty-line floor; record the class margins and their
+  margin/SE ratios beside the 2026-07-19 class. If the marketplace class's flattering residual is negligible, or the class
+  supports a narrower width under which `health`'s 4–7 SE edge counts as resolved, take it to the council (the dissent's
+  flip condition 1); otherwise record the measurement in the constant's citation and close this entry.
+- **NEGATIVE.** Never tune the width to `health`'s own B family (that is the post-hoc pick the red team named).
 
 ### Each account's stock/bond mix is averaged into one household mix, so drawing one account down never shifts the overall mix — the household's own numbers against the one-shared-return rule
 

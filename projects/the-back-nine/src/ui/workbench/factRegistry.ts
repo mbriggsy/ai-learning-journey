@@ -151,22 +151,18 @@ export const ACCOUNT_FACTS: Record<keyof EnteredAccount, FactDisposition> = {
   yieldForm: { kind: 'nested', record: 'yieldForm' },
 }
 
-/** No drawer asks a 1099 figure until the yearly yield build's U5 puts the section in the account drawer. */
-const noYieldDrawerYet = (what: string): FactDisposition =>
-  notAFact(`${what}: no drawer asks it yet (the yearly yield build's U5 adds the account drawer's 1099 section).`)
-
-/** A brokerage account's 1099 figures (the yearly yield build's U3, KTD5). Each is marked not-a-fact until U5 turns it to
- *  shown in the `account` and `new-account` drawers, whose field walk then proves every stamp: marked shown now, the
- *  walk's "shown fields no drawer stamps" arm would red until then. */
+/** A brokerage account's 1099 figures (the yearly yield build's U3 saved them, KTD5; its U5 asks them): the account
+ *  drawer's 1099 section (`drawers/YieldFormFields.tsx`) stamps each one, on Net Worth's account drawer and its Add entry,
+ *  while the kind is brokerage. */
 export const YIELD_FORM_FACTS: Record<keyof YieldFormV12, FactDisposition> = {
-  taxYear: noYieldDrawerYet('The tax year of the account’s 1099 forms'),
-  ordinaryDividends: noYieldDrawerYet('Box 1a of the account’s 1099-DIV'),
-  qualifiedDividends: noYieldDrawerYet('Box 1b of the account’s 1099-DIV'),
-  capitalGainDistributions: noYieldDrawerYet('Box 2a of the account’s 1099-DIV'),
-  interest: noYieldDrawerYet('Box 1 of the account’s 1099-INT'),
-  treasuryInterest: noYieldDrawerYet('Box 3 of the account’s 1099-INT'),
-  taxFreeInterest: noYieldDrawerYet('The account’s tax-free interest (1099-INT box 8 and 1099-DIV box 12)'),
-  decemberBalance: noYieldDrawerYet('The account’s December 31 balance for the forms’ tax year'),
+  taxYear: shown(...ACCOUNT_DRAWERS),
+  ordinaryDividends: shown(...ACCOUNT_DRAWERS),
+  qualifiedDividends: shown(...ACCOUNT_DRAWERS),
+  capitalGainDistributions: shown(...ACCOUNT_DRAWERS),
+  interest: shown(...ACCOUNT_DRAWERS),
+  treasuryInterest: shown(...ACCOUNT_DRAWERS),
+  taxFreeInterest: shown(...ACCOUNT_DRAWERS),
+  decemberBalance: shown(...ACCOUNT_DRAWERS),
 }
 
 /** An inherited IRA's facts (U13): its drawer's questions (`InheritedIraFields.tsx`) ask each one, on Net Worth's account

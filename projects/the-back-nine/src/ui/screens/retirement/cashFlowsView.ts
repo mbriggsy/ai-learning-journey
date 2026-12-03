@@ -10,9 +10,12 @@
  *    in each column's own words ("taken out", "put in"), never colour; a short left over in parentheses. Nothing here adds, nets or re-derives a dollar figure, so RightCapital's Total inflows,
  *    Total outflows and its summed Income Inflows / Planned Distribution / Planned Saving cells are not drawn: each of
  *    those RightCapital columns is a header over its one-field columns, and its drill shows every field it holds (the
- *    pilot's call, 2026-11-24, b9-6). The two named exceptions are the engine's own year-end total
- *    (`ledgerRowEndTotal`, the four buckets plus each inherited IRA, the Act 5 plan's KTD22): the Accounts
- *    ending-balance Total, said so under the table, and the paired form's year-end total (U15's `composePaired`).
+ *    pilot's call, 2026-11-24, b9-6). The three named exceptions: the engine's own year-end total
+ *    (`ledgerRowEndTotal`, the four buckets plus each inherited IRA, the Act 5 plan's KTD22) in the Accounts
+ *    ending-balance Total, said so under the table, and in the paired form's year-end total (U15's `composePaired`); and
+ *    the Income drill's yield line (`yieldTaxed`, the yearly yield build's R23), the sum of ONE row field's own taxed parts
+ *    (`taxableYield`'s ordinary part, qualified dividends and capital-gain distributions; its tax-free part left out, as
+ *    its note says), never a figure from two fields.
  *  - A column with nothing in any year of the run is left out, never zero-filled (critique 13), except spending and
  *    income tax (a blank year is a fact) and a bucket's balance where the household holds that bucket.
  *  - Income tax is `taxPaid` alone and never a drill (its federal, state and payroll split is gap 10); the pay check's
@@ -250,6 +253,11 @@ const oneTimeEntered = () => true
 const oneTimeInField = (meta: TableMeta): FieldSpec => ({ id: 'other-inflows', header: oneTimeWords(meta).col, read: (r) => r.oneTimeIn, entered: oneTimeEntered })
 const oneTimeKeptField = (meta: TableMeta): FieldSpec => ({ id: 'one-time-kept', header: oneTimeWords(meta).kept, read: (r) => r.oneTimeIn, entered: oneTimeEntered })
 
+/** The year's taxed yield (R23): its ordinary part, qualified dividends and capital-gain distributions, the engine's own
+ *  row field (`LedgerLoopRow.taxableYield`); absent where the year carries none. */
+const yieldTaxed = (r: LedgerYearRow): number | undefined =>
+  r.taxableYield === undefined ? undefined : r.taxableYield.ordinary + r.taxableYield.qualified + r.taxableYield.capitalGainDistributions
+
 /** The Summary's bands, groups and fields, in RightCapital's reading order. */
 function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec[] {
   const people = meta.people
@@ -273,6 +281,11 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
             // A home sale's federally taxed slice (gap 5's U11, KTD9): income with no money moved, so a taxed-part line here
             // beside the others, never under Income tax (`taxPaid` alone holds its tax) and never on Maps.
             { id: 'home-sale-taxed', header: copy.cashFlowsHomeSaleTaxed, read: (r) => r.homeSaleTaxedGain, drillOnly: true },
+            // The year's yield (the yearly yield build's R23, KTD17), on the same pattern: the interest and dividends the
+            // taxable money pays, reinvested, so income with no money moved, its tax inside Income tax. Its taxed parts
+            // only (tax-free interest is in no tax base the column's tax reads; the note says so). A year with no yield
+            // carries no field and reads blank.
+            { id: 'yield-taxed', header: copy.cashFlowsYieldTaxed, read: (r) => yieldTaxed(r), drillOnly: true },
           ],
         },
         {
@@ -635,6 +648,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, rows: read
     ...([...shown].some((id) => /^inherited-\d+-already-out$/.test(id)) ? [copy.cashFlowsInheritedBookedNote] : []),
     ...([...shown].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [oneTimeWords(meta).note] : []),
     ...(shown.has('home-sale-taxed') ? [copy.cashFlowsHomeSaleTaxedNote] : []),
+    ...(shown.has('yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : []),
     ...(shown.has('spending') && rows.some((r) => r.spending === undefined) ? [copy.workbenchNoSpendingNote] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]

@@ -20,6 +20,7 @@ import type { HealthFact } from '../../healthSheetChrome'
 import type { DrawerTarget } from '../profile/profileView'
 import type { WhatIfLeverKind } from '@shared/model'
 import { ChartBoundary } from '../ChartBoundary'
+import { YieldEstimateLines } from '../YieldEstimateLines'
 import { chartWords } from '../dashboard/snapshotView'
 import type { HealthChartsView, HealthCareView, HealthTrayView } from './healthCareView'
 
@@ -49,11 +50,11 @@ export interface HealthCareProps {
   readonly onTrayOpen: (open: boolean) => void
   /** The subsidy rules row: open Analysis with the tray at that lever's row (the what-if is tried there). */
   readonly onTryLever: (lever: WhatIfLeverKind) => void
-  /** A fact row's door: its Profile drawer. */
+  /** A fact row's door: its Profile drawer (the tray's facts, and the estimate line's "Add them" under a readout). */
   readonly onOpenFact: (door: DrawerTarget) => void
 }
 
-function Fact({ fact }: { readonly fact: HealthFact }) {
+function Fact({ fact, onOpenFact }: { readonly fact: HealthFact; readonly onOpenFact: (door: DrawerTarget) => void }) {
   return (
     <section aria-label={fact.eyebrow} className="flex flex-col gap-1" data-health-fact-card={fact.id}>
       <p className="text-label text-stone-900">
@@ -69,11 +70,12 @@ function Fact({ fact }: { readonly fact: HealthFact }) {
           {l}
         </p>
       ))}
+      {fact.estimate !== undefined ? <YieldEstimateLines flags={fact.estimate} onOpen={onOpenFact} /> : null}
     </section>
   )
 }
 
-function Charts({ view, caveat }: { readonly view: HealthChartsView; readonly caveat: readonly string[] }) {
+function Charts({ view, caveat, onOpenFact }: { readonly view: HealthChartsView; readonly caveat: readonly string[]; readonly onOpenFact: (door: DrawerTarget) => void }) {
   const wide = useWide()
   return (
     <div className="flex flex-col gap-3 compact:gap-2" data-health-route={view.route}>
@@ -151,7 +153,7 @@ function Charts({ view, caveat }: { readonly view: HealthChartsView; readonly ca
             <section key={g.id} aria-label={g.title} className="mb-5 flex break-inside-avoid flex-col gap-3" data-health-note-group={g.id}>
               <h3 className="text-body font-semibold text-stone-900">{g.title}</h3>
               {g.facts.map((f) => (
-                <Fact key={f.id} fact={f} />
+                <Fact key={f.id} fact={f} onOpenFact={onOpenFact} />
               ))}
               {g.lines.map((l) => (
                 <p key={l} className="text-label text-stone-600" data-health-note="">
@@ -247,7 +249,7 @@ export function HealthCare({ headingRef, view, tray, caveat, trayOpen, onTrayOpe
             {view.words}
           </p>
         ) : (
-          <Charts view={view} caveat={caveat} />
+          <Charts view={view} caveat={caveat} onOpenFact={onOpenFact} />
         )}
       </PageFrame>
     </div>

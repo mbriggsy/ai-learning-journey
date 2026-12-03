@@ -2061,7 +2061,7 @@ export interface WorkingYearLedgerYear0 {
     /** The entered Part D / Medigap / Medicare Advantage premiums. */
     readonly medicareExtras: WorkingYearLedgerAmount
   }
-  /** Show the worded line "plus any income tax on what savings pays out, which the answer counts": year 0
+  /** Show the worded line "plus any income tax on what savings pays out or earns, which the answer counts": year 0
    *  funds Medicare, extras or a shortfall from savings, or a Roth conversion, a required withdrawal or an
    *  inherited IRA's withdrawal lands, a home sale's taxed part lands, or (the yearly yield build's KTD18) year 0's
    *  taxable money pays a yield. */
@@ -2314,6 +2314,11 @@ export interface EnteredAccount {
  * figure over the same year's December 31 balance (`formRates`, `src/intake/taxableYield.ts`). Every dollar is finite
  * and at least $0, box 1b never above box 1a, and the balance above $0 (codec-enforced).
  */
+/** The least December 31 balance a 1099 form may carry: every rate divides by it, and a balance of a cent's fraction
+ *  makes an Infinity rate the engine refuses on every run (U3's review). ONE home: the codec refuses below it, and the
+ *  account drawer's Save refuses below it in words that quote it (the yearly yield build's U5). */
+export const YIELD_FORM_MIN_DECEMBER_BALANCE = 1
+
 export interface YieldFormV12 {
   /** The tax year the forms are for (an integer; no ceiling at the plan's build year: a plan keeps its build year as it
    *  ages, so a newer form is still a good one). */

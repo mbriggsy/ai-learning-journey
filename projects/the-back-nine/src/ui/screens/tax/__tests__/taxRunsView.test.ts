@@ -14,6 +14,7 @@ import type { SolveRecommendation } from '@engine/solver/solve'
 import { armBundle, COMPARISON_CHARTS, comparisonView, detailsView, taxBundles, taxRunsGate } from '../taxRunsView'
 import { DEFAULT_HEIR_BRACKET, strategiesView } from '../strategiesView'
 import { armFor, committed, grade, headlineAnswer, leaveMoreRec, snap } from './fixtures'
+import { yieldEstimateFlags } from '../../../yieldEstimateFlag'
 
 /** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
 const BALANCES_YEAR = 2026
@@ -186,7 +187,7 @@ describe('Comparison', () => {
     expect(stacks.notes).toEqual([copy.taxStratStackOrder, slots.taxStratRanOut(through, null, true, false)])
     expect(stacks.notes.join(' ')).not.toMatch(/counts only/)
     // Details names it under the run that ran out.
-    const d = detailsView({ table: 'withdrawals', pick: 'recommended', future: 'rough', rows: ready(short) })
+    const d = detailsView({ estimate: [], table: 'withdrawals', pick: 'recommended', future: 'rough', rows: ready(short) })
     expect(d.kind === 'table' && d.notes).toEqual([slots.taxStratDetailsRanOut(through, false)])
   })
 
@@ -243,7 +244,7 @@ describe('Comparison', () => {
 
 describe('Details', () => {
   it('withdrawal and conversion: Year, Age, the conversion, each source’s withdrawal and the three balances; the heading names the strategy and its market', () => {
-    const v = detailsView({ table: 'withdrawals', pick: 'recommended', future: 'steady', rows: ready() })
+    const v = detailsView({ estimate: [], table: 'withdrawals', pick: 'recommended', future: 'steady', rows: ready() })
     if (v.kind !== 'table') throw new Error(v.kind)
     expect(v.heading).toBe(slots.taxStratDetailsOf(copy.recVizWithLabel, true))
     expect(v.columns.map((c) => c.header)).toEqual([
@@ -265,7 +266,7 @@ describe('Details', () => {
   it('a household holding an inherited IRA: its withdrawal and its balance get columns, and the required-withdrawals chart says it counts the household’s own', () => {
     const inh = steadyFor(headlineAnswer(DEV_SEEDS.inherited))
     const run: RunRows = { kind: 'ready', rows: inh.rows, meta: inh.meta, updating: false, answerKey: 'k1' }
-    const v = detailsView({ table: 'withdrawals', pick: 'plan', future: 'steady', rows: run })
+    const v = detailsView({ estimate: [], table: 'withdrawals', pick: 'plan', future: 'steady', rows: run })
     if (v.kind !== 'table') throw new Error(v.kind)
     const headers = v.columns.map((c) => c.header)
     expect(headers.indexOf(copy.taxStratColFromInherited)).toBe(headers.indexOf(copy.taxStratColFromRoth) + 1)
@@ -282,7 +283,7 @@ describe('Details', () => {
     // An account left to someone outside the plan leaves it at the heir's death: the year is named (gap 3's review, round 2).
     const t = 3
     const leftRows = inh.rows.map((r) => (r.t === t ? { ...r, inherited: (r.inherited ?? []).map((e, k) => (k === 0 ? { ...e, leftTheRun: e.start, end: 0 } : e)) } : r))
-    const left = detailsView({ table: 'withdrawals', pick: 'plan', future: 'steady', rows: { ...run, rows: leftRows } })
+    const left = detailsView({ estimate: [], table: 'withdrawals', pick: 'plan', future: 'steady', rows: { ...run, rows: leftRows } })
     if (left.kind !== 'table') throw new Error(left.kind)
     expect(left.notes).toContain(slots.taxStratDetailsInheritedLeft(inh.meta.inherited[0]!.name, inh.meta.startCalendarYear + t))
     const rmd = comparisonView({ timeAxis: 'ages', chart: 'rmd', future: 'steady', winner: run, baseline: run, stateClause: null })
@@ -294,7 +295,7 @@ describe('Details', () => {
   })
 
   it('Medicare: the income it reads, the premium before the surcharge, the surcharge and the total, which add up; no Medicare years says so', () => {
-    const v = detailsView({ table: 'medicare', pick: 'plan', future: 'rough', rows: ready() })
+    const v = detailsView({ estimate: [], table: 'medicare', pick: 'plan', future: 'rough', rows: ready() })
     if (v.kind !== 'table') throw new Error(v.kind)
     expect(v.heading).toBe(slots.taxStratDetailsOf(copy.recVizWithoutLabel, false))
     expect(v.rows.length, 'the retired household has Medicare years').toBeGreaterThan(0)
@@ -309,9 +310,23 @@ describe('Details', () => {
     for (const h of [copy.taxStratColMedicareBase, copy.taxStratColSurcharge, copy.taxStratColMedicareTotal]) expect(h).toMatch(/^This year’s /)
     // The surcharge's header names the income that set it, never "this year's income surcharge" beside the income column.
     expect(copy.taxStratColSurcharge).toMatch(/two years earlier/)
-    const none = detailsView({ table: 'medicare', pick: 'plan', future: 'rough', rows: ready(steady.rows.map((r) => ({ ...r, premiums: { ...r.premiums, medicare: 0, irmaaSurcharge: 0 } }))) })
+    const none = detailsView({ estimate: [], table: 'medicare', pick: 'plan', future: 'rough', rows: ready(steady.rows.map((r) => ({ ...r, premiums: { ...r.premiums, medicare: 0, irmaaSurcharge: 0 } }))) })
     expect(none.kind === 'table' && none.empty).toBe(copy.taxStratMedicareNone)
     expect(none.kind === 'table' && none.notes).toEqual([])
+  })
+
+  it('the estimate line (KTD11) rides the Medicare table beside its line note, only where the note draws, and never the withdrawals table', () => {
+    const flags = yieldEstimateFlags(DEV_SEEDS.health, false)
+    expect(flags.length, '[non-vacuity] the health seed’s brokerage account rests on the estimate').toBe(1)
+    const v = detailsView({ estimate: flags, table: 'medicare', pick: 'plan', future: 'rough', rows: ready() })
+    expect(v.kind === 'table' && v.rows.length > 0 && v.notes.length > 0, '[non-vacuity] the table draws its years and its line note').toBe(true)
+    expect(v.kind === 'table' && v.estimate).toEqual(flags)
+    const none = detailsView({ estimate: flags, table: 'medicare', pick: 'plan', future: 'rough', rows: ready(steady.rows.map((r) => ({ ...r, premiums: { ...r.premiums, medicare: 0, irmaaSurcharge: 0 } }))) })
+    expect(none.kind === 'table' && none.estimate, 'no Medicare years: no note, no line').toBeUndefined()
+    const draws = detailsView({ estimate: flags, table: 'withdrawals', pick: 'plan', future: 'rough', rows: ready() })
+    expect(draws.kind === 'table' && draws.estimate).toBeUndefined()
+    const typed = detailsView({ estimate: [], table: 'medicare', pick: 'plan', future: 'rough', rows: ready() })
+    expect(typed.kind === 'table' && typed.estimate, 'every account typed, or none: no line').toBeUndefined()
   })
 
   it('Medicare: the line beside each year’s income is the one the engine bills against — the bill two years on carries a surcharge exactly when that income is above it', () => {
@@ -330,7 +345,7 @@ describe('Details', () => {
     ] as const
     for (const [name, seed] of runs) {
       const run = steadyFor(headlineAnswer(seed))
-      const v = detailsView({ table: 'medicare', pick: 'plan', future: 'steady', rows: { kind: 'ready', rows: run.rows, meta: run.meta, updating: false, answerKey: 'k' } })
+      const v = detailsView({ estimate: [], table: 'medicare', pick: 'plan', future: 'steady', rows: { kind: 'ready', rows: run.rows, meta: run.meta, updating: false, answerKey: 'k' } })
       if (v.kind !== 'table') throw new Error(v.kind)
       const headers = v.columns.map((c) => c.header)
       expect(headers.indexOf(copy.taxStratColIrmaaLine)).toBe(headers.indexOf(copy.taxStratColIrmaaIncome) + 1)

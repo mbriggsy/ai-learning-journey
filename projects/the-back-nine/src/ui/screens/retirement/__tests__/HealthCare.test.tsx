@@ -99,3 +99,43 @@ describe('HealthCare — the Action Items tray', () => {
     expect(document.querySelectorAll('[data-caveat]')).toHaveLength(1)
   })
 })
+
+// The yearly yield build's KTD11 (U5's review): the estimate line rides the fact that measures the room to a line, and its
+// "Add them" goes out through the page's own door (`onOpenFact`), the account's drawer at its form. On a read-only tab the
+// line stays and no link draws.
+describe('HealthCare — the estimate line under a fact', () => {
+  const door = { kind: 'account', index: 1, facet: 'holdings', section: 'yield-form', accountId: 'acct-b' } as const
+  const withLine = (add: boolean): HealthChartsView => ({
+    ...view,
+    notes: [
+      {
+        id: 'aca',
+        title: 'Marketplace',
+        facts: [
+          {
+            id: 'discount',
+            eyebrow: copy.healthFactDiscount,
+            lines: ['A fact line.'],
+            estimate: [{ line: slots.yieldEstimateLine('Sam’s', null), ...(add ? { add: { link: copy.yieldEstimateAdd, door } } : {}) }],
+          },
+        ],
+        lines: [],
+      },
+    ],
+  })
+
+  it('draws the line inside its fact, and “Add them” opens the account’s door through the page', () => {
+    const onOpenFact = vi.fn()
+    render(<HealthCare headingRef={() => {}} view={withLine(true)} caveat={['c']} trayOpen={false} onTrayOpen={() => {}} onTryLever={() => {}} onOpenFact={onOpenFact} />)
+    const fact = document.querySelector('[data-health-fact-card="discount"]')!
+    expect(fact.querySelector('[data-yield-estimate]')).toHaveTextContent(slots.yieldEstimateLine('Sam’s', null))
+    fireEvent.click(screen.getByRole('button', { name: copy.yieldEstimateAdd }))
+    expect(onOpenFact).toHaveBeenCalledWith(door)
+  })
+
+  it('a read-only tab keeps the line and draws no link', () => {
+    render(<HealthCare headingRef={() => {}} view={withLine(false)} caveat={['c']} trayOpen={false} onTrayOpen={() => {}} onTryLever={() => {}} onOpenFact={() => {}} />)
+    expect(document.querySelector('[data-yield-estimate]')).toHaveTextContent(slots.yieldEstimateLine('Sam’s', null))
+    expect(screen.queryByRole('button', { name: copy.yieldEstimateAdd })).toBeNull()
+  })
+})

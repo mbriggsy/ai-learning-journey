@@ -4,16 +4,19 @@
  * match, an HSA's employer money, and this year's legal limits, computed from the one ceiling table); Net Worth opens it
  * on what it holds (owner, kind, balance, a brokerage account's cost basis, and its mix, typed in or by the fund it holds).
  * A new account (either page's Add menu) shows both. An inherited IRA (U13) shows who inherited it, its balance and mix,
- * and its questions (`InheritedIraFields.tsx`), with its kind locked and no deposits. Built by the walk's one decision
- * tree (`accountFields.ts`); a
+ * and its questions (`InheritedIraFields.tsx`), with its kind locked and no deposits. A brokerage account shows, under its
+ * mix, what it would pay in a year and its optional 1099 form (`YieldFormFields.tsx`, the yearly yield build's U5); a
+ * readout's "Add them" opens it there (the target's `section`, focus on the form's heading; the host finds the account by
+ * its id in the live list first, `liveDoor`). Built by the walk's one decision tree (`accountFields.ts`); a
  * refusal on a field this facet doesn't show (a kind changed on Net Worth that puts the deposits over the new kind's
  * limit) is named in the drawer's line at the top. Delete (Net Worth only) removes the account.
  */
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { AccountKind } from '@shared/model'
 import { ACCOUNT_KINDS } from '@shared/model'
 import { kindLabel } from '@intake/accountKinds'
 import { isEmployerPlanKind, takesDeposits } from '@intake/sanity'
+import { takesYieldForm } from '@intake/accountForm'
 import { INHERITED_QUESTION_IDS, type InheritedQuestionId } from '@intake/inheritedIraQuestions'
 import type { Legs } from '@intake/allocation'
 import { DrawerFields, MoneyInput, Select, TextInput } from '../../../kit'
@@ -23,6 +26,7 @@ import { ProfileIcon } from '../profileIcons'
 import { accountCardName, limitLines } from '../profileView'
 import {
   accountFormFromDraft,
+  accountYieldSentence,
   buildAccountEdit,
   deleteAccount,
   FACET_FIELDS,
@@ -32,9 +36,14 @@ import {
   ownAccountField,
   tickerLegsFor,
   tickerMoved,
+  YIELD_BOXES,
+  YIELD_FORM_FIELDS,
+  yieldBoxLabel,
+  yieldField,
   type AccountDrawerForm,
   type AccountFacet,
   type AccountField,
+  type YieldFormField,
 } from './accountFields'
 import { commitEdit, openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
@@ -42,6 +51,7 @@ import { Fact } from './Fact'
 import { InheritedIraFields } from './InheritedIraFields'
 import { ProfileDrawer } from './ProfileDrawer'
 import { useDrawerEdit } from './useDrawerBuffer'
+import { YieldFormFields } from './YieldFormFields'
 
 // An inherited IRA is never one an ordinary account can become, or the other way (U13: its kind is locked, and it is added
 // from its own Add entry), so the kind select offers it to no account.
@@ -53,8 +63,9 @@ const MIX_ITEMS = [
   { value: 'fund', label: copy.profileMixByTicker },
 ] as const
 
-/** The field each refusal names, in the field's own label (for a refusal on a field this facet doesn't show). */
-const FIELD_LABEL: Readonly<Record<AccountField, string>> = {
+/** The field each refusal names, in the field's own label (for a refusal on a field this facet doesn't show). The 1099
+ *  form's labels name its tax year, so the record is built for the form's year. */
+const fieldLabels = (taxYear: number): Readonly<Record<AccountField, string>> => ({
   owner: copy.profileOwnerLabel,
   kind: copy.profileKindLabel,
   value: copy.accountValueLabel,
@@ -66,9 +77,11 @@ const FIELD_LABEL: Readonly<Record<AccountField, string>> = {
   deposit: copy.accountContributionLabel,
   match: copy.accountMatchLabel,
   hsaEmployer: copy.accountHsaEmployerLabel,
+  'yield.taxYear': copy.yieldFormTaxYearLabel,
+  ...(Object.fromEntries(YIELD_BOXES.map((b) => [yieldField(b), yieldBoxLabel(b, taxYear)])) as Record<Exclude<YieldFormField, 'yield.taxYear'>, string>),
   // An inherited IRA's questions show on both facets that open it, so a refusal on one is never named from the top.
   ...(Object.fromEntries(INHERITED_QUESTION_IDS.map((id) => [id, copy.inheritedSectionHeading])) as Record<InheritedQuestionId, string>),
-}
+})
 
 /** Three legs (stocks, bonds, cash) as typed, the walk's allocation entry's three boxes; a typed split is checked on Save.
  *  A refused split is one line under the three, and each box carries it (`aria-invalid`, `aria-describedby`: the walk's
@@ -131,18 +144,28 @@ export function AccountDrawer({
   onClosed,
   finalFocus,
   checkAtOpen,
-}: DrawerBodyProps & { readonly at: { readonly index: number; readonly facet: Exclude<AccountFacet, 'all'> } | { readonly kind: AccountKind; readonly ownerIndex?: 0 | 1 } }) {
+  balancesYear,
+}: DrawerBodyProps & {
+  readonly at:
+    | { readonly index: number; readonly facet: Exclude<AccountFacet, 'all'>; readonly section?: 'yield-form' }
+    | { readonly kind: AccountKind; readonly ownerIndex?: 0 | 1 }
+}) {
   const [opened] = useState(() => model.getSnapshot().draft)
-  // A new inherited IRA's figures are asked for the year it is entered (KTD25): today's, from the wall clock.
+  // The account's place in the live list: a readout's door that names an id was resolved by the host (`liveDoor`), and
+  // one whose account is gone opened no drawer at all.
+  const index: number | 'new' = 'index' in at ? at.index : 'new'
+  // A new inherited IRA's figures are asked for the year it is entered (KTD25): today's, from the wall clock. The 1099
+  // form's tax years count back from the year the balances are entered (the shell's frame).
   const [seed] = useState<AccountDrawerForm>(() =>
     accountFormFromDraft(
       opened,
       'index' in at ? { index: at.index } : { kind: at.kind, ownerIndex: at.ownerIndex ?? firstWorking(opened) },
       new Date().getFullYear(),
+      balancesYear,
     ),
   )
-  const index = 'index' in at ? at.index : ('new' as const)
   const facet: AccountFacet = 'index' in at ? at.facet : 'all'
+  const yieldHeading = useRef<HTMLHeadingElement>(null)
   const [initial] = useState(() => (checkAtOpen === true && index !== 'new' ? openCheck(opened, ownAccountField(index)) : undefined))
   const edit = useDrawerEdit<AccountDrawerForm, AccountField>(seed, open, initial)
   const { form, check, set } = edit
@@ -156,9 +179,13 @@ export function AccountDrawer({
   const people = ([0, 1] as const).map((i) => ({ value: String(i) as '0' | '1', label: tablePerson(opened, i, 0, 0).label }))
   const fund = form.mixHow === 'fund' ? knownFund(form.ticker) : undefined
   // A refusal on a field this facet doesn't draw, named with the field's label at the top (never pointing at nothing).
-  const hidden = (Object.keys(check.fields) as AccountField[]).filter((k) => !shows(k) || (k === 'deposit' || k === 'match' || k === 'hsaEmployer' ? !ownerWorking : false))
-  const errors = [...hidden.map((k) => slots.profileRefusedHidden(FIELD_LABEL[k], check.fields[k]!)), ...check.elsewhere]
   const kind = form.kind
+  const yieldShown = takesYieldForm(kind) && YIELD_FORM_FIELDS.some(shows)
+  const hidden = (Object.keys(check.fields) as AccountField[]).filter(
+    (k) => !shows(k) || (k === 'deposit' || k === 'match' || k === 'hsaEmployer' ? !ownerWorking : false) || ((YIELD_FORM_FIELDS as readonly AccountField[]).includes(k) && !yieldShown),
+  )
+  const labels = fieldLabels(form.yieldForm.taxYear)
+  const errors = [...hidden.map((k) => slots.profileRefusedHidden(labels[k], check.fields[k]!)), ...check.elsewhere]
   const inherited = kind === 'inherited-ira'
   // The inherited IRA's questions, walked on every render: a refusal or an impossible figure shows on its question as
   // soon as it is answered, in the words Save refuses with; Save's own refusals (a blank answer) stand under the rest.
@@ -195,6 +222,7 @@ export function AccountDrawer({
       finalFocus={finalFocus}
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={errors}
+      {...('index' in at && at.section === 'yield-form' && takesYieldForm(seed.kind) ? { initialFocus: () => yieldHeading.current } : {})}
     >
       {shows('value') ? (
         <section className="flex flex-col gap-4" data-profile-section="holdings">
@@ -286,6 +314,21 @@ export function AccountDrawer({
             ) : null}
           </DrawerFields>
         </section>
+      ) : null}
+      {yieldShown ? (
+        <YieldFormFields
+          yieldForm={form.yieldForm}
+          taxYears={form.yieldTaxYears}
+          sentence={accountYieldSentence(opened, index, seed, form)}
+          readOnly={readOnly}
+          errorOf={(f) => check.fields[f]}
+          onTaxYear={(taxYear) => set(yieldField('taxYear'), { yieldForm: { ...edit.read().yieldForm, taxYear } })}
+          onBox={(box, v) => {
+            const was = edit.read().yieldForm
+            set(yieldField(box), { yieldForm: { ...was, boxes: { ...was.boxes, [box]: v } } })
+          }}
+          headingRef={yieldHeading}
+        />
       ) : null}
       {walk !== null && shows('treatment') ? (
         <InheritedIraFields

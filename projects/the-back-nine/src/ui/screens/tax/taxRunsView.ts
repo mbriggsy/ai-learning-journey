@@ -32,6 +32,7 @@ import { offsetFromYear, type TimeAxis } from '../../displaySettings'
 import { formatDeltaDollar, formatEnteredDollar, mmAxisFormatterFor } from '../../money'
 import type { RunRows } from '../retirement/cashFlowsView'
 import type { StrategiesView } from './strategiesView'
+import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 
 // ── The bundles ─────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -337,6 +338,9 @@ export type DetailsView =
       /** Said in place of the rows when the run holds none for this table (no Medicare years). */
       readonly empty?: string
       readonly notes: readonly string[]
+      /** The estimate line under the Medicare table's note (the yearly yield build's KTD11): each year's Medicare income
+       *  here holds the estimated yield of an entered brokerage account. Only beside the note it qualifies. */
+      readonly estimate?: readonly YieldEstimateFlag[]
       readonly updating: boolean
     }
 
@@ -354,6 +358,9 @@ export interface DetailsInput {
   readonly pick: DetailsPick
   readonly future: TaxFuture
   readonly rows: RunRows
+  /** The estimate line's flags for the runs' draft (`yieldEstimateFlags`): REQUIRED (empty where none applies), so a host
+   *  that forgot it cannot compile and read calm. */
+  readonly estimate: readonly YieldEstimateFlag[]
 }
 
 export function detailsView(input: DetailsInput): DetailsView {
@@ -446,6 +453,8 @@ export function detailsView(input: DetailsInput): DetailsView {
       },
     })),
     ...(medicareRows.length === 0 ? { empty: copy.taxStratMedicareNone } : {}),
+    // Beside the line note it qualifies: only where the table draws rows (the note draws only then).
+    ...(medicareRows.length > 0 && input.estimate.length > 0 ? { estimate: input.estimate } : {}),
     notes: [
       ...ranOut,
       ...(medicareRows.length === 0

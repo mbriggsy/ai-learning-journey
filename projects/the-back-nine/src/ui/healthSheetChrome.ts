@@ -48,6 +48,7 @@ import {
 import { COHORT_FADE } from '@viz/cohort'
 import { copy, slots } from './copy'
 import { resolveMedicareExtrasMonthly } from '@intake/intakeMap'
+import type { YieldEstimateFlag } from './yieldEstimateFlag'
 
 /** Humane rounding for a readout dollar (the `~$X` grammar owns the imprecision). */
 const roundDollar = (v: number): number => Math.round(v / 100) * 100
@@ -108,6 +109,10 @@ export interface HealthFact {
   readonly eyebrow: string
   readonly figure?: string
   readonly lines: readonly string[]
+  /** The estimate line and its link, one per entered brokerage account resting on the estimated yield (the yearly yield
+   *  build's KTD11): only on the marketplace fact (`discount`, both arms) and the Medicare step card (`step`), the
+   *  readouts that measure the room to a line ({@link withYieldEstimate}). */
+  readonly estimate?: readonly YieldEstimateFlag[]
 }
 
 /** The sheet's composed view: the dated status note + the fact readout, in reading order. */
@@ -659,6 +664,19 @@ export function composeHealthSheet(
   }
 
   return { statusLine, facts }
+}
+
+/** The facts whose reading is the room to a line, or the word that a year is over one (the yearly yield build's KTD11):
+ *  the marketplace fact, in both its arms (the room under the cliff, `healthFigRoom` and `shadowRateHeadroom`; the
+ *  over-cliff reading, `acaCostCliffOverCliff`), and the Medicare step card (`irmaaStep*`). */
+const ESTIMATE_FACTS: ReadonlySet<HealthFact['id']> = new Set(['discount', 'step'])
+
+/** The sheet with the estimate line on each fact that measures the room to a line, where the household's entered
+ *  brokerage money rests on the estimated yield (`yieldEstimateFlags`); none where every such account is typed, or there
+ *  is none. Every other fact, and the status line, unchanged. */
+export function withYieldEstimate(view: HealthSheetView, flags: readonly YieldEstimateFlag[]): HealthSheetView {
+  if (flags.length === 0) return view
+  return { ...view, facts: view.facts.map((f) => (ESTIMATE_FACTS.has(f.id) ? { ...f, estimate: flags } : f)) }
 }
 
 /**

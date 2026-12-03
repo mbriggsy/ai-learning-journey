@@ -142,8 +142,9 @@ import { Snapshot, type SnapshotDoors } from '../screens/dashboard/Snapshot'
 import { BalanceSheet } from '../screens/dashboard/BalanceSheet'
 import { balanceSheetView, type BalanceTab } from '../screens/dashboard/balanceSheetView'
 import { isProfileScreen, ProfilePages } from '../screens/profile/ProfilePages'
-import { useDrawerHost } from '../screens/profile/drawerHost'
-import { expensesView, goalsView } from '../screens/profile/profileView'
+import { yieldEstimateFlags } from '../yieldEstimateFlag'
+import { liveDoor, useDrawerHost } from '../screens/profile/drawerHost'
+import { expensesView, goalsView, type DrawerTarget } from '../screens/profile/profileView'
 import { snapshotView, type SteadyRows } from '../screens/dashboard/snapshotView'
 import { Analysis } from '../screens/retirement/Analysis'
 import { analysisSides, type AnalysisFuture, type AnalysisInput } from '../screens/retirement/analysisRuns'
@@ -481,6 +482,12 @@ export default function Shell({
   // THE OUTSIDE DOORS' DRAWER (RC13b; the header): one Profile drawer opened over the page that shows.
   const drawers = useDrawerHost(restoreFallback)
   const openDrawer = drawers.open
+  /** A readout's door, opened over the page as the LIVE plan holds it (`liveDoor`, U5's review): an account its link names
+   *  by id opens wherever it now sits, and nothing where it is gone (never another account). */
+  const openLiveDoor = (door: DrawerTarget) => {
+    const live = liveDoor(door, model.getSnapshot().draft.enteredAccounts)
+    if (live !== null) openDrawer(live, null)
+  }
 
   // ── The one what-if (U14, U15; the tray's since RC4b), kept across page switches ─────────────────────────────────
   const kept: readonly KeptWhatIfV6[] = snapshot.draft.keptWhatIfs ?? []
@@ -1020,7 +1027,15 @@ export default function Shell({
     const details =
       taxTab === 'details' ? (
         <DetailsPanel
-          view={detailsView({ table: detailsTable, pick: detailsPick, future: taxFuture, rows: detailsPick === 'recommended' ? winnerRows : baselineRows })}
+          view={detailsView({
+            table: detailsTable,
+            pick: detailsPick,
+            future: taxFuture,
+            rows: detailsPick === 'recommended' ? winnerRows : baselineRows,
+            // Both runs are built from the committed answer's draft (`taxBundles`), so its entered accounts are the ones
+            // the Medicare incomes read.
+            estimate: committedAnswer !== null ? yieldEstimateFlags(committedAnswer.draft, readOnly) : [],
+          })}
           table={detailsTable}
           onTable={setDetailsTable}
           pick={detailsPick}
@@ -1028,6 +1043,7 @@ export default function Shell({
           future={taxFuture}
           onFuture={setTaxFuture}
           caveat={taxCaveat}
+          onOpenDoor={openLiveDoor}
         />
       ) : null
     return { summary, comparison, details }
@@ -1139,8 +1155,10 @@ export default function Shell({
       sincePlanBuilt: anchor.yearsSincePlanBuilt,
       refiguring: snapshot.refiguring,
       timeAxis: display.timeAxis,
+      // The run's own draft: its entered accounts are the ones its marketplace and Medicare incomes read (KTD11).
+      estimate: yieldEstimateFlags(committedAnswer.draft, readOnly),
     })
-  }, [onHealth, committedAnswer, run, results.steady, snapshot.refiguring, todayEpochDay, anchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis])
+  }, [onHealth, committedAnswer, run, results.steady, snapshot.refiguring, todayEpochDay, anchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis, readOnly])
   // The tray's facts are the plan as it stands (the live draft, as the Profile cards print it): a door opens the fact's
   // Profile drawer over this page, so an edit's figures redraw here.
   const healthTray = useMemo(
@@ -1618,7 +1636,7 @@ export default function Shell({
               trayOpen={healthTrayOpen}
               onTrayOpen={setHealthTrayOpen}
               onTryLever={tryLever}
-              onOpenFact={(target) => openDrawer(target, null)}
+              onOpenFact={openLiveDoor}
               onDisplay={openDisplay}
             />
           </>

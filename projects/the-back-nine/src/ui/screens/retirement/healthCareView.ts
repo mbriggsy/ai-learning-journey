@@ -47,7 +47,8 @@ import { healthcarePriced, medicareExtrasDisclosureView, pricedStateForRun } fro
 import type { WhatIfLeverKind } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { offsetFromAge, type TimeAxis } from '../../displaySettings'
-import { composeHealthSheet, composeMedicareExtrasLines, composeMedicareExtrasTypicalNote, quotableYears, type HealthFact } from '../../healthSheetChrome'
+import { composeHealthSheet, composeMedicareExtrasLines, composeMedicareExtrasTypicalNote, quotableYears, withYieldEstimate, type HealthFact } from '../../healthSheetChrome'
+import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 import { composeControlHealthOmissionsNote, composeVerdictMedicareResidual } from '../../stateTaxDisclosure'
 import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { lifetimeHealthMedianReal, medianOf } from '../../workbench/whatIfRun'
@@ -301,6 +302,10 @@ export interface HealthCareInput {
   readonly refiguring: boolean
   /** The Display drawer's time axis (`displaySettings.ts`): the charts' x axis on the first person's age or the year. */
   readonly timeAxis: TimeAxis
+  /** The estimate line's flags for the answer's draft (`yieldEstimateFlags`, the yearly yield build's KTD11): drawn on the
+   *  marketplace fact and the Medicare step card. REQUIRED (an empty list where none applies), so a host that forgot it
+   *  cannot compile and read calm. */
+  readonly estimate: readonly YieldEstimateFlag[]
 }
 
 /** The page's x axis: its title (whose age, or "Year") and what to add to an age to reach its number. */
@@ -338,7 +343,10 @@ function extrasBlock(draft: ScenarioDraft): string[] {
 export function healthCareView(input: HealthCareInput): HealthCareView {
   const { answer } = input
   const draft = answer.draft
-  const status = composeHealthSheet(answer.kind === 'headline' ? answer.readout : undefined, draft, input.todayEpochDay, pricedStateForRun(draft), input.sincePlanBuilt)
+  const status = withYieldEstimate(
+    composeHealthSheet(answer.kind === 'headline' ? answer.readout : undefined, draft, input.todayEpochDay, pricedStateForRun(draft), input.sincePlanBuilt),
+    input.estimate,
+  )
   const acaLines = healthcarePriced(draft) ? [status.statusLine] : []
 
   if (answer.kind === 'headline') {

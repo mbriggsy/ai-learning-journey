@@ -37,7 +37,16 @@ export const FULL: ScenarioDraft = {
     { id: 'acct-401k', ownerIndex: 0, kind: '401k', ticker: 'VTI', valueToday: 900_000, annualContribution: 20_000, employerMatchAnnual: 8_000 },
     // A ticker the table lacks, its mix answered by the household (`tickerClassifications`).
     { id: 'acct-ira', ownerIndex: 1, kind: 'traditional-ira', ticker: 'ZZQQX', valueToday: 150_000 },
-    { id: 'acct-brokerage', ownerIndex: 1, kind: 'brokerage', manualBlend: { kind: 'exact', stockPct: 70, bondPct: 30, cashPct: 0 }, valueToday: 300_000, basis: 200_000 },
+    // Its 1099 figures (schema version 12; the yearly yield build's U5 asks them in the account drawer), every box answered.
+    {
+      id: 'acct-brokerage',
+      ownerIndex: 1,
+      kind: 'brokerage',
+      manualBlend: { kind: 'exact', stockPct: 70, bondPct: 30, cashPct: 0 },
+      valueToday: 300_000,
+      basis: 200_000,
+      yieldForm: { taxYear: Y - 1, ordinaryDividends: 4_000, qualifiedDividends: 3_200, capitalGainDistributions: 500, interest: 1_200, treasuryInterest: 300, taxFreeInterest: 0, decemberBalance: 290_000 },
+    },
     { id: 'acct-hsa', ownerIndex: 0, kind: 'hsa', manualBlend: { kind: 'simple', choice: 'cash' }, valueToday: 20_000, annualContribution: 4_000, hsaEmployerAnnual: 1_000 },
     // Two inherited IRAs (U13) that between them hold every inherited fact the drawer asks (the plan year is 2026).
     // Alex's: an owner born in the first half of 1949 who died in 2020 on or after April 1 (the date was April 1, 2020),

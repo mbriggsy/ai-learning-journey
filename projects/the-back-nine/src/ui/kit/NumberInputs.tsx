@@ -45,6 +45,8 @@ interface NumberInputProps {
   readonly error?: string
   /** A help line under the field, read with it. */
   readonly description?: string
+  /** A help line outside the box that it is read with too (a form section's one line over several boxes), by id. */
+  readonly describedByIds?: string
   readonly readOnly?: boolean
   readonly changed?: boolean
   readonly id?: string
@@ -75,6 +77,7 @@ function NumberInput({
   invalidMessage,
   error,
   description,
+  describedByIds,
   readOnly = false,
   changed = false,
   id,
@@ -132,7 +135,7 @@ function NumberInput({
   }
 
   const shownError = invalid ? invalidMessage : editing ? undefined : error
-  const describedBy = [description !== undefined ? helpId : null, shownError !== undefined ? errorId : null].filter(Boolean).join(' ')
+  const describedBy = [describedByIds ?? null, description !== undefined ? helpId : null, shownError !== undefined ? errorId : null].filter(Boolean).join(' ')
 
   return (
     <div className={cn('flex flex-col gap-1', className)}>

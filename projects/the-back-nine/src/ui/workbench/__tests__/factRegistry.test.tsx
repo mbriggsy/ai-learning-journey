@@ -133,8 +133,6 @@ describe('the field walk: every saved fact has a drawer home (R14, R15)', () => 
       'seed', 'savedAt', 'filing', 'startCalendarYear', 'savedRecommendation', 'taxVintage', 'appDefaultVersion',
       'healthcareVintage', 'taxVintageDetail', 'dateVintage', 'stateTaxVintage', 'keptWhatIfs', 'account.id', 'inherited.askedYear',
       'inflow.id', 'inflow.kind',
-      // A brokerage account's 1099 figures (the yearly yield build's U3): not-a-fact until U5 gives them a drawer.
-      ...Object.keys(YIELD_FORM_FACTS).map((k) => `yieldForm.${k}`),
     ]
     expect(FULL.keptWhatIfs?.length, '[non-vacuity] the made-up household keeps a what-if').toBeGreaterThan(0)
     expect(GOVERNED.budget?.every((l) => l.id !== undefined), '[non-vacuity] every line carries an id').toBe(true)

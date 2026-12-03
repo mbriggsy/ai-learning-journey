@@ -25,7 +25,7 @@
 import type { OneTimeInflow, WhatIfLeverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { productionMarket } from '@engine/reference/methodology'
-import { homeSaleExclusion, niit, solverAssumedHeirBracket } from '@engine/constants'
+import { homeSaleExclusion, niit, solverAssumedHeirBracket, YIELD_TABLE_AS_OF } from '@engine/constants'
 import { budgetGoverns } from '@budget/budgetModel'
 import { methodologyArmFor, workingCostValueLine } from '@intake/assumptionLines'
 import { draftPretaxTotal, healthcarePriced, isDateRoute, workingYearLeftOverShownState } from '@intake/intakeMap'
@@ -43,6 +43,13 @@ import { formatBracketPercent } from '../../money'
 import { paceOffers, paceWords, policyWords, rothDoorOpen } from '../../workbench/railChrome'
 import { ONE_TIME_WORDS, oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
 import { extrasValue, stateLabel, type DrawerTarget } from '../profile/profileView'
+
+/** An ISO calendar date ("2026-12-01") in words ("December 1, 2026"), parsed by its parts (never `new Date(iso)`, which
+ *  reads UTC midnight and shifts a day west of Greenwich; the health sheet's `verifiedOnFormatted`). */
+function isoDateWords(iso: string): string {
+  const [y, m, day] = iso.split('-').map(Number)
+  return new Intl.DateTimeFormat('en-US', { dateStyle: 'long' }).format(new Date(y!, m! - 1, day!))
+}
 
 export const SETTINGS_TABS = ['methodology', 'returns', 'tax', 'health', 'other'] as const
 export type SettingsTab = (typeof SETTINGS_TABS)[number]
@@ -311,7 +318,16 @@ export function settingsRows(
     values: [],
     lines: [slots.assumptionInvestmentTaxLine(formatPercent(surtax.rate), formatMoney(surtax.thresholdMfj), formatMoney(surtax.thresholdSingle))],
   }
-  const tax: SettingsRow[] = [stateRow, disclosureRow(d, 'conversion-tax'), disclosureRow(d, 'working-year-tax'), investmentTaxRow]
+  // The yearly yield build's U5 (R17): how the interest and dividends are figured, after the surtax row, hand-built the same
+  // way (its line carries the yield table's as-of date). Every household: the run charges the yield wherever it holds
+  // taxable money, and money the run itself builds is estimated. No door: an account's forms are its drawer's.
+  const yieldRow: SettingsRow = {
+    seat: 'taxable-yield',
+    name: copy.assumptionYieldName,
+    values: [],
+    lines: [slots.assumptionYieldLine(isoDateWords(YIELD_TABLE_AS_OF))],
+  }
+  const tax: SettingsRow[] = [stateRow, disclosureRow(d, 'conversion-tax'), disclosureRow(d, 'working-year-tax'), investmentTaxRow, yieldRow]
   // The heirs' bracket ranks only the leave-more goal's strategies, and Tax Strategies ranks nothing on the date route
   // (its working-route words): anywhere else a row would be a hollow door. Unchosen, the line says the figure is the
   // tool's starting one (Tax Strategies' own words beside its picker).

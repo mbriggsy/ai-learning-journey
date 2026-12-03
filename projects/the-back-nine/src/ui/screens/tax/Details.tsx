@@ -11,6 +11,8 @@ import { copy } from '../../copy'
 import { verdictDescribedBy } from '../../disclaimerId'
 import { FutureSelect } from './Comparison'
 import { DETAILS_PICKS, DETAILS_TABLES, type DetailsPick, type DetailsRow, type DetailsTable, type DetailsView, type TaxFuture } from './taxRunsView'
+import type { DrawerTarget } from '../profile/profileView'
+import { YieldEstimateLines } from '../YieldEstimateLines'
 
 export function DetailsPanel({
   view,
@@ -21,6 +23,7 @@ export function DetailsPanel({
   future,
   onFuture,
   caveat,
+  onOpenDoor,
 }: {
   readonly view: DetailsView
   readonly table: DetailsTable
@@ -30,6 +33,8 @@ export function DetailsPanel({
   readonly future: TaxFuture
   readonly onFuture: (f: TaxFuture) => void
   readonly caveat: ReactNode
+  /** The estimate line's "Add them": the account's Profile drawer, opened over this page. */
+  readonly onOpenDoor: (door: DrawerTarget) => void
 }) {
   const headingId = useId()
   const columns: DataTableColumn<DetailsRow>[] =
@@ -78,6 +83,7 @@ export function DetailsPanel({
             </p>
           ))
         : null}
+      {view.kind === 'table' && view.estimate !== undefined ? <YieldEstimateLines flags={view.estimate} onOpen={onOpenDoor} /> : null}
       {caveat}
     </div>
   )

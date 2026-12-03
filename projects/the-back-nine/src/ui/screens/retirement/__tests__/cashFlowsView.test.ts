@@ -246,6 +246,26 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
     }
   })
 
+  // R23 (the yearly yield build's U5, KTD17): the year's yield is income with no money moved, its tax inside Income tax,
+  // on the home sale's taxed-gain pattern. AE5's year: ordinary $3,600, qualified $6,000, distributions $1,200 and
+  // tax-free $1,800; the line counts the taxed $10,800 (tax-free interest is in no tax the column holds).
+  it('the Income drill shows the year’s yield as income counted for tax, on a year that carries one and blank on a year without, with its note', () => {
+    const rows = [distinctRow(0, { taxableYield: { ordinary: 3_600, qualified: 6_000, capitalGainDistributions: 1_200, taxFree: 1_800 } }), distinctRow(1)]
+    const v = cashFlowsView(input({ plan: ready(rows), drill: 'income' }))
+    const t = tableOf(v)
+    expect(leafIds(t.columns).at(-1)).toBe('yield-taxed')
+    expect(leavesOf(t.columns).find((l) => l.id === 'yield-taxed')!.header).toBe(copy.cashFlowsYieldTaxed)
+    expect(t.rows.map((r) => r.cells['yield-taxed']!.value)).toEqual([10_800, null])
+    expect(t.rows[1]!.cells['yield-taxed']!.text).toBe('')
+    expect(v.footnotes).toContain(copy.cashFlowsYieldTaxedNote)
+    // Drill-only: the top level never shows it beside pay, and no money moves for it anywhere.
+    expect(leafIds(tableOf(cashFlowsView(input({ plan: ready(rows) }))).columns)).not.toContain('yield-taxed')
+    // A run with no yield in any year: no line and no note.
+    const none = cashFlowsView(input({ drill: 'income' }))
+    expect(leafIds(tableOf(none).columns)).not.toContain('yield-taxed')
+    expect(none.footnotes).not.toContain(copy.cashFlowsYieldTaxedNote)
+  })
+
   it('the top’s drillable headers are the four groups that hold more than they show; back out, the breadcrumb is one crumb', () => {
     const v = cashFlowsView(input())
     expect(groupsOf(tableOf(v).columns).flatMap((g) => (g.drill !== undefined ? [g.drill] : []))).toEqual(['income', 'distribution', 'expenses', 'saving'])

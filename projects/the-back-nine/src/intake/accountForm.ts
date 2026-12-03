@@ -27,10 +27,16 @@ export interface AccountFormState {
    *  rebuild, so an edit of the balance or the mix keeps them. Read only on the `inherited-ira` kind. */
   inherited: InheritedIraV7 | undefined
   /** A brokerage account's 1099 figures (schema version 12, the yearly yield build's KTD5): carried through every
-   *  rebuild, a balance, mix or ticker edit included, and kept only while the kind is `brokerage`. No drawer asks them
-   *  until the build's U5, so an edit carries the committed account's own figures across. */
+   *  rebuild, a balance, mix or ticker edit included, and kept only while the kind is `brokerage` ({@link takesYieldForm}).
+   *  The account drawer's 1099 section asks them (the build's U5): complete or absent, never partial. */
   yieldForm: YieldFormV12 | undefined
 }
+
+/** Does an account of this kind carry 1099 figures? Only a brokerage account (the one taxable kind, `KIND_TO_BUCKET`;
+ *  the codec refuses the form on any other). ONE home for the form's keep-and-drop (insight 144): `buildAccount` keeps the
+ *  form only while it holds, and the account drawer shows the form's section (and its eight fact stamps) only while it
+ *  holds, so a kind changed away drops the section, its stamps and the saved figures together (KTD5). */
+export const takesYieldForm = (kind: AccountKind | undefined): boolean => kind === 'brokerage'
 
 /** The reason an account could not be built: each arm names the fact in plain text. */
 export type AccountBlock =
@@ -153,7 +159,7 @@ export function buildAccount(
       ...(form.kind === 'inherited-ira' && form.inherited !== undefined ? { inherited: form.inherited } : {}),
       // The 1099 figures ride every edit and leave only with the kind (KTD5): a kind change away from brokerage drops
       // them, as it drops the basis (the codec refuses them on any other kind).
-      ...(form.kind === 'brokerage' && form.yieldForm !== undefined ? { yieldForm: form.yieldForm } : {}),
+      ...(takesYieldForm(form.kind) && form.yieldForm !== undefined ? { yieldForm: form.yieldForm } : {}),
     },
   }
 }

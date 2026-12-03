@@ -15,7 +15,11 @@ import { copy, slots } from '../../../../copy'
 import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
 import type { DrawerTarget } from '../../profileView'
-import { accountFormFromDraft, buildAccountEdit, deleteAccount, ownAccountField, type AccountDrawerForm } from '../accountFields'
+import { yieldTableBonds, yieldTableCash, yieldTableStocks } from '@engine/constants'
+import { encodeScenario, decodeScenario } from '@shared/scenarioCodec'
+import { draftFromScenario } from '../../../../draftFromScenario'
+import { scenarioFromDraft } from '../../../../scenarioFromDraft'
+import { accountFormFromDraft, accountYieldSentence, buildAccountEdit, deleteAccount, ownAccountField, readYieldForm, YIELD_BOXES, yieldBoxLabel, type AccountDrawerForm } from '../accountFields'
 import { saveEdit } from '../drawerSave'
 
 /**
@@ -456,7 +460,7 @@ describe('a brokerage account’s 1099 figures ride every edit (schema version 1
     return builtAccount(buildAccountEdit(d, 0, seed, { ...seed, ...over }), 0)
   }
 
-  it('a balance edit keeps the form (no drawer asks it yet: the edit carries the committed account’s own across)', () => {
+  it('a balance edit keeps the form (the drawer seeds its section from the committed account’s own)', () => {
     expect(edit({ valueToday: 450_000 })).toEqual({ ...typed, valueToday: 450_000 })
   })
 
@@ -478,6 +482,256 @@ describe('a brokerage account’s 1099 figures ride every edit (schema version 1
     expect(account.kind).toBe('roth-ira')
     expect(account).not.toHaveProperty('yieldForm')
     expect(account).not.toHaveProperty('basis')
+  })
+})
+
+/**
+ * THE 1099 FORM IN THE DRAWER (the yearly yield build's U5; R14, KTD5, AE7). The section sits under the mix on a brokerage
+ * account, all or nothing: every box blank is the estimate, every box answered is the form, $0 typed is a real $0, and a
+ * box left blank beside typed ones is refused under that box (insight 059: never read as $0). Text a box cannot read stays
+ * refused in its own words and stops the Save in the drawer frame (insight 180). The figures in AE4's arm are the plan's
+ * own, worked by hand from the forms: (6,000 − 5,000 + 2,000 + 400) ÷ 400,000 = 0.85% ordinary, 5,000 ÷ 400,000 = 1.25%
+ * qualified, 1,000 ÷ 400,000 = 0.25% distributions, 1,500 ÷ 400,000 = 0.375% tax-free: 2.725% in all.
+ */
+describe('the 1099 form in the account drawer (the yearly yield build’s U5)', () => {
+  const Y = at61.startCalendarYear
+  const AE4 = { ordinaryDividends: '6,000', qualifiedDividends: '5,000', capitalGainDistributions: '1,000', interest: '2,000', treasuryInterest: '400', taxFreeInterest: '1,500', decemberBalance: '400,000' } as const
+  const label = (box: (typeof YIELD_BOXES)[number], year = Y - 1) => yieldBoxLabel(box, year)
+  const save = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave }))
+  /** A new brokerage account of $480,000 at 60/35/5, its boxes typed from `boxes` (absent: left blank). */
+  function newAccount(boxes: Partial<Record<(typeof YIELD_BOXES)[number], string>>, start: ScenarioDraft = at61) {
+    const r = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0 }, start)
+    type(within(r.dialog).getByLabelText(copy.accountValueLabel), '480,000')
+    type(within(r.dialog).getByLabelText(copy.classifierStockPct), '60')
+    type(within(r.dialog).getByLabelText(copy.classifierBondPct), '35')
+    type(within(r.dialog).getByLabelText(copy.classifierCashPct), '5')
+    for (const [box, text] of Object.entries(boxes)) type(within(r.dialog).getByLabelText(label(box as (typeof YIELD_BOXES)[number])), text)
+    return r
+  }
+
+  it('every box answered, each non-zero (insight 183: the forms’ year and balance are the base): saved exactly as typed, for the newer tax year by default', () => {
+    const { dialog, model } = newAccount(AE4)
+    save(dialog)
+    expect(model.getSnapshot().draft.enteredAccounts.at(-1)!.yieldForm).toEqual({
+      taxYear: Y - 1,
+      ordinaryDividends: 6_000,
+      qualifiedDividends: 5_000,
+      capitalGainDistributions: 1_000,
+      interest: 2_000,
+      treasuryInterest: 400,
+      taxFreeInterest: 1_500,
+      decemberBalance: 400_000,
+    })
+  })
+
+  it('every box blank: no form (the estimate); a box typed $0 is a real $0 (box 1 and box 3 both $0 save)', () => {
+    let r = newAccount({})
+    save(r.dialog)
+    expect(r.model.getSnapshot().draft.enteredAccounts.at(-1)).not.toHaveProperty('yieldForm')
+    cleanup()
+    r = newAccount({ ...AE4, interest: '0', treasuryInterest: '0' })
+    save(r.dialog)
+    expect(r.model.getSnapshot().draft.enteredAccounts.at(-1)!.yieldForm).toMatchObject({ interest: 0, treasuryInterest: 0 })
+  })
+
+  it('AE7: one box blank (box 3) is refused under that box, naming it, and the store is untouched; typed $0 it saves', () => {
+    const { treasuryInterest: _blank, ...rest } = AE4
+    const { dialog, model } = newAccount(rest)
+    const before = model.getSnapshot().draft
+    save(dialog)
+    expect(model.getSnapshot().draft).toBe(before)
+    const box3 = within(dialog).getByLabelText(label('treasuryInterest'))
+    expect(box3).toHaveAttribute('aria-invalid', 'true')
+    const alert = within(dialog).getByRole('alert')
+    expect(alert).toHaveTextContent(copy.errYieldFormBoxBlank)
+    expect(box3.getAttribute('aria-describedby') ?? '').toContain(alert.id)
+    // Only the blank box is refused: every typed one stands.
+    for (const box of YIELD_BOXES.filter((b) => b !== 'treasuryInterest')) expect.soft(within(dialog).getByLabelText(label(box)), box).not.toHaveAttribute('aria-invalid')
+    type(box3, '0')
+    save(dialog)
+    expect(model.getSnapshot().draft.enteredAccounts.at(-1)!.yieldForm?.treasuryInterest).toBe(0)
+  })
+
+  it('AE7: box 1b above box 1a is refused with its reason, under box 1b', () => {
+    const { dialog, model } = newAccount({ ...AE4, qualifiedDividends: '6,001' })
+    const before = model.getSnapshot().draft
+    save(dialog)
+    expect(model.getSnapshot().draft).toBe(before)
+    expect(within(dialog).getByLabelText(label('qualifiedDividends'))).toHaveAttribute('aria-invalid', 'true')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(copy.errYieldFormQualifiedOverTotal)
+  })
+
+  it('a December balance of $0 is refused (every rate divides by it; the codec refuses the same)', () => {
+    const { dialog, model } = newAccount({ ...AE4, decemberBalance: '0' })
+    const before = model.getSnapshot().draft
+    save(dialog)
+    expect(model.getSnapshot().draft).toBe(before)
+    // The floor is the codec's own constant ($1), quoted from it, never typed into the words.
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(slots.errYieldFormBalanceUnder('1'))
+  })
+
+  it('text a box cannot read stays refused in its own words, marked, and the Save writes nothing (never read as blank, insight 059)', () => {
+    // Every other box blank: were the refused text read as blank, the form would be "every box blank" and save as the
+    // estimate under the refusal on screen.
+    const { dialog, model } = newAccount({ interest: '1e3' })
+    const before = model.getSnapshot().draft
+    const box = within(dialog).getByLabelText(label('interest'))
+    expect(box).toHaveAttribute('data-typed-refused')
+    expect(box).toHaveValue('1e3')
+    save(dialog)
+    expect(model.getSnapshot().draft).toBe(before)
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(copy.profileInvalidMoney)
+  })
+
+  it('the pure walk tells blank, $0 and refused apart per box', () => {
+    const boxes = Object.fromEntries(YIELD_BOXES.map((b) => [b, undefined])) as Record<(typeof YIELD_BOXES)[number], number | undefined>
+    expect(readYieldForm({ taxYear: 2025, boxes })).toEqual({ kind: 'blank' })
+    const zero = { ...boxes, decemberBalance: 1, ordinaryDividends: 0, qualifiedDividends: 0, capitalGainDistributions: 0, interest: 0, treasuryInterest: 0, taxFreeInterest: 0 }
+    expect(readYieldForm({ taxYear: 2025, boxes: zero })).toEqual({ kind: 'complete', form: { taxYear: 2025, ...zero } })
+    expect(readYieldForm({ taxYear: 2025, boxes: { ...zero, taxFreeInterest: undefined } })).toEqual({ kind: 'refused', fields: { 'yield.taxFreeInterest': copy.errYieldFormBoxBlank } })
+  })
+
+  it('the tax year offers the two years before the year the balances are entered, the newer first', async () => {
+    const { dialog } = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0 }, at61)
+    expect(within(dialog).getByRole('heading', { name: slots.yieldFormHeading(Y - 1) })).toBeInTheDocument()
+    const user = userEvent.setup()
+    await user.click(within(dialog).getByRole('combobox', { name: copy.yieldFormTaxYearLabel }))
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual([String(Y - 1), String(Y - 2)])
+  })
+
+  it('an aged plan whose balances were entered in a later year takes that later year’s forms, saves, and reloads cleanly', async () => {
+    const entered = Y + 2
+    const { model } = profileStore(at61)
+    render(
+      <DrawerFor
+        target={{ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0 }}
+        model={model}
+        open
+        readOnly={false}
+        onClose={() => {}}
+        onClosed={() => {}}
+        finalFocus={() => null}
+        balancesYear={{ year: entered, enteredNow: true }}
+      />,
+    )
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: slots.yieldFormHeading(entered - 1) })).toBeInTheDocument()
+    const user = userEvent.setup()
+    await user.click(within(dialog).getByRole('combobox', { name: copy.yieldFormTaxYearLabel }))
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual([String(entered - 1), String(entered - 2)])
+    await user.keyboard('{Escape}')
+    type(within(dialog).getByLabelText(copy.accountValueLabel), '480,000')
+    type(within(dialog).getByLabelText(copy.classifierStockPct), '100')
+    for (const [box, text] of Object.entries(AE4)) type(within(dialog).getByLabelText(yieldBoxLabel(box as (typeof YIELD_BOXES)[number], entered - 1)), text)
+    save(dialog)
+    const saved = model.getSnapshot().draft
+    expect(saved.enteredAccounts.at(-1)!.yieldForm?.taxYear).toBe(entered - 1)
+    // Reload: the save gate's scenario through the codec and back to a draft.
+    const ready = scenarioFromDraft(saved)
+    if (!ready.ready) throw new Error(`[test setup] the save gate refused: ${JSON.stringify(ready)}`)
+    const decoded = decodeScenario(encodeScenario(ready.scenario))
+    if (!decoded.ok) throw new Error(`[test setup] the codec refused: ${JSON.stringify(decoded)}`)
+    const hydrated = draftFromScenario(decoded.scenario as typeof ready.scenario)
+    if (!hydrated.ok) throw new Error('[test setup] the draft refused')
+    expect(hydrated.draft.enteredAccounts.at(-1)!.yieldForm).toEqual(saved.enteredAccounts.at(-1)!.yieldForm)
+    // Reopened under the same frame, the saved year is the one shown.
+    expect(accountFormFromDraft(hydrated.draft, { index: hydrated.draft.enteredAccounts.length - 1 }, entered, { year: entered, enteredNow: false }).yieldForm.taxYear).toBe(entered - 1)
+  })
+
+  it('the section shows on a brokerage account only; a kind changed away hides it (its stamps with it) and drops the saved form', async () => {
+    const form = { taxYear: Y - 1, ordinaryDividends: 6_000, qualifiedDividends: 5_000, capitalGainDistributions: 1_000, interest: 2_000, treasuryInterest: 400, taxFreeInterest: 1_500, decemberBalance: 400_000 }
+    const typed: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'acct-typed', ownerIndex: 0, kind: 'brokerage', valueToday: 480_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 35, cashPct: 5 }, yieldForm: form }] }
+    for (const kind of ['roth-ira', '401k', 'hsa'] as const) {
+      cleanup()
+      const { dialog } = renderDrawer({ kind: 'new-account', accountKind: kind, ownerIndex: 0 }, at61)
+      expect(dialog.querySelector('[data-profile-section="yield-form"]'), kind).toBeNull()
+    }
+    cleanup()
+    const { dialog, model } = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, typed)
+    expect(dialog.querySelectorAll('[data-fact^="yieldForm."]')).toHaveLength(8)
+    expect(within(dialog).getByLabelText(label('interest'))).toHaveValue('2,000')
+    const user = userEvent.setup()
+    await user.click(within(dialog).getByRole('combobox', { name: copy.profileKindLabel }))
+    await user.click(await screen.findByRole('option', { name: copy.kindRothIra }))
+    expect(dialog.querySelector('[data-profile-section="yield-form"]')).toBeNull()
+    expect(dialog.querySelectorAll('[data-fact^="yieldForm."]')).toHaveLength(0)
+    save(dialog)
+    const account = model.getSnapshot().draft.enteredAccounts[0]!
+    expect(account.kind).toBe('roth-ira')
+    expect(account).not.toHaveProperty('yieldForm')
+  })
+
+  it('a balance typed in the drawer keeps the form; every box cleared clears it (the estimate again)', () => {
+    const form = { taxYear: Y - 1, ordinaryDividends: 6_000, qualifiedDividends: 5_000, capitalGainDistributions: 1_000, interest: 2_000, treasuryInterest: 400, taxFreeInterest: 1_500, decemberBalance: 400_000 }
+    const typed: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'acct-typed', ownerIndex: 0, kind: 'brokerage', valueToday: 480_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 35, cashPct: 5 }, yieldForm: form }] }
+    let r = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, typed)
+    type(within(r.dialog).getByLabelText(copy.accountValueLabel), '500,000')
+    save(r.dialog)
+    expect(r.model.getSnapshot().draft.enteredAccounts[0]).toMatchObject({ valueToday: 500_000, yieldForm: form })
+    cleanup()
+    r = renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, typed)
+    for (const box of YIELD_BOXES) type(within(r.dialog).getByLabelText(label(box)), '')
+    save(r.dialog)
+    expect(r.model.getSnapshot().draft.enteredAccounts[0]).not.toHaveProperty('yieldForm')
+  })
+
+  it('Savings’ deposits facet shows no form and its Save keeps the saved one', () => {
+    const form = { taxYear: Y - 1, ordinaryDividends: 6_000, qualifiedDividends: 5_000, capitalGainDistributions: 1_000, interest: 2_000, treasuryInterest: 400, taxFreeInterest: 1_500, decemberBalance: 400_000 }
+    const typed: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'acct-typed', ownerIndex: 0, kind: 'brokerage', valueToday: 480_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 35, cashPct: 5 }, yieldForm: form }] }
+    const { dialog, model } = renderDrawer({ kind: 'account', index: 0, facet: 'deposits' }, typed)
+    expect(dialog.querySelector('[data-profile-section="yield-form"]')).toBeNull()
+    type(within(dialog).getByLabelText(copy.accountContributionLabel), '12,000')
+    save(dialog)
+    expect(model.getSnapshot().draft.enteredAccounts[0]).toMatchObject({ annualContribution: 12_000, yieldForm: form })
+  })
+})
+
+/**
+ * THE DOLLAR SENTENCE (R14): what the account would pay in a year at today's balance, from the run's one producer. The
+ * estimate's expected figure is worked here by AE6's formula from the shipped table's own rows (Σ share × sleeve yield;
+ * no tax-free interest), never by calling the producer; the typed one from AE4's rates by hand (2.725%).
+ */
+describe('the drawer’s dollar sentence', () => {
+  const sentenceOf = () => document.querySelector('[data-account-yield-sentence]')?.textContent ?? null
+  const hundreds = (v: number) => formatMoney(Math.round(v / 100) * 100)
+
+  it('on the estimate: the household’s own mix over the dated table, at today’s balance', () => {
+    const r = renderDrawer({ kind: 'new-account', accountKind: 'brokerage', ownerIndex: 0 }, at61)
+    expect(sentenceOf(), 'no balance yet: nothing to say').toBeNull()
+    type(within(r.dialog).getByLabelText(copy.accountValueLabel), '900,000')
+    expect(sentenceOf(), 'no mix yet: never an all-bond figure').toBeNull()
+    type(within(r.dialog).getByLabelText(copy.classifierStockPct), '60')
+    type(within(r.dialog).getByLabelText(copy.classifierBondPct), '35')
+    type(within(r.dialog).getByLabelText(copy.classifierCashPct), '5')
+    const rate = 0.6 * yieldTableStocks.value.yield + 0.35 * yieldTableBonds.value.yield + 0.05 * yieldTableCash.value.yield
+    expect(sentenceOf()).toBe(slots.accountYieldEstimate(hundreds(900_000 * rate)))
+    // The shipped table (2026-12-01) puts it near R22's measured $20,724 for this mix (a sanity bound, not the pin).
+    expect(900_000 * rate).toBeGreaterThan(15_000)
+    expect(900_000 * rate).toBeLessThan(30_000)
+  })
+
+  it('on the household’s own forms: the form’s year and its rates, at today’s balance (AE4: 2.725% × $480,000 = $13,080)', () => {
+    const form = { taxYear: 2025, ordinaryDividends: 6_000, qualifiedDividends: 5_000, capitalGainDistributions: 1_000, interest: 2_000, treasuryInterest: 400, taxFreeInterest: 1_500, decemberBalance: 400_000 }
+    const typed: ScenarioDraft = { ...at61, enteredAccounts: [{ id: 'acct-typed', ownerIndex: 0, kind: 'brokerage', valueToday: 480_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 35, cashPct: 5 }, yieldForm: form }] }
+    renderDrawer({ kind: 'account', index: 0, facet: 'holdings' }, typed)
+    expect(sentenceOf()).toBe(slots.accountYieldTyped(2025, '13,100'))
+  })
+
+  it('a form partly typed says nothing until it is whole; a small account’s yield reads in whole dollars, and one that rounds to $0 says nothing (never "$0")', () => {
+    const seed = accountFormFromDraft(at61, { kind: 'brokerage', ownerIndex: 0 })
+    const form: AccountDrawerForm = { ...seed, valueToday: 480_000, legs: { stock: '60', bond: '40', cash: '0' }, yieldForm: { ...seed.yieldForm, boxes: { ...seed.yieldForm.boxes, interest: 2_000 } } }
+    expect(accountYieldSentence(at61, 'new', seed, form)).toBeNull()
+    const small: AccountDrawerForm = { ...seed, valueToday: 1_000, legs: { stock: '100', bond: '', cash: '' } }
+    expect(accountYieldSentence(at61, 'new', seed, small)).toBe(slots.accountYieldEstimate(formatMoney(Math.round(1_000 * yieldTableStocks.value.yield))))
+    // $40 of stocks pays well under 50¢ a year (40 × the stock sleeve's yield): no sentence at all.
+    expect(40 * yieldTableStocks.value.yield, '[test setup] rounds to $0').toBeLessThan(0.5)
+    expect(accountYieldSentence(at61, 'new', seed, { ...small, valueToday: 40 })).toBeNull()
+  })
+
+  it('not on any other kind', () => {
+    renderDrawer({ kind: 'new-account', accountKind: 'roth-ira', ownerIndex: 0 }, at61)
+    type(screen.getByLabelText(copy.accountValueLabel), '100,000')
+    expect(sentenceOf()).toBeNull()
   })
 })
 

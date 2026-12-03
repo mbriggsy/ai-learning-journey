@@ -308,6 +308,40 @@ describe('the surtax on investment income (the surtax build’s U5, KTD11)', () 
   })
 })
 
+describe('interest and dividends (the yearly yield build’s U5, R17)', () => {
+  it('every household’s Tax Assumptions tab carries the row right after the surtax row, with no door', () => {
+    for (const d of [RETIRED, LEAVE_MORE, SAVED, STALE]) {
+      const seats = rowsOf(d).tax.map((r) => r.seat)
+      expect(seats.indexOf('taxable-yield'), 'right after the surtax row').toBe(seats.indexOf('investment-income-tax') + 1)
+      expect(row(d, 'taxable-yield').door).toBeUndefined()
+    }
+  })
+
+  it('its words name the yield table’s own date (as of 2026-12-01, typed here by hand so a moved table reds) and say the rates and the mix are held', () => {
+    const r = row(RETIRED, 'taxable-yield')
+    expect(r.name).toBe(copy.assumptionYieldName)
+    expect(r.values).toEqual([])
+    expect(r.lines).toEqual([slots.assumptionYieldLine('December 1, 2026')])
+    expect(r.lines[0]).toContain('using published yields from December 1, 2026.')
+    expect(r.lines[0]).toContain('It holds those rates, and your mix, where they are today for the whole plan.')
+  })
+
+  it('the surtax row’s list names the yield after a taxable account’s sold gains', () => {
+    expect(row(RETIRED, 'investment-income-tax').lines[0]).toContain(
+      'Investment income here means gains on what’s sold from a taxable account, the interest and dividends your brokerage accounts pay each year, the taxed part of a home sale’s gain,',
+    )
+  })
+
+  it('the working-year row names the yield in what savings can still create, in both arms (with W and without)', () => {
+    const { workingYearCost: _w, ...noW } = SAVED
+    const item = 'like a Roth conversion, a required withdrawal, the interest and dividends a brokerage account pays, or money taken out for Medicare costs.'
+    expect(row(SAVED, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearCheckValue)
+    expect(row(noW as ScenarioDraft, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearTaxValue)
+    expect(copy.assumptionWorkingYearCheckValue).toContain(item)
+    expect(copy.assumptionWorkingYearTaxValue).toContain(item)
+  })
+})
+
 describe('how a home sale counts (gap 5’s U11, R14)', () => {
   const HOMESALE = DEV_SEEDS.homesale
   const sale = HOMESALE.oneTimeInflows![0]!

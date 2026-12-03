@@ -18,6 +18,7 @@ import {
   showMedicarePricedNote,
   quotableYears,
   stateConversionMarginal,
+  withYieldEstimate,
 } from '../healthSheetChrome'
 import { copy, slots } from '../copy'
 import {
@@ -28,6 +29,8 @@ import {
 import { acaEnhancedSubsidyStatus } from '@engine/constants/health'
 import { solverAcaFreshnessWindowDays } from '@engine/constants/solver'
 import type { HealthReadout, HealthReadoutYear, MedicareExtrasEntryV3 } from '@shared/model'
+import { DEV_SEEDS } from '../devSeeds'
+import { yieldEstimateFlags } from '../yieldEstimateFlag'
 
 /** The injected clock, expressed RELATIVE to the live record rather than as a literal date —
  *  a re-verify moves `verifiedOn` roughly monthly and must never churn this file (nor tempt
@@ -1130,5 +1133,50 @@ describe('composeMedicareExtrasTypicalNote — the hero on-typical appendix (F5,
 describe('the held-flat sentence (F5)', () => {
   it('the words are HIS, lifted from the verdict tail — the two homes can never diverge (drift-pin)', () => {
     expect(copy.verdictResidualTail).toBe(`. ${copy.medicareExtrasSheetHeldFlat}`)
+  })
+})
+
+/**
+ * THE ESTIMATE LINE (the yearly yield build's KTD11, AE15): the marketplace fact in both its arms (the room under the
+ * cliff, the over-cliff reading) and the Medicare step card carry it where an entered brokerage account rests on the
+ * estimated yield; no other fact does, and none carries it where every such account is typed or there is none.
+ */
+describe('the estimate line on the readouts that measure the room to a line (KTD11, AE15)', () => {
+  const health = DEV_SEEDS.health
+  const flags = yieldEstimateFlags(health, false)
+  const typed = {
+    ...health,
+    enteredAccounts: health.enteredAccounts.map((a) =>
+      a.kind === 'brokerage'
+        ? { ...a, yieldForm: { taxYear: 2025, ordinaryDividends: 6_000, qualifiedDividends: 5_000, capitalGainDistributions: 1_000, interest: 2_000, treasuryInterest: 0, taxFreeInterest: 0, decemberBalance: 400_000 } }
+        : a,
+    ),
+  }
+  const room: HealthReadout = { byYear: [year({ acaPricedFraction: 1, acaNetPremiumP50: 12_000, acaMagiP50: 66_600, irmaaMagiP50: 60_000, overCliffFraction: 0.31 })] }
+  const over: HealthReadout = { byYear: [year({ acaPricedFraction: 1, acaNetPremiumP50: 20_000, acaMagiP50: 90_000, irmaaMagiP50: 85_000, overCliffFraction: 0.62 })] }
+  const step: HealthReadout = { byYear: [year({ yearsFromNow: 1, medicareBaseP50: 4_900, medicareEnrolledP50: 2, irmaaMagiP50: 150_000 })] }
+
+  it('[non-vacuity] the health seed’s brokerage account rests on the estimate, and the three fixtures draw their facts', () => {
+    expect(flags.length).toBe(1)
+    expect(factOf(composeHealthSheet(room, draft(), FRESH, undefined), 'discount')?.figure).toBeDefined()
+    expect(factOf(composeHealthSheet(over, draft(), FRESH, undefined), 'discount')?.figure).toBeUndefined()
+    expect(factOf(composeHealthSheet(step, draft({ ages: [66, 66] }), FRESH, undefined), 'step')).toBeDefined()
+  })
+
+  it('the room arm, the over-cliff arm and the step card each carry the line; every other fact and the status line are unchanged', () => {
+    for (const [readout, ages, id] of [[room, [60, 60], 'discount'], [over, [60, 60], 'discount'], [step, [66, 66], 'step']] as const) {
+      const sheet = composeHealthSheet(readout, draft({ ages }), FRESH, undefined)
+      const flagged = withYieldEstimate(sheet, flags)
+      expect(factOf(flagged, id)).toEqual({ ...factOf(sheet, id), estimate: flags })
+      expect(flagged.statusLine).toBe(sheet.statusLine)
+      for (const f of flagged.facts.filter((x) => x.id !== id)) expect(f, f.id).toEqual(factOf(sheet, f.id))
+    }
+  })
+
+  it('a household whose every brokerage account is typed, or that has none, gets no line', () => {
+    expect(yieldEstimateFlags(typed, false)).toEqual([])
+    expect(yieldEstimateFlags({ ...health, enteredAccounts: health.enteredAccounts.filter((a) => a.kind !== 'brokerage') }, false)).toEqual([])
+    const sheet = composeHealthSheet(room, draft(), FRESH, undefined)
+    expect(withYieldEstimate(sheet, [])).toBe(sheet)
   })
 })

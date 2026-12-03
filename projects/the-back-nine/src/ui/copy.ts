@@ -267,11 +267,17 @@ export const copy = {
   // investment income. FORWARD-phrased: answered BEFORE the other-income loop, so a modeled stream
   // is "counted separately later," never "below"/"entered." The disclosure satisfies conservative-
   // or-disclose for the steady-pay simplification (a bonus/RSU spike right before Medicare).
+  // The yearly yield build's U5 (R16): the tool now counts what the entered accounts pay (a brokerage account's yield, in
+  // every year), so the question narrows to money outside them, or a household that typed its brokerage dividends here
+  // would be charged twice (`tablewidest` was, KTD14). The intro's second sentence, the label and the card's title
+  // (`slots.profileWorkInvestOf`) narrow with it. On the first-run stepper this card comes BEFORE Savings and Net Worth,
+  // so the words never lean on accounts "already entered": they say to leave a brokerage account's payouts out and enter
+  // the account instead (U5's review). PILOT-DRAFTED, shipped flagged.
   workIncomeIntro:
-    'While you’re still working, Medicare looks at your pay plus any investment income. We’ll use the pay you entered earlier — just add any investment income on top.',
-  workInvestmentLabel: 'Investment income on top',
+    'While you’re still working, Medicare looks at your pay plus any investment income. We’ll use the pay you entered earlier and count what the accounts you enter here pay; just add investment income from anywhere else.',
+  workInvestmentLabel: 'Other investment income on top',
   workInvestmentHelp:
-    'Interest, dividends, or other investment income, on top of your pay. Enter 0 if you have none. A pension, rental, annuity, or alimony is counted separately later, so leave those out.',
+    'Interest and dividends from money you don’t enter as an account in this tool, such as a bank account or CDs, on top of your pay. Leave out what a brokerage account pays: enter the account under Net Worth and the tool counts it. Enter 0 if you have none. A pension, rental, annuity, or alimony is counted separately later, so leave those out.',
   workIncomeDisclosure:
     'We use the steady pay you entered; if your income runs unusually high in the years right before Medicare, your real costs could be a little higher than shown.',
   qIrmaaSeedHeading: 'Your last two tax returns',
@@ -312,6 +318,23 @@ export const copy = {
   accountContributionLabel: 'Going in each year',
   accountMatchLabel: 'Employer match each year',
   accountHsaEmployerLabel: 'Employer contribution each year',
+  // --- A brokerage account's 1099 figures (the yearly yield build's U5, R14; KTD5): the account drawer's optional form,
+  // all or nothing. The heading, the balance's label and the dollar sentence carry slots (`slots.yieldForm*`,
+  // `slots.accountYield*`). PILOT-DRAFTED, shipped flagged for Briggsy's read. ---
+  yieldFormTaxYearLabel: 'Tax year of these forms',
+  yieldFormOrdinaryLabel: 'Total ordinary dividends (1099-DIV, box 1a)',
+  yieldFormQualifiedLabel: 'Qualified dividends (1099-DIV, box 1b)',
+  yieldFormCapitalGainsLabel: 'Total capital gain distributions (1099-DIV, box 2a)',
+  yieldFormInterestLabel: 'Interest income (1099-INT, box 1)',
+  yieldFormTreasuryLabel: 'Interest on U.S. Savings Bonds and Treasury obligations (1099-INT, box 3)',
+  yieldFormTaxFreeLabel: 'Tax-exempt interest (1099-INT box 8, plus 1099-DIV box 12)',
+  yieldFormHelp: 'Fill in every box, typing 0 where your form shows none, or leave them all blank to use the estimate.',
+  // Save's refusals on the form: 1b above 1a (the plan's words) and a box left blank beside typed ones (insight 059: a
+  // blank is never read as $0); a December balance under the floor is `slots.errYieldFormBalanceUnder`.
+  errYieldFormQualifiedOverTotal: 'Qualified dividends are part of total ordinary dividends, so box 1b can’t be more than box 1a.',
+  errYieldFormBoxBlank: 'Still need this box: type 0 if your form shows none, or leave every box blank to use the estimate.',
+  // The estimate line's link on the marketplace and Medicare readouts (KTD11): it opens that account's drawer at the form.
+  yieldEstimateAdd: 'Add them',
   // --- the allocation entry (exact stock/bond/cash %; never a silent default blend) ---
   classifierLegend: 'How is it invested?',
   classifierStockPct: 'Stocks %',
@@ -636,7 +659,9 @@ export const copy = {
   workingLedgerHeldBackNoteRest: 'The rest raises the benefit later, starting after full retirement age.',
   workingLedgerMedicare: 'Medicare Part B',
   workingLedgerMedicareExtras: 'Part D, Medigap or Medicare Advantage',
-  workingLedgerSavingsTax: 'Plus any income tax on what savings pays out, which the answer counts too.',
+  // "or earns" (the yearly yield build's U5): a brokerage account's reinvested yield is taxed every year, earned, never
+  // paid out.
+  workingLedgerSavingsTax: 'Plus any income tax on what savings pays out or earns, which the answer counts too.',
   workingLedgerLaterHeading: 'In later working years',
   // A later year in the full-retirement-age year (KTD11's stopgap, K10): its bottom line reads the
   // most that year can hold back.
@@ -1683,7 +1708,8 @@ export const copy = {
   // NO all-years yield sentence (2026-10-21): the one he chose after the first walk read to the second
   // walk as a tax rule ("dividends aren't taxed until withdrawn" — false in real life), and a row
   // explaining the shortcut instead was, in his words, "another example of we are way off course". The
-  // gap stays the register's *The taxable account's yield never reaches a year's tax base…*.
+  // yearly yield build closed that gap (U4 charges the yield every year); its U5 names the yield in both arms' lists of
+  // what savings can still create, and Tax Assumptions' "Interest and dividends" row says how it is figured.
   // BANNED in every string this row renders (the Hawk's narrowed ban, pinned by
   // `workingYearTaxDisclosure.test.ts`): "conservative", "worst case", "only later" — the floor's own
   // simplifications are regime-conditional (KTD4). `assumption*` ⇒ hedge- and verdict-exempt chrome;
@@ -1691,7 +1717,7 @@ export const copy = {
   // stays as written (his, flagged in `docs/council-log.md` 2026-10-20).
   assumptionWorkingYearTaxName: 'Tax while either of you is still working',
   assumptionWorkingYearTaxValue:
-    'While either of you is still working, the tool treats your pay as covering your living costs, the tax on your pay and investment income, and what you put into savings each year. It doesn’t check that your pay really covers all of that, so if it falls short, this answer looks better than it really is. Savings can still create taxable income in those years, like a Roth conversion, a required withdrawal, or money taken out for Medicare costs. That income is taxed on top of your pay and investment income, and the tax is paid from savings.',
+    'While either of you is still working, the tool treats your pay as covering your living costs, the tax on your pay and investment income, and what you put into savings each year. It doesn’t check that your pay really covers all of that, so if it falls short, this answer looks better than it really is. Savings can still create taxable income in those years, like a Roth conversion, a required withdrawal, the interest and dividends a brokerage account pays, or money taken out for Medicare costs. That income is taxed on top of your pay and investment income, and the tax is paid from savings.',
   assumptionWorkingYearTaxReadings:
     'Investment income can be taxed like pay or at the lower rate for dividends and gains, and the tool doesn’t know your split. So it figures the tax on that income from savings a few ways and uses whichever comes out highest. Depending on your mix, your real tax could still be higher or lower.',
   assumptionWorkingYearTaxOmissions:
@@ -1700,6 +1726,9 @@ export const copy = {
   // working-year row. Its name carries no figure; its body is `slots.assumptionInvestmentTaxLine`, fed from `niit.value`.
   // PILOT-DRAFTED, shipped flagged (the plan's U5 step 3).
   assumptionInvestmentTaxName: 'Tax on investment income',
+  // The yearly yield build's U5 (R17): the row after it, on how the yield is figured; its body is `slots.assumptionYieldLine`,
+  // fed the yield table's as-of date. PILOT-DRAFTED, shipped flagged.
+  assumptionYieldName: 'Interest and dividends',
   // THE PAY CHECK'S ARM of the same row (U9, R17; `docs/plans/features/working-year-pay-check-build-spec.md`).
   // It renders INSTEAD of `assumptionWorkingYearTaxValue` for a household whose run carries W (the arm is
   // the BUILT run's, `intakeMap.workingYearCostForRun` — insight 132); a household without W keeps the
@@ -1719,7 +1748,7 @@ export const copy = {
   // only through the short year. The words are unchanged at the go-live.
   // The Hawk's narrowed ban binds every one; PILOT-DRAFTED, shipped flagged (KTD19).
   assumptionWorkingYearCheckValue:
-    'While either of you is still working, the tool checks each year’s pay against what you said a working year costs. It adds your pay, any Social Security actually paid, and any other income, then takes out payroll tax, the income tax the tool works out on that income and on your investment income, what you put into savings, and your working-year figure; if a year comes up short, the difference comes out of savings like any other withdrawal. Savings can still create taxable income in those years, like a Roth conversion, a required withdrawal, or money taken out for Medicare costs. That income is taxed on top of your pay and investment income, and the tax is paid from savings.',
+    'While either of you is still working, the tool checks each year’s pay against what you said a working year costs. It adds your pay, any Social Security actually paid, and any other income, then takes out payroll tax, the income tax the tool works out on that income and on your investment income, what you put into savings, and your working-year figure; if a year comes up short, the difference comes out of savings like any other withdrawal. Savings can still create taxable income in those years, like a Roth conversion, a required withdrawal, the interest and dividends a brokerage account pays, or money taken out for Medicare costs. That income is taxed on top of your pay and investment income, and the tax is paid from savings.',
   // Leans better than real (K1–K5).
   assumptionWorkingYearCheckEarlyCharge:
     'A short year covered from a retirement account before age 59½ isn’t charged the 10% early-withdrawal penalty here, so that year looks a little better than it really is.',
@@ -2062,7 +2091,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:1185-1189 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:1186-1190 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —
@@ -2898,11 +2927,13 @@ export const copy = {
   // The pay check's income tax line holds the tax on everything that comes in outside savings, not only pay (the U7
   // review's W1), named by the run's state reading as the money picture names its own tax line ("federal" or "federal
   // and state", `workingLedgerIncomeTaxFederal…`). Where the W step asked the household to ADD its state's tax on pay
-  // to W (unpriced, or PA), a second sentence says where that tax went: W is what a working year's Spending shows.
+  // to W (unpriced, or PA), a second sentence says where that tax went: W is what a working year's Spending shows. Since
+  // the yearly yield build's U4 a working year's yield is taxed in the portfolio's increment (`taxPaid`, AE12), never in
+  // the pay check's line, so the column's second sentence names it (U5's review; the Maps pair below says the same).
   workbenchPayCheckNoteFederal:
-    'In a working year, the pay check’s income tax is the federal income tax on your pay, Social Security, other income and any investment income you entered. The income tax column holds only what drawing on your savings adds, money moved to Roth included.',
+    'In a working year, the pay check’s income tax is the federal income tax on your pay, Social Security, other income and any investment income you entered. The income tax column holds what your savings add: what drawing on them adds, money moved to Roth included, and the tax on what a brokerage account pays.',
   workbenchPayCheckNoteFederalState:
-    'In a working year, the pay check’s income tax is the federal and state income tax on your pay, Social Security, other income and any investment income you entered. The income tax column holds only what drawing on your savings adds, money moved to Roth included.',
+    'In a working year, the pay check’s income tax is the federal and state income tax on your pay, Social Security, other income and any investment income you entered. The income tax column holds what your savings add: what drawing on them adds, money moved to Roth included, and the tax on what a brokerage account pays.',
   workbenchPayCheckStateInW:
     'If your state taxes pay, that tax isn’t in the pay check’s income tax: it belongs in your figure for a working year, which shows under Spending.',
   workbenchPayCheckStatePayInW:
@@ -3046,6 +3077,11 @@ export const copy = {
   cashFlowsHomeSaleTaxed: 'Home sale gain counted for tax',
   cashFlowsHomeSaleTaxedNote:
     'Home sale gain counted for tax is the part of a sale’s gain above what’s left out of tax. It counts as that year’s income, so its tax is inside Income tax, but it isn’t money coming in: the money is what was kept, under Other inflows.',
+  // The year's yield in the Income drill (the yearly yield build's U5, R23; KTD17), on the home sale's pattern above: income
+  // with no money moved, its tax inside Income tax. Tax-free interest is left out of the figure. PILOT-DRAFTED, shipped flagged.
+  cashFlowsYieldTaxed: 'Interest and dividends counted for tax',
+  cashFlowsYieldTaxedNote:
+    'Interest and dividends counted for tax are what your brokerage accounts pay in the year. They count as that year’s income, so their tax is inside Income tax, but the tool doesn’t count them as money coming in: it keeps them in the account, as if reinvested, so they’re already part of its growth. Tax-exempt interest isn’t in this figure.',
   cashFlowsPairedNote: 'Each year shows your plan’s row over the what-if’s, each named. The what-if is the one open on Analysis.',
   /** The steady sentence over a table that isn't your plan alone (a what-if's, or the paired form): the answer pinned
    *  above is your plan's, never this table's run. */
@@ -3089,9 +3125,9 @@ export const copy = {
     'An inheritance, a gift or money kept from a home sale arrives at the end of its year, so none of it pays this year’s bills. It goes into your savings, so the map shows it going out again, kept in taxable.',
   mapsKindsMissing: 'Bank accounts aren’t in these figures yet: the tool doesn’t take them so far.',
   mapsPayCheckNoteFederal:
-    'In a working year, the pay check’s income tax is the federal income tax on your pay, Social Security, other income and any investment income you entered. The Income tax figure holds only what drawing on your savings adds, money moved to Roth included.',
+    'In a working year, the pay check’s income tax is the federal income tax on your pay, Social Security, other income and any investment income you entered. The Income tax figure holds what your savings add: what drawing on them adds, money moved to Roth included, and the tax on what a brokerage account pays.',
   mapsPayCheckNoteFederalState:
-    'In a working year, the pay check’s income tax is the federal and state income tax on your pay, Social Security, other income and any investment income you entered. The Income tax figure holds only what drawing on your savings adds, money moved to Roth included.',
+    'In a working year, the pay check’s income tax is the federal and state income tax on your pay, Social Security, other income and any investment income you entered. The Income tax figure holds what your savings add: what drawing on them adds, money moved to Roth included, and the tax on what a brokerage account pays.',
   mapsUpdating: 'Updating: these figures are from before your latest change.',
   mapsSourcesHeading: 'What each savings source holds',
   // --- A fact's words where a Profile card or Health Care's tray prints it (Act 5, U8's facts page, which RC13b retired;
@@ -5598,10 +5634,35 @@ export const slots = {
     `A home sale’s gain is what it sells for less what you paid. For a main home this tool leaves part of it out of tax: $${joint} while you’re both living and in the first year one of you is on your own, and $${single} after that. The rest is taxed in the sale’s year as a long-term capital gain. Those amounts and what you paid are fixed dollars, so as prices rise they leave out less. For a survivor the law can leave out $${joint} for a sale up to 2 years after a death, and it resets the late spouse’s half of the home to its value at that time; this tool does neither, so a survivor’s taxed gain can read high.`,
   /** Settings → Tax Assumptions' surtax row (the surtax build's U5, KTD11): the rate and the two statute lines read from
    *  `niit.value` by the caller, never typed here (the shape gate's inlined-values list leaves these figures out as too
-   *  common, so nothing else would catch a drift). It never says when dividends or interest are taxed: a sentence like
-   *  that was withdrawn on 2026-10-20/21 when a cold reader took it as a tax rule (the register's yield entry). */
+   *  common, so nothing else would catch a drift). A sentence saying when dividends or interest are taxed was withdrawn on
+   *  2026-10-20/21, when a cold reader took it as a tax rule while the engine charged no yield (the register's yield
+   *  entry); since the yearly yield build's U4 the yield is charged each year, and its U5 names it in the list here, with
+   *  the "Interest and dividends" row below saying how it is figured. */
   assumptionInvestmentTaxLine: (rate: string, joint: string, single: string): string =>
-    `Federal tax includes the ${rate}% tax on investment income once your income for the year passes $${joint} for the two of you together (one line for the couple, not one each), or $${single} once one of you is on your own. That income is everything taxed in the year, before deductions: pay, pensions, the taxed part of Social Security and of money taken from retirement accounts (conversions to a Roth included), investment income, and any other taxed income. The tax is charged on whichever is smaller: your investment income, or how far your income goes past that line. Those two lines are set by law and don’t rise with prices, so in today’s dollars they fall a little each year. Investment income here means gains on what’s sold from a taxable account, the taxed part of a home sale’s gain, rent, the taxed part of an annuity bought with after-tax money, the investment income you enter for a working year, and any income entered as “Other”. The tool doesn’t ask what “Other” income is, so if it isn’t investment income, this tax can read high. Money taken from retirement accounts is never investment income.`,
+    `Federal tax includes the ${rate}% tax on investment income once your income for the year passes $${joint} for the two of you together (one line for the couple, not one each), or $${single} once one of you is on your own. That income is everything taxed in the year, before deductions: pay, pensions, the taxed part of Social Security and of money taken from retirement accounts (conversions to a Roth included), investment income, and any other taxed income. The tax is charged on whichever is smaller: your investment income, or how far your income goes past that line. Those two lines are set by law and don’t rise with prices, so in today’s dollars they fall a little each year. Investment income here means gains on what’s sold from a taxable account, the interest and dividends your brokerage accounts pay each year, the taxed part of a home sale’s gain, rent, the taxed part of an annuity bought with after-tax money, the investment income you enter for a working year, and any income entered as “Other”. The tool doesn’t ask what “Other” income is, so if it isn’t investment income, this tax can read high. Money taken from retirement accounts is never investment income.`,
+  /** Settings → Tax Assumptions' "Interest and dividends" row (the yearly yield build's U5, R17), after the surtax row: how
+   *  the yield is figured and that its rates and the mix are held. `date` is the yield table's as-of date, read from the
+   *  table by the caller, never typed here. PILOT-DRAFTED, shipped flagged. */
+  assumptionYieldLine: (date: string): string =>
+    `Each year the tool counts the interest and dividends your brokerage accounts pay, taxes them that year, and adds them back to the account as if reinvested. Where you’ve added an account’s 1099 forms, it uses those figures; otherwise it estimates them from your overall mix of stocks, bonds and cash, using published yields from ${date}. It holds those rates, and your mix, where they are today for the whole plan. Money the plan itself moves into a brokerage account, such as required withdrawals you don’t spend, is estimated the same way. Tax-exempt interest counts only when you enter it from your forms.`,
+  /** The account drawer's 1099 section (the yearly yield build's U5, R14): its heading and the December balance's label,
+   *  each naming the forms' tax year (a choice of the two before the year the balances are entered). */
+  yieldFormHeading: (year: number): string => `From your ${year} 1099 forms (optional)`,
+  yieldFormBalanceLabel: (year: number): string => `This account’s balance on December 31, ${year}`,
+  /** Save's refusal of a December balance under the floor every rate divides by (`YIELD_FORM_MIN_DECEMBER_BALANCE`, the
+   *  codec's own), the floor pre-formatted bare of "$". */
+  errYieldFormBalanceUnder: (floor: string): string => `Each figure above is read against this balance, so it needs to be at least $${floor}.`,
+  /** The drawer's dollar sentence above the form (R14): the amount is the producer's (`taxableYield.ts`) at today's
+   *  balance, pre-formatted bare of "$". On the estimate, and on the household's own forms. */
+  accountYieldEstimate: (amount: string): string =>
+    `At today’s balance, this account would pay about $${amount} a year in interest and dividends. That’s an estimate from your overall mix of stocks, bonds and cash; adding your year-end tax forms would use this account’s own figures instead.`,
+  accountYieldTyped: (year: number, amount: string): string => `From your ${year} tax forms, this account would pay about $${amount} a year at today’s balance.`,
+  /** The estimate line (KTD11) on the marketplace fact, the Medicare step card and Tax → Details' Medicare note, beside its
+   *  link (`copy.yieldEstimateAdd`): `whose` is the account owner's possessive ("your", "Sam’s"); `holding`, the account's
+   *  balance today, pre-formatted bare of "$", where that owner holds more than one brokerage account (null otherwise), so
+   *  two lines never read alike. */
+  yieldEstimateLine: (whose: string, holding: string | null): string =>
+    `This counts an estimate of what ${whose} brokerage account${holding === null ? '' : ` holding $${holding}`} pays in interest and dividends each year. Adding its year-end tax forms would use the account’s own figures instead.`,
   /** Settings' line for one sale: open, with what it keeps; closed (R17), with no amount. */
   settingsHomeSaleValue: (name: string, year: number, kept: string | null): string =>
     kept === null ? `${name}: a home sale that closed in ${year}` : `${name}: a home sale in ${year}, keeping $${kept}`,
@@ -5858,7 +5919,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2528` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2557` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -7043,7 +7104,7 @@ export const slots = {
     upperFirst(`${possessive} work status isn’t answered yet, and deposits go in only while working. Answer it on Family.`),
   profileSalaryOf: (possessive: string): string => upperFirst(`${possessive} salary`),
   profileSocialSecurityOf: (possessive: string): string => upperFirst(`${possessive} Social Security`),
-  profileWorkInvestOf: (possessive: string): string => upperFirst(`${possessive} investment income while working`),
+  profileWorkInvestOf: (possessive: string): string => upperFirst(`${possessive} other investment income while working`),
   profileNewAccountTitle: (kind: string): string => `New account: ${kind}`,
   profileNewIncomeTitle: (type: string): string => `New income: ${type}`,
   profileMixLine: (stock: number, bond: number, cash: number): string => `Mix: ${stock}% stocks, ${bond}% bonds, ${cash}% cash`,

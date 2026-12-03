@@ -70,7 +70,7 @@ survivor-precision win, and the ACA combined-then-split precedent is a FALSE ana
   council `wf_7eb3303c-7f3`, built `c1ada867` — its blank is no longer one-directional: it
   disables the HSA cap AND the budgetless survivor lean, the most pessimistic reading for an HSA
   household and the less cautious for a budgetless couple without an HSA;
-  `src/shared/model.ts:2428-2437`). Nothing is pre-selected, so the MA plurality actively lands
+  `src/shared/model.ts:2433-2442`). Nothing is pre-selected, so the MA plurality actively lands
   on $0. An AFFIRMED $0 is honest; a SILENT $0 is the sin.
 
 ## F2 — anchor + provenance
@@ -90,7 +90,7 @@ survivor-precision win, and the ACA combined-then-split precedent is a FALSE ana
   adopted the old figure. No official national Medigap average exists to pin to; the constant's
   `pinTo` says so explicitly rather than naming a source that isn't published.
 - **Per-person explicit persisted provenance stamp.** `MedicareExtrasEntryV3`
-  (`src/shared/model.ts:3155`) discriminates on `kind` — `'none' | 'entered' | 'typical' |
+  (`src/shared/model.ts:3160`) discriminates on `kind` — `'none' | 'entered' | 'typical' |
   'unanswered'` — with `adoptionVintage` recording the era adopted, keyed to the SAVED era and
   never re-derived from `value == current-typical` (the `src/shared/appDefaults.ts:8-15`
   saved-era inversion trap). `'unanswered'` is the honest persisted hole: it funds the typical
@@ -107,10 +107,10 @@ survivor-precision win, and the ACA combined-then-split precedent is a FALSE ana
   SLOT, never a digit in the string. Refine path = the assumption-panel
   seat + the U13 re-entry walk.
 - **R7 via a TOP-LEVEL draft key.** `medicareExtrasByPerson` sits at the top level of
-  `ScenarioDraft` by deliberate design (`src/ui/assumptionRegistry.ts:88`) — a nested `health.*`
-  sub-field would dodge the compile gate (the assumptionRegistry.ts:85 landmine) — and is
+  `ScenarioDraft` by deliberate design (`src/ui/assumptionRegistry.ts:89`) — a nested `health.*`
+  sub-field would dodge the compile gate (the assumptionRegistry.ts:86 landmine) — and is
   registered `{ kind: 'row-editable', seats: ['medicare-extras'] }` at
-  `src/ui/assumptionRegistry.ts:162`. The panel seat (`src/intake/AssumptionPanel.tsx` (lines 1140–1156 at `87e3c8070`; deleted by Act 6 · RC18))
+  `src/ui/assumptionRegistry.ts:163`. The panel seat (`src/intake/AssumptionPanel.tsx` (lines 1140–1156 at `87e3c8070`; deleted by Act 6 · RC18))
   re-hosts the SAME `MedicareExtrasFork` face over the same write shape, `onWrite` adapting to
   the host's commit seam — and passes `standingNote`, which the intake step does not: when the
   fork is UNANSWERED the panel shows the read-only line naming the typical the plan is funding
@@ -200,7 +200,7 @@ survivor-precision win, and the ACA combined-then-split precedent is a FALSE ana
   "premiums" line traces literally true post-flip, the sole latent nit being the rare purchased
   Part A, which is consistently carved out.
 
-## F5 — disclosure routing (HARD LOCK — red-team Attack 1; healthSheetChrome.ts:687-697 + answerNotes.ts:126-131)
+## F5 — disclosure routing (HARD LOCK — red-team Attack 1; healthSheetChrome.ts:705-715 + answerNotes.ts:126-131)
 
 - The extras affirmative + per-person adopted-typical provenance + the bi-directional disclosure
   needed a **RENDERED HOME for BOTH populations**, because `showMedicarePricedNote`
@@ -210,12 +210,12 @@ survivor-precision win, and the ACA combined-then-split precedent is a FALSE ana
   - **Population A (non-door / all-65+):** the widened `verdictMedicarePriced` affirmation now
     names extra coverage alongside Part B and its surcharge, and an on-typical household gets a
     per-person bi-directional sentence appended INSIDE the residual paragraph via
-    `composeMedicareExtrasTypicalNote` (`src/ui/healthSheetChrome.ts:715`), wired at
+    `composeMedicareExtrasTypicalNote` (`src/ui/healthSheetChrome.ts:733`), wired at
     `src/ui/answerNotes.ts:132-138`. Appended, not a new frame row — the one-frame fit law's tallest
     composite.
   - **Population B (near-65 date route / the Healthcare door):** the door sheet carries its OWN
     legible extras block — never buried in the six-item run-on — from
-    `composeMedicareExtrasLines` (`src/ui/healthSheetChrome.ts:733`) under the
+    `composeMedicareExtrasLines` (`src/ui/healthSheetChrome.ts:751`) under the
     `medicareExtrasSheetLead` heading, built at `src/intake/HealthcareSheet.tsx lines 146-164 at 11349a9de` and seated directly under the Medicare premium card (line 213 at `11349a9de`; after the preview when no card renders, line 249 at `11349a9de` — his 2026-10-16 ruling, built 2026-10-19). The
     per-person fact line carries the provenance as its load-bearing content: whose number, and
     whether it was entered, affirmed, or typical.
@@ -235,8 +235,8 @@ survivor-precision win, and the ACA combined-then-split precedent is a FALSE ana
 
 ## Ship gates (all met at close)
 
-- **Codec.** The persisted per-person entry is range-gated in `src/shared/scenarioCodec.ts:1282-1311`:
-  the `'entered'` dollar runs `needFinite` → `needNonNegativeDollar` (`scenarioCodec.ts:690`,
+- **Codec.** The persisted per-person entry is range-gated in `src/shared/scenarioCodec.ts:1283-1312`:
+  the `'entered'` dollar runs `needFinite` → `needNonNegativeDollar` (`scenarioCodec.ts:691`,
   throws `Corrupt`) — deliberately NOT the siblings' `optFinite` / finite-only
   `checkFiniteArray`, because a negative extras premium inside the funding sum is the insight-046
   optimistic class the engine cannot backstop. Both biconditionals are enforced in both

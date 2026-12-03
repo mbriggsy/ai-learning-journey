@@ -954,6 +954,15 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     homeSaleFlagTax: slots.homeSaleFlagTax(2028),
     settingsOneTimeSaleLine: slots.settingsOneTimeSaleLine('500,000', '250,000'),
     assumptionInvestmentTaxLine: slots.assumptionInvestmentTaxLine('3.8', '250,000', '200,000'),
+    // The yearly yield build's U5: Settings' "Interest and dividends" row (fed the table's as-of date), the account drawer's
+    // 1099 section and its dollar sentence, and the estimate line on the marketplace and Medicare readouts.
+    assumptionYieldLine: slots.assumptionYieldLine('December 1, 2026'),
+    yieldFormHeading: slots.yieldFormHeading(2025),
+    yieldFormBalanceLabel: slots.yieldFormBalanceLabel(2025),
+    accountYieldEstimate: slots.accountYieldEstimate('20,400'),
+    accountYieldTyped: slots.accountYieldTyped(2025, '12,600'),
+    yieldEstimateLine: slots.yieldEstimateLine('Sam’s', '300,000'),
+    errYieldFormBalanceUnder: slots.errYieldFormBalanceUnder('1'),
     settingsHomeSaleValue: slots.settingsHomeSaleValue('Selling the house', 2030, '450,000'),
     // P3·U12 — the AssumptionPanel's market disclosure figures (read from productionMarket
     // at render; the % strings arrive pre-formatted — the templates stay numeral-free).
@@ -1731,6 +1740,26 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(investHelp, 'still excludes the modeled streams').toMatch(/pension|rental|annuity|alimony/i)
     // (f) the steady-pay simplification is DISCLOSED (conservative-or-disclose)
     expect(disclosure, 'discloses the steady-pay simplification').toMatch(/higher|steady pay/i)
+  })
+
+  // --- R16 (the yearly yield build's U5): the tool counts what the entered accounts pay, so the working-year question asks
+  //     only for money outside them, on every face it has (the intro, the label, the help, the card's and drawer's title);
+  //     left asking for "any investment income", a household that typed its brokerage dividends would be charged twice. ---
+  it('the working-year investment question asks only for money outside the entered accounts (R16), on every face', () => {
+    // On the first-run stepper this card comes before Savings and Net Worth: the words never lean on accounts "already
+    // entered", and they send a brokerage account's payouts to its own entry (U5's review).
+    expect(copy.workInvestmentHelp).toBe(
+      'Interest and dividends from money you don’t enter as an account in this tool, such as a bank account or CDs, on top of your pay. Leave out what a brokerage account pays: enter the account under Net Worth and the tool counts it. Enter 0 if you have none. A pension, rental, annuity, or alimony is counted separately later, so leave those out.',
+    )
+    expect(copy.workIncomeIntro).toBe(
+      'While you’re still working, Medicare looks at your pay plus any investment income. We’ll use the pay you entered earlier and count what the accounts you enter here pay; just add investment income from anywhere else.',
+    )
+    for (const v of [copy.workInvestmentHelp, copy.workIncomeIntro]) expect(v).not.toMatch(/accounts you’ve entered|your entered accounts/)
+    expect(copy.workIncomeIntro).not.toMatch(/just add any investment income on top/)
+    expect(copy.workInvestmentLabel).toBe('Other investment income on top')
+    expect(slots.profileWorkInvestOf('Alex’s')).toBe('Alex’s other investment income while working')
+    // The money picture's line says savings' tax is on what it pays out OR earns (a reinvested yield is earned).
+    expect(copy.workingLedgerSavingsTax).toBe('Plus any income tax on what savings pays out or earns, which the answer counts too.')
   })
 
   // --- the ADVERSARIAL COVERAGE CORPUS: the threat CLASS, not the lexicon tokens (burned/070) ---
@@ -2816,7 +2845,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   // 2026-09-08 — THE rec* SCOPE CANARY. copyGuard's scopes are prefix ALLOWLISTS, so a NEW `rec*` key
   // lands in NEITHER scope silently — the hole that left the RecommendationViz aria sentence outside
   // require-hedge until it was renamed `recDeltaVizAria`. `/^rec(?!over)/` is the net: a bare `/^rec/`
-  // would sweep the 16 `recovery*`/`recover*` intake keys (copy.ts:983-996, :1045-1062), which are correctly
+  // would sweep the 16 `recovery*`/`recover*` intake keys (copy.ts:1008-1021, :1070-1087), which are correctly
   // unscoped. The two allowlists are SPLIT because the surfaces differ: an unscoped FLAT key rides only
   // the three universal gates (the `entries` loops at the top of this file — superlative and free-numeral
   // are verdict-scoped); an unscoped SLOT rides the four voice gates (survival-claim included) + catastrophe (the SLOT_RENDER loop

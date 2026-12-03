@@ -18,6 +18,7 @@ import type { TableMeta } from '../../../workbench/tableRun'
 import type { TimeAxis } from '../../../displaySettings'
 import { healthPartOptions } from '@viz/charts/healthPartsOptions'
 import { cliffRuns, healthCareView, healthTrayView, HEALTH_PARTS, lifetimeMedians, type HealthChartsView } from '../healthCareView'
+import { yieldEstimateFlags } from '../../../yieldEstimateFlag'
 
 const FRESH = epochDayFromIsoDate(acaEnhancedSubsidyStatus.value.verifiedOn) + 1
 const draft = DEV_SEEDS.health // Alex 61, Sam 59, retired, a marketplace quote pair
@@ -60,8 +61,20 @@ const taxAware = {
   lifetimeMedicareCostReal: [300_000, 200_000, 100_000],
 } as unknown as TaxAwareDistribution
 
+/** The retired route's input with every default, for a test that sets one field of its own. */
+const retiredInput = () => ({
+  estimate: [],
+  answer: { kind: 'headline' as const, draft, readout, taxAware, depletionYears: [-1, -1, -1] },
+  steady: { kind: 'loading' as const },
+  todayEpochDay: FRESH,
+  sincePlanBuilt: 0,
+  refiguring: false,
+  timeAxis: 'ages' as const,
+})
+
 const retired = (over: { readout?: HealthReadout; taxAware?: TaxAwareDistribution; depletionYears?: readonly number[]; refiguring?: boolean; draft?: typeof draft; timeAxis?: TimeAxis } = {}) =>
   healthCareView({
+    estimate: [],
     answer: { kind: 'headline', draft: over.draft ?? draft, readout: 'readout' in over ? over.readout : readout, taxAware: over.taxAware ?? taxAware, depletionYears: over.depletionYears ?? [-1, -1, -1] },
     steady: { kind: 'loading' },
     todayEpochDay: FRESH,
@@ -175,6 +188,17 @@ describe('the words come from the sheet’s composers', () => {
     expect(irmaa.lines).toEqual([copy.healthIrmaaStopgap])
   })
 
+  it('the estimate line (KTD11) rides the marketplace fact and the step card under their parts, and nothing else', () => {
+    const flags = yieldEstimateFlags(draft, false)
+    expect(flags.length, '[non-vacuity] the health seed’s brokerage account rests on the estimate').toBe(1)
+    const v = charts(healthCareView({ ...retiredInput(), estimate: flags }))
+    const facts = v.notes.flatMap((g) => g.facts)
+    expect(facts.map((f) => f.id), '[non-vacuity] both readouts draw').toEqual(expect.arrayContaining(['discount', 'step']))
+    for (const f of facts) expect(f.estimate, f.id).toEqual(f.id === 'discount' || f.id === 'step' ? flags : undefined)
+    // No flags (every account typed, or none): the facts are the sheet's own.
+    expect(charts(retired()).notes.flatMap((g) => g.facts).every((f) => f.estimate === undefined)).toBe(true)
+  })
+
   it('every sheet fact lands under its part, and the extras block sits directly under the Medicare card', () => {
     const v = charts(retired())
     const sheet = composeHealthSheet(readout, draft, FRESH, pricedStateForRun(draft), 0)
@@ -201,7 +225,7 @@ describe('the words come from the sheet’s composers', () => {
   it('the HSA line rides only where the plan holds an HSA (the old sheet’s own rule)', () => {
     expect(charts(retired()).footnotes).not.toContain(copy.controlHealthHsaNote)
     const withHsa = { ...draft, enteredAccounts: [...draft.enteredAccounts, { id: 'acct-0-hsa', ownerIndex: 0 as const, kind: 'hsa' as const, valueToday: 20_000 }] }
-    const v = healthCareView({ answer: { kind: 'headline', draft: withHsa, readout, taxAware, depletionYears: [-1] }, steady: { kind: 'loading' }, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
+    const v = healthCareView({ estimate: [], answer: { kind: 'headline', draft: withHsa, readout, taxAware, depletionYears: [-1] }, steady: { kind: 'loading' }, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
     expect(charts(v).footnotes).toContain(copy.controlHealthHsaNote)
   })
 
@@ -292,6 +316,7 @@ function working(over: Partial<TableMeta> = {}, timeAxis: TimeAxis = 'ages') {
     row(4, { acaNet: 0, medicare: 6_400, irmaaSurcharge: 0, medicareExtras: 5_800 }),
   ]
   return healthCareView({
+    estimate: [],
     answer: { kind: 'date', draft: DEV_SEEDS.date65 },
     steady: { kind: 'ready', rows, meta: { ...meta, ...over }, updating: false, answerKey: 'k' } as never,
     todayEpochDay: FRESH,
@@ -341,7 +366,7 @@ describe('the working route: the steady market’s own rows', () => {
   })
 
   it('waits for the steady rows, and says so when they fail', () => {
-    const at = (steady: never) => healthCareView({ answer: { kind: 'date', draft: DEV_SEEDS.date65 }, steady, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
+    const at = (steady: never) => healthCareView({ estimate: [], answer: { kind: 'date', draft: DEV_SEEDS.date65 }, steady, todayEpochDay: FRESH, sincePlanBuilt: 0, refiguring: false, timeAxis: 'ages' })
     expect(at({ kind: 'loading' } as never)).toEqual({ kind: 'words', words: copy.healthRowsWaiting })
     expect(at({ kind: 'error' } as never)).toEqual({ kind: 'words', words: copy.healthRowsError })
   })

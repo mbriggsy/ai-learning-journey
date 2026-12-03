@@ -67,7 +67,17 @@ export type DrawerTarget =
    *  drawer would rebuild it as a tax-free gift (`oneTimeTargetOf` routes each item by its kind). */
   | { readonly kind: 'home-sale'; readonly index: number }
   | { readonly kind: 'new-home-sale' }
-  | { readonly kind: 'account'; readonly index: number; readonly facet: Exclude<AccountFacet, 'all'> }
+  /** An account, on the facet its page shows. A door from outside Profile (the yearly yield build's estimate line, KTD11)
+   *  may name the account's stable id, which wins over the index in the live list (the readout read a committed draft; an
+   *  account gone opens no drawer, `drawerHost.ts`'s `liveDoor`), and the section it opens at (`yield-form`: focus lands
+   *  on the 1099 form's heading). */
+  | {
+      readonly kind: 'account'
+      readonly index: number
+      readonly facet: Exclude<AccountFacet, 'all'>
+      readonly accountId?: string
+      readonly section?: 'yield-form'
+    }
   /** A new account; `ownerIndex` names its first owner (the first-run stepper's pre-made card for a working person). */
   | { readonly kind: 'new-account'; readonly accountKind: AccountKind; readonly ownerIndex?: 0 | 1 }
   /** Expenses (RC13b): the spending figure or the budget worksheet, with the survivor's share. */

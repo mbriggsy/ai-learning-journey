@@ -104,6 +104,7 @@ import {
   INHERITED_PACE_KINDS,
   ONE_TIME_INFLOW_KINDS,
   CURRENT_SCHEMA_VERSION,
+  YIELD_FORM_MIN_DECEMBER_BALANCE,
   type OneTimeInflowKind,
   type AnyScenario,
   type Scenario,
@@ -531,8 +532,8 @@ function checkYieldFormV12(v: unknown, path: string): void {
   }
   // At least $1, not merely above $0: every rate divides by it, and a balance of a cent's fraction (1e-300) makes an
   // Infinity rate the engine then refuses on every run, so the plan would open and never figure (U3's review, 2026-12-02).
-  if (!((v.decemberBalance as number) >= 1)) {
-    throw new Corrupt(`${path}.decemberBalance: every rate is a figure over this balance, so it must be at least $1`)
+  if (!((v.decemberBalance as number) >= YIELD_FORM_MIN_DECEMBER_BALANCE)) {
+    throw new Corrupt(`${path}.decemberBalance: every rate is a figure over this balance, so it must be at least $${YIELD_FORM_MIN_DECEMBER_BALANCE}`)
   }
 }
 

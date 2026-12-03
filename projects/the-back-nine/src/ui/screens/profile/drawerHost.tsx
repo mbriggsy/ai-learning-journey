@@ -13,7 +13,8 @@
  * 3's review, X11).
  * Nothing is held from open but what can be re-found (insight 060).
  */
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { EnteredAccount } from '@shared/model'
 import type { MemoryModel } from '@store/memoryModel'
 import type { BalancesYear } from '../../resultSave'
 import { cardIdOf, type DrawerTarget } from './profileView'
@@ -29,7 +30,33 @@ import { WorkingCostDrawer } from './drawers/WorkingCostDrawer'
 import type { DrawerBodyProps } from './drawers/drawerProps'
 import type { DrawerLeaveAsk } from './drawers/ProfileDrawer'
 
-export function DrawerFor({ target, ...props }: DrawerBodyProps & { readonly target: DrawerTarget }) {
+/**
+ * A readout's door as the LIVE plan holds it (U5's review): the readout read a committed draft, and the household may have
+ * moved or deleted the account since. A door that names its account's id opens that account wherever it now sits, and
+ * NOTHING where it is gone (never another account, never a new one); a door with no id keeps its place. Every other door
+ * passes unchanged. The one rule the shell's doors and the drawer host both read.
+ */
+export function liveDoor(target: DrawerTarget, accounts: readonly EnteredAccount[]): DrawerTarget | null {
+  if (target.kind !== 'account' || target.accountId === undefined) return target
+  const index = accounts.findIndex((a) => a.id === target.accountId)
+  return index < 0 ? null : { ...target, index }
+}
+
+/** A door whose account is gone: no drawer, and the host's open state let go at once (`liveDoor`'s null). */
+function NoDrawer({ onClose, onClosed }: Pick<DrawerBodyProps, 'onClose' | 'onClosed'>) {
+  useEffect(() => {
+    onClose(null)
+    onClosed()
+  }, [onClose, onClosed])
+  return null
+}
+
+export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { readonly target: DrawerTarget }) {
+  // An account door is read against the live list here too (the shell's doors already do): an account named by an id
+  // that is gone opens no drawer, never another account. Read once, at open (the host keys each open): a Delete inside
+  // the drawer then closes it through its own exit, never by swapping it out mid-close.
+  const [target] = useState(() => liveDoor(asked, props.model.getSnapshot().draft.enteredAccounts))
+  if (target === null) return <NoDrawer onClose={props.onClose} onClosed={props.onClosed} />
   switch (target.kind) {
     case 'person':
       return <PersonDrawer index={target.index} {...props} />
@@ -54,7 +81,12 @@ export function DrawerFor({ target, ...props }: DrawerBodyProps & { readonly tar
     case 'new-home-sale':
       return <HomeSaleDrawer at="new" {...props} />
     case 'account':
-      return <AccountDrawer at={{ index: target.index, facet: target.facet }} {...props} />
+      return (
+        <AccountDrawer
+          at={{ index: target.index, facet: target.facet, ...(target.section !== undefined ? { section: target.section } : {}) }}
+          {...props}
+        />
+      )
     case 'new-account':
       return <AccountDrawer at={{ kind: target.accountKind, ...(target.ownerIndex !== undefined ? { ownerIndex: target.ownerIndex } : {}) }} {...props} />
     case 'living':

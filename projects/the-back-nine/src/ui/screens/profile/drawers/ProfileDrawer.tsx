@@ -20,7 +20,7 @@
  *    say the drawer's changes are dropped (they are not in the plan until Save).
  *  - DELETE (red, footer left, list records only) asks for a second press before it removes anything.
  *  - FOCUS: the title takes focus on open (it names the drawer and pops no phone keyboard; at 390 px the kit's drawer is a
- *    full-screen sheet); on close focus goes to the card the drawer was opened for (re-found by `data-profile-card`, so a
+ *    full-screen sheet), or a section's heading where the drawer was opened at that section (`initialFocus`); on close focus goes to the card the drawer was opened for (re-found by `data-profile-card`, so a
  *    card the drawer just added takes it), else the page's heading. The card is re-found at close, never held from open
  *    (insight 060's lesson: never bind a node a later render may replace).
  *  - READ-ONLY (a view-only tab, plan 4.0): no Save, no Delete, the fields read-only; Cancel closes.
@@ -68,6 +68,9 @@ export interface ProfileDrawerProps {
   readonly note?: readonly string[]
   /** Save's word where it is not "Save" (the first-run stepper's names drawer: "Start"). */
   readonly saveLabel?: string
+  /** Where focus lands on open in place of the title: a section the drawer was opened AT (the account drawer's 1099 form,
+   *  from a readout's "Add them", the yearly yield build's KTD11). Base UI's default when it returns null. */
+  readonly initialFocus?: () => HTMLElement | null
   readonly children: ReactNode
 }
 
@@ -98,7 +101,7 @@ function Ask({ lines, keep, drop }: { readonly lines: readonly string[]; readonl
   )
 }
 
-export function ProfileDrawer({ open, title, icon, readOnly, isDirty, onSave, onDelete, onClose, onClosed, finalFocus, leaveAsk, errors = [], note = [], saveLabel = copy.profileDrawerSave, children }: ProfileDrawerProps) {
+export function ProfileDrawer({ open, title, icon, readOnly, isDirty, onSave, onDelete, onClose, onClosed, finalFocus, leaveAsk, errors = [], note = [], saveLabel = copy.profileDrawerSave, initialFocus, children }: ProfileDrawerProps) {
   const bodyRef = useRef<HTMLDivElement>(null)
   const [asking, setAsking] = useState(false)
   const [armed, setArmed] = useState(false)
@@ -164,7 +167,7 @@ export function ProfileDrawer({ open, title, icon, readOnly, isDirty, onSave, on
       icon={icon}
       closeLabel={copy.profileDrawerClose}
       cancelLabel={copy.profileDrawerCancel}
-      focusTitle
+      {...(initialFocus !== undefined ? { initialFocus } : { focusTitle: true })}
       finalFocus={finalFocus}
       notice={notice}
       {...(readOnly

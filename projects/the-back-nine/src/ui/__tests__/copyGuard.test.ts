@@ -956,12 +956,38 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     assumptionInvestmentTaxLine: slots.assumptionInvestmentTaxLine('3.8', '250,000', '200,000'),
     // The yearly yield build's U5: Settings' "Interest and dividends" row (fed the table's as-of date), the account drawer's
     // 1099 section and its dollar sentence, and the estimate line on the marketplace and Medicare readouts.
-    assumptionYieldLine: slots.assumptionYieldLine('December 1, 2026'),
+    // The U6 fix round: the row names the mix and the three yields (M4, M5, M30), the sentence names its mix, its rate and
+    // its misses, the typed sentence its parts and scaling (M11), the partial sentences keep a figure (M12), the readout
+    // lines quote the drawer's figure (M6) and the typed line names the forms (M10).
+    assumptionYieldLine: slots.assumptionYieldLine('December 1, 2026', { stock: '61', bond: '32', cash: '7' }, { stock: '1.08', bond: '4.2', cash: '3.66' }),
     yieldFormHeading: slots.yieldFormHeading(2025),
     yieldFormBalanceLabel: slots.yieldFormBalanceLabel(2025),
-    accountYieldEstimate: slots.accountYieldEstimate('20,400'),
-    accountYieldTyped: slots.accountYieldTyped(2025, '12,600'),
-    yieldEstimateLine: slots.yieldEstimateLine('Sam’s', '300,000'),
+    yieldFormBalanceHelp: slots.yieldFormBalanceHelp(2025),
+    accountYieldEstimate: slots.accountYieldEstimate({
+      balance: '900,000',
+      amount: '20,400',
+      rate: '2.27',
+      mix: { stock: '61', bond: '32', cash: '7' },
+      own: false,
+      date: 'December 1, 2026',
+    }),
+    accountYieldTyped: slots.accountYieldTyped({
+      year: 2025,
+      total: '24,000',
+      parts: [slots.yieldPartDividends('22,000', '6,500'), slots.yieldPartCapitalGains('1,500'), slots.yieldPartInterest('500')],
+      december: '860,000',
+      today: '900,000',
+      amount: '25,100',
+    }),
+    yieldPartDividends: slots.yieldPartDividends('22,000', '6,500'),
+    yieldPartCapitalGains: slots.yieldPartCapitalGains('1,500'),
+    yieldPartInterest: slots.yieldPartInterest('500'),
+    yieldPartTreasury: slots.yieldPartTreasury('200'),
+    yieldPartTaxFree: slots.yieldPartTaxFree('9,000'),
+    accountYieldPartialEstimate: slots.accountYieldPartialEstimate('20,400'),
+    accountYieldPartialSaved: slots.accountYieldPartialSaved(2025, '25,100', '20,400'),
+    yieldEstimateLine: slots.yieldEstimateLine('Sam’s', '300,000', '6,800'),
+    yieldTypedLine: slots.yieldTypedLine('Alex’s', null, 2025, '25,100'),
     errYieldFormBalanceUnder: slots.errYieldFormBalanceUnder('1'),
     settingsHomeSaleValue: slots.settingsHomeSaleValue('Selling the house', 2030, '450,000'),
     // P3·U12 — the AssumptionPanel's market disclosure figures (read from productionMarket
@@ -1723,7 +1749,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   //     Option-A nudge must stay dead and the additive meaning must stay present. This guards the
   //     MEANING; the universal gates above guard the voice. ---
   it('workIncome copy carries Option B (simplified): investment-only ask, no salary echo, disclosed (C3)', () => {
-    const investHelp = copy.workInvestmentHelp
+    // The help is three parts since the U6 fix round (M28): what to include, what to leave out, then the 0.
+    const investHelp = [copy.workInvestmentIncludeLabel, copy.workInvestmentInclude, copy.workInvestmentLeaveOutLabel, copy.workInvestmentLeaveOut, copy.workInvestmentNone].join(' ')
     const intro = copy.workIncomeIntro
     const disclosure = copy.workIncomeDisclosure
     // (a) no Option-A salary echo / "just what work pays" anywhere in the work-income copy
@@ -1743,24 +1770,38 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // (e) the modeled streams stay excluded (KTD-9 no-double-count)
     expect(investHelp, 'still excludes the modeled streams').toMatch(/pension|rental|annuity|alimony/i)
     // (f) the steady-pay simplification is DISCLOSED (conservative-or-disclose)
-    expect(disclosure, 'discloses the steady-pay simplification').toMatch(/higher|steady pay/i)
+    expect(disclosure, 'discloses the steady-pay simplification').toMatch(/steady figure/i)
+    // (g) the steady-pay risk is sized in words, never calmed (M14: one high year can cost hundreds or thousands)
+    expect(disclosure).toMatch(/hundreds or thousands of dollars per person/)
+    expect(disclosure).not.toMatch(/a little/)
   })
 
   // --- R16 (the yearly yield build's U5): the tool counts what the entered accounts pay, so the working-year question asks
   //     only for money outside them, on every face it has (the intro, the label, the help, the card's and drawer's title);
   //     left asking for "any investment income", a household that typed its brokerage dividends would be charged twice. ---
   it('the working-year investment question asks only for money outside the entered accounts (R16), on every face', () => {
-    // On the first-run stepper this card comes before Savings and Net Worth: the words never lean on accounts "already
-    // entered", and they send a brokerage account's payouts to its own entry (U5's review).
-    expect(copy.workInvestmentHelp).toBe(
-      'Interest and dividends from money you don’t enter as an account in this tool, such as a bank account or CDs, on top of your pay. Leave out what a brokerage account pays: enter the account under Net Worth and the tool counts it. Enter 0 if you have none. A pension, rental, annuity, or alimony is counted separately later, so leave those out.',
-    )
+    // On the first-run stepper this card comes before Savings and Net Worth, and the salary card sits on the same step and
+    // can be blank: the words never lean on accounts "already entered" or pay "entered earlier", never say "later" of the
+    // Add income cards on the same step (M20, M23), never use "pay" as a verb beside the noun (M22), and they send a
+    // brokerage account's payouts to its own entry (U5's review). The U6 fix round's words, pinned whole.
     expect(copy.workIncomeIntro).toBe(
-      'While you’re still working, Medicare looks at your pay plus any investment income. We’ll use the pay you entered earlier and count what the accounts you enter here pay; just add investment income from anywhere else.',
+      'Each year while working, the tool taxes this income on top of pay. Medicare also sets its premiums from your income two years earlier, so any working year from two years before Medicare on counts there too. Pay comes from the salary card, and a brokerage account’s interest and dividends are counted with the account, under Net Worth.',
     )
-    for (const v of [copy.workInvestmentHelp, copy.workIncomeIntro]) expect(v).not.toMatch(/accounts you’ve entered|your entered accounts/)
+    expect(copy.workInvestmentInclude).toBe(
+      'interest and dividends, a year’s total in today’s dollars, from money you won’t enter as an account in this tool, such as a bank account or CDs. A joint account’s interest goes in once, in full, for whichever of you stops working last, since the tool drops it the year that person stops.',
+    )
+    expect(copy.workInvestmentLeaveOut).toBe(
+      'a brokerage account’s interest and dividends (enter the account under Net Worth instead), and a pension, rental, annuity or alimony (each goes on its own card with Add income).',
+    )
+    expect(copy.workInvestmentNone).toBe('Enter 0 if you have none.')
+    expect(copy.workIncomeDisclosure).toBe(
+      'Once work stops, the tool leaves this income out, so the marketplace discount, Medicare costs and tax can look better than they will be. Pay is held as one steady figure too, and Medicare’s surcharge rises in steps: one high-income year from two years before Medicare on, such as a bonus year, can raise a year of premiums by hundreds or thousands of dollars per person.',
+    )
+    for (const v of [copy.workIncomeIntro, copy.workInvestmentInclude, copy.workInvestmentLeaveOut, copy.workIncomeDisclosure]) {
+      expect(v).not.toMatch(/accounts you’ve entered|your entered accounts|entered earlier|separately later|\bpays\b|\bpay\b(?= what)/)
+    }
     expect(copy.workIncomeIntro).not.toMatch(/just add any investment income on top/)
-    expect(copy.workInvestmentLabel).toBe('Other investment income on top')
+    expect(copy.workInvestmentLabel).toBe('Other investment income each year')
     expect(slots.profileWorkInvestOf('Alex’s')).toBe('Alex’s other investment income while working')
     // The money picture's line says savings' tax is on what it pays out OR earns (a reinvested yield is earned).
     expect(copy.workingLedgerSavingsTax).toBe('Plus any income tax on what savings pays out or earns, which the answer counts too.')

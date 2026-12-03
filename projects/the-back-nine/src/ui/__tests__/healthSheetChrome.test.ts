@@ -1139,7 +1139,8 @@ describe('the held-flat sentence (F5)', () => {
 /**
  * THE ESTIMATE LINE (the yearly yield build's KTD11, AE15): the marketplace fact in both its arms (the room under the
  * cliff, the over-cliff reading) and the Medicare step card carry it where an entered brokerage account rests on the
- * estimated yield; no other fact does, and none carries it where every such account is typed or there is none.
+ * estimated yield; no other fact does, and none carries it where there is no such account. Since the U6 fix round (M10) a
+ * typed account keeps a source line in the same place, naming its forms.
  */
 describe('the estimate line on the readouts that measure the room to a line (KTD11, AE15)', () => {
   const health = DEV_SEEDS.health
@@ -1173,8 +1174,14 @@ describe('the estimate line on the readouts that measure the room to a line (KTD
     }
   })
 
-  it('a household whose every brokerage account is typed, or that has none, gets no line', () => {
-    expect(yieldEstimateFlags(typed, false)).toEqual([])
+  it('a household whose brokerage account is typed keeps a source line in the same facts (M10), naming its forms; one with none gets no line', () => {
+    const typedFlags = yieldEstimateFlags(typed, false)
+    expect(typedFlags.map((f) => [f.source, f.add?.link])).toEqual([['typed', copy.yieldTypedChange]])
+    expect(typedFlags[0]!.line).toMatch(/^This counts the 2025 tax forms of \S+ brokerage account: about \$[\d,]+ a year in interest and dividends at today’s balance\.$/)
+    for (const [readout, ages, id] of [[room, [60, 60], 'discount'], [over, [60, 60], 'discount'], [step, [66, 66], 'step']] as const) {
+      const sheet = composeHealthSheet(readout, draft({ ages }), FRESH, undefined)
+      expect(factOf(withYieldEstimate(sheet, typedFlags), id)).toEqual({ ...factOf(sheet, id), estimate: typedFlags })
+    }
     expect(yieldEstimateFlags({ ...health, enteredAccounts: health.enteredAccounts.filter((a) => a.kind !== 'brokerage') }, false)).toEqual([])
     const sheet = composeHealthSheet(room, draft(), FRESH, undefined)
     expect(withYieldEstimate(sheet, [])).toBe(sheet)

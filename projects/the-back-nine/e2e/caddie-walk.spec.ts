@@ -111,6 +111,8 @@ const CROP_TARGETS = [
   { name: 'tray', selector: '#b9-action-items' },
   // The yearly yield build (U6): a readout's estimate line with its "Add them", and a brokerage drawer's 1099 section.
   { name: 'yield-estimate', selector: 'main.result [data-yield-estimate]' },
+  // The U6 fix round (M10): a typed account's source line in the estimate line's place, with its "Change them".
+  { name: 'yield-typed', selector: 'main.result [data-yield-typed]' },
   { name: 'yield-form', selector: '[role="dialog"] [data-profile-section="yield-form"]' },
 ] as const
 
@@ -561,7 +563,8 @@ async function showDetailsMedicare(page: Page, key: string): Promise<void> {
 
 /** One 1099 box, typed as a person types it (focus, the figure, then Tab commits it), by its label. */
 async function typeBox(page: Page, label: string, text: string): Promise<void> {
-  const box = page.getByRole('dialog').getByRole('textbox', { name: label, exact: true })
+  // A no-break space in a label ("box 1a") reads as a space in the accessible name.
+  const box = page.getByRole('dialog').getByRole('textbox', { name: label.replace(/\u00a0/g, ' '), exact: true })
   await box.click()
   await box.fill(text)
   await box.press('Tab')
@@ -572,9 +575,10 @@ async function typeBox(page: Page, label: string, text: string): Promise<void> {
  * order a household meets them. Health Care with the estimate line under its marketplace fact; Tax → Details' Medicare
  * table with the line; Net Worth's brokerage drawer at open and at its 1099 section (the estimate's dollar sentence);
  * "Add them" from Health Care (the drawer opened at the form); the form typed with box 3 left blank and boxes 1a and 1b
- * swapped, then Save (the blank's refusal), box 3 filled and Save again (the swap's); the form fixed and saved; the
- * drawer reopened at the form (the typed dollar
- * sentence); then Health Care and Details again with no line; Settings' Tax Assumptions (the new row). The figures typed
+ * swapped, then Save (both refusals at once since the U6 fix round, M41, the estimate's figure kept on screen, M12), box 3
+ * filled and Save again (the swap's alone); the form fixed and saved; the drawer reopened at the form (the typed dollar
+ * sentence); then Health Care and Details again, the forms' source line in the estimate line's place (M10); Settings'
+ * Tax Assumptions (the new row). The figures typed
  * are a 1099 a $900,000 60/35/5 brokerage account could carry (bond and money-market funds pay ordinary dividends).
  */
 async function walkYieldHealth(page: Page, outDir: string): Promise<void> {
@@ -617,12 +621,12 @@ async function walkYieldHealth(page: Page, outDir: string): Promise<void> {
   await balance.click()
   await balance.fill('860,000')
   await balance.press('Tab')
-  // Save refuses a blank box first (the form is read whole only once every box is answered), so the swap's refusal
-  // shows on the second Save, after box 3 is filled.
+  // One Save reports every refusal at once (the U6 fix round, M41): the blank box 3 and the swap, each under its box.
   const save = dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true })
   await save.click()
   const blank = dialog.getByText(copy.errYieldFormBoxBlank, { exact: true }).first()
   await expect(blank, 'box 3 left blank drew no refusal').toBeVisible({ timeout: 10_000 })
+  await expect(dialog.getByText(copy.errYieldFormQualifiedOverTotal, { exact: true }).first(), 'the swap drew no refusal on the same Save').toBeVisible()
   await blank.scrollIntoViewIfNeeded()
   await page.waitForTimeout(300)
   await captureState(page, path.join(outDir, 'drawer-form-refused-blank'))
@@ -648,11 +652,15 @@ async function walkYieldHealth(page: Page, outDir: string): Promise<void> {
   await dialog.getByRole('button', { name: copy.profileDrawerCancel, exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
 
+  // After the save the estimate line gives its place to the forms' source line (M10), on both pages.
+  const typedLine = page.locator('main.result [data-yield-typed]')
   await showPage(page, hashOf('health-care'), 'health-care')
   await expect(line, 'Health Care: the estimate line stayed after the form was saved').toHaveCount(0)
+  await expect(typedLine.first(), 'Health Care: no source line for the saved forms').toBeVisible()
   await captureState(page, path.join(outDir, 'health-care-typed'))
   await showDetailsMedicare(page, 'health')
   await expect(line, 'Details: the estimate line stayed after the form was saved').toHaveCount(0)
+  await expect(typedLine.first(), 'Details: no source line for the saved forms').toBeVisible()
   await captureState(page, path.join(outDir, 'details-medicare-typed'))
 
   await showPage(page, hashOf('settings'), 'settings')

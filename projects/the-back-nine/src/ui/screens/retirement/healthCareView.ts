@@ -302,8 +302,8 @@ export interface HealthCareInput {
   readonly refiguring: boolean
   /** The Display drawer's time axis (`displaySettings.ts`): the charts' x axis on the first person's age or the year. */
   readonly timeAxis: TimeAxis
-  /** The estimate line's flags for the answer's draft (`yieldEstimateFlags`, the yearly yield build's KTD11): drawn on the
-   *  marketplace fact and the Medicare step card. REQUIRED (an empty list where none applies), so a host that forgot it
+  /** The yield's source lines for the answer's draft (`yieldEstimateFlags`, the yearly yield build's KTD11; the estimate's
+   *  or the saved forms'): drawn on the marketplace fact and the Medicare step card. REQUIRED (an empty list where none applies), so a host that forgot it
    *  cannot compile and read calm. */
   readonly estimate: readonly YieldEstimateFlag[]
 }

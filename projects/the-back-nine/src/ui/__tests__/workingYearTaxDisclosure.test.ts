@@ -119,7 +119,10 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     expect(value).toMatch(/on top of your pay and investment income[^.]*paid from savings/i)
     // No known tax character, so the costliest of a few ways — which can still sit above or below the
     // household's real tax (the REFERENT arms below prove both directions).
-    expect(readings).toMatch(/doesn’t know your split/i)
+    // The U6 fix round (M34): the unknown split is named as the typed working-year figure's, and a brokerage account's split
+    // is its forms' or the estimate's, never part of the guess.
+    expect(readings).toMatch(/other investment income you enter for a working year.*doesn’t ask how it splits/i)
+    expect(readings).toMatch(/brokerage account’s interest and dividends aren’t part of that guess: their split comes from the account’s forms or the estimate/)
     expect(readings).toMatch(/a few ways and uses whichever comes out highest/i)
     expect(readings).toMatch(/mix, your real tax could still be higher or lower/i)
     // Investment income counts only for a working member; a retired member's is never asked for.

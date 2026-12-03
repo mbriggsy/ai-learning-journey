@@ -20,7 +20,7 @@ const table = (estimate: boolean): DetailsView => ({
   columns: [{ id: 'year', header: copy.taxStratColYear, numeric: false, lead: true }],
   rows: [{ key: '0', cells: { year: '2030' } }],
   notes: ['The line note.'],
-  ...(estimate ? { estimate: [{ line: slots.yieldEstimateLine('your', null), add: { link: copy.yieldEstimateAdd, door } }] } : {}),
+  ...(estimate ? { estimate: [{ source: 'estimate', line: slots.yieldEstimateLine('your', null, '20,400'), add: { link: copy.yieldEstimateAdd, door } }] } : {}),
   updating: false,
 })
 
@@ -45,7 +45,7 @@ function renderPanel(view: DetailsView) {
 describe('DetailsPanel — the estimate line under the Medicare table', () => {
   it('draws the line after the notes, and “Add them” opens the account’s door through the panel', () => {
     const onOpenDoor = renderPanel(table(true))
-    expect(document.querySelector('[data-yield-estimate]')).toHaveTextContent(slots.yieldEstimateLine('your', null))
+    expect(document.querySelector('[data-yield-estimate]')).toHaveTextContent(slots.yieldEstimateLine('your', null, '20,400'))
     fireEvent.click(screen.getByRole('button', { name: copy.yieldEstimateAdd }))
     expect(onOpenDoor).toHaveBeenCalledWith(door)
   })

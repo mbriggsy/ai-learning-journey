@@ -5,7 +5,9 @@
  * carries its door, and "Add them" opens THAT account's drawer at its form, in every state that draws a link. None where
  * every brokerage account is typed, none where there is none; on a read-only tab the line stays and no link draws (the
  * health tray's rule); an account named by id and gone since opens no drawer, never another account (`liveDoor`); and
- * never on Tax Strategies' Winner card in this build (Briggsy's call, the plan's Key Decisions).
+ * never on Tax Strategies' Winner card in this build (Briggsy's call, the plan's Key Decisions). Since the U6 fix round the
+ * line quotes the drawer's own figure (M6, one derivation: `yieldDollars.ts`), and a typed account keeps a source line in
+ * the same place, naming its forms' year and figure, with "Change them" to the same door (M10).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
@@ -19,6 +21,7 @@ import { copy, slots } from '../copy'
 import { yieldEstimateFlags } from '../yieldEstimateFlag'
 import { YieldEstimateLines } from '../screens/YieldEstimateLines'
 import { DrawerFor, liveDoor } from '../screens/profile/drawerHost'
+import { accountFormFromDraft, accountYieldSentence } from '../screens/profile/drawers/accountFields'
 import { profileStore } from '../screens/profile/__tests__/profileStore'
 
 afterEach(cleanup)
@@ -36,40 +39,72 @@ const brokerage = (over: Partial<EnteredAccount>): EnteredAccount => ({
 const roth: EnteredAccount = { id: 'acct-r', ownerIndex: 0, kind: 'roth-ira', valueToday: 200_000, manualBlend: { kind: 'exact', stockPct: 100, bondPct: 0, cashPct: 0 } }
 const withAccounts = (accounts: readonly EnteredAccount[]): ScenarioDraft => ({ ...base, enteredAccounts: [...accounts] })
 
-describe('which readouts get a line: the producer’s accounts on the estimate', () => {
+describe('which readouts get a line: the producer’s accounts, on the estimate or on their forms', () => {
   const DOOR = { kind: 'account', index: 1, facet: 'holdings', section: 'yield-form', accountId: 'acct-b' } as const
+  // Hand-worked (never through the producer): the Roth's 100/0/0 on $200,000 and the brokerage account's 60/40/0 on
+  // $300,000 blend to 76% stocks and 24% bonds; at the table's VTI 3.9482 ÷ 364.42 and BND 2.967469 ÷ 70.67 that is
+  // 1.831% a year, $5,494 on $300,000, $5,500 on the sentence's $100 grain. FORM pays 6,000 + 1,000 + 2,000 + 400 + 1,500 =
+  // $10,900 on $400,000 (box 1b inside 1a), 2.725%, $8,175 on $300,000: $8,200.
+  const ESTIMATE = '5,500'
+  const TYPED = '8,200'
 
-  it('one untyped brokerage account with dollars: one line naming its owner, and a link to that account at its form', () => {
+  it('one untyped brokerage account with dollars: one line naming its owner and the estimate’s figure, and a link to that account at its form', () => {
     const d = withAccounts([roth, brokerage({})])
-    expect(yieldEstimateFlags(d, false)).toEqual([{ line: slots.yieldEstimateLine('Sam’s', null), add: { link: copy.yieldEstimateAdd, door: DOOR } }])
-    expect(slots.yieldEstimateLine('your', null)).toContain('what your brokerage account pays')
+    expect(yieldEstimateFlags(d, false)).toEqual([{ source: 'estimate', line: slots.yieldEstimateLine('Sam’s', null, ESTIMATE), add: { link: copy.yieldEstimateAdd, door: DOOR } }])
+    expect(slots.yieldEstimateLine('your', null, ESTIMATE)).toContain('that your brokerage account pays about $5,500 a year in interest and dividends at today’s balance')
   })
 
-  it('a read-only tab keeps the line (the figure still rests on the estimate) and carries no link', () => {
-    expect(yieldEstimateFlags(withAccounts([roth, brokerage({})]), true)).toEqual([{ line: slots.yieldEstimateLine('Sam’s', null) }])
+  it('the line’s figure is the drawer sentence’s own (M6: one derivation, so the two never disagree)', () => {
+    const d = withAccounts([roth, brokerage({})])
+    const seed = accountFormFromDraft(d, { index: 1 })
+    expect(accountYieldSentence(d, 1, seed, seed)).toContain(`would pay about $${ESTIMATE} a year`)
+    expect(yieldEstimateFlags(d, false)[0]!.line).toContain(`about $${ESTIMATE} a year`)
+    // The typed account: the line's figure is the drawer's typed sentence's.
+    const typed = withAccounts([roth, brokerage({ yieldForm: FORM })])
+    const typedSeed = accountFormFromDraft(typed, { index: 1 })
+    expect(accountYieldSentence(typed, 1, typedSeed, typedSeed)).toContain(`that’s about $${TYPED} a year`)
+    expect(yieldEstimateFlags(typed, false)[0]!.line).toContain(`about $${TYPED} a year`)
   })
 
-  it('the account typed: no line; none entered, or one holding $0: no line', () => {
-    expect(yieldEstimateFlags(withAccounts([roth, brokerage({ yieldForm: FORM })]), false)).toEqual([])
+  it('a read-only tab keeps the line (the figure still rests on its source) and carries no link', () => {
+    expect(yieldEstimateFlags(withAccounts([roth, brokerage({})]), true)).toEqual([{ source: 'estimate', line: slots.yieldEstimateLine('Sam’s', null, ESTIMATE) }])
+    expect(yieldEstimateFlags(withAccounts([roth, brokerage({ yieldForm: FORM })]), true)).toEqual([{ source: 'typed', line: slots.yieldTypedLine('Sam’s', null, 2025, TYPED) }])
+  })
+
+  it('the account typed (M10): a source line in the same place naming its forms’ year and figure, with “Change them” to the same door; none entered, or one holding $0: no line', () => {
+    expect(yieldEstimateFlags(withAccounts([roth, brokerage({ yieldForm: FORM })]), false)).toEqual([
+      { source: 'typed', line: slots.yieldTypedLine('Sam’s', null, 2025, TYPED), add: { link: copy.yieldTypedChange, door: DOOR } },
+    ])
+    expect(slots.yieldTypedLine('Sam’s', null, 2025, TYPED)).toBe(
+      'This counts the 2025 tax forms of Sam’s brokerage account: about $8,200 a year in interest and dividends at today’s balance.',
+    )
     expect(yieldEstimateFlags(withAccounts([roth]), false)).toEqual([])
     expect(yieldEstimateFlags(withAccounts([roth, brokerage({ valueToday: 0 })]), false)).toEqual([])
+    expect(yieldEstimateFlags(withAccounts([roth, brokerage({ valueToday: 0, yieldForm: FORM })]), false)).toEqual([])
   })
 
-  it('one typed and one untyped: only the untyped one is flagged; an account with no id is found by its place', () => {
+  it('one typed and one untyped: the estimate’s line first, then the typed one; an account with no id is found by its place', () => {
     const { id: _none, ...noId } = brokerage({ ownerIndex: 0 })
     const flags = yieldEstimateFlags(withAccounts([brokerage({ yieldForm: FORM }), noId as EnteredAccount]), false)
-    expect(flags.map((f) => f.add?.door)).toEqual([{ kind: 'account', index: 1, facet: 'holdings', section: 'yield-form' }])
-    expect(flags[0]!.line).toBe(slots.yieldEstimateLine('Alex’s', null))
+    expect(flags.map((f) => [f.source, f.add?.door])).toEqual([
+      ['estimate', { kind: 'account', index: 1, facet: 'holdings', section: 'yield-form' }],
+      ['typed', { kind: 'account', index: 0, facet: 'holdings', section: 'yield-form', accountId: 'acct-b' }],
+    ])
+    expect(flags[0]!.line).toMatch(/^This counts an estimate that Alex’s brokerage account pays about \$[\d,]+ a year/)
+    expect(flags[1]!.line).toMatch(/^This counts the 2025 tax forms of Sam’s brokerage account: about \$[\d,]+ a year/)
   })
 
-  it('two of one owner’s brokerage accounts on the estimate: each line names its balance, so the two never read alike', () => {
-    const flags = yieldEstimateFlags(withAccounts([brokerage({}), brokerage({ id: 'acct-b2', valueToday: 120_000 })]), false)
-    expect(flags.map((f) => f.line)).toEqual([slots.yieldEstimateLine('Sam’s', '300,000'), slots.yieldEstimateLine('Sam’s', '120,000')])
-    expect(flags[0]!.line).toContain('what Sam’s brokerage account holding $300,000 pays')
-    // A typed twin still counts: the one untyped line names which account it is.
-    expect(yieldEstimateFlags(withAccounts([brokerage({ yieldForm: FORM }), brokerage({ id: 'acct-b2', valueToday: 120_000 })]), false)[0]!.line).toBe(
-      slots.yieldEstimateLine('Sam’s', '120,000'),
-    )
+  it('two of one owner’s brokerage accounts: each line names its balance, so the two never read alike', () => {
+    const d = withAccounts([brokerage({}), brokerage({ id: 'acct-b2', valueToday: 120_000 })])
+    const flags = yieldEstimateFlags(d, false)
+    expect(flags.map((f) => f.line)).toEqual([
+      slots.yieldEstimateLine('Sam’s', '300,000', flags[0]!.line.match(/about \$([\d,]+)/)![1]!),
+      slots.yieldEstimateLine('Sam’s', '120,000', flags[1]!.line.match(/about \$([\d,]+)/)![1]!),
+    ])
+    expect(flags[0]!.line).toContain('that Sam’s brokerage account holding $300,000 pays about $')
+    // A typed twin still counts: both lines name which account they are.
+    const mixed = yieldEstimateFlags(withAccounts([brokerage({ yieldForm: FORM }), brokerage({ id: 'acct-b2', valueToday: 120_000 })]), false)
+    expect(mixed.map((f) => f.line.match(/holding \$([\d,]+)/)?.[1])).toEqual(['120,000', '300,000'])
   })
 })
 
@@ -81,6 +116,30 @@ describe('“Add them” opens that account’s drawer at its form, and only tha
     const line = screen.getByText((_, el) => el?.getAttribute('data-yield-estimate') === '' && (el.textContent ?? '').startsWith(flags[0]!.line))
     fireEvent.click(within(line).getByRole('button', { name: copy.yieldEstimateAdd }))
     expect(onOpen).toHaveBeenCalledWith(flags[0]!.add!.door)
+  })
+
+  it('a typed account’s line (M10): its own mark, and “Change them” hands over the same door; read-only, no link', () => {
+    const flags = yieldEstimateFlags(withAccounts([roth, brokerage({ yieldForm: FORM })]), false)
+    const onOpen = vi.fn()
+    const { unmount } = render(<YieldEstimateLines flags={flags} onOpen={onOpen} />)
+    expect(document.querySelector('[data-yield-estimate]')).toBeNull()
+    const line = document.querySelector('[data-yield-typed]')!
+    expect(line.textContent).toBe(`${flags[0]!.line} ${copy.yieldTypedChange}`)
+    fireEvent.click(within(line as HTMLElement).getByRole('button', { name: copy.yieldTypedChange }))
+    expect(onOpen).toHaveBeenCalledWith({ kind: 'account', index: 1, facet: 'holdings', section: 'yield-form', accountId: 'acct-b' })
+    unmount()
+    render(<YieldEstimateLines flags={yieldEstimateFlags(withAccounts([roth, brokerage({ yieldForm: FORM })]), true)} onOpen={onOpen} />)
+    expect(document.querySelector('[data-yield-typed]')!.textContent).toBe(flags[0]!.line)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('“Change them” opens the typed account’s drawer at its form, the typed sentence above it', async () => {
+    const d = withAccounts([roth, brokerage({ yieldForm: FORM })])
+    const [flag] = yieldEstimateFlags(d, false)
+    render(<DrawerFor target={flag!.add!.door} model={profileStore(d).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    const section = screen.getByRole('dialog').querySelector('[data-profile-section="yield-form"]')!
+    await waitFor(() => expect(document.activeElement).toBe(section.querySelector('[data-yield-form-heading]')))
+    expect(section.querySelector('[data-account-yield-sentence]')!.textContent).toContain(`at today’s balance of $300,000, that’s about $${'8,200'} a year`.replace('at today’s', 'At today’s'))
   })
 
   it('the door opens the account’s drawer with focus on its 1099 form’s heading, described by the dollar sentence', async () => {

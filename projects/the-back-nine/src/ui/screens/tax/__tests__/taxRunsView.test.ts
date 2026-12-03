@@ -325,8 +325,17 @@ describe('Details', () => {
     expect(none.kind === 'table' && none.estimate, 'no Medicare years: no note, no line').toBeUndefined()
     const draws = detailsView({ estimate: flags, table: 'withdrawals', pick: 'plan', future: 'rough', rows: ready() })
     expect(draws.kind === 'table' && draws.estimate).toBeUndefined()
-    const typed = detailsView({ estimate: [], table: 'medicare', pick: 'plan', future: 'rough', rows: ready() })
-    expect(typed.kind === 'table' && typed.estimate, 'every account typed, or none: no line').toBeUndefined()
+    const none2 = detailsView({ estimate: [], table: 'medicare', pick: 'plan', future: 'rough', rows: ready() })
+    expect(none2.kind === 'table' && none2.estimate, 'no brokerage account: no line').toBeUndefined()
+    // M10: once the account's forms are saved, the same spot keeps the forms' source line.
+    const health = DEV_SEEDS.health
+    const typedFlags = yieldEstimateFlags(
+      { ...health, enteredAccounts: health.enteredAccounts.map((a) => (a.kind === 'brokerage' ? { ...a, yieldForm: { taxYear: 2025, ordinaryDividends: 22_000, qualifiedDividends: 6_500, capitalGainDistributions: 1_500, interest: 500, treasuryInterest: 0, taxFreeInterest: 0, decemberBalance: 860_000 } } : a)) },
+      false,
+    )
+    expect(typedFlags.map((f) => f.source)).toEqual(['typed'])
+    const typed = detailsView({ estimate: typedFlags, table: 'medicare', pick: 'plan', future: 'rough', rows: ready() })
+    expect(typed.kind === 'table' && typed.estimate).toEqual(typedFlags)
   })
 
   it('Medicare: the line beside each year’s income is the one the engine bills against — the bill two years on carries a surcharge exactly when that income is above it', () => {

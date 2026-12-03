@@ -129,6 +129,9 @@ export interface CashFlowsView {
   readonly stopgaps: readonly string[]
   /** Each year's sentences (R13's flags, the survivor, the steady-from line), "2031: …". */
   readonly yearNotes: readonly string[]
+  /** Notes drawn directly under the table, ahead of every other line (the yearly yield build's U6 fix round, M35): a
+   *  column whose figures a reader could add to the money coming in says why not where it is read. */
+  readonly tableNotes: readonly string[]
   readonly footnotes: readonly string[]
   readonly sourceKey: readonly SourceKeyEntry[]
   /** The CSV of exactly the cells shown, or null with no table, or while the rows shown are from before the latest
@@ -648,7 +651,6 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, rows: read
     ...([...shown].some((id) => /^inherited-\d+-already-out$/.test(id)) ? [copy.cashFlowsInheritedBookedNote] : []),
     ...([...shown].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [oneTimeWords(meta).note] : []),
     ...(shown.has('home-sale-taxed') ? [copy.cashFlowsHomeSaleTaxedNote] : []),
-    ...(shown.has('yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : []),
     ...(shown.has('spending') && rows.some((r) => r.spending === undefined) ? [copy.workbenchNoSpendingNote] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]
@@ -728,6 +730,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     lines: [],
     stopgaps: [],
     yearNotes: [],
+    tableNotes: [],
     footnotes: [],
     sourceKey: [],
     csv: null,
@@ -805,6 +808,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       lines: aboutLines(planMeta, future, input, stops, false, false),
       stopgaps: stopgapLines(input),
       yearNotes: table.rows.flatMap((r) => r.notes.map((n) => slots.cashFlowsYearNote(r.year, n))),
+      tableNotes: [],
       footnotes,
       sourceKey: [],
       csv: busy ? null : cashFlowsCsv(columns, rows),
@@ -832,6 +836,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       lines: [...aboutLines(meta, future, input, [stopLine(meta, runName, false, true)], pick === 'plan', true, true), ...(maps.runsOut !== null ? [maps.runsOut] : [])],
       stopgaps: stopgapLines(input, true),
       yearNotes: maps.yearNotes,
+      tableNotes: [],
       footnotes: maps.notes,
       // The Summary's own key for this run and future: the map's "Taxable, taken out" says what it holds the same way.
       sourceKey: composeYearTable({ rows, meta, view: future }).sourceKey,
@@ -885,6 +890,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     lines: aboutLines(meta, future, input, [stopLine(meta, runName, false)], pick === 'plan'),
     stopgaps,
     yearNotes,
+    tableNotes: leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : [],
     footnotes: singleFootnotes(columns, meta, rows, tab === 'accounts' && input.accounts === 'deposits', showsTotal),
     sourceKey: composed.sourceKey,
     csv: run.updating ? null : cashFlowsCsv(columns, tableRows),

@@ -294,6 +294,14 @@ export function CashFlows({ view, headingRef, intro, caveat, onTab, onDrill, onA
               />
             </>
           )}
+          {/* A column's own note, directly under the table (M35): read beside the figures it explains, before the lines. */}
+          {view.tableNotes.length > 0 ? (
+            <div className="flex flex-col gap-1 text-label text-stone-600" data-cash-flows-table-notes="">
+              {view.tableNotes.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          ) : null}
           {view.lines.length > 0 ? (
             <div className="flex flex-col gap-1 text-label text-stone-600" data-cash-flows-lines="">
               {view.lines.map((line) => (

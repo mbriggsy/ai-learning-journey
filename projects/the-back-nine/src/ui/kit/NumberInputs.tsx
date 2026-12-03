@@ -51,6 +51,10 @@ interface NumberInputProps {
   readonly changed?: boolean
   readonly id?: string
   readonly className?: string
+  /** Inside a grid whose fields sit side by side (a `DrawerFields` given `rowAligned`), the field takes three of the
+   *  grid's rows by subgrid: its label (sat on its box), its box, then its help and refusal. Two boxes in one row then sit
+   *  level however their labels wrap, and a refusal under one box never knocks the row out of level. */
+  readonly rowAligned?: boolean
 }
 
 interface Affix {
@@ -82,6 +86,7 @@ function NumberInput({
   changed = false,
   id,
   className,
+  rowAligned = false,
 }: NumberInputProps & { readonly affix: Affix }) {
   const ownId = useId()
   const inputId = id ?? `${ownId}-input`
@@ -136,10 +141,26 @@ function NumberInput({
 
   const shownError = invalid ? invalidMessage : editing ? undefined : error
   const describedBy = [describedByIds ?? null, description !== undefined ? helpId : null, shownError !== undefined ? errorId : null].filter(Boolean).join(' ')
+  // The help line and the refusal under the box (in a row-aligned grid, one cell: the field's third row).
+  const below = (
+    <>
+      {description !== undefined ? (
+        <p id={helpId} className="text-label text-stone-600">
+          {description}
+        </p>
+      ) : null}
+      {shownError !== undefined ? (
+        <p id={errorId} role="alert" className="flex items-start gap-1.5 text-label text-stone-900">
+          <CircleAlert size={16} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0" />
+          {shownError}
+        </p>
+      ) : null}
+    </>
+  )
 
   return (
-    <div className={cn('flex flex-col gap-1', className)}>
-      <label htmlFor={inputId} className={hideLabel ? 'sr-only' : 'text-body text-stone-900'}>
+    <div className={cn(rowAligned ? 'row-span-3 grid grid-rows-subgrid' : 'flex flex-col gap-1', className)}>
+      <label htmlFor={inputId} className={cn(hideLabel ? 'sr-only' : 'text-body text-stone-900', rowAligned && 'self-end pb-1')}>
         {label}
       </label>
       <div
@@ -192,17 +213,13 @@ function NumberInput({
         />
         {affix.suffix !== undefined ? <span aria-hidden="true">{affix.suffix}</span> : null}
       </div>
-      {description !== undefined ? (
-        <p id={helpId} className="text-label text-stone-600">
-          {description}
-        </p>
-      ) : null}
-      {shownError !== undefined ? (
-        <p id={errorId} role="alert" className="flex items-start gap-1.5 text-label text-stone-900">
-          <CircleAlert size={16} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0" />
-          {shownError}
-        </p>
-      ) : null}
+      {rowAligned ? (
+        <div className="flex flex-col gap-1 pt-1 pb-6">
+          {below}
+        </div>
+      ) : (
+        below
+      )}
     </div>
   )
 }

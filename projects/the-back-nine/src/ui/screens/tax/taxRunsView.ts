@@ -338,8 +338,9 @@ export type DetailsView =
       /** Said in place of the rows when the run holds none for this table (no Medicare years). */
       readonly empty?: string
       readonly notes: readonly string[]
-      /** The estimate line under the Medicare table's note (the yearly yield build's KTD11): each year's Medicare income
-       *  here holds the estimated yield of an entered brokerage account. Only beside the note it qualifies. */
+      /** The yield's source lines under the Medicare table's note (the yearly yield build's KTD11; M10's typed line): each
+       *  year's Medicare income here holds the yield of an entered brokerage account, estimated or from its saved forms.
+       *  Only beside the note it qualifies. */
       readonly estimate?: readonly YieldEstimateFlag[]
       readonly updating: boolean
     }

@@ -317,13 +317,20 @@ describe('interest and dividends (the yearly yield build’s U5, R17)', () => {
     }
   })
 
-  it('its words name the yield table’s own date (as of 2026-12-01, typed here by hand so a moved table reds) and say the rates and the mix are held', () => {
+  it('its words name the yield table’s own date and three yields, the household’s mix, which ways it cuts, and what tax-exempt interest counts toward (typed here by hand, so a moved table or mix reds)', () => {
+    // RETIRED holds one IRA at 60/30/10; the table (as of 2026-12-01): VTI 3.9482 ÷ 364.42 = 1.08%, BND 2.967469 ÷ 70.67 =
+    // 4.2%, VMFXX 0.036594023 = 3.66%.
     const r = row(RETIRED, 'taxable-yield')
     expect(r.name).toBe(copy.assumptionYieldName)
     expect(r.values).toEqual([])
-    expect(r.lines).toEqual([slots.assumptionYieldLine('December 1, 2026')])
-    expect(r.lines[0]).toContain('using published yields from December 1, 2026.')
-    expect(r.lines[0]).toContain('It holds those rates, and your mix, where they are today for the whole plan.')
+    expect(r.lines).toEqual([slots.assumptionYieldLine('December 1, 2026', { stock: '60', bond: '30', cash: '10' }, { stock: '1.08', bond: '4.2', cash: '3.66' })])
+    expect(r.lines[0]).toBe(
+      'Each year the tool counts the interest and dividends your brokerage accounts pay, taxes them that year, and adds them back to the account as if reinvested. Where you’ve added an account’s 1099 forms, it uses those figures. Otherwise it estimates them from the mix across all your accounts together, today about 60% stocks, 30% bonds and 10% cash, not each account’s own mix, at what three funds paid in the year to December 1, 2026: about 1.08% a year for a U.S. stock fund, 4.2% for a bond fund and 3.66% for a money-market fund. That estimate can be off either way: low for an account holding foreign-stock funds, funds that pay out gains, or more of your bonds and cash than your other accounts do; high for one holding less of them. It holds those funds’ yields and your mix where they are today for the whole plan; which way yields will go can’t be known. An account’s forms are held too, as a share of its balance, so a one-time payout in their year counts again every year and the income reads high. Money the plan itself moves into a brokerage account, such as required withdrawals you don’t spend, is estimated the same way. Tax-exempt interest isn’t taxed, but it does raise the income that sets the marketplace discount, the Medicare surcharge and how much of Social Security is taxed. The tool sees it only from an account’s forms; without them, the estimate treats all bond interest as taxed.',
+    )
+    // No account yet: no mix to name, and the words say what the estimate reads instead.
+    expect(row({ ...RETIRED, enteredAccounts: [] }, 'taxable-yield').lines[0]).toContain(
+      'Otherwise it estimates them from the mix across all your accounts together (until every account’s mix is entered, it reads all of it as bonds), not each account’s own mix',
+    )
   })
 
   it('the surtax row’s list names the yield after a taxable account’s sold gains', () => {

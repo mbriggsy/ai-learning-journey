@@ -273,13 +273,27 @@ export const copy = {
   // (`slots.profileWorkInvestOf`) narrow with it. On the first-run stepper this card comes BEFORE Savings and Net Worth,
   // so the words never lean on accounts "already entered": they say to leave a brokerage account's payouts out and enter
   // the account instead (U5's review). PILOT-DRAFTED, shipped flagged.
+  // The yearly yield build's U6 fix round (the Caddie panel's M16, M20, M22 to M25, M27, M28, the M2 stopgap, M14): one
+  // rewrite that holds on the stepper AND on Profile (the same drawer, `drawerHost.tsx`). On the stepper the salary card
+  // sits on this same Income step and can still be blank, so nothing leans on pay "entered earlier"; the other-income
+  // loop is the Add income menu on this same step or page, so nothing is "counted separately later" (the forward phrasing
+  // above is retired with the walk). "Pay" is only ever the noun (M22). The intro names both real uses: the working-year
+  // tax floor and Medicare's two-year look-back (M24, M25). The help is structure, not one block (insight 161): what to
+  // include, what to leave out, then the 0 (`WorkInvestDrawer` draws each label at a line start in semibold). The
+  // disclosure carries the M2 stopgap (the figure counts only while this person works: `buildDateInput`'s per-person
+  // slot) and the steady-pay note sized in words, never a figure (M14: no household's step, nothing typed from a table).
   workIncomeIntro:
-    'While you’re still working, Medicare looks at your pay plus any investment income. We’ll use the pay you entered earlier and count what the accounts you enter here pay; just add investment income from anywhere else.',
-  workInvestmentLabel: 'Other investment income on top',
-  workInvestmentHelp:
-    'Interest and dividends from money you don’t enter as an account in this tool, such as a bank account or CDs, on top of your pay. Leave out what a brokerage account pays: enter the account under Net Worth and the tool counts it. Enter 0 if you have none. A pension, rental, annuity, or alimony is counted separately later, so leave those out.',
+    'Each year while working, the tool taxes this income on top of pay. Medicare also sets its premiums from your income two years earlier, so any working year from two years before Medicare on counts there too. Pay comes from the salary card, and a brokerage account’s interest and dividends are counted with the account, under Net Worth.',
+  workInvestmentLabel: 'Other investment income each year',
+  workInvestmentIncludeLabel: 'Include:',
+  workInvestmentInclude:
+    'interest and dividends, a year’s total in today’s dollars, from money you won’t enter as an account in this tool, such as a bank account or CDs. A joint account’s interest goes in once, in full, for whichever of you stops working last, since the tool drops it the year that person stops.',
+  workInvestmentLeaveOutLabel: 'Leave out:',
+  workInvestmentLeaveOut:
+    'a brokerage account’s interest and dividends (enter the account under Net Worth instead), and a pension, rental, annuity or alimony (each goes on its own card with Add income).',
+  workInvestmentNone: 'Enter 0 if you have none.',
   workIncomeDisclosure:
-    'We use the steady pay you entered; if your income runs unusually high in the years right before Medicare, your real costs could be a little higher than shown.',
+    'Once work stops, the tool leaves this income out, so the marketplace discount, Medicare costs and tax can look better than they will be. Pay is held as one steady figure too, and Medicare’s surcharge rises in steps: one high-income year from two years before Medicare on, such as a bonus year, can raise a year of premiums by hundreds or thousands of dollars per person.',
   qIrmaaSeedHeading: 'Your last two tax returns',
   irmaaSeedTwoBackLabel: 'Income, two years back',
   irmaaSeedOneBackLabel: 'Income, last year',
@@ -321,20 +335,29 @@ export const copy = {
   // --- A brokerage account's 1099 figures (the yearly yield build's U5, R14; KTD5): the account drawer's optional form,
   // all or nothing. The heading, the balance's label and the dollar sentence carry slots (`slots.yieldForm*`,
   // `slots.accountYield*`). PILOT-DRAFTED, shipped flagged for Briggsy's read. ---
+  // The U6 fix round (M43): each form's name holds together at its hyphen (a word joiner, U+2060, either side: Figtree's
+  // own hyphen glyph, no break) and each "box 1a" at its space (a no-break space: Chrome still breaks after a plain space
+  // with word joiners around it, measured in the U6 fix round's walk), so a wrapped label never breaks inside a code a
+  // household matches against the paper form. A test matching these labels normalizes the no-break space, as the DOM
+  // testing library's own matcher does to the page's text.
   yieldFormTaxYearLabel: 'Tax year of these forms',
-  yieldFormOrdinaryLabel: 'Total ordinary dividends (1099-DIV, box 1a)',
-  yieldFormQualifiedLabel: 'Qualified dividends (1099-DIV, box 1b)',
-  yieldFormCapitalGainsLabel: 'Total capital gain distributions (1099-DIV, box 2a)',
-  yieldFormInterestLabel: 'Interest income (1099-INT, box 1)',
-  yieldFormTreasuryLabel: 'Interest on U.S. Savings Bonds and Treasury obligations (1099-INT, box 3)',
-  yieldFormTaxFreeLabel: 'Tax-exempt interest (1099-INT box 8, plus 1099-DIV box 12)',
+  yieldFormOrdinaryLabel: 'Total ordinary dividends (1099\u2060-\u2060DIV, box\u00a01a)',
+  yieldFormQualifiedLabel: 'Qualified dividends (1099\u2060-\u2060DIV, box\u00a01b)',
+  yieldFormCapitalGainsLabel: 'Total capital gain distributions (1099\u2060-\u2060DIV, box\u00a02a)',
+  yieldFormInterestLabel: 'Interest income (1099\u2060-\u2060INT, box\u00a01)',
+  yieldFormTreasuryLabel: 'Interest on U.S. Savings Bonds and Treasury obligations (1099\u2060-\u2060INT, box\u00a03)',
+  yieldFormTaxFreeLabel: 'Tax-exempt interest (1099\u2060-\u2060INT box\u00a08, plus 1099\u2060-\u2060DIV box\u00a012)',
   yieldFormHelp: 'Fill in every box, typing 0 where your form shows none, or leave them all blank to use the estimate.',
+  // A standing hint under box 1b (M44): the refusal's fact said before anyone trips it.
+  yieldFormQualifiedHelp: 'Already part of box\u00a01a, not added to it. Copy both boxes just as your form prints them.',
   // Save's refusals on the form: 1b above 1a (the plan's words) and a box left blank beside typed ones (insight 059: a
   // blank is never read as $0); a December balance under the floor is `slots.errYieldFormBalanceUnder`.
   errYieldFormQualifiedOverTotal: 'Qualified dividends are part of total ordinary dividends, so box 1b can’t be more than box 1a.',
   errYieldFormBoxBlank: 'Still need this box: type 0 if your form shows none, or leave every box blank to use the estimate.',
   // The estimate line's link on the marketplace and Medicare readouts (KTD11): it opens that account's drawer at the form.
   yieldEstimateAdd: 'Add them',
+  // The source line's link once an account's forms are saved (the U6 fix round, M10): the same door, at the form.
+  yieldTypedChange: 'Change them',
   // --- the allocation entry (exact stock/bond/cash %; never a silent default blend) ---
   classifierLegend: 'How is it invested?',
   classifierStockPct: 'Stocks %',
@@ -1718,8 +1741,10 @@ export const copy = {
   assumptionWorkingYearTaxName: 'Tax while either of you is still working',
   assumptionWorkingYearTaxValue:
     'While either of you is still working, the tool treats your pay as covering your living costs, the tax on your pay and investment income, and what you put into savings each year. It doesn’t check that your pay really covers all of that, so if it falls short, this answer looks better than it really is. Savings can still create taxable income in those years, like a Roth conversion, a required withdrawal, the interest and dividends a brokerage account pays, or money taken out for Medicare costs. That income is taxed on top of your pay and investment income, and the tax is paid from savings.',
+  // The U6 fix round (M34): the unknown split is only the typed working-year figure's; a brokerage account's split is
+  // its forms' box 1b or the estimate's qualified share, never part of the guess.
   assumptionWorkingYearTaxReadings:
-    'Investment income can be taxed like pay or at the lower rate for dividends and gains, and the tool doesn’t know your split. So it figures the tax on that income from savings a few ways and uses whichever comes out highest. Depending on your mix, your real tax could still be higher or lower.',
+    'The other investment income you enter for a working year can be taxed like pay or at the lower rate for dividends and gains, and the tool doesn’t ask how it splits. So it figures the tax on income from savings a few ways and uses whichever comes out highest. Depending on your mix, your real tax could still be higher or lower. A brokerage account’s interest and dividends aren’t part of that guess: their split comes from the account’s forms or the estimate.',
   assumptionWorkingYearTaxOmissions:
     'The investment income you enter for a working year counts only for whoever is still working; the tool doesn’t ask for it from someone who has stopped.',
   // The surtax build's U5 (KTD11): Settings → Tax Assumptions' row on the 3.8% tax on investment income, after the
@@ -3095,9 +3120,12 @@ export const copy = {
     'Home sale gain counted for tax is the part of a sale’s gain above what’s left out of tax. It counts as that year’s income, so its tax is inside Income tax, but it isn’t money coming in: the money is what was kept, under Other inflows.',
   // The year's yield in the Income drill (the yearly yield build's U5, R23; KTD17), on the home sale's pattern above: income
   // with no money moved, its tax inside Income tax. Tax-free interest is left out of the figure. PILOT-DRAFTED, shipped flagged.
-  cashFlowsYieldTaxed: 'Interest and dividends counted for tax',
+  // The U6 fix round: the header says the money stays in the account (M35; the note now sits directly under the table,
+  // `CfView.tableNotes`), and the note's first sentence holds whether or not a brokerage account was entered (M36: the
+  // run charges the yield on the whole taxable balance, money it moved there included).
+  cashFlowsYieldTaxed: 'Interest and dividends kept in the account (counted for tax)',
   cashFlowsYieldTaxedNote:
-    'Interest and dividends counted for tax are what your brokerage accounts pay in the year. They count as that year’s income, so their tax is inside Income tax, but the tool doesn’t count them as money coming in: it keeps them in the account, as if reinvested, so they’re already part of its growth. Tax-exempt interest isn’t in this figure.',
+    'Interest and dividends kept in the account are what the money in Taxable pays in the year: any brokerage account you entered, and money the plan moves there, such as required withdrawals you don’t spend. They count as that year’s income, so their tax is inside Income tax, but the tool doesn’t count them as money coming in: it keeps them in the account, as if reinvested, so they’re already part of its growth. Tax-exempt interest isn’t in this figure.',
   cashFlowsPairedNote: 'Each year shows your plan’s row over the what-if’s, each named. The what-if is the one open on Analysis.',
   /** The steady sentence over a table that isn't your plan alone (a what-if's, or the paired form): the answer pinned
    *  above is your plan's, never this table's run. */
@@ -4311,6 +4339,17 @@ const answerAtQuoteHead = (f: TypedBelowSpanFrame): string => {
 }
 /** A phrase set at a sentence's head. */
 const upperFirst = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
+
+/** A list in running text: "a", "a and b", "a, b and c". */
+const andList = (items: readonly string[]): string =>
+  items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`
+
+/** Stock, bond and cash figures pre-formatted bare of "%" (a mix's whole-percent shares, or the yield table's rates). */
+export interface YieldMixWords {
+  readonly stock: string
+  readonly bond: string
+  readonly cash: string
+}
 /** The survivor part's opening, to its costs (the walk-9 form council's call (4)): the condition it is said under, as a
  *  year's own head noun. */
 const SURVIVOR_OPENING = 'In a working year with only one of you alive, that year’s costs'
@@ -5658,27 +5697,78 @@ export const slots = {
     `Federal tax includes the ${rate}% tax on investment income once your income for the year passes $${joint} for the two of you together (one line for the couple, not one each), or $${single} once one of you is on your own. That income is everything taxed in the year, before deductions: pay, pensions, the taxed part of Social Security and of money taken from retirement accounts (conversions to a Roth included), investment income, and any other taxed income. The tax is charged on whichever is smaller: your investment income, or how far your income goes past that line. Those two lines are set by law and don’t rise with prices, so in today’s dollars they fall a little each year. Investment income here means gains on what’s sold from a taxable account, the interest and dividends your brokerage accounts pay each year, the taxed part of a home sale’s gain, rent, the taxed part of an annuity bought with after-tax money, the investment income you enter for a working year, and any income entered as “Other”. The tool doesn’t ask what “Other” income is, so if it isn’t investment income, this tax can read high. Money taken from retirement accounts is never investment income.`,
   /** Settings → Tax Assumptions' "Interest and dividends" row (the yearly yield build's U5, R17), after the surtax row: how
    *  the yield is figured and that its rates and the mix are held. `date` is the yield table's as-of date, read from the
-   *  table by the caller, never typed here. PILOT-DRAFTED, shipped flagged. */
-  assumptionYieldLine: (date: string): string =>
-    `Each year the tool counts the interest and dividends your brokerage accounts pay, taxes them that year, and adds them back to the account as if reinvested. Where you’ve added an account’s 1099 forms, it uses those figures; otherwise it estimates them from your overall mix of stocks, bonds and cash, using published yields from ${date}. It holds those rates, and your mix, where they are today for the whole plan. Money the plan itself moves into a brokerage account, such as required withdrawals you don’t spend, is estimated the same way. Tax-exempt interest counts only when you enter it from your forms.`,
+   *  table by the caller, never typed here. PILOT-DRAFTED, shipped flagged. The U6 fix round: `mix`, the blend the estimate
+   *  reads in whole percents (null where it does not resolve: the producer then reads all bonds); `rates`, the table's
+   *  three yields (M4, M5, M30); which way the estimate and the hold cut (M4, M31); what tax-exempt interest counts toward
+   *  (M33). */
+  assumptionYieldLine: (date: string, mix: YieldMixWords | null, rates: YieldMixWords): string =>
+    `Each year the tool counts the interest and dividends your brokerage accounts pay, taxes them that year, and adds them back to the account as if reinvested. Where you’ve added an account’s 1099 forms, it uses those figures. Otherwise it estimates them from the mix across all your accounts together${mix === null ? ' (until every account’s mix is entered, it reads all of it as bonds)' : `, today about ${mix.stock}% stocks, ${mix.bond}% bonds and ${mix.cash}% cash`}, not each account’s own mix, at what three funds paid in the year to ${date}: about ${rates.stock}% a year for a U.S. stock fund, ${rates.bond}% for a bond fund and ${rates.cash}% for a money-market fund. That estimate can be off either way: low for an account holding foreign-stock funds, funds that pay out gains, or more of your bonds and cash than your other accounts do; high for one holding less of them. It holds those funds’ yields and your mix where they are today for the whole plan; which way yields will go can’t be known. An account’s forms are held too, as a share of its balance, so a one-time payout in their year counts again every year and the income reads high. Money the plan itself moves into a brokerage account, such as required withdrawals you don’t spend, is estimated the same way. Tax-exempt interest isn’t taxed, but it does raise the income that sets the marketplace discount, the Medicare surcharge and how much of Social Security is taxed. The tool sees it only from an account’s forms; without them, the estimate treats all bond interest as taxed.`,
   /** The account drawer's 1099 section (the yearly yield build's U5, R14): its heading and the December balance's label,
    *  each naming the forms' tax year (a choice of the two before the year the balances are entered). */
   yieldFormHeading: (year: number): string => `From your ${year} 1099 forms (optional)`,
   yieldFormBalanceLabel: (year: number): string => `This account’s balance on December 31, ${year}`,
+  /** The help under the December balance box (the U6 fix round, M13): where the figure is found and what it is for. */
+  yieldFormBalanceHelp: (year: number): string =>
+    `From your December ${year} statement; the 1099 forms don’t show it. The tool divides each box above by it to get a yearly rate, then applies that rate to this account’s balance each year.`,
   /** Save's refusal of a December balance under the floor every rate divides by (`YIELD_FORM_MIN_DECEMBER_BALANCE`, the
    *  codec's own), the floor pre-formatted bare of "$". */
   errYieldFormBalanceUnder: (floor: string): string => `Each figure above is read against this balance, so it needs to be at least $${floor}.`,
-  /** The drawer's dollar sentence above the form (R14): the amount is the producer's (`taxableYield.ts`) at today's
-   *  balance, pre-formatted bare of "$". On the estimate, and on the household's own forms. */
-  accountYieldEstimate: (amount: string): string =>
-    `At today’s balance, this account would pay about $${amount} a year in interest and dividends. That’s an estimate from your overall mix of stocks, bonds and cash; adding your year-end tax forms would use this account’s own figures instead.`,
-  accountYieldTyped: (year: number, amount: string): string => `From your ${year} tax forms, this account would pay about $${amount} a year at today’s balance.`,
+  /** The drawer's dollar sentence above the form on the estimate (R14; the U6 fix round's M4, M5, M30): today's balance,
+   *  the producer's amount (`yieldDollars.ts`) and the blended rate it came from, the mix that rate uses (the blend over
+   *  every entered account, `householdYieldMix`, the same one the plan grows them at) in whole percents, whether that
+   *  mix is this account's own, the table's date, and which ways the estimate can miss. Every figure pre-formatted by the
+   *  caller, bare of "$" and "%". */
+  accountYieldEstimate: (p: {
+    readonly balance: string
+    readonly amount: string
+    readonly rate: string
+    readonly mix: YieldMixWords
+    readonly own: boolean
+    readonly date: string
+  }): string =>
+    `At today’s balance of $${p.balance}, this account would pay about $${p.amount} a year in interest and dividends, about ${p.rate}% of the balance. That’s an estimate from the mix across all your accounts together, about ${p.mix.stock}% stocks, ${p.mix.bond}% bonds and ${p.mix.cash}% cash${p.own ? ', the same as this account’s own mix' : ', not this account’s own mix'}, at what a U.S. stock fund, a bond fund and a money-market fund paid in the year to ${p.date}. It can be off either way: ${p.own ? 'low if this account holds foreign-stock funds or funds that pay out gains, high if its funds pay less than those three' : 'low for an account holding foreign-stock funds, funds that pay out gains, or more of your bonds and cash than your other accounts do; high for one holding less of them'}. Adding this account’s year-end tax forms below would use its own figures instead.`,
+  /** The drawer's dollar sentence on a complete form (M11): what the forms show paid, each part above $0 (`parts`, the
+   *  `yieldPart*` slots), on the December balance, scaled to today's. `total` is the forms' rates times the December
+   *  balance (box 1a holds 1b, so 1b is never added twice); `amount`, the producer's figure at today's balance. */
+  accountYieldTyped: (p: {
+    readonly year: number
+    readonly total: string
+    readonly parts: readonly string[]
+    readonly december: string
+    readonly today: string
+    readonly amount: string
+  }): string =>
+    `Your ${p.year} forms show $${p.total} paid in the year: ${andList(p.parts)}. That was on a balance of $${p.december} on December 31, ${p.year}. At today’s balance of $${p.today}, that’s about $${p.amount} a year.`,
+  /** The typed sentence's parts (M11), each pre-formatted bare of "$": dividends with the qualified part box 1a already
+   *  holds (null where box 1b is $0), capital-gain distributions, interest, Treasury interest, tax-exempt interest. */
+  yieldPartDividends: (amount: string, qualified: string | null): string =>
+    qualified === null ? `$${amount} of dividends (box 1a)` : `$${amount} of dividends (box 1a, which already includes the $${qualified} of qualified dividends)`,
+  yieldPartCapitalGains: (amount: string): string => `$${amount} of capital gain distributions (box 2a)`,
+  yieldPartInterest: (amount: string): string => `$${amount} of interest`,
+  yieldPartTreasury: (amount: string): string => `$${amount} of Treasury interest`,
+  yieldPartTaxFree: (amount: string): string => `$${amount} of tax-exempt interest`,
+  /** The drawer's sentence while the form is partly typed or refused (M12), so a figure stays on screen. A refused Save
+   *  writes nothing, so what the plan reads depends on what is saved: no saved form, the estimate (`amount` at today's
+   *  balance); a saved form being re-edited, those saved forms (`saved`, their year and amount), with the estimate a
+   *  blank form would use beside it (`estimate`, null where the mix does not resolve). */
+  accountYieldPartialEstimate: (amount: string): string =>
+    `Until every box is filled in and saved, this account stays on the estimate: about $${amount} a year at today’s balance.`,
+  accountYieldPartialSaved: (year: number, saved: string, estimate: string | null): string =>
+    `Until every box is filled in and saved, the plan keeps your saved ${year} forms: about $${saved} a year at today’s balance.${estimate === null ? '' : ` With every box left blank, it would use the estimate instead: about $${estimate} a year.`}`,
   /** The estimate line (KTD11) on the marketplace fact, the Medicare step card and Tax → Details' Medicare note, beside its
    *  link (`copy.yieldEstimateAdd`): `whose` is the account owner's possessive ("your", "Sam’s"); `holding`, the account's
    *  balance today, pre-formatted bare of "$", where that owner holds more than one brokerage account (null otherwise), so
-   *  two lines never read alike. */
-  yieldEstimateLine: (whose: string, holding: string | null): string =>
-    `This counts an estimate of what ${whose} brokerage account${holding === null ? '' : ` holding $${holding}`} pays in interest and dividends each year. Adding its year-end tax forms would use the account’s own figures instead.`,
+   *  two lines never read alike; `amount` (M6), the drawer's own figure at today's balance (`yieldDollars.ts`), null where
+   *  the mix does not resolve or it rounds to $0. */
+  yieldEstimateLine: (whose: string, holding: string | null, amount: string | null): string =>
+    amount === null
+      ? `This counts an estimate of what ${whose} brokerage account${holding === null ? '' : ` holding $${holding}`} pays in interest and dividends each year. Adding its year-end tax forms would use the account’s own figures instead.`
+      : `This counts an estimate that ${whose} brokerage account${holding === null ? '' : ` holding $${holding}`} pays about $${amount} a year in interest and dividends at today’s balance. Adding its year-end tax forms would use the account’s own figures instead.`,
+  /** The source line once an account's forms are saved (M10), in the estimate line's place, beside its link
+   *  (`copy.yieldTypedChange`): the forms' tax year and the drawer's own figure at today's balance (null where it rounds
+   *  to $0); `whose` and `holding` as the estimate line's. */
+  yieldTypedLine: (whose: string, holding: string | null, year: number, amount: string | null): string =>
+    `This counts the ${year} tax forms of ${whose} brokerage account${holding === null ? '' : ` holding $${holding}`}${amount === null ? '.' : `: about $${amount} a year in interest and dividends at today’s balance.`}`,
   /** Settings' line for one sale: open, with what it keeps; closed (R17), with no amount. */
   settingsHomeSaleValue: (name: string, year: number, kept: string | null): string =>
     kept === null ? `${name}: a home sale that closed in ${year}` : `${name}: a home sale in ${year}, keeping $${kept}`,
@@ -6531,7 +6621,7 @@ export const slots = {
   workbenchRowNotKeptAfterDeath: (amount: string): string =>
     `~$${amount} was left over from pay. After a death the tool counts none of the left over as saved, so it doesn’t keep it.`,
   workbenchRowSurvivor: (mid: string, you: boolean): string =>
-    you ? 'From this year, you on your own.' : `From this year, ${mid} on their own.`,
+    you ? 'From this year, you are on your own.' : `From this year, ${mid} is on their own.`,
   workbenchRowRolledOver: (fromPossessive: string, toPronoun: string): string =>
     `${upperFirst(fromPossessive)} pre-tax savings are ${toPronoun} from this year.`,
   workbenchRoughSteadyFrom: (endYear: number): string => `From here the market is steady: history’s run ends with ${endYear}.`,

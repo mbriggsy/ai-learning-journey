@@ -116,7 +116,7 @@ describe('HealthCare — the estimate line under a fact', () => {
             id: 'discount',
             eyebrow: copy.healthFactDiscount,
             lines: ['A fact line.'],
-            estimate: [{ line: slots.yieldEstimateLine('Sam’s', null), ...(add ? { add: { link: copy.yieldEstimateAdd, door } } : {}) }],
+            estimate: [{ source: 'estimate', line: slots.yieldEstimateLine('Sam’s', null, '6,800'), ...(add ? { add: { link: copy.yieldEstimateAdd, door } } : {}) }],
           },
         ],
         lines: [],
@@ -128,14 +128,14 @@ describe('HealthCare — the estimate line under a fact', () => {
     const onOpenFact = vi.fn()
     render(<HealthCare headingRef={() => {}} view={withLine(true)} caveat={['c']} trayOpen={false} onTrayOpen={() => {}} onTryLever={() => {}} onOpenFact={onOpenFact} />)
     const fact = document.querySelector('[data-health-fact-card="discount"]')!
-    expect(fact.querySelector('[data-yield-estimate]')).toHaveTextContent(slots.yieldEstimateLine('Sam’s', null))
+    expect(fact.querySelector('[data-yield-estimate]')).toHaveTextContent(slots.yieldEstimateLine('Sam’s', null, '6,800'))
     fireEvent.click(screen.getByRole('button', { name: copy.yieldEstimateAdd }))
     expect(onOpenFact).toHaveBeenCalledWith(door)
   })
 
   it('a read-only tab keeps the line and draws no link', () => {
     render(<HealthCare headingRef={() => {}} view={withLine(false)} caveat={['c']} trayOpen={false} onTrayOpen={() => {}} onTryLever={() => {}} onOpenFact={() => {}} />)
-    expect(document.querySelector('[data-yield-estimate]')).toHaveTextContent(slots.yieldEstimateLine('Sam’s', null))
+    expect(document.querySelector('[data-yield-estimate]')).toHaveTextContent(slots.yieldEstimateLine('Sam’s', null, '6,800'))
     expect(screen.queryByRole('button', { name: copy.yieldEstimateAdd })).toBeNull()
   })
 })

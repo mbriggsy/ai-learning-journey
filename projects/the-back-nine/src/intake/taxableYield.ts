@@ -21,7 +21,8 @@
  *    so KTD7's "pool equals built" skip holds by design.
  *
  * `estimatedAccounts` lists the entered brokerage accounts with dollars and no form (R15's source: the readout flag and
- * its link, U5). It never rides the params.
+ * its link, U5); `typedAccounts`, those with dollars and a form (the readouts' source line once forms are saved, the U6
+ * fix round's M10). Neither rides the params.
  *
  * PURE: the table is an argument ({@link taxableYieldProfileFrom}), so a test feeds hand readings; the run's wrapper
  * ({@link taxableYieldProfile}) passes the shipped table.
@@ -85,6 +86,8 @@ export interface EstimatedAccount {
 /** The producer's output: the two profiles the run carries, and the accounts on the estimate (never on the params). */
 export interface TaxableYieldReading extends TaxableYieldProfile {
   readonly estimatedAccounts: readonly EstimatedAccount[]
+  /** The entered brokerage accounts with dollars and a saved form (the same shape: place and id). */
+  readonly typedAccounts: readonly EstimatedAccount[]
 }
 
 /** A taxable account, by the ONE kind→bucket map (today only `brokerage`; the codec holds the form to that kind). */
@@ -97,13 +100,13 @@ export function taxableYieldProfileFrom(
 ): TaxableYieldReading {
   const built = estimateRates(householdYieldMix(d), table)
   const estimatedAccounts: EstimatedAccount[] = []
+  const typedAccounts: EstimatedAccount[] = []
   d.enteredAccounts.forEach((a, index) => {
-    if (isBrokerage(a) && a.valueToday > 0 && a.yieldForm === undefined) {
-      estimatedAccounts.push(a.id !== undefined ? { index, id: a.id } : { index })
+    if (isBrokerage(a) && a.valueToday > 0) {
+      ;(a.yieldForm === undefined ? estimatedAccounts : typedAccounts).push(a.id !== undefined ? { index, id: a.id } : { index })
     }
   })
-  const anyTyped = d.enteredAccounts.some((a) => isBrokerage(a) && a.valueToday > 0 && a.yieldForm !== undefined)
-  if (!anyTyped) return { pool: built, built, estimatedAccounts }
+  if (typedAccounts.length === 0) return { pool: built, built, estimatedAccounts, typedAccounts }
   let total = 0
   const sums = { ordinary: 0, qualified: 0, capitalGainDistributions: 0, taxFree: 0 }
   for (const a of d.enteredAccounts) {
@@ -121,7 +124,7 @@ export function taxableYieldProfileFrom(
     capitalGainDistributions: sums.capitalGainDistributions / total,
     taxFree: sums.taxFree / total,
   }
-  return { pool, built, estimatedAccounts }
+  return { pool, built, estimatedAccounts, typedAccounts }
 }
 
 /** The run's profile, from the shipped table. */

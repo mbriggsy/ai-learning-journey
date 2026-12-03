@@ -5,7 +5,7 @@
  * spousal note), and a working person's investment income while working. Fields, words and writes are the walk's
  * (`incomeFields.ts`).
  */
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { fraMonthsForBirthYear } from '@engine/constants/socialSecurity'
 import { SS_CLAIM_MAX, SS_CLAIM_MIN } from '@intake/sanity'
 import { DrawerFields, MoneyInput, WholeInput } from '../../../kit'
@@ -143,6 +143,7 @@ export function SocialSecurityDrawer({ index, model, open, readOnly, leaveAsk, o
 export function WorkInvestDrawer({ index, model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus }: DrawerBodyProps & { readonly index: 0 | 1 }) {
   const [seed] = useState<WorkInvestForm>(() => workInvestFormFrom(model.getSnapshot().draft, index))
   const edit = useDrawerEdit<WorkInvestForm, WorkInvestField>(seed, open)
+  const helpId = useId()
   return (
     <ProfileDrawer
       open={open}
@@ -164,14 +165,28 @@ export function WorkInvestDrawer({ index, model, open, readOnly, leaveAsk, onClo
       <p className="text-body text-stone-900">{copy.workIncomeIntro}</p>
       <DrawerFields>
         <Fact stamp="health.workingYearInvestmentByPerson">
-        <MoneyInput
-          label={copy.workInvestmentLabel}
-          description={copy.workInvestmentHelp}
-          value={edit.form.amount}
-          invalidMessage={copy.profileInvalidMoney}
-          readOnly={readOnly}
-          onCommit={(amount) => edit.set('amount', { amount })}
-        />
+          {/* The field and its help span the drawer at the wide grid (M29, HomeSaleDrawer's long-help field). The help is
+              structure (M28, insight 161): what to include and what to leave out, each label at a line start in semibold,
+              then the 0; read with the box by id. */}
+          <div className="flex flex-col gap-1 wide:col-span-2">
+            <MoneyInput
+              label={copy.workInvestmentLabel}
+              describedByIds={helpId}
+              value={edit.form.amount}
+              invalidMessage={copy.profileInvalidMoney}
+              readOnly={readOnly}
+              onCommit={(amount) => edit.set('amount', { amount })}
+            />
+            <div id={helpId} className="flex flex-col gap-1 text-label text-stone-600" data-work-invest-help="">
+              <p>
+                <span className="font-semibold text-stone-900">{copy.workInvestmentIncludeLabel}</span> {copy.workInvestmentInclude}
+              </p>
+              <p>
+                <span className="font-semibold text-stone-900">{copy.workInvestmentLeaveOutLabel}</span> {copy.workInvestmentLeaveOut}
+              </p>
+              <p>{copy.workInvestmentNone}</p>
+            </div>
+          </div>
         </Fact>
       </DrawerFields>
       <p className="text-label text-stone-600">{copy.workIncomeDisclosure}</p>

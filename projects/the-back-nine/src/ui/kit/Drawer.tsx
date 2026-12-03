@@ -230,7 +230,10 @@ export function Drawer({
   )
 }
 
-/** The drawer body's two columns of label-over-field rows (one column on the phone), 24 px apart (ref 3.6). */
-export function DrawerFields({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
-  return <div className={cn('grid grid-cols-1 gap-x-6 gap-y-6 wide:grid-cols-2', className)}>{children}</div>
+/** The drawer body's two columns of label-over-field rows (one column on the phone), 24 px apart (ref 3.6).
+ *  `rowAligned`: every field inside takes three subgrid rows (the number boxes' `rowAligned`), so the two boxes of a row
+ *  sit level however their labels wrap; the rows carry no gap of their own (each field's third row closes with the 24 px),
+ *  and anything else inside spans its own row and brings its own bottom space. */
+export function DrawerFields({ children, className, rowAligned = false }: { readonly children: ReactNode; readonly className?: string; readonly rowAligned?: boolean }) {
+  return <div className={cn('grid grid-cols-1 gap-x-6 wide:grid-cols-2', rowAligned ? 'gap-y-0' : 'gap-y-6', className)}>{children}</div>
 }

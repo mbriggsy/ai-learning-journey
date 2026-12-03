@@ -33,7 +33,7 @@
  */
 import { buildAccount, accountFormFrom, takesYieldForm, type AccountFormState } from '@intake/accountForm'
 import { blendedMix } from '@intake/householdMix'
-import { formRates, taxableYieldProfile } from '@intake/taxableYield'
+import { formRates } from '@intake/taxableYield'
 import { classifyLegs, legsOf, type Legs } from '@intake/allocation'
 import { accountField, type FieldPath } from '@intake/sanity'
 import { findBlendRow, type TickerBlendRow } from '@engine/reference/tickerBlend'
@@ -43,7 +43,6 @@ import {
   type AccountKind,
   type EnteredAccount,
   type InheritedPace,
-  type TaxableYieldRates,
   type YieldFormV12,
 } from '@shared/model'
 import {
@@ -58,13 +57,14 @@ import {
   type InheritedRefusal,
   type InheritedWalk,
 } from '@intake/inheritedIraQuestions'
-import { formatMoney } from '@intake/moneyFormat'
+import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import { tablePerson } from '../../../workbench/tableRun'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { FieldErrors } from './drawerSave'
 import { fieldErrorText } from '@intake/fieldErrors'
 import { copy, slots } from '../../../copy'
 import { oneTimeSaveYear, type BalancesYear } from '../../../resultSave'
+import { estimateDollars, formDollars, mixWords, wholeRate, yieldTableDateWords } from '../../../yieldDollars'
 
 export type AccountFacet = 'deposits' | 'holdings' | 'all'
 
@@ -129,15 +129,17 @@ export type YieldFormRead =
 export function readYieldForm(f: YieldFormDraft): YieldFormRead {
   const blank = YIELD_BOXES.filter((b) => f.boxes[b] === undefined)
   if (blank.length === YIELD_BOXES.length) return { kind: 'blank' }
+  // Every refusal on one Save (the U6 fix round, M41), each under its own box: a blank's words, then each cross-box rule
+  // wherever its own boxes are typed, so a blank never hides the swap or the floor until a second Save.
   const fields: Partial<Record<YieldFormField, string>> = {}
   for (const b of blank) fields[yieldField(b)] = copy.errYieldFormBoxBlank
-  if (blank.length > 0) return { kind: 'refused', fields }
-  const b = f.boxes as Readonly<Record<YieldBox, number>>
-  if (b.qualifiedDividends > b.ordinaryDividends) fields[yieldField('qualifiedDividends')] = copy.errYieldFormQualifiedOverTotal
-  if (!(b.decemberBalance >= YIELD_FORM_MIN_DECEMBER_BALANCE)) {
+  const { qualifiedDividends: q, ordinaryDividends: o, decemberBalance: bal } = f.boxes
+  if (q !== undefined && o !== undefined && q > o) fields[yieldField('qualifiedDividends')] = copy.errYieldFormQualifiedOverTotal
+  if (bal !== undefined && !(bal >= YIELD_FORM_MIN_DECEMBER_BALANCE)) {
     fields[yieldField('decemberBalance')] = slots.errYieldFormBalanceUnder(formatMoney(YIELD_FORM_MIN_DECEMBER_BALANCE))
   }
   if (Object.keys(fields).length > 0) return { kind: 'refused', fields }
+  const b = f.boxes as Readonly<Record<YieldBox, number>>
   return { kind: 'complete', form: { taxYear: f.taxYear, ...b } }
 }
 
@@ -421,37 +423,74 @@ export function ownAccountField(index: number): (field: FieldPath) => AccountFie
   return (field) => (field === accountField(index, 'annualContribution') ? 'deposit' : field === accountField(index, 'employerMatchAnnual') ? 'match' : null)
 }
 
-/** The sum of the four rates: what one dollar of balance pays in a year, tax-free interest included. */
-const wholeRate = (r: TaxableYieldRates): number => r.ordinary + r.qualified + r.capitalGainDistributions + r.taxFree
+/** A form's own dollars in words, whole dollars, bare of "$"; null where it rounds to $0 (never "$0 of interest"). */
+const partDollars = (v: number): string | null => (Math.round(v) >= 1 ? formatMoney(v) : null)
 
-/** A yearly dollar for the sentence: the health sheet's $100 grain, whole dollars under $1,000, bare of "$" (the slot
- *  supplies it). Null where it would round to $0 (an account of a few dollars), so the sentence never prints "$0" for a
- *  yield that is not nothing: it says nothing there instead. */
-function sentenceDollars(v: number): string | null {
-  const shown = v < 1_000 ? Math.round(v) : Math.round(v / 100) * 100
-  return shown >= 1 ? formatMoney(shown) : null
+/** The typed sentence (M11): what the forms show paid, each part above $0 (box 1a already holds 1b, so 1b is said
+ *  inside it, never added), the December balance, and the producer's figure at today's balance. The total is the forms'
+ *  rates times that balance (`wholeRate(formRates)`, the run's own reading). Null where the figure rounds to $0. */
+function typedSentence(form: YieldFormV12, today: number): string | null {
+  const amount = formDollars(form, today)
+  if (amount === null) return null
+  const dividends = partDollars(form.ordinaryDividends)
+  const parts = [
+    dividends === null ? null : slots.yieldPartDividends(dividends, partDollars(form.qualifiedDividends)),
+    ...([
+      [form.capitalGainDistributions, slots.yieldPartCapitalGains],
+      [form.interest, slots.yieldPartInterest],
+      [form.treasuryInterest, slots.yieldPartTreasury],
+      [form.taxFreeInterest, slots.yieldPartTaxFree],
+    ] as const).map(([v, words]) => {
+      const shown = partDollars(v)
+      return shown === null ? null : words(shown)
+    }),
+  ].filter((p): p is string => p !== null)
+  return slots.accountYieldTyped({
+    year: form.taxYear,
+    total: formatMoney(wholeRate(formRates(form)) * form.decemberBalance),
+    parts,
+    december: formatMoney(form.decemberBalance),
+    today: formatMoney(today),
+    amount,
+  })
 }
 
 /**
  * The drawer's dollar sentence (R14) above the 1099 form: what this account would pay in a year at today's balance, from
- * the run's one producer (`taxableYield.ts`; insight 132, never a second derivation): on a complete form, its own rates
- * (`formRates`); on a blank one, the estimate the run would read for the draft this Save would write (`taxableYieldProfile`'s
- * `built`, the household's own mix over the dated table). Null where there is nothing honest to say: not a brokerage
- * account, no balance yet, a form partly typed or refused, a draft this Save would refuse, or a household mix that does
- * not resolve (the producer then falls back to all bonds, as the run grows, which would print an all-bond figure while a
- * mix is still unanswered; the plan's minor-faults list), or a yield that rounds to $0.
+ * the run's one producer through `yieldDollars.ts` (insight 132: the readout lines read the same functions, so the two
+ * figures never disagree). On a complete form, its own rates, with what the forms show paid and the scaling (M11). On a
+ * blank one, the estimate the run would read for the draft this Save would write, with the mix it reads, the blended
+ * rate, whether that mix is this account's own, and which ways it can miss (M4, M5, M30). On a form partly typed or
+ * refused, a figure stays on screen (M12), worded by what a refused Save leaves in the plan: a re-edited saved form keeps
+ * its saved forms, never the estimate. Null where there is nothing honest to say: not a brokerage account, no balance
+ * yet, a draft this Save would refuse, a household mix that does not resolve (the producer then falls back to all bonds,
+ * which would print an all-bond figure while a mix is still unanswered), or a yield that rounds to $0.
  */
 export function accountYieldSentence(d: ScenarioDraft, index: number | 'new', seed: AccountDrawerForm, form: AccountDrawerForm): string | null {
   if (!takesYieldForm(form.kind) || form.valueToday === undefined || !(form.valueToday > 0)) return null
+  const today = form.valueToday
   const read = readYieldForm(form.yieldForm)
-  if (read.kind === 'refused') return null
-  if (read.kind === 'complete') {
-    const amount = sentenceDollars(form.valueToday * wholeRate(formRates(read.form)))
-    return amount === null ? null : slots.accountYieldTyped(read.form.taxYear, amount)
+  if (read.kind === 'complete') return typedSentence(read.form, today)
+  // The estimate, read on the draft this Save would write with the form's boxes as blank: a half-typed form must not
+  // block it, and the estimate never reads a form.
+  const asBlank: AccountDrawerForm = read.kind === 'blank' ? form : { ...form, yieldForm: { taxYear: form.yieldForm.taxYear, boxes: BLANK_BOXES } }
+  const built = buildAccountEdit(d, index, seed, asBlank)
+  const est = built.ok ? estimateDollars(built.draft, today) : null
+  if (read.kind === 'refused') {
+    // A refused Save writes nothing: a saved form stays in the plan until this one is complete and saved.
+    const saved = index === 'new' ? undefined : d.enteredAccounts[index]?.yieldForm
+    if (saved !== undefined) {
+      const kept = formDollars(saved, today)
+      return kept === null ? null : slots.accountYieldPartialSaved(saved.taxYear, kept, est?.amount ?? null)
+    }
+    return est === null || est.amount === null ? null : slots.accountYieldPartialEstimate(est.amount)
   }
-  const built = buildAccountEdit(d, index, seed, form)
-  if (!built.ok) return null
-  if (blendedMix(built.draft.enteredAccounts, built.draft.tickerClassifications) === null) return null
-  const amount = sentenceDollars(form.valueToday * wholeRate(taxableYieldProfile(built.draft).built))
-  return amount === null ? null : slots.accountYieldEstimate(amount)
+  if (!built.ok || est === null || est.amount === null) return null
+  const account = index === 'new' ? built.draft.enteredAccounts.at(-1) : built.draft.enteredAccounts[index]
+  const ownBlend = account === undefined ? null : blendedMix([account], built.draft.tickerClassifications)
+  const mix = mixWords(est.mix)
+  // "This account's own mix" is said only where it reads the same in the sentence's whole percents.
+  const ownWords = ownBlend === null ? null : mixWords(ownBlend.mix)
+  const own = ownWords !== null && ownWords.stock === mix.stock && ownWords.bond === mix.bond && ownWords.cash === mix.cash
+  return slots.accountYieldEstimate({ balance: formatMoney(today), amount: est.amount, rate: formatPercent(est.rate), mix, own, date: yieldTableDateWords() })
 }

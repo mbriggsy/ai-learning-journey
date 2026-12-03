@@ -7,7 +7,12 @@
  * rule and its refusals are `accountFields.ts`'s (`readYieldForm`); this file only draws.
  *
  * The help line is read with every box (`describedByIds`), and the heading, where a readout's link puts focus, is described
- * by the dollar sentence above it.
+ * by the dollar sentence above it. Box 1b carries a standing hint that it is already part of 1a (the U6 fix round, M44),
+ * and the December balance box says where it comes from and what it is for (M13).
+ *
+ * THE GRID (M42, M43): the tax year takes a row of its own, so box 1a and box 1b sit side by side (the swap's refusal under
+ * 1b sits beside the box it names); every box is row-aligned (`DrawerFields`' and the kit box's `rowAligned`: three
+ * subgrid rows each), so two boxes in a row sit level when one label wraps and when one carries a refusal.
  *
  * Each field carries its `yieldForm.*` stamp for the fact registry's walk. The section is drawn only on a kind that
  * carries a form (`takesYieldForm`, the caller's check), so its stamps leave with the kind, as the saved form does.
@@ -17,6 +22,12 @@ import { DrawerFields, MoneyInput, Select } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { YIELD_BOXES, yieldBoxLabel, yieldField, type YieldBox, type YieldFormDraft, type YieldFormField } from './accountFields'
 import { Fact } from './Fact'
+
+/** The boxes that carry a help line of their own, by the form's tax year. */
+const BOX_HELP: Readonly<Partial<Record<YieldBox, (taxYear: number) => string>>> = {
+  qualifiedDividends: () => copy.yieldFormQualifiedHelp,
+  decemberBalance: (taxYear) => slots.yieldFormBalanceHelp(taxYear),
+}
 
 export function YieldFormFields({
   yieldForm,
@@ -74,16 +85,20 @@ export function YieldFormFields({
       <p id={helpId} className="text-label text-stone-600">
         {copy.yieldFormHelp}
       </p>
-      <DrawerFields>
+      <DrawerFields rowAligned>
         <Fact stamp="yieldForm.taxYear">
-          <Select<string>
-            label={copy.yieldFormTaxYearLabel}
-            items={years.map((y) => ({ value: String(y), label: String(y) }))}
-            value={String(year)}
-            disabled={readOnly}
-            {...err(yieldField('taxYear'))}
-            onValueChange={(v) => onTaxYear(Number(v))}
-          />
+          {/* A row of its own, so box 1a and box 1b share the next one (M42); the bottom space the row-aligned grid leaves to
+              each field's own third row; the choice keeps one column's width, the row's other half left empty. */}
+          <div className="pb-6 wide:col-span-2 wide:grid wide:grid-cols-2 wide:gap-x-6">
+            <Select<string>
+              label={copy.yieldFormTaxYearLabel}
+              items={years.map((y) => ({ value: String(y), label: String(y) }))}
+              value={String(year)}
+              disabled={readOnly}
+              {...err(yieldField('taxYear'))}
+              onValueChange={(v) => onTaxYear(Number(v))}
+            />
+          </div>
         </Fact>
         {YIELD_BOXES.map((box) => (
           <Fact key={box} stamp={`yieldForm.${box}`}>
@@ -93,6 +108,8 @@ export function YieldFormFields({
               invalidMessage={copy.profileInvalidMoney}
               readOnly={readOnly}
               describedByIds={helpId}
+              rowAligned
+              {...(BOX_HELP[box] !== undefined ? { description: BOX_HELP[box](year) } : {})}
               {...err(yieldField(box))}
               onCommit={(v) => onBox(box, v)}
             />

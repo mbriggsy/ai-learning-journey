@@ -257,13 +257,20 @@ describe('cashFlowsView — Summary: every shown figure is one field of the row'
     expect(leavesOf(t.columns).find((l) => l.id === 'yield-taxed')!.header).toBe(copy.cashFlowsYieldTaxed)
     expect(t.rows.map((r) => r.cells['yield-taxed']!.value)).toEqual([10_800, null])
     expect(t.rows[1]!.cells['yield-taxed']!.text).toBe('')
-    expect(v.footnotes).toContain(copy.cashFlowsYieldTaxedNote)
+    // The note sits directly under the table (M35), never down among the footnotes; the header says the money stays.
+    expect(v.tableNotes).toEqual([copy.cashFlowsYieldTaxedNote])
+    expect(v.footnotes).not.toContain(copy.cashFlowsYieldTaxedNote)
+    expect(copy.cashFlowsYieldTaxed).toBe('Interest and dividends kept in the account (counted for tax)')
+    // M36: its first sentence holds whether or not a brokerage account was entered (the run charges the whole taxable
+    // balance, money it moved there included).
+    expect(copy.cashFlowsYieldTaxedNote).toMatch(/^Interest and dividends kept in the account are what the money in Taxable pays in the year: any brokerage account you entered, and money the plan moves there, such as required withdrawals you don’t spend./)
     // Drill-only: the top level never shows it beside pay, and no money moves for it anywhere.
     expect(leafIds(tableOf(cashFlowsView(input({ plan: ready(rows) }))).columns)).not.toContain('yield-taxed')
     // A run with no yield in any year: no line and no note.
     const none = cashFlowsView(input({ drill: 'income' }))
     expect(leafIds(tableOf(none).columns)).not.toContain('yield-taxed')
     expect(none.footnotes).not.toContain(copy.cashFlowsYieldTaxedNote)
+    expect(none.tableNotes).toEqual([])
   })
 
   it('the top’s drillable headers are the four groups that hold more than they show; back out, the breadcrumb is one crumb', () => {

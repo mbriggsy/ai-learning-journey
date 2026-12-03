@@ -25,7 +25,8 @@
 import type { OneTimeInflow, WhatIfLeverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { productionMarket } from '@engine/reference/methodology'
-import { homeSaleExclusion, niit, solverAssumedHeirBracket, YIELD_TABLE_AS_OF } from '@engine/constants'
+import { homeSaleExclusion, niit, solverAssumedHeirBracket } from '@engine/constants'
+import { blendedMix } from '@intake/householdMix'
 import { budgetGoverns } from '@budget/budgetModel'
 import { methodologyArmFor, workingCostValueLine } from '@intake/assumptionLines'
 import { draftPretaxTotal, healthcarePriced, isDateRoute, workingYearLeftOverShownState } from '@intake/intakeMap'
@@ -40,16 +41,10 @@ import { METHODOLOGY_DISCLOSURES, leftOverLineKey, methodologyLines, type Assump
 import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotations'
 import { copy, slots, type CopyKey } from '../../copy'
 import { formatBracketPercent } from '../../money'
+import { mixWords, yieldTableDateWords, yieldTableRateWords } from '../../yieldDollars'
 import { paceOffers, paceWords, policyWords, rothDoorOpen } from '../../workbench/railChrome'
 import { ONE_TIME_WORDS, oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
 import { extrasValue, stateLabel, type DrawerTarget } from '../profile/profileView'
-
-/** An ISO calendar date ("2026-12-01") in words ("December 1, 2026"), parsed by its parts (never `new Date(iso)`, which
- *  reads UTC midnight and shifts a day west of Greenwich; the health sheet's `verifiedOnFormatted`). */
-function isoDateWords(iso: string): string {
-  const [y, m, day] = iso.split('-').map(Number)
-  return new Intl.DateTimeFormat('en-US', { dateStyle: 'long' }).format(new Date(y!, m! - 1, day!))
-}
 
 export const SETTINGS_TABS = ['methodology', 'returns', 'tax', 'health', 'other'] as const
 export type SettingsTab = (typeof SETTINGS_TABS)[number]
@@ -320,12 +315,15 @@ export function settingsRows(
   }
   // The yearly yield build's U5 (R17): how the interest and dividends are figured, after the surtax row, hand-built the same
   // way (its line carries the yield table's as-of date). Every household: the run charges the yield wherever it holds
-  // taxable money, and money the run itself builds is estimated. No door: an account's forms are its drawer's.
+  // taxable money, and money the run itself builds is estimated. No door: an account's forms are its drawer's. The U6 fix
+  // round (M4, M5, M30): the line names the mix the estimate reads (the blend over every entered account, the producer's
+  // own `householdYieldMix` input; none where it does not resolve) and quotes the table's three yields.
+  const blend = blendedMix(d.enteredAccounts, d.tickerClassifications)
   const yieldRow: SettingsRow = {
     seat: 'taxable-yield',
     name: copy.assumptionYieldName,
     values: [],
-    lines: [slots.assumptionYieldLine(isoDateWords(YIELD_TABLE_AS_OF))],
+    lines: [slots.assumptionYieldLine(yieldTableDateWords(), blend === null ? null : mixWords(blend.mix), yieldTableRateWords())],
   }
   const tax: SettingsRow[] = [stateRow, disclosureRow(d, 'conversion-tax'), disclosureRow(d, 'working-year-tax'), investmentTaxRow, yieldRow]
   // The heirs' bracket ranks only the leave-more goal's strategies, and Tax Strategies ranks nothing on the date route

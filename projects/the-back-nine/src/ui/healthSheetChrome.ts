@@ -671,9 +671,9 @@ export function composeHealthSheet(
  *  over-cliff reading, `acaCostCliffOverCliff`), and the Medicare step card (`irmaaStep*`). */
 const ESTIMATE_FACTS: ReadonlySet<HealthFact['id']> = new Set(['discount', 'step'])
 
-/** The sheet with the estimate line on each fact that measures the room to a line, where the household's entered
- *  brokerage money rests on the estimated yield (`yieldEstimateFlags`); none where every such account is typed, or there
- *  is none. Every other fact, and the status line, unchanged. */
+/** The sheet with the yield's source lines on each fact that measures the room to a line, where the household holds
+ *  entered brokerage money (`yieldEstimateFlags`: the estimate's line, or, since the U6 fix round's M10, the saved forms'
+ *  line); none where there is none. Every other fact, and the status line, unchanged. */
 export function withYieldEstimate(view: HealthSheetView, flags: readonly YieldEstimateFlag[]): HealthSheetView {
   if (flags.length === 0) return view
   return { ...view, facts: view.facts.map((f) => (ESTIMATE_FACTS.has(f.id) ? { ...f, estimate: flags } : f)) }

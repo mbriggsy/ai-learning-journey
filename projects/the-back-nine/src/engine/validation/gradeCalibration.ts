@@ -14,9 +14,15 @@
  *  - THE CONVERSION-NEAR-TIE DEMOTION (supersession item 7a): the difference-keyed grade's
  *    common-mode shape-bias cancellation is ASYMMETRIC — conversion front-loads balance
  *    reduction, so the non-cancelling i.i.d.-lognormal residual FLATTERS conversion exactly
- *    in the near-tie regime (market-model §3–§5). When the winner carries a conversion and
- *    the runner-up does not, a minimum member margin below the calibrated demotion margin
- *    grades `coin-flip` even if every band is cleared.
+ *    in the near-tie regime (market-model §3–§5). A converting winner is read against the
+ *    closest plan that converts nothing: the runner-up when it converts nothing, otherwise
+ *    (survival axis only, solver 18, council wf_61a00a4d-cc4) the best-ranked scored candidate
+ *    that converts nothing in the shipped selection order, as well as the runner-up. Any member
+ *    margin against that plan below the calibrated SE-multiple (for that comparator, also any margin
+ *    at or below zero, so an exact tie with SE 0 demotes) grades `coin-flip` even if every band is
+ *    cleared. It can only demote: the crown, the runner-up, the ranking, the multiple
+ *    and the tie tolerance are untouched, and where the runner-up already converts nothing the
+ *    grade is byte-identical to the runner-up-only rule.
  *  - THE DISPLAY-TENTH RECONCILIATION (S4.4): a survival advantage that rounds below one
  *    display tenth must not render an unchanged `X of 10` under `just-do-it` — when the
  *    winner's and runner-up's displayed tenths agree on ANY member, the grade carries
@@ -92,7 +98,15 @@ export interface MemberMargin {
 
 export interface GradeResult {
   readonly grade: Grade
+  /** The winner's margins over the RUNNER-UP, one per B-family member (the shown pair; never the
+   *  no-conversion comparator's, which feed `demotionFired` alone). */
   readonly memberMargins: readonly MemberMargin[]
+  /** The conversion-near-tie demotion fired: a converting winner sat inside the SE-multiple of a plan
+   *  that converts nothing on some member (for the comparator, also at or below a zero margin) — the
+   *  runner-up when it converts nothing, or (survival axis, a converting runner-up) the best-ranked scored
+   *  candidate that converts nothing. So `demotionFired` with every member of `memberMargins` beyond its
+   *  band means the close call is on whether to convert at all: against the runner-up when the runner-up
+   *  converts nothing, otherwise against that other plan — never a pair inside the noise. */
   readonly demotionFired: boolean
   /** True when the winner's advantage over the runner-up clears the bands but rounds below one
    *  display tenth. Recorded with the grade; no surface routes on it (see the header's S4.4 bullet). */
@@ -142,6 +156,13 @@ export interface GradeOnFamilyInputs {
   readonly statistic: GradeStatistic
   readonly winnerHasConversion: boolean
   readonly runnerUpHasConversion: boolean
+  /** Per-member CRN-paired per-path differences (winner − the best-ranked scored candidate that
+   *  converts nothing, winner-positive, the SAME member seeds as `family`) — the second operand of
+   *  the conversion-near-tie demotion (solver 18). Supplied ONLY where
+   *  {@link noConversionComparatorApplies} holds (survival axis, both the winner and the runner-up
+   *  convert); supplied anywhere else it is a caller bug and throws. Absent ⇒ today's runner-up-only
+   *  rule (no such candidate, or the test cannot apply). */
+  readonly noConversionFamily?: ReadonlyArray<readonly number[]>
   /** Supplied when the decision statistic is survival — enables the display-tenth clause. */
   readonly displayReads?: ReadonlyArray<{ readonly winnerSurvival: number; readonly runnerUpSurvival: number }>
   /** TEST-SEAM ONLY (insight 048): the synthetic arms drive small vectors; the live binding
@@ -189,6 +210,23 @@ function assertDemotionAxisCalibrated(
   }
 }
 
+/**
+ * WHEN the conversion-near-tie demotion also reads the best-ranked plan that converts nothing (solver
+ * 18, council wf_61a00a4d-cc4), ONE home: the winner converts, the runner-up converts too (so the
+ * runner-up-only rule has no plan that converts nothing to read), and the axis is SURVIVAL — the only
+ * axis the SE-multiple was calibrated on. On a dollar axis this is `false`, so the comparator is never
+ * evaluated, never throws and never withholds; {@link demotionAxisCalibrated} and `select.ts`'s
+ * withhold stay keyed on the runner-up alone. Both grade callers gate their extra evaluation on THIS,
+ * and {@link gradeOnFamily} refuses a comparator family supplied where it is `false`.
+ */
+export function noConversionComparatorApplies(
+  statistic: GradeStatistic,
+  winnerHasConversion: boolean,
+  runnerUpHasConversion: boolean,
+): boolean {
+  return statistic === 'survival' && winnerHasConversion && runnerUpHasConversion
+}
+
 /** The PURE grade decision (the live binding is {@link gradeRecommendation}). */
 export function gradeOnFamily(inputs: GradeOnFamilyInputs): GradeResult {
   const familySize = solverBFamilySize.value
@@ -202,24 +240,55 @@ export function gradeOnFamily(inputs: GradeOnFamilyInputs): GradeResult {
   const memberMargins = inputs.family.map((diffs) => memberMargin(diffs, minPaths))
   const allBeyond = memberMargins.every((m) => m.beyondBand)
 
+  // The second operand (solver 18): the winner against the best-ranked scored plan that converts
+  // nothing, read only where the runner-up converts too. A family handed in where the test cannot
+  // apply, or not over the same full member set, is a caller bug — refused loud, never ignored.
+  const comparatorApplies = noConversionComparatorApplies(inputs.statistic, inputs.winnerHasConversion, inputs.runnerUpHasConversion)
+  if (inputs.noConversionFamily !== undefined) {
+    if (!comparatorApplies) {
+      throw new Error(
+        '[gradeCalibration] a no-conversion comparator family was supplied where the test cannot apply ' +
+          `(statistic '${inputs.statistic}', winner converts ${String(inputs.winnerHasConversion)}, runner-up converts ` +
+          `${String(inputs.runnerUpHasConversion)}) — the caller must gate on noConversionComparatorApplies`,
+      )
+    }
+    if (inputs.noConversionFamily.length !== inputs.family.length) {
+      throw new Error(
+        `[gradeCalibration] the no-conversion comparator family has ${inputs.noConversionFamily.length} members, the ` +
+          `grade family ${inputs.family.length} — it must be read on the SAME member seeds`,
+      )
+    }
+  }
+  const comparatorMargins =
+    inputs.noConversionFamily !== undefined ? inputs.noConversionFamily.map((diffs) => memberMargin(diffs, minPaths)) : undefined
+
   // The Q4d SE-MULTIPLE demotion (the trend sourcing unit — scale-free by ruling): a conversion
   // winner is demoted when ANY family member's margin sits inside `multiple × its own SE` (the
   // per-member form is the conservative translation of the old absolute compare — one member
   // inside its demotion width is enough caution). The SE is the member's own CRN-paired
   // difference SE, already computed for the band — no second constant (U15 Q3's discipline).
+  // The operand is the closest plan that converts nothing: the runner-up when it converts nothing,
+  // and since solver 18 the comparator family when the runner-up converts. An OR: it can only demote.
   const demotionSeMultiple = solverConversionNearTieDemotionSeMultiple.value
   const demotionApplies = inputs.winnerHasConversion && !inputs.runnerUpHasConversion
   assertDemotionAxisCalibrated(inputs.statistic, inputs.winnerHasConversion, inputs.runnerUpHasConversion)
-  if (demotionApplies && !isCalibrated(demotionSeMultiple)) {
+  if ((demotionApplies || comparatorMargins !== undefined) && !isCalibrated(demotionSeMultiple)) {
     throw new Error(
       '[gradeCalibration] the conversion-near-tie demotion SE-multiple is UNCALIBRATED (sentinel) — ' +
         'the token refuses upstream; refusing to grade a conversion winner here too (burned/062)',
     )
   }
+  // The runner-up rule is solver 17's test, byte for byte. The comparator's adds `margin <= 0`: on an
+  // EXACT tie (the winner and the plan that converts nothing identical on every path of a member, so
+  // margin 0 and SE 0) `0 < k · 0` is false, and the strongest tie with a plan that converts nothing
+  // would grade a confident lean — the calm-but-wrong case this test exists to close.
+  const runnerUpInsideWidth = (margins: readonly MemberMargin[]): boolean =>
+    isCalibrated(demotionSeMultiple) && margins.some((m) => m.margin < demotionSeMultiple * m.se)
+  const comparatorInsideWidth = (margins: readonly MemberMargin[]): boolean =>
+    isCalibrated(demotionSeMultiple) && margins.some((m) => m.margin <= 0 || m.margin < demotionSeMultiple * m.se)
   const demotionFired =
-    demotionApplies &&
-    isCalibrated(demotionSeMultiple) &&
-    memberMargins.some((m) => m.margin < demotionSeMultiple * m.se)
+    (demotionApplies && runnerUpInsideWidth(memberMargins)) ||
+    (comparatorMargins !== undefined && comparatorInsideWidth(comparatorMargins))
 
   const subTenthCollapse =
     allBeyond &&
@@ -302,10 +371,21 @@ export function pairedDecisionDiffs(
   }
 }
 
+/** The no-conversion comparator handed to a grade caller must convert nothing (a caller bug otherwise —
+ *  the demotion's whole point is a plan that converts NOTHING). One home for both grade callers. */
+export function assertNoConversionComparator(comparator: CandidateStrategy | undefined): void {
+  if (comparator !== undefined && comparator.conversion !== null) {
+    throw new Error('[gradeCalibration] the no-conversion comparator converts — it must be a plan that converts nothing')
+  }
+}
+
 /**
  * Grade a winner against its runner-up on the deterministic B-family (the real engine, the
  * shared apply seam, the calibrated floors — no overrides). `statistic` picks the decision
- * axis; `'survival'` also engages the display-tenth clause.
+ * axis; `'survival'` also engages the display-tenth clause. `noConversionComparator` is the
+ * best-ranked scored candidate that converts nothing in the shipped selection order (solver 18):
+ * evaluated on the SAME member seeds, CRN-paired with the winner, only where
+ * {@link noConversionComparatorApplies} holds — elsewhere it is never evaluated.
  */
 export function gradeRecommendation(opts: {
   readonly base: SimulationParams
@@ -313,19 +393,30 @@ export function gradeRecommendation(opts: {
   readonly runnerUp: CandidateStrategy
   readonly seedA: number
   readonly statistic: 'survival' | 'pay-less-tax'
+  readonly noConversionComparator?: CandidateStrategy
 }): GradeRecommendationResult {
-  const { base, winner, runnerUp, seedA, statistic } = opts
+  const { base, winner, runnerUp, seedA, statistic, noConversionComparator } = opts
   // Fail BEFORE the expensive family evaluation: the demotion axis must be calibrated for
   // this statistic (the guard's one home — gradeOnFamily re-checks at the pure seam).
   assertDemotionAxisCalibrated(statistic, winner.conversion !== null, runnerUp.conversion !== null)
+  assertNoConversionComparator(noConversionComparator)
+  const comparator =
+    noConversionComparator !== undefined &&
+    noConversionComparatorApplies(statistic, winner.conversion !== null, runnerUp.conversion !== null)
+      ? noConversionComparator
+      : undefined
   const seedB = deriveSeedB(seedA)
   const familySize = solverBFamilySize.value
   const familySeeds = Array.from({ length: familySize }, (_, i) => deriveBFamilyMember(seedB, i))
   const family: Array<readonly number[]> = []
+  const noConversionFamily: Array<readonly number[]> = []
   const displayReads: Array<{ winnerSurvival: number; runnerUpSurvival: number }> = []
   for (const seed of familySeeds) {
-    const [w, r] = evaluateCandidates(base, [winner, runnerUp], seed)
+    // One call per member: each candidate simulates on its own (`evaluateCandidates` is a per-candidate
+    // map on one seed), so adding the comparator moves neither the winner's nor the runner-up's outcome.
+    const [w, r, c] = evaluateCandidates(base, comparator !== undefined ? [winner, runnerUp, comparator] : [winner, runnerUp], seed)
     family.push(pairedDecisionDiffs(w!, r!, statistic))
+    if (c !== undefined) noConversionFamily.push(pairedDecisionDiffs(w!, c, statistic))
     if (statistic === 'survival' && w!.kind === 'scored' && r!.kind === 'scored') {
       displayReads.push({ winnerSurvival: w!.score.survival, runnerUpSurvival: r!.score.survival })
     }
@@ -335,6 +426,7 @@ export function gradeRecommendation(opts: {
     statistic,
     winnerHasConversion: winner.conversion !== null,
     runnerUpHasConversion: runnerUp.conversion !== null,
+    ...(comparator !== undefined ? { noConversionFamily } : {}),
     ...(statistic === 'survival' ? { displayReads } : {}),
   })
   return { ...result, seedB, familySeeds }

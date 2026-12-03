@@ -8,7 +8,8 @@ import { composeVerdictStateNote } from '../../../stateTaxDisclosure'
 import { recommendationView, type RecommendedView } from '../../../recommendationView'
 import { armFigure, goalLeadPremiseHolds, heroWords, rankedList, strategiesView, DEFAULT_HEIR_BRACKET, type StrategiesInput, type StrategiesView, type WinnerView } from '../strategiesView'
 import { compactDollars, summaryView } from '../summaryView'
-import { armFor, committed, grade, headlineAnswer, leaveMoreRec, payLessRec, record, snap } from './fixtures'
+import type { GradeResult } from '@engine/validation/gradeCalibration'
+import { armFor, committed, demotedGrade, grade, headlineAnswer, leaveMoreRec, payLessRec, record, snap } from './fixtures'
 
 /**
  * Tax → Tax Strategies → Strategies' composer (Act 6 · RC8, the plan's test scenarios): the three-row list and its
@@ -95,6 +96,20 @@ describe('Strategies: the ranked list (three rows, the rest counted, never drawn
   it('on the survival axis (the plan is not over-funded) a near-tie says it is the ODDS that are too close to call, never the dollar figures beside it', () => {
     const near = winnerOf(strategiesView(solved(leaveMoreRec({ grade: grade('coin-flip'), gradeStatistic: 'survival' })))).list!
     expect(near.rows.map((r) => r.nearTie)).toEqual([copy.taxStratRowNearTieOdds, copy.taxStratRowNearTieOdds, undefined])
+  })
+
+  it('the tags key on the SHOWN PAIR (solver 18): a close call from the conversion demotion alone, every pair member clear of its band, tags no row', () => {
+    // The pair 6 SE apart (beyond every band) under the sampling driver: the close call is against a plan that converts
+    // nothing, so "too close to call apart" would be false about these two rows (the grade's hinge line says the truth).
+    const demoted = winnerOf(strategiesView(solved(leaveMoreRec({ grade: demotedGrade(), namedDriver: 'sampling-noise-near-tie', gradeStatistic: 'survival' })))).list!
+    expect(demoted.rows.every((r) => r.nearTie === undefined)).toBe(true)
+    // The same demotion with ONE pair member inside its band: the pair IS inside the noise there, so the tags return.
+    const inside: GradeResult = {
+      ...demotedGrade(),
+      memberMargins: [...demotedGrade().memberMargins, { margin: 0.001, se: 0.001, band: 0.00196, beyondBand: false, paths: 16000 }],
+    }
+    const tagged = winnerOf(strategiesView(solved(leaveMoreRec({ grade: inside, namedDriver: 'sampling-noise-near-tie', gradeStatistic: 'survival' })))).list!
+    expect(tagged.rows.map((r) => r.nearTie)).toEqual([copy.taxStratRowNearTieOdds, copy.taxStratRowNearTieOdds, undefined])
   })
 
   it('a runner-up whose figure beats the recommended one’s in the goal’s direction says why it still ranks second', () => {

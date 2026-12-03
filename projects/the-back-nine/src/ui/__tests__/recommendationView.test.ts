@@ -357,6 +357,25 @@ describe('recommendationView — the committed beat (Q1 delta-as-hero + source-b
     expect(unknown.grade.hingeNote).toBe(copy.recGradeNoteHingeGeneric)
   })
 
+  it('solver 18: the conversion demotion with the shown pair clear of every band OUTRANKS the named-driver hinge; otherwise the driver’s hinge stands', () => {
+    const clear = (margin: number) => ({ margin, se: 0.001, band: 0.00196, beyondBand: true, paths: 16000 })
+    const demoted: GradeResult = { grade: 'coin-flip', memberMargins: [clear(0.006), clear(0.0058)], demotionFired: true, subTenthCollapse: false }
+    for (const namedDriver of ['sampling-noise-near-tie', 'aca-enhanced-subsidies', 'brand-new-probe']) {
+      const v = asRec(recommendationView(committed(leaveMoreRec({ grade: demoted, namedDriver })), { spineConfidence: spine }))
+      expect(v.grade.hingeNote, namedDriver).toBe(copy.recGradeNoteHingeNoConversion)
+    }
+    // The demotion fired, but a pair member sits inside its band: the pair itself is the close call, so the driver speaks.
+    const insideBand: GradeResult = { ...demoted, memberMargins: [clear(0.006), { margin: 0.001, se: 0.001, band: 0.00196, beyondBand: false, paths: 16000 }] }
+    const inside = asRec(recommendationView(committed(leaveMoreRec({ grade: insideBand, namedDriver: 'sampling-noise-near-tie' })), { spineConfidence: spine }))
+    expect(inside.grade.hingeNote).toBe(copy.recGradeNoteHingeSampling)
+    // No demotion (a pair inside the noise): today's hinge.
+    const plain: GradeResult = { ...insideBand, demotionFired: false }
+    const notDemoted = asRec(recommendationView(committed(leaveMoreRec({ grade: plain, namedDriver: 'aca-enhanced-subsidies' })), { spineConfidence: spine }))
+    expect(notDemoted.grade.hingeNote).toBe(copy.recGradeNoteHingeAca)
+    // A confident lean carries no hinge at all.
+    expect(asRec(recommendationView(committed(leaveMoreRec({ grade: grade('just-do-it') })), { spineConfidence: spine })).grade.hingeNote).toBeUndefined()
+  })
+
   it('the grade could not be computed ⇒ no word, a calm ungraded caveat, the delta still shows', () => {
     const v = asRec(recommendationView(committed(leaveMoreRec({ grade: undefined, gradeUnavailable: { reason: 'base below the 16k floor' } })), { spineConfidence: spine }))
     expect(v.grade.word).toBeUndefined()

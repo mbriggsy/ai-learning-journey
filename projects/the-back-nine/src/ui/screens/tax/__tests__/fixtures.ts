@@ -35,8 +35,19 @@ export function armFor(goal: RecommendationGoal, id: string, policy: SolveArm['p
   return { id, policy, conversion, distributionB: dist, headlineStatisticB: headlineStatisticFromDistribution(dist, goal, goal === 'leave-more' ? HB : undefined), survivalB: 0.99 }
 }
 
+/** A grade the engine can return: a coin-flip with no demotion has a member inside its band (`gradeOnFamily`'s
+ *  all-members rule), so its margin sits under its band. Solver 18's row tags key on exactly that member
+ *  (`strategiesView.rankedList`); a coin-flip whose members all clear their bands comes from the conversion
+ *  demotion alone — build it with {@link demotedGrade}. */
 export function grade(g: 'just-do-it' | 'coin-flip', subTenthCollapse = false): GradeResult {
-  return { grade: g, memberMargins: [{ margin: 0.02, se: 0.001, band: 0.002, beyondBand: true, paths: 16000 }], demotionFired: false, subTenthCollapse }
+  const inside = g === 'coin-flip'
+  return { grade: g, memberMargins: [{ margin: inside ? 0.001 : 0.02, se: 0.001, band: 0.002, beyondBand: !inside, paths: 16000 }], demotionFired: false, subTenthCollapse }
+}
+
+/** The conversion demotion's coin-flip: every member of the shown pair clears its band (here 6 SE apart, inside the
+ *  10× width), and the close call is against a plan that converts nothing. */
+export function demotedGrade(): GradeResult {
+  return { grade: 'coin-flip', memberMargins: [{ margin: 0.006, se: 0.001, band: 0.00196, beyondBand: true, paths: 16000 }], demotionFired: true, subTenthCollapse: false }
 }
 
 const bequest = (taxable: [number, number]) => ({ terminalTaxableReal: taxable, terminalPretaxReal: [100_000, 100_000], terminalRothReal: [0, 0], terminalHsaReal: [0, 0] })

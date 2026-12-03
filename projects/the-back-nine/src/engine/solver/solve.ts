@@ -45,9 +45,11 @@ import {
 } from '../validation/heldOutSeed'
 import {
   ACA_ENHANCED_PROBE_HEALTHCARE_GUARD,
+  assertNoConversionComparator,
   GradeFloorRefusal,
   gradeOnFamily,
   namedDriverProbeSteps,
+  noConversionComparatorApplies,
   pairedDecisionDiffs,
   type GradeResult,
   type GradeStatistic,
@@ -63,7 +65,7 @@ import {
   type SkewDisclosure,
 } from './objective'
 import { searchSteps, type CandidateEvaluation, type SolverSearchResult } from './search'
-import { selectRecommendation } from './select'
+import { bestNoConversionIndex, selectRecommendation } from './select'
 import { solverCandidateId, type AnchoredRail, type CandidateStrategy } from './candidates'
 import { SOLVER_CODE_VERSION } from './solverCodeVersion'
 import { abortRequested, solveAborted, type ShouldAbort, type SolveAborted } from './cancel'
@@ -317,8 +319,11 @@ export function gradeAxisFor(goal: OracleGoal, surplusRegime: boolean): GradeSta
  * in the U15 fold) — to `gradeOnFamily`, the ONE grade DECISION home (never re-implemented). Handles
  * all three axes uniformly so the surplus leave-more grade rides the same machinery as survival/tax.
  *
- * Returns `undefined` (never a throw) when the B-floor cannot be met at the base's path count OR an
- * arm is infeasible on a family member — a structured `gradeUnavailable` the caller carries honestly.
+ * Returns `{ unavailable }` (never a throw) — a structured `gradeUnavailable` the caller carries honestly —
+ * when a leave-more grade has no heir bracket, when the B-floor cannot be met at the base's path count,
+ * when the winner or runner-up is infeasible on a family member, or (solver 18) when the no-conversion
+ * comparator is infeasible on a member AND the pair alone reads just-do-it (a pair already reading
+ * coin-flip keeps its grade: the comparator can only demote).
  */
 export interface GradeSolveOpts {
   readonly base: SimulationParams
@@ -328,6 +333,12 @@ export interface GradeSolveOpts {
   readonly statistic: GradeStatistic
   readonly heirBracket: number | undefined
   readonly minPathsOverride?: number
+  /** The best-ranked scored candidate that converts nothing in the SHIPPED selection order
+   *  (`select.ts` `bestNoConversionIndex`, insight 095) — the conversion-near-tie demotion's second
+   *  operand (solver 18). Evaluated on the same member seeds only where `noConversionComparatorApplies`
+   *  holds (survival axis, winner and runner-up both convert); everywhere else it is never evaluated.
+   *  Infeasible on a member, it withholds only a pair grade that reads just-do-it (see the steps' doc). */
+  readonly noConversionComparator?: CandidateStrategy
 }
 export type GradeSolveOutcome = { readonly grade: GradeResult } | { readonly unavailable: string }
 
@@ -335,42 +346,74 @@ export function gradeSolveRecommendation(opts: GradeSolveOpts): GradeSolveOutcom
   return runEvalSync(gradeSolveRecommendationSteps(opts))
 }
 
-/** The grade as an evaluation STAGE (`evalSteps.ts`): ONE batch — the winner + runner-up pair on every
- *  B-family member — read back member by member in seed order, with the SAME early "unavailable" at the
- *  first infeasible member: a later member's result (or error) is never read, exactly as the straight-
- *  line loop never evaluated it. */
+/** The grade as an evaluation STAGE (`evalSteps.ts`): ONE batch — one call per B-family member holding the
+ *  winner + runner-up pair and, since solver 18 where `noConversionComparatorApplies` holds, the best-ranked
+ *  plan that converts nothing — read back member by member in seed order. The pair keeps its early
+ *  "unavailable" at the first member where the winner or runner-up is infeasible: a later member's result (or
+ *  error) is never read, exactly as the straight-line loop never evaluated it. A comparator infeasible on a
+ *  member cannot be read there; since the demotion can only lower a grade, the pair's own grade stands when it
+ *  already reads coin-flip, and only a pair reading just-do-it is withheld as unavailable (the comparator
+ *  might have demoted it). The other unavailable reasons: a leave-more grade with no heir bracket, and the
+ *  min-B floor refusal. */
 export function* gradeSolveRecommendationSteps(opts: GradeSolveOpts): EvalSteps<GradeSolveOutcome> {
-  const { base, winner, runnerUp, seedA, statistic, heirBracket, minPathsOverride } = opts
+  const { base, winner, runnerUp, seedA, statistic, heirBracket, minPathsOverride, noConversionComparator } = opts
   if (statistic === 'leave-more' && heirBracket === undefined) {
     return { unavailable: 'leave-more grade requires a declared heir bracket' }
   }
+  assertNoConversionComparator(noConversionComparator)
+  // Solver 18: the comparator rides each member's call only where the test can apply, so every other
+  // grade (the runner-up already converts nothing, a dollar axis, no such candidate) yields the SAME
+  // calls as solver 17. Each candidate simulates on its own (`evaluateCandidates` is a per-candidate map
+  // on one seed), so the third candidate moves neither the winner's nor the runner-up's outcome.
+  const comparator =
+    noConversionComparator !== undefined &&
+    noConversionComparatorApplies(statistic, winner.conversion !== null, runnerUp.conversion !== null)
+      ? noConversionComparator
+      : undefined
   const seedB = deriveSeedB(seedA)
   const familySize = solverBFamilySize.value
   const familySeeds = Array.from({ length: familySize }, (_, i) => deriveBFamilyMember(seedB, i))
   const family: Array<readonly number[]> = []
+  const noConversionFamily: Array<readonly number[]> = []
+  let comparatorUnreadable = false
   const displayReads: Array<{ winnerSurvival: number; runnerUpSurvival: number }> = []
   const evalOpts = heirBracket !== undefined ? { heirBracket } : {}
-  const results = yield familySeeds.map((seed) => ({ base, candidates: [winner, runnerUp], seed, opts: evalOpts }))
+  const candidates = comparator !== undefined ? [winner, runnerUp, comparator] : [winner, runnerUp]
+  const results = yield familySeeds.map((seed) => ({ base, candidates, seed, opts: evalOpts }))
   for (const result of results) {
-    const [w, r] = result()
+    const [w, r, c] = result()
     if (w!.kind !== 'scored' || r!.kind !== 'scored') {
       return { unavailable: 'a B-family member is infeasible — the grade cannot be read on it' }
     }
     family.push(pairedDecisionDiffs(w!, r!, statistic, heirBracket))
+    if (c !== undefined) {
+      if (c.kind === 'scored') noConversionFamily.push(pairedDecisionDiffs(w!, c, statistic, heirBracket))
+      else comparatorUnreadable = true
+    }
     if (statistic === 'survival') {
       displayReads.push({ winnerSurvival: w!.score.survival, runnerUpSurvival: r!.score.survival })
     }
   }
   try {
-    const grade = gradeOnFamily({
-      family,
-      statistic,
-      winnerHasConversion: winner.conversion !== null,
-      runnerUpHasConversion: runnerUp.conversion !== null,
-      ...(statistic === 'survival' ? { displayReads } : {}),
-      ...(minPathsOverride !== undefined ? { minPathsOverride } : {}),
-    })
-    return { grade }
+    const gradeWith = (withComparator: boolean): GradeResult =>
+      gradeOnFamily({
+        family,
+        statistic,
+        winnerHasConversion: winner.conversion !== null,
+        runnerUpHasConversion: runnerUp.conversion !== null,
+        ...(withComparator ? { noConversionFamily } : {}),
+        ...(statistic === 'survival' ? { displayReads } : {}),
+        ...(minPathsOverride !== undefined ? { minPathsOverride } : {}),
+      })
+    if (comparatorUnreadable) {
+      // The plan that converts nothing could not be read on some member. The comparator can only demote, so a
+      // pair that already reads coin-flip keeps its grade; a pair reading just-do-it cannot be confirmed against
+      // it — a NAMED unavailable, never a silent fall back to the runner-up-only rule.
+      const pairOnly = gradeWith(false)
+      if (pairOnly.grade === 'coin-flip') return { grade: pairOnly }
+      return { unavailable: 'the closest plan that converts nothing is infeasible on a B-family member — the grade cannot be read against it' }
+    }
+    return { grade: gradeWith(comparator !== undefined) }
   } catch (e) {
     // NARROW: only the typed floor refusal (a base below the calibrated 16,000-path floor, or a
     // non-full B-family) demotes to a NAMED unavailable (the grade path stays total — insight 092).
@@ -609,10 +652,15 @@ export function* solveSteps(token: OracleClearedToken, input: SolveInput, should
   let grade: GradeResult | undefined
   let gradeUnavailable: { readonly reason: string } | undefined
   if (runnerUpEval !== undefined) {
+    // The conversion-near-tie demotion's second operand (solver 18): the best-ranked scored candidate
+    // that converts nothing, read off the SHIPPED ranking (insight 095), never a re-derived one. The
+    // grade evaluates it only where the test can apply; the crown and the runner-up are already fixed.
+    const noConversionIndex = bestNoConversionIndex(selection, search.evaluations.map((e) => e.a))
     const graded = yield* gradeSolveRecommendationSteps({
       base,
       winner: winnerEval.candidate,
       runnerUp: runnerUpEval.candidate,
+      ...(noConversionIndex !== undefined ? { noConversionComparator: search.evaluations[noConversionIndex]!.candidate } : {}),
       seedA,
       statistic: gradeStatistic,
       heirBracket,

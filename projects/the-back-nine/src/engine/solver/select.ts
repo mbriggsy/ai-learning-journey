@@ -412,6 +412,25 @@ function isNoChange(
   return conventionalIndex !== undefined && winner.index === conventionalIndex
 }
 
+/**
+ * The best-ranked SCORED (seed-A) candidate that converts nothing, other than the winner and the
+ * runner-up — the conversion-near-tie demotion's second operand (solver 18, council wf_61a00a4d-cc4).
+ * READ off the shipped selection order (`rankedIndices`: shrinkage + the incumbent tie-break, scored
+ * first), never a re-derived ranking (insight 095). `undefined` when no such candidate exists, in which
+ * case the grade keeps the runner-up-only rule. Pure and read-only: it moves no crown, no runner-up and
+ * no `rankedIds`.
+ */
+export function bestNoConversionIndex(
+  selection: Pick<SelectionSelected, 'rankedIndices' | 'winnerIndex' | 'runnerUpIndex'>,
+  outcomesA: readonly CandidateOutcome[],
+): number | undefined {
+  return selection.rankedIndices.find((i) => {
+    if (i === selection.winnerIndex || i === selection.runnerUpIndex) return false
+    const o = outcomesA[i]
+    return o !== undefined && o.kind === 'scored' && o.candidate.conversion === null
+  })
+}
+
 // ---- the live entry (S5 consumes this) ------------------------------------------------------------
 
 /**

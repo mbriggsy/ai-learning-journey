@@ -87,8 +87,9 @@ export const solverAcaFreshnessWindowDays = sourced(30, {
  * cancellation is ASYMMETRIC (conversion front-loads balance reduction, so the non-cancelling
  * i.i.d.-lognormal residual FLATTERS conversion exactly in the near-tie regime). A
  * conversion-lever winner whose held-out-B survival margin over the no-conversion runner-up
- * sits inside THIS multiple of the member's own CRN-difference SE grades coin-flip — never
- * "just do it". SCALE-FREE by construction (the ruling's point): the demotion width rides the
+ * (since solver 18, also over the best-ranked plan that converts nothing when the runner-up
+ * converts too) sits inside THIS multiple of the member's own CRN-difference SE grades
+ * coin-flip — never "just do it". SCALE-FREE by construction (the ruling's point): the demotion width rides the
  * run's own difference resolution instead of a world-specific absolute dollar/fraction, so it
  * travels across worlds whose margins and bands differ in magnitude. No second constant — the
  * SE is the already-built per-member paired-difference SE the band machinery computes.
@@ -114,7 +115,7 @@ export const solverConversionNearTieDemotionSeMultiple = sourced(10, {
   // The demotion width's LEVEL is methodology (no dated pin event will ever "certify" it);
   // the dissent's flip condition (a richer-draw near-tie inversion) would re-derive it.
   directionalKind: 'methodology-substrate',
-  note: 'Dimensionless multiple of the per-member held-out-B paired-difference SE (survival axis ONLY — the calibration class was measured on survival; any other axis stays fail-closed). Applies ONLY when the winner carries a nonzero conversion and the runner-up does not (the flattered direction); a no-conversion winner is never demoted.',
+  note: 'Dimensionless multiple of the per-member held-out-B paired-difference SE (survival axis ONLY — the calibration class was measured on survival; any other axis stays fail-closed). Applies ONLY when the winner carries a nonzero conversion (the flattered direction), read against the closest plan that converts nothing: the runner-up when it converts nothing, and, since solver 18 (council wf_61a00a4d-cc4), on the survival axis when the runner-up converts too, the best-ranked scored candidate that converts nothing in the shipped selection order. Demote-only: it never moves the crown, the runner-up or the ranking; a no-conversion winner is never demoted.',
 })
 
 /**

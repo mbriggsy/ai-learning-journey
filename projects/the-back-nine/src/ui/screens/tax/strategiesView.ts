@@ -24,8 +24,9 @@
  *   record carries an id, a rank and a never-rendered score; its id names no start year, length or custom order), so
  *   nothing here reads one. No rank column. Shades follow the DISPLAYED value (ties share one), best for the goal
  *   darkest; a runner-up printing a better figure than the winner says why it ranks second; a near-tie (a coin-flip
- *   grade whose named driver is the sampling-noise sentinel) is said in words on both rows, on the odds where the
- *   grade read the odds.
+ *   grade whose named driver is the sampling-noise sentinel AND whose winner-over-runner-up margin sits inside its
+ *   band on some B-family member — solver 18: a coin-flip from the conversion demotion alone, the pair clear of every
+ *   band, tags no row) is said in words on both rows, on the odds where the grade read the odds.
  * - THE RECORD CARD: a remembered recommendation's face (holds, or superseded with every cause in the producer's order
  *   and the mint year) wherever a record exists: above the empty state, and under the ranked list beside a Winner card
  *   (a household that kept one strategy and found another must still read whether the kept one holds; the old card's
@@ -268,9 +269,16 @@ export function armLevers(arm: SolveArm, isBaseline: boolean): readonly string[]
  *  carries all a twin needs: the same policy and amount 0 on a baseline with no conversion. */
 export function rankedList(payload: SolveRecommendation, healthcarePriced: boolean): StrategiesList {
   const baseline = payload.noActionBaseline
-  // A near-tie: a coin-flip grade whose named driver is the sampling-noise sentinel. On the survival grade axis (a plan
-  // that is not over-funded) the call is on the odds, not on the dollar figures beside it, so it says so.
-  const nearTie = payload.grade?.grade === 'coin-flip' && payload.namedDriver === 'sampling-noise-near-tie'
+  // A near-tie: a coin-flip grade whose named driver is the sampling-noise sentinel AND whose shown pair is inside the
+  // noise on some B-family member (`memberMargins` is the winner over the runner-up; a member not beyond its band). Keyed
+  // on the pair the rows show (insight 099): a coin-flip from the conversion demotion alone, every member of the pair
+  // beyond its band (a pair once tagged here read 5.8 to 6.7 SE apart, council wf_61a00a4d-cc4), is a close call against
+  // a plan that converts nothing, not a pair "too close to call apart"; the grade's hinge line says that one. On the survival
+  // grade axis (a plan that is not over-funded) the call is on the odds, not on the dollar figures beside it, so it says so.
+  const nearTie =
+    payload.grade?.grade === 'coin-flip' &&
+    payload.namedDriver === 'sampling-noise-near-tie' &&
+    payload.grade.memberMargins.some((m) => !m.beyondBand)
   const nearTieWords = payload.gradeStatistic === 'survival' ? copy.taxStratRowNearTieOdds : copy.taxStratRowNearTie
   // The baseline's twin (the docstring above): only a baseline with no conversion on a searched order has one.
   const twinPossible = baseline.conversion === null && baseline.policy !== 'custom'

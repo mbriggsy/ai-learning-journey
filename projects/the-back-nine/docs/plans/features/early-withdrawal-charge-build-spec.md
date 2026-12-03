@@ -367,7 +367,7 @@ These are bets made without Briggsy's confirmation. Each can be overturned at U2
 - `src/engine/taxOverlay.ts`: `advancePerPersonLedger` and an extracted per-person split that U5's preparation also calls
 - `src/engine/__tests__/taxOverlay.test.ts`
 - `src/engine/__tests__/perPersonDraw.pbt.test.ts` (new)
-- `src/engine/pricingVersion.ts`, `src/engine/__tests__/pricingVersion.test.ts` (pins `solverCodeVersion`, 14 since gap 5's U9, at `:150-186`), `src/engine/solver/solverCodeVersion.ts`, `src/engine/__tests__/pricingWitness.test.ts`
+- `src/engine/pricingVersion.ts`, `src/engine/__tests__/pricingVersion.test.ts` (pins `solverCodeVersion`, 14 since gap 5's U9, at `:150-189`), `src/engine/solver/solverCodeVersion.ts`, `src/engine/__tests__/pricingWitness.test.ts`
 - `docs/backlog.md`, `docs/architecture.md`
 
 **Approach:**

@@ -2759,6 +2759,16 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     }
   })
 
+  it('solver 18’s conversion-demotion hinge: control-scoped, every gate clean (survival claims included), and it names no direction', () => {
+    const k = 'recGradeNoteHingeNoConversion'
+    const s = copy[k]
+    expect(isControlKey(k), 'a plan-moving grade note wears its modal (the recGradeNote prefix)').toBe(true)
+    expect(lintCopy(s, [...controlGates, 'survival-claim', 'catastrophe', 'free-numeral']), s).toEqual([])
+    expect(SURVIVAL_CLAIMS.some((re) => re.test(s)), s).toBe(false)
+    // The demotion guards a shape residual, never a measured loss or gain: no side is named as ahead or behind.
+    expect(s).not.toMatch(/\b(ahead|behind|better|worse|more|less|beats?|wins?|won|loses?|lost|safer|riskier)\b/i)
+  })
+
   it('every control readout passes the ban-gates AND wears a hedge (require-hedge — sweeps when U10-6 lands)', () => {
     for (const [k, v] of entries.filter(([k]) => isControlKey(k))) {
       expect(lintCopy(v, controlGates), `${k}: "${v}"`).toEqual([])

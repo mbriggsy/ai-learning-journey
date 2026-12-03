@@ -13,11 +13,13 @@ import type { CandidateStrategy } from '../../solver/candidates'
 import type { CandidateOutcome } from '../evaluate'
 import { caseAcaCliff, caseBracketFill, CASE_III_HEIR_BRACKET } from '../../reference/solver-cases'
 import {
+  assertNoConversionComparator,
   composeShapeDisclosure,
   displayTenth,
   gradeOnFamily,
   gradeRecommendation,
   namedDriverProbe,
+  noConversionComparatorApplies,
   pairedDecisionDiffs,
   type NamedDriverProbe,
 } from '../gradeCalibration'
@@ -210,6 +212,178 @@ describe('gradeOnFamily — the all-members rule, the demotion, the floor, the c
   })
 })
 
+// ---- Solver 18: the demotion also reads the best-ranked plan that converts nothing ----------
+// Council wf_61a00a4d-cc4: `health`'s converting runner-up tied EXACTLY with a plan that converts nothing,
+// so the runner-up-only demotion never looked at the plan the conversion question is about. The synthetic
+// arithmetic is the closed form, independent of `memberMargin`'s loop: member(x, n) carries margin p = x/n
+// and SE √(p(1−p)/(n−1)), so 30 of 2,000 reads p/SE ≈ 5.52 (beyond the 1.96 band, inside the 10× width)
+// and 120 of 2,000 reads ≈ 11.30 (beyond both).
+describe('gradeOnFamily — the no-conversion comparator (solver 18)', () => {
+  const closedFormSe = (x: number, n: number): number => {
+    const p = x / n
+    return Math.sqrt((p * (1 - p)) / (n - 1))
+  }
+  const near = Array.from({ length: 5 }, () => member(30, 2_000)) // 5.52 SE: inside the 10× width
+  const far = Array.from({ length: 5 }, () => member(120, 2_000)) // 11.30 SE: beyond it
+  const k = solverConversionNearTieDemotionSeMultiple.value
+
+  it('the fixture arithmetic: near sits inside the width and beyond its band, far beyond both (closed form)', () => {
+    expect(0.015 / closedFormSe(30, 2_000)).toBeCloseTo(5.52, 2)
+    expect(0.06 / closedFormSe(120, 2_000)).toBeCloseTo(11.3, 2)
+    expect(k).toBe(10)
+  })
+
+  it('FIRES: winner and runner-up both convert, the pair far apart, a plan that converts nothing inside the width ⇒ coin-flip, demotionFired', () => {
+    const out = gradeOnFamily({
+      family: far,
+      statistic: 'survival',
+      winnerHasConversion: true,
+      runnerUpHasConversion: true,
+      noConversionFamily: near,
+      minPathsOverride: 100,
+    })
+    expect(out.memberMargins.every((m) => m.beyondBand), 'the shown pair clears every band — the comparator is the ONLY reason').toBe(true)
+    expect(out.demotionFired).toBe(true)
+    expect(out.grade).toBe('coin-flip')
+    // memberMargins stay the PAIR's (winner over runner-up), never the comparator's: the closed-form figures of `far`.
+    for (const m of out.memberMargins) {
+      expect(m.margin).toBeCloseTo(0.06, 12)
+      expect(m.se).toBeCloseTo(closedFormSe(120, 2_000), 12)
+    }
+  })
+
+  it('an EXACT tie with the plan that converts nothing (margin 0, SE 0 on every member) DEMOTES — `0 < 10 · 0` alone would not', () => {
+    const zeros = Array.from({ length: 5 }, () => member(0, 2_000)) // every per-path difference 0
+    const out = gradeOnFamily({
+      family: far,
+      statistic: 'survival',
+      winnerHasConversion: true,
+      runnerUpHasConversion: true,
+      noConversionFamily: zeros,
+      minPathsOverride: 100,
+    })
+    expect(out.demotionFired).toBe(true)
+    expect(out.grade).toBe('coin-flip')
+    // One exactly-tied member among far ones is enough too.
+    const one = gradeOnFamily({ family: far, statistic: 'survival', winnerHasConversion: true, runnerUpHasConversion: true, noConversionFamily: [...far.slice(0, 4), member(0, 2_000)], minPathsOverride: 100 })
+    expect(one.grade).toBe('coin-flip')
+  })
+
+  it('ONE comparator member inside the width is enough (the per-member conservative form, like the runner-up rule)', () => {
+    const out = gradeOnFamily({
+      family: far,
+      statistic: 'survival',
+      winnerHasConversion: true,
+      runnerUpHasConversion: true,
+      noConversionFamily: [...far.slice(0, 4), member(30, 2_000)],
+      minPathsOverride: 100,
+    })
+    expect(out.demotionFired).toBe(true)
+    expect(out.grade).toBe('coin-flip')
+  })
+
+  it('HOLDS: the same with the plan that converts nothing far (beyond the width) ⇒ just-do-it', () => {
+    const out = gradeOnFamily({
+      family: far,
+      statistic: 'survival',
+      winnerHasConversion: true,
+      runnerUpHasConversion: true,
+      noConversionFamily: far,
+      minPathsOverride: 100,
+    })
+    expect(out.demotionFired).toBe(false)
+    expect(out.grade).toBe('just-do-it')
+  })
+
+  it('a comparator AHEAD of the winner on a member (a negative margin) fires — the demotion never needs the winner ahead of it', () => {
+    const behind = Array.from({ length: 5 }, () => member(120, 2_000).map((d) => -d))
+    const out = gradeOnFamily({
+      family: far,
+      statistic: 'survival',
+      winnerHasConversion: true,
+      runnerUpHasConversion: true,
+      noConversionFamily: behind,
+      minPathsOverride: 100,
+    })
+    expect(out.demotionFired).toBe(true)
+    expect(out.grade).toBe('coin-flip')
+  })
+
+  it('NONE: no scored plan that converts nothing (no comparator family) ⇒ the runner-up-only rule: a converting pair inside the width is NOT demoted', () => {
+    // Today's rule, pinned: the runner-up converts, so nothing demotes; the pair clears its bands ⇒ just-do-it.
+    const out = gradeOnFamily({ family: near, statistic: 'survival', winnerHasConversion: true, runnerUpHasConversion: true, minPathsOverride: 100 })
+    expect(out).toEqual({
+      grade: 'just-do-it',
+      memberMargins: out.memberMargins,
+      demotionFired: false,
+      subTenthCollapse: false,
+    })
+    expect(out.memberMargins.every((m) => m.beyondBand)).toBe(true)
+  })
+
+  it('IDENTICAL: a runner-up that already converts nothing is the comparator — the pinned runner-up-only result, and a second family is refused', () => {
+    const out = gradeOnFamily({ family: near, statistic: 'survival', winnerHasConversion: true, runnerUpHasConversion: false, minPathsOverride: 100 })
+    // The pre-change rule's result, pinned field by field from the closed form (not from a second call).
+    expect(out.grade).toBe('coin-flip')
+    expect(out.demotionFired).toBe(true)
+    expect(out.subTenthCollapse).toBe(false)
+    expect(out.memberMargins).toHaveLength(5)
+    for (const m of out.memberMargins) {
+      expect(m.margin).toBeCloseTo(0.015, 12)
+      expect(m.se).toBeCloseTo(closedFormSe(30, 2_000), 12)
+      expect(m.beyondBand).toBe(true)
+      expect(m.paths).toBe(2_000)
+    }
+    // A comparator family where the runner-up converts nothing is a caller bug (both callers gate on the predicate).
+    expect(() =>
+      gradeOnFamily({ family: near, statistic: 'survival', winnerHasConversion: true, runnerUpHasConversion: false, noConversionFamily: far, minPathsOverride: 100 }),
+    ).toThrow(/cannot apply/)
+  })
+
+  it('DEMOTE-ONLY: a pair inside the noise stays coin-flip even when the plan that converts nothing reads far', () => {
+    const family = [...far.slice(0, 4), member(0, 2_000)] // the fifth pair member: margin 0, inside its band
+    const out = gradeOnFamily({
+      family,
+      statistic: 'survival',
+      winnerHasConversion: true,
+      runnerUpHasConversion: true,
+      noConversionFamily: far,
+      minPathsOverride: 100,
+    })
+    expect(out.grade).toBe('coin-flip')
+    expect(out.demotionFired).toBe(false)
+    expect(out.memberMargins.some((m) => !m.beyondBand)).toBe(true)
+  })
+
+  it('DOLLAR AXIS: the predicate is false on pay-less-tax and leave-more, a family handed there is refused, and the grade without one never throws', () => {
+    expect(noConversionComparatorApplies('survival', true, true)).toBe(true)
+    expect(noConversionComparatorApplies('pay-less-tax', true, true)).toBe(false)
+    expect(noConversionComparatorApplies('leave-more', true, true)).toBe(false)
+    expect(noConversionComparatorApplies('survival', true, false)).toBe(false) // the runner-up rule's case
+    expect(noConversionComparatorApplies('survival', false, true)).toBe(false) // a winner that converts nothing
+    const dollarFamily = Array.from({ length: 5 }, () => Array.from({ length: 200 }, () => 1_200))
+    for (const statistic of ['pay-less-tax', 'leave-more'] as const) {
+      const out = gradeOnFamily({ family: dollarFamily, statistic, winnerHasConversion: true, runnerUpHasConversion: true, minPathsOverride: 100 })
+      expect(out.grade, statistic).toBe('just-do-it')
+      expect(out.demotionFired, statistic).toBe(false)
+      expect(() =>
+        gradeOnFamily({ family: dollarFamily, statistic, winnerHasConversion: true, runnerUpHasConversion: true, noConversionFamily: dollarFamily, minPathsOverride: 100 }),
+      ).toThrow(/cannot apply/)
+    }
+  })
+
+  it('guards: a comparator family of another size is refused; a comparator that converts is refused', () => {
+    expect(() =>
+      gradeOnFamily({ family: far, statistic: 'survival', winnerHasConversion: true, runnerUpHasConversion: true, noConversionFamily: near.slice(0, 4), minPathsOverride: 100 }),
+    ).toThrow(/SAME member seeds/)
+    expect(() => assertNoConversionComparator({ policy: 'proportional', conversion: { annualAmountReal: 1, startYearOffset: 0, years: 1 }, provenance: 'grid' })).toThrow(
+      /converts nothing/,
+    )
+    expect(() => assertNoConversionComparator({ policy: 'proportional', conversion: null, provenance: 'grid' })).not.toThrow()
+    expect(() => assertNoConversionComparator(undefined)).not.toThrow()
+  })
+})
+
 // ---- The REAL-engine calibration arms (the probe world, 2026-07-18) -------------------------
 
 const probePeople: readonly PersonInputs[] = [
@@ -272,9 +446,9 @@ describe('gradeRecommendation — the real engine at the calibrated floor (16k �
     // caution, never sampling noise).
     //
     // ⚠️ THE UNIT IS THE WHOLE CLAIM — this line said "margin/SE ratios ≤ 3.2" from its
-    // authoring (ca41256f, 2026-07-19) until 2026-08-01, which contradicted solver.ts:102's
+    // authoring (ca41256f, 2026-07-19) until 2026-08-01, which contradicted solver.ts:103's
     // class-wide "max margin/SE ratio ≈ 8.1" written the SAME DAY. Both numbers were right;
-    // one named the wrong denominator. `band = solverSelectionTieZ · se` (gradeCalibration.ts:125),
+    // one named the wrong denominator. `band = solverSelectionTieZ · se` (gradeCalibration.ts:139),
     // so the two ratios differ by exactly z = 1.96 and either reads as plausible in
     // prose. RE-MEASURED by running this very arm (2026-08-01, deterministic — seedA 0xca11b,
     // pure engine, ~15s; the 900_000 below is a hang guard, not a runtime):
@@ -292,7 +466,7 @@ describe('gradeRecommendation — the real engine at the calibrated floor (16k �
     // world only (nearTieInversion.ts:61) and 112k HAS NO FIXTURE anywhere in the repo, so
     // it can never be re-measured here. Its low SE 0.00037 is this world's measured minimum
     // (0.00037459), and its 8.1 closes on the 112k end (0.0041 / 0.00051 = 8.04; 4.15 × 1.96
-    // = 8.13) — so "the multiple = 10 = the measured class + ~23% headroom" (solver.ts:103)
+    // = 8.13) — so "the multiple = 10 = the measured class + ~23% headroom" (solver.ts:104)
     // holds. Rewriting solver.ts to the five rows above would DELETE the class-wide record.
     //
     // The pre-flip Medicare-BLIND proving world (62yo, no healthcare, margins ~0.011 at
@@ -310,12 +484,24 @@ describe('gradeRecommendation — the real engine at the calibrated floor (16k �
     const maxOverSe = Math.max(...out.memberMargins.map((m) => m.margin / m.se))
     expect(maxOverBand, 'margin/BAND — the ≤ 3.2 the comment above names (measured 3.05)').toBeLessThanOrEqual(3.2)
     expect(maxOverSe, 'margin/SE is z=1.96× larger — 3.2 was NEVER an SE ratio (measured 6.01)').toBeGreaterThan(3.2)
-    expect(maxOverSe, "and it stays under solver.ts:102's class-wide max margin/SE ≈ 8.1").toBeLessThanOrEqual(8.1)
+    expect(maxOverSe, "and it stays under solver.ts:103's class-wide max margin/SE ≈ 8.1").toBeLessThanOrEqual(8.1)
     const k = solverConversionNearTieDemotionSeMultiple.value
     expect(
       out.memberMargins.some((m) => m.margin < k * m.se),
       'the measured class sits inside the calibrated width',
     ).toBe(true)
+    expect(out.demotionFired).toBe(true)
+    expect(out.grade).toBe('coin-flip')
+  }, 900_000)
+
+  it('SOLVER 18, the live binding: a converting runner-up far behind, the measured near-tie plan that converts nothing as the comparator — DEMOTED by the comparator alone', () => {
+    // The `health` shape on the Q4d world: the shown pair is far apart (a one-year $250,000 conversion runs well
+    // behind), so neither the bands nor the runner-up rule (it converts) can demote; conv0 is the measured near-tie
+    // above (5.25–6.01 SE), so the comparator test is the ONLY reason the grade reads a close call.
+    const runnerUp: CandidateStrategy = { ...conv250 }
+    const out = gradeRecommendation({ base: q4dWorld(16_000), winner: conv30, runnerUp, seedA: 0xca11b, statistic: 'survival', noConversionComparator: conv0 })
+    const k = solverConversionNearTieDemotionSeMultiple.value
+    expect(out.memberMargins.every((m) => m.beyondBand && m.margin >= k * m.se), 'the pair clears its bands AND the width').toBe(true)
     expect(out.demotionFired).toBe(true)
     expect(out.grade).toBe('coin-flip')
   }, 900_000)

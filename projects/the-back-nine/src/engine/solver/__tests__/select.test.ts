@@ -21,7 +21,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { NEVER_DEPLETED, type DepletionYear, type Distribution, type SimulationParams, type PersonInputs } from '@shared/model'
-import { selectCore, selectRecommendation, survivingAdvantage } from '../select'
+import { bestNoConversionIndex, selectCore, selectRecommendation, survivingAdvantage } from '../select'
 import { runSearch, type CandidateEvaluation, type SolverSearchResult } from '../search'
 import { enumerateCandidates, solverCandidateId, type CandidateStrategy } from '../candidates'
 import { evaluateCandidates, rankCandidates, scoreFromDistribution, type CandidateOutcome } from '../../validation/evaluate'
@@ -775,5 +775,48 @@ describe('§S4 the shrinkage prior is the CONVENTIONAL baseline — NEVER the us
     expect(result.winnerId).toBe('conventional:taxable-first:0')
     // …and `noChange` is still TRUE, because the crowned PLAN is the one they already run.
     expect(result.noChange, 'same plan, different provenance — never call that a change').toBe(true)
+  })
+})
+
+// ── bestNoConversionIndex — the conversion demotion's second operand, read off the SHIPPED ranking ──
+// Solver 18 (council wf_61a00a4d-cc4): the grade also reads the best-ranked scored candidate that converts
+// nothing. It is READ from `selectCore`'s own `rankedIndices` (insight 095), so it can move no crown, no
+// runner-up and no `rankedIds`; these arms pin which index it picks on a planted selection order.
+describe('bestNoConversionIndex — the best-ranked scored plan that converts nothing (solver 18)', () => {
+  const W: CandidateStrategy = { policy: 'proportional', conversion: conv(40_000), provenance: 'grid' }
+  const R: CandidateStrategy = { policy: 'proportional', conversion: conv(20_000), provenance: 'grid' }
+  const scoredOf = (candidate: CandidateStrategy, survival = 0.9): CandidateOutcome => taxOutcome(candidate, [100, 100], survival)
+  const infeasibleOf = (candidate: CandidateStrategy): CandidateOutcome => ({ kind: 'infeasible', candidate, reason: 'planted', pathIndex: 0 })
+
+  it('takes the FIRST no-conversion candidate in the shipped order after the winner and runner-up — not the lowest index, not the best raw score', () => {
+    // Enumeration: 0 C, 1 W, 2 X_PROP, 3 R, 4 Y_PRE. Shipped order: W, R, Y_PRE, X_PROP, C.
+    const outcomesA = [scoredOf(C), scoredOf(W), scoredOf(X_PROP, 0.95), scoredOf(R), scoredOf(Y_PRE)]
+    const pick = bestNoConversionIndex({ rankedIndices: [1, 3, 4, 2, 0], winnerIndex: 1, runnerUpIndex: 3 }, outcomesA)
+    expect(pick, 'Y_PRE is ranked third — the shipped order, never X_PROP’s higher raw survival').toBe(4)
+  })
+
+  it('skips a converting candidate and an infeasible one (infeasible ranks last in the shipped order anyway)', () => {
+    const W2: CandidateStrategy = { policy: 'taxable-first', conversion: conv(10_000), provenance: 'grid' }
+    const outcomesA = [scoredOf(W), scoredOf(R), scoredOf(W2), infeasibleOf(Y_PRE), scoredOf(C)]
+    expect(bestNoConversionIndex({ rankedIndices: [0, 1, 2, 4, 3], winnerIndex: 0, runnerUpIndex: 1 }, outcomesA)).toBe(4)
+    // An infeasible no-conversion candidate is never the comparator, even placed first.
+    expect(bestNoConversionIndex({ rankedIndices: [0, 1, 3, 2, 4], winnerIndex: 0, runnerUpIndex: 1 }, outcomesA)).toBe(4)
+  })
+
+  it('undefined when no scored candidate other than the winner and runner-up converts nothing (the runner-up-only rule stands)', () => {
+    const W2: CandidateStrategy = { policy: 'taxable-first', conversion: conv(10_000), provenance: 'grid' }
+    expect(bestNoConversionIndex({ rankedIndices: [0, 1, 2], winnerIndex: 0, runnerUpIndex: 1 }, [scoredOf(W), scoredOf(R), scoredOf(W2)])).toBeUndefined()
+    expect(bestNoConversionIndex({ rankedIndices: [0, 1, 2], winnerIndex: 0, runnerUpIndex: 1 }, [scoredOf(W), scoredOf(R), infeasibleOf(C)])).toBeUndefined()
+    // A runner-up that converts nothing is never its own comparator (the grade reads it as the runner-up already).
+    expect(bestNoConversionIndex({ rankedIndices: [0, 1], winnerIndex: 0, runnerUpIndex: 1 }, [scoredOf(W), scoredOf(C)])).toBeUndefined()
+  })
+
+  it('reads selectCore’s own output: on a real selection the pick is the first no-conversion id after the pair in rankedIds', () => {
+    // Every candidate scores 0.9; the converting arms pay the least tax, so they crown and run second.
+    const outcomesA = [taxOutcome(C, [300, 300], 0.9), taxOutcome(W, [100, 100], 0.9), taxOutcome(X_PROP, [250, 250], 0.9), taxOutcome(R, [150, 150], 0.9)]
+    const sel = selectCore({ outcomesA, goal: 'pay-less-tax', tieTolerance: 0, conventionalIndex: 0 })
+    if (sel.kind !== 'selected') throw new Error('unreachable')
+    expect(sel.rankedIds).toEqual(['grid:proportional:40000', 'grid:proportional:20000', 'grid:proportional:0', 'conventional:taxable-first:0'])
+    expect(bestNoConversionIndex(sel, outcomesA)).toBe(2)
   })
 })

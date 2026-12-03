@@ -2386,6 +2386,13 @@ export const copy = {
     'These two run so close that which one edges ahead can come down to chance across the futures we tested.',
   recGradeNoteHingeGeneric:
     'Which one comes out ahead can hinge on an assumption we can’t pin down yet, so it’s a lean here, not a lock.',
+  // The conversion demotion's hinge (solver 18, council wf_61a00a4d-cc4): the close call is against a plan that converts
+  // nothing while the two shown sit clear of the noise, so it OUTRANKS the named-driver lines above (`recommendationView`
+  // `hingeNote`: `demotionFired` and every member beyond its band). It names no plan, no cause and no direction (the
+  // demotion guards a shape residual, never a measured loss). The council's first draft read "…is a close call."; the
+  // require-hedge sweep wants a modal, so the clause wears "could". ⚑ The words are Briggsy's to close.
+  recGradeNoteHingeNoConversion:
+    'A plan that converts nothing comes out close to this one here, so whether to convert at all could go either way.',
   // The calm caveat when the confidence GRADE couldn't be computed (a one-arm set, or the paths were
   // too few) — the delta still shows, but the "how close is this call" read is withheld honestly.
   recGradeNoteUngraded:

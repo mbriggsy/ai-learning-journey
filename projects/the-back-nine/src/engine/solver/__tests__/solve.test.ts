@@ -16,14 +16,27 @@ import { runOptimalityOracle } from '../../validation/optimalityOracle'
 import { runRankingStability } from '../../validation/rankingStability'
 import { mintOracleToken, epochDayFromIsoDate, type OracleClearedToken } from '../../validation/oracleToken'
 import { acaEnhancedSubsidyStatus, isUnsourced, medicareCostTrend } from '@engine/constants'
-import { deriveSeedB } from '../../validation/heldOutSeed'
+import { deriveBFamilyMember, deriveSeedB } from '../../validation/heldOutSeed'
+import { evaluateCall, type EvalCall } from '../../validation/evalSteps'
+import { gradeOnFamily, pairedDecisionDiffs } from '../../validation/gradeCalibration'
+import { runSearch } from '../search'
+import { bestNoConversionIndex, selectRecommendation } from '../select'
 import { SOLVER_CODE_VERSION } from '../solverCodeVersion'
 import { solverRunFingerprint, type SolverRunRanking } from '../../validation/solverRunFingerprint'
 import { SOLVER_CASES } from '../../reference/solver-cases'
 import { evaluateCandidates } from '../../validation/evaluate'
 import { packSolveWire } from '../../engineProtocol'
 import { solveFromWire } from '../../engineWire'
-import { deltaSkewFor, enumerateWithheldConversionLevers, gradeAxisFor, gradeSolveRecommendation, solve, type SolveInput } from '../solve'
+import {
+  deltaSkewFor,
+  enumerateWithheldConversionLevers,
+  gradeAxisFor,
+  gradeSolveRecommendation,
+  gradeSolveRecommendationSteps,
+  solve,
+  type GradeSolveOutcome,
+  type SolveInput,
+} from '../solve'
 import { PART_B_PRICING_MODE } from '../../taxOverlay'
 
 // A tax-overlay household (no state, no healthcare — mints clean on this build), sampled longevity so
@@ -85,12 +98,15 @@ const TODAY = epochDayFromIsoDate(acaEnhancedSubsidyStatus.value.verifiedOn) + 5
  *  TRUE amounts of the WHOLE roster (mirroring solveEntry's live binding) — post-trend-sourcing
  *  the clause is CLEAR (sourced constant + consuming Part-B pricing), so the conversion-bearing
  *  set MINTS; the blocking arm stays exercised through the pure seam + the mint's _trendOverride. */
-function mintToken(): OracleClearedToken {
+function mintToken(
+  candidates: readonly CandidateStrategy[] = CANDIDATES,
+  candidateConversionAmounts: readonly (number | undefined)[] = [undefined, undefined, undefined, 20_000, 40_000],
+): OracleClearedToken {
   const oracleOut = runOptimalityOracle(SOLVER_CASES)
   if (!('report' in oracleOut)) throw new Error('the committed oracle roster must pass')
   const stabilityOut = runRankingStability({
     base: BASE,
-    candidates: CANDIDATES,
+    candidates,
     seedA: SEED_A,
     seedB: deriveSeedB(SEED_A),
     perturbIndex: 3, // the first conversion candidate
@@ -103,14 +119,14 @@ function mintToken(): OracleClearedToken {
   }
   const mint = mintOracleToken({
     params: BASE,
-    candidateConversionAmounts: [undefined, undefined, undefined, 20_000, 40_000], // the whole ranked roster
+    candidateConversionAmounts, // the whole ranked roster
     todayEpochDay: TODAY,
     oracleReport: oracleOut.report,
     stabilityReport: stabilityOut.report,
   })
   if (!('token' in mint)) throw new Error(`token must mint: ${JSON.stringify((mint as { withheld: unknown }).withheld)}`)
   // The fingerprint the token carries is over the WHOLE roster (what solve() re-checks).
-  expect(mint.token.mintedOver.fingerprint).toBe(solverRunFingerprint(BASE, CANDIDATES, RANKING, { seedA: SEED_A, tieTolerance: 0 }))
+  expect(mint.token.mintedOver.fingerprint).toBe(solverRunFingerprint(BASE, candidates, RANKING, { seedA: SEED_A, tieTolerance: 0 }))
   return mint.token
 }
 
@@ -358,6 +374,144 @@ describe('gradeSolveRecommendation — the U15 objective wiring the harness defe
       }),
     ).toThrow(/SURVIVAL axis only/)
   }, 120_000)
+})
+
+// ---------------------------------------------------------------------------------------------
+// Solver 18 (council wf_61a00a4d-cc4): the conversion-near-tie demotion also reads the best-ranked scored
+// candidate that converts nothing, where the winner and the runner-up both convert, on the survival axis.
+// THE FIXTURE that exercises it (measured 2026-12-02 on this BASE at seedA 0xa11ce, leave-more): with a
+// proportional conversion pair beside the three conversion-0 orders, the crown is `grid:proportional:40000`,
+// the runner-up `grid:proportional:20000`, and `grid:proportional:0` ranks third — all three on the same
+// seed-A survival (235 of 256 paths), `health`'s exact-tie shape.
+// ---------------------------------------------------------------------------------------------
+const pconv = (amount: number): CandidateStrategy => ({
+  policy: 'proportional',
+  conversion: { annualAmountReal: amount, startYearOffset: 0, years: 3 },
+  provenance: 'grid',
+  anchoredRail: { kind: 'bracket-edge', edge: 100_000 + amount, calendarYear: 2026, firstCrossingYear: null },
+})
+const COMPARATOR_ROSTER: readonly CandidateStrategy[] = [CANDIDATES[0]!, CANDIDATES[1]!, CANDIDATES[2]!, pconv(20_000), pconv(40_000)]
+
+/** Drive a grade stage call for call (the sync driver's semantics) and RECORD every call it yields. */
+function recordGrade(opts: Parameters<typeof gradeSolveRecommendationSteps>[0]): { readonly calls: readonly EvalCall[]; readonly out: GradeSolveOutcome } {
+  const calls: EvalCall[] = []
+  const steps = gradeSolveRecommendationSteps(opts)
+  let step = steps.next()
+  while (!step.done) {
+    calls.push(...step.value)
+    step = steps.next(step.value.map((c) => () => evaluateCall(c)))
+  }
+  return { calls, out: step.value }
+}
+
+describe('solve() — the conversion demotion reads the best plan that converts nothing (solver 18)', () => {
+  const token = mintToken(COMPARATOR_ROSTER, [undefined, undefined, undefined, 20_000, 40_000])
+  const input = solveInput({ candidates: COMPARATOR_ROSTER })
+  const W = pconv(40_000)
+  const R = pconv(20_000)
+  const N = CANDIDATES[2]! // grid:proportional:0
+  const gradeOpts = { base: BASE, winner: W, runnerUp: R, seedA: SEED_A, heirBracket: undefined, minPathsOverride: 50 } as const
+
+  it('crown, runner-up and rankedIds are the shipped selection’s — the grade moves none of them (a fixture that exercises the new test)', () => {
+    const out = solve(token, input)
+    if (out.kind !== 'recommended') throw new Error(`expected recommended, got ${out.kind}`)
+    // The independent path to the selection: the search + selectRecommendation, no grade anywhere.
+    const search = runSearch({ base: BASE, candidates: COMPARATOR_ROSTER, seedA: SEED_A, goal: 'leave-more', heirBracket: 0.25, tieTolerance: 0 })
+    const sel = selectRecommendation(search)
+    if (sel.kind !== 'selected') throw new Error('unreachable')
+    expect(out.rankedIds).toEqual(sel.rankedIds)
+    expect(out.winner.id).toBe(sel.winnerId)
+    expect(out.runnerUp?.id).toBe(sel.runnerUpId)
+    // Premise: the new test applies here (both convert, survival axis, a scored plan that converts nothing ranked).
+    expect([out.winner.id, out.runnerUp?.id, out.gradeStatistic]).toEqual(['grid:proportional:40000', 'grid:proportional:20000', 'survival'])
+    const n = bestNoConversionIndex(sel, search.evaluations.map((e) => e.a))
+    expect(n !== undefined ? search.evaluations[n]!.id : undefined).toBe('grid:proportional:0')
+    // The shipped grade IS the grade read against that comparator, and its pair margins are the runner-up-only read’s.
+    const withComparator = gradeSolveRecommendation({ ...gradeOpts, statistic: 'survival', noConversionComparator: N })
+    const runnerUpOnly = gradeSolveRecommendation({ ...gradeOpts, statistic: 'survival' })
+    if (!('grade' in withComparator) || !('grade' in runnerUpOnly)) throw new Error('both grades must read')
+    expect(out.grade).toEqual(withComparator.grade)
+    expect(withComparator.grade.memberMargins).toEqual(runnerUpOnly.grade.memberMargins)
+  }, 300_000)
+
+  it('the comparator rides every member’s call, CRN-paired: the grade equals one built from SEPARATE winner/runner-up and winner/comparator calls', () => {
+    const { calls, out } = recordGrade({ ...gradeOpts, statistic: 'survival', noConversionComparator: N })
+    expect(calls).toHaveLength(5)
+    for (const c of calls) expect(c.candidates).toEqual([W, R, N])
+    if (!('grade' in out)) throw new Error('unreachable')
+    // Independent families: each candidate simulates alone on the member seed, so a call holding only the pair and a
+    // call holding only winner + comparator must give the same per-path outcomes as the shared call.
+    const seedB = deriveSeedB(SEED_A)
+    const family: Array<readonly number[]> = []
+    const noConversionFamily: Array<readonly number[]> = []
+    const displayReads: Array<{ winnerSurvival: number; runnerUpSurvival: number }> = []
+    for (let i = 0; i < 5; i++) {
+      const seed = deriveBFamilyMember(seedB, i)
+      const [w, r] = evaluateCandidates(BASE, [W, R], seed)
+      const [w2, c] = evaluateCandidates(BASE, [W, N], seed)
+      family.push(pairedDecisionDiffs(w!, r!, 'survival'))
+      noConversionFamily.push(pairedDecisionDiffs(w2!, c!, 'survival'))
+      if (w!.kind === 'scored' && r!.kind === 'scored') displayReads.push({ winnerSurvival: w!.score.survival, runnerUpSurvival: r!.score.survival })
+    }
+    const expected = gradeOnFamily({ family, statistic: 'survival', winnerHasConversion: true, runnerUpHasConversion: true, noConversionFamily, displayReads, minPathsOverride: 50 })
+    expect(out.grade).toEqual(expected)
+  }, 300_000)
+
+  it('IDENTICAL: a runner-up that converts nothing — the comparator is never evaluated and the grade is the solver-17 grade', () => {
+    const base17 = recordGrade({ ...gradeOpts, runnerUp: N, statistic: 'survival' })
+    const with18 = recordGrade({ ...gradeOpts, runnerUp: N, statistic: 'survival', noConversionComparator: CANDIDATES[1]! })
+    for (const c of with18.calls) expect(c.candidates).toEqual([W, N])
+    expect(with18.calls).toEqual(base17.calls)
+    expect(with18.out).toEqual(base17.out)
+  }, 300_000)
+
+  it('DOLLAR AXIS: on pay-less-tax and leave-more the comparator is never evaluated, never throws, and the grade is unchanged', () => {
+    for (const [statistic, heirBracket] of [['pay-less-tax', undefined], ['leave-more', 0.25]] as const) {
+      const without = recordGrade({ ...gradeOpts, statistic, heirBracket })
+      const withC = recordGrade({ ...gradeOpts, statistic, heirBracket, noConversionComparator: N })
+      for (const c of withC.calls) expect(c.candidates, statistic).toEqual([W, R])
+      expect(withC.calls, statistic).toEqual(without.calls)
+      expect(withC.out, statistic).toEqual(without.out)
+      expect('grade' in withC.out, `${statistic}: graded, not withheld or unavailable`).toBe(true)
+    }
+  }, 300_000)
+
+  it('a comparator INFEASIBLE on a member: the pair’s coin-flip stands (the comparator can only demote); a pair reading just-do-it is withheld', () => {
+    // Plant the comparator's outcome on ONE member as infeasible (the third outcome of the first member's call).
+    const plantedFirstMember = (opts: Parameters<typeof gradeSolveRecommendationSteps>[0]): GradeSolveOutcome => {
+      const steps = gradeSolveRecommendationSteps(opts)
+      let step = steps.next()
+      while (!step.done) {
+        step = steps.next(
+          step.value.map((c, i) => () => {
+            const out = evaluateCall(c)
+            if (i !== 0 || out.length !== 3) return out
+            return [out[0]!, out[1]!, { kind: 'infeasible' as const, candidate: out[2]!.candidate, reason: 'planted', pathIndex: 0 }]
+          }),
+        )
+      }
+      return step.value
+    }
+    // The pair alone reads coin-flip (W over R = proportional 20k: margins 0 and −1/256, inside every band — measured
+    // on this BASE): the planted failure cannot change that, so the pair's own grade is returned.
+    const pairCoinFlip = plantedFirstMember({ ...gradeOpts, statistic: 'survival', noConversionComparator: N })
+    const pairOnly = gradeSolveRecommendation({ ...gradeOpts, statistic: 'survival' })
+    if (!('grade' in pairCoinFlip) || !('grade' in pairOnly)) throw new Error('the coin-flip pair must still grade')
+    expect(pairOnly.grade.grade).toBe('coin-flip')
+    expect(pairCoinFlip.grade).toEqual(pairOnly.grade)
+    // A pair reading just-do-it (W over a $400,000 × 3 pre-tax-first conversion, every member 5–6 SE clear): the
+    // comparator might have demoted it and cannot be read, so the grade is withheld, named.
+    const farRunnerUp: CandidateStrategy = { policy: 'pre-tax-first', conversion: { annualAmountReal: 400_000, startYearOffset: 0, years: 3 }, provenance: 'grid' }
+    const farPair = gradeSolveRecommendation({ ...gradeOpts, runnerUp: farRunnerUp, statistic: 'survival' })
+    if (!('grade' in farPair)) throw new Error('unreachable')
+    expect(farPair.grade.grade).toBe('just-do-it')
+    const withheld = plantedFirstMember({ ...gradeOpts, runnerUp: farRunnerUp, statistic: 'survival', noConversionComparator: N })
+    expect(withheld).toEqual({ unavailable: expect.stringMatching(/converts nothing is infeasible/) })
+  }, 300_000)
+
+  it('a comparator that converts is refused (a caller bug, loud)', () => {
+    expect(() => gradeSolveRecommendation({ ...gradeOpts, statistic: 'survival', noConversionComparator: pconv(10_000) })).toThrow(/converts nothing/)
+  })
 })
 
 describe('solve() → the wire round-trip (§S5 (4))', () => {

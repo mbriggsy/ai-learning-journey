@@ -199,5 +199,16 @@
  * money pays the yield's tax each year, so lifetime tax, bequest and survival move, and the anchored conversion amounts
  * stop that many dollars short of each line. It appends `ENGINE_PRICING_LEDGER` row v15 recording this same version
  * (pricingVersion.test pins the pair). The stamp is global, so every record re-stales (no real save exists).
+ *
+ * VERSION 18 (2026-12-02) — the conversion-near-tie demotion also reads the best-ranked scored candidate that converts
+ * nothing (council wf_61a00a4d-cc4, the U4 crown re-read): where the winner and the runner-up both convert, on the
+ * survival axis, `gradeOnFamily` applies the same 10× SE test against that candidate (`select.bestNoConversionIndex`,
+ * read off the shipped `rankedIndices`), evaluated on the same B-family member seeds. Demote-only: the crown, the
+ * runner-up, `rankedIds`, the multiple and the tie tolerance do not move, and a grade whose runner-up already converts
+ * nothing is byte-identical. `health`'s "A confident lean" rested on its converting runner-up's exact tie for second
+ * with a plan that converts nothing; against that plan the test reads a close call. A persisted grade can move, so a
+ * solver-17 record would re-present a grade this build no longer gives (the when-in-doubt clause). Grade logic only:
+ * no pricer moved, so `ENGINE_PRICING_LEDGER` appends no row (pricingVersion.test pins the split). The stamp is global,
+ * so every record re-stales (no real save exists).
  */
-export const SOLVER_CODE_VERSION = 17
+export const SOLVER_CODE_VERSION = 18

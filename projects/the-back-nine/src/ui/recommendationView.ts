@@ -193,8 +193,10 @@ export interface RecommendationGradeView {
    *  `methodology.survivorSpendingRatio` are directional substrate the pinning walk consumes
    *  whenever the run carries the default bytes. */
   readonly shapeNote: string | undefined
-  /** The coin-flip HINGE — names WHAT the near-tie hinges on from the payload's named driver (the
-   *  sampling-noise sentinel renders the sampling-framed hinge, never a fabricated cause). `undefined`
+  /** The coin-flip HINGE — names WHAT the close call hinges on. Since solver 18 the conversion demotion's
+   *  line comes first: when the demotion fired and the shown pair clears every band, the call is on whether
+   *  to convert at all (`copy.recGradeNoteHingeNoConversion`). Otherwise it reads the payload's named driver
+   *  (the sampling-noise sentinel renders the sampling-framed hinge, never a fabricated cause). `undefined`
    *  for a `just-do-it` grade. */
   readonly hingeNote: string | undefined
   /** The calm caveat when the grade could not be computed (paired with `word === undefined`). */
@@ -700,7 +702,7 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
     deltaFigure,
     deltaQualifier: deltaQualifierFor(payload, deltaFigure),
     shapeNote: directionalLevel ? copy.recGradeNoteShape : undefined,
-    hingeNote: payload.grade?.grade === 'coin-flip' ? hingeNote(payload.namedDriver) : undefined,
+    hingeNote: payload.grade?.grade === 'coin-flip' ? hingeNote(payload.grade, payload.namedDriver) : undefined,
     ungradedNote: payload.grade === undefined ? copy.recGradeNoteUngraded : undefined,
   }
 
@@ -760,10 +762,18 @@ function gradeSignalState(grade: 'just-do-it' | 'coin-flip' | undefined): GradeS
   }
 }
 
-/** The coin-flip HINGE — names what the near-tie hinges on from the named driver. The sampling-noise
- *  sentinel renders the sampling-framed hinge; a probe name we don't recognize fails CLOSED to the
- *  generic hinge, never a fabricated cause. */
-function hingeNote(namedDriver: string): string {
+/** The coin-flip HINGE — names what the close call hinges on: first (solver 18) the conversion demotion's
+ *  line when it fired with the shown pair clear of every band; otherwise the named driver. The sampling-noise
+ *  sentinel renders the sampling-framed hinge; a probe name we don't recognize fails CLOSED to the generic
+ *  hinge, never a fabricated cause. */
+function hingeNote(grade: NonNullable<SolveRecommendation['grade']>, namedDriver: string): string {
+  // The conversion demotion with the shown pair clear of the noise (every B-family member of the winner-over-runner-up
+  // margins beyond its band): the close call is on whether to convert at all — against the runner-up when the runner-up
+  // itself converts nothing, otherwise (solver 18) against the best-ranked plan that converts nothing
+  // (`gradeCalibration.ts`). Either way the pair is not inside the noise, so the named-driver lines ("these two run so
+  // close…", "which one comes out ahead…") would misdescribe it. Keyed on the margins the shown pair carries (insight
+  // 099). The line names no plan, no cause and no direction: the demotion guards the shape residual.
+  if (grade.demotionFired && grade.memberMargins.every((m) => m.beyondBand)) return copy.recGradeNoteHingeNoConversion
   switch (namedDriver) {
     case 'aca-enhanced-subsidies':
       return copy.recGradeNoteHingeAca

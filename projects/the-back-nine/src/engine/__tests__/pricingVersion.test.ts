@@ -147,7 +147,7 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
     }
   })
 
-  it('PIN (moves with the next solver bump): the solver is at 17, shipped WITH ledger row v15 (the yearly yield charged, a scored reprice; 16 shipped WITH v14, the taxable basis follows prices; 15 WITH v13, the 3.8% surtax); there is NO ledger row for 12, 13 or 14 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
+  it('PIN (moves with the next solver bump): the solver is at 18 (the conversion demotion also reads the best plan that converts nothing — grade logic only, NO row); 17 shipped WITH ledger row v15 (the yearly yield charged, a scored reprice; 16 shipped WITH v14, the taxable basis follows prices; 15 WITH v13, the 3.8% surtax); there is NO ledger row for 12, 13, 14 or 18 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
     const newestReprice = [...rows].reverse().find((r) => r.kind === 'reprice')!
     expect(
       {
@@ -181,8 +181,11 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
         'taxable basis divided by the price step each year is a SCORED pricing change (every taxable draw after year 0 ' +
         'realizes more gain), so it bumped 15 → 16 AND appended ledger row v14 recording 16. SOLVER 17 (2026-12-02, the ' +
         'yearly yield build’s commit B) is the first kind again: a taxable account’s yearly interest and dividends ' +
-        'charged in every year is a SCORED pricing change, so it bumped 16 → 17 AND appended ledger row v15 recording 17.',
-    ).toEqual({ solverCodeVersion: 17, newestRepriceVersion: 15, newestRepriceRow: 17, survivorLeanRow: 11 })
+        'charged in every year is a SCORED pricing change, so it bumped 16 → 17 AND appended ledger row v15 recording 17. ' +
+        'SOLVER 18 (2026-12-02, council wf_61a00a4d-cc4) is the third kind: the conversion-near-tie demotion also reads ' +
+        'the best-ranked plan that converts nothing where the runner-up converts too — a GRADE change, no pricer moved, ' +
+        'so no row; only `solverCodeVersion` moved (v15’s `what` already names the re-key at solver 18).',
+    ).toEqual({ solverCodeVersion: 18, newestRepriceVersion: 15, newestRepriceRow: 17, survivorLeanRow: 11 })
   })
 
   it('the row-level `reach` is ABSENT on every row that shipped before it existed (v1–v11) — the reader takes those rows’ family reads verbatim', () => {

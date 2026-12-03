@@ -19,7 +19,7 @@ status: shipped
 > sourced `medicareCostTrend`, flipped `PART_B_PRICING_MODE` `'real-flat'→'trended'`
 > (`taxOverlay.ts:2078`) with genuine per-year consumption (074: a stamp nothing reads prices
 > nothing; 081: the label flip and the pricing change are ONE commit or the mirror lies),
-> re-wired the two solver seams the U15 tripwire named (both pinned at `solve.test.ts:205-228`),
+> re-wired the two solver seams the U15 tripwire named (both pinned at `solve.test.ts:221-244`),
 > re-calibrated the conversion-near-tie demotion margin on a Medicare-bearing post-flip world
 > (U15 council Q4d), and reworded the real-flat residual copy. Conversions rank end-to-end.
 
@@ -125,7 +125,7 @@ status: shipped
   convergence re-verified under year-varying premiums (013 watch) — see S3 for the measurement.
 - **S2 — the solver seams (the tripwire's named pair).** `solve.ts`'s rankable partition derives
   from the token's trend clause, not the old hardcoded `conversion === null` filter;
-  `enumerateWithheldConversionLevers` (`solve.ts:268`) self-empties as the clause clears; the U15
+  `enumerateWithheldConversionLevers` (`solve.ts:270`) self-empties as the clause clears; the U15
   tripwire test flipped to its post-sourcing form (the clause CLEARS and conversions RANK); the
   token's NC-blocks/FL-mints and remaining clauses were re-verified live, and the mint now
   evaluates the TRUE roster amounts. Because the live clause is clear, the mint gained a
@@ -152,7 +152,7 @@ status: shipped
   deleted after the ruling; the world's shape is reused by the S4 calibration.
 - **S4 — Q4d re-calibrated (the measurement recorded).** The conversion-near-tie demotion is now
   the scale-free SE-MULTIPLE `solverConversionNearTieDemotionSeMultiple = 10`
-  (`src/engine/constants/solver.ts:110`), replacing the pre-flip Medicare-blind absolute 0.02. It
+  (`src/engine/constants/solver.ts:111`), replacing the pre-flip Medicare-blind absolute 0.02. It
   was measured on TWO Medicare-bearing post-flip worlds (all-65+ MFJ, $1.9M pretax, spend
   124k/112k, a 30k×3yr conversion winner over conversion-0, 16k × 5 members, CRN-resolved): member
   margins 0.0021–0.0041 at margin/SE ratios ≤ 8.1, every member beyondBand. 10 = the class max +

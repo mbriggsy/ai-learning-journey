@@ -292,7 +292,7 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
       /box 10.*\(rosy, rare/,
       /1099-OID.*\(rosy, typed accounts only.*bond-premium.*\(gloomy/,
       /funded or emptied during its tax year.*\(rosy when funded, gloomy when emptied/,
-      /CROWN RE-READ: pending \(the pilot fills it\)/,
+      /Measured at the crown re-read.*`surplus`.*`order`.*`health`.*exact tie for second.*wf_61a00a4d-cc4.*solver 18/,
     ]) {
       expect(v15!.what, String(residual)).toMatch(residual)
     }

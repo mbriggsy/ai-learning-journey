@@ -698,6 +698,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 
 ## Citations and the doc gates
 
+- **(b9-4, 12-03) When a dated log (`docs/council-log.md`, `docs/caddie/cold-read-log.md`, `docs/caddie/tape.md`) carries your own uncommitted edit, `git restore --source=HEAD` after `pnpm doc:reanchor HEAD --apply` wipes it.** The gate excludes those logs on purpose (`scripts/verify-doc-stats.ts`, `CITATION_LOG_SURFACES`: "a council row or a cold-read entry cites a line as it was"), so the apply's moves there are wrong; copy the three logs to the scratchpad before the apply and copy them back after. `a32459a4` applied re-anchors to both logs' historical rows; that was the slip, the gate is right.
 - **(b9-10, 11-29) `scripts/check-citation-pairs.mjs` pairs nothing in a citing doc whose line count changed**, and nearly
   every commit that re-anchors also edits docs: it prints "line count changed … pair by hand" and skips the file (b9-9's
   two runs: `copy.ts` and `copyGuard.test.ts` cite each other, `docs/backlog.md` and `docs/landmines.md` both grew).
@@ -946,6 +947,7 @@ is a guess a verifier must check, never a fact
 
 ## Caddie walks and fleets
 
+- **(b9-4, 12-03) A `solve:` walk picks its goal from `SOLVE_GOAL` (`e2e/caddie-walk.spec.ts`), default "Pay less tax".** A change that fires only under another goal (solver 18's hinge fires at "Leave more behind", the crowns' goal) is invisible to a walk at the default: add the seed to `SOLVE_GOAL` first (`health` since `2d2d06cc`; `order` still walks at "Pay less tax").
 - **(b9-1, 11-12) A walk failure that does not reproduce on a fresh server is the server's first.** Before reading a
   walk failure as product, confirm nothing served the harness's port before the run: every Playwright config reuses an
   existing server locally (`reuseExistingServer: !process.env.CI`), and a `TaskStop`ped `vite` keeps serving. The
@@ -1167,6 +1169,7 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Probes and measurement
 
+- **(b9-4, 12-03) `b9-yield-tools/u4-diagnosis/niitSolve.ts` records NAMED payload fields only**, plus its own `mode` and `pastByKey`. A before/after proof of a new payload field needs the field added to the after-copy's recorder before the run (b9-4 restarted two solves for `noConversionComparator`), and a compare against an older record strips `mode` and `pastByKey` first (they were added after the v18 records). Full-precision solves single-threaded: `health` ~15 min, `healthnc` ~23 min, `order` ~4 min; at most two at once (five at once were reaped by a low-memory kill).
 - **(b9-3, 2026-12-02) Run one full-precision (16,000-path) solve at a time.** Five `niitSolve.ts` solves at once, beside two
   agents, ran the laptop out of memory and Claude Code reaped the background shell (only `health` had finished). Serial runs
   finish (`health` ~17 min, `healthnc` and `healthgap` the same); the frozen copies are cheap, the memory is not.

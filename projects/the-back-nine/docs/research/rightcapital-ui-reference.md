@@ -635,7 +635,7 @@ Screens: `rc-cashflow-tax/help-tax-tax-strategies-roth-conversion-strategy-51.pn
     (the terminal buckets with the heir bracket), pre-tax withdrawals. Cue: the reference bars hatched, values printed.
   - **Comparison and Details**: ledger runs of the winner's and the baseline's levers (`roth` + `withdrawal-order`) on
     the Steady future, through the what-if runner.
-  - **Calibration** waits for U22 and the yearly yield U23 (map gap 6): `magiLandscape.ts` computes the bracket and IRMAA
+  - **Calibration** waits for U22 (map gap 6; the yearly yield U23 it also waited on was charged 2026-12-02): `magiLandscape.ts` computes the bracket and IRMAA
     lines inside the engine but does not emit them per year. Every threshold line carries its label at its right end
     ("22%"), not only in the legend.
   - The "fill to a line" conversion type is U19 (map gap 6).
@@ -1025,7 +1025,7 @@ is new UI-side work. **Missing** = an engine or schema gap, named by the map's r
 | 7 | Retirement → Cash Flows: Summary, Accounts, Invested Assets | year-by-year tables, Steady and Rough | `ledgerRows` (`LedgerYearRow`) via `tableRun.ts`; `yearTableChrome.ts` | Have (built U2–U7; reskin) | federal / state / FICA split of tax; portfolio-return dollars per year; net worth beyond invested money |
 | 8 | Tax → Tax Strategies: Strategies, Summary | Winner card, ranked table, grouped bars | `SolveRecommendation` (winner, runner-up, no-change baseline, ranked ids, pruned scores, grade, named driver, skew), `TaxAwareWire` lifetime tax and terminal buckets | Have (ahead of RightCapital) | |
 | 9 | Tax Strategies: Comparison, Details | yearly tax, conversions, withdrawals by bucket, Medicare premium | ledger runs of the winner's and baseline's levers on Steady (`roth` + `withdrawal-order` through the what-if runner); `conversion`, `draw`, `rmd`, `premiums`, `irmaaIncome` | Compose | per-year federal tax and bracket (map gap 10) |
-| 10 | Tax Strategies: Calibration | income vs bracket and IRMAA lines | `magiLandscape.ts` computes the lines; not emitted per year | Missing | U22 + the yearly yield U23 (map gap 6) |
+| 10 | Tax Strategies: Calibration | income vs bracket and IRMAA lines | `magiLandscape.ts` computes the lines; not emitted per year | Missing | U22 (the yearly yield U23 charged 2026-12-02) (map gap 6) |
 | 11 | Dashboard → Snapshot | ring, stat rings, balance sheet, fan, recommendation | rows 2, 4, 8; withdrawal rate from a ledger row | Have / Compose | effective federal tax rate per year (gap 10) |
 | 12 | Dashboard → Balance Sheet | assets, debts, net worth bars | entered accounts | Have | debts and property (row 5) |
 | 13 | Analysis → Comparisons | plan vs what-if over time, Steady / Rough picker | ledger rows of plan and what-if (`tableRun.ts`, `whatIfRun.ts`) | Compose | more named scenarios (flat 0%, a crash in year 1): new named futures, S |

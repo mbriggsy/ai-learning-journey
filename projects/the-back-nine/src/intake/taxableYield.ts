@@ -1,8 +1,9 @@
 /**
  * The taxable money's yearly yield profile: ONE producer (the yearly yield build, `docs/plans/features/
  * yearly-yield-build-spec.md`, KTD4; R5 to R8). The run reads it (`buildOverlay` attaches it to every tax-on run as
- * `OverlayParams.taxableYield`), and so will the account drawer's dollar sentence and the estimate flag (U5): never a
- * second derivation (insight 132). The engine only multiplies.
+ * `OverlayParams.taxableYield`), and so do the account drawer's dollar sentence and the estimate flag (`yieldEstimateFlag.ts`,
+ * both since U5), and the readouts' estimate and source lines (one derivation, `src/ui/yieldDollars.ts`, since U6's round
+ * `31f20815`): never a second derivation (insight 132). The engine only multiplies.
  *
  * THREE READINGS, each a {@link TaxableYieldRates} (four fractions of the year's opening taxable balance):
  *  - A TYPED FORM (R5): a brokerage account's 1099 figures, each over the same tax year's December 31 balance

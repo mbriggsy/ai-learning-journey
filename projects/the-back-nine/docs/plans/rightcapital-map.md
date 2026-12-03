@@ -156,7 +156,9 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
 7. **Social Security claim comparison**, on the what-if runner.
 8. **Stress tests.**
 9. **Spending that reacts to the markets** (guardrails, floor and ceiling).
-10. **Per-year tax detail**, then a 1040-style year. *The 3.8% surtax (built under item 12) rides inside federal tax and has no dollars of its own on any screen; it gets its own figure when this gap splits federal, state and payroll (the surtax plan's Key Decisions).*
+10. **Per-year tax detail**, then a 1040-style year. *The 3.8% surtax (built under item 12) rides inside federal tax and has no dollars of its own on any screen; it gets its own figure when this gap splits federal, state and payroll (the surtax plan's Key Decisions). The yearly yield
+    (charged since 2026-12-02) is one more part to split out: its tax sits inside the year's federal and state figures today, and only
+    Cash Flows' Income drill shows each year's dollars (the yield plan's Scope Boundaries).*
 11. **Positions and bank accounts** (U20, U10).
 12. **Pay that changes** (raises, part-time years), **long-term care cost**, then QCD, NIIT, AMT and itemized deductions, each
     only where it moves his numbers. *NIIT built 2026-11-29, ahead of this order, as its own plan,
@@ -177,4 +179,8 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
   starting point. Re-check the unit against this map first (insight 041: a plan step written before a decision is a guess).
 - The yearly yield build (workbench U23) has no gap of its own in the order above. It must land before gap 6, because U22
   depends on it and the workbench plan's KTD32 holds U19's ACA and IRMAA lines until it lands (the pilot's call, b9-3,
-  2026-11-23).
+  2026-11-23). *Built 2026-11-29 to 2026-12-03 as its own plan, [yearly-yield-build-spec.md](features/yearly-yield-build-spec.md):
+  a brokerage account's yearly interest and dividends are counted and taxed every year, from its own 1099s or a dated
+  estimate, and its cost basis loses value with prices (commit A `ff89aba1`, commit B `e1ac4109`). Gap 6 is unblocked:
+  U19 can offer all three lines from its first commit, and U22 can start. Cash Flows' Income drill shows each year's
+  yield as income with no money moved.*

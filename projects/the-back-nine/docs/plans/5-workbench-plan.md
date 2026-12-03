@@ -102,14 +102,14 @@ Each is Briggsy's, from the scoping conversation of 2026-11-09 (see origin: `doc
 - R24. An inherited traditional IRA is its own account kind. The run takes the withdrawals the law forces, never converts it, never counts it toward a person's own required withdrawals, and never rolls it to a spouse as their own. Its withdrawals are income in the year they are taken, for every reader of that year's income.
 - R25. Intake asks an inherited IRA's facts and never guesses one. A case version 1 does not model is refused in plain words.
 - R26. Inside the window the law leaves open, the pace of an inherited IRA's withdrawals is the household's choice, bounded each year by the law's minimum and the balance, with everything out by the law's last year.
-- R27. A household with no bank account and no inherited IRA gets the same answer, byte for byte, as before this act, until U23 lands. After it, a run whose taxable ledger stays at zero in every year of every path does; U23's yield moves every other answer on purpose.
+- R27. A household with no bank account and no inherited IRA gets the same answer, byte for byte, as before this act, until U23 lands. After it, a run whose taxable ledger stays at zero in every year of every path does; U23's yield moves every other answer on purpose. (U23's commit B, 2026-12-02: `engine:identity` there kept `datesolo` IDENTICAL and moved the eleven `failing` keys' table meta alone, the zero-taxable households.)
 - R28. Positions can be typed for an account: a label, a mix, a dollar value, and optionally a quantity, a cost basis and a CUSIP or ticker. The account's balance stays the authority, and any gap between it and the positions is shown in words.
 - R29. The facts page says, in dollars and as a share of the household's money, how much rides on single companies, and that the plan treats it like the whole market.
 
 **Spending and conversions**
 
 - R30. A spending line can repeat every N years.
-- R31. A Roth conversion can be set to convert up to a chosen line each year in a window. The ACA and IRMAA lines land once U23 has (KTD32).
+- R31. A Roth conversion can be set to convert up to a chosen line each year in a window. The ACA and IRMAA lines land once U23 has (KTD32; U23's yield charged 2026-12-02).
 
 **The saved plan**
 
@@ -291,9 +291,9 @@ Read in the code on 2026-11-11. Each item changes something the scoping brief le
 
 **The yield gap**
 
-- KTD32. **The missing yearly interest and dividends are built inside this act, by U23.** The engine counts no yearly yield from taxable money (register: *The taxable account's yield never reaches a year's tax base…*), so a year's income, its tax and its room under a line read too low for a household holding taxable or bank money, by an amount nobody has measured. D7 (`docs/product.md`, ruled 2026-10-21) makes that gap a build, and Briggsy pulled the build into this act on 2026-11-11. Until U23 lands:
+- KTD32. **The missing yearly interest and dividends are built inside this act, by U23.** The engine counts no yearly yield from taxable money (register: *The taxable account's yield never reaches a year's tax base…*), so a year's income, its tax and its room under a line read too low for a household holding taxable or bank money, by an amount nobody has measured. D7 (`docs/product.md`, ruled 2026-10-21) makes that gap a build, and Briggsy pulled the build into this act on 2026-11-11. ⚑ **Amended 2026-12-03 (b9-8): built.** U23 ran as its own plan, [`yearly-yield-build-spec.md`](features/yearly-yield-build-spec.md): measured (`f237db21`), ruled by council `wf_e918a1c7-bf0`, the basis made to follow prices (commit A, `ff89aba1`) and the yield charged in every reader of a year's income (commit B, `e1ac4109`, ledger v15, solver 17). The three holds below are lifted: U22 may start, U19 may offer the ACA-cliff and IRMAA-step lines, and the stopgap line left Cash Flows in commit B. Until U23 lands (as written):
   - U22 does not start.
-  - U19 offers the bracket-top line only. Its ACA-cliff and IRMAA-step lines are added when U23 lands, because a conversion sized to a cliff on an income that reads low can cross the cliff in real life.
+  - U19 offers the bracket-top line only (lifted 2026-12-03, above). Its ACA-cliff and IRMAA-step lines are added when U23 lands, because a conversion sized to a cliff on an income that reads low can cross the cliff in real life.
   - U7's table carries one stopgap line for a run whose taxable ledger holds money in any year, entered or built by the run. The line names the tool as the one leaving yearly interest and dividends out of a year's income and tax, and says real life taxes them each year. It covers only the years the engine prices no yield: retired years, and working years with no investment income entered. Its words are Briggsy's to rule and ship flagged. U23's own commit removes it.
 
 ### High-Level Technical Design
@@ -334,7 +334,7 @@ Amended 2026-11-23 (b9-3, the pilot's call): the map's ruled order (Briggsy, 202
 3. **Gap 3, the inherited IRA:** commit 0 (the 2026-11-26 amendment of this plan, docs only) and the per-seed identity tool rebuilt (the Verification Contract); then U10's first commit (the kind-keyed homes) and U11, in either order; U12 in two slices (the money flow whole: the ledger inside the total with its one total helper, producer, exclusions, validation, terminals, the cash clamp, the last-source tail with the HSA check, the income seam's federal and state arms with Pennsylvania, and the must-not-read arms; then the solver's anchor, the bracket-fill rails, the savings-tax line, the reach walk, the sink's columns and row totals, and the UI readers); U13 in two slices (the schema step, version 6 to 7, with the model, codec, intake, drawer and stopgaps; then the screens); then U17 (the pace lever). Then gap 3's whole-file review, with an adversary and every finding verified, then `/distill`. Round 3's gap-3 findings are settled in this plan (the 2026-11-26 flag). (Amended 2026-11-26, b9-9, the pilot's call: was "U10's first commit, then U11 to U13 and U17, on the schema step its new account kind forces", with the findings left open. Round 2's review moved the cash, the last source and the income seam into U12's first slice, so no commit holds an engine where inherited money leaves untaxed.)
 4. **Later gaps, in the map's order:** U18 (gap 4, built as its own plan, 2026-11-27); U19 and U22 (gap 6); U20, U21 and U10's bank kind (gap 11). Each takes its own schema step where it adds a saved shape (KTD16).
 5. **U24, his real plan's home.** Its first step can land any time. Its second step (the door and the first promotion for real use) waits on build 2's close and lands before his first real save, which is not before 2027-01-01 (Briggsy, 2026-11-20). U16 finishes before any promotion that could carry a real save (KTD16).
-6. **The yield build (U23) runs beside the gaps and lands before gap 6,** because U22 depends on it and KTD32 holds U19's ACA and IRMAA lines until it lands. A saved field its council names takes its own schema step. OQ2's council (where bank cash belongs) is asked before U10's bank kind.
+6. **The yield build (U23) runs beside the gaps and lands before gap 6** (the yield charged 2026-12-02, the build finished 2026-12-03: the U23 unit's banner), because U22 depends on it and KTD32 holds U19's ACA and IRMAA lines until it lands. A saved field its council names takes its own schema step. OQ2's council (where bank cash belongs) is asked before U10's bank kind.
 
 Build 2's close (its U12, its whole-file review and its `/distill`) gates only U24's second step. Build 2's remaining U12 is docs plus one code comment, and touches no codec, model or saved shape; gap 1 already shipped past the 2026-11-11 line that held the whole act for that close. One clash stays: build 2's whole-file review never runs in a parallel session with U9's codec commit, because a fix it finds in the version-5 codec or model lands in the same two files. Run them one after the other, in either order; with no real save anywhere, a codec fix after version 6 folds into version 6's codec.
 
@@ -973,7 +973,7 @@ Every unit's tests live in the module's sibling `__tests__/` folder. Build 2's c
 
 - **Goal.** A Roth conversion can fill to a chosen line each year in a window.
 - **Requirements.** R31.
-- **Dependencies.** U9, U15. The ACA-cliff and IRMAA-step lines also wait on U23 (KTD32).
+- **Dependencies.** U9, U15. The ACA-cliff and IRMAA-step lines also wait on U23 (KTD32). (⚑ Amended 2026-12-03, b9-8: U23 landed as its own plan, `docs/plans/features/yearly-yield-build-spec.md` — the yield charged at `e1ac4109` — so this hold is lifted.)
 - **Files.** `src/engine/taxOverlay.ts`, `src/engine/magiLandscape.ts`, `src/shared/model.ts`, `src/engine/simulate.ts`, `src/engine/roth.ts`, `src/engine/workingYearLedger.ts`, `src/engine/dateSearch.ts`, `src/engine/solver/`, `src/intake/intakeMap.ts`, `src/intake/RothLever.tsx`, `src/ui/workbench/`, `src/engine/pricingVersion.ts`.
 - **Approach.** KTD28. Reuse the map's existing headroom readers. The amount is clamped by the convertible balance, which excludes inherited ledgers. A line-mode amount exists only inside the year loop, so every reader of the compiled `overlay.conversions` vector (the money picture's `conversionLands`, the reach walk's conversion channel) is enumerated and fed it, as U12 does for its readers. A line-mode plan with the mode absent is byte-identical to today. The line is a conversion control, so it is stripped everywhere conversions are stripped today: the solver's candidate apply, the two-arm builder and the solve dispatch. The solver's candidate identity and its same-plan check read it too. `SOLVER_CODE_VERSION` is bumped if a scored run can carry it. The rail's Roth lever offers both modes through the one Roth kind. The sink's row carries each year's conversion mode, and a line-mode conversion prints rounded down through `formatActionableDollar` (R11); an amount-mode one keeps the "~" rule.
 - **Test scenarios.**
@@ -983,7 +983,7 @@ Every unit's tests live in the module's sibling `__tests__/` folder. Build 2's c
   - A year whose income is already over the line converts nothing.
   - A line-mode conversion in year 0 turns the money picture's savings-tax line on, as an amount-mode one does.
   - A true line-mode conversion of $43,600 prints $43,000, and a mutant that rounds to nearest turns the test red.
-  - Before U23 lands, the bracket top is the only line offered.
+  - Before U23 lands, the bracket top is the only line offered (U23's yield was charged 2026-12-02, before U19 was built: all three lines are offered from its first commit, so this scenario has no window to test).
   - Under a regime with no ACA cliff, that line is not offered.
   - The IRMAA line is judged against that year's own schedule, and the bill lands two years later.
   - Amount-mode plans are byte-identical before and after.
@@ -1025,7 +1025,7 @@ Every unit's tests live in the module's sibling `__tests__/` folder. Build 2's c
 
 - **Goal.** Each year shows the income each line reads and the room under it.
 - **Requirements.** R12.
-- **Dependencies.** U7, U13 and U23 (KTD32).
+- **Dependencies.** U7, U13 and U23 (KTD32). (⚑ Amended 2026-12-03, b9-8: U23 landed as its own plan, `docs/plans/features/yearly-yield-build-spec.md` — the yield charged at `e1ac4109` — so this hold is lifted.)
 - **Files.** `src/ui/workbench/`, `src/engine/taxOverlay.ts` (the sink's fields), `src/engine/magiLandscape.ts` (read), `src/ui/copy.ts`.
 - **Approach.** Do not start until U23 has landed (KTD32). The room for each line is recorded in the year loop from the map's own readers, in that year's frame, and the table prints it. The income the bracket top reads lands on the sink's row here too (U3 left it to this unit, 2026-11-22). There is no single "nearest line" figure. A room prints rounded down and the income against its line rounds up (R11). A room is the line minus that line's recorded income, exact as a gap in that income, and its words never offer it as an amount to add or convert (R12).
 - **Test scenarios.**
@@ -1038,6 +1038,8 @@ Every unit's tests live in the module's sibling `__tests__/` folder. Build 2's c
 - **Verification.** Briggsy's cold read. No stopgap line about yield is left on the table.
 
 #### U23. The yearly yield
+
+> ⚑ **Built (2026-11-29 to 2026-12-03, b9-13 and b9-1 to b9-8), as its own plan: [`docs/plans/features/yearly-yield-build-spec.md`](features/yearly-yield-build-spec.md)** (its U1 to U7; U8, the whole-file review and `/distill`, next). The council (`wf_e918a1c7-bf0`) ruled the shape this unit asked for: two engine commits, the basis first (`ff89aba1`), then the yield reinvested on the year's opening taxable balance (`e1ac4109`); each brokerage account's optional 1099 form, or the household blend times a sourced, dated table; run-built money on the estimate; the working-year floor's I keeps its three readings and its question narrows to money outside the entered accounts. The test scenarios below are met there (its AE1 to AE15); the reach walk is not a channel (its non-goals: ledger row v15 carries no reach qualifier). The stopgap line left in commit B and the register entry closed at its U7. The text below is the unit as planned.
 
 - **Goal.** The engine counts the interest and dividends taxable money pays each year, in every reader of that year's income.
 - **Requirements.** R12, R31.

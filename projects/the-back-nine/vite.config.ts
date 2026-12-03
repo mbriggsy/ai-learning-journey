@@ -6,6 +6,9 @@ import tailwindcss from '@tailwindcss/vite'
 import { entryChunkGuard } from './scripts/entryChunkGuard'
 import { join } from 'node:path'
 
+/** The test files that run after the rest of the suite, on their own (the `projects` block under `test` says why). */
+const LATE_FILES = ['src/ui/__tests__/solvePayloadIdentity*.test.ts', 'src/ui/__tests__/devSeeds.test.ts']
+
 // Vite 8 / Rolldown convention (mirrors projects/burned): `rolldownOptions`, not
 // `rollupOptions`; `resolve.tsconfigPaths` (native, no vite-tsconfig-paths plugin);
 // `import.meta.dirname`. One HTML entry, the app (Act 6's stack probe, kit-probe.html, was a second entry from RC1
@@ -153,5 +156,18 @@ export default defineConfig(({ mode }) => ({
     // the reporter rather than hiding it behind a pass.
     testTimeout: 20_000,
     slowTestThreshold: 3_000,
+    // THE LATE GROUP (the register's *The solve-payload identity gates time out under the laptop's full-suite load…*,
+    // its Prescription): the solve-payload identity witnesses and `devSeeds.test.ts` run AFTER the rest of the suite, on
+    // their own, because the parallel pool starves them past their declared caps. CI's unit job failed the same two arms
+    // three runs in a row on 2026-12-03 (F2 `healthnc` past its 180 s, `datesplit`'s FINAL tier past its 300 s; runs
+    // 47169527355, 47184018063, 47190080977) while each passes alone. The caps stay (they declare the real cost; the
+    // entry's NEGATIVE bars raising them, skipping or retrying). Vitest 4: an inline project inherits this root config
+    // only with `extends: true`, its arrays merge with the root's (so the root `exclude` still applies), and projects run
+    // by `sequence.groupOrder`, lowest first. Every test file sits in exactly one project, so `vitest list` (the doc
+    // gate's count) still counts each once.
+    projects: [
+      { extends: true, test: { name: 'suite', exclude: [...LATE_FILES], sequence: { groupOrder: 0 } } },
+      { extends: true, test: { name: 'late', include: [...LATE_FILES], sequence: { groupOrder: 1 } } },
+    ],
   },
 }))

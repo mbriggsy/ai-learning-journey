@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **284 open items** (366 entries, 82 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **286 open items** (368 entries, 82 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -85,6 +85,14 @@
 > transcript; an entry with several ids was filed several times under different wording.
 
 ## Tier 0 — calm-but-wrong (shipped code can answer WRONG)
+
+### Solver 18's hinge line names no plan, so "whether to convert at all could go either way" reads as "keep this order and skip the conversion", which measures worse than the plan the household has today
+
+`M` · **pilot** (the unit) · ⚑ **briggsy** (each branch's words) · filed 2026-12-03 (b9-4) by the Caddie read of `solve:health` (`docs/caddie/cold-read-log.md`, 2026-12-03, H1) · ruled by council `wf_be96737b-9a7` (7/10, execute; `docs/council-log.md`, 2026-12-03)
+
+- **The defect.** `copy.recGradeNoteHingeNoConversion` ("A plan that converts nothing comes out close to this one here, so whether to convert at all could go either way.") renders where `grade.demotionFired` and every runner-up margin clears its band (`recommendationView.ts`'s `hingeNote`): `health`, `healthnc` and `order` at solver 18. On `health` and `healthnc` the plan the demotion read is `proportional:0`, a different order from the winner `taxable-first:15335`; the obvious reading, the winner minus its conversion (`conventional:taxable-first:0`), reads 93.40% / $1,989,285 against the plan today's 93.87% / $1,979,604 and the winner's 94.52% / $2,121,854 (seed B, `b9-yield-tools/u4-diagnosis/channel.json`). On `order` the plan it read is the runner-up, the winner's own order with no conversion, so there the line is true.
+- **Prescription (the council's ruling, built after U5):** `SolveRecommendation` gains `noConversionComparator?: {id, policy, isPlanToday, ranksAboveToday, winnerTwin: 'is-comparator' | 'ranked-below' | 'unscored'}`, never saved, present only when the grade actually read the comparator; `isBaselinePlan` moves to one shared helper; the hinge branches on it (every branch a whole literal string in an exhaustive record, plan words from `WINNER_STRATEGY_KEY`, falling back to `recGradeNoteHingeGeneric` where the field is missing or the comparator ranks below the plan today), names the cause and quotes no figure; no `SOLVER_CODE_VERSION` bump, proven by re-solving `health`, `healthnc` and `order` byte for byte (`order`'s v18 record minted from the parent first) plus `engine:identity`; the comment channel swept; one test per branch; a Windows fold reading of `health` at 1440×731 and a phone read; one Caddie re-read. The full list is the council-log row.
+- ⚑ NEGATIVE: never split the hero between the spending order and the conversion (the split is order-dependent: `bracket-fill:0` keeps about 77% of `health`'s edge, `proportional:0` 33%, the winner's own twin 7%; the Hawk vetoed any single split); never print a converting-versus-not dollar gap in the hinge (that gap is ungraded and leans toward conversion, `gradeCalibration.ts:14-17`); never say "too close to call" or state an odds tie or direction (council `wf_61a00a4d-cc4` struck it at 5.8–6.7 SE; this comparator sits 7.15–7.56 SE apart); never rank the twin against the plan today (the twin leaves about $9,700 more and trails only on the odds, which nothing grades).
 
 ### ✅ CLOSED 2026-09-27 — The Medicare step card prices crossing the next surcharge step at 2026 prices while the engine bills it at the bill year's — "~$1,100 a year" beside a line the household meets years later understates the crossing by up to ~38 %
 
@@ -788,6 +796,7 @@ Briggsy's eye, and should not be re-filed as a copy defect without a read.
   picker measured against `verify:fit`. Never widen on a "structural $0" claim; whether to widen at all
   is his scope call (the owner line).
 - ⚑ **RULED 2026-10-21 (b9-7, Briggsy):** the priced roster stays NC, PA and FL "for now". **His idea, filed here (thinking out loud — not yet ruled to build):** a generic facility for every other state — ask the household's state income-tax rate and whether the state taxes Social Security benefits (D7 rule 2: ask, never assume $0). Today a household outside the three cannot even name its state: the picker offers NC / PA / FL / "Somewhere else" (`src/intake/questions.tsx line 561-565 at 7933cf12e`). When it ranks: source the shape first (one flat effective rate vs brackets; the Social Security exemption flag; how states treat pensions and IRA withdrawals), then a council on the question's words. ⚑ NEGATIVE: never a plausible default rate (burned/062).
+- **Re-found 2026-12-03 (b9-4, the `solve:health` Caddie read's hunter, R6):** the Winner card's "Where we can’t yet price a state’s income tax, it’s left out of this comparison — the state piece could move it either way." is fair for the gap between strategies, but in a taxing state the printed totals beside it (~$2,120,000, "about $1.5M") can only fall, and the line never says whether it applies to this household's state; the landing and Calculating frames say flatly "In a taxing state, that’s a real yearly bill."
 
 ### ~~The recommendation tells a priced-state household we can't price their state~~ — **CLOSED 2026-08-03** (`12d2bb6e`)
 
@@ -4575,6 +4584,7 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - On `solve:nc` the hero reads "Keeps about $3,700 more…" while the next line says the typical future is about $700 (~1/5) — a scared couple keeps the first number ("which one do I tell my husband?"), and at 1536×791 the correction line is clipped at the bottom edge (rule 23). Pre-existing on both goals (the `recDelta*` + `recDeltaTypical*` frame), not created by the all-in switch; the all-in figures only changed the magnitudes.
 - **Prescription:** measure the fold at REAL + PHONE on the committed seeds (where the typical line lands), then take the lead-figure question to him with the frames (mean-led vs typical-led vs both in one line) — it is a framing fork on a ruled frame.
 - ⚑ NEGATIVE: never swap the hero to the median on a pilot call (the objective ranks the mean — objective ≡ headline, contract #4); never drop the typical line.
+- **Re-found 2026-12-03 (b9-4) on `solve:health` at his window** (four of five seats): "~$140,000 more left to your heirs" over "In the typical future the edge is closer to about $110,000"; both lines sit in the first frame there (the card's bottom at 699 of 731), so the fold half does not reproduce at 1440×731; the lead-figure question stands.
 
 ### ✅ CLOSED 2026-09-27 — An engine-domain pricing change re-prices every saved vault with no clock — 42b078cf / 1c97f55d move a saved Medicare household's verdict ROSIER on re-entry, and the sanctioned remedy cannot express it
 
@@ -5130,6 +5140,9 @@ re-clear it from this list.
 - **Say the landing (council `wf_61a00a4d-cc4`, 2026-12-02, register-filed).** When Calculating ends on Tax Strategies, the
   polite live region says nothing; at solver 18 the grade word can change between solves of the same household (`health`:
   "A confident lean" → "A close call"). Announce the grade word plus the hero sentence once, when the solve lands.
+  **Amended by council `wf_be96737b-9a7` (2026-12-03):** the announcement speaks the grade word AND the whole hinge line, not
+  the grade alone (the a11y seat: a screen-reader user hears "Calculating" and then nothing, and the hinge is where the close
+  call is explained; WCAG 4.1.3).
 
 ### ✅ CLOSED 2026-09-27 — A vault saved before either spend-help boundary flip double-counts its Medicare premiums — Part B and IRMAA as well as Part D / Medigap, no migration, no clock
 
@@ -5883,6 +5896,17 @@ re-clear it from this list.
 - (c) **An entered one-time amount wears "~" past year 0** ("~450,000" in 2030, "~250,000" in 2030) while the legend says "A figure marked ~ is worked out by the tool" and the note says it is "counted as you entered it". `tableFigure`'s rule (`src/ui/workbench/yearTableChrome.ts`) marks every figure past year 0, single run and paired alike. Would change: an `entered` rule for one-time money in any year (in today's dollars only; future dollars are the tool's figure).
 - (d) **On the phone the paired table's Plan column ("New what- / if") takes the width**, so Income tax and the year-end savings start off the right edge of the scrolling frame. Pre-existing (RC6's frame scrolls by design); would change: a narrower run label on the phone tier.
 - ⚑ NEGATIVE: never cut a note or a column to fit (content over layout); the frame scrolls, the words stay whole.
+
+### The Winner card's 2026-12-03 Caddie leftovers — the typical line's referent, the runner-up note's wording, the Keep button's vault words, an unexplained order name, and the phone's first frame
+
+`XS`–`S` each · **briggsy** (words and layout) · filed 2026-12-03 (b9-4) by the Caddie read of `solve:health` (`docs/caddie/cold-read-log.md`, 2026-12-03) · **Tier 3** (comprehension; no figure is wrong)
+
+- (a) **"What you’d more typically leave behind is closer to about $1.5M — a few very good futures pull the average above it."** The average it corrects (~$2,120,000) is first printed in the list below the fold, so three seats read "the average" as the ~$140,000 hero, and one read $1.5M + $140,000 as the typical total (the spouse, the hunter, copy-law F6). Pre-existing (the leave-more median slot, `copy.ts`, reworded once already for its referent).
+- (b) **The runner-up note** ("Its average prints higher here, yet the recommended strategy ranks first: the ranking reads a separate set of futures…", `copy.ts`'s runner-up line in the list) carries four facts in one sentence in the tool's own words ("prints", "reads a separate set of futures", "this figure as it reads there") and names "the odds the money lasts" without the odds (the spouse, copy-law F8, calm F6; rules 3, 5, E20).
+- (c) **"Keep this recommendation"** reads as accepting the advice, while its hint speaks of a vault, two passphrases and a backup and never says whether pressing it changes the plan (first look, spouse).
+- (d) **"Low-tax room first"**, the runner-up's order name, is unexplained on the visible page (copy-law F9).
+- (e) **The phone's first frame** cuts the strategy sentence at "Converting ~$15,000 a year for 14" and holds neither "A close call" nor the plan today's conversion (the hunter, R3). Pre-existing layout; would change only with the card's phone order.
+- ⚑ NEGATIVE: never split the hero between order and conversion to answer "where does the $140,000 come from" (measured order-dependent; the Tier 0 *Solver 18's hinge line names no plan…* holds the figures).
 
 ## Tier 4 — hygiene (no user-visible wrong answer)
 

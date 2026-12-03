@@ -25,6 +25,38 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 
 ---
 
+## 2026-12-03 (b9-4) — solver 18's Winner card on `solve:health`: "A close call" and its new hinge line — walk 1 on `a32459a4`'s tree (`temp/caddie/b9-4-health-solve18`, 2/2 in 3.1 m; `2d2d06cc` taught the harness to solve `health` at "Leave more behind", its crown goal, where the hinge fires), REAL+PHONE (landing, pending, committed); 5 fresh Opus xhigh seats (a cold first look at his window; an unprimed spouse; a copy-law finder with self-refutation; a calm reader; a hunter); every seat a de-authored Agent writing its report to a file. No CVD seat: the card's grade glyph and marks are the kit's, unchanged by solver 18.
+
+**surface:** Tax → Tax Strategies' Winner card after a full-precision "Leave more behind" solve: the hero, the median and typical lines, the chips and strategy sentence, the grade ("A close call") and solver 18's hinge line, the Keep button, the ranked list and its notes.
+
+**firstImpression:** *"The tone is calm and plain, but it gives me whiplash: the top half is a confident sales pitch (Winner badge, big dollar figure, '97 strategies compared'), and the bottom half admits that whether to convert at all 'could go either way.' I half-trust it… I can't tell how much of the $140,000 comes from the part it is sure about and how much from the part it calls a coin flip."* (The readback matched `copy.txt`: no capture defect.)
+
+**toneVerdict:** HARD-FLAG.
+
+**findings (each checked against the bundle):**
+- **H1 — ⚑ HOLDS, both, high (all five seats): the hinge invites "keep brokerage first and just skip the conversion".** "A plan that converts nothing comes out close to this one here, so whether to convert at all could go either way." names no plan; the copy-law seat asks verbatim "could we spend the brokerage account first and skip converting?" Measured through the engine (`b9-yield-tools/u4-diagnosis/channel.json`, seed B, the hero's own futures): the plan the demotion compares against is `proportional:0` (a little from each, 94.25% / $2,026,364), not the winner's order; the winner minus its conversion (`conventional:taxable-first:0`) reads 93.40% / $1,989,285, below the plan today's 93.87%. Three seats also inferred "most of the $140,000 holds without converting"; measured, that is order-dependent (`bracket-fill:0` keeps about 77% of the edge, `proportional:0` 33%, the twin 7%), so the seats' remedy, a single order-versus-conversion split of the hero, would itself mislead. Routed to `/council` (`wf_be96737b-9a7`, full, 7/10, execute; the Hawk's veto on the current line): the hinge branches on the plan the engine names and states the cause, no figures; its unit is owed after U5 (`docs/council-log.md`, 2026-12-03).
+- **H2 — tone, high (four seats): "close" carries no figure, no axis and no named plan** (rules 1, 2, 38, E18). Same unit: the council named the plan and the cause and ruled out a figure (a converting-versus-not dollar gap is ungraded and leans toward conversion, `gradeCalibration.ts:14-17`).
+- **H3 — tone, medium (first look, calm, hunter): the card's visual weight sits on the hero, the Winner badge and Keep while the hedge is the quietest line.** The council kept the ink and layout (OUT: no ink change, no right column); the re-read after the unit judges it again.
+- **Filed (new, Tier 3):** *The Winner card's 2026-12-03 Caddie leftovers…* (the `$1.5M` typical line's referent, the runner-up note's wording, the Keep button's vault words, "Low-tax room first" unexplained, the phone's first frame cutting before the grade), with its NEGATIVE: never split the hero between order and conversion.
+- **Re-found, appended:** *The delta hero leads with the MEAN…* (four seats: "~$140,000" over "about $110,000"); *Unpriced states…* (the hunter: "could move it either way" beside totals a taxing state can only lower).
+- **Pre-existing, dropped:** "still being finalized" (*The 2026-08-20 desktop intake walk's open findings…*); "starting in 2026" read in December (the year-0 label, filed as walk 3's (ay)).
+
+**falsePassHunt:** attempted (the hunter, 27 reads of the bundle). Survived: H1 (its R1, rated as a sufficiency claim that fails by the card's own close-call line) and the mean-led hero (filed). Died: "converting is clearly better" as a sentence-level belief (the bold grade kills it), the runner-up's higher average (the list admits it), silence on the odds (the ranking reads them first), the list's shading.
+
+**colorBlindCheck:** not seated (no new mark); the grade's glyph is the kit's coin-flip mark beside its word.
+
+**comprehension:** "what is our situation?" — a better plan exists, worth ~$140,000 to the heirs; "are we okay?" — not answered on this page (the spouse); "what would I do next?" — "keep brokerage first, maybe skip the conversion" (H1, the wrong next step); "how close is close?" (H2).
+
+**routedToOracle:** H1's figures, measured (above); the council unit's re-solves of `health`, `healthnc` and `order`.
+
+**prediction:** he reads "A close call", asks "close how, and which plan?", and would take the old line's "converts nothing" as "drop the Roth chip"; the council's cause clause ("Our projections can overstate what converting gains…") is the words he is likeliest to rewrite.
+
+**disposition:** HARD-FLAG — HELD FOR THE ORACLE. The oracle has measured H1; the card clears when council `wf_be96737b-9a7`'s unit lands and its own Caddie re-read of `health` reads clean.
+
+**evidence:** `temp/caddie/b9-4-health-solve18/solve-health` (both viewports; the seats' reports were scratch, their findings are above). Corpus current (no read since E20). The Winner card's bottom at 699 of 731 at his window on Windows.
+
+---
+
 ## 2026-11-29 (b9-10) — the one-time what-if build's U5 pre-walk: the Action Items tray's "One-time money" row on `seed:homesale` · `seed:dateinherit` — walk 1 on `9a4f65d1` (`temp/caddie/u5-onetime`, the harness's new `walkOneTimeTray` with `CADDIE_EXTRAS_ONLY=1`: left out, the page, a refused year, moved to 2034, the page, Cash Flows' paired view), REAL+PHONE; 6 fresh Opus xhigh seats (two cold first looks: `homesale`'s moved state at his window, `dateinherit`'s refused year on the phone; an unprimed spouse; a copy-law finder; a calm reader; a hunter); the fixed capture (`…-fix`: reduced motion from the first page, a tray crop) re-read by one visual seat; round 1's words re-walked (`…-fix2`) and re-read by one fresh seat; every seat a de-authored Agent writing its report to a file. No CVD seat: the row adds no mark or colour (the kit's changed cue, screened at RC2).
 
 **surface:** Probability's Action Items tray, its "One-time money" row (the sale's and the gift's choices, the year box, the notes, the refused-year words, the line beside Apply), the two halves' reading after Refresh, and Cash Flows' "Your plan beside the what-if" with its Kept from home sales / Other inflows column.

@@ -55,6 +55,8 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 
 **disposition:** HARD-FLAG — HELD FOR THE ORACLE (M1, M3, M17 open on the Tier 0 26¢ entry's 2026-12-03 bullet). PILOT-CLEARED once that unit lands and its re-walk reads clean.
 
+**2026-12-03 (b9-6): the unit landed, `3ec204d1`** (M1's block, M3, M17, M19; the critic's 2034 trace resolved, a §86 effect: the Tier 0 entry's b9-6 bullet). A capture-only walk, `temp/caddie/b9-6-m1` (`seed:health`, the estimate and the typed form, REAL and PHONE; the walker now waits for the conversion card to settle), read by the pilot alone: the block renders at the measured figures ("~$13,300 on ~$20,000 converted", "~$12,800" typed), the income past the line ("~$6,300 past the line" on ~$90,900), the full-price coverage line, the lifetime block on one grain (~$377,000 over ~$86,000 and ~$293,000). Not a clearance: the panel re-walk on these states (at least a cold first look, the hunter on the block's words, a copy-law finder) is what clears the card.
+
 **evidence:** `temp/caddie/b9-5-u6-panel` (README.md names the states and each household's facts); the panel's journal `wf_030e6e04-f69`. Corpus current (no read since E20).
 
 ---

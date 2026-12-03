@@ -581,12 +581,20 @@ async function typeBox(page: Page, label: string, text: string): Promise<void> {
  * Tax Assumptions (the new row). The figures typed
  * are a 1099 a $900,000 60/35/5 brokerage account could carry (bond and money-market funds pay ordinary dividends).
  */
+/** Health Care's conversion card past the line waits on a second run (the Tier 0 26¢ entry's 2026-12-03 bullet): capture it
+ *  once the block, or the tax-alone reading, has landed, never its working line. A household under the line has no such
+ *  wait (its card never shows the working line). */
+async function conversionSettled(page: Page): Promise<void> {
+  await expect(page.locator('main.result [data-health-fact-card="conversion"]'), 'Health Care: the conversion card never settled').not.toContainText('Working out what your plan', { timeout: 60_000 })
+}
+
 async function walkYieldHealth(page: Page, outDir: string): Promise<void> {
   const dialog = page.getByRole('dialog')
   const line = page.locator('main.result [data-yield-estimate]')
 
   await showPage(page, hashOf('health-care'), 'health-care')
   await expect(line.first(), 'Health Care: no estimate line on an untyped brokerage account').toBeVisible()
+  await conversionSettled(page)
   await captureState(page, path.join(outDir, 'health-care-estimate'))
 
   await showDetailsMedicare(page, 'health')
@@ -657,6 +665,7 @@ async function walkYieldHealth(page: Page, outDir: string): Promise<void> {
   await showPage(page, hashOf('health-care'), 'health-care')
   await expect(line, 'Health Care: the estimate line stayed after the form was saved').toHaveCount(0)
   await expect(typedLine.first(), 'Health Care: no source line for the saved forms').toBeVisible()
+  await conversionSettled(page)
   await captureState(page, path.join(outDir, 'health-care-typed'))
   await showDetailsMedicare(page, 'health')
   await expect(line, 'Details: the estimate line stayed after the form was saved').toHaveCount(0)

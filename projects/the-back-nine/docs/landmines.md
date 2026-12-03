@@ -955,7 +955,7 @@ is a guess a verifier must check, never a fact
 
 ## Caddie walks and fleets
 
-- **(b9-6, 12-03) Health Care's conversion card past the line waits on a second run** (`conversionCounterRequest`, a workbench lane): until it lands the card reads "Working out what your plan’s conversion costs in 2026…" with no figure. Any capture or e2e read of the card waits for it to leave that line (`conversionSettled` in `e2e/caddie-walk.spec.ts`; RC10's arm waits on the block's words). Only `health`'s SEED_EXTRAS walk reaches Health Care.
+- **(b9-6, 12-03) Health Care's conversion card past the line waits on a second run** (`conversionCounterRequest`, a workbench lane): until it lands the card reads "Working out what your plan’s conversion costs in 2026…" (one conversion year) or "Working out what your plan’s conversions cost from 2026 to 2029…" (several, since `5fc7b189`) with no figure. Since `5fc7b189` the run is owed wherever ANY marketplace year the plan converts in sits past the line, so a seed whose later year crosses moves its tile from cents to the block (`healthss` did). Any capture or e2e read of the card waits for it to leave that line (`conversionSettled` in `e2e/caddie-walk.spec.ts`; RC10's arm waits on the block's words). Only `health`'s SEED_EXTRAS walk reaches Health Care.
 - **(b9-5, 12-03) A walker must follow the app's own order, or it waits out the whole test timeout.** Tax → Details
   fills in only after the Strategies tab has found a strategy ("This view fills in once the Strategies tab has found a
   strategy."), so `showDetailsMedicare` presses Find first; a seed walk's timeout is 22.5 min, and a missing select

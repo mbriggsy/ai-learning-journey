@@ -107,6 +107,9 @@ Walk shapes:
   refuses ends on its own words (`after-find`). Solve runs serialize (`workers: 1`).
 - `intake:new` — a fresh plan: the cold start (`cold-start`), "Start a new plan" (`new-plan`, the
   names dialog), then each of the first-run stepper's six steps, empty (`setup-<step>`).
+- `intake:working` — a fresh plan whose first person still works: the Income step
+  (`setup-income-working`, where the working-year investment question comes before Savings and Net
+  Worth) and that question's drawer (`setup-drawer-work-invest`).
 - Retired at RC21 with the surfaces they drove: `intake:fork`, `paycheck`, `leftover`, `kept`,
   `typedbelow`, `typedmoved` (a stale target fails loud and names where its law lives now). Their
   per-witness word assertions are the gates' (e2e/rc-screens.spec.ts's pay check and drawer arms).

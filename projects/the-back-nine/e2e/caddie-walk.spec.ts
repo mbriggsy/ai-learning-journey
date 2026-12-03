@@ -50,6 +50,9 @@ import { ROUTE_ROWS, routeHash, routeOf } from '../src/ui/shell/routes'
  *    precision (`committed`); a household the solve refuses ends on its own words (`after-find`).
  *  - `intake:new` — a fresh plan: the cold start (`cold-start`), "Start a new plan" (`new-plan`, the names dialog),
  *    then each of the first-run stepper's six steps, empty (`setup-<step>`).
+ *  - `intake:working` — a fresh plan whose first person still works (the yearly yield build's U6): the Income step
+ *    (`setup-income-working`), where the stepper asks the working-year investment question BEFORE Savings and Net Worth,
+ *    and that card's drawer (`setup-drawer-work-invest`).
  */
 
 interface Target {
@@ -74,9 +77,9 @@ function parseTargets(): Target[] {
     if ((kind !== 'seed' && kind !== 'vault' && kind !== 'intake' && kind !== 'solve') || key === undefined || key === '') {
       throw new Error(`bad CADDIE_TARGETS entry "${entry}" — expected seed:<key>, vault:<key>, intake:new, or solve:<key>`)
     }
-    if (kind === 'intake' && key !== 'new') {
+    if (kind === 'intake' && key !== 'new' && key !== 'working') {
       const why = RETIRED_INTAKE[key]
-      throw new Error(why !== undefined ? `intake:${key} retired at Act 6 · RC21: ${why}` : `unknown intake walk "${key}" — intake:new is the one intake walk`)
+      throw new Error(why !== undefined ? `intake:${key} retired at Act 6 · RC21: ${why}` : `unknown intake walk "${key}" — intake:new and intake:working are the intake walks`)
     }
     return { kind, key }
   })
@@ -106,6 +109,9 @@ const CROP_TARGETS = [
   { name: 'caveat', selector: '[data-caveat]:visible' },
   // The Action Items tray while open: at his window it opens below Probability's card, under the pinned above-fold frame.
   { name: 'tray', selector: '#b9-action-items' },
+  // The yearly yield build (U6): a readout's estimate line with its "Add them", and a brokerage drawer's 1099 section.
+  { name: 'yield-estimate', selector: 'main.result [data-yield-estimate]' },
+  { name: 'yield-form', selector: '[role="dialog"] [data-profile-section="yield-form"]' },
 ] as const
 
 /** The Chrome-native colour-vision arms (CDP emulation — the same transform DevTools applies). */
@@ -522,6 +528,168 @@ async function walkOneTimeTray(page: Page, outDir: string, item: OneTimeWalk): P
   await captureState(page, path.join(outDir, 'cash-flows-paired'))
 }
 
+/** A choice in a page's select (the kit's Base UI select: a combobox and a portaled listbox), by the catalog's words. */
+async function chooseIn(page: Page, scope: ReturnType<Page['locator']>, label: string, option: string): Promise<void> {
+  await scope.getByRole('combobox', { name: label }).click()
+  await page.getByRole('option', { name: option, exact: true }).click()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+}
+
+/**
+ * Tax → Tax Strategies → Details on its Medicare table for the plan today (the table the estimate line sits under).
+ * Details fills in only once the Strategies tab has found a strategy, so where no Winner card stands (none yet, or the
+ * plan changed since), the seed's goal is picked and Find pressed first, as `walkSolve` does, at full worker precision.
+ */
+async function showDetailsMedicare(page: Page, key: string): Promise<void> {
+  await showPage(page, hashOf('tax-strategies'), 'tax-strategies')
+  await pickTab(page, copy.taxStratTabStrategies)
+  const winner = page.locator('[data-winner]')
+  if (!(await winner.isVisible())) {
+    await page.getByRole('radio', { name: new RegExp(SOLVE_GOAL[key] ?? copy.goalPayLessTaxLabel) }).check()
+    await page.getByRole('button', { name: copy.taxStratFind, exact: true }).click()
+    await expect(winner, `${key}: the Winner card never committed, so Details has nothing to show`).toBeVisible({ timeout: SOLVE_LOCKUP_MS })
+  }
+  await pickTab(page, copy.taxStratTabDetails)
+  const panel = page.locator('main.result')
+  await chooseIn(page, panel, copy.taxStratTableLabel, copy.taxStratTableMedicare)
+  await chooseIn(page, panel, copy.taxStratPlanLabel, copy.recVizWithoutLabel)
+  await expect(page.locator('[data-details-group]'), 'Details: the Medicare table never drew').toBeVisible({ timeout: FINAL_TIER_MS })
+  await expect(page.locator('main.result [aria-busy="true"]')).toHaveCount(0, { timeout: PAGE_RUNS_MS })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(600)
+}
+
+/** One 1099 box, typed as a person types it (focus, the figure, then Tab commits it), by its label. */
+async function typeBox(page: Page, label: string, text: string): Promise<void> {
+  const box = page.getByRole('dialog').getByRole('textbox', { name: label, exact: true })
+  await box.click()
+  await box.fill(text)
+  await box.press('Tab')
+}
+
+/**
+ * The yearly yield build's U6 on `?seed=health` (R14, R15, R17; KTD11): the states the yield put behind a click, in the
+ * order a household meets them. Health Care with the estimate line under its marketplace fact; Tax → Details' Medicare
+ * table with the line; Net Worth's brokerage drawer at open and at its 1099 section (the estimate's dollar sentence);
+ * "Add them" from Health Care (the drawer opened at the form); the form typed with box 3 left blank and boxes 1a and 1b
+ * swapped, then Save (the blank's refusal), box 3 filled and Save again (the swap's); the form fixed and saved; the
+ * drawer reopened at the form (the typed dollar
+ * sentence); then Health Care and Details again with no line; Settings' Tax Assumptions (the new row). The figures typed
+ * are a 1099 a $900,000 60/35/5 brokerage account could carry (bond and money-market funds pay ordinary dividends).
+ */
+async function walkYieldHealth(page: Page, outDir: string): Promise<void> {
+  const dialog = page.getByRole('dialog')
+  const line = page.locator('main.result [data-yield-estimate]')
+
+  await showPage(page, hashOf('health-care'), 'health-care')
+  await expect(line.first(), 'Health Care: no estimate line on an untyped brokerage account').toBeVisible()
+  await captureState(page, path.join(outDir, 'health-care-estimate'))
+
+  await showDetailsMedicare(page, 'health')
+  await expect(line.first(), 'Details: no estimate line under the Medicare table').toBeVisible()
+  await captureState(page, path.join(outDir, 'details-medicare-estimate'))
+
+  await showPage(page, hashOf('profile-net-worth'), 'profile-net-worth')
+  await page.locator('main.result [data-profile-card="account-0"]').click()
+  const form = dialog.locator('[data-profile-section="yield-form"]')
+  await expect(form, 'the brokerage drawer has no 1099 section').toBeAttached({ timeout: 30_000 })
+  await page.waitForTimeout(600)
+  await captureState(page, path.join(outDir, 'drawer-brokerage'))
+  await form.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(300)
+  await captureState(page, path.join(outDir, 'drawer-brokerage-form'))
+  await dialog.getByRole('button', { name: copy.profileDrawerCancel, exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+
+  await showPage(page, hashOf('health-care'), 'health-care')
+  await page.locator('main.result [data-yield-estimate-add]').first().click()
+  await expect(dialog.locator('[data-yield-form-heading]'), '"Add them" never put focus on the form').toBeFocused({ timeout: 30_000 })
+  await page.waitForTimeout(600)
+  await captureState(page, path.join(outDir, 'drawer-add-them'))
+
+  // The form as a hurried household types it: 1a and 1b swapped, box 3 left blank, then Save.
+  await typeBox(page, copy.yieldFormOrdinaryLabel, '6,500')
+  await typeBox(page, copy.yieldFormQualifiedLabel, '22,000')
+  await typeBox(page, copy.yieldFormCapitalGainsLabel, '1,500')
+  await typeBox(page, copy.yieldFormInterestLabel, '500')
+  await typeBox(page, copy.yieldFormTaxFreeLabel, '0')
+  const balance = dialog.getByRole('textbox', { name: /^This account’s balance on December 31, \d{4}$/ })
+  await balance.click()
+  await balance.fill('860,000')
+  await balance.press('Tab')
+  // Save refuses a blank box first (the form is read whole only once every box is answered), so the swap's refusal
+  // shows on the second Save, after box 3 is filled.
+  const save = dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true })
+  await save.click()
+  const blank = dialog.getByText(copy.errYieldFormBoxBlank, { exact: true }).first()
+  await expect(blank, 'box 3 left blank drew no refusal').toBeVisible({ timeout: 10_000 })
+  await blank.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(300)
+  await captureState(page, path.join(outDir, 'drawer-form-refused-blank'))
+  await typeBox(page, copy.yieldFormTreasuryLabel, '0')
+  await save.click()
+  const swapped = dialog.getByText(copy.errYieldFormQualifiedOverTotal, { exact: true }).first()
+  await expect(swapped, 'box 1b above 1a drew no refusal').toBeVisible({ timeout: 10_000 })
+  await swapped.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(300)
+  await captureState(page, path.join(outDir, 'drawer-form-refused-swap'))
+
+  await typeBox(page, copy.yieldFormOrdinaryLabel, '22,000')
+  await typeBox(page, copy.yieldFormQualifiedLabel, '6,500')
+  await save.click()
+  await expect(page.getByRole('dialog'), 'the fixed form never saved').toHaveCount(0, { timeout: 10_000 })
+
+  await showPage(page, hashOf('profile-net-worth'), 'profile-net-worth')
+  await page.locator('main.result [data-profile-card="account-0"]').click()
+  await expect(form).toBeAttached({ timeout: 30_000 })
+  await form.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(600)
+  await captureState(page, path.join(outDir, 'drawer-form-saved'))
+  await dialog.getByRole('button', { name: copy.profileDrawerCancel, exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+
+  await showPage(page, hashOf('health-care'), 'health-care')
+  await expect(line, 'Health Care: the estimate line stayed after the form was saved').toHaveCount(0)
+  await captureState(page, path.join(outDir, 'health-care-typed'))
+  await showDetailsMedicare(page, 'health')
+  await expect(line, 'Details: the estimate line stayed after the form was saved').toHaveCount(0)
+  await captureState(page, path.join(outDir, 'details-medicare-typed'))
+
+  await showPage(page, hashOf('settings'), 'settings')
+  await pickTab(page, copy.settingsTabTax)
+  await captureState(page, path.join(outDir, 'settings-tax'))
+}
+
+/** The yearly yield build's U6 on `?seed=date` (R16): the narrowed working-year question, its Income card and drawer. */
+async function walkWorkInvest(page: Page, outDir: string): Promise<void> {
+  await showPage(page, hashOf('profile-income'), 'profile-income')
+  await captureState(page, path.join(outDir, 'income-page'))
+  await page.locator('main.result [data-profile-card="invest-0"]').click()
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: copy.workInvestmentLabel }), 'the investment card opened no drawer').toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(600)
+  await captureState(page, path.join(outDir, 'drawer-work-invest'))
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 })
+}
+
+/** The yearly yield build's U6 on `?seed=surplus` (R23): Cash Flows' Summary (its Income tax column and notes) and the
+ *  Income drill's "Interest and dividends counted for tax" with its note. */
+async function walkYieldCashFlows(page: Page, outDir: string): Promise<void> {
+  await showPage(page, hashOf('cash-flows'), 'cash-flows')
+  await pickTab(page, copy.cashFlowsTabSummary)
+  const frame = page.locator('[data-table-frame]')
+  await expect(frame, 'Cash Flows: the table never landed').toBeVisible({ timeout: FINAL_TIER_MS })
+  await expect(page.locator('[data-table-frame][data-busy]')).toHaveCount(0, { timeout: FINAL_TIER_MS })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(300)
+  await captureState(page, path.join(outDir, 'cash-flows-summary'))
+  await frame.locator('th[data-group="income"]').getByRole('button', { name: copy.cashFlowsGroupIncome, exact: true }).click()
+  await expect(frame.locator('thead th[data-col="yield-taxed"]'), 'the Income drill names no yield').toHaveText(copy.cashFlowsYieldTaxed)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(300)
+  await captureState(page, path.join(outDir, 'cash-flows-income-drill'))
+}
+
 /** A seed's own extra states, walked after its pages (drawers, drills and tabs a page walk never opens). */
 const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promise<void>>> = {
   homesale: async (page, outDir) => {
@@ -534,7 +702,14 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
   // The surtax build's U6: the Roth row's omissions note on a state-priced all-65+ household (it now composes none)
   // and on a pre-65 household on marketplace cover (its narrowed list).
   nc: walkRothNote,
-  health: walkRothNote,
+  health: async (page, outDir) => {
+    // The yearly yield build's U6 first (its form is saved, so the Roth row then reads the typed account's figures).
+    await walkYieldHealth(page, outDir)
+    await walkRothNote(page, outDir)
+  },
+  // The yearly yield build's U6: the narrowed working-year question, and Cash Flows' yield line.
+  date: walkWorkInvest,
+  surplus: walkYieldCashFlows,
 }
 
 /** `CADDIE_EXTRAS_ONLY=1`: a seed walk captures only its `SEED_EXTRAS` states (a pre-walk of one new surface, whose
@@ -642,6 +817,42 @@ async function walkIntakeNew(page: Page, outDir: string): Promise<void> {
   }
 }
 
+/**
+ * `intake:working`: a fresh plan, its first person still working (birth year, sex, "Still working"), then the Income
+ * step, where the working-year investment question sits before the accounts are entered, and that question's drawer.
+ */
+async function walkIntakeWorking(page: Page, outDir: string): Promise<void> {
+  await page.goto('/')
+  await page.getByRole('button', { name: copy.coldStartBegin }).click()
+  const names = page.getByRole('dialog', { name: copy.setupNewPlanTitle })
+  await expect(names, '"Start a new plan" opened no names dialog').toBeVisible({ timeout: 30_000 })
+  await names.getByLabel(copy.setupNameYou).fill('Alex')
+  await names.getByLabel(copy.setupNameSpouse).fill('Sam')
+  await names.getByRole('button', { name: copy.setupNewPlanStart }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('main[data-setup-step="family"]')).toBeAttached({ timeout: 30_000 })
+  await page.locator('[data-profile-card="person-0"]').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  const born = dialog.getByLabel(copy.birthYearLabel, { exact: true })
+  await born.click()
+  await born.fill('1968')
+  await chooseIn(page, dialog, copy.sexLegend, copy.sexMale)
+  await chooseIn(page, dialog, copy.workStatusLegend, copy.workStatusWorking)
+  await dialog.getByRole('button', { name: copy.profileDrawerSave, exact: true }).click()
+  await expect(page.getByRole('dialog'), 'the person drawer refused its Save').toHaveCount(0, { timeout: 10_000 })
+  await page.getByRole('button', { name: copy.setupNext, exact: true }).click()
+  await expect(page.locator('main[data-setup-step="income"]'), 'the stepper never reached Income').toBeAttached({ timeout: 30_000 })
+  const card = page.locator('[data-profile-card="invest-0"]')
+  await expect(card, 'the Income step asks no working-year investment question').toBeVisible({ timeout: 30_000 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await captureState(page, path.join(outDir, 'setup-income-working'))
+  await card.click()
+  await expect(dialog.getByRole('textbox', { name: copy.workInvestmentLabel }), 'the investment card opened no drawer').toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(600)
+  await captureState(page, path.join(outDir, 'setup-drawer-work-invest'))
+}
+
 function hookConsole(page: Page): Array<{ type: string; text: string }> {
   const log: Array<{ type: string; text: string }> = []
   page.on('console', (m) => log.push({ type: m.type(), text: m.text() }))
@@ -672,7 +883,7 @@ for (const target of TARGETS) {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         const outDir = path.join(OUT_ROOT, targetSlug, v.name)
         if (target.kind === 'vault') await walkVaultReturn(page, target.key, outDir)
-        else if (target.kind === 'intake') await walkIntakeNew(page, outDir)
+        else if (target.kind === 'intake') await (target.key === 'working' ? walkIntakeWorking(page, outDir) : walkIntakeNew(page, outDir))
         else if (target.kind === 'solve') await walkSolve(page, target.key, outDir)
         else await walkSeed(page, target.key, outDir)
         fs.writeFileSync(path.join(outDir, 'console.json'), JSON.stringify(consoleLog, null, 2))

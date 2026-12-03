@@ -1542,8 +1542,10 @@ label passes the audit. Local look.
   state-priced form on every household, since the residual already names state income tax (one state clause per page).
 - *The cliff share prints once per stretch, not per bar*: at his window a year's column is about 9 px wide, so a count
   over each bar could not be read. Consecutive quotable years with the same count share one bracket (its ends turned
-  down) and one bare count ("2 of 10", "more than 9 in 10" at the ceiling); neighbouring stretches print on alternate rows;
-  the key line carries the "about" and names the base. A run where fewer than half the futures buy marketplace cover
+  down) and one bare count ("2 of 10", "more than 9 in 10" at the ceiling); the key line carries the "about" and names the
+  base. *Amended 2026-12-02 (b9-3):* the counts print in the chart's caption, one per stretch in order ("…, by Alex's age:
+  61, more than 9 in 10; 62 to 63, 6 of 10; …"), never over the brackets: once the yield was charged, `health` drew four
+  stretches inside six years and two alternating rows ran their words together (CI's fit red at `e1ac4109`). A run where fewer than half the futures buy marketplace cover
   breaks a stretch and prints nothing.
 - *The four charts share one dollar scale* (comparable parts; each axis prints its own $0 and the same top), and one
   age axis, the first person's, said once under the chart title. The surcharge's chart draws flat at $0 on every shipped

@@ -3110,8 +3110,9 @@ test.describe(`RC9 · Social Security on the phone (${PHONE.width}×${PHONE.heig
 // ITEMS handle, the one thing b9-7's amendment lets drop below the caveat); every printed label passes the text and
 // marks audits and sits apart from every other; the four draw on ONE scale, pinned on the drawn picture (insight 169:
 // each bar's height per dollar, read from its spoken figure, is the same in every chart); each legend says the middle
-// cost (the steady market's cost on the working route); the cliff's count words, where printed, are the sheet's and
-// name their base in the key line; the tray opens with B9's health inputs.
+// cost (the steady market's cost on the working route); the cliff's counts, where a bracket draws, print in the
+// marketplace chart's caption in the sheet's words, every stretch in order, and none in the chart (2026-12-02: four short
+// stretches outran two rows over the brackets); the tray opens with B9's health inputs.
 const HEALTH_PAGE = { screen: 'health-care', module: copy.shellModuleRetirement, page: copy.shellPageHealthCare } as const
 const HEALTH_PARTS = ['aca', 'medicare', 'irmaa', 'extras'] as const
 
@@ -3143,28 +3144,6 @@ async function auditHealthText(page: Page, who: string): Promise<void> {
   }
 }
 
-/** The cliff's counts stand apart: two on one row keep clear space between them (RC10's look: two adjacent stretches'
- *  counts sat edge to edge on one row and read "1 of 102 of 10", which the overlap checks pass since the boxes only touch;
- *  neighbouring stretches now print on alternate rows). */
-async function assertCliffCountsApart(page: Page, who: string): Promise<void> {
-  const boxes = await page.evaluate(() =>
-    [...document.querySelectorAll('[data-chart="health-aca"] .highcharts-data-label text')]
-      .map((e) => ({ text: (e.textContent ?? '').trim(), b: e.getBoundingClientRect() }))
-      .filter((l) => l.text !== '')
-      .map((l) => ({ text: l.text, left: l.b.left, right: l.b.right, top: l.b.top, bottom: l.b.bottom })),
-  )
-  const GAP = 6
-  const out: string[] = []
-  boxes.forEach((a, i) =>
-    boxes.slice(i + 1).forEach((b) => {
-      // On one row (their boxes share height, or stand under 2 px apart), two counts need clear space between them.
-      const near = a.left < b.right + GAP && b.left < a.right + GAP && a.top < b.bottom + 2 && b.top < a.bottom + 2
-      if (near) out.push(`"${a.text}" [${a.left.toFixed(1)},${a.right.toFixed(1)}]x[${a.top.toFixed(1)},${a.bottom.toFixed(1)}] and "${b.text}" [${b.left.toFixed(1)},${b.right.toFixed(1)}]x[${b.top.toFixed(1)},${b.bottom.toFixed(1)}] sit closer than ${GAP}px`)
-    }),
-  )
-  expect(out, `${who}: the cliff counts apart`).toEqual([])
-}
-
 /** One scale (insight 169): every drawn bar's height per dollar, the dollars read from its spoken figure, agrees across the
  *  four charts; and each chart's top tick prints the same figure. */
 async function assertOneHealthScale(page: Page, who: string): Promise<void> {
@@ -3188,13 +3167,19 @@ async function assertOneHealthScale(page: Page, who: string): Promise<void> {
     .map((b) => ({ ...b, dollars: Number((/~\$([\d,]+)/.exec(b.label)?.[1] ?? '0').replace(/,/g, '')) }))
     .filter((b) => b.dollars >= 2_000 && b.h > 4)
   expect(bars.length, `${who}: bars to read the scale from`).toBeGreaterThan(4)
-  // The scale read off the tallest bar; each other bar's drawn height within its two quantizations of that line: the
-  // whole pixel Highcharts snaps a column to, and the $100 grain its spoken figure is printed at.
+  // The scale read off the tallest bar; each other bar's drawn height within the quantizations of that line: the whole
+  // pixel Highcharts snaps a column to, and the grain each spoken figure is printed at, the bar's own and the tallest
+  // bar's (which sets the line). The grain is `formatDeltaDollar`'s (`src/ui/money.ts`): $100 under $10,000, $1,000 under
+  // $100,000. Until the yield was charged (2026-12-02) every marketplace bar sat under $10,000; past the cliff a full
+  // premium prints "~$20,000", up to $500 from its drawn height, and the old flat $60 allowance read that as a second scale.
+  // A real second scale (one chart's top 20% off) still misses by more than three times this allowance.
+  const grain = (d: number): number => (d < 10_000 ? 100 : d < 100_000 ? 1_000 : 10_000)
   const tallest = bars.reduce((t, b) => (b.h > t.h ? b : t))
   const perDollar = tallest.h / tallest.dollars
   for (const b of bars) {
     const off = Math.abs(b.h - perDollar * b.dollars)
-    expect(off, `${who}: ${b.part} bar "${b.label}" at ${b.h.toFixed(1)}px, ${off.toFixed(1)}px off the one scale`).toBeLessThanOrEqual(1.5 + perDollar * 60)
+    const allow = 1.5 + perDollar * (grain(b.dollars) / 2 + (b.dollars * grain(tallest.dollars)) / (2 * tallest.dollars) + 10)
+    expect(off, `${who}: ${b.part} bar "${b.label}" at ${b.h.toFixed(1)}px, ${off.toFixed(1)}px off the one scale`).toBeLessThanOrEqual(allow)
   }
 }
 
@@ -3231,24 +3216,31 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
       await expect(page.locator('[data-health-legend]')).toHaveText([legend, legend, legend, legend])
       await auditHealthText(page, `${seed} REAL`)
       await assertOneHealthScale(page, `${seed} REAL`)
-      // The cliff: the sheet's count words over a bracket, the key line naming the base; none on the working route.
-      const cliff = (await page.locator('[data-chart="health-aca"] .highcharts-data-label text').allTextContents()).map((t) => t.trim()).filter((t) => t !== '')
-      for (const c of cliff) expect(c, `${seed}: a cliff count in the sheet’s words`).toMatch(/^\d of 10$|^more than 9 in 10$/)
-      await assertCliffCountsApart(page, `${seed} REAL`)
-      // The count's key sits in the marketplace chart's own box whenever a count prints, inside the first frame (b9-10:
-      // it lived only in the notes below the frame).
+      // The cliff: no count prints in the chart. Where a bracket draws, the caption in the chart's own box names the base
+      // and lists every stretch's count in the sheet's words, one per bracket, in order, inside the first frame (b9-10: the
+      // key lived only in the notes below the frame). The counts left the chart on 2026-12-02: four short stretches inside
+      // six years outran two alternating rows over the brackets. None on the working route.
+      const inChart = (await page.locator('[data-chart="health-aca"] .highcharts-data-label text').allTextContents()).map((t) => t.trim()).filter((t) => t !== '')
+      expect(inChart, `${seed}: no cliff count prints in the chart`).toEqual([])
+      const brackets = await page.locator('[data-chart="health-aca"] .highcharts-series.b9-health-cliff').count()
       const key = page.locator('[data-health-part="aca"] [data-health-cliff-key]')
-      await expect(key, `${seed}: the count's key prints exactly when a count does`).toHaveCount(cliff.length > 0 ? 1 : 0)
-      if (cliff.length > 0) {
-        await expect(key).toHaveText(copy.healthCliffCaption)
+      await expect(key, `${seed}: the caption prints exactly when a bracket draws`).toHaveCount(brackets > 0 ? 1 : 0)
+      if (brackets > 0) {
+        const words = ((await key.textContent()) ?? '').trim()
+        const lead = 'About how many of 10 futures that buy marketplace cover lose the whole discount, by '
+        const tail = '. A bracket over the bars marks each stretch.'
+        expect(words.startsWith(lead) && words.endsWith(tail), `${seed}: the caption names its base: ${words}`).toBe(true)
+        const counts = words.slice(words.indexOf(': ') + 2, words.length - tail.length).split('; ')
+        expect(counts.length, `${seed}: one count per bracket (${words})`).toBe(brackets)
+        for (const c of counts) expect(c, `${seed}: a cliff count in the sheet’s words`).toMatch(/^\d{2,4}( to \d{2,4})?, (\d of 10|more than 9 in 10)$/)
         const keyBottom = await key.evaluate((el) => el.getBoundingClientRect().bottom)
-        expect(keyBottom, `${seed}: the count's key inside the first frame`).toBeLessThanOrEqual(REAL.height)
+        expect(keyBottom, `${seed}: the caption inside the first frame`).toBeLessThanOrEqual(REAL.height)
       }
       if (seed === 'healthgap') {
-        expect(cliff.length, 'healthgap: its marketplace years carry a cliff share').toBeGreaterThan(0)
+        expect(brackets, 'healthgap: its marketplace years carry a cliff share').toBeGreaterThan(0)
         await expect(page.locator('[data-health-note]', { hasText: copy.healthCliffKey })).toHaveCount(1)
       }
-      if (route === 'working') expect(cliff, 'the working route prints no share').toEqual([])
+      if (route === 'working') expect(brackets, 'the working route draws no bracket').toBe(0)
       // The stopgaps: the surcharge's (retired), the steady market's (working).
       const stopgap = route === 'retired' ? copy.healthIrmaaStopgap : copy.healthWorkingStopgap
       await expect(page.locator('[data-health-note], [data-health-footnote]').filter({ hasText: stopgap })).toHaveCount(1)
@@ -3269,31 +3261,6 @@ test.describe(`RC10 · Health Care at his window (${REAL.width}×${REAL.height} 
       await expect(page.locator('[data-health-tray-aca]')).toHaveCount(route === 'retired' ? 1 : 0)
     })
   }
-})
-
-// The arms above run under reduced motion, where Highcharts shows a deferred label at once. With motion on the cliff's
-// counts waited on a fade after the morph: in a live browser they read missing for about half a second, and under the
-// harnesses' pinned clock (the RC7 landmine) the fade never ran, so a motion-on capture showed a bracket with no count
-// (b9-10, 2026-11-25; measured on a real clock: opacity 0 at once, 1 by 1.5 s). Printed values are never deferred
-// (`fanOptions.ts`' rule); this arm reads the counts painted at once with motion on.
-test.describe(`RC10 · Health Care's cliff counts paint with motion on (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
-  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'no-preference' })
-  test('?seed=healthgap: every cliff count is painted, its opacity up the tree at least 0.9', async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 120_000)
-    await enterHealth(page, 'healthgap')
-    const labels = page.locator('[data-chart="health-aca"] .highcharts-data-label')
-    await expect(labels.first(), 'healthgap: its marketplace years carry a cliff share').toBeAttached({ timeout: 60_000 })
-    const painted = () =>
-      labels.evaluateAll((els) =>
-        els.map((el) => {
-          let op = 1
-          for (let n: Element | null = el; n !== null && n.tagName.toLowerCase() !== 'svg'; n = n.parentElement) op *= parseFloat(getComputedStyle(n).opacity)
-          return Math.round(op * 100) / 100
-        }),
-      )
-    // A fade, if any, has a second to finish: the morph is 250 ms.
-    await expect.poll(async () => (await painted()).every((op) => op >= 0.9), { timeout: 3_000, message: 'healthgap: a cliff count never painted' }).toBe(true)
-  })
 })
 
 test.describe(`RC10 · Health Care on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {

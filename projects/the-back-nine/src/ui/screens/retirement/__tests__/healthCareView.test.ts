@@ -152,12 +152,15 @@ describe('the marketplace cliff share', () => {
     for (const p of charts(working()).parts) expect(p.cliff).toEqual([])
   })
 
-  it('the count’s key rides the marketplace chart exactly when a bracket draws, naming its base', () => {
+  it('the caption rides the marketplace chart exactly when a bracket draws: every stretch’s count, in order, naming its base', () => {
     const v = charts(retired())
     const aca = v.parts.find((p) => p.id === 'aca')!
     expect(aca.cliff.length, '[test setup] the retired draft draws a bracket').toBeGreaterThan(0)
-    expect(aca.cliffKey).toBe(copy.healthCliffCaption)
-    expect(copy.healthCliffCaption).toContain('futures that buy marketplace cover')
+    // Pinned once in words: the counts print here, never over the brackets (2026-12-02).
+    expect(aca.cliffKey).toBe(
+      'About how many of 10 futures that buy marketplace cover lose the whole discount, by Alex’s age: 62 to 63, 2 of 10; 65, more than 9 in 10. A bracket over the bars marks each stretch.',
+    )
+    for (const r of aca.cliff) expect(aca.cliffKey).toContain(r.label)
     for (const p of v.parts.filter((x) => x.id !== 'aca')) expect(p.cliffKey).toBeUndefined()
     for (const p of charts(working()).parts) expect(p.cliffKey).toBeUndefined()
   })
@@ -393,6 +396,14 @@ describe('the time axis: the first person’s age by default, the calendar year 
     ])
     expect(cliff[0]!.point).toBe(slots.healthCliffPoint(start + 1, start + 2, copy.chartAxisYear, 2))
     expect(cliff[0]!.point).not.toMatch(/Year \d{2}\b/)
+    // The caption names the stretches in calendar years too, never ages.
+    expect(v.parts[0]!.cliffKey).toBe(
+      slots.healthCliffCaption('year', [
+        { from: start + 1, to: start + 2, label: slots.xOfTen(2) },
+        { from: start + 4, to: start + 4, label: 'more than 9 in 10' },
+      ]),
+    )
+    expect(v.parts[0]!.cliffKey).toContain(`by year: ${start + 1} to ${start + 2}, 2 of 10;`)
     const d = drawn(v, 'aca')
     expect(d.bars).toEqual(Array.from({ length: 8 }, (_, i) => start + i))
     expect([d.x.min, d.x.max]).toEqual([start - 0.5, start + 7 + 0.5])

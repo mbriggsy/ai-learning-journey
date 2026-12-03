@@ -15,10 +15,11 @@
  * futures whose money still pays for the year are at the same bar (`chartableYears`): the readout's medians are over
  * those futures alone, and a median over none is $0, so a plan running out of money would chart a calm $0. The marketplace cliff
  * share is a share of the futures that BUY marketplace cover that year (`HealthReadoutYear.overCliffFraction`): it
- * prints only over a year where at least half the futures buy it (`acaPricedFraction >= 0.5`, the sheet's own gate),
+ * counts only over a year where at least half the futures buy it (`acaPricedFraction >= 0.5`, the sheet's own gate),
  * through the sheet's count rule (`Math.round(·10)`, nothing under 1, the "more than 9 in 10" ceiling; insight 089: an
- * adverse count, never good-news words), and its key line names the base. Consecutive years with the same count share
- * one bracket and one label, so a run of years reads as one stretch.
+ * adverse count, never good-news words). Consecutive years with the same count share one bracket, so a run of years
+ * reads as one stretch; every stretch's count prints in the chart's caption, in order, never over its bracket (a run of
+ * short stretches could not keep its words apart there: `slots.healthCliffCaption`).
  *
  * THE CLOCK (insight 134). Readout row k is the END of sim-year k−1, and its premiums are a flow paid during it: row k
  * sits at calendar start + k − 1, at each person's current age + k − 1, as `healthSheetChrome.ts` dates its figures. A
@@ -83,7 +84,7 @@ export interface HealthBar {
 export interface CliffRun {
   readonly fromAge: number
   readonly toAge: number
-  /** The count words over the bracket ("about 2 of 10"). */
+  /** The stretch's bare count ("2 of 10"), printed in the chart's caption. */
   readonly label: string
   /** The stretch's spoken sentence, naming the base. */
   readonly point: string
@@ -97,8 +98,8 @@ export interface HealthPartChart {
   readonly bars: readonly HealthBar[]
   /** The marketplace part only, the retired route only. */
   readonly cliff: readonly CliffRun[]
-  /** The count's key, printed under the chart inside its own box: present exactly when a bracket draws, so a count is
-   *  never read in the first frame without it (its full words stay in the notes). */
+  /** The caption printed under the chart inside its own box, every stretch's count in order: present exactly when a
+   *  bracket draws, so a bracket is never read in the first frame without its count (the full key stays in the notes). */
   readonly cliffKey?: string
 }
 
@@ -251,7 +252,14 @@ export function lifetimeMedians(ta: TaxAwareDistribution | undefined): { readonl
 
 const capitalize = (s: string): string => (s === '' ? s : s[0]!.toUpperCase() + s.slice(1))
 
-function partCharts(years: readonly PartYear[], first: { readonly age: number; readonly start: number }, axisTitle: string, steady: boolean, cliff: readonly CliffRun[]): HealthPartChart[] {
+function partCharts(
+  years: readonly PartYear[],
+  first: { readonly age: number; readonly start: number },
+  axisTitle: string,
+  steady: boolean,
+  cliff: readonly CliffRun[],
+  cliffKey?: string,
+): HealthPartChart[] {
   return HEALTH_PARTS.map((id) => ({
     id,
     title: PART_TITLE[id],
@@ -263,7 +271,7 @@ function partCharts(years: readonly PartYear[], first: { readonly age: number; r
       return { age, year, value: y[id], point: slots.healthYearPoint(axisTitle, age, year, PART_TITLE[id], formatDeltaDollar(y[id]), steady) }
     }),
     cliff: id === 'aca' ? cliff : [],
-    ...(id === 'aca' && cliff.length > 0 ? { cliffKey: copy.healthCliffCaption } : {}),
+    ...(id === 'aca' && cliff.length > 0 && cliffKey !== undefined ? { cliffKey } : {}),
   }))
 }
 
@@ -346,7 +354,15 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
     const axisTitle = slots.claimsAgeAxis(capitalize(firstPerson.possessive))
     const axis = healthAxis(input.timeAxis, axisTitle, draft.startCalendarYear, firstAge)
     const cliff = cliffRuns(readout, firstAge, axis, charted)
-    const parts = partCharts(years, { age: firstAge, start: draft.startCalendarYear }, axisTitle, false, cliff)
+    // The caption names each stretch on the page's own axis: the first person's age, or the calendar year.
+    const cliffKey =
+      cliff.length > 0
+        ? slots.healthCliffCaption(
+            input.timeAxis === 'years' ? copy.chartAxisYear.toLowerCase() : axisTitle,
+            cliff.map((c) => ({ from: c.fromAge + axis.offset, to: c.toAge + axis.offset, label: c.label })),
+          )
+        : undefined
+    const parts = partCharts(years, { age: firstAge, start: draft.startCalendarYear }, axisTitle, false, cliff, cliffKey)
     const lattice = niceLattice(Math.max(1, ...parts.flatMap((p) => p.bars.map((b) => b.value))))
     const life = lifetimeMedians(answer.taxAware)
     // Each future's lifetime sums accrue only the years it could pay for (`taxOverlay.ts`), so where any future runs out

@@ -27,10 +27,12 @@ const HealthPartChart = lazy(() => import('@viz/charts/HealthCharts').then((m) =
 
 /** Each small chart's height in CSS px at his window (the four, the column and the R13 caveat under them hold the first
  *  frame: 146 left the caveat's bottom 9 to 42 px past 731 on the four fit seeds, healthgap's cliff key the tallest, so
- *  each of the two rows gives up 26 px), and on the phone (a scrolling page: the charts stand taller so their ages and
- *  dollars stay apart). */
-export const HEALTH_PART_HEIGHT = 120
-export const HEALTH_PHONE_HEIGHT = 180
+ *  each of the two rows gave up 26 px), and on the phone (a scrolling page: the charts stand taller so their ages and
+ *  dollars stay apart). Both lost 22 px more on 2026-12-02, when the cliff's counts left the room above the plot
+ *  (`HEALTH_SPACING_TOP` 38 → 16) for the caption under the chart: every plot keeps its height, and each row gives the
+ *  caption's longer list its room. */
+export const HEALTH_PART_HEIGHT = 98
+export const HEALTH_PHONE_HEIGHT = 158
 
 const TABS = [{ id: 'cost', label: copy.healthTabCost }] as const
 const TRAY_ID = 'b9-health-inputs'
@@ -113,7 +115,7 @@ function Charts({ view, caveat }: { readonly view: HealthChartsView; readonly ca
                     />
                   </Suspense>
                 </ChartBoundary>
-                {/* The cliff count's key, in the chart's own box whenever a bracket draws. */}
+                {/* The cliff's counts, every stretch in order, in the chart's own box whenever a bracket draws. */}
                 {part.cliffKey !== undefined ? (
                   <p className="text-axis text-stone-600" data-health-cliff-key="">
                     {part.cliffKey}

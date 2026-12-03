@@ -1570,6 +1570,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     healthLifetimeMedicare: slots.healthLifetimeMedicare('290,000'),
     healthCliffLabel: slots.healthCliffLabel(2),
     healthCliffPoint: slots.healthCliffPoint(75, 80, 'Alex’s age', 2),
+    healthCliffCaption: slots.healthCliffCaption('Alex’s age', [
+      { from: 61, to: 61, label: slots.healthCliffLabel(10) },
+      { from: 62, to: 63, label: slots.healthCliffLabel(6) },
+    ]),
     healthRanOut: slots.healthRanOut(2052),
     healthChartsStop: slots.healthChartsStop('Alex’s age', 85),
     healthStopsIn: slots.healthStopsIn(2030),

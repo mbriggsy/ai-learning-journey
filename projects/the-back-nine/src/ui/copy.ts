@@ -3396,10 +3396,7 @@ export const copy = {
   healthOmissionsNoteMedicare:
     'Not counted here: a surviving spouse’s chance to have the Medicare surcharge rechecked sooner — it could move this picture.',
   healthCliffKey:
-    'The count over a bracket: about how many of 10 of the futures that buy marketplace cover that year have income past the line, so that year’s discount disappears entirely.',
-  /** The count's key inside the marketplace chart's own box, whenever a bracket draws (the full key above stays in the
-   *  notes; this one is read in the first frame, beside the count it explains). */
-  healthCliffCaption: 'Over a bracket: about how many of 10 futures that buy marketplace cover lose the whole discount that year.',
+    'The counts under the marketplace chart: about how many of 10 of the futures that buy marketplace cover that year have income past the line, so that year’s discount disappears entirely.',
   healthIrmaaStopgap:
     'A middle cost of $0 means fewer than half the futures pay a surcharge that year. How many do pay one isn’t shown here yet.',
   healthWorkingStopgap:
@@ -6942,8 +6939,18 @@ export const slots = {
     `${axis} ${age}, in ${year}. ${part}: ${steady ? `~$${fig} in the steady market` : `a middle cost of ~$${fig}`}`,
   healthLifetimeAca: (fig: string): string => `Marketplace cover: ~$${fig}`,
   healthLifetimeMedicare: (fig: string): string => `Medicare, its surcharge and the coverage beyond it: ~$${fig}`,
-  /** The count over a cliff bracket: the bare count (the key line carries the "about"), the adverse ceiling at 10. */
+  /** One cliff stretch's bare count in the marketplace chart's caption (the caption carries the "about"), the adverse
+   *  ceiling at 10. */
   healthCliffLabel: (ofTen: number): string => (ofTen >= 10 ? XOFTEN_CEILING_ADVERSE : slots.xOfTen(ofTen)),
+  /** The marketplace chart's caption, in its own box whenever a bracket draws (the full key stays in the notes). The
+   *  counts print here, never over the brackets: at a year's ~9 px a run of short stretches could not keep its words
+   *  apart (four inside six years on `health` once the yield was charged, 2026-12-02), and words a chart cannot print
+   *  move to a view that can (back-nine-design). `by` is the axis in the sentence's own case ("Alex’s age", "year");
+   *  each stretch is its range on that axis and its bare count, in order. */
+  healthCliffCaption: (by: string, runs: readonly { readonly from: number; readonly to: number; readonly label: string }[]): string =>
+    `About how many of 10 futures that buy marketplace cover lose the whole discount, by ${by}: ${runs
+      .map((r) => `${r.from === r.to ? r.from : `${r.from} to ${r.to}`}, ${r.label}`)
+      .join('; ')}. A bracket over the bars marks each stretch.`,
   healthCliffPoint: (fromAge: number, toAge: number, axis: string, ofTen: number): string =>
     `${axis} ${fromAge === toAge ? fromAge : `${fromAge} to ${toAge}`}: in ${adverseOddsPhrase(ofTen)} of the futures that buy marketplace cover that year, the year’s income passes the line and its discount disappears entirely.`,
   healthRanOut: (year: number): string => `In the steady market the money runs out in ${year}, and its year-by-year rows stop there.`,

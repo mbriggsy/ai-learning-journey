@@ -9,10 +9,11 @@
  * total). The four charts share ONE dollar lattice and ONE age range, so a bar in one reads against a bar in another
  * (insight 169): each axis prints its own $0 and its top, the same top on all four. The bars are one quiet hue: the
  * chart's title names the part, so colour carries nothing here. The marketplace part may carry the cliff's stretches:
- * a thin ink bracket over the years of one stretch, its count printed above it in dark text (an adverse count, the
- * composer's words). Neighbouring stretches print their counts on alternate rows, so two short stretches side by side
- * never run their words together (RC10's look: "1 of 102 of 10"). The legend's one item is printed in HTML beside the
- * chart's title by the page.
+ * a thin ink bracket over the years of one stretch, its ends turned down so two stretches side by side read as two. The
+ * chart prints no count: each stretch's count is in the caption the page prints under the chart (the composer's
+ * words). Over the brackets the counts ran together twice: two adjacent stretches on one row read "1 of 102 of 10"
+ * (RC10), and once the yield was charged four stretches inside six years outran two alternating rows (2026-12-02). The
+ * legend's one item is printed in HTML beside the chart's title by the page.
  */
 import type { Options, PointOptionsObject, SeriesColumnOptions, SeriesLineOptions } from 'highcharts/highcharts.src'
 import { buildYTicks, type DollarLattice } from '../bandData'
@@ -53,15 +54,12 @@ export interface HealthPartInput {
 /** The classes the chart's marks carry (`chartTheme.css`). */
 export const HEALTH_CLASSES = { bar: 'b9-health-bar', cliff: 'b9-health-cliff' } as const
 
-/** Room above the plot for the cliff's printed counts, two rows of them: the same on all four charts, so their plots
- *  stay one height. */
-export const HEALTH_SPACING_TOP = 38
+/** Room above the plot for the credit in the top right corner and the bracket's stroke at the scale's top: the same on
+ *  all four charts, so their plots stay one height. */
+export const HEALTH_SPACING_TOP = 16
 
 /** Where a bracket's turned-down ends stop, as a share of the scale's top. */
 export const HEALTH_BRACKET_END = 0.93
-
-/** How far an odd stretch's count sits above an even one's, in CSS px (one label row). */
-export const HEALTH_CLIFF_ROW = 18
 
 export function healthPartOptions(input: HealthPartInput): Options {
   const { lattice, ages } = input
@@ -79,36 +77,24 @@ export function healthPartOptions(input: HealthPartInput): Options {
     animation: false,
     data: input.bars.map((b): PointOptionsObject => ({ x: at(b.age), y: b.value, custom: { point: b.point } })),
   }
-  const cliff = input.cliff.map((c, i): SeriesLineOptions => {
-    const mid = at((c.fromAge + c.toAge) / 2)
-    return {
-      type: 'line',
-      id: `${input.id}-cliff-${i}`,
-      name: c.label,
-      className: HEALTH_CLASSES.cliff,
-      showInLegend: false,
-      enableMouseTracking: false,
-      marker: { enabled: false },
-      // The count is never deferred (`fanOptions.ts`' rule), set on the series: Highcharts reads `defer` for the series'
-      // label group, never a point's. Deferred, the count faded in after the morph (missing for about half a second), and
-      // under the harnesses' pinned clock the fade never ran at all (b9-10, 2026-11-25).
-      dataLabels: { defer: false },
-      // A bracket over the stretch's columns at the top of the plot, its two ends turned down so two stretches side by side
-      // read as two; its count printed over its middle.
-      data: [
-        { x: at(c.fromAge) - 0.4, y: lattice.ceiling * HEALTH_BRACKET_END, custom: { point: c.point } },
-        { x: at(c.fromAge) - 0.4, y: lattice.ceiling, custom: { point: c.point } },
-        {
-          x: mid,
-          y: lattice.ceiling,
-          custom: { point: c.point },
-          dataLabels: { enabled: true, crop: false, overflow: 'allow' as const, verticalAlign: 'bottom' as const, y: i % 2 === 0 ? -1 : -1 - HEALTH_CLIFF_ROW, formatter: () => c.label },
-        },
-        { x: at(c.toAge) + 0.4, y: lattice.ceiling, custom: { point: c.point } },
-        { x: at(c.toAge) + 0.4, y: lattice.ceiling * HEALTH_BRACKET_END, custom: { point: c.point } },
-      ],
-    }
-  })
+  const cliff = input.cliff.map((c, i): SeriesLineOptions => ({
+    type: 'line',
+    id: `${input.id}-cliff-${i}`,
+    name: c.label,
+    className: HEALTH_CLASSES.cliff,
+    showInLegend: false,
+    enableMouseTracking: false,
+    marker: { enabled: false },
+    // A bracket over the stretch's columns at the top of the plot, its two ends turned down so two stretches side by side
+    // read as two. Its count prints in the page's caption, never here.
+    data: [
+      { x: at(c.fromAge) - 0.4, y: lattice.ceiling * HEALTH_BRACKET_END, custom: { point: c.point } },
+      { x: at(c.fromAge) - 0.4, y: lattice.ceiling, custom: { point: c.point } },
+      { x: at((c.fromAge + c.toAge) / 2), y: lattice.ceiling, custom: { point: c.point } },
+      { x: at(c.toAge) + 0.4, y: lattice.ceiling, custom: { point: c.point } },
+      { x: at(c.toAge) + 0.4, y: lattice.ceiling * HEALTH_BRACKET_END, custom: { point: c.point } },
+    ],
+  }))
   return {
     chart: { type: 'column', height: input.height, spacingTop: HEALTH_SPACING_TOP, spacingBottom: 6, spacingRight: 8 },
     title: { text: undefined },

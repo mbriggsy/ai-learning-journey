@@ -3,7 +3,7 @@ title: A capture harness that visits addresses misses every state behind a click
 date: 2026-11-29
 phase: gap 5 (one-time money in), U11's Caddie pre-walk (b9-3, 2026-11-28)
 modules: [e2e/caddie-walk.spec.ts, .claude/skills/caddie/SKILL.md]
-tags: [caddie, pre-walk, capture-harness, walk-harness, bundle, states, drawer, drill, tab, route-walk, address-walk, SEED_EXTRAS, coverage, cold-read, act-6, interaction-state, presence-check, gift-half, home-sale, instrument-shape]
+tags: [caddie, pre-walk, capture-harness, walk-harness, bundle, states, drawer, drill, tab, route-walk, address-walk, SEED_EXTRAS, coverage, cold-read, act-6, interaction-state, presence-check, gift-half, home-sale, instrument-shape, SOLVE_GOAL, goal, leave-more, pay-less-tax, harness-setting, default-setting, solve-walk, wrong-branch, hinge, solver-18, crown-goal, KTD16]
 ---
 
 ## Problem
@@ -45,3 +45,28 @@ exactly like a clean one.
   count, here for a bundle).
 - [[100]]: a promise verb is tested in every state that renders it. The same "list the states" step, for a test.
 - Every later pre-walk: a new drawer or tab gets its `SEED_EXTRAS` row in the same unit that builds it.
+
+## Extended (2026-12-03): the harness's own settings pick a state too, and a wrong one fills the bundle with the right card in the wrong branch
+
+**The case** (b9-4, `2d2d06cc`). Solver 18 (`a32459a4`) added a hinge line to the Winner card on Tax → Tax
+Strategies: "A plan that converts nothing comes out close to this one here, so whether to convert at all could go
+either way." Its proof solved `health` at the goal "leave more", the goal the yield build reads every crown at (KTD16
+in `docs/plans/features/yearly-yield-build-spec.md`). The walk harness picks a `solve:` walk's goal from `SOLVE_GOAL`
+in `e2e/caddie-walk.spec.ts`. That map named only `surplus` and `steer` for "Leave more behind", so every other seed,
+`health` included, walked at the default, "Pay less tax". `solve:health` would have captured a whole Winner card, on
+the right page and in the state the Caddie skill calls `committed`, solved at a goal where, in `2d2d06cc`'s words, it
+"could never show the card a32459a4 changed". The fix came before the card's walk 1: `2d2d06cc` added `health` to
+`SOLVE_GOAL`, and walk 1 (`docs/caddie/cold-read-log.md`, 2026-12-03 (b9-4)) captured "A close call" and the hinge
+line. All five seats read that line the wrong way (HARD-FLAG; what they read and why: [[200]]), which led to
+`a5f15bac`'s rewrite. At the default goal no seat would have seen it.
+
+**What it adds to the lesson above.** The states a pre-walk owes are not only drawers, drills and tabs behind a
+click. A setting the harness chooses for itself (the goal, the seed, a plan setting) decides which branch the page
+draws. A wrong setting leaves no hole in the bundle: it fills the slot with a picture of the right card in another
+branch, so a check that the bundle "holds the Winner card" passes. Two checks close it. Set the harness to the
+settings the change was proved under (here, the crown read's goal), and check the bundle for the change's own words
+(the new line in the capture's text), never just for the card's name.
+
+Still open: `order` walks at "Pay less tax" too (`docs/landmines.md`, the b9-4 `SOLVE_GOAL` bullet), and `a5f15bac`
+names `order` as the household for one of the hinge's new branches ("the runner-up below, this same order with no
+conversion"). A walk of it owes the same check first.

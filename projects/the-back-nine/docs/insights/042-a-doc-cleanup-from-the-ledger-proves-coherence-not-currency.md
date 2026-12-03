@@ -3,7 +3,7 @@ title: A doc cleanup re-authored "from the ledger" proves coherence, not currenc
 date: 2026-06-19
 phase: P2 (Act 2 — Where You Stand)
 modules: [README.md, docs/roadmap.md, scripts/verify-doc-stats.ts]
-tags: [docs, drift, test-count, single-source, verify-gate, coherence-vs-currency, cold-read, summary-surface, spec-drift, reachability-claim, filing-list, verify-against-code, comment-paraphrase, record-folder, inherited-conclusion, direction-bullet, rosy-twin, two-producers, plan-case-list, tier-ladder, gloomy-in-every-case, never-understates, step-down, basis-reset, fixed-nominal, real-dollar, survivor, home-sale, independent-verifier]
+tags: [docs, drift, test-count, single-source, verify-gate, coherence-vs-currency, cold-read, summary-surface, spec-drift, reachability-claim, filing-list, verify-against-code, comment-paraphrase, record-folder, inherited-conclusion, direction-bullet, rosy-twin, two-producers, plan-case-list, tier-ladder, gloomy-in-every-case, never-understates, step-down, basis-reset, fixed-nominal, real-dollar, survivor, home-sale, independent-verifier, income-overcount, aca-floor, fpl-floor, eligibility-floor, marketplace-credit, ptc, both-edges, cliff, non-monotone, yearly-yield, high-leans, conservative-choice, plan-word-list, verbatim-list, quoted-copy, copy-ts-at-commit, caddie-round-reword]
 ---
 
 ## Problem
@@ -105,3 +105,63 @@ sale amount in today's dollars) as rosy; the entry carries each death year's def
 What it adds: a direction claim carried from the plan into a doc is checked against the code's own inputs, as above.
 Before writing "never understates", put the rule's fixed-nominal input against its real-dollar input at the event's
 date, and walk the case where the fixed one is larger.
+
+## Extended (2026-12-03, the yearly yield build's U7 verifier): drafting from the plan's "As built" lines missed the marketplace credit's floor and quoted words a later round had rewritten
+
+The yearly yield build's U7 (b9-8, `543bd645`) drafted the docs and the register from the plan's "As built" lines
+(`docs/plans/features/yearly-yield-build-spec.md`). The independent verifier (xhigh) read every new sentence against
+the code and caught two kinds of error from that one setup.
+
+**An income over-count filed "gloomy" misses the marketplace credit's floor.** The draft filed the yield's five high
+leans as one entry, gloomy, at Tier 1 (*The yearly yield reads income or tax high in five places…*): dollars drawn at
+the year's top still pay a year's yield, a basis past its value never books a loss, the tool taxes Treasury interest
+that NC and PA exempt, REIT and foreign-tax relief are left out, and a target-date fund's cash reads at the bond rate.
+Each reads income or tax high, and more income or tax costs the household more, so gloomy looked safe. The plan's R20
+measure had also found the drawn-dollar lean gloomy on every sampled path it moved (0 rosy of 2,613).
+
+The verifier read the Direction against the code. Three of the five (the drawn-dollar yield, the basis past its value,
+the target-date cash) overstate the year's income, and the marketplace credit is 0 below 100% of the poverty line
+(`slidingScalePtc` in `src/engine/healthOverlay.ts` returns 0 under `eligibilityFloorFplFraction`, 1.0; for a couple
+that line is $21,150 in `src/engine/constants/health.ts`). So an overstated income can lift a year before Medicare over
+that line and start a credit the truth would not give: rosy. The build had already measured the mechanism with the real
+yield, in its U4 crown re-read: the yield lifted `health`'s `taxable-first:0` from ACA income $11,000 to $28,000 and cut
+its net premium from $19,200 to $2,979. The entry went to Tier 0 with the Direction "Either" (`543bd645`), by the same
+tier-ladder step 3 as the 11-27 and 11-29 cases above; the 0 of 2,613 could not hold it at Tier 1, since "unmeasured"
+never lowers it.
+
+What it adds, as this file's third direction case: "more income costs more" holds across most of the marketplace's
+range and breaks at its floor. The engine charges the full premium below the line on purpose (`healthOverlay.ts` calls
+a 0 credit there the conservative direction), and that is what makes an income error that crosses the line upward read
+rosy. The credit has two edges and they point opposite ways: at the floor an over-count is rosy and an under-count
+gloomy; at current law's 400% cliff an over-count is gloomy and an under-count rosy. Before writing a direction for any
+income error that reaches a year on the marketplace, walk both edges, never the cliff alone. The mirror entry, *The
+yearly yield reads low in a few places…*, carries the same walk: its "rosy" items read gloomy where an under-count drops
+a year under the floor (its tier holds at Tier 0).
+
+**A plan's "verbatim" word list holds the words as they were at its own unit, and a later round can rewrite them.**
+U5's "As built" carries a list headed "U5's new words (verbatim)". U6's fix round (`31f20815`) had since rewritten three
+of those strings, and U6's "As built" says so in prose only, without quoting the new words. The draft quoted all three
+from U5's list:
+
+- the working-year question's help, "from money you don’t enter as an account in this tool" (the bullet U7 added to
+  *Investment income is asked only of whoever still works…*). The shipped words say "won’t", in `workInvestmentInclude`,
+  which replaced `workInvestmentHelp` (`src/ui/copy.ts`).
+- the estimate line, "This counts an estimate of what … brokerage account pays…" (the new Tier 3 entry *Tax Strategies'
+  Winner card ranks on the estimated yield and never says so…*). The shipped line is "This counts an estimate that …
+  brokerage account … pays about $… a year in interest and dividends at today’s balance…" (`yieldEstimateLine`).
+- the header of Cash Flows' Income drill, "Interest and dividends counted for tax" (the glossary's *Yearly yield*). It
+  shipped as "Interest and dividends kept in the account (counted for tax)" (`cashFlowsYieldTaxed`).
+
+The verifier caught each one against `copy.ts`, and all three were fixed before the commit. The first bullet had even
+named the round that reworded it, "(`8abba14b`, its words reworked by U6's round `31f20815`)", in the same sentence as
+the stale quote. This is [[087]]'s copy problem from the other end: the reword was clean, and the stale copy was made
+after it, from the plan's frozen list.
+
+What it adds: a plan's word list is a fourth channel beside the spec, the KTD and the record folder above, and the word
+"verbatim" makes it look like the source. It is verbatim only at its own unit's commit. A screen's words have one home,
+`src/ui/copy.ts`, and a later Caddie round rewrites them there and leaves the plan's list behind as history.
+
+**The rule:** a doc that quotes what a screen says copies the string from `copy.ts` at the commit it ships on (grep the
+key, or the words you mean to quote), never from a plan's word list or an earlier commit message. Knowing the words
+moved is not enough, since the draft that named the rewriting round still quoted the old words. One word can be all
+that changed ("don’t" to "won’t"), so read the string; never write it from memory.

@@ -3,7 +3,7 @@ title: "A schema version ladder blinds the tests that guard it: once the codec r
 date: 2026-10-31
 phase: the schema-v4 bump — b9-2 plan (KTD1–KTD8), b9-3 build (`c2864eb9`, `9b0ef9db`), b9-4 whole-file review `wf_edc27bef-48a` and mutant pass (`bb26cbca`, `1fb8b25e`)
 modules: [src/shared/scenarioCodec.ts, src/shared/model.ts, src/ui/scenarioFromDraft.ts, src/shared/__tests__/scenarioCodec.test.ts, src/shared/__tests__/schemaVersionFloor.test.ts, src/shared/__tests__/fixtures/scenario-v3-date-prew.json, src/shared/__tests__/fixtures/scenario-v3-date-postw.json, src/ui/__tests__/scenarioFromDraft.test.ts, src/store/__tests__/session.test.ts, src/store/__tests__/backup.test.ts, src/ui/__tests__/IntakeApp.test.tsx, docs/architecture.md]
-tags: [schema-version, version-ladder, relabel, migration, one-way-door, git-revert, revert-guard, version-floor, module-namespace, frozen-fixture, DND-012, old-build-oracle, raw-bytes, vacuous-test, equivalent-mutant, typecheck-guard, derived-pin, older-reader, newer-reader, tolerant-reader, persisted-schema, codec, real-revert-plant, revert-conflict, floor-proof, absolute-pin, toEqual, whole-plan, round-trip-moves, dropped-field, step-content, WITH_V9, oneTimeInflows]
+tags: [schema-version, version-ladder, relabel, migration, one-way-door, git-revert, revert-guard, version-floor, module-namespace, frozen-fixture, DND-012, old-build-oracle, raw-bytes, vacuous-test, equivalent-mutant, typecheck-guard, derived-pin, older-reader, newer-reader, tolerant-reader, persisted-schema, codec, real-revert-plant, revert-conflict, floor-proof, absolute-pin, toEqual, whole-plan, round-trip-moves, dropped-field, step-content, WITH_V9, oneTimeInflows, pricing-ledger, ENGINE_PRICING_LEDGER, deriveStaleness, ledger-seam, ledger-slice, THROUGH_V13, reach-less-row, later-row-masks, append-only, staleness, reentry, hand-pinned-arm, sweep-arm, premise-rot]
 ---
 
 ## Problem
@@ -95,3 +95,42 @@ their own bumps. `f16d54b9` added `toEqual(<its fixture>)` to each.
 What it adds: a bump moves the round trip, which was the old version's real proof, onto the new label, so the proof is
 now on the near side of the move. At every bump, the old version's absolute pin must compare the whole decoded plan
 with its fixture, since nothing else checks what the step did to the content.
+
+## Extended (2026-12-03): a ledger that only grows is a ladder too; a later row with no reach rewrites what an earlier row's tests read, so pin that row's rule on the ledger as it stood
+
+The engine-pricing ledger (`ENGINE_PRICING_LEDGER`, `src/engine/pricingVersion.ts`) gains a row each time an engine
+change moves a price. `deriveStaleness` (`src/store/staleness.ts`) reads every row a save is older than and tells the
+returning household what is priced differently since ("your taxes", "your state tax"). A save made on a row's own ship
+day gets the hedge instead, a line that names nothing. A row can narrow who hears it: v12, the working-year tax floor
+(`b4bbbd3e`, 2026-10-21), names `tax` and North Carolina's `stateTax` only for a run whose working years the change
+reaches (`reach: 'working-years'`). Tests pinned that rule, the per-family hedge and the per-state read by hand, on the
+shipped ledger.
+
+A later row with no reach that names the same family crosses every save older than it and names that family for every
+run that prices it. On the shipped ledger it decides what the earlier row used to decide. Three rows in a row forced a
+rewrite of these arms:
+- v12 broke an arm keyed on "the newest row" (it had read v11, which named spending alone).
+- v13, the 3.8% surtax (`095e5d70`, 2026-11-29: `tax`, no reach), names "your taxes" for every run that prices tax, so
+  the arms were re-routed to read v12's reach through the one family only v12 carried, NC's state tax.
+- v14, the basis following prices (`ff89aba1`, 2026-12-02: `tax` and `stateTax` for NC and PA, no reach), names that
+  family too. On the shipped ledger v12's reach now changes no output, a Pennsylvania plan the per-state arm pinned as
+  never hearing the state-tax line now hears it, and 11 tests in `staleness.test.ts` and `reentry.test.tsx` went red on
+  CI (run 46968431742; U2 had run only `src/engine` locally, [[153]]).
+
+Re-pinning those arms to the shipped reading would have left them unable to fail: v14 names the same families whether
+v12's reach code works or not ([[152]]: a verdict a second cause can produce proves nothing about the first). And
+re-routing to "the family only this row carries" lasts only until the next row names it.
+
+`c495c337` gave `deriveStaleness` an optional `ledger` argument. The app's two callers pass none, so they read the
+shipped ledger. The arms that pin v12's reach, the per-family hedge and the per-state read now read `THROUGH_V13`, the
+ledger cut at v13, with every hand figure unchanged. The sweep arms, which work their expected answer out from the
+ledger itself, still read the shipped one, and the per-state arm adds one shipped-ledger read: NC and PA hear the state
+line, Florida and no state never. v15 (`e1ac4109`, the same day: `tax`, `stateTax`, `aca` and `medicare` for NC and PA,
+no reach) then landed without touching a sliced arm.
+
+What it adds: a ledger that only grows is a version ladder. A test of one row's rule that reads the shipped ledger sits
+on the near side of every later row, so read it on the ledger as it stood when that rule last decided something. The
+rule's code is shared (the reach read in `deriveStaleness` serves any row that carries one, v12 onward), so the slice is
+also the one place that code can still go red before the next row with a reach ships. Pin a row's rule by hand on a
+slice, keep the tests that derive from the ledger on the shipped one, and add one shipped read of what the household
+actually hears now.

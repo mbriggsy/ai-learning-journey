@@ -3,7 +3,7 @@ title: Playwright's default worker count (50% of cores) saturates CPU-bound brow
 date: 2026-09-05
 phase: Act 4 hardening (the chart-text gate)
 modules: [playwright.fit.config.ts, e2e/reviewSurface.ts, e2e/chart-text.spec.ts]
-tags: [playwright, workers, parallelism, cpu-bound, flake, timeout, engine-solve, ci]
+tags: [playwright, workers, parallelism, cpu-bound, flake, timeout, engine-solve, ci, serialized-gate, workers-1, solve-budget, lockup, per-seed-budget, runner-speed, laptop-vs-ci, rv-gate, first-ci-reading, 4-vcpu]
 ---
 
 ## Problem
@@ -27,3 +27,33 @@ The worker count is a property of the WORKLOAD, not the machine: a suite of CPU-
 - The RV gate's own serialized script (`workers: 1`) — the re-verify's prescription, same reason.
 - Any e2e suite that grows a seed-per-arm test: count the concurrent solves before trusting the old budgets.
 - CI runners with fewer cores: slower wall-clock, no contention — the local machine is the one that flakes.
+
+## Extended (2026-12-03, b9-5, the RV gate's `health` arm, `bb717433`): on a one-at-a-time gate the laptop is the fast machine, so a time budget read there is not a reading
+
+`a5f15bac` added a `?seed=health` arm to the RV gate (`e2e/chart-text-rv.spec.ts`), which runs one test at a time
+(`workers: 1` in `playwright.fit-rv.config.ts`). b9-4 ran the arm green on the laptop only, where `health`'s solve
+takes 89.4 s. On CI (run 47082426432) it failed on both tries with "no Winner card after the full-precision solve": it
+waited out the one solve budget every seed shared, 360 s, which had been set from `surplus`'s CI times. The card never
+reached its fit check. That run's two `surplus` arms took 219.7 s and 218.7 s.
+
+Why: CI's runner (four virtual cores) solves several times slower than the laptop: `surplus` takes 27.9 s on the
+laptop and took 115.4 s to 218.7 s on CI. The ratio between two seeds holds on both machines (`health` is 3.2 times
+`surplus` on the laptop and 2.9 times on CI), but CI's runner swings about 2× in speed from run to run
+(`docs/landmines.md`, the fit gate's first bullet), so `health` on a slow runner lands near 630 s. Even one CI reading
+misleads on its own: `health`'s first, 332.1 s (run 47111131980, on `bb717433`), sat under the old 360 s only because
+that runner was a fast one (`surplus` took 115.4 s beside it).
+
+Fix: `bb717433` made the budget per seed (`COMMITTED_LOCKUP_MS`: `surplus` 360 s, `health` 1,500 s), and `lockupMs`
+throws for a seed with no budget, so a new arm can never run on a borrowed one. The 1,500 s wait sits past the config's
+900 s per-test timeout, so the `health` test raises its own timeout to its budget plus five minutes; otherwise the
+outer clock fires first ([[106]]). `2e86bfd9` wrote the first CI reading into the spec's comment. The steps for the
+next new arm are in the same landmines bullet (`docs/landmines.md`, the fit gate's first bullet).
+
+What it adds: this insight's last "Also Applies To" bullet ("the local machine is the one that flakes") holds for a
+harness that runs many solves at once, where the laptop's workers fight over its cores. A one-at-a-time gate has no
+such fight, so the laptop is just the fast machine and CI's slower cores set the time. Size a new arm's budget from
+CI: take its laptop time as a multiple of a seed already measured on CI, apply that multiple to the slowest CI time
+seen for that seed, and budget about 2× the result; then replace the estimate with the first CI reading. A green
+laptop run proves the arm works, never that it fits CI's clock. A per-seed budget is right here because this gate's
+budget was borrowed from another seed; [[106]]'s 2026-12-03 extension sets this commit beside the unit job's F2 cap
+raise, which that gate's own register entry barred, and only each gate's entry tells the two apart.

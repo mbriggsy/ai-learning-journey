@@ -3,7 +3,7 @@ title: "A cold reader's or an adversary's figure, argued from the page, is a gue
 date: 2026-11-23
 phase: build 2's U11 walks (walks 5 and 6, b9-6's Caddie card) and the composites fit plan (b9-3)
 modules: [src/ui/devSeeds.ts, src/intake/intakeMap.ts, e2e/reviewSurface.ts]
-tags: [measurement, caddie, walk, hold, refuter, adversary, counterpart, honest-counterpart, seed-fields, engine-oracle, controls, reproduce-committed, fit, composites, probe]
+tags: [measurement, caddie, walk, hold, refuter, adversary, counterpart, honest-counterpart, seed-fields, engine-oracle, controls, reproduce-committed, fit, composites, probe, coupled-levers, twin, split, decomposition, order-dependent, hero-split, candidate-rows, spending-order, conversion]
 ---
 
 ## Problem
@@ -58,3 +58,35 @@ made look certain, or show a worse case than the adversary predicted.
 - [[135]]: write the prediction down, then let the measurement judge it.
 - [[148]]: measure a change on a frozen HEAD copy before making it; the same order, applied to a finding.
 - [[098]]: a council's figure is a premise too, so probe the engine at the quoted figure.
+
+## Extended (2026-12-03): when two levers are picked as a pair, "how much of the gain comes from each" has no single answer, so a reader's split is a guess about which plan to measure; read every twin, and look in the solve's own records first
+
+b9-4's Caddie read of `solve:health`'s Winner card (`docs/caddie/cold-read-log.md`, 2026-12-03, H1). The hero read
+"~$140,000 more left to your heirs" for a plan that pairs a spending order ("Brokerage first") with a Roth conversion
+of $15,335 a year. The card's first impression asked how much of the $140,000 "comes from the part it is sure about
+and how much from the part it calls a coin flip", and three seats answered it from the page: most of it holds without
+converting. Their remedy was to split the hero into an order part and a conversion part.
+
+The engine says that split has no single value. A "twin" here is the winning plan with the conversion turned off, and
+which twin you mean depends on which order you keep. Against the plan today ($1,979,604 on seed B, the hero's own
+futures; the winner's edge is $142,249):
+- "Low-tax room first" with no conversion (`grid:bracket-fill:0`, $2,088,640) keeps about 77% of the edge.
+- "A little from each" with no conversion (`grid:proportional:0`, $2,026,364) keeps about 33%.
+- The winner's own order with no conversion (`conventional:taxable-first:0`, $1,989,285) keeps about 7% (about
+  $9,700), and its odds of lasting, 93.40%, fall below the plan today's 93.87%.
+
+So the seats' "most of it holds" was true for one twin and badly wrong for the twin a reader would act on ("keep
+brokerage first, skip the conversion"), and any one split printed on the card would have misled for the other two.
+Council `wf_be96737b-9a7`'s Hawk vetoed every single split, and the register's closed Tier 0 hinge entry carries the
+NEGATIVE: never split the hero between the spending order and the conversion (`a5f15bac` built the hinge that names
+the plan instead; why a comparison line must name the plan it compares against is [[200]]).
+
+The figures cost no run. They were already on disk, in the rows U4's crown diagnosis wrote the evening before
+(`b9-yield-tools/u4-diagnosis/channel.json`, 2026-12-02: every candidate the crown reads named, at full precision on
+both seeds). The card's oracle read them, and the council argued from them.
+
+**What it adds.** When an answer comes from two levers chosen together, "how much comes from each" depends on which
+twin you subtract: the winner with one lever turned off while the other stays at one of its settings. Coupled levers
+give each twin a different share. Before a seat's or a council's split reaches a card, list every twin, read or run
+each one, and if their shares disagree, the split itself is the false claim: say the pair was picked together and
+print no share. Look in the solve's own candidate records first, since a diagnosis run often already holds every twin.

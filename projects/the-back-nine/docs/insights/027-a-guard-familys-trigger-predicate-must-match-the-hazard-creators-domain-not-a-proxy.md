@@ -3,7 +3,7 @@ title: A guard family's trigger predicate must match the HAZARD CREATOR's domain
 date: 2026-06-10
 phase: P1 (C3 — the date-search boundary review)
 modules: [engine/simulate, engine/taxOverlay, engine/healthcareStreams]
-tags: [guards, predicates, domain-mismatch, insight-020, IRMAA, working-year-clamp, calm-but-wrong, horizon, maxHorizonYears, sampled-lifespan, validateParams, inherited-ledger, aged-plan, infeasible-run]
+tags: [guards, predicates, domain-mismatch, insight-020, IRMAA, working-year-clamp, calm-but-wrong, horizon, maxHorizonYears, sampled-lifespan, validateParams, inherited-ledger, aged-plan, infeasible-run, anchor-year, first-year-proxy, one-year-trigger, widened-fix, kept-out-cases, second-run, counterfactual-run, roth-conversion, aca-cliff, conversion-block, healthss, rosy-direction, insight-139]
 ---
 
 ## Problem
@@ -66,3 +66,66 @@ lifespan.
 
 What it adds: a horizon is a predicate too. The gate's bound must be the bound the loop uses; a proxy that agrees with
 it on every fixed-horizon fixture covers only the overlap. A feature with a row past row 0 gets a sampled-lifespan arm.
+
+## Extended (2026-12-03): a trigger keyed on the plan's first year stayed when a fix widened the block to every year, and hid the same rosy price wherever that year was not where it bit
+
+**The case** (the yearly yield build's U6 re-walk, b9-7, `5fc7b189`). Health Care's conversion block
+(`src/ui/healthSheetChrome.ts`) prices a Roth conversion whole, tax plus the marketplace discount it costs, from a
+second run on the same futures with the conversion taken out. `3ec204d1` built it for one year, the anchor (the plan's
+first marketplace year, 2026 on every seed). Two decisions read that year alone: the run was asked only where the anchor
+sat past the line (about $84,600) with a conversion that year (`conversionCounterYear`), and where the anchor stayed
+past the line even without its conversion, the tile fell back to the tax alone. Its tests pinned the one-year scope: a
+run that took out every year's conversion was one of its red-proven faults.
+
+The re-walk found the block priced one of `health`'s four $20,000 conversions: ~$13,300 shown, ~$54,900 owed. The fix
+widened the block to sum every marketplace year, and the run was still asked through the anchor alone. The fix walk's
+two fresh seats, on `health`, found no rosier reading. The fix's review (one adversary at xhigh, reading the code) found
+the cases the anchor kept out, all rosy and all there before the fix:
+
+- A first year past the line on its own (a one-time income in 2026) read the tax-alone 12¢, while the later
+  conversions cost about $41,500 (F1).
+- Conversions that start a year after the anchor got no run, so the tile read the per-dollar 22¢ (`health` converting
+  from 2027), while they cost about $46,100 (F2).
+- The shipped `healthss` was one of them. `e1ac4109` had re-tuned it back under the line in its first year (about $600
+  of room; $561 by the seed gate), so its tile read 32¢, while its 2028 conversion takes that year past the line in the
+  middle future (54 % of futures with it, none without). The three years cost about $29,100.
+
+Why nothing earlier caught it: the walk reaches Health Care on `health` only, and `health`, `healthnc` and `healthgap`
+all convert from 2026 with the anchor crossing, so the anchor stood in for every year on every walked seed. `healthss`'s
+32¢ was pinned by a hand derivation (32.16¢ through the tax bands) that was right about the one year it read.
+
+The fix: `conversionCounterYears` asks the run wherever ANY marketplace year the plan converts in sits past the line
+with its conversion, and takes all those years' conversions out together; `conversionBlockFact` judges each year on
+its own (past the line with its conversion, under without it). Each kept-out case has its own pin, each red-proven: the
+anchor-only trigger, the tax-alone return on a first year past the line, and the crossing test without its "under
+without" half.
+
+**What it adds:**
+
+- One year is a proxy too. "The first year does X" stands in for "some year does X" only on households where the first
+  year is where X happens. This insight's audit move finds it: the hazard's predicate (a marketplace year past the line
+  with its conversion and under without it) and the trigger's (the anchor past the line with a conversion) differ by
+  the words "the anchor".
+- When a fix widens what a figure covers, re-key its trigger on the widened claim, then list every case the old trigger
+  refused (here: a first year with no conversion, under the line, or past the line on its own) and put a fixture in
+  each. A walk cannot show them, because every walked seed takes the old trigger's branch. Insight 139's 2026-12-03
+  extension ("a one-year figure under a heading that names many years reads as the whole") holds the frame side of a
+  claim that widens from one year to many; 099's b9-1 extension holds a gate kept from an old hero.
+- A seed tuned to sit just under a line in the one year a readout reads witnesses that year only, and a hand
+  derivation proves the arithmetic of the year it reads, never that it is the year to read (insight 023).
+
+## Extended (2026-12-03, b9-9): a fix that widens a trigger must price the newly reached cases with the measured quantity, not the old proxy
+
+U8's review (`88579af4`) found Health Care's conversion tile chose "past the line" from the plan's first year alone, so a
+first year past the line for another reason, beside later conversions under it, read "no discount left to lose" at
+about 12¢. Round 1's fix widened the trigger (the second run is now owed wherever the first year is past and the plan
+converts), but it also added an early return for the case where every conversion year is past the line without its
+conversion, and that return printed the FIRST year's rate. The widened trigger now reached a household whose first
+year sat UNDER the line and converted nothing: the tile printed that year's 10¢ to 12¢ beside "~$18,000 of room",
+while the run it had just asked for measured 22¢, and HEAD had read 22¢ to 27¢ there. Three round-2 lenses found it on
+their own; round 2 dropped the early return, so wherever the run is ready the tile prints the run's own measured sum.
+
+**The lesson:** when a fix widens which cases reach a branch, the cases it newly lets in are exactly the ones the old
+proxy was never checked against. Price every reached case with the quantity the widened trigger made available (here,
+the second run's measured sum), and review the fix code as its own round: the regression was new code no first-round
+reviewer had read.

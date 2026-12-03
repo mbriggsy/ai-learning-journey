@@ -3,7 +3,7 @@ title: A fix that raises a bound must prove that bound is the one that BINDS —
 date: 2026-07-27
 phase: U17 §S6 (the arrived plant) — found by a CI red on the stage's own commit
 modules: [vite.config.ts, src/ui/__tests__/App.test.tsx, TODO.md]
-tags: [flake, timeout, nested-bounds, prescription, react-lazy, ci, event-loop-starvation]
+tags: [flake, timeout, nested-bounds, prescription, react-lazy, ci, event-loop-starvation, register, backlog, grep-the-register, negative, declared-cost, cap-raise, time-budget, solvePayloadIdentity, solve-identity, ci-timeout, runner-swing, doc-reanchor, hand-review, found-by-chance]
 ---
 
 ## Problem
@@ -135,3 +135,32 @@ overall deadlines; CI step-level vs job-level timeouts; debounce inside throttle
 inside an `act()` inside a test budget. Also any "we raised the limit" fix that shipped without a
 reproduction — if the limit was never observed to be the binding one, the fix is a hypothesis
 wearing a diff.
+
+## Extended (2026-12-03): a raised bound that does bind can still be the wrong fix, and the gate's register entry had already ruled it out
+
+CI's unit job on `31f20815` (run 47129569898) failed the solve-payload identity gate's F2 arm
+(`src/ui/__tests__/solvePayloadIdentity.health.test.ts`) with "Test timed out in 180000ms", at 187.1 s. On nearly the
+same code the arm had read 98 s (`8abba14b`, run 47061364159) and 141 s (`bb717433`, run 47111131980): CI's runner
+swings about 2× in speed (`docs/landmines.md`, the fit gate's first bullet). This page's own check passes: the message
+is the cap's own, so the cap is the bound that fired. The b9-6 session raised it to 300 s.
+
+The raise was barred, and none of the session's own steps would have said so. The register (`docs/backlog.md`) has
+carried an entry on exactly these caps since 2026-10-15. It holds the diagnosis (the parallel test pool starves the
+arm; alone, the two identity files pass in 101.8 s), a ⚑ NEGATIVE ("never raise the 180 s / 120 s caps (they declare
+the real cost; `vite.config.ts`'s hang-guard comment owns that law); never `.skip` or `retry` them — they are the
+solve's bit-identity witnesses") and a Prescription (run the two files after the rest of the suite, on their own,
+through Vitest's `sequence.groupOrder`). The entry turned up by chance. It cites the cap's line (`}, 180_000)` at
+`:31`), and the raise edited that line, so `pnpm doc:reanchor` listed the entry's citation for hand review
+(`scripts/reanchor-citations.mjs` sends every citation whose cited line was edited to that list). The raise was
+reverted before the commit (`3ec204d1`). The entry gained the CI readings and a line saying its Prescription is the fix.
+
+The next session's run (47169527355, on `5394c346`) timed F2 out at 180 s again. In the same job,
+`devSeeds.test.ts`'s `datesplit` final-tier arm timed out at its own 300 s, so the number the raise reached for would
+not have held either.
+
+**Rule:** a test's time cap is a decision with a history, and that history is filed under the test's name. Before
+changing a test's or gate's timeout, `skip`, `retry` or budget, grep `docs/backlog.md` and `docs/landmines.md` for the
+file's name and the gate's name, and read each hit's ⚑ NEGATIVE. The same move can be right for one gate and barred for
+the next. One session earlier, `bb717433` rightly gave the RV gate's `health` arm its own budget (a new seed sharing a
+360 s budget set from another seed's solve), while F2's entry rules a raise out. Only the gate's own entry tells the
+two apart.

@@ -3,7 +3,7 @@ title: A chart's options are not its picture — two balance bars of about $1.1m
 date: 2026-11-25
 phase: Act 6, the RightCapital clone (RC4b, b9-5, 2026-11-24)
 modules: [src/viz/charts/BalanceBar.tsx, src/viz/charts/balanceBarOptions.ts, src/viz/charts/Chart.tsx, e2e/rc-screens.spec.ts]
-tags: [highcharts, chart-update, yaxis, shared-scale, lattice, react-key, rebuild, drawn-heights, options-vs-picture, calm-but-wrong, side-by-side, comparison, pinned-clock, redraw-animation, instrument, deferred-label, data-labels, defer, setFixedTime, unpinned-probe, caddie-harness, reduced-motion, emulateMedia, first-navigation, stale-shape, new-labels-old-chart, false-blocker, live-browser-check]
+tags: [highcharts, chart-update, yaxis, shared-scale, lattice, react-key, rebuild, drawn-heights, options-vs-picture, calm-but-wrong, side-by-side, comparison, pinned-clock, redraw-animation, instrument, deferred-label, data-labels, defer, setFixedTime, unpinned-probe, caddie-harness, reduced-motion, emulateMedia, first-navigation, stale-shape, new-labels-old-chart, false-blocker, live-browser-check, allowance, tolerance, grain, formatDeltaDollar, stepped-grain, assertOneHealthScale, data-range, assertion-order, first-failure-only, hidden-red, rerun-whole-arm, marketplace-cliff, spacingTop, spacing-top, chart-height, plotHeight, plot-height, fixed-height, freed-room, first-frame, caption, HEALTH_SPACING_TOP, HEALTH_PART_HEIGHT, one-scale-allowance, misattributed-red]
 ---
 
 ## Problem
@@ -101,3 +101,62 @@ the first navigation.
 What it adds: the question left open in Root Cause above, answered for one more case: the wrong picture was the
 harness's, not the product's. A finding that compares drawn pixels with printed figures, taken from a pinned-clock
 capture, is settled in a live browser before it counts; and reduced motion goes on before the first page loads.
+
+## Extended (2026-12-03, the yearly yield build's fix round `07a8dd09`): freed spacing in a fixed-height chart goes to its plot, and the one-scale allowance assumed one rounding step
+
+Health Care's four small charts each have a fixed Highcharts `chart.height`: `HEALTH_PART_HEIGHT` 120 px at his window
+and `HEALTH_PHONE_HEIGHT` 180 on the phone (`src/ui/screens/retirement/HealthCare.tsx`). Its RC10 arms carry this
+insight's drawn-heights pin (`assertOneHealthScale` in `e2e/rc-screens.spec.ts`). It reads each bar's dollars from its
+spoken figure ("~$20,000"), draws one height-per-dollar line through the tallest bar, and checks every other bar
+against that line. RC10 (`0b044335`) let a bar sit within a flat $60 of the line, room for the $100 step the figures
+were printed at, and that held while every marketplace bar sat under $10,000. The yearly yield build's U4 (`e1ac4109`)
+charged the yield in every year's income and put `health`, `healthnc` and `healthgap` past the marketplace cliff in
+their first year, so a full premium now prints "~$20,000", and `health` drew four cliff stretches inside six years.
+
+CI went red first. Run 47008134239 failed four RC10 arms (the three seeds at his window, `health` on the phone), every
+one on the marks audit (the cliff counts printed over each other), which runs before the one-scale check in the same
+test. A failed `expect` ends the test, so CI had never run the one-scale check on the new figures, though each red
+arm's title still lists "one scale".
+
+The fix round (`07a8dd09`, b9-3) moved the counts out of the space above the brackets into a caption under the
+marketplace chart, a longer list than the one-line key it replaced. With no counts above the plot,
+`HEALTH_SPACING_TOP` (`src/viz/charts/healthPartsOptions.ts`) dropped from 38 to 16 px and the chart heights stayed
+the same. The page got none of the 22 px. Highcharts works out the plot's height as the chart's height minus the room
+above and below the plot (`chart.plotHeight = chartHeight - plotTop - marginBottom`, about line 39661 of
+`highcharts.src.js` in highcharts 13.1.1). So each plot grew 22 px and each chart's box stayed 120 px tall. The first
+local run of the RC10 arms failed `health`, `healthnc` and `healthgap` at his 1440×731 window on "the R13 caveat
+inside the first frame": the longer caption pushed the caveat past 731. The fix took the same 22 px off each chart's
+height (120 → 98, 180 → 158). Every plot kept its exact height, and the room went to the page. `date65`, which draws
+no caption, shows the page's share: its caveat sat at 708.3 of 731 with only the spacing cut, and at 664.3 once the
+chart heights came down (two rows of charts, 44 px).
+
+With the counts moved, the one-scale check ran on the new figures at last, and it went red on the phone: a "~$19,000"
+bar sat 2.3 px off the scale, and the check allowed about 1.8 px. The session blamed the taller plots. That guess was
+wrong: with the plots back at their old height, the check still found a "~$20,000" bar 2.3 px off. The real cause was
+the check's own allowance. `formatDeltaDollar` (`src/ui/money.ts`) prints $10,000 to $100,000 to the nearest $1,000,
+so such a figure can sit up to $500 from its drawn height, and the flat $60 read the gap as a second scale. The
+allowance now reads the formatter's own step at each figure: half the bar's step, plus the tallest bar's half step
+scaled to this bar (the tallest bar sets the line, so its rounding tilts every other bar's expected height), plus $10,
+plus 1.5 px for the whole pixel Highcharts snaps a column to. A real second scale (one chart's top 20% off) still misses
+by more than three times that.
+
+What it adds, four things:
+- When a chart's height is fixed, spacing and margins only move the line between the plot and the chart's edge. The
+  chart's box, and the page around it, stay the same size. Room taken out of the spacing goes to the plot, which
+  changes every bar's pixels per dollar and leaves the page as long as it was. To give that room to something outside
+  the chart, take the same pixels off the chart's height. Charts that must share one scale need the same spacing too:
+  Health Care keeps one `HEALTH_SPACING_TOP` on all four charts so their plots stay one height. Every chart under
+  `src/viz/charts/` sets a fixed `height`, and two switch their top spacing by state (`incomeSourcesOptions.ts`: 28 px
+  when it marks the year the money ran out and 16 without; `claimOptions.ts`: 34 for a line chart, whose last figure
+  prints above the plot, and 20 for columns). In those two the plot's height changes with the state while the box does
+  not.
+- A drawn-proportion pin that reads its dollars off printed figures inherits the formatter's rounding, and
+  `formatDeltaDollar`'s step grows with the figure ($100, then $1,000, then $10,000). A constant allowance is a bet
+  that the data stays on one step; derive it from the step function at each figure. This is [[146]]'s law (every check
+  on a money figure reads the screen's grain) inside a test.
+- A red test reports only its first failing check; every check after it in the same test went unread, so a red arm is
+  the least of what is wrong with it, never the whole. After fixing the first red, rerun the whole arm before pushing,
+  and when a data change moves what an arm reads, expect each later check to meet the new data for the first time.
+  [[152]] is the same blindness across tests: a cascade hides real kills.
+- When one change brings two reds, rerun after fixing the first before giving both the same cause: here the second red
+  had a cause of its own.

@@ -3,7 +3,7 @@ title: "A cliff-removed helper reused for a marginal readout reports a phantom s
 date: 2026-07-03
 phase: Act 3 (the levers)
 modules: []
-tags: [helper-reuse, cliff, discontinuity, marginal-rate, derivative, branch-ownership, reused-zero, composition, pa-floor]
+tags: [helper-reuse, cliff, discontinuity, marginal-rate, derivative, branch-ownership, reused-zero, composition, pa-floor, seed-move, newly-reached-branch, block-vs-marginal, with-and-without, own-lever, counterfactual-run, roth-conversion, aca-cliff, yearly-yield, hand-re-derivation, cautious-direction, health-sheet, insight-111]
 ---
 
 # A cliff-removed helper reused for a marginal readout reports a phantom slope past the cliff
@@ -66,3 +66,47 @@ over pay is pay-invariant (the floor's own question). A6's check asked a new que
 cost by itself? — inherited that 0, and charged PA nothing on a pension or on investment income (the A6 review's
 money-law lens; its skeptic reproduced $675.40 a year). Before composing a reused figure into a new total, re-ask
 what it MEANS: a zero returned for one composition's reason is not a zero for the next.
+
+## Extended (2026-12-03): the gate asks which side of the cliff the year sits on, never what put it there, and a change that moves a seed across the cliff is that branch's first real test
+
+The yearly yield build's U4 (`e1ac4109`) started charging the brokerage account's yearly interest and dividends. That
+pushed the `health` family's first year past the marketplace line of about $84,600 (`health`'s income 65,125 → 90,875;
+`healthnc` and `healthgap` 66,032 → 92,261). The seed gate had pinned no seed past the line before, so this insight's
+gate now fired on a shipped seed for the first time: the drag went to 0, and the conversion tile fell from 22¢ to 12¢ on
+`health` (26¢ → 16¢ on the North Carolina twins). The builder re-derived 12¢ and 16¢ by hand, the seed gate pinned them
+("PAST the cliff the credit is already gone, so a converted dollar loses none of it: 0¢"), and the build's review (a
+plan-fidelity lens and an adversary, both at xhigh) found no blocker.
+
+U6's Caddie walk did (`docs/caddie/cold-read-log.md` 2026-12-03 (b9-5), M1; all three refuters upheld it, two through
+the engine). The year's middle income already held the household's own $20,000 conversion, and that conversion is what
+took the year past the line: 10 of 10 futures past it with the conversion, 0 of 10 without. So 12¢ priced a dollar
+converted on top of a conversion that had already cost the year's whole discount, and a reader multiplied it out to
+"converting $20,000 costs about $2,400 a year". Worked by hand, the conversion cost about 61¢ a dollar. Measured through
+the app's own calls, it cost $2,991 of tax plus $10,301 of lost discount, $13,292 on $20,000, about 66¢ a dollar
+(`3ec204d1`). The register had filed "past the line the dollar costs only the tax" as a refuted finding because it errs
+cautious; `090d1958` amended that line: it holds only where the year is past the line without its conversion.
+
+Why the gate missed it: `creditAlive = cliff === null || anchor.acaMagiP50 <= cliff` (`src/ui/healthSheetChrome.ts`)
+reads the year's income after the conversion, and the readout carried no conversion figure, so nothing could tell
+"past the line on its own" from "past the line because of the plan's conversion". Its comment says the household
+"cannot actually lose twice"; here it had not lost the discount once until the conversion. The fix (`3ec204d1`) added
+the year's conversion and tax to the readout (`conversionP50`, `taxPaidP50`), asks a second run on the same futures
+with only the anchor year's conversion taken out (`conversionCounterRequest`), and prices that one conversion as a
+whole, tax plus lost discount, where it is what takes the year past the line (`conversionPastFact`). Where the year is
+past the line on its own, the tile reads the tax alone. That block priced one year, and the plan converts in four: the
+block's words are insight 162's case, its widening to every marketplace year the plan converts in (`5fc7b189`) is
+insights 139 and 027's, and its sum is insight 062's.
+
+**What it adds:**
+
+- This insight's own fix is right about the next dollar and wrong as the price of the move when the move is what
+  crossed the cliff. A per-dollar rate read at the end of a move that crossed a cliff is not what the move costs. Before
+  quoting a per-dollar rate near a cliff, ask whether the household's own lever decides which side of the cliff the year
+  sits on; where it does, price the whole move as the difference between a run with it and a run without it.
+- A change that moves a seed across a threshold makes a branch real for the first time: insight 111's law, with an
+  engine change in place of a gate fix. Re-deriving the moved figure by hand, by the branch's own rule, proves the
+  branch did what it was written to do, not that it prices the right thing for why the seed is now there. The yield
+  plan re-tuned `healthss` to keep a seed under the line and named `health` the "over-cliff arm" without reading what
+  that arm priced. When a change lands a seed in a branch no seed took before, read the branch for what it prices.
+- A direction filed as cautious was judged on the cases its branch was written for. Check it again when a new kind of
+  household reaches the branch.

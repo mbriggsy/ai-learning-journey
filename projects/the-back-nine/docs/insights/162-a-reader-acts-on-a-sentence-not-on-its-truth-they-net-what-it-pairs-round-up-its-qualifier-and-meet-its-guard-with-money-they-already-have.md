@@ -3,7 +3,7 @@ title: A reader acts on a sentence, not on its truth value — true sentences on
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 2 to 5, the go-live's review
 modules: [src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx, src/ui/copy.ts]
-tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over]
+tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over, subtraction, reader-arithmetic, room, per-dollar-rate, aca-cliff, roth-conversion, own-draws, health-care, conversion-block]
 ---
 
 ## Problem
@@ -79,3 +79,46 @@ insight 161 says where the length should go).
   the sentence correctly and acts wrongly.
 - Every consent or check sentence the workbench will carry (keep this what-if, apply this change): each names a
   source, a base and what happens to the parts it does not cover.
+
+## Extended (2026-12-03): a figure beside a line invites a subtraction, and the answer the reader gets is a claim the page makes
+
+The yearly yield build's Health Care fix unit (b9-6, `3ec204d1`) priced `health`'s 2026 Roth conversion as a block,
+because that conversion is what takes the year past the marketplace discount line ("about ~$84,600, where the discount
+disappears entirely"). Measured through the app's own calls, the year's income is $90,875 with the $20,000 conversion
+and $65,250 without it (10 of 10 futures past the line with it, 0 of 10 without), and the conversion costs $13,292:
+$2,991 of tax plus the year's whole $10,301 discount. How the seed came to sit past the line, and why the gate must ask
+which side of the cliff a year sits on, is insight 068's 2026-12-03 extension; why one year's block figure under a
+many-years heading had to become every year's sum, judged year by year, is insight 139's. This section is only what the
+reader does with the figures.
+
+- **The draft's figure.** The first draft of the block's words gave the year's income without the conversion. It was
+  true, but a reader subtracts it from the line: about $84,600 − $65,250 = about $19,300, read as "we could convert
+  about $19,300 and keep the discount". Taking the conversion out moved the year's income by $25,625, not $20,000: the
+  extra tax and the full premium are paid by draws that count as income too, about $1.28 of income for each dollar
+  converted. At that rate the room is about $15,100, so the subtraction reads rosy. (The $1.28 averages over a
+  conversion that crosses the line, so $15,100 is rough; the exact room would take a run of its own.)
+- **The reader's other move reads cautious.** Taking the $20,000 off the income past the line ($90,875 − $20,000)
+  leaves about $13,700 of room, under the real one. Readers make these sums. On b9-7's re-walk the fix hunter read the
+  shipped "~$6,300 of income past the line" as "convert $6,300 less" (the same ~$13,700, cautious; left to the older
+  bound's words, his); walk 1's hunter tried to rebuild the ~$10,300 discount from ~$90,900 and could not, because the
+  year without the conversion also loses the conversion's own draws ($90,875 → $65,250); and walk 1's copy-law seat
+  (C2) proposed printing the income without the conversion, which died on this case's register NEGATIVE.
+- **The same holds for dividing and multiplying.** The block prints no per-dollar rate: $13,292 ÷ $20,000 is about
+  66¢, which reads as each dollar's price, while a smaller conversion that keeps the year under the line costs far less
+  a dollar. The same register entry met the multiplying case on 2026-10-15: on `healthss` a 28¢ rate beside ~$11,117 of
+  room multiplies to about $3,100, while filling the room costs $3,528 (about 12 % under, the rosy side), because a tax
+  bracket edge sits inside the room.
+- **What shipped.** The fact the reader needs, with no figure to subtract: "Your plan’s ~$20,000 conversion in 2026 is
+  what takes that year past the line; without it, the year would stay under." (`shadowRateBlock` in `src/ui/copy.ts`).
+  b9-7's multi-year forms keep it: `shadowRateBlockYears` says "each year’s conversion is what takes that year past the
+  line; without them, those years would stay under", and `shadowRateBlockYearsSome` says "without it, that year would
+  stay under" or "without them, those years would stay under". The comment above `shadowRateBlock` and the ⚑ NEGATIVE
+  (2026-12-03, b9-6) on the register's *The health sheet's "26¢ on each dollar converted"…* entry hold both bans: no
+  income figure for the year without the conversion, no per-dollar rate on the block.
+
+**What it adds (a sixth shape for the Key Insight's list):** a figure printed beside a line, a room or an amount is a
+figure the reader will do sums with. They subtract, multiply or divide, and the answer is a claim the page makes even
+though no sentence states it. For each such figure, work every sum the page invites and check each answer against a
+run, noting which way it errs. Where the lever moves the very base it is judged against (a conversion's own draws add
+income), the figure gives a wrong answer, so state the fact the reader needs without it ("without it, the year would
+stay under"). Bar the rosy answer first; a cautious one can wait for words.

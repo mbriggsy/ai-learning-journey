@@ -3,7 +3,7 @@ title: "A claim that holds ACROSS years must judge each year in that year's OWN 
 date: 2026-09-28
 phase: Act 4 hardening (the year-0 IRMAA anchors, SOLVER_CODE_VERSION 8 — b344f591..65213d00; caught by council wf_71f675da-8cf's red team before commit)
 modules: [src/engine/solver/candidates.ts, src/engine/solver/solveAnchor.ts, src/engine/solver/__tests__/candidates.test.ts, src/engine/solver/__tests__/solveAnchor.test.ts]
-tags: [frame, cross-year, window, skeleton, witness-world, irmaa, social-security, oracle-independence, red-team, calm-but-wrong, copy-across-years, short-years, every-year-row, omission, straddle, event-years, unlisted-year, drift-year, money-picture, typed-below]
+tags: [frame, cross-year, window, skeleton, witness-world, irmaa, social-security, oracle-independence, red-team, calm-but-wrong, copy-across-years, short-years, every-year-row, omission, straddle, event-years, unlisted-year, drift-year, money-picture, typed-below, household-lever, repeated-choice, conversion-schedule, one-year-figure, window-heading, rate-to-total, anchor-year, conversion-block, health-care, marketplace, aca-cliff, roth-conversion, D7]
 ---
 
 ## Problem
@@ -87,3 +87,45 @@ hit this insight four times in copy rather than in a solver:
 
 The common thread is this insight's: a claim about a window is a claim about each year in it, and a witness set
 whose years all behave alike (whole-dollar, no straddle, no drift) cannot show a year that does not.
+
+## Extended (2026-12-03): a one-year figure under a heading that names many years reads as the whole, so a figure for the household's own repeated choice must price every year the plan makes it
+
+Health Care's conversion tile (`src/ui/healthSheetChrome.ts`) sits under the heading "Roth conversions in those years",
+meaning the years before Medicare. Once the yearly yield put `health` past the marketplace line, `3ec204d1` priced the
+conversion there as a block: "~$13,300 on ~$20,000 converted", about $3,000 more income tax plus the year's whole
+discount, about $10,300. Every word was true of 2026. But `health` converts $20,000 a year from 2026 to 2029, and in the
+middle future each later year's conversion takes that year past the line too (with the conversion, that year's median
+income is 90,800 to 91,000 and 54 % to 59 % of futures are past the line; without it, 65,200 to 68,000 and 0 % to 6 %).
+The four conversions cost about $54,900, about $11,200 of income tax and $43,700 of lost discount: four times the figure
+shown, and on the rosy side. `healthnc` (~$58,300) and `healthgap` (~$57,600) each showed ~$14,300.
+
+All four seats of the b9-7 re-walk (on `752444c7`) found it, each on its own; the cold first look found it from the
+screenshot alone, with no household facts. The spouse seat: "We're converting $20,000 a year for four years, not one,
+and the page only prices 2026 … So are the next three conversions also costing us around $13,000 each? I can't tell."
+The false-pass hunter's rosy reading held: "our conversion plan costs about $13,300 all told".
+
+**Why the figure covered one year.** The tile it replaced was a per-dollar rate measured at the anchor year (the first
+year most futures price on the marketplace, 2026 here). A rate measured in one year speaks fairly for a converted dollar
+in any year like it. The block kept that frame: its second run took out "ONLY the anchor year's conversion"
+(`3ec204d1`'s message). As a dollar total, the same frame speaks for that one year only. This is the main insight's
+"correct for what the anchor was first built for (one year)" again, except that this time the claim widened because the
+figure changed kind (a rate became a total), not because its words changed. The same anchor frame also decided when the
+second run was asked at all; the fix's review found that side (the cold-read log's RW2), and it is its own lesson
+([insight 027](027-a-guard-familys-trigger-predicate-must-match-the-hazard-creators-domain-not-a-proxy.md), its 2026-12-03 extension).
+
+**The fix (`5fc7b189`).** The second run takes out every marketplace year's conversion together
+(`conversionCounterYears`, `conversionCounterRequest`), and the tile adds up each year's tax and lost discount over the
+years the conversions are made, keeping 2026's share in its own sentence: "So those conversions could cost about
+~$54,900 from 2026 to 2029 … In 2026 alone, the conversion could cost about ~$13,300, tax and lost discount together."
+The seed gate (`src/ui/__tests__/healthSheetSeedGate.test.ts`) pins each seed's four-year words, and the sum against
+the steady future's ledger within 1 %.
+
+Lesson: before shipping a figure that prices something the household itself does, list the years its plan does it and
+check that the figure's run covers every one of them. The household gave the engine four conversions and the figure
+used one, which is D7's "use it" broken inside a single tile. A heading that names a span of years ("in those years",
+"before Medicare") tells the reader the figure is that span's whole price, so a true one-year figure under it reads as
+the plan's total. And when a figure changes kind (a rate becomes a dollar total), re-read the year frame it inherited:
+one year is a fair sample for a rate and the whole answer for a total.
+
+Watch for it wherever a figure prices a choice the plan repeats: a conversion schedule, yearly deposits in the working
+years, a yearly withdrawal.

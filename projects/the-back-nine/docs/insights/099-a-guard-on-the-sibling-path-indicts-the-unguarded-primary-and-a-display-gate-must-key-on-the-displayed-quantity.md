@@ -3,7 +3,7 @@ title: A guard shipped on the sibling path indicts the unguarded primary — and
 date: 2026-07-22
 phase: U16 recommendation surface (ultramode fold)
 modules: [src/ui/recommendationView.ts, src/ui/money.ts]
-tags: [held-out-split, seed-B, inversion, guard-asymmetry, sibling-sweep, display-gate, calm-but-wrong, component-family, aria-disabled, aria-describedby, blocked-apply, state-style, said-once, message-key, message-lifetime, two-input-claim, editsKey, applied-message, action-items-tray, subTenthCollapse, runner-up, no-change, reassurance, false-reassurance, recComposeAlready, inherited-gate, hero-change, stale-disjunct, seed-order]
+tags: [held-out-split, seed-B, inversion, guard-asymmetry, sibling-sweep, display-gate, calm-but-wrong, component-family, aria-disabled, aria-describedby, blocked-apply, state-style, said-once, message-key, message-lifetime, two-input-claim, editsKey, applied-message, action-items-tray, subTenthCollapse, runner-up, no-change, reassurance, false-reassurance, recComposeAlready, inherited-gate, hero-change, stale-disjunct, seed-order, conversion-demotion, conversion-near-tie, tie-break, exact-tie, se-zero, rank-place, operand-by-place, gradeOnFamily, bestNoConversionIndex, noConversionComparator, solver-18, confident-lean, close-call, seed-health, grade]
 ---
 
 ## Problem
@@ -109,3 +109,40 @@ also re-ask whether each old disjunct still earns its place, because the routed 
 one. A near cousin is filed, not fixed (`docs/backlog.md`, Tier 1, *Act 6 milestone 2's review: what a reader can misread,
 left open*): the seed-B inversion route can still say "already" where the winner, crowned on the odds, costs more on
 the goal.
+
+## Extended (2026-12-03): a guard that reads "whoever ranks second" is decided by the tie-break that put them there
+
+The engine had a guard of the same shape. The conversion-near-tie demotion (`gradeOnFamily` in
+`src/engine/validation/gradeCalibration.ts`) exists because the market model flatters a plan that converts to Roth
+exactly when it comes out close to a plan that converts nothing. When a converting winner sits within 10 times the
+noise of that comparison (its standard error) on any of the five fresh sets of futures the grade reads, the grade is
+"A close call", never "A confident lean". The guard protects one claim: converting beats the closest plan that
+converts nothing. But through solver 17 it read one operand, the runner-up, and only when the runner-up converted
+nothing. When the runner-up converted too, the test did not run.
+
+The yearly yield build's U4 crown re-read (solver 17, goal "Leave more behind", b9-3) crowned `health`'s
+`taxable-first:15335` (taxable money first, converting $15,335 a year) at "A confident lean". Second place was an
+exact tie on the odds, 15,034 of 16,000 futures each, between a plan that converts and `proportional:0`, which
+converts nothing. The ranking (`selectCore` in `src/engine/solver/select.ts`) takes the odds first and the goal's
+figure second, so the bequest broke the tie toward the converting plan, it became the runner-up, and the demotion
+never ran. Read against the tied `proportional:0`, the winner's margin was 7.15 to 7.56 times its standard error as
+built, and 4.23 to 6.48 in a rerun with two known gaps in the yield's model corrected: under the 10× width, a close
+call in both. On `health` and `order` the two runs also named different runners-up, and the grade followed them; held
+against one fixed comparator, they agreed on every grade (`grade2x2.json`, the yield plan's U4 crown bullet in
+`docs/plans/features/yearly-yield-build-spec.md`). Which plan the bequest put second decided the grade, not whether
+converting was clearly better.
+
+Fixed at `a32459a4` (solver 18, council `wf_61a00a4d-cc4`, 8/10): where the winner and the runner-up both convert, on
+the odds axis, the same 10× test also runs against the best-ranked scored plan that converts nothing
+(`bestNoConversionIndex` in `select.ts`, read off the shipped ranking, insight 095). It can only demote: the crown, the
+runner-up and the ranking stayed byte-identical, and `health` now reads "A close call". The reviewer found a second
+hole in the same test: when two plans tie on every path, the margin is 0 and so is its standard error, and
+`0 < 10 × 0` is false, so the strongest possible tie read as clear. The comparator's test adds `margin <= 0`
+(`src/engine/validation/__tests__/gradeCalibration.test.ts`, "an EXACT tie with the plan that converts nothing ...
+DEMOTES").
+
+What it adds: (1) "the runner-up" is a place in a ranking, not a plan. Among tied candidates the place is set by the
+tie-break, which reads a different quantity (here the bequest), so a guard that names its operand by place is decided
+by that tie-break on exactly the ties it exists to catch. Name the operand by the property the guard's claim is about
+(here, "converts nothing") and find it in the shipped ranking. (2) A width written as a multiple of the noise shrinks
+to nothing when the noise does, so an exact tie needs its own clause.

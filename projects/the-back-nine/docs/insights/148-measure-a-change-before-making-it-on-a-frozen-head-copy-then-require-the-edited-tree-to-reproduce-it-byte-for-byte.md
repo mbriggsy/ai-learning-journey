@@ -3,7 +3,7 @@ title: "Measure a change BEFORE making it, on a frozen `git archive` HEAD copy t
 date: 2026-10-31
 phase: the pay check's Phase C — U10's seed measurement (b9-6), the whole-file review's fix lanes (b9-9); the A6 byte-identity proof (b9-14)
 modules: [src/ui/devSeeds.ts, src/intake/workingYearQuote.ts]
-tags: [measurement, method, frozen-copy, git-archive, byte-identity, before-after, fix-lanes, parallel-agents, merge-file, junction, pure-refactor, verbatim-copy-in-test, seeded-sweep, engine-identity, live-side, tree-side, mtime, self-check, one-hook-probe, static-predicate, may-move, mid-run-state, predicted-identical, cached-base, tree-record, strip-field, additive-proof, digest, healthReadout, surtax]
+tags: [measurement, method, frozen-copy, git-archive, byte-identity, before-after, fix-lanes, parallel-agents, merge-file, junction, pure-refactor, verbatim-copy-in-test, seeded-sweep, engine-identity, live-side, tree-side, mtime, self-check, one-hook-probe, static-predicate, may-move, mid-run-state, predicted-identical, cached-base, tree-record, strip-field, additive-proof, digest, healthReadout, surtax, cpu-contention, run-alone, probe-record, recorder-digest, re-stamp, per-key-timing, observe-only, shared-recorder, recorder-hash, whole-arm-strip, every-key, timeout, slow-side, taxPaidP50, conversionP50]
 ---
 
 ## Problem
@@ -92,3 +92,68 @@ before it starts, and check the edited files' mtimes against the record's start 
 What they add: where the engine makes state its inputs do not show, measure on the engine's own runs, never by a
 predicate over the inputs. And to prove a change only adds, take the addition out and demand the old bytes; reading the
 list of moved keys cannot tell an addition from a change.
+
+## Extended (2026-12-03, the yearly yield build's U2 and b9-6's Health Care fix unit): a probe or a strip edits the recorder, so it runs alone, its record never stands in as the base, and a strip takes out exactly the new field over every key
+
+**What the recorder stamp guards.** A record's `meta.recorder` stamp is a digest of `scripts/engine-sweep/record.ts`'s
+own text and nothing else (`scripts/engine-sweep/record.ts:321-327`); it never sees the engine. It does two jobs:
+`compare.mjs` refuses two records whose stamps differ (`scripts/engine-sweep/compare.mjs:20`), and `run.mjs` names the
+cached base file by it, `base-<sha7>-<recorder hash>.json` (`scripts/engine-sweep/run.mjs:105`). So an edit to
+`record.ts` forces a fresh base record, and an edit only to `src/engine` leaves the stamp unchanged.
+
+- **U2's probe (b9-1, `ff89aba1`).** U2 (the taxable cost basis follows prices) predicted its identity moves with a
+  two-hook probe. It used a scratch frozen copy of `dea53b6a` with two hooks in `src/engine/taxOverlay.ts` that only
+  read values (one at each year's draw, one at the year's end) and the probe's own bookkeeping added to `record.ts`,
+  driven by the identity recorder. It ran 88 keys in 59.9 min and predicted 10 keys IDENTICAL and 78 that might move.
+  Identity then MOVED 76 of 88, and all 10 stayed IDENTICAL. Two things happened around it.
+  - *Heavy test runs beside the probe tripled the key they overlapped, and the run's total hid it.* While the probe ran
+    in the background, the builder ran the change's tests: the whole engine suite (about 3 minutes), then the files it
+    turned red, a few at a time, then the oracle suites, then typecheck and lint. U2's identity run later recorded the
+    same keys on its tree side with nothing else running, so each key can be compared with itself. `daterepeat` ran
+    while the oracle suites and then typecheck and lint were running. It took 200.8 s, against 60.7 s alone. The three
+    date keys before it ran beside a few test files at most and took 2 to 7% longer (74.9 s against 73.1, 151.5
+    against 145.9, 89.1 against 83.1). The totals showed none of this. The probe's 59.9 min was shorter than U2's quiet
+    base side (68 min), and U2's tree side took 51 min, because the laptop's own swing between runs is bigger than the
+    slowdown.
+  - *The probe's record was nearly made the base, to skip that 68-minute side.* The probe had recorded the same commit
+    the identity run froze, and its hooks only read values, so its record looked like a base record. Its patched
+    `record.ts` carries a different stamp, so the shortcut needed `meta.recorder` rewritten. It was not rewritten:
+    "the hooks only read" is a claim, and the clean base record is what checks it. And because the stamp never sees
+    the engine, a probe with hooks only in `src/engine` would carry the right stamp, and `run.mjs` would take its
+    record as the cached base if it sat under the base's file name. The safe reuse is the 11-29 one above: a tree
+    record of a tree with no hooks, taken with no edit during its run.
+- **b9-6's strip (the Health Care fix unit, `3ec204d1`).** It added two fields to each year of the engine's health
+  readout: `taxPaidP50` and `conversionP50` (`src/shared/model.ts`, filled in `src/engine/simulate.ts`). They are
+  observe-only: the engine reports them and nothing in a run reads them back, so every other byte of every run had to
+  hold. Two easier proofs would have shown less than that.
+  - *The tool's own `--strip=<arm prefix>` drops a whole arm*, and the recorder digests each arm per top-level field.
+    The whole readout, every year and every figure in it, is one arm: `spine.healthReadout`. Stripping it would have
+    hidden a change to any of the readout's other figures (the marketplace premium, the Medicare costs, the incomes the
+    discount is judged on, the share of futures past the line).
+  - *A stripped re-record of a few keys proves those keys.* U4's (the 11-29 section above) ran 3 keys against 76 that
+    moved, and its commit's line still read MOVED 76 of 88 (`b1c27fe4`).
+
+  What b9-6 did: a local edit to `digest` in `record.ts` skipped just those two keys wherever the walk met them.
+  `pnpm engine:identity` copies the tree's recorder over the frozen base's, so both sides ran the edited recorder, as
+  they had to: the edit changed the stamp, so the base was recorded again under a new name (`base-43eeb17-aee8b4da.json`,
+  not the usual `-0ae4ecff`). Over all 88 keys the commit's own line read IDENTICAL 88 of 88 vs `43eeb17`, and the two
+  record files compare byte-equal with `cmp`. The edit was reverted before the commit, so the committed recorder still
+  sees the two fields and the next engine commit's check will catch them if they move.
+
+  The cost is a landmine, from a different run than U2's above: on the Lenovo, b9-6's base side took 26.2 min and its
+  tree side 75.5 min (the commit's "75.5 min a side" is the tree's; the record files' times give the base's 26.2), the
+  date keys 100 to 210 s each against the tool's "about a minute". b9-6's close put it down to the laptop's scheduler,
+  not the code. That cause is unproven; U2's test above is what would settle it: each key's time against the same key's
+  time in a quiet run. The first run sat under a 58-min `timeout`, sized to the tool's "about half an hour" a
+  side, and was killed at 15 of 88 tree keys; the base record was already cached, so the re-run recorded the tree
+  alone. `docs/landmines.md` (the identity tool's bullets) holds the rule: never a `timeout` under about three hours.
+
+What they add: a probe or a strip is an identity side with an edited recorder, so the identity tool's rules apply to
+it. Start a probe first and use its hour for light work: write the red-first tests and run them one file at a time; run
+the whole suites, typecheck and lint after it ends. Judge a slowdown by the same key's time in a quiet run, never by a
+run's total, and never name its cause until that per-key test has been run. A probe's record is never the base, whether
+by a rewritten stamp or by its file name: only an unpatched recorder over an unpatched engine makes a base. To prove a
+field observe-only, take out exactly that field, at the finest grain the digest walks, in the one recorder both sides
+share, over every key; then the commit's identity line is itself the proof, not a sample written beside a MOVED line.
+Revert the strip before committing, or every later check is blind to the field. And a tool's quoted run time is its
+fast side on a good day: size any cap to the slow side, or set none.

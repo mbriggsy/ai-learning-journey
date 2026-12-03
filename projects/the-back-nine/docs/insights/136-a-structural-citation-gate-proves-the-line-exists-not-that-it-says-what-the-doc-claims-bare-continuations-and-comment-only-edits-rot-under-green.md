@@ -3,12 +3,12 @@ title: A structural citation gate proves the cited LINE exists, not that it says
 date: 2026-09-25
 phase: post-Act-4 hardening (the 2026-09-24/25 doc audit)
 modules: [scripts/verify-doc-stats.ts, scripts/reanchor-citations.mjs, docs/**]
-tags: [doc-stats, citations, re-anchor, semantic-vs-structural, gates-that-dont-bite, doc-audit, pure-shift, wrong-before-the-edit, frozen-dated-number, then-marker, history-rewrite, range-diff-at-anchor-commit, bare-token-attribution, quoted-number, tier-reference, register-move, tierrefs, first-file-not-nearest, 60-character-reach, extraction, cross-file, edit-after-run, throwaway-base, temporary-index, skipped-reanchor, re-anchor-every-commit, check-reanchor-moves, attribution-unchecked, dry-run-before-apply, digits-only-diff, stale-lines-after-reanchor, en-dash-range, check-citation-pairs, diff-line-map, git-diff-U0, unmoved-continuations, pair-check-in-step, wrong-at-base, repeated-hand-pass, fix-the-tool, LAST_FILE, nearest-file]
+tags: [doc-stats, citations, re-anchor, semantic-vs-structural, gates-that-dont-bite, doc-audit, pure-shift, wrong-before-the-edit, frozen-dated-number, then-marker, history-rewrite, range-diff-at-anchor-commit, bare-token-attribution, quoted-number, tier-reference, register-move, tierrefs, first-file-not-nearest, 60-character-reach, extraction, cross-file, edit-after-run, throwaway-base, temporary-index, skipped-reanchor, re-anchor-every-commit, check-reanchor-moves, attribution-unchecked, dry-run-before-apply, digits-only-diff, stale-lines-after-reanchor, en-dash-range, check-citation-pairs, diff-line-map, git-diff-U0, unmoved-continuations, pair-check-in-step, wrong-at-base, repeated-hand-pass, fix-the-tool, LAST_FILE, nearest-file, apply-first, edit-output, restore-from-head, as-written, record-drift, verbatim-restore, dated-log, council-log, cold-read-log, CITATION_LOG_SURFACES]
 ---
 
 ## Problem
 
-`pnpm verify:doc-stats` arm 4 was GREEN — "816 line-numbered citations across 33 docs resolve (file exists, line in range, not blank)" — on the morning of the 2026-09-24 doc audit. The audit's stale-content lane, briefed to open every cited line and confirm it CONTAINED the construct the doc named, confirmed roughly forty citations that pointed at the wrong code. `docs/plans/4-recommendation.md:18` cited `taxOverlay.ts:2323/1853` for the federal+state tax total; `:2420` was `totalNetPremiumReal`. The U17 spec (`:420`) and the S5 plan (`:64`) cited `memoryModel.ts` bare `:NNN` continuations for `currentDraftFingerprint` that had drifted six lines since 99637c5f. `TODO.md` cited `devSeeds.ts:1079` (then) for `DEV_SEEDS` (it was inside a docblock; the export was at `:1121`). The register and TODO both cited `e2e/vertical-fit.spec.ts:396-406` (then) as the exclusion that keeps the recommendation surface out of `verify:fit`; those lines were the ORDER + REACH helper, and the exclusion sat at `:704-714`. Two Medicare specs cited `copy.ts:1394` as the held-flat residual; it was `verdictMedicarePriced`, the affirmation. Every one of these resolved to a real, non-blank line.
+`pnpm verify:doc-stats` arm 4 was GREEN — "816 line-numbered citations across 33 docs resolve (file exists, line in range, not blank)" — on the morning of the 2026-09-24 doc audit. The audit's stale-content lane, briefed to open every cited line and confirm it CONTAINED the construct the doc named, confirmed roughly forty citations that pointed at the wrong code. `docs/plans/4-recommendation.md:18` (then) cited then `taxOverlay.ts:1796/1853` for the federal+state tax total; `:1853` (then) was `totalNetPremiumReal`. The U17 spec (then `:418`) and the S5 plan (then `:64`) cited `memoryModel.ts` bare `:NNN` continuations for `currentDraftFingerprint` that had drifted six lines since 99637c5f. `TODO.md` cited `devSeeds.ts:1079` (then) for `DEV_SEEDS` (it was inside a docblock; the export was at `:1121` (then)). The register and TODO both cited `e2e/vertical-fit.spec.ts:396-406` (then) as the exclusion that keeps the recommendation surface out of `verify:fit`; those lines were the ORDER + REACH helper, and the exclusion sat at `:704-714` (then). Two Medicare specs cited `copy.ts:1178` (then) as the held-flat residual; it was `verdictMedicarePriced`, the affirmation. Every one of these resolved to a real, non-blank line.
 
 **Restored, 2026-10-16:** the five line numbers the re-anchor tool moved in the paragraph above are back to what they read on 2026-09-24 (what that morning's docs cited, and where the code then sat), as written at `f74f6ee6`. `pnpm doc:reanchor` scans every tracked `.md`, this insight included, and moved them as live pointers (`e04823a4`, `1c97f55d`, `4c6b3e4f`, `2a0f6d80`, `252b88da`, `c1ada867`, `1a737499`); the `copy.ts` one was twice restored by hand to `c1ada867`'s moved 1186 instead. They are a record: after any re-anchor run, restore them to this text, never re-point them.
 
@@ -182,3 +182,44 @@ What it adds: run the pair check in the same step as every re-anchor, never at t
 is paid session after session, the fix is the tool's rule, not another pass: attribute a bare continuation to the
 nearest preceding file name on its line, with no 60-character limit. That change to `scripts/reanchor-citations.mjs`
 (`LAST_FILE`) is still open; its prescription is the landmine's.
+
+## Extended (2026-12-03): a pure-shift check passes every record the apply moved, and a restore from HEAD puts back the last slip, not the record
+
+The yield build's U2 (`ff89aba1`) ran `pnpm doc:reanchor HEAD --apply` before its dry run, skipping the step the
+re-anchor procedure in `docs/landmines.md` (*Citations and the doc gates*) puts first. The session rebuilt the dry run
+from the commit's own diff (one WOULD line per changed citation, on each doc line whose only change was its digits) and
+ran `scripts/check-reanchor-moves.mjs` on it: 180 of 186 moves were pure shifts, and the other 6 were ranges the
+commit's own edits had grown, their starts matching. It then restored three quoted numbers by hand. A re-check for this
+extension (the commit's diff through the same content check, and the tool replayed on a rebuild of the pre-apply tree
+in a scratch clone) found what that count hid.
+
+- **The check reads a moved record as a pure shift, because that is all a moved record is.** The commit kept 13 more
+  moves inside records: 6 quoted examples in `docs/landmines.md` and 7 citations in the dated `docs/council-log.md`
+  (6) and `docs/caddie/cold-read-log.md` (1). The procedure names 11 of the 13: it says to refuse the landmine quotes,
+  its own quote among them, and to restore the council log. All 13 passed as pure shifts. A quoted number shifted
+  with the code it once named still lands on that code, so the checker's question ("did the number follow its code?")
+  comes out yes. A record needs a different question ("should this number move at all?"), and only the line it sits
+  on answers that.
+- **"Restore from HEAD" puts back the last slip, not the record.** The commit's three restores matched its parent
+  exactly, and all three parents already held moved numbers. This insight's Problem record then read `taxOverlay.ts`
+  2130/1853 (written 1796/1853 at `f74f6ee6`, put back to that on 2026-10-16 at `666a5951`, then moved by 14 commits).
+  The landmine's record of the half-moved en-dash range then read 2961–2947 (written 2940–2926 at `366e8c06`). A plan's
+  quote of a council's register citation (`typed-below-survivor-path-build-spec.md`) then read 1778 (written 1757 at
+  `22ac78dd`). The commits after it moved all three again: by `543bd645` they read 2323/1853, 2969–2955 and 1854
+  (then). The b9-11 landmine's quoted dry run, `solverCodeVersion.ts` 154 → 171 when it was written (`577b0a04`), read
+  154 → 225 (then) after six applies, `ff89aba1` one of them. This insight's own Problem paragraph said, until this
+  extension restored it to its `f74f6ee6` text and froze it, that the plan cited 2323/1853 and that 2420 was
+  `totalNetPremiumReal`, two numbers that no longer belonged to the same story.
+- **The apply prints the list the check needs.** `--apply` prints every move as an `EDIT` line in exactly the dry
+  run's `WOULD` shape (one `console.log` in `scripts/reanchor-citations.mjs` writes both). Saved to a file, with `EDIT`
+  changed to `WOULD`, it is the checker's input. The rebuild from the diff is needed only when that output is lost.
+  b9-2's U10 and this unit each wrote that rebuild as a scratch script, and neither is in the repo.
+
+**What it adds.** A clean move count says the moved numbers still point at their code. It says nothing about which
+numbers were history. Before trusting the count, sort the moves by the line each sits on: a dated log, a quote of a
+past run, a record marked "then". Restore a record from the commit that wrote it (the oldest commit `git log -G` finds
+for that line), never from HEAD, which is what the procedure's "restore … from HEAD" does today. Save every apply's
+output to a file. The fix that ends the hand pass is the tool's, and the register already prescribes it (the
+*`pnpm doc:reanchor` never moves a file's citations of ITSELF…* entry, its 2026-10-16 bullet: the scan skips
+`docs/insights/**` and the logs `verify:doc-stats` already skips, its `CITATION_LOG_SURFACES`). Until it lands, write
+each quoted number in a live doc frozen, with "then" before it or "(then)" after it, the tool's own freeze rule.

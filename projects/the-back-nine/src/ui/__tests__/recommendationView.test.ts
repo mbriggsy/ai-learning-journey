@@ -360,9 +360,10 @@ describe('recommendationView — the committed beat (Q1 delta-as-hero + source-b
   it('solver 18: the conversion demotion with the shown pair clear of every band OUTRANKS the named-driver hinge; otherwise the driver’s hinge stands', () => {
     const clear = (margin: number) => ({ margin, se: 0.001, band: 0.00196, beyondBand: true, paths: 16000 })
     const demoted: GradeResult = { grade: 'coin-flip', memberMargins: [clear(0.006), clear(0.0058)], demotionFired: true, subTenthCollapse: false }
+    const twinComparator = { id: 'conventional:taxable-first:0', policy: 'taxable-first', isPlanToday: false, ranksAboveToday: true, winnerTwin: 'is-comparator' } as const
     for (const namedDriver of ['sampling-noise-near-tie', 'aca-enhanced-subsidies', 'brand-new-probe']) {
-      const v = asRec(recommendationView(committed(leaveMoreRec({ grade: demoted, namedDriver })), { spineConfidence: spine }))
-      expect(v.grade.hingeNote, namedDriver).toBe(copy.recGradeNoteHingeNoConversion)
+      const v = asRec(recommendationView(committed(leaveMoreRec({ grade: demoted, namedDriver, noConversionComparator: twinComparator })), { spineConfidence: spine }))
+      expect(v.grade.hingeNote, namedDriver).toBe(copy.recGradeNoteHingeNoConversionTwin)
     }
     // The demotion fired, but a pair member sits inside its band: the pair itself is the close call, so the driver speaks.
     const insideBand: GradeResult = { ...demoted, memberMargins: [clear(0.006), { margin: 0.001, se: 0.001, band: 0.00196, beyondBand: false, paths: 16000 }] }
@@ -374,6 +375,52 @@ describe('recommendationView — the committed beat (Q1 delta-as-hero + source-b
     expect(notDemoted.grade.hingeNote).toBe(copy.recGradeNoteHingeAca)
     // A confident lean carries no hinge at all.
     expect(asRec(recommendationView(committed(leaveMoreRec({ grade: grade('just-do-it') })), { spineConfidence: spine })).grade.hingeNote).toBeUndefined()
+  })
+
+  it('the conversion demotion’s hinge names the plan it read, one line per branch (council wf_be96737b-9a7); the generic hinge where none can be named', () => {
+    const clear = (margin: number) => ({ margin, se: 0.001, band: 0.00196, beyondBand: true, paths: 16000 })
+    const demoted: GradeResult = { grade: 'coin-flip', memberMargins: [clear(0.006), clear(0.0058)], demotionFired: true, subTenthCollapse: false }
+    // The fixture's runner-up id is 'bracket-fill' (its order "Low-tax room first"); the winner's order is taxable-first
+    // ("Brokerage first"), the second slot parameter.
+    const hinge = (c: SolveRecommendation['noConversionComparator'], over: Partial<SolveRecommendation> = {}) =>
+      asRec(recommendationView(committed(leaveMoreRec({ grade: demoted, namedDriver: 'aca-enhanced-subsidies', ...(c !== undefined ? { noConversionComparator: c } : {}), ...over })), { spineConfidence: spine })).grade.hingeNote
+    const W = copy.leverPolicyTaxableFirst
+    const other = { id: 'grid:proportional:0', policy: 'proportional', isPlanToday: false, ranksAboveToday: true } as const
+    const runnerUp = { id: 'bracket-fill', policy: 'bracket-fill', isPlanToday: false, ranksAboveToday: true } as const
+    // health / healthnc: another order, the winner's own order at 0 scored below it — the pair sentence with its rank.
+    expect(hinge({ ...other, winnerTwin: 'ranked-below' })).toBe(slots.recGradeNoteHingeNoConversionOtherOrderRanked(copy.leverPolicyProportional, W))
+    expect(hinge({ ...other, winnerTwin: 'ranked-below' })).toContain('“A little from each”')
+    expect(hinge({ ...other, winnerTwin: 'ranked-below' })).toContain('Keeping “Brokerage first” but dropping its conversion is a different plan, and it ranked below the “A little from each” plan.')
+    // Another order with the winner's twin not in the scored ranking: the pair sentence, no rank clause.
+    expect(hinge({ ...other, winnerTwin: 'unscored' })).toBe(slots.recGradeNoteHingeNoConversionOtherOrderUnscored(copy.leverPolicyProportional, W))
+    // The comparator is the winner's twin (solver 18's comparator, not the runner-up).
+    expect(hinge({ id: 'conventional:taxable-first:0', policy: 'taxable-first', isPlanToday: false, ranksAboveToday: true, winnerTwin: 'is-comparator' })).toBe(copy.recGradeNoteHingeNoConversionTwin)
+    // order: the runner-up converts nothing, in the winner's own order.
+    expect(hinge({ ...runnerUp, winnerTwin: 'is-comparator' })).toBe(copy.recGradeNoteHingeNoConversionRunnerUp)
+    // The runner-up converts nothing in another order: named by its order, with the pair sentence (ranked or not).
+    expect(hinge({ ...runnerUp, winnerTwin: 'ranked-below' })).toBe(slots.recGradeNoteHingeNoConversionRunnerUpOtherOrderRanked(copy.leverPolicyBracketFill, W))
+    expect(hinge({ ...runnerUp, winnerTwin: 'unscored' })).toBe(slots.recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored(copy.leverPolicyBracketFill, W))
+    // The plan today (or its twin): its own line, whichever role and twin reading it carries (it never ranks above itself).
+    for (const winnerTwin of ['is-comparator', 'ranked-below', 'unscored'] as const) {
+      expect(hinge({ id: 'baseline:proportional:0', policy: 'proportional', isPlanToday: true, ranksAboveToday: false, winnerTwin })).toBe(copy.recGradeNoteHingeNoConversionPlanToday)
+      expect(hinge({ ...runnerUp, isPlanToday: true, ranksAboveToday: false, winnerTwin })).toBe(copy.recGradeNoteHingeNoConversionPlanToday)
+    }
+    // The fallback: no field (a payload from before it), or a plan read that ranks below the plan today.
+    expect(hinge(undefined)).toBe(copy.recGradeNoteHingeGeneric)
+    for (const winnerTwin of ['is-comparator', 'ranked-below', 'unscored'] as const) {
+      expect(hinge({ ...other, ranksAboveToday: false, winnerTwin }), winnerTwin).toBe(copy.recGradeNoteHingeGeneric)
+    }
+    // Review F2: the recommended plan IS the plan today (a household that converts today, told to keep it). Every other
+    // plan ranks below it, so `ranksAboveToday` is false by construction; the branch is chosen as usual, never the generic.
+    const winnerIsToday = { noActionBaseline: { ...leaveMoreRec().winner } }
+    expect(hinge({ ...other, ranksAboveToday: false, winnerTwin: 'ranked-below' }, winnerIsToday)).toBe(slots.recGradeNoteHingeNoConversionOtherOrderRanked(copy.leverPolicyProportional, W))
+    expect(hinge({ ...runnerUp, ranksAboveToday: false, winnerTwin: 'is-comparator' }, winnerIsToday)).toBe(copy.recGradeNoteHingeNoConversionRunnerUp)
+    // The no-change flag alone carries the same reading.
+    expect(hinge({ ...other, ranksAboveToday: false, winnerTwin: 'unscored' }, { noChange: true })).toBe(slots.recGradeNoteHingeNoConversionOtherOrderUnscored(copy.leverPolicyProportional, W))
+    // The field never speaks without the demotion: a pair inside the noise keeps the named driver's hinge.
+    const insideBand: GradeResult = { ...demoted, memberMargins: [clear(0.006), { margin: 0.001, se: 0.001, band: 0.00196, beyondBand: false, paths: 16000 }] }
+    const v = asRec(recommendationView(committed(leaveMoreRec({ grade: insideBand, namedDriver: 'aca-enhanced-subsidies', noConversionComparator: { ...other, winnerTwin: 'ranked-below' } })), { spineConfidence: spine }))
+    expect(v.grade.hingeNote).toBe(copy.recGradeNoteHingeAca)
   })
 
   it('the grade could not be computed ⇒ no word, a calm ungraded caveat, the delta still shows', () => {

@@ -210,5 +210,14 @@
  * solver-17 record would re-present a grade this build no longer gives (the when-in-doubt clause). Grade logic only:
  * no pricer moved, so `ENGINE_PRICING_LEDGER` appends no row (pricingVersion.test pins the split). The stamp is global,
  * so every record re-stales (no real save exists).
+ *
+ * NO BUMP (2026-12-03) — the payload names the plan that converts nothing the demotion read
+ * (`SolveRecommendation.noConversionComparator`, council wf_be96737b-9a7), so the grade's hinge line can say which plan
+ * (on `health` a different order from the winner, not the winner minus its conversion). It is ADD-ONLY and read-only: the
+ * grade stage reports which plan it read (`GradeSolveOutcome.noConversionRead`) with the same calls, the same family and
+ * the same decision, and `noConversionComparatorFor` reads ranks off the shipped `rankedIndices`, so no figure, rank,
+ * crown, runner-up or grade moves. It is NEVER SAVED: the saved record is an explicit projection of named payload fields
+ * (`savedRecommendationMint.ts`), so a solver-18 record re-presents exactly what this build gives. The stamp guards a
+ * ranking a saved record could re-present stale; nothing here can make one stale.
  */
 export const SOLVER_CODE_VERSION = 18

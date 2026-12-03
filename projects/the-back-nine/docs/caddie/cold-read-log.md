@@ -51,7 +51,7 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 
 **prediction:** he reads "A close call", asks "close how, and which plan?", and would take the old line's "converts nothing" as "drop the Roth chip"; the council's cause clause ("Our projections can overstate what converting gains…") is the words he is likeliest to rewrite.
 
-**disposition:** HARD-FLAG — HELD FOR THE ORACLE. The oracle has measured H1; the card clears when council `wf_be96737b-9a7`'s unit lands and its own Caddie re-read of `health` reads clean.
+**disposition:** PILOT-CLEARED (2026-12-03, after the unit). The oracle measured H1; council `wf_be96737b-9a7`'s unit landed (the hinge names the plan it read and the order not to confuse it with); the re-read (`temp/caddie/b9-4-hinge-reread2`: a cold first look, a copy-law finder, a hunter, fresh Opus xhigh) read H1 as blocked (the cold look: "I would not keep 'Brokerage first' and just skip converting, because the last sentence says that version 'ranked below'"); all three found "that one" ambiguous, so it now names the plan ("ranked below the “A little from each” plan"). Its leftovers (the cause clause's missing reason, the shared "A little from each" label, the grade word's scope, the pair sentence's missing size) are filed in the register's Tier 3 Caddie-leftovers entry, (f)–(h); the Winner card's bottom at 719.3 of 731 at his window.
 
 **evidence:** `temp/caddie/b9-4-health-solve18/solve-health` (both viewports; the seats' reports were scratch, their findings are above). Corpus current (no read since E20). The Winner card's bottom at 699 of 731 at his window on Windows.
 

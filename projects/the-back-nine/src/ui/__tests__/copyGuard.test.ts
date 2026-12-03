@@ -1524,6 +1524,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     taxStratOthers: slots.taxStratOthers(59),
     taxStratOthersAbove: [slots.taxStratOthersAbove(1, 0), slots.taxStratOthersAbove(3, 56)].join(' '),
     recRunnerUpAheadHere: [slots.recRunnerUpAheadHere(true), slots.recRunnerUpAheadHere(false)].join(' '),
+    recGradeNoteHingeNoConversionOtherOrderRanked: slots.recGradeNoteHingeNoConversionOtherOrderRanked(copy.leverPolicyProportional, copy.leverPolicyTaxableFirst),
+    recGradeNoteHingeNoConversionOtherOrderUnscored: slots.recGradeNoteHingeNoConversionOtherOrderUnscored(copy.leverPolicyBracketFill, copy.leverPolicyPreTaxFirst),
+    recGradeNoteHingeNoConversionRunnerUpOtherOrderRanked: slots.recGradeNoteHingeNoConversionRunnerUpOtherOrderRanked(copy.leverPolicyPreTaxFirst, copy.leverPolicyProportional),
+    recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored: slots.recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored(copy.leverPolicyTaxableFirst, copy.leverPolicyCustom),
     taxStratRothRowOwn: slots.taxStratRothRowOwn('12,000'),
     taxStratRanOut: [slots.taxStratRanOut(2051, null, false, true), slots.taxStratRanOut(null, 2049, true, false), slots.taxStratRanOut(2050, 2050, false, true), slots.taxStratRanOut(2046, 2041, false, true)].join(' '),
     taxStratDetailsRanOut: slots.taxStratDetailsRanOut(2051, false),
@@ -2788,14 +2792,40 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     }
   })
 
-  it('solver 18’s conversion-demotion hinge: control-scoped, every gate clean (survival claims included), and it names no direction', () => {
-    const k = 'recGradeNoteHingeNoConversion'
-    const s = copy[k]
-    expect(isControlKey(k), 'a plan-moving grade note wears its modal (the recGradeNote prefix)').toBe(true)
-    expect(lintCopy(s, [...controlGates, 'survival-claim', 'catastrophe', 'free-numeral']), s).toEqual([])
-    expect(SURVIVAL_CLAIMS.some((re) => re.test(s)), s).toBe(false)
-    // The demotion guards a shape residual, never a measured loss or gain: no side is named as ahead or behind.
-    expect(s).not.toMatch(/\b(ahead|behind|better|worse|more|less|beats?|wins?|won|loses?|lost|safer|riskier)\b/i)
+  it('the conversion-demotion hinge, every branch (council wf_be96737b-9a7): control-scoped, every gate clean (survival claims included), no direction, tie, figure or "here"', () => {
+    const order = copy.leverPolicyProportional
+    const winnerOrder = copy.leverPolicyTaxableFirst
+    const lines: ReadonlyArray<readonly [string, string]> = [
+      ['recGradeNoteHingeNoConversionPlanToday', copy.recGradeNoteHingeNoConversionPlanToday],
+      ['recGradeNoteHingeNoConversionTwin', copy.recGradeNoteHingeNoConversionTwin],
+      ['recGradeNoteHingeNoConversionRunnerUp', copy.recGradeNoteHingeNoConversionRunnerUp],
+      ['recGradeNoteHingeNoConversionOtherOrderRanked', slots.recGradeNoteHingeNoConversionOtherOrderRanked(order, winnerOrder)],
+      ['recGradeNoteHingeNoConversionOtherOrderUnscored', slots.recGradeNoteHingeNoConversionOtherOrderUnscored(order, winnerOrder)],
+      ['recGradeNoteHingeNoConversionRunnerUpOtherOrderRanked', slots.recGradeNoteHingeNoConversionRunnerUpOtherOrderRanked(order, winnerOrder)],
+      ['recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored', slots.recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored(order, winnerOrder)],
+    ]
+    for (const [k, s] of lines) {
+      expect(isControlKey(k), `${k}: a plan-moving grade note wears its modal (the recGradeNote prefix)`).toBe(true)
+      expect(lintCopy(s, [...controlGates, 'survival-claim', 'catastrophe', 'free-numeral']), s).toEqual([])
+      expect(SURVIVAL_CLAIMS.some((re) => re.test(s)), s).toBe(false)
+      // The comparison the demotion read (the recommended plan against the plan that converts nothing) is named by its
+      // CAUSE, never by a side: the demotion fires on a shape residual that can flatter converting, so no line says the
+      // recommended plan or the plan read is ahead, behind, better or worse (these regexes), and none quotes a dollar
+      // figure (that gap is ungraded and leans toward conversion). The one rank a line may state is the second
+      // sentence's "it ranked below the “<order>” plan / the runner-up" (named since the 2026-12-03 re-read, where "that one" read three ways): the recommended order with no conversion against the plan
+      // read, a fact off the shipped ranking, never against the plan today. Council wf_61a00a4d-cc4 struck "too close to call" (the pair sat 5.8 to
+      // 6.7 SE apart), and wf_be96737b-9a7 bans an odds tie and "here" (the old line's "close to this one here").
+      expect(s).not.toMatch(/\b(ahead|behind|better|worse|more|less|beats?|wins?|won|loses?|lost|safer|riskier)\b/i)
+      expect(s).not.toMatch(/too close to call|\$|\d|\bhere\b|\btie\b|same odds/i)
+      expect(s, 'the plan read is never ranked against the plan today').not.toMatch(/ranked[^.]*plan today|plan today[^.]*ranked/i)
+    }
+    // The slots' parameters are the two orders' labels, quoted, never a re-typed per-seed phrase; a rank clause names its
+    // comparand (review F1: "it ranked lower" named none, so a reader filled in "your plan today").
+    for (const [k, s] of lines.slice(3)) {
+      expect(s, k).toContain(`“${order}”`)
+      expect(s, k).toContain(`Keeping “${winnerOrder}” but dropping its conversion is a different plan`)
+      if (/ranked/.test(s)) expect(s, k).toMatch(/ranked below (the “[^”]+” plan|the runner-up)\.$/)
+    }
   })
 
   it('every control readout passes the ban-gates AND wears a hedge (require-hedge — sweeps when U10-6 lands)', () => {

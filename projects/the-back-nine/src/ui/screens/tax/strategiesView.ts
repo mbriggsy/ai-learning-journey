@@ -37,6 +37,7 @@
 import { solverAssumedHeirBracket } from '@engine/constants'
 import { ordinaryBracketsMFJ } from '@engine/constants/tax'
 import type { SolveArm, SolveRecommendation } from '@engine/solver/solve'
+import { isBaselinePlan as isPlanTodayId } from '@engine/solver/planToday'
 import { isDateRoute, pricedStateForRun, spineInheritedHeld, spineMedicarePriced } from '@intake/intakeMap'
 import { isInheritedAccount } from '@intake/inheritedIra'
 import { rawDisplayed, type MemoryModelSnapshot } from '@store/memoryModel'
@@ -262,18 +263,18 @@ export function armLevers(arm: SolveArm, isBaseline: boolean): readonly string[]
  *  shows no list.
  *
  *  THE BASELINE'S TWIN. For a household with no conversion on a searched order, the roster holds its plan twice: the
- *  injected baseline (`baseline:<policy>:0`) and the grid's (or conventional) conversion-0 point for the same order
- *  (`sameDecumulationPlan`'s note in `candidates.ts`). They score identically and the stable sort puts the twin just
- *  before the baseline, so a twin is never counted as "another strategy ranked above your plan today", and a twin
- *  runner-up is the one "Your plan today, the runner-up" row. The id (`solverCandidateId`: `<arm>:<policy>:<amount>`)
- *  carries all a twin needs: the same policy and amount 0 on a baseline with no conversion. */
+ *  injected baseline and the grid's (or conventional) conversion-0 point for the same order. They score identically and
+ *  the stable sort puts the twin just before the baseline, so a twin is never counted as "another strategy ranked above
+ *  your plan today", and a twin runner-up is the one "Your plan today, the runner-up" row. The test is the solve's own
+ *  (`@engine/solver/planToday` `isBaselinePlan`, the one home the no-conversion comparator's `isPlanToday` reads too). */
 export function rankedList(payload: SolveRecommendation, healthcarePriced: boolean): StrategiesList {
   const baseline = payload.noActionBaseline
   // A near-tie: a coin-flip grade whose named driver is the sampling-noise sentinel AND whose shown pair is inside the
   // noise on some B-family member (`memberMargins` is the winner over the runner-up; a member not beyond its band). Keyed
   // on the pair the rows show (insight 099): a coin-flip from the conversion demotion alone, every member of the pair
   // beyond its band (a pair once tagged here read 5.8 to 6.7 SE apart, council wf_61a00a4d-cc4), is a close call against
-  // a plan that converts nothing, not a pair "too close to call apart"; the grade's hinge line says that one. On the survival
+  // a plan that converts nothing, not a pair "too close to call apart"; the grade's hinge line says that one, naming the
+  // plan it read and the cause, never a tie or a direction (`hingeNote`, council wf_be96737b-9a7). On the survival
   // grade axis (a plan that is not over-funded) the call is on the odds, not on the dollar figures beside it, so it says so.
   const nearTie =
     payload.grade?.grade === 'coin-flip' &&
@@ -281,13 +282,7 @@ export function rankedList(payload: SolveRecommendation, healthcarePriced: boole
     payload.grade.memberMargins.some((m) => !m.beyondBand)
   const nearTieWords = payload.gradeStatistic === 'survival' ? copy.taxStratRowNearTieOdds : copy.taxStratRowNearTie
   // The baseline's twin (the docstring above): only a baseline with no conversion on a searched order has one.
-  const twinPossible = baseline.conversion === null && baseline.policy !== 'custom'
-  const isBaselinePlan = (id: string): boolean => {
-    if (id === baseline.id) return true
-    if (!twinPossible) return false
-    const [arm, policy, amount, ...rest] = id.split(':')
-    return rest.length === 0 && arm !== 'baseline' && policy === baseline.policy && amount !== undefined && amount !== '' && Number(amount) === 0
-  }
+  const isBaselinePlan = (id: string): boolean => isPlanTodayId(id, baseline)
   const runnerUpIsBaseline = payload.runnerUp !== undefined && isBaselinePlan(payload.runnerUp.id)
   const runnerUp = payload.runnerUp !== undefined && !runnerUpIsBaseline && payload.runnerUp.id !== payload.winner.id ? payload.runnerUp : undefined
   const arms: { readonly role: StrategyRow['role']; readonly arm: SolveArm; readonly name: string }[] = [

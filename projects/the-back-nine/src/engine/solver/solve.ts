@@ -66,7 +66,8 @@ import {
 } from './objective'
 import { searchSteps, type CandidateEvaluation, type SolverSearchResult } from './search'
 import { bestNoConversionIndex, selectRecommendation } from './select'
-import { solverCandidateId, type AnchoredRail, type CandidateStrategy } from './candidates'
+import { sameDecumulationPlan, solverCandidateId, type AnchoredRail, type CandidateStrategy } from './candidates'
+import { isBaselinePlan, type PlanTodayAnchor } from './planToday'
 import { SOLVER_CODE_VERSION } from './solverCodeVersion'
 import { abortRequested, solveAborted, type ShouldAbort, type SolveAborted } from './cancel'
 
@@ -180,6 +181,36 @@ export interface SolveWithheld {
   readonly solverCodeVersion: number
 }
 
+/**
+ * The plan that converts nothing which the conversion-near-tie demotion READ (council wf_be96737b-9a7, 2026-12-03): the
+ * runner-up when the winner converts and the runner-up does not, or (solver 18) the best-ranked scored plan that converts
+ * nothing where both convert on the survival axis. It names, for the grade's hinge line, WHICH plan "converts nothing"
+ * means: on `health` that plan is `proportional:0`, a different order from the winner, while the reader's natural reading
+ * ("this plan minus its conversion") is the winner's own order at 0, which measures worse than the plan today.
+ *
+ * Every rank is READ off the shipped ranking (`select.ts`'s `rankedIndices`, the order `rankedIds` carries; insight 095),
+ * never re-derived. Add-only and NEVER SAVED: the saved record is an explicit projection of named payload fields
+ * (`savedRecommendationMint.ts`), so no persisted shape can carry it, and it moves no figure, rank or grade (no
+ * `SOLVER_CODE_VERSION` bump; the 2026-12-03 note in `solverCodeVersion.ts`).
+ */
+export interface NoConversionComparator {
+  /** The comparator's candidate id (`solverCandidateId`). */
+  readonly id: string
+  /** Its withdrawal order — the hinge line names it by `WINNER_STRATEGY_KEY`'s words. */
+  readonly policy: DrawdownPolicy
+  /** It is the household's plan today, or that plan's twin (`planToday.isBaselinePlan`, the one test the Tax Strategies
+   *  list reads too). */
+  readonly isPlanToday: boolean
+  /** It ranks strictly above the plan today (above the best-ranked id that IS the plan today, its twin included). Always
+   *  `false` when `isPlanToday` (a plan never ranks above itself). */
+  readonly ranksAboveToday: boolean
+  /** The winner's own order with no conversion (the winner's twin; `sameDecumulationPlan` against the winner at
+   *  conversion 0, whatever its id arm: `conventional:`, `grid:` or `baseline:`): `'is-comparator'` when the comparator IS
+   *  that plan; `'ranked-below'` when it is scored on seed-set A and ranks below the comparator; `'unscored'` when no
+   *  candidate in the scored ranking is that plan (not in the roster, or infeasible on seed-set A). */
+  readonly winnerTwin: 'is-comparator' | 'ranked-below' | 'unscored'
+}
+
 export interface SolveRecommendation {
   readonly kind: 'recommended'
   readonly goal: OracleGoal
@@ -238,6 +269,11 @@ export interface SolveRecommendation {
    *  the run carries the default bytes; corrected 2026-08-20 — this line said the empty case was
    *  "the common case today" while the note rendered on every real commit). Engine-pure, additive. */
   readonly disclosedDirectional: readonly string[]
+  /** The plan that converts nothing the grade's conversion demotion read ({@link NoConversionComparator}). PRESENT ONLY
+   *  when the grade read one: a converting winner over a runner-up that converts nothing, or solver 18's comparator
+   *  read on every B-family member. Absent with no grade, on a dollar axis (no comparator applies), where the runner-up
+   *  converts and no comparator was read, and where the comparator could not be read on some member. Never saved. */
+  readonly noConversionComparator?: NoConversionComparator
   readonly solverCodeVersion: number
 }
 
@@ -340,7 +376,13 @@ export interface GradeSolveOpts {
    *  Infeasible on a member, it withholds only a pair grade that reads just-do-it (see the steps' doc). */
   readonly noConversionComparator?: CandidateStrategy
 }
-export type GradeSolveOutcome = { readonly grade: GradeResult } | { readonly unavailable: string }
+/** `noConversionRead` (council wf_be96737b-9a7) names the plan that converts nothing the grade READ, present only when it
+ *  read one: `'runner-up'` (a converting winner over a runner-up that converts nothing — the demotion's first operand) or
+ *  `'comparator'` (solver 18's, read on every member). Absent where the grade read neither, including a comparator that
+ *  could not be read on some member under a pair already reading coin-flip. */
+export type GradeSolveOutcome =
+  | { readonly grade: GradeResult; readonly noConversionRead?: 'runner-up' | 'comparator' }
+  | { readonly unavailable: string }
 
 export function gradeSolveRecommendation(opts: GradeSolveOpts): GradeSolveOutcome {
   return runEvalSync(gradeSolveRecommendationSteps(opts))
@@ -413,7 +455,12 @@ export function* gradeSolveRecommendationSteps(opts: GradeSolveOpts): EvalSteps<
       if (pairOnly.grade === 'coin-flip') return { grade: pairOnly }
       return { unavailable: 'the closest plan that converts nothing is infeasible on a B-family member — the grade cannot be read against it' }
     }
-    return { grade: gradeWith(comparator !== undefined) }
+    // What the grade read as its plan that converts nothing: the runner-up when the winner converts and it does not (the
+    // demotion's first operand), else the comparator. On a dollar axis that pair never reaches here from `solve()` (the
+    // selection withholds it, `select.ts`'s demotion-axis refusal); a direct call throws inside `gradeWith`, fail-closed.
+    const noConversionRead =
+      winner.conversion !== null && runnerUp.conversion === null ? ('runner-up' as const) : comparator !== undefined ? ('comparator' as const) : undefined
+    return { grade: gradeWith(comparator !== undefined), ...(noConversionRead !== undefined ? { noConversionRead } : {}) }
   } catch (e) {
     // NARROW: only the typed floor refusal (a base below the calibrated 16,000-path floor, or a
     // non-full B-family) demotes to a NAMED unavailable (the grade path stays total — insight 092).
@@ -450,6 +497,58 @@ export function deltaSkewFor(
     return undefined
   }
   return skewOf(pairedDecisionDiffs(winner, baseline, goal, heirBracket))
+}
+
+/**
+ * Describe the plan that converts nothing which the grade read ({@link NoConversionComparator}) — PURE, every rank read off
+ * the shipped `rankedIndices` (insight 095). `comparatorIndex` is the enumeration index the grade read (the runner-up's,
+ * or `bestNoConversionIndex`'s); `baseline` is the DISPLAYED plan today (`noActionBaseline`'s id + plan).
+ */
+export function noConversionComparatorFor(opts: {
+  readonly evaluations: readonly Pick<CandidateEvaluation, 'id' | 'candidate' | 'a'>[]
+  readonly rankedIndices: readonly number[]
+  readonly winnerIndex: number
+  readonly comparatorIndex: number
+  readonly baseline: PlanTodayAnchor
+}): NoConversionComparator {
+  const { evaluations, rankedIndices, winnerIndex, comparatorIndex, baseline } = opts
+  const comparator = evaluations[comparatorIndex]
+  const winner = evaluations[winnerIndex]
+  if (comparator === undefined || winner === undefined) {
+    throw new Error('[solve] noConversionComparatorFor: the comparator or the winner index is outside the evaluations')
+  }
+  if (comparator.candidate.conversion !== null) {
+    throw new Error(`[solve] noConversionComparatorFor: ${comparator.id} converts — the demotion reads a plan that converts nothing`)
+  }
+  const rankOf = (index: number): number => rankedIndices.indexOf(index)
+  const comparatorRank = rankOf(comparatorIndex)
+  if (comparatorRank < 0) throw new Error(`[solve] noConversionComparatorFor: ${comparator.id} is not in the shipped ranking`)
+
+  const isPlanToday = isBaselinePlan(comparator.id, baseline)
+  // The plan today's best rank: its own id or its twin, whichever the stable sort put first.
+  const todayRank = rankedIndices.findIndex((i) => evaluations[i] !== undefined && isBaselinePlan(evaluations[i]!.id, baseline))
+  const ranksAboveToday = !isPlanToday && todayRank >= 0 && comparatorRank < todayRank
+
+  // The winner's twin: its own order (and custom order) at conversion 0, any id arm.
+  const twinOfWinner: CandidateStrategy = { ...winner.candidate, conversion: null }
+  const isWinnerTwin = (c: CandidateStrategy): boolean => sameDecumulationPlan(c, twinOfWinner)
+  let winnerTwin: NoConversionComparator['winnerTwin']
+  if (isWinnerTwin(comparator.candidate)) {
+    winnerTwin = 'is-comparator'
+  } else {
+    const twinRank = rankedIndices.findIndex((i) => {
+      const e = evaluations[i]
+      return e !== undefined && e.a.kind === 'scored' && isWinnerTwin(e.candidate)
+    })
+    if (twinRank < 0) winnerTwin = 'unscored'
+    else if (twinRank > comparatorRank) winnerTwin = 'ranked-below'
+    else {
+      // Unreachable: the comparator is the runner-up (only the converting winner ranks above it) or the best-ranked scored
+      // plan that converts nothing other than a converting winner and runner-up, so a scored twin cannot rank above it.
+      throw new Error(`[solve] noConversionComparatorFor: the winner's twin ranks above the comparator ${comparator.id} — not the plan the grade read`)
+    }
+  }
+  return { id: comparator.id, policy: comparator.candidate.policy, isPlanToday, ranksAboveToday, winnerTwin }
 }
 
 const refused = (reason: SolveRefused['reason'], detail: string): SolveRefused => ({
@@ -651,6 +750,7 @@ export function* solveSteps(token: OracleClearedToken, input: SolveInput, should
   const gradeStatistic = gradeAxisFor(goal, selection.surplusRegime)
   let grade: GradeResult | undefined
   let gradeUnavailable: { readonly reason: string } | undefined
+  let noConversionComparator: NoConversionComparator | undefined
   if (runnerUpEval !== undefined) {
     // The conversion-near-tie demotion's second operand (solver 18): the best-ranked scored candidate
     // that converts nothing, read off the SHIPPED ranking (insight 095), never a re-derived one. The
@@ -666,8 +766,22 @@ export function* solveSteps(token: OracleClearedToken, input: SolveInput, should
       heirBracket,
       ...(input._gradeMinPaths !== undefined ? { minPathsOverride: input._gradeMinPaths } : {}),
     })
-    if ('grade' in graded) grade = graded.grade
-    else gradeUnavailable = { reason: graded.unavailable }
+    if ('grade' in graded) {
+      grade = graded.grade
+      // The plan that converts nothing the grade READ, described off the shipped ranking for the hinge line (council
+      // wf_be96737b-9a7). Moves no figure, rank or grade; never saved.
+      const comparatorIndex =
+        graded.noConversionRead === 'runner-up' ? selection.runnerUpIndex : graded.noConversionRead === 'comparator' ? noConversionIndex : undefined
+      if (comparatorIndex !== undefined) {
+        noConversionComparator = noConversionComparatorFor({
+          evaluations: search.evaluations,
+          rankedIndices: selection.rankedIndices,
+          winnerIndex: selection.winnerIndex,
+          comparatorIndex,
+          baseline: { id: displayedBaselineEval.id, policy: displayedBaselineEval.candidate.policy, conversion: displayedBaselineEval.candidate.conversion },
+        })
+      }
+    } else gradeUnavailable = { reason: graded.unavailable }
   }
 
   // (9) The named driver the crown hinges on (over the RANKABLE field) — the honest sentinel when
@@ -740,6 +854,7 @@ export function* solveSteps(token: OracleClearedToken, input: SolveInput, should
     // Seam (ii): the figure and its disclosure land together — the recommendation carries the SAME
     // methodology-substrate directional levels the token was minted over (never an empty default).
     disclosedDirectional: token.mintedOver.disclosedDirectional,
+    ...(noConversionComparator !== undefined ? { noConversionComparator } : {}),
     solverCodeVersion: SOLVER_CODE_VERSION,
   }
 }

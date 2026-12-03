@@ -33,10 +33,12 @@ import {
   gradeAxisFor,
   gradeSolveRecommendation,
   gradeSolveRecommendationSteps,
+  noConversionComparatorFor,
   solve,
   type GradeSolveOutcome,
   type SolveInput,
 } from '../solve'
+import type { CandidateOutcome } from '../../validation/evaluate'
 import { PART_B_PRICING_MODE } from '../../taxOverlay'
 
 // A tax-overlay household (no state, no healthcare — mints clean on this build), sampled longevity so
@@ -432,6 +434,18 @@ describe('solve() — the conversion demotion reads the best plan that converts 
     if (!('grade' in withComparator) || !('grade' in runnerUpOnly)) throw new Error('both grades must read')
     expect(out.grade).toEqual(withComparator.grade)
     expect(withComparator.grade.memberMargins).toEqual(runnerUpOnly.grade.memberMargins)
+    // Council wf_be96737b-9a7: the grade read the comparator, so the payload names it, ranks read off the shipped order.
+    expect(withComparator.noConversionRead).toBe('comparator')
+    expect('noConversionRead' in runnerUpOnly, 'both convert and no comparator was handed in: none read').toBe(false)
+    const baselineRank = sel.rankedIds.indexOf(out.noActionBaseline.id)
+    expect(out.noActionBaseline.id).toBe('conventional:taxable-first:0')
+    expect(out.noConversionComparator).toEqual({
+      id: 'grid:proportional:0',
+      policy: 'proportional',
+      isPlanToday: false,
+      ranksAboveToday: sel.rankedIds.indexOf('grid:proportional:0') < baselineRank,
+      winnerTwin: 'is-comparator', // the winner is grid:proportional:40000, so its own order at 0 IS the comparator
+    })
   }, 300_000)
 
   it('the comparator rides every member’s call, CRN-paired: the grade equals one built from SEPARATE winner/runner-up and winner/comparator calls', () => {
@@ -455,6 +469,7 @@ describe('solve() — the conversion demotion reads the best plan that converts 
     }
     const expected = gradeOnFamily({ family, statistic: 'survival', winnerHasConversion: true, runnerUpHasConversion: true, noConversionFamily, displayReads, minPathsOverride: 50 })
     expect(out.grade).toEqual(expected)
+    expect(out.noConversionRead, 'the comparator was read on every member').toBe('comparator')
   }, 300_000)
 
   it('IDENTICAL: a runner-up that converts nothing — the comparator is never evaluated and the grade is the solver-17 grade', () => {
@@ -463,6 +478,8 @@ describe('solve() — the conversion demotion reads the best plan that converts 
     for (const c of with18.calls) expect(c.candidates).toEqual([W, N])
     expect(with18.calls).toEqual(base17.calls)
     expect(with18.out).toEqual(base17.out)
+    // The runner-up IS the plan that converts nothing the demotion read (its first operand).
+    expect('grade' in with18.out && with18.out.noConversionRead).toBe('runner-up')
   }, 300_000)
 
   it('DOLLAR AXIS: on pay-less-tax and leave-more the comparator is never evaluated, never throws, and the grade is unchanged', () => {
@@ -473,6 +490,7 @@ describe('solve() — the conversion demotion reads the best plan that converts 
       expect(withC.calls, statistic).toEqual(without.calls)
       expect(withC.out, statistic).toEqual(without.out)
       expect('grade' in withC.out, `${statistic}: graded, not withheld or unavailable`).toBe(true)
+      expect('noConversionRead' in withC.out, `${statistic}: no comparator applies on a dollar axis, so none was read`).toBe(false)
     }
   }, 300_000)
 
@@ -499,6 +517,7 @@ describe('solve() — the conversion demotion reads the best plan that converts 
     if (!('grade' in pairCoinFlip) || !('grade' in pairOnly)) throw new Error('the coin-flip pair must still grade')
     expect(pairOnly.grade.grade).toBe('coin-flip')
     expect(pairCoinFlip.grade).toEqual(pairOnly.grade)
+    expect('noConversionRead' in pairCoinFlip, 'a comparator unreadable on a member was not read').toBe(false)
     // A pair reading just-do-it (W over a $400,000 × 3 pre-tax-first conversion, every member 5–6 SE clear): the
     // comparator might have demoted it and cannot be read, so the grade is withheld, named.
     const farRunnerUp: CandidateStrategy = { policy: 'pre-tax-first', conversion: { annualAmountReal: 400_000, startYearOffset: 0, years: 3 }, provenance: 'grid' }
@@ -511,6 +530,126 @@ describe('solve() — the conversion demotion reads the best plan that converts 
 
   it('a comparator that converts is refused (a caller bug, loud)', () => {
     expect(() => gradeSolveRecommendation({ ...gradeOpts, statistic: 'survival', noConversionComparator: pconv(10_000) })).toThrow(/converts nothing/)
+  })
+})
+
+/** Mint a token over ANY (base, roster, ranking) through the same harness runners `mintToken` uses (its BASE-bound twin). */
+function mintFor(base: SimulationParams, candidates: readonly CandidateStrategy[], ranking: SolverRunRanking, perturbIndex: number): OracleClearedToken {
+  const oracleOut = runOptimalityOracle(SOLVER_CASES)
+  if (!('report' in oracleOut)) throw new Error('the committed oracle roster must pass')
+  const stabilityOut = runRankingStability({ base, candidates, seedA: SEED_A, seedB: deriveSeedB(SEED_A), perturbIndex, siblingIndex: 0, ranking, tieTolerance: 0 })
+  if (!('report' in stabilityOut)) throw new Error('stability must pass')
+  const mint = mintOracleToken({
+    params: base,
+    candidateConversionAmounts: candidates.map((c) => c.conversion?.annualAmountReal),
+    todayEpochDay: TODAY,
+    oracleReport: oracleOut.report,
+    stabilityReport: stabilityOut.report,
+  })
+  if (!('token' in mint)) throw new Error(`token must mint: ${JSON.stringify((mint as { withheld: unknown }).withheld)}`)
+  return mint.token
+}
+
+describe('solve() — the payload names the plan the demotion read only when the grade read one (council wf_be96737b-9a7)', () => {
+  it('the runner-up converts nothing: the field IS the runner-up (red if the runner-up arm read bestNoConversionIndex instead)', () => {
+    // Measured 2026-12-03 on BASE at SEED_A (leave-more → the survival axis): the crown is grid:proportional:40000, the
+    // runner-up grid:proportional:0, and grid:pre-tax-first:0 ranks third — what bestNoConversionIndex would name.
+    const roster: readonly CandidateStrategy[] = [CANDIDATES[0]!, CANDIDATES[1]!, CANDIDATES[2]!, pconv(40_000)]
+    const out = solve(mintFor(BASE, roster, RANKING, 3), solveInput({ candidates: roster }))
+    if (out.kind !== 'recommended') throw new Error(`expected recommended, got ${out.kind}`)
+    expect([out.winner.id, out.runnerUp?.id, out.gradeStatistic]).toEqual(['grid:proportional:40000', 'grid:proportional:0', 'survival'])
+    expect(out.grade, 'premise: the grade was read').toBeDefined()
+    expect(out.noConversionComparator?.id).toBe(out.runnerUp?.id)
+    expect(out.noConversionComparator?.winnerTwin).toBe('is-comparator')
+  }, 300_000)
+
+  it('a DOLLAR axis with a converting winner and runner-up and a scored plan that converts nothing: the field is absent', () => {
+    // Measured 2026-12-03: a rich household (surplus) ranks grid:proportional:80000 over grid:proportional:40000 on the
+    // leave-more dollar axis, with grid:proportional:0 scored below them — the comparator exists but no test applies.
+    const RICH: SimulationParams = {
+      ...BASE,
+      initialPortfolio: 4_000_000,
+      overlay: { ...BASE.overlay!, buckets: { taxable: 1_500_000, pretax: 2_000_000, roth: 500_000 }, initialTaxableBasis: 1_000_000 },
+    }
+    const roster: readonly CandidateStrategy[] = [CANDIDATES[0]!, CANDIDATES[2]!, pconv(20_000), pconv(40_000), pconv(80_000)]
+    const out = solve(mintFor(RICH, roster, RANKING, 2), solveInput({ base: RICH, candidates: roster }))
+    if (out.kind !== 'recommended') throw new Error(`expected recommended, got ${out.kind}`)
+    expect([out.winner.id, out.runnerUp?.id, out.gradeStatistic, out.surplusRegime]).toEqual(['grid:proportional:80000', 'grid:proportional:40000', 'leave-more', true])
+    expect(out.rankedIds).toContain('grid:proportional:0')
+    expect(out.grade, 'premise: the grade was read').toBeDefined()
+    expect('noConversionComparator' in out).toBe(false)
+  }, 300_000)
+})
+
+describe('noConversionComparatorFor — the plan the demotion read, described off the shipped ranking (council wf_be96737b-9a7)', () => {
+  const cand = (policy: CandidateStrategy['policy'], amount: number, provenance: CandidateStrategy['provenance'] = 'grid'): CandidateStrategy => ({
+    policy,
+    conversion: amount === 0 ? null : { annualAmountReal: amount, startYearOffset: 0, years: 3 },
+    provenance,
+  })
+  const scored = (c: CandidateStrategy) => ({ id: solverCandidateId(c), candidate: c, a: { kind: 'scored', candidate: c } as unknown as CandidateOutcome })
+  const infeasible = (c: CandidateStrategy) => ({ id: solverCandidateId(c), candidate: c, a: { kind: 'infeasible', candidate: c, reason: 'x', pathIndex: 0 } as CandidateOutcome })
+  const anchor = (c: CandidateStrategy) => ({ id: solverCandidateId(c), policy: c.policy, conversion: c.conversion })
+  // `health`'s shape: the winner converts in brokerage-first order, the runner-up converts too, the plan read is a little
+  // from each with no conversion, and the plan today is pre-tax first with no conversion.
+  const W = cand('taxable-first', 15_335)
+  const R = cand('taxable-first', 30_000)
+  const C = cand('proportional', 0)
+  const T = cand('taxable-first', 0, 'conventional-baseline')
+  const B = cand('pre-tax-first', 0, 'user-baseline')
+
+  it('another order, the winner’s own order at 0 scored below it: ranked-below, above the plan today', () => {
+    const evaluations = [scored(W), scored(R), scored(C), scored(T), scored(B)]
+    const out = noConversionComparatorFor({ evaluations, rankedIndices: [0, 1, 2, 4, 3], winnerIndex: 0, comparatorIndex: 2, baseline: anchor(B) })
+    expect(out).toEqual({ id: 'grid:proportional:0', policy: 'proportional', isPlanToday: false, ranksAboveToday: true, winnerTwin: 'ranked-below' })
+  })
+
+  it('the winner’s twin infeasible on seed-set A, or absent from the roster: unscored', () => {
+    const withInfeasible = [scored(W), scored(R), scored(C), scored(B), infeasible(T)]
+    expect(noConversionComparatorFor({ evaluations: withInfeasible, rankedIndices: [0, 1, 2, 3, 4], winnerIndex: 0, comparatorIndex: 2, baseline: anchor(B) }).winnerTwin).toBe('unscored')
+    const withoutTwin = [scored(W), scored(R), scored(C), scored(B)]
+    expect(noConversionComparatorFor({ evaluations: withoutTwin, rankedIndices: [0, 1, 2, 3], winnerIndex: 0, comparatorIndex: 2, baseline: anchor(B) }).winnerTwin).toBe('unscored')
+  })
+
+  it('the comparator IS the winner’s twin, whatever its id arm (the runner-up on `order`, or solver 18’s)', () => {
+    const asRunnerUp = [scored(W), scored(T), scored(C), scored(B)]
+    expect(noConversionComparatorFor({ evaluations: asRunnerUp, rankedIndices: [0, 1, 2, 3], winnerIndex: 0, comparatorIndex: 1, baseline: anchor(B) })).toEqual({
+      id: 'conventional:taxable-first:0', policy: 'taxable-first', isPlanToday: false, ranksAboveToday: true, winnerTwin: 'is-comparator',
+    })
+    const gridTwin = cand('taxable-first', 0)
+    const asComparator = [scored(W), scored(R), scored(gridTwin), scored(B)]
+    expect(noConversionComparatorFor({ evaluations: asComparator, rankedIndices: [0, 1, 2, 3], winnerIndex: 0, comparatorIndex: 2, baseline: anchor(B) }).winnerTwin).toBe('is-comparator')
+  })
+
+  it('a comparator ranked below a CONVERTING plan today: ranksAboveToday false (reachable: the plan today converts, so bestNoConversionIndex passes over it)', () => {
+    const today = cand('pre-tax-first', 10_000, 'user-baseline')
+    const evaluations = [scored(W), scored(R), scored(C), scored(T), scored(today)]
+    const out = noConversionComparatorFor({ evaluations, rankedIndices: [0, 1, 4, 2, 3], winnerIndex: 0, comparatorIndex: 2, baseline: anchor(today) })
+    expect([out.isPlanToday, out.ranksAboveToday, out.winnerTwin]).toEqual([false, false, 'ranked-below'])
+  })
+
+  it('the recommended plan IS the plan today (it converts): every plan ranks below it, so ranksAboveToday is false by construction (review F2; the hinge chooses its branch anyway)', () => {
+    const today = cand('taxable-first', 15_335, 'user-baseline')
+    const evaluations = [scored(today), scored(R), scored(C), scored(T)]
+    const out = noConversionComparatorFor({ evaluations, rankedIndices: [0, 1, 2, 3], winnerIndex: 0, comparatorIndex: 2, baseline: anchor(today) })
+    expect(out).toEqual({ id: 'grid:proportional:0', policy: 'proportional', isPlanToday: false, ranksAboveToday: false, winnerTwin: 'ranked-below' })
+  })
+
+  it('the plan today’s twin is the plan today (the shared isBaselinePlan): isPlanToday, never ranked above itself, even placed before the baseline', () => {
+    const todayProp = cand('proportional', 0, 'user-baseline') // baseline:proportional:0; the grid twin C sorts just before it
+    const evaluations = [scored(W), scored(R), scored(C), scored(todayProp)]
+    const out = noConversionComparatorFor({ evaluations, rankedIndices: [0, 1, 2, 3], winnerIndex: 0, comparatorIndex: 2, baseline: anchor(todayProp) })
+    expect([out.isPlanToday, out.ranksAboveToday]).toEqual([true, false])
+    // A plan in another order that ranks between the twin and the baseline does NOT rank above the plan today.
+    const D = cand('bracket-fill', 0)
+    const between = [scored(W), scored(R), scored(C), scored(D), scored(todayProp)]
+    expect(noConversionComparatorFor({ evaluations: between, rankedIndices: [0, 1, 2, 3, 4], winnerIndex: 0, comparatorIndex: 3, baseline: anchor(todayProp) }).ranksAboveToday).toBe(false)
+  })
+
+  it('refuses a comparator that converts, and a scored twin ranked above the comparator (not the plan the grade read)', () => {
+    const evaluations = [scored(W), scored(R), scored(C), scored(T), scored(B)]
+    expect(() => noConversionComparatorFor({ evaluations, rankedIndices: [0, 1, 2, 3, 4], winnerIndex: 0, comparatorIndex: 1, baseline: anchor(B) })).toThrow(/converts/)
+    expect(() => noConversionComparatorFor({ evaluations, rankedIndices: [0, 1, 3, 2, 4], winnerIndex: 0, comparatorIndex: 2, baseline: anchor(B) })).toThrow(/twin ranks above/)
   })
 })
 

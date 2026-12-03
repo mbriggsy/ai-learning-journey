@@ -11,14 +11,14 @@ created: 2026-10-05
 
 *Drafted 2026-10-05 by the planning workflow `wf_23bd4439-e6d` (five readers, two independent specs, a merging chair, two source skeptics). The skeptics' 16 findings (5 wrong, 4 missing sites, 7 risky) are FOLDED below, each fix marked ⚑ SKEPTIC.*
 
-*Register: Tier 0, "Pay-less-tax ranks on income tax alone…" (`docs/backlog.md:1033`). Its ⚑ RULED block (`:1040`) is the mandate and its ⚑ MEASURED block (`:1022+`) is the method. Ruled 2026-10-05 by Briggsy: **"All-in cost"**. HEAD e3577909.*
+*Register: Tier 0, "Pay-less-tax ranks on income tax alone…" (`docs/backlog.md:1035`). Its ⚑ RULED block (`:1042`) is the mandate and its ⚑ MEASURED block (`:1022+`) is the method. Ruled 2026-10-05 by Briggsy: **"All-in cost"**. HEAD e3577909.*
 
 *How sites are marked:*
 - **(read)** = I re-read it at HEAD for this merge.
 - **(map)** = taken from the reader maps and not re-opened by me.
 - **unverified** = no one opened it.
 
-*Coupled entry:* the Tier 1 entry "The live solve ranks survival at `tieTolerance` 0…" (`backlog.md:1287-1297`, map). It stays BLOCKED and untouched. This build unblocks it on paper and does not execute it.
+*Coupled entry:* the Tier 1 entry "The live solve ranks survival at `tieTolerance` 0…" (`backlog.md:1289-1299`, map). It stays BLOCKED and untouched. This build unblocks it on paper and does not execute it.
 
 ## 0. Ruled scope, not re-opened
 
@@ -68,23 +68,23 @@ The words are HIS. The build drafts options (§6) and ships none that Briggsy ha
 | 2 | `objective.ts:74-79` goalHeadlineStatistic (read) | `score.lifetimeTaxMeanReal` | the D2 field, same throw; re-word the docblock `:59-69` and the error text; `goalHigherIsBetter` stays false |
 | 3 | `objectiveHeadline.ts:120-128` headlineStatisticFromDistribution (map) | `mean(ta.lifetimeTaxPaidReal)` | `mean(lifetimeAllInCostPerPath(dist))`; re-word `:102-111` |
 | 4 | `select.ts:194-209` goalPerPathA (read) | `taxAware?.lifetimeTaxPaidReal` (if-chain) | `lifetimeAllInCostPerPath(outcome.distribution)`; convert to the exhaustive switch + never-guard idiom; docblock `:188-193` |
-| 5 | `gradeCalibration.ts:345-353` pairedDecisionDiffs (read) | runner − winner over `lifetimeTaxPaidReal` (if-chain) | runner − winner over D1, refusing undefined; exhaustive switch; docblock `:247` |
+| 5 | `gradeCalibration.ts:348-356` pairedDecisionDiffs (read) | runner − winner over `lifetimeTaxPaidReal` (if-chain) | runner − winner over D1, refusing undefined; exhaustive switch; docblock `:247` |
 
 **Site 5 is the easy one to miss.** It feeds two things:
-- the surplus-regime grade: `gradeAxisFor` → `solve.ts:297-312, :388` (map);
-- the hero's skew qualifier `deltaSkewFor` (`solve.ts:441-453`), whose contract is mean(diffs) ≡ the displayed delta.
+- the surplus-regime grade: `gradeAxisFor` → `solve.ts:333-348, :430` (map);
+- the hero's skew qualifier `deltaSkewFor` (`solve.ts:488-500`), whose contract is mean(diffs) ≡ the displayed delta.
 
-The MEASURED probe substituted its vector before `adoptObservedOutcome`. The grade re-simulates fresh (`solve.ts:358-388`, map), so the probe never reached site 5. The grade and skew legs are UNMEASURED, and the built grade on surplus-regime runs may differ from the measured table. The probe script itself is unverified.
+The MEASURED probe substituted its vector before `adoptObservedOutcome`. The grade re-simulates fresh (`solve.ts:400-430`, map), so the probe never reached site 5. The grade and skew legs are UNMEASURED, and the built grade on surplus-regime runs may differ from the measured table. The probe script itself is unverified.
 
 **Follows automatically, no edit needed:**
 - `rankCandidates`;
-- `selectionScoreA` (`solve.ts:639`) and `armOfB` (`solve.ts:255-264`, the read at `:261`);
+- `selectionScoreA` (`solve.ts:738`) and `armOfB` (`solve.ts:291-300`, the read at `:297`);
 - `gradeStatistic` (`:604`);
 - `adoptObservedOutcome` and `collectCandidateOutcome`, which re-score via `scoreFromDistribution`;
 - `selectionTieTolerance` (`heldOutSeed.ts:139`), which is vector-generic;
 - `gradeAxisFor`: the axis label is keyed by goal, and `GradeStatistic 'pay-less-tax'` keeps its name;
-- `demotionAxisCalibrated` (`gradeCalibration.ts:187`) is unchanged.
-- ⚑ SKEPTIC (missing readers; each follows through sites 1-2, named so nothing is assumed): the hero delta itself (`recommendationView.ts:649-661` `winnerDisplaysAhead` / `deltaReal`, and the zero-collapse guard at `:663`, which decide dollar vs no-dollar); `runnerUpVizFor` (`recommendationView.ts line 879-880 at b69c28483`, leave-more gated today); `namedDriverProbe` / `namedDriverProbeSteps` (`gradeCalibration.ts:494-531`), which re-rank under `rankCandidates` and drive F2's `aca-enhanced-subsidies` driver and the coin-flip hinge `recGradeNoteHingeAca` (`copy.ts:2313-2314`). That sentence will now fire on PREMIUM-driven flips, so it joins the §8 Caddie read.
+- `demotionAxisCalibrated` (`gradeCalibration.ts:190`) is unchanged.
+- ⚑ SKEPTIC (missing readers; each follows through sites 1-2, named so nothing is assumed): the hero delta itself (`recommendationView.ts:652-664` `winnerDisplaysAhead` / `deltaReal`, and the zero-collapse guard at `:663`, which decide dollar vs no-dollar); `runnerUpVizFor` (`recommendationView.ts line 879-880 at b69c28483`, leave-more gated today); `namedDriverProbe` / `namedDriverProbeSteps` (`gradeCalibration.ts:497-534`), which re-rank under `rankCandidates` and drive F2's `aca-enhanced-subsidies` driver and the coin-flip hinge `recGradeNoteHingeAca` (`copy.ts:2313-2314`). That sentence will now fire on PREMIUM-driven flips, so it joins the §8 Caddie read.
 
 **D5 Byte-identity when healthcare is off.**
 - The premium and Medicare yearly values start at 0 (`taxOverlay.ts:2985-2991`, map).
@@ -103,7 +103,7 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 **D7 The hero's scope follows the run's BUILT pricing state.** ⚑ RESOLVED 2026-10-05 at source (Phase A's implementer + both reviewers, re-read by the pilot): the skeptic's correction below was ITSELF wrong — `missingRequiredFacts` REQUIRES both ACA quotes for any household with a pre-65 or not-yet-known age (`intakeMap.ts:293-300`, `anyPre65OrUnknown`), an all-65+ household takes the Medicare-only branch (`medicareOnlyPriced`, `:876-882`), and the one healthcare-off overlay left (the degenerate $0-accounts early return) is refused as `no-pretax` before any solve. So every live solve today prices healthcare, and cohorts (a) / (b) below cannot reach one. The UNPRICED arm is kept as DEFENCE-IN-DEPTH, keyed on the built predicate (the `spineMedicarePriced` idiom), so a future intake change that drops a quote can never make the hero claim premiums it did not count; its Phase B test builds a base directly with `overlay.healthcareEnabled` false. Phase A's `solveDispatch.test.ts` arm pins the refusal (a pre-65 household without quotes is `spine-unready`) — if the quotes ever become optional it reds and the unpriced arm is re-checked. Briggsy's words for that arm (today's string) stand; only the reason changed. *The original skeptic text, kept so the drift stays visible:* live runs do NOT always price healthcare. `intakeMap.ts:853-866` sets `healthcareEnabled` only when `healthcareOn` (both ACA quotes entered + someone under 65, `:676`, `:851-857`) or `medicareOnly` (EVERY member 65+, `:876-882`); `missingRequiredFacts` (`:222-238`) does not require the quotes. Two live cohorts therefore solve with healthcare OFF: (a) a pre-65 household that skipped the quotes; (b) a mixed-age household with no quotes (the 65+ member's Medicare unpriced too). On them all-in ≡ income tax (D5), so the engine is right, and a hero claiming premiums were counted would be calm-but-wrong copy. So the hero and the scope disclosure key on `base.overlay.healthcareEnabled` (the predicate the spine route, `intakeMap.ts:999-1008`, and the Medicare / ACA disclosure seams already read), with a PRICED arm and an UNPRICED arm (§6). The test: the hero arm follows `overlay.healthcareEnabled` on both values, with a planted unpriced pre-65 household. The cohort is named in the word packet so Briggsy rules on its words.
 
 **D8 Versioning.**
-- `SOLVER_CODE_VERSION` 9 → 10 (`solverCodeVersion.ts:214`, read; the line reads 14 since gap 5's U9 on 2026-11-28, 13 from U12's slice 2 on 2026-11-27, after 12 from the 2026-10-27 RIB-LIM order, after 11 from the 2026-10-09 survivor-medical lean), in the SWITCH commit only. Add a VERSION 10 block saying:
+- `SOLVER_CODE_VERSION` 9 → 10 (`solverCodeVersion.ts:223`, read; the line reads 14 since gap 5's U9 on 2026-11-28, 13 from U12's slice 2 on 2026-11-27, after 12 from the 2026-10-27 RIB-LIM order, after 11 from the 2026-10-09 survivor-medical lean), in the SWITCH commit only. Add a VERSION 10 block saying:
   - the pay-less-tax Tier-2 statistic moved from mean lifetime income tax to mean lifetime all-in cost, per Briggsy's 2026-10-05 ruling, applying the objective clause (`:14`);
   - it is ranking logic only, so there is no `ENGINE_PRICING_LEDGER` row;
   - the stamp is global, so leave-more records re-stale too. That over-re-run is accepted under the file's when-in-doubt rule.
@@ -111,7 +111,7 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 - **No ledger row** (`pricingVersion.ts:50-57`): no figure from a saved household's spine recompute moves. `FIRST_UNAMBIGUOUS_SAVE_DAY` stays put.
 - **No `FINGERPRINT_SCHEMA` bump and no objective tag** (`solverRunFingerprint.ts:63-65`). Either would add a false 'inputs-changed' cause, which renders "Your numbers have changed since then." (`copy.ts:2100`). Saved records must report ONE cause, 'solver-changed', which renders "The way strategies are worked out has changed since then." (the string is at `copy.ts:2103`, mapped from the cause at `savedRecordCopy.ts:19`). That sentence is true. Records persist no dollar figure (then; `model.ts:2967-3044` now: since schema version 6, 2026-11-23, the action also carries the crowned Roth conversion plan, its yearly amount included).
 - **Persisted id `'pay-less-tax'` stays.** It lives in `model.ts:273` RECOMMENDATION_GOALS, the codec needVocab gate (`:2849`) and the fingerprint canon (`solverRunFingerprint.ts:121`). Renaming it is a one-way door: memories dropped, plus a false 'inputs-changed'.
-- **v10 collision:** `council-log.md`'s 2026-10-04 *Adoption of the roster-recall fix* row and `backlog.md:1155-1164` earmark v10 for the unmerged gap-fill (`b9-v10-gapfill-wip`). Note in the register's recall entry: "v10 = the all-in objective; a revived gap-fill re-measures on all-in and takes a later version." The council rows stay as records.
+- **v10 collision:** `council-log.md`'s 2026-10-04 *Adoption of the roster-recall fix* row and `backlog.md:1157-1166` earmark v10 for the unmerged gap-fill (`b9-v10-gapfill-wip`). Note in the register's recall entry: "v10 = the all-in objective; a revived gap-fill re-measures on all-in and takes a later version." The council rows stay as records.
 
 ## 2. Every site
 
@@ -127,15 +127,15 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 
 **Docblock only:**
 - ⚑ SKEPTIC (missing site): `src/shared/model.ts`'s docblock (pre-Phase-A wording, as of `b3284566`; as built the re-worded docblock is `model.ts:1326-1328` and the field `model.ts:1329`) documents `lifetimeMedicareCostReal` as "base Part B + the IRMAA surcharge", but `taxOverlay.ts:3493` accrues `medicareCostThisYear + medicareExtrasThisYear` (the Part D / Medigap / MA extras). Re-word it to "base Part B + IRMAA + the Part D / Medigap / MA extras (`taxOverlay.ts:3493`), an addend of the pay-less-tax all-in objective", and note at `model.ts:1292-1295` ("the P4 objective reads THESE") that pay-less-tax now ranks on tax + premium + Medicare. No type change; Phase A.
-- `solve.ts:216-226, :428-433` (deltaSkew wording).
+- `solve.ts:247-257, :475-480` (deltaSkew wording).
 - `stateTaxDisclosure.ts:154-158`: the priced-state layer reaches the hero through the tax addend; the logic is unchanged.
 - `recommendationView.ts line 102 at b1c27fe43` (the NIIT builder, removed by the surtax build's U5) and `line 719 at b69c28483`.
-- `copy.ts:2221` comment and `:5798`.
+- `copy.ts:2221` comment and `:5814`.
 - the `recommendationView.test.ts line 596 at b69c28483` comment.
 
 The viz suppression off leave-more stays correct, because all-in is still lower-is-better.
 
-**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:6029-6030`, read), `goalPayLessTaxGloss` (`:2261`), `recDiscNiit` (`:2416-2417`), `recDiscStateTax` (`:2291-2292`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:3864-3883`) only under a "$X less" hero.
+**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:6045-6046`, read), `goalPayLessTaxGloss` (`:2261`), `recDiscNiit` (`:2421-2422`), `recDiscStateTax` (`:2291-2292`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:3880-3899`) only under a "$X less" hero.
 
 **Calibration:**
 - Add "an objective-statistic change" to the RE-MEASURE triggers at `fallback.ts:44, :58, :72` (map).
@@ -198,7 +198,7 @@ The viz suppression off leave-more stays correct, because all-in is still lower-
 13. D8: bump, VERSION 10 block, re-pin.
 14. Re-measure on the built objective:
     - **F2** healthnc · pay-less-tax · 160 paths (128 until 2026-10-09; the survivor-medical lean removed the flip at 128, so the arm was re-picked under this step's own rule and the assertion was not loosened) (`solvePayloadIdentity.health.test.ts:25-30`, `solvePoolIdentity.health.test.ts:14-18`, map) pins `namedDriver === 'aca-enhanced-subsidies'`. If the probe no longer flips the crown, RE-PICK the arm (another seed or the leave-more goal) so it still exercises a real flip. ⚑ Never loosen the assertion.
-    - **Funded-years footing gate** (*chair's pick: Spec 2*). Base Part B + extras accrue only in funded years, so a candidate whose failing paths deplete earlier looks cheaper. Tie tolerance 0 equalizes the survival COUNT, not depletion years; the register already saw this on `order` (`backlog.md:1084`).
+    - **Funded-years footing gate** (*chair's pick: Spec 2*). Base Part B + extras accrue only in funded years, so a candidate whose failing paths deplete earlier looks cheaper. Tie tolerance 0 equalizes the survival COUNT, not depletion years; the register already saw this on `order` (`backlog.md:1086`).
       - On `health`, `healthnc`, `order`, `borderline` and hl50, at 16k paths, split each crown/runner-up all-in delta into four parts: income tax, ACA premium, IRMAA at equal funded years, and the funded-years component.
       - ⚑ SKEPTIC: the funded-years bias is ALREADY inside today's income-tax objective and the premium addend (both accrue after the same depletion `break`, `taxOverlay.ts:3471-3497`), not only base Medicare. So compute the funded-years component across ALL three addends (re-score each at the pair's common funded-year count per path vs as-accrued), and report how much is NEW with all-in against what the tax-only objective already carried.
       - If any all-in crown or runner-up flip is DECIDED by the all-in funded-years delta (with the pre-existing tax-only share shown beside it), STOP and take the figures to Briggsy. It is new evidence that the ruled footing rewards running out (contradictions mean STOP), not a pilot re-opening.
@@ -206,7 +206,7 @@ The viz suppression off leave-more stays correct, because all-in is still lower-
       - *Why over Spec 1's record-only:* Spec 1 records the bias but never checks whether it decides a crown. On this point calm-but-wrong is a live risk.
 15. Land Briggsy's chosen strings (§6). Then:
     - add a `SLOT_RENDER` sample for any new slot, cohort arm or `recDisc*` key (`copyGuard.test.ts:1109-1113`, the burned/070 completeness test);
-    - update the pinned DISCLOSURE_ORDER test (`recommendationView.ts:130-131`, map) if a scope disclosure is added;
+    - update the pinned DISCLOSURE_ORDER test (`recommendationView.ts:131-132`, map) if a scope disclosure is added;
     - add the `recommendationView.test` arms (§5.5).
 16. Docs (§7). Then `pnpm doc:reanchor`, grepping the dry run for "(bare, after", the tool's 5th blind class. Then doc-stats.
 17. Gates (§8). One commit containing: the engine switch, case vi, hl50, the synthetic arms, the version bump, his words and the docs. Push.
@@ -231,7 +231,7 @@ Everything else is either byte-identical by D5, or an identity differential that
 - the four seed gates;
 - `solvePayloadIdentity.test` (the adopt path).
 
-⚑ Never cite "no dev-seed change" as clearance (`backlog.md:1092`): the roster lacks the low-spend ACA shape.
+⚑ Never cite "no dev-seed change" as clearance (`backlog.md:1094`): the roster lacks the low-spend ACA shape.
 
 ## 5. Fixtures and re-derivation (DND 012)
 
@@ -293,7 +293,7 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
   - (c) A Medicare-ONLY flip.
   - Leave `:524-548` numerically alone (tolerance arms).
 - **gradeCalibration.test:** winner 200/50/10 vs runner 300/0/0 gives **+40** per path, not +100. Add a Medicare-only variant.
-- **solve.test `deltaSkewFor`:** the same pricing, plus the linearity identity mean(diffs) ≡ the all-in headline delta. ⚑ SKEPTIC: use `Object.is` ONLY on a zero-vol (identical-path) fixture and `toBeCloseTo` on a priced multi-path fixture (`solve.ts:433-437`: exact on zero-vol, float dust on a live world). The cross-home pin below keeps `Object.is`, because both sides are `mean()` over the SAME D1 vector.
+- **solve.test `deltaSkewFor`:** the same pricing, plus the linearity identity mean(diffs) ≡ the all-in headline delta. ⚑ SKEPTIC: use `Object.is` ONLY on a zero-vol (identical-path) fixture and `toBeCloseTo` on a priced multi-path fixture (`solve.ts:480-484`: exact on zero-vol, float dust on a live world). The cross-home pin below keeps `Object.is`, because both sides are `mean()` over the SAME D1 vector.
 - **Cross-home pin**, on one priced distribution, all with `Object.is`: `tier2` ≡ `goalHeadlineStatistic` ≡ `headlineStatisticFromDistribution` ≡ `mean(goalPerPathA)` ≡ `−mean(pairedDecisionDiffs vs a zero-cost arm)`.
 - **Premium-only plant:** a difference in premium alone moves all five sites.
 
@@ -333,8 +333,8 @@ Today's objective crowns $100k. All-in crowns $84k, by about $28k.
 **Constraints the drafts meet.** This was a hand-lint against `copyGuard.ts:146-310` + `HEDGE_TOKENS` (`copy.ts` lines 2658-2872 at 1c08f2288); the suite runs on whatever he picks.
 - A hedge ("about" / "could"); `recDelta*` and `recDisc*` are require-hedge swept (`copyGuard.ts:122-126`).
 - No superlative, no clause-leading directive verb (`:262`), no "pays off" or "better off" (`:251-252`), no em-dash apposition on the figure.
-- The hero stays one line (`recommendationView.ts:173-175`) and keeps "than today’s plan" (the userBaseline seam, `copy.ts:2262-2269`).
-- The slot keeps its one-arg signature, so `recommendationView.ts:688` and `copyGuard.test.ts:955` need no wiring change.
+- The hero stays one line (`recommendationView.ts:174-176`) and keeps "than today’s plan" (the userBaseline seam, `copy.ts:2262-2269`).
+- The slot keeps its one-arg signature, so `recommendationView.ts:691` and `copyGuard.test.ts:955` need no wiring change.
 - Rejected: "health costs" and "in your pocket". Out-of-pocket and cost-sharing are not counted, and funded-year accrual makes any wealth claim an overclaim. Also do not reuse the health sheet's "Lifetime health costs" lexeme: one lexeme with two referents is the O14 class.
 
 **Hero `recDeltaPayLessTax`.** Today: "Keeps about $X more out of your lifetime tax than today’s plan."

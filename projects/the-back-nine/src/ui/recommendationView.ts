@@ -28,9 +28,10 @@
 import type { DrawdownPolicy, RecommendationGoal } from '@shared/model'
 import type { PricedState } from '@engine/constants/stateTax'
 import type { WithheldReason } from '@engine/validation/oracleToken'
-import type { SolveRecommendation } from '@engine/solver/solve'
+import type { NoConversionComparator, SolveRecommendation } from '@engine/solver/solve'
 import type { SolvePayload, SolveTokenWithheld, SolveUnwitnessable } from '@engine/solver/solveEntry'
 import { assertObjectiveMatchesHeadline } from '@engine/solver/objectiveHeadline'
+import { isBaselinePlan } from '@engine/solver/planToday'
 import type { SolveAnswer, SolvePreconditionGap } from '@store/memoryModel'
 import type { ConfidenceStatementView } from './answerView'
 import { copy, slots, type CopyKey } from './copy'
@@ -195,7 +196,9 @@ export interface RecommendationGradeView {
   readonly shapeNote: string | undefined
   /** The coin-flip HINGE — names WHAT the close call hinges on. Since solver 18 the conversion demotion's
    *  line comes first: when the demotion fired and the shown pair clears every band, the call is on whether
-   *  to convert at all (`copy.recGradeNoteHingeNoConversion`). Otherwise it reads the payload's named driver
+   *  to convert at all, and since council wf_be96737b-9a7 the line names the plan that converts nothing the demotion
+   *  read and the cause (`NO_CONVERSION_HINGE`, keyed on `payload.noConversionComparator`; the generic hinge where that
+   *  field is missing or the plan ranks below the plan today). Otherwise it reads the payload's named driver
    *  (the sampling-noise sentinel renders the sampling-framed hinge, never a fabricated cause). `undefined`
    *  for a `just-do-it` grade. */
   readonly hingeNote: string | undefined
@@ -702,7 +705,7 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
     deltaFigure,
     deltaQualifier: deltaQualifierFor(payload, deltaFigure),
     shapeNote: directionalLevel ? copy.recGradeNoteShape : undefined,
-    hingeNote: payload.grade?.grade === 'coin-flip' ? hingeNote(payload.grade, payload.namedDriver) : undefined,
+    hingeNote: payload.grade?.grade === 'coin-flip' ? hingeNote(payload.grade, payload) : undefined,
     ungradedNote: payload.grade === undefined ? copy.recGradeNoteUngraded : undefined,
   }
 
@@ -762,19 +765,77 @@ function gradeSignalState(grade: 'just-do-it' | 'coin-flip' | undefined): GradeS
   }
 }
 
+/** The conversion demotion's hinge lines, one per branch (council wf_be96737b-9a7; insight 147: an exhaustive Record, so
+ *  a new branch fails tsc here). Each value takes two `WINNER_STRATEGY_KEY` labels, the comparator's order and the
+ *  recommended plan's; the whole lines ignore both. The plan read is: your plan today (or its twin); the recommended order with no conversion, as the
+ *  runner-up or not; or another order, as the runner-up or not, with the pair sentence ranked or not by `winnerTwin`. */
+type NoConversionHingeBranch =
+  | 'plan-today'
+  | 'twin'
+  | 'runner-up-twin'
+  | 'other-order-ranked'
+  | 'other-order-unscored'
+  | 'runner-up-other-order-ranked'
+  | 'runner-up-other-order-unscored'
+
+const NO_CONVERSION_HINGE: Record<NoConversionHingeBranch, (order: string, winnerOrder: string) => string> = {
+  'plan-today': () => copy.recGradeNoteHingeNoConversionPlanToday,
+  twin: () => copy.recGradeNoteHingeNoConversionTwin,
+  'runner-up-twin': () => copy.recGradeNoteHingeNoConversionRunnerUp,
+  'other-order-ranked': slots.recGradeNoteHingeNoConversionOtherOrderRanked,
+  'other-order-unscored': slots.recGradeNoteHingeNoConversionOtherOrderUnscored,
+  'runner-up-other-order-ranked': slots.recGradeNoteHingeNoConversionRunnerUpOtherOrderRanked,
+  'runner-up-other-order-unscored': slots.recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored,
+}
+
+/** Which line the plan the demotion read takes, or `undefined` for the generic hinge. The plan today comes first (it
+ *  never ranks above itself, so `ranksAboveToday` is false there by its definition). Then the council's fallback: a plan
+ *  that ranks below the plan today takes the generic hinge (`copy.recGradeNoteHingeGeneric`, its second role), since
+ *  naming it would point at a plan placed below the household's own; its "which one comes out ahead" speaks of the shown
+ *  pair loosely, the price the council accepted for that case. EXCEPT when the recommended plan IS the plan today
+ *  (`winnerIsPlanToday`: a household that converts today and is told to keep doing so): every other plan ranks below it
+ *  by construction, so the fallback would always fire and drop "whether to convert at all" for exactly that household
+ *  (review F2, 2026-12-03); the branch is chosen as usual. */
+function noConversionHingeBranch(c: NoConversionComparator, runnerUpId: string | undefined, winnerIsPlanToday: boolean): NoConversionHingeBranch | undefined {
+  if (c.isPlanToday) return 'plan-today'
+  if (!c.ranksAboveToday && !winnerIsPlanToday) return undefined
+  const isRunnerUp = c.id === runnerUpId
+  switch (c.winnerTwin) {
+    case 'is-comparator':
+      return isRunnerUp ? 'runner-up-twin' : 'twin'
+    case 'ranked-below':
+      return isRunnerUp ? 'runner-up-other-order-ranked' : 'other-order-ranked'
+    case 'unscored':
+      return isRunnerUp ? 'runner-up-other-order-unscored' : 'other-order-unscored'
+    default: {
+      const _exhaustive: never = c.winnerTwin
+      throw new Error(`[recommendationView] unknown winnerTwin ${String(_exhaustive)} — declare its hinge line`)
+    }
+  }
+}
+
 /** The coin-flip HINGE — names what the close call hinges on: first (solver 18) the conversion demotion's
  *  line when it fired with the shown pair clear of every band; otherwise the named driver. The sampling-noise
  *  sentinel renders the sampling-framed hinge; a probe name we don't recognize fails CLOSED to the generic
  *  hinge, never a fabricated cause. */
-function hingeNote(grade: NonNullable<SolveRecommendation['grade']>, namedDriver: string): string {
+function hingeNote(grade: NonNullable<SolveRecommendation['grade']>, payload: SolveRecommendation): string {
   // The conversion demotion with the shown pair clear of the noise (every B-family member of the winner-over-runner-up
   // margins beyond its band): the close call is on whether to convert at all — against the runner-up when the runner-up
   // itself converts nothing, otherwise (solver 18) against the best-ranked plan that converts nothing
   // (`gradeCalibration.ts`). Either way the pair is not inside the noise, so the named-driver lines ("these two run so
   // close…", "which one comes out ahead…") would misdescribe it. Keyed on the margins the shown pair carries (insight
-  // 099). The line names no plan, no cause and no direction: the demotion guards the shape residual.
-  if (grade.demotionFired && grade.memberMargins.every((m) => m.beyondBand)) return copy.recGradeNoteHingeNoConversion
-  switch (namedDriver) {
+  // 099). The line names the plan the demotion read and the cause (the projections can flatter converting: the shape
+  // residual the demotion guards), never an odds tie, a direction or a figure (council wf_be96737b-9a7). Where no plan
+  // can be named (`noConversionHingeBranch`'s fallback) the generic line stands in, a looser read of the shown pair.
+  if (grade.demotionFired && grade.memberMargins.every((m) => m.beyondBand)) {
+    const c = payload.noConversionComparator
+    const winnerIsPlanToday = payload.noChange || isBaselinePlan(payload.winner.id, payload.noActionBaseline)
+    const branch = c !== undefined ? noConversionHingeBranch(c, payload.runnerUp?.id, winnerIsPlanToday) : undefined
+    return branch !== undefined
+      ? NO_CONVERSION_HINGE[branch](copy[WINNER_STRATEGY_KEY[c!.policy]], copy[winnerStrategyKeyFor(payload)])
+      : copy.recGradeNoteHingeGeneric
+  }
+  switch (payload.namedDriver) {
     case 'aca-enhanced-subsidies':
       return copy.recGradeNoteHingeAca
     case 'sampling-noise-near-tie':

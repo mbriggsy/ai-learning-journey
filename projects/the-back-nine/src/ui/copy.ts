@@ -2408,7 +2408,12 @@ export const copy = {
     'A couple of the figures behind this are still being finalized, so the exact gap could shift — it’s a lean here, not a lock.',
   // The coin-flip HINGE — names WHAT IT HINGES ON from the payload's named driver (never a fabricated
   // cause). The ACA-regime probe, the sampling-noise sentinel, and a fail-closed generic for any future
-  // probe name. recGradeNote* ⇒ swept ("can" carries each).
+  // probe name. recGradeNote* ⇒ swept ("can" carries each). The generic has a SECOND role since council
+  // wf_be96737b-9a7 (2026-12-03): the conversion demotion's fallback (`recommendationView` `hingeNote`) where the payload
+  // names no plan that converts nothing (a payload from before the field), or where the plan it read ranks below the
+  // household's plan today — a plan today that itself converts, ranked above that plan, while the recommendation is a
+  // switch. There its "which one comes out ahead" speaks of the two shown loosely; naming the plan read would point at a
+  // plan placed below the household's own (the council's ruling).
   recGradeNoteHingeAca:
     'Which one comes out ahead can hinge on whether the enhanced ACA discount returns — and we can’t call that yet.',
   recGradeNoteHingeSampling:
@@ -2417,11 +2422,22 @@ export const copy = {
     'Which one comes out ahead can hinge on an assumption we can’t pin down yet, so it’s a lean here, not a lock.',
   // The conversion demotion's hinge (solver 18, council wf_61a00a4d-cc4): the close call is against a plan that converts
   // nothing while the two shown sit clear of the noise, so it OUTRANKS the named-driver lines above (`recommendationView`
-  // `hingeNote`: `demotionFired` and every member beyond its band). It names no plan, no cause and no direction (the
-  // demotion guards a shape residual, never a measured loss). The council's first draft read "…is a close call."; the
-  // require-hedge sweep wants a modal, so the clause wears "could". ⚑ The words are Briggsy's to close.
-  recGradeNoteHingeNoConversion:
-    'A plan that converts nothing comes out close to this one here, so whether to convert at all could go either way.',
+  // `hingeNote`: `demotionFired` and every member beyond its band). Since council wf_be96737b-9a7 (2026-12-03) it NAMES the
+  // plan the demotion read (`payload.noConversionComparator`) and the CAUSE (the projections can flatter converting: the
+  // demotion guards that shape residual, `gradeCalibration.ts`'s header), never an odds tie or a direction, never a figure
+  // (a converting-vs-not dollar gap is ungraded and leans toward conversion), never the twin ranked against the plan
+  // today. The old line named no plan, and on `health` "a plan that converts nothing" read as "this order minus its
+  // conversion", a plan that measures worse than the plan today. Three whole lines here (the plan today, the winner's own
+  // order with no conversion, the runner-up in that order) and four slots for a plan in another order (`slots`, the
+  // `recGradeNoteHingeNoConversion*Order*` family, whose two parameters are `WINNER_STRATEGY_KEY` labels: the plan read's
+  // order and the recommended one's).
+  // recGradeNote* ⇒ swept ("can" / "could" carry each). ⚑ Every branch's words are Briggsy's to close.
+  recGradeNoteHingeNoConversionPlanToday:
+    'Our projections can overstate what converting gains, and that could explain the gap to your plan today, which converts nothing, so whether to convert at all could go either way.',
+  recGradeNoteHingeNoConversionTwin:
+    'Our projections can overstate what converting gains, and that could explain the gap to this same order with no conversion, so whether to convert at all could go either way.',
+  recGradeNoteHingeNoConversionRunnerUp:
+    'Our projections can overstate what converting gains, and that could explain the gap to the runner-up below, this same order with no conversion, so whether to convert at all could go either way.',
   // The calm caveat when the confidence GRADE couldn't be computed (a one-arm set, or the paths were
   // too few) — the delta still shows, but the "how close is this call" read is withheld honestly.
   recGradeNoteUngraded:
@@ -5919,7 +5935,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2557` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2561` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -6867,7 +6883,10 @@ export const slots = {
   taxStratHeroPayLessTaxUnpriced: (fig: string): string => `~$${fig} less in income tax`,
   taxStratCompared: (n: number): string => `${n} strategies compared`,
   /** The ranked list's closing line: every ranked candidate the list does not show, counted, never drawn (a pruned
-   *  candidate carries no figure we can show and no levers we can name). */
+   *  candidate carries no seed-B figure to show, only its id and a never-rendered seed-A score, so the list names none
+   *  of them). One unshown plan IS named elsewhere since 2026-12-03: the plan that converts nothing which the conversion
+   *  demotion read, by its order in the grade's hinge line (`payload.noConversionComparator`, `recommendationView`'s
+   *  `hingeNote`), never with a figure. */
   taxStratOthers: (n: number): string =>
     n === 1
       ? '1 other strategy was compared and ranked below these; its figure isn’t shown.'
@@ -6897,6 +6916,24 @@ export const slots = {
    *  is never quoted: the household's own years ride unscreened, with no upper bound, so a length could name years
    *  nothing was priced over (`recommendationView.ts`'s provenance rule (2)). */
   taxStratRothRowOwn: (amount: string): string => `Roth: ~$${amount} a year`,
+  /** The conversion demotion's hinge when the plan it read is in ANOTHER order than the recommended one (council
+   *  wf_be96737b-9a7; the whole lines and the reasons live at `copy.recGradeNoteHingeNoConversionPlanToday`). `order` is
+   *  that plan's order label and `winnerOrder` the recommended plan's, each `copy[WINNER_STRATEGY_KEY[policy]]` (the
+   *  list's own order names), quoted. The second sentence names the action a reader imagines ("keep this order and skip
+   *  the conversion") by the recommended order's own name, so its antecedent is never the plan read, and says it is a
+   *  different plan. `Ranked` adds its comparand: it was scored and ranked below the plan read ("that one", or "the
+   *  runner-up"), never against the plan today (the council's ban: on `health` it trails the plan today only on the odds,
+   *  which nothing grades). `Unscored` drops the rank clause (no scored candidate is that plan). No figure, no odds, no
+   *  direction between the recommended plan and the plan read. Review wf F1 (2026-12-03). ⚑ The words are Briggsy's to
+   *  close. */
+  recGradeNoteHingeNoConversionOtherOrderRanked: (order: string, winnerOrder: string): string =>
+    `Our projections can overstate what converting gains, and that could explain the gap to a plan that uses the “${order}” order and converts nothing, so whether to convert at all could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan, and it ranked below the “${order}” plan.`,
+  recGradeNoteHingeNoConversionOtherOrderUnscored: (order: string, winnerOrder: string): string =>
+    `Our projections can overstate what converting gains, and that could explain the gap to a plan that uses the “${order}” order and converts nothing, so whether to convert at all could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan.`,
+  recGradeNoteHingeNoConversionRunnerUpOtherOrderRanked: (order: string, winnerOrder: string): string =>
+    `Our projections can overstate what converting gains, and that could explain the gap to the runner-up below, which uses the “${order}” order and converts nothing, so whether to convert at all could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan, and it ranked below the runner-up.`,
+  recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored: (order: string, winnerOrder: string): string =>
+    `Our projections can overstate what converting gains, and that could explain the gap to the runner-up below, which uses the “${order}” order and converts nothing, so whether to convert at all could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan.`,
   /** A one-future chart or table, named for its market (plan 4.0: a one-path picture is never read as the odds). */
   taxStratInMarket: (title: string, steady: boolean): string => `${title}, in the ${steady ? 'steady' : 'rough'} market`,
   taxStratCompareAssets: (fig: string, dir: 'more' | 'less' | 'same', year: number, steady: boolean): string =>

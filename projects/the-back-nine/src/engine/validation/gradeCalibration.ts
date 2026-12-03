@@ -106,7 +106,10 @@ export interface GradeResult {
    *  runner-up when it converts nothing, or (survival axis, a converting runner-up) the best-ranked scored
    *  candidate that converts nothing. So `demotionFired` with every member of `memberMargins` beyond its
    *  band means the close call is on whether to convert at all: against the runner-up when the runner-up
-   *  converts nothing, otherwise against that other plan — never a pair inside the noise. */
+   *  converts nothing, otherwise against that other plan — never a pair inside the noise. WHICH plan that was
+   *  rides the solve payload (`SolveRecommendation.noConversionComparator`, council wf_be96737b-9a7) so the hinge
+   *  line can name it: on `health` it is a different order from the winner, not "the winner minus its
+   *  conversion" (on `order` it is exactly that, the runner-up). This flag alone does not say which. */
   readonly demotionFired: boolean
   /** True when the winner's advantage over the runner-up clears the bands but rounds below one
    *  display tenth. Recorded with the grade; no surface routes on it (see the header's S4.4 bullet). */

@@ -268,7 +268,7 @@ function List({ list }: { readonly list: StrategiesList }) {
 function Winner({ w, onKeep, onTry }: { readonly w: WinnerView } & Pick<StrategiesPanelProps, 'onKeep' | 'onTry'>) {
   const keepHintId = useId()
   return (
-    <section className="relative mt-4 border-2 border-blue-ink bg-bg px-4 pt-8 pb-5 wide:px-8" data-winner={w.mode} aria-labelledby="tax-winner-badge" aria-describedby={verdictDescribedBy()}>
+    <section className="relative mt-4 border-2 border-blue-ink bg-bg px-4 pt-8 pb-5 wide:px-8 laptop:pt-7 laptop:pb-4" data-winner={w.mode} aria-labelledby="tax-winner-badge" aria-describedby={verdictDescribedBy()}>
       <p
         id="tax-winner-badge"
         className="absolute top-0 left-1/2 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full bg-blue-ink px-4 py-1 text-label font-semibold text-bg"
@@ -277,7 +277,11 @@ function Winner({ w, onKeep, onTry }: { readonly w: WinnerView } & Pick<Strategi
         {w.badge}
       </p>
       <div className="flex flex-col gap-6 laptop:grid laptop:grid-cols-[1fr_auto] laptop:items-start laptop:gap-10">
-        <div className="flex min-w-0 flex-col gap-3">
+        {/* 8 px between the left column's blocks at the laptop tier, 12 px below it, and 4 px off the card's top and bottom
+            padding there: solver 18's longest hinge line (three lines on `health` at 1440×731) needs the room for the whole
+            card to stay in the first frame (council wf_be96737b-9a7: "take the room from the card's gaps"; the arm in
+            e2e/chart-text-rv.spec.ts measures it). */}
+        <div className="flex min-w-0 flex-col gap-3 laptop:gap-2">
           <div className="flex flex-col gap-1">
             <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-[1.75rem] font-semibold text-stone-900 tabular-nums wide:text-[2rem]" data-winner-hero="">

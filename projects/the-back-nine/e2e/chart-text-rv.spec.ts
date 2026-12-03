@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { test, REAL, REAL_DPR, PHONE, PHONE_DPR, gotoSeedFinal, settleLayout } from './reviewSurface'
 import { hcAudit, hcFloorPx, hcMarkFailures, hcMarks, hcTextFailures } from './hcTextAudit'
-import { copy } from '../src/ui/copy'
+import { copy, slots } from '../src/ui/copy'
 
 /**
  * The RECOMMENDATION chart-text gate (`verify:fit:rv`, playwright.fit-rv.config.ts), rewritten for Act 6 · RC8 (plan
@@ -32,9 +32,9 @@ const ARMS = [
   { name: 'REAL', use: { viewport: REAL, deviceScaleFactor: REAL_DPR } },
 ] as const
 
-/** `?seed=surplus` to its Winner card. */
-async function gotoWinner(page: Page): Promise<void> {
-  await gotoSeedFinal(page, 'surplus')
+/** A seed (default `?seed=surplus`) to its Winner card under "Leave more behind". */
+async function gotoWinner(page: Page, seed = 'surplus'): Promise<void> {
+  await gotoSeedFinal(page, seed)
   const modules = page.getByRole('navigation', { name: copy.shellModulesLabel })
   if (await modules.isVisible()) await modules.getByRole('link', { name: copy.shellModuleTax, exact: true }).click()
   else {
@@ -55,7 +55,7 @@ async function gotoWinner(page: Page): Promise<void> {
   const lockupS = (Date.now() - pendingAt) / 1000
   const arm = test.info().titlePath.at(-2) ?? test.info().title
   console.log(`[rv-lockup] ${arm}: ${lockupS.toFixed(1)} s of the ${COMMITTED_LOCKUP_MS / 1000} s budget`)
-  await expect(page.locator('[data-winner="active"]'), '?seed=surplus produced no ACTIVE Winner card (a hold, or the no-change register): this gate has no figure to read; re-pick the seed').toHaveCount(1)
+  await expect(page.locator('[data-winner="active"]'), `?seed=${seed} produced no ACTIVE Winner card (a hold, or the no-change register): this gate has no figure to read; re-pick the seed`).toHaveCount(1)
   await settleLayout(page)
 }
 
@@ -128,3 +128,32 @@ for (const arm of ARMS) {
     })
   })
 }
+
+/**
+ * THE NO-CONVERSION HINGE at his window (council wf_be96737b-9a7, 2026-12-03). `?seed=health` under "Leave more
+ * behind" is where solver 18's demotion fires against a plan in ANOTHER order (`grid:proportional:0`) with the
+ * winner's own twin ranked below it, so the card prints the longest hinge branch (three lines at 1440×731). No other
+ * arm reads it: RC8's Winner-card fit arm drives `surplus`, where no demotion fires, and the first build of this line
+ * pushed the card 8 px past the first frame unseen. The arm pins the branch's words through the shipped slot, the
+ * line inside its card, and the whole card inside the first frame (the one-frame law).
+ */
+test.describe(`Recommendation chart text — the no-conversion hinge on ?seed=health (${REAL.width}×${REAL.height})`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
+
+  test('“A close call” names the plan that converts nothing and the order it must not be confused with; the whole card stays in the first frame', async ({ page }) => {
+    await gotoWinner(page, 'health')
+    const grade = page.locator('[data-winner-grade]')
+    await expect(grade.locator('p').first(), 'the grade word').toContainText(copy.recommendGradeCoinFlip)
+    const hinge = slots.recGradeNoteHingeNoConversionOtherOrderRanked(copy.leverPolicyProportional, copy.leverPolicyTaxableFirst)
+    await expect(grade.getByText(hinge, { exact: true }), 'the other-order hinge branch, word for word').toBeVisible()
+    const boxes = await page.locator('[data-winner]').evaluate((card, text) => {
+      const line = [...card.querySelectorAll('[data-winner-grade] p')].find((p) => (p.textContent ?? '').trim() === text)!
+      const r = line.getBoundingClientRect()
+      const c = card.getBoundingClientRect()
+      return { lineInCard: r.top >= c.top - 1 && r.bottom <= c.bottom + 1 && r.left >= c.left - 1 && r.right <= c.right + 1, cardBottom: c.bottom }
+    }, hinge)
+    console.log(`[rv-hinge] health: the Winner card's bottom at ${boxes.cardBottom.toFixed(1)} of ${REAL.height}`)
+    expect(boxes.lineInCard, 'the hinge line inside its card').toBe(true)
+    expect(boxes.cardBottom, 'the whole Winner card inside the first frame').toBeLessThanOrEqual(REAL.height)
+  })
+})

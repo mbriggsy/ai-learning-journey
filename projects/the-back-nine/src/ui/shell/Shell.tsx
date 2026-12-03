@@ -836,8 +836,8 @@ export default function Shell({
   const committedAnswer = snapshot.answer.kind === 'headline' || snapshot.answer.kind === 'date' ? snapshot.answer : null
 
   // ── The conversion tile's second run (the Tier 0 26¢ entry's 2026-12-03 bullet; the yearly yield build's U6 card, M1):
-  // where the committed answer's own conversion takes its first marketplace year past the line, the same params with only
-  // that year's conversion taken out, so Health Care prices the conversion as a block. Asked on each committed answer
+  // where any marketplace year the committed answer's plan converts in sits past the line, the same params with every one
+  // of those years' conversions taken out (the U6 re-walk, b9-7), so Health Care prices them as a block. Asked on each committed answer
   // whichever page shows (as the table's runs are), keyed on the answer's key, so a same-input settle never asks twice.
   const counterLane = useMemo(() => counterLaneProp ?? engineRunLane(), [counterLaneProp])
   const counterAsk = useMemo(

@@ -902,7 +902,9 @@ const customOrderSeed: ScenarioDraft = {
  * Health Care page shows the over-cliff reading, not the room. 2026-12-03 (the yield build's fix unit, the U6 card's M1):
  * the planned $20,000 conversion is what crosses (0 in 10 futures past without it), so the conversion tile prices it as a
  * block from a second run without it, about $13,300 that year (`healthSheetSeedGate.test.ts`, against the steady
- * ledger); the marginal tile it replaced read 12¢ (12 % federal, no discount left to lose). The truth for this household, and the
+ * ledger); the marginal tile it replaced read 12¢ (12 % federal, no discount left to lose). Its re-walk (b9-7): each of the
+ * plan's four conversions, 2026 to 2029, takes its year past the line in the middle future, so the second run takes all four
+ * out and the tile prices them together, about $54,900 (2026's share the $13,300). The truth for this household, and the
  * reason the build exists; never re-tuned (a crown seed, KTD16). A re-verify that moves the yield table can carry it
  * back across: the reads that crossing moves are the conversion-block pins there and the Health Care fit arms for
  * `health`, `healthnc` and `healthgap`.
@@ -1571,7 +1573,8 @@ const dateNcSeed: ScenarioDraft = { ...stillWorkingAllMedicare, retirementState:
  * brokerage gains). Stateless-base rule N/A: this seed is never doctored into an aged vault.
  * 2026-12-02 (the yearly yield build's U4): over the marketplace cliff at the anchor year like `health` (ACA-MAGI
  * median 92,261, from 66,032); its own conversion is what crosses, so since 2026-12-03 its conversion tile prices it as a
- * block, about $14,300 that year (the marginal tile read 16¢: 12 % federal + NC's 3.99 %); the Medicare step card's income rises to the engine's 66,895 (from 50,413), its line (232,700) and
+ * block, about $14,300 that year (the marginal tile read 16¢: 12 % federal + NC's 3.99 %), and since its re-walk (b9-7) its four
+ * years' conversions together, about $58,300 (`healthgap`, the same plan, about $57,600); the Medicare step card's income rises to the engine's 66,895 (from 50,413), its line (232,700) and
  * crossing price (1,700 / 3,400) unmoved.
  */
 const healthNcSeed: ScenarioDraft = { ...retiredHealth, retirementState: 'NC' }

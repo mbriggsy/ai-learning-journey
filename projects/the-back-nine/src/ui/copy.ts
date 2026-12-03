@@ -6025,7 +6025,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2571` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2577` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -6060,9 +6060,12 @@ export const slots = {
     `Before Medicare, the health plan you entered could run your household around ~$${amountFormatted} a year after the income-based discount.`,
   /** The coverage line where the middle-of-the-road path is PAST the marketplace line (the yearly yield build's U6 card,
    *  M17): there the median net premium IS the plan's full price (every credit past the line is 0), so "after the
-   *  income-based discount" named a discount the household does not get. */
+   *  income-based discount" named a discount the household does not get. The figure is the anchor year's full price, and
+   *  the engine ages each person's price along the age curve (`health`: $19,200 in 2026, $20,800 by 2029), so the last
+   *  sentence says it climbs (the U6 re-walk, b9-7: "~$19,200 a year" read as every year's price). Each PERSON'S price:
+   *  the household's falls the year one of them moves to Medicare (its review's F7). */
   acaCostNetFull: (amountFormatted: string): string =>
-    `Before Medicare, the health plan you entered could run your household around ~$${amountFormatted} a year. That’s its full price, with no income-based discount: on the middle-of-the-road path your income is past the line where the discount stops.`,
+    `Before Medicare, the health plan you entered could run your household around ~$${amountFormatted} a year. That’s its full price, with no income-based discount: on the middle-of-the-road path your income is past the line where the discount stops. Each person’s price climbs a little each year with age until Medicare.`,
   /** The over-cliff frequency (a per-year FRACTION of futures, never a mean — insight 062).
    *  Takes the UNCLAMPED count: at ≥ 10 the frequency renders the valence-neutral
    *  {@link XOFTEN_CEILING_ADVERSE} via {@link adverseOddsPhrase} — the good-news "better than"
@@ -6097,6 +6100,31 @@ export const slots = {
    *  naive room reads rosy; subtracting the conversion from the over-the-line income reads cautious). */
   shadowRateBlock: (convertedFormatted: string, calendarYear: number, costFormatted: string, taxFormatted: string, discountFormatted: string): string =>
     `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan’s ~$${convertedFormatted} conversion in ${calendarYear} is what takes that year past the line; without it, the year would stay under. So that conversion could cost about ~$${costFormatted} in ${calendarYear}: about ~$${taxFormatted} more income tax, and the year’s whole discount, about ~$${discountFormatted}.`,
+  /** The block where the plan converts in MORE than one marketplace year and, year by year in the middle future, each of
+   *  those years' conversion is what takes that year past the line (the U6 re-walk, b9-7: `health` converts $20,000 a year
+   *  in 2026 to 2029 and the one-year block priced 2026's alone, ~$13,300 under "in those years", against ~$54,900 for the
+   *  four, measured through the app's own calls). The same two-run figure, every one of those years' conversions taken out
+   *  together, summed over the years they are made; the first year's share kept, so the one-year figure never vanishes.
+   *  "Year by year": the sum adds each year's middle future, a path no one future follows (the fix walk's hunter, H5);
+   *  where a crossing year's odds are below 9.5 of 10 the odds line ({@link slots.healthConversionCrossOdds}) follows.
+   *  `span` is the composer's phrase ("from 2026 to 2029", "in 2026 and 2027"). One fact per sentence for the totals (the
+   *  fix walk's copy-law seat, C2 and C3: "each year’s whole discount, about ~$43,700 in all" read as a yearly figure). */
+  shadowRateBlockYears: (convertedFormatted: string, span: string, costFormatted: string, taxFormatted: string, discountFormatted: string, firstYear: number, firstCostFormatted: string): string =>
+    `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}, and year by year, in the middle future, each year’s conversion is what takes that year past the line; without them, those years would stay under. So those conversions could cost about ~$${costFormatted} ${span}: about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount. In ${firstYear} alone, the conversion could cost about ~$${firstCostFormatted}, tax and lost discount together.`,
+  /** The block where the plan converts in more than one marketplace year but only SOME of those conversions take their
+   *  year past the line in the middle future (`crossingYears` names them: "2027 to 2029", "2026 and 2028"): the same sum,
+   *  the discount named as discount lost (in a year that stays under, it is the drag inside the room), never "each year's
+   *  whole discount" (the re-walk's review, F1 and F2: a first year past the line on its own, or a plan whose conversions
+   *  start a year later, read the per-dollar tile while the later conversions crossed). */
+  shadowRateBlockYearsSome: (convertedFormatted: string, span: string, crossingYears: string, oneCrossing: boolean, costFormatted: string, taxFormatted: string, discountFormatted: string): string =>
+    `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}, and year by year, in the middle future, ${oneCrossing ? `its conversion in ${crossingYears} is what takes that year past the line; without it, that year would stay under` : `its conversions in ${crossingYears} are what take those years past the line; without them, those years would stay under`}. So those conversions could cost about ~$${costFormatted} ${span}: about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount.`,
+  /** The second line on the conversion block where a year it prices as crossing does so in fewer than 9.5 of 10 futures
+   *  (the fix walk's copy-law seat, C1, and the review's F3: after 2026 `health`'s years cross in 5 to 6 of 10, and a
+   *  figure that adds each year's middle future says nothing of the futures where a year stays under). */
+  healthConversionCrossOdds: (many: boolean): string =>
+    many
+      ? `That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line; in a future where a year stays under, that year’s conversion costs much less.`
+      : `That’s the middle future. The counts under the chart show how often that year’s income tips past the line; in a future where it stays under, the conversion costs much less.`,
   /** The cliff headroom at the empirical anchor — carries its OWN context (cold-read
    *  2026-07-03: "What is my income, and what is the cliff?"): the income figure IS the plan's
    *  middle-of-the-road counted income at the anchor, and the cutoff IS the all-at-once end of
@@ -6250,7 +6278,7 @@ export const slots = {
   healthFigPerYear: (amountFormatted: string): string => `~$${amountFormatted} a year`,
   healthFigRoom: (amountFormatted: string): string => `~$${amountFormatted} of room`,
   /** The discount fact's past-the-line figure ({@link slots.shadowRateOverLine}'s distance). */
-  healthFigPast: (amountFormatted: string): string => `~$${amountFormatted} past the line`,
+  healthFigPast: (amountFormatted: string): string => `~$${amountFormatted} of income past the line`,
   /** The conversion tile's block figure ({@link slots.shadowRateBlock}): what the plan's own conversion costs that year, on
    *  the amount it converts — never a per-dollar rate (the slot's note says why). */
   healthFigBlock: (costFormatted: string, convertedFormatted: string): string => `~$${costFormatted} on ~$${convertedFormatted} converted`,
@@ -6260,6 +6288,10 @@ export const slots = {
   /** The conversion tile where that run could not be had (the lane's calm error, or none came): words, never the marginal
    *  figure (fail closed). */
   healthConversionUnworked: (calendarYear: number): string => `What your plan’s conversion costs in ${calendarYear} couldn’t be worked out here.`,
+  /** {@link slots.healthConversionWorking} where the plan converts in more than one marketplace year. */
+  healthConversionWorkingYears: (span: string): string => `Working out what your plan’s conversions cost ${span}…`,
+  /** {@link slots.healthConversionUnworked} where the plan converts in more than one marketplace year. */
+  healthConversionUnworkedYears: (span: string): string => `What your plan’s conversions cost ${span} couldn’t be worked out here.`,
   // --- The ask-for-Medicare-extras figures (templates carry NO digit — the slot law; the
   //     dollar is the single-sourced constant, medicareExtrasTypicalMonthly(), pre-formatted). ---
   /** The intake fork's typical-arm label. */

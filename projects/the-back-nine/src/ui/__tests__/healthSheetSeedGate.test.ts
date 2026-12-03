@@ -248,39 +248,43 @@ describe('the conversion tile on the priced seeds, through the real engine', () 
   }, 120_000)
 })
 
-/** M1 — THE HOUSEHOLD'S OWN CONVERSION TAKES ITS YEAR PAST THE LINE (the Tier 0 26¢ entry's 2026-12-03 bullet; the yearly
- *  yield build's U6 Caddie card, M1, M3, M17). The marginal reading above prices a dollar on top of the planned $20,000,
- *  which is what crossed the line: the second run (`conversionCounterRequest`, the app's own request) takes out only 2026's
- *  conversion, and every seed lands under the line without it. THE ORACLE IS ANOTHER ENGINE SURFACE (DND 012): the block's
- *  figures are read off the steady future's LEDGER rows (`taxPaid` and `premiums.acaNet`, the year-by-year table's
- *  own run), with and without that year's conversion — never the composer's subtraction of the readout's medians. At the
- *  first year every future starts from the same balances, so the one path and the medians must agree to the dollar; a
- *  drift between the two surfaces reds HERE. Measured 2026-12-03 through the app's calls: `health` $2,991 of tax and
- *  $10,301 of discount (income 90,875 → 65,250 without it), `healthnc` and `healthgap` $4,103 and $10,211 (92,261 →
- *  66,151; NC's 3.99 % rides the tax), `health` on a typed form $2,982 and $9,816 (95,464 → 70,120). */
-describe('the conversion that takes its year past the line, through the real engine (M1)', () => {
-  const fmt = (v: number) => (Math.round(v / 100) * 100).toLocaleString('en-US')
+/** M1 — THE HOUSEHOLD'S OWN CONVERSIONS TAKE THEIR YEARS PAST THE LINE (the Tier 0 26¢ entry's 2026-12-03 bullets; the yearly
+ *  yield build's U6 Caddie card, M1, M3, M17, and its re-walk, b9-7). The marginal reading above prices a dollar on top of
+ *  the planned $20,000, which is what crossed the line. Every seed here converts $20,000 a year in 2026 to 2029, each year
+ *  past the line with its conversion: the second run (`conversionCounterRequest`, the app's own request) takes out all four
+ *  together, and every one of those years lands under the line without them (the re-walk's finding: the first build took
+ *  out 2026's alone and priced ~$13,300 under "in those years" against ~$54,900 for the four). THE ORACLE IS ANOTHER ENGINE
+ *  SURFACE (DND 012): the steady future's LEDGER rows (`taxPaid` and `premiums.acaNet`, the year-by-year table's own run),
+ *  with and without the four conversions — never the composer's subtraction of the readout's medians. At the first year
+ *  every future starts from the same balances, so the one path and the medians agree to the dollar; in the later years the
+ *  futures part, and the medians' difference the page sums lands within 1 % of the ledger's over the four years (measured
+ *  2026-12-03, b9-7: 0.0 % to 0.5 % with the $100 grain). The words' figures are pinned as measured through the app's calls:
+ *  a drift that moves both surfaces together still reds. */
+describe('the conversions that take their years past the line, through the real engine (M1 and its re-walk)', () => {
   /** The walk's typed 1099 (`e2e/caddie-walk.spec.ts`, its saved form): $24,000 on an $860,000 December balance. */
   const FORM = { taxYear: 2025, ordinaryDividends: 22_000, qualifiedDividends: 6_500, capitalGainDistributions: 1_500, interest: 500, treasuryInterest: 0, taxFreeInterest: 0, decemberBalance: 860_000 }
   const withForm = (d: ScenarioDraft): ScenarioDraft => ({ ...d, enteredAccounts: d.enteredAccounts.map((a) => (a.kind === 'brokerage' ? { ...a, yieldForm: FORM } : a)) })
-  /** The steady future's first ledger row, as the year-by-year table runs it, on `params`. */
-  const ledgerYear0 = (d: ScenarioDraft, params: SimulationParams) => {
+  /** The steady future's ledger rows, as the year-by-year table runs it, on `params`. */
+  const ledger = (d: ScenarioDraft, params: SimulationParams) => {
     const base = buildTableBase(d, undefined)
     if (base.kind !== 'run') throw new Error('the table is withheld')
     const steady = tableRequestsOn(d, { ...base, params }, workingYearLeftOverShownState(d)).views.steady
     if (steady.kind !== 'run') throw new Error('the steady view is refused')
     const wire = runEngine(steady.request.params, steady.request.seed, steady.request.options)
     if (wire.kind !== 'resolved' || wire.ledgerRows === undefined) throw new Error('no ledger rows')
-    return wire.ledgerRows[0]!
+    return wire.ledgerRows
   }
+  const num = (s: string) => Number(s.replace(/,/g, ''))
 
-  for (const [label, draftOf, year0] of [
-    ['health', () => DEV_SEEDS.health, { magi: '90,900', past: '6,300' }],
-    ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700' }],
-    ['healthgap', () => DEV_SEEDS.healthgap, { magi: '92,300', past: '7,700' }],
-    ['health on a typed form', () => withForm(DEV_SEEDS.health), { magi: '95,500', past: '10,900' }],
+  // Each seed's words, as measured: the first year's income and distance past the line; the four years' cost, tax and
+  // discount (each rounded once, the cost their sum); 2026's share.
+  for (const [label, draftOf, m] of [
+    ['health', () => DEV_SEEDS.health, { magi: '90,900', past: '6,300', cost: '54,900', tax: '11,200', discount: '43,700', first: '13,300' }],
+    ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700', cost: '58,300', tax: '14,900', discount: '43,400', first: '14,300' }],
+    ['healthgap', () => DEV_SEEDS.healthgap, { magi: '92,300', past: '7,700', cost: '57,600', tax: '14,900', discount: '42,700', first: '14,300' }],
+    ['health on a typed form', () => withForm(DEV_SEEDS.health), { magi: '95,500', past: '10,900', cost: '53,000', tax: '11,100', discount: '41,900', first: '12,800' }],
   ] as const) {
-    it(`${label}: the conversion priced as a block, the income named past the line, the coverage line its full price`, () => {
+    it(`${label}: the four years' conversions priced together, the income named past the line, the coverage line its full price`, () => {
       const d = draftOf()
       const params = buildSpineParams(d)!
       const wire = runEngine(params, d.seed!, { bandFan: true, survivorConditioned: true, healthReadout: true })
@@ -288,56 +292,70 @@ describe('the conversion that takes its year past the line, through the real eng
       const readout = wire.healthReadout
       const req = conversionCounterRequest(d, readout)
       expect(req, `${label}: the second run is owed`).not.toBeNull()
+      expect(req!.params.overlay!.conversions, 'all four conversions out').toEqual([0, 0, 0, 0])
+      expect(params.overlay!.conversions, '[non-vacuity] the plan converts in 2026 to 2029, and in no other year').toEqual([20_000, 20_000, 20_000, 20_000])
       const counterWire = runEngine(req!.params, req!.seed, req!.options)
       if (counterWire.kind !== 'resolved' || counterWire.healthReadout === undefined) throw new Error('no counter readout')
       const anchor = acaAnchor(readout)!
-      const counterAnchor = acaAnchor(counterWire.healthReadout)!
       expect(anchor.yearsFromNow, 'the anchor is calendar 2026').toBe(1)
-      expect(anchor.conversionP50, 'the planned conversion, as the overlay made it').toBe(20_000)
-      expect(counterAnchor.conversionP50).toBe(0)
-      expect(anchor.acaMagiP50, 'past the line with it').toBeGreaterThan(84_600)
-      expect(counterAnchor.acaMagiP50, 'under the line without it').toBeLessThan(84_600)
-      expect(anchor.overCliffFraction, 'every future past with it').toBe(1)
-      expect(counterAnchor.overCliffFraction, 'none past without it').toBe(0)
+      expect(anchor.overCliffFraction, 'every future past the line in 2026 with its conversion').toBe(1)
+      expect(acaAnchor(counterWire.healthReadout)!.overCliffFraction, 'none past without it').toBe(0)
+      for (let t = 0; t < 4; t++) {
+        const w = readout.byYear[t]!
+        const wo = counterWire.healthReadout.byYear[t]!
+        expect(w.conversionP50, `${2026 + t}: the planned conversion, as the overlay made it`).toBe(20_000)
+        expect(wo.conversionP50).toBe(0)
+        expect(w.acaMagiP50, `${2026 + t}: past the line with it, in the middle future`).toBeGreaterThan(84_600)
+        expect(wo.acaMagiP50, `${2026 + t}: under the line without them`).toBeLessThan(84_600)
+      }
 
-      // The oracle: the ledger's year 0, with and without that conversion (the same one-year cut the request made).
-      const withRow = ledgerYear0(d, params)
-      const withoutRow = ledgerYear0(d, req!.params)
-      expect(withRow.conversion).toBe(20_000)
-      expect(withoutRow.conversion).toBe(0)
-      const tax = withRow.taxPaid - withoutRow.taxPaid
-      const discount = withRow.premiums.acaNet - withoutRow.premiums.acaNet
-      // The two surfaces agree at the first year (the medians are the one path's figures there).
-      expect(anchor.taxPaidP50).toBeCloseTo(withRow.taxPaid, 6)
-      expect(counterAnchor.taxPaidP50).toBeCloseTo(withoutRow.taxPaid, 6)
-      expect(anchor.acaNetPremiumP50).toBeCloseTo(withRow.premiums.acaNet, 6)
-      expect(counterAnchor.acaNetPremiumP50).toBeCloseTo(withoutRow.premiums.acaNet, 6)
-      // The year's whole discount: the full price with it, the credit's worth without it.
-      expect(withRow.premiums.acaNet, 'the full price, 12 × $1,600').toBeCloseTo(19_200, 6)
+      // The oracle: the ledger, with and without the four conversions (the same cut the request made).
+      const withRows = ledger(d, params)
+      const withoutRows = ledger(d, req!.params)
+      // The first year: the medians are the one path's figures.
+      expect(anchor.taxPaidP50).toBeCloseTo(withRows[0]!.taxPaid, 6)
+      expect(acaAnchor(counterWire.healthReadout)!.taxPaidP50).toBeCloseTo(withoutRows[0]!.taxPaid, 6)
+      expect(anchor.acaNetPremiumP50).toBeCloseTo(withRows[0]!.premiums.acaNet, 6)
+      expect(acaAnchor(counterWire.healthReadout)!.acaNetPremiumP50).toBeCloseTo(withoutRows[0]!.premiums.acaNet, 6)
+      expect(withRows[0]!.premiums.acaNet, 'the full price, 12 × $1,600').toBeCloseTo(19_200, 6)
+      const firstLedger = withRows[0]!.taxPaid - withoutRows[0]!.taxPaid + withRows[0]!.premiums.acaNet - withoutRows[0]!.premiums.acaNet
+      expect(Math.abs(num(m.first) - firstLedger), '2026’s share against the ledger, within the $100 grain').toBeLessThanOrEqual(100)
+      // The four years: the page's sum against the ledger's, within 1 %.
+      let ledgerCost = 0
+      for (let t = 0; t < 4; t++) {
+        expect(withRows[t]!.conversion).toBe(20_000)
+        expect(withoutRows[t]!.conversion).toBe(0)
+        ledgerCost += withRows[t]!.taxPaid - withoutRows[t]!.taxPaid + withRows[t]!.premiums.acaNet - withoutRows[t]!.premiums.acaNet
+      }
+      expect(Math.abs(num(m.cost) - ledgerCost) / ledgerCost, `${label}: the four years against the ledger`).toBeLessThan(0.01)
 
       const view = composeHealthSheet(readout, d, FRESH, pricedStateForRun(d), 0, { kind: 'ready', readout: counterWire.healthReadout })
       expect(factOf(view, 'conversion')).toEqual({
         id: 'conversion',
         eyebrow: copy.healthFactConversion,
-        figure: slots.healthFigBlock(fmt(tax + discount), '20,000'),
-        lines: [slots.shadowRateBlock('20,000', 2026, fmt(tax + discount), fmt(tax), fmt(discount))],
+        figure: slots.healthFigBlock(m.cost, '80,000'),
+        lines: [slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', m.cost, m.tax, m.discount, 2026, m.first), slots.healthConversionCrossOdds(true)],
       })
       // M3: the household's own income, and how far past the line it sits (more than 9 in 10 futures, its odds).
-      expect(factOf(view, 'discount')?.figure).toBe(slots.healthFigPast(year0.past))
-      expect(factOf(view, 'discount')?.lines).toEqual([slots.shadowRateOverLine(year0.magi, '84,600', year0.past), slots.acaCostCliff(10)])
+      expect(factOf(view, 'discount')?.figure).toBe(slots.healthFigPast(m.past))
+      expect(factOf(view, 'discount')?.lines).toEqual([slots.shadowRateOverLine(m.magi, '84,600', m.past), slots.acaCostCliff(10)])
       // M17: the coverage line names the full price, never "after the income-based discount".
       expect(factOf(view, 'coverage')?.lines).toEqual([slots.acaCostNetFull('19,200')])
-    }, 120_000)
+    }, 180_000)
   }
 
   it('the measured figures, so a drift that moves both surfaces together still reds (2026-12-03)', () => {
     const d = DEV_SEEDS.health
     const req = conversionCounterRequest(d, readoutOf('health'))!
-    const withRow = ledgerYear0(d, buildSpineParams(d)!)
-    const withoutRow = ledgerYear0(d, req.params)
-    expect(Math.round(withRow.taxPaid - withoutRow.taxPaid)).toBe(2_991)
-    expect(Math.round(withRow.premiums.acaNet - withoutRow.premiums.acaNet)).toBe(10_301)
-  }, 120_000)
+    const withRows = ledger(d, buildSpineParams(d)!)
+    const withoutRows = ledger(d, req.params)
+    expect(Math.round(withRows[0]!.taxPaid - withoutRows[0]!.taxPaid)).toBe(2_991)
+    expect(Math.round(withRows[0]!.premiums.acaNet - withoutRows[0]!.premiums.acaNet)).toBe(10_301)
+    // The four years on the ledger (b9-7): $11,147 of tax and $43,867 of discount.
+    const four = (f: (r: (typeof withRows)[number]) => number) => [0, 1, 2, 3].reduce((s, t) => s + f(withRows[t]!) - f(withoutRows[t]!), 0)
+    expect(Math.round(four((r) => r.taxPaid))).toBe(11_147)
+    expect(Math.round(four((r) => r.premiums.acaNet))).toBe(43_867)
+  }, 180_000)
 })
 
 /** THE EARLY-CLAIM WITNESS (the register's Tier 0 "The health sheet's conversion tile prices the federal
@@ -373,12 +391,40 @@ describe('the conversion tile on the early-claim seed, through the real engine',
     expect('agiP50' in anchor!).toBe(false)
     expect(anchor!.acaMagiP50).toBeGreaterThan(3 * 21_150)
     expect(anchor!.acaMagiP50).toBeLessThan(84_600)
-    const view = composeHealthSheet(readout, DEV_SEEDS.healthss, FRESH, pricedStateForRun(DEV_SEEDS.healthss))
-    expect(factOf(view, 'conversion')).toEqual({
+    // The per-dollar reading on the anchor year alone (the readout cut to 2026: the cents read the anchor only, so the
+    // figure is the full readout's own). On the whole readout the tile is the block below: 2026 sits ~$561 under the line.
+    const anchorOnly = composeHealthSheet({ byYear: readout.byYear.slice(0, 1) }, DEV_SEEDS.healthss, FRESH, pricedStateForRun(DEV_SEEDS.healthss))
+    expect(factOf(anchorOnly, 'conversion')).toEqual({
       id: 'conversion',
       eyebrow: copy.healthFactConversion,
       figure: slots.healthFigCents(32),
       lines: [slots.shadowRateLine(32)],
     })
   }, 120_000)
+
+  // THE RE-WALK'S REVIEW, F2 (b9-7): keyed on the anchor alone, the tile read the 32¢ above while the plan's 2028 conversion
+  // takes that year past the line in the middle future (54 % of futures with it, none without: 89,959 → 62,381). The run
+  // is owed wherever any marketplace conversion year is past the line, and the block prices the three marketplace years'
+  // conversions together, measured through the app's calls 2026-12-03 (b9-7): tax 12,700, discount 2,498 + 2,443 + 11,426.
+  it('`healthss`: the plan’s 2028 conversion takes that year past the line, so the three years are priced together, never the per-dollar 32¢', () => {
+    const d = DEV_SEEDS.healthss
+    const readout = readoutOf('healthss')
+    const req = conversionCounterRequest(d, readout)
+    expect(req, 'the second run is owed').not.toBeNull()
+    expect(req!.params.overlay!.conversions, 'the three marketplace years out; 2029 (both on Medicare) kept').toEqual([0, 0, 0, 20_000])
+    const counterWire = runEngine(req!.params, req!.seed, req!.options)
+    if (counterWire.kind !== 'resolved' || counterWire.healthReadout === undefined) throw new Error('no counter readout')
+    expect(readout.byYear[2]!.acaMagiP50, '2028 past the line with its conversion').toBeGreaterThan(84_600)
+    expect(counterWire.healthReadout.byYear[2]!.acaMagiP50, 'under without').toBeLessThan(84_600)
+    const view = composeHealthSheet(readout, d, FRESH, pricedStateForRun(d), 0, { kind: 'ready', readout: counterWire.healthReadout })
+    expect(factOf(view, 'conversion')).toEqual({
+      id: 'conversion',
+      eyebrow: copy.healthFactConversion,
+      figure: slots.healthFigBlock('29,100', '60,000'),
+      lines: [
+        slots.shadowRateBlockYearsSome('60,000', 'from 2026 to 2028', '2028', true, '29,100', '12,700', '16,400'),
+        slots.healthConversionCrossOdds(true),
+      ],
+    })
+  }, 180_000)
 })

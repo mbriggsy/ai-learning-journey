@@ -306,8 +306,8 @@ export interface HealthCareInput {
    *  or the saved forms'): drawn on the marketplace fact and the Medicare step card. REQUIRED (an empty list where none applies), so a host that forgot it
    *  cannot compile and read calm. */
   readonly estimate: readonly YieldEstimateFlag[]
-  /** The run without the anchor year's conversion, where the conversion tile needs it (`conversionCounterRequest`; the
-   *  Tier 0 26¢ entry's 2026-12-03 bullet): `none` where none is owed. REQUIRED, so a host that forgot it cannot compile
+  /** The run without the plan's marketplace-year conversions, where the conversion tile needs it (`conversionCounterRequest`;
+   *  the Tier 0 26¢ entry's 2026-12-03 bullets): `none` where none is owed. REQUIRED, so a host that forgot it cannot compile
    *  (the composer would fail closed to words, never to the marginal figure, but the block would never show). */
   readonly conversionCounter: ConversionCounter
 }

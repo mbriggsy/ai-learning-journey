@@ -347,7 +347,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
 | Fires | What | What breaks |
 |---|---|---|
 | ~~NOW~~ | ~~NC FY2025-26 revenue certification~~ | ✅ **CLOSED 2026-08-02** — S.L. 2026-41 § 44.1(a) enacted the rate schedule *and* struck the trigger rows the certification fed. Withhold lifted, checkpoint retired. |
-| **CI: ~2026-12-12 00:00 UTC** · **runtime: 2026-12-13** | ACA rolling window (`verifiedOn: 2026-11-12` + `maxAgeDays: 30`) — ✅ the 2026-11-12 pass CLEARED it (b9-1, `wf_d2a279ae-84b`: five primary-source legs, a refuter on each, a completeness critic and the pilot's re-fetch; §36B unamended at OLRC's 119-138; every law through 119-138 plus four signed-unnumbered swept by bill number; the floor live since 11-09 on H.R. 2347 / SA 6883 with no §36B text; the draft 2026 Form 8962 instructions state the 400% limit; the record's summary has the rest) · ⚠️ **the next red falls ON the cliff:** Pub. L. 119-103 §106(3)'s **December 11, 2026** is the day CI reds, so plan a full pass the week of 12-07 and a cliff partial after (the record's forwardClock head) · the 2026-10-20 pass, for the record (four primary-source legs + the pilot's own re-fetches: §36B read live at `/119-121/`, both clauses still bounded "before January 1, 2026"; the law ceiling 119-124, all six laws above 119-118 matched by bill number and swept clean; the three §36B vehicles unmoved on the 2026-10-19 calendar; both Rev. Procs byte-identical; the Treasury/IRS 2026-10-15 PTC proposed rule writes the 400 % cap as operative law; two new referral-only vehicles, H.R. 10730 and S. 5496; the record's forwardClock carries the next probe order) · the one must-pass cliff stands: Pub. L. 119-103 §106(3)'s **December 11, 2026** (no new CR at 2026-11-12) | **TWO dates, and the split is DELIBERATE — one date here was wrong (corrected 2026-08-14).** `verify:aca` compares float-ms so it reds ~a day EARLIER than the runtime clause's integer-epoch-day compare; `oracleToken.ts:176-178` records that ordering as the safe one. **And it is not only CI:** `evaluateAcaFreshnessClause` (`oracleToken.ts:191-201`) is a RUNTIME clause on the user's own browser clock — once overdue the shipped app WITHHOLDS the recommendation for any household carrying an ACA enrolled premium, and `healthSheetChrome.ts:417` flips the health-sheet status line. No deploy required. Clearing it is the 10-step `howToClear` ((9) added 2026-09-14, (10) 2026-10-05) (~1h, primary sources, both attest tables hand-RE-TYPED from the PDFs — never from `health.ts`, that bind goes circular) |
+| **CI: ~2026-12-12 00:00 UTC** · **runtime: 2026-12-13** | ACA rolling window (`verifiedOn: 2026-11-12` + `maxAgeDays: 30`) — ✅ the 2026-11-12 pass CLEARED it (b9-1, `wf_d2a279ae-84b`: five primary-source legs, a refuter on each, a completeness critic and the pilot's re-fetch; §36B unamended at OLRC's 119-138; every law through 119-138 plus four signed-unnumbered swept by bill number; the floor live since 11-09 on H.R. 2347 / SA 6883 with no §36B text; the draft 2026 Form 8962 instructions state the 400% limit; the record's summary has the rest) · ⚠️ **the next red falls ON the cliff:** Pub. L. 119-103 §106(3)'s **December 11, 2026** is the day CI reds, so plan a full pass the week of 12-07 and a cliff partial after (the record's forwardClock head) · the 2026-10-20 pass, for the record (four primary-source legs + the pilot's own re-fetches: §36B read live at `/119-121/`, both clauses still bounded "before January 1, 2026"; the law ceiling 119-124, all six laws above 119-118 matched by bill number and swept clean; the three §36B vehicles unmoved on the 2026-10-19 calendar; both Rev. Procs byte-identical; the Treasury/IRS 2026-10-15 PTC proposed rule writes the 400 % cap as operative law; two new referral-only vehicles, H.R. 10730 and S. 5496; the record's forwardClock carries the next probe order) · the one must-pass cliff stands: Pub. L. 119-103 §106(3)'s **December 11, 2026** (no new CR at 2026-11-12) | **TWO dates, and the split is DELIBERATE — one date here was wrong (corrected 2026-08-14).** `verify:aca` compares float-ms so it reds ~a day EARLIER than the runtime clause's integer-epoch-day compare; `oracleToken.ts:176-178` records that ordering as the safe one. **And it is not only CI:** `evaluateAcaFreshnessClause` (`oracleToken.ts:191-201`) is a RUNTIME clause on the user's own browser clock — once overdue the shipped app WITHHOLDS the recommendation for any household carrying an ACA enrolled premium, and `healthSheetChrome.ts:500` flips the health-sheet status line. No deploy required. Clearing it is the 10-step `howToClear` ((9) added 2026-09-14, (10) 2026-10-05) (~1h, primary sources, both attest tables hand-RE-TYPED from the PDFs — never from `health.ts`, that bind goes circular) |
 | ~~**2026-10-19**~~ | ~~GitHub's `ubuntu-latest` → Ubuntu 26~~ | ✅ **DEFUSED 2026-10-08 (b9-1)** — the dry run on `ubuntu-26.04` (run 37857970818) proved the break: Playwright 1.60.0 cannot install Chromium there ("does not support chromium on ubuntu26.04-x64"; support arrived in 1.61.1). Fixed the same evening: Playwright 1.60.0 → 1.63.0 (`2545d3e9`), the full gate green on `ubuntu-26.04` (run 37864060784), and both b9 jobs now PINNED to `ubuntu-26.04` (a `runner` input on `workflow_dispatch` proves the next image first) — the register's CLOSED Tier 4 entry *CI is pinned to `ubuntu-24.04`…* is the record. The four other monorepo workflows stay on `ubuntu-latest` — none installs Playwright |
 | **2027-07-15** | PA + FL `nextDue`, `state-tax-pa-last-verified.json` / `state-tax-fl-last-verified.json` (annual drift cadence) — **the roster's real deadline: it fires 18 days BEFORE NC's** | `pnpm verify:state-tax` reds → CI red |
 | **2027-08-02** | NC `nextDue`, `state-tax-nc-last-verified.json` (annual drift cadence now, not a pending event) | `pnpm verify:state-tax` reds → CI red |
@@ -503,7 +503,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    `tsc` until written) · `recommendationView.ts:349-353` · the intake picker **4 → 11 vertical arms**
    against `verify:fit`. Engine cost is genuinely near-zero (`stateTax.ts:163` structural early return).
    ⚑ **The filed "every saved vault decodes Corrupt" blocker is FALSE — do not act on it, and do NOT loosen
-   the compile tie.** `_V3FieldsCover` (`model.ts:3625-3627`) covers only `keyof CurrentScenario`;
+   the compile tie.** `_V3FieldsCover` (`model.ts:3626-3628`) covers only `keyof CurrentScenario`;
    `checkStateTaxVintageV3` (`scenarioCodec.ts:1069-1074`) is hand-written and compels no `needString`. Safe
    because `scenarioCodec.ts:1321-1322` gates `retirementState` via `needVocab(STATE_ROSTER)`, so no
    pre-widening vault can *be* a household in a newly-priced state. The prescribed remedy — loosening
@@ -520,7 +520,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    state-tax disclosure already renders on both first-answer surfaces (`composeVerdictMedicareResidual`,
    `stateTaxDisclosure.ts:45` → `ConfidenceStatement.tsx line 537 at 95c715e19` + `FuckOffDate.tsx line 385 at 95c715e19`; off-roster arm
    `copy.ts:1406` "State income tax isn't priced yet…"). ✅ **The GATE gap this block named is CLOSED
-   2026-09-11 (Card 4):** the residual still rides `medicarePricedNote` (`healthSheetChrome.ts:824-829` —
+   2026-09-11 (Card 4):** the residual still rides `medicarePricedNote` (`healthSheetChrome.ts:914-919` —
    Medicare-priced AND no health door), but the clause no longer depends on it — `composeVerdictStateNote`
    (`stateTaxDisclosure.ts:87`, home #6) renders it STANDALONE (`.cs-state-note`) on both routes wherever the
    residual is withheld, so EVERY verdict — pre-65 and health-door included, the fuck-off-date audience —
@@ -578,7 +578,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      (rendered `RecommendationSurface.tsx line 541-549 at b69c28483`) and `controlHealthOmissionsNote` carries it on the
      Healthcare sheet. So: ship the section with only the two genuinely-homeless items (HSA forfeit + LTC),
      or make the panel section NIIT's canonical home and prune the other two — the repo's own
-     one-honest-home-per-fact law (`healthSheetChrome.ts:819`) forbids a silent third.
+     one-honest-home-per-fact law (`healthSheetChrome.ts:909`) forbids a silent third.
      ⚑ **2026-09-04 re-anchor (drifted AGAIN, +62/+101 in a month) + four traps the build must clear.** The
      panel is `src/intake/AssumptionPanel.tsx` — section a opens `:681` / closes `:849`, section b `:852` /
      `:851`, footer `:857`, the disclosures map `:533-565`; the `assumption*` prefix law is
@@ -715,7 +715,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     (same bytes, `backup.ts:84-93`). No build ever wrote either. *(Re-scoped 2026-10-31, b9-3: this bullet
     said a future v4 would push today's v3 vaults into that arm. The schema-v4 bump did not: version 3
     relabels to 4 at decode, a label-only step — `docs/architecture.md` §7.3.)* · there is **no way to delete the vault** (`clearVault` exists; its only PRODUCTION
-    caller is the dev seed planter, `devSeeds.ts:3086` — eight test/e2e files also call it).
+    caller is the dev seed planter, `devSeeds.ts:3089` — eight test/e2e files also call it).
     ⚑ **Folded 2026-09-06 from the superseded b9-3 plan (its item 9 — the aged note, the v2→v3 ladder, the leaves-out section) — its 2026-09-04 re-verify clause, still live:** Aged-window disclosure note (S; the ranking fork stays yours, three arms with corrected costs, due
     before 2027-01-01) · migration ladder scaffold (S; the honest legacy state names NO remedy — the
     backup carries the same bytes) · HSA-forfeit + LTC "What this leaves out" section (M; pilot per the
@@ -724,11 +724,11 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     copy" and both nearest register entries — *The aged surface — every 2026 plan changes wording on 2027-01-01, unreviewed* and *Unscored Caddie tape rows plus the four aged-surface tone calls due before 2027-01-01* — are owned **briggsy**; neither is a copy fix; the "three arms with
     corrected costs" existed NOWHERE — they are now written, with sizes, under the register's "The aged
     surface" entry. A shipped copy defect on the SAME cohort WAS pilot and is FIXED (2026-09-04: the singular arm ships at
-    `copy.ts:5266-5268` under the NUMBER AGREEMENT post-mortem at `copy.ts:5252`, covered by `copyGuard.test.ts:1159`):
+    `copy.ts:5266-5268` under the NUMBER AGREEMENT post-mortem at `copy.ts:5252`, covered by `copyGuard.test.ts:1165`):
     `rothPlanRanked` hardcoded the plural "Those years are counted from…" after a correctly-singular "for 1 year" —
     live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:300-301`) — and no test
     covered `years: 1, passed: true`. (b) THE LADDER is register `L` · **pilot**, and the v2→v3 ALGORITHM IS
-    PRESCRIBED: `model.ts:2209-2211` mints synthetic entered accounts from the old aggregates "so the ladder
+    PRESCRIBED: `model.ts:2210-2212` mints synthetic entered accounts from the old aggregates "so the ladder
     stays total"; the write primitive exists (`db.ts:232 rewriteModel`, pinned `db.test.ts:180`); today's
     ladder is decode-and-return with NO migrate step (`scenarioCodec.ts:1693-1700`, the v1/v2 arms), and a v1 vault survives
     every store seam on real IndexedDB (`e2e/vaultHarness.ts:24-25`) to die only at `IntakeApp.tsx:824`.
@@ -807,9 +807,9 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     riders, the open copy obligations, the deferred richer market draw, and the `dateinvert` (c) mint —
     its own session, a size-L parameter hunt.
     ⚑ **2026-09-04:** two bullets were half-dead and are closed — the `partBTrendVintage` "no exposure gate"
-    clause was swept in `staleness.ts:847-850` but still lived verbatim at `model.ts:3567` (swept), and
+    clause was swept in `staleness.ts:847-850` but still lived verbatim at `model.ts:3568` (swept), and
     Plan 4's "the record carries `seedA`/`seedB`" (`plans/4-recommendation.md:283`) had outlived its own
-    "kill BEFORE S5 mints" deadline — the shipped `SavedRecommendationV3` (`model.ts:2975-2997`) has no seed
+    "kill BEFORE S5 mints" deadline — the shipped `SavedRecommendationV3` (`model.ts:2976-2998`) has no seed
     field (struck in the plan). ⚑ (b)'s SOURCE twin outlived that close — `heldOutSeed.ts:13-14` still said
     the U17 record stores the seed — and was swept 2026-09-25 (the register bullet is closed with it).
     ✅ **NC's RETIRED CERTIFICATION CHECKPOINT — SWEPT 2026-08-14.** Six shipped surfaces (not the
@@ -852,7 +852,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     flag) and BOTH candidate fixes cost something — "mint through `update()`" turns a deferred false-arm
     into an immediate one; an eager mint in `createMemoryModel` breaks the WRITTEN contract #1b (mint at the
     FIRST ENGINE RUN, `plans/2-first-answer.md:57`) with no test that would catch it. His ruling, framed as
-    those two arms. Two half-swept false comments closed 2026-09-04: `model.ts:3567` and
+    those two arms. Two half-swept false comments closed 2026-09-04: `model.ts:3568` and
     `plans/4-recommendation.md:283`.
 
 ---
@@ -914,7 +914,7 @@ line keeps the facts `/distill` needs; its source line is in this file as it sto
 ## Driving the app
 
 `pnpm dev`, then a `?seed=` or `?vault=` param. DEV-only, DCE'd from prod. Source of truth:
-`src/ui/devSeeds.ts` — `DEV_SEEDS` at `devSeeds.ts:2167`, `AGED_PLANTS` at `devSeeds.ts:2964`.
+`src/ui/devSeeds.ts` — `DEV_SEEDS` at `devSeeds.ts:2170`, `AGED_PLANTS` at `devSeeds.ts:2967`.
 
 **Scenario seeds** — jump straight to a worded result + band:
 
@@ -957,7 +957,7 @@ like prod; re-planting is an explicit re-entry of the URL, never a refresh side 
 
 ⚑ **NO-SOLVE DRIVE RECIPE, so the next walk costs minutes not hours.** `?vault=rec` → Unlock
 (passphrase pre-filled) → *"Use your recovery word"* → RecoveryFlow. Recovery word for every plant
-is **`lattice harbor cinder vellum 48 thicket`** (`devSeeds.ts:2273`). For RestoreFlow you need a
+is **`lattice harbor cinder vellum 48 thicket`** (`devSeeds.ts:2276`). For RestoreFlow you need a
 real backup FILE and no full intake is required: unlock any plant → Result → **"Save a backup
 file"** → *Download backup* (an `<a>` with a blob URL, **not** a button — a `button:has-text()`
 selector misses it) → then delete the DB and reload. **`indexedDB.deleteDatabase` is BLOCKED while

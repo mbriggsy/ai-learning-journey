@@ -886,6 +886,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     shadowRateOverLine: slots.shadowRateOverLine('90,900', '84,600', '6,300'),
     shadowRateTaxOnly: slots.shadowRateTaxOnly(12),
     shadowRateBlock: slots.shadowRateBlock('20,000', 2026, '13,300', '3,000', '10,300'),
+    // The U6 re-walk (b9-7): the block over every marketplace year the plan converts in, both arms.
+    shadowRateBlockYears: slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', '54,900', '11,200', '43,700', 2026, '13,300'),
+    shadowRateBlockYearsSome: slots.shadowRateBlockYearsSome('80,000', 'from 2026 to 2029', '2027 to 2029', false, '45,900', '12,000', '33,900'),
+    healthConversionCrossOdds: slots.healthConversionCrossOdds(true),
     irmaaStepNowBase: slots.irmaaStepNowBase('4,900'),
     irmaaStepNowSurcharged: slots.irmaaStepNowSurcharged('7,300', '2,400'),
     // Sampled on the EACH-OF-YOU arm (2026-09-14): two figures, both under "about ~$" — the two-of-you
@@ -911,6 +915,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     healthFigBlock: slots.healthFigBlock('13,300', '20,000'),
     healthConversionWorking: slots.healthConversionWorking(2026),
     healthConversionUnworked: slots.healthConversionUnworked(2026),
+    healthConversionWorkingYears: slots.healthConversionWorkingYears('from 2026 to 2029'),
+    healthConversionUnworkedYears: slots.healthConversionUnworkedYears('from 2026 to 2029'),
     healthFigCents: slots.healthFigCents(22),
     healthFigStepAdd: slots.healthFigStepAdd('1,100'),
     healthFigStepAddEach: slots.healthFigStepAddEach('1,100'),

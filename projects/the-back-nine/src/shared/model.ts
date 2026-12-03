@@ -1441,7 +1441,8 @@ export interface HealthReadoutYear {
   readonly taxFreeInterestP50?: number
   /** Median income tax the portfolio funds (real $/yr; federal, state and the 3.8% surtax: the overlay's `taxPaidThisYear`,
    *  which the ledger's `taxPaid` also reads). The conversion tile prices a conversion that takes the year past the
-   *  marketplace line as a block: this plus {@link acaNetPremiumP50}, here and in a run without that year's conversion. */
+   *  marketplace line as a block: this plus {@link acaNetPremiumP50}, here and in a run without the plan's conversions in
+   *  the marketplace years. */
   readonly taxPaidP50: number
   /** Median Roth conversion made that year (real $; the overlay's request clamped to the pre-tax money left after the
    *  year's required withdrawal, 0 in a year with none). The conversion tile reads whether its anchor year carries one,

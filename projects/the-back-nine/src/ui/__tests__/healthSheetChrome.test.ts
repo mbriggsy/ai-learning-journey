@@ -13,7 +13,7 @@ import {
   composeHealthSheet,
   composeMedicareExtrasTypicalNote,
   conversionCounterRequest,
-  conversionCounterYear,
+  conversionCounterYears,
   federalConversionMarginal,
   medicareAnchor,
   medicareEraYear,
@@ -1260,26 +1260,133 @@ describe('the conversion tile past the line (M1)', () => {
     expect(factOf(composeHealthSheet(without(), draft(), FRESH, undefined), 'coverage')?.lines).toEqual([slots.acaCostNet('9,700')])
   })
 
-  it('conversionCounterYear asks the second run exactly where the tile needs it: past a live cliff with a conversion that year', () => {
-    expect(conversionCounterYear(past(), undefined)).toBe(0)
-    expect(conversionCounterYear(past({ yearsFromNow: 3 }), undefined), 'row 3 is sim-year 2').toBe(2)
-    expect(conversionCounterYear(past({ conversionP50: 0 }), undefined), 'no conversion that year').toBeNull()
-    expect(conversionCounterYear(past({ acaMagiP50: 84_600 }), undefined), 'at the line is not past it').toBeNull()
-    expect(conversionCounterYear(past(), true), 'an applied enhanced regime has no cliff').toBeNull()
-    expect(conversionCounterYear(undefined, undefined)).toBeNull()
+  it('the printed parts always add to the printed total: each part is rounded to the $100 grain before it is summed', () => {
+    // 2,940 + 10,340 = 13,280 would print ~$13,300 beside parts of ~$2,900 and ~$10,300.
+    expect(tile(past({ taxPaidP50: 5_340, acaNetPremiumP50: 20_040 }), { kind: 'ready', readout: without() })).toEqual({
+      id: 'conversion',
+      eyebrow: copy.healthFactConversion,
+      figure: slots.healthFigBlock('13,200', '20,000'),
+      lines: [slots.shadowRateBlock('20,000', 2026, '13,200', '2,900', '10,300')],
+    })
   })
 
-  it('conversionCounterRequest takes out ONLY that year’s conversion, on the answer’s own seed, observing the readout alone', () => {
+  // THE PLAN CONVERTS IN MORE THAN ONE MARKETPLACE YEAR (the U6 re-walk, b9-7): `health` converts $20,000 a year in 2026 to
+  // 2029, each year past the line with its conversion and under without them; the one-year block priced 2026's alone. Its
+  // review (F1, F2): the run is owed wherever ANY marketplace conversion year sits past the line, not the anchor alone.
+  /** Four marketplace years converting $20,000 each, past the line with the conversions (the full price rising $500 a year). */
+  const fourWith = (over: (t: number) => Partial<HealthReadoutYear> = () => ({})): HealthReadout => ({
+    byYear: [0, 1, 2, 3].map((t) =>
+      year({ yearsFromNow: t + 1, acaPricedFraction: 1, acaNetPremiumP50: 20_000 + 500 * t, acaMagiP50: 90_000, irmaaMagiP50: 85_000, overCliffFraction: 1, taxPaidP50: 5_400, conversionP50: 20_000, ...over(t) }),
+    ),
+  })
+  /** The same four years with every conversion taken out: under the line, the discount back. */
+  const fourWithout = (over: (t: number) => Partial<HealthReadoutYear> = () => ({})): HealthReadout => ({
+    byYear: [0, 1, 2, 3].map((t) =>
+      year({ yearsFromNow: t + 1, acaPricedFraction: 1, acaNetPremiumP50: 9_700, acaMagiP50: 65_000, irmaaMagiP50: 60_000, overCliffFraction: 0, taxPaidP50: 2_400, conversionP50: 0, ...over(t) }),
+    ),
+  })
+  const fact = (...lines: string[]) => ({ id: 'conversion', eyebrow: copy.healthFactConversion, lines })
+  const block = (cost: string, converted: string, ...lines: string[]) => ({ ...fact(...lines), figure: slots.healthFigBlock(cost, converted) })
+  /** A later year under the line with its conversion: its discount part is the drag inside the room (10,700 − 9,700). */
+  const under = { acaMagiP50: 80_000, acaNetPremiumP50: 10_700, overCliffFraction: 0 }
+
+  it('every year’s conversion takes that year past the line: the four years priced together, the first year’s share kept', () => {
+    // Each year 3,000 of tax; discounts 10,300 + 10,800 + 11,300 + 11,800 = 44,200; 56,200 on 80,000 converted.
+    expect(tile(fourWith(), { kind: 'ready', readout: fourWithout() })).toEqual(
+      block('56,200', '80,000', slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', '56,200', '12,000', '44,200', 2026, '13,300')),
+    )
+  })
+
+  it('a crossing year that crosses in fewer than 9.5 of 10 futures adds the odds line; at 9.5 or more it does not', () => {
+    const shaky = fourWith((t) => (t > 0 ? { overCliffFraction: 0.6 } : {}))
+    expect(tile(shaky, { kind: 'ready', readout: fourWithout() })?.lines).toEqual([
+      slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', '56,200', '12,000', '44,200', 2026, '13,300'),
+      slots.healthConversionCrossOdds(true),
+    ])
+    expect(tile(fourWith((t) => ({ overCliffFraction: t > 0 ? 0.95 : 1 })), { kind: 'ready', readout: fourWithout() })?.lines, '9.5 of 10 rounds to 10').toHaveLength(1)
+    expect(tile(past({ overCliffFraction: 0.7 }), { kind: 'ready', readout: without() })?.lines, 'one year').toEqual([
+      slots.shadowRateBlock('20,000', 2026, '13,300', '3,000', '10,300'),
+      slots.healthConversionCrossOdds(false),
+    ])
+  })
+
+  it('only some years’ conversions cross: the same sum, the crossing years named, never "each year’s whole discount"', () => {
+    // 2029 under the line with its conversion: discounts 10,300 + 10,800 + 11,300 + 1,000 = 33,400; 45,400.
+    expect(tile(fourWith((t) => (t === 3 ? under : {})), { kind: 'ready', readout: fourWithout() })).toEqual(
+      block('45,400', '80,000', slots.shadowRateBlockYearsSome('80,000', 'from 2026 to 2029', '2026 to 2028', false, '45,400', '12,000', '33,400')),
+    )
+    // Only 2026 crosses: discounts 10,300 + 1,000 × 3 = 13,300; 25,300.
+    expect(tile(fourWith((t) => (t > 0 ? under : {})), { kind: 'ready', readout: fourWithout() })).toEqual(
+      block('25,300', '80,000', slots.shadowRateBlockYearsSome('80,000', 'from 2026 to 2029', '2026', true, '25,300', '12,000', '13,300')),
+    )
+    // 2028 past the line even without its conversion (no discount to lose): the crossing years 2026, 2027 and 2029.
+    expect(tile(fourWith(), { kind: 'ready', readout: fourWithout((t) => (t === 2 ? { acaMagiP50: 86_000, acaNetPremiumP50: 21_000 } : {})) })).toEqual(
+      block('44,900', '80,000', slots.shadowRateBlockYearsSome('80,000', 'from 2026 to 2029', '2026, 2027 and 2029', false, '44,900', '12,000', '32,900')),
+    )
+  })
+
+  it('the first year past the line without its conversion, the later years crossing: those years priced, never the tax-alone tile (the review’s F1)', () => {
+    // 2026 past either way (its discount part 0); 10,800 + 11,300 + 11,800 = 33,900; 45,900.
+    const firstPastAnyway = fourWithout((t) => (t === 0 ? { acaMagiP50: 85_000, acaNetPremiumP50: 20_000 } : {}))
+    expect(tile(fourWith(), { kind: 'ready', readout: firstPastAnyway })).toEqual(
+      block('45,900', '80,000', slots.shadowRateBlockYearsSome('80,000', 'from 2026 to 2029', '2027 to 2029', false, '45,900', '12,000', '33,900')),
+    )
+  })
+
+  it('conversions that start a year after the anchor, crossing: the block, never the marginal tile (the review’s F2)', () => {
+    const lateStart = fourWith((t) => (t === 0 ? { conversionP50: 0, acaMagiP50: 66_600, acaNetPremiumP50: 12_000, overCliffFraction: 0 } : {}))
+    // 2027 to 2029: 9,000 of tax; 10,800 + 11,300 + 11,800 = 33,900; 42,900 on 60,000; 2027 alone 13,800.
+    expect(tile(lateStart, { kind: 'ready', readout: fourWithout() })).toEqual(
+      block('42,900', '60,000', slots.shadowRateBlockYears('60,000', 'from 2027 to 2029', '42,900', '9,000', '33,900', 2027, '13,800')),
+    )
+    expect(tile(lateStart, { kind: 'working' })).toEqual(fact(slots.healthConversionWorkingYears('from 2027 to 2029')))
+  })
+
+  it('no conversion takes its year past the line: the per-dollar reading holds (the tax alone where the anchor is past)', () => {
+    expect(tile(fourWith(), { kind: 'ready', readout: fourWithout(() => ({ acaMagiP50: 86_000, acaNetPremiumP50: 20_000 })) })).toEqual(taxOnly)
+  })
+
+  it('more than one year: the working and could-not words name the span; a later year the run lacks, left converting, or with a negative part prices nothing (fail closed)', () => {
+    expect(tile(fourWith(), { kind: 'working' })).toEqual(fact(slots.healthConversionWorkingYears('from 2026 to 2029')))
+    const unworked = fact(slots.healthConversionUnworkedYears('from 2026 to 2029'))
+    expect(tile(fourWith(), { kind: 'failed' })).toEqual(unworked)
+    expect(tile(fourWith(), { kind: 'none' })).toEqual(unworked)
+    expect(tile(fourWith(), { kind: 'ready', readout: { byYear: fourWithout().byYear.slice(0, 3) } }), 'the run lacks 2029').toEqual(unworked)
+    expect(tile(fourWith(), { kind: 'ready', readout: fourWithout((t) => (t === 2 ? { conversionP50: 20_000 } : {})) }), '2028 left converting').toEqual(unworked)
+    expect(tile(fourWith(), { kind: 'ready', readout: fourWithout((t) => (t === 3 ? { taxPaidP50: 6_000 } : {})) }), '2029’s tax lower with its conversion').toEqual(unworked)
+    expect(tile(fourWith(), { kind: 'ready', readout: fourWithout((t) => (t === 1 ? { acaNetPremiumP50: 25_000 } : {})) }), '2027’s premium lower with it').toEqual(unworked)
+  })
+
+  it('conversionCounterYears asks the second run wherever any marketplace conversion year is past the line, and names every one of them', () => {
+    expect(conversionCounterYears(past(), undefined)).toEqual([0])
+    expect(conversionCounterYears(past({ yearsFromNow: 3 }), undefined), 'row 3 is sim-year 2').toEqual([2])
+    expect(conversionCounterYears(fourWith(), undefined), 'all four').toEqual([0, 1, 2, 3])
+    expect(conversionCounterYears(fourWith((t) => (t === 0 ? { conversionP50: 0, acaMagiP50: 66_600 } : {})), undefined), 'conversions from 2027 (F2)').toEqual([1, 2, 3])
+    expect(conversionCounterYears(fourWith((t) => (t === 0 ? { acaMagiP50: 66_600 } : {})), undefined), 'the anchor under, later years past').toEqual([0, 1, 2, 3])
+    expect(conversionCounterYears(fourWith((t) => (t === 3 ? { conversionP50: 0 } : {})), undefined), 'no conversion in 2029').toEqual([0, 1, 2])
+    expect(conversionCounterYears(fourWith((t) => (t === 2 ? { acaPricedFraction: 0.3 } : {})), undefined), 'not a marketplace year for most futures').toEqual([0, 1, 3])
+    expect(conversionCounterYears(fourWith((t) => (t === 3 ? { cohortFraction: 0.4 } : {})), undefined), 'a thin cohort is not quotable').toEqual([0, 1, 2])
+    expect(conversionCounterYears(fourWith(() => ({ acaMagiP50: 84_600 })), undefined), 'every year at the line, none past it').toBeNull()
+    expect(conversionCounterYears(past({ conversionP50: 0 }), undefined), 'no conversion at all').toBeNull()
+    expect(conversionCounterYears(past(), true), 'an applied enhanced regime has no cliff').toBeNull()
+    expect(conversionCounterYears(undefined, undefined)).toBeNull()
+  })
+
+  it('conversionCounterRequest takes out EVERY marketplace year’s conversion and nothing else, on the answer’s own seed, observing the readout alone', () => {
     const d = DEV_SEEDS.health
-    const req = conversionCounterRequest(d, past())!
-    expect(req, '[non-vacuity] the health seed converts in its first year').not.toBeNull()
     const planned = buildSpineParams(d)!.overlay!.conversions!
-    expect(planned[0], '[non-vacuity] a conversion to take out').toBeGreaterThan(0)
-    expect(req.params.overlay!.conversions).toEqual(planned.map((c, i) => (i === 0 ? 0 : c)))
+    expect(planned, '[non-vacuity] the health seed converts $20,000 in each of its first four years').toEqual([20_000, 20_000, 20_000, 20_000])
+    const req = conversionCounterRequest(d, fourWith())!
+    expect(req.params.overlay!.conversions).toEqual([0, 0, 0, 0])
     expect({ ...req.params, overlay: { ...req.params.overlay!, conversions: planned } }).toEqual(buildSpineParams(d))
     expect(req.seed).toBe(d.seed)
     expect(req.options).toEqual({ healthReadout: true })
+    // The readout's years decide: a plan the readout says converts in 2026 alone, or from 2027.
+    expect(conversionCounterRequest(d, past())!.params.overlay!.conversions).toEqual([0, 20_000, 20_000, 20_000])
+    expect(conversionCounterRequest(d, fourWith((t) => (t === 0 ? { conversionP50: 0, acaMagiP50: 66_600 } : {})))!.params.overlay!.conversions).toEqual([20_000, 0, 0, 0])
     expect(conversionCounterRequest({ ...d, seed: undefined }, past()), 'no seed, no run').toBeNull()
     expect(conversionCounterRequest(d, past({ conversionP50: 0 })), 'none owed').toBeNull()
+    // A readout year the draft does not convert in (a stale answer): no run, never a cut of the wrong years.
+    expect(conversionCounterRequest(d, past({ yearsFromNow: 6 })), 'sim-year 5 holds no conversion').toBeNull()
   })
 })

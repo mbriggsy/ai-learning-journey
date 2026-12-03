@@ -27,9 +27,9 @@ import { copy, slots } from '../src/ui/copy'
  *  `[rv-lockup]` lines after any roster growth.
  *  - `surplus`: re-budgeted 2026-10-04 from CI's `[rv-lockup]` lines on the pooled v9 build (worst arm 175.2 s; 218.7 s
  *    at `a5f15bac`, run 47082426432).
- *  - `health` (2026-12-03): its first CI run (`a5f15bac`) ran past the shared 360 s on both tries. On the laptop it
- *    took 89.4 s against `surplus`'s 27.9 s (3.2×), which puts CI near 700 s, so 1,500 s until a CI `[rv-lockup]`
- *    reading replaces the estimate (then 2× that reading). */
+ *  - `health` (2026-12-03): its first CI run (`a5f15bac`) ran past the shared 360 s on both tries. Its first CI
+ *    `[rv-lockup]` reading, 332.1 s (`bb717433`, run 47111131980), came beside `surplus`'s 115 s, a ratio of 2.9; on
+ *    the slowest runner seen (`surplus` 218.7 s) that scales to about 630 s, so 1,500 s stays about 2× the worst. */
 const COMMITTED_LOCKUP_MS: Readonly<Record<string, number>> = { surplus: 360_000, health: 1_500_000 }
 const lockupMs = (seed: string): number => {
   const ms = COMMITTED_LOCKUP_MS[seed]

@@ -1167,6 +1167,9 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Probes and measurement
 
+- **(b9-3, 2026-12-02) Run one full-precision (16,000-path) solve at a time.** Five `niitSolve.ts` solves at once, beside two
+  agents, ran the laptop out of memory and Claude Code reaped the background shell (only `health` had finished). Serial runs
+  finish (`health` ~17 min, `healthnc` and `healthgap` the same); the frozen copies are cheap, the memory is not.
 - **(moved from TODO's distill list, b9-2, 11-23) Compute the closed form before searching for a plant**: `room`
   implies joint survival ≥ 0.90 with the survivor subset ≈ every path, so `survivor-short` was unreachable, and 612
   engine runs only confirmed one line of arithmetic (the user memory `feedback-compute-the-closed-form-before-simulating`;
@@ -1319,6 +1322,10 @@ refusal witness), so `gotoSeedFinal` times out on it — anchor on `main.result`
 
 ## CI
 
+- **(b9-3, 2026-12-03) `devSeeds.test.ts`' "'datesplit' at the FINAL tier" runs near its 300 s ceiling on CI.** It took 309 s and
+  timed out once (run 47021374467, `07a8dd09`), green on the next commit with the same code. A second timeout there is the
+  test's budget, not a product bug: measure its CI times before touching the limit (never raise a timeout for a laptop's
+  E-cores: that is the hybrid-CPU memory's rule, and this is CI).
 - **(b9-8, 11-28) Two commits pushed together run CI once, on the head:** `gh run list --commit <the first one's full sha>` prints nothing (U7's `878bb291` under the floor's `4a852e79`). Read the head's runs for both, and name it in the close's check line so the next session doesn't read an empty list as a missing run.
 - **(b9-12, 11-27) A failed job's log through a pipe: `gh` refuses it unless told to allow escape sequences.**
   `gh run view <run> --log-failed` printed nothing while the run's other jobs were still going, and

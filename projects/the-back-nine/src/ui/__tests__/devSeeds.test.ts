@@ -608,9 +608,11 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
   // The U11 'health' seed exists to cold-read the FULL Healthcare sheet on the spine route:
   // a retired pre-65 couple whose headline run emits the per-year healthReadout series. Pin
   // the OUTCOME against the real engine: the run resolves, the series rides the wire, year 0
-  // is a PRICED marketplace year with a REAL net premium (a subsidy retained under the cliff),
-  // and the door predicate holds — so the sheet this seed exists to drive actually opens with
-  // its empirical lines populated. Proven, not believed (manifesto).
+  // is a PRICED marketplace year with a REAL net premium, and the door predicate holds — so the sheet this seed exists
+  // to drive actually opens with its empirical lines populated. Proven, not believed (manifesto).
+  // 2026-12-02 (the yearly yield build's U4): the brokerage account's yearly yield puts year 0 over the cliff on (nearly)
+  // every path, so the whole enrolled premium is paid (the seed's docblock); the subsidy-retained witness is `healthss`,
+  // re-tuned under the cliff, below.
   it("'health' lands a resolved spine answer CARRYING the per-year healthReadout series (priced year 0, real net premium)", () => {
     const d = DEV_SEEDS.health
     expect(isDateRoute(d), 'health: the spine route (all retired)').toBe(false)
@@ -624,8 +626,15 @@ describe('dev seeds reach a worded (engine-accepted) answer', () => {
     const year0 = wire.healthReadout!.byYear[0]!
     expect(year0.acaPricedFraction, 'year 0 prices the marketplace for (nearly) every path').toBeGreaterThan(0.9)
     expect(year0.acaNetPremiumP50, 'a real premium was paid').toBeGreaterThan(0)
-    expect(year0.acaNetPremiumP50, 'a real subsidy was retained (under the enrolled total)').toBeLessThan(1_600 * 12)
+    expect(year0.overCliffFraction, 'the yield puts year 0 over the cliff on (nearly) every path').toBeGreaterThan(0.9)
+    expect(year0.acaNetPremiumP50, 'past the cliff the whole enrolled premium is paid').toBe(1_600 * 12)
     expect(year0.acaMagiP50, 'the shadow-rate anchor is live').toBeGreaterThan(0)
+    // `healthss` keeps the subsidy under the cliff (its re-tune, 2026-12-02): a real subsidy retained.
+    const ss = runEngine(buildSpineParams(DEV_SEEDS.healthss)!, DEV_SEEDS.healthss.seed!, { healthReadout: true })
+    if (ss.kind !== 'resolved') throw new Error('healthss: not resolved')
+    const ss0 = ss.healthReadout!.byYear[0]!
+    expect(ss0.acaNetPremiumP50, 'healthss: a real premium was paid').toBeGreaterThan(0)
+    expect(ss0.acaNetPremiumP50, 'healthss: a real subsidy was retained (under the enrolled total)').toBeLessThan(1_600 * 12)
   })
 
   // P3·U11 follow-up — the 'date65' seed is the ALL-65+ STILL-WORKING date-route drive for the
@@ -1428,22 +1437,26 @@ describe('the no-pretax steer witness seed (engine-proven refusal regime)', () =
   // The vacuity lens's two holes (review wf_6f89fe6f-35a re-run), closed with REAL-builder witnesses
   // (probed 2026-07-23 before pinning — recorded, not assumed):
   it("the SMALL-IRA sub-arm: entered pre-tax dollars BELOW every rail still land 'no-pretax' (the reword's justification, test-proven)", () => {
-    // The steer household + one $25k traditional IRA: overlay PRESENT with pretax 25,000, yet every
-    // rail-anchored conversion amount exceeds the post-RMD headroom (candidates.ts:663), so the
+    // The steer household + one small traditional IRA: overlay PRESENT with that pre-tax pool, yet every
+    // rail-anchored conversion amount exceeds the post-RMD headroom (candidates.ts:673), so the
     // roster is conversion-free and the builder refuses 'no-pretax'. This is the household the
     // note's "doesn't have enough of them entered" was reworded FOR — the claim is now bitten.
+    // 2026-12-02 (the yearly yield build's U4, KTD8): the premise restored, $25,000 → $20,000. The anchor now commits
+    // the taxable account's year-0 yield (about $9,600 of interest and $3,500 of qualified dividends in every frame),
+    // so every rail leaves that much less room and the lowest rail-anchored amount fell inside $25,000 (measured: the
+    // $25,000 household builds a solve, the $20,000 one refuses). The witness's claim is unchanged.
     const blend = { kind: 'exact', stockPct: 60, bondPct: 30, cashPct: 10 } as const
     const smallIra: ScenarioDraft = {
       ...DEV_SEEDS.steer,
       enteredAccounts: [
         ...DEV_SEEDS.steer.enteredAccounts,
-        { ownerIndex: 0, kind: 'traditional-ira', valueToday: 25_000, manualBlend: blend },
+        { ownerIndex: 0, kind: 'traditional-ira', valueToday: 20_000, manualBlend: blend },
       ],
       chosenGoal: 'leave-more',
     }
     const params = buildSpineParams(smallIra)
     expect(params?.overlay, 'the overlay is PRESENT — dollars were entered').toBeDefined()
-    expect(params!.overlay!.buckets.pretax, 'the entered pre-tax pool').toBe(25_000)
+    expect(params!.overlay!.buckets.pretax, 'the entered pre-tax pool').toBe(20_000)
     expect(buildSolveRequest(smallIra, FRESH_STEER), 'entered-but-under-every-rail refuses no-pretax').toBe('no-pretax')
   })
 
@@ -1455,11 +1468,12 @@ describe('the no-pretax steer witness seed (engine-proven refusal regime)', () =
   // reason; the refusal must be unmoved by an applied lever.
   it("the small-IRA household still refuses 'no-pretax' WITH a conversion applied — the user baseline is not an anchored grid", () => {
     const blend = { kind: 'exact', stockPct: 60, bondPct: 30, cashPct: 10 } as const
+    // The small-IRA arm's household ($20,000 since the yearly yield build's U4, its premise restored above).
     const withLever: ScenarioDraft = {
       ...DEV_SEEDS.steer,
       enteredAccounts: [
         ...DEV_SEEDS.steer.enteredAccounts,
-        { ownerIndex: 0, kind: 'traditional-ira', valueToday: 25_000, manualBlend: blend },
+        { ownerIndex: 0, kind: 'traditional-ira', valueToday: 20_000, manualBlend: blend },
       ],
       rothConversion: { annualAmountReal: 10_000, startYearOffset: 0, years: 3 },
       chosenGoal: 'leave-more',
@@ -1525,6 +1539,9 @@ describe('the stale aged plant (the re-entry gate notes, exposure-gated)', () =>
       ratedSpending: 'unpriced',
       workingYearTax: 'unpriced',
       workingYearCost: 'unpriced',
+      // The yield table (the yearly yield build's KTD12): its required withdrawals can move money into taxable, which
+      // takes the estimate. The doctor never moves the table's as-of, so the read names no line here.
+      yieldTable: 'priced',
       pricedState: undefined,
     })
 
@@ -1585,7 +1602,7 @@ describe('the stale aged plant (the re-entry gate notes, exposure-gated)', () =>
   // its SPINE sibling, which rides the very doctor that caused that bug, never did. Its only
   // witnesses were a ~90-second Chromium fit arm (`e2e/rc-screens.spec.ts` drives `?vault=stale`
   // through a real unlock to a settled home; `vertical-fit.spec.ts`'s until RC21a) and a DIFFERENT plant's date-route arm over
-  // a DIFFERENT base — `retired` is all-retired and `dateSearch.ts:617` refuses such a household
+  // a DIFFERENT base — `retired` is all-retired and `dateSearch.ts:624` refuses such a household
   // outright, so no date-route arm can ever cover it. This is the insight-051 tell: the plant
   // shipped its fit pin before it had a unit source. Now a doctored shape the engine would refuse
   // fails HERE, in under a second.
@@ -2747,6 +2764,8 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
   // Council `wf_22858e04-f7a` (6): the gate's route in his first frame with all four bucket rows. The twin adds two
   // accounts that take no deposit, so every working-year figure is `datesavedrisenlater`'s, and its stale line, door and
   // money picture are that seed's to the letter (the fit arm reuses its words); the read-back is what grows.
+  // 2026-12-02 (the yearly yield build's KTD18): one picture field differs on purpose — the brokerage account's yield is
+  // the portfolio's own income, whose tax savings pays, so year 0 shows the savings-tax line its base does not.
   it('council (6): `datesavedfourbuckets` is `datesavedrisenlater` plus a brokerage and an HSA, no deposit — the same stale line, door and picture, and a gate reading four bucket rows and both benefit rows', () => {
     const d = DEV_SEEDS.datesavedfourbuckets
     const base = DEV_SEEDS.datesavedrisenlater
@@ -2760,7 +2779,12 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     ])
     expect(workingYearLeftOverShownState(d)).toBe('waiting-on-w')
     expect(workingYearLeftOverLive(d)).toBe(26_985)
-    expect(workingYearLedgerForRun(d), 'no deposit moves, and the yield never reaches a year’s tax base').toEqual(workingYearLedgerForRun(base))
+    const picture = workingYearLedgerForRun(d)
+    const basePicture = workingYearLedgerForRun(base)
+    if (picture === 'unknown' || picture === null || basePicture === 'unknown' || basePicture === null) throw new Error('both pictures build')
+    expect(picture.year0.savingsTaxLine, 'the yield’s tax is drawn from savings (KTD18)').toBe(true)
+    expect(basePicture.year0.savingsTaxLine, 'its base has no trigger').toBe(false)
+    expect({ ...picture, year0: { ...picture.year0, savingsTaxLine: false } }, 'otherwise no deposit moves, so every figure is its base’s').toEqual(basePicture)
     expect(workingYearCheckAtQuote(d)).toEqual(workingYearCheckAtQuote(base))
     expect(workingYearCostStaleLine(d)).toEqual(workingYearCostStaleLine(base))
     expect(workingYearCostStaleDoor(d)).toEqual(workingYearCostStaleDoor(base))

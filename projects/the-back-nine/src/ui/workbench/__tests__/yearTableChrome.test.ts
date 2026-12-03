@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { composeYearTable, formatTableDollars, lifespansLine, yieldLine, type ComposedTable } from '../yearTableChrome'
+import { composeYearTable, formatTableDollars, lifespansLine, type ComposedTable } from '../yearTableChrome'
 import { tableRunFor, type TableMeta, type TablePerson } from '../tableRun'
 import { simulate } from '@engine/simulate'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
@@ -45,7 +45,6 @@ const META: TableMeta = {
   route: 'spine',
   startCalendarYear: 2026,
   people: [person('Sam', 60, 84), person('Alex', 58, 92)],
-  investmentByPerson: [],
   stateTaxReading: 'agi-derived',
   statePriced: true,
   leftOverState: 'spent',
@@ -398,34 +397,7 @@ describe('composeYearTable — each savings column names its accounts (R6, AE1)'
   })
 })
 
-describe('the yield stopgap (KTD32) and the lifespans line (KTD4)', () => {
-  const noTaxable = { start: { taxable: 0, pretax: 1, roth: 1, hsa: 1 }, end: { taxable: 0, pretax: 1, roth: 1, hsa: 1 } }
-
-  it('shows where a year holds taxable money, including money only a required withdrawal moved there', () => {
-    expect(yieldLine(META, [distinctRow(0)])).toBe(copy.workbenchYieldAllYears)
-    expect(yieldLine(META, [distinctRow(0, noTaxable)])).toBeNull()
-    const rmdOnly = distinctRow(0, { ...noTaxable, rmdToTaxable: 4_000, end: { ...noTaxable.end, taxable: 4_100 } })
-    expect(yieldLine(META, [rmdOnly])).toBe(copy.workbenchYieldAllYears)
-  })
-
-  it('with investment income in the run, working years are priced: taxable money only while working shows no line', () => {
-    const meta = { ...META, investmentByPerson: [12_000, 0] }
-    const working = distinctRow(0)
-    const retiredEmpty = distinctRow(1, { ...noTaxable, payByPerson: [0, 0] })
-    expect(yieldLine(meta, [working, retiredEmpty])).toBeNull()
-    const retiredHolding = distinctRow(1, { payByPerson: [0, 0] })
-    expect(yieldLine(meta, [working, retiredHolding])).toBe(copy.workbenchYieldAfterWork)
-  })
-
-  it('a year is priced only where someone paid that year carries investment income in the run', () => {
-    // The engine adds a person's figure only in a year that person works: a year where only the person with none
-    // works prices no yield, so its taxable money shows the line.
-    const meta = { ...META, investmentByPerson: [12_000, 0] }
-    const onlyTheOtherWorks = distinctRow(0, { payByPerson: [0, 90_000] })
-    expect(yieldLine(meta, [onlyTheOtherWorks])).toBe(copy.workbenchYieldAfterWork)
-    expect(yieldLine(meta, [distinctRow(0, { payByPerson: [80_000, 0] })])).toBeNull()
-  })
-
+describe('the lifespans line (KTD4)', () => {
   it('names the first to die at their own age and the survivor at the couple’s last year; one person alone', () => {
     expect(lifespansLine(META.people)).toBe(slots.workbenchLivesTwo('Sam', false, 'Sam’s', 84, 'Alex', 92))
     expect(lifespansLine([person('You', 61, 88, true)])).toBe(slots.workbenchLivesOne('you', true, 'your', 88))

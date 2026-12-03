@@ -42,29 +42,20 @@ describe('tableRunFor — each view asks for its own future', () => {
 
 describe('tableRunFor — the meta is the run’s own', () => {
   it('working-year investment income is what the run prices: working members only, the date route only (RUN-1, W8)', () => {
-    // A member switched to retired keeps a stale figure in the draft; the run never prices it, so the table must not
-    // say it is counted. The built input is the same with and without the stale figure.
+    // A member switched to retired keeps a stale figure in the draft; the run never prices it. The built input is the
+    // same with and without the stale figure. (The table's own read of it, `meta.investmentByPerson`, left with KTD32's
+    // yield stopgap at the yearly yield build's U4; these two built-input checks stay.)
     const stale: ScenarioDraft = { ...DEV_SEEDS.date, health: { ...DEV_SEEDS.date.health, workingYearInvestmentByPerson: [0, 12_000] } }
     const clean: ScenarioDraft = { ...DEV_SEEDS.date, health: { ...DEV_SEEDS.date.health, workingYearInvestmentByPerson: [0, 0] } }
-    expect(buildDateInput(stale)?.workingYearInvestmentByPerson, '[test setup] the stale slot builds nothing').toEqual(
+    expect(buildDateInput(stale)?.workingYearInvestmentByPerson, 'the stale slot builds nothing').toEqual(
       buildDateInput(clean)?.workingYearInvestmentByPerson,
     )
-    const run = tableRunFor(dated(stale, 4))
-    if (run.kind !== 'run') throw new Error(`[test setup] date: no table run (${run.kind})`)
-    expect(run.meta.investmentByPerson.some((x) => x > 0)).toBe(false)
-    // The working member's own figure is carried, the retired member's slot is 0.
-    const working = tableRunFor(dated(DEV_SEEDS.date, 4))
-    if (working.kind !== 'run') throw new Error('[test setup] date: no table run')
-    expect(working.meta.investmentByPerson).toEqual([30_000, 0])
     // On the spine nobody works, so a figure left in the draft is never priced.
     const retiredStale: ScenarioDraft = {
       ...DEV_SEEDS.retired,
       health: { ...DEV_SEEDS.retired.health, workingYearInvestmentByPerson: [30_000, 0] },
     }
-    expect(buildSpineParams(retiredStale), '[test setup] the spine ignores the field').toEqual(buildSpineParams(DEV_SEEDS.retired))
-    const spine = tableRunFor(headline(retiredStale))
-    if (spine.kind !== 'run') throw new Error('[test setup] retired: no table run')
-    expect(spine.meta.investmentByPerson.some((x) => x > 0)).toBe(false)
+    expect(buildSpineParams(retiredStale), 'the spine ignores the field').toEqual(buildSpineParams(DEV_SEEDS.retired))
   })
 
   it('whether the run prices a state income tax comes from the run’s own overlay (W6)', () => {

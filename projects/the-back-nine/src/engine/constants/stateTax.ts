@@ -218,6 +218,18 @@ export const ncCapitalGains = sourced<StateIncomeTreatment>('taxed-ordinary', {
   note: 'Dividends + short- AND long-term gains all taxed at the flat rate — no LTCG preference. OUT (named, never modeled): out-of-state municipal-bond interest add-back (§ 105-153.5(c)(1)) and the US-obligation/NC-muni interest deduction (§ 105-153.5(b)(1)).',
 })
 
+/** NC, a brokerage account's yearly interest and dividends (the yearly yield build's U4, KTD6 step 5; R11): the taxable
+ *  yield (interest, ordinary and qualified dividends, capital-gain distributions) is in federal AGI, so it is in NC's base
+ *  at the flat rate, no long-term preference. Its own channel and entry, so the yield is never priced on the draws'
+ *  realized-gain channel. Tax-free interest is never handed to the state (it enters no state's base, R11). */
+export const ncTaxableYield = sourced<StateIncomeTreatment>('taxed-ordinary', {
+  citation:
+    'N.C.G.S. § 105-153.4(a) (NC taxable income begins at federal AGI) · IRC § 61(a)(4), (a)(7) (interest and dividends are gross income) · § 105-153.5 (no subtraction removes them, but the two named OUT below)',
+  directionalUntilPinned: false,
+  pinTo: 'ncleg.gov codified G.S. 105-153.4(a) + IRC § 61(a)',
+  note: 'The taxable yield at the flat rate at any age, inside the base the standard deduction reduces. OUT (named, never modeled; the yearly yield build’s R21): the deduction for interest on U.S. obligations, Treasury interest typed in 1099-INT box 3 included (§ 105-153.5(b)(1), gloomy: NC tax reads high), and the add-back of another state’s tax-free bond interest (§ 105-153.5(c)(1), rosy: the engine hands the state no tax-free interest). Stamp moved 2026-12-02 (the yearly yield build’s U4): the profile gained its taxableYieldTreatment key, so a saved NC, PA or FL plan hears its state’s line once.',
+})
+
 // ---- Pennsylvania (Craig's household; primary-pinned) ------------------------
 
 /** PA flat rate — 3.07%, in effect continuously since 2004; NO scheduled statutory change,
@@ -344,6 +356,18 @@ export const paCapitalGains = sourced<StateIncomeTreatment>('taxed-ordinary', {
   note: 'Interest, dividends, and net gains all at 3.07% — no LTCG preference. OUT (each named, never modeled, conservative-direction — except Tax Forgiveness in a §7-clamped working year, which can UNDERSTATE: paStandardDeduction’s CLAMPED-YEAR CAVEAT): the US/PA-obligation interest exemption, Tax Forgiveness (Schedule SP), local Earned Income Tax (mechanism-confirmed $0 for decumulation income — EIT reaches only earned compensation/net profits), and Philadelphia School Income Tax.',
 })
 
+/** PA, a brokerage account's yearly interest and dividends (the yearly yield build's U4, KTD6 step 5; R11): interest and
+ *  dividends are two of PA's eight taxable classes, taxed at the flat rate at ANY age (never through the 59½ gate, which
+ *  covers retirement-plan distributions only). Its own channel and entry, never `realizedGain`. Tax-free interest is
+ *  never handed to the state. */
+export const paTaxableYield = sourced<StateIncomeTreatment>('taxed-ordinary', {
+  citation:
+    '72 P.S. § 7303(a) (interest and dividends are enumerated taxable classes) · 72 P.S. § 7302 (the flat rate) · PA DOR PIT Guide (Interest; Dividends: a fund’s capital-gain distribution is taxed at the same 3.07%), pa.gov',
+  directionalUntilPinned: false,
+  pinTo: '72 P.S. § 7303(a) + pa.gov PIT Guide (Interest; Dividends)',
+  note: 'The taxable yield at the flat 3.07% at any age, no deduction. OUT (named, never modeled; the yearly yield build’s R21): the exemption for interest on U.S. obligations, Treasury interest in 1099-INT box 3 included (gloomy: PA tax reads high), and PA’s tax on another state’s tax-free bond interest (rosy: the engine hands the state no tax-free interest). Stamp moved 2026-12-02 with the NC entry’s note.',
+})
+
 // ---- Florida (a v1 named-maybe carried as the honesty demonstration) ---------
 
 /**
@@ -383,6 +407,11 @@ export interface StateTaxProfile {
   /** ... and the whole gains of the year's other sales here (both NC and PA tax them). Never the capital-gains
    *  channel, which carries the draws' own gains: PA would tax an excluded gain there. */
   readonly homeSaleGainNotExcludableTreatment: StateIncomeTreatment
+  /** A brokerage account's yearly taxable interest and dividends (the yearly yield build's U4, KTD6 step 5), on its own
+   *  channel: NC and PA tax it at the flat rate at any age, FL is the structural 0. Never the capital-gains channel, which
+   *  carries the draws' own gains; tax-free interest is never on it (R11). Its key moved `stateTaxVintageStamp` on
+   *  2026-12-02, as the home-sale keys did on 2026-11-28. */
+  readonly taxableYieldTreatment: StateIncomeTreatment
   /** `null` for a no-income-tax state (FL). */
   readonly rateSchedule: StateFlatRateSchedule | null
   /** `null` for a no-income-tax state (FL); `{mfj:0,single:0}` for PA (No provision). */
@@ -403,6 +432,7 @@ export const STATE_TAX_PROFILES: Readonly<Record<PricedState, StateTaxProfile>> 
     inheritedDistributionTreatment: ncInheritedDistribution.value,
     homeSaleGainExcludableTreatment: ncHomeSaleGainExcludable.value,
     homeSaleGainNotExcludableTreatment: ncHomeSaleGainNotExcludable.value,
+    taxableYieldTreatment: ncTaxableYield.value,
     rateSchedule: ncRateSchedule.value,
     standardDeduction: ncStandardDeduction.value,
     qualifiedAge: null,
@@ -416,6 +446,7 @@ export const STATE_TAX_PROFILES: Readonly<Record<PricedState, StateTaxProfile>> 
     inheritedDistributionTreatment: paInheritedDistribution.value,
     homeSaleGainExcludableTreatment: paHomeSaleGainExcludable.value,
     homeSaleGainNotExcludableTreatment: paHomeSaleGainNotExcludable.value,
+    taxableYieldTreatment: paTaxableYield.value,
     rateSchedule: paRateSchedule.value,
     standardDeduction: paStandardDeduction.value,
     qualifiedAge: paQualifiedAge.value,
@@ -429,6 +460,7 @@ export const STATE_TAX_PROFILES: Readonly<Record<PricedState, StateTaxProfile>> 
     inheritedDistributionTreatment: 'none',
     homeSaleGainExcludableTreatment: 'none',
     homeSaleGainNotExcludableTreatment: 'none',
+    taxableYieldTreatment: 'none',
     rateSchedule: null,
     standardDeduction: null,
     qualifiedAge: null,
@@ -493,6 +525,9 @@ export function stateStandardDeductionFor(state: PricedState, filing: 'mfj' | 's
  * (`scenarioFromDraft`); `src/store/staleness.ts` diffs a persisted stamp against THIS at unlock,
  * per-state (the household's own state's field only — an NC change never alarms a PA/FL vault).
  * Deterministic within a build (the dirty-compare / round-trip guard depend on it).
+ * Dated moves of the WHOLE profile shape (every state's field moves at once, so every saved priced plan hears its line
+ * once): 2026-11-28, gap 5's U8 (the two home-sale treatment keys); 2026-12-02, the yearly yield build's U4 (the
+ * `taxableYieldTreatment` key: NC and PA tax a brokerage account's yearly interest and dividends, FL none).
  */
 export function stateTaxVintageStamp(): StateTaxVintageV3 {
   return {
@@ -551,6 +586,7 @@ export const stateTaxConstants = {
   ncInheritedDistribution,
   ncHomeSaleGainExcludable,
   ncHomeSaleGainNotExcludable,
+  ncTaxableYield,
   paRateSchedule,
   paStandardDeduction,
   paBaseSystem,
@@ -562,5 +598,6 @@ export const stateTaxConstants = {
   paInheritedDistribution,
   paHomeSaleGainExcludable,
   paHomeSaleGainNotExcludable,
+  paTaxableYield,
   flIncomeTax,
 } satisfies Record<string, ConstantEntry>

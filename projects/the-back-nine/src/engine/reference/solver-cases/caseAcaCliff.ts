@@ -188,6 +188,7 @@ export const caseAcaCliff: SolverCaseFixture = {
     rmd: false,
     heirBracket: CASE_III_HEIR_BRACKET,
     ruleBoundaries: [
+      'no yield profile ⇒ the taxable money pays no yearly interest or dividends (the yearly yield build’s U4: `OverlayParams.taxableYield` is presence-keyed, and this hand-built world carries none, so its closed form holds bit for bit)',
       'the cliff and the bracket top are SEPARATE worlds (plan case (ii) vs (iii)): here the binding ceiling is the subsidy-aware MAGI line at 84,600, far below the 12% band top at 133,000',
       'every equilibrium MAGI sits inside the 12% federal band AND (under-cliff) the flat [3,4) FPL band — guarded in expected(), fail-loud on any vintage move',
       'the conversion years ARE the crossing years (the crossing-year drive: the under candidate re-prices its premium in exactly those years; the over candidate pays full enrolled in exactly those years)',

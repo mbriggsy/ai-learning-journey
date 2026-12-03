@@ -229,6 +229,7 @@ export const caseAllInAcaTrap: SolverCaseFixture = {
     healthcareCliffs: true,
     rmd: false,
     ruleBoundaries: [
+      'no yield profile ⇒ the taxable money pays no yearly interest or dividends (the yearly yield build’s U4: `OverlayParams.taxableYield` is presence-keyed, and this hand-built world carries none, so its closed form holds bit for bit)',
       'SHARED CLIFF PREMISE with case (iii): both rest on the 400%-FPL cliff — if enhanced subsidies return, both flip and every live mint fails (named in the verify:aca runbook — aca-last-verified.json howToClear step 10)',
       'the amounts are chosen from the FPL table (3.8× and 4.6×, rounded to $1,000) with ≥ 5%-of-FPL margins, so a guideline re-pin moves the fixture instead of breaking it',
       'years 0–1 are funded from taxable on a basis above its value every year ⇒ MAGI = the conversion exactly, inside the 12% band',

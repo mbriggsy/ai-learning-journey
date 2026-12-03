@@ -530,11 +530,28 @@ describe('the ACA-cliff and bracket-edge window — one flat amount meets a diff
     for (const E of edges) expect(edgePoints(withWindow(withSale), E), `edge ${E}`).toEqual(edgePoints(withWindow(noSale), E))
     // One run's frames: the gain on every frame or none; year 0's frame is the skeleton; finite ≥ 0.
     const { committedGain: _dropped, ...bare } = withSale[2]!
-    expect(() => anchoredConversionAmounts(withWindow([withSale[0], withSale[1]!, bare]))).toThrow(/disagree on whether a home-sale gain rides/)
+    expect(() => anchoredConversionAmounts(withWindow([withSale[0], withSale[1]!, bare]))).toThrow(/disagree on whether a committed long-term gain \(a home sale's or the yield's\) rides/)
     expect(() => anchoredConversionAmounts(anchorWith({ committed: withSale[0], window: { years: [{ ...withSale[0], committedGain: 1 }, ...withSale.slice(1)], acaPricedYears: [] } }))).toThrow(
       /anchor skeleton/,
     )
     expect(() => anchoredConversionAmounts(withWindow([withSale[0], { ...withSale[1]!, committedGain: -1 }, withSale[2]!]))).toThrow(/committedGain must be finite/)
+  })
+
+  it('THE TAX-FREE WITNESS (the yearly yield build’s U4, KTD8): year 0’s tax-free interest rides every frame as a skeleton, moves the ACA cliff by itself and no bracket edge; frames that disagree on carrying it are refused', () => {
+    // The linear world (2030–2032, under 65, no benefit) with $3,000 of tax-free interest on every frame: ACA-MAGI =
+    // 50,000 + a + 3,000 against a $200,000 cliff, so the cliff's amount is $3,000 lower; taxable income never reads it.
+    const withTaxFree = yearsOf({ ...linearWorld, committedTaxFree: 3_000 }, 2030, 2032)
+    const without = yearsOf(linearWorld, 2030, 2032)
+    const cliff = 200_000
+    const acaOf = (years: [CommittedYearIncome, ...CommittedYearIncome[]]) =>
+      anchoredConversionAmounts(withWindow(years, [2030, 2031, 2032], cliff)).filter((a) => a.rail.kind === 'aca-cliff')
+    expect(acaOf(withTaxFree).map((a) => a.amountReal)).toEqual(acaOf(without).map((a) => a.amountReal - 3_000))
+    for (const E of edges) expect(edgePoints(withWindow(withTaxFree), E), `edge ${E}`).toEqual(edgePoints(withWindow(without), E))
+    // One run's frames: present on every frame or none, year 0's frame the skeleton, finite and above $0 when present.
+    const { committedTaxFree: _dropped, ...bare } = withTaxFree[2]!
+    expect(() => anchoredConversionAmounts(withWindow([withTaxFree[0], withTaxFree[1]!, bare]))).toThrow(/disagree on whether tax-free interest rides/)
+    expect(() => anchoredConversionAmounts(anchorWith({ committed: withTaxFree[0], window: { years: [{ ...withTaxFree[0], committedTaxFree: 1 }, ...withTaxFree.slice(1)], acaPricedYears: [] } }))).toThrow(/anchor skeleton/)
+    expect(() => anchoredConversionAmounts(withWindow([withTaxFree[0], { ...withTaxFree[1]!, committedTaxFree: Number.NaN }, withTaxFree[2]!]))).toThrow(/committedTaxFree must be finite > 0/)
   })
 
   it('the window is a contract, checked loud: starts AT the skeleton, ascending, priced years a subset, a cliff dollar iff a priced year', () => {

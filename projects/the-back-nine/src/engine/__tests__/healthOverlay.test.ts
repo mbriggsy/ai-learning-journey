@@ -30,9 +30,25 @@ import { acaApplicablePercentage, acaApplicablePercentageEnhanced, irmaa, medica
 //
 // The load-bearing consequence the whole pre-65↔post-65 model rests on:
 //       ACA-MAGI − IRMAA-MAGI === ssBenefitFull − ssBenefitTaxable === the non-taxable SS portion.
-// (Muni interest + excluded foreign income are 0 in the MVP and omitted from MagiComponents — see
-//  the healthOverlay.ts statutory-completeness note — so neither appears in these fixtures.)
+// (Tax-free interest is its own field since the yearly yield build's U4: 0 in these fixtures, and its own arms below
+//  read it in both MAGIs. Excluded foreign income has no input and stays omitted.)
 // ---------------------------------------------------------------------------
+
+describe('the yearly yield build’s U4 (KTD6 step 4): tax-free interest is in BOTH MAGIs, never AGI', () => {
+  it('both calculators add it one for one, so the gap between them stays the non-taxable benefit alone', () => {
+    const without: MagiComponents = { nonSSordinary: 40_000, realizedGain: 10_000, ssBenefitFull: 30_000, ssBenefitTaxable: 25_500, taxFreeInterest: 0 }
+    const withIt: MagiComponents = { ...without, taxFreeInterest: 1_800 }
+    expect(acaMagi(withIt)).toBe(81_800) // 40,000 + 10,000 + 30,000 + 1,800
+    expect(irmaaMagi(withIt)).toBe(77_300) // 40,000 + 10,000 + 25,500 + 1,800
+    expect(acaMagi(withIt) - irmaaMagi(withIt)).toBe(acaMagi(without) - irmaaMagi(without))
+  })
+
+  it('at $0 each calculator’s `+ 0` keeps its sum’s bits (a fractional sum, both MAGIs)', () => {
+    const c: MagiComponents = { nonSSordinary: 40_013.37, realizedGain: 0.1 + 0.2, ssBenefitFull: 30_000.07, ssBenefitTaxable: 25_500.11, taxFreeInterest: 0 }
+    expect(Object.is(acaMagi(c), c.nonSSordinary + c.realizedGain + c.ssBenefitFull)).toBe(true)
+    expect(Object.is(irmaaMagi(c), c.nonSSordinary + c.realizedGain + c.ssBenefitTaxable)).toBe(true)
+  })
+})
 
 describe('healthOverlay — M2: ACA-MAGI and IRMAA-MAGI are two distinct calculators', () => {
   it('85%-capped SS: ACA-MAGI exceeds IRMAA-MAGI by exactly the non-taxable SS portion', () => {
@@ -41,6 +57,7 @@ describe('healthOverlay — M2: ACA-MAGI and IRMAA-MAGI are two distinct calcula
       realizedGain: 10_000,
       ssBenefitFull: 30_000,
       ssBenefitTaxable: 25_500, // 0.85 × 30,000 — the 85% inclusion cap; non-taxable = 4,500
+      taxFreeInterest: 0,
     }
     expect(acaMagi(c)).toBe(80_000) // 40,000 + 10,000 + 30,000 (FULL SS)
     expect(irmaaMagi(c)).toBe(75_500) // 40,000 + 10,000 + 25,500 (TAXABLE SS)
@@ -53,6 +70,7 @@ describe('healthOverlay — M2: ACA-MAGI and IRMAA-MAGI are two distinct calcula
       realizedGain: 0,
       ssBenefitFull: 24_000,
       ssBenefitTaxable: 6_000, // non-taxable = 18,000
+      taxFreeInterest: 0,
     }
     expect(acaMagi(c)).toBe(44_000) // 20,000 + 24,000
     expect(irmaaMagi(c)).toBe(26_000) // 20,000 + 6,000
@@ -65,6 +83,7 @@ describe('healthOverlay — M2: ACA-MAGI and IRMAA-MAGI are two distinct calcula
       realizedGain: 60_000, // dominates the year, but is in AGI for both
       ssBenefitFull: 20_000,
       ssBenefitTaxable: 17_000, // non-taxable = 3,000
+      taxFreeInterest: 0,
     }
     expect(acaMagi(c)).toBe(110_000) // 30,000 + 60,000 + 20,000 (FULL SS)
     expect(irmaaMagi(c)).toBe(107_000) // 30,000 + 60,000 + 17,000 (TAXABLE SS)
@@ -77,6 +96,7 @@ describe('healthOverlay — M2: ACA-MAGI and IRMAA-MAGI are two distinct calcula
       realizedGain: 5_000,
       ssBenefitFull: 0,
       ssBenefitTaxable: 0,
+      taxFreeInterest: 0,
     }
     expect(acaMagi(c)).toBe(55_000)
     expect(irmaaMagi(c)).toBe(55_000)
@@ -85,9 +105,9 @@ describe('healthOverlay — M2: ACA-MAGI and IRMAA-MAGI are two distinct calcula
 
   it('the defining identity holds across varied fixtures (ACA−IRMAA === full SS − taxable SS; IRMAA === AGI)', () => {
     const cases: readonly MagiComponents[] = [
-      { nonSSordinary: 40_000, realizedGain: 10_000, ssBenefitFull: 30_000, ssBenefitTaxable: 25_500 },
-      { nonSSordinary: 0, realizedGain: 0, ssBenefitFull: 50_000, ssBenefitTaxable: 0 },
-      { nonSSordinary: 100_000, realizedGain: 40_000, ssBenefitFull: 12_000, ssBenefitTaxable: 10_200 },
+      { nonSSordinary: 40_000, realizedGain: 10_000, ssBenefitFull: 30_000, ssBenefitTaxable: 25_500, taxFreeInterest: 0 },
+      { nonSSordinary: 0, realizedGain: 0, ssBenefitFull: 50_000, ssBenefitTaxable: 0, taxFreeInterest: 0 },
+      { nonSSordinary: 100_000, realizedGain: 40_000, ssBenefitFull: 12_000, ssBenefitTaxable: 10_200, taxFreeInterest: 0 },
     ]
     for (const c of cases) {
       // The two definitions differ ONLY in their SS treatment (full vs taxable).
@@ -119,7 +139,7 @@ const flatMagi =
   (m: number): FundNet =>
   (netTotal) => ({
     gross: netTotal,
-    components: { nonSSordinary: m, realizedGain: 0, ssBenefitFull: 0, ssBenefitTaxable: 0 },
+    components: { nonSSordinary: m, realizedGain: 0, ssBenefitFull: 0, ssBenefitTaxable: 0, taxFreeInterest: 0 },
   })
 // A synthetic inner gross-up where MAGI RISES with the funded net (intercept + slope·net) — so a
 // household can sit under the cliff at zero premium yet cross it once the premium is funded.
@@ -127,7 +147,7 @@ const linearMagi =
   (intercept: number, slope: number): FundNet =>
   (netTotal) => ({
     gross: netTotal,
-    components: { nonSSordinary: intercept + slope * netTotal, realizedGain: 0, ssBenefitFull: 0, ssBenefitTaxable: 0 },
+    components: { nonSSordinary: intercept + slope * netTotal, realizedGain: 0, ssBenefitFull: 0, ssBenefitTaxable: 0, taxFreeInterest: 0 },
   })
 
 describe('healthOverlay — M3 Slice 2: applicableContributionFraction + slidingScalePtc (pure)', () => {

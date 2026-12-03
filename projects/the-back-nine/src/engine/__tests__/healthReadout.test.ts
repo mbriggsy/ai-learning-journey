@@ -210,7 +210,7 @@ describe('healthReadout — the simulate-level emission (opt-in, observe-only)',
     const readout = buildHealthReadout(
       {
         acaNetPremium: zeros(), medicareBase: zeros(), irmaaSurcharge: zeros(), medicareExtras: zeros(), medicareEnrolled: zeros(),
-        acaMagi: zeros(), irmaaMagi: zeros(), ssBenefit: zeros(),
+        acaMagi: zeros(), irmaaMagi: zeros(), ssBenefit: zeros(), agi: zeros(), taxFreeInterest: zeros(),
         // Year 1: 30,000 / 10,000 / 20,000 → the middle figure, 20,000. Year 2: one path of three has any → median 0.
         investmentIncome: [...rows(30_000, 10_000, 20_000), [0, 0, 5_000]],
         overCliff: [0, 0], acaPriced: [0, 0], cohort: [3, 3],
@@ -219,6 +219,29 @@ describe('healthReadout — the simulate-level emission (opt-in, observe-only)',
     )
     expect(readout.byYear[0]!.investmentIncomeP50).toBe(20_000)
     expect('investmentIncomeP50' in readout.byYear[1]!).toBe(false)
+  })
+
+  it('agiP50 and taxFreeInterestP50 (the yearly yield build’s KTD13) are the hand medians, PRESENT only in a year some path carried tax-free interest', () => {
+    const zeros = () => [[0, 0, 0], [0, 0, 0]]
+    const readout = buildHealthReadout(
+      {
+        acaNetPremium: zeros(), medicareBase: zeros(), irmaaSurcharge: zeros(), medicareExtras: zeros(), medicareEnrolled: zeros(),
+        acaMagi: zeros(), ssBenefit: zeros(), investmentIncome: zeros(),
+        // Year 1: AGI 50,000 / 70,000 / 60,000 and tax-free 0 / 3,000 / 1,000 → medians 60,000 and 1,000; the Medicare
+        // income (AGI + tax-free) is 50,000 / 73,000 / 61,000 → 61,000, which is NOT AGI's 60,000 plus 1,000 by accident
+        // of the order only: medians are taken path by path. Year 2: no path has any, so neither field is emitted.
+        agi: [[50_000, 70_000, 60_000], [40_000, 40_000, 40_000]],
+        taxFreeInterest: [[0, 3_000, 1_000], [0, 0, 0]],
+        irmaaMagi: [[50_000, 73_000, 61_000], [40_000, 40_000, 40_000]],
+        overCliff: [0, 0], acaPriced: [0, 0], cohort: [3, 3],
+      },
+      3,
+    )
+    expect(readout.byYear[0]!.agiP50).toBe(60_000)
+    expect(readout.byYear[0]!.taxFreeInterestP50).toBe(1_000)
+    expect(readout.byYear[0]!.irmaaMagiP50).toBe(61_000)
+    expect('agiP50' in readout.byYear[1]!).toBe(false)
+    expect('taxFreeInterestP50' in readout.byYear[1]!).toBe(false)
   })
 
   it('the domain gate: a healthcare-OFF overlay run emits NO series even when opted in (the categorical-door contract), and its lifetime Σs are zero', () => {
@@ -296,7 +319,7 @@ describe('healthReadout — the simulate-level emission (opt-in, observe-only)',
 // ---------------------------------------------------------------------------
 
 const freshSink = (): HealthYearSink => ({
-  acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], acaCliffState: [],
+  acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], acaCliffState: [],
 })
 const zeros = (n: number) => Array.from({ length: n }, () => 0)
 const STOCK_W = 0.5

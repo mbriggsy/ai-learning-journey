@@ -190,5 +190,14 @@
  * taxable draw after year 0 realizes more gain, so candidates' lifetime tax, bequest and survival move. It appends
  * `ENGINE_PRICING_LEDGER` row v14 recording this same version (pricingVersion.test pins the pair). The stamp is global,
  * so every record re-stales (no real save exists).
+ *
+ * VERSION 17 (2026-12-02) — the yearly yield build's commit B (`docs/plans/features/yearly-yield-build-spec.md`, KTD6 to
+ * KTD10): a taxable account's yearly interest and dividends are charged in every year whose opening taxable balance is
+ * above $0 (ordinary income, the long-term stack, the 3.8% surtax, §86, both health incomes, a priced state's own
+ * channel), credited to the basis at the year's top, and committed in the bracket-fill rails and the solver's anchor
+ * frames (year 0's yield as a skeleton on every window frame). A SCORED pricing change: every candidate that keeps taxable
+ * money pays the yield's tax each year, so lifetime tax, bequest and survival move, and the anchored conversion amounts
+ * stop that many dollars short of each line. It appends `ENGINE_PRICING_LEDGER` row v15 recording this same version
+ * (pricingVersion.test pins the pair). The stamp is global, so every record re-stales (no real save exists).
  */
-export const SOLVER_CODE_VERSION = 16
+export const SOLVER_CODE_VERSION = 17

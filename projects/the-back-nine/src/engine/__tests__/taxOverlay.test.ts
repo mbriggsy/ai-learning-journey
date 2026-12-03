@@ -20,7 +20,7 @@ import {
   medicareChargeForYear,
 } from '@engine/taxOverlay'
 import { runDecumulation, type PortfolioState } from '@engine/decumulation'
-import { DRAWDOWN_POLICIES, NEVER_DEPLETED, type RetirementState } from '@shared/model'
+import { DRAWDOWN_POLICIES, NEVER_DEPLETED, type LedgerLoopRow, type RetirementState, type TaxableYieldRates } from '@shared/model'
 import { totalAcrossBuckets, type AccountBuckets } from '@engine/sequencing'
 import { uniformLifetimeTableDivisors, capitalGainsBreakpoints, irmaa, partB2026, medicareCostTrend, stateRateForYear, stateStandardDeductionFor } from '@engine/constants'
 import { boundPartBPricingSchedule, fplForHousehold, irmaaScheduleAsCompared } from '@engine/healthOverlay'
@@ -4955,6 +4955,61 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
         }
       }
     })
+
+    // The yearly yield's axis (the yearly yield build's U4, KTD9 — the derivation lives in the GROSS_UP_MAX_PASSES
+    // comment): each part of the yield on its own (interest, qualified dividends, capital-gain distributions, tax-free
+    // interest) and all four together, on a near-all-gain taxable pool beside rent (each surtax side binding) and Social
+    // Security, both filings, 2026 and 2066, NC on, small net. Every run converges inside the 192-pass cap (a non-converged
+    // year throws), and the slope each fixed point measures — k = 1 − Δnet ÷ Δgross over a $1,000 step of net, the
+    // gross-up's own d(tax)/d(gross) there — stays under the 0.78 the cap is sized for.
+    it('…and with a yearly yield on the taxable money (each part, tax-free interest, both filings, 2026 and 2066, each surtax side binding) it still converges, at a slope under 0.78', () => {
+      const yields: ReadonlyArray<readonly [string, TaxableYieldRates]> = [
+        ['interest', { ordinary: 0.04, qualified: 0, capitalGainDistributions: 0, taxFree: 0 }],
+        ['qualified', { ordinary: 0, qualified: 0.02, capitalGainDistributions: 0, taxFree: 0 }],
+        ['distributions', { ordinary: 0, qualified: 0, capitalGainDistributions: 0.01, taxFree: 0 }],
+        ['tax-free', { ordinary: 0, qualified: 0, capitalGainDistributions: 0, taxFree: 0.03 }],
+        ['all four', { ordinary: 0.02, qualified: 0.012, capitalGainDistributions: 0.004, taxFree: 0.006 }],
+      ]
+      let highest = 0
+      let runs = 0
+      for (const filing of ['mfj', 'single'] as const) {
+        for (const start of [2026, 2066]) {
+          const household: Household =
+            filing === 'mfj' ? mkHousehold(start, start - 66, start - 66) : { startCalendarYear: start, filing: 'single', owner: { birthYear: start - 66 } }
+          const config: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...household, retirementState: 'NC' } }
+          for (const rent of [0, 140_000, 2_000_000]) {
+            for (const ss of [0, 230_000, 5_000_000]) {
+              for (const pool of [2_000_000, 50_000_000]) {
+                for (const [, rates] of yields) {
+                  const gross = (net: number): number => {
+                    const rows: LedgerLoopRow[] = []
+                    runTaxAwareDecumulation({ taxable: pool / 2, pretax: pool / 2, roth: 0 }, realStock, realBond, [net], STOCK_W, 'proportional', config, {
+                      ssBenefits: [ss],
+                      initialTaxableBasis: 1,
+                      ongoingTaxableGrossUp: [rent],
+                      ongoingInvestmentGrossUp: [rent],
+                      taxableYield: { pool: rates, built: rates },
+                      ledgerOut: rows,
+                    })
+                    const d = rows[0]!.draw
+                    return d.taxable + d.pretax + d.roth
+                  }
+                  for (const net of [0, 60_000]) {
+                    const k = 1 - 1_000 / (gross(net + 1_000) - gross(net))
+                    runs += 1
+                    if (k > highest) highest = k
+                    expect(k, `${filing} ${start} rent ${rent} ss ${ss} pool ${pool} net ${net}`).toBeLessThan(0.78)
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      expect(runs).toBe(720)
+      // Recorded in the GROSS_UP_MAX_PASSES comment (the highest k measured on this axis).
+      expect(highest, 'the axis reaches a real slope (not a flat region everywhere)').toBeGreaterThan(0.3)
+    })
   })
 
   // The working-year tax floor's NC half (2026-10-20, KTD7) inside the real gross-up: `dip`'s clamped 2030
@@ -5189,7 +5244,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       expect(at0.readings).toHaveLength(1)
       expect(at0.readings[0]!.baseTax).toBeCloseTo(7_880, 6)
       expect(prepareWorkingYearFloor({ ordinaryBase: 102_000, investmentIncome: 10_000, ordinaryBaseInvestment: 0 }, ctx).readings).toHaveLength(3)
-      expect(workingYearFederalCharge(at0, 34_000, 0, 0).tax).toBeCloseTo(4_380, 6)
+      expect(workingYearFederalCharge(at0, 34_000, 0, 0, 0).tax).toBeCloseTo(4_380, 6)
     })
   })
 
@@ -5281,7 +5336,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
   describe('§86 with the pay in the base, the regime-conditional sign, and the single filer', () => {
     /** The components surface through the healthOut sink: irmaaMagi = nonSS + gain + taxable SS,
      *  acaMagi = nonSS + gain + full SS. */
-    const sink = (): HealthYearSink => ({ acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], acaCliffState: [] })
+    const sink = (): HealthYearSink => ({ acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], acaCliffState: [] })
 
     it('B = $60,000, SS $30,000, X = $20,000 (2030): the returned taxable SS carries B; the returned ordinary income does not', () => {
       // With B: provisional 60,000 + 20,000 + 15,000 = 95,000 — far past the deflated $44,000 line ⇒ the
@@ -5399,7 +5454,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
         zeroTax: 0,
         readings: [{ ordinaryBase: 0, gainBase: 0, investmentBase: 0, baseTax: 1_000 }],
       }
-      expect(() => workingYearFederalCharge(doctored, 0, 0, 0)).toThrow(/increment is negative/)
+      expect(() => workingYearFederalCharge(doctored, 0, 0, 0, 0)).toThrow(/increment is negative/)
     })
 
     it('prepareWorkingYearFloor rejects a NaN base directly (the helper’s own backstop)', () => {
@@ -5561,7 +5616,7 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
 
     it('the year loop charges exactly this: its recorded base, surcharge and extras are the charge’s, Object.is, every year', () => {
       const H5 = 5
-      const sink: HealthYearSink = { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], acaCliffState: [] }
+      const sink: HealthYearSink = { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], acaCliffState: [] }
       const seed = [midTier(0, 'mfjMagiThreshold'), LOW]
       const extras = [150, 40]
       const cfg: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: POST65 }

@@ -271,6 +271,51 @@ describe('a home sale’s committed gain (gap 5’s U9, KTD8): every MAGI read, 
   })
 })
 
+describe('the yearly yield’s committed parts (the yearly yield build’s U4, KTD8): the ordinary part on the bracket edge, tax-free interest on the health rails only', () => {
+  it('the ordinary yield lowers the room under the bracket edge one for one: $50,000 of pension leaves 24,800 − 17,800 = 7,000; $3,600 of interest beside it, 3,400', () => {
+    // 2026, MFJ, under 65, no benefit: taxable at fill 0 = 50,000 − 32,200 = 17,800, the 10 % edge at 24,800. The yield's
+    // ordinary part rides `ongoingTaxable` (KTD8), so 53,600 − 32,200 = 21,400 ⇒ 3,400 of room.
+    const c = ctx({ ongoingTaxable: 50_000 })
+    expect(bracketEdgeFillHeadroom(c)).toBeCloseTo(7_000, 3)
+    expect(bracketEdgeFillHeadroom({ ...c, ongoingTaxable: 50_000 + 3_600 })).toBeCloseTo(3_400, 3)
+  })
+
+  it('tax-free interest with no benefit: both health incomes rise by it, the bracket edge’s room and taxable income are unmoved bit for bit, and the cliff’s closed form stops that many dollars sooner', () => {
+    const c = ctx({ rmd: 10_000, conversion: 20_000, ongoingTaxable: 5_000 })
+    const t = { ...c, committedTaxFree: 1_800 }
+    expect(acaMagiAtFill(t, 7_000)).toBe(acaMagiAtFill(c, 7_000) + 1_800)
+    expect(irmaaMagiAtFill(t, 7_000)).toBe(irmaaMagiAtFill(c, 7_000) + 1_800)
+    expect(Object.is(taxableIncomeAtFill(t, 7_000), taxableIncomeAtFill(c, 7_000))).toBe(true)
+    expect(Object.is(bracketEdgeFillHeadroom(t), bracketEdgeFillHeadroom(c))).toBe(true)
+    // K = cliff − conversion − other income − 0 benefit − the interest: (84,600 − 20,000 − 5,000) − 1,800 = 57,800.
+    expect(acaCliffFillHeadroom(c, CLIFF_2)).toBe(59_600)
+    expect(acaCliffFillHeadroom(t, CLIFF_2)).toBe(57_800)
+  })
+
+  it('tax-free interest beside a benefit: it lifts §86’s provisional, so the taxable share — and with it IRMAA-MAGI and the bracket room — moves by Pub 915’s figure, never by the interest itself', () => {
+    // 2026, MFJ, under 65, a $20,000 pension and $40,000 of Social Security. Pub 915 Worksheet 1 at fill 0: line 6 =
+    // 20,000 + 20,000 = 40,000 ⇒ 0.5 × 8,000 = 4,000 taxable. With $1,800 of tax-exempt interest on line 4: 41,800 ⇒
+    // 0.5 × 9,800 = 4,900. IRMAA-MAGI: 24,000 → 20,000 + 4,900 + 1,800 = 26,700; ACA-MAGI: 60,000 → 61,800.
+    const c = ctx({ ongoingTaxable: 20_000, ssBenefit: 40_000 })
+    const t = { ...c, committedTaxFree: 1_800 }
+    expect(irmaaMagiAtFill(c, 0)).toBe(24_000)
+    expect(irmaaMagiAtFill(t, 0)).toBe(26_700)
+    expect(acaMagiAtFill(t, 0)).toBe(61_800)
+    // At a fill of $50,000 both provisionals are past the 85 % cap (34,000 taxed either way): AGI, and so taxable
+    // income, are the same with and without the interest — 70,000 + 34,000 − 32,200 = 71,800.
+    expect(taxableIncomeAtFill(c, 50_000)).toBe(71_800)
+    expect(taxableIncomeAtFill(t, 50_000)).toBe(71_800)
+    // Below the cap the interest pulls the share in sooner, so the room under the 10 % edge shrinks.
+    expect(bracketEdgeFillHeadroom(t)).toBeLessThan(bracketEdgeFillHeadroom(c))
+  })
+
+  it('a long-term yield beside a sale’s slice rides `committedGain` summed: every MAGI read, never the bracket edge’s ordinary income', () => {
+    const c = ctx({ ongoingTaxable: 50_000, calendarYear: 2029 })
+    expect(bracketEdgeFillHeadroom({ ...c, committedGain: 7_200 + 0 })).toBe(bracketEdgeFillHeadroom(c))
+    expect(acaMagiAtFill({ ...c, committedGain: 7_200 }, 0)).toBe(50_000 + 7_200)
+  })
+})
+
 describe('the readout geometry', () => {
   it('nextIrmaaStepLine: an EXCLUSIVE line — at-line returns it (the next dollar crosses), lastSafeMagi IS the line; above it, the next tier; above the top, null', () => {
     expect(nextIrmaaStepLine(TIER1_MFJ - 1, MFJ, ID)).toEqual({ threshold: TIER1_MFJ, lastSafeMagi: TIER1_MFJ })

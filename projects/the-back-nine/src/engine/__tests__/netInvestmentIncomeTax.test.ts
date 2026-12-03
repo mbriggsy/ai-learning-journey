@@ -190,7 +190,7 @@ interface YearRunOptions {
 function yearRun(household: Household, years: number, inputs: TaxYearInputs, opts: YearRunOptions = {}) {
   const rows: LedgerLoopRow[] = []
   const health: HealthYearSink = {
-    acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], acaCliffState: [],
+    acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], acaCliffState: [],
   }
   const out = runTaxAwareDecumulation(
     opts.buckets ?? ROTH_ONLY,
@@ -499,7 +499,7 @@ describe('the working-year floor — each reading’s own investment base (KTD5)
       t0(200_000, 100_000, 0, 'mfj', START) - pre[1]! + s,
       t0(150_000, 150_000, 0, 'mfj', START) - pre[2]! + s,
     ]
-    expect(workingYearFederalCharge(floor, 0, 100_000, 100_000).tax).toBeCloseTo(Math.max(...increments), 6)
+    expect(workingYearFederalCharge(floor, 0, 100_000, 100_000, 0).tax).toBeCloseTo(Math.max(...increments), 6)
     expect(Math.max(...increments), 'non-vacuous: a surtax-carrying reading wins').toBe(Math.max(increments[1]!, increments[2]!))
   })
 
@@ -511,8 +511,8 @@ describe('the working-year floor — each reading’s own investment base (KTD5)
     // 3.8% × min($34,000, $14,000).) The engine hands the charge the portfolio's GAIN as its investment income, never
     // the pre-tax money, so the $760 reading is the one priced.
     const floor: PreparedWorkingYearFloor = prepareWorkingYearFloor({ ordinaryBase: 230_000, investmentIncome: 80_000, ordinaryBaseInvestment: 0 }, ctx)
-    const asConversion = workingYearFederalCharge(floor, 34_000, 0, 0).tax
-    const asIfInvestment = workingYearFederalCharge(floor, 34_000, 0, 34_000).tax
+    const asConversion = workingYearFederalCharge(floor, 34_000, 0, 0, 0).tax
+    const asIfInvestment = workingYearFederalCharge(floor, 34_000, 0, 34_000, 0).tax
     expect(asIfInvestment - asConversion).toBeCloseTo(0.038 * (94_000 - 80_000), 6)
     // By reading, the base then base + the conversion (each with its own line 17): excluded carries no investment
     // income; ordinary and preferential carry I, with the excess binding before and I after.
@@ -548,5 +548,38 @@ describe('KTD7 — the single 35 % corner’s witness: a pre-tax dollar’s slop
     expect(k).toBeCloseTo((0.35 + 0.038) * 1.85 + stateRateForYear('NC', y), 6)
     expect(k).toBeLessThan(0.78)
     expect(k).toBeGreaterThan(0.75)
+  })
+})
+
+describe('KTD9 (the yearly yield build’s U4) — the slope witness’s yield arm: the yield adds no corner above 0.78', () => {
+  // The same 0.76 corner, composed as the gross-up composes a year carrying a yield (`taxOverlay.taxableYieldReads`): the
+  // yield's ORDINARY part (interest) in the ordinary base AND the surtax's investment income — the rent's own kind — and
+  // NC's yield channel; its tax-free interest in §86's provisional income only; its long-term part in the gain.
+  const ss = 230_000
+  const y = START
+  const total = (p: number, interest: number, longTerm: number, taxFree: number) => {
+    const ssTaxable = taxableSocialSecurity(interest + p + longTerm + taxFree, ss, 'single', y)
+    const federal = ordinaryPlusCapitalGainsTax(interest + p + ssTaxable, longTerm, interest + longTerm, 'single', 1, y)
+    const state = stateIncomeTax({ state: 'NC', filing: 'single', calendarYear: y, pretaxDistribution: p, conversion: 0, ongoingTaxable: 0, realizedGain: 0, ssBenefitTaxable: ssTaxable, minLivingAge: 66, taxableYield: interest + longTerm })
+    return federal + state
+  }
+  const slope = (interest: number, longTerm: number, taxFree: number) => (total(1_000, interest, longTerm, taxFree) - total(0, interest, longTerm, taxFree)) / 1_000
+
+  it('$140,000 of interest standing where the rent stood reads the corner’s own slope, (0.35 + 0.038) × 1.85 + NC’s rate ≈ 0.758: the derivation’s "ordinary investment income" is the yield’s ordinary part', () => {
+    const k = slope(140_000, 0, 0)
+    expect(k).toBeCloseTo((0.35 + 0.038) * 1.85 + stateRateForYear('NC', y), 6)
+    expect(k).toBeLessThan(0.78)
+  })
+
+  it('tax-free interest beside it only brings the 85 % cap closer: $10,000 of it caps the torpedo and the slope FALLS (it fills no bracket and no MAGI the surtax reads)', () => {
+    const k0 = slope(140_000, 0, 0)
+    const kTaxFree = slope(140_000, 0, 10_000)
+    expect(kTaxFree).toBeLessThan(k0)
+    // Capped: the marginal pre-tax dollar pays the bracket, the surtax and NC, with no benefit pulled in.
+    expect(kTaxFree).toBeCloseTo(0.35 + 0.038 + stateRateForYear('NC', y), 6)
+  })
+
+  it('qualified dividends in the gain beside it (the long-term part) open no corner either: the slope stays at or under the corner’s', () => {
+    for (const longTerm of [5_000, 40_000]) expect(slope(140_000, longTerm, 0)).toBeLessThanOrEqual(slope(140_000, 0, 0) + 1e-9)
   })
 })

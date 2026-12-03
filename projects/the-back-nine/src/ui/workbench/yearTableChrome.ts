@@ -472,17 +472,6 @@ export function composeYearTable(input: {
   return { columns, rows: tableRows, notes: footNotes, sourceKey: sourceKey(meta, columns, rows), ageLabels: meta.people.map((p) => p.label) }
 }
 
-/** KTD32's stopgap: does a year the engine prices no yield in hold taxable money (entered, or built by the run)?
- *  The engine prices a person's working-year investment income (as the run carries it, `meta.investmentByPerson`)
- *  only in a year that person works, read here as a year they are paid; every other year is unpriced. Returns which
- *  line to show, or null. */
-export function yieldLine(meta: TableMeta, rows: readonly LedgerYearRow[]): string | null {
-  const priced = (r: LedgerYearRow) => r.payByPerson.some((p, i) => p > 0 && (meta.investmentByPerson[i] ?? 0) > 0)
-  const holdsTaxable = (r: LedgerYearRow) => nonZero(r.start.taxable) || nonZero(r.end.taxable)
-  if (!rows.some((r) => !priced(r) && holdsTaxable(r))) return null
-  return meta.investmentByPerson.some((x) => x > 0) ? copy.workbenchYieldAfterWork : copy.workbenchYieldAllYears
-}
-
 /** The heading's lifespans sentence (KTD4: the first death at that person's own middle year, the survivor to the
  *  couple's middle last year). Both views share the lifespans. */
 export function lifespansLine(people: readonly TablePerson[]): string {

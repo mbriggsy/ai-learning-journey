@@ -53,6 +53,9 @@
  * across; the reads that crossing moves are the conversion-tile pins in `healthSheetSeedGate.test.ts` and the Health Care
  * fit arms for `health`, `healthnc` and `healthgap`, each re-derived by hand in that commit (their pins are exact cents,
  * so a crossing reds them; it never passes unseen).
+ * Measured at U4 (2026-12-02, the yield charged): `health`, `healthnc` and `healthgap` landed over (anchor ACA-MAGI 90,875
+ * and 92,261), their tiles re-derived at 12¢ and 16¢; `healthss` was re-tuned back under it ($38,000 of spending, about
+ * $600 of room: near the line).
  *
  * THE YEARLY RE-VERIFY: `__tests__/yieldTable.reverify.tripwire.test.ts` reds a year after {@link YIELD_TABLE_VERIFIED_ON}.
  * Re-read each fund's documents (the `pinTo` URLs) over the new trailing twelve months, re-type each quotient and share,

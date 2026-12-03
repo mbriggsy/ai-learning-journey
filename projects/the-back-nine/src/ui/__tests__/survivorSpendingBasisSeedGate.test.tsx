@@ -176,7 +176,10 @@ const ROWS: readonly {
   })),
   // The early-claim witness (2026-10-15) — `health` at S $60,000, M $4,000 held whole: 4,000 + 0.75 × 56,000 =
   // 46,000 → $3,833.33 → "3,830"; 60,000 / 12 = $5,000.
-  { key: 'healthss', draft: () => DEV_SEEDS.healthss, annual: { survivor: 46_000, couple: 60_000 }, rendered: line('3,830', '5,000') },
+  // `healthss` re-tuned 2026-12-02 (the yearly yield build's U4): spending $60,000 → $38,000. By hand: m = min($4,000 of
+  // medical, $38,000) = $4,000 held whole, the rest at r 0.75: 4,000 + 0.75 × 34,000 = $29,500 a year ($2,458.33 → $2,460
+  // a month); the couple's $38,000 is $3,166.67 → $3,170 a month.
+  { key: 'healthss', draft: () => DEV_SEEDS.healthss, annual: { survivor: 29_500, couple: 38_000 }, rendered: line('2,460', '3,170') },
   // The aged plants: stale / statestale / rec keep their base's S ($78,000); recold's household edited its
   // spend +$6,000 a year (`RECORD_SPEND_EDIT`) → S $84,000: 0.75 × 84,000 = 63,000 → $5,250; $7,000.
   ...(['stale', 'statestale', 'rec'] as const).map((key) => ({

@@ -109,6 +109,7 @@ export const caseLeaveMore: SolverCaseFixture = {
     rmd: false,
     heirBracket: CASE_IV_HEIR_BRACKET,
     ruleBoundaries: [
+      'no yield profile ⇒ the taxable money pays no yearly interest or dividends (the yearly yield build’s U4: `OverlayParams.taxableYield` is presence-keyed, and this hand-built world carries none, so its closed form holds bit for bit)',
       'hb 0.32 exceeds every reachable band (10/12/22) ⇒ after-tax is strictly increasing over the grid while gross is strictly decreasing — exact anti-alignment by construction',
       'the gross ranking is asserted as the REVERSE of the after-tax ranking (the fails-loud control arm)',
       'r = 0, a basis above the value every year, taxable-first spending ⇒ the conversion tax is the only tax (case-(ii) mechanics)',

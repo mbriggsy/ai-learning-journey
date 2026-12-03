@@ -54,6 +54,18 @@
  * v12 `stateTax` pin (the change is additive to the pricers), and a planted "basis never shrinks" arm (every step
  * handed 1) must move each digest.
  *
+ * THE YIELD PROBES (ledger v15, 2026-12-02, the yearly yield build's U4). The year loop charges a taxable account's yearly
+ * yield through one exported mapping (`taxOverlay.taxableYieldReads`: which read each part reaches) and the pricers
+ * already probed. So four grids gained a slice that composes the mapping with the pricers the way the loop does, each
+ * part on its own and all four together: `tax` the federal total beside Social Security (the ordinary part in the
+ * ordinary base, the long-term part in the gain, every taxable part in the surtax's investment income, the tax-free
+ * interest in §86's provisional income only) and the clamped year's charge (the yield as portfolio income, its tax-free
+ * interest on the charge's provisional-only argument); `stateTax` the state's own yield channel (the pricer moved: a new
+ * profile treatment) and the floor's state charge with it; `aca` (declared for the first time, pinned at v0 until now)
+ * the premium solve over components carrying tax-free interest; `medicare` the Medicare income (`irmaaMagi`) carrying it
+ * and the bill at that income. The earlier probes stay a verbatim slice that digests to each family's pre-v15 pin, and a
+ * planted "yield ignored" arm (every yield handed as $0) must move all four digests.
+ *
  * CROSS-ENGINE GUARD: every pricer here is basic IEEE arithmetic (no transcendental), but a probe value
  * whose fractional part sat within 1e-4 of .5 would still round on a knife edge. One arm asserts no
  * probe output does, so a CI Linux run can never flip a digest a Windows run pinned.
@@ -78,11 +90,13 @@ import {
 } from '@engine/taxCore'
 import { stateIncomeTax, type StateTaxYearContext } from '@engine/stateTax'
 import {
+  acaMagi,
   boundPartBPricingSchedule,
   fplForHousehold,
   irmaaBillScalesFor,
   irmaaScheduleAsCompared,
   irmaaTierSurchargeMonthly,
+  irmaaMagi,
   medicareAnnualCost,
   slidingScalePtc,
   solveAcaFundedGross,
@@ -90,9 +104,9 @@ import {
 } from '@engine/healthOverlay'
 import { nextIrmaaStep } from '@engine/magiLandscape'
 import { acaApplicablePercentage, acaApplicablePercentageEnhanced, irmaa, PRICED_STATES } from '@engine/constants'
-import { FILING_STATUSES, type AccountKind, type FilingStatus, type MarketAssumptions, type PersonInputs, type SimulationParams } from '@shared/model'
+import { FILING_STATUSES, type AccountKind, type FilingStatus, type MarketAssumptions, type PersonInputs, type SimulationParams, type TaxableYieldYear } from '@shared/model'
 import { cashTermsForYear } from '@engine/simulate'
-import { prepareWorkingYearFloor, workingYearFederalCharge, workingYearStateCharge } from '@engine/taxOverlay'
+import { prepareWorkingYearFloor, taxableYieldReads, workingYearFederalCharge, workingYearStateCharge } from '@engine/taxOverlay'
 import { framePriceStep } from '@engine/priceIndex'
 import { annualAdditionsCeilingFor, contributionCeilingInYear } from '@intake/sanity'
 import { escalateQuote } from '@intake/intakeMap'
@@ -218,7 +232,7 @@ const taxFloorProbes = (
             for (const i of f.investments) {
               const floor = prepareWorkingYearFloor(outsideFor(b, i), { ssBenefit: ss, filing, count65: c, calendarYear: y, minLivingAge: 60 })
               for (const [po, pg] of f.portfolio) {
-                const charge = workingYearFederalCharge(floor, po, pg, portfolioInvestmentFor(pg))
+                const charge = workingYearFederalCharge(floor, po, pg, portfolioInvestmentFor(pg), 0)
                 const at = `${filing} ${c}×65 ss ${ss} B ${b} I ${i} P ${po}+${pg} ${y}`
                 out.push([`floor tax ${at}`, charge.tax])
                 out.push([`floor ssTaxable ${at}`, charge.ssTaxable])
@@ -257,7 +271,7 @@ const taxSurtaxProbes = (
               { ssBenefit: ss, filing, count65: c, calendarYear: y, minLivingAge: 60 },
             )
             for (const [po, pg] of g.floorPortfolio) {
-              const charge = workingYearFederalCharge(floor, po, pg, investmentFor(pg))
+              const charge = workingYearFederalCharge(floor, po, pg, investmentFor(pg), 0)
               const at = `${filing} ${c}×65 ss ${ss} B ${b} I ${i} Binv ${bInv} P ${po}+${pg} ${y}`
               out.push([`surtax floor tax ${at}`, charge.tax])
               out.push([`surtax floor base ${at}`, floor.readings.reduce((m, r) => Math.max(m, r.baseTax), 0) - floor.zeroTax])
@@ -341,6 +355,93 @@ const BASIS_GRID: BasisGrid = {
   ordinary: [40_013.37, 230_029.11],
 }
 
+/** The yearly yield's grid (ledger v15): each part alone, then all four (odd cents: the rounding guard below), beside
+ *  two benefit levels and two incomes (an under-the-line one, and one past the surtax's line with a draw's gain). */
+interface YieldGrid {
+  readonly years: readonly number[]
+  readonly yields: readonly TaxableYieldYear[]
+  readonly ss: readonly number[]
+  /** [ordinary, gain] the yield joins. */
+  readonly other: ReadonlyArray<readonly [ordinary: number, gain: number]>
+}
+const YIELD_GRID: YieldGrid = {
+  years: [2026, 2031, 2046],
+  yields: [
+    { ordinary: 3_607.13, qualified: 0, capitalGainDistributions: 0, taxFree: 0 },
+    { ordinary: 0, qualified: 6_011.29, capitalGainDistributions: 0, taxFree: 0 },
+    { ordinary: 0, qualified: 0, capitalGainDistributions: 1_203.41, taxFree: 0 },
+    { ordinary: 0, qualified: 0, capitalGainDistributions: 0, taxFree: 1_807.53 },
+    { ordinary: 21_019.37, qualified: 13_007.71, capitalGainDistributions: 4_003.19, taxFree: 9_011.83 },
+  ],
+  ss: [0, 37_023.47],
+  other: [
+    [40_013.37, 0],
+    [230_029.11, 20_017.43],
+  ],
+}
+/** The seam the planted "yield ignored" mutant is recorded through (every yield the slice hands a pricer) — identity. */
+type YieldFor = (y: TaxableYieldYear) => TaxableYieldYear
+const SAME_YIELD: YieldFor = (y) => y
+const NO_YIELD: YieldFor = () => ({ ordinary: 0, qualified: 0, capitalGainDistributions: 0, taxFree: 0 })
+const yieldLabel = (y: TaxableYieldYear): string => `yield ${y.ordinary}/${y.qualified}/${y.capitalGainDistributions}/${y.taxFree}`
+/** `tax`: the mapping's reads, the federal total as the gross-up composes it, and the clamped year's charge. */
+const taxYieldProbes = (g: YieldGrid, yieldFor: YieldFor = SAME_YIELD): Probed => {
+  const out: Array<readonly [string, number]> = []
+  for (const y of g.yields) {
+    const r = taxableYieldReads(yieldFor(y))
+    const at = yieldLabel(y)
+    out.push([`yield reads ordinary ${at}`, r.ordinary], [`yield reads longTerm ${at}`, r.longTerm], [`yield reads investment ${at}`, r.investment])
+    out.push([`yield reads taxFree ${at}`, r.taxFree], [`yield reads stateBase ${at}`, r.stateBase], [`yield reads basisCredit ${at}`, r.basisCredit])
+    for (const filing of FILING_STATUSES) {
+      for (const year of g.years) {
+        for (const ss of g.ss) {
+          const floor = prepareWorkingYearFloor(
+            { ordinaryBase: 102_003.67, investmentIncome: 10_007.23, ordinaryBaseInvestment: 0 },
+            { ssBenefit: ss, filing, count65: 0, calendarYear: year, minLivingAge: 60 },
+          )
+          for (const [o, gain] of g.other) {
+            const where = `${filing} ss ${ss} other ${o}+${gain} ${at} ${year}`
+            const ssTaxable = taxableSocialSecurity(o + r.ordinary + gain + r.longTerm + r.taxFree, ss, filing, year)
+            out.push([`yield taxable SS ${where}`, ssTaxable])
+            out.push([`yield federal ${where}`, ordinaryPlusCapitalGainsTax(o + r.ordinary + ssTaxable, gain + r.longTerm, gain + r.investment, filing, 0, year)])
+            const charge = workingYearFederalCharge(floor, o + r.ordinary, gain + r.longTerm, gain + r.investment, r.taxFree)
+            out.push([`yield floor tax ${where}`, charge.tax], [`yield floor ssTaxable ${where}`, charge.ssTaxable])
+          }
+        }
+      }
+    }
+  }
+  return out
+}
+/** `stateTax`: the state's own yield channel (NC and PA at the flat rate at any age, FL none), and the floor's state charge. */
+const stateYieldProbes = (g: YieldGrid, yieldFor: YieldFor = SAME_YIELD): Probed => {
+  const out: Array<readonly [string, number]> = []
+  for (const y of g.yields) {
+    const r = taxableYieldReads(yieldFor(y))
+    for (const state of PRICED_STATES) {
+      for (const filing of FILING_STATUSES) {
+        for (const calendarYear of g.years) {
+          for (const minLivingAge of [58, 62]) {
+            out.push([
+              `yield stateIncomeTax ${state} ${filing} ${calendarYear} age ${minLivingAge} ${yieldLabel(y)}`,
+              stateIncomeTax({ state, filing, calendarYear, minLivingAge, pretaxDistribution: 0, conversion: 0, ongoingTaxable: 30_011.17, realizedGain: 0, ssBenefitTaxable: 0, taxableYield: r.stateBase }),
+            ])
+          }
+          const floor = prepareWorkingYearFloor(
+            { ordinaryBase: 102_003.67, investmentIncome: 0, ordinaryBaseInvestment: 0 },
+            { ssBenefit: 0, filing, count65: 0, calendarYear, pricedState: state, minLivingAge: 58 },
+          )
+          out.push([
+            `yield workingYearStateCharge ${state} ${filing} ${calendarYear} ${yieldLabel(y)}`,
+            workingYearStateCharge(floor, { pretaxDistribution: 12_003.31, conversion: 0, ongoingTaxable: 0, realizedGain: 7_009.87, ssBenefitTaxable: 0, taxableYield: r.stateBase }),
+          ])
+        }
+      }
+    }
+  }
+  return out
+}
+
 /** The tax inputs carry ODD CENTS on purpose: round-dollar inputs × the statutory rates (10/12/15/22/
  *  24/32/35/37 %, the 6 % phase-out, the 50/85 % SS inclusions) land EXACTLY on $x.50 — 75 such probe
  *  outputs in the first cut — which the cross-engine guard below refuses. Exact is not the hazard
@@ -397,7 +498,7 @@ const TAX: FamilyProbe<TaxGrid> = {
       floorSs: [0, 61_013.29],
     },
   },
-  run: (g) => [...taxLegacyProbes(g), ...taxFloorProbes(g.floor), ...taxSurtaxProbes(g.surtax), ...taxBasisProbes(BASIS_GRID)],
+  run: (g) => [...taxLegacyProbes(g), ...taxFloorProbes(g.floor), ...taxSurtaxProbes(g.surtax), ...taxBasisProbes(BASIS_GRID), ...taxYieldProbes(YIELD_GRID)],
   perturb: (g) => ({ ...g, magis: g.magis.map((m) => (m === 150_011.29 ? 151_011.29 : m)) }),
 }
 
@@ -492,7 +593,7 @@ const STATE_TAX: FamilyProbe<StateGrid> = {
     ],
     floorYears: [2026, 2030, 2040],
   },
-  run: (g) => [...stateLegacyProbes(g), ...stateWageProbes(g), ...stateBasisProbes(BASIS_GRID)],
+  run: (g) => [...stateLegacyProbes(g), ...stateWageProbes(g), ...stateBasisProbes(BASIS_GRID), ...stateYieldProbes(YIELD_GRID)],
   perturb: (g) => ({ ...g, channels: g.channels.map((c, i) => (i === 1 ? { ...c, pretaxDistribution: 39_000 } : c)) }),
 }
 
@@ -507,6 +608,23 @@ interface MedicareGrid {
   readonly costMagis: readonly number[]
   readonly stepYears: readonly number[]
   readonly stepMagis: readonly number[]
+}
+/** `medicare`: the Medicare income (`irmaaMagi`) carrying the yield — the taxable parts in AGI, the tax-free interest by
+ *  name — and the bill a couple pays at that income two years on (ledger v15). */
+const medicareYieldProbes = (g: YieldGrid, yieldFor: YieldFor = SAME_YIELD): Probed => {
+  const out: Array<readonly [string, number]> = []
+  const compared = irmaaScheduleAsCompared(irmaa.value, 2026)
+  const bill = boundPartBPricingSchedule(2026 + compared.magiLookbackYears, 1)[0]!
+  for (const y of g.yields) {
+    const r = taxableYieldReads(yieldFor(y))
+    for (const [o, gain] of g.other) {
+      const magi = irmaaMagi({ nonSSordinary: o + r.ordinary, realizedGain: gain + r.longTerm, ssBenefitFull: 37_023.47, ssBenefitTaxable: 31_469.95, taxFreeInterest: r.taxFree })
+      const at = `other ${o}+${gain} ${yieldLabel(y)}`
+      out.push([`yield irmaaMagi ${at}`, magi])
+      for (const filing of FILING_STATUSES) out.push([`yield medicareAnnualCost ${filing} ${at}`, medicareAnnualCost(magi, filing, 2, compared, bill.baseMonthlyReal, bill.scales)])
+    }
+  }
+  return out
 }
 const MEDICARE: FamilyProbe<MedicareGrid> = {
   grid: {
@@ -582,7 +700,7 @@ const MEDICARE: FamilyProbe<MedicareGrid> = {
         }
       }
     }
-    return out
+    return [...out, ...medicareYieldProbes(YIELD_GRID)]
   },
   perturb: (g) => ({ ...g, costMagis: g.costMagis.map((m) => (m === 230_000 ? 290_000 : m)) }),
 }
@@ -609,8 +727,33 @@ const syntheticFundNet =
   (ssFull: number) =>
   (net: number): GrossUpSolution => {
     const gross = net / 0.78
-    return { gross, components: { nonSSordinary: gross, realizedGain: 0, ssBenefitFull: ssFull, ssBenefitTaxable: 0 } }
+    return { gross, components: { nonSSordinary: gross, realizedGain: 0, ssBenefitFull: ssFull, ssBenefitTaxable: 0, taxFreeInterest: 0 } }
   }
+/** The same synthetic gross-up whose components carry the year's tax-free interest (ledger v15): ACA-MAGI adds it. */
+const syntheticFundNetTaxFree =
+  (taxFree: number) =>
+  (net: number): GrossUpSolution => {
+    const gross = net / 0.78
+    return { gross, components: { nonSSordinary: gross, realizedGain: 0, ssBenefitFull: 0, ssBenefitTaxable: 0, taxFreeInterest: taxFree } }
+  }
+/** `aca`: the premium solve over components carrying the yield's tax-free interest, both tables (ledger v15). */
+const acaYieldProbes = (g: YieldGrid, yieldFor: YieldFor = SAME_YIELD): Probed => {
+  const out: Array<readonly [string, number]> = []
+  const fpl2 = fplForHousehold(2)
+  for (const y of g.yields) {
+    const r = taxableYieldReads(yieldFor(y))
+    out.push([`acaMagi ${yieldLabel(y)}`, acaMagi({ nonSSordinary: 40_013.37 + r.ordinary, realizedGain: r.longTerm, ssBenefitFull: 24_007.11, ssBenefitTaxable: 0, taxFreeInterest: r.taxFree })])
+    for (const [name, table] of TABLES) {
+      for (const baseNet of [20_000, 52_000]) {
+        const s = solveAcaFundedGross(baseNet, 22_000, 18_000, fpl2, table, syntheticFundNetTaxFree(r.taxFree))
+        const at = `${name} net ${baseNet} ${yieldLabel(y)}`
+        out.push([`yield ACA solve gross ${at}`, s.gross], [`yield ACA solve netPremium ${at}`, s.netPremium], [`yield ACA solve magi ${at}`, s.magi])
+        out.push([`yield ACA solve flags ${at}`, (s.overCliff ? 2 : 0) + (s.belowFloor ? 1 : 0)])
+      }
+    }
+  }
+  return out
+}
 const ACA: FamilyProbe<AcaGrid> = {
   grid: {
     sizes: [1, 2, 3, 4, 5, 6],
@@ -652,7 +795,7 @@ const ACA: FamilyProbe<AcaGrid> = {
         escalateQuote(q, ages, 12).forEach((v, t) => out.push([`escalateQuote ${q}/mo ages ${ages.join('+')} t${t}`, v]))
       }
     }
-    return out
+    return [...out, ...acaYieldProbes(YIELD_GRID)]
   },
   perturb: (g) => ({ ...g, slcsps: g.slcsps.map((s) => (s === 24_700 ? 25_700 : s)) }),
 }
@@ -855,9 +998,9 @@ export function checkWitness(
 /**
  * THE PINS — the baseline, computed from the tree the ledger shipped with (ledger v10, 2026-09-27;
  * the `spending` family first pinned at ledger v11, 2026-10-09; `tax` and `stateTax` re-pinned at ledger
- * v12, 2026-10-20, the working-year tax floor; `tax` again at ledger v13, 2026-11-29, the 3.8% surtax). `atVersion` = the
- * newest row declaring the family
- * (`aca`: none yet). Re-pin ONLY as `checkWitness`'s message prescribes.
+ * v12, 2026-10-20, the working-year tax floor; `tax` again at ledger v13, 2026-11-29, the 3.8% surtax; `tax` and `stateTax`
+ * at v14, the basis; `tax`, `stateTax`, `medicare` and `aca` at v15, the yearly yield). `atVersion` = the newest row
+ * declaring the family. Re-pin ONLY as `checkWitness`'s message prescribes.
  */
 const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   // v12 (the working-year tax floor): the grids GREW (the floor helpers; the wage axis) — the pre-v12
@@ -866,10 +1009,12 @@ const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   // grid GREW (the surtax probes); `stateTax` is unmoved (the surtax is federal), still at v12.
   // v14 (the taxable basis follows prices, 2026-12-02): both grids GREW (the basis slice); no pricer moved, so every
   // earlier probe still digests to its pre-v14 pin ({@link PRE_BASIS_PINS}).
-  tax: { atVersion: 14, digest: 2_150_552_515 },
-  stateTax: { atVersion: 14, digest: 2_665_996_680 },
-  medicare: { atVersion: 10, digest: 412_678_172 },
-  aca: { atVersion: 0, digest: 2_928_507_043 },
+  // v15 (the yearly yield charged, 2026-12-02): four grids GREW (the yield slice); every earlier probe still digests to
+  // its pre-v15 pin ({@link PRE_YIELD_PINS}). `aca` is declared for the first time.
+  tax: { atVersion: 15, digest: 4_200_046_394 },
+  stateTax: { atVersion: 15, digest: 3_784_963_784 },
+  medicare: { atVersion: 15, digest: 1_723_952_183 },
+  aca: { atVersion: 15, digest: 1_804_698_987 },
   contributions: { atVersion: 6, digest: 2_046_752_883 },
   // NEW at ledger v11 (the survivor-medical lean) — the family's first pin, so no prior digest.
   spending: { atVersion: 11, digest: 3_410_359_151 },
@@ -894,6 +1039,16 @@ const PRE_SURTAX_TAX_PIN = { atVersion: 12, digest: 934_978_903 } as const satis
 const PRE_BASIS_PINS = {
   tax: { atVersion: 13, digest: 3_298_710_115 },
   stateTax: { atVersion: 12, digest: 556_955_509 },
+} as const satisfies Partial<Record<PricingFamily, WitnessPin>>
+
+/** The four pins as they stood before ledger v15 (the yield slice not yet probed): the digest of each family's probes
+ *  without it. Two arms read them: every earlier probe still digests to them (the yield is additive to the pricers it
+ *  composes), and against the shipped ledger they read `'row-unpinned'` (v15 declares all four). */
+const PRE_YIELD_PINS = {
+  tax: { atVersion: 14, digest: 2_150_552_515 },
+  stateTax: { atVersion: 14, digest: 2_665_996_680 },
+  medicare: { atVersion: 10, digest: 412_678_172 },
+  aca: { atVersion: 0, digest: 2_928_507_043 },
 } as const satisfies Partial<Record<PricingFamily, WitnessPin>>
 
 // =============================================================================================
@@ -960,9 +1115,9 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
             for (const [po, pg] of floorGrid.portfolio) {
               const absent = floorAbsentTax(po, pg, ss, filing, c, y)
               const at = `${filing} ${c}×65 ss ${ss} P ${po}+${pg} ${y}`
-              expect(Object.is(workingYearFederalCharge(zero, po, pg, pg).tax, absent), `B = I = 0: ${at}`).toBe(true)
+              expect(Object.is(workingYearFederalCharge(zero, po, pg, pg, 0).tax, absent), `B = I = 0: ${at}`).toBe(true)
               checked += 1
-              const paid = workingYearFederalCharge(withPay, po, pg, pg).tax
+              const paid = workingYearFederalCharge(withPay, po, pg, pg, 0).tax
               // On this grid's small benefits the pay never lowers the charge — a grid property, not a law.
               if (ss <= MONOTONE_SS_MAX) expect(paid, `B > 0 never charges less: ${at}`).toBeGreaterThanOrEqual(absent - 1e-6)
               if (po + pg > 0 && paid > absent + 1) movedByBase += 1
@@ -1001,7 +1156,7 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
   })
 
   it('against the SHIPPED ledger the pre-v12 pins read `row-unpinned` for BOTH families — v12 declared tax AND stateTax (and v13 tax again), so neither pin could have stayed', () => {
-    const newest = { tax: /v14 declares/, stateTax: /v14 declares/ } as const
+    const newest = { tax: /v15 declares/, stateTax: /v15 declares/ } as const
     for (const family of ['tax', 'stateTax'] as const) {
       const old = PRE_FLOOR_PINS[family]
       const v = checkWitness(family, old.digest, old, ENGINE_PRICING_LEDGER)
@@ -1069,7 +1224,7 @@ describe('the 3.8% surtax’s probes (ledger v13, 2026-11-29) — seen, not blin
               for (const i of f.investments) {
                 const floor = prepareWorkingYearFloor({ ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: 0 }, { ssBenefit: ss, filing, count65: c, calendarYear: y, minLivingAge: 60 })
                 for (const [po, pg] of f.portfolio) {
-                  const charge = workingYearFederalCharge(floor, po, pg, pg).tax
+                  const charge = workingYearFederalCharge(floor, po, pg, pg, 0).tax
                   const highestMagi = Math.max(magiOf(po + b + i, pg, ss, filing, y), magiOf(po + b, pg + i, ss, filing, y))
                   if (highestMagi <= line) {
                     const zero = t(0, 0, ss, filing, c, y)
@@ -1101,7 +1256,7 @@ describe('the 3.8% surtax’s probes (ledger v13, 2026-11-29) — seen, not blin
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v14 declares/)
+    expect(v.message).toMatch(/v15 declares/)
   })
 })
 
@@ -1117,8 +1272,8 @@ describe('the basis probes (ledger v14, 2026-12-02) — additive to the pricers,
     const statePinned = witnessDigest(STATE_TAX.run(STATE_TAX.grid))
     expect(taxPinned, 'premise: the live tax grid is the pinned one').toBe(PINNED.tax.digest)
     expect(statePinned, 'premise: the live stateTax grid is the pinned one').toBe(PINNED.stateTax.digest)
-    const taxPlanted = witnessDigest([...taxLegacyProbes(TAX.grid), ...taxFloorProbes(TAX.grid.floor), ...taxSurtaxProbes(TAX.grid.surtax), ...taxBasisProbes(BASIS_GRID, never)])
-    const statePlanted = witnessDigest([...stateLegacyProbes(STATE_TAX.grid), ...stateWageProbes(STATE_TAX.grid), ...stateBasisProbes(BASIS_GRID, never)])
+    const taxPlanted = witnessDigest([...taxLegacyProbes(TAX.grid), ...taxFloorProbes(TAX.grid.floor), ...taxSurtaxProbes(TAX.grid.surtax), ...taxBasisProbes(BASIS_GRID, never), ...taxYieldProbes(YIELD_GRID)])
+    const statePlanted = witnessDigest([...stateLegacyProbes(STATE_TAX.grid), ...stateWageProbes(STATE_TAX.grid), ...stateBasisProbes(BASIS_GRID, never), ...stateYieldProbes(YIELD_GRID)])
     expect(taxPlanted).not.toBe(taxPinned)
     expect(statePlanted).not.toBe(statePinned)
   })
@@ -1137,7 +1292,52 @@ describe('the basis probes (ledger v14, 2026-12-02) — additive to the pricers,
       expect(v.ok, family).toBe(false)
       if (v.ok) continue
       expect(v.reason, family).toBe('row-unpinned')
-      expect(v.message, family).toMatch(/v14 declares/)
+      expect(v.message, family).toMatch(/v15 declares/)
+    }
+  })
+})
+
+describe('the yield probes (ledger v15, 2026-12-02) — additive to the pricers, not blind, and declared on all four families', () => {
+  const PRE_YIELD_SLICES = {
+    tax: () => [...taxLegacyProbes(TAX.grid), ...taxFloorProbes(TAX.grid.floor), ...taxSurtaxProbes(TAX.grid.surtax), ...taxBasisProbes(BASIS_GRID)],
+    stateTax: () => [...stateLegacyProbes(STATE_TAX.grid), ...stateWageProbes(STATE_TAX.grid), ...stateBasisProbes(BASIS_GRID)],
+    medicare: () => MEDICARE.run(MEDICARE.grid).filter(([label]) => !label.startsWith('yield ')),
+    aca: () => ACA.run(ACA.grid).filter(([label]) => !label.startsWith('yield ') && !label.startsWith('acaMagi ')),
+  } as const
+
+  it('the earlier probes, verbatim, still digest to each family’s pre-v15 pin (the yield is additive to every pricer it composes)', () => {
+    for (const family of ['tax', 'stateTax', 'medicare', 'aca'] as const) {
+      expect(witnessDigest(PRE_YIELD_SLICES[family]()), family).toBe(PRE_YIELD_PINS[family].digest)
+    }
+  })
+
+  it('YIELD IGNORED (the planted mutant, kept as an arm): every yield handed as $0 moves the tax, stateTax, aca and medicare digests off their pins', () => {
+    const planted = {
+      tax: witnessDigest([...PRE_YIELD_SLICES.tax(), ...taxYieldProbes(YIELD_GRID, NO_YIELD)]),
+      stateTax: witnessDigest([...PRE_YIELD_SLICES.stateTax(), ...stateYieldProbes(YIELD_GRID, NO_YIELD)]),
+      medicare: witnessDigest([...PRE_YIELD_SLICES.medicare(), ...medicareYieldProbes(YIELD_GRID, NO_YIELD)]),
+      aca: witnessDigest([...PRE_YIELD_SLICES.aca(), ...acaYieldProbes(YIELD_GRID, NO_YIELD)]),
+    }
+    for (const family of ['tax', 'stateTax', 'medicare', 'aca'] as const) {
+      const pinned = witnessDigest(PROBES[family].values())
+      expect(pinned, `premise: the live ${family} grid is the pinned one`).toBe(PINNED[family].digest)
+      expect(planted[family], family).not.toBe(pinned)
+    }
+  })
+
+  it('TAX-FREE INTEREST MISROUTED: handed to the ordinary part instead moves the tax digest (the slice tells §86-only from AGI)', () => {
+    const misrouted: YieldFor = (y) => ({ ...y, ordinary: y.ordinary + y.taxFree, taxFree: 0 })
+    expect(witnessDigest(taxYieldProbes(YIELD_GRID, misrouted))).not.toBe(witnessDigest(taxYieldProbes(YIELD_GRID)))
+  })
+
+  it('against the SHIPPED ledger the pre-v15 pins read `row-unpinned` for all four families — v15 declares tax, stateTax, aca and medicare', () => {
+    for (const family of ['tax', 'stateTax', 'medicare', 'aca'] as const) {
+      const pin = PRE_YIELD_PINS[family]
+      const v = checkWitness(family, pin.digest, pin, ENGINE_PRICING_LEDGER)
+      expect(v.ok, family).toBe(false)
+      if (v.ok) continue
+      expect(v.reason, family).toBe('row-unpinned')
+      expect(v.message, family).toMatch(/v15 declares/)
     }
   })
 })
@@ -1211,7 +1411,10 @@ describe('checkWitness — planted failures, both ways (the checker itself is un
   })
 
   it('latestVersionDeclaring reads the ledger, not the array length: 0 for a family no row declares', () => {
-    expect(latestVersionDeclaring('aca', ENGINE_PRICING_LEDGER)).toBe(0)
+    // `aca` was declared by no row before v15 (the yearly yield): the ledger as it stood then reads 0.
+    const beforeV15 = ENGINE_PRICING_LEDGER.filter((r) => r.version < 15)
+    expect(latestVersionDeclaring('aca', beforeV15)).toBe(0)
+    expect(latestVersionDeclaring('aca', ENGINE_PRICING_LEDGER)).toBe(15)
     expect(latestVersionDeclaring('aca', withNewRow('aca'))).toBe(ENGINE_PRICING_LEDGER.length + 1)
     expect(latestVersionDeclaring('tax', withNewRow('aca'))).toBe(latest)
   })

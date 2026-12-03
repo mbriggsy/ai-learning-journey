@@ -156,6 +156,7 @@ export const caseConstantRate: SolverCaseFixture = {
     healthcareCliffs: false,
     rmd: false,
     ruleBoundaries: [
+      'no yield profile ⇒ the taxable money pays no yearly interest or dividends (the yearly yield build’s U4: `OverlayParams.taxableYield` is presence-keyed, and this hand-built world carries none, so its closed form holds bit for bit)',
       'baseline taxable 917,800 > the top bracket edge ⇒ every candidate dollar at one marginal rate (the case premise)',
       'count65 0 ⇒ no age-65 SD addition and no senior bonus despite calendarYear 2026 in the window',
       'r = 0 AND a basis above the value through the horizon’s price rise ⇒ realizedGain ≡ 0 in EVERY year — with r > 0 the unscaled basis makes year-1+ draws realize gains (the boundary the first authoring crossed; the engine caught it), and at basis == value the yearly price step does (commit A)',

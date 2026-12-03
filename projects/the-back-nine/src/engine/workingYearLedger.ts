@@ -91,6 +91,7 @@ import {
   medicareChargeForYear,
   overlayYearContext,
   prepareWorkingYearFloor,
+  taxableYieldForYear,
   workingYearCashLines,
   workingYearLawSteps,
   type HouseholdYear,
@@ -338,11 +339,21 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
   // A home sale dated in year 0 with a taxed slice (gap 5's U9): its tax is drawn from savings in that year, read
   // through the year loop's own `homeSaleYear` with everyone living (the picture's no-death timeline).
   const homeSaleLands = (homeSaleCommittedGainAllLiving(params, 0) ?? 0) > 0
+  // The yearly yield build's KTD18: year 0's taxable money pays a yield whose tax savings pays — read through the year
+  // loop's own `taxableYieldForYear` on the built overlay's year-0 balance and pool profile (this picture is tax-on by its
+  // guard above). Without it a working household whose only trigger is a brokerage account got no line while savings
+  // pays the yield's tax every working year.
+  const year0Yield =
+    overlay.taxableYield !== undefined ? taxableYieldForYear(overlay.buckets.taxable, overlay.taxableYield.pool) : undefined
+  const yieldLands =
+    year0Yield !== undefined &&
+    year0Yield.ordinary + year0Yield.qualified + year0Yield.capitalGainDistributions + year0Yield.taxFree > 0
   // Extras ride only beside an enrolled member, whose base Part B bill is already above $0. A draw is read at
   // the picture's own grain: a cash of −3.6e-12 (float dust on a hand $0.00) reads "Left over $0" and draws
   // nothing the line could speak of.
   const bottomLine0 = workingYearBottomLine(l0.cash)
-  const savingsTaxLine = medicare.cost > 0 || bottomLine0 < 0 || conversionLands || rmdLands || inheritedLands || homeSaleLands
+  const savingsTaxLine =
+    medicare.cost > 0 || bottomLine0 < 0 || conversionLands || rmdLands || inheritedLands || homeSaleLands || yieldLands
 
   // ---- The later years. ----
   for (const e of draftEvents) {

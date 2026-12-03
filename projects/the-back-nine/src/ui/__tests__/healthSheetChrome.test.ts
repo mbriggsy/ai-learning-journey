@@ -956,12 +956,12 @@ describe('the conversion tile prices the Social Security a converted dollar pull
       figure: slots.healthFigCents(32),
       lines: [slots.shadowRateLine(32)],
     })
-    expect(federalConversionMarginal({ filing: 'mfj', calendarYear: 2026, count65: 0, agi: 59_600, ssBenefit: 40_000, investmentIncome: 0 })).toBeCloseTo(0.222, 9)
+    expect(federalConversionMarginal({ filing: 'mfj', calendarYear: 2026, count65: 0, agi: 59_600, ssBenefit: 40_000, investmentIncome: 0, taxFreeInterest: 0 })).toBeCloseTo(0.222, 9)
   })
 
   it('the 50 % phase, $500 under the 85 % line — $20,000 of benefit over $33,500: provisional 43,500 → taxable benefit min(10,000, 0.5 × 11,500) = 5,750 → AGI 39,250, 7,050 taxable (10 %); one more dollar adds 1.5 → 15¢ (the bare bracket said 10; a $1,000 probe would cross into the 85 % phase and say 17)', () => {
     expect(cents(composeHealthSheet(withBenefit(39_250, 53_500, 20_000), draft({ ages: [62, 62], slcsp: 0 }), FRESH, undefined))?.figure).toBe(slots.healthFigCents(15))
-    expect(federalConversionMarginal({ filing: 'mfj', calendarYear: 2026, count65: 0, agi: 39_250, ssBenefit: 20_000, investmentIncome: 0 })).toBeCloseTo(0.15, 9)
+    expect(federalConversionMarginal({ filing: 'mfj', calendarYear: 2026, count65: 0, agi: 39_250, ssBenefit: 20_000, investmentIncome: 0, taxFreeInterest: 0 })).toBeCloseTo(0.15, 9)
   })
 
   it('past the 85 %-of-benefit cap the benefit adds nothing — $20,000 over $60,000: provisional 70,000 → min(0.85 × 20,000, 6,000 + 0.85 × 26,000) = 17,000, the cap → AGI 77,000, 44,800 taxable (12 %) → 12¢, the bare bracket (an "85 % phase ⇒ × 1.85" shortcut would say 22)', () => {
@@ -979,11 +979,37 @@ describe('the conversion tile prices the Social Security a converted dollar pull
   })
 
   it('incoherent medians never throw or read NaN — a $200,000 benefit whose own taxable floor (provisional 100,000 at zero other income → 6,000 + 0.85 × 56,000 = 53,600) exceeds the 40,000 AGI clamps the other income at 0, where the benefit is in the 85 % phase: 7,800 taxable (10 %) × 1.85 = 0.185', () => {
-    expect(federalConversionMarginal({ filing: 'mfj', calendarYear: 2026, count65: 0, agi: 40_000, ssBenefit: 200_000, investmentIncome: 0 })).toBeCloseTo(0.185, 9)
+    expect(federalConversionMarginal({ filing: 'mfj', calendarYear: 2026, count65: 0, agi: 40_000, ssBenefit: 200_000, investmentIncome: 0, taxFreeInterest: 0 })).toBeCloseTo(0.185, 9)
+  })
+
+  it('TAX-FREE INTEREST (the yearly yield build’s KTD13): it sits in §86’s provisional beside the other income, so the 50 % arm’s $20,000 benefit at AGI 39,250 with $10,000 of it reads the 85 % phase — 10 % × 1.85 = 18.5¢, where none reads 15¢', () => {
+    // By hand (Pub 915 Worksheet 1, line 4 tax-exempt interest): other income O with O + taxable(O + 10,000) = 39,250 —
+    // in the 85 % phase, O + 6,000 + 0.85 × (O + 10,000 + 10,000 − 44,000) = 39,250 → 1.85 O = 53,650 → O = 29,000;
+    // provisional 49,000 > 44,000, taxable benefit 6,000 + 0.85 × 5,000 = 10,250 (under the 17,000 cap); AGI 39,250
+    // (the interest is not in it), 7,050 taxable (10 %) → one more dollar adds 1.85 AGI dollars → 18.5¢.
+    expect(federalConversionMarginal({ filing: 'mfj', calendarYear: 2026, count65: 0, agi: 39_250, ssBenefit: 20_000, investmentIncome: 0, taxFreeInterest: 10_000 })).toBeCloseTo(0.185, 9)
+  })
+
+  it('the tile reads the anchor’s AGI median where tax-free interest rode, never the Medicare income (which holds the interest), and hands its tax-free median to the provisional; with none it reads the Medicare income as before', () => {
+    const tile = (over: Partial<HealthReadoutYear>) =>
+      cents(composeHealthSheet({ byYear: [year({ yearsFromNow: 1, acaPricedFraction: 1, acaNetPremiumP50: 9_950, overCliffFraction: 0, ...over })] }, draft({ ages: [62, 62], slcsp: 0 }), FRESH, undefined))?.figure
+    // (1) WHICH income: no benefit, AGI 52,000 and $10,000 of tax-free interest, so the Medicare income is 62,000. By
+    // hand: 52,000 − 32,200 = 19,800 taxable, the 10 % band → 10¢; the Medicare income read as AGI would put 29,800 in
+    // the 12 % band → 12¢.
+    expect(tile({ acaMagiP50: 62_000, irmaaMagiP50: 62_000, agiP50: 52_000, taxFreeInterestP50: 10_000, ssBenefitP50: 0 })).toBe(slots.healthFigCents(10))
+    // (2) The interest reaches the provisional: the arm above's AGI 39,250, a $20,000 benefit and $10,000 of interest —
+    // the 85 % phase (18.5¢, the producer's figure) where the same AGI with no interest reads the 50 % phase (15¢).
+    const withInterest = federalConversionMarginal({ filing: 'mfj', calendarYear: 2026, count65: 0, agi: 39_250, ssBenefit: 20_000, investmentIncome: 0, taxFreeInterest: 10_000 })
+    expect(withInterest).toBeCloseTo(0.185, 9)
+    expect(tile({ acaMagiP50: 59_000, irmaaMagiP50: 49_250, agiP50: 39_250, taxFreeInterestP50: 10_000, ssBenefitP50: 20_000 })).toBe(
+      slots.healthFigCents(Math.round(withInterest * 100)),
+    )
+    // No tax-free interest rode (no AGI median on the wire): the Medicare income IS the AGI, read as before (15¢).
+    expect(cents(composeHealthSheet(withBenefit(39_250, 53_500, 20_000), draft({ ages: [62, 62], slcsp: 0 }), FRESH, undefined))?.figure).toBe(slots.healthFigCents(15))
   })
 
   it('NO BENEFIT ⇒ the bare bracket, byte-identical: both slopes add an exact 0 (12 % at AGI 60,000 — Object.is, never a near-equal), and the household above every one of these arms still reads 22¢', () => {
-    expect(Object.is(federalConversionMarginal({ filing: 'mfj', calendarYear: 2026, count65: 0, agi: 60_000, ssBenefit: 0, investmentIncome: 0 }), 0.12)).toBe(true)
+    expect(Object.is(federalConversionMarginal({ filing: 'mfj', calendarYear: 2026, count65: 0, agi: 60_000, ssBenefit: 0, investmentIncome: 0, taxFreeInterest: 0 }), 0.12)).toBe(true)
     expect(cents(composeHealthSheet(withBenefit(60_000, 66_600, 0), draft(), FRESH, undefined))?.figure).toBe(slots.healthFigCents(22))
   })
 })
@@ -996,7 +1022,7 @@ describe('the conversion tile counts the 3.8% surtax a converted dollar adds (th
   // statute's $250,000 in 2026 (the price index's anchor), so the income past it is 25,600.
   const AGI = 275_600
   const BENEFIT = 200_000
-  const at = (investmentIncome: number) => ({ filing: 'mfj' as const, calendarYear: 2026, count65: 0, agi: AGI, ssBenefit: BENEFIT, investmentIncome })
+  const at = (investmentIncome: number) => ({ filing: 'mfj' as const, calendarYear: 2026, count65: 0, agi: AGI, ssBenefit: BENEFIT, investmentIncome, taxFreeInterest: 0 })
   const withIncome = (investmentIncomeP50: number | undefined): HealthReadout => ({
     byYear: [
       year({
@@ -1020,7 +1046,7 @@ describe('the conversion tile counts the 3.8% surtax a converted dollar adds (th
   })
 
   it('under the line the surtax adds nothing however much investment income there is: the 85% phase arm (AGI 59,600) reads its 22.2¢ bit for bit with $90,000 of it', () => {
-    const under = { filing: 'mfj' as const, calendarYear: 2026, count65: 0, agi: 59_600, ssBenefit: 40_000 }
+    const under = { filing: 'mfj' as const, calendarYear: 2026, count65: 0, agi: 59_600, ssBenefit: 40_000, taxFreeInterest: 0 }
     expect(Object.is(federalConversionMarginal({ ...under, investmentIncome: 90_000 }), federalConversionMarginal({ ...under, investmentIncome: 0 }))).toBe(true)
   })
 })

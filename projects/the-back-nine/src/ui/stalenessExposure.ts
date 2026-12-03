@@ -10,7 +10,7 @@
  *
  * THE LAW THIS FILE OBEYS (insights 080/081/088): every read below comes from a BUILT PARAMS
  * OUTPUT. Never an age, never a geography, never a re-derivation of a builder's inputs.
- *   · Insight 080's scar (`healthSheetChrome.ts:661-666`): a predicate keyed on "every member
+ *   · Insight 080's scar (`healthSheetChrome.ts:671-676`): a predicate keyed on "every member
  *     65+" equalled the pricing complement only until `dateSearch` became a SECOND producer of
  *     `healthcareEnabled` — then it silently lied.
  *   · Insight 081: a re-derivation forks from its producer at the producer's first early
@@ -19,9 +19,9 @@
  *     the ACA note below for why the pre-crown base overlay IS that producer at THIS surface,
  *     and why the same read is forbidden beside a crowned one.
  *
- * NINE READS, NINE PRODUCERS — NEVER ONE DERIVED FROM ANOTHER. `overlayBuilt`, `medicare`, `aca`,
- * `contributions`, `blend`, `spending`, `workingYearTax`, `workingYearCost` and `pricedState` each call
- * their own exported predicate. (`workingYearTax` — the 2026-10-20 working-year tax floor's row-level
+ * TEN READS, TEN PRODUCERS — NEVER ONE DERIVED FROM ANOTHER. `overlayBuilt`, `medicare`, `aca`,
+ * `contributions`, `blend`, `spending`, `workingYearTax`, `workingYearCost`, `yieldTable` (the yearly yield build's
+ * KTD12, three-valued like its two working-year siblings) and `pricedState` each call their own exported predicate. (`workingYearTax` — the 2026-10-20 working-year tax floor's row-level
  * ledger reach — walks every candidate the date search would sweep, so on the DATE route it is the one
  * read here that costs more than a build: ~11 candidates of draw-free cash terms, at unlock. On the
  * spine route it returns at the construct check, and IntakeApp's result-phase record card returns
@@ -71,6 +71,7 @@ import {
   survivorMedicalLeanForRun,
   workingYearCostForRun,
   workingYearTaxForRun,
+  yieldTableReadForRun,
 } from '@intake/intakeMap'
 import type { ExposureRead, StalenessExposure } from '@store/staleness'
 
@@ -127,13 +128,13 @@ const read = (priced: boolean): ExposureRead => (priced ? 'priced' : 'unpriced')
  * silent stale on the more consequential clock. That is precisely the trade the paragraph above
  * says was rejected, and precisely insight 103's shape (a rule written to kill an over-alarm must
  * be checked in the SILENCING direction). `acaPricedForRun` already exists and is exported
- * (`intakeMap.ts:1267`) — the predicate was never the missing piece.
+ * (`intakeMap.ts:1296`) — the predicate was never the missing piece.
  *
  * THE ACTUAL FIX — AND ONE OF ITS TWO ARMS IS ALSO A TRAP (corrected 2026-08-02, the second time
  * this comment's own prescription has had to be withdrawn).
  *
  * ✗ "Re-derive the exposure against the CROWNED offset" — DO NOT. It is the same insight-103 shape a
- *   third time. The date route SWEEPS every offset (`dateSearch.ts:653/450/457`) and candidate Y=0
+ *   third time. The date route SWEEPS every offset (`dateSearch.ts:660/450/457`) and candidate Y=0
  *   carries the base ACA stream UNGATED (`healthcareStreams.ts:181` → `windowStart = 0`, so
  *   `windowGate` is a pass-through). So `exposure.aca === 'priced'` PROVES the ACA tables were
  *   consumed somewhere in the sweep — it is not an over-read. Re-deriving against the crown alone
@@ -172,6 +173,7 @@ export function exposureForDraft(d: ScenarioDraft): StalenessExposure {
       ratedSpending: 'unknown',
       workingYearTax: 'unknown',
       workingYearCost: 'unknown',
+      yieldTable: 'unknown',
       pricedState: undefined,
     }
   }
@@ -187,6 +189,7 @@ export function exposureForDraft(d: ScenarioDraft): StalenessExposure {
     ratedSpending: read(ratedBudgetForRun(d)),
     workingYearTax: workingYearTaxForRun(d),
     workingYearCost: workingYearCostForRun(d),
+    yieldTable: yieldTableReadForRun(d),
     pricedState: pricedStateForRun(d),
   }
 

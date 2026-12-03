@@ -13,8 +13,10 @@ import { applyBundle } from '../whatIf'
 import { buildSolveRequest } from '../solveDispatch'
 import { buildCandidateParams, DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS } from '@engine/dateSearch'
 import { validateParams } from '@engine/simulate'
+import { runTaxAwareDecumulation, taxableYieldForYear, taxableYieldReads } from '@engine/taxOverlay'
+import { stateIncomeTax } from '@engine/stateTax'
 import { DEV_SEEDS } from '@ui/devSeeds'
-import type { EnteredAccount, SimulationParams, TaxableYieldRates, YieldFormV12 } from '@shared/model'
+import type { EnteredAccount, LedgerLoopRow, SimulationParams, TaxableYieldRates, YieldFormV12 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 
 /**
@@ -296,5 +298,59 @@ describe('every product params builder carries the profile (KTD4; stop condition
     const p = buildSpineParams(bare)
     expect(p).not.toBeNull()
     expect(p!.overlay).toBeUndefined()
+  })
+})
+
+describe('the yield charged (the yearly yield build’s U4): what intake hands the engine, end to end', () => {
+  it('Treasury interest typed in box 3 lands in ordinary income and in NC’s and PA’s bases (box 1 leaves it out; the Treasury exemption is a named residual)', () => {
+    // AE4's forms with $400 in box 3, on $400,000 at the year's top: ordinary (6,000 − 5,000 + 2,000 + 400) = 3,400, qualified
+    // 5,000, distributions 1,000, tax-free 1,500 (never in a state base). By hand: NC 3.99% × 9,400 = 375.06, PA 3.07% ×
+    // 9,400 = 288.58 — where box 3 at $0 reads 9,000: 359.10 and 276.30.
+    const rates = formRates({ ...AE4_FORM, treasuryInterest: 400 })
+    const reads = taxableYieldReads(taxableYieldForYear(400_000, rates)!)
+    expect(reads.ordinary).toBeCloseTo(3_400, 9)
+    expect(reads.stateBase).toBeCloseTo(9_400, 9)
+    const rise = (state: 'NC' | 'PA', base: number) => {
+      const ctx = { state, filing: 'mfj' as const, calendarYear: 2026, pretaxDistribution: 0, conversion: 0, ongoingTaxable: 100_000, realizedGain: 0, ssBenefitTaxable: 0, minLivingAge: 66 }
+      return stateIncomeTax({ ...ctx, taxableYield: base }) - stateIncomeTax(ctx)
+    }
+    expect(rise('NC', reads.stateBase)).toBeCloseTo(375.06, 9)
+    expect(rise('PA', reads.stateBase)).toBeCloseTo(288.58, 9)
+    const noBox3 = taxableYieldReads(taxableYieldForYear(400_000, formRates(AE4_FORM))!)
+    expect(rise('NC', noBox3.stateBase)).toBeCloseTo(359.1, 9)
+    expect(rise('PA', noBox3.stateBase)).toBeCloseTo(276.3, 9)
+  })
+
+  it('the household with no accounts (`householdStockWeight` null) that later builds taxable money: a gift lands, and the next year pays the bond sleeve’s estimate on it — never NaN', () => {
+    const giftOnly: ScenarioDraft = {
+      ...DEV_SEEDS.retired,
+      enteredAccounts: [],
+      incomeStreams: [],
+      oneTimeInflows: [{ id: 'g', kind: 'gift', name: 'A gift', year: DEV_SEEDS.retired.startCalendarYear, amountReal: 200_000 }],
+    }
+    expect(householdStockWeight(giftOnly), '[test setup] no accounts: the run grows at a stock weight of 0').toBeNull()
+    const params = buildSpineParams(giftOnly)
+    expect(params?.overlay?.taxableYield, 'the gift builds an overlay, which carries the profile').toBeDefined()
+    const bond = SHIPPED_YIELD_TABLE.bond
+    expectRates(params!.overlay!.taxableYield!.built, {
+      ordinary: bond.yield * (1 - bond.qualifiedShare - bond.distributionShare),
+      qualified: bond.yield * bond.qualifiedShare,
+      capitalGainDistributions: bond.yield * bond.distributionShare,
+      taxFree: 0,
+    })
+    // The overlay year loop on that very profile. A run whose total is $0 ends in year 0 (the year loop's ruin floor), so
+    // the money it holds before the gift is a $1,000 Roth, nothing it is asked to fund: the yield alone is read.
+    const rows: LedgerLoopRow[] = []
+    runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: 1_000 }, [0, 0], [0, 0], [0, 0], 0, 'proportional', { taxEnabled: true, rmdEnabled: false, household: { startCalendarYear: 2026, filing: 'mfj', owner: { birthYear: 1960 }, spouse: { birthYear: 1961 } } }, {
+      oneTimeInflows: [{ year: 2026, cashReal: 200_000 }],
+      taxableYield: params!.overlay!.taxableYield!,
+      ledgerOut: rows,
+    })
+    expect(rows[0]!.start.taxable, 'year 0 opens with no taxable money').toBe(0)
+    expect('taxableYield' in rows[0]!, 'so it pays no yield').toBe(false)
+    const y1 = rows[1]!.taxableYield!
+    expect(rows[1]!.start.taxable, 'the gift is there next year').toBeGreaterThan(0)
+    expect(Object.values(y1).every((x) => Number.isFinite(x))).toBe(true)
+    expect(y1.ordinary / rows[1]!.start.taxable).toBeCloseTo(bond.yield, 12)
   })
 })

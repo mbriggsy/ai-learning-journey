@@ -90,6 +90,7 @@ export const caseStateNc: SolverCaseFixture = {
     rmd: false,
     heirBracket: CASE_II_HEIR_BRACKET,
     ruleBoundaries: [
+      'no yield profile ⇒ the taxable money pays no yearly interest or dividends (the yearly yield build’s U4: `OverlayParams.taxableYield` is presence-keyed, and this hand-built world carries none, so its closed form holds bit for bit)',
       'fed 22% + NC flat ≈4% > hb 0.23 > fed 12% + ≈4% — the state term moves the optimum DOWN one band (the flip this fixture exists to pin)',
       'the conversion year is the ONLY state-taxed year (return-of-basis draws realize zero gain; SS exempt-and-zero)',
       'a federal-only known-best applied here crowns the WRONG candidate — the refusal gate’s raison d’être',
@@ -141,6 +142,7 @@ export const caseStatePa: SolverCaseFixture = {
     rmd: false,
     heirBracket: CASE_II_HEIR_BRACKET,
     ruleBoundaries: [
+      'no yield profile ⇒ the taxable money pays no yearly interest or dividends (the yearly yield build’s U4: `OverlayParams.taxableYield` is presence-keyed, and this hand-built world carries none, so its closed form holds bit for bit)',
       'both spouses 60 ≥ the PA 59½ qualified-age gate ⇒ the conversion is PA-exempt (the taxed-if-under arm is NOT exercised here — the date route owns the under-59½ side)',
       'gains zero (a basis above the value every year) ⇒ the one PA channel that DOES tax a retiree (brokerage income at the flat rate) carries $0',
       'the run must be BYTE-IDENTICAL to the state-absent case-(ii) run — the +0 addend leaves every fixed-point iterate untouched',

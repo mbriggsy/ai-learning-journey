@@ -590,7 +590,7 @@ interface SaleRun {
 function saleRun(r: SaleRun) {
   const rows: LedgerLoopRow[] = []
   const healthOut: HealthYearSink = {
-    acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], acaCliffState: [],
+    acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], acaCliffState: [],
   }
   const out = runTaxAwareDecumulation(
     { taxable: 0, pretax: 0, roth: 5_000_000 },
@@ -942,7 +942,7 @@ describe('U9 · the solver’s anchor and the frames it hands the enumerator (KT
     const [first, ...rest] = anchor.window!.years
     const { committedGain: _dropped, ...bare } = rest[1]!
     expect(() => anchoredConversionAmounts({ ...anchor, window: { ...anchor.window!, years: [first!, rest[0]!, bare, ...rest.slice(2)] } })).toThrow(
-      /disagree on whether a home-sale gain rides/,
+      /disagree on whether a committed long-term gain \(a home sale's or the yield's\) rides/,
     )
     expect(() => anchoredConversionAmounts({ ...anchor, window: { ...anchor.window!, years: [{ ...first!, committedGain: 1 }, ...rest] } })).toThrow(/is not the anchor skeleton/)
     expect(() =>

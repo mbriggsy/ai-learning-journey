@@ -708,7 +708,8 @@ export interface OverlayParams {
   /** The yield rates the taxable money pays each year (`src/intake/taxableYield.ts`, the one producer): `pool`, year 0's
    *  dollar-weighted profile over the entered brokerage accounts (a typed 1099 at its own rates, an untyped account at the
    *  estimate), and `built`, the estimate every dollar the run moves into taxable money carries (R7). Attached by
-   *  `buildOverlay` to every tax-on run. Carried and validated since U3; charged by nothing until U4. */
+   *  `buildOverlay` to every tax-on run. Carried and validated since U3; charged since U4 (`taxOverlay.ts`, KTD6): each
+   *  funded year whose opening taxable balance is above $0 pays that balance times the running profile, reinvested. */
   readonly taxableYield?: TaxableYieldProfile
 }
 
@@ -734,6 +735,20 @@ export interface TaxableYieldRates {
 export interface TaxableYieldProfile {
   readonly pool: TaxableYieldRates
   readonly built: TaxableYieldRates
+}
+
+/** One funded year's yield in dollars (the yearly yield build's U4, KTD6 and KTD17): the year's opening taxable balance
+ *  times each rate of the running profile (`taxOverlay.taxableYieldForYear`), in today's dollars. Reinvested: income with
+ *  no money moved, the whole of it added to the cost basis at the year's top. */
+export interface TaxableYieldYear {
+  /** Interest and the dividends that are not qualified: ordinary income (AGI, the brackets, §86, both health incomes). */
+  readonly ordinary: number
+  /** Qualified dividends: in AGI, taxed at the long-term rates stacked on ordinary income. */
+  readonly qualified: number
+  /** Capital-gain distributions: in AGI, taxed at the long-term rates. */
+  readonly capitalGainDistributions: number
+  /** Tax-free interest: out of AGI and every tax, but in §86's provisional income and both health incomes (R10). */
+  readonly taxFree: number
 }
 
 // ---------------------------------------------------------------------------
@@ -997,6 +1012,11 @@ export interface LedgerLoopRow {
    *  with a sale dated in it (0 when the exclusion covers the whole gain), never on the run-out row: a run without a
    *  sale, and every other year, keeps its row shape byte for byte. */
   readonly homeSaleTaxedGain?: number
+  /** The yearly yield build's U4 (KTD17): the year's interest and dividends, each part in today's dollars (the opening
+   *  taxable balance times the running profile). Income with no money moved, like {@link homeSaleTaxedGain}: reinvested,
+   *  so it is no term of the reconciliation above and its tax is inside `taxPaid`. PRESENT only in a FUNDED year that
+   *  carries a yield (tax on, a profile, an opening taxable balance above $0), never on the run-out row. */
+  readonly taxableYield?: TaxableYieldYear
   /** The one shared growth factor the year applied to every ledger's after-withdrawal balance. */
   readonly growthScale: number
   readonly end: LedgerBalances
@@ -1304,7 +1324,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3298`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3493`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted
@@ -1411,6 +1431,14 @@ export interface HealthReadoutYear {
    *  above 0 (absent ⇔ $0), so a run with no investment income carries the readout it always carried. Like every median
    *  here it is taken path by path, so it and the MAGI medians are not one path's figures (the sheet's convention). */
   readonly investmentIncomeP50?: number
+  /** Median AGI (real $) — the converged components' `nonSSordinary + realizedGain + ssBenefitTaxable`, path by path (the
+   *  yearly yield build's U4, KTD13). The health tiles read the anchor year's AGI here, because `irmaaMagiP50` stops being
+   *  AGI once it holds tax-free interest, and medians do not subtract. PRESENT only in a year some path carried tax-free
+   *  interest (otherwise `irmaaMagiP50` IS the AGI median, and the readout keeps its shape). */
+  readonly agiP50?: number
+  /** Median tax-free interest (real $), path by path: the typed 1099 figure the yield carries into §86's provisional
+   *  income and both health incomes, never AGI (R10). PRESENT with {@link agiP50}. */
+  readonly taxFreeInterestP50?: number
   /** Fraction of the year's ACA-PRICED paths whose MAGI landed strictly over the 400%-FPL
    *  cliff (PTC = 0). 0 when no path priced — read it only where `acaPricedFraction > 0`. */
   readonly overCliffFraction: number
@@ -2035,7 +2063,8 @@ export interface WorkingYearLedgerYear0 {
   }
   /** Show the worded line "plus any income tax on what savings pays out, which the answer counts": year 0
    *  funds Medicare, extras or a shortfall from savings, or a Roth conversion, a required withdrawal or an
-   *  inherited IRA's withdrawal lands. */
+   *  inherited IRA's withdrawal lands, a home sale's taxed part lands, or (the yearly yield build's KTD18) year 0's
+   *  taxable money pays a yield. */
   readonly savingsTaxLine: boolean
 }
 

@@ -896,6 +896,14 @@ const customOrderSeed: ScenarioDraft = {
  * the window (healthcarePriced ⇒ the door shows). Neither member is ≥ 64 ⇒ no IRMAA seed
  * required. Engine-proven in devSeeds.test.ts: the spine resolves AND the readout carries a
  * priced year-0 with a real net premium.
+ * 2026-12-02 (the yearly yield build's U4): the $900,000 brokerage account now pays its yearly yield at the household
+ * blend's estimate ($20,396 in year 0, the yield table's header), so the anchor year's income is over the $84,600
+ * marketplace cliff on every measured path (ACA-MAGI median 90,875, from 65,125; 9 in 10 futures and more over): the
+ * Health Care page shows the over-cliff reading, not the room, and the conversion tile reads 12¢ (12 % federal, no
+ * discount left to lose), re-derived by hand in `healthSheetSeedGate.test.ts`. The truth for this household, and the
+ * reason the build exists; never re-tuned (a crown seed, KTD16). A re-verify that moves the yield table can carry it
+ * back across: the reads that crossing moves are the conversion-tile pins there and the Health Care fit arms for
+ * `health`, `healthnc` and `healthgap`.
  */
 const retiredHealth: ScenarioDraft = {
   people: [
@@ -1559,6 +1567,10 @@ const dateNcSeed: ScenarioDraft = { ...stillWorkingAllMedicare, retirementState:
  * reads 'NC', the door predicate holds, the residual predicate reads false, and NC prices strictly
  * more lifetime tax than the state-absent `health` twin (the flat rate on the pretax draw + the
  * brokerage gains). Stateless-base rule N/A: this seed is never doctored into an aged vault.
+ * 2026-12-02 (the yearly yield build's U4): over the marketplace cliff at the anchor year like `health` (ACA-MAGI
+ * median 92,261, from 66,032), so its conversion tile reads 16¢ (12 % federal + NC's 3.99 %, no discount left to lose),
+ * re-derived by hand; the Medicare step card's income rises to the engine's 66,895 (from 50,413), its line (232,700) and
+ * crossing price (1,700 / 3,400) unmoved.
  */
 const healthNcSeed: ScenarioDraft = { ...retiredHealth, retirementState: 'NC' }
 
@@ -1574,6 +1586,8 @@ const healthNcSeed: ScenarioDraft = { ...retiredHealth, retirementState: 'NC' }
  * residual an eye: the Caddie's rendered read of both Medicare cards on a shape no shipped seed
  * reached. Pinned through the real engine in healthSheetSeedGate.test.ts. Never doctored into a
  * vault; a 40-year-old "retired at 40" is a witness shape, not a plan.
+ * 2026-12-02 (the yearly yield build's U4): over the marketplace cliff at the anchor year, as `healthnc` (the same
+ * anchor income, 92,261), so its conversion tile reads 16¢, re-derived by hand.
  */
 const healthGapSeed: ScenarioDraft = {
   ...healthNcSeed,
@@ -1592,6 +1606,17 @@ const healthGapSeed: ScenarioDraft = {
  * (2026-10-15): the anchor's benefit 34,999.20 (two dime-floored 62-claims), AGI 54,669, provisional
  * income in the 85 % phase, the 10 % band — 10 × 1.85 + 9.96 → 28¢ (the bare bracket read 20¢). Pinned
  * in healthSheetSeedGate.test.ts. Never doctored into a demo — it exists to be cold-read.
+ * 2026-12-02, RE-TUNED (the yearly yield build's U4; the plan's System-Wide Impact, "`healthss` is re-tuned"): its
+ * spending went from $60,000 to $38,000. With the brokerage account's yearly yield charged ($20,396 in year 0 at the
+ * household blend), $60,000 put the anchor's AGI at 94,907 — past §86's 85 %-of-benefit cap (an AGI near 84,190) and over
+ * the marketplace cliff — where a converted dollar pulls in no more benefit, so the tile read the bare bracket (12¢) and
+ * could no longer tell the fix it guards from the defect. One knob of its own: the smallest spending, on a $1,000 grain,
+ * that puts the anchor back in the 85 % phase under the cap AND under the cliff (measured on the tree with the yield:
+ * $40,000 stays past the cap and over the cliff; $39,000 reaches the 85 % phase but stays over the cliff; $38,000 reaches
+ * both). At $38,000 the anchor's AGI is 74,198, its ACA-MAGI 84,039 (about $600 of room under the cliff: near the line,
+ * so a re-verify that moves the yield table can carry it over), and the tile reads 32¢ (12 % × 1.85 + 9.96¢ of discount
+ * lost), re-derived by hand. With the rest of the family over the cliff, it is the shipped seed that shows the room under
+ * it (U5's flag, U6's walk). Its survivor row moves with it (`survivorSpendingBasisSeedGate.test.tsx`).
  */
 const healthSsSeed: ScenarioDraft = {
   ...retiredHealth,
@@ -1599,7 +1624,7 @@ const healthSsSeed: ScenarioDraft = {
     { ...retiredHealth.people[0]!, birthYear: 1964, currentAge: 62, retirementAge: 60, socialSecurityClaimAge: 62 },
     { ...retiredHealth.people[1]!, birthYear: 1964, currentAge: 62, retirementAge: 58, socialSecurityClaimAge: 62 },
   ],
-  annualSpendingReal: 60_000,
+  annualSpendingReal: 38_000,
 }
 
 /**
@@ -1919,10 +1944,14 @@ const dateSavedTypedWitness: ScenarioDraft = writeEnteredWorkingYearCost(dateSav
  * `wf_22858e04-f7a` (6): the gate's route must sit in his first frame with all four bucket rows and both benefit rows):
  * `datesavedrisenlater`'s household that also holds a brokerage account (Alex's, $60,000 on a $45,000 basis) and an HSA
  * (Sam's, $18,000, from his last job). Neither takes a deposit, so the working years' cash is `datesavedrisenlater`'s to
- * the dollar (no deposit moves, and the taxable account's yield never reaches a year's tax base) and its stale line is
+ * the dollar (no deposit moves, and the taxable account's yield, charged in every year since the yearly yield build's U4,
+ * is the portfolio's own income: its tax is drawn from savings, never from a working year's cash) and its stale line is
  * the same longest line any seed draws; the gate's read-back gains the taxable and HSA rows, so it is the tallest gate
  * a stale W can draw. Before this seed no seed carried four buckets (taxable rode only spine seeds; no seed had an
  * HSA). A "mint, then move" witness: minted once (`dateSavedWitness`), then moved, then given the two accounts.
+ * 2026-12-02 (the yearly yield build's U4, KTD14): Alex's entered working-year investment income ($30,000, from
+ * `datesavedrisenlater`) stays. It sits beside a $60,000 brokerage account it could not come from, so it reads as money
+ * outside the accounts entered here (the narrowed question's own meaning), and the account's own yield is charged on top.
  */
 const dateSavedFourBucketsWitness: ScenarioDraft = {
   ...dateSavedRisenLaterWitness,
@@ -1979,7 +2008,7 @@ const dateSavedTypedPensionWitness: ScenarioDraft = writeEnteredWorkingYearCost(
  * rebuild's crowned witness, walk 8's second added target): `datesavedtypedmoved`'s household with Alex's 401(k) raised
  * to $1,600,000, so the date route crowns a stop inside the window before its 2033–2035 span: 7 years out on both tiers
  * (U3's probe, `u3-crown.out.txt`: the provisional at a 0.85 lower bound on the bar with no margin, the final at 0.86).
- * Savings never enter a working year's cash (no deposit moves, and the accounts' yield never reaches a year's tax base),
+ * Savings never enter a working year's cash (no deposit moves, and no brokerage account, so no yearly yield is taxed),
  * so both money pictures, and so the spans, are TM's to the dollar: the one seed where a span is named past the
  * headline's date (the line reads no crown, R12). Built here, never by importing the test builder;
  * `devSeeds.test.ts` pins it equal to `typedBelowCrownedHousehold()`.
@@ -2045,6 +2074,10 @@ const dateSavedTypedStickyWitness: ScenarioDraft = ((): ScenarioDraft => {
  * date crowns about 6 years out (2032, about 9 of 10), so work stops at 62 and 60. At $22,000 a month it crowned at the
  * window's edge, 10 years out, past Christopher's 65. No other seed holds this set: `datesavedfourbuckets` has one pay
  * and no deposit outside the 401(k). W is minted on its own final draft, then the left over is answered on it.
+ * 2026-12-02 (the yearly yield build's U4, KTD14): Christopher's entered working-year investment income went from
+ * $21,000 to $0. It was the brokerage account's own dividends, and the engine now charges that account's yearly yield
+ * in every year, so keeping it would count the same dividends twice; the working years' check loses its tax on them
+ * (the yield's tax is drawn from savings as the portfolio's own income instead).
  */
 const tableWidest: ScenarioDraft = withSavedLeftOver(
   withConfirmedW({
@@ -2084,8 +2117,10 @@ const tableWidest: ScenarioDraft = withSavedLeftOver(
     health: {
       enrolledPremiumMonthlyToday: 1_840,
       slcspMonthlyToday: 1_710,
-      // The brokerage account's dividends while they work: Christopher's, entered, so the run prices them there.
-      workingYearInvestmentByPerson: [21_000, 0],
+      // 2026-12-02 (the yearly yield build's U4, KTD14): $0. This $21,000 was the brokerage account's dividends, entered
+      // so the run priced them while he worked; since U4 the engine charges that account's yield in every year itself,
+      // so the figure would be counted twice. (Ledger row v13's $1,801.20 worked on it stays as history.)
+      workingYearInvestmentByPerson: [0, 0],
     },
     medicareExtrasByPerson: notSureExtras(2),
     annualSpendingReal: 228_000,

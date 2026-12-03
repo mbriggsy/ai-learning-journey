@@ -1378,8 +1378,8 @@ export const copy = {
     'That figure doesn’t count what you’d pay for drug and supplement plans — you answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:857` builds `slcsp` into the overlay params, `taxOverlay.ts:319` calls it "the
-  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:222-232) computes
+  // `intakeMap.ts:857` builds `slcsp` into the overlay params, `taxOverlay.ts:316` calls it "the
+  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:228-238) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
   // strings (`rothOmissionsNoteAcaPriced` above) — a "not counted" claim about something that is.
@@ -2232,7 +2232,7 @@ export const copy = {
   // ("401(k)" is deliberately absent — the verdict scope's free-numeral gate; "a pre-tax workplace
   // plan" is the numeral-free equivalent, and the re-entry read-back teaches the full roster.)
   // REWORDED same-day (review wf_6f89fe6f-35a P1, refuters 2-0): the first draft claimed "this plan
-  // has none entered" — FALSE on the small-IRA arm (candidates.ts:663 rejects every rail-anchored
+  // has none entered" — FALSE on the small-IRA arm (candidates.ts:673 rejects every rail-anchored
   // conversion amount above the post-RMD headroom, so a household with a $25k IRA below every rail
   // ALSO lands no-pretax). "needs more … than this plan has entered" is true on BOTH sub-arms (zero
   // entered, and entered-but-under-every-rail — extension-monotone, insight 101), and the steer's
@@ -2907,11 +2907,8 @@ export const copy = {
   // The paired table's Required note: its rows carry no per-year sentence for the part that moved, so no "the row says so".
   workbenchRequiredPairedNote:
     'Required is the least that must come out of pre-tax savings in a year. It’s paid through what’s taken out, not on top of it; any part the year doesn’t need moves to taxable.',
-  // The two stopgap lines (KTD32 and the kinds U10 and U13 add); each comes out with its build.
-  workbenchYieldAllYears:
-    'The tool leaves out the interest and dividends your taxable savings earn each year: they aren’t in any year’s income or tax here, and in real life they are taxed every year.',
-  workbenchYieldAfterWork:
-    'Once work stops, the tool leaves out the interest and dividends your taxable savings earn each year: they aren’t in those years’ income or tax here, and in real life they are taxed every year. While you work, the investment income you entered is counted.',
+  // The kinds stopgap line (U10 and U13 add kinds); it comes out with its build. (KTD32's yield stopgap left with the
+  // yearly yield build's U4, which charges the yield in every year.)
   workbenchKindsMissing: 'Bank accounts aren’t in this table yet: the tool doesn’t take them so far.',
   workbenchColYear: 'Year',
   workbenchLinePay: 'Pay',
@@ -5857,7 +5854,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2529` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2528` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -6692,8 +6689,6 @@ export const slots = {
   workbenchPairTakenFrom: (source: string): string => `${source}, taken out`,
   workbenchPairRequiredOf: (source: string): string => `${source}, required`,
   workbenchPairRanOut: (run: string, year: number): string => `${run}: the money runs out in ${year} in this future.`,
-  /** KTD32's stopgap on the paired form, named for the run whose taxable ledger holds money (round 3's c3-adv-hidden-work-4). */
-  workbenchPairYield: (run: string, line: string): string => `${run}: ${line}`,
   // --- Act 6 · RC3, Snapshot (`snapshotView.ts`, `ringReading.ts`) ---
   /** The ring's caption on the date route: the stop year the reading is taken at. */
   snapshotRingStopIn: (year: number): string => `if you stop in ${year}`,

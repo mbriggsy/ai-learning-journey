@@ -1199,6 +1199,27 @@ describe('the worded tax line shows exactly on KTD12’s trigger: year 0 bills M
     expect(at({ pace: { kind: 'even' } }).year0.savingsTaxLine).toBe(true) // the pace takes $8,000 (ten years left)
   })
 
+  it('a brokerage account whose year-0 money pays a yield shows it (the yearly yield build’s KTD18); the same money with no profile, or a profile beside $0 of taxable money, does not', () => {
+    // The one earner (single) at W = 20,000 has no trigger (above). Each arm puts $100,000 in a brokerage account.
+    const rates = { ordinary: 0.02, qualified: 0.006, capitalGainDistributions: 0, taxFree: 0 }
+    const at = (taxable: number, withProfile: boolean) => {
+      const base = earner(20_000)
+      return checked({
+        ...base,
+        initialPortfolio: base.initialPortfolio + taxable,
+        overlay: {
+          ...base.overlay!,
+          buckets: { ...base.overlay!.buckets, taxable },
+          initialTaxableBasis: taxable,
+          ...(withProfile ? { taxableYield: { pool: rates, built: rates } } : {}),
+        },
+      })
+    }
+    expect(at(100_000, true).year0.savingsTaxLine).toBe(true)
+    expect(at(100_000, false).year0.savingsTaxLine).toBe(false)
+    expect(at(0, true).year0.savingsTaxLine).toBe(false)
+  })
+
   it('a home sale in year 0 with a taxed slice shows it; one the exclusion covers whole, or one in a later year, does not (gap 5’s U9)', () => {
     // The one earner (single) at W = 20,000 has no trigger (above). Pub 523: a main home sold for $600,000, paid
     // $300,000, at deflator 1, gains $300,000; a single filer leaves out $250,000, so $50,000 is taxed. Sold for
@@ -1466,6 +1487,8 @@ const ALLOWED: Readonly<Record<string, readonly string[] | 'any'>> = {
   '@engine/payrollTax': 'any',
   '@engine/taxOverlay': [
     'prepareWorkingYearFloor',
+    // The yearly yield build's KTD18: the year loop's own yield read; the savings-tax line's yield arm reads year 0 through it.
+    'taxableYieldForYear',
     'overlayYearContext',
     'workingYearCashLines',
     'medicareChargeForYear',

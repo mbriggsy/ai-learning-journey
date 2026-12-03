@@ -147,7 +147,7 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
     }
   })
 
-  it('PIN (moves with the next solver bump): the solver is at 16, shipped WITH ledger row v14 (the taxable basis follows prices, a scored reprice; 15 shipped WITH v13, the 3.8% surtax); there is NO ledger row for 12, 13 or 14 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
+  it('PIN (moves with the next solver bump): the solver is at 17, shipped WITH ledger row v15 (the yearly yield charged, a scored reprice; 16 shipped WITH v14, the taxable basis follows prices; 15 WITH v13, the 3.8% surtax); there is NO ledger row for 12, 13 or 14 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
     const newestReprice = [...rows].reverse().find((r) => r.kind === 'reprice')!
     expect(
       {
@@ -179,8 +179,10 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
         '(a conversion or IRA draw over the line pays it where the MAGI side binds), so it bumped 14 → 15 AND appended ledger ' +
         'row v13 recording 15. SOLVER 16 (2026-12-02, the yearly yield build’s commit A) is the first kind once more: the ' +
         'taxable basis divided by the price step each year is a SCORED pricing change (every taxable draw after year 0 ' +
-        'realizes more gain), so it bumped 15 → 16 AND appended ledger row v14 recording 16.',
-    ).toEqual({ solverCodeVersion: 16, newestRepriceVersion: 14, newestRepriceRow: 16, survivorLeanRow: 11 })
+        'realizes more gain), so it bumped 15 → 16 AND appended ledger row v14 recording 16. SOLVER 17 (2026-12-02, the ' +
+        'yearly yield build’s commit B) is the first kind again: a taxable account’s yearly interest and dividends ' +
+        'charged in every year is a SCORED pricing change, so it bumped 16 → 17 AND appended ledger row v15 recording 17.',
+    ).toEqual({ solverCodeVersion: 17, newestRepriceVersion: 15, newestRepriceRow: 17, survivorLeanRow: 11 })
   })
 
   it('the row-level `reach` is ABSENT on every row that shipped before it existed (v1–v11) — the reader takes those rows’ family reads verbatim', () => {
@@ -259,6 +261,42 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
     expect(v14!.what).toMatch(/a plan built before the index’s anchor year keeps its basis flat until the anchor.*\(rosy, aged plants only\)/)
     expect(v14!.what).toMatch(/ride `tax`, as row v5’s/)
     expect(v14!.what).not.toMatch(/conservative|worst case|\bfixed\b/i)
+  })
+
+  it('v15 — the yearly yield charged: a reprice of `tax`, NC’s and PA’s `stateTax`, `aca` and `medicare`, no reach qualifier, shipped 2026-12-02 at solver 17, every R21 residual named with its direction', () => {
+    const v15 = rows.find((r) => r.version === 15)
+    expect(v15, 'the row exists').toBeDefined()
+    expect({
+      kind: v15!.kind,
+      families: v15!.families,
+      states: v15!.states,
+      reach: v15!.reach,
+      shippedOn: v15!.shippedOn,
+      solverCodeVersion: v15!.solverCodeVersion,
+    }).toEqual({ kind: 'reprice', families: ['tax', 'stateTax', 'aca', 'medicare'], states: ['NC', 'PA'], reach: undefined, shippedOn: '2026-12-02', solverCodeVersion: 17 })
+    // The plan's R21 residuals, each with its direction (never rendered), so no reader takes the row as total.
+    for (const residual of [
+      /yield on dollars drawn at the year’s top/,
+      /arrival-year yield/,
+      /basis that passes its value/,
+      /per-account mix.*rosy.*gloomy/,
+      /international.*\(rosy/,
+      /Treasury-interest state exemption.*\(gloomy/,
+      /another state’s.*bonds.*\(rosy/,
+      /§199A.*foreign tax credit.*\(gloomy/,
+      /§1250.*holding period.*\(rosy, small/,
+      /rates and mix held.*\(either way/,
+      /target-date fund.*cash sleeve/,
+      /built before the index’s anchor year.*\(rosy, aged plants only/,
+      /deposits into a typed account.*\(either way/,
+      /box 10.*\(rosy, rare/,
+      /1099-OID.*\(rosy, typed accounts only.*bond-premium.*\(gloomy/,
+      /funded or emptied during its tax year.*\(rosy when funded, gloomy when emptied/,
+      /CROWN RE-READ: pending \(the pilot fills it\)/,
+    ]) {
+      expect(v15!.what, String(residual)).toMatch(residual)
+    }
+    expect(v15!.what).not.toMatch(/conservative|worst case|\bfixed\b/i)
   })
 
   it('FIRST_UNAMBIGUOUS_SAVE_DAY is the day AFTER the newest ship day (a save ON a ship day is the ambiguous day)', () => {

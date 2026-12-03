@@ -152,6 +152,7 @@ export const caseBracketFill: SolverCaseFixture = {
     rmd: false,
     heirBracket: CASE_II_HEIR_BRACKET,
     ruleBoundaries: [
+      'no yield profile ⇒ the taxable money pays no yearly interest or dividends (the yearly yield build’s U4: `OverlayParams.taxableYield` is presence-keyed, and this hand-built world carries none, so its closed form holds bit for bit)',
       'r = 0 ⇒ conversion TIMING is inert; only the rate-vs-hb compare decides (the equalization rule, exact)',
       'committed income 0 ⇒ every anchor is edge + SD by linear arithmetic (the enumerator and the hand form must agree)',
       'hb 0.23 sits strictly between the 22% and 24% bands — the optimum is the 22%-top by construction; a table vintage moving either band re-derives this fixture, never re-pins it blind',

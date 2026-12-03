@@ -59,7 +59,7 @@ export const CROWNED_401K = 1_600_000
 
 /** THE CROWNED HOUSEHOLD (the plan's Assumptions): TM's household (`datesavedtypedmoved`) with Alex's 401(k) raised to
  *  {@link CROWNED_401K}, so the date route crowns a stop inside the window, before the 2033–2035 span. Savings never
- *  enter a working year's cash (no deposit moves, and the accounts' yield never reaches a year's tax base), so both
+ *  enter a working year's cash (no deposit moves, and no brokerage account, so no yearly yield reaches a year's tax base), so both
  *  pictures, and so the spans, are TM's to the dollar. */
 export function typedBelowCrownedHousehold(): ScenarioDraft {
   const tm = DEV_SEEDS.datesavedtypedmoved

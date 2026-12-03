@@ -91,7 +91,7 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
     expect(tier1CrossingAt(2028), 'the literals above ARE the Trustees-row derivation for the 2028 bill').toEqual({ each: '1,200', both: '2,400' })
   })
 
-  it('`healthnc` (61/59): the anchor is year 5 with ONE enrolled (2,703), the era is year 7 with two (5,765) → the loud figure 5,800, the on-ramp 2,700 over two years, neither surcharged, the extras spoken per quoted year (5,856 → 5,900 once both are on it; 2,928 → 2,900 while one is) — and the step card keeps the anchor (MAGI 50,413 → the each-of-you arm; 46,078 before the taxable basis followed prices, ledger v14, 2026-12-02: the year’s realized gain 8,727 → 12,700; 46,020 before the NC standard deduction was deflated per sim year, 2026-09-25) against the line its MAGI year (2030) meets: 2 × round1000(109,000 × 1.032⁶) ÷ 1.032⁴ = 232,748 → 232,700 (SIX Augusts past the August-2025 base); headroom 182,335 → 182,300; the crossing priced at the 2032 BILL’s scales (past the IRA §11201 Part D reset): 140.59/mo per person → 1,687 → 1,700 each, 3,374 → 3,400 for two — the 2026 anchor’s 95.7 read 1,100 / 2,300, ~35 % low', () => {
+  it('`healthnc` (61/59): the anchor is year 5 with ONE enrolled (2,703), the era is year 7 with two (5,765) → the loud figure 5,800, the on-ramp 2,700 over two years, neither surcharged, the extras spoken per quoted year (5,856 → 5,900 once both are on it; 2,928 → 2,900 while one is) — and the step card keeps the anchor (MAGI 66,895 → 66,900, the each-of-you arm: the engine’s own, read off this run, 2026-12-02, once the brokerage account’s yearly yield is charged, ledger v15; 50,413 before it; 46,078 before the taxable basis followed prices, ledger v14, 2026-12-02: the year’s realized gain 8,727 → 12,700; 46,020 before the NC standard deduction was deflated per sim year, 2026-09-25) against the line its MAGI year (2030) meets: 2 × round1000(109,000 × 1.032⁶) ÷ 1.032⁴ = 232,748 → 232,700 (SIX Augusts past the August-2025 base, unmoved by the yield); headroom 165,853 → 165,900; the crossing priced at the 2032 BILL’s scales (past the IRA §11201 Part D reset): 140.59/mo per person → 1,687 → 1,700 each, 3,374 → 3,400 for two — the 2026 anchor’s 95.7 read 1,100 / 2,300, ~35 % low', () => {
     const readout = readoutOf('healthnc')
     const anchor = medicareAnchor(readout)
     const era = medicareEraYear(readout, 2)
@@ -117,7 +117,7 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
       id: 'step',
       eyebrow: copy.healthFactStep,
       figure: slots.healthFigStepAddEach('1,700'),
-      lines: [slots.irmaaStepNext('232,700', '50,400', '182,300', '1,700', '3,400', false)],
+      lines: [slots.irmaaStepNext('232,700', '66,900', '165,900', '1,700', '3,400', false)],
     })
     expect(tier1CrossingAt(2032), 'the literals above ARE the Trustees-row derivation for the 2032 bill').toEqual({ each: '1,700', both: '3,400' })
   })
@@ -209,33 +209,49 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
  *  `pricedStateForRun` (the run's own decision, the sheet's `statePricedNote`) → composeHealthSheet.
  *  `healthnc` and `healthgap` are the only shipped seeds that render this tile AND price a state: `nc`
  *  / `pa` / `fl` spread the all-65+ `retired` couple (no pre-65 member → no Healthcare door, no ACA
- *  anchor) and `datenc` rides the date route (no readout on the wire). Both priced seeds anchor at
- *  yearsFromNow 1 — calendar 2026, ages 61/59 (healthgap 61/40) — on the SAME engine median AGI,
- *  66,031.95, and `health` (their state-absent twin) at 65,124.64. Hand-derived (DND 012), never read
- *  off the composer: federal — 66,032 − 32,200 = 33,832 taxable (no 65+ member), inside the MFJ 12 %
- *  band (24,800–100,800); `health` 65,125 − 32,200 = 32,925, the same band. Drag — 66,032 ÷ 21,150 =
- *  3.12 × FPL (healthgap identical; `health` 3.08), the flat 9.96 % band (300–400 %), the credit live
- *  (16,800 − 0.0996 × 66,032 = 10,223 > 0) → 9.96¢. NC — the 2026 step of S.L. 2026-41 § 44.1(a),
- *  3.99 %, on a base far above the $25,500 MFJ standard deduction (price index 1 in 2026; Social
- *  Security unclaimed until 67, so the base is the whole AGI) → 3.99¢. All told: 12 + 9.96 + 3.99 =
- *  25.95 → 26¢ — the sheet shipped 22¢ until this unit; the twin keeps 12 + 9.96 = 21.96 → 22¢. */
+ *  anchor) and `datenc` rides the date route (no readout on the wire).
+ *
+ *  RE-DERIVED 2026-12-02 (the yearly yield build's U4, ledger v15; the plan's System-Wide Impact rule: by hand from the
+ *  law, never re-pinned to the engine's cents). The brokerage account's yearly yield is now charged ($20,396 in year 0 at
+ *  the household blend, the yield table's header, AE6's formula), so both priced seeds anchor at yearsFromNow 1 —
+ *  calendar 2026, ages 61/59 (healthgap 61/40) — on the SAME engine median AGI, 92,260.98 (from 66,031.95: a rise of
+ *  26,229, above the 20,396 the yield alone adds — the yield's tax and the full premium past the cliff are drawn too),
+ *  and `health` (their state-absent twin) at 90,875.08 (from 65,124.64, +25,750). Their ACA-MAGI is the same figure (no
+ *  Social Security before 67), past the $84,600 cliff (400 % × 21,150). Hand-derived (DND 012), never read off the
+ *  composer: federal — 92,261 − 32,200 = 60,061 taxable (no 65+ member; the tile reads the whole AGI as ordinary, its
+ *  standing convention), inside the MFJ 12 % band (24,800–100,800); `health` 90,875 − 32,200 = 58,675, the same band.
+ *  Drag — PAST the cliff the credit is already gone, so a converted dollar loses none of it: 0¢. NC — the 2026 step of
+ *  S.L. 2026-41 § 44.1(a), 3.99 %, on a base far above the $25,500 MFJ standard deduction (price index 1 in 2026) →
+ *  3.99¢. All told: 12 + 0 + 3.99 = 15.99 → 16¢ (26¢ while the yield was left out: 12 + 9.96 + 3.99); the twin 12 + 0 =
+ *  12¢ (22¢ before). */
 describe('the conversion tile on the priced seeds, through the real engine', () => {
-  it('`healthnc` and `healthgap` (NC-priced) read 26¢ all told; their unpriced twin `health` keeps 22¢', () => {
+  it('`healthnc` and `healthgap` (NC-priced) read 16¢ all told past the cliff; their unpriced twin `health` reads 12¢', () => {
     for (const name of ['healthnc', 'healthgap'] as const) {
       expect(pricedStateForRun(DEV_SEEDS[name]), `${name}: the run prices NC`).toBe('NC')
       const readout = readoutOf(name)
-      expect(acaAnchor(readout)?.yearsFromNow, `${name}: the anchor is calendar 2026`).toBe(1)
+      const anchor = acaAnchor(readout)
+      expect(anchor?.yearsFromNow, `${name}: the anchor is calendar 2026`).toBe(1)
+      // The derivation's bands, asserted on the wire: the AGI inside the 12 % band (32,200 + 24,800 = 57,000 to
+      // 32,200 + 100,800 = 133,000), the ACA-MAGI past the cliff, and the rise at least the hand-worked yield.
+      expect(anchor!.irmaaMagiP50).toBeGreaterThan(57_000)
+      expect(anchor!.irmaaMagiP50).toBeLessThan(133_000)
+      expect(anchor!.acaMagiP50, `${name}: past the cliff`).toBeGreaterThan(84_600)
+      expect(anchor!.irmaaMagiP50 - 66_031.95, `${name}: the rise holds the year-0 yield`).toBeGreaterThan(20_396)
       const view = composeHealthSheet(readout, DEV_SEEDS[name], FRESH, pricedStateForRun(DEV_SEEDS[name]))
       expect(factOf(view, 'conversion'), name).toEqual({
         id: 'conversion',
         eyebrow: copy.healthFactConversion,
-        figure: slots.healthFigCents(26),
-        lines: [slots.shadowRateLine(26)],
+        figure: slots.healthFigCents(16),
+        lines: [slots.shadowRateLine(16)],
       })
     }
     expect(pricedStateForRun(DEV_SEEDS.health), 'the twin prices no state').toBeUndefined()
-    const twin = composeHealthSheet(readoutOf('health'), DEV_SEEDS.health, FRESH, pricedStateForRun(DEV_SEEDS.health))
-    expect(factOf(twin, 'conversion')?.figure).toBe(slots.healthFigCents(22))
+    const twinReadout = readoutOf('health')
+    const twinAnchor = acaAnchor(twinReadout)!
+    expect(twinAnchor.acaMagiP50, 'the twin is past the cliff too').toBeGreaterThan(84_600)
+    expect(twinAnchor.irmaaMagiP50 - 65_124.64, 'the twin’s rise holds the year-0 yield').toBeGreaterThan(20_396)
+    const twin = composeHealthSheet(twinReadout, DEV_SEEDS.health, FRESH, pricedStateForRun(DEV_SEEDS.health))
+    expect(factOf(twin, 'conversion')?.figure).toBe(slots.healthFigCents(12))
   }, 120_000)
 })
 
@@ -244,34 +260,40 @@ describe('the conversion tile on the priced seeds, through the real engine', () 
  *  whose ACA anchor year draws a benefit. Hand-derived (DND 012), never read off the composer: the anchor
  *  is yearsFromNow 1 (calendar 2026, both 62). The benefit: a $28,000 and a $22,000 PIA claimed 60 months
  *  before FRA 67, 30 % off (36 × 5/9 % + 24 × 5/12 %), dime-floored monthly (POMS RS 00615.101) —
- *  1,633.30 + 1,283.30 = 2,916.60 × 12 = 34,999.20. On the engine's median AGI, 54,669: the other income
- *  O solves O + 6,000 + 0.85 × (O + 17,499.60 − 44,000) = 54,669 → O ≈ 38,483, provisional ≈ 55,983 — the
- *  85 % phase, under the 85 %-of-benefit cap (16,185 < 29,749). Taxable 54,669 − 32,200 = 22,469, the 10 %
- *  band → federal 0.10 × 1.85 = 18.5¢. Drag: the ACA MAGI 73,482 ÷ 21,150 = 3.47 × FPL, the flat 9.96 %
- *  band, the credit live (16,800 − 0.0996 × 73,482 = 9,481 > 0) → 9.96¢. All told 28.46 → 28¢; the bare
- *  bracket read 10 + 9.96 = 19.96 → 20¢. */
+ *  1,633.30 + 1,283.30 = 2,916.60 × 12 = 34,999.20.
+ *  RE-TUNED AND RE-DERIVED 2026-12-02 (the yearly yield build's U4; the seed's docblock: spending $60,000 → $38,000, the
+ *  one knob that puts the anchor back in the 85 % phase under the cap and under the cliff once the yield is charged).
+ *  On the engine's median AGI, 74,198: the other income O solves O + 6,000 + 0.85 × (O + 17,499.60 − 44,000) = 74,198
+ *  → 1.85 O = 90,723 → O ≈ 49,039, provisional ≈ 66,539 — the 85 % phase, under the 85 %-of-benefit cap (taxable
+ *  6,000 + 0.85 × 22,539 = 25,158 < 29,749). Taxable 74,198 − 32,200 = 41,998, the 12 % band (24,800–100,800) → federal
+ *  0.12 × 1.85 = 22.2¢. Drag: the ACA MAGI 84,039 ÷ 21,150 = 3.97 × FPL, the flat 9.96 % band, under the cliff, the
+ *  credit live (16,800 − 0.0996 × 84,039 = 8,430 > 0) → 9.96¢. All told 32.16 → 32¢; the bare bracket read 12 + 9.96
+ *  = 21.96 → 22¢. (At $60,000 with the yield charged the AGI was 94,907, past the cap and the cliff: the bare bracket,
+ *  12¢, the defect's own reading. Before the yield: AGI 54,669, the 10 % band, 28¢.) */
 describe('the conversion tile on the early-claim seed, through the real engine', () => {
-  it('`healthss` (both 62, both claiming at 62) reads 28¢ all told — the benefit a converted dollar pulls into tax, priced (the bare bracket read 20¢)', () => {
+  it('`healthss` (both 62, both claiming at 62) reads 32¢ all told — the benefit a converted dollar pulls into tax, priced (the bare bracket read 22¢)', () => {
     expect(pricedStateForRun(DEV_SEEDS.healthss), 'no priced state — the move is federal alone').toBeUndefined()
     const readout = readoutOf('healthss')
     const anchor = acaAnchor(readout)
     expect(anchor?.yearsFromNow, 'the anchor is calendar 2026').toBe(1)
     expect(anchor?.ssBenefitP50, 'the anchor year’s benefit: two dime-floored 62-claims').toBeCloseTo(34_999.2, 6)
     // The derivation's bands, asserted on the wire, so an engine drift that leaves one reds HERE with its
-    // reason rather than as a bare cents mismatch. AGI inside the 10 % band (32,200 + 24,800 = 57,000) and
-    // past the 85 % line: provisional clears 44,000 exactly when O > 44,000 − 17,499.60 = 26,500.40, i.e.
-    // AGI > 26,500.40 + 6,000 = 32,500.40 — and the cap (0.85 × 34,999.20 = 29,749.32) first binds at
-    // provisional 71,940, an AGI near 84,190, far above 57,000. The ACA MAGI in the flat band, under the cliff.
-    expect(anchor!.irmaaMagiP50).toBeGreaterThan(32_500.4)
-    expect(anchor!.irmaaMagiP50).toBeLessThan(57_000)
+    // reason rather than as a bare cents mismatch. AGI inside the 12 % band (32,200 + 24,800 = 57,000 to
+    // 133,000) and past the 85 % line: provisional clears 44,000 exactly when O > 44,000 − 17,499.60 = 26,500.40,
+    // i.e. AGI > 26,500.40 + 6,000 = 32,500.40 — and under the cap (0.85 × 34,999.20 = 29,749.32), which first binds
+    // at provisional 71,940, an AGI near 84,190. The ACA MAGI in the flat band, under the cliff. No tax-free interest
+    // rode (no typed form), so the Medicare income IS the AGI and the readout carries no AGI median of its own.
+    expect(anchor!.irmaaMagiP50).toBeGreaterThan(57_000)
+    expect(anchor!.irmaaMagiP50).toBeLessThan(84_190)
+    expect('agiP50' in anchor!).toBe(false)
     expect(anchor!.acaMagiP50).toBeGreaterThan(3 * 21_150)
     expect(anchor!.acaMagiP50).toBeLessThan(84_600)
     const view = composeHealthSheet(readout, DEV_SEEDS.healthss, FRESH, pricedStateForRun(DEV_SEEDS.healthss))
     expect(factOf(view, 'conversion')).toEqual({
       id: 'conversion',
       eyebrow: copy.healthFactConversion,
-      figure: slots.healthFigCents(28),
-      lines: [slots.shadowRateLine(28)],
+      figure: slots.healthFigCents(32),
+      lines: [slots.shadowRateLine(32)],
     })
   }, 120_000)
 })

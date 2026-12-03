@@ -1073,7 +1073,7 @@ function acaPricedOverlayArm(o: OverlayParams | undefined): boolean {
  *  This is the read that makes the all-65+ household honest: it takes `buildOverlay`'s
  *  Medicare-only branch (`intakeMap.ts:683-686` — "healthcareEnabled with NO ACA quote pair"),
  *  so `enrolledPremium` is absent, the engine's per-year ACA gate
- *  (`taxOverlay.ts:2904-2909`) can never open, and this correctly reads FALSE. `buildSpineParams`
+ *  (`taxOverlay.ts:3087-3092`) can never open, and this correctly reads FALSE. `buildSpineParams`
  *  returns null on the date route ⇒ false there (the caller handles that route separately —
  *  reading false as "unpriced" off-route would be the insight-080 shortcut, not a fact). */
 export function spineAcaPriced(d: ScenarioDraft): boolean {
@@ -1136,7 +1136,7 @@ function builtRunParams(d: ScenarioDraft): SimulationParams | null {
 
 /** "Did THIS run build a tax overlay at all?" — the FEDERAL tax family's exposure read for U17
  *  §S4's staleness gate. `taxEnabled: true` is hardcoded on every built overlay
- *  (`intakeMap.ts:653`) and `consumedConstants.ts:114` gates the whole `tax.` family on exactly
+ *  (`intakeMap.ts:653`) and `consumedConstants.ts:115` gates the whole `tax.` family on exactly
  *  that flag, so overlay-absent ⟺ no tax constant was consumed ⟺ the recompute is byte-identical
  *  under any tax vintage. The population that reads FALSE is real and save-ready: `buildOverlay`'s
  *  degenerate early return (no accounts, no marketplace premium, no ongoing income) — a
@@ -1163,7 +1163,7 @@ export function overlayBuiltForRun(d: ScenarioDraft): boolean {
  *  `accumulation` only when `anyContributions` holds: some WORKING owner's account carries a
  *  positive contribution, match, or employer-HSA dollar (`intakeMap.ts:620-626`). A 66/retired +
  *  62/working couple whose accounts all belong to the retired spouse therefore sweeps candidates
- *  with `{}` streams and reads no limit: `consumedConstants.ts:142` gates the `contributions.`
+ *  with `{}` streams and reads no limit: `consumedConstants.ts:146` gates the `contributions.`
  *  family on the construct, and the limits' only pricing read is `annualAdditionsCeilingFor`'s
  *  §415(c) match trim INSIDE `contributionStreamsFor`, which returns early for a non-working
  *  owner (`intakeMap.ts:467-470`) and never runs for an owner with no accounts. */
@@ -1221,6 +1221,35 @@ export function workingYearTaxForRun(d: ScenarioDraft): ExposureRead {
   }
   const spine = buildSpineParams(d)
   return spine === null ? 'unknown' : workingYearTaxReachOfRun(spine)
+}
+
+/** "Does THIS run read the yield table's figures?" — the exposure read for the yield table's clock (the yearly yield
+ *  build's KTD12; `DateVintageV3.yieldTableAsOf`), three-valued like its working-year siblings, read off the BUILT params
+ *  of the run this draft describes (route-unioned: the profile and every money source below are Y-invariant, so the date
+ *  route's base params carry what every swept candidate inherits), never a re-derivation from the draft's fields.
+ *   · `'unknown'` — no run can be built (the missing-facts residual).
+ *   · `'unpriced'` — the run carries no tax-on profile (the yield is priced nowhere), or every entered brokerage account
+ *     with dollars is typed AND nothing the run does can build taxable money: no figure of the table is ever multiplied.
+ *   · `'priced'` — the profile producer lists an entered account resting on the estimate, or the built overlay carries a
+ *     source that can build taxable money, which always takes the estimate (R7): required withdrawals on with pre-tax
+ *     money (entered, or deposited by a deferral or a match), a taxable deposit stream, a saved left over (the construct's,
+ *     or the date route's input), one-time money, or an inherited IRA. Over-including only over-discloses (an RMD excess
+ *     that never comes, a deposit the run forfeits). */
+export function yieldTableReadForRun(d: ScenarioDraft): ExposureRead {
+  const params = builtRunParams(d)
+  if (params === null) return 'unknown'
+  const overlay = params.overlay
+  if (overlay === undefined || overlay.taxEnabled !== true || overlay.taxableYield === undefined) return 'unpriced'
+  if (taxableYieldProfile(d).estimatedAccounts.length > 0) return 'priced'
+  const streams = overlay.accumulation?.contributionsByPerson ?? []
+  const positive = (s: readonly number[] | undefined): boolean => s !== undefined && s.some((x) => x > 0)
+  const pretaxHeld = overlay.buckets.pretax > 0 || streams.some((s) => positive(s.pretax) || positive(s.employerMatch))
+  if (overlay.rmdEnabled && pretaxHeld) return 'priced'
+  if (streams.some((s) => positive(s.taxable))) return 'priced'
+  if (overlay.accumulation?.workingYearLeftOverSavedReal !== undefined) return 'priced'
+  if (buildDateInput(d)?.workingYearLeftOverSavedReal !== undefined) return 'priced'
+  if (overlay.oneTimeInflows !== undefined || overlay.inheritedIras !== undefined) return 'priced'
+  return 'unpriced'
 }
 
 /** "Does THIS run's stock weight READ the dated ticker-blend table?" — U17 §S4's exposure read

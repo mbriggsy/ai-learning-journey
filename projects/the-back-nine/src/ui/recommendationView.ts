@@ -540,7 +540,11 @@ function heldView(payload: SolveTokenWithheld): RecommendationView {
  *      flooring a monotone metric can only move further under it there. It is NOT a claim about every
  *      window year: a point carrying a `firstCrossingMagiYear` (IRMAA) or a `firstCrossingYear` (ACA cliff,
  *      bracket edge) crosses its rail from that year on (candidates.ts `railAcrossWindow` — the council
- *      wf_71f675da-8cf, then SOLVER_CODE_VERSION 9). On the household's OWN unscreened
+ *      wf_71f675da-8cf, then SOLVER_CODE_VERSION 9). Since the yearly yield build's U4 (SOLVER_CODE_VERSION 17) a later
+ *      window year's anchor frame holds year 0's real yield as a SKELETON (`solveAnchor.committedIncomeForYear`, KTD8),
+ *      so "under its rail in its own year" is exact for year 0 and holds in a later frame only as far as that year's
+ *      yield matches year 0's: a later year's balance change can leave the amount a few dollars over its line there.
+ *      Scoring runs the full engine, so the miss costs optimality, never correctness. On the household's OWN unscreened
  *      figure that same floor would be a misquote, which is why the two lines quoting THEIR amount use
  *      `formatEnteredDollar` instead (money.ts states the provenance split in full).
  *  (2) THE WINDOW IS HORIZON-CLAMPED and starts at offset 0 (`conversionWindowFor`), so the card can

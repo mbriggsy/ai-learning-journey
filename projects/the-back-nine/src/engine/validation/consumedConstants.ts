@@ -72,7 +72,8 @@ const NOT_RUN_CONSUMED: ReadonlySet<string> = new Set([
  *  - `state.*` — consumed iff `overlay.retirementState` is a PRICED state; only that state's
  *    entries (key prefix `state.<code>`), never a sibling state's. A state's inherited-IRA treatment
  *    (`state.<code>InheritedDistribution`, the Act 5 plan's U12) requires the run to carry an inherited IRA; its two
- *    home-sale treatments (`state.<code>HomeSaleGain(Not)Excludable`, gap 5's U8) a home sale on its one-time list (U9).
+ *    home-sale treatments (`state.<code>HomeSaleGain(Not)Excludable`, gap 5's U8) a home sale on its one-time list (U9);
+ *    its yearly-yield treatment (`state.<code>TaxableYield`, the yearly yield build's U4) a tax-on run carrying the profile.
  *  - `health.*` — consumed iff `overlay.healthcareEnabled`; the applicable-% table follows the
  *    run's regime flag (`enhancedSubsidies` selects the enhanced table, else the statutory
  *    cliff table — one regime per run); `medicareExtrasTypical` requires the priced extras
@@ -120,9 +121,12 @@ export function consumedConstantEntries(params: SimulationParams): readonly Cons
     // A home sale's two treatments (gap 5's U8): read only by a run whose list carries a sale (U9), never a gift-only
     // run (the state channels ride only beside a sale's figures).
     const homeSaleRides = carriesHomeSale(o?.oneTimeInflows)
+    // The yearly yield's treatment (U4): read only by a tax-on run that carries the yield profile.
+    const yieldRides = o?.taxEnabled === true && o.taxableYield !== undefined
     includeFamily(`state.${state.toLowerCase()}`, (key) => {
       if (key.endsWith('InheritedDistribution')) return inheritedRides
       if (key.endsWith('HomeSaleGainExcludable') || key.endsWith('HomeSaleGainNotExcludable')) return homeSaleRides
+      if (key.endsWith('TaxableYield')) return yieldRides
       return true
     })
   }

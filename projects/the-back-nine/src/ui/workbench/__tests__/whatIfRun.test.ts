@@ -221,8 +221,17 @@ describe('whatIfRunFor — each lever kind moves only its own fields of the comp
     expect(paths).toEqual(['overlay.accumulation.contributionsByPerson.1.hsa', 'overlay.accumulation.employerHsaByPerson.1'])
   })
 
-  it('the mix moves only stockWeight', () => {
-    expect(moved([{ kind: 'mix', stockPct: 30, bondPct: 60, cashPct: 10 }])).toEqual(['stockWeight'])
+  it('the mix moves only stockWeight — and the yield estimate the same mix feeds (the yearly yield build, KTD4)', () => {
+    // The estimate is the household's own stock, bond and cash shares times the yield table, so a lever that replaces the
+    // mix moves its ordinary and qualified rates too (no capital-gain distributions or tax-free interest on the estimate;
+    // with no typed form the pool IS the estimate, so both profiles move).
+    expect(moved([{ kind: 'mix', stockPct: 30, bondPct: 60, cashPct: 10 }])).toEqual([
+      'overlay.taxableYield.built.ordinary',
+      'overlay.taxableYield.built.qualified',
+      'overlay.taxableYield.pool.ordinary',
+      'overlay.taxableYield.pool.qualified',
+      'stockWeight',
+    ])
   })
 
   it('the Roth plan moves only the conversions', () => {

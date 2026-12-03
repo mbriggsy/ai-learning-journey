@@ -339,6 +339,13 @@ export type WorkingYearTaxReach = 'priced' | 'unpriced'
  *
  * No tax overlay ⇒ `'unpriced'` (no candidate is ever built — `runDateSearch` rejects calmly — and no
  * year is taxed). PURE, draw-free; cost ≈ 11 candidates × (1 + 2·H) timelines × H years of cash terms.
+ *
+ * ⚑ THE YEARLY YIELD (ledger v15, 2026-12-02, the yearly yield build's U4) IS A PORTFOLIO CHANNEL THIS WALK DOES NOT READ.
+ * Since v15 a clamped year whose taxable money is above $0 carries portfolio income P (the account's interest and
+ * dividends), priced on top of B and I like any other P, so "`'unpriced'` never under-reads" above holds for the floor's
+ * reach as v12 scoped it, not for every working-year move. The walk is NOT re-keyed on the yield (the plan's non-goal):
+ * v15 carries no reach qualifier, so every household the yield reaches is told through v15 itself, and v12's reach read
+ * stays exactly what it was.
  */
 export function workingYearTaxReach(input: DateSearchInput): WorkingYearTaxReach {
   const overlay = input.params.overlay

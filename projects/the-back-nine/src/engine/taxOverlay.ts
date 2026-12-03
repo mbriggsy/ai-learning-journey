@@ -51,22 +51,17 @@
  *     unrealized gain — but divided by the price step into the next year at each funded year's end, from
  *     B′ on, tax on only: the household paid fixed NOMINAL dollars, so in the engine's real dollars the basis
  *     loses value with prices; the yearly yield plan's commit A, KTD1). Within-year order: RMD → conversion (reserved out of the draw pool) →
- *     spending. QD is subsumed into realization-on-withdrawal in EVERY year (no sourced dividend-yield
- *     constant): the taxable bucket throws off no annual income, so its yield never reaches a year's
- *     ordinary base, gain block or MAGI reads (§86, the senior bonus, IRMAA, ACA, a priced state's
- *     base) — it is taxed only as pro-rata gain when withdrawn, on a basis that never takes the
- *     reinvested yield. The ONE place a yield-like figure is priced is a §7-CLAMPED working year (the
- *     working-year tax floor, 2026-10-20): the household's ENTERED working-year investment income rides
- *     the floor's I ({@link WorkingYearOutsideIncome}`.investmentIncome`), inside the year's tax base at
- *     the costliest of three readings (excluded / ordinary / preferential), never portfolio-funded —
- *     disclosed to the household by the `working-year-tax` METHODOLOGY_DISCLOSURES row
- *     (`src/ui/assumptionRegistry.ts`). Every other year's omission is UNDISCLOSED (CORRECTED
- *     2026-10-20: this line called the yield "an OUT-but-disclosed, optimistic-direction boundary", and
- *     no row had ever disclosed it): the annual MAGI bump is missing in the year it would land
- *     (optimistic in that year's IRMAA / ACA / §86 reads), while the later withdrawal realizes more gain
- *     than an account whose basis took the reinvested yield — so the omission's net direction is
- *     regime-conditional and unmeasured. Filed with the working-year tax floor build (the all-years
- *     yield model with a tax character). Worst-case contraction k ≈ 0.74 (the cap-gains
+ *     spending. THE YEARLY YIELD (the yearly yield plan's commit B, KTD6 to KTD9, `docs/plans/features/
+ *     yearly-yield-build-spec.md`): each funded year whose OPENING taxable balance is above $0 pays that balance times
+ *     the running profile ({@link TaxYearInputs.taxableYield}: a typed 1099's rates or the dated estimate), reinvested —
+ *     no cash, no second market draw (the one total return already holds it), the whole of it added to the basis at the
+ *     year's top. Its ordinary part (interest, non-qualified dividends) is `nonSSordinary`'s own addend; its qualified
+ *     dividends and capital-gain distributions sit in the gain beside a sale's slice (the long-term stack); every taxable
+ *     part is investment income for the 3.8% surtax and rides a priced state's own channel; tax-free interest (typed
+ *     only) enters §86's provisional income and both health incomes (`MagiComponents.taxFreeInterest`) and nothing else.
+ *     In a §7-clamped working year it is the PORTFOLIO's own income (R12): it rides the floor's portfolio arguments,
+ *     never the outside income B or I, so the floor's three readings keep their bits. A run with no profile, tax off, or
+ *     a $0 opening taxable balance keeps every literal expression (R4). Worst-case contraction k ≈ 0.74 (the cap-gains
  *     15→20% straddle × the SS torpedo); GROSS_UP_MAX_PASSES was 128 at M5 — the state-tax unit
  *     re-derived k_total ≈ 0.78 (the flat state term, no SS torpedo) and raised it to 192 (see below).
  *   - M6a (this): the MFJ→single survivor filing switch. The overlay reads a per-year
@@ -150,6 +145,8 @@ import {
   type OneTimeInflowParams,
   type RetirementState,
   type TaxableYieldProfile,
+  type TaxableYieldRates,
+  type TaxableYieldYear,
 } from '@shared/model'
 
 // Filing status is shared model vocabulary (the persisted scenario speaks it too). Re-exported
@@ -487,8 +484,10 @@ export interface TaxYearInputs {
    *  charges, the bracket-fill rails and the row's `homeSaleTaxedGain`; a list with no sale runs none of that code. */
   readonly oneTimeInflows?: readonly OneTimeInflowParams[]
   /** The yearly yield build's U3 (KTD4): the taxable money's yield profile (`OverlayParams.taxableYield`, passed through
-   *  presence-keyed by `simulate`). Carried and checked here ({@link taxableYieldProfileValid}, the backstop), read by
-   *  nothing until U4 charges it. ABSENT ⇒ no yield. */
+   *  presence-keyed by `simulate`). Checked here ({@link taxableYieldProfileValid}, the backstop) and charged since U4
+   *  (KTD6): with tax on, each year whose opening taxable balance is above $0 pays that balance times the running profile
+   *  ({@link taxableYieldForYear}; `pool` at year 0, re-weighted toward `built` only when run-built money lands, KTD7).
+   *  ABSENT ⇒ no yield: every reader keeps its literal expression. */
   readonly taxableYield?: TaxableYieldProfile
   /** PROBE-ONLY — the pay check's observation hook ({@link WorkingYearProbe}); never set by product code. */
   readonly _workingYearProbe?: WorkingYearProbe
@@ -556,6 +555,13 @@ export interface HealthYearSink {
    *  year it is the portfolio's part alone (the outside income's investment part rides the floor; the ongoing vector
    *  carries unclamped years only), unread there: the readout is spine-only. Observed, never consumed. */
   readonly investmentIncome: number[]
+  /** The year's AGI (the yearly yield build's U4, KTD13): the converged components' `nonSSordinary + realizedGain +
+   *  ssBenefitTaxable` — the Medicare income LESS tax-free interest, which the readout cannot recover from medians.
+   *  Observed, never consumed. */
+  readonly agi: number[]
+  /** The year's tax-free interest (U4, KTD13): the converged components' `taxFreeInterest` (0 in a year with none).
+   *  Observed, never consumed. */
+  readonly taxFreeInterest: number[]
   /** The year's ACA cliff state: 1 = priced and landed strictly over the 400%-FPL cliff
    *  (PTC 0); 0 = priced, under (or at) the cliff; -1 = not an ACA-priced year. */
   readonly acaCliffState: number[]
@@ -716,6 +722,24 @@ const AGE_65_THRESHOLD = 65
 //     reading is the single corner's ordinary investment income.
 //   - THE SHRINKING BASIS (commit A, KTD2) adds no corner: a smaller basis only raises a draw's gain share inside
 //     [0, 1], and the corners above already take it at its largest, 1.
+//   - THE YEARLY YIELD (commit B, KTD9; insight 007's extension re-checked): every part is a YEAR-CONSTANT addend,
+//     figured once from the opening balance, so it moves which regime a year sits in and adds no slope of its own.
+//     · Its ordinary part sits in `nonSSordinary` exactly where `ongoingTaxable` sits, and it is ORDINARY INVESTMENT
+//       INCOME: the very kind (rent) that fills the ordinary brackets without counting toward MAGI less investment
+//       income, the binding side of the single 0.76 corner above. So the corners already range over it; it opens none.
+//     · Its qualified dividends and capital-gain distributions sit in the gain where a sale's slice sits (the home-sale
+//       note above): a constant gain block under the draw's own gain, the preferential reading's shape.
+//     · Its tax-free interest sits only in §86's provisional income: it fills no bracket and counts toward no MAGI the
+//       surtax reads; a constant there can only move a year along §86's phases, toward the 85 % cap (which lowers k).
+//     · The basis credit only moves a draw's gain share inside [0, 1], which the corners already take at 1; the state
+//       channel is a flat-rate constant (the state term above).
+//     So SUP k STAYS 0.78 and GROSS_UP_MAX_PASSES stays 192. Probed by the convergence sweep's yield axis
+//     (`taxOverlay.test.ts`: each part, tax-free interest, both filings, 2026 and 2066, each surtax side binding) and
+//     the witness's slope arm (`netInvestmentIncomeTax.test.ts`). Measured 2026-12-02: the
+//     highest k on the sweep's 720 yield-axis fixed points is about 0.65 (joint 2026, Social Security $5,000,000, a
+//     $1,000,000 taxable half paying 3% tax-free interest: the torpedo, not the yield); the slope arm's corner with the
+//     yield's interest standing where the rent stood reads the corner's own 0.758, tax-free interest beside it caps the
+//     torpedo and lowers it to 0.43, and a long-term part beside it lowers or keeps it. No yield arm exceeds 0.78.
 //   - SUP k STAYS 0.78. At the federal-worst pre-tax straddle corner above (ordinary ≈ $645k), MAGI less investment
 //     income is far over the line, so the surtax adds 0 to a pre-tax dollar there. The highest new corner is 0.76, about
 //     ln(10^5/ε)/ln(1/0.76) ≈ 100 passes at its roughly $10^5 tax; the headroom over it is 0.02. The 0.725 unbounded
@@ -1281,6 +1305,11 @@ interface GrossUpContext {
    *  (Pennsylvania would tax an excluded gain). PRESENT only in a year with a sale dated in it; ABSENT ⇒ the literal
    *  pre-U9 expressions below. */
   readonly homeSale?: HomeSaleYear
+  /** The yearly yield build's U4 (KTD6): where the year's yield lands ({@link taxableYieldReads}), a year-constant set of
+   *  addends figured once at the year's top from the OPENING taxable balance, so the fixed point stays 1-D (insight 007).
+   *  PRESENT only in a tax-on year with a profile and an opening taxable balance above $0; ABSENT ⇒ the literal pre-U4
+   *  expressions below. */
+  readonly taxableYield?: TaxableYieldReads
 }
 
 /** One year's inherited-IRA terms, summed over the ledgers (U12; KTD21, KTD22, KTD25). */
@@ -1382,17 +1411,21 @@ const WORKING_YEAR_INCREMENT_FLOOR = -1e-6
  *  §86 provisional reads ordinary + gain; the ordinary base adds the taxable SS; the gain stacks on
  *  top), so a zero base reproduces the pre-floor expression bit for bit. `investmentOther` is the net
  *  investment income inside those two (the surtax build's KTD5: a reading's base plus the portfolio's
- *  own), stated by every caller, never derived from `gainOther`. */
+ *  own), stated by every caller, never derived from `gainOther`. `provisionalOnly` is income that sits in §86's
+ *  provisional income and nowhere else in the federal tax (the yearly yield build's U4, KTD6 step 6: the portfolio's
+ *  tax-free interest): REQUIRED, every reading's base and every law-step read passes 0 (a `+ 0` keeps the readings'
+ *  bits, R12), and only the charge passes the year's tax-free interest. */
 function federalTaxBesideSs(
   ordinaryOther: number,
   gainOther: number,
   investmentOther: number,
+  provisionalOnly: number,
   ssBenefit: number,
   filing: FilingStatus,
   count65: number,
   calendarYear: number,
 ): { readonly tax: number; readonly ssTaxable: number } {
-  const ssTaxable = taxableSocialSecurity(ordinaryOther + gainOther, ssBenefit, filing, calendarYear)
+  const ssTaxable = taxableSocialSecurity(ordinaryOther + gainOther + provisionalOnly, ssBenefit, filing, calendarYear)
   return {
     tax: ordinaryPlusCapitalGainsTax(ordinaryOther + ssTaxable, gainOther, investmentOther, filing, count65, calendarYear),
     ssTaxable,
@@ -1476,8 +1509,9 @@ export function prepareWorkingYearFloor(
     )
   }
   const { ssBenefit, filing, count65, calendarYear } = ctx
+  // Every base passes 0 as its provisional-only income (R12): the outside income carries no tax-free interest.
   const taxAt = (ordinary: number, gain: number, investment: number) =>
-    federalTaxBesideSs(ordinary, gain, investment, ssBenefit, filing, count65, calendarYear)
+    federalTaxBesideSs(ordinary, gain, investment, 0, ssBenefit, filing, count65, calendarYear)
   const zero = taxAt(0, 0, 0)
   const shapes: ReadonlyArray<readonly [ordinaryBase: number, gainBase: number, investmentBase: number]> =
     i === 0
@@ -1526,9 +1560,12 @@ export function prepareWorkingYearFloor(
  * One pass's federal charge in a clamped year (KTD1 × KTD11): max over the readings of
  * T(base + P) − T(base), plus T(0, ss) once — `portfolioOrdinary` / `portfolioGain` are everything the
  * portfolio supplies this pass (the RMD-or-draw pre-tax distribution, the conversion, the funding
- * draw's realized gain). `portfolioInvestment` is the net investment income inside them (the surtax
- * build's KTD5, P_nii: the draw's realized gain plus a sale's taxed part — never the pre-tax money),
- * added on top of each reading's own investment base. `ssTaxable` is the year's taxable SS on the
+ * draw's realized gain, and since the yearly yield build's U4 the taxable account's yield: its ordinary part and its
+ * long-term part). `portfolioInvestment` is the net investment income inside them (the surtax
+ * build's KTD5, P_nii: the draw's realized gain plus a sale's taxed part plus every taxable part of the yield — never
+ * the pre-tax money), added on top of each reading's own investment base. `portfolioTaxFree` is the portfolio's
+ * tax-free interest (U4, KTD6 step 6): REQUIRED (0 with none), it joins only T(base + P)'s §86 provisional income —
+ * never a reading's base, which is the household's outside income (R12). `ssTaxable` is the year's taxable SS on the
  * provisional that carries ALL of the year's AGI — B + I + the portfolio income (I is in AGI under
  * either character, §86(b)(2)) — the figure the returned `MagiComponents` carry. THROWS when a
  * reading's increment is negative beyond dust (a monotonicity breach is a defect, never a silent
@@ -1539,6 +1576,7 @@ export function workingYearFederalCharge(
   portfolioOrdinary: number,
   portfolioGain: number,
   portfolioInvestment: number,
+  portfolioTaxFree: number,
 ): { readonly tax: number; readonly ssTaxable: number } {
   const { ssBenefit, filing, count65, calendarYear, zeroTax, readings } = floor
   let tax = Number.NEGATIVE_INFINITY
@@ -1549,6 +1587,7 @@ export function workingYearFederalCharge(
       portfolioOrdinary + reading.ordinaryBase,
       portfolioGain + reading.gainBase,
       portfolioInvestment + reading.investmentBase,
+      portfolioTaxFree,
       ssBenefit,
       filing,
       count65,
@@ -1580,6 +1619,8 @@ export interface WorkingYearStateChannels extends HomeSaleStateChannels {
   readonly ssBenefitTaxable: number
   /** The inherited IRAs' withdrawals this pass (U12) — their own state channel; absent with no ledger. */
   readonly inheritedDistribution?: number
+  /** The year's taxable yield (the yearly yield build's U4) — its own state channel; absent in a year with none. */
+  readonly taxableYield?: number
 }
 
 /**
@@ -1802,6 +1843,7 @@ export function workingYearLawSteps(prior: PreparedWorkingYearFloor, floor: Prep
       costliest.ordinaryBase,
       costliest.gainBase,
       costliest.investmentBase, // inert for the taxable SS read here (the surtax build's KTD5)
+      0, // a reading's base carries no tax-free interest (the yearly yield build's R12)
       prior.ssBenefit,
       prior.filing,
       prior.count65,
@@ -1842,7 +1884,7 @@ export interface WorkingYearProbe {
 }
 
 function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution {
-  const { drawPool, policy, customOrder, rmd, conversion, taxableBasis, filing, count65, calendarYear, ssBenefit, bracketFillCeiling, ongoingTaxable, ongoingInvestment, retirementState, minLivingAge, workingYear, inherited, homeSale } = ctx
+  const { drawPool, policy, customOrder, rmd, conversion, taxableBasis, filing, count65, calendarYear, ssBenefit, bracketFillCeiling, ongoingTaxable, ongoingInvestment, retirementState, minLivingAge, workingYear, inherited, homeSale, taxableYield } = ctx
   const taxableValue = drawPool.taxable
   // The working-year floor (2026-10-20), as the year loop prepared it — every baseline is
   // gross-independent. ABSENT (every unclamped / construct-absent / retired-route year) ⇒ undefined ⇒
@@ -1871,7 +1913,11 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
     // §86's other income, the returned MAGI components (ACA; IRMAA, its history two years on) and the working-year
     // charge — as a gross-independent addend. The state keeps the draws' own `realizedGain` and prices the sale on its
     // own channels below. No sale this year ⇒ `gain` IS `realizedGain`, so every read is today's expression.
-    const gain = homeSale === undefined ? realizedGain : realizedGain + homeSale.taxedReal
+    const gainBeforeYield = homeSale === undefined ? realizedGain : realizedGain + homeSale.taxedReal
+    // The yearly yield build's U4 (KTD6 step 3): qualified dividends and capital-gain distributions join the gain beside a
+    // sale's slice — the long-term stack, §86, both MAGIs, the working-year charge. The state keeps the draws' own
+    // `realizedGain` and prices the yield on its own channel. No yield this year ⇒ `gain` IS today's expression.
+    const gain = taxableYield === undefined ? gainBeforeYield : gainBeforeYield + taxableYield.longTerm
     // Ordinary income = pre-tax distributed (spending-or-RMD, whichever binds) + the conversion
     // (ordinary income, non-RMD-satisfying) + the ongoing other-income taxable (R40 seam 2 — the
     // ONE producer SS-§86 / ACA-MAGI / IRMAA-MAGI all ride, KTD-1) + the taxable portion of SS. The
@@ -1883,17 +1929,27 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
     // returned MagiComponents (KTD6: the IRMAA override already carries pay + investment income, and
     // the KTD-9 feed (3) carries the clamped pension — folding them in would double-count).
     // U12: the inherited income is its own additive term, never folded into `rmd`.
-    const nonSSordinary =
+    const nonSSordinaryBeforeYield =
       inheritedIncome === undefined
         ? pretaxDistribution + conversion + ongoingTaxable
         : pretaxDistribution + conversion + ongoingTaxable + inheritedIncome
+    // U4 (KTD6 step 3): the yield's ordinary part (interest, non-qualified dividends) is its own addend, like the inherited
+    // income — portfolio income in every year, the clamped one included (R12).
+    const nonSSordinary = taxableYield === undefined ? nonSSordinaryBeforeYield : nonSSordinaryBeforeYield + taxableYield.ordinary
     let ssBenefitTaxable: number
     let nextGross: number
     if (floor === undefined) {
       // Surface the taxable-SS local (M3): the identical value + call as before, so `nextGross` stays
       // byte-identical — now also fed to the returned MagiComponents so acaMagi reads the FLOORED
       // converged locals (never recomputed off a raw-gain ledger; the named sign-inversion).
-      ssBenefitTaxable = taxableSocialSecurity(nonSSordinary + gain, ssBenefit, filing, calendarYear)
+      // U4 (KTD6 step 3): tax-free interest joins §86's other income ONLY — never the ordinary base, the gain, the
+      // surtax's MAGI or the deduction's (Pub 915 Worksheet 1, line 3).
+      ssBenefitTaxable = taxableSocialSecurity(
+        taxableYield === undefined ? nonSSordinary + gain : nonSSordinary + gain + taxableYield.taxFree,
+        ssBenefit,
+        filing,
+        calendarYear,
+      )
       const ordinaryIncome = nonSSordinary + ssBenefitTaxable
       // The state income tax (the state-tax unit) folds in as a SECOND ADDEND beside the federal tax —
       // INSIDE the fixed point, so the gross is solved to net `net` AFTER both taxes jointly, never
@@ -1907,7 +1963,15 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
       // The surtax build's U3 (KTD3): the year's net investment income is its own term — the portfolio's (the draw's
       // realized gain plus a sale's taxed part, `gain`) plus the ongoing income's investment part — never derived from
       // the gain argument. Retirement-account money, the conversion, pay and Social Security sit in MAGI only.
-      const federalTax = ordinaryPlusCapitalGainsTax(ordinaryIncome, gain, gain + ongoingInvestment, filing, count65, calendarYear)
+      // U4: the yield's ordinary part is investment income too (its long-term part is already inside `gain`).
+      const federalTax = ordinaryPlusCapitalGainsTax(
+        ordinaryIncome,
+        gain,
+        taxableYield === undefined ? gain + ongoingInvestment : gain + ongoingInvestment + taxableYield.ordinary,
+        filing,
+        count65,
+        calendarYear,
+      )
       nextGross = net + federalTax
       if (retirementState !== undefined && isPricedState(retirementState)) {
         nextGross += stateIncomeTax({
@@ -1924,6 +1988,8 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
           ...(inheritedIncome !== undefined ? { inheritedDistribution: inheritedIncome } : {}),
           // Gap 5's U9: the year's home-sale channels (KTD7), absent in a year with no sale.
           ...(homeSale !== undefined ? homeSale.stateChannels : {}),
+          // The yearly yield build's U4 (KTD6 step 5): the year's taxable yield on its own channel, absent with none.
+          ...(taxableYield !== undefined ? { taxableYield: taxableYield.stateBase } : {}),
         })
       }
     } else {
@@ -1932,7 +1998,13 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
       // the components carry rides the provisional that holds the year's whole AGI (KTD6). The portfolio's
       // own investment income is `gain` (the surtax build's KTD5: the charge adds P_nii on top of each
       // reading's base); a clamped year's ongoing investment part rides the floor, never `ongoingInvestment`.
-      const federal = workingYearFederalCharge(floor, nonSSordinary, gain, gain)
+      // U4 (KTD6 step 6, R12): the yield is the portfolio's own income — its ordinary and long-term parts already sit in
+      // `nonSSordinary` and `gain`, its ordinary part joins the investment income, and its tax-free interest rides the
+      // charge's provisional-only argument; the readings' bases never see it.
+      const federal =
+        taxableYield === undefined
+          ? workingYearFederalCharge(floor, nonSSordinary, gain, gain, 0)
+          : workingYearFederalCharge(floor, nonSSordinary, gain, gain + taxableYield.ordinary, taxableYield.taxFree)
       ssBenefitTaxable = federal.ssTaxable
       nextGross = net + federal.tax
       if (floor.stateFloor !== undefined) {
@@ -1944,6 +2016,7 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
           ssBenefitTaxable,
           ...(inheritedIncome !== undefined ? { inheritedDistribution: inheritedIncome } : {}),
           ...(homeSale !== undefined ? homeSale.stateChannels : {}),
+          ...(taxableYield !== undefined ? { taxableYield: taxableYield.stateBase } : {}),
         })
       }
     }
@@ -1953,7 +2026,15 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
       // recompute at nextGross (an extra pass whose .gross could be returned by mistake — byte risk).
       return {
         gross: nextGross,
-        components: { nonSSordinary, realizedGain: gain, ssBenefitFull: ssBenefit, ssBenefitTaxable },
+        // U4 (KTD6 step 4): the components carry the taxable yield through `nonSSordinary` and `realizedGain`, as they
+        // carry a sale's slice, and its tax-free interest by name (0 with none: each MAGI's `+ 0` keeps its bits).
+        components: {
+          nonSSordinary,
+          realizedGain: gain,
+          ssBenefitFull: ssBenefit,
+          ssBenefitTaxable,
+          taxFreeInterest: taxableYield === undefined ? 0 : taxableYield.taxFree,
+        },
       }
     }
     gross = nextGross
@@ -1965,6 +2046,9 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
         : '') +
       `, ongoing investment income=${ongoingInvestment}` +
       (homeSale !== undefined ? `, home-sale slice=${homeSale.taxedReal}` : '') +
+      (taxableYield !== undefined
+        ? `, yield ordinary=${taxableYield.ordinary}, long-term=${taxableYield.longTerm}, tax-free=${taxableYield.taxFree}`
+        : '') +
       `) — refusing an unconverged tax (burned/062)`,
   )
 }
@@ -2012,6 +2096,79 @@ export function taxableYieldProfileValid(profile: TaxableYieldProfile): boolean 
       return typeof x === 'number' && Number.isFinite(x) && x >= 0
     })
   return typeof profile === 'object' && profile !== null && ratesValid(profile.pool) && ratesValid(profile.built)
+}
+
+/**
+ * The yearly yield build's U4 (KTD6 step 1): one funded year's yield — the year's OPENING taxable balance (the year's top,
+ * before the required withdrawal, the conversion and the draw) times each rate of the running profile. Keyed on the
+ * opening balance, never a balance after the draw, so it is a constant inside the gross-up and the fixed point stays
+ * one-dimensional (insight 007). `undefined` when that balance is not above $0: a $0 year carries no yield (R4), and every
+ * reader keeps its literal expression. Pure: the solver's anchor reads year 0's through it too (KTD8).
+ */
+export function taxableYieldForYear(openingTaxable: number, rates: TaxableYieldRates): TaxableYieldYear | undefined {
+  if (!(openingTaxable > 0)) return undefined
+  return {
+    ordinary: openingTaxable * rates.ordinary,
+    qualified: openingTaxable * rates.qualified,
+    capitalGainDistributions: openingTaxable * rates.capitalGainDistributions,
+    taxFree: openingTaxable * rates.taxFree,
+  }
+}
+
+/** Where each part of one year's yield lands (the plan's High-Level Technical Design table; R9 to R11), as the gross-up,
+ *  the bracket-fill frame and the pricing witness read it. */
+export interface TaxableYieldReads {
+  /** Interest and non-qualified dividends: `nonSSordinary`'s own addend — AGI, the ordinary brackets, §86, both MAGIs and
+   *  the deduction's MAGI. */
+  readonly ordinary: number
+  /** Qualified dividends plus capital-gain distributions: the gain beside a sale's slice — the long-term stack (§1(h)(11),
+   *  §852(b)(3)), AGI, §86, both MAGIs and the deduction's MAGI; never the ordinary base. */
+  readonly longTerm: number
+  /** The 3.8% surtax's investment income: every taxable part (Form 8960 lines 1, 2a and 5a). */
+  readonly investment: number
+  /** Tax-free interest: §86's provisional income (§86(b)(2)) and both health incomes (§36B(d)(2)(B), §1395r(i)(4)) ONLY —
+   *  never AGI, the brackets, the surtax (§1411(d)) or the deduction's MAGI. */
+  readonly taxFree: number
+  /** A priced state's own channel: every taxable part, never the tax-free interest (R11). */
+  readonly stateBase: number
+  /** What the basis takes at the year's top: the whole yield, the tax-free part included (R3, reinvested). */
+  readonly basisCredit: number
+}
+
+/** The ONE mapping from a year's yield to the reads each part reaches (KTD6 steps 3 to 5) — exported so the pricing witness
+ *  digests it (its planted "yield ignored" arm hands a zero yield through here). */
+export function taxableYieldReads(y: TaxableYieldYear): TaxableYieldReads {
+  const longTerm = y.qualified + y.capitalGainDistributions
+  const taxable = y.ordinary + longTerm
+  return { ordinary: y.ordinary, longTerm, investment: taxable, taxFree: y.taxFree, stateBase: taxable, basisCredit: taxable + y.taxFree }
+}
+
+/**
+ * The yearly yield build's KTD7: the running profile after a funded year's end. With `kept` the taxable money kept from the
+ * year (after the draw, grown) and `landed` the run-built money landing in it (required-withdrawal excess and inherited cash
+ * beyond the gross, grown; deposits, the left-over credit and one-time money at face value), next year's profile is
+ * (kept × running + landed × built) ÷ (kept + landed), rate by rate. Computed ONLY when `landed` is above $0, and never when
+ * the running profile's four rates each equal `built`'s exactly (a run with no typed form: the producer hands over the
+ * estimate object itself as the pool, so its one profile rides every year and nothing is computed). The rates stay year
+ * 0's; only the share on the estimate grows (R8).
+ */
+export function reweightTaxableYield(
+  running: TaxableYieldRates,
+  built: TaxableYieldRates,
+  kept: number,
+  landed: number,
+): TaxableYieldRates {
+  if (!(landed > 0)) return running
+  if (TAXABLE_YIELD_RATE_KEYS.every((k) => running[k] === built[k])) return running
+  const keptDollars = Math.max(0, kept)
+  const total = keptDollars + landed
+  const mix = (k: (typeof TAXABLE_YIELD_RATE_KEYS)[number]): number => (keptDollars * running[k] + landed * built[k]) / total
+  return {
+    ordinary: mix('ordinary'),
+    qualified: mix('qualified'),
+    capitalGainDistributions: mix('capitalGainDistributions'),
+    taxFree: mix('taxFree'),
+  }
 }
 
 /**
@@ -2534,6 +2691,9 @@ export function runTaxAwareDecumulation(
 
   let buckets = initialBuckets
   let basis = initialTaxableBasis ?? 0
+  // The yearly yield build's U4 (KTD6, KTD7): the running yield profile — year 0's pool, re-weighted toward the estimate
+  // only when run-built money lands. Tax on only (KTD6 step 1: the yield is priced nowhere else); absent ⇒ no yield code runs.
+  let yieldRates: TaxableYieldRates | undefined = config.taxEnabled ? taxableYield?.pool : undefined
   const total0 = portfolioTotal(initialBuckets, ledgers?.map((l) => l.balance))
   // Construct the initial state with the SAME formula simulate.ts uses (stock = w·P,
   // bond = (1−w)·P) so a collapsed-pool run is byte-identical to the spine's
@@ -2716,6 +2876,16 @@ export function runTaxAwareDecumulation(
         ? homeSaleYear(saleItems, household.startCalendarYear + t, t, saleDeathOffsets)
         : undefined
 
+    // The yearly yield build's U4 (KTD6 steps 1 and 2): the year's yield, figured ONCE here from the OPENING taxable
+    // balance (before the required withdrawal's excess, the conversion and the draw move a dollar), and the basis takes
+    // the whole of it before the gross-up reads it, so a draw's gain is figured on (basis + yield) over the opening balance.
+    // Reinvested: no cash, no second draw, the balance itself unmoved (the year's one total return already holds it).
+    // Undefined in a tax-off year, a run with no profile, or a year whose opening balance is $0: every reader below then
+    // keeps its literal expression (R4).
+    const yieldThisYear = yieldRates !== undefined ? taxableYieldForYear(buckets.taxable, yieldRates) : undefined
+    const yieldReads = yieldThisYear !== undefined ? taxableYieldReads(yieldThisYear) : undefined
+    if (yieldReads !== undefined) basis += yieldReads.basisCredit
+
     // Roth conversion (M5): clamp to feasibility AFTER reserving the non-convertible RMD, using the
     // prior-year-end pre-tax (gross-independent ⇒ constant inside the fixed point). Apply it to the
     // DRAW-TIME buckets (pre-tax→roth) so the spending allocation runs against the conversion-reduced
@@ -2744,10 +2914,20 @@ export function runTaxAwareDecumulation(
     // uses (tax off ⇒ the ceiling is meaningless ⇒ the prior +Infinity shape, reduce-to-spine clean).
     let bracketFillCeiling = bracketFillCeilings[t] ?? Number.POSITIVE_INFINITY
     if (bracketFillCeilings[t] === undefined && policy === 'bracket-fill' && config.taxEnabled && regime) {
+      // The yearly yield build's U4 (KTD8): the year's yield is committed income too. Its ordinary part rides
+      // `ongoingTaxable`, its long-term part `committedGain` (summed with a sale's slice, present whenever the year carries
+      // a sale or a yield, even at $0), its tax-free interest `committedTaxFree` (present only above $0). No yield ⇒ every
+      // term keeps its literal pre-U4 expression.
+      const committedGain =
+        yieldReads === undefined
+          ? homeSaleThisYear?.taxedReal
+          : homeSaleThisYear === undefined
+            ? yieldReads.longTerm
+            : homeSaleThisYear.taxedReal + yieldReads.longTerm
       const committed: CommittedYearIncome = {
         rmd,
         conversion,
-        ongoingTaxable: ongoingTaxableGrossUp[t] ?? 0,
+        ongoingTaxable: yieldReads === undefined ? (ongoingTaxableGrossUp[t] ?? 0) : (ongoingTaxableGrossUp[t] ?? 0) + yieldReads.ordinary,
         ssBenefit: ssBenefits[t] ?? 0,
         filing: regime.filing,
         count65: regime.count65,
@@ -2757,8 +2937,9 @@ export function runTaxAwareDecumulation(
         // general accounts cannot, past the fill. Absent with no ledger (the literal pre-U12 frame).
         ...(inheritedThisYear !== undefined ? { inheritedDistribution: inheritedThisYear.draw.paced + inheritedThisYear.draw.booked } : {}),
         // Gap 5's U9 (KTD8): the year's home-sale slice is committed too — a long-term gain, so it lifts both MAGIs,
-        // §86 and the deduction's MAGI, never the ordinary income the bracket edge compares. Absent with no sale.
-        ...(homeSaleThisYear !== undefined ? { committedGain: homeSaleThisYear.taxedReal } : {}),
+        // §86 and the deduction's MAGI, never the ordinary income the bracket edge compares. Absent with no sale (and no yield).
+        ...(committedGain !== undefined ? { committedGain } : {}),
+        ...(yieldReads !== undefined && yieldReads.taxFree > 0 ? { committedTaxFree: yieldReads.taxFree } : {}),
       }
       // The tax-bracket rail — always active under bracket-fill.
       let ceiling = bracketEdgeFillHeadroom(committed)
@@ -2828,6 +3009,8 @@ export function runTaxAwareDecumulation(
     let irmaaMagiThisYear = 0
     let ssBenefitThisYear = 0
     let investmentIncomeThisYear = 0
+    let agiThisYear = 0
+    let taxFreeInterestThisYear = 0
     let acaCliffStateThisYear = -1
     if (config.taxEnabled && regime) {
       // IRMAA (M4): the year's post-65 Medicare cost is a CONSTANT addend to the spending the gross-up
@@ -3046,6 +3229,8 @@ export function runTaxAwareDecumulation(
         ...(workingYear !== undefined ? { workingYear } : {}),
         ...(inheritedThisYear !== undefined ? { inherited: inheritedThisYear.draw } : {}),
         ...(homeSaleThisYear !== undefined ? { homeSale: homeSaleThisYear } : {}),
+        // The yearly yield build's U4 (KTD6): the year's yield, year-constant, absent in a year with none.
+        ...(yieldReads !== undefined ? { taxableYield: yieldReads } : {}),
       }
       const fundNet = (netTotal: number): GrossUpSolution => solveGrossWithdrawal(netTotal, grossUpCtx)
       let magiComponentsThisYear: MagiComponents
@@ -3079,8 +3264,16 @@ export function runTaxAwareDecumulation(
         irmaaMagiThisYear = irmaaMagi(magiComponentsThisYear)
         ssBenefitThisYear = magiComponentsThisYear.ssBenefitFull
         // The surtax build's U4 (KTD9): the investment income the year's surtax was charged on — the converged gain
-        // the components carry plus the ongoing investment part the context handed the same gross-up (KTD3).
-        investmentIncomeThisYear = magiComponentsThisYear.realizedGain + grossUpCtx.ongoingInvestment
+        // the components carry plus the ongoing investment part the context handed the same gross-up (KTD3), plus the
+        // yield's ordinary part (the yearly yield build's KTD6 step 7: the sink and the gross-up sum the same parts; the
+        // yield's long-term part is already inside the gain).
+        investmentIncomeThisYear =
+          yieldReads === undefined
+            ? magiComponentsThisYear.realizedGain + grossUpCtx.ongoingInvestment
+            : magiComponentsThisYear.realizedGain + grossUpCtx.ongoingInvestment + yieldReads.ordinary
+        // The yearly yield build's KTD13: the year's AGI and tax-free interest, read off the same converged components.
+        agiThisYear = magiComponentsThisYear.nonSSordinary + magiComponentsThisYear.realizedGain + magiComponentsThisYear.ssBenefitTaxable
+        taxFreeInterestThisYear = magiComponentsThisYear.taxFreeInterest
       }
       // The year-by-year sink's ACA income: the cliff's own reading, only in a year the ACA is priced.
       if (ledgerOut && acaPricedThisYear) ledgerAcaIncome = acaMagi(magiComponentsThisYear)
@@ -3186,6 +3379,8 @@ export function runTaxAwareDecumulation(
                 : {}),
               // Gap 5's U9 (KTD9): the year's federally taxed home-sale slice, only in a funded year with a sale.
               ...(homeSaleThisYear !== undefined && !ranOut ? { homeSaleTaxedGain: homeSaleThisYear.taxedReal } : {}),
+              // The yearly yield build's U4 (KTD17): the year's yield, each part, only in a funded year that carries one.
+              ...(yieldThisYear !== undefined && !ranOut ? { taxableYield: yieldThisYear } : {}),
               growthScale: ledgerScale,
               end: { taxable: buckets.taxable, pretax: buckets.pretax, roth: buckets.roth, hsa: buckets.hsa ?? 0 },
               ...(pretaxLedger && ledgerPretaxStart ? { pretaxEndByPerson: [...pretaxLedger] } : {}),
@@ -3316,6 +3511,8 @@ export function runTaxAwareDecumulation(
       healthOut.irmaaMagi.push(irmaaMagiThisYear)
       healthOut.ssBenefit.push(ssBenefitThisYear)
       healthOut.investmentIncome.push(investmentIncomeThisYear)
+      healthOut.agi.push(agiThisYear)
+      healthOut.taxFreeInterest.push(taxFreeInterestThisYear)
       healthOut.acaCliffState.push(acaCliffStateThisYear)
     }
 
@@ -3404,6 +3601,20 @@ export function runTaxAwareDecumulation(
       // pro-rata reduction, exactly as a taxable deposit does. Gap 5's one-time money rides it (after-tax cash).
       if (yearEndTaxableCash > 0) basis += yearEndTaxableCash
 
+      // The yearly yield build's KTD7: run-built money takes the estimate, so the running profile is re-weighted by dollars
+      // when it lands — the money kept (after the draw, grown) at the running rates, the money landing at the built ones
+      // (the required withdrawal's excess and the inherited cash beyond the gross, grown; deposits, the left-over credit and
+      // one-time money at face value). `reweightTaxableYield` computes nothing when nothing lands or the running profile
+      // already IS the estimate (a run with no typed form).
+      if (yieldRates !== undefined && taxableYield !== undefined) {
+        yieldRates = reweightTaxableYield(
+          yieldRates,
+          taxableYield.built,
+          (drawPool.taxable - alloc.taxable) * scale,
+          (forcedExcess + inheritedToTaxable) * scale + cTaxable + yearEndTaxableCash,
+        )
+      }
+
       buckets = {
         // C2 §2c: each destination bucket takes its contribution AFTER the growth scale, at face
         // value (the end-of-year credit earns no arrival-year growth — the pinned conservative
@@ -3431,6 +3642,8 @@ export function runTaxAwareDecumulation(
       // Build 2's left-over credit (site 4 of 4): stepYear credited it into the state too, so the fresh
       // buckets hold it in taxable at full basis — with or without a deposit this year (gap 5's money with it).
       basis = yearEndTaxableCash > 0 ? cTaxable + yearEndTaxableCash : cTaxable
+      // The yearly yield build's KTD7: the fresh taxable money is all run-built, so the running profile resets to the estimate.
+      if (yieldRates !== undefined && taxableYield !== undefined) yieldRates = taxableYield.built
       // U12: the fresh buckets hold only the year's inflows, so the inherited ledgers rebuild empty too.
       if (ledgers) for (const l of ledgers) l.balance = 0
       if (pretaxLedger) {

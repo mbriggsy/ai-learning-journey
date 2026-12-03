@@ -21,7 +21,10 @@
  * `max(f, rmd) + conversion + ongoingTaxable` (a fill below the forced RMD adds nothing —
  * the RMD is distributed regardless), plus an inherited IRA's booked and paced withdrawal where
  * the run carries one (U12). A home sale's taxed slice (gap 5's U9, `committedGain`) is a committed long-term gain in
- * every MAGI read but never ordinary income. The draws' own realized-gain term is modeled 0 AT THE CAP:
+ * every MAGI read but never ordinary income. A taxable account's yearly yield (the yearly yield build's U4, KTD8) is
+ * committed too: its ordinary part rides `ongoingTaxable`, its qualified dividends and capital-gain distributions ride
+ * `committedGain` beside a sale's slice, and its tax-free interest rides `committedTaxFree` (both health incomes and §86's
+ * provisional only). The draws' own realized-gain term is modeled 0 AT THE CAP:
  * bracket-fill draws pre-tax FIRST, so the taxable bucket is untouched until the pre-tax
  * room exhausts — the DISCRETIONARY draw this ceiling caps respects the rail by
  * construction, while income the fill does not control (a taxable-bucket realization
@@ -85,6 +88,13 @@ export interface CommittedYearIncome {
    *  PRESENT only when the run carries a sale (the solver's anchor: every frame, 0 in a year with none; the engine's
    *  fill: a year with one), so every other frame keeps its literal pre-U9 arithmetic. */
   readonly committedGain?: number
+  /** The yearly yield build's U4 (KTD8): the year's tax-free interest (the typed 1099-INT box 8 plus 1099-DIV box 12 a
+   *  brokerage account pays). Out of AGI, so it never reaches the bracket edge's ordinary income nor the deduction's
+   *  MAGI; in §86's provisional income and both health incomes, so {@link acaMagiAtFill} and {@link irmaaMagiAtFill} take
+   *  it by name and the ACA-cliff closed form subtracts it. PRESENT only when above $0, so every other frame keeps its
+   *  literal arithmetic. (The yield's ordinary part rides {@link ongoingTaxable}; its qualified dividends and
+   *  capital-gain distributions ride {@link committedGain}, summed with a sale's slice.) */
+  readonly committedTaxFree?: number
 }
 
 // Bisection controls — the fail-loud discipline mirrors the ACA solver's (burned/062):
@@ -105,25 +115,40 @@ function ordinaryAtFill(c: CommittedYearIncome, f: number): number {
  *  benefit) — LINEAR in `f` above the RMD, no Pub-915 coupling. Realized gain modeled 0 at
  *  the cap (the fill model above). */
 export function acaMagiAtFill(c: CommittedYearIncome, f: number): number {
-  return c.committedGain === undefined ? ordinaryAtFill(c, f) + c.ssBenefit : ordinaryAtFill(c, f) + c.ssBenefit + c.committedGain
+  const beforeTaxFree =
+    c.committedGain === undefined ? ordinaryAtFill(c, f) + c.ssBenefit : ordinaryAtFill(c, f) + c.ssBenefit + c.committedGain
+  // The yearly yield's U4 (KTD8): tax-free interest sits in ACA-MAGI one for one (absent ⇒ the literal sum).
+  return c.committedTaxFree === undefined ? beforeTaxFree : beforeTaxFree + c.committedTaxFree
 }
 
 /** IRMAA-MAGI at fill `f`: ordinary + the TAXABLE SS portion (Pub 915 — no full-benefit
  *  add-back). Monotone non-decreasing, continuous, piecewise-linear in `f` (the same
- *  smoothness the gross-up contraction rests on). */
+ *  smoothness the gross-up contraction rests on). Tax-free interest (U4, KTD8) is in §86's other income AND in the sum
+ *  (42 U.S.C. §1395r(i)(4): AGI plus tax-exempt interest). */
 export function irmaaMagiAtFill(c: CommittedYearIncome, f: number): number {
   const ord = ordinaryAtFill(c, f)
+  if (c.committedTaxFree !== undefined) {
+    const gain = c.committedGain ?? 0
+    return ord + taxableSocialSecurity(ord + gain + c.committedTaxFree, c.ssBenefit, c.filing, c.calendarYear) + gain + c.committedTaxFree
+  }
   if (c.committedGain === undefined) return ord + taxableSocialSecurity(ord, c.ssBenefit, c.filing, c.calendarYear)
   // U9: the gain is in AGI and in §86's other income (Pub 915 Worksheet 1, line 3).
   return ord + taxableSocialSecurity(ord + c.committedGain, c.ssBenefit, c.filing, c.calendarYear) + c.committedGain
 }
 
-/** Federal TAXABLE income at fill `f`: AGI (= IRMAA-MAGI at gain 0) less the full deduction
+/** Federal TAXABLE income at fill `f`: AGI (= IRMAA-MAGI at gain 0 and no tax-free interest) less the full deduction
  *  stack evaluated at that AGI (INSIDE the senior bonus's 2025–2028 window its phase-out
  *  makes the deduction shrink as the fill grows — slope ≈ 1.06 (one 65+ filer) or 1.12 (a both-65+ couple — each $6,000 phases separately) in the phase-out band, and 0
  *  while the deduction still shelters everything; OUTSIDE the window the stack is flat —
- *  std + age-65 only). Monotone non-decreasing in `f` in every year. */
+ *  std + age-65 only). Monotone non-decreasing in `f` in every year. With tax-free interest (U4, KTD8) the AGI is built
+ *  here, never read from {@link irmaaMagiAtFill} (which adds the interest): the interest lifts §86's provisional only. */
 export function taxableIncomeAtFill(c: CommittedYearIncome, f: number): number {
+  if (c.committedTaxFree !== undefined) {
+    const ord = ordinaryAtFill(c, f)
+    const gain = c.committedGain ?? 0
+    const ordinaryAgi = ord + taxableSocialSecurity(ord + gain + c.committedTaxFree, c.ssBenefit, c.filing, c.calendarYear)
+    return Math.max(0, ordinaryAgi - deductionStack(c.filing, c.count65, ordinaryAgi + gain, c.calendarYear))
+  }
   if (c.committedGain === undefined) {
     const agi = irmaaMagiAtFill(c, f)
     return Math.max(0, agi - deductionStack(c.filing, c.count65, agi, c.calendarYear))
@@ -183,7 +208,9 @@ export function acaCliffFillHeadroom(c: CommittedYearIncome, cliffMagi: number):
       ? cliffMagi - c.conversion - c.ongoingTaxable - c.ssBenefit
       : cliffMagi - c.conversion - c.ongoingTaxable - c.ssBenefit - c.inheritedDistribution
   // U9: a home-sale slice sits in ACA-MAGI one for one, so it comes off K too (absent ⇒ K unchanged).
-  const k = c.committedGain === undefined ? kBeforeGain : kBeforeGain - c.committedGain
+  const kBeforeTaxFree = c.committedGain === undefined ? kBeforeGain : kBeforeGain - c.committedGain
+  // The yearly yield's U4 (KTD8): so does tax-free interest — the cliff stops that many dollars sooner (absent ⇒ K).
+  const k = c.committedTaxFree === undefined ? kBeforeTaxFree : kBeforeTaxFree - c.committedTaxFree
   if (c.rmd > k) return 0 // committed income alone is over — nothing discretionary fits
   return k
 }

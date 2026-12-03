@@ -30,9 +30,11 @@
  *      calm-but-wrong sign-inversion (an understated MAGI makes a conversion look cheaper than it is).
  *   2. The 400%-FPL cliff is a RELATIONAL branch on float MAGI: CEIL-quantize before the compare
  *      (conservative whole-dollar rounding toward over-the-cliff; insight 012 — against the integer cliff it equals a raw `>`, so it absorbs NO float noise; finiteness is checked first, insight 010).
- *   FORWARD LANDMINE (not yet built): if a muni bucket is ever added, its tax-exempt interest must
- *   enter BOTH MAGIs AND §86 provisional income (`taxableSocialSecurity`) in the SAME change (see the
- *   MagiComponents note below) — touching the MAGIs alone still understates IRMAA-MAGI.
+ *   3. Tax-free interest (the yearly yield build's U4, R10) enters BOTH MAGIs AND §86 provisional income in ONE change:
+ *      `MagiComponents.taxFreeInterest` is the one field both calculators add, and the gross-up that fills it also puts
+ *      the same dollars in `taxableSocialSecurity`'s other income (`taxOverlay.ts`'s `solveGrossWithdrawal`), never in
+ *      AGI, the federal tax or the surtax. Touching the MAGIs alone would still understate IRMAA-MAGI (the taxable SS
+ *      feeding it is computed from the provisional income), and the provisional income alone would understate both.
  */
 import {
   federalPovertyGuidelines,
@@ -58,14 +60,14 @@ import { cpiGrowth, cumulativePriceIndex } from '@engine/priceIndex'
  * two MAGIs below are each that AGI, differing only in whether the SS term is the FULL benefit
  * (ACA) or its TAXABLE portion (IRMAA).
  *
- * STATUTORY-COMPLETENESS NOTE: the full MAGI definition also adds tax-exempt (muni) interest and
- * excluded foreign earned income to BOTH variants. The MVP has NEITHER (no muni bucket, no
- * foreign-income input), so both terms are identically 0 and are OMITTED here rather than carried
- * as dead always-0 fields (the as-we-go discipline — a field lands with its producer). FORWARD
- * LANDMINE if a muni bucket is ever added: muni interest must be added to BOTH MAGIs **and** to
- * §86 provisional income (`taxableSocialSecurity` in `taxOverlay.ts`) in the SAME change — adding
- * it to the MAGIs alone would still understate IRMAA-MAGI, because the taxable-SS that feeds it is
- * computed from a provisional income that (correctly, for the muni-free MVP) omits muni interest.
+ * STATUTORY-COMPLETENESS NOTE: the full MAGI definition also adds tax-exempt interest and excluded foreign earned
+ * income to BOTH variants (26 U.S.C. §36B(d)(2)(B); 42 U.S.C. §1395r(i)(4)). Tax-exempt interest is carried since the
+ * yearly yield build's U4 ({@link MagiComponents.taxFreeInterest}: the typed 1099-INT box 8 plus 1099-DIV box 12 a
+ * brokerage account pays, never estimated). Excluded foreign income has no input, so it stays omitted. THE RULE AS
+ * BUILT (the landmine this note once carried): tax-free interest is in BOTH MAGIs **and** in §86 provisional income
+ * (`taxableSocialSecurity`'s first argument in `taxOverlay.ts`), in the SAME gross-up pass, so IRMAA-MAGI also carries
+ * the taxable Social Security it pulls in; it never reaches AGI, the federal brackets, the surtax's MAGI or the
+ * deduction's.
  */
 export interface MagiComponents {
   /** Ordinary income excluding Social Security: the pre-tax distribution actually taxed
@@ -81,6 +83,10 @@ export interface MagiComponents {
   /** The TAXABLE portion of the SS benefit (IRS Pub 915 Worksheet 1 result) — the part that lands
    *  in AGI, and therefore the only SS that IRMAA-MAGI sees. */
   readonly ssBenefitTaxable: number
+  /** Tax-free interest (the yearly yield build's U4, KTD6 step 4): out of AGI, in BOTH MAGIs (and, by its producer, in
+   *  §86's provisional income). REQUIRED, so no producer can leave it out and read calm; 0 in a year with none, where
+   *  each calculator's `+ 0` keeps its sum's bits. */
+  readonly taxFreeInterest: number
 }
 
 /**
@@ -96,23 +102,23 @@ export interface GrossUpSolution {
 }
 
 /**
- * ACA-MAGI (pre-65 premium-tax-credit basis): `AGI + non-taxable SS` (+ muni interest + excluded
- * foreign income, both 0 in the MVP), so the FULL Social-Security benefit effectively counts (the
+ * ACA-MAGI (pre-65 premium-tax-credit basis): `AGI + non-taxable SS + tax-exempt interest` (+ excluded
+ * foreign income, 0 here), so the FULL Social-Security benefit effectively counts (the
  * non-taxable portion is added back on top of the taxable portion already in AGI). Drives the
  * §36B PTC and the 400% FPL cliff. (research §4a; IRS Pub 974 / Form 8962.)
  */
 export function acaMagi(c: MagiComponents): number {
-  return c.nonSSordinary + c.realizedGain + c.ssBenefitFull
+  return c.nonSSordinary + c.realizedGain + c.ssBenefitFull + c.taxFreeInterest
 }
 
 /**
- * IRMAA-MAGI (post-65 Medicare Part B/D surcharge basis): `AGI` (+ muni interest, 0 in the MVP),
+ * IRMAA-MAGI (post-65 Medicare Part B/D surcharge basis): `AGI + tax-exempt interest`,
  * with NO Social-Security add-back — so only the TAXABLE portion of SS (already in AGI) counts.
  * Distinct from {@link acaMagi} by exactly the non-taxable SS portion; the IRMAA bill keys off
  * this value two years in arrears (the lag is M4). (research §4a; IRMAA-MAGI per SSA / Form 1040.)
  */
 export function irmaaMagi(c: MagiComponents): number {
-  return c.nonSSordinary + c.realizedGain + c.ssBenefitTaxable
+  return c.nonSSordinary + c.realizedGain + c.ssBenefitTaxable + c.taxFreeInterest
 }
 
 // =========================================================================

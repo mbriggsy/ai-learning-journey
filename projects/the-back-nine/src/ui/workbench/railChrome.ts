@@ -60,7 +60,7 @@ import { verdictReadingText } from '../verdictSentence'
 import { copy, slots, type CopyKey } from '../copy'
 import type { BandPlanClockAnchor } from '../bandAnnotations'
 import { capFirst, enteredAccountName, oneTimeWords, tablePerson, type TableMeta } from './tableRun'
-import { tableDollars, yieldLine } from './yearTableChrome'
+import { tableDollars } from './yearTableChrome'
 import type { WhatIfReading, WhatIfRunRefusal } from './whatIfRun'
 
 // ---------------------------------------------------------------------------
@@ -612,9 +612,6 @@ export interface PairedRow {
 export interface PairedTable {
   readonly columns: readonly PairedColumn[]
   readonly rows: readonly PairedRow[]
-  /** The yield stopgap (KTD32) under each run whose taxable ledger holds money, named for that run (round 3's
-   *  c3-adv-hidden-work-4), never one unlabeled line over both. */
-  readonly yieldLines: readonly string[]
 }
 
 interface ColumnRead {
@@ -737,11 +734,7 @@ export function composePaired(input: {
   const keep = columns.map((id, i) => id === 'income-tax' || id === 'end-total' || rows.some((r) => r.cells[i]!.plan !== null || r.cells[i]!.whatIf !== null))
   const kept = columns.map((id, i) => ({ id, read: reads[i]! })).filter((_, i) => keep[i])
   const keptRows = rows.map((r) => ({ ...r, cells: r.cells.filter((_, i) => keep[i]) }))
-  const yieldLines = [
-    [planName, yieldLine(plan.meta, plan.rows)] as const,
-    [whatIfName, yieldLine(whatIf.meta, whatIf.rows)] as const,
-  ].flatMap(([run, line]) => (line === null ? [] : [slots.workbenchPairYield(run, line)]))
-  return { columns: kept.map(({ id, read }) => ({ id, header: read.header(meta) })), rows: keptRows, yieldLines }
+  return { columns: kept.map(({ id, read }) => ({ id, header: read.header(meta) })), rows: keptRows }
 }
 
 // ---------------------------------------------------------------------------

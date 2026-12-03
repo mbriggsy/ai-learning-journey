@@ -9,7 +9,7 @@
  *
  * THE ARM THAT MATTERS MOST is the AGE/OVERLAY DIVERGENCE: a household whose AGES say "all 65+,
  * Medicare priced" while its BUILT OVERLAY says "no healthcare at all". Insight 080's scar
- * (`healthSheetChrome.ts:661-675`) is that an age-keyed predicate equalled the pricing
+ * (`healthSheetChrome.ts:671-685`) is that an age-keyed predicate equalled the pricing
  * complement right up until a second producer of `healthcareEnabled` shipped, then silently
  * lied. A fixture where the two answers COINCIDE cannot tell an age gate from an overlay gate —
  * so this one is built to make them disagree.
@@ -26,6 +26,7 @@ import {
   isDateRoute,
   medicareOnlyPriced,
   missingRequiredFacts,
+  yieldTableReadForRun,
   overlayBuiltForRun,
   pricedStateForRun,
   spineAcaPriced,
@@ -55,6 +56,7 @@ describe('exposureForDraft — the SPINE route (both healthcare reads exact: one
       ratedSpending: 'unpriced',
       workingYearTax: 'unpriced',
       workingYearCost: 'unpriced',
+      yieldTable: 'priced', // its required withdrawals can move money into taxable, at the estimate (the yearly yield build's KTD12)
       pricedState: undefined,
     })
   })
@@ -136,6 +138,7 @@ describe('exposureForDraft — THE AGE/OVERLAY DIVERGENCE (insight 080’s scar,
       ratedSpending: 'unpriced',
       workingYearTax: 'unpriced',
       workingYearCost: 'unpriced',
+      yieldTable: 'unpriced', // nothing built, so nothing reads the table
       pricedState: undefined,
     })
   })
@@ -258,11 +261,55 @@ describe('exposureForDraft — no run at all', () => {
       ratedSpending: 'unknown',
       workingYearTax: 'unknown',
       workingYearCost: 'unknown',
+      yieldTable: 'unknown',
       pricedState: undefined,
     })
     // …and the working-year read's own producer says the same off the missing-facts arm (it is not
     // only the seam's early return that makes it `unknown`).
     expect(workingYearTaxForRun(broken)).toBe('unknown')
+    expect(yieldTableReadForRun(broken)).toBe('unknown')
+  })
+})
+
+describe('exposureForDraft — the yield table’s read (the yearly yield build’s KTD12)', () => {
+  // A fully typed form for a brokerage account (every box answered; the codec's shape, U3).
+  const FORM = {
+    taxYear: 2025,
+    ordinaryDividends: 6_000,
+    qualifiedDividends: 5_000,
+    capitalGainDistributions: 1_000,
+    interest: 2_000,
+    treasuryInterest: 0,
+    taxFreeInterest: 1_500,
+    decemberBalance: 400_000,
+  } as const
+
+  it('an entered brokerage account with dollars resting on the estimate reads `priced` (`health`: its $900,000 has no form)', () => {
+    expect(exposureForDraft(DEV_SEEDS.health).yieldTable).toBe('priced')
+    expect(yieldTableReadForRun(DEV_SEEDS.health)).toBe('priced')
+  })
+
+  it('every brokerage account typed and nothing that can build taxable money reads `unpriced`; a pre-tax pool under required withdrawals reads `priced` again (its excess takes the estimate)', () => {
+    const accounts = DEV_SEEDS.health.enteredAccounts.flatMap((a) =>
+      a.kind === 'brokerage' ? [{ ...a, yieldForm: FORM }] : a.kind === 'roth-ira' ? [a] : [],
+    )
+    const typedOnly: ScenarioDraft = { ...DEV_SEEDS.health, enteredAccounts: accounts }
+    expect(missingRequiredFacts(typedOnly), 'still buildable').toEqual([])
+    expect(yieldTableReadForRun(typedOnly)).toBe('unpriced')
+    expect(exposureForDraft(typedOnly).yieldTable).toBe('unpriced')
+    // The same household keeping its traditional IRA: required withdrawals can move money into taxable, at the estimate.
+    const withPretax: ScenarioDraft = {
+      ...DEV_SEEDS.health,
+      enteredAccounts: DEV_SEEDS.health.enteredAccounts.map((a) => (a.kind === 'brokerage' ? { ...a, yieldForm: FORM } : a)),
+    }
+    expect(yieldTableReadForRun(withPretax)).toBe('priced')
+  })
+
+  it('agrees with its own producer across every spine seed (the seam reads the predicate, never a copy of it)', () => {
+    for (const k of Object.keys(DEV_SEEDS) as (keyof typeof DEV_SEEDS)[]) {
+      if (isDateRoute(DEV_SEEDS[k]) || missingRequiredFacts(DEV_SEEDS[k]).length > 0) continue
+      expect(exposureForDraft(DEV_SEEDS[k]).yieldTable, k).toBe(yieldTableReadForRun(DEV_SEEDS[k]))
+    }
   })
 })
 

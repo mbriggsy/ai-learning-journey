@@ -24,7 +24,7 @@ import { ledgerRowEndTotal } from '@engine/sequencing'
 import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { oneTimeItemName, oneTimeWords, type TableMeta, type TableView } from '../../workbench/tableRun'
-import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, tableFigure, yieldLine, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
+import { composeYearTable, inheritedYearNotes, lifespansLine, payCheckNotes, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { mapsView, mapsViewSelect, type MapsChoice, type MapsView } from './mapsView'
 
@@ -653,8 +653,10 @@ function fileSlug(label: string, fallback: string): string {
   return slug === '' ? fallback : slug
 }
 
-function stopgapLines(yieldLines: readonly string[], input: CashFlowsInput, maps = false): string[] {
-  return [...yieldLines, ...(input.stateClause !== null ? [input.stateClause] : []), maps ? copy.mapsKindsMissing : copy.workbenchKindsMissing]
+/** The page's stopgap lines: the state clause and the kinds line. (KTD32's yield line left with the yearly yield build's
+ *  U4: the engine charges the yield in every year.) */
+function stopgapLines(input: CashFlowsInput, maps = false): string[] {
+  return [...(input.stateClause !== null ? [input.stateClause] : []), maps ? copy.mapsKindsMissing : copy.workbenchKindsMissing]
 }
 
 export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
@@ -787,7 +789,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       body: { kind: 'table', columns, rows, busy, paired: true },
       updating: busy ? copy.workbenchTableUpdating : null,
       lines: aboutLines(planMeta, future, input, stops, false, false),
-      stopgaps: stopgapLines(table.yieldLines, input),
+      stopgaps: stopgapLines(input),
       yearNotes: table.rows.flatMap((r) => r.notes.map((n) => slots.cashFlowsYearNote(r.year, n))),
       footnotes,
       sourceKey: [],
@@ -801,9 +803,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
   if (run.kind !== 'ready') return empty(stateBody(run))
   const { rows, meta } = run
   const runName = pick === 'plan' ? copy.workbenchRailPlanLabel : (input.otherName ?? copy.workbenchRailWhatIfLabel)
-  const yieldWords = yieldLine(meta, rows)
-  const yields = yieldWords === null ? [] : [slots.workbenchPairYield(runName, yieldWords)]
-  const stopgaps = stopgapLines(yields, input)
+  const stopgaps = stopgapLines(input)
 
   // ── Maps (RC20): one year of this run. The page's own lines (which future, whose lifespans, when work stops, the
   // aged plan, whose age is which; the stopgaps; what each savings source holds) ride as over the Summary, worded for
@@ -816,7 +816,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       body: { kind: 'maps', maps, busy: run.updating },
       updating: run.updating ? copy.mapsUpdating : null,
       lines: [...aboutLines(meta, future, input, [stopLine(meta, runName, false, true)], pick === 'plan', true, true), ...(maps.runsOut !== null ? [maps.runsOut] : [])],
-      stopgaps: stopgapLines(yields, input, true),
+      stopgaps: stopgapLines(input, true),
       yearNotes: maps.yearNotes,
       footnotes: maps.notes,
       // The Summary's own key for this run and future: the map's "Taxable, taken out" says what it holds the same way.

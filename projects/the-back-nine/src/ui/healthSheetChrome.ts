@@ -169,6 +169,12 @@ const OTHER_INCOME_PASSES = 64
  * it would compile and read the surtax-free figure, calm. Under the line, or with no investment income, the term is
  * +0 and the figure is byte-identical to the surtax-free one. The sheltered anchor returns before it: an AGI the
  * deduction still covers sits far under the line.
+ *
+ * TAX-FREE INTEREST (the yearly yield build's U4, KTD13): `agi` is the anchor year's AGI median (`agiP50` where tax-free
+ * interest rode, else `irmaaMagiP50`, which is then the AGI), and `taxFreeInterest` the tax-free median (`taxFreeInterestP50`,
+ * 0 where absent): it sits in §86's provisional income beside the other income (Pub 915 Worksheet 1, line 3), so the
+ * benefit a converted dollar pulls into tax is read on that provisional — and never in AGI, the deduction's MAGI or the
+ * surtax's MAGI. REQUIRED like `investmentIncome`: at 0 the figure is byte-identical to the one before it.
  */
 export function federalConversionMarginal(at: {
   readonly filing: FilingStatus
@@ -177,13 +183,14 @@ export function federalConversionMarginal(at: {
   readonly agi: number
   readonly ssBenefit: number
   readonly investmentIncome: number
+  readonly taxFreeInterest: number
 }): number {
   const deduction = (agi: number): number => deductionStack(at.filing, at.count65, agi, at.calendarYear)
   const taxable = Math.max(0, at.agi - deduction(at.agi))
   const bracket = marginalOrdinaryRate(taxable, at.filing)
   if (taxable <= 0) return bracket
   const taxedBenefit = (other: number): number =>
-    taxableSocialSecurity(other, at.ssBenefit, at.filing, at.calendarYear)
+    taxableSocialSecurity(at.taxFreeInterest > 0 ? other + at.taxFreeInterest : other, at.ssBenefit, at.filing, at.calendarYear)
   const other = at.ssBenefit > 0 ? otherIncomeBehind(at.agi, taxedBenefit) : at.agi
   // AGI dollars the probe adds: the probe itself + the benefit it pulls into tax (Pub 915).
   const agiStep = FEDERAL_PROBE_DOLLARS + (taxedBenefit(other + FEDERAL_PROBE_DOLLARS) - taxedBenefit(other))
@@ -345,7 +352,9 @@ export function composeHealthSheet(
       (p) => p.currentAge !== undefined && p.currentAge + yearsIn >= 65,
     ).length
     const anchorCalendarYear = draft.startCalendarYear + yearsIn
-    const agi = anchor.irmaaMagiP50
+    // The yearly yield build's KTD13: the anchor year's AGI is its own median where tax-free interest rode (the Medicare
+    // income then holds that interest, which is not AGI), else the Medicare income median, which IS the AGI there.
+    const agi = anchor.agiP50 ?? anchor.irmaaMagiP50
     // The federal tax on the converted dollar — the bracket times the taxable dollars it adds, the
     // Social Security it pulls into tax included (the register's Tier 0 "The health sheet's
     // conversion tile prices the federal tax at the bare bracket rate — …"), plus the 3.8% surtax
@@ -357,6 +366,7 @@ export function composeHealthSheet(
       agi,
       ssBenefit: anchor.ssBenefitP50,
       investmentIncome: anchor.investmentIncomeP50 ?? 0,
+      taxFreeInterest: anchor.taxFreeInterestP50 ?? 0,
     })
     const slcspAnnual = (draft.health.slcspMonthlyToday ?? 0) * 12
     // The drag term exists only while the credit is genuinely alive at the anchor: past the

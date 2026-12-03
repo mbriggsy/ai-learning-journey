@@ -178,7 +178,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   },
   dateVintage: {
     kind: 'internal',
-    why: 'The date-surface vintage (contribution-limit year + ticker-blend snapshot as-of + the pay check’s working-years table, workingYearsVintage), stamped fresh at Save — read by U13 staleness; app-written, never user-set.',
+    why: 'The date-surface vintage (contribution-limit year + ticker-blend snapshot as-of + the pay check’s working-years table, workingYearsVintage + the yield table’s as-of date, yieldTableAsOf), stamped fresh at Save — read by U13 staleness (the yield table’s clock is nameless, like the blend snapshot’s); app-written, never user-set.',
   },
   stateTaxVintage: {
     kind: 'internal',

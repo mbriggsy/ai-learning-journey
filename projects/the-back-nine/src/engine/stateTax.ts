@@ -26,6 +26,8 @@
  *   - A home sale's gain (gap 5's KTD7) rides two channels of its own, never `realizedGain`: NC taxes the federal
  *     slice of an excludable sale and the whole gain of any other; PA exempts an excludable sale whole (no dollar
  *     limit) and taxes any other's whole gain at the flat rate.
+ *   - A brokerage account's yearly taxable interest and dividends (the yearly yield build's KTD6) ride one channel of
+ *     their own: NC and PA tax them at the flat rate at any age. Tax-free interest is never on it.
  *   - FL (`no-income-tax`): a STRUCTURAL literal 0 — no base arithmetic at all, so a priced-$0 state is
  *     byte-identical to an absent state (the FL honesty demonstration; never a computed-then-zeroed
  *     value that would perturb the reduce-to-spine float lineage).
@@ -125,6 +127,12 @@ export interface StateTaxYearContext {
   /** ... and the whole gains of the year's other sales (`wholeGainReal`; with no exclusion it is their federal slice
    *  too), priced by `homeSaleGainNotExcludableTreatment` (NC and PA both tax them, PA with no 59½ gate). */
   readonly homeSaleGainNotExcludable?: number
+  /** A brokerage account's yearly TAXABLE interest and dividends (the yearly yield build's U4, KTD6 step 5): the yield's
+   *  ordinary part, qualified dividends and capital-gain distributions, summed by the caller. Priced by the profile's
+   *  `taxableYieldTreatment` (NC and PA at the flat rate at any age, FL the structural 0), inside the base the deduction
+   *  reduces. Never `realizedGain` (the draws' own gains) nor `ongoingTaxable` (PA's clamped-year check reads that).
+   *  Tax-free interest is never handed here: it enters no state's base (R11). PRESENCE-keyed: absent ⇒ the literal base. */
+  readonly taxableYield?: number
 }
 
 /** How much of the clamped working year's outside ordinary income enters the state's base, by its
@@ -207,7 +215,9 @@ export function stateIncomeTax(ctx: StateTaxYearContext): number {
       : includeByTreatment(ctx.homeSaleGainExcludable, profile.homeSaleGainExcludableTreatment, qualified)) +
     (ctx.homeSaleGainNotExcludable === undefined
       ? 0
-      : includeByTreatment(ctx.homeSaleGainNotExcludable, profile.homeSaleGainNotExcludableTreatment, qualified))
+      : includeByTreatment(ctx.homeSaleGainNotExcludable, profile.homeSaleGainNotExcludableTreatment, qualified)) +
+    // The yearly yield (the yearly yield build's U4) on its own channel — `+ 0` exactly when no yield rides.
+    (ctx.taxableYield === undefined ? 0 : includeByTreatment(ctx.taxableYield, profile.taxableYieldTreatment, qualified))
   // The statute's deduction is a FROZEN NOMINAL figure (NC: no COLA; PA: none at all), so in the
   // engine's real dollars it shrinks every year — deflated by the ONE price index for this CALENDAR
   // year (identity at the anchor, so year 0 is the statute figure). Subtracting it flat would index

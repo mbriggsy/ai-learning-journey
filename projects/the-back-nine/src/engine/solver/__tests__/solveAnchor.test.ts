@@ -88,6 +88,36 @@ describe('deriveConversionAnchor — the year-0 committed skeleton (source-bound
     expect(anchor.pretaxAvailableAtStart).toBe(600_000) // overlay.buckets.pretax
   })
 
+  it('the yearly yield (KTD8): year 0’s frame carries the entered taxable balance times the pool profile, and EVERY window frame carries the same terms (a skeleton)', () => {
+    // $200,000 of taxable money at 0.75% ordinary, 1.25% qualified, 0.25% distributions, 0.375% tax-free (AE4's rates):
+    // $1,500 of interest on `ongoingTaxable`, $3,000 of long-term income on `committedGain`, $750 on `committedTaxFree`.
+    const rates = { ordinary: 0.0075, qualified: 0.0125, capitalGainDistributions: 0.0025, taxFree: 0.00375 }
+    const anchor = deriveConversionAnchor(baseRetired({ overlay: { taxableYield: { pool: rates, built: rates } } }))!
+    expect(anchor.committed.ongoingTaxable).toBeCloseTo(1_500, 9)
+    expect(anchor.committed.committedGain!).toBeCloseTo(3_000, 9)
+    expect(anchor.committed.committedTaxFree!).toBeCloseTo(750, 9)
+    const [first, ...later] = anchor.window!.years
+    expect(first).toBe(anchor.committed)
+    expect(later.length, 'premise: a multi-year window (Alex 67, RMD at 75)').toBeGreaterThan(2)
+    for (const f of later) {
+      expect(f.ongoingTaxable, `${f.calendarYear}`).toBe(anchor.committed.ongoingTaxable)
+      expect(f.committedGain, `${f.calendarYear}`).toBe(anchor.committed.committedGain)
+      expect(f.committedTaxFree, `${f.calendarYear}`).toBe(anchor.committed.committedTaxFree)
+    }
+    // No profile (a hand-built run), or one with no taxable money: no yield term on any frame — the literal frames.
+    const bare = deriveConversionAnchor(baseRetired())!
+    const noTaxable = deriveConversionAnchor(
+      baseRetired({ overlay: { buckets: { taxable: 0, pretax: 800_000, roth: 100_000 }, taxableYield: { pool: rates, built: rates } } }),
+    )!
+    for (const a of [bare, noTaxable]) {
+      for (const f of a.window!.years) {
+        expect('committedGain' in f).toBe(false)
+        expect('committedTaxFree' in f).toBe(false)
+        expect(f.ongoingTaxable).toBe(0)
+      }
+    }
+  })
+
   it('returns null for a tax-blind spine (no overlay — nothing to sequence)', () => {
     const { overlay: _drop, ...spine } = baseRetired()
     void _drop

@@ -349,7 +349,8 @@ function largestAmountWithin(metric: (a: number) => number, rail: number, hi: nu
  *  never a quietly narrower walk (burned/062). Non-empty, integer calendar years, strictly ascending,
  *  never before the anchor skeleton's year (and, with `startsAtSkeleton`, starting AT it), the skeleton's
  *  filing (both alive is one filing), conversion 0 (the enumerator adds each trial amount), finite ≥ 0
- *  income terms (an inherited withdrawal, U12, and a home-sale gain, gap 5's U9, each on every frame or on none); a frame for the skeleton's own year
+ *  income terms (an inherited withdrawal, U12, a committed long-term gain, gap 5's U9 and the yearly yield's U4, and
+ *  tax-free interest, U4, each on every frame or on none); a frame for the skeleton's own year
  *  must BE the skeleton (one year-0 truth for every rail). `label` names the field in every message. */
 function assertFrames(
   frames: readonly CommittedYearIncome[],
@@ -386,13 +387,21 @@ function assertFrames(
     if (f.inheritedDistribution !== undefined && !(Number.isFinite(f.inheritedDistribution) && f.inheritedDistribution >= 0)) {
       throw new Error(`[candidates] ${label}[${k}].inheritedDistribution must be finite ≥ 0 (got ${f.inheritedDistribution}) — insight 010`)
     }
-    // Gap 5's U9: a home-sale gain rides a frame only beside a sale, and then every frame carries it (0 in a year with
-    // none: one run).
+    // Gap 5's U9 and the yearly yield build's U4 (KTD8): a committed long-term gain (a home sale's slice, the yield's
+    // qualified dividends and capital-gain distributions) rides a frame only beside a sale or a yield, and then every
+    // frame carries it (0 in a year with none: one run).
     if ((f.committedGain !== undefined) !== (skeleton.committedGain !== undefined)) {
-      throw new Error(`[candidates] ${label}[${k}] and the anchor skeleton disagree on whether a home-sale gain rides — one run's frames`)
+      throw new Error(`[candidates] ${label}[${k}] and the anchor skeleton disagree on whether a committed long-term gain (a home sale's or the yield's) rides — one run's frames`)
     }
     if (f.committedGain !== undefined && !(Number.isFinite(f.committedGain) && f.committedGain >= 0)) {
       throw new Error(`[candidates] ${label}[${k}].committedGain must be finite ≥ 0 (got ${f.committedGain}) — insight 010`)
+    }
+    // The yearly yield build's U4 (KTD8): tax-free interest rides every frame or none (year 0's, a skeleton).
+    if ((f.committedTaxFree !== undefined) !== (skeleton.committedTaxFree !== undefined)) {
+      throw new Error(`[candidates] ${label}[${k}] and the anchor skeleton disagree on whether tax-free interest rides — one run's frames`)
+    }
+    if (f.committedTaxFree !== undefined && !(Number.isFinite(f.committedTaxFree) && f.committedTaxFree > 0)) {
+      throw new Error(`[candidates] ${label}[${k}].committedTaxFree must be finite > 0 when present (got ${f.committedTaxFree}) — insight 010`)
     }
     if (
       y === skeleton.calendarYear &&
@@ -401,7 +410,8 @@ function assertFrames(
         f.ssBenefit !== skeleton.ssBenefit ||
         f.count65 !== skeleton.count65 ||
         f.inheritedDistribution !== skeleton.inheritedDistribution ||
-        f.committedGain !== skeleton.committedGain)
+        f.committedGain !== skeleton.committedGain ||
+        f.committedTaxFree !== skeleton.committedTaxFree)
     ) {
       throw new Error(`[candidates] ${label}' ${y} frame is not the anchor skeleton — one year-0 truth for every rail`)
     }

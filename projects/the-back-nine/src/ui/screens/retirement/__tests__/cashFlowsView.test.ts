@@ -51,7 +51,6 @@ const META: TableMeta = {
   route: 'spine',
   startCalendarYear: 2026,
   people: [person('Sam', 60, 84), person('Alex', 58, 92)],
-  investmentByPerson: [],
   stateTaxReading: 'agi-derived',
   statePriced: true,
   leftOverState: 'spent',
@@ -458,14 +457,18 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     expect(v.body).toEqual({ kind: 'state', tone: 'status', words: copy.workbenchTableLoading })
   })
 
-  it('the yield line shows under the run that holds taxable money only, named for that run', () => {
-    // No pay in either run, so no year's yield is priced: a run holding taxable money gets the line, one holding none does not.
+  it('no stopgap says the tool leaves the yield out: the yearly yield build’s U4 charges it, so the paired table, one run’s table and Maps carry only the state clause and the kinds line (R17)', () => {
+    // No pay in either run and taxable money held in every year: exactly where the old stopgap spoke.
     const noPay = (r: LedgerYearRow) => ({ ...r, payByPerson: [0, 0] })
     const holds = ROWS.map(noPay)
-    const empty = whatIfRows.map((r) => noPay({ ...r, start: { ...r.start, taxable: 0 }, end: { ...r.end, taxable: 0 } }))
-    const v = cashFlowsView(input({ offers, pick: 'paired', plan: ready(holds), other: ready(empty), otherName: 'Work to 63', pairedColumns: ['income-tax', 'end-total'] }))
-    const yields = v.stopgaps.filter((s) => s.includes(copy.workbenchYieldAllYears))
-    expect(yields).toEqual([slots.workbenchPairYield(copy.workbenchRailPlanLabel, copy.workbenchYieldAllYears)])
+    const kinds = (maps: boolean) => [copy.verdictStateUnpricedNote, maps ? copy.mapsKindsMissing : copy.workbenchKindsMissing]
+    const paired = cashFlowsView(input({ offers, pick: 'paired', plan: ready(holds), other: ready(holds), otherName: 'Work to 63', pairedColumns: ['income-tax', 'end-total'] }))
+    expect(paired.stopgaps).toEqual(kinds(false))
+    const one = cashFlowsView(input({ offers, plan: ready(holds) }))
+    expect(one.stopgaps).toEqual(kinds(false))
+    const maps = cashFlowsView(input({ offers, plan: ready(holds), tab: 'maps' }))
+    expect(maps.stopgaps).toEqual(kinds(true))
+    for (const v of [paired, one, maps]) expect(v.stopgaps.join(' '), 'no line says the yield is left out').not.toMatch(/interest and dividends/i)
   })
 })
 

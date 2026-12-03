@@ -2788,10 +2788,14 @@ describe('the yearly yield build’s U3 · validateParams refuses a malformed yi
     })
   const MESSAGE = 'overlay taxableYield rates must be finite and ≥ 0 in both profiles (pool and built)'
 
-  it('a well-formed profile is admitted (the control), and a run carrying one returns the run without it, field for field (nothing charges it until U4)', () => {
+  it('a well-formed profile is admitted (the control), and since U4 it is charged: the run with $400,000 of taxable money moves, the same run with $0 of taxable money does not (R4)', () => {
     expect(validateParams(withYield({ pool: good, built: good }))).toBeNull()
     const { taxableYield: _dropped, ...bare } = withYield({ pool: good, built: good }).overlay!
-    expect(simulate(withYield({ pool: good, built: good }), 3)).toEqual(simulate({ ...withYield({ pool: good, built: good }), overlay: bare }, 3))
+    expect(simulate(withYield({ pool: good, built: good }), 3)).not.toEqual(simulate({ ...withYield({ pool: good, built: good }), overlay: bare }, 3))
+    // $0 of taxable money in every year of every path (no taxable account, no required withdrawals, no deposits): byte
+    // for byte the run without the profile.
+    const noTaxable = (p: SimulationParams): SimulationParams => ({ ...p, overlay: { ...p.overlay!, buckets: { taxable: 0, pretax: 1_000_000, roth: 0 } } })
+    expect(simulate(noTaxable(withYield({ pool: good, built: good })), 3)).toEqual(simulate(noTaxable({ ...withYield({ pool: good, built: good }), overlay: bare }), 3))
   })
 
   it.each([

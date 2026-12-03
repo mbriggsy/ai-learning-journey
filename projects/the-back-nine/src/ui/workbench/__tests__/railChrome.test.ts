@@ -60,7 +60,6 @@ const META: TableMeta = {
   route: 'dated',
   startCalendarYear: 2026,
   people: [person('Sam'), person('Alex')],
-  investmentByPerson: [],
   stateTaxReading: 'agi-derived',
   statePriced: true,
   leftOverState: 'spent',
@@ -475,11 +474,10 @@ describe('the paired form — each figure one field of its own run’s row (R5),
     expect(table.rows[1]!.cells[0]!.plan).not.toBeNull()
   })
 
-  it('the yield stopgap shows under the run whose taxable ledger holds money, named for that run only (c3-adv-hidden-work-4)', () => {
+  it('the paired table carries no yield stopgap: the yearly yield build’s U4 charges the yield in every year (R17)', () => {
     const withTaxable = whatIfRows.map((r) => ({ ...r, end: { ...r.end, taxable: 40_000 } }))
     const table = composePaired({ columns: ['spending'], plan: { rows: planRows, meta: META }, whatIf: { rows: withTaxable, meta: META } })
-    expect(table.yieldLines).toHaveLength(1)
-    expect(table.yieldLines[0]!.startsWith(`${copy.workbenchRailWhatIfLabel}: `)).toBe(true)
+    expect(Object.keys(table).sort()).toEqual(['columns', 'rows'])
   })
 })
 

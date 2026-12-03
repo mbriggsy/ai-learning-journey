@@ -356,3 +356,28 @@ describe('stateIncomeTax — a home sale’s gain (gap 5’s U8, KTD7)', () => {
     expect([STATE_TAX_PROFILES.FL.homeSaleGainExcludableTreatment, STATE_TAX_PROFILES.FL.homeSaleGainNotExcludableTreatment]).toEqual(['none', 'none'])
   })
 })
+
+describe('stateIncomeTax — a brokerage account’s yearly yield (the yearly yield build’s U4, KTD6 step 5; R11)', () => {
+  // Hand-composed: the yield's taxable parts sit in each state's flat base on their own channel, inside the base NC's
+  // deduction reduces; PA taxes interest and dividends at any age (no 59½ gate); FL is the structural 0.
+  it('NC: inside the base the deduction reduces — a yield under the deduction alone is $0; above it, the flat rate on the excess', () => {
+    expect(stateIncomeTax(mk({ taxableYield: ncSdMfj - 1_000 }))).toBe(0)
+    expect(stateIncomeTax(mk({ taxableYield: ncSdMfj + 10_000 }))).toBeCloseTo(10_000 * ncRate, 9)
+    expect(stateIncomeTax(mk({ ongoingTaxable: 100_000, taxableYield: 10_800 })) - stateIncomeTax(mk({ ongoingTaxable: 100_000 }))).toBeCloseTo(10_800 * ncRate, 9)
+  })
+
+  it('PA: the flat rate on the whole yield at ANY age (the 59½ gate covers retirement-plan money only)', () => {
+    for (const minLivingAge of [45, 59, 60, 80]) {
+      expect(stateIncomeTax(mk({ state: 'PA', minLivingAge, taxableYield: 10_800 })), `age ${minLivingAge}`).toBeCloseTo(10_800 * paRate, 9)
+    }
+  })
+
+  it('FL: the structural 0; each state’s treatment of the yield (an absent channel’s bits are the identity check’s, every key with no yield)', () => {
+    expect(stateIncomeTax(mk({ state: 'FL', taxableYield: 10_800 }))).toBe(0)
+    expect([STATE_TAX_PROFILES.NC.taxableYieldTreatment, STATE_TAX_PROFILES.PA.taxableYieldTreatment, STATE_TAX_PROFILES.FL.taxableYieldTreatment]).toEqual([
+      'taxed-ordinary',
+      'taxed-ordinary',
+      'none',
+    ])
+  })
+})

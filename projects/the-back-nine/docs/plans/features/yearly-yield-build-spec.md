@@ -646,6 +646,12 @@ The three readers (`wf_d75d262e-dc9`) were checked against the code by `wf_f11b6
 - **Approach.** `ultramode-code-review` over U2 to U7's commits, with at least one adversary on the gross-up's new branches and one on the saved form's round trip; fixes in their own commit; then `/distill`.
 - **Test expectation.** None of its own: each fix carries the test that proves it.
 - **Verification.** Every finding is fixed with its test or filed with its reason, and the distilled lessons are written.
+- **As built (b9-9, 2026-12-03; `88579af4` the fixes, `fb76971e` the distill).**
+  - The review (`wf_c8fd594f-a5a`, opus at xhigh): 14 lenses over `dea53b6a..543bd645`, whole files, with an adversary panel of six angles, the gross-up's new branches and the saved form's round trip among them. 19 findings, 1 to 3 refuters each: 11 confirmed, 8 real but immaterial, 0 rejected. The engine's yield path and the saved form's round trip traced clean.
+  - Fixed: Health Care's conversion tile chose "past the line" from the plan's first year alone (rosy: a first year past the line for another reason beside later conversions under it read "no discount left to lose"); the block left out the Medicare surcharge its own conversions raise two years on (rosy); the second run's seed and its provisional-tier run; the estimate line's focus after Save; a kind change's leftover refusals; the clamped working year's NC/PA yield channel and §86 tax-free interest pinned to hand figures; the docs' direction walks at the cliff and the IRMAA steps. Two fix rounds, each reviewed, and a harm-class gate (`wf_070083d3-45a`, `wf_0377633d-9c8`, `wf_01bbd14a-269`): round 1's early return read the first year's rate in a case its widened trigger newly reached, and "no discount left to lose" first keyed on the median, then on a rounded share; it now needs every future.
+  - Filed (296 → 299 open): the block's fail-closed at the 100%-FPL floor, the two-person poverty line against a survivor's marketplace years, a figure over $1 trillion passing every drawer, the drawer's small leftovers, the untested arms; bullets for the enhanced regime's left-out surcharge and the anchor-year reach of the aged-plant basis lean.
+  - Distilled: the 25 owed lessons and the review's two, as insights 199 to 202 and extensions of 17 others.
+  - The words, each flagged for Briggsy and quoted in `88579af4`'s message, show on no shipped seed; the build's two calls for him (R22's per-account mix, the Winner card's estimate line) are on TODO's words-owed list, each with its recommendation.
 
 ---
 

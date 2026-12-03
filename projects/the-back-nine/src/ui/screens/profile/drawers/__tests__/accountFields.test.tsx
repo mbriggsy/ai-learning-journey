@@ -624,6 +624,34 @@ describe('the 1099 form in the account drawer (the yearly yield build’s U5)', 
     expect(within(dialog).getByLabelText(label('treasuryInterest')).getAttribute('aria-describedby') ?? '').toContain(alerts[1]!.id)
   })
 
+  it('U8’s review: a refused form, then the kind changed to one that takes no form: no stale refusal at the top, Save goes through with no form; changed back, the boxes still carry what was refused', async () => {
+    const { treasuryInterest: _blank, ...rest } = AE4
+    const { dialog, model } = newAccount(rest)
+    const before = model.getSnapshot().draft
+    save(dialog)
+    expect(model.getSnapshot().draft).toBe(before)
+    expect(within(dialog).getByLabelText(label('treasuryInterest'))).toHaveAttribute('aria-invalid', 'true')
+    const user = userEvent.setup()
+    await user.click(within(dialog).getByRole('combobox', { name: copy.profileKindLabel }))
+    await user.click(await screen.findByRole('option', { name: copy.kindRothIra }))
+    // The form is gone with the kind, and so is every word about it: nothing listed at the drawer's top, no alert at all.
+    expect(within(dialog).queryByLabelText(label('treasuryInterest'))).toBeNull()
+    expect(dialog.querySelector('[data-profile-drawer-errors]')).toBeNull()
+    expect(within(dialog).queryByRole('alert')).toBeNull()
+    // Back to brokerage: the box still holds the blank Save refused, and still says so under it.
+    await user.click(within(dialog).getByRole('combobox', { name: copy.profileKindLabel }))
+    await user.click(await screen.findByRole('option', { name: copy.kindBrokerage }))
+    expect(within(dialog).getByLabelText(label('treasuryInterest'))).toHaveAttribute('aria-invalid', 'true')
+    expect(dialog.querySelector('[data-profile-drawer-errors]')).toBeNull()
+    // A Roth IRA saves with no form (the kind's keep-and-drop rule), the refusal never standing in the way.
+    await user.click(within(dialog).getByRole('combobox', { name: copy.profileKindLabel }))
+    await user.click(await screen.findByRole('option', { name: copy.kindRothIra }))
+    save(dialog)
+    const saved = model.getSnapshot().draft.enteredAccounts.at(-1)!
+    expect(saved.kind).toBe('roth-ira')
+    expect(saved).not.toHaveProperty('yieldForm')
+  })
+
   it('M44 and M13: box 1b carries a standing hint, and the December balance box says where it comes from and what it is for', () => {
     const { dialog } = newAccount({})
     const hint = within(dialog).getByText(plain(copy.yieldFormQualifiedHelp))

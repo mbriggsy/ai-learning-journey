@@ -885,11 +885,33 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // The U6 card's M3 and M1: the past-the-line discount fact, and the conversion tile's tax-alone and block arms.
     shadowRateOverLine: slots.shadowRateOverLine('90,900', '84,600', '6,300'),
     shadowRateTaxOnly: slots.shadowRateTaxOnly(12),
-    shadowRateBlock: slots.shadowRateBlock('20,000', 2026, '13,300', '3,000', '10,300'),
+    // Each block arm with and without the Medicare surcharge its conversions raise (the yield build's U8 review).
+    shadowRateBlock: [
+      slots.shadowRateBlock('20,000', 2026, '13,300', '3,000', '10,300'),
+      slots.shadowRateBlock('20,000', 2026, '15,700', '3,000', '10,300', { amountFormatted: '2,400', billedSpan: 'in 2028' }),
+    ].join(' '),
     // The U6 re-walk (b9-7): the block over every marketplace year the plan converts in, both arms.
-    shadowRateBlockYears: slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', '54,900', '11,200', '43,700', 2026, '13,300'),
-    shadowRateBlockYearsSome: slots.shadowRateBlockYearsSome('80,000', 'from 2026 to 2029', '2027 to 2029', false, '45,900', '12,000', '33,900'),
+    shadowRateBlockYears: [
+      slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', '54,900', '11,200', '43,700', 2026, '13,300'),
+      slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', '58,600', '12,000', '44,200', 2026, '13,300', { amountFormatted: '2,400', billedSpan: 'from 2028 to 2031' }),
+    ].join(' '),
+    shadowRateBlockYearsSome: [
+      slots.shadowRateBlockYearsSome('80,000', 'from 2026 to 2029', '2027 to 2029', false, '45,900', '12,000', '33,900'),
+      slots.shadowRateBlockYearsSome('80,000', 'from 2026 to 2029', '2026 to 2028', false, '47,800', '12,000', '33,400', { amountFormatted: '2,400', billedSpan: 'from 2028 to 2031' }),
+    ].join(' '),
+    // The U8 review: the block where none of the conversions takes its year past the line, one year and many, with a part
+    // left out at $0 and with the surcharge; its round 2: the years past the line even without their conversions, one year
+    // and many, with and without the surcharge.
+    shadowRateBlockNone: [
+      slots.shadowRateBlockNone('15,000', 'in 2027', false, '4,200', '2,400', '1,800'),
+      slots.shadowRateBlockNone('60,000', 'from 2026 to 2029', true, '15,000', '9,600', '5,400'),
+      slots.shadowRateBlockNone('45,000', 'from 2027 to 2029', true, '11,400', '9,900', null, { amountFormatted: '1,500', billedSpan: 'in 2029' }),
+      slots.shadowRateBlockNone('45,000', 'from 2027 to 2029', true, '9,900', '9,900', null, undefined, true),
+      slots.shadowRateBlockNone('15,000', 'in 2027', false, '4,800', '3,300', null, { amountFormatted: '1,500', billedSpan: 'in 2029' }, true),
+    ].join(' '),
     healthConversionCrossOdds: slots.healthConversionCrossOdds(true),
+    // The round-2 review: the no-crossing block's odds line, pointing the other way, both arms.
+    healthConversionNoneOdds: `${slots.healthConversionNoneOdds(true)} ${slots.healthConversionNoneOdds(false)}`,
     irmaaStepNowBase: slots.irmaaStepNowBase('4,900'),
     irmaaStepNowSurcharged: slots.irmaaStepNowSurcharged('7,300', '2,400'),
     // Sampled on the EACH-OF-YOU arm (2026-09-14): two figures, both under "about ~$" — the two-of-you

@@ -308,6 +308,13 @@ function sheetCliff(enhancedSubsidies: boolean | undefined) {
  * another engine surface, the four-year sums land within 0.5 % (`healthSheetSeedGate.test.ts`). The window is the years the
  * conversions are MADE: a later year's knock-on (the smaller IRA's lower draws in Sam's solo marketplace years, about
  * $1,000 a year back) is left out, the cautious side, and `healthgap`'s decades of marketplace cover never enter the sum.
+ *
+ * THE MEDICARE SURCHARGE THEY RAISE (the yield build's U8 review): Medicare bills its income surcharge on the income of
+ * `magiLookbackYears` before, so a conversion at 63 or 64 can raise a bill at 65, a cost the run charges. The block adds each
+ * year's rise in the surcharge over the conversion years and that many years after the last (a year that falls is left
+ * out, the cautious side), named with the years it is billed.
+ * Where it rounds to $0 (every shipped seed: their incomes sit far under the first surcharge line) the words are the ones
+ * before it. The base premium never moves with income, so it never enters.
  */
 export type ConversionCounter =
   /** No second run was asked for: the host found none owed ({@link conversionCounterRequest} null), or a caller composes
@@ -326,16 +333,21 @@ function marketplaceConversionYears(readout: HealthReadout): readonly HealthRead
 
 /** The sim-years whose conversions the second run takes out, or null where none is owed: every marketplace year the plan
  *  converts in, wherever ANY of them sits past a live cliff on the middle path with its conversion (there a conversion may
- *  be what takes the year past, and the per-dollar tile cannot say). The U6 re-walk and its review (b9-7): keyed first on
- *  the anchor alone, the run was never asked where the plan's conversions start a year later (the tile read 22¢ on
- *  `health` converting from 2027 while they cost about $46,100), and it priced the anchor alone where later years crossed
- *  too. Where every year stays under the line the marginal tile holds (the drag is right inside the room). */
+ *  be what takes the year past, and the per-dollar tile cannot say), or the anchor year does. The U6 re-walk and its review
+ *  (b9-7): keyed first on the anchor alone, the run was never asked where the plan's conversions start a year later (the
+ *  tile read 22¢ on `health` converting from 2027 while they cost about $46,100), and it priced the anchor alone where later
+ *  years crossed too. The yield build's U8 review: an anchor past the line on its own (a one-time income in the first year)
+ *  read "no discount left to lose" while the plan's later conversions under the line each lost about 10¢ a dollar, so an
+ *  anchor past the line owes the run too. Where the anchor and every conversion year stay under the line the marginal tile
+ *  holds (the drag is right inside the room). */
 export function conversionCounterYears(readout: HealthReadout | undefined, enhancedSubsidies: boolean | undefined): readonly number[] | null {
   if (readout === undefined) return null
   const { cliff } = sheetCliff(enhancedSubsidies)
   if (cliff === null) return null
   const years = marketplaceConversionYears(readout)
-  if (!years.some((y) => y.acaMagiP50 > cliff)) return null
+  if (years.length === 0) return null
+  const anchor = acaAnchor(readout)
+  if (!(anchor !== null && anchor.acaMagiP50 > cliff) && !years.some((y) => y.acaMagiP50 > cliff)) return null
   return years.map((y) => y.yearsFromNow - 1)
 }
 
@@ -346,9 +358,13 @@ export function conversionCounterYears(readout: HealthReadout | undefined, enhan
 export function conversionCounterRequest(
   draft: Parameters<typeof buildSpineParams>[0],
   readout: HealthReadout | undefined,
+  /** The seed the committed answer's run was made on (its `result.seed`, as `whatIfRun.ts` reads it), never the draft's: a
+   *  first answer's draft is captured before its seed is minted (`memoryModel`'s `builtFrom`), so it carries none (the U8
+   *  review: Health Care read "couldn't be worked out" until the final answer landed). */
+  seed: number,
 ): { readonly params: SimulationParams; readonly seed: number; readonly options: { readonly healthReadout: true } } | null {
   const years = conversionCounterYears(readout, draft.enhancedSubsidies)
-  if (years === null || years.length === 0 || draft.seed === undefined) return null
+  if (years === null || years.length === 0) return null
   const params = buildSpineParams(draft)
   const overlay = params?.overlay
   const conversions = overlay?.conversions
@@ -356,7 +372,7 @@ export function conversionCounterRequest(
   const out = new Set(years)
   return {
     params: { ...params, overlay: { ...overlay, conversions: conversions.map((c, i) => (out.has(i) ? 0 : c)) } },
-    seed: draft.seed,
+    seed,
     options: { healthReadout: true },
   }
 }
@@ -384,18 +400,28 @@ function yearSpanWords(years: readonly number[]): string {
 
 /** The conversion tile where the second run is owed ({@link conversionCounterYears}): the block where the household's own
  *  conversions are what take their years past the line — one year's in the one-year words, the years' sum where the plan
- *  converts in more than one marketplace year — and the per-dollar reading (`perDollar`: the tax alone past the line, the
- *  marginal tile under it) where none of them does. Words in place of a figure while the second run works or where it could
- *  not, never the per-dollar figure (fail closed). The tax and the discount are each rounded to the readout's grain once
- *  (summed over the years first), and the printed total is their sum, so the printed parts always add to it. Where a year
- *  that crosses does so in fewer than 9.5 of 10 futures, a second line says the figure is the middle future's and points
- *  to the chart's counts (the re-walk's fix seats: after 2026 `health`'s years cross in 5 to 6 of 10). */
+ *  converts in more than one marketplace year — and, where none of them does, the measured sum in the no-crossing words.
+ *  Never the anchor's per-dollar figure: it prices the anchor year's own next dollar, and the plan's conversion years sit
+ *  at other incomes (the U8 review: an anchor past the line on its own read "no discount left to lose" over later
+ *  conversions under it; its round 2: an anchor under the line read its 12¢ over later years past the line both ways,
+ *  which the run measured at 22¢). Where every one of those years is past the line without its conversion in 10 of 10
+ *  futures of the run without them (its own count, rounded at 9.5 of 10; never the middle future alone, the round-3 harm
+ *  gate) and no discount is measured, the no-crossing words say so (no discount left to lose) and name the tax alone.
+ *  Words in place of a figure while the second run works or where it could not, never the per-dollar figure (fail
+ *  closed). The tax, the discount and the Medicare surcharge are each rounded to the readout's grain once (summed over the
+ *  years first), and the printed total is their sum, so the printed parts always add to it. Where a year that crosses does
+ *  so in fewer than 9.5 of 10 futures, a second line says the figure is the middle future's and points to the chart's
+ *  counts (the re-walk's fix seats: after 2026 `health`'s years cross in 5 to 6 of 10); where none crosses, the same line
+ *  points the other way wherever any of those years is past the line in 1 to 9 of 10 futures, with its conversion or
+ *  without it, whatever the middle future reads (the round-2 review keyed it on years under the line without their
+ *  conversion; the round-3 harm gate widened it to a year past the line both ways in the middle future but not in every
+ *  future). */
 function conversionBlockFact(
+  withRows: readonly HealthReadoutYear[],
   years: readonly HealthReadoutYear[],
   counter: ConversionCounter,
   cliff: number,
   calendarYearOf: (y: HealthReadoutYear) => number,
-  perDollar: HealthFact,
 ): HealthFact {
   const eyebrow = copy.healthFactConversion
   const calendar = years.map(calendarYearOf)
@@ -408,7 +434,18 @@ function conversionBlockFact(
   const unworked: HealthFact = { id: 'conversion', eyebrow, lines: [many ? slots.healthConversionUnworkedYears(span) : slots.healthConversionUnworked(first)] }
   if (counter.kind !== 'ready' || counter.readout === undefined) return unworked
   const withoutRows = counter.readout.byYear
-  const parts: { readonly year: number; readonly converted: number; readonly tax: number; readonly discount: number; readonly crosses: boolean; readonly share: number }[] = []
+  const parts: {
+    readonly year: number
+    readonly converted: number
+    readonly tax: number
+    readonly discount: number
+    readonly crosses: boolean
+    readonly pastWithout: boolean
+    /** The share of futures past the line with the conversion (the committed run's count). */
+    readonly share: number
+    /** The same share in the run without the conversions (the counter run's own count). */
+    readonly shareWithout: number
+  }[] = []
   for (const [i, y] of years.entries()) {
     const without = withoutRows.find((w) => w.yearsFromNow === y.yearsFromNow)
     if (without === undefined) return unworked
@@ -417,10 +454,77 @@ function conversionBlockFact(
     const discount = y.acaNetPremiumP50 - without.acaNetPremiumP50
     // Fail closed: a run that took nothing out, or a year whose conversion lowers its tax or its premium, prices nothing.
     if (!(converted > 0) || tax < 0 || discount < 0) return unworked
-    parts.push({ year: calendar[i]!, converted, tax, discount, crosses: y.acaMagiP50 > cliff && without.acaMagiP50 <= cliff, share: y.overCliffFraction })
+    parts.push({
+      year: calendar[i]!,
+      converted,
+      tax,
+      discount,
+      crosses: y.acaMagiP50 > cliff && without.acaMagiP50 <= cliff,
+      pastWithout: without.acaMagiP50 > cliff,
+      share: y.overCliffFraction,
+      shareWithout: without.overCliffFraction,
+    })
   }
+  // The Medicare income surcharge the conversions raise, billed on the income of `magiLookbackYears` before (the engine's
+  // own look-back, never re-typed): each year's rise over the conversion years and that many after the last.
+  const lookback = irmaa.value.magiLookbackYears
+  const billFrom = years[0]!.yearsFromNow
+  const billThrough = years[years.length - 1]!.yearsFromNow + lookback
+  let surchargeSum = 0
+  const billed: number[] = []
+  for (const w of withRows) {
+    if (w.yearsFromNow < billFrom || w.yearsFromNow > billThrough) continue
+    const without = withoutRows.find((r) => r.yearsFromNow === w.yearsFromNow)
+    if (without === undefined) return unworked
+    const more = w.irmaaSurchargeP50 - without.irmaaSurchargeP50
+    // Only the years that rise: a year that falls is a knock-on saving, left out on the cautious side like the others, so
+    // the years named carry the amount named (the round-2 review: +$2,400 in 2028 netted against −$2,300 in 2029 read
+    // "~$100 … billed in 2028").
+    surchargeSum += Math.max(0, more)
+    if (Math.round(more) > 0) billed.push(calendarYearOf(w))
+  }
+  // Counted only where it rounds above $0.
+  const surcharge = roundDollar(surchargeSum) > 0 && billed.length > 0 ? roundDollar(surchargeSum) : 0
+  const surchargeWords = surcharge > 0 ? { amountFormatted: formatDollar(surcharge), billedSpan: yearSpanWords(billed) } : undefined
+  const sum = (k: 'converted' | 'tax' | 'discount') => parts.reduce((s, p) => s + p[k], 0)
   const crossing = parts.filter((p) => p.crosses)
-  if (crossing.length === 0) return perDollar
+  if (crossing.length === 0) {
+    const tax = roundDollar(sum('tax'))
+    const discount = roundDollar(sum('discount'))
+    const total = tax + discount + surcharge
+    // Nothing priced at the readout's grain (a conversion too small to round to $100 of cost): fail closed.
+    if (!(total > 0)) return unworked
+    const converted = formatDollar(sum('converted'))
+    const cost = formatDollar(total)
+    // Shares in tenths, the 9.5-of-10 rule the crossing arm's odds line uses: 10 is every future, 1 to 9 a split.
+    const tenths = (share: number) => Math.round(share * 10)
+    // "No discount left to lose" only where the run measures none lost (a measured loss is named, never said away) AND
+    // every one of those years is past the line without its conversion in 10 of 10 futures, never on the middle future
+    // alone (the round-3 harm gate: past it in the middle future without the conversions but in only 5 to 9 of 10, the
+    // rest of the futures lose that year's whole discount to its conversion, and the words said none was left to lose).
+    // EVERY future, never the 9.5-of-10 rounding the odds lines use: the words state a certainty, and the U8 gate's last
+    // pass measured `health` with a $2.1M brokerage at 0.98 of futures past the line without 2029's conversion, so in about
+    // 2 of 100 futures that conversion takes the year past the line and costs its whole discount (council 2026-07-18 Q3:
+    // 0.95 never reads as every future). Short of every future the plain no-crossing words carry the middle future's sum.
+    const pastAnyway = discount === 0 && parts.every((p) => p.pastWithout && p.shareWithout >= 1)
+    // The middle future's sum says nothing of the futures on the other side of the line from it: where any of those years
+    // sits past the line in 1 to 9 of 10 futures with its conversion, or in 1 to 9 of 10 without it, a second line says the
+    // figure is the middle future's and points to the chart's counts, whatever the middle future reads (the round-3 harm
+    // gate: keyed on years under the line without their conversion alone, a year past it in the middle future both ways
+    // but in only 5 of 10 without its conversion read the tax alone with no such line, while in the other futures its
+    // conversion took it past the line and cost the whole discount).
+    const split = (share: number) => tenths(share) >= 1 && tenths(share) <= 9
+    const noneOdds = parts.some((p) => split(p.share) || split(p.shareWithout)) ? [slots.healthConversionNoneOdds(many)] : []
+    return {
+      id: 'conversion',
+      eyebrow,
+      figure: slots.healthFigBlock(cost, converted),
+      lines: [
+        slots.shadowRateBlockNone(converted, span, many, cost, tax > 0 ? formatDollar(tax) : null, discount > 0 ? formatDollar(discount) : null, surchargeWords, pastAnyway),
+        ...noneOdds,
+      ],
+    }
+  }
   const odds = crossing.some((p) => Math.round(p.share * 10) < 10) ? [slots.healthConversionCrossOdds(many)] : []
   const a = parts[0]!
   // The tax and the discount each rounded once, the total their sum (so the words' parts add to the figure).
@@ -428,26 +532,35 @@ function conversionBlockFact(
   const firstDiscount = roundDollar(a.discount)
   const firstCost = formatDollar(firstTax + firstDiscount)
   if (!many) {
+    const cost = formatDollar(firstTax + firstDiscount + surcharge)
     return {
       id: 'conversion',
       eyebrow,
-      figure: slots.healthFigBlock(firstCost, formatDollar(a.converted)),
-      lines: [slots.shadowRateBlock(formatDollar(a.converted), first, firstCost, formatDollar(firstTax), formatDollar(firstDiscount)), ...odds],
+      figure: slots.healthFigBlock(cost, formatDollar(a.converted)),
+      lines: [slots.shadowRateBlock(formatDollar(a.converted), first, cost, formatDollar(firstTax), formatDollar(firstDiscount), surchargeWords), ...odds],
     }
   }
-  const sum = (k: 'converted' | 'tax' | 'discount') => parts.reduce((s, p) => s + p[k], 0)
   const tax = roundDollar(sum('tax'))
   const discount = roundDollar(sum('discount'))
   const converted = formatDollar(sum('converted'))
-  const cost = formatDollar(tax + discount)
+  const cost = formatDollar(tax + discount + surcharge)
   return {
     id: 'conversion',
     eyebrow,
     figure: slots.healthFigBlock(cost, converted),
     lines: [
       crossing.length === parts.length
-        ? slots.shadowRateBlockYears(converted, span, cost, formatDollar(tax), formatDollar(discount), first, firstCost)
-        : slots.shadowRateBlockYearsSome(converted, span, yearsInWords(crossing.map((p) => p.year)), crossing.length === 1, cost, formatDollar(tax), formatDollar(discount)),
+        ? slots.shadowRateBlockYears(converted, span, cost, formatDollar(tax), formatDollar(discount), first, firstCost, surchargeWords)
+        : slots.shadowRateBlockYearsSome(
+            converted,
+            span,
+            yearsInWords(crossing.map((p) => p.year)),
+            crossing.length === 1,
+            cost,
+            formatDollar(tax),
+            formatDollar(discount),
+            surchargeWords,
+          ),
       ...odds,
     ],
   }
@@ -629,15 +742,17 @@ export function composeHealthSheet(
     }
 
     // The per-dollar reading: past the line the next converted dollar costs the tax alone (no discount left to lose); under
-    // it, the tax plus the discount the dollar burns (the drag is right inside the room). Where the plan's own conversions
-    // sit past the line in some marketplace year, the block from the second run replaces it wherever one of them is what
-    // takes its year past ({@link conversionBlockFact}).
+    // it, the tax plus the discount the dollar burns (the drag is right inside the room). Where the plan converts in a
+    // marketplace year past the line, or the anchor is past it, the second run's block replaces it, its measured sum in
+    // every arm ({@link conversionBlockFact}): the anchor's per-dollar figure is the anchor year's own, never a price on the
+    // plan's other years (the U8 review's round 2: an anchor under the line read its 12¢ over later years the run measured
+    // at 22¢).
     const perDollar: HealthFact = past
       ? { id: 'conversion', eyebrow: copy.healthFactConversion, figure: slots.healthFigCents(cents), lines: [slots.shadowRateTaxOnly(cents)] }
       : { id: 'conversion', eyebrow: copy.healthFactConversion, figure: slots.healthFigCents(cents), lines: [slots.shadowRateLine(cents)] }
     facts.push(
       cliff !== null && conversionCounterYears(readout, draft.enhancedSubsidies) !== null
-        ? conversionBlockFact(marketplaceConversionYears(readout), counter, cliff, (y) => draft.startCalendarYear + y.yearsFromNow - 1, perDollar)
+        ? conversionBlockFact(readout.byYear, marketplaceConversionYears(readout), counter, cliff, (y) => draft.startCalendarYear + y.yearsFromNow - 1)
         : perDollar,
     )
   }

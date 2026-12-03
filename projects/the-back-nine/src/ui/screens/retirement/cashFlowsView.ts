@@ -125,7 +125,7 @@ export interface CashFlowsView {
   readonly updating: string | null
   /** Above the table: which future, whose lifespans, when work stops, whose age is which. */
   readonly lines: readonly string[]
-  /** Under the table: the stopgaps (the yield line by run, the state clause, the missing kinds). */
+  /** Under the table: the stopgaps (the state clause, the missing kinds). */
   readonly stopgaps: readonly string[]
   /** Each year's sentences (R13's flags, the survivor, the steady-from line), "2031: …". */
   readonly yearNotes: readonly string[]

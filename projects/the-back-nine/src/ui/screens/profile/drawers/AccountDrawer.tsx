@@ -181,8 +181,14 @@ export function AccountDrawer({
   // A refusal on a field this facet doesn't draw, named with the field's label at the top (never pointing at nothing).
   const kind = form.kind
   const yieldShown = takesYieldForm(kind) && YIELD_FORM_FIELDS.some(shows)
+  const isYieldField = (k: AccountField) => (YIELD_FORM_FIELDS as readonly AccountField[]).includes(k)
+  // A 1099 box's refusal under a kind that takes no form is moot, never listed (U8's review): Save reads no form for that
+  // kind (`buildAccountEdit`, the one keep-and-drop rule), so a kind changed away from brokerage after a refused Save
+  // leaves no stale refusal at the top. The refusal itself is kept: changed back, the boxes still hold what was refused.
   const hidden = (Object.keys(check.fields) as AccountField[]).filter(
-    (k) => !shows(k) || (k === 'deposit' || k === 'match' || k === 'hsaEmployer' ? !ownerWorking : false) || ((YIELD_FORM_FIELDS as readonly AccountField[]).includes(k) && !yieldShown),
+    (k) =>
+      !(isYieldField(k) && !takesYieldForm(kind)) &&
+      (!shows(k) || (k === 'deposit' || k === 'match' || k === 'hsaEmployer' ? !ownerWorking : false) || (isYieldField(k) && !yieldShown)),
   )
   const labels = fieldLabels(form.yieldForm.taxYear)
   const errors = [...hidden.map((k) => slots.profileRefusedHidden(labels[k], check.fields[k]!)), ...check.elsewhere]

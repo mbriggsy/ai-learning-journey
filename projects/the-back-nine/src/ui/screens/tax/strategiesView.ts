@@ -281,7 +281,7 @@ export function rankedList(payload: SolveRecommendation, healthcarePriced: boole
     payload.namedDriver === 'sampling-noise-near-tie' &&
     payload.grade.memberMargins.some((m) => !m.beyondBand)
   const nearTieWords = payload.gradeStatistic === 'survival' ? copy.taxStratRowNearTieOdds : copy.taxStratRowNearTie
-  // The baseline's twin (the docstring above): only a baseline with no conversion on a searched order has one.
+  // The baseline's twin (the docstring above): the solve's own test (`planToday.ts`), bound to this list's baseline.
   const isBaselinePlan = (id: string): boolean => isPlanTodayId(id, baseline)
   const runnerUpIsBaseline = payload.runnerUp !== undefined && isBaselinePlan(payload.runnerUp.id)
   const runnerUp = payload.runnerUp !== undefined && !runnerUpIsBaseline && payload.runnerUp.id !== payload.winner.id ? payload.runnerUp : undefined

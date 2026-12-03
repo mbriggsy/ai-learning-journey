@@ -1233,8 +1233,22 @@ describe('the conversion tile past the line (M1)', () => {
     })
   })
 
-  it('past the line without its conversion too, or with no conversion that year: the tax alone, never "plus the discount lost"', () => {
-    expect(tile(past(), { kind: 'ready', readout: without({ acaMagiP50: 85_000 }) })).toEqual(taxOnly)
+  it('past the line without its conversion too: the measured tax, in words that say no discount is left to lose; with no conversion that year, the tax alone; never "plus the discount lost"', () => {
+    // The run measures 5,400 − 2,400 = 3,000 of tax and no discount (the full price both ways): the block, never a ¢ figure
+    // (the U8 review's round 2: the per-dollar figure is the anchor's next dollar, never a price on what the run measured).
+    // Past the line without the conversion in every future too (10 of 10): round 2's fixture left the run's count at 0
+    // beside a middle future past the line, which only its middle-future rule could read as past anyway; the past-anyway
+    // words now need the run's own count at 10 of 10 (the round-3 harm gate).
+    const v = tile(past(), { kind: 'ready', readout: without({ acaMagiP50: 85_000, acaNetPremiumP50: 20_000, overCliffFraction: 1 }) })
+    expect(v).toEqual({
+      id: 'conversion',
+      eyebrow: copy.healthFactConversion,
+      figure: slots.healthFigBlock('3,000', '20,000'),
+      lines: [slots.shadowRateBlockNone('20,000', 'in 2026', false, '3,000', '3,000', null, undefined, true)],
+    })
+    expect(v?.lines).toEqual([
+      `${INTRO} Your plan converts ~$20,000 in 2026, and in the middle future, that year is past the line even without its conversion, so there’s no discount left to lose. So that conversion could cost about ~$3,000 in 2026: about ~$3,000 more income tax.`,
+    ])
     expect(tile(past({ conversionP50: 0 }), { kind: 'none' })).toEqual(taxOnly)
   })
 
@@ -1342,8 +1356,282 @@ describe('the conversion tile past the line (M1)', () => {
     expect(tile(lateStart, { kind: 'working' })).toEqual(fact(slots.healthConversionWorkingYears('from 2027 to 2029')))
   })
 
-  it('no conversion takes its year past the line: the per-dollar reading holds (the tax alone where the anchor is past)', () => {
-    expect(tile(fourWith(), { kind: 'ready', readout: fourWithout(() => ({ acaMagiP50: 86_000, acaNetPremiumP50: 20_000 })) })).toEqual(taxOnly)
+  it('every year past the line even without its conversion: the measured tax in the past-anyway words, never the per-dollar figure; a measured discount is named, never said away', () => {
+    // The full price both ways in each year (no discount to lose): 3,000 of tax a year, 12,000 on 80,000. Past the line in
+    // every future without the conversions too (round 2's fixture left the run's count at 0 beside a middle future past
+    // the line; the past-anyway words now need it at 10 of 10, the round-3 harm gate).
+    const fullPrice = fourWithout((t) => ({ acaMagiP50: 86_000, acaNetPremiumP50: 20_000 + 500 * t, overCliffFraction: 1 }))
+    expect(tile(fourWith(), { kind: 'ready', readout: fullPrice })).toEqual(
+      block('12,000', '80,000', slots.shadowRateBlockNone('80,000', 'from 2026 to 2029', true, '12,000', '12,000', null, undefined, true)),
+    )
+    // Each year past the line both ways in every future, but the run measures a premium difference (0 + 500 + 1,000 +
+    // 1,500): the discount part named, and never "no discount left to lose" beside it (the count at 10 of 10, so only the
+    // measured discount keeps the past-anyway words off).
+    const v = tile(fourWith(), { kind: 'ready', readout: fourWithout(() => ({ acaMagiP50: 86_000, acaNetPremiumP50: 20_000, overCliffFraction: 1 })) })
+    expect(v).toEqual(block('15,000', '80,000', slots.shadowRateBlockNone('80,000', 'from 2026 to 2029', true, '15,000', '12,000', '3,000')))
+    expect(v?.lines.join(' ')).not.toMatch(/no discount left to lose/)
+  })
+
+  // THE U8 REVIEW (the yearly yield build's whole-file review): an anchor past the line ON ITS OWN, the plan's later
+  // conversions under it, read "no discount left to lose" at the anchor's drag-free 12¢ while each of those years lost
+  // about 10¢ a dollar; and the block left out the Medicare income surcharge its own conversions raise two years on.
+  /** 2026 past the line either way (a one-time income: $130,000 of ACA income with, $112,000 without), converting `first`
+   *  ($15,000, or none); 2027 to 2029 converting $15,000 each UNDER the line ($80,000 with, $62,000 without). Each year's
+   *  conversion adds $2,400 of tax; under the line it loses $1,800 of discount (11,500 − 9,700), past it none. */
+  const spikeWith = (first = 15_000, over: (t: number) => Partial<HealthReadoutYear> = () => ({})): HealthReadout => ({
+    byYear: [0, 1, 2, 3].map((t) =>
+      year({
+        yearsFromNow: t + 1,
+        acaPricedFraction: 1,
+        ...(t === 0
+          ? { acaMagiP50: 130_000, irmaaMagiP50: 125_000, acaNetPremiumP50: 20_000, overCliffFraction: 1, taxPaidP50: 20_000, conversionP50: first }
+          : { acaMagiP50: 80_000, irmaaMagiP50: 75_000, acaNetPremiumP50: 11_500, overCliffFraction: 0, taxPaidP50: 7_000, conversionP50: 15_000 }),
+        ...over(t),
+      }),
+    ),
+  })
+  /** The same four years with the conversions taken out (2026's row is unread where 2026 converts nothing). */
+  const spikeWithout = (): HealthReadout => ({
+    byYear: [0, 1, 2, 3].map((t) =>
+      year({
+        yearsFromNow: t + 1,
+        acaPricedFraction: 1,
+        ...(t === 0
+          ? { acaMagiP50: 112_000, irmaaMagiP50: 107_000, acaNetPremiumP50: 20_000, overCliffFraction: 1, taxPaidP50: 17_600 }
+          : { acaMagiP50: 62_000, irmaaMagiP50: 57_000, acaNetPremiumP50: 9_700, overCliffFraction: 0, taxPaidP50: 4_600 }),
+      }),
+    ),
+  })
+  /** `r` carried on to row `through` (the later rows off the marketplace, converting nothing), with each listed row's
+   *  Medicare income surcharge set (row → dollars a year). */
+  const billedOn = (r: HealthReadout, bills: Readonly<Record<number, number>>, through: number): HealthReadout => ({
+    byYear: Array.from({ length: through }, (_, i) => {
+      const row = r.byYear.find((y) => y.yearsFromNow === i + 1) ?? year({ yearsFromNow: i + 1 })
+      return { ...row, irmaaSurchargeP50: bills[i + 1] ?? row.irmaaSurchargeP50 }
+    }),
+  })
+  const INTRO = 'Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount.'
+
+  it('the anchor past the line either way, the later conversions under it: the measured sum in the no-crossing words, never the tax-alone tile', () => {
+    // Tax 2,400 × 4 = 9,600; discount 0 + 1,800 × 3 = 5,400; 15,000 on 60,000.
+    const v = tile(spikeWith(), { kind: 'ready', readout: spikeWithout() })
+    expect(v).toEqual(block('15,000', '60,000', slots.shadowRateBlockNone('60,000', 'from 2026 to 2029', true, '15,000', '9,600', '5,400')))
+    // The words as a reader meets them (a slot-built expectation cannot catch a reworded slot).
+    expect(v?.lines).toEqual([
+      `${INTRO} Your plan converts ~$60,000 from 2026 to 2029, and year by year, in the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$15,000 from 2026 to 2029: about ~$9,600 more income tax and about ~$5,400 of lost discount.`,
+    ])
+    expect(v?.lines.join(' ')).not.toMatch(/no discount left to lose|is what takes|are what take/)
+  })
+
+  it('the anchor past the line with no conversion, the conversions from 2027 under it: the run is owed now, and the block prices them', () => {
+    const late = spikeWith(0)
+    // 2027 to 2029: tax 7,200; discount 5,400; 12,600 on 45,000.
+    expect(tile(late, { kind: 'ready', readout: spikeWithout() })).toEqual(
+      block('12,600', '45,000', slots.shadowRateBlockNone('45,000', 'from 2027 to 2029', true, '12,600', '7,200', '5,400')),
+    )
+    // Owed, so never the per-dollar figure while it works or where it could not be had (fail closed).
+    expect(tile(late, { kind: 'working' })).toEqual(fact(slots.healthConversionWorkingYears('from 2027 to 2029')))
+    expect(tile(late, { kind: 'none' })).toEqual(fact(slots.healthConversionUnworkedYears('from 2027 to 2029')))
+    // Conversions too small to cost $100 in all ($10 of tax and $10 of discount a year): nothing priced, the could-not words.
+    const tiny = spikeWith(0, (t) => (t > 0 ? { conversionP50: 100, acaMagiP50: 62_100, taxPaidP50: 4_610, acaNetPremiumP50: 9_710 } : {}))
+    expect(tile(tiny, { kind: 'ready', readout: spikeWithout() })).toEqual(fact(slots.healthConversionUnworkedYears('from 2027 to 2029')))
+    // One conversion year: the one-year words.
+    const one: HealthReadout = { byYear: late.byYear.slice(0, 2) }
+    const v = tile(one, { kind: 'ready', readout: { byYear: spikeWithout().byYear.slice(0, 2) } })
+    expect(v).toEqual(block('4,200', '15,000', slots.shadowRateBlockNone('15,000', 'in 2027', false, '4,200', '2,400', '1,800')))
+    expect(v?.lines).toEqual([
+      `${INTRO} Your plan converts ~$15,000 in 2027, and in the middle future, that conversion doesn’t take the year past the line. So that conversion could cost about ~$4,200 in 2027: about ~$2,400 more income tax and about ~$1,800 of lost discount.`,
+    ])
+  })
+
+  /** 2026 under the line with no conversion (the anchor: its drag is live, 22¢ all told); 2027 to 2029 converting $15,000
+   *  each, past the line with their conversions AND without them in the middle future ($110,000 / $92,000), each adding
+   *  $3,300 of tax; past it in `withShare` of the futures with their conversions and `withoutShare` without them (each
+   *  year's count; every future by default, or `withoutShare` per year). */
+  const pastAnyway = (
+    withShare = 1,
+    withoutShare: number | ((t: number) => number) = 1,
+  ): { readonly w: HealthReadout; readonly wo: HealthReadout } => {
+    const base = { acaPricedFraction: 1, acaMagiP50: 66_600, irmaaMagiP50: 60_000, acaNetPremiumP50: 12_000, overCliffFraction: 0 }
+    const shareWithout = (t: number) => (typeof withoutShare === 'number' ? withoutShare : withoutShare(t))
+    const rows = (t: number, w: boolean) =>
+      year({
+        yearsFromNow: t + 1,
+        ...(t === 0
+          ? base
+          : {
+              acaPricedFraction: 1,
+              acaMagiP50: w ? 110_000 : 92_000,
+              irmaaMagiP50: w ? 105_000 : 87_000,
+              acaNetPremiumP50: 20_000,
+              overCliffFraction: w ? withShare : shareWithout(t),
+              taxPaidP50: w ? 9_000 : 5_700,
+              conversionP50: w ? 15_000 : 0,
+            }),
+      })
+    return { w: { byYear: [0, 1, 2, 3].map((t) => rows(t, true)) }, wo: { byYear: [0, 1, 2, 3].map((t) => rows(t, false)) } }
+  }
+
+  it('every conversion year past the line without its conversion too, the anchor under it: the measured tax in the past-anyway words, never the anchor’s per-dollar figure', () => {
+    const { w, wo } = pastAnyway()
+    // The anchor's own next dollar: 12% federal + 9.96¢ of drag, 22¢ all told; its tax alone would read 12¢. Neither is
+    // the price of 2027 to 2029's conversions, which the run measures at 3,300 a year (22¢ a dollar at their income).
+    expect(tile({ byYear: w.byYear.slice(0, 1) }, { kind: 'none' }), '[non-vacuity] the anchor alone').toEqual({ ...fact(slots.shadowRateLine(22)), figure: slots.healthFigCents(22) })
+    // 3,300 × 3 = 9,900 of tax; no discount (the full price both ways); 9,900 on 45,000.
+    const v = tile(w, { kind: 'ready', readout: wo })
+    expect(v).toEqual(block('9,900', '45,000', slots.shadowRateBlockNone('45,000', 'from 2027 to 2029', true, '9,900', '9,900', null, undefined, true)))
+    expect(v?.lines).toEqual([
+      `${INTRO} Your plan converts ~$45,000 from 2027 to 2029, and year by year, in the middle future, those years are past the line even without their conversions, so there’s no discount left to lose. So those conversions could cost about ~$9,900 from 2027 to 2029: about ~$9,900 more income tax.`,
+    ])
+    // Past the line in every future both ways (10 of 10 with and without): no odds line.
+    expect(v?.lines, 'no odds line').toHaveLength(1)
+    // "No discount left to lose" is a certainty, so it needs EVERY future past the line without the conversions, never the
+    // odds lines' 9.5-of-10 rounding (the U8 gate's last pass: `health` with a $2.1M brokerage read it at 0.98 while about
+    // 2 of 100 futures lost a year's whole discount). At 0.95 and 0.98 the plain words carry the middle future's tax, and
+    // the share rounds to 10 of 10, so no odds line (the crossing arm's own rule).
+    for (const share of [0.95, 0.98]) {
+      const nearly = pastAnyway(1, share)
+      expect(tile(nearly.w, { kind: 'ready', readout: nearly.wo })?.lines, `${share} without is not every future`).toEqual([
+        `${INTRO} Your plan converts ~$45,000 from 2027 to 2029, and year by year, in the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$9,900 from 2027 to 2029: about ~$9,900 more income tax.`,
+      ])
+    }
+    // Round 2 pinned these words, with no odds line, at 6 of 10 futures past the line WITH the conversions and 10 of 10
+    // without (a world where a conversion lowers its year's income): it chose the words from the middle future alone and
+    // keyed the odds line on years under the line without their conversion. The round-3 harm gate showed that rule rosy,
+    // and the next test pins its replacement.
+  })
+
+  // THE ROUND-3 HARM GATE: the past-anyway words were chosen from the middle future alone, and the odds line keyed on years
+  // under the line without their conversion. Where those years sit past the line in the middle future both ways but in
+  // only 5 to 9 of 10 futures without their conversions, the tile read "no discount left to lose" at the tax alone, with
+  // no odds line, while in the other futures each conversion took its year past the line and cost the whole discount
+  // (reproduced through the engine on the health seed: past the line in 60 to 63 % of futures without the conversions,
+  // 93 to 100 % with them). `plainNone`: the plain no-crossing words on `pastAnyway`'s years, the tax part alone, and the
+  // odds line.
+  const plainNone = block('9,900', '45,000', slots.shadowRateBlockNone('45,000', 'from 2027 to 2029', true, '9,900', '9,900', null), slots.healthConversionNoneOdds(true))
+
+  it('years past the line both ways in the middle future but not in every future without their conversions: the plain no-crossing words, the tax part and the odds line; never "no discount left to lose"', () => {
+    // Past the line in every future with their conversions, in 5 (or 6) of 10 without them.
+    for (const withoutShare of [0.5, 0.6]) {
+      const { w, wo } = pastAnyway(1, withoutShare)
+      const v = tile(w, { kind: 'ready', readout: wo })
+      expect(v, `${withoutShare} without`).toEqual(plainNone)
+      expect(v?.lines.join(' ')).not.toMatch(/no discount left to lose/)
+    }
+    // The words as a reader meets them (a slot-built expectation cannot catch a reworded slot).
+    const half = pastAnyway(1, 0.5)
+    expect(tile(half.w, { kind: 'ready', readout: half.wo })?.lines).toEqual([
+      `${INTRO} Your plan converts ~$45,000 from 2027 to 2029, and year by year, in the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$9,900 from 2027 to 2029: about ~$9,900 more income tax.`,
+      'That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line; in a future where a year does, its conversion can cost much more.',
+    ])
+    // One year of the three short of every future (2028 at 6 of 10 without): the past-anyway words need every year.
+    const oneShort = pastAnyway(1, (t) => (t === 2 ? 0.6 : 1))
+    expect(tile(oneShort.w, { kind: 'ready', readout: oneShort.wo }), 'one year short').toEqual(plainNone)
+  })
+
+  it('one conversion year past the line both ways in the middle future, in 5 of 10 futures without its conversion: the one-year plain words and odds line', () => {
+    const single = tile(past(), { kind: 'ready', readout: without({ acaMagiP50: 85_000, acaNetPremiumP50: 20_000, overCliffFraction: 0.5 }) })
+    expect(single).toEqual(
+      block('3,000', '20,000', slots.shadowRateBlockNone('20,000', 'in 2026', false, '3,000', '3,000', null), slots.healthConversionNoneOdds(false)),
+    )
+    expect(single?.lines).toEqual([
+      `${INTRO} Your plan converts ~$20,000 in 2026, and in the middle future, that conversion doesn’t take the year past the line. So that conversion could cost about ~$3,000 in 2026: about ~$3,000 more income tax.`,
+      'That’s the middle future. The counts under the chart show how often that year’s income tips past the line; in a future where it does, the conversion can cost much more.',
+    ])
+  })
+
+  it('years past the line both ways in the middle future, in 6 of 10 futures with their conversions and 6 of 10 without: the plain words and the odds line', () => {
+    const both = pastAnyway(0.6, 0.6)
+    const c = tile(both.w, { kind: 'ready', readout: both.wo })
+    expect(c).toEqual(plainNone)
+    expect(c?.lines.join(' ')).not.toMatch(/no discount left to lose/)
+  })
+
+  it('a Medicare income surcharge the conversions raise: its own part, with the years it is billed; the parts add to the total and the figure', () => {
+    const s = (amountFormatted: string, billedSpan: string) => ({ amountFormatted, billedSpan })
+    // One year crossing, billed two years on (2028): 3,000 + 10,300 + 2,400 = 15,700.
+    const one = tile(billedOn(past(), { 3: 2_400 }, 3), { kind: 'ready', readout: billedOn(without(), {}, 3) })
+    expect(one).toEqual(block('15,700', '20,000', slots.shadowRateBlock('20,000', 2026, '15,700', '3,000', '10,300', s('2,400', 'in 2028'))))
+    expect(one?.lines).toEqual([
+      `${INTRO} Your plan’s ~$20,000 conversion in 2026 is what takes that year past the line; without it, the year would stay under. So that conversion could cost about ~$15,700 all told: in 2026, about ~$3,000 more income tax and the year’s whole discount, about ~$10,300; and about ~$2,400 more in Medicare’s income surcharge, billed in 2028.`,
+    ])
+    // Four years crossing, billed 2028 to 2031 (the last conversion year + the look-back): 12,000 + 44,200 + 2,400 = 58,600.
+    const bills = { 3: 600, 4: 600, 5: 600, 6: 600 }
+    const four = tile(billedOn(fourWith(), bills, 6), { kind: 'ready', readout: billedOn(fourWithout(), {}, 6) })
+    expect(four).toEqual(
+      block('58,600', '80,000', slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', '58,600', '12,000', '44,200', 2026, '13,300', s('2,400', 'from 2028 to 2031'))),
+    )
+    expect(four?.lines).toEqual([
+      `${INTRO} Your plan converts ~$80,000 from 2026 to 2029, and year by year, in the middle future, each year’s conversion is what takes that year past the line; without them, those years would stay under. So those conversions could cost about ~$58,600 all told: from 2026 to 2029, about ~$12,000 more income tax and about ~$44,200 of lost discount; and about ~$2,400 more in Medicare’s income surcharge, billed from 2028 to 2031. In 2026 alone, the conversion could cost about ~$13,300, tax and lost discount together.`,
+    ])
+    // Some years crossing (2029 under): 12,000 + 33,400 + 2,400 = 47,800.
+    expect(tile(billedOn(fourWith((t) => (t === 3 ? under : {})), bills, 6), { kind: 'ready', readout: billedOn(fourWithout(), {}, 6) })).toEqual(
+      block('47,800', '80,000', slots.shadowRateBlockYearsSome('80,000', 'from 2026 to 2029', '2026 to 2028', false, '47,800', '12,000', '33,400', s('2,400', 'from 2028 to 2031'))),
+    )
+    // A row past the look-back window (2032, row 7) is never counted.
+    expect(tile(billedOn(fourWith(), { ...bills, 7: 900 }, 7), { kind: 'ready', readout: billedOn(fourWithout(), {}, 7) })?.figure).toBe(slots.healthFigBlock('58,600', '80,000'))
+  })
+
+  it('the no-crossing words carry the surcharge too, in both their forms', () => {
+    const s = (amountFormatted: string, billedSpan: string) => ({ amountFormatted, billedSpan })
+    // The anchor past either way, later years under, billed 2028 and 2029: 9,600 + 5,400 + 2,400 = 17,400.
+    const v = tile(billedOn(spikeWith(), { 3: 1_200, 4: 1_200 }, 6), { kind: 'ready', readout: billedOn(spikeWithout(), {}, 6) })
+    expect(v).toEqual(block('17,400', '60,000', slots.shadowRateBlockNone('60,000', 'from 2026 to 2029', true, '17,400', '9,600', '5,400', s('2,400', 'in 2028 and 2029'))))
+    expect(v?.lines).toEqual([
+      `${INTRO} Your plan converts ~$60,000 from 2026 to 2029, and year by year, in the middle future, none of those conversions takes its year past the line. So those conversions could cost about ~$17,400 all told: from 2026 to 2029, about ~$9,600 more income tax and about ~$5,400 of lost discount; and about ~$2,400 more in Medicare’s income surcharge, billed in 2028 and 2029.`,
+    ])
+    // Every year past without its conversion, a surcharge billed in 2029: the past-anyway words, the discount part left out.
+    const { w, wo } = pastAnyway()
+    const p = tile(billedOn(w, { 4: 1_500 }, 6), { kind: 'ready', readout: billedOn(wo, {}, 6) })
+    expect(p).toEqual(block('11,400', '45,000', slots.shadowRateBlockNone('45,000', 'from 2027 to 2029', true, '11,400', '9,900', null, s('1,500', 'in 2029'), true)))
+    expect(p?.lines).toEqual([
+      `${INTRO} Your plan converts ~$45,000 from 2027 to 2029, and year by year, in the middle future, those years are past the line even without their conversions, so there’s no discount left to lose. So those conversions could cost about ~$11,400 all told: from 2027 to 2029, about ~$9,900 more income tax; and about ~$1,500 more in Medicare’s income surcharge, billed in 2029.`,
+    ])
+  })
+
+  it('a window where one year’s surcharge rises and another’s falls: only the rise is counted, so the years named carry the amount named', () => {
+    // 2028 +2,400 with the conversions; 2029 −2,300 (a knock-on saving, left out): 9,600 + 5,400 + 2,400 = 17,400, never
+    // "~$100 … billed in 2028" (the sum netted).
+    const v = tile(billedOn(spikeWith(), { 3: 2_400 }, 6), { kind: 'ready', readout: billedOn(spikeWithout(), { 4: 2_300 }, 6) })
+    expect(v).toEqual(block('17,400', '60,000', slots.shadowRateBlockNone('60,000', 'from 2026 to 2029', true, '17,400', '9,600', '5,400', { amountFormatted: '2,400', billedSpan: 'in 2028' })))
+    expect(v?.lines[0]).toContain('So those conversions could cost about ~$17,400 all told: from 2026 to 2029, about ~$9,600 more income tax and about ~$5,400 of lost discount; and about ~$2,400 more in Medicare’s income surcharge, billed in 2028.')
+  })
+
+  it('no year crosses, but a year under the line without its conversion tips past it in 1 to 9 of 10 futures: the odds line that points the other way', () => {
+    // 2027 to 2029 under the line in the middle future, past it in 4 of 10 futures with their conversions.
+    const shaky = spikeWith(15_000, (t) => (t > 0 ? { overCliffFraction: 0.4 } : {}))
+    const v = tile(shaky, { kind: 'ready', readout: spikeWithout() })
+    expect(v).toEqual(block('15,000', '60,000', slots.shadowRateBlockNone('60,000', 'from 2026 to 2029', true, '15,000', '9,600', '5,400'), slots.healthConversionNoneOdds(true)))
+    expect(v?.lines[1]).toBe(
+      'That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line; in a future where a year does, its conversion can cost much more.',
+    )
+    // One conversion year (2027, from 2026's anchor past the line with none): the one-year words.
+    const one: HealthReadout = { byYear: spikeWith(0, (t) => (t > 0 ? { overCliffFraction: 0.4 } : {})).byYear.slice(0, 2) }
+    expect(tile(one, { kind: 'ready', readout: { byYear: spikeWithout().byYear.slice(0, 2) } })?.lines[1]).toBe(
+      'That’s the middle future. The counts under the chart show how often that year’s income tips past the line; in a future where it does, the conversion can cost much more.',
+    )
+    // At 0 of 10 (the fixtures above) and at 10 of 10, no line.
+    expect(tile(spikeWith(), { kind: 'ready', readout: spikeWithout() })?.lines, '0 of 10').toHaveLength(1)
+    expect(tile(spikeWith(15_000, (t) => (t > 0 ? { overCliffFraction: 0.95 } : {})), { kind: 'ready', readout: spikeWithout() })?.lines, '9.5 of 10 rounds to 10').toHaveLength(1)
+  })
+
+  it('a surcharge that rounds to $0, or one the conversions lower (a knock-on saving), is left out: the words are the ones before it, byte for byte', () => {
+    const before = block('56,200', '80,000', slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', '56,200', '12,000', '44,200', 2026, '13,300'))
+    expect(tile(billedOn(fourWith(), { 6: 40 }, 6), { kind: 'ready', readout: billedOn(fourWithout(), {}, 6) }), '$40 rounds to $0').toEqual(before)
+    expect(tile(billedOn(fourWith(), {}, 6), { kind: 'ready', readout: billedOn(fourWithout(), { 4: 1_200 }, 6) }), 'a lower surcharge').toEqual(before)
+    expect(tile(billedOn(spikeWith(), { 5: 40 }, 6), { kind: 'ready', readout: billedOn(spikeWithout(), {}, 6) })?.lines[0], 'the no-crossing arm').toBe(
+      slots.shadowRateBlockNone('60,000', 'from 2026 to 2029', true, '15,000', '9,600', '5,400'),
+    )
+    // The words the slots spoke before the surcharge, as literals (a slot-built expectation cannot see a reworded slot).
+    expect(slots.shadowRateBlock('20,000', 2026, '13,300', '3,000', '10,300')).toBe(
+      `${INTRO} Your plan’s ~$20,000 conversion in 2026 is what takes that year past the line; without it, the year would stay under. So that conversion could cost about ~$13,300 in 2026: about ~$3,000 more income tax, and the year’s whole discount, about ~$10,300.`,
+    )
+    expect(slots.shadowRateBlockYears('80,000', 'from 2026 to 2029', '54,900', '11,200', '43,700', 2026, '13,300')).toBe(
+      `${INTRO} Your plan converts ~$80,000 from 2026 to 2029, and year by year, in the middle future, each year’s conversion is what takes that year past the line; without them, those years would stay under. So those conversions could cost about ~$54,900 from 2026 to 2029: about ~$11,200 more income tax and about ~$43,700 of lost discount. In 2026 alone, the conversion could cost about ~$13,300, tax and lost discount together.`,
+    )
+    expect(slots.shadowRateBlockYearsSome('60,000', 'from 2026 to 2028', '2028', true, '29,100', '12,700', '16,400')).toBe(
+      `${INTRO} Your plan converts ~$60,000 from 2026 to 2028, and year by year, in the middle future, its conversion in 2028 is what takes that year past the line; without it, that year would stay under. So those conversions could cost about ~$29,100 from 2026 to 2028: about ~$12,700 more income tax and about ~$16,400 of lost discount.`,
+    )
   })
 
   it('more than one year: the working and could-not words name the span; a later year the run lacks, left converting, or with a negative part prices nothing (fail closed)', () => {
@@ -1370,23 +1658,38 @@ describe('the conversion tile past the line (M1)', () => {
     expect(conversionCounterYears(past({ conversionP50: 0 }), undefined), 'no conversion at all').toBeNull()
     expect(conversionCounterYears(past(), true), 'an applied enhanced regime has no cliff').toBeNull()
     expect(conversionCounterYears(undefined, undefined)).toBeNull()
+    // The U8 review: an anchor past the line on its own owes the run too, wherever the plan converts in a marketplace year.
+    expect(conversionCounterYears(spikeWith(0), undefined), 'the anchor past with no conversion, the conversions from 2027 under').toEqual([1, 2, 3])
+    expect(conversionCounterYears(spikeWith(), undefined), 'the anchor past either way, converting too').toEqual([0, 1, 2, 3])
+    expect(conversionCounterYears(spikeWith(0, (t) => (t > 0 ? { conversionP50: 0 } : {})), undefined), 'the anchor past, no conversion at all').toBeNull()
+    expect(conversionCounterYears(spikeWith(0, (t) => (t === 0 ? { acaMagiP50: 84_600 } : {})), undefined), 'the anchor at the line, the conversions under').toBeNull()
   })
 
   it('conversionCounterRequest takes out EVERY marketplace year’s conversion and nothing else, on the answer’s own seed, observing the readout alone', () => {
     const d = DEV_SEEDS.health
     const planned = buildSpineParams(d)!.overlay!.conversions!
     expect(planned, '[non-vacuity] the health seed converts $20,000 in each of its first four years').toEqual([20_000, 20_000, 20_000, 20_000])
-    const req = conversionCounterRequest(d, fourWith())!
+    // The seed the committed run was made on (its `result.seed`), set apart from the draft's so the test can tell them apart.
+    const runSeed = d.seed! + 1
+    const req = conversionCounterRequest(d, fourWith(), runSeed)!
     expect(req.params.overlay!.conversions).toEqual([0, 0, 0, 0])
     expect({ ...req.params, overlay: { ...req.params.overlay!, conversions: planned } }).toEqual(buildSpineParams(d))
-    expect(req.seed).toBe(d.seed)
+    expect(req.seed, 'the run’s own seed, never the draft’s').toBe(runSeed)
     expect(req.options).toEqual({ healthReadout: true })
     // The readout's years decide: a plan the readout says converts in 2026 alone, or from 2027.
-    expect(conversionCounterRequest(d, past())!.params.overlay!.conversions).toEqual([0, 20_000, 20_000, 20_000])
-    expect(conversionCounterRequest(d, fourWith((t) => (t === 0 ? { conversionP50: 0, acaMagiP50: 66_600 } : {})))!.params.overlay!.conversions).toEqual([20_000, 0, 0, 0])
-    expect(conversionCounterRequest({ ...d, seed: undefined }, past()), 'no seed, no run').toBeNull()
-    expect(conversionCounterRequest(d, past({ conversionP50: 0 })), 'none owed').toBeNull()
+    expect(conversionCounterRequest(d, past(), runSeed)!.params.overlay!.conversions).toEqual([0, 20_000, 20_000, 20_000])
+    expect(conversionCounterRequest(d, fourWith((t) => (t === 0 ? { conversionP50: 0, acaMagiP50: 66_600 } : {})), runSeed)!.params.overlay!.conversions).toEqual([20_000, 0, 0, 0])
+    expect(conversionCounterRequest(d, past({ conversionP50: 0 }), runSeed), 'none owed').toBeNull()
     // A readout year the draft does not convert in (a stale answer): no run, never a cut of the wrong years.
-    expect(conversionCounterRequest(d, past({ yearsFromNow: 6 })), 'sim-year 5 holds no conversion').toBeNull()
+    expect(conversionCounterRequest(d, past({ yearsFromNow: 6 }), runSeed), 'sim-year 5 holds no conversion').toBeNull()
+  })
+
+  it('a first answer’s draft carries no seed yet (captured before it is minted): the request is built on the run’s seed all the same (the U8 review)', () => {
+    const d = DEV_SEEDS.health
+    const runSeed = d.seed! + 1
+    const seedless = conversionCounterRequest({ ...d, seed: undefined }, fourWith(), runSeed)
+    expect(seedless, 'never null for want of the draft’s seed (Health Care read “couldn’t be worked out”)').not.toBeNull()
+    expect(seedless).toEqual(conversionCounterRequest(d, fourWith(), runSeed))
+    expect(seedless!.seed).toBe(runSeed)
   })
 })

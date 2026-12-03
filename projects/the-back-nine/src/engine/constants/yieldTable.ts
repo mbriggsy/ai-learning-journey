@@ -54,8 +54,12 @@
  * fit arms for `health`, `healthnc` and `healthgap`, each re-derived by hand in that commit (their pins are exact cents,
  * so a crossing reds them; it never passes unseen).
  * Measured at U4 (2026-12-02, the yield charged): `health`, `healthnc` and `healthgap` landed over (anchor ACA-MAGI 90,875
- * and 92,261), their tiles re-derived at 12¢ and 16¢; `healthss` was re-tuned back under it ($38,000 of spending, about
- * $600 of room: near the line).
+ * and 92,261); `healthss` was re-tuned back under it ($38,000 of spending, about $600 of room: near the line). Since
+ * 5fc7b189 (2026-12-03) none of the four shows a per-dollar tile: each plan's own conversions take a marketplace year past
+ * the line, so each conversion tile is the block that prices every marketplace year the plan converts in (about $54,900
+ * for `health`'s four, $58,300 for `healthnc`'s, $57,600 for `healthgap`'s, and about $29,100 for `healthss`'s three
+ * years, its 2028 conversion crossing), pinned in `healthSheetSeedGate.test.ts`. U4's 12¢ and 16¢ per-dollar readings stay
+ * there only as the derivation's witness.
  *
  * THE YEARLY RE-VERIFY: `__tests__/yieldTable.reverify.tripwire.test.ts` reds a year after {@link YIELD_TABLE_VERIFIED_ON}.
  * Re-read each fund's documents (the `pinTo` URLs) over the new trailing twelve months, re-type each quotient and share,

@@ -187,6 +187,38 @@ describe('“Add them” opens that account’s drawer at its form, and only tha
   })
 })
 
+describe('focus survives the Save: the link the drawer hands focus back to stays the focused link when its line turns typed (U8’s review)', () => {
+  const twoAccounts = (typedFirst: boolean) =>
+    withAccounts([brokerage({ ownerIndex: 0, ...(typedFirst ? { yieldForm: FORM } : {}) }), brokerage({ id: 'acct-b2', ownerIndex: 1, valueToday: 120_000 })])
+
+  it('one account: the same button stays mounted and focused as “Add them” becomes “Change them”', () => {
+    const before = withAccounts([roth, brokerage({})])
+    const after = withAccounts([roth, brokerage({ yieldForm: FORM })])
+    const { rerender } = render(<YieldEstimateLines flags={yieldEstimateFlags(before, false)} onOpen={() => {}} />)
+    const link = screen.getByRole('button', { name: copy.yieldEstimateAdd })
+    link.focus()
+    rerender(<YieldEstimateLines flags={yieldEstimateFlags(after, false)} onOpen={() => {}} />)
+    const changed = screen.getByRole('button', { name: copy.yieldTypedChange })
+    expect(changed).toBe(link)
+    expect(document.activeElement).toBe(link)
+  })
+
+  it('two accounts, the first one typed: its row moves below the other’s (estimates list first), and focus follows its link', () => {
+    const { rerender } = render(<YieldEstimateLines flags={yieldEstimateFlags(twoAccounts(false), false)} onOpen={() => {}} />)
+    const first = document.querySelector<HTMLButtonElement>('[data-yield-estimate-add="0"]')!
+    first.focus()
+    const flags = yieldEstimateFlags(twoAccounts(true), false)
+    expect(flags.map((f) => [f.source, f.add!.door.index])).toEqual([
+      ['estimate', 1],
+      ['typed', 0],
+    ])
+    rerender(<YieldEstimateLines flags={flags} onOpen={() => {}} />)
+    const moved = document.querySelector<HTMLButtonElement>('[data-yield-typed-change="0"]')!
+    expect(moved).toBe(first)
+    expect(document.activeElement).toBe(first)
+  })
+})
+
 describe('where the line is drawn (KTD11): never on Tax Strategies’ Winner card in this build', () => {
   /** Every source file under src/ui (tests aside). */
   const SRC = join(__dirname, '..')

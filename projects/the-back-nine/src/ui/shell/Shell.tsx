@@ -839,15 +839,18 @@ export default function Shell({
   // where any marketplace year the committed answer's plan converts in sits past the line, the same params with every one
   // of those years' conversions taken out (the U6 re-walk, b9-7), so Health Care prices them as a block. Asked on each committed answer
   // whichever page shows (as the table's runs are), keyed on the answer's key, so a same-input settle never asks twice.
+  // On the run's own seed (`result.seed`): a first answer's draft carries none yet. Asked on the FINAL answer alone, as the
+  // table's runs are (`tableRunFor`): the provisional one is always followed by the final on the same inputs, and a lane call
+  // cannot be cancelled, so its run would only delay the final's; meanwhile the tile reads working, never could-not (the U8 review).
   const counterLane = useMemo(() => counterLaneProp ?? engineRunLane(), [counterLaneProp])
   const counterAsk = useMemo(
     () =>
       committedAnswer?.kind === 'headline' && committedAnswer.result.headline.outcomeState !== 'indeterminate'
-        ? conversionCounterRequest(committedAnswer.draft, committedAnswer.result.distribution.healthReadout)
+        ? conversionCounterRequest(committedAnswer.draft, committedAnswer.result.distribution.healthReadout, committedAnswer.result.seed)
         : null,
     [committedAnswer],
   )
-  const counterKey = counterAsk !== null && committedAnswer !== null ? answerKey(committedAnswer) : null
+  const counterKey = counterAsk !== null && committedAnswer !== null && committedAnswer.tier === 'final' ? answerKey(committedAnswer) : null
   const [counterDone, setCounterDone] = useState<{ readonly key: string; readonly counter: ConversionCounter } | null>(null)
   useEffect(() => {
     if (counterAsk === null || counterKey === null) return
@@ -862,8 +865,13 @@ export default function Shell({
     // One request per committed answer: `counterKey` names it, and `counterAsk` is that answer's.
   }, [counterKey, counterLane])
   const conversionCounter = useMemo<ConversionCounter>(
-    () => (counterKey === null ? COUNTER_NONE : counterDone !== null && counterDone.key === counterKey ? counterDone.counter : COUNTER_WORKING),
-    [counterKey, counterDone],
+    () =>
+      counterAsk === null
+        ? COUNTER_NONE
+        : counterKey !== null && counterDone !== null && counterDone.key === counterKey
+          ? counterDone.counter
+          : COUNTER_WORKING,
+    [counterAsk, counterKey, counterDone],
   )
 
   const planMeta = useMemo(() => {

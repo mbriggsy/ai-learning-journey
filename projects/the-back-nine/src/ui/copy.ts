@@ -4462,6 +4462,20 @@ const gateScope = (actVerb: string, heldFormatted: string, leftOverToo: boolean)
  *  nothing, so this is true by mechanism, with no year's figure assumed. */
 const atMostReach = (laterShort: boolean): string => (laterShort ? ', in each working year that doesn’t come up short' : '')
 
+/** The Medicare income surcharge a conversion block's conversions raise (the yearly yield build's U8 review): the amount,
+ *  pre-formatted, and the years it is billed in, as the composer's span phrase ("in 2028", "from 2028 to 2031"). */
+export interface ConversionSurchargeWords {
+  readonly amountFormatted: string
+  readonly billedSpan: string
+}
+
+/** The conversion block's cost sentence where its conversions also raise Medicare's income surcharge (the U8 review): the
+ *  whole cost "all told", then each part dated to the years it falls in (the conversion years' tax and discount, then the
+ *  surcharge in its bill years), so no stated year is false; the total spans both. `inYear` is the conversion years' parts
+ *  already worded, '' where they round to $0. */
+const blockCostAllTold = (subject: string, costFormatted: string, span: string, inYear: string, s: ConversionSurchargeWords): string =>
+  `So ${subject} could cost about ~$${costFormatted} all told: ${inYear === '' ? '' : `${span}, ${inYear}; and `}about ~$${s.amountFormatted} more in Medicare’s income surcharge, billed ${s.billedSpan}.`
+
 /**
  * Typed quantitative slots — the ONLY way a number enters user-facing copy
  * (the certainty-hygiene slot discipline). Question counts are an allowlisted
@@ -6025,7 +6039,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2577` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2599` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -6087,9 +6101,10 @@ export const slots = {
    *  discount. Vocabulary rides the intro's "income-based discount", never "marketplace". */
   shadowRateLine: (cents: number): string =>
     `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Around those years, a converted dollar could cost about ${cents}¢ all told — the tax on it, plus the discount lost.`,
-  /** The conversion tile where the year is PAST the line without a conversion of its own (none that year, or past even
-   *  without it — the U6 card's M1): no discount is left to lose, so the next converted dollar costs the tax on it alone
-   *  ("plus the discount lost" there named a loss the dollar cannot make). */
+  /** The conversion tile where the year is PAST the line and the plan converts in no marketplace year (the U6 card's M1;
+   *  where it does, the second run's block prices those years, {@link slots.shadowRateBlockNone} among its arms, since the
+   *  U8 review's round 2): no discount is left to lose, so the next converted dollar costs the tax on it alone ("plus the
+   *  discount lost" there named a loss the dollar cannot make). */
   shadowRateTaxOnly: (cents: number): string =>
     `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Around those years your income is past the line already, so there’s no discount left to lose, and a converted dollar could cost about ${cents}¢: the tax on it alone.`,
   /** The conversion tile where the household's OWN conversion in the anchor year is what takes that year past the line (the
@@ -6097,9 +6112,13 @@ export const slots = {
    *  without that conversion). No per-dollar rate (an average over this one amount reads as each dollar's price, while a
    *  smaller conversion that keeps the year under the line costs far less a dollar), and no income figure for the year
    *  without it (subtracting that from the line overstates the room: the conversion's own draws add income too, so the
-   *  naive room reads rosy; subtracting the conversion from the over-the-line income reads cautious). */
-  shadowRateBlock: (convertedFormatted: string, calendarYear: number, costFormatted: string, taxFormatted: string, discountFormatted: string): string =>
-    `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan’s ~$${convertedFormatted} conversion in ${calendarYear} is what takes that year past the line; without it, the year would stay under. So that conversion could cost about ~$${costFormatted} in ${calendarYear}: about ~$${taxFormatted} more income tax, and the year’s whole discount, about ~$${discountFormatted}.`,
+   *  naive room reads rosy; subtracting the conversion from the over-the-line income reads cautious). With `surcharge` (the
+   *  U8 review: the conversion also raises Medicare's income surcharge two years on) the cost is "all told", each part
+   *  dated ({@link blockCostAllTold}); without it the words are the ones before it, byte for byte. */
+  shadowRateBlock: (convertedFormatted: string, calendarYear: number, costFormatted: string, taxFormatted: string, discountFormatted: string, surcharge?: ConversionSurchargeWords): string =>
+    surcharge === undefined
+      ? `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan’s ~$${convertedFormatted} conversion in ${calendarYear} is what takes that year past the line; without it, the year would stay under. So that conversion could cost about ~$${costFormatted} in ${calendarYear}: about ~$${taxFormatted} more income tax, and the year’s whole discount, about ~$${discountFormatted}.`
+      : `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan’s ~$${convertedFormatted} conversion in ${calendarYear} is what takes that year past the line; without it, the year would stay under. ${blockCostAllTold('that conversion', costFormatted, `in ${calendarYear}`, `about ~$${taxFormatted} more income tax and the year’s whole discount, about ~$${discountFormatted}`, surcharge)}`,
   /** The block where the plan converts in MORE than one marketplace year and, year by year in the middle future, each of
    *  those years' conversion is what takes that year past the line (the U6 re-walk, b9-7: `health` converts $20,000 a year
    *  in 2026 to 2029 and the one-year block priced 2026's alone, ~$13,300 under "in those years", against ~$54,900 for the
@@ -6108,16 +6127,63 @@ export const slots = {
    *  "Year by year": the sum adds each year's middle future, a path no one future follows (the fix walk's hunter, H5);
    *  where a crossing year's odds are below 9.5 of 10 the odds line ({@link slots.healthConversionCrossOdds}) follows.
    *  `span` is the composer's phrase ("from 2026 to 2029", "in 2026 and 2027"). One fact per sentence for the totals (the
-   *  fix walk's copy-law seat, C2 and C3: "each year’s whole discount, about ~$43,700 in all" read as a yearly figure). */
-  shadowRateBlockYears: (convertedFormatted: string, span: string, costFormatted: string, taxFormatted: string, discountFormatted: string, firstYear: number, firstCostFormatted: string): string =>
-    `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}, and year by year, in the middle future, each year’s conversion is what takes that year past the line; without them, those years would stay under. So those conversions could cost about ~$${costFormatted} ${span}: about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount. In ${firstYear} alone, the conversion could cost about ~$${firstCostFormatted}, tax and lost discount together.`,
+   *  fix walk's copy-law seat, C2 and C3: "each year’s whole discount, about ~$43,700 in all" read as a yearly figure).
+   *  `surcharge`: as on {@link slots.shadowRateBlock}. */
+  shadowRateBlockYears: (convertedFormatted: string, span: string, costFormatted: string, taxFormatted: string, discountFormatted: string, firstYear: number, firstCostFormatted: string, surcharge?: ConversionSurchargeWords): string =>
+    surcharge === undefined
+      ? `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}, and year by year, in the middle future, each year’s conversion is what takes that year past the line; without them, those years would stay under. So those conversions could cost about ~$${costFormatted} ${span}: about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount. In ${firstYear} alone, the conversion could cost about ~$${firstCostFormatted}, tax and lost discount together.`
+      : `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}, and year by year, in the middle future, each year’s conversion is what takes that year past the line; without them, those years would stay under. ${blockCostAllTold('those conversions', costFormatted, span, `about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount`, surcharge)} In ${firstYear} alone, the conversion could cost about ~$${firstCostFormatted}, tax and lost discount together.`,
   /** The block where the plan converts in more than one marketplace year but only SOME of those conversions take their
    *  year past the line in the middle future (`crossingYears` names them: "2027 to 2029", "2026 and 2028"): the same sum,
    *  the discount named as discount lost (in a year that stays under, it is the drag inside the room), never "each year's
    *  whole discount" (the re-walk's review, F1 and F2: a first year past the line on its own, or a plan whose conversions
-   *  start a year later, read the per-dollar tile while the later conversions crossed). */
-  shadowRateBlockYearsSome: (convertedFormatted: string, span: string, crossingYears: string, oneCrossing: boolean, costFormatted: string, taxFormatted: string, discountFormatted: string): string =>
-    `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}, and year by year, in the middle future, ${oneCrossing ? `its conversion in ${crossingYears} is what takes that year past the line; without it, that year would stay under` : `its conversions in ${crossingYears} are what take those years past the line; without them, those years would stay under`}. So those conversions could cost about ~$${costFormatted} ${span}: about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount.`,
+   *  start a year later, read the per-dollar tile while the later conversions crossed). `surcharge`: as on
+   *  {@link slots.shadowRateBlock}. */
+  shadowRateBlockYearsSome: (convertedFormatted: string, span: string, crossingYears: string, oneCrossing: boolean, costFormatted: string, taxFormatted: string, discountFormatted: string, surcharge?: ConversionSurchargeWords): string =>
+    `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}, and year by year, in the middle future, ${oneCrossing ? `its conversion in ${crossingYears} is what takes that year past the line; without it, that year would stay under` : `its conversions in ${crossingYears} are what take those years past the line; without them, those years would stay under`}. ${
+      surcharge === undefined
+        ? `So those conversions could cost about ~$${costFormatted} ${span}: about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount.`
+        : blockCostAllTold('those conversions', costFormatted, span, `about ~$${taxFormatted} more income tax and about ~$${discountFormatted} of lost discount`, surcharge)
+    }`,
+  /** The block where NONE of the plan's marketplace-year conversions takes its year past the line in the middle future (the
+   *  yearly yield build's U8 review: a first year past the line on a one-time income, with later conversions under it, read
+   *  the tax-alone "no discount left to lose" while each of those years lost about 10¢ a dollar). The same two-run sum,
+   *  never a claim that any conversion takes a year past the line ("doesn't take", never "isn't what takes": a year under the
+   *  line both ways is not past it). One year or many through `span` and `many`, as {@link slots.shadowRateBlockYears}. A
+   *  part that rounds to $0 is `null` and left out (one past the line without its conversion has no discount to lose).
+   *  `surcharge`: as on {@link slots.shadowRateBlock}. `pastAnyway` (the round-2 review): every one of those years is past
+   *  the line even without its conversion and the run measures no discount lost, so the words say so in place of "none …
+   *  takes its year past the line" (that read as years under the line, beside an anchor's "room"); the composer sets it
+   *  only with the discount part `null`, so the cost names the tax alone (and the surcharge where it moves), and only where
+   *  the run without the conversions has each of those years past the line in 10 of 10 futures, never on the middle
+   *  future alone (the round-3 harm gate: past it in 5 to 9 of 10, the other futures lose the year's whole discount to its
+   *  conversion, and these words said there was none to lose). */
+  shadowRateBlockNone: (
+    convertedFormatted: string,
+    span: string,
+    many: boolean,
+    costFormatted: string,
+    taxFormatted: string | null,
+    discountFormatted: string | null,
+    surcharge?: ConversionSurchargeWords,
+    pastAnyway = false,
+  ): string => {
+    const subject = many ? 'those conversions' : 'that conversion'
+    const inYear = andList([
+      ...(taxFormatted === null ? [] : [`about ~$${taxFormatted} more income tax`]),
+      ...(discountFormatted === null ? [] : [`about ~$${discountFormatted} of lost discount`]),
+    ])
+    const where = pastAnyway
+      ? many
+        ? 'year by year, in the middle future, those years are past the line even without their conversions, so there’s no discount left to lose'
+        : 'in the middle future, that year is past the line even without its conversion, so there’s no discount left to lose'
+      : many
+        ? 'year by year, in the middle future, none of those conversions takes its year past the line'
+        : 'in the middle future, that conversion doesn’t take the year past the line'
+    return `Roth conversions work against that discount: every converted dollar counts as income, and more income means a smaller discount. Your plan converts ~$${convertedFormatted} ${span}, and ${where}. ${
+      surcharge === undefined ? `So ${subject} could cost about ~$${costFormatted} ${span}: ${inYear}.` : blockCostAllTold(subject, costFormatted, span, inYear, surcharge)
+    }`
+  },
   /** The second line on the conversion block where a year it prices as crossing does so in fewer than 9.5 of 10 futures
    *  (the fix walk's copy-law seat, C1, and the review's F3: after 2026 `health`'s years cross in 5 to 6 of 10, and a
    *  figure that adds each year's middle future says nothing of the futures where a year stays under). */
@@ -6125,6 +6191,15 @@ export const slots = {
     many
       ? `That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line; in a future where a year stays under, that year’s conversion costs much less.`
       : `That’s the middle future. The counts under the chart show how often that year’s income tips past the line; in a future where it stays under, the conversion costs much less.`,
+  /** The odds line's twin on the no-crossing block ({@link slots.shadowRateBlockNone}; the round-2 review): where any of
+   *  those years is past the line in 1 to 9 of 10 futures, with its conversion or without it (the round-3 harm gate added
+   *  a year past the line both ways in the middle future but not in every future), the middle future's sum says nothing of
+   *  the futures on the line's other side. "Can", never "costs": a year's count mixes futures its conversion tips past the
+   *  line with futures it is past even without it, where the conversion costs only the tax. */
+  healthConversionNoneOdds: (many: boolean): string =>
+    many
+      ? `That’s the middle future, year by year. The counts under the chart show how often each year’s income tips past the line; in a future where a year does, its conversion can cost much more.`
+      : `That’s the middle future. The counts under the chart show how often that year’s income tips past the line; in a future where it does, the conversion can cost much more.`,
   /** The cliff headroom at the empirical anchor — carries its OWN context (cold-read
    *  2026-07-03: "What is my income, and what is the cliff?"): the income figure IS the plan's
    *  middle-of-the-road counted income at the anchor, and the cutoff IS the all-at-once end of

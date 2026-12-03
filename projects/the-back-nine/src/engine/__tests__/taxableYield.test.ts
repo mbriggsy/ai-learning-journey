@@ -521,6 +521,88 @@ describe('AE12: in a clamped working year the yield is the portfolio’s own inc
     expect(rows[0]!.taxPaid).toBeCloseTo(increment, 6)
   })
 
+  /** One clamped 2026 working year, single, AE4's yield on a $300,000 brokerage account bought for $300,000, nothing
+   *  spent, the year's tax paid from Roth — so the draw that pays it adds no income to any base, and every figure the
+   *  year's tax moves by is the yield's alone. I = 0 (the floor's one reading). */
+  const clampedRothYear = (o: { pay: number; birthYear: number; state?: Household['retirementState']; ss?: number; profile?: TaxableYieldProfile }) => {
+    const rows: LedgerLoopRow[] = []
+    const health = emptySink()
+    const household: Household = { ...single(2026, o.birthYear), ...(o.state !== undefined ? { retirementState: o.state } : {}) }
+    runTaxAwareDecumulation({ taxable: 300_000, pretax: 0, roth: 1_000_000 }, [0], [0], [0], 0.6, 'custom', on(household), {
+      initialTaxableBasis: 300_000,
+      ...(o.profile !== undefined ? { taxableYield: o.profile } : {}),
+      ...(o.ss !== undefined ? { ssBenefits: [o.ss] } : {}),
+      contributions: [{ taxableByPerson: [0], pretaxByPerson: [0], rothByPerson: [0], hsaByPerson: [0] }],
+      bridgeYearMask: [true],
+      workingYearOutsideIncome: [{ ordinaryBase: o.pay, investmentIncome: 0, ordinaryBaseInvestment: 0 }],
+      ledgerOut: rows,
+      healthOut: health,
+    }, [...ROTH_FIRST])
+    return { row: rows[0]!, health }
+  }
+
+  it('the state’s channel by hand: $84,000 of pay, AE4’s yield on $300,000, the tax paid from Roth — NC adds $269.325 and PA $207.225; the tax-free interest enters neither', () => {
+    // The yield: ordinary $2,250 (0.75%), qualified $3,750 (1.25%), distributions $750 (0.25%), tax-free $1,125 (0.375%).
+    // A state taxes the three taxable parts (Form 1040 lines 2b, 3b and 7): $2,250 + $3,750 + $750 = $6,750; the $1,125
+    // of tax-free interest enters no state's base.
+    // NC (D-400, AGI-derived): the $84,000 of pay already fills NC's $12,750 single deduction, so every one of the
+    // $6,750 is taxed at 2026's 3.99%: 6,750 × 3.99% = $269.325.
+    // PA (PA-40, class-based): interest and dividends at 3.07% with no deduction, at any age (the earner here is 50, under
+    // 59½): 6,750 × 3.07% = $207.225. Pay is a class PA prices inside the pay check, never here.
+    // Federal, the same in every state (Roth pays the tax, so no draw is income): the worksheet's increment on the
+    // yield alone. Ordinary $84,000 → $86,250 sits in the 22% band, and the $4,500 of long-term income stacks above the
+    // 0% line, so 2,250 × 22% + 4,500 × 15% = $495 + $675 = $1,170.
+    const federal = worksheetTax('single', 84_000 + 2_250, 4_500) - worksheetTax('single', 84_000, 0)
+    expect(federal).toBeCloseTo(1_170, 9)
+    const paid = (state?: Household['retirementState'], profile?: TaxableYieldProfile) => clampedRothYear({ pay: 84_000, birthYear: 1976, state, profile }).row.taxPaid
+    // Without the yield the portfolio adds nothing: $0 of tax in every state (the pay's own tax rides the floor).
+    for (const state of [undefined, 'NC', 'PA'] as const) expect(paid(state), `${state ?? 'no state priced'}, no yield`).toBe(0)
+    expect(paid(undefined, typed(AE4)), 'no state priced').toBeCloseTo(federal, 6)
+    expect(paid('NC', typed(AE4)) - paid(undefined, typed(AE4)), 'NC: 3.99% × $6,750').toBeCloseTo(269.325, 6)
+    expect(paid('PA', typed(AE4)) - paid(undefined, typed(AE4)), 'PA: 3.07% × $6,750').toBeCloseTo(207.225, 6)
+    expect(paid('NC', typed(AE4))).toBeCloseTo(1_170 + 269.325, 6)
+  })
+
+  it('§86 by hand: $20,000 of pay and $24,000 of Social Security, AE4’s yield on $300,000 — the tax-free interest sits in Pub 915’s line 4, so $9,493.75 of the benefit is taxable', () => {
+    // Single, 64 in 2026 (no age-65 deduction), the tax paid from Roth. 2026 is the anchor year, so §86's frozen
+    // $25,000 / $34,000 lines are the statute's own figures.
+    // Pub 915 Worksheet 1, with the yield:
+    //   line 1  benefits                                                    24,000
+    //   line 2  half of line 1                                              12,000
+    //   line 3  wages 20,000 + interest 2,250 + dividends 3,750 + distributions 750 = 26,750
+    //   line 4  tax-exempt interest (AE4's 0.375% of $300,000)               1,125
+    //   line 5  lines 2 + 3 + 4                                             39,875
+    //   line 6  adjustments 0; line 7 = 39,875
+    //   line 8  base amount (single)                                        25,000
+    //   line 9  line 7 − line 8                                             14,875
+    //   line 10                                                              9,000
+    //   line 11 line 9 − line 10                                             5,875
+    //   line 12 smaller of line 9 or line 10                                 9,000
+    //   line 13 half of line 12                                              4,500
+    //   line 14 smaller of line 2 or line 13                                 4,500
+    //   line 15 85% of line 11                                               4,993.75
+    //   line 16 lines 14 + 15                                                9,493.75
+    //   line 17 85% of line 1                                               20,400
+    //   line 18 taxable benefits, smaller of 16 or 17                        9,493.75
+    // Dropping line 4 would read line 5 = 38,750, line 11 = 4,750, line 16 = 4,500 + 4,037.50 = 8,537.50: $956.25 short.
+    // Without the yield (pay alone): line 5 = 12,000 + 20,000 = 32,000, line 9 = 7,000, line 11 = 0, line 13 = 3,500,
+    // so line 18 = 3,500.
+    const without = clampedRothYear({ pay: 20_000, birthYear: 1962, ss: 24_000 })
+    const withYield = clampedRothYear({ pay: 20_000, birthYear: 1962, ss: 24_000, profile: typed(AE4) })
+    // The sink's AGI in a clamped year is the portfolio's income plus the year's taxable benefit (the pay rides the
+    // floor): $0 + 3,500 without; $2,250 + $4,500 + $9,493.75 with.
+    expect(without.health.agi[0]!).toBeCloseTo(3_500, 9)
+    expect(withYield.health.agi[0]!).toBeCloseTo(6_750 + 9_493.75, 9)
+    // The tax the portfolio funds: the return with the yield less the return on the pay alone (T(0, ss) = $0: $12,000
+    // of provisional income is under the line). With it, ordinary 20,000 + 2,250 + 9,493.75 = 31,743.75 and $4,500
+    // of long-term income, all inside the 0% band (taxable income $20,143.75 < $49,450). Without, ordinary
+    // 20,000 + 3,500 = 23,500. So $1,629.25 − $740 = $889.25.
+    const increment = worksheetTax('single', 20_000 + 2_250 + 9_493.75, 4_500) - worksheetTax('single', 20_000 + 3_500, 0)
+    expect(increment).toBeCloseTo(889.25, 9)
+    expect(withYield.row.taxPaid).toBeCloseTo(increment, 6)
+    expect(without.row.taxPaid).toBe(0)
+  })
+
   // I = 0 first (the floor's one-reading branch), then I = $21,000 (three readings); with no state priced, then NC.
   for (const I of [0, 21_000]) {
     for (const state of [undefined, 'NC'] as const) {

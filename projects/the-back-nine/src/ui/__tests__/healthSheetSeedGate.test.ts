@@ -290,7 +290,7 @@ describe('the conversions that take their years past the line, through the real 
       const wire = runEngine(params, d.seed!, { bandFan: true, survivorConditioned: true, healthReadout: true })
       if (wire.kind !== 'resolved' || wire.healthReadout === undefined) throw new Error('no readout')
       const readout = wire.healthReadout
-      const req = conversionCounterRequest(d, readout)
+      const req = conversionCounterRequest(d, readout, d.seed!)
       expect(req, `${label}: the second run is owed`).not.toBeNull()
       expect(req!.params.overlay!.conversions, 'all four conversions out').toEqual([0, 0, 0, 0])
       expect(params.overlay!.conversions, '[non-vacuity] the plan converts in 2026 to 2029, and in no other year').toEqual([20_000, 20_000, 20_000, 20_000])
@@ -346,7 +346,7 @@ describe('the conversions that take their years past the line, through the real 
 
   it('the measured figures, so a drift that moves both surfaces together still reds (2026-12-03)', () => {
     const d = DEV_SEEDS.health
-    const req = conversionCounterRequest(d, readoutOf('health'))!
+    const req = conversionCounterRequest(d, readoutOf('health'), d.seed!)!
     const withRows = ledger(d, buildSpineParams(d)!)
     const withoutRows = ledger(d, req.params)
     expect(Math.round(withRows[0]!.taxPaid - withoutRows[0]!.taxPaid)).toBe(2_991)
@@ -409,7 +409,7 @@ describe('the conversion tile on the early-claim seed, through the real engine',
   it('`healthss`: the plan’s 2028 conversion takes that year past the line, so the three years are priced together, never the per-dollar 32¢', () => {
     const d = DEV_SEEDS.healthss
     const readout = readoutOf('healthss')
-    const req = conversionCounterRequest(d, readout)
+    const req = conversionCounterRequest(d, readout, d.seed!)
     expect(req, 'the second run is owed').not.toBeNull()
     expect(req!.params.overlay!.conversions, 'the three marketplace years out; 2029 (both on Medicare) kept').toEqual([0, 0, 0, 20_000])
     const counterWire = runEngine(req!.params, req!.seed, req!.options)

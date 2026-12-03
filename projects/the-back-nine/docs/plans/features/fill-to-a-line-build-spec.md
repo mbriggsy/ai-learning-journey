@@ -1,0 +1,480 @@
+---
+title: Fill to a Line - Plan
+type: feat
+date: 2026-12-03
+artifact_contract: ce-unified-plan/v1
+product_contract_source: ce-plan-bootstrap
+execution: code
+---
+
+# Fill to a Line - Plan
+
+## Goal Capsule
+
+- **Objective.** A household can tell the tool "each year in these years, convert up to this line" (a tax bracket's top, a Medicare surcharge line, or the marketplace discount's income limit) and get each year's true amount in the answer, the ranking and every page, and Tax → Tax Strategies → Calibration shows every year's income against those lines, with and without the conversions. Nothing the tool aims at sits on a Medicare surcharge line, or on a marketplace limit the tool can only project, unless the page says so; a bracket top is filled exactly.
+- **Means.** The amount is sized inside the engine's year loop by a whole-dollar search over the settled year (KTD3, KTD4), carried on the one `conversions` key (KTD1), saved as a second arm of the Roth plan (KTD2), and drawn from the plan's own rows beside one run without conversions (KTD9).
+- **Authority.** Requirements win on product behavior and KTDs win on mechanism. Project law outranks both: `CLAUDE.md`, `docs/architecture.md` (§3 the one draw, §5 reduce-to-spine, §7.3 the schema ladder, §8 constants, §12 chart text), `docs/product.md` §4 (D7). On a tax rule, the statute and regulation outrank this plan: 26 U.S.C. 1 and Rev. Proc. 2025-32 (brackets), 26 U.S.C. 36B and 26 CFR 1.36B-1(h) (the marketplace limit), 42 U.S.C. 1395r(i) and 20 CFR 418.1115 (the Medicare surcharge lines). The council U5 convenes outranks this plan on the cushion's shape.
+- **Origin.** `docs/plans/5-workbench-plan.md` U19 and U22 (with KTD28, KTD32, and that plan's R11, R12 and R31), re-homed into the RightCapital clone by `docs/plans/6-rightcapital-ui-plan.md` (gap 6's row) and `docs/research/rightcapital-ui-reference.md` §2.17. The register's Tier 0 *The solver fills Roth conversions to the exact forecast Medicare surcharge line…* is folded in (U5).
+- **Execution profile.** Commits on main, one per unit except U4 (the bump, then the version floor in its own commit, insight 151); no branches, no pull requests. Every commit that touches `src/engine` or `src/intake/intakeMap.ts` carries `pnpm engine:identity`'s first line in its message. U1 and U3 also carry the solver's identity line (the `bitDigest` recipe, Verification Contract).
+- **Who finishes.** The pilot builds every unit. New words ship flagged for Briggsy's read, never held (his 2026-07-11 clearance grant). U5's cushion shape goes to `/council`; a council lean toward withholding a recommendation, or toward a policy call, parks for Briggsy. If it parks, U7 and U8 ship the bracket tops alone (a bracket top needs no cushion) and the Medicare lines wait for his ruling; the marketplace limit ships once U12 has landed. Nothing else waits on him.
+- **Stop conditions.** Stop and diagnose when:
+  1. a key moves that the unit's prediction called IDENTICAL;
+  2. a hand fixture disagrees with the engine (never re-pin to the engine's number);
+  3. the predicate property (KTD4) fails anywhere an offered line can sit;
+  4. U2's or U3's cost reading breaks KTD14's ceiling after its levers;
+  5. a reader of conversions turns up that the compiler did not list (KTD1);
+  6. a primary source contradicts a KTD (a line's definition, its edge, its publication date).
+
+---
+
+## Product Contract
+
+### Summary
+
+The Roth plan gains a second kind: fill up to a line each year in a window, sized by the engine inside each year so the year's settled income lands at or under the line. The line plan flows through the ranking, the saved shapes, the what-ifs and every page that names a plan. Tax Strategies gains Calibration, the year-by-year picture of income against the bracket tops, the Medicare surcharge lines and the marketplace limit. Lines that are still forecasts when the household acts get the cushion a council rules.
+
+### Problem Frame
+
+The household's real question about a Roth conversion is rarely "convert $40,000"; it is "convert what still fits under the line that costs me". Today the tool takes only a fixed dollar amount, so a household that wants to stay under the 22% top, the first Medicare surcharge line or the marketplace limit has to guess an amount, and the guess is wrong in every year whose income differs: a Social Security claim, a required withdrawal, the senior deduction ending after 2028, a first death that moves the couple to single brackets. RightCapital offers this ("fill up the bracket", "IRMAA tier") and Briggsy's mandate is RightCapital's features for him (2026-11-22). The yearly yield build (2026-12-03) put each year's interest and dividends into the income those lines read, which was the last thing holding this gap.
+
+Two of the three lines are cliffs: one dollar over the marketplace limit costs the year's whole discount, and one dollar over a surcharge line costs a year of surcharges. The Medicare line for a conversion year is published only after the year ends, so a plan that fills to it exactly is aimed at a forecast. The solver already does this today (register: *The solver fills Roth conversions to the exact forecast Medicare surcharge line…*), and a household-chosen line would do it again on purpose.
+
+### Requirements
+
+**The line plan**
+
+- R1. A household can set its Roth plan to convert, each year of a window, up to one chosen line: the top of the 10, 12, 22, 24 or 32% federal bracket, the first to fourth Medicare surcharge line, or the marketplace discount's income limit (the workbench plan's R31).
+- R2. Each year converts the most it can with that year's settled income, after the year's spending draw, at or under the line, and never more than the pre-tax money the year may convert (net of the year's required withdrawal; inherited IRAs are never converted). A year already over the line converts nothing.
+- R3. A year whose rules do not have the chosen line converts nothing: the marketplace limit outside a year priced on the marketplace, or under subsidy rules with no limit; a Medicare line in a year whose income no Medicare bill reads. The words that name the plan name the years it converts.
+- R4. Each year's line is that year's own: its filing status (single from the year of a first death), the people living, its Medicare schedule as compared for that income year, the bill two years on.
+- R5. A plan with no Roth plan, or with an amount plan, gets exactly the answers it gets today.
+
+**Through the rest of the tool**
+
+- R6. The household's line plan is ranked with every other strategy, can be crowned and saved, and never runs stacked on another plan's conversions.
+- R7. A line plan saves, reopens, is kept as a what-if and is applied like an amount plan. An older copy of the tool refuses it rather than running it as something else.
+- R8. Every page that names the plan names its line and the years it converts, never an invented amount. The one sentence that names this year's amount floors it (the workbench plan's R11).
+- R9. Health Care's conversion figures price a line plan's conversions truthfully, including one filled to the marketplace limit.
+
+**Lines that are forecasts**
+
+- R10. Where a line is still a forecast on the day the household acts (every Medicare surcharge line; the marketplace limit in a year past the last poverty guideline the tool holds), what the tool aims at, for the household's line and for the solver's and the bracket-fill order's own rails, does not sit on the forecast edge unless the page says so, in the shape U5's council rules.
+
+**Calibration**
+
+- R11. Tax → Tax Strategies → Calibration shows each year's income against each line, with the plan's conversions and without them, on both routes, before any solve (the workbench plan's R12).
+- R12. A year's room under a line is a gap in that line's income, printed rounded down and never offered as an amount to add or convert. A year over a line shows how far over, rounded up. A Medicare room names the year its bill lands.
+- R13. Colour is never the only signal: every line carries its name at its right end.
+
+### Acceptance Examples
+
+- AE1. Covers R2. Given a year whose income without any conversion is already over the 22% top, when the plan fills to the 22% top, then that year converts $0 and the next year is sized on its own.
+- AE2. Covers R3, R8. Given a plan filling to the marketplace limit from 2026 for six years, where the younger spouse turns 65 in 2029, then it converts in 2026 to 2028 only, and the tray, Settings and the Winner card name 2026 to 2028.
+- AE3. Covers R4. Given a first death in 2030 inside a window filling to the 22% top, then 2030's line is the single filer's 22% top.
+- AE4. Covers R7. Given a saved line plan opened by a version-12 copy of the tool, then that copy refuses it as saved by a newer version and never runs an amount in its place.
+- AE5. Covers R6. Given a solve in which a grid amount beats the household's line plan, then every grid arm ran free of the line, and Apply replaces the line plan with the amount plan.
+- AE6. Covers R9. Given a plan filling to the marketplace limit, then Health Care's conversion tile prints no per-dollar figure, names the years the plan fills to the limit, and prices one more dollar in those years as the year's whole discount.
+- AE7. Covers R8, R12. Given a line-mode year whose true conversion is $43,612, its sentence prints about $43,000. Given a year $612 over the first Medicare line, it prints about $700 over.
+
+### Scope Boundaries
+
+- The solver does not search line plans; its grid of amounts is unchanged (the workbench plan's KTD28). The household's own line plan is ranked as its own strategy.
+- No dollar figure leads Calibration (RightCapital's "$X more tax-adjusted ending assets"): a one-future with-and-without figure would sit beside the solver's many-futures difference on Strategies and disagree with it. Considered, not built; a ruling that the page needs one changes it.
+- Calibration draws the plan as applied, never an unapplied tray what-if (a third area would need its own run, and the tray lives on another screen). It says so when the tray holds a Roth change. Considered, not built.
+- No cushion under a bracket top: one dollar over a bracket top costs that dollar the next rate's few cents, never a cliff. Considered, not built; a measured overshoot that costs more changes it.
+- State tax brackets are not offered as lines.
+
+#### Deferred to Follow-Up Work
+
+- The solver searching line plans (the workbench plan's deferred list; filed by U10).
+- RightCapital's multiple conversion periods and choice of accounts to convert from (filed by U10).
+- The bracket headroom picture borrowed from other planners (ref §4 pattern 8): Calibration's chosen-year readout does its job in words (KTD10); the drawn picture is filed by U10.
+- Calibration's "Key tax components" and "Capital gains bracket" charts ride map gap 10 (per-year tax detail).
+- Year-keyed published brackets: the register's *Tax brackets and the standard deduction keep their full 2026 value after inflation…* (a bracket top is not a cliff, so its small drift costs a few cents on the dollar). The poverty guidelines are not deferred: U12 builds them before any marketplace-limit fill ships.
+
+### Sources
+
+- Code read at `468c8663`: the year loop (`src/engine/taxOverlay.ts`, `runTaxAwareDecumulation`, the conversion clamp, the bracket-fill rails, the gross-up), `src/engine/magiLandscape.ts`, `src/engine/healthOverlay.ts` (`solveAcaFundedGross`, `irmaaScheduleAsCompared`), the solver (`src/engine/solver/candidates.ts`, `solveAnchor.ts`), `src/shared/model.ts` (`RothConversionPlan`, `LedgerLoopRow`), `src/shared/scenarioCodec.ts`, the tray (`src/ui/screens/retirement/trayView.ts`, `ActionItemsTray.tsx`), Tax Strategies (`src/ui/screens/tax/`), `src/ui/healthSheetChrome.ts`, `src/engine/priceIndex.ts` (the engine's dollars are 2026's).
+- Primary sources (read 2026-12-03): Rev. Proc. 2025-32 and 2026-35 (brackets, published October and November of the year before); 26 CFR 1.36B-1(h) and the HHS guidelines of January 2026 (coverage 2027's limit for two is $86,560); 42 U.S.C. 1395r(i), 20 CFR 418.1115 and CMS's November announcements (a Medicare line for a year's income is set from prices through the next August and published that November). The marketplace limit is "does not exceed 400 percent", so income exactly at it keeps the discount; a Medicare line surcharges only income above it (tiers 1 to 4).
+- Prior art: RightCapital and Income Lab fill exactly to the chosen line; Holistiplan holds the newest published Medicare table un-inflated, a silent margin of about two years of prices. No vendor documents a fixed-dollar cushion.
+- Insights: 013 (a root-finder inherits its table's jumps), 068 (a cliff-removed helper reused past the cliff), 139 (each year in its own frame), 143 (enumerate every reader), 151 (the version floor rises in its own commit), 171 (a rail aimed at a forecast line), 081 (a predicate reads the producer's built params).
+
+---
+
+## Planning Contract
+
+### Key Technical Decisions
+
+- KTD1. **One engine key, two entry shapes.** `OverlayParams.conversions` (and `TaxYearInputs.conversions`) holds, per year, either a dollar amount or a line target, compiled by the one expander `expandRothConversion`. The sites that take conversions away today either drop the key (`applyCandidate`, `buildArmParams`) or set chosen years to 0 (Health Care's counter run, which replaces a line entry in its marketplace years with 0 the same way, U2 step 3), so each strip removes the line with no edit to the strip itself. Every reader that compares an entry with a number stops compiling, which makes the compiler insight 143's enumeration: `dateSearch.ts`'s reach walk, `workingYearLedger.ts`'s `conversionLands`, `simulate.ts`'s `validateParams`, the year loop's clamp, `healthSheetChrome.ts`'s counter guard. An amount plan's vector stays a `number[]`, the same bits as today. Rejected: a sibling key, which every strip site would carry through `...overlayRest` unseen, stacking the household's line under each grid arm's amount.
+- KTD2. **The saved Roth plan is a union.** The amount arm is unchanged on disk (no discriminant written, so every fixture and saved byte holds); the line arm carries `line`, `startYearOffset` and `years` and no `annualAmountReal`. A version-12 copy refuses a version-13 save at its header as saved by a newer version, and a mislabelled save that reaches its arms fails its own `annualAmountReal` check (§7.3 rule (b)), so no older copy runs an amount in a line's place. Every `.annualAmountReal` reader fails to compile until it learns the line. Line kinds are string ids in a closed vocabulary that holds the full list (the 35% top and the fifth Medicare line included) so a later widening needs no schema step; the tray offers 10/12/22/24/32%, Medicare lines 1 to 4, and the marketplace limit (R1). A Medicare line's index i means "income no higher than the (i+1)th surcharge line". Rejected: an optional `line` beside the amount, which a version-12 copy would ignore and run the amount.
+- KTD3. **A side-effect-free settled year.** The part of a year that depends on the conversion (the draw pool, the bracket-fill ceiling, the gross-up context and the solve) is extracted into one pure `settleYear(c)`; everything else in the year (the Medicare charge, the HSA spend, the ACA gate, the working-year floor, the pay check, `fundingNet`, the yield) runs once before it. An amount year calls it once with the clamped amount, a line year calls it per trial, and the tail (the health locals, the IRMAA history write and its probe, `taxPaid`, the allocation, the ledger row) runs once on the result. The trial loop sits strictly between the probes that fire before the solve and the one that fires after it. The refactor keeps every arithmetic expression's order, so amount plans stay byte-identical.
+- KTD4. **A whole-dollar search on the line's yes/no question.** A line year converts the largest whole dollar c in [0, cMax] (cMax = pre-tax less the year's RMD) whose settled year answers "at or under the line", bounded above by the committed-frame room the `magiLandscape` readers already give (the settled metric is never below the committed one at the same c) and found by bisection that throws if it does not converge and returns the known-good side, the discipline of `largestFillWithin` and `largestWholeDollarWithin`. This departs from the workbench plan's "segmented at each cliff": a bisection on the yes/no question is exact across upward jumps provided the answer turns from yes to no at most once in c, which a property test proves per line, per drawdown policy (the four searched plus `custom`), in marketplace and non-marketplace years, in a clamped working year and with an inherited ledger. The engine's one known downward jump, at the 100%-of-poverty floor (`docs/architecture.md`, the open entry filed 2026-10-14), sits far below every offered line; a second property asserts the metric never falls above that floor. Where the property fails, the search splits at the jump the failure names.
+- KTD5. **What each line reads, in the settled year.**
+  - The bracket top reads ordinary taxable income as `ordinaryPlusCapitalGainsTax` itself computes it (gains stack above it). In a clamped working year it adds the pay and the entered investment income as ordinary, the highest of that income's three readings, so the year lands under the line in every reading.
+  - A Medicare line reads the recorded IRMAA income, through one helper shared with the history write, against that tier's last safe dollar in `irmaaScheduleAsCompared(…, that year)` at that year's filing status.
+  - The marketplace limit reads the ACA solve's own over-the-limit flag, never a fresh comparison (insight 012; the ACA solve is the limit's one producer).
+- KTD6. **One helper per line, and one rule for when a line exists.** A `lineValueFor` family in `magiLandscape.ts` gives each line's value in a year's own frame, read by the year loop's search, the bracket-fill rails, the solver's anchors and every UI composer, so no page re-types a line (Details' Medicare column moves onto it, retiring its second producer). A Medicare line exists in a year only when that year's income is billed on the path: the bracket-fill rail's own test (a bill year inside the horizon, someone enrolled then), factored out and shared. The marketplace limit exists only in a year priced on the marketplace under rules with a limit, and its value comes from the poverty guidelines for that coverage year (U12). A year without its line converts 0 (R3); the engine adds no throw and `validateParams` refuses no line for its year's rules, because the solve's subsidy-rules probe (`ACA_ENHANCED_PROBE`) re-runs the household's own plan under rules with no limit.
+- KTD7. **The aim sits beside the line, never inside it.** A `lineAim` helper gives the dollar a fill aims at: the line's last safe dollar less the cushion where the line is a forecast on the day the household acts (R10). The household's line, the bracket-fill order's Medicare and marketplace rails and the solver's anchors all read it. `lastSafeMagi` never moves, because the step card reads `lastSafeMagi + 1` as the first dollar over the line. U1 builds it at cushion 0; U5 sets the cushion. A year whose committed income already sits between the aim and the line gets an explicit $0 from every search that assumes it starts under its target.
+- KTD8. **The solver carries the household's line, and searches none.** The grid is unchanged. The household's plan rides as the user-baseline candidate and can win and be minted into the saved record. The candidate id gains a line token (a `baseline:<policy>:0` id would collide with the no-conversion twin's grammar), `sameDecumulationPlan` and `candidateTieBreak` compare the line, `rankedConversionAmounts` reads a line plan as converting, `enumerateWithheldConversionLevers` carries the line, and `rankingStability` asserts its perturbation pair is a grid amount. `SOLVER_CODE_VERSION` moves 18 → 19 at U3. The line alone needs no pricing-ledger row (no saved plan could carry it before); U12's reprice and U5's cushion each take their own row and the next bump, in that order.
+- KTD9. **Calibration draws the plan as it stands.** Its with-conversions rows are the committed answer's own rows (`planRows`), and its without-conversions rows come from one slot run of the bundle `{ roth: none }`, run only while the tab is open and the plan holds a Roth plan. On the date route it reads the committed answer at its crowned stop year, as Cash Flows does, so the working route's Tax Strategies shows Strategies and Calibration. Every room comes from the plan's own rows; the without-run is drawn, never measured from. Rejected: reading the recommendation's runs (they exist only after a full solve, so no CI arm could reach the tab, and the solver never proposes a line plan).
+- KTD10. **One figure at a time.** Calibration switches between three charts as Details switches tables (the one-frame law): bracket tops over ordinary taxable income, Medicare lines over Medicare income, and, only where the plan has a year priced on the marketplace under rules with a limit (KTD6), the marketplace limit over marketplace income. The Medicare and marketplace charts span only the years their lines exist by KTD6 (Medicare from the first billed income year to the last; the marketplace chart over its marketplace years), so every line's right end is the plot's right edge; a chart with no such year is absent, not empty, and the year scrubber spans the shown chart's years. Each chart draws two areas (with conversions solid, without in outline, `pairAreasOptions`' grammar) and each line as a year-by-year series (lines move with filing status, prices and the people living, so they cannot be fixed plot lines), labelled at its right end through an N-label version of `seatEndLabels`. A chart draws the lines that bound its income plus the next one above, so its scale stays readable. Under the chart, a chosen year's readout (the year scrubber of Cash Flows → Maps, `src/ui/screens/retirement/Maps.tsx`, is the precedent) prints each line's income, room or overage, and the Medicare bill year; it does the headroom picture's job in words. Where a line carries U5's cushion, its room is measured from the aim (KTD7), so a year filled to a cushioned line shows no room, and the readout names the cushion and carries U5's words; an overage is still measured from the line itself.
+- KTD11. **One home for this year's amount.** Ledger cells (Details, Cash Flows, Maps, the drills, Comparison) keep their own grain, so their columns still add up. The one sentence that names a line year's amount is Calibration's chosen-year readout ("In 2027 your plan converts about $43,000, up to the top of the 22% bracket"), floored through `formatActionableDollar`. Income over a line and an overage round up through a new ceiling sibling in `src/ui/money.ts`. The tray, Settings and the Winner card name the line, never an amount.
+- KTD12. **A line that vanishes says so.** The engine converts 0 (KTD6). The what-if path refuses a bundle whose own run has no year where its line applies, checked after every lever applies on the copy's own built params (insight 081), and shown as the tray row's wait words. Which lines the tray offers is read the same way, from the committed answer's built params at its crowned offset: every line the run has in any year from the plan's first year on, plus the row's own line (the pending what-if's, else the plan's) even where the run no longer has it, so a pick is never dropped; a window with no year where the picked line applies keeps the pick and shows the wait words. Where the plan's line is missing from some window years, its words name the years that do convert; where it is missing from all, they say the plan converts nothing under these rules.
+- KTD13. **Health Care's tile learns the marketplace line.** On a plan filling to the marketplace limit, the conversion tile prints no per-dollar figure (its slope ignores the limit the plan sits under, insight 068). It names the years the plan fills to the limit and prices one more dollar there as the year's whole discount, from the readout's median discount in those years. The counter run strips a line plan's marketplace years by the same one-key rule (KTD1), so bracket and Medicare line plans that cross the limit keep their block.
+- KTD14. **A cost gate on what the search controls.** A whole-dollar search needs at least two settled trials per line year (c* and c* + $1), and a marketplace year's trial is a whole ACA solve, so a time ratio would fire on arithmetic, not on a slow search. The gate is the average number of settled trials per line year: at most 4 after the levers, measured on a line-mode `health` twin and on `dip` with a line plan. U2 records it with the whole-run times of the spine, a what-if and the final date sweep beside today's (recorded, not gated); U3 records one full solve with the line riding as the user baseline, which must finish inside the project's existing solve limits. Over the gate, in order: warm-start from the year before's settled ratio, then stop at $10 (the printed amount floors to $100 or $1,000 anyway); the committed-frame bound is already KTD4's design.
+- KTD15. **Proofs sized to what they catch.** Each engine or `intakeMap` commit carries `pnpm engine:identity`. U1 and U3 also run the solver's identity recipe, because the identity tool has no solver arm. New arithmetic gets a hand fixture worked from the forms on an independent path (DND 012), with income that changes year to year (insight 139). No mutation pass: the project's 2026-11-22 test cadence keeps planted faults for a new kind of check, and this plan builds none; the root-find gets its fixture and its property test instead (this departs from the workbench plan's U19 Verification line).
+
+### High-Level Technical Design
+
+One line year, inside the year loop (KTD3, KTD4, KTD6, KTD7):
+
+```mermaid
+flowchart TB
+  A[Year t opens: RMD, yield, Medicare charge, HSA, ACA gate, floor, pay check, fundingNet] --> B{Line target in year t?}
+  B -->|amount| C[settleYear of the clamped amount, once]
+  B -->|line| D{Does the line exist this year? KTD6}
+  D -->|no| E[c = 0]
+  D -->|yes| F{settleYear 0 already over the aim?}
+  F -->|yes| E
+  F -->|no| G[bisect whole-dollar c in 0..min cMax, committed room: settleYear c at or under lineAim]
+  E --> H[settleYear of c]
+  G --> H
+  C --> I[tail once: health locals, IRMAA history write and probe, taxPaid, allocation, ledger row]
+  H --> I
+```
+
+What each line reads, and when it exists:
+
+| Line | The income it reads (settled) | Its value in year t | Exists in year t when |
+|---|---|---|---|
+| Bracket top (rate) | ordinary taxable income; a clamped year adds pay and I as ordinary | `bracketsFor(that year's filing)` | tax is on (every product run) |
+| Medicare line (tier) | the recorded IRMAA income for the bill at t + 2 | that tier's last safe dollar in the schedule compared for year t, at that year's filing | the year's income is billed on the path |
+| Marketplace limit | ACA income; the predicate is the ACA solve's over-the-limit flag | 400% of the poverty line for the people living | the year is priced on the marketplace under rules with a limit |
+
+Unit order:
+
+```mermaid
+flowchart TB
+  U1[U1 seam and line helpers] --> U2[U2 engine line mode]
+  U2 --> U3[U3 the line plan in the model, solver and readers]
+  U3 --> U4[U4 schema 13]
+  U1 --> U12[U12 the marketplace limit by coverage year]
+  U3 --> U12
+  U3 --> U5[U5 forecast cushion]
+  U12 --> U5
+  U2 --> U6[U6 the row's bracket income]
+  U4 --> U7[U7 the tray, the words, Health Care]
+  U5 --> U7
+  U12 --> U7
+  U4 --> U8[U8 Calibration]
+  U6 --> U8
+  U5 --> U8
+  U12 --> U8
+  U7 --> U9[U9 Caddie pre-walk]
+  U8 --> U9
+  U9 --> U10[U10 docs and register]
+  U10 --> U11[U11 whole-file review and distill]
+```
+
+### Assumptions
+
+Bets made without Briggsy's confirmation (scoping confirmation was off for this run); each is cheap to change before its unit:
+
+- Calibration shows on the date route as well as the retired route (his own plan is still working; KTD9).
+- The tray offers the 10, 12, 22, 24 and 32% tops and Medicare lines 1 to 4 (the 35% top and the fifth line sit past the plan's design ceiling of about $15,000 to $20,000 a month of spending).
+- The cost gate is at most 4 settled trials per line year (KTD14).
+- U5's council is asked about every forecast line the fills aim at (the Medicare lines always, the marketplace limit past the last guideline the tool holds), not the Medicare lines alone; the register entry names only the Medicare lines.
+- A clamped working year's investment income counts as ordinary against a bracket top (KTD5).
+- A Medicare line exists only in a billed year (KTD6), so a couple in their 50s filling to one converts nothing until two years before Medicare.
+
+### System-Wide Impact
+
+- **Saved data.** Schema 12 → 13, a one-way door once a real save carries it (none exists; his first is not before 2027-01-01). All three homes of a Roth plan move together: the scenario, the saved recommendation, a kept what-if's Roth lever.
+- **The ranking.** `SOLVER_CODE_VERSION` moves at U3, U12 and U5; a saved recommendation minted at 18 reads stale, by the existing rule.
+- **The engine's answers.** Unchanged for every plan without a line until U12, which moves every 2027-on marketplace year, and U5's cushion, which moves every run whose bracket-fill order or solver anchor binds at a Medicare or marketplace rail, with its own pricing-ledger row.
+- **Cost.** A line year runs about 20 settled trials per path; on the date route every swept stop year carries the line (KTD14).
+- **Words.** New strings on the tray, Settings, the Winner card, Strategies' rows, Health Care's tile and Calibration, all flagged for his read.
+
+### Risks
+
+| Risk | Mitigation |
+|---|---|
+| A strip site keeps a line under a grid arm, stacking two plans in the ranking | KTD1's one key; U3's red test at each strip site |
+| The search lands one dollar past a cliff | KTD5's single producers (the ACA solve's flag, the recorded IRMAA income); the hand fixture checks c* and c* + $1 at each line |
+| The settled income falls as the conversion grows somewhere an offered line can sit, and bisection misses the largest fill | KTD4's property test; a split at the named jump |
+| A line plan goes quiet when its line stops existing | KTD12's refusal and its words |
+| The line mode slows the tray, Health Care's second run, the date sweep or the solve | KTD14's measured ceiling and its levers |
+| The cushion moves crowns | U5 re-reads every crown and routes a flip by insight 199 (rerun the whole solve) |
+| The engine places the younger spouse's whole 65th year on Medicare, so a fill in that year can cross the marketplace limit for its months before the birthday unpriced | Accepted residual: the register's *Ages are whole years from the birth year alone — the birth month isn't asked* owns it; U10 adds this case to that entry |
+
+### Deferred to Implementation
+
+- The exact names of `settleYear`, `lineValueFor`, `lineAim` and the line-target type, and where the billed test lands once factored out.
+- The new line-mode dev seed's household: a `health`-like couple whose income changes inside the window (a Social Security claim, the senior deduction's end after 2028), filling to the 12% top; its numbers come from the build.
+- The N-label seating's algorithm, from the chart-text gate's own failures.
+
+---
+
+## Implementation Units
+
+| U-ID | Title | Key files | Depends on |
+|---|---|---|---|
+| U1 | The settled-year seam and the line helpers | `src/engine/taxOverlay.ts`, `src/engine/magiLandscape.ts`, `src/engine/solver/candidates.ts` | none |
+| U2 | The line mode in the engine | `src/engine/taxOverlay.ts`, `src/shared/model.ts`, `src/engine/simulate.ts` | U1 |
+| U3 | The line plan in the model, the solver and the readers | `src/shared/model.ts`, `src/engine/solver/`, `src/intake/intakeMap.ts`, `src/ui/` readers | U2 |
+| U4 | Schema version 13 | `src/shared/scenarioCodec.ts`, `src/shared/model.ts` | U3 |
+| U12 | The marketplace limit by coverage year | `src/engine/constants/health.ts`, `src/engine/healthOverlay.ts`, `src/engine/pricingVersion.ts` | U1, U3 |
+| U5 | The forecast cushion: measure, council, build | `src/engine/magiLandscape.ts`, `src/engine/constants/`, `src/engine/pricingVersion.ts` | U3, U12 |
+| U6 | The row's bracket income | `src/engine/taxOverlay.ts`, `src/shared/model.ts`, `src/ui/screens/tax/taxRunsView.ts` | U2 |
+| U7 | The tray's line, the words, and Health Care's tile | `src/ui/screens/retirement/`, `src/intake/whatIf.ts`, `src/ui/healthSheetChrome.ts`, `src/ui/copy.ts` | U4, U5, U12 |
+| U8 | Calibration | `src/ui/screens/tax/`, `src/viz/charts/`, `src/ui/shell/Shell.tsx` | U4, U5, U6, U12 |
+| U9 | The Caddie pre-walk | `docs/caddie/cold-read-log.md`, `e2e/caddie-walk.spec.ts` | U7, U8 |
+| U10 | The docs and the register | `docs/` | U9 |
+| U11 | The whole-file review and /distill | the changed files, `docs/insights/` | U10 |
+
+### U1. The settled-year seam and the line helpers
+
+- **Goal.** The year loop can size a conversion by trial without side effects, and every line has one producer, with no answer moving.
+- **Requirements.** R4, R5; KTD3, KTD5, KTD6, KTD7.
+- **Dependencies.** None.
+- **Files.** `src/engine/taxOverlay.ts`, `src/engine/magiLandscape.ts`, `src/engine/solver/candidates.ts`, `src/engine/solver/solveAnchor.ts`; tests in `src/engine/__tests__/taxOverlay.test.ts`, `src/engine/__tests__/magiLandscape.test.ts`, `src/engine/solver/__tests__/candidates.test.ts`.
+- **Approach.**
+  1. Extract `settleYear(c)` (KTD3); the year loop calls it once.
+  2. Move the recorded IRMAA income (the override, `irmaaMagi(components)` and the IRMAA-only income) into one helper the history write reads.
+  3. Add the `lineValueFor` family and factor the billed test out of the bracket-fill rail (KTD6).
+  4. Add `lineAim` at cushion 0 and point the bracket-fill order's Medicare and marketplace rails and the solver's Medicare and marketplace anchors at it (KTD7).
+- **Patterns to follow.** `largestFillWithin` (`magiLandscape.ts`) for a helper's proven bounds; `irmaaTierStepLine` as the last-safe rule's one home.
+- **Test scenarios.**
+  - The bracket helper gives the 22% top for married filing jointly in 2027 and for a single filer in a death year, equal to `bracketsFor`'s edges.
+  - The Medicare helper gives tier 1's last safe dollar for income year 2030 in that year's compared schedule, equal to `irmaaTierStepLine`'s figure.
+  - The marketplace helper gives 400% of the poverty line for two living, and for one after a death.
+  - The billed test is false when the bill year falls past the horizon and when nobody is enrolled in the bill year, and true otherwise.
+  - `lineAim` equals the line's last safe dollar at cushion 0.
+- **Verification.** `pnpm engine:identity` reads every key IDENTICAL; the solver's identity recipe reads every case identical.
+
+### U2. The line mode in the engine
+
+- **Goal.** A year carrying a line target converts the largest whole dollar that keeps its settled income at or under that line's aim (R2), in its own frame (R4).
+- **Requirements.** R1, R2, R3, R4, R5; KTD1, KTD4, KTD5, KTD6, KTD14.
+- **Dependencies.** U1.
+- **Files.** `src/shared/model.ts` (the line-target type; the `conversions` entry shape; `LedgerLoopRow`'s presence-keyed line-year field), `src/engine/taxOverlay.ts` (the search, the overlay backstop), `src/engine/simulate.ts` (`validateParams`), `src/engine/dateSearch.ts`, `src/engine/workingYearLedger.ts`, `src/ui/healthSheetChrome.ts` (the counter's guard and strip); tests in `src/engine/__tests__/fillToLine.test.ts` (new), `src/engine/__tests__/fillToLine.pbt.test.ts` (new), and the existing tests of each changed reader.
+- **Approach.**
+  1. Widen the entry shape (KTD1) and follow the compiler to every reader.
+  2. The reach walk and the money picture read "a line is present this year" as converting, an over-read on the side those readers may err.
+  3. The counter run strips a line entry in the marketplace years exactly as it zeroes an amount.
+  4. `validateParams` and the overlay backstop refuse only a malformed entry or a line id outside the closed list. A line its year's rules lack runs and converts $0 (KTD6); the tray and `applyBundle` own the refusal (KTD12).
+  5. Build the search (KTD4) on `settleYear` with each line's metric (KTD5). The essentials-floor pass sizes its own conversion against its own lower spending.
+  6. The ledger row records the line year's `{ kind, target }`, present only in a line year.
+  7. Measure the cost (KTD14) with a scratch harness that hands `simulate` a line overlay: trials per line year, and the spine, a what-if-sized run and the final date sweep timed beside today's; land the unit only inside the trials gate.
+- **Execution note.** Write the hand fixture before the search, from Form 1040's worksheet, Pub 915 and the published lines, and let it fail first.
+- **Patterns to follow.** `src/engine/__tests__/taxableYield.test.ts` (the form as the oracle, the price level from an independent closed form); `magiLandscape.pbt.test.ts` for the property.
+- **Test scenarios.**
+  - A hand household whose income changes by year (a Social Security claim in year 2, the senior deduction ending after 2028) filling to the 12% top: each year's ordinary taxable income lands within one dollar under the top, matching the hand figures.
+  - Covers AE1. A year already over its line converts $0, and the next year is sized on its own.
+  - A year whose fill would exceed pre-tax less the RMD converts exactly that, with an inherited ledger present and untouched.
+  - The marketplace limit: at c* the ACA solve's flag reads under the limit and at c* + $1 it reads over.
+  - A Medicare line in income year 2030 lands at or under that year's compared last safe dollar; a year whose bill lands past the horizon converts $0.
+  - Covers AE2. The marketplace limit in a year after the younger spouse turns 65 converts $0.
+  - Covers AE3. A first death in 2030 moves that year's bracket top to the single filer's.
+  - A clamped working year filling to the 22% top counts the pay and the investment income as ordinary.
+  - The property: for each line, policy and year kind listed in KTD4, the yes/no answer turns from yes to no at most once in c.
+  - A plan with an amount entry gives the same bits as before, and the reach walk, the money picture's savings-tax line and the counter strip each read a line entry as converting.
+  - `validateParams` refuses an unknown line id; a marketplace-limit entry under the enhanced subsidy rules, and a Medicare-line entry with healthcare off, each run and convert $0 in every year.
+- **Verification.** `pnpm engine:identity` IDENTICAL on every seed (no seed carries a line yet); KTD14's reading recorded in the commit message.
+
+### U3. The line plan in the model, the solver and the readers
+
+- **Goal.** A household's line plan reaches the engine through intake, rides the solve as its own strategy, and every page that names a plan can name it (R6, R8).
+- **Requirements.** R6, R8; KTD2, KTD8.
+- **Dependencies.** U2.
+- **Files.** `src/shared/model.ts` (`RothConversionPlan` becomes the union; `expandRothConversion`'s line arm), `src/intake/intakeMap.ts`, `src/engine/roth.ts`, `src/engine/solver/candidates.ts`, `src/engine/solver/solveAnchor.ts`, `src/engine/solver/planToday.ts`, `src/engine/solver/solveEntry.ts`, `src/engine/validation/oracleToken.ts`, `src/engine/solver/solve.ts`, `src/engine/validation/evaluate.ts`, `src/engine/validation/rankingStability.ts`, `src/engine/solver/solverCodeVersion.ts`; the readers the union reds: `src/ui/recommendationView.ts`, `src/ui/screens/tax/strategiesView.ts`, `src/ui/screens/tax/taxRunsView.ts`, `src/ui/screens/settings/settingsView.ts`, `src/ui/workbench/railChrome.ts`, `src/ui/shell/Shell.tsx`, `src/ui/screens/retirement/trayView.ts`, `src/ui/copy.ts`; tests beside each.
+- **Approach.**
+  1. Make the plan a union (KTD2) and follow the compiler.
+  2. Give every solver reader its line arm (KTD8) and move `SOLVER_CODE_VERSION` to 19 with its dated block.
+  3. Give each UI reader the words for a line plan: the line and the years it converts, never an amount (KTD11). The Winner card's `scheduleDiffers` treats a line plan and an amount plan as always different. `sameConversion` and `taxBundles` compare the kind and the line.
+  4. The tray still offers only "None" and "A set amount" here; U7 adds the line.
+- **Test scenarios.**
+  - Covers AE5. `applyCandidate`, `buildArmParams`' without arm and the no-conversion arm each run free of a line plan's entries.
+  - A line baseline's candidate id differs from the no-conversion twin's, and `isBaselinePlan` still finds only the baseline.
+  - `sameDecumulationPlan` calls two line plans with different lines different, and a line plan and an amount plan different.
+  - A line baseline that wins is minted into the record whole.
+  - `rankedConversionAmounts` reads a line plan as converting.
+  - Each reader's words for a line plan: Settings' echo, Strategies' baseline row, the Winner card's "your plan" line, `rothWords`.
+  - `SOLVER_CODE_VERSION` reads 19 and its pairing pin holds.
+  - A solve whose household fills to the marketplace limit completes its subsidy-rules probe (`ACA_ENHANCED_PROBE`) and scores the line baseline without a throw.
+- **Verification.** `pnpm engine:identity` IDENTICAL; the solver's identity recipe identical for every amount household; KTD14's full-solve reading on the line-mode `health` twin, recorded in the commit message.
+
+### U4. Schema version 13
+
+- **Goal.** A line plan saves and reopens in all three homes, and an older copy refuses it (R7).
+- **Requirements.** R7; KTD2.
+- **Dependencies.** U3.
+- **Files.** `src/shared/model.ts` (`CURRENT_SCHEMA_VERSION = 13`, its docblocks), `src/shared/scenarioCodec.ts` (the line arm's checks, `versionThirteenFieldIn`, the 12 → 13 step, the header ladder), `docs/architecture.md` §7.3 (the version-13 bullet and its ladder diagram); tests: `src/shared/__tests__/scenarioCodec.test.ts`, `src/shared/__tests__/savedRecommendationVocab.test.ts`, the version pins `ef92f44b` moved (`session`, `resultSave`, `reentry`, `recommendationSaveGesture`, `scenarioFromDraft`), then `src/shared/__tests__/schemaVersionFloor.test.ts` in the next commit.
+- **Approach.** Copy `ef92f44b` (schema 11, a new shape inside the Roth plan's homes). One check change in `checkRothConversionPlanV3` covers the scenario, the record and a kept what-if. A label from 6 to 12 carrying a line arm is refused as a writer bug, in all three homes (every step since 6 → 7 refuses rather than drops). The new vocabularies join the schema-surface pin. The version floor rises to 13 in its own commit.
+- **Test scenarios.**
+  - A line plan round-trips in the scenario, the saved recommendation and a kept what-if's Roth lever.
+  - Covers AE4. A line plan saves labelled 13 in each home, so a version-12 copy's header check refuses it as saved by a newer version.
+  - A label-12 plan carrying a line arm is refused as a writer bug.
+  - An unknown line id and a line arm carrying an amount are each refused.
+  - An amount plan's bytes are unchanged by the bump.
+- **Verification.** The codec suite and the schema pins pass; `pnpm doc:reanchor` then `pnpm verify:doc-stats`.
+
+### U12. The marketplace limit by coverage year
+
+- **Goal.** The marketplace limit, and the contribution table beside it, are the published ones for every coverage year the engine can know, so no fill to the limit lands in the band between the engine's limit and the law's (R2, R10).
+- **Requirements.** R2, R4, R10; KTD6.
+- **Dependencies.** U1 (the marketplace helper reads the table), U3 (so `SOLVER_CODE_VERSION` takes its numbers in order). The ACA re-verify pass of the week of 2026-12-07 may land this first; if it has, this unit is done.
+- **Files.** `src/engine/constants/health.ts` (`federalPovertyGuidelines` and the applicable-percentage table, keyed by coverage year), `src/engine/healthOverlay.ts` (`fplForHousehold` and the table read by coverage year), `src/engine/magiLandscape.ts` (the marketplace helper), `src/engine/pricingVersion.ts`, `src/engine/solver/solverCodeVersion.ts`, the ACA re-verify record beside `verify:aca`; tests: `src/engine/__tests__/healthOverlay.test.ts`, `src/engine/__tests__/pricingVersion.test.ts`.
+- **Approach.** Build the register entry *The marketplace limit is the 2025 poverty guidelines held flat in 2026 dollars…* by its own prescription. Key the guidelines and the table by coverage year: 2026 reads the 2025 guidelines and the 2026 table, and 2027 reads the 2026 guidelines ($15,960 for one, $21,640 for two) and Rev. Proc. 2026-26's table. Each row is cited and deflated into the engine's dollars by `cumulativePriceIndex`; past the newest row, that row is held flat in real dollars. Measure the move on the `health` family before landing (a reprice: a pricing-ledger row in the `aca` family and the next `SOLVER_CODE_VERSION`), then re-read every crown. Close the register entry.
+- **Test scenarios.**
+  - The limit for two in coverage year 2027 is $86,560 nominal, deflated by 2027's index; for one it is $63,840.
+  - Coverage year 2026 reads exactly today's figures (84,600 for two).
+  - A coverage year past the newest row holds that row flat in real dollars.
+  - The 2027 contribution table's top band reads 10.22%.
+- **Verification.** `pnpm engine:identity`'s MOVED list holds only 2027-on marketplace years; every crown re-read and recorded.
+
+### U5. The forecast cushion: measure, council, build
+
+- **Goal.** No fill the tool aims at sits on a line that is still a forecast when the household acts, unless the page says so (R10), and the register entry closes.
+- **Requirements.** R10; KTD7.
+- **Dependencies.** U3 (so `SOLVER_CODE_VERSION` takes its numbers in order), U12 (so the marketplace question covers only years past the newest guideline the table holds).
+- **Files.** `src/engine/magiLandscape.ts` (`lineAim`), `src/engine/constants/` (the cushion's sourced, dated entry), `src/engine/pricingVersion.ts` (a new row), `src/engine/solver/solverCodeVersion.ts`, `src/ui/copy.ts` (`slots.taxStratIrmaaLineNote`), `docs/insights/171-…` (its "Also Applies To"), `docs/backlog.md`; tests: `src/engine/__tests__/magiLandscape.test.ts`, `src/engine/__tests__/pricingVersion.test.ts`, `src/engine/solver/__tests__/solverCodeVersion.test.ts`.
+- **Approach.**
+  1. Measure, by the register entry's step (1): re-run `surplus` and one more seed whose crown rides a Medicare rail with `cpiNearTermAvg` at 2.5% and 2.0%. Count the years that cross, the cost against the steady run's, and whether the crown moves under a cushion. Measure the marketplace side as well: for years past U12's newest guideline row, how far the engine's projected limit can sit above the one HHS will publish. And measure the income side of both cliffs: on the `health` family, how far a year's yield can move between the estimate and a typed 1099, since a fill aimed at the last dollar under a cliff crosses it when the year's income comes in higher.
+  2. Convene `/council` on the shape, with every option the register lists still open: a cushion (a fixed dollar figure, a share of the line, or the line on a slower price path) or the exact line kept and said wherever the line is named. Put in front of it that the exact-line option leaves every run, the ranking and the Winner card crediting a year filled to a Medicare line as surcharge-free in every future (all futures share one price path), so the words would disclose a miss the numbers never price; and ask whether one cushion shape covers both the line's forecast and the year's income spread.
+  3. Build the ruling red-first through `lineAim`. Append the pricing-ledger row (families `tax` and `medicare`, plus `aca` if the marketplace limit is in), bump `SOLVER_CODE_VERSION`, and re-read every crown, routing a flip by insight 199.
+  4. Retire or reword the Details stopgap (`taxStratIrmaaLineNote`) by the ruling. Amend insight 171's "Also Applies To" with the two levels this plan found: a bracket top or a published marketplace limit is known before the year, and the engine's projection of either is still a forecast. Close the register entry.
+- **Execution note.** The council sits before any Medicare or marketplace line reaches the tray (U7 depends on this unit).
+- **Test scenarios.**
+  - `lineAim` sits the ruled cushion under a Medicare line's last safe dollar, and `lastSafeMagi` is unchanged.
+  - A committed income between the aim and the line gives $0 from the bracket-fill rail, the solver's anchor and the line search, never a negative or a throw.
+  - The step card's first dollar over the line is still `lastSafeMagi + 1`.
+  - The new pricing row's pairing with `SOLVER_CODE_VERSION` holds.
+- **Verification.** The measurement's table in the register entry before the council sits; `pnpm engine:identity`'s MOVED list read against the measured prediction; every crown re-read and recorded.
+
+### U6. The row's bracket income
+
+- **Goal.** Each year's ledger row carries the income the bracket tops read, the one figure the search used (R11), and Details' Medicare column reads the one line helper.
+- **Requirements.** R11; KTD5, KTD6.
+- **Dependencies.** U2.
+- **Files.** `src/shared/model.ts` (`LedgerLoopRow`), `src/engine/taxOverlay.ts` (`recordLedgerRow`), `src/ui/screens/tax/taxRunsView.ts` (Details' Medicare column onto `lineValueFor`); tests: `src/engine/__tests__/taxOverlay.test.ts`, `src/ui/screens/tax/__tests__/taxRunsView.test.ts`.
+- **Approach.** Record the bracket income in every tax-on row from the same settled components the search reads, with pay and I as ordinary in a clamped working year (KTD5). It is observe-only, so the identity proof strips that one key in `scripts/engine-sweep/record.ts`'s digest as a local edit, and the edit is reverted after the proof (the identity tool's landmine).
+- **Test scenarios.**
+  - On U2's hand household, each row's bracket income equals the fixture's ordinary taxable income.
+  - A clamped working year's row counts the pay and I.
+  - Details' Medicare line column is unchanged on `surplus` after the move.
+- **Verification.** `pnpm engine:identity` IDENTICAL with the new key stripped.
+
+### U7. The tray's line, the words, and Health Care's tile
+
+- **Goal.** A household can choose, try, keep and apply a line on the Action Items tray, every page names it truthfully, and Health Care prices it (R1, R3, R8, R9).
+- **Requirements.** R1, R3, R8, R9, R10; KTD11, KTD12, KTD13.
+- **Dependencies.** U4, U5.
+- **Files.** `src/ui/screens/retirement/trayView.ts`, `src/ui/screens/retirement/ActionItemsTray.tsx` (`RothRows`), `src/intake/rothPlan.ts`, `src/intake/whatIf.ts` (the new refusal), `src/intake/intakeMap.ts` (the offered-lines predicate beside `acaPricedForRun`), `src/ui/healthSheetChrome.ts` (the marketplace-line arm), `src/ui/copy.ts`, `src/ui/devSeeds.ts` (the line-mode seed); tests: `src/ui/screens/retirement/__tests__/trayView.test.ts`, `src/intake/__tests__/whatIf.test.ts`, `src/ui/__tests__/healthSheetSeedGate.test.ts`, `src/ui/__tests__/copyGuard.test.ts`, `e2e/rc-screens.spec.ts` (the tray's seam arm at 1088 px).
+- **Approach.**
+  1. The Roth row's select gains "Fill up to a line" and a line picker offering the lines KTD12 names (every line the committed run has from the plan's first year on, plus the row's own line). `rothCommit`, `RothFields`, `ROTH_NEEDS`, `rothFieldsFor`, the re-seed and Back mappings all learn the third mode. Size the picker `w-full` with a max width and measure it at 1088 px.
+  2. Words name the line by its effect, never "cliff": "the marketplace discount's income limit", "the first Medicare surcharge line (above it, about $X a month each)", "the top of the 22% bracket". The echo names the years the plan converts, from the committed run's rows. Add the yield-estimate line to the tray's Roth notes where a taxable account runs on the estimate. Carry whatever words U5's ruling puts on a forecast line.
+  3. `applyBundle` refuses a bundle whose own run has no year where its line applies (KTD12).
+  4. Health Care's tile gets the marketplace-line arm (KTD13).
+  5. Add the line-mode dev seed (Deferred to Implementation) and its seed-gate arm.
+- **Test scenarios.**
+  - The picker offers the marketplace limit only where the committed run prices a marketplace year under rules with a limit, and Medicare lines only where some year from the plan's first year on is billed.
+  - A plan whose own line the run no longer has keeps that line in the picker with the row's wait words; a window moved off every year the picked line applies keeps the pick and shows the wait words.
+  - Covers AE2. The echo names 2026 to 2028 for a six-year marketplace-limit plan whose spouse turns 65 in 2029.
+  - A bundle that turns on the enhanced subsidy rules beside a marketplace-limit plan is refused with the row's wait words.
+  - Switching amount → line → amount keeps the window fields and replaces the kind. "Back to the plan" restores the plan's own kind.
+  - Covers AE6. On the line-mode seed filling to the marketplace limit, the tile prints no per-dollar figure and prices one more dollar as the year's whole discount.
+  - A 12%-top plan whose conversions cross the marketplace limit keeps the block, priced over every marketplace year it converts.
+  - Each new copy key has its `copyGuard` sample.
+- **Verification.** The tray's `verify:fit` arms that read the changed slots, on Windows, alone, with `-g`; the line-mode seed opens and its tray applies a line.
+
+### U8. Calibration
+
+- **Goal.** Tax → Tax Strategies → Calibration shows each year's income against the lines, with and without the plan's conversions, on both routes, with each year's rooms in words (R11, R12, R13).
+- **Requirements.** R8, R11, R12, R13; KTD9, KTD10, KTD11.
+- **Dependencies.** U4, U5, U6.
+- **Files.** `src/ui/screens/tax/TaxStrategies.tsx` (the tab after Summary; the working route's tabs), `src/ui/screens/tax/Calibration.tsx` (new), `src/ui/screens/tax/calibrationView.ts` (new composer), `src/viz/charts/stackedAreasOptions.ts` (N-label end seating), `src/viz/charts/calibrationOptions.ts` (new), `src/viz/charts/chartTheme.css`, `src/viz/palette.ts`, `src/ui/money.ts` (the ceiling sibling), `src/ui/shell/Shell.tsx` (`taxPanels`, the `'tax-calibration'` slot), `src/ui/copy.ts`; tests: `src/ui/screens/tax/__tests__/calibrationView.test.ts` (new), `src/viz/__tests__/colorblind.test.tsx`, `src/ui/__tests__/money.test.ts`, `e2e/rc-screens.spec.ts` (the tab pins; a Calibration arm at REAL and PHONE), `e2e/csp.spec.ts` (the shell arm visits Calibration).
+- **Approach.**
+  1. The tab reads the plan as it stands plus one without-conversions slot (KTD9). The slot is keyed through `whatIfBundleKey` with `balancesAsOf`, and runs only while the tab is open and the plan holds a Roth plan. With no Roth plan, one area alone.
+  2. The three charts behind a switcher, the lines as labelled series, and the chosen-year readout (KTD10). The readout's sentence for a line year floors, and income over a line rounds up (KTD11).
+  3. Colour: re-measure the "apart" verdict on green beside teal, or give the 12% line another hue. Add each new pairing's row to `colorblind.test.tsx` before it ships. Every line also carries its end label (R13), with or without a dash.
+  4. Carry the yield-estimate flags and U5's forecast words. Say so when the tray holds an unapplied Roth change. No dollar key metric (Scope Boundaries).
+  5. The frame: Calibration is a tab of a scrolling page, as Maps is. The first frame at REAL (1440×731) holds the title, the folder tabs, the chart switcher, the chart with every end label, the scrubber and the chosen year's readout; the unapplied-change note, the yield-estimate lines and the caveat follow in that order, below it.
+  6. Load `back-nine-design`, `dataviz`, `emil-design-eng` and `web-design-guidelines` before the first edit.
+- **Test scenarios.**
+  - On `health`, the composer's bracket chart carries both areas and the lines that bound the income plus the next one above, each with its end label.
+  - Covers AE7. A chosen line year's sentence floors $43,612 to about $43,000, and an overage of $612 prints about $700.
+  - The room under a line equals the line minus the plan's own income for that line in that year, on a fixture whose income varies by year; a without-run room is never printed.
+  - On `healthss` (Social Security's 85% band), the room's words name it as a gap in that line's income and offer no amount to add.
+  - The Medicare readout names the year its bill lands.
+  - Under the enhanced subsidy rules the marketplace chart is absent, not empty, and so is the Medicare chart on a run that bills no year.
+  - The Medicare chart's last year is two years before the horizon's last year, and every line's end label sits right of the plot.
+  - A year filled to a cushioned Medicare line shows no room under it.
+  - On `dip`, the working route shows Strategies and Calibration, and Calibration reads the crowned stop year's rows.
+  - The ceiling sibling rounds $43,600.01 up and never prints below the true overage.
+- **Verification.** The new `rc-screens` arm green at REAL and PHONE (required words, marks, words apart, drawn against printed, one caveat, no sideways scroll, and at REAL the first frame step 5 names); `pnpm verify:csp`'s shell arm visits Calibration with no violation; `pnpm typecheck`.
+
+### U9. The Caddie pre-walk
+
+- **Goal.** The new surfaces are read cold before the review: the tray's line mode, Settings' echo, the Winner card naming a line baseline, Health Care's marketplace-line arm, and Calibration on both routes.
+- **Requirements.** R3, R8, R9, R11, R12.
+- **Dependencies.** U7, U8.
+- **Files.** `e2e/caddie-walk.spec.ts` (Calibration and tray-line targets), `docs/caddie/cold-read-log.md`.
+- **Approach.** The `caddie` skill, with the states a click reveals named in the bundle (insight 196). A chaired card ships (the batched-oracle law); its fixes land before U10.
+- **Test expectation.** None: a capture and its card, not code.
+- **Verification.** The card is filed and every HOLD is fixed or filed.
+
+### U10. The docs and the register
+
+- **Goal.** Every doc that names the gap says what was built, and every leftover has a home.
+- **Requirements.** All, as records.
+- **Dependencies.** U9.
+- **Files.** `docs/architecture.md` (§5's OFF table: a line entry; the settled frame beside the committed frame's law; §12's Calibration chart), `docs/product.md` (the workbench R31 and R12 status), `docs/roadmap.md` (U19 and U22 rows), `docs/plans/rightcapital-map.md` (gap 6 built), `docs/plans/6-rightcapital-ui-plan.md` (gap 6's row), `docs/plans/5-workbench-plan.md` (U19 and U22 banners), `docs/research/rightcapital-ui-reference.md` (§2.17's "waits" lines), `docs/landmines.md`, `docs/backlog.md`, `README.md` (the test count).
+- **Approach.** File the Deferred to Follow-Up Work items (the poverty-guideline entry is filed with this plan's own commit). Record the over-reads KTD1 accepts (the reach walk, the money picture). `pnpm doc:reanchor`, then `pnpm verify:doc-stats`.
+- **Test expectation.** None: documentation.
+- **Verification.** `pnpm verify:doc-stats` passes.
+
+### U11. The whole-file review and /distill
+
+- **Goal.** Every file the gap touched is reviewed whole with an adversary, every finding is verified against source, the real ones are fixed, and the lessons are distilled.
+- **Requirements.** All.
+- **Dependencies.** U10.
+- **Files.** The gap's changed files; `docs/insights/`.
+- **Approach.** The `ultramode-code-review` skill over every changed file, then `/distill`.
+- **Test expectation.** Each fix carries its own test, failing first.
+- **Verification.** Fixes landed; lessons distilled; CI's four jobs green on the last code commit.
+
+---
+
+## Verification Contract
+
+| When | Check |
+|---|---|
+| Every commit | `pnpm typecheck`, `pnpm lint`, and the unit's test files (`pnpm vitest run <files>`) |
+| A commit touching `src/engine` or `src/intake/intakeMap.ts` (U1 to U6, U12, U7's predicate) | `pnpm engine:identity` against its parent, alone on a quiet tree, its first line in the commit message, its MOVED list read against the unit's prediction |
+| U1 and U3 | the solver's identity recipe: the `bitDigest` of `solveWithMint`'s payload on F1 to F4 and F6 through `identityRequest`, in a frozen `git archive` copy and in the tree (`docs/landmines.md`, Probes) |
+| U2 and U3 | KTD14's readings (U2: trials per line year and the run times; U3: one full solve), each in its commit message |
+| U12 and U5 | the measurement before the change; every crown re-read after it |
+| U4 | the codec suite, the schema pins, then the version floor in its own commit |
+| U5 | the measurement's table in the register before the council; every crown re-read after the build |
+| A copy slot added or changed (U3, U5, U7, U8) | its `copyGuard` sample; the `verify:fit` arms that read it, on Windows, alone, with `-g` |
+| U8 | the new `rc-screens` arm; `pnpm verify:csp` |
+| Any commit that adds tests or moves a cited line | the README and roadmap test counts, `pnpm doc:reanchor`, then `pnpm verify:doc-stats` |
+| After each push | CI's four jobs, read by the full sha |
+
+---
+
+## Definition of Done
+
+- Each unit was opened with `/brief <its topic>`.
+- AE1 to AE7 each hold in a named test, and the line fixture is worked from the forms with income that changes by year.
+- The predicate property passes for every offered line on every policy, and the 100%-of-poverty floor is named where the metric property starts.
+- Every engine commit's identity line is in its message with no unexplained moved key, and U1 and U3 carry the solver's.
+- KTD14's readings are recorded, U2's inside its trials gate and U3's solve inside the project's solve limits.
+- U12 landed (here or by the ACA re-verify pass), its crowns re-read, and its register entry is closed.
+- U5's council ruled, its build landed, every crown was re-read, the register entry is closed and insight 171 is amended.
+- Calibration's arm is green at REAL and PHONE, and the CSP shell arm visits it.
+- U9's card is filed and the whole-file review ran with an adversary.
+- Every new or changed string is quoted in its commit message and in the close's "For Briggsy" line.
+- Every Deferred to Follow-Up Work item has its register entry.
+- No code from an abandoned approach is left in the diff.

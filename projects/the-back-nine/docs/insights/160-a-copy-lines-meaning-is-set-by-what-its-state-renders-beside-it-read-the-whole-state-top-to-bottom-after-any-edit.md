@@ -48,6 +48,9 @@ lines it shares a state with.
 - The full-budget label: `FuckOffDate.tsx` now picks `slots.bandCountsWorkingYearsNote(...)` whenever the page carries
   a working-year figure, and keeps the old note only where the pair it was written for is the page's real contrast.
 
+> **Out of date (corrected 2026-12-03):** `FuckOffDate.tsx` was deleted with the old answer page in Act 6 · RC4a
+> (`7f56682e9`). The pick between the full-budget note and the working-year note now lives in `src/ui/fanNotes.ts`.
+
 ## Key Insight
 
 **A line's meaning belongs to the state it renders in, not to the line alone.** Three checks follow:

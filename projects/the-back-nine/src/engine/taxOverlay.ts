@@ -112,6 +112,7 @@ import { rmdStartAgeForBirthYear, selectRmdDivisor } from '@engine/rmd'
 import {
   federalMagi,
   ordinaryPlusCapitalGainsTax,
+  ordinaryTaxableIncome,
   seniorBonusAvailableIn,
   seniorBonusFor,
   taxableSocialSecurity,
@@ -956,6 +957,54 @@ export function overlayYearContext(
   }
 }
 
+/** What {@link medicareBillsIncomeYear} reads — the year loop's own streams. */
+export interface MedicareBillInputs {
+  /** Healthcare is on (the run's active ACA table is present — the gate every Medicare read sits under). */
+  readonly healthcareOn: boolean
+  readonly household: Household
+  /** The per-year living stream (survivor-aware); empty = the static household. */
+  readonly householdYears: readonly HouseholdYear[]
+  readonly medicareOnsetSimYear: readonly number[] | undefined
+  /** The income year, as a sim year. */
+  readonly t: number
+  /** The IRMAA look-back (the bill for income year t lands at t + lookback). */
+  readonly lookback: number
+  /** The path's horizon (the year loop's length). */
+  readonly horizon: number
+}
+
+/**
+ * Is income year `t` BILLED on this path — does the IRMAA income it records ever price a Medicare bill? The test
+ * the bracket-fill order's Medicare rail reads (factored out of it, gap 6's U1) and the rule for when a Medicare line
+ * exists in a year (the plan's KTD6). Every conjunct of the rail's original test (insight 027): healthcare on, the
+ * bill year `t + lookback` inside the horizon, and someone Medicare-enrolled in the bill year on the path's own
+ * death and enrollment stream (`resolveYear` reads `householdYears` and the onset vector). Reads zero draws.
+ */
+export function medicareBillsIncomeYear(inputs: MedicareBillInputs): boolean {
+  if (!inputs.healthcareOn || !(inputs.t + inputs.lookback < inputs.horizon)) return false
+  return resolveYear(inputs.household, inputs.householdYears, inputs.t + inputs.lookback, inputs.medicareOnsetSimYear).medicareEnrolledCount > 0
+}
+
+/**
+ * The IRMAA income a year records (C3 §3b, R40 · KTD-9): the ONE sum the history write reads (and gap 6's Medicare
+ * line reads, KTD5). Three feeds, each counted EXACTLY ONCE, ADDITIVE (never replacement):
+ *  (1) `override` — the wages / non-modeled-MAGI working-year component ({@link TaxYearInputs.irmaaMagiOverride}[t]);
+ *  (2) `irmaaMagi(components)` — the computed gross-up MAGI, which ALREADY includes the UNCLAMPED ongoing taxable
+ *      (it rode `nonSSordinary` via `ongoingTaxableGrossUp`);
+ *  (3) `irmaaOnly` — the §7-CLAMPED working-year ongoing taxable, kept OUT of the gross-up (the wages fund its tax —
+ *      no phantom withdrawal) but STILL in IRMAA-MAGI (the engine owns each modeled stream's IRMAA-MAGI in ALL years).
+ * In a clamped working year feed (2)'s ongoing component is 0 and feed (3) carries it; in an unclamped year feed (3) is
+ * 0 and feed (2) carries it — never both. Absent feeds ⇒ `?? 0`, an exact IEEE no-op. The sum's order is the history
+ * write's own, `(override + computed) + irmaaOnly`, so the recorded figure keeps its bits.
+ */
+export function recordedIrmaaIncome(
+  override: number | undefined,
+  components: MagiComponents,
+  irmaaOnly: number | undefined,
+): number {
+  return (override ?? 0) + irmaaMagi(components) + (irmaaOnly ?? 0)
+}
+
 /** One sim year's Medicare charge — see {@link medicareChargeForYear}. */
 export interface MedicareYearCharge {
   /** Base Part B + the IRMAA surcharge for every living enrolled member, as billed — the only Medicare
@@ -1319,6 +1368,39 @@ interface GrossUpContext {
    *  PRESENT only in a tax-on year with a profile and an opening taxable balance above $0; ABSENT ⇒ the literal pre-U4
    *  expressions below. */
   readonly taxableYield?: TaxableYieldReads
+}
+
+/** Gap 6's KTD3: the part of a tax-on year fixed BEFORE its conversion is settled — computed once at the year's top
+ *  (the Medicare charge, the HSA spend, the ACA gate, the working-year floor, the pay check, `fundingNet`) and read by
+ *  every settled trial, never written by one. */
+interface YearBeforeSettle {
+  readonly regime: OverlayYearContext
+  readonly household: Household
+  /** The cash the year must fund (spending + Medicare + extras − the HSA spend + a pay-check shortfall). */
+  readonly fundingNet: number
+  /** Present exactly when the year is priced on the marketplace (the year loop's `acaPricedThisYear`). */
+  readonly aca: { readonly enrolled: number; readonly table: AcaApplicablePercentageTable } | undefined
+  /** The §7-clamped year's floor, as prepared once (absent in every unclamped year). */
+  readonly workingYear: GrossUpContext['workingYear']
+}
+
+/** Gap 6's KTD3: one settled trial of a year — what depends on the conversion `c`. */
+interface SettledYear {
+  readonly conversion: number
+  /** The draw-time buckets after the conversion (pre-tax → Roth). */
+  readonly drawPool: AccountBuckets
+  readonly bracketFillCeiling: number
+  readonly grossWithdrawal: number
+  /** The gross-up's converged year; absent with tax off (gross = net). */
+  readonly solved: SolvedYear | undefined
+}
+
+/** A tax-on settled trial's converged gross-up (gap 6's KTD3). */
+interface SolvedYear {
+  readonly grossUpCtx: GrossUpContext
+  readonly components: MagiComponents
+  /** The marketplace solve's net premium and over-the-limit flag; absent in a year not priced on the marketplace. */
+  readonly aca: { readonly netPremium: number; readonly overCliff: boolean } | undefined
 }
 
 /** One year's inherited-IRA terms, summed over the ledgers (U12; KTD21, KTD22, KTD25). */
@@ -1890,6 +1972,28 @@ export interface WorkingYearProbe {
   /** Build 2: the year's growth scale (the growth-only total over the post-draw ledger), in every year that
    *  reaches the bucket fold (U11's same-year-draw residual reads it). */
   readonly growthScaled?: (t: number, scale: number) => void
+  /** Gap 6's U1 (KTD3, KTD5): every settled trial of a tax-on year — today one per year, the clamped conversion —
+   *  with the three lines' settled incomes and the marketplace solve's over-the-limit flag, read off the trial's own
+   *  converged components, after its solve and before the year's tail. */
+  readonly yearSettled?: (t: number, settled: SettledYearReading) => void
+}
+
+/** What {@link WorkingYearProbe.yearSettled} reports for one settled trial (gap 6's KTD5). */
+export interface SettledYearReading {
+  /** The trial's conversion `c` (the year's clamped amount, as the year loop settles it). */
+  readonly conversion: number
+  /** Ordinary taxable income as `ordinaryPlusCapitalGainsTax` computes it ({@link ordinaryTaxableIncome}) on the
+   *  trial's converged components. In a clamped working year it is the PORTFOLIO's own (the components exclude the pay
+   *  and the entered investment income the floor carries — the plan's KTD5 adds them for a bracket line). */
+  readonly ordinaryTaxableIncome: number
+  /** The IRMAA income the year records ({@link recordedIrmaaIncome}: the history write's own sum, written when
+   *  healthcare is on). */
+  readonly irmaaIncome: number
+  /** The ACA income (`acaMagi` of the components): the marketplace limit's metric. */
+  readonly acaIncome: number
+  /** The ACA solve's own over-the-limit flag (insight 012, its one producer) — present only in a year priced on the
+   *  marketplace. */
+  readonly acaOverLimit?: boolean
 }
 
 function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution {
@@ -2900,85 +3004,8 @@ export function runTaxAwareDecumulation(
     // DRAW-TIME buckets (pre-tax→roth) so the spending allocation runs against the conversion-reduced
     // pre-tax and can never double-spend it. Read only when tax is ON (so a conversion stream with
     // tax OFF is a no-op — the reduce-to-spine anchor stays clean).
-    const conversion = config.taxEnabled ? Math.max(0, Math.min(conversions[t] ?? 0, buckets.pretax - rmd)) : 0
-    const drawPool: AccountBuckets =
-      conversion > 0
-        ? { taxable: buckets.taxable, pretax: buckets.pretax - conversion, roth: buckets.roth + conversion, hsa: buckets.hsa }
-        : buckets
-
-    // bracket-fill ceiling (M6a · U11): the year's max discretionary pre-tax draw. Used by BOTH the
-    // gross-up fixed point and the ledger allocation so they agree. An EXPLICIT per-year entry wins
-    // (the direct-caller / future-solver injection seam — every pre-U11 fixture is byte-identical);
-    // an ABSENT entry under the `bracket-fill` policy is ENGINE-DERIVED from the year's committed,
-    // gross-independent income (magiLandscape — U11): the minimum of the ACTIVE rails' fill headrooms
-    //   · the next federal bracket edge (always active — the policy's tax half),
-    //   · the 400%-FPL ACA cliff (only a year the overlay actually PRICES ACA under a cliff regime —
-    //     the predicate mirrors the pricing gate below verbatim; insight 027),
-    //   · the next IRMAA step (only when the year's recorded MAGI is actually BILLED — someone is
-    //     Medicare-enrolled at t+lookback AND that bill year is inside the horizon; the threshold
-    //     column is THIS year's filing, matching the engine's own lagged filingForBill rule).
-    // This kills the old "missing entry ⇒ +Infinity ⇒ silent pre-tax-first" degrade — the reason
-    // bracket-fill was withheld from the U10 picker. A caller who WANTS the uncapped shape passes
-    // an explicit +Infinity. Derivation is gated on the same `taxEnabled && regime` the tax block
-    // uses (tax off ⇒ the ceiling is meaningless ⇒ the prior +Infinity shape, reduce-to-spine clean).
-    let bracketFillCeiling = bracketFillCeilings[t] ?? Number.POSITIVE_INFINITY
-    if (bracketFillCeilings[t] === undefined && policy === 'bracket-fill' && config.taxEnabled && regime) {
-      // The yearly yield build's U4 (KTD8): the year's yield is committed income too. Its ordinary part rides
-      // `ongoingTaxable`, its long-term part `committedGain` (summed with a sale's slice, present whenever the year carries
-      // a sale or a yield, even at $0), its tax-free interest `committedTaxFree` (present only above $0). No yield ⇒ every
-      // term keeps its literal pre-U4 expression.
-      const committedGain =
-        yieldReads === undefined
-          ? homeSaleThisYear?.taxedReal
-          : homeSaleThisYear === undefined
-            ? yieldReads.longTerm
-            : homeSaleThisYear.taxedReal + yieldReads.longTerm
-      const committed: CommittedYearIncome = {
-        rmd,
-        conversion,
-        ongoingTaxable: yieldReads === undefined ? (ongoingTaxableGrossUp[t] ?? 0) : (ongoingTaxableGrossUp[t] ?? 0) + yieldReads.ordinary,
-        ssBenefit: ssBenefits[t] ?? 0,
-        filing: regime.filing,
-        count65: regime.count65,
-        calendarYear: regime.calendarYear,
-        // U12: the inherited ledgers' income the year books and paces is committed (gross-independent), so the fill
-        // leaves room for it and never counts it as fill. Their last-source draw is not: it funds only what the
-        // general accounts cannot, past the fill. Absent with no ledger (the literal pre-U12 frame).
-        ...(inheritedThisYear !== undefined ? { inheritedDistribution: inheritedThisYear.draw.paced + inheritedThisYear.draw.booked } : {}),
-        // Gap 5's U9 (KTD8): the year's home-sale slice is committed too — a long-term gain, so it lifts both MAGIs,
-        // §86 and the deduction's MAGI, never the ordinary income the bracket edge compares. Absent with no sale (and no yield).
-        ...(committedGain !== undefined ? { committedGain } : {}),
-        ...(yieldReads !== undefined && yieldReads.taxFree > 0 ? { committedTaxFree: yieldReads.taxFree } : {}),
-      }
-      // The tax-bracket rail — always active under bracket-fill.
-      let ceiling = bracketEdgeFillHeadroom(committed)
-      // The ACA-cliff rail — active iff THIS year prices ACA under a cliff regime (the exact
-      // pricing predicate below: table present + cliff exists + a positive enrolled premium +
-      // a living pre-65 member). Enhanced regime (cliffFplFraction null) has no cliff rail.
-      const enrolledForRail = enrolledPremium[t]
-      if (
-        acaTable !== undefined &&
-        acaTable.cliffFplFraction !== null &&
-        enrolledForRail !== undefined &&
-        Number.isFinite(enrolledForRail) &&
-        enrolledForRail > 0 &&
-        regime.livingCount - regime.count65 > 0
-      ) {
-        const cliff = cliffMagiFor(acaTable, fplForHousehold(regime.livingCount))
-        if (cliff !== null) ceiling = Math.min(ceiling, acaCliffFillHeadroom(committed, cliff))
-      }
-      // The IRMAA-step rail — active iff the MAGI this year records is actually billed: healthcare
-      // on, the bill year inside the horizon, and someone Medicare-enrolled THEN (the path's own
-      // death/enrollment timeline — resolveYear reads the injected per-path stream).
-      if (acaTable !== undefined && t + irmaaLookback < horizon) {
-        const billRegime = resolveYear(config.household, householdYears, t + irmaaLookback, medicareOnsetSimYear)
-        if (billRegime.medicareEnrolledCount > 0) {
-          // THIS year's MAGI meets the lines of the bill two years on, in THIS year's price frame.
-          ceiling = Math.min(ceiling, irmaaStepFillHeadroom(committed, irmaaScheduleAsCompared(irmaaSchedule, committed.calendarYear)))
-        }
-      }
-      bracketFillCeiling = ceiling
-    }
+    // The clamped amount is the one `settleYear` below settles the year at (gap 6's KTD3).
+    const clampedConversion = config.taxEnabled ? Math.max(0, Math.min(conversions[t] ?? 0, buckets.pretax - rmd)) : 0
 
     // Gross up for tax (M3–M5), then fold in the income-aware HEALTHCARE cost: the post-65 IRMAA
     // Medicare cost (M4 — a known constant, added to the funded net) AND, when a member is pre-65 this
@@ -2988,7 +3015,6 @@ export function runTaxAwareDecumulation(
     // the tax-only gross — so reduce-to-spine + every M1–M6b + every pre-65 M3 fixture stays
     // byte-identical. When healthcare prices, the cost is funded INSIDE grossWithdrawal (terminalReal
     // drops — the presence companion) and accrues to the parallel accounting surfaces.
-    let grossWithdrawal: number
     // Captured here, ACCRUED after the depletion check — never inline, so a year the portfolio cannot
     // fund does not over-count a premium/surcharge it failed to pay.
     let acaNetPremiumThisYear = 0
@@ -3021,6 +3047,8 @@ export function runTaxAwareDecumulation(
     let agiThisYear = 0
     let taxFreeInterestThisYear = 0
     let acaCliffStateThisYear = -1
+    // Gap 6's KTD3: the tax-on year's fixed part, set once below and read by every settled trial.
+    let beforeSettle: YearBeforeSettle | undefined
     if (config.taxEnabled && regime) {
       // IRMAA (M4): the year's post-65 Medicare cost is a CONSTANT addend to the spending the gross-up
       // funds — keyed off IRMAA-MAGI[t−lookback] (already known), so it is NEVER a fixed point and NEVER
@@ -3070,7 +3098,9 @@ export function runTaxAwareDecumulation(
           effectiveOwner !== undefined &&
           ageInSimYear(effectiveOwner, config.household.startCalendarYear, t) >= AGE_65_THRESHOLD
         hsaSpendThisYear = hsaQualifiedSpend({
-          hsaBalance: drawPool.hsa ?? 0,
+          // The opening hsa balance: the conversion moves pre-tax to Roth only, so the draw pool's hsa IS
+          // `buckets.hsa` (the same value at every conversion — the spend stays before `settleYear`, KTD3).
+          hsaBalance: buckets.hsa ?? 0,
           oopMedical: oopMedical[t] ?? 0,
           // Base + surcharge ONLY — extras (Part D / Medigap / MA) are NOT a Pub 969 qualified
           // premium (Medigap is the named exclusion), so they must never widen the cap.
@@ -3207,6 +3237,116 @@ export function runTaxAwareDecumulation(
           : fundingNetBeforeCheck
       fundingNetThisYear = fundingNet
 
+      // Gap 6's KTD3: everything above runs once, before the conversion is settled; `settleYear` below reads
+      // only this, so a trial changes nothing the year has already fixed.
+      beforeSettle = {
+        regime,
+        household: config.household,
+        fundingNet,
+        aca: acaPricedThisYear ? { enrolled: enrolledThisYear, table: acaTable } : undefined,
+        workingYear,
+      }
+    }
+
+    // Gap 6's KTD3: the SETTLED YEAR — the part of the year that depends on the conversion (the draw pool, the
+    // bracket-fill ceiling, the gross-up context and the solve) as one side-effect-free function of it. It reads the
+    // year's fixed inputs and `beforeSettle` and writes nothing outside itself (its one call out is the probe-only
+    // `yearSettled` observation), so a caller may settle a year at several conversions and keep one. Today the loop
+    // calls it once, with the clamped amount; the tail below runs once on its result. Every expression keeps its
+    // pre-seam order, so the year's bits are unchanged.
+    const settleYear = (c: number): SettledYear => {
+      const drawPool: AccountBuckets =
+        c > 0
+          ? { taxable: buckets.taxable, pretax: buckets.pretax - c, roth: buckets.roth + c, hsa: buckets.hsa }
+          : buckets
+
+      // bracket-fill ceiling (M6a · U11): the year's max discretionary pre-tax draw. Used by BOTH the
+      // gross-up fixed point and the ledger allocation so they agree. An EXPLICIT per-year entry wins
+      // (the direct-caller / future-solver injection seam — every pre-U11 fixture is byte-identical);
+      // an ABSENT entry under the `bracket-fill` policy is ENGINE-DERIVED from the year's committed,
+      // gross-independent income (magiLandscape — U11): the minimum of the ACTIVE rails' fill headrooms
+      //   · the next federal bracket edge (always active — the policy's tax half),
+      //   · the 400%-FPL ACA cliff (only a year the overlay actually PRICES ACA under a cliff regime —
+      //     the predicate mirrors the pricing gate below verbatim; insight 027),
+      //   · the next IRMAA step (only when the year's recorded MAGI is actually BILLED — someone is
+      //     Medicare-enrolled at t+lookback AND that bill year is inside the horizon; the threshold
+      //     column is THIS year's filing, matching the engine's own lagged filingForBill rule).
+      // This kills the old "missing entry ⇒ +Infinity ⇒ silent pre-tax-first" degrade — the reason
+      // bracket-fill was withheld from the U10 picker. A caller who WANTS the uncapped shape passes
+      // an explicit +Infinity. Derivation is gated on the same `taxEnabled && regime` the tax block
+      // uses (tax off ⇒ the ceiling is meaningless ⇒ the prior +Infinity shape, reduce-to-spine clean).
+      let bracketFillCeiling = bracketFillCeilings[t] ?? Number.POSITIVE_INFINITY
+      if (bracketFillCeilings[t] === undefined && policy === 'bracket-fill' && config.taxEnabled && regime) {
+        // The yearly yield build's U4 (KTD8): the year's yield is committed income too. Its ordinary part rides
+        // `ongoingTaxable`, its long-term part `committedGain` (summed with a sale's slice, present whenever the year carries
+        // a sale or a yield, even at $0), its tax-free interest `committedTaxFree` (present only above $0). No yield ⇒ every
+        // term keeps its literal pre-U4 expression.
+        const committedGain =
+          yieldReads === undefined
+            ? homeSaleThisYear?.taxedReal
+            : homeSaleThisYear === undefined
+              ? yieldReads.longTerm
+              : homeSaleThisYear.taxedReal + yieldReads.longTerm
+        const committed: CommittedYearIncome = {
+          rmd,
+          conversion: c,
+          ongoingTaxable: yieldReads === undefined ? (ongoingTaxableGrossUp[t] ?? 0) : (ongoingTaxableGrossUp[t] ?? 0) + yieldReads.ordinary,
+          ssBenefit: ssBenefits[t] ?? 0,
+          filing: regime.filing,
+          count65: regime.count65,
+          calendarYear: regime.calendarYear,
+          // U12: the inherited ledgers' income the year books and paces is committed (gross-independent), so the fill
+          // leaves room for it and never counts it as fill. Their last-source draw is not: it funds only what the
+          // general accounts cannot, past the fill. Absent with no ledger (the literal pre-U12 frame).
+          ...(inheritedThisYear !== undefined ? { inheritedDistribution: inheritedThisYear.draw.paced + inheritedThisYear.draw.booked } : {}),
+          // Gap 5's U9 (KTD8): the year's home-sale slice is committed too — a long-term gain, so it lifts both MAGIs,
+          // §86 and the deduction's MAGI, never the ordinary income the bracket edge compares. Absent with no sale (and no yield).
+          ...(committedGain !== undefined ? { committedGain } : {}),
+          ...(yieldReads !== undefined && yieldReads.taxFree > 0 ? { committedTaxFree: yieldReads.taxFree } : {}),
+        }
+        // The tax-bracket rail — always active under bracket-fill.
+        let ceiling = bracketEdgeFillHeadroom(committed)
+        // The ACA-cliff rail — active iff THIS year prices ACA under a cliff regime (the exact
+        // pricing predicate below: table present + cliff exists + a positive enrolled premium +
+        // a living pre-65 member). Enhanced regime (cliffFplFraction null) has no cliff rail.
+        const enrolledForRail = enrolledPremium[t]
+        if (
+          acaTable !== undefined &&
+          acaTable.cliffFplFraction !== null &&
+          enrolledForRail !== undefined &&
+          Number.isFinite(enrolledForRail) &&
+          enrolledForRail > 0 &&
+          regime.livingCount - regime.count65 > 0
+        ) {
+          const cliff = cliffMagiFor(acaTable, fplForHousehold(regime.livingCount))
+          if (cliff !== null) ceiling = Math.min(ceiling, acaCliffFillHeadroom(committed, cliff))
+        }
+        // The IRMAA-step rail — active iff the MAGI this year records is actually billed: healthcare
+        // on, the bill year inside the horizon, and someone Medicare-enrolled THEN (the path's own
+        // death/enrollment timeline — resolveYear reads the injected per-path stream). The one test,
+        // factored out for gap 6's Medicare lines (KTD6): {@link medicareBillsIncomeYear}.
+        if (
+          medicareBillsIncomeYear({
+            healthcareOn: acaTable !== undefined,
+            household: config.household,
+            householdYears,
+            medicareOnsetSimYear,
+            t,
+            lookback: irmaaLookback,
+            horizon,
+          })
+        ) {
+          // THIS year's MAGI meets the lines of the bill two years on, in THIS year's price frame.
+          ceiling = Math.min(ceiling, irmaaStepFillHeadroom(committed, irmaaScheduleAsCompared(irmaaSchedule, committed.calendarYear)))
+        }
+        bracketFillCeiling = ceiling
+      }
+
+      const before = beforeSettle
+      // Tax off: no gross-up (gross = net), and the ceiling above keeps its caller-given or +Infinity shape.
+      if (before === undefined) return { conversion: c, drawPool, bracketFillCeiling, grossWithdrawal: net, solved: undefined }
+
+      let grossWithdrawal: number
       // The inner tax gross-up as a closure the ACA solver probes at (fundingNet + a candidate premium).
       // The year-constant inputs are bundled into one NAMED context (no positional transposition risk).
       const grossUpCtx: GrossUpContext = {
@@ -3214,11 +3354,11 @@ export function runTaxAwareDecumulation(
         policy,
         ...(customOrder !== undefined ? { customOrder } : {}),
         rmd,
-        conversion,
+        conversion: c,
         taxableBasis: basis,
-        filing: regime.filing,
-        count65: regime.count65,
-        calendarYear: regime.calendarYear,
+        filing: before.regime.filing,
+        count65: before.regime.count65,
+        calendarYear: before.regime.calendarYear,
         ssBenefit: ssBenefits[t] ?? 0,
         bracketFillCeiling,
         // R40 seam 2 (KTD-1): the UNCLAMPED-year ongoing taxable enters `nonSSordinary` ONCE — the
@@ -3229,42 +3369,73 @@ export function runTaxAwareDecumulation(
         ongoingInvestment: ongoingInvestmentGrossUp[t] ?? 0,
         // The state-tax unit: presence-keyed (the membership check lives in solveGrossWithdrawal —
         // absent ⇒ the field is omitted ⇒ the structural `+ 0` no-op path, reduce-to-spine clean).
-        ...(config.household.retirementState !== undefined
-          ? { retirementState: config.household.retirementState }
+        ...(before.household.retirementState !== undefined
+          ? { retirementState: before.household.retirementState }
           : {}),
         // The household's LIVING-age floor for the class-based qualified-age gate (PA 59½) — the year
         // context's (household-granularity conservative); consumed ONLY inside the priced-state branch.
-        minLivingAge: regime.minLivingAge,
-        ...(workingYear !== undefined ? { workingYear } : {}),
+        minLivingAge: before.regime.minLivingAge,
+        ...(before.workingYear !== undefined ? { workingYear: before.workingYear } : {}),
         ...(inheritedThisYear !== undefined ? { inherited: inheritedThisYear.draw } : {}),
         ...(homeSaleThisYear !== undefined ? { homeSale: homeSaleThisYear } : {}),
         // The yearly yield build's U4 (KTD6): the year's yield, year-constant, absent in a year with none.
         ...(yieldReads !== undefined ? { taxableYield: yieldReads } : {}),
       }
       const fundNet = (netTotal: number): GrossUpSolution => solveGrossWithdrawal(netTotal, grossUpCtx)
-      let magiComponentsThisYear: MagiComponents
-      if (acaPricedThisYear) {
+      let solved: SolvedYear
+      if (before.aca !== undefined) {
         // A missing benchmark in a priced year fails LOUD via the solver's own R19 backstop
         // (NaN → throw → the worker's calm-error), never a silent phantom subsidy. burned/062.
         const aca = solveAcaFundedGross(
-          fundingNet,
+          before.fundingNet,
           slcsp[t] ?? Number.NaN,
-          enrolledThisYear,
-          fplForHousehold(regime.livingCount),
-          acaTable,
+          before.aca.enrolled,
+          fplForHousehold(before.regime.livingCount),
+          before.aca.table,
           fundNet,
         )
+        solved = { grossUpCtx, components: aca.components, aca: { netPremium: aca.netPremium, overCliff: aca.overCliff } }
         grossWithdrawal = aca.gross
-        acaNetPremiumThisYear = aca.netPremium
-        magiComponentsThisYear = aca.components
+      } else {
+        const sol = fundNet(before.fundingNet)
+        solved = { grossUpCtx, components: sol.components, aca: undefined }
+        grossWithdrawal = sol.gross
+      }
+      // The probe-only reading of this trial (gap 6's KTD5): every argument is read off the converged components,
+      // and none is built unless the hook rides (optional chaining skips the call's arguments).
+      probe?.yearSettled?.(t, {
+        conversion: c,
+        ordinaryTaxableIncome: ordinaryTaxableIncome(
+          solved.components.nonSSordinary + solved.components.ssBenefitTaxable,
+          solved.components.realizedGain,
+          before.regime.filing,
+          before.regime.count65,
+          before.regime.calendarYear,
+        ),
+        irmaaIncome: recordedIrmaaIncome(irmaaMagiOverride[t], solved.components, ongoingTaxableIrmaaOnly[t]),
+        acaIncome: acaMagi(solved.components),
+        ...(solved.aca !== undefined ? { acaOverLimit: solved.aca.overCliff } : {}),
+      })
+      return { conversion: c, drawPool, bracketFillCeiling, grossWithdrawal, solved }
+    }
+    const settled = settleYear(clampedConversion)
+    const conversion = settled.conversion
+    const drawPool = settled.drawPool
+    const bracketFillCeiling = settled.bracketFillCeiling
+    const grossWithdrawal = settled.grossWithdrawal
+
+    // The year's tail (gap 6's KTD3), once, on the settled year: the health locals, the IRMAA history write and its
+    // probe, and the year's tax. Tax on ⇔ `solved` is present.
+    const solved = settled.solved
+    const before = beforeSettle
+    if (solved !== undefined && before !== undefined) {
+      const magiComponentsThisYear = solved.components
+      if (solved.aca !== undefined) {
+        acaNetPremiumThisYear = solved.aca.netPremium
         // P3·U11 — the readout's cliff state: observed off the solver's OWN disclosure flag
         // (never re-derived from a second compare that could drift from the CEIL-quantized
         // branch — single producer, insight 012).
-        acaCliffStateThisYear = aca.overCliff ? 1 : 0
-      } else {
-        const sol = fundNet(fundingNet)
-        grossWithdrawal = sol.gross
-        magiComponentsThisYear = sol.components
+        acaCliffStateThisYear = solved.aca.overCliff ? 1 : 0
       }
       // P3·U11 — the readout's empirical MAGI anchors, read off the SAME converged floored
       // components both calculators contract on (never a raw-gain ledger — the sign-inversion).
@@ -3278,14 +3449,14 @@ export function runTaxAwareDecumulation(
         // yield's long-term part is already inside the gain).
         investmentIncomeThisYear =
           yieldReads === undefined
-            ? magiComponentsThisYear.realizedGain + grossUpCtx.ongoingInvestment
-            : magiComponentsThisYear.realizedGain + grossUpCtx.ongoingInvestment + yieldReads.ordinary
+            ? magiComponentsThisYear.realizedGain + solved.grossUpCtx.ongoingInvestment
+            : magiComponentsThisYear.realizedGain + solved.grossUpCtx.ongoingInvestment + yieldReads.ordinary
         // The yearly yield build's KTD13: the year's AGI and tax-free interest, read off the same converged components.
         agiThisYear = magiComponentsThisYear.nonSSordinary + magiComponentsThisYear.realizedGain + magiComponentsThisYear.ssBenefitTaxable
         taxFreeInterestThisYear = magiComponentsThisYear.taxFreeInterest
       }
       // The year-by-year sink's ACA income: the cliff's own reading, only in a year the ACA is priced.
-      if (ledgerOut && acaPricedThisYear) ledgerAcaIncome = acaMagi(magiComponentsThisYear)
+      if (ledgerOut && before.aca !== undefined) ledgerAcaIncome = acaMagi(magiComponentsThisYear)
       // Record this year's IRMAA-MAGI — ONE post-branch write covering BOTH recording sites (C3
       // §3b), only when healthcare is on (acaTable !== undefined; a healthcare-off tax-only year
       // keeps the history empty — no IRMAA, reduce-to-spine untouched). The working-year override
@@ -3299,18 +3470,9 @@ export function runTaxAwareDecumulation(
       // insight 012, `healthOverlay.irmaaTierApplies`), so a lag-induced tier flip is measure-zero
       // (the same residual the ACA cliff already accepts).
       if (acaTable !== undefined) {
-        // R40 · KTD-9 — the IRMAA decouple. Three feeds, each counted EXACTLY ONCE:
-        //  (1) `irmaaMagiOverride[t]` — the wages / non-modeled-MAGI working-year component;
-        //  (2) `irmaaMagi(components)` — the computed gross-up MAGI, which ALREADY includes the
-        //      UNCLAMPED ongoing taxable (it rode `nonSSordinary` via `ongoingTaxableGrossUp`);
-        //  (3) `ongoingTaxableIrmaaOnly[t]` — the §7-CLAMPED working-year ongoing taxable, which was
-        //      kept OUT of the gross-up (the wages fund its tax — no phantom withdrawal) but STILL
-        //      belongs in IRMAA-MAGI (the engine owns each modeled stream's IRMAA-MAGI in ALL years).
-        // In a clamped working year feed (2)'s ongoing component is 0 and feed (3) carries it; in an
-        // unclamped year feed (3) is 0 and feed (2) carries it — never both, so the stream's taxable
-        // hits IRMAA-MAGI exactly once. Absent income ⇒ both `?? 0` ⇒ byte-identical to pre-R40.
-        const recordedIrmaaMagi =
-          (irmaaMagiOverride[t] ?? 0) + irmaaMagi(magiComponentsThisYear) + (ongoingTaxableIrmaaOnly[t] ?? 0)
+        // R40 · KTD-9 — the IRMAA decouple: three feeds, each counted EXACTLY ONCE, summed in ONE home
+        // ({@link recordedIrmaaIncome}, which gap 6's Medicare line reads too, KTD5).
+        const recordedIrmaaMagi = recordedIrmaaIncome(irmaaMagiOverride[t], magiComponentsThisYear, ongoingTaxableIrmaaOnly[t])
         irmaaMagiHistory[t] = recordedIrmaaMagi
         probe?.irmaaMagiRecorded?.(t, recordedIrmaaMagi)
         // The year-by-year sink's IRMAA income is this recorded figure, the one the bill reads (KTD7).
@@ -3327,9 +3489,7 @@ export function runTaxAwareDecumulation(
       // household's whole return (the pay's own tax is funded outside the portfolio, the §7 law). Under
       // the pay check the payroll tax and the tax on the outside income ride INSIDE the shortfall, which
       // is part of `fundingNet`, so they never land here either (KTD7, by design).
-      taxPaidThisYear = grossWithdrawal - fundingNet - acaNetPremiumThisYear
-    } else {
-      grossWithdrawal = net
+      taxPaidThisYear = grossWithdrawal - before.fundingNet - acaNetPremiumThisYear
     }
 
     // Per-bucket ledger: which buckets fund this withdrawal (consumed by the tax math). Allocated

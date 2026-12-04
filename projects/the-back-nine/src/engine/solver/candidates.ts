@@ -51,6 +51,7 @@ import {
   acaMagiAtFill,
   irmaaMagiAtFill,
   irmaaTierStepLine,
+  medicareTierAim,
   taxableIncomeAtFill,
   nextBracketEdgeAbove,
   type CommittedYearIncome,
@@ -539,8 +540,9 @@ export function anchoredConversionAmounts(
 
   // IRMAA steps — EVERY tier is a real anchor wherever committed income has not already crossed it (the
   // grid wants a candidate just under each step, not only the next one). Each anchor targets the step's
-  // LAST SAFE MAGI (magiLandscape.irmaaTierStepLine — one nominal dollar under the inclusive top line,
-  // whose line dollar already owes the top tier); the rail still NAMES the line. A MAGI year's lines are
+  // AIM (magiLandscape.medicareTierAim, gap 6's KTD7: at cushion 0 the LAST SAFE MAGI of
+  // magiLandscape.irmaaTierStepLine — one nominal dollar under the inclusive top line, whose line dollar
+  // already owes the top tier); the rail still NAMES the line. A MAGI year's lines are
   // the ones its bill two years on compares it against, in that year's price frame
   // (healthOverlay.irmaaScheduleAsCompared), and they sit ON TOP OF that year's own committed income —
   // so the ONE amount a candidate repeats is judged year by year in each BILLED year's own frame
@@ -560,9 +562,11 @@ export function anchoredConversionAmounts(
           billedYears,
             (k, a) => irmaaTierApplies(metricAt(k, a), compared[k]!.tiers[i]!, billedYears[k]!.filing),
           (k) => {
-            const safe = irmaaTierStepLine(compared[k]!, i, billedYears[k]!.filing).lastSafeMagi
+            // Gap 6's KTD7: the anchor aims at the tier's aim (magiLandscape.medicareTierAim — its last safe MAGI at
+            // cushion 0), never inside the line; the crossing above still reads the bill's own predicate on the line.
+            const aim = medicareTierAim(compared[k]!, i, billedYears[k]!.filing)
             const metric = (a: number): number => metricAt(k, a)
-            return largestWholeDollarWithin(metric, safe, largestAmountWithin(metric, safe, safe + 1))
+            return largestWholeDollarWithin(metric, aim, largestAmountWithin(metric, aim, aim + 1))
           },
           (k, firstCrossingMagiYear) => ({
             kind: 'irmaa-step',

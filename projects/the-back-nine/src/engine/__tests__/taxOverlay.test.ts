@@ -18,6 +18,9 @@ import {
   workingYearFederalCharge,
   overlayYearContext,
   medicareChargeForYear,
+  medicareBillsIncomeYear,
+  type MedicareBillInputs,
+  type SettledYearReading,
 } from '@engine/taxOverlay'
 import { runDecumulation, type PortfolioState } from '@engine/decumulation'
 import { DRAWDOWN_POLICIES, NEVER_DEPLETED, type LedgerLoopRow, type RetirementState, type TaxableYieldRates } from '@shared/model'
@@ -5747,5 +5750,100 @@ describe('the pay check’s A6 — the A5 review’s filed items on the hoisted 
     expect([survivor.filing, survivor.livingCount, survivor.minLivingAge, survivor.count65]).toEqual(['single', 1, 67, 1])
     expect(survivor.rmdOwner).toBe(h.owner)
     expect(overlayYearContext(h, [], 1).minLivingAge, 'the static household it must not read').toBe(64)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Gap 6's U1 (`docs/plans/features/fill-to-a-line-build-spec.md` KTD3, KTD5, KTD6): the billed test the bracket-fill
+// order's Medicare rail reads, factored out (a Medicare line exists only in a billed year), and the settled year's
+// probe-only reading.
+// ---------------------------------------------------------------------------
+describe('gap 6 · the billed test (KTD6): an income year is billed iff healthcare is on, its bill year is inside the horizon and someone is enrolled then', () => {
+  const lookback = irmaa.value.magiLookbackYears // 2: income year t is billed at t + 2
+  // Owner born 1960 (66 in 2026), spouse born 1980 (46): the owner is on Medicare from the start, the spouse never is.
+  const h = mkHousehold(2026, 1960, 1980)
+  const base: MedicareBillInputs = { healthcareOn: true, household: h, householdYears: [], medicareOnsetSimYear: undefined, t: 0, lookback, horizon: 10 }
+
+  it('true when all three hold', () => {
+    expect(medicareBillsIncomeYear(base)).toBe(true)
+    expect(medicareBillsIncomeYear({ ...base, t: 7 }), 'bill year 9, the horizon’s last year').toBe(true)
+  })
+
+  it('false when the bill year falls past the horizon', () => {
+    expect(medicareBillsIncomeYear({ ...base, t: 8 }), 'bill year 10 of a 10-year horizon').toBe(false)
+    expect(medicareBillsIncomeYear({ ...base, horizon: 2 })).toBe(false)
+  })
+
+  it('false with healthcare off', () => {
+    expect(medicareBillsIncomeYear({ ...base, healthcareOn: false })).toBe(false)
+  })
+
+  it('false when nobody is enrolled in the bill year: a household under 63, a delayed enrollment, the path’s own death', () => {
+    expect(medicareBillsIncomeYear({ ...base, household: mkHousehold(2026, 1970, 1972) }), 'both 58 at the bill year').toBe(false)
+    // An onset (a 65+ worker’s later enrollment) at sim year 5: bill year 2 has nobody enrolled, bill year 5 does.
+    expect(medicareBillsIncomeYear({ ...base, medicareOnsetSimYear: [5, 99] })).toBe(false)
+    expect(medicareBillsIncomeYear({ ...base, medicareOnsetSimYear: [5, 99], t: 3 })).toBe(true)
+    // The owner dies before the bill year on this path: only the 48-year-old spouse is living in it.
+    const years: HouseholdYear[] = [{ living: [h.owner, h.spouse!] }, { living: [h.owner, h.spouse!] }, { living: [h.spouse!] }]
+    expect(medicareBillsIncomeYear({ ...base, householdYears: years })).toBe(false)
+    expect(medicareBillsIncomeYear({ ...base, householdYears: years.slice(0, 2) }), 'no stream entry for the bill year: the static household').toBe(true)
+  })
+})
+
+describe('gap 6 · the settled year’s probe (KTD3, KTD5): each trial’s conversion and its three lines’ settled incomes, read only', () => {
+  // A couple of 60 (born 1966) from 2026, priced on the marketplace every year, no taxable money (so no gain) and no
+  // Social Security: the year's ordinary taxable income is its AGI less the $32,200 joint standard deduction
+  // (Rev. Proc. 2025-32 §4.14(1); nobody is 65, so nothing else). Year 1 asks for far more than the pre-tax money.
+  const H3 = 3
+  const run = (probe?: { yearSettled?: (t: number, r: SettledYearReading) => void; irmaaMagiRecorded?: (t: number, m: number) => void }) => {
+    const healthOut: HealthYearSink = {
+      acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [],
+      ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [],
+    }
+    const ledgerOut: LedgerLoopRow[] = []
+    const result = runTaxAwareDecumulation(
+      { taxable: 0, pretax: 400_000, roth: 100_000 },
+      realStock.slice(0, H3),
+      realBond.slice(0, H3),
+      [40_000, 45_000, 50_000],
+      STOCK_W,
+      'proportional',
+      { taxEnabled: true, rmdEnabled: false, household: mkHousehold(2026, 1966, 1966) },
+      {
+        conversions: [20_000, 10_000_000, 0],
+        healthcareEnabled: true,
+        enrolledPremium: [12_000, 12_500, 13_000],
+        slcsp: [10_000, 10_400, 10_800],
+        healthOut,
+        ledgerOut,
+        ...(probe ? { _workingYearProbe: probe } : {}),
+      },
+    )
+    return { result, healthOut, ledgerOut }
+  }
+
+  it('reports the clamped conversion and the incomes the year’s own readers record, and the marketplace solve’s flag', () => {
+    const readings: SettledYearReading[] = []
+    const recorded: number[] = []
+    const { healthOut, ledgerOut } = run({ yearSettled: (t, r) => (readings[t] = r), irmaaMagiRecorded: (t, m) => (recorded[t] = m) })
+    expect(readings).toHaveLength(H3)
+    // The clamp: year 1 converts every pre-tax dollar it opens with (no RMD), never the $10,000,000 asked.
+    expect(readings.map((r) => r.conversion)).toEqual([20_000, ledgerOut[1]!.start.pretax, 0])
+    readings.forEach((r, t) => {
+      expect(r.irmaaIncome, `year ${t}: the history write's figure`).toBe(recorded[t])
+      expect(r.acaIncome, `year ${t}`).toBe(healthOut.acaMagi[t])
+      expect(r.ordinaryTaxableIncome, `year ${t}`).toBe(Math.max(0, healthOut.agi[t]! - 32_200))
+      expect(r.acaOverLimit, `year ${t}: the solve's own flag`).toBe(healthOut.acaCliffState[t] === 1)
+    })
+    // Year 0 sits under the $84,600 limit for two (4 × the HHS 2025 line: $15,650 + $5,500); year 1's whole-account
+    // conversion lands far over it.
+    expect([readings[0]!.acaOverLimit, readings[1]!.acaOverLimit]).toEqual([false, true])
+  })
+
+  it('a run with the hook is byte-identical to one without it', () => {
+    const watched = run({ yearSettled: () => undefined })
+    const plain = run()
+    expect(watched.result).toEqual(plain.result)
+    expect(watched.ledgerOut).toEqual(plain.ledgerOut)
   })
 })

@@ -351,3 +351,19 @@ export function ordinaryPlusCapitalGainsTax(
   const surtax = netInvestmentIncomeTax(investmentIncome, magi, filing, calendarYear)
   return surtax > 0 ? regular + surtax : regular
 }
+
+/** The ordinary TAXABLE income {@link ordinaryPlusCapitalGainsTax} computes for the same arguments — its own
+ *  `ordinaryTaxable`: ordinary income less the deduction stack at the federal MAGI (a long-term gain stacks above the
+ *  ordinary brackets, so it lifts only the deduction's MAGI). The figure a bracket top compares (gap 6's KTD5). Its
+ *  first three lines, verbatim and in the same order: keep the two in step. */
+export function ordinaryTaxableIncome(
+  ordinaryIncome: number,
+  realizedGain: number,
+  filing: FilingStatus,
+  count65: number,
+  calendarYear: number,
+): number {
+  const magi = federalMagi(ordinaryIncome, realizedGain)
+  const deduction = deductionStack(filing, count65, magi, calendarYear)
+  return Math.max(0, ordinaryIncome - deduction)
+}

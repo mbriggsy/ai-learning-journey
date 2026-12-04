@@ -254,6 +254,64 @@ export function expandRothConversion(
 }
 
 // ---------------------------------------------------------------------------
+// The lines a Roth conversion can fill to (gap 6, `docs/plans/features/fill-to-a-line-build-spec.md`,
+// KTD2 and KTD6). ONE closed vocabulary the engine and the UI share: the engine's `magiLandscape.ts`
+// gives each line's value in a year's own frame (`lineValueFor`), so no page re-types a line. The list
+// is the FULL one (the 35% top and the fifth Medicare line included) so a later widening of what the
+// tray offers needs no schema step.
+// ---------------------------------------------------------------------------
+
+/** The top of an ordinary-income bracket, named by the bracket's rate in percent: the band of that
+ *  rate in the year's filing column (`bracketsFor`), whose top dollar is still taxed at that rate. */
+export const BRACKET_TOP_LINES = ['bracket-10', 'bracket-12', 'bracket-22', 'bracket-24', 'bracket-32', 'bracket-35'] as const
+export type BracketTopLine = (typeof BRACKET_TOP_LINES)[number]
+/** The rate, in percent, each bracket-top line names (the engine finds the band by it and refuses a
+ *  table with no such band — never a positional guess). */
+export const BRACKET_TOP_LINE_PERCENT: Readonly<Record<BracketTopLine, number>> = {
+  'bracket-10': 10,
+  'bracket-12': 12,
+  'bracket-22': 22,
+  'bracket-24': 24,
+  'bracket-32': 32,
+  'bracket-35': 35,
+}
+
+/** A Medicare surcharge line: `medicare-n` is "income no higher than the nth surcharge line" (KTD2's
+ *  index i = n − 1 — the schedule's `tiers[n − 1]`), so `medicare-1` keeps the year's income billed no
+ *  surcharge two years on. Its value is that tier's LAST SAFE dollar in the schedule compared for the
+ *  income year, at that year's filing (`magiLandscape.irmaaTierStepLine`, the last-safe rule's one home). */
+export const MEDICARE_LINES = ['medicare-1', 'medicare-2', 'medicare-3', 'medicare-4', 'medicare-5'] as const
+export type MedicareLine = (typeof MEDICARE_LINES)[number]
+/** Each Medicare line's number n (its tier index is n − 1). */
+export const MEDICARE_LINE_NUMBER: Readonly<Record<MedicareLine, number>> = {
+  'medicare-1': 1,
+  'medicare-2': 2,
+  'medicare-3': 3,
+  'medicare-4': 4,
+  'medicare-5': 5,
+}
+
+/** The marketplace discount's income limit: 400% of the poverty line for the people living, under
+ *  subsidy rules that have one (the engine's cliff dollar, `cliffMagiFor`). */
+export const MARKETPLACE_LIMIT_LINE = 'marketplace-limit' as const
+export type MarketplaceLimitLine = typeof MARKETPLACE_LIMIT_LINE
+
+/** Every line a conversion can fill to (the closed vocabulary; the codec's membership surface once a
+ *  saved plan carries one, U3/U4). */
+export const CONVERSION_LINES = [...BRACKET_TOP_LINES, ...MEDICARE_LINES, MARKETPLACE_LIMIT_LINE] as const
+export type ConversionLine = (typeof CONVERSION_LINES)[number]
+
+type _LinesCover = (typeof CONVERSION_LINES)[number] extends BracketTopLine | MedicareLine | MarketplaceLimitLine ? true : never
+type _LineCovered = BracketTopLine | MedicareLine | MarketplaceLimitLine extends (typeof CONVERSION_LINES)[number] ? true : never
+const _linesExhaustive: _LinesCover & _LineCovered = true
+void _linesExhaustive
+
+/** Narrowing guards over the one vocabulary (membership by the arrays, never a string prefix). */
+export const isBracketTopLine = (line: ConversionLine): line is BracketTopLine =>
+  (BRACKET_TOP_LINES as readonly string[]).includes(line)
+export const isMedicareLine = (line: ConversionLine): line is MedicareLine => (MEDICARE_LINES as readonly string[]).includes(line)
+
+// ---------------------------------------------------------------------------
 // The recommendation Tier-2 goal (Act-4 · U15 — the surplus goal the solver
 // optimizes ABOVE Tier 1, full-plan survival; the chosen-goal field the second beat sets).
 // THE ONE canonical membership surface (the STATE_ROSTER precedent): the engine's
@@ -1324,7 +1382,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3502`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3662`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

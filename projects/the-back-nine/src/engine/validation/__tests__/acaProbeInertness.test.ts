@@ -169,12 +169,15 @@ describe('the census — every read of the regime and of the ACA table contents,
     const src = readFileSync(join(ENGINE, 'taxOverlay.ts'), 'utf-8')
     const reads = src
       .split(/\r?\n/)
-      .filter((line) => /acaTable\.\w|\(acaTable[,)]|^\s*acaTable,\s*$/.test(line))
+      .filter((line) => /acaTable\.\w|\(acaTable[,)]|^\s*acaTable,\s*$|table: acaTable\b/.test(line))
       .map((line) => line.trim())
     expect(reads).toEqual([
+      // The priced ACA year's table, handed to `settleYear`'s solveAcaFundedGross (gap 6's U1, KTD3: the year's fixed
+      // part, `beforeSettle`, which sits above `settleYear` in the loop) — only when `acaPricedThisYear`, whose
+      // conjuncts carry `enrolledThisYear > 0`.
+      'aca: acaPricedThisYear ? { enrolled: enrolledThisYear, table: acaTable } : undefined,',
       'acaTable.cliffFplFraction !== null &&', // the cliff rail's own guard (inside the enrolled > 0 `if`)
       'const cliff = cliffMagiFor(acaTable, fplForHousehold(regime.livingCount))', // the cliff rail
-      'acaTable,', // solveAcaFundedGross's argument — the priced ACA year
     ])
     // …and both gates carry the positive-premium conjunct the rule mirrors.
     expect(src).toContain('enrolledForRail > 0 &&')

@@ -22,10 +22,23 @@ import {
   marginalOrdinaryRate,
   nextBracketEdgeAbove,
   subsidyLossPerDollar,
+  bracketTopLineValue,
+  medicareLineValue,
+  marketplaceLimitLineValue,
+  lineValueFor,
+  lineAim,
+  bracketTopFillRoom,
+  medicareLineFillRoom,
+  lineFillRoom,
+  irmaaTierStepLine,
   type CommittedYearIncome,
+  type LineFrame,
 } from '../magiLandscape'
 import { fplForHousehold, irmaaScheduleAsCompared, irmaaTierSurchargeMonthly, IRMAA_ANCHOR_SCALES } from '../healthOverlay'
 import { acaApplicablePercentage, acaApplicablePercentageEnhanced, irmaa, medicareCostTrend } from '@engine/constants'
+import { overlayYearContext, type Household, type HouseholdYear } from '@engine/taxOverlay'
+import { bracketsFor } from '@engine/taxCore'
+import { CONVERSION_LINES } from '@shared/model'
 
 const MFJ = 'mfj' as const
 const SINGLE = 'single' as const
@@ -390,5 +403,106 @@ describe('the readout geometry', () => {
   it('subsidyLossPerDollar floors at 0 once the credit is exhausted (nothing left to lose)', () => {
     // Tiny benchmark: the contribution share exceeds the SLCSP at both probe points → PTC 0 → 0.
     expect(subsidyLossPerDollar(80_000, 1_000, FPL_2, acaApplicablePercentage.value)).toBe(0)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Gap 6's U1 (`docs/plans/features/fill-to-a-line-build-spec.md` KTD4, KTD6, KTD7): each line's value in a year's own
+// frame, the aim at cushion 0, and the committed-frame room to a CHOSEN line. Expected figures typed from the published
+// schedules (Rev. Proc. 2025-32's brackets and $32,200 joint standard deduction, HHS's 2025 poverty guidelines,
+// §1395r(i)'s indexing), never by running the helpers' own formula back at themselves (DND 012).
+// ---------------------------------------------------------------------------
+describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the room to a chosen line', () => {
+  const STD_MFJ = 32_200 // Rev. Proc. 2025-32 §4.14(1)
+  const frameOf = (over: Partial<LineFrame> = {}): LineFrame => ({
+    filing: MFJ,
+    irmaaSchedule: irmaaScheduleAsCompared(irmaa.value, 2030),
+    acaTable: acaApplicablePercentage.value,
+    livingCount: 2,
+    ...over,
+  })
+
+  it('a bracket top is the top of its rate band in the filing column: the 22% top is $211,400 joint and $105,700 single, bracketsFor’s own edges', () => {
+    expect(bracketTopLineValue('bracket-22', MFJ)).toBe(211_400)
+    expect(bracketTopLineValue('bracket-22', SINGLE)).toBe(105_700)
+    expect(bracketTopLineValue('bracket-12', MFJ)).toBe(100_800)
+    expect(bracketTopLineValue('bracket-22', MFJ)).toBe(bracketsFor(MFJ)[2]!.upTo)
+    expect(bracketTopLineValue('bracket-22', SINGLE)).toBe(bracketsFor(SINGLE)[2]!.upTo)
+  })
+
+  it('the 22% top in its year’s own frame: joint in 2027 and in the death year (the decedent is still on that year’s living set), single the year after', () => {
+    const h: Household = { startCalendarYear: 2027, filing: MFJ, owner: { birthYear: 1962 }, spouse: { birthYear: 1964 } }
+    // Year 1 (2028) is the spouse's death year: simulate keeps a person on the living set while t < their death offset,
+    // so 2028 files jointly (§6013(a)(2)) and the owner files single from 2029 (no surviving-spouse rates: no child).
+    const years: HouseholdYear[] = [{ living: [h.owner, h.spouse!] }, { living: [h.owner, h.spouse!] }, { living: [h.owner] }]
+    const top22 = (t: number) => bracketTopLineValue('bracket-22', overlayYearContext(h, years, t).filing)
+    expect(overlayYearContext(h, years, 0).calendarYear).toBe(2027)
+    expect([top22(0), top22(1), top22(2)]).toEqual([211_400, 211_400, 105_700])
+  })
+
+  it('the room to a CHOSEN bracket top from a year in the 12% band is the 22% top’s room, never the 12% top’s (the next-edge rail’s)', () => {
+    // Joint, nobody 65: the deduction is the flat $32,200, so taxable = 100,000 + f − 32,200 — 67,800 at f = 0 (the 12% band).
+    const c = ctx({ ongoingTaxable: 100_000, calendarYear: 2027 })
+    expect(taxableIncomeAtFill(c, 0)).toBe(100_000 - STD_MFJ)
+    const room22 = 211_400 + STD_MFJ - 100_000 // 143,600
+    const room12 = 100_800 + STD_MFJ - 100_000 // 33,000
+    expect(bracketTopFillRoom(c, 'bracket-22')).toBeCloseTo(room22, 3)
+    expect(bracketTopFillRoom(c, 'bracket-12')).toBeCloseTo(room12, 3)
+    expect(bracketEdgeFillHeadroom(c), 'the next-edge rail stops at the 12% top').toBeCloseTo(room12, 3)
+    expect(lineFillRoom(c, 'bracket-22', frameOf({ irmaaSchedule: irmaaScheduleAsCompared(irmaa.value, 2027) }))).toBeCloseTo(room22, 3)
+  })
+
+  it('the room to a CHOSEN Medicare line from below tier 1 is tier 2’s room, never tier 1’s (the next-step rail’s)', () => {
+    // Income year 2024 meets the pinned 2026 lines (the identity frame); no Social Security, so IRMAA income = 100,000 + f.
+    // Tiers 1 and 2 are EXCLUSIVE lines ("more than"), so each last safe dollar is the line itself.
+    const c = ctx({ conversion: 100_000, calendarYear: 2024 })
+    expect(medicareLineFillRoom(c, 'medicare-2', cmp(c))).toBeCloseTo(TIER2_MFJ - 100_000, 3)
+    expect(medicareLineFillRoom(c, 'medicare-1', cmp(c))).toBeCloseTo(TIER1_MFJ - 100_000, 3)
+    expect(irmaaStepFillHeadroom(c, cmp(c)), 'the next-step rail stops at tier 1').toBeCloseTo(TIER1_MFJ - 100_000, 3)
+    expect(lineFillRoom(c, 'medicare-2', frameOf({ irmaaSchedule: cmp(c) }))).toBeCloseTo(TIER2_MFJ - 100_000, 3)
+    expect(() => medicareLineFillRoom(c, 'medicare-2', irmaaScheduleAsCompared(irmaa.value, 2030)), 'a desynced clock').toThrow(/MAGI year/)
+  })
+
+  it('committed income already over the chosen line gets an explicit $0 (KTD7), never a negative room', () => {
+    expect(bracketTopFillRoom(ctx({ ongoingTaxable: 300_000 }), 'bracket-22')).toBe(0)
+    const over = ctx({ conversion: TIER1_MFJ + 1, calendarYear: 2024 })
+    expect(medicareLineFillRoom(over, 'medicare-1', cmp(over))).toBe(0)
+    const pastLimit = ctx({ conversion: CLIFF_2 + 1 })
+    expect(lineFillRoom(pastLimit, 'marketplace-limit', frameOf({ irmaaSchedule: cmp(pastLimit) }))).toBe(0)
+  })
+
+  it('the Medicare helper: tier 1’s last safe dollar for income year 2030 is round1000(line × (1 + r)⁶) ÷ index(2030), joint and single, irmaaTierStepLine’s own figure', () => {
+    // Bill 2032 carries six Augusts of CPI past the August-2025 base (§1395r(i)(5)(A)+(B)); the 2030 price level is four
+    // years of the Trustees’ rate. Tier 1 is EXCLUSIVE, so its last safe dollar is the line itself.
+    const level2030 = (1 + CPI) ** 4
+    const single = round1000(TIER1_SINGLE * (1 + CPI) ** 6) / level2030
+    const joint = (2 * round1000(TIER1_SINGLE * (1 + CPI) ** 6)) / level2030
+    const s2030 = irmaaScheduleAsCompared(irmaa.value, 2030)
+    expect(medicareLineValue('medicare-1', s2030, MFJ)).toBeCloseTo(joint, 6)
+    expect(medicareLineValue('medicare-1', s2030, SINGLE)).toBeCloseTo(single, 6)
+    expect(medicareLineValue('medicare-1', s2030, MFJ)).toBe(irmaaTierStepLine(s2030, 0, MFJ).lastSafeMagi)
+    expect(medicareLineValue('medicare-1', s2030, SINGLE)).toBe(irmaaTierStepLine(s2030, 0, SINGLE).lastSafeMagi)
+  })
+
+  it('the marketplace helper: 400% of the poverty line for two living ($84,600) and for one ($62,600); none under rules with no limit or with healthcare off', () => {
+    // HHS 2025: $15,650 for one, $5,500 per added person; × 4.0 (§36B(c)(1)(A)).
+    expect(marketplaceLimitLineValue(acaApplicablePercentage.value, 2)).toBe(CLIFF_2)
+    expect(marketplaceLimitLineValue(acaApplicablePercentage.value, 1)).toBe(62_600)
+    expect(marketplaceLimitLineValue(acaApplicablePercentageEnhanced.value, 2)).toBeNull()
+    expect(lineValueFor('marketplace-limit', frameOf({ acaTable: undefined }))).toBeNull()
+    expect(lineValueFor('marketplace-limit', frameOf({ livingCount: 1 }))).toBe(62_600)
+  })
+
+  it('lineAim at cushion 0 is each line’s last safe dollar (lineValueFor), for every line in the closed vocabulary', () => {
+    for (const filing of [MFJ, SINGLE]) {
+      const frame = frameOf({ filing })
+      for (const line of CONVERSION_LINES) {
+        expect(lineAim(line, frame), `${line} ${filing}`).toBe(lineValueFor(line, frame))
+      }
+    }
+  })
+
+  it('lineFillRoom refuses a frame from another filing (one year’s frame)', () => {
+    expect(() => lineFillRoom(ctx({}), 'bracket-22', frameOf({ filing: SINGLE }))).toThrow(/the frame files single, the committed income mfj/)
   })
 })

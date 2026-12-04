@@ -43,6 +43,7 @@
 import { bracketsFor, deductionStack, taxableSocialSecurity } from '@engine/taxCore'
 import {
   assertComparedIrmaaSchedule,
+  fplForHousehold,
   irmaaTierApplies,
   irmaaTierSurchargeMonthly,
   slidingScalePtc,
@@ -50,7 +51,16 @@ import {
   type IrmaaSurchargeScales,
 } from '@engine/healthOverlay'
 import type { AcaApplicablePercentageTable } from '@engine/constants'
-import type { FilingStatus } from '@shared/model'
+import {
+  BRACKET_TOP_LINE_PERCENT,
+  MEDICARE_LINE_NUMBER,
+  isBracketTopLine,
+  isMedicareLine,
+  type BracketTopLine,
+  type ConversionLine,
+  type FilingStatus,
+  type MedicareLine,
+} from '@shared/model'
 
 /**
  * The year's committed, GROSS-INDEPENDENT ordinary-income context — every term is known
@@ -220,9 +230,10 @@ export function acaCliffFillHeadroom(c: CommittedYearIncome, cliffMagi: number):
  * step threshold above the committed baseline (the bill lands at `t + magiLookbackYears`;
  * the caller owns the will-anyone-be-enrolled-then predicate and the filing column — this is
  * the current-tier-holding math only). Baseline at or over the inclusive top line (every tier
- * applies) ⇒ no next step ⇒ +Infinity (the rail does not bind). The fill lands on the step's
- * `lastSafeMagi` ({@link nextIrmaaStepLine}): ON an exclusive line (the tier fires only above it),
- * one NOMINAL dollar UNDER the inclusive top line (its line dollar already owes the top tier). The
+ * applies) ⇒ no next step ⇒ +Infinity (the rail does not bind). The fill lands on the step's aim
+ * ({@link medicareTierAim}, gap 6's KTD7 — at cushion 0 its `lastSafeMagi`, {@link nextIrmaaStepLine}):
+ * ON an exclusive line (the tier fires only above it), one NOMINAL dollar UNDER the inclusive top
+ * line (its line dollar already owes the top tier). The
  * schedule must be the one compared for `c.calendarYear` — this year's MAGI meets the lines of the
  * bill two years on, in this year's price frame (`healthOverlay.irmaaScheduleAsCompared`).
  */
@@ -235,10 +246,16 @@ export function irmaaStepFillHeadroom(c: CommittedYearIncome, schedule: Compared
     )
   }
   const baseline = irmaaMagiAtFill(c, 0)
-  const step = nextIrmaaStepLine(baseline, c.filing, schedule)
-  if (step === null) return Number.POSITIVE_INFINITY
-  // Crossing bound: irmaaMagi(f) ≥ ordinary(f) ≥ f, so f = lastSafe + 1 provably crosses.
-  return largestFillWithin((f) => irmaaMagiAtFill(c, f), step.lastSafeMagi, step.lastSafeMagi + 1)
+  const tier = nextIrmaaTierIndex(baseline, c.filing, schedule)
+  if (tier === null) return Number.POSITIVE_INFINITY
+  // Gap 6's KTD7: the rail fills to the step's AIM ({@link medicareTierAim}), never inside the line. Committed income
+  // already past the aim (between it and the line: under the inclusive top line by less than one nominal dollar, or
+  // inside a cushion once U5 sets one) gets an explicit $0 — the bisection below would land on that same 0, since its
+  // known-good side never moves off a metric already over the rail.
+  const aim = medicareTierAim(schedule, tier, c.filing)
+  if (baseline > aim) return 0
+  // Crossing bound: irmaaMagi(f) ≥ ordinary(f) ≥ f, so f = aim + 1 provably crosses.
+  return largestFillWithin((f) => irmaaMagiAtFill(c, f), aim, aim + 1)
 }
 
 /**
@@ -289,13 +306,20 @@ export function nextIrmaaStepLine(
   filing: FilingStatus,
   schedule: ComparedIrmaaSchedule,
 ): { readonly threshold: number; readonly lastSafeMagi: number } | null {
+  const i = nextIrmaaTierIndex(magi, filing, schedule)
+  return i === null ? null : irmaaTierStepLine(schedule, i, filing)
+}
+
+/** The index of the lowest tier that does not apply at `magi` ({@link nextIrmaaStepLine}'s walk), or `null` when
+ *  every tier applies. The bracket-fill rail reads the index to aim at the step ({@link medicareTierAim}). */
+function nextIrmaaTierIndex(magi: number, filing: FilingStatus, schedule: ComparedIrmaaSchedule): number | null {
   if (!Number.isFinite(magi)) {
     throw new Error(`[magiLandscape] nextIrmaaStepLine: magi must be finite (got ${magi}) — insight 010`)
   }
   assertComparedIrmaaSchedule(schedule, 'nextIrmaaStepLine')
   for (let i = 0; i < schedule.tiers.length; i++) {
     if (irmaaTierApplies(magi, schedule.tiers[i]!, filing)) continue
-    return irmaaTierStepLine(schedule, i, filing)
+    return i
   }
   return null
 }
@@ -390,4 +414,128 @@ export function subsidyLossPerDollar(
   const here = slidingScalePtc(magi, slcspAnnual, fplDollar, table)
   const there = slidingScalePtc(magi + STEP, slcspAnnual, fplDollar, table)
   return Math.max(0, (here - there) / STEP)
+}
+
+// =========================================================================
+// The lines a Roth conversion fills to (gap 6's U1, `docs/plans/features/fill-to-a-line-build-spec.md` KTD4, KTD6,
+// KTD7). Each line's value in a year's OWN frame (its filing, its income year's compared Medicare schedule, its
+// people living), one producer per line, read by the year loop's search, the bracket-fill rails, the solver's anchors
+// and every UI composer. WHETHER a line exists in a year is the caller's predicate, beside the hazard's creator
+// (insight 027): a Medicare line only in a year whose income is billed on the path (`taxOverlay.ts`'s
+// `medicareBillsIncomeYear`), the marketplace limit only in a year priced on the marketplace under rules with a limit.
+// =========================================================================
+
+/** A bracket top's value: the top dollar of the band whose rate the line names, in the year's filing column
+ *  (`bracketsFor` — real dollars, the same table every year; a year's frame is its filing). The top dollar itself is
+ *  still taxed at the band's rate (the half-open `(prevEdge, upTo]` bands), so it is the line's last safe dollar.
+ *  A schedule with no closed band at the line's rate fails loud, never a neighbouring band (burned/062). */
+export function bracketTopLineValue(line: BracketTopLine, filing: FilingStatus): number {
+  const percent = BRACKET_TOP_LINE_PERCENT[line]
+  for (const band of bracketsFor(filing)) {
+    if (band.upTo !== null && Math.round(band.rate * 100) === percent) return band.upTo
+  }
+  throw new Error(`[magiLandscape] bracketTopLineValue: the ${filing} schedule has no closed ${percent}% band (burned/062)`)
+}
+
+/** A Medicare line's tier index in the schedule: `medicare-n` is the nth surcharge line, `tiers[n − 1]` (KTD2). */
+export function medicareLineTierIndex(line: MedicareLine): number {
+  return MEDICARE_LINE_NUMBER[line] - 1
+}
+
+/** A Medicare line's value: that tier's LAST SAFE dollar ({@link irmaaTierStepLine}, the last-safe rule's one home) in
+ *  the schedule compared for the income year (`healthOverlay.irmaaScheduleAsCompared(…, that year)`), at that year's
+ *  filing. Never moved by a cushion: the step card reads `lastSafeMagi + 1` as the first dollar over the line (KTD7). */
+export function medicareLineValue(line: MedicareLine, schedule: ComparedIrmaaSchedule, filing: FilingStatus): number {
+  return irmaaTierStepLine(schedule, medicareLineTierIndex(line), filing).lastSafeMagi
+}
+
+/** The marketplace limit's value: the cliff dollar the engine already derives for the year
+ *  (`cliffMagiFor(table, fplForHousehold(livingCount))` — 400% of the poverty line for the people living), or `null`
+ *  under rules with no limit (the enhanced regime). Sitting exactly AT it is eligible (§36B is inclusive), so it is
+ *  the line's last safe dollar. */
+export function marketplaceLimitLineValue(table: AcaApplicablePercentageTable, livingCount: number): number | null {
+  return cliffMagiFor(table, fplForHousehold(livingCount))
+}
+
+/** One year's own frame for its lines: the year's filing, the Medicare schedule compared for the year as an income
+ *  year (`irmaaScheduleAsCompared(…, the year)`), the active ACA table (`undefined` with healthcare off) and the people
+ *  living. */
+export interface LineFrame {
+  readonly filing: FilingStatus
+  readonly irmaaSchedule: ComparedIrmaaSchedule
+  readonly acaTable: AcaApplicablePercentageTable | undefined
+  readonly livingCount: number
+}
+
+/** Each line's value in a year's own frame (the `lineValueFor` family's one entry by id): the line's last safe
+ *  dollar, `null` only for the marketplace limit where the year's rules carry none (healthcare off, or the enhanced
+ *  regime). Never a cushion (that is {@link lineAim}). */
+export function lineValueFor(line: ConversionLine, frame: LineFrame): number | null {
+  if (isBracketTopLine(line)) return bracketTopLineValue(line, frame.filing)
+  if (isMedicareLine(line)) return medicareLineValue(line, frame.irmaaSchedule, frame.filing)
+  return frame.acaTable === undefined ? null : marketplaceLimitLineValue(frame.acaTable, frame.livingCount)
+}
+
+/** The dollar a fill aims at on a Medicare tier — the one home of the Medicare aim (KTD7), read by {@link lineAim},
+ *  the bracket-fill order's Medicare rail ({@link irmaaStepFillHeadroom}) and the solver's Medicare anchors
+ *  (`solver/candidates.ts`). Gap 6's U1 builds it at cushion 0: the tier's last safe dollar. U5 sets the cushion
+ *  (a Medicare line is published the November after the income year, so it is a forecast when the household acts). */
+export function medicareTierAim(schedule: ComparedIrmaaSchedule, tierIndex: number, filing: FilingStatus): number {
+  return irmaaTierStepLine(schedule, tierIndex, filing).lastSafeMagi
+}
+
+/** The dollar a fill to `line` aims at (KTD7): the line's last safe dollar, less U5's cushion on a Medicare line
+ *  ({@link medicareTierAim}). A bracket top and the marketplace limit are published before the year's conversion, so
+ *  their aim IS their value. `null` exactly where {@link lineValueFor} is. */
+export function lineAim(line: ConversionLine, frame: LineFrame): number | null {
+  if (isMedicareLine(line)) return medicareTierAim(frame.irmaaSchedule, medicareLineTierIndex(line), frame.filing)
+  return lineValueFor(line, frame)
+}
+
+/**
+ * The committed-frame room to a CHOSEN bracket top (KTD4 step 1): the largest fill keeping ordinary taxable income
+ * ({@link taxableIncomeAtFill}, the figure the brackets read) at or under the line's top, whichever band the
+ * committed income sits in. Never {@link bracketEdgeFillHeadroom}, which stops at the NEXT edge above the income, so a
+ * 22%-top plan in the 12% band would stop at the 12% top. Committed income already over the top ⇒ an explicit $0.
+ * Crossing bound as the edge rail's: taxable(f) ≥ f − D₀, so f = top + D₀ + 1 provably crosses.
+ */
+export function bracketTopFillRoom(c: CommittedYearIncome, line: BracketTopLine): number {
+  const top = bracketTopLineValue(line, c.filing) // the aim is the value: a bracket top is no forecast (KTD7)
+  if (taxableIncomeAtFill(c, 0) > top) return 0
+  const d0 = deductionStack(c.filing, c.count65, 0, c.calendarYear)
+  return largestFillWithin((f) => taxableIncomeAtFill(c, f), top, top + d0 + 1)
+}
+
+/**
+ * The committed-frame room to a CHOSEN Medicare line (KTD4 step 1): the largest fill keeping this year's IRMAA income
+ * ({@link irmaaMagiAtFill}) at or under the line's aim ({@link medicareTierAim}), whichever tier the committed income
+ * sits under. Never {@link irmaaStepFillHeadroom}, which stops at the NEXT step above the income. The schedule must be
+ * the one compared for `c.calendarYear` (a desynced clock fails loud). Committed income already past the aim ⇒ an
+ * explicit $0 (KTD7). Crossing bound: irmaaMagi(f) ≥ ordinary(f) ≥ f, so f = aim + 1 provably crosses.
+ */
+export function medicareLineFillRoom(c: CommittedYearIncome, line: MedicareLine, schedule: ComparedIrmaaSchedule): number {
+  if (schedule.comparedAtMagiYear !== c.calendarYear) {
+    throw new Error(
+      `[magiLandscape] medicareLineFillRoom: the schedule is compared for MAGI year ${schedule.comparedAtMagiYear}, the committed income is ${c.calendarYear}'s`,
+    )
+  }
+  const aim = medicareTierAim(schedule, medicareLineTierIndex(line), c.filing)
+  if (irmaaMagiAtFill(c, 0) > aim) return 0
+  return largestFillWithin((f) => irmaaMagiAtFill(c, f), aim, aim + 1)
+}
+
+/**
+ * The committed-frame room to a chosen line, by id, in the committed year's own frame: a bracket top through
+ * {@link bracketTopFillRoom}, a Medicare line through {@link medicareLineFillRoom}, the marketplace limit through
+ * {@link acaCliffFillHeadroom} at its aim. `null` where the line has no value in the frame ({@link lineValueFor}).
+ * The frame must be the committed year's own (its filing; its compared schedule is checked by the Medicare helper).
+ */
+export function lineFillRoom(c: CommittedYearIncome, line: ConversionLine, frame: LineFrame): number | null {
+  if (frame.filing !== c.filing) {
+    throw new Error(`[magiLandscape] lineFillRoom: the frame files ${frame.filing}, the committed income ${c.filing} — one year's frame`)
+  }
+  if (isBracketTopLine(line)) return bracketTopFillRoom(c, line)
+  if (isMedicareLine(line)) return medicareLineFillRoom(c, line, frame.irmaaSchedule)
+  const limit = lineAim(line, frame)
+  return limit === null ? null : acaCliffFillHeadroom(c, limit)
 }

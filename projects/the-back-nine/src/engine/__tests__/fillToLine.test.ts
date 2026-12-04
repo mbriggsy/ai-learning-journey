@@ -220,6 +220,37 @@ describe('gap 6 · the hand fixture: a 65+ couple filling to the 12% top, 2026 t
     // 2026 lands exactly on the line (no gross-up, whole-dollar arithmetic).
     expect(settledAt(handScenario, rows, 0, HAND[2026]).ordinaryTaxableIncome).toBe(MFJ_12_TOP)
   })
+
+  it('U6 (R11): each row’s bracket income is the year’s ordinary taxable income worked from the forms at its c*', () => {
+    // Taxable income X at a conversion c, per the derivation block. The tax on X inside the 12% band is 0.12 X + K, with
+    // K = Form 1040's tax at the top less 12% of the top (−$496). In 2028 and 2029 the spending draw carries that tax, so
+    // MAGI is c + 30,000 + (0.12 X + K) + the taxable benefit and X is solved for in closed form.
+    const K = TAX_AT_MFJ_12_TOP - 0.12 * MFJ_12_TOP
+    const PHASE = 2 * (BONUS + BONUS_RATE * BONUS_START_MFJ) // 30,000: the two spouses' phased bonus, nominal
+    const handX = [
+      (c: number) => c - BASE_DEDUCTION - 2 * BONUS,
+      (c: number) => 1.12 * c - BASE_DEDUCTION - PHASE / P27,
+      (c: number) => (1.12 * (c + NET + K + TAXABLE_SS) - BASE_DEDUCTION - PHASE / P28) / (1 - 1.12 * 0.12),
+      (c: number) => (c + NET + K + TAXABLE_SS - BASE_DEDUCTION) / 0.88,
+    ] as const
+    const { rows } = runWith(handScenario, [line('bracket-12'), line('bracket-12'), line('bracket-12'), line('bracket-12')])
+    expect(rows.map((r) => r.conversion), '[test setup] the hand c*').toEqual([HAND[2026], HAND[2027], HAND[2028], HAND[2029]])
+    rows.forEach((r, t) => {
+      const hand = handX[t]!(r.conversion)
+      expect(hand, `[test setup] year ${t}: the hand figure sits within $1.30 under the top`).toBeGreaterThan(MFJ_12_TOP - 1.3)
+      expect(hand, `[test setup] year ${t}`).toBeLessThanOrEqual(MFJ_12_TOP)
+      expect(r.bracketIncome, `year ${t}`).toBeCloseTo(hand, 2)
+      // The row's figure is the search's own reading of the kept year, bit for bit (one producer, insight 093).
+      expect(r.bracketIncome, `year ${t}: the search's figure`).toBe(settledAt(handScenario, rows, t, r.conversion).bracketIncome)
+    })
+    expect(rows[0]!.bracketIncome, '2026 lands exactly on the line').toBe(MFJ_12_TOP)
+  })
+
+  it('U6: an amount plan’s rows carry the year’s bracket income too, the settled year’s own figure (a tax-off run keeps no rows: the sink is refused)', () => {
+    const amounts = runWith(handScenario, [25_000, 0, 10_000, 0])
+    expect(amounts.rows).toHaveLength(4)
+    amounts.rows.forEach((r, t) => expect(r.bracketIncome, `year ${t}`).toBe(amounts.settled[t]!.bracketIncome))
+  })
 })
 
 // ===========================================================================
@@ -414,6 +445,8 @@ describe('gap 6 · a clamped working year filling to the 22% top counts the pay 
     expect(at.bracketIncome).toBe(MFJ_22_TOP)
     expect(at.ordinaryTaxableIncome).toBe(MFJ_22_TOP - 100_000)
     expect(settledAt(s, rows, 0, rows[0]!.conversion + 1).bracketIncome).toBe(MFJ_22_TOP + 1)
+    // U6 (R11): the row records the same figure, the pay and I counted ($100,000 above the portfolio's own $111,400).
+    expect(rows[0]!.bracketIncome).toBe(MFJ_22_TOP)
   })
 })
 

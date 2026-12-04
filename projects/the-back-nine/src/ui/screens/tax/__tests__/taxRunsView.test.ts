@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_DISPLAY, type TimeAxis } from '../../../displaySettings'
 import { irmaa } from '@engine/constants/health'
+import { irmaaScheduleAsCompared } from '@engine/healthOverlay'
 import { simulate } from '@engine/simulate'
 import type { LedgerYearRow } from '@shared/model'
 import type { ModelAnswer } from '@store/memoryModel'
@@ -387,5 +388,23 @@ describe('Details', () => {
     }
     // Both sides reached, and the price frame's band, or the check above proves less than it says.
     expect({ over: over > 0, under: under > 0, inFrameBand: inFrameBand > 0 }).toEqual({ over: true, under: true, inFrameBand: true })
+  })
+
+  it('Medicare: the line column reads the one line helper and prints what it printed before the move, on `surplus` (gap 6’s U6, KTD6)', () => {
+    const run = steadyFor(headlineAnswer(DEV_SEEDS.surplus))
+    const v = detailsView({ estimate: [], table: 'medicare', pick: 'plan', future: 'steady', rows: { kind: 'ready', rows: run.rows, meta: run.meta, updating: false, answerKey: 'k' } })
+    if (v.kind !== 'table') throw new Error(v.kind)
+    const line = new Map(v.rows.map((r) => [Number(r.cells.year), r.cells['irmaa-line']]))
+    // The figures the column printed before it moved onto `medicareLineValue` (recorded at e3bfdcf7 from the old
+    // composer): two joint years and one single year after the first death.
+    expect([line.get(2026), line.get(2030), line.get(2046)]).toEqual([232_000, 232_747.5605022324, 115_461.2560692572])
+    // Every year, against the composer's old expression (the first tier's threshold at the row's filing, in the income
+    // year's compared schedule): the helper's last safe dollar on the first line is that threshold.
+    const filingOf = new Map(run.rows.map((r) => [run.meta.startCalendarYear + r.t, r.filing]))
+    expect(new Set([...line.keys()].map((y) => filingOf.get(y))), '[non-vacuity] both filing columns are read').toEqual(new Set(['mfj', 'single']))
+    for (const [year, printed] of line) {
+      const tier = irmaaScheduleAsCompared(irmaa.value, year).tiers[0]!
+      expect(printed, String(year)).toBe(filingOf.get(year) === 'mfj' ? tier.mfjMagiThreshold : tier.singleMagiThreshold)
+    }
   })
 })

@@ -78,6 +78,7 @@ function distinctRow(t: number, over: Partial<LedgerYearRow> = {}): LedgerYearRo
     pretaxEndByPerson: [v(), v()],
     taxPaid: v(),
     premiums: { acaNet: v(), medicare: v(), irmaaSurcharge: v(), medicareExtras: v() },
+    bracketIncome: 0, // a literal, so no later v() moves
     filing: 'mfj',
     alive: [true, true],
     rolledOver: false,

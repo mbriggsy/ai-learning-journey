@@ -41,6 +41,7 @@ const row = (t: number, inherited?: readonly LedgerInheritedEntry[]): LedgerYear
   ...(inherited !== undefined ? { inherited } : {}),
   taxPaid: 3_000,
   premiums: { acaNet: 0, medicare: 0, irmaaSurcharge: 0, medicareExtras: 0 },
+  bracketIncome: 0,
   filing: 'mfj',
   alive: [true, true],
   rolledOver: false,

@@ -22,6 +22,7 @@ import type { SolveRecommendation } from '@engine/solver/solve'
 import { ledgerRowEndTotal, ledgerRowInheritedSpent } from '@engine/sequencing'
 import { irmaa } from '@engine/constants/health'
 import { irmaaScheduleAsCompared } from '@engine/healthOverlay'
+import { medicareLineValue } from '@engine/magiLandscape'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { PairSeries, StackSource, YearPoint } from '@viz/charts/stackedAreasOptions'
 import { sameRothConversionPlan, type LedgerYearRow, type RothConversionPlan, type WhatIfLeverV6 } from '@shared/model'
@@ -426,12 +427,12 @@ export function detailsView(input: DetailsInput): DetailsView {
   // Beside each year's income, the line it is weighed against: the first surcharge line of the bill two years on, in
   // that income year's real dollars, at the year's own filing — the engine's own read (`medicareChargeForYear` bills
   // year t + 2 on year t's income against `irmaaScheduleAsCompared(…, year t)` at `resolveYear(t).filing`, which is the
-  // row's `filing`). It rises with prices, so it sits above the pinned year's figure the note names.
+  // row's `filing`). It rises with prices, so it sits above the pinned year's figure the note names. Its value is the
+  // one line helper's (gap 6's KTD6, `magiLandscape.medicareLineValue`, the `lineValueFor` family): the first line's last
+  // safe dollar, which is the line itself (only income above it is surcharged), so the column prints the threshold.
   const pinned = irmaa.value
-  const firstLine = (calendarYear: number, filing: LedgerYearRow['filing']): number => {
-    const tier = irmaaScheduleAsCompared(pinned, calendarYear).tiers[0]!
-    return filing === 'mfj' ? tier.mfjMagiThreshold : tier.singleMagiThreshold
-  }
+  const firstLine = (calendarYear: number, filing: LedgerYearRow['filing']): number =>
+    medicareLineValue('medicare-1', irmaaScheduleAsCompared(pinned, calendarYear), filing)
   return {
     kind: 'table',
     heading,

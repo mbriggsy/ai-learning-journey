@@ -1179,8 +1179,16 @@ export interface LedgerLoopRow {
   /** The income the ACA cliff reads (ACA-MAGI), present only in a year the overlay priced the ACA. */
   readonly acaIncome?: number
   /** The income IRMAA reads: the figure the overlay recorded for the bill two years on (KTD7), present
-   *  whenever healthcare is priced. The income the bracket top reads lands with U22's rooms. */
+   *  whenever healthcare is priced. */
   readonly irmaaIncome?: number
+  /** Gap 6's U6 (R11, KTD5): the income the bracket tops read — the year's ordinary taxable income as
+   *  `ordinaryPlusCapitalGainsTax` computes it on the settled year's converged components (long-term gains stack above
+   *  it, so they are not in it), plus, in a clamped working year, the pay and the entered investment income as ordinary.
+   *  The one figure a bracket-top line search compares (`taxOverlay.ts`'s `bracketLineIncome`, read once on the year the
+   *  loop kept), in the year's real dollars, the frame the year's bracket tops are in. On every row, the run-out row
+   *  included: the sink rides only with tax on (`runTaxAwareDecumulation` refuses `ledgerOut` otherwise), so every row
+   *  is a taxed year's. Observe-only: it moves no other figure of any run. */
+  readonly bracketIncome: number
   readonly filing: FilingStatus
   /** Who is alive in the year, aligned to the run's people. */
   readonly alive: readonly boolean[]
@@ -1463,7 +1471,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3913`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3921`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

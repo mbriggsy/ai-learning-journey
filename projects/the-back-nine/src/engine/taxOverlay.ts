@@ -3116,6 +3116,7 @@ export function runTaxAwareDecumulation(
     let ledgerRmdToTaxable = 0
     let ledgerAcaIncome: number | undefined
     let ledgerIrmaaIncome: number | undefined
+    let ledgerBracketIncome: number | undefined
     let ledgerWorkingYear: LedgerWorkingYear | undefined
     let rmd: number
     if (pretaxLedger && alive && household) {
@@ -3706,6 +3707,9 @@ export function runTaxAwareDecumulation(
       }
       // The year-by-year sink's ACA income: the cliff's own reading, only in a year the ACA is priced.
       if (ledgerOut && before.aca !== undefined) ledgerAcaIncome = acaMagi(magiComponentsThisYear)
+      // Gap 6's U6 (R11): the sink's bracket income, the figure a bracket-top line search compares, read through the
+      // search's own producer on the kept year's components with the same outside income and frame (KTD5).
+      if (ledgerOut) ledgerBracketIncome = bracketLineIncome(magiComponentsThisYear, before.workingYear?.outside, before.regime)
       // Record this year's IRMAA-MAGI — ONE post-branch write covering BOTH recording sites (C3
       // §3b), only when healthcare is on (acaTableFor !== undefined; a healthcare-off tax-only year
       // keeps the history empty — no IRMAA, reduce-to-spine untouched). The working-year override
@@ -3773,6 +3777,9 @@ export function runTaxAwareDecumulation(
         ? (ranOut: boolean): void => {
             const aliveNow = alive ?? aliveCanonical(people, householdYears, t)
             const startYear = household.startCalendarYear
+            // Gap 6's U6: the sink rides only with tax on (refused at entry), so every year it records settled a tax solve.
+            if (ledgerBracketIncome === undefined) throw new Error('[taxOverlay] a ledger row with no settled tax year — a defect (the sink rides only with tax on)')
+            const bracketIncome = ledgerBracketIncome
             const earlyPretaxDraw = ledgerPretaxDraw
               ? ledgerPretaxDraw.some((d, i) => d > 0 && people[i] !== undefined && ageInSimYear(people[i], startYear, t) < PENALTY_FREE_AGE)
               : alloc.pretax > 0 && regime.rmdOwner !== undefined && ageInSimYear(regime.rmdOwner, startYear, t) < PENALTY_FREE_AGE
@@ -3818,6 +3825,7 @@ export function runTaxAwareDecumulation(
               },
               ...(ledgerAcaIncome !== undefined ? { acaIncome: ledgerAcaIncome } : {}),
               ...(ledgerIrmaaIncome !== undefined ? { irmaaIncome: ledgerIrmaaIncome } : {}),
+              bracketIncome,
               filing: regime.filing,
               alive: aliveNow,
               rolledOver: aliveNow.includes(false) && aliveNow.includes(true),

@@ -12,7 +12,7 @@
  * SEMANTICS (ranges, sums, age ordering) and remains in the path of every decoded
  * scenario before an answer renders — the codec never re-implements a domain rule,
  * so the two gates cannot disagree. It moves no field, and it changes the parsed object in
- * exactly two ways: it relabels a version-3, -4, -5, -6, -7, -8, -9, -10 or -11 plan (the steps below), and it deletes a
+ * exactly two ways: it relabels a version-3, -4, -5, -6, -7, -8, -9, -10, -11 or -12 plan (the steps below), and it deletes a
  * savedRecommendation that fails its checks — the one tolerated atom, reported on
  * `droppedAtoms` (the bottom of `checkV3Fields`, and the 5 → 6 step). Anything else it returns is the disk's.
  *
@@ -62,8 +62,13 @@
  *   · 11 → 12 (the yearly yield build's U3: a brokerage account's 1099 figures, `yieldForm`, and the date stamp's
  *     `yieldTableAsOf`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 11 and that carries the form (a
  *     writer bug, named), then relabels to its LITERAL successor, 12, and reads version 11 forever.
+ *   · 12 → 13 (gap 6's U4: the Roth plan's line arm, `line` with no amount, in the plan's own `rothConversion`, the
+ *     saved recommendation's and a kept what-if's Roth lever), LABEL ONLY: it refuses first a plan whose disk label is
+ *     3 to 12 and that carries a line plan in any of the three homes (a writer bug, named; a record at labels 3 to 5
+ *     is dropped by the 5 → 6 step first, and kept what-ifs there are refused by it), then relabels to its LITERAL
+ *     successor, 13, and reads version 12 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 12 carry, plus the fields versions 5 to 12 added).
+ *     field GENERATION, which versions 4 to 13 carry, plus the fields versions 5 to 13 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -78,6 +83,7 @@ import {
   BUDGET_CATEGORIES,
   BUDGET_TIERS,
   COLA_MODES,
+  CONVERSION_LINES,
   DRAWDOWN_ORDER_KEYS,
   DRAWDOWN_POLICIES,
   FILING_STATUSES,
@@ -808,14 +814,28 @@ function checkBudgetLineItemV3(v: unknown, path: string): void {
  *  class, assigned to the codec by the two-gate rule). Finiteness FIRST, then range:
  *  a present plan must be MEANINGFUL (amount > 0 — a "no conversions" state is written
  *  as ABSENCE, so present-but-zero is a writer bug, named as corruption), the window
- *  integers non-negative / ≥ 1 (DND-009: no Infinity/NaN can hide in a JSON slot). */
+ *  integers non-negative / ≥ 1 (DND-009: no Infinity/NaN can hide in a JSON slot).
+ *
+ *  Schema version 13 (gap 6's U4, the fill-to-a-line plan's KTD2): a plan carrying `line` is the LINE arm
+ *  (`RothConversionLinePlan`, `model.ts`). Its line must be in the closed vocabulary, the FULL list the model holds
+ *  (`CONVERSION_LINES`, never only what the tray offers, so a later widening needs no schema step), and it carries no
+ *  amount: no writer puts one there (the engine sizes each year to the line), so one present is a writer bug. The
+ *  amount arm (no `line`, the shape every save before version 13 carries, no discriminant written) is unchanged. The
+ *  window checks are the two arms' shared ones. ONE check for all three homes of a Roth plan: the plan's own
+ *  `rothConversion`, and through {@link checkRothConversionChoiceV6} the saved recommendation's and a kept what-if's
+ *  Roth lever. */
 function checkRothConversionPlanV3(v: unknown, path: string): void {
   needObject(v, path)
-  needFinite(v, 'annualAmountReal', path)
-  if ((v.annualAmountReal as number) <= 0) {
-    throw new Corrupt(`${path}.annualAmountReal: must be > 0 (a zero/negative plan is written as absence, never persisted)`)
+  if (v.line !== undefined) {
+    needVocab(v, 'line', CONVERSION_LINES, path)
+    refuseFields(v, ['annualAmountReal'], path, 'a line plan carries no amount — the engine sizes each year to its line')
+  } else {
+    needFinite(v, 'annualAmountReal', path)
+    if ((v.annualAmountReal as number) <= 0) {
+      throw new Corrupt(`${path}.annualAmountReal: must be > 0 (a zero/negative plan is written as absence, never persisted)`)
+    }
+    needAtMostMaxDollar(v, 'annualAmountReal', path)
   }
-  needAtMostMaxDollar(v, 'annualAmountReal', path)
   needInteger(v, 'startYearOffset', path)
   if ((v.startYearOffset as number) < 0) {
     throw new Corrupt(`${path}.startYearOffset: expected a sim-year offset ≥ 0`)
@@ -1658,6 +1678,38 @@ function versionTwelveFieldIn(o: Obj): string | undefined {
   return at === -1 ? undefined : `enteredAccounts[${at}].yieldForm`
 }
 
+/** The path of the first Roth plan only version 13 writes (a line plan: a plan carrying `line`, the rule
+ *  `checkRothConversionPlanV3` tells the arms apart by) in any of the plan's three homes, in this order — the plan's own
+ *  `rothConversion`, the saved recommendation's, a kept what-if's Roth lever — `undefined` when the plan carries none.
+ *  Read by the 12 → 13 step BEFORE any field is checked, so every access is guarded; the arms judge the shapes
+ *  afterwards. A choice's plan is read whatever its kind (a `none` carrying a plan is refused either way). */
+function versionThirteenFieldIn(o: Obj): string | undefined {
+  const lineOn = (plan: unknown, path: string): string | undefined =>
+    isObj(plan) && plan.line !== undefined ? `${path}.line` : undefined
+  const choiceLineOn = (choice: unknown, path: string): string | undefined =>
+    isObj(choice) ? lineOn(choice.plan, `${path}.plan`) : undefined
+  const own = lineOn(o.rothConversion, 'scenario.rothConversion')
+  if (own !== undefined) return own
+  const record = o.savedRecommendation
+  if (isObj(record) && isObj(record.action)) {
+    const hit = choiceLineOn(record.action.rothConversion, 'scenario.savedRecommendation.action.rothConversion')
+    if (hit !== undefined) return hit
+  }
+  if (Array.isArray(o.keptWhatIfs)) {
+    for (let k = 0; k < o.keptWhatIfs.length; k++) {
+      const kept = o.keptWhatIfs[k]
+      if (!isObj(kept) || !Array.isArray(kept.levers)) continue
+      for (let j = 0; j < kept.levers.length; j++) {
+        const lever = kept.levers[j]
+        if (!isObj(lever) || lever.kind !== 'roth') continue
+        const hit = choiceLineOn(lever.conversion, `keptWhatIfs[${k}].levers[${j}].conversion`)
+        if (hit !== undefined) return hit
+      }
+    }
+  }
+  return undefined
+}
+
 /**
  * Decode + structurally validate plaintext vault/export bytes. Never throws on bad DATA:
  * every data failure is a typed result the store maps to its calm states ("data damaged" /
@@ -1844,6 +1896,24 @@ export function decodeScenario(bytes: Uint8Array): ScenarioDecode {
       }
       parsed.schemaVersion = 12
       version = 12
+    }
+    // 12 → 13, LABEL ONLY (gap 6's U4, the fill-to-a-line plan's KTD2): version 13 adds the Roth plan's LINE arm (`line`
+    // from the closed list, the window, no amount) in each of the plan's three homes — its own `rothConversion`, the
+    // saved recommendation's, a kept what-if's Roth lever — so a version-12 plan is a version-13 plan holding no line
+    // plan, and the step writes nothing into it (an amount plan keeps its bytes: no discriminant is written). Before the
+    // relabel, a plan whose DISK label is 3 to 12 and that carries a line plan in any home is refused: no build writing
+    // those labels writes one, and after the relabel the line arm would accept it, so such a plan is a writer bug, named
+    // (§7.3). (A record at labels 3 to 5 is dropped by the 5 → 6 step first, and kept what-ifs there are refused by it.)
+    // The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+    if (version === 12) {
+      const newer = versionThirteenFieldIn(parsed)
+      if (newer !== undefined) {
+        throw new Corrupt(
+          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+        )
+      }
+      parsed.schemaVersion = 13
+      version = 13
     }
     if (version === CURRENT_SCHEMA_VERSION) {
       const droppedAtoms = [...stepDrops, ...checkV3Fields(parsed)]

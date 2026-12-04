@@ -239,7 +239,8 @@ export interface RothConversionAmountPlan {
  *  converts the most it can while the year's settled income stays at or under `line` (the engine sizes it inside the
  *  year, {@link ConversionLineTarget}). It carries NO `annualAmountReal`: no amount exists until the engine runs the
  *  year, so every reader that names an amount must learn the line (KTD11 — the line and the years it fills to it,
- *  never an invented amount). Window fields as the amount arm's. */
+ *  never an invented amount). Window fields as the amount arm's. Saved since schema version 13 (U4), in each of the
+ *  plan's three homes; the codec tells the arms apart by `line` alone and refuses a line arm carrying an amount. */
 export interface RothConversionLinePlan {
   readonly line: ConversionLine
   readonly startYearOffset: number
@@ -329,8 +330,9 @@ export const MEDICARE_LINE_NUMBER: Readonly<Record<MedicareLine, number>> = {
 export const MARKETPLACE_LIMIT_LINE = 'marketplace-limit' as const
 export type MarketplaceLimitLine = typeof MARKETPLACE_LIMIT_LINE
 
-/** Every line a conversion can fill to (the closed vocabulary; the codec's membership surface once a
- *  saved plan carries one, U3/U4). */
+/** Every line a conversion can fill to (the closed vocabulary; the codec's membership surface for a
+ *  saved line plan since schema version 13, U4, so the schema-surface pin records it). Persisted forever
+ *  once a real save carries one (§7.3's newer reader's half: never lose a value). */
 export const CONVERSION_LINES = [...BRACKET_TOP_LINES, ...MEDICARE_LINES, MARKETPLACE_LIMIT_LINE] as const
 export type ConversionLine = (typeof CONVERSION_LINES)[number]
 
@@ -2318,12 +2320,18 @@ export interface ScenarioV2 {
 // refuse the plan. The schema-v12 bump (the yearly yield build's U3, KTD5) adds one NESTED optional field on a
 // brokerage account, its 1099 figures (`yieldForm`), and one key in the date vintage stamp (`yieldTableAsOf`), and
 // relabels the shape 12: a version-11 copy's account editor rebuilds the account without the form and drops it on
-// save (§7.3's rule (c)) — it must refuse the plan. Versions 3 to 11 carry every field version 12 requires and never
-// the new ones; the codec relabels 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 at decode, forever (`scenarioCodec.ts`).
+// save (§7.3's rule (c)) — it must refuse the plan. The schema-v13 bump (gap 6's U4, the fill-to-a-line plan's KTD2)
+// adds the Roth plan's line arm ({@link RothConversionLinePlan}: `line`, from {@link CONVERSION_LINES}, with the window
+// and no amount) in all three of the plan's homes (the plan's own `rothConversion`, the saved recommendation's, a kept
+// what-if's Roth lever), and relabels the shape 13: a version-12 copy calls a Roth plan with no `annualAmountReal`
+// damaged (§7.3's rule (b)) — the whole plan, or the saved recommendation it then drops — so it must refuse the plan at
+// its header, and no older copy ever runs an amount in a line's place. Versions
+// 3 to 12 carry every field version 13 requires and never the new ones; the codec relabels
+// 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 at decode, forever (`scenarioCodec.ts`).
 // The sub-types keep their `V3`
 // names (`PersonInputsV3`, `SavedRecommendationV3`, `WorkingYearCostV3`, the `*VintageV3` stamps,
 // `SCENARIO_V3_FIELDS`, the codec's `checkV3Fields`): they name this field GENERATION, which
-// versions 4 to 12 carry; a shape a later version added is named for its version
+// versions 4 to 13 carry; a shape a later version added is named for its version
 // ({@link WorkingYearLeftOverV5}, {@link KeptWhatIfV6}, {@link InheritedIraV7}, {@link YieldFormV12}). When a future field must bump the version:
 // `docs/architecture.md` §7.3.
 //
@@ -2815,7 +2823,7 @@ void _oneTimeKindsMatchUnion
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11 and 11 → 12), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12 and 12 → 13), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -2826,14 +2834,15 @@ void _oneTimeKindsMatchUnion
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 12
+export const CURRENT_SCHEMA_VERSION = 13
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 11 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 12 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
- *  11; a brokerage account's 1099 figures and the yield table's stamp at 12 — and relabel at decode).
+ *  11; a brokerage account's 1099 figures and the yield table's stamp at 12; the Roth plan's line arm
+ *  at 13 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -3404,7 +3413,8 @@ export type WorkingYearLeftOverV5 =
 /** A Roth conversion choice: the plan itself, or the explicit none. One shape for the saved
  *  recommendation's action and for the Roth lever, so U19's convert-to-a-line mode is one change to
  *  {@link RothConversionPlan} for both (KTD16). `none` is a real answer ("converts nothing"), never the
- *  absence of one; the plan arm carries a meaningful plan (amount > 0 — the codec's plan check). */
+ *  absence of one; the plan arm carries a meaningful plan (amount > 0, or a line from the closed list since
+ *  schema version 13 — the codec's plan check). */
 export const ROTH_CONVERSION_CHOICE_KINDS = ['none', 'plan'] as const
 export type RothConversionChoiceKind = (typeof ROTH_CONVERSION_CHOICE_KINDS)[number]
 export type RothConversionChoiceV6 =

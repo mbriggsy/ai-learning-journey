@@ -24,6 +24,7 @@ import {
   BUDGET_CATEGORIES,
   BUDGET_TIERS,
   COLA_MODES,
+  CONVERSION_LINES,
   CURRENT_SCHEMA_VERSION,
   DRAWDOWN_ORDER_KEYS,
   DRAWDOWN_POLICIES,
@@ -53,6 +54,7 @@ import {
   INHERITED_PACE_KINDS,
   ONE_TIME_INFLOW_KINDS,
   type EnteredAccount,
+  type RothConversionLinePlan,
   type SavedRecommendationV3,
   type Scenario,
   type ScenarioV2,
@@ -326,6 +328,22 @@ const YIELD_FORM: YieldFormV12 = {
 const WITH_V12: CurrentScenario = {
   ...WITH_V11,
   enteredAccounts: WITH_V11.enteredAccounts.map((a) => (a.kind === 'brokerage' ? { ...a, yieldForm: YIELD_FORM } : a)),
+}
+
+/** Schema version 13 (gap 6's U4, KTD2): a line plan in each of the Roth plan's three homes, each a different kind of
+ *  line — the plan's own (the marketplace limit), the saved recommendation's (the 22% top) and a kept what-if's Roth
+ *  lever ([6], Medicare line 2). Made up; the codec judges only the shapes. */
+const LINE_PLAN: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 6 }
+const RECORD_LINE_PLAN: RothConversionLinePlan = { line: 'bracket-22', startYearOffset: 1, years: 5 }
+const KEPT_LINE_PLAN: RothConversionLinePlan = { line: 'medicare-2', startYearOffset: 2, years: 4 }
+const WITH_V13: CurrentScenario = {
+  ...WITH_V12,
+  rothConversion: LINE_PLAN,
+  savedRecommendation: recordWith({ kind: 'plan', plan: RECORD_LINE_PLAN }),
+  keptWhatIfs: [
+    ...WITH_V12.keptWhatIfs!,
+    { id: 'wi-line', name: 'Fill to Medicare line 2', levers: [{ kind: 'roth', conversion: { kind: 'plan', plan: KEPT_LINE_PLAN } }] },
+  ],
 }
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -608,13 +626,72 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   // The schema-v12 bump's own literal (the yearly yield build's U3). Under a reverted constant (11) every save fails its
   // round trip and the floor test reds on its own message once the follow-up commit raises FLOOR to 12.
-  it('THE ABSOLUTE PIN AT 12: a plan labeled with the literal 12 decodes as version 12 (the schema-v12 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+  it('THE ABSOLUTE PIN AT 12: a plan labeled with the literal 12 decodes as the current version — a version-12 save opens in this build and in every later one (the schema-v12 bump’s typed literal; it stays)', () => {
     const decoded = decodeScenario(asVersion(WITH_V12, 12))
     expect(decoded.ok, 'a version-12 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(12)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
+    // The WHOLE decoded plan against its fixture (insight 151's 2026-11-29 extension): the 12 → 13 step writes nothing.
     expect(decoded.scenario, 'every step from 12 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V12)
+  })
+
+  // The schema-v13 bump's own literal (gap 6's U4). Under a reverted constant (12) every save fails its round trip and
+  // the floor test reds on its own message once the follow-up commit raises FLOOR to 13.
+  it('THE ABSOLUTE PIN AT 13: a plan labeled with the literal 13 decodes as version 13 (the schema-v13 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+    const decoded = decodeScenario(asVersion(WITH_V13, 13))
+    expect(decoded.ok, 'a version-13 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(13)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario, 'every step from 13 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V13)
+  })
+
+  it('a plan whose DISK label is 3 to 12 and that carries a line plan in any of the Roth plan’s three homes is refused as a writer bug naming the home — its version-13 twin opens, so the version clause alone refuses it (insight 152)', () => {
+    const named = (label: number, field: string) => ({
+      ok: false,
+      reason: 'corrupt',
+      detail: `${field}: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+    })
+    // The plan's own Roth plan, on the current fixture, which carries no field of versions 5 to 12, so at every label
+    // only the 12 → 13 step can refuse.
+    const own: CurrentScenario = { ...CURRENT, rothConversion: LINE_PLAN }
+    expect(decodeScenario(asVersion(own, 13)).ok, 'the plan’s own: the version-13 twin opens').toBe(true)
+    for (const label of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+      expect(decodeScenario(asVersion(own, label)), `the plan’s own, labeled ${label}`).toEqual(named(label, 'scenario.rothConversion.line'))
+    }
+    // A kept what-if's Roth lever, after another kind's lever, so the path names its own place. Kept what-ifs are version
+    // 6's own (the 5 → 6 step refuses them at labels 3 to 5 first), and this plan holds no field of versions 7 to 12.
+    const kept: CurrentScenario = {
+      ...CURRENT,
+      keptWhatIfs: [
+        { id: 'wi-plain', name: 'Plain', levers: [{ kind: 'aca-subsidy', enhanced: true }] },
+        { id: 'wi-line', name: 'Line', levers: [{ kind: 'aca-subsidy', enhanced: true }, { kind: 'roth', conversion: { kind: 'plan', plan: LINE_PLAN } }] },
+      ],
+    }
+    expect(decodeScenario(asVersion(kept, 13)).ok, 'the kept what-if’s: the version-13 twin opens').toBe(true)
+    for (const label of [6, 7, 8, 9, 10, 11, 12]) {
+      expect(decodeScenario(asVersion(kept, label)), `the kept what-if’s, labeled ${label}`).toEqual(named(label, 'keptWhatIfs[1].levers[1].conversion.plan.line'))
+    }
+    // The saved recommendation's, refused whole (every step since 6 → 7 refuses rather than drops). The record's Roth
+    // plan is version 6's own: at labels 3 to 5 the 5 → 6 step drops the record first, so the plan opens without it.
+    const record: CurrentScenario = { ...CURRENT, savedRecommendation: recordWith({ kind: 'plan', plan: LINE_PLAN }) }
+    expect(decodeScenario(asVersion(record, 13)), 'the record’s: the version-13 twin opens whole').toEqual({ ok: true, scenario: record, droppedAtoms: [] })
+    for (const label of [6, 7, 8, 9, 10, 11, 12]) {
+      expect(decodeScenario(asVersion(record, label)), `the record’s, labeled ${label}`).toEqual(
+        named(label, 'scenario.savedRecommendation.action.rothConversion.plan.line'),
+      )
+    }
+    const atFive = decodeScenario(asVersion(record, 5))
+    expect(atFive.ok && atFive.droppedAtoms.length === 1 && !('savedRecommendation' in atFive.scenario), 'labeled 5: the 5 → 6 step drops the record').toBe(true)
+  })
+
+  it('a version-12 plan with no line plan loads as version 13 and saves as version 13 (the next save’s bytes carry the new label)', () => {
+    const decoded = decodeScenario(asVersion(WITH_V12, 12))
+    expect(decoded.ok).toBe(true)
+    if (!decoded.ok) return
+    const saved = JSON.parse(new TextDecoder().decode(encodeScenario(decoded.scenario))) as Obj
+    expect(saved.schemaVersion).toBe(13)
   })
 
   it('a plan whose DISK label is 3 to 11 and that carries a brokerage account’s 1099 figures is refused as a writer bug naming the field — its version-12 twin opens, so the version clause alone refuses it (insight 152)', () => {
@@ -636,12 +713,12 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     }
   })
 
-  it('a version-11 plan with no form loads as version 12 and saves as version 12 (the next save’s bytes carry the new label)', () => {
+  it('a version-11 plan with no form loads as the current version and saves with the current label (12 at the schema-v12 bump; the next save’s bytes carry the newest label)', () => {
     const decoded = decodeScenario(asVersion(WITH_V11, 11))
     expect(decoded.ok).toBe(true)
     if (!decoded.ok) return
     const saved = JSON.parse(new TextDecoder().decode(encodeScenario(decoded.scenario))) as Obj
-    expect(saved.schemaVersion).toBe(12)
+    expect(saved.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
   })
 
   it('a plan whose DISK label is 6 to 10 and that carries a one-time lever is refused as a writer bug naming the lever — its version-11 twin opens, so the version clause alone refuses it (insight 152)', () => {
@@ -788,7 +865,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] decodeScenario is in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {4}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -831,6 +908,22 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     BUDGET_CATEGORIES: ['housing', 'utilities', 'food', 'transportation', 'travel', 'gifts', 'other'],
     BUDGET_TIERS: ['essentials', 'discretionary'],
     COLA_MODES: ['real-flat', 'nominal-flat', 'fixed-pct'],
+    // The Roth plan's line arm joins at the schema-v13 bump (gap 6's U4), the FULL list (the 35% top and the fifth
+    // Medicare line included, so a wider tray needs no schema step), recorded in the bump's own commit (§7.3 rule (b)).
+    CONVERSION_LINES: [
+      'bracket-10',
+      'bracket-12',
+      'bracket-22',
+      'bracket-24',
+      'bracket-32',
+      'bracket-35',
+      'medicare-1',
+      'medicare-2',
+      'medicare-3',
+      'medicare-4',
+      'medicare-5',
+      'marketplace-limit',
+    ],
     DRAWDOWN_ORDER_KEYS: ['taxable', 'pretax', 'roth'],
     DRAWDOWN_POLICIES: ['proportional', 'taxable-first', 'pre-tax-first', 'bracket-fill', 'custom'],
     FILING_STATUSES: ['mfj', 'single'],
@@ -888,6 +981,7 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     BUDGET_CATEGORIES,
     BUDGET_TIERS,
     COLA_MODES,
+    CONVERSION_LINES,
     DRAWDOWN_ORDER_KEYS,
     DRAWDOWN_POLICIES,
     FILING_STATUSES,
@@ -1930,8 +2024,8 @@ describe('the current shape — the v3 field set (U8, the first v3 writer), writ
 
   it('a NON-Corrupt throw from INSIDE a validator ESCAPES decodeScenario — a programming defect is never laundered into a calm dropped atom', () => {
     // THE TWO RE-THROWS THIS COVERS, and they CHAIN, so one arm holds both:
-    //   `scenarioCodec.ts:1547`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
-    //   `scenarioCodec.ts:1854`  `throw e`                              (decodeScenario's outer catch)
+    //   `scenarioCodec.ts:1567`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
+    //   `scenarioCodec.ts:1924`  `throw e`                              (decodeScenario's outer catch)
     // Both were UNEXERCISED. They were filed as "correct-by-inspection but SEAM-LESS" on the
     // reasoning that decodeScenario builds its input from `JSON.parse` — data properties only,
     // no getters — and that no validator here recurses or calls a method on an unchecked value.
@@ -2226,33 +2320,36 @@ function refusalOf(bytes: Uint8Array): string {
 const editLever = (k: number, l: number, edit: (lever: Obj) => void): Uint8Array =>
   mutated(WITH_V6, (o) => edit(((o.keptWhatIfs as Obj[])[k]!.levers as Obj[])[l]!))
 
-/** A complete record carrying `rothConversion` on its action (absent when undefined). Made up. */
-const recordWith = (rothConversion: unknown): SavedRecommendationV3 => ({
-  mintedAt: 20_500,
-  fingerprint: 'solver-run-fp/v2:{"goal"=s"leave-more"}',
-  solverCodeVersion: 1,
-  goal: 'leave-more',
-  action: {
-    candidateId: 'grid:taxable-first:25000',
-    policy: 'taxable-first',
-    ...(rothConversion !== undefined ? { rothConversion } : {}),
-  } as SavedRecommendationV3['action'],
-  verdict: { grade: 'just-do-it', subTenthCollapse: false, noChange: false, surplusRegime: false, noDollarRegister: false },
-  era: {
-    appDefaultVersion: 'defaults-2026-06',
-    taxVintageDetail: { taxYear: 2026, legalBasis: 'OBBBA' },
-    dateVintage: { contributionYear: 2026, blendSnapshotAsOf: '2026-01-01' },
-    stateTaxVintage: { ncProfile: '{"nc":1}', paProfile: '{"pa":1}', flProfile: '{"fl":0}' },
-    healthcareVintage: {
-      coverageYear: 2026,
-      acaStatus: 'reverted',
-      acaVerifiedOn: '2026-07-01',
-      fplGuidelineYear: 2025,
-      irmaaTopTierFrozenThrough: 2028,
-      partBStandardMonthly: 206.5,
+/** A complete record carrying `rothConversion` on its action (absent when undefined). Made up. A function declaration,
+ *  so `WITH_V13` at the top of the file can call it. */
+function recordWith(rothConversion: unknown): SavedRecommendationV3 {
+  return {
+    mintedAt: 20_500,
+    fingerprint: 'solver-run-fp/v2:{"goal"=s"leave-more"}',
+    solverCodeVersion: 1,
+    goal: 'leave-more',
+    action: {
+      candidateId: 'grid:taxable-first:25000',
+      policy: 'taxable-first',
+      ...(rothConversion !== undefined ? { rothConversion } : {}),
+    } as SavedRecommendationV3['action'],
+    verdict: { grade: 'just-do-it', subTenthCollapse: false, noChange: false, surplusRegime: false, noDollarRegister: false },
+    era: {
+      appDefaultVersion: 'defaults-2026-06',
+      taxVintageDetail: { taxYear: 2026, legalBasis: 'OBBBA' },
+      dateVintage: { contributionYear: 2026, blendSnapshotAsOf: '2026-01-01' },
+      stateTaxVintage: { ncProfile: '{"nc":1}', paProfile: '{"pa":1}', flProfile: '{"fl":0}' },
+      healthcareVintage: {
+        coverageYear: 2026,
+        acaStatus: 'reverted',
+        acaVerifiedOn: '2026-07-01',
+        fplGuidelineYear: 2025,
+        irmaaTopTierFrozenThrough: 2028,
+        partBStandardMonthly: 206.5,
+      },
     },
-  },
-})
+  }
+}
 
 describe('schema version 7 — an inherited IRA’s facts and its pace lever (the workbench plan’s U13, KTD17, KTD21, KTD25)', () => {
   const inheritedAt = 3
@@ -2646,6 +2743,107 @@ describe('schema version 12 — a brokerage account’s 1099 figures (the yearly
     expect(detailOf(mutated(WITH_V12, (o) => { o.dateVintage = { ...stamp, yieldTableAsOf: '2026-12-01' } }))).toBe('opened')
     expect(detailOf(mutated(WITH_V12, (o) => { o.dateVintage = stamp }))).toBe('opened')
     expect(detailOf(mutated(WITH_V12, (o) => { o.dateVintage = { ...stamp, yieldTableAsOf: 20261201 } }))).toBe('scenario.dateVintage.yieldTableAsOf: expected a string')
+  })
+})
+
+describe('schema version 13 — the Roth plan’s line arm in its three homes (gap 6’s U4, KTD2, AE4)', () => {
+  /** Each home: its name, where `WITH_V13` holds its line plan, its codec path, and a version-12 plan holding a line
+   *  plan there alone (the other two homes as `WITH_V12` holds them: no plan, no record, the kept amount lever). */
+  const homes: ReadonlyArray<{ name: string; at: (o: Obj) => Obj; path: string; alone: CurrentScenario }> = [
+    {
+      name: 'the plan’s own',
+      at: (o) => o.rothConversion as Obj,
+      path: 'scenario.rothConversion',
+      alone: { ...WITH_V12, rothConversion: LINE_PLAN },
+    },
+    {
+      name: 'the saved recommendation’s',
+      at: (o) => (((o.savedRecommendation as Obj).action as Obj).rothConversion as Obj).plan as Obj,
+      path: 'scenario.savedRecommendation.action.rothConversion.plan',
+      alone: { ...WITH_V12, savedRecommendation: recordWith({ kind: 'plan', plan: RECORD_LINE_PLAN }) },
+    },
+    {
+      name: 'a kept what-if’s Roth lever',
+      at: (o) => (((o.keptWhatIfs as Obj[])[6]!.levers as Obj[])[0]!.conversion as Obj).plan as Obj,
+      path: 'keptWhatIfs[6].levers[0].conversion.plan',
+      alone: { ...WITH_V12, keptWhatIfs: WITH_V13.keptWhatIfs },
+    },
+  ]
+  const textOf = (bytes: Uint8Array): string => new TextDecoder().decode(bytes)
+
+  it('a line plan round-trips byte for byte in each home alone and in all three at once, nothing dropped', () => {
+    expect(WITH_V13.keptWhatIfs![6]!.id, '[test setup] the line lever’s kept what-if sits at [6]').toBe('wi-line')
+    for (const plan of [WITH_V13, ...homes.map((h) => h.alone)]) {
+      const bytes = encodeScenario(plan)
+      const decoded = decodeScenario(bytes)
+      expect(decoded).toEqual({ ok: true, scenario: plan, droppedAtoms: [] })
+      if (decoded.ok) expect(textOf(encodeScenario(decoded.scenario))).toBe(textOf(bytes))
+    }
+  })
+
+  it('every line in the closed list opens in every home — the full list (the 35% top and the fifth Medicare line too), not only what the tray offers', () => {
+    for (const { name, at } of homes) {
+      for (const line of CONVERSION_LINES) {
+        const decoded = decodeScenario(mutated(WITH_V13, (o) => { at(o).line = line }))
+        expect(decoded.ok && decoded.droppedAtoms.length === 0, `${name}: ${line}`).toBe(true)
+      }
+    }
+  })
+
+  // AE4. The old build's own side (a version-12 codec meets 13 at its header, before any arm, and shows the calm
+  // "saved by a newer version" face) was run on the version-12 build itself before this bump (insight 150); this build's
+  // side is that every line save is labelled 13, read raw with the typed literal (insight 151).
+  it('AE4: a line plan saves labelled 13 in each home, the plan as written and no amount beside the line, so a version-12 copy refuses it at its header as saved by a newer version', () => {
+    for (const { name, at, alone } of homes) {
+      const raw = JSON.parse(textOf(encodeScenario(alone))) as Obj
+      expect(raw.schemaVersion, name).toBe(13)
+      expect(Object.keys(raw)[0], `${name}: the label is the first key, read first`).toBe('schemaVersion')
+      expect(at(raw), name).toEqual(at(alone as unknown as Obj))
+      expect('annualAmountReal' in at(raw), `${name}: no amount is written beside a line`).toBe(false)
+    }
+  })
+
+  it('an amount plan’s bytes are unchanged by the bump apart from the label: no discriminant is written in any home', () => {
+    const amounts: CurrentScenario = {
+      ...WITH_V12,
+      rothConversion: { annualAmountReal: 40_000, startYearOffset: 2, years: 5 },
+      savedRecommendation: recordWith({ kind: 'plan', plan: { annualAmountReal: 25_000, startYearOffset: 0, years: 5 } }),
+    }
+    const atTwelve = textOf(asVersion(amounts, 12))
+    expect(atTwelve.startsWith('{"schemaVersion":12,'), '[test setup] the label-12 bytes').toBe(true)
+    const decoded = decodeScenario(new TextEncoder().encode(atTwelve))
+    expect(decoded.ok && decoded.droppedAtoms.length === 0, 'the version-12 amount plan opens whole').toBe(true)
+    if (!decoded.ok) return
+    const saved = textOf(encodeScenario(decoded.scenario))
+    expect(saved).toBe(`{"schemaVersion":13,${atTwelve.slice('{"schemaVersion":12,'.length)}`)
+    // Each home's amount plan, as typed text (it never moves with the encoder): the three fields, in their order.
+    expect(saved).toContain('"rothConversion":{"annualAmountReal":40000,"startYearOffset":2,"years":5}')
+    expect(saved).toContain('"rothConversion":{"kind":"plan","plan":{"annualAmountReal":25000,"startYearOffset":0,"years":5}}')
+    expect(saved).toContain('"conversion":{"kind":"plan","plan":{"annualAmountReal":25000,"startYearOffset":1,"years":4}}')
+  })
+
+  // Each fault on a line plan that opens as it stands (insight 152). The plan's own and the kept what-if's refuse the
+  // whole plan; the saved recommendation's drops the record (the codec's one tolerated atom) and opens the rest.
+  const faults: ReadonlyArray<readonly [string, (p: Obj) => void, (path: string) => string]> = [
+    ['an unknown line id', (p) => { p.line = 'bracket-37' }, (path) => `${path}.line: expected one of [${CONVERSION_LINES.join(', ')}]`],
+    ['a Medicare line past the list', (p) => { p.line = 'medicare-6' }, (path) => `${path}.line: expected one of [${CONVERSION_LINES.join(', ')}]`],
+    ['a null line', (p) => { p.line = null }, (path) => `${path}.line: expected one of [${CONVERSION_LINES.join(', ')}]`],
+    ['a line arm carrying an amount', (p) => { p.annualAmountReal = 25_000 }, (path) => `${path}.annualAmountReal: a line plan carries no amount — the engine sizes each year to its line (writer bug)`],
+    ['a line arm carrying a zero amount', (p) => { p.annualAmountReal = 0 }, (path) => `${path}.annualAmountReal: a line plan carries no amount — the engine sizes each year to its line (writer bug)`],
+    ['a line plan of no years (the shared window check)', (p) => { p.years = 0 }, (path) => `${path}.years: expected ≥ 1 active year`],
+    ['a line plan starting before the plan (the shared window check)', (p) => { p.startYearOffset = -1 }, (path) => `${path}.startYearOffset: expected a sim-year offset ≥ 0`],
+  ]
+
+  it.each(faults)('refused in the plan’s own and a kept what-if’s, dropped with the record in the saved recommendation’s: %s', (_name, fault, detail) => {
+    for (const { name, at, path } of homes) {
+      const decoded = decodeScenario(mutated(WITH_V13, (o) => fault(at(o))))
+      if (path.startsWith('scenario.savedRecommendation')) {
+        const { savedRecommendation: _record, ...rest } = WITH_V13
+        expect(decoded, name).toEqual({ ok: true, scenario: rest, droppedAtoms: [`savedRecommendation: ${detail(path)}`] })
+      } else {
+        expect(decoded, name).toEqual({ ok: false, reason: 'corrupt', detail: detail(path) })
+      }
+    }
   })
 })
 

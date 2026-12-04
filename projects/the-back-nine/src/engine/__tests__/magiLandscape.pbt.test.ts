@@ -15,6 +15,7 @@ import {
   bracketEdgeFillHeadroom,
   nextIrmaaStepLine,
   nextBracketEdgeAbove,
+  medicareTierAim,
   type CommittedYearIncome,
 } from '../magiLandscape'
 import { irmaa } from '@engine/constants'
@@ -62,7 +63,7 @@ describe('magiLandscape — properties', () => {
     )
   })
 
-  it('IRMAA headroom soundness: the landed MAGI BILLS the baseline’s tier (judged by the billing walk itself, never the rail helper), and one more dollar always crosses (tight, not merely safe)', () => {
+  it('IRMAA headroom soundness: the landed MAGI BILLS the baseline’s tier (judged by the billing walk itself, never the rail helper), sits at or under the step’s AIM (gap 6’s U5: the line already printed), and one more dollar always passes the aim (tight, not merely safe); a baseline already past the aim gets only the free below-RMD zone (no added income, never $0: it is a draw ceiling)', () => {
     // Each draw's lines are the ones ITS MAGI year meets (ctxArb spans 2023–2036 — the identity frame
     // and a dozen price-moved ones).
     const cmp = (c: CommittedYearIncome) => irmaaScheduleAsCompared(irmaa.value, c.calendarYear)
@@ -73,12 +74,18 @@ describe('magiLandscape — properties', () => {
         const step = nextIrmaaStepLine(baseline, c.filing, cmp(c))
         const h = irmaaStepFillHeadroom(c, cmp(c))
         if (step === null) return h === Number.POSITIVE_INFINITY
+        const tier = cmp(c).tiers.findIndex((t) => (c.filing === 'mfj' ? t.mfjMagiThreshold : t.singleMagiThreshold) === step.threshold)
+        const aim = medicareTierAim(cmp(c), tier, c.filing)
+        if (!(aim <= step.lastSafeMagi)) return false // the aim never sits above the line
+        // KTD7: between the aim and the line, the free below-RMD zone and no more (b9-15: never $0, which would refuse the
+        // RMD's own cash as a draw and sell taxable gains over the line).
+        if (baseline > aim) return h === c.rmd && irmaaMagiAtFill(c, h) === baseline
         // Sound: the fill holds the step — the BILL at the landed MAGI is the baseline's bill (an inclusive
         // line landed ON would bill the next tier: the 2026-09-26 top-tier defect)…
         if (bill(irmaaMagiAtFill(c, h), c) !== bill(baseline, c)) return false
-        if (!(irmaaMagiAtFill(c, h) <= step.lastSafeMagi + 1e-3)) return false
-        // …and tight: the metric's slope is ≥ 1 above the free below-RMD zone, so +$1 crosses.
-        return irmaaMagiAtFill(c, h + 1) > step.lastSafeMagi - 1e-3
+        if (!(irmaaMagiAtFill(c, h) <= aim + 1e-3)) return false
+        // …and tight: the metric's slope is ≥ 1 above the free below-RMD zone, so +$1 passes the aim.
+        return irmaaMagiAtFill(c, h + 1) > aim - 1e-3
       }),
       { numRuns: 200 },
     )

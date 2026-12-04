@@ -185,6 +185,9 @@ export type AnchoredRail =
       readonly kind: 'irmaa-step'
       /** The line the amount sits under, AS COMPARED in `magiYear` (what the words quote). */
       readonly threshold: number
+      /** The dollar the amount was sized to in `magiYear` (gap 6's U5: `magiLandscape.medicareTierAim`, the last safe
+       *  dollar of the line already printed when that year's conversion is made), at or under `threshold`. */
+      readonly aim: number
       /** The MAGI calendar year whose line binds the amount: the first billed year for the
        *  first-billed-year point, the window's tightest year (least room, in its own frame) for the
        *  window point. */
@@ -461,10 +464,16 @@ const withAmount = (c: CommittedYearIncome, a: number): CommittedYearIncome => (
  *    any conversion crosses there — no window point (the conversion-0 arm is that point).
  * Never per-year amounts inside one candidate (the ⚑ NEGATIVE). The frame is COMMITTED income only (fill
  * 0, insight 139) — a claim about that frame, never about billed MAGI (council wf_919f377d-274).
+ * THE AIM (gap 6's KTD7 and U5, council wf_db3f07a5-428): `roomAt` sizes each year's room to the rail's AIM and
+ * `overAimAt` tests it, so whether the first-year point holds, whether the window point is emitted and the self-check
+ * all read the aim; the open set and `firstCrossingYear` stay on the LINE (`crossesAt`, the bill's own predicate). A
+ * Medicare aim sits under its line (the line already printed); a bracket edge's and the cliff's aim IS the line, so for
+ * them `overAimAt` is `crossesAt`.
  */
 function railAcrossWindow(
   frames: readonly CommittedYearIncome[],
   crossesAt: (k: number, a: number) => boolean,
+  overAimAt: (k: number, a: number) => boolean,
   roomAt: (k: number) => number | null,
   railFor: (k: number, firstCrossingYear: number | null) => AnchoredRail,
   what: string,
@@ -476,12 +485,13 @@ function railAcrossWindow(
     const k = open.find((j) => crossesAt(j, a))
     return k === undefined ? null : frames[k]!.calendarYear
   }
+  const overAimInAnOpenYear = (a: number): boolean => open.some((j) => overAimAt(j, a))
   let firstHolds = false
   if (open[0] === 0) {
     const amount = roomAt(0)
     if (amount !== null) {
       const crossing = firstCrossing(amount)
-      firstHolds = crossing === null
+      firstHolds = !overAimInAnOpenYear(amount)
       out.push({ amountReal: amount, rail: railFor(0, crossing) })
     }
   }
@@ -497,11 +507,11 @@ function railAcrossWindow(
     }
   }
   if (tight < 0) return out
-  // Under every open year's room ⇒ adds no crossing anywhere — by construction; a violation is an
-  // enumerator bug, never a label to ship (burned/062).
-  if (firstCrossing(tightRoom) !== null) {
+  // Under every open year's room ⇒ over no open year's aim (so under every open year's line) — by construction; a
+  // violation is an enumerator bug, never a label to ship (burned/062).
+  if (overAimInAnOpenYear(tightRoom)) {
     throw new Error(
-      `[candidates] the ${what} window anchor ${tightRoom} (year ${frames[tight]!.calendarYear}) adds a crossing in a window year — the window minimum is wrong`,
+      `[candidates] the ${what} window anchor ${tightRoom} (year ${frames[tight]!.calendarYear}) passes an open window year's aim — the window minimum is wrong`,
     )
   }
   out.push({ amountReal: tightRoom, rail: railFor(tight, null) })
@@ -562,6 +572,7 @@ export function anchoredConversionAmounts(
       ...railAcrossWindow(
         priced,
         (k, a) => acaMagiAtFill(withAmount(priced[k]!, a), 0) > cliffAt(k),
+        (k, a) => acaMagiAtFill(withAmount(priced[k]!, a), 0) > cliffAt(k), // the cliff's aim is the cliff (KTD7)
         (k) => flooredOrNull(cliffAt(k) - baselineAt(k)),
         (k, firstCrossingYear) => ({ kind: 'aca-cliff', magi: cliffAt(k), calendarYear: priced[k]!.calendarYear, firstCrossingYear }),
         'ACA-cliff',
@@ -571,9 +582,9 @@ export function anchoredConversionAmounts(
 
   // IRMAA steps — EVERY tier is a real anchor wherever committed income has not already crossed it (the
   // grid wants a candidate just under each step, not only the next one). Each anchor targets the step's
-  // AIM (magiLandscape.medicareTierAim, gap 6's KTD7: at cushion 0 the LAST SAFE MAGI of
-  // magiLandscape.irmaaTierStepLine — one nominal dollar under the inclusive top line, whose line dollar
-  // already owes the top tier); the rail still NAMES the line. A MAGI year's lines are
+  // AIM (magiLandscape.medicareTierAim, gap 6's KTD7 and U5: the last safe dollar of the line already printed when the
+  // year's conversion is made, bill Y + 1's for income year Y, by magiLandscape.irmaaTierStepLine's last-safe rule);
+  // the rail still NAMES the line and carries the aim beside it. A MAGI year's lines are
   // the ones its bill two years on compares it against, in that year's price frame
   // (healthOverlay.irmaaScheduleAsCompared), and they sit ON TOP OF that year's own committed income —
   // so the ONE amount a candidate repeats is judged year by year in each BILLED year's own frame
@@ -588,20 +599,22 @@ export function anchoredConversionAmounts(
     const compared = billedYears.map((f) => irmaaScheduleAsCompared(schedule, f.calendarYear))
     const metricAt = (k: number, a: number): number => irmaaMagiAtFill(withAmount(billedYears[k]!, a), 0)
     for (let i = 0; i < schedule.tiers.length; i++) {
+      // Gap 6's KTD7 and U5: each billed year's aim (magiLandscape.medicareTierAim), never inside the line.
+      const aims = billedYears.map((f, k) => medicareTierAim(compared[k]!, i, f.filing))
       out.push(
         ...railAcrossWindow(
           billedYears,
-            (k, a) => irmaaTierApplies(metricAt(k, a), compared[k]!.tiers[i]!, billedYears[k]!.filing),
+          (k, a) => irmaaTierApplies(metricAt(k, a), compared[k]!.tiers[i]!, billedYears[k]!.filing),
+          (k, a) => metricAt(k, a) > aims[k]!,
           (k) => {
-            // Gap 6's KTD7: the anchor aims at the tier's aim (magiLandscape.medicareTierAim — its last safe MAGI at
-            // cushion 0), never inside the line; the crossing above still reads the bill's own predicate on the line.
-            const aim = medicareTierAim(compared[k]!, i, billedYears[k]!.filing)
+            const aim = aims[k]!
             const metric = (a: number): number => metricAt(k, a)
             return largestWholeDollarWithin(metric, aim, largestAmountWithin(metric, aim, aim + 1))
           },
           (k, firstCrossingMagiYear) => ({
             kind: 'irmaa-step',
             threshold: irmaaTierStepLine(compared[k]!, i, billedYears[k]!.filing).threshold,
+            aim: aims[k]!,
             magiYear: billedYears[k]!.calendarYear,
             firstCrossingMagiYear,
           }),
@@ -627,7 +640,8 @@ export function anchoredConversionAmounts(
       out.push(
         ...railAcrossWindow(
           taxYears,
-            (k, a) => metricAt(k, a) > edge,
+          (k, a) => metricAt(k, a) > edge,
+          (k, a) => metricAt(k, a) > edge, // a bracket edge's aim is the edge (KTD7)
           (k) => {
             const f = taxYears[k]!
             const d0 = deductionStack(f.filing, f.count65, 0, f.calendarYear)

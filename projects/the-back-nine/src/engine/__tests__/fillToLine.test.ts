@@ -27,7 +27,7 @@ import {
 } from '@engine/taxOverlay'
 import { medicareCostTrend, irmaa } from '@engine/constants'
 import { irmaaScheduleAsCompared } from '@engine/healthOverlay'
-import { medicareLineValue } from '@engine/magiLandscape'
+import { medicareLineValue, medicareTierAim } from '@engine/magiLandscape'
 import { type AccountBuckets } from '@engine/sequencing'
 import {
   conversionEntryWellFormed,
@@ -393,7 +393,7 @@ describe('gap 6 · the marketplace limit: at c* the ACA solve reads under the li
   })
 })
 
-describe('gap 6 · a Medicare line: income year 2030 lands at or under its compared last safe dollar; a year billed past the horizon converts $0', () => {
+describe('gap 6 · a Medicare line: income year 2030 lands at or under its aim (the line already printed, U5), under the line its bill reads; a year billed past the horizon converts $0', () => {
   // A couple of 66 (born 1960), healthcare on, seven years (2026 to 2032): income years 2026 to 2030 are billed inside
   // the horizon (bill year t + 2 ≤ 6), 2031 and 2032 are not.
   const H = 7
@@ -404,13 +404,18 @@ describe('gap 6 · a Medicare line: income year 2030 lands at or under its compa
     config: on(couple(1960, 1960)),
     inputs: { healthcareEnabled: true, irmaaMagiSeed: [120_000, 120_000], bracketFillCeilings: zeros(H) },
   }
-  it('fills to the first line in each billed year, its recorded income at or under the line and one dollar more over it', () => {
+  it('fills to the first line’s aim in each billed year, its recorded income at or under the aim and one dollar more over it', () => {
     const { rows } = runWith(s, zeros(H).map(() => line('medicare-1')))
     const schedule = irmaaScheduleAsCompared(irmaa.value, 2030)
     const line2030 = medicareLineValue('medicare-1', schedule, 'mfj')
-    expect(rows[4]!.lineFill).toEqual({ kind: 'medicare-1', target: line2030 })
-    expect(settledAt(s, rows, 4, rows[4]!.conversion).irmaaIncome).toBeLessThanOrEqual(line2030)
-    expect(settledAt(s, rows, 4, rows[4]!.conversion + 1).irmaaIncome).toBeGreaterThan(line2030)
+    // Bill 2031's joint line over 2030's level: 2 × $128,000 ÷ 1.032⁴, counted by hand in magiLandscape.test's far-year
+    // fixture; the line its income meets (bill 2032) sits above it.
+    const aim2030 = medicareTierAim(schedule, 0, 'mfj')
+    expect(aim2030).toBeCloseTo(225_694.6, 1)
+    expect(aim2030).toBeLessThan(line2030)
+    expect(rows[4]!.lineFill).toEqual({ kind: 'medicare-1', target: aim2030 })
+    expect(settledAt(s, rows, 4, rows[4]!.conversion).irmaaIncome).toBeLessThanOrEqual(aim2030)
+    expect(settledAt(s, rows, 4, rows[4]!.conversion + 1).irmaaIncome).toBeGreaterThan(aim2030)
     for (const t of [0, 1, 2, 3, 4]) expect(rows[t]!.conversion, `billed year ${t}`).toBeGreaterThan(0)
     expect([rows[5]!.conversion, rows[6]!.conversion], 'bills past the horizon').toEqual([0, 0])
     expect([rows[5]!.lineFill, rows[6]!.lineFill]).toEqual([undefined, undefined])

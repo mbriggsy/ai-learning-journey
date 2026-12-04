@@ -1733,7 +1733,11 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
       expect(derived.finalBuckets.pretax).toBeCloseTo(1_500_000 - 4 * 200_000 - 4 * 43_600, 1)
     })
 
-    it('the IRMAA-step rail holds BILLED years at the tier line and releases past the horizon (the t+lookback gate)', () => {
+    it('the IRMAA-step rail holds BILLED years at the tier-1 AIM, under the line, and releases past the horizon (the t+lookback gate)', () => {
+      // Gap 6's U5 (the published-line aim): each billed year fills to the line already printed when its conversion is
+      // made, bill Y + 1's, never to bill Y + 2's line its MAGI meets: MAGI 2026 aims at CMS's printed 2027 joint line,
+      // $224,000; MAGI 2027 at bill 2028's line (the $232,000 below) over idx(2027) ≈ 224,806.20. The lines below still
+      // say which line each recorded MAGI is billed against; the aims sit $8,000 and ≈ $7,751.94 under them.
       // Both 66 (Medicare-enrolled), healthcare on, $200k/yr conversions, horizon 4. Years 0–1
       // record MAGI billed in years 2–3 (inside the horizon) ⇒ the rail caps the fill at the tier-1
       // line THAT year's MAGI meets (the price frame, 2026-09-26 — §1395r(i)(4)(B)(i) + (i)(5); the Augusts
@@ -1771,8 +1775,11 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
         (2 * Math.round((tier1Single * (1 + medicareCostTrend.value.cpiNearTermAvg) ** augustsFor(magiYear)) / 1_000) * 1_000) /
         closedFormIndex(magiYear)
       expect(tier1LineAt(2026)).toBe(232_000)
-      const irmaaHeadroom2026 = tier1LineAt(2026) - 200_000 // 32,000
-      const irmaaHeadroom2027 = tier1LineAt(2027) - 200_000 // ≈ 32,558.14
+      const aim2026 = 224_000 // CMS, "2027 Medicare Parts A & B Premiums and Deductibles" (read 2026-12-04): typed, never the engine
+      const aim2027 = tier1LineAt(2026) / closedFormIndex(2027) // bill 2028's nominal line (the 232,000 above) over 2027's level
+      expect(aim2027).toBeLessThan(tier1LineAt(2027))
+      const irmaaHeadroom2026 = aim2026 - 200_000 // 24,000
+      const irmaaHeadroom2027 = aim2027 - 200_000 // ≈ 24,806.20
       expect(irmaaHeadroom2027).toBeLessThan(bracketOnlyHeadroom2028) // the IRMAA rail still binds the billed years
       expect(derived.finalBuckets.pretax).toBeCloseTo(
         1_500_000 - 4 * 200_000 - irmaaHeadroom2026 - irmaaHeadroom2027 - bracketOnlyHeadroom2028 - bracketOnlyHeadroom2029,

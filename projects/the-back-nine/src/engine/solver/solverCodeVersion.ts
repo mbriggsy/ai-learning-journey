@@ -249,5 +249,17 @@
  * change: every bill, Medicare rail and anchor that reads a moved line re-prices or re-aims, so the roster's figures and
  * anchored amounts move. It appends `ENGINE_PRICING_LEDGER` row v17 recording this same version (pricingVersion.test
  * pins the pair). The stamp is global, so every record re-stales (no real save exists).
+ *
+ * VERSION 22 (2026-12-04) — gap 6's U5 step (4) (`docs/plans/features/fill-to-a-line-build-spec.md`, U5's as-ruled
+ * note; council wf_db3f07a5-428; the register's *The solver fills Roth conversions to the exact forecast Medicare surcharge
+ * line…*): THE PUBLISHED-LINE AIM. Every Medicare rail, anchor and line fill aims at the last safe dollar of the line
+ * already printed when the year's conversion is made — bill Y + 1's for income year Y (`healthOverlay`'s
+ * `publishedLines`, read by `magiLandscape.medicareTierAim` alone) — where it aimed at bill Y + 2's forecast line; every
+ * bill and crossing still reads the line. `candidates.railAcrossWindow`'s first-year hold, window emission and
+ * self-check read the aim (`overAimAt`), the open set and `firstCrossingMagiYear` stay on the line, and an `irmaa-step`
+ * rail carries its `aim` beside its `threshold`; where committed income already sits between the aim and the line the
+ * bracket-fill rail stops at the year's RMD, never $0 (`magiLandscape.irmaaStepFillHeadroom`, b9-15). A SCORED change: the Medicare anchors' amounts and every bracket-fill
+ * draw that binds at a Medicare rail move. It appends `ENGINE_PRICING_LEDGER` row v18 recording this same version
+ * (pricingVersion.test pins the pair). The stamp is global, so every record re-stales (no real save exists).
  */
-export const SOLVER_CODE_VERSION = 21
+export const SOLVER_CODE_VERSION = 22

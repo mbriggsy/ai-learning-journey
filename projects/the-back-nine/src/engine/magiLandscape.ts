@@ -233,7 +233,8 @@ export function acaCliffFillHeadroom(c: CommittedYearIncome, cliffMagi: number):
  * the caller owns the will-anyone-be-enrolled-then predicate and the filing column — this is
  * the current-tier-holding math only). Baseline at or over the inclusive top line (every tier
  * applies) ⇒ no next step ⇒ +Infinity (the rail does not bind). The fill lands on the step's aim
- * ({@link medicareTierAim}, gap 6's KTD7 — at cushion 0 its `lastSafeMagi`, {@link nextIrmaaStepLine}):
+ * ({@link medicareTierAim}, gap 6's KTD7 — U5's published-line aim, the last safe dollar of the line already printed),
+ * never inside the line itself; the last-safe rule ({@link nextIrmaaStepLine}) puts it
  * ON an exclusive line (the tier fires only above it), one NOMINAL dollar UNDER the inclusive top
  * line (its line dollar already owes the top tier). The
  * schedule must be the one compared for `c.calendarYear` — this year's MAGI meets the lines of the
@@ -250,12 +251,17 @@ export function irmaaStepFillHeadroom(c: CommittedYearIncome, schedule: Compared
   const baseline = irmaaMagiAtFill(c, 0)
   const tier = nextIrmaaTierIndex(baseline, c.filing, schedule)
   if (tier === null) return Number.POSITIVE_INFINITY
-  // Gap 6's KTD7: the rail fills to the step's AIM ({@link medicareTierAim}), never inside the line. Committed income
-  // already past the aim (between it and the line: under the inclusive top line by less than one nominal dollar, or
-  // inside a cushion once U5 sets one) gets an explicit $0 — the bisection below would land on that same 0, since its
-  // known-good side never moves off a metric already over the rail.
+  // Gap 6's KTD7: the rail fills to the step's AIM ({@link medicareTierAim}, U5's published-line aim), never inside the
+  // line. Committed income already past the aim (between it and the line, about a year's line growth wide under the
+  // aim) gets no added income: the fill stops at the forced RMD, the part of the fill that adds nothing
+  // (`max(f, rmd)`), exactly what a baseline AT the aim gets. Never $0: this figure is the bracket-fill order's PRE-TAX
+  // DRAW ceiling (`sequencing.bracketFill`), so a $0 there refuses to spend the RMD's own cash and sells the taxable
+  // account instead, whose gains RAISE the year's Medicare income, pushing it over the very line the rail protects
+  // (b9-15: up to the whole gain of the account, $60,000 over the line on fillToLine.pbt's counterexample, and the
+  // line search's yes/no answer turned back to yes as the conversion grew). The bisection would land on 0 here, since
+  // its known-good side never moves off a metric already over the rail, so the branch stays explicit.
   const aim = medicareTierAim(schedule, tier, c.filing)
-  if (baseline > aim) return 0
+  if (baseline > aim) return c.rmd
   // Crossing bound: irmaaMagi(f) ≥ ordinary(f) ≥ f, so f = aim + 1 provably crosses.
   return largestFillWithin((f) => irmaaMagiAtFill(c, f), aim, aim + 1)
 }
@@ -446,7 +452,7 @@ export function medicareLineTierIndex(line: MedicareLine): number {
 
 /** A Medicare line's value: that tier's LAST SAFE dollar ({@link irmaaTierStepLine}, the last-safe rule's one home) in
  *  the schedule compared for the income year (`healthOverlay.irmaaScheduleAsCompared(…, that year)`), at that year's
- *  filing. Never moved by a cushion: the step card reads `lastSafeMagi + 1` as the first dollar over the line (KTD7). */
+ *  filing. Never moved by the aim: the step card reads `lastSafeMagi + 1` as the first dollar over the line (KTD7). */
 export function medicareLineValue(line: MedicareLine, schedule: ComparedIrmaaSchedule, filing: FilingStatus): number {
   return irmaaTierStepLine(schedule, medicareLineTierIndex(line), filing).lastSafeMagi
 }
@@ -472,7 +478,7 @@ export interface LineFrame {
 
 /** Each line's value in a year's own frame (the `lineValueFor` family's one entry by id): the line's last safe
  *  dollar, `null` only for the marketplace limit where the year's rules carry none (healthcare off, or the enhanced
- *  regime). Never a cushion (that is {@link lineAim}). */
+ *  regime). Never the aim (that is {@link lineAim}). */
 export function lineValueFor(line: ConversionLine, frame: LineFrame): number | null {
   if (isBracketTopLine(line)) return bracketTopLineValue(line, frame.filing)
   if (isMedicareLine(line)) return medicareLineValue(line, frame.irmaaSchedule, frame.filing)
@@ -481,15 +487,28 @@ export function lineValueFor(line: ConversionLine, frame: LineFrame): number | n
 
 /** The dollar a fill aims at on a Medicare tier — the one home of the Medicare aim (KTD7), read by {@link lineAim},
  *  the bracket-fill order's Medicare rail ({@link irmaaStepFillHeadroom}) and the solver's Medicare anchors
- *  (`solver/candidates.ts`). Gap 6's U1 builds it at cushion 0: the tier's last safe dollar. U5 sets the cushion
- *  (a Medicare line is published the November after the income year, so it is a forecast when the household acts). */
+ *  (`solver/candidates.ts`). THE PUBLISHED-LINE AIM (gap 6's U5, council `wf_db3f07a5-428`): the line a year's income
+ *  meets is printed the November after that year, after its conversion is done, so the tool aims at the last safe dollar
+ *  of the line already printed — bill Y + 1's for income year Y (`schedule.publishedLines`, the same builder one bill
+ *  year earlier over year Y's price level) — by the same last-safe rule as {@link irmaaTierStepLine}. A year at its aim
+ *  draws the surcharge only if prices fall between the two Augusts or the law changes. Never above the line's own last
+ *  safe dollar: a year whose prices fell would print a line over the next one, and the aim is then the line itself.
+ *  `lastSafeMagi` and every bill and predicate reader stay on the line (the step card's first dollar over is
+ *  `lastSafeMagi + 1`). */
 export function medicareTierAim(schedule: ComparedIrmaaSchedule, tierIndex: number, filing: FilingStatus): number {
-  return irmaaTierStepLine(schedule, tierIndex, filing).lastSafeMagi
+  const step = irmaaTierStepLine(schedule, tierIndex, filing)
+  const printed = schedule.publishedLines[tierIndex]
+  if (printed === undefined) {
+    throw new Error(`[magiLandscape] medicareTierAim: no published line for tier ${tierIndex} (the schedule carries ${schedule.publishedLines.length})`)
+  }
+  const line = filing === 'mfj' ? printed.mfjMagiThreshold : printed.singleMagiThreshold
+  const lastSafe = schedule.tiers[tierIndex]!.lowerBoundInclusive ? line - schedule.oneNominalDollarReal : line
+  return Math.min(lastSafe, step.lastSafeMagi)
 }
 
-/** The dollar a fill to `line` aims at (KTD7): the line's last safe dollar, less U5's cushion on a Medicare line
- *  ({@link medicareTierAim}). A bracket top and the marketplace limit are published before the year's conversion, so
- *  their aim IS their value. `null` exactly where {@link lineValueFor} is. */
+/** The dollar a fill to `line` aims at (KTD7): on a Medicare line the last safe dollar of the line already printed
+ *  ({@link medicareTierAim}, U5's published-line aim). A bracket top and the marketplace limit are published before the
+ *  year's conversion, so their aim IS their value. `null` exactly where {@link lineValueFor} is. */
 export function lineAim(line: ConversionLine, frame: LineFrame): number | null {
   if (isMedicareLine(line)) return medicareTierAim(frame.irmaaSchedule, medicareLineTierIndex(line), frame.filing)
   return lineValueFor(line, frame)

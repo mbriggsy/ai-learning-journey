@@ -711,6 +711,12 @@ export interface ComparedIrmaaSchedule extends IrmaaSchedule {
   /** One NOMINAL dollar of that MAGI year, in real dollars — the step between an inclusive line and
    *  its last safe dollar (a return's MAGI is whole nominal dollars). */
   readonly oneNominalDollarReal: number
+  /** THE PUBLISHED LINES (gap 6's U5, council `wf_db3f07a5-428`): per tier, bill `comparedAtMagiYear + magiLookbackYears − 1`'s
+   *  lines — the ones CMS prints the November of the MAGI year, before that year's conversion is made — over the SAME
+   *  MAGI year's price level, in real dollars. The source of the Medicare AIM alone (`magiLandscape.medicareTierAim`);
+   *  never a bill or predicate reader (they read `tiers`, the lines the income actually meets two years on), so a fill
+   *  aims at the line already printed while every bill and crossing still reads the line the law applies. */
+  readonly publishedLines: readonly { readonly singleMagiThreshold: number; readonly mfjMagiThreshold: number }[]
 }
 
 /**
@@ -754,12 +760,25 @@ const comparedMemo = new WeakMap<IrmaaSchedule, Map<number, ComparedIrmaaSchedul
 function compareIrmaaSchedule(schedule: IrmaaSchedule, magiCalendarYear: number): ComparedIrmaaSchedule {
   const billYear = magiCalendarYear + schedule.magiLookbackYears
   const magiLevel = cumulativePriceIndex(magiCalendarYear)
-  const tiers = schedule.tiers.map((tier) => {
-    const nominalSingle = billYear <= schedule.billYear ? tier.singleMagiThreshold : irmaaStatuteSingleLine(tier, schedule, billYear)
+  const realLines = (tier: IrmaaTier, bill: number): { singleMagiThreshold: number; mfjMagiThreshold: number } => {
+    const nominalSingle = nominalSingleLineForBill(tier, schedule, bill)
     const nominalMfj = nominalSingle * (tier.mfjMagiThreshold / tier.singleMagiThreshold)
-    return { ...tier, singleMagiThreshold: nominalSingle / magiLevel, mfjMagiThreshold: nominalMfj / magiLevel }
-  })
-  return { ...schedule, tiers, comparedAtMagiYear: magiCalendarYear, oneNominalDollarReal: 1 / magiLevel }
+    return { singleMagiThreshold: nominalSingle / magiLevel, mfjMagiThreshold: nominalMfj / magiLevel }
+  }
+  const tiers = schedule.tiers.map((tier) => ({ ...tier, ...realLines(tier, billYear) }))
+  // The aim's source: the same builder one bill year earlier, over the SAME MAGI year's level (never the lines compared
+  // for the year before, which divide by that year's level: the b9-13 close's landmine). An aged plan whose bill
+  // billYear − 1 sits at or before the schedule's own holds the pinned lines, as the line builder does (the plan's
+  // aged-plant frame, U5).
+  const publishedLines = schedule.tiers.map((tier) => realLines(tier, billYear - 1))
+  return { ...schedule, tiers, comparedAtMagiYear: magiCalendarYear, oneNominalDollarReal: 1 / magiLevel, publishedLines }
+}
+
+/** The NOMINAL single line of `tier` for `billYear`, the one builder both the lines and the published lines read: a
+ *  bill year at or before the schedule's own holds its pinned line (the statute's own output for that year,
+ *  test-pinned), a later one the statute's ({@link irmaaStatuteSingleLine}). */
+function nominalSingleLineForBill(tier: IrmaaTier, schedule: IrmaaSchedule, billYear: number): number {
+  return billYear <= schedule.billYear ? tier.singleMagiThreshold : irmaaStatuteSingleLine(tier, schedule, billYear)
 }
 
 /**

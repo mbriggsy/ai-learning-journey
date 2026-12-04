@@ -213,6 +213,26 @@ const caseArb = (kind: YearKind): fc.Arbitrary<Case> => {
 
 const KINDS: readonly YearKind[] = ['medicare', 'marketplace', 'clamped', 'inherited']
 
+/** The case fast-check found about once in 800 draws once U5's aim landed (b9-15), run first on every pass. Its year-0
+ *  income crosses medicare-3's aim at c ≈ $253,900 and its line at c ≈ $263,900 (the grid's 263,909 sits between). With
+ *  a $0 bracket-fill ceiling between the aim and the line the year sold the taxable account (80% gain) instead of
+ *  spending the RMD's cash, so its Medicare income jumped about $60,000, past medicare-4's aim, then fell back once the
+ *  income crossed the line: medicare-4 answered yes, no, yes, no. The rail now stops at the RMD there (KTD7). */
+const AIM_BAND_CASE: Case = {
+  kind: 'medicare',
+  policy: 'bracket-fill',
+  order: ['taxable', 'pretax', 'roth'],
+  buckets: { taxable: 75_002, pretax: 1_882_065, roth: 0 },
+  basisShare: 0.2,
+  net: 0,
+  ss: 21_063,
+  ownerBirth: 1949,
+  spouseBirth: 1946,
+  pay: 0,
+  invest: 0,
+  cs: [146_626, 0, 0, 0, 0, 0],
+}
+
 describe('gap 6 · the line search’s premise (KTD4): each line’s yes/no answer turns at most once in c', () => {
   for (const kind of KINDS) {
     it(`${kind} year: per line and policy, the answer turns from yes to no at most once, and the search lands on the turn`, { timeout: 120_000 }, () => {
@@ -254,7 +274,7 @@ describe('gap 6 · the line search’s premise (KTD4): each line’s yes/no answ
             if (cStar < cap) expect(answers(line, readAt(k, cStar + 1), frame, filing), `${line}: c* + 1 = ${cStar + 1} answers no`).toBe(false)
           }
         }),
-        { numRuns: 100 },
+        { numRuns: 100, examples: kind === 'medicare' ? [[AIM_BAND_CASE]] : [] },
       )
       expect(reached.interior, 'searches that landed strictly inside (0, cap)').toBeGreaterThan(20)
       expect(reached.turned, 'grids that saw the answer turn').toBeGreaterThan(20)

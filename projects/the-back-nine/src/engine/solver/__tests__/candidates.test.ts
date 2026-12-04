@@ -47,6 +47,29 @@ const anchorWith = (over: Partial<ConversionAnchorContext>): ConversionAnchorCon
   ...over,
 })
 
+/** THE AIM a MAGI year's anchors are sized to (gap 6's U5, council wf_db3f07a5-428), hand-composed in the statute's form
+ *  (DND 012 — never the enumerator's output, never `medicareTierAim`): bill y + 1's MFJ line, the one printed the
+ *  November of y — its statutory amount times the 12-month CPI-U factor (each realized window's published months,
+ *  summed here, through August 2026, then one READ Trustees year per August past it; the top tier frozen through bill
+ *  2027, then from August 2026), the factor carried to four places, rounded to $1,000 on the SINGLE line after; a bill
+ *  at or before 2026 is the pinned line — over the MAGI year's level (clamped to 1 before 2026); an INCLUSIVE line's
+ *  last safe dollar is one NOMINAL dollar under it. */
+const aimOf = (tierIdx: number, y: number): number => {
+  const t = irmaa.value.tiers[tierIdx]!
+  const r = medicareCostTrend.value.cpiNearTermAvg
+  const mean = (augustYear: number): number => {
+    const months = cpiUAugustWindows.value.find((w) => w.augustYear === augustYear)!.septemberToAugust.filter((v): v is number => v !== null)
+    return months.reduce((sum, v) => sum + v, 0) / months.length
+  }
+  const projected = (1 + r) ** Math.max(0, y - 2026) // Augusts past August 2026 up to August y
+  const factor = t.lineIndexing === 'frozen-then-cpi' ? (y + 1 <= 2027 ? 1 : projected) : (mean(2026) / mean(2018)) * projected
+  const nominalSingle =
+    y + 1 <= 2026 ? t.singleMagiThreshold : Math.round((t.statuteSingleAmount * (Math.round(factor * 10_000) / 10_000)) / 1_000) * 1_000
+  const level = (1 + r) ** Math.max(0, y - 2026)
+  const line = ((t.mfjMagiThreshold / t.singleMagiThreshold) * nominalSingle) / level
+  return t.lowerBoundInclusive ? line - 1 / level : line
+}
+
 describe('the searched-policy axis (supersession item 8)', () => {
   it('searches the FOUR named policies — custom stays the out-of-grid labeled baseline', () => {
     expect(SEARCHED_POLICIES).toEqual(['proportional', 'taxable-first', 'pre-tax-first', 'bracket-fill'])
@@ -71,7 +94,7 @@ describe('anchoredConversionAmounts — the cliff-anchored grid', () => {
     expect(amounts.some((a) => a.rail.kind === 'aca-cliff')).toBe(false)
   })
 
-  it('IRMAA steps (linear world, MAGI year 2030 → bill 2032): one anchor per line above baseline, each = the largest whole dollar with 50,000 + amount ≤ the last safe MAGI AS COMPARED', () => {
+  it('IRMAA steps (linear world, MAGI year 2030): one anchor per line above baseline, each = the largest whole dollar with 50,000 + amount ≤ the AIM (bill 2031’s line, printed the November of 2030), the rail naming bill 2032’s line', () => {
     // ssBenefit 0 ⇒ IRMAA-MAGI = ordinary = ongoing 50,000 + amount (no inclusion ramp). The lines are
     // hand-composed per §1395r(i)(5), the Augusts COUNTED from each base (insight 138 — never a quotient
     // of the index's clamped levels): nominal(2032) = round1000(single × (1 + r)ⁿ), n = August 2031 minus
@@ -83,18 +106,23 @@ describe('anchoredConversionAmounts — the cliff-anchored grid', () => {
     const level = cumulativePriceIndex(2030)
     const amounts = anchoredConversionAmounts(anchorWith({ irmaa: { schedule, billedYears: [linearWorld] } }))
     const steps = amounts.filter((a) => a.rail.kind === 'irmaa-step')
-    const expected = schedule.tiers
-      .map((t) => {
-        const augusts = 2031 - (t.lineIndexing === 'frozen-then-cpi' ? 2026 : 2025)
-        const nominalSingle = Math.round((t.singleMagiThreshold * (1 + r) ** augusts) / 1_000) * 1_000
-        const line = (nominalSingle * (t.mfjMagiThreshold / t.singleMagiThreshold)) / level
-        return t.lowerBoundInclusive ? line - 1 / level : line
-      })
-      .map((lastSafe) => Math.floor(lastSafe - 50_000))
-      .filter((a) => a >= 1)
+    const expected = schedule.tiers.map((_, k) => Math.floor(aimOf(k, 2030) - 50_000)).filter((a) => a >= 1)
     expect(steps.map((s) => s.amountReal)).toEqual(expected)
-    // …and every anchor sits ABOVE the pinned-2026-line anchor (the price gap the frame closes).
-    steps.forEach((s, k) => expect(s.amountReal).toBeGreaterThan(schedule.tiers[k]!.mfjMagiThreshold - 50_000))
+    // The rail still NAMES bill 2032's line (the old compounding form agrees there, insight 138's August count), and its
+    // aim sits under it.
+    steps.forEach((s, k) => {
+      const t = schedule.tiers[k]!
+      const augusts = 2031 - (t.lineIndexing === 'frozen-then-cpi' ? 2026 : 2025)
+      const nominalSingle = Math.round((t.singleMagiThreshold * (1 + r) ** augusts) / 1_000) * 1_000
+      const line = (nominalSingle * (t.mfjMagiThreshold / t.singleMagiThreshold)) / level
+      if (s.rail.kind !== 'irmaa-step') throw new Error('irmaa-step only')
+      expect(s.rail.threshold, `tier ${k + 1}`).toBeCloseTo(line, 6)
+      expect(s.rail.aim, `tier ${k + 1}`).toBeCloseTo(aimOf(k, 2030), 6)
+      expect(s.rail.aim, `tier ${k + 1}`).toBeLessThan(line)
+    })
+    // …tiers 1–4 sit ABOVE the pinned-2026-line anchor (the price gap the frame closes); the top tier, frozen through bill
+    // 2027 and re-indexed from August 2026, sits within its $1,000 rounding of its pinned line ($749,818 in 2030).
+    steps.slice(0, 4).forEach((s, k) => expect(s.amountReal).toBeGreaterThan(schedule.tiers[k]!.mfjMagiThreshold - 50_000))
   })
 
   it('the TOP IRMAA anchor lands one whole dollar UNDER the statute’s inclusive line — never ON it (§1395r(i)(3)(C): "at least $500,000", 150 % joint)', () => {
@@ -105,7 +133,8 @@ describe('anchoredConversionAmounts — the cliff-anchored grid', () => {
     const amounts = anchoredConversionAmounts(anchorWith({ committed: identityWorld, irmaa: { schedule: irmaa.value, billedYears: [identityWorld] } }))
     const top = amounts.filter((a) => a.rail.kind === 'irmaa-step').at(-1)!
     // The rail still NAMES the line; a one-year billed window binds in its own year, so the amount holds across it.
-    expect(top.rail).toEqual({ kind: 'irmaa-step', threshold: topLine, magiYear: 2024, firstCrossingMagiYear: null })
+    // MAGI 2024's aim is bill 2025's line, before the schedule's own year: the pinned line (the plan's aged-plant frame), so the aim IS the line here.
+    expect(top.rail).toEqual({ kind: 'irmaa-step', threshold: topLine, aim: topLine - 1, magiYear: 2024, firstCrossingMagiYear: null })
     expect(top.amountReal).toBe(topLine - 1 - 50_000) // linear world: IRMAA-MAGI = 50,000 + amount
   })
 
@@ -164,7 +193,9 @@ describe('anchoredConversionAmounts — the cliff-anchored grid', () => {
         if (rail.kind === 'irmaa-step') return irmaaMagiAtFill(c, 0)
         return taxableIncomeAtFill(c, 0)
       }
-      const railValue = rail.kind === 'aca-cliff' ? rail.magi : rail.kind === 'irmaa-step' ? rail.threshold : rail.edge
+      // A Medicare anchor is just under its AIM (gap 6's U5: the line already printed), which sits at or under its line.
+      const railValue = rail.kind === 'aca-cliff' ? rail.magi : rail.kind === 'irmaa-step' ? rail.aim : rail.edge
+      if (rail.kind === 'irmaa-step') expect(rail.aim, 'the aim never sits above the line').toBeLessThanOrEqual(rail.threshold)
       expect(at(amountReal), `${rail.kind} anchor ${amountReal} sits at-or-under its rail`).toBeLessThanOrEqual(railValue)
       expect(at(amountReal + 2), `${rail.kind} anchor ${amountReal}+2 crosses (just-under, not merely under)`).toBeGreaterThan(railValue)
     }
@@ -234,20 +265,22 @@ describe('the IRMAA window — one flat amount repeats across years whose lines 
   }
   const TOP = irmaa.value.tiers.length - 1
 
-  it('THE WITNESS (the top tier — F12-invariant): a 2026 start billed 2026–2030 keeps the first-year point AND gains one that stays under the top line in EVERY billed year', () => {
+  it('THE WITNESS (the top tier — F12-invariant): a 2026 start billed 2026–2030 keeps the first-year point AND gains one that stays under the top AIM in EVERY billed year', () => {
     const trend = medicareCostTrend.value
     expect(trend.anchorYear).toBe(2026)
     expect(trend.anchorYear + trend.premiums.length).toBeGreaterThanOrEqual(2031)
     expect(irmaa.value.tiers[TOP]!.singleMagiThreshold).toBe(500_000) // typed from the statute
     let minYear = 2026
-    for (let y = 2027; y <= 2030; y++) if (lineOf(TOP, y).lastSafe < lineOf(TOP, minYear).lastSafe) minYear = y
+    for (let y = 2027; y <= 2030; y++) if (aimOf(TOP, y) < aimOf(TOP, minYear)) minYear = y
     // NON-VACUITY (the b9-10 landmine — a price fix can make a witness vacuous): the window's lowest top
-    // line is NOT year 0's, so the year-0 amount genuinely crosses the top tier inside this window.
+    // AIM is NOT year 0's, so the year-0 amount passes a later year's aim inside this window. Since gap 6's U5 it
+    // crosses no LINE there (each later line sits a printed year above its aim), so its firstCrossingMagiYear is null,
+    // and the window point is emitted on the aim alone (railAcrossWindow's first-year hold reads the aim).
     expect(minYear).not.toBe(2026)
-    const yearZeroAmount = Math.floor(lineOf(TOP, 2026).lastSafe - 50_000)
+    const yearZeroAmount = Math.floor(aimOf(TOP, 2026) - 50_000)
+    expect(50_000 + yearZeroAmount, 'the year-0 amount passes the window’s lowest aim').toBeGreaterThan(aimOf(TOP, minYear))
     let firstCross: number | null = null
     for (let y = 2027; y <= 2030 && firstCross === null; y++) if (50_000 + yearZeroAmount >= lineOf(TOP, y).line) firstCross = y
-    expect(firstCross).not.toBeNull()
 
     const points = irmaaPoints(anchorWith({ committed: world2026, irmaa: { schedule: irmaa.value, billedYears: framesOf(world2026, 2026, 2030) } }))
     const topPoints = points.filter((p) => p.rail.threshold > 700_000) // MFJ tier 4 sits near 436k, the top near 774k
@@ -258,8 +291,8 @@ describe('the IRMAA window — one flat amount repeats across years whose lines 
     expect(firstYear!.rail.magiYear).toBe(2026)
     expect(firstYear!.rail.firstCrossingMagiYear).toBe(firstCross)
     expect(firstYear!.rail.threshold).toBeCloseTo(lineOf(TOP, 2026).line, 6)
-    // The window point binds in the window's lowest-line year and adds no crossing in any billed year.
-    expect(windowPoint!.amountReal).toBe(Math.floor(lineOf(TOP, minYear).lastSafe - 50_000))
+    // The window point binds in the window's lowest-aim year and adds no crossing in any billed year.
+    expect(windowPoint!.amountReal).toBe(Math.floor(aimOf(TOP, minYear) - 50_000))
     expect(windowPoint!.rail.magiYear).toBe(minYear)
     expect(windowPoint!.rail.firstCrossingMagiYear).toBeNull()
     expect(windowPoint!.rail.threshold).toBeCloseTo(lineOf(TOP, minYear).line, 6)
@@ -279,7 +312,7 @@ describe('the IRMAA window — one flat amount repeats across years whose lines 
     ]
     const TIER1 = 0
     let tight = 2026
-    const roomOf = (y: number): number => lineOf(TIER1, y).lastSafe - 0.85 * ss(y)
+    const roomOf = (y: number): number => aimOf(TIER1, y) - 0.85 * ss(y)
     for (let y = 2027; y <= 2030; y++) {
       // Sufficient for the cap: provisional income − the $44,000 MFJ adjusted base (§86(c)(2)) ≥ the
       // benefit ⇒ 0.85 × (PI − base) ≥ 0.85 × SS, so the 85 % term is the smaller one.
@@ -291,14 +324,17 @@ describe('the IRMAA window — one flat amount repeats across years whose lines 
     const tier1 = points.filter((p) => p.rail.threshold < 250_000)
     expect(tier1).toHaveLength(2)
     const [windowPoint, firstYear] = tier1
-    // Year 0 (no benefit yet) sits right at the line; one spouse's claim puts it over in 2027.
-    expect(firstYear!.amountReal).toBe(Math.floor(lineOf(TIER1, 2026).lastSafe))
+    // Year 0 (no benefit yet) sits right at the aim (CMS's printed 2027 line); one spouse's claim puts it over 2027's LINE.
+    expect(firstYear!.amountReal).toBe(Math.floor(aimOf(TIER1, 2026)))
+    expect(firstYear!.amountReal).toBe(224_000)
     expect(firstYear!.rail.firstCrossingMagiYear).toBe(2027)
-    // The window point is the tightest year's room: its line less 85 % of both benefits.
+    // The window point is the tightest year's room: its aim less 85 % of both benefits.
     expect(windowPoint!.amountReal).toBe(Math.floor(roomOf(tight)))
     expect(windowPoint!.rail.magiYear).toBe(tight)
     expect(windowPoint!.rail.firstCrossingMagiYear).toBeNull()
-    expect(firstYear!.amountReal - windowPoint!.amountReal).toBeGreaterThan(45_000)
+    // 85 % of both benefits ($45,900) less the aim's rise from 2026 to the tight year.
+    expect(firstYear!.amountReal - windowPoint!.amountReal).toBe(Math.floor(aimOf(TIER1, 2026)) - Math.floor(roomOf(tight)))
+    expect(firstYear!.amountReal - windowPoint!.amountReal).toBeGreaterThan(44_000)
   })
 
   it('firstCrossingMagiYear is exactly the first billed year the amount adds a crossing — read through the BILL’s own predicate, on the SS-coupled ramp', () => {
@@ -306,9 +342,14 @@ describe('the IRMAA window — one flat amount repeats across years whose lines 
     // kinds of point exist. The bill's predicate (`irmaaTierApplies` on the schedule AS COMPARED for each
     // year, at that year's IRMAA-MAGI) is the judge — the enumerator and the bill must agree about which
     // dollar crosses.
+    // Social Security ($40,000) arrives in 2028, so a first-year point sized before it crosses later: since gap 6's U5 a
+    // constant income never crosses a line its aim sits a printed year under, which would leave the crossing arm vacuous.
     const coupled: CommittedYearIncome = { ...world2026, ssBenefit: 40_000, ongoingTaxable: 30_000 }
-    const frames = framesOf(coupled, 2026, 2033)
-    const points = irmaaPoints(anchorWith({ committed: coupled, irmaa: { schedule: irmaa.value, billedYears: frames } }))
+    const frames = framesOf(coupled, 2026, 2033).map((f) => (f.calendarYear < 2028 ? { ...f, ssBenefit: 0 } : f)) as [
+      CommittedYearIncome,
+      ...CommittedYearIncome[],
+    ]
+    const points = irmaaPoints(anchorWith({ committed: frames[0], irmaa: { schedule: irmaa.value, billedYears: frames } }))
     const magiAt = (f: CommittedYearIncome, a: number): number => irmaaMagiAtFill({ ...f, conversion: a }, 0)
     let held = 0
     let crossed = 0
@@ -319,9 +360,11 @@ describe('the IRMAA window — one flat amount repeats across years whose lines 
       const tierAt = (f: CommittedYearIncome) => irmaaScheduleAsCompared(irmaa.value, f.calendarYear).tiers[tierIdx]!
       const firstCross = frames.find((f) => !irmaaTierApplies(magiAt(f, 0), tierAt(f), 'mfj') && irmaaTierApplies(magiAt(f, amountReal), tierAt(f), 'mfj'))
       expect(rail.firstCrossingMagiYear, `amount ${amountReal} (tier ${tierIdx + 1})`).toBe(firstCross?.calendarYear ?? null)
-      // Just-under in its binding year: two more dollars cross that year's line.
+      // Just-under in its binding year: two more dollars pass that year's AIM (gap 6's U5), at or under its line.
       const bindingFrame = frames.find((f) => f.calendarYear === rail.magiYear)!
-      expect(irmaaTierApplies(magiAt(bindingFrame, amountReal + 2), binding.tiers[tierIdx]!, 'mfj')).toBe(true)
+      expect(magiAt(bindingFrame, amountReal), `amount ${amountReal} (tier ${tierIdx + 1}) at or under its aim`).toBeLessThanOrEqual(rail.aim)
+      expect(magiAt(bindingFrame, amountReal + 2)).toBeGreaterThan(rail.aim)
+      expect(rail.aim).toBeLessThanOrEqual(rail.threshold)
       if (rail.firstCrossingMagiYear === null) held++
       else crossed++
     }
@@ -341,20 +384,24 @@ describe('the IRMAA window — one flat amount repeats across years whose lines 
     const points = irmaaPoints(anchorWith({ committed: frames[0], irmaa: { schedule: irmaa.value, billedYears: frames } }))
     const tier1 = points.filter((p) => p.rail.threshold < 250_000)
     expect(tier1).toHaveLength(1) // no first-year point (its year is already over); the window point stands
-    const tight = lineOf(0, 2027).lastSafe < lineOf(0, 2028).lastSafe ? 2027 : 2028
+    const tight = aimOf(0, 2027) < aimOf(0, 2028) ? 2027 : 2028
     expect(tier1[0]!.rail.magiYear).toBe(tight)
-    expect(tier1[0]!.amountReal).toBe(Math.floor(lineOf(0, tight).lastSafe - 50_000))
+    expect(tier1[0]!.amountReal).toBe(Math.floor(aimOf(0, tight) - 50_000))
     expect(tier1[0]!.rail.firstCrossingMagiYear).toBeNull()
   })
 
-  it('a window whose lines never bind tighter than year 0 adds NOTHING — the grid is the first-year walk exactly', () => {
-    // MAGI 2026–2027 at constant income: every tier's 2027 line sits at or above 2026's (the measured
-    // table), so each tier's first-year point already holds.
-    const one = irmaaPoints(anchorWith({ committed: world2026, irmaa: { schedule: irmaa.value, billedYears: [world2026] } }))
-    const two = irmaaPoints(anchorWith({ committed: world2026, irmaa: { schedule: irmaa.value, billedYears: framesOf(world2026, 2026, 2027) } }))
+  it('a window whose aims never bind tighter than year 0 adds NOTHING — the grid is the first-year walk exactly', () => {
+    // MAGI 2027–2028 at constant income: every tier's 2028 aim sits at or above 2027's (computed below), so each tier's
+    // first-year point already holds. (2026–2027 would not serve since gap 6's U5: tier 3's 2026 aim is bill 2027's
+    // printed $177,000, which rounded UP, so its 2027 aim sits lower.)
+    const world2027: CommittedYearIncome = { ...world2026, calendarYear: 2027 }
+    for (let i = 0; i < irmaa.value.tiers.length; i++) expect(aimOf(i, 2028), `tier ${i + 1}`).toBeGreaterThanOrEqual(aimOf(i, 2027))
+    expect(aimOf(2, 2027), 'the 2026–2027 dip the window above avoids').toBeLessThan(aimOf(2, 2026))
+    const one = irmaaPoints(anchorWith({ committed: world2027, irmaa: { schedule: irmaa.value, billedYears: [world2027] } }))
+    const two = irmaaPoints(anchorWith({ committed: world2027, irmaa: { schedule: irmaa.value, billedYears: framesOf(world2027, 2027, 2028) } }))
     expect(two).toEqual(one)
     expect(two).toHaveLength(irmaa.value.tiers.length)
-    expect(two.every((p) => p.rail.firstCrossingMagiYear === null && p.rail.magiYear === 2026)).toBe(true)
+    expect(two.every((p) => p.rail.firstCrossingMagiYear === null && p.rail.magiYear === 2027)).toBe(true)
   })
 
   it('MID-WINDOW ENROLLMENT: year 0 is not billed ⇒ every point binds in a billed year, and the first BILLED year keeps its own point', () => {
@@ -364,13 +411,15 @@ describe('the IRMAA window — one flat amount repeats across years whose lines 
     const points = irmaaPoints(anchorWith({ committed: world2026, irmaa: { schedule: irmaa.value, billedYears: frames } }))
     const years = frames.map((f) => f.calendarYear)
     for (const { rail } of points) expect(years).toContain(rail.magiYear)
-    // Per tier: the first BILLED year's point (2029), plus a holding window point exactly when it crosses.
+    // Per tier: the first BILLED year's point (2029), plus a holding window point exactly when its amount passes a later
+    // billed year's AIM (gap 6's U5: the first-year hold reads the aim; a crossing still reads the line).
     for (let i = 0; i < irmaa.value.tiers.length; i++) {
       const ofTier = points.filter((p) => Math.abs(p.rail.threshold - lineOf(i, p.rail.magiYear).line) < 1e-6)
       const first = ofTier.find((p) => p.rail.magiYear === 2029)
       expect(first, `tier ${i + 1} keeps its first-billed-year point`).toBeDefined()
-      expect(first!.amountReal).toBe(Math.floor(lineOf(i, 2029).lastSafe - 50_000))
-      if (first!.rail.firstCrossingMagiYear === null) expect(ofTier, `tier ${i + 1}`).toHaveLength(1)
+      expect(first!.amountReal).toBe(Math.floor(aimOf(i, 2029) - 50_000))
+      const passesALaterAim = [2030, 2031].some((y) => 50_000 + first!.amountReal > aimOf(i, y))
+      if (!passesALaterAim) expect(ofTier, `tier ${i + 1}`).toHaveLength(1)
       else {
         expect(ofTier, `tier ${i + 1}`).toHaveLength(2)
         expect(ofTier.find((p) => p !== first)!.rail.firstCrossingMagiYear).toBeNull()

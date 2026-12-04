@@ -182,7 +182,7 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     expect(anchor.acaCliffMagi).toBeNull() // no enrolled premium / no pre-65 member
   })
 
-  it('THE RETIRED WITNESS (the council’s frame hit, DND 012): Social Security from 2027 moves the tier-1 window point ~$46k under the first-year point', () => {
+  it('THE RETIRED WITNESS (the council’s frame hit, DND 012): Social Security from 2027 moves the tier-1 window point ~$46k under the first-year point — both sized to the AIM (gap 6’s U5), the crossings read on the line', () => {
     // `retired`’s household (devSeeds): Alex 66 (born 1960, PIA $30,000) and Sam 65 (born 1961, PIA
     // $24,000), both claiming at 67 — FRA for both, so factor 1: $0 in 2026, $30,000 in 2027 (Alex), $54,000
     // from 2028 (Sam's spousal half, $15,000, is under her own). The window: the first RMD age is 75
@@ -212,17 +212,22 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     const single2026 = irmaa.value.tiers[0]!.singleMagiThreshold
     const line1 = (y: number): number =>
       (2 * Math.round((single2026 * (1 + r) ** (y + 1 - 2025)) / 1_000) * 1_000) / (1 + r) ** (y - 2026)
+    // THE AIM (gap 6's U5): bill y + 1's line, the one printed the November of y, over the same year's level — one
+    // August fewer. MAGI 2026's is CMS's printed 2027 line, $224,000.
+    const aim1 = (y: number): number =>
+      (2 * Math.round((single2026 * (1 + r) ** (y - 2025)) / 1_000) * 1_000) / (1 + r) ** (y - 2026)
+    expect(aim1(2026)).toBe(224_000)
     // Above the §86 base the inclusion is capped at 85 % (§86(a)(2)) — IRMAA-MAGI = conversion + 0.85 × SS.
-    const room = (y: number): number => line1(y) - 0.85 * ss(y)
+    const room = (y: number): number => aim1(y) - 0.85 * ss(y)
     let tight = 2026
     for (let y = 2027; y <= 2034; y++) {
       // Sufficient for the cap: provisional income − the $44,000 MFJ adjusted base (§86(c)(2)) ≥ the benefit.
       expect(room(y) + 0.5 * ss(y) - 44_000, `§86 premise (${y})`).toBeGreaterThanOrEqual(ss(y))
       if (room(y) < room(tight)) tight = y
     }
-    expect(tight).toBe(2034) // the window's lowest tier-1 line, with both benefits riding
-    expect(Math.floor(room(tight))).toBeGreaterThan(185_000) // the council's ~185.7k
-    expect(Math.floor(room(tight))).toBeLessThan(186_000)
+    expect(tight).toBe(2033) // the window's lowest tier-1 aim, with both benefits riding
+    expect(Math.floor(room(tight))).toBeGreaterThan(178_000) // the U5 twin's surplus anchor read 178,695 on the same aim
+    expect(Math.floor(room(tight))).toBeLessThan(179_000)
     const rails = enumerateSolveCandidates(base)!.candidates.flatMap((c) =>
       c.anchoredRail?.kind === 'irmaa-step' && c.anchoredRail.threshold < 250_000 && c.policy === 'proportional'
         ? [{ amount: (c.conversion as RothConversionAmountPlan).annualAmountReal, rail: c.anchoredRail }]
@@ -231,8 +236,11 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     expect(rails).toHaveLength(2)
     const firstYear = rails.find((x) => x.rail.magiYear === 2026)!
     const windowPt = rails.find((x) => x.rail.magiYear === tight)!
-    expect(firstYear.amount).toBe(Math.floor(line1(2026))) // $232,000: no benefit in 2026…
-    expect(firstYear.rail.firstCrossingMagiYear).toBe(2027) // …and Alex's claim puts it over the next year
+    expect(firstYear.amount).toBe(Math.floor(aim1(2026))) // $224,000: no benefit in 2026…
+    expect(firstYear.rail.aim).toBeCloseTo(aim1(2026), 6)
+    expect(firstYear.rail.threshold, 'the rail still names the line').toBeCloseTo(line1(2026), 6)
+    expect(224_000 + 0.85 * ss(2027), 'Alex’s claim carries it over 2027’s LINE').toBeGreaterThan(line1(2027))
+    expect(firstYear.rail.firstCrossingMagiYear).toBe(2027) // …the crossing read on the line, the bill's own predicate
     expect(windowPt.amount).toBe(Math.floor(room(tight)))
     expect(windowPt.rail.firstCrossingMagiYear).toBeNull()
   })

@@ -95,7 +95,8 @@ export function formatAbsoluteDollar(dollars: number): string {
  * ⚠️ ROUNDING DOWN IS A CORRECTNESS RULE HERE, NOT A PRESENTATION CHOICE. Every conversion amount
  * the solver's GRID proposes sits at or under a rail: the IRMAA-step and bracket-edge arms are built
  * by `largestWholeDollarWithin(metric, rail, …)`, and the ACA-cliff arm by a closed-form floor
- * (`flooredOrNull`, the MAGI inversion being linear). One dollar more crosses the rail. The delta
+ * (`flooredOrNull`, the MAGI inversion being linear). One dollar more crosses the rail — on a Medicare
+ * step, the step's AIM (gap 6's U5: the line already printed, under the line itself). The delta
  * dialect rounds to NEAREST, so an anchored $43,600 renders "$44,000" — four hundred dollars PAST the
  * cliff the solver constructed that candidate to sit under, quoted to a household that can type it
  * straight into the Roth lever and eat a full unsubsidized premium for the year. A calm, plausible

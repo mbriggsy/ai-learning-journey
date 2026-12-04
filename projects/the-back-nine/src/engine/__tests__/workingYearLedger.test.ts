@@ -41,6 +41,7 @@ import { validationMarket } from '@engine/reference/methodology'
 import { stateRateForYear } from '@engine/constants'
 import type {
   AccountBalances,
+  ConversionEntry,
   IncomeParams,
   InheritedLedgerParams,
   PersonContributionStreams,
@@ -87,7 +88,7 @@ interface Household {
   readonly income?: IncomeParams
   readonly irmaaSeed?: readonly number[]
   readonly extras?: readonly number[]
-  readonly conversions?: readonly number[]
+  readonly conversions?: readonly ConversionEntry[]
   readonly hsaOwnerIndex?: number
   /** Each member's entered working-year investment income (I). */
   readonly investment?: readonly number[]
@@ -1173,6 +1174,13 @@ describe('the worded tax line shows exactly on KTD12’s trigger: year 0 bills M
       checked(candidateOf({ people: [EARNER], W: 20_000, conversions, contributionsByPerson: [{ pretax: flat(WINDOW, 6_000) }] }))
     expect(at([5_000]).year0.savingsTaxLine).toBe(true)
     expect(at([0, 5_000]).year0.savingsTaxLine).toBe(false)
+  })
+
+  it('gap 6’s U2: a LINE target in year 0 reads as converting (the over-read); one only in a later year does not', () => {
+    const at = (conversions: ConversionEntry[]) =>
+      checked(candidateOf({ people: [EARNER], W: 20_000, conversions, contributionsByPerson: [{ pretax: flat(WINDOW, 6_000) }] }))
+    expect(at([{ line: 'bracket-12' }]).year0.savingsTaxLine).toBe(true)
+    expect(at([0, { line: 'bracket-12' }]).year0.savingsTaxLine).toBe(false)
   })
 
   it('an inherited IRA’s withdrawal in year 0 shows it (the owner’s untaken death-year amount alone is enough); one that books and paces nothing in year 0 does not (U12)', () => {

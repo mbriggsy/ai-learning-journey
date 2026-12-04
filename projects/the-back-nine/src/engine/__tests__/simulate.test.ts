@@ -424,6 +424,42 @@ describe('R19 engine half + dire-but-honest edges', () => {
     }
   })
 
+  it('gap 6’s U2: validateParams refuses a malformed conversions entry or a line outside the closed list; a line its year’s rules lack runs and converts $0', () => {
+    const P = 1_000_000
+    const H = 6
+    const flat = <T,>(v: T): T[] => Array.from({ length: H }, () => v)
+    const overlay = (extra: Partial<OverlayParams>): OverlayParams => ({
+      taxEnabled: true,
+      rmdEnabled: false,
+      startCalendarYear: 2026,
+      buckets: { taxable: 0, pretax: P, roth: 0 },
+      filing: 'single',
+      ...extra,
+    })
+    const base = makeParams({ initialPortfolio: P, annualSpendingReal: 40_000, paths: 200, maxHorizonYears: H })
+    for (const bad of [[{ line: 'bracket-15' }], [{ line: 'bracket-22', annualAmountReal: 5 }], [{}], ['bracket-22'], [null]]) {
+      const conversions = bad as unknown as OverlayParams['conversions']
+      expect(validateParams({ ...base, overlay: overlay({ conversions }) }), JSON.stringify(bad)).toBe('overlay conversions invalid')
+      expect(simulate({ ...base, overlay: overlay({ conversions }) }, 1).indeterminate).toBe(true)
+    }
+    expect(validateParams({ ...base, overlay: overlay({ conversions: [{ line: 'bracket-22' }, 5_000] }) })).toBeNull()
+    // A Medicare line with healthcare off: the run equals the run with no conversions, path for path.
+    const terminals = (params: SimulationParams) => dist(simulate(params, 77)).terminalValuesReal
+    expect(terminals({ ...base, overlay: overlay({ conversions: flat({ line: 'medicare-1' }) }) })).toEqual(terminals({ ...base, overlay: overlay({}) }))
+    // The marketplace limit under the enhanced subsidy rules (no limit), for a 60-year-old priced on the marketplace.
+    const young = makeParams({
+      initialPortfolio: P,
+      annualSpendingReal: 40_000,
+      paths: 200,
+      maxHorizonYears: H,
+      people: [{ ...MALE_65, currentAge: 60, birthYear: 1966, retirementAge: 60, socialSecurityClaimAge: 67 }],
+    })
+    const priced = (extra: Partial<OverlayParams>) =>
+      overlay({ healthcareEnabled: true, enhancedSubsidies: true, enrolledPremium: flat(14_000), slcsp: flat(12_000), ...extra })
+    expect(validateParams({ ...young, overlay: priced({ conversions: flat({ line: 'marketplace-limit' }) }) })).toBeNull()
+    expect(terminals({ ...young, overlay: priced({ conversions: flat({ line: 'marketplace-limit' }) }) })).toEqual(terminals({ ...young, overlay: priced({}) }))
+  })
+
   it('R19 frontline (M4): a Medicare-enrolled member with a missing / NaN / negative irmaaMagiSeed returns the DEFINED indeterminate output, never a throw', () => {
     // The overlay backstop THROW is proven in taxOverlay.test.ts (the direct-caller path); this pins the
     // OTHER mandated layer of "fail-loud at BOTH layers" — the R19 frontline must convert a missing/non-finite
@@ -445,9 +481,9 @@ describe('R19 engine half + dire-but-honest edges', () => {
       expect(r.indeterminate).toBe(true) // the DEFINED output — simulate did NOT throw/crash (R19)
       return r.indeterminate ? r.reason : ''
     }
-    expect(reasonOf(overlay({}))).toMatch(/irmaaMagiSeed/) // MISSING seed → the coverage gate (simulate.ts:1606-1608)
-    expect(reasonOf(overlay({ irmaaMagiSeed: [Number.NaN, 60_000] }))).toMatch(/irmaaMagiSeed/) // NaN → finiteness gate (simulate.ts:1381)
-    expect(reasonOf(overlay({ irmaaMagiSeed: [-1, 60_000] }))).toMatch(/irmaaMagiSeed/) // negative → finiteness gate (simulate.ts:1381)
+    expect(reasonOf(overlay({}))).toMatch(/irmaaMagiSeed/) // MISSING seed → the coverage gate (simulate.ts:1612-1614)
+    expect(reasonOf(overlay({ irmaaMagiSeed: [Number.NaN, 60_000] }))).toMatch(/irmaaMagiSeed/) // NaN → finiteness gate (simulate.ts:1387)
+    expect(reasonOf(overlay({ irmaaMagiSeed: [-1, 60_000] }))).toMatch(/irmaaMagiSeed/) // negative → finiteness gate (simulate.ts:1387)
   })
 
   it('R19 enum + person-field + empty-bucket-basis gaps → indeterminate (U3-exit code-review pilot)', () => {

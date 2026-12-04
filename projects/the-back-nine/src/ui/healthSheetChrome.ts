@@ -28,6 +28,7 @@
  * council condition Q1).
  */
 import type { FilingStatus, HealthReadout, HealthReadoutYear, CurrentScenario, SimulationParams } from '@shared/model'
+import { conversionRequested } from '@shared/model'
 import {
   cliffMagiFor,
   marginalOrdinaryRate,
@@ -366,15 +367,20 @@ export function conversionCounterRequest(
   const years = conversionCounterYears(readout, draft.enhancedSubsidies)
   if (years === null || years.length === 0) return null
   const params = buildSpineParams(draft)
-  const overlay = params?.overlay
+  const stripped = params === null ? null : withoutConversionYears(params, years)
+  return stripped === null ? null : { params: stripped, seed, options: { healthReadout: true } }
+}
+
+/** The counter run's strip ({@link conversionCounterRequest}): `params` with each of `years`' conversion entries set to 0
+ *  and nothing else, or null where any of those years requests no conversion. Gap 6's U2 (KTD1, KTD13): a line target
+ *  reads as converting ({@link conversionRequested}), and the strip zeroes it in those years exactly as it zeroes an
+ *  amount (one key, one rule), so a line plan's other years keep their line. */
+export function withoutConversionYears(params: SimulationParams, years: readonly number[]): SimulationParams | null {
+  const overlay = params.overlay
   const conversions = overlay?.conversions
-  if (params === null || overlay === undefined || conversions === undefined || !years.every((i) => (conversions[i] ?? 0) > 0)) return null
+  if (overlay === undefined || conversions === undefined || !years.every((i) => conversionRequested(conversions[i]))) return null
   const out = new Set(years)
-  return {
-    params: { ...params, overlay: { ...overlay, conversions: conversions.map((c, i) => (out.has(i) ? 0 : c)) } },
-    seed,
-    options: { healthReadout: true },
-  }
+  return { ...params, overlay: { ...overlay, conversions: conversions.map((c, i) => (out.has(i) ? 0 : c)) } }
 }
 
 /** Calendar years in prose: a run of three or more as "2026 to 2029", other years one by one, joined "2026, 2027 and

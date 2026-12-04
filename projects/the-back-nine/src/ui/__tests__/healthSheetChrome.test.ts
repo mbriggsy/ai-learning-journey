@@ -14,6 +14,7 @@ import {
   composeMedicareExtrasTypicalNote,
   conversionCounterRequest,
   conversionCounterYears,
+  withoutConversionYears,
   federalConversionMarginal,
   medicareAnchor,
   medicareEraYear,
@@ -1682,6 +1683,21 @@ describe('the conversion tile past the line (M1)', () => {
     expect(conversionCounterRequest(d, past({ conversionP50: 0 }), runSeed), 'none owed').toBeNull()
     // A readout year the draft does not convert in (a stale answer): no run, never a cut of the wrong years.
     expect(conversionCounterRequest(d, past({ yearsFromNow: 6 }), runSeed), 'sim-year 5 holds no conversion').toBeNull()
+  })
+
+  it('gap 6’s U2: the strip reads a line target as converting and zeroes it in the marketplace years exactly as an amount, keeping the other years’ line', () => {
+    const params = buildSpineParams(DEV_SEEDS.health)!
+    const fill = { line: 'marketplace-limit' } as const
+    const lined = { ...params, overlay: { ...params.overlay!, conversions: [fill, fill, fill, fill, fill, fill] } }
+    const stripped = withoutConversionYears(lined, [0, 1, 2])!
+    expect(stripped.overlay!.conversions).toEqual([0, 0, 0, fill, fill, fill])
+    expect({ ...stripped, overlay: { ...stripped.overlay!, conversions: lined.overlay.conversions } }, 'nothing else moves').toEqual(lined)
+    // A mixed vector (an amount year beside a line year) strips both the same way.
+    const mixed = { ...params, overlay: { ...params.overlay!, conversions: [20_000, fill, 0] } }
+    expect(withoutConversionYears(mixed, [0, 1])!.overlay!.conversions).toEqual([0, 0, 0])
+    // A year with no request (an amount of $0, or no entry) owes no run: null, as for an amount plan.
+    expect(withoutConversionYears(mixed, [1, 2])).toBeNull()
+    expect(withoutConversionYears(mixed, [1, 3])).toBeNull()
   })
 
   it('a first answer’s draft carries no seed yet (captured before it is minted): the request is built on the run’s seed all the same (the U8 review)', () => {

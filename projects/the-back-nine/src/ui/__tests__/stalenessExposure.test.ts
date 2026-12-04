@@ -9,7 +9,7 @@
  *
  * THE ARM THAT MATTERS MOST is the AGE/OVERLAY DIVERGENCE: a household whose AGES say "all 65+,
  * Medicare priced" while its BUILT OVERLAY says "no healthcare at all". Insight 080's scar
- * (`healthSheetChrome.ts:1008-1022`) is that an age-keyed predicate equalled the pricing
+ * (`healthSheetChrome.ts:1014-1028`) is that an age-keyed predicate equalled the pricing
  * complement right up until a second producer of `healthcareEnabled` shipped, then silently
  * lied. A fixture where the two answers COINCIDE cannot tell an age gate from an overlay gate —
  * so this one is built to make them disagree.
@@ -199,7 +199,7 @@ describe('exposureForDraft — the DATE route', () => {
   })
 
   it('CONTRIBUTIONS read the BASE overlay, not the forced candidate construct (F3): a date-route household whose accounts all belong to the RETIRED spouse prices no limit', () => {
-    // `dateSearch.ts:263` sets `accumulation` on EVERY candidate — so a candidate-level read is a
+    // `dateSearch.ts:264` sets `accumulation` on EVERY candidate — so a candidate-level read is a
     // constant `true` and discriminates nothing. What it carries is the BASE overlay's streams,
     // and `buildOverlay` spreads `accumulation` only when some WORKING owner actually
     // contributes. Strip the working owner's contribution dollars and the construct disappears

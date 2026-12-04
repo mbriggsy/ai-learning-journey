@@ -311,6 +311,48 @@ export const isBracketTopLine = (line: ConversionLine): line is BracketTopLine =
   (BRACKET_TOP_LINES as readonly string[]).includes(line)
 export const isMedicareLine = (line: ConversionLine): line is MedicareLine => (MEDICARE_LINES as readonly string[]).includes(line)
 
+/** A year's request to fill to a line (gap 6's KTD1): the engine converts the largest whole dollar whose SETTLED year
+ *  (after the year's spending draw) lands at or under the line's aim in that year's own frame, or $0 where the year's
+ *  rules lack the line (KTD6). Carried on the one `conversions` key beside the dollar amounts, never a sibling key. */
+export interface ConversionLineTarget {
+  readonly line: ConversionLine
+}
+
+/** One year's entry of `OverlayParams.conversions` (KTD1): a requested dollar amount, or a line to fill to. An amount
+ *  plan's vector stays a plain `number[]`, so its bits never move. */
+export type ConversionEntry = number | ConversionLineTarget
+
+/** The entry is a line target (narrowing by shape: an amount is a number, a line target an object). */
+export const isConversionLineTarget = (entry: ConversionEntry): entry is ConversionLineTarget => typeof entry !== 'number'
+
+/** Does the year REQUEST a conversion: an amount above $0, or any line target (a line target reads as converting —
+ *  the over-read the reach walk and the money picture may make, gap 6's U2 step 2; the engine may still size it to $0).
+ *  A missing entry requests none. */
+export function conversionRequested(entry: ConversionEntry | undefined): boolean {
+  if (entry === undefined) return false
+  return typeof entry === 'number' ? entry > 0 : true
+}
+
+/** A well-formed entry at the engine's boundary (`validateParams` and the overlay's backstop): a finite amount ≥ 0, or a
+ *  plain object whose ONE key is a `line` inside the closed list ({@link CONVERSION_LINES}). Anything else is
+ *  malformed. A line its year's rules lack is well-formed (it runs and converts $0, KTD6). */
+export function conversionEntryWellFormed(entry: unknown): boolean {
+  if (typeof entry === 'number') return Number.isFinite(entry) && entry >= 0
+  if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return false
+  const keys = Object.keys(entry)
+  if (keys.length !== 1 || keys[0] !== 'line') return false
+  const line: unknown = (entry as { readonly line: unknown }).line
+  return typeof line === 'string' && (CONVERSION_LINES as readonly string[]).includes(line)
+}
+
+/** A line year's record on the year-by-year row (gap 6's U2 step 6): the line the year filled to (`kind`) and the
+ *  dollar the fill aimed at in the year's own frame (`target`, the line's aim, `magiLandscape.lineAim`). Present only
+ *  in a year where the line exists (the search ran), so the rows name the years the plan fills to its line. */
+export interface LedgerLineFill {
+  readonly kind: ConversionLine
+  readonly target: number
+}
+
 // ---------------------------------------------------------------------------
 // The recommendation Tier-2 goal (Act-4 · U15 — the surplus goal the solver
 // optimizes ABOVE Tier 1, full-plan survival; the chosen-goal field the second beat sets).
@@ -645,8 +687,9 @@ export interface OverlayParams {
    *  state-priced predicate reads it there, never re-deriving geography. R19-validated at the boundary. */
   readonly retirementState?: RetirementState
   /** Per-year requested Roth conversions, indexed by ABSOLUTE year (clamped to the legal pre-tax
-   *  pool net of the non-convertible RMD inside the engine). */
-  readonly conversions?: readonly number[]
+   *  pool net of the non-convertible RMD inside the engine). Each entry is a dollar amount or, since gap 6's U2
+   *  (KTD1), a line target the engine sizes inside the year ({@link ConversionEntry}). */
+  readonly conversions?: readonly ConversionEntry[]
   /** Per-year `bracket-fill` ceiling OVERRIDE (the max discretionary pre-tax draw), indexed by
    *  ABSOLUTE year. Read ONLY when `drawdownPolicy` is `bracket-fill`. An EXPLICIT entry wins
    *  (the direct-caller / P4-solver injection seam); a MISSING entry is ENGINE-DERIVED per
@@ -1038,8 +1081,11 @@ export interface LedgerLoopRow {
   /** Each person's own pre-tax balance at the opening, after any first-death rollover that year;
    *  present only when the run keeps a per-person pre-tax ledger. */
   readonly pretaxStartByPerson?: readonly number[]
-  /** Pre-tax moved to Roth (the year's clamped conversion). */
+  /** Pre-tax moved to Roth (the year's clamped conversion; in a line year, the size the search settled). */
   readonly conversion: number
+  /** Gap 6's U2: the line the year filled to and its aim ({@link LedgerLineFill}). PRESENT only in a year carrying a line
+   *  target whose line exists in the year, so an amount plan's row keeps its shape byte for byte. */
+  readonly lineFill?: LedgerLineFill
   /** The year's required withdrawal from pre-tax (the household total). */
   readonly rmd: number
   /** What each general ledger paid toward the year's grossed-up need. */
@@ -1382,7 +1428,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3662`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:3915`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

@@ -124,7 +124,10 @@ import {
   bracketEdgeFillHeadroom,
   cliffMagiFor,
   irmaaStepFillHeadroom,
+  lineAim,
+  lineFillRoom,
   type CommittedYearIncome,
+  type LineFrame,
 } from '@engine/magiLandscape'
 import { solveAcaFundedGross, fplForHousehold, medicareAnnualCharge, acaMagi, irmaaMagi, irmaaScheduleAsCompared, boundPartBPricingSchedule, hsaQualifiedSpend, type GrossUpSolution, type MagiComponents, type PartBYearPricing } from '@engine/healthOverlay'
 import { payrollTaxForYear, type PayrollTaxYear } from '@engine/payrollTax'
@@ -133,7 +136,13 @@ import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
 import { framePriceStep } from '@engine/priceIndex'
 import {
   NEVER_DEPLETED,
+  conversionEntryWellFormed,
+  isBracketTopLine,
+  isConversionLineTarget,
+  isMedicareLine,
   isRetirementState,
+  type ConversionEntry,
+  type ConversionLine,
   type DepletionYear,
   type DrawdownPolicy,
   type FilingStatus,
@@ -141,6 +150,7 @@ import {
   type InheritedLedgerParams,
   type LedgerInheritedEntry,
   type LedgerBalances,
+  type LedgerLineFill,
   type LedgerLoopRow,
   type LedgerWorkingYear,
   type OneTimeInflowParams,
@@ -275,8 +285,11 @@ export interface TaxYearInputs {
   readonly ssBenefits?: readonly number[]
   /** Per-year requested Roth conversion (M5): pretax→roth relocation taxed as ordinary income.
    *  Clamped per year to `[0, priorYearEndPretax − RMD]` (RMD-first legality; the RMD is
-   *  non-convertible). The conversion's principal is NOT spent — only its tax joins the gross-up. */
-  readonly conversions?: readonly number[]
+   *  non-convertible). The conversion's principal is NOT spent — only its tax joins the gross-up.
+   *  Gap 6's U2 (KTD1): an entry may instead be a LINE TARGET (`@shared/model`'s `ConversionLineTarget`) — the year converts the
+   *  largest whole dollar in that same clamp whose settled year lands at or under the line's aim (KTD4), or $0 where
+   *  the year's rules lack the line (KTD6). A malformed entry or a line outside the closed list fails loud. */
+  readonly conversions?: readonly ConversionEntry[]
   /** The taxable bucket's cost basis at year 0 (real $). REQUIRED when tax is ON and the taxable
    *  bucket is non-empty — there is NO safe default (0 over-taxes every realization; the full value
    *  silently makes cap-gains a no-op), so an absent basis FAILS LOUD (burned/062). */
@@ -1403,6 +1416,130 @@ interface SolvedYear {
   readonly aca: { readonly netPremium: number; readonly overCliff: boolean } | undefined
 }
 
+/**
+ * The income a bracket-top line reads in a settled year (gap 6's KTD5): ordinary taxable income as
+ * `ordinaryPlusCapitalGainsTax` computes it on the converged components (gains stack above it). In a clamped working
+ * year it adds the pay and the entered investment income as ordinary — the costliest of that income's three readings for
+ * this figure — so the year lands under the line in every reading. The one producer the search and the probe read.
+ */
+function bracketLineIncome(
+  comp: MagiComponents,
+  outside: WorkingYearOutsideIncome | undefined,
+  year: { readonly filing: FilingStatus; readonly count65: number; readonly calendarYear: number },
+): number {
+  const ordinary =
+    outside === undefined
+      ? comp.nonSSordinary + comp.ssBenefitTaxable
+      : comp.nonSSordinary + comp.ssBenefitTaxable + outside.ordinaryBase + outside.investmentIncome
+  return ordinaryTaxableIncome(ordinary, comp.realizedGain, year.filing, year.count65, year.calendarYear)
+}
+
+/** One settled trial of a line year (gap 6's KTD4, KTD5): the conversion tried, the settled year, the line's yes/no
+ *  answer ("at or under the line's aim") and the line's settled income the secant steers on. */
+interface LineTrial {
+  readonly c: number
+  readonly settled: SettledYear
+  readonly yes: boolean
+  readonly metric: number
+}
+
+/** The line search's step cap. Bisection alone halves the bracket each step, so 64 steps reach a whole dollar from any
+ *  finite bound below 2^64; a search past the cap throws, never returns an unchecked side (burned/062). */
+const LINE_SEARCH_MAX_STEPS = 64
+/** The secant steps a line search may take before it bisects (each lands with a local pair; a piecewise-linear income
+ *  with a kink or two between the pair and c* needs two or three). */
+const LINE_SEARCH_SECANT_STEPS = 6
+
+/**
+ * Gap 6's KTD4: the LARGEST WHOLE DOLLAR c in [0, bound] whose settled year answers yes, by a secant inside a yes/no
+ * bracket.
+ *  1. The caller's `bound` is the room to the chosen line with no conversion committed, capped at pre-tax less the
+ *     year's RMD: the settled income is never below the committed one at the same c, so no c above it can answer yes.
+ *  2. c = 0 answering no converts 0; the bound answering yes converts the bound (the cap may be a fractional dollar:
+ *     the whole of pre-tax less the RMD).
+ *  3. Otherwise it keeps the bracket [last yes, first no] and steps by the secant on the line's settled income toward
+ *     the aim, floored to a whole dollar, then tries the dollar beside it (above a yes, below a no), so a step that
+ *     lands on c* ends the search. The secant runs through the two latest trials when they answer alike (a local
+ *     slope: the step's own pair, a dollar apart), else through the bracket's two ends. A chord through the bracket's
+ *     ends lands short on a convex income (the spending draw's tax, Social Security's inclusion) and far short past a
+ *     cliff (the marketplace solve's unsubsidised root jumps the income), so the local pair is preferred wherever it
+ *     points inside the bracket. A secant that points at the last yes tries the dollar above it (its own neighbour);
+ *     one that points outside the bracket takes a bisection step instead. The secant gets {@link LINE_SEARCH_SECANT_STEPS}
+ *     steps and gives up sooner after two crawls in a row (a secant pointing at the last yes: a year whose income sits
+ *     flat on the line, e.g. held there by the bracket-fill order's own rail); every later step bisects, so the search
+ *     always converges. (The plan's "two steps that fail to halve the bracket" was built first and measured on `dip`:
+ *     a secant closing in from the no side alone shrinks the bracket from one end, never by half, so it fell back to
+ *     bisection a step before landing — 23 trials a year where the local pair lands in 6 to 8.)
+ *  4. It ends on whole dollars: c* answers yes and c* + 1 answers no (or c* is the bound), and throws past
+ *     {@link LINE_SEARCH_MAX_STEPS}.
+ * Every metric is piecewise linear in c, so the search usually ends a few trials past the two ends.
+ */
+function searchLineFill(trial: (c: number) => LineTrial, aim: number, bound: number): { readonly chosen: LineTrial; readonly trials: number } {
+  let trials = 0
+  let last: LineTrial | undefined // the latest trial
+  let beforeLast: LineTrial | undefined // the one before it
+  const run = (c: number): LineTrial => {
+    trials++
+    const t = trial(c)
+    beforeLast = last
+    last = t
+    return t
+  }
+  const zero = run(0)
+  if (!zero.yes || !(bound > 0)) return { chosen: zero, trials }
+  const top = run(bound)
+  if (top.yes) return { chosen: top, trials }
+  let lo = zero // invariant: lo.yes, lo.c a whole dollar
+  let hi = top // invariant: !hi.yes
+  let crawls = 0 // consecutive secant steps that pointed at the last yes
+  let secantSteps = 0
+  /** The whole dollar where the line through (a, b) meets the aim, or NaN where the line is flat or falls. */
+  const toward = (a: LineTrial, b: LineTrial): number =>
+    b.c !== a.c && (b.metric - a.metric) / (b.c - a.c) > 0
+      ? Math.floor(b.c + ((aim - b.metric) * (b.c - a.c)) / (b.metric - a.metric))
+      : Number.NaN
+  for (let step = 0; step < LINE_SEARCH_MAX_STEPS; step++) {
+    if (lo.c + 1 >= hi.c) return { chosen: lo, trials }
+    const width = hi.c - lo.c
+    let g = Number.NaN
+    if (secantSteps < LINE_SEARCH_SECANT_STEPS && crawls < 2) {
+      if (last !== undefined && beforeLast !== undefined && last.yes === beforeLast.yes) g = toward(beforeLast, last)
+      if (!(g >= lo.c && g < hi.c)) g = toward(lo, hi)
+      if (g === lo.c) {
+        g = lo.c + 1
+        crawls++
+      } else {
+        crawls = 0
+      }
+    }
+    const secant = g > lo.c && g < hi.c
+    if (secant) secantSteps++
+    if (!secant) {
+      const mid = Math.floor(lo.c + width / 2)
+      g = mid > lo.c ? mid : lo.c + 1
+    }
+    const at = run(g)
+    if (at.yes) {
+      lo = at
+      if (secant && g + 1 < hi.c) {
+        const above = run(g + 1)
+        if (above.yes) lo = above
+        else hi = above
+      }
+    } else {
+      hi = at
+      if (secant && g - 1 > lo.c) {
+        const below = run(g - 1)
+        if (below.yes) lo = below
+        else hi = below
+      }
+    }
+  }
+  throw new Error(
+    `[taxOverlay] the line search did not reach a whole dollar in ${LINE_SEARCH_MAX_STEPS} steps (bracket ${lo.c}..${hi.c}, aim ${aim}) — refusing an unchecked fill (burned/062)`,
+  )
+}
+
 /** One year's inherited-IRA terms, summed over the ledgers (U12; KTD21, KTD22, KTD25). */
 interface InheritedYearDraw {
   /** The paced withdrawals (KTD21): forced out of the ledgers, ordinary income, and the year's FIRST source of
@@ -1976,6 +2113,23 @@ export interface WorkingYearProbe {
    *  with the three lines' settled incomes and the marketplace solve's over-the-limit flag, read off the trial's own
    *  converged components, after its solve and before the year's tail. */
   readonly yearSettled?: (t: number, settled: SettledYearReading) => void
+  /** Gap 6's U2 (KTD4, KTD14): a line year's search, once it ends — the line, its aim, the conversion it settled on
+   *  and how many settled trials it spent. Only in a year whose line exists (a year without it converts $0 untried). */
+  readonly lineFilled?: (t: number, fill: LineFillReading) => void
+}
+
+/** What {@link WorkingYearProbe.lineFilled} reports for one line year (gap 6's KTD14 readings). */
+export interface LineFillReading {
+  readonly line: ConversionLine
+  /** The dollar the fill aimed at in the year's own frame (`magiLandscape.lineAim`). */
+  readonly aim: number
+  /** The conversion the search settled on (c*). */
+  readonly conversion: number
+  /** The settled trials the search ran (each a call of the year's `settleYear`). */
+  readonly trials: number
+  /** The search's upper bound: the room to the chosen line with no conversion committed, capped at pre-tax less the
+   *  year's RMD (KTD4 step 1). */
+  readonly bound: number
 }
 
 /** What {@link WorkingYearProbe.yearSettled} reports for one settled trial (gap 6's KTD5). */
@@ -1986,6 +2140,9 @@ export interface SettledYearReading {
    *  trial's converged components. In a clamped working year it is the PORTFOLIO's own (the components exclude the pay
    *  and the entered investment income the floor carries — the plan's KTD5 adds them for a bracket line). */
   readonly ordinaryTaxableIncome: number
+  /** Gap 6's U2 (KTD5): the income a bracket-top line reads — {@link ordinaryTaxableIncome}, plus, in a clamped working
+   *  year, the pay and the entered investment income as ordinary ({@link bracketLineIncome}, the search's own figure). */
+  readonly bracketIncome: number
   /** The IRMAA income the year records ({@link recordedIrmaaIncome}: the history write's own sum, written when
    *  healthcare is on). */
   readonly irmaaIncome: number
@@ -2667,6 +2824,12 @@ export function runTaxAwareDecumulation(
       '[taxOverlay] netWithdrawals entries must be finite and ≥ 0 — a negative draw would mint money into the portfolio (simulate clamps at 0 in cashTermsForYear; contributions are the accumulation plan’s explicit signed term, never a negative withdrawal)',
     )
   }
+  // Gap 6's U2 (KTD1, KTD6): a conversions entry that is not an amount must be a well-formed line target inside the
+  // closed list — validateParams' twin for a direct caller. A line its year's rules lack is well-formed (it runs and
+  // converts $0); an amount entry keeps its existing reading (the clamp), so no amount run's behaviour moves.
+  if (!conversions.every((e) => typeof e === 'number' || conversionEntryWellFormed(e))) {
+    throw new Error('[taxOverlay] conversions entries must be a dollar amount or a { line } target inside the closed list of lines (burned/062)')
+  }
   // C2: the contribution inflow stream — the overlay's own fail-loud backstop (the "BOTH
   // validateParams AND the overlay backstop" discipline). Finiteness FIRST on every entry
   // (insights 008/010 — a NaN sails through `?? 0`, every relational compare, AND the
@@ -3004,8 +3167,14 @@ export function runTaxAwareDecumulation(
     // DRAW-TIME buckets (pre-tax→roth) so the spending allocation runs against the conversion-reduced
     // pre-tax and can never double-spend it. Read only when tax is ON (so a conversion stream with
     // tax OFF is a no-op — the reduce-to-spine anchor stays clean).
-    // The clamped amount is the one `settleYear` below settles the year at (gap 6's KTD3).
-    const clampedConversion = config.taxEnabled ? Math.max(0, Math.min(conversions[t] ?? 0, buckets.pretax - rmd)) : 0
+    // The clamped amount is the one `settleYear` below settles the year at (gap 6's KTD3). Gap 6's U2 (KTD1): a LINE
+    // entry requests no amount here (its clamped amount is 0, never read); the search below sizes the year inside the
+    // same clamp, and a missing entry or an amount takes today's expression.
+    const entryThisYear: ConversionEntry | undefined = conversions[t]
+    const lineThisYear: ConversionLine | undefined =
+      entryThisYear !== undefined && isConversionLineTarget(entryThisYear) ? entryThisYear.line : undefined
+    const requestedAmount = typeof entryThisYear === 'number' ? entryThisYear : 0
+    const clampedConversion = config.taxEnabled ? Math.max(0, Math.min(requestedAmount, buckets.pretax - rmd)) : 0
 
     // Gross up for tax (M3–M5), then fold in the income-aware HEALTHCARE cost: the post-65 IRMAA
     // Medicare cost (M4 — a known constant, added to the funded net) AND, when a member is pre-65 this
@@ -3254,6 +3423,38 @@ export function runTaxAwareDecumulation(
     // `yearSettled` observation), so a caller may settle a year at several conversions and keep one. Today the loop
     // calls it once, with the clamped amount; the tail below runs once on its result. Every expression keeps its
     // pre-seam order, so the year's bits are unchanged.
+    // The year's COMMITTED, gross-independent income at conversion `c` (`magiLandscape`'s frame): what the bracket-fill
+    // rails measure from, and (gap 6's KTD4 step 1) what a line year's search bounds itself by at c = 0. A tax-on year's.
+    const committedIncomeAt = (yearRegime: OverlayYearContext, c: number): CommittedYearIncome => {
+      // The yearly yield build's U4 (KTD8): the year's yield is committed income too. Its ordinary part rides
+      // `ongoingTaxable`, its long-term part `committedGain` (summed with a sale's slice, present whenever the year carries
+      // a sale or a yield, even at $0), its tax-free interest `committedTaxFree` (present only above $0). No yield ⇒ every
+      // term keeps its literal pre-U4 expression.
+      const committedGain =
+        yieldReads === undefined
+          ? homeSaleThisYear?.taxedReal
+          : homeSaleThisYear === undefined
+            ? yieldReads.longTerm
+            : homeSaleThisYear.taxedReal + yieldReads.longTerm
+      return {
+        rmd,
+        conversion: c,
+        ongoingTaxable: yieldReads === undefined ? (ongoingTaxableGrossUp[t] ?? 0) : (ongoingTaxableGrossUp[t] ?? 0) + yieldReads.ordinary,
+        ssBenefit: ssBenefits[t] ?? 0,
+        filing: yearRegime.filing,
+        count65: yearRegime.count65,
+        calendarYear: yearRegime.calendarYear,
+        // U12: the inherited ledgers' income the year books and paces is committed (gross-independent), so the fill
+        // leaves room for it and never counts it as fill. Their last-source draw is not: it funds only what the
+        // general accounts cannot, past the fill. Absent with no ledger (the literal pre-U12 frame).
+        ...(inheritedThisYear !== undefined ? { inheritedDistribution: inheritedThisYear.draw.paced + inheritedThisYear.draw.booked } : {}),
+        // Gap 5's U9 (KTD8): the year's home-sale slice is committed too — a long-term gain, so it lifts both MAGIs,
+        // §86 and the deduction's MAGI, never the ordinary income the bracket edge compares. Absent with no sale (and no yield).
+        ...(committedGain !== undefined ? { committedGain } : {}),
+        ...(yieldReads !== undefined && yieldReads.taxFree > 0 ? { committedTaxFree: yieldReads.taxFree } : {}),
+      }
+    }
+
     const settleYear = (c: number): SettledYear => {
       const drawPool: AccountBuckets =
         c > 0
@@ -3277,33 +3478,7 @@ export function runTaxAwareDecumulation(
       // uses (tax off ⇒ the ceiling is meaningless ⇒ the prior +Infinity shape, reduce-to-spine clean).
       let bracketFillCeiling = bracketFillCeilings[t] ?? Number.POSITIVE_INFINITY
       if (bracketFillCeilings[t] === undefined && policy === 'bracket-fill' && config.taxEnabled && regime) {
-        // The yearly yield build's U4 (KTD8): the year's yield is committed income too. Its ordinary part rides
-        // `ongoingTaxable`, its long-term part `committedGain` (summed with a sale's slice, present whenever the year carries
-        // a sale or a yield, even at $0), its tax-free interest `committedTaxFree` (present only above $0). No yield ⇒ every
-        // term keeps its literal pre-U4 expression.
-        const committedGain =
-          yieldReads === undefined
-            ? homeSaleThisYear?.taxedReal
-            : homeSaleThisYear === undefined
-              ? yieldReads.longTerm
-              : homeSaleThisYear.taxedReal + yieldReads.longTerm
-        const committed: CommittedYearIncome = {
-          rmd,
-          conversion: c,
-          ongoingTaxable: yieldReads === undefined ? (ongoingTaxableGrossUp[t] ?? 0) : (ongoingTaxableGrossUp[t] ?? 0) + yieldReads.ordinary,
-          ssBenefit: ssBenefits[t] ?? 0,
-          filing: regime.filing,
-          count65: regime.count65,
-          calendarYear: regime.calendarYear,
-          // U12: the inherited ledgers' income the year books and paces is committed (gross-independent), so the fill
-          // leaves room for it and never counts it as fill. Their last-source draw is not: it funds only what the
-          // general accounts cannot, past the fill. Absent with no ledger (the literal pre-U12 frame).
-          ...(inheritedThisYear !== undefined ? { inheritedDistribution: inheritedThisYear.draw.paced + inheritedThisYear.draw.booked } : {}),
-          // Gap 5's U9 (KTD8): the year's home-sale slice is committed too — a long-term gain, so it lifts both MAGIs,
-          // §86 and the deduction's MAGI, never the ordinary income the bracket edge compares. Absent with no sale (and no yield).
-          ...(committedGain !== undefined ? { committedGain } : {}),
-          ...(yieldReads !== undefined && yieldReads.taxFree > 0 ? { committedTaxFree: yieldReads.taxFree } : {}),
-        }
+        const committed = committedIncomeAt(regime, c)
         // The tax-bracket rail — always active under bracket-fill.
         let ceiling = bracketEdgeFillHeadroom(committed)
         // The ACA-cliff rail — active iff THIS year prices ACA under a cliff regime (the exact
@@ -3405,6 +3580,7 @@ export function runTaxAwareDecumulation(
       // and none is built unless the hook rides (optional chaining skips the call's arguments).
       probe?.yearSettled?.(t, {
         conversion: c,
+        bracketIncome: bracketLineIncome(solved.components, before.workingYear?.outside, before.regime),
         ordinaryTaxableIncome: ordinaryTaxableIncome(
           solved.components.nonSSordinary + solved.components.ssBenefitTaxable,
           solved.components.realizedGain,
@@ -3418,7 +3594,82 @@ export function runTaxAwareDecumulation(
       })
       return { conversion: c, drawPool, bracketFillCeiling, grossWithdrawal, solved }
     }
-    const settled = settleYear(clampedConversion)
+    // Gap 6's U2 (KTD4 to KTD6): a LINE year sizes its conversion by the search over `settleYear`; every other year
+    // (an amount, no entry, tax off) settles once at its clamped amount, exactly as before.
+    let settled: SettledYear
+    let lineFillThisYear: LedgerLineFill | undefined
+    const lineYear = lineThisYear !== undefined && beforeSettle !== undefined ? { line: lineThisYear, before: beforeSettle } : undefined
+    if (lineYear === undefined) {
+      settled = settleYear(clampedConversion)
+    } else {
+      const { line, before } = lineYear
+      const yearRegime = before.regime
+      // The line's value in the year's OWN frame (R4): its filing, its compared Medicare schedule, its people, and the ACA
+      // table only through the PRICED year's own handle (`before.aca`, set only when the enrolled premium is above $0), so
+      // the table is read nowhere a year is not priced on the marketplace (`acaProbeInertness.test.ts`'s census).
+      const frame: LineFrame = {
+        filing: yearRegime.filing,
+        irmaaSchedule: irmaaScheduleAsCompared(irmaaSchedule, yearRegime.calendarYear),
+        acaTable: before.aca?.table,
+        livingCount: yearRegime.livingCount,
+      }
+      // KTD6: does the line exist this year? A bracket top always (tax is on); a Medicare line only where the year's
+      // income is billed on the path (the bracket-fill rail's own test); the marketplace limit only in a year priced on
+      // the marketplace under rules with a limit. A year without its line converts $0 and searches nothing.
+      const aim = isBracketTopLine(line)
+        ? lineAim(line, frame)
+        : isMedicareLine(line)
+          ? medicareBillsIncomeYear({
+              healthcareOn: acaTable !== undefined,
+              household: before.household,
+              householdYears,
+              medicareOnsetSimYear,
+              t,
+              lookback: irmaaLookback,
+              horizon,
+            })
+            ? lineAim(line, frame)
+            : null
+          : before.aca !== undefined
+            ? lineAim(line, frame)
+            : null
+      if (aim === null) {
+        settled = settleYear(0)
+      } else {
+        // KTD5: the line's settled income and its yes/no answer, read off the trial's own converged components.
+        const workingYearOutside = before.workingYear?.outside
+        const lineTrial = (c: number): LineTrial => {
+          const s = settleYear(c)
+          const solved = s.solved
+          if (solved === undefined) throw new Error('[taxOverlay] a line year settled with no tax solve — a defect (tax is on in every line year)')
+          const comp = solved.components
+          if (isBracketTopLine(line)) {
+            const metric = bracketLineIncome(comp, workingYearOutside, yearRegime)
+            return { c, settled: s, yes: metric <= aim, metric }
+          }
+          if (isMedicareLine(line)) {
+            // The IRMAA income the year records for the bill two years on (the history write's own sum).
+            const metric = recordedIrmaaIncome(irmaaMagiOverride[t], comp, ongoingTaxableIrmaaOnly[t])
+            return { c, settled: s, yes: metric <= aim, metric }
+          }
+          // The marketplace limit: the ACA solve's own over-the-limit flag decides (insight 012, its one producer); the
+          // secant steers on its converged income.
+          if (solved.aca === undefined) throw new Error('[taxOverlay] a marketplace-limit trial settled with no marketplace solve — a defect')
+          return { c, settled: s, yes: !solved.aca.overCliff, metric: acaMagi(comp) }
+        }
+        // KTD4 step 1: the room to the chosen line with no conversion committed bounds c above (the settled income is
+        // never below the committed one at the same c). The room is a FILL above the RMD (`max(f, rmd)`), so the
+        // conversion's room is that less the RMD; one dollar up covers the room's sub-micro-dollar bisection shortfall.
+        // Capped at pre-tax less the year's RMD (inherited ledgers are never converted).
+        const cMax = Math.max(0, buckets.pretax - rmd)
+        const room = lineFillRoom(committedIncomeAt(yearRegime, 0), line, frame)
+        const bound = room === null ? cMax : Math.min(cMax, Math.floor(Math.max(0, room - rmd)) + 1)
+        const { chosen, trials } = searchLineFill(lineTrial, aim, bound)
+        settled = chosen.settled
+        lineFillThisYear = { kind: line, target: aim }
+        probe?.lineFilled?.(t, { line, aim, conversion: chosen.c, trials, bound })
+      }
+    }
     const conversion = settled.conversion
     const drawPool = settled.drawPool
     const bracketFillCeiling = settled.bracketFillCeiling
@@ -3532,6 +3783,8 @@ export function runTaxAwareDecumulation(
               start: ledgerStart,
               ...(ledgerPretaxStart ? { pretaxStartByPerson: ledgerPretaxStart } : {}),
               conversion,
+              // Gap 6's U2 (step 6): a line year's line and aim, only where the line exists (the search ran).
+              ...(lineFillThisYear !== undefined ? { lineFill: lineFillThisYear } : {}),
               rmd,
               draw: { taxable: alloc.taxable, pretax: alloc.pretax, roth: alloc.roth },
               ...(ledgerPretaxDraw ? { pretaxDrawByPerson: ledgerPretaxDraw } : {}),

@@ -1,0 +1,448 @@
+/**
+ * Gap 6's U2 (`docs/plans/features/fill-to-a-line-build-spec.md` R1 to R5, KTD1, KTD4 to KTD6, AE1 to AE3): the line mode
+ * in the engine. A year whose `conversions` entry is a line target converts the largest whole dollar whose SETTLED year
+ * (after its spending draw) lands at or under the line's aim, in that year's own frame, or $0 where the year's rules lack
+ * the line.
+ *
+ * THE HAND FIXTURE (DND 012, insights 137 and 139) is worked from the forms, never from an engine function: Form 1040's
+ * tax computation with Rev. Proc. 2025-32's 2026 figures (the brackets, §4.14's standard deduction and its age-65
+ * addition) held flat in real dollars every year (the engine's modelled law: `bracketsFor` takes no year), Schedule 1-A
+ * Part V for the senior deduction (statute-frozen nominal, so deflated by the year's price level), and Pub 915
+ * Worksheet 1 for the taxable Social Security. The price level is the closed form (1 + cpi)^n of the Trustees' rate, an
+ * independent path to the engine's running product. Its income changes year to year: Social Security is claimed in
+ * year 2 (2028), and the senior deduction ends after 2028.
+ *
+ * Every other arm checks the search's contract (c* answers yes and c* + $1 answers no) by running AMOUNT plans at c* and
+ * c* + 1 and reading the settled year through the `yearSettled` probe, never by reaching into the loop.
+ */
+import { describe, it, expect } from 'vitest'
+import {
+  runTaxAwareDecumulation,
+  type Household,
+  type HouseholdYear,
+  type SettledYearReading,
+  type TaxOverlayConfig,
+  type TaxYearInputs,
+  type LineFillReading,
+} from '@engine/taxOverlay'
+import { medicareCostTrend, irmaa } from '@engine/constants'
+import { irmaaScheduleAsCompared } from '@engine/healthOverlay'
+import { medicareLineValue } from '@engine/magiLandscape'
+import { type AccountBuckets } from '@engine/sequencing'
+import {
+  conversionEntryWellFormed,
+  conversionRequested,
+  type ConversionEntry,
+  type ConversionLine,
+  type DrawdownPolicy,
+  type LedgerLoopRow,
+} from '@shared/model'
+
+const START = 2026
+const zeros = (n: number): number[] => new Array<number>(n).fill(0)
+
+/** The closed-form price level of a calendar year against the anchor: (1 + near-term CPI)^n through the printed table's
+ *  edge, the ultimate rate beyond (1 at and before the anchor) — `taxOverlay.test.ts`'s frozen-nominal oracle. */
+const closedFormIndex = (calendarYear: number): number => {
+  const trend = medicareCostTrend.value
+  if (calendarYear <= trend.anchorYear) return 1
+  const edge = trend.anchorYear + trend.premiums.length
+  return (1 + trend.cpiNearTermAvg) ** (Math.min(calendarYear, edge) - trend.anchorYear) * (1 + trend.cpiUltimate) ** Math.max(0, calendarYear - edge)
+}
+
+// ---------------------------------------------------------------------------
+// The law, typed from the forms (never read from the engine's constants).
+// ---------------------------------------------------------------------------
+/** Rev. Proc. 2025-32 Table 1 (§1(j)(2)(A), married filing jointly): 10% to $24,800, 12% to $100,800, 22% to $211,400. */
+const MFJ_10_TOP = 24_800
+const MFJ_12_TOP = 100_800
+const MFJ_22_TOP = 211_400
+/** Table 3 (single): the 22% band ends at $105,700. */
+const SINGLE_22_TOP = 105_700
+/** §4.14(1) standard deduction: $32,200 joint, $16,100 single; §4.14(3) the age-65 addition: $1,650 per spouse on a
+ *  joint return, $2,050 for a single filer. */
+const STD_MFJ = 32_200
+const STD_SINGLE = 16_100
+const AGED_MFJ = 1_650
+const AGED_SINGLE = 2_050
+/** Form 1040's tax on taxable income of exactly $100,800, joint: 10% of $24,800 plus 12% of the next $76,000. */
+const TAX_AT_MFJ_12_TOP = 0.1 * MFJ_10_TOP + 0.12 * (MFJ_12_TOP - MFJ_10_TOP) // $11,600
+/** Schedule 1-A Part V (lines 32 to 37): $6,000 per qualifying spouse, less 6% of MAGI over $150,000 (joint), each
+ *  reduced separately; both dollar figures statute-frozen, so in a year's real dollars each is ÷ the price level. */
+const BONUS = 6_000
+const BONUS_START_MFJ = 150_000
+const BONUS_RATE = 0.06
+/** Pub 915 Worksheet 1 (joint): 50% of the excess over $32,000, 85% of the excess over $44,000, capped at 85% of the
+ *  benefit; both lines statute-frozen nominal. */
+const SS_LINE_1 = 32_000
+const SS_LINE_2 = 44_000
+
+const on = (household: Household): TaxOverlayConfig => ({ taxEnabled: true, rmdEnabled: false, household })
+const couple = (ownerBirth: number, spouseBirth: number): Household => ({
+  startCalendarYear: START,
+  filing: 'mfj',
+  owner: { birthYear: ownerBirth },
+  spouse: { birthYear: spouseBirth },
+})
+const line = (l: ConversionLine): ConversionEntry => ({ line: l })
+
+interface Scenario {
+  readonly buckets: AccountBuckets
+  readonly nets: readonly number[]
+  readonly policy: DrawdownPolicy
+  readonly config: TaxOverlayConfig
+  readonly inputs: TaxYearInputs
+  readonly customOrder?: readonly ('taxable' | 'pretax' | 'roth')[]
+}
+
+/** One run of a scenario with the given conversions vector: its rows, its settled readings (the LAST trial reported for
+ *  each year — for an amount plan, its only one) and the line search's readings. */
+function runWith(s: Scenario, conversions: readonly ConversionEntry[]) {
+  const ledgerOut: LedgerLoopRow[] = []
+  const settled: SettledYearReading[] = []
+  const fills: LineFillReading[] = []
+  const years = s.nets.length
+  const result = runTaxAwareDecumulation(
+    s.buckets,
+    zeros(years),
+    zeros(years),
+    s.nets,
+    0.6,
+    s.policy,
+    s.config,
+    {
+      ...s.inputs,
+      conversions,
+      ledgerOut,
+      _workingYearProbe: { yearSettled: (t, r) => (settled[t] = r), lineFilled: (t, f) => (fills[t] = f) },
+    },
+    s.customOrder,
+  )
+  return { result, rows: ledgerOut, settled, fills }
+}
+
+/** The settled reading of year `t` under an AMOUNT plan: years before `t` convert what the line run converted, year `t`
+ *  converts `c` (so year `t` opens on the line run's own balances). */
+function settledAt(s: Scenario, lineRows: readonly LedgerLoopRow[], t: number, c: number): SettledYearReading {
+  const amounts = lineRows.slice(0, t).map((r) => r.conversion)
+  const { settled } = runWith(s, [...amounts, c])
+  const r = settled[t]
+  if (r === undefined) throw new Error(`no settled reading for year ${t}`)
+  return r
+}
+
+// ===========================================================================
+// The hand fixture: a couple both born 1960 (66 in 2026, both 65+ every year) filling to the top of the 12% bracket,
+// 2026 to 2029. No taxable account (no gain), healthcare off, no required withdrawal (rmd off). Each year spends
+// $30,000 beyond Social Security. The explicit bracket-fill ceilings (the engine's direct-caller seam) send 2026's and
+// 2027's spending to Roth (ceiling $0: a draw that adds no income, so c* is a closed form) and 2028's and 2029's to
+// pre-tax (no ceiling: the settled year's gross-up is exercised). Social Security of $40,001 a year starts in 2028.
+// ===========================================================================
+const SS = 40_001
+const NET = 30_000
+const handScenario: Scenario = {
+  buckets: { taxable: 0, pretax: 1_500_000, roth: 500_000 },
+  nets: [NET, NET, NET, NET],
+  policy: 'bracket-fill',
+  config: on(couple(1960, 1960)),
+  inputs: { ssBenefits: [0, 0, SS, SS], bracketFillCeilings: [0, 0, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY] },
+}
+
+/*
+ * THE DERIVATION (Form 1040 line 15 = AGI − (standard deduction + age-65 additions + Schedule 1-A line 37)).
+ * D(M, y) = 32,200 + 2 × 1,650 + 2 × max(0, 6,000/P_y − 0.06 × max(0, M − 150,000/P_y)), M the year's MAGI (no gains,
+ * no tax-free interest: MAGI is AGI). The top of the 12% band is $100,800 every year.
+ *
+ * 2026 (P = 1). Spending is drawn from Roth: AGI = c. With no phase-out, D = 47,500 and c* = 100,800 + 47,500 = 148,300;
+ *   MAGI 148,300 < 150,000, so the phase-out never starts (true at c* + 1 too). Taxable income at c* is exactly 100,800
+ *   (at the line: yes); at c* + 1 it is 100,801 (over).
+ * 2027 (P = 1.032). Roth again: AGI = c. Without a phase-out c would be 136,300 + 12,000/1.032 = 147,927.91, past the
+ *   real start 150,000/1.032 = 145,348.84, so each spouse's line 35 phases: taxable = c − 35,500 − 2 × (6,000/P −
+ *   0.06 (c − 150,000/P)) = 1.12 c − 35,500 − 30,000/P. At the top: c = (136,300 + 30,000/P) / 1.12 = 147,651.58,
+ *   so c* = 147,651 (taxable 100,799.35; at c* + 1, 100,800.47).
+ * 2028 (P = 1.032²). Social Security of $40,001 begins. Provisional income is AGI-less-SS + 20,000.50 ≈ 125,000, far past
+ *   the frozen $44,000 line, so the 85% cap binds: 0.85 × 40,001 = 34,000.85 taxable (checked below at the NOMINAL
+ *   lines; the deflated lines are lower, which only raises the worksheet's figure). The spending draw comes from pre-tax,
+ *   so the draw g = 30,000 + T and T is the year's tax. At taxable income exactly 100,800, T = 11,600 and g = 41,600, so
+ *   MAGI M = c + 41,600 + 34,000.85. Inside the phase-out (checked below): 1.12 M − 35,500 − 30,000/P = 100,800, so
+ *   M = (136,300 + 30,000/P) / 1.12 = 146,846.77 and c = M − 75,600.85 = 71,245.92, so c* = 71,245. Within the 12% band
+ *   the year's taxable income moves 1.12 / (1 − 0.1344) ≈ $1.29 per converted dollar (T rises 12 cents of each taxable
+ *   dollar and the draw g carries T), so the floor of c is the largest whole dollar at or under the top.
+ * 2029. The senior deduction is gone (Schedule 1-A covers 2025 to 2028): D = 35,500, and at the top M = 136,300, so
+ *   c = 136,300 − 41,600 − 34,000.85 = 60,699.15 and c* = 60,699 (one converted dollar moves taxable income 1/0.88 ≈ $1.14).
+ */
+const P27 = closedFormIndex(2027)
+const P28 = closedFormIndex(2028)
+const BASE_DEDUCTION = STD_MFJ + 2 * AGED_MFJ // 35,500
+const TAXABLE_SS = 0.85 * SS // the 85% cap
+const G_AT_TOP = NET + TAX_AT_MFJ_12_TOP // the pre-tax draw at the top, 2028 and 2029
+const PHASED_TOP_MAGI = (p: number) => (MFJ_12_TOP + BASE_DEDUCTION + (2 * (BONUS + BONUS_RATE * BONUS_START_MFJ)) / p) / 1.12
+const HAND = {
+  2026: MFJ_12_TOP + BASE_DEDUCTION + 2 * BONUS,
+  2027: Math.floor(PHASED_TOP_MAGI(P27)),
+  2028: Math.floor(PHASED_TOP_MAGI(P28) - G_AT_TOP - TAXABLE_SS),
+  2029: Math.floor(MFJ_12_TOP + BASE_DEDUCTION - G_AT_TOP - TAXABLE_SS),
+} as const
+
+describe('gap 6 · the hand fixture: a 65+ couple filling to the 12% top, 2026 to 2029 (Form 1040, Schedule 1-A, Pub 915)', () => {
+  it('the derivation’s own premises hold, on the forms’ figures', () => {
+    // 2026: no phase-out at c* or c* + 1.
+    expect(HAND[2026] + 1).toBeLessThan(BONUS_START_MFJ)
+    // 2027: inside the phase-out and the bonus still positive at c* (a both-65+ couple's line 35 is gone at 250,000/P).
+    expect(PHASED_TOP_MAGI(P27)).toBeGreaterThan(BONUS_START_MFJ / P27)
+    expect(PHASED_TOP_MAGI(P27)).toBeLessThan((BONUS_START_MFJ + BONUS / BONUS_RATE) / P27)
+    // 2028: the same, at 2028's price level.
+    expect(PHASED_TOP_MAGI(P28)).toBeGreaterThan(BONUS_START_MFJ / P28)
+    expect(PHASED_TOP_MAGI(P28)).toBeLessThan((BONUS_START_MFJ + BONUS / BONUS_RATE) / P28)
+    // The 85% cap binds near c* in 2028 and 2029 even at the NOMINAL lines: the worksheet's tiered figure (lines 9 to 18)
+    // at the smaller of the two years' provisional incomes near c* (the $30,000 spending draw, c* and half the benefit;
+    // the year's tax only adds) already exceeds 85% of the benefit.
+    const lowestProvisional = NET + HAND[2029] + SS / 2
+    const tiered = Math.min(SS / 2, 0.5 * (SS_LINE_2 - SS_LINE_1)) + 0.85 * (lowestProvisional - SS_LINE_2)
+    expect(tiered).toBeGreaterThan(TAXABLE_SS)
+    // The fixture's hand figures, as worked in the derivation block.
+    // 2028: (136,300 + 30,000 / 1.032²) / 1.12 − 41,600 − 34,000.85 = 71,245.92.
+    expect(HAND).toEqual({ 2026: 148_300, 2027: 147_651, 2028: 71_245, 2029: 60_699 })
+  })
+
+  it('each year converts its hand c*, its taxable income at c* sits at or under $100,800 and at c* + $1 over it', () => {
+    const conversions = [line('bracket-12'), line('bracket-12'), line('bracket-12'), line('bracket-12')]
+    const { rows, fills } = runWith(handScenario, conversions)
+    expect(rows.map((r) => r.conversion)).toEqual([HAND[2026], HAND[2027], HAND[2028], HAND[2029]])
+    rows.forEach((r, t) => {
+      expect(r.lineFill, `year ${t}`).toEqual({ kind: 'bracket-12', target: MFJ_12_TOP })
+      expect(fills[t]?.conversion, `year ${t}: the probe names the same c*`).toBe(r.conversion)
+      const at = settledAt(handScenario, rows, t, r.conversion)
+      const over = settledAt(handScenario, rows, t, r.conversion + 1)
+      expect(at.ordinaryTaxableIncome, `year ${t} at c*`).toBeLessThanOrEqual(MFJ_12_TOP)
+      expect(over.ordinaryTaxableIncome, `year ${t} at c* + 1`).toBeGreaterThan(MFJ_12_TOP)
+    })
+    // 2026 lands exactly on the line (no gross-up, whole-dollar arithmetic).
+    expect(settledAt(handScenario, rows, 0, HAND[2026]).ordinaryTaxableIncome).toBe(MFJ_12_TOP)
+  })
+})
+
+// ===========================================================================
+// AE3: a first death in 2030 inside a window filling to the 22% top. The death year files jointly
+// (`mfjToSingleTransition`: the dying spouse is in the year's living set, the overlay's per-path convention, alive iff
+// t < the death offset); 2031 files single. Spending from Roth, no Social Security, no bonus after 2028: c* is the line
+// plus the deduction, by hand.
+// ===========================================================================
+describe('gap 6 · AE3: a first death in 2030 keeps 2030’s 22% top joint and moves 2031’s to the single filer’s', () => {
+  const h = couple(1960, 1960)
+  const both: HouseholdYear = { living: [h.owner, h.spouse!] }
+  const widow: HouseholdYear = { living: [h.owner] }
+  const s: Scenario = {
+    buckets: { taxable: 0, pretax: 3_000_000, roth: 500_000 },
+    nets: zeros(6).map(() => 20_000),
+    policy: 'bracket-fill',
+    config: on(h),
+    inputs: { householdYears: [both, both, both, both, both, widow], bracketFillCeilings: zeros(6) },
+  }
+  it('2030 converts the joint top plus the joint deduction, 2031 the single top plus the single deduction', () => {
+    const { rows } = runWith(s, zeros(6).map(() => line('bracket-22')))
+    // 2030 (t = 4), joint, both 70: 211,400 + 32,200 + 2 × 1,650. 2031 (t = 5), single, 71: 105,700 + 16,100 + 2,050.
+    expect(rows[4]!.filing).toBe('mfj')
+    expect(rows[5]!.filing).toBe('single')
+    expect(rows[4]!.conversion).toBe(MFJ_22_TOP + STD_MFJ + 2 * AGED_MFJ)
+    expect(rows[5]!.conversion).toBe(SINGLE_22_TOP + STD_SINGLE + AGED_SINGLE)
+    expect(rows[4]!.lineFill).toEqual({ kind: 'bracket-22', target: MFJ_22_TOP })
+    expect(rows[5]!.lineFill).toEqual({ kind: 'bracket-22', target: SINGLE_22_TOP })
+  })
+})
+
+// ===========================================================================
+// AE1 and the other arms: a year already over its line converts $0 and the next is sized on its own; the pre-tax cap;
+// the marketplace limit; the Medicare lines; a clamped working year; amount plans unchanged; the readers.
+// ===========================================================================
+describe('gap 6 · AE1: a year already over its line converts $0, and the next year is sized on its own', () => {
+  // 2026 spends $260,000 from pre-tax (no ceiling): taxable income about $226,000 is past the 22% top before any
+  // conversion. 2027 spends $20,000 from Roth.
+  const s: Scenario = {
+    buckets: { taxable: 0, pretax: 2_000_000, roth: 500_000 },
+    nets: [260_000, 20_000],
+    policy: 'bracket-fill',
+    config: on(couple(1960, 1960)),
+    inputs: { bracketFillCeilings: [Number.POSITIVE_INFINITY, 0] },
+  }
+  it('2026 converts $0 with its line present on the row; 2027 converts to its own top', () => {
+    const { rows, fills } = runWith(s, [line('bracket-22'), line('bracket-22')])
+    expect(rows[0]!.conversion).toBe(0)
+    expect(rows[0]!.lineFill, 'the line exists in the year, so the row names it').toEqual({ kind: 'bracket-22', target: MFJ_22_TOP })
+    expect(settledAt(s, rows, 0, 0).ordinaryTaxableIncome).toBeGreaterThan(MFJ_22_TOP)
+    expect(fills[0]?.trials, 'one trial: c = 0 already answers no').toBe(1)
+    expect(rows[1]!.conversion).toBeGreaterThan(0)
+    expect(settledAt(s, rows, 1, rows[1]!.conversion).ordinaryTaxableIncome).toBeLessThanOrEqual(MFJ_22_TOP)
+    expect(settledAt(s, rows, 1, rows[1]!.conversion + 1).ordinaryTaxableIncome).toBeGreaterThan(MFJ_22_TOP)
+  })
+})
+
+describe('gap 6 · the pre-tax cap: a fill that would exceed pre-tax less the year’s RMD converts exactly that', () => {
+  // A single filer born 1945 (81 in 2026: an RMD year) with $60,000 of pre-tax filling to the 24% top (about $219,900 of
+  // room), and an inherited IRA riding (a 2026-opened ledger the line never converts).
+  const h: Household = { startCalendarYear: START, filing: 'single', owner: { birthYear: 1945 } }
+  const ledger = {
+    ownerBirthYear: 1945,
+    ownerDeathYear: 2023,
+    heirIndex: 0,
+    balance: 100_000,
+    openYear: START,
+    openYearFigure: 3_496.5,
+    takenInOpenYear: 0,
+    earlierWithdrawals: [],
+    pace: { kind: 'law-minimum' as const },
+  }
+  const s: Scenario = {
+    buckets: { taxable: 0, pretax: 60_000, roth: 300_000 },
+    nets: [10_000, 10_000],
+    policy: 'bracket-fill',
+    config: { taxEnabled: true, rmdEnabled: true, household: h },
+    inputs: { bracketFillCeilings: [0, 0], inheritedLedgers: [ledger] },
+  }
+  it('year 0 converts its opening pre-tax less its RMD, and the inherited ledger is not converted', () => {
+    const { rows } = runWith(s, [line('bracket-24'), line('bracket-24')])
+    const r0 = rows[0]!
+    expect(r0.rmd).toBeGreaterThan(0)
+    expect(r0.conversion).toBe(r0.start.pretax - r0.rmd)
+    expect(r0.inherited, 'the inherited ledger rides').toBeDefined()
+    // The inherited ledger's row is the same as under a run that converts that same amount.
+    const amount = runWith(s, [r0.conversion, 0]).rows[0]!
+    expect(r0.inherited).toEqual(amount.inherited)
+    // Year 1 opens with the float dust the clamp leaves (a few trillionths of a dollar): the cap converts exactly that.
+    expect(rows[1]!.conversion, 'nothing left to convert').toBe(rows[1]!.start.pretax - rows[1]!.rmd)
+    expect(rows[1]!.conversion).toBeLessThan(1e-6)
+  })
+})
+
+describe('gap 6 · the marketplace limit: at c* the ACA solve reads under the limit, at c* + $1 over', () => {
+  // A couple of 60 (born 1966) priced on the marketplace under the cliff rules, spending from Roth.
+  const s: Scenario = {
+    buckets: { taxable: 0, pretax: 600_000, roth: 300_000 },
+    nets: [40_000, 40_000, 40_000],
+    policy: 'bracket-fill',
+    config: on(couple(1966, 1966)),
+    inputs: {
+      healthcareEnabled: true,
+      enrolledPremium: [14_000, 14_000, 14_000],
+      slcsp: [12_000, 12_000, 12_000],
+      bracketFillCeilings: zeros(3),
+    },
+  }
+  it('every year fills to the limit, the solve’s own flag deciding', () => {
+    const { rows } = runWith(s, zeros(3).map(() => line('marketplace-limit')))
+    rows.forEach((r, t) => {
+      expect(r.conversion, `year ${t}`).toBeGreaterThan(0)
+      expect(r.lineFill?.kind).toBe('marketplace-limit')
+      expect(settledAt(s, rows, t, r.conversion).acaOverLimit, `year ${t} at c*`).toBe(false)
+      expect(settledAt(s, rows, t, r.conversion + 1).acaOverLimit, `year ${t} at c* + 1`).toBe(true)
+    })
+  })
+  it('AE2: a year after the younger spouse turns 65 converts $0, its line absent from the row', () => {
+    // The owner born 1962 turns 65 in 2027 (on Medicare from then, so the two seed incomes cover its first bills), the
+    // younger spouse born 1963 in 2028. 2026 and 2027 are priced on the marketplace (someone is pre-65); from 2028
+    // nobody is, so 2028 and 2029 convert $0 and their rows carry no line.
+    const late: Scenario = {
+      ...s,
+      nets: [40_000, 40_000, 40_000, 40_000],
+      config: on(couple(1962, 1963)),
+      inputs: { ...s.inputs, enrolledPremium: zeros(4).map(() => 14_000), slcsp: zeros(4).map(() => 12_000), irmaaMagiSeed: [90_000, 90_000], bracketFillCeilings: zeros(4) },
+    }
+    const { rows } = runWith(late, zeros(4).map(() => line('marketplace-limit')))
+    expect(rows[0]!.conversion).toBeGreaterThan(0)
+    expect(rows[1]!.conversion).toBeGreaterThan(0)
+    expect(rows[1]!.lineFill?.kind).toBe('marketplace-limit')
+    expect([rows[2]!.conversion, rows[3]!.conversion]).toEqual([0, 0])
+    expect([rows[2]!.lineFill, rows[3]!.lineFill]).toEqual([undefined, undefined])
+  })
+  it('under the enhanced subsidy rules (no limit) the plan runs and converts $0 in every year, no throw', () => {
+    const enhanced: Scenario = { ...s, inputs: { ...s.inputs, enhancedSubsidies: true } }
+    const { rows } = runWith(enhanced, zeros(3).map(() => line('marketplace-limit')))
+    expect(rows.map((r) => r.conversion)).toEqual([0, 0, 0])
+    expect(rows.every((r) => r.lineFill === undefined)).toBe(true)
+  })
+})
+
+describe('gap 6 · a Medicare line: income year 2030 lands at or under its compared last safe dollar; a year billed past the horizon converts $0', () => {
+  // A couple of 66 (born 1960), healthcare on, seven years (2026 to 2032): income years 2026 to 2030 are billed inside
+  // the horizon (bill year t + 2 ≤ 6), 2031 and 2032 are not.
+  const H = 7
+  const s: Scenario = {
+    buckets: { taxable: 0, pretax: 2_500_000, roth: 400_000 },
+    nets: zeros(H).map(() => 30_000),
+    policy: 'bracket-fill',
+    config: on(couple(1960, 1960)),
+    inputs: { healthcareEnabled: true, irmaaMagiSeed: [120_000, 120_000], bracketFillCeilings: zeros(H) },
+  }
+  it('fills to the first line in each billed year, its recorded income at or under the line and one dollar more over it', () => {
+    const { rows } = runWith(s, zeros(H).map(() => line('medicare-1')))
+    const schedule = irmaaScheduleAsCompared(irmaa.value, 2030)
+    const line2030 = medicareLineValue('medicare-1', schedule, 'mfj')
+    expect(rows[4]!.lineFill).toEqual({ kind: 'medicare-1', target: line2030 })
+    expect(settledAt(s, rows, 4, rows[4]!.conversion).irmaaIncome).toBeLessThanOrEqual(line2030)
+    expect(settledAt(s, rows, 4, rows[4]!.conversion + 1).irmaaIncome).toBeGreaterThan(line2030)
+    for (const t of [0, 1, 2, 3, 4]) expect(rows[t]!.conversion, `billed year ${t}`).toBeGreaterThan(0)
+    expect([rows[5]!.conversion, rows[6]!.conversion], 'bills past the horizon').toEqual([0, 0])
+    expect([rows[5]!.lineFill, rows[6]!.lineFill]).toEqual([undefined, undefined])
+  })
+  it('with healthcare off the Medicare line runs and converts $0 in every year, no throw', () => {
+    const off: Scenario = { ...s, inputs: { bracketFillCeilings: zeros(H) } }
+    const { rows } = runWith(off, zeros(H).map(() => line('medicare-1')))
+    expect(rows.every((r) => r.conversion === 0 && r.lineFill === undefined)).toBe(true)
+  })
+})
+
+describe('gap 6 · a clamped working year filling to the 22% top counts the pay and the investment income as ordinary', () => {
+  // A 60-year-old couple's clamped working year: $90,000 of pay (B) and $10,000 of entered investment income (I).
+  const s: Scenario = {
+    buckets: { taxable: 0, pretax: 800_000, roth: 300_000 },
+    nets: [0],
+    policy: 'bracket-fill',
+    config: on(couple(1966, 1966)),
+    inputs: {
+      contributions: [],
+      bridgeYearMask: [true],
+      workingYearOutsideIncome: [{ ordinaryBase: 90_000, investmentIncome: 10_000, ordinaryBaseInvestment: 0 }],
+      bracketFillCeilings: [0],
+    },
+  }
+  it('the conversion plus B plus I fills the joint 22% top above the joint deduction (no Social Security, nobody 65)', () => {
+    const { rows } = runWith(s, [line('bracket-22')])
+    // The portfolio's draw is from Roth, so the return's ordinary taxable income is c + 90,000 + 10,000 − 32,200.
+    expect(rows[0]!.conversion).toBe(MFJ_22_TOP + STD_MFJ - 100_000)
+    // The probe's bracket income is the search's figure (pay and I in); its ordinary taxable income is the portfolio's own.
+    const at = settledAt(s, rows, 0, rows[0]!.conversion)
+    expect(at.bracketIncome).toBe(MFJ_22_TOP)
+    expect(at.ordinaryTaxableIncome).toBe(MFJ_22_TOP - 100_000)
+    expect(settledAt(s, rows, 0, rows[0]!.conversion + 1).bracketIncome).toBe(MFJ_22_TOP + 1)
+  })
+})
+
+describe('gap 6 · amount plans and the readers', () => {
+  const s: Scenario = {
+    buckets: { taxable: 50_000, pretax: 900_000, roth: 200_000 },
+    nets: [45_000, 45_000, 45_000],
+    policy: 'proportional',
+    config: on(couple(1958, 1960)),
+    inputs: { initialTaxableBasis: 40_000, ssBenefits: [30_000, 30_000, 30_000] },
+  }
+  it('an amount plan’s rows carry no line field and no search runs', () => {
+    const { rows, fills } = runWith(s, [25_000, 0, 10_000])
+    expect(rows.map((r) => r.conversion)).toEqual([25_000, 0, 10_000])
+    expect(rows.every((r) => !('lineFill' in r))).toBe(true)
+    expect(fills).toEqual([])
+  })
+  it('a line target reads as converting; an amount converts only above $0', () => {
+    expect(conversionRequested({ line: 'bracket-12' })).toBe(true)
+    expect(conversionRequested(1)).toBe(true)
+    expect(conversionRequested(0)).toBe(false)
+    expect(conversionRequested(undefined)).toBe(false)
+  })
+  it('the boundary refuses a malformed entry or a line outside the closed list, and only those', () => {
+    expect(conversionEntryWellFormed({ line: 'bracket-22' })).toBe(true)
+    expect(conversionEntryWellFormed(0)).toBe(true)
+    for (const bad of [{ line: 'bracket-15' }, { line: 'bracket-22', amount: 5 }, {}, null, 'bracket-22', -1, Number.NaN, [{ line: 'bracket-22' }]])
+      expect(conversionEntryWellFormed(bad), JSON.stringify(bad)).toBe(false)
+    const bogus = [{ line: 'bracket-15' }] as unknown as ConversionEntry[]
+    expect(() => runWith(s, bogus)).toThrow(/conversions/)
+  })
+})

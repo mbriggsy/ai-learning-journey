@@ -810,6 +810,13 @@ describe('workingYearTaxReach — can the working-year tax floor move this house
     expect(workingYearTaxReach(household({ overlay: { conversions: late } }))).toBe('unpriced')
   })
 
+  it('gap 6’s U2: a LINE target in a clamped year reads as converting (the over-read: its search may size it to $0); one past every clamped year reaches nothing', () => {
+    const fill = { line: 'bracket-22' } as const
+    expect(workingYearTaxReach(household({ overlay: { conversions: [0, 0, 0, fill] } }))).toBe('priced')
+    const late = Array.from({ length: 11 }, (_, t) => (t === 10 ? fill : 0))
+    expect(workingYearTaxReach(household({ overlay: { conversions: late } }))).toBe('unpriced')
+  })
+
   it('OWN SS while working: a claim inside the window reads `priced` — the walk reaches the window TOP (claim offset 9 is clamped only at Y = 10); offset 10 is never clamped', () => {
     const single = (currentAge: number): DateSearchInput =>
       household({

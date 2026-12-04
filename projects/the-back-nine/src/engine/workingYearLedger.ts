@@ -71,7 +71,7 @@ import type {
   WorkingYearHeldBackRaise,
   WorkingYearWithheldBasis,
 } from '@shared/model'
-import { WORKING_YEAR_LEDGER_EVENT_CODES } from '@shared/model'
+import { WORKING_YEAR_LEDGER_EVENT_CODES, conversionRequested } from '@shared/model'
 import {
   bothAliveYearBenefit,
   cashTermsForYear,
@@ -331,7 +331,8 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     (perPerson !== undefined
       ? overlayPeople.some((_, i) => (perPerson[i] ?? 0) > 0 && atRmdAge(i))
       : overlay.buckets.pretax > 0 && atRmdAge(0))
-  const conversionLands = (overlay.conversions?.[0] ?? 0) > 0 && overlay.buckets.pretax > 0
+  // Gap 6's U2: a line target in year 0 reads as converting (the over-read this picture may make).
+  const conversionLands = conversionRequested(overlay.conversions?.[0]) && overlay.buckets.pretax > 0
   // An inherited IRA's withdrawal lands in year 0 when its row books or paces any income (the Act 5 plan's U12): the
   // asked figure still owed, any untaken death-year amount, what already came out, or what the pace takes — read
   // through the overlay loop's own ledger functions, so the line and the run can never disagree on year 0.

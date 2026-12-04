@@ -48,6 +48,7 @@ import {
   INHERITED_LEFT_TO,
   INHERITED_PACE_KINDS,
   NEVER_DEPLETED,
+  conversionEntryWellFormed,
   isRetirementState,
   type AccumulationParams,
   type CompiledBudget,
@@ -1346,7 +1347,12 @@ export function validateParams(params: SimulationParams): string | null {
       return 'overlay initialTaxableBasis invalid'
     if (o.taxEnabled && b.taxable > 0 && o.initialTaxableBasis === undefined)
       return 'overlay initialTaxableBasis required (tax on + taxable bucket non-empty)'
-    if (o.conversions !== undefined && !o.conversions.every(finiteNonNeg)) return 'overlay conversions invalid'
+    // Gap 6's U2 (KTD1, KTD6): an entry is a finite amount ≥ 0 or a well-formed line target inside the closed list; a line
+    // its year's rules lack is admitted (it runs and converts $0 — the solve's ACA_ENHANCED_PROBE re-runs the household's
+    // own plan under rules with no limit).
+    // An amount keeps its own arm (finite, ≥ 0, at most the engine cap).
+    if (o.conversions !== undefined && !o.conversions.every((e) => (typeof e === 'number' ? finiteNonNeg(e) : conversionEntryWellFormed(e))))
+      return 'overlay conversions invalid'
     // bracket-fill ceilings: a non-finite entry poisons the allocation (a NaN survives `?? +Infinity`
     // and makes the gross-up never converge → an uncaught throw, or a NaN ledger with tax off). Allow
     // finite ≥ 0 OR the +Infinity no-ceiling sentinel; reject NaN / −Infinity / negative (R19).

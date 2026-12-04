@@ -47,6 +47,7 @@ import { rmdStartAgeForBirthYear } from '@engine/rmd'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { BANDS, quantizeSurvival, summarize } from '@engine/confidence'
 import { buildHealthcareStreams, type EnteredHealthSchedules } from '@engine/healthcareStreams'
+import { conversionRequested } from '@shared/model'
 import type {
   DateBand,
   DateOffsetReading,
@@ -308,7 +309,8 @@ export type WorkingYearTaxReach = 'priced' | 'unpriced'
  *     the measured `dateborder` / `datesplit` / `datemixed` channel, where T(0, ss) is $0 and no tax draw
  *     is made at all. At a large benefit T(0, ss) > 0 is also a tax the portfolio funds, and that
  *     funding draw is priced on top of the pay;
- *   - a requested conversion in the year (`overlay.conversions[t] > 0`);
+ *   - a requested conversion in the year (`conversionRequested(overlay.conversions[t])`: an amount above $0, or any line
+ *     target — gap 6's line plan reads as converting, the over-read);
  *   - a LIVING holder at or past `rmdStartAgeForBirthYear` (on the overlay's own derived birth year,
  *     `startCalendarYear − currentAge`) with pre-tax dollars — entered, contributed (deferral or
  *     match), or inherited from a member dead by t (the spousal rollover); on the aggregate pool (no
@@ -411,7 +413,8 @@ export function workingYearTaxReachOfRun(params: SimulationParams): WorkingYearT
   /** Does clamped year t on this death timeline carry a portfolio income channel? */
   const portfolioIncomeIn = (t: number, deaths: readonly number[], ss: number): boolean => {
     if (ss > 0) return true
-    if ((overlay.conversions?.[t] ?? 0) > 0) return true
+    // Gap 6's U2: a line target reads as converting (the over-read this walk may make; its search may size it to $0).
+    if (conversionRequested(overlay.conversions?.[t])) return true
     if (saleYears !== undefined && saleYears.includes(t)) return true
     const alive = (i: number): boolean => t < (deaths[i] ?? 0)
     if (inherited !== undefined && inherited.some((l) => t <= l.lastRow && !(l.leavesAtDeath && !alive(l.heir)))) return true

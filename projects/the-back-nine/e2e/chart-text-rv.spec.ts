@@ -142,7 +142,10 @@ for (const arm of ARMS) {
 /**
  * THE NO-CONVERSION HINGE at his window (council wf_be96737b-9a7, 2026-12-03). `?seed=health` under "Leave more
  * behind" is where solver 18's demotion fires against a plan in ANOTHER order (`grid:proportional:0`) with the
- * winner's own twin ranked below it, so the card prints the longest hinge branch (three lines at 1440×731). No other
+ * winner's own twin ranked below it, so the card prints the longest hinge branch (three lines at 1440×731). Since gap
+ * 6's U12 (`e3bfdcf7`, solver 20: the 2027 marketplace limit and table) that plan is the RUNNER-UP itself (it and
+ * `grid:bracket-fill:15335`, tied for second at the 2026-12-02 crown read, swapped), so the branch is the runner-up
+ * form. No other
  * arm reads it: RC8's Winner-card fit arm drives `surplus`, where no demotion fires, and the first build of this line
  * pushed the card 8 px past the first frame unseen. The arm pins the branch's words through the shipped slot, the
  * line inside its card, and the whole card inside the first frame (the one-frame law).
@@ -150,14 +153,14 @@ for (const arm of ARMS) {
 test.describe(`Recommendation chart text — the no-conversion hinge on ?seed=health (${REAL.width}×${REAL.height})`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
 
-  test('“A close call” names the plan that converts nothing and the order it must not be confused with; the whole card stays in the first frame', async ({ page }) => {
+  test('“A close call” names the runner-up that converts nothing and the order it must not be confused with; the whole card stays in the first frame', async ({ page }) => {
     // The config's 900 s per test is under this seed's solve budget on CI: the budget plus five minutes for the rest.
     test.setTimeout(lockupMs('health') + 300_000)
     await gotoWinner(page, 'health')
     const grade = page.locator('[data-winner-grade]')
     await expect(grade.locator('p').first(), 'the grade word').toContainText(copy.recommendGradeCoinFlip)
-    const hinge = slots.recGradeNoteHingeNoConversionOtherOrderRanked(copy.leverPolicyProportional, copy.leverPolicyTaxableFirst)
-    await expect(grade.getByText(hinge, { exact: true }), 'the other-order hinge branch, word for word').toBeVisible()
+    const hinge = slots.recGradeNoteHingeNoConversionRunnerUpOtherOrderRanked(copy.leverPolicyProportional, copy.leverPolicyTaxableFirst)
+    await expect(grade.getByText(hinge, { exact: true }), 'the runner-up other-order hinge branch, word for word').toBeVisible()
     const boxes = await page.locator('[data-winner]').evaluate((card, text) => {
       const line = [...card.querySelectorAll('[data-winner-grade] p')].find((p) => (p.textContent ?? '').trim() === text)!
       const r = line.getBoundingClientRect()

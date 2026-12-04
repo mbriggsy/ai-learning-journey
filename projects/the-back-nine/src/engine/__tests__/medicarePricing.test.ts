@@ -24,7 +24,7 @@
  *     no ACA streams, single-thresholded surcharge lands at death+2), and depletion non-accrual.
  *   - healthReadout.test.ts:409-455 pins the survivor crossing in the per-year sink (base halves
  *     immediately, surcharge bites at death+lookback) on the same streamless domain.
- *   - The primitive tier-edge step is pinned at healthOverlay.test.ts:404-409 (tiers 1–4, exclusive)
+ *   - The primitive tier-edge step is pinned at healthOverlay.test.ts:406-411 (tiers 1–4, exclusive)
  *     and :330-346 (the top tier, inclusive).
  *   This file adds what those do NOT: the seed→history crossing observed in the SIMULATE per-year
  *   `healthReadout` series on the all-65+ shape; the tier-edge < / <= boundary on the RUNTIME path
@@ -255,12 +255,12 @@ describe('post-65 Medicare pricing — the seed→history handoff crossing (simu
 
 // ===========================================================================
 // DELIVERABLE 2 — the tier-edge < / <= WITNESS on the RUNTIME path. The surcharge
-// contract is the ONE predicate `irmaaTierApplies` (healthOverlay.ts:797): STRICT lower-exclusive
+// contract is the ONE predicate `irmaaTierApplies` (healthOverlay.ts:835): STRICT lower-exclusive
 // on tiers 1–4 (AT the line pays NOTHING, AT+1 dollar pays the tier) and INCLUSIVE on the top
 // tier ("at least" — AT the line already pays it; the second arm below). Drive the MAGI through the
 // SEED (t < lookback ⇒ the bill reads the integer seed directly, no gross-up float
 // intervenes — insight 012's integer-threshold domain). This complements the pure
-// step-function tests (healthOverlay.test.ts:404-409, :434-450) by proving the boundary end to
+// step-function tests (healthOverlay.test.ts:406-411, :436-452) by proving the boundary end to
 // end through medicareAnnualCost's billed total.
 // ===========================================================================
 describe('post-65 Medicare pricing — the tier-edge < / <= witness on the runtime path (seed-driven, integer, no float)', () => {
@@ -340,7 +340,7 @@ describe('post-65 Medicare pricing — the tier-edge < / <= witness on the runti
 // ===========================================================================
 // DELIVERABLE 4 — the HSA qualified cap now that medicareCost is NONZERO for the
 // all-65+ household. Cap = min(hsaBalance, oopMedical + (owner-65+ ? medicareCost : 0),
-// fundingNeed) (healthOverlay.ts:980-981, taxOverlay.ts:3266-3278). Pub 969 exception (4)
+// fundingNeed) (healthOverlay.ts:1018-1019, taxOverlay.ts:3266-3278). Pub 969 exception (4)
 // — a 65+ HSA owner may pay Medicare premiums (base Part B + the surcharge) tax-free.
 // ===========================================================================
 describe('post-65 Medicare pricing — the HSA qualified cap includes the now-nonzero Medicare cost (Pub 969 exception 4)', () => {

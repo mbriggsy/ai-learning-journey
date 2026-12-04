@@ -9,6 +9,8 @@ import {
   acaTableForCoverageYear,
   irmaaTierSurchargeMonthly,
   irmaaScheduleAsCompared,
+  irmaaStatuteSingleLine,
+  cpiUAugustAverage,
   medicareAnnualCost,
   medicareAnnualCharge,
   hsaQualifiedSpend,
@@ -16,7 +18,7 @@ import {
   type MagiComponents,
   type FundNet,
 } from '@engine/healthOverlay'
-import { acaApplicablePercentage, acaApplicablePercentage2027, acaApplicablePercentageEnhanced, irmaa, medicareCostTrend, partB2026 } from '@engine/constants'
+import { acaApplicablePercentage, acaApplicablePercentage2027, acaApplicablePercentageEnhanced, cpiUAugustWindows, irmaa, medicareCostTrend, partB2026 } from '@engine/constants'
 
 // ---------------------------------------------------------------------------
 // P1·U3 · M2 — the two MAGI calculators are PROVABLY DISTINCT.
@@ -465,72 +467,143 @@ describe('healthOverlay — M4: irmaaTierSurchargeMonthly (the pure per-person s
 // ---------------------------------------------------------------------------
 // The IRMAA lines AS COMPARED (the price-frame Tier 1, 2026-09-26). The legal test is nominal MAGI(Y−2)
 // against nominal line(Y) (§1395r(i)(4)(B)(i)); the engine's MAGI is REAL, so the matching real line is
-// nominal(Y) ÷ index(Y − 2). nominal(Y) per §1395r(i)(5), read at the primary source 2026-09-26:
-//   tiers 1–4 (A): × CPI for the 12 months ending August of Y−1 (the 2026 lines carry Aug 2025), (B)
-//     rounded to the nearest $1,000, joint = 2× (i)(3)(C)(ii);
-//   top (C): frozen through 2027, then × CPI for August of Y−1 over August 2026, rounded, joint 150 %.
-// Hand oracle — the GROWTH is COUNTED from the statute's own dates, never read off the engine's index
-// (insight 138: the 1c97f55d witnesses shared the index's pre-anchor clamp and re-derived the defect).
-// The pinned 2026 lines carry CPI through August 2025, so a tiers-1–4 line of bill year Y carries
-// (Y − 1) − 2025 more Augusts; the top re-indexes from August 2026, so (Y − 1) − 2026 after its freeze.
-// Each August inside the printed table is one year of the Trustees' near-term rate (READ, never
-// re-typed). Only the MAGI year's price LEVEL is the index's convention: 1 at and before the 2026
-// anchor, (1 + r)^n after — a level read, where the clamp is honest.
+// nominal(Y) ÷ index(Y − 2). nominal(Y) per §1395r(i)(5), read at the primary 2026-12-04 (gap 6's U5 step (2)):
+//   tiers 1–4 (A): the statute's own amount ($85,000 / $107,000 / $133,500 / $160,000, (2)(A) and
+//     (3)(C)(i)(III)) × the 12-month CPI-U average ending August of Y−1 over the one ending August 2018, (B)
+//     rounded to the nearest $1,000 AFTER, joint = 2× the rounded single (i)(3)(C)(ii);
+//   top (C): $500,000 through 2027, then × the average ending August of Y−1 over August 2026, rounded, joint 150 %.
+// Two hand oracles, each independent of the engine on its own axis (insight 137):
+//   - realized years: the tables CMS PRINTED, typed from cms.gov (the fact sheets "20xx Medicare Parts A & B Premiums
+//     and Deductibles", 2020–2027, read 2026-12-04; 2027's also matches SSA's POMS HI 01101.020) — the line every
+//     bill CMS sends is drawn on, so it witnesses the form, the BLS figures and CMS's rounding at once;
+//   - projected years: the GROWTH COUNTED in Augusts past the newest realized window (August 2026), each one year of
+//     the Trustees' near-term rate (READ, never re-typed), never read off the engine's index (insight 138). The
+//     realized ratio A(2026) / A(2018) is the mean of each window's published months, summed here.
+// Only the MAGI year's price LEVEL is the index's convention: 1 at and before the 2026 anchor, (1 + r)^n after.
 // ---------------------------------------------------------------------------
 describe('the IRMAA lines AS COMPARED for a bill year (irmaaScheduleAsCompared)', () => {
   const r = medicareCostTrend.value.cpiNearTermAvg
   const level = (y: number) => (y <= 2026 ? 1 : (1 + r) ** (y - 2026))
   const round1000 = (x: number) => Math.round(x / 1_000) * 1_000
-  /** Augusts of CPI a bill year's line carries past its base (tiers 1–4: August 2025; top: August 2026). */
-  const augustsPast = (billYear: number, baseAugust: number) => billYear - 1 - baseAugust
   const RAW = irmaa.value
+  // 2026's printed row is the pinned table itself: typed from CMS's 2026 fact sheet into the constants module and pinned
+  // figure by figure there (constants.shape.test.ts); the single-source gate forbids re-typing it here.
+  const pinned2026 = RAW.tiers.slice(0, 4).map((t) => t.singleMagiThreshold) as unknown as readonly [number, number, number, number]
+  const pinned2026Joint = RAW.tiers.slice(0, 4).map((t) => t.mfjMagiThreshold) as unknown as readonly [number, number, number, number]
+  const TOP_JOINT = 1.5 * 500_000
+  // Typed in THOUSANDS (every printed line is a whole thousand): 2020's tier 2 ($109,000 / $218,000) shares its digits
+  // with 2026's tier 1, which the single-source gate reserves for the constants module.
+  type Row = readonly [number, number, number, number]
+  const thousands = (row: Row): Row => row.map((v) => v * 1_000) as unknown as Row
+  /** CMS's printed single lines, tiers 1–4, by bill year (the top is $500,000 / 150 % joint in every one of them). */
+  const CMS_PRINTED: Readonly<Record<number, Row>> = {
+    2020: thousands([87, 109, 136, 163]),
+    2021: thousands([88, 111, 138, 165]),
+    2022: thousands([91, 114, 142, 170]),
+    2023: thousands([97, 123, 153, 183]),
+    2024: thousands([103, 129, 161, 193]),
+    2025: thousands([106, 133, 167, 200]),
+    2026: pinned2026,
+    2027: thousands([112, 141, 177, 212]),
+  }
+  /** CMS's printed JOINT lines, tiers 1–4 — typed separately from the single ones, so the 2× rule is witnessed too. */
+  const CMS_PRINTED_JOINT: Readonly<Record<number, Row>> = {
+    2020: thousands([174, 218, 272, 326]),
+    2021: thousands([176, 222, 276, 330]),
+    2022: thousands([182, 228, 284, 340]),
+    2023: thousands([194, 246, 306, 366]),
+    2024: thousands([206, 258, 322, 386]),
+    2025: thousands([212, 266, 334, 400]),
+    2026: pinned2026Joint,
+    2027: thousands([224, 282, 354, 424]),
+  }
+  const windowMean = (augustYear: number): number => {
+    const months = cpiUAugustWindows.value.find((w) => w.augustYear === augustYear)!.septemberToAugust.filter((v): v is number => v !== null)
+    return months.reduce((s, v) => s + v, 0) / months.length
+  }
+  /** Four decimal places, as CMS carries the factor (the only simple rule that prints every table below). */
+  const round4 = (x: number) => Math.round(x * 10_000) / 10_000
+  const realized = windowMean(2026) / windowMean(2018)
 
-  it('bill year 2026 (MAGI 2024): every line is the pinned 2026 line — the lines’ own year, the identity frame', () => {
-    const c = irmaaScheduleAsCompared(RAW, 2024)
-    expect(c.tiers.map((t) => t.singleMagiThreshold)).toEqual(RAW.tiers.map((t) => t.singleMagiThreshold))
-    expect(c.tiers.map((t) => t.mfjMagiThreshold)).toEqual(RAW.tiers.map((t) => t.mfjMagiThreshold))
+  it('the statute’s form reproduces EVERY table CMS printed, 2020–2027: four indexed tiers × eight years = 32 single lines to the dollar, each joint line twice its single, the top $500,000 / $750,000 throughout', () => {
+    for (const [year, printed] of Object.entries(CMS_PRINTED)) {
+      const y = Number(year)
+      expect(RAW.tiers.slice(0, 4).map((t) => irmaaStatuteSingleLine(t, RAW, y)), `bill ${y}`).toEqual(printed)
+      expect(printed.map((s) => 2 * s), `bill ${y} joint = 2× single (i)(3)(C)(ii)`).toEqual(CMS_PRINTED_JOINT[y])
+      expect(irmaaStatuteSingleLine(RAW.tiers[4]!, RAW, y), `bill ${y} top`).toBe(500_000)
+    }
   })
 
-  it('bill year 2027 (MAGI 2025): tiers 1–4 carry ONE August of CPI (Aug 2025 → Aug 2026) — tier 1 round1000(109,000 × (1 + r)) = $112,000 single, $224,000 MFJ; the top is still frozen at $500,000 / $750,000', () => {
+  it('bill 2026’s pinned lines ARE the statute’s 2026 output (one rule; the pinned table is its 2026 statement, pinned equal)', () => {
+    expect(RAW.billYear).toBe(2026)
+    expect(RAW.tiers.map((t) => irmaaStatuteSingleLine(t, RAW, 2026))).toEqual(RAW.tiers.map((t) => t.singleMagiThreshold))
+  })
+
+  it('bill 2026 and earlier (MAGI ≤ 2024): every compared line is the pinned 2026 line — the lines’ own year, the identity frame, and an aged plant’s clamped frame', () => {
+    for (const magiYear of [2018, 2022, 2024]) {
+      const c = irmaaScheduleAsCompared(RAW, magiYear)
+      expect(c.tiers.map((t) => t.singleMagiThreshold), `MAGI ${magiYear}`).toEqual(RAW.tiers.map((t) => t.singleMagiThreshold))
+      expect(c.tiers.map((t) => t.mfjMagiThreshold), `MAGI ${magiYear}`).toEqual(RAW.tiers.map((t) => t.mfjMagiThreshold))
+    }
+  })
+
+  it('bill year 2027 (MAGI 2025): the compared lines are CMS’s printed 2027 table to the dollar — tier 3 $177,000 / $354,000, where compounding the rounded 2026 line by the Trustees’ 3.2 % printed $176,000; the top still frozen', () => {
     const c = irmaaScheduleAsCompared(RAW, 2025)
-    expect(augustsPast(2027, 2025)).toBe(1)
-    const tier1Single = round1000(singleThresh(0) * (1 + r)) / level(2025)
-    expect(tier1Single).toBe(112_000) // the hand figure at the Trustees' 3.2 % (MAGI 2025's level is 1)
-    expect(c.tiers[0]!.singleMagiThreshold).toBeCloseTo(tier1Single, 6)
-    expect(c.tiers[0]!.mfjMagiThreshold).toBeCloseTo(224_000, 6)
-    RAW.tiers.slice(0, 4).forEach((t, k) => {
-      // ⚑ NEGATIVE (insight 138 — the defect this pins): bill 2027 is NEVER the pinned 2026 line for tiers 1–4.
-      expect(c.tiers[k]!.singleMagiThreshold, `tier ${k + 1} single`).toBeGreaterThan(t.singleMagiThreshold)
-    })
-    expect(c.tiers[4]!.singleMagiThreshold).toBe(RAW.tiers[4]!.singleMagiThreshold) // still frozen through 2027
-    expect(c.tiers[4]!.mfjMagiThreshold).toBe(RAW.tiers[4]!.mfjMagiThreshold)
+    expect(c.tiers.slice(0, 4).map((t) => t.singleMagiThreshold)).toEqual(CMS_PRINTED[2027])
+    expect(c.tiers.slice(0, 4).map((t) => t.mfjMagiThreshold)).toEqual(CMS_PRINTED_JOINT[2027])
+    expect([c.tiers[4]!.singleMagiThreshold, c.tiers[4]!.mfjMagiThreshold]).toEqual([500_000, TOP_JOINT])
+    // ⚑ NEGATIVE (the register's *The Medicare surcharge lines are compounded from the rounded 2026 line…*): the old form.
+    expect(round1000(pinned2026[2] * (1 + r)), 'the compounded form at 3.2 %').toBe(176_000)
+    // …and compounding cannot be rescued by the realized index: the realized growth puts tier 1 a step over CMS.
+    expect(round1000(pinned2026[0] * (windowMean(2026) / windowMean(2025))), 'the compounded form at the realized rise').toBe(113_000)
   })
 
-  it('bill year 2028 (MAGI 2026): tiers 1–4 carry TWO Augusts — tier 1 round1000(109,000 × (1 + r)²) = $116,000 single, $232,000 MFJ; the top ONE from its August-2026 base → $516,000 single, $774,000 MFJ (150 %)', () => {
+  it('the October 2025 gap: the August-2026 window averages its ELEVEN published months; filling October from a neighbour, or the factor at full precision, misprints CMS’s 2027 table', () => {
+    const w2026 = cpiUAugustWindows.value.find((w) => w.augustYear === 2026)!.septemberToAugust
+    expect(w2026.map((v, i) => (v === null ? i : -1)).filter((i) => i >= 0), 'only October (index 1) is missing').toEqual([1])
+    expect(cpiUAugustWindows.value.filter((w) => w.augustYear !== 2026).every((w) => w.septemberToAugust.every((v) => v !== null))).toBe(true)
+    expect(cpiUAugustAverage(2026)).toBeCloseTo(windowMean(2026), 9)
+    const tiers = [85_000, 107_000, 133_500, 160_000]
+    const lines = (factor: number) => tiers.map((a) => round1000(a * factor))
+    expect(lines(round4(realized)), 'eleven months, four places: CMS').toEqual(CMS_PRINTED[2027])
+    expect(lines(realized)[1], 'full precision prints tier 2 a step high').toBe(142_000)
+    const sum11 = windowMean(2026) * 11
+    for (const october of [w2026[0]!, w2026[2]!, (w2026[0]! + w2026[2]!) / 2]) {
+      const filled = (sum11 + october) / 12 / windowMean(2018)
+      expect(lines(round4(filled)).slice(2), `October filled with ${october}`).toEqual([176_000, 211_000])
+    }
+  })
+
+  it('bill year 2028 (MAGI 2026): tiers 1–4 = amount × round4(A(2026)/A(2018) × (1 + r)) — one projected August past the newest window: tier 1 $116,000 / $232,000; the top $500,000 × round4(1 + r) = $516,000 / $774,000 (150 %)', () => {
     const c = irmaaScheduleAsCompared(RAW, 2026)
-    expect(augustsPast(2028, 2025)).toBe(2)
-    const tier1Single = round1000(singleThresh(0) * (1 + r) ** 2) / level(2026)
-    expect(tier1Single).toBe(116_000)
-    expect(c.tiers[0]!.singleMagiThreshold).toBeCloseTo(tier1Single, 6)
-    expect(c.tiers[0]!.mfjMagiThreshold).toBeCloseTo(232_000, 6)
-    expect(augustsPast(2028, 2026)).toBe(1)
-    const topSingle = round1000(500_000 * (1 + r)) / level(2026)
-    expect(topSingle).toBe(516_000)
-    expect(c.tiers[4]!.singleMagiThreshold).toBeCloseTo(topSingle, 6)
-    expect(c.tiers[4]!.mfjMagiThreshold).toBeCloseTo(1.5 * topSingle, 6)
-    expect(c.tiers[4]!.mfjMagiThreshold).toBeCloseTo(774_000, 6) // the review's "~$774k real from 2028"
+    const factor = round4(realized * (1 + r))
+    expect(round1000(85_000 * factor)).toBe(116_000)
+    RAW.tiers.slice(0, 4).forEach((t, k) => {
+      expect(c.tiers[k]!.singleMagiThreshold, `tier ${k + 1} single`).toBe(round1000(t.statuteSingleAmount * factor) / level(2026))
+    })
+    expect(c.tiers[0]!.mfjMagiThreshold).toBe(232_000)
+    expect(c.tiers[4]!.singleMagiThreshold).toBe(round1000(500_000 * round4(1 + r)))
+    expect(c.tiers[4]!.singleMagiThreshold).toBe(516_000)
+    expect(c.tiers[4]!.mfjMagiThreshold).toBe(774_000) // the review's "~$774k real from 2028"
   })
 
-  it('a far bill year (2034, MAGI 2032): tiers 1–4 carry EIGHT Augusts, the top SEVEN, each over index(2032) — about two years of CPI above the anchor for tiers 1–4, one for the top; never the bill year’s frame', () => {
+  it('a far bill year (2034, MAGI 2032): tiers 1–4 carry SEVEN projected Augusts past the realized August 2026 (from the 2018 base), the top the same seven (from its own 2026 base), each over index(2032); never the bill year’s frame', () => {
     const c = irmaaScheduleAsCompared(RAW, 2032)
+    const projected = (1 + r) ** (2033 - 2026)
     RAW.tiers.forEach((t, k) => {
-      const augusts = augustsPast(2034, t.lineIndexing === 'frozen-then-cpi' ? 2026 : 2025)
-      expect(augusts).toBe(t.lineIndexing === 'frozen-then-cpi' ? 7 : 8)
-      const nominalSingle = round1000(t.singleMagiThreshold * (1 + r) ** augusts)
-      expect(c.tiers[k]!.singleMagiThreshold, `tier ${k} single`).toBeCloseTo(nominalSingle / level(2032), 6)
+      const factor = round4(t.lineIndexing === 'frozen-then-cpi' ? projected : realized * projected)
+      const nominalSingle = round1000(t.statuteSingleAmount * factor)
+      expect(c.tiers[k]!.singleMagiThreshold, `tier ${k + 1} single`).toBeCloseTo(nominalSingle / level(2032), 6)
       // ⚑ NEGATIVE (the refuted 2026-09-25 build): deflating by the BILL year's index lands BELOW the anchor.
       expect(c.tiers[k]!.singleMagiThreshold).toBeGreaterThan(nominalSingle / level(2034))
     })
+  })
+
+  it('the builder refuses what the statute never priced: a bill year before the five-tier table (2019), a CPI window before August 2018', () => {
+    expect(irmaaStatuteSingleLine(RAW.tiers[0]!, RAW, 2019), '2019: the amount itself ((A) skips 2018 and 2019)').toBe(85_000)
+    expect(() => irmaaStatuteSingleLine(RAW.tiers[0]!, RAW, 2018)).toThrow(/2019/)
+    expect(() => cpiUAugustAverage(2017)).toThrow(/August 2018/)
+    expect(() => cpiUAugustAverage(2026.5)).toThrow(/integer/)
   })
 
   it('the top tier stays FROZEN nominal through 2027: bill 2027 (MAGI 2025) still compares $750,000 MFJ', () => {

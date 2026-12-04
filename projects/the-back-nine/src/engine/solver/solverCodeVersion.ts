@@ -240,5 +240,14 @@
  * priced year, `WindowAnchorContext.acaCliffMagiByPricedYear`) fills each year to its own limit, so the roster's anchored
  * amounts move. It appends `ENGINE_PRICING_LEDGER` row v16 recording this same version (pricingVersion.test pins the
  * pair). The stamp is global, so every record re-stales (no real save exists).
+ *
+ * VERSION 21 (2026-12-04) — gap 6's U5 step (2) (`docs/plans/features/fill-to-a-line-build-spec.md`, U5's as-ruled
+ * note; the register's *The Medicare surcharge lines are compounded from the rounded 2026 line…*): every Medicare
+ * surcharge line after bill 2026 is the statute's own amount indexed by the realized CPI-U and rounded after
+ * (`healthOverlay.irmaaStatuteSingleLine`), never the rounded 2026 line compounded, so lines move $1,000 where rounding
+ * carried (bill 2027's tier 3 to CMS's printed $177,000; 43 bill-year cells to 2082, both ways). A SCORED pricing
+ * change: every bill, Medicare rail and anchor that reads a moved line re-prices or re-aims, so the roster's figures and
+ * anchored amounts move. It appends `ENGINE_PRICING_LEDGER` row v17 recording this same version (pricingVersion.test
+ * pins the pair). The stamp is global, so every record re-stales (no real save exists).
  */
-export const SOLVER_CODE_VERSION = 20
+export const SOLVER_CODE_VERSION = 21

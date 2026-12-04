@@ -262,6 +262,8 @@ const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: stri
   ['health.federalPovertyGuidelines', 'src/engine/healthOverlay.ts', 'federalPovertyGuidelinesByCoverageYear'],
   ['health.federalPovertyGuidelines2026', 'src/engine/healthOverlay.ts', 'federalPovertyGuidelinesByCoverageYear'],
   ['health.irmaa', 'src/engine/taxOverlay.ts', 'irmaa'],
+  // Gap 6's U5 step (2): the realized CPI-U windows the statute's line form indexes from, read by its one builder.
+  ['health.cpiUAugustWindows', 'src/engine/healthOverlay.ts', 'cpiUAugustWindows'],
   // The Part B pricing's binding re-homed to healthOverlay's `boundPartBPricingSchedule` (2026-09-27 — the
   // ONE binding the bill site and the step card's crossing price both read); the witness moves with it.
   ['health.partB2026', 'src/engine/healthOverlay.ts', 'partB2026'],

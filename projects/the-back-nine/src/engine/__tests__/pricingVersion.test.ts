@@ -147,7 +147,7 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
     }
   })
 
-  it('PIN (moves with the next solver bump): the solver is at 20 (gap 6’s U12: the marketplace limit by coverage year, a scored reprice, WITH ledger row v16); 19 (gap 6’s U3: the household’s line plan rides the roster as its user baseline — ranking logic only, NO row); 18 (the conversion demotion also reads the best plan that converts nothing — grade logic only, NO row); 17 shipped WITH ledger row v15 (the yearly yield charged, a scored reprice; 16 shipped WITH v14, the taxable basis follows prices; 15 WITH v13, the 3.8% surtax); there is NO ledger row for 12, 13, 14, 18 or 19 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
+  it('PIN (moves with the next solver bump): the solver is at 21 (gap 6’s U5 step (2): the Medicare surcharge lines in the statute’s form, a scored reprice, WITH ledger row v17); 20 (gap 6’s U12: the marketplace limit by coverage year, a scored reprice, WITH ledger row v16); 19 (gap 6’s U3: the household’s line plan rides the roster as its user baseline — ranking logic only, NO row); 18 (the conversion demotion also reads the best plan that converts nothing — grade logic only, NO row); 17 shipped WITH ledger row v15 (the yearly yield charged, a scored reprice; 16 shipped WITH v14, the taxable basis follows prices; 15 WITH v13, the 3.8% surtax); there is NO ledger row for 12, 13, 14, 18 or 19 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
     const newestReprice = [...rows].reverse().find((r) => r.kind === 'reprice')!
     expect(
       {
@@ -191,8 +191,12 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
         '`solverCodeVersion` moved. SOLVER 20 (2026-12-04, gap 6’s U12) is the first kind again: the poverty guidelines ' +
         'and the contribution table read for each year’s own coverage year (and the raw cliff compare) is a SCORED pricing ' +
         'change (every candidate with a 2027-on marketplace year pays a different premium, and the marketplace anchor fills ' +
-        'each year to its own limit), so it bumped 19 → 20 AND appended ledger row v16 recording 20.',
-    ).toEqual({ solverCodeVersion: 20, newestRepriceVersion: 16, newestRepriceRow: 20, survivorLeanRow: 11 })
+        'each year to its own limit), so it bumped 19 → 20 AND appended ledger row v16 recording 20. SOLVER 21 (2026-12-04, ' +
+        'gap 6’s U5 step (2)) is the first kind again: every Medicare surcharge line after bill 2026 built in the statute’s ' +
+        'form (the statutory amount indexed by the realized CPI-U, rounded after) is a SCORED pricing change (every bill, ' +
+        'Medicare rail and anchor that reads a moved line re-prices or re-aims), so it bumped 20 → 21 AND appended ledger ' +
+        'row v17 recording 21.',
+    ).toEqual({ solverCodeVersion: 21, newestRepriceVersion: 17, newestRepriceRow: 21, survivorLeanRow: 11 })
   })
 
   it('the row-level `reach` is ABSENT on every row that shipped before it existed (v1–v11) — the reader takes those rows’ family reads verbatim', () => {
@@ -307,6 +311,29 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
       expect(v15!.what, String(residual)).toMatch(residual)
     }
     expect(v15!.what).not.toMatch(/conservative|worst case|\bfixed\b/i)
+  })
+
+  it('v17 — the Medicare surcharge lines in the statute’s form: a reprice of `medicare` alone, no reach qualifier, shipped 2026-12-04 at solver 21, its residuals named with their directions', () => {
+    const v17 = rows.find((r) => r.version === 17)
+    expect(v17, 'the row exists').toBeDefined()
+    expect({
+      kind: v17!.kind,
+      families: v17!.families,
+      states: v17!.states,
+      reach: v17!.reach,
+      shippedOn: v17!.shippedOn,
+      solverCodeVersion: v17!.solverCodeVersion,
+    }).toEqual({ kind: 'reprice', families: ['medicare'], states: undefined, reach: undefined, shippedOn: '2026-12-04', solverCodeVersion: 21 })
+    for (const residual of [
+      /every table CMS printed for 2020–2027, all 32 lines/,
+      /\$176,000 → \$177,000/,
+      /four-place factor.*truncated to four places.*\(either way, \$1,000\)/,
+      /Trustees’ CPI-W path for CPI-U.*\(either way; `cpiUWindow\.reverify\.tripwire\.test\.ts`/,
+      /stale-PWA residual \(1\)/,
+    ]) {
+      expect(v17!.what, String(residual)).toMatch(residual)
+    }
+    expect(v17!.what).not.toMatch(/conservative|worst case|\bfixed\b/i)
   })
 
   it('FIRST_UNAMBIGUOUS_SAVE_DAY is the day AFTER the newest ship day (a save ON a ship day is the ambiguous day)', () => {

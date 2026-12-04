@@ -1427,7 +1427,7 @@ export const copy = {
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
   // `intakeMap.ts:857` builds `slcsp` into the overlay params, `taxOverlay.ts:328` calls it "the
-  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:261-271) computes
+  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:262-272) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
   // strings (`rothOmissionsNoteAcaPriced` above) — a "not counted" claim about something that is.

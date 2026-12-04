@@ -42,6 +42,7 @@
 import {
   acaApplicablePercentageByCoverageYear,
   acaApplicablePercentageEnhanced,
+  cpiUAugustWindows,
   federalPovertyGuidelinesByCoverageYear,
   irmaa,
   medicareCostTrend,
@@ -719,19 +720,15 @@ export interface ComparedIrmaaSchedule extends IrmaaSchedule {
  * nominal(Y) ÷ index(Y − lookback) — the MAGI year's price level, NEVER the bill year's (built and
  * refuted 2026-09-25: that frame lands every line below its anchor).
  *
- * nominal(Y), per §1395r(i)(5) (read at the primary source 2026-09-26), from the schedule's pinned
- * `billYear` lines: × CPI for the 12 months ending August of Y − 1 over the base's (A) — the base
- * is August of `billYear − 1` for a 'cpi-lagged' tier, August of `topTierFrozenThrough − 1` for the
- * 'frozen-then-cpi' top tier, which holds its pinned figure through `topTierFrozenThrough` (C) —
- * rounded to the nearest $1,000 (B) on the SINGLE line; the joint line keeps the pinned ratio (2× for
- * tiers 1–4, 150 % for the top — (i)(3)(C)(ii)), derived, never re-typed. The growth from a base's
- * August to August of Y − 1 is the ONE path's `cpiGrowth(base, Y − 1)` (the Trustees' CPI-W path
- * standing in for CPI-U — never a second index) — NEVER a quotient of two `cumulativePriceIndex` LEVELS:
- * the tiers-1–4 base (August 2025) sits one year before the index anchor, where the level clamps to 1,
- * and the quotient erased that year from every later line (1c97f55d — one CPI year low from bill 2027;
- * insight 138). A bill year at or before the schedule's own holds its pinned lines (only the aged
- * pre-anchor dev plants bill that early; the Trustees path prices no realized year before its anchor,
- * so nothing is re-derived backward).
+ * nominal(Y) is the statute's own line for bill year Y ({@link irmaaStatuteSingleLine}: each tier's
+ * statutory amount indexed by the realized CPI-U, then rounded — never last year's rounded line
+ * compounded, the form gap 6's U5 step (2) replaced, which sat one $1,000 step off wherever rounding
+ * carried: bill 2027's tier 3 at $176,000 where CMS printed $177,000) on the SINGLE line; the joint line
+ * keeps the pinned ratio (2× for tiers 1–4, 150 % for the top — (i)(3)(C)(ii), which doubles "the dollar
+ * amounts otherwise applicable … for the calendar year", the rounded single line), derived, never
+ * re-typed. A bill year at or before the schedule's own holds its pinned lines, which ARE the statute's
+ * output for that year (test-pinned): only the aged pre-anchor dev plants bill earlier, and their MAGI
+ * years read the clamped price level 1, so the anchor year's lines are their frame's lines.
  *
  * Pure: a function of the schedule, the year and the canonical index; reads no clock, no draw.
  */
@@ -758,19 +755,60 @@ function compareIrmaaSchedule(schedule: IrmaaSchedule, magiCalendarYear: number)
   const billYear = magiCalendarYear + schedule.magiLookbackYears
   const magiLevel = cumulativePriceIndex(magiCalendarYear)
   const tiers = schedule.tiers.map((tier) => {
-    // The growth from the tier's base August (the pinned lines' own, or the top tier's re-index base)
-    // to August of billYear − 1 — a GROWTH read, so `cpiGrowth`, never a quotient of clamped levels.
-    const growthFromBase = (frozenThroughBillYear: number): number =>
-      billYear <= frozenThroughBillYear ? 1 : cpiGrowth(frozenThroughBillYear - 1, billYear - 1)
-    const factor =
-      tier.lineIndexing === 'frozen-then-cpi'
-        ? growthFromBase(schedule.topTierFrozenThrough)
-        : growthFromBase(schedule.billYear)
-    const nominalSingle = Math.round((tier.singleMagiThreshold * factor) / 1_000) * 1_000
+    const nominalSingle = billYear <= schedule.billYear ? tier.singleMagiThreshold : irmaaStatuteSingleLine(tier, schedule, billYear)
     const nominalMfj = nominalSingle * (tier.mfjMagiThreshold / tier.singleMagiThreshold)
     return { ...tier, singleMagiThreshold: nominalSingle / magiLevel, mfjMagiThreshold: nominalMfj / magiLevel }
   })
   return { ...schedule, tiers, comparedAtMagiYear: magiCalendarYear, oneNominalDollarReal: 1 / magiLevel }
+}
+
+/**
+ * The 12-month CPI-U average ending August of `augustYear` (§1395r(i)(5)(A)): the mean of a realized window's
+ * published months ({@link cpiUAugustWindows}; the August-2026 window has eleven, October 2025 never published), and
+ * past the newest realized window that window's average carried forward on the ONE Trustees path (`cpiGrowth` — a
+ * growth read from a base at or after the index anchor's year before, never a quotient of clamped levels and never
+ * a second index; insight 138). Fail-loud before the oldest window: nothing the statute reads sits there.
+ */
+export function cpiUAugustAverage(augustYear: number): number {
+  if (!Number.isInteger(augustYear)) {
+    throw new Error(`[healthOverlay] cpiUAugustAverage: the August year must be an integer calendar year (got ${augustYear})`)
+  }
+  const windows = cpiUAugustWindows.value
+  const newest = windows[windows.length - 1]!
+  const windowAverage = (w: (typeof windows)[number]): number => {
+    const published = w.septemberToAugust.filter((v): v is number => v !== null)
+    return published.reduce((s, v) => s + v, 0) / published.length
+  }
+  if (augustYear > newest.augustYear) return windowAverage(newest) * cpiGrowth(newest.augustYear, augustYear)
+  const w = windows.find((x) => x.augustYear === augustYear)
+  if (w === undefined) {
+    throw new Error(
+      `[healthOverlay] cpiUAugustAverage: no CPI-U window ending August ${augustYear} (the table starts at August ${windows[0]!.augustYear}) — refusing (burned/062)`,
+    )
+  }
+  return windowAverage(w)
+}
+
+/**
+ * The statute's NOMINAL single line of `tier` for bill year `billYear`, 42 U.S.C. 1395r(i)(5) (read at the primary
+ * 2026-12-04): the tier's own statutory amount (`statuteSingleAmount`) increased by the rise of the 12-month CPI-U
+ * average ending August of `billYear − 1` over the average ending August of its base (A) — `lineCpiBaseAugust` (2018)
+ * for a 'cpi-lagged' tier, `topTierFrozenThrough − 1` (2026) for the 'frozen-then-cpi' top tier, which (C) holds at its
+ * statutory amount until then — and rounded to the nearest $1,000 AFTER the increase (B). A bill year whose August
+ * sits at or before its base is the statutory amount itself (2019 for tiers 1–4, where (A) skips 2018 and 2019; through
+ * 2027 for the top). The growth factor is carried to four decimal places, in whole basis points so the rounding after
+ * is exact (half up): the only simple rule that reproduces every table CMS printed for 2020–2027, 32 lines
+ * (`cpiUAugustWindows`' note; witnessed in `healthOverlay.test.ts`). The five-tier table begins with 2019, so an
+ * earlier bill year refuses.
+ */
+export function irmaaStatuteSingleLine(tier: IrmaaTier, schedule: IrmaaSchedule, billYear: number): number {
+  if (!Number.isInteger(billYear) || billYear < 2019) {
+    throw new Error(`[healthOverlay] irmaaStatuteSingleLine: the five-tier table begins with bill year 2019 (got ${billYear})`)
+  }
+  const baseAugust = tier.lineIndexing === 'frozen-then-cpi' ? schedule.topTierFrozenThrough - 1 : schedule.lineCpiBaseAugust
+  if (billYear - 1 <= baseAugust) return tier.statuteSingleAmount
+  const basisPoints = Math.round((10_000 * cpiUAugustAverage(billYear - 1)) / cpiUAugustAverage(baseAugust))
+  return Math.round((tier.statuteSingleAmount * basisPoints) / 10_000_000) * 1_000
 }
 
 /** Fail loud on a schedule that was never put through {@link irmaaScheduleAsCompared} — the runtime

@@ -396,8 +396,10 @@ describe('Details', () => {
     if (v.kind !== 'table') throw new Error(v.kind)
     const line = new Map(v.rows.map((r) => [Number(r.cells.year), r.cells['irmaa-line']]))
     // The figures the column printed before it moved onto `medicareLineValue` (recorded at e3bfdcf7 from the old
-    // composer): two joint years and one single year after the first death.
-    expect([line.get(2026), line.get(2030), line.get(2046)]).toEqual([232_000, 232_747.5605022324, 115_461.2560692572])
+    // composer): two joint years and one single year after the first death. 2046 re-recorded at gap 6's U5 step (2):
+    // its bill (2048) is one of the cells the statute's line form moved, tier 1 single $199,000 → $198,000 nominal, so
+    // the old 115,461.256… × 198/199; 2026 and 2030 are unmoved cells.
+    expect([line.get(2026), line.get(2030), line.get(2046)]).toEqual([232_000, 232_747.5605022324, 114_881.04875232627])
     // Every year, against the composer's old expression (the first tier's threshold at the row's filing, in the income
     // year's compared schedule): the helper's last safe dollar on the first line is that threshold.
     const filingOf = new Map(run.rows.map((r) => [run.meta.startCalendarYear + r.t, r.filing]))

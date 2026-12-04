@@ -7,7 +7,7 @@
  *
  * THE GAP IT GUARDS: the IRMAA schedule's first four MFJ/single thresholds inflation-index every
  * year, but the TOP tier (≥ the highest single / MFJ thresholds) is statutorily FROZEN through
- * `irmaa.topTierFrozenThrough` (= 2027) and then RE-INDEXES for 2028 (health.ts:237; CMS 2026 IRMAA
+ * `irmaa.topTierFrozenThrough` (= 2027) and then RE-INDEXES for 2028 (health.ts:239; CMS 2026 IRMAA
  * fact sheet). The engine MODELS every line past the table's pinned `billYear` on the one price
  * index (`healthOverlay.irmaaScheduleAsCompared`) — so once wall-clock 2028 arrives, a build still
  * carrying the 2026 table prices a MODELED top tier where CMS has published the real one

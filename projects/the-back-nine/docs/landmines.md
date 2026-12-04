@@ -718,7 +718,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 
 - **(b9-3, 11-28) `doc:reanchor` misses a bare `:N` more than 60 characters past its file name, and `check-citation-pairs.mjs`
   never sees an en-dash range end.** At `b66b3f4a` the pair-check listed 27 UNMOVED continuations (taxOverlay 25, simulate
-  2) after one apply, and `:2917–2926` in `docs/backlog.md` came out half-moved (`:2970–2956`) with no line naming it. Move
+  2) after one apply, and `:2917–2926` in `docs/backlog.md` came out half-moved (`:2972–2958`) with no line naming it. Move
   each UNMOVED token through `git diff -U0 HEAD -- <code file>`'s line map (a line inside a changed hunk maps to nothing:
   judge it by content), then `git grep -n -E '<file>[^|]{0,200}:[0-9]+–[0-9]+'` and check each en-dash end by hand.
   (b9-7, 11-29: 32 more across the surtax build's U4 and U5, a fourth session paying for it. The fix is the tool's rule,
@@ -824,7 +824,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   and put every recorded number back to HEAD.
 
 - **(b9-11, 10-27) `pnpm doc:reanchor` runs ONCE, LAST — and docs edited after it ran need hand moves.** A re-run against HEAD
-  double-shifts every token it already moved (its dry run proposed `solverCodeVersion.ts:154 → :246` for a citation
+  double-shifts every token it already moved (its dry run proposed `solverCodeVersion.ts:154 → :255` for a citation
   already at the right line). Move the later ones by hand from content, then run `content-check.mjs` (the re-anchor
   tools folder) — every DIFF it prints must be a construct this change edited on purpose. It also rewrote a HISTORICAL
   example inside a landmine below (the "two new register entries shifted `docs/backlog.md:2078`…" line) as if it were

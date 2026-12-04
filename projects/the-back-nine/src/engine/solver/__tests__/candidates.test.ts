@@ -10,7 +10,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { DRAWDOWN_POLICIES } from '@shared/model'
-import { age65AdditionMFJ, irmaa, medicareCostTrend, ordinaryBracketsMFJ, seniorBonus, standardDeductionMFJ } from '@engine/constants'
+import { age65AdditionMFJ, cpiUAugustWindows, irmaa, medicareCostTrend, ordinaryBracketsMFJ, seniorBonus, standardDeductionMFJ } from '@engine/constants'
 import { acaMagiAtFill, irmaaMagiAtFill, taxableIncomeAtFill, type CommittedYearIncome } from '@engine/magiLandscape'
 import {
   anchoredConversionAmounts,
@@ -208,17 +208,26 @@ describe('the IRMAA window — one flat amount repeats across years whose lines 
   const irmaaPoints = (anchor: ConversionAnchorContext) =>
     anchoredConversionAmounts(anchor).flatMap((a) => (a.rail.kind === 'irmaa-step' ? [{ amountReal: a.amountReal, rail: a.rail }] : []))
   /** Hand-composed MFJ lines from the statute + the READ Trustees rate (DND 012 — never the enumerator's
-   *  output): tiers 1–4 index by CPI from August 2025, the top ("at least $500,000", 150 % joint,
-   *  §1395r(i)(3)(C)) from August 2026 after its freeze through bill 2027 (§1395r(i)(5)(C)); each rounded
-   *  to $1,000 on the SINGLE line; a MAGI year y bills in y + 2, so its line carries CPI to August of
-   *  y + 1; in real dollars it sits over the MAGI year's level (1 + r)^(y − 2026); an INCLUSIVE line's
-   *  last safe MAGI is one NOMINAL dollar under it. The premise: every rate read here is the near-term
-   *  average (asserted in the first arm). */
+   *  output), in the statute's form (gap 6's U5 step (2), §1395r(i)(5)): tiers 1–4 are their statutory amounts
+   *  indexed from the 12-month CPI-U average ending August 2018, the top ("at least $500,000", 150 % joint,
+   *  §1395r(i)(3)(C)) from August 2026 after its freeze through bill 2027 (§1395r(i)(5)(C)); the factor carried to
+   *  four places, each rounded to $1,000 on the SINGLE line AFTER the increase; a MAGI year y bills in y + 2, so its
+   *  line carries CPI to August of y + 1 — realized through August 2026 (each window's published months, summed
+   *  here), then one Trustees year per August past it; a bill year at or before 2026 is the pinned line; in real
+   *  dollars it sits over the MAGI year's level (1 + r)^(y − 2026); an INCLUSIVE line's last safe MAGI is one
+   *  NOMINAL dollar under it. The premise: every rate read here is the near-term average (asserted in the first arm). */
   const r = medicareCostTrend.value.cpiNearTermAvg
+  const windowMean = (augustYear: number): number => {
+    const months = cpiUAugustWindows.value.find((w) => w.augustYear === augustYear)!.septemberToAugust.filter((v): v is number => v !== null)
+    return months.reduce((sum, v) => sum + v, 0) / months.length
+  }
+  const realizedSince2018 = windowMean(2026) / windowMean(2018)
   const lineOf = (tierIdx: number, y: number): { line: number; lastSafe: number } => {
     const t = irmaa.value.tiers[tierIdx]!
-    const base = t.lineIndexing === 'frozen-then-cpi' ? 2026 : 2025
-    const nominalSingle = Math.round((t.singleMagiThreshold * (1 + r) ** (y + 1 - base)) / 1_000) * 1_000
+    const projected = (1 + r) ** (y + 1 - 2026) // Augusts past the newest realized window
+    const factor = t.lineIndexing === 'frozen-then-cpi' ? (y + 2 <= 2027 ? 1 : projected) : realizedSince2018 * projected
+    const nominalSingle =
+      y + 2 <= 2026 ? t.singleMagiThreshold : Math.round((t.statuteSingleAmount * (Math.round(factor * 10_000) / 10_000)) / 1_000) * 1_000
     const level = (1 + r) ** (y - 2026)
     const line = ((t.mfjMagiThreshold / t.singleMagiThreshold) * nominalSingle) / level
     return { line, lastSafe: t.lowerBoundInclusive ? line - 1 / level : line }

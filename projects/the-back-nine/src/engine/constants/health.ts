@@ -10,6 +10,7 @@ import {
   type AcaAgeRatingCurve,
   type ConstantEntry,
   type AcaApplicablePercentageTable,
+  type CpiUAugustWindow,
   type FederalPovertyGuidelines,
   type IrmaaSchedule,
   type MedicareCostTrendTable,
@@ -219,14 +220,15 @@ export const irmaa = sourced<IrmaaSchedule>(
     billYear: COVERAGE_YEAR,
     magiLookbackYears: 2,
     tiers: [
-      { singleMagiThreshold: 109_000, mfjMagiThreshold: 218_000, lowerBoundInclusive: false, lineIndexing: 'cpi-lagged', partBSurchargeMonthly: 81.2, partDSurchargeMonthly: 14.5 },
-      { singleMagiThreshold: 137_000, mfjMagiThreshold: 274_000, lowerBoundInclusive: false, lineIndexing: 'cpi-lagged', partBSurchargeMonthly: 202.9, partDSurchargeMonthly: 37.5 },
-      { singleMagiThreshold: 171_000, mfjMagiThreshold: 342_000, lowerBoundInclusive: false, lineIndexing: 'cpi-lagged', partBSurchargeMonthly: 324.6, partDSurchargeMonthly: 60.4 },
-      { singleMagiThreshold: 205_000, mfjMagiThreshold: 410_000, lowerBoundInclusive: false, lineIndexing: 'cpi-lagged', partBSurchargeMonthly: 446.3, partDSurchargeMonthly: 83.3 },
-      { singleMagiThreshold: 500_000, mfjMagiThreshold: 750_000, lowerBoundInclusive: true, lineIndexing: 'frozen-then-cpi', partBSurchargeMonthly: 487.0, partDSurchargeMonthly: 91.0 },
+      { singleMagiThreshold: 109_000, mfjMagiThreshold: 218_000, lowerBoundInclusive: false, lineIndexing: 'cpi-lagged', statuteSingleAmount: 85_000, partBSurchargeMonthly: 81.2, partDSurchargeMonthly: 14.5 },
+      { singleMagiThreshold: 137_000, mfjMagiThreshold: 274_000, lowerBoundInclusive: false, lineIndexing: 'cpi-lagged', statuteSingleAmount: 107_000, partBSurchargeMonthly: 202.9, partDSurchargeMonthly: 37.5 },
+      { singleMagiThreshold: 171_000, mfjMagiThreshold: 342_000, lowerBoundInclusive: false, lineIndexing: 'cpi-lagged', statuteSingleAmount: 133_500, partBSurchargeMonthly: 324.6, partDSurchargeMonthly: 60.4 },
+      { singleMagiThreshold: 205_000, mfjMagiThreshold: 410_000, lowerBoundInclusive: false, lineIndexing: 'cpi-lagged', statuteSingleAmount: 160_000, partBSurchargeMonthly: 446.3, partDSurchargeMonthly: 83.3 },
+      { singleMagiThreshold: 500_000, mfjMagiThreshold: 750_000, lowerBoundInclusive: true, lineIndexing: 'frozen-then-cpi', statuteSingleAmount: 500_000, partBSurchargeMonthly: 487.0, partDSurchargeMonthly: 91.0 },
     ],
     perPerson: true,
     topTierFrozenThrough: 2027,
+    lineCpiBaseAugust: 2018,
     rothConversionIsSsa44LifeChangingEvent: false,
   },
   {
@@ -234,7 +236,39 @@ export const irmaa = sourced<IrmaaSchedule>(
       'CMS "2026 Medicare Parts A & B Premiums and Deductibles" fact sheet + the 2026 Part D IRMAA release (Nov 2025), cross-verified vs The Finance Buff (computing from CMS) + an internal cost-share identity — zero disagreement',
     directionalUntilPinned: false,
     pinTo: 'CMS 2026 IRMAA fact sheet / Federal Register notice; IRMAA-MAGI per SSA / 1040',
-    note: '2026 IRMAA set by 2024 MAGI (2-yr lookback). Per person (a couple both enrolled pays ×2). Tiers 1–4 are lower-bound-EXCLUSIVE ("more than" — $1 over → full tier); the top tier is lower-bound-INCLUSIVE ("at least", §1395r(i)(3)(C)(i)(III) — the line dollar itself owes it). First four thresholds inflation-index annually; the top tier (≥$500k single / ≥$750k MFJ) is frozen through 2027, re-indexes 2028. A voluntary Roth conversion is NOT an SSA-44 life-changing event. MFS uses single thresholds then one step at $391k (OUT — couple model only).',
+    note: '2026 IRMAA set by 2024 MAGI (2-yr lookback). Per person (a couple both enrolled pays ×2). Tiers 1–4 are lower-bound-EXCLUSIVE ("more than" — $1 over → full tier); the top tier is lower-bound-INCLUSIVE ("at least", §1395r(i)(3)(C)(i)(III) — the line dollar itself owes it). First four thresholds inflation-index annually; the top tier (≥$500k single / ≥$750k MFJ) is frozen through 2027, re-indexes 2028. A voluntary Roth conversion is NOT an SSA-44 life-changing event. MFS uses single thresholds then one step at $391k (OUT — couple model only). `statuteSingleAmount` and `lineCpiBaseAugust` are the statute\'s own figures (42 U.S.C. 1395r(i)(2)(A), (i)(3)(C)(i)(III), (i)(5)(A) and (C), law.cornell.edu, read 2026-12-04): $85,000 / $107,000 / $133,500 / $160,000 / $500,000 single, the tiers-1–4 base the 12-month average ending August 2018; every later line is one of them indexed then rounded (`healthOverlay.irmaaStatuteSingleLine`), the pinned 2026 lines its 2026 output (test-pinned).',
+  },
+)
+
+/**
+ * The realized CPI-U (BLS series CUUR0000SA0: all items, U.S. city average, not seasonally adjusted) for every 12-month
+ * window ending August that the Medicare surcharge lines read (42 U.S.C. 1395r(i)(5)(A): "the average of the Consumer Price
+ * Index for all urban consumers (United States city average) for the 12-month period ending with August"). August 2018 is
+ * the tiers-1–4 base, August 2026 the newest realized window (the top tier's 2028 base and the start of every projected
+ * line); 2019–2025 are kept so every table CMS printed for 2020–2027 is witnessed to the dollar (`healthOverlay.test.ts`).
+ * A window past the newest is projected on the Trustees' path (`healthOverlay.cpiUAugustAverage`, `cpiGrowth`), never a
+ * second index (insight 138). Generated from the BLS response (never hand-typed, insight 009): October 2025 is `null`,
+ * because BLS never published it, so the August-2026 window averages its eleven published months.
+ */
+export const cpiUAugustWindows = sourced<readonly CpiUAugustWindow[]>(
+  [
+    { augustYear: 2018, septemberToAugust: [246.819, 246.663, 246.669, 246.524, 247.867, 248.991, 249.554, 250.546, 251.588, 251.989, 252.006, 252.146] },
+    { augustYear: 2019, septemberToAugust: [252.439, 252.885, 252.038, 251.233, 251.712, 252.776, 254.202, 255.548, 256.092, 256.143, 256.571, 256.558] },
+    { augustYear: 2020, septemberToAugust: [256.759, 257.346, 257.208, 256.974, 257.971, 258.678, 258.115, 256.389, 256.394, 257.797, 259.101, 259.918] },
+    { augustYear: 2021, septemberToAugust: [260.28, 260.388, 260.229, 260.474, 261.582, 263.014, 264.877, 267.054, 269.195, 271.696, 273.003, 273.567] },
+    { augustYear: 2022, septemberToAugust: [274.31, 276.589, 277.948, 278.802, 281.148, 283.716, 287.504, 289.109, 292.296, 296.311, 296.276, 296.171] },
+    { augustYear: 2023, septemberToAugust: [296.808, 298.012, 297.711, 296.797, 299.17, 300.84, 301.836, 303.363, 304.127, 305.109, 305.691, 307.026] },
+    { augustYear: 2024, septemberToAugust: [307.789, 307.671, 307.051, 306.746, 308.417, 310.326, 312.332, 313.548, 314.069, 314.175, 314.54, 314.796] },
+    { augustYear: 2025, septemberToAugust: [315.301, 315.664, 315.493, 315.605, 317.671, 319.082, 319.799, 320.795, 321.465, 322.561, 323.048, 323.976] },
+    { augustYear: 2026, septemberToAugust: [324.8, null, 324.122, 324.054, 325.252, 326.785, 330.213, 333.02, 335.123, 333.952, 333.918, 334.98] },
+  ],
+  {
+    citation:
+      'BLS Public Data API v2, series CUUR0000SA0, 2017–2026 (fetched 2026-12-04, response sha256 50a9fc32bb96102e…); October 2025 footnoted "Data unavailable due to the 2025 lapse in appropriations"',
+    directionalUntilPinned: false,
+    pinTo: 'BLS CPI-U CUUR0000SA0 monthly indexes; CMS\'s printed IRMAA tables 2020–2027 as the cross-check',
+    note:
+      'CMS\'s computation reproduced (read 2026-12-04, every table on cms.gov 2020–2027, four tiers each, 32 lines): the eleven-month mean for August 2026, with the growth factor carried to four decimal places (1.3224 for 2027), reproduces all 32. Every way of filling October from its neighbours (September, November, their mean or their geometric mean) prints $176,000 / $211,000 for 2027\'s tiers 3 and 4 where CMS printed $177,000 / $212,000; the eleven-month factor at full precision (1.3224328) prints $142,000 for tier 2 where CMS printed $141,000. CMS does not publish its rounding; a factor truncated to four places fits too. Load each new August window when BLS publishes it (mid-September): `cpiUWindow.reverify.tripwire.test.ts`.',
   },
 )
 
@@ -516,6 +550,7 @@ export const healthConstants = {
   federalPovertyGuidelines2026,
   acaPtc,
   irmaa,
+  cpiUAugustWindows,
   partB2026,
   medicareCostTrend,
   partA2026,

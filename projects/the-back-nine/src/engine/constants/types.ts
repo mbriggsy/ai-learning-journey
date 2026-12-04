@@ -357,11 +357,17 @@ export interface IrmaaTier {
    *  never inferred from a tier's index. */
   readonly lowerBoundInclusive: boolean
   /** How the line moves with prices after the schedule's bill year (§1395r(i)(5)): 'cpi-lagged' —
-   *  × CPI-U for the 12 months ending August of the year BEFORE the bill year (subparagraph (A);
-   *  tiers 1–4); 'frozen-then-cpi' — held nominal through `topTierFrozenThrough`, then the same
-   *  lagged CPI over its August-of-(frozenThrough − 1) base (subparagraph (C); the top tier). Both
-   *  round to the nearest $1,000 (B). Read ONLY by `healthOverlay.irmaaScheduleAsCompared`. */
+   *  {@link statuteSingleAmount} × the 12-month CPI-U average ending August of the year BEFORE the bill
+   *  year over the average ending August of the schedule's `lineCpiBaseAugust` (subparagraph (A);
+   *  tiers 1–4); 'frozen-then-cpi' — held nominal through `topTierFrozenThrough`, then the same read
+   *  over its August-of-(frozenThrough − 1) base (subparagraph (C); the top tier). Both round to the
+   *  nearest $1,000 AFTER the increase (B), so a line is never last year's rounded line compounded.
+   *  Read ONLY by `healthOverlay.irmaaStatuteSingleLine`. */
   readonly lineIndexing: 'cpi-lagged' | 'frozen-then-cpi'
+  /** The SINGLE dollar amount the statute itself names for this tier's line, the amount (5) indexes:
+   *  (2)'s $85,000 threshold and (3)(C)(i)(III)'s $107,000 / $133,500 / $160,000 / $500,000 (the table
+   *  for years from 2019). Never a published year's rounded line. */
+  readonly statuteSingleAmount: number
   /** Monthly Part B IRMAA surcharge (on top of the standard premium), per person. */
   readonly partBSurchargeMonthly: number
   /** Monthly Part D IRMAA surcharge, per person. */
@@ -383,10 +389,23 @@ export interface IrmaaSchedule {
   readonly tiers: readonly IrmaaTier[]
   /** Surcharge is charged per enrolled person (a couple both enrolled pays it twice). */
   readonly perPerson: boolean
-  /** The top tier's threshold is inflation-frozen through this year (then re-indexes). */
+  /** The top tier's threshold is inflation-frozen through this year (then re-indexes from the
+   *  12-month CPI-U average ending August of this year − 1, §1395r(i)(5)(C)(ii)). */
   readonly topTierFrozenThrough: number
+  /** The August whose 12-month CPI-U average the tiers-1–4 lines are indexed from (§1395r(i)(5)(A):
+   *  August 2018 "in the case of a calendar year beginning with 2020"). */
+  readonly lineCpiBaseAugust: number
   /** A voluntary Roth conversion is NOT an SSA-44 life-changing event (cannot appeal it away). */
   readonly rothConversionIsSsa44LifeChangingEvent: boolean
+}
+
+/** One realized 12-month window of the CPI-U (all items, U.S. city average, not seasonally adjusted, 1982–84 = 100;
+ *  BLS series CUUR0000SA0) ending with August of `augustYear`: the twelve published monthly indexes, September of
+ *  `augustYear − 1` through August, `null` where BLS never published the month (October 2025, the 2025 lapse in
+ *  appropriations). The window's average is the mean of the published months (`healthOverlay.cpiUAugustAverage`). */
+export interface CpiUAugustWindow {
+  readonly augustYear: number
+  readonly septemberToAugust: readonly (number | null)[]
 }
 
 // ---- Medicare cost-trend value shapes (the trend sourcing unit) ---------------

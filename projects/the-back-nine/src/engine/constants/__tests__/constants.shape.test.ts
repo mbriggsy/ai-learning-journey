@@ -381,6 +381,25 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     if (top) expect(top.mfjMagiThreshold, 'frozen top tier breaks 2×').toBeLessThan(2 * top.singleMagiThreshold)
   })
 
+  it('the statute’s own amounts and base August (42 U.S.C. 1395r(i)(2)(A), (3)(C)(i)(III), (5)(A); gap 6’s U5 step (2)): $85,000 / $107,000 / $133,500 / $160,000 / $500,000, indexed from August 2018; the realized CPI-U windows run August 2018 to August 2026, twelve months each, October 2025 the one month BLS never published', () => {
+    const t = healthConstants.irmaa.value
+    expect(t.tiers.map((x) => x.statuteSingleAmount)).toEqual([85_000, 107_000, 133_500, 160_000, 500_000])
+    expect(t.tiers.map((x) => x.lineIndexing)).toEqual(['cpi-lagged', 'cpi-lagged', 'cpi-lagged', 'cpi-lagged', 'frozen-then-cpi'])
+    expect(t.lineCpiBaseAugust).toBe(2018)
+    const w = healthConstants.cpiUAugustWindows
+    expect(w.directionalUntilPinned).toBe(false)
+    expect(w.value.map((x) => x.augustYear)).toEqual([2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026])
+    for (const x of w.value) {
+      expect(x.septemberToAugust, `August ${x.augustYear}`).toHaveLength(12)
+      for (const v of x.septemberToAugust) if (v !== null) expect(v > 200 && v < 400, `August ${x.augustYear}: ${v}`).toBe(true)
+    }
+    const missing = w.value.flatMap((x) => x.septemberToAugust.flatMap((v, i) => (v === null ? [`${x.augustYear}:${i}`] : [])))
+    expect(missing, 'only October 2025 (the August-2026 window, index 1)').toEqual(['2026:1'])
+    // Spot pins at the window edges (BLS CUUR0000SA0): September 2017 and August 2018 open and close the base window,
+    // August 2026 closes the newest — a transposed or shifted window reds here before it can move a line.
+    expect([w.value[0]!.septemberToAugust[0], w.value[0]!.septemberToAugust[11], w.value[8]!.septemberToAugust[11]]).toEqual([246.819, 252.146, 334.98])
+  })
+
   it('the senior-bonus phase-out is PER PERSON — the fully-gone ceilings are start + $6,000 ÷ 6 %, one per filing status, never a both-65 $350k (Schedule 1-A lines 32–37)', () => {
     const sb = taxConstants.seniorBonus.value
     expect(sb.fullyGoneAbove.mfj).toBe(250_000)

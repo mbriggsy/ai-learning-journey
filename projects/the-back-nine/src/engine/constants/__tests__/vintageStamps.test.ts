@@ -280,7 +280,10 @@ describe('healthcareVintageStamp — the healthcare clock producer (the trend un
       },
       // Pinned 2026-09-27 (the baseline, at ENGINE_PRICING_VERSION 10). Re-pinned 2026-12-04 (gap 6's U12): the 2026
       // poverty guidelines and Rev. Proc. 2026-26's table joined the table, and `fplGuidelineYear` moved 2025 → 2026.
-      contentDigest: 2_811_425_160,
+      // Re-pinned 2026-12-04 (gap 6's U5 step (2)): the IRMAA tiers gained `statuteSingleAmount`, the schedule
+      // `lineCpiBaseAugust`, and the realized CPI-U windows joined the table — fields the engine's new line method reads,
+      // so ENGINE_PRICING_LEDGER row v17 (`medicare`) carries it; no published figure moved, so no stamp field does.
+      contentDigest: 460_809_472,
     })
   })
 })

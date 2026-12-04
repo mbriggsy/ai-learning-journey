@@ -37,6 +37,8 @@ re-derived by COUNTING the statute's CPI years between the two August bases, not
 
 **Fix landed 2026-09-27 (b9-11):** the base's one home was ruled onto an UNCLAMPED growth helper, `priceIndex.cpiGrowth(from, to)` — one rate function shared with the level index, fail-loud on a base before `anchor − 1` or a backward read — over a sourced CPI step, because the base-to-anchor gap recurs at every annual roll and a realized August is not yet published at a January roll. Every witness was re-derived by counting Augusts; the "equivalent" freeze mutant now reds LOUD for bill years ≤ 2026 (the helper refuses the backward read) and stays equivalent only at bill 2027, where the statute's freeze and its August-2026 re-index base genuinely coincide. `SOLVER_CODE_VERSION` 7.
 
+> **Out of date (corrected 2026-12-04):** since `6d0de62b` (gap 6's U5 step (2), 2026-12-04) no line grows from last year's rounded line: each tier's line is its statutory amount indexed by the realized 12-month CPI-U averages from its own statute base August, rounded after, and `cpiGrowth` carries only the projection past the newest realized window. The current form lives in `src/engine/healthOverlay.ts`, `irmaaStatuteSingleLine` and `cpiUAugustAverage`. The lesson stands: that projection is still a growth read, never a quotient of clamped levels.
+
 ## Key Insight
 
 **A clamp belongs to LEVEL reads. Any ratio of two index reads must ask, for EACH end, whether it sits in the clamped
@@ -58,3 +60,5 @@ the branch lives") was the defect's fingerprint.
   source are `compareIrmaaSchedule`'s two line-growth factors (the 'cpi-lagged' one IS this insight's defect); the
   Part B / Part D trend scales never read `cumulativePriceIndex` — `buildPartBPricingSchedule` runs its own deflator
   over a base AT the anchor, so no clamped year sits under their ratio.
+
+  > **Out of date (corrected 2026-12-04):** `compareIrmaaSchedule` carries no growth factor since `6d0de62b`; it only deflates the statute's nominal line by the MAGI year's level. The one CPI ratio in the line now lives in `src/engine/healthOverlay.ts`, `irmaaStatuteSingleLine` (two `cpiUAugustAverage` reads).

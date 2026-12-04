@@ -84,6 +84,8 @@ figures other pins quote (the IRA moves the verdict; spending would move the hea
   carry the growth from their base August (August of the pinned schedule's bill year − 1, `schedule.billYear − 1`)
   through the unclamped `priceIndex.cpiGrowth`, so they no longer run a CPI year low — insight 138; register CLOSED.)*
 
+  > **Out of date (corrected 2026-12-04):** since `6d0de62b` (gap 6's U5 step (2)) the tiers no longer grow from the pinned schedule's bill year: each line is the statutory amount indexed from its statute base August by the realized CPI-U, rounded after. The current form lives in `src/engine/healthOverlay.ts`, `irmaaStatuteSingleLine`; insight 138's note has the rest. The MAGI-year frame this refinement states still holds (`compareIrmaaSchedule`).
+
 ## Extended (2026-11-23): a mutant's prediction on one term of a `min` must read, per witness, which term binds there
 
 The binding-arm question decides kill sets too. In the typed-below rebuild's U3 (b9-10), mutant M6 moved this

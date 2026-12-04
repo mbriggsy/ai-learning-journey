@@ -63,6 +63,7 @@ working tree untouched; `fsck` proves nothing else was hit.
 
 ## Windows and the shell
 
+- **(b9-14, 12-04) The other way round too: Git Bash hid a CRLF file's carriage returns.** `sed -n`, `cat -A` and `grep -c $'\r'` all read `src/engine/__tests__/magiLandscape.test.ts` as LF, and a Python edit anchored on LF matched nothing. Read a file's endings with Python only, and have an edit script detect them (`nl = CR+LF if CR+LF in s else LF`, then `.replace(LF, nl)` on every pattern). And a backslash escape typed into a Python string through the Bash tool can land decoded: a `\b` meant for a regex reached `src/engine/__tests__/pricingVersion.test.ts` as a backspace (lint's `no-control-regex` caught it), and `\n` or `\u2019` landed as the character. Build such strings with `chr()`.
 - **(b9-2, 11-28) Git Bash's `grep -c` for a trailing carriage return counts every line of an LF file as CRLF.** It
   reported 1036 of 1036 on `src/store/staleness.ts`, which holds no carriage return. Count line endings by bytes (Python,
   reading the file in binary and counting the CR LF pair) before trusting a mixed-ending verdict;

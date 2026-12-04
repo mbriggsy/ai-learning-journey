@@ -34,7 +34,7 @@ import {
   type CommittedYearIncome,
   type LineFrame,
 } from '../magiLandscape'
-import { fplForHousehold, irmaaScheduleAsCompared, irmaaTierSurchargeMonthly, IRMAA_ANCHOR_SCALES } from '../healthOverlay'
+import { acaTableForCoverageYear, fplForHousehold, irmaaScheduleAsCompared, irmaaTierSurchargeMonthly, IRMAA_ANCHOR_SCALES } from '../healthOverlay'
 import { acaApplicablePercentage, acaApplicablePercentageEnhanced, irmaa, medicareCostTrend } from '@engine/constants'
 import { overlayYearContext, type Household, type HouseholdYear } from '@engine/taxOverlay'
 import { bracketsFor } from '@engine/taxCore'
@@ -124,8 +124,8 @@ describe('acaCliffFillHeadroom (closed form — the linear full-SS metric)', () 
   })
 
   it('cliffMagiFor derives the cliff from the ACTIVE table (84,600 reverted; null enhanced — no cliff exists)', () => {
-    expect(cliffMagiFor(acaApplicablePercentage.value, fplForHousehold(2))).toBe(CLIFF_2)
-    expect(cliffMagiFor(acaApplicablePercentageEnhanced.value, fplForHousehold(2))).toBeNull()
+    expect(cliffMagiFor(acaApplicablePercentage.value, fplForHousehold(2, 2026))).toBe(CLIFF_2)
+    expect(cliffMagiFor(acaApplicablePercentageEnhanced.value, fplForHousehold(2, 2026))).toBeNull()
   })
 })
 
@@ -415,6 +415,7 @@ describe('the readout geometry', () => {
 describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the room to a chosen line', () => {
   const STD_MFJ = 32_200 // Rev. Proc. 2025-32 §4.14(1)
   const frameOf = (over: Partial<LineFrame> = {}): LineFrame => ({
+    calendarYear: 2026,
     filing: MFJ,
     irmaaSchedule: irmaaScheduleAsCompared(irmaa.value, 2030),
     acaTable: acaApplicablePercentage.value,
@@ -484,13 +485,24 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
     expect(medicareLineValue('medicare-1', s2030, SINGLE)).toBe(irmaaTierStepLine(s2030, 0, SINGLE).lastSafeMagi)
   })
 
-  it('the marketplace helper: 400% of the poverty line for two living ($84,600) and for one ($62,600); none under rules with no limit or with healthcare off', () => {
+  it('the marketplace helper: 400% of the poverty line for two living ($84,600) and for one ($62,600) in coverage 2026; none under rules with no limit or with healthcare off', () => {
     // HHS 2025: $15,650 for one, $5,500 per added person; × 4.0 (§36B(c)(1)(A)).
-    expect(marketplaceLimitLineValue(acaApplicablePercentage.value, 2)).toBe(CLIFF_2)
-    expect(marketplaceLimitLineValue(acaApplicablePercentage.value, 1)).toBe(62_600)
-    expect(marketplaceLimitLineValue(acaApplicablePercentageEnhanced.value, 2)).toBeNull()
+    expect(marketplaceLimitLineValue(acaApplicablePercentage.value, 2, 2026)).toBe(CLIFF_2)
+    expect(marketplaceLimitLineValue(acaApplicablePercentage.value, 1, 2026)).toBe(62_600)
+    expect(marketplaceLimitLineValue(acaApplicablePercentageEnhanced.value, 2, 2026)).toBeNull()
     expect(lineValueFor('marketplace-limit', frameOf({ acaTable: undefined }))).toBeNull()
     expect(lineValueFor('marketplace-limit', frameOf({ livingCount: 1 }))).toBe(62_600)
+  })
+
+  it('the marketplace helper reads the frame’s own coverage year (gap 6’s U12): 2027 and later read the 2026 guidelines in 2026 dollars', () => {
+    // HHS 2026: $15,960 for one, $5,680 per added person; × 4.0 = $86,560 for two, $63,840 for one, nominal 2027 dollars,
+    // ÷ 2027's price level (one year of the Trustees' 3.2%). A year past the newest row holds it in real dollars.
+    const level2027 = 1 + 0.032
+    for (const calendarYear of [2027, 2033]) {
+      const frame = frameOf({ calendarYear, acaTable: acaTableForCoverageYear(false, calendarYear) })
+      expect(lineValueFor('marketplace-limit', frame), `${calendarYear}`).toBeCloseTo(86_560 / level2027, 6)
+      expect(lineValueFor('marketplace-limit', { ...frame, livingCount: 1 }), `${calendarYear}`).toBeCloseTo(63_840 / level2027, 6)
+    }
   })
 
   it('lineAim at cushion 0 is each line’s last safe dollar (lineValueFor), for every line in the closed vocabulary', () => {

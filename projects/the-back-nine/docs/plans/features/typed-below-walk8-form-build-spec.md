@@ -33,7 +33,7 @@ round's other walk-8 items (U3, U4). No engine output moves; `src/engine` and `i
   stopgap, `copy.ts:489-496`).
 - **KD3. The gloss, once per composed line.** The first rider on each line carries, before its period,
   ` (the extra premium Medicare charges once you’re on it, when your income two years before was high)`. "two" is
-  spelled from `magiLookbackYears` (`src/engine/constants/health.ts:151`), never typed.
+  spelled from `magiLookbackYears` (`src/engine/constants/health.ts:220`), never typed.
 - **KD4. Every run is three sentences, one `<p>` each:** the spending side, then the typed side, then the close
   "At your spending, that’s [at most] $D[ a year] less in your savings[R]". The close is framed from the spending side:
   a typed-side "gain" close ("your savings get … more under your answer", "takes less") was heard as good news (red

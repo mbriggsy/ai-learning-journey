@@ -97,8 +97,6 @@ import {
   type InheritedYear,
 } from '@engine/inheritedRmd'
 import {
-  acaApplicablePercentage,
-  acaApplicablePercentageEnhanced,
   irmaa,
   isPricedState,
   STATE_TAX_PROFILES,
@@ -129,7 +127,7 @@ import {
   type CommittedYearIncome,
   type LineFrame,
 } from '@engine/magiLandscape'
-import { solveAcaFundedGross, fplForHousehold, medicareAnnualCharge, acaMagi, irmaaMagi, irmaaScheduleAsCompared, boundPartBPricingSchedule, hsaQualifiedSpend, type GrossUpSolution, type MagiComponents, type PartBYearPricing } from '@engine/healthOverlay'
+import { solveAcaFundedGross, fplForHousehold, acaTableForCoverageYear, medicareAnnualCharge, acaMagi, irmaaMagi, irmaaScheduleAsCompared, boundPartBPricingSchedule, hsaQualifiedSpend, type GrossUpSolution, type MagiComponents, type PartBYearPricing } from '@engine/healthOverlay'
 import { payrollTaxForYear, type PayrollTaxYear } from '@engine/payrollTax'
 import { workingYearBottomLine, workingYearCredit } from '@engine/moneyGrain'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
@@ -2725,14 +2723,12 @@ export function runTaxAwareDecumulation(
     }
   }
 
-  // The ACA applicable-% table is year-invariant; select it ONCE per run. `enhanced` = the ARPA/IRA
-  // no-cliff regime (flat 8.5% open top band), absent/false = the statutory 400%-FPL cliff regime.
-  // `undefined` when healthcare is off — which doubles as the per-year "price ACA this year?" gate
-  // (and narrows the table type at the solver call site).
-  const acaTable: AcaApplicablePercentageTable | undefined = healthcareEnabled
-    ? enhancedSubsidies
-      ? acaApplicablePercentageEnhanced.value
-      : acaApplicablePercentage.value
+  // The ACA applicable-% table by COVERAGE year (gap 6's U12): the regime is run-invariant, the table is not — the
+  // statutory 400%-FPL cliff regime's table is re-issued each year (keyed by coverage year; a priced year reads its own
+  // calendar year's), the ARPA/IRA no-cliff regime's (`enhanced`, flat 8.5% open top band) is fixed. `undefined` when
+  // healthcare is off — which doubles as the per-year "price ACA this year?" gate.
+  const acaTableFor: ((coverageYear: number) => AcaApplicablePercentageTable) | undefined = healthcareEnabled
+    ? (coverageYear) => acaTableForCoverageYear(enhancedSubsidies, coverageYear)
     : undefined
   let totalNetPremiumReal = 0
 
@@ -2741,7 +2737,7 @@ export function runTaxAwareDecumulation(
   // from the constant (never a hard-coded 2). `irmaaMagiHistory[t]` records this engine's IRMAA-MAGI at
   // every healthcare-on year's converged gross — EVEN pre-65 years, whose MAGI feeds a later Medicare
   // year's surcharge (the lagged feed-forward); for t < lookback the lagged year predates the sim, so
-  // the surcharge reads `irmaaMagiSeed` instead. acaTable !== undefined IS the healthcare gate, so when
+  // the surcharge reads `irmaaMagiSeed` instead. acaTableFor !== undefined IS the healthcare gate, so when
   // healthcare is off none of this runs and reduce-to-spine is untouched.
   //
   // THE PART-B TREND (the trend sourcing unit — PART_B_PRICING_MODE 'trended'): the base premium is
@@ -3223,12 +3219,12 @@ export function runTaxAwareDecumulation(
       // funds — keyed off IRMAA-MAGI[t−lookback] (already known), so it is NEVER a fixed point and NEVER
       // a search variable (the step discontinuity, insight 013, cannot reach a root-finder here). Priced
       // when ≥1 member is Medicare-ENROLLED (per-person onset-aware, C3 §3b; the absent-signal default is
-      // biological 65 — the post-65 mirror of the ACA pre-65 gate) AND healthcare is on (the `acaTable`
+      // biological 65 — the post-65 mirror of the ACA pre-65 gate) AND healthcare is on (the `acaTableFor`
       // gate). A member working past 65 (onset > their 65th sim-year) accrues ZERO Medicare cost during
       // the working years — base Part B included, the pricing count gates both — while `count65` stays
       // biological for the deduction stack + the ACA pre65 denominator. The bill, its surcharge slice and
       // the extras vector are {@link medicareChargeForYear}'s (the money picture reads the same function).
-      if (acaTable !== undefined) {
+      if (acaTableFor !== undefined) {
         const charge = medicareChargeForYear({
           household: config.household,
           householdYears,
@@ -3285,7 +3281,7 @@ export function runTaxAwareDecumulation(
       // IRMAA's job above), never a phantom subsidy. pre65 = livingCount − living-65+.
       const pre65 = regime.livingCount - regime.count65
       const enrolledThisYear = enrolledPremium[t]
-      // The per-year ACA price/skip gate (`acaTable !== undefined` IS the healthcareEnabled gate; the
+      // The per-year ACA price/skip gate (`acaTableFor !== undefined` IS the healthcareEnabled gate; the
       // up-front backstop already rejected any PRESENT non-finite/negative enrolled/slcsp). A priced year
       // funds fundingNet (spending + Medicare) PLUS the net ACA premium; a non-priced year just grosses
       // up fundingNet for tax. BOTH record this year's IRMAA-MAGI (the lagged feed-forward source for
@@ -3293,7 +3289,7 @@ export function runTaxAwareDecumulation(
       // Decided ONCE here, before the floor is prepared, so a malformed priced year fails on its own
       // guards below before any floor arithmetic can throw first (the A5 review's throw-order finding).
       const acaPricedThisYear =
-        acaTable !== undefined &&
+        acaTableFor !== undefined &&
         enrolledThisYear !== undefined &&
         Number.isFinite(enrolledThisYear) &&
         enrolledThisYear > 0 &&
@@ -3412,7 +3408,8 @@ export function runTaxAwareDecumulation(
         regime,
         household: config.household,
         fundingNet,
-        aca: acaPricedThisYear ? { enrolled: enrolledThisYear, table: acaTable } : undefined,
+        // The priced year's own coverage-year table (gap 6's U12), read only when the year is priced.
+        aca: acaPricedThisYear ? { enrolled: enrolledThisYear, table: acaTableFor(regime.calendarYear) } : undefined,
         workingYear,
       }
     }
@@ -3482,18 +3479,18 @@ export function runTaxAwareDecumulation(
         // The tax-bracket rail — always active under bracket-fill.
         let ceiling = bracketEdgeFillHeadroom(committed)
         // The ACA-cliff rail — active iff THIS year prices ACA under a cliff regime (the exact
-        // pricing predicate below: table present + cliff exists + a positive enrolled premium +
-        // a living pre-65 member). Enhanced regime (cliffFplFraction null) has no cliff rail.
+        // pricing predicate below: healthcare on + a positive enrolled premium + a living pre-65 member, and
+        // the year's table has a cliff). Enhanced regime (cliffFplFraction null) has no cliff rail. The cliff is
+        // the year's own coverage-year limit (gap 6's U12).
         const enrolledForRail = enrolledPremium[t]
         if (
-          acaTable !== undefined &&
-          acaTable.cliffFplFraction !== null &&
+          acaTableFor !== undefined &&
           enrolledForRail !== undefined &&
           Number.isFinite(enrolledForRail) &&
           enrolledForRail > 0 &&
           regime.livingCount - regime.count65 > 0
         ) {
-          const cliff = cliffMagiFor(acaTable, fplForHousehold(regime.livingCount))
+          const cliff = cliffMagiFor(acaTableFor(regime.calendarYear), fplForHousehold(regime.livingCount, regime.calendarYear))
           if (cliff !== null) ceiling = Math.min(ceiling, acaCliffFillHeadroom(committed, cliff))
         }
         // The IRMAA-step rail — active iff the MAGI this year records is actually billed: healthcare
@@ -3502,7 +3499,7 @@ export function runTaxAwareDecumulation(
         // factored out for gap 6's Medicare lines (KTD6): {@link medicareBillsIncomeYear}.
         if (
           medicareBillsIncomeYear({
-            healthcareOn: acaTable !== undefined,
+            healthcareOn: acaTableFor !== undefined,
             household: config.household,
             householdYears,
             medicareOnsetSimYear,
@@ -3565,7 +3562,7 @@ export function runTaxAwareDecumulation(
           before.fundingNet,
           slcsp[t] ?? Number.NaN,
           before.aca.enrolled,
-          fplForHousehold(before.regime.livingCount),
+          fplForHousehold(before.regime.livingCount, before.regime.calendarYear),
           before.aca.table,
           fundNet,
         )
@@ -3608,6 +3605,7 @@ export function runTaxAwareDecumulation(
       // table only through the PRICED year's own handle (`before.aca`, set only when the enrolled premium is above $0), so
       // the table is read nowhere a year is not priced on the marketplace (`acaProbeInertness.test.ts`'s census).
       const frame: LineFrame = {
+        calendarYear: yearRegime.calendarYear,
         filing: yearRegime.filing,
         irmaaSchedule: irmaaScheduleAsCompared(irmaaSchedule, yearRegime.calendarYear),
         acaTable: before.aca?.table,
@@ -3620,7 +3618,7 @@ export function runTaxAwareDecumulation(
         ? lineAim(line, frame)
         : isMedicareLine(line)
           ? medicareBillsIncomeYear({
-              healthcareOn: acaTable !== undefined,
+              healthcareOn: acaTableFor !== undefined,
               household: before.household,
               householdYears,
               medicareOnsetSimYear,
@@ -3709,7 +3707,7 @@ export function runTaxAwareDecumulation(
       // The year-by-year sink's ACA income: the cliff's own reading, only in a year the ACA is priced.
       if (ledgerOut && before.aca !== undefined) ledgerAcaIncome = acaMagi(magiComponentsThisYear)
       // Record this year's IRMAA-MAGI — ONE post-branch write covering BOTH recording sites (C3
-      // §3b), only when healthcare is on (acaTable !== undefined; a healthcare-off tax-only year
+      // §3b), only when healthcare is on (acaTableFor !== undefined; a healthcare-off tax-only year
       // keeps the history empty — no IRMAA, reduce-to-spine untouched). The working-year override
       // is ADDITIVE, never replacement: a working-year Roth conversion / claimed-while-working SS
       // / a 73+ worker's RMD lands in the COMPUTED component (replacement or max() would
@@ -3720,7 +3718,7 @@ export function runTaxAwareDecumulation(
       // real-dollar integer only through the anchor year; the raw `>` / `>=` compare, never a ceil:
       // insight 012, `healthOverlay.irmaaTierApplies`), so a lag-induced tier flip is measure-zero
       // (the same residual the ACA cliff already accepts).
-      if (acaTable !== undefined) {
+      if (acaTableFor !== undefined) {
         // R40 · KTD-9 — the IRMAA decouple: three feeds, each counted EXACTLY ONCE, summed in ONE home
         // ({@link recordedIrmaaIncome}, which gap 6's Medicare line reads too, KTD5).
         const recordedIrmaaMagi = recordedIrmaaIncome(irmaaMagiOverride[t], magiComponentsThisYear, ongoingTaxableIrmaaOnly[t])

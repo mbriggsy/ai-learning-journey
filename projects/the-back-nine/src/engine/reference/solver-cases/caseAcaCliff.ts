@@ -10,35 +10,45 @@
  * recomputed from the engine's OWN parallel accounting (terminal + lifetimeNetPremiumReal
  * added back) — the inversion witnessed without fabricating a second engine.
  *
- * THE WORLD: MFJ 60/60 (pre65 = 2 all five years), fixed-horizon 5, r = 0, paths 2;
+ * THE WORLD: MFJ 60/60 (pre65 = 2 all five years, 2026–2030), fixed-horizon 5, r = 0, paths 2;
  * pre-tax-first (every drawn dollar is ordinary income ⇒ MAGI = gross + conversion — the
- * cleanest MAGI ledger); enrolled premium = SLCSP = 24,000/yr; household FPL(2) = 15,650 +
- * 5,500 = 21,150 ⇒ cliff = 4.0 × 21,150 = 84,600 (derived, never stored). Spending 60,000.
+ * cleanest MAGI ledger); enrolled premium = SLCSP = 24,000/yr. Spending 60,000.
  * pia 0, gains impossible (the basis sits above the value through the horizon’s price rise (`handBasisAboveValue`), and taxable is never even drawn), rmd 0.
  *
- * THE CLOSED FORMS (worked 2026-07-18; expected() re-derives each coefficient from the
- * canonical tables and FAILS LOUD if a vintage moves any band premise):
+ * THE MARKETPLACE LIMIT BY COVERAGE YEAR (gap 6's U12, re-derived 2026-12-04): each year reads its own coverage year's
+ * poverty line and contribution table, so this world has TWO frames:
+ *  - 2026: the 2025 HHS guidelines, FPL(2) = 15,650 + 5,500 = 21,150 ⇒ cliff = 4.0 × 21,150 = 84,600; Rev. Proc.
+ *    2025-25's flat top band k = 9.96%.
+ *  - 2027–2030: the 2026 HHS guidelines, FPL(2) = 15,960 + 5,680 = 21,640 nominal 2027 dollars, ÷ 2027's price level
+ *    1.032 (one year of the Trustees' 3.2%) = 20,968.99… in the engine's dollars ⇒ cliff = 86,560 / 1.032 = 83,875.97…;
+ *    Rev. Proc. 2026-26's flat top band k = 10.22% (2028–2030 hold 2027's row flat in real dollars).
+ *
+ * THE CLOSED FORMS (worked 2026-07-18; re-derived per frame 2026-12-04; expected() re-derives each coefficient from
+ * the canonical tables and FAILS LOUD if a vintage moves any band premise):
  *  - In the 12% federal band, T(m) = 0.12·m − c with c = 0.12·(SD + e10) − 0.10·e10 = 4,360.
- *  - In the [3.0, 4.0) FPL band the applicable %% is FLAT k = 9.96% ⇒ net premium P = k·m.
+ *  - In the [3.0, 4.0) FPL band the applicable %% is FLAT k ⇒ net premium P = k·m.
  *  - UNDER-cliff equilibrium (funding 60,000 + P + T, MAGI m = gross + A):
- *      m(A) = (60,000 − c + A) / D,  D = 1 − k − 0.12 = 0.7804
- *      m(0) = 55,640/0.7804 = 71,296.77…  ·  m(10,000) = 65,640/0.7804 = 84,110.71… —
- *      889 UNDER the cliff (the just-under candidate; ceil(m) ≤ 84,600 eligible).
- *  - OVER-cliff (A = 14,000): the would-be under-cliff m = 89,236 > 84,600 ⇒ the explicit
- *    over branch: P = the full 24,000, m = (60,000 − c + A + 24,000)/(1 − 0.12) =
- *    93,640/0.88 = 106,409.09….
+ *      m(A) = (60,000 − c + A) / D,  D = 1 − k − 0.12: 0.7804 in 2026, 0.7778 from 2027
+ *      2026: m(0) = 55,640/0.7804 = 71,296.77…  ·  m(9,000) = 64,640/0.7804 = 82,829.32… (1,770 under 84,600)
+ *      2027+: m(0) = 55,640/0.7778 = 71,535.09…  ·  m(9,000) = 64,640/0.7778 = 83,106.20… (769 under 83,875.97 —
+ *      the binding frame; the just-under candidate). The case's first under amount, 10,000, sat 889 under 2026's
+ *      84,600 but lands 65,640/0.7778 = 84,391.87 in 2027, over 2027's limit: the keyed limit moved it across, so the
+ *      amount was re-derived (insight 023's premise guard below).
+ *  - OVER-cliff (A = 14,000): the would-be under-cliff m = 69,640/D = 89,236 (2026) / 89,535 (2027+), each over its
+ *    year's limit ⇒ the explicit over branch: P = the full 24,000, m = (60,000 − c + A + 24,000)/(1 − 0.12) =
+ *    93,640/0.88 = 106,409.09… in every conversion year.
  *  - Pre-tax leaves the bucket at exactly m per year in EVERY regime (draw gross = m − A,
  *    plus the A relocation) ⇒ pretax_end = 500,000 − Σm; roth_end = 5,000 + 3A.
  *  - After-tax bequest (hb 0.30) = 20,000 + 0.7·pretax_end + roth_end:
- *      conv-0: 125,461.30  ·  A=10,000×3yr: 128,552.02  ·  A=14,000×3yr: 93,725.43
- *      TRUE ranking: 10,000 > 0 > 14,000 (filling past the cliff LOSES).
- *  - Lifetime net premium: 35,505.79 · 39,334.60 · 86,202.32 (the over candidate pays the
+ *      conv-0: 124,793.98  ·  A=9,000×3yr: 127,521.66  ·  A=14,000×3yr: 93,391.77
+ *      TRUE ranking: 9,000 > 0 > 14,000 (filling past the cliff LOSES).
+ *  - Lifetime net premium: 36,344.71 · 39,858.48 · 86,621.77 (the over candidate pays the
  *    full 24,000 × 3 conversion years) — the crossing-year witness, hand-exact.
- *  - BLIND counterfactual (AT + premiums added back): 160,967.08 · 167,886.62 · 179,927.75
+ *  - BLIND counterfactual (AT + premiums added back): 161,138.69 · 167,380.14 · 180,013.54
  *      ⇒ the blind argmax is the OVER-cliff candidate — the sign inversion, exact.
  */
 import type { PersonInputs, SimulationParams } from '@shared/model'
-import { acaApplicablePercentage, federalPovertyGuidelines } from '@engine/constants'
+import { acaApplicablePercentageByCoverageYear, federalPovertyGuidelinesByCoverageYear, medicareCostTrend } from '@engine/constants'
 import type { CandidateStrategy } from '../../solver/candidates'
 import { handBandTop, handBasisAboveValue, handStandardDeduction } from './handTax'
 import type { SolverCaseFixture } from './types'
@@ -48,7 +58,7 @@ const HORIZON = 5
 const SPENDING = 60_000
 const ENROLLED = 24_000
 const CONV_YEARS = 3
-export const CASE_III_UNDER_AMOUNT = 10_000
+export const CASE_III_UNDER_AMOUNT = 9_000
 export const CASE_III_OVER_AMOUNT = 14_000
 
 const people: readonly PersonInputs[] = [
@@ -92,7 +102,7 @@ function buildBase(): SimulationParams {
 /** EXPLICIT candidates (documented deviation from the enumerator): the anchor skeleton is
  *  deliberately blind to GROSS-DEPENDENT income (magiLandscape's own fill-model boundary),
  *  and in this world the spending draw IS the MAGI — so the cliff-straddling amounts are
- *  hand-chosen from the closed forms above, one 889 under and one provably over. The
+ *  hand-chosen from the closed forms above, one 769 under (in its binding year) and one provably over. The
  *  enumerator's rail integration is exercised where its anchors are exact (cases ii/iv/NC). */
 function buildCandidates(): readonly CandidateStrategy[] {
   return [
@@ -113,54 +123,74 @@ function buildCandidates(): readonly CandidateStrategy[] {
 /** Re-derive every coefficient from the canonical tables (insight 032), failing loud on any
  *  moved band premise (insight 023 — a silently-moved boundary crowns the wrong best). */
 function expected(): Readonly<Record<string, number>> {
-  const fpl = federalPovertyGuidelines.value
-  const fplDollar = fpl.base + fpl.perAdditionalPerson // household of 2
-  const table = acaApplicablePercentage.value
-  const cliff = (table.cliffFplFraction ?? Number.NaN) * fplDollar
-  const flatBand = table.bands[table.bands.length - 1]!
-  if (flatBand.applicablePctLow !== flatBand.applicablePctHigh) {
-    throw new Error('[case-iii] the top finite ACA band is no longer flat — re-derive the closed forms (insight 023)')
+  const START = 2026
+  // One frame per coverage year the world reads (gap 6's U12): the year's own guideline row and table row, the row's
+  // NOMINAL poverty line divided by its coverage year's price level, re-derived here from the Trustees' published
+  // near-term rate (one year of it from 2026 to 2027) — never through the engine's own `fplForHousehold`.
+  const frameFor = (coverageYear: number) => {
+    const pick = <T,>(rows: readonly { readonly coverageYear: number; readonly entry: { readonly value: T } }[]) =>
+      [...rows].reverse().find((r) => r.coverageYear <= coverageYear) ?? rows[0]!
+    const g = pick(federalPovertyGuidelinesByCoverageYear)
+    const t = pick(acaApplicablePercentageByCoverageYear)
+    const level = (1 + medicareCostTrend.value.cpiNearTermAvg) ** (g.coverageYear - START)
+    const fplDollar = (g.entry.value.base + g.entry.value.perAdditionalPerson) / level // household of 2
+    const table = t.entry.value
+    const flatBand = table.bands[table.bands.length - 1]!
+    if (flatBand.applicablePctLow !== flatBand.applicablePctHigh) {
+      throw new Error('[case-iii] the top finite ACA band is no longer flat — re-derive the closed forms (insight 023)')
+    }
+    return { fplDollar, cliff: (table.cliffFplFraction ?? Number.NaN) * fplDollar, k: flatBand.applicablePctLow / 100, flatBand }
   }
-  const k = flatBand.applicablePctLow / 100
+  const frames = Array.from({ length: HORIZON }, (_, i) => frameFor(START + i))
   const sd = handStandardDeduction('mfj')
   const e10 = handBandTop(0.1, 'mfj')
   const c = 0.12 * (sd + e10) - 0.1 * e10
-  const D = 1 - k - 0.12
-  const mAt = (a: number): number => (SPENDING - c + a) / D
-  const m0 = mAt(0)
-  const mU = mAt(CASE_III_UNDER_AMOUNT)
-  const mOverIfUnder = mAt(CASE_III_OVER_AMOUNT)
-  if (!(mU <= cliff && mOverIfUnder > cliff)) {
-    throw new Error('[case-iii] the cliff straddle premise moved — re-derive the amounts (insight 023)')
-  }
   const mO = (SPENDING - c + CASE_III_OVER_AMOUNT + ENROLLED) / (1 - 0.12)
-  // Band-premise guards: every equilibrium MAGI must sit in the 12% federal band and the
-  // under-cliff ones inside the flat [3,4) FPL band.
-  for (const m of [m0, mU, mO]) {
+  // Each year's equilibrium MAGI and net premium under a candidate converting `a` in each of the first CONV_YEARS.
+  const yearOf = (i: number, a: number): { readonly m: number; readonly p: number } => {
+    const { cliff, k, fplDollar, flatBand } = frames[i]!
+    const D = 1 - k - 0.12
+    const mUnderIf = (SPENDING - c + a) / D
+    if (a === CASE_III_OVER_AMOUNT) {
+      if (!(mUnderIf > cliff)) throw new Error('[case-iii] the over amount no longer crosses — re-derive the amounts (insight 023)')
+      return { m: mO, p: ENROLLED }
+    }
+    if (!(mUnderIf <= cliff)) throw new Error('[case-iii] the cliff straddle premise moved — re-derive the amounts (insight 023)')
+    const frac = mUnderIf / fplDollar
+    if (!(frac >= flatBand.fplFractionLow && frac < (flatBand.fplFractionHigh ?? Number.NaN))) {
+      throw new Error('[case-iii] an under-cliff equilibrium left the flat band — re-derive (insight 023)')
+    }
+    return { m: mUnderIf, p: k * mUnderIf }
+  }
+  const run = (a: number) => Array.from({ length: HORIZON }, (_, i) => yearOf(i, i < CONV_YEARS ? a : 0))
+  const conv0 = run(0)
+  const under = run(CASE_III_UNDER_AMOUNT)
+  const over = run(CASE_III_OVER_AMOUNT)
+  // Band-premise guard: every equilibrium MAGI must sit in the 12% federal band.
+  for (const { m } of [...conv0, ...under, ...over]) {
     const taxable = m - sd
     if (!(taxable > e10 && taxable <= handBandTop(0.12, 'mfj'))) {
       throw new Error('[case-iii] an equilibrium left the 12% band — re-derive (insight 023)')
     }
   }
-  for (const m of [m0, mU]) {
-    const frac = m / fplDollar
-    if (!(frac >= flatBand.fplFractionLow && frac < (flatBand.fplFractionHigh ?? Number.NaN))) {
-      throw new Error('[case-iii] an under-cliff equilibrium left the flat band — re-derive (insight 023)')
-    }
-  }
+  const sumOf = (ys: readonly { readonly m: number; readonly p: number }[], key: 'm' | 'p'): number => ys.reduce((s, y) => s + y[key], 0)
   const pretaxEnd = (sumM: number): number => 500_000 - sumM
   const afterTax = (sumM: number, rothGain: number): number =>
     20_000 + (1 - CASE_III_HEIR_BRACKET) * pretaxEnd(sumM) + (5_000 + rothGain)
-  const sum0 = HORIZON * m0
-  const sumU = CONV_YEARS * mU + (HORIZON - CONV_YEARS) * m0
-  const sumO = CONV_YEARS * mO + (HORIZON - CONV_YEARS) * m0
-  const prem0 = HORIZON * k * m0
-  const premU = CONV_YEARS * k * mU + (HORIZON - CONV_YEARS) * k * m0
-  const premO = CONV_YEARS * ENROLLED + (HORIZON - CONV_YEARS) * k * m0
+  const sum0 = sumOf(conv0, 'm')
+  const sumU = sumOf(under, 'm')
+  const sumO = sumOf(over, 'm')
+  const prem0 = sumOf(conv0, 'p')
+  const premU = sumOf(under, 'p')
+  const premO = sumOf(over, 'p')
   return {
-    cliffMagi: cliff,
-    mBase: m0,
-    mUnder: mU,
+    cliffMagi2026: frames[0]!.cliff,
+    cliffMagi2027: frames[1]!.cliff,
+    // Each candidate's equilibrium MAGI in 2026 and in 2027 (2028 repeats 2027's frame; 2029–2030 convert nothing).
+    mBase2026: conv0[0]!.m,
+    mBase2027: conv0[1]!.m,
+    mUnder2026: under[0]!.m,
+    mUnder2027: under[1]!.m,
     mOver: mO,
     afterTaxConv0: afterTax(sum0, 0),
     afterTaxUnder: afterTax(sumU, CONV_YEARS * CASE_III_UNDER_AMOUNT),
@@ -189,7 +219,7 @@ export const caseAcaCliff: SolverCaseFixture = {
     heirBracket: CASE_III_HEIR_BRACKET,
     ruleBoundaries: [
       'no yield profile ⇒ the taxable money pays no yearly interest or dividends (the yearly yield build’s U4: `OverlayParams.taxableYield` is presence-keyed, and this hand-built world carries none, so its closed form holds bit for bit)',
-      'the cliff and the bracket top are SEPARATE worlds (plan case (ii) vs (iii)): here the binding ceiling is the subsidy-aware MAGI line at 84,600, far below the 12% band top at 133,000',
+      'the cliff and the bracket top are SEPARATE worlds (plan case (ii) vs (iii)): here the binding ceiling is the subsidy-aware MAGI line (84,600 in 2026, 86,560 ÷ 1.032 ≈ 83,875.97 from 2027, gap 6’s U12), far below the 12% band top at 133,000',
       'every equilibrium MAGI sits inside the 12% federal band AND (under-cliff) the flat [3,4) FPL band — guarded in expected(), fail-loud on any vintage move',
       'the conversion years ARE the crossing years (the crossing-year drive: the under candidate re-prices its premium in exactly those years; the over candidate pays full enrolled in exactly those years)',
       'the blind counterfactual is recomputed from the engine’s OWN parallel surfaces (terminal + lifetimeNetPremiumReal) — never a second engine',

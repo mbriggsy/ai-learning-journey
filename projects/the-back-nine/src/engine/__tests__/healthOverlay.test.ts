@@ -6,6 +6,7 @@ import {
   slidingScalePtc,
   applicableContributionFraction,
   fplForHousehold,
+  acaTableForCoverageYear,
   irmaaTierSurchargeMonthly,
   irmaaScheduleAsCompared,
   medicareAnnualCost,
@@ -15,7 +16,7 @@ import {
   type MagiComponents,
   type FundNet,
 } from '@engine/healthOverlay'
-import { acaApplicablePercentage, acaApplicablePercentageEnhanced, irmaa, medicareCostTrend, partB2026 } from '@engine/constants'
+import { acaApplicablePercentage, acaApplicablePercentage2027, acaApplicablePercentageEnhanced, irmaa, medicareCostTrend, partB2026 } from '@engine/constants'
 
 // ---------------------------------------------------------------------------
 // P1·U3 · M2 — the two MAGI calculators are PROVABLY DISTINCT.
@@ -131,7 +132,7 @@ describe('healthOverlay — M2: ACA-MAGI and IRMAA-MAGI are two distinct calcula
 
 const REVERTED = acaApplicablePercentage.value
 const ENHANCED = acaApplicablePercentageEnhanced.value
-const FPL2 = fplForHousehold(2) // 21,150 (2025 HHS, household of 2)
+const FPL2 = fplForHousehold(2, 2026) // 21,150 (2025 HHS, household of 2: coverage year 2026)
 
 // A synthetic inner gross-up: MAGI is a CONSTANT `m` regardless of the funded net (so the ACA
 // bisection's behaviour is exactly predictable), and gross === the net it is handed.
@@ -208,7 +209,7 @@ describe('healthOverlay — M3 Slice 2: solveAcaFundedGross (bisection + cliff b
   it('cliff CROSSING during the solve: under-cliff at zero premium, but funding the premium crosses it → over-cliff', () => {
     // MAGI = baseNet + net premium. At baseNet 84,000 the zero-premium MAGI (84,000) is UNDER the
     // 84,600 cliff, but the self-consistent under-cliff solution pushes MAGI over it → the post-
-    // bisection feasibility check (ceil-quantized) catches it and falls to the over-cliff solve.
+    // bisection feasibility check (a raw compare since gap 6's U12) catches it and falls to the over-cliff solve.
     const r = solveAcaFundedGross(84_000, 24_000, 24_000, FPL2, REVERTED, linearMagi(0, 1))
     expect(r.overCliff).toBe(true)
     expect(r.ptc).toBe(0)
@@ -309,6 +310,89 @@ const PARTB_BASE = partB2026.value.standardPremiumMonthly // read, never re-type
 const T = IRMAA.tiers
 const singleThresh = (i: number) => T[i]!.singleMagiThreshold
 const mfjThresh = (i: number) => T[i]!.mfjMagiThreshold
+
+// ---------------------------------------------------------------------------
+// Gap 6's U12 — the marketplace limit by COVERAGE year. Expected figures typed from the primary sources (HHS's 2025
+// and 2026 poverty guidelines, 90 FR / 91 FR 1797; Rev. Proc. 2025-25 and 2026-26 §3.01) and the price index's own
+// published input (the 2026 Trustees Report's near-term CPI average, 3.2% a year, `medicareCostTrend.cpiNearTermAvg`),
+// never by calling the helper on both sides (DND 012).
+// ---------------------------------------------------------------------------
+describe('gap 6’s U12 — the poverty line and the contribution table keyed by coverage year', () => {
+  // The engine's dollars are 2026's; 2027's price level is one year of the Trustees' near-term rate.
+  const LEVEL_2027 = 1 + 0.032
+  const LIMIT_2_2027 = (4 * 21_640) / LEVEL_2027 // $86,560 nominal ÷ 1.032 ≈ $83,875.97
+  const LIMIT_1_2027 = (4 * 15_960) / LEVEL_2027 // $63,840 nominal ÷ 1.032 ≈ $61,860.47
+
+  it('the published inputs: the index’s 2027 rate is the Trustees’ 3.2%, and 2027’s limit for two is about $724 under 2026’s', () => {
+    expect(medicareCostTrend.value.cpiNearTermAvg).toBe(0.032)
+    expect(LIMIT_2_2027).toBeCloseTo(83_875.968992, 5)
+    expect(LIMIT_1_2027).toBeCloseTo(61_860.465116, 5)
+    expect(84_600 - LIMIT_2_2027).toBeCloseTo(724.03, 2)
+  })
+
+  it('coverage 2026 reads exactly today’s figures: the 2025 guidelines, a limit of $84,600 for two and $62,600 for one', () => {
+    expect(fplForHousehold(2, 2026)).toBe(21_150)
+    expect(4 * fplForHousehold(2, 2026)).toBe(84_600)
+    expect(4 * fplForHousehold(1, 2026)).toBe(62_600)
+    expect(acaTableForCoverageYear(false, 2026)).toBe(acaApplicablePercentage.value)
+  })
+
+  it('coverage 2027 reads the 2026 guidelines in nominal dollars, deflated by 2027’s price level: $86,560 and $63,840 nominal', () => {
+    expect(4 * fplForHousehold(2, 2027)).toBeCloseTo(LIMIT_2_2027, 6)
+    expect(4 * fplForHousehold(1, 2027)).toBeCloseTo(LIMIT_1_2027, 6)
+    // A household of four: 15,960 + 3 × 5,680 = 33,000 nominal.
+    expect(fplForHousehold(4, 2027)).toBeCloseTo(33_000 / LEVEL_2027, 6)
+  })
+
+  it('a coverage year past the newest row holds that row flat in real dollars; a year before the oldest reads the oldest', () => {
+    for (const year of [2028, 2031, 2050]) {
+      expect(fplForHousehold(2, year), `${year}`).toBe(fplForHousehold(2, 2027))
+      expect(acaTableForCoverageYear(false, year), `${year}`).toBe(acaApplicablePercentage2027.value)
+    }
+    for (const year of [2020, 2024, 2025]) {
+      expect(fplForHousehold(2, year), `${year}`).toBe(21_150)
+      expect(acaTableForCoverageYear(false, year), `${year}`).toBe(acaApplicablePercentage.value)
+    }
+    expect(() => fplForHousehold(2, 2027.5)).toThrow(/integer calendar year/)
+    expect(() => fplForHousehold(2, Number.NaN)).toThrow(/integer calendar year/)
+  })
+
+  it('the 2027 contribution table is Rev. Proc. 2026-26’s: bands as published, its top band 10.22%', () => {
+    const t = acaTableForCoverageYear(false, 2027)
+    expect(t.bands.map((b) => [b.fplFractionLow, b.fplFractionHigh, b.applicablePctLow, b.applicablePctHigh])).toEqual([
+      [0, 1.33, 2.15, 2.15],
+      [1.33, 1.5, 3.23, 4.3],
+      [1.5, 2.0, 4.3, 6.78],
+      [2.0, 2.5, 6.78, 8.66],
+      [2.5, 3.0, 8.66, 10.22],
+      [3.0, 4.0, 10.22, 10.22],
+    ])
+    expect(t.cliffFplFraction).toBe(4.0)
+    expect(t.eligibilityFloorFplFraction).toBe(1.0)
+    // 350% of the poverty line sits in the flat top band: 10.22%.
+    expect(applicableContributionFraction(3.5, t)).toBeCloseTo(0.1022, 10)
+  })
+
+  it('the enhanced regime’s table is statutory and never keyed; its poverty-line denominator is', () => {
+    for (const year of [2026, 2027, 2040]) expect(acaTableForCoverageYear(true, year)).toBe(acaApplicablePercentageEnhanced.value)
+  })
+
+  it('the raw compare: income $0.50 under a deflated limit keeps the discount, $0.50 over loses it (a ceil read the under year as over)', () => {
+    const fpl2 = fplForHousehold(2, 2027)
+    const table = acaTableForCoverageYear(false, 2027)
+    const under = LIMIT_2_2027 - 0.5 // ≈ 83,875.47: a ceil rounds it to 83,876, over the ≈ 83,875.97 limit
+    expect(Math.ceil(under)).toBeGreaterThan(LIMIT_2_2027)
+    const kept = solveAcaFundedGross(40_000, 24_000, 24_000, fpl2, table, flatMagi(under))
+    expect(kept.overCliff).toBe(false)
+    // Just under 400% of the poverty line: the flat top band, 10.22% × MAGI (Rev. Proc. 2026-26 §3.01).
+    expect(kept.ptc).toBeCloseTo(24_000 - 0.1022 * under, 4) // ≈ $15,427.93
+    expect(kept.netPremium).toBeCloseTo(0.1022 * under, 4)
+    const lost = solveAcaFundedGross(40_000, 24_000, 24_000, fpl2, table, flatMagi(LIMIT_2_2027 + 0.5))
+    expect(lost.overCliff).toBe(true)
+    expect(lost.ptc).toBe(0)
+    expect(lost.netPremium).toBe(24_000)
+  })
+})
 
 describe('healthOverlay — M4: irmaaTierSurchargeMonthly (the pure per-person step function)', () => {
   it('returns 0 below the first tier (the base/standard tier is implicit — no surcharge)', () => {

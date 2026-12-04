@@ -13,8 +13,8 @@ import { describe, it, expect } from 'vitest'
 import fc from 'fast-check'
 import { runTaxAwareDecumulation, type Household, type SettledYearReading, type TaxYearInputs } from '@engine/taxOverlay'
 import { bracketTopLineValue, lineAim, type LineFrame } from '@engine/magiLandscape'
-import { fplForHousehold, irmaaScheduleAsCompared } from '@engine/healthOverlay'
-import { acaApplicablePercentage, irmaa } from '@engine/constants'
+import { acaTableForCoverageYear, fplForHousehold, irmaaScheduleAsCompared } from '@engine/healthOverlay'
+import { irmaa } from '@engine/constants'
 import type { AccountBuckets } from '@engine/sequencing'
 import {
   BRACKET_TOP_LINES,
@@ -141,9 +141,10 @@ function linesFor(kind: YearKind): readonly ConversionLine[] {
 
 function frameFor(k: Case): LineFrame {
   return {
+    calendarYear: START,
     filing: household(k).filing,
     irmaaSchedule: irmaaScheduleAsCompared(irmaa.value, START),
-    acaTable: k.kind === 'marketplace' ? acaApplicablePercentage.value : undefined,
+    acaTable: k.kind === 'marketplace' ? acaTableForCoverageYear(false, START) : undefined,
     livingCount: k.spouseBirth === undefined ? 1 : 2,
   }
 }
@@ -275,7 +276,7 @@ describe('gap 6 · the second property: each line’s settled income never falls
           const cap = zeroRow.start.pretax - zeroRow.rmd
           const sorted = [...new Set([0, ...k.cs.map((c) => Math.floor((c / 1_000_000) * cap))])].sort((a, b) => a - b)
           const readings = sorted.map((c) => readAt(k, c))
-          const floor = fplForHousehold(k.spouseBirth === undefined ? 1 : 2)
+          const floor = fplForHousehold(k.spouseBirth === undefined ? 1 : 2, START)
           for (let i = 1; i < readings.length; i++) {
             const a = readings[i - 1]!
             const b = readings[i]!

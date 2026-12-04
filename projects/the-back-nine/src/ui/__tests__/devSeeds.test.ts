@@ -1438,7 +1438,7 @@ describe('the no-pretax steer witness seed (engine-proven refusal regime)', () =
   // (probed 2026-07-23 before pinning — recorded, not assumed):
   it("the SMALL-IRA sub-arm: entered pre-tax dollars BELOW every rail still land 'no-pretax' (the reword's justification, test-proven)", () => {
     // The steer household + one small traditional IRA: overlay PRESENT with that pre-tax pool, yet every
-    // rail-anchored conversion amount exceeds the post-RMD headroom (candidates.ts:688), so the
+    // rail-anchored conversion amount exceeds the post-RMD headroom (candidates.ts:708), so the
     // roster is conversion-free and the builder refuses 'no-pretax'. This is the household the
     // note's "doesn't have enough of them entered" was reworded FOR — the claim is now bitten.
     // 2026-12-02 (the yearly yield build's U4, KTD8): the premise restored, $25,000 → $20,000. The anchor now commits

@@ -33,8 +33,13 @@
  *    extra converted dollar SAVES 10¢ (12% in, 22% displaced), and the bigger conversion wins on
  *    income tax by 0.20·ΔA. Lifetime premium = 2·P(A) + 24,000, so all-in favours the under-cliff
  *    conversion by 2·(24,000 − k·A_under) − 0.20·ΔA ≈ $28.7k.
- *  - At the 2026 table (FPL(2) 21,150, SD 32,200, k 9.96%): A = 80,000 / 97,000;
- *    tax 33,300 / 29,900; premiums 39,936 / 72,000; all-in 73,236 / 101,900.
+ *  - THE MARKETPLACE LIMIT BY COVERAGE YEAR (gap 6's U12, re-derived 2026-12-04): year 0 (2026) reads the 2025
+ *    guidelines and Rev. Proc. 2025-25 (FPL(2) 21,150, cliff 84,600, k 9.96%); years 1–2 (2027, 2028) read the 2026
+ *    guidelines, $21,640 nominal ÷ 2027's price level 1.032 = 20,968.99 (cliff 86,560 ÷ 1.032 ≈ 83,875.97), and
+ *    Rev. Proc. 2026-26 (k 10.22%). The amounts stay chosen from year 0's FPL(2) (3.8 × 21,150 → 80,000; 4.6 ×
+ *    21,150 → 97,000); each year's margins are checked in its own frame (2027: 80,000 is 3.815 × FPL, 97,000 is 4.626 ×).
+ *  - SD 32,200: A = 80,000 / 97,000; tax 33,300 / 29,900; premiums 0.0996 × 80,000 + 0.1022 × 80,000 + 24,000 =
+ *    7,968 + 8,176 + 24,000 = 40,144 / 72,000; all-in 73,444 / 101,900 (at the single 2026 table: 39,936 and 73,236).
  *
  * THE SHARED CLIFF PREMISE: this case and case (iii) BOTH rest on the 400%-FPL cliff. If the
  * enhanced subsidies return (`cliffFplFraction` null) the over candidate stops paying the full
@@ -42,7 +47,7 @@
  * `verify:aca` runbook names it too (`aca-last-verified.json` `howToClear`, step 10).
  */
 import type { PersonInputs, SimulationParams } from '@shared/model'
-import { acaApplicablePercentage, federalPovertyGuidelines } from '@engine/constants'
+import { acaApplicablePercentageByCoverageYear, federalPovertyGuidelinesByCoverageYear, medicareCostTrend } from '@engine/constants'
 import type { CandidateStrategy } from '../../solver/candidates'
 import { handBandTop, handBasisAboveValue, handMarginalRate, handOrdinaryTax, handStandardDeduction } from './handTax'
 import type { SolverCaseFixture } from './types'
@@ -62,8 +67,19 @@ const OVER_TAXABLE_LEFT = 20_000
 const UNDER_FPL_MULTIPLE = 3.8
 const OVER_FPL_MULTIPLE = 4.6
 
-/** Household-of-two FPL dollars, read from the canonical table (never re-typed). */
-const fplHousehold2 = (): number => federalPovertyGuidelines.value.base + federalPovertyGuidelines.value.perAdditionalPerson
+const START = 2026
+/** One coverage year's frame (gap 6's U12): the year's own guideline row and table row from the canonical keyed lists,
+ *  the row's NOMINAL household-of-two poverty line divided by its coverage year's price level, re-derived from the
+ *  Trustees' published near-term rate — never through the engine's own `fplForHousehold`. */
+function frameFor(coverageYear: number) {
+  const pick = <T,>(rows: readonly { readonly coverageYear: number; readonly entry: { readonly value: T } }[]) =>
+    [...rows].reverse().find((r) => r.coverageYear <= coverageYear) ?? rows[0]!
+  const g = pick(federalPovertyGuidelinesByCoverageYear)
+  const level = (1 + medicareCostTrend.value.cpiNearTermAvg) ** (g.coverageYear - START)
+  return { fpl: (g.entry.value.base + g.entry.value.perAdditionalPerson) / level, table: pick(acaApplicablePercentageByCoverageYear).entry.value }
+}
+/** Household-of-two FPL dollars in year 0 (2026), read from the canonical table (never re-typed): the amounts' source. */
+const fplHousehold2 = (): number => frameFor(START).fpl
 const roundToThousand = (x: number): number => Math.round(x / 1000) * 1000
 
 export const CASE_VI_UNDER_AMOUNT = roundToThousand(UNDER_FPL_MULTIPLE * fplHousehold2())
@@ -130,17 +146,18 @@ function expected(): Readonly<Record<string, number>> {
   const fail = (what: string): never => {
     throw new Error(`[case-vi] ${what} — re-derive the fixture (insight 023)`)
   }
-  const fpl = fplHousehold2()
-  const table = acaApplicablePercentage.value
-  if (table.cliffFplFraction === null) {
-    fail('the ACA table has no 400%-FPL cliff (enhanced subsidies are back) — this case AND case (iii) rest on the cliff')
-  }
-  const cliffFraction = table.cliffFplFraction!
-  const cliff = cliffFraction * fpl
-  const flatBand = table.bands[table.bands.length - 1]!
-  if (flatBand.applicablePctLow !== flatBand.applicablePctHigh) fail('the top finite ACA band is no longer flat')
-  if (flatBand.fplFractionHigh !== cliffFraction) fail('the flat band no longer ends at the cliff')
-  const k = flatBand.applicablePctLow / 100
+  // Years 0, 1 and 2 (2026, 2027, 2028), each in its own coverage year's frame.
+  const frames = Array.from({ length: HORIZON }, (_, i) => {
+    const { fpl, table } = frameFor(START + i)
+    if (table.cliffFplFraction === null) {
+      fail('the ACA table has no 400%-FPL cliff (enhanced subsidies are back) — this case AND case (iii) rest on the cliff')
+    }
+    const cliffFraction = table.cliffFplFraction!
+    const flatBand = table.bands[table.bands.length - 1]!
+    if (flatBand.applicablePctLow !== flatBand.applicablePctHigh) fail('the top finite ACA band is no longer flat')
+    if (flatBand.fplFractionHigh !== cliffFraction) fail('the flat band no longer ends at the cliff')
+    return { fpl, cliffFraction, cliff: cliffFraction * fpl, flatBand, k: flatBand.applicablePctLow / 100 }
+  })
   const sd = handStandardDeduction('mfj')
   const e10 = handBandTop(0.1, 'mfj')
   const e12 = handBandTop(0.12, 'mfj')
@@ -152,22 +169,26 @@ function expected(): Readonly<Record<string, number>> {
   const U = CASE_VI_UNDER_AMOUNT
   const O = CASE_VI_OVER_AMOUNT
 
-  // ⚑ the cliff margin: the under amount sits ≥ 5% of FPL under the 400% line and inside the
-  // flat band with the same margin at its floor; the over amount is over the cliff with margin.
-  if (!(U / fpl <= cliffFraction - 0.05 && U / fpl >= flatBand.fplFractionLow + 0.05)) {
-    fail(`the under amount ${U} left the flat band's 5%-of-FPL margins (${(U / fpl).toFixed(3)} × FPL)`)
+  // ⚑ the cliff margin, in EACH conversion year's own frame: the under amount sits ≥ 5% of FPL under the 400% line and
+  // inside the flat band with the same margin at its floor; the over amount is over the cliff with margin.
+  for (const { fpl, cliffFraction, flatBand } of frames.slice(0, CONV_YEARS)) {
+    if (!(U / fpl <= cliffFraction - 0.05 && U / fpl >= flatBand.fplFractionLow + 0.05)) {
+      fail(`the under amount ${U} left the flat band's 5%-of-FPL margins (${(U / fpl).toFixed(3)} × FPL)`)
+    }
+    if (!(O / fpl >= cliffFraction + 0.05)) fail(`the over amount ${O} is not clearly over the cliff`)
   }
-  if (!(O / fpl >= cliffFraction + 0.05)) fail(`the over amount ${O} is not clearly over the cliff`)
   // Years 0–1: MAGI = A, inside the 12% federal band (both amounts).
   for (const a of [U, O]) {
     if (!(a - sd > e10 && a - sd <= e12)) fail(`conversion ${a} left the 12% band`)
     if (handMarginalRate(a - sd, 'mfj') !== 0.12) fail(`conversion ${a} is not at a 12% marginal rate`)
     if (Math.abs(T12(a) - handOrdinaryTax(a, 'mfj')) > 1e-6) fail('the 12%-band closed form disagrees with the hand table')
   }
-  const premiumUnder = k * U
+  // Each conversion year's net premium in its own frame: under the cliff, its flat band's k × U; over it, the whole PTC gone.
+  const premiumsUnderByYear = frames.slice(0, CONV_YEARS).map(({ k }) => k * U)
   const premiumOver = ENROLLED // over the cliff — the whole PTC is gone
+  const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
   // Taxable left at year 2 (> 0 ⇒ the conversion years were funded from taxable alone).
-  const leftUnder = TAXABLE - CONV_YEARS * (SPENDING + T12(U) + premiumUnder)
+  const leftUnder = TAXABLE - CONV_YEARS * (SPENDING + T12(U)) - sum(premiumsUnderByYear)
   const leftOver = TAXABLE - CONV_YEARS * (SPENDING + T12(O) + premiumOver)
   if (!(leftUnder > 0 && leftOver > 0)) fail('taxable no longer funds both conversion years')
   // Year 2: the whole remaining pre-tax is drawn, inside the 22% band and over the cliff.
@@ -175,7 +196,7 @@ function expected(): Readonly<Record<string, number>> {
   const g2Over = PRETAX - CONV_YEARS * O
   for (const g of [g2Under, g2Over]) {
     if (!(g - sd > e12 && g - sd <= e22)) fail(`year-2 MAGI ${g} left the 22% band`)
-    if (!(g > cliff)) fail(`year-2 MAGI ${g} is under the cliff`)
+    if (!(g > frames[CONV_YEARS]!.cliff)) fail(`year-2 MAGI ${g} is under the cliff`)
     if (Math.abs(T22(g) - handOrdinaryTax(g, 'mfj')) > 1e-6) fail('the 22%-band closed form disagrees with the hand table')
   }
   // Pre-tax EXHAUSTS in year 2 for both (taxable left + all pre-tax < the year's need) — the
@@ -189,7 +210,7 @@ function expected(): Readonly<Record<string, number>> {
 
   const taxUnder = CONV_YEARS * T12(U) + T22(g2Under)
   const taxOver = CONV_YEARS * T12(O) + T22(g2Over)
-  const premiumsUnder = CONV_YEARS * premiumUnder + ENROLLED
+  const premiumsUnder = sum(premiumsUnderByYear) + ENROLLED
   const premiumsOver = CONV_YEARS * premiumOver + ENROLLED
   const allInUnder = taxUnder + premiumsUnder
   const allInOver = taxOver + premiumsOver
@@ -199,8 +220,10 @@ function expected(): Readonly<Record<string, number>> {
   if (!(allInOver - allInUnder >= 1000)) fail('the all-in order no longer favours the under-cliff conversion by $1k')
   if (!(allInOver - (allInUnder + CONV_YEARS * 0.001 * U) >= 1000)) fail('a tenth-point k move would flip the all-in order')
   return {
-    fplHousehold2: fpl,
-    cliffMagi: cliff,
+    fplHousehold2: frames[0]!.fpl,
+    fplHousehold2In2027: frames[1]!.fpl,
+    cliffMagi: frames[0]!.cliff,
+    cliffMagi2027: frames[1]!.cliff,
     leftUnder,
     leftOver,
     g2Under,

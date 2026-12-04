@@ -888,11 +888,19 @@ describe('the conversion tile counts the RUN’s priced state (the register’s 
     })
   })
 
-  it('NC: the rate is read at the ANCHOR’s calendar year — a 2027 anchor adds the stepped-down 3.49¢: 12 + 9.96 + 3.49 = 25.45 → 25¢ (a 2026-rate read would say 26)', () => {
-    // The year is the isolated variable: identical household and anchor, only startCalendarYear moves.
-    expect(cents(composeHealthSheet(anchorAt(1), draft({ startYear: 2027 }), FRESH, 'NC'))?.figure).toBe(slots.healthFigCents(25))
-    // …and through the yearsIn clock: a 2026 plan whose anchor is year 2 (calendar 2027) reads the same 25¢.
-    expect(cents(composeHealthSheet(anchorAt(2), draft(), FRESH, 'NC'))?.figure).toBe(slots.healthFigCents(25))
+  it('NC: the rate is read at the ANCHOR’s calendar year — a 2027 anchor adds the stepped-down 3.49¢: 12 + 16.78 + 3.49 = 32.27 → 32¢ (a 2026-rate read would say 33)', () => {
+    // Since gap 6's U12 a 2027 anchor also reads 2027's marketplace frame: the 2026 HHS guidelines, $21,640 nominal ÷
+    // 2027's price level 1.032 = F ≈ 20,968.99, and Rev. Proc. 2026-26's 2.5–3.0 × FPL row (8.66 → 10.22 %, linear:
+    // (0.86 + 3.12 × m ÷ F) % of m). At a MAGI of 53,000 (2.528 × F; 54,000 is 2.575 × F, one band) the drag across
+    // the $1,000 probe is 0.0086 + 0.0312 × 107,000 ÷ F = 16.78¢, the PTC live on the $12,000 benchmark (4,803 at
+    // 54,000). AGI 60,000 keeps the federal 12 %. So 12 + 16.78 + 3.49 = 32.27 → 32, and a 2026 NC rate would add
+    // 3.99: 32.77 → 33 (the flat-band 66,600 fixture no longer splits them: 25.71 and 26.21 both read 26).
+    const at2027 = (yearsFromNow: number): HealthReadout => ({
+      byYear: [year({ yearsFromNow, acaPricedFraction: 1, acaNetPremiumP50: 9_950, acaMagiP50: 53_000, irmaaMagiP50: 60_000, overCliffFraction: 0.31 })],
+    })
+    expect(cents(composeHealthSheet(at2027(1), draft({ startYear: 2027 }), FRESH, 'NC'))?.figure).toBe(slots.healthFigCents(32))
+    // …and through the yearsIn clock: a 2026 plan whose anchor is year 2 (calendar 2027) reads the same 32¢.
+    expect(cents(composeHealthSheet(at2027(2), draft(), FRESH, 'NC'))?.figure).toBe(slots.healthFigCents(32))
   })
 
   it('NC: an AGI under NC’s standard deduction pays no NC tax on that dollar — 24,000 < 25,500 → +0: taxable 0 → the 10 % band, 10 + 9.96 = 19.96 → 20¢, priced or not', () => {
@@ -929,19 +937,20 @@ describe('the conversion tile counts the RUN’s priced state (the register’s 
     expect(cents(fl)?.figure).toBe(slots.healthFigCents(22))
   })
 
-  it('the cents round ONCE, over the whole sum — a sliding-band drag makes a split rounding visible: 12 + 16.22 + 3.49 (NC 2027) = 31.71 → 32¢, where rounding federal + drag and the state apart says 28 + 3 = 31', () => {
-    // Hand-derived (DND 012) from the reverted table's 2.5–3.0 × FPL row (8.44 → 9.96 %, linear): at a
-    // MAGI of m the contribution is (0.0084 + 0.0304 × m ÷ 21,150) × m, so across the drag probe's
-    // $1,000 step 53,000 → 54,000 (2.506 → 2.553 × FPL, one band) it rises 4,482.72 → 4,644.92: 16.22¢
-    // a dollar, the PTC live on the $12,000 benchmark and under the 84,600 cliff. The AGI stays 60,000
-    // (the 12 % band), so the unpriced figure is 12 + 16.22 = 28.22 → 28¢.
+  it('the cents round ONCE, over the whole sum — a sliding-band drag makes a split rounding visible: 12 + 17.26 + 3.49 (NC 2027) = 32.75 → 33¢, where rounding federal + drag and the state apart says 29 + 3 = 32', () => {
+    // Hand-derived (DND 012) from 2027's marketplace frame (gap 6's U12): Rev. Proc. 2026-26's 2.5–3.0 × FPL row
+    // (8.66 → 10.22 %, linear) over the 2026 HHS guidelines, F = $21,640 ÷ 1.032 ≈ 20,968.99. At a MAGI of m the
+    // contribution is (0.0086 + 0.0312 × m ÷ F) × m, so across the drag probe's $1,000 step 54,600 → 55,600 (2.604 →
+    // 2.652 × F, one band) it rises 0.0086 + 0.0312 × 110,200 ÷ F = 17.26¢ a dollar, the PTC live on the $12,000
+    // benchmark (5,078 at 55,600) and under the ≈ 83,875.97 limit. The AGI stays 60,000 (the 12 % band), so the
+    // unpriced figure is 12 + 17.26 = 29.26 → 29¢. (Before U12 the fixture read 2026's row at 53,000: 28¢ and 32¢.)
     const sliding: HealthReadout = {
       byYear: [
-        year({ yearsFromNow: 1, acaPricedFraction: 1, acaNetPremiumP50: 9_950, acaMagiP50: 53_000, irmaaMagiP50: 60_000, overCliffFraction: 0.31 }),
+        year({ yearsFromNow: 1, acaPricedFraction: 1, acaNetPremiumP50: 9_950, acaMagiP50: 54_600, irmaaMagiP50: 60_000, overCliffFraction: 0.31 }),
       ],
     }
-    expect(cents(composeHealthSheet(sliding, draft({ startYear: 2027 }), FRESH, undefined))?.figure).toBe(slots.healthFigCents(28))
-    expect(cents(composeHealthSheet(sliding, draft({ startYear: 2027 }), FRESH, 'NC'))?.figure).toBe(slots.healthFigCents(32))
+    expect(cents(composeHealthSheet(sliding, draft({ startYear: 2027 }), FRESH, undefined))?.figure).toBe(slots.healthFigCents(29))
+    expect(cents(composeHealthSheet(sliding, draft({ startYear: 2027 }), FRESH, 'NC'))?.figure).toBe(slots.healthFigCents(33))
   })
 
   it('UNPRICED: no priced state ⇒ the pre-change federal + drag figure, byte-identical (22¢ — the arm above this block pinned it before the state term existed); the state term is a literal 0, never a computed one', () => {
@@ -1647,23 +1656,27 @@ describe('the conversion tile past the line (M1)', () => {
   })
 
   it('conversionCounterYears asks the second run wherever any marketplace conversion year is past the line, and names every one of them', () => {
-    expect(conversionCounterYears(past(), undefined)).toEqual([0])
-    expect(conversionCounterYears(past({ yearsFromNow: 3 }), undefined), 'row 3 is sim-year 2').toEqual([2])
-    expect(conversionCounterYears(fourWith(), undefined), 'all four').toEqual([0, 1, 2, 3])
-    expect(conversionCounterYears(fourWith((t) => (t === 0 ? { conversionP50: 0, acaMagiP50: 66_600 } : {})), undefined), 'conversions from 2027 (F2)').toEqual([1, 2, 3])
-    expect(conversionCounterYears(fourWith((t) => (t === 0 ? { acaMagiP50: 66_600 } : {})), undefined), 'the anchor under, later years past').toEqual([0, 1, 2, 3])
-    expect(conversionCounterYears(fourWith((t) => (t === 3 ? { conversionP50: 0 } : {})), undefined), 'no conversion in 2029').toEqual([0, 1, 2])
-    expect(conversionCounterYears(fourWith((t) => (t === 2 ? { acaPricedFraction: 0.3 } : {})), undefined), 'not a marketplace year for most futures').toEqual([0, 1, 3])
-    expect(conversionCounterYears(fourWith((t) => (t === 3 ? { cohortFraction: 0.4 } : {})), undefined), 'a thin cohort is not quotable').toEqual([0, 1, 2])
-    expect(conversionCounterYears(fourWith(() => ({ acaMagiP50: 84_600 })), undefined), 'every year at the line, none past it').toBeNull()
-    expect(conversionCounterYears(past({ conversionP50: 0 }), undefined), 'no conversion at all').toBeNull()
-    expect(conversionCounterYears(past(), true), 'an applied enhanced regime has no cliff').toBeNull()
-    expect(conversionCounterYears(undefined, undefined)).toBeNull()
+    expect(conversionCounterYears(past(), undefined, 2026)).toEqual([0])
+    expect(conversionCounterYears(past({ yearsFromNow: 3 }), undefined, 2026), 'row 3 is sim-year 2').toEqual([2])
+    expect(conversionCounterYears(fourWith(), undefined, 2026), 'all four').toEqual([0, 1, 2, 3])
+    expect(conversionCounterYears(fourWith((t) => (t === 0 ? { conversionP50: 0, acaMagiP50: 66_600 } : {})), undefined, 2026), 'conversions from 2027 (F2)').toEqual([1, 2, 3])
+    expect(conversionCounterYears(fourWith((t) => (t === 0 ? { acaMagiP50: 66_600 } : {})), undefined, 2026), 'the anchor under, later years past').toEqual([0, 1, 2, 3])
+    expect(conversionCounterYears(fourWith((t) => (t === 3 ? { conversionP50: 0 } : {})), undefined, 2026), 'no conversion in 2029').toEqual([0, 1, 2])
+    expect(conversionCounterYears(fourWith((t) => (t === 2 ? { acaPricedFraction: 0.3 } : {})), undefined, 2026), 'not a marketplace year for most futures').toEqual([0, 1, 3])
+    expect(conversionCounterYears(fourWith((t) => (t === 3 ? { cohortFraction: 0.4 } : {})), undefined, 2026), 'a thin cohort is not quotable').toEqual([0, 1, 2])
+    // Each year AT its own line (gap 6's U12: 2026 reads $84,600; 2027 on reads 4 × $21,640 = $86,560 nominal ÷ 2027's
+    // price level, 1.032 — about $83,875.97, held flat in real dollars past 2027). $84,600 in 2027 to 2029 is now past it.
+    const LINE_2027 = (4 * 21_640) / (1 + 0.032)
+    expect(conversionCounterYears(fourWith((t) => ({ acaMagiP50: t === 0 ? 84_600 : LINE_2027 })), undefined, 2026), 'every year at its own line, none past it').toBeNull()
+    expect(conversionCounterYears(fourWith(() => ({ acaMagiP50: 84_600 })), undefined, 2026), '$84,600 is past 2027’s lower line').toEqual([0, 1, 2, 3])
+    expect(conversionCounterYears(past({ conversionP50: 0 }), undefined, 2026), 'no conversion at all').toBeNull()
+    expect(conversionCounterYears(past(), true, 2026), 'an applied enhanced regime has no cliff').toBeNull()
+    expect(conversionCounterYears(undefined, undefined, 2026)).toBeNull()
     // The U8 review: an anchor past the line on its own owes the run too, wherever the plan converts in a marketplace year.
-    expect(conversionCounterYears(spikeWith(0), undefined), 'the anchor past with no conversion, the conversions from 2027 under').toEqual([1, 2, 3])
-    expect(conversionCounterYears(spikeWith(), undefined), 'the anchor past either way, converting too').toEqual([0, 1, 2, 3])
-    expect(conversionCounterYears(spikeWith(0, (t) => (t > 0 ? { conversionP50: 0 } : {})), undefined), 'the anchor past, no conversion at all').toBeNull()
-    expect(conversionCounterYears(spikeWith(0, (t) => (t === 0 ? { acaMagiP50: 84_600 } : {})), undefined), 'the anchor at the line, the conversions under').toBeNull()
+    expect(conversionCounterYears(spikeWith(0), undefined, 2026), 'the anchor past with no conversion, the conversions from 2027 under').toEqual([1, 2, 3])
+    expect(conversionCounterYears(spikeWith(), undefined, 2026), 'the anchor past either way, converting too').toEqual([0, 1, 2, 3])
+    expect(conversionCounterYears(spikeWith(0, (t) => (t > 0 ? { conversionP50: 0 } : {})), undefined, 2026), 'the anchor past, no conversion at all').toBeNull()
+    expect(conversionCounterYears(spikeWith(0, (t) => (t === 0 ? { acaMagiP50: 84_600 } : {})), undefined, 2026), 'the anchor at the line, the conversions under').toBeNull()
   })
 
   it('conversionCounterRequest takes out EVERY marketplace year’s conversion and nothing else, on the answer’s own seed, observing the readout alone', () => {

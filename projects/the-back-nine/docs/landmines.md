@@ -824,7 +824,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   and put every recorded number back to HEAD.
 
 - **(b9-11, 10-27) `pnpm doc:reanchor` runs ONCE, LAST — and docs edited after it ran need hand moves.** A re-run against HEAD
-  double-shifts every token it already moved (its dry run proposed `solverCodeVersion.ts:154 → :236` for a citation
+  double-shifts every token it already moved (its dry run proposed `solverCodeVersion.ts:154 → :246` for a citation
   already at the right line). Move the later ones by hand from content, then run `content-check.mjs` (the re-anchor
   tools folder) — every DIFF it prints must be a construct this change edited on purpose. It also rewrote a HISTORICAL
   example inside a landmine below (the "two new register entries shifted `docs/backlog.md:2078`…" line) as if it were

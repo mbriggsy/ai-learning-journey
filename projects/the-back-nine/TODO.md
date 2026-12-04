@@ -339,7 +339,7 @@ review `be99027e` · 2026-09-25 — the frozen-nominal siblings + the per-person
 | Fires | What | What breaks |
 |---|---|---|
 | ~~NOW~~ | ~~NC FY2025-26 revenue certification~~ | ✅ **CLOSED 2026-08-02** — S.L. 2026-41 § 44.1(a) enacted the rate schedule *and* struck the trigger rows the certification fed. Withhold lifted, checkpoint retired. |
-| **CI: ~2026-12-12 00:00 UTC** · **runtime: 2026-12-13** | ACA rolling window (`verifiedOn: 2026-11-12` + `maxAgeDays: 30`) — ✅ the 2026-11-12 pass CLEARED it (b9-1, `wf_d2a279ae-84b`: five primary-source legs, a refuter on each, a completeness critic and the pilot's re-fetch; §36B unamended at OLRC's 119-138; every law through 119-138 plus four signed-unnumbered swept by bill number; the floor live since 11-09 on H.R. 2347 / SA 6883 with no §36B text; the draft 2026 Form 8962 instructions state the 400% limit; the record's summary has the rest) · ⚠️ **the next red falls ON the cliff:** Pub. L. 119-103 §106(3)'s **December 11, 2026** is the day CI reds, so plan a full pass the week of 12-07 and a cliff partial after (the record's forwardClock head) · the 2026-10-20 pass, for the record (four primary-source legs + the pilot's own re-fetches: §36B read live at `/119-121/`, both clauses still bounded "before January 1, 2026"; the law ceiling 119-124, all six laws above 119-118 matched by bill number and swept clean; the three §36B vehicles unmoved on the 2026-10-19 calendar; both Rev. Procs byte-identical; the Treasury/IRS 2026-10-15 PTC proposed rule writes the 400 % cap as operative law; two new referral-only vehicles, H.R. 10730 and S. 5496; the record's forwardClock carries the next probe order) · the one must-pass cliff stands: Pub. L. 119-103 §106(3)'s **December 11, 2026** (no new CR at 2026-11-12) | **TWO dates, and the split is DELIBERATE — one date here was wrong (corrected 2026-08-14).** `verify:aca` compares float-ms so it reds ~a day EARLIER than the runtime clause's integer-epoch-day compare; `oracleToken.ts:176-178` records that ordering as the safe one. **And it is not only CI:** `evaluateAcaFreshnessClause` (`oracleToken.ts:191-201`) is a RUNTIME clause on the user's own browser clock — once overdue the shipped app WITHHOLDS the recommendation for any household carrying an ACA enrolled premium, and `healthSheetChrome.ts:619` flips the health-sheet status line. No deploy required. Clearing it is the 10-step `howToClear` ((9) added 2026-09-14, (10) 2026-10-05) (~1h, primary sources, both attest tables hand-RE-TYPED from the PDFs — never from `health.ts`, that bind goes circular) |
+| **CI: ~2026-12-12 00:00 UTC** · **runtime: 2026-12-13** | ACA rolling window (`verifiedOn: 2026-11-12` + `maxAgeDays: 30`) — ✅ the 2026-11-12 pass CLEARED it (b9-1, `wf_d2a279ae-84b`: five primary-source legs, a refuter on each, a completeness critic and the pilot's re-fetch; §36B unamended at OLRC's 119-138; every law through 119-138 plus four signed-unnumbered swept by bill number; the floor live since 11-09 on H.R. 2347 / SA 6883 with no §36B text; the draft 2026 Form 8962 instructions state the 400% limit; the record's summary has the rest) · ⚠️ **the next red falls ON the cliff:** Pub. L. 119-103 §106(3)'s **December 11, 2026** is the day CI reds, so plan a full pass the week of 12-07 and a cliff partial after (the record's forwardClock head) · the 2026-10-20 pass, for the record (four primary-source legs + the pilot's own re-fetches: §36B read live at `/119-121/`, both clauses still bounded "before January 1, 2026"; the law ceiling 119-124, all six laws above 119-118 matched by bill number and swept clean; the three §36B vehicles unmoved on the 2026-10-19 calendar; both Rev. Procs byte-identical; the Treasury/IRS 2026-10-15 PTC proposed rule writes the 400 % cap as operative law; two new referral-only vehicles, H.R. 10730 and S. 5496; the record's forwardClock carries the next probe order) · the one must-pass cliff stands: Pub. L. 119-103 §106(3)'s **December 11, 2026** (no new CR at 2026-11-12) | **TWO dates, and the split is DELIBERATE — one date here was wrong (corrected 2026-08-14).** `verify:aca` compares float-ms so it reds ~a day EARLIER than the runtime clause's integer-epoch-day compare; `oracleToken.ts:176-178` records that ordering as the safe one. **And it is not only CI:** `evaluateAcaFreshnessClause` (`oracleToken.ts:191-201`) is a RUNTIME clause on the user's own browser clock — once overdue the shipped app WITHHOLDS the recommendation for any household carrying an ACA enrolled premium, and `healthSheetChrome.ts:629` flips the health-sheet status line. No deploy required. Clearing it is the 10-step `howToClear` ((9) added 2026-09-14, (10) 2026-10-05) (~1h, primary sources, both attest tables hand-RE-TYPED from the PDFs — never from `health.ts`, that bind goes circular) |
 | ~~**2026-10-19**~~ | ~~GitHub's `ubuntu-latest` → Ubuntu 26~~ | ✅ **DEFUSED 2026-10-08 (b9-1)** — the dry run on `ubuntu-26.04` (run 37857970818) proved the break: Playwright 1.60.0 cannot install Chromium there ("does not support chromium on ubuntu26.04-x64"; support arrived in 1.61.1). Fixed the same evening: Playwright 1.60.0 → 1.63.0 (`2545d3e9`), the full gate green on `ubuntu-26.04` (run 37864060784), and both b9 jobs now PINNED to `ubuntu-26.04` (a `runner` input on `workflow_dispatch` proves the next image first) — the register's CLOSED Tier 4 entry *CI is pinned to `ubuntu-24.04`…* is the record. The four other monorepo workflows stay on `ubuntu-latest` — none installs Playwright |
 | **2027-07-15** | PA + FL `nextDue`, `state-tax-pa-last-verified.json` / `state-tax-fl-last-verified.json` (annual drift cadence) — **the roster's real deadline: it fires 18 days BEFORE NC's** | `pnpm verify:state-tax` reds → CI red |
 | **2027-08-02** | NC `nextDue`, `state-tax-nc-last-verified.json` (annual drift cadence now, not a pending event) | `pnpm verify:state-tax` reds → CI red |
@@ -398,8 +398,8 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    eats the full premium. The token has an ACA **legislative freshness** clause and **no ACA pricing-mode
    clause**.
    ⚑ **Audit corrections 2026-08-02 — three anchors were wrong and the fix shape is NOT Part B's:**
-   (a) `healthOverlay.ts:311` is a **closing brace**, not a consumer; the real seam is `taxOverlay.ts:3287` plus `taxOverlay.ts:3564-3571`
-   → `healthOverlay.ts:285`. (b) `copy.ts:1254` (`healthFactMedicare`) is a Medicare eyebrow; the strings that claim
+   (a) `healthOverlay.ts:344` is a **closing brace**, not a consumer; the real seam is `taxOverlay.ts:3283` plus `taxOverlay.ts:3561-3568`
+   → `healthOverlay.ts:318`. (b) `copy.ts:1254` (`healthFactMedicare`) is a Medicare eyebrow; the strings that claim
    the coupling is priced are **`copy.ts:1213-1216`**. (c) the excess-APTC field moved to
    `aca-last-verified.json:43` (was `:21`) and `scripts/verify-aca-status.ts:40-103` declares and REQUIRES the key
    (`adjacentButSharp` at `:90`, `needProse` at `:169`, since 2026-08-03) — **the gate is presence-only**: nothing checks that the prose models the uncapped clawback.
@@ -407,12 +407,12 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    engine, which is why the oracle token can witness it. The ACA escalator lives in **intake**
    (`intakeMap.ts:456-476`), which the engine cannot import — so an `ACA_PRICING_MODE` flag bolted onto
    intakeMap would be the exact lying-mirror `oracleToken.ts:114-122` warns about. The honest fix moves the
-   schedule build to an engine-owned `buildAcaPricingSchedule` beside `partBPricingByT` (`taxOverlay.ts:2762`).
+   schedule build to an engine-owned `buildAcaPricingSchedule` beside `partBPricingByT` (`taxOverlay.ts:2758`).
    ⚑ **Re-tag: BLOCKED ON RESEARCH.** No sourced ACA cost-trend primary exists in the repo, so a solver
    block would hold for months over the whole pre-65 population.
    ⚑ **2026-08-03 double-blind — the pricing defect is REAL and confirmed; the near-term copy move as filed
    was WRONG THREE WAYS.** (a) *"stop claiming the coupling is fully priced"* — **the coupling IS fully
-   priced.** A conversion enters `nonSSordinary` → `acaMagi` (`healthOverlay.ts:110-112`) → `slidingScalePtc`
+   priced.** A conversion enters `nonSSordinary` → `acaMagi` (`healthOverlay.ts:116-118`) → `slidingScalePtc`
    → net premium, in both preview arms. The fault is the **closed "Not counted here:" list** omitting the
    held-price modeling choice, while the sibling health-sheet list ONCE named the benchmark — struck 2026-08-03 as FALSE in
    both lists (`copy.ts:1318-1331`); what is genuinely unmodelled about it is the COST TREND (`copy.ts:1333-1335`). (b) *"priced real-flat"* **understates what IS modelled** — `escalateQuote` climbs with the
@@ -420,11 +420,11 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    **do NOT borrow `verdictResidualTail`'s "held flat in today's dollars"** — verbatim it is a NEW false
    claim on this surface. (c) the editable strings are **`copy.ts:1214` and `:1216`** (the key names sit one line
    above), and both must move together.
-   ⚑ **The direction claim must be CLIFF-SCOPED, never blanket.** `healthOverlay.ts:237`+`:309` give
+   ⚑ **The direction claim must be CLIFF-SCOPED, never blanket.** `healthOverlay.ts:270`+`:342` give
    under-cliff net = `enrolled − slcsp + contribution`, and `intakeMap.ts:856-857` scale **both** streams by
    the same `escalateQuote` factor — so under the cliff a missing trend is **zero** when E=S
    (`devSeeds.ts:731-732` = 4200/4200) and **reversed (pessimistic)** when E<S, which `copy.ts:217` invites.
-   It bites one-way optimistic **only over the cliff** (`healthOverlay.ts:314-318`, full enrolled premium).
+   It bites one-way optimistic **only over the cliff** (`healthOverlay.ts:347-351`, full enrolled premium).
    The shipped sibling `recDiscAcaSlcsp` (`copy.ts:2389-2390`) hedges bidirectionally on this exact fact and
    `medicare-pricing-build-spec.md:43` bans the false unidirectional. Draft to append to BOTH strings:
    *"One modeling choice: these prices step up with your ages, not with the way plan prices themselves climb
@@ -449,7 +449,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      `ai-learning-journey`. See the CI note under "Standing cadences".
    - **A false negation on the health sheet (XS).** `copy.ts:1244/960` list *"the benchmark premium itself"*
      under "Not counted here" while the entered benchmark **is** priced (`intakeMap.ts:857` →
-     `healthOverlay.ts:228-238`) — the same false-negation shape O16 fixed on the Roth strings.
+     `healthOverlay.ts:261-271`) — the same false-negation shape O16 fixed on the Roth strings.
    </details>
 
    ⚑ **The open fork is his, and it is not the copy.** The Medicare council's standing law
@@ -477,8 +477,8 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    used to cite — the NC certification block — **is retired**; (b) the withhold machinery gates `solve()`
    ONLY, so a withhold-only fix still ships a **state-blind headline / fuck-off date**.
    ⚑ **2026-08-03 double-blind — diagnosis CONFIRMED, and the "cheap partial" is not cheap and not sound.**
-   Pricing is membership-keyed at `taxOverlay.ts:2246`; `PRICED_STATES` is `constants/stateTax.ts:50`; the
-   flip is pinned live at `optimalityOracle.test.ts:295-306` (NC crowns the 12%-top anchor, the state-absent
+   Pricing is membership-keyed at `taxOverlay.ts:2244`; `PRICED_STATES` is `constants/stateTax.ts:50`; the
+   flip is pinned live at `optimalityOracle.test.ts:299-310` (NC crowns the 12%-top anchor, the state-absent
    twin the 22%-top). Correction (a) is **half-stale** — the `state-certification-pending` WithheldReason
    (`oracleToken.ts:48`), its humane string (`recommendationView.ts:370-371`) and the whole *held* card
    still ship and are tested; only the **live trigger** is gone, so a new arm is an addition, not a build.
@@ -512,7 +512,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    state-tax disclosure already renders on both first-answer surfaces (`composeVerdictMedicareResidual`,
    `stateTaxDisclosure.ts:45` → `ConfidenceStatement.tsx line 537 at 95c715e19` + `FuckOffDate.tsx line 385 at 95c715e19`; off-roster arm
    `copy.ts:1406` "State income tax isn't priced yet…"). ✅ **The GATE gap this block named is CLOSED
-   2026-09-11 (Card 4):** the residual still rides `medicarePricedNote` (`healthSheetChrome.ts:1035-1040` —
+   2026-09-11 (Card 4):** the residual still rides `medicarePricedNote` (`healthSheetChrome.ts:1051-1056` —
    Medicare-priced AND no health door), but the clause no longer depends on it — `composeVerdictStateNote`
    (`stateTaxDisclosure.ts:87`, home #6) renders it STANDALONE (`.cs-state-note`) on both routes wherever the
    residual is withheld, so EVERY verdict — pre-65 and health-door included, the fuck-off-date audience —
@@ -526,7 +526,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
 5. **Smaller, each self-contained** *(all four re-anchored by the 2026-08-02 audit)*:
 
    - **Post-65 non-qualified HSA money is silently forfeited.** ✅ The false *"(conservative, disclosed)"*
-     claim at `healthOverlay.ts:918` is **corrected 2026-08-02** — it now says the direction is safe but
+     claim at `healthOverlay.ts:952` is **corrected 2026-08-02** — it now says the direction is safe but
      the disclosure does **not** exist, and asks whoever adds it to fix the comment in the same change.
      **The disclosure itself is still OWED** (candidate home: the new "What this leaves out" section below).
    - **Account balances have no magnitude sanity rule** while spend and PIA each got one (real range
@@ -557,12 +557,12 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      and the fit gate's panel arm (`vertical-fit.spec.ts line 2524-2553 at 95c715e19`) asserts only that the dialog box fits
      **and** `scrollHeight > clientHeight` — content growth makes the second assertion *more* true.
      ⚑ **The drafted HSA sentence would have DENIED the very forfeit it discloses — do not ship "stays
-     put" / "simply sits."** The balance is not parked, it is **destroyed**: `taxOverlay.ts:3855-3856` sets
+     put" / "simply sits."** The balance is not parked, it is **destroyed**: `taxOverlay.ts:3853-3854` sets
      `buckets = EMPTY_BUCKETS` (hsa: 0) → `simulate.ts:2643` `terminalHsaReal = 0` →
      `objectiveHeadline.ts:65` bequest contribution **$0**. On the exact path the sentence names, the HSA
      adds nothing to the leave-more dollar the reader sees. **The sentence must say the balance is DROPPED.**
-     ⚑ **Sweep BOTH stale comments in the same commit** — `healthOverlay.ts:918-921` (which says
-     fix-or-it-re-rots) **and** `taxOverlay.ts:3838-3840`, which still calls post-65 HSA-as-ordinary-income
+     ⚑ **Sweep BOTH stale comments in the same commit** — `healthOverlay.ts:952-955` (which says
+     fix-or-it-re-rots) **and** `taxOverlay.ts:3836-3838`, which still calls post-65 HSA-as-ordinary-income
      *"a DISCLOSED non-feature, the survivor-SS class"* — the same false claim, in the file that **owns** the
      mechanism.
      ⚑ **The genuine ruling here is scope, not wording** (tone is Caddie-chair under the batched-oracle law):
@@ -570,13 +570,13 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      (rendered `RecommendationSurface.tsx line 541-549 at b69c28483`) and `controlHealthOmissionsNote` carries it on the
      Healthcare sheet. So: ship the section with only the two genuinely-homeless items (HSA forfeit + LTC),
      or make the panel section NIIT's canonical home and prune the other two — the repo's own
-     one-honest-home-per-fact law (`healthSheetChrome.ts:1030`) forbids a silent third.
+     one-honest-home-per-fact law (`healthSheetChrome.ts:1046`) forbids a silent third.
      ⚑ **2026-09-04 re-anchor (drifted AGAIN, +62/+101 in a month) + four traps the build must clear.** The
      panel is `src/intake/AssumptionPanel.tsx` — section a opens `:681` / closes `:849`, section b `:852` /
      `:851`, footer `:857`, the disclosures map `:533-565`; the `assumption*` prefix law is
      `copy.ts:1479-1490` (keys `:1492-1722`); the panel fit arm is `vertical-fit.spec.ts line 2524-2553 at 95c715e19`;
-     `sheetShell.css line 34-35 at 7933cf12e`/`line 94 at 7933cf12e`; the overlays are `src/engine/healthOverlay.ts:917-921` and
-     `src/engine/taxOverlay.ts:3837-3840` (there is no `overlays/` dir). NIIT's two homes confirmed
+     `sheetShell.css line 34-35 at 7933cf12e`/`line 94 at 7933cf12e`; the overlays are `src/engine/healthOverlay.ts:951-955` and
+     `src/engine/taxOverlay.ts:3835-3838` (there is no `overlays/` dir). NIIT's two homes confirmed
      (`recommendationView.ts line 103 at b1c27fe43` unconditional; `copy.ts:1336-1337`) — the scope fork is self-resolving:
      HSA + LTC only. TRAP 1 — `Row` REQUIRES a `seat` from the CLOSED 22-member `AssumptionSeat` union
      (`AssumptionPanel.tsx` (line 150 at `87e3c8070`; deleted by Act 6 · RC18), `assumptionRegistry.ts:41-59`): a leaves-out row is a hand-rolled
@@ -584,7 +584,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      TRAP 2 — a heading literally "What this leaves out" that names two items is ITSELF a completeness claim
      the constants falsify (`health.ts:72/:112/:120/:135/:319` declare four more OUT-but-disclosed facts) —
      scope the heading or name them. TRAP 3 — the HSA sentence must be true across ALL THREE zeroing
-     branches (`taxOverlay.ts:3849-3862`, `:3899-3906`, `:4087-4104`): on each, EVERY bucket is zeroed
+     branches (`taxOverlay.ts:3847-3860`, `:3897-3904`, `:4085-4102`): on each, EVERY bucket is zeroed
      because the path DEPLETED, so a bequest-framed sentence ("dropped from what's left to your heirs")
      names a state the engine cannot reach; the honest harm is that the plan is COUNTED AS HAVING RUN OUT
      while HSA dollars remain unspent (understated survival), because HSA outflow is qualified-medical-only
@@ -592,7 +592,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      `copyGuard.ts:256`; `FALSE_CERTAINTY_INTERNAL` (`copyGuard.ts:146-158`) is universal and
      non-suppressible — "can't run out while the HSA lasts" reds. TRAP 4 — `verify:doc-stats` reds on ANY
      added test until README `:82` + roadmap `:165` move in the same commit. Sweep THREE comment spans (the
-     `healthOverlay.ts:918-920` "a sweep found NO user-facing disclosure" clause becomes false the moment the
+     `healthOverlay.ts:952-954` "a sweep found NO user-facing disclosure" clause becomes false the moment the
      section ships — rewrite the whole `:900-909`). Caddie walk before "shipped".
 
    ⚑ **CLOSED AS PHANTOM — the date-route ACA clock does NOT over-alarm.** The date route simulates all 11
@@ -658,7 +658,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
 
 9. **A modest-pre-tax household is refused a withdrawal-order answer the engine could compute.**
     `solveDispatch.ts:102` returns `'no-pretax'` when no *conversion* candidate survives — but a
-    conversion-free candidate survives for **every entry in `SEARCHED_POLICIES`** (`candidates.ts:696-702`),
+    conversion-free candidate survives for **every entry in `SEARCHED_POLICIES`** (`candidates.ts:716-722`),
     and `solve.ts:650-655` already implements that exact partition for the trend-blocked case.
     ⚑ **DOWN-RANKED — the filed fix is UNSHIPPABLE as written.** `solveEntry.ts:188-195` mint-fails the
     roster *before* `solve()` runs, and `rankingStability.ts:253-265` knows only a conversion-**amount**
@@ -718,7 +718,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     surface" entry. A shipped copy defect on the SAME cohort WAS pilot and is FIXED (2026-09-04: the singular arm ships at
     `copy.ts:5309-5311` under the NUMBER AGREEMENT post-mortem at `copy.ts:5295`, covered by `copyGuard.test.ts:1192`):
     `rothPlanRanked` hardcoded the plural "Those years are counted from…" after a correctly-singular "for 1 year" —
-    live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:300-301`) — and no test
+    live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:305-306`) — and no test
     covered `years: 1, passed: true`. (b) THE LADDER is register `L` · **pilot**, and the v2→v3 ALGORITHM IS
     PRESCRIBED: `model.ts:2355-2357` mints synthetic entered accounts from the old aggregates "so the ladder
     stays total"; the write primitive exists (`db.ts:232 rewriteModel`, pinned `db.test.ts:180`); today's

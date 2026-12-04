@@ -1073,7 +1073,7 @@ function acaPricedOverlayArm(o: OverlayParams | undefined): boolean {
  *  This is the read that makes the all-65+ household honest: it takes `buildOverlay`'s
  *  Medicare-only branch (`intakeMap.ts:683-686` — "healthcareEnabled with NO ACA quote pair"),
  *  so `enrolledPremium` is absent, the engine's per-year ACA gate
- *  (`taxOverlay.ts:3295-3300`) can never open, and this correctly reads FALSE. `buildSpineParams`
+ *  (`taxOverlay.ts:3291-3296`) can never open, and this correctly reads FALSE. `buildSpineParams`
  *  returns null on the date route ⇒ false there (the caller handles that route separately —
  *  reading false as "unpriced" off-route would be the insight-080 shortcut, not a fact). */
 export function spineAcaPriced(d: ScenarioDraft): boolean {
@@ -1163,7 +1163,7 @@ export function overlayBuiltForRun(d: ScenarioDraft): boolean {
  *  `accumulation` only when `anyContributions` holds: some WORKING owner's account carries a
  *  positive contribution, match, or employer-HSA dollar (`intakeMap.ts:620-626`). A 66/retired +
  *  62/working couple whose accounts all belong to the retired spouse therefore sweeps candidates
- *  with `{}` streams and reads no limit: `consumedConstants.ts:146` gates the `contributions.`
+ *  with `{}` streams and reads no limit: `consumedConstants.ts:147` gates the `contributions.`
  *  family on the construct, and the limits' only pricing read is `annualAdditionsCeilingFor`'s
  *  §415(c) match trim INSIDE `contributionStreamsFor`, which returns early for a non-working
  *  owner (`intakeMap.ts:467-470`) and never runs for an owner with no accounts. */

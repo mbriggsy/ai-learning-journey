@@ -32,13 +32,14 @@
  *                    exact; a later frame holds year 0's real yield, so an anchored amount can miss a later year's line by
  *                    that year's balance change — optimality, never correctness (scoring runs the full engine);
  *   - the ACA-cliff rail ← the engine's own per-year pricing predicate (`taxOverlay.ts` bracket-fill
- *                    site) + `cliffMagiFor(activeTable, fplForHousehold(livingCount))`;
+ *                    site) + each priced year's own `cliffMagiFor(yearTable, fplForHousehold(livingCount, year))`
+ *                    (the marketplace limit by coverage year, gap 6's U12);
  *   - the IRMAA rail ← the shipped `irmaa` schedule + the committed frame (`committedIncomeForYear`) of
  *                    every conversion-window MAGI year whose bill (`t + lookback`) lands inside the
  *                    horizon with someone Medicare-enrolled (biological-65 onset, the engine's default
  *                    enrollment predicate);
- *   - the active ACA table ← `enhancedSubsidies ? acaApplicablePercentageEnhanced : acaApplicablePercentage`
- *                    (the exact `taxOverlay.ts` selection).
+ *   - each year's ACA table ← `healthOverlay.acaTableForCoverageYear(enhancedSubsidies, year)` (the exact
+ *                    `taxOverlay.ts` selection, one home).
  *
  * The `pretaxAvailableAtStart` legality base is `overlay.buckets.pretax`; the bracket-edge rail (always
  * active) guarantees at least one anchored conversion whenever there is pre-tax headroom. A household
@@ -54,8 +55,8 @@ import { homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady } from '
 import { taxableYieldForYear, taxableYieldReads, type TaxableYieldReads } from '@engine/taxOverlay'
 import { rmdStartAgeForBirthYear, selectRmdDivisor } from '@engine/rmd'
 import { cliffMagiFor, type CommittedYearIncome } from '@engine/magiLandscape'
-import { fplForHousehold } from '@engine/healthOverlay'
-import { acaApplicablePercentage, acaApplicablePercentageEnhanced, irmaa } from '@engine/constants'
+import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
+import { irmaa } from '@engine/constants'
 import {
   enumerateCandidates,
   type CandidateSet,
@@ -189,15 +190,14 @@ function yieldSkeleton(base: SimulationParams): TaxableYieldReads | undefined {
   return y === undefined ? undefined : taxableYieldReads(y)
 }
 
-/** The active ACA applicable-percentage table for the run (the exact `taxOverlay.ts` selection), or
- *  `undefined` when healthcare is not priced — the same `acaTable !== undefined` gate the engine uses
- *  for BOTH the ACA-cliff and IRMAA rails. */
-function activeAcaTable(base: SimulationParams) {
+/** The ACA applicable-percentage table each coverage year reads for the run (the exact `taxOverlay.ts` selection,
+ *  `acaTableForCoverageYear`), or `undefined` when healthcare is not priced — the same `acaTableFor !== undefined`
+ *  gate the engine uses for BOTH the ACA-cliff and IRMAA rails. */
+function activeAcaTableFor(base: SimulationParams) {
   const overlay = base.overlay
   if (overlay?.healthcareEnabled !== true) return undefined
-  return overlay.enhancedSubsidies === true
-    ? acaApplicablePercentageEnhanced.value
-    : acaApplicablePercentage.value
+  const enhanced = overlay.enhancedSubsidies === true
+  return (coverageYear: number) => acaTableForCoverageYear(enhanced, coverageYear)
 }
 
 /**
@@ -231,21 +231,26 @@ export function deriveConversionAnchor(base: SimulationParams): ConversionAnchor
   }
 
   // The ACA-cliff rail — active in each window year that prices ACA under a cliff regime, the engine's
-  // exact per-year predicate (taxOverlay bracket-fill site): table present + a cliff exists (not the
-  // enhanced regime) + a positive enrolled premium THAT year + a living pre-65 member THAT year. One cliff
-  // dollar: the FPL is the both-alive household's, whatever the year.
-  const acaTable = activeAcaTable(base)
-  const cliff = acaTable !== undefined && acaTable.cliffFplFraction !== null ? cliffMagiFor(acaTable, fplForHousehold(livingCount)) : null
+  // exact per-year predicate (taxOverlay bracket-fill site): healthcare on + a cliff exists in the year's table
+  // (not the enhanced regime) + a positive enrolled premium THAT year + a living pre-65 member THAT year. Each
+  // priced year's cliff is its own coverage year's limit (gap 6's U12: the guidelines and the table are keyed by
+  // coverage year), on the both-alive household's poverty line.
+  const acaTableFor = activeAcaTableFor(base)
   const acaPricedYears: number[] = []
-  if (cliff !== null) {
+  const acaCliffMagiByPricedYear: number[] = []
+  if (acaTableFor !== undefined) {
     windowYears.forEach((f, i) => {
       const enrolled = overlay.enrolledPremium?.[window.startYearOffset + i]
       if (enrolled !== undefined && Number.isFinite(enrolled) && enrolled > 0 && livingCount - f.count65 > 0) {
-        acaPricedYears.push(f.calendarYear)
+        const cliff = cliffMagiFor(acaTableFor(f.calendarYear), fplForHousehold(livingCount, f.calendarYear))
+        if (cliff !== null) {
+          acaPricedYears.push(f.calendarYear)
+          acaCliffMagiByPricedYear.push(cliff)
+        }
       }
     })
   }
-  const acaCliffMagi = acaPricedYears.length > 0 ? cliff : null
+  const acaCliffMagi = acaCliffMagiByPricedYear[0] ?? null
 
   // The IRMAA-step rail — over EVERY window MAGI year the engine actually bills: healthcare on, the
   // bill (sim year k + lookback) inside the horizon, and someone Medicare-enrolled THEN (biological 65 —
@@ -255,7 +260,7 @@ export function deriveConversionAnchor(base: SimulationParams): ConversionAnchor
   // Security by claim age, that year's ongoing income — so an anchor is judged against the income the
   // household actually has that year (the Tier 1 year-0 anchors entry; council wf_71f675da-8cf, b9-1).
   let irmaaContext: IrmaaAnchorContext | null = null
-  if (acaTable !== undefined) {
+  if (acaTableFor !== undefined) {
     const lookback = irmaa.value.magiLookbackYears
     const billedYears: CommittedYearIncome[] = []
     for (let k = window.startYearOffset; k < window.startYearOffset + window.years; k++) {
@@ -271,7 +276,7 @@ export function deriveConversionAnchor(base: SimulationParams): ConversionAnchor
   return {
     committed,
     acaCliffMagi,
-    window: { years: [firstWindowYear, ...laterWindowYears], acaPricedYears },
+    window: { years: [firstWindowYear, ...laterWindowYears], acaPricedYears, acaCliffMagiByPricedYear },
     irmaa: irmaaContext,
     pretaxAvailableAtStart: overlay.buckets.pretax,
     rmdAtStart: rmd,

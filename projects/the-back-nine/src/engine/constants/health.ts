@@ -43,13 +43,13 @@ export const acaEnhancedSubsidyStatus = sourced(
   },
 )
 
-/** ACA applicable-percentage sliding scale + the PTC eligibility window (2026
- *  reverted / pre-ARPA regime). Each band's applicable % is LINEARLY interpolated;
- *  the 400% subsidy cliff is BACK for 2026. Read verbatim from IRS Rev. Proc.
- *  2025-25 §3.01 and cross-verified against an independent secondary; the only
- *  previously-missing value was the 133%-band lower bound (3.14%). LEGISLATIVELY
- *  GATED (reVerifyEveryBuild) — if the enhanced subsidies are restored, the cliff
- *  disappears and the whole scale changes. */
+/** ACA applicable-percentage sliding scale + the PTC eligibility window for COVERAGE YEAR 2026
+ *  (reverted / pre-ARPA regime) — the oldest row of {@link acaApplicablePercentageByCoverageYear}.
+ *  Each band's applicable % is LINEARLY interpolated; the 400% subsidy cliff is BACK for 2026. Read
+ *  verbatim from IRS Rev. Proc. 2025-25 §3.01 and cross-verified against an independent secondary; the
+ *  only previously-missing value was the 133%-band lower bound (3.14%). LEGISLATIVELY GATED
+ *  (reVerifyEveryBuild) — if the enhanced subsidies are restored, the cliff disappears and the whole
+ *  scale changes. */
 export const acaApplicablePercentage = sourced<AcaApplicablePercentageTable>(
   {
     bands: [
@@ -70,6 +70,33 @@ export const acaApplicablePercentage = sourced<AcaApplicablePercentageTable>(
     pinTo: 'IRS Rev. Proc. 2025-25 §3.01 (irs.gov/pub/irs-drop/rp-25-25.pdf)',
     reVerifyEveryBuild: true,
     note: '2026 REVERTED regime (vs 0–8.5% enhanced 2021–2025). Applicable % is LINEARLY interpolated within each FPL band; the 400% subsidy cliff is BACK (PTC = 0 strictly above 400% FPL). PTC eligibility floor = 100% FPL (below = Medicaid, OUT-but-disclosed, state-dependent). The FPL% denominator for 2026 coverage uses the 2025 HHS guidelines (prior-year).',
+  },
+)
+
+/** ACA applicable-percentage sliding scale for COVERAGE YEAR 2027 (reverted regime) — IRS Rev. Proc.
+ *  2026-26 §3.01, the annual re-index of the 2026 table above (clause (ii) indexing). Same band edges, same
+ *  400% cliff and 100% floor; every percentage rises (2.15% to 10.22%). Gap 6's U12 keyed the reverted table by
+ *  coverage year ({@link acaApplicablePercentageByCoverageYear}); a coverage year past this row holds it. */
+export const acaApplicablePercentage2027 = sourced<AcaApplicablePercentageTable>(
+  {
+    bands: [
+      { fplFractionLow: 0, fplFractionHigh: 1.33, applicablePctLow: 2.15, applicablePctHigh: 2.15 },
+      { fplFractionLow: 1.33, fplFractionHigh: 1.5, applicablePctLow: 3.23, applicablePctHigh: 4.3 },
+      { fplFractionLow: 1.5, fplFractionHigh: 2.0, applicablePctLow: 4.3, applicablePctHigh: 6.78 },
+      { fplFractionLow: 2.0, fplFractionHigh: 2.5, applicablePctLow: 6.78, applicablePctHigh: 8.66 },
+      { fplFractionLow: 2.5, fplFractionHigh: 3.0, applicablePctLow: 8.66, applicablePctHigh: 10.22 },
+      { fplFractionLow: 3.0, fplFractionHigh: 4.0, applicablePctLow: 10.22, applicablePctHigh: 10.22 },
+    ],
+    cliffFplFraction: 4.0,
+    eligibilityFloorFplFraction: 1.0,
+  },
+  {
+    citation:
+      'IRS Rev. Proc. 2026-26 §3.01 (IRB 2026-31, https://www.irs.gov/irb/2026-31_IRB; the PDF irs.gov/pub/irs-drop/rp-26-26.pdf, 106,799 B, sha256 b3ce6c8c10450371df5c07921de4c32c8e8ceff79fa57a42e6362c09e727ed60, byte-identical to the file aca-last-verified.json records, Last-Modified 2026-07-21), read from the IRB’s own HTML 2026-12-04 and matching the ACA record’s hand re-type: “Less than 133%” 2.15/2.15 · “At least 133% but less than 150%” 3.23/4.3 · “At least 150% but less than 200%” 4.3/6.78 · “At least 200% but less than 250%” 6.78/8.66 · “At least 250% but less than 300%” 8.66/10.22 · “At least 300% but not more than 400%” 10.22/10.22',
+    directionalUntilPinned: false,
+    pinTo: 'IRS Rev. Proc. 2026-26 §3.01 (irs.gov/pub/irs-drop/rp-26-26.pdf)',
+    reVerifyEveryBuild: true,
+    note: 'Coverage (taxable) year 2027 (§5: effective for taxable years beginning in 2027; §4 supplements Rev. Proc. 2014-37, it does not supersede 2025-25, which still governs 2026). §3.02’s required contribution percentage for 2027 is 10.22%. The FPL% denominator for 2027 coverage uses the 2026 HHS guidelines (prior-year).',
   },
 )
 
@@ -106,10 +133,11 @@ export const acaApplicablePercentageEnhanced = sourced<AcaApplicablePercentageTa
 )
 
 /** 2025 HHS Federal Poverty Guidelines (48 contiguous states + DC) — the table ACA
- *  uses for the 2026 COVERAGE year (the prior-year guidelines apply). A household of
- *  N = base + (N − 1) × perAdditionalPerson. The 400% cliff DOLLAR is DERIVED
- *  (4.0 × FPL(householdSize)), never re-typed — e.g. household-of-2 = $21,150 →
- *  cliff $84,600 exactly. Alaska/Hawaii have separate higher tables (OUT-but-disclosed). */
+ *  uses for the 2026 COVERAGE year (the prior-year guidelines apply), the oldest row of
+ *  {@link federalPovertyGuidelinesByCoverageYear}. A household of N = base + (N − 1) ×
+ *  perAdditionalPerson. The 400% cliff DOLLAR is DERIVED (4.0 × FPL(householdSize)), never
+ *  re-typed — e.g. household-of-2 = $21,150 → cliff $84,600 exactly. Alaska/Hawaii have
+ *  separate higher tables (OUT-but-disclosed). */
 export const federalPovertyGuidelines = sourced<FederalPovertyGuidelines>(
   { guidelineYear: 2025, base: 15_650, perAdditionalPerson: 5_500 },
   {
@@ -120,6 +148,47 @@ export const federalPovertyGuidelines = sourced<FederalPovertyGuidelines>(
     note: '2025 guidelines drive 2026 ACA coverage-year eligibility (prior-year FPL). household(N) = 15,650 + (N−1)×5,500; household-of-2 = 21,150; 400% = 84,600 (DERIVED, not stored). AK/HI separate higher tables OUT-but-disclosed.',
   },
 )
+
+/** 2026 HHS Federal Poverty Guidelines (48 contiguous states + DC) — the table ACA uses for the 2027
+ *  COVERAGE year (26 CFR 1.36B-1(h): the guidelines in effect on the first day of the open-enrollment period,
+ *  i.e. the ones HHS published that January). Household of N = 15,960 + (N − 1) × 5,680; household-of-2 =
+ *  $21,640 → cliff $86,560 nominal (DERIVED, never stored). The dollars are NOMINAL 2027 dollars: the engine
+ *  deflates them into its own by the coverage year's price level (`healthOverlay.fplForHousehold`). */
+export const federalPovertyGuidelines2026 = sourced<FederalPovertyGuidelines>(
+  { guidelineYear: 2026, base: 15_960, perAdditionalPerson: 5_680 },
+  {
+    citation:
+      'HHS, “Annual Update of the HHS Poverty Guidelines”, 91 FR 1797, Federal Register document 2026-00755, published 2026-01-15, effective 2026-01-13 (full text https://www.federalregister.gov/documents/full_text/text/2026/01/15/2026-00755.txt, 11,666 B, sha256 fbddaefee61048aace09f738186dc3b4350cbdf885053e6b61bd0a9230214614, read 2026-12-04): 48 contiguous states + DC, 1 → $15,960, 2 → $21,640, 3 → $27,320, 4 → $33,000, 5 → $38,680, 6 → $44,360, 7 → $50,040, 8 → $55,720, add $5,680 for each person over 8; base + uniform $5,680 increment reconstruct all eight rows exactly',
+    directionalUntilPinned: false,
+    pinTo: 'HHS 2026 Poverty Guidelines (Federal Register 2026-00755, 2026-01-15)',
+    note: '2026 guidelines drive 2027 ACA coverage-year eligibility (prior-year FPL). household(N) = 15,960 + (N−1)×5,680; household-of-2 = 21,640; 400% = 86,560 for two, 63,840 for one (DERIVED, not stored). The newest row: HHS publishes the next each January (the 2027 guidelines, for coverage year 2028; `fplGuidelines.reverify.tripwire.test.ts` reds from 2027-02-01). AK ($7,100 increment) and HI ($6,530) separate higher tables OUT-but-disclosed.',
+  },
+)
+
+/** One coverage year's row of a table the marketplace re-issues each year: the row serves its `coverageYear` and,
+ *  as the newest row, every later year (held flat in real dollars by the reader); the oldest row also serves every
+ *  earlier year (an aged plan built before 2026 reads it, as it always has). Ascending, no duplicate years. */
+export interface CoverageYearRow<T> {
+  readonly coverageYear: number
+  readonly entry: { readonly value: T }
+}
+
+/** The poverty guidelines BY COVERAGE YEAR (gap 6's U12; the register's *The marketplace limit is the 2025 poverty
+ *  guidelines held flat…*): coverage year t reads the guidelines HHS published in January of t − 1 (26 CFR
+ *  1.36B-1(h)). Read only through `healthOverlay.fplForHousehold`, which deflates a row's nominal dollars by its
+ *  coverage year's price level. */
+export const federalPovertyGuidelinesByCoverageYear: readonly CoverageYearRow<FederalPovertyGuidelines>[] = [
+  { coverageYear: 2026, entry: federalPovertyGuidelines },
+  { coverageYear: 2027, entry: federalPovertyGuidelines2026 },
+]
+
+/** The reverted-regime applicable-percentage table BY COVERAGE YEAR (gap 6's U12): the IRS re-indexes it each year
+ *  by Rev. Proc. The enhanced table (`acaApplicablePercentageEnhanced`) is statutory and fixed, so it is not keyed.
+ *  Read only through `healthOverlay.acaTableForCoverageYear`. */
+export const acaApplicablePercentageByCoverageYear: readonly CoverageYearRow<AcaApplicablePercentageTable>[] = [
+  { coverageYear: 2026, entry: acaApplicablePercentage },
+  { coverageYear: 2027, entry: acaApplicablePercentage2027 },
+]
 
 /** ACA-PTC formula + SLCSP handling. SLCSP is a USER INPUT / age-banded
  *  assumption — NOT solved (ZIP/age-specific; the single biggest honesty lever). */
@@ -427,7 +496,8 @@ export function healthcareVintageStamp(): HealthcareVintageV3 {
     coverageYear: COVERAGE_YEAR,
     acaStatus: acaEnhancedSubsidyStatus.value.regime2026,
     acaVerifiedOn: acaEnhancedSubsidyStatus.value.verifiedOn,
-    fplGuidelineYear: federalPovertyGuidelines.value.guidelineYear,
+    // The NEWEST row's guideline year (gap 6's U12): a new row moves it, so the `fpl-guideline` clock fires.
+    fplGuidelineYear: federalPovertyGuidelinesByCoverageYear[federalPovertyGuidelinesByCoverageYear.length - 1]!.entry.value.guidelineYear,
     irmaaTopTierFrozenThrough: irmaa.value.topTierFrozenThrough,
     partBStandardMonthly: partB2026.value.standardPremiumMonthly,
     medicareExtrasTypicalVintage: medicareExtrasTypical.value.vintage,
@@ -439,9 +509,11 @@ export function healthcareVintageStamp(): HealthcareVintageV3 {
 export const healthConstants = {
   acaEnhancedSubsidyStatus,
   acaApplicablePercentage,
+  acaApplicablePercentage2027,
   acaApplicablePercentageEnhanced,
   acaAgeRatingCurve,
   federalPovertyGuidelines,
+  federalPovertyGuidelines2026,
   acaPtc,
   irmaa,
   partB2026,

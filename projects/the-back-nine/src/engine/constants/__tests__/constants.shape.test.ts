@@ -29,6 +29,8 @@ import {
   niit,
   yieldTableConstants,
   YIELD_TABLE_VERIFIED_ON,
+  federalPovertyGuidelinesByCoverageYear,
+  acaApplicablePercentageByCoverageYear,
 } from '../index'
 import { isUnsourced, sourced } from '../types'
 
@@ -304,6 +306,34 @@ describe('canonical constants — shape & provenance (contract #6)', () => {
     expect(fpl(2) * (revertedCliff ?? 0)).toBe(84_600)
     expect(Number.isFinite(t.base) && t.base > 0).toBe(true)
     expect(Number.isFinite(t.perAdditionalPerson) && t.perAdditionalPerson > 0).toBe(true)
+  })
+
+  it('gap 6’s U12: the 2026 HHS guidelines (coverage 2027) and Rev. Proc. 2026-26’s table, keyed by coverage year, typed from the primaries (DND/012)', () => {
+    // HHS, 91 FR 1797 (2026-01-15), 48 states + DC: 1 → 15,960 … 8 → 55,720, +5,680 per person.
+    const g = healthConstants.federalPovertyGuidelines2026
+    expect(g.directionalUntilPinned).toBe(false)
+    expect(g.value).toEqual({ guidelineYear: 2026, base: 15_960, perAdditionalPerson: 5_680 })
+    const published = [15_960, 21_640, 27_320, 33_000, 38_680, 44_360, 50_040, 55_720]
+    published.forEach((dollars, i) => expect(g.value.base + i * g.value.perAdditionalPerson, `household of ${i + 1}`).toBe(dollars))
+    // Rev. Proc. 2026-26 §3.01, every band's both endpoints (initial / final).
+    const t = healthConstants.acaApplicablePercentage2027
+    expect(t.directionalUntilPinned).toBe(false)
+    expect(t.reVerifyEveryBuild, 'legislatively gated, as its 2026 sibling').toBe(true)
+    expect(t.value.bands.map((b) => b.applicablePctLow)).toEqual([2.15, 3.23, 4.3, 6.78, 8.66, 10.22])
+    expect(t.value.bands.map((b) => b.applicablePctHigh)).toEqual([2.15, 4.3, 6.78, 8.66, 10.22, 10.22])
+    // Same edges, cliff and floor as the 2026 row: a re-index moves percentages, never the bands' poverty-line edges.
+    const r2026 = healthConstants.acaApplicablePercentage.value
+    expect(t.value.bands.map((b) => [b.fplFractionLow, b.fplFractionHigh])).toEqual(r2026.bands.map((b) => [b.fplFractionLow, b.fplFractionHigh]))
+    expect(t.value.cliffFplFraction).toBe(4.0)
+    expect(t.value.eligibilityFloorFplFraction).toBe(1.0)
+    // The keyed lists: ascending coverage years, each guideline row read the January before its coverage year.
+    expect(federalPovertyGuidelinesByCoverageYear.map((r) => [r.coverageYear, r.entry.value.guidelineYear])).toEqual([
+      [2026, 2025],
+      [2027, 2026],
+    ])
+    expect(acaApplicablePercentageByCoverageYear.map((r) => r.coverageYear)).toEqual([2026, 2027])
+    expect(acaApplicablePercentageByCoverageYear[0]!.entry).toBe(healthConstants.acaApplicablePercentage)
+    expect(acaApplicablePercentageByCoverageYear[1]!.entry).toBe(t)
   })
 
   it('the IRMAA schedule is monotone, MFJ=2×single for tiers 1–4 (frozen top breaks it), ties to partB2026 (U3·M1, DND/012)', () => {

@@ -40,7 +40,8 @@ import {
   CONTRIBUTION_YEAR,
   TAX_YEAR,
   WORKING_YEARS_YEAR,
-  federalPovertyGuidelines,
+  acaApplicablePercentageByCoverageYear,
+  federalPovertyGuidelinesByCoverageYear,
 } from '@engine/constants'
 
 describe('the annual-roll tripwire (a re-verify gate, not a unit test)', () => {
@@ -75,19 +76,35 @@ describe('the annual-roll tripwire (a re-verify gate, not a unit test)', () => {
 
   it('the FPL guideline year tracks the coverage year structurally — prior-year FPL, never a re-typed literal', () => {
     // THE ROLL'S EASIEST MISTAKE. ACA deliberately applies the PRIOR year's poverty guidelines to a
-    // coverage year (health.ts:108-112, and the constant's own note), so `guidelineYear` is 2025
-    // while COVERAGE_YEAR is 2026 — a gap that looks like staleness and is not. The live risk cuts
-    // both ways on the roll: bump COVERAGE_YEAR and forget the FPL table and the offset silently
-    // becomes 2, understating income relative to poverty and OVERSTATING subsidies (the optimistic
-    // direction); "fix" the apparent staleness by syncing them and the cliff moves against every
-    // pre-65 household. Asserting the RELATIONSHIP rather than a literal catches both, and keeps
-    // catching them after the roll — a hardcoded year only pins today.
+    // coverage year (26 CFR 1.36B-1(h); health.ts's guideline rows and their notes), so coverage 2026
+    // reads the 2025 guidelines — a gap that looks like staleness and is not. Since gap 6's U12 the
+    // guidelines are KEYED by coverage year (`federalPovertyGuidelinesByCoverageYear`), so the
+    // relationship is asserted on every row AND on the row the roll year reads. The live risk cuts
+    // both ways on the roll: bump COVERAGE_YEAR with no row keyed to it and the year silently reads
+    // an older row; "fix" the apparent staleness by keying a year to its own guidelines and the cliff
+    // moves against every pre-65 household. Asserting the RELATIONSHIP rather than a literal catches
+    // both, and keeps catching them after the roll — a hardcoded year only pins today.
+    const rows = federalPovertyGuidelinesByCoverageYear
+    for (const row of rows) {
+      expect(
+        row.entry.value.guidelineYear,
+        `FPL/coverage desync: coverage year ${row.coverageYear} must read the ${row.coverageYear - 1} poverty ` +
+          'guidelines (prior-year FPL, IRC §36B). Re-source the HHS guidelines for that prior year (base + ' +
+          'perAdditionalPerson) rather than editing this number to make the test pass — the 400% cliff dollar ' +
+          'is DERIVED from it.',
+      ).toBe(row.coverageYear - 1)
+    }
+    const rollRow = rows.find((r) => r.coverageYear === COVERAGE_YEAR)
     expect(
-      federalPovertyGuidelines.value.guidelineYear,
-      `FPL/coverage desync: coverage year ${COVERAGE_YEAR} must use the ${COVERAGE_YEAR - 1} poverty ` +
-        'guidelines (prior-year FPL, IRC §36B). If the coverage year was just rolled, re-source the ' +
-        'HHS guidelines for the new prior year (base + perAdditionalPerson) rather than editing this ' +
-        'number to make the test pass — the 400% cliff dollar is DERIVED from it.',
+      rollRow?.entry.value.guidelineYear,
+      `coverage year ${COVERAGE_YEAR} has no guideline row of its own: key the ${COVERAGE_YEAR - 1} HHS ` +
+        'guidelines to it in health.ts (federalPovertyGuidelinesByCoverageYear).',
     ).toBe(COVERAGE_YEAR - 1)
+    // The contribution table is keyed the same way: the roll year must have its own Rev. Proc. row.
+    expect(acaApplicablePercentageByCoverageYear.some((r) => r.coverageYear === COVERAGE_YEAR)).toBe(true)
+    // The newest guideline row, pinned (the 2026 guidelines, coverage 2027; HHS publishes the next each January —
+    // `fplGuidelines.reverify.tripwire.test.ts` is that clock). Moving it is a new row, never an edit here alone.
+    expect(rows[rows.length - 1]!.entry.value.guidelineYear).toBe(2026)
+    expect(rows.map((r) => r.coverageYear), 'ascending, one row per coverage year').toEqual([2026, 2027])
   })
 })

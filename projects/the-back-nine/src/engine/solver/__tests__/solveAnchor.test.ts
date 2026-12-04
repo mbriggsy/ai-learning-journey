@@ -14,9 +14,8 @@ import { expandRothConversion, type RothConversionAmountPlan, type SimulationPar
 import { committedIncomeForYear, deriveConversionAnchor, conversionWindowFor, enumerateSolveCandidates } from '../solveAnchor'
 import { applyCandidate, sameDecumulationPlan, solverCandidateId } from '../candidates'
 import { cliffMagiFor, taxableIncomeAtFill } from '@engine/magiLandscape'
-import { fplForHousehold } from '@engine/healthOverlay'
+import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
 import {
-  acaApplicablePercentage,
   age65AdditionMFJ,
   irmaa,
   medicareCostTrend,
@@ -155,8 +154,11 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
       },
     })
     const anchor = deriveConversionAnchor(base)!
-    // Both pre-65, standard (non-enhanced) regime ⇒ the cliff exists; wired to the shipped rail.
-    expect(anchor.acaCliffMagi).toBe(cliffMagiFor(acaApplicablePercentage.value, fplForHousehold(2)))
+    // Both pre-65, standard (non-enhanced) regime ⇒ the cliff exists; wired to the shipped rail. Year 0 is 2027, so the
+    // limit is coverage 2027's (gap 6's U12): 4 × $21,640 (HHS 2026, two people) = $86,560 nominal, ÷ 2027's price level
+    // (one year of the Trustees' 3.2%), ≈ $83,875.97 — typed from the published figures, never the helper.
+    expect(anchor.acaCliffMagi).toBeCloseTo((4 * 21_640) / (1 + 0.032), 6)
+    expect(anchor.acaCliffMagi).toBe(cliffMagiFor(acaTableForCoverageYear(false, 2027), fplForHousehold(2, 2027)))
   })
 
   it('IRMAA rail: active (the shipped schedule) for EVERY window MAGI year whose bill lands inside the horizon with someone enrolled', () => {
@@ -315,10 +317,14 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
       },
     })
     const anchor = deriveConversionAnchor(base)!
-    const cliff = cliffMagiFor(acaApplicablePercentage.value, fplForHousehold(2))
-    expect(anchor.acaCliffMagi).toBe(cliff)
+    // Every priced year (2027 to 2031) reads coverage 2027's limit: 2027's own row, held flat in real dollars past it
+    // (gap 6's U12) — 4 × $21,640 ÷ 1.032 ≈ $83,875.97, typed from the published figures.
+    const cliff = (4 * 21_640) / (1 + 0.032)
+    expect(anchor.acaCliffMagi).toBeCloseTo(cliff, 6)
     expect(anchor.window!.years).toHaveLength(13)
     expect(anchor.window!.acaPricedYears).toEqual([2027, 2028, 2029, 2030, 2031])
+    expect(anchor.window!.acaCliffMagiByPricedYear).toHaveLength(5)
+    for (const limit of anchor.window!.acaCliffMagiByPricedYear!) expect(limit).toBe(anchor.acaCliffMagi)
     // ACA-MAGI is linear (the whole benefit, no Pub-915 coupling): each priced year's room is the cliff less
     // that year's committed ACA-MAGI — here the benefit alone. WIRING: the frames are the engine's seam.
     const priced = anchor.window!.years.filter((f) => anchor.window!.acaPricedYears.includes(f.calendarYear))
@@ -329,11 +335,11 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     )
     expect(aca).toHaveLength(2)
     const first = aca.find((p) => p.rail.calendarYear === 2027)!
-    expect(first.amount).toBe(Math.floor(cliff!))
+    expect(first.amount).toBe(Math.floor(cliff)) // $83,875
     expect(first.rail.firstCrossingYear).toBe(2028)
     const maxBenefit = Math.max(...priced.map((f) => f.ssBenefit))
     const windowPt = aca.find((p) => p.rail.firstCrossingYear === null)!
-    expect(windowPt.amount).toBe(Math.floor(cliff! - maxBenefit))
+    expect(windowPt.amount).toBe(Math.floor(cliff - maxBenefit))
     // No year after 2031 binds it: the 2032+ benefits are the younger's own claim — unpriced years.
     expect(windowPt.rail.calendarYear).toBeLessThanOrEqual(2031)
   })

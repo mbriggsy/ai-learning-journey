@@ -10,7 +10,7 @@ import {
   healthcareVintageStamp,
   COVERAGE_YEAR,
   acaEnhancedSubsidyStatus,
-  federalPovertyGuidelines,
+  federalPovertyGuidelines2026,
   irmaa,
   partB2026,
   medicareExtrasTypical,
@@ -225,7 +225,8 @@ describe('healthcareVintageStamp — the healthcare clock producer (the trend un
       coverageYear: COVERAGE_YEAR,
       acaStatus: acaEnhancedSubsidyStatus.value.regime2026,
       acaVerifiedOn: acaEnhancedSubsidyStatus.value.verifiedOn,
-      fplGuidelineYear: federalPovertyGuidelines.value.guidelineYear,
+      // The NEWEST guideline row's year (gap 6's U12): the coverage-2027 row, read from its own entry.
+      fplGuidelineYear: federalPovertyGuidelines2026.value.guidelineYear,
       irmaaTopTierFrozenThrough: irmaa.value.topTierFrozenThrough,
       partBStandardMonthly: partB2026.value.standardPremiumMonthly,
       medicareExtrasTypicalVintage: medicareExtrasTypical.value.vintage,
@@ -271,14 +272,15 @@ describe('healthcareVintageStamp — the healthcare clock producer (the trend un
       stamp: {
         coverageYear: 2026,
         acaStatus: 'reverted to pre-ARPA (400% FPL cliff back; higher contribution %s)',
-        fplGuidelineYear: 2025,
+        fplGuidelineYear: 2026,
         irmaaTopTierFrozenThrough: 2027,
         partBStandardMonthly: 202.9,
         medicareExtrasTypicalVintage: 'extras-2026b',
         partBTrendVintage: 'medicare-trend-2026a',
       },
-      // Pinned 2026-09-27 (the baseline, at ENGINE_PRICING_VERSION 10).
-      contentDigest: 3_813_216_724,
+      // Pinned 2026-09-27 (the baseline, at ENGINE_PRICING_VERSION 10). Re-pinned 2026-12-04 (gap 6's U12): the 2026
+      // poverty guidelines and Rev. Proc. 2026-26's table joined the table, and `fplGuidelineYear` moved 2025 → 2026.
+      contentDigest: 2_811_425_160,
     })
   })
 })

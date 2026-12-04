@@ -230,5 +230,15 @@
  * is unchanged and no saved plan can hold a line before schema 13 (U4); for a roster with no line plan every id, order
  * and figure is as before. No pricer moved, so `ENGINE_PRICING_LEDGER` appends no row (pricingVersion.test pins the
  * split). The stamp is global, so every record re-stales (no real save exists).
+ *
+ * VERSION 20 (2026-12-04) — gap 6's U12 (`docs/plans/features/fill-to-a-line-build-spec.md`; the register's *The
+ * marketplace limit is the 2025 poverty guidelines held flat in 2026 dollars…*): the poverty guidelines and the reverted
+ * contribution table are read for each year's own coverage year (coverage 2027 reads the 2026 guidelines and Rev. Proc.
+ * 2026-26; each guideline row deflated by its coverage year's price level; the newest row held flat in real dollars past
+ * it), and the ACA solve's cliff compare is raw. A SCORED pricing change: every candidate with a marketplace year from
+ * 2027 on pays a different premium, and the marketplace anchor (`solveAnchor.deriveConversionAnchor`, now one limit per
+ * priced year, `WindowAnchorContext.acaCliffMagiByPricedYear`) fills each year to its own limit, so the roster's anchored
+ * amounts move. It appends `ENGINE_PRICING_LEDGER` row v16 recording this same version (pricingVersion.test pins the
+ * pair). The stamp is global, so every record re-stales (no real save exists).
  */
-export const SOLVER_CODE_VERSION = 19
+export const SOLVER_CODE_VERSION = 20

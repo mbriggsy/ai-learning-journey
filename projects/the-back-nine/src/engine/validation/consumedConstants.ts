@@ -135,7 +135,8 @@ export function consumedConstantEntries(params: SimulationParams): readonly Cons
     const enhanced = o.enhancedSubsidies === true
     const extrasPriced = o.medicareExtrasMonthly !== undefined
     includeFamily('health.', (key) => {
-      if (key === 'health.acaApplicablePercentage') return !enhanced
+      // The reverted table's coverage-year rows (gap 6's U12): every row under the cliff regime, none under the enhanced.
+      if (key === 'health.acaApplicablePercentage' || key === 'health.acaApplicablePercentage2027') return !enhanced
       if (key === 'health.acaApplicablePercentageEnhanced') return enhanced
       if (key === 'health.medicareExtrasTypical') return extrasPriced
       return true

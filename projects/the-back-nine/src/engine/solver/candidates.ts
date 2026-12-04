@@ -85,10 +85,11 @@ export interface ConversionAnchorContext {
   /** The committed-income skeleton at the window's first year, WITHOUT any candidate
    *  conversion (the enumerator adds each trial amount to `conversion`). */
   readonly committed: CommittedYearIncome
-  /** The 400%-FPL cliff dollar (`cliffMagiFor(activeTable, fplDollar)` — one dollar for the both-alive
-   *  household, whatever the year) when ACA is priced under the cliff regime in a year the rail reads —
-   *  year 0 when `window` is absent, a year of `window.acaPricedYears` when it is present — else `null`:
-   *  the rail does not exist. The ACTIVATION predicate lives with the caller/hazard creator (insight 027). */
+  /** The 400%-FPL cliff dollar (`cliffMagiFor(yearTable, fplDollar)` on the both-alive household's poverty line)
+   *  when ACA is priced under the cliff regime in a year the rail reads — year 0 when `window` is absent, the FIRST
+   *  of `window.acaPricedYears` when it is present (each later priced year reads its own limit from
+   *  `window.acaCliffMagiByPricedYear`, the limit being keyed by coverage year, gap 6's U12) — else `null`: the rail
+   *  does not exist. The ACTIVATION predicate lives with the caller/hazard creator (insight 027). */
   readonly acaCliffMagi: number | null
   /** The ACA-cliff and bracket-edge rails across the conversion window. PRESENCE-KEYED: absent ⇒ both
    *  rails read the skeleton's year alone (the U14 oracle fixtures' single-year worlds — the golden
@@ -147,6 +148,11 @@ export interface WindowAnchorContext {
    *  positive enrolled premium THAT year + a living pre-65 member THAT year — the engine's own per-year
    *  predicate, never year 0's) — strictly ascending; empty ⇒ no ACA-cliff rail anywhere. */
   readonly acaPricedYears: readonly number[]
+  /** Each priced year's own marketplace limit, aligned with `acaPricedYears` (gap 6's U12: the poverty guidelines and
+   *  the table are keyed by coverage year, so a 2027 limit differs from 2026's). PRESENCE-KEYED: absent ⇒ every priced
+   *  year reads `acaCliffMagi` (the hand-built single-limit worlds); the shipped caller always supplies it, and its first
+   *  entry IS `acaCliffMagi` (checked loud at enumeration). */
+  readonly acaCliffMagiByPricedYear?: readonly number[]
 }
 
 /** One enumerated candidate strategy. */
@@ -528,22 +534,36 @@ export function anchoredConversionAmounts(
     if ((anchor.acaCliffMagi !== null) !== (window.acaPricedYears.length > 0)) {
       throw new Error('[candidates] acaCliffMagi is present iff some window year prices ACA under the cliff (window.acaPricedYears)')
     }
+    const byYear = window.acaCliffMagiByPricedYear
+    if (byYear !== undefined) {
+      if (byYear.length !== window.acaPricedYears.length) {
+        throw new Error(`[candidates] window.acaCliffMagiByPricedYear has ${byYear.length} limits for ${window.acaPricedYears.length} priced years`)
+      }
+      if (byYear.length > 0 && byYear[0] !== anchor.acaCliffMagi) {
+        throw new Error(`[candidates] acaCliffMagi (${anchor.acaCliffMagi}) must be the first priced year's limit (${byYear[0]})`)
+      }
+      byYear.forEach((v, k) => {
+        if (!Number.isFinite(v) || v <= 0) throw new Error(`[candidates] window.acaCliffMagiByPricedYear[${k}] must be finite > 0 (got ${v}) — insight 010`)
+      })
+    }
   }
   const taxYears: readonly CommittedYearIncome[] = window?.years ?? [c]
 
   // ACA cliff — ACA-MAGI is LINEAR in the amount (the full-benefit add-back has no Pub-915 coupling), so
-  // each year's room is closed-form: the same K-derivation as acaCliffFillHeadroom. ONE cliff dollar (the
-  // both-alive household's FPL); the years it binds are the years the engine prices ACA under it.
-  const cliff = anchor.acaCliffMagi
-  if (cliff !== null) {
+  // each year's room is closed-form: the same K-derivation as acaCliffFillHeadroom. Each priced year reads its OWN
+  // limit (gap 6's U12: keyed by coverage year, on the both-alive household's FPL); the years it binds are the years
+  // the engine prices ACA under it.
+  const firstCliff = anchor.acaCliffMagi
+  if (firstCliff !== null) {
     const priced = window === undefined ? [c] : window.years.filter((f) => window.acaPricedYears.includes(f.calendarYear))
+    const cliffAt = (k: number): number => window?.acaCliffMagiByPricedYear?.[k] ?? firstCliff
     const baselineAt = (k: number): number => acaMagiAtFill(priced[k]!, 0)
     out.push(
       ...railAcrossWindow(
         priced,
-        (k, a) => acaMagiAtFill(withAmount(priced[k]!, a), 0) > cliff,
-        (k) => flooredOrNull(cliff - baselineAt(k)),
-        (k, firstCrossingYear) => ({ kind: 'aca-cliff', magi: cliff, calendarYear: priced[k]!.calendarYear, firstCrossingYear }),
+        (k, a) => acaMagiAtFill(withAmount(priced[k]!, a), 0) > cliffAt(k),
+        (k) => flooredOrNull(cliffAt(k) - baselineAt(k)),
+        (k, firstCrossingYear) => ({ kind: 'aca-cliff', magi: cliffAt(k), calendarYear: priced[k]!.calendarYear, firstCrossingYear }),
         'ACA-cliff',
       ),
     )

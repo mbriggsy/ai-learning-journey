@@ -1648,10 +1648,13 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
 
     it('the ACA-cliff rail binds a priced pre-65 year — the subsidy is RETAINED where an uncapped fill torches it', () => {
       // Pre-65 couple (both 51), $60k/yr conversion committed: cliff headroom = 84,600 − 60,000 =
-      // 24,600 (binds — the bracket rail sits at 73,000). Fill 24,600 ⇒ ACA-MAGI = 84,600 EXACTLY
+      // 24,600 in 2026 (binds — the bracket rail sits at 73,000). Fill 24,600 ⇒ ACA-MAGI = 84,600 EXACTLY
       // = eligible (§36B inclusive) ⇒ PTC = 12,000 − 9.96% × 84,600 = 3,573.84 ⇒ net premium
-      // 10,426.16/yr. The uncapped (+Infinity) fill lands far over the cliff ⇒ PTC 0 ⇒ the full
-      // 14,000 enrolled premium, both years.
+      // 10,426.16. 2027 reads ITS OWN limit (gap 6's U12): the 2026 HHS guidelines, 4 × $21,640 = $86,560 nominal
+      // ÷ 2027's price level 1.032 ≈ 83,875.97, and Rev. Proc. 2026-26's flat top band, 10.22% ⇒ the fill lands
+      // ON that off-grid limit and keeps the discount (the raw compare; a ceil would have read it as over):
+      // PTC = 12,000 − 10.22% × 83,875.97 ≈ 3,427.88 ⇒ net premium ≈ 10,572.12. Sum ≈ 20,998.28. The uncapped
+      // (+Infinity) fill lands far over the cliff ⇒ PTC 0 ⇒ the full 14,000 enrolled premium, both years.
       const pre65: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: mkHousehold(2026, 1975, 1975) }
       const buckets: AccountBuckets = { taxable: 1_000_000, pretax: 1_000_000, roth: 0 }
       const health = {
@@ -1665,7 +1668,11 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
       }
       const spend = [100_000, 100_000]
       const derived = runTaxAwareDecumulation(buckets, zeros(2), zeros(2), spend, STOCK_W, 'bracket-fill', pre65, health)
-      expect(derived.totalNetPremiumReal).toBeCloseTo(2 * (14_000 - (12_000 - 0.0996 * 84_600)), 2) // 20,852.32
+      const limit2027 = (4 * 21_640) / (1 + 0.032)
+      expect(derived.totalNetPremiumReal).toBeCloseTo(
+        14_000 - (12_000 - 0.0996 * 84_600) + (14_000 - (12_000 - 0.1022 * limit2027)),
+        2,
+      ) // 10,426.16 + 10,572.12 ≈ 20,998.28 (20,852.32 when 2027 read 2026's limit and table)
       const uncapped = runTaxAwareDecumulation(buckets, zeros(2), zeros(2), spend, STOCK_W, 'bracket-fill', pre65, {
         ...health,
         bracketFillCeilings: [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
@@ -2258,7 +2265,7 @@ describe('taxOverlay — M3 Slice 4: the pre-65 ACA overlay wired into runTaxAwa
 describe('taxOverlay — M3 Slice 5: the integrated PTC value-correctness battery (externally derived, DND/012)', () => {
   const P = 1_000_000
   // FPL is READ through the exported helper (single-source; never re-type the HHS base — copyGuard).
-  const FPL2 = fplForHousehold(2) // 21,150 (2025 HHS, household of 2)
+  const FPL2 = fplForHousehold(2, 2026) // 21,150 (2025 HHS, household of 2: coverage year 2026, the fixtures' first year)
   const CLIFF = 4 * FPL2 // 400% cliff = 84,600 (derived, never stored)
   // Both born 1966 ⇒ age 60 at 2026 (pre-65, count65 = 0). MFJ. Tax on, RMD off. count65 = 0 ⇒ the
   // deduction stack is the flat 2026 MFJ standard deduction $32,200; MFJ brackets 10% to $24,800 then
@@ -2371,7 +2378,7 @@ describe('taxOverlay — M3 Slice 5: the integrated PTC value-correctness batter
     // (both the genuine ce:review run and the ultracode holistic pass converged on it). The cliff dollars
     // are derived from the committed FPL constants (never re-typed); the per-year premiums use the same
     // zero-return read-off + the proven cliff-pair UNDER fixture (MAGI 84,000) for the couple year.
-    const FPL1 = fplForHousehold(1) // 15,650 (2025 HHS, household of 1)
+    const FPL1 = fplForHousehold(1, 2026) // 15,650 (2025 HHS, household of 1: coverage year 2026)
     const CLIFF1 = 4 * FPL1 // single-survivor 400% cliff = 62,600 (derived, never stored)
     const SLCSP_ENR = 20_000
 

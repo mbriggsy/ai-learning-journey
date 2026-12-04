@@ -93,7 +93,7 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
     expect(tier1CrossingAt(2028), 'the literals above ARE the Trustees-row derivation for the 2028 bill').toEqual({ each: '1,200', both: '2,400' })
   })
 
-  it('`healthnc` (61/59): the anchor is year 5 with ONE enrolled (2,703), the era is year 7 with two (5,765) → the loud figure 5,800, the on-ramp 2,700 over two years, neither surcharged, the extras spoken per quoted year (5,856 → 5,900 once both are on it; 2,928 → 2,900 while one is) — and the step card keeps the anchor (MAGI 66,895 → 66,900, the each-of-you arm: the engine’s own, read off this run, 2026-12-02, once the brokerage account’s yearly yield is charged, ledger v15; 50,413 before it; 46,078 before the taxable basis followed prices, ledger v14, 2026-12-02: the year’s realized gain 8,727 → 12,700; 46,020 before the NC standard deduction was deflated per sim year, 2026-09-25) against the line its MAGI year (2030) meets: 2 × round1000(109,000 × 1.032⁶) ÷ 1.032⁴ = 232,748 → 232,700 (SIX Augusts past the August-2025 base, unmoved by the yield); headroom 165,853 → 165,900; the crossing priced at the 2032 BILL’s scales (past the IRA §11201 Part D reset): 140.59/mo per person → 1,687 → 1,700 each, 3,374 → 3,400 for two — the 2026 anchor’s 95.7 read 1,100 / 2,300, ~35 % low', () => {
+  it('`healthnc` (61/59): the anchor is year 5 with ONE enrolled (2,703), the era is year 7 with two (5,765) → the loud figure 5,800, the on-ramp 2,700 over two years, neither surcharged, the extras spoken per quoted year (5,856 → 5,900 once both are on it; 2,928 → 2,900 while one is) — and the step card keeps the anchor (MAGI 66,976 → 67,000, the each-of-you arm: the engine’s own, read off this run, 2026-12-04, once the marketplace limit and table are read by coverage year, ledger v16 — 2030 is the younger spouse’s marketplace year, whose net premium rose 7,972 → 8,154; 66,895 before it, once the brokerage account’s yearly yield is charged, ledger v15; 50,413 before that; 46,078 before the taxable basis followed prices, ledger v14, 2026-12-02: the year’s realized gain 8,727 → 12,700; 46,020 before the NC standard deduction was deflated per sim year, 2026-09-25) against the line its MAGI year (2030) meets: 2 × round1000(109,000 × 1.032⁶) ÷ 1.032⁴ = 232,748 → 232,700 (SIX Augusts past the August-2025 base, unmoved by the yield); headroom 165,772 → 165,800 (165,853 before ledger v16); the crossing priced at the 2032 BILL’s scales (past the IRA §11201 Part D reset): 140.59/mo per person → 1,687 → 1,700 each, 3,374 → 3,400 for two — the 2026 anchor’s 95.7 read 1,100 / 2,300, ~35 % low', () => {
     const readout = readoutOf('healthnc')
     const anchor = medicareAnchor(readout)
     const era = medicareEraYear(readout, 2)
@@ -119,7 +119,7 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
       id: 'step',
       eyebrow: copy.healthFactStep,
       figure: slots.healthFigStepAddEach('1,700'),
-      lines: [slots.irmaaStepNext('232,700', '66,900', '165,900', '1,700', '3,400', false)],
+      lines: [slots.irmaaStepNext('232,700', '67,000', '165,800', '1,700', '3,400', false)],
     })
     expect(tier1CrossingAt(2032), 'the literals above ARE the Trustees-row derivation for the 2032 bill').toEqual({ each: '1,700', both: '3,400' })
   })
@@ -258,8 +258,11 @@ describe('the conversion tile on the priced seeds, through the real engine', () 
  *  with and without the four conversions — never the composer's subtraction of the readout's medians. At the first year
  *  every future starts from the same balances, so the one path and the medians agree to the dollar; in the later years the
  *  futures part, and the medians' difference the page sums lands within 1 % of the ledger's over the four years (measured
- *  2026-12-03, b9-7: 0.0 % to 0.5 % with the $100 grain). The words' figures are pinned as measured through the app's calls:
- *  a drift that moves both surfaces together still reds. */
+ *  2026-12-03, b9-7: 0.0 % to 0.5 % with the $100 grain; 0.1 % to 0.4 % at ledger v16, 2026-12-04). The words' figures are
+ *  pinned as measured through the app's calls: a drift that moves both surfaces together still reds. GAP 6'S U12 (ledger v16):
+ *  each year meets ITS OWN line — 2026 the 2025 guidelines' $84,600, 2027 on the 2026 guidelines' 4 × $21,640 = $86,560
+ *  nominal ÷ 2027's price level 1.032 ≈ $83,875.97 (held flat in real dollars past 2027) — so more futures land past the line
+ *  in 2027 to 2029 without the conversions too, and the discount the conversions cost falls (health $43,700 → $43,100). */
 describe('the conversions that take their years past the line, through the real engine (M1 and its re-walk)', () => {
   /** The walk's typed 1099 (`e2e/caddie-walk.spec.ts`, its saved form): $24,000 on an $860,000 December balance. */
   const FORM = { taxYear: 2025, ordinaryDividends: 22_000, qualifiedDividends: 6_500, capitalGainDistributions: 1_500, interest: 500, treasuryInterest: 0, taxFreeInterest: 0, decemberBalance: 860_000 }
@@ -279,10 +282,12 @@ describe('the conversions that take their years past the line, through the real 
   // Each seed's words, as measured: the first year's income and distance past the line; the four years' cost, tax and
   // discount (each rounded once, the cost their sum); 2026's share.
   for (const [label, draftOf, m] of [
-    ['health', () => DEV_SEEDS.health, { magi: '90,900', past: '6,300', cost: '54,900', tax: '11,200', discount: '43,700', first: '13,300' }],
-    ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700', cost: '58,300', tax: '14,900', discount: '43,400', first: '14,300' }],
-    ['healthgap', () => DEV_SEEDS.healthgap, { magi: '92,300', past: '7,700', cost: '57,600', tax: '14,900', discount: '42,700', first: '14,300' }],
-    ['health on a typed form', () => withForm(DEV_SEEDS.health), { magi: '95,500', past: '10,900', cost: '53,000', tax: '11,100', discount: '41,900', first: '12,800' }],
+    // Re-measured at ledger v16 (2026-12-04; before: health 54,900 / 11,200 / 43,700, healthnc 58,300 / 14,900 / 43,400,
+    // healthgap 57,600 / 14,900 / 42,700, the typed form 53,000 / 11,100 / 41,900 — 2026's figures unmoved).
+    ['health', () => DEV_SEEDS.health, { magi: '90,900', past: '6,300', cost: '54,200', tax: '11,100', discount: '43,100', first: '13,300' }],
+    ['healthnc', () => DEV_SEEDS.healthnc, { magi: '92,300', past: '7,700', cost: '57,700', tax: '14,900', discount: '42,800', first: '14,300' }],
+    ['healthgap', () => DEV_SEEDS.healthgap, { magi: '92,300', past: '7,700', cost: '56,900', tax: '14,800', discount: '42,100', first: '14,300' }],
+    ['health on a typed form', () => withForm(DEV_SEEDS.health), { magi: '95,500', past: '10,900', cost: '52,500', tax: '11,100', discount: '41,400', first: '12,800' }],
   ] as const) {
     it(`${label}: the four years' conversions priced together, the income named past the line, the coverage line its full price`, () => {
       const d = draftOf()
@@ -303,10 +308,12 @@ describe('the conversions that take their years past the line, through the real 
       for (let t = 0; t < 4; t++) {
         const w = readout.byYear[t]!
         const wo = counterWire.healthReadout.byYear[t]!
+        // Each year's own line (gap 6's U12): 2026's $84,600; from 2027, 4 × $21,640 ÷ 1.032 ≈ $83,875.97.
+        const line = t === 0 ? 84_600 : (4 * 21_640) / (1 + 0.032)
         expect(w.conversionP50, `${2026 + t}: the planned conversion, as the overlay made it`).toBe(20_000)
         expect(wo.conversionP50).toBe(0)
-        expect(w.acaMagiP50, `${2026 + t}: past the line with it, in the middle future`).toBeGreaterThan(84_600)
-        expect(wo.acaMagiP50, `${2026 + t}: under the line without them`).toBeLessThan(84_600)
+        expect(w.acaMagiP50, `${2026 + t}: past the line with it, in the middle future`).toBeGreaterThan(line)
+        expect(wo.acaMagiP50, `${2026 + t}: under the line without them`).toBeLessThan(line)
       }
 
       // The oracle: the ledger, with and without the four conversions (the same cut the request made).
@@ -351,10 +358,12 @@ describe('the conversions that take their years past the line, through the real 
     const withoutRows = ledger(d, req.params)
     expect(Math.round(withRows[0]!.taxPaid - withoutRows[0]!.taxPaid)).toBe(2_991)
     expect(Math.round(withRows[0]!.premiums.acaNet - withoutRows[0]!.premiums.acaNet)).toBe(10_301)
-    // The four years on the ledger (b9-7): $11,147 of tax and $43,867 of discount.
+    // The four years on the ledger: $11,120 of tax and $43,317 of discount at ledger v16 (2026-12-04, gap 6's U12: 2027 to
+    // 2029 meet their own, lower line); $11,147 and $43,867 before (b9-7). The first year's two figures above are 2026's,
+    // unmoved.
     const four = (f: (r: (typeof withRows)[number]) => number) => [0, 1, 2, 3].reduce((s, t) => s + f(withRows[t]!) - f(withoutRows[t]!), 0)
-    expect(Math.round(four((r) => r.taxPaid))).toBe(11_147)
-    expect(Math.round(four((r) => r.premiums.acaNet))).toBe(43_867)
+    expect(Math.round(four((r) => r.taxPaid))).toBe(11_120)
+    expect(Math.round(four((r) => r.premiums.acaNet))).toBe(43_317)
   }, 180_000)
 })
 
@@ -406,7 +415,11 @@ describe('the conversion tile on the early-claim seed, through the real engine',
   // takes that year past the line in the middle future (54 % of futures with it, none without: 89,959 → 62,381). The run
   // is owed wherever any marketplace conversion year is past the line, and the block prices the three marketplace years'
   // conversions together, measured through the app's calls 2026-12-03 (b9-7): tax 12,700, discount 2,498 + 2,443 + 11,426.
-  it('`healthss`: the plan’s 2028 conversion takes that year past the line, so the three years are priced together, never the per-dollar 32¢', () => {
+  // GAP 6'S U12 (ledger v16, re-measured 2026-12-04): 2027 and 2028 meet their own line, 4 × $21,640 ÷ 1.032 ≈ $83,875.97, so
+  // 2027 joins 2028 past it in the middle future (58 % of futures with its conversion, where 48 % were past 2026's $84,600:
+  // the median jumps 84,436 → 89,249, the year's full price funded) and the block reads ~$38,400: tax 13,600, discount
+  // 24,800 (it read ~$29,100 = 12,700 + 16,400 before). 2026 sits ~$561 under its unmoved $84,600.
+  it('`healthss`: the plan’s 2027 and 2028 conversions take those years past the line, so the three years are priced together, never the per-dollar 32¢', () => {
     const d = DEV_SEEDS.healthss
     const readout = readoutOf('healthss')
     const req = conversionCounterRequest(d, readout, d.seed!)
@@ -414,15 +427,19 @@ describe('the conversion tile on the early-claim seed, through the real engine',
     expect(req!.params.overlay!.conversions, 'the three marketplace years out; 2029 (both on Medicare) kept').toEqual([0, 0, 0, 20_000])
     const counterWire = runEngine(req!.params, req!.seed, req!.options)
     if (counterWire.kind !== 'resolved' || counterWire.healthReadout === undefined) throw new Error('no counter readout')
-    expect(readout.byYear[2]!.acaMagiP50, '2028 past the line with its conversion').toBeGreaterThan(84_600)
-    expect(counterWire.healthReadout.byYear[2]!.acaMagiP50, 'under without').toBeLessThan(84_600)
+    const line2027On = (4 * 21_640) / (1 + 0.032) // 2027's own line, held flat in real dollars into 2028 (gap 6's U12)
+    for (const t of [1, 2]) {
+      expect(readout.byYear[t]!.acaMagiP50, `${2026 + t} past the line with its conversion`).toBeGreaterThan(line2027On)
+      expect(counterWire.healthReadout.byYear[t]!.acaMagiP50, 'under without').toBeLessThan(line2027On)
+    }
+    expect(readout.byYear[0]!.acaMagiP50, '2026 under its own $84,600 with its conversion').toBeLessThan(84_600)
     const view = composeHealthSheet(readout, d, FRESH, pricedStateForRun(d), 0, { kind: 'ready', readout: counterWire.healthReadout })
     expect(factOf(view, 'conversion')).toEqual({
       id: 'conversion',
       eyebrow: copy.healthFactConversion,
-      figure: slots.healthFigBlock('29,100', '60,000'),
+      figure: slots.healthFigBlock('38,400', '60,000'),
       lines: [
-        slots.shadowRateBlockYearsSome('60,000', 'from 2026 to 2028', '2028', true, '29,100', '12,700', '16,400'),
+        slots.shadowRateBlockYearsSome('60,000', 'from 2026 to 2028', '2027 and 2028', false, '38,400', '13,600', '24,800'),
         slots.healthConversionCrossOdds(true),
       ],
     })

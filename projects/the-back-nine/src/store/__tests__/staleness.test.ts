@@ -444,7 +444,7 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
     ['part-b-trend', { partBTrendVintage: 'part-b-trend-2025x' }],
     // THE F1 CORRECTION, pinned as an equal member of the family. `irmaaTopTierFrozenThrough`
     // has no engine reader of its own; the table it DATES (`irmaa`) is read at simulate.ts:1605,
-    // solveAnchor.ts:258-268 and taxOverlay.ts:2754, and consumedConstants.ts:134 consumes the
+    // solveAnchor.ts:258-268 and taxOverlay.ts:2750, and consumedConstants.ts:134 consumes the
     // whole `health.` family on `healthcareEnabled`. Re-bucketing it to the aggregate reds here.
     ['irmaa-freeze', { irmaaTopTierFrozenThrough: hv.irmaaTopTierFrozenThrough + 1 }],
   ] as const)(
@@ -458,7 +458,7 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
       expect(named.rulesMoved).toBe(true)
       // The SWEPT part-b-trend comment claimed "no exposure gate: the trend prices every
       // Medicare-bearing year both routes reach". FALSE: `partBPricingByT` is built only under
-      // `healthcareEnabled && taxEnabled` (taxOverlay.ts:2762-2763). Reverting it to ungated
+      // `healthcareEnabled && taxEnabled` (taxOverlay.ts:2758-2759). Reverting it to ungated
       // reds this arm.
       const silent = deriveStaleness(moved, TODAY, NO_OVERLAY, ANSWERS_FRESH)
       expect(silent.healthcare.movedClocks).toEqual([])
@@ -587,7 +587,7 @@ describe('deriveStaleness — the healthcare clocks (U17 §S4: the exposure thre
   it('extras-typical: the typical-exposed conjunct is NECESSARY BUT NOT SUFFICIENT — an ABSENT fork field on a run that priced no healthcare funds NO extras, so it must not name itself (U17 §S4)', () => {
     // The exact hole the ruling named: absence satisfies conjunct (c) while the run prices
     // nothing at all (`buildOverlay` resolves the extras vector only on `healthcareOn ||
-    // medicareOnly`; consumedConstants.ts:140 requires `medicareExtrasMonthly` present).
+    // medicareOnly`; consumedConstants.ts:141 requires `medicareExtrasMonthly` present).
     const exposedAbsent = {
       ...s,
       healthcareVintage: { ...hv, medicareExtrasTypicalVintage: 'extras-2024x' },

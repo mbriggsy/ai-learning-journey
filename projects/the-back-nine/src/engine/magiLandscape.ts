@@ -206,8 +206,10 @@ function largestFillWithin(metric: (f: number) => number, rail: number, hi: numb
  * CLOSED FORM (ACA counts the FULL SS benefit, so the metric is linear above the RMD):
  * `K = cliffMagi − conversion − ongoingTaxable − ssBenefit` (less any inherited withdrawal, U12, and any home-sale slice, gap 5's U9);
  * committed-over (even a zero fill lands over, `rmd > K`) ⇒ 0; else the headroom IS `K`. Sitting exactly AT the cliff is
- * eligible (IRC §36B is 100–400% INCLUSIVE; the engine's CEIL-quantized compare admits an
- * integer-cliff-exact MAGI — insight 012, `ceil(x) > N ⟺ x > N` on the integer grid).
+ * eligible (IRC §36B is 100–400% INCLUSIVE; the ACA solve compares RAW, `magi > cliffMagi`, gap 6's U12). The cliff is
+ * the coverage year's limit deflated into the engine's dollars, so from 2027 it sits off the whole-dollar grid and `K`
+ * is fractional: a fill of exactly `K` lands ON the limit and keeps the discount (a ceil there would have read it as
+ * over — insight 012's 2026-09-26 refinement).
  */
 export function acaCliffFillHeadroom(c: CommittedYearIncome, cliffMagi: number): number {
   if (!Number.isFinite(cliffMagi) || cliffMagi <= 0) {
@@ -450,17 +452,18 @@ export function medicareLineValue(line: MedicareLine, schedule: ComparedIrmaaSch
 }
 
 /** The marketplace limit's value: the cliff dollar the engine already derives for the year
- *  (`cliffMagiFor(table, fplForHousehold(livingCount))` — 400% of the poverty line for the people living), or `null`
- *  under rules with no limit (the enhanced regime). Sitting exactly AT it is eligible (§36B is inclusive), so it is
- *  the line's last safe dollar. */
-export function marketplaceLimitLineValue(table: AcaApplicablePercentageTable, livingCount: number): number | null {
-  return cliffMagiFor(table, fplForHousehold(livingCount))
+ *  (`cliffMagiFor(table, fplForHousehold(livingCount, coverageYear))` — 400% of the coverage year's poverty line for the
+ *  people living, in the engine's dollars, gap 6's U12), or `null` under rules with no limit (the enhanced regime).
+ *  Sitting exactly AT it is eligible (§36B is inclusive), so it is the line's last safe dollar. */
+export function marketplaceLimitLineValue(table: AcaApplicablePercentageTable, livingCount: number, coverageYear: number): number | null {
+  return cliffMagiFor(table, fplForHousehold(livingCount, coverageYear))
 }
 
-/** One year's own frame for its lines: the year's filing, the Medicare schedule compared for the year as an income
- *  year (`irmaaScheduleAsCompared(…, the year)`), the active ACA table (`undefined` with healthcare off) and the people
- *  living. */
+/** One year's own frame for its lines: the year's calendar year (its marketplace coverage year), its filing, the
+ *  Medicare schedule compared for the year as an income year (`irmaaScheduleAsCompared(…, the year)`), the year's own
+ *  ACA table (`undefined` where the year is not priced on the marketplace) and the people living. */
 export interface LineFrame {
+  readonly calendarYear: number
   readonly filing: FilingStatus
   readonly irmaaSchedule: ComparedIrmaaSchedule
   readonly acaTable: AcaApplicablePercentageTable | undefined
@@ -473,7 +476,7 @@ export interface LineFrame {
 export function lineValueFor(line: ConversionLine, frame: LineFrame): number | null {
   if (isBracketTopLine(line)) return bracketTopLineValue(line, frame.filing)
   if (isMedicareLine(line)) return medicareLineValue(line, frame.irmaaSchedule, frame.filing)
-  return frame.acaTable === undefined ? null : marketplaceLimitLineValue(frame.acaTable, frame.livingCount)
+  return frame.acaTable === undefined ? null : marketplaceLimitLineValue(frame.acaTable, frame.livingCount, frame.calendarYear)
 }
 
 /** The dollar a fill aims at on a Medicare tier — the one home of the Medicare aim (KTD7), read by {@link lineAim},

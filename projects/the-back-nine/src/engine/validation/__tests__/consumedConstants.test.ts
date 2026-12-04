@@ -133,10 +133,17 @@ describe('consumedConstantEntries — the derivation is the run, not the registr
     const health: OverlayParams = { ...baseOverlay, healthcareEnabled: true }
     const statutory = keysOf(makeParams({ overlay: health }))
     expect(statutory).toContain('health.acaApplicablePercentage')
+    expect(statutory).toContain('health.acaApplicablePercentage2027') // the coverage-year rows ride together (gap 6's U12)
     expect(statutory).not.toContain('health.acaApplicablePercentageEnhanced')
     const enhanced = keysOf(makeParams({ overlay: { ...health, enhancedSubsidies: true } }))
     expect(enhanced).toContain('health.acaApplicablePercentageEnhanced')
     expect(enhanced).not.toContain('health.acaApplicablePercentage')
+    expect(enhanced).not.toContain('health.acaApplicablePercentage2027')
+    // The poverty guidelines' rows are the denominator under BOTH regimes.
+    for (const keys of [statutory, enhanced]) {
+      expect(keys).toContain('health.federalPovertyGuidelines')
+      expect(keys).toContain('health.federalPovertyGuidelines2026')
+    }
   })
 
   it('the extras typical is consumed iff the priced extras stream is present (intake-baked)', () => {
@@ -247,9 +254,13 @@ const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: stri
   // The surtax build's U3: the 3.8% surtax's rate and two lines, read by its one pricer (and the line helper beside it).
   ['tax.niit', 'src/engine/taxCore.ts', 'niit'],
   ['state.* (the whole priced-profile family)', 'src/engine/stateTax.ts', 'STATE_TAX_PROFILES'],
-  ['health.acaApplicablePercentage', 'src/engine/taxOverlay.ts', 'acaApplicablePercentage'],
-  ['health.acaApplicablePercentageEnhanced', 'src/engine/taxOverlay.ts', 'acaApplicablePercentageEnhanced'],
-  ['health.federalPovertyGuidelines', 'src/engine/healthOverlay.ts', 'federalPovertyGuidelines'],
+  // Gap 6's U12: the table rows and the guideline rows are read through their coverage-year keyed lists, in the one
+  // home of the regime's table selection and the poverty line (`acaTableForCoverageYear`, `fplForHousehold`).
+  ['health.acaApplicablePercentage', 'src/engine/healthOverlay.ts', 'acaApplicablePercentageByCoverageYear'],
+  ['health.acaApplicablePercentage2027', 'src/engine/healthOverlay.ts', 'acaApplicablePercentageByCoverageYear'],
+  ['health.acaApplicablePercentageEnhanced', 'src/engine/healthOverlay.ts', 'acaApplicablePercentageEnhanced'],
+  ['health.federalPovertyGuidelines', 'src/engine/healthOverlay.ts', 'federalPovertyGuidelinesByCoverageYear'],
+  ['health.federalPovertyGuidelines2026', 'src/engine/healthOverlay.ts', 'federalPovertyGuidelinesByCoverageYear'],
   ['health.irmaa', 'src/engine/taxOverlay.ts', 'irmaa'],
   // The Part B pricing's binding re-homed to healthOverlay's `boundPartBPricingSchedule` (2026-09-27 — the
   // ONE binding the bill site and the step card's crossing price both read); the witness moves with it.

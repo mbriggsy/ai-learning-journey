@@ -28,8 +28,11 @@
  *      past its `Math.max(0, …)` floor). Re-deriving MAGI from a raw taxable-gain/loss ledger would
  *      let a down-market NEGATIVE gain flow in and UNDERSTATE both MAGIs — the project's named
  *      calm-but-wrong sign-inversion (an understated MAGI makes a conversion look cheaper than it is).
- *   2. The 400%-FPL cliff is a RELATIONAL branch on float MAGI: CEIL-quantize before the compare
- *      (conservative whole-dollar rounding toward over-the-cliff; insight 012 — against the integer cliff it equals a raw `>`, so it absorbs NO float noise; finiteness is checked first, insight 010).
+ *   2. The 400%-FPL cliff is a RELATIONAL branch on float MAGI: a RAW `magi > cliffMagi` (gap 6's U12). §36B's 400% is
+ *      inclusive, and since the limit is keyed by coverage year and deflated into the engine's dollars it sits OFF the
+ *      whole-dollar grid, so a ceil would read a year up to $1 under the limit as over and take its whole discount
+ *      (insight 012's 2026-09-26 refinement; on the 2026 row's whole-dollar limit the two compares agree, insight 012
+ *      itself). Finiteness is checked first (insight 010).
  *   3. Tax-free interest (the yearly yield build's U4, R10) enters BOTH MAGIs AND §86 provisional income in ONE change:
  *      `MagiComponents.taxFreeInterest` is the one field both calculators add, and the gross-up that fills it also puts
  *      the same dollars in `taxableSocialSecurity`'s other income (`taxOverlay.ts`'s `solveGrossWithdrawal`), never in
@@ -37,11 +40,14 @@
  *      feeding it is computed from the provisional income), and the provisional income alone would understate both.
  */
 import {
-  federalPovertyGuidelines,
+  acaApplicablePercentageByCoverageYear,
+  acaApplicablePercentageEnhanced,
+  federalPovertyGuidelinesByCoverageYear,
   irmaa,
   medicareCostTrend,
   partB2026,
   type AcaApplicablePercentageTable,
+  type CoverageYearRow,
   type IrmaaSchedule,
   type IrmaaTier,
   type MedicareCostTrendTable,
@@ -182,12 +188,39 @@ export interface AcaSolution {
 const ACA_MAX_PASSES = 64
 const ACA_EPSILON = 1e-6 // dollars (net-premium / bracket-width precision)
 
-/** The household's Federal Poverty Line dollar for `size` people (`base + (size−1)×increment`),
- *  read from the canonical 2025 HHS guidelines. Slice 4 passes `livingCount` as the size; the
- *  cliff dollar is DERIVED (`cliffFplFraction × fplForHousehold`), never re-typed. */
-export function fplForHousehold(size: number): number {
-  const g = federalPovertyGuidelines.value
-  return g.base + Math.max(0, size - 1) * g.perAdditionalPerson
+/** The row a coverage year reads from a table keyed by coverage year (`CoverageYearRow`, ascending): its own year's
+ *  row, the newest row for a year past it, the oldest for a year before it (an aged plan built before 2026 reads the
+ *  2026 row, as it always has). A non-integer year fails loud (a NaN would read the oldest row silently, insight 010). */
+function coverageYearRow<T>(rows: readonly CoverageYearRow<T>[], coverageYear: number): CoverageYearRow<T> {
+  if (!Number.isInteger(coverageYear)) {
+    throw new Error(`[healthOverlay] coverageYear must be an integer calendar year (got ${coverageYear}) — insight 010`)
+  }
+  let row = rows[0]
+  if (row === undefined) throw new Error('[healthOverlay] a coverage-year table has no rows (burned/062)')
+  for (const r of rows) if (r.coverageYear <= coverageYear) row = r
+  return row
+}
+
+/** The household's Federal Poverty Line dollar for `size` people in `coverageYear`, in the engine's REAL dollars (gap
+ *  6's U12): the guidelines that coverage year reads (`federalPovertyGuidelinesByCoverageYear`: coverage 2026 the 2025
+ *  guidelines, 2027 the 2026 ones), `base + (size−1)×increment` in that row's NOMINAL dollars, divided by the row's
+ *  coverage-year price LEVEL (`cumulativePriceIndex`, insight 138: a level read, never a ratio of two). Past the newest
+ *  row the newest row's deflated value holds (flat in real dollars); before the oldest the oldest's (index 1, the
+ *  figures exactly as before). Every caller passes its own year's calendar year; the cliff dollar is DERIVED
+ *  (`cliffFplFraction × fplForHousehold`), never re-typed. */
+export function fplForHousehold(size: number, coverageYear: number): number {
+  const row = coverageYearRow(federalPovertyGuidelinesByCoverageYear, coverageYear)
+  const g = row.entry.value
+  return (g.base + Math.max(0, size - 1) * g.perAdditionalPerson) / cumulativePriceIndex(row.coverageYear)
+}
+
+/** The applicable-percentage table a marketplace year reads (gap 6's U12): the ENHANCED regime's statutory table
+ *  (fixed, never keyed) where `enhanced`, else the reverted table re-issued for `coverageYear`
+ *  (`acaApplicablePercentageByCoverageYear`; past the newest row the newest, before the oldest the oldest). The one
+ *  home of the regime's table selection: the year loop, the solver's marketplace anchor and the health sheet read it. */
+export function acaTableForCoverageYear(enhanced: boolean, coverageYear: number): AcaApplicablePercentageTable {
+  if (enhanced) return acaApplicablePercentageEnhanced.value
+  return coverageYearRow(acaApplicablePercentageByCoverageYear, coverageYear).entry.value
 }
 
 /**
@@ -265,16 +298,16 @@ function applicablePctDiscontinuityFractions(table: AcaApplicablePercentageTable
  * STRUCTURE (cliff regime):
  *  1. R19 backstop — finiteness FIRST on every external input (insight 008/010); fail loud, never coerce.
  *  2. probe-at-0 — if even net-premium 0 (the most generous, lowest-withdrawal assumption) lands
- *     quantized-OVER the cliff, no under-cliff solution can exist (MAGI rises with the withdrawal),
+ *     OVER the cliff, no under-cliff solution can exist (MAGI rises with the withdrawal),
  *     so go straight to the over-cliff (PTC=0) solve — skipping the bisection (the plan's named
  *     "high-spend, no feasible under-cliff" case).
  *  3. SPLIT [0, enrolled] at the net premiums where MAGI crosses an applicable-% DISCONTINUITY (the
  *     133%-FPL kink in the reverted table), so the residual is monotone within each segment. Without
  *     this the residual jumps UP at the kink → two self-consistent roots → a bracketing-dependent
  *     converge. No discontinuity in range (incl. the enhanced table) ⇒ one segment ⇒ the prior path.
- *  4. Bisect each monotone segment for a self-consistent under-cliff root; quantize MAGI by CEIL
- *     (conservative: never admit a strictly-over household as eligible; insight 010 near-edge flip)
- *     and drop any root over the cliff. STRICT cliff: 400% FPL EXACTLY is eligible (IRC §36B 100–400%).
+ *  4. Bisect each monotone segment for a self-consistent under-cliff root and drop any root over the
+ *     cliff (a RAW compare, gap 6's U12: the limit is deflated off the whole-dollar grid, so no ceil).
+ *     STRICT cliff: 400% FPL EXACTLY is eligible (IRC §36B 100–400%).
  *  5. Among the feasible roots pick the CHEAPEST (least net premium ⇒ least withdrawal ⇒ smallest gross
  *     — `fundNet` is monotone): the rational household's equilibrium, and consistent with preferring
  *     under-cliff over over-cliff. None feasible ⇒ the over-cliff (PTC=0) solve.
@@ -352,9 +385,10 @@ export function solveAcaFundedGross(
   }
 
   // (2) probe-at-0: if even the lowest-withdrawal assumption is over the cliff, no under-cliff solution can
-  // exist (MAGI rises monotonically with the withdrawal). Ceil-quantize (conservative; insight 010).
+  // exist (MAGI rises monotonically with the withdrawal). A RAW compare (gap 6's U12, insight 012's refinement):
+  // §36B's 400% is inclusive and a deflated limit sits off the whole-dollar grid.
   const at0 = probeAt(0)
-  if (cliffMagi !== null && Math.ceil(at0.magi) > cliffMagi) return overCliffSolution()
+  if (cliffMagi !== null && at0.magi > cliffMagi) return overCliffSolution()
 
   // (3) Partition [0, enrolled] at the net premiums where MAGI crosses an applicable-% DISCONTINUITY so each
   // segment's residual is monotone. r jumps UP at such a threshold (the 133%-FPL kink, 2.10→3.14), which
@@ -402,7 +436,7 @@ export function solveAcaFundedGross(
     const hi = interiorRight ? Math.max(lo, hiRaw - ACA_EPSILON) : hiRaw
     const root = bisectSegment(lo, hi)
     if (root === null) continue
-    if (cliffMagi !== null && Math.ceil(root.magi) > cliffMagi) continue // infeasible — over the 400% cliff
+    if (cliffMagi !== null && root.magi > cliffMagi) continue // infeasible — over the 400% cliff (raw, as step 2)
     if (best === null || root.netPremium < best.netPremium) best = root
   }
 

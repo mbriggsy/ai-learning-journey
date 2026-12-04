@@ -160,14 +160,15 @@ describe('case (iii) — the ACA cliff: the true ranking, the hand-exact premium
     // Goal-neutral: this world still RANKS leave-more; the arm only proves the all-in composition's
     // dollars on a healthcare-PRICED engine run, independently. In the 12% band T(m) = 0.12·m − c,
     // c = 0.12·(SD + e10) − 0.10·e10, re-derived HERE from the hand tables (never read off the fixture);
-    // the equilibrium MAGIs and the premiums are the case's own closed forms (caseAcaCliff.ts:19-36).
+    // the equilibrium MAGIs and the premiums are the case's own closed forms (caseAcaCliff.ts's header), one frame for
+    // 2026 and one for 2027–2030 (gap 6's U12: the marketplace limit and table by coverage year; 2028 repeats 2027's).
     const sd = handStandardDeduction('mfj')
     const e10 = handBandTop(0.1, 'mfj')
     const c = 0.12 * (sd + e10) - 0.1 * e10
     const T = (m: number): number => 0.12 * m - c
-    const taxConv0 = 5 * T(exp.mBase!)
-    const taxUnder = 3 * T(exp.mUnder!) + 2 * T(exp.mBase!)
-    const taxOver = 3 * T(exp.mOver!) + 2 * T(exp.mBase!)
+    const taxConv0 = T(exp.mBase2026!) + 4 * T(exp.mBase2027!)
+    const taxUnder = T(exp.mUnder2026!) + 2 * T(exp.mUnder2027!) + 2 * T(exp.mBase2027!)
+    const taxOver = 3 * T(exp.mOver!) + 2 * T(exp.mBase2027!)
     const rows = [
       { id: 'grid:pre-tax-first:0', tax: taxConv0, premiums: exp.premiumsConv0! },
       { id: `grid:pre-tax-first:${CASE_III_UNDER_AMOUNT}`, tax: taxUnder, premiums: exp.premiumsUnder! },
@@ -262,8 +263,11 @@ describe('case (vi) — the pay-less-tax ALL-IN trap: the income-tax-cheaper con
   })
 
   it('the amounts are CHOSEN from the FPL table with ≥ 5%-of-FPL cliff margins (⚑ SKEPTIC — a re-pin moves the fixture, never breaks it)', () => {
-    expect(CASE_VI_UNDER_AMOUNT / exp.fplHousehold2!).toBeLessThanOrEqual(3.95)
-    expect(CASE_VI_OVER_AMOUNT / exp.fplHousehold2!).toBeGreaterThanOrEqual(4.05)
+    // Each conversion year in its own frame (gap 6's U12): 2026's poverty line and 2027's (lower in today's dollars).
+    for (const fpl of [exp.fplHousehold2!, exp.fplHousehold2In2027!]) {
+      expect(CASE_VI_UNDER_AMOUNT / fpl).toBeLessThanOrEqual(3.95)
+      expect(CASE_VI_OVER_AMOUNT / fpl).toBeGreaterThanOrEqual(4.05)
+    }
   })
 })
 

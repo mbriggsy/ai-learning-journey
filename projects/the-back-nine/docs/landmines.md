@@ -14,6 +14,8 @@ were dropped then, and the contradictions the move met were reconciled in place 
 
 ## Git and the shared tree
 
+- **(b9-12, 12-04) Write a commit message to a file and commit with `git commit -F <file>`** when it carries a `$` and a digit:
+  an inline `$2` expanded to nothing in `4130a74c`'s message. The session's scratchpad is the file's home.
 - **(moved from TODO's distill list, b9-2, 11-23) Count from the run's own record before typing a number into a commit
   message**: `31e018d5` said "29 refuters over 37 candidate moves" from memory when the run had 38 over 42, and a pushed
   message never changes, so the fix took a follow-up commit.
@@ -1261,6 +1263,11 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Engine and tax math
 
+- **(b9-12 and b9-13, 12-04) A crown re-read reads the runner-up and the grade, never the winner alone, then traces every
+  moved field to the surface that prints it.** U12 kept `health`'s winner and grade but swapped its tied second and third,
+  which moved the Winner card's hinge sentence and reddened the RV arm (`1a7bbf9b`). The re-read's instrument: b9-12's
+  `b9-niit-tools/niitSolve.ts` (machine-local) through `buildSolveRequest` + `solveWithMint`, the HEAD side in a frozen copy,
+  the two JSON records diffed field by field.
 - **(b9-9, 12-03) The health sink's `agi` and `investmentIncome` leave out a clamped working year's pay and I** (the yield build's U8 review, its gross-up adversary; `src/engine/taxOverlay.ts`, the sink's reads after the gross-up, and the two fields' docblocks on the health sink). Both are read off the converged components, which never carry the outside income B or I (the override carries them, R40 KTD-9), so in a §7-clamped year `agi` is the portfolio's income plus a taxable Social Security figured on a provisional that holds the pay, and `investmentIncome` is the portfolio's part alone. Safe only while the health readout stays spine-only (the spine has no clamped year: `acaMagi`'s docblock). A reader that takes a working year as its anchor (a date-route health readout, a Health Care tile for a household still working) reads AGI and the surtax's base low: rosy, through the conversion tile's federal term (`federalConversionMarginal` reads both). Before that reader lands, add B and I from the floor to both reads, or mark the year mixed on the wire. `investmentIncome`'s docblock says so; `agi`'s does not yet.
 - **(b9-8, 12-03) Tax-free interest has THREE reads, and they move together or not at all** (the yearly yield build's R10, KTD6 step 4; `healthOverlay.ts`' header, point 3): §86's provisional income, ACA-MAGI and IRMAA-MAGI, and nothing else (never AGI, the brackets, the surtax or the deduction's MAGI). `MagiComponents.taxFreeInterest` is REQUIRED, so both MAGIs add it at every caller, and the gross-up that fills it also puts the same dollars into `taxableSocialSecurity`'s other income. An edit that adds it to the MAGIs alone still understates IRMAA-MAGI (the taxable Social Security feeding it comes from the provisional income); §86 alone understates both. A new reader of a year's income takes the three as one: the convergence sweep's tax-free arm and `taxableYield.test.ts`' tax-free fixture (§86, the marketplace and Medicare incomes up by it; AGI, federal tax and the surtax unmoved) are the reds.
 - **(b9-8, 12-03) The floor's `provisionalOnly` and `portfolioTaxFree` are required, and every floor base passes 0** (`federalTaxBesideSs`, `workingYearFederalCharge`; the yield build's R12, AE12). In a clamped working year the yield is the PORTFOLIO's own income: only the charge passes the year's tax-free interest, while `prepareWorkingYearFloor`'s three readings, its state floor's `taxAt` and `workingYearLawSteps` pass 0, so the readings keep their bits. Never route the yield into B, I or the Medicare-income override, and never default either argument: a 0 that "has none" compiles and reads calm (the `disclosuresFor` trapdoor, as for `portfolioInvestment` below).
@@ -1494,6 +1501,12 @@ rasterizer SILENTLY
 
 ## Research and re-verification
 
+- **(b9-13, 12-04) BLS never published October 2025's CPI (the 2025 lapse in appropriations), and the BLS API footnotes it.**
+  Any 12-month average ending August 2026 has eleven months; CMS's 2027 Medicare lines reproduce only with the eleven-month mean
+  and a four-place factor, while every neighbour fill of October misprints two tiers (the register's closed *The Medicare
+  surcharge lines are compounded…*). A grounded search summary claimed agencies interpolated it: refuted by the arithmetic.
+  bls.gov's pages answer curl with 403; the Public Data API v2 (`api.bls.gov/publicAPI/v2/timeseries/data/`, POST, no key for
+  ten years) does not.
 - **(b9-7, 10-21) ssa.gov answers curl with 403.** Read the IRS Topic pages instead (751 payroll, 560 Additional Medicare: primary,
   and they curl fine), or LII for the statute. A grounded search alone is secondary.
 - **(Act 6, 11-24) The RightCapital research screenshots and lane reports are machine-local, never in the repo** (it is

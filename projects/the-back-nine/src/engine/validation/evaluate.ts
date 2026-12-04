@@ -28,8 +28,8 @@
  */
 import { simulate, type SimOutput } from '@engine/simulate'
 import type { Distribution, RecommendationGoal, SimulationParams } from '@shared/model'
-import { DRAWDOWN_POLICIES } from '@shared/model'
-import { applyCandidate, type CandidateStrategy } from '../solver/candidates'
+import { CONVERSION_LINES, DRAWDOWN_POLICIES, isRothLinePlan } from '@shared/model'
+import { applyCandidate, candidateConversionToken, type CandidateStrategy } from '../solver/candidates'
 import { afterTaxBequestPerPath, lifetimeAllInCostPerPath, mean as headlineMean } from '../solver/objectiveHeadline'
 
 // The §1014/IRD per-path bequest formula is RE-HOMED to the simulate-free `objectiveHeadline.ts`
@@ -131,7 +131,7 @@ export function collectCandidateOutcome(
 ): CandidateOutcome {
   if (out.indeterminate) {
     throw new Error(
-      `[evaluate] candidate {${candidate.policy}, ${candidate.conversion?.annualAmountReal ?? 0}} produced ` +
+      `[evaluate] candidate {${candidate.policy}, ${candidateConversionToken(candidate.conversion)}} produced ` +
         `INDETERMINATE params (${out.reason}) — the base passed validation, so this is an enumerator/harness bug, ` +
         `never a quiet skip`,
     )
@@ -208,13 +208,24 @@ export function evaluateCandidates(
 
 /** Deterministic tie-break (plan contract #3): policy enum order, then conversion amount
  *  ascending (the conversion-0 arm first), then window years. Pure candidate-shape order —
- *  no seeded coin is needed anywhere in the harness. */
+ *  no seeded coin is needed anywhere in the harness.
+ *  A LINE plan (gap 6's KTD8, only ever the injected user baseline) sorts after every amount plan of its policy, then
+ *  by the closed vocabulary's order, then window years — so the amount-only order is exactly as before. */
 export function candidateTieBreak(a: CandidateStrategy, b: CandidateStrategy): number {
   const pa = DRAWDOWN_POLICIES.indexOf(a.policy)
   const pb = DRAWDOWN_POLICIES.indexOf(b.policy)
   if (pa !== pb) return pa - pb
-  const aa = a.conversion?.annualAmountReal ?? 0
-  const ab = b.conversion?.annualAmountReal ?? 0
+  const la = a.conversion !== null && isRothLinePlan(a.conversion) ? a.conversion : undefined
+  const lb = b.conversion !== null && isRothLinePlan(b.conversion) ? b.conversion : undefined
+  if ((la === undefined) !== (lb === undefined)) return la === undefined ? -1 : 1
+  if (la !== undefined && lb !== undefined) {
+    const ia = CONVERSION_LINES.indexOf(la.line)
+    const ib = CONVERSION_LINES.indexOf(lb.line)
+    if (ia !== ib) return ia - ib
+    return la.years - lb.years
+  }
+  const aa = a.conversion !== null && !isRothLinePlan(a.conversion) ? a.conversion.annualAmountReal : 0
+  const ab = b.conversion !== null && !isRothLinePlan(b.conversion) ? b.conversion.annualAmountReal : 0
   if (aa !== ab) return aa - ab
   return (a.conversion?.years ?? 0) - (b.conversion?.years ?? 0)
 }

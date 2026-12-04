@@ -211,7 +211,7 @@ standing valve; the §7 triggers in `docs/decisions/market-model.md` stay live a
   reduced-motion slide→fade). `role="dialog"`, real labelled radios, one radio per
   `RECOMMENDATION_GOALS` member, each with a one-line gloss: two shipped (`leave-more`,
   `pay-less-tax`); the plan's third R21 goal, `live-bigger-now`, did not ship
-  (`src/shared/model.ts:365-373`, deferred past U15 — plan 4 contract #4; open in the register as
+  (`src/shared/model.ts:398-406`, deferred past U15 — plan 4 contract #4; open in the register as
   *The third goal — "live bigger now" doesn't exist*). Activating the affordance opens GoalPicker
   FIRST (the goal precedes the solve); unset sentinel, never a silent default; a re-pick VISIBLY
   re-solves (request-epoch), both futures update.
@@ -291,7 +291,7 @@ to a single commit.
   the 2026-08-02 pin**, because it promised a month tied to NC's own certification that no longer
   gates anything, and a withhold that names a date it cannot keep is exactly the promise this
   product must not make. A future state's pin event may have any timing, so the shipped slot commits
-  to none (`copy.ts:5781`).
+  to none (`copy.ts:5810`).
 - **No live household fires the withheld render today, and that is a CLEARED clause, not a
   regression.** Both blocking clauses cleared after U16 shipped: S.L. 2026-41 § 44.1(a) pinned
   `ncRateSchedule` to an enacted statutory schedule on 2026-08-02, retiring the last directional
@@ -314,7 +314,7 @@ to a single commit.
   `recHoldAcaUnverified`, `rec-relevant-primary-directional` → `recHoldPrimaryDirectional`,
   `epsilon-uncalibrated` → `recHoldEpsilon`, `state-certification-pending` → the
   `recHoldStateCert` SLOT; `recHoldGeneric` is the fail-CLOSED humane string an unclassified reason
-  lands on (`recommendationView.ts:382`, `:410`). Two further hold strings ship BESIDE the enum, not
+  lands on (`recommendationView.ts:383`, `:411`). Two further hold strings ship BESIDE the enum, not
   from it: `recHoldCoupling` (the Q5 coupling caveat) and `recHoldDemotionAxis` — the latter added
   2026-08-03 as the Tier-0 crash fix, since a well-funded household whose winner converts used to hit
   `gradeCalibration`'s plain throw and land on the generic compute-error card. It names the shape
@@ -344,7 +344,7 @@ to a single commit.
 
 - "Name the active baseline" shipped as a short STATIC label on the no-action figure —
   `copy.recommendBaselineNameplate`, "Compared with your plan today", carried on the view as
-  `baselineNameplate` (`recommendationView.ts:278`, `:721`). NO number. The A↔B residual is never
+  `baselineNameplate` (`recommendationView.ts:279`, `:741`). NO number. The A↔B residual is never
   rendered, quantified, or narrated.
 
 ### The rest of S3, and its nets
@@ -383,13 +383,13 @@ to a single commit.
   (`recDiscAllInScope` — what the all-in figure counts and that plan cost-sharing is not counted),
   rendered only on a pay-less-tax run whose BUILT overlay priced healthcare (the `healthcarePriced`
   option Result threads beside `pricedState`), ordered directly BEFORE NIIT (`DISCLOSURE_ORDER`,
-  `recommendationView.ts:133-143` — Briggsy's 2026-10-06 refinement on the pre-land Caddie read:
+  `recommendationView.ts:134-144` — Briggsy's 2026-10-06 refinement on the pre-land Caddie read:
   the counted set first, so the surtax line reads as its exception). The NIIT and state-tax
   notes were re-worded the same day (both render on both goals; their old "federal income tax" /
   "federal tax only" scopes were false once premiums joined the comparison). The compile gate
   shipped as the surface's OWN closed vocabulary,
   `RecommendationDisclosureId = 'ss-claim-fixed' | 'niit' | 'all-in-scope' | 'state-tax' |
-  'heir-bracket' | 'aca-slcsp'` (`recommendationView.ts:56-62`), NOT as seats on the draft-keyed `DRAFT_DISPOSITIONS`
+  'heir-bracket' | 'aca-slcsp'` (`recommendationView.ts:57-63`), NOT as seats on the draft-keyed `DRAFT_DISPOSITIONS`
   registry: every disclosure is a property of the RUN, not of a draft field — the SS-claim-fixed
   and NIIT notes render unconditionally, all-in-scope reads the goal and the run's built
   healthcare pricing, state-tax reads the run's own priced state

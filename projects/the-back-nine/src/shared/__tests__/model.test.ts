@@ -7,6 +7,8 @@ import {
   DRAWDOWN_POLICIES,
   DRAWDOWN_ORDER_KEYS,
   expandRothConversion,
+  isRothLinePlan,
+  sameRothConversionPlan,
   scenarioIdentity,
   scenarioIdentityKey,
   type CurrentScenario,
@@ -111,6 +113,45 @@ describe('expandRothConversion (the lever → per-year engine vector)', () => {
     const vec = expandRothConversion({ annualAmountReal: 40_000, startYearOffset: 1, years: 2 }, 10)!
     expect(vec.every((v) => Number.isFinite(v))).toBe(true)
     expect(JSON.parse(JSON.stringify(vec))).toEqual(vec)
+  })
+
+  // Gap 6's U3 (KTD1, KTD2): the line arm compiles to a fresh line target in each window year, $0 before it, and the
+  // same horizon rules as an amount.
+  it('a line plan expands to its line in each window year, zeros before the start, truncated at the horizon', () => {
+    expect(expandRothConversion({ line: 'bracket-22', startYearOffset: 2, years: 3 }, 30)).toEqual([
+      0, 0, { line: 'bracket-22' }, { line: 'bracket-22' }, { line: 'bracket-22' },
+    ])
+    expect(expandRothConversion({ line: 'marketplace-limit', startYearOffset: 28, years: 5 }, 30)).toEqual([
+      ...new Array<number>(28).fill(0),
+      { line: 'marketplace-limit' },
+      { line: 'marketplace-limit' },
+    ])
+    expect(expandRothConversion({ line: 'medicare-1', startYearOffset: 30, years: 2 }, 30)).toBeUndefined()
+    // Each year's target is its own object (a caller that edits one year never edits another), and the vector is JSON-safe.
+    const vec = expandRothConversion({ line: 'bracket-12', startYearOffset: 0, years: 2 }, 10)!
+    expect(vec[0]).not.toBe(vec[1])
+    expect(JSON.parse(JSON.stringify(vec))).toEqual(vec)
+  })
+})
+
+describe('the Roth plan union (gap 6’s KTD2)', () => {
+  const amount = { annualAmountReal: 20_000, startYearOffset: 0, years: 3 }
+  const line = { line: 'bracket-22', startYearOffset: 0, years: 3 } as const
+
+  it('isRothLinePlan tells the arms apart by shape (the amount arm writes no discriminant)', () => {
+    expect(isRothLinePlan(line)).toBe(true)
+    expect(isRothLinePlan(amount)).toBe(false)
+  })
+
+  it('sameRothConversionPlan compares the kind, the amount or line, and the window', () => {
+    expect(sameRothConversionPlan(line, { ...line })).toBe(true)
+    expect(sameRothConversionPlan(amount, { ...amount })).toBe(true)
+    expect(sameRothConversionPlan(line, amount)).toBe(false)
+    expect(sameRothConversionPlan(amount, line)).toBe(false)
+    expect(sameRothConversionPlan(line, { ...line, line: 'bracket-12' })).toBe(false)
+    expect(sameRothConversionPlan(line, { ...line, years: 4 })).toBe(false)
+    expect(sameRothConversionPlan(amount, { ...amount, startYearOffset: 1 })).toBe(false)
+    expect(sameRothConversionPlan(amount, { ...amount, annualAmountReal: 20_001 })).toBe(false)
   })
 })
 

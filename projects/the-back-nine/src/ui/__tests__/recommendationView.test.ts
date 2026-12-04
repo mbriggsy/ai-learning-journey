@@ -6,6 +6,8 @@ import {
   type Distribution,
   type TaxAwareDistribution,
   type RecommendationGoal,
+  type LedgerLoopRow,
+  type RothConversionLinePlan,
   type RothConversionPlan,
 } from '@shared/model'
 import { headlineStatisticFromDistribution } from '@engine/solver/objectiveHeadline'
@@ -34,6 +36,7 @@ import {
   type WinnerActionView,
 } from '../recommendationView'
 import { copy, slots } from '../copy'
+import type { CommittedPlanRows } from '../rothLinePlan'
 import { rankedList } from '../screens/tax/strategiesView'
 import {
   formatAbsoluteDollar,
@@ -1240,5 +1243,64 @@ describe('recommendationView — the winning-plan card (what the crowned plan SE
     // …and the un-rendered key really is the first-person caption the card must never speak.
     expect(copy[v.winnerStrategyKey]).toBe(copy.leverPolicyCustom)
     expect(copy.leverPolicyCustom).toMatch(/\bmy\b/i)
+  })
+})
+
+// ---- gap 6's U3: the household's plan fills to a LINE (KTD11) -------------------------------------------------------
+//
+// The card names the line and the years the committed answer's rows fill to it (`rothLinePlan.lineFillYears`), never an
+// amount; a line plan and an amount plan are never the same plan, so the replacement is always said.
+describe('recommendationView — the Winner card names a line plan by its line and its years (gap 6, KTD11)', () => {
+  const CLOCK: BandPlanClockAnchor = { startCalendarYear: 2026, yearsSincePlanBuilt: 0 }
+  const LIMIT: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 6 }
+  /** AE2's rows: a six-year marketplace-limit window whose rows carry the line in 2026 to 2028 only (the younger spouse
+   *  reaches Medicare in 2029, so the line no longer exists from then). */
+  const rows: readonly LedgerLoopRow[] = [0, 1, 2, 3, 4, 5, 6].map(
+    (t) => ({ t, ...(t <= 2 ? { lineFill: { kind: 'marketplace-limit', target: 86_000 } } : {}) }) as unknown as LedgerLoopRow,
+  )
+  const committedRows: CommittedPlanRows = { plan: LIMIT, rows, startCalendarYear: 2026 }
+  const opts = { spineConfidence: spine, planClock: CLOCK, committedRows }
+  const name = copy.conversionLineMarketplaceLimit
+  const cardWith = (winnerConv: RothConversionPlan | null, theirs: RothConversionPlan | null, o: Parameters<typeof recommendationView>[1] = opts) => {
+    const base = leaveMoreRec()
+    const card = asRec(recommendationView(committed({ ...base, winner: { ...base.winner, conversion: winnerConv }, noActionBaseline: { ...base.noActionBaseline, conversion: theirs } }), o)).winnerAction
+    if (card === undefined) throw new Error('the card must render')
+    return card
+  }
+
+  it('AE2: a grid amount over the household’s six-year marketplace-limit plan names the line and 2026 to 2028, never an amount for it', () => {
+    const card = cardWith({ annualAmountReal: 43_617, startYearOffset: 0, years: 9 }, LIMIT)
+    expect(card.conversionLine).toBe(slots.rothPlanRanked('43,000', 9, 2026, false))
+    expect(card.conversionNote).toBe(slots.rothPlanReplacesLine(name, [2026, 2027, 2028]))
+    expect(card.conversionNote).toContain('from 2026 to 2028')
+    expect(card.conversionNote).toContain(name)
+    expect(card.conversionNote, 'no year the rows do not carry').not.toContain('2029')
+  })
+
+  it('the winner converts nothing: the card says the line plan comes back out, naming its years', () => {
+    const card = cardWith(null, LIMIT)
+    expect(card.conversionLine).toBe(slots.rothPlanTakenOutLine(name, [2026, 2027, 2028]))
+    expect(card.conversionLine).toContain('from 2026 to 2028')
+    expect(card.conversionNote).toBeUndefined()
+  })
+
+  it('the crowned plan IS the household’s line plan: its line and years, and nothing replaced', () => {
+    const card = cardWith(LIMIT, LIMIT)
+    expect(card.conversionLine).toBe(slots.rothPlanEchoLine(name, [2026, 2027, 2028]))
+    expect(card.conversionNote).toBeUndefined()
+  })
+
+  it('with no rows in hand, or rows run under another plan, it names the line alone, never years', () => {
+    const none = cardWith(null, LIMIT, { spineConfidence: spine, planClock: CLOCK })
+    expect(none.conversionLine).toBe(slots.rothPlanTakenOutLine(name, null))
+    const other = cardWith(null, LIMIT, { ...opts, committedRows: { ...committedRows, plan: { ...LIMIT, line: 'bracket-22' } } })
+    expect(other.conversionLine).toBe(slots.rothPlanTakenOutLine(name, null))
+    expect(other.conversionLine).not.toMatch(/20\d\d/)
+  })
+
+  it('rows that carry the line in no year: the plan converts nothing, and the card says so', () => {
+    const card = cardWith(null, LIMIT, { ...opts, committedRows: { ...committedRows, rows: rows.map((r) => ({ t: r.t }) as LedgerLoopRow) } })
+    expect(card.conversionLine).toBe(slots.rothPlanTakenOutLine(name, []))
+    expect(card.conversionLine).toContain('converts nothing')
   })
 })

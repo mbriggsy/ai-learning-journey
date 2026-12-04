@@ -63,6 +63,20 @@ describe('the two runs’ bundles', () => {
     expect(armBundle(p.noActionBaseline)[1]).toEqual({ kind: 'roth', conversion: { kind: 'none' } })
   })
 
+  it('the Roth plan is compared by kind and line too (gap 6, U3): a line plan is the plan only when it IS the plan’s line plan', () => {
+    const line = { line: 'bracket-22', startYearOffset: 0, years: 2 } as const
+    const p = leaveMoreRec()
+    const lineBaseline = { ...p, noActionBaseline: { ...p.noActionBaseline, conversion: line } }
+    const draft = { ...RETIRED, drawdownPolicy: 'proportional' as const }
+    expect(taxBundles(lineBaseline, { ...draft, rothConversion: line }).baseline, 'the same line plan: the plan’s own rows').toBe('plan')
+    expect(taxBundles(lineBaseline, { ...draft, rothConversion: { ...line, line: 'bracket-12' } }).baseline).toEqual(armBundle(lineBaseline.noActionBaseline))
+    // An amount plan on the same window is never the line plan.
+    expect(taxBundles(lineBaseline, { ...draft, rothConversion: { annualAmountReal: 5_000, startYearOffset: 0, years: 2 } }).baseline).toEqual(
+      armBundle(lineBaseline.noActionBaseline),
+    )
+    expect(armBundle(lineBaseline.noActionBaseline)[1]).toEqual({ kind: 'roth', conversion: { kind: 'plan', plan: line } })
+  })
+
   it('both runs share futures with the plan (U14’s check: a bundle on the plan’s own seed runs; another seed is refused)', () => {
     const p = leaveMoreRec()
     const b = taxBundles(p, { ...RETIRED, drawdownPolicy: 'taxable-first' })

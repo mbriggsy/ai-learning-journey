@@ -849,6 +849,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // The CROWNED schedule (not the echo — different speech act). Sampled on its PASSED arm, which is
     // the one every aged vault renders and the one that used to claim the plan had "started".
     rothPlanRanked: slots.rothPlanRanked('43,000', 9, 2026, true),
+    // Gap 6's line plan (U3): every arm of each line sentence (years from the rows; none in hand; no year with the line),
+    // joined so each key's one sample reads the whole sentence family.
+    rothPlanEchoLine: [slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028]), slots.rothPlanEchoLine(copy.conversionLineBracket22, [2027]), slots.rothPlanEchoLine(copy.conversionLineMedicare1, [2027, 2028, 2031]), slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, null), slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [])].join(' '),
+    rothPlanReplacesLine: [slots.rothPlanReplacesLine(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028]), slots.rothPlanReplacesLine(copy.conversionLineMarketplaceLimit, null), slots.rothPlanReplacesLine(copy.conversionLineMarketplaceLimit, [])].join(' '),
+    rothPlanTakenOutLine: [slots.rothPlanTakenOutLine(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028]), slots.rothPlanTakenOutLine(copy.conversionLineMarketplaceLimit, null), slots.rothPlanTakenOutLine(copy.conversionLineMarketplaceLimit, [])].join(' '),
     // Council 2026-07-30 — the band note naming BOTH spending levels. Sampled with a REAL gap
     // (74,000 vs 46,000, the datesplit shape) rather than equal figures, so the guard reads the
     // sentence a household actually meets. `band*` leads neither prefix list, so these ride the three
@@ -1315,6 +1320,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workbenchFactLeftOverSaved: slots.workbenchFactLeftOverSaved('16,985'),
     workbenchFactOrder: slots.workbenchFactOrder(['Brokerage', 'Pre-tax', 'Roth']),
     workbenchFactRoth: slots.workbenchFactRoth('40,000', 2027, false, 5),
+    workbenchFactRothLine: [slots.workbenchFactRothLine(copy.conversionLineBracket22, [2026, 2027, 2028]), slots.workbenchFactRothLine(copy.conversionLineMarketplaceLimit, null), slots.workbenchFactRothLine(copy.conversionLineMarketplaceLimit, [])].join(' '),
     workbenchFactExtrasToolFigure: slots.workbenchFactExtrasToolFigure('244'),
     budgetWindowHelpRetired: slots.budgetWindowHelpRetired(2026),
     budgetWindowYearIs: slots.budgetWindowYearIs(2029),
@@ -1338,6 +1344,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workbenchRailMixPlan: slots.workbenchRailMixPlan('62'),
     workbenchRailMixSum: slots.workbenchRailMixSum('90'),
     workbenchRailRothStartPast: slots.workbenchRailRothStartPast(2026),
+    workbenchRailRothLine: slots.workbenchRailRothLine(copy.conversionLineMarketplaceLimit),
     workbenchRailClaimLabel: slots.workbenchRailClaimLabel('your spouse’s'),
     workbenchRailClaimRange: slots.workbenchRailClaimRange(62),
     workbenchRailRecAction: slots.workbenchRailRecAction('Brokerage first', '$40,000 a year for 5 years, starting in 2027'),
@@ -1593,6 +1600,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     recGradeNoteHingeNoConversionRunnerUpOtherOrderRanked: slots.recGradeNoteHingeNoConversionRunnerUpOtherOrderRanked(copy.leverPolicyPreTaxFirst, copy.leverPolicyProportional),
     recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored: slots.recGradeNoteHingeNoConversionRunnerUpOtherOrderUnscored(copy.leverPolicyTaxableFirst, copy.leverPolicyCustom),
     taxStratRothRowOwn: slots.taxStratRothRowOwn('12,000'),
+    taxStratRothRowLine: slots.taxStratRothRowLine(copy.conversionLineBracket22),
     taxStratRanOut: [slots.taxStratRanOut(2051, null, false, true), slots.taxStratRanOut(null, 2049, true, false), slots.taxStratRanOut(2050, 2050, false, true), slots.taxStratRanOut(2046, 2041, false, true)].join(' '),
     taxStratDetailsRanOut: slots.taxStratDetailsRanOut(2051, false),
     taxStratValue: slots.taxStratValue('4,240,000'),

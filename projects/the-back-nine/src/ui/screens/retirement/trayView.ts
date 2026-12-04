@@ -26,7 +26,8 @@ import { nominalDeflator } from '@intake/priceFrame'
 import { acaPricedForRun, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, pricedStateForRun, spineMedicarePriced } from '@intake/intakeMap'
 import { rothPlanMissingField } from '@intake/rothPlan'
 import type { ScenarioDraft } from '@store/memoryModel'
-import type { BudgetLineItem, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionPlan, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
+import { isRothLinePlan, sameRothConversionPlan } from '@shared/model'
+import type { BudgetLineItem, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotations'
@@ -52,6 +53,7 @@ import {
   type RailOffers,
 } from '../../workbench/railChrome'
 import { tablePerson } from '../../workbench/tableRun'
+import type { CommittedPlanRows } from '../../rothLinePlan'
 
 // ── Rows ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -143,6 +145,9 @@ export interface TrayInput {
   /** The date route's crowned lifestyle offset (the run the Roth notes describe prices the ACA discount there), absent
    *  on the spine or with no date. */
   readonly crownedOffset?: number
+  /** The committed answer's rows (gap 6's KTD11): the Roth row's compared value names the years the plan's line plan
+   *  fills to its line. Absent or null: the line alone. */
+  readonly committedRows?: CommittedPlanRows | null
 }
 
 /**
@@ -385,7 +390,7 @@ export function trayView(input: TrayInput): TrayView {
         id: 'roth',
         lever: 'roth',
         label: copy.workbenchRailRothTitle,
-        compared: plan === undefined ? copy.workbenchRailRothNone : rothWords(plan, draft.startCalendarYear, anchor),
+        compared: plan === undefined ? copy.workbenchRailRothNone : rothWords(plan, draft.startCalendarYear, anchor, input.committedRows ?? null),
         changed: held !== undefined,
         // Whenever either column holds a conversion plan: the what-if's own, or the plan's (its column still holds one
         // when the what-if sets none).
@@ -717,30 +722,50 @@ export type RothCommit =
 
 const ROTH_NEEDS = { amount: 'trayRothNeedsAmount', start: 'trayRothNeedsStart', years: 'trayRothNeedsYears' } as const
 
+/** The Roth row's choices: none, a set amount, or (gap 6's U3) the line plan the row holds. The tray offers `'line'` only
+ *  where the plan or the pending what-if already holds a line plan (it shows that plan; choosing a line is U7's). */
+export type RothMode = 'none' | 'amount' | 'line'
+
 /** The Roth row: none, or a plan whole in all three fields with a first year not yet passed. The year passes through
- *  the ONE plan-clock producer (`rothPlanStartFor`, U17 §S1), never a re-typed compare. */
+ *  the ONE plan-clock producer (`rothPlanStartFor`, U17 §S1), never a re-typed compare. `'line'` keeps the line plan
+ *  the row holds (`line`): no lever when it is the plan's own, else that plan as the lever. */
 export function rothCommit(
   plan: RothConversionPlan | undefined,
-  mode: 'none' | 'amount',
+  mode: RothMode,
   fields: RothFields,
   draftStartCalendarYear: number,
   anchor: BandPlanClockAnchor,
   wallCalendarYear: number,
+  line?: RothConversionLinePlan,
 ): RothCommit {
   if (mode === 'none') return { kind: 'lever', lever: plan === undefined ? null : { kind: 'roth', conversion: { kind: 'none' } } }
+  if (mode === 'line') {
+    if (line === undefined) return { kind: 'lever', lever: null }
+    return { kind: 'lever', lever: plan !== undefined && sameRothConversionPlan(plan, line) ? null : { kind: 'roth', conversion: { kind: 'plan', plan: line } } }
+  }
   const missing = rothPlanMissingField(fields)
   if (missing !== null) return { kind: 'wait', words: copy[ROTH_NEEDS[missing]] }
   const startYearOffset = fields.startYear! - draftStartCalendarYear
   if (rothPlanStartFor(anchor, startYearOffset).passed) return { kind: 'wait', words: slots.workbenchRailRothStartPast(wallCalendarYear) }
   const next: RothConversionPlan = { annualAmountReal: fields.amount!, startYearOffset, years: fields.years! }
-  const same = plan !== undefined && plan.annualAmountReal === next.annualAmountReal && plan.startYearOffset === next.startYearOffset && plan.years === next.years
+  // The kind too (gap 6): a set amount never matches a plan that fills to a line.
+  const same = plan !== undefined && sameRothConversionPlan(plan, next)
   return { kind: 'lever', lever: same ? null : { kind: 'roth', conversion: { kind: 'plan', plan: next } } }
 }
 
-/** The Roth row's fields as the row opens: the held plan's, else the plan's, else this year for five years. */
+/** The Roth row's fields as the row opens: the held plan's, else the plan's, else this year for five years. A line plan
+ *  (gap 6) has no amount: its window only, so "A set amount" opens with the amount blank. */
 export function rothFieldsFor(held: RothConversionPlan | 'none' | undefined, plan: RothConversionPlan | undefined, draftStartCalendarYear: number, wallCalendarYear: number): RothFields {
   const p = held === 'none' ? undefined : (held ?? plan)
-  return p !== undefined ? { amount: p.annualAmountReal, startYear: draftStartCalendarYear + p.startYearOffset, years: p.years } : { startYear: wallCalendarYear, years: 5 }
+  if (p === undefined) return { startYear: wallCalendarYear, years: 5 }
+  const window = { startYear: draftStartCalendarYear + p.startYearOffset, years: p.years }
+  return isRothLinePlan(p) ? window : { amount: p.annualAmountReal, ...window }
+}
+
+/** The Roth row's mode as it opens: none, the line plan it shows, or a set amount. */
+export function rothModeFor(shown: RothConversionPlan | undefined): RothMode {
+  if (shown === undefined) return 'none'
+  return isRothLinePlan(shown) ? 'line' : 'amount'
 }
 
 /** The bundle with every lever on a hidden row dropped (the Edit drawer's Save: a hidden row goes back to the plan). */

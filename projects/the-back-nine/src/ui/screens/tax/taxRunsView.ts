@@ -24,7 +24,7 @@ import { irmaa } from '@engine/constants/health'
 import { irmaaScheduleAsCompared } from '@engine/healthOverlay'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { PairSeries, StackSource, YearPoint } from '@viz/charts/stackedAreasOptions'
-import type { LedgerYearRow, RothConversionPlan, WhatIfLeverV6 } from '@shared/model'
+import { sameRothConversionPlan, type LedgerYearRow, type RothConversionPlan, type WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { TableMeta } from '../../workbench/tableRun'
 import { copy, slots } from '../../copy'
@@ -40,7 +40,8 @@ const sameConversion = (a: RothConversionPlan | null | undefined, b: RothConvers
   const x = a ?? null
   const y = b ?? null
   if (x === null || y === null) return x === y
-  return x.annualAmountReal === y.annualAmountReal && x.startYearOffset === y.startYearOffset && x.years === y.years
+  // The kind, the amount or the line, and the window (gap 6's U3): a line plan is never the same plan as an amount plan.
+  return sameRothConversionPlan(x, y)
 }
 
 const sameOrder = (a: readonly string[] | undefined, b: readonly string[] | undefined): boolean =>

@@ -147,7 +147,7 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
     }
   })
 
-  it('PIN (moves with the next solver bump): the solver is at 18 (the conversion demotion also reads the best plan that converts nothing — grade logic only, NO row); 17 shipped WITH ledger row v15 (the yearly yield charged, a scored reprice; 16 shipped WITH v14, the taxable basis follows prices; 15 WITH v13, the 3.8% surtax); there is NO ledger row for 12, 13, 14 or 18 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
+  it('PIN (moves with the next solver bump): the solver is at 19 (gap 6’s U3: the household’s line plan rides the roster as its user baseline — ranking logic only, NO row); 18 (the conversion demotion also reads the best plan that converts nothing — grade logic only, NO row); 17 shipped WITH ledger row v15 (the yearly yield charged, a scored reprice; 16 shipped WITH v14, the taxable basis follows prices; 15 WITH v13, the 3.8% surtax); there is NO ledger row for 12, 13, 14, 18 or 19 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
     const newestReprice = [...rows].reverse().find((r) => r.kind === 'reprice')!
     expect(
       {
@@ -184,8 +184,12 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
         'charged in every year is a SCORED pricing change, so it bumped 16 → 17 AND appended ledger row v15 recording 17. ' +
         'SOLVER 18 (2026-12-02, council wf_61a00a4d-cc4) is the third kind: the conversion-near-tie demotion also reads ' +
         'the best-ranked plan that converts nothing where the runner-up converts too — a GRADE change, no pricer moved, ' +
-        'so no row; only `solverCodeVersion` moved (v15’s `what` already names the re-key at solver 18).',
-    ).toEqual({ solverCodeVersion: 18, newestRepriceVersion: 15, newestRepriceRow: 17, survivorLeanRow: 11 })
+        'so no row; only `solverCodeVersion` moved (v15’s `what` already names the re-key at solver 18). SOLVER 19 ' +
+        '(2026-12-03, gap 6’s U3) is the third kind again: the household’s Roth plan can fill to a line and rides ' +
+        'the roster as its user baseline (the id’s line token, the plan comparisons and the tie-break learn the line) — ' +
+        'ranking logic only, no pricer moved and no saved plan can hold a line before schema 13, so no row; only ' +
+        '`solverCodeVersion` moved.',
+    ).toEqual({ solverCodeVersion: 19, newestRepriceVersion: 15, newestRepriceRow: 17, survivorLeanRow: 11 })
   })
 
   it('the row-level `reach` is ABSENT on every row that shipped before it existed (v1–v11) — the reader takes those rows’ family reads verbatim', () => {

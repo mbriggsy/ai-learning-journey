@@ -28,7 +28,7 @@
  * PURE (engine-purity lint): no clock, entropy, or environment — `todayEpochDay` is INJECTED (the ACA
  * freshness clause reads it; the engine reads no clock).
  */
-import type { SimulationParams } from '@shared/model'
+import { isRothLinePlan, type SimulationParams } from '@shared/model'
 import type { SolverRunRanking } from '../validation/solverRunFingerprint'
 import { runOptimalityOracle } from '../validation/optimalityOracle'
 import { householdVacuity, rankingStabilitySteps, type HouseholdVacuity } from '../validation/rankingStability'
@@ -125,11 +125,14 @@ const mintFailed = (stage: SolveMintFailed['stage'], detail: string): SolveMintF
 /** Locate the perturbation pair ranking stability requires: a conversion candidate (perturbed) and a
  *  distinct feasible sibling (the conventional baseline). `null` when the roster carries no conversion
  *  candidate — U14 ranking stability cannot prove CRN decoupling without one (a documented limitation:
- *  a household with no anchored conversion grid cannot be validated by the current harness). */
+ *  a household with no anchored conversion grid cannot be validated by the current harness).
+ *  The perturbed candidate is an AMOUNT plan (gap 6's KTD8): the household's line plan, riding as the user baseline,
+ *  has no amount to step by $1,000, so it is skipped. Grid amounts come first in the roster, so this is the first grid
+ *  amount whenever the grid has one, exactly as before. */
 export function perturbationPair(
   candidates: readonly CandidateStrategy[],
 ): { readonly perturbIndex: number; readonly siblingIndex: number } | null {
-  const perturbIndex = candidates.findIndex((c) => c.conversion !== null)
+  const perturbIndex = candidates.findIndex((c) => c.conversion !== null && !isRothLinePlan(c.conversion))
   if (perturbIndex < 0) return null
   // The sibling: the conventional baseline (always feasible + conversion-free), else any other index.
   let siblingIndex = candidates.findIndex((c) => c.provenance === 'conventional-baseline')
@@ -226,8 +229,10 @@ export function* solveWithMintSteps(request: SolveRequest, shouldAbort?: ShouldA
   // sourced constant + consuming pricing). Passing the real amounts keeps the clause honest in both
   // directions: if the trend ever regresses to unsourced, the conversion-bearing set is blocked at
   // the mint again, never silently ranked (the lying-mirror witness drives exactly that arm).
+  // A line plan (the household's own, riding as the user baseline, gap 6's KTD8) reads as converting: its line target,
+  // never an amount it does not have.
   const rankedConversionAmounts = candidates.map((c) =>
-    c.conversion === null ? undefined : c.conversion.annualAmountReal,
+    c.conversion === null ? undefined : isRothLinePlan(c.conversion) ? { line: c.conversion.line } : c.conversion.annualAmountReal,
   )
   const mint = mintOracleToken({
     params: base,

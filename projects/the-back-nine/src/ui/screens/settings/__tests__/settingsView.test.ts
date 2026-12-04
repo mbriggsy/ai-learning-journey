@@ -5,6 +5,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { ScenarioDraft } from '@store/memoryModel'
+import type { LedgerLoopRow, RothConversionLinePlan } from '@shared/model'
+import type { CommittedPlanRows } from '../../../rothLinePlan'
 import { productionMarket } from '@engine/reference/methodology'
 import { formatPercent } from '@intake/moneyFormat'
 import { workingCostValueLine } from '@intake/assumptionLines'
@@ -90,6 +92,30 @@ describe('each line follows its value', () => {
     const plan = row({ ...RETIRED, rothConversion: { annualAmountReal: 30_000, startYearOffset: 1, years: 5 } }, 'roth-conversion')
     expect(plan.values).toEqual([slots.rothPlanEcho('30,000', RETIRED.startCalendarYear + 1, false, 5)])
     expect(plan.lines).toEqual([copy.settingsRothPlanLine])
+  })
+
+  // Gap 6's U3 (KTD11): a line plan's echo names the line and the years the committed rows fill to it, never an amount.
+  it('AE2: a six-year marketplace-limit plan whose rows carry the line in 2026 to 2028 only names 2026 to 2028', () => {
+    const limit: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 6 }
+    const d: ScenarioDraft = { ...RETIRED, rothConversion: limit }
+    const rows = [0, 1, 2, 3, 4, 5].map(
+      (t) => ({ t, ...(t <= 2 ? { lineFill: { kind: 'marketplace-limit', target: 86_000 } } : {}) }) as unknown as LedgerLoopRow,
+    )
+    const committed: CommittedPlanRows = { plan: limit, rows, startCalendarYear: RETIRED.startCalendarYear }
+    const echo = (c: CommittedPlanRows | null) => settingsRows(d, false, anchorOf(d), d, c).methodology.find((x) => x.seat === 'roth-conversion')!.values
+    expect(RETIRED.startCalendarYear, 'premise: the rows’ first year is 2026').toBe(2026)
+    expect(echo(committed)).toEqual([slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028])])
+    expect(echo(committed)[0]).toContain('from 2026 to 2028')
+    expect(echo(committed)[0], 'never an amount').not.toMatch(/\$/)
+    // No rows in hand (or rows run under another plan): the line alone, no year.
+    expect(echo(null)).toEqual([slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, null)])
+    expect(echo({ ...committed, plan: { annualAmountReal: 10_000, startYearOffset: 0, years: 6 } })).toEqual([
+      slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, null),
+    ])
+    // The composer threads the rows through (Settings' page input).
+    expect(settingsView({ draft: d, tab: 'methodology', readOnly: false, anchor: anchorOf(d), trayDraft: d, committedRows: committed }).rows.find((x) => x.seat === 'roth-conversion')!.values).toEqual(
+      echo(committed),
+    )
   })
 
   it('the Roth door is the tray’s own rule (a joint return with pre-tax money): no pre-tax money, no door and no line sending you to try one (the review’s C1)', () => {

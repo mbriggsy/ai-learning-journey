@@ -824,7 +824,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   and put every recorded number back to HEAD.
 
 - **(b9-11, 10-27) `pnpm doc:reanchor` runs ONCE, LAST — and docs edited after it ran need hand moves.** A re-run against HEAD
-  double-shifts every token it already moved (its dry run proposed `solverCodeVersion.ts:154 → :225` for a citation
+  double-shifts every token it already moved (its dry run proposed `solverCodeVersion.ts:154 → :236` for a citation
   already at the right line). Move the later ones by hand from content, then run `content-check.mjs` (the re-anchor
   tools folder) — every DIFF it prints must be a construct this change edited on purpose. It also rewrote a HISTORICAL
   example inside a landmine below (the "two new register entries shifted `docs/backlog.md:2078`…" line) as if it were
@@ -841,7 +841,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 - **(b9-9, 10-21) The re-anchor after an engine edit.** `pnpm doc:reanchor HEAD` (dry run) then `--apply` made 148 edits, including
   dated logs and insights (the precedent `b4bbbd3e` accepted the same). Then: hand-fix each REVIEW token by content
   (a reworded cited line); run `pair-check.mjs` + `crossline-sweep.mjs` + `content-check.mjs` from the tools folder.
-  `pair-check` flags a HISTORICAL token as MISMATCH (TODO's "`model.ts`'s `:1065` … had been stale") — a recorded
+  `pair-check` flags a HISTORICAL token as MISMATCH (TODO's "`model.ts`'s `:1098` … had been stale") — a recorded
   number stays. `crossline-sweep` found two bare `:151-152` docstring tokens the tool cannot see (fixed by hand).
 
 - **(b9-9, 10-21) A plan doc under `docs/` must carry no line-numbered code citation and no count:** `verify:doc-stats` scans every

@@ -22,7 +22,7 @@
  *
  * READ-ONLY (plan 4.0): a read-only tab shows every value and line and no door at all.
  */
-import type { OneTimeInflow, WhatIfLeverKind } from '@shared/model'
+import { isRothLinePlan, type OneTimeInflow, type WhatIfLeverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { productionMarket } from '@engine/reference/methodology'
 import { homeSaleExclusion, niit, solverAssumedHeirBracket } from '@engine/constants'
@@ -43,6 +43,7 @@ import { copy, slots, type CopyKey } from '../../copy'
 import { formatBracketPercent } from '../../money'
 import { mixWords, yieldTableDateWords, yieldTableRateWords } from '../../yieldDollars'
 import { paceOffers, paceWords, policyWords, rothDoorOpen } from '../../workbench/railChrome'
+import { conversionLineName, lineFillYears, type CommittedPlanRows } from '../../rothLinePlan'
 import { ONE_TIME_WORDS, oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
 import { extrasValue, stateLabel, type DrawerTarget } from '../profile/profileView'
 
@@ -101,6 +102,9 @@ export interface SettingsInput {
   readonly anchor: BandPlanClockAnchor
   /** The draft the Action Items tray reads (the committed reading's), or null while no reading is committed (no tray). */
   readonly trayDraft: ScenarioDraft | null
+  /** The committed answer's rows (gap 6's KTD11): a line plan's echo names the years they fill to its line. Absent or
+   *  null while none are in hand, when the echo names the line alone. */
+  readonly committedRows?: CommittedPlanRows | null
 }
 
 const POLICY_HELP: Readonly<Record<ScenarioDraft['drawdownPolicy'], CopyKey>> = {
@@ -154,6 +158,7 @@ export function settingsRows(
   readOnly: boolean,
   anchor: BandPlanClockAnchor,
   trayDraft: ScenarioDraft | null,
+  committedRows: CommittedPlanRows | null = null,
 ): Readonly<Record<SettingsTab, readonly SettingsRow[]>> {
   const door = <T extends SettingsDoor>(can: boolean, value: T): { readonly door?: T } => (!readOnly && can ? { door: value } : {})
   /** A tray door: the tray draws (a committed reading) and its own rule, on its own draft, offers the row. */
@@ -180,7 +185,10 @@ export function settingsRows(
     values: [
       roth === undefined || rothStart === undefined
         ? copy.assumptionNoneApplied
-        : slots.rothPlanEcho(formatMoney(roth.annualAmountReal), rothStart.year, rothStart.passed, roth.years),
+        : isRothLinePlan(roth)
+          ? // A line plan (gap 6's KTD11): the line and the years the committed rows fill to it, never an amount.
+            slots.rothPlanEchoLine(conversionLineName(roth.line), lineFillYears(roth, committedRows))
+          : slots.rothPlanEcho(formatMoney(roth.annualAmountReal), rothStart.year, rothStart.passed, roth.years),
     ],
     // With no pre-tax money, the line says nothing moves (a saved plan converts nothing until there is some to move). The
     // none-line names the tray only where the tray draws the Roth row (a committed reading, and `rothDoorOpen` on its
@@ -368,8 +376,8 @@ export function settingsRows(
   return { methodology, returns, tax, health, other }
 }
 
-export function settingsView({ draft, tab, readOnly, anchor, trayDraft }: SettingsInput): SettingsView {
-  const rows = settingsRows(draft, readOnly, anchor, trayDraft)[tab]
+export function settingsView({ draft, tab, readOnly, anchor, trayDraft, committedRows }: SettingsInput): SettingsView {
+  const rows = settingsRows(draft, readOnly, anchor, trayDraft, committedRows ?? null)[tab]
   return {
     title: copy.settingsTitle,
     intro: readOnly ? copy.settingsIntroReadOnly : copy.settingsIntro,

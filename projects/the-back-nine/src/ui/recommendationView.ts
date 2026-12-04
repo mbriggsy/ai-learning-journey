@@ -25,7 +25,7 @@
  *
  * PURE: strings from copy.ts, figures pre-formatted by money.ts — no clock, no state, no re-derivation.
  */
-import type { DrawdownPolicy, RecommendationGoal } from '@shared/model'
+import { isRothLinePlan, sameRothConversionPlan, type DrawdownPolicy, type RecommendationGoal } from '@shared/model'
 import type { PricedState } from '@engine/constants/stateTax'
 import type { WithheldReason } from '@engine/validation/oracleToken'
 import type { NoConversionComparator, SolveRecommendation } from '@engine/solver/solve'
@@ -44,6 +44,7 @@ import {
 } from './money'
 import { rothPlanStartFor, type BandPlanClockAnchor } from './bandAnnotations'
 import { composeRecStateTaxDisclosure } from './stateTaxDisclosure'
+import { conversionLineName, lineFillYears, type CommittedPlanRows } from './rothLinePlan'
 
 // ---- the disclosures adjacent to the delta (§S3 "its nets" — R7 on the recommendation surface) ----
 
@@ -445,6 +446,9 @@ export interface RecommendationViewOpts {
    *  "starting this year" is simply false (U17 §S1 — the same defect the start-year render was
    *  rejected for). ABSENT ⇒ the card does not render; there is no honest fallback for a year. */
   readonly planClock?: BandPlanClockAnchor
+  /** The committed answer's rows (gap 6's KTD11): where the household's plan fills to a line, the Winner card names the
+   *  years they fill to it (`rothLinePlan.lineFillYears`). Absent or null: the line alone, no year named. */
+  readonly committedRows?: CommittedPlanRows | null
 }
 
 /** Map the store's solve channel to the recommend-second view. Pure; every string resolved. */
@@ -572,6 +576,7 @@ function winnerActionView(
   payload: SolveRecommendation,
   noDollar: boolean,
   planClock: BandPlanClockAnchor | undefined,
+  committedRows: CommittedPlanRows | null,
 ): WinnerActionView | undefined {
   if (noDollar || planClock === undefined) return undefined
   // Unreachable by (3). Kept as the belt to that proof's braces and FAILING CLOSED like every other
@@ -584,7 +589,16 @@ function winnerActionView(
 
   let conversionLine: string | undefined
   let conversionNote: string | undefined
-  if (ours !== null) {
+  // A LINE plan (gap 6's KTD11) is only ever the household's own (the injected baseline): the card names its line and the
+  // years the committed rows fill to it, never an amount. A line plan and an amount plan are never the same plan.
+  if (ours !== null && isRothLinePlan(ours)) {
+    conversionLine = slots.rothPlanEchoLine(conversionLineName(ours.line), lineFillYears(ours, committedRows))
+    if (theirs !== null && !sameRothConversionPlan(theirs, ours)) {
+      conversionNote = isRothLinePlan(theirs)
+        ? slots.rothPlanReplacesLine(conversionLineName(theirs.line), lineFillYears(theirs, committedRows))
+        : slots.rothPlanReplaces(formatEnteredDollar(theirs.annualAmountReal))
+    }
+  } else if (ours !== null && !isRothLinePlan(ours)) {
     // NOT `rothPlanEcho` — the echo describes a schedule the household OWNS, where its passed arm
     // ("started in 2026") is TRUE. This card describes a plan they have never adopted, and every grid
     // conversion anchors at offset 0 = the plan's BUILD year, so that arm fires on EVERY vault more
@@ -592,7 +606,11 @@ function winnerActionView(
     const start = rothPlanStartFor(planClock, ours.startYearOffset)
     const oursFormatted = formatActionableDollar(ours.annualAmountReal)
     conversionLine = slots.rothPlanRanked(oursFormatted, ours.years, start.year, start.passed)
-    if (theirs !== null) {
+    if (theirs !== null && isRothLinePlan(theirs)) {
+      // The household's plan fills to a line: an amount always differs from it (`scheduleDiffers` is always true), and
+      // the two LOOK different (a line against a figure), so the replacement is always said.
+      conversionNote = slots.rothPlanReplacesLine(conversionLineName(theirs.line), lineFillYears(theirs, committedRows))
+    } else if (theirs !== null) {
       // FIELD BY FIELD, never through `sameDecumulationPlan`: that helper short-circuits on POLICY
       // before it reads a single conversion field, so a byte-identical conversion under a different
       // withdrawal order would come back "different" and this card would announce a Roth change that
@@ -615,7 +633,9 @@ function winnerActionView(
     // The winner converts nothing and the household does — the recommendation IS the removal. Silence
     // here is the calm-but-wrong reading: on `?seed=health`'s leave-more solve both arms run the SAME
     // withdrawal order, so without this line the card would render only a row saying nothing changed.
-    conversionLine = slots.rothPlanTakenOut(formatEnteredDollar(theirs.annualAmountReal))
+    conversionLine = isRothLinePlan(theirs)
+      ? slots.rothPlanTakenOutLine(conversionLineName(theirs.line), lineFillYears(theirs, committedRows))
+      : slots.rothPlanTakenOut(formatEnteredDollar(theirs.annualAmountReal))
   }
 
   return {
@@ -715,7 +735,7 @@ function recommendedView(payload: SolveRecommendation, opts: RecommendationViewO
     surplusRegime: payload.surplusRegime,
     goal,
     winnerStrategyKey: winnerStrategyKeyFor(payload),
-    winnerAction: winnerActionView(payload, noDollar, opts?.planClock),
+    winnerAction: winnerActionView(payload, noDollar, opts?.planClock, opts?.committedRows ?? null),
     grade,
     survivalContext: opts?.spineConfidence,
     baselineNameplate: copy.recommendBaselineNameplate,

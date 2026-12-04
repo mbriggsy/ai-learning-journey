@@ -48,6 +48,7 @@ import {
   policyLabel,
   rothCommit,
   rothFieldsFor,
+  rothModeFor,
   stopCommit,
   totalCommit,
   trayApply,
@@ -56,8 +57,10 @@ import {
   awaitingWithoutHidden,
   type OneTimeChoice,
   type RothFields,
+  type RothMode,
   type TrayRowView,
 } from './trayView'
+import { conversionLineName, linePlanOf, type CommittedPlanRows } from '../../rothLinePlan'
 
 export interface TrayFocus {
   readonly lever: WhatIfLeverKind
@@ -81,6 +84,8 @@ export interface ActionItemsTrayProps {
   readonly anchor: BandPlanClockAnchor
   /** The date route's crowned lifestyle offset (the Roth row's notes describe that run). */
   readonly crownedOffset?: number
+  /** The committed answer's rows (gap 6's KTD11): the Roth row names the years a line plan fills to its line. */
+  readonly committedRows?: CommittedPlanRows | null
   readonly wallCalendarYear: number
   readonly readOnly: boolean
   /** The left half's reading is worked out on the committed answer (Apply's gate). */
@@ -149,7 +154,7 @@ function useHeldWords(key: string): readonly [string | undefined, (words: string
 }
 
 export function ActionItemsTray(props: ActionItemsTrayProps) {
-  const { id, open, onOpenChange, whatIf, draft, balancesYear, offers, editedLabel, anchor, crownedOffset, wallCalendarYear, readOnly, current, recommendation, hidden, onHidden, awaiting, focus, announce } = props
+  const { id, open, onOpenChange, whatIf, draft, balancesYear, offers, editedLabel, anchor, crownedOffset, committedRows, wallCalendarYear, readOnly, current, recommendation, hidden, onHidden, awaiting, focus, announce } = props
   const held = useRef(new Map<string, string>()).current
   // A lowered deposit waiting for the employer's figure is held too (it is no lever until that figure is given). Its map
   // is the Shell's, so the press reads this mirror, written in the same call as the hand-off.
@@ -159,7 +164,18 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
     awaitingNow.current = next
     props.onAwaiting(next)
   }
-  const view = trayView({ draft, balancesYear, offers, pending: whatIf.pending, committed: whatIf.own, hidden, awaitingEmployer: awaiting, anchor, ...(crownedOffset !== undefined ? { crownedOffset } : {}) })
+  const view = trayView({
+    draft,
+    balancesYear,
+    offers,
+    pending: whatIf.pending,
+    committed: whatIf.own,
+    hidden,
+    awaitingEmployer: awaiting,
+    anchor,
+    ...(crownedOffset !== undefined ? { crownedOffset } : {}),
+    committedRows: committedRows ?? null,
+  })
   const apply = trayApply({ draft, balancesYear, committed: recommendation !== undefined ? whatIf.shown : whatIf.own, pendingDiffers: recommendation === undefined && view.pendingDiffers, current, readOnly })
   // What Apply last said, held for the state it was said in: a write's words for the bundle shown after it and the edits
   // typed since (none), so the first edit typed after an Apply takes "Applied" away and the line says it waits for
@@ -723,7 +739,10 @@ function RothRows({
   readonly back: (onBack: () => void) => ReactNode
 }) {
   const shownPlan = held === 'none' ? undefined : (held ?? plan)
-  const [mode, setMode] = useState<'none' | 'amount'>(shownPlan === undefined ? 'none' : 'amount')
+  // The line plan the row holds (gap 6's U3): the pending what-if's, else the plan's. The tray shows it as its own choice
+  // (choosing a line is U7's), so a line plan never opens as "A set amount" with its amount blank.
+  const linePlan = linePlanOf(held === 'none' ? undefined : held) ?? linePlanOf(plan)
+  const [mode, setMode] = useState<RothMode>(rothModeFor(shownPlan))
   const [fields, setFields] = useState<RothFields>(() => rothFieldsFor(held, plan, draft.startCalendarYear, wallCalendarYear))
   const [wait, setWait] = useHeldWords(row.id)
   // As the pace row's: after an Apply the plan's own conversion moves once the refigured answer lands; re-seed then, but
@@ -732,17 +751,17 @@ function RothRows({
   const [seen, setSeen] = useState({ key: planKey, plan })
   if (seen.key !== planKey) {
     const untouched =
-      mode === (seen.plan === undefined ? 'none' : 'amount') &&
+      mode === rothModeFor(seen.plan) &&
       JSON.stringify(fields) === JSON.stringify(rothFieldsFor(held, seen.plan, draft.startCalendarYear, wallCalendarYear))
     setSeen({ key: planKey, plan })
     if (untouched) {
-      setMode(shownPlan === undefined ? 'none' : 'amount')
+      setMode(rothModeFor(shownPlan))
       setFields(rothFieldsFor(held, plan, draft.startCalendarYear, wallCalendarYear))
       setWait(undefined)
     }
   }
-  const send = (m: 'none' | 'amount', f: RothFields) => {
-    const out = rothCommit(plan, m, f, draft.startCalendarYear, anchor, wallCalendarYear)
+  const send = (m: RothMode, f: RothFields) => {
+    const out = rothCommit(plan, m, f, draft.startCalendarYear, anchor, wallCalendarYear, linePlan)
     if (out.kind === 'wait') {
       setWait(out.words)
       return
@@ -762,7 +781,7 @@ function RothRows({
     <>
       <TrayRow
           back={back(() => {
-              setMode(plan === undefined ? 'none' : 'amount')
+              setMode(rothModeFor(plan))
               setFields(rothFieldsFor(undefined, plan, draft.startCalendarYear, wallCalendarYear))
               setWait(undefined)
               set('roth', null)
@@ -771,12 +790,13 @@ function RothRows({
         {...(wait !== undefined || row.notes.length > 0 ? { notes: <Notes notes={row.notes} error={wait} /> } : {})}
         control={
           <>
-            <Select<'none' | 'amount'>
+            <Select<RothMode>
               label={row.label}
               hideLabel
               items={[
                 { value: 'none', label: copy.workbenchRailRothNone },
                 { value: 'amount', label: copy.workbenchRailRothAmount },
+                ...(linePlan !== undefined ? [{ value: 'line' as const, label: slots.workbenchRailRothLine(conversionLineName(linePlan.line)) }] : []),
               ]}
               value={mode}
               changed={row.changed}

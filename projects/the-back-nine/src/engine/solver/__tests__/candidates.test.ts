@@ -22,7 +22,7 @@ import {
   type CandidateStrategy,
   type ConversionAnchorContext,
 } from '../candidates'
-import type { SimulationParams } from '@shared/model'
+import type { RothConversionAmountPlan, SimulationParams } from '@shared/model'
 import { cumulativePriceIndex } from '@engine/priceIndex'
 import { irmaaScheduleAsCompared, irmaaTierApplies } from '@engine/healthOverlay'
 
@@ -606,7 +606,7 @@ describe('enumerateCandidates — the full set + the RMD-first legality filter',
       reason: 'exceeds-post-rmd-headroom',
       headroomReal: 20_000,
     })
-    expect(candidates.some((c) => c.conversion?.annualAmountReal === 50_000)).toBe(false)
+    expect(candidates.some((c) => (c.conversion as RothConversionAmountPlan | null)?.annualAmountReal === 50_000)).toBe(false)
     // The conversion-0 arms survive the filter (a legality filter never removes the baseline).
     expect(candidates.filter((c) => c.conversion === null)).toHaveLength(4)
   })

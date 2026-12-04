@@ -35,7 +35,7 @@
  * PURE: deterministic in (spec) — seeds injected, no clock, no entropy.
  */
 import { simulate } from '@engine/simulate'
-import { applyCandidate, type CandidateStrategy } from '@engine/solver/candidates'
+import { applyCandidate, candidateConversionToken, type CandidateStrategy } from '@engine/solver/candidates'
 import { collectCandidateOutcome } from '@engine/validation/evaluate'
 import { deriveSeedB } from '@engine/validation/heldOutSeed'
 import { buildBootstrapDraws } from '@engine/validation/blockBootstrap'
@@ -167,7 +167,7 @@ function armReading(
     const collected = collectCandidateOutcome(c, out, heirBracket)
     if (collected.kind !== 'scored') {
       throw new Error(
-        `[nearTieInversion] candidate {${c.policy}, ${c.conversion?.annualAmountReal ?? 0}} went ` +
+        `[nearTieInversion] candidate {${c.policy}, ${candidateConversionToken(c.conversion)}} went ` +
           `INFEASIBLE (${collected.reason}) under ${injected !== undefined ? 'bootstrap' : 'control'} ` +
           `draws at seed ${seed} — the probe cannot score it; a real finding, surfaced loud`,
       )

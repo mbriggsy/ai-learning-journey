@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { solverCandidateId, type CandidateStrategy } from '../candidates'
-import { NEVER_DEPLETED, type SimulationParams } from '@shared/model'
+import { NEVER_DEPLETED, type RothConversionAmountPlan, type SimulationParams } from '@shared/model'
 import type { SolvePayload } from '../solveEntry'
 import type { SolveArm } from '../solve'
 import { runOptimalityOracle } from '../../validation/optimalityOracle'
@@ -541,7 +541,7 @@ function mintFor(base: SimulationParams, candidates: readonly CandidateStrategy[
   if (!('report' in stabilityOut)) throw new Error('stability must pass')
   const mint = mintOracleToken({
     params: base,
-    candidateConversionAmounts: candidates.map((c) => c.conversion?.annualAmountReal),
+    candidateConversionAmounts: candidates.map((c) => (c.conversion as RothConversionAmountPlan | null)?.annualAmountReal),
     todayEpochDay: TODAY,
     oracleReport: oracleOut.report,
     stabilityReport: stabilityOut.report,

@@ -224,7 +224,7 @@ export type DrawdownOrderKey = (typeof DRAWDOWN_ORDER_KEYS)[number]
  *  $X a year for M years."
  *  All fields finite (DND-009); the engine clamps each year to the legal pool net of the
  *  non-convertible RMD (`[0, priorYearEndPretax − RMD]`) — magnitude is structurally safe. */
-export interface RothConversionPlan {
+export interface RothConversionAmountPlan {
   /** Requested conversion per active year (real $, > 0 — a zero plan is written as ABSENCE,
    *  never a present-but-empty lever; the codec rejects 0 so present ⟹ meaningful). */
   readonly annualAmountReal: number
@@ -235,19 +235,52 @@ export interface RothConversionPlan {
   readonly years: number
 }
 
+/** The Roth plan's second arm (gap 6, `docs/plans/features/fill-to-a-line-build-spec.md` KTD2): each year of the window
+ *  converts the most it can while the year's settled income stays at or under `line` (the engine sizes it inside the
+ *  year, {@link ConversionLineTarget}). It carries NO `annualAmountReal`: no amount exists until the engine runs the
+ *  year, so every reader that names an amount must learn the line (KTD11 — the line and the years it fills to it,
+ *  never an invented amount). Window fields as the amount arm's. */
+export interface RothConversionLinePlan {
+  readonly line: ConversionLine
+  readonly startYearOffset: number
+  readonly years: number
+}
+
+/** The persisted Roth plan: an amount (the arm every save before gap 6 carries, unchanged on disk with no discriminant
+ *  written) or a line to fill to (KTD2). Narrow with {@link isRothLinePlan}. */
+export type RothConversionPlan = RothConversionAmountPlan | RothConversionLinePlan
+
+/** The plan fills to a line (narrowing by shape: only the line arm carries `line`). */
+export const isRothLinePlan = (plan: RothConversionPlan): plan is RothConversionLinePlan => 'line' in plan
+
+/** Do two Roth plans describe the SAME plan: the same kind, the same amount or line, and the same window. The one
+ *  comparison every reader shares (the solver's `sameDecumulationPlan`, the Winner card's and Tax's `sameConversion`),
+ *  so a line plan and an amount plan are never the same plan. */
+export function sameRothConversionPlan(a: RothConversionPlan, b: RothConversionPlan): boolean {
+  if (a.startYearOffset !== b.startYearOffset || a.years !== b.years) return false
+  if (isRothLinePlan(a)) return isRothLinePlan(b) && a.line === b.line
+  return !isRothLinePlan(b) && a.annualAmountReal === b.annualAmountReal
+}
+
 /** Expand the persisted lever inputs into the engine's per-year `conversions` vector
  *  (indexed by absolute sim-year, zero before the window, truncated at the horizon).
  *  Pure + shared: the intake builder and the two-arm orchestrator (roth.ts) both derive
  *  from THIS one function, so the lever and the comparison can never disagree about
  *  which years convert. Returns undefined when the window lies entirely past the
- *  horizon — absence stays the reduce-to-spine signal, never a zero-fill. */
-export function expandRothConversion(
-  plan: RothConversionPlan,
-  horizonYears: number,
-): readonly number[] | undefined {
+ *  horizon — absence stays the reduce-to-spine signal, never a zero-fill.
+ *  An amount plan compiles to a plain `number[]` (the same bits as before gap 6); a line plan writes a fresh
+ *  `{ line }` target in each window year and $0 before it (KTD1: one key, two entry shapes). */
+export function expandRothConversion(plan: RothConversionAmountPlan, horizonYears: number): readonly number[] | undefined
+export function expandRothConversion(plan: RothConversionPlan, horizonYears: number): readonly ConversionEntry[] | undefined
+export function expandRothConversion(plan: RothConversionPlan, horizonYears: number): readonly ConversionEntry[] | undefined {
   const start = plan.startYearOffset
   if (start >= horizonYears) return undefined
   const end = Math.min(start + plan.years, horizonYears) // exclusive
+  if (isRothLinePlan(plan)) {
+    const out = new Array<ConversionEntry>(end).fill(0)
+    for (let t = start; t < end; t++) out[t] = { line: plan.line }
+    return out
+  }
   const out = new Array<number>(end).fill(0)
   for (let t = start; t < end; t++) out[t] = plan.annualAmountReal
   return out

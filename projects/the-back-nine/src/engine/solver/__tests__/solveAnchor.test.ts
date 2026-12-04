@@ -10,7 +10,7 @@
  * anchor CALLS `cliffMagiFor`/`irmaa`/`selectRmdDivisor`, never a re-typed threshold.
  */
 import { describe, expect, it } from 'vitest'
-import { expandRothConversion, type SimulationParams } from '@shared/model'
+import { expandRothConversion, type RothConversionAmountPlan, type SimulationParams } from '@shared/model'
 import { committedIncomeForYear, deriveConversionAnchor, conversionWindowFor, enumerateSolveCandidates } from '../solveAnchor'
 import { applyCandidate, sameDecumulationPlan, solverCandidateId } from '../candidates'
 import { cliffMagiFor, taxableIncomeAtFill } from '@engine/magiLandscape'
@@ -223,7 +223,7 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     expect(Math.floor(room(tight))).toBeLessThan(186_000)
     const rails = enumerateSolveCandidates(base)!.candidates.flatMap((c) =>
       c.anchoredRail?.kind === 'irmaa-step' && c.anchoredRail.threshold < 250_000 && c.policy === 'proportional'
-        ? [{ amount: c.conversion!.annualAmountReal, rail: c.anchoredRail }]
+        ? [{ amount: (c.conversion as RothConversionAmountPlan).annualAmountReal, rail: c.anchoredRail }]
         : [],
     )
     expect(rails).toHaveLength(2)
@@ -261,7 +261,7 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     const points = (edge: number) =>
       enumerateSolveCandidates(base)!.candidates.flatMap((c) =>
         c.anchoredRail?.kind === 'bracket-edge' && c.anchoredRail.edge === edge && c.policy === 'proportional'
-          ? [{ amount: c.conversion!.annualAmountReal, rail: c.anchoredRail }]
+          ? [{ amount: (c.conversion as RothConversionAmountPlan).annualAmountReal, rail: c.anchoredRail }]
           : [],
       )
     // THE FIRST-YEAR POINTS (no benefit in 2026): edge + the 2026 stack — the register's 72,300 / 148,300 —
@@ -325,7 +325,7 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     expect(priced[0]!.ssBenefit).toBe(0)
     expect(priced[1]!.ssBenefit).toBeGreaterThan(0) // the elder's claim lands in 2028
     const aca = enumerateSolveCandidates(base)!.candidates.flatMap((c) =>
-      c.anchoredRail?.kind === 'aca-cliff' && c.policy === 'proportional' ? [{ amount: c.conversion!.annualAmountReal, rail: c.anchoredRail }] : [],
+      c.anchoredRail?.kind === 'aca-cliff' && c.policy === 'proportional' ? [{ amount: (c.conversion as RothConversionAmountPlan).annualAmountReal, rail: c.anchoredRail }] : [],
     )
     expect(aca).toHaveLength(2)
     const first = aca.find((p) => p.rail.calendarYear === 2027)!

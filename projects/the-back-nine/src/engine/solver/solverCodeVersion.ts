@@ -219,5 +219,16 @@
  * crown, runner-up or grade moves. It is NEVER SAVED: the saved record is an explicit projection of named payload fields
  * (`savedRecommendationMint.ts`), so a solver-18 record re-presents exactly what this build gives. The stamp guards a
  * ranking a saved record could re-present stale; nothing here can make one stale.
+ *
+ * VERSION 19 (2026-12-03) — gap 6's U3 (`docs/plans/features/fill-to-a-line-build-spec.md`, KTD2, KTD8): the household's
+ * Roth plan can fill to a LINE (`RothConversionLinePlan`), and that plan rides the roster as the user-baseline candidate,
+ * so it can be ranked, crowned and minted. The enumerator and selection clauses: the candidate id's third field is a line
+ * token for a line plan (`baseline:<policy>:line=<line>`, `candidates.candidateConversionToken`; a `:0` would read as
+ * the no-conversion baseline), `sameDecumulationPlan` (hence the persisted `noChange`) and `candidateTieBreak` compare
+ * the plan's kind and line (a line plan sorts after every amount of its policy), the mint's trend clause reads a line
+ * plan as converting, the withheld levers carry the line, and ranking stability perturbs only an amount plan. The grid
+ * is unchanged and no saved plan can hold a line before schema 13 (U4); for a roster with no line plan every id, order
+ * and figure is as before. No pricer moved, so `ENGINE_PRICING_LEDGER` appends no row (pricingVersion.test pins the
+ * split). The stamp is global, so every record re-stales (no real save exists).
  */
-export const SOLVER_CODE_VERSION = 18
+export const SOLVER_CODE_VERSION = 19

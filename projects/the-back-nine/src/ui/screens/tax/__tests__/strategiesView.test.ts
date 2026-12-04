@@ -136,6 +136,15 @@ describe('Strategies: the ranked list (three rows, the rest counted, never drawn
     expect(rows[0]!.levers).toEqual([copy.leverPolicyTaxableFirst, slots.taxStratRothRow(formatActionableDollar(21_900), 5)])
   })
 
+  it('your plan today’s Roth plan that fills to a line is quoted by its line, never an amount and never its years (gap 6, KTD11)', () => {
+    const own = leaveMoreRec({
+      noActionBaseline: armFor('leave-more', 'baseline:proportional:line=bracket-22', 'proportional', bequestOf([300_000, 400_000]), { line: 'bracket-22', startYearOffset: 0, years: 6 }),
+    })
+    const rows = rankedList(own, false).rows
+    expect(rows[2]!.levers).toEqual([copy.leverPolicyProportional, slots.taxStratRothRowLine(copy.conversionLineBracket22)])
+    expect(rows[2]!.levers.join(' ')).not.toMatch(/\$|\d+ years?\b|\b20\d\d\b/)
+  })
+
   it('a runner-up that IS the baseline is one row, named as both', () => {
     const p = leaveMoreRec()
     const list = rankedList(leaveMoreRec({ runnerUp: p.noActionBaseline }), false)

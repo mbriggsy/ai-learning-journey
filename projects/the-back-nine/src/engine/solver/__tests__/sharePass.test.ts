@@ -14,7 +14,7 @@
  *     survivor-stamped search, and a pass whose fingerprint is not the run the token blesses.
  */
 import { describe, expect, it, vi } from 'vitest'
-import type { SimulationParams } from '@shared/model'
+import type { RothConversionAmountPlan, SimulationParams } from '@shared/model'
 import * as sim from '@engine/simulate'
 import { acaEnhancedSubsidyStatus } from '@engine/constants'
 import { epochDayFromIsoDate, mintOracleToken } from '../../validation/oracleToken'
@@ -149,7 +149,7 @@ describe('share-the-pass — every wrong pass THROWS, never adopts', () => {
     if ('failures' in oracle) throw new Error('the oracle must clear')
     const mint = mintOracleToken({
       params: base,
-      candidateConversionAmounts: candidates.map((c) => c.conversion?.annualAmountReal),
+      candidateConversionAmounts: candidates.map((c) => (c.conversion as RothConversionAmountPlan | null)?.annualAmountReal),
       todayEpochDay: TODAY,
       oracleReport: oracle.report,
       stabilityReport: out.report,

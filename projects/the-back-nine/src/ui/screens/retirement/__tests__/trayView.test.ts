@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
-import type { OneTimeInflow, WhatIfLeverV6 } from '@shared/model'
+import type { LedgerLoopRow, OneTimeInflow, RothConversionLinePlan, WhatIfLeverV6 } from '@shared/model'
 import { applyBundle } from '@intake/whatIf'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
@@ -25,6 +25,8 @@ import {
   orderCommit,
   paceCommit,
   rothCommit,
+  rothFieldsFor,
+  rothModeFor,
   rothNotes,
   stopCommit,
   totalCommit,
@@ -300,6 +302,45 @@ describe('the other levers’ commits', () => {
     expect(rothCommit(undefined, 'amount', { amount: 20_000, startYear: start + 2, years: 5 }, start, aged, start + 2)).toEqual({
       kind: 'lever',
       lever: { kind: 'roth', conversion: { kind: 'plan', plan: { annualAmountReal: 20_000, startYearOffset: 2, years: 5 } } },
+    })
+  })
+})
+
+// Gap 6's U3: the tray offers only "None" and "A set amount" (U7 adds choosing a line), but it SHOWS a line plan it holds:
+// its compared value names the line and the years the committed rows fill to it, and the row opens on that plan.
+describe('the Roth row holding a line plan (gap 6, U3)', () => {
+  const LIMIT: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 6 }
+  const start = retired.startCalendarYear
+
+  it('its compared value names the line and the committed rows’ years, never an amount', () => {
+    const draft: ScenarioDraft = { ...retired, rothConversion: LIMIT }
+    const rows = [0, 1, 2, 3, 4, 5].map((t) => ({ t, ...(t <= 2 ? { lineFill: { kind: 'marketplace-limit', target: 86_000 } } : {}) }) as unknown as LedgerLoopRow)
+    const v = trayView(input(draft, { committedRows: { plan: LIMIT, rows, startCalendarYear: start } }))
+    expect(row(v, 'roth')!.compared).toBe(slots.workbenchFactRothLine(copy.conversionLineMarketplaceLimit, [start, start + 1, start + 2]))
+    expect(row(v, 'roth')!.compared).not.toMatch(/\$/)
+    // No rows in hand: the line alone.
+    expect(row(trayView(input(draft)), 'roth')!.compared).toBe(slots.workbenchFactRothLine(copy.conversionLineMarketplaceLimit, null))
+  })
+
+  it('the row opens on the line plan: its mode, its window, and no amount', () => {
+    expect(rothModeFor(LIMIT)).toBe('line')
+    expect(rothModeFor({ annualAmountReal: 1, startYearOffset: 0, years: 1 })).toBe('amount')
+    expect(rothModeFor(undefined)).toBe('none')
+    expect(rothFieldsFor(undefined, LIMIT, start, start)).toEqual({ startYear: start, years: 6 })
+  })
+
+  it('keeping the line plan is no lever; a set amount replaces it; none takes it out', () => {
+    expect(rothCommit(LIMIT, 'line', {}, start, ANCHOR, start, LIMIT)).toEqual({ kind: 'lever', lever: null })
+    // A set amount typed over the line plan is a change (a line and an amount are never the same plan).
+    expect(rothCommit(LIMIT, 'amount', { amount: 20_000, startYear: start, years: 6 }, start, ANCHOR, start)).toEqual({
+      kind: 'lever',
+      lever: { kind: 'roth', conversion: { kind: 'plan', plan: { annualAmountReal: 20_000, startYearOffset: 0, years: 6 } } },
+    })
+    expect(rothCommit(LIMIT, 'none', {}, start, ANCHOR, start)).toEqual({ kind: 'lever', lever: { kind: 'roth', conversion: { kind: 'none' } } })
+    // A held line plan over an amount plan is that line plan as the lever.
+    expect(rothCommit({ annualAmountReal: 20_000, startYearOffset: 0, years: 6 }, 'line', {}, start, ANCHOR, start, LIMIT)).toEqual({
+      kind: 'lever',
+      lever: { kind: 'roth', conversion: { kind: 'plan', plan: LIMIT } },
     })
   })
 })

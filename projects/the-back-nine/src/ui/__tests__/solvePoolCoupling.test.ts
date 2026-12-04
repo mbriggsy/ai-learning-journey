@@ -23,7 +23,7 @@ vi.mock('@engine/validation/evaluate', async (importOriginal) => {
       const [, candidates] = args
       return actual.evaluateCandidates(...args).map((o, i) => {
         if (i === 0 || o.kind !== 'scored') return o
-        const nudge = (candidates[i - 1]!.conversion?.annualAmountReal ?? 0) * 1e-6
+        const nudge = ((candidates[i - 1]!.conversion as { readonly annualAmountReal?: number } | null)?.annualAmountReal ?? 0) * 1e-6
         if (nudge === 0) return o
         const terminals = [...o.distribution.terminalValuesReal]
         terminals[0] = terminals[0]! + nudge

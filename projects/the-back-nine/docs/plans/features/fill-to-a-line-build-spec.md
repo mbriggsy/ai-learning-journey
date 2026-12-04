@@ -312,6 +312,7 @@ Bets made without Briggsy's confirmation (scoping confirmation was off for this 
   - `SOLVER_CODE_VERSION` reads the bumped number and its pairing pin holds.
   - A solve whose household fills to the marketplace limit completes its subsidy-rules probe (`ACA_ENHANCED_PROBE`) and scores the line baseline without a throw.
 - **Verification.** `pnpm engine:identity` IDENTICAL; the solver's identity recipe identical for every amount household; KTD14's full-solve reading on the line-mode household (Deferred to Implementation), recorded in the commit message.
+- **As built (b9-11).** The id token is `line=<line id>` (`baseline:proportional:line=marketplace-limit`): never a number, so never the no-conversion twin. Three readings the plan left open: `rankingStability`'s perturbation pair is any AMOUNT plan, not only a grid one (a grid-only rule would turn an amount user baseline's roster into `mint-failed` and move an amount household's answer, against R5), and a line plan there is refused; a line winner's saved record refuses at `checkRothConversionPlanV3` until U4 gives the codec its line arm (nothing live reaches it before U7); and where no committed rows are in hand, or they were run under another Roth plan, the words name the line alone (`lineFillYears` returns null), never another run's years.
 
 ### U4. Schema version 13
 

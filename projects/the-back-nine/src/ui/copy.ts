@@ -2286,7 +2286,7 @@ export const copy = {
   // ("401(k)" is deliberately absent — the verdict scope's free-numeral gate; "a pre-tax workplace
   // plan" is the numeral-free equivalent, and the re-entry read-back teaches the full roster.)
   // REWORDED same-day (review wf_6f89fe6f-35a P1, refuters 2-0): the first draft claimed "this plan
-  // has none entered" — FALSE on the small-IRA arm (candidates.ts:677 rejects every rail-anchored
+  // has none entered" — FALSE on the small-IRA arm (candidates.ts:688 rejects every rail-anchored
   // conversion amount above the post-RMD headroom, so a household with a $25k IRA below every rail
   // ALSO lands no-pretax). "needs more … than this plan has entered" is true on BOTH sub-arms (zero
   // entered, and entered-but-under-every-rail — extension-monotone, insight 101), and the steer's
@@ -3217,6 +3217,21 @@ export const copy = {
   workbenchRailRothTitle: 'Roth conversions',
   workbenchRailRothNone: 'None',
   workbenchRailRothAmount: 'A set amount each year',
+  // Gap 6's lines a Roth plan can fill to (`ConversionLine`, KTD2), each named once (`rothLinePlan.ts`'s exhaustive
+  // `CONVERSION_LINE_NAME_KEY`). The full vocabulary, the two the tray does not offer included, so a saved line always
+  // has its words. Shipped flagged for Briggsy's read (gap 6, U3).
+  conversionLineBracket10: 'the top of the 10% tax bracket',
+  conversionLineBracket12: 'the top of the 12% tax bracket',
+  conversionLineBracket22: 'the top of the 22% tax bracket',
+  conversionLineBracket24: 'the top of the 24% tax bracket',
+  conversionLineBracket32: 'the top of the 32% tax bracket',
+  conversionLineBracket35: 'the top of the 35% tax bracket',
+  conversionLineMedicare1: 'the first Medicare surcharge line',
+  conversionLineMedicare2: 'the second Medicare surcharge line',
+  conversionLineMedicare3: 'the third Medicare surcharge line',
+  conversionLineMedicare4: 'the fourth Medicare surcharge line',
+  conversionLineMedicare5: 'the fifth Medicare surcharge line',
+  conversionLineMarketplaceLimit: 'the income limit for the marketplace discount',
   // Withdrawal order.
   workbenchRailOrderTitle: 'Withdrawal order',
   // The marketplace regime.
@@ -4343,6 +4358,20 @@ const upperFirst = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice
 /** A list in running text: "a", "a and b", "a, b and c". */
 const andList = (items: readonly string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`
+
+/** A line plan's years (gap 6's KTD11), with their lead words: one year "in 2027"; one run "each year from 2026 to 2028";
+ *  several runs "each year in 2026 to 2028 and 2031" (consecutive years run together). Never called with no years. */
+const lineYearsPhrase = (years: readonly number[]): string => {
+  const runs: [number, number][] = []
+  for (const y of [...new Set(years)].sort((a, b) => a - b)) {
+    const last = runs[runs.length - 1]
+    if (last !== undefined && y === last[1] + 1) last[1] = y
+    else runs.push([y, y])
+  }
+  const words = runs.map(([a, b]) => (a === b ? String(a) : `${a} to ${b}`))
+  if (runs.length === 1) return runs[0]![0] === runs[0]![1] ? `in ${words[0]!}` : `each year from ${words[0]!}`
+  return `each year in ${andList(words)}`
+}
 
 /** Stock, bond and cash figures pre-formatted bare of "%" (a mix's whole-percent shares, or the yield table's rates). */
 export interface YieldMixWords {
@@ -6012,6 +6041,38 @@ export const slots = {
       : `${window}. Those years are counted from ${firstYear}, the first year of this plan.`
   },
 
+  /** Gap 6's LINE plan (KTD11): the line and the years the plan fills to it, never an amount (no amount exists until the
+   *  engine sizes each year). Settings' echo, and the Winner card's sentence when the crowned plan is the household's own
+   *  line plan (one vocabulary: a line plan's words carry no start tense, so the echo/ranked split does not arise). The
+   *  years come from the committed answer's rows through the ONE helper (`rothLinePlan.lineFillYears`): `null` when the
+   *  rows are not in hand (no committed reading, or one run under another plan), so no year is named; empty when no year
+   *  of the plan has the line (KTD12, the engine converts $0 there). `line` is `conversionLineName`'s. Shipped flagged
+   *  for Briggsy's read. */
+  rothPlanEchoLine: (line: string, years: readonly number[] | null): string => {
+    if (years === null) return `Converting as much as can fit under ${line} in each year that has that line.`
+    if (years.length === 0) return `Set to convert as much as can fit under ${line}, but no year of this plan has that line, so it converts nothing.`
+    return `Converting as much as can fit under ${line} ${lineYearsPhrase(years)}.`
+  },
+  /** `rothPlanReplaces`'s line twin: the crowned plan converts a grid amount and the household's plan fills to a line,
+   *  which the amount replaces (`applyCandidate` strips the base's conversions). Always said: a line and an amount are
+   *  never the same plan. Years as `rothPlanEchoLine`'s. */
+  rothPlanReplacesLine: (line: string, years: readonly number[] | null): string => {
+    if (years === null) return `That replaces the conversions already in your plan, as much as can fit under ${line} in each year that has that line.`
+    if (years.length === 0) {
+      return `That replaces your plan’s setting to convert as much as can fit under ${line}, which converts nothing in any year of this plan.`
+    }
+    return `That replaces the conversions already in your plan, as much as can fit under ${line} ${lineYearsPhrase(years)}.`
+  },
+  /** `rothPlanTakenOut`'s line twin: the crowned plan converts nothing and the household's plan fills to a line. Years as
+   *  `rothPlanEchoLine`'s. */
+  rothPlanTakenOutLine: (line: string, years: readonly number[] | null): string => {
+    if (years === null) return `None. Your plan converts as much as can fit under ${line} in each year that has that line, and this one takes that back out.`
+    if (years.length === 0) {
+      return `None. Your plan is set to convert as much as can fit under ${line}, which converts nothing in any year of this plan, and this one takes that setting back out.`
+    }
+    return `None. Your plan converts as much as can fit under ${line} ${lineYearsPhrase(years)}, and this one takes that back out.`
+  },
+
   /** U17 §S6 — THE APPLIED CONVERSION'S OWN PASSED START, STATED RATHER THAN REFUSED.
    *  §S1 shipped a past-start refusal that is right for a year the reader TYPED and wrong for the
    *  household's own executed history: re-opening the door on an applied mid-flight plan fired the
@@ -6039,7 +6100,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2599` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2607` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -6844,6 +6905,15 @@ export const slots = {
   workbenchFactOrder: (buckets: readonly string[]): string => buckets.join(', then '),
   workbenchFactRoth: (amount: string, startYear: number, startPassed: boolean, years: number): string =>
     `$${amount} a year for ${years} year${years === 1 ? '' : 's'}, ${startPassed ? 'started in' : 'starting in'} ${startYear}`,
+  /** A line plan as the tray's compared value and the rail's recommendation words (gap 6's KTD11): the line and the years
+   *  it fills to it, never an amount. Years as `rothPlanEchoLine`'s. */
+  workbenchFactRothLine: (line: string, years: readonly number[] | null): string => {
+    if (years === null) return `Up to ${line}, in each year that has it`
+    if (years.length === 0) return `Up to ${line}, which no year of this plan has`
+    return `Up to ${line}, ${lineYearsPhrase(years)}`
+  },
+  /** The tray's Roth choice for the line plan it holds (gap 6's U3: the tray shows a line plan; U7 adds choosing one). */
+  workbenchRailRothLine: (line: string): string => upperFirst(`up to ${line}`),
   /** The Medicare extras the run prices with the tool's own figure (no figure of the household's own). */
   workbenchFactExtrasToolFigure: (monthly: string): string => `$${monthly} a month, the tool’s own figure, not one you gave`,
   /** The budget line's window help on the all-retired route, where year 0 is the plan's first year. */
@@ -7147,6 +7217,9 @@ export const slots = {
    *  is never quoted: the household's own years ride unscreened, with no upper bound, so a length could name years
    *  nothing was priced over (`recommendationView.ts`'s provenance rule (2)). */
   taxStratRothRowOwn: (amount: string): string => `Roth: ~$${amount} a year`,
+  /** Your plan today's conversion when it fills to a line (gap 6's KTD11): the line, never an amount (none exists until
+   *  the engine runs each year); its years are on Settings and the Winner card, never in a row. */
+  taxStratRothRowLine: (line: string): string => `Roth: up to ${line}`,
   /** The conversion demotion's hinge when the plan it read is in ANOTHER order than the recommended one (council
    *  wf_be96737b-9a7; the whole lines and the reasons live at `copy.recGradeNoteHingeNoConversionPlanToday`). `order` is
    *  that plan's order label and `winnerOrder` the recommended plan's, each `copy[WINNER_STRATEGY_KEY[policy]]` (the

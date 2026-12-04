@@ -16,7 +16,7 @@
  * S2–S5 runners (all shipped, U14 2026-07-18); the clauses are exported pure so each carries its own planted-fail tests
  * (insight 048 — never an honesty gate inlined where tests can't drive it).
  */
-import type { SimulationParams } from '@shared/model'
+import type { ConversionEntry, SimulationParams } from '@shared/model'
 import {
   isCalibrated,
   isPricedState,
@@ -234,11 +234,13 @@ export function _evaluateEpsilonClause(
 
 // ---- Shared helper: does a candidate set contain any real conversion? -----------------------
 
-/** True iff any candidate carries a nonzero conversion amount (the S0.4 trigger's domain). */
+/** True iff any candidate carries a nonzero conversion amount (the S0.4 trigger's domain), or a line to fill to (gap
+ *  6's KTD8: the household's line plan, riding as the user baseline, reads as converting, since the engine sizes a
+ *  conversion inside each of its years). */
 export function candidateSetHasConversions(
-  conversionAmounts: ReadonlyArray<number | undefined>,
+  conversionAmounts: ReadonlyArray<ConversionEntry | undefined>,
 ): boolean {
-  return conversionAmounts.some((a) => a !== undefined && Number.isFinite(a) && a > 0)
+  return conversionAmounts.some((a) => a !== undefined && (typeof a === 'number' ? Number.isFinite(a) && a > 0 : true))
 }
 
 // ---- S6: the token assembly -----------------------------------------------------------------
@@ -296,7 +298,7 @@ export type MintOutcome =
  */
 export function mintOracleToken(inputs: {
   readonly params: SimulationParams
-  readonly candidateConversionAmounts: ReadonlyArray<number | undefined>
+  readonly candidateConversionAmounts: ReadonlyArray<ConversionEntry | undefined>
   readonly todayEpochDay: number
   readonly oracleReport: OracleReport
   readonly stabilityReport: RankingStabilityReport

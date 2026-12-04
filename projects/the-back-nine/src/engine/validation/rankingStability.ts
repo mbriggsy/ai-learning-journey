@@ -28,7 +28,7 @@
  *     recorded as infeasible-whole-candidate (ranked worst downstream), never a throw that
  *     aborts the batch; an INDETERMINATE output still throws (enumerator bug — evaluate.ts).
  */
-import type { Distribution, SimulationParams } from '@shared/model'
+import { isRothLinePlan, type Distribution, type RothConversionAmountPlan, type SimulationParams } from '@shared/model'
 import type { CandidateOutcome } from './evaluate'
 import { runEvalSync, type EvalSteps } from './evalSteps'
 import { applyCandidate, type CandidateStrategy } from '../solver/candidates'
@@ -196,7 +196,8 @@ export interface RankingStabilityOpts {
   readonly candidates: readonly CandidateStrategy[]
   readonly seedA: number
   readonly seedB: number
-  /** Index of the conversion candidate the perturbation law perturbs (must carry a plan). */
+  /** Index of the conversion candidate the perturbation law perturbs (must carry an AMOUNT plan: the +$1,000 step is an
+   *  amount's, and a line plan has none — gap 6's KTD8; a line plan here is a misconfigured pair). */
   readonly perturbIndex: number
   /** Index of the sibling whose byte-identity is asserted after the perturbation. */
   readonly siblingIndex: number
@@ -251,11 +252,15 @@ export function* rankingStabilitySteps(opts: RankingStabilityOpts): EvalSteps<Ra
   // rides the same batch; it is READ only after the crossings walk, where the straight-line code ran it.
   const perturbed = candidates[perturbIndex]
   const sibling = candidates[siblingIndex]
-  const pairWellFormed = !(perturbed?.conversion == null || sibling === undefined || perturbIndex === siblingIndex)
+  // The perturbed plan must be an AMOUNT (gap 6's KTD8): the household's line plan rides the roster as its user
+  // baseline, but a +$1,000 step has no meaning on a line, so a line here is the pair misconfigured, never perturbed.
+  const perturbedAmount: RothConversionAmountPlan | undefined =
+    perturbed?.conversion != null && !isRothLinePlan(perturbed.conversion) ? perturbed.conversion : undefined
+  const pairWellFormed = !(perturbedAmount === undefined || sibling === undefined || perturbIndex === siblingIndex)
   const variant: CandidateStrategy | undefined = pairWellFormed
     ? {
         ...perturbed!,
-        conversion: { ...perturbed!.conversion!, annualAmountReal: perturbed!.conversion!.annualAmountReal + 1_000 },
+        conversion: { ...perturbedAmount!, annualAmountReal: perturbedAmount!.annualAmountReal + 1_000 },
       }
     : undefined
   const stamped = { survivorConditioned: true } as const
@@ -294,7 +299,7 @@ export function* rankingStabilitySteps(opts: RankingStabilityOpts): EvalSteps<Ra
     violations.push(
       harnessViolation(
         'perturbation-misconfigured',
-        'perturbation arm misconfigured: perturbIndex must name a conversion candidate ≠ siblingIndex',
+        'perturbation arm misconfigured: perturbIndex must name an amount-conversion candidate ≠ siblingIndex',
       ),
     )
   } else {

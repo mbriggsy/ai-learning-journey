@@ -42,7 +42,7 @@ import { isDateRoute, pricedStateForRun, spineInheritedHeld, spineMedicarePriced
 import { isInheritedAccount } from '@intake/inheritedIra'
 import { rawDisplayed, type MemoryModelSnapshot } from '@store/memoryModel'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
-import { RECOMMENDATION_GOALS, type RecommendationGoal, type SavedRecommendationV3 } from '@shared/model'
+import { RECOMMENDATION_GOALS, isRothLinePlan, type RecommendationGoal, type SavedRecommendationV3 } from '@shared/model'
 import { selectElevatedAnswer } from '../../answerView'
 import { planClockAnchor } from '../../bandAnnotations'
 import { copy, slots, type CopyKey } from '../../copy'
@@ -59,6 +59,7 @@ import { SAVED_RECORD_COPY } from '../../savedRecordCopy'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
 import { pinnedLines } from '../../workbench/pinnedLines'
 import { recommendationBundle } from '../../workbench/railChrome'
+import { conversionLineName, type CommittedPlanRows } from '../../rothLinePlan'
 
 // ── The view ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -184,6 +185,9 @@ export interface StrategiesInput {
   readonly wallCalendarYear: number
   /** The re-pick door was pressed: the empty state shows under the Winner card. */
   readonly repick: boolean
+  /** The committed answer's rows (gap 6's KTD11): the Winner card names the years a line plan fills to its line. Absent
+   *  or null: the line alone. */
+  readonly committedRows?: CommittedPlanRows | null
 }
 
 // ── The pieces ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -248,6 +252,8 @@ export function armLevers(arm: SolveArm, isBaseline: boolean): readonly string[]
   const order = copy[WINNER_STRATEGY_KEY[arm.policy]]
   const c = arm.conversion
   if (c === null) return [order, copy.taxStratNoConversion]
+  // A line plan (gap 6's KTD11; only ever your plan today's own): its line, never an amount and never its years in a row.
+  if (isRothLinePlan(c)) return [order, slots.taxStratRothRowLine(conversionLineName(c.line))]
   if (isBaseline) return [order, slots.taxStratRothRowOwn(formatEnteredDollar(c.annualAmountReal))]
   return [order, slots.taxStratRothRow(formatActionableDollar(c.annualAmountReal), c.years)]
 }
@@ -448,7 +454,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
   const inheritedHeld = spineInheritedHeld(draft)
   const solve = snapshot.solve
   const planClock = planClockAnchor(draft.startCalendarYear, input.wallCalendarYear)
-  const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld, planClock })
+  const view = recommendationView(solve, { pricedState, healthcarePriced, inheritedHeld, planClock, committedRows: input.committedRows ?? null })
   const stateClause = composeVerdictStateNote(pricedState, false)
   const record = recordFace(input)
 

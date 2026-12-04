@@ -102,6 +102,7 @@ import { conversionCounterRequest, type ConversionCounter } from '../healthSheet
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
 import { planReadingFor, whatIfRunFor, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords } from '../workbench/railChrome'
+import type { CommittedPlanRows } from '../rothLinePlan'
 import { composeVerdictStateNote } from '../stateTaxDisclosure'
 import { staticDisclosures } from '../entryCopy'
 import { canonicalIdentityToken } from '@shared/model'
@@ -834,6 +835,16 @@ export default function Shell({
   // ── The Action Items tray (RC4b): what it offers is read off the COMMITTED answer's draft, with the plan's stop year as
   // the plan's own run carries it (insight 132), as U15's rail read them.
   const committedAnswer = snapshot.answer.kind === 'headline' || snapshot.answer.kind === 'date' ? snapshot.answer : null
+  // The committed answer's rows with the Roth plan they ran under (gap 6's KTD11): Settings, the Winner card, the tray and
+  // the rail's recommendation words name the years a line plan fills to its line from these, through the one helper
+  // (`rothLinePlan.lineFillYears`). Null until the steady future's rows for this answer land.
+  const committedRows = useMemo(
+    (): CommittedPlanRows | null =>
+      committedAnswer !== null && steady.kind === 'rows'
+        ? { plan: committedAnswer.draft.rothConversion, rows: steady.rows, startCalendarYear: steady.meta.startCalendarYear }
+        : null,
+    [committedAnswer, steady],
+  )
 
   // ── The conversion tile's second run (the Tier 0 26¢ entry's 2026-12-03 bullet; the yearly yield build's U6 card, M1):
   // where any marketplace year the committed answer's plan converts in sits past the line, the same params with every one
@@ -890,7 +901,7 @@ export default function Shell({
       ? slots.workbenchRailRecAction(
           policyWords(recommendation.record.action.policy, recommendation.record.action.drawdownOrder),
           recommendation.record.action.rothConversion?.kind === 'plan'
-            ? rothWords(recommendation.record.action.rothConversion.plan, committedAnswer.draft.startCalendarYear, anchor)
+            ? rothWords(recommendation.record.action.rothConversion.plan, committedAnswer.draft.startCalendarYear, anchor, committedRows)
             : copy.workbenchRailRecRothNone,
         )
       : undefined
@@ -913,6 +924,7 @@ export default function Shell({
         editedLabel={prob?.kind === 'reading' ? prob.halves.alternative.title : copy.probabilityPickNew}
         anchor={anchor}
         {...(crownedOffset !== undefined ? { crownedOffset } : {})}
+        committedRows={committedRows}
         wallCalendarYear={wallCalendarYear}
         readOnly={readOnly}
         current={whatIfCurrent}
@@ -1004,9 +1016,10 @@ export default function Shell({
             todayEpochDay,
             wallCalendarYear,
             repick,
+            committedRows,
           })
         : null,
-    [onTaxScreen, snapshot, goalShown, bracketShown, recSave?.view, recordCard, readOnly, todayEpochDay, wallCalendarYear, repick],
+    [onTaxScreen, snapshot, goalShown, bracketShown, recSave?.view, recordCard, readOnly, todayEpochDay, wallCalendarYear, repick, committedRows],
   )
   /** Find: the held picks written to the plan (only what moved, so an untouched default adds nothing), then the solve. */
   const onFind = useCallback(() => {
@@ -1309,8 +1322,8 @@ export default function Shell({
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('methodology')
   const settingsPage = useMemo(
     // The tray's doors read the tray's own draft, the committed reading's (`offers` above), or none before one.
-    () => (screen === 'settings' ? settingsView({ draft, tab: settingsTab, readOnly, anchor, trayDraft: committedAnswer?.draft ?? null }) : null),
-    [screen, draft, settingsTab, readOnly, anchor, committedAnswer],
+    () => (screen === 'settings' ? settingsView({ draft, tab: settingsTab, readOnly, anchor, trayDraft: committedAnswer?.draft ?? null, committedRows }) : null),
+    [screen, draft, settingsTab, readOnly, anchor, committedAnswer, committedRows],
   )
   /** A row's door: its drawer over Settings, the tray at the lever's row on Probability, or Tax Strategies. */
   const onSettingsDoor = (door: SettingsDoor) => {

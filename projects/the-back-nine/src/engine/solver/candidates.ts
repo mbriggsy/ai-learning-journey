@@ -42,6 +42,8 @@
 import {
   DRAWDOWN_POLICIES,
   expandRothConversion,
+  isRothLinePlan,
+  sameRothConversionPlan,
   type DrawdownOrderKey,
   type DrawdownPolicy,
   type RothConversionPlan,
@@ -222,7 +224,18 @@ export type AnchoredRail =
  * never left to the id string alone.
  */
 export const solverCandidateId = (c: CandidateStrategy): string =>
-  `${candidateProvenanceArm(c.provenance)}:${c.policy}:${c.conversion?.annualAmountReal ?? 0}`
+  `${candidateProvenanceArm(c.provenance)}:${c.policy}:${candidateConversionToken(c.conversion)}`
+
+/** The id's third field (gap 6's KTD8): an amount plan's whole-dollar amount (0 for the conversion-0 arm), exactly as
+ *  before; a line plan's LINE TOKEN `line=<line id>` (`baseline:proportional:line=marketplace-limit`). A line plan
+ *  rides only as the user baseline, and `baseline:<policy>:0` is the no-conversion baseline's own id, so a line plan
+ *  written as 0 would read as that baseline (and `planToday.isBaselinePlan` parses the field as a number). The token
+ *  never parses as a number and holds no `:`, so the three-field grammar and every amount id stay as they were. The
+ *  window is not in the id, as an amount's is not: one roster holds at most one line plan (the injected baseline). */
+export function candidateConversionToken(conversion: RothConversionPlan | null): string {
+  if (conversion === null) return '0'
+  return isRothLinePlan(conversion) ? `line=${conversion.line}` : String(conversion.annualAmountReal)
+}
 
 /**
  * Do two candidates describe the SAME PLAN — the same decumulation order and the same conversion?
@@ -255,11 +268,9 @@ export function sameDecumulationPlan(a: CandidateStrategy, b: CandidateStrategy)
   const ac = a.conversion
   const bc = b.conversion
   if ((ac === null) !== (bc === null)) return false
-  if (ac !== null && bc !== null) {
-    if (ac.annualAmountReal !== bc.annualAmountReal) return false
-    if (ac.startYearOffset !== bc.startYearOffset) return false
-    if (ac.years !== bc.years) return false
-  }
+  // The kind, the amount or the line, and the window (gap 6's KTD8): a line plan is never the same plan as an amount
+  // plan, and two line plans with different lines differ.
+  if (ac !== null && bc !== null && !sameRothConversionPlan(ac, bc)) return false
 
   const ao = a.drawdownOrder
   const bo = b.drawdownOrder

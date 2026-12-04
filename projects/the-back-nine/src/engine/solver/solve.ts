@@ -30,7 +30,8 @@
  * PURE (engine-purity lint): no clock, entropy, or environment — a deterministic function of `(token,
  * input)`. The heir bracket + goal ride `input.ranking` (the engine params are goal-agnostic).
  */
-import type { Distribution, DrawdownOrderKey, DrawdownPolicy, RothConversionPlan, SimulationParams } from '@shared/model'
+import { isRothLinePlan } from '@shared/model'
+import type { ConversionLine, Distribution, DrawdownOrderKey, DrawdownPolicy, RothConversionPlan, SimulationParams } from '@shared/model'
 import { solverBFamilySize } from '@engine/constants'
 import {
   tier2,
@@ -146,10 +147,13 @@ export interface SolvePrunedScore {
 
 /** A conversion lever WITHHELD from ranking (insight 092 — a silently-dropped channel is an
  *  abstention). Named + directioned so U16 says "conversions aren't ranked yet" honestly. */
-export interface WithheldConversionLever {
+export type WithheldConversionLever = WithheldConversionLeverFields &
+  /** The lever's amount, or (gap 6's KTD8) the line the household's own line plan fills to — never an invented amount. */
+  ({ readonly annualAmountReal: number } | { readonly line: ConversionLine })
+
+interface WithheldConversionLeverFields {
   readonly id: string
   readonly policy: DrawdownPolicy
-  readonly annualAmountReal: number
   readonly startYearOffset: number
   readonly years: number
   /** The structured reason (the Medicare-trend block owns conversions today — §S5 (2)). */
@@ -318,7 +322,7 @@ export function enumerateWithheldConversionLevers(
     return {
       id: solverCandidateId(c),
       policy: c.policy,
-      annualAmountReal: c.conversion.annualAmountReal,
+      ...(isRothLinePlan(c.conversion) ? { line: c.conversion.line } : { annualAmountReal: c.conversion.annualAmountReal }),
       startYearOffset: c.conversion.startYearOffset,
       years: c.conversion.years,
       reason,

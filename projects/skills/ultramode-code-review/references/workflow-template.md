@@ -204,14 +204,18 @@ Weight findings that could produce a confidently-WRONG result (the project's wor
 
 ${SIZE_LAW_FINDER}`
 
-// Distinct refuter angles — diversity, not replication (N identical refuters ≈ 1). The first n run.
+// Distinct refuter angles — diversity, not replication (N identical refuters ≈ 1). The first n run;
+// a lone verifier carries all three, so it still judges the fix.
 const REFUTER_ANGLES = [
   'REPRODUCE-IN-SOURCE: trace the exact code path the finding describes, line by line; does it really happen?',
   'REACHABILITY: can a real user, flow or caller in THIS codebase reach it, or does a guard / gate / dead path defang it?',
   'FIX-CORRECTNESS + PROJECT VALUES: is the suggested fix right (or directionally wrong), and is the finding flagging a DELIBERATE choice the brief lists?',
 ]
-// The verify vote scales with the stakes (SKILL.md step 3): 3 refuters on any P0/P1, 2 on P2, 1 on P3.
-const refuterCount = (sev) => (sev === 'P0' || sev === 'P1' ? 3 : sev === 'P2' ? 2 : 1)
+// Cut verifiers, not seats (SKILL.md step 3; the 2026-12-04 audit): one verifier per finding,
+// two or three only on a P0/P1. Every finding keeps at least one, so a finding on a printed dollar
+// figure or a rosy reading always has a verifier judging its fix.
+const refuterCount = (sev) => (sev === 'P0' ? 3 : sev === 'P1' ? 2 : 1)
+const anglesFor = (n) => (n === 1 ? [REFUTER_ANGLES.join(' ALSO ')] : REFUTER_ANGLES.slice(0, n))
 
 const VERIFY = (f, angle) => `You are an adversarial VERIFIER in a holistic code review of ${PROJ} (READ-ONLY: create, edit or delete no file).
 A confident finding is a hypothesis, not a verdict. Your job is to REFUTE it by reading the ACTUAL SOURCE; default real=false if you cannot confirm it in the code.
@@ -244,8 +248,8 @@ const tally = (yes, of) => (2 * yes > of ? 'yes' : 2 * yes < of ? 'no' : 'tie')
 //   (1) no cast votes; (2) a tie on real; (3) once real: a tie on material, or any real-voter
 //   calling it material while most do not; (4) once real and material: a tie on new, or any
 //   real-voter calling it new while most do not; (5) a would-be rejected or advisory verdict resting
-//   on fewer cast votes than the severity quorum min(2, n): a P0/P1 or P2 left with ONE vote after
-//   the rest abstained (a P3's lone refuter is its whole quorum).
+//   on fewer cast votes than the severity quorum min(2, n): a P0 or P1 left with ONE vote after
+//   the rest abstained (a P2's or P3's lone verifier is its whole quorum).
 // - Every other split follows its majority: a minority calling it real is still rejected (the
 //   rejected pile keeps that vote texture), and a minority calling it immaterial or not new is still
 //   confirmed. A finding a majority traced as real reaches advisory only when EVERY verifier who
@@ -274,7 +278,7 @@ const classify = (cast, n) => {
 
 const verifyOne = async (f, lensKey, i) => {
   const n = refuterCount(f.severity)
-  const votes = await parallel(REFUTER_ANGLES.slice(0, n).map((angle, k) => () =>
+  const votes = await parallel(anglesFor(n).map((angle, k) => () =>
     agent(VERIFY(f, angle), { label: `verify:${lensKey}:${i + 1}.${k + 1}`, phase: 'Verify', schema: VERDICT_SCHEMA, model: 'opus', effort: 'xhigh' })))
   const cast = votes.filter(Boolean) // abstentions are counted below, never voted
   const realVoters = cast.filter((v) => v.real)
@@ -357,7 +361,7 @@ return result
 - **Personas are enrichment, not a dependency.** A `persona: null` lens runs on its inline role; a vanished persona file (CE update, rename) degrades to the same. Never let a missing CE artifact block or crash the review.
 - **Model: run reviewers AND verifiers on `model: 'opus'` — explicitly, on every `agent()` call.** Never hardcode a mid-tier (`sonnet`/`haiku`) for the fan-out, and never omit `model` to inherit the session model (a pricier main-loop tier like Fable 5 then bleeds into every fan-out agent: higher rate × ~30% more tokens).
 - **Effort: reviewers AND verifiers run at `effort: 'xhigh'` — explicitly, on every `agent()` call.** They are judging seats; never drop them to `high` to save tokens. Measured 2026-10-31 on the schema-v4 review (rerun on the frozen pre-fix commit, 11 lenses per run, scored blind by two judges): high spent about half the output tokens (288k and 316k vs 627k), but one of the two high runs missed a confirmed bug (the codec header claiming it only rewrites a label) that both xhigh runs found through 3 to 4 lenses each, and the other high run caught it through a single lens. Never omit `effort` either: an omitted level inherits whatever the session happens to run at.
-- **Adversary: ≥1 always.** On a high-risk change escalate to a diverse panel — one adversary per failure-mode angle (boundary · temporal/state · numerical · invariant · direct-caller) via `adv-*` keys + the per-lens `angle` field, which is what makes each prompt DISTINCT (N identical ≈ 1; N angles ≈ N) — and scale the verify vote with it.
-- **The verify vote is never a majority over one boolean.** Refuters scale with severity (3 on P0/P1, 2 on P2, 1 on P3), each on a distinct refuter angle, and their votes aggregate under the SKILL.md step-5 law: a crashed verifier is an abstention, never a "not real" vote; `real` and `material` are tallied SEPARATELY, never as a majority over the conjunction; a finding the refuters affirm but split on impact or on newness — or any tie, or a rejection/deferral resting on fewer cast votes than the severity quorum `min(2, n)` because the rest abstained — is a hand-verification trigger for the coordinator, not a rejection (the exact list is the comment above `classify()`); and a review is never declared clean from the confirmed count alone — read the rejected pile's vote texture first. Sources: `projects/the-back-nine/docs/insights/019-a-crashed-verifier-is-not-a-refutation-missing-votes-must-abstain-not-discard.md` and `projects/the-back-nine/docs/insights/077-a-materiality-tie-on-an-agreed-real-gap-is-a-hand-verification-trigger-not-a-rejection.md`.
+- **Adversary: ≥1 always.** On a high-risk change escalate to a diverse panel — one adversary per failure-mode angle (boundary · temporal/state · numerical · invariant · direct-caller) via `adv-*` keys + the per-lens `angle` field, ⟦RECOVERY GAP: the rest of this line was cut off in the transcript⟧
+- **The verify vote is never a majority over one boolean.** Refuters scale with severity (3 on a P0, 2 on a P1, 1 on a P2 or P3: cut verifiers, not seats), each on a distinct refuter angle (a lone verifier carries all three), and their vot ⟦RECOVERY GAP: the rest of this line was cut off in the transcript⟧
 - **A crashed FINDER lens is an abstention too** — reported in `coverage.crashedLenses` (and logged as a coverage hole), never flattened into "no findings".
 - **Schema size law.** Every schema carries `maxItems` / `maxLength` caps from the one `CAP` table, the one required field leads, and every finder and verifier prompt carries a size-law line built from the same table. Keep the maximal legal payload small when you adapt the caps — prose budgets alone lost 4 of 42 U16 agents. Source: `projects/the-back-nine/docs/insights/084-an-oversized-structured-output-call-truncates-after-its-first-property-and-dies-the-retry-loop.md`.

@@ -40,7 +40,7 @@ Steps 2 and 5 are what separate this from a plausible-sounding review: the **bri
 
 **Seven lenses run on every review** — correctness, architecture/invariants, testing ("does it prove the right *value*?"), language idiom, simplicity + structural quality, api-contract, and **at least one adversary** whose job is to *construct* failure scenarios ("what wrong code passes the green suite?"). Conditionals — security, reliability, performance, data-migration, frontend-races, previous-comments, project-standards, agent-native — join only when the diff warrants, each with an announced one-line reason.
 
-**Scrutiny scales with risk, never ceremony.** On a high-risk change the single adversary escalates to a diverse panel — one per failure-mode angle (boundary · temporal/state · numerical · invariant · caller-contract), each `adv-*` lens receiving its angle as an exclusive assignment — and the verify vote scales with it. N identical adversaries ≈ 1; N angles ≈ N.
+**Scrutiny scales with risk, never ceremony.** On a high-risk change the single adversary escalates to a diverse panel — one per failure-mode angle (boundary · temporal/state · numerical · invariant · caller-contract), each `adv-*` lens receiving its angle as an exclusive assignment — and verifiers stay one per finding, two or three only on a P0/P1. N identical adversaries ≈ 1; N angles ≈ N.
 
 ## Where the Reviewers Live (the CE 3.14 story)
 

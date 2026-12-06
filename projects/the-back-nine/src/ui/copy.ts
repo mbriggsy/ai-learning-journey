@@ -7280,11 +7280,18 @@ export const slots = {
   taxStratChartPoint: (year: number, name: string, fig: string): string => `${year}, ${name}: ~$${fig}`,
   taxStratDetailsOf: (who: string, steady: boolean): string => `${who}, in the ${steady ? 'steady' : 'rough'} market`,
   /** Under the Medicare table: why the surcharge line beside each year's income sits above the pinned year's own (the
-   *  bill two years on is indexed to prices through the August before it; `healthOverlay.irmaaScheduleAsCompared`), and
-   *  that every such line is a forecast on the Trustees' price path (D7's "can't be known" line: the solver fills to it;
-   *  the register's *The solver fills Roth conversions to the exact forecast Medicare surcharge line…*). */
+   *  bill two years on is indexed to prices through the August before it; `healthOverlay.irmaaScheduleAsCompared`), that
+   *  every such line is a forecast on the Trustees' price path, and what a fill does about it: since gap 6's U5 step (4)
+   *  (solver 22) every Medicare rail aims at bill Y + 1's line, the one published when year Y's money moves
+   *  (`ComparedIrmaaSchedule.publishedLines`, `magiLandscape.medicareTierAim`), so a filled year sits about a year's line
+   *  growth under the bill Y + 2 line printed here, clear unless prices fall. From income year 2027 that aim is itself
+   *  projected, and at flat prices it can sit up to about $1,700 over the line later printed (ledger v18's residual), so
+   *  the words never promise "no surcharge". Scoped to "a strategy that fills a year up to the surcharge line": the note
+   *  prints on every run's table, "Your plan today" and the bracket fills included. Replaced the stopgap that described a
+   *  fill AT the line (council `wf_db3f07a5-428`; the register's *The solver fills Roth conversions to the exact forecast
+   *  Medicare surcharge line…*, closed by this). */
   taxStratIrmaaLineNote: (pinnedYear: number, couple: string, single: string): string =>
-    `The surcharge line rises with prices each year: ${pinnedYear}’s is $${couple} for a couple and $${single} for one person. Each year’s income is weighed against the line of the bill it sets two years later, shown here in today’s dollars. Those later lines are forecasts, set only once prices are known, so a year that sits right at its line could still draw a surcharge if prices rise more slowly than forecast.`,
+    `The surcharge line rises with prices each year: ${pinnedYear}’s is $${couple} for a couple and $${single} for one person. Each year’s income is weighed against the line of the bill it sets two years later, shown here in today’s dollars. That later line is a forecast, set only once prices are known, so a strategy that fills a year up to the surcharge line stops at the line already published when that year’s money moves, about a year’s rise below the one shown here: the year stays under it unless prices fall. For years further out even that published line is still a forecast here, so if prices barely rise, a filled year could land a little over its line.`,
   // --- Retirement → Social Security (Act 6 · RC9). `mid` is the person as the table speaks of them, capitalized by the
   // composer where it opens a sentence; `you` makes the verb agree with "You". Figures arrive in the delta dialect. ---
   claimsCoincideOne: (mid: string, phrases: string, age: number, n: number): string =>

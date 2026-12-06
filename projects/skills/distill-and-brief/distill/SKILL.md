@@ -45,5 +45,6 @@ tags: [<searchable keywords>]
 - Make it as short as it can be while it still carries the problem, the cause and the lesson. There is no line cap.
 - Don't duplicate: the list above is filenames only — before writing, grep the insight files' `title:` and `tags:` lines for your problem's key terms and read any hit before deciding the insight is new
 - Extend instead of copying: when an existing insight already covers the pattern, add the new case to it rather than writing a near-copy. Append a section headed `## Extended (YYYY-MM-DD): <what this case adds>` with the new case and what it teaches, and add any new search words to its `tags:` line. A new number is only for a lesson that is new.
+- One drafter per batch (or one per ~10 lessons), each lesson checked against its source. Never fan out one agent per lesson to draft, consolidate and write: measured 2026-12-04, a 47-agent run cost 5.4M tokens for 27 lessons, and one agent did 29 for 0.38M with similar output.
 
 $ARGUMENTS

@@ -179,8 +179,16 @@ self-preference). Lenses:
 
 Readers load `taste-corpus.md` (this directory) EXCEPT the first-look reader (cold by design).
 Readers emit observations first, then findings — each **anchored** to a DOM copy string, an
-aria node, or a named screenshot region, tagged `lane: tone|correctness|both` and
-`severity: blocker|high|medium|nit`.
+aria node, or a named screenshot region, tagged `lane: tone|correctness|both`,
+`severity: blocker|high|medium|nit`, and `holds` (true when it questions whether a figure,
+a date or duration, a sufficiency claim or the plan's state holds — the HOLDS rule below).
+
+**How many refuters** (the 2026-12-04 audit's narrowed rule; `caddie.js` codes it): no seat
+cap and no bundle split. A non-HOLDS medium finding gets one refuter, or the chair's own check.
+HOLDS findings and blockers get 2-3 refuters, a HOLDS one through the engine — and so does any
+re-find that disputes a figure or an open register entry's REFUTED or NEGATIVE line (the chair
+seats those by hand; the script cannot see the register). A clerk may drop a non-HOLDS re-find
+of an open register entry (`docs/backlog.md`) without a refuter.
 
 ## The chair (the pilot, after all readers return)
 

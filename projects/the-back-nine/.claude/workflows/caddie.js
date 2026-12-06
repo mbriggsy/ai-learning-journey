@@ -1,6 +1,6 @@
 export const meta = {
   name: 'caddie',
-  description: 'The Caddie reader panel — fresh-context, de-authored lenses cold-read a walk bundle (viewport frames, verbatim DOM copy, aria, CVD arms) and every copy-law, blocker, high or HOLDS finding is adversarially refuted before the chair sees it (on ⟦RECOVERY GAP: the rest of this line was cut off in the transcript⟧
+  description: 'The Caddie reader panel — fresh-context, de-authored lenses cold-read a walk bundle (viewport frames, verbatim DOM copy, aria, CVD arms) and every copy-law, blocker, high or HOLDS finding is adversarially refuted before the chair sees it (one refuter each; a HOLDS finding or a blocker gets two or three, a HOLDS one through the engine). The chair (the pilot, in-session) verifies and files the card — a raw panel output is never a clearance.',
   whenToUse: 'Invoked by the /caddie skill after `pnpm caddie:walk` lands a bundle. Pass { runDir, targets: [{ dir, firstState?, note? }], focus? } in args. runDir is the run-stamped bundle root (temp/caddie/<run>); each target dir sits under it with real/ + phone/ viewport subdirs.',
   phases: [
     { title: 'Read', detail: 'six lenses per target, fresh contexts, de-authored', model: 'opus' },
@@ -102,7 +102,7 @@ const COMMON = (dir) => `
 BUNDLE: ${RUN}/${dir} — subdirs real/ (his laptop, 1440x731 CSS px @2dpr — the PRIMARY read) and phone/ (390x844 @3dpr — the secondary check). Each state dir holds: viewport.png (above-fold), fullpage.png, crop-*.png (device-scale text crops), cvd-*.png (color-vision arms incl. per-chart crops), aria.yaml, copy.txt (VERBATIM DOM text), sr-only.txt (visually-hidden nodes ALSO present inside copy.txt — check apparent duplications against it before flagging), dialog.txt (open sheet text), fold.json (what sits above/below the fold), console.json. Use Glob/Read to walk it.
 ${FOCUS}
 THE PRODUCT (all the context you get): a calm retirement co-pilot a married couple consults; it prices taxes/healthcare and answers whether their money holds, with confidence stated in odds ("N of 10"). Its cardinal rule: calm-but-wrong is the sin — a rosier-than-true reading is the worst defect.
-Findings must be ANCHORED (a copy.txt string, an aria node, a named region of a named png) and tagged lane: tone|correctness|both, severity: blocker|high|medium|nit, and holds: true when it questions whether a rendered figure, a date or duration, a sufficienc ⟦RECOVERY GAP: the rest of this line was cut off in the transcript⟧
+Findings must be ANCHORED (a copy.txt string, an aria node, a named region of a named png) and tagged lane: tone|correctness|both, severity: blocker|high|medium|nit, and holds: true when it questions whether a rendered figure, a date or duration, a sufficiency claim, or the state of the household's plan actually holds (false otherwise). OBSERVE before you conclude — but EMIT findings first: the schema orders them ahead of observations on purpose, so a truncated call never loses them. Do not manufacture findings — a clean read is a valid read. READ-ONLY: never edit any file.${SIZE_LAW}`
 
 const CORPUS_NOTE = `FIRST read the taste corpus: ${CORPUS} — the evidenced rules + anti-patterns + vocabulary of the ONE reader this product serves (color-blind; hates jargon, false precision, forced derivation; loves plain named mechanisms). Cite rules by number in corpusRules.`
 
@@ -150,7 +150,7 @@ phase('Refute')
 // finding, except a HOLDS finding (any severity) or a blocker, which gets two or three, a
 // HOLDS one through the source and the engine.
 const CONTEXT = { key: 'context', text: 'RENDERED CONTEXT: kill it against the full rendered context (an adjacent line legitimately supplying the referent, an sr-only channel artifact, a crop showing what the fold hides, a help line one tap away).' }
-const ENGINE = { key: 'engine', text: `TRUTH THROUGH THE ENGINE: does the figure, date, sufficiency claim or plan state actually hold? Trace it through the source and the engine under ${PROJECT} (src/, and the seed's own fields in src/ui/devSeeds.ts), recompu ⟦RECOVERY GAP: the rest of this line was cut off in the transcript⟧
+const ENGINE = { key: 'engine', text: `TRUTH THROUGH THE ENGINE: does the figure, date, sufficiency claim or plan state actually hold? Trace it through the source and the engine under ${PROJECT} (src/, and the seed's own fields in src/ui/devSeeds.ts), recompute it through the engine's own calls where you can, and kill it only if the rendered figure holds. Read only: run nothing that writes.` }
 const ACT = { key: 'act', text: "THE READER'S ACT: what would the couple actually do on this reading, and does that act cost them? A misreading that changes no act is a severity input, not a kill." }
 const anglesFor = (f) => (f.holds
   ? (f.severity === 'blocker' ? [CONTEXT, ENGINE, ACT] : [CONTEXT, ENGINE])
@@ -177,7 +177,7 @@ YOUR ANGLE: ${angle.text}
 FINDING (${f.lens}, ${f.severity}, lane ${f.lane}${f.holds ? ', HOLDS' : ''}): ${f.statement}
 ANCHOR: ${f.anchor}
 
-Check it against the FULL bundle for this target: ${RUN}/${p.dir} (all states, both viewports — copy.txt, sr-only.txt, dialog.txt, aria.yaml, fold.json, the pngs). Rules: a referent supplied by an ADJACENT RENDERED line kills an unnamed-referent finding; an ⟦RECOVERY GAP: the rest of this line was cut off in the transcript⟧
+Check it against the FULL bundle for this target: ${RUN}/${p.dir} (all states, both viewports — copy.txt, sr-only.txt, dialog.txt, aria.yaml, fold.json, the pngs). Rules: a referent supplied by an ADJACENT RENDERED line kills an unnamed-referent finding; an apparent duplication that appears in sr-only.txt is a channel artifact, not a rendered defect; something below the fold still RENDERS (fold position is a severity input, not a kill). Judge it from YOUR ANGLE above; if the finding survives it, say what makes it survive. READ-ONLY.${SIZE_LAW}`,
     { label: `refute:${p.dir}:${f.lens}:${angle.key}`, phase: 'Refute', model: 'opus', effort: 'xhigh', schema: VERDICT_SCHEMA })))))
   // Index-aligned with `candidates` and each finding's angles: a refuter that died (agent → null)
   // or threw (parallel → null) is an ABSTENTION, counted, never a vote; a finding with no vote
@@ -205,5 +205,5 @@ return {
     refuted: refutedByTarget[i].refuted,
   })),
   crashedTargets,
-  chairReminder: 'This output is panel evidence, never a clearance. Verify every surviving finding against the bundle yourself, route correctness findings to the oracle lane, assemble the card per SKILL.md, log the prediction, and dispose per the batched-orac ⟦RECOVERY GAP: the rest of this line was cut off in the transcript⟧
+  chairReminder: 'This output is panel evidence, never a clearance. Verify every surviving finding against the bundle yourself, route correctness findings to the oracle lane, assemble the card per SKILL.md, log the prediction, and dispose per the batched-oracle law. Each refuted entry carries one verdict per refuter angle and a survives tally ("k of n cast"): read the angles, never just the tally. A crashedTargets entry is an ABSTENTION, never a clean read (re-run that target). A refuterStatus finding is UNREFUTED — neither killed nor cleared; verify it yourself. A finding that questions whether a rendered figure, date, sufficiency claim or plan state HOLDS is lane both and holds the card at HARD-FLAG — HELD FOR THE ORACLE, never PILOT-CLEARED, until the oracle closes it (SKILL.md chair step 2).',
 }

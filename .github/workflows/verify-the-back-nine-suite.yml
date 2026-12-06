@@ -7,8 +7,9 @@ name: Verify The Back Nine (suite and browsers)
 # every push, so verify:doc-stats reads every doc change; no unit test, harness or build input reads a
 # Markdown file except the doc-stats test, whose real-doc checks are doc-stats' own arms.
 #   `verify-unit` — the vitest suite;
-#   `verify-fit` — the real-Chromium vertical-fit + chart-text + phone intake-fold gates (one harness,
-#     playwright.fit.config.ts; the critical path, ~26 min);
+#   `verify-fit-1` / `-2` / `-3` — the real-Chromium vertical-fit + chart-text + phone intake-fold gates (one
+#     harness, playwright.fit.config.ts), one third of its arms each since 2026-12-04 (the critical path had
+#     grown to a 47.7 min median as one job);
 #   `verify-rv-chart-text` — the RecommendationViz chart-text gate on its own serialized solve harness
 #     (three arms, each a full-precision solve on the worker pool — the whole step ran 5.4 min on CI at
 #     53f1ae71, run 37166135388; 4.9–9.1 min across the green pooled runs 2026-10-04 → 2026-10-16, runs
@@ -44,7 +45,8 @@ jobs:
   # THE SPLIT (Briggsy, 2026-11-22: "approved", the CI-frequency chat's round 1). These ran as ONE chain
   # inside `verify` until then, verify:fit last, so any earlier red (a doc number, a stale ACA record)
   # stopped the job before the fit gate printed a single frame. As their own jobs a cheap red no longer
-  # hides the fit readings, and the run's wall clock is the fit job's alone (the suite's ~10 min runs beside it).
+  # hides the fit readings, and the run's wall clock is the slowest job's (since the 2026-12-04 split, the
+  # slowest fit third, the unit job or the rv job, whichever is longest that run).
   verify-unit:
     runs-on: ${{ inputs.runner || 'ubuntu-26.04' }}
     defaults:
@@ -64,7 +66,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
 
-  verify-fit:
+  # The real-browser VERTICAL-FIT gate (council 2026-07-08): the one-frame fit law
+  # (--laptop-fit-height) + the date-route order contract, plus the chart-text gate (2026-09-05)
+  # and the phone intake-fold gate (2026-09-08), driven through `pnpm dev` on its own harness
+  # (playwright.fit.config.ts) — the ?seed= routes it measures are DCE'd out of dist/, so it
+  # cannot ride the CSP harness. Needs no dist/, and Chromium alone.
+  # SPLIT THREE WAYS since 2026-12-04 (preflight-1): one job was the run's critical path, its median 47.7 min
+  # over 11-22..12-03 and 74 min on 12-03 as the arms grew from 172 to 247. Each job runs one third of the arms
+  # (`verify:fit:Kof3`, the same command plus `--shard=K/3`) on its own runner and its own `pnpm dev`.
+  # ci-gate-completeness.test.ts credits `verify:fit` only when all three run and each is exactly that command
+  # plus its shard, so a dropped or narrowed third reds there. Three jobs, not a matrix: that test reads the
+  # steps as text, and a `${{ matrix }}` script name is a spelling it refuses.
+  verify-fit-1:
     runs-on: ${{ inputs.runner || 'ubuntu-26.04' }}
     defaults:
       run:
@@ -80,18 +93,63 @@ jobs:
           cache: pnpm
           cache-dependency-path: projects/the-back-nine/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      # The real-browser VERTICAL-FIT gate (council 2026-07-08): the one-frame fit law
-      # (--laptop-fit-height) + the date-route order contract, plus the chart-text gate (2026-09-05)
-      # and the phone intake-fold gate (2026-09-08), driven through `pnpm dev` on its own harness
-      # (playwright.fit.config.ts) — the ?seed= routes it measures are DCE'd out of dist/, so it
-      # cannot ride the CSP harness. Needs no dist/, and Chromium alone.
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm verify:fit
+      - run: pnpm verify:fit:1of3
       # Its own report artifact (a distinct name — two jobs uploading `playwright-report` collide).
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-fit
+          name: playwright-report-fit-1
+          path: projects/the-back-nine/playwright-report/
+          retention-days: 14
+
+  verify-fit-2:
+    runs-on: ${{ inputs.runner || 'ubuntu-26.04' }}
+    defaults:
+      run:
+        working-directory: projects/the-back-nine
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: projects/the-back-nine/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm verify:fit:2of3
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-fit-2
+          path: projects/the-back-nine/playwright-report/
+          retention-days: 14
+
+  verify-fit-3:
+    runs-on: ${{ inputs.runner || 'ubuntu-26.04' }}
+    defaults:
+      run:
+        working-directory: projects/the-back-nine
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: projects/the-back-nine/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm verify:fit:3of3
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-fit-3
           path: projects/the-back-nine/playwright-report/
           retention-days: 14
 
@@ -100,7 +158,8 @@ jobs:
   # playwright.fit-rv.config.ts) so each solve gets the whole runner. Beside verify:fit's date-seed
   # finals it would starve them of cores (the reason it is not in that harness); appended to
   # `verify-fit` it would double that job's wall-clock. Needs no dist/ — it drives `pnpm dev`'s
-  # `?seed=surplus` route on its own port (4192), so it installs and boots on its own.
+  # `?seed=surplus` route on its own port (4192), so it installs and boots on its own. (A fit third beside it
+  # is a different runner, so the 2026-12-04 split changes nothing here.)
   verify-rv-chart-text:
     runs-on: ${{ inputs.runner || 'ubuntu-26.04' }}
     defaults:

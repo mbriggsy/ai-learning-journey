@@ -65,6 +65,32 @@ const NON_GATE_SCRIPTS: Readonly<Record<string, string>> = {
 /** The gate family by name. A script matching this can never be exempted. */
 const GATE_FAMILY = /^(?:build|typecheck|test|lint|verify:.+)$/
 
+/** A gate CI runs in pieces, each on its own runner (since 2026-12-04: the fit gate in thirds, its single job
+ *  having grown to a 47.7 min median critical path). The whole gate is credited only when EVERY piece is run, and
+ *  `shardFaults` holds each piece to the whole gate's own command plus exactly `--shard=k/N` (k = 1..N, N = the
+ *  piece count), so the pieces together run all of it and none narrows it any other way. The pieces are gates
+ *  themselves (`verify:…`), credited the ordinary way. */
+const SHARDED_GATES: Readonly<Record<string, readonly string[]>> = {
+  'verify:fit': ['verify:fit:1of3', 'verify:fit:2of3', 'verify:fit:3of3'],
+}
+
+/** Each sharded gate's pieces that are not exactly the whole command plus `--shard=k/N` (empty = all exact). */
+function shardFaults(scripts: Record<string, string>): string[] {
+  const faults: string[] = []
+  for (const [gate, pieces] of Object.entries(SHARDED_GATES)) {
+    const whole = scripts[gate]
+    if (whole === undefined) {
+      faults.push(`${gate}: no such package.json script`)
+      continue
+    }
+    pieces.forEach((piece, i) => {
+      const want = `${whole} --shard=${i + 1}/${pieces.length}`
+      if (scripts[piece] !== want) faults.push(`${piece}: expected "${want}", found ${JSON.stringify(scripts[piece] ?? null)}`)
+    })
+  }
+  return faults
+}
+
 /** pnpm's own subcommands the workflow may run. They name no package script, so they credit none. */
 const PNPM_BUILTINS: Readonly<Record<string, string>> = {
   install: 'installs the frozen lockfile: setup, not a gate',
@@ -223,9 +249,13 @@ function auditAll(ymls: readonly string[], scripts: Record<string, string>): Aud
   return out
 }
 
+/** Run by CI: directly, or (a sharded gate) through every one of its pieces. */
+const credited = (s: string, a: Audit): boolean =>
+  a.ran.has(s) || (Object.hasOwn(SHARDED_GATES, s) && SHARDED_GATES[s]!.every((piece) => a.ran.has(piece)))
+
 /** Every package script that is neither credited as run by CI nor exempted. */
 const unwired = (scripts: Record<string, string>, a: Audit): string[] =>
-  Object.keys(scripts).filter((s) => !Object.hasOwn(NON_GATE_SCRIPTS, s) && !a.ran.has(s)).sort()
+  Object.keys(scripts).filter((s) => !Object.hasOwn(NON_GATE_SCRIPTS, s) && !credited(s, a)).sort()
 
 const readScripts = (): Record<string, string> =>
   (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf-8')) as { scripts: Record<string, string> }).scripts
@@ -362,6 +392,11 @@ describe('CI gate completeness: package.json gates vs the workflows that run the
     expect(exemptButRun, 'an exempted script IS run by CI, so the exemption is false; delete it').toEqual([])
   })
 
+  it('a gate CI runs in pieces: each piece is exactly the whole command plus its --shard=k/N', () => {
+    // That every piece RUNS is the arm above's job: each piece is a gate script of its own.
+    expect(shardFaults(scripts), 'a piece of a sharded gate is not exactly the whole gate plus its shard').toEqual([])
+  })
+
   it('the gates are triggered: a push to main and every pull request that touches this project; a docs-only push runs the quick job alone', () => {
     // Non-vacuity is built in: a read that lost `push` or `pull_request` reports it as a hole.
     expect(triggerHoles(yml), 'a gate CI is never triggered to run is not a gate').toEqual([])
@@ -385,9 +420,15 @@ describe('CI gate completeness: package.json gates vs the workflows that run the
     const baseline = auditAll([lf, lfSuite], scripts)
     expect(unwired(scripts, baseline), 'the baseline must be green before the mutants mean anything').toEqual([])
 
-    // A gate step deleted, from either file.
-    const noFit = mutate(lfSuite, /^ *- run: pnpm verify:fit\n/m, () => '')
-    expect(unwired(scripts, auditAll([lf, noFit], scripts))).toEqual(['verify:fit'])
+    // A gate step deleted, from either file. One third of the sharded fit gate gone uncredits the whole gate too.
+    const noFitThird = mutate(lfSuite, /^ *- run: pnpm verify:fit:2of3\n/m, () => '')
+    expect(unwired(scripts, auditAll([lf, noFitThird], scripts))).toEqual(['verify:fit', 'verify:fit:2of3'])
+    // A piece that stops being exactly the whole gate plus its shard: a fourth of the arms, or a narrowing grep.
+    const fit = scripts['verify:fit']!
+    expect(shardFaults({ ...scripts, 'verify:fit:3of3': `${fit} --shard=3/4` })).toEqual([expect.stringContaining('verify:fit:3of3')])
+    expect(shardFaults({ ...scripts, 'verify:fit:1of3': `${fit} --shard=1/3 -g RC2` })).toEqual([expect.stringContaining('verify:fit:1of3')])
+    // The whole gate's own command moved (a config swap): every piece now runs something else.
+    expect(shardFaults({ ...scripts, 'verify:fit': 'playwright test --config playwright.other.config.ts' })).toHaveLength(3)
     const noLint = mutate(lf, /^ *- run: pnpm lint\n/m, () => '')
     expect(unwired(scripts, auditAll([noLint, lfSuite], scripts))).toEqual(['lint'])
     // A new script nobody classified: fail-loud, never green by default.
@@ -412,7 +453,7 @@ describe('CI gate completeness: package.json gates vs the workflows that run the
     expect(() => audit(mutate(lf, /- run: pnpm typecheck$/m, () => '- run: |\n          pnpm typecheck'), scripts)).toThrow(/block-scalar/)
     expect(() => audit(mutate(lf, /- run: pnpm build$/m, () => '- run: npm run build'), scripts)).toThrow(/not a pnpm command/)
     expect(() => audit(mutate(lf, /^ {2}verify:\n/m, () => '  verify:\n    if: false\n'), scripts)).toThrow(/job- or workflow-level/)
-    expect(() => audit(mutate(lfSuite, /^ {2}verify-fit:\n/m, () => '  verify-fit:\n    if: false\n'), scripts)).toThrow(/job- or workflow-level/)
+    expect(() => audit(mutate(lfSuite, /^ {2}verify-fit-2:\n/m, () => '  verify-fit-2:\n    if: false\n'), scripts)).toThrow(/job- or workflow-level/)
     // A job's `defaults.run` moved off this project, in ANY key quoting: the quoted spelling sits outside
     // every step, so only the working-directory read itself can catch it. A quoted CORRECT value stays green.
     const verifyDefaults = /^( {2}verify:\n {4}runs-on: .*\n {4}defaults:\n {6}run:\n {8})working-directory: projects\/the-back-nine$/m

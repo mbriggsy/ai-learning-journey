@@ -49,10 +49,11 @@ Precedence on conflict: the **roadmap's You-Are-Here table** wins on build statu
 
 ## Test cadence (Briggsy, 2026-11-22: "approved")
 
-**CI is the one full check; the laptop never repeats it as a routine.** All ten gates run on ubuntu in four parallel jobs
+**CI is the one full check; the laptop never repeats it as a routine.** All ten gates run on ubuntu in six parallel jobs
 across two workflows: `verify` (the quick checks, build, CSP; `.github/workflows/verify-the-back-nine.yml`) on every
-push to main, and `verify-unit`, `verify-fit` and `verify-rv-chart-text` (`.github/workflows/verify-the-back-nine-suite.yml`)
-on every push that changes more than Markdown. A cheap red no longer stops the fit readings. Why: on
+push to main, and `verify-unit`, `verify-fit-1`/`-2`/`-3` (the fit gate in thirds since 2026-12-04, `verify:fit:Kof3`)
+and `verify-rv-chart-text` (`.github/workflows/verify-the-back-nine-suite.yml`) on every push that changes more than
+Markdown. A cheap red no longer stops the fit readings. Why: on
 2026-11-22 the local whole-list run cost about 16 minutes per commit, CI then repeated it exactly, and in three months
 of CI reds no whole-list rerun caught a product bug the targeted runs missed (the facts: the commit that added this section).
 - **Before a push:** `pnpm typecheck`, `pnpm lint`, `pnpm verify:doc-stats` when a doc, a test count or a citation

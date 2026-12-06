@@ -98,7 +98,7 @@ refuses an empty list (`src/engine/simulate.ts:1706-1708`). `engine:identity` re
 Two shapes that keep the value but not the bytes would have failed. Every line on the rated path with a factor that
 "works out to 1": a factor computed by another path is not bit-identical to 1 (the price index's rate changes by year),
 which is why the plan's KTD4 refused it. Or an empty `rated: []`: the identity recorder digests the run's inputs with their keys in order, so a
-newly present key moves the `inputs` digest even where every output agrees (`scripts/engine-sweep/record.ts:57-58`).
+newly present key moves the `inputs` digest even where every output agrees (`scripts/engine-sweep/record.ts:62-63`).
 
 Lesson: when an optional construct joins an existing sum, the absent path must run the old arithmetic exactly: the
 same operands in the same order, and no new key in the inputs. Gate the new terms on the construct's presence, fold

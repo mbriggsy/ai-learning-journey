@@ -96,7 +96,7 @@ list of moved keys cannot tell an addition from a change.
 ## Extended (2026-12-03, the yearly yield build's U2 and b9-6's Health Care fix unit): a probe or a strip edits the recorder, so it runs alone, its record never stands in as the base, and a strip takes out exactly the new field over every key
 
 **What the recorder stamp guards.** A record's `meta.recorder` stamp is a digest of `scripts/engine-sweep/record.ts`'s
-own text and nothing else (`scripts/engine-sweep/record.ts:321-327`); it never sees the engine. It does two jobs:
+own text and nothing else (`scripts/engine-sweep/record.ts:333-346`); it never sees the engine. It does two jobs:
 `compare.mjs` refuses two records whose stamps differ (`scripts/engine-sweep/compare.mjs:20`), and `run.mjs` names the
 cached base file by it, `base-<sha7>-<recorder hash>.json` (`scripts/engine-sweep/run.mjs:105`). So an edit to
 `record.ts` forces a fresh base record, and an edit only to `src/engine` leaves the stamp unchanged.

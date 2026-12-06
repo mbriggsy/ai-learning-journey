@@ -4,7 +4,7 @@
  * engine or `intakeMap` commit moved anything. `run.mjs` is the one entry (`pnpm engine:identity`); this file is
  * run by it twice, once in a frozen `git archive` copy of the base commit and once in the tree.
  *
- * Run alone: `pnpm exec tsx scripts/engine-sweep/record.ts --out=<file> [--keys=a,b] [--plant=<key>]`, from a
+ * Run alone: `pnpm exec tsx scripts/engine-sweep/record.ts --out=<file> [--keys=a,b] [--plant=<key>] [--shard=k/N]`, from a
  * project root (the live project or a frozen copy). The `@…` aliases resolve through the CWD's `tsconfig.json`, so in
  * a frozen copy they bind to the copy's own `src`.
  *
@@ -30,6 +30,11 @@
  *
  * `--plant=<key>` adds $1 to that key's first account, on a copy of its draft: the vacuity witness. Compared against
  * an unplanted record, exactly that key must move.
+ *
+ * `--shard=k/N` records only every Nth key of the side's sorted list, starting at the kth (a round-robin split, so the
+ * slow date keys spread across shards), and adds `meta.shard: { k, n, all }` with the side's whole list. `run.mjs`
+ * runs N of these at once and merges them (`mergeShards`) into exactly the record one process writes; a `--plant`
+ * key is checked against the whole list and planted only on the shard that holds it.
  */
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -306,7 +311,13 @@ function argOf(name: string): string | undefined {
 
 async function main(): Promise<void> {
   const out = argOf('out')
-  if (out === undefined) throw new Error('usage: record.ts --out=<file> [--keys=a,b] [--plant=<key>]')
+  if (out === undefined) throw new Error('usage: record.ts --out=<file> [--keys=a,b] [--plant=<key>] [--shard=k/N]')
+  const shardArg = argOf('shard')
+  const shardMatch = shardArg === undefined ? null : /^([1-9]\d*)\/([1-9]\d*)$/.exec(shardArg)
+  if (shardArg !== undefined && (shardMatch === null || Number(shardMatch[1]) > Number(shardMatch[2]))) {
+    throw new Error(`--shard must be k/N with 1 <= k <= N (got ${shardArg})`)
+  }
+  const shard = shardMatch === null ? undefined : { k: Number(shardMatch[1]), n: Number(shardMatch[2]) }
   const plant = argOf('plant')
   const seedKeys = Object.keys(DEV_SEEDS)
   const plantKeys = Object.keys(AGED_PLANTS)
@@ -314,19 +325,29 @@ async function main(): Promise<void> {
   if (clash.length > 0) throw new Error(`a key is both a seed and a plant: ${clash.join(', ')}`)
   const all = [...seedKeys, ...plantKeys].sort()
   const filter = argOf('keys')?.split(',').filter((k) => k !== '')
-  const keys = filter === undefined ? all : all.filter((k) => filter.includes(k))
+  const sideKeys = filter === undefined ? all : all.filter((k) => filter.includes(k))
   if (filter !== undefined) for (const k of filter) if (!all.includes(k)) process.stderr.write(`[record] no such key here: ${k}\n`)
-  if (plant !== undefined && !keys.includes(plant)) throw new Error(`--plant=${plant} is not among the recorded keys`)
+  if (plant !== undefined && !sideKeys.includes(plant)) throw new Error(`--plant=${plant} is not among the recorded keys`)
+  const keys = shard === undefined ? sideKeys : sideKeys.filter((_, i) => i % shard.n === shard.k - 1)
 
   // The recorder's own digest (LF-normalized): `compare.mjs` refuses two records made by different recorders.
   const self = readFileSync(fileURLToPath(import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const record: {
-    meta: { recorder: string; node: string; keys: string[]; filter: string[] | null; plant: string | null }
+    meta: {
+      recorder: string
+      node: string
+      keys: string[]
+      filter: string[] | null
+      plant: string | null
+      shard?: { k: number; n: number; all: string[] }
+    }
     keys: Record<string, KeyRecord>
   } = {
     meta: { recorder: digest(self), node: process.version, keys, filter: filter ?? null, plant: plant ?? null },
     keys: {},
   }
+  // Last in meta, so a shard's meta reads as the whole record's plus its split (the merge drops it).
+  if (shard !== undefined) record.meta.shard = { ...shard, all: sideKeys }
   const t0 = Date.now()
   for (const [i, key] of keys.entries()) {
     const t = Date.now()

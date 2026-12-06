@@ -165,9 +165,12 @@ export default defineConfig(({ mode }) => ({
     // only with `extends: true`, its arrays merge with the root's (so the root `exclude` still applies), and projects run
     // by `sequence.groupOrder`, lowest first. Every test file sits in exactly one project, so `vitest list` (the doc
     // gate's count) still counts each once.
+    // The late files also run ONE AT A TIME (`fileParallelism: false`, the Prescription's next step, built 2026-12-06):
+    // F2 still timed out inside the late group on 0c6d5883 (run 47376141897, 185 s against its 180 s), sharing the
+    // 4-vCPU runner with `devSeeds.test.ts` (847 s once). Alone in the group, each file gets the runner to itself.
     projects: [
       { extends: true, test: { name: 'suite', exclude: [...LATE_FILES], sequence: { groupOrder: 0 } } },
-      { extends: true, test: { name: 'late', include: [...LATE_FILES], sequence: { groupOrder: 1 } } },
+      { extends: true, test: { name: 'late', include: [...LATE_FILES], sequence: { groupOrder: 1 }, fileParallelism: false } },
     ],
   },
 }))

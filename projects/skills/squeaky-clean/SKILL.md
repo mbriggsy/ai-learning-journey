@@ -125,6 +125,8 @@ Then back up the secrets, which no repo may hold (Briggsy's call 2026-11-24: One
 bash ~/.claude/skills/squeaky-clean/backup-secrets.sh
 ```
 
+**In a cloud session** (`CLAUDE_CODE_REMOTE=true`), `~/.claude` is the cloud's own folder, not this repo. `ai-learning-journey/tools/cloud/restore-claude-home.sh` linked our layers into it from the session's claude-config checkout (normally `/home/user/claude-config`), so a memory edit lands in that checkout. Run the four commands above with `git -C <that checkout>` in place of `git -C ~/.claude`. If there is no checkout, or the push is refused because the session holds read access only, name every memory file this session changed in the close report and in step 10's handoff: the container is reclaimed, and an unpushed memory edit goes with it. Skip the secrets backup there: no cloud session holds a secret, and OneDrive isn't on it.
+
 It copies every git-ignored `.env*` file, plus everything under `.secrets/` and `utils/`, from both repos, and `~/.claude.json`, into `~/OneDrive/keys-for-claude/` at the same paths; OneDrive syncs it to the cloud. A new project's `.env` is picked up on its own. It never deletes from the backup. Exit 1 (a copy failed or a repo is missing) or exit 2 (OneDrive isn't running, so nothing reaches the cloud) goes in the close report: never skip it silently. Google Drive for desktop is gone (uninstalled 11-23: it fought OneDrive), and the Chrome extension refuses to upload secret files, so neither is a fallback. Same push rules as step 7: behind > 0 means don't push, report it; never force. Before committing, `git -C ~/.claude diff --cached --name-only` must show no `.credentials.json`, `.jsonl`, `.env` or cache path; if one shows, the allowlist broke: unstage it, fix `.gitignore`, report it.
 
 ### 8. Cleanup Orphan Dev Processes
@@ -191,7 +193,7 @@ Only after this step, report: "Squeaky clean." with a brief summary: the commit'
 
 ### 10. Hand Off to the Successor
 
-Run this step only when this session has a successor, the session that picks up when this one closes: one Briggsy named this session ("b9-2 is watching", "hand off to our setup 7"), or the one handoff mode found (the window skill's "Handoff mode": the live, idle session named with this session's number plus one, `playbook-7` after `playbook-6`, with no higher-numbered lane of the same name live beside it). It is the last thing squeaky does, after a stop too: a close that stopped is what the successor most needs to hear. A question still waiting on Briggsy holds this step until he answers; then finish the steps that waited, run step 9 again, and come back here. With neither, end with "No handoff: no successor was named this session, and handoff mode found none."
+Run this step only when this session has a successor, the session that picks up when this one closes: one Briggsy named this session ("b9-2 is watching", "hand off to our setup 7"), or the one handoff mode found (the window skill's "Handoff mode": the live, idle session named with this session's number plus one, `playbook-7` after `playbook-6`, with no higher-numbered lane of the same name live beside it). It is the last thing squeaky does, after a stop too: a close that stopped is what the successor most needs to hear. A question still waiting on Briggsy holds this step until he answers; then finish the steps that waited, run step 9 again, and come back here. In a cloud session the successor is created at handoff instead (the cloud branch below). With none of these, end with "No handoff: no successor was named this session, and handoff mode found none."
 
 1. Run `ListAgents` again. The successor is the one live local session (step 0's kind) whose name is exactly the name Briggsy gave (or handoff mode's successor name), ignoring case. A nickname finds nothing, by design: a near-miss can wake the wrong session.
    - None: end with "No handoff: no live session on this machine is named <name>." If some names contain his, add "<each name> only contains it."
@@ -206,6 +208,21 @@ Run this step only when this session has a successor, the session that picks up 
 4. On a successful send, end with "Handed off to <name>." (it reached the inbox, not that it was read). If the send errors, don't retry; end with "No handoff: the send to <name> failed: <error>." After the send, this session edits and commits nothing: the successor is already working in the same files.
 
 If a `[Cross-session delivery notice]` says the successor held or refused the message, tell Briggsy, and don't send it again. A successor in a different permission mode holds the message for its user's approval, which overnight nobody gives. ListAgents doesn't show modes, so this session can't check: if Briggsy set up the successor himself in another mode, that's the risk to name in the report.
+
+#### 10, the cloud branch
+
+Runs in place of 1 to 4 when this is a cloud session (`CLAUDE_CODE_REMOTE=true`) and the cloud chain is on: Briggsy turned it on in this session, or this session's first message is a cloud handoff (it says `Cloud chain: on`). Nothing waits idle in the cloud (`spin` opens laptop tabs, and `ListAgents` counts only local rows), so this step creates the successor with the handoff as its first message. A cloud session whose chain is off ends with the no-successor line above.
+
+1. **The name:** this session's title with its trailing number plus one (`b9-cloud-3` after `b9-cloud-2`). A title with no trailing number: rename this session `<prefix>-cloud-1` first (`set_session_title`; The Back Nine's prefix is `b9`), and the successor is `<prefix>-cloud-2`.
+2. **Create it, once,** with `create_session` (claude-code-remote; load it with ToolSearch if it is deferred):
+   - `source_url`: `https://github.com/mbriggsy/ai-learning-journey`, and `environment_id`: this session's (`get_session` names it), so its setup script restores our `~/.claude` (`tools/cloud/restore-claude-home.sh`).
+   - `effort`: `'xhigh'`, always (Briggsy, 2026-12-06: a chained session runs at xhigh, set explicitly; the cloud's launch default was medium). Model and permission mode inherit this session's, so both sessions run in one mode and nothing waits on a prompt.
+   - `title`: the name from 1.
+   - `prompt`: the report step 2 describes (the outcome line, Committed, Start here, Checks, Left in the tree, Waiting on Briggsy, plus any unpushed memory file from 7b), then these three lines with the names filled in:
+     - `Cloud chain: on. You are <name>; your successor is <name with its number plus one>.`
+     - `First, before START HERE: if ~/.claude/CLAUDE.md is missing, attach mbriggsy/claude-config with add_repo (read), clone it to /home/user/claude-config, register_repo_root it, run bash /home/user/ai-learning-journey/tools/cloud/restore-claude-home.sh /home/user, and read /home/user/claude-config/projects/C--Users-brigg-ai-learning-journey/memory/MEMORY.md. Check with get_session that your effort is xhigh; if it is not, say so in your first reply.`
+     - `Then verify this handoff (git log, TODO.md's START HERE, the Checks line) and start START HERE's item: a squeaky handoff is the go. Run /window as you work; wrap with /squeaky at its 60% line, at the next clean milestone.`
+3. On success end with "Handed off to <name> (created, <its session id>)." On an error, don't retry; end with "No handoff: creating <name> failed: <error>." After it, this session edits and commits nothing: the successor is already working from main.
 
 ## What "Clean" Means
 

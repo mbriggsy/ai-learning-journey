@@ -29,6 +29,10 @@ link() {
 # Claude Code's project folder name for a path: every character but a letter or digit becomes '-'.
 slug() { printf '%s' "$1" | sed 's#[^A-Za-z0-9]#-#g'; }
 
+# Never the laptop (Briggsy, 2026-12-06: "the laptop settings can't be impacted"). There ~/.claude IS the
+# claude-config checkout and its settings are his own; this script is for a cloud container only.
+if git -C "$H" rev-parse --git-dir >/dev/null 2>&1; then say "REFUSED: $H is a git checkout (the laptop's own ~/.claude); nothing touched"; exit 0; fi
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) say "REFUSED: Windows (the laptop); nothing touched"; exit 0 ;; esac
 if [ ! -d "$PUB/projects/hooks" ]; then say "no ai-learning-journey checkout under $ROOT: nothing installed"; exit 0; fi
 mkdir -p "$H/hooks" "$H/manifesto" "$H/skills"
 

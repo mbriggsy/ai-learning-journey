@@ -518,6 +518,22 @@ Bets made without Briggsy's confirmation (scoping confirmation was off for this 
 - The close's "For Briggsy" line lists the departures the Goal Capsule names, each with its recommended default.
 - No code from an abandoned approach is left in the diff.
 
+**As read (2026-12-07, b9-cloud-23), item by item, each against its evidence:**
+
+1. *Each unit opened with `/brief`:* **not provable after the fact.** Every handoff from b9-10 on instructed it, but no commit or close records a unit's `/brief` call, and session transcripts are not in the repository. Filed as a lesson (`TODO.md`'s distill list): a process step a Definition of Done names has to leave a record, or the close cannot read it.
+2. *AE1 to AE7 in named tests; the fixture from the forms:* **met.** AE1 and AE3 `fillToLine.test.ts`; AE2 `fillToLine.test.ts`, `trayView.test.ts`, `settingsView.test.ts`, `recommendationView.test.ts`, `rothLinePlan.test.ts`; AE4 `scenarioCodec.test.ts`; AE5's strip half `lineBaseline.test.ts`, its Apply half added at this read (`railChrome.test.ts`: a recommendation whose winner is an amount, applied over `healthline`'s line plan, leaves that amount plan whole and nothing else moved); AE6 `healthSheetSeedGate.test.ts`; AE7 `calibrationView.test.ts`. The hand fixture's header (`fillToLine.test.ts`) works Form 1040, Schedule 1-A and Pub 915 with Social Security claimed in 2028 and the senior deduction ending after it.
+3. *The predicate property; the poverty floor named:* **met.** `fillToLine.pbt.test.ts` runs every offered line per year kind on `DRAWDOWN_POLICIES` (the four searched and `custom`), and names the 100%-of-poverty floor in its header and its second property's title.
+4. *Identity lines:* **met.** Every commit in the gap's range that touches `src/engine` or `intakeMap` carries its line; the three moves (U12 MOVED 25, U5 step 2 MOVED 75, `adcf31e` MOVED 1 at 1.455e-11) are each explained in the message; U1 and U3 carry the solver's `bitDigest` line.
+5. *KTD14:* U2's trials and times and U3's solve are in `90f30b1` and `340701e`, and the line-mode arms run inside their files' caps (CI green). **The lockup half was owed** (U9's As built): the same-box timing of `health` against `healthline`, running at this read's commit; its reading lands in the commit after it.
+6. *U12:* **met** (`e3bfdcf7`; the crown re-read and the closed entry, register 2026-12-04).
+7. *U5:* **met** (council `wf_db3f07a5-428`; `6d0de62`, `0c6d588`; the crowns re-read at step 3 and after step 4; the entry closed 2026-12-06 with `4babfd7`; insight 171 extended twice).
+8. *Calibration's arms; the CSP visit:* **met** (`e2e/rc-screens.spec.ts`'s REAL and PHONE describes, `e2e/csp.spec.ts`'s shell arm; green on CI, Linux's Chromium; Windows readings still owed, as for every cloud-built arm).
+9. *U9's card; the review with an adversary:* **met.** The card is in `docs/caddie/cold-read-log.md` (2026-12-07); its first Tier 0 hold is fixed, its second ruled by council `wf_02dc59f7-de3` (words shipped, the entry open), its Tier 1 open (*Health Care quotes one year's line…*). U11 ran three rounds: three area workflows of 19 lenses with every finding verified, a pin-proof seat that planted a revert of each round-1 fix, and the two-seat harm round.
+10. *Every string quoted in its commit and the close's "For Briggsy":* **met at this read.** All are quoted in their commits; U3's (`340701e`), Details' Medicare note (`4babfd7`) and U7's (`758849d`) had no "For Briggsy" line until this close wrote one.
+11. *Deferred items in the register; gap 10's row:* **met** (U10, `e67d86a`: three Tier 3 entries, the Tier 0 marketplace-fill entry's reach, the brackets entry standing; gap 10's rows in `docs/plans/6-rightcapital-ui-plan.md` and `docs/plans/rightcapital-map.md` name both charts; the flat-range readout is the register's (i) bullet beside the line-baseline entry).
+12. *The departures put to Briggsy:* **met at this read.** No close had put them; this close's "For Briggsy" line does, each with its default.
+13. *No abandoned code:* **met.** Each of the 123 exports the gap added has a caller (the single-file ones are used in their own file); no cushion or halving-rule code is left; the abandoned U5 step-4 draft and the two `wip/` branches never reached `main`.
+
 ---
 
 ## The plan readers' minor findings (2026-12-03)

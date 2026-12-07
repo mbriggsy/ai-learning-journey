@@ -341,6 +341,19 @@ describe('the bundle the rail holds', () => {
     expect(recommendationBundle(rec({ candidateId: 'x', policy: 'bracket-fill' }))).toBeNull()
   })
 
+  it('AE5 (gap 6): applying a recommendation whose winner is a grid amount replaces the household’s line plan with that amount plan', () => {
+    const household = DEV_SEEDS.healthline
+    expect(household.rothConversion, 'the household fills to a line').toEqual({ line: 'marketplace-limit', startYearOffset: 0, years: 8 })
+    const amount = { annualAmountReal: 20_000, startYearOffset: 0, years: 5 }
+    const record = { action: { candidateId: 'x', policy: household.drawdownPolicy, rothConversion: { kind: 'plan', plan: amount } } } as unknown as SavedRecommendationV3
+    const bundle = recommendationBundle(record)
+    expect(bundle).not.toBeNull()
+    const applied = applyBundle(household, bundle!, BALANCES_YEAR)
+    if (!applied.ok) throw new Error(`refused: ${applied.refusal.kind}`)
+    expect(applied.draft.rothConversion, 'the amount plan, whole: no line beside it').toEqual(amount)
+    expect({ ...applied.draft, rothConversion: household.rothConversion }, 'nothing else moved').toEqual(household)
+  })
+
   it('the stop-year words: both earners stop together; one earner by name', () => {
     expect(stopWords(DEV_SEEDS.dip, [0, 1], 2033)).toBe(slots.workbenchRailStopBoth(2033))
     expect(stopWords({ ...DEV_SEEDS.dip, people: [{ ...DEV_SEEDS.dip.people[0], name: 'Sam' }, DEV_SEEDS.dip.people[1]] }, [0], 2033)).toBe(slots.workbenchRailStopOne('Sam', false, 2033))

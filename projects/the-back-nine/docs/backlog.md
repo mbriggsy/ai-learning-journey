@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **299 open items** (387 entries, 88 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **301 open items** (389 entries, 88 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -2560,6 +2560,22 @@ Briggsy's eye, and should not be re-filed as a copy defect without a read.
   - **For Briggsy's ⚑ (the departure from RightCapital's exact fill):** $6,218–$8,000 of a couple's conversion room a year, which costs about $10,000–$11,000 of mean after-tax bequest if prices follow the Trustees' 3.2 %, and gains about $36,000–$44,000 if they run at 2.5 % or 2.0 %.
 - **BUILT 2026-12-04 (b9-14 and b9-15), step (4): the aim** (ledger v18, solver 22; the plan's U5 *Step (4) as built*). The build hit a red the twin could not show: the bracket-fill rail's $0 between the aim and the line refused the RMD's cash and sold taxable gains over the line (`fillToLine.pbt`'s Medicare arm, about once in 800 draws); it now stops at the RMD there. `engine:identity` IDENTICAL 88 of 88. With the old $0 planted back the build reproduces step (3)'s twin solves field for field; with the fix both crowns keep winner, runner-up, grade and survival, each bracket-fill plan's mean after-tax bequest up $3,576–$6,985 (`surplus` `178695` $5,074,778, first member margin $8,397 ± 194; `surpluswidest` `148300` $4,475,896, $120,248 ± 1,414). Still open here: Details' note (`slots.taxStratIrmaaLineNote`) describes a fill AT the line, so it overstates the risk under the aim (gloomy) until reworded; then insight 171 amended and this entry closed.
 - **✅ CLOSED 2026-12-06 (the preflight-1 recovery session): the note reworded, insight 171 extended.** The stopgap retires for words from its one composer, flagged: a strategy that fills a year up to the surcharge line stops at the line already published when that year's money moves, about a year's rise below the line shown, and stays under it unless prices fall; for years further out that published line is still a forecast, so at barely rising prices a filled year could land a little over (ledger v18's residual, never "no surcharge"). ⚑ yours-to-close: those words (the council's row).
+
+### A line plan the tray holds doesn't say which years of its window it fills until it is applied
+
+`S` · **pilot** · filed 2026-12-06 (b9-cloud-16) by gap 6's U7 review (the adversary's finding 7) · Tier 2
+
+- **The gap.** The tray's compared column and every page name a line plan's years from the committed answer's rows (`lineFillYears`, KTD11). A line plan held only as a tray what-if has no committed rows, so its years go unnamed until it is applied. `?seed=health` with a pending `medicare-1` plan from 2026 for 5 years converts $0 in 2026 and 2027 (no bill reads that income: Alex's first bill is 2030 and reads 2028's income), and the row never says so. The KTD12 refusal fires only when NO year of the window has the line, so a partial window is silent.
+- **Prescription.** For a held line plan, name the window's years that have the line from the copy's own built params (`lineYearsInRun` / `firstLineYear` in `src/intake/conversionLines.ts`, at `planRunOffset`), on the row's notes ("From 2026 to 2030 this fills up to … in 2028 to 2030 only."); once the what-if has run, read the years from its steady rows instead.
+- ⚑ NEGATIVE: never derive the years from the draft's ages (insight 132); never refuse a partial window (the engine converting $0 there is right; only the silence is the gap).
+
+### The tray's line-refusal words don't name the lever that took the line away
+
+`S` · **pilot** · filed 2026-12-06 (b9-cloud-16) by gap 6's U7 review (the adversary's finding 8) · Tier 3
+
+- **The gap.** `slots.workbenchRailRefusedRothLine` ("No year from 2026 to 2033 has the income limit for the marketplace discount in this what-if, so filling up to it would convert nothing…") is true for every way the refusal arises (insight 101), but when the household's own subsidy-rules lever removed the limit, the words point at the Roth row's line and years, not at the lever, so the household may move the window when the remedy is the subsidy-rules row.
+- **Prescription.** Carry the cause on the refusal (the Roth lever chose it, or a named other lever took it away), found by comparing the copy's line years with and without the non-Roth levers; a twin slot names the lever for the second case.
+- ⚑ NEGATIVE: never name a cause from a lever's mere presence in the bundle, only where the line's years actually differ with and without it.
 
 ### ✅ CLOSED 2026-12-04 — The Medicare surcharge lines are compounded from the rounded 2026 line, while the statute may index the 2019 amounts and round after, so a projected line can sit one $1,000 step off (a web copy of CMS's 2027 table shows tier 3 single at $177,000, the engine projects $176,000)
 

@@ -274,6 +274,20 @@ const lineDollar = (v: number): string => formatEnteredDollar(Math.round(v))
  *  and keeps its true gap. */
 const FILLED_AT_GRAIN_CENTS = 300
 
+/** A gap under a line (or a Medicare aim) that reads "at" it: under one dollar, or a year filled to that line within the
+ *  search's whole-dollar grain ({@link FILLED_AT_GRAIN_CENTS}). */
+const readsAt = (gap: number, filled: boolean): boolean => gap < 1 || (filled && gap * 100 < FILLED_AT_GRAIN_CENTS)
+
+/** Where an income at or under a Medicare line sits against it (U5's ruling): past its aim but under the line itself, at
+ *  the aim, or a gap under the aim. ONE reading for the Medicare chart's line and its twin on the other charts
+ *  ({@link offChartMedicare}). */
+function medicareReading(line: ConversionLine, income: number, frame: LineFrame, filled: boolean): { state: 'past-aim' | 'at' | 'under'; gap: number; aim: number } {
+  const aim = lineAim(line, frame)!
+  if (cents(income) > cents(aim)) return { state: 'past-aim', gap: 0, aim }
+  const gap = (cents(aim) - cents(income)) / 100
+  return { state: readsAt(gap, filled) ? 'at' : 'under', gap, aim }
+}
+
 function readLine(line: ConversionLine, income: number, frame: LineFrame, billYear: number, payout: Payout | null, filled: boolean): CalibrationReadLine {
   const value = lineValueFor(line, frame)!
   const name = conversionLineName(line)
@@ -287,15 +301,15 @@ function readLine(line: ConversionLine, income: number, frame: LineFrame, billYe
     }
   }
   if (isMedicareLine(line)) {
-    const aim = lineAim(line, frame)!
-    if (inc > cents(aim)) return { id: line, state: 'past-aim', words: slots.calibrationPastAimMedicare(name, lineDollar(aim), lineDollar(value)) }
-    const gap = (cents(aim) - inc) / 100
-    return gap < 1 || (filled && gap * 100 < FILLED_AT_GRAIN_CENTS)
-      ? { id: line, state: 'at', words: slots.calibrationAtMedicare(name, lineDollar(aim), lineDollar(value)) }
-      : { id: line, state: 'under', words: slots.calibrationUnderMedicare(formatActionableDollar(gap), name, lineDollar(aim), lineDollar(value)) }
+    const m = medicareReading(line, income, frame, filled)
+    const aim = lineDollar(m.aim)
+    if (m.state === 'past-aim') return { id: line, state: 'past-aim', words: slots.calibrationPastAimMedicare(name, aim, lineDollar(value)) }
+    return m.state === 'at'
+      ? { id: line, state: 'at', words: slots.calibrationAtMedicare(name, aim, lineDollar(value)) }
+      : { id: line, state: 'under', words: slots.calibrationUnderMedicare(formatActionableDollar(m.gap), name, aim, lineDollar(value)) }
   }
   const gap = (cents(value) - inc) / 100
-  const atLine = gap < 1 || (filled && gap * 100 < FILLED_AT_GRAIN_CENTS)
+  const atLine = readsAt(gap, filled)
   if (line === MARKETPLACE_LIMIT_LINE) {
     return atLine
       ? {
@@ -330,15 +344,49 @@ function payoutOf(r: LedgerYearRow, source: YieldSource): Payout | null {
 }
 
 /** The marketplace limit on the brackets and Medicare charts (U11): in a year priced on the marketplace under rules with
- *  a limit whose income for the marketplace is at or under it, a line saying so with no gap (the marketplace chart
- *  carries the gap and its guard). Past the limit it says nothing here: the crossing sentence names a year the plan's
- *  conversions take past it, and a year past it on its own has no discount left to lose. */
+ *  a limit whose income for the marketplace is at or under it, a line saying so, with its gap where it is under (the
+ *  register's Tier 1 *Calibration's readout across its charts…*, (2): a bare "under" read the same at $561 as at
+ *  $50,000). Past the limit it says nothing here: the crossing sentence names a year the plan's conversions take past
+ *  it, and a year past it on its own has no discount left to lose. */
 function offChartMarketplace(r: LedgerYearRow, frame: LineFrame): CalibrationReadLine | null {
   if (r.acaIncome === undefined) return null
   const value = lineValueFor(MARKETPLACE_LIMIT_LINE, frame)
   if (value === null || cents(r.acaIncome) > cents(value)) return null
-  const at = (cents(value) - cents(r.acaIncome)) / 100 < 1
-  return { id: MARKETPLACE_LIMIT_LINE, state: at ? 'at' : 'under', words: slots.calibrationMarketplaceOffChart(lineDollar(value), at) }
+  const gap = (cents(value) - cents(r.acaIncome)) / 100
+  const at = readsAt(gap, filledTo(r, MARKETPLACE_LIMIT_LINE))
+  return {
+    id: MARKETPLACE_LIMIT_LINE,
+    state: at ? 'at' : 'under',
+    words: slots.calibrationMarketplaceOffChart(lineDollar(value), at ? null : formatActionableDollar(gap)),
+  }
+}
+
+/** The next Medicare surcharge line on the brackets and marketplace charts (the register's Tier 1 *Calibration's readout
+ *  across its charts…*, (1)): in an income year whose bill the run prices (`billed`: the Medicare chart spans it), the
+ *  lowest line at or over the year's income for Medicare, read as the Medicare chart reads it ({@link medicareReading}).
+ *  Over every line it says nothing: no line is left to cross. */
+function offChartMedicare(r: LedgerYearRow, frame: LineFrame, billYear: number, billed: boolean): CalibrationReadLine | null {
+  if (!billed || r.irmaaIncome === undefined) return null
+  const income = r.irmaaIncome
+  const line = MEDICARE_LINES.find((l) => {
+    const v = lineValueFor(l, frame)
+    return v !== null && cents(v) >= cents(income)
+  })
+  if (line === undefined) return null
+  const m = medicareReading(line, income, frame, filledTo(r, line))
+  const gap = m.state === 'under' ? formatActionableDollar(m.gap) : null
+  return {
+    id: line,
+    state: m.state,
+    words: slots.calibrationMedicareOffChart(gap, m.state === 'past-aim', conversionLineName(line), lineDollar(m.aim), lineDollar(lineValueFor(line, frame)!), billYear, MEDICARE_LINE_NUMBER[line] === 1),
+  }
+}
+
+/** Insight 162's guard, said ONCE: after the readout's last gap under the marketplace limit or a Medicare aim, on
+ *  whichever chart it sits (a readout can name both). */
+function guardLastCliffGap(lines: readonly CalibrationReadLine[]): CalibrationReadLine[] {
+  const last = lines.findLastIndex((l) => l.state === 'under' && (l.id === MARKETPLACE_LIMIT_LINE || isMedicareLine(l.id)))
+  return lines.map((l, i) => (i === last ? { ...l, words: `${l.words} ${copy.calibrationGapGuard}` } : l))
 }
 
 /** The year's conversion sentence (KTD11): a line year floored and named by its line, an amount year floored, a year
@@ -374,7 +422,9 @@ function marketplaceCrossing(
   enhanced: boolean,
   onMarketplaceChart: boolean,
 ): string | null {
-  if (plan === undefined || without === null || !(r.conversion >= 1) || r.acaIncome === undefined) return null
+  // A year converting nothing itself can still be taken past the limit by the plan's earlier conversions (the register's
+  // Tier 1 *Calibration's readout across its charts…*, (3): their tax drained the brokerage, so the year draws pre-tax).
+  if (plan === undefined || without === null || r.acaIncome === undefined) return null
   const limit = lineValueFor(MARKETPLACE_LIMIT_LINE, frameOf(r, year, enhanced))
   const w = without.find((x) => x.t === r.t)
   if (limit === null || w?.acaIncome === undefined) return null
@@ -387,6 +437,7 @@ function marketplaceCrossing(
     onMarketplaceChart ? null : lineDollar(limit),
     priced ? formatCeilingDollar(tax + discount) : null,
     priced ? formatCeilingDollar(discount) : null,
+    !(r.conversion >= 1),
   )
 }
 
@@ -490,11 +541,15 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   // plan's own line: where this year sits, not every line the chart draws for other years.
   const yearLines = drawnLines(chart, values, [shown.map((_, i) => (i === index ? yearIncome : undefined))], planLine)
   const source = input.yieldSource ?? 'estimate'
-  const offChart = chart === 'marketplace' ? null : offChartMarketplace(r, frames.get(r.t)!)
+  const frame = frames.get(r.t)!
+  const offChart = [
+    chart === 'marketplace' ? null : offChartMarketplace(r, frame),
+    chart === 'medicare' ? null : offChartMedicare(r, frame, billYear, spans.get('medicare')!.some((x) => x.t === r.t)),
+  ].filter((l): l is CalibrationReadLine => l !== null)
   const readout: CalibrationReadout = {
     conversion: rowsCurrent ? conversionSentence(r, year, input.rothPlan) : null,
     income: incomeSentence(chart, year, yearIncome, billYear),
-    lines: [...yearLines.map((line) => readLine(line, yearIncome, frames.get(r.t)!, billYear, payoutOf(r, source), filledTo(r, line))), ...(offChart !== null ? [offChart] : [])],
+    lines: guardLastCliffGap([...yearLines.map((line) => readLine(line, yearIncome, frame, billYear, payoutOf(r, source), filledTo(r, line))), ...offChart]),
     crossing: rowsCurrent ? marketplaceCrossing(r, year, without?.rows ?? null, input.rothPlan, enhanced, chart === 'marketplace') : null,
   }
   // Council `wf_02dc59f7-de3` step 2: where a year of the marketplace chart sits at its limit, the fill's base said once.

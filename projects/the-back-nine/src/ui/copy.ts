@@ -3348,6 +3348,13 @@ export const copy = {
   calibrationPlanAlone: 'Your plan',
   calibrationLimitEnd: 'Limit',
   calibrationWaiting: 'Working out your plan year by year…',
+  /** The guard a gap under the marketplace limit or a Medicare aim carries in its own sentence (gap 6's U11, insight 162:
+   *  a reader nets the figure beside it): the gap is income, and a conversion's tax draws can count as income too. Said
+   *  ONCE per readout, after its last such gap, on whichever chart it sits (the register's Tier 1 *Calibration's readout
+   *  across its charts…*: a readout can name a gap under the limit and under a Medicare aim together). Shipped flagged
+   *  for Briggsy's read. */
+  calibrationGapGuard:
+    'That is income, not an amount to convert: the tax on a conversion is paid from savings that can count as income too, so converting that much can put the year over.',
   calibrationError: 'Your plan’s years couldn’t be worked out just now.',
   calibrationWithoutFailed: 'The run without your conversions couldn’t be worked out just now, so only your plan is drawn.',
   calibrationTrayRoth: 'Your action items hold a Roth change that isn’t applied. This page draws your plan as it stands.',
@@ -4416,9 +4423,6 @@ const lineYearsPhrase = (years: readonly number[]): string => {
   return `each year in ${andList(words)}`
 }
 
-/** The guard a gap under a cliff line carries in its own sentence (gap 6's U11, insight 162: a reader nets the figure
- *  beside it): the gap is income, and a conversion's tax draws can count as income too. Shipped flagged for Briggsy's read. */
-const CLIFF_GAP_GUARD = 'That is income, not an amount to convert: the tax on a conversion is paid from savings that can count as income too, so converting that much can put the year over.'
 
 /** A line plan's years that convert nothing, opening a sentence ("From 2035 to 2040", "In 2031", "In 2031 and 2035 to
  *  2040"): gap 6's U11 (the line exists there, but nothing fits under it or nothing is left to convert). */
@@ -7360,14 +7364,27 @@ export const slots = {
   /** Under the marketplace limit (U11, insight 162's extension): the gap is income, and a conversion's own tax draws can
    *  add income too, so the figure is never an amount to convert (`health` with no plan read "About $19,000 under" in
    *  2026, where converting $19,000 lands at $89,868 and loses the whole $10,301 discount). */
-  calibrationUnderMarketplace: (fig: string, line: string, value: string): string =>
-    `About $${fig} under ${line} ($${value}). ${CLIFF_GAP_GUARD}`,
+  calibrationUnderMarketplace: (fig: string, line: string, value: string): string => `About $${fig} under ${line} ($${value}).`,
   /** The marketplace limit on the brackets and Medicare charts, in a year priced on the marketplace under rules with a
    *  limit whose income is at or under it (U11: `healthline` 2026 opened on "About $57,000 under the top of the 12% tax
    *  bracket" with its marketplace income $0.49 under the limit). Its income is named (a different figure from the
-   *  chart's), and no gap is given: the marketplace chart carries the gap with its guard. */
-  calibrationMarketplaceOffChart: (value: string, at: boolean): string =>
-    `Income for the marketplace is ${at ? 'at' : 'under'} its discount limit ($${value}) this year, where one dollar over loses the year’s whole discount.`,
+   *  chart's). Under it, the gap is given (the register's Tier 1 *Calibration's readout across its charts…*, (2): a bare
+   *  "under" read the same at $561 as at $50,000, beside a bracket room of $65,000 on `healthss` 2026), and the readout
+   *  carries {@link copy.calibrationGapGuard} once after its last such gap. `gap` null: at the limit. Flagged for
+   *  Briggsy's read. */
+  calibrationMarketplaceOffChart: (value: string, gap: string | null): string =>
+    `Income for the marketplace is ${gap === null ? 'at' : `about $${gap} under`} its discount limit ($${value}) this year, where one dollar over loses the year’s whole discount.`,
+  /** The next Medicare surcharge line on the brackets and marketplace charts, in an income year whose bill the run prices
+   *  (the register's Tier 1 *Calibration's readout across its charts…*, (1): `surplus` 2026 read "About $26,000 under the
+   *  top of the 22% tax bracket" with its Medicare income $676 under the first line's aim, where converting $26,000 more
+   *  adds $2,392 to the 2028 bill). Read as the Medicare chart reads it: the gap counts from the aim, a year's price rise
+   *  below the line (U5's ruling), and the line's own value comes last; then what crossing the line does to the bill. The
+   *  first line adds a surcharge; a later one raises it. `gap` null with `past` false: at the aim. Flagged for Briggsy's
+   *  read. */
+  calibrationMedicareOffChart: (gap: string | null, past: boolean, line: string, aim: string, value: string, billYear: number, first: boolean): string =>
+    `Income for Medicare is ${past ? 'past' : gap === null ? 'at' : `about $${gap} under`} $${aim} this year, a year’s price rise below ${line}${
+      past ? `, but under the line itself ($${value})` : ` ($${value})`
+    }; over that line, the ${billYear} bill ${first ? 'carries a surcharge' : 'carries a higher surcharge'}.`,
   calibrationOver: (fig: string, line: string, value: string): string => `About $${fig} over ${line} ($${value}).`,
   /** Over a Medicare line: the bill it lands on. */
   calibrationOverMedicare: (fig: string, line: string, value: string, billYear: number): string =>
@@ -7378,7 +7395,7 @@ export const slots = {
    *  line's own value comes last (the fill-to-a-line plan's U9 card: "under a year's rise below … ($aim; the line is
    *  $value)" was read twice by every seat, and none could tell which figure the gap counted to). */
   calibrationUnderMedicare: (fig: string, line: string, aim: string, value: string): string =>
-    `About $${fig} under $${aim}, a year’s price rise below ${line} ($${value}). ${CLIFF_GAP_GUARD}`,
+    `About $${fig} under $${aim}, a year’s price rise below ${line} ($${value}).`,
   calibrationAtMedicare: (line: string, aim: string, value: string): string => `At $${aim}, a year’s price rise below ${line} ($${value}).`,
   /** Past that point, under the line itself: no gap left, and no surcharge unless prices fall. */
   calibrationPastAimMedicare: (line: string, aim: string, value: string): string =>
@@ -7392,9 +7409,16 @@ export const slots = {
    *  discount. No income figure for the year
    *  without them (a reader subtracts it from the limit, and the conversions' own draws add income too: on `dip` 2031 a
    *  $34,000 conversion moves the year's income about $71,800) and no per-dollar rate (insight 162's ban, as
-   *  {@link slots.shadowRateBlock}'s). `cost` and `discount` are null together where a part rounds to nothing. */
-  calibrationMarketplaceCrossing: (year: number, limit: string | null, cost: string | null, discount: string | null): string =>
-    `${limit === null ? `Your plan’s conversions are what take ${year}’s income past that limit` : `Your plan’s conversions take ${year}’s income for the marketplace past its discount limit ($${limit})`}; without them, it would stay under.${
+   *  {@link slots.shadowRateBlock}'s). `cost` and `discount` are null together where a part rounds to nothing. `earlier`:
+   *  the year converts nothing itself, and the plan's earlier conversions are the cause (the register's Tier 1
+   *  *Calibration's readout across its charts…*, (3): on `healthgap` filling to the limit on taxable-first, their tax
+   *  drained the brokerage, so 2039 draws pre-tax and crosses; flagged for Briggsy's read). */
+  calibrationMarketplaceCrossing: (year: number, limit: string | null, cost: string | null, discount: string | null, earlier = false): string =>
+    `${
+      limit === null
+        ? `Your plan’s ${earlier ? 'earlier ' : ''}conversions are what take ${year}’s income past that limit`
+        : `Your plan’s ${earlier ? 'earlier ' : ''}conversions take ${year}’s income for the marketplace past its discount limit ($${limit})`
+    }; without them, it would stay under.${
       cost === null || discount === null ? '' : ` So in ${year} they cost about $${cost}: the year’s whole discount, about $${discount}, plus more income tax.`
     }`,
   taxStratCompareAssets: (fig: string, dir: 'more' | 'less' | 'same', year: number, steady: boolean): string =>

@@ -33,6 +33,14 @@ overstate survival; the cardinal calm-but-wrong guard). The near-cliff test was 
 actually proves (sub-dollar cents quantize away; the boundary is at 84,600 inclusive and sharp), not
 the false "noise can't flip it at the exact cliff" claim.
 
+> **Out of date (corrected 2026-12-07):** the `ceil` is gone. Gap 6's U12 made the marketplace limit a
+> coverage-year figure deflated into the engine's dollars, so it sits off the whole-dollar grid and a ceil
+> would read a year up to $1 under the limit as over (this insight's own 2026-09-26 refinement, applied to
+> the marketplace line). The current compare is raw, and its contract lives in `src/engine/healthOverlay.ts`'s
+> header (load-bearing contract 2) and `solveAcaFundedGross`. Float dust at an exact landing now lands on the
+> sign of the solve's own sum: the open register entry *The bracket-fill order's marketplace-limit rail fills
+> income exactly ON the limit…*.
+
 ## Key Insight
 
 **Quantizing to the same grid a threshold lives on is a no-op for a relational branch.** Before

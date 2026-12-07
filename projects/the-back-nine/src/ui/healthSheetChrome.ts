@@ -29,7 +29,7 @@
  */
 import type { FilingStatus, HealthReadout, HealthReadoutYear, CurrentScenario, RothConversionPlan, SimulationParams } from '@shared/model'
 import { conversionRequested, isRothLinePlan, MARKETPLACE_LIMIT_LINE } from '@shared/model'
-import { conversionLineName, lineFillYears, linePlanOf, type CommittedPlanRows } from './rothLinePlan'
+import { conversionLineName, lineYears, linePlanOf, type CommittedPlanRows } from './rothLinePlan'
 import {
   cliffMagiFor,
   marginalOrdinaryRate,
@@ -1124,9 +1124,12 @@ export const fillsToMarketplaceLimit = (plan: RothConversionPlan | undefined): b
  *  it from the plan's own run ({@link marketplaceLineFillFor}). */
 export interface MarketplaceLineFill {
   /** The calendar years the plan fills to the limit (`rothLinePlan.lineFillYears`, KTD11's one helper over the committed
-   *  rows), `null` where those rows are not in hand (and the plan's own run has the limit in some year), `[]` where no
+   *  rows: the years it converts in), `null` where those rows are not in hand (and the plan's own run has the limit in some year), `[]` where no
    *  year of the plan has the limit. */
   readonly years: readonly number[] | null
+  /** The years that have the limit but convert nothing (`rothLinePlan.lineYears`' `none`, gap 6's U11), named as such in
+   *  the echo; absent read as none. */
+  readonly none?: readonly number[]
   /** The run's own full marketplace premium by sim year, before any discount (the built `overlay.enrolledPremium`, the
    *  figure the engine discounts, the same in every future), so a year's whole discount is this less the middle future's
    *  net premium. */
@@ -1152,7 +1155,7 @@ export interface MarketplaceLineFill {
  */
 function marketplaceLineFact(readout: HealthReadout, fill: MarketplaceLineFill, startCalendarYear: number, enhancedSubsidies: boolean | undefined): HealthFact {
   const eyebrow = copy.healthFactConversion
-  const echo = slots.rothPlanEchoLine(conversionLineName(MARKETPLACE_LIMIT_LINE), fill.years)
+  const echo = slots.rothPlanEchoLine(conversionLineName(MARKETPLACE_LIMIT_LINE), fill.years, fill.none)
   if (fill.years === null) return { id: 'conversion', eyebrow, lines: [echo, copy.healthConversionLineDiscountAny] }
   const quotable = quotableYears(readout)
   const priced = fill.years.flatMap((year) => {
@@ -1186,8 +1189,8 @@ export function marketplaceLineFillFor(draft: Parameters<typeof buildSpineParams
   const plan = linePlanOf(draft.rothConversion)
   if (plan === undefined || plan.line !== MARKETPLACE_LIMIT_LINE) return undefined
   const params = buildSpineParams(draft)
-  const fromRows = lineFillYears(plan, committed)
-  const years = fromRows ?? (lineYearsInRun(params, MARKETPLACE_LIMIT_LINE).length > 0 ? null : [])
+  const fromRows = lineYears(plan, committed)
+  const years = fromRows?.fills ?? (lineYearsInRun(params, MARKETPLACE_LIMIT_LINE).length > 0 ? null : [])
   const turning65Years = draft.people.flatMap((p) => (p.currentAge !== undefined && p.currentAge < 65 ? [draft.startCalendarYear + 65 - p.currentAge] : []))
-  return { years, fullPremium: params?.overlay?.enrolledPremium ?? [], turning65Years }
+  return { years, none: fromRows?.none ?? [], fullPremium: params?.overlay?.enrolledPremium ?? [], turning65Years }
 }

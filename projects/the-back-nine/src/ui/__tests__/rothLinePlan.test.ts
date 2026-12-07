@@ -3,12 +3,27 @@
  */
 import { describe, expect, it } from 'vitest'
 import { CONVERSION_LINES, type LedgerLoopRow, type RothConversionLinePlan } from '@shared/model'
-import { copy } from '../copy'
-import { CONVERSION_LINE_NAME_KEY, conversionLineName, lineFillYears, linePlanOf, type CommittedPlanRows } from '../rothLinePlan'
+import { simulate } from '@engine/simulate'
+import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
+import { copy, slots } from '../copy'
+import { DEV_SEEDS } from '../devSeeds'
+import { tableRunFor } from '../workbench/tableRun'
+import { CONVERSION_LINE_NAME_KEY, conversionLineName, lineEchoWords, lineFillYears, lineYears, linePlanOf, type CommittedPlanRows } from '../rothLinePlan'
 
 const LIMIT: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 6 }
-const row = (t: number, kind?: RothConversionLinePlan['line']): LedgerLoopRow =>
-  ({ t, ...(kind !== undefined ? { lineFill: { kind, target: 86_000 } } : {}) }) as unknown as LedgerLoopRow
+const row = (t: number, kind?: RothConversionLinePlan['line'], conversion = 18_000): LedgerLoopRow =>
+  ({ t, conversion, ...(kind !== undefined ? { lineFill: { kind, target: 86_000 } } : {}) }) as unknown as LedgerLoopRow
+
+/** A seed's committed rows under a line plan, through the page's own request (`tableRunFor`, the steady future). */
+function committedOf(draft: ScenarioDraft): CommittedPlanRows {
+  const run = tableRunFor({ kind: 'headline', tier: 'final', draft, inputKey: 'k' } as unknown as ModelAnswer)
+  if (run.kind !== 'run') throw new Error(`no run: ${run.kind}`)
+  const ask = run.views.steady
+  if (ask.kind !== 'run') throw new Error('the steady future was refused')
+  const res = simulate(ask.request.params, ask.request.seed, ask.request.options)
+  const rows = res.indeterminate || res.infeasible ? [] : (res.distribution.ledgerRows ?? [])
+  return { plan: draft.rothConversion, rows, startCalendarYear: run.meta.startCalendarYear }
+}
 
 describe('lineFillYears — the years a line plan fills to its line, from the committed rows', () => {
   const rows = [row(0, 'marketplace-limit'), row(1, 'marketplace-limit'), row(2, 'marketplace-limit'), row(3), row(4), row(5)]
@@ -26,12 +41,51 @@ describe('lineFillYears — the years a line plan fills to its line, from the co
     expect(lineFillYears(LIMIT, { ...committed, rows: [row(0), row(1)] })).toEqual([])
   })
 
+  it('a year with the line that converts under a dollar is not a fill year: lineYears names it apart (U11)', () => {
+    const mixed = { ...committed, rows: [row(0, 'marketplace-limit', 0), row(1, 'marketplace-limit', 0.4), row(2, 'marketplace-limit', 1), row(3)] }
+    expect(lineYears(LIMIT, mixed)).toEqual({ fills: [2028], none: [2026, 2027] })
+    expect(lineFillYears(LIMIT, mixed)).toEqual([2028])
+    expect(lineYears(LIMIT, { ...committed, rows: [row(0), row(1)] })).toEqual({ fills: [], none: [] })
+    expect(lineYears(LIMIT, null)).toBeNull()
+  })
+
   it('null when the rows are not in hand, or were run under another plan (never another run’s years)', () => {
     expect(lineFillYears(LIMIT, null)).toBeNull()
     expect(lineFillYears(LIMIT, undefined)).toBeNull()
     expect(lineFillYears(LIMIT, { ...committed, plan: undefined })).toBeNull()
     expect(lineFillYears(LIMIT, { ...committed, plan: { ...LIMIT, years: 5 } })).toBeNull()
     expect(lineFillYears(LIMIT, { ...committed, plan: { annualAmountReal: 1, startYearOffset: 0, years: 6 } })).toBeNull()
+  })
+})
+
+describe('the line plan’s echo on real seed rows: never a year it converts $0 named as converting (U11)', () => {
+  it('surplus filling to the 12% top for fifteen years: its required withdrawals alone are over the top from 2035, so those years are named as converting nothing', () => {
+    const draft: ScenarioDraft = { ...DEV_SEEDS.surplus, rothConversion: { line: 'bracket-12', startYearOffset: 0, years: 15 } }
+    const committed = committedOf(draft)
+    const ly = lineYears(draft.rothConversion as RothConversionLinePlan, committed)!
+    expect(ly.fills).toEqual([2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034])
+    expect(ly.none).toEqual([2035, 2036, 2037, 2038, 2039, 2040])
+    // Independently of the helper: every none year's row converts nothing, every fill year's converts.
+    for (const r of committed.rows) {
+      const year = committed.startCalendarYear + r.t
+      if (ly.none.includes(year)) expect(r.conversion).toBeLessThan(1)
+      if (ly.fills.includes(year)) expect(r.conversion).toBeGreaterThanOrEqual(1)
+    }
+    expect(lineEchoWords(draft.rothConversion as RothConversionLinePlan, committed)).toBe(
+      'Converting as much as can fit under the top of the 12% tax bracket each year from 2026 to 2034. From 2035 to 2040 it converts nothing.',
+    )
+  })
+
+  it('retired filling to the 10% top over 2026 and 2027, whose income is already over it: converts nothing in any year, and says so', () => {
+    const draft: ScenarioDraft = { ...DEV_SEEDS.retired, rothConversion: { line: 'bracket-10', startYearOffset: 0, years: 2 } }
+    const committed = committedOf(draft)
+    expect(lineYears(draft.rothConversion as RothConversionLinePlan, committed)).toEqual({ fills: [], none: [2026, 2027] })
+    expect(lineEchoWords(draft.rothConversion as RothConversionLinePlan, committed)).toBe(
+      slots.rothPlanEchoLine(copy.conversionLineBracket10, [], [2026, 2027]),
+    )
+    expect(slots.rothPlanEchoLine(copy.conversionLineBracket10, [], [2026, 2027])).toBe(
+      'Set to convert as much as can fit under the top of the 10% tax bracket, but it converts nothing in any year of this plan.',
+    )
   })
 })
 

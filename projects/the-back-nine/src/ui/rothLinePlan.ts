@@ -3,8 +3,9 @@
  * pages name it: the line, and the years the plan fills to it, never an amount (none exists until the engine sizes each
  * year inside its loop).
  *
- * KTD11's ONE HELPER for those years is {@link lineFillYears}: it reads the committed answer's own rows, where the engine
- * records `lineFill` only in a year whose rules have the line (`LedgerLoopRow.lineFill`, gap 6's U2 step 6). The shell
+ * KTD11's ONE HELPER for those years is {@link lineYears}: it reads the committed answer's own rows, where the engine
+ * records `lineFill` only in a year whose rules have the line (`LedgerLoopRow.lineFill`, gap 6's U2 step 6), and splits
+ * them by whether the year converts anything. The shell
  * hands those rows to every composer that names a plan (Settings, the Winner card, the tray, the rail's recommendation
  * words), so no page works the years out on its own.
  */
@@ -68,16 +69,45 @@ export interface CommittedPlanRows {
   readonly startCalendarYear: number
 }
 
+/** A line plan's years as its committed rows give them (KTD11), in calendar years: `fills`, the years whose row records
+ *  the line (`lineFill`) and converts a dollar or more; `none`, the years whose row records the line and converts
+ *  nothing (the year's income is already over the line, or no pre-tax money is left to convert). The engine records
+ *  `lineFill` wherever the line EXISTS (KTD6), whatever the search found, so a page that named every such year would say
+ *  the plan converts in years it converts $0 (the U11 review: `surplus` filling to the 12% top for fifteen years converts
+ *  nothing from 2035, where its required withdrawals alone are over the top). */
+export interface LineYears {
+  readonly fills: readonly number[]
+  readonly none: readonly number[]
+}
+
 /**
- * The calendar years a line plan fills to its line: every committed row that records the line (`lineFill`), in
- * calendar years. `null` when the years are not known from rows in hand: no rows, or rows run under a different Roth
- * plan than the one being named (a draft edited since the reading, or a what-if's plan), so a page never names years
- * another plan's run produced. An empty list is a real answer: no year of the plan has the line (KTD12).
+ * KTD11's ONE reading of a line plan's years from the committed rows ({@link LineYears}). `null` when the years are not
+ * known from rows in hand: no rows, or rows run under a different Roth plan than the one being named (a draft edited
+ * since the reading, or a what-if's plan), so a page never names years another plan's run produced. Both lists empty is
+ * a real answer: no year of the plan has the line (KTD12).
  */
-export function lineFillYears(plan: RothConversionLinePlan, committed: CommittedPlanRows | null | undefined): readonly number[] | null {
+export function lineYears(plan: RothConversionLinePlan, committed: CommittedPlanRows | null | undefined): LineYears | null {
   if (committed === null || committed === undefined) return null
   if (committed.plan === undefined || !sameRothConversionPlan(committed.plan, plan)) return null
-  return committed.rows.flatMap((r) => (r.lineFill !== undefined && r.lineFill.kind === plan.line ? [committed.startCalendarYear + r.t] : []))
+  const fills: number[] = []
+  const none: number[] = []
+  for (const r of committed.rows) {
+    if (r.lineFill === undefined || r.lineFill.kind !== plan.line) continue
+    ;(r.conversion >= 1 ? fills : none).push(committed.startCalendarYear + r.t)
+  }
+  return { fills, none }
+}
+
+/** A line plan's echo, wherever a page names the plan as it stands (Settings, the Winner card, Health Care's tile): the
+ *  line, the years it converts in and the years it converts nothing ({@link lineYears}). */
+export function lineEchoWords(plan: RothConversionLinePlan, committed: CommittedPlanRows | null | undefined): string {
+  const ly = lineYears(plan, committed)
+  return slots.rothPlanEchoLine(conversionLineName(plan.line), ly?.fills ?? null, ly?.none)
+}
+
+/** The calendar years a line plan converts in, filling to its line ({@link lineYears}' `fills`); `null` as there. */
+export function lineFillYears(plan: RothConversionLinePlan, committed: CommittedPlanRows | null | undefined): readonly number[] | null {
+  return lineYears(plan, committed)?.fills ?? null
 }
 
 /** The line plan held in `plan`, else undefined (a narrowing the composers share). */

@@ -99,7 +99,7 @@ describe('each line follows its value', () => {
     const limit: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 6 }
     const d: ScenarioDraft = { ...RETIRED, rothConversion: limit }
     const rows = [0, 1, 2, 3, 4, 5].map(
-      (t) => ({ t, ...(t <= 2 ? { lineFill: { kind: 'marketplace-limit', target: 86_000 } } : {}) }) as unknown as LedgerLoopRow,
+      (t) => ({ t, conversion: 18_000, ...(t <= 2 ? { lineFill: { kind: 'marketplace-limit', target: 86_000 } } : {}) }) as unknown as LedgerLoopRow,
     )
     const committed: CommittedPlanRows = { plan: limit, rows, startCalendarYear: RETIRED.startCalendarYear }
     const echo = (c: CommittedPlanRows | null) => settingsRows(d, false, anchorOf(d), d, c).methodology.find((x) => x.seat === 'roth-conversion')!.values

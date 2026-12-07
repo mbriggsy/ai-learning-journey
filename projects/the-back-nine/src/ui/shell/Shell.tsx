@@ -119,7 +119,7 @@ import { summaryView } from '../screens/tax/summaryView'
 import { SummaryPanel } from '../screens/tax/Summary'
 import { ComparisonPanel } from '../screens/tax/Comparison'
 import { CalibrationPanel } from '../screens/tax/Calibration'
-import { calibrationView, type CalibrationChart } from '../screens/tax/calibrationView'
+import { calibrationView, yieldSourceOf, type CalibrationChart } from '../screens/tax/calibrationView'
 import { DetailsPanel } from '../screens/tax/Details'
 import { comparisonView, detailsView, taxBundles, taxRunsGate, type ComparisonChart, type DetailsPick, type DetailsTable, type TaxFuture } from '../screens/tax/taxRunsView'
 import { SocialSecurity, type ClaimsTab, type SocialSecurityPage } from '../screens/retirement/SocialSecurity'
@@ -1057,6 +1057,26 @@ export default function Shell({
   const taxWinnerRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner', balancesYear: balancesAsOf })
   const taxBaselineRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null && bundles.baseline !== 'plan' ? bundles.baseline : NO_LEVERS, tag: 'tax-baseline', balancesYear: balancesAsOf })
   const taxCaveat = <Caveat lines={CASH_FLOWS_CAVEAT} />
+  // THE PAGE WORDS of a figured page with no table (Social Security, Health Care, Stress Test) where it has no answer to
+  // read, never Cash Flows' table words: a failed answer points to Analysis's Try again; a plan missing facts (or with
+  // nothing figured yet) prints the pinned answer words, which name what is missing; a run the plan withholds says why in
+  // this page's words; an indeterminate answer (worked out, with no reading) prints the pinned words too (the ring's "Not
+  // enough to read yet"), never "fills in once … worked out"; else the page's own waiting words (an answer is being
+  // worked out).
+  const noAnswerWords = useCallback(
+    (waiting: string): string => {
+      if (run.kind === 'answer-error') return copy.pageWordsAnswerError
+      if (run.kind === 'withheld' && run.reason === 'band-missing') return copy.pageWordsWithheldBand
+      if (run.kind === 'withheld' && run.reason === 'no-ledger') return copy.pageWordsWithheldNoLedger
+      const indeterminate = snapshot.answer.kind === 'headline' && snapshot.answer.result.headline.outcomeState === 'indeterminate'
+      if (run.kind === 'withheld' || indeterminate || snapshot.answer.kind === 'idle' || snapshot.answer.kind === 'inputs-incomplete') {
+        const pinned = pinnedLines(snapshot, wallCalendarYear)
+        return pinned.second !== undefined ? `${pinned.lead} ${pinned.second}` : pinned.lead
+      }
+      return waiting
+    },
+    [run, snapshot, wallCalendarYear],
+  )
   // Calibration's second run (KTD9): the plan without its conversions, asked only while the tab shows and the committed
   // answer's plan holds a Roth plan; the plan's own rows are the table's (`planRows`, the steady future).
   const calRoth = committedAnswer?.draft.rothConversion
@@ -1078,6 +1098,8 @@ export default function Shell({
         enhancedSubsidies: committedAnswer.draft.enhancedSubsidies === true,
         timeAxis: display.timeAxis,
         trayRoth,
+        answerKey: runKey,
+        yieldSource: yieldSourceOf(committedAnswer.draft),
       })}
       chart={calChart}
       onChart={setCalChart}
@@ -1087,9 +1109,11 @@ export default function Shell({
       caveat={taxCaveat}
     />
   ) : onTaxScreen && taxTab === 'calibration' ? (
+    // No committed answer to read (U11): a failed answer, a plan missing facts or nothing figured yet says so, as Health
+    // Care's does, never "Working out your plan…" with nothing being worked out.
     <div className="flex flex-col gap-6" data-calibration="waiting">
       <p className="py-12 text-center text-body text-stone-900" data-calibration-words="">
-        {copy.calibrationWaiting}
+        {noAnswerWords(copy.calibrationWaiting)}
       </p>
       {taxCaveat}
     </div>
@@ -1182,26 +1206,6 @@ export default function Shell({
   const claimRun0 = useSlotRun({ snapshot, shown: claimOthers[0]?.bundle ?? NO_LEVERS, tag: 'claims-0', balancesYear: balancesAsOf })
   const claimRun1 = useSlotRun({ snapshot, shown: claimOthers[1]?.bundle ?? NO_LEVERS, tag: 'claims-1', balancesYear: balancesAsOf })
   const claimRun2 = useSlotRun({ snapshot, shown: claimOthers[2]?.bundle ?? NO_LEVERS, tag: 'claims-2', balancesYear: balancesAsOf })
-  // THE PAGE WORDS of a figured page with no table (Social Security, Health Care, Stress Test) where it has no answer to
-  // read, never Cash Flows' table words: a failed answer points to Analysis's Try again; a plan missing facts (or with
-  // nothing figured yet) prints the pinned answer words, which name what is missing; a run the plan withholds says why in
-  // this page's words; an indeterminate answer (worked out, with no reading) prints the pinned words too (the ring's "Not
-  // enough to read yet"), never "fills in once … worked out"; else the page's own waiting words (an answer is being
-  // worked out).
-  const noAnswerWords = useCallback(
-    (waiting: string): string => {
-      if (run.kind === 'answer-error') return copy.pageWordsAnswerError
-      if (run.kind === 'withheld' && run.reason === 'band-missing') return copy.pageWordsWithheldBand
-      if (run.kind === 'withheld' && run.reason === 'no-ledger') return copy.pageWordsWithheldNoLedger
-      const indeterminate = snapshot.answer.kind === 'headline' && snapshot.answer.result.headline.outcomeState === 'indeterminate'
-      if (run.kind === 'withheld' || indeterminate || snapshot.answer.kind === 'idle' || snapshot.answer.kind === 'inputs-incomplete') {
-        const pinned = pinnedLines(snapshot, wallCalendarYear)
-        return pinned.second !== undefined ? `${pinned.lead} ${pinned.second}` : pinned.lead
-      }
-      return waiting
-    },
-    [run, snapshot, wallCalendarYear],
-  )
   const claimsPage = useMemo((): SocialSecurityPage | null => {
     if (!onClaims) return null
     if (claimsAnswer === null || claimChoices === null) return { kind: 'words', words: noAnswerWords(copy.claimsWaiting) }

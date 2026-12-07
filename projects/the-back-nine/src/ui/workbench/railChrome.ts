@@ -59,7 +59,7 @@ import { dateOddsText } from '../dateOdds'
 import { verdictReadingText } from '../verdictSentence'
 import { copy, slots, type CopyKey } from '../copy'
 import type { BandPlanClockAnchor } from '../bandAnnotations'
-import { conversionLineName, lineFillYears, type CommittedPlanRows } from '../rothLinePlan'
+import { conversionLineName, lineYears, type CommittedPlanRows } from '../rothLinePlan'
 import { capFirst, enteredAccountName, oneTimeWords, tablePerson, type TableMeta } from './tableRun'
 import { tableDollars } from './yearTableChrome'
 import type { WhatIfReading, WhatIfRunRefusal } from './whatIfRun'
@@ -852,7 +852,7 @@ export function paceWords(pace: InheritedPace, lawLastYear: number): string {
 }
 
 /** A Roth plan in words, on the plan's clock. A line plan (gap 6's KTD11) names its line and the years the committed
- *  answer's rows fill to it (`rothLinePlan.lineFillYears`; `committed` absent or null: the line alone), never an amount. */
+ *  answer's rows fill to it (`rothLinePlan.lineYears`; `committed` absent or null: the line alone), never an amount. */
 export function rothWords(
   plan: RothConversionPlan | undefined,
   startCalendarYear: number,
@@ -860,7 +860,10 @@ export function rothWords(
   committed: CommittedPlanRows | null = null,
 ): string {
   if (plan === undefined) return copy.workbenchRailRecRothNone
-  if (isRothLinePlan(plan)) return slots.workbenchFactRothLine(conversionLineName(plan.line), lineFillYears(plan, committed))
+  if (isRothLinePlan(plan)) {
+    const ly = lineYears(plan, committed)
+    return slots.workbenchFactRothLine(conversionLineName(plan.line), ly?.fills ?? null, ly?.none)
+  }
   const startYear = startCalendarYear + plan.startYearOffset
   return slots.workbenchFactRoth(railMoney(plan.annualAmountReal), startYear, startYear < anchor.startCalendarYear + anchor.yearsSincePlanBuilt, plan.years)
 }

@@ -21,7 +21,6 @@ import { YearScrubber } from '../retirement/Maps'
 import type { DrawerTarget } from '../profile/profileView'
 import { YieldEstimateLines } from '../YieldEstimateLines'
 import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
-import { chartFigure } from './taxRunsView'
 import type { CalibrationChart, CalibrationView } from './calibrationView'
 
 const CalibrationAreas = lazy(() => import('@viz/charts/YearAreas').then((m) => ({ default: m.CalibrationAreas })))
@@ -76,7 +75,7 @@ export function CalibrationPanel({
                     lines={view.lines}
                     lattice={view.lattice}
                     axisDollar={view.axisDollar}
-                    figure={chartFigure}
+                    figure={view.areaFigure}
                     lineFigure={lineFigure}
                     pointWords={view.pointWords}
                     axisTitle={view.axisTitle}

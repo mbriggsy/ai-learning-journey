@@ -7,7 +7,7 @@ import { medicareLineValue } from '@engine/magiLandscape'
 import type { DateSearchOutcome, LedgerYearRow, RothConversionPlan } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
-import { copy } from '../../../copy'
+import { copy, slots } from '../../../copy'
 import { formatActionableDollar, formatCeilingDollar } from '../../../money'
 import { tableRunFor } from '../../../workbench/tableRun'
 import type { RunRows } from '../../retirement/cashFlowsView'
@@ -299,5 +299,121 @@ describe('calibrationView: the year the plan’s conversions take past the marke
     expect(crossingWith({})).toBeNull()
     expect(crossingWith({ without: moved(limit) })).not.toBeNull()
     expect(crossingWith({ without: null })).toBeNull()
+  })
+})
+
+describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b9-cloud-20)', () => {
+  const at = (v: Extract<CalibrationView, { kind: 'chart' }>, id: string) => v.readout.lines.find((l) => l.id === id)
+
+  it('the tooltip prints an income area rounded UP to the dollar and a line to the dollar, never the shared $10,000 step', () => {
+    const v = viewOf(seed('health'), 'brackets')
+    expect(v.areaFigure(233_658.2)).toBe('~$233,659')
+    expect(v.areaFigure(210_000.01)).toBe('~$210,001')
+    const line = v.lines[0]!
+    expect(v.pointWords(2026, line.end, 232_859.4)).toContain('$232,859')
+    expect(v.pointWords(2026, copy.calibrationWith, 233_658.2)).toContain('$233,659')
+  })
+
+  it('health filling to the 22% top for ten years: a year stopped by the pre-tax money left never says "up to" the top', () => {
+    const d = withPlan(seed('health'), { line: 'bracket-22', startYearOffset: 0, years: 10 })
+    const plan = rowsOf(d)
+    const capped = plan.rows.filter((r) => r.lineFill !== undefined && r.conversion >= 1 && r.conversion >= r.start.pretax - r.rmd - 0.01)
+    expect(capped.length).toBeGreaterThan(0)
+    for (const r of capped) {
+      const year = d.startCalendarYear + r.t
+      const v = viewOf(d, 'brackets', { year })
+      expect(v.readout.conversion).toBe(slots.calibrationConvertsAllLeft(year, formatActionableDollar(r.conversion), copy.conversionLineBracket22, r.rmd >= 1))
+      // And the year really sits under its top, so "up to" it would have been false.
+      expect(at(v, 'bracket-22')?.state).toBe('under')
+    }
+    // A year the search stopped at the top keeps "up to".
+    const full = plan.rows.find((r) => r.lineFill !== undefined && r.conversion >= 1 && r.conversion < r.start.pretax - r.rmd - 1)!
+    expect(viewOf(d, 'brackets', { year: d.startCalendarYear + full.t }).readout.conversion).toContain(`up to ${copy.conversionLineBracket22}`)
+  })
+
+  it('healthline 2026 on the brackets chart: the marketplace limit it sits at is said, with no gap, beside the 12% top’s room', () => {
+    const v = viewOf(seed('healthline'), 'brackets')
+    expect(at(v, 'bracket-12')?.state).toBe('under')
+    const m = at(v, 'marketplace-limit')
+    expect(m?.state).toBe('at')
+    expect(m?.words).toBe(slots.calibrationMarketplaceOffChart('84,600', true))
+    // On the Medicare chart too, in a year priced on the marketplace.
+    const med = viewOf(seed('healthline'), 'medicare')
+    expect(at(med, 'marketplace-limit')?.state).toBe('at')
+  })
+
+  it('healthss 2026 (an amount plan, under the limit): the brackets readout names the limit as under it, with no figure', () => {
+    const v = viewOf(seed('healthss'), 'brackets')
+    const m = at(v, 'marketplace-limit')
+    expect(m?.state).toBe('under')
+    expect(m?.words).toBe(slots.calibrationMarketplaceOffChart('84,600', false))
+    expect(m?.words).not.toMatch(/About \$/)
+  })
+
+  it('a gap under the marketplace limit or a Medicare aim carries, in its own sentence, that it is income and converting it can cross', () => {
+    const noPlan = withoutRoth(seed('health'))
+    const m = viewOf(noPlan, 'marketplace')
+    expect(at(m, 'marketplace-limit')?.state).toBe('under')
+    expect(at(m, 'marketplace-limit')?.words).toMatch(
+      /^About \$19,000 under the income limit for the marketplace discount \(\$84,600\)\. That is income, not an amount to convert: .+ converting that much can put the year over\.$/,
+    )
+    const med = viewOf(seed('health'), 'medicare')
+    const under = med.readout.lines.find((l) => l.state === 'under' && l.id.startsWith('medicare-'))!
+    expect(under.words).toContain('That is income, not an amount to convert')
+  })
+
+  it('the Medicare gap counts from the published line’s last safe dollar, never from the line itself (an independent aim)', () => {
+    const d = seed('health')
+    const plan = rowsOf(d)
+    const v = viewOf(d, 'medicare')
+    const checked = v.scrubber.years.flatMap((y) => {
+      const r = plan.rows.find((x) => x.t === y.t)!
+      const line = at(viewOf(d, 'medicare', { year: y.year }), 'medicare-1')
+      if (line?.state !== 'under') return []
+      // The aim from the schedule's printed line for the year's filing (tier 1 surcharges only ABOVE it, so its last
+      // safe dollar is the line itself), capped by the grown line: the published-line ruling, read off the table.
+      const sched = irmaaScheduleAsCompared(irmaa.value, y.year)
+      const printed = r.filing === 'mfj' ? sched.publishedLines[0]!.mfjMagiThreshold : sched.publishedLines[0]!.singleMagiThreshold
+      const aim = Math.min(printed, medicareLineValue('medicare-1', sched, r.filing))
+      expect(line.words.startsWith(`About $${formatActionableDollar(aim - r.irmaaIncome!)} under`), `${y.year}: ${line.words}`).toBe(true)
+      return [y.year]
+    })
+    expect(checked.length).toBeGreaterThan(5)
+  })
+
+  it('healthline: every marketplace year prints its own coverage year’s limit (2026’s from the 2025 guidelines, later years’ from 2026’s, deflated)', () => {
+    const d = seed('healthline')
+    const v = viewOf(d, 'marketplace')
+    expect(v.scrubber.years.length).toBe(6)
+    for (const y of v.scrubber.years) {
+      const words = at(viewOf(d, 'marketplace', { year: y.year }), 'marketplace-limit')!.words
+      // Four times the two-person guideline (HHS: $21,150 for coverage 2026; $21,640 from coverage 2027, in 2026's
+      // dollars at the engine's 2027 price level of 1.032).
+      const expected = y.year === 2026 ? 84_600 : Math.round((4 * 21_640) / 1.032)
+      expect(words, `${y.year}`).toContain(`($${expected.toLocaleString('en-US')})`)
+    }
+  })
+
+  it('council wf_02dc59f7-de3: healthline’s year at the limit names its estimated brokerage payout, and the chart says the fill assumes income known to the dollar', () => {
+    const d = seed('healthline')
+    const y0 = rowsOf(d).rows[0]!.taxableYield!
+    expect(Math.round((y0.ordinary + y0.qualified + y0.capitalGainDistributions + y0.taxFree) / 100) * 100).toBe(20_400)
+    const v = viewOf(d, 'marketplace')
+    expect(at(v, 'marketplace-limit')?.words).toBe(slots.calibrationAtMarketplace(copy.conversionLineMarketplaceLimit, '84,600', 2026, '20,400', 'estimate'))
+    expect(v.chartNotes).toContain(copy.calibrationMarketplaceFillNote)
+    // A plan with no year at the limit carries no such note.
+    expect(viewOf(withoutRoth(seed('health')), 'marketplace').chartNotes).not.toContain(copy.calibrationMarketplaceFillNote)
+  })
+
+  it('mid-refigure: a without run from another answer waits, and rows from another answer than the plan’s name no conversion and no crossing', () => {
+    const d = seed('dip')
+    const plan = rowsOf(d, 5)
+    const without = rowsOf(withoutRoth(d), 5)
+    const base: CalibrationInput = { chart: 'marketplace', year: 2031, plan, without, rothPlan: d.rothConversion, enhancedSubsidies: false, timeAxis: 'ages', trayRoth: false, answerKey: 'k' }
+    const now = calibrationView(base)
+    expect(now.kind === 'chart' && now.readout.crossing).toBeTruthy()
+    expect(calibrationView({ ...base, without: { ...without, answerKey: 'old' } }).kind).toBe('waiting')
+    const stale = calibrationView({ ...base, answerKey: 'next' })
+    expect(stale.kind === 'chart' && [stale.readout.conversion, stale.readout.crossing]).toEqual([null, null])
   })
 })

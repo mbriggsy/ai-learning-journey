@@ -3357,6 +3357,8 @@ export const copy = {
     'Taxable income here is what the ordinary tax brackets apply to, after deductions. Long-term gains and qualified dividends are taxed on top of it at their own rates.',
   calibrationMarketplaceNote:
     'A year at the limit keeps its discount. One dollar over it loses the whole year’s discount.',
+  // Council `wf_02dc59f7-de3` step 2: shown where a year of the chart sits at the limit. Flagged for Briggsy's read.
+  calibrationMarketplaceFillNote: 'Your plan fills a year to the limit as if that year’s income were known to the dollar.',
   calibrationLinesLabel: 'Where this year’s income sits',
   // The working route's stopgap (plan RC8): the solve runs on the all-retired route only (`solveDispatch.ts`), so a plan
   // with working years ahead gets this line and no goal picker or Find button, and of the other tabs only Calibration
@@ -4412,6 +4414,24 @@ const lineYearsPhrase = (years: readonly number[]): string => {
   const words = runs.map(([a, b]) => (a === b ? String(a) : `${a} to ${b}`))
   if (runs.length === 1) return runs[0]![0] === runs[0]![1] ? `in ${words[0]!}` : `each year from ${words[0]!}`
   return `each year in ${andList(words)}`
+}
+
+/** The guard a gap under a cliff line carries in its own sentence (gap 6's U11, insight 162: a reader nets the figure
+ *  beside it): the gap is income, and a conversion's tax draws can count as income too. Shipped flagged for Briggsy's read. */
+const CLIFF_GAP_GUARD = 'That is income, not an amount to convert: the tax on a conversion is paid from savings that can count as income too, so converting that much can put the year over.'
+
+/** A line plan's years that convert nothing, opening a sentence ("From 2035 to 2040", "In 2031", "In 2031 and 2035 to
+ *  2040"): gap 6's U11 (the line exists there, but nothing fits under it or nothing is left to convert). */
+const lineNoneYearsLead = (years: readonly number[]): string => {
+  const runs: [number, number][] = []
+  for (const y of [...new Set(years)].sort((a, b) => a - b)) {
+    const last = runs[runs.length - 1]
+    if (last !== undefined && y === last[1] + 1) last[1] = y
+    else runs.push([y, y])
+  }
+  const words = runs.map(([a, b]) => (a === b ? String(a) : `${a} to ${b}`))
+  if (runs.length === 1 && runs[0]![0] !== runs[0]![1]) return `From ${words[0]!}`
+  return `In ${andList(words)}`
 }
 
 /** Stock, bond and cash figures pre-formatted bare of "%" (a mix's whole-percent shares, or the yield table's rates). */
@@ -6087,12 +6107,15 @@ export const slots = {
    *  line plan (one vocabulary: a line plan's words carry no start tense, so the echo/ranked split does not arise). The
    *  years come from the committed answer's rows through the ONE helper (`rothLinePlan.lineFillYears`): `null` when the
    *  rows are not in hand (no committed reading, or one run under another plan), so no year is named; empty when no year
-   *  of the plan has the line (KTD12, the engine converts $0 there). `line` is `conversionLineName`'s. Shipped flagged
-   *  for Briggsy's read. */
-  rothPlanEchoLine: (line: string, years: readonly number[] | null): string => {
+   *  of the plan has the line (KTD12, the engine converts $0 there). `none` (gap 6's U11): the years that have the line
+   *  but convert nothing (`rothLinePlan.lineYears`), named as such, so the words never say the plan converts in a year it
+   *  converts $0. `line` is `conversionLineName`'s. Shipped flagged for Briggsy's read. */
+  rothPlanEchoLine: (line: string, years: readonly number[] | null, none: readonly number[] = []): string => {
     if (years === null) return `Converting as much as can fit under ${line} in each year that has that line.`
+    if (years.length === 0 && none.length > 0) return `Set to convert as much as can fit under ${line}, but it converts nothing in any year of this plan.`
     if (years.length === 0) return `Set to convert as much as can fit under ${line}, but no year of this plan has that line, so it converts nothing.`
-    return `Converting as much as can fit under ${line} ${lineYearsPhrase(years)}.`
+    const rest = none.length > 0 ? ` ${lineNoneYearsLead(none)} it converts nothing.` : ''
+    return `Converting as much as can fit under ${line} ${lineYearsPhrase(years)}.${rest}`
   },
   /** `rothPlanReplaces`'s line twin: the crowned plan converts a grid amount and the household's plan fills to a line,
    *  which the amount replaces (`applyCandidate` strips the base's conversions). Always said: a line and an amount are
@@ -6953,8 +6976,9 @@ export const slots = {
     `$${amount} a year for ${years} year${years === 1 ? '' : 's'}, ${startPassed ? 'started in' : 'starting in'} ${startYear}`,
   /** A line plan as the tray's compared value and the rail's recommendation words (gap 6's KTD11): the line and the years
    *  it fills to it, never an amount. Years as `rothPlanEchoLine`'s. */
-  workbenchFactRothLine: (line: string, years: readonly number[] | null): string => {
+  workbenchFactRothLine: (line: string, years: readonly number[] | null, none: readonly number[] = []): string => {
     if (years === null) return `Up to ${line}, in each year that has it`
+    if (years.length === 0 && none.length > 0) return `Up to ${line}, which converts nothing in any year of this plan`
     if (years.length === 0) return `Up to ${line}, which no year of this plan has`
     return `Up to ${line}, ${lineYearsPhrase(years)}`
   },
@@ -7306,6 +7330,11 @@ export const slots = {
   /** The one sentence that names this year's amount (KTD11): a line year floored, named by its line. */
   calibrationConvertsToLine: (year: number, fig: string, line: string): string => `In ${year} your plan converts about $${fig}, up to ${line}.`,
   calibrationConverts: (year: number, fig: string): string => `In ${year} your plan converts about $${fig}.`,
+  /** A line year whose search stopped at the pre-tax money it may convert (the year's pre-tax balance less its required
+   *  withdrawal, `taxOverlay.ts`'s `cMax`), short of its line (U11: "up to the 22% top" beside "About $211,000 under" it
+   *  on `health` 2030). `rmd`: the year has a required withdrawal. */
+  calibrationConvertsAllLeft: (year: number, fig: string, line: string, rmd: boolean): string =>
+    `In ${year} your plan converts about $${fig}, all that is left in your pre-tax accounts${rmd ? ' after the year’s required withdrawal' : ''}, so it stops short of ${line}.`,
   calibrationConvertsNothing: (year: number): string => `In ${year} your plan converts nothing.`,
   calibrationIncomeBrackets: (year: number, fig: string): string => `Taxable income in ${year}: ~$${fig}.`,
   /** A Medicare income year names the bill it sets (R12: a Medicare room names the year its bill lands). */
@@ -7314,6 +7343,31 @@ export const slots = {
   /** A gap under a line, in that line's income (R12): never an amount to add or convert. Both endpoints ride with it. */
   calibrationUnder: (fig: string, line: string, value: string): string => `About $${fig} under ${line} ($${value}).`,
   calibrationAt: (line: string, value: string): string => `At ${line} ($${value}).`,
+  /** At the marketplace limit (council `wf_02dc59f7-de3`, step 2): the year's income counts an estimate of the brokerage
+   *  account's payouts that every simulated future knows to the dollar and a household does not, so the year's own
+   *  estimated payout (the run's `taxableYield`, the one producer's figure, insight 139) is named with where it comes
+   *  from, and what more would cost. `source`: the estimate at the household's whole mix (the table's sleeves pay no
+   *  capital-gain distributions), the typed year-end forms, or both. KTD11's floor is never called a margin. Shipped
+   *  flagged for Briggsy's read. */
+  calibrationAtMarketplace: (line: string, value: string, year: number, payout: string, source: 'estimate' | 'forms' | 'mixed'): string =>
+    `At ${line} ($${value}). That counts about $${payout} of interest and dividends from your brokerage savings in ${year}, ${
+      source === 'estimate'
+        ? 'estimated from the mix of stocks, bonds and cash across all your savings, with no capital-gain payouts'
+        : source === 'forms'
+          ? 'at the rates on the year-end tax forms you entered'
+          : 'at the rates on the tax forms you entered and an estimate for your other brokerage accounts'
+    }. More than that, or a sale the plan doesn’t make, puts the year over and costs its whole discount.`,
+  /** Under the marketplace limit (U11, insight 162's extension): the gap is income, and a conversion's own tax draws can
+   *  add income too, so the figure is never an amount to convert (`health` with no plan read "About $19,000 under" in
+   *  2026, where converting $19,000 lands at $89,868 and loses the whole $10,301 discount). */
+  calibrationUnderMarketplace: (fig: string, line: string, value: string): string =>
+    `About $${fig} under ${line} ($${value}). ${CLIFF_GAP_GUARD}`,
+  /** The marketplace limit on the brackets and Medicare charts, in a year priced on the marketplace under rules with a
+   *  limit whose income is at or under it (U11: `healthline` 2026 opened on "About $57,000 under the top of the 12% tax
+   *  bracket" with its marketplace income $0.49 under the limit). Its income is named (a different figure from the
+   *  chart's), and no gap is given: the marketplace chart carries the gap with its guard. */
+  calibrationMarketplaceOffChart: (value: string, at: boolean): string =>
+    `Income for the marketplace is ${at ? 'at' : 'under'} its discount limit ($${value}) this year, where one dollar over loses the year’s whole discount.`,
   calibrationOver: (fig: string, line: string, value: string): string => `About $${fig} over ${line} ($${value}).`,
   /** Over a Medicare line: the bill it lands on. */
   calibrationOverMedicare: (fig: string, line: string, value: string, billYear: number): string =>
@@ -7324,7 +7378,7 @@ export const slots = {
    *  line's own value comes last (the fill-to-a-line plan's U9 card: "under a year's rise below … ($aim; the line is
    *  $value)" was read twice by every seat, and none could tell which figure the gap counted to). */
   calibrationUnderMedicare: (fig: string, line: string, aim: string, value: string): string =>
-    `About $${fig} under $${aim}, a year’s price rise below ${line} ($${value}).`,
+    `About $${fig} under $${aim}, a year’s price rise below ${line} ($${value}). ${CLIFF_GAP_GUARD}`,
   calibrationAtMedicare: (line: string, aim: string, value: string): string => `At $${aim}, a year’s price rise below ${line} ($${value}).`,
   /** Past that point, under the line itself: no gap left, and no surcharge unless prices fall. */
   calibrationPastAimMedicare: (line: string, aim: string, value: string): string =>

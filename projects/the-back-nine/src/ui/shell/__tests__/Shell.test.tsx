@@ -633,6 +633,18 @@ describe('Shell — the pages with no table speak their own words (milestone 2�
     }
   })
 
+  it('Tax Strategies → Calibration with no committed answer (U11): a failed answer points to Try again, nothing figured yet never says "Working out"', async () => {
+    const TAX = { module: 'tax', page: 'strategies' } as const
+    const user = userEvent.setup()
+    render(<RoutedShell save={{ kind: 'none' }} snapshot={snapshotWith({ kind: 'compute-error' } as unknown as ModelAnswer)} lanes={heldLanes().lanes} wallCalendarYear={BUILD_YEAR} initialRoute={TAX} />)
+    await user.click(screen.getByRole('tab', { name: copy.taxStratTabCalibration }))
+    expect(document.querySelector('[data-calibration-words]')).toHaveTextContent(copy.pageWordsAnswerError)
+    cleanup()
+    render(<RoutedShell save={{ kind: 'none' }} snapshot={snapshotWith({ kind: 'idle' })} lanes={heldLanes().lanes} wallCalendarYear={BUILD_YEAR} initialRoute={TAX} />)
+    await user.click(screen.getByRole('tab', { name: copy.taxStratTabCalibration }))
+    expect(document.querySelector('[data-calibration-words]')?.textContent).not.toBe(copy.calibrationWaiting)
+  })
+
   it('a failed answer: the page points to Analysis’s Try again with no table named; nothing being worked out never says the page fills in', () => {
     const { lanes } = heldLanes()
     render(<RoutedShell save={{ kind: 'none' }} snapshot={snapshotWith({ kind: 'compute-error' } as unknown as ModelAnswer)} lanes={lanes} wallCalendarYear={BUILD_YEAR} initialRoute={STRESS} />)

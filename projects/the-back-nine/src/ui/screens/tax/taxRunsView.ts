@@ -201,14 +201,19 @@ function ranOutWindow(
 
 /** The charts' axis for a run's meta: the first person's age (titled whose) or the calendar year (titled "Year"). The
  *  years axis speaks each point as the bare year, as before the Display drawer; the ages axis names whose age. */
-export function comparisonAxis(meta: TableMeta, timeAxis: TimeAxis): ComparisonAxis {
+export function comparisonAxis(
+  meta: TableMeta,
+  timeAxis: TimeAxis,
+  /** A point's dollars as spoken, by its series' name (Calibration's: a line to the dollar, an income area rounded up). */
+  figure: (name: string, dollars: number) => string = (_name, dollars) => formatDeltaDollar(dollars),
+): ComparisonAxis {
   const first = meta.people[0]!
   const axisOffset = offsetFromYear(timeAxis, { startYear: meta.startCalendarYear, startAge: first.currentAge })
   if (timeAxis === 'years') {
-    return { axisTitle: copy.chartAxisYear, axisOffset, pointWords: (year, name, dollars) => slots.taxStratChartPoint(year, name, formatDeltaDollar(dollars)) }
+    return { axisTitle: copy.chartAxisYear, axisOffset, pointWords: (year, name, dollars) => slots.taxStratChartPoint(year, name, figure(name, dollars)) }
   }
   const axisTitle = slots.claimsAgeAxis(capitalize(first.possessive))
-  return { axisTitle, axisOffset, pointWords: (age, name, dollars) => slots.claimsYearPoint(axisTitle, age, name, formatDeltaDollar(dollars)) }
+  return { axisTitle, axisOffset, pointWords: (age, name, dollars) => slots.claimsYearPoint(axisTitle, age, name, figure(name, dollars)) }
 }
 
 const capitalize = (s: string): string => (s === '' ? s : s[0]!.toUpperCase() + s.slice(1))

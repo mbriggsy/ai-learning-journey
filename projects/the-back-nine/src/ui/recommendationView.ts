@@ -44,7 +44,7 @@ import {
 } from './money'
 import { rothPlanStartFor, type BandPlanClockAnchor } from './bandAnnotations'
 import { composeRecStateTaxDisclosure } from './stateTaxDisclosure'
-import { conversionLineName, lineFillYears, type CommittedPlanRows } from './rothLinePlan'
+import { conversionLineName, lineEchoWords, lineFillYears, type CommittedPlanRows } from './rothLinePlan'
 
 // ---- the disclosures adjacent to the delta (§S3 "its nets" — R7 on the recommendation surface) ----
 
@@ -592,7 +592,7 @@ function winnerActionView(
   // A LINE plan (gap 6's KTD11) is only ever the household's own (the injected baseline): the card names its line and the
   // years the committed rows fill to it, never an amount. A line plan and an amount plan are never the same plan.
   if (ours !== null && isRothLinePlan(ours)) {
-    conversionLine = slots.rothPlanEchoLine(conversionLineName(ours.line), lineFillYears(ours, committedRows))
+    conversionLine = lineEchoWords(ours, committedRows)
     if (theirs !== null && !sameRothConversionPlan(theirs, ours)) {
       conversionNote = isRothLinePlan(theirs)
         ? slots.rothPlanReplacesLine(conversionLineName(theirs.line), lineFillYears(theirs, committedRows))

@@ -43,7 +43,7 @@ import { copy, slots, type CopyKey } from '../../copy'
 import { formatBracketPercent } from '../../money'
 import { mixWords, yieldTableDateWords, yieldTableRateWords } from '../../yieldDollars'
 import { paceOffers, paceWords, policyWords, rothDoorOpen } from '../../workbench/railChrome'
-import { conversionLineName, lineFillYears, type CommittedPlanRows } from '../../rothLinePlan'
+import { lineEchoWords, type CommittedPlanRows } from '../../rothLinePlan'
 import { ONE_TIME_WORDS, oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
 import { extrasValue, stateLabel, type DrawerTarget } from '../profile/profileView'
 
@@ -187,7 +187,7 @@ export function settingsRows(
         ? copy.assumptionNoneApplied
         : isRothLinePlan(roth)
           ? // A line plan (gap 6's KTD11): the line and the years the committed rows fill to it, never an amount.
-            slots.rothPlanEchoLine(conversionLineName(roth.line), lineFillYears(roth, committedRows))
+            lineEchoWords(roth, committedRows)
           : slots.rothPlanEcho(formatMoney(roth.annualAmountReal), rothStart.year, rothStart.passed, roth.years),
     ],
     // With no pre-tax money, the line says nothing moves (a saved plan converts nothing until there is some to move). The

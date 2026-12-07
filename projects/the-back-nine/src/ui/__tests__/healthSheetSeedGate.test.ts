@@ -536,16 +536,19 @@ describe('the conversion tile on a plan that fills to a line, through the real e
       enteredAccounts: DEV_SEEDS.healthline.enteredAccounts.map((a) => (a.kind === 'traditional-ira' ? { ...a, valueToday: value } : a)),
     })
     const small = tileOf(withIra(90_000))
-    expect(small.fill.years, 'the line is recorded in every marketplace year').toEqual([2026, 2027, 2028, 2029, 2030, 2031])
+    // The line is recorded in every marketplace year, but only 2026 and 2027 convert: from 2028 nothing is left to
+    // convert, and the echo says so (U11: never a $0 year named as converting).
+    expect([...small.fill.years!, ...small.fill.none!], 'the line is recorded in every marketplace year').toEqual([2026, 2027, 2028, 2029, 2030, 2031])
+    expect(small.fill.years).toEqual([2026, 2027])
     expect(small.readout.byYear[1]!.acaMagiP50, '[test setup] 2027 sits under its limit').toBeLessThan((4 * 21_640) / 1.032 - 1)
     expect(small.fact.lines).toEqual([
-      slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028, 2029, 2030, 2031]),
+      slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [2026, 2027], [2028, 2029, 2030, 2031]),
       slots.healthConversionLineDiscount('2026', false, '8,400', '8,400'),
     ])
     // $40,000: no year reaches the limit (2026's middle income about $66,900): the line alone, no price.
     const tiny = tileOf(withIra(40_000))
     expect(tiny.readout.byYear[0]!.acaMagiP50, '[test setup] 2026 well under the limit').toBeLessThan(84_600 - 1)
-    expect(tiny.fact.lines).toEqual([slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028, 2029, 2030, 2031])])
+    expect(tiny.fact.lines).toEqual([slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [2026], [2027, 2028, 2029, 2030, 2031])])
   }, 180_000)
 
   it('a 12%-top plan whose conversions cross the marketplace limit keeps the block, priced over every marketplace year it converts', () => {

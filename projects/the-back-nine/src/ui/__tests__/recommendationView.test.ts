@@ -1256,7 +1256,7 @@ describe('recommendationView — the Winner card names a line plan by its line a
   /** AE2's rows: a six-year marketplace-limit window whose rows carry the line in 2026 to 2028 only (the younger spouse
    *  reaches Medicare in 2029, so the line no longer exists from then). */
   const rows: readonly LedgerLoopRow[] = [0, 1, 2, 3, 4, 5, 6].map(
-    (t) => ({ t, ...(t <= 2 ? { lineFill: { kind: 'marketplace-limit', target: 86_000 } } : {}) }) as unknown as LedgerLoopRow,
+    (t) => ({ t, conversion: 18_000, ...(t <= 2 ? { lineFill: { kind: 'marketplace-limit', target: 86_000 } } : {}) }) as unknown as LedgerLoopRow,
   )
   const committedRows: CommittedPlanRows = { plan: LIMIT, rows, startCalendarYear: 2026 }
   const opts = { spineConfidence: spine, planClock: CLOCK, committedRows }

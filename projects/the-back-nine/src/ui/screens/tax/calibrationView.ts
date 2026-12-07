@@ -49,6 +49,8 @@ import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import { formatActionableDollar, formatCeilingDollar, formatEnteredDollar, mmAxisFormatterFor } from '../../money'
 import { conversionLineName } from '../../rothLinePlan'
+import { sentenceDollars } from '../../yieldDollars'
+import { taxableYieldProfile } from '@intake/taxableYield'
 import type { TableMeta } from '../../workbench/tableRun'
 import type { RunRows } from '../retirement/cashFlowsView'
 import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
@@ -141,6 +143,9 @@ export type CalibrationView =
       readonly lines: readonly CalibrationLine[]
       readonly lattice: DollarLattice
       readonly axisDollar: (dollars: number) => string
+      /** An income area's value as the tooltip prints it: rounded UP to the dollar, the readout's grain, beside lines to
+       *  the dollar (U11: the shared $10,000 step printed "~$230,000" beside "Line 1: $232,859" in a year $800 over it). */
+      readonly areaFigure: (dollars: number) => string
       readonly scrubber: MapsScrubber
       /** The chosen year as the scrubber prints it ("2027, age 63/61"). */
       readonly heading: string
@@ -167,6 +172,21 @@ export interface CalibrationInput {
   readonly timeAxis: TimeAxis
   /** The Action Items tray holds a Roth change not yet applied (Scope Boundaries: said, never drawn). */
   readonly trayRoth: boolean
+  /** The key of the committed answer `rothPlan` and `enhancedSubsidies` come from (the table run's, null with none), so a
+   *  readout never pairs one answer's rows with another's plan or without run (U11: mid-refigure the crossing netted one
+   *  answer's tax against another's). Absent: not checked (a composer test's single answer). */
+  readonly answerKey?: string | null
+  /** Where the brokerage payouts the run counts come from (`taxableYield.ts`): the estimate, typed forms, or both. */
+  readonly yieldSource?: YieldSource
+}
+
+export type YieldSource = 'estimate' | 'forms' | 'mixed'
+
+/** Where a draft's brokerage payouts come from, as the run's one producer reads them (`taxableYieldProfile`): no typed
+ *  form, every account with dollars typed, or both. */
+export function yieldSourceOf(d: Parameters<typeof taxableYieldProfile>[0]): YieldSource {
+  const p = taxableYieldProfile(d)
+  return p.typedAccounts.length === 0 ? 'estimate' : p.estimatedAccounts.length === 0 ? 'forms' : 'mixed'
 }
 
 // ── The chart's years and incomes ──────────────────────────────────────────────────────────────────────────────
@@ -247,7 +267,7 @@ const lineDollar = (v: number): string => formatEnteredDollar(Math.round(v))
 /** Where the year's income sits against one line, in that line's income (R12). Over a line counts from the line itself,
  *  rounded up; a gap under it rounded down, and under a Medicare line from where a fill stops (the aim, KTD7 under U5's
  *  ruling), so a year filled to it shows none. A gap under one dollar reads "at". */
-function readLine(line: ConversionLine, income: number, frame: LineFrame, billYear: number): CalibrationReadLine {
+function readLine(line: ConversionLine, income: number, frame: LineFrame, billYear: number, payout: Payout | null): CalibrationReadLine {
   const value = lineValueFor(line, frame)!
   const name = conversionLineName(line)
   const inc = cents(income)
@@ -268,9 +288,44 @@ function readLine(line: ConversionLine, income: number, frame: LineFrame, billYe
       : { id: line, state: 'under', words: slots.calibrationUnderMedicare(formatActionableDollar(gap), name, lineDollar(aim), lineDollar(value)) }
   }
   const gap = (cents(value) - inc) / 100
+  if (line === MARKETPLACE_LIMIT_LINE) {
+    return gap < 1
+      ? {
+          id: line,
+          state: 'at',
+          words: payout !== null ? slots.calibrationAtMarketplace(name, lineDollar(value), frame.calendarYear, payout.dollars, payout.source) : slots.calibrationAt(name, lineDollar(value)),
+        }
+      : { id: line, state: 'under', words: slots.calibrationUnderMarketplace(formatActionableDollar(gap), name, lineDollar(value)) }
+  }
   return gap < 1
     ? { id: line, state: 'at', words: slots.calibrationAt(name, lineDollar(value)) }
     : { id: line, state: 'under', words: slots.calibrationUnder(formatActionableDollar(gap), name, lineDollar(value)) }
+}
+
+/** The year's brokerage payouts as the run counts them (its `taxableYield`, every part: all of it is income for the
+ *  marketplace), in a sentence's dollars, with their source. Null where the year has none to speak of. */
+interface Payout {
+  readonly dollars: string
+  readonly source: YieldSource
+}
+
+function payoutOf(r: LedgerYearRow, source: YieldSource): Payout | null {
+  const y = r.taxableYield
+  if (y === undefined) return null
+  const dollars = sentenceDollars(y.ordinary + y.qualified + y.capitalGainDistributions + y.taxFree)
+  return dollars === null ? null : { dollars, source }
+}
+
+/** The marketplace limit on the brackets and Medicare charts (U11): in a year priced on the marketplace under rules with
+ *  a limit whose income for the marketplace is at or under it, a line saying so with no gap (the marketplace chart
+ *  carries the gap and its guard). Past the limit it says nothing here: the crossing sentence names a year the plan's
+ *  conversions take past it, and a year past it on its own has no discount left to lose. */
+function offChartMarketplace(r: LedgerYearRow, frame: LineFrame): CalibrationReadLine | null {
+  if (r.acaIncome === undefined) return null
+  const value = lineValueFor(MARKETPLACE_LIMIT_LINE, frame)
+  if (value === null || cents(r.acaIncome) > cents(value)) return null
+  const at = (cents(value) - cents(r.acaIncome)) / 100 < 1
+  return { id: MARKETPLACE_LIMIT_LINE, state: at ? 'at' : 'under', words: slots.calibrationMarketplaceOffChart(lineDollar(value), at) }
 }
 
 /** The year's conversion sentence (KTD11): a line year floored and named by its line, an amount year floored, a year
@@ -279,7 +334,13 @@ function conversionSentence(r: LedgerYearRow, year: number, plan: RothConversion
   if (plan === undefined) return null
   if (!(r.conversion >= 1)) return slots.calibrationConvertsNothing(year)
   const fig = formatActionableDollar(r.conversion)
-  if (isRothLinePlan(plan) && r.lineFill !== undefined) return slots.calibrationConvertsToLine(year, fig, conversionLineName(r.lineFill.kind))
+  if (isRothLinePlan(plan) && r.lineFill !== undefined) {
+    // The search stopped at the pre-tax money it may convert (`taxOverlay.ts`'s cMax: the opening pre-tax less the
+    // year's required withdrawal), within a cent: it did not reach its line, so the sentence never says "up to" it.
+    const line = conversionLineName(r.lineFill.kind)
+    if (r.conversion >= r.start.pretax - r.rmd - 0.01) return slots.calibrationConvertsAllLeft(year, fig, line, r.rmd >= 1)
+    return slots.calibrationConvertsToLine(year, fig, line)
+  }
   return slots.calibrationConverts(year, fig)
 }
 
@@ -319,8 +380,10 @@ function marketplaceCrossing(
 /** The year's income, to the dollar and rounded up (never below the engine's), beside lines printed to the dollar: a
  *  coarser step would print income a reader reads as over a line the row beside it calls "at" (measured on
  *  `healthline`: "about $85,000" beside "At the income limit ($84,600)"). */
+const incomeDollar = (income: number): string => formatEnteredDollar(Math.ceil(cents(income) / 100))
+
 function incomeSentence(chart: CalibrationChart, year: number, income: number, billYear: number): string {
-  const fig = formatEnteredDollar(Math.ceil(cents(income) / 100))
+  const fig = incomeDollar(income)
   if (chart === 'brackets') return slots.calibrationIncomeBrackets(year, fig)
   if (chart === 'medicare') return slots.calibrationIncomeMedicare(year, fig, billYear)
   return slots.calibrationIncomeMarketplace(year, fig)
@@ -333,9 +396,14 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   const plan = input.plan
   if (plan.kind === 'withheld') return { kind: 'withheld', words: plan.words, notes: trayNote }
   if (plan.kind === 'error') return { kind: 'withheld', words: copy.calibrationError, notes: trayNote }
-  if (plan.kind !== 'ready' || input.without?.kind === 'loading') return { kind: 'waiting', words: copy.calibrationWaiting, notes: trayNote }
+  // A without run from another answer than the plan's rows is not this answer's yet: wait for it, as for one loading.
+  const withoutStale = plan.kind === 'ready' && input.without?.kind === 'ready' && input.without.answerKey !== plan.answerKey
+  if (plan.kind !== 'ready' || input.without?.kind === 'loading' || withoutStale) return { kind: 'waiting', words: copy.calibrationWaiting, notes: trayNote }
   const without = input.without !== null && input.without.kind === 'ready' ? input.without : null
   const withoutFailed = input.without !== null && without === null
+  // The plan's rows are the committed answer's (the one `rothPlan` and the without run belong to): otherwise, mid-refigure,
+  // the readout names no conversion and no crossing, the two sentences that pair the rows with the plan.
+  const rowsCurrent = input.answerKey === undefined || plan.answerKey === input.answerKey
   const { meta, rows } = plan
   const enhanced = input.enhancedSubsidies
   const start = meta.startCalendarYear
@@ -384,6 +452,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     without !== null
       ? [withArea, { id: 'cal-without', name: copy.calibrationWithout, role: 'compared', points: withoutShown.map((r, i) => ({ year: start + r.t, value: withoutIncomes[i]! })) }]
       : [withArea]
+  const lineNames = new Set(lines.map((l) => l.end))
   const lattice = niceLattice(Math.max(1, ...planIncomes, ...withoutIncomes, ...lines.flatMap((l) => l.points.map((p) => p.value))))
 
   // The scrubber over the shown chart's years, and the chosen year clamped to them.
@@ -407,24 +476,36 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   // The readout names the chosen year's own bounding lines (the one under its income and the one at or over it) and the
   // plan's own line: where this year sits, not every line the chart draws for other years.
   const yearLines = drawnLines(chart, values, [shown.map((_, i) => (i === index ? yearIncome : undefined))], planLine)
+  const source = input.yieldSource ?? 'estimate'
+  const offChart = chart === 'marketplace' ? null : offChartMarketplace(r, frames.get(r.t)!)
   const readout: CalibrationReadout = {
-    conversion: conversionSentence(r, year, input.rothPlan),
+    conversion: rowsCurrent ? conversionSentence(r, year, input.rothPlan) : null,
     income: incomeSentence(chart, year, yearIncome, billYear),
-    lines: yearLines.map((line) => readLine(line, yearIncome, frames.get(r.t)!, billYear)),
-    crossing: marketplaceCrossing(r, year, without?.rows ?? null, input.rothPlan, enhanced, chart === 'marketplace'),
+    lines: [...yearLines.map((line) => readLine(line, yearIncome, frames.get(r.t)!, billYear, payoutOf(r, source))), ...(offChart !== null ? [offChart] : [])],
+    crossing: rowsCurrent ? marketplaceCrossing(r, year, without?.rows ?? null, input.rothPlan, enhanced, chart === 'marketplace') : null,
   }
+  // Council `wf_02dc59f7-de3` step 2: where a year of the marketplace chart sits at its limit, the fill's base said once.
+  const limits = chart === 'marketplace' ? values.get(MARKETPLACE_LIMIT_LINE) : undefined
+  const atLimitSomeYear =
+    limits !== undefined &&
+    planIncomes.some((inc, i) => {
+      const gapCents = cents(limits[i]!) - cents(inc)
+      return gapCents >= 0 && gapCents < 100
+    })
 
   const chartNotes = [
     ...(chart === 'brackets' ? [copy.calibrationBracketsNote] : []),
     // U5's words wherever a Medicare line is drawn (KTD10 under the published-line ruling): what a fill aims at, and why.
     ...(chart === 'medicare' ? [copy.trayRothMedicareLineNote] : []),
     ...(chart === 'marketplace' ? [copy.calibrationMarketplaceNote] : []),
+    ...(atLimitSomeYear ? [copy.calibrationMarketplaceFillNote] : []),
     ...(withoutFailed ? [copy.calibrationWithoutFailed] : []),
   ]
 
   return {
     kind: 'chart',
-    ...comparisonAxis(meta, input.timeAxis),
+    // Spoken point words on the tooltip's grain: a line to the dollar, an income area rounded up to the dollar.
+    ...comparisonAxis(meta, input.timeAxis, (name, dollars) => (lineNames.has(name) ? formatEnteredDollar(Math.round(dollars)) : incomeDollar(dollars))),
     charts: charts.map((id) => ({ id, label: CHART_LABEL[id] })),
     chart,
     title: slots.taxStratInMarket(CHART_TITLE[chart], true),
@@ -432,6 +513,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     lines,
     lattice,
     axisDollar: mmAxisFormatterFor(lattice.ceiling),
+    areaFigure: (dollars) => slots.taxStratValue(incomeDollar(dollars)),
     scrubber,
     heading: years[index]!.text,
     readout,

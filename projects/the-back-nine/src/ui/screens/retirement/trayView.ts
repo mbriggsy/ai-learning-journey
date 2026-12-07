@@ -54,7 +54,7 @@ import {
   type RailOffers,
 } from '../../workbench/railChrome'
 import { tablePerson } from '../../workbench/tableRun'
-import { conversionLineChoice, conversionLineName, lineAbsentRuns, linePlanOf, type CommittedPlanRows } from '../../rothLinePlan'
+import { conversionLineChoice, conversionLineName, heldLineWindow, lineAbsentRuns, linePlanOf, type CommittedPlanRows } from '../../rothLinePlan'
 import { yieldEstimateFlags } from '../../yieldEstimateFlag'
 
 // ── Rows ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -192,6 +192,8 @@ export function rothNotes(draft: ScenarioDraft, crownedOffset: number | undefine
  *    nothing there, so it says so; `rothPlanEchoLine`'s empty arm), then why the plan's window runs past its line's years
  *    (`ownAbsent`, `rothLinePlan.lineAbsentRuns` on the committed rows: the compared column names only the years it fills,
  *    beside the row's own "Starting in which year" and "For how many years");
+ *  - with a line plan held and not refused, where its window runs past its line's years, the years that have the line and
+ *    why the rest have none (`heldWindow`, `rothLinePlan.heldLineWindow` on the what-if's own built params);
  *  - where either column fills to a Medicare surcharge line, what that line is when the money moves (U5's published-line
  *    aim, the words Details' Medicare note carries);
  *  - where either column fills to a line, the yield's source line for each brokerage account the run reads on the
@@ -205,6 +207,7 @@ function rothLineNotes(
   lineAbsent: string | undefined,
   either: readonly (RothConversionLinePlan | undefined)[],
   ownAbsent: readonly LineAbsentRun[],
+  heldWindow: ReturnType<typeof heldLineWindow>,
 ): readonly string[] {
   const shown = either.filter((p): p is RothConversionLinePlan => p !== undefined)
   if (shown.length === 0 && lineAbsent === undefined) return []
@@ -214,6 +217,9 @@ function rothLineNotes(
     const params = buildControlPreviewParams(draft, runOffset)
     if (params !== null && !linePlanHasLineYear(params, own)) out.push(slots.rothPlanEchoLine(conversionLineName(own.line), []))
     if (ownAbsent.length > 0) out.push(slots.linePlanWindowWhy(ownAbsent))
+  }
+  if (lineAbsent === undefined && held !== undefined && heldWindow !== null && heldWindow.lineYears.length > 0 && heldWindow.absent.length > 0) {
+    out.push(slots.linePlanHeldWindow(conversionLineName(held.line), heldWindow.lineYears, heldWindow.absent))
   }
   if (shown.some((p) => isMedicareLine(p.line))) out.push(copy.trayRothMedicareLineNote)
   if (shown.length > 0) out.push(...yieldEstimateFlags(draft, true).filter((f) => f.source === 'estimate').map((f) => f.line))
@@ -468,6 +474,10 @@ export function trayView(input: TrayInput): TrayView {
             lineAbsent,
             [heldLine, planLine],
             planLine === undefined ? [] : lineAbsentRuns(planLine, input.committedRows),
+            // The held plan on the what-if's own copy, at the offset its run and Apply read (`applyBundle`'s own check).
+            heldLine !== undefined && applied !== null && applied.ok
+              ? heldLineWindow(heldLine, buildControlPreviewParams(applied.draft, applied.stopOffsetYears ?? runOffset), applied.draft.startCalendarYear)
+              : null,
           ),
           ...((held !== undefined && held !== 'none') || plan !== undefined ? rothNotes(draft, crownedOffset) : []),
         ],

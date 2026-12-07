@@ -4514,7 +4514,7 @@ const lineAbsentSentence = ({ years, reason }: LineAbsentRun): string => {
     case 'turning-65': {
       const turns = reason.who === 'both' ? 'you both turn 65' : reason.who === 'one-of-two' ? 'one of you turns 65' : 'you turn 65'
       const income = years.length === 1 ? `${years[0]!}’s` : 'that year’s'
-      return `${lead} ${turns}. The tool counts that whole year on Medicare, so the plan fills to no limit then, though the months before the birthday are still marketplace cover, judged on ${income} income against the limit.`
+      return `${lead} ${turns}. The tool counts that whole year on Medicare, so there’s no limit to fill up to then, though the months before the birthday are still marketplace cover, judged on ${income} income against the limit.`
     }
     case 'on-medicare':
       return reason.living === 'both'
@@ -6246,6 +6246,12 @@ export const slots = {
    *  the run decided (who is on Medicare, the first bill's year), so the control readouts' hedge would manufacture doubt
    *  the tool does not have. Shipped flagged for Briggsy's read. */
   linePlanWindowWhy: (absent: readonly LineAbsentRun[]): string => absent.map(lineAbsentSentence).join(' '),
+  /** A line plan the tray holds, not yet applied, whose window runs past its line's years (`rothLinePlan.heldLineWindow`,
+   *  the register entry's held half): the years that HAVE the line, then why the rest have none (`linePlanWindowWhy`'s
+   *  sentences). Never "fills" or "converts" in those years: with no run yet, a year whose income is already over the
+   *  line would be named as converting (the applied echo's U11 law). The tray's Roth row note. Flagged for Briggsy. */
+  linePlanHeldWindow: (line: string, years: readonly number[], absent: readonly LineAbsentRun[]): string =>
+    `In this what-if there’s ${line} to fill up to ${lineYearsPhrase(years)}. ${absent.map(lineAbsentSentence).join(' ')}`,
   /** `rothPlanReplaces`'s line twin: the crowned plan converts a grid amount and the household's plan fills to a line,
    *  which the amount replaces (`applyCandidate` strips the base's conversions). Always said: a line and an amount are
    *  never the same plan. Years as `rothPlanEchoLine`'s. */

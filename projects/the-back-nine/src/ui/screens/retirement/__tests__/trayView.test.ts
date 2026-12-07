@@ -561,13 +561,47 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
     expect(rothRow(v).compared).toBe(slots.workbenchFactRothLine(limitName, [2026, 2027, 2028, 2029, 2030, 2031]))
     expect(rothRow(v).notes).toContain(why)
     expect(why).toBe(
-      'In 2032 one of you turns 65. The tool counts that whole year on Medicare, so the plan fills to no limit then, though the months before the birthday are still marketplace cover, judged on 2032’s income against the limit. In 2033 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
+      'In 2032 one of you turns 65. The tool counts that whole year on Medicare, so there’s no limit to fill up to then, though the months before the birthday are still marketplace cover, judged on 2032’s income against the limit. In 2033 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
     )
     const held = trayView(input(healthline, { committedRows, pending: [{ kind: 'roth', conversion: { kind: 'plan', plan: { ...plan, years: 6 } } }] }))
     expect(rothRow(held).notes, 'a held Roth what-if: not the plan’s window words').not.toContain(why)
     // Without the run's reading (rows from before it was carried), the row names nothing it cannot ground.
     const bare = trayView(input(healthline, { committedRows: { plan, rows: wire.ledgerRows, startCalendarYear: start } }))
     expect(rothRow(bare).notes).not.toContain(why)
+  }, 60_000)
+
+  // The same entry's HELD half: a line plan the tray holds has no rows yet, so its years and reasons come from the
+  // what-if's own built params (the copy `applyBundle` builds, the run Apply reads), with everyone living. The register's
+  // own case: `health` holding a fill to the first Medicare line from 2026 for five years converts nothing in 2026 and 2027,
+  // which no bill reads (Alex's first bill, 2030, reads 2028's income), and the row never said so.
+  it('a held line plan whose window runs past its line names its years and why the rest have none; a whole window or a refused one, nothing', () => {
+    const hold = (plan: RothConversionLinePlan, draft: ScenarioDraft = DEV_SEEDS.health) =>
+      rothRow(trayView(input(draft, { pending: [{ kind: 'roth', conversion: { kind: 'plan', plan } }] }))).notes
+    const medicare = hold({ line: 'medicare-1', startYearOffset: 0, years: 5 })
+    expect(medicare).toContain(
+      'In this what-if there’s the first Medicare surcharge line to fill up to each year from 2028 to 2030. Your first Medicare bill, in 2030, is set from 2028’s income, so 2026 and 2027 have no surcharge line to fill up to.',
+    )
+    // The oracle beside the words: the run's own Medicare line years on the copy's params start at 2028.
+    expect(lineYearsInRun(buildSpineParams(DEV_SEEDS.health), 'medicare-1')[0]).toBe(2)
+    expect(hold({ line: 'marketplace-limit', startYearOffset: 0, years: 8 })).toContain(
+      slots.linePlanHeldWindow(limitName, [2026, 2027, 2028, 2029, 2030, 2031], [
+        { years: [2032], reason: { kind: 'turning-65', who: 'one-of-two' } },
+        { years: [2033], reason: { kind: 'on-medicare', living: 'both' } },
+      ]),
+    )
+    // A window wholly inside the line's years: the fields already say it all.
+    expect(hold({ line: 'marketplace-limit', startYearOffset: 0, years: 3 }).some((n) => n.startsWith('In this what-if there’s'))).toBe(false)
+    // A bundle refused for the line (no year has it under the bigger discount): the row's wait words, never this note.
+    const refused = trayView(
+      input(DEV_SEEDS.health, {
+        pending: [
+          { kind: 'roth', conversion: { kind: 'plan', plan: { line: 'marketplace-limit', startYearOffset: 0, years: 8 } } },
+          { kind: 'aca-subsidy', enhanced: true },
+        ],
+      }),
+    )
+    expect(rothRow(refused).refusal).toBeDefined()
+    expect(rothRow(refused).notes.some((n) => n.startsWith('In this what-if there’s'))).toBe(false)
   }, 60_000)
 
   it('switching amount → line → amount keeps the window and replaces the kind; a line waits for its pick; Back’s fields are the plan’s own kind', () => {

@@ -124,7 +124,7 @@ describe('why a line plan’s window runs past its line’s years (the applied w
     }
     expect(draft.people[1]!.currentAge! + (2032 - draft.startCalendarYear)).toBe(65)
     expect(lineEchoWords(plan, c)).toBe(
-      'Converting as much as can fit under the income limit for the marketplace discount each year from 2026 to 2031. In 2032 one of you turns 65. The tool counts that whole year on Medicare, so the plan fills to no limit then, though the months before the birthday are still marketplace cover, judged on 2032’s income against the limit. In 2033 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
+      'Converting as much as can fit under the income limit for the marketplace discount each year from 2026 to 2031. In 2032 one of you turns 65. The tool counts that whole year on Medicare, so there’s no limit to fill up to then, though the months before the birthday are still marketplace cover, judged on 2032’s income against the limit. In 2033 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
     )
     // A couple who turn 65 the same year (`healthss`, both 62): "you both turn 65".
     const ss = committedOf({ ...DEV_SEEDS.healthss, rothConversion: { ...plan, years: 5 } })
@@ -160,7 +160,7 @@ describe('why a line plan’s window runs past its line’s years (the applied w
     expect(draft.people.map((p) => p.workStatus === 'retired')).toEqual([false, true])
     for (const year of [2026, 2027, 2028]) expect(rowAt(c, year).acaIncome).toBeUndefined()
     expect(lineEchoWords(plan, c)).toBe(
-      'Converting as much as can fit under the income limit for the marketplace discount each year from 2029 to 2030. From 2026 to 2028 one of you is still working, so health cover comes through work, not the marketplace, and there’s no marketplace limit to fill up to. From 2031 to 2032 it converts nothing in the steady market. In 2033 one of you turns 65. The tool counts that whole year on Medicare, so the plan fills to no limit then, though the months before the birthday are still marketplace cover, judged on 2033’s income against the limit. From 2034 to 2035 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
+      'Converting as much as can fit under the income limit for the marketplace discount each year from 2029 to 2030. From 2026 to 2028 one of you is still working, so health cover comes through work, not the marketplace, and there’s no marketplace limit to fill up to. From 2031 to 2032 it converts nothing in the steady market. In 2033 one of you turns 65. The tool counts that whole year on Medicare, so there’s no limit to fill up to then, though the months before the birthday are still marketplace cover, judged on 2033’s income against the limit. From 2034 to 2035 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
     )
     // Stopping in 2032 instead: Sam turns 65 in 2031 while Alex still works, so 2031 is never "cover through work" for
     // Sam (the review's finding; the row bills Sam's Medicare).

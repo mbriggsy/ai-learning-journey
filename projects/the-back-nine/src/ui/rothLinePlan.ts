@@ -20,7 +20,9 @@ import {
   type LedgerLoopRow,
   type RothConversionLinePlan,
   type RothConversionPlan,
+  type SimulationParams,
 } from '@shared/model'
+import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import { irmaa } from '@engine/constants/health'
 import { irmaaBillScalesFor, irmaaScheduleAsCompared, irmaaTierSurchargeMonthly } from '@engine/healthOverlay'
 import { irmaaTierStepLine } from '@engine/magiLandscape'
@@ -214,6 +216,64 @@ export function lineAbsentRuns(plan: RothConversionLinePlan, committed: Committe
       ? [...runs.filter((g) => g !== outlived && g !== unbilled), { years: outlived.years, reason: { ...outlived.reason, unbilled: unbilled.years } }]
       : runs
   return merged.sort((a, b) => a.years[0]! - b.years[0]!)
+}
+
+/**
+ * A line plan the tray HOLDS (a Roth what-if not yet applied, so no rows of its own): its window's years that have the
+ * line and why the rest do not, read on the what-if's own built params (`params`, the copy `applyBundle` builds at the
+ * offset its run and Apply read) through the one per-year reading (`conversionLines.lineYearAbsences`), with everyone
+ * living (the register's Tier 2 *A line plan the tray holds doesn't say which years of its window it fills until it is
+ * applied*, its held half). `null` with no params (the date route before a run).
+ */
+export function heldLineWindow(
+  plan: RothConversionLinePlan,
+  params: SimulationParams | null,
+  startCalendarYear: number,
+): { readonly lineYears: readonly number[]; readonly absent: readonly LineAbsentRun[] } | null {
+  if (params === null) return null
+  const reasons = lineYearAbsences(params, plan.line)
+  const horizon = reasons.length
+  const couple = params.people.length >= 2
+  const start = startCalendarYear
+  const reasonOf = (a: LineAbsence): LineAbsentReason | undefined => {
+    switch (a.kind) {
+      case 'off':
+      case 'unpriced':
+      case 'no-bill':
+        return undefined
+      case 'working': {
+        if (!couple) return { kind: 'working', who: 'one' }
+        const workers = a.working.filter(Boolean).length
+        if (workers >= 2) return { kind: 'working', who: 'both' }
+        return a.onMedicare[a.working.findIndex((w) => !w)] === true ? { kind: 'working', who: 'one-other-on-medicare' } : { kind: 'working', who: 'one-of-two' }
+      }
+      case 'all-medicare':
+        if (a.turning65.length > 0) return { kind: 'turning-65', who: !couple ? 'one' : a.turning65.length >= 2 ? 'both' : 'one-of-two' }
+        return { kind: 'on-medicare', living: couple ? 'both' : 'one' }
+      case 'no-limit-rules':
+        return { kind: 'no-limit-rules' }
+      case 'before-first-bill':
+        return { kind: 'before-first-bill', billYear: start + a.firstIncomeSimYear + a.lookback, incomeYear: start + a.firstIncomeSimYear }
+      case 'after-last-bill':
+        return { kind: 'after-last-bill', billYear: start + horizon - 1, incomeYear: start + horizon - 1 - a.lookback }
+    }
+  }
+  const lineYears: number[] = []
+  const groups = new Map<string, { years: number[]; reason: LineAbsentReason }>()
+  for (let t = plan.startYearOffset; t < plan.startYearOffset + plan.years; t++) {
+    const a = reasons[t]
+    if (a === null) {
+      lineYears.push(start + t)
+      continue
+    }
+    const reason = a === undefined ? ({ kind: 'ended', lastYear: start + horizon - 1 } as const) : reasonOf(a)
+    if (reason === undefined) continue
+    const key = JSON.stringify(reason)
+    const group = groups.get(key)
+    if (group === undefined) groups.set(key, { years: [start + t], reason })
+    else group.years.push(start + t)
+  }
+  return { lineYears, absent: [...groups.values()].sort((a, b) => a.years[0]! - b.years[0]!) }
 }
 
 /** The calendar years a line plan converts in, filling to its line ({@link lineYears}' `fills`); `null` as there. */

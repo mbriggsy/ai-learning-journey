@@ -41,7 +41,9 @@ import { conversionLineChoice } from '../src/ui/rothLinePlan'
  *    ways, Add income → Home sale, Blueprint's Goals, Cash Flows' Income drill, Maps on the sale year, Settings'
  *    Methodology and Tax Assumptions, then the tray's "One-time money" row on the sale; `dateinherit`: that row on a
  *    gift; `nc` and `health`: the tray's Roth row holding a set amount, with its notes; `healthline`: the line plan's
- *    Health Care card, Settings' echo, and the tray's line states, KTD12's refusal among them);
+ *    Health Care card, Settings' echo, and the tray's line states, KTD12's refusal among them; `healthnc`, `healthss` and
+ *    `retired`: Health Care's Medicare step card, and on `healthnc` the card again once the tray's bigger marketplace
+ *    discount is applied);
  *    then, where the home's StaleBanner carries a standing line with a door, that door's drawer
  *    (`door-<slug>`), the shell's one home for a "this answer may be out of date" fix. `CADDIE_EXTRAS_ONLY=1` walks a
  *    seed's extras alone (a pre-walk of one new surface).
@@ -122,6 +124,10 @@ const CROP_TARGETS = [
   // The U6 fix round (M10): a typed account's source line in the estimate line's place, with its "Change them".
   { name: 'yield-typed', selector: 'main.result [data-yield-typed]' },
   { name: 'yield-form', selector: '[role="dialog"] [data-profile-section="yield-form"]' },
+  // Health Care's Medicare step card (council wf_5bb94d33-81d's Caddie gate), alone and in its note group (the premium
+  // card above it sets the frame its years are read in).
+  { name: 'step-card', selector: 'main.result [data-health-fact-card="step"]' },
+  { name: 'step-group', selector: 'main.result [data-health-note-group]:has([data-health-fact-card="step"])' },
 ] as const
 
 /** The Chrome-native colour-vision arms (CDP emulation — the same transform DevTools applies). */
@@ -871,6 +877,59 @@ async function walkLinePlan(page: Page, outDir: string): Promise<void> {
   await captureState(page, path.join(outDir, 'tray-roth-line-refused'))
 }
 
+/** Health Care with the Medicare step card settled: its own words past the figure-free face, then captured with its
+ *  `step-card` and `step-group` crops. `billSentence`: the card must carry the bill's dated sentence (a pre-65 card), or
+ *  must not (an all-65+ one), so the bundle is proved to hold the frame `6f20fda` changed (insight 196). */
+async function captureStepCard(page: Page, outDir: string, state: string, billSentence: boolean, room?: boolean): Promise<void> {
+  await showPage(page, hashOf('health-care'), 'health-care')
+  const card = page.locator('main.result [data-health-fact-card="step"]')
+  await expect(card, 'Health Care: no step card').toBeVisible({ timeout: PAGE_RUNS_MS })
+  await expect(card, 'Health Care: the step card never named its line').toContainText('The next', { timeout: PAGE_RUNS_MS })
+  if (billSentence) await expect(card, 'Health Care: a pre-65 step card without its bill sentence').toContainText('looks back to')
+  else await expect(card, 'Health Care: an all-65+ step card grew a bill sentence').not.toContainText('looks back to')
+  // `room`: the card must print the income-and-room clause (the enhanced rules leave the year no limit to meet first).
+  if (room === true) await expect(card, 'Health Care: the step card printed no room').toContainText('under it')
+  await captureState(page, path.join(outDir, state))
+}
+
+/**
+ * The Medicare step card's new frame (`6f20fda`, council wf_5bb94d33-81d's Caddie gate): Health Care's step card as the
+ * seed has it; with `enhanced`, then the bigger marketplace discount tried and applied through Probability's Action
+ * Items tray (the subsidy row's picker, Refresh, "Apply to my plan"), and Health Care again (`health-care-step-enhanced`):
+ * under those rules the card prints a marketplace year's room under the surcharge line, the reading the council's
+ * dissent watched (a room a reader takes as room to convert).
+ */
+async function walkStepCard(page: Page, outDir: string, billSentence: boolean, enhanced: boolean): Promise<void> {
+  await captureStepCard(page, outDir, 'health-care-step', billSentence)
+  if (!enhanced) return
+
+  const phone = (page.viewportSize()?.width ?? 0) < 768
+  const handle = page.getByRole('button', { name: copy.trayHandle, exact: true })
+  const tray = page.locator('#b9-action-items')
+  const aca = tray.locator('[data-tray-row="aca-subsidy"]')
+  await showPage(page, hashOf('probability'), 'probability')
+  await handle.click()
+  await expect(tray, 'the tray never opened').toBeVisible({ timeout: 30_000 })
+  await expect(aca, 'the tray draws no subsidy row').toBeVisible({ timeout: 30_000 })
+  await aca.scrollIntoViewIfNeeded()
+  await aca.getByRole('combobox').click()
+  await page.getByRole('option', { name: copy.leverHealthRegimeEnhanced, exact: true }).click()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await tray.locator('[data-tray-refresh]').click()
+  await expect(tray.locator('[data-tray-words]'), 'the subsidy rules still wait for Refresh').not.toHaveText(copy.trayPending, { timeout: 10_000 })
+  await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the what-if never landed').toHaveCount(0, { timeout: 180_000 })
+  const apply = tray.getByRole('button', { name: copy.workbenchRailApply, exact: true })
+  await expect(apply, 'Apply never opened on the landed what-if').toHaveAttribute('aria-disabled', 'false', { timeout: 180_000 })
+  await apply.click()
+  await expect(page.locator(SETTLED_RESULT), 'the applied rules never settled').toBeAttached({ timeout: FINAL_TIER_MS })
+  if (await tray.isVisible()) {
+    if (phone) await page.keyboard.press('Escape')
+    else await handle.click()
+    await expect(tray).toHaveCount(0, { timeout: 10_000 })
+  }
+  await captureStepCard(page, outDir, 'health-care-step-enhanced', billSentence, true)
+}
+
 /** A seed's own extra states, walked after its pages (drawers, drills and tabs a page walk never opens). */
 const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promise<void>>> = {
   homesale: async (page, outDir) => {
@@ -893,6 +952,11 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
   surplus: walkYieldCashFlows,
   // The fill-to-a-line plan's U9: the line plan's tile, echo and tray states.
   healthline: walkLinePlan,
+  // The Medicare step card's new frame (council wf_5bb94d33-81d's Caddie gate): `healthnc` as seeded and under the bigger
+  // marketplace discount, `healthss` (a couple who reach 65 the same year) and `retired` (all 65+, no bill sentence).
+  healthnc: (page, outDir) => walkStepCard(page, outDir, true, true),
+  healthss: (page, outDir) => walkStepCard(page, outDir, true, false),
+  retired: (page, outDir) => walkStepCard(page, outDir, false, false),
 }
 
 /** `CADDIE_EXTRAS_ONLY=1`: a seed walk captures only its `SEED_EXTRAS` states (a pre-walk of one new surface, whose

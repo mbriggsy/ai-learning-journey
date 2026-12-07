@@ -168,7 +168,8 @@ const ROWS: readonly {
   // 57,500 → $4,791.67 → "4,790"; couple 65,600 → $5,466.67 → "5,470" (a share of 87.7 %, not 75 %).
   { key: 'budget', draft: () => DEV_SEEDS.budget, annual: { survivor: 57_500, couple: 65_600 }, rendered: line('4,790', '5,470') },
   // The health seeds — S $78,000 with M $4,000 held whole: 4,000 + 0.75 × 74,000 = 59,500 → $4,958.33 → "4,960".
-  ...(['health', 'healthnc', 'healthgap'] as const).map((key) => ({
+  // `healthline` (gap 6's U7) is `health` with a line plan: no spending input moves.
+  ...(['health', 'healthnc', 'healthgap', 'healthline'] as const).map((key) => ({
     key,
     draft: () => DEV_SEEDS[key],
     annual: { survivor: 59_500, couple: 78_000 },
@@ -249,7 +250,7 @@ describe('the survivor card’s spending-basis line on every household that rend
   it('the census: the rows are exactly the spine dev seeds and the spine vault plants — a new one of either must add its row', () => {
     const spineSeeds = (Object.keys(DEV_SEEDS) as DevSeedKey[]).filter((k) => buildSpineParams(DEV_SEEDS[k]) !== null)
     expect(ROWS.filter((r) => !r.key.startsWith('vault:')).map((r) => r.key).sort()).toEqual([...spineSeeds].sort())
-    expect(spineSeeds).toHaveLength(33)
+    expect(spineSeeds).toHaveLength(34)
     // Every registered plant over a spine base renders the card, so each needs a row, doctored as the
     // registry doctors it: read off `AGED_PLANTS`, never re-typed, so a new spine plant reds here.
     const spinePlants = Object.entries(AGED_PLANTS).filter(([, p]) => p !== undefined && spineSeeds.includes(p.base))

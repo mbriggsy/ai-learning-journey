@@ -579,6 +579,57 @@ describe('the one-time lever: leave an item out or move its year, refused by nam
   })
 })
 
+// Gap 6's KTD12 (the plan's U7): a Roth plan that fills to a line is refused by name, after every lever, where no year of
+// its window has its line in the copy's own run (read on the copy's built params, `lineYearsInRun`). `healthline` is
+// `health` filling to the marketplace limit from 2026 for eight years; its limit years are 2026 to 2031.
+describe('a line plan whose window has no year of its line is refused by name (gap 6, KTD12)', () => {
+  const healthline = DEV_SEEDS.healthline
+  const limitPlan = (startYearOffset: number, years: number): WhatIfLeverV6 => ({
+    kind: 'roth',
+    conversion: { kind: 'plan', plan: { line: 'marketplace-limit', startYearOffset, years } },
+  })
+
+  it('the enhanced subsidy rules beside a marketplace-limit plan: the limit is in no year, so the bundle is refused', () => {
+    expect(applyBundle(healthline, [{ kind: 'aca-subsidy', enhanced: true }], BALANCES_YEAR)).toEqual({
+      ok: false,
+      refusal: { kind: 'roth-line-absent', line: 'marketplace-limit', firstYear: 2026, lastYear: 2033 },
+    })
+  })
+
+  it('a window moved past Sam’s 65th is refused; a window reaching one limit year runs', () => {
+    expect(applyBundle(DEV_SEEDS.health, [limitPlan(6, 2)], BALANCES_YEAR)).toEqual({
+      ok: false,
+      refusal: { kind: 'roth-line-absent', line: 'marketplace-limit', firstYear: 2032, lastYear: 2033 },
+    })
+    expect(applyBundle(DEV_SEEDS.health, [limitPlan(5, 3)], BALANCES_YEAR).ok).toBe(true)
+  })
+
+  it('the plan’s own absent line is the plan’s state, not this bundle’s: a lever that leaves it so runs, an empty bundle is the plan', () => {
+    const enhanced: ScenarioDraft = { ...healthline, enhancedSubsidies: true }
+    expect(applyBundle(enhanced, [], BALANCES_YEAR)).toEqual({ ok: true, draft: enhanced })
+    expect(applyBundle(enhanced, [{ kind: 'withdrawal-order', policy: 'taxable-first' }], BALANCES_YEAR).ok).toBe(true)
+    // The same plan chosen again in the bundle is this bundle's choice: refused.
+    expect(applyBundle(enhanced, [limitPlan(0, 8)], BALANCES_YEAR).ok).toBe(false)
+  })
+
+  it('an amount plan and a bracket top are never refused: a top is in every year', () => {
+    expect(applyBundle(DEV_SEEDS.health, [{ kind: 'aca-subsidy', enhanced: true }], BALANCES_YEAR).ok).toBe(true)
+    const top: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { line: 'bracket-22', startYearOffset: 40, years: 3 } } }
+    expect(applyBundle(DEV_SEEDS.health, [top, { kind: 'aca-subsidy', enhanced: true }], BALANCES_YEAR).ok).toBe(true)
+  })
+
+  it('on the date route the check reads the run at the stop lever’s offset, else the one it is handed; with neither (no crowned run) nothing is refused', () => {
+    // `dip`: both 57 and working, so the marketplace prices only the years after work stops, until 65 (2034).
+    const dip = DEV_SEEDS.dip
+    const first2 = limitPlan(0, 2) // 2026 and 2027
+    const refused = { ok: false, refusal: { kind: 'roth-line-absent', line: 'marketplace-limit', firstYear: 2026, lastYear: 2027 } }
+    expect(applyBundle(dip, [{ kind: 'stop-year', calendarYear: 2029 }, first2], BALANCES_YEAR), 'still working in 2026 and 2027').toEqual(refused)
+    expect(applyBundle(dip, [{ kind: 'stop-year', calendarYear: 2026 }, first2], BALANCES_YEAR).ok, 'stopped: both years on the marketplace').toBe(true)
+    expect(applyBundle(dip, [first2], BALANCES_YEAR, 3), 'the crowned offset handed in').toEqual(refused)
+    expect(applyBundle(dip, [first2], BALANCES_YEAR).ok, 'no offset: nothing to read').toBe(true)
+  })
+})
+
 describe('applyBundle never writes the plan’s draft', () => {
   it('both one-time ops on a deep-frozen plan', () => {
     const plan = frozen(structuredClone({ ...dip, oneTimeInflows: [

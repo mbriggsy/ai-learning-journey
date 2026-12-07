@@ -28,7 +28,7 @@ import { canonicalIdentityToken, type KeptWhatIfV6, type SavedRecommendationV3, 
 import { copy } from '../copy'
 import { recomputeAfterEdit } from '../recompute'
 import { answerKey } from './tableRun'
-import { createWhatIfSlot, whatIfBundleKey, whatIfRunFor, whatIfSlotView, type ReadingPair, type WhatIfSlot, type WhatIfSlotLanes, type WhatIfSlotSnapshot, type WhatIfSlotView } from './whatIfRun'
+import { createWhatIfSlot, planRunOffset, whatIfBundleKey, whatIfRunFor, whatIfSlotView, type ReadingPair, type WhatIfSlot, type WhatIfSlotLanes, type WhatIfSlotSnapshot, type WhatIfSlotView } from './whatIfRun'
 
 /** Where the left side's working bundle came from: a new what-if, or a kept one reopened (by id). */
 export type LeftSource = { readonly kind: 'new' } | { readonly kind: 'kept'; readonly id: string }
@@ -241,11 +241,13 @@ export function useWhatIf({
     if (state.kind === 'empty') return not(copy.workbenchRailApplyEmpty)
     if (state.kind === 'withheld') return not(state.words)
     if (state.kind === 'waiting') return not(copy.workbenchRailApplyWaiting)
-    // The writers' own checks, on the draft Apply writes (insight 158): a refusal applies nothing.
-    const applied = applyBundle(now.draft, bundle, balancesYear)
+    // The writers' own checks, on the draft Apply writes (insight 158): a refusal applies nothing. On the date route a line
+    // plan's check (gap 6's KTD12) reads the run at the plan's own offset, as the reading's run does (`whatIfRunFor`).
+    const planOffset = planRunOffset(answer)
+    const applied = applyBundle(now.draft, bundle, balancesYear, planOffset)
     if (!applied.ok) return not(refusalWords(applied.refusal, now.draft.startCalendarYear))
     model.update((d) => {
-      const again = applyBundle(d, bundle, balancesYear)
+      const again = applyBundle(d, bundle, balancesYear, planOffset)
       return again.ok ? again.draft : d
     })
     recomputeAfterEdit(model)

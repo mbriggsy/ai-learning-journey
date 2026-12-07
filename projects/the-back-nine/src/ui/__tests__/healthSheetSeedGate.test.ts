@@ -18,7 +18,7 @@ import { describe, it, expect } from 'vitest'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { buildSpineParams, buildTableBase, pricedStateForRun, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { runEngine } from '@engine/engineProtocol'
-import { acaAnchor, composeHealthSheet, conversionCounterRequest, medicareAnchor, medicareEraYear, quotableYears } from '@ui/healthSheetChrome'
+import { acaAnchor, composeHealthSheet, conversionCounterRequest, marketplaceLineFillFor, medicareAnchor, medicareEraYear, quotableYears } from '@ui/healthSheetChrome'
 import { tableRequestsOn } from '@ui/workbench/tableRun'
 import { copy, slots } from '@ui/copy'
 import { epochDayFromIsoDate } from '@engine/validation/oracleToken'
@@ -445,3 +445,135 @@ describe('the conversion tile on the early-claim seed, through the real engine',
     })
   }, 180_000)
 })
+
+/** GAP 6'S U7 (KTD13, AE6): the conversion tile on a plan that fills to a line, through the real engine. On `healthline`
+ *  (`health` filling to the marketplace limit from 2026 for eight years) the tile prints no per-dollar figure (the marginal
+ *  reading's slope ignores the limit the plan sits under, insight 068), names the years the plan fills to the limit (the
+ *  committed rows' `lineFill`, KTD11's one helper), and prices one more dollar there as the year's whole discount: the
+ *  year's full premium less the middle future's net premium. THE ORACLE IS THE FORM (DND 012): at the limit the discount is
+ *  the benchmark plan less the household's required share, 16,800 − 9.96 % × 84,600 = 8,373.84 in 2026 (Form 8962's
+ *  lines 8a and 11; the benchmark 12 × $1,400, the share the 2026 table's top band at 400 % of the poverty line), and the
+ *  later years on the steady future's ledger, another engine surface (the full premium less its `premiums.acaNet`). A
+ *  plan that fills to a bracket top and crosses the limit keeps the block (the counter run strips its line entries in the
+ *  marketplace years by the one-key rule, KTD1). */
+describe('the conversion tile on a plan that fills to a line, through the real engine (gap 6, U7)', () => {
+  const ledgerRows = (d: ScenarioDraft, params: SimulationParams) => {
+    const base = buildTableBase(d, undefined)
+    if (base.kind !== 'run') throw new Error('the table is withheld')
+    const steady = tableRequestsOn(d, { ...base, params }, workingYearLeftOverShownState(d)).views.steady
+    if (steady.kind !== 'run') throw new Error('the steady view is refused')
+    const wire = runEngine(steady.request.params, steady.request.seed, steady.request.options)
+    if (wire.kind !== 'resolved' || wire.ledgerRows === undefined) throw new Error('no ledger rows')
+    return wire.ledgerRows
+  }
+  const num = (s: string) => Number(s.replace(/,/g, ''))
+
+  /** One run of a `healthline` variant: its readout, its steady rows and the tile it composes. */
+  const tileOf = (d: ScenarioDraft) => {
+    const params = buildSpineParams(d)!
+    const wire = runEngine(params, d.seed!, { bandFan: true, survivorConditioned: true, healthReadout: true })
+    if (wire.kind !== 'resolved' || wire.healthReadout === undefined) throw new Error('no readout')
+    const rows = ledgerRows(d, params)
+    const fill = marketplaceLineFillFor(d, { plan: d.rothConversion, rows, startCalendarYear: d.startCalendarYear })!
+    return { params, readout: wire.healthReadout, rows, fill, fact: factOf(composeHealthSheet(wire.healthReadout, d, FRESH, pricedStateForRun(d), 0, { kind: 'none' }, fill), 'conversion')! }
+  }
+
+  it('Covers AE6: `healthline` prints no per-dollar figure, names 2026 to 2031, and prices one more dollar as the year’s whole discount in the years it sits at the limit, never Alex’s 65th (2030)', () => {
+    const d = DEV_SEEDS.healthline
+    const params = buildSpineParams(d)!
+    const wire = runEngine(params, d.seed!, { bandFan: true, survivorConditioned: true, healthReadout: true })
+    if (wire.kind !== 'resolved' || wire.healthReadout === undefined) throw new Error('no readout')
+    const readout = wire.healthReadout
+    const rows = ledgerRows(d, params)
+    const committed = { plan: d.rothConversion, rows, startCalendarYear: d.startCalendarYear }
+    const fill = marketplaceLineFillFor(d, committed)!
+    expect(fill.years, 'the line years: 2026 to 2031, never 2032 or 2033 (Sam is on Medicare)').toEqual([2026, 2027, 2028, 2029, 2030, 2031])
+    expect(conversionCounterRequest(d, readout, d.seed!), 'the line arm reads no second run').toBeNull()
+    // The oracle: 2026 by the form, every year on the ledger.
+    const full = params.overlay!.enrolledPremium!
+    // The year's income lands within its last whole dollar under the limit, so the share is 9.96 % of an income in
+    // (84,599, 84,600]: the discount sits in [8,373.84, 8,373.94).
+    const first = full[0]! - rows[0]!.premiums.acaNet
+    expect(first, '2026 at the limit: 16,800 − 9.96 % × 84,600, at the least').toBeGreaterThanOrEqual(16_800 - 0.0996 * 84_600 - 1e-6)
+    expect(first, '…and less than a whole dollar of income under it').toBeLessThan(16_800 - 0.0996 * 84_599)
+    // The priced years: 2026 to 2029 and 2031. 2030 is Alex's 65th, which the engine prices whole on Medicare (his
+    // marketplace share dropped for the year), so its discount reads low (review round 1, P2): left out.
+    expect(fill.turning65Years).toEqual([2030, 2032])
+    const ledgerDiscounts = [0, 1, 2, 3, 5].map((t) => full[t]! - rows[t]!.premiums.acaNet)
+    const view = composeHealthSheet(readout, d, FRESH, pricedStateForRun(d), 0, { kind: 'none' }, fill)
+    const fact = factOf(view, 'conversion')!
+    expect(fact.figure, 'no per-dollar figure, and no figure at all').toBeUndefined()
+    expect(fact.lines.join(' ')).not.toMatch(/¢/)
+    const [low, high] = [LINE_MEASURED.low, LINE_MEASURED.high]
+    expect(Math.abs(num(low) - Math.min(...ledgerDiscounts)), 'the lowest year’s discount against the ledger, within the $100 grain').toBeLessThanOrEqual(100)
+    expect(Math.abs(num(high) - Math.max(...ledgerDiscounts)), 'the highest against the ledger, within the $100 grain').toBeLessThanOrEqual(100)
+    expect(fact).toEqual({
+      id: 'conversion',
+      eyebrow: copy.healthFactConversion,
+      lines: [
+        slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028, 2029, 2030, 2031]),
+        slots.healthConversionLineDiscount('2026 to 2029 and 2031', true, low, high),
+      ],
+    })
+    // While the rows are not in hand: the line and the price, no year and no figure (fail closed).
+    const blind = composeHealthSheet(readout, d, FRESH, pricedStateForRun(d), 0, { kind: 'none' }, marketplaceLineFillFor(d, null))
+    expect(factOf(blind, 'conversion')!.lines).toEqual([slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, null), copy.healthConversionLineDiscountAny])
+    // …and under rules with no limit, the plan's own run has the limit in no year: the empty-years words, never the price
+    // of a limit that does not exist (review round 1, P3).
+    const enhanced: ScenarioDraft = { ...d, enhancedSubsidies: true }
+    expect(marketplaceLineFillFor(enhanced, null)!.years).toEqual([])
+    const noLimit = composeHealthSheet(readout, enhanced, FRESH, pricedStateForRun(enhanced), 0, { kind: 'none' }, marketplaceLineFillFor(enhanced, null))
+    expect(factOf(noLimit, 'conversion')!.lines).toEqual([slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [])])
+  }, 180_000)
+
+  // Review round 1, P1: the engine records the line in every year that has it, also where the fill stops short because the
+  // pre-tax money is gone, far under the limit, where one more dollar costs cents, not the discount. A year is priced only
+  // where the middle future sits at that year's limit. With $90,000 in the IRA only 2026 fills to the limit (about $18,100
+  // of it); 2027 converts what is left and sits under the line.
+  it('a small IRA: only the years the middle future sits at the limit are priced (here 2026 alone, ~$8,400); with none, the line alone', () => {
+    const withIra = (value: number): ScenarioDraft => ({
+      ...DEV_SEEDS.healthline,
+      enteredAccounts: DEV_SEEDS.healthline.enteredAccounts.map((a) => (a.kind === 'traditional-ira' ? { ...a, valueToday: value } : a)),
+    })
+    const small = tileOf(withIra(90_000))
+    expect(small.fill.years, 'the line is recorded in every marketplace year').toEqual([2026, 2027, 2028, 2029, 2030, 2031])
+    expect(small.readout.byYear[1]!.acaMagiP50, '[test setup] 2027 sits under its limit').toBeLessThan((4 * 21_640) / 1.032 - 1)
+    expect(small.fact.lines).toEqual([
+      slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028, 2029, 2030, 2031]),
+      slots.healthConversionLineDiscount('2026', false, '8,400', '8,400'),
+    ])
+    // $40,000: no year reaches the limit (2026's middle income about $66,900): the line alone, no price.
+    const tiny = tileOf(withIra(40_000))
+    expect(tiny.readout.byYear[0]!.acaMagiP50, '[test setup] 2026 well under the limit').toBeLessThan(84_600 - 1)
+    expect(tiny.fact.lines).toEqual([slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028, 2029, 2030, 2031])])
+  }, 180_000)
+
+  it('a 12%-top plan whose conversions cross the marketplace limit keeps the block, priced over every marketplace year it converts', () => {
+    const d: ScenarioDraft = { ...DEV_SEEDS.health, rothConversion: { line: 'bracket-12', startYearOffset: 0, years: 4 } }
+    const params = buildSpineParams(d)!
+    const wire = runEngine(params, d.seed!, { bandFan: true, survivorConditioned: true, healthReadout: true })
+    if (wire.kind !== 'resolved' || wire.healthReadout === undefined) throw new Error('no readout')
+    const readout = wire.healthReadout
+    expect(marketplaceLineFillFor(d, null), 'not the limit arm').toBeUndefined()
+    const req = conversionCounterRequest(d, readout, d.seed!)
+    expect(req, 'the second run is owed').not.toBeNull()
+    expect(req!.params.overlay!.conversions, 'each marketplace year’s line entry stripped to $0 by the one-key rule').toEqual([0, 0, 0, 0])
+    const counterWire = runEngine(req!.params, req!.seed, req!.options)
+    if (counterWire.kind !== 'resolved' || counterWire.healthReadout === undefined) throw new Error('no counter readout')
+    for (let t = 0; t < 4; t++) {
+      const line = t === 0 ? 84_600 : (4 * 21_640) / (1 + 0.032)
+      expect(readout.byYear[t]!.conversionP50, `${2026 + t}: the fill converts`).toBeGreaterThan(0)
+      expect(readout.byYear[t]!.acaMagiP50, `${2026 + t}: past the limit with its fill`).toBeGreaterThan(line)
+    }
+    const view = composeHealthSheet(readout, d, FRESH, pricedStateForRun(d), 0, { kind: 'ready', readout: counterWire.healthReadout })
+    const fact = factOf(view, 'conversion')!
+    expect(fact.figure).toBe(slots.healthFigBlock(BRACKET_MEASURED.cost, BRACKET_MEASURED.converted))
+    expect(fact.lines[0]).toBe(
+      slots.shadowRateBlockYears(BRACKET_MEASURED.converted, 'from 2026 to 2029', BRACKET_MEASURED.cost, BRACKET_MEASURED.tax, BRACKET_MEASURED.discount, 2026, BRACKET_MEASURED.first),
+    )
+  }, 180_000)
+})
+
+/** The figures the two arms above read, as measured through the app's own calls (2026-12-06). */
+const LINE_MEASURED = { low: '700', high: '9,700' } as const
+const BRACKET_MEASURED = { cost: '87,300', converted: '314,700', tax: '44,200', discount: '43,100', first: '21,000' } as const

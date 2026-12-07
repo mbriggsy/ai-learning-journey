@@ -1335,6 +1335,9 @@ export const copy = {
   healthFactCoverage: 'Coverage before Medicare',
   healthFactDiscount: 'The income-based discount',
   healthFactConversion: 'Roth conversions in those years',
+  /** Gap 6's KTD13: the conversion tile on a plan that fills to the marketplace limit, while the plan's own rows (the years
+   *  it fills to the limit) are not in hand: the price of one more dollar, with no year and no figure. */
+  healthConversionLineDiscountAny: 'In each year it fills up to that limit, one more dollar of income would cost that year’s whole marketplace discount.',
   // RE-SCOPED 2026-09-14 on Briggsy's ruling ("eyebrow") after the Medicare-cards Caddie read: four cold
   // readers bound "Medicare premiums" to their whole Medicare bill while the hero is Part B + any income
   // surcharge and the drug/supplement plans (~$5,900 a year for two) live in line 5. The label now names
@@ -2860,6 +2863,13 @@ export const copy = {
   trayApplyRefreshFirst: 'Apply waits for Refresh: the changes in the action items aren’t worked out yet.',
   trayInvalidWhole: 'That didn’t read as a whole number, like 2031.',
   trayRothNeedsAmount: 'Roth conversions wait for a yearly amount.',
+  // Gap 6's U7: the tray's fill to a line. The picker row's name, its wait words, and, where either column fills to a
+  // Medicare surcharge line, what that line is when the money moves (U5's published-line aim, the words Details' Medicare
+  // note carries: `taxStratIrmaaLineNote`). Shipped flagged for Briggsy's read.
+  trayRothLineLabel: 'Up to which line',
+  trayRothNeedsLine: 'Roth conversions wait for a line to fill up to.',
+  trayRothMedicareLineNote:
+    'A Medicare surcharge line for a year’s income is set only after that year, once prices are known. So a fill to one stops at the line already published when that year’s money moves, about a year’s rise below the line the year is judged against, and the year stays under it unless prices fall. For years further out, even that published line is still a forecast here, so if prices barely rise, a filled year could land a little over its line.',
   trayRothNeedsStart: 'Roth conversions wait for a first year.',
   trayRothNeedsYears: 'Roth conversions wait for how many years.',
   // The inherited-IRA pace (the Act 5 plan's U17, KTD21). The pilot's drafts, shipped flagged for Briggsy's read. No
@@ -3217,6 +3227,8 @@ export const copy = {
   workbenchRailRothTitle: 'Roth conversions',
   workbenchRailRothNone: 'None',
   workbenchRailRothAmount: 'A set amount each year',
+  /** Gap 6's U7: the Roth row's third choice, a fill to a line the row's picker names. */
+  workbenchRailRothFill: 'Fill up to a line',
   // Gap 6's lines a Roth plan can fill to (`ConversionLine`, KTD2), each named once (`rothLinePlan.ts`'s exhaustive
   // `CONVERSION_LINE_NAME_KEY`). The full vocabulary, the two the tray does not offer included, so a saved line always
   // has its words. Shipped flagged for Briggsy's read (gap 6, U3).
@@ -6100,7 +6112,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2607` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2610` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -6428,6 +6440,11 @@ export const slots = {
   healthConversionWorkingYears: (span: string): string => `Working out what your plan’s conversions cost ${span}…`,
   /** {@link slots.healthConversionUnworked} where the plan converts in more than one marketplace year. */
   healthConversionUnworkedYears: (span: string): string => `What your plan’s conversions cost ${span} couldn’t be worked out here.`,
+  /** Gap 6's KTD13 (AE6): the conversion tile on a plan that fills to the marketplace limit prints no per-dollar figure. In
+   *  the years it fills to the limit (`years`, "2026 to 2031"), one more dollar of income costs the year's whole discount:
+   *  the middle future's, from its lowest year to its highest (one figure where they round alike). */
+  healthConversionLineDiscount: (years: string, many: boolean, low: string, high: string): string =>
+    `In ${many ? 'each of ' : ''}${years}, one more dollar of income would cost that year’s whole marketplace discount: about ~$${low}${low === high ? '' : ` to ~$${high}, depending on the year`}, in the middle future.`,
   // --- The ask-for-Medicare-extras figures (templates carry NO digit — the slot law; the
   //     dollar is the single-sourced constant, medicareExtrasTypicalMonthly(), pre-formatted). ---
   /** The intake fork's typical-arm label. */
@@ -6912,8 +6929,13 @@ export const slots = {
     if (years.length === 0) return `Up to ${line}, which no year of this plan has`
     return `Up to ${line}, ${lineYearsPhrase(years)}`
   },
-  /** The tray's Roth choice for the line plan it holds (gap 6's U3: the tray shows a line plan; U7 adds choosing one). */
-  workbenchRailRothLine: (line: string): string => upperFirst(`up to ${line}`),
+  /** A line as the tray's picker offers it (gap 6's U7): its name, opening a choice ("The top of the 22% tax bracket"). */
+  trayRothLineChoice: (line: string): string => upperFirst(line),
+  /** A Medicare surcharge line as the picker offers it (gap 6's U7, step 2: named by its effect): what each person on
+   *  Medicare pays a month on income above it, on the first bill a fill can reach, in today's dollars
+   *  (`rothLinePlan.conversionLineChoice`). */
+  trayRothMedicareLineChoice: (line: string, monthly: string, billYear: number): string =>
+    `${upperFirst(line)} (above it, about $${monthly} a month each on the ${billYear} bill, in today’s dollars)`,
   /** The Medicare extras the run prices with the tool's own figure (no figure of the household's own). */
   workbenchFactExtrasToolFigure: (monthly: string): string => `$${monthly} a month, the tool’s own figure, not one you gave`,
   /** The budget line's window help on the all-retired route, where year 0 is the plan's first year. */
@@ -7065,6 +7087,11 @@ export const slots = {
    *  that year's words say it does. */
   workbenchRailRefusedOneTimeInBalances: (name: string, year: number, balancesYear: number): string =>
     `The inheritance or gift “${name}” can’t move to ${year} here. ${oneTimeInBalances(year, balancesYear)} This what-if isn’t run.`,
+  /** Gap 6's KTD12: a Roth plan that fills to a line no year of its window has in the what-if's own run (the subsidy rules
+   *  with no marketplace limit, years with nobody on marketplace cover, years whose income no Medicare bill reads): it
+   *  would convert nothing, so it is not run. The Roth row's wait words. `line` is `conversionLineName`'s. */
+  workbenchRailRefusedRothLine: (line: string, firstYear: number, lastYear: number): string =>
+    `${firstYear === lastYear ? `${firstYear} doesn’t have` : `No year from ${firstYear} to ${lastYear} has`} ${line} in this what-if, so filling up to it would convert nothing. This what-if isn’t run; choose another line or other years.`,
   // The paired form.
   workbenchPairPay: (label: string): string => `Pay, ${label}`,
   workbenchPairPutIn: (source: string): string => `${source}, put in`,

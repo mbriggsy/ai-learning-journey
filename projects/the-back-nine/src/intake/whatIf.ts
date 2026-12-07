@@ -28,7 +28,9 @@
  *    reads a ticker first), so `householdStockWeight` over `resolveBlend` stays the one producer of the household mix.
  *    Each account's 1099 figures are set aside too (the yearly yield build's KTD4): they describe the holdings the lever
  *    replaced, so the what-if's run reads the estimate at the lever's mix (`taxableYield.ts`).
- *  - Roth plan, withdrawal order, the ACA regime: the shared writers below.
+ *  - Roth plan, withdrawal order, the ACA regime: the shared writers below. After every lever, a Roth plan that fills to a
+ *    line is refused by name where no year of its window has that line in the copy's own run (gap 6's KTD12): the subsidy
+ *    rules lever can take the marketplace limit away, a stop year can move the marketplace years.
  *  - claim age: refused when the person's claim is already in effect, or when the lever's age is already past (a claim
  *    cannot start in a year gone by); both in the run's own frame (claimed at t = 0 when the current age has reached
  *    the claim age, the engine's own test).
@@ -53,12 +55,15 @@ import type {
   KeptWhatIfV6,
   OneTimeInflow,
   OneTimeInflowKind,
+  ConversionLine,
   RothConversionPlan,
   WhatIfLeverKind,
   WhatIfLeverV6,
 } from '@shared/model'
 import { oneTimeFlagged, oneTimeFlagKind } from '@store/staleness'
-import { isDateRoute, isWorkingOwner, oneTimeYearRange } from './intakeMap'
+import { isRothLinePlan } from '@shared/model'
+import { buildControlPreviewParams, isDateRoute, isWorkingOwner, oneTimeYearRange } from './intakeMap'
+import { linePlanHasLineYear } from './conversionLines'
 import { asksSaleClosedBySave, inOneTimeYearRange } from './oneTimeInflow'
 import { inheritedOwnerOf, isInheritedAccount } from './inheritedIra'
 import { inheritedLastYear } from '@engine/inheritedRmd'
@@ -190,6 +195,10 @@ export type WhatIfRefusal =
   /** A gift moved into a year R15 flags against the balances' year (R8): in or before it, so its money may already be
    *  in them. Only a gift reaches it (a sale meets R9 and R14 first, which put its new year after the balances'). */
   | { readonly kind: 'one-time-year-in-balances'; readonly itemId: string; readonly name: string; readonly year: number; readonly balancesYear: number }
+  /** A Roth plan that fills to a line no year of its window has in the copy's own run (gap 6's KTD12): the engine would
+   *  convert $0 in every year, so the what-if is refused by name rather than run as a plan that does nothing. `firstYear`
+   *  and `lastYear` are the window's calendar years. */
+  | { readonly kind: 'roth-line-absent'; readonly line: ConversionLine; readonly firstYear: number; readonly lastYear: number }
 
 /** An applied bundle: the copy, and the stop-year lever's offset (absent with no stop lever: the run uses the plan's
  *  own base offset). */
@@ -482,7 +491,14 @@ const CEILING_RULES: ReadonlySet<string> = new Set(['contribution-over-ceiling',
  * fails typecheck rather than run a lever unguarded (the one-time what-if plan's KTD4). The one-time arm reads it: R15's
  * rule and R17's question, on the clock the drawers and the re-entry gate read.
  */
-export function applyBundle(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number): AppliedBundle {
+export function applyBundle(
+  draft: ScenarioDraft,
+  bundle: readonly WhatIfLeverV6[],
+  balancesYear: number,
+  /** The date route's crowned lifestyle offset, the run a what-if without a stop lever compiles at (KTD12's check reads
+   *  that run's params). Ignored on the spine; absent on the date route with no stop lever, the check is skipped. */
+  crownedOffsetYears?: number,
+): AppliedBundle {
   const targets = new Set<string>()
   for (const lever of bundle) {
     const target = (TARGET[lever.kind] as (l: WhatIfLeverV6) => string)(lever)
@@ -498,6 +514,23 @@ export function applyBundle(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6
   if (w.lines !== undefined) {
     if (w.lines.length === 0) return { ok: false, refusal: { kind: 'budget-dropped' } }
     w.draft = withBudgetItems(w.draft, w.lines)
+  }
+  // Gap 6's KTD12: after every lever, on the copy's OWN built params (insight 081), a line plan must have its line in some
+  // year of its window. The run is the one the what-if compiles: the stop lever's offset, else the plan's crowned one on
+  // the date route (none there: no run to read, so no refusal; the tray's row reads its own crowned run).
+  // A plan whose OWN line its own run already lacks is the plan's state, not this bundle's (the Roth row says so, and the
+  // engine converts $0): a bundle is refused only where it chose the line plan (a Roth lever) or took the line away.
+  const roth = w.draft.rothConversion
+  if (bundle.length > 0 && roth !== undefined && isRothLinePlan(roth)) {
+    const offset = w.stopOffsetYears ?? crownedOffsetYears
+    const runOf = (d: ScenarioDraft, at: number | undefined) => (isDateRoute(d) && at === undefined ? null : buildControlPreviewParams(d, at))
+    // No params (no crowned run on the date route, or a copy that builds none): nothing to read, so no refusal.
+    const params = runOf(w.draft, offset)
+    const chosen = bundle.some((l) => l.kind === 'roth')
+    if (params !== null && !linePlanHasLineYear(params, roth) && (chosen || linePlanHasLineYear(runOf(draft, crownedOffsetYears), roth))) {
+      const firstYear = w.draft.startCalendarYear + roth.startYearOffset
+      return { ok: false, refusal: { kind: 'roth-line-absent', line: roth.line, firstYear, lastYear: firstYear + roth.years - 1 } }
+    }
   }
   if (w.depositIndices.length > 0) {
     const touched = new Set(w.depositIndices.flatMap((i) => [accountField(i, 'annualContribution'), accountField(i, 'employerMatchAnnual')]))

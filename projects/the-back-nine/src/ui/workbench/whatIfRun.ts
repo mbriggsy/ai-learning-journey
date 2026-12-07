@@ -271,10 +271,21 @@ export function whatIfReading(
   return { kind: 'offset', reading: offsetReading({ offsetYears, survivalFraction }, DATE_SEARCH_PATHS.final), track }
 }
 
+/** The offset the plan's own run is built at on the date route (`buildTableBase`'s: the band's, or the window top), the run
+ *  a what-if without a stop lever compiles at (`copyRunFor`'s `planOffsetYears`). Gap 6's U7: the tray's line offers,
+ *  its wait words and Apply's line check read it too, so the row, the reading and Apply judge one run. `undefined` on the
+ *  spine and wherever the table base is withheld. */
+export function planRunOffset(answer: ModelAnswer): number | undefined {
+  if (answer.kind !== 'date') return undefined
+  const base = buildTableBase(answer.draft, answer.outcome)
+  return base.kind === 'run' ? base.stopOffsetYears : undefined
+}
+
 /** The request builder for one what-if slot: its bundle applied to the copy (`applyBundle`, on the balances' year),
  *  through the one core, keyed by {@link whatIfBundleKey}. */
 export function whatIfRunFor(answer: ModelAnswer, liveSeed: number | undefined, bundle: readonly WhatIfLeverV6[], balancesYear: number): WhatIfRun {
-  return copyRunFor(answer, liveSeed, whatIfBundleKey(bundle, balancesYear, answer), (draft) => applyBundle(draft, bundle, balancesYear), triesSubsidyRules(bundle))
+  // The plan's own offset on the date route: a line plan's check (gap 6's KTD12) reads the run the copy compiles at.
+  return copyRunFor(answer, liveSeed, whatIfBundleKey(bundle, balancesYear, answer), (draft, planOffsetYears) => applyBundle(draft, bundle, balancesYear, planOffsetYears), triesSubsidyRules(bundle))
 }
 
 /**
@@ -287,7 +298,9 @@ export function copyRunFor<R extends { readonly kind: string }>(
   answer: ModelAnswer,
   liveSeed: number | undefined,
   bundleKey: string,
-  makeCopy: (draft: ScenarioDraft) => DraftCopy<R>,
+  /** `planOffsetYears`: the offset the plan's own table base was built at (the date route's band, or the window top), the
+   *  run a copy without a stop lever compiles at. */
+  makeCopy: (draft: ScenarioDraft, planOffsetYears: number | undefined) => DraftCopy<R>,
   health: boolean,
 ): CopyRun<R> {
   type Run = CopyRun<R>
@@ -305,7 +318,7 @@ export function copyRunFor<R extends { readonly kind: string }>(
     return { kind: 'withheld', key: `${aKey}|withheld:${planBase.reason}|${bundleKey}`, bundleKey, reason: planBase.reason }
   }
   if (liveSeed === undefined) return refused({ kind: 'no-seed' })
-  const applied = makeCopy(answer.draft)
+  const applied = makeCopy(answer.draft, planBase.stopOffsetYears)
   if (!applied.ok) return refused(applied.refusal)
   const base = buildTableBase(applied.draft, outcome, {
     ...(applied.stopOffsetYears !== undefined ? { offsetYears: applied.stopOffsetYears } : {}),

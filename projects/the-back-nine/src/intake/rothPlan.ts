@@ -22,3 +22,9 @@ const yearsSet = (p: PlanDraft): boolean => p.years !== undefined && Number.isIn
  *  for the unit battery. */
 export const rothPlanMissingField = (p: PlanDraft): 'amount' | 'start' | 'years' | null =>
   !amountSet(p) ? 'amount' : !startSet(p) ? 'start' : !yearsSet(p) ? 'years' : null
+
+/** The window's two arms alone (start, then years), for a plan with no amount: gap 6's line plan (the tray's "Fill up to
+ *  a line", U7), whose own field is its line. The same two predicates {@link rothPlanMissingField} reads, so the two
+ *  kinds can never word a blank window differently. */
+export const rothPlanWindowMissingField = (p: Omit<PlanDraft, 'amount'>): 'start' | 'years' | null =>
+  !startSet(p) ? 'start' : !yearsSet(p) ? 'years' : null

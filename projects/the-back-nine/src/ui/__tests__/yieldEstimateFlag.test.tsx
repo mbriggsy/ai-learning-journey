@@ -235,7 +235,8 @@ describe('where the line is drawn (KTD11): never on Tax Strategies’ Winner car
       .sort()
 
   it('the flags are built only where the readouts’ runs are hosted, and drawn only by Health Care’s facts and Tax → Details', () => {
-    expect(using(/yieldEstimateFlags\(/)).toEqual(['shell/Shell.tsx', 'yieldEstimateFlag.ts'])
+    // Gap 6's U7: the tray's Roth row draws the estimated accounts' lines (no link) wherever either column fills to a line.
+    expect(using(/yieldEstimateFlags\(/)).toEqual(['screens/retirement/trayView.ts', 'shell/Shell.tsx', 'yieldEstimateFlag.ts'])
     expect(using(/<YieldEstimateLines\b/)).toEqual(['screens/retirement/HealthCare.tsx', 'screens/tax/Details.tsx'])
     // The Winner card's files never reach the flag.
     for (const f of ['screens/tax/TaxStrategies.tsx', 'screens/tax/Strategies.tsx', 'screens/tax/strategiesView.ts', 'recommendationView.ts']) {

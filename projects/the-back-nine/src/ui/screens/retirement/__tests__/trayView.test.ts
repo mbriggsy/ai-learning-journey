@@ -9,7 +9,23 @@ import { planClockAnchor } from '../../../bandAnnotations'
 import { leverTarget, railOffers, stopWords, withLever } from '../../../workbench/railChrome'
 import { nominalDeflator } from '@intake/priceFrame'
 import { composeRothOmissionsNote } from '../../../stateTaxDisclosure'
-import { acaPricedForRun, draftPretaxTotal, healthcarePriced, medicareOnlyPriced, pricedStateForRun } from '@intake/intakeMap'
+import {
+  acaPricedForRun,
+  buildSpineParams,
+  buildTableBase,
+  draftPretaxTotal,
+  healthcarePriced,
+  medicareOnlyPriced,
+  pricedStateForRun,
+  workingYearLeftOverShownState,
+} from '@intake/intakeMap'
+import { lineYearsInRun } from '@intake/conversionLines'
+import { irmaa, medicareCostTrend, partB2026 } from '@engine/constants/health'
+import { runEngine } from '@engine/engineProtocol'
+import { tableRequestsOn } from '../../../workbench/tableRun'
+import { conversionLineChoice } from '../../../rothLinePlan'
+import { planRunOffset } from '../../../workbench/whatIfRun'
+import { yieldEstimateFlags } from '../../../yieldEstimateFlag'
 import {
   acaCommit,
   claimCommit,
@@ -306,8 +322,8 @@ describe('the other levers’ commits', () => {
   })
 })
 
-// Gap 6's U3: the tray offers only "None" and "A set amount" (U7 adds choosing a line), but it SHOWS a line plan it holds:
-// its compared value names the line and the years the committed rows fill to it, and the row opens on that plan.
+// Gap 6's U3: the tray SHOWS a line plan it holds: its compared value names the line and the years the committed rows fill
+// to it, and the row opens on that plan (U7 adds choosing one, below).
 describe('the Roth row holding a line plan (gap 6, U3)', () => {
   const LIMIT: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 6 }
   const start = retired.startCalendarYear
@@ -322,15 +338,15 @@ describe('the Roth row holding a line plan (gap 6, U3)', () => {
     expect(row(trayView(input(draft)), 'roth')!.compared).toBe(slots.workbenchFactRothLine(copy.conversionLineMarketplaceLimit, null))
   })
 
-  it('the row opens on the line plan: its mode, its window, and no amount', () => {
+  it('the row opens on the line plan: its mode, its line and window, and no amount', () => {
     expect(rothModeFor(LIMIT)).toBe('line')
     expect(rothModeFor({ annualAmountReal: 1, startYearOffset: 0, years: 1 })).toBe('amount')
     expect(rothModeFor(undefined)).toBe('none')
-    expect(rothFieldsFor(undefined, LIMIT, start, start)).toEqual({ startYear: start, years: 6 })
+    expect(rothFieldsFor(undefined, LIMIT, start, start)).toEqual({ line: 'marketplace-limit', startYear: start, years: 6 })
   })
 
   it('keeping the line plan is no lever; a set amount replaces it; none takes it out', () => {
-    expect(rothCommit(LIMIT, 'line', {}, start, ANCHOR, start, LIMIT)).toEqual({ kind: 'lever', lever: null })
+    expect(rothCommit(LIMIT, 'line', rothFieldsFor(undefined, LIMIT, start, start), start, ANCHOR, start)).toEqual({ kind: 'lever', lever: null })
     // A set amount typed over the line plan is a change (a line and an amount are never the same plan).
     expect(rothCommit(LIMIT, 'amount', { amount: 20_000, startYear: start, years: 6 }, start, ANCHOR, start)).toEqual({
       kind: 'lever',
@@ -338,10 +354,222 @@ describe('the Roth row holding a line plan (gap 6, U3)', () => {
     })
     expect(rothCommit(LIMIT, 'none', {}, start, ANCHOR, start)).toEqual({ kind: 'lever', lever: { kind: 'roth', conversion: { kind: 'none' } } })
     // A held line plan over an amount plan is that line plan as the lever.
-    expect(rothCommit({ annualAmountReal: 20_000, startYearOffset: 0, years: 6 }, 'line', {}, start, ANCHOR, start, LIMIT)).toEqual({
+    expect(rothCommit({ annualAmountReal: 20_000, startYearOffset: 0, years: 6 }, 'line', { line: 'marketplace-limit', startYear: start, years: 6 }, start, ANCHOR, start)).toEqual({
       kind: 'lever',
       lever: { kind: 'roth', conversion: { kind: 'plan', plan: LIMIT } },
     })
+  })
+})
+
+// Gap 6's U7 (`docs/plans/features/fill-to-a-line-build-spec.md`, KTD11 and KTD12): the Roth row's third choice, a fill to a
+// line the row's picker names. The offers and the wait words read the run's own built params (`lineYearsInRun`), the echo
+// the committed rows (`lineFillYears`); `healthline` is `health` filling to the marketplace limit from 2026 for eight years.
+describe('the Roth row’s fill to a line (gap 6, U7)', () => {
+  const healthline = DEV_SEEDS.healthline
+  const start = healthline.startCalendarYear
+  const ALL_OFFERED = ['bracket-10', 'bracket-12', 'bracket-22', 'bracket-24', 'bracket-32', 'medicare-1', 'medicare-2', 'medicare-3', 'medicare-4', 'marketplace-limit']
+  const rothRow = (v: ReturnType<typeof trayView>) => row(v, 'roth')!
+  const linesOf = (v: ReturnType<typeof trayView>) => {
+    const c = rothRow(v).control
+    if (c.kind !== 'roth') throw new Error('not the Roth row')
+    return c.choices.map((x) => x.value)
+  }
+  const labelOf = (v: ReturnType<typeof trayView>, line: string) => {
+    const c = rothRow(v).control
+    if (c.kind !== 'roth') throw new Error('not the Roth row')
+    return c.choices.find((x) => x.value === line)?.label
+  }
+  const limitName = copy.conversionLineMarketplaceLimit
+
+  it('[test setup] the seed fills to the marketplace limit from 2026 for eight years, past Sam’s 65th (2032)', () => {
+    expect(healthline.rothConversion).toEqual({ line: 'marketplace-limit', startYearOffset: 0, years: 8 })
+    expect(healthline.people[1]!.currentAge! + (2032 - start)).toBe(65)
+  })
+
+  it('the picker offers the marketplace limit only where the committed run prices a marketplace year under rules with a limit, and Medicare lines only where some year is billed', () => {
+    const health = DEV_SEEDS.health
+    expect(linesOf(trayView(input(health))), 'a marketplace couple: every offered line').toEqual(ALL_OFFERED)
+    // The enhanced rules carry no limit in any year: the limit is not offered (an amount plan holds no line of its own).
+    expect(linesOf(trayView(input({ ...health, enhancedSubsidies: true }))), 'no limit under the enhanced rules').toEqual(ALL_OFFERED.filter((l) => l !== 'marketplace-limit'))
+    // Everyone on Medicare: no marketplace year, every year's income billed.
+    expect(linesOf(trayView(input(retired))), 'no marketplace year').toEqual(ALL_OFFERED.filter((l) => l !== 'marketplace-limit'))
+    // The years, on the run's built params: the limit in 2026 to 2031 (Sam is 65 in 2032); a Medicare line from 2028's
+    // income (Alex's first bill, 2030, reads the income of two years before), to the bill that still falls in the horizon.
+    const params = buildSpineParams(health)!
+    expect(lineYearsInRun(params, 'marketplace-limit')).toEqual([0, 1, 2, 3, 4, 5])
+    const billed = lineYearsInRun(params, 'medicare-1')
+    expect(billed[0]).toBe(2)
+    expect(billed[billed.length - 1]).toBe(params.maxHorizonYears - 1 - irmaa.value.magiLookbackYears)
+    expect(lineYearsInRun(params, 'bracket-22')).toHaveLength(params.maxHorizonYears)
+    // Healthcare off: no Medicare line and no limit in any year; a bracket top still in every year.
+    const off = { ...params, overlay: { ...params.overlay!, healthcareEnabled: false } }
+    expect(lineYearsInRun(off, 'medicare-1')).toEqual([])
+    expect(lineYearsInRun(off, 'marketplace-limit')).toEqual([])
+    expect(lineYearsInRun(off, 'bracket-12')).toHaveLength(params.maxHorizonYears)
+    expect(lineYearsInRun(null, 'bracket-12'), 'no run, no line').toEqual([])
+  })
+
+  // Review round 1, P2: priced at 2026's schedule the first line read "about $96 a month each in 2026", while no
+  // conversion from 2026 on is billed before 2028 and the engine bills `health`'s first reachable bill (2030) higher.
+  // THE ORACLE IS THE TRUSTEES' ROWS (DND 012, the step card's own derivation, `healthSheetSeedGate.test.ts`'s
+  // `tier1CrossingAt`): Part B = the 2026 tier-1 surcharge × V.E2(bill) ÷ the 2026 standard premium, Part D = V.E4(bill)
+  // [tier 1], both deflated to 2026 dollars by the near-term CPI.
+  it('the picker’s words name each line by its effect: a Medicare line with its monthly surcharge each on the first bill a fill can reach, in today’s dollars', () => {
+    const t = medicareCostTrend.value
+    const bill = 2030 // `health`: Alex's first bill, which reads 2028's income
+    const partB = (irmaa.value.tiers[0]!.partBSurchargeMonthly * t.premiums.find((r) => r.calendarYear === bill)!.nominalMonthly) / partB2026.value.standardPremiumMonthly
+    const partD = t.partDIrmaa.find((r) => r.calendarYear === bill)!.addOnsMonthly[0]!
+    const monthly = Math.round((partB + partD) / Math.pow(1 + t.cpiNearTermAvg, bill - t.anchorYear))
+    const v = trayView(input(DEV_SEEDS.health))
+    expect(labelOf(v, 'medicare-1')).toBe(slots.trayRothMedicareLineChoice(copy.conversionLineMedicare1, monthly.toLocaleString('en-US'), bill))
+    const tier = irmaa.value.tiers[0]!
+    expect(monthly, 'not the 2026 schedule’s figure').toBeGreaterThan(Math.round(tier.partBSurchargeMonthly + tier.partDSurchargeMonthly))
+    expect(labelOf(v, 'bracket-22')).toBe(slots.trayRothLineChoice(copy.conversionLineBracket22))
+    expect(labelOf(v, 'marketplace-limit')).toBe(slots.trayRothLineChoice(limitName))
+    for (const l of ALL_OFFERED) expect(labelOf(v, l)).not.toMatch(/cliff/i)
+    // With no year a fill can reach (a row's own line its run lacks), the name alone: no figure priced in the wrong year.
+    expect(conversionLineChoice('medicare-1')).toBe(slots.trayRothLineChoice(copy.conversionLineMedicare1))
+  })
+
+  // Review round 1, P3: on a plan opened a year after it was built, the line years count from the plan clock's first open
+  // year: a couple both 64 when the plan was built in 2026 has the limit in 2026 only, which no plan can start in in 2027.
+  it('an aged plan is offered no line whose only years have passed', () => {
+    const aged: ScenarioDraft = {
+      ...DEV_SEEDS.health,
+      people: [
+        { ...DEV_SEEDS.health.people[0]!, birthYear: 1962, currentAge: 64 },
+        { ...DEV_SEEDS.health.people[1]!, birthYear: 1962, currentAge: 64 },
+      ],
+      // Both 64: the intake asks the income two years back (the Medicare look-back's seed).
+      health: { ...DEV_SEEDS.health.health, irmaaMagiSeed: [80_000, 80_000] },
+    }
+    expect(lineYearsInRun(buildSpineParams(aged), 'marketplace-limit'), '[test setup] the limit in 2026 alone').toEqual([0])
+    const fresh = trayView(input(aged))
+    expect(linesOf(fresh), 'opened in its own year: offered').toContain('marketplace-limit')
+    const aYearOn = trayView(input(aged, { anchor: planClockAnchor(2026, 2027) }))
+    expect(linesOf(aYearOn), 'a year on: never offered').not.toContain('marketplace-limit')
+    expect(linesOf(aYearOn)).toContain('medicare-1')
+  })
+
+  // Review round 1 (the plan-fidelity reader's C): no billed Medicare year from the plan's first open year on, through the
+  // tray's own offers. Every product household's run bills Medicare from 65 to its horizon, so the case is reached by the
+  // plan clock: `retired` opened late enough that its last billed income year (two before the horizon's end) has passed,
+  // while a bracket top (every year) is still offered.
+  it('a plan with no billed Medicare year left is offered no Medicare line through the tray (a bracket top still)', () => {
+    const horizon = buildSpineParams(retired)!.maxHorizonYears
+    const late = planClockAnchor(retired.startCalendarYear, retired.startCalendarYear + horizon - 2)
+    const lines = linesOf(trayView(input(retired, { anchor: late })))
+    expect(lines.filter((l) => l.startsWith('medicare-')), 'no Medicare line').toEqual([])
+    expect(lines).toContain('bracket-12')
+    // A year earlier, the last billed income year is still open: the Medicare lines are offered.
+    expect(linesOf(trayView(input(retired, { anchor: planClockAnchor(retired.startCalendarYear, retired.startCalendarYear + horizon - 3) })))).toContain('medicare-1')
+  })
+
+  // Review round 1, P2 (the date route): a floor-crowned band has no lifestyle offset, so the tray read no run and offered
+  // nothing while the what-if's own run and Apply judged the band's offset. The tray reads that offset (`planRunOffset`).
+  it('on the date route the tray offers the lines of the run the what-if and Apply read (`datemixed`, floor-crowned at 7)', () => {
+    const datemixed = DEV_SEEDS.datemixed
+    const outcome = { kind: 'dates', band: { offsetYears: 7, track: 'floor' }, lifestyle: { kind: 'no-date' }, floor: { offsetYears: 7 } } as never
+    const answer = { kind: 'date', tier: 'final', draft: datemixed, outcome } as never
+    const offset = planRunOffset(answer)
+    expect(offset, 'the band’s offset, as `buildTableBase` builds it').toBe(7)
+    expect(linesOf(trayView(input(datemixed))), 'no offset: no run to read').toEqual([])
+    const v = trayView(input(datemixed, { runOffset: offset! }))
+    expect(linesOf(v)).toEqual(expect.arrayContaining(['bracket-12', 'medicare-1']))
+    // The row and Apply agree: the same offset in `applyBundle` runs a line the row offers.
+    const pick: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { line: linesOf(v)[0]!, startYearOffset: 7, years: 3 } } }
+    expect(applyBundle(datemixed, [pick], BALANCES_YEAR, offset).ok).toBe(true)
+  })
+
+  it('a plan whose own line the run no longer has keeps that line in the picker with the row’s wait words', () => {
+    const enhanced: ScenarioDraft = { ...healthline, enhancedSubsidies: true }
+    const v = trayView(input(enhanced))
+    expect(linesOf(v), 'the plan’s own line kept').toContain('marketplace-limit')
+    expect(rothRow(v).notes[0]).toBe(slots.rothPlanEchoLine(limitName, []))
+    // Where the run has it, no such words.
+    expect(rothRow(trayView(input(healthline))).notes).not.toContain(slots.rothPlanEchoLine(limitName, []))
+  })
+
+  it('a window moved off every year the picked line applies keeps the pick and shows the wait words on the row, never twice', () => {
+    const moved: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { line: 'marketplace-limit', startYearOffset: 6, years: 2 } } }
+    const v = trayView(input(DEV_SEEDS.health, { pending: [moved] }))
+    expect(linesOf(v)).toContain('marketplace-limit')
+    expect(rothRow(v).refusal, 'the row’s announced refusal').toBe(slots.workbenchRailRefusedRothLine(limitName, 2032, 2033))
+    expect(rothRow(v).notes).not.toContain(slots.workbenchRailRefusedRothLine(limitName, 2032, 2033))
+    expect(v.refusal, 'said on the row, not again under the tray').toBeUndefined()
+    // One year of the window has it: no words, and the bundle runs.
+    const reaching: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { line: 'marketplace-limit', startYearOffset: 5, years: 3 } } }
+    expect(rothRow(trayView(input(DEV_SEEDS.health, { pending: [reaching] }))).refusal).toBeUndefined()
+    expect(applyBundle(DEV_SEEDS.health, [reaching], BALANCES_YEAR).ok).toBe(true)
+  })
+
+  it('a bundle that turns on the enhanced subsidy rules beside a marketplace-limit plan is refused with the row’s wait words', () => {
+    const v = trayView(input(healthline, { pending: [{ kind: 'aca-subsidy', enhanced: true }] }))
+    expect(rothRow(v).refusal).toBe(slots.workbenchRailRefusedRothLine(limitName, 2026, 2033))
+    expect(v.refusal).toBeUndefined()
+    // The Roth row hidden by the Edit drawer: the words move under the tray, never lost.
+    const hidden = trayView(input(healthline, { pending: [{ kind: 'aca-subsidy', enhanced: true }], hidden: new Set(['roth']) }))
+    expect(row(hidden, 'roth')).toBeUndefined()
+    expect(hidden.refusal).toBe(slots.workbenchRailRefusedRothLine(limitName, 2026, 2033))
+    // The same rules beside a fill to a bracket top run: the top is in every year.
+    const bracket: ScenarioDraft = { ...healthline, rothConversion: { line: 'bracket-12', startYearOffset: 0, years: 8 } }
+    expect(applyBundle(bracket, [{ kind: 'aca-subsidy', enhanced: true }], BALANCES_YEAR).ok).toBe(true)
+  })
+
+  it('Covers AE2: the echo names 2026 to 2028 for a six-year marketplace-limit plan whose younger spouse turns 65 in 2029 (the engine’s own rows)', () => {
+    const plan: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 6 }
+    const ae2: ScenarioDraft = {
+      ...DEV_SEEDS.health,
+      people: [
+        { ...DEV_SEEDS.health.people[0]!, birthYear: 1963, currentAge: 63 },
+        { ...DEV_SEEDS.health.people[1]!, birthYear: 1964, currentAge: 62 },
+      ],
+      rothConversion: plan,
+    }
+    const base = buildTableBase(ae2, undefined)
+    if (base.kind !== 'run') throw new Error('the table is withheld')
+    const steady = tableRequestsOn(ae2, base, workingYearLeftOverShownState(ae2)).views.steady
+    if (steady.kind !== 'run') throw new Error('the steady view is refused')
+    const wire = runEngine(steady.request.params, steady.request.seed, steady.request.options)
+    if (wire.kind !== 'resolved' || wire.ledgerRows === undefined) throw new Error('no rows')
+    const committedRows = { plan, rows: wire.ledgerRows, startCalendarYear: start }
+    const v = trayView(input(ae2, { committedRows }))
+    expect(rothRow(v).compared).toBe(slots.workbenchFactRothLine(limitName, [2026, 2027, 2028]))
+  }, 60_000)
+
+  it('switching amount → line → amount keeps the window and replaces the kind; a line waits for its pick; Back’s fields are the plan’s own kind', () => {
+    const fields = { amount: 20_000, line: 'bracket-22' as const, startYear: start + 1, years: 4 }
+    expect(rothCommit(undefined, 'line', fields, start, ANCHOR, start)).toEqual({
+      kind: 'lever',
+      lever: { kind: 'roth', conversion: { kind: 'plan', plan: { line: 'bracket-22', startYearOffset: 1, years: 4 } } },
+    })
+    expect(rothCommit(undefined, 'amount', fields, start, ANCHOR, start)).toEqual({
+      kind: 'lever',
+      lever: { kind: 'roth', conversion: { kind: 'plan', plan: { annualAmountReal: 20_000, startYearOffset: 1, years: 4 } } },
+    })
+    const { line: _line, ...noLine } = fields
+    expect(rothCommit(undefined, 'line', noLine, start, ANCHOR, start)).toEqual({ kind: 'wait', words: copy.trayRothNeedsLine })
+    expect(rothCommit(undefined, 'line', { line: 'bracket-22', startYear: start }, start, ANCHOR, start)).toEqual({ kind: 'wait', words: copy.trayRothNeedsYears })
+    // Back to the plan: the plan's own kind and fields (an amount plan opens with no line, a line plan with no amount).
+    const amountPlan = { annualAmountReal: 20_000, startYearOffset: 0, years: 4 }
+    expect([rothModeFor(amountPlan), rothFieldsFor(undefined, amountPlan, start, start)]).toEqual(['amount', { amount: 20_000, startYear: start, years: 4 }])
+    expect([rothModeFor(healthline.rothConversion), rothFieldsFor(undefined, healthline.rothConversion, start, start)]).toEqual([
+      'line',
+      { line: 'marketplace-limit', startYear: start, years: 8 },
+    ])
+  })
+
+  it('a line plan in either column carries the yield’s source line; a Medicare line its published-line words; an amount plan neither', () => {
+    const estimate = yieldEstimateFlags(healthline, true).filter((f) => f.source === 'estimate').map((f) => f.line)
+    expect(estimate.length, '[test setup] the seed’s brokerage account runs on the estimate').toBeGreaterThan(0)
+    const lineNotes = rothRow(trayView(input(healthline))).notes
+    for (const l of estimate) expect(lineNotes).toContain(l)
+    expect(lineNotes).not.toContain(copy.trayRothMedicareLineNote)
+    const medicare: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { line: 'medicare-1', startYearOffset: 0, years: 8 } } }
+    expect(rothRow(trayView(input(DEV_SEEDS.health, { pending: [medicare] }))).notes).toContain(copy.trayRothMedicareLineNote)
+    const amountNotes = rothRow(trayView(input(DEV_SEEDS.health))).notes
+    expect(amountNotes).not.toContain(copy.trayRothMedicareLineNote)
+    for (const l of estimate) expect(amountNotes).not.toContain(l)
   })
 })
 

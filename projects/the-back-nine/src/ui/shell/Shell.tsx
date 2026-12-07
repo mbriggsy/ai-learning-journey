@@ -100,7 +100,7 @@ import { pinnedLines, reserveForms } from '../workbench/pinnedLines'
 import { answerKey, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
-import { planReadingFor, whatIfRunFor, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
+import { planReadingFor, planRunOffset, whatIfRunFor, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords } from '../workbench/railChrome'
 import type { CommittedPlanRows } from '../rothLinePlan'
 import { composeVerdictStateNote } from '../stateTaxDisclosure'
@@ -910,6 +910,9 @@ export default function Shell({
     committedAnswer?.kind === 'date' && committedAnswer.outcome.kind === 'dates' && 'offsetYears' in committedAnswer.outcome.lifestyle
       ? committedAnswer.outcome.lifestyle.offsetYears
       : undefined
+  // The offset the what-if's own run and Apply read on the date route (gap 6's U7): the tray's line offers and its wait
+  // words read the same run, so the row and Apply agree (a floor-crowned band has no lifestyle offset above).
+  const runOffset = useMemo(() => (committedAnswer !== null ? planRunOffset(committedAnswer) : undefined), [committedAnswer])
   const trayId = 'b9-action-items'
   const tray =
     offers !== null && committedAnswer !== null ? (
@@ -924,6 +927,7 @@ export default function Shell({
         editedLabel={prob?.kind === 'reading' ? prob.halves.alternative.title : copy.probabilityPickNew}
         anchor={anchor}
         {...(crownedOffset !== undefined ? { crownedOffset } : {})}
+        {...(runOffset !== undefined ? { runOffset } : {})}
         committedRows={committedRows}
         wallCalendarYear={wallCalendarYear}
         readOnly={readOnly}

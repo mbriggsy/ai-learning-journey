@@ -47,7 +47,7 @@ import { healthcarePriced, medicareExtrasDisclosureView, pricedStateForRun } fro
 import type { WhatIfLeverKind } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { offsetFromAge, type TimeAxis } from '../../displaySettings'
-import { composeHealthSheet, composeMedicareExtrasLines, composeMedicareExtrasTypicalNote, quotableYears, withYieldEstimate, type ConversionCounter, type HealthFact } from '../../healthSheetChrome'
+import { composeHealthSheet, composeMedicareExtrasLines, composeMedicareExtrasTypicalNote, marketplaceLineFillFor, quotableYears, withYieldEstimate, type ConversionCounter, type HealthFact } from '../../healthSheetChrome'
 import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
 import { composeControlHealthOmissionsNote, composeVerdictMedicareResidual } from '../../stateTaxDisclosure'
 import { deltaDollarBlock, formatDeltaDollar, mmAxisFormatterFor } from '../../money'
@@ -347,8 +347,20 @@ function extrasBlock(draft: ScenarioDraft): string[] {
 export function healthCareView(input: HealthCareInput): HealthCareView {
   const { answer } = input
   const draft = answer.draft
+  // A plan that fills to the marketplace limit (gap 6's KTD13): the years from the plan's own steady rows (KTD11's one
+  // helper), only while they are this answer's (rows still updating belong to the answer before it).
+  const steady = input.steady
+  const committed = steady.kind === 'ready' && !steady.updating ? { plan: draft.rothConversion, rows: steady.rows, startCalendarYear: steady.meta.startCalendarYear } : null
   const status = withYieldEstimate(
-    composeHealthSheet(answer.kind === 'headline' ? answer.readout : undefined, draft, input.todayEpochDay, pricedStateForRun(draft), input.sincePlanBuilt, input.conversionCounter),
+    composeHealthSheet(
+      answer.kind === 'headline' ? answer.readout : undefined,
+      draft,
+      input.todayEpochDay,
+      pricedStateForRun(draft),
+      input.sincePlanBuilt,
+      input.conversionCounter,
+      answer.kind === 'headline' ? marketplaceLineFillFor(draft, committed) : undefined,
+    ),
     input.estimate,
   )
   const acaLines = healthcarePriced(draft) ? [status.statusLine] : []

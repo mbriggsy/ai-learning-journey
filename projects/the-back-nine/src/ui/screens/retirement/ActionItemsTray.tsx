@@ -23,7 +23,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Undo2 } from 'lucide-react'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { canonicalIdentityToken, type BudgetTier, type DrawdownPolicy, type InheritedPace, type WhatIfBudgetLineV6, type WhatIfLeverKind, type WhatIfLeverV6 } from '@shared/model'
+import { canonicalIdentityToken, type BudgetTier, type ConversionLine, type DrawdownPolicy, type InheritedPace, type WhatIfBudgetLineV6, type WhatIfLeverKind, type WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { AddMenu, Button, Checkbox, Drawer, DrawerFields, MoneyInput, Select, Slider, Tray, TrayColumn, TrayRow, TraySection, WholeInput, cn } from '../../kit'
 import { copy, slots } from '../../copy'
@@ -60,7 +60,7 @@ import {
   type RothMode,
   type TrayRowView,
 } from './trayView'
-import { conversionLineName, linePlanOf, type CommittedPlanRows } from '../../rothLinePlan'
+import type { CommittedPlanRows } from '../../rothLinePlan'
 
 export interface TrayFocus {
   readonly lever: WhatIfLeverKind
@@ -86,6 +86,8 @@ export interface ActionItemsTrayProps {
   readonly crownedOffset?: number
   /** The committed answer's rows (gap 6's KTD11): the Roth row names the years a line plan fills to its line. */
   readonly committedRows?: CommittedPlanRows | null
+  /** The date route's offset the what-if's own run is built at (`whatIfRun.planRunOffset`, gap 6's U7). */
+  readonly runOffset?: number
   readonly wallCalendarYear: number
   readonly readOnly: boolean
   /** The left half's reading is worked out on the committed answer (Apply's gate). */
@@ -109,6 +111,9 @@ const NARROW_BOX = 'w-24'
 /** The pace picker's width (U17): its cell's room up to 13rem, never under the picker's own floor; its choices wrap
  *  inside it. */
 const PACE_BOX = 'w-full max-w-52'
+/** The Roth row's line picker (gap 6's U7): its cell's room up to 18rem, never under the picker's own floor; a Medicare
+ *  line's choice is the longest ("The fourth Medicare surcharge line (above it, …)") and wraps inside it. */
+const LINE_BOX = 'w-full max-w-72'
 /** The tray's short slider (ref 2.8's is about 140 px at RightCapital's wider tray; the row's name needs the room). */
 const SLIDER = 'w-24'
 
@@ -154,7 +159,7 @@ function useHeldWords(key: string): readonly [string | undefined, (words: string
 }
 
 export function ActionItemsTray(props: ActionItemsTrayProps) {
-  const { id, open, onOpenChange, whatIf, draft, balancesYear, offers, editedLabel, anchor, crownedOffset, committedRows, wallCalendarYear, readOnly, current, recommendation, hidden, onHidden, awaiting, focus, announce } = props
+  const { id, open, onOpenChange, whatIf, draft, balancesYear, offers, editedLabel, anchor, crownedOffset, runOffset, committedRows, wallCalendarYear, readOnly, current, recommendation, hidden, onHidden, awaiting, focus, announce } = props
   const held = useRef(new Map<string, string>()).current
   // A lowered deposit waiting for the employer's figure is held too (it is no lever until that figure is given). Its map
   // is the Shell's, so the press reads this mirror, written in the same call as the hand-off.
@@ -175,6 +180,7 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
     anchor,
     ...(crownedOffset !== undefined ? { crownedOffset } : {}),
     committedRows: committedRows ?? null,
+    ...(runOffset !== undefined ? { runOffset } : {}),
   })
   const apply = trayApply({ draft, balancesYear, committed: recommendation !== undefined ? whatIf.shown : whatIf.own, pendingDiffers: recommendation === undefined && view.pendingDiffers, current, readOnly })
   // What Apply last said, held for the state it was said in: a write's words for the bundle shown after it and the edits
@@ -393,10 +399,17 @@ const TIERS: readonly { readonly value: BudgetTier; readonly label: string }[] =
 ]
 const LINE_CHOICES: readonly { readonly value: BudgetTier | 'out'; readonly label: string }[] = [...TIERS, { value: 'out', label: copy.trayLineOut }]
 
-function Notes({ notes, error }: { readonly notes: readonly string[]; readonly error?: string | undefined }) {
-  if (notes.length === 0 && error === undefined) return undefined
+function Notes({ notes, error, refusal }: { readonly notes: readonly string[]; readonly error?: string | undefined; readonly refusal?: string | undefined }) {
+  if (notes.length === 0 && error === undefined && refusal === undefined) return undefined
   return (
     <>
+      {refusal !== undefined ? (
+        // The pending bundle's own refusal said on its row (gap 6's KTD12: a line plan with no year of its line): announced
+        // like the footer's refusal, but never a held choice (Refresh still runs and shows the refusal; Apply refuses).
+        <p role="alert" className="text-stone-900" data-tray-row-refusal="">
+          {refusal}
+        </p>
+      ) : null}
       {notes.map((n) => (
         <p key={n}>{n}</p>
       ))}
@@ -679,7 +692,7 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
       )
     }
     case 'roth':
-      return <RothRows row={row} plan={c.plan} held={c.held} set={set} draft={draft} anchor={anchor} wallCalendarYear={wallCalendarYear} common={common} back={back} />
+      return <RothRows row={row} plan={c.plan} held={c.held} choices={c.choices} set={set} draft={draft} anchor={anchor} wallCalendarYear={wallCalendarYear} common={common} back={back} />
     case 'mix':
       return <MixRows row={row} held={c.held} set={set} common={common} back={back} />
     case 'group':
@@ -721,6 +734,7 @@ function RothRows({
   row,
   plan,
   held,
+  choices,
   set,
   draft,
   anchor,
@@ -731,6 +745,7 @@ function RothRows({
   readonly row: TrayRowView
   readonly plan: Extract<TrayRowView['control'], { kind: 'roth' }>['plan']
   readonly held: Extract<TrayRowView['control'], { kind: 'roth' }>['held']
+  readonly choices: Extract<TrayRowView['control'], { kind: 'roth' }>['choices']
   readonly set: WhatIf['setLever']
   readonly draft: ScenarioDraft
   readonly anchor: BandPlanClockAnchor
@@ -739,9 +754,6 @@ function RothRows({
   readonly back: (onBack: () => void) => ReactNode
 }) {
   const shownPlan = held === 'none' ? undefined : (held ?? plan)
-  // The line plan the row holds (gap 6's U3): the pending what-if's, else the plan's. The tray shows it as its own choice
-  // (choosing a line is U7's), so a line plan never opens as "A set amount" with its amount blank.
-  const linePlan = linePlanOf(held === 'none' ? undefined : held) ?? linePlanOf(plan)
   const [mode, setMode] = useState<RothMode>(rothModeFor(shownPlan))
   const [fields, setFields] = useState<RothFields>(() => rothFieldsFor(held, plan, draft.startCalendarYear, wallCalendarYear))
   const [wait, setWait] = useHeldWords(row.id)
@@ -761,7 +773,7 @@ function RothRows({
     }
   }
   const send = (m: RothMode, f: RothFields) => {
-    const out = rothCommit(plan, m, f, draft.startCalendarYear, anchor, wallCalendarYear, linePlan)
+    const out = rothCommit(plan, m, f, draft.startCalendarYear, anchor, wallCalendarYear)
     if (out.kind === 'wait') {
       setWait(out.words)
       return
@@ -769,7 +781,7 @@ function RothRows({
     setWait(undefined)
     set('roth', out.lever)
   }
-  const field = (key: keyof RothFields) => (v: number | undefined) => {
+  const field = <K extends keyof RothFields>(key: K) => (v: RothFields[K]) => {
     const next = { ...fields, [key]: v }
     setFields(next)
     send(mode, next)
@@ -787,7 +799,7 @@ function RothRows({
               set('roth', null)
             })}
         {...common}
-        {...(wait !== undefined || row.notes.length > 0 ? { notes: <Notes notes={row.notes} error={wait} /> } : {})}
+        {...(wait !== undefined || row.notes.length > 0 || row.refusal !== undefined ? { notes: <Notes notes={row.notes} error={wait} refusal={row.refusal} /> } : {})}
         control={
           <>
             <Select<RothMode>
@@ -796,7 +808,8 @@ function RothRows({
               items={[
                 { value: 'none', label: copy.workbenchRailRothNone },
                 { value: 'amount', label: copy.workbenchRailRothAmount },
-                ...(linePlan !== undefined ? [{ value: 'line' as const, label: slots.workbenchRailRothLine(conversionLineName(linePlan.line)) }] : []),
+                // Gap 6's U7: a fill to a line, where the run has a line to offer (or the row already holds one).
+                ...(choices.length > 0 || mode === 'line' ? [{ value: 'line' as const, label: copy.workbenchRailRothFill }] : []),
               ]}
               value={mode}
               changed={row.changed}
@@ -809,6 +822,28 @@ function RothRows({
           </>
         }
       />
+      {mode === 'line' ? (
+        <>
+          {fieldRow(
+            'line',
+            copy.trayRothLineLabel,
+            // Sized to its cell up to a max, never a fixed width: a fixed width is its column's floor (insight 180's
+            // landmine, the 1088 seam).
+            <Select<ConversionLine>
+              label={copy.trayRothLineLabel}
+              hideLabel
+              items={choices}
+              value={fields.line ?? null}
+              placeholder={copy.profileChoose}
+              changed={row.changed}
+              onValueChange={(l) => field('line')(l)}
+              className={LINE_BOX}
+            />,
+          )}
+          {fieldRow('startYear', copy.leverRothStartLabel, <WholeInput label={copy.leverRothStartLabel} hideLabel value={fields.startYear} changed={row.changed} invalidMessage={copy.trayInvalidWhole} onCommit={field('startYear')} className={NARROW_BOX} />)}
+          {fieldRow('years', copy.leverRothYearsLabel, <WholeInput label={copy.leverRothYearsLabel} hideLabel value={fields.years} changed={row.changed} invalidMessage={copy.trayInvalidWhole} onCommit={field('years')} className={NARROW_BOX} />)}
+        </>
+      ) : null}
       {mode === 'amount' ? (
         <>
           {fieldRow('amount', copy.leverRothAmountLabel, <MoneyInput label={copy.leverRothAmountLabel} hideLabel value={fields.amount} changed={row.changed} invalidMessage={copy.errBudgetAmountNonFinite} onCommit={field('amount')} className={WIDE_BOX} />)}

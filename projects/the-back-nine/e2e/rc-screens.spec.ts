@@ -6,6 +6,7 @@ import { navModules } from '../src/ui/shell/routes'
 import { ENGINE_PRICING_LEDGER } from '../src/engine/pricingVersion'
 import { DEV_VAULT_PASSPHRASE as DEV_PASSPHRASE, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
 import { IN_FRAME_DISCLAIMER_ID } from '../src/ui/disclaimerId'
+import { conversionLineChoice } from '../src/ui/rothLinePlan'
 import { FAN, assertHcText, enterSnapshot, hcAudit, hcFloorPx, hcMarkFailures, hcMarks, hcTextFailures, hoverMedian } from './hcTextAudit'
 
 /**
@@ -988,6 +989,32 @@ test.describe(`RC4b · the Action Items tray at the laptop seam (${SEAM.width}×
       await noSidewaysScroll(page, `${seed} seam tray`)
     })
   }
+})
+
+// ── Gap 6's U7 · the Roth row's line picker at the laptop seam (`docs/plans/features/fill-to-a-line-build-spec.md`, U7's
+// Verification): at 1088 px, where the tray's two column groups first sit side by side and a control's width is its
+// column's floor (the 1088 landmine, insight 180), the picker sized `w-full max-w-72`. On `healthline` (`health` filling to
+// the marketplace limit) the row opens on its line; then the longest choice, the fourth Medicare surcharge line with its
+// monthly figure, wraps inside the box: every word whole (read through a Range), no control past its column.
+test.describe(`Gap 6's U7 · the Roth row's line picker at the laptop seam (${SEAM.width}×${SEAM.height} @ ${REAL_DPR}dpr)`, () => {
+  test.use({ viewport: SEAM, deviceScaleFactor: REAL_DPR })
+  test('?seed=healthline: the plan’s line, then the longest choice: every word whole, no control past its column', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 60_000)
+    await openTrayOn(page, 'healthline')
+    const picker = tray(page).locator('[data-tray-row="roth:line"]').getByRole('combobox')
+    await picker.scrollIntoViewIfNeeded()
+    await expect(picker, 'the row opens on the plan’s line').toContainText(conversionLineChoice('marketplace-limit'))
+    await assertTrayWhole(page, 'healthline at the seam, the plan’s line', false)
+    await picker.click()
+    // Its words carry the surcharge on the first bill a fill can reach (a figure read off the engine), so it is found by
+    // the line's name, which opens it.
+    const fourth = page.getByRole('option', { name: new RegExp(`^${conversionLineChoice('medicare-4').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(above it, about \\$`) })
+    await expect(fourth, 'the fourth Medicare line priced on its bill').toHaveCount(1)
+    const fourthWords = (await fourth.textContent()) ?? ''
+    await fourth.click()
+    await expect(picker).toContainText(fourthWords)
+    await assertTrayWhole(page, 'healthline at the seam, the fourth Medicare line', false)
+  })
 })
 
 // ── The one-time what-if's tray row (its plan's U4, KTD7; `docs/plans/features/one-time-what-if-build-spec.md`): at his

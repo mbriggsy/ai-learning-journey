@@ -22,7 +22,9 @@
  *
  * The readouts that draw it: Health Care's marketplace fact in both its arms (the room under the cliff and the over-cliff
  * reading) and its Medicare step card (`healthSheetChrome.ts`'s `withYieldEstimate`), and Tax → Details' Medicare note
- * (`taxRunsView.ts`'s `detailsView`). Tax Strategies' Winner card carries none in this build (Briggsy's call, the plan's
+ * (`taxRunsView.ts`'s `detailsView`), and since gap 6's U7 the Action Items tray's Roth row wherever either column fills to
+ * a line (`trayView.ts`'s `rothLineNotes`: the estimated accounts' lines alone, with no link, as a read-only tab's). Tax
+ * Strategies' Winner card carries none in this build (Briggsy's call, the plan's
  * Key Decisions); Cash Flows' and Maps' Medicare figures carry none (they show the year's charge, not the room to a line).
  */
 import type { ScenarioDraft } from '@store/memoryModel'

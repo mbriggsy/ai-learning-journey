@@ -27,8 +27,9 @@
  * note to the what-if variant (an applied hypothesis must never read as current law —
  * council condition Q1).
  */
-import type { FilingStatus, HealthReadout, HealthReadoutYear, CurrentScenario, SimulationParams } from '@shared/model'
-import { conversionRequested } from '@shared/model'
+import type { FilingStatus, HealthReadout, HealthReadoutYear, CurrentScenario, RothConversionPlan, SimulationParams } from '@shared/model'
+import { conversionRequested, isRothLinePlan, MARKETPLACE_LIMIT_LINE } from '@shared/model'
+import { conversionLineName, lineFillYears, linePlanOf, type CommittedPlanRows } from './rothLinePlan'
 import {
   cliffMagiFor,
   marginalOrdinaryRate,
@@ -44,6 +45,7 @@ import { acaEnhancedSubsidyStatus, irmaa } from '@engine/constants/health'
 import { COHORT_FADE } from '@viz/cohort'
 import { copy, slots } from './copy'
 import { buildSpineParams, resolveMedicareExtrasMonthly } from '@intake/intakeMap'
+import { lineYearsInRun } from '@intake/conversionLines'
 import type { YieldEstimateFlag } from './yieldEstimateFlag'
 
 /** Humane rounding for a readout dollar (the `~$X` grammar owns the imprecision). */
@@ -372,6 +374,9 @@ export function conversionCounterRequest(
    *  review: Health Care read "couldn't be worked out" until the final answer landed). */
   seed: number,
 ): { readonly params: SimulationParams; readonly seed: number; readonly options: { readonly healthReadout: true } } | null {
+  // A plan that fills to the marketplace limit is priced by its own arm ({@link marketplaceLineFact}, gap 6's KTD13), which
+  // reads no second run.
+  if (fillsToMarketplaceLimit(draft.rothConversion)) return null
   const years = conversionCounterYears(readout, draft.enhancedSubsidies, draft.startCalendarYear)
   if (years === null || years.length === 0) return null
   const params = buildSpineParams(draft)
@@ -623,6 +628,9 @@ export function composeHealthSheet(
    *  could-not-work-it-out words, never the marginal figure (fail closed). The page's host passes it, required there
    *  (`HealthCareInput.conversionCounter`). */
   counter: ConversionCounter = { kind: 'none' },
+  /** The plan fills to the marketplace limit (gap 6's KTD13, {@link marketplaceLineFillFor}): the tile's own arm, never the
+   *  per-dollar figure or the block. Absent for every other plan. */
+  marketplaceLine?: MarketplaceLineFill,
 ): HealthSheetView {
   const enhancedApplied = draft.enhancedSubsidies === true
   const checkedOn = verifiedOnFormatted()
@@ -767,7 +775,9 @@ export function composeHealthSheet(
       ? { id: 'conversion', eyebrow: copy.healthFactConversion, figure: slots.healthFigCents(cents), lines: [slots.shadowRateTaxOnly(cents)] }
       : { id: 'conversion', eyebrow: copy.healthFactConversion, figure: slots.healthFigCents(cents), lines: [slots.shadowRateLine(cents)] }
     facts.push(
-      cliff !== null && conversionCounterYears(readout, draft.enhancedSubsidies, draft.startCalendarYear) !== null
+      marketplaceLine !== undefined
+        ? marketplaceLineFact(readout, marketplaceLine, draft.startCalendarYear, draft.enhancedSubsidies)
+        : cliff !== null && conversionCounterYears(readout, draft.enhancedSubsidies, draft.startCalendarYear) !== null
         ? conversionBlockFact(
             readout.byYear,
             marketplaceConversionYears(readout),
@@ -1100,4 +1110,84 @@ export function composeMedicareExtrasLines(
         ? slots.medicareExtrasFactNone(p.who)
         : slots.medicareExtrasFactTypical(p.who, formatMonthlyDollar(p.monthly)),
   )
+}
+
+// ---------------------------------------------------------------------------
+// Gap 6's U7 (KTD13, AE6): the conversion tile on a plan that fills to the marketplace limit.
+// ---------------------------------------------------------------------------
+
+/** The plan fills to the marketplace discount's income limit (gap 6's KTD13): the conversion tile's own arm. */
+export const fillsToMarketplaceLimit = (plan: RothConversionPlan | undefined): boolean =>
+  plan !== undefined && isRothLinePlan(plan) && plan.line === MARKETPLACE_LIMIT_LINE
+
+/** A plan that fills to the marketplace limit, as the conversion tile prices it (gap 6's KTD13). The page's host reads
+ *  it from the plan's own run ({@link marketplaceLineFillFor}). */
+export interface MarketplaceLineFill {
+  /** The calendar years the plan fills to the limit (`rothLinePlan.lineFillYears`, KTD11's one helper over the committed
+   *  rows), `null` where those rows are not in hand (and the plan's own run has the limit in some year), `[]` where no
+   *  year of the plan has the limit. */
+  readonly years: readonly number[] | null
+  /** The run's own full marketplace premium by sim year, before any discount (the built `overlay.enrolledPremium`, the
+   *  figure the engine discounts, the same in every future), so a year's whole discount is this less the middle future's
+   *  net premium. */
+  readonly fullPremium: readonly number[]
+  /** The calendar years in which a person on marketplace cover turns 65. The engine prices that whole year on Medicare
+   *  for them (`intakeMap`'s premium stream drops their share in their 65th sim year), though their cover runs until
+   *  their birthday month, so that year's discount reads low (the register's *Ages are whole years from the birth year
+   *  alone…*): never priced here. */
+  readonly turning65Years: readonly number[]
+}
+
+/**
+ * The conversion tile on a plan that fills to the marketplace limit (gap 6's KTD13, AE6): no per-dollar figure (the
+ * marginal reading's slope ignores the limit the plan sits under, insight 068), the years the plan fills to the limit
+ * (`rothPlanEchoLine`, the plan's words wherever it is named), and one more dollar of income priced as the year's whole
+ * discount, in the years the middle future sits AT that year's limit (its marketplace income within a dollar of the
+ * sheet's own line, `sheetCliff`): a year whose fill stopped short (pre-tax money gone, so it converts what is left and
+ * sits under the limit) or that is past the limit on its own is named by the first line and left out of the second, as
+ * is any year a member turns 65 (`turning65Years`). The discount is the year's full premium less the middle future's net
+ * premium: the middle future's own discount, since the engine charges every future the same full premium (a future
+ * where someone died meets a lower limit and keeps a LARGER discount, never a smaller one). Fails closed to the line and
+ * the figure-free price where the rows are not in hand, and to the line alone where no year is at its limit.
+ */
+function marketplaceLineFact(readout: HealthReadout, fill: MarketplaceLineFill, startCalendarYear: number, enhancedSubsidies: boolean | undefined): HealthFact {
+  const eyebrow = copy.healthFactConversion
+  const echo = slots.rothPlanEchoLine(conversionLineName(MARKETPLACE_LIMIT_LINE), fill.years)
+  if (fill.years === null) return { id: 'conversion', eyebrow, lines: [echo, copy.healthConversionLineDiscountAny] }
+  const quotable = quotableYears(readout)
+  const priced = fill.years.flatMap((year) => {
+    if (fill.turning65Years.includes(year)) return []
+    const t = year - startCalendarYear
+    const y = quotable.find((r) => r.yearsFromNow === t + 1)
+    const full = fill.fullPremium[t]
+    const limit = sheetCliff(enhancedSubsidies, year).cliff
+    if (y === undefined || full === undefined || limit === null || y.acaPricedFraction < 0.5) return []
+    // At the limit in the middle future: within its last whole dollar under it, and not past it.
+    if (!(y.acaMagiP50 >= limit - 1 && y.acaMagiP50 <= limit)) return []
+    const discount = full - y.acaNetPremiumP50
+    return roundDollar(discount) > 0 ? [{ year, discount }] : []
+  })
+  if (priced.length === 0) return { id: 'conversion', eyebrow, lines: [echo] }
+  const low = formatDollar(Math.min(...priced.map((p) => p.discount)))
+  const high = formatDollar(Math.max(...priced.map((p) => p.discount)))
+  return {
+    id: 'conversion',
+    eyebrow,
+    lines: [echo, slots.healthConversionLineDiscount(yearsInWords(priced.map((p) => p.year)), priced.length > 1, low, high)],
+  }
+}
+
+/** The tile's marketplace-limit input from the plan's own run (KTD13): `undefined` unless the plan fills to the limit.
+ *  `committed` is the committed answer's rows under the plan they ran (`CommittedPlanRows`), `null` while they are not in
+ *  hand; then the plan's own built params decide whether any year has the limit at all (`lineYearsInRun`), so the
+ *  figure-free price is never spoken under rules with no limit. The full premium is the plan's own built stream
+ *  (`buildSpineParams`, the builder the readout's run used). */
+export function marketplaceLineFillFor(draft: Parameters<typeof buildSpineParams>[0], committed: CommittedPlanRows | null): MarketplaceLineFill | undefined {
+  const plan = linePlanOf(draft.rothConversion)
+  if (plan === undefined || plan.line !== MARKETPLACE_LIMIT_LINE) return undefined
+  const params = buildSpineParams(draft)
+  const fromRows = lineFillYears(plan, committed)
+  const years = fromRows ?? (lineYearsInRun(params, MARKETPLACE_LIMIT_LINE).length > 0 ? null : [])
+  const turning65Years = draft.people.flatMap((p) => (p.currentAge !== undefined && p.currentAge < 65 ? [draft.startCalendarYear + 65 - p.currentAge] : []))
+  return { years, fullPremium: params?.overlay?.enrolledPremium ?? [], turning65Years }
 }

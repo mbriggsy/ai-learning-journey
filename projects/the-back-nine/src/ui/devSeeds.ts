@@ -1634,6 +1634,24 @@ const healthSsSeed: ScenarioDraft = {
 }
 
 /**
+ * THE LINE-MODE SEED — `?seed=healthline` (gap 6's U7; `docs/plans/features/fill-to-a-line-build-spec.md`, Deferred to
+ * Implementation: "`health`'s couple … with its Roth plan swapped for a fill to the marketplace limit over a window that
+ * runs past the younger spouse's 65th year"). `health` with ONE field changed: the Roth plan fills up to the income limit
+ * for the marketplace discount each year from 2026 for eight years (2026 to 2033). Sam (59) turns 65 in 2032, and the
+ * engine puts that whole year on Medicare, so the plan's marketplace years are 2026 to 2031 (six) and 2032 and 2033 have
+ * no limit and convert $0: the plan's line years are fewer than its window's (AE2's shape). Measured through the app's own
+ * calls (2026-12-06, the steady future's rows): the line recorded in 2026 to 2031 only, each year converting about
+ * $17,000 to $18,400. Health Care's tile prices one more dollar as the year's whole discount in 2026 to 2029 and 2031,
+ * about $700 to $9,700 (AE6): 2031 carries Sam's cover alone (Alex is on Medicare), and 2030, Alex's 65th, is left out
+ * (the engine prices his whole 65th year on Medicare, so its discount reads low). It serves AE6 (Health Care's tile), the tray's line picker and wait
+ * words (its what-ifs reach the other lines), and U9's walk. Never doctored into a vault.
+ */
+const healthLineSeed: ScenarioDraft = {
+  ...retiredHealth,
+  rothConversion: { line: 'marketplace-limit', startYearOffset: 0, years: 8 },
+}
+
+/**
  * THE REFUSAL WITNESS for the employer-coverage premise — `?seed=datesolo`.
  *
  * `stillWorking` (Alex 58 working / Sam 60 retired at 58, pre-65) with the ONE field flipped:
@@ -2208,6 +2226,8 @@ export const DEV_SEEDS = {
   healthnc: healthNcSeed,
   healthgap: healthGapSeed,
   healthss: healthSsSeed,
+  // Gap 6's U7: `health` filling to the marketplace limit for eight years, past Sam's 65th (AE2, AE6).
+  healthline: healthLineSeed,
   // The pay check (U8 Phase B, U10 the rest): every date seed carries a confirmed W minted on its OWN
   // final draft (`withConfirmedW`), so the W step opens on a fresh yes and the walk completes. `datesolo`
   // is the refusal witness, so its quote reads the DRAFT (`workingYearQuote` never builds a run) and its

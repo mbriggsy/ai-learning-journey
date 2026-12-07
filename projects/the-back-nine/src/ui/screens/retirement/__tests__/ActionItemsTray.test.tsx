@@ -685,6 +685,80 @@ describe('the Roth row carries the Roth sheet’s honesty lines while it holds a
   })
 })
 
+// Gap 6's U7: the Roth row's third choice, a fill to a line, and its picker (`trayView`'s offers, `rothCommit`'s line arm).
+describe('the Roth row’s fill to a line (gap 6, U7)', () => {
+  it('amount → line waits for a pick, keeps the window, then holds the line; amount again keeps the typed amount; Back restores the plan’s own kind', async () => {
+    const user = userEvent.setup()
+    openTray({ ...DEV_SEEDS.retired, rothConversion: { annualAmountReal: 20_000, startYearOffset: 0, years: 4 } })
+    const row = () => tray().querySelector('[data-tray-row="roth"]') as HTMLElement
+    const mode = () => within(row()).getByRole('combobox')
+    expect(mode()).toHaveTextContent(copy.workbenchRailRothAmount)
+    await user.click(mode())
+    await user.click(await screen.findByRole('option', { name: copy.workbenchRailRothFill }))
+    // The picker row, nothing chosen: the row waits for a line in words, and the window stays as typed.
+    const picker = await within(tray()).findByRole('combobox', { name: copy.trayRothLineLabel })
+    expect(picker).toHaveTextContent(copy.profileChoose)
+    await waitFor(() => expect(within(row()).getByText(copy.trayRothNeedsLine)).toBeInTheDocument())
+    expect(within(tray()).getByLabelText(copy.leverRothStartLabel)).toHaveValue('2026')
+    expect(within(tray()).getByLabelText(copy.leverRothYearsLabel)).toHaveValue('4')
+    await user.click(picker)
+    await user.click(await screen.findByRole('option', { name: slots.trayRothLineChoice(copy.conversionLineBracket12) }))
+    await waitFor(() => expect(within(row()).queryByText(copy.trayRothNeedsLine)).toBeNull())
+    expect(within(tray()).getByRole('button', { name: slots.workbenchRailBackName(copy.workbenchRailRothTitle) }), 'a lever held').not.toHaveAttribute('inert')
+    // Back to a set amount: the amount the plan holds is still in the box, so it is the plan's own (no lever).
+    await user.click(mode())
+    await user.click(await screen.findByRole('option', { name: copy.workbenchRailRothAmount }))
+    expect(await within(tray()).findByLabelText(copy.leverRothAmountLabel)).toHaveValue('20,000')
+    await waitFor(() => expect(within(tray()).getByRole('button', { name: slots.workbenchRailBackName(copy.workbenchRailRothTitle) })).toHaveAttribute('inert'))
+    // The line again (its pick kept), then Back: the plan's own kind and amount.
+    await user.click(mode())
+    await user.click(await screen.findByRole('option', { name: copy.workbenchRailRothFill }))
+    expect(await within(tray()).findByRole('combobox', { name: copy.trayRothLineLabel })).toHaveTextContent(slots.trayRothLineChoice(copy.conversionLineBracket12))
+    await user.click(within(tray()).getByRole('button', { name: slots.workbenchRailBackName(copy.workbenchRailRothTitle) }))
+    await waitFor(() => expect(mode()).toHaveTextContent(copy.workbenchRailRothAmount))
+    expect(within(tray()).getByLabelText(copy.leverRothAmountLabel)).toHaveValue('20,000')
+    expect(within(tray()).queryByRole('combobox', { name: copy.trayRothLineLabel })).toBeNull()
+  })
+})
+
+describe('the Roth row’s fill to a line: Apply and the announced refusal (gap 6, U7; review round 1)', () => {
+  it('a line picked, Refreshed and Applied: the run carries the line in its window years and the plan now fills to it (U7’s Verification)', async () => {
+    const user = userEvent.setup()
+    const l = openTray(DEV_SEEDS.retired)
+    const row = () => tray().querySelector('[data-tray-row="roth"]') as HTMLElement
+    await user.click(within(row()).getByRole('combobox'))
+    await user.click(await screen.findByRole('option', { name: copy.workbenchRailRothFill }))
+    await user.click(await within(tray()).findByRole('combobox', { name: copy.trayRothLineLabel }))
+    await user.click(await screen.findByRole('option', { name: slots.trayRothLineChoice(copy.conversionLineBracket12) }))
+    await waitFor(() => expect(within(row()).queryByText(copy.trayRothNeedsLine)).toBeNull())
+    fireEvent.click(refresh())
+    expect(l.many.request).toHaveBeenCalledTimes(1)
+    expect(l.many.request.mock.calls[0]![0].params.overlay!.conversions!.slice(0, 5), 'the what-if runs the line in its five years').toEqual(
+      Array.from({ length: 5 }, () => ({ line: 'bracket-12' })),
+    )
+    await l.settleWhatIf()
+    expect(applyButton()).toHaveAttribute('aria-disabled', 'false')
+    fireEvent.click(applyButton())
+    expect(draftNow().rothConversion).toEqual({ line: 'bracket-12', startYearOffset: 0, years: 5 })
+    expect(within(tray()).getByText(copy.workbenchRailApplyDone)).toBeInTheDocument()
+  })
+
+  it('the enhanced subsidy rules beside a plan that fills to the marketplace limit: the Roth row announces the refusal, and the footer does not repeat it', async () => {
+    const user = userEvent.setup()
+    openTray(DEV_SEEDS.healthline)
+    const aca = () => tray().querySelector('[data-tray-row="aca-subsidy"]') as HTMLElement
+    await user.click(within(aca()).getByRole('combobox'))
+    await user.click(await screen.findByRole('option', { name: copy.leverHealthRegimeEnhanced }))
+    const words = slots.workbenchRailRefusedRothLine(copy.conversionLineMarketplaceLimit, 2026, 2033)
+    const row = () => tray().querySelector('[data-tray-row="roth"]') as HTMLElement
+    const alert = await within(row()).findByRole('alert')
+    expect(alert).toHaveTextContent(words)
+    // Announced, never a held choice: no waiting mark for Refresh to stop on.
+    expect(alert).not.toHaveAttribute('data-tray-waiting')
+    expect(tray().querySelector('[data-tray-refusal]'), 'said once').toBeNull()
+  })
+})
+
 describe('doors into a lever open the tray at its row, and no sheet', () => {
   it('with a current saved recommendation, a door’s first trip to Probability shows the household’s own what-if at the row it asked for, never Recommended', async () => {
     const record = { action: { candidateId: 'opaque', policy: 'custom', drawdownOrder: ['roth', 'taxable', 'pretax'], rothConversion: { kind: 'none' } } } as unknown as SavedRecommendationV3

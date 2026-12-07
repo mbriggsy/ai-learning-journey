@@ -768,6 +768,7 @@ type WordedRefusal =
   | 'one-time-sale-earlier'
   | 'one-time-year-outside'
   | 'one-time-year-in-balances'
+  | 'roth-line-absent'
 
 const REFUSAL_KEYS: Readonly<Record<Exclude<WhatIfRunRefusal['kind'], WordedRefusal>, CopyKey>> = {
   'duplicate-target': 'workbenchRailRefusedDuplicate',
@@ -816,6 +817,7 @@ export function refusalWords(r: WhatIfRunRefusal | WhatIfRefusal, startCalendarY
   if (r.kind === 'one-time-sale-earlier') return slots.workbenchRailRefusedOneTimeSaleEarlier(r.name, r.saleYear)
   if (r.kind === 'one-time-year-outside') return ONE_TIME_YEAR_OUTSIDE_WORDS[r.itemKind](r)
   if (r.kind === 'one-time-year-in-balances') return slots.workbenchRailRefusedOneTimeInBalances(r.name, r.year, r.balancesYear)
+  if (r.kind === 'roth-line-absent') return slots.workbenchRailRefusedRothLine(conversionLineName(r.line), r.firstYear, r.lastYear)
   return copy[REFUSAL_KEYS[r.kind]]
 }
 

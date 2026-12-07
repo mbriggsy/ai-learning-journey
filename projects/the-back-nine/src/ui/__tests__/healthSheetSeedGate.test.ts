@@ -291,10 +291,12 @@ describe('the mixed years on the shipped seeds, through the real engine (council
     if (wire.kind !== 'resolved' || wire.healthReadout === undefined) throw new Error('healthnc (enhanced): no health readout on the wire')
     const e = composeHealthSheet(wire.healthReadout, enhanced, FRESH, pricedStateForRun(enhanced))
     expect(factOf(e, 'mixed')).toBeUndefined()
-    // 2028's own income under the enhanced regime (86,774 → 86,800), under 2028's line: 232,900 − 86,800 = 146,100 (the
-    // anchor's own frame printed 2030's 66,000 under 2032's line, 166,700: about $20,000 more room than the 2030 bill's
-    // income has). The bill's sentence opens it. A room over a marketplace year, the Caddie pre-walk's watched reading.
-    expect(factOf(e, 'step')!.lines[0]).toBe(slots.irmaaStepNext(2028, '232,900', '86,800', '146,100', '1,600', '3,300', false, 2030))
+    // 2028 under the enhanced regime: its income (86,774) sat ~$146,100 under 2028's line (232,900), but 2028 is a marketplace
+    // year in every future, and the step-card Caddie card (b9-cloud-28, ⚑ HOLDS) found that room read as room to convert while
+    // converting it loses the year's whole discount and overshoots the line: the room is withheld and the marketplace leads.
+    expect(e.facts.find((f) => f.id === 'step') !== undefined, '[test setup] the enhanced card still draws').toBe(true)
+    expect(factOf(e, 'step')!.lines[0]).toBe(slots.irmaaStepNextDiscountShrinks(2028, '232,900', '1,600', '3,300', false, 2030))
+    expect(factOf(e, 'step')!.lines[0], 'no room over a marketplace year').not.toContain('under it')
   }, 180_000)
 })
 

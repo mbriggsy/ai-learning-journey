@@ -1897,11 +1897,18 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
     expect(factOf(thin, 'mixed')!.figure).toBe(slots.healthFigRoomIn('16,900', 2030))
   })
 
-  it('under an applied enhanced regime there is no limit: no mixed card, and the step card reads its room under the surcharge line, in the printed year (2028), after the bill’s sentence', () => {
+  it('under an applied enhanced regime there is no limit: no mixed card, and in the printed year (2028), a marketplace year, the step card withholds its room and the shrinking discount leads (the step-card Caddie card, b9-cloud-28, ⚑ HOLDS); a printed year most futures no longer price on the marketplace keeps its room, with the guard after it', () => {
     const view = sheet(mixedRows(), true)
     expect(factOf(view, 'mixed')).toBeUndefined()
-    expect(factOf(view, 'step')!.lines[0]).toBe(slots.irmaaStepNext(2028, '232,900', '92,200', '140,700', '1,600', '3,300', false, 2030))
-    expect(factOf(view, 'step')!.lines[0]).toMatch(/^Medicare’s premium bill in 2030 looks back to 2028’s income\. The next step/)
+    const step = factOf(view, 'step')!.lines[0]!
+    expect(step).toBe(slots.irmaaStepNextDiscountShrinks(2028, '232,900', '1,600', '3,300', false, 2030))
+    expect(step).not.toContain('under it')
+    expect(step).toMatch(/^In 2028 your household still buys marketplace cover in most futures, and under the bigger discount’s rules more income that year means a smaller discount, .* Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare step/)
+    // 2028 priced on the marketplace in fewer than half the futures: no marketplace year, so the room prints, and the guard
+    // follows it in the same pair of sentences (a room is income, not an amount to convert).
+    const off = factOf(sheet(mixedRows({ 3: { acaPricedFraction: 0.4 } }), true), 'step')!.lines[0]!
+    expect(off).toBe(slots.irmaaStepNext(2028, '232,900', '92,200', '140,700', '1,600', '3,300', false, 2030))
+    expect(off).toContain(`roughly ~$140,700 under it. ${copy.calibrationGapGuard} Crossing it`)
   })
 
   it('the discount card’s odds stay "before Medicare": a mixed year’s worse odds never raise them, and its limit never prints as a later year’s', () => {

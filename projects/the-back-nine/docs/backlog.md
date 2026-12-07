@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **304 open items** (403 entries, 99 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **305 open items** (405 entries, 100 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -1743,6 +1743,50 @@ Briggsy's eye, and should not be re-filed as a copy defect without a read.
 - **The defect.** The step card's printed year is `max(the anchor's year − the look-back, startCalendarYear)`, all on the plan clock (`draft.startCalendarYear`), while the premium card above counts its distances from today (`sincePlanBuilt`, insight 134's 2026-09-24 plan-clock rule). On a vault reopened two years after it was built, `healthnc`'s card still prints "2028's income … That year the plan expects", a year that is now the present, and a year later the past; the fix's own premise ("a year the plan can still change") holds only at the build clock. Pre-existing for every household (the anchor's own year aged the same way); the look-back fix prints a year two earlier, so it ages into the past sooner.
 - **Prescription.** Clamp the printed year to the view's year as well, `max(anchor − look-back, startCalendarYear + sincePlanBuilt)`, read that year's own row, and keep the bill sentence naming the bill that year's income meets; witness on the chrome test's aged-vault arm (`healthnc`, `sincePlanBuilt` 2 and 5).
 - ⚑ NEGATIVE: never print a past year's income as "the plan expects"; never re-derive the clamp from ages.
+### ✅ CLOSED 2026-12-07 — The Medicare step card's room reads as room to convert — "roughly ~$141,900 under it" is income, and converting it on `retired` crosses the line it is measured to; under the bigger discount's rules `healthnc`'s 2028 room sits over a marketplace year
+
+`S` · **pilot** · filed and closed 2026-12-07 (b9-cloud-28) by the step card's Caddie pre-walk (council `wf_5bb94d33-81d`'s dissent, its watched reading; the card in `docs/caddie/cold-read-log.md`, 2026-12-07 (b9-cloud-28), H1 and H2) · **Tier 0** (⚑ HOLDS, measured: rosy on the step the card prices)
+
+**✅ CLOSED 2026-12-07 (b9-cloud-28), built UI-only (`src/ui/copy.ts`, `src/ui/healthSheetChrome.ts`; no engine or wire change):**
+(1) the room arm (`irmaaStepNext`) carries the guard Calibration and the mixed card carry, `copy.calibrationGapGuard`, right
+after "under it" (insight 162's seventh shape: a gap under a cliff is income, not an amount to move); (2) a printed row most
+futures still price on the marketplace (`acaPricedFraction` ≥ 0.5) under rules with NO limit (the bigger discount's,
+`sheetCliff(...).cliff` null) withholds the income-and-room clause, as the limit-first arm does under a limit, and leads with
+"more income that year means a smaller discount" (`irmaaStepNextDiscountShrinks`, the conversion tile's own words; flagged for
+Briggsy). Pins: `healthSheetChrome.test.ts` (the enhanced arm: the room withheld in the marketplace year, kept with its guard
+where fewer than half the futures price there), `healthSheetSeedGate.test.ts` (`healthnc` under the enhanced regime through
+the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL and PHONE (`temp/caddie/step-card-prewalk-fix`).
+
+- **Measured through the engine** (a probe on the app's own params, not committed): `retired` converting the printed
+  ~$141,900 in 2026 lands that year's income at $248,177, past the $232,000 line, and its 2028 bill carries $2,392 of
+  surcharge, the step the card prices; the engine's own fill to the first Medicare line converts $120,759 (it aims at the
+  line already published, a year's rise lower). `healthnc` under the enhanced regime (its plan's $20,000 a year 2026–2029
+  kept): 2028's income $86,774 and net marketplace premium $9,931; adding the printed ~$146,100 that year lands at $245,232
+  (past ~$232,900; the 2030 bill carries $1,629) and pays $20,438 for cover, the year's whole ~$10,500 discount gone.
+- **The read:** five of six lenses on the enhanced state took the room as room to convert (both refuters survived on the
+  calm and hunter seats; split on the spouse's and the copy-law finder's, the dissent being that the 24¢ card stands beside it
+  at his window); on `retired` the hunter, the calm seat and the copy-law finder (2 of 2, 2 of 2, 1 of 2).
+- ⚑ NEGATIVE: never print a room under the surcharge line over a year most futures still buy marketplace cover, under any
+  subsidy rules; never print a room without the guard after it; never price the room as an amount (the conversion's own tax
+  draws add income, and the line it is measured to is a forecast: `retired`'s published line is $224,000).
+
+### An applied bigger-discount what-if marks Health Care's figures only below the fold — the hero "~$345,000" (~$380,000 under current law) wears no what-if word in the first frame
+
+`S`–`M` · **pilot** (build) · **briggsy** (the words) · filed 2026-12-07 (b9-cloud-28) by the step card's Caddie pre-walk (the spouse's and the CVD seat's findings, each 2 of 2 refuters surviving, one through the engine) · **Tier 0 candidate** (rosy: a reader takes a total figured under rules that are not law as their own cost)
+
+- **The gap (rendered).** After "If the bigger discount returns" is applied through Action Items, `healthnc`'s Health Care
+  reads "~$345,000" of lifetime premiums in the first frame (~$50,000 of marketplace cover), against ~$380,000 (~$89,000)
+  under current law, and the only words naming the rules, "Figured under the ENHANCED subsidy rules — a what-if, not current
+  law." (`acaCostStatusEnhanced`), sit in the marketplace notes at y≈917 at his window (the fold is 731), farther on the
+  phone. The header, the folder tab, "Today's dollars" and the Action Items handle carry no mark; the step card's figures
+  under those rules carry none either. `aca-last-verified.json` reads the regime "reverted" (2026-12-07).
+- **Prescription.** First measure which figured pages carry a regime mark in the first frame when `enhancedSubsidies` is
+  applied (Snapshot, Probability, Health Care, Cash Flows, Tax Strategies), then carry one short what-if line in each figured
+  page's first frame (the four design skills first; the one-frame law holds the R13 caveat in frame at his window, so measure
+  the fit), then a Caddie walk on `healthnc` applied as the step card's pre-walk does (`walkStepCard` in
+  `e2e/caddie-walk.spec.ts`).
+- ⚑ NEGATIVE: never let the what-if mark replace the R13 caveat in the first frame.
+
 ### ✅ CLOSED 2026-12-07 — The step card's room covers the one-enrollee years, where the Marketplace cliff binds, not the Medicare step — "By those Medicare years … roughly ~$186,700 under it" reads as 2030–31 conversion room while the younger spouse's Marketplace cliff allows ~$38,500 there
 
 `M` · **pilot** (the mechanism) · **council** (the composition — which card owns the mixed years' binding line) · filed 2026-09-27 by the step-card Caddie read (the false-pass hunter on `seed:healthnc`, survived the refuter at high, lane correctness; chair-verified against the rendered sheet) · **re-tiered 2026-10-31 (b9-4): Tier 1 → Tier 0** by the header's tier ladder, step (3) (council `wf_ed0bbb05-1f1`)
@@ -4703,6 +4747,12 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **The gap.** Health Care (ref 2.15) charts IRMAA by year; the engine reports a median surcharge per year (`HealthReadoutYear.irmaaSurchargeP50`), not how many futures pay one. The pattern exists: `overCliffFraction`.
 - **Until then.** The health sheet's IRMAA wording on Health Care (RC10).
 - **Prescription.** A per-year fraction beside the median, built the way `overCliffFraction` is, with its fixture derived independently (DND 012).
+- **Measured 2026-12-07 (b9-cloud-28, the step card's Caddie pre-walk; engine refuters on scratch copies, read-only).** The
+  panel's spouse, calm and copy-law seats each filed "How many do pay one isn't shown here yet" under a flat $0 chart on all
+  three households (the refuters 2 of 2 on `healthnc`). Counted: `healthnc` (2,000 futures) 0 of 10 pay a surcharge through
+  age 76, about 1 in 10 at 83, 2 at 89, 3 at 92; `healthss` (300 single-future runs) 0 through 76, about 1 at 79, 3 at 86,
+  4 to 5 at 90 to 92; `retired` 2026: 0 (its 2026 bill is set by the entered look-back figure). The share is real and climbs
+  late, so this entry's build is what answers it.
 
 ### Health costs are not split per person — Health Care's charts say "both of you"
 
@@ -5249,6 +5299,17 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
 - **The three drafts, each re-read cold (bundles `temp/caddie/2026-09-27-stepcard*`):** (0) unscoped, shipped — "data bug?" (high, not rosy); (1) *"… a year in Part B and drug-plan surcharges for each of you …"* — collides with "drug and supplement plans" not counted (high → the spouse: "Now there's a drug-plan charge in here?"); (2) *"… a year in income surcharges on Part B and on your drug plan, for each of you …"* — the collision drops to medium, but the hunter finds a NEW rosy survivor: "on your drug plan" reads as a markup on the plan's premium, so a couple picking a $0 drug plan prices the crossing at ~$1,154, not ~$1,700 (the Part D surcharge is owed whatever the plan costs). Also rosy on a combined figure: a couple planning Medicare Advantage (*"next to nothing"* on the extras lines) can discount the whole step, though the Part B share is owed on any plan.
 - **Prescription (words his):** a sentence that says the surcharge is Medicare's, owed whatever plan is chosen, and — the likeliest clean shape — quotes the Part B share separately from the drug share (carry the per-program split on `nextIrmaaStep`'s return: the two terms `irmaaTierSurchargeMonthly` already sums, never a re-derivation). Red-first on the healthnc chrome fixture; a Caddie read (spouse + hunter on the plan-choice misreads), then his cold read.
 - Panel-raw, related, pre-existing: the only priced surcharge is the FIRST step, so a large one-time spike can read as capped at ~$3,400 (hunter, moderate; the first hunter killed it on "The next step" / "Each step is sharp") — ride it into the same sitting.
+- **For the same sitting (the step card's Caddie pre-walk, 2026-12-07, b9-cloud-28).** (a) ⚑ HOLDS, rosy for the futures
+  under the limit: on the limit-first arm (`healthnc` 2028, `healthss` 2027) the eyebrow "The next premium step · +~$1,600 a
+  year each" prices the Medicare step while the body says the discount's limit comes first and never prices it ("past it,
+  that year's discount disappears entirely"); in the futures still under the limit (3 to 4 of 10) the next step is the whole
+  discount, about $9,800 for `healthnc`'s household by the refuter's hand figure (SLCSP $1,400 a month, ages 63 and 61), not
+  $1,600; and "In about 6 of 10 futures, 2027's income is already past it" names no cause, while the conversion tile says the
+  plan's own conversions take it there (the copy-law finder, the spouse and the hunter; the context refuters survived it, the
+  engine refuters killed it as naming no false figure). Measure the discount at the printed year's limit through the engine
+  before any words. (b) Gloomy: the each-of-you arm's "While you're both on it, that's about ~$3,300 a year" prices no bill
+  the printed year's income judges (2028's income sets only the 2030 bill, one enrollee; the first both-enrolled bill, 2032,
+  crosses at about $1,700 / $3,400) (the hunter, 2 of 2 refuters surviving).
 - ⚑ NEGATIVE: never tie the Part D surcharge to "your drug plan" (the $0-plan misread); never re-type a program's surcharge in the UI; never ship a scope clause without the plan-choice hunt.
 
 ### `bandPercentile` INTERPOLATES, so the health readout's enrolled median can read 1.5 and a bimodal year's base median can blend the one- and two-enrollee clusters into a dollar no path pays

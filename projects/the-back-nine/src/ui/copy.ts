@@ -6659,6 +6659,11 @@ export const slots = {
   ): string =>
     (billYear === null ? '' : `${irmaaStepBillLooksBack(billYear, incomeYear)} `) +
     `The next step, the surcharge line ${incomeYear}’s income is judged against, sits at about ~$${thresholdFormatted}. That year the plan expects about ~$${magiFormatted} of income, roughly ~$${headroomFormatted} under it. ` +
+    // The room is income, not an amount to convert (the step-card Caddie card, b9-cloud-28, ⚑ HOLDS, measured): `retired`
+    // converting the printed ~$141,900 in 2026 lands that year's income at $248,177, past the $232,000 line, and its 2028
+    // bill carries $2,392, the step this card prices. The guard Calibration and the mixed card carry, in the room's own
+    // sentence pair (insight 162's seventh shape).
+    `${copy.calibrationGapGuard} ` +
     (bothEnrolled
       ? `Crossing it could add about ~$${addBothFormatted} a year for the two of you.`
       : `Crossing it could add about ~$${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about ~$${addBothFormatted} a year.`),
@@ -6687,6 +6692,28 @@ export const slots = {
     (pointsToMixed ? ` That year’s room is under “${copy.healthFactMixed}”.` : '') +
     (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
     ` The next Medicare step, the surcharge line ${incomeYear}’s income is judged against, sits higher, at about ~$${thresholdFormatted}. ` +
+    (bothEnrolled
+      ? `Crossing it could add about ~$${addBothFormatted} a year for the two of you.`
+      : `Crossing it could add about ~$${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about ~$${addBothFormatted} a year.`),
+  /** {@link slots.irmaaStepNext}'s twin for a marketplace year under subsidy rules with no limit (the bigger discount's, a
+   *  what-if the household applied): the step-card Caddie card (b9-cloud-28, ⚑ HOLDS, the council wf_5bb94d33-81d dissent's
+   *  watched reading) found five of six seats taking `healthnc`'s 2028 "roughly ~$146,100 under it" as room to convert, and
+   *  the engine showed converting it on top of the plan lands 2028's income at $245,232 (past ~$232,900; the 2030 bill
+   *  carries $1,629) and loses the year's whole ~$10,500 discount. So, as {@link slots.irmaaStepNextLimitFirst} does under a
+   *  limit, the income-and-room clause is withheld and the marketplace leads: more income that year means a smaller discount
+   *  (the conversion tile's own words). The dated line, its price and the two-of-you fork are {@link slots.irmaaStepNext}'s.
+   *  `billYear` as there. Shipped flagged for Briggsy's read. */
+  irmaaStepNextDiscountShrinks: (
+    incomeYear: number,
+    thresholdFormatted: string,
+    addEachFormatted: string,
+    addBothFormatted: string,
+    bothEnrolled: boolean,
+    billYear: number | null = null,
+  ): string =>
+    `In ${incomeYear} your household still buys marketplace cover in most futures, and under the bigger discount’s rules more income that year means a smaller discount, so income added that year costs some of the discount long before it nears any Medicare step.` +
+    (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
+    ` The next Medicare step, the surcharge line ${incomeYear}’s income is judged against, sits at about ~$${thresholdFormatted}. ` +
     (bothEnrolled
       ? `Crossing it could add about ~$${addBothFormatted} a year for the two of you.`
       : `Crossing it could add about ~$${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about ~$${addBothFormatted} a year.`),

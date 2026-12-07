@@ -882,13 +882,17 @@ async function walkLinePlan(page: Page, outDir: string): Promise<void> {
  *  must not (an all-65+ one), so the bundle is proved to hold the frame `6f20fda` changed (insight 196). */
 async function captureStepCard(page: Page, outDir: string, state: string, billSentence: boolean, room?: boolean): Promise<void> {
   await showPage(page, hashOf('health-care'), 'health-care')
+  // The conversion card beside it waits on a second run with no busy flag (b9-cloud-28's first walk shot `healthnc` while it
+  // still said "Working out…"): wait it out wherever the page draws one.
+  if ((await page.locator('main.result [data-health-fact-card="conversion"]').count()) > 0) await conversionSettled(page)
   const card = page.locator('main.result [data-health-fact-card="step"]')
   await expect(card, 'Health Care: no step card').toBeVisible({ timeout: PAGE_RUNS_MS })
   await expect(card, 'Health Care: the step card never named its line').toContainText('The next', { timeout: PAGE_RUNS_MS })
   if (billSentence) await expect(card, 'Health Care: a pre-65 step card without its bill sentence').toContainText('looks back to')
   else await expect(card, 'Health Care: an all-65+ step card grew a bill sentence').not.toContainText('looks back to')
-  // `room`: the card must print the income-and-room clause (the enhanced rules leave the year no limit to meet first).
-  if (room === true) await expect(card, 'Health Care: the step card printed no room').toContainText('under it')
+  // `room`: whether the card prints the income-and-room clause (and its guard), or withholds it over a marketplace year.
+  if (room === true) await expect(card, 'Health Care: the step card printed no room').toContainText(copy.calibrationGapGuard)
+  if (room === false) await expect(card, 'Health Care: the step card printed a room over a marketplace year').not.toContainText('under it')
   await captureState(page, path.join(outDir, state))
 }
 
@@ -896,8 +900,9 @@ async function captureStepCard(page: Page, outDir: string, state: string, billSe
  * The Medicare step card's new frame (`6f20fda`, council wf_5bb94d33-81d's Caddie gate): Health Care's step card as the
  * seed has it; with `enhanced`, then the bigger marketplace discount tried and applied through Probability's Action
  * Items tray (the subsidy row's picker, Refresh, "Apply to my plan"), and Health Care again (`health-care-step-enhanced`):
- * under those rules the card prints a marketplace year's room under the surcharge line, the reading the council's
- * dissent watched (a room a reader takes as room to convert).
+ * under those rules 2028 is a marketplace year with no limit, where the card printed a room five of six seats took as room
+ * to convert (the council's dissent's watched reading); since b9-cloud-28 it withholds the room and leads with the
+ * shrinking discount.
  */
 async function walkStepCard(page: Page, outDir: string, billSentence: boolean, enhanced: boolean): Promise<void> {
   await captureStepCard(page, outDir, 'health-care-step', billSentence)
@@ -927,7 +932,8 @@ async function walkStepCard(page: Page, outDir: string, billSentence: boolean, e
     else await handle.click()
     await expect(tray).toHaveCount(0, { timeout: 10_000 })
   }
-  await captureStepCard(page, outDir, 'health-care-step-enhanced', billSentence, true)
+  // A marketplace year under rules with no limit: the room withheld, the shrinking discount first (the step-card card, b9-cloud-28).
+  await captureStepCard(page, outDir, 'health-care-step-enhanced', billSentence, false)
 }
 
 /** A seed's own extra states, walked after its pages (drawers, drills and tabs a page walk never opens). */
@@ -956,7 +962,7 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
   // marketplace discount, `healthss` (a couple who reach 65 the same year) and `retired` (all 65+, no bill sentence).
   healthnc: (page, outDir) => walkStepCard(page, outDir, true, true),
   healthss: (page, outDir) => walkStepCard(page, outDir, true, false),
-  retired: (page, outDir) => walkStepCard(page, outDir, false, false),
+  retired: async (page, outDir) => captureStepCard(page, outDir, 'health-care-step', false, true),
 }
 
 /** `CADDIE_EXTRAS_ONLY=1`: a seed walk captures only its `SEED_EXTRAS` states (a pre-walk of one new surface, whose

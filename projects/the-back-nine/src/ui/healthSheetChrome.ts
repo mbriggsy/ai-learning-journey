@@ -1137,7 +1137,12 @@ export function composeHealthSheet(
       // live limit below the step, the room under the surcharge line is withheld (`healthnc` 2030 printed ~$165,700 there
       // while the limit left ~$16,900). No Medicare condition: the printed year can come before anyone's Medicare. Read off
       // the wire (insight 132).
-      const limitFirst = printed.acaPricedFraction >= 0.5 ? sheetCliff(draft.enhancedSubsidies, incomeYear).cliff : null
+      // Rules with NO limit (the bigger discount's, `cliff` null) in that same marketplace year withhold the room too (the
+      // step-card Caddie card, b9-cloud-28, ⚑ HOLDS, measured): no cliff, but every added dollar still costs discount, and
+      // `healthnc`'s 2028 "roughly ~$146,100 under it" read as room to convert to five of six seats, while converting it
+      // loses the year's whole discount and overshoots the line. The marketplace leads instead (`irmaaStepNextDiscountShrinks`).
+      const marketplaceYear = printed.acaPricedFraction >= 0.5
+      const limitFirst = marketplaceYear ? sheetCliff(draft.enhancedSubsidies, incomeYear).cliff : null
       const stepLine =
         limitFirst !== null && limitFirst < step.threshold
           ? slots.irmaaStepNextLimitFirst(
@@ -1151,16 +1156,18 @@ export function composeHealthSheet(
               bothEnrolled,
               billSentenceYear,
             )
-          : slots.irmaaStepNext(
-              incomeYear,
-              formatDollar(step.threshold),
-              formatDollar(printed.irmaaMagiP50),
-              formatDollar(roundDollar(step.threshold) - roundDollar(printed.irmaaMagiP50)),
-              addEach,
-              addBoth,
-              bothEnrolled,
-              billSentenceYear,
-            )
+          : marketplaceYear && limitFirst === null
+            ? slots.irmaaStepNextDiscountShrinks(incomeYear, formatDollar(step.threshold), addEach, addBoth, bothEnrolled, billSentenceYear)
+            : slots.irmaaStepNext(
+                incomeYear,
+                formatDollar(step.threshold),
+                formatDollar(printed.irmaaMagiP50),
+                formatDollar(roundDollar(step.threshold) - roundDollar(printed.irmaaMagiP50)),
+                addEach,
+                addBoth,
+                bothEnrolled,
+                billSentenceYear,
+              )
       facts.push({
         id: 'step',
         eyebrow: copy.healthFactStep,

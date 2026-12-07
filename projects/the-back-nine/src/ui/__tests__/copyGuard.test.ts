@@ -947,6 +947,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.irmaaStepNextLimitFirst(2030, '83,900', 6, true, '232,700', '1,700', '3,400', true),
       slots.irmaaStepNextLimitFirst(2028, '83,900', 7, false, '232,900', '1,600', '3,300', false, 2030),
     ].join(' '),
+    // Its no-limit twin (the step-card Caddie card, b9-cloud-28): both enrolled arms, with and without the bill's sentence.
+    irmaaStepNextDiscountShrinks: [
+      slots.irmaaStepNextDiscountShrinks(2028, '232,900', '1,600', '3,300', false, 2030),
+      slots.irmaaStepNextDiscountShrinks(2027, '232,600', '1,200', '2,500', true),
+    ].join(' '),
     irmaaStepCrossedLater: [
       slots.irmaaStepCrossedLater(2030, { formatted: '622,500', entered: false }, 2032, '16,900', 2),
       slots.irmaaStepCrossedLater(2025, { formatted: '300,000', entered: true }, 2027, '2,400', 0),

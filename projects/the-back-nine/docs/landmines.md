@@ -897,6 +897,7 @@ is a guess a verifier must check, never a fact
 
 ## Copy and copyGuard
 
+- **(b9-cloud-26, 12-07) A copy key that starts with `roth` (or `sequencing`, `twoFutures`, `control`, `irmaaStep`, `acaCost`, `subsidyRegime`…) is control-scoped and must wear a hedge** (`isControlKey`, `CONTROL_KEY_PREFIXES` in `src/ui/copyGuard.ts`; the copy guard's require-hedge sweep reds it). A slot that states a fact the run decided (who is on Medicare, a bill's year) is named off those prefixes on purpose (`leverRothAlreadyApplied`, `linePlanWindowWhy`), never hedged to pass.
 - **(b9-2, 11-28) A slot whose key names a survivor is swept by the catastrophe lexicon** (`CATASTROPHE_LEXICON` in
   `src/ui/copyGuard.ts`: dies, died, death, widow and more; `isMortalityKey` picks the keys). A plan's "the death year" is
   never a sentence: the survivor line says "on your own by <year>", where the first year on one's own is the year after the

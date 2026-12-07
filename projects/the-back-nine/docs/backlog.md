@@ -4825,7 +4825,16 @@ from 2027 (v14), which the old pin carried over the edge. SOLVER_CODE_VERSION 26
 IDENTICAL 89 of 89 keys vs `620db30` (no dev household's own run reaches it; the reach is the solver's bracket-fill
 candidates). Crowns (full precision, leave-more, frozen copies of `620db30` and the tree): `surpluswidest` and `surplus`
 keep winner, runner-up, grade, survival and ranking order (`surpluswidest`'s winner `grid:bracket-fill:148300` leaves
-$1,258 more, its runner-up $461; `surplus`'s $3 and $2); the `health` family's re-read is recorded in the close.
+$1,258 more, its runner-up $461; `surplus`'s $3 and $2). `health` keeps its winner bit for bit (`grid:taxable-first:15335`)
+and its coin-flip grade, and its near-tie for second swaps back: `grid:bracket-fill:15335` is the runner-up again (survival
+0.94256 against `grid:proportional:0`'s 0.94219; U12 had swapped them), the input's real dollars by insight 199 (that
+candidate's marketplace years now keep the discount the old rail lost). The Winner card's hinge moves from the runner-up
+other-order branch to the other-order branch, ranked, so the RV arm's `?seed=health` test reddened on `cf2a6ae` and was
+repinned in the next commit. `healthgap` and `healthnc`: recorded in the close. **Cost** (each seed's bracket-fill
+candidates at 2,000 paths, a quiet box, HEAD against the tree alternated): `surpluswidest` flat (13.0 s), `health` about
++21% (17.3 → 20.9 s), `healthline` +28%, `healthgap` +43% (39.7 → 56.3 s), `healthnc` +44% (21.2 → 30.6 s): the
+marketplace years' re-solves; bracket-fill is about a quarter of a 101-candidate roster, so a whole solve rises by about a
+tenth there (`health`'s full solve 56 → 62 minutes beside five others).
 
 `S`–`M` · **pilot** (probe → build) · filed 2026-12-04 (b9-14) by gap 6's U5 step (3) twin (the steady run's survivor years, *The solver fills Roth conversions to the exact forecast Medicare surcharge line…*, its step (3) bullet) · **Tier 1** (the tier ladder's step 2: the bill prices the surcharge the year actually owes, so no shipped figure is wrong; the plan pays a step it could have stayed under)
 

@@ -110,6 +110,11 @@ Walk shapes:
 - `intake:working` — a fresh plan whose first person still works: the Income step
   (`setup-income-working`, where the working-year investment question comes before Savings and Net
   Worth) and that question's drawer (`setup-drawer-work-invest`).
+- `calibration:<key>` — Tax → Tax Strategies → Calibration on either route: the chart it opens on and
+  each other chart its switcher offers (`calibration-<chart>`), then the Medicare chart three years on
+  (`calibration-medicare-later`); `charts.json` lists what was offered.
+- `CADDIE_SOLVE_MS` widens a `solve:` walk's lockup on a slow box (a 4-core cloud box runs a
+  full-precision solve past the default 300 s; CI budgets the same solve 1,500 s).
 - Retired at RC21 with the surfaces they drove: `intake:fork`, `paycheck`, `leftover`, `kept`,
   `typedbelow`, `typedmoved` (a stale target fails loud and names where its law lives now). Their
   per-witness word assertions are the gates' (e2e/rc-screens.spec.ts's pay check and drawer arms).

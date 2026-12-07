@@ -170,6 +170,14 @@
     opacity: 1;
   }
 
+  /* The same law on the legend's own path: styled mode fades every other series' printed values to 0.2 while a legend
+     item is hovered (`highcharts.css`, `.highcharts-legend-series-active`), and a tap on a phone leaves that hover in
+     place. Calibration's line names are data labels, so a tapped legend item left them at 1.54:1 (the fill-to-a-line
+     plan's U9 card, its colour-blind seat). The series' own fade stays: it is the legend's highlight. */
+  .highcharts-legend-series-active .highcharts-data-labels:not(.highcharts-series-hover) {
+    opacity: 1;
+  }
+
   /* ── The projection fan (src/viz/charts/fanOptions.ts; ref 3.3): one hue ordered by lightness, the inner range
      darker than the outer (`--b9-fan-outer`, `--b9-fan-inner`, written once at start-up from `RC_BAND`), the median a
      solid ink line over both (insight 038: a band-hued line is swallowed by its band under CVD), each range's words

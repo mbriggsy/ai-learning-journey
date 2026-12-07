@@ -7320,13 +7320,15 @@ export const slots = {
     `About $${fig} over ${line} ($${value}), so a surcharge on the ${billYear} bill.`,
   /** Under a Medicare line, the gap counts from a year's price rise below it (KTD10 under U5's ruling: the line already
    *  published when the year's money moves, the words of the Medicare note under the chart), named with the line itself.
-   *  Never "where a fill stops": an amount plan fills nothing. */
+   *  Never "where a fill stops": an amount plan fills nothing. The gap sits beside the figure it is measured to, and the
+   *  line's own value comes last (the fill-to-a-line plan's U9 card: "under a year's rise below … ($aim; the line is
+   *  $value)" was read twice by every seat, and none could tell which figure the gap counted to). */
   calibrationUnderMedicare: (fig: string, line: string, aim: string, value: string): string =>
-    `About $${fig} under a year’s rise below ${line} ($${aim}; the line is $${value}).`,
-  calibrationAtMedicare: (line: string, aim: string, value: string): string => `At a year’s rise below ${line} ($${aim}; the line is $${value}).`,
+    `About $${fig} under $${aim}, a year’s price rise below ${line} ($${value}).`,
+  calibrationAtMedicare: (line: string, aim: string, value: string): string => `At $${aim}, a year’s price rise below ${line} ($${value}).`,
   /** Past that point, under the line itself: no gap left, and no surcharge unless prices fall. */
   calibrationPastAimMedicare: (line: string, aim: string, value: string): string =>
-    `Past a year’s rise below ${line} ($${aim}), under the line itself ($${value}).`,
+    `Past $${aim}, a year’s price rise below ${line}, but under the line itself ($${value}).`,
   taxStratCompareAssets: (fig: string, dir: 'more' | 'less' | 'same', year: number, steady: boolean): string =>
     dir === 'same'
       ? `At the end of ${year}, both strategies hold about the same in savings, in the ${steady ? 'steady' : 'rough'} market.`

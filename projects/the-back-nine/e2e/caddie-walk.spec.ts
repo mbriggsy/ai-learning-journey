@@ -7,6 +7,7 @@ import { test, pinPlantDay, REAL, REAL_DPR, PHONE, PHONE_DPR, FINAL_TIER_MS, SET
 import { copy, slots } from '../src/ui/copy'
 import { SEED_BUILD_YEAR } from '../src/ui/devSeeds'
 import { ROUTE_ROWS, routeHash, routeOf } from '../src/ui/shell/routes'
+import { conversionLineChoice } from '../src/ui/rothLinePlan'
 
 /**
  * The Caddie's WALK (own harness: playwright.caddie.config.ts, `pnpm caddie:walk`) — captures the cold-read bundle the
@@ -39,7 +40,8 @@ import { ROUTE_ROWS, routeHash, routeOf } from '../src/ui/shell/routes'
  *    address and settled; then the seed's own extras where `SEED_EXTRAS` has a row (`homesale`: the sale's drawer three
  *    ways, Add income → Home sale, Blueprint's Goals, Cash Flows' Income drill, Maps on the sale year, Settings'
  *    Methodology and Tax Assumptions, then the tray's "One-time money" row on the sale; `dateinherit`: that row on a
- *    gift; `nc` and `health`: the tray's Roth row holding a set amount, with its notes);
+ *    gift; `nc` and `health`: the tray's Roth row holding a set amount, with its notes; `healthline`: the line plan's
+ *    Health Care card, Settings' echo, and the tray's line states, KTD12's refusal among them);
  *    then, where the home's StaleBanner carries a standing line with a door, that door's drawer
  *    (`door-<slug>`), the shell's one home for a "this answer may be out of date" fix. `CADDIE_EXTRAS_ONLY=1` walks a
  *    seed's extras alone (a pre-walk of one new surface).
@@ -53,10 +55,13 @@ import { ROUTE_ROWS, routeHash, routeOf } from '../src/ui/shell/routes'
  *  - `intake:working` — a fresh plan whose first person still works (the yearly yield build's U6): the Income step
  *    (`setup-income-working`), where the stepper asks the working-year investment question BEFORE Savings and Net Worth,
  *    and that card's drawer (`setup-drawer-work-invest`).
+ *  - `calibration:<key>` — Tax → Tax Strategies → Calibration (the fill-to-a-line plan's U8, walked by its U9): the chart
+ *    it opens on and each other chart its switcher offers (`calibration-<chart>`), then the Medicare chart three years on
+ *    (`calibration-medicare-later`); `charts.json` lists what was offered.
  */
 
 interface Target {
-  readonly kind: 'seed' | 'vault' | 'intake' | 'solve'
+  readonly kind: 'seed' | 'vault' | 'intake' | 'solve' | 'calibration'
   readonly key: string
 }
 
@@ -74,8 +79,8 @@ function parseTargets(): Target[] {
   const raw = process.env.CADDIE_TARGETS ?? (process.env.CADDIE_SEED !== undefined ? `seed:${process.env.CADDIE_SEED}` : 'seed:retired')
   return raw.split(',').map((entry) => {
     const [kind, key] = entry.trim().split(':')
-    if ((kind !== 'seed' && kind !== 'vault' && kind !== 'intake' && kind !== 'solve') || key === undefined || key === '') {
-      throw new Error(`bad CADDIE_TARGETS entry "${entry}" — expected seed:<key>, vault:<key>, intake:new, or solve:<key>`)
+    if ((kind !== 'seed' && kind !== 'vault' && kind !== 'intake' && kind !== 'solve' && kind !== 'calibration') || key === undefined || key === '') {
+      throw new Error(`bad CADDIE_TARGETS entry "${entry}" — expected seed:<key>, vault:<key>, intake:new, solve:<key> or calibration:<key>`)
     }
     if (kind === 'intake' && key !== 'new' && key !== 'working') {
       const why = RETIRED_INTAKE[key]
@@ -109,6 +114,9 @@ const CROP_TARGETS = [
   { name: 'caveat', selector: '[data-caveat]:visible' },
   // The Action Items tray while open: at his window it opens below Probability's card, under the pinned above-fold frame.
   { name: 'tray', selector: '#b9-action-items' },
+  // Gap 6's Calibration (U8): its readout beside the chart; the tray's line picker while open (a portaled listbox).
+  { name: 'calibration-readout', selector: '[data-calibration-readout]' },
+  { name: 'listbox', selector: '[role="listbox"]' },
   // The yearly yield build (U6): a readout's estimate line with its "Add them", and a brokerage drawer's 1099 section.
   { name: 'yield-estimate', selector: 'main.result [data-yield-estimate]' },
   // The U6 fix round (M10): a typed account's source line in the estimate line's place, with its "Change them".
@@ -141,6 +149,8 @@ const FOLD_TARGETS = [
   '.reentry-actions',
   '.reentry-door',
   '[data-setup-nav]',
+  '[data-calibration-seat]',
+  '[data-calibration-readout]',
 ] as const
 
 /**
@@ -707,6 +717,160 @@ async function walkYieldCashFlows(page: Page, outDir: string): Promise<void> {
   await captureState(page, path.join(outDir, 'cash-flows-income-drill'))
 }
 
+/** Tax → Tax Strategies → Calibration (gap 6's U8), its chart drawn and the page settled. */
+async function showCalibration(page: Page): Promise<void> {
+  await showPage(page, hashOf('tax-strategies'), 'tax-strategies')
+  await pickTab(page, copy.taxStratTabCalibration)
+  await calibrationSettled(page)
+}
+
+/** Calibration settled: past its "Working out your plan year by year…" words (no busy flag of its own), its veil down
+ *  (the without-conversions run, `aria-busy`), and its chart's series drawn where it draws one. */
+async function calibrationSettled(page: Page): Promise<void> {
+  await expect(page.locator('[data-calibration]'), 'Calibration never drew').toBeAttached({ timeout: 60_000 })
+  await expect(page.locator('[data-calibration-words]', { hasText: copy.calibrationWaiting }), 'Calibration never got past its waiting words').toHaveCount(0, { timeout: PAGE_RUNS_MS })
+  await expect(page.locator('main.result [aria-busy="true"]'), 'Calibration stayed busy').toHaveCount(0, { timeout: PAGE_RUNS_MS })
+  if ((await page.locator('[data-calibration="chart"]').count()) > 0) {
+    await expect(page.locator('[data-calibration-seat] [data-chart] .highcharts-series-group'), 'Calibration’s chart never drew its series').toBeAttached({ timeout: 60_000 })
+  }
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(600)
+}
+
+/**
+ * `calibration:<key>` (the fill-to-a-line plan's U9): Tax → Tax Strategies → Calibration, on either route (the working
+ * route shows Strategies and Calibration). The chart it opens on, then each other chart its switcher offers, picked by its
+ * words (`calibration-<chart>`); on the Medicare chart, three years on by the keyboard (`calibration-medicare-later`: the
+ * readout names the bill a later year's income sets). A chart the run does not draw is absent from the switcher (KTD10),
+ * so the states captured are the ones offered, listed in `charts.json`.
+ */
+async function walkCalibration(page: Page, key: string, outDir: string): Promise<void> {
+  await gotoSeedFinal(page, key)
+  await showCalibration(page)
+  const panel = page.locator('[data-calibration]')
+  const shownChart = async () => (await panel.getAttribute('data-calibration-chart')) ?? 'none'
+  const first = await shownChart()
+  await captureState(page, path.join(outDir, `calibration-${first}`))
+  const trigger = page.locator('[data-calibration] h2').getByRole('button')
+  const offered: string[] = []
+  if ((await trigger.count()) > 0) {
+    await trigger.click()
+    await expect(page.getByRole('menuitemradio').first(), 'the chart switcher never opened').toBeVisible({ timeout: 10_000 })
+    offered.push(...(await page.getByRole('menuitemradio').allInnerTexts()).map((t) => t.trim()))
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menuitemradio')).toHaveCount(0)
+  }
+  const captured = [first]
+  for (const words of offered) {
+    await trigger.click()
+    await page.getByRole('menuitemradio', { name: words, exact: true }).click()
+    await expect(page.getByRole('menuitemradio')).toHaveCount(0)
+    await expect(trigger, `the switcher never showed "${words}"`).toContainText(words)
+    const chart = await shownChart()
+    if (captured.includes(chart)) continue
+    await calibrationSettled(page)
+    await captureState(page, path.join(outDir, `calibration-${chart}`))
+    captured.push(chart)
+  }
+  if (captured.includes('medicare')) {
+    if ((await shownChart()) !== 'medicare') {
+      await trigger.click()
+      await page.getByRole('menuitemradio', { name: copy.calibrationChartMedicare, exact: true }).click()
+      await expect(page.getByRole('menuitemradio')).toHaveCount(0)
+    }
+    const thumb = page.locator('[data-maps-thumb] input')
+    const before = await page.locator('[data-calibration-income]').textContent()
+    await thumb.focus()
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+    await thumb.blur()
+    await expect(page.locator('[data-calibration-income]'), 'the readout never followed the scrubber').not.toHaveText(before ?? '')
+    await page.waitForTimeout(600)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await captureState(page, path.join(outDir, 'calibration-medicare-later'))
+  }
+  fs.writeFileSync(path.join(outDir, 'charts.json'), JSON.stringify({ openedOn: first, offered, captured }, null, 2))
+}
+
+/**
+ * `?seed=healthline` (the fill-to-a-line plan's U9; the seed is `health` filling to the marketplace limit): the line
+ * plan's surfaces a page walk does not settle or open. Health Care with its conversion card settled (KTD13's
+ * marketplace-line arm), Settings' Methodology (the Roth row's echo of the line and its years), then the Action Items
+ * tray from Probability: the Roth row on the plan's line (`tray-roth-line`), its line picker open (`tray-roth-line-picker`),
+ * the first Medicare line picked (`tray-roth-medicare-line`, the published-line note), Calibration while that change sits
+ * unapplied (`calibration-tray-unapplied`), and back on the tray the plan's line with the bigger marketplace discount
+ * turned on, which leaves the line no year (KTD12's refusal, `tray-roth-line-refused`).
+ */
+async function walkLinePlan(page: Page, outDir: string): Promise<void> {
+  await showPage(page, hashOf('health-care'), 'health-care')
+  await conversionSettled(page)
+  // The card speaks its figure-free price until the plan's year-by-year rows land (no busy flag of its own): wait them out.
+  await expect(page.locator('main.result [data-health-fact-card="conversion"]'), 'Health Care: the line plan’s card never priced its years').not.toContainText(copy.healthConversionLineDiscountAny, { timeout: PAGE_RUNS_MS })
+  await captureState(page, path.join(outDir, 'health-care-line'))
+
+  await showPage(page, hashOf('settings'), 'settings')
+  await pickTab(page, copy.settingsTabMethodology)
+  await expect(page.locator('main.result'), 'Settings: the Roth row never names the line').toContainText(copy.conversionLineMarketplaceLimit)
+  await captureState(page, path.join(outDir, 'settings-methodology'))
+
+  const phone = (page.viewportSize()?.width ?? 0) < 768
+  const handle = page.getByRole('button', { name: copy.trayHandle, exact: true })
+  const tray = page.locator('#b9-action-items')
+  const row = tray.locator('[data-tray-row="roth"]')
+  const picker = tray.locator('[data-tray-row="roth:line"]').getByRole('combobox')
+  const open = async () => {
+    await handle.click()
+    await expect(tray, 'the tray never opened').toBeVisible({ timeout: 30_000 })
+    await expect(row, 'the tray draws no Roth row').toBeVisible({ timeout: 30_000 })
+    await row.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(400)
+  }
+  const shut = async () => {
+    if (phone) await page.keyboard.press('Escape')
+    else await handle.click()
+    await expect(tray).toHaveCount(0, { timeout: 10_000 })
+  }
+
+  await showPage(page, hashOf('probability'), 'probability')
+  await open()
+  await expect(picker, 'the Roth row does not open on the plan’s line').toContainText(conversionLineChoice('marketplace-limit'))
+  await captureState(page, path.join(outDir, 'tray-roth-line'))
+  await picker.scrollIntoViewIfNeeded()
+  await picker.click()
+  await expect(page.getByRole('listbox'), 'the line picker never opened').toBeVisible()
+  await page.waitForTimeout(400)
+  await captureState(page, path.join(outDir, 'tray-roth-line-picker'))
+  // The full-page shot can scroll the list shut at his window: open it again for the pick.
+  if (!(await page.getByRole('listbox').isVisible())) await picker.click()
+  const first = new RegExp(`^${conversionLineChoice('medicare-1').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(above it, about \\$`)
+  await page.getByRole('option', { name: first }).click()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(row.getByText(copy.trayRothMedicareLineNote), 'the Medicare line drew no published-line note').toBeVisible({ timeout: 30_000 })
+  await row.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
+  await captureState(page, path.join(outDir, 'tray-roth-medicare-line'))
+  await shut()
+
+  await showCalibration(page)
+  await expect(page.getByText(copy.calibrationTrayRoth), 'Calibration never said the tray holds a Roth change').toBeVisible()
+  await captureState(page, path.join(outDir, 'calibration-tray-unapplied'))
+
+  await showPage(page, hashOf('probability'), 'probability')
+  await open()
+  await picker.click()
+  await page.getByRole('option', { name: conversionLineChoice('marketplace-limit'), exact: true }).click()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  const aca = tray.locator('[data-tray-row="aca-subsidy"]')
+  await aca.scrollIntoViewIfNeeded()
+  await aca.getByRole('combobox').click()
+  await page.getByRole('option', { name: copy.leverHealthRegimeEnhanced, exact: true }).click()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  const refusal = row.locator('[data-tray-row-refusal]')
+  await expect(refusal, 'the bigger discount beside the marketplace-limit line drew no refusal').toBeVisible({ timeout: 30_000 })
+  await row.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
+  await captureState(page, path.join(outDir, 'tray-roth-line-refused'))
+}
+
 /** A seed's own extra states, walked after its pages (drawers, drills and tabs a page walk never opens). */
 const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promise<void>>> = {
   homesale: async (page, outDir) => {
@@ -727,6 +891,8 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
   // The yearly yield build's U6: the narrowed working-year question, and Cash Flows' yield line.
   date: walkWorkInvest,
   surplus: walkYieldCashFlows,
+  // The fill-to-a-line plan's U9: the line plan's tile, echo and tray states.
+  healthline: walkLinePlan,
 }
 
 /** `CADDIE_EXTRAS_ONLY=1`: a seed walk captures only its `SEED_EXTRAS` states (a pre-walk of one new surface, whose
@@ -774,8 +940,11 @@ async function walkVaultReturn(page: Page, key: string, outDir: string): Promise
   await walkStandingDoor(page, outDir)
 }
 
-const SOLVE_LOCKUP_MS = 300_000
-const SOLVE_TEST_MS = 480_000
+// Short of a single-thread solve on purpose, so a `solve:` red on the laptop reads as a pool regression
+// (`docs/landmines.md`). A 4-core cloud box runs a full-precision solve past it (b9-cloud-18: `health` itself never
+// committed in 300 s there; CI budgets the same solve 1,500 s, e2e/chart-text-rv.spec.ts), so `CADDIE_SOLVE_MS` widens it.
+const SOLVE_LOCKUP_MS = Number(process.env.CADDIE_SOLVE_MS ?? 300_000)
+const SOLVE_TEST_MS = SOLVE_LOCKUP_MS + 180_000
 
 /** The goal each solve household's world is read under, by its rendered label (never an index); default: Pay less tax.
  *  `health` reads at "Leave more behind", the goal its crown is read at (the yield plan's KTD16) and where solver 18's
@@ -784,6 +953,8 @@ const SOLVE_GOAL: Readonly<Record<string, string>> = {
   surplus: copy.goalLeaveMoreLabel,
   steer: copy.goalLeaveMoreLabel,
   health: copy.goalLeaveMoreLabel,
+  // `health` filling to the marketplace limit (the fill-to-a-line plan's U9): read at its couple's goal.
+  healthline: copy.goalLeaveMoreLabel,
 }
 
 /** `solve:<key>`: Tax Strategies' first frame, the goal and Find, Calculating, then the Winner card (or the refusal). */
@@ -902,6 +1073,7 @@ for (const target of TARGETS) {
         if (target.kind === 'vault') await walkVaultReturn(page, target.key, outDir)
         else if (target.kind === 'intake') await (target.key === 'working' ? walkIntakeWorking(page, outDir) : walkIntakeNew(page, outDir))
         else if (target.kind === 'solve') await walkSolve(page, target.key, outDir)
+        else if (target.kind === 'calibration') await walkCalibration(page, target.key, outDir)
         else await walkSeed(page, target.key, outDir)
         fs.writeFileSync(path.join(outDir, 'console.json'), JSON.stringify(consoleLog, null, 2))
         console.log(`caddie bundle → ${outDir}`)

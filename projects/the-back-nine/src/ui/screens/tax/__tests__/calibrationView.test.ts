@@ -173,7 +173,8 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
     for (const y of filled) {
       const line = viewOf(d, 'medicare', { year: y.year }).readout.lines.find((l) => l.id === 'medicare-1')!
       expect(['at', 'past-aim'], `${y.year}: ${line.words}`).toContain(line.state)
-      expect(line.words).toContain('the line is $')
+      // The line it stops short of, then the line's own value last (the U9 card's rewording).
+      expect(line.words).toMatch(/^(At|Past) \$[\d,]+, a year’s price rise below the first Medicare surcharge line(, but under the line itself)? \(\$[\d,]+\)\.$/)
     }
   })
 

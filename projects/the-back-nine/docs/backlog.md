@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **306 open items** (401 entries, 95 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **305 open items** (401 entries, 96 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -1717,7 +1717,13 @@ Briggsy's eye, and should not be re-filed as a copy defect without a read.
   - **Coordinate the words:** the room sentence shares the `irmaaStepNext` slot (`copy.ts:5602-5613`) with his PARKED surcharge-scope words (*The step card never says what its surcharge covers…*) — rewrite it in that HIS EYE sitting, not around it.
   - ⚑ **2026-10-03 (delta doc audit):** the price frame this block ranked ahead has LANDED (`252b88da`). The step card's line is now 232,700 and its room 186,700 on both the seed gate (`healthSheetSeedGate.test.ts:124`, income 46,100; headroom ~186,670) and the chrome fixture (`healthSheetChrome.test.ts:483`, income 46,000; 186,728). The rooms now round alike, but the rendered incomes still differ ('46,100' vs '46,000' — 46,078 vs the pre-deflation 46,020), so "never correct one to the other" still holds. The ~$159,300 first-bill room, the ~$20,400 gap and the 225,347 / 225,638 compared lines are from before the growth base: re-measure them through the seed gate's pipeline before the red-first, and never reuse the figures above.
 
-### The step card's room covers the one-enrollee years, where the Marketplace cliff binds, not the Medicare step — "By those Medicare years … roughly ~$186,700 under it" reads as 2030–31 conversion room while the younger spouse's Marketplace cliff allows ~$38,500 there
+- ⚑ **2026-12-07 (b9-cloud-25): bound by the mixed years' guard.** Council `wf_cab79ec0-d53` keyed the step card's limit-first
+  guard (`irmaaStepNextLimitFirst`) on the year of the PRINTED income, with no Medicare condition, so when this entry's shape (a)
+  prints MAGI[t − 2] the guard reads that row: its red team measured `healthnc`'s re-keyed 2032 looking back to 2030 (~$165,772,
+  today's rosy room again) and `healthss`'s 2029 bill looking back to 2027 (a marketplace year, 58 % of futures past the limit,
+  ~$148,559 of surcharge room). So `healthss`'s step card changes ON PURPOSE when this lands (its seed-gate pin says so); key
+  the guard on the printed row, never the anchor row.
+### ✅ CLOSED 2026-12-07 — The step card's room covers the one-enrollee years, where the Marketplace cliff binds, not the Medicare step — "By those Medicare years … roughly ~$186,700 under it" reads as 2030–31 conversion room while the younger spouse's Marketplace cliff allows ~$38,500 there
 
 `M` · **pilot** (the mechanism) · **council** (the composition — which card owns the mixed years' binding line) · filed 2026-09-27 by the step-card Caddie read (the false-pass hunter on `seed:healthnc`, survived the refuter at high, lane correctness; chair-verified against the rendered sheet) · **re-tiered 2026-10-31 (b9-4): Tier 1 → Tier 0** by the header's tier ladder, step (3) (council `wf_ed0bbb05-1f1`)
 
@@ -1731,6 +1737,37 @@ Briggsy's eye, and should not be re-filed as a copy defect without a read.
   2030's income is judged against, sits at about ~$232,700. That year the plan expects about ~$67,000 of income, roughly ~$165,700
   under it." on `healthnc`), closing the Tier 1 *Health Care quotes one year's line…*. That gives this entry's misreading a dated
   referent (2030, a one-enrollee year the marketplace limit still binds) but does not answer it: the composition council stays owed.
+- **✅ CLOSED 2026-12-07 (b9-cloud-25) by the composition council `wf_cab79ec0-d53` (8/10, execute; the Honesty Hawk's veto honored
+  in the ruling; no seat abstained) and its build, UI-only (`src/ui/healthSheetChrome.ts`, `src/ui/copy.ts`; no engine or wire
+  change, `medicareAnchor` unmoved). Re-measured first at `db1a8f8`: `healthnc` 2030 printed ~$165,700 of room where the
+  marketplace limit left ~$16,900, `health` the same, `healthgap` ~$167,100 over 21 mixed years whose room runs ~$18,300 down
+  to ~$2,200 with 40–57 % of futures already past the limit. (c), neither filed option:
+  - **A new fact, `mixed`** ("When only one of you is on Medicare", in the marketplace part after the conversion tile; `mixedYears`
+    reads the wire, a quotable row with a Medicare bill while most futures still price marketplace cover under a live limit). Its
+    room arm prints the year with the LEAST room in that year's own frame (`healthnc`: "In 2030 and 2031, … The least room is in
+    2031: … ~$67,300 … ~$83,900 … roughly ~$16,600 of room.", hero "~$16,600 of room in 2031"), that year's odds, then
+    `calibrationGapGuard`. Where any mixed year has most futures past its limit (`healthgap`: 2046–2050), or the least room is
+    none, no room and no hero: the stretch, the limit, and the count of years most futures are past it.
+  - **The step card's guard** (`irmaaStepNextLimitFirst`), keyed on the year of the PRINTED income (the anchor row now; the
+    look-back row once the sibling lands): where most futures still price marketplace cover that year under a live limit below
+    the step, the income-and-room clause is withheld and the limit leads, in dollars, with that year's odds where most futures
+    are past it, and a pointer to the mixed card only where that card prints that very year. The dated line, its price and the
+    two-of-you fork are `irmaaStepNext`'s, which stays byte-identical everywhere the guard does not fire (`retired`, `healthss`,
+    any enhanced-regime run: no limit, no guard, no mixed card).
+  - **The discount card's scope made true**: its odds scan and `laterLimitLine` read priced years with no Medicare bill only, so
+    "before Medicare" holds. No shipped seed's discount text moved.
+  - **The gate:** `healthSheetChrome.test.ts`' mixed-years block (the red-first `healthnc` rows with 2031's marketplace income
+    67,268 against its Medicare income 67,207; a least-room perturbation with the step card's pointer; the past arm; a median past
+    the limit with fewer than half the priced futures past it; employer cover and a thin cohort; the enhanced regime; the
+    discount's scope), six planted mutants each red and restored byte-exact (the guard on the era row, the room from the Medicare
+    income, the first year's room, an enrolled-count key, the plan year's limit for every year, the discount scope dropped);
+    `healthSheetSeedGate.test.ts` re-pins `healthnc` and pins `health`, `healthgap`, `healthss`'s step card and the enhanced
+    regime through the real engine. Every new string ships flagged for Briggsy's read.
+  - **Left open, recorded:** the red team's A5 (the younger spouse's 65th year is priced wholly on Medicare, so its months before
+    the birthday never meet the limit; rosy, unmeasured) joins *Ages are whole years from the birth year alone…*, which already
+    owns that residual; the dissent (craftsman, fiduciary, minimalist) would print the surcharge room in years most futures are
+    past the limit, led by the odds, and wins on a surcharge room measured on the past-the-limit futures alone, carried on the
+    wire (insight 141), or a cold read showing go-big readers mis-size without it.
 
 ### On the date route the North Carolina / Pennsylvania clause says "your state income tax" with no scope — the engine prices state tax only on portfolio-sourced income, never on pay
 
@@ -1832,6 +1869,13 @@ Briggsy's eye, and should not be re-filed as a copy defect without a read.
 - **Also 2026-12-07 (b9-cloud-19; the fill-to-a-line plan's Risks, filed by its U10): the younger spouse's 65th year.** The premium stream drops a member's marketplace share for the whole sim year they turn 65 (`intakeMap.ts`'s `escalateQuote`: "their 65th sim-year ends their ACA pricing"), so the calendar year the younger spouse turns 65 is not priced on the marketplace and has no marketplace limit. A plan filling to the limit converts $0 that year (gap 6's KTD6; on `healthline` Sam turns 65 in 2032 and the line years end with 2031), and a fill to any other line can carry that year's income past the limit for the months before the birthday, a lost discount the run never prices. Health Care's tile leaves the year out (`healthSheetChrome.ts`'s `turning65Years`). Amount plans share it. The birth month lands it: the months before the birthday priced on the marketplace against the year's income.
 - ⚑ NEGATIVE: never a required field. A required v3 field bricks saved vaults at `needFinite` (the heir-bracket lesson).
 
+- **Also 2026-12-07 (b9-cloud-25), the mixed years' council's A5 (`wf_cab79ec0-d53`'s red team, low, rosy, unmeasured).** The
+  annual frame prices the younger spouse's 65th year wholly on Medicare (`healthnc` 2032: `acaPricedFraction` 0.00), but
+  Medicare starts in the birthday month: the months before it are marketplace months whose credit is reconciled on the whole
+  year's income against the limit (§36B's monthly credit, judged on annual household income), so a conversion that year can
+  cost a part-year discount the run never charges. Gap 6's departure (4) already filed this residual here; the mixed years'
+  card ends its stretch the year before, which is right inside the annual frame. Size depends on the birth month this entry
+  would ask.
 ### For a Pennsylvania couple who picks "leave more behind", what the heirs get "after taxes" leaves out Pennsylvania's inheritance tax
 
 `S` · **pilot** (pin the PA primary → build) · **briggsy** (who inherits, and what "not sure" takes — rides the heirs' question in setup) · filed 2026-10-21 (b9-7) by the D7 audit (`wf_f54446ec-1a9`, the critic) · **re-tiered 2026-10-31 (b9-4): Tier 2 → Tier 0** by the header's tier ladder, step (3) (council `wf_ed0bbb05-1f1`)

@@ -402,7 +402,7 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
     const facts = status.facts
     const factsOf = (...ids: HealthFact['id'][]) => facts.filter((f) => ids.includes(f.id))
     const groups: readonly HealthNoteGroup[] = [
-      { id: 'aca', title: PART_TITLE.aca, facts: factsOf('coverage', 'discount', 'conversion'), lines: [...(cliff.length > 0 ? [copy.healthCliffKey] : []), ...acaLines] },
+      { id: 'aca', title: PART_TITLE.aca, facts: factsOf('coverage', 'discount', 'conversion', 'mixed'), lines: [...(cliff.length > 0 ? [copy.healthCliffKey] : []), ...acaLines] },
       // The extras rows sit directly under the Medicare premium card (Briggsy's ruling, 2026-10-16: the card's carve-out
       // points at "the lines below").
       { id: 'medicare', title: PART_TITLE.medicare, facts: factsOf('medicare'), lines: extrasBlock(draft) },

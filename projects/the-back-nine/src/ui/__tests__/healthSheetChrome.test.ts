@@ -1722,3 +1722,97 @@ describe('the conversion tile past the line (M1)', () => {
     expect(seedless!.seed).toBe(runSeed)
   })
 })
+
+describe('the mixed years: the marketplace limit, not the Medicare step, is the line a one-enrollee year meets first (council wf_cab79ec0-d53, 2026-12-07, 8/10)', () => {
+  /** `?seed=healthnc` rows 1 to 8 as the app's own pipeline renders them at db1a8f8 (the 2,000-path dev run the seed gate
+   *  pins; re-run `healthSheetSeedGate.test.ts` to re-derive, never hand-edit): 2026 to 2029 marketplace years past the
+   *  limit; 2030 and 2031 MIXED (one enrolled, every future still priced on the marketplace), whose marketplace income
+   *  (`acaMagiP50`) and Medicare income (`irmaaMagiP50`) differ in 2031 by the untaxed Social Security share, and differ
+   *  from 2032 on (both enrolled, no marketplace). The council's red-first fixture: the old one carried no mixed year. */
+  const mixedRows = (over: Partial<Record<5 | 6, Partial<HealthReadoutYear>>> = {}): HealthReadout => ({
+    byYear: [
+      year({ yearsFromNow: 1, acaPricedFraction: 1, acaMagiP50: 92_261, irmaaMagiP50: 92_261, acaNetPremiumP50: 19_200, overCliffFraction: 1, conversionP50: 20_000 }),
+      year({ yearsFromNow: 2, acaPricedFraction: 1, acaMagiP50: 92_018, irmaaMagiP50: 92_018, acaNetPremiumP50: 19_400, overCliffFraction: 0.71, conversionP50: 20_000 }),
+      year({ yearsFromNow: 3, acaPricedFraction: 1, acaMagiP50: 92_175, irmaaMagiP50: 92_175, acaNetPremiumP50: 19_600, overCliffFraction: 0.65, conversionP50: 20_000 }),
+      year({ yearsFromNow: 4, acaPricedFraction: 1, acaMagiP50: 92_056, irmaaMagiP50: 92_056, acaNetPremiumP50: 19_800, overCliffFraction: 0.61, conversionP50: 20_000 }),
+      year({ yearsFromNow: 5, acaPricedFraction: 1, acaMagiP50: 66_976, irmaaMagiP50: 66_976, medicareBaseP50: 2_703, medicareEnrolledP50: 1, medicareExtrasP50: 2_928, overCliffFraction: 0.09, ...over[5] }),
+      year({ yearsFromNow: 6, acaPricedFraction: 1, acaMagiP50: 67_268, irmaaMagiP50: 67_207, medicareBaseP50: 2_789, medicareEnrolledP50: 1, medicareExtrasP50: 2_928, overCliffFraction: 0.13, ...over[6] }),
+      year({ yearsFromNow: 7, acaMagiP50: 79_763, irmaaMagiP50: 75_563, medicareBaseP50: 5_765, medicareEnrolledP50: 2, medicareExtrasP50: 5_856 }),
+      year({ yearsFromNow: 8, acaMagiP50: 80_062, irmaaMagiP50: 75_862, medicareBaseP50: 6_037, medicareEnrolledP50: 2, medicareExtrasP50: 5_856 }),
+    ],
+  })
+  const sheet = (r: HealthReadout, enhanced?: true) => composeHealthSheet(r, draft({ ages: [61, 59], ...(enhanced ? { enhanced } : {}) }), FRESH, undefined)
+
+  it('RED FIRST: the step card never prints a room under the surcharge line for a year the marketplace limit binds (healthnc 2030 read ~$165,700 there; the limit leaves ~$16,900): the limit leads, in dollars, and the dated line, its price and the each-of-you fork stay', () => {
+    const step = factOf(sheet(mixedRows()), 'step')!
+    // 2030's own coverage-year limit for two (2026 guidelines held flat, deflated: 4 × 21,640 ÷ 1.032 = 83,876 → '83,900');
+    // the surcharge line and the crossing price are irmaaStepNext's, unchanged (232,748 → '232,700'; 140.59 × 12 → '1,700').
+    expect(step.lines).toEqual([slots.irmaaStepNextLimitFirst(2030, '83,900', null, false, '232,700', '1,700', '3,400', false)])
+    expect(step.lines[0]).not.toContain('under it')
+    expect(step.figure).toBe('+~$1,700 a year each')
+  })
+
+  it('the mixed card prints the year with the LEAST room in its own frame (2031: its marketplace income against its own limit), never the first year, the Medicare income, or the marketplace anchor; its hero wears the year; then that year’s odds and the gap guard', () => {
+    expect(factOf(sheet(mixedRows()), 'mixed')).toEqual({
+      id: 'mixed',
+      eyebrow: copy.healthFactMixed,
+      // 83,900 − 67,300 = 16,600 (2030 leaves 16,900; the Medicare income 67,207 would print 16,700).
+      figure: slots.healthFigRoomIn('16,600', 2031),
+      lines: [
+        slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '67,300', '83,900', '16,600'),
+        slots.acaCostMixedOdds(2031, 1),
+        copy.calibrationGapGuard,
+      ],
+    })
+  })
+
+  it('the least-room year follows the rows (a perturbation): made tightest, 2030 is printed, and the step card, whose income year it is, points to the mixed card', () => {
+    const view = sheet(mixedRows({ 5: { acaMagiP50: 68_000, irmaaMagiP50: 68_000 } }))
+    expect(factOf(view, 'mixed')!.figure).toBe(slots.healthFigRoomIn('15,900', 2030))
+    expect(factOf(view, 'mixed')!.lines[0]).toBe(slots.acaCostMixedRoom('in 2030 and 2031', true, 2030, '68,000', '83,900', '15,900'))
+    expect(factOf(view, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2030, '83,900', null, true, '232,700', '1,700', '3,400', false))
+  })
+
+  it('a mixed year most futures are already past: no room and no hero, the stretch counted; the step card adds its own year’s odds only where that year is past', () => {
+    const later = sheet(mixedRows({ 6: { overCliffFraction: 0.6 } }))
+    expect(factOf(later, 'mixed')).toEqual({
+      id: 'mixed',
+      eyebrow: copy.healthFactMixed,
+      lines: [slots.acaCostMixedPast('in 2030 and 2031', true, '83,900', '83,900', 1, 2)],
+    })
+    expect(factOf(later, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2030, '83,900', null, false, '232,700', '1,700', '3,400', false))
+    const anchorPast = sheet(mixedRows({ 5: { overCliffFraction: 0.6 } }))
+    expect(factOf(anchorPast, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2030, '83,900', 6, false, '232,700', '1,700', '3,400', false))
+  })
+
+  it('a middle income past the limit while fewer than half the priced futures are (the two medians sit on different populations): no room is printed, and no count claims a majority', () => {
+    const over = sheet(mixedRows({ 6: { acaMagiP50: 85_000, overCliffFraction: 0.45 } }))
+    expect(factOf(over, 'mixed')).toEqual({
+      id: 'mixed',
+      eyebrow: copy.healthFactMixed,
+      lines: [slots.acaCostMixedPast('in 2030 and 2031', true, '83,900', '83,900', 0, 2)],
+    })
+  })
+
+  it('read off the wire, never the ages or the enrolled count: one enrolled with no marketplace pricing (employer cover) is no mixed year and the step card keeps its room; a thin-cohort mixed year is not quoted', () => {
+    const employer = sheet(mixedRows({ 5: { acaPricedFraction: 0 }, 6: { acaPricedFraction: 0 } }))
+    expect(factOf(employer, 'mixed')).toBeUndefined()
+    expect(factOf(employer, 'step')!.lines[0]).toBe(slots.irmaaStepNext(2030, '232,700', '67,000', '165,700', '1,700', '3,400', false))
+    const thin = sheet(mixedRows({ 6: { cohortFraction: 0.4 } }))
+    expect(factOf(thin, 'mixed')!.figure).toBe(slots.healthFigRoomIn('16,900', 2030))
+  })
+
+  it('under an applied enhanced regime there is no limit: no mixed card, and the step card reads its room under the surcharge line as before', () => {
+    const view = sheet(mixedRows(), true)
+    expect(factOf(view, 'mixed')).toBeUndefined()
+    expect(factOf(view, 'step')!.lines[0]).toBe(slots.irmaaStepNext(2030, '232,700', '67,000', '165,700', '1,700', '3,400', false))
+  })
+
+  it('the discount card’s odds stay "before Medicare": a mixed year’s worse odds never raise them, and its limit never prints as a later year’s', () => {
+    const r = mixedRows({ 5: { overCliffFraction: 0.95 } })
+    const calm: HealthReadout = { byYear: r.byYear.map((y) => (y.yearsFromNow <= 4 ? { ...y, overCliffFraction: 0.3 } : y)) }
+    const discount = factOf(sheet(calm), 'discount')!
+    expect(discount.lines).toContain(slots.acaCostCliff(3))
+    expect(discount.lines.join(' ')).not.toContain('more than 9 in 10')
+  })
+})

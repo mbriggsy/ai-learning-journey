@@ -103,7 +103,7 @@ export function medicareEraYear(readout: HealthReadout, peopleCount: number): He
  *  ratification named). The figure is a VISUAL anchor only (aria-hidden in render): every
  *  quantity also lives inside a hedged body sentence, so the a11y tree hears it exactly once. */
 export interface HealthFact {
-  readonly id: 'coverage' | 'discount' | 'conversion' | 'medicare' | 'step'
+  readonly id: 'coverage' | 'discount' | 'conversion' | 'mixed' | 'medicare' | 'step'
   readonly eyebrow: string
   readonly figure?: string
   readonly lines: readonly string[]
@@ -304,7 +304,9 @@ function laterLimitLine(
 ): string | undefined {
   let low: number | undefined
   for (const y of quotableYears(readout)) {
-    if (y.yearsFromNow <= anchor.yearsFromNow || y.acaPricedFraction < 0.5) continue
+    // "Before Medicare" is the line's own scope: a mixed year (a Medicare bill landed while most futures still price
+    // marketplace cover) is the mixed years' card's ({@link mixedFact}; council wf_cab79ec0-d53, 2026-12-07).
+    if (y.yearsFromNow <= anchor.yearsFromNow || y.acaPricedFraction < 0.5 || y.medicareBaseP50 > 0) continue
     const cliff = sheetCliff(enhancedSubsidies, readoutCalendarYear(startCalendarYear, y)).cliff
     if (cliff !== null && (low === undefined || cliff < low)) low = cliff
   }
@@ -437,6 +439,81 @@ function yearsInWords(years: readonly number[]): string {
 function yearSpanWords(years: readonly number[]): string {
   const words = yearsInWords(years)
   return years.length >= 3 && !words.includes(',') && !words.includes(' and ') ? `from ${words}` : `in ${words}`
+}
+
+/** One MIXED year ({@link mixedYears}): its readout row, its calendar year and its own coverage-year limit. */
+interface MixedYear {
+  readonly y: HealthReadoutYear
+  readonly calendarYear: number
+  readonly cliff: number
+}
+
+/**
+ * THE MIXED YEARS (council wf_cab79ec0-d53, 2026-12-07, 8/10; the register's Tier 0 *The step card's room covers the
+ * one-enrollee years…*): the quotable years where a Medicare bill landed (`medicareBaseP50 > 0`) while most futures still
+ * price marketplace cover (`acaPricedFraction >= 0.5`) under a live limit. In such a year one of a couple is on Medicare
+ * and the other's discount is still judged on the household's income, so the discount's limit, not a Medicare step, is
+ * the line that year's income meets first. Read off the wire, never the draft's ages or `medicareEnrolledP50 === 1`
+ * (insight 132: the engine decided who is priced where). Quotable already means a cohort of at least half (COHORT_FADE).
+ * An applied enhanced regime has no limit, so it has no mixed year. `healthnc`: 2030 and 2031; `healthgap`: 2030 to 2050.
+ */
+export function mixedYears(
+  readout: HealthReadout,
+  enhancedSubsidies: boolean | undefined,
+  startCalendarYear: number,
+): readonly MixedYear[] {
+  return quotableYears(readout).flatMap((y) => {
+    if (!(y.medicareBaseP50 > 0 && y.acaPricedFraction >= 0.5)) return []
+    const calendarYear = readoutCalendarYear(startCalendarYear, y)
+    const cliff = sheetCliff(enhancedSubsidies, calendarYear).cliff
+    return cliff === null ? [] : [{ y, calendarYear, cliff }]
+  })
+}
+
+/**
+ * The mixed years' card ({@link mixedYears}; council wf_cab79ec0-d53). Two arms:
+ *  · ROOM: no mixed year has most futures past its limit (`overCliffFraction < 0.5`) and the year with the least room
+ *    still has some. The card names the stretch, then that year's own income against its own limit (each year in its own
+ *    frame, insight 139: `healthgap`'s room runs from ~$18,300 in 2030 down to ~$2,200, so the first year would read
+ *    rosy), the year's odds, then the gap guard every printed gap under the limit carries (`calibrationGapGuard`, insight
+ *    162). Its hero wears the year.
+ *  · PAST: some mixed year has most futures past its limit, or the least room is none. No room and no hero: a median
+ *    room over a year most futures have already lost sits on the wrong population (insight 141). It names the stretch,
+ *    the limit, and how many years most futures are past it.
+ * `printedYear` is the calendar year the room arm prints (null for the past arm): the step card points here only for it.
+ */
+function mixedFact(years: readonly MixedYear[]): { readonly fact: HealthFact; readonly printedYear: number | null } | null {
+  if (years.length === 0) return null
+  const span = yearSpanWords(years.map((m) => m.calendarYear))
+  const many = years.length > 1
+  const tightest = years.reduce((low, m) => (m.cliff - m.y.acaMagiP50 < low.cliff - low.y.acaMagiP50 ? m : low))
+  const room = roundDollar(tightest.cliff) - roundDollar(tightest.y.acaMagiP50)
+  const pastCount = years.filter((m) => m.y.overCliffFraction >= 0.5).length
+  if (pastCount === 0 && room > 0) {
+    const ofTen = Math.round(tightest.y.overCliffFraction * 10)
+    return {
+      printedYear: tightest.calendarYear,
+      fact: {
+        id: 'mixed',
+        eyebrow: copy.healthFactMixed,
+        figure: slots.healthFigRoomIn(formatDollar(room), tightest.calendarYear),
+        lines: [
+          slots.acaCostMixedRoom(span, many, tightest.calendarYear, formatDollar(tightest.y.acaMagiP50), formatDollar(tightest.cliff), formatDollar(room)),
+          ...(ofTen >= 1 ? [slots.acaCostMixedOdds(tightest.calendarYear, ofTen)] : []),
+          copy.calibrationGapGuard,
+        ],
+      },
+    }
+  }
+  const cliffs = years.map((m) => m.cliff)
+  return {
+    printedYear: null,
+    fact: {
+      id: 'mixed',
+      eyebrow: copy.healthFactMixed,
+      lines: [slots.acaCostMixedPast(span, many, formatDollar(Math.min(...cliffs)), formatDollar(Math.max(...cliffs)), pastCount, years.length)],
+    },
+  }
 }
 
 /** The conversion tile where the second run is owed ({@link conversionCounterYears}): the block where the household's own
@@ -681,8 +758,10 @@ export function composeHealthSheet(
 
     // The over-cliff frequency: the WORST quotable priced year (a cliff smeared into an
     // average stops being visible — insight 062; the fraction is the honest channel).
+    // The years before Medicare only (the card says "before Medicare"): the mixed years' odds are their own card's
+    // ({@link mixedFact}; council wf_cab79ec0-d53, 2026-12-07).
     const worst = quotableYears(readout)
-      .filter((y) => y.acaPricedFraction >= 0.5)
+      .filter((y) => y.acaPricedFraction >= 0.5 && y.medicareBaseP50 === 0)
       .reduce((max, y) => Math.max(max, y.overCliffFraction), 0)
     // UNCLAMPED by design (insight 062's no-silent-clamp cousin): at ≥ 10 the slot renders the
     // valence-neutral adverse ceiling ("more than 9 in 10"), never the good-news "better than"
@@ -818,6 +897,10 @@ export function composeHealthSheet(
         : perDollar,
     )
   }
+
+  // The mixed years' card, after the marketplace cards it belongs with (council wf_cab79ec0-d53, 2026-12-07).
+  const mixed = mixedFact(mixedYears(readout, draft.enhancedSubsidies, draft.startCalendarYear))
+  if (mixed !== null) facts.push(mixed.fact)
 
   const medicare = medicareAnchor(readout)
   if (medicare !== null) {
@@ -1015,20 +1098,41 @@ export function composeHealthSheet(
       // The income the bill looks back to, quoted beside the step's line above (rule 1: both ends of the gap); a row the
       // readout doesn't carry (before its first year) is named without a figure.
       const incomeRow = firstLater === undefined ? undefined : readout.byYear.find((y) => y.yearsFromNow === firstLater.yearsFromNow - irmaa.value.magiLookbackYears)
+      // THE LIMIT COMES FIRST (council wf_cab79ec0-d53, 2026-12-07, 8/10, the Honesty Hawk's veto honored): keyed on the
+      // year of the PRINTED income (the anchor row today; the look-back row once the sibling Tier 0 *The step card's
+      // headroom is measured on the anchor year's OWN income…* prints MAGI[t − 2], and this guard binds that row then).
+      // Where most futures still price marketplace cover that year under a live limit below the step, the room under the
+      // surcharge line is withheld: `healthnc` 2030 printed ~$165,700 there while the limit left ~$16,900. No Medicare
+      // condition: the look-back row can be a year before anyone's Medicare. Read off the wire (insight 132).
+      const incomeYear = draft.startCalendarYear + medicare.yearsFromNow - 1
+      const limitFirst = medicare.acaPricedFraction >= 0.5 ? sheetCliff(draft.enhancedSubsidies, incomeYear).cliff : null
+      const stepLine =
+        limitFirst !== null && limitFirst < step.threshold
+          ? slots.irmaaStepNextLimitFirst(
+              incomeYear,
+              formatDollar(limitFirst),
+              medicare.overCliffFraction >= 0.5 ? Math.round(medicare.overCliffFraction * 10) : null,
+              mixed?.printedYear === incomeYear,
+              formatDollar(step.threshold),
+              addEach,
+              addBoth,
+              bothEnrolled,
+            )
+          : slots.irmaaStepNext(
+              incomeYear,
+              formatDollar(step.threshold),
+              formatDollar(medicare.irmaaMagiP50),
+              formatDollar(roundDollar(step.threshold) - roundDollar(medicare.irmaaMagiP50)),
+              addEach,
+              addBoth,
+              bothEnrolled,
+            )
       facts.push({
         id: 'step',
         eyebrow: copy.healthFactStep,
         figure: bothEnrolled ? slots.healthFigStepAdd(addBoth) : slots.healthFigStepAddEach(addEach),
         lines: [
-          slots.irmaaStepNext(
-            draft.startCalendarYear + medicare.yearsFromNow - 1,
-            formatDollar(step.threshold),
-            formatDollar(medicare.irmaaMagiP50),
-            formatDollar(roundDollar(step.threshold) - roundDollar(medicare.irmaaMagiP50)),
-            addEach,
-            addBoth,
-            bothEnrolled,
-          ),
+          stepLine,
           ...(firstLater === undefined
             ? []
             : [
@@ -1051,7 +1155,7 @@ export function composeHealthSheet(
 /** The facts whose reading is the room to a line, or the word that a year is over one (the yearly yield build's KTD11):
  *  the marketplace fact, in both its arms (the room under the cliff, `healthFigRoom` and `shadowRateHeadroom`; the
  *  over-cliff reading, `acaCostCliffOverCliff`), and the Medicare step card (`irmaaStep*`). */
-const ESTIMATE_FACTS: ReadonlySet<HealthFact['id']> = new Set(['discount', 'step'])
+const ESTIMATE_FACTS: ReadonlySet<HealthFact['id']> = new Set(['discount', 'mixed', 'step'])
 
 /** The sheet with the yield's source lines on each fact that measures the room to a line, where the household holds
  *  entered brokerage money (`yieldEstimateFlags`: the estimate's line, or, since the U6 fix round's M10, the saved forms'

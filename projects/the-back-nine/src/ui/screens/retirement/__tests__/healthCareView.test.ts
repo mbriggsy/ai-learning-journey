@@ -190,13 +190,13 @@ describe('the words come from the sheet’s composers', () => {
     expect(irmaa.lines).toEqual([copy.healthIrmaaStopgap])
   })
 
-  it('the estimate line (KTD11) rides the marketplace fact and the step card under their parts, and nothing else', () => {
+  it('the estimate line (KTD11) rides the marketplace fact, the mixed years’ card and the step card under their parts, and nothing else (the mixed card measures a room to a line too: council wf_cab79ec0-d53)', () => {
     const flags = yieldEstimateFlags(draft, false)
     expect(flags.length, '[non-vacuity] the health seed’s brokerage account rests on the estimate').toBe(1)
     const v = charts(healthCareView({ ...retiredInput(), estimate: flags }))
     const facts = v.notes.flatMap((g) => g.facts)
-    expect(facts.map((f) => f.id), '[non-vacuity] both readouts draw').toEqual(expect.arrayContaining(['discount', 'step']))
-    for (const f of facts) expect(f.estimate, f.id).toEqual(f.id === 'discount' || f.id === 'step' ? flags : undefined)
+    expect(facts.map((f) => f.id), '[non-vacuity] all three readouts draw').toEqual(expect.arrayContaining(['discount', 'mixed', 'step']))
+    for (const f of facts) expect(f.estimate, f.id).toEqual(f.id === 'discount' || f.id === 'mixed' || f.id === 'step' ? flags : undefined)
     // No flags (every account typed, or none): the facts are the sheet's own.
     expect(charts(retired()).notes.flatMap((g) => g.facts).every((f) => f.estimate === undefined)).toBe(true)
   })

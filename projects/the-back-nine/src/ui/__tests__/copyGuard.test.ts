@@ -890,6 +890,18 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // The U6 card's M3 and M1: the past-the-line discount fact, and the conversion tile's tax-alone and block arms.
     shadowRateOverLine: slots.shadowRateOverLine(2026, '90,900', '84,600', '6,300'),
     shadowRateLaterLimit: slots.shadowRateLaterLimit('83,900'),
+    // The mixed years' card (council wf_cab79ec0-d53, 2026-12-07): the room arm one year and many, its odds line, and the
+    // past arm with one limit and a range, with and without the count.
+    acaCostMixedRoom: [
+      slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '67,300', '83,900', '16,600'),
+      slots.acaCostMixedRoom('in 2030', false, 2030, '67,000', '83,900', '16,900'),
+    ].join(' '),
+    acaCostMixedOdds: slots.acaCostMixedOdds(2031, 1),
+    acaCostMixedPast: [
+      slots.acaCostMixedPast('from 2030 to 2050', true, '83,900', '83,900', 5, 21),
+      slots.acaCostMixedPast('in 2030', false, '83,900', '84,600', 1, 1),
+      slots.acaCostMixedPast('from 2030 to 2032', true, '83,900', '83,900', 0, 3),
+    ].join(' '),
     shadowRateTaxOnly: slots.shadowRateTaxOnly(12),
     // Each block arm with and without the Medicare surcharge its conversions raise (the yield build's U8 review).
     shadowRateBlock: [
@@ -923,6 +935,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // Sampled on the EACH-OF-YOU arm (2026-09-14): two figures, both under "about ~$" — the two-of-you
     // arm is the older, shorter sentence and shares every hedge word.
     irmaaStepNext: slots.irmaaStepNext(2026, '218,000', '150,000', '68,000', '1,100', '2,300', false),
+    // Its marketplace-year twin (council wf_cab79ec0-d53): both odds states, both pointer states, both enrolled arms.
+    irmaaStepNextLimitFirst: [
+      slots.irmaaStepNextLimitFirst(2030, '83,900', null, false, '232,700', '1,700', '3,400', false),
+      slots.irmaaStepNextLimitFirst(2030, '83,900', 6, true, '232,700', '1,700', '3,400', true),
+    ].join(' '),
     irmaaStepCrossedLater: slots.irmaaStepCrossedLater(2030, '622,500', 2032, '16,900', 2),
     // The two-figure premium card (council 2026-09-13) — every figure-carrying arm rendered, so the
     // require-hedge sweep reaches each surcharge state, the on-ramp span, and the extras carve-out.
@@ -939,6 +956,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     irmaaStepExtrasAddOne: slots.irmaaStepExtrasAddOne('2,900'),
     healthFigPerYear: slots.healthFigPerYear('8,900'),
     healthFigRoom: slots.healthFigRoom('19,500'),
+    healthFigRoomIn: slots.healthFigRoomIn('16,600', 2031),
     healthFigPast: slots.healthFigPast('6,300'),
     healthFigBlock: slots.healthFigBlock('13,300', '20,000'),
     healthConversionWorking: slots.healthConversionWorking(2026),

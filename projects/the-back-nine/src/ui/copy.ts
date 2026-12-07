@@ -1360,6 +1360,10 @@ export const copy = {
   healthFactMedicareBoth: 'Part B premiums and any surcharge while you’re both on it',
   healthFactMedicareOne: 'Part B premiums and any surcharge while only one of you is on it',
   healthFactStep: 'The next premium step',
+  /** The mixed years' card (council wf_cab79ec0-d53, 2026-12-07, 8/10): the years one of you is on Medicare while the
+   *  other's marketplace discount still binds, so the discount's limit, not a Medicare step, is the line those years'
+   *  income meets first. The scope rides the eyebrow's own head noun (insight 140). Shipped flagged for Briggsy's read. */
+  healthFactMixed: 'When only one of you is on Medicare',
   leverHealthRegimeReverted: 'Current law',
   leverHealthRegimeRevertedHelp:
     'The enhanced discount expired — help fades as income rises and disappears entirely above a set income level.',
@@ -6359,6 +6363,38 @@ export const slots = {
    *  higher). */
   shadowRateLaterLimit: (lowFormatted: string): string =>
     `Later years before Medicare each have their own limit, as low as about ~$${lowFormatted} in today’s dollars.`,
+  /** THE MIXED YEARS' CARD, its room arm (council wf_cab79ec0-d53, 2026-12-07, 8/10; the register's Tier 0 *The step card's
+   *  room covers the one-enrollee years…*): in no year of the stretch are most futures past the marketplace limit, so the
+   *  card names the stretch, then the year with the least room in that year's OWN frame (its marketplace income against its
+   *  own coverage-year limit: insight 139), never the first year's or the marketplace anchor's. The printed room is the
+   *  printed limit less the printed income (b9-cloud-23). `span` is {@link yearSpanWords}' phrase ("in 2030 and 2031",
+   *  "from 2030 to 2050"); `many` is false for a one-year stretch, which needs no which-year clause. Shipped flagged for
+   *  Briggsy's read. */
+  acaCostMixedRoom: (span: string, many: boolean, year: number, magiFormatted: string, cliffFormatted: string, roomFormatted: string): string =>
+    `${span.charAt(0).toUpperCase()}${span.slice(1)}, one of you is on Medicare while the other still buys marketplace cover, so ${
+      many ? 'each of those years’' : 'that year’s'
+    } income is still judged against a limit for the discount. ${many ? `The least room is in ${year}: the plan expects` : 'The plan expects'} about ~$${magiFormatted} of income that year, and above about ~$${cliffFormatted} the discount disappears entirely, so there’s roughly ~$${roomFormatted} of room.`,
+  /** The room arm's odds line: the printed year's own share of futures past its limit (a per-year FRACTION, never a mean:
+   *  insight 062), on the adverse ceiling at 10 like {@link slots.acaCostCliff}. */
+  acaCostMixedOdds: (year: number, ofTen: number): string =>
+    `In ${adverseOddsPhrase(ofTen)} futures, ${year}’s income tips past that limit and the year’s discount disappears entirely.`,
+  /** THE MIXED YEARS' CARD, its past arm (the same council): in some year of the stretch most futures are already past the
+   *  limit, so no room is quoted for any year (a median room over a year most futures have lost would sit on the wrong
+   *  population: insight 141). It names the stretch and the limit (one figure, or the range where the coverage years' limits
+   *  print apart), then counts the years most futures are past it (`pastCount` 0 drops that sentence). Shipped flagged for
+   *  Briggsy's read. */
+  acaCostMixedPast: (span: string, many: boolean, cliffLowFormatted: string, cliffHighFormatted: string, pastCount: number, count: number): string =>
+    `${span.charAt(0).toUpperCase()}${span.slice(1)}, one of you is on Medicare while the other still buys marketplace cover, so ${
+      many ? 'each of those years’' : 'that year’s'
+    } income is still judged against a limit for the discount, about ~$${cliffLowFormatted}${
+      cliffLowFormatted === cliffHighFormatted ? '' : ` to ~$${cliffHighFormatted}, depending on the year`
+    }.${
+      pastCount === 0
+        ? ''
+        : many
+        ? ` In ${pastCount} of those ${count} years, the income in more than half of futures is already past it, so in those futures the year’s discount disappears entirely.`
+        : ' In more than half of futures, that year’s income is already past it, and its discount disappears entirely.'
+    }`,
   /** What Medicare costs BEFORE any next step — the anchor the step line is measured from
    *  (cold-read 2026-07-03: "What are they before the next step?"). The wire's base/surcharge
    *  split (council Q3) earns its render seat here. Base arm: the middle path pays no
@@ -6487,6 +6523,30 @@ export const slots = {
     (bothEnrolled
       ? `Crossing it could add about ~$${addBothFormatted} a year for the two of you.`
       : `Crossing it could add about ~$${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about ~$${addBothFormatted} a year.`),
+  /** {@link slots.irmaaStepNext}'s twin where the year of the printed income is a marketplace year (council wf_cab79ec0-d53,
+   *  2026-12-07, 8/10, the Honesty Hawk's veto honored): most futures still buy marketplace cover that year, so its income
+   *  meets the discount's limit long before the surcharge line, and a room under the surcharge line would read as room to
+   *  convert (healthnc 2030: ~$165,700 printed against ~$16,900 the limit leaves). The income-and-room clause is withheld;
+   *  the limit leads, in dollars, with that year's odds where most futures are already past it (`pastOfTen` null otherwise),
+   *  and the pointer to the mixed years' card only where that card prints this very year. The dated surcharge line, its
+   *  price and the two-of-you fork are {@link slots.irmaaStepNext}'s, unchanged. Shipped flagged for Briggsy's read. */
+  irmaaStepNextLimitFirst: (
+    incomeYear: number,
+    limitFormatted: string,
+    pastOfTen: number | null,
+    pointsToMixed: boolean,
+    thresholdFormatted: string,
+    addEachFormatted: string,
+    addBothFormatted: string,
+    bothEnrolled: boolean,
+  ): string =>
+    `In ${incomeYear} your household still buys marketplace cover in most futures, so that year’s income meets the discount’s limit first, at about ~$${limitFormatted}: past it, that year’s discount disappears entirely.` +
+    (pastOfTen === null ? '' : ` In ${adverseOddsPhrase(pastOfTen)} futures, ${incomeYear}’s income is already past it.`) +
+    (pointsToMixed ? ` That year’s room is under “${copy.healthFactMixed}”.` : '') +
+    ` The next Medicare step, the surcharge line ${incomeYear}’s income is judged against, sits higher, at about ~$${thresholdFormatted}. ` +
+    (bothEnrolled
+      ? `Crossing it could add about ~$${addBothFormatted} a year for the two of you.`
+      : `Crossing it could add about ~$${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about ~$${addBothFormatted} a year.`),
   /** The step card's room is the anchor year's; where a later year's middle path already pays a surcharge (a home sale's
    *  gain, a large withdrawal), the card names the first bill, the income year it looks back to, and the later years
    *  that pay one too (U11's Caddie pre-walk, 2026-11-28). */
@@ -6498,6 +6558,9 @@ export const slots = {
   //     hedged body sentence, so AT hears it once; the ~ carries the humane-precision hedge). ---
   healthFigPerYear: (amountFormatted: string): string => `~$${amountFormatted} a year`,
   healthFigRoom: (amountFormatted: string): string => `~$${amountFormatted} of room`,
+  /** The mixed years' card's hero (council wf_cab79ec0-d53): the room wears its year, so the figure never reads as the
+   *  whole stretch's (insight 132, rule 6). */
+  healthFigRoomIn: (amountFormatted: string, year: number): string => `~$${amountFormatted} of room in ${year}`,
   /** The discount fact's past-the-line figure ({@link slots.shadowRateOverLine}'s distance). */
   healthFigPast: (amountFormatted: string): string => `~$${amountFormatted} of income past the line`,
   /** The conversion tile's block figure ({@link slots.shadowRateBlock}): what the plan's own conversion costs that year, on

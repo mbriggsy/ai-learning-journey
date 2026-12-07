@@ -119,9 +119,11 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
       id: 'step',
       eyebrow: copy.healthFactStep,
       figure: slots.healthFigStepAddEach('1,700'),
-      // The room is the printed line less the printed income (232,700 − 67,000), the Tier 1 *Health Care quotes one year's
-      // line…* (b9-cloud-23): before it the card printed 165,800 from the unrounded pair. 2030 is the anchor row's year.
-      lines: [slots.irmaaStepNext(2030, '232,700', '67,000', '165,700', '1,700', '3,400', false)],
+      // 2030 is a MIXED year (one enrolled, every future still priced on the marketplace): the limit comes first, so the
+      // room under the surcharge line (232,700 − 67,000 = 165,700, printed here until 2026-12-07) is withheld; the limit is
+      // 2030's own for two, 4 × 21,640 ÷ 1.032 = 83,876 → 83,900 (council wf_cab79ec0-d53, the Tier 0 *The step card's room
+      // covers the one-enrollee years…*). The line, its price and the each-of-you fork are unchanged.
+      lines: [slots.irmaaStepNextLimitFirst(2030, '83,900', null, false, '232,700', '1,700', '3,400', false)],
     })
     expect(tier1CrossingAt(2032), 'the literals above ARE the Trustees-row derivation for the 2032 bill').toEqual({ each: '1,700', both: '3,400' })
   })
@@ -228,6 +230,60 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
  *  S.L. 2026-41 § 44.1(a), 3.99 %, on a base far above the $25,500 MFJ standard deduction (price index 1 in 2026) →
  *  3.99¢. All told: 12 + 0 + 3.99 = 15.99 → 16¢ (26¢ while the yield was left out: 12 + 9.96 + 3.99); the twin 12 + 0 =
  *  12¢ (22¢ before). */
+describe('the mixed years on the shipped seeds, through the real engine (council wf_cab79ec0-d53, 2026-12-07, 8/10)', () => {
+  /** Each figure is the engine's own, read off this file's pipeline at db1a8f8 (the 2,000-path dev run). The marketplace limit
+   *  for two in 2030 and later is the 2026 guidelines held flat, deflated: 4 × 21,640 ÷ 1.032 = 83,876 → 83,900. */
+  const sheetOf = (name: 'health' | 'healthnc' | 'healthgap' | 'healthss' | 'retired', r: HealthReadout = readoutOf(name)) =>
+    composeHealthSheet(r, DEV_SEEDS[name], FRESH, pricedStateForRun(DEV_SEEDS[name]))
+
+  it('`healthnc` and `health` (61/59): 2030 and 2031 are mixed, the least room is 2031’s own (its marketplace income against its own limit, never 2030’s or the Medicare income), the odds about 1 of 10, the gap guard last; the step card leads with 2030’s limit', () => {
+    const nc = sheetOf('healthnc')
+    // healthnc 2031: acaMagiP50 67,268 → 67,300 (its Medicare income 67,207 would print 16,700); 2030 leaves 16,900;
+    // overCliffFraction 0.13 → 1 of 10.
+    expect(factOf(nc, 'mixed')).toEqual({
+      id: 'mixed',
+      eyebrow: copy.healthFactMixed,
+      figure: slots.healthFigRoomIn('16,600', 2031),
+      lines: [slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '67,300', '83,900', '16,600'), slots.acaCostMixedOdds(2031, 1), copy.calibrationGapGuard],
+    })
+    const h = sheetOf('health')
+    // health 2031: 66,639 → 66,600; 2030: 66,317 leaves 17,600; overCliffFraction 0.11 → 1 of 10.
+    expect(factOf(h, 'mixed')).toEqual({
+      id: 'mixed',
+      eyebrow: copy.healthFactMixed,
+      figure: slots.healthFigRoomIn('17,300', 2031),
+      lines: [slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '66,600', '83,900', '17,300'), slots.acaCostMixedOdds(2031, 1), copy.calibrationGapGuard],
+    })
+    expect(factOf(h, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2030, '83,900', null, false, '232,700', '1,700', '3,400', false))
+  }, 120_000)
+
+  it('`healthgap` (61/40): 21 mixed years, 2030 to 2050, five of them (2046 to 2050) with most futures already past the limit, so no room and no hero; the step card leads with 2030’s limit', () => {
+    const r = readoutOf('healthgap')
+    const view = sheetOf('healthgap', r)
+    expect(r.byYear.filter((y) => y.medicareBaseP50 > 0 && y.acaPricedFraction >= 0.5 && y.cohortFraction >= 0.5 && y.overCliffFraction >= 0.5).map((y) => 2026 + y.yearsFromNow - 1)).toEqual([2046, 2047, 2048, 2049, 2050])
+    expect(factOf(view, 'mixed')).toEqual({
+      id: 'mixed',
+      eyebrow: copy.healthFactMixed,
+      lines: [slots.acaCostMixedPast('from 2030 to 2050', true, '83,900', '83,900', 5, 21)],
+    })
+    expect(factOf(view, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2030, '83,900', null, false, '232,700', '1,700', '3,400', false))
+  }, 120_000)
+
+  it('`healthss` and `retired` have no mixed year and keep their step room (healthss changes on purpose when the look-back sibling lands: its 2029 bill looks back to 2027, a marketplace year); under the enhanced regime `healthnc` has no limit, no mixed card, and its room back', () => {
+    const ss = sheetOf('healthss')
+    expect(factOf(ss, 'mixed')).toBeUndefined()
+    // Both enrolled from 2029: the two-of-you arm (its per-person figure is not printed there).
+    expect(factOf(ss, 'step')!.lines[0]).toBe(slots.irmaaStepNext(2029, '232,900', '79,600', '153,300', '1,600', '3,300', true))
+    expect(factOf(sheetOf('retired'), 'mixed')).toBeUndefined()
+    const enhanced: ScenarioDraft = { ...DEV_SEEDS.healthnc, enhancedSubsidies: true as const }
+    const wire = runEngine(buildSpineParams(enhanced)!, enhanced.seed!, { bandFan: true, survivorConditioned: true, healthReadout: true })
+    if (wire.kind !== 'resolved' || wire.healthReadout === undefined) throw new Error('healthnc (enhanced): no health readout on the wire')
+    const e = composeHealthSheet(wire.healthReadout, enhanced, FRESH, pricedStateForRun(enhanced))
+    expect(factOf(e, 'mixed')).toBeUndefined()
+    expect(factOf(e, 'step')!.lines[0]).toBe(slots.irmaaStepNext(2030, '232,700', '66,000', '166,700', '1,700', '3,400', false))
+  }, 180_000)
+})
+
 describe('the conversion tile on the priced seeds, through the real engine', () => {
   // The marginal reading the block replaced, kept as the derivation's witness: the next dollar past the line costs the tax
   // alone, 16¢ priced in NC and 12¢ on the twin. It never renders on these seeds any more (M1, below).

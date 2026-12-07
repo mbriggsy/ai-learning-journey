@@ -17,6 +17,14 @@
  * shrinking basis takes the flip away (the driver read `sampling-noise-near-tie`, CI run 46968431742).
  * Swept 96–192 under solver 16: the flip sits at 96, 128, 176 and 192. 176 flips under solver 15 too
  * (measured on a frozen copy of `dea53b6a`), so the arm moves to 176, again not a knife edge on the change.
+ *
+ * THE CAP, RE-DECLARED 2026-12-07 (b9-cloud-27): 180 s → 300 s, because the arm's real cost grew, measured. Alone
+ * on one quiet 4-CPU machine, a frozen copy of U4's `54d9e87e` ran it in 97.4 s and 101.1 s, the tree at
+ * `29c495a` in 125.2 s and 128.4 s (+27 %, the solver's own growth since U4); CI's 4-vCPU runner, where the late
+ * project runs it alone, read 141–155 s on four green runs and 182 s on `78d461a`'s red (run 47903888741), the
+ * same solve code. 300 s keeps the ~1.65× over the worst reading this cap had when 180 s was set (CI 98–122 s);
+ * it is still a hang guard (the register's *The solve-payload identity gates time out under the laptop's
+ * full-suite load…*, whose NEGATIVE rested on the cap declaring the real cost).
  */
 import { describe, expect, it } from 'vitest'
 import { assertSolveIdentical, identityRequest } from './solveIdentityFixtures'
@@ -28,5 +36,5 @@ describe('the solve-payload identity gate — the ACA household', () => {
     const out = assertSolveIdentical('F2', req, 'recommended')
     if (out.kind !== 'recommended') throw new Error('unreachable')
     expect(out.namedDriver, 'F2: the ACA probe must flip this crown').toBe('aca-enhanced-subsidies')
-  }, 180_000)
+  }, 300_000)
 })

@@ -393,7 +393,7 @@ even when one exists; the plain `/` route is the Unlock check.
 - **(b9-14, 10-29) `copyFence.test.ts` (30 s default) timed out once in the full suite under load** — ESLint's cold start; alone it ran
   in 0.9 s, and the next full run passed. Re-run a lint-in-test timeout alone before believing it.
 
-- **(b9-11, 10-27) `solvePayloadIdentity.health.test.ts` (180 s budget) timed out in the full suite under background-probe load**;
+- **(b9-11, 10-27) `solvePayloadIdentity.health.test.ts` (180 s budget then; 300 s since 2026-12-07, its real cost re-measured) timed out in the full suite under background-probe load**;
   alone it ran in ~53 s. Re-run a solve-test timeout alone before believing it; keep heavy probes off the suite.
 
 - **(b9-10, 10-22) The single-source gate in `constants.shape.test.ts` scans EVERY `src` file, tests included**; only `engine/constants/`

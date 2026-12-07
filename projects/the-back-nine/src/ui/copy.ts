@@ -3350,11 +3350,12 @@ export const copy = {
   calibrationWaiting: 'Working out your plan year by year…',
   /** The guard a gap under the marketplace limit or a Medicare aim carries in its own sentence (gap 6's U11, insight 162:
    *  a reader nets the figure beside it): the gap is income, and a conversion's tax draws can count as income too. Said
-   *  ONCE per readout, after its last such gap, on whichever chart it sits (the register's Tier 1 *Calibration's readout
-   *  across its charts…*: a readout can name a gap under the limit and under a Medicare aim together). Shipped flagged
-   *  for Briggsy's read. */
+   *  ONCE per readout, on whichever chart it sits: after the gap under the marketplace limit wherever the readout names
+   *  one (the cliff a reader can reach: U11 round 3 found it bare in 61% of such readouts when the guard followed a
+   *  Medicare gap $150,000 away), else after its last gap under a Medicare aim. "Even part of that": the runs cross at
+   *  72% to 98% of the printed gap (round 3). Shipped flagged for Briggsy's read. */
   calibrationGapGuard:
-    'That is income, not an amount to convert: the tax on a conversion is paid from savings that can count as income too, so converting that much can put the year over.',
+    'That is income, not an amount to convert: the tax on a conversion is paid from savings that can count as income too, so converting even part of that can put the year over.',
   calibrationError: 'Your plan’s years couldn’t be worked out just now.',
   calibrationWithoutFailed: 'The run without your conversions couldn’t be worked out just now, so only your plan is drawn.',
   calibrationTrayRoth: 'Your action items hold a Roth change that isn’t applied. This page draws your plan as it stands.',
@@ -7379,11 +7380,13 @@ export const slots = {
    *  top of the 22% tax bracket" with its Medicare income $676 under the first line's aim, where converting $26,000 more
    *  adds $2,392 to the 2028 bill). Read as the Medicare chart reads it: the gap counts from the aim, a year's price rise
    *  below the line (U5's ruling), and the line's own value comes last; then what crossing the line does to the bill. The
-   *  first line adds a surcharge; a later one raises it. `gap` null with `past` false: at the aim. Flagged for Briggsy's
-   *  read. */
-  calibrationMedicareOffChart: (gap: string | null, past: boolean, line: string, aim: string, value: string, billYear: number, first: boolean): string =>
-    `Income for Medicare is ${past ? 'past' : gap === null ? 'at' : `about $${gap} under`} $${aim} this year, a year’s price rise below ${line}${
-      past ? `, but under the line itself ($${value})` : ` ($${value})`
+   *  first line adds a surcharge; a later one raises it. `gap` null with `past` null: at the aim. `past`: the year's
+   *  income for Medicare, rounded up, where it is past the aim but under the line (these charts print another income, so
+   *  "past" alone hid a year $207 under the line: U11 round 3, `healthss` on pre-tax-first converting $130,000, 2030).
+   *  Flagged for Briggsy's read. */
+  calibrationMedicareOffChart: (gap: string | null, past: string | null, line: string, aim: string, value: string, billYear: number, first: boolean): string =>
+    `${past !== null ? `Income for Medicare, ~$${past}, is past` : `Income for Medicare is ${gap === null ? 'at' : `about $${gap} under`}`} $${aim} this year, a year’s price rise below ${line}${
+      past !== null ? `, but under the line itself ($${value})` : ` ($${value})`
     }; over that line, the ${billYear} bill ${first ? 'carries a surcharge' : 'carries a higher surcharge'}.`,
   calibrationOver: (fig: string, line: string, value: string): string => `About $${fig} over ${line} ($${value}).`,
   /** Over a Medicare line: the bill it lands on. */

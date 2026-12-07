@@ -1624,9 +1624,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     calibrationUnderMarketplace: slots.calibrationUnderMarketplace('19,000', copy.conversionLineMarketplaceLimit, '84,600'),
     calibrationMarketplaceOffChart: [slots.calibrationMarketplaceOffChart('84,600', null), slots.calibrationMarketplaceOffChart('83,876', '500')].join(' '),
     calibrationMedicareOffChart: [
-      slots.calibrationMedicareOffChart('600', false, copy.conversionLineMedicare1, '224,000', '232,000', 2028, true),
-      slots.calibrationMedicareOffChart(null, false, copy.conversionLineMedicare2, '280,000', '290,000', 2028, false),
-      slots.calibrationMedicareOffChart(null, true, copy.conversionLineMedicare1, '224,000', '232,000', 2028, true),
+      slots.calibrationMedicareOffChart('600', null, copy.conversionLineMedicare1, '224,000', '232,000', 2028, true),
+      slots.calibrationMedicareOffChart(null, null, copy.conversionLineMedicare2, '280,000', '290,000', 2028, false),
+      slots.calibrationMedicareOffChart(null, '232,541', copy.conversionLineMedicare1, '224,000', '232,000', 2028, true),
     ].join(' '),
     calibrationOver: slots.calibrationOver('700', copy.conversionLineBracket12, '96,950'),
     calibrationOverMedicare: slots.calibrationOverMedicare('700', copy.conversionLineMedicare1, '218,000', 2029),

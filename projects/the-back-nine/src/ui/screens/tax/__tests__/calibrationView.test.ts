@@ -390,7 +390,7 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     const twin = at(v, 'medicare-1')
     expect(twin?.state).toBe('under')
     expect(twin?.words).toBe(
-      `${slots.calibrationMedicareOffChart('600', false, copy.conversionLineMedicare1, '224,000', '232,000', 2028, true)} ${copy.calibrationGapGuard}`,
+      `${slots.calibrationMedicareOffChart('600', null, copy.conversionLineMedicare1, '224,000', '232,000', 2028, true)} ${copy.calibrationGapGuard}`,
     )
     // The Medicare chart's own line for the year counts the same gap to the same aim (one reading), and carries no twin.
     const med = viewOf(d, 'medicare')
@@ -404,7 +404,7 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     const v = viewOf(withPlan(seed('surplus'), { line: 'medicare-1', startYearOffset: 0, years: 5 }), 'brackets')
     const twin = at(v, 'medicare-1')
     expect(twin?.state).toBe('at')
-    expect(twin?.words).toBe(slots.calibrationMedicareOffChart(null, false, copy.conversionLineMedicare1, '224,000', '232,000', 2028, true))
+    expect(twin?.words).toBe(slots.calibrationMedicareOffChart(null, null, copy.conversionLineMedicare1, '224,000', '232,000', 2028, true))
     expect(v.readout.lines.some((l) => l.words.includes(copy.calibrationGapGuard))).toBe(false)
   })
 
@@ -429,7 +429,40 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     expect(viewOf(d, 'brackets', { year: 2039 }).readout.crossing).toBe(slots.calibrationMarketplaceCrossing(2039, '83,876', cost, discount, true))
   })
 
-  it('the guard is said once per readout, after its last gap under the limit or an aim, on every chart and year of a household priced on both', () => {
+  it('U11 round 3: health 2028 (a billed year, no plan) keeps the guard on its marketplace gap on both charts, where a Medicare line follows', () => {
+    const d = withoutRoth(seed('health'))
+    for (const chart of ['marketplace', 'brackets'] as const) {
+      const v = viewOf(d, chart, { year: 2028 })
+      const m = at(v, 'marketplace-limit')
+      expect(m?.state, chart).toBe('under')
+      expect(m?.words.endsWith(copy.calibrationGapGuard), chart).toBe(true)
+      expect(v.readout.lines.some((l) => l.id.startsWith('medicare-')), `${chart}: premise, a Medicare line follows`).toBe(true)
+    }
+  })
+
+  it('U11 round 3: a year past the first Medicare aim names its income for Medicare on the brackets chart ($207 under the line: healthss on pre-tax-first converting $130,000)', () => {
+    const d = { ...withPlan(seed('healthss'), { annualAmountReal: 130_000, startYearOffset: 0, years: 5 }), drawdownPolicy: 'pre-tax-first' } as ScenarioDraft
+    const r = rowsOf(d).rows.find((x) => x.t === 2030 - 2026)!
+    const twin = at(viewOf(d, 'brackets', { year: 2030 }), 'medicare-1')
+    expect(twin?.state).toBe('past-aim')
+    const income = Math.ceil(Math.round(r.irmaaIncome! * 100) / 100).toLocaleString('en-US') // the page's grain: up to the dollar
+    expect(twin?.words).toMatch(new RegExp(`^Income for Medicare, ~\\$${income.replace(',', ',')}, is past \\$[\\d,]+ this year, a year’s price rise below the first Medicare surcharge line, but under the line itself \\(\\$[\\d,]+\\); over that line, the 2032 bill carries a surcharge\\.$`))
+  })
+
+  it('U11 round 3: a year whose discount is $0 either way names no crossing (healthgap 2030 to 2033 on its own plan)', () => {
+    const d = seed('healthgap')
+    const plan = rowsOf(d)
+    const bare = rowsOf(withoutRoth(d))
+    for (const year of [2030, 2031, 2032, 2033]) {
+      const t = year - plan.meta.startCalendarYear
+      const r = plan.rows.find((x) => x.t === t)!
+      const w = bare.rows.find((x) => x.t === t)!
+      expect(r.premiums.acaNet - w.premiums.acaNet, `${year}: premise, no discount lost`).toBeLessThan(1)
+      expect(viewOf(d, 'marketplace', { year }).readout.crossing, `${year}`).toBeNull()
+    }
+  })
+
+  it('the guard is said once per readout, after the gap under the limit where one is named (else the last gap under an aim), on every chart and year of a household priced on both', () => {
     const d = withoutRoth(seed('healthgap'))
     let both = 0
     for (const chart of ['brackets', 'marketplace', 'medicare'] as const) {
@@ -437,8 +470,10 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
       for (const y of v.scrubber.years) {
         const lines = viewOf(d, chart, { year: y.year }).readout.lines
         const cliffGaps = lines.flatMap((l, i) => (l.state === 'under' && (l.id === 'marketplace-limit' || l.id.startsWith('medicare-')) ? [i] : []))
+        const marketplace = lines.findIndex((l) => l.state === 'under' && l.id === 'marketplace-limit')
         const guarded = lines.flatMap((l, i) => (l.words.includes(copy.calibrationGapGuard) ? [i] : []))
-        expect(guarded, `${chart} ${y.year}`).toEqual(cliffGaps.length === 0 ? [] : [cliffGaps.at(-1)!])
+        // U11 round 3: the gap under the limit (the cliff a reader can reach) carries it wherever it is named.
+        expect(guarded, `${chart} ${y.year}`).toEqual(cliffGaps.length === 0 ? [] : [marketplace !== -1 ? marketplace : cliffGaps.at(-1)!])
         if (cliffGaps.length >= 2) both += 1
       }
     }
@@ -450,7 +485,7 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     const m = viewOf(noPlan, 'marketplace')
     expect(at(m, 'marketplace-limit')?.state).toBe('under')
     expect(at(m, 'marketplace-limit')?.words).toMatch(
-      /^About \$19,000 under the income limit for the marketplace discount \(\$84,600\)\. That is income, not an amount to convert: .+ converting that much can put the year over\.$/,
+      /^About \$19,000 under the income limit for the marketplace discount \(\$84,600\)\. That is income, not an amount to convert: .+ converting even part of that can put the year over\.$/,
     )
     const med = viewOf(seed('health'), 'medicare')
     const under = med.readout.lines.find((l) => l.state === 'under' && l.id.startsWith('medicare-'))!

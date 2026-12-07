@@ -290,6 +290,28 @@ function readoutCalendarYear(startCalendarYear: number, y: HealthReadoutYear): n
 }
 
 /**
+ * The discount fact's later-limit line (the Tier 1 *Health Care quotes one year's line…*, b9-cloud-23): each coverage year
+ * reads its own guidelines (gap 6's U12), so a later marketplace year's limit can print lower in today's dollars than the
+ * anchor's, and the anchor's figure must never stand for it (the entry's NEGATIVE). Returns the lowest later quotable
+ * marketplace year's limit, only where it prints lower than the anchor's; undefined otherwise.
+ */
+function laterLimitLine(
+  readout: HealthReadout,
+  anchor: HealthReadoutYear,
+  anchorCliff: number,
+  startCalendarYear: number,
+  enhancedSubsidies: boolean | undefined,
+): string | undefined {
+  let low: number | undefined
+  for (const y of quotableYears(readout)) {
+    if (y.yearsFromNow <= anchor.yearsFromNow || y.acaPricedFraction < 0.5) continue
+    const cliff = sheetCliff(enhancedSubsidies, readoutCalendarYear(startCalendarYear, y)).cliff
+    if (cliff !== null && (low === undefined || cliff < low)) low = cliff
+  }
+  return low !== undefined && roundDollar(low) < roundDollar(anchorCliff) ? slots.shadowRateLaterLimit(formatDollar(low)) : undefined
+}
+
+/**
  * THE CONVERSION THAT TAKES ITS YEAR PAST THE LINE (the Tier 0 *The health sheet's "26¢ on each dollar converted"…*, its
  * 2026-12-03 bullet; the yearly yield build's U6 Caddie card, M1). Past the marketplace line the next converted dollar loses
  * no discount (the credit is already 0), so the marginal tile reads the tax alone. But where the household's OWN conversion
@@ -726,19 +748,26 @@ export function composeHealthSheet(
 
     // The discount fact: the income-vs-cutoff context first (it defines the line the odds
     // sentence leans on), the over-cliff odds folded in as its second sentence when quotable.
+    // The income and the limit are the anchor year's own, named by year; the printed room is the printed limit less the
+    // printed income, so the reader's subtraction matches it (the Tier 1 *Health Care quotes one year's line…*,
+    // b9-cloud-23). The branch still reads the unrounded gap.
     const headroom = cliff !== null ? cliff - anchor.acaMagiP50 : 0
+    const shownGap = cliff !== null ? roundDollar(cliff) - roundDollar(anchor.acaMagiP50) : 0
+    const laterLimit = cliff !== null ? laterLimitLine(readout, anchor, cliff, draft.startCalendarYear, draft.enhancedSubsidies) : undefined
     if (cliff !== null && headroom > 0) {
       facts.push({
         id: 'discount',
         eyebrow: copy.healthFactDiscount,
-        figure: slots.healthFigRoom(formatDollar(headroom)),
+        figure: slots.healthFigRoom(formatDollar(shownGap)),
         lines: [
           slots.shadowRateHeadroom(
+            anchorCalendarYear,
             formatDollar(anchor.acaMagiP50),
             formatDollar(cliff),
-            formatDollar(headroom),
+            formatDollar(shownGap),
           ),
           ...(cliffLine !== undefined ? [cliffLine] : []),
+          ...(laterLimit !== undefined ? [laterLimit] : []),
         ],
       })
     } else if (cliff !== null && headroom < 0) {
@@ -748,10 +777,11 @@ export function composeHealthSheet(
       facts.push({
         id: 'discount',
         eyebrow: copy.healthFactDiscount,
-        figure: slots.healthFigPast(formatDollar(-headroom)),
+        figure: slots.healthFigPast(formatDollar(-shownGap)),
         lines: [
-          slots.shadowRateOverLine(formatDollar(anchor.acaMagiP50), formatDollar(cliff), formatDollar(-headroom)),
+          slots.shadowRateOverLine(anchorCalendarYear, formatDollar(anchor.acaMagiP50), formatDollar(cliff), formatDollar(-shownGap)),
           ...(cliffLine !== undefined ? [cliffLine] : []),
+          ...(laterLimit !== undefined ? [laterLimit] : []),
         ],
       })
     } else if (cliff !== null && worstOfTen >= 1) {
@@ -761,7 +791,7 @@ export function composeHealthSheet(
       facts.push({
         id: 'discount',
         eyebrow: copy.healthFactDiscount,
-        lines: [slots.acaCostCliffOverCliff(worstOfTen, formatDollar(cliff))],
+        lines: [slots.acaCostCliffOverCliff(worstOfTen, formatDollar(cliff)), ...(laterLimit !== undefined ? [laterLimit] : [])],
       })
     }
 
@@ -991,9 +1021,10 @@ export function composeHealthSheet(
         figure: bothEnrolled ? slots.healthFigStepAdd(addBoth) : slots.healthFigStepAddEach(addEach),
         lines: [
           slots.irmaaStepNext(
+            draft.startCalendarYear + medicare.yearsFromNow - 1,
             formatDollar(step.threshold),
             formatDollar(medicare.irmaaMagiP50),
-            formatDollar(step.threshold - medicare.irmaaMagiP50),
+            formatDollar(roundDollar(step.threshold) - roundDollar(medicare.irmaaMagiP50)),
             addEach,
             addBoth,
             bothEnrolled,

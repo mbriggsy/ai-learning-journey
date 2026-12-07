@@ -886,9 +886,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     dateFloorNotWithinRefiguring: slots.dateFloorNotWithinRefiguring(11),
     dateFloorNotWithinEither: slots.dateFloorNotWithinEither(11),
     shadowRateLine: slots.shadowRateLine(34),
-    shadowRateHeadroom: slots.shadowRateHeadroom('66,600', '84,600', '18,000'),
+    shadowRateHeadroom: slots.shadowRateHeadroom(2026, '66,600', '84,600', '18,000'),
     // The U6 card's M3 and M1: the past-the-line discount fact, and the conversion tile's tax-alone and block arms.
-    shadowRateOverLine: slots.shadowRateOverLine('90,900', '84,600', '6,300'),
+    shadowRateOverLine: slots.shadowRateOverLine(2026, '90,900', '84,600', '6,300'),
+    shadowRateLaterLimit: slots.shadowRateLaterLimit('83,900'),
     shadowRateTaxOnly: slots.shadowRateTaxOnly(12),
     // Each block arm with and without the Medicare surcharge its conversions raise (the yield build's U8 review).
     shadowRateBlock: [
@@ -921,7 +922,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     irmaaStepNowSurcharged: slots.irmaaStepNowSurcharged('7,300', '2,400'),
     // Sampled on the EACH-OF-YOU arm (2026-09-14): two figures, both under "about ~$" — the two-of-you
     // arm is the older, shorter sentence and shares every hedge word.
-    irmaaStepNext: slots.irmaaStepNext('218,000', '150,000', '68,000', '1,100', '2,300', false),
+    irmaaStepNext: slots.irmaaStepNext(2026, '218,000', '150,000', '68,000', '1,100', '2,300', false),
     irmaaStepCrossedLater: slots.irmaaStepCrossedLater(2030, '622,500', 2032, '16,900', 2),
     // The two-figure premium card (council 2026-09-13) — every figure-carrying arm rendered, so the
     // require-hedge sweep reaches each surcharge state, the on-ramp span, and the extras carve-out.

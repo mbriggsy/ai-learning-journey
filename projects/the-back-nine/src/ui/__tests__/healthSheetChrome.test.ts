@@ -252,7 +252,7 @@ describe('composeHealthSheet', () => {
       eyebrow: copy.healthFactDiscount,
       figure: slots.healthFigRoom('18,000'), // 84,600 − 66,600
       lines: [
-        slots.shadowRateHeadroom('66,600', '84,600', '18,000'),
+        slots.shadowRateHeadroom(2026, '66,600', '84,600', '18,000'),
         slots.acaCostCliff(3), // 0.31 → 3 of 10
       ],
     })
@@ -297,7 +297,7 @@ describe('composeHealthSheet', () => {
     }
     const discount = factOf(composeHealthSheet(readout, draft(), FRESH, undefined), 'discount')
     expect(discount?.figure).toBe(slots.healthFigPast('5,400')) // 90,000 − 84,600
-    expect(discount?.lines).toEqual([slots.shadowRateOverLine('90,000', '84,600', '5,400'), slots.acaCostCliff(6)])
+    expect(discount?.lines).toEqual([slots.shadowRateOverLine(2026, '90,000', '84,600', '5,400'), slots.acaCostCliff(6)])
   })
 
   it('an anchor AT the line to the dollar (no room, not past) keeps the odds line with the cutoff dollar INLINE (no headroom sentence precedes it in that branch — audit 2026-07-03)', () => {
@@ -345,7 +345,7 @@ describe('composeHealthSheet', () => {
     }
     const discount = factOf(composeHealthSheet(readout, draft(), FRESH, undefined), 'discount')
     expect(discount?.lines).toHaveLength(1) // the context sentence alone — no odds line
-    expect(discount?.lines[0]).toBe(slots.shadowRateHeadroom('50,000', '84,600', '34,600'))
+    expect(discount?.lines[0]).toBe(slots.shadowRateHeadroom(2026, '50,000', '84,600', '34,600'))
   })
 
   it('the Medicare anchor composes the story + the era’s first year (dated, "start at") + the base-rate line + the singular extras carve-out (none priced → “about nothing”) + the next-step fact (tier-1 MFJ at a 150,000 anchor: step ~1,196 [99.66×12 — the 2028 bill’s price], headroom 82,000 under the line THAT year’s income meets)', () => {
@@ -379,7 +379,7 @@ describe('composeHealthSheet', () => {
       id: 'step',
       eyebrow: copy.healthFactStep,
       figure: slots.healthFigStepAdd('2,400'),
-      lines: [slots.irmaaStepNext('232,000', '150,000', '82,000', '1,200', '2,400', true)],
+      lines: [slots.irmaaStepNext(2026, '232,000', '150,000', '82,000', '1,200', '2,400', true)],
     })
   })
 
@@ -387,7 +387,7 @@ describe('composeHealthSheet', () => {
     const anchor = year({ yearsFromNow: 1, medicareBaseP50: 4_870, medicareEnrolledP50: 2, irmaaMagiP50: 150_000 })
     const later = (k: number, surcharge: number, magi = 150_000) =>
       year({ yearsFromNow: k, medicareBaseP50: 4_870, medicareEnrolledP50: 2, irmaaMagiP50: magi, irmaaSurchargeP50: surcharge })
-    const room = slots.irmaaStepNext('232,000', '150,000', '82,000', '1,200', '2,400', true)
+    const room = slots.irmaaStepNext(2026, '232,000', '150,000', '82,000', '1,200', '2,400', true)
     const linesOf = (byYear: HealthReadoutYear[]) => factOf(composeHealthSheet({ byYear }, draft({ ages: [66, 66], extras: NONE_BOTH }), FRESH, undefined), 'step')?.lines
     // Row 7 is calendar 2032 (2026 + 7 − 1); the look-back constant (2) puts its income in row 5, calendar 2030, whose
     // median income (622,545 → '622,500') is quoted. 16,949 → '16,900'.
@@ -407,7 +407,7 @@ describe('composeHealthSheet', () => {
     const view = composeHealthSheet(readout, draft({ ages: [66, 62] }), FRESH, undefined)
     // ONE enrolled on the wire: per-person 99.66 × 12 = 1,196 → '1,200' (the 2028 bill), bothEnrolled=false (the 2026-MAGI line 232,000).
     expect(factOf(view, 'step')?.lines).toEqual([
-      slots.irmaaStepNext('232,000', '150,000', '82,000', '1,200', '2,400', false),
+      slots.irmaaStepNext(2026, '232,000', '150,000', '82,000', '1,200', '2,400', false),
     ])
   })
 
@@ -480,7 +480,7 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
       id: 'step',
       eyebrow: copy.healthFactStep,
       figure: slots.healthFigStepAddEach('1,700'),
-      lines: [slots.irmaaStepNext('232,700', '46,000', '186,700', '1,700', '3,400', false)],
+      lines: [slots.irmaaStepNext(2030, '232,700', '46,000', '186,700', '1,700', '3,400', false)],
     })
     // The shipped sentence is GONE from this household: no line quotes the one-enrollee year as the era.
     expect(factOf(view, 'medicare')!.lines).not.toContain(slots.irmaaStepNowBase('2,700'))
@@ -812,12 +812,12 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
     // Ages say one enrolled (66/62); the wire says two → the two-of-you arm at the ×2 figure (the 2026-MAGI line 232,000).
     const wireTwo: HealthReadout = { byYear: [year({ yearsFromNow: 1, medicareBaseP50: 4_870, medicareEnrolledP50: 2, irmaaMagiP50: 150_000 })] }
     expect(factOf(composeHealthSheet(wireTwo, draft({ ages: [66, 62] }), FRESH, undefined), 'step')!.lines).toEqual([
-      slots.irmaaStepNext('232,000', '150,000', '82,000', '1,200', '2,400', true),
+      slots.irmaaStepNext(2026, '232,000', '150,000', '82,000', '1,200', '2,400', true),
     ])
     // Ages say both enrolled (66/66); the wire says one (a still-working spouse — onset-aware) → each-of-you.
     const wireOne: HealthReadout = { byYear: [year({ yearsFromNow: 1, medicareBaseP50: 2_435, medicareEnrolledP50: 1, irmaaMagiP50: 150_000 })] }
     expect(factOf(composeHealthSheet(wireOne, draft({ ages: [66, 66] }), FRESH, undefined), 'step')!.lines).toEqual([
-      slots.irmaaStepNext('232,000', '150,000', '82,000', '1,200', '2,400', false),
+      slots.irmaaStepNext(2026, '232,000', '150,000', '82,000', '1,200', '2,400', false),
     ])
   })
 

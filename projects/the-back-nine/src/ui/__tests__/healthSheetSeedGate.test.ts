@@ -88,7 +88,7 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
       id: 'step',
       eyebrow: copy.healthFactStep,
       figure: slots.healthFigStepAdd('2,400'),
-      lines: [slots.irmaaStepNext('232,000', '90,100', '141,900', '1,200', '2,400', true)],
+      lines: [slots.irmaaStepNext(2026, '232,000', '90,100', '141,900', '1,200', '2,400', true)],
     })
     expect(tier1CrossingAt(2028), 'the literals above ARE the Trustees-row derivation for the 2028 bill').toEqual({ each: '1,200', both: '2,400' })
   })
@@ -119,7 +119,9 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
       id: 'step',
       eyebrow: copy.healthFactStep,
       figure: slots.healthFigStepAddEach('1,700'),
-      lines: [slots.irmaaStepNext('232,700', '67,000', '165,800', '1,700', '3,400', false)],
+      // The room is the printed line less the printed income (232,700 − 67,000), the Tier 1 *Health Care quotes one year's
+      // line…* (b9-cloud-23): before it the card printed 165,800 from the unrounded pair. 2030 is the anchor row's year.
+      lines: [slots.irmaaStepNext(2030, '232,700', '67,000', '165,700', '1,700', '3,400', false)],
     })
     expect(tier1CrossingAt(2032), 'the literals above ARE the Trustees-row derivation for the 2032 bill').toEqual({ each: '1,700', both: '3,400' })
   })
@@ -345,7 +347,13 @@ describe('the conversions that take their years past the line, through the real 
       })
       // M3: the household's own income, and how far past the line it sits (more than 9 in 10 futures, its odds).
       expect(factOf(view, 'discount')?.figure).toBe(slots.healthFigPast(m.past))
-      expect(factOf(view, 'discount')?.lines).toEqual([slots.shadowRateOverLine(m.magi, '84,600', m.past), slots.acaCostCliff(10)])
+      // 2026 named on both figures, and the later marketplace years' own limit after the odds (the Tier 1 *Health Care quotes
+      // one year's line…*, b9-cloud-23): from 2027, 4 × $21,640 ÷ 1.032 ≈ $83,876 (the loop's `line` above) → '83,900'.
+      expect(factOf(view, 'discount')?.lines).toEqual([
+        slots.shadowRateOverLine(2026, m.magi, '84,600', m.past),
+        slots.acaCostCliff(10),
+        slots.shadowRateLaterLimit((Math.round((4 * 21_640) / (1 + 0.032) / 100) * 100).toLocaleString('en-US')),
+      ])
       // M17: the coverage line names the full price, never "after the income-based discount".
       expect(factOf(view, 'coverage')?.lines).toEqual([slots.acaCostNetFull('19,200')])
     }, 180_000)

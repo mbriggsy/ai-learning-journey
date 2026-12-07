@@ -6169,7 +6169,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2610` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2611` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -6340,13 +6340,25 @@ export const slots = {
   //  Round 6: the era is NAMED on the figure ("the years before Medicare") — the sheet quotes a
   //  different, honestly-lower income for the later Medicare years, and two same-named figures
   //  with no era on them read as a data bug (cold-read: "test data issue?").
-  shadowRateHeadroom: (magiFormatted: string, cliffFormatted: string, headroomFormatted: string): string =>
-    `In the years before Medicare, the plan expects about ~$${magiFormatted} a year of income for your household. That is the number the discount is judged on. Above about ~$${cliffFormatted} the discount disappears entirely, so there’s roughly ~$${headroomFormatted} of room.`,
+  //  The register's Tier 1 *Health Care quotes one year's line for every year it names…* (b9-cloud-23): the income and the
+  //  limit are the anchor year's own, so the year is named on both ("the years before Medicare" quoted 2026's limit for
+  //  later years whose limits sit lower in today's dollars). The room is the printed limit less the printed income, so the
+  //  reader's own subtraction matches it.
+  shadowRateHeadroom: (year: number, magiFormatted: string, cliffFormatted: string, headroomFormatted: string): string =>
+    `In ${year}, before Medicare, the plan expects about ~$${magiFormatted} of income for your household. That is the number that year’s discount is judged on. Above about ~$${cliffFormatted} that year, the discount disappears entirely, so there’s roughly ~$${headroomFormatted} of room.`,
   /** The discount fact's PAST-the-line twin of {@link shadowRateHeadroom} (the U6 card's M3): the household's own
    *  marketplace-years income and how far past the line it sits. Before it the over-the-line branch named no income of
    *  theirs, so the page's only income figure, the Medicare years' lower one, read as room under the line. */
-  shadowRateOverLine: (magiFormatted: string, cliffFormatted: string, pastFormatted: string): string =>
-    `In the years before Medicare, the plan expects about ~$${magiFormatted} a year of income for your household. That is the number the discount is judged on. It’s about ~$${pastFormatted} past about ~$${cliffFormatted}, where the discount disappears entirely.`,
+  shadowRateOverLine: (year: number, magiFormatted: string, cliffFormatted: string, pastFormatted: string): string =>
+    `In ${year}, before Medicare, the plan expects about ~$${magiFormatted} of income for your household. That is the number that year’s discount is judged on. It’s about ~$${pastFormatted} past about ~$${cliffFormatted}, that year’s limit, where the discount disappears entirely.`,
+  /** The discount fact's last line where a LATER marketplace year's own limit prints lower than the anchor year's (the
+   *  Tier 1 *Health Care quotes one year's line…*, b9-cloud-23): each coverage year reads its own poverty guidelines,
+   *  deflated into today's dollars, so the limit the sentence above quotes is never offered for a later year. Names the
+   *  lowest, era-tagged; never a room for it (each year's income is its own figure: Calibration prints each year), and no
+   *  year (the later limits are usually one figure held flat, so "the lowest, in 2027" would read as if the others sat
+   *  higher). */
+  shadowRateLaterLimit: (lowFormatted: string): string =>
+    `Later years before Medicare each have their own limit, as low as about ~$${lowFormatted} in today’s dollars.`,
   /** What Medicare costs BEFORE any next step — the anchor the step line is measured from
    *  (cold-read 2026-07-03: "What are they before the next step?"). The wire's base/surcharge
    *  split (council Q3) earns its render seat here. Base arm: the middle path pays no
@@ -6458,8 +6470,12 @@ export const slots = {
    *  you're both on it", and a reader who binds the step to that era under-reads it by 2× when
    *  the anchor year has one enrollee. The ×2 is exact at one tier (the per-person delta × 2,
    *  formatted ONCE from the unrounded product — never 2 × the rounded figure, which lands $100
-   *  low); the second sentence re-quotes the era in the eyebrow's own words. */
+   *  low). The first sentence names the income year whose line it quotes and calls it the surcharge line itself (Calibration
+   *  counts its room from the line already published, a year's price rise lower), the second scopes the income to that year,
+   *  and the room is the printed line less the printed income (the Tier 1 *Health Care quotes one year's line…*,
+   *  b9-cloud-23: "By those Medicare years" named no year, and its room disagreed with its own two figures by $100). */
   irmaaStepNext: (
+    incomeYear: number,
     thresholdFormatted: string,
     magiFormatted: string,
     headroomFormatted: string,
@@ -6467,7 +6483,7 @@ export const slots = {
     addBothFormatted: string,
     bothEnrolled: boolean,
   ): string =>
-    `The next step sits at about ~$${thresholdFormatted} of yearly income. By those Medicare years the plan expects about ~$${magiFormatted} a year of income, roughly ~$${headroomFormatted} under it. ` +
+    `The next step, the surcharge line ${incomeYear}’s income is judged against, sits at about ~$${thresholdFormatted}. That year the plan expects about ~$${magiFormatted} of income, roughly ~$${headroomFormatted} under it. ` +
     (bothEnrolled
       ? `Crossing it could add about ~$${addBothFormatted} a year for the two of you.`
       : `Crossing it could add about ~$${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about ~$${addBothFormatted} a year.`),

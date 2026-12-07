@@ -10,7 +10,8 @@
 #     (squeaky-clean's step 10, the cloud branch, tells a chained session how).
 # Links, never copies: a memory edit lands in the claude-config checkout, where squeaky's step 7b commits it.
 # Left out on purpose (Windows-only or cloud-managed): the Notification hook (powershell.exe), the status line,
-# plugins, permissions and autoMode, the secrets (no cloud session holds any) and the MCP servers that read them.
+# plugins, permissions and autoMode (save ONE allow rule, add_repo, so a chained session can attach claude-config:
+# step 3), the secrets (no cloud session holds any) and the MCP servers that read them.
 #
 # The cloud environment's setup script runs it from the folder holding the checkouts, before Claude starts.
 # Idempotent; never fails the session (every problem is a printed line).
@@ -60,6 +61,12 @@ opus["effortLevel"] = "xhigh"
 opus.setdefault("autoCompactWindow", 1000000)
 s["idleCompaction"] = False
 s["ultracode"] = True
+# The one permission rule (Briggsy, 2026-12-07, b9-cloud-19: "yes, add the add_repo allow rule"): a chained session is
+# created with ai-learning-journey alone, and the auto-mode classifier refused its add_repo for claude-config in
+# b9-cloud-17, -18 and -19, so no chained session read or wrote memory. The rule lets it attach the repo itself.
+allow = s.setdefault("permissions", {}).setdefault("allow", [])
+if "mcp__claude-code-remote__add_repo" not in allow:
+    allow.append("mcp__claude-code-remote__add_repo")
 hooks = s.setdefault("hooks", {})
 def add(event, entry):
     entries = hooks.setdefault(event, [])

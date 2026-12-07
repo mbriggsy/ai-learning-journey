@@ -26,7 +26,7 @@ facts stay out of this file.
 
 This map widens [5-workbench.md](5-workbench.md) and [5-workbench-plan.md](5-workbench-plan.md). Those two scoped a
 workbench room beside B9. The mandate makes RightCapital's whole feature set and flow the target. Their units remain the
-build pieces for the rows they cover (named below). Gap 1's units (U2–U8) are built; so are gap 2, gap 3 and gap 4's line half (each marked in the order below).
+build pieces for the rows they cover (named below). Gap 1's units (U2–U8) are built; so are gap 2, gap 3, gap 4's line half, gap 5 and gap 6 (each marked in the order below).
 
 ## How each one flows
 
@@ -109,11 +109,11 @@ Sizes are rough: S is about a session, M a few, L a week of sessions.
 | RightCapital | B9 today | Status |
 |---|---|---|
 | Withdrawal order: six fixed orders | Five policies: pro-rata, taxable first, pre-tax first, bracket-fill and any custom order; the solver picks | Have |
-| Roth conversions: a fixed amount, or "fill up to" a tax bracket, a capital-gains bracket or an IRMAA tier, with start and end years | A fixed amount, a start year and a number of years; the solver searches amounts | Gap: fill-to-a-line. M (U19) |
-| Income (MAGI) against the IRMAA and other lines, year by year | Computed inside the engine (`magiLandscape.ts`), never shown | Gap: M (U22) |
+| Roth conversions: a fixed amount, or "fill up to" a tax bracket, a capital-gains bracket or an IRMAA tier, with start and end years | A fixed amount, or since gap 6 (2026-12-07) "fill up to" a line each year: the top of the 10, 12, 22, 24 or 32% bracket, the first to fourth Medicare surcharge line, or the marketplace discount's income limit, sized inside the engine's year loop (`searchLineFill`, `src/engine/taxOverlay.ts`); a start year and a number of years. The solver searches amounts and ranks the household's own line plan beside them | Have (gap 6, U19). Left: a capital-gains bracket line, several periods and the accounts to convert from (register Tier 3 *The Roth plan holds one window…*); the solver proposing a line plan (register Tier 3 *The solver never proposes a line plan…*) |
+| Income (MAGI) against the IRMAA and other lines, year by year | Tax → Tax Strategies → Calibration (gap 6, 2026-12-07): each year's income against the bracket tops, the Medicare surcharge lines and the marketplace limit, with and without the plan's conversions, on both routes, and a chosen year's room or overage under each line in words (`src/ui/screens/tax/calibrationView.ts`) | Have (gap 6, U22). Left: the drawn bracket-headroom picture (register Tier 3 *Calibration draws no bracket-headroom picture…*); Calibration's "Key tax components" and "Capital gains bracket" charts ride gap 10 |
 | RMDs | SECURE 2.0 ages, per person, the younger-spouse table | Have |
 | ACA premium credit | With the 400% cliff | Ahead (not found in RightCapital's docs) |
-| Per-year tax: effective rate (federal, state, payroll), top bracket, capital-gains bracket | Lifetime totals only | Gap: S once the table exists |
+| Per-year tax: effective rate (federal, state, payroll), top bracket, capital-gains bracket | Lifetime totals only | Gap: S once the table exists. Calibration's "Key tax components" (a stacked area of what makes up taxable income) and "Capital gains bracket" charts land here too (gap 10) |
 | A projected 1040 with schedules for any year | None | Gap: M |
 | Read an uploaded past return | None | Out (every figure is typed; the app makes no network calls) |
 | NIIT, AMT, itemized deductions | NIIT is charged inside every year's federal tax (since 2026-11-29); standard deduction only; no AMT | NIIT: built ([the surtax plan](features/niit-surtax-build-spec.md), `095e5d70`). AMT and itemized deductions: gap only where it moves his numbers: measure first. S–M each |
@@ -152,11 +152,11 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
 3. **The inherited-IRA account kind** (U11–U13). *Built 2026-11-27 (U10 to U13 and U17): the kind, its ledger and producer, its screens, the Net Worth drawer and the tray's pace lever; its whole-file review done (`7927693f`). The cases version 1 refuses are each a build (register *Version 1 of the inherited IRA refuses fourteen cases in words…*).*
 4. **Repeating expenses, a per-line inflation rate, a fixed payment that ends** (U18 plus the register's mortgage entry). *Built 2026-11-27 as its own plan, [spending-line-repeat-and-rate-build-spec.md](features/spending-line-repeat-and-rate-build-spec.md): the line half (the repeat and the rate) whole; the loan half waits on whether his plan needs a loan.*
 5. **One-time money in** (inheritance, home sale). *Built 2026-11-28 as its own plan, [one-time-money-in-build-spec.md](features/one-time-money-in-build-spec.md): an inheritance or gift, U1 to U6 (`4b59f034` to `1aa38f28`; reviewed in three rounds and distilled); a home sale, U7 to U12 (`878bb291` to `d4faa717`, on Briggsy's answer to the plan's Open Question), its whole-file review run 2026-11-29 (`23a97c8b`) and the gap's `/distill` after it. The Action Items switch to try an item with and without (his yes, 2026-11-28) is built as its own plan, [one-time-what-if-build-spec.md](features/one-time-what-if-build-spec.md) (U1 to U7, 2026-11-29: its Caddie pre-walk `d89363fd`, its whole-file review `bd3586c0`).*
-6. **Fill-to-a-line conversions and the yearly income-against-the-lines view** (U19, U22).
+6. **Fill-to-a-line conversions and the yearly income-against-the-lines view** (U19, U22). Built 2026-12-03 to 2026-12-07 as its own plan, [fill-to-a-line-build-spec.md](features/fill-to-a-line-build-spec.md): the line plan in the engine, the solver, the saved plan (schema 13), the tray, Settings, the Winner card and Health Care's tile (U1 to U7, U12, and U5's published-line Medicare aim), and Tax Strategies → Calibration (U8). Its Caddie pre-walk (U9) holds on one Tier 0 entry whose council is owed (the register's *A fill to the marketplace limit is sized to the dollar…*); its whole-file review and `/distill` are next. Left for later: the register's Tier 3 entries on the solver proposing a line plan, several conversion windows and the headroom picture.
 7. **Social Security claim comparison**, on the what-if runner.
 8. **Stress tests.**
 9. **Spending that reacts to the markets** (guardrails, floor and ceiling).
-10. **Per-year tax detail**, then a 1040-style year. *The 3.8% surtax (built under item 12) rides inside federal tax and has no dollars of its own on any screen; it gets its own figure when this gap splits federal, state and payroll (the surtax plan's Key Decisions). The yearly yield
+10. **Per-year tax detail**, then a 1040-style year, and Tax Strategies → Calibration's "Key tax components" and "Capital gains bracket" charts (gap 6 left them here). *The 3.8% surtax (built under item 12) rides inside federal tax and has no dollars of its own on any screen; it gets its own figure when this gap splits federal, state and payroll (the surtax plan's Key Decisions). The yearly yield
     (charged since 2026-12-02) is one more part to split out: its tax sits inside the year's federal and state figures today, and only
     Cash Flows' Income drill shows each year's dollars (the yield plan's Scope Boundaries).*
 11. **Positions and bank accounts** (U20, U10).
@@ -183,4 +183,4 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
   a brokerage account's yearly interest and dividends are counted and taxed every year, from its own 1099s or a dated
   estimate, and its cost basis loses value with prices (commit A `ff89aba1`, commit B `e1ac4109`). Gap 6 is unblocked:
   U19 can offer all three lines from its first commit, and U22 can start. Cash Flows' Income drill shows each year's
-  yield as income with no money moved.*
+  yield as income with no money moved.* *Gap 6 itself built 2026-12-03 to 2026-12-07 (item 6 of the order).*

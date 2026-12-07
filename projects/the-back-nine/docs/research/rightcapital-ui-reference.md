@@ -637,8 +637,14 @@ Screens: `rc-cashflow-tax/help-tax-tax-strategies-roth-conversion-strategy-51.pn
     the Steady future, through the what-if runner.
   - **Calibration** waits for U22 (map gap 6; the yearly yield U23 it also waited on was charged 2026-12-02): `magiLandscape.ts` computes the bracket and IRMAA
     lines inside the engine but does not emit them per year. Every threshold line carries its label at its right end
-    ("22%"), not only in the legend.
-  - The "fill to a line" conversion type is U19 (map gap 6).
+    ("22%"), not only in the legend. *Built 2026-12-07 by gap 6's plan (`docs/plans/features/fill-to-a-line-build-spec.md`,
+    U8): the tab after Summary on both routes, three charts behind a switcher (the bracket tops, the Medicare surcharge
+    lines, the marketplace limit), each line named at its right end, with a chosen year's readout in words in place of
+    RightCapital's dollar key metric (`src/ui/screens/tax/calibrationView.ts`). Its "Key tax components" and "Capital
+    gains bracket" charts moved to map gap 10.*
+  - The "fill to a line" conversion type is U19 (map gap 6). Built 2026-12-07 by the same plan: the tray's Roth row
+    offers "Fill up to a line" (the 10, 12, 22, 24 or 32% top, Medicare lines 1 to 4, the marketplace limit); several
+    periods and the accounts to convert from are not built (the register's Tier 3 *The Roth plan holds one window…*).
 
 ### 2.18 Tax → Tax Estimate (map gap 10)
 
@@ -912,7 +918,9 @@ Each one fills a gap RightCapital leaves, and each has a home in a RightCapital 
 8. **Bracket headroom made visible** (Income Lab Tax Lab and Holistiplan: the income bar over shaded bracket bands with
    the room left in the current bracket drawn as an empty outlined box; the current bracket row outlined in a table;
    `advisor/hp-Holistiplan-Marginal-Tax-Brackets.png`, `advisor/ilhelp-taxlab-taxbrackets.jpg`). *Why:* the clearest Roth
-   conversion picture found. *Home:* a third chart in Tax Strategies → Calibration (with U22).
+   conversion picture found. *Home:* a third chart in Tax Strategies → Calibration (with U22). Deferred by gap 6's plan
+   (2026-12-07): Calibration's chosen-year readout gives the room in words; the picture is the register's Tier 3
+   *Calibration draws no bracket-headroom picture…*.
 9. **Recommendations become ordinary plan items** (Boldin; `diy/boldin-roth-opportunity-2.png`): after Apply, each
    conversion shows as a dated transfer (from, to, year, amount) and a table by account. *Why:* "show your work in their
    own numbers" (D7). *Home:* Profile → Savings cards and the Tax Strategies Details table.
@@ -1025,7 +1033,7 @@ is new UI-side work. **Missing** = an engine or schema gap, named by the map's r
 | 7 | Retirement → Cash Flows: Summary, Accounts, Invested Assets | year-by-year tables, Steady and Rough | `ledgerRows` (`LedgerYearRow`) via `tableRun.ts`; `yearTableChrome.ts` | Have (built U2–U7; reskin) | federal / state / FICA split of tax; portfolio-return dollars per year; net worth beyond invested money |
 | 8 | Tax → Tax Strategies: Strategies, Summary | Winner card, ranked table, grouped bars | `SolveRecommendation` (winner, runner-up, no-change baseline, ranked ids, pruned scores, grade, named driver, skew), `TaxAwareWire` lifetime tax and terminal buckets | Have (ahead of RightCapital) | |
 | 9 | Tax Strategies: Comparison, Details | yearly tax, conversions, withdrawals by bucket, Medicare premium | ledger runs of the winner's and baseline's levers on Steady (`roth` + `withdrawal-order` through the what-if runner); `conversion`, `draw`, `rmd`, `premiums`, `irmaaIncome` | Compose | per-year federal tax and bracket (map gap 10) |
-| 10 | Tax Strategies: Calibration | income vs bracket and IRMAA lines | `magiLandscape.ts` computes the lines; not emitted per year | Missing | U22 (the yearly yield U23 charged 2026-12-02) (map gap 6) |
+| 10 | Tax Strategies: Calibration | income vs bracket and IRMAA lines | the plan's own rows (`planRows`) and one run without its conversions, each line from `magiLandscape.lineValueFor` (`calibrationView.ts`) | Have (built 2026-12-07, map gap 6) | the bracket-headroom picture (deferred); "Key tax components" and "Capital gains bracket" (map gap 10) |
 | 11 | Dashboard → Snapshot | ring, stat rings, balance sheet, fan, recommendation | rows 2, 4, 8; withdrawal rate from a ledger row | Have / Compose | effective federal tax rate per year (gap 10) |
 | 12 | Dashboard → Balance Sheet | assets, debts, net worth bars | entered accounts | Have | debts and property (row 5) |
 | 13 | Analysis → Comparisons | plan vs what-if over time, Steady / Rough picker | ledger rows of plan and what-if (`tableRun.ts`, `whatIfRun.ts`) | Compose | more named scenarios (flat 0%, a crash in year 1): new named futures, S |
@@ -1055,7 +1063,7 @@ the new kit as rows 3 and 11, not in the old CSS.
 7. Comparisons, Retirement Details, Savings (rows 13–15).
 8. Health Care, Investment, Settings (rows 16–18).
 9. Blueprint (row 19).
-10. Then the map's gaps in its ruled order, each with its screen: Calibration (gap 6), Social Security (gap 7), Stress
+10. Then the map's gaps in its ruled order, each with its screen: Calibration (gap 6, built 2026-12-07), Social Security (gap 7), Stress
     Test (gap 8), Tax Estimate (gap 10), Maps, Holdings.
 
 ---

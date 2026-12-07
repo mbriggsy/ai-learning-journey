@@ -1265,6 +1265,16 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Engine and tax math
 
+- **(b9-cloud-19, 12-07) Whether a line exists in a year has two homes, and the marketplace line's yes is not its aim.**
+  (1) The engine decides inside the year loop (`taxOverlay.ts`'s line search: a bracket top whenever tax is on, a
+  Medicare line through `medicareBillsIncomeYear`, the marketplace limit where the year is priced on the marketplace
+  under rules with a limit), and the tray's line picker and `applyBundle`'s `roth-line-absent` re-read the same tests
+  on the built params with nobody dying (`src/intake/conversionLines.ts`'s `lineYearsInRun`, gap 6's U7, its first
+  departure). A change to when a line exists moves both, or the tray offers a line the run never fills, or refuses
+  one it does. (2) A marketplace-limit trial answers yes from the ACA solve's own `overCliff` flag (`taxOverlay.ts`'s
+  `lineTrial`, insight 012), and `lineAim` only steers its secant: a margin planted in the aim alone moved nothing on
+  12,000 trials (the register's Tier 0 *A fill to the marketplace limit is sized to the dollar…*). A margin goes in
+  the yes test beside the flag, never in place of it.
 - **(b9-15, 12-04) A bracket-fill rail's "no room" is the forced RMD, never $0.** Every rail in `magiLandscape.ts` is
   read as the bracket-fill order's PRE-TAX DRAW ceiling (`sequencing.bracketFill`), and its fill model is `max(f, rmd)`:
   the first RMD dollars add no income. A rail that returns $0 for "committed income already past the target" refuses

@@ -420,10 +420,27 @@ describe('composeHealthSheet', () => {
       slots.irmaaStepCrossedLater(2025, { formatted: '300,000', entered: true }, 2027, '2,400', 0),
     ])
     expect(lines[1]).toBe('You entered $300,000 of income for 2025. Medicare looks back to it, so the bills in 2027 carry a surcharge of about ~$2,400 that year.')
-    expect(lines.join(' '), 'never the plan’s, for a year before it').not.toContain('the plan expects more')
+    expect(lines[1], 'never the plan’s, for a year before it').not.toContain('the plan expects')
     // No entered figure reachable (a draft without the seed): the year alone, credited to no one.
     const bare = factOf(composeHealthSheet({ byYear: rows }, draft({ ages: [66, 66], extras: NONE_BOTH }), FRESH, undefined), 'step')!.lines
     expect(bare[1]).toBe(slots.irmaaStepCrossedLater(2025, null, 2027, '2,400', 0))
+    expect(bare[1]).not.toContain('the plan expects')
+  })
+
+  it('Medicare NEXT year (the anchor in the plan’s second year, 64/62): the printed year is clamped to the plan’s first (2026, never the entered 2025), the bill it meets is 2028, not the anchor’s 2027, and the fork reads that bill’s row (the review of wf_5bb94d33-81d: the one branch where the bill’s year and the anchor’s differ)', () => {
+    // Row 2 (2027) is the anchor: its bill reads the income entered for 2025 (`irmaaMagiSeed[1]`), which the household can
+    // no longer change, so the card prints 2026, whose income meets the 2028 bill: the line 232,000 (2026's), the room
+    // 232,000 − 150,000 = 82,000, priced at the 2028 bill (99.66 × 12 = 1,196 → '1,200'; × 2 → '2,400'), one enrolled at
+    // that bill's row (row 3) → the each-of-you arm. The bill's sentence names 2028, never the anchor's 2027.
+    const rows = [
+      year({ yearsFromNow: 1, irmaaMagiP50: 150_000 }),
+      year({ yearsFromNow: 2, medicareBaseP50: 2_435, medicareEnrolledP50: 1, irmaaMagiP50: 150_000 }),
+      year({ yearsFromNow: 3, medicareBaseP50: 2_435, medicareEnrolledP50: 1, irmaaMagiP50: 150_000 }),
+    ]
+    const step = factOf(composeHealthSheet({ byYear: rows }, draft({ ages: [64, 62] }), FRESH, undefined), 'step')!
+    expect(step.lines).toEqual([slots.irmaaStepNext(2026, '232,000', '150,000', '82,000', '1,200', '2,400', false, 2028)])
+    expect(step.lines[0]).toMatch(/^Medicare’s premium bill in 2028 looks back to 2026’s income\. /)
+    expect(step.figure).toBe('+~$1,200 a year each')
   })
 
   it('ONE spouse enrolled at the anchor quotes the per-person figure on the each-of-you arm (never a flat ×2)', () => {
@@ -554,7 +571,7 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
     expect(f.lines[2]).toMatch(/^Before that, starting about four years from now, around 2030, and for about two years, /)
   })
 
-  it('the each-of-you arm carries BOTH counts and its hero wears its unit (the Caddie read 2026-09-14): one enrolled at the anchor → "+~$1,700 a year each" over a sentence that ALSO quotes the two-of-you figure under the era; the two-of-you arm is byte-untouched', () => {
+  it('the each-of-you arm carries BOTH counts and its hero wears its unit (the Caddie read 2026-09-14): one enrolled at the bill → "+~$1,600 a year each" over a sentence that ALSO quotes the two-of-you figure under the era; the two-of-you arm is byte-untouched', () => {
     const one = factOf(composeHealthSheet(healthncReadout(), draft({ ages: [61, 59] }), FRESH, undefined), 'step')!
     expect(one.figure).toBe('+~$1,600 a year each')
     // The 2030 bill (the income 2028's): 135.73 × 12 = 1,629 → '1,600'; ×2 = 3,257 → '3,300'.

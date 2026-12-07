@@ -936,13 +936,22 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     irmaaStepNowSurcharged: slots.irmaaStepNowSurcharged('7,300', '2,400'),
     // Sampled on the EACH-OF-YOU arm (2026-09-14): two figures, both under "about ~$" — the two-of-you
     // arm is the older, shorter sentence and shares every hedge word.
-    irmaaStepNext: slots.irmaaStepNext(2026, '218,000', '150,000', '68,000', '1,100', '2,300', false),
+    // With and without the bill's sentence (council wf_5bb94d33-81d: the printed year before the first Medicare year).
+    irmaaStepNext: [
+      slots.irmaaStepNext(2026, '218,000', '150,000', '68,000', '1,100', '2,300', false),
+      slots.irmaaStepNext(2028, '232,900', '86,800', '146,100', '1,600', '3,300', false, 2030),
+    ].join(' '),
     // Its marketplace-year twin (council wf_cab79ec0-d53): both odds states, both pointer states, both enrolled arms.
     irmaaStepNextLimitFirst: [
       slots.irmaaStepNextLimitFirst(2030, '83,900', null, false, '232,700', '1,700', '3,400', false),
       slots.irmaaStepNextLimitFirst(2030, '83,900', 6, true, '232,700', '1,700', '3,400', true),
+      slots.irmaaStepNextLimitFirst(2028, '83,900', 7, false, '232,900', '1,600', '3,300', false, 2030),
     ].join(' '),
-    irmaaStepCrossedLater: slots.irmaaStepCrossedLater(2030, '622,500', 2032, '16,900', 2),
+    irmaaStepCrossedLater: [
+      slots.irmaaStepCrossedLater(2030, { formatted: '622,500', entered: false }, 2032, '16,900', 2),
+      slots.irmaaStepCrossedLater(2025, { formatted: '300,000', entered: true }, 2027, '2,400', 0),
+      slots.irmaaStepCrossedLater(2030, null, 2032, '16,900', 1),
+    ].join(' '),
     // The two-figure premium card (council 2026-09-13) — every figure-carrying arm rendered, so the
     // require-hedge sweep reaches each surcharge state, the on-ramp span, and the extras carve-out.
     irmaaStepEraStart: slots.irmaaStepEraStart('5,800', 6, 2032),

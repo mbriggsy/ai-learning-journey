@@ -4195,6 +4195,13 @@ const ENTERED_SO_FAR_TAIL = ' — with what you’ve entered so far.'
 const adverseOddsPhrase = (worstOfTen: number): string =>
   worstOfTen >= 10 ? XOFTEN_CEILING_ADVERSE : `about ${slots.xOfTen(worstOfTen)}`
 
+/** The Medicare step card's bill sentence (council wf_5bb94d33-81d, 2026-12-07): where the card prints the income Medicare's
+ *  first bill looks back to, it names that bill and that year, so a year before anyone's Medicare never reads as a stray.
+ *  A fact the run decided (the bill's year, from the compared schedule), so it carries no hedge; never "first" (a
+ *  household already on Medicare in its second plan year has an earlier bill, judged on the income it entered). */
+const irmaaStepBillLooksBack = (billYear: number, incomeYear: number): string =>
+  `Medicare’s premium bill in ${billYear} looks back to ${incomeYear}’s income.`
+
 /** The stored "All of it" figure, dated to the answer (U11 walk 3, b9-4): undated, its present-tense "left over"
  *  sat beside "short" on `datesavedrisenshort` (rule 6, three reads), and on `datesavedrisenlater` it read as
  *  today's figure at $84,000, where an income that began since makes it $26,985 ((al)'s rise arm: "when you
@@ -6635,7 +6642,11 @@ export const slots = {
    *  low). The first sentence names the income year whose line it quotes and calls it the surcharge line itself (Calibration
    *  counts its room from the line already published, a year's price rise lower), the second scopes the income to that year,
    *  and the room is the printed line less the printed income (the Tier 1 *Health Care quotes one year's line…*,
-   *  b9-cloud-23: "By those Medicare years" named no year, and its room disagreed with its own two figures by $100). */
+   *  b9-cloud-23: "By those Medicare years" named no year, and its room disagreed with its own two figures by $100).
+   *  `billYear` (council wf_5bb94d33-81d, 2026-12-07, 8/10): where the printed year comes before Medicare's first bill (the
+   *  income that bill looks back to), one dated sentence opens the card and names the bill, before any room (insight 140);
+   *  null where the printed year is the first Medicare year itself (every all-65+ household), so that card reads as before.
+   *  Shipped flagged for Briggsy's read. */
   irmaaStepNext: (
     incomeYear: number,
     thresholdFormatted: string,
@@ -6644,7 +6655,9 @@ export const slots = {
     addEachFormatted: string,
     addBothFormatted: string,
     bothEnrolled: boolean,
+    billYear: number | null = null,
   ): string =>
+    (billYear === null ? '' : `${irmaaStepBillLooksBack(billYear, incomeYear)} `) +
     `The next step, the surcharge line ${incomeYear}’s income is judged against, sits at about ~$${thresholdFormatted}. That year the plan expects about ~$${magiFormatted} of income, roughly ~$${headroomFormatted} under it. ` +
     (bothEnrolled
       ? `Crossing it could add about ~$${addBothFormatted} a year for the two of you.`
@@ -6655,7 +6668,9 @@ export const slots = {
    *  convert (healthnc 2030: ~$165,700 printed against ~$16,900 the limit leaves). The income-and-room clause is withheld;
    *  the limit leads, in dollars, with that year's odds where most futures are already past it (`pastOfTen` null otherwise),
    *  and the pointer to the mixed years' card only where that card prints this very year. The dated surcharge line, its
-   *  price and the two-of-you fork are {@link slots.irmaaStepNext}'s, unchanged. Shipped flagged for Briggsy's read. */
+   *  price and the two-of-you fork are {@link slots.irmaaStepNext}'s, unchanged. Shipped flagged for Briggsy's read.
+   *  `billYear` is {@link slots.irmaaStepNext}'s: the bill's sentence comes after the limit (which stays the card's first
+   *  word, wf_cab79ec0-d53) and just before the Medicare step it dates. */
   irmaaStepNextLimitFirst: (
     incomeYear: number,
     limitFormatted: string,
@@ -6665,19 +6680,35 @@ export const slots = {
     addEachFormatted: string,
     addBothFormatted: string,
     bothEnrolled: boolean,
+    billYear: number | null = null,
   ): string =>
     `In ${incomeYear} your household still buys marketplace cover in most futures, so that year’s income meets the discount’s limit first, at about ~$${limitFormatted}: past it, that year’s discount disappears entirely.` +
     (pastOfTen === null ? '' : ` In ${adverseOddsPhrase(pastOfTen)} futures, ${incomeYear}’s income is already past it.`) +
     (pointsToMixed ? ` That year’s room is under “${copy.healthFactMixed}”.` : '') +
+    (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
     ` The next Medicare step, the surcharge line ${incomeYear}’s income is judged against, sits higher, at about ~$${thresholdFormatted}. ` +
     (bothEnrolled
       ? `Crossing it could add about ~$${addBothFormatted} a year for the two of you.`
       : `Crossing it could add about ~$${addEachFormatted} a year for each of you on Medicare. While you’re both on it, that’s about ~$${addBothFormatted} a year.`),
-  /** The step card's room is the anchor year's; where a later year's middle path already pays a surcharge (a home sale's
-   *  gain, a large withdrawal), the card names the first bill, the income year it looks back to, and the later years
-   *  that pay one too (U11's Caddie pre-walk, 2026-11-28). */
-  irmaaStepCrossedLater: (incomeYear: number, incomeFormatted: string | null, billYear: number, surchargeFormatted: string, moreYears: number): string =>
-    `On the middle-of-the-road path, the plan expects ${incomeFormatted === null ? 'more' : `about ~$${incomeFormatted}`} of income in ${incomeYear}. Medicare looks back to it, so the bills in ${billYear} carry a surcharge of about ~$${surchargeFormatted} that year${
+  /** The step card's room is the printed year's; where a bill after the first Medicare year's already pays a surcharge on the
+   *  middle path (a home sale's gain, a large withdrawal), the card names that bill, the income year it looks back to, and
+   *  the later years that pay one too (U11's Caddie pre-walk, 2026-11-28). The income is credited to whoever set it
+   *  (council wf_5bb94d33-81d, 2026-12-07): the plan's middle path for a year inside the plan (`expected`), the household for
+   *  a year before it, the income they entered for Medicare's look-back (`entered`: their own figure, so no "about"); a row
+   *  the readout does not carry names the year alone (null). */
+  irmaaStepCrossedLater: (
+    incomeYear: number,
+    income: { readonly formatted: string; readonly entered: boolean } | null,
+    billYear: number,
+    surchargeFormatted: string,
+    moreYears: number,
+  ): string =>
+    (income === null
+      ? `Medicare looks back to ${incomeYear}’s income`
+      : income.entered
+        ? `You entered $${income.formatted} of income for ${incomeYear}. Medicare looks back to it`
+        : `On the middle-of-the-road path, the plan expects about ~$${income.formatted} of income in ${incomeYear}. Medicare looks back to it`) +
+    `, so the bills in ${billYear} carry a surcharge of about ~$${surchargeFormatted} that year${
       moreYears === 0 ? '.' : moreYears === 1 ? ', and 1 later year carries one too.' : `, and ${moreYears} later years carry one too.`
     }`,
   // --- The fact-readout figure ANCHORS (aria-hidden in render — every figure also lives in a

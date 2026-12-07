@@ -18,6 +18,7 @@ import { describe, it, expect } from 'vitest'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import { buildSpineParams, buildTableBase, pricedStateForRun, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { runEngine } from '@engine/engineProtocol'
+import { simulate } from '@engine/simulate'
 import { acaAnchor, composeHealthSheet, conversionCounterRequest, marketplaceLineFillFor, medicareAnchor, medicareEraYear, quotableYears } from '@ui/healthSheetChrome'
 import { tableRequestsOn } from '@ui/workbench/tableRun'
 import { copy, slots } from '@ui/copy'
@@ -118,14 +119,17 @@ describe('the Medicare premium card on the shipped seeds, through the real engin
     expect(factOf(view, 'step')).toEqual({
       id: 'step',
       eyebrow: copy.healthFactStep,
-      figure: slots.healthFigStepAddEach('1,700'),
-      // 2030 is a MIXED year (one enrolled, every future still priced on the marketplace): the limit comes first, so the
-      // room under the surcharge line (232,700 − 67,000 = 165,700, printed here until 2026-12-07) is withheld; the limit is
-      // 2030's own for two, 4 × 21,640 ÷ 1.032 = 83,876 → 83,900 (council wf_cab79ec0-d53, the Tier 0 *The step card's room
-      // covers the one-enrollee years…*). The line, its price and the each-of-you fork are unchanged.
-      lines: [slots.irmaaStepNextLimitFirst(2030, '83,900', null, false, '232,700', '1,700', '3,400', false)],
+      figure: slots.healthFigStepAddEach('1,600'),
+      // The PRINTED year is 2028 (council wf_5bb94d33-81d, 2026-12-07; the register's Tier 0 *The step card's headroom is
+      // measured on the anchor year's OWN income…*): the income the 2030 bill, the anchor's, looks back to. A marketplace
+      // year, so the limit comes first (council wf_cab79ec0-d53), 2028's own for two (83,876 → 83,900), with 2028's own odds
+      // (the engine's 0.65 past → about 7 of 10; `health` and `healthgap` read 0.61 and 0.63 → 6); the room under the
+      // surcharge line (232,900 − 92,200 = 140,700) is withheld.
+      // The line is 2028's (232,859 → 232,900), priced at the 2030 bill, whose row has one enrolled (the each-of-you arm).
+      // Until 2026-12-07 the card printed 2030's own frame: 2030's limit, 2032's line and price (232,700, 1,700 / 3,400).
+      lines: [slots.irmaaStepNextLimitFirst(2028, '83,900', 7, false, '232,900', '1,600', '3,300', false, 2030)],
     })
-    expect(tier1CrossingAt(2032), 'the literals above ARE the Trustees-row derivation for the 2032 bill').toEqual({ each: '1,700', both: '3,400' })
+    expect(tier1CrossingAt(2030), 'the literals above ARE the Trustees-row derivation for the 2030 bill').toEqual({ each: '1,600', both: '3,300' })
   })
 
   it('`healthgap` (61/40 — the wide-gap witness, council wf_9921d7e3-55b): the enrolled median is NON-MONOTONIC (one at 25, two at 26, one at 27 — the elder gone on the median path), the era arm fires on that one-year window by the bare first-crossing rule the council KEPT, the hero is framed by its eyebrow, the on-ramp span reads 21 years', () => {
@@ -254,10 +258,11 @@ describe('the mixed years on the shipped seeds, through the real engine (council
       figure: slots.healthFigRoomIn('17,300', 2031),
       lines: [slots.acaCostMixedRoom('in 2030 and 2031', true, 2031, '66,600', '83,900', '17,300'), slots.acaCostMixedOdds(2031, 1), copy.calibrationGapGuard],
     })
-    expect(factOf(h, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2030, '83,900', null, false, '232,700', '1,700', '3,400', false))
+    // The step card prints 2028 (the 2030 bill's look-back year), a marketplace year 0.61 past (council wf_5bb94d33-81d).
+    expect(factOf(h, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '83,900', 6, false, '232,900', '1,600', '3,300', false, 2030))
   }, 120_000)
 
-  it('`healthgap` (61/40): 21 mixed years, 2030 to 2050, five of them (2046 to 2050) with most futures already past the limit, so no room and no hero; the step card leads with 2030’s limit', () => {
+  it('`healthgap` (61/40): 21 mixed years, 2030 to 2050, five of them (2046 to 2050) with most futures already past the limit, so no room and no hero; the step card leads with 2028’s limit, the year the 2030 bill looks back to', () => {
     const r = readoutOf('healthgap')
     const view = sheetOf('healthgap', r)
     expect(r.byYear.filter((y) => y.medicareBaseP50 > 0 && y.acaPricedFraction >= 0.5 && y.cohortFraction >= 0.5 && y.overCliffFraction >= 0.5).map((y) => 2026 + y.yearsFromNow - 1)).toEqual([2046, 2047, 2048, 2049, 2050])
@@ -266,22 +271,60 @@ describe('the mixed years on the shipped seeds, through the real engine (council
       eyebrow: copy.healthFactMixed,
       lines: [slots.acaCostMixedPast('from 2030 to 2050', true, '83,900', '83,900', 5, 21)],
     })
-    expect(factOf(view, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2030, '83,900', null, false, '232,700', '1,700', '3,400', false))
+    expect(factOf(view, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2028, '83,900', 6, false, '232,900', '1,600', '3,300', false, 2030))
   }, 120_000)
 
-  it('`healthss` and `retired` have no mixed year and keep their step room (healthss changes on purpose when the look-back sibling lands: its 2029 bill looks back to 2027, a marketplace year); under the enhanced regime `healthnc` has no limit, no mixed card, and its room back', () => {
+  it('`healthss` and `retired` have no mixed year; `retired` keeps its step room, `healthss` changed on purpose with the look-back sibling (its 2029 bill looks back to 2027, a marketplace year: the limit leads); under the enhanced regime `healthnc` has no limit, no mixed card, and its room back, in 2028', () => {
     const ss = sheetOf('healthss')
     expect(factOf(ss, 'mixed')).toBeUndefined()
-    // Both enrolled from 2029: the two-of-you arm (its per-person figure is not printed there).
-    expect(factOf(ss, 'step')!.lines[0]).toBe(slots.irmaaStepNext(2029, '232,900', '79,600', '153,300', '1,600', '3,300', true))
+    // The printed year is 2027 (council wf_5bb94d33-81d): the income the 2029 bill, the first, looks back to, a marketplace
+    // year 0.58 past (about 6 of 10), so the limit leads (2027's own for two, 83,900). The line is 2027's (232,558 →
+    // 232,600), priced at the 2029 bill, BEFORE the 2030 Part D reset (V.E2 238.5 / V.E4 17.3 over 1.032³: 102.6/mo, so
+    // 1,231 → 1,200 each, 2,462 → 2,500 for two): the step did not get cheaper, its bill moved before the jump. Both enrolled
+    // at that bill: the two-of-you arm. Until 2026-12-07 it printed 2029's own room (153,300) at the 2031 bill's 3,300.
+    expect(factOf(ss, 'step')!.lines[0]).toBe(slots.irmaaStepNextLimitFirst(2027, '83,900', 6, false, '232,600', '1,200', '2,500', true, 2029))
+    expect(tier1CrossingAt(2029), 'the 2029 bill’s Trustees-row derivation').toEqual({ each: '1,200', both: '2,500' })
+    expect(factOf(sheetOf('retired'), 'step')!.lines[0]).toBe(slots.irmaaStepNext(2026, '232,000', '90,100', '141,900', '1,200', '2,400', true))
     expect(factOf(sheetOf('retired'), 'mixed')).toBeUndefined()
     const enhanced: ScenarioDraft = { ...DEV_SEEDS.healthnc, enhancedSubsidies: true as const }
     const wire = runEngine(buildSpineParams(enhanced)!, enhanced.seed!, { bandFan: true, survivorConditioned: true, healthReadout: true })
     if (wire.kind !== 'resolved' || wire.healthReadout === undefined) throw new Error('healthnc (enhanced): no health readout on the wire')
     const e = composeHealthSheet(wire.healthReadout, enhanced, FRESH, pricedStateForRun(enhanced))
     expect(factOf(e, 'mixed')).toBeUndefined()
-    expect(factOf(e, 'step')!.lines[0]).toBe(slots.irmaaStepNext(2030, '232,700', '66,000', '166,700', '1,700', '3,400', false))
+    // 2028's own income under the enhanced regime (86,774 → 86,800), under 2028's line: 232,900 − 86,800 = 146,100 (the
+    // anchor's own frame printed 2030's 66,000 under 2032's line, 166,700: about $20,000 more room than the 2030 bill's
+    // income has). The bill's sentence opens it. A room over a marketplace year, the Caddie pre-walk's watched reading.
+    expect(factOf(e, 'step')!.lines[0]).toBe(slots.irmaaStepNext(2028, '232,900', '86,800', '146,100', '1,600', '3,300', false, 2030))
   }, 180_000)
+})
+
+/** THE STEP CARD'S INCOME IS THE BILL'S (council wf_5bb94d33-81d, 2026-12-07): the card prints a year's readout income
+ *  (`irmaaMagiP50`) as the income a later Medicare bill is judged on. The readout records `irmaaMagi(components)`
+ *  (`taxOverlay`'s `healthOut.irmaaMagi`); the bill reads the history write, `recordedIrmaaIncome(override, components,
+ *  irmaaOnly)`. The two other feeds are working-year only (the wage override, the clamped working-year income), so on the
+ *  spine they must add nothing: pinned path by path (one path a run, so the readout's median IS that path's figure), every
+ *  year a bill can look back to, on the Medicare seeds. A working year reaching the spine reds this before the card
+ *  prints an income lower than the bill's (the rosy side). */
+describe('the readout’s Medicare income is the figure the bill reads, on the spine', () => {
+  it.each(['retired', 'health', 'healthnc', 'healthgap', 'healthss', 'healthline', 'homesale'] as const)('`%s`: every year, one path a run, three runs', (name) => {
+    const d = DEV_SEEDS[name]
+    const params = buildSpineParams(d)
+    if (params === null || d.seed === undefined) throw new Error(`${name}: not a spine seed`)
+    for (const seed of [d.seed, d.seed + 1, d.seed + 2]) {
+      const recorded: number[][] = []
+      const out = simulate({ ...params, paths: 1 }, seed, {
+        healthReadout: true,
+        _workingYearProbe: { irmaaMagiRecorded: (t, m) => (recorded[t] ??= []).push(m) },
+      })
+      const readout = 'distribution' in out ? out.distribution.healthReadout : undefined
+      if (readout === undefined) throw new Error(`${name}: no health readout`)
+      // One track, one write a year: a budget run's floor pass would write twice and the comparison would not be one path's.
+      expect(recorded.every((r) => r.length === 1), `${name}: one history write a year`).toBe(true)
+      const years = readout.byYear.slice(0, 12).filter((y) => y.cohortFraction > 0)
+      expect(years.length, `${name}: years to compare`).toBeGreaterThan(5)
+      for (const y of years) expect(y.irmaaMagiP50, `${name} seed ${seed}, row ${y.yearsFromNow}`).toBe(recorded[y.yearsFromNow - 1]![0])
+    }
+  }, 120_000)
 })
 
 describe('the conversion tile on the priced seeds, through the real engine', () => {

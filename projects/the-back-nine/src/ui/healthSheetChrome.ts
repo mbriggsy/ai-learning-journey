@@ -79,8 +79,9 @@ export function acaAnchor(readout: HealthReadout): HealthReadoutYear | null {
 }
 
 /** The Medicare anchor: the first quotable year where a base Part B bill actually landed. Shared by
- *  the premium card's on-ramp figure (or its one figure, when the era IS the anchor) AND the step card (its MAGI, headroom and two-of-you fork all
- *  ride this year — the two-year look-back hazard lands here) — it never moves. */
+ *  the premium card's on-ramp figure (or its one figure, when the era IS the anchor) AND the step card, which prints the
+ *  income this year's bill looks back to (the anchor's year less the look-back, never before the plan's first year; council
+ *  wf_5bb94d33-81d, 2026-12-07) and reads its two-of-you fork at that bill's row — it never moves. */
 export function medicareAnchor(readout: HealthReadout): HealthReadoutYear | null {
   return quotableYears(readout).find((y) => y.medicareBaseP50 > 0) ?? null
 }
@@ -706,7 +707,9 @@ export function composeHealthSheet(
      *  ENROLLMENT is read off the wire (`medicareEnrolledP50`), never re-derived here from ages
      *  (council 2026-09-13); the era year needs only the household's COUNT. */
     readonly people: ReadonlyArray<{ readonly currentAge?: number }>
-    readonly health: { readonly slcspMonthlyToday?: number }
+    /** `irmaaMagiSeed`: the incomes the household entered for Medicare's look-back before the plan's first year (index 0
+     *  two years back, 1 one year back) — the step card credits a pre-plan bill's income to them, never to the plan. */
+    readonly health: { readonly slcspMonthlyToday?: number; readonly irmaaMagiSeed?: readonly (number | undefined)[] }
     /** The extras answers — the none form's gate reads the run's own vector off them (the extras block). */
     readonly medicareExtrasByPerson?: CurrentScenario['medicareExtrasByPerson']
   },
@@ -1067,65 +1070,92 @@ export function composeHealthSheet(
         ],
       })
     }
-    // THE PRICE FRAME (2026-09-26): the anchor row's MAGI is a FLOW earned during sim-year k − 1
-    // (insight 134 — the era lines above use the same clock), so it meets the lines compared for
-    // calendar start + k − 1: the step it quotes is the real-dollar line THAT year's income will meet.
-    // The crossing is PRICED in the same frame: the bill that MAGI meets (MAGI year + the look-back),
-    // at the scales the engine bills it at — never the 2026 anchor's beside a later year's line.
-    const stepSchedule = irmaaScheduleAsCompared(irmaa.value, draft.startCalendarYear + medicare.yearsFromNow - 1)
-    const step = nextIrmaaStep(medicare.irmaaMagiP50, draft.filing, stepSchedule, irmaaBillScalesFor(stepSchedule))
-    if (step !== null) {
-      // The household's OWN number for the step ("just tell them"): the enrolled count at the
-      // anchor read OFF THE WIRE (`medicareEnrolledP50` — living ∩ enrolled, onset-aware; the
-      // age proxy that lived here re-derived the engine's predicate and drifted from it, council
-      // 2026-09-13), never a flat ×2 — one enrolled leads with the per-person figure on the
-      // each-of-you arm, whose hero wears its unit and whose sentence ALSO quotes the two-of-you
-      // figure under the era the premium card just established (the Caddie read 2026-09-14: a
-      // reader binding the step to "while you're both on it" halved it). Both figures are
-      // formatted ONCE from the unrounded product — 2 × the rounded '1,100' would read $2,200,
-      // $100 under the tier's real ×2. Both Medicare cards read the same enrollment source.
-      const bothEnrolled = medicare.medicareEnrolledP50 >= 2
+    // THE PRINTED YEAR (council wf_5bb94d33-81d, 2026-12-07, 8/10; the register's Tier 0 *The step card's headroom is
+    // measured on the anchor year's OWN income…*): the first income year a Medicare bill judges that the plan can still
+    // change — the anchor's year less the look-back (the income its bill reads, `taxOverlay.medicareChargeForYear`'s
+    // `magiForBill`), never before the plan's first year (a year already past is the household's entered figure, nothing to
+    // decide). On every all-65+ household that is the anchor's own row; before Medicare it is the year the first bill looks
+    // back to (`healthnc`: 2028 for the 2030 bill). That row's OWN median income, since "That year the plan expects" speaks
+    // of the futures living that year (insight 141; on the spine it is the very figure the bill reads, the seed gate's pin). The look-back
+    // is the constant's, never a hand 2. A printed row the readout does not carry, or a thin one, omits the card: never the
+    // anchor's frame in its place.
+    const lookback = irmaa.value.magiLookbackYears
+    const anchorYear = readoutCalendarYear(draft.startCalendarYear, medicare)
+    const incomeYear = Math.max(anchorYear - lookback, draft.startCalendarYear)
+    const printed = quotableYears(readout).find((y) => readoutCalendarYear(draft.startCalendarYear, y) === incomeYear)
+    // THE PRICE FRAME (2026-09-26): the printed row's MAGI is a FLOW earned during sim-year k − 1 (insight 134 — the era
+    // lines above use the same clock), so it meets the lines compared for that calendar year: the step it quotes is the
+    // real-dollar line THAT year's income will meet. The crossing is PRICED in the same frame: the bill that MAGI meets
+    // (the schedule's own MAGI year + its look-back), at the scales the engine bills it at.
+    const stepSchedule = irmaaScheduleAsCompared(irmaa.value, incomeYear)
+    const step = printed === undefined ? null : nextIrmaaStep(printed.irmaaMagiP50, draft.filing, stepSchedule, irmaaBillScalesFor(stepSchedule))
+    if (printed !== undefined && step !== null) {
+      const stepBillYear = stepSchedule.comparedAtMagiYear + stepSchedule.magiLookbackYears
+      // The household's OWN number for the step ("just tell them"): the enrolled count read OFF THE WIRE
+      // (`medicareEnrolledP50` — living ∩ enrolled, onset-aware; the age proxy that lived here re-derived the engine's
+      // predicate and drifted from it, council 2026-09-13) at the BILL the crossing is priced on (insight 099: every term
+      // in that bill's frame), never a flat ×2 — one enrolled leads with the per-person figure on the each-of-you arm, whose
+      // hero wears its unit and whose sentence ALSO quotes the two-of-you figure under the era the premium card just
+      // established (the Caddie read 2026-09-14: a reader binding the step to "while you're both on it" halved it). A bill
+      // row the readout does not carry reads the each-of-you arm, which quotes both. Both figures are formatted ONCE from
+      // the unrounded product — 2 × the rounded '1,100' would read $2,200, $100 under the tier's real ×2.
+      const billRow = readout.byYear.find((y) => readoutCalendarYear(draft.startCalendarYear, y) === stepBillYear)
+      const bothEnrolled = billRow !== undefined && billRow.medicareEnrolledP50 >= 2
       const perPersonYear = step.surchargeDeltaMonthlyPerPerson * 12
       const addEach = formatDollar(perPersonYear)
       const addBoth = formatDollar(perPersonYear * 2)
-      // The room above is the anchor year's; a LATER year the middle path already pays a surcharge in (a home sale's
-      // gain, a large withdrawal) would leave "under it" standing over a cost the answer counts (U11's Caddie pre-walk,
-      // 2026-11-28: `homesale`'s 2030 gain bills ~$16,900 in 2032 under "roughly ~$138,800 under it"). Name the first
-      // such bill, the income year it looks back to, and how many later years pay one too.
+      // The bill's sentence (the council's words, flagged for Briggsy): only where the printed year comes before the first
+      // Medicare year, so the year reads as the one that bill looks back to; null on every all-65+ household.
+      const billSentenceYear = incomeYear < anchorYear ? stepBillYear : null
+      // The room above is the printed year's; a LATER bill (after the first Medicare year's) the middle path already pays a
+      // surcharge on (a home sale's gain, a large withdrawal) would leave "under it" standing over a cost the answer counts
+      // (U11's Caddie pre-walk, 2026-11-28: `homesale`'s 2030 gain bills ~$16,900 in 2032 under "roughly ~$138,800 under
+      // it"). Name the first such bill, the income year it looks back to, and how many later years pay one too. Kept after
+      // the ANCHOR, not the printed year's bill (the council's Hawk veto): a 2027 bill judged on income entered for 2025 is
+      // named on no other line of the sheet.
       const laterSurcharged = quotableYears(readout).filter((y) => y.yearsFromNow > medicare.yearsFromNow && roundDollar(y.irmaaSurchargeP50) > 0)
       const firstLater = laterSurcharged[0]
-      const billYear = firstLater === undefined ? 0 : draft.startCalendarYear + firstLater.yearsFromNow - 1
-      // The income the bill looks back to, quoted beside the step's line above (rule 1: both ends of the gap); a row the
-      // readout doesn't carry (before its first year) is named without a figure.
-      const incomeRow = firstLater === undefined ? undefined : readout.byYear.find((y) => y.yearsFromNow === firstLater.yearsFromNow - irmaa.value.magiLookbackYears)
+      const laterBillYear = firstLater === undefined ? 0 : readoutCalendarYear(draft.startCalendarYear, firstLater)
+      const laterIncomeYear = laterBillYear - lookback
+      // The income the bill looks back to, quoted beside the step's line above (rule 1: both ends of the gap), credited to
+      // whoever set it: the plan's row inside the plan; before it, the figure the household entered for the look-back (the
+      // engine bills sim-year t < look-back on `irmaaMagiSeed[t]`); a row the readout doesn't carry is named without one.
+      const laterIncomeRow = firstLater === undefined ? undefined : readout.byYear.find((y) => readoutCalendarYear(draft.startCalendarYear, y) === laterIncomeYear)
+      const enteredSeed = firstLater === undefined || laterIncomeYear >= draft.startCalendarYear ? undefined : draft.health.irmaaMagiSeed?.[firstLater.yearsFromNow - 1]
+      const laterIncome =
+        laterIncomeRow !== undefined
+          ? { formatted: formatDollar(laterIncomeRow.irmaaMagiP50), entered: false }
+          : enteredSeed !== undefined
+            ? { formatted: Math.round(enteredSeed).toLocaleString('en-US'), entered: true }
+            : null
       // THE LIMIT COMES FIRST (council wf_cab79ec0-d53, 2026-12-07, 8/10, the Honesty Hawk's veto honored): keyed on the
-      // year of the PRINTED income (the anchor row today; the look-back row once the sibling Tier 0 *The step card's
-      // headroom is measured on the anchor year's OWN income…* prints MAGI[t − 2], and this guard binds that row then).
-      // Where most futures still price marketplace cover that year under a live limit below the step, the room under the
-      // surcharge line is withheld: `healthnc` 2030 printed ~$165,700 there while the limit left ~$16,900. No Medicare
-      // condition: the look-back row can be a year before anyone's Medicare. Read off the wire (insight 132).
-      const incomeYear = draft.startCalendarYear + medicare.yearsFromNow - 1
-      const limitFirst = medicare.acaPricedFraction >= 0.5 ? sheetCliff(draft.enhancedSubsidies, incomeYear).cliff : null
+      // PRINTED row and its year, never the anchor's. Where most futures still price marketplace cover that year under a
+      // live limit below the step, the room under the surcharge line is withheld (`healthnc` 2030 printed ~$165,700 there
+      // while the limit left ~$16,900). No Medicare condition: the printed year can come before anyone's Medicare. Read off
+      // the wire (insight 132).
+      const limitFirst = printed.acaPricedFraction >= 0.5 ? sheetCliff(draft.enhancedSubsidies, incomeYear).cliff : null
       const stepLine =
         limitFirst !== null && limitFirst < step.threshold
           ? slots.irmaaStepNextLimitFirst(
               incomeYear,
               formatDollar(limitFirst),
-              medicare.overCliffFraction >= 0.5 ? Math.round(medicare.overCliffFraction * 10) : null,
+              printed.overCliffFraction >= 0.5 ? Math.round(printed.overCliffFraction * 10) : null,
               mixed?.printedYear === incomeYear,
               formatDollar(step.threshold),
               addEach,
               addBoth,
               bothEnrolled,
+              billSentenceYear,
             )
           : slots.irmaaStepNext(
               incomeYear,
               formatDollar(step.threshold),
-              formatDollar(medicare.irmaaMagiP50),
-              formatDollar(roundDollar(step.threshold) - roundDollar(medicare.irmaaMagiP50)),
+              formatDollar(printed.irmaaMagiP50),
+              formatDollar(roundDollar(step.threshold) - roundDollar(printed.irmaaMagiP50)),
               addEach,
               addBoth,
               bothEnrolled,
+              billSentenceYear,
             )
       facts.push({
         id: 'step',
@@ -1135,15 +1165,7 @@ export function composeHealthSheet(
           stepLine,
           ...(firstLater === undefined
             ? []
-            : [
-                slots.irmaaStepCrossedLater(
-                  billYear - irmaa.value.magiLookbackYears,
-                  incomeRow === undefined ? null : formatDollar(incomeRow.irmaaMagiP50),
-                  billYear,
-                  formatDollar(firstLater.irmaaSurchargeP50),
-                  laterSurcharged.length - 1,
-                ),
-              ]),
+            : [slots.irmaaStepCrossedLater(laterIncomeYear, laterIncome, laterBillYear, formatDollar(firstLater.irmaaSurchargeP50), laterSurcharged.length - 1)]),
         ],
       })
     }

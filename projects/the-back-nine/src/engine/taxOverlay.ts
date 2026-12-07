@@ -1565,7 +1565,11 @@ function inheritedSplit(
   const spentFromPaced = Math.min(inh.paced, Math.max(0, gross))
   const generalTarget = Math.max(0, gross) - spentFromPaced
   const alloc = allocateWithdrawal(drawPool, generalTarget, policy, bracketFillCeiling, customOrder)
-  const short = generalTarget - (alloc.taxable + alloc.pretax + alloc.roth)
+  // The shortfall from the balances the allocator caps at (it draws min(target, generalDrawableTotal)), never from a
+  // re-sum of its draws: the re-sum's float dust (about 2.9e-11) became a last-source inherited draw, ordinary income
+  // that put the bracket-fill marketplace rail's exact landing one float step over the limit (U11 round 3, the engine
+  // seat's F1: the year paid its whole premium, and a marketplace-limit line plan converted $0).
+  const short = generalTarget - Math.min(generalTarget, generalDrawableTotal(drawPool))
   return { alloc, spentFromPaced, tail: short > 0 ? Math.min(short, inh.tailRoom) : 0 }
 }
 

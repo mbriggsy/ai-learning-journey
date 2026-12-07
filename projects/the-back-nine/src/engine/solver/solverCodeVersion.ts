@@ -272,5 +272,12 @@
  * (`candidates.largestWholeDollarWithin`), where incomes typed to the cent made its floor re-sum over and the window walk
  * threw. A SCORED change for the households it reaches; `engine:identity` read every dev seed and plant byte-identical
  * (89 of 89), so no crown moved. It appends `ENGINE_PRICING_LEDGER` row v19 recording this same version.
+ *
+ * VERSION 24 (2026-12-07) — the same dust through a third door (U11 round 3's engine seat, b9-cloud-21): an inherited
+ * IRA's general-account shortfall was the target less a RE-SUM of the allocation (`taxOverlay.inheritedSplit`), whose
+ * float dust (about 2.9e-11) was drawn as last-source inherited income, so the rail's exact landing read over the
+ * limit and the year paid its whole premium (a marketplace-limit line plan converted $0). It now reads the shortfall
+ * from the balances the allocator caps at. `engine:identity` vs the session's base: MOVED 1 of 89 (`inherited`: nine
+ * figures by at most 1.455e-11, none across a line). It appends `ENGINE_PRICING_LEDGER` row v20 recording this version.
  */
-export const SOLVER_CODE_VERSION = 23
+export const SOLVER_CODE_VERSION = 24

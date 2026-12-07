@@ -432,6 +432,28 @@ describe('the bracket-fill marketplace rail lands at or under the limit in the s
     keepsTheDiscount(scenario(7_062.4634, 45_695.0786, yieldAt(282)), 'yield 282')
     keepsTheDiscount(scenario(7_091.7182, 46_059.5478, yieldAt(286)), 'yield 286')
   })
+  it('U11 round 3: with an inherited IRA, its last-source draw adds no float dust past the limit (no plan, and a line plan)', () => {
+    // An inherited IRA (owner born 1945, died 2023, a law-minimum pace): `inheritedSplit` took the general accounts'
+    // shortfall from a RE-SUM of the allocation, which left about 2.9e-11 the general accounts could not "cover", drawn
+    // as inherited income: the rail's exact landing read one float step over (the engine seat's 2026 and line-plan rows).
+    const inherited = (balance: number, figure: number): TaxYearInputs => ({
+      inheritedLedgers: [
+        { ownerBirthYear: 1945, ownerDeathYear: 2023, heirIndex: 0, balance, openYear: 2026, openYearFigure: figure, takenInOpenYear: 0, earlierWithdrawals: [], pace: { kind: 'law-minimum' }, leftTo: 'other-member' },
+      ],
+    })
+    const withInherited = (ss: number, ongoing: number, balance: number, figure: number): Scenario => {
+      const s = scenario(ss, ongoing, inherited(balance, figure))
+      return { ...s, buckets: { taxable: 400_000, pretax: 2_000_000, roth: 1_000_000 }, inputs: { ...s.inputs, initialTaxableBasis: 400_000, enrolledPremium: [24_000], slcsp: [22_000] } }
+    }
+    const noPlan = withInherited(5_834.23, 55_668.61, 235_628.14, 3_522.49)
+    const { rows, settled } = runWith(noPlan, [0])
+    expect(settled[0]!.acaOverLimit).toBe(false)
+    expect(rows[0]!.premiums.acaNet).toBeLessThan(24_000)
+    const lined = withInherited(9_796.1, 46_891.26, 229_679.5, 4_060.47)
+    const line_ = runWith(lined, [line('marketplace-limit')])
+    expect(line_.rows[0]!.conversion).toBeGreaterThan(20_000)
+    expect(settledAt(lined, line_.rows, 0, line_.rows[0]!.conversion).acaOverLimit).toBe(false)
+  })
   it('a marketplace-limit line plan converts, its c* landing at or under the limit and c* + $1 over it', () => {
     // The dust read c = 0 as over, so the search's first trial answered no and the plan converted $0.
     const s = scenario(6_069.585, 58_015.565)

@@ -48,7 +48,7 @@ link "$PUB/projects/skills/distill-and-brief/distill" "$H/skills/distill"
 for s in squeaky-clean ultramode-code-review window doc-audit; do link "$PUB/projects/skills/$s" "$H/skills/$s"; done
 
 # 3. Settings, merged into the cloud's own file (it keeps whatever is already there): the sub-agent model, xhigh
-#    effort on Opus with the 1M window, idle compaction off, and the four hooks. The session's launch effort can
+#    effort on Opus with the 1M window, idle compaction off, ultracode on (the laptop's default), and the four hooks. The session's launch effort can
 #    still override effortLevel, so a chained session is also created at xhigh (squeaky's step 10, the cloud branch).
 python3 - "$H/settings.json" <<'PYEOF'
 import json, os, sys
@@ -59,6 +59,7 @@ opus = s.setdefault("modelSettings", {}).setdefault("claude-opus-5-5", {})
 opus["effortLevel"] = "xhigh"
 opus.setdefault("autoCompactWindow", 1000000)
 s["idleCompaction"] = False
+s["ultracode"] = True
 hooks = s.setdefault("hooks", {})
 def add(event, entry):
     entries = hooks.setdefault(event, [])

@@ -30,7 +30,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { isMedicareLine, isRothLinePlan, sameRothConversionPlan } from '@shared/model'
 import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
-import { copy, slots } from '../../copy'
+import { copy, slots, type LineAbsentRun } from '../../copy'
 import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotations'
 import { showMedicarePricedNote } from '../../healthSheetChrome'
 import { composeRothOmissionsNote } from '../../stateTaxDisclosure'
@@ -54,7 +54,7 @@ import {
   type RailOffers,
 } from '../../workbench/railChrome'
 import { tablePerson } from '../../workbench/tableRun'
-import { conversionLineChoice, conversionLineName, linePlanOf, type CommittedPlanRows } from '../../rothLinePlan'
+import { conversionLineChoice, conversionLineName, lineAbsentRuns, linePlanOf, type CommittedPlanRows } from '../../rothLinePlan'
 import { yieldEstimateFlags } from '../../yieldEstimateFlag'
 
 // ── Rows ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -189,7 +189,9 @@ export function rothNotes(draft: ScenarioDraft, crownedOffset: number | undefine
  * The Roth row's lines for a plan that fills to a line (gap 6's U7, KTD12 and step 2), before `rothNotes`:
  *  - with no Roth lever held and no refusal of the pending bundle's (`lineAbsent`, which rides the row's announced
  *    `refusal` slot instead), the plan's own line read on the committed run where it has no year (`own`: the plan converts
- *    nothing there, so it says so; `rothPlanEchoLine`'s empty arm);
+ *    nothing there, so it says so; `rothPlanEchoLine`'s empty arm), then why the plan's window runs past its line's years
+ *    (`ownAbsent`, `rothLinePlan.lineAbsentRuns` on the committed rows: the compared column names only the years it fills,
+ *    beside the row's own "Starting in which year" and "For how many years");
  *  - where either column fills to a Medicare surcharge line, what that line is when the money moves (U5's published-line
  *    aim, the words Details' Medicare note carries);
  *  - where either column fills to a line, the yield's source line for each brokerage account the run reads on the
@@ -202,6 +204,7 @@ function rothLineNotes(
   own: RothConversionLinePlan | undefined,
   lineAbsent: string | undefined,
   either: readonly (RothConversionLinePlan | undefined)[],
+  ownAbsent: readonly LineAbsentRun[],
 ): readonly string[] {
   const shown = either.filter((p): p is RothConversionLinePlan => p !== undefined)
   if (shown.length === 0 && lineAbsent === undefined) return []
@@ -210,6 +213,7 @@ function rothLineNotes(
   if (lineAbsent === undefined && held === undefined && own !== undefined) {
     const params = buildControlPreviewParams(draft, runOffset)
     if (params !== null && !linePlanHasLineYear(params, own)) out.push(slots.rothPlanEchoLine(conversionLineName(own.line), []))
+    if (ownAbsent.length > 0) out.push(slots.linePlanWindowWhy(ownAbsent))
   }
   if (shown.some((p) => isMedicareLine(p.line))) out.push(copy.trayRothMedicareLineNote)
   if (shown.length > 0) out.push(...yieldEstimateFlags(draft, true).filter((f) => f.source === 'estimate').map((f) => f.line))
@@ -456,7 +460,15 @@ export function trayView(input: TrayInput): TrayView {
         // Whenever either column holds a conversion plan: the what-if's own, or the plan's (its column still holds one
         // when the what-if sets none). A line plan's own lines first (gap 6's U7).
         notes: [
-          ...rothLineNotes(draft, runOffset, heldLine, held === undefined ? planLine : undefined, lineAbsent, [heldLine, planLine]),
+          ...rothLineNotes(
+            draft,
+            runOffset,
+            heldLine,
+            held === undefined ? planLine : undefined,
+            lineAbsent,
+            [heldLine, planLine],
+            planLine === undefined ? [] : lineAbsentRuns(planLine, input.committedRows),
+          ),
           ...((held !== undefined && held !== 'none') || plan !== undefined ? rothNotes(draft, crownedOffset) : []),
         ],
         ...(lineAbsent !== undefined ? { refusal: lineAbsent } : {}),

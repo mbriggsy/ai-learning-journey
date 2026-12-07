@@ -12,6 +12,7 @@
 import {
   isMedicareLine,
   isRothLinePlan,
+  MARKETPLACE_LIMIT_LINE,
   MEDICARE_LINE_NUMBER,
   sameRothConversionPlan,
   type ConversionLine,
@@ -23,7 +24,8 @@ import {
 import { irmaa } from '@engine/constants/health'
 import { irmaaBillScalesFor, irmaaScheduleAsCompared, irmaaTierSurchargeMonthly } from '@engine/healthOverlay'
 import { irmaaTierStepLine } from '@engine/magiLandscape'
-import { copy, slots, type CopyKey } from './copy'
+import { copy, slots, type CopyKey, type LineAbsentReason, type LineAbsentRun } from './copy'
+import type { TableLineAbsences, TableMeta } from './workbench/tableRun'
 
 /** Each line's name, once (exhaustive, so a line added to the vocabulary fails `tsc` here until it has words: insight 147). */
 export const CONVERSION_LINE_NAME_KEY: Readonly<Record<ConversionLine, CopyKey>> = {
@@ -67,6 +69,19 @@ export interface CommittedPlanRows {
   readonly rows: readonly LedgerLoopRow[]
   /** The plan's build year: row t's calendar year is this plus t. */
   readonly startCalendarYear: number
+  /** Why each sim year of the rows' own run has no line (`TableMeta.lineAbsences`, the run's params), present where the
+   *  plan fills to a line: {@link lineAbsentRuns} reads it with the rows. Absent: no reason is named. */
+  readonly lineAbsences?: TableLineAbsences
+}
+
+/** The committed rows from a steady view's own rows and meta: the ONE builder the shell and Health Care share, so every
+ *  page that names a line plan reads the run's line reading with its rows (`TableMeta.lineAbsences`). */
+export function committedPlanRows(
+  plan: RothConversionPlan | undefined,
+  rows: readonly LedgerLoopRow[],
+  meta: Pick<TableMeta, 'startCalendarYear' | 'lineAbsences'>,
+): CommittedPlanRows {
+  return { plan, rows, startCalendarYear: meta.startCalendarYear, ...(meta.lineAbsences !== undefined ? { lineAbsences: meta.lineAbsences } : {}) }
 }
 
 /** A line plan's years as its committed rows give them (KTD11), in calendar years: `fills`, the years whose row records
@@ -102,7 +117,103 @@ export function lineYears(plan: RothConversionLinePlan, committed: CommittedPlan
  *  line, the years it converts in and the years it converts nothing ({@link lineYears}). */
 export function lineEchoWords(plan: RothConversionLinePlan, committed: CommittedPlanRows | null | undefined): string {
   const ly = lineYears(plan, committed)
-  return slots.rothPlanEchoLine(conversionLineName(plan.line), ly?.fills ?? null, ly?.none)
+  return slots.rothPlanEchoLine(conversionLineName(plan.line), ly?.fills ?? null, ly?.none, lineAbsentRuns(plan, committed))
+}
+
+/**
+ * The years of a line plan's window whose committed rows have no line, grouped by why (the register's Tier 2 *A line plan
+ * the tray holds doesn't say which years of its window it fills until it is applied*, its applied-window half: the window
+ * runs to 2033, the line ends with 2031, and the pages said nothing of 2032 and 2033). Read from the run the rows describe,
+ * never from the draft's ages (insight 132):
+ *  - a year past the rows' last: the money ran out (`ran-out`), the rows reached the run's own last year (`ended`), or
+ *    the steady future's middle lifespans ended them first (`outlived`: those years stay in the plan for a longer life,
+ *    the review's finding that "your plan runs through 2052" read as the plan's end);
+ *  - a Medicare line: a year's line is there when the bill `lookback` years on charges someone (the row's Medicare
+ *    premium, the engine's own bill on this path), so a missing year is before the first bill's income year, after the
+ *    plan's last bill's (`after-last-bill`) or the steady future's (`outlived-bill`), or, between them, a year this future
+ *    bills nobody (`this-future`);
+ *  - the marketplace limit: a year priced on the marketplace with no line is the bigger discount's (no limit); otherwise
+ *    the run's own reading ({@link CommittedPlanRows.lineAbsences}) with the row's living set: everyone on Medicare (the
+ *    year the last of them turns 65 apart, `turning-65`), or someone still working (per person, so a spouse already on
+ *    Medicare is never said to be covered through work, and a worker who has died works no more), and `this-future`
+ *    where the run has the line but this future does not;
+ *  - a year the run has no line in at all (`off`: no tax, no health pricing) or no reason a household would recognise
+ *    (`unpriced`: a marketplace quote of $0) adds nothing: the plan's own "no year of this plan has that line" says it.
+ * `[]` where the rows are not in hand, ran another plan, or carry no reading for this line, so a page says nothing it
+ * cannot ground.
+ */
+export function lineAbsentRuns(plan: RothConversionLinePlan, committed: CommittedPlanRows | null | undefined): readonly LineAbsentRun[] {
+  if (committed === null || committed === undefined || committed.plan === undefined || !sameRothConversionPlan(committed.plan, plan)) return []
+  const meta = committed.lineAbsences
+  if (meta === undefined || meta.line !== plan.line || committed.rows.length === 0) return []
+  const start = committed.startCalendarYear
+  const byT = new Map(committed.rows.map((r) => [r.t, r]))
+  const last = committed.rows.reduce((a, r) => (r.t > a.t ? r : a))
+  const lookback = irmaa.value.magiLookbackYears
+  const billed = (t: number): boolean => (byT.get(t)?.premiums.medicare ?? 0) > 0
+  const firstBill = committed.rows.map((r) => r.t).filter(billed).sort((a, b) => a - b)[0]
+  // The rows reach the run's own last year (its horizon, one reading per year), so a year past them is past the plan; short
+  // of it, the steady future's middle lifespans ended them, and those years stay in the plan for a longer life.
+  const reachedEnd = last.t + 1 >= meta.years.length
+  const couple = last.alive.length >= 2
+  const reasonAt = (t: number): LineAbsentReason | undefined => {
+    const row = byT.get(t)
+    if (row === undefined) {
+      if (t < last.t) return { kind: 'this-future' }
+      if (last.ranOut) return { kind: 'ran-out', year: start + last.t }
+      return reachedEnd ? { kind: 'ended', lastYear: start + last.t } : { kind: 'outlived', lastYear: start + last.t, couple }
+    }
+    const run = meta.years[t]
+    if (run?.kind === 'off' || run?.kind === 'unpriced') return undefined
+    if (isMedicareLine(plan.line)) {
+      const bill = t + lookback
+      if (bill > last.t) {
+        if (!reachedEnd) return { kind: 'outlived-bill', lastYear: start + last.t, couple }
+        return billed(last.t) ? { kind: 'after-last-bill', billYear: start + last.t, incomeYear: start + last.t - lookback } : { kind: 'this-future' }
+      }
+      if (firstBill === undefined) return undefined
+      return firstBill > bill ? { kind: 'before-first-bill', billYear: start + firstBill, incomeYear: start + firstBill - lookback } : { kind: 'this-future' }
+    }
+    if (plan.line !== MARKETPLACE_LIMIT_LINE) return { kind: 'this-future' }
+    if (row.acaIncome !== undefined) return { kind: 'no-limit-rules' }
+    const alive = row.alive
+    if (run?.kind === 'working') {
+      // Who works and who is covered how in THIS future's year: a worker who has died works no more (`this-future`).
+      const workers = run.working.flatMap((w, i) => (w && alive[i] === true ? [i] : []))
+      if (workers.length === 0) return { kind: 'this-future' }
+      if (alive.length < 2) return { kind: 'working', who: 'one' }
+      if (workers.length >= 2) return { kind: 'working', who: 'both' }
+      const other = workers[0] === 0 ? 1 : 0
+      return alive[other] === true && run.onMedicare[other] === true ? { kind: 'working', who: 'one-other-on-medicare' } : { kind: 'working', who: 'one-of-two' }
+    }
+    if (run?.kind === 'all-medicare') {
+      const living = alive.filter(Boolean).length
+      const turning = run.turning65.filter((i) => alive[i] === true).length
+      if (turning > 0) return { kind: 'turning-65', who: alive.length < 2 ? 'one' : turning >= 2 ? 'both' : 'one-of-two' }
+      return alive.length < 2 ? { kind: 'on-medicare', living: 'one' } : living >= 2 ? { kind: 'on-medicare', living: 'both' } : living === 1 ? { kind: 'on-medicare', living: 'one-of-two' } : { kind: 'this-future' }
+    }
+    return { kind: 'this-future' }
+  }
+  const groups = new Map<string, { years: number[]; reason: LineAbsentReason }>()
+  for (let t = plan.startYearOffset; t < plan.startYearOffset + plan.years; t++) {
+    if (byT.get(t)?.lineFill?.kind === plan.line) continue
+    const reason = reasonAt(t)
+    if (reason === undefined) continue
+    const key = JSON.stringify(reason)
+    const group = groups.get(key)
+    if (group === undefined) groups.set(key, { years: [start + t], reason })
+    else group.years.push(start + t)
+  }
+  // A window that runs past the steady future's last year AND holds years whose bill would fall past it says both in one
+  // sentence (`outlived`'s `unbilled`), never the same lifespan twice.
+  const runs = [...groups.values()]
+  const outlived = runs.find((g) => g.reason.kind === 'outlived')
+  const unbilled = runs.find((g) => g.reason.kind === 'outlived-bill')
+  const merged =
+    outlived !== undefined && unbilled !== undefined && outlived.reason.kind === 'outlived'
+      ? [...runs.filter((g) => g !== outlived && g !== unbilled), { years: outlived.years, reason: { ...outlived.reason, unbilled: unbilled.years } }]
+      : runs
+  return merged.sort((a, b) => a.years[0]! - b.years[0]!)
 }
 
 /** The calendar years a line plan converts in, filling to its line ({@link lineYears}' `fills`); `null` as there. */

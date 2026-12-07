@@ -8,21 +8,30 @@ import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../copy'
 import { DEV_SEEDS } from '../devSeeds'
 import { tableRunFor } from '../workbench/tableRun'
-import { CONVERSION_LINE_NAME_KEY, conversionLineName, lineEchoWords, lineFillYears, lineYears, linePlanOf, type CommittedPlanRows } from '../rothLinePlan'
+import { CONVERSION_LINE_NAME_KEY, conversionLineName, lineAbsentRuns, lineEchoWords, lineFillYears, lineYears, linePlanOf, type CommittedPlanRows } from '../rothLinePlan'
+import { lineYearAbsences, lineYearsInRun, type LineAbsence } from '@intake/conversionLines'
+import { buildSpineParams } from '@intake/intakeMap'
+import type { DateSearchOutcome } from '@shared/model'
 
 const LIMIT: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 6 }
 const row = (t: number, kind?: RothConversionLinePlan['line'], conversion = 18_000): LedgerLoopRow =>
   ({ t, conversion, ...(kind !== undefined ? { lineFill: { kind, target: 86_000 } } : {}) }) as unknown as LedgerLoopRow
 
-/** A seed's committed rows under a line plan, through the page's own request (`tableRunFor`, the steady future). */
-function committedOf(draft: ScenarioDraft): CommittedPlanRows {
-  const run = tableRunFor({ kind: 'headline', tier: 'final', draft, inputKey: 'k' } as unknown as ModelAnswer)
+/** A seed's committed rows under a line plan, through the page's own request (`tableRunFor`, the steady future), with the
+ *  run's own reading of why a year has no line (`meta.lineAbsences`, as the shell carries it). `offsetYears` answers the
+ *  date route at that stop offset. */
+function committedOf(draft: ScenarioDraft, offsetYears?: number): CommittedPlanRows {
+  const answer =
+    offsetYears === undefined
+      ? { kind: 'headline', tier: 'final', draft, inputKey: 'k' }
+      : { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', seed: 1, band: { offsetYears, track: 'lifestyle' } } as unknown as DateSearchOutcome }
+  const run = tableRunFor(answer as unknown as ModelAnswer)
   if (run.kind !== 'run') throw new Error(`no run: ${run.kind}`)
   const ask = run.views.steady
   if (ask.kind !== 'run') throw new Error('the steady future was refused')
   const res = simulate(ask.request.params, ask.request.seed, ask.request.options)
   const rows = res.indeterminate || res.infeasible ? [] : (res.distribution.ledgerRows ?? [])
-  return { plan: draft.rothConversion, rows, startCalendarYear: run.meta.startCalendarYear }
+  return { plan: draft.rothConversion, rows, startCalendarYear: run.meta.startCalendarYear, ...(run.meta.lineAbsences !== undefined ? { lineAbsences: run.meta.lineAbsences } : {}) }
 }
 
 describe('lineFillYears — the years a line plan fills to its line, from the committed rows', () => {
@@ -86,6 +95,215 @@ describe('the line plan’s echo on real seed rows: never a year it converts $0 
     expect(slots.rothPlanEchoLine(copy.conversionLineBracket10, [], [2026, 2027])).toBe(
       'Set to convert as much as can fit under the top of the 10% tax bracket, but in the steady market it converts nothing in any year of this plan.',
     )
+  })
+})
+
+// The register's Tier 2 *A line plan the tray holds doesn't say which years of its window it fills until it is applied*,
+// its applied-window half (the U9 Caddie card, all seven seats): the window runs to 2033, the line ends with 2031, and no
+// page said why. Each arm reads the run the page describes (the steady future's rows and the run's own reading), and checks
+// the reason against the rows' own facts, never the helper's.
+describe('why a line plan’s window runs past its line’s years (the applied window)', () => {
+  const rowAt = (c: CommittedPlanRows, year: number) => c.rows.find((r) => c.startCalendarYear + r.t === year)!
+
+  it('health filling to the marketplace limit from 2026 for eight years: 2032 is Sam’s 65th, counted whole on Medicare, and in 2033 both are on Medicare (the register’s case)', () => {
+    const plan: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 8 }
+    const draft: ScenarioDraft = { ...DEV_SEEDS.health, rothConversion: plan }
+    const c = committedOf(draft)
+    expect(lineYears(plan, c)).toEqual({ fills: [2026, 2027, 2028, 2029, 2030, 2031], none: [] })
+    expect(lineAbsentRuns(plan, c)).toEqual([
+      { years: [2032], reason: { kind: 'turning-65', who: 'one-of-two' } },
+      { years: [2033], reason: { kind: 'on-medicare', living: 'both' } },
+    ])
+    // The rows' own facts: both living, Medicare billed, no marketplace year priced, and Sam is 65 in 2032 (test setup).
+    for (const year of [2032, 2033]) {
+      const r = rowAt(c, year)
+      expect(r.alive).toEqual([true, true])
+      expect(r.premiums.medicare).toBeGreaterThan(0)
+      expect(r.acaIncome).toBeUndefined()
+      expect(r.lineFill).toBeUndefined()
+    }
+    expect(draft.people[1]!.currentAge! + (2032 - draft.startCalendarYear)).toBe(65)
+    expect(lineEchoWords(plan, c)).toBe(
+      'Converting as much as can fit under the income limit for the marketplace discount each year from 2026 to 2031. In 2032 one of you turns 65. The tool counts that whole year on Medicare, so the plan fills to no limit then, though the months before the birthday are still marketplace cover, judged on 2032’s income against the limit. In 2033 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
+    )
+    // A couple who turn 65 the same year (`healthss`, both 62): "you both turn 65".
+    const ss = committedOf({ ...DEV_SEEDS.healthss, rothConversion: { ...plan, years: 5 } })
+    expect(lineAbsentRuns({ ...plan, years: 5 }, ss)).toEqual([
+      { years: [2029], reason: { kind: 'turning-65', who: 'both' } },
+      { years: [2030], reason: { kind: 'on-medicare', living: 'both' } },
+    ])
+  })
+
+  it('health filling to the first Medicare line from 2026 for five years: no bill reads 2026’s or 2027’s income (the first, in 2030, reads 2028’s)', () => {
+    const plan: RothConversionLinePlan = { line: 'medicare-1', startYearOffset: 0, years: 5 }
+    const c = committedOf({ ...DEV_SEEDS.health, rothConversion: plan })
+    expect(lineYears(plan, c)).toEqual({ fills: [2028, 2029, 2030], none: [] })
+    expect(lineAbsentRuns(plan, c)).toEqual([{ years: [2026, 2027], reason: { kind: 'before-first-bill', billYear: 2030, incomeYear: 2028 } }])
+    // The rows' own bills: none from 2026 to 2029, the first in 2030.
+    expect([2026, 2027, 2028, 2029].map((y) => rowAt(c, y).premiums.medicare)).toEqual([0, 0, 0, 0])
+    expect(rowAt(c, 2030).premiums.medicare).toBeGreaterThan(0)
+    expect(lineEchoWords(plan, c)).toBe(
+      'Converting as much as can fit under the first Medicare surcharge line each year from 2028 to 2030. Your first Medicare bill, in 2030, is set from 2028’s income, so 2026 and 2027 have no surcharge line to fill up to.',
+    )
+  })
+
+  it('the date route (`date` stopping in 2029): working years first, in calendar order with the years it converts nothing', () => {
+    const plan: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 10 }
+    const draft: ScenarioDraft = { ...DEV_SEEDS.date, rothConversion: plan }
+    const c = committedOf(draft, 3)
+    expect(lineAbsentRuns(plan, c)).toEqual([
+      { years: [2026, 2027, 2028], reason: { kind: 'working', who: 'one-of-two' } },
+      { years: [2033], reason: { kind: 'turning-65', who: 'one-of-two' } },
+      { years: [2034, 2035], reason: { kind: 'on-medicare', living: 'both' } },
+    ])
+    // Test setup: Sam is already retired and Alex works to the stop; no marketplace year is priced while Alex works.
+    expect(draft.people.map((p) => p.workStatus === 'retired')).toEqual([false, true])
+    for (const year of [2026, 2027, 2028]) expect(rowAt(c, year).acaIncome).toBeUndefined()
+    expect(lineEchoWords(plan, c)).toBe(
+      'Converting as much as can fit under the income limit for the marketplace discount each year from 2029 to 2030. From 2026 to 2028 one of you is still working, so health cover comes through work, not the marketplace, and there’s no marketplace limit to fill up to. From 2031 to 2032 it converts nothing in the steady market. In 2033 one of you turns 65. The tool counts that whole year on Medicare, so the plan fills to no limit then, though the months before the birthday are still marketplace cover, judged on 2033’s income against the limit. From 2034 to 2035 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
+    )
+    // Stopping in 2032 instead: Sam turns 65 in 2031 while Alex still works, so 2031 is never "cover through work" for
+    // Sam (the review's finding; the row bills Sam's Medicare).
+    const late = committedOf(draft, 6)
+    expect(lineAbsentRuns(plan, late).slice(0, 2)).toEqual([
+      { years: [2026, 2027, 2028, 2029, 2030], reason: { kind: 'working', who: 'one-of-two' } },
+      { years: [2031], reason: { kind: 'working', who: 'one-other-on-medicare' } },
+    ])
+    expect(rowAt(late, 2031).premiums.medicare).toBeGreaterThan(0)
+    expect(rowAt(late, 2030).premiums.medicare).toBe(0)
+    // `dateshort` stopping in 2027: Sam is 66 and on Medicare from the start.
+    const short = committedOf({ ...DEV_SEEDS.dateshort, rothConversion: { ...plan, years: 3 } }, 1)
+    expect(lineAbsentRuns({ ...plan, years: 3 }, short)[0]).toEqual({ years: [2026], reason: { kind: 'working', who: 'one-other-on-medicare' } })
+    expect(slots.linePlanWindowWhy([lineAbsentRuns({ ...plan, years: 3 }, short)[0]!])).toBe(
+      'In 2026 one of you is still working and the other is on Medicare, so neither of you is on the marketplace, and there’s no marketplace limit to fill up to.',
+    )
+    // `dip` stopping in 2029: both still work, and the words say so.
+    const dip = committedOf({ ...DEV_SEEDS.dip, rothConversion: plan }, 3)
+    expect(lineAbsentRuns(plan, dip)[0]).toEqual({ years: [2026, 2027, 2028], reason: { kind: 'working', who: 'both' } })
+  })
+
+  it('healthgap late in the plan: once the older spouse has died in the steady market, the younger turns 65 and is on Medicare alone', () => {
+    const plan: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 20, years: 8 }
+    const c = committedOf({ ...DEV_SEEDS.healthgap, rothConversion: plan })
+    expect(lineAbsentRuns(plan, c)).toEqual([
+      { years: [2051], reason: { kind: 'turning-65', who: 'one-of-two' } },
+      { years: [2052, 2053], reason: { kind: 'on-medicare', living: 'one-of-two' } },
+    ])
+    for (const year of [2051, 2052, 2053]) expect(rowAt(c, year).alive.filter(Boolean)).toHaveLength(1)
+    expect(slots.linePlanWindowWhy(lineAbsentRuns(plan, c).slice(1))).toBe(
+      'From 2052 to 2053, in the steady market, one of you is on your own and on Medicare, so there’s no marketplace limit to fill up to.',
+    )
+  })
+
+  it('a quote of $0 leaves no year on the marketplace and nobody working: no "still working" words (the review’s finding)', () => {
+    const plan: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 6 }
+    const zero: ScenarioDraft = { ...DEV_SEEDS.health, health: { ...DEV_SEEDS.health.health, enrolledPremiumMonthlyToday: 0 }, rothConversion: plan }
+    const c = committedOf(zero)
+    expect(lineAbsentRuns(plan, c)).toEqual([])
+    expect(lineEchoWords(plan, c)).toBe(slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [], []))
+  })
+
+  it('a window past the steady market’s last year names its middle lifespans, never the plan’s end (the review’s finding)', () => {
+    const plan: RothConversionLinePlan = { line: 'bracket-22', startYearOffset: 20, years: 30 }
+    const c = committedOf({ ...DEV_SEEDS.retired, rothConversion: plan })
+    const last = c.startCalendarYear + Math.max(...c.rows.map((r) => r.t))
+    // The rows stop short of the run's own last year: the steady future's lifespans ended them.
+    expect(last - c.startCalendarYear + 1).toBeLessThan(c.lineAbsences!.years.length)
+    const runs = lineAbsentRuns(plan, c)
+    expect(runs).toHaveLength(1)
+    expect(runs[0]!.reason).toEqual({ kind: 'outlived', lastYear: last, couple: true })
+    expect(runs[0]!.years[0]).toBe(last + 1)
+    expect(runs[0]!.years[runs[0]!.years.length - 1]).toBe(c.startCalendarYear + 20 + 30 - 1)
+    expect(lineEchoWords(plan, c)).not.toMatch(/your plan runs through/)
+    // A Medicare line that runs into those years says both halves in one sentence.
+    const m2: RothConversionLinePlan = { line: 'medicare-2', startYearOffset: 0, years: 40 }
+    const h = committedOf({ ...DEV_SEEDS.health, rothConversion: m2 })
+    expect(slots.linePlanWindowWhy(lineAbsentRuns(m2, h).slice(-1))).toBe(
+      'In the steady market, with its middle lifespans, the last of you lives through 2058, so no Medicare bill there reads the income of 2057 and 2058, and 2059 to 2065 aren’t in that future; they stay in your plan for a future where either of you lives longer.',
+    )
+  })
+
+  // Constructed rows for the arms no seed reaches: each reason read off the rows' own fields.
+  const LOOKBACK = 2
+  const crow = (t: number, f: { line?: RothConversionLinePlan['line']; medicare?: number; aca?: number; alive?: boolean[]; ranOut?: boolean } = {}): LedgerLoopRow =>
+    ({
+      t,
+      conversion: 10_000,
+      premiums: { acaNet: 0, medicare: f.medicare ?? 0, irmaaSurcharge: 0, medicareExtras: 0 },
+      alive: f.alive ?? [true, true],
+      ranOut: f.ranOut ?? false,
+      ...(f.aca !== undefined ? { acaIncome: f.aca } : {}),
+      ...(f.line !== undefined ? { lineFill: { kind: f.line, target: 1 } } : {}),
+    }) as unknown as LedgerLoopRow
+  const meta = (line: RothConversionLinePlan['line'], years: readonly (LineAbsence | null)[]) => ({ line, years })
+
+  it('a Medicare line after the last bill, and a year a death leaves unbilled, each say so; the money running out says so', () => {
+    const plan: RothConversionLinePlan = { line: 'medicare-1', startYearOffset: 0, years: 8 }
+    // Billed 0 to 3, nobody 4 and 5 (a death, the survivor not yet enrolled), billed 6 and 7; the rows end with 7.
+    const billed = [1, 1, 1, 1, 0, 0, 1, 1]
+    const rows = billed.map((b, t) => crow(t, { medicare: b * 3_000, ...(t + LOOKBACK < 8 && billed[t + LOOKBACK] === 1 ? { line: 'medicare-1' } : {}) }))
+    const c: CommittedPlanRows = { plan, rows, startCalendarYear: 2040, lineAbsences: meta('medicare-1', billed.map(() => null)) }
+    expect(lineAbsentRuns(plan, c)).toEqual([
+      { years: [2042, 2043], reason: { kind: 'this-future' } },
+      { years: [2046, 2047], reason: { kind: 'after-last-bill', billYear: 2047, incomeYear: 2045 } },
+    ])
+    expect(slots.linePlanWindowWhy(lineAbsentRuns(plan, c))).toBe(
+      'In the steady market 2042 and 2043 don’t have that line, so there’s nothing to fill up to. Your plan’s last Medicare bill, in 2047, is set from 2045’s income, so 2046 and 2047 have no surcharge line to fill up to.',
+    )
+    // The money runs out in 2043: the window's later years say so.
+    const bracket: RothConversionLinePlan = { line: 'bracket-12', startYearOffset: 0, years: 6 }
+    const ranOut: CommittedPlanRows = {
+      plan: bracket,
+      rows: [crow(0, { line: 'bracket-12' }), crow(1, { line: 'bracket-12' }), crow(2, { line: 'bracket-12' }), crow(3, { line: 'bracket-12', ranOut: true })],
+      startCalendarYear: 2040,
+      lineAbsences: meta('bracket-12', new Array(30).fill(null)),
+    }
+    expect(lineAbsentRuns(bracket, ranOut)).toEqual([{ years: [2044, 2045], reason: { kind: 'ran-out', year: 2043 } }])
+  })
+
+  it('a marketplace year priced under rules with no limit names those rules; a run with no such line anywhere adds nothing', () => {
+    const plan: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 2 }
+    const rows = [crow(0, { aca: 90_000 }), crow(1, { aca: 90_000 })]
+    const c: CommittedPlanRows = { plan, rows, startCalendarYear: 2026, lineAbsences: meta('marketplace-limit', [{ kind: 'no-limit-rules' }, { kind: 'no-limit-rules' }]) }
+    expect(lineAbsentRuns(plan, c)).toEqual([{ years: [2026, 2027], reason: { kind: 'no-limit-rules' } }])
+    expect(lineEchoWords(plan, c)).toBe(
+      'Set to convert as much as can fit under the income limit for the marketplace discount, but no year of this plan has that line, so it converts nothing. From 2026 to 2027 your plan prices the bigger discount, which has no income limit, so there’s no limit to fill up to.',
+    )
+    // Tax or health pricing off: the run has no such line in any year, so the plan's own words stand alone.
+    const off: CommittedPlanRows = { ...c, rows: [crow(0), crow(1)], lineAbsences: meta('marketplace-limit', [{ kind: 'off' }, { kind: 'off' }]) }
+    expect(lineAbsentRuns(plan, off)).toEqual([])
+  })
+
+  it('nothing is named without the run’s own reading for this plan’s line, or from another plan’s rows', () => {
+    const plan: RothConversionLinePlan = { line: 'marketplace-limit', startYearOffset: 0, years: 2 }
+    const rows = [crow(0), crow(1)]
+    const reading = meta('marketplace-limit', [{ kind: 'all-medicare', turning65: [] }, { kind: 'all-medicare', turning65: [] }])
+    expect(lineAbsentRuns(plan, { plan, rows, startCalendarYear: 2026, lineAbsences: reading })).toHaveLength(1)
+    expect(lineAbsentRuns(plan, { plan, rows, startCalendarYear: 2026 }), 'no reading').toEqual([])
+    expect(lineAbsentRuns(plan, { plan, rows, startCalendarYear: 2026, lineAbsences: { ...reading, line: 'medicare-1' } }), 'another line’s reading').toEqual([])
+    expect(lineAbsentRuns(plan, { plan: { ...plan, years: 3 }, rows, startCalendarYear: 2026, lineAbsences: reading }), 'another plan’s rows').toEqual([])
+    expect(lineAbsentRuns(plan, null)).toEqual([])
+  })
+
+  it('the run’s reading is the one lineYearsInRun takes its years from: a year has the line exactly where its reason is null', () => {
+    for (const seed of [DEV_SEEDS.health, DEV_SEEDS.healthgap, DEV_SEEDS.retired, { ...DEV_SEEDS.health, enhancedSubsidies: true }] as ScenarioDraft[]) {
+      const params = buildSpineParams(seed)
+      for (const line of CONVERSION_LINES) {
+        const reasons = lineYearAbsences(params, line)
+        expect(lineYearsInRun(params, line)).toEqual(reasons.flatMap((r, t) => (r === null ? [t] : [])))
+      }
+    }
+    // The health run's own reasons: the limit to 2031, everyone on Medicare from 2032; a Medicare line from 2028's income.
+    const health = buildSpineParams(DEV_SEEDS.health)
+    const limit = lineYearAbsences(health, 'marketplace-limit')
+    expect(limit.slice(0, 8)).toEqual([null, null, null, null, null, null, { kind: 'all-medicare', turning65: [1] }, { kind: 'all-medicare', turning65: [] }])
+    const medicare = lineYearAbsences(health, 'medicare-1')
+    expect(medicare.slice(0, 3)).toEqual([{ kind: 'before-first-bill', firstIncomeSimYear: 2, lookback: 2 }, { kind: 'before-first-bill', firstIncomeSimYear: 2, lookback: 2 }, null])
+    expect(medicare.slice(-2)).toEqual([{ kind: 'after-last-bill', lookback: 2 }, { kind: 'after-last-bill', lookback: 2 }])
+    // Under the bigger discount's rules the marketplace years have no limit, and the later years are everyone on Medicare.
+    const enhanced = lineYearAbsences(buildSpineParams({ ...DEV_SEEDS.health, enhancedSubsidies: true }), 'marketplace-limit')
+    expect(enhanced.slice(0, 7)).toEqual([...new Array(6).fill({ kind: 'no-limit-rules' }), { kind: 'all-medicare', turning65: [1] }])
+    expect(lineYearAbsences(null, 'marketplace-limit'), 'no run').toEqual([])
   })
 })
 

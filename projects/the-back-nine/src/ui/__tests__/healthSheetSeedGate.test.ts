@@ -531,6 +531,12 @@ describe('the conversion tile on a plan that fills to a line, through the real e
     return wire.ledgerRows
   }
   const num = (s: string) => Number(s.replace(/,/g, ''))
+  /** The steady run's own reading of why a year has no line (`TableMeta.lineAbsences`), as the shell carries it. */
+  const lineAbsencesOf = (d: ScenarioDraft, params: SimulationParams) => {
+    const base = buildTableBase(d, undefined)
+    if (base.kind !== 'run') throw new Error('the table is withheld')
+    return tableRequestsOn(d, { ...base, params }, workingYearLeftOverShownState(d)).meta.lineAbsences
+  }
 
   /** One run of a `healthline` variant: its readout, its steady rows and the tile it composes. */
   const tileOf = (d: ScenarioDraft) => {
@@ -549,9 +555,19 @@ describe('the conversion tile on a plan that fills to a line, through the real e
     if (wire.kind !== 'resolved' || wire.healthReadout === undefined) throw new Error('no readout')
     const readout = wire.healthReadout
     const rows = ledgerRows(d, params)
-    const committed = { plan: d.rothConversion, rows, startCalendarYear: d.startCalendarYear }
+    const lineAbsences = lineAbsencesOf(d, params)
+    const committed = { plan: d.rothConversion, rows, startCalendarYear: d.startCalendarYear, ...(lineAbsences !== undefined ? { lineAbsences } : {}) }
     const fill = marketplaceLineFillFor(d, committed)!
     expect(fill.years, 'the line years: 2026 to 2031, never 2032 or 2033 (Sam is on Medicare)').toEqual([2026, 2027, 2028, 2029, 2030, 2031])
+    // The window runs to 2033: the tile says why 2032 and 2033 have no limit (the register's Tier 2 *A line plan the tray
+    // holds…*, its applied-window half), from the rows' own facts: both living and on Medicare, no marketplace year priced;
+    // 2032 is Sam's 65th, which the engine counts whole on Medicare, said as such.
+    const medicareYears = [
+      { years: [2032], reason: { kind: 'turning-65', who: 'one-of-two' } } as const,
+      { years: [2033], reason: { kind: 'on-medicare', living: 'both' } } as const,
+    ]
+    expect(fill.absent).toEqual(medicareYears)
+    for (const t of [6, 7]) expect([rows[t]!.alive, rows[t]!.acaIncome, rows[t]!.premiums.medicare > 0]).toEqual([[true, true], undefined, true])
     expect(conversionCounterRequest(d, readout, d.seed!), 'the line arm reads no second run').toBeNull()
     // The oracle: 2026 by the form, every year on the ledger.
     const full = params.overlay!.enrolledPremium!
@@ -575,7 +591,7 @@ describe('the conversion tile on a plan that fills to a line, through the real e
       id: 'conversion',
       eyebrow: copy.healthFactConversion,
       lines: [
-        slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028, 2029, 2030, 2031]),
+        slots.rothPlanEchoLine(copy.conversionLineMarketplaceLimit, [2026, 2027, 2028, 2029, 2030, 2031], [], medicareYears),
         slots.healthConversionLineDiscount('2026 to 2029 and 2031', true, low, high),
       ],
     })

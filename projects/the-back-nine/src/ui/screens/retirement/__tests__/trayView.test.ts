@@ -537,6 +537,39 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
     expect(rothRow(v).compared).toBe(slots.workbenchFactRothLine(limitName, [2026, 2027, 2028]))
   }, 60_000)
 
+  // The register's Tier 2 *A line plan the tray holds doesn't say which years of its window it fills until it is applied*,
+  // its applied-window half (the U9 Caddie card): the compared column names 2026 to 2031 beside the row's own "Starting in
+  // which year 2026" and "For how many years 8", so the row says why 2032 and 2033 have no limit, from the committed rows
+  // and their run's own reading. While a Roth what-if is held, the row names neither (the held plan's own years are the
+  // entry's other half).
+  it('the applied plan’s window runs past its line: the row says why 2032 and 2033 have no limit (`healthline`)', () => {
+    const plan = healthline.rothConversion as RothConversionLinePlan
+    const base = buildTableBase(healthline, undefined)
+    if (base.kind !== 'run') throw new Error('the table is withheld')
+    const req = tableRequestsOn(healthline, base, workingYearLeftOverShownState(healthline))
+    const steady = req.views.steady
+    if (steady.kind !== 'run') throw new Error('the steady view is refused')
+    const wire = runEngine(steady.request.params, steady.request.seed, steady.request.options)
+    if (wire.kind !== 'resolved' || wire.ledgerRows === undefined) throw new Error('no rows')
+    expect(req.meta.lineAbsences?.line).toBe('marketplace-limit')
+    const committedRows = { plan, rows: wire.ledgerRows, startCalendarYear: start, lineAbsences: req.meta.lineAbsences! }
+    const why = slots.linePlanWindowWhy([
+      { years: [2032], reason: { kind: 'turning-65', who: 'one-of-two' } },
+      { years: [2033], reason: { kind: 'on-medicare', living: 'both' } },
+    ])
+    const v = trayView(input(healthline, { committedRows }))
+    expect(rothRow(v).compared).toBe(slots.workbenchFactRothLine(limitName, [2026, 2027, 2028, 2029, 2030, 2031]))
+    expect(rothRow(v).notes).toContain(why)
+    expect(why).toBe(
+      'In 2032 one of you turns 65. The tool counts that whole year on Medicare, so the plan fills to no limit then, though the months before the birthday are still marketplace cover, judged on 2032’s income against the limit. In 2033 you’re both on Medicare, so there’s no marketplace limit to fill up to.',
+    )
+    const held = trayView(input(healthline, { committedRows, pending: [{ kind: 'roth', conversion: { kind: 'plan', plan: { ...plan, years: 6 } } }] }))
+    expect(rothRow(held).notes, 'a held Roth what-if: not the plan’s window words').not.toContain(why)
+    // Without the run's reading (rows from before it was carried), the row names nothing it cannot ground.
+    const bare = trayView(input(healthline, { committedRows: { plan, rows: wire.ledgerRows, startCalendarYear: start } }))
+    expect(rothRow(bare).notes).not.toContain(why)
+  }, 60_000)
+
   it('switching amount → line → amount keeps the window and replaces the kind; a line waits for its pick; Back’s fields are the plan’s own kind', () => {
     const fields = { amount: 20_000, line: 'bracket-22' as const, startYear: start + 1, years: 4 }
     expect(rothCommit(undefined, 'line', fields, start, ANCHOR, start)).toEqual({

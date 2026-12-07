@@ -4443,6 +4443,110 @@ const lineNoneYearsLead = (years: readonly number[]): string => {
   return `In ${andList(words)}`
 }
 
+/** Years in running text, a run of consecutive years as "2026 to 2029" and a pair as "2026 and 2027" ("2026", "2026 and
+ *  2030 to 2032"). */
+const yearRunWords = (years: readonly number[]): string => {
+  const runs: [number, number][] = []
+  for (const y of [...new Set(years)].sort((a, b) => a - b)) {
+    const last = runs[runs.length - 1]
+    if (last !== undefined && y === last[1] + 1) last[1] = y
+    else runs.push([y, y])
+  }
+  const words = runs.flatMap(([a, b]) => (a === b ? [String(a)] : b === a + 1 ? [String(a), String(b)] : [`${a} to ${b}`]))
+  return andList(words)
+}
+
+/**
+ * Why some years of a line plan's window have no line, in the steady future its committed rows ran
+ * (`rothLinePlan.lineAbsentRuns`; the register's Tier 2 *A line plan the tray holds doesn't say which years of its window
+ * it fills until it is applied*, its applied-window half). Each is one way the run decided the line is not there:
+ *  - `working`: the marketplace limit, in a year someone still works: `both` (a couple, both still working),
+ *    `one-of-two` (a couple, one still working and the other covered through that work), `one-other-on-medicare` (a
+ *    couple, one still working and the other already on Medicare), `one` (a household of one);
+ *  - `on-medicare`: the marketplace limit, in a year everyone living is on Medicare: `both` (a couple, both living),
+ *    `one` (a household of one), `one-of-two` (a couple of whom one is living in the steady market);
+ *  - `turning-65`: the marketplace limit, in the year the last of them turns 65, which the tool counts whole on
+ *    Medicare though the months before the birthday are marketplace cover (`who` as `working`'s, without the Medicare
+ *    split);
+ *  - `no-limit-rules`: the marketplace limit, priced under the bigger discount's rules, which have no limit;
+ *  - `before-first-bill` / `after-last-bill`: a Medicare line, in a year before the first bill's income year or after
+ *    the plan's last bill's (each bill is set from the income `incomeYear`, two years before `billYear`);
+ *  - `ran-out` / `ended`: the steady future's rows stop where the money runs out in `year`, or at the plan's own last
+ *    year `lastYear`;
+ *  - `outlived` / `outlived-bill`: the steady future's middle lifespans end before the plan does, with `lastYear` its
+ *    last: a window year past it is not in that future, and a year whose bill would fall past it has no bill there
+ *    (`outlived`'s `unbilled`, where one window holds both, so the two share one sentence);
+ *  - `this-future`: the steady future lacks the line where a future with everyone living has it.
+ */
+export type LineAbsentReason =
+  | { readonly kind: 'working'; readonly who: 'both' | 'one' | 'one-of-two' | 'one-other-on-medicare' }
+  | { readonly kind: 'on-medicare'; readonly living: 'both' | 'one' | 'one-of-two' }
+  | { readonly kind: 'turning-65'; readonly who: 'both' | 'one' | 'one-of-two' }
+  | { readonly kind: 'no-limit-rules' }
+  | { readonly kind: 'before-first-bill'; readonly billYear: number; readonly incomeYear: number }
+  | { readonly kind: 'after-last-bill'; readonly billYear: number; readonly incomeYear: number }
+  | { readonly kind: 'ran-out'; readonly year: number }
+  | { readonly kind: 'ended'; readonly lastYear: number }
+  | { readonly kind: 'outlived'; readonly lastYear: number; readonly couple: boolean; readonly unbilled?: readonly number[] }
+  | { readonly kind: 'outlived-bill'; readonly lastYear: number; readonly couple: boolean }
+  | { readonly kind: 'this-future' }
+
+/** The calendar years of a line plan's window that share one {@link LineAbsentReason}. */
+export interface LineAbsentRun {
+  readonly years: readonly number[]
+  readonly reason: LineAbsentReason
+}
+
+/** One {@link LineAbsentRun} as a sentence. */
+const lineAbsentSentence = ({ years, reason }: LineAbsentRun): string => {
+  const lead = lineNoneYearsLead(years)
+  const many = years.length > 1
+  const noLimit = 'there’s no marketplace limit to fill up to'
+  switch (reason.kind) {
+    case 'working':
+      return reason.who === 'both'
+        ? `${lead} you’re both still working, so health cover comes through work, not the marketplace, and ${noLimit}.`
+        : reason.who === 'one-of-two'
+          ? `${lead} one of you is still working, so health cover comes through work, not the marketplace, and ${noLimit}.`
+          : reason.who === 'one-other-on-medicare'
+            ? `${lead} one of you is still working and the other is on Medicare, so neither of you is on the marketplace, and ${noLimit}.`
+            : `${lead} you’re still working, so your health cover comes through work, not the marketplace, and ${noLimit}.`
+    case 'turning-65': {
+      const turns = reason.who === 'both' ? 'you both turn 65' : reason.who === 'one-of-two' ? 'one of you turns 65' : 'you turn 65'
+      const income = years.length === 1 ? `${years[0]!}’s` : 'that year’s'
+      return `${lead} ${turns}. The tool counts that whole year on Medicare, so the plan fills to no limit then, though the months before the birthday are still marketplace cover, judged on ${income} income against the limit.`
+    }
+    case 'on-medicare':
+      return reason.living === 'both'
+        ? `${lead} you’re both on Medicare, so ${noLimit}.`
+        : reason.living === 'one'
+          ? `${lead} you’re on Medicare, so ${noLimit}.`
+          : `${lead}, in the steady market, one of you is on your own and on Medicare, so ${noLimit}.`
+    case 'no-limit-rules':
+      return `${lead} your plan prices the bigger discount, which has no income limit, so there’s no limit to fill up to.`
+    case 'before-first-bill':
+      return `Your first Medicare bill, in ${reason.billYear}, is set from ${reason.incomeYear}’s income, so ${yearRunWords(years)} ${many ? 'have' : 'has'} no surcharge line to fill up to.`
+    case 'after-last-bill':
+      return `Your plan’s last Medicare bill, in ${reason.billYear}, is set from ${reason.incomeYear}’s income, so ${yearRunWords(years)} ${many ? 'have' : 'has'} no surcharge line to fill up to.`
+    case 'ran-out':
+      return `In the steady market the money runs out in ${reason.year}, so there’s nothing left to convert after that.`
+    case 'ended':
+      return `Your plan runs through ${reason.lastYear}, so ${yearRunWords(years)} ${many ? 'aren’t' : 'isn’t'} in it.`
+    case 'outlived': {
+      const unbilled = reason.unbilled !== undefined && reason.unbilled.length > 0 ? `no Medicare bill there reads the income of ${yearRunWords(reason.unbilled)}, and ` : ''
+      return reason.couple
+        ? `In the steady market, with its middle lifespans, the last of you lives through ${reason.lastYear}, so ${unbilled}${yearRunWords(years)} ${many ? 'aren’t' : 'isn’t'} in that future; ${many ? 'they stay' : 'it stays'} in your plan for a future where either of you lives longer.`
+        : `In the steady market, with its middle lifespan, you live through ${reason.lastYear}, so ${unbilled}${yearRunWords(years)} ${many ? 'aren’t' : 'isn’t'} in that future; ${many ? 'they stay' : 'it stays'} in your plan for a future where you live longer.`
+    }
+    case 'outlived-bill':
+      return reason.couple
+        ? `In the steady market, with its middle lifespans, the last of you lives through ${reason.lastYear}, so no Medicare bill there reads the income of ${yearRunWords(years)}.`
+        : `In the steady market, with its middle lifespan, you live through ${reason.lastYear}, so no Medicare bill there reads the income of ${yearRunWords(years)}.`
+    case 'this-future':
+      return `In the steady market ${yearRunWords(years)} ${many ? 'don’t' : 'doesn’t'} have that line, so there’s nothing to fill up to.`
+  }
+}
+
 /** Stock, bond and cash figures pre-formatted bare of "%" (a mix's whole-percent shares, or the yield table's rates). */
 export interface YieldMixWords {
   readonly stock: string
@@ -6119,13 +6223,29 @@ export const slots = {
    *  of the plan has the line (KTD12, the engine converts $0 there). `none` (gap 6's U11): the years that have the line
    *  but convert nothing (`rothLinePlan.lineYears`), named as such, so the words never say the plan converts in a year it
    *  converts $0. `line` is `conversionLineName`'s. Shipped flagged for Briggsy's read. */
-  rothPlanEchoLine: (line: string, years: readonly number[] | null, none: readonly number[] = []): string => {
+  rothPlanEchoLine: (line: string, years: readonly number[] | null, none: readonly number[] = [], absent: readonly LineAbsentRun[] = []): string => {
     if (years === null) return `Converting as much as can fit under ${line} in each year that has that line.`
-    if (years.length === 0 && none.length > 0) return `Set to convert as much as can fit under ${line}, but in the steady market it converts nothing in any year of this plan.`
-    if (years.length === 0) return `Set to convert as much as can fit under ${line}, but no year of this plan has that line, so it converts nothing.`
-    const rest = none.length > 0 ? ` ${lineNoneYearsLead(none)} it converts nothing in the steady market.` : ''
+    const why = absent.length > 0 ? ` ${slots.linePlanWindowWhy(absent)}` : ''
+    if (years.length === 0 && none.length > 0) return `Set to convert as much as can fit under ${line}, but in the steady market it converts nothing in any year of this plan.${why}`
+    if (years.length === 0) return `Set to convert as much as can fit under ${line}, but no year of this plan has that line, so it converts nothing.${why}`
+    // The years it converts nothing and the years with no line, each by its first year, so the tail reads in calendar order.
+    const tail: [number, string][] = [
+      ...(none.length > 0 ? [[Math.min(...none), `${lineNoneYearsLead(none)} it converts nothing in the steady market.`] as [number, string]] : []),
+      ...absent.map((run): [number, string] => [Math.min(...run.years), lineAbsentSentence(run)]),
+    ]
+    const rest = tail
+      .sort((a, b) => a[0] - b[0])
+      .map(([, sentence]) => ` ${sentence}`)
+      .join('')
     return `Converting as much as can fit under ${line} ${lineYearsPhrase(years)}.${rest}`
   },
+  /** Why a line plan's window runs past its line's years (`rothLinePlan.lineAbsentRuns`; the register's Tier 2 *A line
+   *  plan the tray holds…*, its applied-window half), one sentence per reason in calendar order: the echo's tail
+   *  (`rothPlanEchoLine`), and the tray's Roth row note beside the plan's own "Starting in which year" and "For how many
+   *  years". Named off the `roth` prefix on purpose (`leverRothAlreadyApplied`'s note): each sentence states a fact
+   *  the run decided (who is on Medicare, the first bill's year), so the control readouts' hedge would manufacture doubt
+   *  the tool does not have. Shipped flagged for Briggsy's read. */
+  linePlanWindowWhy: (absent: readonly LineAbsentRun[]): string => absent.map(lineAbsentSentence).join(' '),
   /** `rothPlanReplaces`'s line twin: the crowned plan converts a grid amount and the household's plan fills to a line,
    *  which the amount replaces (`applyCandidate` strips the base's conversions). Always said: a line and an amount are
    *  never the same plan. Years as `rothPlanEchoLine`'s. */

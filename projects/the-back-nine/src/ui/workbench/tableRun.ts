@@ -25,7 +25,8 @@ import { isPricedState } from '@engine/constants/stateTax'
 import type { EngineRunRequest } from '@store/runLanes'
 import type { ModelAnswer } from '@store/memoryModel'
 import { kindLabel } from '@intake/accountKinds'
-import type { AccountKind, EnteredAccount, NamedFuture, OneTimeInflowKind, WorkingYearStateTaxReading } from '@shared/model'
+import { isRothLinePlan, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type WorkingYearStateTaxReading } from '@shared/model'
+import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { LongevityPerson } from '@engine/longevity'
 import { copy, slots } from '../copy'
@@ -92,6 +93,17 @@ export interface TableMeta {
    *  `oneTimeInByItem`: the Summary's Other inflows drill and the map name an item by it. PRESENT only when the run
    *  carries one-time money, as the row fields are. */
   readonly oneTime?: readonly OneTimeItemMeta[]
+  /** Where the run's draft holds a Roth plan that fills to a line (gap 6), why each sim year of this run has no such line
+   *  (`conversionLines.lineYearAbsences` on this run's own params, `null` where it has it): the pages that name the plan's
+   *  years say why its window runs past them from these, read with the rows (`rothLinePlan.lineYears`' `absent`). PRESENT
+   *  only for a line plan. */
+  readonly lineAbsences?: TableLineAbsences
+}
+
+/** A line plan's line and why each sim year of the run has no such line ({@link TableMeta.lineAbsences}). */
+export interface TableLineAbsences {
+  readonly line: ConversionLine
+  readonly years: readonly (LineAbsence | null)[]
 }
 
 export interface OneTimeItemMeta {
@@ -284,6 +296,7 @@ export function tableRequestsOn(
   const state = params.overlay?.retirementState
   const saved = accumulation?.workingYearLeftOverSavedReal
   // The params list is built from the draft's items in their order (`buildOverlay`), so the names line up with it.
+  const roth = draft.rothConversion
   const oneTime = params.overlay?.oneTimeInflows !== undefined ? (draft.oneTimeInflows ?? []).map((item) => ({ name: item.name, kind: item.kind })) : undefined
   return {
     meta: {
@@ -303,6 +316,7 @@ export function tableRequestsOn(
       leftOverState,
       ...(saved !== undefined ? { leftOverSaved: saved } : {}),
       ...(oneTime !== undefined ? { oneTime } : {}),
+      ...(roth !== undefined && isRothLinePlan(roth) ? { lineAbsences: { line: roth.line, years: lineYearAbsences(params, roth.line) } } : {}),
     },
     views: {
       steady: { kind: 'run', request: { params, seed: TABLE_SEED, options: options(steady) } },

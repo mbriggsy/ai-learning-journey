@@ -53,6 +53,7 @@ import { composeControlHealthOmissionsNote, composeVerdictMedicareResidual } fro
 import { deltaDollarBlock, formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { lifetimeHealthMedianReal, medianOf } from '../../workbench/whatIfRun'
 import { tablePerson, type TableMeta } from '../../workbench/tableRun'
+import { committedPlanRows } from '../../rothLinePlan'
 import type { CardView, DrawerTarget } from '../profile/profileView'
 import { lifespansLine } from '../../workbench/yearTableChrome'
 import type { RunRows } from './cashFlowsView'
@@ -350,7 +351,7 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
   // A plan that fills to the marketplace limit (gap 6's KTD13): the years from the plan's own steady rows (KTD11's one
   // helper), only while they are this answer's (rows still updating belong to the answer before it).
   const steady = input.steady
-  const committed = steady.kind === 'ready' && !steady.updating ? { plan: draft.rothConversion, rows: steady.rows, startCalendarYear: steady.meta.startCalendarYear } : null
+  const committed = steady.kind === 'ready' && !steady.updating ? committedPlanRows(draft.rothConversion, steady.rows, steady.meta) : null
   const status = withYieldEstimate(
     composeHealthSheet(
       answer.kind === 'headline' ? answer.readout : undefined,

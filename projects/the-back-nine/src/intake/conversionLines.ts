@@ -18,7 +18,7 @@ import { irmaa } from '@engine/constants/health'
 import { acaTableForCoverageYear } from '@engine/healthOverlay'
 import { marketplaceLimitLineValue } from '@engine/magiLandscape'
 import { overlayHouseholdFor } from '@engine/simulate'
-import { medicareBillsIncomeYear } from '@engine/taxOverlay'
+import { medicareBillsIncomeYear, overlayYearContext } from '@engine/taxOverlay'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { buildControlPreviewParams } from './intakeMap'
 
@@ -34,33 +34,105 @@ import { buildControlPreviewParams } from './intakeMap'
  * converts $0). `[]` with no params or no overlay (no tax, so no line).
  */
 export function lineYearsInRun(params: SimulationParams | null, line: ConversionLine): readonly number[] {
-  const overlay = params?.overlay
-  if (params === null || overlay === undefined || !overlay.taxEnabled) return []
+  return lineYearAbsences(params, line).flatMap((a, t) => (a === null ? [t] : []))
+}
+
+/**
+ * Why a sim year of the run has no `line` ({@link lineYearAbsences}; the register's Tier 2 *A line plan the tray holds
+ * doesn't say which years of its window it fills until it is applied*, its applied-window half: where a plan's window
+ * runs past its line's years, the pages say why in the household's terms). Each arm is one branch of the engine's own
+ * test for the line, on the static household (everyone living), never a re-derivation from the draft's ages (insight 132):
+ *  - `off`: no year of the run has the line at all (no tax, no health pricing, no marketplace quote, or nobody's income is
+ *    ever billed): the plan's own "no year of this plan has that line" says it, with nothing more to add;
+ *  - `working`: the marketplace limit, in a year nobody is priced on the marketplace, someone is not yet on Medicare and
+ *    someone still works: the household's working window (`buildHealthcareStreams` zeroes the marketplace premium until
+ *    the last worker stops; a member past 65 still working is not enrolled, `medicareOnsetForPerson`). Per person,
+ *    `working` (each to their own stop, `retirementAge − currentAge`, the offset the run prices their pay and the window
+ *    on) and `onMedicare` (the engine's own enrolment that year), so the words can say who is covered how;
+ *  - `unpriced`: the marketplace limit, in a year nobody works, someone is under 65 and the marketplace still prices
+ *    nothing (a quote of $0): no reason the household would recognise, so the pages add nothing;
+ *  - `all-medicare`: the marketplace limit, in a year everyone is on Medicare (the engine's own enrolment,
+ *    `overlayYearContext` over the run's onsets); `turning65` names the people whose Medicare starts that year at 65
+ *    (their onset is their 65th year), whose cover before the birthday month is still marketplace cover the engine
+ *    prices as Medicare (the register's *Ages are whole years from the birth year alone…*);
+ *  - `no-limit-rules`: the marketplace limit, in a year priced on the marketplace under rules with no limit (the bigger
+ *    discount's);
+ *  - `before-first-bill`: a Medicare line, in a year before `firstIncomeSimYear`, the first year whose income a Medicare
+ *    bill reads (each bill reads the income `lookback` years before it);
+ *  - `after-last-bill`: a Medicare line, in a year whose bill would fall past the run's last year;
+ *  - `no-bill`: a Medicare line, in a later year no bill reads (none on the static household, whose enrolment never ends:
+ *    kept so the classification is total).
+ */
+export type LineAbsence =
+  | { readonly kind: 'off' }
+  | { readonly kind: 'working'; readonly working: readonly boolean[]; readonly onMedicare: readonly boolean[] }
+  | { readonly kind: 'unpriced' }
+  | { readonly kind: 'all-medicare'; readonly turning65: readonly number[] }
+  | { readonly kind: 'no-limit-rules' }
+  | { readonly kind: 'before-first-bill'; readonly firstIncomeSimYear: number; readonly lookback: number }
+  | { readonly kind: 'after-last-bill'; readonly lookback: number }
+  | { readonly kind: 'no-bill' }
+
+/**
+ * Each sim year of the run built from `params`, `null` where it has `line` and otherwise why not ({@link LineAbsence}):
+ * the ONE per-year reading {@link lineYearsInRun} takes its years from, so a year's reason can never disagree with whether
+ * the run has the line there. `[]` with no params.
+ */
+export function lineYearAbsences(params: SimulationParams | null, line: ConversionLine): readonly (LineAbsence | null)[] {
+  if (params === null) return []
   const horizon = params.maxHorizonYears
-  const all = Array.from({ length: horizon }, (_, t) => t)
-  if (isBracketTopLine(line)) return all
+  const overlay = params.overlay
+  const every = (a: LineAbsence | null): (LineAbsence | null)[] => new Array<LineAbsence | null>(horizon).fill(a)
+  const off: LineAbsence = { kind: 'off' }
+  if (overlay === undefined || !overlay.taxEnabled) return every(off)
+  if (isBracketTopLine(line)) return every(null)
+  const config = overlayHouseholdFor(params).config
+  if (!('household' in config)) return every(off)
+  const household = config.household
   if (isMedicareLine(line)) {
-    const config = overlayHouseholdFor(params).config
-    if (!('household' in config)) return []
-    return all.filter((t) =>
+    const lookback = irmaa.value.magiLookbackYears
+    const billed = Array.from({ length: horizon }, (_, t) =>
       medicareBillsIncomeYear({
         healthcareOn: overlay.healthcareEnabled === true,
-        household: config.household,
+        household,
         householdYears: [],
         medicareOnsetSimYear: overlay.medicareOnsetSimYear,
         t,
-        lookback: irmaa.value.magiLookbackYears,
+        lookback,
         horizon,
       }),
     )
+    const first = billed.indexOf(true)
+    if (first < 0) return every(off)
+    return billed.map((b, t): LineAbsence | null =>
+      b
+        ? null
+        : t + lookback >= horizon
+          ? { kind: 'after-last-bill', lookback }
+          : t < first
+            ? { kind: 'before-first-bill', firstIncomeSimYear: first, lookback }
+            : { kind: 'no-bill' },
+    )
   }
-  if (overlay.healthcareEnabled !== true) return []
-  const enrolled = overlay.enrolledPremium ?? []
-  return all.filter((t) => {
+  const enrolled = overlay.enrolledPremium
+  if (overlay.healthcareEnabled !== true || enrolled === undefined) return every(off)
+  return Array.from({ length: horizon }, (_, t): LineAbsence | null => {
     const e = enrolled[t]
-    if (e === undefined || !Number.isFinite(e) || !(e > 0)) return false
     const year = overlay.startCalendarYear + t
-    return marketplaceLimitLineValue(acaTableForCoverageYear(overlay.enhancedSubsidies === true, year), params.people.length, year) !== null
+    if (e !== undefined && Number.isFinite(e) && e > 0) {
+      return marketplaceLimitLineValue(acaTableForCoverageYear(overlay.enhancedSubsidies === true, year), params.people.length, year) !== null
+        ? null
+        : { kind: 'no-limit-rules' }
+    }
+    const year0 = overlayYearContext(household, [], t, overlay.medicareOnsetSimYear)
+    if (year0.medicareEnrolledCount >= year0.livingCount) {
+      // Whose Medicare starts this year at 65 (the onset is their 65th sim year, not a later stop from work).
+      const turning65 = params.people.flatMap((p, i) => (65 - p.currentAge === t && (overlay.medicareOnsetSimYear?.[i] ?? t) === t ? [i] : []))
+      return { kind: 'all-medicare', turning65 }
+    }
+    const working = params.people.map((p) => t < p.retirementAge - p.currentAge)
+    if (!working.some(Boolean)) return { kind: 'unpriced' }
+    return { kind: 'working', working, onMedicare: params.people.map((_, i) => year0.medicareEnrolledIndices.includes(i)) }
   })
 }
 

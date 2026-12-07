@@ -102,7 +102,7 @@ import { conversionCounterRequest, type ConversionCounter } from '../healthSheet
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
 import { planReadingFor, planRunOffset, whatIfRunFor, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords } from '../workbench/railChrome'
-import type { CommittedPlanRows } from '../rothLinePlan'
+import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
 import { composeVerdictStateNote } from '../stateTaxDisclosure'
 import { staticDisclosures } from '../entryCopy'
 import { canonicalIdentityToken } from '@shared/model'
@@ -847,7 +847,9 @@ export default function Shell({
   const committedRows = useMemo(
     (): CommittedPlanRows | null =>
       committedAnswer !== null && steady.kind === 'rows'
-        ? { plan: committedAnswer.draft.rothConversion, rows: steady.rows, startCalendarYear: steady.meta.startCalendarYear }
+        ? // With the run's own line reading (the applied-window half of the register's Tier 2 *A line plan the tray
+          // holds…*), so a page says why the plan's window runs past its line.
+          committedPlanRows(committedAnswer.draft.rothConversion, steady.rows, steady.meta)
         : null,
     [committedAnswer, steady],
   )

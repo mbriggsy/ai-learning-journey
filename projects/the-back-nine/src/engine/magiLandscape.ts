@@ -42,6 +42,7 @@
  */
 import { bracketsFor, deductionStack, taxableSocialSecurity } from '@engine/taxCore'
 import {
+  acaMagi,
   assertComparedIrmaaSchedule,
   fplForHousehold,
   irmaaTierApplies,
@@ -102,9 +103,16 @@ export interface CommittedYearIncome {
    *  brokerage account pays). Out of AGI, so it never reaches the bracket edge's ordinary income nor the deduction's
    *  MAGI; in §86's provisional income and both health incomes, so {@link acaMagiAtFill} and {@link irmaaMagiAtFill} take
    *  it by name and the ACA-cliff closed form subtracts it. PRESENT only when above $0, so every other frame keeps its
-   *  literal arithmetic. (The yield's ordinary part rides {@link ongoingTaxable}; its qualified dividends and
+   *  literal arithmetic. (The yield's ordinary part rides {@link committedYieldOrdinary}; its qualified dividends and
    *  capital-gain distributions ride {@link committedGain}, summed with a sale's slice.) */
   readonly committedTaxFree?: number
+  /** The yearly yield's ordinary part (interest and non-qualified dividends): ordinary income in every rail, kept apart
+   *  from {@link ongoingTaxable} so the marketplace sum adds it where the solve does, after the inherited income
+   *  ({@link portfolioOrdinaryIncome}; the register's Tier 1 *The solver's marketplace anchor is judged in the rail
+   *  module's order of addition…*). Every other reader adds it to `ongoingTaxable` first ({@link ongoingWithYield}), the
+   *  association the frame folded it in before, so their bits are unmoved. PRESENT whenever the year carries a yield (even
+   *  at $0), so every frame without one keeps its literal arithmetic. */
+  readonly committedYieldOrdinary?: number
 }
 
 // Bisection controls — the fail-loud discipline mirrors the ACA solver's (burned/062):
@@ -112,23 +120,58 @@ export interface CommittedYearIncome {
 const LANDSCAPE_MAX_PASSES = 64
 const LANDSCAPE_EPSILON = 1e-6 // dollars
 
+/** The ongoing taxable income with the yield's ordinary part added first: the association every rail but the
+ *  marketplace sum reads ({@link ordinaryAtFill}, the ACA-cliff closed form), bit for bit the value the frame carried
+ *  folded before the part rode its own field. */
+function ongoingWithYield(c: CommittedYearIncome): number {
+  return c.committedYieldOrdinary === undefined ? c.ongoingTaxable : c.ongoingTaxable + c.committedYieldOrdinary
+}
+
 /** Ordinary income (excl. SS inclusion) at discretionary pre-tax fill `f` — the fill model's
  *  one nonlinearity below the RMD: `max(f, rmd)` (a fill under the forced RMD is free). An inherited withdrawal is
  *  its own additive term, never folded into `rmd` (U12): `max(f, rmd)` would count a fill as meeting it. */
 function ordinaryAtFill(c: CommittedYearIncome, f: number): number {
   return c.inheritedDistribution === undefined
-    ? Math.max(f, c.rmd) + c.conversion + c.ongoingTaxable
-    : Math.max(f, c.rmd) + c.conversion + c.ongoingTaxable + c.inheritedDistribution
+    ? Math.max(f, c.rmd) + c.conversion + ongoingWithYield(c)
+    : Math.max(f, c.rmd) + c.conversion + ongoingWithYield(c) + c.inheritedDistribution
 }
 
-/** ACA-MAGI at fill `f`: ordinary + the FULL SS benefit (the §36B add-back counts the whole
- *  benefit) — LINEAR in `f` above the RMD, no Pub-915 coupling. Realized gain modeled 0 at
- *  the cap (the fill model above). */
+/**
+ * Everything the PORTFOLIO supplies as ordinary income at a pre-tax distribution (spending-or-RMD, whichever binds): it,
+ * the conversion, the ongoing taxable income, the inherited income (U12, its own addend) and the yield's ordinary part
+ * (U4), added in that order. ONE producer: the solve's components (`taxOverlay`'s `solveGrossWithdrawal`) and the
+ * marketplace sum every rail and anchor judges the limit by ({@link acaMagiAtFill}), so neither can add the year's
+ * income in an order the other does not (insight 146).
+ */
+export function portfolioOrdinaryIncome(
+  pretaxDistribution: number,
+  conversion: number,
+  ongoingTaxable: number,
+  inheritedIncome: number | undefined,
+  yieldOrdinary: number | undefined,
+): number {
+  const beforeYield =
+    inheritedIncome === undefined
+      ? pretaxDistribution + conversion + ongoingTaxable
+      : pretaxDistribution + conversion + ongoingTaxable + inheritedIncome
+  return yieldOrdinary === undefined ? beforeYield : beforeYield + yieldOrdinary
+}
+
+/** ACA-MAGI at fill `f`, in the SOLVE's own sum: its ordinary income ({@link portfolioOrdinaryIncome}), then the gain
+ *  (a sale's slice and the yield's long-term part, the solve's `federalGain` with no draw gain: the fill model above),
+ *  then the FULL SS benefit (the §36B add-back counts the whole benefit), then tax-free interest, read through
+ *  `healthOverlay.acaMagi` — LINEAR in `f` above the RMD, no Pub-915 coupling. The marketplace limit is compared raw
+ *  (insight 012), so a sum in any other order can land a float step over where the run lands under: the bracket-fill
+ *  rail's landing and the solver's anchor both judge the limit here (the register's Tier 1 *The solver's marketplace
+ *  anchor is judged in the rail module's order of addition…*). An absent term adds 0, which moves no bit. */
 export function acaMagiAtFill(c: CommittedYearIncome, f: number): number {
-  const beforeTaxFree =
-    c.committedGain === undefined ? ordinaryAtFill(c, f) + c.ssBenefit : ordinaryAtFill(c, f) + c.ssBenefit + c.committedGain
-  // The yearly yield's U4 (KTD8): tax-free interest sits in ACA-MAGI one for one (absent ⇒ the literal sum).
-  return c.committedTaxFree === undefined ? beforeTaxFree : beforeTaxFree + c.committedTaxFree
+  return acaMagi({
+    nonSSordinary: portfolioOrdinaryIncome(Math.max(f, c.rmd), c.conversion, c.ongoingTaxable, c.inheritedDistribution, c.committedYieldOrdinary),
+    realizedGain: c.committedGain ?? 0,
+    ssBenefitFull: c.ssBenefit,
+    ssBenefitTaxable: 0, // not an ACA term (the full benefit is)
+    taxFreeInterest: c.committedTaxFree ?? 0,
+  })
 }
 
 /** IRMAA-MAGI at fill `f`: ordinary + the TAXABLE SS portion (Pub 915 — no full-benefit
@@ -217,8 +260,8 @@ export function acaCliffFillHeadroom(c: CommittedYearIncome, cliffMagi: number):
   }
   const kBeforeGain =
     c.inheritedDistribution === undefined
-      ? cliffMagi - c.conversion - c.ongoingTaxable - c.ssBenefit
-      : cliffMagi - c.conversion - c.ongoingTaxable - c.ssBenefit - c.inheritedDistribution
+      ? cliffMagi - c.conversion - ongoingWithYield(c) - c.ssBenefit
+      : cliffMagi - c.conversion - ongoingWithYield(c) - c.ssBenefit - c.inheritedDistribution
   // U9: a home-sale slice sits in ACA-MAGI one for one, so it comes off K too (absent ⇒ K unchanged).
   const kBeforeTaxFree = c.committedGain === undefined ? kBeforeGain : kBeforeGain - c.committedGain
   // The yearly yield's U4 (KTD8): so does tax-free interest — the cliff stops that many dollars sooner (absent ⇒ K).

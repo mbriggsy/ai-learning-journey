@@ -25,6 +25,9 @@ import {
 } from '@engine/constants'
 import { cumulativePriceIndex } from '@engine/priceIndex'
 import { selectRmdDivisor } from '@engine/rmd'
+import { simulate, steadyFuture } from '@engine/simulate'
+import type { SettledYearReading } from '@engine/taxOverlay'
+import type { CandidateStrategy } from '../candidates'
 
 const MARKET = {
   stock: { mean: 0.04, stdDev: 0.12 },
@@ -89,10 +92,12 @@ describe('deriveConversionAnchor — the year-0 committed skeleton (source-bound
 
   it('the yearly yield (KTD8): year 0’s frame carries the entered taxable balance times the pool profile, and EVERY window frame carries the same terms (a skeleton)', () => {
     // $200,000 of taxable money at 0.75% ordinary, 1.25% qualified, 0.25% distributions, 0.375% tax-free (AE4's rates):
-    // $1,500 of interest on `ongoingTaxable`, $3,000 of long-term income on `committedGain`, $750 on `committedTaxFree`.
+    // $1,500 of interest on `committedYieldOrdinary` (apart from the ongoing income, which stays the streams' $0), $3,000 of
+    // long-term income on `committedGain`, $750 on `committedTaxFree`.
     const rates = { ordinary: 0.0075, qualified: 0.0125, capitalGainDistributions: 0.0025, taxFree: 0.00375 }
     const anchor = deriveConversionAnchor(baseRetired({ overlay: { taxableYield: { pool: rates, built: rates } } }))!
-    expect(anchor.committed.ongoingTaxable).toBeCloseTo(1_500, 9)
+    expect(anchor.committed.ongoingTaxable).toBe(0)
+    expect(anchor.committed.committedYieldOrdinary!).toBeCloseTo(1_500, 9)
     expect(anchor.committed.committedGain!).toBeCloseTo(3_000, 9)
     expect(anchor.committed.committedTaxFree!).toBeCloseTo(750, 9)
     const [first, ...later] = anchor.window!.years
@@ -100,6 +105,7 @@ describe('deriveConversionAnchor — the year-0 committed skeleton (source-bound
     expect(later.length, 'premise: a multi-year window (Alex 67, RMD at 75)').toBeGreaterThan(2)
     for (const f of later) {
       expect(f.ongoingTaxable, `${f.calendarYear}`).toBe(anchor.committed.ongoingTaxable)
+      expect(f.committedYieldOrdinary, `${f.calendarYear}`).toBe(anchor.committed.committedYieldOrdinary)
       expect(f.committedGain, `${f.calendarYear}`).toBe(anchor.committed.committedGain)
       expect(f.committedTaxFree, `${f.calendarYear}`).toBe(anchor.committed.committedTaxFree)
     }
@@ -112,6 +118,7 @@ describe('deriveConversionAnchor — the year-0 committed skeleton (source-bound
       for (const f of a.window!.years) {
         expect('committedGain' in f).toBe(false)
         expect('committedTaxFree' in f).toBe(false)
+        expect('committedYieldOrdinary' in f).toBe(false)
         expect(f.ongoingTaxable).toBe(0)
       }
     }
@@ -507,4 +514,81 @@ describe('enumerateSolveCandidates — a valid live roster', () => {
     })
     expect(conversionWindowFor(old)).toEqual({ startYearOffset: 0, years: 1 })
   })
+})
+
+describe('the marketplace anchor lands at or under the limit in the RUN’s own sum (the register’s Tier 1 *The solver’s marketplace anchor is judged in the rail module’s order of addition…*)', () => {
+  // A couple of 62 and 60 in 2026 under taxable-first, taxable money at its basis (a draw realizes no gain), the elder
+  // claiming at 62, and incomes in fractions of a dollar whose 2026 sum is a whole dollar: limit − baseline is a whole
+  // dollar, so the anchor lands EXACTLY on 2026's $84,600 in its own sum. The run re-adds the parts in its own order (the
+  // gain before Social Security, a yield's ordinary part after the ongoing income), and these three households landed
+  // one float step over ($84,600 + 1.455e-11): the raw compare charged the year's whole $24,000 premium. Found by a sweep
+  // through these same calls (24 of 3,000 with a sale, 3 of 500 with a yield alone, 5 of 3,000 with both).
+  const H = 12
+  const flat = (v: number) => new Array<number>(H).fill(v)
+  const LIMIT_2026 = 84_600
+  type Rates = { ordinary: number; qualified: number; capitalGainDistributions: number; taxFree: number }
+  const household = (ongoing: number, pia: number, saleGain: number, rates?: Rates): SimulationParams => ({
+    initialPortfolio: 3_400_000,
+    annualSpendingReal: 30_000,
+    stockWeight: 0.5,
+    people: [
+      { sex: 'female', currentAge: 62, birthYear: 1964, retirementAge: 60, earnedIncomeReal: 0, pia, socialSecurityClaimAge: 62 },
+      { sex: 'male', currentAge: 60, birthYear: 1966, retirementAge: 60, earnedIncomeReal: 0, pia: 0, socialSecurityClaimAge: 67 },
+    ],
+    survivorSpendingRatio: 0.75,
+    drawdownPolicy: 'taxable-first',
+    market: MARKET,
+    paths: 1,
+    maxHorizonYears: H,
+    longevityMode: 'fixed-horizon',
+    overlay: {
+      taxEnabled: true,
+      rmdEnabled: true,
+      startCalendarYear: 2026,
+      buckets: { taxable: 400_000, pretax: 2_000_000, roth: 1_000_000 },
+      pretaxByPerson: [1_000_000, 1_000_000],
+      initialTaxableBasis: 400_000,
+      filing: 'mfj',
+      healthcareEnabled: true,
+      enrolledPremium: flat(24_000),
+      slcsp: flat(22_000),
+      income: { incomeByPerson: [{ grossFull: flat(ongoing), taxableFull: flat(ongoing) }, {}] },
+      ...(rates !== undefined ? { taxableYield: { pool: rates, built: rates } } : {}),
+      // A 2026 sale whose taxed gain is `saleGain` (no exclusion: sold for that much over what was paid).
+      ...(saleGain > 0
+        ? { oneTimeInflows: [{ year: 2026, cashReal: 0, homeSale: { soldForReal: 300_000 + saleGain, paidDollars: 300_000, excludable: false, deflator: 1 } }] }
+        : {}),
+    },
+  })
+  /** Year 0 as the run settles it, the candidate applied, on the steady future (2026's income is path-free). */
+  const settled2026 = (base: SimulationParams, c: CandidateStrategy): SettledYearReading => {
+    const settled: SettledYearReading[] = []
+    const applied = applyCandidate(base, c)
+    const out = simulate(applied, 1, { namedFuture: steadyFuture(applied), ledgerRows: true, _workingYearProbe: { yearSettled: (t, r) => (settled[t] = r) } })
+    if ('indeterminate' in out && out.indeterminate) throw new Error(`unexpected indeterminate: ${out.reason}`)
+    return settled[0]!
+  }
+  const byOne = (c: CandidateStrategy): CandidateStrategy => {
+    const plan = c.conversion as RothConversionAmountPlan
+    return { ...c, conversion: { ...plan, annualAmountReal: plan.annualAmountReal + 1 } }
+  }
+  for (const [label, ongoing, pia, saleGain, rates] of [
+    ['a home sale', 35_446.07, 18_050.97, 14_912.13, undefined],
+    ['a yield', 33_554.4, 21_674.37, 0, { ordinary: 0.0099, qualified: 0.0006, capitalGainDistributions: 0.0012, taxFree: 0.0004 }],
+    ['a home sale and a yield', 34_162.4, 11_491.89, 9_822, { ordinary: 0.0181, qualified: 0.0001, capitalGainDistributions: 0.002, taxFree: 0.0003 }],
+  ] as const) {
+    it(`${label}: the 2026 anchor keeps the year's discount, and one dollar more loses it`, () => {
+      const base = household(ongoing, pia, saleGain, rates)
+      const anchored = enumerateSolveCandidates(base)!.candidates.filter(
+        (c) => c.policy === 'taxable-first' && c.anchoredRail?.kind === 'aca-cliff' && c.anchoredRail.calendarYear === 2026,
+      )
+      expect(anchored.length, 'premise: 2026 carries a marketplace anchor').toBeGreaterThan(0)
+      for (const c of anchored) {
+        const at = settled2026(base, c)
+        expect(at.acaOverLimit, `${(c.conversion as RothConversionAmountPlan).annualAmountReal}`).toBe(false)
+        expect(at.acaIncome).toBeLessThanOrEqual(LIMIT_2026)
+        expect(settled2026(base, byOne(c)).acaOverLimit, 'the anchor is still the largest whole dollar').toBe(true)
+      }
+    })
+  }
 })

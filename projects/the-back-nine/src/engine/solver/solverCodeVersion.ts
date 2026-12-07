@@ -279,5 +279,18 @@
  * limit and the year paid its whole premium (a marketplace-limit line plan converted $0). It now reads the shortfall
  * from the balances the allocator caps at. `engine:identity` vs the session's base: MOVED 1 of 89 (`inherited`: nine
  * figures by at most 1.455e-11, none across a line). It appends `ENGINE_PRICING_LEDGER` row v20 recording this version.
+ *
+ * VERSION 25 (2026-12-07) — the solver's marketplace anchor is judged in the run's own sum (the register's Tier 1 *The
+ * solver's marketplace anchor is judged in the rail module's order of addition…*, b9-cloud-22). The anchor settled its
+ * whole dollar in `magiLandscape.acaMagiAtFill`, which added a home sale's gain after Social Security and folded a
+ * yield's ordinary part into the ongoing income, where the solve adds the gain first and the yield's ordinary part
+ * last; where limit − baseline was a whole dollar, the anchored candidate's run landed one float step over 2026's
+ * $84,600 and paid its whole premium (24 of 3,000 households with a sale typed to the cent, 3 of 500 with a yield alone,
+ * 5 of 3,000 with both, through the app's own calls). `acaMagiAtFill` is now the solve's sum (`portfolioOrdinaryIncome`, moved here from
+ * `taxOverlay` and read by the solve, then the gain, then the benefit, through `healthOverlay.acaMagi`), the frame
+ * carries the yield's ordinary part apart (`committedYieldOrdinary`), and the bracket-fill rail's landing judges
+ * through the same function. The enumerator clause: an anchored amount moves by $1 for a household it reaches. Ranking
+ * logic only: no pricer moved (every rail's arithmetic is the pre-split association, and the landing's sum is bit for
+ * bit the one it computed), so `ENGINE_PRICING_LEDGER` appends no row (pricingVersion.test pins the split).
  */
-export const SOLVER_CODE_VERSION = 24
+export const SOLVER_CODE_VERSION = 25

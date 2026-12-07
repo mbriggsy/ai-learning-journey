@@ -417,6 +417,14 @@ function assertFrames(
     if (f.committedTaxFree !== undefined && !(Number.isFinite(f.committedTaxFree) && f.committedTaxFree > 0)) {
       throw new Error(`[candidates] ${label}[${k}].committedTaxFree must be finite > 0 when present (got ${f.committedTaxFree}) — insight 010`)
     }
+    // The yield's ordinary part rides every frame or none (year 0's, a skeleton), apart from the ongoing income so the
+    // marketplace anchor sums the year in the run's own order.
+    if ((f.committedYieldOrdinary !== undefined) !== (skeleton.committedYieldOrdinary !== undefined)) {
+      throw new Error(`[candidates] ${label}[${k}] and the anchor skeleton disagree on whether the yield's ordinary part rides — one run's frames`)
+    }
+    if (f.committedYieldOrdinary !== undefined && !(Number.isFinite(f.committedYieldOrdinary) && f.committedYieldOrdinary >= 0)) {
+      throw new Error(`[candidates] ${label}[${k}].committedYieldOrdinary must be finite ≥ 0 (got ${f.committedYieldOrdinary}) — insight 010`)
+    }
     if (
       y === skeleton.calendarYear &&
       (f.rmd !== skeleton.rmd ||
@@ -425,7 +433,8 @@ function assertFrames(
         f.count65 !== skeleton.count65 ||
         f.inheritedDistribution !== skeleton.inheritedDistribution ||
         f.committedGain !== skeleton.committedGain ||
-        f.committedTaxFree !== skeleton.committedTaxFree)
+        f.committedTaxFree !== skeleton.committedTaxFree ||
+        f.committedYieldOrdinary !== skeleton.committedYieldOrdinary)
     ) {
       throw new Error(`[candidates] ${label}' ${y} frame is not the anchor skeleton — one year-0 truth for every rail`)
     }
@@ -568,7 +577,8 @@ export function anchoredConversionAmounts(
         (k, a) => acaMagiAtFill(withAmount(priced[k]!, a), 0) > cliffAt(k), // the cliff's aim is the cliff (KTD7)
         // The closed form floored, then settled in the judge's own sum: with incomes typed to the cent, limit − baseline
         // can round a hair over a whole dollar its re-sum lands one float step past (the register's Tier 1 on this rail's
-        // dust), which the window walk would refuse as an enumerator bug.
+        // dust), which the window walk would refuse as an enumerator bug. The judge is `acaMagiAtFill`, the run's own
+        // sum (the solve's producers in the solve's order), so a whole dollar it holds holds in the candidate's run.
         (k) => largestWholeDollarWithin((a) => acaMagiAtFill(withAmount(priced[k]!, a), 0), cliffAt(k), cliffAt(k) - baselineAt(k)),
         (k, firstCrossingYear) => ({ kind: 'aca-cliff', magi: cliffAt(k), calendarYear: priced[k]!.calendarYear, firstCrossingYear }),
         'ACA-cliff',

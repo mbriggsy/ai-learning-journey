@@ -119,11 +119,13 @@ import { stateIncomeTax } from '@engine/stateTax'
 import { carriesHomeSale, homeSaleYear, type HomeSaleStateChannels, type HomeSaleYear } from '@engine/homeSale'
 import {
   acaCliffFillLanded,
+  acaMagiAtFill,
   bracketEdgeFillHeadroom,
   cliffMagiFor,
   irmaaStepFillHeadroom,
   lineAim,
   lineFillRoom,
+  portfolioOrdinaryIncome,
   type CommittedYearIncome,
   type LineFrame,
 } from '@engine/magiLandscape'
@@ -2157,32 +2159,14 @@ export interface SettledYearReading {
 
 /**
  * The year's FEDERAL gain (gap 5's U9, KTD7; the yearly yield build's U4, KTD6 step 3): the draws' realized gain, then
- * the home-sale slice, then the yield's long-term part, added in that order. ONE producer: {@link solveGrossWithdrawal}'s
- * components and the bracket-fill marketplace rail's landing (`magiLandscape.acaCliffFillLanded`, judged in the
- * solve's own sum) both read it, so the rail can never judge a fill in a different order of addition from the solve.
+ * the home-sale slice, then the yield's long-term part, added in that order. {@link solveGrossWithdrawal}'s components
+ * read it. With no draw gain it is bit for bit the committed frame's `committedGain` (the sale's slice plus the yield's
+ * long-term part: 0 + x is x), the gain `magiLandscape.acaMagiAtFill` adds in this same place, after the ordinary income
+ * and before Social Security: the marketplace sum the rail's landing and the solver's anchor judge the limit by.
  */
 function federalGain(realizedGain: number, homeSale: HomeSaleYear | undefined, taxableYield: TaxableYieldReads | undefined): number {
   const gainBeforeYield = homeSale === undefined ? realizedGain : realizedGain + homeSale.taxedReal
   return taxableYield === undefined ? gainBeforeYield : gainBeforeYield + taxableYield.longTerm
-}
-
-/**
- * Everything the PORTFOLIO supplies as ordinary income at a pre-tax distribution (spending-or-RMD, whichever binds): it,
- * the conversion, the ongoing taxable income, the inherited income (U12, its own addend) and the yield's ordinary part
- * (U4), added in that order. ONE producer with {@link federalGain}'s reasons: the solve and the marketplace rail's landing.
- */
-function portfolioOrdinaryIncome(
-  pretaxDistribution: number,
-  conversion: number,
-  ongoingTaxable: number,
-  inheritedIncome: number | undefined,
-  taxableYield: TaxableYieldReads | undefined,
-): number {
-  const beforeYield =
-    inheritedIncome === undefined
-      ? pretaxDistribution + conversion + ongoingTaxable
-      : pretaxDistribution + conversion + ongoingTaxable + inheritedIncome
-  return taxableYield === undefined ? beforeYield : beforeYield + taxableYield.ordinary
 }
 
 function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution {
@@ -2218,7 +2202,7 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
     // The yearly yield build's U4 (KTD6 step 3): qualified dividends and capital-gain distributions join the gain beside a
     // sale's slice — the long-term stack, §86, both MAGIs, the working-year charge. The state keeps the draws' own
     // `realizedGain` and prices the yield on its own channel. No yield this year ⇒ `gain` IS today's expression.
-    // ({@link federalGain}: one producer with the marketplace rail's landing.)
+    // ({@link federalGain}: with no draw gain, bit for bit the frame's `committedGain` the marketplace sum adds here too.)
     const gain = federalGain(realizedGain, homeSale, taxableYield)
     // Ordinary income = pre-tax distributed (spending-or-RMD, whichever binds) + the conversion
     // (ordinary income, non-RMD-satisfying) + the ongoing other-income taxable (R40 seam 2 — the
@@ -2232,9 +2216,9 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
     // the KTD-9 feed (3) carries the clamped pension — folding them in would double-count).
     // U12: the inherited income is its own additive term, never folded into `rmd`.
     // U4 (KTD6 step 3): the yield's ordinary part (interest, non-qualified dividends) is its own addend, like the inherited
-    // income — portfolio income in every year, the clamped one included (R12). ({@link portfolioOrdinaryIncome}: one
-    // producer with the marketplace rail's landing.)
-    const nonSSordinary = portfolioOrdinaryIncome(pretaxDistribution, conversion, ongoingTaxable, inheritedIncome, taxableYield)
+    // income — portfolio income in every year, the clamped one included (R12). (`magiLandscape.portfolioOrdinaryIncome`: one
+    // producer with the marketplace sum the rail's landing and the solver's anchor judge the limit by, `acaMagiAtFill`.)
+    const nonSSordinary = portfolioOrdinaryIncome(pretaxDistribution, conversion, ongoingTaxable, inheritedIncome, taxableYield === undefined ? undefined : taxableYield.ordinary)
     let ssBenefitTaxable: number
     let nextGross: number
     if (floor === undefined) {
@@ -3456,9 +3440,10 @@ export function runTaxAwareDecumulation(
     // rails measure from, and (gap 6's KTD4 step 1) what a line year's search bounds itself by at c = 0. A tax-on year's.
     const committedIncomeAt = (yearRegime: OverlayYearContext, c: number): CommittedYearIncome => {
       // The yearly yield build's U4 (KTD8): the year's yield is committed income too. Its ordinary part rides
-      // `ongoingTaxable`, its long-term part `committedGain` (summed with a sale's slice, present whenever the year carries
-      // a sale or a yield, even at $0), its tax-free interest `committedTaxFree` (present only above $0). No yield ⇒ every
-      // term keeps its literal pre-U4 expression.
+      // `committedYieldOrdinary` (apart from `ongoingTaxable`, so the marketplace sum adds it where the solve does), its
+      // long-term part `committedGain` (summed with a sale's slice, present whenever the year carries a sale or a yield,
+      // even at $0), its tax-free interest `committedTaxFree` (present only above $0). No yield ⇒ every term keeps its
+      // literal pre-U4 expression.
       const committedGain =
         yieldReads === undefined
           ? homeSaleThisYear?.taxedReal
@@ -3468,7 +3453,7 @@ export function runTaxAwareDecumulation(
       return {
         rmd,
         conversion: c,
-        ongoingTaxable: yieldReads === undefined ? (ongoingTaxableGrossUp[t] ?? 0) : (ongoingTaxableGrossUp[t] ?? 0) + yieldReads.ordinary,
+        ongoingTaxable: ongoingTaxableGrossUp[t] ?? 0,
         ssBenefit: ssBenefits[t] ?? 0,
         filing: yearRegime.filing,
         count65: yearRegime.count65,
@@ -3481,6 +3466,7 @@ export function runTaxAwareDecumulation(
         // §86 and the deduction's MAGI, never the ordinary income the bracket edge compares. Absent with no sale (and no yield).
         ...(committedGain !== undefined ? { committedGain } : {}),
         ...(yieldReads !== undefined && yieldReads.taxFree > 0 ? { committedTaxFree: yieldReads.taxFree } : {}),
+        ...(yieldReads !== undefined ? { committedYieldOrdinary: yieldReads.ordinary } : {}),
       }
     }
 
@@ -3525,18 +3511,10 @@ export function runTaxAwareDecumulation(
           const cliff = cliffMagiFor(acaTableFor(regime.calendarYear), fplForHousehold(regime.livingCount, regime.calendarYear))
           if (cliff !== null) {
             // The fill lands where the SOLVE's own sum reads it at or under the limit (`acaCliffFillLanded`): the year's
-            // marketplace income at a pre-tax fill `f` with no gain from a later draw (the closed form's own premise), as
-            // the gross-up's components carry it — the same producers in the same order, read through `acaMagi`.
-            const inheritedIncome = inheritedThisYear === undefined ? undefined : inheritedThisYear.draw.paced + inheritedThisYear.draw.booked
-            const marketplaceIncomeAt = (f: number): number =>
-              acaMagi({
-                nonSSordinary: portfolioOrdinaryIncome(Math.max(f, rmd), c, ongoingTaxableGrossUp[t] ?? 0, inheritedIncome, yieldReads),
-                realizedGain: federalGain(0, homeSaleThisYear, yieldReads),
-                ssBenefitFull: ssBenefits[t] ?? 0,
-                ssBenefitTaxable: 0, // not an ACA term (the full benefit is)
-                taxFreeInterest: yieldReads === undefined ? 0 : yieldReads.taxFree,
-              })
-            ceiling = Math.min(ceiling, acaCliffFillLanded(committed, cliff, marketplaceIncomeAt))
+            // marketplace income at a pre-tax fill `f` with no gain from a later draw (the closed form's own premise),
+            // `magiLandscape.acaMagiAtFill` over this frame — the solve's producers in the solve's order, read through
+            // `acaMagi`, the one sum the solver's marketplace anchor judges the limit by too.
+            ceiling = Math.min(ceiling, acaCliffFillLanded(committed, cliff, (f) => acaMagiAtFill(committed, f)))
           }
         }
         // The IRMAA-step rail — active iff the MAGI this year records is actually billed: healthcare

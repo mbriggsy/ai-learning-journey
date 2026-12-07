@@ -134,7 +134,7 @@ brief with it. A builder never reads a rule kept in a file it was not pointed at
 ## Extended (2026-11-27, b9-1's U11 and b9-2's U10 re-anchors): the move checker proves the move, never the attribution, and it reads only a dry run made before the apply
 
 - **A content check proves the move, never who owns the token** (b9-1, U11). On a register line, two bare tokens
-  `:113` and `:137` followed `solveAnchor.ts:119`, but `rmd.ts` was the first file named within the tool's
+  `:113` and `:137` followed `solveAnchor.ts:120`, but `rmd.ts` was the first file named within the tool's
   60-character reach, so `doc:reanchor` bound both to `rmd.ts` and moved them by `rmd.ts`'s shift (the first-file rule
   above, seen again). `scripts/check-reanchor-moves.mjs` passed both as pure shifts: it checks that the cited content
   moved with the citation in the file the tool attributed, so a wrong attribution checks clean. Hand-restored.

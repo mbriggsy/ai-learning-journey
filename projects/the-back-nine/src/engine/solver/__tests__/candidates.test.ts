@@ -629,6 +629,24 @@ describe('the ACA-cliff and bracket-edge window — one flat amount meets a diff
     expect(() => anchoredConversionAmounts(withWindow([withTaxFree[0], { ...withTaxFree[1]!, committedTaxFree: Number.NaN }, withTaxFree[2]!]))).toThrow(/committedTaxFree must be finite > 0/)
   })
 
+  it('THE YIELD-ORDINARY WITNESS (the register’s Tier 1 *The solver’s marketplace anchor is judged in the rail module’s order of addition…*): the yield’s ordinary part rides its own field, every bracket edge reads it exactly as when it was folded into the ongoing income, the cliff moves by it; frames that disagree on carrying it are refused', () => {
+    // The linear world with $3,600 of interest beside $50,000 of pension: the bracket edges and the cliff read $53,600 of
+    // ongoing income, so every edge point is the folded frame's bit for bit, and the cliff's amount is $3,600 lower.
+    const apart = yearsOf({ ...linearWorld, committedYieldOrdinary: 3_600 }, 2030, 2032)
+    const folded = yearsOf({ ...linearWorld, ongoingTaxable: 53_600 }, 2030, 2032)
+    const without = yearsOf(linearWorld, 2030, 2032)
+    const cliff = 200_000
+    const acaOf = (years: [CommittedYearIncome, ...CommittedYearIncome[]]) =>
+      anchoredConversionAmounts(withWindow(years, [2030, 2031, 2032], cliff)).filter((a) => a.rail.kind === 'aca-cliff')
+    expect(acaOf(apart).map((a) => a.amountReal)).toEqual(acaOf(without).map((a) => a.amountReal - 3_600))
+    for (const E of edges) expect(edgePoints(withWindow(apart), E), `edge ${E}`).toEqual(edgePoints(withWindow(folded), E))
+    // One run's frames: present on every frame or none, year 0's frame the skeleton, finite and at least $0 when present.
+    const { committedYieldOrdinary: _dropped, ...bare } = apart[2]!
+    expect(() => anchoredConversionAmounts(withWindow([apart[0], apart[1]!, bare]))).toThrow(/disagree on whether the yield's ordinary part rides/)
+    expect(() => anchoredConversionAmounts(anchorWith({ committed: apart[0], window: { years: [{ ...apart[0], committedYieldOrdinary: 1 }, ...apart.slice(1)], acaPricedYears: [] } }))).toThrow(/anchor skeleton/)
+    expect(() => anchoredConversionAmounts(withWindow([apart[0], { ...apart[1]!, committedYieldOrdinary: Number.NaN }, apart[2]!]))).toThrow(/committedYieldOrdinary must be finite/)
+  })
+
   it('the window is a contract, checked loud: starts AT the skeleton, ascending, priced years a subset, a cliff dollar iff a priced year', () => {
     const y = (calendarYear: number, over: Partial<CommittedYearIncome> = {}): CommittedYearIncome => ({ ...linearWorld, calendarYear, ...over })
     const at = (years: CommittedYearIncome[], priced: number[] = [], cliff: number | null = null) => () =>

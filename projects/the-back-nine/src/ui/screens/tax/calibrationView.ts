@@ -267,7 +267,14 @@ const lineDollar = (v: number): string => formatEnteredDollar(Math.round(v))
 /** Where the year's income sits against one line, in that line's income (R12). Over a line counts from the line itself,
  *  rounded up; a gap under it rounded down, and under a Medicare line from where a fill stops (the aim, KTD7 under U5's
  *  ruling), so a year filled to it shows none. A gap under one dollar reads "at". */
-function readLine(line: ConversionLine, income: number, frame: LineFrame, billYear: number, payout: Payout | null): CalibrationReadLine {
+/** The most a year filled to its own line can sit under its aim (U11 round 2): the search ends on whole dollars, c* under
+ *  and c* + 1 over, and one converted dollar moves the line's income by up to about 2.1 dollars (measured on `dip`), so a
+ *  filled year lands up to about that far under; 45 of 847 filled seed years read "About $1 under" and missed the
+ *  at-the-limit words. A year stopped short by a draw-order jump sits far under (U11's engine area: $41,000 on `buckets`)
+ *  and keeps its true gap. */
+const FILLED_AT_GRAIN_CENTS = 300
+
+function readLine(line: ConversionLine, income: number, frame: LineFrame, billYear: number, payout: Payout | null, filled: boolean): CalibrationReadLine {
   const value = lineValueFor(line, frame)!
   const name = conversionLineName(line)
   const inc = cents(income)
@@ -283,13 +290,14 @@ function readLine(line: ConversionLine, income: number, frame: LineFrame, billYe
     const aim = lineAim(line, frame)!
     if (inc > cents(aim)) return { id: line, state: 'past-aim', words: slots.calibrationPastAimMedicare(name, lineDollar(aim), lineDollar(value)) }
     const gap = (cents(aim) - inc) / 100
-    return gap < 1
+    return gap < 1 || (filled && gap * 100 < FILLED_AT_GRAIN_CENTS)
       ? { id: line, state: 'at', words: slots.calibrationAtMedicare(name, lineDollar(aim), lineDollar(value)) }
       : { id: line, state: 'under', words: slots.calibrationUnderMedicare(formatActionableDollar(gap), name, lineDollar(aim), lineDollar(value)) }
   }
   const gap = (cents(value) - inc) / 100
+  const atLine = gap < 1 || (filled && gap * 100 < FILLED_AT_GRAIN_CENTS)
   if (line === MARKETPLACE_LIMIT_LINE) {
-    return gap < 1
+    return atLine
       ? {
           id: line,
           state: 'at',
@@ -297,7 +305,7 @@ function readLine(line: ConversionLine, income: number, frame: LineFrame, billYe
         }
       : { id: line, state: 'under', words: slots.calibrationUnderMarketplace(formatActionableDollar(gap), name, lineDollar(value)) }
   }
-  return gap < 1
+  return atLine
     ? { id: line, state: 'at', words: slots.calibrationAt(name, lineDollar(value)) }
     : { id: line, state: 'under', words: slots.calibrationUnder(formatActionableDollar(gap), name, lineDollar(value)) }
 }
@@ -308,6 +316,11 @@ interface Payout {
   readonly dollars: string
   readonly source: YieldSource
 }
+
+/** The year's search filled to this line: its row records the line, converts a dollar or more, and was not stopped by
+ *  the pre-tax money left (the conversion sentence's own test). */
+const filledTo = (r: LedgerYearRow, line: ConversionLine): boolean =>
+  r.lineFill?.kind === line && r.conversion >= 1 && r.conversion < r.start.pretax - r.rmd - 0.01
 
 function payoutOf(r: LedgerYearRow, source: YieldSource): Payout | null {
   const y = r.taxableYield
@@ -481,7 +494,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   const readout: CalibrationReadout = {
     conversion: rowsCurrent ? conversionSentence(r, year, input.rothPlan) : null,
     income: incomeSentence(chart, year, yearIncome, billYear),
-    lines: [...yearLines.map((line) => readLine(line, yearIncome, frames.get(r.t)!, billYear, payoutOf(r, source))), ...(offChart !== null ? [offChart] : [])],
+    lines: [...yearLines.map((line) => readLine(line, yearIncome, frames.get(r.t)!, billYear, payoutOf(r, source), filledTo(r, line))), ...(offChart !== null ? [offChart] : [])],
     crossing: rowsCurrent ? marketplaceCrossing(r, year, without?.rows ?? null, input.rothPlan, enhanced, chart === 'marketplace') : null,
   }
   // Council `wf_02dc59f7-de3` step 2: where a year of the marketplace chart sits at its limit, the fill's base said once.
@@ -490,7 +503,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     limits !== undefined &&
     planIncomes.some((inc, i) => {
       const gapCents = cents(limits[i]!) - cents(inc)
-      return gapCents >= 0 && gapCents < 100
+      return gapCents >= 0 && (gapCents < 100 || (filledTo(shown[i]!, MARKETPLACE_LIMIT_LINE) && gapCents < FILLED_AT_GRAIN_CENTS))
     })
 
   const chartNotes = [

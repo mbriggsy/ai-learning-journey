@@ -6112,9 +6112,9 @@ export const slots = {
    *  converts $0. `line` is `conversionLineName`'s. Shipped flagged for Briggsy's read. */
   rothPlanEchoLine: (line: string, years: readonly number[] | null, none: readonly number[] = []): string => {
     if (years === null) return `Converting as much as can fit under ${line} in each year that has that line.`
-    if (years.length === 0 && none.length > 0) return `Set to convert as much as can fit under ${line}, but it converts nothing in any year of this plan.`
+    if (years.length === 0 && none.length > 0) return `Set to convert as much as can fit under ${line}, but in the steady market it converts nothing in any year of this plan.`
     if (years.length === 0) return `Set to convert as much as can fit under ${line}, but no year of this plan has that line, so it converts nothing.`
-    const rest = none.length > 0 ? ` ${lineNoneYearsLead(none)} it converts nothing.` : ''
+    const rest = none.length > 0 ? ` ${lineNoneYearsLead(none)} it converts nothing in the steady market.` : ''
     return `Converting as much as can fit under ${line} ${lineYearsPhrase(years)}.${rest}`
   },
   /** `rothPlanReplaces`'s line twin: the crowned plan converts a grid amount and the household's plan fills to a line,
@@ -6978,7 +6978,7 @@ export const slots = {
    *  it fills to it, never an amount. Years as `rothPlanEchoLine`'s. */
   workbenchFactRothLine: (line: string, years: readonly number[] | null, none: readonly number[] = []): string => {
     if (years === null) return `Up to ${line}, in each year that has it`
-    if (years.length === 0 && none.length > 0) return `Up to ${line}, which converts nothing in any year of this plan`
+    if (years.length === 0 && none.length > 0) return `Up to ${line}, which converts nothing in any year of this plan in the steady market`
     if (years.length === 0) return `Up to ${line}, which no year of this plan has`
     return `Up to ${line}, ${lineYearsPhrase(years)}`
   },

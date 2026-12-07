@@ -1256,7 +1256,7 @@ describe('recommendationView — the Winner card names a line plan by its line a
   /** AE2's rows: a six-year marketplace-limit window whose rows carry the line in 2026 to 2028 only (the younger spouse
    *  reaches Medicare in 2029, so the line no longer exists from then). */
   const rows: readonly LedgerLoopRow[] = [0, 1, 2, 3, 4, 5, 6].map(
-    (t) => ({ t, conversion: 18_000, ...(t <= 2 ? { lineFill: { kind: 'marketplace-limit', target: 86_000 } } : {}) }) as unknown as LedgerLoopRow,
+    (t) => ({ t, conversion: t === 2 ? 0 : 18_000, ...(t <= 2 ? { lineFill: { kind: 'marketplace-limit', target: 86_000 } } : {}) }) as unknown as LedgerLoopRow,
   )
   const committedRows: CommittedPlanRows = { plan: LIMIT, rows, startCalendarYear: 2026 }
   const opts = { spineConfidence: spine, planClock: CLOCK, committedRows }
@@ -1271,22 +1271,22 @@ describe('recommendationView — the Winner card names a line plan by its line a
   it('AE2: a grid amount over the household’s six-year marketplace-limit plan names the line and 2026 to 2028, never an amount for it', () => {
     const card = cardWith({ annualAmountReal: 43_617, startYearOffset: 0, years: 9 }, LIMIT)
     expect(card.conversionLine).toBe(slots.rothPlanRanked('43,000', 9, 2026, false))
-    expect(card.conversionNote).toBe(slots.rothPlanReplacesLine(name, [2026, 2027, 2028]))
-    expect(card.conversionNote).toContain('from 2026 to 2028')
+    expect(card.conversionNote).toBe(slots.rothPlanReplacesLine(name, [2026, 2027]))
+    expect(card.conversionNote).toContain('from 2026 to 2027')
     expect(card.conversionNote).toContain(name)
     expect(card.conversionNote, 'no year the rows do not carry').not.toContain('2029')
   })
 
   it('the winner converts nothing: the card says the line plan comes back out, naming its years', () => {
     const card = cardWith(null, LIMIT)
-    expect(card.conversionLine).toBe(slots.rothPlanTakenOutLine(name, [2026, 2027, 2028]))
-    expect(card.conversionLine).toContain('from 2026 to 2028')
+    expect(card.conversionLine).toBe(slots.rothPlanTakenOutLine(name, [2026, 2027]))
+    expect(card.conversionLine).toContain('from 2026 to 2027')
     expect(card.conversionNote).toBeUndefined()
   })
 
   it('the crowned plan IS the household’s line plan: its line and years, and nothing replaced', () => {
     const card = cardWith(LIMIT, LIMIT)
-    expect(card.conversionLine).toBe(slots.rothPlanEchoLine(name, [2026, 2027, 2028]))
+    expect(card.conversionLine).toBe(slots.rothPlanEchoLine(name, [2026, 2027], [2028]))
     expect(card.conversionNote).toBeUndefined()
   })
 

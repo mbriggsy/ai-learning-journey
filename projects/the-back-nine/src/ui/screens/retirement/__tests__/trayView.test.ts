@@ -330,9 +330,9 @@ describe('the Roth row holding a line plan (gap 6, U3)', () => {
 
   it('its compared value names the line and the committed rows’ years, never an amount', () => {
     const draft: ScenarioDraft = { ...retired, rothConversion: LIMIT }
-    const rows = [0, 1, 2, 3, 4, 5].map((t) => ({ t, conversion: 18_000, ...(t <= 2 ? { lineFill: { kind: 'marketplace-limit', target: 86_000 } } : {}) }) as unknown as LedgerLoopRow)
+    const rows = [0, 1, 2, 3, 4, 5].map((t) => ({ t, conversion: t === 2 ? 0 : 18_000, ...(t <= 2 ? { lineFill: { kind: 'marketplace-limit', target: 86_000 } } : {}) }) as unknown as LedgerLoopRow)
     const v = trayView(input(draft, { committedRows: { plan: LIMIT, rows, startCalendarYear: start } }))
-    expect(row(v, 'roth')!.compared).toBe(slots.workbenchFactRothLine(copy.conversionLineMarketplaceLimit, [start, start + 1, start + 2]))
+    expect(row(v, 'roth')!.compared).toBe(slots.workbenchFactRothLine(copy.conversionLineMarketplaceLimit, [start, start + 1], [start + 2]))
     expect(row(v, 'roth')!.compared).not.toMatch(/\$/)
     // No rows in hand: the line alone.
     expect(row(trayView(input(draft)), 'roth')!.compared).toBe(slots.workbenchFactRothLine(copy.conversionLineMarketplaceLimit, null))

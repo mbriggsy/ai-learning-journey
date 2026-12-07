@@ -11,7 +11,7 @@ import { copy, slots } from '../../../copy'
 import { formatActionableDollar, formatCeilingDollar } from '../../../money'
 import { tableRunFor } from '../../../workbench/tableRun'
 import type { RunRows } from '../../retirement/cashFlowsView'
-import { calibrationView, type CalibrationChart, type CalibrationInput, type CalibrationView } from '../calibrationView'
+import { calibrationView, yieldSourceOf, type CalibrationChart, type CalibrationInput, type CalibrationView } from '../calibrationView'
 
 /**
  * Tax → Tax Strategies → Calibration's composer (gap 6's U8; `docs/plans/features/fill-to-a-line-build-spec.md` U8's test
@@ -312,6 +312,30 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     const line = v.lines[0]!
     expect(v.pointWords(2026, line.end, 232_859.4)).toContain('$232,859')
     expect(v.pointWords(2026, copy.calibrationWith, 233_658.2)).toContain('$233,659')
+    const years = viewOf(seed('health'), 'brackets', { timeAxis: 'years' })
+    expect(years.pointWords(2026, copy.calibrationWith, 233_658.2)).toContain('$233,659')
+    expect(years.pointWords(2026, line.end, 232_859.4)).toContain('$232,859')
+  })
+
+  it('yieldSourceOf: no typed form reads the estimate, every brokerage typed reads the forms, both reads mixed', () => {
+    const form = { taxYear: 2025, ordinaryDividends: 6_000, qualifiedDividends: 5_000, capitalGainDistributions: 1_000, interest: 2_000, treasuryInterest: 0, taxFreeInterest: 0, decemberBalance: 400_000 }
+    const h = seed('healthline')
+    const typed = { ...h, enteredAccounts: h.enteredAccounts.map((a) => (a.kind === 'brokerage' ? { ...a, yieldForm: form } : a)) }
+    const second = h.enteredAccounts.find((a) => a.kind === 'brokerage')!
+    const mixed = { ...typed, enteredAccounts: [...typed.enteredAccounts, { ...second, id: undefined, yieldForm: undefined, valueToday: 50_000 }] }
+    expect([yieldSourceOf(h), yieldSourceOf(typed), yieldSourceOf(mixed)]).toEqual(['estimate', 'forms', 'mixed'])
+  })
+
+  it('a year filled to its own line a dollar or two under it (the search’s whole-dollar grain) reads "at", with the at-the-limit words', () => {
+    const d = seed('health')
+    const fifteen = withPlan(d, { line: 'marketplace-limit', startYearOffset: 0, years: 15 })
+    const v = viewOf(fifteen, 'marketplace')
+    const plan = rowsOf(fifteen)
+    for (const y of v.scrubber.years) {
+      const r = plan.rows.find((x) => x.t === y.t)!
+      if (!(r.lineFill !== undefined && r.conversion >= 1 && r.conversion < r.start.pretax - r.rmd - 0.01)) continue
+      expect(at(viewOf(fifteen, 'marketplace', { year: y.year }), 'marketplace-limit')?.state, `${y.year}`).toBe('at')
+    }
   })
 
   it('health filling to the 22% top for ten years: a year stopped by the pre-tax money left never says "up to" the top', () => {

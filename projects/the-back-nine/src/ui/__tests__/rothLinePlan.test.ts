@@ -72,7 +72,7 @@ describe('the line plan’s echo on real seed rows: never a year it converts $0 
       if (ly.fills.includes(year)) expect(r.conversion).toBeGreaterThanOrEqual(1)
     }
     expect(lineEchoWords(draft.rothConversion as RothConversionLinePlan, committed)).toBe(
-      'Converting as much as can fit under the top of the 12% tax bracket each year from 2026 to 2034. From 2035 to 2040 it converts nothing.',
+      'Converting as much as can fit under the top of the 12% tax bracket each year from 2026 to 2034. From 2035 to 2040 it converts nothing in the steady market.',
     )
   })
 
@@ -84,7 +84,7 @@ describe('the line plan’s echo on real seed rows: never a year it converts $0 
       slots.rothPlanEchoLine(copy.conversionLineBracket10, [], [2026, 2027]),
     )
     expect(slots.rothPlanEchoLine(copy.conversionLineBracket10, [], [2026, 2027])).toBe(
-      'Set to convert as much as can fit under the top of the 10% tax bracket, but it converts nothing in any year of this plan.',
+      'Set to convert as much as can fit under the top of the 10% tax bracket, but in the steady market it converts nothing in any year of this plan.',
     )
   })
 })

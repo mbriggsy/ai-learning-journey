@@ -268,6 +268,11 @@ describe('CVD self-test — the clone’s side-by-side pairs (RC_PAIRS)', () => 
     expect(readThemeToken('--color-stone-500').toLowerCase()).toBe(RC_HUES.stoneGap)
   })
 
+  it('Calibration’s two chrome inks are measured in the hex they draw: RC_HUES.sandInk IS theme.css’s --color-sand-ink, stoneLine its --color-stone-600', () => {
+    expect(readThemeToken('--color-sand-ink').toLowerCase()).toBe(RC_HUES.sandInk)
+    expect(readThemeToken('--color-stone-600').toLowerCase()).toBe(RC_HUES.stoneLine)
+  })
+
   it('the 22% bracket line is drawn in sand-ink: it clears the floor against the 24% orange where sand itself does not', () => {
     expect(weakest(RC_HUES.sandInk, RC_HUES.orange).d).toBeGreaterThanOrEqual(CVD_MIN_OKLAB)
     expect(weakest(RC_HUES.sand, RC_HUES.orange).d).toBeLessThan(CVD_MIN_OKLAB)

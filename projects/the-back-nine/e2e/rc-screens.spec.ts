@@ -1691,12 +1691,12 @@ async function bottomOf(page: Page, sel: string): Promise<number> {
 test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?seed=retired: four folder tabs; the first frame holds the bold sentence, the goal picker and Find; Find held with no goal says why; one R13 caveat', async ({ page }) => {
+  test('?seed=retired: five folder tabs; the first frame holds the bold sentence, the goal picker and Find; Find held with no goal says why; one R13 caveat', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 60_000)
     await enterShell(page)
     await toTax(page)
     await expect(page.locator('main.result')).toHaveCount(1)
-    await expect(page.getByRole('tab')).toHaveText([copy.taxStratTabStrategies, copy.taxStratTabSummary, copy.taxStratTabComparison, copy.taxStratTabDetails])
+    await expect(page.getByRole('tab')).toHaveText([copy.taxStratTabStrategies, copy.taxStratTabSummary, copy.taxStratTabCalibration, copy.taxStratTabComparison, copy.taxStratTabDetails])
     await expect(page.getByRole('radio')).toHaveCount(2)
     const find = page.getByRole('button', { name: copy.taxStratFind, exact: true })
     for (const sel of ['[data-ask-sentence]', '[data-goal="leave-more"]', '[data-find]', '[data-find-cost]']) {
@@ -1890,6 +1890,114 @@ test.describe(`RC8 · Tax Strategies on the phone (${PHONE.width}×${PHONE.heigh
       await page.locator('main.result [data-caveat]').scrollIntoViewIfNeeded()
       await assertOneVisibleCaveat(page, null, false) // no Winner card: the ask or the working route
       await noSidewaysScroll(page, `${seed} PHONE Tax Strategies`)
+    })
+  }
+})
+
+// Gap 6's U8: Tax → Tax Strategies → Calibration (`docs/plans/features/fill-to-a-line-build-spec.md`, U8's Verification).
+// Each year's income against the lines it is weighed against, with and without the plan's conversions: every line named
+// at its right end and right of the plot (R13), every word legible, inside its card and apart, the readout beside the
+// chart (under it on the phone), one caveat, no sideways scroll; at his window the first frame holds the title, the
+// folder tabs, the switcher, the chart, the scrubber and the readout (step 5). The working route (`dip`) shows Strategies
+// and Calibration.
+
+/** Calibration's chart and its card. */
+const CAL = ['[data-calibration-seat] [data-chart="tax-calibration"]', '[data-calibration-seat]'] as const
+
+/** Tax Strategies → Calibration on a seed, its chart drawn. */
+async function toCalibration(page: Page, seed: string): Promise<void> {
+  await gotoSeedFinal(page, seed)
+  await toTax(page)
+  await page.getByRole('tab', { name: copy.taxStratTabCalibration }).click()
+  await expect(page.locator('[data-calibration="chart"]'), 'Calibration draws its chart').toBeVisible({ timeout: 60_000 })
+  await expect(page.locator(`${CAL[0]} .highcharts-series-group`)).toBeAttached()
+  await settleLayout(page)
+}
+
+/** Every line's name printed at its right end, right of the plot; the words legible, inside the card and apart. */
+async function auditCalibration(page: Page, who: string): Promise<void> {
+  const ends = await page.locator(`${CAL[0]} .highcharts-data-label text`).allTextContents()
+  const lines = await page.locator(`${CAL[0]} .b9-cal-line .highcharts-graph`).count()
+  expect(lines, `${who}: lines drawn`).toBeGreaterThan(0)
+  expect(ends.length, `${who}: one end name per line`).toBe(lines)
+  const floor = await hcFloorPx(page)
+  assertHcText(await hcAudit(page, ...CAL), floor, { texts: ends.map((e) => e.trim()), counts: { 'data-label': lines, 'legend-item': 1, 'axis-label': 4 } }, who)
+  const m = await hcMarks(page, CAL[0], CAL[1])
+  expect(hcMarkFailures(m), `${who}: the chart’s marks`).toEqual([])
+  const right = await page.evaluate((sel) => {
+    const plot = document.querySelector(`${sel} .highcharts-plot-background`)!.getBoundingClientRect().right
+    return [...document.querySelectorAll(`${sel} .highcharts-data-label`)].map((l) => l.getBoundingClientRect().left - plot)
+  }, CAL[0])
+  for (const r of right) expect(r, `${who}: an end name sits right of the plot`).toBeGreaterThanOrEqual(0)
+  // The readout: the year's income and where it sits against each line around it.
+  await expect(page.locator('[data-calibration-income]')).toHaveText(/~\$[\d,]+/)
+  expect(await page.locator('[data-calibration-line]').count(), `${who}: the readout names a line`).toBeGreaterThan(0)
+}
+
+test.describe(`gap 6 · U8 · Calibration at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
+
+  test('?seed=health: five tabs; the first frame holds the title, the tabs, the switcher, the chart, the scrubber and the readout; each chart audited; one caveat', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await toCalibration(page, 'health')
+    await expect(page.getByRole('tab')).toHaveText([copy.taxStratTabStrategies, copy.taxStratTabSummary, copy.taxStratTabCalibration, copy.taxStratTabComparison, copy.taxStratTabDetails])
+    await page.evaluate(() => window.scrollTo(0, 0))
+    for (const sel of ['main.result h1', '[role="tablist"]', '[data-calibration-title]', CAL[1], '[data-maps-scrubber]', '[data-calibration-readout]']) {
+      expect(await bottomOf(page, sel), `${sel} inside the first frame`).toBeLessThanOrEqual(REAL.height)
+    }
+    // The areas: the plan with its conversions and without them, in the legend.
+    await expect(page.locator(`${CAL[0]} .highcharts-legend-item`)).toHaveText([copy.calibrationWith, copy.calibrationWithout])
+    await auditCalibration(page, 'health REAL brackets')
+    // The Medicare chart: the readout names the bill the year's income sets.
+    await page.locator('[data-calibration] h2').getByRole('button').click()
+    await page.getByRole('menuitemradio', { name: copy.calibrationChartMedicare }).click()
+    await expect(page.locator('[data-calibration-chart="medicare"]')).toBeVisible()
+    await settleLayout(page)
+    await expect(page.locator('[data-calibration-income]')).toHaveText(/It sets the \d{4} bill\./)
+    await auditCalibration(page, 'health REAL medicare')
+    // A later year by the keyboard: the readout follows it.
+    const before = await page.locator('[data-calibration-income]').textContent()
+    await page.locator('[data-maps-thumb] input').focus()
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+    await expect(page.locator('[data-maps-thumb] input'), 'the scrubber three years on').toHaveAttribute('aria-valuetext', /^2031: /)
+    await expect(page.locator('[data-calibration-income]')).toHaveText(/^Income for Medicare in 2031: .* It sets the 2033 bill\.$/)
+    expect(await page.locator('[data-calibration-income]').textContent()).not.toBe(before)
+    await page.locator('main.result [data-caveat]').scrollIntoViewIfNeeded()
+    await assertOneVisibleCaveat(page, null, false)
+    await noSidewaysScroll(page, 'health REAL Calibration')
+  })
+
+  test('?seed=healthline: the marketplace chart reads a filled year at its limit, the plan’s own line drawn', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await toCalibration(page, 'healthline')
+    await page.locator('[data-calibration] h2').getByRole('button').click()
+    await page.getByRole('menuitemradio', { name: copy.calibrationChartMarketplace }).click()
+    await expect(page.locator('[data-calibration-chart="marketplace"]')).toBeVisible()
+    await settleLayout(page)
+    await expect(page.locator('[data-calibration-line="marketplace-limit"]')).toHaveAttribute('data-calibration-state', 'at')
+    await expect(page.locator('[data-calibration-conversion]')).toContainText(copy.conversionLineMarketplaceLimit)
+    await auditCalibration(page, 'healthline REAL marketplace')
+    await noSidewaysScroll(page, 'healthline REAL Calibration')
+  })
+})
+
+test.describe(`gap 6 · U8 · Calibration on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
+  test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
+  for (const seed of ['health', 'dip'] as const) {
+    test(`?seed=${seed}: the chart, the scrubber, the readout, then one caveat, in order; each line named; no sideways scroll`, async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 120_000)
+      await toCalibration(page, seed)
+      if (seed === 'dip') await expect(page.getByRole('tab'), 'the working route: Strategies and Calibration').toHaveText([copy.taxStratTabStrategies, copy.taxStratTabCalibration])
+      const order = await page.evaluate(() => {
+        const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top + window.scrollY
+        return [top('main.result h1'), top('[role="tablist"]'), top('[data-calibration-seat]'), top('[data-maps-scrubber]'), top('[data-calibration-readout]'), top('main.result [data-caveat]')]
+      })
+      for (let i = 1; i < order.length; i++) expect(order[i]!, `in order at ${i}`).toBeGreaterThan(order[i - 1]!)
+      await page.locator(CAL[1]).scrollIntoViewIfNeeded()
+      await auditCalibration(page, `${seed} PHONE`)
+      await page.locator('main.result [data-caveat]').scrollIntoViewIfNeeded()
+      await assertOneVisibleCaveat(page, null, false)
+      await noSidewaysScroll(page, `${seed} PHONE Calibration`)
     })
   }
 })

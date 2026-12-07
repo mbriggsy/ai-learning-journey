@@ -313,16 +313,31 @@ export function mapsViewSelect(choice: MapsChoice): MapsView['viewSelect'] {
   }
 }
 
-export function mapsView(input: MapsInput): MapsView {
-  const { rows, meta } = input
-  const viewSelect = mapsViewSelect(input.choice)
+/** A year scrubber's years over `rows` (the one home: Maps and Tax Strategies → Calibration, gap 6's U8): each row's
+ *  calendar year, ages, whether it is a working year, and the words that print and speak it. A run with no working
+ *  year among `rows` names none ('plain'). */
+export function scrubberYearsOf(meta: TableMeta, rows: readonly LedgerYearRow[]): ScrubberYear[] {
   const working = rows.some(isWorking)
-  const years: ScrubberYear[] = rows.map((r) => {
+  return rows.map((r) => {
     const year = meta.startCalendarYear + r.t
     const ages = agesOf(meta, r)
     const kind = !working ? 'plain' : isWorking(r) ? 'working' : 'retired'
     return { t: r.t, year, ages, working: isWorking(r), text: slots.mapsYear(year, ages, kind), spoken: slots.mapsYearSpoken(year, peopleOf(meta, r), kind) }
   })
+}
+
+/** The index of the first year after work stops among `years`, where some year before it is a working year. */
+export function scrubberStopIndex(years: readonly ScrubberYear[]): number | null {
+  if (!years.some((y) => y.working)) return null
+  const at = years.findIndex((y) => !y.working)
+  return at > 0 ? at : null
+}
+
+export function mapsView(input: MapsInput): MapsView {
+  const { rows, meta } = input
+  const viewSelect = mapsViewSelect(input.choice)
+  const working = rows.some(isWorking)
+  const years: ScrubberYear[] = scrubberYearsOf(meta, rows)
   const asked = input.t ?? rows[0]?.t ?? 0
   // The asked year, clamped to this run's years (a run that ends sooner than the last one shown keeps its last year).
   const found = years.findIndex((y) => y.t >= asked)

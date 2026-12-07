@@ -3610,7 +3610,7 @@ In the committed frame, taxable income is $0 in every window year at $0–$5k of
     |---|---|---|---|---|
     | `date` (58 working / 60 retired; $84k) | 2035 (Y9) confirmed, qLB 0.87 | 2035, 0.86 | 2035, 0.86 | Y9 13,939 → 13,895 / 13,838 |
     | `date65` (66 working / 65; $78k) | 2026 (Y0), 0.92 | 2026, 0.92 | 2026, 0.91 | Y0 14,767 → 14,726 / 14,669 |
-    | `dateborder` (58 / 59, both working; $74k) | 2036 (Y10) window-edge-unconfirmed, 0.85, margin 0.00 (62 paths over) | 2036, 7 paths over | **no date in the window** (`copy.noDateInWindow`, `copy.ts:4250`), band absent | Y10 13,657 → 13,602 / 13,528 |
+    | `dateborder` (58 / 59, both working; $74k) | 2036 (Y10) window-edge-unconfirmed, 0.85, margin 0.00 (62 paths over) | 2036, 7 paths over | **no date in the window** (`copy.noDateInWindow`, `copy.ts:4752`), band absent | Y10 13,657 → 13,602 / 13,528 |
 
     - **Odds wording.** Wherever a date is crowned the words never change: round(0.85 × 10) = 9 (`dateOdds.ts:21-24`).
     - **The `dateborder` flip is a +1-year move across the window top (measured).**

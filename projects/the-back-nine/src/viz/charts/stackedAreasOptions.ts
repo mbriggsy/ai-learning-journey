@@ -30,7 +30,7 @@ export interface YearPoint {
   readonly value: number
 }
 
-interface Shared {
+export interface YearAreasShared {
   readonly lattice: DollarLattice
   readonly axisDollar: (dollars: number) => string
   /** A value as the tooltip and the end labels print it (`~` included). */
@@ -56,7 +56,7 @@ export interface PairSeries {
   readonly endWord?: readonly string[]
 }
 
-export interface PairAreasInput extends Shared {
+export interface PairAreasInput extends YearAreasShared {
   /** Two sides, or one (RC17's Comparisons with no what-if open: your plan alone, never a copied second line). */
   readonly series: readonly [PairSeries, PairSeries] | readonly [PairSeries]
 }
@@ -86,11 +86,11 @@ export const STACK_SHOWN: Readonly<Record<StackSource, 'always' | 'when-drawn'>>
   inherited: 'when-drawn',
 }
 
-export interface StackedAreasInput extends Shared {
+export interface StackedAreasInput extends YearAreasShared {
   readonly sources: Readonly<Record<StackSource, { readonly name: string; readonly points: readonly YearPoint[] }>>
 }
 
-function axes(shared: Shared): Pick<Options, 'xAxis' | 'yAxis'> {
+function axes(shared: YearAreasShared): Pick<Options, 'xAxis' | 'yAxis'> {
   const ticks = buildYTicks(shared.lattice, shared.axisDollar)
   const tickLabel = new Map(ticks.map((t) => [t.dollars, t.label]))
   return {
@@ -110,7 +110,8 @@ function axes(shared: Shared): Pick<Options, 'xAxis' | 'yAxis'> {
   }
 }
 
-function frame(shared: Shared): Options {
+/** The year-by-year area charts' shared frame (Comparison's, Calibration's): the axes, the spoken words, the legend. */
+export function yearAreasFrame(shared: YearAreasShared): Options {
   const spoken = chartWordsOptions(shared.words)
   return {
     chart: { type: 'area', height: shared.height, spacingTop: 20, spacingRight: 16 },
@@ -128,22 +129,67 @@ function frame(shared: Shared): Options {
 const endLines = (s: PairSeries, figure: (dollars: number) => string): readonly string[] => s.endWord ?? [figure(s.points.at(-1)?.value ?? 0)]
 
 /** The gap between an end point and its label, and between two labels nudged apart, in CSS px. */
-const END_GAP = 8
+export const END_GAP = 8
 /** A label line's advance per character at the label size (14 px semibold, tabular figures), over-reckoned so the
  *  reserved spacing always holds the widest label (a too-wide reserve costs plot width, never a clipped figure). */
 const END_CHAR_PX = 8.6
+
+/** The right spacing end labels of `chars` characters need (the widest line). */
+export const endLabelReserveFor = (chars: number): number => Math.max(16, Math.ceil(chars * END_CHAR_PX) + END_GAP + 6)
 
 /** The right spacing the end labels need: the widest line of each label that sits at the plot's last year. */
 export function endLabelReserve(series: readonly PairSeries[], figure: (dollars: number) => string): number {
   const lastYear = Math.max(...series.map((s) => s.points.at(-1)?.year ?? -Infinity))
   const chars = Math.max(0, ...series.filter((s) => s.points.at(-1)?.year === lastYear).flatMap((s) => endLines(s, figure).map((l) => l.length)))
-  return Math.max(16, Math.ceil(chars * END_CHAR_PX) + END_GAP + 6)
+  return endLabelReserveFor(chars)
+}
+
+/** The vertical gap kept between two seated end labels, in CSS px. */
+const SEAT_GAP = 2
+
+/** One end label's vertical seat: its top `y` and height `h`, in plot px. */
+export interface SeatBox {
+  y: number
+  readonly h: number
+}
+
+/**
+ * End labels stacked apart (gap 6's U8: any number of them; Comparison's pair, Calibration's lines). Labels whose boxes
+ * would overlap join one group, stacked in their order with `SEAT_GAP` between, and the group sits where its members'
+ * own seats average out, so each moves as little as it can (for two, each moves half the overlap, away from the
+ * other); a moved group that now meets its neighbour joins it. A group through the floor sits on it, and one above the
+ * top (`ceiling`, negative: into the chart's top spacing) hangs from it. Mutates each box's `y`.
+ */
+export function stackSeats(boxes: readonly SeatBox[], floor: number, ceiling: number): void {
+  const sorted = [...boxes].sort((p, q) => p.y - q.y)
+  type Group = { members: SeatBox[]; offsets: number[]; total: number; want: number; top: number }
+  const place = (g: Group) => {
+    g.top = Math.min(Math.max(g.want / g.members.length, ceiling), floor - g.total)
+  }
+  const groups: Group[] = []
+  for (const b of sorted) {
+    const g: Group = { members: [b], offsets: [0], total: b.h, want: b.y, top: b.y }
+    place(g)
+    groups.push(g)
+    while (groups.length > 1) {
+      const last = groups.at(-1)!
+      const prev = groups.at(-2)!
+      if (prev.top + prev.total + SEAT_GAP <= last.top) break
+      const shift = prev.total + SEAT_GAP
+      prev.members.push(...last.members)
+      prev.offsets.push(...last.offsets.map((o) => o + shift))
+      prev.want += last.members.reduce((s, m, i) => s + (m.y - (last.offsets[i] ?? 0) - shift), 0)
+      prev.total += SEAT_GAP + last.total
+      place(prev)
+      groups.pop()
+    }
+  }
+  for (const g of groups) g.members.forEach((m, i) => (m.y = g.top + (g.offsets[i] ?? 0)))
 }
 
 /** After every draw: each end label clear of the plot's floor (a $0 end word sits above the baseline, never under the
- *  axis among the ticks), inside the chart's right edge, and the two labels apart where their boxes would overlap
- *  (each moved half the overlap, away from the other). Highcharts re-seats the labels on each redraw, so this runs on
- *  each render. */
+ *  axis among the ticks), inside the chart's right edge, and the labels apart where their boxes would overlap
+ *  ({@link stackSeats}). Highcharts re-seats the labels on each redraw, so this runs on each render. */
 export function seatEndLabels(chart: Chart): void {
   type Label = { translateX?: number; translateY?: number; width?: number; height?: number; attr(a: { x?: number; y?: number }): unknown }
   const labels = chart.series
@@ -152,29 +198,17 @@ export function seatEndLabels(chart: Chart): void {
   const floor = chart.plotHeight - 2
   const boxes = labels.map((l) => ({ l, y: l.translateY ?? 0, h: l.height ?? 0 }))
   for (const b of boxes) {
-    if (b.y + b.h > floor) b.y = floor - b.h
     const right = chart.plotLeft + (b.l.translateX ?? 0) + (b.l.width ?? 0)
     if (right > chart.chartWidth - 2) b.l.attr({ x: (b.l.translateX ?? 0) - (right - chart.chartWidth + 2) })
   }
-  if (boxes.length === 2) {
-    const [a, b] = [...boxes].sort((p, q) => p.y - q.y) as [(typeof boxes)[number], (typeof boxes)[number]]
-    const overlap = a.y + a.h + 2 - b.y
-    if (overlap > 0) {
-      a.y -= overlap / 2
-      b.y += overlap / 2
-      // Pushed through the floor: the lower one sits on it and the upper one above it.
-      if (b.y + b.h > floor) {
-        b.y = floor - b.h
-        a.y = b.y - a.h - 2
-      }
-    }
-  }
+  // The top of the chart, in plot px: labels may rise into the spacing above the plot, never past the chart's edge.
+  stackSeats(boxes, floor, Number.isFinite(chart.plotTop) ? -chart.plotTop + 2 : -Infinity)
   for (const b of boxes) if (b.y !== (b.l.translateY ?? 0)) b.l.attr({ y: b.y })
 }
 
 export function pairAreasOptions(input: PairAreasInput): Options {
   const { series, figure } = input
-  const base = frame(input)
+  const base = yearAreasFrame(input)
   return {
     ...base,
     // The end labels sit to the RIGHT of each line's last point, in spacing held for them, so no line ever runs under a
@@ -235,7 +269,7 @@ export function stackedAreasOptions(input: StackedAreasInput): Options {
   // Highcharts stacks the FIRST series on top, so the series run top-down and the legend runs reversed (bottom-up).
   const topDown = [...STACK_ORDER].reverse().filter((src) => STACK_SHOWN[src] === 'always' || sources[src].points.some((p) => p.value > 0))
   return {
-    ...frame(input),
+    ...yearAreasFrame(input),
     legend: { enabled: true, align: 'center', verticalAlign: 'bottom', reversed: true },
     tooltip: {
       shared: true,

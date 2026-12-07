@@ -329,6 +329,32 @@
     stroke: var(--highcharts-color-0);
     stroke-width: 1.5;
   }
+  /* Calibration's lines (gap 6's U8, `calibrationOptions.ts`): a thin line in its own ink over the pair's areas, named at
+     its right end in body ink (R13). RightCapital's bracket hues, the 12% top deep indigo where theirs is teal (teal merges
+     with the plan's green area under protanopia); the 35% top dashed, its cue beside the 32% red (RC_PAIRS). */
+  .b9-cal .b9-cal-line .highcharts-graph {
+    stroke-width: 2;
+    fill: none;
+  }
+  .b9-cal .b9-cal-sky .highcharts-graph {
+    stroke: var(--highcharts-color-4);
+  }
+  .b9-cal .b9-cal-deep-indigo .highcharts-graph {
+    stroke: var(--highcharts-color-9);
+  }
+  .b9-cal .b9-cal-sand-ink .highcharts-graph {
+    stroke: var(--color-sand-ink);
+  }
+  .b9-cal .b9-cal-orange .highcharts-graph {
+    stroke: var(--highcharts-color-2);
+  }
+  .b9-cal .b9-cal-red .highcharts-graph {
+    stroke: var(--highcharts-color-5);
+  }
+  .b9-cal .b9-cal-stone .highcharts-graph {
+    stroke: var(--color-stone-600);
+    stroke-dasharray: 6 3;
+  }
   .b9-pair .highcharts-data-label text,
   .b9-stack .highcharts-data-label text {
     fill: var(--color-stone-900);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { axisDollarFormatterFor, deltaDollarBlock, formatAbsoluteDollar, formatActionableDollar, formatAxisDollar, formatDeltaDollar, formatEnteredDollar, formatPerMonth } from '../money'
+import { axisDollarFormatterFor, deltaDollarBlock, formatAbsoluteDollar, formatActionableDollar, formatAxisDollar, formatCeilingDollar, formatDeltaDollar, formatEnteredDollar, formatPerMonth } from '../money'
 import { buildYTicks, niceLattice } from '@viz/bandData'
 
 /**
@@ -213,6 +213,45 @@ describe('formatPerMonth — the $10-step humane verdict figure (pinned behavior
  * USER-BASELINE candidate carries the household's own unscreened figure with no rail at all. That
  * third source is why {@link formatEnteredDollar} exists and why the two are split by PROVENANCE.
  * ------------------------------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------------------------------
+ * formatCeilingDollar — the ceiling sibling (gap 6's KTD11, R12): income a line reads and how far it sits OVER a line
+ * round UP on the actionable ladder, so neither ever prints below the truth. Snapped to the cent first (insight 146).
+ * ------------------------------------------------------------------------------------------- */
+describe('formatCeilingDollar — rounds UP, so an overage never reads smaller than it is', () => {
+  const shown = (s: string): number => Number(s.replace(/,/g, ''))
+
+  it('AE7: a $612 overage prints 700; $43,600.01 prints 44,000 (a real cent over is over)', () => {
+    expect(formatCeilingDollar(612)).toBe('700')
+    expect(formatCeilingDollar(43_600.01)).toBe('44,000')
+    // The floor sibling on the same figures, so the direction is the point of the pair.
+    expect(formatActionableDollar(612)).toBe('600')
+    expect(formatActionableDollar(43_600.01)).toBe('43,000')
+  })
+
+  it('NEVER renders below its input, across the ladder and its seam at $10,000', () => {
+    for (const v of [0.01, 1, 40, 99.99, 100, 100.01, 612, 9_999.5, 10_000, 10_000.01, 43_600.01, 187_500, 1_000_500.5]) {
+      expect(shown(formatCeilingDollar(v)), `${v}`).toBeGreaterThanOrEqual(v)
+    }
+  })
+
+  it('a figure already on a step prints itself, and float dust above one is no remainder (the cent grain)', () => {
+    expect(formatCeilingDollar(700)).toBe('700')
+    expect(formatCeilingDollar(44_000)).toBe('44,000')
+    expect(formatCeilingDollar(600.0000000001)).toBe('600')
+    expect(formatCeilingDollar(0.1 + 0.2 + 599.7)).toBe('600')
+    expect(formatCeilingDollar(0)).toBe('0')
+    expect(formatCeilingDollar(-5)).toBe('0')
+  })
+
+  it('below one step it prints the whole dollar above, never a step the truth sits far under', () => {
+    expect(formatCeilingDollar(40)).toBe('40')
+    expect(formatCeilingDollar(39.2)).toBe('40')
+    expect(formatCeilingDollar(0.01)).toBe('1')
+    expect(formatCeilingDollar(99.99)).toBe('100')
+    expect(formatCeilingDollar(100.01)).toBe('200')
+  })
+})
+
 describe('formatActionableDollar — rounds DOWN so a re-typed figure never crosses the rail it was anchored under', () => {
   it('NEVER renders above its input — the whole reason this dialect exists', () => {
     // The paired arm is the point: the same inputs through the delta dialect round UP and over.

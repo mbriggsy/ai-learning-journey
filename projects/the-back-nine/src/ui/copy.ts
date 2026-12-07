@@ -3330,8 +3330,37 @@ export const copy = {
   taxStratTabSummary: 'Summary',
   taxStratTabComparison: 'Comparison',
   taxStratTabDetails: 'Details',
+  // --- Tax → Tax Strategies → Calibration (gap 6's U8, `calibrationView.ts`): each year's income against the lines it is
+  // weighed against, with the plan's conversions and without them. The plan as it stands, before any solve, on both
+  // routes. Every figure leans the cautious way: income and an overage round up, a gap under a line rounds down, and a gap
+  // is a gap in that income, never an amount to add or convert (R12). The pilot's words, shipped flagged for Briggsy's
+  // read. ---
+  taxStratTabCalibration: 'Calibration',
+  calibrationChartBrackets: 'Tax brackets',
+  calibrationChartMedicare: 'Medicare surcharge lines',
+  calibrationChartMarketplace: 'Marketplace income limit',
+  calibrationTitleBrackets: 'Taxable income against the tax bracket tops',
+  calibrationTitleMedicare: 'Income for Medicare against the surcharge lines',
+  calibrationTitleMarketplace: 'Income for the marketplace against its discount limit',
+  /** The plan's own area: with its conversions where it holds a Roth plan, else the plan alone. */
+  calibrationWith: 'Your plan, with its conversions',
+  calibrationWithout: 'Your plan without its conversions',
+  calibrationPlanAlone: 'Your plan',
+  calibrationLimitEnd: 'Limit',
+  calibrationWaiting: 'Working out your plan year by year…',
+  calibrationError: 'Your plan’s years couldn’t be worked out just now.',
+  calibrationWithoutFailed: 'The run without your conversions couldn’t be worked out just now, so only your plan is drawn.',
+  calibrationTrayRoth: 'Your action items hold a Roth change that isn’t applied. This page draws your plan as it stands.',
+  // The bracket chart's income is the ledger's `bracketIncome` (gap 6's U6): ordinary taxable income, long-term gains
+  // stacked above it and taxed at their own rates, so it can sit below the return's whole taxable income.
+  calibrationBracketsNote:
+    'Taxable income here is what the ordinary tax brackets apply to, after deductions. Long-term gains and qualified dividends are taxed on top of it at their own rates.',
+  calibrationMarketplaceNote:
+    'A year at the limit keeps its discount. One dollar over it loses the whole year’s discount.',
+  calibrationLinesLabel: 'Where this year’s income sits',
   // The working route's stopgap (plan RC8): the solve runs on the all-retired route only (`solveDispatch.ts`), so a plan
-  // with working years ahead gets this line and no goal picker, Find button or other tab. Snapshot's card reads it too.
+  // with working years ahead gets this line and no goal picker or Find button, and of the other tabs only Calibration
+  // (gap 6's U8: it reads the plan, not a solve). Snapshot's card reads it too.
   taxStratWorkingRoute:
     'B9 works out a withdrawal and Roth strategy once everyone in the plan has stopped working; that build comes next.',
   taxStratTopTitle: 'Top strategies',
@@ -7267,6 +7296,37 @@ export const slots = {
     `Our projections can overstate what converting gains, and that could explain the gap to the runner-up below, which uses the “${order}” order and converts nothing, so whether to convert at all could go either way. Keeping “${winnerOrder}” but dropping its conversion is a different plan.`,
   /** A one-future chart or table, named for its market (plan 4.0: a one-path picture is never read as the odds). */
   taxStratInMarket: (title: string, steady: boolean): string => `${title}, in the ${steady ? 'steady' : 'rough'} market`,
+  // --- Calibration (gap 6's U8, `calibrationView.ts`). Figures arrive formatted: an overage in the ceiling dialect, a gap
+  // under a line and a year's conversion floored (KTD11), a line's value and the year's income (rounded up) to the
+  // dollar, so the two endpoints a gap sits between never disagree with it. Shipped flagged for Briggsy's read. ---
+  /** A bracket top's label at its line's right end (R13): its rate, "22% top". */
+  calibrationBracketEnd: (percent: number): string => `${percent}% top`,
+  /** A Medicare surcharge line's label at its right end (R13), under the chart's title that names the lines. */
+  calibrationMedicareEnd: (n: number): string => `Line ${n}`,
+  /** The one sentence that names this year's amount (KTD11): a line year floored, named by its line. */
+  calibrationConvertsToLine: (year: number, fig: string, line: string): string => `In ${year} your plan converts about $${fig}, up to ${line}.`,
+  calibrationConverts: (year: number, fig: string): string => `In ${year} your plan converts about $${fig}.`,
+  calibrationConvertsNothing: (year: number): string => `In ${year} your plan converts nothing.`,
+  calibrationIncomeBrackets: (year: number, fig: string): string => `Taxable income in ${year}: ~$${fig}.`,
+  /** A Medicare income year names the bill it sets (R12: a Medicare room names the year its bill lands). */
+  calibrationIncomeMedicare: (year: number, fig: string, billYear: number): string => `Income for Medicare in ${year}: ~$${fig}. It sets the ${billYear} bill.`,
+  calibrationIncomeMarketplace: (year: number, fig: string): string => `Income for the marketplace in ${year}: ~$${fig}.`,
+  /** A gap under a line, in that line's income (R12): never an amount to add or convert. Both endpoints ride with it. */
+  calibrationUnder: (fig: string, line: string, value: string): string => `About $${fig} under ${line} ($${value}).`,
+  calibrationAt: (line: string, value: string): string => `At ${line} ($${value}).`,
+  calibrationOver: (fig: string, line: string, value: string): string => `About $${fig} over ${line} ($${value}).`,
+  /** Over a Medicare line: the bill it lands on. */
+  calibrationOverMedicare: (fig: string, line: string, value: string, billYear: number): string =>
+    `About $${fig} over ${line} ($${value}), so a surcharge on the ${billYear} bill.`,
+  /** Under a Medicare line, the gap counts from a year's price rise below it (KTD10 under U5's ruling: the line already
+   *  published when the year's money moves, the words of the Medicare note under the chart), named with the line itself.
+   *  Never "where a fill stops": an amount plan fills nothing. */
+  calibrationUnderMedicare: (fig: string, line: string, aim: string, value: string): string =>
+    `About $${fig} under a year’s rise below ${line} ($${aim}; the line is $${value}).`,
+  calibrationAtMedicare: (line: string, aim: string, value: string): string => `At a year’s rise below ${line} ($${aim}; the line is $${value}).`,
+  /** Past that point, under the line itself: no gap left, and no surcharge unless prices fall. */
+  calibrationPastAimMedicare: (line: string, aim: string, value: string): string =>
+    `Past a year’s rise below ${line} ($${aim}), under the line itself ($${value}).`,
   taxStratCompareAssets: (fig: string, dir: 'more' | 'less' | 'same', year: number, steady: boolean): string =>
     dir === 'same'
       ? `At the end of ${year}, both strategies hold about the same in savings, in the ${steady ? 'steady' : 'rough'} market.`

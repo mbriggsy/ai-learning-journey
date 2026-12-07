@@ -118,6 +118,8 @@ import { DEFAULT_HEIR_BRACKET, strategiesView } from '../screens/tax/strategiesV
 import { summaryView } from '../screens/tax/summaryView'
 import { SummaryPanel } from '../screens/tax/Summary'
 import { ComparisonPanel } from '../screens/tax/Comparison'
+import { CalibrationPanel } from '../screens/tax/Calibration'
+import { calibrationView, type CalibrationChart } from '../screens/tax/calibrationView'
 import { DetailsPanel } from '../screens/tax/Details'
 import { comparisonView, detailsView, taxBundles, taxRunsGate, type ComparisonChart, type DetailsPick, type DetailsTable, type TaxFuture } from '../screens/tax/taxRunsView'
 import { SocialSecurity, type ClaimsTab, type SocialSecurityPage } from '../screens/retirement/SocialSecurity'
@@ -298,6 +300,10 @@ const CASH_FLOWS_CAVEAT = [staticDisclosures.honestLimitsScope, staticDisclosure
 
 /** No levers: a slot shown nothing asks nothing (one array, so the slot's key never moves on a re-render). */
 const NO_LEVERS: readonly WhatIfLeverV6[] = []
+
+/** Calibration's without-conversions run (gap 6's KTD9): the plan with its Roth plan taken out (one array, so the slot's
+ *  key never moves on a re-render). */
+const NO_ROTH: readonly WhatIfLeverV6[] = [{ kind: 'roth', conversion: { kind: 'none' } }]
 
 /** The ask a leave raises over work it would drop. Over an open sheet it rides its own layer above the sheet's backdrop
  *  (the sheet is modal, and an ask beneath it could be neither seen nor pressed): a scrim takes every press meant for
@@ -999,6 +1005,9 @@ export default function Shell({
   const [taxChart, setTaxChart] = useState<ComparisonChart>('assets')
   const [detailsTable, setDetailsTable] = useState<DetailsTable>('withdrawals')
   const [detailsPick, setDetailsPick] = useState<DetailsPick>('recommended')
+  // Calibration (gap 6's U8): the shown chart and the chosen calendar year, held here so a page move keeps them.
+  const [calChart, setCalChart] = useState<CalibrationChart>('brackets')
+  const [calYear, setCalYear] = useState<number | null>(null)
   const onTaxScreen = screen === 'tax-strategies'
   // The picks shown: the page's own until Find writes them, else the plan's.
   const goalShown = pickedGoal ?? draft.chosenGoal
@@ -1048,6 +1057,43 @@ export default function Shell({
   const taxWinnerRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner', balancesYear: balancesAsOf })
   const taxBaselineRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null && bundles.baseline !== 'plan' ? bundles.baseline : NO_LEVERS, tag: 'tax-baseline', balancesYear: balancesAsOf })
   const taxCaveat = <Caveat lines={CASH_FLOWS_CAVEAT} />
+  // Calibration's second run (KTD9): the plan without its conversions, asked only while the tab shows and the committed
+  // answer's plan holds a Roth plan; the plan's own rows are the table's (`planRows`, the steady future).
+  const calRoth = committedAnswer?.draft.rothConversion
+  const calOpen = onTaxScreen && taxTab === 'calibration' && committedAnswer !== null
+  const calWithoutRun = useSlotRun({ snapshot, shown: calOpen && calRoth !== undefined ? NO_ROTH : NO_LEVERS, tag: 'tax-calibration', balancesYear: balancesAsOf })
+  // The tray holds a Roth change the plan doesn't: said on the page, never drawn (the plan's Scope Boundaries).
+  const trayRoth = [...whatIf.own, ...whatIf.pending].some((l) => l.kind === 'roth')
+  const calibration = calOpen ? (
+    <CalibrationPanel
+      view={calibrationView({
+        chart: calChart,
+        year: calYear,
+        plan: planRows(run, results.steady, snapshot.refiguring),
+        without:
+          calRoth !== undefined
+            ? slotRows(calWithoutRun.view, 'steady', committedAnswer.draft.startCalendarYear, snapshot.refiguring)
+            : null,
+        rothPlan: calRoth,
+        enhancedSubsidies: committedAnswer.draft.enhancedSubsidies === true,
+        timeAxis: display.timeAxis,
+        trayRoth,
+      })}
+      chart={calChart}
+      onChart={setCalChart}
+      onYear={setCalYear}
+      estimate={yieldEstimateFlags(committedAnswer.draft, readOnly)}
+      onOpenDoor={openLiveDoor}
+      caveat={taxCaveat}
+    />
+  ) : onTaxScreen && taxTab === 'calibration' ? (
+    <div className="flex flex-col gap-6" data-calibration="waiting">
+      <p className="py-12 text-center text-body text-stone-900" data-calibration-words="">
+        {copy.calibrationWaiting}
+      </p>
+      {taxCaveat}
+    </div>
+  ) : null
   const taxStateClause = committedAnswer !== null ? composeVerdictStateNote(pricedStateForRun(committedAnswer.draft), false) : null
   const taxPanels = ((): { readonly summary: ReactNode; readonly comparison: ReactNode; readonly details: ReactNode } => {
     if (!onTaxScreen || strat === null || strat.kind === 'working-route') return { summary: null, comparison: null, details: null }
@@ -1609,6 +1655,7 @@ export default function Shell({
               onTab={setTaxTab}
               caveat={CASH_FLOWS_CAVEAT}
               summary={taxPanels.summary}
+              calibration={calibration}
               comparison={taxPanels.comparison}
               details={taxPanels.details}
               onPickGoal={setPickedGoal}

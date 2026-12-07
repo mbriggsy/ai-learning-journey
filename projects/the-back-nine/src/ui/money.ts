@@ -148,6 +148,26 @@ export function formatActionableDollar(dollars: number): string {
 }
 
 /**
+ * THE CEILING dialect — the ceiling sibling of {@link formatActionableDollar} (gap 6's KTD11, R12): a figure that says
+ * how far income sits OVER a line, or the income a line reads, rounds UP on the same ladder ($100 steps under $10,000,
+ * $1,000 from there), so it never prints below the truth: income a reader sees is never lower than the engine's, so the
+ * gap under a line is never overstated by the rounding, and an overage never reads smaller than it is. "$612 over" prints
+ * 700 (AE7); $43,600.01 prints 44,000.
+ *
+ * SNAPPED TO THE CENT FIRST (insight 146, money has a grain): float dust above a whole figure is no real remainder, so
+ * $600.0000000001 prints 600, not 700; a real cent over is a real overage. The half-cent tie rounds up (`Math.round`),
+ * the cautious side here. Below one step it prints the whole dollar above the truth ($40 over prints 40, never 100):
+ * the floor's sub-step guard, mirrored. Integer cents throughout, so no step is ever crossed by float error.
+ * Bare of the "$" glyph, which the copy slot supplies.
+ */
+export function formatCeilingDollar(dollars: number): string {
+  const cents = Math.round(Math.max(0, dollars) * 100)
+  const stepCents = cents < 1_000_000 ? 10_000 : 100_000
+  if (cents < stepCents) return grouped.format(Math.ceil(cents / 100))
+  return grouped.format((Math.ceil(cents / stepCents) * stepCents) / 100)
+}
+
+/**
  * THE ENTERED dialect — a dollar the household TYPED, quoted back EXACTLY.
  *
  * The provenance sibling of {@link formatActionableDollar}, and the reason that one is not applied

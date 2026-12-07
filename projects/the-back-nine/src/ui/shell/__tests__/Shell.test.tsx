@@ -547,7 +547,7 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     expect(main.querySelectorAll('[data-taxalloc-account]')).toHaveLength(1)
   })
 
-  it('Tax → Tax Strategies (RC8): its own page with the in-frame caveat and no interim banner; four folder tabs on the retired route, the empty state with Find', () => {
+  it('Tax → Tax Strategies (RC8): its own page with the in-frame caveat and no interim banner; five folder tabs on the retired route (gap 6’s U8 added Calibration after Summary), the empty state with Find', () => {
     const { lanes } = heldLanes()
     renderRoom(snapshotWith(finalAnswer()), lanes)
     showPage('strategies')
@@ -556,7 +556,7 @@ describe('Shell — RC4: the home’s new pages and the gear', () => {
     expect(main).toHaveAttribute('data-inframe-disclaimer')
     expect(document.querySelectorAll('main')).toHaveLength(1)
     expect(main.querySelectorAll('[data-caveat]')).toHaveLength(1)
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([copy.taxStratTabStrategies, copy.taxStratTabSummary, copy.taxStratTabComparison, copy.taxStratTabDetails])
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([copy.taxStratTabStrategies, copy.taxStratTabSummary, copy.taxStratTabCalibration, copy.taxStratTabComparison, copy.taxStratTabDetails])
     expect(screen.getByRole('button', { name: copy.taxStratFind })).toBeInTheDocument()
     expect(document.querySelector('main.result .result-page')).toBeNull()
   })

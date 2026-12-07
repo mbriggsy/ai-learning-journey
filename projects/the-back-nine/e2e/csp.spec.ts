@@ -528,6 +528,17 @@ test.describe('CSP — real browser enforcement', () => {
     await expect(page.locator('[data-heir-bracket]'), 'the heirs’ bracket beside the leave-more pick').toBeVisible()
     await page.getByRole('tab', { name: copy.taxStratTabSummary }).click()
     await expect(page.locator('[data-summary="waiting"]'), 'Summary’s words before a solve').toBeVisible()
+    // Calibration (gap 6's U8): the plan's year-by-year lines before any solve, its chart menu opened and closed.
+    await page.getByRole('tab', { name: copy.taxStratTabCalibration }).click()
+    await expect(page.locator('[data-calibration="chart"] [data-chart="tax-calibration"] .highcharts-series-group'), 'Calibration’s chart never drew').toBeAttached({ timeout: 60_000 })
+    // The chart menu shows where the run has a second chart (a Medicare or marketplace year); one chart is a plain title.
+    const calMenu = page.locator('[data-calibration] h2').getByRole('button')
+    if ((await calMenu.count()) > 0) {
+      await calMenu.click()
+      await expect(page.getByRole('menu'), 'Calibration’s chart menu never opened').toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('menu')).toHaveCount(0)
+    }
     await page.getByRole('tab', { name: copy.taxStratTabStrategies }).click()
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'Tax Strategies injected a <style> element').toBe(0)
 

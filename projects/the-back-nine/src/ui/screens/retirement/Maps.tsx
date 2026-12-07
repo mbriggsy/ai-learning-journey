@@ -78,7 +78,7 @@ function Readout({ heading, keyLine, tier }: { readonly heading: string; readonl
   )
 }
 
-function YearScrubber({ scrubber, heading, keyLine, onYear }: { readonly scrubber: MapsScrubber; readonly heading: string; readonly keyLine: string | null; readonly onYear: (t: number) => void }) {
+export function YearScrubber({ scrubber, heading, keyLine, onYear }: { readonly scrubber: MapsScrubber; readonly heading: string; readonly keyLine: string | null; readonly onYear: (t: number) => void }) {
   const { years, index } = scrubber
   const first = years[0]
   const last = years.at(-1)

@@ -183,6 +183,22 @@ describe('stackedAreasOptions', () => {
     const clear = chart([40, 120])
     seatEndLabels(clear.chart as never)
     expect(clear.ls.map((l) => l.translateY)).toEqual([40, 120])
+    // Gap 6's U8, any number of labels (Calibration's lines): three within one box of each other stack in their order,
+    // 2 px apart, centred where their own seats average out; a fourth far below stays put.
+    const three = chart([100, 104, 108, 170])
+    seatEndLabels(three.chart as never)
+    const ys = three.ls.map((l) => l.translateY)
+    expect(ys[1]! - (ys[0]! + 18)).toBeCloseTo(2, 9)
+    expect(ys[2]! - (ys[1]! + 18)).toBeCloseTo(2, 9)
+    expect((ys[0]! + ys[1]! - 20 + ys[2]! - 40) / 3).toBeCloseTo((100 + 104 - 20 + 108 - 40) / 3, 9)
+    expect(ys[3]).toBe(170)
+    // A stack pushed through the floor sits on it, every label still apart.
+    const low = chart([170, 175, 180])
+    seatEndLabels(low.chart as never)
+    const lys = low.ls.map((l) => l.translateY)
+    expect(lys[2]! + 18).toBe(198)
+    expect(lys[1]! + 18 + 2).toBe(lys[2])
+    expect(lys[0]! + 18 + 2).toBe(lys[1])
   })
 
   it('the time axis (Act 6 · RC18): the points keep their calendar years; `axisOffset` puts them on the first person’s age, titled whose, and the tooltip and spoken words read that number', () => {

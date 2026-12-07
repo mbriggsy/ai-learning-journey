@@ -124,6 +124,9 @@ export const RC_HUES = {
   stoneTax: '#a8a29e',
   /** The chrome's stone-500 (`--color-stone-500`): Maps' "not explained" gap, drawn hatched. Not a series slot. */
   stoneGap: '#78716c',
+  /** The chrome's stone-600 (`--color-stone-600`): Calibration's 35% bracket top (gap 6's U8), drawn dashed. Not a series
+   *  slot; `colorblind.test.tsx` holds it equal to the token. */
+  stoneLine: '#57534e',
 } as const
 
 export type RcHue = keyof typeof RC_HUES
@@ -170,20 +173,23 @@ export interface RcPair {
 }
 
 export const RC_PAIRS: readonly RcPair[] = [
-  { a: 'blue', b: 'green', where: 'your plan against the what-if or recommendation', verdict: { kind: 'floor' } },
-  { a: 'orange', b: 'green', where: 'pre-tax against Roth in a stack; Blueprint’s inheritance or gift beside retirement', verdict: { kind: 'floor' } },
-  { a: 'orange', b: 'red', where: 'the 24% and 32% bracket lines; Blueprint’s inheritance or gift beside spending', verdict: { kind: 'floor' } },
-  { a: 'blue', b: 'red', where: 'taxable against expenses', verdict: { kind: 'floor' } },
+  { a: 'blue', b: 'green', where: 'your plan against the what-if or recommendation; Calibration: your plan with its conversions against without them', verdict: { kind: 'floor' } },
+  { a: 'orange', b: 'green', where: 'pre-tax against Roth in a stack; Blueprint’s inheritance or gift beside retirement; Calibration: the 24% top or the second Medicare line over your plan', verdict: { kind: 'floor' } },
+  { a: 'orange', b: 'red', where: 'the 24% and 32% bracket lines, and Calibration’s second and third Medicare lines; Blueprint’s inheritance or gift beside spending', verdict: { kind: 'floor' } },
+  { a: 'blue', b: 'red', where: 'taxable against expenses; Calibration: the 32% top or the third Medicare line over the run without conversions', verdict: { kind: 'floor' } },
   { a: 'indigo', b: 'orange', where: 'Social Security against withdrawals', verdict: { kind: 'floor' } },
-  { a: 'blue', b: 'orange', where: 'taxable against pre-tax in a stack; Blueprint’s Social Security beside an inheritance or gift', verdict: { kind: 'floor' } },
-  { a: 'blue', b: 'sky', where: 'taxable against HSA in a stack', verdict: { kind: 'floor' } },
-  { a: 'sky', b: 'green', where: 'HSA against Roth in a stack', verdict: { kind: 'floor' } },
-  { a: 'sandInk', b: 'orange', where: 'the 22% and 24% bracket lines, the 22% drawn in its ink', verdict: { kind: 'floor' } },
+  { a: 'blue', b: 'orange', where: 'taxable against pre-tax in a stack; Blueprint’s Social Security beside an inheritance or gift; Calibration: the 24% top or the second Medicare line over the run without conversions', verdict: { kind: 'floor' } },
+  { a: 'blue', b: 'sky', where: 'taxable against HSA in a stack; Calibration: the 10% top or the fifth Medicare line over the run without conversions', verdict: { kind: 'floor' } },
+  { a: 'sky', b: 'green', where: 'HSA against Roth in a stack; Calibration: the 10% top or the fifth Medicare line over your plan', verdict: { kind: 'floor' } },
+  { a: 'sandInk', b: 'orange', where: 'the 22% and 24% bracket lines, the 22% drawn in its ink; Calibration’s first and second Medicare lines', verdict: { kind: 'floor' } },
   {
     a: 'green',
     b: 'red',
-    where: 'assets against debts',
-    verdict: { kind: 'cue', cue: 'debts sit below the zero line or in their own bar, in parentheses, named on the axis' },
+    where: 'assets against debts; Calibration: the 32% top or the third Medicare line over your plan',
+    verdict: {
+      kind: 'cue',
+      cue: 'debts sit below the zero line or in their own bar, in parentheses, named on the axis; Calibration’s red is a thin line over a pale area, never a fill, named at its right end',
+    },
   },
   {
     a: 'lightGreen',
@@ -253,9 +259,9 @@ export const RC_PAIRS: readonly RcPair[] = [
   // Roth green (dotted), HSA sky (lined); a part with nothing that year drops out, so any two can touch. The year the money
   // ran out stands beside the last column as a red cross-hatched band with its words over it.
   { a: 'deepIndigo', b: 'lightGreen', where: 'Social Security beside other income', verdict: { kind: 'floor' } },
-  { a: 'deepIndigo', b: 'blue', where: 'Social Security beside taxable withdrawals', verdict: { kind: 'floor' } },
+  { a: 'deepIndigo', b: 'blue', where: 'Social Security beside taxable withdrawals; Calibration: the 12% top, the fourth Medicare line or the marketplace limit over the run without conversions', verdict: { kind: 'floor' } },
   { a: 'deepIndigo', b: 'orange', where: 'Social Security beside pre-tax withdrawals; Maps: Other inflows beside what is taken from savings', verdict: { kind: 'floor' } },
-  { a: 'deepIndigo', b: 'green', where: 'Social Security beside Roth withdrawals; Maps: Other inflows beside an income and the total', verdict: { kind: 'floor' } },
+  { a: 'deepIndigo', b: 'green', where: 'Social Security beside Roth withdrawals; Maps: Other inflows beside an income and the total; Calibration: the 12% top, the fourth Medicare line or the marketplace limit over your plan', verdict: { kind: 'floor' } },
   { a: 'deepIndigo', b: 'sky', where: 'Social Security beside HSA spending', verdict: { kind: 'floor' } },
   { a: 'lightGreen', b: 'blue', where: 'other income beside taxable withdrawals', verdict: { kind: 'floor' } },
   { a: 'lightGreen', b: 'green', where: 'other income beside Roth withdrawals', verdict: { kind: 'floor' } },
@@ -272,7 +278,7 @@ export const RC_PAIRS: readonly RcPair[] = [
     verdict: { kind: 'cue', cue: 'HSA spending lined in its column, slice and key square; each part named in the legend and the donuts’ key' },
   },
   { a: 'orange', b: 'sky', where: 'pre-tax withdrawals beside HSA spending', verdict: { kind: 'floor' } },
-  { a: 'red', b: 'deepIndigo', where: 'the money-ran-out band beside Social Security', verdict: { kind: 'floor' } },
+  { a: 'red', b: 'deepIndigo', where: 'the money-ran-out band beside Social Security; Calibration’s third and fourth Medicare lines', verdict: { kind: 'floor' } },
   { a: 'red', b: 'lightGreen', where: 'the money-ran-out band beside other income', verdict: { kind: 'floor' } },
   { a: 'red', b: 'sky', where: 'the money-ran-out band beside HSA spending', verdict: { kind: 'floor' } },
   {
@@ -312,7 +318,24 @@ export const RC_PAIRS: readonly RcPair[] = [
   { a: 'umber', b: 'deepIndigo', where: 'Retirement Details: inherited withdrawals beside Social Security', verdict: { kind: 'floor' } },
   { a: 'umber', b: 'lightGreen', where: 'Retirement Details: inherited withdrawals beside other income', verdict: { kind: 'floor' } },
   { a: 'umber', b: 'red', where: 'Retirement Details: inherited withdrawals beside the money-ran-out band', verdict: { kind: 'floor' } },
-  { a: 'green', b: 'teal', where: 'series slots 1 and 11', verdict: { kind: 'apart' } },
+  // Tax Strategies → Calibration (gap 6's U8): each line a thin stroke over the two areas (your plan green, without its
+  // conversions a blue outline), every line named at its right end. Bracket tops 10% sky, 12% deep indigo (RightCapital's
+  // teal merges with the green area: the `apart` row below), 22% sand-ink, 24% orange, 32% red, 35% stone-600 dashed;
+  // Medicare lines 1 to 5 sand-ink, orange, red, deep indigo, sky; the marketplace limit deep indigo. A chart draws the
+  // lines that bound its income, so neighbours in each family can touch; the rows above it name their Calibration use.
+  { a: 'sandInk', b: 'green', where: 'Calibration: the 22% top or the first Medicare line over your plan', verdict: { kind: 'floor' } },
+  { a: 'sandInk', b: 'blue', where: 'Calibration: the 22% top or the first Medicare line over the run without conversions', verdict: { kind: 'floor' } },
+  { a: 'stoneLine', b: 'green', where: 'Calibration: the 35% top over your plan', verdict: { kind: 'floor' } },
+  { a: 'stoneLine', b: 'blue', where: 'Calibration: the 35% top over the run without conversions', verdict: { kind: 'floor' } },
+  { a: 'sky', b: 'deepIndigo', where: 'Calibration: the 10% and 12% tops; the fourth and fifth Medicare lines', verdict: { kind: 'floor' } },
+  { a: 'deepIndigo', b: 'sandInk', where: 'Calibration: the 12% and 22% tops', verdict: { kind: 'floor' } },
+  {
+    a: 'red',
+    b: 'stoneLine',
+    where: 'Calibration: the 32% and 35% tops',
+    verdict: { kind: 'cue', cue: 'the 35% top dashed; each line named at its right end' },
+  },
+  { a: 'green', b: 'teal', where: 'series slots 1 and 11 (Calibration’s 12% top moved off teal for it)', verdict: { kind: 'apart' } },
 ]
 
 /**

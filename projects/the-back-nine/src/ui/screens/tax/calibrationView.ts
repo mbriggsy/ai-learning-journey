@@ -1,0 +1,404 @@
+/**
+ * src/ui/screens/tax/calibrationView.ts: Tax → Tax Strategies → Calibration, the pure composer (gap 6's U8;
+ * `docs/plans/features/fill-to-a-line-build-spec.md` R11 to R13, KTD9 to KTD11; RightCapital's Calibration tab, ref §2.17,
+ * `rcsite-tax-planning-roth-conversion-modeling.png` and `help-tax-tax-strategies-calibration-tab-05.png`).
+ *
+ * THE TWO RUNS (KTD9). The with-conversions rows are the committed answer's own (`planRows`, the plan as it stands, on the
+ * date route at its crowned stop year as Cash Flows reads it); the without-conversions rows are one slot run of the bundle
+ * `{ roth: none }`, asked only while the tab shows and the plan holds a Roth plan. With no Roth plan, the plan's area
+ * alone. Every gap and overage is measured from the plan's own rows; the without run is drawn, never measured from.
+ *
+ * THE THREE CHARTS (KTD10), one at a time behind a switcher, as Details switches tables: the bracket tops over the
+ * ordinary taxable income the brackets read (`bracketIncome`, gap 6's U6); the Medicare surcharge lines over the income
+ * Medicare reads, over the income years it bills (year t is billed when the plan's row t + 2 prices a Medicare bill,
+ * Details' own read), so the chart ends two years before the run does; and the marketplace limit over the income the
+ * marketplace reads, over the years priced on the marketplace under rules with a limit. A chart with no such year is
+ * absent, not empty. Each line is a year-by-year series (it moves with the filing, prices and the people living), its
+ * value in the year's own frame through the one line helper (`magiLandscape.lineValueFor`, the engine's frame: the row's
+ * filing, the Medicare schedule compared for the year, the year's marketplace table, the people living), named at its
+ * right end (R13). A chart draws the lines that bound its income plus the next one above, and the plan's own line.
+ *
+ * THE READOUT (KTD10, KTD11, R12). The chosen year (Maps' year scrubber, `scrubberYearsOf`): the one sentence that names
+ * the year's conversion (floored, `formatActionableDollar`), the year's income (rounded up, the ceiling sibling
+ * `formatCeilingDollar`), and where it sits against each drawn line, with both endpoints: a gap under a line floored, an
+ * overage rounded up, so no figure leans rosy. A gap is a gap in that line's income, never an amount to add or convert
+ * (on `healthss` a converted dollar adds more than a dollar of it). Under U5's ruling a Medicare gap counts from where a
+ * fill stops (`magiLandscape.lineAim`, the line already published when the year's money moves), so a year filled to it
+ * shows none; an overage counts from the line itself and names the bill it lands on.
+ */
+import {
+  BRACKET_TOP_LINE_PERCENT,
+  BRACKET_TOP_LINES,
+  isBracketTopLine,
+  isMedicareLine,
+  isRothLinePlan,
+  MARKETPLACE_LIMIT_LINE,
+  MEDICARE_LINE_NUMBER,
+  MEDICARE_LINES,
+  type ConversionLine,
+  type LedgerYearRow,
+  type RothConversionPlan,
+} from '@shared/model'
+import { irmaa } from '@engine/constants/health'
+import { acaTableForCoverageYear, irmaaScheduleAsCompared } from '@engine/healthOverlay'
+import { lineAim, lineValueFor, type LineFrame } from '@engine/magiLandscape'
+import { niceLattice, type DollarLattice } from '@viz/bandData'
+import type { PairSeries, YearPoint } from '@viz/charts/stackedAreasOptions'
+import { copy, slots } from '../../copy'
+import type { TimeAxis } from '../../displaySettings'
+import { formatActionableDollar, formatCeilingDollar, formatEnteredDollar, mmAxisFormatterFor } from '../../money'
+import { conversionLineName } from '../../rothLinePlan'
+import type { TableMeta } from '../../workbench/tableRun'
+import type { RunRows } from '../retirement/cashFlowsView'
+import { scrubberStopIndex, scrubberYearsOf, type MapsScrubber } from '../retirement/mapsView'
+import { comparisonAxis, type ComparisonAxis } from './taxRunsView'
+
+export type CalibrationChart = 'brackets' | 'medicare' | 'marketplace'
+
+const CHART_LABEL: Readonly<Record<CalibrationChart, string>> = {
+  brackets: copy.calibrationChartBrackets,
+  medicare: copy.calibrationChartMedicare,
+  marketplace: copy.calibrationChartMarketplace,
+}
+
+const CHART_TITLE: Readonly<Record<CalibrationChart, string>> = {
+  brackets: copy.calibrationTitleBrackets,
+  medicare: copy.calibrationTitleMedicare,
+  marketplace: copy.calibrationTitleMarketplace,
+}
+
+const CHART_ORDER: readonly CalibrationChart[] = ['brackets', 'medicare', 'marketplace']
+
+/** A line's ink (`chartTheme.css`'s `.b9-cal-<hue>`). RightCapital's bracket hues, but the 12% top in deep indigo where
+ *  theirs is teal: teal merges with the plan's green area under protanopia (0.011), deep indigo clears it (0.281). Every
+ *  pairing a chart draws is a row of `palette.ts`'s RC_PAIRS. */
+export type LineHue = 'sky' | 'deep-indigo' | 'sand-ink' | 'orange' | 'red' | 'stone'
+
+export const LINE_HUE: Readonly<Record<ConversionLine, LineHue>> = {
+  'bracket-10': 'sky',
+  'bracket-12': 'deep-indigo',
+  'bracket-22': 'sand-ink',
+  'bracket-24': 'orange',
+  'bracket-32': 'red',
+  'bracket-35': 'stone',
+  'medicare-1': 'sand-ink',
+  'medicare-2': 'orange',
+  'medicare-3': 'red',
+  'medicare-4': 'deep-indigo',
+  'medicare-5': 'sky',
+  'marketplace-limit': 'deep-indigo',
+}
+
+/** Each chart's lines, lowest first. */
+const FAMILY: Readonly<Record<CalibrationChart, readonly ConversionLine[]>> = {
+  brackets: BRACKET_TOP_LINES,
+  medicare: MEDICARE_LINES,
+  marketplace: [MARKETPLACE_LIMIT_LINE],
+}
+
+/** A line's label at its right end (R13). */
+function endLabel(line: ConversionLine): string {
+  if (isBracketTopLine(line)) return slots.calibrationBracketEnd(BRACKET_TOP_LINE_PERCENT[line])
+  if (isMedicareLine(line)) return slots.calibrationMedicareEnd(MEDICARE_LINE_NUMBER[line])
+  return copy.calibrationLimitEnd
+}
+
+export interface CalibrationLine {
+  readonly id: ConversionLine
+  /** Printed at the line's right end, and the line's name in the tooltip. */
+  readonly end: string
+  readonly hue: LineHue
+  readonly points: readonly YearPoint[]
+}
+
+export interface CalibrationReadLine {
+  readonly id: ConversionLine
+  readonly state: 'under' | 'at' | 'past-aim' | 'over'
+  readonly words: string
+}
+
+export interface CalibrationReadout {
+  /** The year's conversion sentence (KTD11), only where the plan holds a Roth plan. */
+  readonly conversion: string | null
+  readonly income: string
+  /** Where the year's income sits against each drawn line, lowest line first. */
+  readonly lines: readonly CalibrationReadLine[]
+}
+
+export type CalibrationView =
+  | { readonly kind: 'waiting' | 'withheld'; readonly words: string; readonly notes: readonly string[] }
+  | (ComparisonAxis & {
+      readonly kind: 'chart'
+      /** The switcher's charts: only those the run has (KTD10: absent, never empty). */
+      readonly charts: readonly { readonly id: CalibrationChart; readonly label: string }[]
+      readonly chart: CalibrationChart
+      readonly title: string
+      readonly areas: readonly [PairSeries] | readonly [PairSeries, PairSeries]
+      readonly lines: readonly CalibrationLine[]
+      readonly lattice: DollarLattice
+      readonly axisDollar: (dollars: number) => string
+      readonly scrubber: MapsScrubber
+      /** The chosen year as the scrubber prints it ("2027, age 63/61"). */
+      readonly heading: string
+      readonly readout: CalibrationReadout
+      /** Notes on what the shown chart draws, in reading order, under the readout. */
+      readonly chartNotes: readonly string[]
+      /** The page's notes after the chart's (the unapplied tray change), then the yield lines and the caveat. */
+      readonly notes: readonly string[]
+      readonly updating: boolean
+    })
+
+export interface CalibrationInput {
+  readonly chart: CalibrationChart
+  /** The chosen calendar year, or null for the shown chart's first. */
+  readonly year: number | null
+  /** The plan as it stands: the committed answer's rows (steady market). */
+  readonly plan: RunRows
+  /** The same plan with `{ roth: none }`, or null where the plan holds no Roth plan (one area alone). */
+  readonly without: RunRows | null
+  /** The Roth plan the rows ran under (the committed answer's draft's). */
+  readonly rothPlan: RothConversionPlan | undefined
+  /** The draft's subsidy rules: the enhanced rules carry no marketplace limit. */
+  readonly enhancedSubsidies: boolean
+  readonly timeAxis: TimeAxis
+  /** The Action Items tray holds a Roth change not yet applied (Scope Boundaries: said, never drawn). */
+  readonly trayRoth: boolean
+}
+
+// ── The chart's years and incomes ──────────────────────────────────────────────────────────────────────────────
+
+/** A dollar figure on the cent grain (insight 146): every comparison and difference reads the snapped cents, so the
+ *  float dust a line-mode fill leaves on its line (within $0.0001, `fillToLine.pbt.test.ts`) reads "at" it, never "about
+ *  $1 over". */
+const cents = (dollars: number): number => Math.round(dollars * 100)
+
+/** The income each chart's lines read, on one row (undefined where the row has none). */
+const INCOME: Readonly<Record<CalibrationChart, (r: LedgerYearRow) => number | undefined>> = {
+  brackets: (r) => r.bracketIncome,
+  medicare: (r) => r.irmaaIncome,
+  marketplace: (r) => r.acaIncome,
+}
+
+/** One row's own frame for its lines (the engine's, `taxOverlay.ts`'s line search): its calendar year, its filing, the
+ *  Medicare schedule compared for the year as an income year, the year's marketplace table only where the year is
+ *  priced on the marketplace (its ACA income recorded), and the people living. */
+function frameOf(r: LedgerYearRow, calendarYear: number, enhanced: boolean): LineFrame {
+  return {
+    calendarYear,
+    filing: r.filing,
+    irmaaSchedule: irmaaScheduleAsCompared(irmaa.value, calendarYear),
+    acaTable: r.acaIncome !== undefined ? acaTableForCoverageYear(enhanced, calendarYear) : undefined,
+    livingCount: r.alive.filter(Boolean).length,
+  }
+}
+
+/** The plan's rows a chart spans (KTD10): every row for the bracket tops; for Medicare, each income year whose bill two
+ *  years on the plan's run prices (`premiums.medicare > 0`, Details' read) and whose Medicare income is recorded; for the
+ *  marketplace, each year priced on the marketplace (ACA income recorded) under rules with a limit. */
+function chartRows(chart: CalibrationChart, meta: TableMeta, rows: readonly LedgerYearRow[], enhanced: boolean): LedgerYearRow[] {
+  if (chart === 'brackets') return [...rows]
+  if (chart === 'medicare') {
+    const billed = new Set(rows.filter((r) => r.premiums.medicare > 0).map((r) => r.t))
+    return rows.filter((r) => billed.has(r.t + irmaa.value.magiLookbackYears) && r.irmaaIncome !== undefined)
+  }
+  return rows.filter((r) => r.acaIncome !== undefined && lineValueFor(MARKETPLACE_LIMIT_LINE, frameOf(r, meta.startCalendarYear + r.t, enhanced)) !== null)
+}
+
+/** The lines a chart draws (KTD10): the lines that bound its income, judged in each year's own frame (insight 139: a
+ *  line's value and the income it is weighed against are the same year's): in every year of either run, the highest
+ *  line under that year's income and the lowest line at or over it; plus the plan's own line where it is this chart's.
+ *  A first death halves a bracket top, so a range taken across years would draw lines no year comes near and flatten
+ *  the scale (measured: all five Medicare lines up to about $775,000 over incomes under $260,000). Lowest first.
+ *  `incomes` is each run's income by the shown year's index (undefined where that run has no such year). */
+function drawnLines(
+  chart: CalibrationChart,
+  values: ReadonlyMap<ConversionLine, readonly number[]>,
+  incomes: readonly (readonly (number | undefined)[])[],
+  planLine: ConversionLine | undefined,
+): ConversionLine[] {
+  // Each chart's lines rise in every year (the 10% top under the 12%, line 1 under line 2), so the family's order is
+  // each year's order.
+  const family = FAMILY[chart].filter((l) => values.has(l))
+  const keep = new Set<ConversionLine>()
+  for (const run of incomes) {
+    run.forEach((income, i) => {
+      if (income === undefined) return
+      const at = cents(income)
+      const under = family.filter((l) => cents(values.get(l)![i]!) < at)
+      const over = family.find((l) => cents(values.get(l)![i]!) >= at)
+      if (under.length > 0) keep.add(under.at(-1)!)
+      if (over !== undefined) keep.add(over)
+    })
+  }
+  if (planLine !== undefined && family.includes(planLine)) keep.add(planLine)
+  return family.filter((l) => keep.has(l))
+}
+
+// ── The readout ────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** A line's value as the readout prints it: a whole dollar (a published bracket top, or a line in the year's own
+ *  dollars), never rounded to a step, so the reader sees the line itself. */
+const lineDollar = (v: number): string => formatEnteredDollar(Math.round(v))
+
+/** Where the year's income sits against one line, in that line's income (R12). Over a line counts from the line itself,
+ *  rounded up; a gap under it rounded down, and under a Medicare line from where a fill stops (the aim, KTD7 under U5's
+ *  ruling), so a year filled to it shows none. A gap under one dollar reads "at". */
+function readLine(line: ConversionLine, income: number, frame: LineFrame, billYear: number): CalibrationReadLine {
+  const value = lineValueFor(line, frame)!
+  const name = conversionLineName(line)
+  const inc = cents(income)
+  if (inc > cents(value)) {
+    const fig = formatCeilingDollar((inc - cents(value)) / 100)
+    return {
+      id: line,
+      state: 'over',
+      words: isMedicareLine(line) ? slots.calibrationOverMedicare(fig, name, lineDollar(value), billYear) : slots.calibrationOver(fig, name, lineDollar(value)),
+    }
+  }
+  if (isMedicareLine(line)) {
+    const aim = lineAim(line, frame)!
+    if (inc > cents(aim)) return { id: line, state: 'past-aim', words: slots.calibrationPastAimMedicare(name, lineDollar(aim), lineDollar(value)) }
+    const gap = (cents(aim) - inc) / 100
+    return gap < 1
+      ? { id: line, state: 'at', words: slots.calibrationAtMedicare(name, lineDollar(aim), lineDollar(value)) }
+      : { id: line, state: 'under', words: slots.calibrationUnderMedicare(formatActionableDollar(gap), name, lineDollar(aim), lineDollar(value)) }
+  }
+  const gap = (cents(value) - inc) / 100
+  return gap < 1
+    ? { id: line, state: 'at', words: slots.calibrationAt(name, lineDollar(value)) }
+    : { id: line, state: 'under', words: slots.calibrationUnder(formatActionableDollar(gap), name, lineDollar(value)) }
+}
+
+/** The year's conversion sentence (KTD11): a line year floored and named by its line, an amount year floored, a year
+ *  with none "converts nothing". Null where the plan holds no Roth plan. */
+function conversionSentence(r: LedgerYearRow, year: number, plan: RothConversionPlan | undefined): string | null {
+  if (plan === undefined) return null
+  if (!(r.conversion >= 1)) return slots.calibrationConvertsNothing(year)
+  const fig = formatActionableDollar(r.conversion)
+  if (isRothLinePlan(plan) && r.lineFill !== undefined) return slots.calibrationConvertsToLine(year, fig, conversionLineName(r.lineFill.kind))
+  return slots.calibrationConverts(year, fig)
+}
+
+/** The year's income, to the dollar and rounded up (never below the engine's), beside lines printed to the dollar: a
+ *  coarser step would print income a reader reads as over a line the row beside it calls "at" (measured on
+ *  `healthline`: "about $85,000" beside "At the income limit ($84,600)"). */
+function incomeSentence(chart: CalibrationChart, year: number, income: number, billYear: number): string {
+  const fig = formatEnteredDollar(Math.ceil(cents(income) / 100))
+  if (chart === 'brackets') return slots.calibrationIncomeBrackets(year, fig)
+  if (chart === 'medicare') return slots.calibrationIncomeMedicare(year, fig, billYear)
+  return slots.calibrationIncomeMarketplace(year, fig)
+}
+
+// ── The view ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+export function calibrationView(input: CalibrationInput): CalibrationView {
+  const trayNote = input.trayRoth ? [copy.calibrationTrayRoth] : []
+  const plan = input.plan
+  if (plan.kind === 'withheld') return { kind: 'withheld', words: plan.words, notes: trayNote }
+  if (plan.kind === 'error') return { kind: 'withheld', words: copy.calibrationError, notes: trayNote }
+  if (plan.kind !== 'ready' || input.without?.kind === 'loading') return { kind: 'waiting', words: copy.calibrationWaiting, notes: trayNote }
+  const without = input.without !== null && input.without.kind === 'ready' ? input.without : null
+  const withoutFailed = input.without !== null && without === null
+  const { meta, rows } = plan
+  const enhanced = input.enhancedSubsidies
+  const start = meta.startCalendarYear
+
+  const spans = new Map(CHART_ORDER.map((c) => [c, chartRows(c, meta, rows, enhanced)] as const))
+  const charts = CHART_ORDER.filter((c) => spans.get(c)!.length > 0)
+  if (charts.length === 0) return { kind: 'waiting', words: copy.calibrationWaiting, notes: trayNote }
+  const chart = charts.includes(input.chart) ? input.chart : charts[0]!
+  const shown = spans.get(chart)!
+  const income = INCOME[chart]
+  const frames = new Map(shown.map((r) => [r.t, frameOf(r, start + r.t, enhanced)] as const))
+
+  // The without run, on the shown chart's years only (it is drawn, never measured from).
+  const shownTs = new Set(shown.map((r) => r.t))
+  const withoutShown = without === null ? [] : without.rows.filter((r) => shownTs.has(r.t) && income(r) !== undefined)
+
+  // Each family line's values over the shown years (null where the year's rules lack it).
+  const values = new Map<ConversionLine, number[]>()
+  for (const line of FAMILY[chart]) {
+    const v = shown.map((r) => lineValueFor(line, frames.get(r.t)!))
+    if (v.every((x): x is number => x !== null)) values.set(line, v)
+  }
+  const planIncomes = shown.map((r) => Math.max(0, income(r)!))
+  const withoutIncomes = withoutShown.map((r) => Math.max(0, income(r)!))
+  const withoutByIndex = shown.map((r) => {
+    const w = withoutShown.findIndex((x) => x.t === r.t)
+    return w === -1 ? undefined : withoutIncomes[w]
+  })
+  const planLine = input.rothPlan !== undefined && isRothLinePlan(input.rothPlan) ? input.rothPlan.line : undefined
+  const drawn = drawnLines(chart, values, [planIncomes, withoutByIndex], planLine)
+  const lines: CalibrationLine[] = drawn.map((id) => ({
+    id,
+    end: endLabel(id),
+    hue: LINE_HUE[id],
+    points: shown.map((r, i) => ({ year: start + r.t, value: values.get(id)![i]! })),
+  }))
+
+  const hasRoth = input.rothPlan !== undefined
+  const withArea: PairSeries = {
+    id: 'cal-with',
+    name: hasRoth ? copy.calibrationWith : copy.calibrationPlanAlone,
+    role: 'alternative',
+    points: shown.map((r, i) => ({ year: start + r.t, value: planIncomes[i]! })),
+  }
+  const areas: readonly [PairSeries] | readonly [PairSeries, PairSeries] =
+    without !== null
+      ? [withArea, { id: 'cal-without', name: copy.calibrationWithout, role: 'compared', points: withoutShown.map((r, i) => ({ year: start + r.t, value: withoutIncomes[i]! })) }]
+      : [withArea]
+  const lattice = niceLattice(Math.max(1, ...planIncomes, ...withoutIncomes, ...lines.flatMap((l) => l.points.map((p) => p.value))))
+
+  // The scrubber over the shown chart's years, and the chosen year clamped to them.
+  const years = scrubberYearsOf(meta, shown)
+  const asked = input.year ?? start + shown[0]!.t
+  const found = years.findIndex((y) => y.year >= asked)
+  const index = found === -1 ? years.length - 1 : found
+  const scrubber: MapsScrubber = {
+    label: copy.mapsYearLabel,
+    years,
+    index,
+    stopIndex: scrubberStopIndex(years),
+    stopMark: copy.mapsWorkStops,
+    endMark: shown.at(-1)?.ranOut === true ? copy.cashFlowsShortYear : null,
+  }
+
+  const r = shown[index]!
+  const year = start + r.t
+  const billYear = year + irmaa.value.magiLookbackYears
+  const yearIncome = planIncomes[index]!
+  // The readout names the chosen year's own bounding lines (the one under its income and the one at or over it) and the
+  // plan's own line: where this year sits, not every line the chart draws for other years.
+  const yearLines = drawnLines(chart, values, [shown.map((_, i) => (i === index ? yearIncome : undefined))], planLine)
+  const readout: CalibrationReadout = {
+    conversion: conversionSentence(r, year, input.rothPlan),
+    income: incomeSentence(chart, year, yearIncome, billYear),
+    lines: yearLines.map((line) => readLine(line, yearIncome, frames.get(r.t)!, billYear)),
+  }
+
+  const chartNotes = [
+    ...(chart === 'brackets' ? [copy.calibrationBracketsNote] : []),
+    // U5's words wherever a Medicare line is drawn (KTD10 under the published-line ruling): what a fill aims at, and why.
+    ...(chart === 'medicare' ? [copy.trayRothMedicareLineNote] : []),
+    ...(chart === 'marketplace' ? [copy.calibrationMarketplaceNote] : []),
+    ...(withoutFailed ? [copy.calibrationWithoutFailed] : []),
+  ]
+
+  return {
+    kind: 'chart',
+    ...comparisonAxis(meta, input.timeAxis),
+    charts: charts.map((id) => ({ id, label: CHART_LABEL[id] })),
+    chart,
+    title: slots.taxStratInMarket(CHART_TITLE[chart], true),
+    areas,
+    lines,
+    lattice,
+    axisDollar: mmAxisFormatterFor(lattice.ceiling),
+    scrubber,
+    heading: years[index]!.text,
+    readout,
+    chartNotes,
+    notes: trayNote,
+    updating: plan.updating || (without?.updating ?? false),
+  }
+}

@@ -895,6 +895,16 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
     expect(six.lines[2]).toMatch(/^Before that, starting now and for about two years, /)
   })
 
+  it('the step card’s year counts from TODAY too (the register’s Tier 0 *The Medicare step card dates its years on the plan clock…*): reopened two years in, 2028 is still ahead, unmoved; three years in, the card prints 2029’s income and the 2031 bill it meets, never a year already lived', () => {
+    const stepAt = (since: number) => factOf(composeHealthSheet(healthncReadout(), draft({ ages: [61, 59] }), FRESH, undefined, since), 'step')!
+    expect(stepAt(2).lines).toEqual(stepAt(0).lines)
+    // 2029 (row 4, 66,138 → '66,100') under 2029's line: 2 × round1000(109,000 × 1.032⁵ = 127,594) ÷ 1.032³ = 232,917 →
+    // '232,900', so '166,800' of room; priced at the 2031 bill (V.E2 272.1 / V.E4 53.5: 81.2 × 272.1 ÷ 202.9 = 108.89, so
+    // 162.39 over 1.032⁵ = 138.72/mo) × 12 = 1,665 → '1,700', × 2 → '3,300'; one enrolled at the 2031 bill (row 6).
+    expect(stepAt(3).lines).toEqual([slots.irmaaStepNext(2029, '232,900', '66,100', '166,800', '1,700', '3,300', false, 2031)])
+    expect(stepAt(3).lines.join(' ')).not.toContain('2028')
+  })
+
   it('the basis clause carries no figure, no percentage, no arrow (the register’s negatives — a rate is the casino tell the calm lane hunts) and wears a catalog hedge', () => {
     // The irmaaStep* family is hedge-swept, not numeral-swept, so "about 3% a year" would pass every
     // universal gate — this arm is the only thing that reds it (a 2026-09-24 mutant survived without it).

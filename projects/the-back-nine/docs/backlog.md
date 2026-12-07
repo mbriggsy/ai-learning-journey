@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **305 open items** (403 entries, 98 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **304 open items** (403 entries, 99 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -1734,9 +1734,11 @@ Briggsy's eye, and should not be re-filed as a copy defect without a read.
 - **Prescription.** Date the price to its bill and say, with its figure, that bills from 2030 cost more, in the same sitting as *The step card never says what its surcharge covers…*: both rewrite the "Crossing it could add" clause.
 - ⚑ NEGATIVE: never edit that clause outside his scope sitting (the scope entry's NEGATIVEs bind it too); never re-type a program's surcharge in the UI (read the bill's scales).
 
-### The Medicare step card dates its years on the plan clock — on a saved plan opened years later the income year it prints can already be past
+### ✅ CLOSED 2026-12-07 — The Medicare step card dates its years on the plan clock — on a saved plan opened years later the income year it prints can already be past
 
 `S` · **pilot** · filed 2026-12-07 by council `wf_5bb94d33-81d` (b9-cloud-27)
+
+**✅ CLOSED 2026-12-07 (b9-cloud-27), built as prescribed:** the printed year is `max(the anchor's year − the look-back, startCalendarYear + sincePlanBuilt)` (`src/ui/healthSheetChrome.ts`, "THE VIEW'S CLOCK"), so a plan reopened later prints this year's income at the earliest and the bill it meets; the bill sentence keeps its rule. Witness: the chrome arm *the step card's year counts from TODAY too*: `healthnc` reopened two years in is unmoved (2028 still ahead), three years in prints 2029 under its own line, priced at the 2031 bill; the old plan-clock frame planted back reds it.
 
 - **The defect.** The step card's printed year is `max(the anchor's year − the look-back, startCalendarYear)`, all on the plan clock (`draft.startCalendarYear`), while the premium card above counts its distances from today (`sincePlanBuilt`, insight 134's 2026-09-24 plan-clock rule). On a vault reopened two years after it was built, `healthnc`'s card still prints "2028's income … That year the plan expects", a year that is now the present, and a year later the past; the fix's own premise ("a year the plan can still change") holds only at the build clock. Pre-existing for every household (the anchor's own year aged the same way); the look-back fix prints a year two earlier, so it ages into the past sooner.
 - **Prescription.** Clamp the printed year to the view's year as well, `max(anchor − look-back, startCalendarYear + sincePlanBuilt)`, read that year's own row, and keep the bill sentence naming the bill that year's income meets; witness on the chrome test's aged-vault arm (`healthnc`, `sincePlanBuilt` 2 and 5).

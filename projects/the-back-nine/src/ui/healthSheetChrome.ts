@@ -1078,10 +1078,14 @@ export function composeHealthSheet(
     // back to (`healthnc`: 2028 for the 2030 bill). That row's OWN median income, since "That year the plan expects" speaks
     // of the futures living that year (insight 141; on the spine it is the very figure the bill reads, the seed gate's pin). The look-back
     // is the constant's, never a hand 2. A printed row the readout does not carry, or a thin one, omits the card: never the
-    // anchor's frame in its place.
+    // anchor's frame in its place. THE VIEW'S CLOCK (the register's Tier 0 *The Medicare step card dates its years on the
+    // plan clock…*, b9-cloud-27): "never before" counts from TODAY, not the plan's first year — on a plan reopened later
+    // (`sincePlanBuilt`, the premium card's own clock above) a year already lived is no longer one the plan can change, so
+    // the card prints this year's income at the earliest, and the bill it meets (`healthnc` reopened in 2029: 2029's income,
+    // the 2031 bill).
     const lookback = irmaa.value.magiLookbackYears
     const anchorYear = readoutCalendarYear(draft.startCalendarYear, medicare)
-    const incomeYear = Math.max(anchorYear - lookback, draft.startCalendarYear)
+    const incomeYear = Math.max(anchorYear - lookback, draft.startCalendarYear + Math.max(0, sincePlanBuilt))
     const printed = quotableYears(readout).find((y) => readoutCalendarYear(draft.startCalendarYear, y) === incomeYear)
     // THE PRICE FRAME (2026-09-26): the printed row's MAGI is a FLOW earned during sim-year k − 1 (insight 134 — the era
     // lines above use the same clock), so it meets the lines compared for that calendar year: the step it quotes is the

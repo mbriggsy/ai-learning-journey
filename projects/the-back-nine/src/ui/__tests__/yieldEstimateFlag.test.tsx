@@ -234,10 +234,12 @@ describe('where the line is drawn (KTD11): never on Tax Strategies’ Winner car
       .map((p) => relative(SRC, p).replace(/\\/g, '/'))
       .sort()
 
-  it('the flags are built only where the readouts’ runs are hosted, and drawn only by Health Care’s facts and Tax → Details', () => {
+  it('the flags are built only where the readouts’ runs are hosted, and drawn only by Health Care’s facts, Tax → Details and Tax → Calibration', () => {
     // Gap 6's U7: the tray's Roth row draws the estimated accounts' lines (no link) wherever either column fills to a line.
     expect(using(/yieldEstimateFlags\(/)).toEqual(['screens/retirement/trayView.ts', 'shell/Shell.tsx', 'yieldEstimateFlag.ts'])
-    expect(using(/<YieldEstimateLines\b/)).toEqual(['screens/retirement/HealthCare.tsx', 'screens/tax/Details.tsx'])
+    // Gap 6's U8: Calibration's lines are figured on the same taxable account's yield, so it carries the lines too (its
+    // build spec's step 4), a tab beside the Winner card's, never inside it.
+    expect(using(/<YieldEstimateLines\b/)).toEqual(['screens/retirement/HealthCare.tsx', 'screens/tax/Calibration.tsx', 'screens/tax/Details.tsx'])
     // The Winner card's files never reach the flag.
     for (const f of ['screens/tax/TaxStrategies.tsx', 'screens/tax/Strategies.tsx', 'screens/tax/strategiesView.ts', 'recommendationView.ts']) {
       expect(readFileSync(join(SRC, f), 'utf8'), f).not.toMatch(/yieldEstimate/)

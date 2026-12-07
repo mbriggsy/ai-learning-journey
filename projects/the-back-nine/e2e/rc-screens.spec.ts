@@ -1784,7 +1784,7 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
     expect(year, 'a record minted this calendar year suppresses the clause instead').toBeLessThan(pinnedYear(page))
   })
 
-  test('?seed=dip (working): the one stopgap line in the first frame; no goal picker, heirs’ bracket or Find; no other tab', async ({ page }) => {
+  test('?seed=dip (working): the one stopgap line in the first frame; no goal picker, heirs’ bracket or Find; Strategies and Calibration alone', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 60_000)
     await gotoSeedFinal(page, 'dip')
     await toTax(page)
@@ -1793,7 +1793,8 @@ test.describe(`RC8 · Tax Strategies at his window (${REAL.width}×${REAL.height
     await expect(page.getByRole('radio')).toHaveCount(0)
     await expect(page.locator('[data-heir-bracket]')).toHaveCount(0)
     await expect(page.getByRole('button', { name: copy.taxStratFind })).toHaveCount(0)
-    await expect(page.getByRole('tab')).toHaveText([copy.taxStratTabStrategies])
+    // Gap 6's U8: the working route's Calibration tab beside Strategies (no Summary, Comparison or Details: no Winner card).
+    await expect(page.getByRole('tab')).toHaveText([copy.taxStratTabStrategies, copy.taxStratTabCalibration])
     await assertOneVisibleCaveat(page, REAL.height, false) // no Winner card: the working route
   })
 

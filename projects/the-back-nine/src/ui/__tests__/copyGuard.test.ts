@@ -1613,6 +1613,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     calibrationBracketEnd: slots.calibrationBracketEnd(22),
     calibrationMedicareEnd: slots.calibrationMedicareEnd(1),
     calibrationConvertsToLine: slots.calibrationConvertsToLine(2027, '43,000', copy.conversionLineBracket22),
+    calibrationConvertsShortOfLine: slots.calibrationConvertsShortOfLine(2026, '42,000', copy.conversionLineMarketplaceLimit),
     calibrationConverts: slots.calibrationConverts(2027, '40,000'),
     calibrationConvertsAllLeft: [slots.calibrationConvertsAllLeft(2030, '14,000', copy.conversionLineBracket22, false), slots.calibrationConvertsAllLeft(2032, '107,000', copy.conversionLineMedicare1, true)].join(' '),
     calibrationConvertsNothing: slots.calibrationConvertsNothing(2031),

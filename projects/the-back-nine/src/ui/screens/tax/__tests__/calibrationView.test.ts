@@ -339,6 +339,26 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     }
   })
 
+  it('healthline under bracket-fill: a year whose search stopped short of the marketplace limit says "stops short of" it, never "up to" (the bracket-fill rail entry’s K1)', () => {
+    const d: ScenarioDraft = { ...seed('healthline'), drawdownPolicy: 'bracket-fill' }
+    const plan = rowsOf(d)
+    // The limit each year reads, from the row's own coverage year: 2026's $84,600; from 2027, 4 × $21,640 ÷ 1.032.
+    const limitOf = (t: number) => (t === 0 ? 84_600 : (4 * 21_640) / 1.032)
+    const lineYears = plan.rows.filter((r) => r.lineFill?.kind === 'marketplace-limit' && r.conversion >= 1 && r.conversion < r.start.pretax - r.rmd - 0.01)
+    const short = lineYears.filter((r) => r.acaIncome !== undefined && limitOf(r.t) - r.acaIncome >= 3)
+    expect(short.length, '[non-vacuity] bracket-fill stops some line years short of the limit').toBeGreaterThan(0)
+    for (const r of short) {
+      const year = d.startCalendarYear + r.t
+      expect(viewOf(d, 'marketplace', { year }).readout.conversion, `${year}`).toBe(
+        slots.calibrationConvertsShortOfLine(year, formatActionableDollar(r.conversion), copy.conversionLineMarketplaceLimit),
+      )
+    }
+    // The household's own plan (its own order) fills each line year to the limit: "up to" stays.
+    const own = seed('healthline')
+    const ownRow = rowsOf(own).rows.find((r) => r.lineFill?.kind === 'marketplace-limit' && r.conversion >= 1)!
+    expect(viewOf(own, 'marketplace', { year: own.startCalendarYear + ownRow.t }).readout.conversion).toContain(`up to ${copy.conversionLineMarketplaceLimit}`)
+  })
+
   it('health filling to the 22% top for ten years: a year stopped by the pre-tax money left never says "up to" the top', () => {
     const d = withPlan(seed('health'), { line: 'bracket-22', startYearOffset: 0, years: 10 })
     const plan = rowsOf(d)

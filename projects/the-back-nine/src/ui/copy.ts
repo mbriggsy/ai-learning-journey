@@ -7350,6 +7350,13 @@ export const slots = {
   calibrationMedicareEnd: (n: number): string => `Line ${n}`,
   /** The one sentence that names this year's amount (KTD11): a line year floored, named by its line. */
   calibrationConvertsToLine: (year: number, fig: string, line: string): string => `In ${year} your plan converts about $${fig}, up to ${line}.`,
+  /** A line year whose search stopped more than the whole-dollar grain under its line's aim, for a reason other than the
+   *  pre-tax money left (the register's Tier 1 *The bracket-fill order's Medicare rail lands over its own line…*, its K1
+   *  reach, b9-cloud-23): under `bracket-fill` the next converted dollar moves the order's own rail and the year lands
+   *  over, so the search proved one more dollar over and the year sits under its line. "Up to" it would be false; the
+   *  gap and its guard follow in the readout's lines. A stopgap while that entry's engine fix is open (D7). */
+  calibrationConvertsShortOfLine: (year: number, fig: string, line: string): string =>
+    `In ${year} your plan converts about $${fig}, which stops short of ${line}.`,
   calibrationConverts: (year: number, fig: string): string => `In ${year} your plan converts about $${fig}.`,
   /** A line year whose search stopped at the pre-tax money it may convert (the year's pre-tax balance less its required
    *  withdrawal, `taxOverlay.ts`'s `cMax`), short of its line (U11: "up to the 22% top" beside "About $211,000 under" it

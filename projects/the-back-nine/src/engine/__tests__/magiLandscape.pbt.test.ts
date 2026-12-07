@@ -49,10 +49,13 @@ describe('magiLandscape — properties', () => {
     )
   })
 
-  it('ACA headroom soundness: the returned fill sits at-or-under the cliff, and (when clamped by committed income) the baseline is genuinely over', () => {
+  it('ACA headroom soundness: the returned fill sits at-or-under the cliff, and (when clamped by committed income) the baseline is genuinely over; a baseline already over gets only the free below-RMD fill (no added income, never $0: it is a draw ceiling)', () => {
     fc.assert(
       fc.property(ctxArb, fc.integer({ min: 10_000, max: 200_000 }), (c, cliff) => {
         const h = acaCliffFillHeadroom(c, cliff)
+        // Committed income alone over the cliff: the RMD's own fill, which adds nothing (the register's Tier 1 *…gives a
+        // $0 draw ceiling when the RMD alone is over the limit…*).
+        if (acaMagiAtFill(c, 0) > cliff) return h === c.rmd && acaMagiAtFill(c, h) === acaMagiAtFill(c, 0)
         // Sound AND tight (the IRMAA/bracket siblings' clause): the fill holds the cliff and
         // one more dollar always crosses it — the ceiling is the LARGEST safe fill, not
         // merely a safe one (ultramode 2026-07-03 closed this asymmetry).

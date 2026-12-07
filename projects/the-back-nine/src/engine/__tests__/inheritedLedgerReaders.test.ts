@@ -237,8 +237,9 @@ describe('the bracket-fill rails: committed income (KTD21; CommittedYearIncome)'
     const frame = { rmd: 0, conversion: 0, ongoingTaxable: 10_000, ssBenefit: 0, filing: 'single' as const, count65: 0, calendarYear: START }
     expect(acaCliffFillHeadroom(frame, 80_000)).toBe(70_000)
     expect(acaCliffFillHeadroom({ ...frame, inheritedDistribution: 5_000 }, 80_000)).toBe(65_000)
-    // Committed income alone over the cliff: an RMD of $66,000 beside the withdrawal leaves nothing to fill.
-    expect(acaCliffFillHeadroom({ ...frame, rmd: 66_000, inheritedDistribution: 5_000 }, 80_000)).toBe(0)
+    // Committed income alone over the cliff: an RMD of $66,000 beside the withdrawal leaves nothing to fill past the
+    // RMD's own free fill (a draw ceiling, never $0: b9-cloud-22).
+    expect(acaCliffFillHeadroom({ ...frame, rmd: 66_000, inheritedDistribution: 5_000 }, 80_000)).toBe(66_000)
     expect(acaCliffFillHeadroom({ ...frame, rmd: 66_000 }, 80_000)).toBe(70_000)
   })
 })

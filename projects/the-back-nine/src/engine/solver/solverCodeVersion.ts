@@ -292,5 +292,15 @@
  * through the same function. The enumerator clause: an anchored amount moves by $1 for a household it reaches. Ranking
  * logic only: no pricer moved (every rail's arithmetic is the pre-split association, and the landing's sum is bit for
  * bit the one it computed), so `ENGINE_PRICING_LEDGER` appends no row (pricingVersion.test pins the split).
+ *
+ * VERSION 26 (2026-12-07) — the bracket-fill marketplace rail gives the RMD's own free fill where the RMD alone is over
+ * the limit (the register's Tier 1 *The bracket-fill order's marketplace-limit rail gives a $0 draw ceiling when the RMD
+ * alone is over the limit…*, b9-cloud-22; the Medicare rail's twin, fixed at 22). `magiLandscape.acaCliffFillHeadroom`
+ * and `acaCliffFillLanded` returned $0 there, which as a pre-tax DRAW ceiling refused the RMD's own cash: the year's need
+ * came from taxable savings at a gain (more tax; more Medicare income for a spouse billed on it) and then Roth, while the
+ * RMD moved to taxable. They now return `c.rmd` (a fill up to it adds no income); a conversion's room reads it less the
+ * RMD, floored at 0, so no line search moves. A SCORED pricing change for the households it reaches (a bracket-fill
+ * candidate paid tax it did not owe); `engine:identity` names what moved. It appends `ENGINE_PRICING_LEDGER` row v21
+ * recording this version.
  */
-export const SOLVER_CODE_VERSION = 25
+export const SOLVER_CODE_VERSION = 26

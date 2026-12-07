@@ -119,17 +119,19 @@ describe('acaCliffFillHeadroom (closed form — the linear full-SS metric)', () 
     expect(acaMagiAtFill(c, h)).toBe(CLIFF_2) // exactly-at-400% is eligible (IRC §36B inclusive)
   })
 
-  it('committed income alone over the cliff ⇒ 0 (conversion 30k + SS 60k already exceed K)', () => {
-    expect(acaCliffFillHeadroom(ctx({ rmd: 10_000, conversion: 30_000, ssBenefit: 60_000 }), CLIFF_2)).toBe(0)
+  it('committed income alone over the cliff ⇒ the RMD, the free fill (conversion 30k + SS 60k already exceed K): a draw ceiling, never $0, which would refuse the RMD’s own cash', () => {
+    expect(acaCliffFillHeadroom(ctx({ rmd: 10_000, conversion: 30_000, ssBenefit: 60_000 }), CLIFF_2)).toBe(10_000)
+    expect(acaCliffFillHeadroom(ctx({ rmd: 0, conversion: 30_000, ssBenefit: 60_000 }), CLIFF_2)).toBe(0) // no RMD, no free fill
   })
 
-  it('an RMD larger than the room ⇒ 0 (the forced distribution eats the headroom before any discretionary fill)', () => {
+  it('an RMD larger than the room ⇒ the RMD (the forced distribution eats the headroom; a fill up to it adds no income)', () => {
     const c = ctx({ rmd: 35_000, conversion: 20_000, ongoingTaxable: 5_000, ssBenefit: 30_000 })
-    expect(acaCliffFillHeadroom(c, CLIFF_2)).toBe(0)
+    expect(acaCliffFillHeadroom(c, CLIFF_2)).toBe(35_000)
     expect(acaMagiAtFill(c, 0)).toBe(90_000) // baseline is genuinely over — consistent
+    expect(acaMagiAtFill(c, 35_000)).toBe(acaMagiAtFill(c, 0)) // and the RMD's own fill adds nothing to it
   })
 
-  it('acaCliffFillLanded: a judge that lands the closed form at or under keeps K bit for bit; one a float step over lands the fill at or under in the JUDGE’s sum; an RMD over by dust alone gives 0', () => {
+  it('acaCliffFillLanded: a judge that lands the closed form at or under keeps K bit for bit; one a float step over lands the fill at or under in the JUDGE’s sum; an RMD over by dust alone gives the RMD (its free fill)', () => {
     const c = ctx({ rmd: 10_000, conversion: 20_000, ongoingTaxable: 5_000, ssBenefit: 30_000 })
     expect(acaCliffFillLanded(c, CLIFF_2, (f) => acaMagiAtFill(c, f))).toBe(29_600)
     // A judge that re-sums one float step higher than the closed form (the solve's other order of addition).
@@ -141,7 +143,10 @@ describe('acaCliffFillHeadroom (closed form — the linear full-SS metric)', () 
     expect(f).toBeGreaterThan(29_600 - 1e-9)
     // The RMD's own fill is over in the judge's sum: nothing a fill does can bring the year down.
     const atRmd = ctx({ rmd: 29_600, conversion: 20_000, ongoingTaxable: 5_000, ssBenefit: 30_000 })
-    expect(acaCliffFillLanded(atRmd, CLIFF_2, (g) => acaMagiAtFill(atRmd, g) + step)).toBe(0)
+    expect(acaCliffFillLanded(atRmd, CLIFF_2, (g) => acaMagiAtFill(atRmd, g) + step)).toBe(29_600)
+    // And a committed-over year lands on its RMD in any judge's sum.
+    const over = ctx({ rmd: 35_000, conversion: 20_000, ongoingTaxable: 5_000, ssBenefit: 30_000 })
+    expect(acaCliffFillLanded(over, CLIFF_2, (g) => acaMagiAtFill(over, g))).toBe(35_000)
   })
 
   it('cliffMagiFor derives the cliff from the ACTIVE table (84,600 reverted; null enhanced — no cliff exists)', () => {
@@ -314,8 +319,9 @@ describe('a home sale’s committed gain (gap 5’s U9, KTD8): every MAGI read, 
     const g = { ...c, committedGain: 10_000 }
     expect(acaCliffFillHeadroom(g, CLIFF_2)).toBe(19_600)
     expect(acaMagiAtFill(g, 19_600)).toBe(CLIFF_2)
-    // Committed income over the cliff once the gain lands: an RMD of $25,000 beside a $10,000 gain leaves nothing.
-    expect(acaCliffFillHeadroom({ ...g, rmd: 25_000 }, CLIFF_2)).toBe(0)
+    // Committed income over the cliff once the gain lands: an RMD of $25,000 beside a $10,000 gain leaves no room past
+    // the RMD's own free fill.
+    expect(acaCliffFillHeadroom({ ...g, rmd: 25_000 }, CLIFF_2)).toBe(25_000)
   })
 
   it('the IRMAA step sits lower by the gain (no benefit, so the metric shifts by the gain exactly)', () => {

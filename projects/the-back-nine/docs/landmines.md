@@ -1282,8 +1282,9 @@ chair; chair from a digest script, never the raw result, and expect the window t
   the first RMD dollars add no income. A rail that returns $0 for "committed income already past the target" refuses
   the RMD's own cash, so the year sells taxable savings (a realized gain) and spends Roth first, which RAISES the very
   income the rail guards. U5's aim made the Medicare rail's case reachable (a $60,000 jump over the line;
-  `irmaaStepFillHeadroom` returns `c.rmd` since); the marketplace-limit rail still has it (the register's Tier 1 *The
-  bracket-fill order's marketplace-limit rail gives a $0 draw ceiling…*). A CONVERSION room's $0 is right: the line
+  `irmaaStepFillHeadroom` returns `c.rmd` since); the marketplace-limit rail had it too, closed by b9-cloud-22 (both
+  `acaCliffFillHeadroom` and `acaCliffFillLanded` return `c.rmd`; the register's *The bracket-fill order's
+  marketplace-limit rail gives a $0 draw ceiling…*). A CONVERSION room's $0 is right: the line
   search subtracts the RMD and floors at 0.
 - **(b9-12 and b9-13, 12-04) A crown re-read reads the runner-up and the grade, never the winner alone, then traces every
   moved field to the surface that prints it.** U12 kept `health`'s winner and grade but swapped its tied second and third,

@@ -312,6 +312,16 @@ export const ENGINE_PRICING_LEDGER: readonly PricingLedgerRow[] = Object.freeze(
     commits: ['(the inherited split’s shortfall read from the balances, U11 round 3, b9-cloud-21)'],
     what: 'v19’s float dust through a third door (U11 round 3’s engine seat): with an inherited IRA, the general accounts’ shortfall was the year’s target less a re-sum of the allocation (`taxOverlay.inheritedSplit`), so about 2.9e-11 the general accounts could not “cover” was drawn as last-source inherited income, ordinary income that put the bracket-fill marketplace rail’s exact landing one float step over the limit: the year paid its whole premium ($24,000 against $10,426), and a marketplace-limit line plan converted $0 where its room was $23,852 (3 to 9 of 500 cents-typed households by coverage year; 6 of 200 line plans). The shortfall now reads the balances the allocator caps at, exactly 0 whenever the general accounts cover the target. engine:identity against the session’s base (8576a2a, before v19): 1 of 89 keys moved, `inherited`, nine figures by at most 1.455e-11 and none across a line. A household it reaches keeps the discount, so the same four families as v19 can move. SCORED: SOLVER_CODE_VERSION 23 → 24. No reach qualifier. Plus the header’s stale-PWA residual (1).',
   }),
+  row({
+    version: 21,
+    kind: 'reprice',
+    families: ['tax', 'stateTax', 'aca', 'medicare'],
+    states: ['NC', 'PA'],
+    shippedOn: '2026-12-07',
+    solverCodeVersion: 26,
+    commits: ['(the bracket-fill marketplace rail’s committed-over branch gives the RMD’s free fill, b9-cloud-22)'],
+    what: 'Under the bracket-fill order, a year whose required withdrawal alone carries the household past the marketplace limit now spends that withdrawal’s own cash first (the register’s *The bracket-fill order’s marketplace-limit rail gives a $0 draw ceiling when the RMD alone is over the limit…*; the Medicare rail’s twin, fixed in v18). The rail gave a $0 pre-tax draw ceiling there, so the year’s need came from taxable savings (a realized gain: more federal tax, more NC or PA tax, and more Medicare income for a spouse already billed) and then from Roth, while the whole RMD moved to taxable; a draw up to the RMD adds no income, so the ceiling is now the RMD. On a hand household (an owner of 76 with a $3,000,000 IRA, a spouse of 60 on the marketplace, a $60,000 need, taxable at half its basis) the year drew $93,923 from the RMD where it sold $96,369 of taxable savings, and paid $7,488 of tax where it paid $9,935. Reach: an owner at RMD age with a spouse under 65 priced on the marketplace, on bracket-fill, whose committed income alone is past the limit; engine:identity names no dev seed or plant. The year’s own premium is the full one either way; later years move with the balances, so all four families are declared. SCORED: SOLVER_CODE_VERSION 25 → 26. No reach qualifier. Gloomy before, never rosy after (the old draw was the dearer one). Plus the header’s stale-PWA residual (1).',
+  }),
 ])
 
 export const ENGINE_PRICING_VERSION: number = ENGINE_PRICING_LEDGER[ENGINE_PRICING_LEDGER.length - 1]!.version

@@ -52,7 +52,8 @@ run; once it finds a rare counterexample, pin that case in `examples` and prove 
 - Insight 111 (a fix that makes a frame reachable inherits every consumer that was right only because the frame was
   unreachable): the same wake-up, for an engine branch instead of a UI frame.
 - Insight 020 (a guard gated on its first consumer): here the guard's VALUE suited its first reader.
-- The register's open Tier 1 *The bracket-fill order's marketplace-limit rail gives a $0 draw ceiling when the RMD alone
-  is over the limit…*: the same $0 on the marketplace rail (`acaCliffFillHeadroom`).
+- The register's Tier 1 *The bracket-fill order's marketplace-limit rail gives a $0 draw ceiling when the RMD alone
+  is over the limit…*: the same $0 on the marketplace rail (`acaCliffFillHeadroom`), closed the same way by b9-cloud-22
+  (both branches return the RMD; SOLVER 26, ledger row v21).
 - Every fast-check arm in this repo without a fixed seed: a red seen once is a finding to replay by its seed, never a
   flake.

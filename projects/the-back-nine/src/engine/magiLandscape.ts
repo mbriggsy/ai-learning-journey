@@ -248,7 +248,7 @@ function largestFillWithin(metric: (f: number) => number, rail: number, hi: numb
  *
  * CLOSED FORM (ACA counts the FULL SS benefit, so the metric is linear above the RMD):
  * `K = cliffMagi − conversion − ongoingTaxable − ssBenefit` (less any inherited withdrawal, U12, and any home-sale slice, gap 5's U9);
- * committed-over (even a zero fill lands over, `rmd > K`) ⇒ 0; else the headroom IS `K`. Sitting exactly AT the cliff is
+ * committed-over (even a zero fill lands over, `rmd > K`) ⇒ the RMD, its free fill (a draw ceiling, never $0); else the headroom IS `K`. Sitting exactly AT the cliff is
  * eligible (IRC §36B is 100–400% INCLUSIVE; the ACA solve compares RAW, `magi > cliffMagi`, gap 6's U12). The cliff is
  * the coverage year's limit deflated into the engine's dollars, so from 2027 it sits off the whole-dollar grid and `K`
  * is fractional: a fill of exactly `K` lands ON the limit and keeps the discount (a ceil there would have read it as
@@ -266,7 +266,11 @@ export function acaCliffFillHeadroom(c: CommittedYearIncome, cliffMagi: number):
   const kBeforeTaxFree = c.committedGain === undefined ? kBeforeGain : kBeforeGain - c.committedGain
   // The yearly yield's U4 (KTD8): so does tax-free interest — the cliff stops that many dollars sooner (absent ⇒ K).
   const k = c.committedTaxFree === undefined ? kBeforeTaxFree : kBeforeTaxFree - c.committedTaxFree
-  if (c.rmd > k) return 0 // committed income alone is over — nothing discretionary fits
+  // Committed income alone is over: nothing discretionary fits, but a fill up to the RMD adds no income (`max(f, rmd)`),
+  // so the rail gives the RMD's own free fill. This is a pre-tax DRAW ceiling under bracket-fill (`sequencing`), where $0
+  // would refuse the RMD's own cash and sell taxable savings or spend Roth before it, as `irmaaStepFillHeadroom`'s
+  // aim-band branch does (b9-15). A conversion's room reads it less the RMD, floored at 0 (`lineFillRoom`'s caller).
+  if (c.rmd > k) return c.rmd
   return k
 }
 
@@ -282,13 +286,14 @@ const LANDING_MAX_PASSES = 64
  * one producer), so a re-sum one float step over (1.455e-11 near $84,600) cost the year its whole discount. A fill whose
  * closed form already lands at or under in the solve's sum is returned bit for bit; only a fill the solve reads as over
  * moves, by its overshoot (or at least one float step), never below the RMD (a fill under it adds no income). Where
- * even the RMD's own fill reads over, the committed income alone is over: `0`, the closed form's committed-over answer.
+ * even the RMD's own fill reads over, the committed income alone is over: the RMD, the closed form's committed-over
+ * answer (the free fill, never $0: a draw ceiling).
  * The limit is never moved and the compare never loosened (the register's NEGATIVE on this rail).
  */
 export function acaCliffFillLanded(c: CommittedYearIncome, cliffMagi: number, marketplaceIncomeAt: (f: number) => number): number {
   let f = acaCliffFillHeadroom(c, cliffMagi)
   for (let pass = 0; f > 0 && marketplaceIncomeAt(f) > cliffMagi; pass++) {
-    if (f <= c.rmd) return 0
+    if (f <= c.rmd) return c.rmd
     if (pass >= LANDING_MAX_PASSES) {
       throw new Error(`[magiLandscape] acaCliffFillLanded: the fill did not land at or under ${cliffMagi} in ${LANDING_MAX_PASSES} passes (burned/062)`)
     }

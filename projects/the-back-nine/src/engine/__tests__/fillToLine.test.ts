@@ -464,6 +464,29 @@ describe('the bracket-fill marketplace rail lands at or under the limit in the s
   })
 })
 
+describe('the bracket-fill marketplace rail, with the RMD alone over the limit, lets the year spend the RMD’s own cash (the register’s Tier 1 *…gives a $0 draw ceiling when the RMD alone is over the limit…*)', () => {
+  // A couple in 2026: an owner of 76 (born 1950) whose $3,000,000 IRA forces an RMD of about $126,600, over the $84,600
+  // limit by itself, and a spouse of 60 (born 1966) on the marketplace. The year needs $60,000. The marketplace rail can
+  // keep nothing under the limit, but a pre-tax draw up to the RMD adds no income (`max(f, rmd)`), so the need comes
+  // from the RMD's own cash, never from taxable savings at a gain or from Roth while the RMD moves to taxable.
+  it('the need is drawn from the RMD, none from taxable savings or Roth', () => {
+    const s: Scenario = {
+      buckets: { taxable: 500_000, pretax: 3_000_000, roth: 500_000 },
+      nets: [60_000],
+      policy: 'bracket-fill',
+      config: { taxEnabled: true, rmdEnabled: true, household: couple(1950, 1966) },
+      inputs: { initialTaxableBasis: 250_000, ssBenefits: [0], healthcareEnabled: true, enrolledPremium: [24_000], slcsp: [22_000], irmaaMagiSeed: [130_000, 130_000] },
+    }
+    const r = runWith(s, [0]).rows[0]!
+    expect(r.rmd, 'premise: the RMD alone is past the 2026 limit').toBeGreaterThan(84_600)
+    expect(r.draw.taxable).toBe(0)
+    expect(r.draw.roth).toBe(0)
+    expect(r.draw.pretax).toBeGreaterThan(60_000) // the need and its tax
+    expect(r.draw.pretax).toBeLessThanOrEqual(r.rmd)
+    expect(r.rmdToTaxable).toBeCloseTo(r.rmd - r.draw.pretax, 6)
+  })
+})
+
 describe('gap 6 · a Medicare line: income year 2030 lands at or under its aim (the line already printed, U5), under the line its bill reads; a year billed past the horizon converts $0', () => {
   // A couple of 66 (born 1960), healthcare on, seven years (2026 to 2032): income years 2026 to 2030 are billed inside
   // the horizon (bill year t + 2 ≤ 6), 2031 and 2032 are not.

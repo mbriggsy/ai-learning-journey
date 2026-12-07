@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **300 open items** (387 entries, 87 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **299 open items** (387 entries, 88 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -6300,9 +6300,11 @@ re-clear it from this list.
 - ⚑ NEGATIVE: never scroll the PAGE to reach a sheet's content (the dialog fits the page; only the scroller moves); never let the lifted-max-height frame stand in for the opening frame (the opening frame is what the reader lands on — the tall-sheet entry's subject).
 - **SEEN AGAIN 2026-10-15 — the held-flat walk** (`temp/caddie/held-flat-1014`): the build's one new line sat below every sheet frame — 0 of 16 viewports, 0 of 48 full-frame CVD arms, no crop — so the CVD seat could read it only from `aria.yaml`, and the pilot captured it scrolled into view by hand.
 
-### The solve-payload identity gates time out under the laptop's full-suite load — F2 (`healthnc`) past its 180 s in six of the last seven local full runs, F1 (`retired`) past its 120 s once; both pass alone and on CI
+### ✅ CLOSED 2026-12-06 — The solve-payload identity gates time out under the laptop's full-suite load — F2 (`healthnc`) past its 180 s in six of the last seven local full runs, F1 (`retired`) past its 120 s once; both pass alone and on CI
 
 `S` · **pilot** · filed 2026-10-15 by the NC conversion-cents build (`wf_5b1898f8-1b9`); the held-flat build's full run the same day saw F2 at 192.97 s
+
+**✅ CLOSED again 2026-12-06 (b9-cloud-16): `fileParallelism: false` on the `late` project held on three consecutive green CI unit jobs**, read by full sha: `2874afc` (run 47709373718: F2 124.9 s, `devSeeds.test.ts` 391.6 s, `verify-unit` 22 min 5 s), `4babfd7` (47710336902: 159.2 s, 509.8 s, 28 min 43 s) and `06bffdb` (47710524912: 149.2 s, 483.7 s, 27 min 11 s). The cost: the unit job grew from about 19 min to 22–29 min and is now CI's slowest job, past the fit gate's slowest third (24.6 min); a lever for that is the unit job's own split, not a cap. Still owed if F2 times out again: F2 alone at `0c6d5883` against `54d9e87e` in frozen copies on one quiet machine.
 
 **RE-OPENED 2026-12-06 (the preflight-1 recovery): F2 timed out on CI again, so the next step below is built.** `0c6d5883`'s unit job (run 47376141897) failed F2 at 185 s against its 180 s, the suite's one red (7185 of 7186). Its CI times across the seven green runs of 12-03..12-04: 103–177 s (`6d0de62b`, run 47312799455: 176.8 s). Built: `fileParallelism: false` on the `late` project (`vite.config.ts`), so the three late files run one at a time. Caps unchanged. Still owed, the step after it: measure F2 alone at `0c6d5883` against U4's `54d9e87e` in frozen copies, both on one quiet machine, before calling the growth real. Close this entry again on three consecutive green CI unit jobs, read by full sha.
 

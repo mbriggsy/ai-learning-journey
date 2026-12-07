@@ -14,6 +14,9 @@ were dropped then, and the contradictions the move met were reconciled in place 
 
 ## Git and the shared tree
 
+- **(b9-cloud-23, 12-07) A cloud session's clone is shallow (50 commits)**: `git log` stops there and `git cat-file -t <older sha>`
+  says `commit` only for what it holds, so a read of a plan's early units by `git log -- <path>` silently starts mid-build.
+  `git fetch --deepen=200 origin main` first (`git rev-parse --is-shallow-repository` says `true` until then).
 - **(b9-12, 12-04) Write a commit message to a file and commit with `git commit -F <file>`** when it carries a `$` and a digit:
   an inline `$2` expanded to nothing in `4130a74c`'s message. The session's scratchpad is the file's home.
 - **(moved from TODO's distill list, b9-2, 11-23) Count from the run's own record before typing a number into a commit
@@ -1191,6 +1194,12 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Probes and measurement
 
+- **(b9-cloud-23, 12-07) `e2e/held/solve-timing.spec.ts` refuses a seed named twice in one run**: `SOLVE_TIMING_TARGETS="health:leave,healthline:leave,health:leave,…"`
+  fails at collection ("duplicate test title"), after `pnpm build` has spent its minutes. Alternate by running two passes in
+  opposite orders, each with its own `SOLVE_TIMING_OUT` (each target writes `<out>/<seed>-<goal>.json`, so one folder would
+  keep only the last). On a cloud box its "installed Chrome" (`channel: 'chrome'`) is `/usr/bin/google-chrome`, a wrapper over
+  Playwright's Chromium: same binary for every seed, but not his browser. One full solve there ran 776 to 893 s on 4 cores,
+  and `health` alone moved 9 % between two runs: compare seeds within that spread, never one run against another box's.
 - **(b9-4, 12-03) `b9-yield-tools/u4-diagnosis/niitSolve.ts` records NAMED payload fields only**, plus its own `mode` and `pastByKey`. A before/after proof of a new payload field needs the field added to the after-copy's recorder before the run (b9-4 restarted two solves for `noConversionComparator`), and a compare against an older record strips `mode` and `pastByKey` first (they were added after the v18 records). Full-precision solves single-threaded: `health` ~15 min, `healthnc` ~23 min, `order` ~4 min; at most two at once (five at once were reaped by a low-memory kill).
 - **(b9-3, 2026-12-02) Run one full-precision (16,000-path) solve at a time.** Five `niitSolve.ts` solves at once, beside two
   agents, ran the laptop out of memory and Claude Code reaped the background shell (only `health` had finished). Serial runs

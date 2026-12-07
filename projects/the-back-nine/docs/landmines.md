@@ -322,6 +322,12 @@ even when one exists; the plain `/` route is the Unlock check.
 
 ## The unit test suite
 
+- **(b9-cloud-27, 12-07) The constants gate reads comments too: a derivation comment that TYPES a canonical figure reds CI.**
+  `constants.shape.test.ts`'s single-source arm ("no distinctive value appears in any src file outside the constants
+  module") greps every `src` file, tests and comments included, for the constants' distinctive values. `6f20fda`'s chrome
+  comment "81.2 × 255.5 ÷ 202.9" (the 2026 Part B premium) redded `verify-unit` (run 47925007937); the targeted test files
+  were green, so run `src/engine/constants/__tests__/constants.shape.test.ts` beside them whenever a comment derives a
+  figure, and name the constant in words ("the 2026 standard premium") rather than typing it.
 - **(b9-4, 11-28) A Base UI drawer or dialog takes focus back to its opening target a frame after any await, if the test
   moved focus inside it first.** `FloatingFocusManager` queues the opening focus in a microtask, then a frame
   (`enqueueFocus`); its `hadFocusInside` read happens in that microtask, which jsdom runs only at the test's first `await`.

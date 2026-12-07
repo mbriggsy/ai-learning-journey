@@ -522,8 +522,8 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
     // 1.032⁴ = 123,636) = 248,000 nominal, over index(2028) = 1.032² = 1.065024 → 232,859 → '232,900'; '232,900' less
     // 66,080 → '66,100' = '166,800'. (The anchor's own frame read 2030's 46,020 under 2032's 232,748: '186,700', ~$20,000
     // more room than the 2030 bill's income has.) ONE enrolled on the wire at the 2030 BILL's row → the each-of-you arm,
-    // priced at the 2030 bill (past the IRA §11201 Part D reset: V.E2 255.5 / V.E4 51.7, Part B's tier 1 81.2 × 255.5 ÷
-    // 202.9 = 102.25, so 153.95 over 1.032⁴ = 135.73/mo) × 12 = 1,629 → '1,600'; × 2 = 3,257 → '3,300'. The bill's
+    // priced at the 2030 bill (past the IRA §11201 Part D reset: V.E2 255.5 / V.E4 51.7, Part B's tier 1 81.2 × 255.5 over
+    // the 2026 standard premium = 102.25, so 153.95 over 1.032⁴ = 135.73/mo) × 12 = 1,629 → '1,600'; × 2 = 3,257 → '3,300'. The bill's
     // sentence opens the card: 2028 comes before the first Medicare year.
     expect(factOf(view, 'step')).toEqual({
       id: 'step',
@@ -899,7 +899,7 @@ describe('the two-figure premium card — the era-loud frame (council 2026-09-13
     const stepAt = (since: number) => factOf(composeHealthSheet(healthncReadout(), draft({ ages: [61, 59] }), FRESH, undefined, since), 'step')!
     expect(stepAt(2).lines).toEqual(stepAt(0).lines)
     // 2029 (row 4, 66,138 → '66,100') under 2029's line: 2 × round1000(109,000 × 1.032⁵ = 127,594) ÷ 1.032³ = 232,917 →
-    // '232,900', so '166,800' of room; priced at the 2031 bill (V.E2 272.1 / V.E4 53.5: 81.2 × 272.1 ÷ 202.9 = 108.89, so
+    // '232,900', so '166,800' of room; priced at the 2031 bill (V.E2 272.1 / V.E4 53.5: 81.2 × 272.1 over the 2026 standard premium = 108.89, so
     // 162.39 over 1.032⁵ = 138.72/mo) × 12 = 1,665 → '1,700', × 2 → '3,300'; one enrolled at the 2031 bill (row 6).
     expect(stepAt(3).lines).toEqual([slots.irmaaStepNext(2029, '232,900', '66,100', '166,800', '1,700', '3,300', false, 2031)])
     expect(stepAt(3).lines.join(' ')).not.toContain('2028')

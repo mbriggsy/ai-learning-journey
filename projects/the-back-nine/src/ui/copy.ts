@@ -7329,6 +7329,20 @@ export const slots = {
   /** Past that point, under the line itself: no gap left, and no surcharge unless prices fall. */
   calibrationPastAimMedicare: (line: string, aim: string, value: string): string =>
     `Past $${aim}, a year’s price rise below ${line}, but under the line itself ($${value}).`,
+  /** The year the plan's conversions take past the marketplace limit while the run without them stays under it (the Tier 0
+   *  *Calibration names a year past the marketplace limit…*, b9-cloud-19): the cause, then the year's cost from the two
+   *  runs (its tax and net premium, with against without), rounded up. On the marketplace chart it follows the over line,
+   *  so "that limit"; on the other charts the limit is named with its value (`limit`) and the income it judges is named
+   *  ("income for the marketplace", never bare "income" under "Taxable income in 2031: ~$107,263", a different figure), so
+   *  "under the 12% top" never reads as room to convert more in a year whose conversion has already cost its whole
+   *  discount. No income figure for the year
+   *  without them (a reader subtracts it from the limit, and the conversions' own draws add income too: on `dip` 2031 a
+   *  $34,000 conversion moves the year's income about $71,800) and no per-dollar rate (insight 162's ban, as
+   *  {@link slots.shadowRateBlock}'s). `cost` and `discount` are null together where a part rounds to nothing. */
+  calibrationMarketplaceCrossing: (year: number, limit: string | null, cost: string | null, discount: string | null): string =>
+    `${limit === null ? `Your plan’s conversions are what take ${year}’s income past that limit` : `Your plan’s conversions take ${year}’s income for the marketplace past its discount limit ($${limit})`}; without them, it would stay under.${
+      cost === null || discount === null ? '' : ` So in ${year} they cost about $${cost}: the year’s whole discount, about $${discount}, plus more income tax.`
+    }`,
   taxStratCompareAssets: (fig: string, dir: 'more' | 'less' | 'same', year: number, steady: boolean): string =>
     dir === 'same'
       ? `At the end of ${year}, both strategies hold about the same in savings, in the ${steady ? 'steady' : 'rough'} market.`

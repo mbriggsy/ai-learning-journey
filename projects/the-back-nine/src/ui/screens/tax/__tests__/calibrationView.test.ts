@@ -4,11 +4,11 @@ import { bracketsFor } from '@engine/taxCore'
 import { irmaa } from '@engine/constants/health'
 import { irmaaScheduleAsCompared } from '@engine/healthOverlay'
 import { medicareLineValue } from '@engine/magiLandscape'
-import type { LedgerYearRow, RothConversionPlan } from '@shared/model'
+import type { DateSearchOutcome, LedgerYearRow, RothConversionPlan } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy } from '../../../copy'
-import { formatActionableDollar } from '../../../money'
+import { formatActionableDollar, formatCeilingDollar } from '../../../money'
 import { tableRunFor } from '../../../workbench/tableRun'
 import type { RunRows } from '../../retirement/cashFlowsView'
 import { calibrationView, type CalibrationChart, type CalibrationInput, type CalibrationView } from '../calibrationView'
@@ -23,8 +23,14 @@ import { calibrationView, type CalibrationChart, type CalibrationInput, type Cal
 
 type Ready = Extract<RunRows, { kind: 'ready' }>
 
-function rowsOf(draft: ScenarioDraft): Ready {
-  const run = tableRunFor({ kind: 'headline', tier: 'final', draft, inputKey: 'k' } as unknown as ModelAnswer)
+/** `offsetYears`: a working household's rows at that stop year, as the date route's crowned answer reads them (the stub
+ *  `tableRun.test.ts` uses: the band's offset is all the table base reads of the outcome). */
+function rowsOf(draft: ScenarioDraft, offsetYears?: number): Ready {
+  const answer =
+    offsetYears === undefined
+      ? { kind: 'headline', tier: 'final', draft, inputKey: 'k' }
+      : { kind: 'date', tier: 'final', draft, inputKey: 'k', outcome: { kind: 'dates', tier: 'final', seed: 1, band: { offsetYears, track: 'lifestyle' } } as unknown as DateSearchOutcome }
+  const run = tableRunFor(answer as unknown as ModelAnswer)
   if (run.kind !== 'run') throw new Error(`no run: ${run.kind}`)
   const ask = run.views.steady
   if (ask.kind !== 'run') throw new Error('the steady future was refused')
@@ -212,5 +218,86 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
     expect(m.scrubber.years[0]!.t).toBe(2)
     expect(m.notes).toEqual([copy.calibrationTrayRoth])
     expect(m.chartNotes).toContain(copy.trayRothMedicareLineNote)
+  })
+})
+
+describe('calibrationView: the year the plan’s conversions take past the marketplace limit (the Tier 0, b9-cloud-19)', () => {
+  /** The year's crossing sentence on each chart, and the two runs' rows behind it. */
+  function crossingOf(d: ScenarioDraft, offsetYears?: number) {
+    const plan = rowsOf(d, offsetYears)
+    const without = rowsOf(withoutRoth(d), offsetYears)
+    const at = (chart: CalibrationChart, year: number) => {
+      const v = calibrationView({ chart, year, plan, without, rothPlan: d.rothConversion, enhancedSubsidies: false, timeAxis: 'ages', trayRoth: false })
+      if (v.kind !== 'chart') throw new Error(`no chart: ${v.words}`)
+      return v
+    }
+    const limitOf = (year: number): number =>
+      Number(at('marketplace', year).readout.lines.find((l) => l.id === 'marketplace-limit')!.words.match(/\(\$([\d,]+)\)/)![1]!.replace(/,/g, ''))
+    return { plan, without, at, limitOf }
+  }
+
+  /** The cost the page must name: the year's tax and net premium, with against without, rounded up. */
+  const costWords = (p: LedgerYearRow, w: LedgerYearRow, year: number): string =>
+    ` So in ${year} they cost about $${formatCeilingDollar(p.taxPaid - w.taxPaid + p.premiums.acaNet - w.premiums.acaNet)}: the year’s whole discount, about $${formatCeilingDollar(p.premiums.acaNet - w.premiums.acaNet)}, plus more income tax.`
+
+  it('health: each converting marketplace year its conversion takes past the limit names the cause and the cost on every chart, and no other year does', () => {
+    const d = seed('health')
+    const { plan, without, at, limitOf } = crossingOf(d)
+    const start = plan.meta.startCalendarYear
+    const crossing: number[] = []
+    for (const p of plan.rows) {
+      const year = start + p.t
+      const w = without.rows.find((x) => x.t === p.t)!
+      const v = at('brackets', year)
+      const limit = p.acaIncome !== undefined && p.conversion >= 1 ? limitOf(year) : null
+      if (limit === null || !(p.acaIncome! > limit && w.acaIncome! <= limit)) {
+        expect(v.readout.crossing, `${year}`).toBeNull()
+        continue
+      }
+      crossing.push(year)
+      expect(at('marketplace', year).readout.crossing).toBe(
+        `Your plan’s conversions are what take ${year}’s income past that limit; without them, it would stay under.${costWords(p, w, year)}`,
+      )
+      expect(v.readout.crossing).toBe(
+        `Your plan’s conversions take ${year}’s income for the marketplace past its discount limit ($${limit.toLocaleString('en-US')}); without them, it would stay under.${costWords(p, w, year)}`,
+      )
+    }
+    // Measured 2026-12-07 through the app's own calls: health converts in 2026 to 2029, each year past the limit with its
+    // conversion and under it without (with ~$90,900, without ~$65,000 to ~$67,000, the limit ~$84,600).
+    expect(crossing).toEqual([start, start + 1, start + 2, start + 3])
+  })
+
+  it('dip (the date route, at its crowned stop year): 2031 to 2033 cross; the extra draws are exactly the extra tax and the lost discount, and the income moves by the conversion plus the extra pre-tax draws', () => {
+    // dip's final search crowns a stop five years out (measured 2026-12-07); the table base reads only that offset.
+    const { plan, without, at } = crossingOf(seed('dip'), 5)
+    const start = plan.meta.startCalendarYear
+    for (const year of [2031, 2032, 2033]) {
+      const p = plan.rows.find((r) => start + r.t === year)!
+      const w = without.rows.find((r) => r.t === p.t)!
+      const words = at('marketplace', year).readout.crossing
+      expect(words, `${year}`).toBe(`Your plan’s conversions are what take ${year}’s income past that limit; without them, it would stay under.${costWords(p, w, year)}`)
+      // The trace (the register entry's "unexplained, trace first"): nothing counts twice.
+      const draws = (r: LedgerYearRow) => r.draw.pretax + r.draw.roth + r.draw.taxable
+      expect(draws(p) - draws(w)).toBeCloseTo(p.taxPaid - w.taxPaid + p.premiums.acaNet - w.premiums.acaNet, 0)
+      expect(p.acaIncome! - w.acaIncome!).toBeCloseTo(p.conversion + p.draw.pretax - w.draw.pretax, 0)
+      // The footprint is about twice the conversion, so taking the conversion off the income is far off.
+      expect(p.acaIncome! - w.acaIncome!).toBeGreaterThan(1.8 * p.conversion)
+    }
+  })
+
+  it('a year past the limit without its conversions too says nothing more (over anyway is true there), and neither does a plan with no without run', () => {
+    const d = seed('health')
+    const { plan, without, limitOf } = crossingOf(d)
+    const start = plan.meta.startCalendarYear
+    const limit = limitOf(start)
+    const moved = (acaIncome: number): Ready => ({ ...without, rows: without.rows.map((r) => (r.t === 0 ? { ...r, acaIncome } : r)) })
+    const input: CalibrationInput = { chart: 'marketplace', year: start, plan, without: moved(limit + 1), rothPlan: d.rothConversion, enhancedSubsidies: false, timeAxis: 'ages', trayRoth: false }
+    const crossingWith = (over: Partial<CalibrationInput>) => {
+      const v = calibrationView({ ...input, ...over })
+      return v.kind === 'chart' ? v.readout.crossing : 'no chart'
+    }
+    expect(crossingWith({})).toBeNull()
+    expect(crossingWith({ without: moved(limit) })).not.toBeNull()
+    expect(crossingWith({ without: null })).toBeNull()
   })
 })

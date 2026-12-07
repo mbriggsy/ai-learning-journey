@@ -81,7 +81,10 @@ export function CalibrationPanel({
                     pointWords={view.pointWords}
                     axisTitle={view.axisTitle}
                     axisOffset={view.axisOffset}
-                    words={{ ...chartWords(view.title), description: [view.readout.income, ...view.readout.lines.map((l) => l.words)].join(' ') }}
+                    words={{
+                      ...chartWords(view.title),
+                      description: [view.readout.income, ...view.readout.lines.map((l) => l.words), ...(view.readout.crossing !== null ? [view.readout.crossing] : [])].join(' '),
+                    }}
                     height={CALIBRATION_HEIGHT}
                   />
                 </ChartSeat>
@@ -112,6 +115,11 @@ export function CalibrationPanel({
                     </li>
                   ))}
                 </ul>
+                {view.readout.crossing !== null ? (
+                  <p className="text-body text-stone-900 tabular-nums" data-calibration-crossing="">
+                    {view.readout.crossing}
+                  </p>
+                ) : null}
               </section>
             </div>
           </LoadingVeil>

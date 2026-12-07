@@ -6,7 +6,8 @@
  * THE TWO RUNS (KTD9). The with-conversions rows are the committed answer's own (`planRows`, the plan as it stands, on the
  * date route at its crowned stop year as Cash Flows reads it); the without-conversions rows are one slot run of the bundle
  * `{ roth: none }`, asked only while the tab shows and the plan holds a Roth plan. With no Roth plan, the plan's area
- * alone. Every gap and overage is measured from the plan's own rows; the without run is drawn, never measured from.
+ * alone. Every gap and overage is measured from the plan's own rows; the without run is drawn, never measured from, with
+ * one exception: the year its conversions take past the marketplace limit ({@link marketplaceCrossing}).
  *
  * THE THREE CHARTS (KTD10), one at a time behind a switcher, as Details switches tables: the bracket tops over the
  * ordinary taxable income the brackets read (`bracketIncome`, gap 6's U6); the Medicare surcharge lines over the income
@@ -123,6 +124,9 @@ export interface CalibrationReadout {
   readonly income: string
   /** Where the year's income sits against each drawn line, lowest line first. */
   readonly lines: readonly CalibrationReadLine[]
+  /** On every chart: the plan's conversions take the year past the marketplace limit and the run without them stays
+   *  under it ({@link marketplaceCrossing}), with what that costs the year. Null otherwise. */
+  readonly crossing: string | null
 }
 
 export type CalibrationView =
@@ -279,6 +283,39 @@ function conversionSentence(r: LedgerYearRow, year: number, plan: RothConversion
   return slots.calibrationConverts(year, fig)
 }
 
+/** The year the plan's conversions take past the marketplace limit (the Tier 0 *Calibration names a year past the
+ *  marketplace limit…*, b9-cloud-19). Where the plan converts in a year priced on the marketplace under rules with a
+ *  limit, its income is past the limit and the run without its conversions has the same year at or under it, the
+ *  conversions are what cost the year its whole discount, and the over line alone let a reader take the conversion off
+ *  the income and read "over anyway" ($144,293 − $34,000 on `dip` 2031). The cost is the year's tax and net premium,
+ *  with against without, each rounded up: traced on `dip` 2031 through the app's own calls, the extra draws (+$62,036)
+ *  are exactly the extra tax (+$10,023) and the lost discount (+$52,013), and the income moves by the conversion plus the
+ *  extra pre-tax draws (+$71,844), so nothing counts twice. The one read of the without run past drawing it: its income
+ *  against the limit (a yes or no, never printed) and its tax and premium in the same year (never a room, KTD9). */
+function marketplaceCrossing(
+  r: LedgerYearRow,
+  year: number,
+  without: readonly LedgerYearRow[] | null,
+  plan: RothConversionPlan | undefined,
+  enhanced: boolean,
+  onMarketplaceChart: boolean,
+): string | null {
+  if (plan === undefined || without === null || !(r.conversion >= 1) || r.acaIncome === undefined) return null
+  const limit = lineValueFor(MARKETPLACE_LIMIT_LINE, frameOf(r, year, enhanced))
+  const w = without.find((x) => x.t === r.t)
+  if (limit === null || w?.acaIncome === undefined) return null
+  if (!(cents(r.acaIncome) > cents(limit) && cents(w.acaIncome) <= cents(limit))) return null
+  const tax = r.taxPaid - w.taxPaid
+  const discount = r.premiums.acaNet - w.premiums.acaNet
+  const priced = tax >= 1 && discount >= 1
+  return slots.calibrationMarketplaceCrossing(
+    year,
+    onMarketplaceChart ? null : lineDollar(limit),
+    priced ? formatCeilingDollar(tax + discount) : null,
+    priced ? formatCeilingDollar(discount) : null,
+  )
+}
+
 /** The year's income, to the dollar and rounded up (never below the engine's), beside lines printed to the dollar: a
  *  coarser step would print income a reader reads as over a line the row beside it calls "at" (measured on
  *  `healthline`: "about $85,000" beside "At the income limit ($84,600)"). */
@@ -374,6 +411,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     conversion: conversionSentence(r, year, input.rothPlan),
     income: incomeSentence(chart, year, yearIncome, billYear),
     lines: yearLines.map((line) => readLine(line, yearIncome, frames.get(r.t)!, billYear)),
+    crossing: marketplaceCrossing(r, year, without?.rows ?? null, input.rothPlan, enhanced, chart === 'marketplace'),
   }
 
   const chartNotes = [

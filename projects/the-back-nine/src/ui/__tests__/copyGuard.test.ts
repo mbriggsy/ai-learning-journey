@@ -1624,6 +1624,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     calibrationUnderMedicare: slots.calibrationUnderMedicare('6,000', copy.conversionLineMedicare1, '211,800', '218,000'),
     calibrationAtMedicare: slots.calibrationAtMedicare(copy.conversionLineMedicare1, '211,800', '218,000'),
     calibrationPastAimMedicare: slots.calibrationPastAimMedicare(copy.conversionLineMedicare1, '211,800', '218,000'),
+    calibrationMarketplaceCrossing: [
+      slots.calibrationMarketplaceCrossing(2031, null, '63,000', '53,000'),
+      slots.calibrationMarketplaceCrossing(2031, '83,876', '63,000', '53,000'),
+      slots.calibrationMarketplaceCrossing(2031, '83,876', null, null),
+    ].join(' '),
     taxStratCompareAssets: slots.taxStratCompareAssets('120,000', 'more', 2061, true),
     taxStratCompareTax: slots.taxStratCompareTax('48,000', 'less', false),
     taxStratCompareRmd: slots.taxStratCompareRmd('210,000', 'less', true),

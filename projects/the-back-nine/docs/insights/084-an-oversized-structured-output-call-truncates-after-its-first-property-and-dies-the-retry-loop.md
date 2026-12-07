@@ -3,7 +3,7 @@ title: An oversized StructuredOutput call truncates after its first property —
 date: 2026-07-15
 phase: the state-tax engine unit (pre-build council)
 modules: [.claude/workflows/council.js, .claude/workflows/caddie.js]
-tags: [workflow, structured-output, schema, truncation, retry, council, multi-agent, size-law, teammate, idle-notification, sendmessage, report-file]
+tags: [workflow, structured-output, schema, truncation, retry, council, multi-agent, size-law, teammate, idle-notification, sendmessage, report-file, idle-notice, builder, departures, 4000-characters, cap-varies, report-order]
 ---
 
 ## Problem
@@ -77,3 +77,14 @@ cure: of eight agents (the builder twice, three review lenses, three adversaries
 cost a resend round trip, and two arrived whole only because they were short. Same law as the StructuredOutput case
 above: the channel has a size cap the agent cannot see, so the brief must route anything long to a file. Put the file
 path and the reply cap in every brief that asks for a report longer than a paragraph.
+
+## Extended (2026-12-07): the idle notice cut a builder's report at about 4,000 characters, where its departures began
+
+In b9-11 (the session that built gap 6's U2), a builder subagent's result came back in its idle notice cut off at about 4,000
+characters, twice, and both times exactly where the report's list of departures from the plan began: the part the
+orchestrator most needed. The report the builder wrote to a file arrived whole. The cap is not one number (about 2,000
+characters on the teammate channel above), and a report that puts what went to plan first puts its departures where
+the cut falls.
+
+**What it adds:** name a report file in every builder's brief too, not only a review seat's, and read the file. Ask for
+the departures from the plan first, so a cut reply still carries them.

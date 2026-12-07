@@ -3,7 +3,7 @@ title: The tests a change reaches are the ones a search finds, not the ones you 
 date: 2026-11-23
 phase: The RightCapital mandate, gap 1 (the workbench's year-by-year table, U7)
 modules: [src/ui/workbench/, src/ui/devSeeds.ts, src/ui/__tests__/, scripts/__tests__/breakpoint-mirrors.test.ts]
-tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer]
+tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8]
 ---
 
 ## Problem
@@ -156,3 +156,13 @@ locally, or push a unit and its fix separately when the unit's own run matters.
 
 **What it adds.** The files a commit touched are not the reached set, even for a plain change to one function's
 result. The reached set starts from each changed export's name and runs through every module that calls it.
+
+## Extended (2026-12-07, gap 6's U8): a pin that reads the source or the screen by name is never reached by an import walk
+
+U8 (`c4c11ed`, b9-cloud-17) added a `<YieldEstimateLines>` host on Calibration and a second working-route tab
+(Strategies and Calibration). Its pre-push run took the test files its change reached through imports, and both pins
+it broke find their target by name: `yieldEstimateFlag.test.tsx` greps `src/` for the files that draw
+`<YieldEstimateLines>`, and rc-screens' RC8 arm reads `dip`'s working-route tabs off the screen. Both went red only on
+CI (run 47726914272, the unit and fit-1 jobs; fixed in `5a9d0fa`, b9-cloud-18). What it adds: when a change ADDS a
+name (a component host, a tab label, a copy key), grep the tests and `e2e/` for that name before the push. An import
+walk cannot reach a test that finds its target by name.

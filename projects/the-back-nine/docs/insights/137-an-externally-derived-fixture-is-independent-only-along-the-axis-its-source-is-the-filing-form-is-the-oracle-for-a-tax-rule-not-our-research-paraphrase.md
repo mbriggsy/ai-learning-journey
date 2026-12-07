@@ -3,7 +3,7 @@ title: "An 'externally derived' fixture is independent only along the axis its S
 date: 2026-09-25
 phase: Act 4 hardening (the frozen-nominal Tier 0 — the senior bonus's per-person phase-out, found by that build's statute check)
 modules: [src/engine/taxCore.ts, src/engine/constants/tax.ts, src/engine/__tests__/taxOverlay.test.ts, src/engine/__tests__/magiLandscape.test.ts, src/engine/constants/__tests__/constants.shape.test.ts, docs/research/engine-validation-and-tax.md]
-tags: [dnd-012, externally-derived, fixtures, oracle-independence, primary-source, irs-forms, senior-bonus, obbba, phase-out, calm-but-wrong, rosy-direction, landmine-comments, no-oracle-claim, poms-underline, self-referential-oracle, ties, publisher, one-witness, library-of-congress, aca, presentment, corroboration, ui-clone, rightcapital, screenshots, shipped-css, stack-choice, tailwind, highcharts-styled-mode, clone-research, search-summary, grounded-search, cited-not-read, pennsylvania, home-sale, tax-base-list, agi, settings-row, cold-reader-limit, surtax, by-hand-oracle, page-writer, spread, stop-condition, equality-oracle, what-if]
+tags: [dnd-012, externally-derived, fixtures, oracle-independence, primary-source, irs-forms, senior-bonus, obbba, phase-out, calm-but-wrong, rosy-direction, landmine-comments, no-oracle-claim, poms-underline, self-referential-oracle, ties, publisher, one-witness, library-of-congress, aca, presentment, corroboration, ui-clone, rightcapital, screenshots, shipped-css, stack-choice, tailwind, highcharts-styled-mode, clone-research, search-summary, grounded-search, cited-not-read, pennsylvania, home-sale, tax-base-list, agi, settings-row, cold-reader-limit, surtax, by-hand-oracle, page-writer, spread, stop-condition, equality-oracle, what-if, interpolation, missing-month, mechanism-claim, publisher-arithmetic, cpi-u]
 ---
 
 ## Problem
@@ -126,3 +126,12 @@ Three more cases of one witness counted as two:
   a household's own re-dating takes. This is the 2026-10-27 extension's property-test case (an oracle that calls the
   function under test) at the size of a whole draft: "by hand" means through the page's writer, never the code under
   test's own expression.
+
+## Extended (2026-12-07): a search summary's claim about how a publisher computed a figure is refuted or kept by the publisher's own outputs
+
+Gap 6's U5 step (2) (b9-13): October 2025's CPI-U was never published, and a grounded search summary said agencies
+"interpolated" the missing month. Run against CMS's printed Medicare surcharge tables, every interpolation (September,
+November, their mean, their geometric mean) misprints two of 2027's lines by $1,000; only the eleven-month mean with a
+four-place factor reprints all 32 (insight 098's 2026-12-07 extension has the figures). What it adds: a summary's
+account of HOW a publisher computed something is a paraphrase with no arithmetic behind it. Test it against the
+publisher's own outputs before building on it.

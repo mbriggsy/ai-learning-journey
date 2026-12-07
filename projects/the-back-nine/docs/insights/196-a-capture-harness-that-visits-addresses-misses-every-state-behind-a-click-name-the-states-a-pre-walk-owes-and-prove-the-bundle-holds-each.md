@@ -3,7 +3,7 @@ title: A capture harness that visits addresses misses every state behind a click
 date: 2026-11-29
 phase: gap 5 (one-time money in), U11's Caddie pre-walk (b9-3, 2026-11-28)
 modules: [e2e/caddie-walk.spec.ts, .claude/skills/caddie/SKILL.md]
-tags: [caddie, pre-walk, capture-harness, walk-harness, bundle, states, drawer, drill, tab, route-walk, address-walk, SEED_EXTRAS, coverage, cold-read, act-6, interaction-state, presence-check, gift-half, home-sale, instrument-shape, SOLVE_GOAL, goal, leave-more, pay-less-tax, harness-setting, default-setting, solve-walk, wrong-branch, hinge, solver-18, crown-goal, KTD16]
+tags: [caddie, pre-walk, capture-harness, walk-harness, bundle, states, drawer, drill, tab, route-walk, address-walk, SEED_EXTRAS, coverage, cold-read, act-6, interaction-state, presence-check, gift-half, home-sale, instrument-shape, SOLVE_GOAL, goal, leave-more, pay-less-tax, harness-setting, default-setting, solve-walk, wrong-branch, hinge, solver-18, crown-goal, KTD16, face, waiting-words, aria-busy, no-busy-flag, figure-free-card, calibrationSettled, settle-wait, U9]
 ---
 
 ## Problem
@@ -70,3 +70,13 @@ settings the change was proved under (here, the crown read's goal), and check th
 Still open: `order` walks at "Pay less tax" too (`docs/landmines.md`, the b9-4 `SOLVE_GOAL` bullet), and `a5f15bac`
 names `order` as the household for one of the hinge's new branches ("the runner-up below, this same order with no
 conversion"). A walk of it owes the same check first.
+
+## Extended (2026-12-07, gap 6's U9 walk): the right page and the right card can still show the wrong face
+
+U9's pre-walk (b9-cloud-18, `73a48c0`) found two surfaces that change their words with no busy flag. Calibration shows
+"Working out your plan year by year…" until the plan's rows land, and Health Care's line card is figure-free until
+then, and priced after. The walk shot both early: a wait on `aria-busy` passed while the faces still showed their
+waiting words. The walk now waits on each face's own words: Calibration past `copy.calibrationWaiting`, its veil down
+and its chart's series drawn (`calibrationSettled` in `e2e/caddie-walk.spec.ts`), and Health Care past its figure-free
+card to the priced one. **What it adds:** a state can live inside one card, so wait on the face's own words; `aria-busy`
+is one signal, never the only one.

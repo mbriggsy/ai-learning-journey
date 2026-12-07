@@ -3,7 +3,7 @@ title: A reader acts on a sentence, not on its truth value — true sentences on
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 2 to 5, the go-live's review
 modules: [src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx, src/ui/copy.ts]
-tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over, subtraction, reader-arithmetic, room, per-dollar-rate, aca-cliff, roth-conversion, own-draws, health-care, conversion-block]
+tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over, subtraction, reader-arithmetic, room, per-dollar-rate, aca-cliff, roth-conversion, own-draws, health-care, conversion-block, calibration, cross-chart, off-chart-line, nearest-cliff, medicare-line, gap-guard, not-an-amount-to-convert, dedupe-by-position, guard-placement, tautological-oracle]
 ---
 
 ## Problem
@@ -122,3 +122,45 @@ though no sentence states it. For each such figure, work every sum the page invi
 run, noting which way it errs. Where the lever moves the very base it is judged against (a conversion's own draws add
 income), the figure gives a wrong answer, so state the fact the reader needs without it ("without it, the year would
 stay under"). Bar the rosy answer first; a cautious one can wait for words.
+
+## Extended (2026-12-07): a gap printed beside one cliff hides the cliff the chart does not draw
+
+Gap 6's U11 review (round 1, `b88c6ef`; round 2, `7a0cf5e`) found Calibration's readout naming only the lines of the
+chart on screen, and true gaps leading to the wrong act:
+
+- **`healthline` 2026** opened on the brackets chart with "About $57,000 under the top of the 12% tax bracket" in a
+  year $0.49 under the marketplace limit, where one more dollar loses the year's whole discount.
+- **`surplus` converting $130,000 a year, 2026:** "About $26,000 under the top of the 22% tax bracket ($211,400)",
+  while its income for Medicare ($223,324) sat $8,676 under the first surcharge line ($232,000). Converting the
+  $26,000 lands it at $256,172, and the 2028 bill goes from $5,059 to $7,451 (+$2,392).
+- **A gap under a cliff reads as an amount to convert.** `health` with no plan, 2026: "About $19,000 under" the
+  limit; converting $19,000 lands at $89,868 and loses the whole $10,301 discount, because the conversion's tax is
+  drawn from pre-tax money that counts as income too.
+
+The fix: the readout names every cliff the year sits near, whichever chart is drawn. The brackets and marketplace
+charts name the next Medicare line in a year whose bill the run prices, read by the Medicare chart's own producer
+(`calibrationView.ts`'s `medicareReading`), and the marketplace line with its gap. A gap under the limit or a Medicare
+aim carries, in its own sentence: "That is income, not an amount to convert: the tax on a conversion is paid from
+savings that can count as income too, so converting even part of that can put the year over" (`copy.calibrationGapGuard`;
+"even part of that" since round 3, `71e59ec`, because the runs cross at 72% to 98% of the printed gap).
+
+**What it adds (a seventh shape):** a gap to one line is read as the whole room. Before printing a gap, list every
+cliff the year could reach by that gap, on any chart, and name the nearest. And where the lever adds more than a dollar
+of income per dollar, a gap under a cliff is income, not an amount to move: say so in the gap's own sentence.
+
+## Extended (2026-12-07): a guard placed by position leaves the hazard it guards
+
+Round 2 (`7a0cf5e`) said that guard once per readout, "after its last gap under the limit or an aim"
+(`guardLastCliffGap`). Wherever the new Medicare line came after the marketplace gap, the guard moved onto the
+Medicare gap (an aim well over $100,000 above the marketplace limit: $224,000 against $84,600 for 2026's income), and the gap a
+reader can actually reach read bare: 61% of such readouts in round 3's 635-scenario sweep. `health` 2028 with no plan
+read "About $17,000 under the income limit…" with no guard, where converting $16,100 loses the whole $9,300 discount.
+Two arms stayed green: the arm pinning the guard's words checked `health` 2026, a year with no Medicare line, and the
+once-per-readout arm's oracle restated the code's own rule (`cliffGaps.at(-1)`). The fix (`71e59ec`, `guardCliffGap`):
+the guard sits on the marketplace gap wherever one is named, else on the last gap under a Medicare aim; a new arm reads
+`health` 2028 on both charts and asserts its premise ("a Medicare line follows").
+
+**What it adds:** when a warning is said once, key it to the hazard it guards (here the nearest cliff), never to a
+place in a list that another change can reorder. Test it in a readout where the order changes, with that premise
+asserted, and never with an oracle that restates the placement rule ("the last one"): it cannot catch the rule being
+wrong.

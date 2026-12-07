@@ -3,7 +3,7 @@ title: A checked plan still fails on what its sentences imply, not what they lis
 date: 2026-11-23
 phase: Build 2, the surplus question (the working-year credit and its typed-below and survivor follow-ups, 2026-10-31 to 2026-11-16)
 modules: [docs/plans/features/, src/intake/intakeMap.ts]
-tags: [plan-check, plan-reading, verification-clause, witness-table, referent, grain, ruling-letter, precedence, measurement-by-construction, mappers, plan-vs-code, recursion, figure-free-twin, writer-fates, blind-readers]
+tags: [plan-check, plan-reading, verification-clause, witness-table, referent, grain, ruling-letter, precedence, measurement-by-construction, mappers, plan-vs-code, recursion, figure-free-twin, writer-fates, blind-readers, cross-section, number-contradiction, cost-gate, whole-plan-read, full-depth-review, adversary, KTD14, trial-cap]
 ---
 
 ## Problem
@@ -76,3 +76,16 @@ any other way? Then map the code before building, because the plan describes the
 - Siblings: [[025]] (a plan's test scenario is a hypothesis), [[041]] (a plan's mechanical step is a hypothesis),
   [[105]] (a filed prescription does not inherit its diagnosis's trust), [[098]] (a ratified mechanism is still a
   premise).
+
+## Extended (2026-12-07): two numbers in different sections are a contradiction only a whole-plan read sets side by side
+
+Gap 6's plan (b9-11) passed a full-depth document review with an adversary while its cost gate could not be met by its
+own search: KTD14 capped a line year at 4 trials, while the System-Wide Impact section estimated about 20 and KTD4's
+bisection needs about 17. All three blind readers found it and graded it as blocking. Each number read fine in its own
+section, and each review lens read its own slice. KTD14 now records the trials and gates on the project's existing
+limits (insight 033's 2026-12-07 extension), and the cost line reads "about 17 where it falls back to bisection".
+
+**What it adds:** a cap asserted in one section and an estimate of the same quantity in another are a contradiction no
+section-by-section check can see. At a plan check, list every number that bounds one quantity (a cap, an estimate, an
+algorithm's worst case) and read them together. Blind readers who read the whole plan find this; lenses that each read
+one part do not.

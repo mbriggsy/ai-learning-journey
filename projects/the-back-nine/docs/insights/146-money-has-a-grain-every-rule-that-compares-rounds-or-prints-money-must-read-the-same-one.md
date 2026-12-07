@@ -3,7 +3,7 @@ title: "Money has a grain, and every rule that compares, rounds or prints a mone
 date: 2026-10-31
 phase: the pay check (A7 and its review, Phase B, the whole-file review — rulings 39 and 40); the RIB-LIM reorder (b9-11); the earnings test (b9-12)
 modules: [src/intake/sanity.ts, src/intake/fields.tsx, src/engine/workingYearLedger.ts, src/engine/moneyGrain.ts, src/engine/earningsTest.ts, src/engine/socialSecurityBenefit.ts]
-tags: [money, grain, rounding, cents, float-dust, tie-rule, gloomy-side, edge, display, mixed-basis, dime, round-fixtures, stored-precision, roundCents, difference-of-rounded, snap-operands, silent-comparison, same, print-rounding, predicate-grain, yes-no, none-taxed, read-back, home-sale, exclusion-edge, homeSaleReadBackLines]
+tags: [money, grain, rounding, cents, float-dust, tie-rule, gloomy-side, edge, display, mixed-basis, dime, round-fixtures, stored-precision, roundCents, difference-of-rounded, snap-operands, silent-comparison, same, print-rounding, predicate-grain, yes-no, none-taxed, read-back, home-sale, exclusion-edge, homeSaleReadBackLines, order-of-addition, re-sum, one-producer, sibling-sum, exact-zero, difference-of-sums, float-step, acaCliffFillLanded, portfolioOrdinaryIncome, federalGain, inheritedSplit]
 ---
 
 ## Problem
@@ -96,3 +96,34 @@ state taxes it. `23a97c8b` (b9-12) shows the gain to the dollar wherever the $10
 
 What it adds: a yes/no (is anything taxed?) reads a grain too. Derive every yes/no on one surface from one grain, and
 never from a figure rounded for print while the line beside it decides from the raw value.
+
+## Extended (2026-12-07): "the consumer's own arithmetic" means its producer, and a figure meant to be zero needs a route that is zero
+
+The same float dust (insight 012's 2026-12-07 correction: the bracket-fill marketplace rail landing 1.455e-11 over the
+limit) came through three doors in gap 6's U11 (b9-cloud-20 and 21):
+
+- **A sibling sum is not the producer.** The rail's prescription judged the landing in `acaMagiAtFill`, the rail
+  module's sum of the year's marketplace income, which adds the same parts as the solve. It greened the no-yield and
+  line-plan arms. With a brokerage yield it adds the gain after Social Security and folds the yield's ordinary part into
+  ongoing income, while the solve adds the gain first and the yield's ordinary part last, so all 3 yield households in
+  the arm stayed over. The fix (`9db48ed`) extracted the solve's two sums term for term (`taxOverlay.ts`'s
+  `portfolioOrdinaryIncome` and `federalGain`) and judged the landing through them (`magiLandscape.acaCliffFillLanded`).
+- **The same dust can throw.** The solver's marketplace anchor, `floor(limit − baseline)`, re-summed one float step
+  over on incomes typed to the cent ($55,603.29 + $2,734.71), and `railAcrossWindow` threw "the window minimum is
+  wrong": a failed solve, not a wrong premium. It now settles in its own sum (`candidates.ts`'s
+  `largestWholeDollarWithin`). That sum is still the rail module's, not the run's, so a 2026 home-sale household typed
+  to the cent can still land an anchored candidate one float step over (7 of 148; the register's Tier 1 *The
+  solver's marketplace anchor is judged in the rail module's order of addition…*). b9-cloud-22 closed it at the
+  root: `acaMagiAtFill` itself became the solve's sum (`portfolioOrdinaryIncome` moved into `magiLandscape`, the
+  yield's ordinary part carried apart on the frame, `committedYieldOrdinary`), so the anchor and the rail's landing
+  judge the limit through one function, the run's.
+- **A zero computed as a difference is not zero.** U11 round 3 (`adcf31e`): `inheritedSplit` took the general
+  accounts' shortfall as the target less a re-sum of the allocation. The re-sum's dust (2.9e-11) was drawn as
+  inherited-IRA income, ordinary income that put the rail's exact landing over: the year paid $24,000 of premium against
+  $10,426, and a marketplace-limit line plan converted $0 where its room was $23,852. The shortfall now reads
+  `target − min(target, generalDrawableTotal)`, exactly 0 whenever the general accounts cover the target.
+
+**What it adds:** two sums of the same parts in different orders are two producers. Judge a landing through the very
+function the comparing code calls (extract it if it is inline), never through a sibling that "adds the same things".
+And a quantity the code means to be exactly zero must come from a route that gives zero (a cap, a `min`), never from
+the difference of two sums of the same parts.

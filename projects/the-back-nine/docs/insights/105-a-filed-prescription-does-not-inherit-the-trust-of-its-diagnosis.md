@@ -3,7 +3,7 @@ title: A filed prescription does not inherit the trust of its diagnosis — audi
 date: 2026-07-27
 phase: U17 — the S5 residue sweep (the pre-work before S6)
 modules: [TODO.md, src/ui/styles/recommendation.css, src/ui/__tests__/recommendationSaveGesture.test.tsx, src/ui/devSeeds.ts, .claude/workflows/caddie.js]
-tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric]
+tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration]
 ---
 
 ## Problem
@@ -122,3 +122,23 @@ Three build 2 walk fixes. Each diagnosis was right and each prescription broke s
 **Rule:** before building a reviewer's or refuter's prescription, check it against three things it may not have read:
 the target's plan (its R-lines and NEGATIVEs), the words a ruling retired, and the comparison the original
 measurement made, written beside the new formula to confirm they are the same quantity.
+
+## Extended (2026-12-07, gap 6's U9 first hold): a prescription's example sentence can break a standing ban, and its pointer can point at nothing
+
+The register's *Calibration names a year past the marketplace limit and never says the plan's own conversion takes it
+there…* (a Tier 0 hold from U9's walk, b9-cloud-18) prescribed its words by example: "Without its conversion, 2031’s
+income would be about $72,800, under the limit: the conversion is what takes it over", and for the cost, "or a pointer
+to Health Care's conversion card". The trace before the build (b9-cloud-19, `7183fef`) found both arms broken.
+
+- **The example broke a ban.** It prints the year's income without the conversion, which the health sheet entry's
+  ⚑ NEGATIVE and insight 162's 2026-12-03 extension ban: a reader subtracts it from the $83,876 limit and reads about
+  $11,400 of room, while on `dip` the $34,000 conversion moves the year's marketplace income by $71,844, about 2.1
+  times its size (its tax and the lost discount are paid from pre-tax draws that count as income too).
+- **The pointer pointed at nothing.** Health Care prices the conversion block only for an all-retired (headline) answer
+  (`counterAsk` in `src/ui/shell/Shell.tsx`), so on `dip`'s working route no page priced the ~$62,000 that year's
+  conversion costs.
+
+Built instead: the shipped Health Care shape ("without them, it would stay under"), and Calibration names the cost
+itself. **What it adds:** a prescription's example words are new words like any other. Before building one, grep the
+register's NEGATIVEs and the insights for the example's shape, and open the surface it points to on the seed's own
+route.

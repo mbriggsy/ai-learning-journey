@@ -3,7 +3,7 @@ title: "A planted fault proves only what its location can reach: mutants planted
 date: 2026-11-23
 phase: build 2 (the surplus question) — the Phase A engine review, U4's mutant pass, the go-live's fit verifiers; the frames-outside plan's rung 3; the seat plan's U2
 modules: [src/engine/moneyGrain.ts, src/engine/taxOverlay.ts, src/engine/__tests__/workingYearCredit.test.ts, src/intake/gestureHold.ts, src/ui/styles/survivor.css, e2e/vertical-fit.spec.ts]
-tags: [mutation-testing, planted-fault, plant-location, producer-consumer, carried-value, both-ends, float-lineage, knife-edge, unreachable-branch, served-module, page-route, equivalent-mutant, domain-equivalent, browser-equivalent, react-19, useEffect, layout-effect, jsdom-probe, allAlive]
+tags: [mutation-testing, planted-fault, plant-location, producer-consumer, carried-value, both-ends, float-lineage, knife-edge, unreachable-branch, served-module, page-route, equivalent-mutant, domain-equivalent, browser-equivalent, react-19, useEffect, layout-effect, jsdom-probe, allAlive, seam-name, no-op-plant, output-digest, margin-in-the-aim, overCliff, lineTrial, identical-output, marketplace-margin]
 ---
 
 ## Problem
@@ -83,3 +83,19 @@ blind. If it cannot, the mutant is equivalent there; pin the rule in the layer t
 - Any branch guarded by `<= 0` or an equality on floats: find the dust that reaches it, never a hand-typed edge.
 - Any e2e arm whose claim rests on a builder's "discriminates by" column (insight 126's 2026-11-23 extension).
 - Insight 126 (predict the kill set first) and insight 149 (the race the served-module plant proved the arm catches).
+
+## Extended (2026-12-07, gap 6's U9 second hold): a plant at the seam a prescription names moved nothing, so digest the output before reading a number
+
+The register's Tier 0 *A fill to the marketplace limit is sized to the dollar…* asked what a dollar margin under the
+limit would cost, in its words "a margin in the aim". The measurement's first plant (b9-cloud-19) put the margin there
+and moved nothing on 12,000 trials. The marketplace line's trial answers yes from the ACA solve's own `overCliff` flag
+(`lineTrial` in `src/engine/taxOverlay.ts`; insight 012's single producer) and reads the aim only to steer its secant,
+so a margin in the aim never reaches the answer. The plant that measured put it in the yes test beside the flag
+(`!overCliff && acaMagi(comp) <= aim`): on `healthline`, about $500 of mean lifetime after-tax bequest per $1,000 of
+margin, and no change in the odds (`7060ca5`). That measurement also checked its baseline: at margin $0 the frozen copy
+reproduced the live tree byte for byte (digest `9c58633150be290c`). The same check run at the planted margin would have
+shown the first plant at once: the same digest at both.
+
+**What it adds:** before reading any number from a planted change, digest the output at the unplanted value and at the
+plant. Identical digests mean the plant never reached the answer, however well the seam's name fits. Find the seam by
+reading what the answer is computed from (here a flag, not the aim), not from the prescription's words.

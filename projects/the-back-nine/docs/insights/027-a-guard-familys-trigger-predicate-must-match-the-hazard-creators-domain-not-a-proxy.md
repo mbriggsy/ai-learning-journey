@@ -3,7 +3,7 @@ title: A guard family's trigger predicate must match the HAZARD CREATOR's domain
 date: 2026-06-10
 phase: P1 (C3 — the date-search boundary review)
 modules: [engine/simulate, engine/taxOverlay, engine/healthcareStreams]
-tags: [guards, predicates, domain-mismatch, insight-020, IRMAA, working-year-clamp, calm-but-wrong, horizon, maxHorizonYears, sampled-lifespan, validateParams, inherited-ledger, aged-plan, infeasible-run, anchor-year, first-year-proxy, one-year-trigger, widened-fix, kept-out-cases, second-run, counterfactual-run, roth-conversion, aca-cliff, conversion-block, healthss, rosy-direction, insight-139]
+tags: [guards, predicates, domain-mismatch, insight-020, IRMAA, working-year-clamp, calm-but-wrong, horizon, maxHorizonYears, sampled-lifespan, validateParams, inherited-ledger, aged-plan, infeasible-run, anchor-year, first-year-proxy, one-year-trigger, widened-fix, kept-out-cases, second-run, counterfactual-run, roth-conversion, aca-cliff, conversion-block, healthss, rosy-direction, insight-139, lineFill, line-presence, at-the-line, marketplaceLineFact, acaMagiP50, healthline, pre-tax-ran-dry, gloomy, lineYears, U7]
 ---
 
 ## Problem
@@ -129,3 +129,18 @@ their own; round 2 dropped the early return, so wherever the run is ready the ti
 proxy was never checked against. Price every reached case with the quantity the widened trigger made available (here,
 the second run's measured sum), and review the fix code as its own round: the regression was new code no first-round
 reviewer had read.
+
+## Extended (2026-12-07, gap 6's U7): a year the engine records a line in is not a year AT the line
+
+Health Care's marketplace tile (U7, b9-cloud-16) priced "one more dollar of income would cost that year's whole
+marketplace discount" in every year whose row records `lineFill`. The engine records it in every year the line exists,
+including years whose search stopped where the pre-tax money ran out, far under the limit. On `healthline` with a
+$40,000 IRA the tile printed ~$6,000 to ~$15,900 at stake in years where one more dollar costs a few cents. U7's
+adversary seat found it (P1). The fix (`758849d`, `marketplaceLineFact` in `src/ui/healthSheetChrome.ts`) prices only
+years whose middle-future income sits within its last dollar of the limit (`acaMagiP50` from the limit − 1 to the
+limit). It was gloomy, and still harmful: a household that believes it is at the cliff skips income it could take. U11
+(`b88c6ef`) met the same proxy in the line plan's words, which named years converting $0 as years it fills
+(`rothLinePlan.lineYears` now splits `fills` from `none`).
+
+**What it adds:** the line's presence in a year is a proxy; the hazard is that year's own income at the edge. A reader
+that prices a line's edge tests the year's income against the edge, never whether the line exists that year.

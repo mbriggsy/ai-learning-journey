@@ -3,7 +3,7 @@ title: A discontinuity in a sourced table silently breaks a root-finder's monoto
 date: 2026-06-07
 phase: P1·U3 (the U3-exit code-review pilot — the first formal ce:review pass on src/engine/**)
 modules: [src/engine/healthOverlay.ts]
-tags: [fixed-point, bisection, monotonicity, discontinuity, ACA, IRMAA, optimizer-curse, calm-but-wrong, code-review-pilot, insight-006, insight-007]
+tags: [fixed-point, bisection, monotonicity, discontinuity, ACA, IRMAA, optimizer-curse, calm-but-wrong, code-review-pilot, insight-006, insight-007, line-search, secant, local-slope, convex-metric, bracket-never-halves, trial-count, searchLineFill, neighbour-dollar, flat-range, on-the-line, float-dust, monotonicity-property, bracket-fill, dust-tolerance, arbitrary-point]
 ---
 
 ## Problem
@@ -72,3 +72,35 @@ stream. (The pilot's per-persona effectiveness verdict was recorded in `TODO.md`
 and now survives only in git: `git show 59de94af:projects/the-back-nine/TODO.md`, the "Code-review pilot —
 DONE (2026-06-07)" block. The cadence it adopted was refined by a second pilot the same day (`f469a1a1`) and
 lives in the ultramode-code-review skill, `projects/skills/ultramode-code-review/SKILL.md`.)
+
+## Extended (2026-12-07): a cliff or a convex metric starves the usual secant fallback, so step by the local slope
+
+Gap 6's line search (U2, b9-11) finds the largest whole-dollar conversion whose settled year answers "at or under the
+line". The usual secant rule with a bisection fallback (bisect when a step leaves the bracket, or when two steps fail to
+halve it) averaged about 20 trials per line year on `health` filling to the marketplace limit. Two shapes starved it. A
+chord through a "no" trial past a cliff lands far short, because the cliff's jump makes the chord too steep. And on a
+convex metric every chord closes from the "no" side, so the bracket's "yes" end barely moves, the bracket never halves,
+and the rule bisects one step before the secant would have landed. The built search (`searchLineFill` in
+`src/engine/taxOverlay.ts`) steps by the secant through the two latest trials when they answer alike (the local slope),
+falls back to the bracket's chord when that points outside, tries the dollar beside each secant guess, and gives the
+secant at most 6 steps (`LINE_SEARCH_SECANT_STEPS`) before bisecting: 6.4 trials per line year on `health` (max 12),
+6.3 to 7.1 on `dip`.
+
+**What it adds:** a fallback tuned for smooth functions misfires on exactly the shapes a tax line has. A cliff and a
+one-sided curve both keep the bracket from halving, so "two steps that fail to halve it" gives up early. Take the slope
+from trials on the same side of the line, and try each guess's neighbouring dollar, which ends a whole-dollar search in
+one step once the guess is close.
+
+## Extended (2026-12-07): where a policy fills to the same line the search aims at, the answer is float dust across a range of identical money
+
+Under `bracket-fill` the order's own rail fills pre-tax draws up to the chosen bracket top. A conversion aimed at that
+same top then holds the year's taxable income ON the line across a range of conversion amounts: each converted dollar
+replaces a pre-tax spending dollar, so the tax and the end balances are identical across the range, and the yes/no
+answer flips on about $0.000001 of float dust. That is no jump, so there is nothing to split (this insight's fix does
+not apply), and the search stays strict. `fillToLine.pbt.test.ts` counts a reading within $0.0001 of the aim (`DUST`)
+as either answer, and any readout that names the chosen amount names one arbitrary point of that range (U8's
+Calibration readout inherits it).
+
+**What it adds:** check whether anything else in the year fills to the line the search aims at. If so, the metric sits
+flat ON the line over a range, float order decides the answer there, and a monotonicity property must accept either
+answer within a stated dust. Never present the chosen point of that range as a decision.

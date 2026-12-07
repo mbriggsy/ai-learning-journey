@@ -3,7 +3,7 @@ title: "A claim that holds ACROSS years must judge each year in that year's OWN 
 date: 2026-09-28
 phase: Act 4 hardening (the year-0 IRMAA anchors, SOLVER_CODE_VERSION 8 — b344f591..65213d00; caught by council wf_71f675da-8cf's red team before commit)
 modules: [src/engine/solver/candidates.ts, src/engine/solver/solveAnchor.ts, src/engine/solver/__tests__/candidates.test.ts, src/engine/solver/__tests__/solveAnchor.test.ts]
-tags: [frame, cross-year, window, skeleton, witness-world, irmaa, social-security, oracle-independence, red-team, calm-but-wrong, copy-across-years, short-years, every-year-row, omission, straddle, event-years, unlisted-year, drift-year, money-picture, typed-below, household-lever, repeated-choice, conversion-schedule, one-year-figure, window-heading, rate-to-total, anchor-year, conversion-block, health-care, marketplace, aca-cliff, roth-conversion, D7]
+tags: [frame, cross-year, window, skeleton, witness-world, irmaa, social-security, oracle-independence, red-team, calm-but-wrong, copy-across-years, short-years, every-year-row, omission, straddle, event-years, unlisted-year, drift-year, money-picture, typed-below, household-lever, repeated-choice, conversion-schedule, one-year-figure, window-heading, rate-to-total, anchor-year, conversion-block, health-care, marketplace, aca-cliff, roth-conversion, D7, price-frame, bill-year, first-reachable-bill, irmaaBillScalesFor, step-card, picker-label, conversionLineChoice, todays-schedule]
 ---
 
 ## Problem
@@ -129,3 +129,18 @@ one year is a fair sample for a rate and the whole answer for a total.
 
 Watch for it wherever a figure prices a choice the plan repeats: a conversion schedule, yearly deposits in the working
 years, a yearly withdrawal.
+
+## Extended (2026-12-07): a price beside a line must come from the first bill the decision can reach
+
+The register's closed Tier 0 *The Medicare step card prices crossing the next surcharge step at 2026 prices…*
+(2026-09-27) found the step card's line in the year's frame and its price in the anchor's: "~$1,100 a year" beside a
+bill the household meets years later, up to ~38 % low. Its fix put both in one frame by construction
+(`healthOverlay.irmaaBillScalesFor`, the bill year's scales read off the compared schedule). Gap 6's U7 (b9-cloud-16)
+made the same split in a label: the tray's Medicare line picker said "about $96 a month each in 2026", priced on 2026's
+schedule, though no conversion from 2026 on is billed before 2028, and the line a fill on `health` can first reach is
+the 2030 bill (~$136 a month each in today's dollars). U7's adversary caught it. `conversionLineChoice`
+(`src/ui/rothLinePlan.ts`) now prices the first reachable bill on the step card's bill-year scales.
+
+**What it adds:** a price printed beside a line is one more term of the claim: read it from the year the decision's
+consequence lands (the first bill it can reach), on the scales that line's own card uses, never from today's schedule
+because the label is shown today. Here the old price was rosy, because Medicare's surcharges grow faster than prices.

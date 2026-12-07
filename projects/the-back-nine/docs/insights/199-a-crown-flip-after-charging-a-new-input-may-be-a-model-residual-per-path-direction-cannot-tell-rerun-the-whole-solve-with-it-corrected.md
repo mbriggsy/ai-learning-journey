@@ -3,7 +3,7 @@ title: "A crown that flips when the engine starts charging a new input may be th
 date: 2026-12-03
 phase: Act 5 · U23 the yearly yield build (U4's crown diagnosis, b9-3, `9b8d07a9`)
 modules: [src/engine/simulate.ts, src/engine/taxOverlay.ts, src/engine/solver, docs/plans/features/yearly-yield-build-spec.md]
-tags: [crown-re-read, crown-flip, diagnosis, attribution, residual, model-residual, truth-run, two-pass, capture-pass, strip-the-input, reproduce-to-the-dollar, whole-solve, ranking, runner-up, grade, near-tie, per-path-direction, net-direction, lead-not-diagnosis, frozen-copy, scratch-patch, yearly-yield, taxable-yield, R20, KTD16, solver-17]
+tags: [crown-re-read, crown-flip, diagnosis, attribution, residual, model-residual, truth-run, two-pass, capture-pass, strip-the-input, reproduce-to-the-dollar, whole-solve, ranking, runner-up, grade, near-tie, per-path-direction, net-direction, lead-not-diagnosis, frozen-copy, scratch-patch, yearly-yield, taxable-yield, R20, KTD16, solver-17, runner-up-swap, hinge-sentence, winner-card, rv-arm, near-tie-below-winner, field-by-field, U12]
 ---
 
 ## Problem
@@ -81,3 +81,16 @@ leads, not a diagnosis, and correcting only the crowned pair misses the plan tha
   than re-scoring two plans.
 - [[163]]: a claim that something changes the answer is measured against the honest counterpart; the truth run is the
   built run's.
+
+## Extended (2026-12-07): a re-read that checks the winners passes while the words move, so read every field a page prints
+
+U12's crown re-read (b9-12, `d809cc7`) checked that every winner held once the marketplace limit was read by coverage
+year: `health` kept `grid:taxable-first:15335` and its coin-flip grade. But its second and third places, tied at the
+previous read, swapped, and `grid:proportional:0` (the plan that converts nothing) became the runner-up. The Winner
+card's hinge sentence reads the runner-up, so it took its runner-up branch, and the RV chart-text arm that pinned the old
+branch went red on CI (run 47285684525; re-pinned in `1a7bbf9`). The card printed the right words for the new ranking;
+the re-read never looked at the field they came from.
+
+**What it adds:** a crown re-read is complete only when it compares every field a page prints from the crown (winner,
+runner-up, grade, the hinge sentence's subject), not the winner alone, and names the arms that pin each. A near-tie
+below the winner is a field that moves.

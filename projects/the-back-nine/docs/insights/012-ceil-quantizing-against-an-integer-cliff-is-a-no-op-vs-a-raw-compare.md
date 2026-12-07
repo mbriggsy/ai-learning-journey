@@ -3,7 +3,7 @@ title: Ceil-quantizing MAGI against an integer cliff does NOT absorb float noise
 date: 2026-06-07
 phase: P1·U3 (M3 Slice 5 — the integrated PTC value-correctness battery)
 modules: [src/engine/healthOverlay.ts]
-tags: [quantization, cliff, relational-branch, insight-010, float-noise, ACA, IRMAA, confidence-quantization]
+tags: [quantization, cliff, relational-branch, insight-010, float-noise, ACA, IRMAA, confidence-quantization, measure-zero, exact-landing, rail, aimed-at-threshold, closed-form, re-sum, order-of-addition, overCliff, marketplace-limit, acaCliffFillLanded]
 ---
 
 ## Problem
@@ -38,8 +38,8 @@ the false "noise can't flip it at the exact cliff" claim.
 > would read a year up to $1 under the limit as over (this insight's own 2026-09-26 refinement, applied to
 > the marketplace line). The current compare is raw, and its contract lives in `src/engine/healthOverlay.ts`'s
 > header (load-bearing contract 2) and `solveAcaFundedGross`. Float dust at an exact landing now lands on the
-> sign of the solve's own sum: the open register entry *The bracket-fill order's marketplace-limit rail fills
-> income exactly ON the limit…*.
+> sign of the solve's own sum: the register entry *The bracket-fill order's marketplace-limit rail fills
+> income exactly ON the limit…* (closed 2026-12-07; the Key Insight's "measure-zero" is corrected below).
 
 ## Key Insight
 
@@ -62,3 +62,25 @@ headline quantization (which DOES help, because its grid is deliberately coarser
   a compared line generally sits OFF the whole-dollar grid. The no-`ceil` rule above holds and matters
   more: a `ceil`/`round` on real MAGI would MOVE the compare off the nominal test, not merely fail to
   stabilize it (`irmaaTierApplies` compares raw).
+
+## Corrected (2026-12-07): a rail aimed AT the threshold makes its exact value the common case, not measure-zero
+
+The Key Insight above says exact-threshold inputs are "measure-zero in real (float-messy) runs anyway". That stops
+being true the moment code AIMS at the threshold. The bracket-fill order's marketplace rail
+(`magiLandscape.acaCliffFillHeadroom`) returns the closed-form fill K = the limit less the year's committed income,
+which lands marketplace income exactly on the limit in that module's own sum. The ACA solve re-adds the same parts in
+its own order and lands at the limit + 1.455e-11. The compare is raw (since U12, `healthOverlay.ts` contract 2), so
+`overCliff` is true and the year pays its whole premium. Gap 6's U11 review (round 1's engine area, b9-cloud-20) found
+it on 12 of 400 households typed to four decimals; one probe, Social Security $6,069.585 and ongoing income $58,015.565
+under bracket-fill, paid the full premium, and a marketplace-limit line plan there converted $0. The "conservative"
+side of the compare is no comfort here: at a reachable point it charges a whole year's premium the household would not
+pay (gloomy, and the solver ranks the four policies with it).
+
+The fix (`9db48ed`, b9-cloud-21, `magiLandscape.acaCliffFillLanded`) keeps the limit and the raw compare and moves only
+the landing: where the solve's own sum reads the fill over, the fill steps down by its overshoot (at least one float
+step), never below the RMD; every other year's fill is K bit for bit. Which sum counts as "the solve's own" turned out
+to be a lesson of its own (insight 146's 2026-12-07 extension: the producer, not a sibling that adds the same parts).
+
+**Corrected rule:** an exact-threshold input is measure-zero only when nothing aims at the threshold. A closed form, a
+rail or a search that lands ON a raw-compared line makes the line's exact value reachable, so the landing must sit at
+or under the line in the arithmetic of the code that makes the comparison.

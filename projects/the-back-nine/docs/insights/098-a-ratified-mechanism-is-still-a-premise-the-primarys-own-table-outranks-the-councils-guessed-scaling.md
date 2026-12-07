@@ -3,7 +3,7 @@ title: "A ratified MECHANISM is still a premise: the primary's own table outrank
 date: 2026-07-19
 phase: Act 4 (solver & recommendation)
 modules: []
-tags: [council, ratified-mechanism, premise, primary-source, part-d, irmaa, formula-reset, verbatim-table, probe-at-quoted-figure, clerk, proxy]
+tags: [council, ratified-mechanism, premise, primary-source, part-d, irmaa, formula-reset, verbatim-table, probe-at-quoted-figure, clerk, proxy, rounded-table, fingerprint, interval-per-cell, round-after, compounded-rounded-line, statute-form, irmaa-lines, missing-month, cpi-u, october-2025, eleven-month-mean, four-place-factor, downstream-table, reprint-every-cell]
 ---
 
 # 098 — A ratified MECHANISM is still a premise: the primary's own table outranks the council's guessed scaling (and only per-figure verbatim consumption survives a formula reset)
@@ -63,3 +63,33 @@ council, a proxy figure read as honest to all eight machine seats; the clerk's f
 showed it off by about 2×. Every seat had argued the clause's words from a number nobody had run. A council can settle
 the words; only the engine can settle the figure they describe. Run the engine at the figure a draft quotes before the
 words are debated ([[163]] makes the same point for a walk seat's or an adversary's figure).
+
+## Extended (2026-12-07): a rounded table is a fingerprint of its formula, so test the projected form against every cell
+
+Gap 6's U5 step (1) (b9-12, `6fb4d21`) read CMS's 2027 Medicare surcharge table at the primary. The engine grew each
+year's line from last year's rounded line: round₁₀₀₀(the pinned 2026 line × one growth factor). CMS rounds each line to
+$1,000, so each printed cell confines the factor to an interval, and the intervals must overlap. They do not: tier 1
+($109,000 → $112,000) needs a factor under 1.032110, and tier 3 ($171,000 → $177,000) needs one at or above 1.032164.
+No single factor prints both, so the table alone refuted the engine's form. Indexing the 2019 statutory amounts instead
+fits all four tiers with one ratio, and 42 U.S.C. 1395r(i)(5) says exactly that: index the base, round after. The
+engine's bill-2027 tier-3 line was $176,000 against the printed $177,000. A 2026-09-26 ruling had reduced both tier
+classes to one form ("round1000(pinned × index(Y − 1))") without testing that reduction against a published table.
+
+**What it adds:** rounding does not hide a formula; it fingerprints it. Before trusting a projected form, run it against
+every cell of the newest published table. Each rounded cell gives an interval for the form's parameter, and a form whose
+intervals do not overlap is wrong, however well it reads.
+
+## Extended (2026-12-07): a missing month in a primary input is settled by the publisher's own downstream table, never by a fill that looks reasonable
+
+Step (2) (b9-13, `6d0de62`) built the statute's form, which needs the 12-month CPI-U average ending August 2026. BLS
+never published October 2025 ("Data unavailable due to the 2025 lapse in appropriations"), so that window has eleven
+months. Each plausible fill was run through CMS's eight printed tables (2020 to 2027, 32 lines). Filling October from
+September, November, their mean or their geometric mean prints 2027's tiers 3 and 4 at $176,000 / $211,000, where CMS
+printed $177,000 / $212,000. The eleven-month mean at full precision (factor 1.3224328) lands $0.30 over a rounding edge
+and prints tier 2 at $142,000, where CMS printed $141,000. Only the eleven-month mean with the factor carried to four
+places (1.3224) reprints all 32. A grounded search summary had said agencies "interpolated" the month; the arithmetic
+refuted it (insight 137's 2026-12-07 extension).
+
+**What it adds:** when a primary input has a hole, the publisher's own printed outputs say how it was filled. List the
+candidate fills, run each through every published table, and keep only the one that reprints every cell. A fill that
+looks reasonable is a guess.

@@ -3,7 +3,7 @@ title: A rail aimed at a line the law sets later is aimed at a forecast — the 
 date: 2026-11-25
 phase: Act 6 (RC8 Details, b9-9)
 modules: [engine, solver, ui]
-tags: [irmaa, forecast, projected-line, rail, bracket-fill, cliff, aca, fpl, exactness, cushion, either-way, rosy, cpi-path, solver]
+tags: [irmaa, forecast, projected-line, rail, bracket-fill, cliff, aca, fpl, exactness, cushion, either-way, rosy, cpi-path, solver, published-line, poverty-guidelines, fplForHousehold, held-flat, anchor-year, coverage-year, marketplace-limit, engine-figure, U12]
 ---
 
 ## Problem
@@ -61,3 +61,20 @@ decision is made. It leaves one residual. The plan's figures for years not yet r
 that published line, so at flat prices a projected aim can still sit a little over the line later printed, and the
 words never promise "no surcharge".
 
+## Extended (2026-12-07): a line the law publishes in time can still be wrong in the engine, so compare the engine's own figure for that year
+
+Gap 6's plan (b9-10) put this insight's question to the marketplace limit. Coverage year t's limit reads the poverty
+guidelines HHS publishes in January of year t − 1, before the year's conversion, so the plan's first draft said such
+lines need no cushion "because they are published". The plan's flow pass and its review's adversary caught what that
+skipped: the engine did not hold the published figure. `fplForHousehold` (`src/engine/healthOverlay.ts`) read one
+table, the 2025 guidelines, in every year, and the engine's dollars are 2026's (`src/engine/priceIndex.ts`). So the
+engine's limit for two stayed $84,600 in 2026 dollars, about $87,300 in 2027 on its price path, while coverage 2027's
+published limit is $86,560 (the 2026 guidelines, 4 × $21,640). The engine's line sat about $750 too high, and a fill
+aimed at it would land past the real line and lose the year's whole discount. It was built as gap 6's U12 before any
+marketplace fill shipped (`e3bfdcf7`, b9-12): the guidelines keyed by coverage year, each row deflated by its year's
+price level, the newest row held flat past it and given a re-verify date.
+
+**What it adds:** "published before the decision" says who can know the line, not whether the engine has it. For every
+line a rail aims at, compare the engine's own figure for that year with the published one. A table held flat in the
+anchor year's dollars drifts from any line the law re-sets each year, and here the drift put the household over the
+line.

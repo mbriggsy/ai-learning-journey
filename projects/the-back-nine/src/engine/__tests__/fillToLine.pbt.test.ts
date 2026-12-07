@@ -39,6 +39,11 @@ const zeros = (n: number): number[] => new Array<number>(n).fill(0)
  *  lands within 1e-6 fill dollars of its rail, so a year held at a rail as c grows wobbles by about a millionth of a
  *  dollar (seen at 1,500 runs: 1.06e-6). A hundredth of a cent is far below any line's whole-dollar grain. */
 const DUST = 1e-4
+/** Under `bracket-fill`, where the taxable draw after the fill realizes a gain, the rail's ceiling is re-solved on settled
+ *  trials (`taxOverlay`'s `settleOnRails`, b9-cloud-24), which stop with the held fill within half a cent of the largest
+ *  held one: a year held at a rail lands up to about two cents under it (an income moves up to about two dollars per fill
+ *  dollar, with the Social Security torpedo), so two c's held on one rail can read up to that far apart. */
+const RAIL_DUST = 0.02
 
 type YearKind = 'medicare' | 'marketplace' | 'clamped' | 'inherited'
 
@@ -289,7 +294,7 @@ describe('gap 6 · the line search’s premise (KTD4): each line’s yes/no answ
 
 describe('gap 6 · the second property: each line’s settled income never falls as c grows, above the 100%-of-poverty floor', () => {
   for (const kind of KINDS) {
-    it(`${kind} year: the bracket, Medicare and marketplace incomes are non-decreasing in c (the marketplace income above 100% of poverty)`, { timeout: 120_000 }, () => {
+    it(`${kind} year: the bracket, Medicare and marketplace incomes are non-decreasing in c (the marketplace income above 100% of poverty; under bracket-fill the bracket income only where no Medicare or marketplace rail can bind against a taxable draw at a gain)`, { timeout: 120_000 }, () => {
       fc.assert(
         fc.property(caseArb(kind), (k) => {
           const zeroRow = run(k, 0).row
@@ -297,13 +302,22 @@ describe('gap 6 · the second property: each line’s settled income never falls
           const sorted = [...new Set([0, ...k.cs.map((c) => Math.floor((c / 1_000_000) * cap))])].sort((a, b) => a - b)
           const readings = sorted.map((c) => readAt(k, c))
           const floor = fplForHousehold(k.spouseBirth === undefined ? 1 : 2, START)
+          const dust = k.policy === 'bracket-fill' ? RAIL_DUST : DUST
+          // Under bracket-fill, while a Medicare or marketplace rail holds the year's income at its line and the taxable
+          // draw after the fill realizes a gain, a converted dollar displaces MORE than a dollar of pre-tax draw (the
+          // taxable money that replaces it adds its gain to the same income), so the ordinary income, and the bracket
+          // income with it, falls as c grows (b9-cloud-24; the closed form that ignored the gain held it flat). Both
+          // incomes the rails hold stay non-decreasing; the bracket income is asserted where no such rail can bind.
+          const magiRailCanBindOnAGain = k.policy === 'bracket-fill' && kind !== 'clamped' && k.buckets.taxable > 0 && k.basisShare < 1
           for (let i = 1; i < readings.length; i++) {
             const a = readings[i - 1]!
             const b = readings[i]!
-            expect(b.bracketIncome, `bracket income from c = ${sorted[i - 1]} to ${sorted[i]}`).toBeGreaterThanOrEqual(a.bracketIncome - DUST)
-            expect(b.irmaaIncome, `Medicare income from c = ${sorted[i - 1]} to ${sorted[i]}`).toBeGreaterThanOrEqual(a.irmaaIncome - DUST)
+            if (!magiRailCanBindOnAGain) {
+              expect(b.bracketIncome, `bracket income from c = ${sorted[i - 1]} to ${sorted[i]}`).toBeGreaterThanOrEqual(a.bracketIncome - dust)
+            }
+            expect(b.irmaaIncome, `Medicare income from c = ${sorted[i - 1]} to ${sorted[i]}`).toBeGreaterThanOrEqual(a.irmaaIncome - dust)
             if (a.acaIncome > floor) {
-              expect(b.acaIncome, `marketplace income from c = ${sorted[i - 1]} to ${sorted[i]}`).toBeGreaterThanOrEqual(a.acaIncome - DUST)
+              expect(b.acaIncome, `marketplace income from c = ${sorted[i - 1]} to ${sorted[i]}`).toBeGreaterThanOrEqual(a.acaIncome - dust)
             }
           }
         }),

@@ -337,6 +337,21 @@ export function irmaaStepFillHeadroom(c: CommittedYearIncome, schedule: Compared
   // its known-good side never moves off a metric already over the rail, so the branch stays explicit.
   const aim = medicareTierAim(schedule, tier, c.filing)
   if (baseline > aim) return c.rmd
+  return irmaaStepFillTo(c, aim)
+}
+
+/** The aim of the next Medicare step above `magi` ({@link medicareTierAim} of the lowest tier that does not apply at it,
+ *  the tier {@link irmaaStepFillHeadroom} picks from its committed baseline), or `null` when every tier applies. The
+ *  bracket-fill order picks the step from the SETTLED year at the RMD's fill, gain counted, when a taxable draw after the
+ *  fill realizes a gain (`taxOverlay`'s rail search; the register's Tier 1 *…lands over its own line…*). */
+export function medicareStepAimAbove(magi: number, filing: FilingStatus, schedule: ComparedIrmaaSchedule): number | null {
+  const tier = nextIrmaaTierIndex(magi, filing, schedule)
+  return tier === null ? null : medicareTierAim(schedule, tier, filing)
+}
+
+/** The largest fill keeping this year's IRMAA income ({@link irmaaMagiAtFill}) at or under `aim`, the committed
+ *  baseline at or under it (the caller's check). */
+export function irmaaStepFillTo(c: CommittedYearIncome, aim: number): number {
   // Crossing bound: irmaaMagi(f) ≥ ordinary(f) ≥ f, so f = aim + 1 provably crosses.
   return largestFillWithin((f) => irmaaMagiAtFill(c, f), aim, aim + 1)
 }
@@ -352,6 +367,13 @@ export function bracketEdgeFillHeadroom(c: CommittedYearIncome): number {
   const baseline = taxableIncomeAtFill(c, 0)
   const edge = nextBracketEdgeAbove(baseline, c.filing)
   if (edge === null) return Number.POSITIVE_INFINITY
+  return bracketEdgeFillTo(c, edge)
+}
+
+/** The largest fill keeping ordinary TAXABLE income ({@link taxableIncomeAtFill}) at or under `edge`, the committed
+ *  baseline at or under it (the caller's check): {@link bracketEdgeFillHeadroom}'s fill to the edge it picked, or to the
+ *  edge the bracket-fill order picks from the settled year at the RMD's fill (`taxOverlay`'s rail search). */
+export function bracketEdgeFillTo(c: CommittedYearIncome, edge: number): number {
   // Crossing bound: taxable(f) ≥ AGI(f) − deduction(f) ≥ f − D₀, where D₀ (the stack at
   // MAGI 0, THIS year) is the deduction's MAXIMUM (the senior bonus only phases DOWN as
   // MAGI rises; in a post-sunset year D₀ is simply smaller) — so f = edge + D₀ + 1

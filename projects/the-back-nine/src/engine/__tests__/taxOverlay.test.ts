@@ -1701,7 +1701,11 @@ describe('taxOverlay — M6a bracket-fill (the injected tax-aware ceiling)', () 
         enrolledPremium: Array.from({ length: 4 }, () => 15_000),
         irmaaMagiSeed: [100_000, 100_000],
         conversions: Array.from({ length: 4 }, () => 120_000),
-        initialTaxableBasis: 1_000_000,
+        // A basis over the value, so no taxable draw realizes a gain in any year: the basis follows prices (ledger v14),
+        // so a basis AT the value carries an inflation gain from 2027, which lifts the deduction's MAGI inside the
+        // phase-out band and moves each fill (the bracket-fill rails count the post-fill draw's gain, b9-cloud-24). The
+        // hand algebra below counts no gain.
+        initialTaxableBasis: 2_000_000,
       })
       // 1.5M − 4×120k conversions − the four fills, EXACT to the algebra. A dropped pre-65 conjunct
       // (ceiling 0 — no discretionary fill at all) would land 1,020,000 instead.

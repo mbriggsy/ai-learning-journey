@@ -1429,7 +1429,7 @@ export const copy = {
     'That figure doesn’t count what you’d pay for drug and supplement plans — you answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:857` builds `slcsp` into the overlay params, `taxOverlay.ts:330` calls it "the
+  // `intakeMap.ts:857` builds `slcsp` into the overlay params, `taxOverlay.ts:336` calls it "the
   // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:262-272) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
@@ -6169,7 +6169,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2611` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2610` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -7350,13 +7350,6 @@ export const slots = {
   calibrationMedicareEnd: (n: number): string => `Line ${n}`,
   /** The one sentence that names this year's amount (KTD11): a line year floored, named by its line. */
   calibrationConvertsToLine: (year: number, fig: string, line: string): string => `In ${year} your plan converts about $${fig}, up to ${line}.`,
-  /** A line year whose search stopped more than the whole-dollar grain under its line's aim, for a reason other than the
-   *  pre-tax money left (the register's Tier 1 *The bracket-fill order's Medicare rail lands over its own line…*, its K1
-   *  reach, b9-cloud-23): under `bracket-fill` the next converted dollar moves the order's own rail and the year lands
-   *  over, so the search proved one more dollar over and the year sits under its line. "Up to" it would be false; the
-   *  gap and its guard follow in the readout's lines. A stopgap while that entry's engine fix is open (D7). */
-  calibrationConvertsShortOfLine: (year: number, fig: string, line: string): string =>
-    `In ${year} your plan converts about $${fig}, which stops short of ${line}.`,
   calibrationConverts: (year: number, fig: string): string => `In ${year} your plan converts about $${fig}.`,
   /** A line year whose search stopped at the pre-tax money it may convert (the year's pre-tax balance less its required
    *  withdrawal, `taxOverlay.ts`'s `cMax`), short of its line (U11: "up to the 22% top" beside "About $211,000 under" it

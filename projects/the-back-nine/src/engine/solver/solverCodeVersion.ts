@@ -302,5 +302,15 @@
  * RMD, floored at 0, so no line search moves. A SCORED pricing change for the households it reaches (a bracket-fill
  * candidate paid tax it did not owe); `engine:identity` names what moved. It appends `ENGINE_PRICING_LEDGER` row v21
  * recording this version.
+ *
+ * VERSION 27 (2026-12-07) — the bracket-fill rails count the gain the taxable draw after the fill realizes (the register's
+ * Tier 1 *The bracket-fill order's Medicare rail lands over its own line…*, b9-cloud-24). The year's pre-tax draw ceiling
+ * was sized on committed income alone, so the taxable draw that paid the rest of the need realized a gain that carried
+ * the year past the very line the fill stopped at: a marketplace year lost its whole discount, a Medicare year paid the
+ * step, the Social Security torpedo crossed a bracket edge. Where a settled year drew taxable money at a gain and lands
+ * over a rail, `taxOverlay`'s `settleOnRails` now re-solves the ceiling on settled trials, each rail's line picked from
+ * the RMD's trial; every other year keeps the closed form bit for bit. A SCORED pricing change (a bracket-fill candidate
+ * paid a premium, a surcharge or tax its own rail was there to avoid); `engine:identity` names what moved. It appends
+ * `ENGINE_PRICING_LEDGER` row v22 recording this version.
  */
-export const SOLVER_CODE_VERSION = 26
+export const SOLVER_CODE_VERSION = 27

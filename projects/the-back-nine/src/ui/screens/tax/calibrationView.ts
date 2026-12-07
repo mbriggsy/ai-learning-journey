@@ -400,26 +400,9 @@ function guardCliffGap(lines: readonly CalibrationReadLine[]): CalibrationReadLi
   return lines.map((l, i) => (i === at ? { ...l, words: `${l.words} ${copy.calibrationGapGuard}` } : l))
 }
 
-/** The income a line's search reads, on one row: the bracket income for a bracket top, the Medicare income for a
- *  surcharge line, the marketplace income for the limit (each chart's own, {@link INCOME}). */
-const lineIncomeOf = (r: LedgerYearRow, line: ConversionLine): number | undefined =>
-  isBracketTopLine(line) ? r.bracketIncome : isMedicareLine(line) ? r.irmaaIncome : r.acaIncome
-
-/** A line year the search stopped short of its line's aim, past the whole-dollar grain (the search's proved c* + 1 answers
- *  over, so the year sits under its line by more than a fill to it leaves): under `bracket-fill`, the next converted
- *  dollar moves the order's own rail (the register's Tier 1 *The bracket-fill order's Medicare rail lands over its own
- *  line…*, K1). Never true of a year at its aim or past it. */
-function stoppedShort(r: LedgerYearRow, line: ConversionLine, frame: LineFrame): boolean {
-  const income = lineIncomeOf(r, line)
-  const aim = lineAim(line, frame)
-  if (income === undefined || aim === null) return false
-  const gap = (cents(aim) - cents(income)) / 100
-  return gap >= 0 && !readsAt(gap, true)
-}
-
 /** The year's conversion sentence (KTD11): a line year floored and named by its line, an amount year floored, a year
  *  with none "converts nothing". Null where the plan holds no Roth plan. */
-function conversionSentence(r: LedgerYearRow, year: number, plan: RothConversionPlan | undefined, frame: LineFrame): string | null {
+function conversionSentence(r: LedgerYearRow, year: number, plan: RothConversionPlan | undefined): string | null {
   if (plan === undefined) return null
   if (!(r.conversion >= 1)) return slots.calibrationConvertsNothing(year)
   const fig = formatActionableDollar(r.conversion)
@@ -428,7 +411,6 @@ function conversionSentence(r: LedgerYearRow, year: number, plan: RothConversion
     // year's required withdrawal), within a cent: it did not reach its line, so the sentence never says "up to" it.
     const line = conversionLineName(r.lineFill.kind)
     if (r.conversion >= r.start.pretax - r.rmd - 0.01) return slots.calibrationConvertsAllLeft(year, fig, line, r.rmd >= 1)
-    if (stoppedShort(r, r.lineFill.kind, frame)) return slots.calibrationConvertsShortOfLine(year, fig, line)
     return slots.calibrationConvertsToLine(year, fig, line)
   }
   return slots.calibrationConverts(year, fig)
@@ -579,7 +561,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     chart === 'medicare' ? null : offChartMedicare(r, frame, billYear, spans.get('medicare')!.some((x) => x.t === r.t)),
   ].filter((l): l is CalibrationReadLine => l !== null)
   const readout: CalibrationReadout = {
-    conversion: rowsCurrent ? conversionSentence(r, year, input.rothPlan, frame) : null,
+    conversion: rowsCurrent ? conversionSentence(r, year, input.rothPlan) : null,
     income: incomeSentence(chart, year, yearIncome, billYear),
     lines: guardCliffGap([...yearLines.map((line) => readLine(line, yearIncome, frame, billYear, payoutOf(r, source), filledTo(r, line))), ...offChart]),
     crossing: rowsCurrent ? marketplaceCrossing(r, year, without?.rows ?? null, input.rothPlan, enhanced, chart === 'marketplace') : null,

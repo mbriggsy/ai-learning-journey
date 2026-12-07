@@ -487,6 +487,115 @@ describe('the bracket-fill marketplace rail, with the RMD alone over the limit, 
   })
 })
 
+describe('the bracket-fill rails count the gain the taxable draw after the fill realizes (the register’s Tier 1 *The bracket-fill order’s Medicare rail lands over its own line…*)', () => {
+  // Under bracket-fill the pre-tax draw fills to a rail sized on the year's committed income, and the rest of the need
+  // comes from the taxable account. That draw realizes a gain, and the gain lifts the year's income past the very line
+  // the fill stopped at: the marketplace year loses its whole discount, the Medicare year pays the step, the bracket
+  // year's Social Security torpedo carries it over the edge. Each arm's taxable account sits under its basis's value, so
+  // the draw after the fill realizes a gain (a premise each arm checks on the row).
+  const LIMIT_2026 = 84_600
+  const ENROLLED = 30_000
+  /** A couple of 60 on the marketplace in 2026 (no RMD, no Medicare), a taxable account at `basisShare` of its value. */
+  const marketplace = (net: number, ss: number, ongoing: number, basisShare: number): Scenario => ({
+    buckets: { taxable: 300_000, pretax: 2_000_000, roth: 1_000_000 },
+    nets: [net],
+    policy: 'bracket-fill',
+    config: on(couple(1966, 1966)),
+    inputs: { initialTaxableBasis: 300_000 * basisShare, ssBenefits: [ss], ongoingTaxableGrossUp: [ongoing], healthcareEnabled: true, enrolledPremium: [ENROLLED], slcsp: [28_000] },
+  })
+  const drewTaxableAtAGain = (r: LedgerLoopRow, label: string): void => {
+    expect(r.draw.taxable, `${label}: premise, the year draws taxable money after the fill`).toBeGreaterThan(1_000)
+  }
+
+  it('the marketplace rail: the year keeps its discount, its income filled to the limit (to the cent) with the gain counted', () => {
+    // $80,000 of need, $64,000 of committed income (in the 12% band, so the marketplace rail binds before the bracket
+    // edge), the taxable account at 80% basis (a 20% gain share). The closed form fills pre-tax to $20,600, and the
+    // taxable draw for the rest realized a gain that carried the year past the limit.
+    const s = marketplace(80_000, 6_000, 58_000, 0.8)
+    const { rows, settled } = runWith(s, [0])
+    drewTaxableAtAGain(rows[0]!, 'marketplace')
+    expect(settled[0]!.acaOverLimit).toBe(false)
+    expect(settled[0]!.acaIncome).toBeLessThanOrEqual(LIMIT_2026)
+    expect(settled[0]!.acaIncome, 'the fill still reaches the limit').toBeGreaterThan(LIMIT_2026 - 0.02)
+    expect(rows[0]!.premiums.acaNet, 'the year keeps its discount').toBeLessThan(ENROLLED)
+  })
+
+  it('the marketplace rail: where even the RMD’s fill (here $0) leaves the gain over the limit, nothing discretionary fits, so the ceiling is the RMD', () => {
+    // A 40% gain share and $120,000 of need: the taxable draw alone realizes more than the room, at any fill.
+    const s = marketplace(120_000, 6_000, 58_000, 0.6)
+    const { rows, settled } = runWith(s, [0])
+    expect(settled[0]!.acaOverLimit, 'premise: the year is over the limit at any fill').toBe(true)
+    expect(rows[0]!.draw.pretax, 'the committed-over rule: the RMD’s free fill, $0 at 60').toBe(0)
+  })
+
+  it('a marketplace-limit line plan fills to the limit: c* lands at or under it within the $3 grain, c* + $1 over (the entry’s K1)', () => {
+    const s = marketplace(80_000, 6_000, 58_000, 0.8)
+    const { rows } = runWith(s, [line('marketplace-limit')])
+    const at = settledAt(s, rows, 0, rows[0]!.conversion)
+    expect(at.acaOverLimit).toBe(false)
+    expect(at.acaIncome, 'the search fills to the limit, never stopping short by the gain').toBeGreaterThan(LIMIT_2026 - 3)
+    expect(settledAt(s, rows, 0, rows[0]!.conversion + 1).acaOverLimit).toBe(true)
+  })
+
+  /** A couple of 66 (born 1960), healthcare on, three years so 2026's income is billed in 2028: a $150,000 pension and
+   *  $60,000 of Social Security put committed income in the 22% band, under the first Medicare line, where the Medicare
+   *  rail binds before the bracket edge. */
+  const medicare = (net: number, basisShare: number): Scenario => ({
+    buckets: { taxable: 600_000, pretax: 2_500_000, roth: 400_000 },
+    nets: [net, net, net],
+    policy: 'bracket-fill',
+    config: on(couple(1960, 1960)),
+    inputs: {
+      initialTaxableBasis: 600_000 * basisShare,
+      ssBenefits: [60_000, 60_000, 60_000],
+      ongoingTaxableGrossUp: [150_000, 150_000, 150_000],
+      healthcareEnabled: true,
+      irmaaMagiSeed: [150_000, 150_000],
+    },
+  })
+  const aim2026 = (tier: number) => medicareTierAim(irmaaScheduleAsCompared(irmaa.value, 2026), tier, 'mfj')
+
+  it('the Medicare rail: the year’s recorded income lands at or under the first line’s aim (to the cent), the gain counted', () => {
+    const s = medicare(40_000, 0.9)
+    const { rows, settled } = runWith(s, [0, 0, 0])
+    drewTaxableAtAGain(rows[0]!, 'medicare')
+    expect(settled[0]!.irmaaIncome).toBeLessThanOrEqual(aim2026(0))
+    expect(settled[0]!.irmaaIncome, 'the fill still reaches the aim').toBeGreaterThan(aim2026(0) - 0.02)
+  })
+
+  it('the Medicare rail: where even the RMD’s fill carries the year past the first line, it aims at the next line, as for committed income past a line, so the fill runs on to the next rail that binds', () => {
+    // $55,000 of need at a 50% basis: the taxable draw alone (the fill at the RMD, $0 at 66) realizes enough gain to put
+    // the year over the first line, so the first step is paid at any fill. The Medicare rail moves to the second line's
+    // aim ($282,000), and the fill runs on until the 22% top ($211,400 of ordinary taxable income) binds first; aimed at
+    // the first line, it stopped about $22,900 short of that top with the year over the first line all the same.
+    const s = medicare(55_000, 0.5)
+    const { rows, settled } = runWith(s, [0, 0, 0])
+    drewTaxableAtAGain(rows[0]!, 'medicare, past the first line')
+    const firstLine = medicareLineValue('medicare-1', irmaaScheduleAsCompared(irmaa.value, 2026), 'mfj')
+    expect(settled[0]!.irmaaIncome, 'premise: over the first line').toBeGreaterThan(firstLine)
+    expect(settled[0]!.irmaaIncome).toBeLessThanOrEqual(aim2026(1))
+    expect(settled[0]!.ordinaryTaxableIncome).toBeLessThanOrEqual(MFJ_22_TOP)
+    expect(settled[0]!.ordinaryTaxableIncome, 'filled to the 22% top, the rail that binds once the Medicare rail moves up').toBeGreaterThan(MFJ_22_TOP - 0.02)
+  })
+
+  it('the bracket-edge rail: the gain’s lift to taxable Social Security never carries ordinary taxable income past the edge the fill stopped at', () => {
+    // A couple of 66 with $40,000 of Social Security and nothing else committed: the next edge above the baseline is the
+    // 10% top ($24,800), and the gain the taxable draw realizes raises §86's provisional income, so more of the benefit
+    // is taxed than the fill allowed for.
+    const s: Scenario = {
+      buckets: { taxable: 400_000, pretax: 1_500_000, roth: 300_000 },
+      nets: [60_000],
+      policy: 'bracket-fill',
+      config: on(couple(1960, 1960)),
+      inputs: { initialTaxableBasis: 200_000, ssBenefits: [40_000] },
+    }
+    const { rows, settled } = runWith(s, [0])
+    drewTaxableAtAGain(rows[0]!, 'bracket edge')
+    expect(settled[0]!.ordinaryTaxableIncome).toBeLessThanOrEqual(MFJ_10_TOP)
+    expect(settled[0]!.ordinaryTaxableIncome, 'the fill still reaches the edge').toBeGreaterThan(MFJ_10_TOP - 0.02)
+  })
+})
+
 describe('gap 6 · a Medicare line: income year 2030 lands at or under its aim (the line already printed, U5), under the line its bill reads; a year billed past the horizon converts $0', () => {
   // A couple of 66 (born 1960), healthcare on, seven years (2026 to 2032): income years 2026 to 2030 are billed inside
   // the horizon (bill year t + 2 ≤ 6), 2031 and 2032 are not.

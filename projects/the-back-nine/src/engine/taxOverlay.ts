@@ -121,11 +121,17 @@ import {
   acaCliffFillLanded,
   acaMagiAtFill,
   bracketEdgeFillHeadroom,
+  bracketEdgeFillTo,
   cliffMagiFor,
+  irmaaMagiAtFill,
   irmaaStepFillHeadroom,
+  irmaaStepFillTo,
   lineAim,
   lineFillRoom,
+  medicareStepAimAbove,
+  nextBracketEdgeAbove,
   portfolioOrdinaryIncome,
+  taxableIncomeAtFill,
   type CommittedYearIncome,
   type LineFrame,
 } from '@engine/magiLandscape'
@@ -1449,6 +1455,14 @@ const LINE_SEARCH_MAX_STEPS = 64
 /** The secant steps a line search may take before it bisects (each lands with a local pair; a piecewise-linear income
  *  with a kink or two between the pair and c* needs two or three). */
 const LINE_SEARCH_SECANT_STEPS = 6
+
+/** The bracket-fill rail search (`settleOnRails`): a trial the closed form settled is held within the rails' own
+ *  bisection ε (`magiLandscape`'s LANDSCAPE_EPSILON), so a re-sum's float dust never re-solves a year; the search stops
+ *  with its held fill within half a cent of the largest held one (or its binding income within that of its line); and
+ *  a search past its pass cap is a caller bug, refused loudly (burned/062). */
+const RAIL_HELD_EPSILON = 1e-6
+const RAIL_FILL_TOLERANCE = 0.005
+const RAIL_SEARCH_MAX_PASSES = 64
 
 /**
  * Gap 6's KTD4: the LARGEST WHOLE DOLLAR c in [0, bound] whose settled year answers yes, by a secant inside a yes/no
@@ -3470,76 +3484,12 @@ export function runTaxAwareDecumulation(
       }
     }
 
-    const settleYear = (c: number): SettledYear => {
-      const drawPool: AccountBuckets =
-        c > 0
-          ? { taxable: buckets.taxable, pretax: buckets.pretax - c, roth: buckets.roth + c, hsa: buckets.hsa }
-          : buckets
-
-      // bracket-fill ceiling (M6a · U11): the year's max discretionary pre-tax draw. Used by BOTH the
-      // gross-up fixed point and the ledger allocation so they agree. An EXPLICIT per-year entry wins
-      // (the direct-caller / future-solver injection seam — every pre-U11 fixture is byte-identical);
-      // an ABSENT entry under the `bracket-fill` policy is ENGINE-DERIVED from the year's committed,
-      // gross-independent income (magiLandscape — U11): the minimum of the ACTIVE rails' fill headrooms
-      //   · the next federal bracket edge (always active — the policy's tax half),
-      //   · the 400%-FPL ACA cliff (only a year the overlay actually PRICES ACA under a cliff regime —
-      //     the predicate mirrors the pricing gate below verbatim; insight 027),
-      //   · the next IRMAA step (only when the year's recorded MAGI is actually BILLED — someone is
-      //     Medicare-enrolled at t+lookback AND that bill year is inside the horizon; the threshold
-      //     column is THIS year's filing, matching the engine's own lagged filingForBill rule).
-      // This kills the old "missing entry ⇒ +Infinity ⇒ silent pre-tax-first" degrade — the reason
-      // bracket-fill was withheld from the U10 picker. A caller who WANTS the uncapped shape passes
-      // an explicit +Infinity. Derivation is gated on the same `taxEnabled && regime` the tax block
-      // uses (tax off ⇒ the ceiling is meaningless ⇒ the prior +Infinity shape, reduce-to-spine clean).
-      let bracketFillCeiling = bracketFillCeilings[t] ?? Number.POSITIVE_INFINITY
-      if (bracketFillCeilings[t] === undefined && policy === 'bracket-fill' && config.taxEnabled && regime) {
-        const committed = committedIncomeAt(regime, c)
-        // The tax-bracket rail — always active under bracket-fill.
-        let ceiling = bracketEdgeFillHeadroom(committed)
-        // The ACA-cliff rail — active iff THIS year prices ACA under a cliff regime (the exact
-        // pricing predicate below: healthcare on + a positive enrolled premium + a living pre-65 member, and
-        // the year's table has a cliff). Enhanced regime (cliffFplFraction null) has no cliff rail. The cliff is
-        // the year's own coverage-year limit (gap 6's U12).
-        const enrolledForRail = enrolledPremium[t]
-        if (
-          acaTableFor !== undefined &&
-          enrolledForRail !== undefined &&
-          Number.isFinite(enrolledForRail) &&
-          enrolledForRail > 0 &&
-          regime.livingCount - regime.count65 > 0
-        ) {
-          const cliff = cliffMagiFor(acaTableFor(regime.calendarYear), fplForHousehold(regime.livingCount, regime.calendarYear))
-          if (cliff !== null) {
-            // The fill lands where the SOLVE's own sum reads it at or under the limit (`acaCliffFillLanded`): the year's
-            // marketplace income at a pre-tax fill `f` with no gain from a later draw (the closed form's own premise),
-            // `magiLandscape.acaMagiAtFill` over this frame — the solve's producers in the solve's order, read through
-            // `acaMagi`, the one sum the solver's marketplace anchor judges the limit by too.
-            ceiling = Math.min(ceiling, acaCliffFillLanded(committed, cliff, (f) => acaMagiAtFill(committed, f)))
-          }
-        }
-        // The IRMAA-step rail — active iff the MAGI this year records is actually billed: healthcare
-        // on, the bill year inside the horizon, and someone Medicare-enrolled THEN (the path's own
-        // death/enrollment timeline — resolveYear reads the injected per-path stream). The one test,
-        // factored out for gap 6's Medicare lines (KTD6): {@link medicareBillsIncomeYear}.
-        if (
-          medicareBillsIncomeYear({
-            healthcareOn: acaTableFor !== undefined,
-            household: config.household,
-            householdYears,
-            medicareOnsetSimYear,
-            t,
-            lookback: irmaaLookback,
-            horizon,
-          })
-        ) {
-          // THIS year's MAGI meets the lines of the bill two years on, in THIS year's price frame.
-          ceiling = Math.min(ceiling, irmaaStepFillHeadroom(committed, irmaaScheduleAsCompared(irmaaSchedule, committed.calendarYear)))
-        }
-        bracketFillCeiling = ceiling
-      }
-
+    // One settled trial at conversion `c` with the year's pre-tax DRAW ceiling given (the bracket-fill order's; +Infinity
+    // under every other order): the gross-up and, in a year priced on the marketplace, its solve. No probe call: the
+    // trial `settleYear` keeps is the one it reports (the rail search below settles several).
+    const settleAt = (c: number, drawPool: AccountBuckets, bracketFillCeiling: number): SettledYear => {
       const before = beforeSettle
-      // Tax off: no gross-up (gross = net), and the ceiling above keeps its caller-given or +Infinity shape.
+      // Tax off: no gross-up (gross = net), and the ceiling keeps its caller-given or +Infinity shape.
       if (before === undefined) return { conversion: c, drawPool, bracketFillCeiling, grossWithdrawal: net, solved: undefined }
 
       let grossWithdrawal: number
@@ -3597,23 +3547,190 @@ export function runTaxAwareDecumulation(
         solved = { grossUpCtx, components: sol.components, aca: undefined }
         grossWithdrawal = sol.gross
       }
-      // The probe-only reading of this trial (gap 6's KTD5): every argument is read off the converged components,
-      // and none is built unless the hook rides (optional chaining skips the call's arguments).
-      probe?.yearSettled?.(t, {
-        conversion: c,
-        bracketIncome: bracketLineIncome(solved.components, before.workingYear?.outside, before.regime),
-        ordinaryTaxableIncome: ordinaryTaxableIncome(
-          solved.components.nonSSordinary + solved.components.ssBenefitTaxable,
-          solved.components.realizedGain,
-          before.regime.filing,
-          before.regime.count65,
-          before.regime.calendarYear,
-        ),
-        irmaaIncome: recordedIrmaaIncome(irmaaMagiOverride[t], solved.components, ongoingTaxableIrmaaOnly[t]),
-        acaIncome: acaMagi(solved.components),
-        ...(solved.aca !== undefined ? { acaOverLimit: solved.aca.overCliff } : {}),
-      })
       return { conversion: c, drawPool, bracketFillCeiling, grossWithdrawal, solved }
+    }
+
+    // The bracket-fill order's derived ceiling (M6a · U11), the year's max discretionary pre-tax draw, used by BOTH the
+    // gross-up fixed point and the ledger allocation so they agree (an EXPLICIT per-year entry wins: the direct-caller
+    // seam, every pre-U11 fixture byte-identical; a caller who WANTS the uncapped shape passes +Infinity). It is the
+    // minimum of the ACTIVE rails' fills, each measured from the year's committed, gross-independent income
+    // (magiLandscape — U11):
+    //   · the next federal bracket edge (always active — the policy's tax half),
+    //   · the 400%-FPL ACA cliff (only a year the overlay actually PRICES ACA under a cliff regime — the predicate
+    //     mirrors the pricing gate verbatim, insight 027; the cliff is the year's own coverage-year limit, gap 6's U12),
+    //   · the next IRMAA step (only when the year's recorded MAGI is actually BILLED, {@link medicareBillsIncomeYear}).
+    // THE TAXABLE DRAW AFTER THE FILL (the register's Tier 1 *The bracket-fill order's Medicare rail lands over its own
+    // line…*, b9-cloud-24): the rest of the year's need comes from the taxable account, and that draw's realized gain
+    // lifts the year's income (both MAGIs; §86 and the deduction's MAGI for the bracket) past the line the committed fill
+    // stopped at — a marketplace year lost its whole discount, a Medicare year paid the step. So where the settled year
+    // drew taxable money at a gain and lands over a rail, the ceiling is re-solved on settled trials: each rail's line is
+    // picked from the settled year at the RMD's fill (the most gain the year can realize: the fill only falls the draw),
+    // as each rail picks it from committed income (the next edge, the next step's aim, the limit), and a line even that
+    // trial is over gets each rail's committed-over answer (the marketplace limit or a step's aim-to-line band: the RMD,
+    // its free fill; a bracket edge or a step line: the next one up, which the pick already is). Then the largest fill
+    // whose settled year lands at or under every picked line, by regula falsi between the RMD's trial and the fill to
+    // those lines with no gain (an upper bound: the gain only adds income). Each rail's income rises with the fill (a
+    // fill dollar adds a dollar, the draw it replaces gave back less than one), so the search is bracketed. Every other
+    // year keeps the closed-form ceiling bit for bit.
+    const settleOnRails = (c: number, drawPool: AccountBuckets, yearRegime: OverlayYearContext, household: Household): SettledYear => {
+      const committed = committedIncomeAt(yearRegime, c)
+      const enrolledForRail = enrolledPremium[t]
+      const cliff =
+        acaTableFor !== undefined &&
+        enrolledForRail !== undefined &&
+        Number.isFinite(enrolledForRail) &&
+        enrolledForRail > 0 &&
+        yearRegime.livingCount - yearRegime.count65 > 0
+          ? cliffMagiFor(acaTableFor(yearRegime.calendarYear), fplForHousehold(yearRegime.livingCount, yearRegime.calendarYear))
+          : null
+      // THIS year's MAGI meets the lines of the bill two years on, in THIS year's price frame.
+      const railSchedule = medicareBillsIncomeYear({
+        healthcareOn: acaTableFor !== undefined,
+        household,
+        householdYears,
+        medicareOnsetSimYear,
+        t,
+        lookback: irmaaLookback,
+        horizon,
+      })
+        ? irmaaScheduleAsCompared(irmaaSchedule, committed.calendarYear)
+        : null
+      // The closed form on committed income. The marketplace fill lands where the SOLVE's own sum reads it at or under
+      // the limit (`acaCliffFillLanded` over `magiLandscape.acaMagiAtFill`, the solve's producers in the solve's order,
+      // with no gain from a later draw: the closed form's own premise).
+      let ceiling = bracketEdgeFillHeadroom(committed)
+      if (cliff !== null) ceiling = Math.min(ceiling, acaCliffFillLanded(committed, cliff, (f) => acaMagiAtFill(committed, f)))
+      if (railSchedule !== null) ceiling = Math.min(ceiling, irmaaStepFillHeadroom(committed, railSchedule))
+      const first = settleAt(c, drawPool, ceiling)
+      const firstSolved = first.solved
+      // No taxable draw at a gain after the fill (the federal gain is then bit for bit the committed one, 0 + x): nothing
+      // to re-solve. A ceiling the closed form already pinned at the RMD is re-picked too: the gain can carry even the
+      // RMD's fill past the line that pinned it, and then that line no longer binds (a step paid at any fill).
+      if (firstSolved === undefined || !(firstSolved.components.realizedGain > (committed.committedGain ?? 0))) return first
+      const filing = yearRegime.filing
+      const bracketIncomeOf = (comp: MagiComponents): number =>
+        ordinaryTaxableIncome(comp.nonSSordinary + comp.ssBenefitTaxable, comp.realizedGain, filing, yearRegime.count65, yearRegime.calendarYear)
+      /** Each active rail's line: the bracket edge, the Medicare step's aim, the marketplace limit (`null`: not active). */
+      interface RailLines {
+        readonly edge: number | null
+        readonly aim: number | null
+        readonly cliff: number | null
+      }
+      /** Every picked line held: within `slack` of the bracket edge and the aim (the bisection's own ε for a trial the
+       *  closed form settled, so a re-sum's float dust never re-solves a year), and under the limit by the marketplace
+       *  solve's own flag (insight 012's one producer). */
+      const holds = (trial: SettledYear, lines: RailLines, slack: number): boolean => {
+        const sv = trial.solved!
+        if (lines.edge !== null && bracketIncomeOf(sv.components) > lines.edge + slack) return false
+        if (lines.aim !== null && irmaaMagi(sv.components) > lines.aim + slack) return false
+        if (lines.cliff !== null && sv.aca !== undefined && sv.aca.overCliff) return false
+        return true
+      }
+      /** The binding rail's income less its line (the search steers on it). */
+      const excess = (trial: SettledYear, lines: RailLines): number => {
+        const comp = trial.solved!.components
+        let e = Number.NEGATIVE_INFINITY
+        if (lines.edge !== null) e = Math.max(e, bracketIncomeOf(comp) - lines.edge)
+        if (lines.aim !== null) e = Math.max(e, irmaaMagi(comp) - lines.aim)
+        if (lines.cliff !== null) e = Math.max(e, acaMagi(comp) - lines.cliff)
+        return e
+      }
+      const committedEdge = nextBracketEdgeAbove(taxableIncomeAtFill(committed, 0), filing)
+      const committedLines: RailLines = {
+        edge: committedEdge,
+        aim: railSchedule === null ? null : medicareStepAimAbove(irmaaMagiAtFill(committed, 0), filing, railSchedule),
+        cliff,
+      }
+      if (holds(first, committedLines, RAIL_HELD_EPSILON)) return first
+      // The most gain the year can realize: its fill at the RMD (the closed form's own trial where it pinned there; every
+      // rail's fill is at least the RMD, `max(f, rmd)`). Each rail's line is picked from it.
+      const atRmd = ceiling <= rmd ? first : settleAt(c, drawPool, rmd)
+      const rmdSolved = atRmd.solved!
+      if (cliff !== null && rmdSolved.aca !== undefined && rmdSolved.aca.overCliff) return atRmd // the limit is lost at any fill
+      let aim: number | null = null
+      if (railSchedule !== null) {
+        const rmdIrmaa = irmaaMagi(rmdSolved.components)
+        aim = medicareStepAimAbove(rmdIrmaa, filing, railSchedule)
+        if (aim !== null && rmdIrmaa > aim) return atRmd // between the step's aim and its line at any fill (b9-15's band)
+      }
+      const lines: RailLines = { edge: nextBracketEdgeAbove(bracketIncomeOf(rmdSolved.components), filing), aim, cliff }
+      // The fill to those lines with no gain: an upper bound on the fill wanted.
+      let hi = lines.edge === null ? Number.POSITIVE_INFINITY : bracketEdgeFillTo(committed, lines.edge)
+      if (cliff !== null) hi = Math.min(hi, acaCliffFillLanded(committed, cliff, (f) => acaMagiAtFill(committed, f)))
+      if (aim !== null) hi = Math.min(hi, irmaaStepFillTo(committed, aim))
+      if (hi <= rmd) return atRmd
+      const atHi = hi === ceiling ? first : settleAt(c, drawPool, hi)
+      if (holds(atHi, lines, RAIL_HELD_EPSILON)) return atHi
+      // Regula falsi (the Illinois step) between the RMD's trial (held) and the upper bound (over), keeping the held side.
+      let lo = rmd
+      let loTrial = atRmd
+      let loExcess = excess(atRmd, lines)
+      let hiFill = hi
+      let wLo = loExcess
+      let wHi = excess(atHi, lines)
+      let lastSide = 0
+      for (let pass = 0; ; pass++) {
+        if (hiFill - lo <= RAIL_FILL_TOLERANCE || loExcess >= -RAIL_FILL_TOLERANCE) return loTrial
+        if (pass >= RAIL_SEARCH_MAX_PASSES) {
+          throw new Error(
+            `[taxOverlay] the bracket-fill rail search did not settle in ${RAIL_SEARCH_MAX_PASSES} trials (year ${yearRegime.calendarYear}, ` +
+              `fill ${lo} to ${hiFill}) — refusing an unconverged ceiling (burned/062)`,
+          )
+        }
+        let f = lo + ((hiFill - lo) * -wLo) / (wHi - wLo)
+        if (!(f > lo + RAIL_FILL_TOLERANCE / 2 && f < hiFill - RAIL_FILL_TOLERANCE / 2)) f = (lo + hiFill) / 2
+        const trial = settleAt(c, drawPool, f)
+        const e = excess(trial, lines)
+        if (holds(trial, lines, 0)) {
+          lo = f
+          loTrial = trial
+          loExcess = e
+          wLo = e
+          if (lastSide === -1) wHi /= 2
+          lastSide = -1
+        } else {
+          hiFill = f
+          wHi = e
+          if (lastSide === 1) wLo /= 2
+          lastSide = 1
+        }
+      }
+    }
+
+    // The year's settled trial at conversion `c`, reported once to the probe. Under the bracket-fill order with no injected
+    // ceiling the year's pre-tax draw ceiling is ENGINE-DERIVED ({@link settleOnRails}); every other year settles once at
+    // its given ceiling (+Infinity when none), exactly as before.
+    const settleYear = (c: number): SettledYear => {
+      const drawPool: AccountBuckets =
+        c > 0
+          ? { taxable: buckets.taxable, pretax: buckets.pretax - c, roth: buckets.roth + c, hsa: buckets.hsa }
+          : buckets
+
+      const settled =
+        bracketFillCeilings[t] === undefined && policy === 'bracket-fill' && config.taxEnabled && regime
+          ? settleOnRails(c, drawPool, regime, config.household)
+          : settleAt(c, drawPool, bracketFillCeilings[t] ?? Number.POSITIVE_INFINITY)
+      const solved = settled.solved
+      const before = beforeSettle
+      if (solved !== undefined && before !== undefined) {
+        // The probe-only reading of this trial (gap 6's KTD5): every argument is read off the converged components,
+        // and none is built unless the hook rides (optional chaining skips the call's arguments).
+        probe?.yearSettled?.(t, {
+          conversion: c,
+          bracketIncome: bracketLineIncome(solved.components, before.workingYear?.outside, before.regime),
+          ordinaryTaxableIncome: ordinaryTaxableIncome(
+            solved.components.nonSSordinary + solved.components.ssBenefitTaxable,
+            solved.components.realizedGain,
+            before.regime.filing,
+            before.regime.count65,
+            before.regime.calendarYear,
+          ),
+          irmaaIncome: recordedIrmaaIncome(irmaaMagiOverride[t], solved.components, ongoingTaxableIrmaaOnly[t]),
+          acaIncome: acaMagi(solved.components),
+          ...(solved.aca !== undefined ? { acaOverLimit: solved.aca.overCliff } : {}),
+        })
+      }
+      return settled
     }
     // Gap 6's U2 (KTD4 to KTD6): a LINE year sizes its conversion by the search over `settleYear`; every other year
     // (an amount, no entry, tax off) settles once at its clamped amount, exactly as before.

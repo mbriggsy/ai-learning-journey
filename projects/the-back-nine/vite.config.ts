@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import tailwindcss from '@tailwindcss/vite'
 import { entryChunkGuard } from './scripts/entryChunkGuard'
+import { fitEngineCacheServer } from './scripts/fitEngineCacheServer'
 import { join } from 'node:path'
 
 /** The test files that run after the rest of the suite, on their own (the `projects` block under `test` says why). */
@@ -25,6 +26,9 @@ export default defineConfig(({ mode }) => ({
     // webServer URLs, and mode 'phone' keeps DEV true (seeds stay live) while leaving
     // every other mode byte-identical.
     ...(mode === 'phone' ? [basicSsl()] : []),
+    // The fit gate's date-search answer store (scripts/fitEngineCacheServer.ts): only when playwright.fit.config.ts's
+    // dev server sets VITE_FIT_ENGINE_CACHE, never in `pnpm dev`, the Caddie harness or a build.
+    ...(process.env.VITE_FIT_ENGINE_CACHE === '1' ? [fitEngineCacheServer()] : []),
     react(),
     // Tailwind v4 (Act 6): compiles src/ui/styles/theme.css to static CSS at build time (CSP clean). theme.css imports
     // Tailwind's theme, its preflight (globally, into the `base` layer, since RC21a) and its utilities, and names its own

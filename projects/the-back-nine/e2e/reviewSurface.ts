@@ -233,6 +233,18 @@ export async function gotoSeedFinal(page: Page, seed: string): Promise<void> {
   await settleLayout(page)
 }
 
+/**
+ * Run this page's date searches LIVE, past the fit harness's answer cache (src/store/fitEngineCache.ts). For a test that
+ * watches the engine WORK (the computing window, a loading veil, a provisional state), where an answer read from the
+ * cache would land before the frames the test means to see. Call it before the page's first `goto`. Every other test
+ * reads the same answers either way, because the engine is a pure function of its inputs.
+ */
+export async function liveEngine(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    ;(globalThis as { __fitEngineCacheOff?: boolean }).__fitEngineCacheOff = true
+  })
+}
+
 /** How long a FINAL-tier render may take: a date seed's 16k-path final is ~60 s alone and ~1.5× that
  *  beside other solves (playwright.fit.config.ts caps the local worker count for exactly this reason).
  *  Every wait on `SETTLED_RESULT` reads this, never a re-typed 90_000. */

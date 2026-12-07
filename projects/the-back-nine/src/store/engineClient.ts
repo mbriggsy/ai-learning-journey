@@ -74,6 +74,7 @@
  */
 import * as Comlink from 'comlink'
 import type { EngineApi, PoolApi } from '@engine/engineProtocol'
+import { withFitEngineCache } from './fitEngineCache'
 
 /** A Comlink Remote's promise-flavored view of an api object. */
 type Promisified<T> = {
@@ -415,7 +416,10 @@ function construct(): EngineClient {
   try {
     const poolSize = poolSizeFor(typeof navigator === 'undefined' ? undefined : navigator.hardwareConcurrency)
     const { engine, reset } = createResettableEngine(spawnWorker, { poolSize })
-    return { engine, reset, runningInWorker: true }
+    // The fit harness's date-search answer cache (src/store/fitEngineCache.ts): dev only, switched on by the fit
+    // gate's dev server alone (playwright.fit.config.ts), so a build never carries it live.
+    const fitCache = import.meta.env.DEV && import.meta.env.VITE_FIT_ENGINE_CACHE === '1'
+    return { engine: fitCache ? withFitEngineCache(engine) : engine, reset, runningInWorker: true }
   } catch {
     return { engine: mainThreadHandle(), reset: () => {}, runningInWorker: false }
   }

@@ -68,6 +68,11 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {
     command: 'pnpm dev --port 4190 --strictPort',
+    // The date-search answer cache (src/store/fitEngineCache.ts, preflight 2026-12-07): this server alone switches it on.
+    // Each household's answer is computed once per run, live, and every later page with the identical request reads it
+    // (the tests spent >=82% of their time on the engine and 72% of that re-derived answers already computed). A test
+    // that watches the engine WORK calls `liveEngine(page)` (e2e/reviewSurface.ts) and always runs live.
+    env: { VITE_FIT_ENGINE_CACHE: '1' },
     url: 'http://127.0.0.1:4190',
     reuseExistingServer: !process.env.CI, // CI: fresh server (strictPort throws if occupied — fail loud)
     timeout: 120_000,

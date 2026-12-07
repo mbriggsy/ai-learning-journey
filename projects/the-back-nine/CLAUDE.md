@@ -61,6 +61,11 @@ of CI reds no whole-list rerun caught a product bug the targeted runs missed (th
 - **`verify:fit` locally only for Windows readings** (planting or measuring a frame: CI gives only ubuntu's), and then
   only the arms being measured (`-g`), alone on a quiet tree. A change that moves a slot's text runs the arms that read
   that slot (`docs/landmines.md`, the fit gate's slot bullet), never the whole harness.
+- **The fit harness computes each date-search answer once per run** (preflight, 2026-12-07: `src/store/fitEngineCache.ts`,
+  switched on by `playwright.fit.config.ts` alone; the first third went 31.7 → 16.0 min, all 248 tests green). The engine
+  is pure, so a later page with the identical request reads the stored answer. A test that watches the engine WORK (the
+  computing window, a loading veil, a provisional state) calls `liveEngine(page)` (`e2e/reviewSurface.ts`) before its
+  first `goto`.
 - **Planted faults (mutants) only when building a NEW kind of check** (a new assertion family or gate), not every unit.
 - **A CI red is fixed in the next commit.** Nothing deploys from main, so a red main harms no one; read the run by
   full sha at each start, as before.

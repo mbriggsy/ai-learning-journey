@@ -747,7 +747,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     fork (register *The app on someone else's device*) · no single-person household (a solo friend is withheld forever or must invent a spouse)
     · **no document a friend reads** — the in-app honest-limits total is two sentences, and the app tells
     them to "validate with a professional" while handing that professional nothing readable · ✅ the solve
-    lane's EDIT-TIME cancel shipped 2026-09-03 (`engineClient.ts:279 createResettableEngine` +
+    lane's EDIT-TIME cancel shipped 2026-09-03 (`engineClient.ts:280 createResettableEngine` +
     `memoryModel.ts:787-790`); what remains is the interactive tier and the MAIN-THREAD FALLBACK, which still
     freezes the tab for the whole solve and says nothing — its `reset` is a documented no-op
     (`engineClient.ts:51-63`; the old `:55` anchor named nothing about freezing).
@@ -756,7 +756,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     eight PROTECTED reds, so the council fired: ✅ RULED + BUILT 2026-09-10 (the reds measured the stacked tier — register *The app on someone else's device*); the clauses below were the build recipe, kept for that arm's CDP notes.
     ⚑ **2026-09-04:** INDEPENDENT, not a chain — the text arm rides CDP (Chromium-only) so it can never share
     the WebKit project; all three are pilot (register `M` · **pilot**; "his eye audits" is the post-hoc
-    batched-oracle read, not a gate). ICONS: `manifest: false` (`vite.config.ts:46`) disables the plugin's
+    batched-oracle read, not a gate). ICONS: `manifest: false` (`vite.config.ts:50`) disables the plugin's
     icon precache, so ship `includeAssets` (or image globs) WITH the files or the installed PWA has no
     offline icon (proven against `dist/sw.js`); the favicon 404 is GONE since 2026-09-08 (`public/favicon.ico` plus
     the three link tags in `index.html`); no brand mark existed to quarry — the color-blind-safe

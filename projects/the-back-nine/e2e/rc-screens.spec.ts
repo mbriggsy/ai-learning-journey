@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Locator, type Page } from '@playwright/test'
-import { FINAL_TIER_MS, FLOOR, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, armRefiguringWatch, expectRefiguringSeen, gotoSeedFinal, gotoVaultFinal, pinPlantDay, pinnedDay, pinnedYear, refiguringLog, rewalkSeedTo, settleLayout, test } from './reviewSurface'
+import { FINAL_TIER_MS, FLOOR, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT, armRefiguringWatch, expectRefiguringSeen, gotoSeedFinal, liveEngine, gotoVaultFinal, pinPlantDay, pinnedDay, pinnedYear, refiguringLog, rewalkSeedTo, settleLayout, test } from './reviewSurface'
 import { copy, slots, workingCostExtras, type TypedBelowAmount } from '../src/ui/copy'
 import { navModules } from '../src/ui/shell/routes'
 import { ENGINE_PRICING_LEDGER } from '../src/engine/pricingVersion'
@@ -1202,6 +1202,7 @@ for (const vp of [PHONE, REAL] as const) {
     test.use({ viewport: vp, deviceScaleFactor: vp === REAL ? REAL_DPR : PHONE_DPR })
     test('?seed=dip: every frame from the first page to the settled answer shows exactly one R13 caveat', async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 60_000)
+      await liveEngine(page) // the crunch is what this test watches: never the fit cache's instant answer
       await page.addInitScript(() => {
         type Reading = { t: number; n: number; screen: string }
         const w = window as unknown as { __caveats: Reading[] }

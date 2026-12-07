@@ -1135,10 +1135,14 @@ const PINNED: Readonly<Record<PricingFamily, WitnessPin>> = {
   // 2029's tier 2, 2038–2040's, 2042's, 2043's), so the digest moved with the row ({@link PRE_STATUTE_MEDICARE_PIN}).
   // v18 (the published-line Medicare aim, gap 6's U5 step (4)): all four grids GREW (the aim slice); no pricer moved, so
   // every earlier probe still digests to its pre-v18 pin ({@link PRE_AIM_PINS}).
-  tax: { atVersion: 18, digest: 3_262_569_149 },
-  stateTax: { atVersion: 18, digest: 2_956_737_837 },
-  medicare: { atVersion: 18, digest: 14_007_986 },
-  aca: { atVersion: 18, digest: 2_908_125_582 },
+  // v19 (the bracket-fill marketplace rail landed in the solve's own sum, b9-cloud-21): the four pins re-stamped, every
+  // grid and digest unchanged. No pricer moved: the rail's fill now steps under the limit where the solve's re-sum read it
+  // one float step over, a year-loop composition the pricer-level grids cannot reach; `fillToLine.test.ts`'s *the
+  // bracket-fill marketplace rail lands at or under the limit in the solve's own sum…* pins it through the overlay.
+  tax: { atVersion: 19, digest: 3_262_569_149 },
+  stateTax: { atVersion: 19, digest: 2_956_737_837 },
+  medicare: { atVersion: 19, digest: 14_007_986 },
+  aca: { atVersion: 19, digest: 2_908_125_582 },
   contributions: { atVersion: 6, digest: 2_046_752_883 },
   // NEW at ledger v11 (the survivor-medical lean) — the family's first pin, so no prior digest.
   spending: { atVersion: 11, digest: 3_410_359_151 },
@@ -1299,7 +1303,7 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
   })
 
   it('against the SHIPPED ledger the pre-v12 pins read `row-unpinned` for BOTH families — v12 declared tax AND stateTax (and v13 tax again), so neither pin could have stayed', () => {
-    const newest = { tax: /v18 declares/, stateTax: /v18 declares/ } as const
+    const newest = { tax: /v19 declares/, stateTax: /v19 declares/ } as const
     for (const family of ['tax', 'stateTax'] as const) {
       const old = PRE_FLOOR_PINS[family]
       const v = checkWitness(family, old.digest, old, ENGINE_PRICING_LEDGER)
@@ -1399,7 +1403,7 @@ describe('the 3.8% surtax’s probes (ledger v13, 2026-11-29) — seen, not blin
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v18 declares/)
+    expect(v.message).toMatch(/v19 declares/)
   })
 })
 
@@ -1435,7 +1439,7 @@ describe('the basis probes (ledger v14, 2026-12-02) — additive to the pricers,
       expect(v.ok, family).toBe(false)
       if (v.ok) continue
       expect(v.reason, family).toBe('row-unpinned')
-      expect(v.message, family).toMatch(/v18 declares/)
+      expect(v.message, family).toMatch(/v19 declares/)
     }
   })
 })
@@ -1477,7 +1481,7 @@ describe('the yield probes (ledger v15, 2026-12-02) — additive to the pricers,
   it('against the SHIPPED ledger the pre-v15 pins read `row-unpinned` for all four families — v15 declares tax, stateTax, aca and medicare', () => {
     // The newest row declaring each family: v15 for two, v16 for `aca` (the marketplace limit by coverage year), v17 for
     // `medicare` (the surcharge lines in the statute's form).
-    const newest = { tax: /v18 declares/, stateTax: /v18 declares/, medicare: /v18 declares/, aca: /v18 declares/ } as const
+    const newest = { tax: /v19 declares/, stateTax: /v19 declares/, medicare: /v19 declares/, aca: /v19 declares/ } as const
     for (const family of ['tax', 'stateTax', 'medicare', 'aca'] as const) {
       const pin = PRE_YIELD_PINS[family]
       const v = checkWitness(family, pin.digest, pin, ENGINE_PRICING_LEDGER)
@@ -1514,7 +1518,7 @@ describe('the keyed probes (ledger v16, gap 6’s U12) — coverage 2026 unmoved
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v18 declares/)
+    expect(v.message).toMatch(/v19 declares/)
   })
 })
 
@@ -1524,7 +1528,7 @@ describe('the statute-form lines (ledger v17, gap 6’s U5 step (2)) — the mov
     expect(v.ok).toBe(false)
     if (v.ok) return
     expect(v.reason).toBe('row-unpinned')
-    expect(v.message).toMatch(/v18 declares/)
+    expect(v.message).toMatch(/v19 declares/)
   })
 
   it('the grid sees the move: MAGI 2025’s tier-3 line is CMS’s printed $177,000 single / $354,000 joint (the compounded form read $176,000)', () => {
@@ -1576,7 +1580,7 @@ describe('the aim probes (ledger v18, gap 6’s U5 step (4)) — additive to the
       expect(v.ok, family).toBe(false)
       if (v.ok) continue
       expect(v.reason, family).toBe('row-unpinned')
-      expect(v.message, family).toMatch(/v18 declares/)
+      expect(v.message, family).toMatch(/v19 declares/)
     }
   })
 })
@@ -1653,7 +1657,7 @@ describe('checkWitness — planted failures, both ways (the checker itself is un
     // `aca` was declared by no row before v15 (the yearly yield): the ledger as it stood then reads 0.
     const beforeV15 = ENGINE_PRICING_LEDGER.filter((r) => r.version < 15)
     expect(latestVersionDeclaring('aca', beforeV15)).toBe(0)
-    expect(latestVersionDeclaring('aca', ENGINE_PRICING_LEDGER)).toBe(18) // v18: the published-line Medicare aim (v16 the marketplace limit by coverage year)
+    expect(latestVersionDeclaring('aca', ENGINE_PRICING_LEDGER)).toBe(19) // v19: the bracket-fill marketplace rail landed in the solve’s own sum (v18 the published-line Medicare aim)
     expect(latestVersionDeclaring('aca', withNewRow('aca'))).toBe(ENGINE_PRICING_LEDGER.length + 1)
     expect(latestVersionDeclaring('tax', withNewRow('aca'))).toBe(latest)
   })

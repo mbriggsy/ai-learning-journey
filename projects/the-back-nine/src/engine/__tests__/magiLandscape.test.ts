@@ -14,6 +14,7 @@ import {
   irmaaMagiAtFill,
   taxableIncomeAtFill,
   acaCliffFillHeadroom,
+  acaCliffFillLanded,
   irmaaStepFillHeadroom,
   bracketEdgeFillHeadroom,
   cliffMagiFor,
@@ -126,6 +127,21 @@ describe('acaCliffFillHeadroom (closed form — the linear full-SS metric)', () 
     const c = ctx({ rmd: 35_000, conversion: 20_000, ongoingTaxable: 5_000, ssBenefit: 30_000 })
     expect(acaCliffFillHeadroom(c, CLIFF_2)).toBe(0)
     expect(acaMagiAtFill(c, 0)).toBe(90_000) // baseline is genuinely over — consistent
+  })
+
+  it('acaCliffFillLanded: a judge that lands the closed form at or under keeps K bit for bit; one a float step over lands the fill at or under in the JUDGE’s sum; an RMD over by dust alone gives 0', () => {
+    const c = ctx({ rmd: 10_000, conversion: 20_000, ongoingTaxable: 5_000, ssBenefit: 30_000 })
+    expect(acaCliffFillLanded(c, CLIFF_2, (f) => acaMagiAtFill(c, f))).toBe(29_600)
+    // A judge that re-sums one float step higher than the closed form (the solve's other order of addition).
+    const step = 84_600 * Number.EPSILON
+    const high = (f: number): number => acaMagiAtFill(c, f) + step
+    const f = acaCliffFillLanded(c, CLIFF_2, high)
+    expect(high(f)).toBeLessThanOrEqual(CLIFF_2)
+    expect(f).toBeLessThan(29_600)
+    expect(f).toBeGreaterThan(29_600 - 1e-9)
+    // The RMD's own fill is over in the judge's sum: nothing a fill does can bring the year down.
+    const atRmd = ctx({ rmd: 29_600, conversion: 20_000, ongoingTaxable: 5_000, ssBenefit: 30_000 })
+    expect(acaCliffFillLanded(atRmd, CLIFF_2, (g) => acaMagiAtFill(atRmd, g) + step)).toBe(0)
   })
 
   it('cliffMagiFor derives the cliff from the ACTIVE table (84,600 reverted; null enhanced — no cliff exists)', () => {

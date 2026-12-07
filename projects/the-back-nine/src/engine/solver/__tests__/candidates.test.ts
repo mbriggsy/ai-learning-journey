@@ -88,6 +88,23 @@ describe('anchoredConversionAmounts — the cliff-anchored grid', () => {
     expect(aca).toEqual([{ amountReal: 50_000, rail: { kind: 'aca-cliff', magi: 100_000, calendarYear: 2030, firstCrossingYear: null } }])
   })
 
+  it('incomes typed to the cent whose re-sum lands one float step past the limit: the anchor is the whole dollar under it, never a refused window', () => {
+    // 2026's whole-dollar limit with a baseline whose cents sum to a whole dollar: limit − baseline rounds a hair over a
+    // whole dollar, so its floor re-sums to $84,600 + 1.455e-11, and the window walk refused it as an enumerator bug (the
+    // register's Tier 1 *The bracket-fill order's marketplace-limit rail fills income exactly ON the limit…*, its anchor).
+    for (const [ongoing, ss, expected] of [
+      [55_603.29, 2_734.71, 26_261],
+      [45_868.04, 6_589.96, 32_141],
+      [9_565.79, 865.21, 74_168],
+    ] as const) {
+      const committed: CommittedYearIncome = { ...linearWorld, ongoingTaxable: ongoing, ssBenefit: ss, calendarYear: 2026 }
+      const aca = anchoredConversionAmounts(anchorWith({ committed, acaCliffMagi: 84_600 })).filter((a) => a.rail.kind === 'aca-cliff')
+      expect(aca.map((a) => a.amountReal), `${ongoing} + ${ss}`).toEqual([expected])
+      expect(acaMagiAtFill({ ...committed, conversion: expected }, 0)).toBeLessThanOrEqual(84_600)
+      expect(acaMagiAtFill({ ...committed, conversion: expected + 1 }, 0)).toBeGreaterThan(84_600)
+    }
+  })
+
   it('a committed-over household yields NO ACA anchor (nothing discretionary fits under the cliff)', () => {
     const over: CommittedYearIncome = { ...linearWorld, ongoingTaxable: 120_000 }
     const amounts = anchoredConversionAmounts(anchorWith({ committed: over, acaCliffMagi: 100_000 }))

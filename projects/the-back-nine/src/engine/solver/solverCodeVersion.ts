@@ -261,5 +261,16 @@
  * bracket-fill rail stops at the year's RMD, never $0 (`magiLandscape.irmaaStepFillHeadroom`, b9-15). A SCORED change: the Medicare anchors' amounts and every bracket-fill
  * draw that binds at a Medicare rail move. It appends `ENGINE_PRICING_LEDGER` row v18 recording this same version
  * (pricingVersion.test pins the pair). The stamp is global, so every record re-stales (no real save exists).
+ *
+ * VERSION 23 (2026-12-07) — the bracket-fill marketplace rail lands in the solve's own sum (the register's *The
+ * bracket-fill order's marketplace-limit rail fills income exactly ON the limit…*, b9-cloud-21). The rail's closed form
+ * put a year's marketplace income ON the limit in its own sum, the solve re-added the parts in another order and could
+ * land one float step over, and the raw compare then charged the year's whole premium (a bracket-fill candidate scored
+ * worse than it is; a marketplace-limit line plan converting $0). `magiLandscape.acaCliffFillLanded` now judges the fill
+ * through the solve's own producers (`taxOverlay`'s `portfolioOrdinaryIncome` and `federalGain`, read by `acaMagi`) and
+ * steps it down only where that sum reads over; and the marketplace anchor settles its whole dollar in its own sum
+ * (`candidates.largestWholeDollarWithin`), where incomes typed to the cent made its floor re-sum over and the window walk
+ * threw. A SCORED change for the households it reaches; `engine:identity` read every dev seed and plant byte-identical
+ * (89 of 89), so no crown moved. It appends `ENGINE_PRICING_LEDGER` row v19 recording this same version.
  */
-export const SOLVER_CODE_VERSION = 22
+export const SOLVER_CODE_VERSION = 23

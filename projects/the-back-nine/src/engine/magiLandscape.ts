@@ -227,6 +227,33 @@ export function acaCliffFillHeadroom(c: CommittedYearIncome, cliffMagi: number):
   return k
 }
 
+// The landing's pass cap: each pass takes the whole overshoot off the fill, so one or two passes land it; a run past
+// this is a judge that does not fall with the fill (a caller bug), refused loudly (burned/062).
+const LANDING_MAX_PASSES = 64
+
+/**
+ * The marketplace rail's fill as the year will SETTLE it: {@link acaCliffFillHeadroom}'s closed form, stepped down until
+ * `marketplaceIncomeAt` (the solve's OWN sum of the year's marketplace income at a pre-tax fill, in the solve's own
+ * order of addition) lands at or under the limit. The closed form puts income on the limit in this module's sum, but
+ * the solve re-adds the parts in another order, and the over-the-limit compare is raw (`healthOverlay`, insight 012's
+ * one producer), so a re-sum one float step over (1.455e-11 near $84,600) cost the year its whole discount. A fill whose
+ * closed form already lands at or under in the solve's sum is returned bit for bit; only a fill the solve reads as over
+ * moves, by its overshoot (or at least one float step), never below the RMD (a fill under it adds no income). Where
+ * even the RMD's own fill reads over, the committed income alone is over: `0`, the closed form's committed-over answer.
+ * The limit is never moved and the compare never loosened (the register's NEGATIVE on this rail).
+ */
+export function acaCliffFillLanded(c: CommittedYearIncome, cliffMagi: number, marketplaceIncomeAt: (f: number) => number): number {
+  let f = acaCliffFillHeadroom(c, cliffMagi)
+  for (let pass = 0; f > 0 && marketplaceIncomeAt(f) > cliffMagi; pass++) {
+    if (f <= c.rmd) return 0
+    if (pass >= LANDING_MAX_PASSES) {
+      throw new Error(`[magiLandscape] acaCliffFillLanded: the fill did not land at or under ${cliffMagi} in ${LANDING_MAX_PASSES} passes (burned/062)`)
+    }
+    f = Math.max(c.rmd, f - Math.max(marketplaceIncomeAt(f) - cliffMagi, f * Number.EPSILON))
+  }
+  return f
+}
+
 /**
  * The IRMAA-step rail: the largest fill keeping THIS year's IRMAA-MAGI at-or-under the next
  * step threshold above the committed baseline (the bill lands at `t + magiLookbackYears`;

@@ -324,13 +324,6 @@ export interface CandidateSet {
   readonly rejected: readonly RejectedAmount[]
 }
 
-/** Grid amounts are WHOLE-DOLLAR quantized (stable dedupe + a stable persisted shape);
- *  a floored amount below $1 is no candidate at all. */
-const flooredOrNull = (amount: number): number | null => {
-  const floored = Math.floor(amount)
-  return floored >= 1 ? floored : null
-}
-
 /** The LARGEST WHOLE DOLLAR with `metric(a) ≤ rail`, refined from a bisection approximation:
  *  the bisection converges to the real boundary from below within 1e-6, so a bare floor can
  *  land one dollar short of an integer boundary (floor(a* − ε) = a* − 1). Probe up from
@@ -573,7 +566,10 @@ export function anchoredConversionAmounts(
         priced,
         (k, a) => acaMagiAtFill(withAmount(priced[k]!, a), 0) > cliffAt(k),
         (k, a) => acaMagiAtFill(withAmount(priced[k]!, a), 0) > cliffAt(k), // the cliff's aim is the cliff (KTD7)
-        (k) => flooredOrNull(cliffAt(k) - baselineAt(k)),
+        // The closed form floored, then settled in the judge's own sum: with incomes typed to the cent, limit − baseline
+        // can round a hair over a whole dollar its re-sum lands one float step past (the register's Tier 1 on this rail's
+        // dust), which the window walk would refuse as an enumerator bug.
+        (k) => largestWholeDollarWithin((a) => acaMagiAtFill(withAmount(priced[k]!, a), 0), cliffAt(k), cliffAt(k) - baselineAt(k)),
         (k, firstCrossingYear) => ({ kind: 'aca-cliff', magi: cliffAt(k), calendarYear: priced[k]!.calendarYear, firstCrossingYear }),
         'ACA-cliff',
       ),

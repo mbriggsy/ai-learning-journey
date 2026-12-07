@@ -393,6 +393,55 @@ describe('gap 6 · the marketplace limit: at c* the ACA solve reads under the li
   })
 })
 
+describe('the bracket-fill marketplace rail lands at or under the limit in the solve’s own sum, never on float dust over it', () => {
+  // A couple of 60 under bracket-fill with a need far past the rail, so the pre-tax draw IS the rail's fill and lands the
+  // year's marketplace income on the 2026 limit ($84,600). The closed form K = limit − the committed parts, and the solve
+  // re-adds the parts in its own order: with these four-decimal incomes the re-sum came to $84,600 + 1.455e-11, which the
+  // raw compare (rightly) reads as over the limit, so the year paid its whole premium (the register's Tier 1 *The
+  // bracket-fill order's marketplace-limit rail fills income exactly ON the limit…*). Taxable money at its basis, so the
+  // draw after the fill realizes no gain.
+  const LIMIT_2026 = 84_600
+  const ENROLLED = 30_000
+  const scenario = (ss: number, ongoing: number, extra: TaxYearInputs = {}): Scenario => ({
+    buckets: { taxable: 300_000, pretax: 2_000_000, roth: 1_000_000 },
+    nets: [150_000],
+    policy: 'bracket-fill',
+    config: on(couple(1966, 1966)),
+    inputs: { initialTaxableBasis: 300_000, ssBenefits: [ss], ongoingTaxableGrossUp: [ongoing], healthcareEnabled: true, enrolledPremium: [ENROLLED], slcsp: [28_000], ...extra },
+  })
+  const keepsTheDiscount = (s: Scenario, label: string) => {
+    const { rows, settled } = runWith(s, [0])
+    expect(settled[0]!.acaOverLimit, label).toBe(false)
+    expect(settled[0]!.acaIncome, label).toBeLessThanOrEqual(LIMIT_2026)
+    expect(settled[0]!.acaIncome, `${label}: the fill still reaches the limit`).toBeGreaterThan(LIMIT_2026 - 0.01)
+    expect(rows[0]!.premiums.acaNet, `${label}: the year keeps its discount`).toBeLessThan(ENROLLED)
+  }
+  it('no plan: three four-decimal households whose re-sum landed on the dust keep the discount', () => {
+    keepsTheDiscount(scenario(6_069.585, 58_015.565), 'the review’s probe')
+    keepsTheDiscount(scenario(7_508.5991, 51_253.2339), 'a sweep’s first')
+    keepsTheDiscount(scenario(7_515.9128, 51_344.3512), 'a sweep’s second')
+  })
+  it('no plan, with a yield: the gain, the tax-free interest and the yield’s ordinary part are summed in the solve’s order', () => {
+    // The yield commits an ordinary part, a long-term part and tax-free interest; the rail's frame adds them in a
+    // different order from the solve, so a landing judged in the frame's own sum can still be dust over in the solve's.
+    const yieldAt = (i: number): TaxYearInputs => {
+      const rates = { ordinary: 0.0201 + i * 1e-6, qualified: 0.0059 + i * 3e-7, capitalGainDistributions: 0.0013, taxFree: 0.0007 + i * 1e-7 }
+      return { taxableYield: { pool: rates, built: rates } }
+    }
+    keepsTheDiscount(scenario(7_025.8949, 45_239.4921, yieldAt(277)), 'yield 277')
+    keepsTheDiscount(scenario(7_062.4634, 45_695.0786, yieldAt(282)), 'yield 282')
+    keepsTheDiscount(scenario(7_091.7182, 46_059.5478, yieldAt(286)), 'yield 286')
+  })
+  it('a marketplace-limit line plan converts, its c* landing at or under the limit and c* + $1 over it', () => {
+    // The dust read c = 0 as over, so the search's first trial answered no and the plan converted $0.
+    const s = scenario(6_069.585, 58_015.565)
+    const { rows } = runWith(s, [line('marketplace-limit')])
+    expect(rows[0]!.conversion).toBeGreaterThan(0)
+    expect(settledAt(s, rows, 0, rows[0]!.conversion).acaOverLimit).toBe(false)
+    expect(settledAt(s, rows, 0, rows[0]!.conversion + 1).acaOverLimit).toBe(true)
+  })
+})
+
 describe('gap 6 · a Medicare line: income year 2030 lands at or under its aim (the line already printed, U5), under the line its bill reads; a year billed past the horizon converts $0', () => {
   // A couple of 66 (born 1960), healthcare on, seven years (2026 to 2032): income years 2026 to 2030 are billed inside
   // the horizon (bill year t + 2 ≤ 6), 2031 and 2032 are not.

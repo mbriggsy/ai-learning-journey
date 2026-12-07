@@ -147,7 +147,7 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
     }
   })
 
-  it('PIN (moves with the next solver bump): the solver is at 22 (gap 6’s U5 step (4): the published-line Medicare aim, a scored reprice, WITH ledger row v18); 21 (gap 6’s U5 step (2): the Medicare surcharge lines in the statute’s form, a scored reprice, WITH ledger row v17); 20 (gap 6’s U12: the marketplace limit by coverage year, a scored reprice, WITH ledger row v16); 19 (gap 6’s U3: the household’s line plan rides the roster as its user baseline — ranking logic only, NO row); 18 (the conversion demotion also reads the best plan that converts nothing — grade logic only, NO row); 17 shipped WITH ledger row v15 (the yearly yield charged, a scored reprice; 16 shipped WITH v14, the taxable basis follows prices; 15 WITH v13, the 3.8% surtax); there is NO ledger row for 12, 13, 14, 18 or 19 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
+  it('PIN (moves with the next solver bump): the solver is at 23 (the bracket-fill marketplace rail landed in the solve’s own sum, a scored reprice, WITH ledger row v19); 22 (gap 6’s U5 step (4): the published-line Medicare aim, a scored reprice, WITH ledger row v18); 21 (gap 6’s U5 step (2): the Medicare surcharge lines in the statute’s form, a scored reprice, WITH ledger row v17); 20 (gap 6’s U12: the marketplace limit by coverage year, a scored reprice, WITH ledger row v16); 19 (gap 6’s U3: the household’s line plan rides the roster as its user baseline — ranking logic only, NO row); 18 (the conversion demotion also reads the best plan that converts nothing — grade logic only, NO row); 17 shipped WITH ledger row v15 (the yearly yield charged, a scored reprice; 16 shipped WITH v14, the taxable basis follows prices; 15 WITH v13, the 3.8% surtax); there is NO ledger row for 12, 13, 14, 18 or 19 (12: the RIB-LIM order — Social Security income, which no family names; 13: U12’s inherited withdrawal in the anchors and rails, ranking logic only; 14: gap 5’s U9 home-sale gain in the anchors and rails, a run without a sale pricing byte for byte); the survivor-medical lean (v11) shipped WITH 11, and the working-year tax floor (v12) records 11 WITHOUT a bump — it is unscored', () => {
     const newestReprice = [...rows].reverse().find((r) => r.kind === 'reprice')!
     expect(
       {
@@ -198,8 +198,11 @@ describe('ENGINE_PRICING_LEDGER — the append-only shape the staleness reader l
         'row v17 recording 21. SOLVER 22 (2026-12-04, gap 6’s U5 step (4)) is the first kind again: every Medicare rail, ' +
         'anchor and line fill aiming at the line already printed (bill Y + 1’s for income year Y) is a SCORED change (the ' +
         'Medicare anchors’ amounts and every bracket-fill draw that binds at a Medicare rail move), so it bumped 21 → 22 AND ' +
-        'appended ledger row v18 recording 22.',
-    ).toEqual({ solverCodeVersion: 22, newestRepriceVersion: 18, newestRepriceRow: 22, survivorLeanRow: 11 })
+        'appended ledger row v18 recording 22. SOLVER 23 (2026-12-07, b9-cloud-21) is the first kind again: the ' +
+        'bracket-fill marketplace rail judged in the solve’s own sum is a SCORED change for the households it reaches (a ' +
+        'year re-summed one float step over the limit paid its whole premium), so it bumped 22 → 23 AND appended ledger ' +
+        'row v19 recording 23.',
+    ).toEqual({ solverCodeVersion: 23, newestRepriceVersion: 19, newestRepriceRow: 23, survivorLeanRow: 11 })
   })
 
   it('the row-level `reach` is ABSENT on every row that shipped before it existed (v1–v11) — the reader takes those rows’ family reads verbatim', () => {

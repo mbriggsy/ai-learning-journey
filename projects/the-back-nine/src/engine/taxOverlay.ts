@@ -84,7 +84,7 @@
  *
  * PURE: no entropy/clock/environment (the engine-purity lint covers `src/engine/**`).
  */
-import { stepYear, totalValue, type DecumulationResult, type PortfolioState } from '@engine/decumulation'
+import { droppedState, stepYear, stockDropAt, totalValue, type DecumulationResult, type PortfolioState } from '@engine/decumulation'
 import { allocateWithdrawal, generalDrawableTotal, portfolioTotal, type AccountBuckets, type BucketWithdrawals, type GeneralBucketKey } from '@engine/sequencing'
 import {
   inheritedLastYear,
@@ -161,6 +161,7 @@ import {
   type LedgerWorkingYear,
   type OneTimeInflowParams,
   type RetirementState,
+  type StockShock,
   type TaxableYieldProfile,
   type TaxableYieldRates,
   type TaxableYieldYear,
@@ -509,6 +510,12 @@ export interface TaxYearInputs {
    *  ({@link taxableYieldForYear}; `pool` at year 0, re-weighted toward `built` only when run-built money lands, KTD7).
    *  ABSENT ⇒ no yield: every reader keeps its literal expression. */
   readonly taxableYield?: TaxableYieldProfile
+  /** The engine-stresses plan's KTD3 (`SimulationParams.stockShocks`, passed through presence-keyed by `simulate`, which
+   *  has already set each shock year's stock return to 0). PRESENT ⇒ each shock year opens with the state's stocks
+   *  fallen by the drop (`droppedState`) and every balance inside the state's total scaled by the state's own ratio: the
+   *  four buckets, each person's pre-tax ledger and every inherited ledger. The taxable basis doesn't move (a fall in
+   *  price is not a sale). ABSENT ⇒ no drop code runs: byte-identical. */
+  readonly stockShocks?: readonly StockShock[]
   /** PROBE-ONLY — the pay check's observation hook ({@link WorkingYearProbe}); never set by product code. */
   readonly _workingYearProbe?: WorkingYearProbe
   // --- U6/U7 band fan: an OPTIONAL output sink (not an input). ABSENT ⇒ no observation, the
@@ -2990,6 +2997,7 @@ export function runTaxAwareDecumulation(
   // indeterminate instead). Absent ⇒ undefined, and no one-time code runs in the loop.
   const oneTimeItems = taxInputs.oneTimeInflows
   if (oneTimeItems !== undefined) checkOneTimeInflows(oneTimeItems, config, people)
+  const stockShocks = taxInputs.stockShocks
   // Gap 5's U9: a run whose list carries a home sale reads each sale's taxed slice in its year (KTD6, KTD7). The path's
   // death years, read once off the household years (the first sim year each canonical person is not living; the
   // horizon for one who lives through it), feed `homeSaleTaxableGain`'s joint-or-single rule. Undefined with no sale
@@ -3162,12 +3170,36 @@ export function runTaxAwareDecumulation(
     } else {
       rmd = regime ? rmdForYear(buckets.pretax, config, regime, t) : 0
     }
+    // The engine-stresses plan's KTD3, part 1: a shock year opens with its stocks fallen, HERE: after the reads of the prior
+    // year-end (the required withdrawals above; each inherited ledger's minimum, which `inheritedYearTerms` figures on its
+    // December 31 balance however far the account fell since) and before anything that reads this year's balances (the
+    // yield's opening balance, the conversion, the draw). The state is authoritative; every balance inside its total falls
+    // by the state's own ratio (each holds the one shared mix): the buckets and each person's pre-tax ledger here, each
+    // inherited ledger through `dropRatio` (its year's terms keep the minimum on the December balance and move everything
+    // else). The taxable basis doesn't move. A path with nothing left has nothing to drop. Absent ⇒ none of this runs.
+    let dropRatio: number | undefined
+    if (stockShocks !== undefined) {
+      const drop = stockDropAt(stockShocks, t)
+      const before = drop !== undefined ? totalValue(state) : 0
+      if (drop !== undefined && before > 0) {
+        state = droppedState(state, drop)
+        const ratio = totalValue(state) / before
+        buckets = {
+          taxable: buckets.taxable * ratio,
+          pretax: buckets.pretax * ratio,
+          roth: buckets.roth * ratio,
+          ...(buckets.hsa !== undefined ? { hsa: buckets.hsa * ratio } : {}),
+        }
+        if (pretaxLedger) for (let i = 0; i < pretaxLedger.length; i++) pretaxLedger[i] = pretaxLedger[i]! * ratio
+        dropRatio = ratio
+      }
+    }
     // U12: each inherited ledger's year, at the year's top beside `rmd`, from its own balance at the top (its
     // prior December 31 balance). Keyed on the ledgers' presence, never on `rmdEnabled` (a minimum the law forces
     // is not a switch). Absent ⇒ undefined, and every term below takes its literal pre-U12 expression.
     const inheritedThisYear =
       ledgers !== undefined && alive !== null && household !== undefined
-        ? inheritedYearTerms(ledgers, alive, household.startCalendarYear + t, t)
+        ? inheritedYearTerms(ledgers, alive, household.startCalendarYear + t, t, dropRatio)
         : undefined
     // Gap 5's U2 (KTD1, KTD12): the year's one-time money, each item by its calendar year, on a path still living in
     // it (the loop ends at the last death). Composed here, folded at year end (KTD3's one local below); nothing in
@@ -4455,7 +4487,14 @@ interface InheritedYearTerms {
  * still owed plus any untaken death-year amount (the whole balance in the ten-year end); a later row pays out the
  * producer's minimum on the balance at the top — each through the pace (KTD21).
  */
-function inheritedYearTerms(ledgers: readonly InheritedLedgerRun[], alive: readonly boolean[], calendarYear: number, t: number): InheritedYearTerms {
+function inheritedYearTerms(
+  ledgers: readonly InheritedLedgerRun[],
+  alive: readonly boolean[],
+  calendarYear: number,
+  t: number,
+  /** A market drop at this year's opening (KTD3): what each ledger holds is its December balance times this. */
+  dropRatio?: number,
+): InheritedYearTerms {
   const top: number[] = []
   const paced: number[] = []
   const room: number[] = []
@@ -4466,10 +4505,14 @@ function inheritedYearTerms(ledgers: readonly InheritedLedgerRun[], alive: reado
   let booked = 0
   for (const l of ledgers) {
     const balance = l.balance
-    top.push(balance)
+    // What the account holds once a drop lands (absent: the December balance itself, the same number). The law's minimum
+    // reads `balance`; everything the year works from reads `held`: `top` (the year's total and the sink's opening; the
+    // sink refuses a drop run, `simulate`), an exit, the last year's take, the pace, the floor and the room.
+    const held = dropRatio === undefined ? balance : balance * dropRatio
+    top.push(held)
     const f = l.facts
     if (f.leftTo === 'someone-else' && alive[f.heirIndex] === false) {
-      exitBy.push(balance)
+      exitBy.push(held)
       paced.push(0)
       room.push(0)
       requiredBy.push(0)
@@ -4494,16 +4537,16 @@ function inheritedYearTerms(ledgers: readonly InheritedLedgerRun[], alive: reado
       const required =
         t === openRow
           ? year.kind === 'last'
-            ? balance
+            ? held
             : // The year's own minimum and the owner's death-year amount left on December 31 are owed together, and
               // what came out this year counts against both (a make-up taken this year sits in it: gap 3's review).
               Math.max(0, f.openYearFigure + (f.deathYearUntaken ?? 0) - f.takenInOpenYear)
           : inheritedMinimum(year, balance)
-      floor = Math.min(balance, required)
-      w = inheritedPacedWithdrawal(f.pace, balance, required, calendarYear, l.lawLastYear, t === openRow ? f.takenInOpenYear : 0)
+      floor = Math.min(held, required)
+      w = inheritedPacedWithdrawal(f.pace, held, required, calendarYear, l.lawLastYear, t === openRow ? f.takenInOpenYear : 0)
     }
     paced.push(w)
-    room.push(balance - w)
+    room.push(held - w)
     requiredBy.push(floor)
     last.push(l.schedule[t]?.kind === 'last')
   }

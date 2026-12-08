@@ -153,6 +153,14 @@ export interface AssetMoment {
  *  expansion and is rejected as indeterminate by the engine's R19 gate until then. */
 export type MomentSpace = 'simple' | 'log'
 
+/** One stock market drop ({@link SimulationParams.stockShocks}): the stocks held at the opening of sim year `year` fall
+ *  by the fraction `drop`, and that is the year's whole stock return. Read by the two year loops and the year's return
+ *  only; the solver's steady anchor and the money picture never carry it (a stress copy never reaches them). */
+export interface StockShock {
+  readonly year: number
+  readonly drop: number
+}
+
 /** The market the spine draws from. ALL buckets share ONE return draw per year
  *  (contract #2) — `stock`/`bond` describe the two return streams blended by
  *  `stockWeight`; they are NEVER drawn independently per account bucket. */
@@ -1265,6 +1273,17 @@ export interface SimulationParams {
    *  CLAMPED (m = S), never refused — the spend solve's trim ladder builds such probes itself.
    *  Finite ≥ 0 within the engine dollar domain (R19, fail-loud — insight 010). */
   readonly survivorOopMedicalReal?: number
+  /** Stock market drops (the engine-stresses plan's KTD3, U3; Stress Test's two market-drop bars): each entry drops the
+   *  stocks held at the OPENING of its plan year (sim year `year`, 0 = the plan's first) by `drop`, and that drop is the
+   *  year's whole stock return (the year's drawn stock return is replaced by 0, its normal still drawn and consumed, so
+   *  the futures stay paired). Bonds that year, and every later year, run as drawn. RightCapital's words: "an immediate
+   *  drop in the equity portion … Subsequently, investments are assumed to grow as they would have in the Baseline plan,
+   *  one year after the market drop" (insight 211: the last clause is the deciding one).
+   *
+   *  PRESENCE-KEYED: ABSENT ⇒ no drop code runs anywhere (byte-identical to every earlier run). Never an empty list (one
+   *  OFF shape); each year at most once; `0 ≤ drop ≤ 1` (holdings never below zero); `year` inside the horizon. A stress
+   *  copy sets it (`src/intake/stress.ts`), never the plan. */
+  readonly stockShocks?: readonly StockShock[]
   /** The compiled itemized budget (P3·U9). ABSENT ⇒ the un-itemized degenerate: the engine spends
    *  the flat `annualSpendingReal` scalar (ratio-on-total at widowhood, unless
    *  {@link survivorOopMedicalReal} rides — then m + r·(S − m), the 2026-10-08 lean) and emits NO
@@ -1471,7 +1490,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4036`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4068`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

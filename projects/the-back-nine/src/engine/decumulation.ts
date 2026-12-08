@@ -13,7 +13,7 @@
  * Pure: no entropy/clock/environment. Returns flow in as arguments (the normals are
  * generated once, in a dimension-only order, by simulate.ts).
  */
-import { NEVER_DEPLETED, type DepletionYear } from '@shared/model'
+import { NEVER_DEPLETED, type DepletionYear, type StockShock } from '@shared/model'
 
 /** Per-asset REAL balances carried year-to-year. In P1 the "portfolio" is a single
  *  pool split only by asset (stock/bond); U2 adds per-account buckets that SHARE
@@ -97,6 +97,24 @@ export function stepYear(
   }
 }
 
+/** The drop a stock shock lands at the opening of sim year `t` ({@link SimulationParams.stockShocks}), or undefined where
+ *  none does (`validateParams` holds each year to one entry). */
+export function stockDropAt(shocks: readonly StockShock[], t: number): number | undefined {
+  for (const s of shocks) if (s.year === t) return s.drop
+  return undefined
+}
+
+/**
+ * The engine-stresses plan's KTD3, part 1: the state at the OPENING of a shock year, its stocks fallen by `drop` and its
+ * bonds as they were. The one formula both year loops call at the top of the year, after the reads of the prior year-end
+ * (a required withdrawal is figured on the December 31 balance) and before anything that reads this year's balances (the
+ * yield's opening balance, a conversion, the withdrawal), so the order can't drift between the spine and the overlay
+ * (`stepYear`'s contract #3). Part 2, the year's stock return set to 0, is formed where the returns are (`simulate`).
+ */
+export function droppedState(state: PortfolioState, drop: number): PortfolioState {
+  return { stock: state.stock * (1 - drop), bond: state.bond }
+}
+
 /** The outcome of running a full decumulation path. */
 export interface DecumulationResult {
   /** Real portfolio value at the end of the horizon (0 if it depleted). */
@@ -130,6 +148,10 @@ export interface DecumulationResult {
  * Years AFTER depletion are not iterated (the loop breaks); the caller fills those alive-but-
  * broke years as $0 from the path's own horizon (it knows the couple's death year; this
  * function does not). ABSENT ⇒ no observation, the pre-fan path verbatim.
+ *
+ * `stockShocks` (the engine-stresses plan's KTD3, appended LAST for the same reason): each shock year opens with
+ * {@link droppedState} before its `stepYear`. The caller has already set that year's stock return to 0 (part 2). ABSENT ⇒
+ * no drop code runs: the pre-U3 path verbatim.
  */
 export function runDecumulation(
   initial: PortfolioState,
@@ -139,6 +161,7 @@ export function runDecumulation(
   stockWeight: number,
   contributions?: readonly number[],
   balancesOut?: number[],
+  stockShocks?: readonly StockShock[],
 ): DecumulationResult {
   let state = initial
   let depletionYear: DepletionYear = NEVER_DEPLETED
@@ -151,6 +174,10 @@ export function runDecumulation(
     // Aligned-length contract: a missing entry is the end of data, not a 0 year.
     if (rs === undefined || rb === undefined || w === undefined) break
 
+    if (stockShocks !== undefined) {
+      const drop = stockDropAt(stockShocks, t)
+      if (drop !== undefined) state = droppedState(state, drop)
+    }
     const step = stepYear(state, rs, rb, w, stockWeight, contributions?.[t] ?? 0)
     state = step.state
     // Band fan (U6/U7): observe the post-step total — $0 exactly on the depletion year. Pure

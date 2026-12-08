@@ -15,7 +15,7 @@
  *    output rather than computing — no NaN/Infinity escapes a percentile.
  */
 import { mulberry32, standardNormal, simpleReturnFromNormal, toLogMoments } from '@engine/rng'
-import { runDecumulation, type PortfolioState, type DecumulationResult } from '@engine/decumulation'
+import { runDecumulation, stockDropAt, type PortfolioState, type DecumulationResult } from '@engine/decumulation'
 import { middleLifespanScores, sampleCouplePath, type LongevityPerson } from '@engine/longevity'
 import {
   inheritedCommittedIncome,
@@ -68,6 +68,7 @@ import {
   type NamedFuture,
   type PersonInputs,
   type SimulationParams,
+  type StockShock,
   type SurvivorConditioned,
   type SurvivorSpendingBasis,
 } from '@shared/model'
@@ -1176,6 +1177,21 @@ export function validateParams(params: SimulationParams): string | null {
     return 'maxHorizonYears must be a positive integer'
   if (params.maxHorizonYears > ENGINE_MAX_HORIZON_YEARS)
     return 'maxHorizonYears exceeds the engine horizon domain'
+  // The engine-stresses plan's KTD3 (R16): only what is malformed in every world is refused here (insight 203); whether
+  // a plan has stocks to drop, or a stop year to drop them at, is the offer gates' call in intake (KTD7).
+  if (params.stockShocks !== undefined) {
+    const shocks: unknown = params.stockShocks
+    if (!Array.isArray(shocks)) return 'stockShocks must be a list'
+    if (shocks.length === 0) return 'stockShocks must be absent when no drop is chosen (one OFF shape)'
+    const years = new Set<number>()
+    for (const s of shocks as readonly StockShock[]) {
+      if (s === null || typeof s !== 'object') return 'stockShocks entry must be an object'
+      if (!Number.isFinite(s.drop) || s.drop < 0 || s.drop > 1) return 'stockShocks drop must be a finite fraction in [0, 1]'
+      if (!Number.isInteger(s.year) || s.year < 0 || s.year >= params.maxHorizonYears) return 'stockShocks year must be a whole sim year inside the horizon'
+      if (years.has(s.year)) return 'stockShocks names a year twice'
+      years.add(s.year)
+    }
+  }
   // Enum params cross the SAME untyped structured-clone worker boundary as the numbers; validate
   // membership HERE (R19) so an out-of-union value returns the defined indeterminate output. Without
   // this, a bad `drawdownPolicy` reaches allocateWithdrawal's switch (no default) → undefined → a
@@ -2150,6 +2166,10 @@ export function simulate(
   }
   const wantLedger = options?.ledgerRows === true
   if (wantLedger && named === undefined) return { indeterminate: true, reason: 'ledgerRows rides only a named-future run' }
+  // The year-by-year table takes each year's opening before the required withdrawal is read, and a market drop lands
+  // after it, so a drop year's row would not add up. Nothing asks both today (a stress asks only the many-futures
+  // count); a named future with a drop (the register's "a crash in year one") lifts this when it builds the row's drop.
+  if (wantLedger && params.stockShocks !== undefined) return { indeterminate: true, reason: 'ledgerRows does not yet carry a market drop' }
   if (wantLedger && params.overlay?.taxEnabled !== true) return { indeterminate: true, reason: 'ledgerRows needs the tax overlay' }
   const ledgerFloor = options?.ledgerTrack === 'floor'
   if (wantLedger && ledgerFloor && params.budget === undefined) {
@@ -2168,6 +2188,8 @@ export function simulate(
       ? { stockZ: [named.stockZ], bondZ: [named.bondZ], longevityU: [named.longevityU] }
       : buildDraws(seed, paths, maxHorizon, people.length))
 
+  // The engine-stresses plan's KTD3: the stock drops a stress copy carries (absent on every plan's own run).
+  const stockShocks = params.stockShocks
   // Log-space moments + the Cholesky factor, computed once.
   const logStock = toLogMoments(market.stock.mean, market.stock.stdDev)
   const logBond = toLogMoments(market.bond.mean, market.bond.stdDev)
@@ -2365,7 +2387,10 @@ export function simulate(
       const zbRaw = bRow?.[t]
       if (zs === undefined || zbRaw === undefined) break
       const zb = rho * zs + sqrt1mRho2 * zbRaw
-      realStock.push(simpleReturnFromNormal(logStock, zs))
+      // The engine-stresses plan's KTD3, part 2: a shock year's drop (taken at the year's opening by both loops) IS its
+      // whole stock return, so the drawn one is replaced by 0. Its normal was still drawn and read (`zs`, which also
+      // mixes into the bond's), so every future stays paired with the plan's (R14). Absent ⇒ the literal expression.
+      realStock.push(stockShocks !== undefined && stockDropAt(stockShocks, t) !== undefined ? 0 : simpleReturnFromNormal(logStock, zs))
       realBond.push(simpleReturnFromNormal(logBond, zb))
       const incomeOut: YearIncomeByPerson | undefined = wantLedger ? { pay: [], payTaxable: [], otherGross: [], otherTaxable: [] } : undefined
       const cash = cashTermsForYear(t, params, offsets, deathOffsets, higherClaimOffset, schedule, incomeOut)
@@ -2504,6 +2529,7 @@ export function simulate(
           // Gap 5's U2: the one-time money, spread ONLY when carried (absent ⇒ the byte-identical taxInputs), inside
           // `taxInputs` so the essentials-floor pass credits the SAME money.
           ...(overlay.oneTimeInflows !== undefined ? { oneTimeInflows: overlay.oneTimeInflows } : {}),
+          ...(stockShocks !== undefined ? { stockShocks } : {}),
           // The yearly yield build's U3 (KTD4): the yield profile, spread ONLY when carried (absent ⇒ the byte-identical
           // taxInputs), inside `taxInputs` so the essentials-floor pass reads the SAME profile. Charged from U4.
           ...(overlay.taxableYield !== undefined ? { taxableYield: overlay.taxableYield } : {}),
@@ -2661,7 +2687,7 @@ export function simulate(
         stock: params.stockWeight * params.initialPortfolio,
         bond: (1 - params.stockWeight) * params.initialPortfolio,
       }
-      res = runDecumulation(initial, realStock, realBond, withdrawals, params.stockWeight, undefined, fullSink)
+      res = runDecumulation(initial, realStock, realBond, withdrawals, params.stockWeight, undefined, fullSink, stockShocks)
       // P3·U9 — the spine floor pass (the validation twin of the overlay's): same initial
       // state and returns, the essentials-only withdrawals. Pure + draw-free ⇒ CRN holds.
       if (withdrawalsFloor) {
@@ -2673,6 +2699,7 @@ export function simulate(
           params.stockWeight,
           undefined,
           floorSink,
+          stockShocks,
         )
       }
       // The spine arm of the finiteness seam (see the overlay arm above): a pre-existing

@@ -992,6 +992,12 @@ is a guess a verifier must check, never a fact
 
 ## Caddie walks and fleets
 
+- **(b9-34, 12-08) `healthnc`'s `tray-roth-amount` state is shot after `walkStepCard`'s ask and Stay**, so the tray's
+  marketplace row shows an unrun "If the bigger discount returns" under a column still named "Current law", beside the
+  Roth notes' "current law’s in this what-if" (the committed run's words, true). Every panel re-finds it as a
+  contradiction (b9-34: three seats; two refuters killed it in source, `trayView.ts`'s committed bundle names the column
+  and Refresh renames it). Tell the seats in the panel's note that the row holds an edit not yet run, or shoot the Roth row
+  before `walkStepCard` on a fresh `gotoSeedFinal`.
 - **(b9-cloud-30, 12-08) `captureState` pins the scroll at the top before its frame**, so a door that lands by scroll or
   focus (a tray row, a drawer's field) is shot at the page top, and a later state inherits that scroll. `captureLanded`
   (`e2e/caddie-walk.spec.ts`) shoots `landed.png` first, the window as the press left it; a panel bundle puts it in

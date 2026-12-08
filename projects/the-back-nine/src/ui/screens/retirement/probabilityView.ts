@@ -98,6 +98,9 @@ export interface ProbabilityWhatIf {
   readonly landed?: LandedFigure | null
   /** A reopened kept what-if, edited since it was kept (RC5): its name is marked "changed, not kept". */
   readonly changed?: boolean
+  /** The working (new) what-if's name, the Shell's one name for it on every screen (`workingWhatIfName`: "Current law"
+   *  where it changes the subsidy rules alone): the picker's new item, and the half while it shows. Absent: "New what-if". */
+  readonly newName?: string
 }
 
 /** The right side (RC5): absent means your plan. */
@@ -465,6 +468,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const leftKeptName = keptName(whatIf.pick)
   const pick: LeftPick =
     whatIf.pick === 'recommended' ? (offer.kind === 'runnable' ? 'recommended' : 'new') : leftKeptName !== undefined ? whatIf.pick : 'new'
+  const newName = whatIf.newName ?? copy.probabilityPickNew
   const altName =
     pick === 'recommended'
       ? copy.probabilityPickRecommended
@@ -472,7 +476,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
         ? whatIf.changed === true
           ? slots.probabilityKeptChanged(leftKeptName)
           : leftKeptName
-        : copy.probabilityPickNew
+        : newName
   const alt = sideState(whatIf, snapshot)
   const right = input.compared
   const rightKeptName = right === undefined ? undefined : keptName(right.pick)
@@ -742,7 +746,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     kept
       .filter((k) => k.id !== other)
       .map((k) => ({ value: `kept:${k.id}` as const, label: k.id === current && whatIf.changed === true && current === leftKeptId ? slots.probabilityKeptChanged(k.name) : k.name }))
-  const items: { value: LeftPick; label: string }[] = [{ value: 'new', label: copy.probabilityPickNew }, ...keptItems(rightKeptId, leftKeptId)]
+  const items: { value: LeftPick; label: string }[] = [{ value: 'new', label: newName }, ...keptItems(rightKeptId, leftKeptId)]
   if (offer.kind === 'runnable' && rightPick !== 'recommended') items.push({ value: 'recommended', label: copy.probabilityPickRecommended })
   const rightItems: { value: RightPick; label: string }[] = [{ value: 'plan', label: copy.probabilityPlanTitle }, ...keptItems(leftKeptId, rightKeptId)]
   if (offer.kind === 'runnable' && pick !== 'recommended') rightItems.push({ value: 'recommended', label: copy.probabilityPickRecommended })

@@ -16,6 +16,7 @@ import {
   refusalWords,
   stopWords,
   withLever,
+  workingWhatIfName,
   type HouseholdPairedColumnId,
 } from '../railChrome'
 import type { TableMeta, TablePerson } from '../tableRun'
@@ -594,5 +595,25 @@ describe('the rail’s words never lean (R20)', () => {
     ]
     for (const [k, v] of statics) expect(leans(v), `${k}: "${v}"`).toBe(false)
     for (const v of rendered) expect(leans(v), v).toBe(false)
+  })
+})
+
+// The rules line group's (b) (b9-cloud-32): the working what-if says which law it runs where it changes the subsidy rules
+// alone, away from the plan's; anything else keeps "New what-if".
+describe('workingWhatIfName', () => {
+  const rules = (enhanced: boolean): readonly WhatIfLeverV6[] => [{ kind: 'aca-subsidy', enhanced }]
+  const spend = [{ kind: 'spending', op: 'total', annualSpendingReal: 80_000 }] as unknown as readonly WhatIfLeverV6[]
+  it('the rules alone, away from the plan’s, name the law the side runs, in both orientations', () => {
+    expect(workingWhatIfName(rules(false), true)).toBe(copy.probabilityPickCurrentLaw)
+    expect(workingWhatIfName(rules(true), false)).toBe(copy.probabilityPickBiggerDiscount)
+    expect(copy.probabilityPickCurrentLaw).toBe(copy.leverHealthRegimeReverted) // the tray's own word for it
+  })
+  it('an empty bundle, the plan’s own rules, or the rules paired with another lever stay "New what-if"', () => {
+    for (const planBigger of [true, false]) {
+      expect(workingWhatIfName([], planBigger)).toBe(copy.probabilityPickNew)
+      expect(workingWhatIfName(rules(planBigger), planBigger)).toBe(copy.probabilityPickNew)
+      expect(workingWhatIfName([...spend, ...rules(!planBigger)], planBigger)).toBe(copy.probabilityPickNew)
+      expect(workingWhatIfName(spend, planBigger)).toBe(copy.probabilityPickNew)
+    }
   })
 })

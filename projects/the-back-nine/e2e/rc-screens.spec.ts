@@ -7338,6 +7338,10 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
       await expect(page.locator(`[data-half="${half}"]`).first(), `the ${half} side in the window the door left`).toBeInViewport()
     }
     await expect(health, 'the rules line names in the window the door left').toBeInViewport()
+    // The rules line group's (b): the left side says which law it runs, on its own side (the picker and the half's name),
+    // never only in the health line under the difference line.
+    await expect(page.getByRole('combobox', { name: copy.probabilityPickerLabel }), 'the left picker names current law').toHaveText(copy.probabilityPickCurrentLaw)
+    await expect(page.locator('[data-half="alternative"]').first(), 'the left half is named current law').toHaveAttribute('aria-label', copy.probabilityPickCurrentLaw)
     // The tray's subsidy row holds current law for Apply, which opens on the landed run with no Refresh pressed.
     await trayHandle(page).click()
     await expect(aca.getByRole('combobox'), 'the left side holds current law').toHaveText(copy.leverHealthRegimeReverted)
@@ -7385,6 +7389,10 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
     await page.setViewportSize(PHONE)
     await page.evaluate(() => window.scrollTo(0, 0))
     await settleLayout(page)
+    // At the top of the page, the left side names current law in the first screen (the (b) entry: on the phone "current law"
+    // sat only in the health line, a screen below the first ring).
+    await expect(page.getByRole('combobox', { name: copy.probabilityPickerLabel }), 'the phone’s first screen names current law').toBeInViewport()
+    await expect(page.getByRole('combobox', { name: copy.probabilityPickerLabel })).toHaveText(copy.probabilityPickCurrentLaw)
     await expect(page.locator(CLAUSE_SHOWN), 'the phone shows the scoped room sentence').toHaveText(ROOM_UNDER_PLAN_RULES)
     const phone = await rulesRead(page)
     const clauseTop = await page.locator(CLAUSE_SHOWN).evaluate((el) => el.getBoundingClientRect().top)

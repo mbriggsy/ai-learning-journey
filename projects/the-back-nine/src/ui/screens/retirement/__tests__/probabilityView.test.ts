@@ -16,7 +16,7 @@ import { dateOddsText } from '../../../dateOdds'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { spendingBasisLine } from '../../../survivorLines'
 import { deltaDollarBlock, formatPerMonth, mmAxisFormatterFor } from '../../../money'
-import { recommendationBundle } from '../../../workbench/railChrome'
+import { recommendationBundle, workingWhatIfName } from '../../../workbench/railChrome'
 import { createWhatIfSlot, headlineExtras, whatIfSlotView, type WhatIfReading, type WhatIfSlotLanes, type WhatIfSlotView } from '../../../workbench/whatIfRun'
 import { landingPick, probabilityView, recommendedOffer, shareRowNotes, type HalfView, type ProbabilityInput, type ProbabilityView } from '../probabilityView'
 
@@ -934,6 +934,20 @@ describe('The plan’s rules at the head of the room clause (council wf_22c66859
         const v = reads(probabilityView(input(pending, { whatIf: { pick: 'new', bundle: o.other, view: null } })))
         expect(v.metrics.lines[0]).toBe(slots.verdictRoomLead(formatPerMonth(raw.spendPerMonthReal), '', o.rules))
         expect(v.metrics.clauseReserve!.startsWith(HEADS[o.rules])).toBe(true)
+      })
+
+      it('the rules line group’s (b): the new what-if that changes the rules alone is named by its law on its half, in the picker and in the difference line', () => {
+        const name = workingWhatIfName(o.other, o.draft.enhancedSubsidies === true)
+        expect(name).toBe(o.rules === 'bigger' ? copy.probabilityPickCurrentLaw : copy.probabilityPickBiggerDiscount)
+        const view = readyView({ kind: 'headline', headline: headline(8) }, { kind: 'headline', headline: headline(9) })
+        const v = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: o.other, view, newName: name } })))
+        expect(v.halves.alternative.title).toBe(name)
+        expect(v.picker.items[0]).toEqual({ value: 'new', label: name })
+        expect(v.metrics.difference).toBe(slots.probabilityDifference(slots.xOfTen(9), slots.xOfTen(8), name.toLowerCase()))
+        // A kept what-if on the left keeps its own name; the picker's new item is what the Shell names it.
+        const k = reads(probabilityView(input(s, { whatIf: { pick: 'kept:r', bundle: o.other, view: null, newName: copy.probabilityPickNew } })))
+        expect(k.halves.alternative.title).toBe('Other rules')
+        expect(k.picker.items[0]!.label).toBe(copy.probabilityPickNew)
       })
 
       it('the plan’s rules are the ANSWER’s (insight 088): an edit to the draft not yet run moves no word', () => {

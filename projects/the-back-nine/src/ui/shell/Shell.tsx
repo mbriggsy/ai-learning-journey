@@ -101,7 +101,7 @@ import { answerKey, tableRunFor, type TableMeta, type TableRun, type TableView }
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
 import { planReadingFor, planRunOffset, whatIfRunFor, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
-import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords } from '../workbench/railChrome'
+import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
 import { composeVerdictStateNote } from '../stateTaxDisclosure'
 import { staticDisclosures } from '../entryCopy'
@@ -722,6 +722,11 @@ export default function Shell({
   /** The Analysis tabs that carry the ACTION ITEMS handle and its tray: every one but Confidence (RC17's tabs read the left
    *  side the tray changes, as RightCapital's handle sits on every Analysis tab). */
   const trayTab = analysisTab !== null && analysisTab !== 'confidence'
+  // The working what-if's one name on every screen: "Current law" (or "The bigger discount") where it changes the
+  // subsidy rules alone, away from the plan's rules as the answer ran them (the rules line group's (b)). Only the
+  // household's own new what-if: a reopened kept one is named by its name, and "New" from a kept one opens an empty one.
+  const planBigger = (snapshot.answer.kind === 'headline' || snapshot.answer.kind === 'date' ? snapshot.answer.draft : snapshot.draft).enhancedSubsidies === true
+  const newName = whatIf.source.kind === 'new' ? workingWhatIfName(whatIf.own, planBigger) : copy.probabilityPickNew
   const prob = useMemo(
     () =>
       analysisTab !== null
@@ -737,6 +742,7 @@ export default function Shell({
               view: whatIf.view,
               landed: whatIf.landed,
               changed: whatIf.changedFromKept,
+              newName,
             },
             compared: { pick: rightPick, bundle: rightBundle, view: right.view, landed: right.landed },
             ...(recordCard !== undefined ? { record: recordCard } : {}),
@@ -744,7 +750,7 @@ export default function Shell({
             sameScale: display.sameScale,
           })
         : null,
-    [analysisTab, snapshot, wallCalendarYear, readOnly, retryAnswer, notes, whatIf.mode, whatIf.source, whatIf.shown, whatIf.view, whatIf.landed, whatIf.changedFromKept, rightPick, rightBundle, right.view, right.landed, recordCard, chart, display.sameScale],
+    [analysisTab, snapshot, wallCalendarYear, readOnly, retryAnswer, notes, whatIf.mode, whatIf.source, whatIf.shown, whatIf.view, whatIf.landed, whatIf.changedFromKept, newName, rightPick, rightBundle, right.view, right.landed, recordCard, chart, display.sameScale],
   )
   // ── Retirement → Analysis → Confidence (RC7): the plan's fan full size and, retired, the run-out share ──────────────
   const conf = useMemo(
@@ -769,12 +775,12 @@ export default function Shell({
         ? whatIf.changedFromKept
           ? slots.probabilityKeptChanged(leftKept.name)
           : leftKept.name
-        : copy.probabilityPickNew
+        : newName
   // The plan select (plan RC6): your plan; the working what-if where it holds a change no kept one names (a reopened
   // kept what-if, unchanged, is offered by its name); each kept what-if; Recommended where a current record can run; and
   // your plan beside the what-if open on Analysis (U15's paired form), where one is open.
   const cfOffers = {
-    working: whatIf.own.length > 0 && (whatIf.source.kind === 'new' || whatIf.changedFromKept) ? (leftKept !== undefined ? slots.probabilityKeptChanged(leftKept.name) : copy.probabilityPickNew) : null,
+    working: whatIf.own.length > 0 && (whatIf.source.kind === 'new' || whatIf.changedFromKept) ? (leftKept !== undefined ? slots.probabilityKeptChanged(leftKept.name) : newName) : null,
     kept: kept.map((k) => ({ id: k.id, name: k.name })),
     recommended: rightRec !== null,
     paired: whatIf.shown.length > 0 ? leftName : null,

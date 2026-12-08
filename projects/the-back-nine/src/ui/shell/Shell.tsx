@@ -365,7 +365,7 @@ function useBundleRows(
  * answer and bundle (`null`: nothing asked), its `copayHelpFraction` in the share-of-futures words (`runOutShare`). Null
  * while the run is out, where it errs or carries no count, and for any key but the current one, so the sentence it feeds
  * only ever joins, never flips. The run is the bundle's own `many` (the plan's futures on the plan's seed: `copyRunFor`'s
- * futures-differ check), so the count is of the plan's own futures.
+ * futures-differ check), so the count is of the plan's own futures. The caller asks it only in the worker.
  */
 function useCopayShare(answer: ModelAnswer, seed: number | undefined, bundle: readonly WhatIfLeverV6[] | null, balancesYear: number): string | null {
   const lane = useMemo(() => engineRunLane(), [])
@@ -1075,10 +1075,13 @@ export default function Shell({
   // Asked only once the gate reads 'above' (the one arm the count joins), and only where the committed what-if holds no
   // other lever: then the gate's runs are the plan's alone and the count describes the same plan. The plan without its
   // conversion is `{ roth: none }` where the plan converts, else the plan as it stands (its own runs hold no conversion).
+  // Never on the main-thread fallback (the spend lane's rule, `memoryModel`'s `runningInWorker` gate): nothing pressed
+  // asks it, and on a date household the plan's futures are 16,000, about 10 seconds of a frozen page (measured
+  // 2026-12-08 on `dip`); the sentence stands without its count there, which it only ever joins.
   const copayShare = useCopayShare(
     snapshot.answer,
     snapshot.draft.seed,
-    copayHelp === 'above' && ownOthers.length === 0 ? (planRoth !== undefined ? NO_ROTH : []) : null,
+    copayHelp === 'above' && ownOthers.length === 0 && snapshot.runningInWorker ? (planRoth !== undefined ? NO_ROTH : []) : null,
     balancesAsOf,
   )
   // One object per count, so the tray's memos see a stable prop.

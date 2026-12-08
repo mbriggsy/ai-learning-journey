@@ -8,6 +8,7 @@ import { simulate } from '@engine/simulate'
 import { DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
 import { workingYearLeftOverShownState } from '@intake/intakeMap'
 import type { EngineRunRequest, LaneResult } from '@store/runLanes'
+import { engineClient } from '@store/engineClient'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import type { DateOffsetReading, DateSearchOutcome, SavedRecommendationV3, SimulationResult } from '@shared/model'
 import type { TableLanes } from '../../../shell/Shell'
@@ -132,6 +133,9 @@ function Room(props: {
   readonly initialRoute?: (typeof PAGES)[keyof typeof PAGES]
   /** IntakeApp's `balancesYearFor` (absent: the draft's own reading, its first year on an unsaved draft). */
   readonly balancesYear?: BalancesYear
+  /** The store as the app's worker builds it (absent: jsdom's main-thread fallback, as `appModel` reads it here). The
+   *  copay count is asked only in the worker, so a test reading it says so; its runs still go through the fallback. */
+  readonly inWorker?: boolean
 }) {
   const snap = useSyncExternalStore(appModel.subscribe, appModel.getSnapshot)
   return (
@@ -139,7 +143,7 @@ function Room(props: {
       initialRoute={props.initialRoute ?? PAGES.probability}
       {...(props.balancesYear !== undefined ? { balancesYear: props.balancesYear } : {})}
       save={{ kind: 'none' }}
-      snapshot={{ ...snap, answer: props.answer }}
+      snapshot={{ ...snap, answer: props.answer, ...(props.inWorker === true ? { runningInWorker: true } : {}) }}
       model={appModel}
       lanes={props.tableLanes}
       whatIfLanes={props.whatIfLanes}
@@ -151,7 +155,7 @@ function Room(props: {
 }
 
 /** Probability over a planted committed answer, the tray opened by its handle. */
-function openTray(draft: ScenarioDraft, opts: { readonly answer?: ModelAnswer; readonly recommendation?: RailRecommendation; readonly readOnly?: boolean; readonly open?: boolean; readonly initialRoute?: (typeof PAGES)[keyof typeof PAGES] } = {}) {
+function openTray(draft: ScenarioDraft, opts: { readonly answer?: ModelAnswer; readonly recommendation?: RailRecommendation; readonly readOnly?: boolean; readonly open?: boolean; readonly initialRoute?: (typeof PAGES)[keyof typeof PAGES]; readonly inWorker?: boolean } = {}) {
   act(() => appModel.update(() => ({ ...draft, seed: SEED })))
   const l = lanesFor()
   const answer = opts.answer ?? spine({ ...draft, seed: SEED })
@@ -163,6 +167,7 @@ function openTray(draft: ScenarioDraft, opts: { readonly answer?: ModelAnswer; r
       {...(opts.recommendation !== undefined ? { recommendation: opts.recommendation } : {})}
       {...(opts.readOnly !== undefined ? { readOnly: opts.readOnly } : {})}
       {...(opts.initialRoute !== undefined ? { initialRoute: opts.initialRoute } : {})}
+      {...(opts.inWorker !== undefined ? { inWorker: opts.inWorker } : {})}
     />,
   )
   if (opts.open !== false) fireEvent.click(handle())
@@ -699,7 +704,7 @@ describe('the Roth row’s copay clause reads the runs without a conversion (its
   /** healthnc's count in the app's share words: 27 of its 2,000 futures without the conversion (b9-36's replay). */
   const COUNTED_HEALTHNC = { kind: 'above', share: runOutShare(27, 2_000).words } as const
   it('healthnc: the clause stands while the rows are in flight, and what the tool knows joins it after them, the clause never leaving', async () => {
-    openTray(DEV_SEEDS.healthnc!)
+    openTray(DEV_SEEDS.healthnc!, { inWorker: true })
     const row = () => tray().querySelector('[data-tray-row="roth"]') as HTMLElement
     expect(within(row()).getByText(composeRothOmissionsNote(true, false, true)!), 'as shipped until the rows land').toBeInTheDocument()
     await waitFor(() => expect(row().textContent).toContain(copy.rothCopayHelpTooHigh), { timeout: 30_000 })
@@ -714,7 +719,7 @@ describe('the Roth row’s copay clause reads the runs without a conversion (its
   // The discount line (the register's Tier 2 *The Roth row says a conversion "can shrink or end"…*): the same runs, read
   // for the years the plan's own conversions take past the discount's limit (`trayView.test.ts` measures the figures).
   it('healthnc: once the runs land, the row says its own conversions end the discount, after the note that says they can', async () => {
-    const { settleTable } = openTray(DEV_SEEDS.healthnc!)
+    const { settleTable } = openTray(DEV_SEEDS.healthnc!, { inWorker: true })
     const row = () => tray().querySelector('[data-tray-row="roth"]') as HTMLElement
     const lead = /^The discount on your marketplace premium stops entirely past its own income limit/
     expect(within(row()).queryByText(lead), 'nothing while the plan’s own rows are in flight').toBeNull()
@@ -726,6 +731,23 @@ describe('the Roth row’s copay clause reads the runs without a conversion (its
     expect(line.textContent).toContain('The lost discount and the income tax are already counted in your plan’s answer.')
     const note = await waitFor(() => within(row()).getByText(composeRothOmissionsNote(true, false, true, 'current', COUNTED_HEALTHNC)!), { timeout: 30_000 })
     expect(note.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING, 'after the omissions note').toBeTruthy()
+  }, 60_000)
+
+  // The count's many-futures run is the spend lane's kind (nothing pressed asks it), so the main-thread fallback never
+  // asks it: on a date household it is 16,000 futures, about 10 seconds of a frozen page (2026-12-08, `dip`; it timed
+  // this file's last test out on CI). The sentence stands without its count there; the rows' gate still reads.
+  it('healthnc on the main-thread fallback: what the tool knows joins the clause, and the count’s run is never asked', async () => {
+    const run = vi.spyOn(engineClient.engine, 'run')
+    try {
+      openTray(DEV_SEEDS.healthnc!)
+      const row = () => tray().querySelector('[data-tray-row="roth"]') as HTMLElement
+      await waitFor(() => expect(within(row()).getByText(composeRothOmissionsNote(true, false, true, 'current', 'above')!)).toBeInTheDocument(), { timeout: 30_000 })
+      await act(async () => {})
+      expect(run.mock.calls.length, 'the two rows ran').toBeGreaterThan(0)
+      expect(run.mock.calls.filter(([, , options]) => options?.healthReadout === true), 'no many-futures count').toHaveLength(0)
+    } finally {
+      run.mockRestore()
+    }
   }, 60_000)
 })
 

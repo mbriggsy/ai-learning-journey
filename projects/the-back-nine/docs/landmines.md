@@ -445,6 +445,12 @@ tests
   asks lands inside the test, a later one too: the copay count's many-futures run lands after the gate's one-path runs and
   grows the note. A test that pins the note's exact text with `getByText` waits for the FINAL form; one that waited for an
   earlier form passed only by catching it before the later run landed (a race, fixed in `4cf6247`).
+  **(b9-41, 12-08) And jsdom has no Worker, so every run the Shell asks runs ON THE TEST'S THREAD:** the copay count's
+  many-futures run is 16,000 futures on a date household (`dip`), about 10 s locally and 20 s on CI, and it timed the
+  file's last test out on `4cf6247`'s suite while passing ALONE (in a one-test run the engine module's first import delays
+  the run past the test's end). A run nothing pressed asks goes behind `snapshot.runningInWorker` (the spend lane's rule);
+  a test that reads its result opens it with `openTray(…, { inWorker: true })`. UI and product's `useBundleRows` entry
+  (b9-35) is the same trap from the `useSlotRun` side. To find which run: log `params.paths` in `engineRunLane` and run the file whole.
 
 ## The fit gate and e2e
 

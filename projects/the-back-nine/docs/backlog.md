@@ -1785,6 +1785,12 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
   page's first frame (the four design skills first; the one-frame law holds the R13 caveat in frame at his window, so measure
   the fit), then a Caddie walk on `healthnc` applied as the step card's pre-walk does (`walkStepCard` in
   `e2e/caddie-walk.spec.ts`).
+- **Scanned 2026-12-08 (b9-cloud-28, source; the browser confirmation still owed):** the applied regime is named only by
+  Health Care's marketplace note (`acaCostStatusEnhanced`, below the fold), Settings' health assumptions row ("If the bigger
+  discount returns", `settingsView.ts`), the tray's subsidy row, and since `4c4a5dc` the step card's no-limit arm
+  (`irmaaStepNextDiscountShrinks`). Snapshot, Probability, Cash Flows and Tax Strategies read no regime field (`grep -rn
+  enhancedSubsidies src/ui`), so every figured page's answer under the what-if carries no mark in its first frame: the
+  reach is app-wide, not Health Care's alone.
 - ⚑ NEGATIVE: never let the what-if mark replace the R13 caveat in the first frame.
 
 ### ✅ CLOSED 2026-12-07 — The step card's room covers the one-enrollee years, where the Marketplace cliff binds, not the Medicare step — "By those Medicare years … roughly ~$186,700 under it" reads as 2030–31 conversion room while the younger spouse's Marketplace cliff allows ~$38,500 there

@@ -5309,7 +5309,13 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   engine refuters killed it as naming no false figure). Measure the discount at the printed year's limit through the engine
   before any words. (b) Gloomy: the each-of-you arm's "While you're both on it, that's about ~$3,300 a year" prices no bill
   the printed year's income judges (2028's income sets only the 2030 bill, one enrollee; the first both-enrolled bill, 2032,
-  crosses at about $1,700 / $3,400) (the hunter, 2 of 2 refuters surviving).
+  crosses at about $1,700 / $3,400) (the hunter, 2 of 2 refuters surviving). (c) ⚑ HOLDS, rosy (the fix's fresh hunter seat,
+  F2): the limit-first arm prints two lines and no income, so a reader subtracts them, ~$232,900 − ~$83,900 ≈ $149,000, as the
+  year's room; the year's own income already sits past the limit in most futures and a conversion's tax draws add about $1.08 of
+  income a dollar (`healthnc`, the enhanced run's probe), so converting that sum crosses the Medicare line and pays the step.
+  Prescription: work every sum the arm's two figures invite (insight 162's sixth shape) against a run on `healthnc` and
+  `healthss`, then either carry the guard in a form the arm can hold or print the year's income with it; council
+  `wf_cab79ec0-d53` withheld the income-and-room clause, so its words change in this sitting, not around it.
 - ⚑ NEGATIVE: never tie the Part D surcharge to "your drug plan" (the $0-plan misread); never re-type a program's surcharge in the UI; never ship a scope clause without the plan-choice hunt.
 
 ### `bandPercentile` INTERPOLATES, so the health readout's enrolled median can read 1.5 and a bimodal year's base median can blend the one- and two-enrollee clusters into a dollar no path pays

@@ -6701,7 +6701,9 @@ export const slots = {
    *  the engine showed converting it on top of the plan lands 2028's income at $245,232 (past ~$232,900; the 2030 bill
    *  carries $1,629) and loses the year's whole ~$10,500 discount. So, as {@link slots.irmaaStepNextLimitFirst} does under a
    *  limit, the income-and-room clause is withheld and the marketplace leads: more income that year means a smaller discount
-   *  (the conversion tile's own words). The dated line, its price and the two-of-you fork are {@link slots.irmaaStepNext}'s.
+   *  (the conversion tile's own words), and enough can end it (the fix seat's F3: "costs some of the discount" read as a
+   *  sliver, while `healthnc`'s 2028 discount is gone by about $210,000), under rules the card names as a what-if (the page's
+   *  own mark sits below the fold). The dated line, its price and the two-of-you fork are {@link slots.irmaaStepNext}'s.
    *  `billYear` as there. Shipped flagged for Briggsy's read. */
   irmaaStepNextDiscountShrinks: (
     incomeYear: number,
@@ -6711,7 +6713,7 @@ export const slots = {
     bothEnrolled: boolean,
     billYear: number | null = null,
   ): string =>
-    `In ${incomeYear} your household still buys marketplace cover in most futures, and under the bigger discount’s rules more income that year means a smaller discount, so income added that year costs some of the discount long before it nears any Medicare step.` +
+    `In ${incomeYear} your household still buys marketplace cover in most futures, and under the bigger discount’s rules, a what-if and not current law, more income that year means a smaller discount: income added that year shrinks it, and enough can end it altogether.` +
     (billYear === null ? '' : ` ${irmaaStepBillLooksBack(billYear, incomeYear)}`) +
     ` The next Medicare step, the surcharge line ${incomeYear}’s income is judged against, sits at about ~$${thresholdFormatted}. ` +
     (bothEnrolled

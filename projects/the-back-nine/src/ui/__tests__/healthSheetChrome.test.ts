@@ -1903,7 +1903,7 @@ describe('the mixed years: the marketplace limit, not the Medicare step, is the 
     const step = factOf(view, 'step')!.lines[0]!
     expect(step).toBe(slots.irmaaStepNextDiscountShrinks(2028, '232,900', '1,600', '3,300', false, 2030))
     expect(step).not.toContain('under it')
-    expect(step).toMatch(/^In 2028 your household still buys marketplace cover in most futures, and under the bigger discount’s rules more income that year means a smaller discount, .* Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare step/)
+    expect(step).toMatch(/^In 2028 your household still buys marketplace cover in most futures, and under the bigger discount’s rules, a what-if and not current law, more income that year means a smaller discount: .* Medicare’s premium bill in 2030 looks back to 2028’s income\. The next Medicare step/)
     // 2028 priced on the marketplace in fewer than half the futures: no marketplace year, so the room prints, and the guard
     // follows it in the same pair of sentences (a room is income, not an amount to convert).
     const off = factOf(sheet(mixedRows({ 3: { acaPricedFraction: 0.4 } }), true), 'step')!.lines[0]!

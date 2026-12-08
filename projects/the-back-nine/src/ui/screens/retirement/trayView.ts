@@ -33,8 +33,8 @@ import { canonicalIdentityToken } from '@shared/model'
 import { copy, slots, type LineAbsentRun } from '../../copy'
 import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotations'
 import { showMedicarePricedNote, yearSpanWords } from '../../healthSheetChrome'
-import { marketplaceCrossing } from '../../marketplaceCrossing'
-import { formatCeilingDollar, formatEnteredDollar } from '../../money'
+import { marketplaceCrossing, marketplaceGap } from '../../marketplaceCrossing'
+import { formatActionableDollar, formatCeilingDollar, formatEnteredDollar } from '../../money'
 import { composeRothOmissionsNote, marketplaceDiscountShown, type CopayHelp, type CopayHelpReach } from '../../stateTaxDisclosure'
 import { withinCopayHelp } from '@engine/healthOverlay'
 import type { RunRows } from './cashFlowsView'
@@ -184,6 +184,10 @@ export interface DiscountEndsFuture {
   readonly years: readonly number[]
   /** The other marketplace years the plan converts in where the discount still shrinks by a dollar or more. */
   readonly shrinkYears: readonly number[]
+  /** The shrink year whose income (the plan's own row) sits closest under that year's limit, and how far, in dollars on
+   *  the cent grain, with that year's own limit (`marketplaceGap`; the earlier year on a tie); null with no shrink year. Every measured shrink year
+   *  sits within $2,706 of the limit (b9-40), so the line names it: "shrink" alone read as a comfortable year. */
+  readonly closestShrink: { readonly year: number; readonly gap: number; readonly limit: number } | null
   /** The years the cost below sums: every marketplace year the plan converts in, and every crossing year. */
   readonly costYears: readonly number[]
   /** The extra income tax over `costYears`, with the conversions less without them. */
@@ -226,6 +230,7 @@ export function discountEndsReach(plan: readonly RunRows[], without: readonly Ru
     let tax = 0
     let discount = 0
     let limit: DiscountEndsFuture['limit'] = null
+    let closestShrink: DiscountEndsFuture['closestShrink'] = null
     for (const r of p.rows) {
       const calendarYear = p.meta.startCalendarYear + r.t
       if (r.acaIncome === undefined) {
@@ -240,12 +245,16 @@ export function discountEndsReach(plan: readonly RunRows[], without: readonly Ru
       if (crossing !== null) {
         years.push(calendarYear)
         limit ??= { year: calendarYear, value: crossing.limit }
-      } else if (lost >= 1) shrinkYears.push(calendarYear)
+      } else if (lost >= 1) {
+        shrinkYears.push(calendarYear)
+        const near = marketplaceGap(r, calendarYear, enhanced)
+        if (near !== null && (closestShrink === null || near.gap < closestShrink.gap)) closestShrink = { year: calendarYear, ...near }
+      }
       costYears.push(calendarYear)
       tax += r.taxPaid - x.taxPaid
       discount += lost
     }
-    futures.push({ years, shrinkYears, costYears, tax, discount, limit, outsideYears })
+    futures.push({ years, shrinkYears, closestShrink, costYears, tax, discount, limit, outsideYears })
   }
   return { steady: futures[0]!, rough: futures[1]! }
 }
@@ -274,7 +283,23 @@ export function discountEndsWords(d: DiscountEnds | null | undefined, frame: Dis
   })
   const priced: 'steady' | 'rough' = d.steady.years.length > 0 ? 'steady' : 'rough'
   const f = d[priced]
-  return slots.rothDiscountEnds(market(d.steady), market(d.rough), {
+  // The shrink year closest to the limit across both markets (the steady one on a tie), its gap rounded DOWN as
+  // Calibration's readout prints the same year's gap (`formatActionableDollar`), so the two pages agree and the figure
+  // never reads farther from the limit than the run puts it. The market is named unless both print the same year and gap.
+  const s = d.steady.closestShrink
+  const r = d.rough.closestShrink
+  const pick = s !== null && (r === null || s.gap <= r.gap) ? { c: s, market: 'steady' as const } : r !== null ? { c: r, market: 'rough' as const } : null
+  const same = s !== null && r !== null && s.year === r.year && formatActionableDollar(s.gap) === formatActionableDollar(r.gap)
+  const closest =
+    pick === null
+      ? null
+      : {
+          year: pick.c.year,
+          gap: pick.c.gap < 1 ? null : formatActionableDollar(pick.c.gap),
+          limit: formatEnteredDollar(Math.round(pick.c.limit)),
+          market: same ? null : pick.market,
+        }
+  return slots.rothDiscountEnds(market(d.steady), market(d.rough), closest, {
     market: priced,
     limit: { value: formatEnteredDollar(Math.round(f.limit!.value)), year: f.limit!.year },
     span: yearSpanWords(f.costYears),

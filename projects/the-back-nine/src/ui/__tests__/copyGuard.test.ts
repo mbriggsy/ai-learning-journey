@@ -1694,24 +1694,28 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.rothDiscountEnds(
         { ends: 'from 2026 to 2029', one: false, shrinks: null },
         { ends: 'in 2026', one: true, shrinks: 'from 2027 to 2029' },
+        { year: 2028, gap: '700', limit: '83,102', market: 'rough' },
         { market: 'steady', limit: { value: '84,600', year: 2026 }, span: 'from 2026 to 2029', one: false, discount: '43,000', tax: '15,000', federalOnly: false, outside: null },
         { fill: true, showNone: true },
       ),
       slots.rothDiscountEnds(
         { ends: 'in 2026', one: true, shrinks: null },
         { ends: 'in 2026', one: true, shrinks: null },
+        null,
         { market: 'steady', limit: { value: '84,600', year: 2026 }, span: 'in 2026', one: true, discount: '10,300', tax: null, federalOnly: false, outside: null },
         { fill: false, showNone: true },
       ),
       slots.rothDiscountEnds(
         { ends: 'in 2027 and 2028', one: false, shrinks: 'in 2026' },
         { ends: null, one: false, shrinks: 'from 2026 to 2028' },
+        { year: 2026, gap: '500', limit: '84,600', market: null },
         { market: 'steady', limit: { value: '83,876', year: 2027 }, span: 'from 2026 to 2028', one: false, discount: '25,000', tax: '14,000', federalOnly: true, outside: { years: 'in 2029', one: true } },
         { fill: true, showNone: false },
       ),
       slots.rothDiscountEnds(
         { ends: null, one: false, shrinks: null },
         { ends: 'in 2031', one: true, shrinks: null },
+        { year: 2032, gap: null, limit: '82,400', market: 'rough' },
         { market: 'rough', limit: { value: '83,876', year: 2031 }, span: 'from 2030 to 2033', one: false, discount: '12,000', tax: '9,000', federalOnly: false, outside: { years: 'in 2034 and 2035', one: false } },
         { fill: false, showNone: false },
       ),

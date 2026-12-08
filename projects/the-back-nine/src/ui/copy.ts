@@ -7870,10 +7870,29 @@ export const slots = {
    *  one-dollar guard (a fill sits on the limit to the dollar), for "how much could we convert and keep it?", never a
    *  room figure. No income figure for a year without the conversions (insight 162's 2026-12-03 extension: a reader
    *  subtracts it from the limit and reads a room the conversions' own draws do not leave) and no per-dollar rate (the
-   *  same extension). Flagged for Briggsy's read. */
+   *  same extension). Flagged for Briggsy's read.
+   *  THE SHRINK YEARS' DISTANCE (the register's Tier 2 *The Roth row's discount line calls a year a few hundred dollars
+   *  under the limit "shrink" only…*, b9-41, flagged for his read): every measured shrink year sits within $2,706 of the
+   *  limit (b9-40), so "shrink" alone read as a comfortable year where a fund payout ends the whole discount. After the
+   *  markets, ONE sentence names the shrink year closest to the limit and its gap (`closest`: rounded down, as Calibration
+   *  prints the same year's gap; its market unless both print the same; `gap` null: at the limit), to THAT year's limit by
+   *  value (`limit`: the lead names its first crossing year's, another frame, so "under it" read against the wrong line on
+   *  `healthss`, 2027's $83,876 beside 2026's gap to $84,600; insight 139), then Calibration's
+   *  guard ({@link copy.calibrationGapGuard}'s words, one shape one guard: insight 162's seventh shape) with the payout
+   *  the entry was filed for, keyed right after the figure it guards. Never a room ("you could convert up to"), and never
+   *  the fill lever's one-dollar guard a second time: the lead already says the discount stops entirely past the limit.
+   *  The fresh read (b9-41, a cold reader and a hunter): "comes closest" alone read as reassurance, so the year "comes
+   *  closest to losing it"; the market is named, "in both markets" where they agree (a market-less year left the reader
+   *  asking which); two limits in one paragraph with no reason read as a clash and once as the income itself, so "the
+   *  limit changes each year"; a sale joins the payout (Calibration's "a sale the plan doesn’t make"); the figures'
+   *  "they" lost its subject behind the guard, so "your plan’s conversions"; and the fill lever's guard says a fill
+   *  leaves no room for a payout or a sale (both seats: after the payout warning, a fill to the dollar read as the cure,
+   *  and it takes `healthss` 2026 from $561 under to $0). The year's whole discount is not named: the row carries only
+   *  the net premium. */
   rothDiscountEnds: (
     steady: { ends: string | null; one: boolean; shrinks: string | null },
     rough: { ends: string | null; one: boolean; shrinks: string | null },
+    closest: { year: number; gap: string | null; limit: string; market: 'steady' | 'rough' | null } | null,
     figures: {
       market: 'steady' | 'rough'
       limit: { value: string; year: number }
@@ -7903,9 +7922,19 @@ export const slots = {
           : rough.ends !== null
             ? `In the rough market, ${crosses(rough.ends, rough.one)}.${alsoShrinks(rough.shrinks)}${other('steady', steady)}`
             : ''
+    const near =
+      closest === null
+        ? ''
+        : ` In the years they only shrink it, ${closest.year} comes closest to losing it, ${closest.market === null ? 'in both markets' : `in the ${closest.market} market`}: your income sits ${
+            closest.gap === null ? 'right at' : `about $${closest.gap} under`
+          } that year’s limit ($${closest.limit}; the limit changes each year). ${
+            closest.gap === null
+              ? 'One dollar more, such as a fund payout or a sale your plan doesn’t count, would end its whole discount.'
+              : 'That gap is income, not an amount to convert: the tax on a conversion is paid from savings that can count as income too, so converting even part of it can put the year over and end its whole discount. So can a fund payout or a sale your plan doesn’t count.'
+          }`
     const f = figures
     const taxName = f.federalOnly ? 'federal income tax' : 'income tax'
-    const lost = ` In the ${f.market} market, ${f.span}, they would lose about $${f.discount} of discount${f.one ? '' : ' in all'}.`
+    const lost = ` In the ${f.market} market, ${f.span}, your plan’s conversions would lose about $${f.discount} of discount${f.one ? '' : ' in all'}.`
     const tax = f.tax === null ? '' : ` They would also add about $${f.tax} of ${taxName}, though the converted money won’t be taxed again when it comes out.`
     const outside =
       f.outside === null
@@ -7914,7 +7943,7 @@ export const slots = {
     const counted = f.tax === null ? ' The lost discount is already counted in your plan’s answer.' : ` The lost discount and the ${taxName} are already counted in your plan’s answer.`
     const none = 'To see your plan without them, choose None here'
     const fill = 'to convert only up to that limit in each year it applies, and nothing in other years, choose Fill up to a line, then the income limit for the marketplace discount under Up to which line'
-    const guard = ' A year at the limit keeps its discount; one dollar over it loses the whole year’s discount.'
+    const guard = ' A year at the limit keeps its discount, but it leaves no room for a fund payout or a sale your plan doesn’t count: one dollar over loses the whole year’s discount.'
     const levers =
       controls.showNone && controls.fill
         ? ` ${none}. Or, ${fill}. Press Refresh to see either.${guard}`
@@ -7923,7 +7952,7 @@ export const slots = {
           : controls.fill
             ? ` To convert only up to that limit in each year it applies, and nothing in other years, choose Fill up to a line, then the income limit for the marketplace discount under Up to which line, and press Refresh.${guard}`
             : ''
-    return `${lead} ${markets}${lost}${tax}${outside}${counted}${levers}`
+    return `${lead} ${markets}${near}${lost}${tax}${outside}${counted}${levers}`
   },
   /** Where every Calibration line steps down (the register's Tier 2 *Calibration's and the tray line row's 2026-12-07
    *  Caddie leftovers…*, (a)): the first year one person is living falls inside the charted years, so each line is one

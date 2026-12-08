@@ -41,10 +41,31 @@ const cents = (dollars: number): number => Math.round(dollars * 100)
  */
 export function marketplaceCrossing(r: LedgerYearRow, without: LedgerYearRow | undefined, calendarYear: number, enhanced: boolean): MarketplaceCrossing | null {
   if (r.acaIncome === undefined || without?.acaIncome === undefined) return null
-  const limit = marketplaceLimitLineValue(acaTableForCoverageYear(enhanced, calendarYear), r.alive.filter(Boolean).length, calendarYear)
+  const limit = limitFor(r, calendarYear, enhanced)
   if (limit === null) return null
   if (!(cents(r.acaIncome) > cents(limit) && cents(without.acaIncome) <= cents(limit))) return null
   const discount = r.premiums.acaNet - without.premiums.acaNet
   if (!(discount >= 1)) return null
   return { limit, tax: r.taxPaid - without.taxPaid, discount }
+}
+
+/** The year's limit in its own frame: its coverage year's table and poverty line for the people living (null under rules
+ *  with no limit). */
+const limitFor = (r: LedgerYearRow, calendarYear: number, enhanced: boolean): number | null =>
+  marketplaceLimitLineValue(acaTableForCoverageYear(enhanced, calendarYear), r.alive.filter(Boolean).length, calendarYear)
+
+/**
+ * How far the plan's own row sits under the year's marketplace limit, in dollars on the cent grain (the same comparison
+ * {@link marketplaceCrossing} makes, so a year at the limit reads 0): the Roth row's shrink years (the register's Tier 2
+ * *The Roth row's discount line calls a year a few hundred dollars under the limit "shrink" only…*). Null where the year
+ * is not priced on the marketplace, has no limit, or sits past it. Never read off the run without the conversions (its
+ * income is a yes or no, never a figure: this file's docblock), and never printed as room (the caller's guard). The
+ * year's own limit rides with it, so a sentence names the line the gap is measured to (insight 139: the line's lead
+ * names its first crossing year's limit, another year's frame).
+ */
+export function marketplaceGap(r: LedgerYearRow, calendarYear: number, enhanced: boolean): { readonly gap: number; readonly limit: number } | null {
+  if (r.acaIncome === undefined) return null
+  const limit = limitFor(r, calendarYear, enhanced)
+  if (limit === null || cents(r.acaIncome) > cents(limit)) return null
+  return { gap: (cents(limit) - cents(r.acaIncome)) / 100, limit }
 }

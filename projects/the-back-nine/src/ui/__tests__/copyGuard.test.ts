@@ -1725,6 +1725,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.calibrationOnTheirOwn({ mid: 'you', you: true }, { mid: 'your spouse', you: false }, 2050, 85, 'medicare'),
       slots.calibrationOnTheirOwn({ mid: 'your spouse', you: false }, { mid: 'you', you: true }, 2050, 83, 'marketplace'),
     ].join(' '),
+    calibrationOnTheirOwnMiddle: [
+      slots.calibrationOnTheirOwnMiddle({ possessive: 'Alex’s', mid: 'Alex', you: false }, 2048, 83),
+      slots.calibrationOnTheirOwnMiddle({ possessive: 'your', mid: 'you', you: true }, 2048, 83),
+      slots.calibrationOnTheirOwnMiddle({ possessive: 'your spouse’s', mid: 'your spouse', you: false }, 2048, 83),
+    ].join(' '),
     taxStratCompareAssets: slots.taxStratCompareAssets('120,000', 'more', 2061, true),
     taxStratCompareTax: slots.taxStratCompareTax('48,000', 'less', false),
     taxStratCompareRmd: slots.taxStratCompareRmd('210,000', 'less', true),

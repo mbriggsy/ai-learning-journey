@@ -4,6 +4,9 @@ import { bracketsFor } from '@engine/taxCore'
 import { irmaa } from '@engine/constants/health'
 import { irmaaScheduleAsCompared } from '@engine/healthOverlay'
 import { medicareLineValue } from '@engine/magiLandscape'
+import { runEngine } from '@engine/engineProtocol'
+import { buildSpineParams } from '@intake/intakeMap'
+import { chartableYears, medicareOneLeftYear } from '../../retirement/healthCareView'
 import type { DateSearchOutcome, LedgerYearRow, RothConversionPlan } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
@@ -645,6 +648,25 @@ describe('calibrationView: the first year one of them is on their own (the Tier 
     const lead = `In the steady market, with its middle lifespans, Alex lives through ${alexLast}, at ${alex!.lastAge}. From ${alexLast + 1} Sam is on their own, and`
     expect(viewOf(d, 'brackets').chartNotes, 'brackets').toContain(`${lead} the bracket tops here are one person’s: lower than a couple’s, so it takes less income to reach them.`)
     expect(viewOf(d, 'medicare').chartNotes, 'medicare').toContain(`${lead} the surcharge lines here are one person’s: lower than a couple’s, so it takes less income to reach them.`)
+    // Its death-year half (the register's Tier 2 *Three "middle" end balances…*, b9-41): Alex's year here is the middle of
+    // Alex's own lifespan, and the many futures lose one of the two sooner: their halfway year, right after the lead.
+    const notes = viewOf(d, 'brackets').chartNotes
+    const halfway = plan.meta.firstDeathHalfway!
+    expect(halfway, 'the halfway year comes before the first year alone here').toBeLessThan(alexLast + 1)
+    const middle = slots.calibrationOnTheirOwnMiddle(alex!, halfway, alex!.currentAge + (halfway - plan.meta.startCalendarYear))
+    expect(middle).toBe(`Alex’s year here is the middle of Alex’s own lifespan. The first of two deaths comes sooner: in more than half of the many futures, one of you has died by ${halfway}, when Alex is ${alex!.currentAge + (halfway - plan.meta.startCalendarYear)}.`)
+    expect(notes.indexOf(middle), 'right after the lead').toBe(notes.findIndex((n) => n.startsWith(lead)) + 1)
+    // The witness, off the many futures' own sampled paths (the health readout, another engine surface): Health Care's
+    // one-left year counts the LIVING futures on Medicare, so it can only fall at or after the halfway year (exactly one
+    // living plus both gone is at least exactly one living over at least one living): 2048 against 2047 on `health`, the
+    // futures where both are gone (about one in ten at 82 and 80) holding Health Care's count back a year. Both pages'
+    // "more than half … by" claims then hold together, and both come before the steady future's first year alone.
+    const wire = runEngine(buildSpineParams(d)!, d.seed!, { healthReadout: true })
+    if (wire.kind !== 'resolved' || wire.healthReadout === undefined) throw new Error('[test setup] health: no readout')
+    const oneLeft = medicareOneLeftYear(chartableYears(wire.healthReadout, Array.from(wire.depletionYears)))!
+    const hcYear = d.startCalendarYear + oneLeft.yearsFromNow - 1
+    expect(hcYear, 'Health Care’s one-left year, off the sampled paths, never before the halfway year').toBeGreaterThanOrEqual(halfway)
+    expect(hcYear, 'and before the steady future’s first year alone').toBeLessThan(alexLast + 1)
     // And the lines it explains do step down that year (the 12% top is a single filer's from then).
     const twelve = viewOf(d, 'brackets').lines.find((l) => l.id === 'bracket-12')!.points
     const at = twelve.findIndex((p) => p.year === alexLast + 1)

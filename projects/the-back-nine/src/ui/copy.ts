@@ -7973,6 +7973,19 @@ export const slots = {
     `In the steady market, with its middle lifespans, ${gone.mid} ${gone.you ? 'live' : 'lives'} through ${lastYear}, at ${lastAge}. From ${lastYear + 1} ${left.mid} ${left.you ? 'are on your own' : 'is on their own'}, and ${
       chart === 'brackets' ? 'the bracket tops here are' : chart === 'medicare' ? 'the surcharge lines here are' : 'the limit here is'
     } one person’s: lower than a couple’s, so it takes less income to reach ${chart === 'marketplace' ? 'it' : 'them'}.`,
+  /** After {@link slots.calibrationOnTheirOwn}, where the many futures' halfway year for the first death
+   *  ({@link TableMeta.firstDeathHalfway}) falls before the steady future's first year alone: the first-dying person's
+   *  year here is the middle of their own lifespan, and the first of two deaths comes sooner, named with its year and
+   *  that person's age. Health Care's own idiom ("in more than half of the futures, one of you has died by then"), so the
+   *  two pages read as two true claims, never one death on two dates (the register's Tier 2 *Three "middle" end
+   *  balances…*, its death-year half; b9-41, flagged for Briggsy's read). b9-41's cold read: a first form named the
+   *  first year alone here as the "by" year (true by mechanism, but later than Health Care's, so it read as fewer years
+   *  alone: the rosy side for a couple weighing conversions while they file jointly) and said "each of your own middle
+   *  lifespans", false for the survivor (the steady future gives them the couple's last-survivor middle year). */
+  calibrationOnTheirOwnMiddle: (gone: { possessive: string; mid: string; you: boolean }, halfwayYear: number, age: number): string => {
+    const whose = gone.possessive.charAt(0).toUpperCase() + gone.possessive.slice(1)
+    return `${whose} year here is the middle of ${gone.possessive} own lifespan. The first of two deaths comes sooner: in more than half of the many futures, one of you has died by ${halfwayYear}, when ${gone.mid} ${gone.you ? 'are' : 'is'} ${age}.`
+  },
   taxStratCompareAssets: (fig: string, dir: 'more' | 'less' | 'same', year: number, steady: boolean): string =>
     dir === 'same'
       ? `At the end of ${year}, both strategies hold about the same in savings, in the ${steady ? 'steady' : 'rough'} market.`

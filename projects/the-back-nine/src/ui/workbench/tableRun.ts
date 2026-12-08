@@ -20,7 +20,7 @@ import { workingYearStateTaxReading } from '@intake/workingYearQuote'
 import type { LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
-import { sampleDeathYearOffset } from '@engine/longevity'
+import { sampleDeathYearOffset, survivalToYear } from '@engine/longevity'
 import { isPricedState } from '@engine/constants/stateTax'
 import type { EngineRunRequest } from '@store/runLanes'
 import type { ModelAnswer } from '@store/memoryModel'
@@ -71,6 +71,12 @@ export interface TableMeta {
   /** The plan's build year: row one's calendar year (t = 0). */
   readonly startCalendarYear: number
   readonly people: readonly TablePerson[]
+  /** For a couple, the first year in which, across the many futures, one of the two has died in more than half of them
+   *  (each lifespan drawn on its own, so both are living at row t in S₁(t)·S₂(t) of the futures: the first row under ½),
+   *  as a calendar year. The steady future's first death sits later, at the earlier person's own middle year (Calibration's
+   *  note names both; the register's Tier 2 *Three "middle" end balances…*, its death-year half). Absent for one person
+   *  or a fixed horizon. */
+  readonly firstDeathHalfway?: number
   /** The date route: the calendar year work stops in this table's run. */
   readonly stopYear?: number
   /** Beside `stopYear`: the answer's own stop (the band's, or the window top) or a what-if's stop-year lever
@@ -207,6 +213,16 @@ export type TableRun =
 export const TABLE_SEED = 1
 
 /** The person's words, as copy.ts's slots take them. */
+/** {@link TableMeta.firstDeathHalfway}'s offset: the first row at which both are living in under half of the many futures
+ *  (`survivalToYear` is exactly the share living at row t: `sampleDeathYearOffset` kills a person at the first age whose
+ *  conditional survival is at or under their score, and the scores are drawn on their own). Undefined unless two people. */
+export function firstDeathHalfwayOffset(people: readonly LongevityPerson[]): number | undefined {
+  const [a, b] = people
+  if (a === undefined || b === undefined || people.length !== 2) return undefined
+  for (let t = 1; t <= 120; t++) if (survivalToYear(a, t) * survivalToYear(b, t) < 0.5) return t
+  return undefined
+}
+
 export function tablePerson(draft: ScenarioDraft, i: number, currentAge: number, lastAge: number): TablePerson {
   const entered = draft.people[i]?.name?.trim()
   if (entered !== undefined && entered !== '') {
@@ -310,6 +326,10 @@ export function tableRequestsOn(
       route: base.route,
       startCalendarYear: draft.startCalendarYear,
       people: params.people.map((p, i) => tablePerson(draft, i, p.currentAge, ages[i] ?? p.currentAge)),
+      ...(() => {
+        const t = params.longevityMode === 'sampled' ? firstDeathHalfwayOffset(params.people) : undefined
+        return t === undefined ? {} : { firstDeathHalfway: draft.startCalendarYear + t }
+      })(),
       ...(base.stopOffsetYears !== undefined ? { stopYear: draft.startCalendarYear + base.stopOffsetYears, stopFrom: base.stopFrom ?? 'answer' } : {}),
       stateTaxReading: workingYearStateTaxReading(draft),
       statePriced: state !== undefined && isPricedState(state),

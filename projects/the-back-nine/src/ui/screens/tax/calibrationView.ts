@@ -610,7 +610,20 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     const after = rows[alone]!.alive
     const gone = meta.people.find((_, i) => before[i] === true && after[i] !== true)
     const left = meta.people.find((_, i) => after[i] === true)
-    return gone === undefined || left === undefined ? [] : [slots.calibrationOnTheirOwn(gone, left, start + rows[alone - 1]!.t, gone.currentAge + rows[alone - 1]!.t, chart)]
+    // Then where the many futures lose one of the two sooner, the year they do (the register's Tier 2 *Three "middle" end
+    // balances…*, its death-year half: Health Care's "in more than half of the futures, one of you has died by" 2048 on
+    // `healthnc` read beside "Alex lives through 2050" as one death on two dates). The halfway year is the run's own
+    // (`meta.firstDeathHalfway`, from the engine's survival curves), never Health Care's: its one-left year counts the
+    // living futures on Medicare, so on `healthgap` it falls in 2052, after the first year alone here (2051), set by the
+    // younger spouse's Medicare start (b9-41's probe). Only where the halfway year comes first: with a much younger spouse
+    // it can be the same year (S₂ near 1), and "sooner" would be false.
+    if (gone === undefined || left === undefined) return []
+    const firstAlone = start + rows[alone]!.t
+    const halfway = meta.firstDeathHalfway
+    return [
+      slots.calibrationOnTheirOwn(gone, left, start + rows[alone - 1]!.t, gone.currentAge + rows[alone - 1]!.t, chart),
+      ...(halfway !== undefined && halfway < firstAlone ? [slots.calibrationOnTheirOwnMiddle(gone, halfway, gone.currentAge + (halfway - start))] : []),
+    ]
   })()
 
   const chartNotes = [

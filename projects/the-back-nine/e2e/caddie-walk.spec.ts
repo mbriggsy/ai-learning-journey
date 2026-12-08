@@ -446,7 +446,7 @@ async function walkHomeSale(page: Page, outDir: string): Promise<void> {
  * notes render only while the row holds a plan (`ActionItemsTray.test.tsx`'s port arm), so no page walk reaches them.
  * Probability's tray handle, the Roth row's picker, $20,000 typed whole, the row captured with its notes.
  */
-async function walkRothNote(page: Page, outDir: string): Promise<void> {
+async function walkRothNote(page: Page, outDir: string, settledWords?: string): Promise<void> {
   await showPage(page, hashOf('probability'), 'probability')
   await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
   const tray = page.locator('#b9-action-items')
@@ -459,6 +459,9 @@ async function walkRothNote(page: Page, outDir: string): Promise<void> {
   await amount.fill('20,000')
   await amount.press('Tab')
   await expect(row.getByText(copy.rothFundingNote), 'the set amount drew no Roth notes').toBeVisible({ timeout: 30_000 })
+  // The copay clause's gate reads runs without the conversion that land after the row draws, with no busy flag (0.4–1 s
+  // behind Probability's own work, b9-36), so a seed whose notes gain the gate's sentence waits on it.
+  if (settledWords !== undefined) await expect(row.getByText(settledWords, { exact: false }), 'the Roth notes never reached their settled words').toBeVisible({ timeout: 60_000 })
   await row.scrollIntoViewIfNeeded()
   await page.waitForTimeout(400)
   await captureState(page, path.join(outDir, 'tray-roth-amount'))
@@ -1030,7 +1033,11 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
   // shrink) a marketplace household alone composes.
   healthnc: async (page, outDir) => {
     await walkStepCard(page, outDir, true, true)
-    await walkRothNote(page, outDir)
+    // The Roth row on a fresh load, the household as seeded: the step card's walk ends with the bigger discount applied
+    // and the subsidy row edited and kept unrun, so on the same page the row read beside an unrun "If the bigger
+    // discount returns" under the applied rules, never the plan a household opens.
+    await gotoSeedFinal(page, 'healthnc')
+    await walkRothNote(page, outDir, copy.rothCopayHelpTooHigh)
   },
   healthss: (page, outDir) => walkStepCard(page, outDir, true, false),
   retired: async (page, outDir) => captureStepCard(page, outDir, 'health-care-step', false, true),

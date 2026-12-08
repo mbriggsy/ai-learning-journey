@@ -113,17 +113,13 @@ export function composeVerdictStateNote(
 export type MarketplaceDiscountShown = 'current' | 'bigger' | 'each-plan-bigger' | 'each-what-if-bigger'
 
 /** Whether a conversion's extra income could cost the household help with copays and deductibles: `'above'` where the
- *  runs without a conversion keep every marketplace year above where that help starts (`copayHelpReach` in
- *  `trayView.ts`), else `'maybe'` (a year at or under the line, or a run not in hand), which keeps the clause. */
+ *  runs without a conversion keep every marketplace year above where that help ends in the steady market and the rough
+ *  one (`copayHelpReach` in `trayView.ts`), else `'maybe'` (a year at or under the line, or a run not in hand). Either
+ *  way the clause stands: `'above'` adds what the tool knows after it. */
 export type CopayHelpReach = 'maybe' | 'above'
 
-/** The marketplace discount the numbers carry, as the `'above'` arm affirms it (each a static key the hedge sweep reads). */
-const DISCOUNT_IN_NUMBERS: Readonly<Record<MarketplaceDiscountShown, string>> = {
-  current: copy.rothDiscountInNumbers,
-  bigger: copy.rothDiscountInNumbersBigger,
-  'each-plan-bigger': copy.rothDiscountInNumbersEachPlanBigger,
-  'each-what-if-bigger': copy.rothDiscountInNumbersEachWhatIfBigger,
-}
+/** The end of the copay clause every ACA-priced arm carries, after which `'above'` puts `copy.rothCopayHelpTooHigh`. */
+const COPAY_CLAUSE_END = 'so converting could turn out worse than shown.'
 
 /** The discount each side runs under: the plan's own rules, and the what-if's (its subsidy-rules lever, else the plan's). */
 export function marketplaceDiscountShown(planBigger: boolean, whatIfBigger: boolean): MarketplaceDiscountShown {
@@ -161,25 +157,30 @@ export function composeRothOmissionsNote(
   if (householdAll65) {
     return statePriced ? null : copy.rothOmissionsNoteAll65
   }
-  if (acaPriced && copayHelp === 'above') {
-    // The copay clause's D7 gate: the run without a conversion keeps every marketplace year above where the help starts,
-    // so the clause gives way to what the tool knows, in its place (after the state-tax item, before the discount).
-    const affirm = DISCOUNT_IN_NUMBERS[discount]
-    return statePriced ? `${copy.rothCopayHelpAboveNote} ${affirm}` : `${copy.rothOmissionsStateTaxLead} ${copy.rothCopayHelpAboveNote} ${affirm}`
-  }
   if (acaPriced) {
-    switch (discount) {
-      case 'current':
-        return statePriced ? copy.rothOmissionsNoteStatePricedAcaPriced : copy.rothOmissionsNoteAcaPriced
-      case 'bigger':
-        return statePriced ? copy.rothOmissionsNoteStatePricedAcaPricedBigger : copy.rothOmissionsNoteAcaPricedBigger
-      case 'each-plan-bigger':
-        return statePriced ? copy.rothOmissionsNoteStatePricedAcaPricedEachPlanBigger : copy.rothOmissionsNoteAcaPricedEachPlanBigger
-      case 'each-what-if-bigger':
-        return statePriced ? copy.rothOmissionsNoteStatePricedAcaPricedEachWhatIfBigger : copy.rothOmissionsNoteAcaPricedEachWhatIfBigger
-    }
+    const note = acaPricedArm(statePriced, discount)
+    if (copayHelp === 'maybe') return note
+    // The copay clause's D7 gate: the runs without a conversion keep every marketplace year above where the help ends in
+    // the steady market and the rough one, so what the tool knows follows the clause it scopes (never in its place: in a
+    // few of the many futures a year dips under the line, and there the clause holds; b9-36's Caddie card).
+    if (!note.includes(COPAY_CLAUSE_END)) throw new Error(`[composeRothOmissionsNote] the copay clause no longer ends "${COPAY_CLAUSE_END}" (${discount})`)
+    return note.replace(COPAY_CLAUSE_END, `${COPAY_CLAUSE_END} ${copy.rothCopayHelpTooHigh}`)
   }
   return statePriced ? copy.rothOmissionsNoteStatePriced : copy.rothOmissionsNote
+}
+
+/** The ACA-priced arm of the Roth omissions note by the discount the numbers carry (each a static key the hedge sweep reads). */
+function acaPricedArm(statePriced: boolean, discount: MarketplaceDiscountShown): string {
+  switch (discount) {
+    case 'current':
+      return statePriced ? copy.rothOmissionsNoteStatePricedAcaPriced : copy.rothOmissionsNoteAcaPriced
+    case 'bigger':
+      return statePriced ? copy.rothOmissionsNoteStatePricedAcaPricedBigger : copy.rothOmissionsNoteAcaPricedBigger
+    case 'each-plan-bigger':
+      return statePriced ? copy.rothOmissionsNoteStatePricedAcaPricedEachPlanBigger : copy.rothOmissionsNoteAcaPricedEachPlanBigger
+    case 'each-what-if-bigger':
+      return statePriced ? copy.rothOmissionsNoteStatePricedAcaPricedEachWhatIfBigger : copy.rothOmissionsNoteAcaPricedEachWhatIfBigger
+  }
 }
 
 /** The Health Care page's omissions note (home #3; the Healthcare door sheet's until RC10): the state-tax item drops when priced,

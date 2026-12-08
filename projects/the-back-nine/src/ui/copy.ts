@@ -1342,21 +1342,16 @@ export const copy = {
   rothOmissionsNoteStatePricedAcaPricedEachWhatIfBigger:
     'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink or end it: the bigger one in this what-if, and current law’s in your plan.',
   // The copay clause's D7 gate (the register's *The 2026-10-06 pre-land read's other pre-existing findings…*, its D7
-  // bullet; flagged for his read): where the run without a conversion puts every marketplace year above where help with
-  // copays and deductibles starts (2.5 × the poverty line, `costSharingReductionCeiling`), in the steady market and the
-  // rough one, the clause names a cost that can't bite, so the note says what the tool knows instead
-  // (`composeRothOmissionsNote`'s `copayHelp: 'above'`, composed from these parts in the clause's place). Each part
-  // wears its own modal (require-hedge sweeps every `roth*` key).
-  rothOmissionsStateTaxLead: 'Not counted here: state income tax, which could move this picture either way.',
-  rothCopayHelpAboveNote:
-    'Help with copays and deductibles isn’t at stake here: even with no conversion, your income as the marketplace counts it would sit above where that help starts in every year you’re on the marketplace, in both the steady market and the rough market.',
-  rothDiscountInNumbers: 'The income-based discount is already in these numbers, including how a conversion’s extra income can shrink or end it.',
-  rothDiscountInNumbersBigger:
-    'The bigger marketplace discount your plan assumes is already in these numbers, including how a conversion’s extra income can shrink or end it.',
-  rothDiscountInNumbersEachPlanBigger:
-    'The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink or end it: current law’s in this what-if, and the bigger one in your plan.',
-  rothDiscountInNumbersEachWhatIfBigger:
-    'The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink or end it: the bigger one in this what-if, and current law’s in your plan.',
+  // bullet; flagged for his read): where the runs without a conversion put every marketplace year above where help with
+  // copays and deductibles ends (2.5 × the poverty line, `costSharingReductionCeiling`) in the steady market and the
+  // rough one, this sentence follows the clause (`composeRothOmissionsNote`'s `copayHelp: 'above'`). It adds to the
+  // clause and never replaces it: in a few of the many futures a marketplace year dips under the line (27 of 2,000 on
+  // `healthnc`, b9-36's Caddie card; every one a bad start, 25 of the 27 in the worst 5% of first six years), so the clause
+  // still holds there. Direction in words ("too high for"): b9-35's "sit above where that help starts" read as "we
+  // qualify" to every seat of that card. The help is named in full, never "that help" alone, which the fix read's hunter
+  // took for the premium discount too.
+  rothCopayHelpTooHigh:
+    'In the steady market and the rough market, your income as the marketplace counts it would be too high for help with copays and deductibles in every year you’re on the marketplace, even with no conversion. After a worse start in the markets, your income could dip low enough for that help, and a conversion could then take it away.',
 
   // --- P3·U11 — the health picture (the Healthcare sheet's words; since Act 6 · RC10 Retirement → Health Care's). Chrome
   // rides lever* (hedge-exempt, the prefix law above); plan-moving READOUTS ride the U11 control prefixes (shadowRate* /
@@ -1474,7 +1469,7 @@ export const copy = {
   //
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
-  // (`stateTaxDisclosure.ts:188`) — they carry no ACA-priced axis, so the identical sentence also
+  // (`stateTaxDisclosure.ts:189`) — they carry no ACA-priced axis, so the identical sentence also
   // ships to a Medicare-only household (`intakeMap.ts:862-865`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.

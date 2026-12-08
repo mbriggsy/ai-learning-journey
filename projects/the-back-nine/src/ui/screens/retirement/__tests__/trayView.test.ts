@@ -758,14 +758,15 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
     expect(copayHelpReach([retiredSteady])).toBe('maybe')
   })
 
-  it('the Roth row’s note reads the gate: "above" says what the tool knows in the clause’s place; absent keeps the words as shipped', () => {
+  it('the Roth row’s note reads the gate: "above" adds what the tool knows after the clause, which stays; absent keeps the words as shipped', () => {
     const rothRow = (v: ReturnType<typeof trayView>) => row(v, 'roth')!
     const held: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { annualAmountReal: 20_000, startYearOffset: 0, years: 4 } } }
     const shipped = rothRow(trayView(input(healthnc, { pending: [held] }))).notes
     expect(shipped).toContain(composeRothOmissionsNote(true, false, true))
     const above = rothRow(trayView(input(healthnc, { pending: [held], copayHelp: 'above' }))).notes
     expect(above).toContain(composeRothOmissionsNote(true, false, true, 'current', 'above'))
-    expect(above.join(' ')).not.toContain('which a conversion’s extra income can cost you')
+    expect(above.join(' '), 'the clause stays').toContain('which a conversion’s extra income can cost you')
+    expect(above.join(' ')).toContain(copy.rothCopayHelpTooHigh)
     expect(rothRow(trayView(input(healthnc, { pending: [held], copayHelp: 'maybe' }))).notes).toEqual(shipped)
   })
 })

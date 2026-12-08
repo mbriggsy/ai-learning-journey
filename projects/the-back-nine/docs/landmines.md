@@ -754,7 +754,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 
 - **(b9-3, 11-28) `doc:reanchor` misses a bare `:N` more than 60 characters past its file name, and `check-citation-pairs.mjs`
   never sees an en-dash range end.** At `b66b3f4a` the pair-check listed 27 UNMOVED continuations (taxOverlay 25, simulate
-  2) after one apply, and `:2917–2926` in `docs/backlog.md` came out half-moved (`:3056–3042`) with no line naming it. Move
+  2) after one apply, and `:2917–2926` in `docs/backlog.md` came out half-moved (`:3058–3044`) with no line naming it. Move
   each UNMOVED token through `git diff -U0 HEAD -- <code file>`'s line map (a line inside a changed hunk maps to nothing:
   judge it by content), then `git grep -n -E '<file>[^|]{0,200}:[0-9]+–[0-9]+'` and check each en-dash end by hand.
   (b9-7, 11-29: 32 more across the surtax build's U4 and U5, a fourth session paying for it. The fix is the tool's rule,
@@ -870,7 +870,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   `src/engine/reference/solver-cases/index.ts`), the ambiguous-basename class. Run `git grep -n "index\.ts:[0-9]"` and fix
   by content. Its missed-bare-token class recurred: backlog's `:401-407` sat ~90 characters after `simulate.ts:512-515`,
   and pair-check's DOCHUNK section caught it. It also never moves a doc's citations INTO ITSELF, and neither tool flagged
-  it: two new register entries shifted `docs/backlog.md:2133`, `:2424`, `:2499` (cited from inside the register) by +36.
+  it: two new register entries shifted `docs/backlog.md:2133`, `:2424`, `:2501` (cited from inside the register) by +36.
   After any edit that adds lines to a doc, run `git grep -n "<doc>:[0-9]"` across the repo, the doc itself included, and
   compare HEAD vs tree content at each shifted number.
 
@@ -992,12 +992,13 @@ is a guess a verifier must check, never a fact
 
 ## Caddie walks and fleets
 
-- **(b9-34, 12-08) `healthnc`'s `tray-roth-amount` state is shot after `walkStepCard`'s ask and Stay**, so the tray's
-  marketplace row shows an unrun "If the bigger discount returns" under a column still named "Current law", beside the
-  Roth notes' "current law’s in this what-if" (the committed run's words, true). Every panel re-finds it as a
-  contradiction (b9-34: three seats; two refuters killed it in source, `trayView.ts`'s committed bundle names the column
-  and Refresh renames it). Tell the seats in the panel's note that the row holds an edit not yet run, or shoot the Roth row
-  before `walkStepCard` on a fresh `gotoSeedFinal`.
+- **(b9-36, 12-08) The Roth row's copay gate lands after the row draws, with no busy flag.** It reads runs without the
+  conversion (`copayHelpReach`, `src/ui/screens/retirement/trayView.ts`) that land 0.4–1 s behind the page's own run, on
+  tray open and after each Refresh; until then the notes show the clause alone, and `copy.rothCopayHelpTooHigh` joins it
+  after. A capture or e2e read of the Roth notes waits on the gate's words (`walkRothNote`'s `settledWords` in
+  `e2e/caddie-walk.spec.ts`): b9-36's first walk shot REAL at +400 ms, before the gate, while PHONE caught it after. A
+  walker that changes the plan's rules or leaves a tray edit unrun reloads the seed before the Roth row (`healthnc`'s row
+  does, after `walkStepCard`'s Apply and Stay).
 - **(b9-cloud-30, 12-08) `captureState` pins the scroll at the top before its frame**, so a door that lands by scroll or
   focus (a tray row, a drawer's field) is shot at the page top, and a later state inherits that scroll. `captureLanded`
   (`e2e/caddie-walk.spec.ts`) shoots `landed.png` first, the window as the press left it; a panel bundle puts it in

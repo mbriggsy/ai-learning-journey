@@ -178,22 +178,21 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
   })
 
   // The copay clause's D7 gate (the register's *The 2026-10-06 pre-land read's other pre-existing findings…*, its D7 bullet):
-  // where the runs without a conversion keep every marketplace year above where the help starts, the clause names a cost
-  // that can't bite, so the note says what the tool knows in its place; anything else keeps the words as shipped.
-  it('composeRothOmissionsNote’s copay axis: "above" swaps the clause for what the tool knows, in its place; "maybe" keeps every arm as shipped', () => {
+  // where the runs without a conversion keep every marketplace year above where the help ends in the steady market and the
+  // rough one, what the tool knows follows the clause; the clause stays, since in a few of the many futures a year dips
+  // under the line (b9-36's Caddie card: 27 of 2,000 on healthnc). Anything else keeps the words as shipped.
+  it('composeRothOmissionsNote’s copay axis: "above" adds what the tool knows right after the clause, which stays; "maybe" keeps every arm as shipped', () => {
     const DISCOUNTS = ['current', 'bigger', 'each-plan-bigger', 'each-what-if-bigger'] as const
+    const clause = 'help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown.'
     for (const statePriced of [false, true]) {
       for (const d of DISCOUNTS) {
         const shipped = composeRothOmissionsNote(statePriced, false, true, d)!
         expect(composeRothOmissionsNote(statePriced, false, true, d, 'maybe'), 'the default is the clause as shipped').toBe(shipped)
+        expect(shipped, '[test setup] every ACA-priced arm carries the clause').toContain(clause)
         const above = composeRothOmissionsNote(statePriced, false, true, d, 'above')!
-        expect(above, 'the clause is gone').not.toContain('which a conversion’s extra income can cost you')
-        expect(above, 'its place says the help is out of reach without a conversion').toContain(copy.rothCopayHelpAboveNote)
-        // The rest of the note is the shipped note's: the state-tax item first where unpriced, the discount it affirms last.
-        const affirm = shipped.slice(shipped.indexOf(' The ') + 1).replace('The income-based discount itself is', 'The income-based discount is')
-        expect(above.endsWith(affirm), `the discount affirmed is the shipped arm’s (${d})`).toBe(true)
-        expect(above.startsWith(statePriced ? copy.rothCopayHelpAboveNote : `${copy.rothOmissionsStateTaxLead} ${copy.rothCopayHelpAboveNote}`)).toBe(true)
-        expect(above.includes('state income tax'), 'the state-tax item follows the priced state alone').toBe(!statePriced)
+        expect(above, `what the tool knows follows the clause directly (${d})`).toContain(`${clause} ${copy.rothCopayHelpTooHigh}`)
+        expect(above.split(copy.rothCopayHelpTooHigh).length - 1, 'once').toBe(1)
+        expect(above.replace(` ${copy.rothCopayHelpTooHigh}`, ''), 'nothing else moves: the clause, the state-tax item and the discount as shipped').toBe(shipped)
         expect(lintCopy(above, ['require-hedge'])).toEqual([])
         expect(lintCopy(above, ['false-certainty', 'advice-verb', 'superlative', 'catastrophe'])).toEqual([])
       }
@@ -201,6 +200,10 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
       expect(composeRothOmissionsNote(statePriced, true, true, 'current', 'above')).toBe(composeRothOmissionsNote(statePriced, true, true))
       expect(composeRothOmissionsNote(statePriced, false, false, 'current', 'above')).toBe(composeRothOmissionsNote(statePriced, false, false))
     }
+    // The direction in words (b9-36's Caddie card: b9-35's "sit above where that help starts" read as "we qualify" to every
+    // seat). The help ends at the line as income rises, so a sentence about it never says it "starts" there.
+    expect(copy.rothCopayHelpTooHigh).toContain('too high for help with copays and deductibles')
+    expect(copy.rothCopayHelpTooHigh).not.toMatch(/help starts/)
   })
 
   it('no arm of the Roth family names the surtax (counted since the surtax build’s U3)', () => {

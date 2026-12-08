@@ -3,7 +3,7 @@ title: A guard family's trigger predicate must match the HAZARD CREATOR's domain
 date: 2026-06-10
 phase: P1 (C3 — the date-search boundary review)
 modules: [engine/simulate, engine/taxOverlay, engine/healthcareStreams]
-tags: [guards, predicates, domain-mismatch, insight-020, IRMAA, working-year-clamp, calm-but-wrong, horizon, maxHorizonYears, sampled-lifespan, validateParams, inherited-ledger, aged-plan, infeasible-run, anchor-year, first-year-proxy, one-year-trigger, widened-fix, kept-out-cases, second-run, counterfactual-run, roth-conversion, aca-cliff, conversion-block, healthss, rosy-direction, insight-139, lineFill, line-presence, at-the-line, marketplaceLineFact, acaMagiP50, healthline, pre-tax-ran-dry, gloomy, lineYears, U7]
+tags: [guards, predicates, domain-mismatch, insight-020, IRMAA, working-year-clamp, calm-but-wrong, horizon, maxHorizonYears, sampled-lifespan, validateParams, inherited-ledger, aged-plan, infeasible-run, anchor-year, first-year-proxy, one-year-trigger, widened-fix, kept-out-cases, second-run, counterfactual-run, roth-conversion, aca-cliff, conversion-block, healthss, rosy-direction, insight-139, lineFill, line-presence, at-the-line, marketplaceLineFact, acaMagiP50, healthline, pre-tax-ran-dry, gloomy, lineYears, U7, caveat-gate, named-futures, middle-future-proxy, rough-market, additive-caveat]
 ---
 
 ## Problem
@@ -144,3 +144,18 @@ limit). It was gloomy, and still harmful: a household that believes it is at the
 
 **What it adds:** the line's presence in a year is a proxy; the hazard is that year's own income at the edge. A reader
 that prices a line's edge tests the year's income against the edge, never whether the line exists that year.
+
+## Extended (2026-12-08, b9-35 and b9-36's copay gate): a caveat's gate is a guard too, and its domain is every future the hazard can reach, not the one future the page draws
+
+The Roth row's copay clause ("help with copays and deductibles, which a conversion's extra income can cost you") was to
+be gated on whether the household's income, without a conversion, sits above where that help ends (2.5 × the poverty
+line). A gate reading the steady (middle) future alone would drop the clause where a worse future still needs it:
+`healthnc` spending $60,000 clears the line in the steady market (1.05×) and dips under it in the rough one (0.96×), so
+the steady-only gate would have told a household it can bite that the help "isn’t at stake" (rosy). b9-35 gated on
+every named future the app already runs (`e2df38d`). b9-36 went one level deeper: two named futures are no floor
+either. Replaying each of the plan's 2,000 futures as a named future put 27 of them under the line (every one a bad
+start) while the steady and rough markets both cleared it, because the rough market's bad years fell after the
+marketplace years. The shipped form keeps the clause and adds what the tool knows, naming the futures it read
+(`8e7dde4`). **What it adds:** a gate that removes a caveat is a guard whose trigger must cover the hazard's whole
+domain. A one-path proxy (the middle future, or a handful of named ones) covers only the overlap, so a claim checked on
+named futures says so in its words, and the caveat stays where the proxy cannot rule the hazard out.

@@ -1497,6 +1497,7 @@ refusal witness), so `gotoSeedFinal` times out on it — anchor on `main.result`
 
 ## UI and product
 
+- **(b9-35, 12-08) A Shell reader that needs only a bundle's rows rides `useBundleRows` (`src/ui/shell/Shell.tsx`), never `useSlotRun`.** A slot asks the many-futures run as well as the two named futures; in the unit suite that ran a full date-route run on the main-thread fallback (two `ActionItemsTray.test.tsx` tests timed out on `dip`), and in the app it holds the one engine worker ahead of the household's own runs. And never build a run's params on every render: `acaPricedForRun` builds them, so wrap it in a `useMemo` keyed on the committed answer.
 - **(b9-2, 11-28) The home-sale drawer's field order is not R4's.** What it sells for and what is kept share one row (both
   today's dollars), what was paid takes its own row after them (`drawers/HomeSaleDrawer.tsx`), and `buildHomeSale`
   (`src/intake/oneTimeInflow.ts`) refuses in that order, kept before paid. Move the drawer and the tree together, or a Save

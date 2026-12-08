@@ -92,10 +92,16 @@ export function gateSides(input: Pick<AnalysisInput, 'compared' | 'alternative'>
 
 export const yearOf = (meta: TableMeta, r: LedgerYearRow): number => meta.startCalendarYear + r.t
 
-/** The living people's ages in a row ("ages 62 and 60"). */
+/** The living people's ages in a row ("ages 62 and 60"). Where the first person, whose age the charts' age axis counts
+ *  (`comparisonAxis`), has died and a survivor alone is left, the age is named as the survivor's ("Sam’s age 91"): bare,
+ *  it was read off the first person's axis, a point two years from the one meant (the register's *The rules line's
+ *  pre-walk found five things…* (b), Comparisons on `healthnc`). */
 export function agesIn(meta: TableMeta, r: LedgerYearRow): string {
-  const ages = meta.people.flatMap((p, i) => (r.alive[i] === false ? [] : [p.currentAge + r.t]))
-  return slots.analysisAges(ages.length > 0 ? ages : meta.people.map((p) => p.currentAge + r.t))
+  const living = meta.people.flatMap((p, i) => (r.alive[i] === false ? [] : [{ p, i }]))
+  if (living.length === 0) return slots.analysisAges(meta.people.map((p) => p.currentAge + r.t))
+  const survivor = living.length === 1 && living[0]!.i !== 0 ? living[0]!.p : undefined
+  if (survivor !== undefined) return slots.analysisAgeOf(survivor.possessive, survivor.currentAge + r.t)
+  return slots.analysisAges(living.map(({ p }) => p.currentAge + r.t))
 }
 
 /** The first retired row's t: the run's stop year, or row one on the all-retired route. */

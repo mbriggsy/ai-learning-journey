@@ -1324,6 +1324,23 @@ export const copy = {
     'Not counted here: state income tax and differences in plan cost-sharing — each could move this picture. The income-based discount itself is already in these numbers, including what a conversion does to it.',
   rothOmissionsNoteStatePricedAcaPriced:
     'Not counted here: differences in plan cost-sharing — they could move this picture. The income-based discount itself is already in these numbers, including what a conversion does to it.',
+  // The register's *The rules line's pre-walk found five things…* (e): under the bigger marketplace discount, applied as
+  // the plan's what-if, "the income-based discount" named no discount, and the reader took it for current law's (the
+  // fresh hunter and spouse). The trailing affirmation names the one in the numbers: the bigger one where the plan assumes
+  // it and the what-if keeps its rules; each side's own where the what-if tries the other rules (the rules line's door
+  // lands there, current law on the what-if beside the plan's bigger one). Current law on both sides keeps the words above.
+  rothOmissionsNoteAcaPricedBigger:
+    'Not counted here: state income tax and differences in plan cost-sharing — each could move this picture. The bigger marketplace discount your plan assumes is already in these numbers, including what a conversion does to it.',
+  rothOmissionsNoteStatePricedAcaPricedBigger:
+    'Not counted here: differences in plan cost-sharing — they could move this picture. The bigger marketplace discount your plan assumes is already in these numbers, including what a conversion does to it.',
+  rothOmissionsNoteAcaPricedEachPlanBigger:
+    'Not counted here: state income tax and differences in plan cost-sharing — each could move this picture. The marketplace discount is already in these numbers, including what a conversion does to it: current law’s in this what-if, and the bigger one in your plan.',
+  rothOmissionsNoteStatePricedAcaPricedEachPlanBigger:
+    'Not counted here: differences in plan cost-sharing — they could move this picture. The marketplace discount is already in these numbers, including what a conversion does to it: current law’s in this what-if, and the bigger one in your plan.',
+  rothOmissionsNoteAcaPricedEachWhatIfBigger:
+    'Not counted here: state income tax and differences in plan cost-sharing — each could move this picture. The marketplace discount is already in these numbers, including what a conversion does to it: the bigger one in this what-if, and current law’s in your plan.',
+  rothOmissionsNoteStatePricedAcaPricedEachWhatIfBigger:
+    'Not counted here: differences in plan cost-sharing — they could move this picture. The marketplace discount is already in these numbers, including what a conversion does to it: the bigger one in this what-if, and current law’s in your plan.',
 
   // --- P3·U11 — the health picture (the Healthcare sheet's words; since Act 6 · RC10 Retirement → Health Care's). Chrome
   // rides lever* (hedge-exempt, the prefix law above); plan-moving READOUTS ride the U11 control prefixes (shadowRate* /
@@ -1441,7 +1458,7 @@ export const copy = {
   //
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
-  // (`stateTaxDisclosure.ts:147`) — they carry no ACA-priced axis, so the identical sentence also
+  // (`stateTaxDisclosure.ts:168`) — they carry no ACA-priced axis, so the identical sentence also
   // ships to a Medicare-only household (`intakeMap.ts:862-865`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
@@ -6331,7 +6348,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2610` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2909` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -8002,6 +8019,8 @@ export const slots = {
   // 175: which years a total covers is a decision, never a silent one). ---
   analysisAges: (ages: readonly number[]): string =>
     ages.length === 1 ? `age ${ages[0]}` : `ages ${ages.slice(0, -1).join(', ')} and ${ages[ages.length - 1]}`,
+  /** A survivor's age, named, where the age axis counts the other person's ("Sam’s age 91"). */
+  analysisAgeOf: (possessive: string, age: number): string => `${possessive} age ${age}`,
   analysisPercent: (pct: string): string => `${pct}%`,
   analysisPercentPoint: (axis: string, n: number, name: string, pct: string): string => `${axis} ${n}, ${name}: ${pct}%`,
   analysisEndWord: (year: number): string => `Money ran out in ${year}`,

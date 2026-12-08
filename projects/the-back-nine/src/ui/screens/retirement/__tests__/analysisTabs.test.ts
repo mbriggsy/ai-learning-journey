@@ -11,7 +11,7 @@ import { formatDeltaDollar, formatEnteredDollar } from '../../../money'
 import { tableRequestsOn, tableRunFor, type TableMeta } from '../../../workbench/tableRun'
 import { headlineAnswer } from '../../tax/__tests__/fixtures'
 import type { RunRows } from '../cashFlowsView'
-import { analysisSides, endTotal, premiumsOf, startTotal, withdrawn, type AnalysisInput, type RunSide } from '../analysisRuns'
+import { agesIn, analysisSides, endTotal, premiumsOf, startTotal, withdrawn, type AnalysisInput, type RunSide } from '../analysisRuns'
 import { comparisonsView, type ComparisonsChart } from '../comparisonsView'
 import { retirementDetailsView, type RetirementDetailsChart } from '../retirementDetailsView'
 import { savingsView, type SavingsChart } from '../savingsView'
@@ -91,6 +91,21 @@ const pct = (fraction: number): string => {
   return p < 10 ? (Math.round(p * 10) / 10).toFixed(1) : String(Math.round(p))
 }
 
+// The register's *The rules line's pre-walk found five things…* (b): the age axis counts the first person's age, so a
+// survivor's bare age was read off it at the wrong point (Comparisons on `healthnc`: Sam's 91 sought at Alex's 91).
+describe('whose age a sentence prints (agesIn)', () => {
+  const meta = { people: [{ possessive: 'Alex’s', currentAge: 61 }, { possessive: 'Sam’s', currentAge: 59 }] } as unknown as TableMeta
+  const row = (t: number, alive: readonly boolean[]) => ({ t, alive }) as unknown as LedgerYearRow
+  it('names the survivor where the first person is gone; the first person alone, or both, stay as they were', () => {
+    expect(agesIn(meta, row(30, [true, true]))).toBe('ages 91 and 89')
+    expect(agesIn(meta, row(32, [false, true]))).toBe('Sam’s age 91')
+    expect(agesIn(meta, row(32, [true, false]))).toBe('age 93')
+    expect(agesIn(meta, row(32, [false, false])), 'nobody living: both ages, as before').toBe('ages 93 and 91')
+    const one = { people: [{ possessive: 'your', currentAge: 61 }] } as unknown as TableMeta
+    expect(agesIn(one, row(5, [true]))).toBe('age 66')
+  })
+})
+
 describe('Comparisons', () => {
   const cmp = (chart: ComparisonsChart, o: Partial<AnalysisInput> = {}) => comparisonsView({ ...input(o), chart })
 
@@ -110,7 +125,9 @@ describe('Comparisons', () => {
     if (v.kind !== 'pair') throw new Error(v.kind)
     expect(v.series.map((s) => s.role)).toEqual(['alternative', 'compared'])
     const last = RETIRED.rows.at(-1)!
-    expect(v.metric.startsWith(`New what-if has ~$${formatDeltaDollar(50_000)} more invested at age`)).toBe(true)
+    // The last row has Sam alone (Alex has died by then in this run): the age is named as Sam's, since the age axis counts Alex's.
+    expect(last.alive).toEqual([false, true])
+    expect(v.metric.startsWith(`New what-if has ~$${formatDeltaDollar(50_000)} more invested at Sam’s age`)).toBe(true)
     expect(v.metric.endsWith(`(${START + last.t}) than your plan, in the steady market.`)).toBe(true)
   })
 

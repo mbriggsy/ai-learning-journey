@@ -665,6 +665,20 @@ describe('the Roth row’s honesty lines (the deleted Roth sheet’s, ported wit
     expect(rothRow(trayView(input(converting, { pending: [{ kind: 'roth', conversion: { kind: 'none' } }] }))).notes).toEqual(rothNotes(converting, undefined))
   })
 
+  it('the omissions note names the discount the numbers carry: the plan’s bigger one, or each side’s once the run tries current law (the committed bundle, never a pending edit)', () => {
+    const bigger: ScenarioDraft = { ...DEV_SEEDS.healthnc!, enhancedSubsidies: true, rothConversion: plan }
+    expect(acaPricedForRun(bigger, undefined), '[test setup] healthnc prices the marketplace').toBe(true)
+    const notes = (committed: readonly WhatIfLeverV6[], pending: readonly WhatIfLeverV6[] = committed) => rothRow(trayView(input(bigger, { pending, committed }))).notes
+    const cl: WhatIfLeverV6 = { kind: 'aca-subsidy', enhanced: false }
+    expect(notes([])).toContain(composeRothOmissionsNote(pricedStateForRun(bigger) !== undefined, false, true, 'bigger'))
+    expect(notes([cl])).toContain(composeRothOmissionsNote(pricedStateForRun(bigger) !== undefined, false, true, 'each-plan-bigger'))
+    expect(notes([], [cl]), 'a pending pick not yet run leaves the numbers on the plan’s rules').toContain(composeRothOmissionsNote(pricedStateForRun(bigger) !== undefined, false, true, 'bigger'))
+    const current: ScenarioDraft = { ...bigger, enhancedSubsidies: undefined }
+    expect(rothRow(trayView(input(current, { pending: [], committed: [{ kind: 'aca-subsidy', enhanced: true }] }))).notes).toContain(
+      composeRothOmissionsNote(pricedStateForRun(current) !== undefined, false, true, 'each-what-if-bigger'),
+    )
+  })
+
   it('the Medicare residual rides only where no health door is reached (the sheet’s own gate), and some seed carries it', () => {
     const seeds = Object.values(DEV_SEEDS)
     const carrying = seeds.filter((d) => rothNotes(d, undefined).includes(copy.rothMedicareResidualNote))

@@ -1546,6 +1546,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     bpHidden: slots.bpHidden(['Roth', 'HSA']),
     // Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs.
     analysisAges: [slots.analysisAges([66]), slots.analysisAges([66, 64])].join(' '),
+    analysisAgeOf: [slots.analysisAgeOf('Sam’s', 91), slots.analysisAgeOf('your spouse’s', 91)].join(' '),
     analysisPercent: slots.analysisPercent('4.2'),
     analysisPercentPoint: slots.analysisPercentPoint('Alex’s age', 70, 'Withdrawal rate', '4.2'),
     analysisEndWord: slots.analysisEndWord(2049),

@@ -107,6 +107,17 @@ export function composeVerdictStateNote(
   return `${affirm}${copy.verdictStatePricedDoorTail}`
 }
 
+/** Which marketplace discount the numbers beside the Roth row carry (the register's *The rules line's pre-walk found five
+ *  things…* (e)): current law's on both sides, the bigger one on both (the plan assumes it and the what-if keeps it), or
+ *  each side its own where the what-if tries the other rules. */
+export type MarketplaceDiscountShown = 'current' | 'bigger' | 'each-plan-bigger' | 'each-what-if-bigger'
+
+/** The discount each side runs under: the plan's own rules, and the what-if's (its subsidy-rules lever, else the plan's). */
+export function marketplaceDiscountShown(planBigger: boolean, whatIfBigger: boolean): MarketplaceDiscountShown {
+  if (planBigger === whatIfBigger) return planBigger ? 'bigger' : 'current'
+  return planBigger ? 'each-plan-bigger' : 'each-what-if-bigger'
+}
+
 /** The Roth lever's omissions note (home #2): the state-tax item drops for a priced household,
  *  and the pre-65 clause rides a THREE-state axis (O9 closed 2026-07-17; O16 council
  *  2026-07-17, wf_fd7f75cb-916 — the hawk's veto shaped the middle state):
@@ -131,12 +142,22 @@ export function composeRothOmissionsNote(
   statePriced: boolean,
   householdAll65: boolean,
   acaPriced: boolean,
+  discount: MarketplaceDiscountShown = 'current',
 ): string | null {
   if (householdAll65) {
     return statePriced ? null : copy.rothOmissionsNoteAll65
   }
   if (acaPriced) {
-    return statePriced ? copy.rothOmissionsNoteStatePricedAcaPriced : copy.rothOmissionsNoteAcaPriced
+    switch (discount) {
+      case 'current':
+        return statePriced ? copy.rothOmissionsNoteStatePricedAcaPriced : copy.rothOmissionsNoteAcaPriced
+      case 'bigger':
+        return statePriced ? copy.rothOmissionsNoteStatePricedAcaPricedBigger : copy.rothOmissionsNoteAcaPricedBigger
+      case 'each-plan-bigger':
+        return statePriced ? copy.rothOmissionsNoteStatePricedAcaPricedEachPlanBigger : copy.rothOmissionsNoteAcaPricedEachPlanBigger
+      case 'each-what-if-bigger':
+        return statePriced ? copy.rothOmissionsNoteStatePricedAcaPricedEachWhatIfBigger : copy.rothOmissionsNoteAcaPricedEachWhatIfBigger
+    }
   }
   return statePriced ? copy.rothOmissionsNoteStatePriced : copy.rothOmissionsNote
 }

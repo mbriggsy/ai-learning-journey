@@ -33,7 +33,7 @@ import { canonicalIdentityToken } from '@shared/model'
 import { copy, slots, type LineAbsentRun } from '../../copy'
 import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotations'
 import { showMedicarePricedNote } from '../../healthSheetChrome'
-import { composeRothOmissionsNote } from '../../stateTaxDisclosure'
+import { composeRothOmissionsNote, marketplaceDiscountShown } from '../../stateTaxDisclosure'
 import {
   applyState,
   BUCKET_LABEL,
@@ -172,12 +172,17 @@ export interface TrayInput {
  * line with its surface): the Medicare residual where the run priced Medicare and the household reaches no health door
  * (`showMedicarePricedNote`), the funding note, and what a conversion's comparison leaves out
  * (`composeRothOmissionsNote`: the state-tax item by the run's priced state, the pre-65 clause by the draft's ages and
- * whether the run prices the ACA discount). Each through the producer the sheet called, never re-derived.
+ * whether the run prices the ACA discount, and the discount named by the rules each side runs under, the what-if's from
+ * its committed bundle). Each through the producer the sheet called, never re-derived.
  */
-export function rothNotes(draft: ScenarioDraft, crownedOffset: number | undefined): readonly string[] {
+export function rothNotes(draft: ScenarioDraft, crownedOffset: number | undefined, committed: readonly WhatIfLeverV6[] = []): readonly string[] {
   const medicarePriced = isDateRoute(draft) || spineMedicarePriced(draft)
+  // The discount the numbers carry: the plan's rules, and the what-if's where its run (the committed bundle) tries others.
+  const planBigger = draft.enhancedSubsidies === true
+  const rules = committed.find((l) => l.kind === 'aca-subsidy')
+  const discount = marketplaceDiscountShown(planBigger, rules?.kind === 'aca-subsidy' ? rules.enhanced : planBigger)
   // `null` where nothing is left out (the state-priced all-65+ household since the surtax build's U5): no note at all.
-  const omissions = composeRothOmissionsNote(pricedStateForRun(draft) !== undefined, medicareOnlyPriced(draft), acaPricedForRun(draft, crownedOffset))
+  const omissions = composeRothOmissionsNote(pricedStateForRun(draft) !== undefined, medicareOnlyPriced(draft), acaPricedForRun(draft, crownedOffset), discount)
   return [
     ...(showMedicarePricedNote({ medicarePriced, reachesHealthDoor: healthcarePriced(draft) }) ? [copy.rothMedicareResidualNote] : []),
     copy.rothFundingNote,
@@ -479,7 +484,7 @@ export function trayView(input: TrayInput): TrayView {
               ? heldLineWindow(heldLine, buildControlPreviewParams(applied.draft, applied.stopOffsetYears ?? runOffset), applied.draft.startCalendarYear)
               : null,
           ),
-          ...((held !== undefined && held !== 'none') || plan !== undefined ? rothNotes(draft, crownedOffset) : []),
+          ...((held !== undefined && held !== 'none') || plan !== undefined ? rothNotes(draft, crownedOffset, committed) : []),
         ],
         ...(lineAbsent !== undefined ? { refusal: lineAbsent } : {}),
         control: {

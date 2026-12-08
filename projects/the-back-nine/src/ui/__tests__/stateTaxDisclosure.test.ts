@@ -3,6 +3,7 @@ import {
   composeVerdictMedicareResidual,
   composeVerdictStateNote,
   composeRothOmissionsNote,
+  marketplaceDiscountShown,
   composeControlHealthOmissionsNote,
 } from '../stateTaxDisclosure'
 import { copy } from '../copy'
@@ -133,6 +134,31 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
       expect(lintCopy(v, ['require-hedge'])).toEqual([])
       expect(lintCopy(v, ['false-certainty', 'advice-verb', 'superlative'])).toEqual([])
     }
+  })
+
+  // The register's *The rules line's pre-walk found five things…* (e): the affirmation names the discount in the numbers.
+  it('composeRothOmissionsNote ACA-priced arms name the discount: the bigger one where both sides assume it, each side’s where they differ', () => {
+    for (const statePriced of [false, true]) {
+      const current = composeRothOmissionsNote(statePriced, false, true, 'current')!
+      expect(current, 'current law on both sides keeps today’s words').toBe(composeRothOmissionsNote(statePriced, false, true))
+      const bigger = composeRothOmissionsNote(statePriced, false, true, 'bigger')!
+      expect(bigger).toContain('The bigger marketplace discount your plan assumes is already in these numbers')
+      expect(composeRothOmissionsNote(statePriced, false, true, 'each-plan-bigger')!).toContain('current law’s in this what-if, and the bigger one in your plan')
+      expect(composeRothOmissionsNote(statePriced, false, true, 'each-what-if-bigger')!).toContain('the bigger one in this what-if, and current law’s in your plan')
+      for (const d of ['bigger', 'each-plan-bigger', 'each-what-if-bigger'] as const) {
+        const v = composeRothOmissionsNote(statePriced, false, true, d)!
+        expect(v.startsWith(current.slice(0, current.indexOf(' The income-based')))).toBe(true)
+        expect(v.includes('state income tax'), 'the state-tax item follows the priced state alone').toBe(!statePriced)
+        expect(lintCopy(v, ['require-hedge'])).toEqual([])
+        expect(lintCopy(v, ['false-certainty', 'advice-verb', 'superlative'])).toEqual([])
+      }
+      // An all-65+ household has no marketplace years: the discount axis never reaches its words.
+      expect(composeRothOmissionsNote(statePriced, true, true, 'bigger')).toBe(composeRothOmissionsNote(statePriced, true, true))
+    }
+    expect(marketplaceDiscountShown(false, false)).toBe('current')
+    expect(marketplaceDiscountShown(true, true)).toBe('bigger')
+    expect(marketplaceDiscountShown(true, false)).toBe('each-plan-bigger')
+    expect(marketplaceDiscountShown(false, true)).toBe('each-what-if-bigger')
   })
 
   it('no arm of the Roth family names the surtax (counted since the surtax build’s U3)', () => {

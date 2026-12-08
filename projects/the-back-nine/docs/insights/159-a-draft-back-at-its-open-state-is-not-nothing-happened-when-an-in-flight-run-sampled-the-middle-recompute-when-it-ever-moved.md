@@ -29,6 +29,10 @@ reset on close it was cleared in the closing render before the cleanup read it) 
 ever moved or still differs. A close with no edit costs nothing; a moved-and-reverted close goes through the same-input
 settle.
 
+> **Out of date (corrected 2026-12-08):** `src/ui/workbench/StepSheet.tsx` and its `everMovedRef` are no longer in the
+> tree (the workbench's sheets left with Act 6's clone). Today's editors are the buffered kit drawers, whose rule is this
+> insight's 2026-11-26 extension below and [[158]].
+
 ## Key Insight
 
 **"Same at both ends" proves nothing when anything asynchronous may have read the state in between.** Before skipping

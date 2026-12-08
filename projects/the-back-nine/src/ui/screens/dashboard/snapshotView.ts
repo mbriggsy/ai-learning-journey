@@ -353,6 +353,7 @@ function composeFanLabels(draft: MemoryModelSnapshot['draft'], ageA: number, age
     tipInner: slots.snapshotFanTipInner,
     tipMedian: slots.snapshotFanTipMedian,
     point: slots.snapshotFanPoint,
+    pointInner: slots.snapshotFanPointInner,
   }
 }
 

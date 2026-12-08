@@ -1416,6 +1416,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     snapshotFanTipInner: slots.snapshotFanTipInner('$800k', '$1.6mm'),
     snapshotFanTipMedian: slots.snapshotFanTipMedian('$1.2mm'),
     snapshotFanPoint: slots.snapshotFanPoint('Ages 70 and 68', '$400k', '$1.2mm', '$2.1mm'),
+    snapshotFanPointInner: slots.snapshotFanPointInner('Ages 70 and 68', '$800k', '$1.6mm'),
     probabilitySurvivorRow: slots.probabilitySurvivorRow('7 of 10'),
     probabilityEssentialsRow: slots.probabilityEssentialsRow('better than 9 in 10'),
     probabilityDifference: slots.probabilityDifference('7 of 10', '8 of 10', 'new what-if'),

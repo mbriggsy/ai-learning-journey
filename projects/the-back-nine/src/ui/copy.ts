@@ -6399,7 +6399,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2918` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2919` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -7547,6 +7547,8 @@ export const slots = {
   /** The screen reader's sentence for one year of the fan. */
   snapshotFanPoint: (ages: string, low: string, median: string, high: string): string =>
     `${ages}: the most likely path ~${median}; eight in ten futures between ~${low} and ~${high}.`,
+  /** The same for a year of the middle-half band: its own range (the 25th to the 75th). */
+  snapshotFanPointInner: (ages: string, low: string, high: string): string => `${ages}: the middle half of futures between ~${low} and ~${high}.`,
   // --- Act 6 · RC4, Probability (`probabilityView.ts`) and the Odds by stop year chart ---
   /** The survivor row under a ring: the count through the X-of-10 slots. */
   probabilitySurvivorRow: (count: string): string => `As the survivor: ${count}`,

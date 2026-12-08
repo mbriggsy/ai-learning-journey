@@ -61,6 +61,9 @@ export interface FanLabels {
   readonly tipInner: (low: string, high: string) => string
   readonly tipMedian: (median: string) => string
   readonly point: (ages: string, low: string, median: string, high: string) => string
+  /** The screen reader's sentence for one year of the middle-half band: its own range, never the outer band's (the
+   *  register's *The rules line's pre-walk found five things…* (d)). */
+  readonly pointInner: (ages: string, low: string, high: string) => string
 }
 
 export interface FanInput {
@@ -321,9 +324,12 @@ export function fanOptions({ fan, moments, labels, height, onPlotBox }: FanInput
             },
           },
         ]
-  const pointWords = (x: number): string => {
+  // Each series' point speaks its own range: the middle half its 25th to 75th, the rest the eight-in-ten range beside the
+  // most likely path (the middle half once read the outer band's bounds, so its own were visual only).
+  const pointWords = (x: number, series: unknown): string => {
     const y = byX.get(x)
     if (y === undefined) return ''
+    if (series === FAN_SERIES.inner) return labels.pointInner(labels.agesAt(x), labels.figure(y.p25), labels.figure(y.p75))
     return labels.point(labels.agesAt(x), labels.figure(y.p10), labels.figure(y.p50), labels.figure(y.p90))
   }
   const spoken = chartWordsOptions({ ...labels.words, description: labels.description })
@@ -344,7 +350,7 @@ export function fanOptions({ fan, moments, labels, height, onPlotBox }: FanInput
     lang: spoken.lang,
     accessibility: {
       ...spoken.accessibility,
-      point: { descriptionFormatter: (point) => pointWords(Number(point.x)) },
+      point: { descriptionFormatter: (point) => pointWords(Number(point.x), point.series.options.id) },
     },
     legend: { enabled: true, align: 'center', verticalAlign: 'bottom' },
     tooltip: {

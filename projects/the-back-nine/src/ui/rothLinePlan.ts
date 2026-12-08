@@ -13,20 +13,17 @@ import {
   isMedicareLine,
   isRothLinePlan,
   MARKETPLACE_LIMIT_LINE,
-  MEDICARE_LINE_NUMBER,
   sameRothConversionPlan,
   type ConversionLine,
-  type FilingStatus,
   type LedgerLoopRow,
   type RothConversionLinePlan,
   type RothConversionPlan,
   type SimulationParams,
 } from '@shared/model'
-import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
+import { lineYearAbsences, type LineAbsence, type LinePlace } from '@intake/conversionLines'
 import { irmaa } from '@engine/constants/health'
-import { irmaaBillScalesFor, irmaaScheduleAsCompared, irmaaTierSurchargeMonthly } from '@engine/healthOverlay'
-import { irmaaTierStepLine } from '@engine/magiLandscape'
 import { copy, slots, type CopyKey, type LineAbsentReason, type LineAbsentRun } from './copy'
+import { formatCeilingDollar, formatEnteredDollar } from './money'
 import type { TableLineAbsences, TableMeta } from './workbench/tableRun'
 
 /** Each line's name, once (exhaustive, so a line added to the vocabulary fails `tsc` here until it has words: insight 147). */
@@ -48,20 +45,28 @@ export const CONVERSION_LINE_NAME_KEY: Readonly<Record<ConversionLine, CopyKey>>
 /** A line's name in running text ("the top of the 22% tax bracket"). */
 export const conversionLineName = (line: ConversionLine): string => copy[CONVERSION_LINE_NAME_KEY[line]]
 
-/** A line as the tray's picker offers it (gap 6's U7, step 2): its name, and for a Medicare surcharge line what crossing it
- *  costs, by its effect: the monthly surcharge each enrolled person pays on income above it (Part B's and Part D's
- *  together, the ONE tier lookup `irmaaTierSurchargeMonthly`), on the first bill a fill can reach. `firstIncomeYear` is
- *  the first calendar year the plan can fill to the line (the tray's `offeredConversionLines`); its line is the one
- *  compared for that year and the price is that bill's (income year + the look-back), at the scales the engine bills it
- *  at (`irmaaBillScalesFor`, the step card's frame: the register's closed Tier 0 *The Medicare step card prices crossing
- *  the next surcharge step at 2026 prices...*), in today's dollars. With no such year (the row's own line, which its run no
- *  longer has) the name alone: no figure is better than one priced in the wrong year. */
-export function conversionLineChoice(line: ConversionLine, firstIncomeYear?: number, filing?: FilingStatus): string {
-  if (!isMedicareLine(line) || firstIncomeYear === undefined || filing === undefined) return slots.trayRothLineChoice(conversionLineName(line))
-  const schedule = irmaaScheduleAsCompared(irmaa.value, firstIncomeYear)
-  const lastSafe = irmaaTierStepLine(schedule, MEDICARE_LINE_NUMBER[line] - 1, filing).lastSafeMagi
-  const monthly = irmaaTierSurchargeMonthly(lastSafe + 1, filing, schedule, irmaaBillScalesFor(schedule))
-  return slots.trayRothMedicareLineChoice(conversionLineName(line), Math.round(monthly).toLocaleString('en-US'), firstIncomeYear + schedule.magiLookbackYears)
+/** A line as the tray's picker offers it and its box shows it (gap 6's U7): its name. */
+export function conversionLineChoice(line: ConversionLine): string {
+  return slots.trayRothLineChoice(conversionLineName(line))
+}
+
+/** The quieter line under a choice in the tray's picker (the fill-to-a-line plan's U9 card, (f)): where the line sits in
+ *  the first year a plan can fill to it, and for a Medicare line or the marketplace limit what crossing it costs, from the
+ *  run's own figures (`conversionLines.linePlace`: a Medicare line's surcharge on the bill that income year sets, at the
+ *  scales the engine bills it at, the register's closed Tier 0 *The Medicare step card prices crossing the next surcharge
+ *  step at 2026 prices...*; the limit's discount at the limit). `names`: the run's people, to name the one person on
+ *  Medicare. With no place (the row's own line, which its run no longer has) nothing: no figure is better than one read
+ *  in the wrong year. */
+export function conversionLineDetail(line: ConversionLine, place: LinePlace | undefined, names: readonly (string | undefined)[]): string | undefined {
+  if (place === undefined) return undefined
+  const value = formatEnteredDollar(Math.round(place.value))
+  if (place.medicare !== undefined) {
+    const { monthly, billYear, enrolled } = place.medicare
+    const who = enrolled.length === 1 ? (names[enrolled[0]!] ?? null) : null
+    return slots.trayRothLineDetailMedicare(value, place.year, formatEnteredDollar(Math.round(monthly)), billYear, who, enrolled.length >= 2)
+  }
+  if (place.discount !== undefined) return slots.trayRothLineDetailMarketplace(value, place.year, formatCeilingDollar(place.discount))
+  return isMedicareLine(line) || line === MARKETPLACE_LIMIT_LINE ? undefined : slots.trayRothLineDetailBracket(value, place.year)
 }
 
 /** The committed answer's rows, as a composer reads a line plan's years from them. */

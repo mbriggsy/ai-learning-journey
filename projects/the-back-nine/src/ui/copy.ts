@@ -6422,7 +6422,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2919` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2921` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -7368,13 +7368,24 @@ export const slots = {
     if (years.length === 0) return `Up to ${line}, which no year of this plan has`
     return `Up to ${line}, ${lineYearsPhrase(years)}`
   },
-  /** A line as the tray's picker offers it (gap 6's U7): its name, opening a choice ("The top of the 22% tax bracket"). */
+  /** A line as the tray's picker offers it and its box shows it (gap 6's U7): its name, opening a choice ("The top of the
+   *  22% tax bracket"). Where it sits and what crossing it costs ride under it in the list (the `trayRothLineDetail*`
+   *  slots, the fill-to-a-line plan's U9 card, (f)). */
   trayRothLineChoice: (line: string): string => upperFirst(line),
-  /** A Medicare surcharge line as the picker offers it (gap 6's U7, step 2: named by its effect): what each person on
-   *  Medicare pays a month on income above it, on the first bill a fill can reach, in today's dollars
-   *  (`rothLinePlan.conversionLineChoice`). */
-  trayRothMedicareLineChoice: (line: string, monthly: string, billYear: number): string =>
-    `${upperFirst(line)} (above it, about $${monthly} a month each on the ${billYear} bill, in today’s dollars)`,
+  /** Under a bracket top in the picker: its place, in the first year a plan can fill to it. */
+  trayRothLineDetailBracket: (value: string, year: number): string => `In today’s dollars: $${value} of taxable income in ${year}.`,
+  /** Under a Medicare surcharge line (gap 6's U7, step 2: named by its effect): its place in the first income year a fill
+   *  can reach, and the surcharge each person on Medicare pays a month above it on the bill that year sets. `who`: the one
+   *  person on Medicare for that bill, by name (the U9 card's (f): "each" read as both of them when one was enrolled);
+   *  null with `both`: two are. */
+  trayRothLineDetailMedicare: (value: string, year: number, monthly: string, billYear: number, who: string | null, both: boolean): string =>
+    `In today’s dollars: $${value} of income for Medicare in ${year}; above it, a surcharge of about $${monthly} a month ${
+      who !== null ? `for ${who}` : both ? 'for each of you' : 'for each of you on Medicare'
+    } on the ${billYear} bill.`,
+  /** Under the marketplace limit (the U9 card's (f): the one choice with no price): its place, and the year's discount that
+   *  one dollar over it ends, rounded up (a cost). */
+  trayRothLineDetailMarketplace: (value: string, year: number, discount: string): string =>
+    `In today’s dollars: $${value} of income for the marketplace in ${year}; one dollar over it ends that year’s whole discount, about $${discount}.`,
   /** The Medicare extras the run prices with the tool's own figure (no figure of the household's own). */
   workbenchFactExtrasToolFigure: (monthly: string): string => `$${monthly} a month, the tool’s own figure, not one you gave`,
   /** The budget line's window help on the all-retired route, where year 0 is the plan's first year. */

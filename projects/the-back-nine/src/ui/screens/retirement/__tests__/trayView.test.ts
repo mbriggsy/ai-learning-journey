@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
-import type { LedgerLoopRow, OneTimeInflow, RothConversionLinePlan, WhatIfLeverV6 } from '@shared/model'
+import type { ConversionLine, LedgerLoopRow, OneTimeInflow, RothConversionLinePlan, WhatIfLeverV6 } from '@shared/model'
 import { applyBundle } from '@intake/whatIf'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
@@ -24,7 +24,9 @@ import { irmaa, medicareCostTrend, partB2026 } from '@engine/constants/health'
 import { runEngine } from '@engine/engineProtocol'
 import { tableRequestsOn, tableRunFor } from '../../../workbench/tableRun'
 import { simulate } from '@engine/simulate'
-import { fplForHousehold } from '@engine/healthOverlay'
+import { acaTableForCoverageYear, fplForHousehold } from '@engine/healthOverlay'
+import { bracketTopLineValue } from '@engine/magiLandscape'
+import { formatCeilingDollar } from '../../../money'
 import type { ModelAnswer } from '@store/memoryModel'
 import type { RunRows } from '../cashFlowsView'
 import { conversionLineChoice } from '../../../rothLinePlan'
@@ -387,6 +389,11 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
     return c.choices.find((x) => x.value === line)?.label
   }
   const limitName = copy.conversionLineMarketplaceLimit
+  const detailOf = (v: ReturnType<typeof trayView>, line: string) => {
+    const c = rothRow(v).control
+    if (c.kind !== 'roth') throw new Error('not the Roth row')
+    return c.choices.find((x) => x.value === line)?.detail
+  }
 
   it('[test setup] the seed fills to the marketplace limit from 2026 for eight years, past Sam’s 65th (2032)', () => {
     expect(healthline.rothConversion).toEqual({ line: 'marketplace-limit', startYearOffset: 0, years: 8 })
@@ -421,21 +428,41 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
   // THE ORACLE IS THE TRUSTEES' ROWS (DND 012, the step card's own derivation, `healthSheetSeedGate.test.ts`'s
   // `tier1CrossingAt`): Part B = the 2026 tier-1 surcharge × V.E2(bill) ÷ the 2026 standard premium, Part D = V.E4(bill)
   // [tier 1], both deflated to 2026 dollars by the near-term CPI.
-  it('the picker’s words name each line by its effect: a Medicare line with its monthly surcharge each on the first bill a fill can reach, in today’s dollars', () => {
+  it('the picker names each line, and under it says where the line sits and what crossing it costs: a Medicare line its monthly surcharge on the first bill a fill can reach, for whoever is on Medicare then, in today’s dollars', () => {
     const t = medicareCostTrend.value
     const bill = 2030 // `health`: Alex's first bill, which reads 2028's income
     const partB = (irmaa.value.tiers[0]!.partBSurchargeMonthly * t.premiums.find((r) => r.calendarYear === bill)!.nominalMonthly) / partB2026.value.standardPremiumMonthly
     const partD = t.partDIrmaa.find((r) => r.calendarYear === bill)!.addOnsMonthly[0]!
     const monthly = Math.round((partB + partD) / Math.pow(1 + t.cpiNearTermAvg, bill - t.anchorYear))
     const v = trayView(input(DEV_SEEDS.health))
-    expect(labelOf(v, 'medicare-1')).toBe(slots.trayRothMedicareLineChoice(copy.conversionLineMedicare1, monthly.toLocaleString('en-US'), bill))
+    // The box shows the name alone, for every kind (the price moved under it in the list: the U9 card's (f)).
+    for (const l of ALL_OFFERED) expect(labelOf(v, l)).toBe(conversionLineChoice(l as ConversionLine))
+    expect(labelOf(v, 'medicare-1')).toBe(slots.trayRothLineChoice(copy.conversionLineMedicare1))
+    // On the 2030 bill only Alex (65 that year) is on Medicare; Sam (63) is not, so it never says "each".
+    const med = detailOf(v, 'medicare-1')!
+    expect(med).toMatch(new RegExp(`^In today’s dollars: \\$[\\d,]+ of income for Medicare in 2028; above it, a surcharge of about \\$${monthly.toLocaleString('en-US')} a month for Alex on the 2030 bill\\.$`))
     const tier = irmaa.value.tiers[0]!
     expect(monthly, 'not the 2026 schedule’s figure').toBeGreaterThan(Math.round(tier.partBSurchargeMonthly + tier.partDSurchargeMonthly))
-    expect(labelOf(v, 'bracket-22')).toBe(slots.trayRothLineChoice(copy.conversionLineBracket22))
-    expect(labelOf(v, 'marketplace-limit')).toBe(slots.trayRothLineChoice(limitName))
-    for (const l of ALL_OFFERED) expect(labelOf(v, l)).not.toMatch(/cliff/i)
-    // With no year a fill can reach (a row's own line its run lacks), the name alone: no figure priced in the wrong year.
-    expect(conversionLineChoice('medicare-1')).toBe(slots.trayRothLineChoice(copy.conversionLineMedicare1))
+    // A bracket top: its place in taxable income, the first year a plan can fill to it (2026), from the brackets table.
+    expect(detailOf(v, 'bracket-22')).toBe(slots.trayRothLineDetailBracket(Math.round(bracketTopLineValue('bracket-22', 'mfj')).toLocaleString('en-US'), 2026))
+    // The marketplace limit: its place, and the year's discount at the limit that one dollar over it ends (the benchmark
+    // less the top band's share of the limit, capped by the enrolled premium; the seed's own run figures).
+    const params = buildSpineParams(DEV_SEEDS.health)!
+    const limit = 4 * fplForHousehold(2, 2026)
+    const table = acaTableForCoverageYear(false, 2026)
+    // The table carries percents (9.96 at the top band for 2026), so the share is that over 100.
+    const discount = Math.min(params.overlay!.enrolledPremium![0]!, params.overlay!.slcsp![0]! - (table.bands.at(-1)!.applicablePctHigh / 100) * limit)
+    expect(discount, 'premise: a real discount at the limit').toBeGreaterThan(1_000)
+    expect(detailOf(v, 'marketplace-limit')).toBe(slots.trayRothLineDetailMarketplace(Math.round(limit).toLocaleString('en-US'), 2026, formatCeilingDollar(discount)))
+    for (const l of ALL_OFFERED) expect(`${labelOf(v, l)} ${detailOf(v, l)}`).not.toMatch(/cliff/i)
+  })
+
+  it('a Medicare line priced on a bill with both of them on Medicare says "for each of you"', () => {
+    // `healthss`: both past 65 by the first bill a fill can reach.
+    const v = trayView(input(DEV_SEEDS.healthss))
+    const med = detailOf(v, 'medicare-1')
+    expect(med, 'premise: the run offers the first Medicare line').toBeDefined()
+    expect(med).toMatch(/ a month for each of you on the \d{4} bill\.$/)
   })
 
   // Review round 1, P3: on a plan opened a year after it was built, the line years count from the plan clock's first open

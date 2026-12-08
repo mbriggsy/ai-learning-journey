@@ -15,8 +15,8 @@ import {
   type SimulationParams,
 } from '@shared/model'
 import { irmaa } from '@engine/constants/health'
-import { acaTableForCoverageYear } from '@engine/healthOverlay'
-import { marketplaceLimitLineValue } from '@engine/magiLandscape'
+import { acaTableForCoverageYear, fplForHousehold, irmaaBillScalesFor, irmaaScheduleAsCompared, irmaaTierSurchargeMonthly, slidingScalePtc } from '@engine/healthOverlay'
+import { bracketTopLineValue, marketplaceLimitLineValue, medicareLineValue } from '@engine/magiLandscape'
 import { overlayHouseholdFor } from '@engine/simulate'
 import { medicareBillsIncomeYear, overlayYearContext } from '@engine/taxOverlay'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -147,6 +147,55 @@ export function firstLineYear(params: SimulationParams | null, line: ConversionL
 export interface OfferedConversionLine {
   readonly line: ConversionLine
   readonly firstYear: number | undefined
+  /** Where the line sits and what crossing it costs in that first year ({@link linePlace}); absent with no first year. */
+  readonly place?: LinePlace
+}
+
+/** A line's place and price in one sim year, as the tray's picker lists them under its name (the fill-to-a-line plan's
+ *  U9 card, (f): no line's place in dollars, the marketplace limit alone with no price). Every figure in today's
+ *  dollars, read in the year's own frame with nobody's death assumed (the run's people as the year starts). */
+export interface LinePlace {
+  /** The calendar year it is read in. */
+  readonly year: number
+  /** The line's value in its own income: taxable income for a bracket top, income for Medicare for a Medicare line, income
+   *  for the marketplace for the limit. */
+  readonly value: number
+  /** A Medicare line: what each person on Medicare pays a month above it (Part B's and Part D's surcharges together), on
+   *  the bill this income year sets, and who is on Medicare for that bill (indices into the run's people). */
+  readonly medicare?: { readonly monthly: number; readonly billYear: number; readonly enrolled: readonly number[] }
+  /** The marketplace limit: the year's discount at the limit, which one dollar over it ends (the run's own benchmark and
+   *  enrolled premium, the year loop's own sum: `min(enrolled, slidingScalePtc(limit, …))`). */
+  readonly discount?: number
+}
+
+/** {@link LinePlace} for `line` in sim year `t` of the run built from `params`, a year the run has the line in
+ *  ({@link firstLineYear}); undefined where the run has no overlay to read it in. */
+export function linePlace(params: SimulationParams | null, line: ConversionLine, t: number): LinePlace | undefined {
+  const overlay = params?.overlay
+  if (params === null || overlay === undefined) return undefined
+  const config = overlayHouseholdFor(params).config
+  if (!('household' in config)) return undefined
+  const household = config.household
+  const year = overlay.startCalendarYear + t
+  const ctx = overlayYearContext(household, [], t, overlay.medicareOnsetSimYear)
+  if (isBracketTopLine(line)) return { year, value: bracketTopLineValue(line, ctx.filing) }
+  if (isMedicareLine(line)) {
+    const schedule = irmaaScheduleAsCompared(irmaa.value, year)
+    const value = medicareLineValue(line, schedule, ctx.filing)
+    const monthly = irmaaTierSurchargeMonthly(value + 1, ctx.filing, schedule, irmaaBillScalesFor(schedule))
+    const bill = overlayYearContext(household, [], t + schedule.magiLookbackYears, overlay.medicareOnsetSimYear)
+    return {
+      year,
+      value,
+      medicare: { monthly, billYear: year + schedule.magiLookbackYears, enrolled: bill.medicareEnrolledIndices },
+    }
+  }
+  const table = acaTableForCoverageYear(overlay.enhancedSubsidies === true, year)
+  const limit = marketplaceLimitLineValue(table, ctx.livingCount, year)
+  const enrolled = overlay.enrolledPremium?.[t]
+  const slcsp = overlay.slcsp?.[t]
+  if (limit === null || enrolled === undefined || slcsp === undefined) return undefined
+  return { year, value: limit, discount: Math.min(enrolled, slidingScalePtc(limit, slcsp, fplForHousehold(ctx.livingCount, year), table)) }
 }
 
 /** The lines the Action Items tray offers a Roth plan (KTD12, KTD2): of the offered lines (the 10 to 32% tops, the first to
@@ -165,7 +214,8 @@ export function offeredConversionLines(
   const params = buildControlPreviewParams(d, runOffsetYears)
   return CONVERSION_LINES.flatMap((line) => {
     const firstYear = TRAY_OFFERED_LINES.has(line) || line === own ? firstLineYear(params, line, fromSimYear) : undefined
-    return firstYear !== undefined || line === own ? [{ line, firstYear }] : []
+    const place = firstYear === undefined ? undefined : linePlace(params, line, firstYear)
+    return firstYear !== undefined || line === own ? [{ line, firstYear, ...(place !== undefined ? { place } : {}) }] : []
   })
 }
 

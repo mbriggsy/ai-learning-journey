@@ -59,7 +59,7 @@ import {
   type RailOffers,
 } from '../../workbench/railChrome'
 import { tablePerson } from '../../workbench/tableRun'
-import { conversionLineChoice, conversionLineName, heldLineWindow, lineAbsentRuns, linePlanOf, type CommittedPlanRows } from '../../rothLinePlan'
+import { conversionLineChoice, conversionLineDetail, conversionLineName, heldLineWindow, lineAbsentRuns, linePlanOf, type CommittedPlanRows } from '../../rothLinePlan'
 import { yieldEstimateFlags } from '../../yieldEstimateFlag'
 
 // ── Rows ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -79,9 +79,9 @@ export type TrayControl =
       readonly kind: 'roth'
       readonly plan: RothConversionPlan | undefined
       readonly held: RothConversionPlan | 'none' | undefined
-      /** The picker's choices, each line with its words (`conversionLineChoice`, a Medicare line priced on the first bill
-       *  a fill can reach). */
-      readonly choices: readonly { readonly value: ConversionLine; readonly label: string }[]
+      /** The picker's choices, each line by its name (`conversionLineChoice`) with, under it in the list, where it sits
+       *  and what crossing it costs in the first year a fill can reach it (`conversionLineDetail`). */
+      readonly choices: readonly { readonly value: ConversionLine; readonly label: string; readonly detail?: string }[]
     }
   | { readonly kind: 'mix'; readonly held: { readonly stock: number; readonly bond: number; readonly cash: number } | undefined }
   | { readonly kind: 'aca'; readonly plan: boolean; readonly value: boolean }
@@ -659,10 +659,10 @@ export function trayView(input: TrayInput): TrayView {
           kind: 'roth',
           plan,
           held,
-          choices: lineChoices.map((o) => ({
-            value: o.line,
-            label: conversionLineChoice(o.line, o.firstYear === undefined ? undefined : draft.startCalendarYear + o.firstYear, draft.filing),
-          })),
+          choices: lineChoices.map((o) => {
+            const detail = conversionLineDetail(o.line, o.place, draft.people.map((p) => p.name))
+            return { value: o.line, label: conversionLineChoice(o.line), ...(detail !== undefined ? { detail } : {}) }
+          }),
         },
       })
     }

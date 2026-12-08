@@ -20,6 +20,10 @@ import { cn } from './cn'
 export interface SelectItem<Value extends string> {
   readonly value: Value
   readonly label: string
+  /** A quieter second line under the label, in the list alone (the box shows the label): the option's description, never
+   *  its name, so the name stays the label a reader and a test find it by (the tray's line picker: each line's place in
+   *  dollars and its price, the fill-to-a-line plan's U9 card, (f)). */
+  readonly detail?: string
 }
 
 export interface SelectProps<Value extends string> {
@@ -56,7 +60,8 @@ export function Select<Value extends string>({
   changed = false,
   className,
 }: SelectProps<Value>) {
-  const errorId = `${useId()}-error`
+  const baseId = useId()
+  const errorId = `${baseId}-error`
   return (
     <SelectPrimitive.Root
       items={items.map((i) => ({ value: i.value, label: i.label }))}
@@ -98,30 +103,45 @@ export function Select<Value extends string>({
         <SelectPrimitive.Positioner sideOffset={4} alignItemWithTrigger={false} className="z-50 outline-none">
           <SelectPrimitive.Popup
             className={cn(
-              'max-h-(--available-height) min-w-(--anchor-width) overflow-y-auto rounded-control border border-stone-300 bg-bg py-1 shadow-menu',
+              'max-h-(--available-height) max-w-(--available-width) min-w-(--anchor-width) overflow-y-auto rounded-control border border-stone-300 bg-bg py-1 shadow-menu',
               'origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-settle',
               'data-starting-style:opacity-0 data-ending-style:opacity-0',
               'motion-safe:data-starting-style:scale-98 motion-safe:data-ending-style:scale-98',
             )}
           >
             <SelectPrimitive.List>
-              {items.map((item) => (
-                <SelectPrimitive.Item
-                  key={item.value}
-                  value={item.value}
-                  className={cn(
-                    'flex cursor-pointer items-center gap-2 py-2 pr-4 pl-3 text-body text-stone-900 outline-none select-none',
-                    'data-highlighted:bg-stone-100 data-selected:font-semibold',
-                  )}
-                >
-                  <span className="flex size-4 items-center">
-                    <SelectPrimitive.ItemIndicator>
-                      <Check size={16} strokeWidth={1.5} aria-hidden="true" />
-                    </SelectPrimitive.ItemIndicator>
-                  </span>
-                  <SelectPrimitive.ItemText>{item.label}</SelectPrimitive.ItemText>
-                </SelectPrimitive.Item>
-              ))}
+              {items.map((item) => {
+                const detailId = `${baseId}-${item.value}-detail`
+                return (
+                  <SelectPrimitive.Item
+                    key={item.value}
+                    value={item.value}
+                    {...(item.detail !== undefined ? { 'aria-describedby': detailId } : {})}
+                    className={cn(
+                      'flex cursor-pointer gap-2 py-2 pr-4 pl-3 text-body text-stone-900 outline-none select-none',
+                      item.detail !== undefined ? 'items-start' : 'items-center',
+                      'data-highlighted:bg-stone-100 data-selected:font-semibold',
+                    )}
+                  >
+                    <span className={cn('flex size-4 shrink-0 items-center', item.detail !== undefined && 'mt-1')}>
+                      <SelectPrimitive.ItemIndicator>
+                        <Check size={16} strokeWidth={1.5} aria-hidden="true" />
+                      </SelectPrimitive.ItemIndicator>
+                    </span>
+                    {item.detail !== undefined ? (
+                      <span className="flex min-w-0 flex-col">
+                        <SelectPrimitive.ItemText>{item.label}</SelectPrimitive.ItemText>
+                        {/* Hidden from the name, read as the description (`aria-describedby` reaches hidden text). */}
+                        <span id={detailId} aria-hidden="true" className="max-w-[32rem] text-label font-regular text-stone-600">
+                          {item.detail}
+                        </span>
+                      </span>
+                    ) : (
+                      <SelectPrimitive.ItemText>{item.label}</SelectPrimitive.ItemText>
+                    )}
+                  </SelectPrimitive.Item>
+                )
+              })}
             </SelectPrimitive.List>
           </SelectPrimitive.Popup>
         </SelectPrimitive.Positioner>

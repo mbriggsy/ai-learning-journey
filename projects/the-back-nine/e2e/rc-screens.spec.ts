@@ -1007,11 +1007,12 @@ test.describe(`RC4b · the Action Items tray at the laptop seam (${SEAM.width}×
 // ── Gap 6's U7 · the Roth row's line picker at the laptop seam (`docs/plans/features/fill-to-a-line-build-spec.md`, U7's
 // Verification): at 1088 px, where the tray's two column groups first sit side by side and a control's width is its
 // column's floor (the 1088 landmine, insight 180), the picker sized `w-full max-w-72`. On `healthline` (`health` filling to
-// the marketplace limit) the row opens on its line; then the longest choice, the fourth Medicare surcharge line with its
-// monthly figure, wraps inside the box: every word whole (read through a Range), no control past its column.
+// the marketplace limit) the row opens on its line, the longest name the box shows; then the fourth Medicare surcharge
+// line, its place and monthly figure under its name in the list and never in the box (the U9 card’s (f)): every word
+// whole (read through a Range), no control past its column.
 test.describe(`Gap 6's U7 · the Roth row's line picker at the laptop seam (${SEAM.width}×${SEAM.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: SEAM, deviceScaleFactor: REAL_DPR })
-  test('?seed=healthline: the plan’s line, then the longest choice: every word whole, no control past its column', async ({ page }) => {
+  test('?seed=healthline: the plan’s line, then a Medicare line priced in its description: every word whole, no control past its column', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 60_000)
     await openTrayOn(page, 'healthline')
     const picker = tray(page).locator('[data-tray-row="roth:line"]').getByRole('combobox')
@@ -1019,13 +1020,13 @@ test.describe(`Gap 6's U7 · the Roth row's line picker at the laptop seam (${SE
     await expect(picker, 'the row opens on the plan’s line').toContainText(conversionLineChoice('marketplace-limit'))
     await assertTrayWhole(page, 'healthline at the seam, the plan’s line', false)
     await picker.click()
-    // Its words carry the surcharge on the first bill a fill can reach (a figure read off the engine), so it is found by
-    // the line's name, which opens it.
-    const fourth = page.getByRole('option', { name: new RegExp(`^${conversionLineChoice('medicare-4').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(above it, about \\$`) })
-    await expect(fourth, 'the fourth Medicare line priced on its bill').toHaveCount(1)
-    const fourthWords = (await fourth.textContent()) ?? ''
+    // Each choice is named by its line; where the line sits and the surcharge on the first bill a fill can reach (figures
+    // read off the engine) are its description, under the name in the list and never in the box (the U9 card's (f)).
+    const fourth = page.getByRole('option', { name: conversionLineChoice('medicare-4'), exact: true })
+    await expect(fourth, 'the fourth Medicare line').toHaveCount(1)
+    await expect(fourth, 'priced on its bill').toHaveAccessibleDescription(/; above it, a surcharge of about \$[\d,]+ a month for .+ on the \d{4} bill\.$/)
     await fourth.click()
-    await expect(picker).toContainText(fourthWords)
+    await expect(picker).toHaveText(conversionLineChoice('medicare-4'))
     await assertTrayWhole(page, 'healthline at the seam, the fourth Medicare line', false)
   })
 })

@@ -861,8 +861,7 @@ async function walkLinePlan(page: Page, outDir: string): Promise<void> {
   await captureState(page, path.join(outDir, 'tray-roth-line-picker'))
   // The full-page shot can scroll the list shut at his window: open it again for the pick.
   if (!(await page.getByRole('listbox').isVisible())) await picker.click()
-  const first = new RegExp(`^${conversionLineChoice('medicare-1').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(above it, about \\$`)
-  await page.getByRole('option', { name: first }).click()
+  await page.getByRole('option', { name: conversionLineChoice('medicare-1'), exact: true }).click()
   await expect(page.getByRole('listbox')).toHaveCount(0)
   await expect(row.getByText(copy.trayRothMedicareLineNote), 'the Medicare line drew no published-line note').toBeVisible({ timeout: 30_000 })
   await row.scrollIntoViewIfNeeded()

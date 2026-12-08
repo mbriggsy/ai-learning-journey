@@ -9,10 +9,10 @@
  *   overlapping areas (the alternative solid green, the compared plan an outline with a dashed top line, each line ending
  *   in its figure). A run whose money ran out ends at its zero close, labelled "Money ran out in <year>", never "~$0".
  *   The metric compares the two at the last year BOTH rows reach (a ran-out run's close there is zero: the money gone),
- *   naming that year and the ages in it (insight 175). In the steady market the steady caption also names your plan's
- *   many-futures middle in the year its steady line ends, computed and only where the two print apart
- *   (`steadyBesideMiddle`): this is the one chart that prints the steady path's end figure, so the one place its gap from
- *   Snapshot's fan and Probability's bar can be read.
+ *   naming that year and the ages in it (insight 175). In the steady market your plan's many-futures middle in the year
+ *   its steady line ends is named too, computed and only where the two print apart (`steadyBesideMiddle`): in the steady
+ *   caption where the one path runs low, in the metric where it runs high. This is the one chart that prints the steady
+ *   path's end figure, so the one place its gap from Snapshot's fan and Probability's bar can be read.
  * - income tax each year: `taxPaid`, headed "Income tax", the page's one state clause in its notes (plan 4.0). In a
  *   working year `taxPaid` is only what savings' own income adds ON TOP OF PAY (the tax on pay rides the pay check, and
  *   a state's tax on pay sits inside W); in a retired year it is the tax on the year's Social Security, other income,
@@ -244,7 +244,9 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
           return slots.cmpMoreAt(alt!.title, d.fig, d.dir, ages, when, cmp.mid, steady)
         })()
     const out = ranOutNote(sides, steady, year)
-    // The steady path beside the many futures, here alone: the one chart that prints the steady path's end figure.
+    // The steady path beside the many futures, here alone: the one chart that prints the steady path's end figure. Its
+    // cautious arm (the one path runs low) closes the steady caption; its rosy arm (the one path runs high) joins the metric
+    // that leads with that figure, so the correction is read at the figure's own level (b9-37's Caddie card).
     const middle = steady ? steadyBesideMiddle(input.planFan, sides) : undefined
     return {
       ...menu,
@@ -254,8 +256,8 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       series: series as unknown as readonly [PairSeries, PairSeries] | readonly [PairSeries],
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
-      metric,
-      notes: [...lead, copy.cmpAssetsNote, ...(out !== undefined ? [out] : []), ...(middle === undefined ? tail : futureNotes(input, sides, false, middle))],
+      metric: middle?.dir === 'less' ? `${metric} ${middle.line}` : metric,
+      notes: [...lead, copy.cmpAssetsNote, ...(out !== undefined ? [out] : []), ...(middle?.dir === 'more' ? futureNotes(input, sides, false, middle.line) : tail)],
       updating: gate.updating,
     }
   }
@@ -401,8 +403,10 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
  *   retired dev seed (b9-37), the steady line's last year IS the drawn fan's last year.
  * - A money-ran-out row closes at zero: its end is $0, said as the line's own words do.
  * - Nothing where the two print alike on the metric's own grain (`formatDeltaDollar`): there is no gap to explain.
+ * - Its direction rides with it: the caller places a `less` line (the one path's figure runs high, the rosy side) in
+ *   the metric beside that figure, a `more` line in the steady caption.
  */
-export function steadyBesideMiddle(fan: PlanFan | null, sides: readonly ReadySide[]): string | undefined {
+export function steadyBesideMiddle(fan: PlanFan | null, sides: readonly ReadySide[]): { readonly line: string; readonly dir: 'more' | 'less' } | undefined {
   const plan = sides.find((s) => s.plan === true)
   if (fan === null || plan === undefined || plan.answerKey !== fan.answerKey) return undefined
   const last = plan.rows.at(-1)
@@ -413,7 +417,8 @@ export function steadyBesideMiddle(fan: PlanFan | null, sides: readonly ReadySid
   const middle = Math.max(0, at.p50)
   const fig = formatDeltaDollar(middle)
   if (fig === formatDeltaDollar(own)) return undefined
-  return slots.cmpSteadyMiddle(yearOf(plan.meta, last), fig, middle > own ? 'more' : 'less')
+  const dir = middle > own ? 'more' : 'less'
+  return { line: slots.cmpSteadyMiddle(yearOf(plan.meta, last), fig, dir), dir }
 }
 
 /** One calendar year both sides paid: each side's row and the figure its line draws and the total counts (`fa`, `fb`),

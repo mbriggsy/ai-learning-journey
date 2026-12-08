@@ -2840,7 +2840,10 @@ export const copy = {
   retirementDetailsTab: 'Retirement Details',
   analysisRunsWaiting: 'Working out these plans year by year…',
   analysisRunsError: 'These year-by-year runs couldn’t be worked out just now. Your plan and your answer are untouched.',
-  analysisSteadyWhat: 'One future: a steady market, with the middle return every year and middle lifespans. Never a forecast.',
+  // Stocks and bonds EACH at their own middle return (b9-37's Caddie card: three seats read 'the middle return' as one rate
+  // with no swings, so the middle line's why had no step to stand on; the steady path is each leg at its z = 0 return,
+  // `steadyGrowthFactor`, src/engine/simulate.ts).
+  analysisSteadyWhat: 'One future: a steady market, with stocks and bonds each at their own middle return every year, and middle lifespans. Never a forecast.',
   analysisFloorTrack: 'Once work stops, these figures count only the essentials, the level your answer’s date is figured on.',
   cmpChartAssets: 'Invested assets over time',
   cmpChartTax: 'Income tax each year',
@@ -8165,8 +8168,16 @@ export const slots = {
     `${a} and ${b} both run out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
   cmpOneRanOut: (a: string, ages: string, when: string, steady: boolean): string =>
     `${a} runs out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
-  /** The steady path beside the many futures (the register's *Three "middle" end balances for one plan…*), joined to
-   *  `analysisSteadyWhat` on Comparisons' assets chart, the one chart that prints the steady path's end figure. A
+  /** The steady path beside the many futures (the register's *Three "middle" end balances for one plan…*), on Comparisons'
+   *  assets chart, the one chart that prints the steady path's end figure: `more` joins `analysisSteadyWhat`'s paragraph
+   *  (the cautious direction: the one path runs low), `less` joins the metric itself (the rosy direction: the one path's
+   *  figure leads in bold, so its correction rides at the same level, b9-37's Caddie card). `more` says the step its
+   *  readers kept missing: a middle return already counts what its swings cost (a lognormal's median carries its own
+   *  volatility drag), and the parts together lose less to swings than each alone (the mix's variance is below the
+   *  weighted parts'). Its earlier wordings each failed a fresh read: "as stocks' and bonds' swings partly offset" (the
+   *  steady path has no swings, so it explained nothing), "mixed, their swings partly offset, so together they grow
+   *  faster" ("mixed" as "the results were mixed", "their" as the futures'), "soften each other's swings, so the mix
+   *  outgrows this path" ("the mix" read two ways; swings read as making us richer). The caption's stocks and bonds, each at its own middle return, is the step the why stands on. A
    *  COMPUTED claim (`steadyBesideMiddle`, `comparisonsView.ts`): your plan's fan median in the year its steady line ends,
    *  against that line's own end; never printed where the two print alike. Each why was measured (b9-37), splitting the
    *  many futures into the market alone (each future's own market, middle lifespans) and the lifespans alone (each
@@ -8180,7 +8191,7 @@ export const slots = {
    *  rebound": the engine draws each year's return on its own, with no rebound in it. */
   cmpSteadyMiddle: (year: number, fig: string, dir: 'more' | 'less'): string =>
     dir === 'more'
-      ? `The middle of your plan’s many futures holds more in ${year}, ~$${fig}, as stocks’ and bonds’ swings partly offset.`
+      ? `The middle of your plan’s many futures holds more in ${year}, ~$${fig}: each middle return already counts what its swings cost, and stocks and bonds together lose less to swings than each alone.`
       : fig === '0'
         ? `In ${year}, the middle of your plan’s many futures has no money left, as spending after a market drop takes a bigger bite.`
         : `The middle of your plan’s many futures holds less in ${year}, ~$${fig}, as spending after a market drop takes a bigger bite.`,

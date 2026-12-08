@@ -1082,9 +1082,10 @@ export default function Shell({
     if (committedAnswer === null || committedAnswer.tier !== 'final') return null
     const byYear =
       committedAnswer.kind === 'headline'
-        ? committedAnswer.result.distribution.bandFan?.byYear
+        ? // A hand-built answer may carry no distribution, or a band with no fan (Shell.test.tsx's date twins): absent, never a throw.
+          committedAnswer.result.distribution?.bandFan?.byYear
         : committedAnswer.outcome.kind === 'dates'
-          ? committedAnswer.outcome.band?.fan.byYear
+          ? committedAnswer.outcome.band?.fan?.byYear
           : undefined
     return byYear === undefined ? null : { answerKey: answerKey(committedAnswer), byYear }
   }, [committedAnswer])

@@ -748,7 +748,7 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     expect(formatDeltaDollar(early.p50), '[test setup] k = t and k = t + 1 print apart').not.toBe(formatDeltaDollar(k.p50))
     expect(steadyNote(at({}))).toBe(`${copy.analysisSteadyWhat} ${slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(k.p50), 'more')}`)
     expect(slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(k.p50), 'more')).toBe(
-      `The middle of your plan’s many futures holds more in ${START + LAST.t}, ~$${formatDeltaDollar(k.p50)}, as stocks’ and bonds’ swings partly offset.`,
+      `The middle of your plan’s many futures holds more in ${START + LAST.t}, ~$${formatDeltaDollar(k.p50)}: each middle return already counts what its swings cost, and stocks and bonds together lose less to swings than each alone.`,
     )
   })
 
@@ -770,11 +770,16 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     for (const v of [sav, rd]) expect(v.kind === 'words' ? [] : v.notes.filter((n) => n.includes('many futures'))).toEqual([])
   })
 
-  it('the computed branches: alike on the metric’s grain says nothing; below says less; $0 says none is left; a year the drawn fan never reaches says nothing', () => {
+  it('the computed branches: alike on the metric’s grain says nothing; below says less, in the metric beside the figure it corrects; $0 says none is left; a year the drawn fan never reaches says nothing', () => {
     const own = endTotal(LAST)
+    const metricOf = (v: ReturnType<typeof comparisonsView>) => (v.kind === 'words' ? undefined : v.metric)
+    const bareMetric = metricOf(at({ planFan: null }))!
     expect(steadyNote(at({ planFan: fanOf(oneYear(own + 4_000)) })), 'prints alike ($10,000 grain)').toBe(copy.analysisSteadyWhat)
-    expect(steadyNote(at({ planFan: fanOf(oneYear(own - 100_000)) }))).toBe(`${copy.analysisSteadyWhat} ${slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(own - 100_000), 'less')}`)
-    expect(steadyNote(at({ planFan: fanOf(oneYear(0)) }))).toBe(`${copy.analysisSteadyWhat} ${slots.cmpSteadyMiddle(START + LAST.t, '0', 'less')}`)
+    const below = at({ planFan: fanOf(oneYear(own - 100_000)) })
+    expect(metricOf(below), 'the rosy arm rides the metric').toBe(`${bareMetric} ${slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(own - 100_000), 'less')}`)
+    expect(steadyNote(below), 'and leaves the caption bare').toBe(copy.analysisSteadyWhat)
+    expect(metricOf(at({ planFan: fanOf(oneYear(0)) }))).toBe(`${bareMetric} ${slots.cmpSteadyMiddle(START + LAST.t, '0', 'less')}`)
+    expect(metricOf(at({})), 'the cautious arm leaves the metric alone').toBe(bareMetric)
     expect(slots.cmpSteadyMiddle(2059, '1,810,000', 'less')).toBe(
       'The middle of your plan’s many futures holds less in 2059, ~$1,810,000, as spending after a market drop takes a bigger bite.',
     )

@@ -105,6 +105,13 @@ Calibration readout inherits it).
 flat ON the line over a range, float order decides the answer there, and a monotonicity property must accept either
 answer within a stated dust. Never present the chosen point of that range as a decision.
 
+> **Out of date (corrected 2026-12-08):** b9-40 measured it on `health` (the register's *Calibration's and the tray line
+> row's 2026-12-07 Caddie leftovers…*, its (i)). There the search returned the range's top every time, because every
+> settled trial on it sat under the line; dust over the line is possible elsewhere (the property test's `DUST`
+> docblock), so the top is not guaranteed. The range is identical money only where Roth money pays the spending a
+> converted dollar displaces. Where the brokerage account pays it, the sale's gain is taxed, so the points differ in
+> tax. The measured figures and the rule live in that entry's (i).
+
 ## Extended (2026-12-08, b9-33's rail search): false position crawls beside a flat side, so give it a budget and fall back to halving
 
 `cf2a6ae`'s bracket-fill rail search (`settleOnRails`, the rails that count the gain of the draw after the fill) finds

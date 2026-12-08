@@ -3,7 +3,7 @@ title: A later line can supply a missing referent, but it cannot narrow a scope 
 date: 2026-10-19
 phase: post-Act-4 hardening (his 2026-10-16 walk rulings, built b9-2)
 modules: [src/ui/copy.ts, .claude/skills/caddie]
-tags: [copy, scope, head-noun, garden-path, refuter, context-rescue, cold-read, caddie, calm-but-wrong, medicare, insight-069]
+tags: [copy, scope, head-noun, garden-path, refuter, context-rescue, cold-read, caddie, calm-but-wrong, medicare, insight-069, threshold-direction, too-high-for, benefit-named-in-full, that-help]
 ---
 
 ## Problem
@@ -44,3 +44,12 @@ A sentence that says **what is counted** ("are already counted", "is included", 
 - The same session's two test lessons, each a "neighbour satisfies the check" shape:
   - A split-string drift pin that checks only `startsWith(Lead)` / `endsWith(Tail)` passed a planted mid-string "Everything else is covered." It now pins the whole composition (`src/ui/__tests__/stateTaxDisclosure.test.ts`).
   - A seat arm whose every fixture carried a step card let a step-keyed seat mutant survive. Vary the incidental property, or the mutant keyed on it survives.
+
+## Extended (2026-12-08, b9-36's copay words): a threshold's direction goes in words, and a benefit is named in full
+
+b9-35's "your income would sit above where that help starts" for help with copays and deductibles, which ENDS at 2.5 ×
+the poverty line, read as "we qualify" to every seat of b9-36's card; and a bare "that help" read as the premium
+discount too. The shipped words say the direction ("too high for help with copays and deductibles") and name the benefit
+in full, and a test reds the backwards verb (`8e7dde4`). **What it adds:** a line's side reads by its verb, not by the
+number behind it, so say which side is which in words, and never let a pronoun stand for one of two benefits on the
+same row.

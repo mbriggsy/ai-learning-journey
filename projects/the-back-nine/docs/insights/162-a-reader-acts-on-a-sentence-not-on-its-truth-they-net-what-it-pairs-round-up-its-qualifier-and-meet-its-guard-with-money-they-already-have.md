@@ -3,7 +3,7 @@ title: A reader acts on a sentence, not on its truth value — true sentences on
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 2 to 5, the go-live's review
 modules: [src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx, src/ui/copy.ts]
-tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over, subtraction, reader-arithmetic, room, per-dollar-rate, aca-cliff, roth-conversion, own-draws, health-care, conversion-block, calibration, cross-chart, off-chart-line, nearest-cliff, medicare-line, gap-guard, not-an-amount-to-convert, dedupe-by-position, guard-placement, tautological-oracle, step-card, medicare-step-card, guard-every-surface, room-under-a-line, calibrationGapGuard, all-65-household]
+tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over, subtraction, reader-arithmetic, room, per-dollar-rate, aca-cliff, roth-conversion, own-draws, health-care, conversion-block, calibration, cross-chart, off-chart-line, nearest-cliff, medicare-line, gap-guard, not-an-amount-to-convert, dedupe-by-position, guard-placement, tautological-oracle, step-card, medicare-step-card, guard-every-surface, room-under-a-line, calibrationGapGuard, all-65-household, threshold-direction, lower-reads-good, crossing-years-only, whole-cost, division, two-facts]
 ---
 
 ## Problem
@@ -179,3 +179,24 @@ everywhere it prints.
 **What it adds.** When a review finds a shape and a guard ships for it, the same unit owes a grep for every surface that
 prints the shape (here, every room printed under a line: Calibration, the mixed card, the step card), not only the
 surface the review read.
+
+## Extended (2026-12-08, b9-34's first-death note): a line, limit or bracket that moves reads as good news unless the sentence says what the move costs
+
+Calibration's first-death note first said "the lines here are one person’s: lower than a couple’s". Both fresh seats read
+"lower" as lower taxes ("lower sounds good to me"; "the lines dropped, the income barely moved, so nothing changed"),
+while lower bracket tops mean the same income reaches each line sooner. The fix names the lines and their cost: "so it
+takes less income to reach them". **What it adds:** a threshold's move has a direction for the household; put that
+direction in the same sentence as the move, or the reader supplies the pleasant one.
+
+## Extended (2026-12-08, b9-38's discount line): a cost summed over the years that trip a line reads as the move's whole cost, and a summed cost beside the amount moved invites a division
+
+The Roth row's discount line (`7b24800`) priced the plan's conversions over the years they take past the marketplace
+limit. On `healthss` that was 2027 and 2028, and "they could cost about $32,800 in 2027 and 2028" read to four of five
+Caddie seats as what the conversions cost, while 2026's conversion, which stays under the line, added $3,792 of tax and
+$2,499 of discount (rosy). On `healthnc` every seat divided "$58,000" by the $80,000 converted and read 72¢ lost per
+dollar, "drop the conversions", though $15,000 of it was tax the converted money will not owe again. The fix
+(`84d4053`) sums every marketplace year the plan converts in, names a conversion off the marketplace as outside the
+figures, and gives the discount lost and the tax added as two facts, each with what it is, never one "cost".
+**What it adds:** a sum is read as the whole of what its subject costs, so its years are the years the move is made in,
+not the years a line is crossed; and a total beside the amount moved is a ratio the reader will compute, so where the
+parts differ in kind (a loss, a prepayment) print them apart.

@@ -3,7 +3,7 @@ title: A copy line's meaning is set by what its state renders beside it — a fi
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 4 to 9, and b9-10's 2026-09-27 price re-pin
 modules: [src/ui/copy.ts, src/ui/FuckOffDate.tsx, src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx]
-tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale]
+tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence]
 ---
 
 ## Problem
@@ -158,3 +158,21 @@ What it adds: a sentence built from a plan's rule inherits the rule's vocabulary
 rule worded in the engine's terms (a death year, a horizon, a depletion index) into the household's calm terms before
 it becomes copy, and check that every figure it carries still means the same thing in the new words. Here the year is
 one later.
+
+## Extended (2026-12-08, b9-34's Roth notes): a phrase borrowed from the line beside it carries that line's direction
+
+b9-33 gave the Roth row's copay clause "so converting could look better than shown", the funding note's words one line
+up. There they mark an upside the numbers leave out (paying the tax from taxable savings); on a cost the engine never
+prices (help with copays and deductibles) the same words told the couple reality beats the screen (the b9-34 hunter,
+both refuters; shipped in all eight notes, `c247961`, fixed in `eec53b9` to "could turn out worse than shown"). A test
+now reds "better than shown" in any note naming the copay help. **What it adds:** before reusing a neighbour's phrase,
+read which way the omission it follows runs, and pin the direction across every sibling variant.
+
+## Extended (2026-12-08, b9-36's copay gate): a sentence gated on runs that land after its row draws adds to the caveat, never replaces it
+
+The copay clause's D7 gate first swapped the clause for its opposite once the runs without a conversion landed, 0.4–1 s
+after the row drew, with no busy flag: every tray open and every Refresh printed the clause and then reversed it. The
+shipped form keeps the clause and adds what the tool knows after it (`8e7dde4`), so the row never says one thing and then
+its opposite. Insight 196's 2026-12-07 extension is the walk's half of the same event (wait on the face's own words);
+this is the product's. **What it adds:** where a line's words depend on work that finishes after the line is on screen,
+the late words must be additive, or the reader sees the page contradict itself.

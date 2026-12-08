@@ -3,7 +3,7 @@ title: "A headline figure must be computed on the SAME population its own caveat
 date: 2026-10-21
 phase: D7 queue 1(a) — the working-year pay check, measurement → council
 modules: [src/engine/longevity.ts, src/engine/simulate.ts, docs/backlog.md]
-tags: [measurement, population, reachability, caveat, headline, calm-but-wrong, red-team, council, survivor, dev-seeds, directional-caveat, unit, claim-years, path-years, re-derive, intake-gates, carried, window, time-axis]
+tags: [measurement, population, reachability, caveat, headline, calm-but-wrong, red-team, council, survivor, dev-seeds, directional-caveat, unit, claim-years, path-years, re-derive, intake-gates, carried, window, time-axis, same-moment, one-path-vs-many, fan-k-plus-one, statistic-mismatch]
 ---
 
 ## Problem
@@ -67,3 +67,15 @@ Four later cases, each a figure whose population was named wrong or not at all:
 **Rule:** name a figure's population on every axis it has (which households, through which gates, in which unit,
 over which years), and have someone re-derive the count from raw output before it leaves the record. A direction
 written beside a number ("read it as a floor") is a claim, so measure it or drop it.
+
+## Extended (2026-12-08, b9-37's middle line): a one-path figure beside a many-futures figure is compared at the same moment, over the same people
+
+Comparisons' steady caption gained a line naming the many futures' middle beside the steady path's end (`84a58d4`). The
+register had quoted the fan's median "at year 32, $1,489,850", but a ledger row t is the end of calendar year start + t,
+which the fan stores at k = t + 1: the matching reading was $1,466,660, a year later. And a different statistic would
+have flipped the claim: Probability's bar (each future's balance at the second death) sits under the steady end on
+`surpluswidestrelief` ($3.53mm against $3.65mm) while the fan sits above it ($3.83mm), so "the middle of the many
+futures runs higher" printed as a blanket line would have been false there. The gate reads the fan at k = t + 1, on the
+drawn years only, keyed to the rows' own answer, and words the line from which way the two figures fall
+(`steadyBesideMiddle`). **What it adds:** a comparison's population has a time axis too: the same year-end, the same
+people living, the same statistic, or the claim holds on one household and reverses on the next.

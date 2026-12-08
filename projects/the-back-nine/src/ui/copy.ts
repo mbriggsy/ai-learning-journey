@@ -2898,8 +2898,12 @@ export const copy = {
   trayReset: 'Reset',
   trayEdit: 'Edit',
   trayRefresh: 'Refresh',
-  /** A pulled row's own way back, short so the row's name keeps its room; its full name is `workbenchRailBackName`. */
-  trayBack: 'Undo',
+  /** A pulled row's own way back, drawn under the plan's value it puts back, so it names that value's use: "Undo" there
+   *  read as undoing the value above it (beside "If the bigger discount returns", as undoing the bigger discount; the
+   *  rules line's door Caddie panels, b9-cloud-30). Short: at the 1088 seam the compared column is ~116 px, and "Back to
+   *  your plan’s" (166 px with its arrow) ran past it on every row (measured b9-cloud-31). Its full name is
+   *  `workbenchRailBackName`, which starts with these words (label in name). */
+  trayBack: 'Use this',
   /** A budget line's picker: its kind, or taken out of this what-if. */
   trayLineOut: 'Taken out',
   trayPending: 'Your changes show once you press Refresh.',
@@ -7407,8 +7411,9 @@ export const slots = {
   /** A lever's plan value, exact (R11). */
   workbenchRailPlanValue: (value: string): string => `Your plan: ${value}`,
   workbenchRailPerYear: (amount: string): string => `$${amount} a year`,
-  /** A lever's own "Back to the plan", named for what it puts back. */
-  workbenchRailBackName: (what: string): string => `Put ${what} back to the plan`,
+  /** A tray row's own way back (`trayBack`'s full name): its visible words first, so a voice command that says them
+   *  finds it, then what it puts back. */
+  workbenchRailBackName: (what: string): string => `${copy.trayBack}: your plan’s ${what}`,
   workbenchRailLineAmount: (name: string): string => `${name}, dollars a year`,
   /** The same box on a line that repeats (gap 4's U9): its amount is one occurrence's cost. */
   workbenchRailLineAmountEvery: (name: string, everyYears: number): string => `${name}, dollars each time, every ${everyYears} years`,

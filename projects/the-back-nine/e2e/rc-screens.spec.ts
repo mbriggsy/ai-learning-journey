@@ -957,7 +957,7 @@ test.describe(`RC4b · the Action Items tray at the laptop seam (${SEAM.width}×
     test(`?seed=${seed}: no name breaks inside a word and no control runs past its column into the compared one`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + 60_000)
       await openTrayOn(page, seed)
-      const r = await tray(page).evaluate((root) => {
+      const r = await tray(page).evaluate((root, backWords) => {
         const splits: string[] = []
         const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
         for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
@@ -970,22 +970,35 @@ test.describe(`RC4b · the Action Items tray at the laptop seam (${SEAM.width}×
           }
         }
         const past: string[] = []
+        // A row's own way back is drawn under the plan's value, held there unseen while the row is unpulled, and its words
+        // never wrap: words longer than the compared column ran past it on every row here, which the checks above never
+        // read ("Back to your plan’s", 166 px in ~116, measured b9-cloud-31). Its box must sit inside that column.
+        const backsPast: string[] = []
+        let backs = 0
         for (const row of root.querySelectorAll('[data-tray-row]')) {
           const [, ctl, cmp] = [...row.children]
           if (ctl === undefined || cmp === undefined) continue
+          const c = cmp.getBoundingClientRect()
+          for (const b of cmp.querySelectorAll('button')) {
+            if (!(b.getAttribute('aria-label') ?? '').startsWith(backWords)) continue
+            backs++
+            const bb = b.getBoundingClientRect()
+            if (bb.right > c.right + 0.5 || bb.left < c.left - 0.5) backsPast.push(`${row.getAttribute('data-tray-row') ?? '?'}: ${Math.round(bb.width)} px in ${Math.round(c.width)}`)
+          }
           const kids = [...ctl.querySelectorAll('input, [role="combobox"], [role="slider"]')]
           if (kids.length === 0) continue
           const right = Math.max(...kids.map((k) => k.getBoundingClientRect().right))
-          const c = cmp.getBoundingClientRect()
           const k0 = kids[0]!.getBoundingClientRect()
           if (k0.top < c.bottom && c.top < k0.bottom && right > c.left + 0.5) past.push(row.getAttribute('data-tray-row') ?? '?')
         }
-        return { splits, past, rows: root.querySelectorAll('[data-tray-row]').length, pace: root.querySelectorAll('[data-tray-group="inherited-pace"]').length }
-      })
+        return { splits, past, backs, backsPast, rows: root.querySelectorAll('[data-tray-row]').length, pace: root.querySelectorAll('[data-tray-group="inherited-pace"]').length }
+      }, copy.trayBack)
       expect(r.rows, '[test setup] the tray drew its rows').toBeGreaterThan(5)
       if (seed === 'inherited') expect(r.pace, '[test setup] the pace group and its two accounts').toBe(3)
+      expect(r.backs, '[test setup] the rows drew their ways back').toBeGreaterThan(5)
       expect(r.splits, `${seed}: words broken across two lines`).toEqual([])
       expect(r.past, `${seed}: controls past their column`).toEqual([])
+      expect(r.backsPast, `${seed}: a row's way back past the compared column`).toEqual([])
       await noSidewaysScroll(page, `${seed} seam tray`)
     })
   }

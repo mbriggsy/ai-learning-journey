@@ -3,7 +3,7 @@ title: A filed prescription does not inherit the trust of its diagnosis — audi
 date: 2026-07-27
 phase: U17 — the S5 residue sweep (the pre-work before S6)
 modules: [TODO.md, src/ui/styles/recommendation.css, src/ui/__tests__/recommendationSaveGesture.test.tsx, src/ui/devSeeds.ts, .claude/workflows/caddie.js]
-tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration]
+tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line]
 ---
 
 ## Problem
@@ -142,3 +142,31 @@ Built instead: the shipped Health Care shape ("without them, it would stay under
 itself. **What it adds:** a prescription's example words are new words like any other. Before building one, grep the
 register's NEGATIVEs and the insights for the example's shape, and open the surface it points to on the seed's own
 route.
+
+## Extended (2026-12-08, b9-cloud-22's RMD rail): a prescription's process clauses (the bump, the ledger row, the gate) are checked against the standing rules too
+
+The register's Tier 1 *The bracket-fill order's marketplace-limit rail gives a $0 draw ceiling when the RMD alone is
+over the limit…* prescribed its code fix well, and said to bump `SOLVER_CODE_VERSION` only if a crown moved. The
+standing rules say otherwise. The bump discipline at the head of `src/engine/solver/solverCodeVersion.ts` bumps on any
+change that can move "a SCORED overlay's pricing", and the ledger's rule (the pin in
+`src/engine/__tests__/pricingVersion.test.ts`) says a scored pricing change bumps the solver AND appends a ledger row.
+Both cover a change a real household can reach, whatever the dev seeds show. `ee1c7d9` followed the standing rules:
+SOLVER 25 → 26 with ledger row v21, its commit message saying why it overrode the prescription.
+
+**What it adds.** A prescription's process clauses are claims, like its code: the version bump, the ledger row, the
+identity gate, the review. A clause that loosens a standing rule ("only if a crown moved") is wrong until the rule's own
+home says so. Read the rule where it lives (the file's head, the test's pin) before following the clause.
+
+## Extended (2026-12-08, b9-33's health line): a prescription can ask for a statistic the surface's own contract rules out
+
+The rules line group's (i) in the register asked Probability's lifetime health premiums line to "name the difference"
+between its two sides: about $35,000 on `healthnc`, ~$380,000 under current law against ~$345,000 under the bigger
+discount. The line's contract, in its slot's comment in `src/ui/copy.ts` (`subsidyRegimeCostDelta`, council 2026-07-03),
+is each side's own median, never a difference of two medians. The honest difference is the median of each future's own
+paired difference, a different number that the readout does not carry. `3024288` built the half of (i) that fit (one
+hedge: "could run ~$380,000", never "could run around ~$380,000") and recorded the difference in the register as a
+negative: it needs a store-side read first.
+
+**What it adds.** Before building the words a prescription asks for, read the contract of the slot they go in (its
+comment, its council row). A prescription written from the screen ("the two figures differ by $35,000, say so") can ask
+for a statistic the slot has already ruled out.

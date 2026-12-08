@@ -3,7 +3,7 @@ title: A rail change measured on its crowns can still break a premise no crown r
 date: 2026-12-07
 phase: Gap 6 (fill to a line), U5 step (4) (built b9-14, traced and landed b9-15, `0c6d588`)
 modules: [src/engine/magiLandscape.ts, src/engine/taxOverlay.ts, src/engine/__tests__/fillToLine.pbt.test.ts]
-tags: [premise, KTD4, one-turn, property-test, fast-check, seedless, printed-seed, replay-the-seed, examples, counterexample-pin, mutant-checked, crowns, crown-re-read, rail, bracket-fill, draw-ceiling, conversion-room, guard-value, two-readers, dead-branch, window-widened, irmaaStepFillHeadroom, medicare-aim, rmd, published-line-aim, medicare-4]
+tags: [premise, KTD4, one-turn, property-test, fast-check, seedless, printed-seed, replay-the-seed, examples, counterexample-pin, mutant-checked, crowns, crown-re-read, rail, bracket-fill, draw-ceiling, conversion-room, guard-value, two-readers, dead-branch, window-widened, irmaaStepFillHeadroom, medicare-aim, rmd, published-line-aim, medicare-4, bracket-fill-gain, settled-year, settleOnRails, post-fill-draw, line-pick, fixed-point, property-premise, old-code-behavior, closed-form-artifact]
 ---
 
 ## Problem
@@ -57,3 +57,31 @@ run; once it finds a rare counterexample, pin that case in `examples` and prove 
   (both branches return the RMD; SOLVER 26, ledger row v21).
 - Every fast-check arm in this repo without a fixed seed: a red seen once is a finding to replay by its seed, never a
   flake.
+
+## Extended (2026-12-08, b9-cloud-24's bracket-fill rails): a rail sized on committed income misses the income the year's last draw creates, and a property written from the old code can encode its defect
+
+Under bracket-fill a year's pre-tax draw ceiling was the smallest of its rails, each sized on committed income. The rest
+of the year's need came from the taxable account, and that draw realized a gain no rail had counted. The probe, on a
+frozen patched copy of HEAD over the steady future of every dev seed's bracket-fill candidates: of 16,870 bracket-fill
+years, 1,106 landed over a rail's line and 489 over a line that bills (407 past the marketplace limit, 100 over a
+Medicare line). `surpluswidest`'s winner sat over its aim by exactly the gain in every survivor year 2046–2050 ($1,160
+to $2,467). The closed register entry *The bracket-fill order's Medicare rail lands over its own line…* holds the rest.
+
+`cf2a6ae` (SOLVER 27, ledger row v22) re-solves such a year on settled trials. Each rail's line is picked from the
+settled year at the RMD's fill, the smallest fill and so the most gain the year can realize; then the fill is the largest
+whose settled year holds every picked line. The register's second shape read literally, a fixed point on the rail's own
+committed baseline, comes apart once the gain crosses a line: the line pick then moves with the fill it is meant to
+bound.
+
+The seedless property arm caught two things during the build. One was a bug: an early return on a ceiling already pinned
+at the RMD skipped the re-pick, so Medicare income fell $51,000 as the conversion rose (fixed). One was real: while a
+Medicare or marketplace rail holds income at its line against a gain-bearing draw, a converted dollar displaces more
+than a dollar of pre-tax draw, so ordinary income falls as the conversion grows. `fillToLine.pbt.test.ts`'s second
+property had assumed it could not fall. That premise came from the old closed form, under which that income stayed flat:
+an artifact of the form, not a fact of the law. The property now asserts the bracket income only where no such rail can
+bind.
+
+**What it adds.** Size a rail on the year as it settles, counting what the draw that completes the year creates, and
+pick its line where that income is largest. And when a fix breaks a property, ask where the property came from: one
+written from the old code's behavior can encode the old code's defect, and the honest move is to narrow it to what the
+law guarantees.

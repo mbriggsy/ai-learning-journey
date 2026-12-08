@@ -3,7 +3,7 @@ title: "A copy swap on a fold-law frame is a LAYOUT change only the failing-metr
 date: 2026-07-19
 phase: Act 4 (solver & recommendation)
 modules: []
-tags: [copy-edit, fold-law, frame-law, vertical-fit, layout-change, ci-only-red, ubuntu-metrics, wrap-class, r13-caveat, shortest-referent, whitespace-surgery, qualifier, re-quote, second-sentence, in-clause, form-not-cut, first-year, repeat, verdict-clause, plan-drift, surpluswidestrelief]
+tags: [copy-edit, fold-law, frame-law, vertical-fit, layout-change, ci-only-red, ubuntu-metrics, wrap-class, r13-caveat, shortest-referent, whitespace-surgery, qualifier, re-quote, second-sentence, in-clause, form-not-cut, first-year, repeat, verdict-clause, plan-drift, surpluswidestrelief, column, seam-1088, narrowest-column, live-dom-swap, measure-candidates, way-back, nowrap, selector-coverage, tray, prescribed-words]
 ---
 
 # 097 — A copy swap on a fold-law frame is a LAYOUT change only the failing-metrics environment can see — and the shortest true referent is the cure, not whitespace surgery
@@ -74,3 +74,21 @@ If it can't, look for a new sentence that re-names something the old one already
 the figure it qualifies. That is a change of form, never a cut of content. And when a plan has drafted the words' form,
 building a different form is a layout change of its own: here the fit arm was run on the widest names and caught it
 before the commit.
+
+## Extended (2026-12-08, b9-cloud-31's tray way back): a prescription's words are a layout change at the narrowest column, and the check must read the element the words live in
+
+The register prescribed new words for the tray's way back, the button under each changed row's compared value that puts
+the row back to the plan's value: "Back to your plan’s". At the 1088 seam, where the tray's two column groups sit side
+by side, those words, held on one line with their arrow, ran 166 px wide in a ~116 px compared column, on every row of
+`dip`, `budget`, `inherited` and `healthnc`. No seam arm in `e2e/rc-screens.spec.ts` would have caught it: the arm that
+checks controls against the compared column read only inputs, comboboxes and sliders, never this button, which sits
+unseen under each row until the row is changed. The session measured before editing, by swapping each candidate's words
+into the live page and reading its box against the column on those four seeds at three sizes, with no code change. It
+shipped "Use this" (100 px, inside its column at 1088, 1440 and on the phone; `2deef9a`). The seam arm now reads every
+row's way back inside its column, planted red once with the long words (11 rows on `dip`, 10 on `budget`, 7 on
+`inherited`).
+
+**What it adds.** Rule 1 holds for a column as well as a fold: words handed over by a review or the register are a
+layout change at the narrowest place they render. Measure the candidates in the live page before the edit (swap the
+text, read the box), which costs no build. And a layout check covers only the elements it selects: when new words land in
+an element no arm reads, add that element to the arm and plant it red.

@@ -3,7 +3,7 @@ title: A reader acts on a sentence, not on its truth value — true sentences on
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 2 to 5, the go-live's review
 modules: [src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx, src/ui/copy.ts]
-tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over, subtraction, reader-arithmetic, room, per-dollar-rate, aca-cliff, roth-conversion, own-draws, health-care, conversion-block, calibration, cross-chart, off-chart-line, nearest-cliff, medicare-line, gap-guard, not-an-amount-to-convert, dedupe-by-position, guard-placement, tautological-oracle]
+tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over, subtraction, reader-arithmetic, room, per-dollar-rate, aca-cliff, roth-conversion, own-draws, health-care, conversion-block, calibration, cross-chart, off-chart-line, nearest-cliff, medicare-line, gap-guard, not-an-amount-to-convert, dedupe-by-position, guard-placement, tautological-oracle, step-card, medicare-step-card, guard-every-surface, room-under-a-line, calibrationGapGuard, all-65-household]
 ---
 
 ## Problem
@@ -164,3 +164,18 @@ the guard sits on the marketplace gap wherever one is named, else on the last ga
 place in a list that another change can reorder. Test it in a readout where the order changes, with that premise
 asserted, and never with an oracle that restates the placement rule ("the last one"): it cannot catch the rule being
 wrong.
+
+## Extended (2026-12-08, b9-cloud-28's step card pre-walk): a guard shipped for a shape belongs on every surface that prints the shape
+
+The seventh shape's guard ("That is income, not an amount to convert…", `copy.calibrationGapGuard`) shipped on
+Calibration and on Health Care's mixed card on 2026-12-07. Health Care's Medicare step card printed the same shape, a
+room under a line, bare: "roughly ~$141,900 under it" on every all-65+ household. On `retired`, converting the printed
+~$141,900 in 2026 lands the year's income at $248,177, past the $232,000 line, and its 2028 bill carries $2,392 (the
+step card's Caddie pre-walk, H2). Under the bigger discount's rules `healthnc`'s card printed ~$146,100 of room over
+2028, a year the couple still buys marketplace cover; five of six lenses read it as room to convert, and converting it
+loses the year's whole ~$10,500 discount (H1). `119ca58` withheld the room in that year and put the guard on the room arm
+everywhere it prints.
+
+**What it adds.** When a review finds a shape and a guard ships for it, the same unit owes a grep for every surface that
+prints the shape (here, every room printed under a line: Calibration, the mixed card, the step card), not only the
+surface the review read.

@@ -3,7 +3,7 @@ title: An equality assertion on a structurally-zero surface discriminates nothin
 date: 2026-06-10
 phase: P1·U3·M6 (the per-path taxAware collection + boundary review)
 modules: [src/engine/simulate.ts, src/engine/__tests__/simulate.test.ts]
-tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion, zero-band, tax-charged, bracket, home-sale, R6, run-out-year, presence-twin]
+tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion, zero-band, tax-charged, bracket, home-sale, R6, run-out-year, presence-twin, resolved-frame, fixture-title, case-name, right-pick, probabilityView, rules-gate, kept-what-if]
 ---
 
 ## Problem
@@ -99,3 +99,16 @@ excludable ($70,335 by a hand worksheet), is the arm that can go red.
 
 What it adds: a tax is structurally zero below its first bracket. A fixture meant to show a tax is charged must land
 where the tax is nonzero, so that the missing charge changes the expected figure.
+
+## Extended (2026-12-08, b9-32's review): a case is the frame the view resolves, not the input it was handed
+
+`probabilityView.test.ts`'s byte-identity arm for the rules head (`f2ee123`) listed the frames whose two sides share the
+plan's subsidy rules, one of them "two kept what-ifs on the plan's rules". Its input passed `compared: { pick: 'plan' }`,
+and `probabilityView` resolves a right pick of `'plan'` to your plan, whatever bundle rides with it. So the case built
+"your plan beside a what-if", a frame another case already covered, and no case put a shared-rules kept what-if on the
+right. Review `wf_ab803c76-19b` found that the right side's half of the rules gate could be deleted with every test
+green. The case now picks a kept what-if (`kept:q`), and that deletion, planted after the fix, goes red.
+
+**What it adds.** A fixture's title names the frame it means; the view decides the frame it gets. Inside each case,
+assert the resolved state the title claims (here the right half's title), or name the case by what it builds. It is the
+A6 rule above one level up: check what the code resolved, not what the test handed it.

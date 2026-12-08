@@ -3,7 +3,7 @@ title: A fix that raises a bound must prove that bound is the one that BINDS —
 date: 2026-07-27
 phase: U17 §S6 (the arrived plant) — found by a CI red on the stage's own commit
 modules: [vite.config.ts, src/ui/__tests__/App.test.tsx, TODO.md]
-tags: [flake, timeout, nested-bounds, prescription, react-lazy, ci, event-loop-starvation, register, backlog, grep-the-register, negative, declared-cost, cap-raise, time-budget, solvePayloadIdentity, solve-identity, ci-timeout, runner-swing, doc-reanchor, hand-review, found-by-chance]
+tags: [flake, timeout, nested-bounds, prescription, react-lazy, ci, event-loop-starvation, register, backlog, grep-the-register, negative, declared-cost, cap-raise, time-budget, solvePayloadIdentity, solve-identity, ci-timeout, runner-swing, doc-reanchor, hand-review, found-by-chance, re-declare, growth-vs-contention, frozen-copies, alternated-pairs, F2, solver-growth, git-archive]
 ---
 
 ## Problem
@@ -164,3 +164,20 @@ file's name and the gate's name, and read each hit's ⚑ NEGATIVE. The same move
 the next. One session earlier, `bb717433` rightly gave the RV gate's `health` arm its own budget (a new seed sharing a
 360 s budget set from another seed's solve), while F2's entry rules a raise out. Only the gate's own entry tells the
 two apart.
+
+## Extended (2026-12-08, b9-cloud-27, F2's cap): a cap that declares the real cost goes stale as the code under it grows, and one measurement tells growth from contention
+
+The extension above kept F2's 180 s cap: the starved test pool, not the arm, was the cost, and the register's NEGATIVE
+barred a raise. Four days later `78d461a`'s CI unit job (run 47903888741) timed F2 out at 182 s, while the four green runs
+before it read 141–155 s. The NEGATIVE's own premise is that a cap declares the real cost, so the step owed was a
+measurement, not a raise: the arm alone, on frozen `git archive` copies of the old and the new code, on one quiet 4-CPU
+machine, in two alternated pairs. U4's `54d9e87e` (2026-12-04) ran F2 in 97.4 s and 101.1 s; the tree at `29c495a`
+(2026-12-07) in 125.2 s and 128.4 s. That is +27 % in three days, the solver's own growth, with no solve-path file
+changed between the last green run and the red one. `556cbf2` re-declared the cap at 300 s, the same ~1.65× margin over
+the worst CI reading that 180 s held when it was set (CI 98–122 s), and the NEGATIVE now says when a cap may be
+re-declared.
+
+**What it adds.** "Never raise the cap" is right against contention and wrong against growth, and the two look the same
+in a CI log. One measurement tells them apart: the arm alone on frozen copies of the old and the new code, alternated on
+one quiet machine. If the arm itself got slower, the cap no longer declares the cost and is re-declared at its old
+margin; if not, the fix is the pool. Write that condition into the cap's NEGATIVE, so the next red finds it there.

@@ -3,7 +3,7 @@ title: A refusal arm's copy must describe the predicate's whole extension — ne
 date: 2026-07-23
 phase: The median-advantage + typed-refusal steer increment (review wf_6f89fe6f-35a)
 modules: [src/ui/copy.ts, src/intake/solveDispatch.ts, src/engine/solver/candidates.ts]
-tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice]
+tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice, per-person, each-member, whose-end, lifespans, line-plan-window, reason, lineAbsences]
 ---
 
 ## Problem
@@ -110,3 +110,21 @@ What they add: a remedy is a claim about what an action does to the run, so it b
 too. When a new kind joins a closed vocabulary, re-check each inherited sentence's remedy for that kind, not only its
 facts. When a remedy sends the household to another page, check what that page does on that branch, the instruction as
 well as its reassurance.
+
+## Extended (2026-12-08, b9-cloud-26's line plan window): a reason said to the household must hold for each person in it, and for the future it is read in
+
+`78d461a` made every page that names a line plan say why some years of its window have no line ("In 2033 you're both on
+Medicare, so there's no marketplace limit to fill up to."). Review `wf_4a660acb-0e9` confirmed four of five findings,
+three of them this law:
+- "Health cover comes through work, not the marketplace" was said to a couple whose other spouse the run already billed
+  for Medicare.
+- "One of you is still working" was said to a retired couple whose marketplace quote was $0: no one worked at all.
+- "Your plan runs through 2052" was said where the steady future's middle lifespans ended the rows; the plan runs to
+  2080.
+
+Each reason now reads off the run, person by person (who works, who is billed for Medicare, who is living), and a path's
+end is said as that future's lifespans, with the years staying in the plan.
+
+**What it adds.** "The household" is not one subject. A reason about a couple must be true of each member the run treats
+separately, and a reason about an end must say whose end it is: a future's, not the plan's. Derive the reason from the
+run's own facts about each person, never from a household-level stand-in (a quote, the number of rows).

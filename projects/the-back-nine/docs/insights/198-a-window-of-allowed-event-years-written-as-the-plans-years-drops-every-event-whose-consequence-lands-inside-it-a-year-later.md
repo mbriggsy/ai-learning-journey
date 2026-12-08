@@ -3,7 +3,7 @@ title: A window of allowed event years written as "the plan's years" drops every
 date: 2026-11-29
 phase: gap 5 (one-time money in), the home-sale half's whole-file review (b9-12, 2026-11-29, `23a97c8b`)
 modules: [src/intake/intakeMap.ts, src/intake/oneTimeInflow.ts, src/store/staleness.ts]
-tags: [time-window, year-range, lagged-consequence, tax-paid-next-year, prior-year-event, home-sale, oneTimeYearRange, buildHomeSale, plan-first-year, rosy-direction, calm-but-wrong, irmaa-lookback, time-and-frames, whole-file-review, D7, tier-0, dated-input]
+tags: [time-window, year-range, lagged-consequence, tax-paid-next-year, prior-year-event, home-sale, oneTimeYearRange, buildHomeSale, plan-first-year, rosy-direction, calm-but-wrong, irmaa-lookback, time-and-frames, whole-file-review, D7, tier-0, dated-input, two-clocks, act-window, sincePlanBuilt, viewer-clock, medicare-step-card, entered-income, disagreeing-clocks]
 ---
 
 ## Problem
@@ -50,3 +50,24 @@ drops its tail.
   starts ([[139]]: judge each year in its own frame).
 - [[193]]: the balances' save year is the other date a one-time item is judged against. Both are clocks the household's
   entries sit on, and each needs its consequences listed by year.
+
+## Extended (2026-12-08, b9-cloud-27's Medicare step card): a lagged consequence runs on two clocks, the lag and the window the household can still act in
+
+Health Care's Medicare step card quoted the anchor year's own income and room, while that year's premium bill is judged
+on income from two years before. `6f20fda` (council `wf_5bb94d33-81d`, 8/10) prints
+`max(the anchor's year − the look-back, the plan's first year)`, and `5caf566` moved that floor to the viewer's own year
+(`startCalendarYear + sincePlanBuilt`): the first income year a bill judges that the household can still change. So the
+printed year is the later of two clocks, the lag and the window in which the household can act, never before the plan's
+first year nor before today.
+
+The lag alone was the register's shape (a), an engine wire field carrying the income the bill is set on, and the entry
+had called it forced. On every all-65+ household it would have printed the ENTERED 2024 income as "the plan expects";
+the council's Hawk vetoed it. And the one branch where the two clocks disagree, Medicare in the plan's second year
+(the 64/62 case: the printed year clamps to 2026, never the entered 2025, and meets the 2028 bill, not the anchor's
+2027), was reached by no seed. Two planted faults (the sentence naming the anchor's year; the clamp undone) passed the
+whole suite until review `wf_b96c35ef-bd1` asked, and `59675f7` pinned that branch.
+
+**What it adds to the lesson above.** List each lagged consequence's year, and also the window in which the household can
+still change its cause: from the plan's first year and the viewer's today on. A figure shown for acting on is the later
+of the two clocks; one before that window is a figure the household entered or already lived, never one "the plan
+expects". Then build the case where the two clocks disagree, because no seed is likely to sit there.

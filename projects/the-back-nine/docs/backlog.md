@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **310 open items** (411 entries, 101 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **311 open items** (412 entries, 101 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -6874,6 +6874,14 @@ re-clear it from this list.
 - ⚑ NEGATIVE: a drawn room is a gap in that line's income, never an amount to add or convert (the plan's R12): no box carries "convert this".
 
 ## Tier 4 — hygiene (no user-visible wrong answer)
+
+### The register's older `taxOverlay.ts` line citations point 30 to 45 lines above the code they name, green on `verify:doc-stats`
+
+`S`–`M` · **pilot** · filed 2026-12-08 (b9-34) by the `/distill` drafter's source check (insight 136's 2026-12-08 extension), confirmed by hand
+
+- **The gap.** `taxOverlay.ts` grew in commits that ran no `pnpm doc:reanchor` (b9-cloud-21's `9db48ed` and `adcf31e` among them, by the drafter's trace), so citations written before them kept their old numbers. Read by hand: the RMD-cap entry's `taxOverlay.ts:3175` (`min(planned, pretax − rmd)`) now lands on a comment, the code at line 3206 (31 lines); the pay-less-tax entries' `taxOverlay.ts:3849` (`taxPaidThisYear = grossWithdrawal − fundingNet − acaNetPremiumThisYear`) is at line 3894 (45 lines). Two different offsets, so no one commit's line map explains them. The drafter counted 82 named `taxOverlay.ts` citations past line 1600 in the live docs, any of them written before those commits suspect. Every one is green on `verify:doc-stats` arm 4, which proves only that a line exists and is not blank (insight 136).
+- **Prescription.** Re-anchor each by CONTENT: for every `taxOverlay.ts:N` (and its bare `:M` continuations) in the live docs, read the claim beside it, find the code it names in today's file, and rewrite the number; where the doc names nothing checkable, cite the function by name instead. Frozen records keep their lines as they were (`docs/caddie/cold-read-log.md`, `docs/council-log.md`, `docs/landmines.md`'s quoted examples: `docs/landmines.md`'s *Citations and the doc gates*). One commit, docs only.
+- ⚑ NEGATIVE: never run `pnpm doc:reanchor` from an old base over these: it moves every citation through the whole diff, so a citation already moved by hand or by a later run moves twice; and never map them through one commit's line map alone, since the two read offsets differ.
 
 ### The yield build's untested arms — the re-weighting never runs a deposit, a gift, a left-over or an inherited arrival beside a typed form, four of the yield table's staleness reads are never reached, and no unit test mounts Health Care's second-run lane
 

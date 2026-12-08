@@ -3,7 +3,7 @@ title: A structural citation gate proves the cited LINE exists, not that it says
 date: 2026-09-25
 phase: post-Act-4 hardening (the 2026-09-24/25 doc audit)
 modules: [scripts/verify-doc-stats.ts, scripts/reanchor-citations.mjs, docs/**]
-tags: [doc-stats, citations, re-anchor, semantic-vs-structural, gates-that-dont-bite, doc-audit, pure-shift, wrong-before-the-edit, frozen-dated-number, then-marker, history-rewrite, range-diff-at-anchor-commit, bare-token-attribution, quoted-number, tier-reference, register-move, tierrefs, first-file-not-nearest, 60-character-reach, extraction, cross-file, edit-after-run, throwaway-base, temporary-index, skipped-reanchor, re-anchor-every-commit, check-reanchor-moves, attribution-unchecked, dry-run-before-apply, digits-only-diff, stale-lines-after-reanchor, en-dash-range, check-citation-pairs, diff-line-map, git-diff-U0, unmoved-continuations, pair-check-in-step, wrong-at-base, repeated-hand-pass, fix-the-tool, LAST_FILE, nearest-file, apply-first, edit-output, restore-from-head, as-written, record-drift, verbatim-restore, dated-log, council-log, cold-read-log, CITATION_LOG_SURFACES]
+tags: [doc-stats, citations, re-anchor, semantic-vs-structural, gates-that-dont-bite, doc-audit, pure-shift, wrong-before-the-edit, frozen-dated-number, then-marker, history-rewrite, range-diff-at-anchor-commit, bare-token-attribution, quoted-number, tier-reference, register-move, tierrefs, first-file-not-nearest, 60-character-reach, extraction, cross-file, edit-after-run, throwaway-base, temporary-index, skipped-reanchor, re-anchor-every-commit, check-reanchor-moves, attribution-unchecked, dry-run-before-apply, digits-only-diff, stale-lines-after-reanchor, en-dash-range, check-citation-pairs, diff-line-map, git-diff-U0, unmoved-continuations, pair-check-in-step, wrong-at-base, repeated-hand-pass, fix-the-tool, LAST_FILE, nearest-file, apply-first, edit-output, restore-from-head, as-written, record-drift, verbatim-restore, dated-log, council-log, cold-read-log, CITATION_LOG_SURFACES, carried-shift, missed-base, review-list-not-a-sample, portfolioOrdinaryIncome, federalGain, skipping-commit-line-map, quoted-lesson-moved]
 ---
 
 ## Problem
@@ -223,3 +223,33 @@ output to a file. The fix that ends the hand pass is the tool's, and the registe
 *`pnpm doc:reanchor` never moves a file's citations of ITSELF…* entry, its 2026-10-16 bullet: the scan skips
 `docs/insights/**` and the logs `verify:doc-stats` already skips, its `CITATION_LOG_SURFACES`). Until it lands, write
 each quoted number in a live doc frozen, with "then" before it or "(then)" after it, the tool's own freeze rule.
+
+## Extended (2026-12-08, b9-cloud-22's anchor citations): a session that skips the re-anchor leaves its shift in every later run, and the REVIEW list shows only the few citations the next hunk touches
+
+b9-cloud-21's `9db48ed` pulled `federalGain` and `portfolioOrdinaryIncome` out of `solveGrossWithdrawal` in
+`src/engine/taxOverlay.ts`, 30 new lines above that function, and `adcf31e` added 4 lines higher up. None of the
+session's four commits ran `pnpm doc:reanchor`, and no register citation of `taxOverlay.ts` moved. The capital-loss
+floor moved 30 lines down, and four register citations of it and of the ordinary-income sum
+(`taxOverlay.ts:2176-2179` (then), `taxOverlay.ts:2177` (then), `taxOverlay.ts:2178-2179` (then),
+`taxOverlay.ts:2189-2191` (then)) pointed at the wrong code for the rest of the session, three of them inside the new
+`portfolioOrdinaryIncome`. `verify:doc-stats` stayed green: each line existed and was not blank. b9-cloud-22's `224e07e`
+moved the same code again and re-anchored from its own base, `9d23bed`. Those four now sat inside its changed hunk, so
+the tool listed them for review, and they were fixed by hand ("already stale since b9-cloud-21's extraction", the
+commit says).
+
+The REVIEW list showed four; the shift was in every register citation below the new lines that predates them. The others fell outside
+`224e07e`'s hunks, moved cleanly by its own shift, and kept b9-cloud-21's error, as the 2026-11-22 extension above says
+a pure shift does. Read on 2026-12-08, two of them: the register cites `taxOverlay.ts:3175` (then) for
+`min(planned, pretax − rmd)`, whose code (`const clampedConversion`) sits 31 lines lower, and `taxOverlay.ts:3849` (then)
+for `taxPaidThisYear = grossWithdrawal − fundingNet − acaNetPremiumThisYear`, which sits 45 lines lower. Both were right
+on `9db48ed`'s parent, and each is off by exactly b9-cloud-21's inserts above it. One more turn: the TODO note that
+carried this lesson quoted the four numbers as history, and the re-anchor runs in `cf2a6ae` and `f8d9e6c` moved them
+17 lines.
+
+**What it adds.** A re-anchor maps its base to the tree. It cannot recover a shift made before its base, so a commit
+that skips it leaves an error that every later run carries forward under green. The REVIEW list is not a sample of what
+is stale: it holds only the citations the next commit's own hunks happen to touch. When a REVIEW citation turns out to be
+stale from an EARLIER move, take it as a sign that the file's other citations carry that move too. Find the commit that
+skipped the re-anchor and move the others through that commit's own line map
+(`git diff -U0 <its parent> <it> -- <file>`), never through a fresh run from an old base, which would move a second time
+the citations later runs already moved.

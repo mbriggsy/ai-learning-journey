@@ -3,7 +3,7 @@ title: A discontinuity in a sourced table silently breaks a root-finder's monoto
 date: 2026-06-07
 phase: P1·U3 (the U3-exit code-review pilot — the first formal ce:review pass on src/engine/**)
 modules: [src/engine/healthOverlay.ts]
-tags: [fixed-point, bisection, monotonicity, discontinuity, ACA, IRMAA, optimizer-curse, calm-but-wrong, code-review-pilot, insight-006, insight-007, line-search, secant, local-slope, convex-metric, bracket-never-halves, trial-count, searchLineFill, neighbour-dollar, flat-range, on-the-line, float-dust, monotonicity-property, bracket-fill, dust-tolerance, arbitrary-point]
+tags: [fixed-point, bisection, monotonicity, discontinuity, ACA, IRMAA, optimizer-curse, calm-but-wrong, code-review-pilot, insight-006, insight-007, line-search, secant, local-slope, convex-metric, bracket-never-halves, trial-count, searchLineFill, neighbour-dollar, flat-range, on-the-line, float-dust, monotonicity-property, bracket-fill, dust-tolerance, arbitrary-point, regula-falsi, illinois, false-position, flat-side, halving-fallback, RAIL_HALVING_MAX_PASSES, settleOnRails, RAIL_SETTLE_CASE, fast-check-seed, budget-then-fallback]
 ---
 
 ## Problem
@@ -104,3 +104,25 @@ Calibration readout inherits it).
 **What it adds:** check whether anything else in the year fills to the line the search aims at. If so, the metric sits
 flat ON the line over a range, float order decides the answer there, and a monotonicity property must accept either
 answer within a stated dust. Never present the chosen point of that range as a decision.
+
+## Extended (2026-12-08, b9-33's rail search): false position crawls beside a flat side, so give it a budget and fall back to halving
+
+`cf2a6ae`'s bracket-fill rail search (`settleOnRails`, the rails that count the gain of the draw after the fill) finds
+the largest fill whose settled year holds every picked line by regula falsi with the Illinois step, inside 64 trials.
+CI's unit job at `229d93f`, an unrelated commit, went red on a random fast-check seed (-1256723523, the inherited year of
+`fillToLine.pbt.test.ts`): a single heir on bracket-fill whose 2026 search "did not settle in 64 trials", its bracket
+still 36 cents wide. Traced pass by pass: above a fill of about $13,024.83 the year draws only what it needs, so a higher
+ceiling changes nothing and the search's excess sits flat at +$0.05 out to the $22,851 upper bound. Regula falsi weights
+each end by its excess, so every step landed a hair inside the flat side, and the Illinois halving took about 15 trials
+to undo it each time.
+
+`f8d9e6c` keeps the 64 false-position trials as they were, then halves the bracket for up to 48 more
+(`RAIL_HALVING_MAX_PASSES`), which closes any bracket under 0.005 × 2^48 wide whatever the curve; past both budgets it
+still throws. Every search that settled inside the old budget runs the same trials, so `engine:identity` read IDENTICAL
+89 of 89. The counterexample is pinned as `RAIL_SETTLE_CASE`, red before the fix and green after.
+
+**What it adds.** The 2026-12-07 extension above found a cliff and a convex curve starving the secant. A flat side starves
+false position the same way: a near-zero value at one end pins every chord to that end. Give the fast method a budget,
+then a fallback that converges whatever the curve (halving), placed after the old budget so every search that already
+converged stays byte-identical. And trace a search that will not settle pass by pass before raising its cap: the trace
+names the shape, a bigger cap only hides it.

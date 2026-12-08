@@ -3,7 +3,7 @@ title: "A fixed em-reserve is a guess that drifts — reserve layout by stacking
 date: 2026-07-03
 phase: Act 3 (the levers)
 modules: []
-tags: [reserve, layout-shift, hidden-stack, known-alternatives, next-state-forms, pinned-answer, transient-line, overlay-padding, fold-law, absolute-position, provisional-tag]
+tags: [reserve, layout-shift, hidden-stack, known-alternatives, next-state-forms, pinned-answer, transient-line, overlay-padding, fold-law, absolute-position, provisional-tag, data-spend, pending-to-sized, first-frame, scoped-form, reserveClauseFor, door-arm, real-transition, rules-head]
 ---
 
 # A fixed em-reserve is a guess that drifts — reserve layout by stacking the REAL content hidden
@@ -47,3 +47,20 @@ they are part of the lesson: it holds one line only (a wrap climbs above the pag
 (on the scrolling tiers a raised root font would push an overlay off the page, so the slot stays in the flow there).
 When the frame cannot spare a row, look for space the layout already reserves (padding, a gutter) and state the
 conditions under which the overlay still fits.
+
+## Extended (2026-12-08, b9-32's door arm): an arm's first frame is whatever the app has finished when it reads, and a reserve is proven only across the landing the frame really makes
+
+The rules line group's (a) (`f2ee123`) put the plan's subsidy rules at the head of Probability's room sentence beside a
+side that runs other rules ("Under the bigger discount your plan assumes, there looks to be room…"). The door arm was
+written to read that sentence sized in the door's first frame. It read the pending lead instead: on `healthnc` the
+door's first frame caught the plan's spend solve still running (`data-spend="pending"`, the room sentence its lead
+alone) as well as current law's run. The arm now waits for `[data-metrics] [data-spend]` to read `sized` before
+asserting words, logs the state it caught, and checks that nothing below moves across the real landing, pending to
+sized (`docs/landmines.md`, the fit gate's door bullet). That span is what proved the reserve: planted without the scoped
+form in its reserve (`reserveClauseFor`, `src/ui/verdictSentence.ts`), the difference line moved 24 px at the landing,
+which no check of a single settled frame could see.
+
+**What it adds.** The known alternatives a reserve stacks include every form a new argument (here the rules head) gives
+each state. And a test of the reserve reads the frames the app really passes through: read the state attribute the frame
+caught (`data-spend`) before asserting its words, and compare positions across the real transition, never between two
+frames the plan imagined.

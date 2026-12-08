@@ -3,7 +3,7 @@ title: A guard put in one host misses every sibling built on the same primitive 
 date: 2026-11-26
 phase: Act 6 milestone 3's whole-file review, rounds 1 to 3 (b9-4, b9-5, 2026-11-26)
 modules: [src/ui/kit/Drawer.tsx, src/ui/kit/NumberInputs.tsx, src/ui/screens/profile/drawers/ProfileDrawer.tsx, src/ui/screens/retirement/ActionItemsTray.tsx]
-tags: [guard, primitive, kit, host, sibling, refused-text, data-typed-refused, save, blur-commit, focus, portal, calm-but-wrong, single-home, grid-column-floor, minmax, min-content, break-words, word-split, seam-1088, action-items-tray, Range, hand-down, prop, stepper-re-walk, saved-plan, every-caller, balancesYearFor, test-fixture, fixture-floor, FIRST_UNAMBIGUOUS_SAVE_DAY, plantedVault, date-bomb, ship-day, shared-helper, ci-red]
+tags: [guard, primitive, kit, host, sibling, refused-text, data-typed-refused, save, blur-commit, focus, portal, calm-but-wrong, single-home, grid-column-floor, minmax, min-content, break-words, word-split, seam-1088, action-items-tray, Range, hand-down, prop, stepper-re-walk, saved-plan, every-caller, balancesYearFor, test-fixture, fixture-floor, FIRST_UNAMBIGUOUS_SAVE_DAY, plantedVault, date-bomb, ship-day, shared-helper, ci-red, bundle, builder, committedPlanRows, CommittedPlanRows, lineAbsences, hand-built-copy]
 ---
 
 ## Problem
@@ -80,3 +80,18 @@ the arm would have read green again the next day. `6532648d` floors `plantedVaul
 What it adds: the same rule at the level of tests. A guard each caller must remember is the one the next caller
 forgets. Put it in the one helper every caller goes through, so a new fixture inherits it, the way this insight puts
 the guard in the primitive instead of the host.
+
+## Extended (2026-12-08, b9-cloud-26's line plan window): a field added to a shared bundle misses every host that builds the bundle by hand
+
+`78d461a` added `lineAbsences` (why each year of a run has no line to fill to) to the steady view's `TableMeta`, carried
+into `CommittedPlanRows`, the bundle every page that names a line plan reads (`src/ui/rothLinePlan.ts`). It reached every
+host but one. Health Care built the same object by hand from the steady meta and dropped the new field, so its
+conversion card never said why the plan's window ran past its line. Every unit arm stayed green, because the arms build
+their own bundles too (`rothLinePlan.test.ts`, `healthSheetSeedGate.test.ts` and `trayView.test.ts` still add the field
+by hand). Only the eye check in Chromium on `?seed=healthline` caught it. The fix went to the root: one builder,
+`committedPlanRows`, that the shell and Health Care both call.
+
+**What it adds.** A shared bundle is a primitive too. When a field joins it, grep for every place that builds the object
+by hand (a literal of its type, a spread from the same source) and route them all through one builder, so a field added
+later reaches every host. A test that builds its own bundle proves the reader, never that each host hands the reader the
+field.

@@ -5316,6 +5316,14 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   Prescription: work every sum the arm's two figures invite (insight 162's sixth shape) against a run on `healthnc` and
   `healthss`, then either carry the guard in a form the arm can hold or print the year's income with it; council
   `wf_cab79ec0-d53` withheld the income-and-room clause, so its words change in this sitting, not around it.
+  **⚑ MEASURED 2026-12-08 (b9-cloud-28; a probe on the app's own params, current law, each seed's $20,000 a year kept):**
+  `healthnc` 2028: income $92,175 (65 % of futures past the limit), $20,438 paid for cover; with 2028's own conversion taken
+  out, $65,628 (2 % past) and $9,262 paid, so the discount at stake is about $11,200 (H4's eyebrow prices $1,600), and the
+  plan's own conversion is what puts most futures "already past it" (F1). The reader's sum on top (+$149,000) lands at
+  $247,904, past ~$232,900: the 2030 bill carries $1,629 (F2). The engine's own fill to the line converts $147,451 in all.
+  `healthss` 2027: marketplace income $89,249 (58 % past), $19,728 paid; without 2027's conversion $61,487 (0 % past), $8,620
+  paid (about $11,100 at stake); the sum on top (+$148,700) lands at $243,331 of Medicare income, and the 2029 bill carries
+  $2,462; the engine's fill converts $151,416.
 - ⚑ NEGATIVE: never tie the Part D surcharge to "your drug plan" (the $0-plan misread); never re-type a program's surcharge in the UI; never ship a scope clause without the plan-choice hunt.
 
 ### `bandPercentile` INTERPOLATES, so the health readout's enrolled median can read 1.5 and a bimodal year's base median can blend the one- and two-enrollee clusters into a dollar no path pays

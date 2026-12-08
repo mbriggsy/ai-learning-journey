@@ -29,6 +29,9 @@ export interface CalibrationChartInput extends YearAreasShared {
   readonly lines: readonly CalibrationLineSeries[]
   /** A line's value as the tooltip prints it (a line is the line itself: whole dollars, no "~"). */
   readonly lineFigure: (dollars: number) => string
+  /** The calendar year the readout reads (the scrubber's), marked on the chart by a thin upright rule (the fill-to-a-line
+   *  plan's U9 card, (h): the chosen year was unmarked). Upright, so no data line is mistaken for it in any colour. */
+  readonly chosenYear?: number
 }
 
 export function calibrationOptions(input: CalibrationChartInput): Options {
@@ -39,7 +42,11 @@ export function calibrationOptions(input: CalibrationChartInput): Options {
   // axis's 5 or 10 printed one tick over six years (U8's look, `healthline`'s marketplace chart).
   const years = input.areas[0].points.map((p) => p.year)
   const span = years.length > 0 ? Math.max(...years) - Math.min(...years) : 0
-  const xAxis = { ...(base.xAxis as object), ...(span <= 8 ? { tickInterval: 1 } : span <= 16 ? { tickInterval: 2 } : {}) }
+  const xAxis = {
+    ...(base.xAxis as object),
+    ...(span <= 8 ? { tickInterval: 1 } : span <= 16 ? { tickInterval: 2 } : {}),
+    ...(input.chosenYear !== undefined ? { plotLines: [{ value: input.chosenYear + input.axisOffset, className: 'b9-cal-chosen', zIndex: 2 }] } : {}),
+  }
   return {
     ...base,
     xAxis,

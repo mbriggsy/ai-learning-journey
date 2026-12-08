@@ -80,6 +80,7 @@ export function CalibrationPanel({
                     pointWords={view.pointWords}
                     axisTitle={view.axisTitle}
                     axisOffset={view.axisOffset}
+                    chosenYear={view.scrubber.years[view.scrubber.index]?.year}
                     words={{
                       ...chartWords(view.title),
                       description: [view.readout.income, ...view.readout.lines.map((l) => l.words), ...(view.readout.crossing !== null ? [view.readout.crossing] : [])].join(' '),

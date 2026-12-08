@@ -34,7 +34,7 @@ export function StackedAreas(props: StackedAreasInput & { readonly chartId: stri
  *  or a new scale builds a fresh chart (insight 169). */
 export function CalibrationAreas(props: CalibrationChartInput & { readonly chartId: string }) {
   const { chartId, ...input } = props
-  const key = JSON.stringify([input.areas, input.lines, input.lattice, input.words, input.height, input.axisTitle, input.axisOffset])
+  const key = JSON.stringify([input.areas, input.lines, input.lattice, input.words, input.height, input.axisTitle, input.axisOffset, input.chosenYear])
   const options = useHeld<Options>(key, () => calibrationOptions(input))
   return <Chart key={key} options={options} chartId={chartId} className="b9-pair b9-cal" />
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { SeriesOptionsType } from 'highcharts/highcharts.src'
+import type { SeriesOptionsType, XAxisOptions } from 'highcharts/highcharts.src'
 import { calibrationOptions, type CalibrationChartInput } from '../calibrationOptions'
 
 /**
@@ -39,6 +39,12 @@ describe('calibrationOptions — the drawing order', () => {
 
   it('the run without conversions draws over every line, so its dashes ride a line it sits on instead of vanishing under it', () => {
     for (const line of lines) expect(zOf(byId('cal-without'))).toBeGreaterThan(zOf(line))
+  })
+
+  it('the readout’s year is marked by one upright rule on the axis (the U9 card’s (h)), and none without a chosen year', () => {
+    const marked = calibrationOptions({ ...input, chosenYear: 2051 }).xAxis as XAxisOptions
+    expect(marked.plotLines).toEqual([{ value: 2051 + input.axisOffset, className: 'b9-cal-chosen', zIndex: 2 }])
+    expect((calibrationOptions(input).xAxis as XAxisOptions).plotLines).toBeUndefined()
   })
 
   it('the plan’s area stays under the lines: a plan filled to a line meets it with its fill, and the line keeps its whole length', () => {

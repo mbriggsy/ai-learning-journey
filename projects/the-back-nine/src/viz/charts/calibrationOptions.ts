@@ -76,6 +76,12 @@ export function calibrationOptions(input: CalibrationChartInput): Options {
           name: s.name,
           colorIndex: s.role === 'alternative' ? 1 : 0,
           className: s.role === 'alternative' ? 'b9-pair-alternative' : 'b9-pair-compared',
+          // The run without conversions often sits ON a line, since the plan's own draws fill to a bracket top
+          // (`health` after Alex's death: about $50,754 against the 12% top's $50,400, under a pixel apart). Drawn under
+          // the line it vanished there; drawn over it, its dashes ride the line and both read (the U9 card's colour
+          // seat). It has no fill, so it covers nothing but its own stroke. The plan's solid edge stays under the lines:
+          // a plan filled to a line meets it with its fill, and the line keeps its whole length.
+          ...(s.role === 'compared' ? { zIndex: 1 } : {}),
           data: s.points.map((p) => ({ x: p.year + input.axisOffset, y: p.value })),
         }),
       ),

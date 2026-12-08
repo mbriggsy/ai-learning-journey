@@ -13,7 +13,7 @@ import {
 import { describe, expect, it } from 'vitest'
 import {
   BAND_FILL_INNER_P, BAND_L_MEDIAN, BAND_L_OUTER,
-  BAND_FILL_OUTER_P, RC_BAND, RC_HUES, RC_PAIRS, type RcPair,
+  BAND_FILL_OUTER_P, RC_BAND, RC_HUES, RC_PAIRS, RC_SERIES, type RcPair,
   CVD_METRIC,
   CVD_MIN_OKLAB,
 } from '../palette'
@@ -287,6 +287,54 @@ function readThemeToken(name: string): string {
   if (m === null) throw new Error(`${name} not found in theme.css — the CVD probe cannot run`)
   return m[1]!
 }
+
+/**
+ * Calibration's strokes over the plan's fill (insight 038: probe the composite). RC_PAIRS measures each line against the
+ * plan's green at full strength, but the plan is drawn as a pale area (`chartTheme.css`'s `.b9-pair-alternative` fill
+ * opacity), and a line inside it sits on that blend. Every value is read from `chartTheme.css` and the palette, never
+ * re-typed. Measured 2026-12-08: the weakest is the 10% top's sky at 0.137 (the U9 card's colour seat flagged it at
+ * 1.48:1 in grayscale; a darker sky or a darker plan edge drops under the floor against the blue run and the green edge,
+ * so the grayscale arm stays the words' job: every line is named at its right end).
+ */
+describe('CVD self-test — Calibration’s strokes over the plan’s pale fill (the composite, insight 038)', () => {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const css = readFileSync(join(here, '..', 'charts', 'chartTheme.css'), 'utf8')
+  const varHex = (name: string): string => {
+    const slot = name.match(/^--highcharts-color-(\d+)$/)
+    if (slot !== null) return RC_SERIES[Number(slot[1])]!
+    return readThemeToken(name)
+  }
+  const fillRule = css.match(/\.b9-pair \.b9-pair-alternative \.highcharts-area \{\s*fill: var\((--[a-z0-9-]+)\);\s*fill-opacity: ([\d.]+);/)
+  if (fillRule === null) throw new Error('the plan’s fill rule is not in chartTheme.css — the composite probe cannot run')
+  const toRgb = converter('rgb')
+  const blend = (color: string, alpha: number): string => {
+    const f = toRgb(mustParse(color))
+    const b = toRgb(mustParse(readThemeToken('--color-bg')))
+    return hexOf(formatHex({ mode: 'rgb', r: f.r * alpha + b.r * (1 - alpha), g: f.g * alpha + b.g * (1 - alpha), b: f.b * alpha + b.b * (1 - alpha) })!)
+  }
+  const fillColor = varHex(fillRule[1]!)
+  const fillOpacity = Number(fillRule[2])
+  const strokes = [
+    ...[...css.matchAll(/\.b9-cal \.b9-cal-([a-z-]+) \.highcharts-graph \{\s*stroke: var\((--[a-z0-9-]+)\);/g)].map((m) => [`the ${m[1]} line`, varHex(m[2]!)] as const),
+    ...[...css.matchAll(/\.b9-pair \.b9-pair-compared \.highcharts-graph \{\s*stroke: var\((--[a-z0-9-]+)\);/g)].map((m) => ['the run without conversions', varHex(m[1]!)] as const),
+  ]
+
+  it('reads every Calibration line and the run without conversions from the stylesheet (none silently missing)', () => {
+    expect(fillColor).toBe(RC_HUES.green)
+    expect(strokes.map(([name]) => name)).toEqual([
+      'the sky line', 'the deep-indigo line', 'the sand-ink line', 'the orange line', 'the red line', 'the stone line', 'the run without conversions',
+    ])
+  })
+
+  it.each(strokes)('%s clears the 0.10 floor over the plan’s fill, with normal vision and under all three simulations', (_name, ink) => {
+    expect(weakest(ink, blend(fillColor, fillOpacity)).d).toBeGreaterThanOrEqual(CVD_MIN_OKLAB)
+  })
+
+  it('PLANTED: the same sky line over a stronger fill (opacity 0.5) drops under the floor (the arm is not vacuous)', () => {
+    const sky = strokes.find(([name]) => name === 'the sky line')![1]
+    expect(weakest(sky, blend(fillColor, 0.5)).d).toBeLessThan(CVD_MIN_OKLAB)
+  })
+})
 
 describe('CVD self-test — the clone’s band (RC_BAND: B9’s lightness law at hue about 272)', () => {
   const P = Array.from({ length: 21 }, (_, i) => i / 20)

@@ -170,7 +170,7 @@ Build order: U1, U9, U2, U3, U4, U5, U6, U7, U8 (U9 is numbered last but built s
   3. Make the tests that count stresses read the table, so each later unit adds an entry without editing them. Today they pin RC11's three by hand:
      - `stressView.test.ts`: the stopgap literal and the notes list on `retired` (~:87–93), and the tray rows and Edit list compared with `toEqual` on `health` and `retired` (~:166–191).
      - `stressRun.test.ts`: the asks' keys and `chosenStresses` (~:148–154), and the request counts (~:171–206), whose lanes are built for RC11's four bars only (~:162), so a new id's slot would get a real lane in jsdom.
-     - `e2e/rc-screens.spec.ts`: the motion arm's painted count on `health` (~:3628), the tray arm's row count on `health` and `datesplit` (~:3643), and the label counts and per-seed `names` (~:3553, 3567–3571).
+     - `e2e/rc-screens.spec.ts`: the motion arm's painted count on `health` (~:3632), the tray arm's row count on `health` and `datesplit` (~:3643), and the label counts and per-seed `names` (~:3553, 3567–3571).
      Each later unit still adds its own copy slots' render samples (`copyGuard.test.ts`, "every slot has a render sample").
   4. Reword `copy.stressBarError`, and `copy.stressBarNoCount` where it reports an engine refusal, so no failure's words promise that Refresh or waiting helps (R11): the stress couldn't be worked out on the plan's futures, so it shows no count.
   5. An `indeterminate` engine result is a failed run on both routes (R11). Today the date route turns its survival fraction of 0 into an offset reading that prints "0 of 10" (`whatIfReading` in `whatIfRun.ts`, which reads `survivalFraction` without looking at `headline.outcomeState`). The reading becomes null there instead. `whatIfReading` serves every what-if surface (Probability's tray, Comparisons), so the fix reaches them too, and rightly: a refusal is never a count anywhere.
@@ -208,6 +208,13 @@ Build order: U1, U9, U2, U3, U4, U5, U6, U7, U8 (U9 is numbered last but built s
   - No count label overlaps another at his window with eleven planted ceiling counts.
   - A slider's accessible value carries its unit.
 - **Verification:** the RC11 fit arms green on Windows (`-g`) with the plants and again without them.
+- **As built (2026-12-08), from the plant's measurements** (eleven bars at the ceiling count, his window and the phone):
+  - The ceiling's count (126 px on one line) outgrew an eleven-bar slot (111 px), so past six bars every count wraps onto two lines (`STRESS_ONE_LINE_COUNTS_MAX`).
+  - On the phone eleven columns were 22 px each, so the phone draws the bars across: a row per bar, its name and size in a fixed left column, its count past the bar's end (`stressPhoneHeight`).
+  - At his window the notes run in three columns. The stresses a plan can't run now share one line under the chart (`copy.stressNotRun`), with each one's reason in the tray. The chart's spare top and bottom spacing came off (230 → 218 px, the plot unchanged).
+  - **The notes' budget is six:** with eleven bars and six notes (the same-count line, two above-Baseline lines, Combined's line, the not-run line and the state clause) the handle lands at 726.6 px of 731, and a seventh note does not fit. U5 measures its state-tax note against this budget (the not-run line's form, or its bar's tray row, before a line of its own), and an above-Baseline sentence stays one sentence.
+  - Colour slots reserved (`stressView.ts`' `STRESS_COLOR` docblock): market drop now 5 red, market drop at retirement 2 orange, higher taxes 11 teal, longer lives 7 orchid, higher inflation 10 sand, lower returns 9 deep indigo. Nine `RC_PAIRS` rows cover every neighbour pair in the default order, each at the floor (the weakest is red beside orange, 0.102).
+  - The tray's size cell is 8rem ("10 years longer" measures 111 px), and the kit Slider's optional `valueText` gives a screen reader each size in its row's own words.
 
 ### U2. Lower returns
 

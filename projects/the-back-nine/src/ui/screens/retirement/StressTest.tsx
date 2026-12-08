@@ -23,10 +23,12 @@ import type { StressPageView, StressTrayView } from './stressView'
 
 const StressBars = lazy(() => import('@viz/charts/StressBars').then((m) => ({ default: m.StressBars })))
 
-/** The chart's height in CSS px at his window (the chart, its notes and the caveat hold the first frame) and on the
- *  phone (a scrolling page: the bars stand taller so two-line counts and names stay apart). */
-export const STRESS_CHART_HEIGHT = 230
-export const STRESS_PHONE_HEIGHT = 320
+/** The chart's height in CSS px at his window (the chart, its notes and the caveat hold the first frame). On the phone
+ *  (a scrolling page) the bars lie across, a row each, and the chart is as tall as its rows (`stressPhoneHeight`). */
+export const STRESS_CHART_HEIGHT = 218
+/** The phone's chart height for `bars` bars: a row each (a name and a size over at most three lines, or a two-line
+ *  count), and the value axis under the rows. */
+const stressPhoneHeight = (bars: number): number => 64 + 54 * bars
 
 const TRAY_ID = 'b9-stress-items'
 
@@ -64,21 +66,22 @@ function Bars({ view }: { readonly view: Extract<StressPageView, { kind: 'bars' 
       <LoadingVeil loading={view.loading} label={copy.probabilityLoading}>
         <div role="group" aria-label={view.title} aria-describedby={verdictDescribedBy()} className="min-w-0" data-stress-chart="">
           <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
-            <Suspense fallback={<div aria-hidden="true" className={wide ? 'h-57' : 'h-80'} />}>
+            {/* The placeholder holds the chart's own height, so the page never jumps when the chart lands (a CSSOM write). */}
+            <Suspense fallback={<div aria-hidden="true" style={{ height: wide ? STRESS_CHART_HEIGHT : stressPhoneHeight(view.bars.length) }} />}>
               <StressBars
                 chartId="stress"
                 bars={view.bars}
                 axisTitle={view.axisTitle}
                 words={{ ...chartWords(view.title), description: view.description }}
-                height={wide ? STRESS_CHART_HEIGHT : STRESS_PHONE_HEIGHT}
+                height={wide ? STRESS_CHART_HEIGHT : stressPhoneHeight(view.bars.length)}
                 narrow={!wide}
               />
             </Suspense>
           </ChartBoundary>
         </div>
       </LoadingVeil>
-      {/* Two columns at his window (a note never splits), so the chart, its notes and the caveat hold one frame. */}
-      <div className="laptop:columns-2 laptop:gap-x-10" data-stress-notes="">
+      {/* Three columns at his window (a note never splits), so the chart, its notes and the caveat hold one frame. */}
+      <div className="laptop:columns-3 laptop:gap-x-8" data-stress-notes="">
         {view.notes.map((l) => (
           <p key={l} className="mb-1 break-inside-avoid text-label text-stone-600" data-stress-note="">
             {l}
@@ -114,7 +117,8 @@ function EditDrawer({ open, onOpenChange, tray, pending, onSave }: { readonly op
   )
 }
 
-/** Each row's size cell is one fixed width (7rem: the widest size a slider prints, "200% higher", with room), so every
+/** Each row's size cell is one fixed width (8rem: the widest size a range can print, "10 years longer" at 111 px, with
+ *  room; measured 2026-12-08, the engine-stresses plan's U9), so every
  *  slider's track starts and ends at the same place, whatever its size reads (the orchestrator's RC11 look). */
 function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView; readonly pending: StressSettings; readonly onPending: (next: StressSettings) => void }) {
   const setSize = (id: SizedStressId, size: number) => onPending({ ...pending, size: { ...pending.size, [id]: size } })
@@ -123,12 +127,21 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
       {tray.rows.map((row) => (
         <div
           key={row.id}
-          className="grid grid-cols-[minmax(0,1fr)_7rem] content-start items-center gap-x-4 gap-y-2 border-b border-stone-300 py-3 wide:grid-cols-[minmax(0,1fr)_9rem_7rem]"
+          className="grid grid-cols-[minmax(0,1fr)_8rem] content-start items-center gap-x-4 gap-y-2 border-b border-stone-300 py-3 wide:grid-cols-[minmax(0,1fr)_9rem_8rem]"
           data-tray-row={row.id}
         >
           <span className="col-span-full min-w-0 break-words text-body text-stone-900 wide:col-span-1">{row.label}</span>
           {'slider' in row ? (
-            <Slider label={row.label} value={row.slider.value} min={row.slider.min} max={row.slider.max} step={row.slider.step} onValueChange={(v) => setSize(row.id, v)} className="w-full" />
+            <Slider
+              label={row.label}
+              value={row.slider.value}
+              min={row.slider.min}
+              max={row.slider.max}
+              step={row.slider.step}
+              valueText={row.words}
+              onValueChange={(v) => setSize(row.id, v)}
+              className="w-full"
+            />
           ) : (
             <span aria-hidden="true" />
           )}

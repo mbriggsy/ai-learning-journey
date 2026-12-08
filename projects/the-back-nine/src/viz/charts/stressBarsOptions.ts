@@ -12,6 +12,13 @@
  * The counts are never deferred (a series-level `defer: false`: a point-level one is ignored, and a deferred label waits
  * on the morph and stays at opacity 0 under a pinned clock, insight 169), and the columns never grow in (a host
  * re-render mid-growth stopped RC4's bar flat).
+ *
+ * ELEVEN BARS (the engine-stresses plan's U9, measured 2026-12-08 with eleven planted bars at the ceiling): at his
+ * 1440 px window a slot is about 111 px and the ceiling's count about 126 px on one line, so past six bars every count
+ * wraps onto two lines ("better than / 9 in 10"), which a slot holds down to the 68rem window. On the phone eleven
+ * columns are 22 px each, with no room for a name or a count, so the phone draws the same bars HORIZONTALLY: a row per
+ * bar, its name and size at the left, its count past the bar's end, the chart as tall as its rows (`StressTest.tsx`'s
+ * `stressPhoneHeight`).
  */
 import type { Options, PointOptionsObject } from 'highcharts/highcharts.src'
 import { chartWordsOptions, type ChartWords } from './chartA11y'
@@ -46,6 +53,13 @@ export interface StressBarsInput {
 /** The scale's top: ten futures out of ten, fixed. */
 export const STRESS_AXIS_MAX = 10
 
+/** Past this many bars a count wraps onto two lines at the laptop too (the ceiling's words outgrow a slot). */
+export const STRESS_ONE_LINE_COUNTS_MAX = 6
+
+/** The phone's name column, in px: Highcharts wraps a vertical axis's labels at the chart's left margin less its spacing
+ *  (`Axis.getSlotWidth`), so a fixed margin is the column every name and size wraps in. */
+const PHONE_NAME_MARGIN = 128
+
 /** A count broken onto lines of about `width` characters at its spaces (a narrow bar's long words wrap, never cut). */
 export function wrapWords(text: string, width: number): string {
   const words = text.split(' ')
@@ -60,6 +74,7 @@ export function wrapWords(text: string, width: number): string {
 
 export function stressBarsOptions(input: StressBarsInput): Options {
   const { bars, words, height, narrow } = input
+  const wrapCount = narrow || bars.length > STRESS_ONE_LINE_COUNTS_MAX
   const spoken = chartWordsOptions(words)
   const labelOf = new Map(bars.map((b, i) => [i, `${b.name}<br>${b.detail}`]))
   const data = bars.map(
@@ -72,9 +87,9 @@ export function stressBarsOptions(input: StressBarsInput): Options {
     }),
   )
   return {
-    // On the phone the last bar's label gets room past the plot's edge: Highcharts cuts a last label that would overflow the
-    // chart with "…" (RC11's phone look: "Combined every…").
-    chart: { type: 'column', height, spacingTop: 36, spacingBottom: 12, ...(narrow ? { spacingRight: 24, spacingLeft: 4 } : {}) },
+    // On the phone the bars lie across (a row per bar) and the right edge holds a two-line count past the longest bar. At
+    // the laptop the top holds a two-line count over a bar at the ceiling (the plot's top step is about 12 px of it).
+    chart: narrow ? { type: 'column', inverted: true, height, marginLeft: PHONE_NAME_MARGIN, spacingTop: 8, spacingBottom: 12, spacingRight: 84, spacingLeft: 4 } : { type: 'column', height, spacingTop: 30, spacingBottom: 8 },
     title: { text: undefined },
     lang: spoken.lang,
     accessibility: { ...spoken.accessibility, point: { descriptionFormatter: (p) => String((p.options.custom as { point?: string } | undefined)?.point ?? '') } },
@@ -85,7 +100,12 @@ export function stressBarsOptions(input: StressBarsInput): Options {
       categories: bars.map((b) => b.name),
       lineWidth: 1,
       // Each bar's name and its size under it; never rotated or cut (a cut label hides content).
-      labels: { autoRotationLimit: 0, overflow: 'allow', style: { textOverflow: 'clip', whiteSpace: 'normal' } as const, formatter: (ctx) => labelOf.get(Number(ctx.pos)) ?? '' },
+      labels: {
+        autoRotationLimit: 0,
+        overflow: 'allow',
+        style: { textOverflow: 'clip', whiteSpace: 'normal' } as const,
+        formatter: (ctx) => labelOf.get(Number(ctx.pos)) ?? '',
+      },
     },
     yAxis: {
       type: 'linear',
@@ -95,7 +115,8 @@ export function stressBarsOptions(input: StressBarsInput): Options {
       endOnTick: false,
       tickPositions: [0, 2, 4, 6, 8, 10],
       title: { text: input.axisTitle },
-      labels: { formatter: (ctx) => String(ctx.value) },
+      // Never rotated (the phone's value axis runs across under the rows).
+      labels: { rotation: 0, formatter: (ctx) => String(ctx.value) },
     },
     plotOptions: { column: { borderRadius: 4, pointPadding: 0.12, groupPadding: 0.12, maxPointWidth: 72 } },
     series: [
@@ -115,7 +136,7 @@ export function stressBarsOptions(input: StressBarsInput): Options {
           useHTML: false,
           formatter: function () {
             const count = String((this as unknown as { point: { custom?: { count?: string } } }).point.custom?.count ?? '')
-            return narrow ? wrapWords(count, 11) : count
+            return wrapCount ? wrapWords(count, 11) : count
           },
         },
       },

@@ -236,6 +236,19 @@ export const RC_PAIRS: readonly RcPair[] = [
   { a: 'salmon', b: 'sky', where: 'the stress test out-of-pocket medical beside the marketplace discount', verdict: { kind: 'floor' } },
   { a: 'salmon', b: 'purple', where: 'the stress test out-of-pocket medical beside Combined', verdict: { kind: 'floor' } },
   { a: 'sky', b: 'purple', where: 'the stress test marketplace discount beside Combined', verdict: { kind: 'floor' } },
+  // The stress test at eleven bars (the engine-stresses plan's U9), each neighbour pair in the page's order: Baseline,
+  // market drop now red, market drop at retirement orange, higher taxes teal, Social Security, longer lives orchid,
+  // higher inflation sand, out-of-pocket medical, the marketplace discount, lower returns deep indigo, Combined. A pair
+  // the Edit drawer makes adjacent stands on the name under each bar and its printed count (ref 2.13).
+  { a: 'indigo', b: 'red', where: 'the stress test Baseline beside market drop now', verdict: { kind: 'floor' } },
+  { a: 'red', b: 'orange', where: 'the stress test market drop now beside market drop at retirement', verdict: { kind: 'floor' } },
+  { a: 'orange', b: 'teal', where: 'the stress test market drop at retirement beside higher taxes', verdict: { kind: 'floor' } },
+  { a: 'teal', b: 'lightGreen', where: 'the stress test higher taxes beside Social Security', verdict: { kind: 'floor' } },
+  { a: 'lightGreen', b: 'orchid', where: 'the stress test Social Security beside longer lives', verdict: { kind: 'floor' } },
+  { a: 'orchid', b: 'sand', where: 'the stress test longer lives beside higher inflation', verdict: { kind: 'floor' } },
+  { a: 'sand', b: 'salmon', where: 'the stress test higher inflation beside out-of-pocket medical', verdict: { kind: 'floor' } },
+  { a: 'sky', b: 'deepIndigo', where: 'the stress test marketplace discount beside lower returns', verdict: { kind: 'floor' } },
+  { a: 'deepIndigo', b: 'purple', where: 'the stress test lower returns beside Combined', verdict: { kind: 'floor' } },
   // Investment (RC12): Asset Allocation's stocks indigo, bonds light green, cash orange (dotted) in one ring, each part
   // also named with its share in the table beside it; Tax Allocation's buckets are the withdrawal stacks' rows above
   // (taxable blue against pre-tax orange, pre-tax against Roth green, Roth against HSA sky, HSA against taxable).

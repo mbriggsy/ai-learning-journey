@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PointOptionsObject, SeriesColumnOptions, YAxisOptions } from 'highcharts/highcharts.src'
-import { STRESS_AXIS_MAX, stressBarsOptions, wrapWords, type StressChartBar } from '../stressBarsOptions'
+import { STRESS_AXIS_MAX, STRESS_ONE_LINE_COUNTS_MAX, stressBarsOptions, wrapWords, type StressChartBar } from '../stressBarsOptions'
 
 /**
  * Stress Test's chart options (Act 6 · RC11). Pure options; the drawn picture (heights in the ratio of the printed
@@ -40,5 +40,28 @@ describe('stressBarsOptions', () => {
   it('a long count wraps onto lines inside a narrow bar’s slot, never cut', () => {
     expect(wrapWords('better than 9 in 10', 11)).toBe('better than<br>9 in 10')
     expect(wrapWords('7 of 10', 11)).toBe('7 of 10')
+  })
+
+  // The engine-stresses plan's U9 (measured with eleven planted bars at the ceiling, 2026-12-08).
+  const countOf = (o: ReturnType<typeof stressBarsOptions>, i: number): string => {
+    const s = o.series![0] as SeriesColumnOptions
+    const fmt = (s.dataLabels as { formatter: (this: unknown) => string }).formatter
+    return fmt.call({ point: { custom: { count: ((s.data as PointOptionsObject[])[i]!.custom as { count: string }).count } } })
+  }
+  const ceiling = (n: number): StressChartBar[] => Array.from({ length: n }, (_, i) => ({ ...bar(`s${i}`, 9), count: 'better than 9 in 10' }))
+
+  it('past six bars the ceiling’s count wraps onto two lines at the laptop too (it outgrows an eleven-bar slot)', () => {
+    const at = (n: number) => countOf(stressBarsOptions({ bars: ceiling(n), axisTitle: 'a', words, height: 218, narrow: false }), 0)
+    expect(at(STRESS_ONE_LINE_COUNTS_MAX)).toBe('better than 9 in 10')
+    expect(at(STRESS_ONE_LINE_COUNTS_MAX + 1)).toBe('better than<br>9 in 10')
+    expect(at(11)).toBe('better than<br>9 in 10')
+  })
+
+  it('on the phone the bars lie across: a row per bar, the names in a fixed left column, the count past the bar’s end', () => {
+    const o = stressBarsOptions({ bars: ceiling(11), axisTitle: 'a', words, height: 600, narrow: true })
+    expect(o.chart).toMatchObject({ type: 'column', inverted: true, marginLeft: expect.any(Number) })
+    expect((o.chart as { spacingRight: number }).spacingRight).toBeGreaterThanOrEqual(78)
+    expect(countOf(o, 0)).toBe('better than<br>9 in 10')
+    expect(stressBarsOptions({ bars: ceiling(4), axisTitle: 'a', words, height: 230, narrow: false }).chart).not.toHaveProperty('inverted')
   })
 })

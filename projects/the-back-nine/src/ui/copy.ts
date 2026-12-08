@@ -3679,7 +3679,7 @@ export const copy = {
   /** The engine-stresses plan's R9: why the Social Security bar can stand above Baseline (`src/intake/stress.ts`' docblock:
    *  the only one of RC11's three that can). A fixed sentence, never a reason read off this plan. */
   stressAboveSocialSecurity:
-    'Social Security reads above your plan: a smaller benefit is less income, and less income can fall under the marketplace discount’s income limit or a step of Medicare’s income surcharge, which can save more than the benefit lost.',
+    'Social Security reads above your plan: less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge, saving more than the benefit lost.',
   stressRefusedNoBenefit: 'Social Security: nobody in your plan has a Social Security benefit, so there is nothing to lower.',
   stressRefusedNoOop:
     'Out-of-pocket medical: your plan has no out-of-pocket figure, so there is nothing to raise. Adding one under Profile → Expenses runs this stress too.',
@@ -6432,7 +6432,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2924` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2925` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -8158,6 +8158,9 @@ export const slots = {
   /** R9's grouped line where Baseline already prints "0 of 10": no stress can read lower, never "your plan held". */
   stressSameCountAtFloor: (names: readonly string[]): string =>
     `Your plan already reads ${slots.xOfTen(0)}, so no stress can read lower: ${andList(names)} ${names.length === 1 ? 'reads' : 'read'} ${slots.xOfTen(0)} too.`,
+  /** Under the chart, every stress this plan can't run, by name in one line (the engine-stresses plan's U9: each one's
+   *  own reason is in the tray, so eleven bars and their notes hold one frame at his window). */
+  stressNotRun: (names: readonly string[]): string => `Not run on your plan: ${andList(names)}. Action items says why${names.length === 1 ? '' : ' for each'}.`,
   /** R9's line where Combined holds a stress whose own bar reads above Baseline. */
   stressCombinedHolds: (names: readonly string[]): string => `Combined includes ${andList(names)}, whose own bar${names.length === 1 ? ' reads' : 's read'} above your plan.`,
   // --- Investment (Act 6 · RC12). A percent here is a share of the savings, printed by `investmentView.ts`'s one rounding

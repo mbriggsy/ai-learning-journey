@@ -29,8 +29,13 @@ function barsOf(v: StressPageView) {
 const view = (plan: WhatIfReading | null, bars: [StressBarId, StressBarRun][], offers = stressOffers(DEV_SEEDS.health), stateClause: string | null = null, more: { refiguring?: boolean; noDate?: boolean } = {}) =>
   stressView({ startCalendarYear: START, plan, planClockYears: 0, offers, committed: START_SETTINGS, bars: new Map(bars), stateClause, refiguring: more.refiguring ?? false, noDate: more.noDate ?? false })
 const ready = (reading: WhatIfReading): StressBarRun => ({ kind: 'ready', reading, updating: false })
-/** The words for each stress the plan refuses, in the page's order (the table's). */
+/** The words for each stress the plan refuses, in the page's order (the table's): the tray's. */
 const refusedWords = (offers: StressOffers): string[] => STRESS_IDS.flatMap((id) => (offers[id] === null ? [] : [offerWords(offers[id])]))
+/** Under the chart, the same stresses by name in one line (U9), or none. */
+const notRunLine = (offers: StressOffers): string[] => {
+  const names = STRESS_IDS.filter((id) => offers[id] !== null).map((id) => STRESS_WORDS[id].name)
+  return names.length === 0 ? [] : [slots.stressNotRun(names)]
+}
 
 describe('stressView — the bars', () => {
   it('Baseline is the plan’s own reading, worded exactly as the ring composer words it (Probability’s count)', () => {
@@ -84,12 +89,17 @@ describe('stressView — the bars', () => {
     expect(refused.notes).toContain(slots.stressBarWithheld(copy.stressSocialSecurity))
   })
 
-  it('the stopgap line first under the chart, then each stress the plan cannot run by name, then the state clause', () => {
+  it('the stopgap line first under the chart, then every stress the plan cannot run by name in one line (the tray says why), then the state clause', () => {
     for (const seed of [DEV_SEEDS.retired, DEV_SEEDS.health]) {
       const offers = stressOffers(seed)
-      expect(barsOf(view(headline(8), [], offers, 'STATE')).notes).toEqual([copy.stressStopgap, ...refusedWords(offers), 'STATE'])
+      expect(barsOf(view(headline(8), [], offers, 'STATE')).notes).toEqual([copy.stressStopgap, ...notRunLine(offers), 'STATE'])
     }
-    expect(refusedWords(stressOffers(DEV_SEEDS.retired))).toEqual(expect.arrayContaining([copy.stressRefusedNoOop, copy.stressRefusedNoMarketplace]))
+    expect(notRunLine(stressOffers(DEV_SEEDS.retired))).toEqual([slots.stressNotRun([copy.stressOutOfPocket, copy.stressSubsidyRules])])
+    expect(slots.stressNotRun([copy.stressOutOfPocket, copy.stressSubsidyRules])).toBe('Not run on your plan: Out-of-pocket medical and Marketplace discount. Action items says why for each.')
+    expect(slots.stressNotRun([copy.stressSubsidyRules])).toBe('Not run on your plan: Marketplace discount. Action items says why.')
+    // A stress the tray has turned off is the reader's choice, never "not run on your plan".
+    const off = stressView({ startCalendarYear: START, plan: headline(8), planClockYears: 0, offers: stressOffers(DEV_SEEDS.retired), committed: { ...START_SETTINGS, on: { ...START_SETTINGS.on, 'out-of-pocket': false } }, bars: new Map(), stateClause: null, refiguring: false, noDate: false })
+    expect(barsOf(off).notes).toEqual([copy.stressStopgap, slots.stressNotRun([copy.stressSubsidyRules])])
   })
 
   it('R9: one line names every bar at Baseline’s count, first after the stopgap; a bar off it, or one with no number, is never named', () => {
@@ -129,7 +139,7 @@ describe('stressView — the bars', () => {
       slots.stressSameCount([copy.stressCombined]),
       copy.stressAboveSocialSecurity,
       slots.stressCombinedHolds([copy.stressSocialSecurity]),
-      ...refusedWords(stressOffers(DEV_SEEDS.health)),
+      ...notRunLine(stressOffers(DEV_SEEDS.health)),
     ])
     // The ceiling reads above "9 of 10" though both stand at 9.
     const ceiling = barsOf(view(headline(9), [['social-security', ready(headline(9, 'over-funded'))]]))
@@ -211,6 +221,9 @@ describe('stressTrayView — the sentence rows', () => {
       expect(t.refusals).toEqual(refusedWords(offers))
       expect(t.pendingDiffers).toBe(false)
     }
+    // Each slider's screen-reader value carries its unit (U9): any size, in the row's own words.
+    for (const row of stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS.health)).rows) if ('words' in row) expect(row.words(25)).toBe(STRESS_WORDS[row.id].size(25))
+    expect(slots.stressPctLess(25)).toBe('25% less')
     // RC11's own rows read as they always have.
     const health = stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS.health))
     expect(health.rows.find((r) => r.id === 'social-security')).toMatchObject({ label: copy.stressTraySs, value: slots.stressPctLess(20) })

@@ -15,8 +15,9 @@
  * it has none yet; and a stress that failed, was refused by the engine (indeterminate, R11: never a count and never "not
  * yet") or could not run on the plan's futures prints no count and says why in the notes by name, never a count from
  * another bar and never a promise that Refresh helps (every such failure repeats: the engine is pure). A stress with
- * nothing to act on in this plan draws no bar and says so by name. A plan reading with no number draws no chart at all
- * (there is nothing to stress against).
+ * nothing to act on in this plan draws no bar: the notes name every such stress in one line, and the tray says why for
+ * each (U9: eleven bars and their notes hold one frame at his window). A plan reading with no number draws no chart at
+ * all (there is nothing to stress against).
  *
  * WHAT THE COUNTS CAN'T SAY (the plan's R9; insight 174: a 10-step count often has nothing to show), once every bar has
  * landed: one line names every bar that prints Baseline's count (never a bar with no number), or, where Baseline already
@@ -30,7 +31,10 @@ import { ringFace } from '../../ringReading'
 import type { WhatIfReading } from '../../workbench/whatIfRun'
 import type { StressBarId, StressBarRun, StressOffers, StressSettings } from '../../workbench/useStress'
 
-/** Each bar's colour slot (`palette.ts`'s `RC_SERIES`): RightCapital's hue for it, never its only cue. */
+/** Each bar's colour slot (`palette.ts`'s `RC_SERIES`): RightCapital's hue for it, never its only cue. The engine-stresses
+ *  plan's U9 reserved the six coming bars' slots, each entered here by its own unit: market drop now 5 (red), market drop
+ *  at retirement 2 (orange), higher taxes 11 (teal), longer lives 7 (orchid), higher inflation 10 (sand, RightCapital's
+ *  own), lower returns 9 (deep indigo). In the page's order every neighbour pair clears the 0.10 floor (`RC_PAIRS`). */
 export const STRESS_COLOR: Readonly<Record<StressBarId | 'baseline', number>> = {
   baseline: 6,
   'social-security': 3,
@@ -147,10 +151,9 @@ export function stressView(input: StressViewInput): StressPageView {
   ]
   const why: string[] = []
   let loading = false
-  for (const id of STRESS_IDS) {
-    const refusal = input.offers[id]
-    if (refusal !== null && committed.on[id]) why.push(offerWords(refusal))
-  }
+  // Each stress left on that this plan can't run, by name in one line (its reason is the tray's, U9).
+  const notRun = STRESS_IDS.filter((id) => input.offers[id] !== null && committed.on[id]).map(barName)
+  if (notRun.length > 0) why.push(slots.stressNotRun(notRun))
   /** The bars with a number, by id (R9 reads only these: a bar with no number never "reads the same"). */
   const counted: { readonly id: StressBarId; readonly count: string; readonly height: number }[] = []
   for (const id of [...STRESS_IDS, 'combined'] as const) {
@@ -223,6 +226,8 @@ export type StressTrayRow =
       readonly label: string
       readonly slider: { readonly min: number; readonly max: number; readonly step: number; readonly value: number }
       readonly value: string
+      /** Any size in words, for the slider's screen-reader value ("20% less"). */
+      readonly words: (size: number) => string
     }
   | { readonly id: SwitchStressId; readonly label: string; readonly value: string }
 
@@ -255,7 +260,7 @@ export function stressTrayView(pending: StressSettings, committed: StressSetting
     if (isSizedStress(id)) {
       const r = STRESS_RANGES[id]
       const value = pending.size[id]
-      rows.push({ id, label: STRESS_WORDS[id].tray, slider: { min: r.min, max: r.max, step: r.step, value }, value: STRESS_WORDS[id].size(value) })
+      rows.push({ id, label: STRESS_WORDS[id].tray, slider: { min: r.min, max: r.max, step: r.step, value }, value: STRESS_WORDS[id].size(value), words: STRESS_WORDS[id].size })
     } else rows.push({ id, label: STRESS_WORDS[id].tray, value: STRESS_WORDS[id].value })
   }
   return { rows, refusals, note: copy.stressTrayNote, pendingDiffers: !sameSettings(pending, committed), edit }

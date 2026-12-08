@@ -3515,29 +3515,33 @@ async function enterStress(page: Page, seed: string, phone = false): Promise<voi
   await stressLanded(page, seed)
 }
 
-/** Each bar's drawn height and its printed count, matched by position (each count sits over its own bar). */
-async function stressBars(page: Page): Promise<{ readonly id: string; readonly h: number; readonly count: string }[]> {
-  return page.evaluate((sel) => {
-    const c = document.querySelector(sel)!
-    const labels = [...c.querySelectorAll('.highcharts-data-label text')].map((t) => {
-      const b = t.getBoundingClientRect()
-      return { text: [...t.querySelectorAll('tspan')].length > 0 ? [...t.childNodes].map((n) => (n.textContent ?? '').trim()).filter((s) => s !== '').join(' ') : (t.textContent ?? '').trim(), x: b.left + b.width / 2 }
-    })
-    return [...c.querySelectorAll('.highcharts-point.b9-stress-bar')].map((el) => {
-      const b = el.getBoundingClientRect()
-      const x = b.left + b.width / 2
-      const id = /b9-stress-bar--([a-z-]+)/.exec(el.getAttribute('class') ?? '')?.[1] ?? '?'
-      const near = labels.filter((l) => Math.abs(l.x - x) < b.width / 2 + 1)
-      return { id, h: b.height, count: near.map((l) => l.text).join(' | ') }
-    })
-  }, STRESS_CHART)
+/** Each bar's drawn length and its printed count, matched by position: each count sits over its own column, or on the
+ *  phone (the bars lie across, U9) beside its own bar's end, on its row. */
+async function stressBars(page: Page, across = false): Promise<{ readonly id: string; readonly h: number; readonly count: string }[]> {
+  return page.evaluate(
+    ({ sel, across }) => {
+      const c = document.querySelector(sel)!
+      const labels = [...c.querySelectorAll('.highcharts-data-label text')].map((t) => {
+        const b = t.getBoundingClientRect()
+        return { text: [...t.querySelectorAll('tspan')].length > 0 ? [...t.childNodes].map((n) => (n.textContent ?? '').trim()).filter((s) => s !== '').join(' ') : (t.textContent ?? '').trim(), x: b.left + b.width / 2, y: b.top + b.height / 2 }
+      })
+      return [...c.querySelectorAll('.highcharts-point.b9-stress-bar')].map((el) => {
+        const b = el.getBoundingClientRect()
+        const id = /b9-stress-bar--([a-z-]+)/.exec(el.getAttribute('class') ?? '')?.[1] ?? '?'
+        const near = across ? labels.filter((l) => Math.abs(l.y - (b.top + b.height / 2)) < b.height / 2 + 1) : labels.filter((l) => Math.abs(l.x - (b.left + b.width / 2)) < b.width / 2 + 1)
+        return { id, h: across ? b.width : b.height, count: near.map((l) => l.text).join(' | ') }
+      })
+    },
+    { sel: STRESS_CHART, across },
+  )
 }
 
-/** The drawn bars stand to their printed counts on the one fixed scale: a bar's height is its count over 10 of the plot's
- *  height (the ceiling's "better than 9 in 10" stands to 9), within the pixel Highcharts snaps a column to. */
-async function assertStressHeights(page: Page, who: string): Promise<void> {
-  const plot = await page.locator(`${STRESS_CHART} .highcharts-plot-background`).evaluate((el) => el.getBoundingClientRect().height)
-  const bars = await stressBars(page)
+/** The drawn bars stand to their printed counts on the one fixed scale: a bar's length is its count over 10 of the plot's
+ *  (the ceiling's "better than 9 in 10" stands to 9), within the pixel Highcharts snaps a column to. On the phone the bars
+ *  lie across, so a bar's length is its width against the plot's. */
+async function assertStressHeights(page: Page, who: string, across = false): Promise<void> {
+  const plot = await page.locator(`${STRESS_CHART} .highcharts-plot-background`).evaluate((el, a) => (a ? el.getBoundingClientRect().width : el.getBoundingClientRect().height), across)
+  const bars = await stressBars(page, across)
   expect(bars.length, `${who}: bars to measure`).toBeGreaterThanOrEqual(2)
   for (const b of bars) {
     const t = b.count.replace(/\s+/g, ' ')
@@ -3697,7 +3701,7 @@ test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height}
       await enterStress(page, seed, true)
       await noSidewaysScroll(page, `${seed} PHONE`)
       await auditStressText(page, `${seed} PHONE`, names)
-      await assertStressHeights(page, `${seed} PHONE`)
+      await assertStressHeights(page, `${seed} PHONE`, true)
       await assertOneVisibleCaveat(page, null)
       await assertCaveatReachable(page, `${seed} PHONE`)
       const gap = await page.evaluate(() => {

@@ -20,11 +20,14 @@ export interface SliderProps {
   readonly onValueCommitted?: (value: number) => void
   readonly disabled?: boolean
   readonly className?: string
+  /** The value in words for a screen reader ("20% less", "5 years longer"), where the number alone has no unit. Absent,
+   *  it hears the number. */
+  readonly valueText?: (value: number) => string
 }
 
 const one = (v: number | readonly number[]): number => (typeof v === 'number' ? v : (v[0] ?? 0))
 
-export function Slider({ label, value, min, max, step = 1, onValueChange, onValueCommitted, disabled = false, className }: SliderProps) {
+export function Slider({ label, value, min, max, step = 1, onValueChange, onValueCommitted, disabled = false, className, valueText }: SliderProps) {
   return (
     <SliderPrimitive.Root
       value={value}
@@ -39,7 +42,11 @@ export function Slider({ label, value, min, max, step = 1, onValueChange, onValu
       <SliderPrimitive.Label className="sr-only">{label}</SliderPrimitive.Label>
       <SliderPrimitive.Control className="flex h-6 w-full cursor-pointer touch-none items-center select-none data-disabled:cursor-not-allowed">
         <SliderPrimitive.Track className="h-0.5 w-full rounded-full bg-stone-400">
-          <SliderPrimitive.Thumb data-thumb="" className="size-4 rounded-full border-2 border-bg bg-blue shadow-tooltip data-disabled:bg-stone-400" />
+          <SliderPrimitive.Thumb
+            data-thumb=""
+            className="size-4 rounded-full border-2 border-bg bg-blue shadow-tooltip data-disabled:bg-stone-400"
+            {...(valueText !== undefined ? { getAriaValueText: (_formatted: string, v: number) => valueText(v) } : {})}
+          />
         </SliderPrimitive.Track>
       </SliderPrimitive.Control>
     </SliderPrimitive.Root>

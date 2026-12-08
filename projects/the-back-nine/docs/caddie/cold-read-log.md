@@ -25,6 +25,35 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 
 ---
 
+## 2026-12-08 (b9-37) — the three middle balances' line on Comparisons (`84a58d4`: the R13 caveat under the chart, the computed middle line both ways) on `healthnc` (the cautious arm) and `dip` (the rosy arm) — walks `temp/caddie/b9-37-middle` (`seed:healthnc`, `seed:dip`, `seed:dateshort`) and `…-dip2`, REAL+PHONE; the panel bundle `temp/caddie/b9-37-middle-panel` (per household: Snapshot, Probability, Comparisons, in user order); panel `wf_e9aad64f-0cb` (42 agents, Opus xhigh, de-authored, 0 errors: a cold first look, an unprimed spouse, a copy-law finder, a calm reader, a CVD screener, a hunter, then 1–2 refuters a finding, the HOLDS ones through the engine); three fix reads by fresh seats (Opus xhigh, de-authored): a spouse and a calm reader on `…-r2`, a spouse on `…-r3`; the final words walked at `…-r4` and read by the chair.
+
+**surface:** Retirement → Analysis → Comparisons, "Invested assets over time" in the steady market: the steady caption's paragraph and the bold metric beside the chart; the R13 caveat in its new place under the chart.
+
+**firstImpression:** *"A retirement-planning dashboard for a couple, Alex and Sam. The main message: the plan works in 9 of 10 futures ("On track"), with a ~5.4% first-year withdrawal rate and ~$198k lifetime income tax. The tone is calm, clean and professional, like an advisor's portal. I mostly trust it because the caveats are honest (NC tax counted, some costs left out, not advice). I feel reassured but have small doubts about what "steady future" means and which costs are left out."* Read back off the image: "~$198k", "9 of 10 / On track", matching `copy.txt`.
+
+**toneVerdict:** SOFT-FLAG. The rosy arm reads clean after its move; the cautious arm's why was re-worded three times and its last fresh read still found a step missing, so its fourth wording (that very step, in words) ships for his read.
+
+**findings (each checked against the bundle and its refuters):**
+- **The cautious arm's why did not land (high; the spouse, the copy-law finder and the calm reader; every context refuter upheld).** "as stocks’ and bonds’ swings partly offset" explained nothing beside a caption whose steady path has one middle return and no swings. **Fixed in steps:** the caption now names stocks and bonds each at their own middle return; the fix reads then caught "mixed" as "the results were mixed", "their" as the futures', "faster" with no comparator, and "the mix" two ways; the last read named the missing step itself (each middle return already counts what its swings cost; together they lose less to swings), which is now the line.
+- ⚑ **On `dip` the rosier figure led (HOLDS; the spouse, the copy-law finder and the calm reader; context refuters upheld, engine refuters: both figures hold).** The bold metric and the chart's end label said ~$1,510,000 while the lower ~$1,390,000 closed a grey note, below the fold on the phone. Older than this line (before it, the lower figure was nowhere). **Fixed:** a `less` line joins the metric beside the figure it corrects; both fresh readers: "the honest way round". Residual: the chart's end label still prints the steady figure alone (in the register entry).
+- ⚑ **Snapshot calls the median "The most likely path" (HOLDS; the CVD seat on `dip`; both refuters upheld, the engine refuter: "the figure holds, but the label on it does not").** Older than this line; a 2026-06-28 wording ruling of his. **Filed, Tier 1, ⚑ his:** *Snapshot's fan calls its median "The most likely path"…*.
+- **Ages one apart for one year-end (the copy finder and the hunter on `healthnc`, both refuters upheld each; `dip`'s twin refuted).** Comparisons' Sam's 91 is the fan's 92. **Filed, Tier 2:** *Comparisons and Snapshot's fan label the same year-end balance with ages one apart…*.
+- **Died:** "middle" colliding with "middle" as a contradiction (the paragraph sets one future against many); the cross-page names as a figure clash (every figure holds through the engine); "a bigger bite" with no comparator; the steady line's own dip read as the market drop.
+
+**falsePassHunt:** attempted by both hunters and the three fix readers. Survived and fixed: the rosy arm's placement; "swings make us richer" (the line now says the parts lose less to swings). Survived and filed: the median's "most likely" name. Open in the register entry: "Never a forecast." read as covering the steady path alone.
+
+**colorBlindCheck:** flags only. One dashed line with its end figure in words; the caveat's move touches no colour; the fan's label finding above came from this seat.
+
+**comprehension:** the last spouse: the steady market is "one made-up future … with no ups or downs", the middle is "the one in the middle" of many bumpy ones and is higher; stumbles before the last wording on why softening swings beats having none.
+
+**routedToOracle:** both HOLDS figures measured through the engine by the refuters (every figure holds); the cause split and the k = t + 1 grid measured by the chair (the register entry).
+
+**prediction:** he reads the `dip` line as the point and asks why the chart's label still says $1,510,000; on `healthnc` he asks what "counts what its swings cost" means before he accepts it.
+
+**disposition:** PILOT-CLEARED on the rosy arm and the layout; the cautious arm's words ride his For Briggsy line with the SOFT-FLAG named.
+
+**evidence:** `temp/caddie/b9-37-middle-panel` (cmp-healthnc, cmp-dip; real/ and phone/), `temp/caddie/b9-37-middle-r2` to `…-r4`; `src/ui/screens/retirement/__tests__/analysisTabs.test.ts` (the steady path beside the many futures), `e2e/rc-screens.spec.ts` (RC17: `retired`'s more line, `dip`'s less line in the metric, `dateshort`'s Comparisons frame). Corpus current (no new read of his since b9-cloud-30's card).
+
 ## 2026-12-08 (b9-36) — the Roth row's copay clause under its D7 gate (b9-35's `e2df38d`) on `healthnc`, then the fix: the clause stays, and what the tool knows follows it — walk on `3d7b023`'s tree plus this card's harness fix (`temp/caddie/b9-36-copay2`: `seed:healthnc`'s SEED_EXTRAS alone; the Roth row now on a fresh seed load after `walkStepCard`, waited to the gate's words), REAL+PHONE; the panel bundle `temp/caddie/b9-36-panel/copay` (one state, the tray at the Roth row, the line proved present first); panel `wf_3677c004-0d8` (26 agents, Opus xhigh, de-authored, 0 errors: a cold first look, an unprimed spouse, a copy-law finder, a calm reader, a CVD screener, a hunter, then 1–2 refuters a finding, four through the engine); the chair's own engine probe (each of the plan's 2,000 futures replayed as a named future); two fix reads by fresh seats (a spouse and a hunter each, Opus xhigh, de-authored): `temp/caddie/b9-36-fix-read` (an interim form, dropped) and `temp/caddie/b9-36-fix2-read`; the final words walked at `…-fix3` and read by the chair.
 
 **surface:** the Roth row's notes under "Roth conversions" on Probability's Action Items, the household as seeded.

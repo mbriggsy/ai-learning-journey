@@ -575,12 +575,28 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
       return gapCents >= 0 && (gapCents < 100 || (filledTo(shown[i]!, MARKETPLACE_LIMIT_LINE) && gapCents < FILLED_AT_GRAIN_CENTS))
     })
 
+  // The plan's first year with one person living after a year with two, where the shown chart draws both sides of it:
+  // every line steps down there, so the page says why (the register's Tier 2 *Calibration's and the tray line row's
+  // 2026-12-07 Caddie leftovers…*, (a); never by stopping the lines: the survivor's lower lines are the survivor's tax).
+  // Read off the plan's own rows, since a chart's years can skip (the marketplace's, the Medicare bills').
+  const living = (x: LedgerYearRow): number => x.alive.filter(Boolean).length
+  const alone = rows.findIndex((x, i) => i > 0 && living(x) === 1 && living(rows[i - 1]!) === 2)
+  const aloneNote = (() => {
+    if (alone === -1 || !(shown[0]!.t < rows[alone]!.t && rows[alone]!.t <= shown.at(-1)!.t)) return []
+    const before = rows[alone - 1]!.alive
+    const after = rows[alone]!.alive
+    const gone = meta.people.find((_, i) => before[i] === true && after[i] !== true)
+    const left = meta.people.find((_, i) => after[i] === true)
+    return gone === undefined || left === undefined ? [] : [slots.calibrationOnTheirOwn(gone, left, start + rows[alone - 1]!.t, gone.currentAge + rows[alone - 1]!.t, chart)]
+  })()
+
   const chartNotes = [
     ...(chart === 'brackets' ? [copy.calibrationBracketsNote] : []),
     // U5's words wherever a Medicare line is drawn (KTD10 under the published-line ruling): what a fill aims at, and why.
     ...(chart === 'medicare' ? [copy.trayRothMedicareLineNote] : []),
     ...(chart === 'marketplace' ? [copy.calibrationMarketplaceNote] : []),
     ...(atLimitSomeYear ? [copy.calibrationMarketplaceFillNote] : []),
+    ...aloneNote,
     ...(withoutFailed ? [copy.calibrationWithoutFailed] : []),
   ]
 

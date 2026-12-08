@@ -122,8 +122,10 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
     expect(acaUnpricedState, 'the blanket claim is gone').not.toContain('pre-65 health-plan side effects')
     expect(acaUnpricedState, 'the TRUE residual is named (never silently dropped — the veto)').toContain('help with copays and deductibles')
     // The register's *The rules line's door lands on the comparison…* (f): each clause says which way it leans.
-    expect(acaUnpricedState, 'the residual names its direction').toContain('so converting could look better than shown')
-    expect(acaUnpricedState, 'the affirmation says what a conversion does to the discount').toContain('how a conversion’s extra income can shrink it')
+    // b9-34's Caddie card: the omission is a cost of converting the numbers leave out, so the truth is WORSE than shown
+    // ("look better than shown", the funding note's phrase for an upside, said the reverse); past the cliff the discount ends.
+    expect(acaUnpricedState, 'the residual names its direction').toContain('so converting could turn out worse than shown')
+    expect(acaUnpricedState, 'the affirmation says what a conversion does to the discount').toContain('how a conversion’s extra income can shrink or end it')
     expect(acaUnpricedState, 'the affirmation names the priced coupling').toContain('income-based discount')
     expect(acaUnpricedState, 'state-tax item STAYS while unpriced').toContain('state income tax')
 
@@ -131,7 +133,7 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
     expect(acaPricedState).toBe(copy.rothOmissionsNoteStatePricedAcaPriced)
     expect(acaPricedState).not.toContain('state income tax')
     expect(acaPricedState).toContain('help with copays and deductibles')
-    expect(acaPricedState).toContain('so converting could look better than shown')
+    expect(acaPricedState).toContain('so converting could turn out worse than shown')
     expect(acaPricedState).toContain('income-based discount')
 
     for (const v of [acaUnpricedState, acaPricedState]) {
@@ -141,6 +143,16 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
   })
 
   // The register's *The rules line's pre-walk found five things…* (e): the affirmation names the discount in the numbers.
+  it('every note naming the copay help says the truth runs WORSE than shown, never the funding note’s "better than shown" (b9-34’s Caddie card)', () => {
+    const notes = (Object.values(copy) as unknown[]).filter((v): v is string => typeof v === 'string' && v.includes('help with copays and deductibles, which'))
+    expect(notes.length, 'the eight ACA-priced Roth notes').toBe(8)
+    for (const v of notes) {
+      expect(v).toContain('which a conversion’s extra income can cost you, so converting could turn out worse than shown.')
+      expect(v).not.toContain('better than shown')
+      expect(v).toContain('can shrink or end it')
+    }
+  })
+
   it('composeRothOmissionsNote ACA-priced arms name the discount: the bigger one where both sides assume it, each side’s where they differ', () => {
     for (const statePriced of [false, true]) {
       const current = composeRothOmissionsNote(statePriced, false, true, 'current')!

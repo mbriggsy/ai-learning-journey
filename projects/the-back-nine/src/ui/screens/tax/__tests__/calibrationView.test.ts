@@ -567,3 +567,27 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     expect(stale.kind === 'chart' && [stale.readout.conversion, stale.readout.crossing]).toEqual([null, null])
   })
 })
+
+describe('calibrationView: the first year one of them is on their own (the Tier 2 Calibration leftovers, (a))', () => {
+  it('health: where the chart draws both sides of the first death, a note says whose lifespan ends, when, and why the lines step down', () => {
+    const d = seed('health')
+    const plan = rowsOf(d)
+    // The oracle: the table's own lifespans (`lastAge`, from the run's death years), never the composer's row scan.
+    const [alex, sam] = plan.meta.people
+    expect([alex!.mid, sam!.mid]).toEqual(['Alex', 'Sam'])
+    const alexLast = plan.meta.startCalendarYear + (alex!.lastAge - alex!.currentAge)
+    expect(alexLast < plan.meta.startCalendarYear + (sam!.lastAge - sam!.currentAge), 'Alex’s lifespan ends first in the steady future').toBe(true)
+    const lead = `In the steady market, with its middle lifespans, Alex lives through ${alexLast}, at ${alex!.lastAge}. From ${alexLast + 1} Sam is on their own, and`
+    expect(viewOf(d, 'brackets').chartNotes, 'brackets').toContain(`${lead} the bracket tops here are one person’s: lower than a couple’s, so it takes less income to reach them.`)
+    expect(viewOf(d, 'medicare').chartNotes, 'medicare').toContain(`${lead} the surcharge lines here are one person’s: lower than a couple’s, so it takes less income to reach them.`)
+    // And the lines it explains do step down that year (the 12% top is a single filer's from then).
+    const twelve = viewOf(d, 'brackets').lines.find((l) => l.id === 'bracket-12')!.points
+    const at = twelve.findIndex((p) => p.year === alexLast + 1)
+    expect(twelve[at]!.value).toBeLessThan(twelve[at - 1]!.value)
+  })
+
+  it('no note where the chart’s years never reach the first death (the marketplace years end at 65)', () => {
+    const v = viewOf(seed('health'), 'marketplace')
+    expect(v.chartNotes.filter((n) => n.includes('middle lifespans'))).toEqual([])
+  })
+})

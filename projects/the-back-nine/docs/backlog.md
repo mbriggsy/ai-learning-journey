@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **311 open items** (412 entries, 101 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **312 open items** (413 entries, 101 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -2458,6 +2458,8 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
 - **The bracket-fill policy line splits Medicare from health insurance** ("…stopping before a jump in your health-insurance costs or in Medicare’s premiums") while the all-in hero folds Medicare into "health-insurance premiums" — for a 65+ couple the first reads as a second, unnamed bill. Words his.
 - **"plan cost-sharing" survives on the Roth + health sheets** (`copy.ts` the `rothOmissionsNote*` and `controlHealthOmissionsNote*` strings) — the jargon his 2026-10-06 re-ruling replaced on the recommendation ("changes to your copays and deductibles"); one lexeme across the sheets is his call.
   - **The Roth half moved 2026-12-08 (b9-33)** with the rules line group's (f), which had to give the clause a direction: the ACA-priced Roth notes say "help with copays and deductibles" (flagged for his read). `controlHealthOmissionsNote*` still says "differences in plan cost-sharing"; unifying it stays his call.
+  - **Its direction corrected 2026-12-08 (b9-34's Caddie card, the hunter, both refuters upheld, HOLDS):** b9-33's clause ended "so converting could look better than shown", the funding note's phrase (just above it in the same row) for an upside the numbers leave out, so it said reality beats the screen, the reverse of a cost the engine never prices. The eight notes now say "so converting could turn out worse than shown", and the affirmation "can shrink or end it" (past current law's cliff a conversion ends the year's discount: Health Care's "disappears entirely"; the hunter, medium). A test reds any note naming the copay help that says "better than shown".
+  - **⚑ D7: the clause names a cost this household can never meet (b9-34's card, the copy-law finder and the calm reader; both engine refuters upheld).** Help with copays and deductibles starts under 250% of the poverty line ($52,875 for two, 2026 coverage, `constants/health.ts`'s poverty table). On `healthnc` the marketplace years' income without a conversion runs about $66,000 to $72,000 in the middle future, and under current law 0 of 400 one-path futures fell under the line (the refuter's run). The tool has the income and the table, so the note should say what it knows. Prescription: keep the clause only where some marketplace year of the plan's rows has income for the marketplace at or under 2.5 × the poverty line for that year's household size (the engine's own table), else replace it with one plain line that the household's income sits above where that help starts (words his; never a guessed dollar of the help itself). Errs gloomy as shipped (a cost named that cannot bite), so no rosy figure waits on it.
 - **CVD / aria (pilot):** the 70/69 age gridline drawn without a visible label (present in the aria tree); an unlabeled accent tab on THE RANGE card; heading levels jump h2 → h4 (the recommendation group is not a heading); the runner-up `<details>` expanded state unverified in the snapshot; and the HARNESS gap — CVD captures are viewport-only, so a committed section below the fold is never simulated (capture full-page or per-region).
 - ⚑ NEGATIVE: never re-word his strings on a pilot call; never state the NIIT direction before it is measured.
 
@@ -5306,6 +5308,16 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
 
 ## Tier 2 — what breaks on someone else’s device or household
 
+### Three "middle" end balances for one plan, about $360,000 apart, with no line saying why: Comparisons' steady market (~$1,190,000), the home fan's most likely path (~$1.5mm) and Probability's middle future (~$1.55mm)
+
+`S` · **pilot** (⚑ the words his) · filed 2026-12-08 (b9-34) by the Caddie card on b9-33's words (`docs/caddie/cold-read-log.md`, 2026-12-08 (b9-34); four of six seats, high; both context refuters upheld, both engine refuters killed every figure claim) · **Tier 2** (comprehension; every figure holds)
+
+- **The gap (rendered, `healthnc`).** Comparisons: "Your plan holds ~$1,190,000 invested at Sam’s age 91 (2058, the chart’s last year), in the steady market.", over "One future: a steady market, with the middle return every year and middle lifespans." Snapshot's fan: the most likely path ends near ~$1.5mm. Probability: "Your plan: ~$1.55mm" when the second of them dies, "in the middle future". All three read as "the middle", so a couple cannot tell which holds, and the steady path sitting lowest reads backwards (the calm seat: "a fixed middle-return path normally sits at or above the median").
+- **Measured (the refuters, through the app's calls).** Steady ends at $1,189,044 (row 32, 2058); the fan's median at year 32 is $1,489,850, over the futures where someone is still living; the median balance at the second death is $1,553,396. Three statistics, each labelled true. The steady path is lower because it gives each asset its own middle return every year (`steadyFuture`, `src/engine/simulate.ts`: about 2.44% a year real at 61% stocks), while a mix rebalanced every year grows faster in its typical future (about 2.83%).
+- **Prescription.** One plain line where a one-path figure sits beside the many-futures pages (Comparisons' "One future…" caption is the home): it is lower than the middle of the many futures, and why, in words a non-specialist reads, never the rebalancing mechanics by name. Measure the line's room on Comparisons' frame first (its caveat sits at 722.6 of 731 under the rules line). Words his.
+- **The same family for a death year (b9-34's fix read, the spouse and the hunter, medium).** Health Care: "From Alex’s age 83, in 2048, the Medicare bars count one of you, not both: in more than half of the futures, one of you has died by then." Calibration: "In the steady market, with its middle lifespans, Alex lives through 2050, at 85." Both true: the first is when the first of two deaths falls across the futures, the second each person's own middle lifespan on the one steady path (the first of two deaths comes earlier than either one's own). Read as one death on two dates (rule 6). The same plain line can carry both: the one future is a middle case, not the middle of the many.
+- ⚑ NEGATIVE: never move any of the three figures to agree: each is the honest answer to its own question (insight 160: explain the difference in the label, never change the number).
+
 ### Probability's spend figure lands with no word to a screen reader — the clause's pending-to-sized swap has no live region
 
 `XS` · **pilot** · filed 2026-12-08 (b9-cloud-31) by council `wf_22c66859-ea9` (the a11y auditor, the motion designer;
@@ -5323,6 +5335,7 @@ finishes never learns a figure arrived)
 `XS`–`S` each · **pilot** (⚑ the words are his) · filed 2026-12-07 (b9-cloud-18) by the fill-to-a-line plan's U9 Caddie card (`docs/caddie/cold-read-log.md`, 2026-12-07) · **Tier 2** (comprehension; no figure is wrong)
 
 - (a) **The first death.** In the steady future's middle lifespans Alex dies at 85 (2051 on `health`); Sam then files alone, and every bracket top and Medicare line halves. The only sign is the slider's "–/91" (all seven seats; the cold first look read a law change or a bug). Health Care's per-year Medicare bars step to one person at 83 (2048), a median count across the futures: two statistics, neither named. Prescription: a readout line in a survivor year ("From 2051, Sam files alone, so these lines are lower") and the death named in words where the chart draws it.
+  **✅ BUILT 2026-12-08 (b9-34):** one chart note under the readout, on every chart whose years cross the plan's first year with one person living (`calibrationView.ts`'s `aloneNote`, read off the plan's own rows; `slots.calibrationOnTheirOwn`): "In the steady market, with its middle lifespans, Alex lives through 2050, so from 2051 Sam is on their own, and the lines here are one person’s: lower than a couple’s." on `health` (brackets and Medicare; the marketplace chart's years end before it, so no note there). One note in every year rather than a readout line in survivor years alone: a reader in 2026 sees the step on the chart too. The engine files single exactly when one person is living (`taxOverlay.ts`'s year resolver), so the year the note names is the year every line steps down; the test reads it from the table's own lifespans (`lastAge`). Words flagged for his read. Health Care's twin was built by b9-33 (the rules line pre-walk's (c)).
 - (b) **The Medicare note under the Medicare chart** (U5's words, `copy.trayRothMedicareLineNote`) says "a fill to one stops at the line already published…" on plans that fill nothing: its referent is missing on every captured household (copy-law F5, calm F7). Prescription: the whole note only on a plan filling to a Medicare line; elsewhere one line on why the gap counts from the published line. ⚑ The note's words are the council's.
 - (c) **Colour** (flags only, the CVD seat): `healthline`'s plan line lies exactly under the Limit line on its own marketplace chart (0 px visible), and the aria values round both to ~$84,000; after 86 the 12% top and the dashed without line merge (blue on blue, 2.0:1 in grayscale), and a dash lying on a line loses its dash; the 10% top sits at 1.48:1 inside the fill in grayscale; the plan's own edge is the quietest stroke. Measure each in the palette probe before any fix.
 - (d) **Rounding a reader checks.** Overs round up and gaps floor (KTD11), so "About $25,000 over… ($24,800)" and "About $51,000 under… ($100,800)" imply $49,800 against "~$48,943"; the income prints to the dollar under a tilde; double hedges ("about ~").
@@ -6345,6 +6358,14 @@ re-clear it from this list.
   1440×731 on `healthnc`, below the fold (the R13 caveat unmoved at 692). A count that never reached two (the younger
   not yet 65) gets no line. The Calibration twin (the register's *Calibration's and the tray line row's 2026-12-07 Caddie
   leftovers…* (a)) stays open.
+  **Corrected 2026-12-08 (b9-34's Caddie card):** the coverage-beyond bars halve in 2048 too (each person's extras are
+  billed per person enrolled, `medicareChargeForYear`), and the line named only "the Part B bars" (the copy-law finder;
+  its engine refuter upheld). It now reads "the Medicare bars count one of you, not both", which covers all three charts.
+  The Calibration twin is built the same day (that entry's (a)).
+  **Left (b9-34's fix read, two seats, medium, gloomy):** the line reads as the tool's rule ("it stops charging the second of
+  us at 83"), when the bars are the middle of the futures: nothing says that where both live, both are counted. Prescription:
+  one clause, e.g. "…by then; in futures where you both live, both are counted" (words his; measure the line's room below the
+  fold first).
 - (d) **Snapshot's fan labels the middle-half band with the eight-in-ten range** (the CVD seat): under "The middle half of
   futures" every point label gives the outer band's range, so its bounds are visual only. Prescription: label each band's
   own range, then re-read it under the three colour-vision arms.
@@ -6353,6 +6374,11 @@ re-clear it from this list.
   "Ages 64 and 62: the middle half of futures between ~$1.6mm and ~$2.1mm." on `healthnc`, read off the real
   accessibility tree), the outer band and the line keep the eight-in-ten sentence. Words only: nothing drawn changed, so
   the colour-vision re-read has nothing new to read (the tooltip already named both ranges).
+  **Two leftovers (b9-34's Caddie card, three seats; screen reader only, low):** "The most likely path" region repeats the
+  eight-in-ten region's sentences word for word, so a screen reader hears every year twice; and the first point (today,
+  where every future starts at one balance) reads "between ~$1.95mm and ~$1.95mm". Prescription: the line's points speak
+  the most likely figure alone (it is already in the band's sentence, so drop the band's range from them), and a range
+  whose two ends print alike reads as one figure ("~$1.95mm today in every future").
 
 ## Tier 3 — Briggsy’s call (taste, scope, one-way doors)
 

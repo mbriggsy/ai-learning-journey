@@ -1321,26 +1321,26 @@ export const copy = {
   // affirmation names the mechanism (E13: mechanism-naming lands) so the reader who was told
   // "not counted" for a year is actively corrected — affirm-with-residual, the house pattern.
   rothOmissionsNoteAcaPriced:
-    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The income-based discount itself is already in these numbers, including how a conversion’s extra income can shrink it.',
+    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The income-based discount itself is already in these numbers, including how a conversion’s extra income can shrink or end it.',
   rothOmissionsNoteStatePricedAcaPriced:
-    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The income-based discount itself is already in these numbers, including how a conversion’s extra income can shrink it.',
+    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The income-based discount itself is already in these numbers, including how a conversion’s extra income can shrink or end it.',
   // The register's *The rules line's pre-walk found five things…* (e): under the bigger marketplace discount, applied as
   // the plan's what-if, "the income-based discount" named no discount, and the reader took it for current law's (the
   // fresh hunter and spouse). The trailing affirmation names the one in the numbers: the bigger one where the plan assumes
   // it and the what-if keeps its rules; each side's own where the what-if tries the other rules (the rules line's door
   // lands there, current law on the what-if beside the plan's bigger one). Current law on both sides keeps the words above.
   rothOmissionsNoteAcaPricedBigger:
-    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The bigger marketplace discount your plan assumes is already in these numbers, including how a conversion’s extra income can shrink it.',
+    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The bigger marketplace discount your plan assumes is already in these numbers, including how a conversion’s extra income can shrink or end it.',
   rothOmissionsNoteStatePricedAcaPricedBigger:
-    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The bigger marketplace discount your plan assumes is already in these numbers, including how a conversion’s extra income can shrink it.',
+    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The bigger marketplace discount your plan assumes is already in these numbers, including how a conversion’s extra income can shrink or end it.',
   rothOmissionsNoteAcaPricedEachPlanBigger:
-    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink it: current law’s in this what-if, and the bigger one in your plan.',
+    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink or end it: current law’s in this what-if, and the bigger one in your plan.',
   rothOmissionsNoteStatePricedAcaPricedEachPlanBigger:
-    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink it: current law’s in this what-if, and the bigger one in your plan.',
+    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink or end it: current law’s in this what-if, and the bigger one in your plan.',
   rothOmissionsNoteAcaPricedEachWhatIfBigger:
-    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink it: the bigger one in this what-if, and current law’s in your plan.',
+    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink or end it: the bigger one in this what-if, and current law’s in your plan.',
   rothOmissionsNoteStatePricedAcaPricedEachWhatIfBigger:
-    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink it: the bigger one in this what-if, and current law’s in your plan.',
+    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could turn out worse than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink or end it: the bigger one in this what-if, and current law’s in your plan.',
 
   // --- P3·U11 — the health picture (the Healthcare sheet's words; since Act 6 · RC10 Retirement → Health Care's). Chrome
   // rides lever* (hedge-exempt, the prefix law above); plan-moving READOUTS ride the U11 control prefixes (shadowRate* /
@@ -7793,6 +7793,25 @@ export const slots = {
     }; without them, it would stay under.${
       cost === null || discount === null ? '' : ` So in ${year} they cost about $${cost}: the year’s whole discount, about $${discount}, plus more income tax.`
     }`,
+  /** Where every Calibration line steps down (the register's Tier 2 *Calibration's and the tray line row's 2026-12-07
+   *  Caddie leftovers…*, (a)): the first year one person is living falls inside the charted years, so each line is one
+   *  person's from then (the engine files single exactly when one is living: a single filer's bracket tops, Medicare's
+   *  single schedule, a household of one's marketplace limit). The rows are the steady future's, so its lifespans are
+   *  named, in the outlived lines' own words, and the death in the copy's calm idiom ("lives through", "on their own").
+   *  `gone` and `left`: each person's mid-sentence form and whether the verb agrees with "you"; `lastAge`, the age the
+   *  chart's age axis shows for that last year. b9-34's fix read: the lines are named per chart (a bare "the lines" read as
+   *  the income areas too), and the sentence says what lower lines cost (two seats read "lower" as lower taxes). Flagged
+   *  for his read. */
+  calibrationOnTheirOwn: (
+    gone: { mid: string; you: boolean },
+    left: { mid: string; you: boolean },
+    lastYear: number,
+    lastAge: number,
+    chart: 'brackets' | 'medicare' | 'marketplace',
+  ): string =>
+    `In the steady market, with its middle lifespans, ${gone.mid} ${gone.you ? 'live' : 'lives'} through ${lastYear}, at ${lastAge}. From ${lastYear + 1} ${left.mid} ${left.you ? 'are on your own' : 'is on their own'}, and ${
+      chart === 'brackets' ? 'the bracket tops here are' : chart === 'medicare' ? 'the surcharge lines here are' : 'the limit here is'
+    } one person’s: lower than a couple’s, so it takes less income to reach ${chart === 'marketplace' ? 'it' : 'them'}.`,
   taxStratCompareAssets: (fig: string, dir: 'more' | 'less' | 'same', year: number, steady: boolean): string =>
     dir === 'same'
       ? `At the end of ${year}, both strategies hold about the same in savings, in the ${steady ? 'steady' : 'rough'} market.`
@@ -7926,10 +7945,12 @@ export const slots = {
   /** The retired route's funded cut (`chartableYears`): from the first year fewer than half the futures still have money,
    *  the charts draw nothing, so the shorter axis is never read as premiums stopping or the plan ending there. */
   healthChartsStop: (axis: string, age: number): string => `From ${axis} ${age}, most futures have run out of money, so the charts stop there.`,
-  /** Where the Part B bars halve: the median count on Medicare falls to one (`medicareOneLeftYear`), so the drop is named
-   *  with its cause, in the bar's own "age, in year" words. */
+  /** Where the Medicare bars halve: the median count on Medicare falls to one (`medicareOneLeftYear`), so the drop is named
+   *  with its cause, in the bar's own "age, in year" words. All three charts halve (Part B, its surcharge and the
+   *  coverage beyond it are each billed per person enrolled), so the line names them together (b9-34's Caddie card: "the
+   *  Part B bars" left the coverage-beyond bars' same step unexplained). */
   healthMedicareOneLeft: (axis: string, age: number, year: number): string =>
-    `From ${axis} ${age}, in ${year}, the Part B bars count one of you, not both: in more than half of the futures, one of you has died by then.`,
+    `From ${axis} ${age}, in ${year}, the Medicare bars count one of you, not both: in more than half of the futures, one of you has died by then.`,
   /** When work stops in the steady rows the page charts (Cash Flows' `workbenchStopsIn` / `workbenchNoDate`, worded for a
    *  page of charts). */
   healthStopsIn: (year: number): string => `On this page, work stops in ${year}, the year your answer’s date gives.`,

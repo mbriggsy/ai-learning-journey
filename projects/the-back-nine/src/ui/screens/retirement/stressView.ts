@@ -32,12 +32,15 @@ import type { WhatIfReading } from '../../workbench/whatIfRun'
 import type { StressBarId, StressBarRun, StressOffers, StressSettings } from '../../workbench/useStress'
 
 /** Each bar's colour slot (`palette.ts`'s `RC_SERIES`): RightCapital's hue for it, never its only cue. The engine-stresses
- *  plan's U9 reserved the six engine bars' slots, each entered here by its own unit: market drop now 5 (red), market drop
- *  at retirement 2 (orange), higher taxes 11 (teal), longer lives 7 (orchid), higher inflation 10 (sand, RightCapital's
- *  own), lower returns 9 (deep indigo, entered by U2). In the page's order every neighbour pair clears the 0.10 floor
- *  (`RC_PAIRS`). */
+ *  plan's U9 reserved the six engine bars' slots, each entered here by its own unit: market drop now 5 (red) and market
+ *  drop at retirement 2 (orange), entered by U3; higher taxes 11 (teal), longer lives 7 (orchid), higher inflation 10
+ *  (sand, RightCapital's own), lower returns 9 (deep indigo, entered by U2). Every neighbour pair the page can draw is a
+ *  row of `RC_PAIRS`: at the 0.10 floor, or, where a pair falls under it, on the name under each bar and its printed count
+ *  (the drops' neighbours a refusal or a stress still to come makes: the plan's U3). */
 export const STRESS_COLOR: Readonly<Record<StressBarId | 'baseline', number>> = {
   baseline: 6,
+  'drop-now': 5,
+  'drop-at-retirement': 2,
   'social-security': 3,
   'out-of-pocket': 12,
   'subsidy-rules': 4,
@@ -50,9 +53,10 @@ interface WordsOf {
   readonly name: string
   /** The tray's sentence. */
   readonly tray: string
-  /** R9's line where this stress's bar lands above Baseline, or null where it can only lower a count on any plan
-   *  (`src/intake/stress.ts`' docblock says which can rise). */
-  readonly above: string | null
+  /** R9's line where this stress's bar lands above Baseline, given the names of every bar above it for the same reason
+   *  (stresses sharing a reason share one slot, so they share one line), or null where it can only lower a count on any
+   *  plan (`src/intake/stress.ts`' docblock says which can rise). */
+  readonly above: ((names: readonly string[]) => string) | null
 }
 /** A sized stress's size in words ("20% less"), under its bar and beside its slider. */
 type SizedWords = WordsOf & { readonly size: (size: number) => string }
@@ -61,10 +65,12 @@ type SwitchWords = WordsOf & { readonly detail: string; readonly value: string }
 
 /** Each stress's words (the plan's KTD8 table, its words half): a new id fails typecheck until it has its entry. */
 export const STRESS_WORDS: { readonly [K in StressId]: K extends SizedStressId ? SizedWords : SwitchWords } = {
-  'social-security': { name: copy.stressSocialSecurity, tray: copy.stressTraySs, size: slots.stressPctLess, above: copy.stressAboveSocialSecurity },
+  'drop-now': { name: copy.stressDropNow, tray: copy.stressTrayDropNow, size: slots.stressPctDrop, above: slots.stressAboveSmallerSavings },
+  'drop-at-retirement': { name: copy.stressDropAtRetirement, tray: copy.stressTrayDropAtRetirement, size: slots.stressPctDrop, above: slots.stressAboveSmallerSavings },
+  'social-security': { name: copy.stressSocialSecurity, tray: copy.stressTraySs, size: slots.stressPctLess, above: slots.stressAboveSocialSecurity },
   'out-of-pocket': { name: copy.stressOutOfPocket, tray: copy.stressTrayOop, size: slots.stressPctHigher, above: null },
   'subsidy-rules': { name: copy.stressSubsidyRules, tray: copy.stressTrayAca, detail: copy.stressSubsidySub, value: copy.stressTrayAcaOn, above: null },
-  'lower-returns': { name: copy.stressLowerReturns, tray: copy.stressTrayReturns, size: slots.stressPointsLess, above: copy.stressAboveLowerReturns },
+  'lower-returns': { name: copy.stressLowerReturns, tray: copy.stressTrayReturns, size: slots.stressPointsLess, above: slots.stressAboveSmallerSavings },
 }
 
 /** A bar's name: its stress's, or Combined's. */
@@ -76,16 +82,27 @@ export function barDetail(id: StressBarId, settings: StressSettings): string {
   return isSizedStress(id) ? STRESS_WORDS[id].size(settings.size[id]) : STRESS_WORDS[id].detail
 }
 
-const REFUSAL_WORDS: Readonly<Record<Exclude<StressRefusal['kind'], 'size-outside-range'>, string>> = {
-  'no-benefit': copy.stressRefusedNoBenefit,
-  'no-out-of-pocket': copy.stressRefusedNoOop,
-  'no-marketplace-years': copy.stressRefusedNoMarketplace,
-  'already-current-law': copy.stressRefusedCurrentLaw,
-}
-
-/** Why a stress the plan does not offer draws no bar (a size outside its range never reaches here: the slider holds it). */
+/** Why a stress the plan does not offer draws no bar (a size outside its range never reaches here: the slider holds it).
+ *  One case per refusal (a new one fails typecheck here until it has its words). */
 export function offerWords(refusal: StressRefusal): string {
-  return refusal.kind === 'size-outside-range' ? slots.stressBarWithheld(barName(refusal.id)) : REFUSAL_WORDS[refusal.kind]
+  switch (refusal.kind) {
+    case 'no-benefit':
+      return copy.stressRefusedNoBenefit
+    case 'no-out-of-pocket':
+      return copy.stressRefusedNoOop
+    case 'no-marketplace-years':
+      return copy.stressRefusedNoMarketplace
+    case 'already-current-law':
+      return copy.stressRefusedCurrentLaw
+    case 'no-stocks':
+      return slots.stressRefusedNoStocks(barName(refusal.id))
+    case 'no-work-years':
+      return slots.stressRefusedNoWorkYears(barName('drop-at-retirement'), barName('drop-now'))
+    case 'stops-this-year':
+      return slots.stressRefusedStopsFirstYear(barName('drop-at-retirement'), barName('drop-now'))
+    case 'size-outside-range':
+      return slots.stressBarWithheld(barName(refusal.id))
+  }
 }
 
 /** A reading as a bar: its count words and the height it stands to (null where the reading has no number: no column). */
@@ -213,10 +230,13 @@ function countNotes(baseline: { readonly count: string; readonly height: number 
   const same = counted.filter((b) => b.count === baseline.count).map((b) => barName(b.id))
   if (same.length > 0) notes.push(baseline.height === 0 ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same))
   const above = counted.filter((b): b is typeof b & { readonly id: StressId } => b.id !== 'combined' && rankOf(b) > rankOf(baseline)).map((b) => b.id)
+  // One line per reason, naming every bar above for it (the drops and lower returns share theirs), in the page's order.
+  const byReason = new Map<(names: readonly string[]) => string, string[]>()
   for (const id of above) {
     const line = STRESS_WORDS[id].above
-    if (line !== null) notes.push(line)
+    if (line !== null) byReason.set(line, [...(byReason.get(line) ?? []), barName(id)])
   }
+  for (const [line, names] of byReason) notes.push(line(names))
   if (combinedAsked && above.length > 0) notes.push(slots.stressCombinedHolds(above.map(barName)))
   return notes
 }

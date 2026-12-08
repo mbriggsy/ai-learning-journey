@@ -36,8 +36,24 @@
  *    own transform and stays (on the production market, at every size in the range, a drawn year's stock return comes
  *    out higher under the stress only past a score of about 6, its bond return past about 17: never, in practice).
  *
+ *  - THE MARKET DROPS (the engine-stresses plan's U3, R1, R2, KTD3): the stocks held at the opening of one plan year fall
+ *    X%, and that drop is the year's whole stock return; bonds that year, and every later year, run as drawn (RightCapital:
+ *    "investments are assumed to grow as they would have in the Baseline plan, one year after the market drop"). A PARAMS
+ *    EDIT like lower returns: each drop appends its own entry to the run's `stockShocks` (`src/shared/model.ts`), so
+ *    Combined carries both, each in its own year. "Now" is the plan's first year (sim year 0); "at retirement" is the year
+ *    work stops, the stop offset the plan's own run is built at (`buildTableBase`'s, the band's or the window's top), so
+ *    every bar on the page still reads the same stop year.
+ *
  * A stress with nothing to act on is REFUSED BY NAME: no benefit to scale, no out-of-pocket figure to raise, no one under
- * 65 with a marketplace quote, or a plan already on current law.
+ * 65 with a marketplace quote, a plan already on current law, or, for a drop, no stocks to drop. "At retirement" is refused
+ * too where it has no year of its own: nobody still works (the plan has no stop year), or the stop year is the plan's first
+ * year, where it would be Market drop now again (both carry a year apart, so the engine never sees one year named twice).
+ *
+ * THE PLAN'S FACTS (KTD7): two gates need what only the plan AS COMPILED knows, never the draft: whether the run holds any
+ * stocks (`stockWeight`, the household's blend collapsed) and the stop offset (only a date route's committed answer has
+ * one). Both come from the committed answer's own table base (`planFacts`), read once by the page's hook and again by the
+ * runner's core from the same base, so a refused stress never starts a run and Combined never waits on one. The refusal
+ * lives here, where the household chooses, never in the engine (insight 203): the engine refuses only a malformed list.
  *
  * ONE TABLE (the engine-stresses plan's KTD8, docs/plans/features/engine-stresses-build-spec.md): every stress site reads
  * `STRESS_IDS` (the page's order) and the records keyed by it (`STRESS_RANGES` here; the words and colours in
@@ -50,37 +66,58 @@
  * compose lower returns first (it subtracts its points), then higher inflation's form on the result, whatever the page
  * shows first.
  *
- * WHICH CAN READ ABOVE BASELINE (the plan's R9): Social Security and lower returns. A smaller benefit is less income, and
- * less income can drop a year under a line where a cost tied to income jumps (current law's marketplace discount ends
- * whole past its limit; Medicare's income surcharge rises in steps), saving more than the benefit lost. Every smooth
- * effect of the cut (tax on the benefit, the discount's slope) saves less than it costs. Lower returns reaches the same
- * lines another way: smaller savings pay smaller required withdrawals (each is the balance over a divisor) and less
- * investment income (the taxable account's yield is a share of its balance), so a year's income can fall under one of
- * those lines too. The other two only add costs or take a discount away: a higher out-of-pocket figure is more spending,
- * drawn from savings as more income, never less; and at every income current law's discount is no larger than the bigger
- * discount it replaces.
+ * WHICH CAN READ ABOVE BASELINE (the plan's R9): Social Security, lower returns and both market drops. A smaller benefit is
+ * less income, and less income can drop a year under a line where a cost tied to income jumps (current law's marketplace
+ * discount ends whole past its limit; Medicare's income surcharge rises in steps), saving more than the benefit lost.
+ * Every smooth effect of the cut (tax on the benefit, the discount's slope) saves less than it costs. Lower returns and
+ * the drops reach the same lines another way: smaller savings pay smaller required withdrawals (each is the balance over
+ * a divisor) and less investment income (the taxable account's yield is a share of its balance), so a year's income can
+ * fall under one of those lines too. The other two only add costs or take a discount away: a higher out-of-pocket figure
+ * is more spending, drawn from savings as more income, never less; and at every income current law's discount is no
+ * larger than the bigger discount it replaces.
  */
 import { budgetGoverns } from '@budget/budgetModel'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import type { ScenarioDraft } from '@store/memoryModel'
-import type { SimulationParams, WorkingYearCostV3 } from '@shared/model'
+import type { SimulationParams, StockShock, WorkingYearCostV3 } from '@shared/model'
 import { healthcarePriced } from './intakeMap'
 import { withEnhancedSubsidies } from './whatIf'
 
-/** The stresses, in the page's order (after Baseline; Combined last). */
-export const STRESS_IDS = ['social-security', 'out-of-pocket', 'subsidy-rules', 'lower-returns'] as const
+/** The stresses, in the page's order (after Baseline; Combined last): RightCapital's, the drops first. */
+export const STRESS_IDS = ['drop-now', 'drop-at-retirement', 'social-security', 'out-of-pocket', 'subsidy-rules', 'lower-returns'] as const
 export type StressId = (typeof STRESS_IDS)[number]
 
-/** The order Combined writes its stresses in (KTD9; the module header): every id once. */
-export const STRESS_COMPOSITION_ORDER: readonly StressId[] = ['social-security', 'out-of-pocket', 'subsidy-rules', 'lower-returns']
+/** The order Combined writes its stresses in (KTD9; the module header): every id once. The drops last: each appends its own
+ *  entry to the run's one list of drops, after the market edits. */
+export const STRESS_COMPOSITION_ORDER: readonly StressId[] = ['social-security', 'out-of-pocket', 'subsidy-rules', 'lower-returns', 'drop-now', 'drop-at-retirement']
+
+/** The market drops: a stress whose offer needs the plan's stocks. */
+export type DropStressId = 'drop-now' | 'drop-at-retirement'
+
+/** What the offer gates read off the plan AS COMPILED (the module header's "the plan's facts"): the run's stock share, and
+ *  the stop offset its own run is built at (undefined where nobody still works: the spine). */
+export interface StressPlanFacts {
+  readonly stockWeight: number
+  readonly stopOffsetYears: number | undefined
+}
+
+/** The facts from the plan's own table base: its built params and the stop offset it was built at (the one derivation the
+ *  page's hook and the runner's core both read). */
+export const planFacts = (params: SimulationParams, stopOffsetYears: number | undefined): StressPlanFacts => ({ stockWeight: params.stockWeight, stopOffsetYears })
 
 /** Each sized stress's slider: its bounds, step and the size it starts at, every value a whole number in the slider's own
  *  unit (RC11's two are percents of an input; the pilot's call, RC11). A stress with no entry is a switch, with no size.
  *  LOWER RETURNS is in percentage points (the pilot's call, the engine-stresses plan's U2, R10): it starts at 1, the size
  *  RightCapital's inflation row starts at, since its own asset-return start did not survive the screenshots; it tops out
  *  at 3, where a 50/50 mix of the production market (about 3% a year after inflation, `productionMarket`'s docblock)
- *  earns about nothing after inflation for the whole plan. Past that the bar stops being a stress anyone plans against. */
+ *  earns about nothing after inflation for the whole plan. Past that the bar stops being a stress anyone plans against.
+ *  THE MARKET DROPS are percents of the stocks held, 5 to 50 in steps of 5, each starting at 20 (the pilot's call, the
+ *  engine-stresses plan's U3, R10): 20 is RightCapital's own start for "now" (its tray, ref §2.13), and "at retirement"
+ *  starts where "now" does so the two bars compare; 50 is about the deepest calendar-year fall US stocks have taken (1931),
+ *  and a drop past it reads as an end of markets, not a stress. */
 export const STRESS_RANGES = {
+  'drop-now': { min: 5, max: 50, step: 5, start: 20 },
+  'drop-at-retirement': { min: 5, max: 50, step: 5, start: 20 },
   'social-security': { min: 5, max: 50, step: 5, start: 20 },
   'out-of-pocket': { min: 10, max: 200, step: 10, start: 50 },
   'lower-returns': { min: 1, max: 3, step: 1, start: 1 },
@@ -92,9 +129,9 @@ export const SIZED_STRESS_IDS: readonly SizedStressId[] = STRESS_IDS.filter((id)
 
 export const isSizedStress = (id: StressId): id is SizedStressId => id in STRESS_RANGES
 
-/** One chosen stress and its size (Social Security pays `size`% less, from the start; out-of-pocket medical costs run
- *  `size`% higher; stocks and bonds each earn `size` points less every year, on average), or a switch (the ACA subsidy
- *  rules to current law). */
+/** One chosen stress and its size (the stocks held fall `size`% at the opening of its year; Social Security pays `size`%
+ *  less, from the start; out-of-pocket medical costs run `size`% higher; stocks and bonds each earn `size` points less
+ *  every year, on average), or a switch (the ACA subsidy rules to current law). */
 export type StressChoice = { readonly id: SizedStressId; readonly size: number } | { readonly id: SwitchStressId }
 
 /** Why a stress cannot run on this plan, by name. */
@@ -103,6 +140,12 @@ export type StressRefusal =
   | { readonly kind: 'no-out-of-pocket' }
   | { readonly kind: 'no-marketplace-years' }
   | { readonly kind: 'already-current-law' }
+  /** A drop on a run holding no stocks (its id, so each drop's line names its own bar). */
+  | { readonly kind: 'no-stocks'; readonly id: DropStressId }
+  /** "At retirement" where nobody still works: the plan has no stop year. */
+  | { readonly kind: 'no-work-years' }
+  /** "At retirement" where the stop year is the plan's first: it would be Market drop now again. */
+  | { readonly kind: 'stops-this-year' }
   | { readonly kind: 'size-outside-range'; readonly id: SizedStressId; readonly size: number }
 
 /** A params edit: the copy's BUILT params in, a new object out (never a write to the one handed in). */
@@ -132,9 +175,17 @@ const inRange = (id: SizedStressId, size: number): boolean => {
   return Number.isInteger(size) && size >= r.min && size <= r.max
 }
 
-/** Whether a stress can run on this plan, or why not. One case per id (a new id fails typecheck here until it has one). */
-export function stressOffer(draft: ScenarioDraft, id: StressId): StressRefusal | null {
+/** Whether a stress can run on this plan, or why not: the draft for the stresses it can judge, the plan's compiled facts
+ *  for the ones it can't (the module header). One case per id (a new id fails typecheck here until it has one). */
+export function stressOffer(draft: ScenarioDraft, id: StressId, facts: StressPlanFacts): StressRefusal | null {
   switch (id) {
+    case 'drop-now':
+      return facts.stockWeight > 0 ? null : { kind: 'no-stocks', id }
+    case 'drop-at-retirement':
+      // No stocks first: with nothing to drop, "now" is refused too, so this line never points there.
+      if (!(facts.stockWeight > 0)) return { kind: 'no-stocks', id }
+      if (facts.stopOffsetYears === undefined) return { kind: 'no-work-years' }
+      return facts.stopOffsetYears > 0 ? null : { kind: 'stops-this-year' }
     case 'social-security':
       return draft.people.some((p) => (p.pia ?? 0) > 0) ? null : { kind: 'no-benefit' }
     case 'out-of-pocket':
@@ -154,15 +205,29 @@ function raisedW(w: WorkingYearCostV3, dollars: number): WorkingYearCostV3 {
   return w.kind === 'confirmed' ? { ...w, quotedReal: cents(w.quotedReal + dollars) } : { ...w, amountReal: cents(w.amountReal + dollars) }
 }
 
-/** One stress written on a copy of `draft`, or its refusal by name. Never writes `draft`. One case per id (a new id fails
- *  typecheck here until it has one). */
-export function applyStress(draft: ScenarioDraft, choice: StressChoice): StressedDraft {
-  const refusal = stressOffer(draft, choice.id)
+/** The params with one more stock drop: `drop` (a fraction) at the opening of sim year `year`, after any the params
+ *  already carry (Combined's other drop). A new list, never a write to the one handed in. */
+const withStockDrop = (params: SimulationParams, shock: StockShock): SimulationParams => ({ ...params, stockShocks: [...(params.stockShocks ?? []), shock] })
+
+/** One stress written on a copy of `draft`, or its refusal by name, judged on the plan's `facts` (the module header).
+ *  Never writes `draft`. One case per id (a new id fails typecheck here until it has one). */
+export function applyStress(draft: ScenarioDraft, choice: StressChoice, facts: StressPlanFacts): StressedDraft {
+  const refusal = stressOffer(draft, choice.id, facts)
   if (refusal !== null) return { ok: false, refusal }
   if (choice.id !== 'subsidy-rules' && !inRange(choice.id, choice.size)) {
     return { ok: false, refusal: { kind: 'size-outside-range', id: choice.id, size: choice.size } }
   }
   switch (choice.id) {
+    case 'drop-now': {
+      // Percent of the stocks held, so 20 is a drop of 0.2; the plan's first year is sim year 0.
+      const shock = { year: 0, drop: choice.size / 100 }
+      return { ok: true, draft, editParams: (params) => withStockDrop(params, shock) }
+    }
+    case 'drop-at-retirement': {
+      // The gate passed, so the stop offset is a year after the first.
+      const shock = { year: facts.stopOffsetYears!, drop: choice.size / 100 }
+      return { ok: true, draft, editParams: (params) => withStockDrop(params, shock) }
+    }
     case 'social-security': {
       const keep = (100 - choice.size) / 100
       const people = draft.people.map((p) => (p.pia === undefined ? p : { ...p, pia: cents(p.pia * keep) }))
@@ -202,13 +267,13 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice): Stresse
 
 /** Every chosen stress at once (Combined), in the composition order (KTD9): the draft writers' edits on one draft, and every
  *  params edit composed into one, each run on the one before it; the first refusal by name. */
-export function applyStresses(draft: ScenarioDraft, choices: readonly StressChoice[]): StressedDraft {
+export function applyStresses(draft: ScenarioDraft, choices: readonly StressChoice[], facts: StressPlanFacts): StressedDraft {
   let d = draft
   let edit: ParamsEdit | undefined
   for (const id of STRESS_COMPOSITION_ORDER) {
     const choice = choices.find((c) => c.id === id)
     if (choice === undefined) continue
-    const next = applyStress(d, choice)
+    const next = applyStress(d, choice, facts)
     if (!next.ok) return next
     d = next.draft
     const own = next.editParams

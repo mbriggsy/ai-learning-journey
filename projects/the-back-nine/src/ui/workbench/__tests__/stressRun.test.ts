@@ -8,7 +8,7 @@ import { canonicalIdentityToken, type DateOffsetReading, type DateSearchOutcome,
 import { createLaneGroup, type EngineRunRequest, type LaneOutcome } from '@store/runLanes'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../devSeeds'
-import { createStressSlot, stressKey, stressRunFor, type StressAsk, type StressRun } from '../stressRun'
+import { createStressSlot, stressKey, stressPlanFacts, stressRunFor, type StressAsk, type StressRun } from '../stressRun'
 import { START_SETTINGS, STRESS_BAR_IDS, chosenStresses, stressAsks, stressOffers, useStress, type StressBarId } from '../useStress'
 import { planReadingFor, whatIfSlotView, type CopySlotLanes } from '../whatIfRun'
 
@@ -59,19 +59,30 @@ function frozen<T>(v: T): T {
 const SS: StressChoice = { id: 'social-security', size: 20 }
 const OOP: StressChoice = { id: 'out-of-pocket', size: 50 }
 const LR: StressChoice = { id: 'lower-returns', size: 1 }
+const DN: StressChoice = { id: 'drop-now', size: 20 }
+const DR: StressChoice = { id: 'drop-at-retirement', size: 20 }
 const ASKS: readonly StressAsk[] = [
   { kind: 'one', choice: SS },
   { kind: 'one', choice: OOP },
   { kind: 'one', choice: LR },
+  { kind: 'one', choice: DN },
   { kind: 'combined', choices: [SS, OOP] },
-  { kind: 'combined', choices: [SS, OOP, LR] },
+  { kind: 'combined', choices: [SS, OOP, LR, DN] },
 ]
+/** The working route's asks too: "at retirement", alone and in Combined with "now" (refused on the spine: no stop year). */
+const WORKING_ASKS: readonly StressAsk[] = [...ASKS, { kind: 'one', choice: DR }, { kind: 'combined', choices: [SS, LR, DN, DR] }]
+/** The plan's facts as the page's hook reads them (the answer's own table base). */
+const factsOf = (answer: ModelAnswer) => {
+  const facts = stressPlanFacts(answer)
+  if (facts === null) throw new Error('[test setup] no facts')
+  return facts
+}
 
 describe('stressRunFor — every stress on the plan’s own futures', () => {
   for (const [route, answer] of [['working (datesplit)', dated(DEV_SEEDS.datesplit, 5)], ['retired (health)', spine(DEV_SEEDS.health)]] as const) {
     it(`${route}: the seed, paths, horizon and people match the plan’s; the plan’s side is the plan’s own reading`, () => {
       const plan = planParams(answer)
-      for (const ask of ASKS) {
+      for (const ask of answer.kind === 'date' ? WORKING_ASKS : ASKS) {
         const run = runOf(stressRunFor(answer, SEED, ask))
         expect(run.many.seed).toBe(SEED)
         expect(run.many.params.paths).toBe(plan.paths)
@@ -102,10 +113,61 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     }
   })
 
+  it('the market drops land in their own years on the compiled run: "now" at the plan’s first, "at retirement" at the copy’s stop offset', () => {
+    for (const k of [1, 4]) {
+      const answer = dated(DEV_SEEDS.dip, k)
+      const plan = planParams(answer)
+      expect(plan.stockWeight).toBeGreaterThan(0)
+      const at = runOf(stressRunFor(answer, SEED, { kind: 'one', choice: DR }))
+      expect(at.offsetYears).toBe(k)
+      expect(at.many.params.stockShocks).toEqual([{ year: k, drop: 0.2 }])
+      expect({ ...at.many.params, stockShocks: undefined }).toEqual({ ...plan, stockShocks: undefined })
+      expect(runOf(stressRunFor(answer, SEED, { kind: 'one', choice: DN })).many.params.stockShocks).toEqual([{ year: 0, drop: 0.2 }])
+      // Combined carries both, each in its own year, and nothing else moves.
+      const both = runOf(stressRunFor(answer, SEED, { kind: 'combined', choices: [DR, DN] })).many.params
+      expect(both.stockShocks).toEqual([{ year: 0, drop: 0.2 }, { year: k, drop: 0.2 }])
+      expect({ ...both, stockShocks: undefined }).toEqual({ ...plan, stockShocks: undefined })
+    }
+    expect(runOf(stressRunFor(spine(DEV_SEEDS.health), SEED, { kind: 'one', choice: DN })).many.params.stockShocks).toEqual([{ year: 0, drop: 0.2 }])
+  })
+
+  it('"at retirement" is refused by name before any request where nobody works or the stop year is the plan’s first', () => {
+    expect(stressRunFor(spine(DEV_SEEDS.health), SEED, { kind: 'one', choice: DR })).toMatchObject({ kind: 'refused', refusal: { kind: 'no-work-years' } })
+    const now = dated(DEV_SEEDS.dip, 0)
+    expect(stressRunFor(now, SEED, { kind: 'one', choice: DR })).toMatchObject({ kind: 'refused', refusal: { kind: 'stops-this-year' } })
+    expect(stressOffers(DEV_SEEDS.dip, factsOf(now))['drop-at-retirement']).toEqual({ kind: 'stops-this-year' })
+    expect(stressOffers(DEV_SEEDS.dip, factsOf(dated(DEV_SEEDS.dip, 1)))['drop-at-retirement']).toBeNull()
+  })
+
+  it('a drop the compiled plan refuses is never chosen, so Combined runs without it (every account in bonds and cash)', () => {
+    const bonds: ScenarioDraft = {
+      ...DEV_SEEDS.health,
+      enteredAccounts: DEV_SEEDS.health.enteredAccounts.map((a) => ({ ...a, manualBlend: { kind: 'exact' as const, stockPct: 0, bondPct: 80, cashPct: 20 } })) as unknown as ScenarioDraft['enteredAccounts'],
+    }
+    const answer = spine(bonds)
+    expect(factsOf(answer).stockWeight).toBe(0)
+    const offers = stressOffers(bonds, factsOf(answer))
+    expect([offers['drop-now'], offers['drop-at-retirement']]).toEqual([{ kind: 'no-stocks', id: 'drop-now' }, { kind: 'no-stocks', id: 'drop-at-retirement' }])
+    const asks = stressAsks(chosenStresses(START_SETTINGS, offers))
+    expect([...asks.keys()].some((id) => id === 'drop-now' || id === 'drop-at-retirement')).toBe(false)
+    const combined = asks.get('combined')!
+    expect(runOf(stressRunFor(answer, SEED, combined)).many.params.stockShocks).toBeUndefined()
+    expect(stressRunFor(answer, SEED, { kind: 'one', choice: DN })).toMatchObject({ kind: 'refused', refusal: { kind: 'no-stocks', id: 'drop-now' } })
+  })
+
+  it('the hook’s facts are the runner’s: the same table base, no facts where the answer builds no run', () => {
+    const answer = dated(DEV_SEEDS.dip, 3)
+    expect(factsOf(answer)).toEqual({ stockWeight: planParams(answer).stockWeight, stopOffsetYears: 3 })
+    expect(factsOf(spine(DEV_SEEDS.health))).toEqual({ stockWeight: planParams(spine(DEV_SEEDS.health)).stockWeight, stopOffsetYears: undefined })
+    // A date answer with no date search behind it builds no run: no facts, so the page shows its waiting words.
+    const noDates = { ...answer, outcome: { kind: 'no-dates' } } as unknown as ModelAnswer
+    expect(stressPlanFacts(noDates)).toBeNull()
+  })
+
   it('Combined compiles every chosen stress at once: the draft stresses in the copy, the params edit on its built params', () => {
     const answer = dated(DEV_SEEDS.datesplit, 5)
     if (answer.kind !== 'date') throw new Error('[test setup]')
-    const both = applyStresses(answer.draft, [SS, OOP])
+    const both = applyStresses(answer.draft, [SS, OOP], factsOf(answer))
     if (!both.ok) throw new Error('[test setup]')
     const base = buildTableBase(both.draft, answer.outcome)
     if (base.kind !== 'run') throw new Error('[test setup]')
@@ -172,11 +234,11 @@ describe('the bars’ asks', () => {
 
   it('one bar per chosen stress in the page’s order, and Combined only where two or more are chosen (with one, Combined IS that bar)', () => {
     for (const seed of [DEV_SEEDS.health, DEV_SEEDS.retired, DEV_SEEDS.datesplit]) {
-      const offers = stressOffers(seed)
+      const offers = stressOffers(seed, factsOf(seed === DEV_SEEDS.datesplit ? dated(seed, 5) : spine(seed)))
       const offered = STRESS_IDS.filter((id) => offers[id] === null)
       expect([...stressAsks(chosenStresses(START_SETTINGS, offers)).keys()]).toEqual([...offered, ...(offered.length >= 2 ? ['combined'] : [])])
     }
-    const health = stressOffers(DEV_SEEDS.health)
+    const health = stressOffers(DEV_SEEDS.health, factsOf(spine(DEV_SEEDS.health)))
     expect(STRESS_IDS.filter((id) => health[id] === null).length).toBeGreaterThanOrEqual(2)
     expect([...stressAsks(chosenStresses(only('social-security'), health)).keys()]).toEqual(['social-security'])
     expect([...stressAsks(chosenStresses(only('social-security', 'out-of-pocket'), health)).keys()]).toEqual(['social-security', 'out-of-pocket', 'combined'])
@@ -202,7 +264,7 @@ describe('useStress — asks only while the page shows, only when something move
   }
 
   // One ask per bar the plan draws at the start: each offered stress, and Combined (health: the subsidy rules refused).
-  const barsAsked = stressAsks(chosenStresses(START_SETTINGS, stressOffers(DEV_SEEDS.health))).size
+  const barsAsked = stressAsks(chosenStresses(START_SETTINGS, stressOffers(DEV_SEEDS.health, factsOf(spine(DEV_SEEDS.health))))).size
 
   it('the page not showing asks nothing; shown, one ask per bar; a re-render asks nothing more; Refresh with nothing changed asks again', async () => {
     const { slotLanes, sent, settle } = setup()

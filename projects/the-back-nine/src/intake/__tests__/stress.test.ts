@@ -6,7 +6,7 @@ import { canonicalIdentityToken } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../ui/devSeeds'
 import { buildSpineParams } from '../intakeMap'
-import { applyStress, applyStresses, stressOffer, STRESS_COMPOSITION_ORDER, STRESS_IDS, STRESS_RANGES, type StressChoice } from '../stress'
+import { applyStress, applyStresses, planFacts, stressOffer, STRESS_COMPOSITION_ORDER, STRESS_IDS, STRESS_RANGES, type StressChoice, type StressPlanFacts } from '../stress'
 import { isWorkingYearCostStale } from '../workingYearQuote'
 
 /**
@@ -36,8 +36,13 @@ function frozen<T>(v: T): T {
   return v
 }
 
-function copyOf(draft: ScenarioDraft, choice: StressChoice): ScenarioDraft {
-  const r = applyStress(draft, choice)
+/** The plan's facts as compiled on the spine (nobody works, so no stop offset): the run's own stock share. */
+const spineFacts = (d: ScenarioDraft): StressPlanFacts => planFacts(buildSpineParams(d)!, undefined)
+/** A working plan's facts at a stop offset (the gates read only these two numbers; the runner's tests compile real ones). */
+const workingFacts = (stopOffsetYears: number, stockWeight = 0.6): StressPlanFacts => ({ stockWeight, stopOffsetYears })
+
+function copyOf(draft: ScenarioDraft, choice: StressChoice, facts: StressPlanFacts = spineFacts(health)): ScenarioDraft {
+  const r = applyStress(draft, choice, facts)
   if (!r.ok) throw new Error(`[test setup] refused: ${JSON.stringify(r.refusal)}`)
   return r.draft
 }
@@ -78,8 +83,8 @@ describe('the Social Security stress: every statement figure scaled, nothing els
 
   it('refuses by name where nobody has a benefit, and a size outside its range', () => {
     const none: ScenarioDraft = { ...health, people: health.people.map((p) => ({ ...p, pia: 0 })) as unknown as ScenarioDraft['people'] }
-    expect(applyStress(none, { id: 'social-security', size: 20 })).toEqual({ ok: false, refusal: { kind: 'no-benefit' } })
-    expect(applyStress(health, { id: 'social-security', size: STRESS_RANGES['social-security'].max + 5 })).toEqual({
+    expect(applyStress(none, { id: 'social-security', size: 20 }, spineFacts(health))).toEqual({ ok: false, refusal: { kind: 'no-benefit' } })
+    expect(applyStress(health, { id: 'social-security', size: STRESS_RANGES['social-security'].max + 5 }, spineFacts(health))).toEqual({
       ok: false,
       refusal: { kind: 'size-outside-range', id: 'social-security', size: STRESS_RANGES['social-security'].max + 5 },
     })
@@ -104,7 +109,7 @@ describe('the out-of-pocket stress: the figure scaled, and the spending that hol
   })
 
   it('a working plan: the pay check’s yearly cost rises by the same dollars, and stays as fresh as it was', () => {
-    const copy = copyOf(datesplit, { id: 'out-of-pocket', size: 50 })
+    const copy = copyOf(datesplit, { id: 'out-of-pocket', size: 50 }, workingFacts(5))
     const paths = diffPaths(datesplit, copy).sort()
     expect(paths.filter((p) => !p.startsWith('workingYearCost.'))).toEqual(['annualSpendingReal', 'health.oopMedicalAnnual'])
     expect(paths.filter((p) => p.startsWith('workingYearCost.'))).toHaveLength(1)
@@ -115,7 +120,7 @@ describe('the out-of-pocket stress: the figure scaled, and the spending that hol
 
   it('refuses by name where the plan has no out-of-pocket figure', () => {
     expect(DEV_SEEDS.retired.health.oopMedicalAnnual).toBeUndefined()
-    expect(applyStress(DEV_SEEDS.retired, { id: 'out-of-pocket', size: 50 })).toEqual({ ok: false, refusal: { kind: 'no-out-of-pocket' } })
+    expect(applyStress(DEV_SEEDS.retired, { id: 'out-of-pocket', size: 50 }, spineFacts(DEV_SEEDS.retired))).toEqual({ ok: false, refusal: { kind: 'no-out-of-pocket' } })
   })
 })
 
@@ -127,17 +132,17 @@ describe('the subsidy-rules stress: the aca-subsidy lever to current law, where 
   })
 
   it('is absent with no years before 65, and refused on a plan already on current law (it could only help there)', () => {
-    expect(stressOffer({ ...DEV_SEEDS.retired, enhancedSubsidies: true }, 'subsidy-rules')).toEqual({ kind: 'no-marketplace-years' })
-    expect(stressOffer({ ...DEV_SEEDS.date65, enhancedSubsidies: true }, 'subsidy-rules')).toEqual({ kind: 'no-marketplace-years' })
-    expect(stressOffer(health, 'subsidy-rules')).toEqual({ kind: 'already-current-law' })
-    expect(stressOffer(enhanced, 'subsidy-rules')).toBeNull()
+    expect(stressOffer({ ...DEV_SEEDS.retired, enhancedSubsidies: true }, 'subsidy-rules', spineFacts(DEV_SEEDS.retired))).toEqual({ kind: 'no-marketplace-years' })
+    expect(stressOffer({ ...DEV_SEEDS.date65, enhancedSubsidies: true }, 'subsidy-rules', workingFacts(5))).toEqual({ kind: 'no-marketplace-years' })
+    expect(stressOffer(health, 'subsidy-rules', spineFacts(health))).toEqual({ kind: 'already-current-law' })
+    expect(stressOffer(enhanced, 'subsidy-rules', spineFacts(enhanced))).toBeNull()
   })
 })
 
 describe('the lower-returns stress: the draft as it was, and an edit of the built params lowering each market mean', () => {
   it('lowers the stock and the bond mean by the points, and nothing else; the shared market is never written', () => {
     const shared = structuredClone(productionMarket.value)
-    const r = applyStress(frozen(structuredClone(health)), { id: 'lower-returns', size: 2 })
+    const r = applyStress(frozen(structuredClone(health)), { id: 'lower-returns', size: 2 }, spineFacts(health))
     if (!r.ok || r.editParams === undefined) throw new Error(`[test setup] ${JSON.stringify(r)}`)
     expect(r.draft).toEqual(health)
     const plan = buildSpineParams(health)!
@@ -155,21 +160,97 @@ describe('the lower-returns stress: the draft as it was, and an edit of the buil
   })
 
   it('is offered on every plan, and refuses a size outside its range or off its whole points', () => {
-    for (const seed of [health, DEV_SEEDS.retired, datesplit]) expect(stressOffer(seed, 'lower-returns')).toBeNull()
+    for (const [seed, facts] of [[health, spineFacts(health)], [DEV_SEEDS.retired, spineFacts(DEV_SEEDS.retired)], [datesplit, workingFacts(5)]] as const) {
+      expect(stressOffer(seed, 'lower-returns', facts)).toBeNull()
+    }
     const { min, max } = STRESS_RANGES['lower-returns']
     for (const size of [min - 1, max + 1, 1.5]) {
-      expect(applyStress(health, { id: 'lower-returns', size })).toEqual({ ok: false, refusal: { kind: 'size-outside-range', id: 'lower-returns', size } })
+      expect(applyStress(health, { id: 'lower-returns', size }, spineFacts(health))).toEqual({ ok: false, refusal: { kind: 'size-outside-range', id: 'lower-returns', size } })
+    }
+  })
+})
+
+/** `d` with every account's money in bonds and cash (no ticker, so the hand mix is the one the run reads). */
+function allBonds(d: ScenarioDraft): ScenarioDraft {
+  const accounts = d.enteredAccounts.map(({ ticker: _ticker, ...a }) => ({ ...a, manualBlend: { kind: 'exact' as const, stockPct: 0, bondPct: 80, cashPct: 20 } }))
+  return { ...d, enteredAccounts: accounts as unknown as ScenarioDraft['enteredAccounts'] }
+}
+
+describe('the market drops: the draft as it was, and one more drop on the run, in its own year', () => {
+  it('"now" adds a drop at the plan’s first year, "at retirement" at the stop offset; the params are otherwise untouched', () => {
+    const plan = buildSpineParams(health)!
+    expect(plan.stockShocks).toBeUndefined()
+    const now = applyStress(frozen(structuredClone(health)), { id: 'drop-now', size: 20 }, spineFacts(health))
+    if (!now.ok || now.editParams === undefined) throw new Error(`[test setup] ${JSON.stringify(now)}`)
+    expect(now.draft).toEqual(health)
+    const dropped = now.editParams(plan)
+    expect(dropped.stockShocks).toEqual([{ year: 0, drop: 0.2 }])
+    expect({ ...dropped, stockShocks: undefined }).toEqual({ ...plan, stockShocks: undefined })
+    // A working plan's facts put "at retirement" in its stop year; the size is a percent of the stocks held.
+    const later = applyStress(datesplit, { id: 'drop-at-retirement', size: 35 }, workingFacts(7))
+    if (!later.ok || later.editParams === undefined) throw new Error(`[test setup] ${JSON.stringify(later)}`)
+    expect(later.draft).toBe(datesplit)
+    expect(later.editParams(plan).stockShocks).toEqual([{ year: 7, drop: 0.35 }])
+  })
+
+  it('appends to a list the params already carry, never writing it', () => {
+    const carried = frozen({ ...buildSpineParams(health)!, stockShocks: [{ year: 0, drop: 0.2 }] })
+    const r = applyStress(datesplit, { id: 'drop-at-retirement', size: 20 }, workingFacts(3))
+    if (!r.ok || r.editParams === undefined) throw new Error('[test setup]')
+    expect(r.editParams(carried).stockShocks).toEqual([{ year: 0, drop: 0.2 }, { year: 3, drop: 0.2 }])
+    expect(carried.stockShocks).toEqual([{ year: 0, drop: 0.2 }])
+  })
+
+  it('a run holding no stocks refuses both drops, each by its own id (a real compile: every account in bonds and cash)', () => {
+    const bonds = allBonds(health)
+    const facts = spineFacts(bonds)
+    expect(facts.stockWeight).toBe(0)
+    expect(stressOffer(bonds, 'drop-now', facts)).toEqual({ kind: 'no-stocks', id: 'drop-now' })
+    // No stocks comes first: "at retirement" never points to a "now" that is refused too.
+    expect(stressOffer(bonds, 'drop-at-retirement', facts)).toEqual({ kind: 'no-stocks', id: 'drop-at-retirement' })
+    expect(stressOffer(datesplit, 'drop-at-retirement', workingFacts(5, 0))).toEqual({ kind: 'no-stocks', id: 'drop-at-retirement' })
+    // A mix with any stocks is offered "now", on either route.
+    expect(spineFacts(health).stockWeight).toBeGreaterThan(0)
+    expect(stressOffer(health, 'drop-now', spineFacts(health))).toBeNull()
+    expect(stressOffer(datesplit, 'drop-now', workingFacts(5))).toBeNull()
+  })
+
+  it('"at retirement" is refused where nobody works (no stop year) and where the stop year is the plan’s first; offered after it', () => {
+    expect(stressOffer(health, 'drop-at-retirement', spineFacts(health))).toEqual({ kind: 'no-work-years' })
+    expect(stressOffer(datesplit, 'drop-at-retirement', workingFacts(0))).toEqual({ kind: 'stops-this-year' })
+    expect(applyStress(datesplit, { id: 'drop-at-retirement', size: 20 }, workingFacts(0))).toEqual({ ok: false, refusal: { kind: 'stops-this-year' } })
+    expect(stressOffer(datesplit, 'drop-at-retirement', workingFacts(1))).toBeNull()
+  })
+
+  it('refuses a size outside its range or off its whole percents', () => {
+    for (const id of ['drop-now', 'drop-at-retirement'] as const) {
+      const { min, max, start } = STRESS_RANGES[id]
+      expect([min, max, start]).toEqual([5, 50, 20])
+      for (const size of [min - 5, max + 5, 12.5]) {
+        expect(applyStress(datesplit, { id, size }, workingFacts(5))).toEqual({ ok: false, refusal: { kind: 'size-outside-range', id, size } })
+      }
     }
   })
 })
 
 describe('Combined: every chosen stress at once', () => {
+  it('carries both drops, each in its own year, after the market edits', () => {
+    const choices: StressChoice[] = [{ id: 'drop-at-retirement', size: 30 }, { id: 'lower-returns', size: 2 }, { id: 'drop-now', size: 20 }]
+    const r = applyStresses(datesplit, choices, workingFacts(6))
+    if (!r.ok || r.editParams === undefined) throw new Error('[test setup]')
+    const plan = buildSpineParams(health)!
+    const all = r.editParams(plan)
+    expect(all.stockShocks).toEqual([{ year: 0, drop: 0.2 }, { year: 6, drop: 0.3 }])
+    expect(all.market.stock.mean).toBeCloseTo(plan.market.stock.mean - 0.02, 12)
+    expect({ ...all, market: plan.market, stockShocks: undefined }).toEqual({ ...plan, stockShocks: undefined })
+  })
+
   it('composes in an order holding every stress once', () => {
     expect([...STRESS_COMPOSITION_ORDER].sort()).toEqual([...STRESS_IDS].sort())
   })
 
   it('carries a draft stress and a params edit together: the draft writer’s fields, and the edit beside them', () => {
-    const r = applyStresses(health, [{ id: 'lower-returns', size: 1 }, { id: 'social-security', size: 20 }])
+    const r = applyStresses(health, [{ id: 'lower-returns', size: 1 }, { id: 'social-security', size: 20 }], spineFacts(health))
     if (!r.ok || r.editParams === undefined) throw new Error('[test setup] refused, or no edit')
     expect(r.draft).toEqual(copyOf(health, { id: 'social-security', size: 20 }))
     const plan = buildSpineParams(r.draft)!
@@ -177,13 +258,13 @@ describe('Combined: every chosen stress at once', () => {
     expect(stressed.market.stock.mean).toBeCloseTo(productionMarket.value.stock.mean - 0.01, 12)
     expect({ ...stressed, market: plan.market }).toEqual(plan)
     // With no params stress chosen, Combined carries no edit at all.
-    const drafts = applyStresses(health, [{ id: 'social-security', size: 20 }, { id: 'out-of-pocket', size: 50 }])
+    const drafts = applyStresses(health, [{ id: 'social-security', size: 20 }, { id: 'out-of-pocket', size: 50 }], spineFacts(health))
     expect(drafts.ok && 'editParams' in drafts).toBe(false)
   })
 
   it('is the writers composed, each field its own writer’s', () => {
     const choices: StressChoice[] = [{ id: 'subsidy-rules' }, { id: 'out-of-pocket', size: 50 }, { id: 'social-security', size: 20 }]
-    const r = applyStresses(frozen(structuredClone(enhanced)), choices)
+    const r = applyStresses(frozen(structuredClone(enhanced)), choices, spineFacts(enhanced))
     if (!r.ok) throw new Error('[test setup] refused')
     const each = copyOf(copyOf(copyOf(enhanced, choices[2]!), choices[1]!), choices[0]!)
     expect(r.draft).toEqual(each)
@@ -191,6 +272,6 @@ describe('Combined: every chosen stress at once', () => {
   })
 
   it('refuses by name when one chosen stress cannot run', () => {
-    expect(applyStresses(health, [{ id: 'social-security', size: 20 }, { id: 'subsidy-rules' }])).toEqual({ ok: false, refusal: { kind: 'already-current-law' } })
+    expect(applyStresses(health, [{ id: 'social-security', size: 20 }, { id: 'subsidy-rules' }], spineFacts(health))).toEqual({ ok: false, refusal: { kind: 'already-current-law' } })
   })
 })

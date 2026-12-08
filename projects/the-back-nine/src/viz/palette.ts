@@ -249,6 +249,17 @@ export const RC_PAIRS: readonly RcPair[] = [
   { a: 'sand', b: 'salmon', where: 'the stress test higher inflation beside out-of-pocket medical', verdict: { kind: 'floor' } },
   { a: 'sky', b: 'deepIndigo', where: 'the stress test marketplace discount beside lower returns', verdict: { kind: 'floor' } },
   { a: 'deepIndigo', b: 'purple', where: 'the stress test lower returns beside Combined', verdict: { kind: 'floor' } },
+  // Neighbours a REFUSAL or a stress not yet built makes (the engine-stresses plan's U3): every retired plan refuses market
+  // drop at retirement, so market drop now sits beside Social Security until higher taxes lands between them (U5), as
+  // market drop at retirement does on a working plan. U5 owes one more: on a retired plan market drop now beside higher
+  // taxes for good, and red against teal measured 0.063 under deuteranopia (U3, 2026-12-08), under the floor.
+  { a: 'red', b: 'lightGreen', where: 'the stress test market drop now beside Social Security (a retired plan, until U5)', verdict: { kind: 'floor' } },
+  {
+    a: 'orange',
+    b: 'lightGreen',
+    where: 'the stress test market drop at retirement beside Social Security (a working plan, until U5)',
+    verdict: { kind: 'cue', cue: 'the stress name under each bar and its count printed on top' },
+  },
   // Investment (RC12): Asset Allocation's stocks indigo, bonds light green, cash orange (dotted) in one ring, each part
   // also named with its share in the table beside it; Tax Allocation's buckets are the withdrawal stacks' rows above
   // (taxable blue against pre-tax orange, pre-tax against Roth green, Roth against HSA sky, HSA against taxable).

@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **313 open items** (420 entries, 107 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **314 open items** (421 entries, 107 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -5321,6 +5321,14 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   "Before Medicare, the health plan you entered").
 
 ## Tier 2 — what breaks on someone else’s device or household
+
+### A plan whose accounts all hold $0 today is run all in bonds for its whole length — every deposit too, whatever mix each account has entered
+
+`S` · **pilot** · filed 2026-12-08 (b9-47) by the engine-stresses build's U3 (its no-stocks gate's words, checked against every plan that reaches them, insight 101) · **Tier 2** (a household shape no seed has; measure the direction first)
+
+- **The gap.** `householdStockWeight` (`src/intake/intakeMap.ts`) returns null at a $0 total as well as at no accounts, and `buildParams` writes `stockWeight ?? 0`, its docblock calling the 0 inert because "every return multiplies zero". It is not inert once money arrives: a deposit enters `stepYear` (`src/engine/decumulation.ts`) at the plan's stock share, and both loops rebalance to that share every year (the tax loop's `stepYear` call, `src/engine/taxOverlay.ts`), so a working plan whose accounts all read $0 today runs every deposit, and every later balance, all in bonds, whatever mix each account carries. Unmeasured: no dev seed has a $0 total, and the direction (lower growth, lower swing) needs a run.
+- **Where it shows now.** Stress Test's two market drops refuse such a plan by name, "your plan holds no stocks, so there is nothing to drop" (`slots.stressRefusedNoStocks`, U3's gate on the compiled `stockWeight`): true of the run, while the household's own entries name a stock mix.
+- **Prescription.** Measure first: a working draft with every account at $0, a stock-heavy mix and steady deposits, its count against the same draft at $1 per account (`pnpm tsx`, through `buildDateInput` and `runDateSearch`). Then give `householdStockWeight` a share at a $0 total from the mixes the household entered (weighted by each account's deposits, else evenly), null only at no accounts; `pnpm engine:identity` should move only plans with a $0 total (the `--plant` witness). The drops' refusal then lifts by itself.
 
 ### The chart-text audit never checks a chart's words against its "Highcharts.com" credit — Stress Test's last bar name ran 20 px into it at five bars, green on every fit arm
 

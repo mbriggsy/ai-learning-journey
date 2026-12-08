@@ -3673,18 +3673,12 @@ export const copy = {
   stressSubsidyRules: 'Marketplace discount',
   stressSubsidySub: 'current law',
   stressLowerReturns: 'Lower returns',
-  stressStopgap: 'Market drops, higher inflation, higher taxes and longer lives come with B9’s stress-test build.',
+  stressDropNow: 'Market drop now',
+  stressDropAtRetirement: 'Market drop at retirement',
+  stressStopgap: 'Higher inflation, higher taxes and longer lives come with B9’s stress-test build.',
   stressWaiting: 'This page fills in once your plan’s answer is worked out.',
   stressNoReading: 'Your plan’s answer gives no odds to compare against yet, so there is nothing to stress.',
   stressRunsWaiting: 'Working out each stress on your plan’s futures…',
-  /** The engine-stresses plan's R9: why the Social Security bar can stand above Baseline (`src/intake/stress.ts`' docblock:
-   *  the only one of RC11's three that can). A fixed sentence, never a reason read off this plan. */
-  stressAboveSocialSecurity:
-    'Social Security reads above your plan: less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge, saving more than the benefit lost.',
-  /** R9's line for lower returns (`src/intake/stress.ts`' docblock: smaller savings pay smaller required withdrawals and
-   *  less investment income). A fixed sentence, never a reason read off this plan. */
-  stressAboveLowerReturns:
-    'Lower returns reads above your plan: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
   stressRefusedNoBenefit: 'Social Security: nobody in your plan has a Social Security benefit, so there is nothing to lower.',
   stressRefusedNoOop:
     'Out-of-pocket medical: your plan has no out-of-pocket figure, so there is nothing to raise. Adding one under Profile → Expenses runs this stress too.',
@@ -3696,6 +3690,8 @@ export const copy = {
   stressTrayAca: 'The marketplace discount drops back to current law',
   stressTrayAcaOn: 'Current law',
   stressTrayReturns: 'Stocks and bonds each earn less on average every year than your plan assumes',
+  stressTrayDropNow: 'Stocks fall right away, at the start of your plan',
+  stressTrayDropAtRetirement: 'Stocks fall in the year you stop working',
   stressTrayNote: 'Each stress is a copy of your plan with one input made worse, run on the same futures as your plan. Nothing here changes your plan.',
   stressTrayOff: 'Off',
   stressEditTitle: 'Choose the stresses',
@@ -8154,6 +8150,26 @@ export const slots = {
   stressPctHigher: (pct: number): string => `${pct}% higher`,
   /** Lower returns' size: percentage points off each average yearly return (the engine-stresses plan's R3). */
   stressPointsLess: (points: number): string => `${points} point${points === 1 ? '' : 's'} less`,
+  /** A market drop's size: a percent of the stocks held (the engine-stresses plan's R1, R2). */
+  stressPctDrop: (pct: number): string => `${pct}% drop`,
+  /** The engine-stresses plan's R9: why the Social Security bar can stand above Baseline (`src/intake/stress.ts`' docblock).
+   *  A fixed sentence, never a reason read off this plan; `names` is only ever Social Security. */
+  stressAboveSocialSecurity: (names: readonly string[]): string =>
+    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above your plan: less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge, saving more than the benefit lost.`,
+  /** R9's one line for every stress that shrinks the savings (lower returns, the market drops; `src/intake/stress.ts`'
+   *  docblock: smaller savings pay smaller required withdrawals and less investment income), naming each bar above
+   *  Baseline for that reason. A fixed sentence, never a reason read off this plan. */
+  stressAboveSmallerSavings: (names: readonly string[]): string =>
+    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above your plan: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.`,
+  /** A market drop on a run holding no stocks: no entered savings, a $0 total, or every account in bonds and cash (the
+   *  run's stock share is 0 in each), so the drop has nothing to act on. */
+  stressRefusedNoStocks: (name: string): string => `${name}: your plan holds no stocks, so there is nothing to drop.`,
+  /** "At retirement" where nobody's work status is working (the plan has no stop year). */
+  stressRefusedNoWorkYears: (atRetirement: string, now: string): string =>
+    `${atRetirement}: nobody in your plan is still working, so there is no stop year for it to fall in. ${now} falls at the start of your plan.`,
+  /** "At retirement" where the stop year the answer uses is the plan's first, the year Market drop now falls in. */
+  stressRefusedStopsFirstYear: (atRetirement: string, now: string): string =>
+    `${atRetirement}: the stop year your plan’s answer uses is your plan’s first year, where ${now} already falls.`,
   stressBarPoint: (name: string, detail: string, odds: string): string => `${name}, ${detail}: ${odds}`,
   stressReadsAt: (caption: string): string => `Every bar reads your odds ${caption}, the stop year your plan’s answer uses.`,
   stressReadsAtNoDate: (caption: string): string => `Your answer found no date in its window, so every bar reads your odds ${caption}, the window’s last year.`,

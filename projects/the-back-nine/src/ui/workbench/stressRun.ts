@@ -16,7 +16,8 @@
  * reads its count, never rows). The one-key rule is the core's: the key is the answer's plus the stress's own token, so a
  * late result from an earlier size never renders on a later one.
  */
-import { applyStress, applyStresses, type StressChoice, type StressRefusal } from '@intake/stress'
+import { buildTableBase } from '@intake/intakeMap'
+import { applyStress, applyStresses, planFacts, type StressChoice, type StressPlanFacts, type StressRefusal } from '@intake/stress'
 import { canonicalIdentityToken } from '@shared/model'
 import type { ModelAnswer } from '@store/memoryModel'
 import { engineRunLane } from '@store/runLanes'
@@ -33,9 +34,28 @@ export function stressKey(ask: StressAsk): string {
   return `stress:${canonicalIdentityToken(ask.kind === 'one' ? [ask.choice] : ask.choices)}`
 }
 
-/** The request builder for one stress bar: its copy written by the stress writers, through the one core. */
+/** The plan's facts for the offer gates (`src/intake/stress.ts`' header), off the answer's own table base: the same base,
+ *  the same derivation, the runner's core reads before its writer runs. Null where the answer builds no run (the page then
+ *  shows its waiting words, never a bar). */
+export function stressPlanFacts(answer: ModelAnswer): StressPlanFacts | null {
+  if (answer.kind !== 'headline' && answer.kind !== 'date') return null
+  const base = buildTableBase(answer.draft, answer.kind === 'date' ? answer.outcome : undefined)
+  return base.kind === 'run' ? planFacts(base.params, base.stopOffsetYears) : null
+}
+
+/** The request builder for one stress bar: its copy written by the stress writers, judged on the plan's own compiled facts,
+ *  through the one core. */
 export function stressRunFor(answer: ModelAnswer, liveSeed: number | undefined, ask: StressAsk): StressRun {
-  return copyRunFor(answer, liveSeed, stressKey(ask), (draft) => (ask.kind === 'one' ? applyStress(draft, ask.choice) : applyStresses(draft, ask.choices)), false)
+  return copyRunFor(
+    answer,
+    liveSeed,
+    stressKey(ask),
+    (draft, planOffsetYears, planParams) => {
+      const facts = planFacts(planParams, planOffsetYears)
+      return ask.kind === 'one' ? applyStress(draft, ask.choice, facts) : applyStresses(draft, ask.choices, facts)
+    },
+    false,
+  )
 }
 
 /** One stress bar's slot: its many-futures lane, made here once. */

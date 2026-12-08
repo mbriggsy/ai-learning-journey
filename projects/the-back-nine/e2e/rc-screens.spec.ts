@@ -6,6 +6,8 @@ import { navModules } from '../src/ui/shell/routes'
 import { ENGINE_PRICING_LEDGER } from '../src/engine/pricingVersion'
 import { DEV_SEEDS, DEV_VAULT_PASSPHRASE as DEV_PASSPHRASE, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
 import { START_SETTINGS, chosenStresses, stressAsks, stressOffers, type StressBarId } from '../src/ui/workbench/useStress'
+import { householdStockWeight, isDateRoute } from '../src/intake/intakeMap'
+import type { StressPlanFacts } from '../src/intake/stress'
 import { barDetail, barName, stressTrayView } from '../src/ui/screens/retirement/stressView'
 import { IN_FRAME_DISCLAIMER_ID } from '../src/ui/disclaimerId'
 import { conversionLineChoice } from '../src/ui/rothLinePlan'
@@ -3570,16 +3572,31 @@ async function auditStressText(page: Page, who: string, names: readonly string[]
   expect(/\b10 of 10\b|\d+(\.\d+)?% (odds|chance|of success)/.test(all), `${who}: no "10 of 10" and no odds as a percent`).toBe(false)
 }
 
+/** The plan's facts the stress offers read (`src/intake/stress.ts`' header), as far as this spec can know them with no answer
+ *  in hand (the engine-stresses plan's U3, its e2e trap): the run's stock share off the compile (`householdStockWeight`,
+ *  the share `buildParams` writes), and, on a working seed, the stop year the PAGE names (`[data-stress-reads-at]`, the
+ *  ring's caption: the plan's first year plus the offset every bar reads). So whether "at retirement" is offered on `dip`
+ *  or `datesplit` comes off the page's own year, never off a date answer the spec can't compute. A retired seed has no stop
+ *  year, and the page names none (the frame arm asserts it). */
+async function stressFactsOnPage(page: Page, seed: keyof typeof DEV_SEEDS): Promise<StressPlanFacts> {
+  const d = DEV_SEEDS[seed]
+  const stockWeight = householdStockWeight(d) ?? 0
+  if (!isDateRoute(d)) return { stockWeight, stopOffsetYears: undefined }
+  const line = await page.locator('[data-stress-reads-at]').first().innerText()
+  const year = /if you stop in (\d{4})/.exec(line)?.[1]
+  expect(year, `${seed}: the page names the stop year every bar reads ("${line}")`).toBeDefined()
+  return { stockWeight, stopOffsetYears: Number(year) - d.startCalendarYear }
+}
 /** The bars a seed draws with every stress at its start (the table's: each offered stress, and Combined where two or more
  *  are), so a new stress joins these arms with no edit here. */
-const stressBarIdsAtStart = (seed: keyof typeof DEV_SEEDS): StressBarId[] => [...stressAsks(chosenStresses(START_SETTINGS, stressOffers(DEV_SEEDS[seed]))).keys()]
+const stressBarIdsAtStart = (seed: keyof typeof DEV_SEEDS, facts: StressPlanFacts): StressBarId[] => [...stressAsks(chosenStresses(START_SETTINGS, stressOffers(DEV_SEEDS[seed], facts))).keys()]
 /** Each bar's whole label at the start, its name then its size (Baseline first). */
-const stressNamesAtStart = (seed: keyof typeof DEV_SEEDS): string[] => [
+const stressNamesAtStart = (seed: keyof typeof DEV_SEEDS, facts: StressPlanFacts): string[] => [
   `${copy.stressBaseline}${copy.stressBaselineSub}`,
-  ...stressBarIdsAtStart(seed).map((id) => `${barName(id)}${barDetail(id, START_SETTINGS)}`),
+  ...stressBarIdsAtStart(seed, facts).map((id) => `${barName(id)}${barDetail(id, START_SETTINGS)}`),
 ]
 /** The tray's rows at the start (each offered stress the tray has on). */
-const stressTrayRowsAtStart = (seed: keyof typeof DEV_SEEDS): number => stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS[seed])).rows.length
+const stressTrayRowsAtStart = (seed: keyof typeof DEV_SEEDS, facts: StressPlanFacts): number => stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS[seed], facts)).rows.length
 
 /** R9's grouped line for the counts the page DREW: every bar printing Baseline's count, by name (null where none does). */
 function sameCountLine(bars: readonly { readonly id: string; readonly count: string }[]): string | null {
@@ -3591,17 +3608,18 @@ function sameCountLine(bars: readonly { readonly id: string; readonly count: str
 }
 
 const STRESS_SEEDS = [
-  { seed: 'retired', names: stressNamesAtStart('retired'), working: false },
-  { seed: 'health', names: stressNamesAtStart('health'), working: false },
-  { seed: 'dip', names: stressNamesAtStart('dip'), working: true },
+  { seed: 'retired', working: false },
+  { seed: 'health', working: false },
+  { seed: 'dip', working: true },
 ] as const
 
 test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
-  for (const { seed, names, working } of STRESS_SEEDS) {
+  for (const { seed, working } of STRESS_SEEDS) {
     test(`?seed=${seed}: the chart, its words, the stopgap and the caveat in one frame; the audits; the bars stand to their counts; the caveat reached`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + STRESS_RUN_MS + 60_000)
       await enterStress(page, seed)
+      const names = stressNamesAtStart(seed, await stressFactsOnPage(page, seed))
       await expect(page.getByRole('heading', { level: 1, name: copy.shellPageStressTest })).toBeVisible()
       await expect(page.locator('[data-stress] > div > h2')).toHaveText(copy.stressTitle)
       const frame = await page.evaluate(() => ({
@@ -3654,7 +3672,7 @@ test.describe(`RC11 · Stress Test's counts paint with motion on (${REAL.width}�
           return Math.round(op * 100) / 100
         }),
       )
-    expect(await painted(), 'health: a count per bar').toHaveLength(stressBarIdsAtStart('health').length + 1)
+    expect(await painted(), 'health: a count per bar').toHaveLength(stressBarIdsAtStart('health', await stressFactsOnPage(page, 'health')).length + 1)
     expect((await painted()).every((op) => op >= 0.9), 'health: a count never painted').toBe(true)
   })
 })
@@ -3669,7 +3687,7 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
       await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
       const tray = page.locator(STRESS_TRAY)
       await expect(tray).toBeVisible()
-      await expect(tray.locator('[data-tray-row]')).toHaveCount(stressTrayRowsAtStart(seed))
+      await expect(tray.locator('[data-tray-row]')).toHaveCount(stressTrayRowsAtStart(seed, await stressFactsOnPage(page, seed)))
       const slider = tray.locator('[data-tray-row="social-security"] input[type="range"]')
       await slider.focus()
       await page.keyboard.press('ArrowRight')
@@ -3695,10 +3713,11 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
 
 test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
-  for (const { seed, names } of STRESS_SEEDS) {
+  for (const { seed } of STRESS_SEEDS) {
     test(`?seed=${seed}: no sideways scroll; every count and name passes the audits; the bars stand to their counts; the caveat reached; every tray control takes a tap`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + STRESS_RUN_MS + 60_000)
       await enterStress(page, seed, true)
+      const names = stressNamesAtStart(seed, await stressFactsOnPage(page, seed))
       await noSidewaysScroll(page, `${seed} PHONE`)
       await auditStressText(page, `${seed} PHONE`, names)
       await assertStressHeights(page, `${seed} PHONE`, true)

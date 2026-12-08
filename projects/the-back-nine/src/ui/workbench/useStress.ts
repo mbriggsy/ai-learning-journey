@@ -16,12 +16,12 @@
  * 2.13's refresh frame), never a blank and never a count from another bar.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { isSizedStress, SIZED_STRESS_IDS, STRESS_IDS, STRESS_RANGES, stressOffer, type SizedStressId, type StressChoice, type StressId, type StressRefusal } from '@intake/stress'
+import { isSizedStress, SIZED_STRESS_IDS, STRESS_IDS, STRESS_RANGES, stressOffer, type SizedStressId, type StressChoice, type StressId, type StressPlanFacts, type StressRefusal } from '@intake/stress'
 import { canonicalIdentityToken } from '@shared/model'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import type { CopySlotLanes, CopySlotView, RunnerRefusal, WhatIfReading } from './whatIfRun'
 import { whatIfSlotView } from './whatIfRun'
-import { createStressSlot, stressKey, type StressAsk, type StressSlot } from './stressRun'
+import { createStressSlot, stressKey, stressPlanFacts, type StressAsk, type StressSlot } from './stressRun'
 import { answerKey } from './tableRun'
 
 /** A bar of the chart that runs: each stress, and Combined. */
@@ -45,8 +45,9 @@ export const START_SETTINGS: StressSettings = {
 /** The stresses a plan offers: each id, and its refusal by name where it has nothing to act on. */
 export type StressOffers = Readonly<Record<StressId, StressRefusal | null>>
 
-export function stressOffers(draft: Parameters<typeof stressOffer>[0]): StressOffers {
-  return byId(STRESS_IDS, (id) => stressOffer(draft, id))
+/** Every stress's offer on the plan: its draft, and its facts as compiled (`stressPlanFacts`). */
+export function stressOffers(draft: Parameters<typeof stressOffer>[0], facts: StressPlanFacts): StressOffers {
+  return byId(STRESS_IDS, (id) => stressOffer(draft, id, facts))
 }
 
 /** The chosen stresses (on and offered), in the page's order. */
@@ -100,7 +101,8 @@ export interface Stress {
   readonly refresh: () => void
   /** The tray back to every stress on at its starting size (it runs at the next Refresh). */
   readonly reset: () => void
-  /** The stresses the committed answer's plan offers. */
+  /** The stresses the committed answer's plan offers (null where it builds no run: no answer yet, or its table base is
+   *  withheld, where the page shows its waiting words). */
   readonly offers: StressOffers | null
   /** Each asked bar's run, by bar (a bar the committed settings do not ask is absent). */
   readonly bars: ReadonlyMap<StressBarId, StressBarRun>
@@ -145,8 +147,13 @@ export function useStress({ snapshot, active, lanes }: { readonly snapshot: Memo
   const reset = useCallback(() => setPending(START_SETTINGS), [setPending])
 
   const answer = snapshot.answer
-  const committedDraft = answer.kind === 'headline' || answer.kind === 'date' ? answer.draft : null
-  const offers = useMemo(() => (committedDraft === null ? null : stressOffers(committedDraft)), [committedDraft])
+  // The offers read the plan as compiled (the market drops: its stocks and its stop offset), off the same table base the
+  // runner's core builds for every bar, once per answer.
+  const offers = useMemo(() => {
+    if (answer.kind !== 'headline' && answer.kind !== 'date') return null
+    const facts = stressPlanFacts(answer)
+    return facts === null ? null : stressOffers(answer.draft, facts)
+  }, [answer])
   const asks = useMemo(() => (offers === null ? new Map<StressBarId, StressAsk>() : stressAsks(chosenStresses(committed, offers))), [committed, offers])
   const aKey = answer.kind === 'headline' || answer.kind === 'date' ? answerKey(answer) : answer.kind
   const seed = snapshot.draft.seed

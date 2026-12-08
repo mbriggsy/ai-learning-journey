@@ -315,8 +315,9 @@ export function copyRunFor<R extends { readonly kind: string }>(
   liveSeed: number | undefined,
   bundleKey: string,
   /** `planOffsetYears`: the offset the plan's own table base was built at (the date route's band, or the window top), the
-   *  run a copy without a stop lever compiles at. */
-  makeCopy: (draft: ScenarioDraft, planOffsetYears: number | undefined) => DraftCopy<R>,
+   *  run a copy without a stop lever compiles at. `planParams`: that base's built params, for a writer whose refusal reads
+   *  the plan as compiled (the market drops read its stock share; the engine-stresses plan's KTD7). Never written. */
+  makeCopy: (draft: ScenarioDraft, planOffsetYears: number | undefined, planParams: SimulationParams) => DraftCopy<R>,
   health: boolean,
 ): CopyRun<R> {
   type Run = CopyRun<R>
@@ -334,7 +335,7 @@ export function copyRunFor<R extends { readonly kind: string }>(
     return { kind: 'withheld', key: `${aKey}|withheld:${planBase.reason}|${bundleKey}`, bundleKey, reason: planBase.reason }
   }
   if (liveSeed === undefined) return refused({ kind: 'no-seed' })
-  const applied = makeCopy(answer.draft, planBase.stopOffsetYears)
+  const applied = makeCopy(answer.draft, planBase.stopOffsetYears, planBase.params)
   if (!applied.ok) return refused(applied.refusal)
   const built = buildTableBase(applied.draft, outcome, {
     ...(applied.stopOffsetYears !== undefined ? { offsetYears: applied.stopOffsetYears } : {}),

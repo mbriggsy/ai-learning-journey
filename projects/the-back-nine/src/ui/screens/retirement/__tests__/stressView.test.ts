@@ -4,8 +4,10 @@ import type { Headline } from '@shared/model'
 import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { ringFace } from '../../../ringReading'
-import { isSizedStress, STRESS_IDS, STRESS_RANGES, type StressId } from '@intake/stress'
-import { barRun, START_SETTINGS, stressOffers, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
+import { isSizedStress, planFacts, STRESS_IDS, STRESS_RANGES, type StressId } from '@intake/stress'
+import { barRun, START_SETTINGS, stressOffers as offersOn, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
+import { buildSpineParams } from '@intake/intakeMap'
+import type { ScenarioDraft } from '@store/memoryModel'
 import type { WhatIfReading } from '../../../workbench/whatIfRun'
 import { offerWords, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, type StressPageView } from '../stressView'
 
@@ -19,6 +21,8 @@ import { offerWords, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, typ
  */
 
 const START = 2026
+/** A retired seed's offers, on its facts as compiled (the spine: nobody works, so no stop offset). */
+const stressOffers = (d: ScenarioDraft): StressOffers => offersOn(d, planFacts(buildSpineParams(d)!, undefined))
 const headline = (n: number, state = 'on-track'): WhatIfReading => ({ kind: 'headline', headline: { xOfTen: { value: n }, outcomeState: state } as unknown as Headline })
 const offset = (sf: number, offsetYears = 5, track: 'full' | 'floor' = 'full'): WhatIfReading => ({ kind: 'offset', reading: offsetReading({ offsetYears, survivalFraction: sf }, DATE_SEARCH_PATHS.final), track })
 
@@ -94,12 +98,12 @@ describe('stressView — the bars', () => {
       const offers = stressOffers(seed)
       expect(barsOf(view(headline(8), [], offers, 'STATE')).notes).toEqual([copy.stressStopgap, ...notRunLine(offers), 'STATE'])
     }
-    expect(notRunLine(stressOffers(DEV_SEEDS.retired))).toEqual([slots.stressNotRun([copy.stressOutOfPocket, copy.stressSubsidyRules])])
+    expect(notRunLine(stressOffers(DEV_SEEDS.retired))).toEqual([slots.stressNotRun([copy.stressDropAtRetirement, copy.stressOutOfPocket, copy.stressSubsidyRules])])
     expect(slots.stressNotRun([copy.stressOutOfPocket, copy.stressSubsidyRules])).toBe('Not run on your plan: Out-of-pocket medical and Marketplace discount. Action items says why for each.')
     expect(slots.stressNotRun([copy.stressSubsidyRules])).toBe('Not run on your plan: Marketplace discount. Action items says why.')
     // A stress the tray has turned off is the reader's choice, never "not run on your plan".
     const off = stressView({ startCalendarYear: START, plan: headline(8), planClockYears: 0, offers: stressOffers(DEV_SEEDS.retired), committed: { ...START_SETTINGS, on: { ...START_SETTINGS.on, 'out-of-pocket': false } }, bars: new Map(), stateClause: null, refiguring: false, noDate: false })
-    expect(barsOf(off).notes).toEqual([copy.stressStopgap, slots.stressNotRun([copy.stressSubsidyRules])])
+    expect(barsOf(off).notes).toEqual([copy.stressStopgap, slots.stressNotRun([copy.stressDropAtRetirement, copy.stressSubsidyRules])])
   })
 
   it('R9: one line names every bar at Baseline’s count, first after the stopgap; a bar off it, or one with no number, is never named', () => {
@@ -137,25 +141,66 @@ describe('stressView — the bars', () => {
     expect(v.notes).toEqual([
       copy.stressStopgap,
       slots.stressSameCount([copy.stressCombined]),
-      copy.stressAboveSocialSecurity,
+      slots.stressAboveSocialSecurity([copy.stressSocialSecurity]),
       slots.stressCombinedHolds([copy.stressSocialSecurity]),
       ...notRunLine(stressOffers(DEV_SEEDS.health)),
     ])
     // The ceiling reads above "9 of 10" though both stand at 9.
     const ceiling = barsOf(view(headline(9), [['social-security', ready(headline(9, 'over-funded'))]]))
-    expect(ceiling.notes).toContain(copy.stressAboveSocialSecurity)
+    expect(ceiling.notes).toContain(slots.stressAboveSocialSecurity([copy.stressSocialSecurity]))
     expect(ceiling.notes.some((n) => n.startsWith('Combined includes'))).toBe(false)
     // At Baseline's ceiling, the same ceiling is the same count, never above.
     const both = barsOf(view(headline(9, 'over-funded'), [['social-security', ready(headline(9, 'over-funded'))]]))
     expect(both.notes).toContain(slots.stressSameCount([copy.stressSocialSecurity]))
-    expect(both.notes).not.toContain(copy.stressAboveSocialSecurity)
+    expect(both.notes.some((n) => n.includes('reads above your plan'))).toBe(false)
     // A stress that can only lower a count carries no sentence (`src/intake/stress.ts`' docblock says which can rise).
-    expect(STRESS_IDS.filter((id) => STRESS_WORDS[id].above !== null)).toEqual(['social-security', 'lower-returns'])
+    expect(STRESS_IDS.filter((id) => STRESS_WORDS[id].above !== null)).toEqual(['drop-now', 'drop-at-retirement', 'social-security', 'lower-returns'])
     // Lower returns above Baseline: its own sentence, and Combined's line names it.
     const returns = barsOf(view(headline(7), [['lower-returns', ready(headline(8))], ['social-security', ready(headline(6))], ['combined', ready(headline(6))]]))
-    expect(returns.notes).toContain(copy.stressAboveLowerReturns)
-    expect(returns.notes).not.toContain(copy.stressAboveSocialSecurity)
+    expect(returns.notes).toContain(slots.stressAboveSmallerSavings([copy.stressLowerReturns]))
+    expect(returns.notes.some((n) => n.startsWith(`${copy.stressSocialSecurity} reads above`))).toBe(false)
     expect(returns.notes).toContain(slots.stressCombinedHolds([copy.stressLowerReturns]))
+  })
+
+  it('R9: stresses above Baseline for the same reason share one line naming each (the drops and lower returns: smaller savings)', () => {
+    const v = barsOf(
+      view(headline(6), [
+        ['drop-now', ready(headline(7))],
+        ['drop-at-retirement', ready(headline(7))],
+        ['social-security', ready(headline(7))],
+        ['lower-returns', ready(headline(7))],
+        ['combined', ready(headline(5))],
+      ]),
+    )
+    const above = v.notes.filter((n) => /above your plan:/.test(n))
+    expect(above).toEqual([
+      slots.stressAboveSmallerSavings([copy.stressDropNow, copy.stressDropAtRetirement, copy.stressLowerReturns]),
+      slots.stressAboveSocialSecurity([copy.stressSocialSecurity]),
+    ])
+    expect(above[0]).toBe(
+      'Market drop now, Market drop at retirement and Lower returns read above your plan: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
+    )
+    // One sentence each, with one name the words Briggsy read at U1 and U2.
+    expect(slots.stressAboveSocialSecurity([copy.stressSocialSecurity])).toBe(
+      'Social Security reads above your plan: less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge, saving more than the benefit lost.',
+    )
+    expect(slots.stressAboveSmallerSavings([copy.stressLowerReturns])).toBe(
+      'Lower returns reads above your plan: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
+    )
+    expect(v.notes).toContain(slots.stressCombinedHolds([copy.stressDropNow, copy.stressDropAtRetirement, copy.stressSocialSecurity, copy.stressLowerReturns]))
+  })
+
+  it('the drops’ refusals say why by name, each true of every plan that reaches it', () => {
+    expect(offerWords({ kind: 'no-stocks', id: 'drop-now' })).toBe('Market drop now: your plan holds no stocks, so there is nothing to drop.')
+    expect(offerWords({ kind: 'no-stocks', id: 'drop-at-retirement' })).toBe('Market drop at retirement: your plan holds no stocks, so there is nothing to drop.')
+    expect(offerWords({ kind: 'no-work-years' })).toBe(
+      'Market drop at retirement: nobody in your plan is still working, so there is no stop year for it to fall in. Market drop now falls at the start of your plan.',
+    )
+    expect(offerWords({ kind: 'stops-this-year' })).toBe('Market drop at retirement: the stop year your plan’s answer uses is your plan’s first year, where Market drop now already falls.')
+    // On a retired plan: "now" runs, "at retirement" is refused with its reason in the tray and its name under the chart.
+    const offers = stressOffers(DEV_SEEDS.retired)
+    expect([offers['drop-now'], offers['drop-at-retirement']]).toEqual([null, { kind: 'no-work-years' }])
+    expect(stressTrayView(START_SETTINGS, START_SETTINGS, offers).refusals[0]).toBe(offerWords({ kind: 'no-work-years' }))
   })
 
   it('the working route names the stop year every bar reads, and the essentials-only pass where that is the reading', () => {
@@ -236,6 +281,14 @@ describe('stressTrayView — the sentence rows', () => {
     // Lower returns in points, from its 1-point start.
     expect(health.rows.find((r) => r.id === 'lower-returns')).toMatchObject({ label: copy.stressTrayReturns, value: '1 point less', slider: { min: 1, max: 3, step: 1, value: 1 } })
     expect(slots.stressPointsLess(3)).toBe('3 points less')
+    // Market drop now, a percent of the stocks held, from its 20% start; the tray's sentence says when.
+    expect(health.rows[0]).toMatchObject({ id: 'drop-now', label: 'Stocks fall right away, at the start of your plan', value: '20% drop', slider: { min: 5, max: 50, step: 5, value: 20 } })
+    // At retirement on a working plan's offers: its own sentence beside it.
+    const working = offersOn(DEV_SEEDS.datesplit, { stockWeight: 0.6, stopOffsetYears: 5 })
+    expect(stressTrayView(START_SETTINGS, START_SETTINGS, working).rows.slice(0, 2).map((r) => [r.id, r.label, r.value])).toEqual([
+      ['drop-now', copy.stressTrayDropNow, slots.stressPctDrop(20)],
+      ['drop-at-retirement', 'Stocks fall in the year you stop working', '20% drop'],
+    ])
     expect(health.refusals).toContain(copy.stressRefusedCurrentLaw)
     // The subsidy row: absent with no years before 65, present on a plan counting on the bigger discount.
     expect(stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers({ ...DEV_SEEDS.retired, enhancedSubsidies: true })).rows.some((r) => r.id === 'subsidy-rules')).toBe(false)

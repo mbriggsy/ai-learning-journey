@@ -7953,9 +7953,11 @@ export const slots = {
   /** Where the Medicare bars halve: the median count on Medicare falls to one (`medicareOneLeftYear`), so the drop is named
    *  with its cause, in the bar's own "age, in year" words. All three charts halve (Part B, its surcharge and the
    *  coverage beyond it are each billed per person enrolled), so the line names them together (b9-34's Caddie card: "the
-   *  Part B bars" left the coverage-beyond bars' same step unexplained). */
+   *  Part B bars" left the coverage-beyond bars' same step unexplained). Its second sentence answers the fix read's two
+   *  seats, who took the halving for the tool's rule ("it stops charging the second of us at 83"): the bars are the middle
+   *  of the futures, and a future where both live on still counts both. */
   healthMedicareOneLeft: (axis: string, age: number, year: number): string =>
-    `From ${axis} ${age}, in ${year}, the Medicare bars count one of you, not both: in more than half of the futures, one of you has died by then.`,
+    `From ${axis} ${age}, in ${year}, the Medicare bars count one of you, not both: in more than half of the futures, one of you has died by then. In the futures where you both live on, both of you are still counted.`,
   /** When work stops in the steady rows the page charts (Cash Flows' `workbenchStopsIn` / `workbenchNoDate`, worded for a
    *  page of charts). */
   healthStopsIn: (year: number): string => `On this page, work stops in ${year}, the year your answer’s date gives.`,

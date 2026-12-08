@@ -6367,6 +6367,9 @@ re-clear it from this list.
   us at 83"), when the bars are the middle of the futures: nothing says that where both live, both are counted. Prescription:
   one clause, e.g. "…by then; in futures where you both live, both are counted" (words his; measure the line's room below the
   fold first).
+  **✅ BUILT 2026-12-08 (b9-34):** the line ends "In the futures where you both live on, both of you are still counted."
+  Seen on `healthnc` at 1440×731 and 390×844; the R13 caveat unmoved (652 to 693), the page's fold boxes identical to the
+  walk before it. Words flagged for his read.
 - (d) **Snapshot's fan labels the middle-half band with the eight-in-ten range** (the CVD seat): under "The middle half of
   futures" every point label gives the outer band's range, so its bounds are visual only. Prescription: label each band's
   own range, then re-read it under the three colour-vision arms.

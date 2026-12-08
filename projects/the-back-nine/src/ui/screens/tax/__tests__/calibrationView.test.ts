@@ -64,6 +64,11 @@ function viewOf(draft: ScenarioDraft, chart: CalibrationChart, over: Partial<Cal
 }
 
 const topOf = (filing: LedgerYearRow['filing'], percent: number): number => bracketsFor(filing).find((b) => Math.round(b.rate * 100) === percent)!.upTo!
+/** The readout's income as the page prints it: to the dollar, rounded up. */
+const printedIncome = (income: number): number => Math.ceil(Math.round(income * 100) / 100)
+/** Every dollar figure a sentence prints, in order. */
+const dollarsIn = (s: string): number[] => [...s.matchAll(/\$([\d,]+)/g)].map((m) => Number(m[1]!.replace(/,/g, '')))
+const usd = (n: number): string => n.toLocaleString('en-US')
 
 describe('calibrationView: the charts and their lines (KTD10, R13)', () => {
   it('health: the bracket chart draws both areas and, judged in each year’s own frame, every line bounding its income, each named at its right end', () => {
@@ -138,7 +143,7 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
       const twelve = v.readout.lines.find((l) => l.id === 'bracket-12')
       const top = topOf(r.filing, 12)
       if (twelve === undefined || twelve.state !== 'under') continue
-      expect(twelve.words, `${y.year}`).toContain(`About $${formatActionableDollar(top - r.bracketIncome)} under`)
+      expect(twelve.words, `${y.year}`).toContain(`$${usd(Math.round(top) - printedIncome(r.bracketIncome))} under`)
     }
     // The without run moved by $500 a year (no bounding line changes): every readout is the same.
     const without = rowsOf(withoutRoth(d))
@@ -150,7 +155,49 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
     }
   })
 
-  it('AE7: a line year’s conversion floors ($43,612 prints about $43,000) and $612 over the first Medicare line prints about $700', () => {
+  it('the U9 card’s (d): every over and gap on the shown chart adds up with the printed income and the printed line, on every chart and year', () => {
+    // A reader checks a gap by subtracting it from the line, an over by adding it to the line. Rounded to a step the two
+    // implied $49,800 beside "$48,943" (`health` 2026).
+    let checked = 0
+    for (const key of ['health', 'healthss', 'healthline'] as const) {
+      const d = seed(key)
+      const base: CalibrationInput = {
+        chart: 'brackets',
+        year: null,
+        plan: rowsOf(d),
+        without: d.rothConversion !== undefined ? rowsOf(withoutRoth(d)) : null,
+        rothPlan: d.rothConversion,
+        enhancedSubsidies: d.enhancedSubsidies === true,
+        timeAxis: 'ages',
+        trayRoth: false,
+      }
+      for (const chart of ['brackets', 'medicare', 'marketplace'] as const) {
+        const v0 = calibrationView({ ...base, chart })
+        if (v0.kind !== 'chart' || v0.chart !== chart) continue
+        for (const y of v0.scrubber.years) {
+          const v = calibrationView({ ...base, chart, year: y.year })
+          if (v.kind !== 'chart') throw new Error(`${key} ${chart} ${y.year}: no chart`)
+          const income = dollarsIn(v.readout.income)[0]!
+          for (const l of v.readout.lines) {
+            if (v.lines.every((drawn) => drawn.id !== l.id)) continue // off the shown chart: its income isn't printed
+            // The figure first; the line (or, under a Medicare line, the aim the gap counts to) next.
+            const [fig, line] = dollarsIn(l.words)
+            if (l.state === 'over') expect(line! + fig!, `${key} ${chart} ${y.year}: ${l.words}`).toBe(income)
+            if (l.state === 'under') expect(line! - fig!, `${key} ${chart} ${y.year}: ${l.words}`).toBe(income)
+            if (l.state === 'over' || l.state === 'under') checked += 1
+          }
+        }
+      }
+    }
+    expect(checked, 'overs and gaps checked across the three seeds').toBeGreaterThan(100)
+    expect(viewOf(seed('health'), 'brackets').readout.lines.map((l) => l.words).slice(0, 2)).toEqual([
+      slots.calibrationOver('24,143', copy.conversionLineBracket10, '24,800'),
+      slots.calibrationUnder('51,857', copy.conversionLineBracket12, '100,800'),
+    ])
+    expect(viewOf(seed('health'), 'brackets').readout.income).toBe(slots.calibrationIncomeBrackets(2026, '48,943'))
+  })
+
+  it('AE7: a line year’s conversion floors ($43,612 prints about $43,000) and $612 over the first Medicare line prints to the dollar', () => {
     const d = withPlan(seed('health'), { line: 'bracket-22', startYearOffset: 0, years: 4 })
     const plan = rowsOf(d)
     const start = plan.meta.startCalendarYear
@@ -167,7 +214,8 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
     const m = calibrationView({ ...input, chart: 'medicare', year: start + medT })
     const first = m.kind === 'chart' ? m.readout.lines.find((l) => l.id === 'medicare-1') : undefined
     expect(first?.state).toBe('over')
-    expect(first?.words).toMatch(/^About \$700 over the first Medicare surcharge line \(\$[\d,]+\), so a surcharge on the \d{4} bill\.$/)
+    expect(first?.words).toMatch(/^\$[\d,]+ over the first Medicare surcharge line \(\$[\d,]+\), so a surcharge on the \d{4} bill\.$/)
+    expect(dollarsIn(first!.words)[0]).toBe(printedIncome(line1 + 612) - Math.round(line1))
     expect(first?.words).toContain(`the ${start + medT + 2} bill`)
   })
 
@@ -187,10 +235,10 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
   it('healthss (the 85% band): a gap is worded as a gap in that line’s income, never an amount to add or convert', () => {
     const v = viewOf(seed('healthss'), 'brackets')
     const words = v.scrubber.years.flatMap((y) => viewOf(seed('healthss'), 'brackets', { year: y.year }).readout.lines.map((l) => l.words))
-    expect(words.some((w) => w.startsWith('About $') && w.includes(' under '))).toBe(true)
+    expect(words.some((w) => /^\$[\d,]+ under /.test(w))).toBe(true)
     // The guard after a cliff gap says the gap is NOT an amount to convert (its words are the ban's own negation).
     for (const w of words) expect(w.replace(copy.calibrationGapGuard, '')).not.toMatch(/\b(add|convert|room|more)\b/i)
-    expect(v.readout.income).toMatch(/^Taxable income in \d{4}: ~\$[\d,]+\.$/)
+    expect(v.readout.income).toMatch(/^Taxable income in \d{4}: \$[\d,]+\.$/)
   })
 
   it('a fill that lands within float dust of its line reads "At" it, and the income beside it agrees to the dollar', () => {
@@ -198,7 +246,7 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
     const v = viewOf(d, 'marketplace')
     expect(v.readout.lines.map((l) => l.state)).toEqual(['at'])
     const limit = v.readout.lines[0]!.words.match(/\(\$([\d,]+)\)/)![1]
-    expect(v.readout.income).toContain(`~$${limit}.`)
+    expect(v.readout.income).toContain(`: $${limit}.`)
     // Planted: the same row a hundredth of a cent over, and a full cent over.
     const plan = rowsOf(d)
     const t0 = plan.rows[0]!
@@ -306,16 +354,16 @@ describe('calibrationView: the year the plan’s conversions take past the marke
 describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b9-cloud-20)', () => {
   const at = (v: Extract<CalibrationView, { kind: 'chart' }>, id: string) => v.readout.lines.find((l) => l.id === id)
 
-  it('the tooltip prints an income area rounded UP to the dollar and a line to the dollar, never the shared $10,000 step', () => {
+  it('the tooltip prints an income area rounded UP to the dollar and a line to the dollar, never the shared $10,000 step, and with no “~” (the readout prints the same figures bare: the U9 card’s (d))', () => {
     const v = viewOf(seed('health'), 'brackets')
-    expect(v.areaFigure(233_658.2)).toBe('~$233,659')
-    expect(v.areaFigure(210_000.01)).toBe('~$210,001')
+    expect(v.areaFigure(233_658.2)).toBe('$233,659')
+    expect(v.areaFigure(210_000.01)).toBe('$210,001')
     const line = v.lines[0]!
-    expect(v.pointWords(2026, line.end, 232_859.4)).toContain('$232,859')
-    expect(v.pointWords(2026, copy.calibrationWith, 233_658.2)).toContain('$233,659')
+    expect(v.pointWords(2026, line.end, 232_859.4).endsWith(': $232,859')).toBe(true)
+    expect(v.pointWords(2026, copy.calibrationWith, 233_658.2).endsWith(': $233,659')).toBe(true)
     const years = viewOf(seed('health'), 'brackets', { timeAxis: 'years' })
-    expect(years.pointWords(2026, copy.calibrationWith, 233_658.2)).toContain('$233,659')
-    expect(years.pointWords(2026, line.end, 232_859.4)).toContain('$232,859')
+    expect(years.pointWords(2026, copy.calibrationWith, 233_658.2).endsWith(': $233,659')).toBe(true)
+    expect(years.pointWords(2026, line.end, 232_859.4).endsWith(': $232,859')).toBe(true)
   })
 
   it('yieldSourceOf: no typed form reads the estimate, every brokerage typed reads the forms, both reads mixed', () => {
@@ -395,7 +443,7 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     expect(gap, 'premise: the year sits a few hundred dollars under the limit').toBeGreaterThan(500)
     expect(gap).toBeLessThan(600)
     const v = viewOf(seed('healthss'), 'brackets')
-    expect(at(v, 'bracket-12')?.words).toMatch(/^About \$65,000 under the top of the 12% tax bracket/)
+    expect(at(v, 'bracket-12')?.words).toBe(slots.calibrationUnder(usd(Math.round(topOf(r.filing, 12)) - printedIncome(r.bracketIncome)), copy.conversionLineBracket12, usd(topOf(r.filing, 12))))
     const m = at(v, 'marketplace-limit')
     expect(m?.state).toBe('under')
     expect(m?.words).toBe(`${slots.calibrationMarketplaceOffChart('84,600', '500')} ${copy.calibrationGapGuard}`)
@@ -406,15 +454,19 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     const d = withPlan(seed('surplus'), { annualAmountReal: 130_000, startYearOffset: 0, years: 5 })
     const v = viewOf(d, 'brackets')
     expect(v.heading).toMatch(/^2026/)
-    expect(at(v, 'bracket-22')?.words).toMatch(/^About \$26,000 under the top of the 22% tax bracket/)
+    const r0 = rowsOf(d).rows[0]!
+    expect(at(v, 'bracket-22')?.words).toMatch(new RegExp(`^\\$${usd(Math.round(topOf(r0.filing, 22)) - printedIncome(r0.bracketIncome))} under the top of the 22% tax bracket`))
     const twin = at(v, 'medicare-1')
     expect(twin?.state).toBe('under')
     expect(twin?.words).toBe(
       `${slots.calibrationMedicareOffChart('600', null, copy.conversionLineMedicare1, '224,000', '232,000', 2028, true)} ${copy.calibrationGapGuard}`,
     )
-    // The Medicare chart's own line for the year counts the same gap to the same aim (one reading), and carries no twin.
+    // The Medicare chart's own line for the year reads the same state against the same aim (one reading), and carries no
+    // twin. Its gap prints to the dollar, since that chart prints the income it counts from; the twin's stays floored.
     const med = viewOf(d, 'medicare')
-    expect(at(med, 'medicare-1')?.words).toMatch(/^About \$600 under \$224,000, a year’s price rise below the first Medicare surcharge line \(\$232,000\)\./)
+    expect(at(med, 'medicare-1')?.words).toMatch(
+      new RegExp(`^\\$${usd(224_000 - printedIncome(r0.irmaaIncome!))} under \\$224,000, a year’s price rise below the first Medicare surcharge line \\(\\$232,000\\)\\.`),
+    )
     expect(med.readout.lines.filter((l) => l.id === 'medicare-1')).toHaveLength(1)
     // A year whose bill the run does not price names no Medicare line: `health` 2026 (both under 63).
     expect(viewOf(seed('health'), 'brackets').readout.lines.some((l) => l.id.startsWith('medicare-'))).toBe(false)
@@ -466,7 +518,7 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     const twin = at(viewOf(d, 'brackets', { year: 2030 }), 'medicare-1')
     expect(twin?.state).toBe('past-aim')
     const income = Math.ceil(Math.round(r.irmaaIncome! * 100) / 100).toLocaleString('en-US') // the page's grain: up to the dollar
-    expect(twin?.words).toMatch(new RegExp(`^Income for Medicare, ~\\$${income.replace(',', ',')}, is past \\$[\\d,]+ this year, a year’s price rise below the first Medicare surcharge line, but under the line itself \\(\\$[\\d,]+\\); over that line, the 2032 bill carries a surcharge\\.$`))
+    expect(twin?.words).toMatch(new RegExp(`^Income for Medicare, \\$${income.replace(',', ',')}, is past \\$[\\d,]+ this year, a year’s price rise below the first Medicare surcharge line, but under the line itself \\(\\$[\\d,]+\\); over that line, the 2032 bill carries a surcharge\\.$`))
   })
 
   it('U11 round 3: a year whose discount is $0 either way names no crossing (healthgap 2030 to 2033 on its own plan)', () => {
@@ -504,8 +556,9 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
     const noPlan = withoutRoth(seed('health'))
     const m = viewOf(noPlan, 'marketplace')
     expect(at(m, 'marketplace-limit')?.state).toBe('under')
+    const gap = usd(84_600 - printedIncome(rowsOf(noPlan).rows[0]!.acaIncome!))
     expect(at(m, 'marketplace-limit')?.words).toMatch(
-      /^About \$19,000 under the income limit for the marketplace discount \(\$84,600\)\. That is income, not an amount to convert: .+ converting even part of that can put the year over\.$/,
+      new RegExp(`^\\$${gap} under the income limit for the marketplace discount \\(\\$84,600\\)\\. That is income, not an amount to convert: .+ converting even part of that can put the year over\\.$`),
     )
     const med = viewOf(seed('health'), 'medicare')
     const under = med.readout.lines.find((l) => l.state === 'under' && l.id.startsWith('medicare-'))!
@@ -525,7 +578,7 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
       const sched = irmaaScheduleAsCompared(irmaa.value, y.year)
       const printed = r.filing === 'mfj' ? sched.publishedLines[0]!.mfjMagiThreshold : sched.publishedLines[0]!.singleMagiThreshold
       const aim = Math.min(printed, medicareLineValue('medicare-1', sched, r.filing))
-      expect(line.words.startsWith(`About $${formatActionableDollar(aim - r.irmaaIncome!)} under`), `${y.year}: ${line.words}`).toBe(true)
+      expect(line.words.startsWith(`$${usd(Math.round(aim) - printedIncome(r.irmaaIncome!))} under`), `${y.year}: ${line.words}`).toBe(true)
       return [y.year]
     })
     expect(checked.length).toBeGreaterThan(5)

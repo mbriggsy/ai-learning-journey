@@ -1946,8 +1946,8 @@ async function auditCalibration(page: Page, who: string): Promise<void> {
     return [...document.querySelectorAll(`${sel} .highcharts-data-label`)].map((l) => l.getBoundingClientRect().left - plot)
   }, CAL[0])
   for (const r of right) expect(r, `${who}: an end name sits right of the plot`).toBeGreaterThanOrEqual(0)
-  // The readout: the year's income and where it sits against each line around it.
-  await expect(page.locator('[data-calibration-income]')).toHaveText(/~\$[\d,]+/)
+  // The readout: the year's income, to the dollar with no "~" (the U9 card's (d)), and where it sits against each line.
+  await expect(page.locator('[data-calibration-income]')).toHaveText(/: \$[\d,]+\./)
   expect(await page.locator('[data-calibration-line]').count(), `${who}: the readout names a line`).toBeGreaterThan(0)
 }
 

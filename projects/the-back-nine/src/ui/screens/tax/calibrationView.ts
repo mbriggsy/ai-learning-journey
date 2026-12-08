@@ -20,9 +20,10 @@
  * right end (R13). A chart draws the lines that bound its income plus the next one above, and the plan's own line.
  *
  * THE READOUT (KTD10, KTD11, R12). The chosen year (Maps' year scrubber, `scrubberYearsOf`): the one sentence that names
- * the year's conversion (floored, `formatActionableDollar`), the year's income (rounded up, the ceiling sibling
- * `formatCeilingDollar`), and where it sits against each drawn line, with both endpoints: a gap under a line floored, an
- * overage rounded up, so no figure leans rosy. A gap is a gap in that line's income, never an amount to add or convert
+ * the year's conversion (floored, `formatActionableDollar`), the year's income (to the dollar, rounded up), and where it
+ * sits against each drawn line, with both endpoints: each gap and overage to the dollar from the income as printed, so
+ * the figures add up and still lean no way rosy (a gap never above the truth, an overage never below it). Lines off the
+ * shown chart, read against an income the readout does not print, keep `formatActionableDollar`'s floor. A gap is a gap in that line's income, never an amount to add or convert
  * (on `healthss` a converted dollar adds more than a dollar of it). Under U5's ruling a Medicare gap counts from where a
  * fill stops (`magiLandscape.lineAim`, the line already published when the year's money moves), so a year filled to it
  * shows none; an overage counts from the line itself and names the bill it lands on.
@@ -266,8 +267,9 @@ function drawnLines(
 const lineDollar = (v: number): string => formatEnteredDollar(Math.round(v))
 
 /** Where the year's income sits against one line, in that line's income (R12). Over a line counts from the line itself,
- *  rounded up; a gap under it rounded down, and under a Medicare line from where a fill stops (the aim, KTD7 under U5's
- *  ruling), so a year filled to it shows none. A gap under one dollar reads "at". */
+ *  a gap under it to the line, and under a Medicare line from where a fill stops (the aim, KTD7 under U5's ruling), so a
+ *  year filled to it shows none; each to the dollar from the income as printed ({@link printedApart}). A gap under one
+ *  dollar reads "at". */
 /** The most a year filled to its own line can sit under its aim (U11 round 2): the search ends on whole dollars, c* under
  *  and c* + 1 over, and one converted dollar moves the line's income by up to about 2.1 dollars (measured on `dip`), so a
  *  filled year lands up to about that far under; 45 of 847 filled seed years read "About $1 under" and missed the
@@ -289,12 +291,21 @@ function medicareReading(line: ConversionLine, income: number, frame: LineFrame,
   return { state: readsAt(gap, filled) ? 'at' : 'under', gap, aim }
 }
 
+/** How far the printed income sits from a printed line, to the dollar: the two figures the readout prints, so a reader who
+ *  adds or subtracts gets the income line's own figure (the U9 card's (d): "About $25,000 over… ($24,800)" and "About
+ *  $51,000 under… ($100,800)" both implied $49,800 beside "$48,943"). The income is printed rounded up and the line to
+ *  the dollar, so an over still never prints below the truth and a gap never above it (KTD11's directions). The state is
+ *  read from the engine's figures first; a line printed a cent's rounding from the income still prints one dollar. */
+const printedApart = (fromDollars: number, toDollars: number): string => formatEnteredDollar(Math.max(1, toDollars - fromDollars))
+const printedIncome = (income: number): number => Math.ceil(cents(income) / 100)
+
 function readLine(line: ConversionLine, income: number, frame: LineFrame, billYear: number, payout: Payout | null, filled: boolean): CalibrationReadLine {
   const value = lineValueFor(line, frame)!
   const name = conversionLineName(line)
   const inc = cents(income)
+  const shown = printedIncome(income)
   if (inc > cents(value)) {
-    const fig = formatCeilingDollar((inc - cents(value)) / 100)
+    const fig = printedApart(Math.round(value), shown)
     return {
       id: line,
       state: 'over',
@@ -307,7 +318,7 @@ function readLine(line: ConversionLine, income: number, frame: LineFrame, billYe
     if (m.state === 'past-aim') return { id: line, state: 'past-aim', words: slots.calibrationPastAimMedicare(name, aim, lineDollar(value)) }
     return m.state === 'at'
       ? { id: line, state: 'at', words: slots.calibrationAtMedicare(name, aim, lineDollar(value)) }
-      : { id: line, state: 'under', words: slots.calibrationUnderMedicare(formatActionableDollar(m.gap), name, aim, lineDollar(value)) }
+      : { id: line, state: 'under', words: slots.calibrationUnderMedicare(printedApart(shown, Math.round(m.aim)), name, aim, lineDollar(value)) }
   }
   const gap = (cents(value) - inc) / 100
   const atLine = readsAt(gap, filled)
@@ -318,11 +329,11 @@ function readLine(line: ConversionLine, income: number, frame: LineFrame, billYe
           state: 'at',
           words: payout !== null ? slots.calibrationAtMarketplace(name, lineDollar(value), frame.calendarYear, payout.dollars, payout.source) : slots.calibrationAt(name, lineDollar(value)),
         }
-      : { id: line, state: 'under', words: slots.calibrationUnderMarketplace(formatActionableDollar(gap), name, lineDollar(value)) }
+      : { id: line, state: 'under', words: slots.calibrationUnderMarketplace(printedApart(shown, Math.round(value)), name, lineDollar(value)) }
   }
   return atLine
     ? { id: line, state: 'at', words: slots.calibrationAt(name, lineDollar(value)) }
-    : { id: line, state: 'under', words: slots.calibrationUnder(formatActionableDollar(gap), name, lineDollar(value)) }
+    : { id: line, state: 'under', words: slots.calibrationUnder(printedApart(shown, Math.round(value)), name, lineDollar(value)) }
 }
 
 /** The year's brokerage payouts as the run counts them (its `taxableYield`, every part: all of it is income for the
@@ -449,7 +460,7 @@ function crossingSentence(
 /** The year's income, to the dollar and rounded up (never below the engine's), beside lines printed to the dollar: a
  *  coarser step would print income a reader reads as over a line the row beside it calls "at" (measured on
  *  `healthline`: "about $85,000" beside "At the income limit ($84,600)"). */
-const incomeDollar = (income: number): string => formatEnteredDollar(Math.ceil(cents(income) / 100))
+const incomeDollar = (income: number): string => formatEnteredDollar(printedIncome(income))
 
 function incomeSentence(chart: CalibrationChart, year: number, income: number, billYear: number): string {
   const fig = incomeDollar(income)
@@ -594,7 +605,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   return {
     kind: 'chart',
     // Spoken point words on the tooltip's grain: a line to the dollar, an income area rounded up to the dollar.
-    ...comparisonAxis(meta, input.timeAxis, (name, dollars) => (lineNames.has(name) ? formatEnteredDollar(Math.round(dollars)) : incomeDollar(dollars))),
+    ...comparisonAxis(meta, input.timeAxis, (name, dollars) => (lineNames.has(name) ? formatEnteredDollar(Math.round(dollars)) : incomeDollar(dollars)), false),
     charts: charts.map((id) => ({ id, label: CHART_LABEL[id] })),
     chart,
     title: slots.taxStratInMarket(CHART_TITLE[chart], true),
@@ -602,7 +613,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     lines,
     lattice,
     axisDollar: mmAxisFormatterFor(lattice.ceiling),
-    areaFigure: (dollars) => slots.taxStratValue(incomeDollar(dollars)),
+    areaFigure: (dollars) => `$${incomeDollar(dollars)}`,
     scrubber,
     heading: years[index]!.text,
     readout,

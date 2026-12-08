@@ -7738,12 +7738,16 @@ export const slots = {
   calibrationConvertsAllLeft: (year: number, fig: string, line: string, rmd: boolean): string =>
     `In ${year} your plan converts about $${fig}, all that is left in your pre-tax accounts${rmd ? ' after the year’s required withdrawal' : ''}, so it stops short of ${line}.`,
   calibrationConvertsNothing: (year: number): string => `In ${year} your plan converts nothing.`,
-  calibrationIncomeBrackets: (year: number, fig: string): string => `Taxable income in ${year}: ~$${fig}.`,
+  /** The year's income on the shown chart, and each over and gap beside it, print to the dollar with no "about" or "~"
+   *  (the fill-to-a-line plan's U9 card, (d)): every over and gap is the printed income less the printed line, so a reader
+   *  who adds them lands on this figure. "About $25,000 over… ($24,800)" and "About $51,000 under… ($100,800)" both
+   *  implied $49,800 beside "~$48,943". Rounded to a step they cannot add up; the chart's own title names the market. */
+  calibrationIncomeBrackets: (year: number, fig: string): string => `Taxable income in ${year}: $${fig}.`,
   /** A Medicare income year names the bill it sets (R12: a Medicare room names the year its bill lands). */
-  calibrationIncomeMedicare: (year: number, fig: string, billYear: number): string => `Income for Medicare in ${year}: ~$${fig}. It sets the ${billYear} bill.`,
-  calibrationIncomeMarketplace: (year: number, fig: string): string => `Income for the marketplace in ${year}: ~$${fig}.`,
+  calibrationIncomeMedicare: (year: number, fig: string, billYear: number): string => `Income for Medicare in ${year}: $${fig}. It sets the ${billYear} bill.`,
+  calibrationIncomeMarketplace: (year: number, fig: string): string => `Income for the marketplace in ${year}: $${fig}.`,
   /** A gap under a line, in that line's income (R12): never an amount to add or convert. Both endpoints ride with it. */
-  calibrationUnder: (fig: string, line: string, value: string): string => `About $${fig} under ${line} ($${value}).`,
+  calibrationUnder: (fig: string, line: string, value: string): string => `$${fig} under ${line} ($${value}).`,
   calibrationAt: (line: string, value: string): string => `At ${line} ($${value}).`,
   /** At the marketplace limit (council `wf_02dc59f7-de3`, step 2): the year's income counts an estimate of the brokerage
    *  account's payouts that every simulated future knows to the dollar and a household does not, so the year's own
@@ -7762,7 +7766,7 @@ export const slots = {
   /** Under the marketplace limit (U11, insight 162's extension): the gap is income, and a conversion's own tax draws can
    *  add income too, so the figure is never an amount to convert (`health` with no plan read "About $19,000 under" in
    *  2026, where converting $19,000 lands at $89,868 and loses the whole $10,301 discount). */
-  calibrationUnderMarketplace: (fig: string, line: string, value: string): string => `About $${fig} under ${line} ($${value}).`,
+  calibrationUnderMarketplace: (fig: string, line: string, value: string): string => `$${fig} under ${line} ($${value}).`,
   /** The marketplace limit on the brackets and Medicare charts, in a year priced on the marketplace under rules with a
    *  limit whose income is at or under it (U11: `healthline` 2026 opened on "About $57,000 under the top of the 12% tax
    *  bracket" with its marketplace income $0.49 under the limit). Its income is named (a different figure from the
@@ -7782,20 +7786,20 @@ export const slots = {
    *  "past" alone hid a year $207 under the line: U11 round 3, `healthss` on pre-tax-first converting $130,000, 2030).
    *  Flagged for Briggsy's read. */
   calibrationMedicareOffChart: (gap: string | null, past: string | null, line: string, aim: string, value: string, billYear: number, first: boolean): string =>
-    `${past !== null ? `Income for Medicare, ~$${past}, is past` : `Income for Medicare is ${gap === null ? 'at' : `about $${gap} under`}`} $${aim} this year, a year’s price rise below ${line}${
+    `${past !== null ? `Income for Medicare, $${past}, is past` : `Income for Medicare is ${gap === null ? 'at' : `about $${gap} under`}`} $${aim} this year, a year’s price rise below ${line}${
       past !== null ? `, but under the line itself ($${value})` : ` ($${value})`
     }; over that line, the ${billYear} bill ${first ? 'carries a surcharge' : 'carries a higher surcharge'}.`,
-  calibrationOver: (fig: string, line: string, value: string): string => `About $${fig} over ${line} ($${value}).`,
+  calibrationOver: (fig: string, line: string, value: string): string => `$${fig} over ${line} ($${value}).`,
   /** Over a Medicare line: the bill it lands on. */
   calibrationOverMedicare: (fig: string, line: string, value: string, billYear: number): string =>
-    `About $${fig} over ${line} ($${value}), so a surcharge on the ${billYear} bill.`,
+    `$${fig} over ${line} ($${value}), so a surcharge on the ${billYear} bill.`,
   /** Under a Medicare line, the gap counts from a year's price rise below it (KTD10 under U5's ruling: the line already
    *  published when the year's money moves, the words of the Medicare note under the chart), named with the line itself.
    *  Never "where a fill stops": an amount plan fills nothing. The gap sits beside the figure it is measured to, and the
    *  line's own value comes last (the fill-to-a-line plan's U9 card: "under a year's rise below … ($aim; the line is
    *  $value)" was read twice by every seat, and none could tell which figure the gap counted to). */
   calibrationUnderMedicare: (fig: string, line: string, aim: string, value: string): string =>
-    `About $${fig} under $${aim}, a year’s price rise below ${line} ($${value}).`,
+    `$${fig} under $${aim}, a year’s price rise below ${line} ($${value}).`,
   calibrationAtMedicare: (line: string, aim: string, value: string): string => `At $${aim}, a year’s price rise below ${line} ($${value}).`,
   /** Past that point, under the line itself: no gap left, and no surcharge unless prices fall. */
   calibrationPastAimMedicare: (line: string, aim: string, value: string): string =>
@@ -7959,7 +7963,8 @@ export const slots = {
   taxStratDetailsRanOut: (year: number, steady: boolean): string =>
     `In the ${steady ? 'steady' : 'rough'} market the money runs out in ${year} on this strategy, and its rows stop there.`,
   taxStratBarPoint: (name: string, fig: string): string => `${name}: ~$${fig}`,
-  taxStratChartPoint: (year: number, name: string, fig: string): string => `${year}, ${name}: ~$${fig}`,
+  /** `hedged` false: a figure printed to the dollar from the engine's own sums (Calibration's lines and incomes). */
+  taxStratChartPoint: (year: number, name: string, fig: string, hedged = true): string => `${year}, ${name}: ${hedged ? '~' : ''}$${fig}`,
   taxStratDetailsOf: (who: string, steady: boolean): string => `${who}, in the ${steady ? 'steady' : 'rough'} market`,
   /** Under the Medicare table: why the surcharge line beside each year's income sits above the pinned year's own (the
    *  bill two years on is indexed to prices through the August before it; `healthOverlay.irmaaScheduleAsCompared`), that
@@ -8010,7 +8015,7 @@ export const slots = {
     `With ${label.toLowerCase()}, the money runs out in ${year} in the steady market and its year-by-year rows stop there, so its lifetime Social Security isn’t totalled here.`,
   claimsFigure: (fig: string): string => `~$${fig}`,
   claimsBarPoint: (name: string, figure: string, odds: string): string => `${name}: ${figure} of lifetime Social Security; your plan’s odds with those ages, ${odds}`,
-  claimsYearPoint: (axis: string, age: number, name: string, fig: string): string => `${axis} ${age}, ${name}: ~$${fig}`,
+  claimsYearPoint: (axis: string, age: number, name: string, fig: string, hedged = true): string => `${axis} ${age}, ${name}: ${hedged ? '~' : ''}$${fig}`,
   /** `partial`: a strategy's money ran out first and it has no lifetime total, so the claim narrows to the strategies
    *  with one (its total, had its rows reached the second death, could be the largest). */
   claimsSummaryLine: (phrases: string, n: number, partial = false): string => {

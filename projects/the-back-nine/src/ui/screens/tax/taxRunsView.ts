@@ -206,14 +206,16 @@ export function comparisonAxis(
   timeAxis: TimeAxis,
   /** A point's dollars as spoken, by its series' name (Calibration's: a line to the dollar, an income area rounded up). */
   figure: (name: string, dollars: number) => string = (_name, dollars) => formatDeltaDollar(dollars),
+  /** False where every figure is to the dollar and checkable (Calibration: its readout prints the same figures bare). */
+  hedged = true,
 ): ComparisonAxis {
   const first = meta.people[0]!
   const axisOffset = offsetFromYear(timeAxis, { startYear: meta.startCalendarYear, startAge: first.currentAge })
   if (timeAxis === 'years') {
-    return { axisTitle: copy.chartAxisYear, axisOffset, pointWords: (year, name, dollars) => slots.taxStratChartPoint(year, name, figure(name, dollars)) }
+    return { axisTitle: copy.chartAxisYear, axisOffset, pointWords: (year, name, dollars) => slots.taxStratChartPoint(year, name, figure(name, dollars), hedged) }
   }
   const axisTitle = slots.claimsAgeAxis(capitalize(first.possessive))
-  return { axisTitle, axisOffset, pointWords: (age, name, dollars) => slots.claimsYearPoint(axisTitle, age, name, figure(name, dollars)) }
+  return { axisTitle, axisOffset, pointWords: (age, name, dollars) => slots.claimsYearPoint(axisTitle, age, name, figure(name, dollars), hedged) }
 }
 
 const capitalize = (s: string): string => (s === '' ? s : s[0]!.toUpperCase() + s.slice(1))

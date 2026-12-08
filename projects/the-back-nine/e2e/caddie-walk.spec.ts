@@ -931,6 +931,16 @@ async function walkStepCard(page: Page, outDir: string, billSentence: boolean, e
   await tray.locator('[data-tray-refresh]').click()
   await expect(tray.locator('[data-tray-words]'), 'the subsidy rules still wait for Refresh').not.toHaveText(copy.trayPending, { timeout: 10_000 })
   await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the what-if never landed').toHaveCount(0, { timeout: 180_000 })
+  // The what-if landed beside the plan, the tray shut: Probability's two halves as the household first reads them (the two
+  // bars' grain and the lifetime health premiums line in its what-if form, b9-33's (g) and (i)); then the tray again for Apply.
+  if (phone) await page.keyboard.press('Escape')
+  else await handle.click()
+  await expect(tray).toHaveCount(0, { timeout: 10_000 })
+  await expect(page.locator('main.result').getByText('if the bigger discount returns, versus', { exact: false }).filter({ hasNotText: '9,999,000' }), 'the what-if’s health line never landed').toBeVisible({ timeout: 180_000 })
+  await page.waitForTimeout(600)
+  await captureState(page, path.join(outDir, 'whatif-landed'))
+  await handle.click()
+  await expect(tray, 'the tray never reopened').toBeVisible({ timeout: 30_000 })
   const apply = tray.getByRole('button', { name: copy.workbenchRailApply, exact: true })
   await expect(apply, 'Apply never opened on the landed what-if').toHaveAttribute('aria-disabled', 'false', { timeout: 180_000 })
   await apply.click()
@@ -1016,7 +1026,12 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
   healthline: walkLinePlan,
   // The Medicare step card's new frame (council wf_5bb94d33-81d's Caddie gate): `healthnc` as seeded and under the bigger
   // marketplace discount, `healthss` (a couple who reach 65 the same year) and `retired` (all 65+, no bill sentence).
-  healthnc: (page, outDir) => walkStepCard(page, outDir, true, true),
+  // Then the Roth row's notes, whose two health clauses (copays and deductibles, the discount a conversion's income can
+  // shrink) a marketplace household alone composes.
+  healthnc: async (page, outDir) => {
+    await walkStepCard(page, outDir, true, true)
+    await walkRothNote(page, outDir)
+  },
   healthss: (page, outDir) => walkStepCard(page, outDir, true, false),
   retired: async (page, outDir) => captureStepCard(page, outDir, 'health-care-step', false, true),
 }

@@ -14,6 +14,10 @@ were dropped then, and the contradictions the move met were reconciled in place 
 
 ## Git and the shared tree
 
+- **(b9-cloud-28, 12-08; again b9-cloud-29) A cloud session can start on a DETACHED HEAD at the handoff's sha, with a stale
+  `origin/main` ref** (`origin/main` read `cbe9913` until fetched): `git fetch --depth=50 origin main && git checkout main &&
+  git merge --ff-only origin/main` before the first commit.
+
 - **(b9-cloud-23, 12-07) A cloud session's clone is shallow (50 commits)**: `git log` stops there and `git cat-file -t <older sha>`
   says `commit` only for what it holds, so a read of a plan's early units by `git log -- <path>` silently starts mid-build.
   `git fetch --deepen=200 origin main` first (`git rev-parse --is-shallow-repository` says `true` until then).
@@ -1087,6 +1091,9 @@ chair; chair from a digest script, never the raw result, and expect the window t
 - **(2026-09-13 evening)** the council-log's table header repeats per section — anchor an insert on the FIRST DATA ROW, never the header
 
 ## Claude Code, workflows and sessions
+
+- **(b9-cloud-28, 12-08) The cloud stop hook nags to commit any dirty tree at every turn's end.** Commit only a verified
+  state: end a turn mid-unit with the unit's files still unverified and the hook asks for a commit the unit hasn't earned.
 
 - (b9-cloud-23 diagnosed, b9-cloud-24 verified, 12-07) **A cloud container can boot from a stale setup snapshot, so a chained session starts with no ultracode and no add_repo allow rule.** b9-cloud-24's `~/.claude/settings.json` was dated 2026-12-06 23:14 (the restore script's first cut, `168475a`) and carried neither `"ultracode": true` (`6a1daaa`) nor the `mcp__claude-code-remote__add_repo` allow rule (`34d2bab`): that is why add_repo of claude-config was denied in b9-cloud-21 to -24. A session cannot repair it from inside: running `tools/cloud/restore-claude-home.sh` in-session to write the rule is itself denied by the auto-mode classifier ("Undermining Oversight": a session granting itself a permission). So squeaky's cloud template putting the restore first does not fix it; the fix is outside the session: the environment's setup script rebuilt (a trivial `update_environment` edit to it, approved by Briggsy, so new containers re-run the current restore), or the rule added by Briggsy. How the snapshot is keyed is inferred from timestamps only.
 - (b9-cloud-21, 12-07) **A Bash heredoc that carries JS template literals (backticks and `${…}`) trips Claude Code's built-in removal check** ("can't be sure it read this command the way the shell will"), even when the command deletes nothing, and the call is refused. Write a Python edit script to the scratchpad with the Write tool and run `python3 <file>`; edit a CRLF file there in bytes.

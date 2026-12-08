@@ -146,8 +146,9 @@ export interface WhatIf {
   readonly apply: () => { readonly words: string; readonly applied: boolean }
   /** Reopen a kept what-if on the left: its bundle becomes the working one (committed and pending). */
   readonly openKept: (kept: KeptWhatIfV6) => void
-  /** A fresh new what-if on the left (the empty bundle: the plan itself). */
-  readonly openNew: () => void
+  /** A fresh new what-if on the left: the empty bundle (the plan itself), or the bundle a door opens it with (the what-if
+   *  rules line's door opens it on current law). */
+  readonly openNew: (bundle?: readonly WhatIfLeverV6[]) => void
   /** The working bundle was just kept under `id` (Keep): it now reads as that kept what-if, unchanged. */
   readonly markKept: (id: string) => void
 }
@@ -280,7 +281,7 @@ export function useWhatIf({
     setEpoch((e) => e + 1)
   }, [])
   const openKept = useCallback((kept: KeptWhatIfV6) => load(kept.levers, { kind: 'kept', id: kept.id }), [load])
-  const openNew = useCallback(() => load([], { kind: 'new' }), [load])
+  const openNew = useCallback((bundle: readonly WhatIfLeverV6[] = []) => load(bundle, { kind: 'new' }), [load])
   const markKept = useCallback((id: string) => setSource({ kind: 'kept', id }), [])
 
   // What the working bundle came from: the kept what-if it reopened (while the list still holds it), else nothing.

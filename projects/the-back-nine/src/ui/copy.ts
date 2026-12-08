@@ -2264,6 +2264,11 @@ export const copy = {
   /** Its door names where it leads, never a result: "Try current law" promised current law's answer, and the landing (the
    *  tray at the subsidy row, nothing run) showed the plan's own 9 of 10 beside it (the spouse seat, high). */
   staleRulesWhatIfDoor: 'Open the discount rules in the action items',
+  /** Its door over a what-if not yet kept: current law opens as a new what-if on the left, replacing the working one, so
+   *  the door asks first (the left picker's ask, `probabilityOpenDropsAsk`, in the door's terms: "another one" named no
+   *  what-if the door had said it would open). */
+  staleRulesWhatIfDoorAsk: 'Opening current law as a new what-if drops the what-if you haven’t kept. Your plan stays as it is.',
+  staleRulesWhatIfDoorGo: 'Open current law',
   // The pay check's KTD21 standing line on the result: the household's W no longer matches what it
   // was given against, and the engine keeps using the last figure it gave (R4) — so the date says so,
   // calmly, in the `.fod-note` register. Never role=alert. The door opens the assumptions panel at

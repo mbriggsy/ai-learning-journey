@@ -160,6 +160,7 @@ import { SavingsPanel } from '../screens/retirement/Savings'
 import { savingsView, type SavingsChart } from '../screens/retirement/savingsView'
 import { confidenceView } from '../screens/retirement/confidenceView'
 import { ActionItemsTray, type TrayFocus } from '../screens/retirement/ActionItemsTray'
+import { acaCommit } from '../screens/retirement/trayView'
 import { keptIdOf, landingPick, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
 import { PlanListDrawer, type NameBox } from '../screens/retirement/PlanListDrawer'
 import { copyEdit, deleteEdit, keepEdit, listWrites, nameError, orderEdit, outcomeWords, planListView, renameEdit, type KeptEdit, type KeptWriteOutcome } from '../screens/retirement/planListView'
@@ -533,17 +534,21 @@ export default function Shell({
    *  tray open at that lever's row, the row shown again if the Edit drawer hid it. The left side is the household's own
    *  what-if (the recommendation's mode shows no lever rows), and the page's first-showing landing pick never overrides it. */
   const setWhatIfMode = whatIf.setMode
+  /** Probability, showing the household's own what-if on the left (the landing pick never overrides a door's). */
+  const landOnProbability = useCallback(() => {
+    landedOnProbability.current = true
+    setWhatIfMode('own')
+    onNavigate(routeOfScreen('probability'))
+  }, [onNavigate, setWhatIfMode])
   const tryLever = useCallback(
     (kind: WhatIfLeverKind) => {
-      landedOnProbability.current = true
-      setWhatIfMode('own')
-      onNavigate(routeOfScreen('probability'))
+      landOnProbability()
       setTrayOpen(true)
       const mine = (id: string) => id === kind || id.startsWith(`${kind}:`)
       setTrayHidden((h) => ([...h].some(mine) ? new Set([...h].filter((id) => !mine(id))) : h))
       setTrayFocus((f) => ({ lever: kind, n: (f?.n ?? 0) + 1 }))
     },
-    [onNavigate, setWhatIfMode],
+    [landOnProbability],
   )
 
   // ── The Display drawer's choices (RC18): held for the session (IntakeApp's, so they outlive the shell's unmounts),
@@ -1370,10 +1375,43 @@ export default function Shell({
   // Blueprint too, drawn only while its tab prints the answer's own sentence (its Goals timeline's date: the review's E3;
   // `ProfilePages`'s `answerBanner`).
   // The what-if rules line reads the COMMITTED answer's draft, the run the page's figures come from (insight 088), and
-  // only where the subsidy rules can touch the plan (`healthcarePriced`, the tray row's own gate). Its door is Settings'
-  // (the tray at the subsidy row), where the tab can write.
+  // only where the subsidy rules can touch the plan (`healthcarePriced`, the tray row's own gate). Its door opens the tray
+  // at the subsidy row, where the tab can write (`tryCurrentLaw`, below).
   const rulesWhatIf =
     committedAnswer !== null && committedAnswer.draft.enhancedSubsidies === true && healthcarePriced(committedAnswer.draft)
+  /** The what-if rules line's door (the register's *The rules line's pre-walk found five things…* (a)): the tray at the
+   *  subsidy row with current law already on the left, a fresh what-if of its own, and your plan on the right, its run
+   *  asked at once, so the comparison the line names lands with no pick and no Refresh (it used to land on the plan's own
+   *  rules on both sides, Apply shut, four steps unsaid). Pressed again with current law still there, untouched, it only
+   *  lands. Current law is a new what-if, so it replaces the left side's working one: over unkept work it asks first, as
+   *  the left picker does (`onPick`), in the door's own words. The ask comes first in the window: the door lands on
+   *  Probability with the tray as it was, because the tray's pull to its row scrolled the inline ask out of the frame, and
+   *  on a phone the tray's sheet covered it (the door's Caddie walk). Go opens the tray at the row on current law; Stay
+   *  leaves the household where the ask found them. */
+  const tryCurrentLaw = () => {
+    const lever = acaCommit(true, false)
+    if (lever === null) return
+    const bundle = [lever]
+    const token = canonicalIdentityToken(bundle)
+    if (whatIf.source.kind === 'new' && canonicalIdentityToken(whatIf.own) === token && canonicalIdentityToken(whatIf.pending) === token) {
+      setRightPick('plan')
+      tryLever('aca-subsidy')
+      return
+    }
+    const go = () => {
+      setPageAsk(null)
+      whatIf.openNew(bundle)
+      setRightPick('plan')
+      if (trayAwaiting.size > 0) setTrayAwaiting(new Map())
+      tryLever('aca-subsidy')
+    }
+    if (whatIf.held || trayAwaiting.size > 0 || keepBoxHeld) {
+      landOnProbability()
+      setPageAsk({ lines: [copy.staleRulesWhatIfDoorAsk], goLabel: copy.staleRulesWhatIfDoorGo, onGo: go, onStay: () => setPageAsk(null) })
+      return
+    }
+    go()
+  }
   const staleLines = useMemo(
     () =>
       figured || screen === 'profile-blueprint'
@@ -1569,7 +1607,7 @@ export default function Shell({
       // living expenses drawer over this page (plan 4.0's disclosure map): both its seats' questions live there.
       onOpenSeat={() => openDrawer({ kind: 'working-cost' }, null)}
       {...(onReview !== undefined && !readOnly ? { onReconfirm: onReview } : {})}
-      {...(!readOnly ? { onTryRules: () => tryLever('aca-subsidy') } : {})}
+      {...(!readOnly ? { onTryRules: tryCurrentLaw } : {})}
       inPanel={inPanel}
     />
   )

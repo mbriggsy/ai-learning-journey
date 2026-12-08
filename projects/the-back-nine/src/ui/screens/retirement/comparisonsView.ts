@@ -9,7 +9,10 @@
  *   overlapping areas (the alternative solid green, the compared plan an outline with a dashed top line, each line ending
  *   in its figure). A run whose money ran out ends at its zero close, labelled "Money ran out in <year>", never "~$0".
  *   The metric compares the two at the last year BOTH rows reach (a ran-out run's close there is zero: the money gone),
- *   naming that year and the ages in it (insight 175).
+ *   naming that year and the ages in it (insight 175). In the steady market the steady caption also names your plan's
+ *   many-futures middle in the year its steady line ends, computed and only where the two print apart
+ *   (`steadyBesideMiddle`): this is the one chart that prints the steady path's end figure, so the one place its gap from
+ *   Snapshot's fan and Probability's bar can be read.
  * - income tax each year: `taxPaid`, headed "Income tax", the page's one state clause in its notes (plan 4.0). In a
  *   working year `taxPaid` is only what savings' own income adds ON TOP OF PAY (the tax on pay rides the pay check, and
  *   a state's tax on pay sits inside W); in a retired year it is the tax on the year's Social Security, other income,
@@ -39,6 +42,7 @@
  * READ-ONLY: the view carries no write action on any tab (it has no door at all).
  */
 import { buildYTicks, niceLattice, type DollarLattice } from '@viz/bandData'
+import { COHORT_FADE } from '@viz/cohort'
 import type { KindBar } from '@viz/charts/kindBarsOptions'
 import type { PairSeries, YearPoint } from '@viz/charts/stackedAreasOptions'
 import type { LedgerYearRow, WorkingYearStateTaxReading } from '@shared/model'
@@ -63,6 +67,7 @@ import {
   workingPaidRows,
   yearOf,
   type AnalysisInput,
+  type PlanFan,
   type ReadySide,
 } from './analysisRuns'
 
@@ -239,6 +244,8 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
           return slots.cmpMoreAt(alt!.title, d.fig, d.dir, ages, when, cmp.mid, steady)
         })()
     const out = ranOutNote(sides, steady, year)
+    // The steady path beside the many futures, here alone: the one chart that prints the steady path's end figure.
+    const middle = steady ? steadyBesideMiddle(input.planFan, sides) : undefined
     return {
       ...menu,
       ...axis,
@@ -248,7 +255,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
       metric,
-      notes: [...lead, copy.cmpAssetsNote, ...(out !== undefined ? [out] : []), ...tail],
+      notes: [...lead, copy.cmpAssetsNote, ...(out !== undefined ? [out] : []), ...(middle === undefined ? tail : futureNotes(input, sides, false, middle))],
       updating: gate.updating,
     }
   }
@@ -375,6 +382,38 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     ],
     updating: gate.updating,
   }
+}
+
+/**
+ * THE STEADY PATH BESIDE THE MANY FUTURES (the register's *Three "middle" end balances for one plan, about $360,000 apart,
+ * with no line saying why…*): the steady market is one future, each part at its middle return every year, and it is not
+ * the middle of the many futures. On `healthnc` its line ends at ~$1,190,000 in 2058 while the fan's middle that year is
+ * ~$1,470,000, and both read as "the middle". So where your plan's steady line ends, this reads your plan's fan in the
+ * same year and says which way it falls, with the figure. A COMPUTED claim, never a blanket sentence: a one-asset plan
+ * has no gain from the mix, and its middle can sit below.
+ *
+ * - Your plan's own rows only (a side with `plan`), and its fan only where it rode the same answer (`answerKey`): a
+ *   what-if's steady path beside your plan's fan would compare two plans.
+ * - The same year on both: row t is the end of sim-year t, and the fan's `yearsFromNow` k is the end of sim-year k − 1,
+ *   so row t meets k = t + 1 (insight 129: read the integer grid at the producer seam).
+ * - The same people: the fan's year is read only where the drawn fan reaches it (`COHORT_FADE.full`, the cut Snapshot's
+ *   fan stops at, `truncateFanAtThinCohort`), so the figure is one the household can find there. Measured on every
+ *   retired dev seed (b9-37), the steady line's last year IS the drawn fan's last year.
+ * - A money-ran-out row closes at zero: its end is $0, said as the line's own words do.
+ * - Nothing where the two print alike on the metric's own grain (`formatDeltaDollar`): there is no gap to explain.
+ */
+export function steadyBesideMiddle(fan: PlanFan | null, sides: readonly ReadySide[]): string | undefined {
+  const plan = sides.find((s) => s.plan === true)
+  if (fan === null || plan === undefined || plan.answerKey !== fan.answerKey) return undefined
+  const last = plan.rows.at(-1)
+  if (last === undefined) return undefined
+  const at = fan.byYear.find((y) => y.yearsFromNow === last.t + 1)
+  if (at === undefined || !(at.cohortFraction >= COHORT_FADE.full) || !Number.isFinite(at.p50)) return undefined
+  const own = last.ranOut === true ? 0 : Math.max(0, endTotal(last))
+  const middle = Math.max(0, at.p50)
+  const fig = formatDeltaDollar(middle)
+  if (fig === formatDeltaDollar(own)) return undefined
+  return slots.cmpSteadyMiddle(yearOf(plan.meta, last), fig, middle > own ? 'more' : 'less')
 }
 
 /** One calendar year both sides paid: each side's row and the figure its line draws and the total counts (`fa`, `fb`),

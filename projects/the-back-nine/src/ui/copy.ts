@@ -8165,6 +8165,25 @@ export const slots = {
     `${a} and ${b} both run out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
   cmpOneRanOut: (a: string, ages: string, when: string, steady: boolean): string =>
     `${a} runs out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
+  /** The steady path beside the many futures (the register's *Three "middle" end balances for one plan…*), joined to
+   *  `analysisSteadyWhat` on Comparisons' assets chart, the one chart that prints the steady path's end figure. A
+   *  COMPUTED claim (`steadyBesideMiddle`, `comparisonsView.ts`): your plan's fan median in the year its steady line ends,
+   *  against that line's own end; never printed where the two print alike. Each why was measured (b9-37), splitting the
+   *  many futures into the market alone (each future's own market, middle lifespans) and the lifespans alone (each
+   *  future's own lifespans, the steady market), each through the table's own one-path runs: on `healthnc` (61% stocks)
+   *  and `date` (98%) the lifespans alone sit within 0.5% of the steady path and the market alone lands on the fan, so the
+   *  market's swings make the gap both ways. `more`: in a mix they partly offset, so the mix grows faster (each part at
+   *  its middle return grows 2.44% a year at 61% stocks, the mix's middle future 2.86%; all stocks or all bonds closes the
+   *  gap, 3.49% and 3.50%, 0.82% and 0.83%). `less` (`date`, `dip`: nearly all stocks, nothing to offset): spending after
+   *  a drop takes a bigger bite (the same dollars are a bigger share of a fallen balance; first drafted as "takes a
+   *  bigger share of what’s left", which ran a fourth line on `dip` with two words alone on it). Never "misses the
+   *  rebound": the engine draws each year's return on its own, with no rebound in it. */
+  cmpSteadyMiddle: (year: number, fig: string, dir: 'more' | 'less'): string =>
+    dir === 'more'
+      ? `The middle of your plan’s many futures holds more in ${year}, ~$${fig}, as stocks’ and bonds’ swings partly offset.`
+      : fig === '0'
+        ? `In ${year}, the middle of your plan’s many futures has no money left, as spending after a market drop takes a bigger bite.`
+        : `The middle of your plan’s many futures holds less in ${year}, ~$${fig}, as spending after a market drop takes a bigger bite.`,
   /** A list of years, each unbroken run as one span: "2028", "2028 and 2029", "2026 through 2029", several joined. */
   analysisYears: (years: readonly number[]): string => {
     const sorted = [...new Set(years)].sort((a, b) => a - b)

@@ -33,11 +33,14 @@ export function ComparisonsPanel({
   onChart,
   future,
   onFuture,
+  caveat,
 }: {
   readonly view: ComparisonsView
   readonly onChart: (c: ComparisonsChart) => void
   readonly future: AnalysisFuture
   readonly onFuture: (f: AnalysisFuture) => void
+  /** The page's one R13 caveat (`Analysis.tsx`), carried under the chart by the frame. */
+  readonly caveat: ReactNode
 }) {
   const wide = useWide()
   const height = wide ? RUNS_CHART_HEIGHT : RUNS_PHONE_HEIGHT
@@ -77,6 +80,7 @@ export function ComparisonsPanel({
       onChart={onChart}
       future={future}
       onFuture={onFuture}
+      caveat={caveat}
       body={body}
       {...(view.kind === 'words' ? { words: view.words } : {})}
       metrics={view.kind === 'words' ? [] : [view.metric]}

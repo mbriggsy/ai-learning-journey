@@ -4,7 +4,8 @@
  * statement on the retired route, the two-dates sentence on the working route, with the re-figuring line or the
  * provisional tag above it), the folder tabs (Probability, Confidence, Comparisons, Savings, Retirement Details in
  * RightCapital's order: each a route, `#/retirement/analysis/<tab>`),
- * "Today’s dollars" beside them, the panel with its R13 caveat last, named by the answer (`verdictDescribedBy`), and on
+ * "Today’s dollars" beside them, the panel with its R13 caveat (last in the panel; on Confidence closing its key-metric
+ * column, on RC17's tabs under the chart), named by the answer (`verdictDescribedBy`), and on
  * Probability the ACTION ITEMS handle centred on the panel's bottom edge, which opens the tray under the panel (RC4b,
  * `ActionItemsTray.tsx`). The handle and the tray show only over a reading (before one there is nothing to change), and
  * on every tab but Confidence (Confidence reads your plan alone: `Confidence.tsx`; RC17's three tabs read the two sides
@@ -38,8 +39,9 @@ export interface AnalysisProps extends Omit<ProbabilityPanelProps, 'view'> {
   /** The ACTION ITEMS handle and the tray it opens (over a reading only). */
   readonly handle?: PageFrameHandle
   readonly tray?: ReactNode
-  /** RC17's tabs: the panel the shell composed (Comparisons, Savings or Retirement Details), drawn over a reading. */
-  readonly runs?: ReactNode
+  /** RC17's tabs: the panel the shell composes (Comparisons, Savings or Retirement Details), drawn over a reading. It
+   *  takes the page's one R13 caveat and carries it beside its chart (`AnalysisRunsFrame`), as Confidence's panel does. */
+  readonly runs?: (caveat: ReactNode) => ReactNode
 }
 
 const TABS = [
@@ -72,8 +74,10 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
     ) : undefined
   const handled = view.kind === 'reading' && tab !== 'confidence'
   const caveat = <Caveat lines={view.caveat} />
-  // On Confidence the caveat closes the key-metric column (`Confidence.tsx`), inside the frame; everywhere else the panel's foot.
+  // On Confidence the caveat closes the key-metric column (`Confidence.tsx`), and on RC17's tabs it sits under the chart
+  // (`AnalysisRunsFrame`), each inside the frame; everywhere else the panel's foot.
   const onConfidence = view.kind === 'reading' && tab === 'confidence' && confidence !== undefined
+  const onRuns = view.kind === 'reading' && !onConfidence && runs !== undefined && tab !== 'probability' && tab !== 'confidence'
   return (
     <div className="flex w-full flex-1 flex-col bg-bg" data-screen="analysis" data-analysis-tab={tab}>
       <PageFrame
@@ -98,7 +102,7 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
             <DisplayDoor onOpen={onDisplay} />
           )
         }
-        {...(onConfidence ? {} : { caveat })}
+        {...(onConfidence || onRuns ? {} : { caveat })}
         {...(handled && handle !== undefined ? { handle } : {})}
         {...(handled && tray !== undefined ? { tray } : {})}
       >
@@ -106,8 +110,8 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
           <ProbabilityWaiting view={view} />
         ) : onConfidence ? (
           <ConfidencePanel view={confidence} caveat={caveat} onReconfirm={onReconfirm} />
-        ) : runs !== undefined && tab !== 'probability' && tab !== 'confidence' ? (
-          runs
+        ) : onRuns ? (
+          runs!(caveat)
         ) : (
           <ProbabilityPanel view={view} {...panel} />
         )}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { simulate } from '@engine/simulate'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
-import { buildTableBase, carriedWorkingYearLeftOver, isDateRoute, workingYearLeftOverShownState } from '@intake/intakeMap'
+import { buildSpineParams, buildTableBase, carriedWorkingYearLeftOver, isDateRoute, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
 import type { DateSearchOutcome, LedgerWorkingYear, LedgerYearRow, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -11,7 +11,7 @@ import { formatDeltaDollar, formatEnteredDollar } from '../../../money'
 import { tableRequestsOn, tableRunFor, type TableMeta } from '../../../workbench/tableRun'
 import { headlineAnswer } from '../../tax/__tests__/fixtures'
 import type { RunRows } from '../cashFlowsView'
-import { agesIn, analysisSides, endTotal, premiumsOf, startTotal, withdrawn, type AnalysisInput, type RunSide } from '../analysisRuns'
+import { agesIn, analysisSides, endTotal, premiumsOf, startTotal, withdrawn, type AnalysisInput, type PlanFan, type RunSide } from '../analysisRuns'
 import { comparisonsView, type ComparisonsChart } from '../comparisonsView'
 import { retirementDetailsView, type RetirementDetailsChart } from '../retirementDetailsView'
 import { savingsView, type SavingsChart } from '../savingsView'
@@ -51,6 +51,7 @@ const input = (o: Partial<AnalysisInput> = {}): AnalysisInput => ({
   stateClause: 'STATE CLAUSE',
   roughWhat: 'ROUGH WHAT',
   readOnly: false,
+  planFan: null,
   ...o,
 })
 
@@ -717,6 +718,76 @@ const roth = (amount: number, years: number): WhatIfLeverV6 =>
 const stopIn = (calendarYear: number): WhatIfLeverV6 => ({ kind: 'stop-year', calendarYear }) as unknown as WhatIfLeverV6
 const taxThrough = (rows: readonly LedgerYearRow[], meta: TableMeta, from: number, through: number): number =>
   rows.filter((r) => !r.ranOut && meta.startCalendarYear + r.t >= from && meta.startCalendarYear + r.t <= through).reduce((s, r) => s + Math.max(0, r.taxPaid), 0)
+
+/**
+ * The steady path beside the many futures (the register's *Three "middle" end balances for one plan…*): on Comparisons'
+ * assets chart alone, the steady caption names your plan's fan median in the year its steady line ends, and which way it
+ * falls, computed, never a blanket sentence. The fan is the engine's own (`retired`'s spine run with the band fan), the
+ * rows the same engine's steady run.
+ */
+describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
+  const spine = buildSpineParams(DEV_SEEDS.retired)!
+  const FAN = simulate(spine, DEV_SEEDS.retired.seed!, { bandFan: true })
+  if (FAN.indeterminate || FAN.infeasible || FAN.distribution.bandFan === undefined) throw new Error('no fan')
+  const BY_YEAR = FAN.distribution.bandFan.byYear
+  const LAST = RETIRED.rows.at(-1)!
+  const planSide = (rows: RunRows = ready(RETIRED.rows)): RunSide => ({ ...side('compared', rows), plan: true })
+  const fanOf = (byYear: PlanFan['byYear'], answerKey = 'k1'): PlanFan => ({ answerKey, byYear })
+  const at = (o: Partial<AnalysisInput>, chart: ComparisonsChart = 'assets') => comparisonsView({ ...input({ compared: planSide(), planFan: fanOf(BY_YEAR), ...o }), chart })
+  const steadyNote = (v: ReturnType<typeof comparisonsView>): string | undefined => (v.kind === 'words' ? undefined : v.notes.find((n) => n.startsWith(copy.analysisSteadyWhat)))
+  /** One fan year at the steady line's last year (k = t + 1), everything else the engine's. */
+  const oneYear = (p50: number, cohortFraction = 0.8) => BY_YEAR.map((y) => (y.yearsFromNow === LAST.t + 1 ? { ...y, p50, cohortFraction } : y))
+
+  it('`retired`: the fan’s middle in the steady line’s last year sits above its end, so the caption says so with the figure, read at k = t + 1', () => {
+    const k = BY_YEAR.find((y) => y.yearsFromNow === LAST.t + 1)!
+    const own = endTotal(LAST)
+    expect(k.cohortFraction, '[test setup] the drawn fan reaches the steady line’s last year').toBeGreaterThanOrEqual(0.5)
+    expect(k.p50, '[test setup] the mix’s middle sits above the steady path').toBeGreaterThan(own)
+    // The grid witness: a year early (k = t) prints another figure, so reading the wrong year would show.
+    const early = BY_YEAR.find((y) => y.yearsFromNow === LAST.t)!
+    expect(formatDeltaDollar(early.p50), '[test setup] k = t and k = t + 1 print apart').not.toBe(formatDeltaDollar(k.p50))
+    expect(steadyNote(at({}))).toBe(`${copy.analysisSteadyWhat} ${slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(k.p50), 'more')}`)
+    expect(slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(k.p50), 'more')).toBe(
+      `The middle of your plan’s many futures holds more in ${START + LAST.t}, ~$${formatDeltaDollar(k.p50)}, as stocks’ and bonds’ swings partly offset.`,
+    )
+  })
+
+  it('no line: another answer’s fan, no fan, a side that is not your plan, the rough market, the other two charts, and the other two tabs', () => {
+    const bare = (v: ReturnType<typeof comparisonsView>) => expect(steadyNote(v)).toBe(copy.analysisSteadyWhat)
+    bare(at({ planFan: fanOf(BY_YEAR, 'k2') }))
+    bare(at({ planFan: null }))
+    bare(at({ compared: side('compared', ready(RETIRED.rows)) }))
+    for (const chart of ['tax', 'at-retirement'] as const) {
+      const v = at({}, chart)
+      if (v.kind === 'words') throw new Error(chart)
+      expect(v.notes.filter((n) => n.startsWith(copy.analysisSteadyWhat)), chart).toEqual([copy.analysisSteadyWhat])
+    }
+    const rough = at({ future: 'rough' })
+    if (rough.kind === 'words') throw new Error('words')
+    expect(rough.notes.some((n) => n.includes('many futures')), 'the rough market').toBe(false)
+    const sav = savingsView({ ...input({ compared: planSide(), planFan: fanOf(BY_YEAR) }), chart: 'this-year:compared', working: false })
+    const rd = retirementDetailsView({ ...input({ compared: planSide(), planFan: fanOf(BY_YEAR) }), chart: 'income:compared' })
+    for (const v of [sav, rd]) expect(v.kind === 'words' ? [] : v.notes.filter((n) => n.includes('many futures'))).toEqual([])
+  })
+
+  it('the computed branches: alike on the metric’s grain says nothing; below says less; $0 says none is left; a year the drawn fan never reaches says nothing', () => {
+    const own = endTotal(LAST)
+    expect(steadyNote(at({ planFan: fanOf(oneYear(own + 4_000)) })), 'prints alike ($10,000 grain)').toBe(copy.analysisSteadyWhat)
+    expect(steadyNote(at({ planFan: fanOf(oneYear(own - 100_000)) }))).toBe(`${copy.analysisSteadyWhat} ${slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(own - 100_000), 'less')}`)
+    expect(steadyNote(at({ planFan: fanOf(oneYear(0)) }))).toBe(`${copy.analysisSteadyWhat} ${slots.cmpSteadyMiddle(START + LAST.t, '0', 'less')}`)
+    expect(slots.cmpSteadyMiddle(2059, '1,810,000', 'less')).toBe(
+      'The middle of your plan’s many futures holds less in 2059, ~$1,810,000, as spending after a market drop takes a bigger bite.',
+    )
+    expect(steadyNote(at({ planFan: fanOf(oneYear(own + 200_000, 0.49)) })), 'past the drawn fan').toBe(copy.analysisSteadyWhat)
+  })
+
+  it('a steady line whose money ran out ends at $0, so a middle above it holds more, in the run-out year', () => {
+    const k = 10
+    const out = ranOutAt(RETIRED.rows, k)
+    const v = at({ compared: planSide(ready(out)), planFan: fanOf(BY_YEAR.map((y) => (y.yearsFromNow === k + 1 ? { ...y, p50: 35_536, cohortFraction: 0.87 } : y))) })
+    expect(steadyNote(v)).toBe(`${copy.analysisSteadyWhat} ${slots.cmpSteadyMiddle(START + k, '36,000', 'more')}`)
+  })
+})
 
 describe('the real witnesses (milestone 4’s review)', () => {
   it('X1 · `date` + a Roth conversion in every working year, rough market: the total counts the working years, so the what-if pays MORE income tax, never less', () => {

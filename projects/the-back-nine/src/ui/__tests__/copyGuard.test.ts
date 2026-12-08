@@ -1593,6 +1593,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     cmpTaxUnpriced: (['ss', 'deposits', 'both', 'pay'] as const).map((w, i) => slots.cmpTaxUnpriced(w, '2028 through 2034', i % 2 === 0)).join(' '),
     cmpTaxOneWorkingSavings: slots.cmpTaxOneWorkingSavings('your plan', '6,900', '2030', true),
     cmpOneRanOut: slots.cmpOneRanOut('Your plan', 'age 90', '2051', false),
+    cmpSteadyMiddle: [slots.cmpSteadyMiddle(2058, '1,470,000', 'more'), slots.cmpSteadyMiddle(2058, '980,000', 'less'), slots.cmpSteadyMiddle(2058, '0', 'less')].join(' '),
     cmpBothRanOut: slots.cmpBothRanOut('New what-if', 'your plan', 'Sam’s age 83', '2044, Alex’s age 85 on the chart', true),
     cmpAtRetirement: slots.cmpAtRetirement('New what-if', '80,000', 'more', 'your plan', true),
     cmpAtRetirementSame: slots.cmpAtRetirementSame('1,200,000', true),

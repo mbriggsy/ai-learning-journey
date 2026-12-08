@@ -5,7 +5,7 @@
  * columns, or the "not asked yet" words with the Pre-retirement living expenses door. The charts ride Highcharts' lazy
  * chunk.
  */
-import { lazy } from 'react'
+import { lazy, type ReactNode } from 'react'
 import { useWide } from '../../kit'
 import { slots } from '../../copy'
 import { chartWords } from '../dashboard/snapshotView'
@@ -24,12 +24,15 @@ export function SavingsPanel({
   onChart,
   future,
   onFuture,
+  caveat,
   onOpenWorkingCost,
 }: {
   readonly view: SavingsView
   readonly onChart: (c: SavingsChart) => void
   readonly future: AnalysisFuture
   readonly onFuture: (f: AnalysisFuture) => void
+  /** The page's one R13 caveat (`Analysis.tsx`), carried under the chart by the frame. */
+  readonly caveat: ReactNode
   /** The Pre-retirement living expenses drawer (the door's words come from the view, only on a writable tab). */
   readonly onOpenWorkingCost: () => void
 }) {
@@ -65,6 +68,7 @@ export function SavingsPanel({
       onChart={onChart}
       future={future}
       onFuture={onFuture}
+      caveat={caveat}
       body={body}
       {...(view.kind === 'words' || view.kind === 'unasked' ? { words: view.words } : {})}
       {...(door !== undefined ? { door: { label: door, onOpen: onOpenWorkingCost } } : {})}

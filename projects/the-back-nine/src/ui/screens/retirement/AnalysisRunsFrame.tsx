@@ -6,8 +6,18 @@
  * LAYOUT, as RightCapital draws it: the chart's own title centred, a menu of the tab's charts (`ChartTitle`); the future
  * select at the top right (Steady or Rough market, Tax Strategies' own `FutureSelect`); then the chart on the left at
  * about 60% and the key-metric column beside it (the figures in words, then the notes; `split` gives the column the
- * wider share where the notes outrun the chart), stacked under it below the laptop seam. Analysis's frame adds the R13 caveat and the ACTION ITEMS handle under it. A run in flight fades the chart
- * under "Loading…" with its picture kept (`LoadingVeil`). Draws what it is handed and decides nothing.
+ * wider share where the notes outrun the chart), stacked under it below the laptop seam. Analysis's frame adds the
+ * ACTION ITEMS handle under the panel. A run in flight fades the chart under "Loading…" with its picture kept
+ * (`LoadingVeil`). Draws what it is handed and decides nothing.
+ *
+ * THE R13 CAVEAT rides here, as Confidence's panel carries it (`Analysis.tsx` hands it in), never under the whole grid
+ * (the register's *Three "middle" end balances…*, b9-36's measured rung): at the laptop seam and up the grid has two rows,
+ * the chart in the first, the key-metric column down both, the caveat in the second under the chart. The notes column
+ * sets the panel's height on the tight tabs (Comparisons on `dateshort`: 727.2 of his 731 before the rung), and under
+ * the whole grid every note line moved the caveat and the handle; beside the chart it frees about 52 px (674.6), room
+ * for one more line of why. The caveat stays last in the DOM, so it still closes the reading for a screen reader (the
+ * columns stack in that order below the seam), and in the words branch it closes the words column. Inside the veil it
+ * dims while a run refigures, with the rest of the panel.
  */
 import type { ReactNode } from 'react'
 import { Button, ChartTitle, LoadingVeil } from '../../kit'
@@ -42,9 +52,11 @@ export interface AnalysisRunsFrameProps<Id extends string> {
    *  (`notes`), for a chart whose notes outrun its height and would push the caveat past his window (Retirement Details'
    *  spending comparison: its notes set the row's height beside a 236 px chart; milestone 4's review, round 2, R2R1). */
   readonly split?: 'chart' | 'notes'
+  /** The R13 caveat (`Analysis.tsx`'s one `Caveat`): under the chart, last in the DOM. */
+  readonly caveat: ReactNode
 }
 
-export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, door, metrics, notes, updating, split = 'chart' }: AnalysisRunsFrameProps<Id>) {
+export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, door, metrics, notes, updating, split = 'chart', caveat }: AnalysisRunsFrameProps<Id>) {
   const doorButton =
     door !== undefined ? (
       <div>
@@ -79,13 +91,15 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
         </div>
       ) : (
         <LoadingVeil loading={updating} label={copy.analysisRunsWaiting}>
+          {/* Two rows at the seam and up: the chart's own, then one that grows to the notes' height (the notes column
+              spans both), its top holding the caveat under the chart. Explicit cells, so the DOM keeps reading order. */}
           <div
-            className={`flex flex-col gap-6 laptop:grid laptop:items-center laptop:gap-10 ${split === 'notes' ? 'laptop:grid-cols-[2fr_3fr]' : 'laptop:grid-cols-[3fr_2fr]'}`}
+            className={`flex flex-col gap-6 laptop:grid laptop:grid-rows-[auto_1fr] laptop:gap-x-10 laptop:gap-y-0 ${split === 'notes' ? 'laptop:grid-cols-[2fr_3fr]' : 'laptop:grid-cols-[3fr_2fr]'}`}
           >
-            <div className="min-w-0" data-analysis-body="">
+            <div className="min-w-0 laptop:col-start-1 laptop:row-start-1" data-analysis-body="">
               {body}
             </div>
-            <div className="flex flex-col gap-2 text-left" data-metrics="">
+            <div className="flex flex-col gap-2 text-left laptop:col-start-2 laptop:row-span-2 laptop:row-start-1 laptop:self-center" data-metrics="">
               {metrics.map((m) => (
                 <p key={m} className="text-body text-stone-900" data-analysis-metric="">
                   {m}
@@ -98,9 +112,12 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
                 </p>
               ))}
             </div>
+            <div className="min-w-0 laptop:col-start-1 laptop:row-start-2 laptop:mt-6 laptop:self-start compact:mt-3">{caveat}</div>
           </div>
         </LoadingVeil>
       )}
+      {/* The words branch: the caveat under the words, full width, where PageFrame's slot put it (24 px, 12 px compact). */}
+      {body === null ? <div className="mt-2 compact:mt-0">{caveat}</div> : null}
     </div>
   )
 }

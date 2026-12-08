@@ -151,7 +151,7 @@ import { liveDoor, useDrawerHost } from '../screens/profile/drawerHost'
 import { expensesView, goalsView, type DrawerTarget } from '../screens/profile/profileView'
 import { snapshotView, type SteadyRows } from '../screens/dashboard/snapshotView'
 import { Analysis } from '../screens/retirement/Analysis'
-import { analysisSides, type AnalysisFuture, type AnalysisInput } from '../screens/retirement/analysisRuns'
+import { analysisSides, type AnalysisFuture, type AnalysisInput, type PlanFan } from '../screens/retirement/analysisRuns'
 import { ComparisonsPanel } from '../screens/retirement/Comparisons'
 import { comparisonsView, type ComparisonsChart } from '../screens/retirement/comparisonsView'
 import { RetirementDetailsPanel } from '../screens/retirement/RetirementDetails'
@@ -1073,9 +1073,27 @@ export default function Shell({
   const [cmpChart, setCmpChart] = useState<ComparisonsChart>('assets')
   const [rdChart, setRdChart] = useState<RetirementDetailsChart>('income:compared')
   const [savChart, setSavChart] = useState<SavingsChart>('this-year:compared')
+  // Your plan's fan for Comparisons' steady-path line (`PlanFan`, `steadyBesideMiddle`), keyed to its answer. The table
+  // runs only on a final answer, so only a final answer's fan can meet its rows; the last two are kept, so rows still
+  // showing the previous answer through a refigure read their own answer's fan, never the new one's and never none (the
+  // line would leave and come back under the veil).
+  // React's "information from previous renders" pattern: the guarded set re-renders before anything is committed.
+  const finalFan = useMemo((): PlanFan | null => {
+    if (committedAnswer === null || committedAnswer.tier !== 'final') return null
+    const byYear =
+      committedAnswer.kind === 'headline'
+        ? committedAnswer.result.distribution.bandFan?.byYear
+        : committedAnswer.outcome.kind === 'dates'
+          ? committedAnswer.outcome.band?.fan.byYear
+          : undefined
+    return byYear === undefined ? null : { answerKey: answerKey(committedAnswer), byYear }
+  }, [committedAnswer])
+  const [planFans, setPlanFans] = useState<readonly PlanFan[]>([])
+  if (finalFan !== null && planFans[0]?.answerKey !== finalFan.answerKey) setPlanFans([finalFan, ...planFans.filter((f) => f.answerKey !== finalFan.answerKey)].slice(0, 2))
   const runsInput = useMemo((): AnalysisInput | null => {
     if (!trayTab || analysisTab === 'probability' || prob === null || prob.kind !== 'reading') return null
     const start = committedAnswer?.draft.startCalendarYear ?? snapshot.draft.startCalendarYear
+    const planLane = planRows(run, results[analysisFuture], snapshot.refiguring)
     // The two sides as Probability resolved them (`analysisSides`: the left what-if's empty bundle IS your plan).
     const { compared, alternative } = analysisSides({
       rightPick: prob.comparedPicker.value,
@@ -1085,7 +1103,7 @@ export default function Shell({
       leftTitle: prob.halves.alternative.title,
       leftEmpty: whatIf.shown.length === 0,
       leftRows: slotRows(whatIf.view, analysisFuture, start, snapshot.refiguring),
-      planRows: planRows(run, results[analysisFuture], snapshot.refiguring),
+      planRows: planLane,
       planTitle: copy.probabilityPlanTitle,
     })
     const years = roughWindowYears()
@@ -1097,21 +1115,23 @@ export default function Shell({
       stateClause: committedAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false) : null,
       roughWhat: slots.workbenchRoughWhat(years.start, years.end, ROUGH_WINDOW_YEARS),
       readOnly,
+      planFan: planLane.kind === 'ready' ? (planFans.find((f) => f.answerKey === planLane.answerKey) ?? null) : null,
     }
-  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly])
-  const runsPanel = ((): ReactNode | undefined => {
+  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans])
+  // The panel takes the page's one R13 caveat from Analysis, which owns it (`Analysis.tsx`'s `runs`).
+  const runsPanel = ((): ((caveat: ReactNode) => ReactNode) | undefined => {
     if (runsInput === null) return undefined
     const future = { future: analysisFuture, onFuture: setAnalysisFuture }
-    if (screen === 'comparisons') return <ComparisonsPanel view={comparisonsView({ ...runsInput, chart: cmpChart })} onChart={setCmpChart} {...future} />
-    if (screen === 'retirement-details') return <RetirementDetailsPanel view={retirementDetailsView({ ...runsInput, chart: rdChart })} onChart={setRdChart} {...future} />
-    return (
-      <SavingsPanel
-        view={savingsView({ ...runsInput, chart: savChart, working: committedAnswer?.kind === 'date' })}
-        onChart={setSavChart}
-        onOpenWorkingCost={() => openDrawer({ kind: 'working-cost' }, null)}
-        {...future}
-      />
-    )
+    if (screen === 'comparisons') {
+      const view = comparisonsView({ ...runsInput, chart: cmpChart })
+      return (caveat) => <ComparisonsPanel view={view} onChart={setCmpChart} caveat={caveat} {...future} />
+    }
+    if (screen === 'retirement-details') {
+      const view = retirementDetailsView({ ...runsInput, chart: rdChart })
+      return (caveat) => <RetirementDetailsPanel view={view} onChart={setRdChart} caveat={caveat} {...future} />
+    }
+    const view = savingsView({ ...runsInput, chart: savChart, working: committedAnswer?.kind === 'date' })
+    return (caveat) => <SavingsPanel view={view} onChart={setSavChart} onOpenWorkingCost={() => openDrawer({ kind: 'working-cost' }, null)} caveat={caveat} {...future} />
   })()
 
   // ── Tax → Tax Strategies (RC8): the folder tab, the held picks, the re-pick door, Comparison's and Details' picks ──

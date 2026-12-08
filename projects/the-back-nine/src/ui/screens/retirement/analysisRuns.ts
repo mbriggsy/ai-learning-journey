@@ -22,7 +22,7 @@
  * its years here and its sentence names them; nothing sums each run to its own end.
  */
 import { ledgerRowEndTotal, ledgerRowInheritedSpent, ledgerRowStartTotal } from '@engine/sequencing'
-import type { LedgerYearRow } from '@shared/model'
+import type { BandFanYear, LedgerYearRow } from '@shared/model'
 import type { TableMeta } from '../../workbench/tableRun'
 import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
@@ -51,7 +51,18 @@ export interface ReadySide {
   readonly rows: readonly LedgerYearRow[]
   readonly meta: TableMeta
   readonly updating: boolean
+  /** The answer these rows were run for (`answerKey`, `tableRun.ts`): a figure read beside them from another surface of
+   *  an answer (your plan's fan) is read only where it is this answer's. */
+  readonly answerKey: string
   readonly plan?: boolean
+}
+
+/** Your plan's many-futures fan, keyed to the answer it rode (the spine's `bandFan`, or the date route's crowned band,
+ *  the run `buildTableBase` builds the table at: the band's own offset and track). Read beside your plan's own steady
+ *  rows only where the keys match, so a fan never meets rows from another answer. */
+export interface PlanFan {
+  readonly answerKey: string
+  readonly byYear: readonly BandFanYear[]
 }
 
 /** Everything a tab's composer reads. */
@@ -68,6 +79,9 @@ export interface AnalysisInput {
   readonly roughWhat: string
   /** A read-only tab: no door that writes (plan 4.0). */
   readonly readOnly: boolean
+  /** Your plan's fan (`PlanFan`), or null where its answer carried none (the no-date route, a run with no positive
+   *  year). Comparisons' assets chart reads it for the steady path's middle line (`steadyBesideMiddle`). */
+  readonly planFan: PlanFan | null
 }
 
 export type SidesGate =
@@ -83,7 +97,16 @@ export function gateSides(input: Pick<AnalysisInput, 'compared' | 'alternative'>
   const ready: ReadySide[] = []
   for (const s of all) {
     if (s.rows.kind !== 'ready') return { kind: 'words', words: copy.analysisRunsWaiting }
-    ready.push({ id: s.id, title: s.title, mid: s.mid, rows: s.rows.rows, meta: s.rows.meta, updating: s.rows.updating, ...(s.plan === true ? { plan: true } : {}) })
+    ready.push({
+      id: s.id,
+      title: s.title,
+      mid: s.mid,
+      rows: s.rows.rows,
+      meta: s.rows.meta,
+      updating: s.rows.updating,
+      answerKey: s.rows.answerKey,
+      ...(s.plan === true ? { plan: true } : {}),
+    })
   }
   const keys = new Set(all.map((s) => (s.rows.kind === 'ready' ? s.rows.answerKey : '')))
   if (keys.size > 1) return { kind: 'words', words: copy.analysisRunsWaiting }
@@ -227,10 +250,13 @@ export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean): str
 }
 
 /** The notes every tab's chart carries: which future, the essentials-only level where a run reads it, whose stop year
- *  the rows run at on the no-date route (`stopNotes`), the state clause. */
-export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], yearsShown = false): string[] {
+ *  the rows run at on the no-date route (`stopNotes`), the state clause. `steadyLine` joins the steady caption's own
+ *  paragraph (Comparisons' assets chart, `steadyBesideMiddle`): inside it, it costs only its own words' lines, where a
+ *  note of its own would add a line gap too, on a frame with about one line to spare (the register's *Three "middle" end
+ *  balances…*, b9-36's room). */
+export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], yearsShown = false, steadyLine?: string): string[] {
   return [
-    input.future === 'steady' ? copy.analysisSteadyWhat : input.roughWhat,
+    input.future === 'steady' ? (steadyLine === undefined ? copy.analysisSteadyWhat : `${copy.analysisSteadyWhat} ${steadyLine}`) : input.roughWhat,
     ...(sides.some((s) => s.meta.track === 'floor') ? [copy.analysisFloorTrack] : []),
     ...stopNotes(sides, yearsShown),
     ...(input.stateClause !== null ? [input.stateClause] : []),

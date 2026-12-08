@@ -5,7 +5,7 @@
  * share named in a key beside them (the slices carry no words of their own, so the key names every colour), or the
  * spending comparison's grouped bars. The charts ride Highcharts' lazy chunk.
  */
-import { lazy } from 'react'
+import { lazy, type ReactNode } from 'react'
 import { useWide } from '../../kit'
 import { copy, slots } from '../../copy'
 import { chartWords } from '../dashboard/snapshotView'
@@ -43,11 +43,14 @@ export function RetirementDetailsPanel({
   onChart,
   future,
   onFuture,
+  caveat,
 }: {
   readonly view: RetirementDetailsView
   readonly onChart: (c: RetirementDetailsChart) => void
   readonly future: AnalysisFuture
   readonly onFuture: (f: AnalysisFuture) => void
+  /** The page's one R13 caveat (`Analysis.tsx`), carried under the chart by the frame. */
+  readonly caveat: ReactNode
 }) {
   const wide = useWide()
   const height = wide ? RUNS_CHART_HEIGHT : RUNS_PHONE_HEIGHT
@@ -171,6 +174,7 @@ export function RetirementDetailsPanel({
       onChart={onChart}
       future={future}
       onFuture={onFuture}
+      caveat={caveat}
       body={body}
       {...(view.kind === 'words' ? { words: view.words } : {})}
       metrics={metrics}

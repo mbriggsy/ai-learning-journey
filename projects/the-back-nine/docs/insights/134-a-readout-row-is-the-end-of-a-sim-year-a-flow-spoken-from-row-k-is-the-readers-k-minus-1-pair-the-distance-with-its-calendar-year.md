@@ -3,7 +3,7 @@ title: "A readout row is the END of a sim-year: a STOCK at row k is 'k years out
 date: 2026-09-24
 phase: Act 4 hardening (Briggsy's eye on the Medicare premium card — "seven years out — from what?")
 modules: [src/ui/copy.ts, src/ui/healthSheetChrome.ts, src/intake/HealthcareSheet.tsx, src/shared/model.ts, src/ui/__tests__/healthSheetChrome.test.ts, src/ui/__tests__/healthSheetSeedGate.test.ts]
-tags: [readout-clock, off-by-one, calendar-year, plan-clock, medicare, era-lines, copy-law, stock-vs-flow, single-producer, death-year, deathOffset, living-predicate, reviewer-disagreement, home-sale-exclusion]
+tags: [readout-clock, off-by-one, calendar-year, plan-clock, medicare, era-lines, copy-law, stock-vs-flow, single-producer, death-year, deathOffset, living-predicate, reviewer-disagreement, home-sale-exclusion, two-clocks, years-from-today, year-end, fan-clock, convention, unify, agesIn, whose-age]
 ---
 
 ## Problem
@@ -65,3 +65,26 @@ after).
 What it adds: an off-by-one in the year a person stops counting is the same class as this insight's row-versus-year
 slip, and two confident readings of it are a signal, not a vote. Read the predicate that builds the year, and never
 pick the reading that sounds right.
+
+## Extended (2026-12-08, b9-42): two clocks, both true at their instants, and why neither was unified
+
+Comparisons labels the end-of-2058 balance "Sam’s age 91 (2058)"; Snapshot's fan labels the same balance "Ages 94 and
+92" (the register's closed *Comparisons and Snapshot's fan label the same year-end balance with ages one apart…*). The
+fan runs on years from today: point k is k years after the plan's start, at today's ages plus k (`fanLabels`' `agesAt`),
+and its moments (a stop, a Medicare start) sit at the start of the year they begin (`bandAnnotations.ts`'s `workStops` is
+the year offset). Every ledger chart prints a year's end with that year's ages (`yearOf`, `agesIn`). Under ages from the
+birth year alone, the model's ages turn at New Year, so December 31, 2058 is Sam's 91 and January 1, 2059 is Sam's 92:
+both labels are true at their own instant.
+
+Unifying breaks a real reading either way. On year-ends, the fan would start a year younger than the household (today's
+balance is the end of last year), and a 2031 stop would sit at the tick labelled 2030. On the fan's clock, Comparisons'
+last point would land in a year the plan never reaches, and Comparisons would part from Cash Flows' table, where the
+exact figures live. A third option, labelling the fan's points "the start of 2059", was refused too: year 0 is the
+build year, so in December the home chart would call today "the start of 2026". The fix that shipped was the narrow
+one: a one-age sentence now names whose age it is ("at Alex’s age 92"). The one sentence that crosses the clocks reads the
+fan at k = t + 1, the same instant.
+
+**What it adds:** before unifying two conventions, write out what each one's own chart needs from it (a start point
+at today, event markers at a year's start, agreement with a table) and test the unified form against each need. Two
+conventions that are each true where they are drawn can be the right answer. Then name the moment wherever a sentence
+crosses from one to the other.

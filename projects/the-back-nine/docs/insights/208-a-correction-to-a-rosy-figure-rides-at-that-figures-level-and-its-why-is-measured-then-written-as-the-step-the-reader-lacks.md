@@ -3,7 +3,7 @@ title: A correction to a rosy figure rides at that figure's level, and its why i
 date: 2026-12-08
 phase: The middle line (b9-37, `ab5aa34`; Caddie panel `wf_e9aad64f-0cb`)
 modules: [src/ui/copy.ts, src/ui/screens/retirement/comparisonsView.ts]
-tags: [correction, placement, rosy, cautious, metric, bold-figure, grey-note, fold, phone, middle-line, steady-path, many-futures, fan-median, why, mechanism, cause-split, measure-first, volatility-drag, lognormal-median, mix-variance, rebound, cmpSteadyMiddle, steadyBesideMiddle, comparisons, caddie, cold-read, dip, healthnc, date]
+tags: [correction, placement, rosy, cautious, metric, bold-figure, grey-note, fold, phone, middle-line, steady-path, many-futures, fan-median, why, mechanism, cause-split, measure-first, volatility-drag, lognormal-median, mix-variance, rebound, cmpSteadyMiddle, steadyBesideMiddle, comparisons, caddie, cold-read, dip, healthnc, date, skimmer, careful-reader, guard-placement, low-end, p10, at-least, zero-percentile, nothing-left-invested, sibling-notes, orphan-line, cmpSteadyLow]
 ---
 
 ## Problem
@@ -63,3 +63,24 @@ failing, ask what the reader must already know for the why to land, and say that
 - [[160]]: a line's meaning is set by what renders beside it. A correction read below the fold is not beside its figure.
 - Every place a one-path figure leads in bold (the home's most likely path, a strategy's steady comparison): check which
   way it errs against the many futures, and place the correction to match.
+
+## Extended (2026-12-08, b9-42): a guard at the end of a grey paragraph reaches only the careful reader, and a low end of $0 is "at least"
+
+On `healthnc` the steady path's ~$1,190,000 sits under the many futures' middle (~$1,470,000), and a cold reader took the
+lower "steady" figure for the cautious case, a floor, while 1 in 10 futures end 2058 under ~$193,000 (the fan, read
+through the app). The first fix closed the caption "Neither is a forecast or a floor." (`3fe1581`). A fresh read split:
+the careful reader put the worst case at "much lower, possibly zero" and quoted that line; the skimmer still stopped at
+the bold figure as the cautious case. The cure was this insight's own rule, the low end at the figure's level: the bold
+metric adds "1 in 10 of your plan’s many futures hold less than ~$190,000 in 2058." (`2ac5367`), and the next fresh
+read moved from MISREAD RISK to SMALL ITCH. Its room came from two sibling notes that each ended on a near-empty last
+line ("…to compare / it here.", "…in / today’s dollars."): shorter forms keeping every fact freed about 40 px, measured
+by swapping candidates into the live page first (insight 097's swap).
+
+Two wording facts the same build found. On `retired` the fan's tenth that year is $0, which means *at least* 1 in 10
+futures have run out, possibly more, so "1 in 10 … have no money left" would understate (the rosy side): it reads "At
+least 1 in 10…". And "no money left" on an invested-assets tab read as ruin to the next fresh reader, while Social
+Security still pays: it reads "nothing left invested".
+
+**What it adds:** a guard sentence placed after a figure, in quieter type, corrects only the reader who reaches it.
+When the figure misleads a skimmer, the correction is another figure beside it. A percentile that sits at zero is a
+lower bound on a share, so say "at least". And name what ran out in the tab's own terms.

@@ -173,6 +173,19 @@ export function chartableYears(readout: HealthReadout, depletionYears: readonly 
   return quotableYears(readout).filter((y) => fundedShare(depletionYears, y.yearsFromNow - 1) >= COHORT_FADE.full)
 }
 
+/** The first charted year whose median count on Medicare is one, after it was two: from then, in more than half of the
+ *  futures one of the two has died, so the Part B bars price one person (the register's *The rules line's pre-walk found
+ *  five things…* (c): the bars halved near Alex's 83 on `healthnc` with no word why). Undefined where the count never
+ *  reaches two, or never falls back inside the charted years. */
+export function medicareOneLeftYear(charted: readonly HealthReadoutYear[]): HealthReadoutYear | undefined {
+  let most = 0
+  for (const y of charted) {
+    if (most >= 2 && y.medicareEnrolledP50 <= 1) return y
+    most = Math.max(most, y.medicareEnrolledP50)
+  }
+  return undefined
+}
+
 /** The readout's charted years as part-years: row k is sim-year k − 1 (insight 134). */
 export function readoutYears(years: readonly HealthReadoutYear[]): readonly PartYear[] {
   return years.map((y) => ({
@@ -401,13 +414,18 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
     const quotable = quotableYears(readout)
     const firstCut = charted.length < quotable.length ? quotable[charted.length] : undefined
     const chartsStop = firstCut !== undefined ? [slots.healthChartsStop(axisTitle, firstAge + firstCut.yearsFromNow - 1)] : []
+    // Where the Part B bars halve because most futures have lost one of the two, say so under them (row k: sim-year k − 1).
+    const oneLeft = medicareOneLeftYear(charted)
+    const oneLeftLine =
+      oneLeft === undefined ? [] : [slots.healthMedicareOneLeft(axisTitle, firstAge + oneLeft.yearsFromNow - 1, draft.startCalendarYear + oneLeft.yearsFromNow - 1)]
     const facts = status.facts
     const factsOf = (...ids: HealthFact['id'][]) => facts.filter((f) => ids.includes(f.id))
     const groups: readonly HealthNoteGroup[] = [
       { id: 'aca', title: PART_TITLE.aca, facts: factsOf('coverage', 'discount', 'conversion', 'mixed'), lines: [...(cliff.length > 0 ? [copy.healthCliffKey] : []), ...acaLines] },
       // The extras rows sit directly under the Medicare premium card (Briggsy's ruling, 2026-10-16: the card's carve-out
       // points at "the lines below").
-      { id: 'medicare', title: PART_TITLE.medicare, facts: factsOf('medicare'), lines: extrasBlock(draft) },
+      // The one-left line after them, so the card's "the lines below" still lands on the extras.
+      { id: 'medicare', title: PART_TITLE.medicare, facts: factsOf('medicare'), lines: [...extrasBlock(draft), ...oneLeftLine] },
       { id: 'irmaa', title: PART_TITLE.irmaa, facts: factsOf('step'), lines: [copy.healthIrmaaStopgap] },
     ]
     const notes = groups.filter((g) => g.facts.length > 0 || g.lines.length > 0)

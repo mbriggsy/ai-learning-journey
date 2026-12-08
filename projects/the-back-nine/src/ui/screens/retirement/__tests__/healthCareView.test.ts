@@ -271,6 +271,21 @@ describe('futures whose money runs out (the readout prices only years a future c
     expect(charts(retired()).metricLines.some((l) => l.includes('the charts stop there'))).toBe(false)
   })
 
+  // The register's *The rules line's pre-walk found five things…* (c): the Part B bars halved near Alex's 83 with no word.
+  it('where the median count on Medicare falls from two to one, a line under Part B names the year and the cause; never where it never falls', () => {
+    const halved: HealthReadout = {
+      byYear: readout.byYear.map((y) => (y.yearsFromNow === 7 ? { ...y, medicareBaseP50: 3_000, medicareEnrolledP50: 1 } : y.yearsFromNow === 8 ? { ...y, medicareEnrolledP50: 1 } : y)),
+    }
+    const v = charts(retired({ readout: halved }))
+    // Row 7 is sim-year 6: Alex (61 today) is 67, in the plan's first year + 6.
+    const line = slots.healthMedicareOneLeft(v.axisTitle, 61 + 6, draft.startCalendarYear + 6)
+    // After the extras block, never between it and the Medicare card whose "the lines below" points at it (his 2026-10-16 ruling).
+    expect(v.notes.find((g) => g.id === 'medicare')?.lines.at(-1)).toBe(line)
+    expect(JSON.stringify(v.notes.filter((g) => g.id !== 'medicare'))).not.toContain('count one of you')
+    // Year 5's single enrollee (the younger not yet 65) is a count that never reached two: no line.
+    expect(JSON.stringify(charts(retired()))).not.toContain('count one of you')
+  })
+
   it('where any future runs out, the lifetime figures say each future’s total stops there', () => {
     expect(charts(retired({ depletionYears: [-1, -1, -1, -1, 9, 9, 9, 9, 9, 9] })).metricLines).toContain(copy.healthLifetimeStopsAtRunOut)
     expect(charts(retired()).metricLines).not.toContain(copy.healthLifetimeStopsAtRunOut)

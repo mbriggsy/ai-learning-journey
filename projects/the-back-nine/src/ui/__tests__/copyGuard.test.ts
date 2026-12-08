@@ -1739,6 +1739,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ]),
     healthRanOut: slots.healthRanOut(2052),
     healthChartsStop: slots.healthChartsStop('Alex’s age', 85),
+    healthMedicareOneLeft: slots.healthMedicareOneLeft('Alex’s age', 83, 2048),
     healthStopsIn: slots.healthStopsIn(2030),
     healthNoDate: slots.healthNoDate(2040),
     stressPctLess: slots.stressPctLess(20),

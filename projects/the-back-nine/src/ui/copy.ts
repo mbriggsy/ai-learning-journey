@@ -6399,7 +6399,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2917` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2918` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -7924,6 +7924,10 @@ export const slots = {
   /** The retired route's funded cut (`chartableYears`): from the first year fewer than half the futures still have money,
    *  the charts draw nothing, so the shorter axis is never read as premiums stopping or the plan ending there. */
   healthChartsStop: (axis: string, age: number): string => `From ${axis} ${age}, most futures have run out of money, so the charts stop there.`,
+  /** Where the Part B bars halve: the median count on Medicare falls to one (`medicareOneLeftYear`), so the drop is named
+   *  with its cause, in the bar's own "age, in year" words. */
+  healthMedicareOneLeft: (axis: string, age: number, year: number): string =>
+    `From ${axis} ${age}, in ${year}, the Part B bars count one of you, not both: in more than half of the futures, one of you has died by then.`,
   /** When work stops in the steady rows the page charts (Cash Flows' `workbenchStopsIn` / `workbenchNoDate`, worded for a
    *  page of charts). */
   healthStopsIn: (year: number): string => `On this page, work stops in ${year}, the year your answer’s date gives.`,

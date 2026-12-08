@@ -598,7 +598,7 @@ describe('the rail’s words never lean (R20)', () => {
   })
 })
 
-// The rules line group's (b) (b9-cloud-32): the working what-if says which law it runs where it changes the subsidy rules
+// The rules line group's (b) (b9-32): the working what-if says which law it runs where it changes the subsidy rules
 // alone, away from the plan's; anything else keeps "New what-if".
 describe('workingWhatIfName', () => {
   const rules = (enhanced: boolean): readonly WhatIfLeverV6[] => [{ kind: 'aca-subsidy', enhanced }]

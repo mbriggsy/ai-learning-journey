@@ -5165,7 +5165,7 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   for Briggsy (he trimmed this sentence twice, 2026-09-26 and 2026-10-14: never re-add the duration phrase); the Caddie
   confirms sentence 2 reads under the head scope. The slot's comment names the Tier 0 *The room in a frame that changes the
   subsidy rules is the plan's alone…* as this stopgap's build (D7).
-  **✅ BUILT 2026-12-08 (b9-cloud-32), (1) to (7) as ruled; (8) owed (his read, and the Caddie's sentence-2 read rides
+  **✅ BUILT 2026-12-08 (b9-32), (1) to (7) as ruled; (8) owed (his read, and the Caddie's sentence-2 read rides
   START HERE's one walk):** `copy.ts`'s `underPlanRules` puts "Under the bigger discount your plan assumes, " or "Under
   current law, " at the head of the seven forms through one optional `VerdictRules` argument; `verdictSentence.ts` threads
   it through `magnitudeClause`, `reserveClauseFor` and `composeVerdictReading`; `probabilityView.ts`'s `clauseRules` reads
@@ -5185,7 +5185,7 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   sentence in the side column, a screen below the first ring on the phone (the fresh spouse, copy-law and calm seats,
   high). Prescription: where the left bundle changes the subsidy rules alone, name the rules on its side (under the
   picker, or the difference line "Under current law and under the bigger discount your plan assumes, both read 9 of 10.").
-  **✅ BUILT 2026-12-08 (b9-cloud-32), in the picker (words flagged for his read):** the working what-if whose bundle
+  **✅ BUILT 2026-12-08 (b9-32), in the picker (words flagged for his read):** the working what-if whose bundle
   changes the subsidy rules alone, away from the plan's, is NAMED by that change, "Current law" (the tray's own choice
   word) or "The bigger discount", everywhere the working what-if is named: Probability's picker, its half and the
   difference line ("Your plan reads 9 of 10; current law reads 8 of 10."), Cash Flows' plan select, Asset Allocation
@@ -5224,7 +5224,7 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   hunter, high): current law's bar sits near $1.54mm by its gridlines, the plan's near $1.61–1.63mm, so "Both read 9 of
   10" with equal labels reads as no difference. Prescription: the
   bars' labels on a grain that shows a gap their heights show, or one sentence naming it.
-  **MEASURED 2026-12-08 (b9-cloud-32's card, a refuter's engine run on `healthnc`):** the bigger discount ends at
+  **MEASURED 2026-12-08 (b9-32's card, a refuter's engine run on `healthnc`):** the bigger discount ends at
   $1,637,303, current law at $1,553,396 ($83,907 apart; current law clears the $1.55mm rounding edge by ~$3,400), so
   each "~$1.6mm" is honest one-decimal rounding and the pair still reads as no difference.
 - (h) **One mechanism, four names:** "the bigger marketplace discount" (the line), "the income-based discount" (Health
@@ -5232,7 +5232,7 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   row is the one to rename. Riders: the grey line stays unchanged after its door lands; the ask's "the what-if you were
   trying" never says what was in it; Comparisons' ~$1,280,000 (steady market, the plan's last year) and Probability's
   ~$1.6mm (middle future, the second death) end figures are never told apart.
-- (i) **The health line leaves its gap to subtract** (b9-cloud-32's card, the copy-law seat; refuter upheld, low): "~$380,000
+- (i) **The health line leaves its gap to subtract** (b9-32's card, the copy-law seat; refuter upheld, low): "~$380,000
   under current law, versus ~$345,000 under the bigger discount your plan assumes" never states the ~$35,000 and names no
   years (a refuter measured it as the marketplace years, ~$89k against ~$50k, Medicare alike), and doubles its hedge
   ("around ~"). Prescription: name the difference and its years in the line (words his), one hedge.

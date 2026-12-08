@@ -2800,7 +2800,7 @@ export const copy = {
   probabilityPickerLabel: 'What to set beside your plan',
   probabilityPickNew: 'New what-if',
   /** The working what-if's name where it changes the subsidy rules alone, away from the plan's (the rules line group's
-   *  (b), b9-cloud-32; flagged for Briggsy's read): the side says which law it runs, beside "Your plan". "Current law" is
+   *  (b), b9-32; flagged for Briggsy's read): the side says which law it runs, beside "Your plan". "Current law" is
    *  the tray's own choice word (`leverHealthRegimeReverted`); the other reads as the rules line names it. In a sentence
    *  a built-in name is lowered ("current law reads 9 of 10"). `workingWhatIfName` picks it. */
   probabilityPickCurrentLaw: 'Current law',

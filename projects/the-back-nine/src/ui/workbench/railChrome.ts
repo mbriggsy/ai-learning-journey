@@ -315,7 +315,7 @@ export function recommendationBundle(record: SavedRecommendationV3): readonly Wh
 /** The working (new) what-if's name, everywhere it is named (Probability's picker and half, the difference line, Cash
  *  Flows' plan select, Asset Allocation): where its bundle changes the subsidy rules alone, away from the plan's, it is
  *  named by that change, "Current law" or "The bigger discount", so the side says which law it runs (the rules line
- *  group's (b), b9-cloud-32: the door's three Caddie panels read "New what-if" beside "Your plan" and could not tell
+ *  group's (b), b9-32: the door's three Caddie panels read "New what-if" beside "Your plan" and could not tell
  *  which was current law). Paired with any other lever it stays "New what-if": one change's name would hide the rest.
  *  `planBigger`: the plan's own rules, from the answer's draft (insight 088). */
 export function workingWhatIfName(bundle: readonly WhatIfLeverV6[], planBigger: boolean): string {

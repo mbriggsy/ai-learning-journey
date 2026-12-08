@@ -457,12 +457,17 @@ tests
 
 ## The fit gate and e2e
 
-- **(b9-37, 12-08) `healthnc`'s Comparisons sits about 5 px inside his window.** Since the middle line
-  (`84a58d4`, `ab5aa34`) the assets chart's notes column sets the panel's height there (the handle at about 726 of 731
-  on Windows; the caveat under the chart is unaffected). No RC17 arm reads `healthnc`, so a note added to that column (the
-  rules line from an applied bigger discount, a ran-out note, a longer middle line) can push the handle out with every
-  gate green. Measure the frame on `healthnc` before adding words there (b9-35's probe recipe in the register's *Three
-  "middle" end balances…*).
+- **(b9-37, 12-08; b9-42) `healthnc`'s Comparisons sits about 21 px inside his window.** The assets chart's notes column
+  sets the panel's height there (b9-42: the handle at 710.25 of 731 on Windows after two sibling notes were shortened and
+  the bold metric gained the low-end line; the caveat under the chart is unaffected). No RC17 arm reads `healthnc`, so a
+  line added to that column or the metric (the rules line from an applied bigger discount, a ran-out note, a scope
+  clause) can push the handle out with every gate green: one more metric line is 24 px. Measure the frame on `healthnc`
+  before adding words there, by swapping candidates into the live page (the register's *Three "middle" end balances…*).
+- **(b9-42, 12-08) A "nothing busy" wait on Probability now waits for the spend figure.** The spend clause carries
+  `aria-busy="true"` while its figure is pending (`368e320`), so `main.result [aria-busy="true"]` toHaveCount(0)
+  (`visitSettled` in `e2e/rc-screens.spec.ts`, the caddie walk's settle) holds until the spend solve lands, 4.7–23 s
+  after the page draws. Pending always ends (a resolve, a commit's reset, a cancel), so it cannot hang; but an arm that
+  must read the pending clause (the spend lane's `spendLanding`) reads it before any such wait.
 
 - **(b9-32, 12-08) The fit gate's door bullet: the rules line's door lands before the plan's own room figure does.** On
   `healthnc` with the bigger discount applied, the door's first frame on Probability caught the plan's spend solve still

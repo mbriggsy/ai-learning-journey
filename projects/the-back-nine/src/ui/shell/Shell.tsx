@@ -81,11 +81,11 @@
  * what-if (a leave past the shell asks first). Opening another what-if on the left over an unkept one asks first.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { healthcarePriced, pricedStateForRun } from '@intake/intakeMap'
+import { acaPricedForRun, healthcarePriced, medicareOnlyPriced, pricedStateForRun } from '@intake/intakeMap'
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
 import { engineRunLane, type EngineRunRequest, type Lane } from '@store/runLanes'
 import { roughWindow, ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
-import type { MemoryModel, MemoryModelSnapshot } from '@store/memoryModel'
+import type { MemoryModel, MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
 import type { KeptWhatIfV6, LedgerYearRow, RecommendationGoal, SavedRecommendationV3, SimulationResult, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
@@ -100,10 +100,10 @@ import { pinnedLines, reserveForms } from '../workbench/pinnedLines'
 import { answerKey, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
-import { planReadingFor, planRunOffset, whatIfRunFor, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
+import { planReadingFor, planRunOffset, whatIfBundleKey, whatIfRunFor, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
-import { composeVerdictStateNote } from '../stateTaxDisclosure'
+import { composeVerdictStateNote, type CopayHelpReach } from '../stateTaxDisclosure'
 import { staticDisclosures } from '../entryCopy'
 import { canonicalIdentityToken } from '@shared/model'
 import { CashFlows, type PinnedIntroWords } from '../screens/retirement/CashFlows'
@@ -160,7 +160,7 @@ import { SavingsPanel } from '../screens/retirement/Savings'
 import { savingsView, type SavingsChart } from '../screens/retirement/savingsView'
 import { confidenceView } from '../screens/retirement/confidenceView'
 import { ActionItemsTray, type TrayFocus } from '../screens/retirement/ActionItemsTray'
-import { acaCommit } from '../screens/retirement/trayView'
+import { acaCommit, copayHelpReach } from '../screens/retirement/trayView'
 import { keptIdOf, landingPick, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
 import { PlanListDrawer, type NameBox } from '../screens/retirement/PlanListDrawer'
 import { copyEdit, deleteEdit, keepEdit, listWrites, nameError, orderEdit, outcomeWords, planListView, renameEdit, type KeptEdit, type KeptWriteOutcome } from '../screens/retirement/planListView'
@@ -294,6 +294,57 @@ function slotRows(v: WhatIfSlotView | null, future: TableView, startCalendarYear
   if (part.kind === 'loading') return { kind: 'loading' }
   if (part.kind === 'error') return { kind: 'error' }
   return { kind: 'ready', rows: part.value.rows, meta: part.value.meta, updating: part.updating || refiguring, answerKey: part.answerKey }
+}
+
+/** The futures a rows-only reader asks. */
+const NAMED_FUTURES = ['steady', 'rough'] as const
+
+/**
+ * One bundle's rows in the two named futures (the steady market and the rough one, one path each), for a reader that
+ * needs rows alone (the Roth row's copay gate): never the many-futures run a what-if slot also asks, which would hold the
+ * one engine worker for nothing. Asked once per committed answer and bundle (`null`: nothing asked), on its own two lanes.
+ * Each future reads `loading` until its rows land for this key, and `updating` while the answer is being worked out again.
+ */
+function useBundleRows(answer: ModelAnswer, seed: number | undefined, bundle: readonly WhatIfLeverV6[] | null, balancesYear: number, refiguring: boolean): readonly RunRows[] {
+  const lanes = useMemo(() => ({ steady: engineRunLane(), rough: engineRunLane() }), [])
+  const bundleKey = bundle === null ? null : whatIfBundleKey(bundle, balancesYear, answer)
+  // Built only when the answer, the seed or the bundle moves: the copy's table base is the plan's whole build.
+  const run = useMemo(
+    () => (bundle === null ? null : whatIfRunFor(answer, seed, bundle, balancesYear)),
+    // `bundleKey` stands for the bundle: its content, never the array a render made.
+    [answer, seed, bundleKey, balancesYear],
+  )
+  const [got, setGot] = useState<{ readonly key: string; readonly rows: Partial<Record<TableView, RunRows>> } | null>(null)
+  useEffect(() => {
+    if (run === null || run.kind !== 'run') return
+    let live = true
+    const deliver = (v: TableView, rows: RunRows) => {
+      if (live) setGot((prev) => ({ key: run.key, rows: { ...(prev?.key === run.key ? prev.rows : {}), [v]: rows } }))
+    }
+    for (const v of NAMED_FUTURES) {
+      const ask = run.views[v]
+      if (ask.kind === 'refused') {
+        deliver(v, { kind: 'error' })
+        continue
+      }
+      void lanes[v].request(ask.request).then((res) => {
+        if (res.kind === 'superseded') return
+        const rows = res.kind === 'ok' ? res.value.distribution.ledgerRows : undefined
+        deliver(v, rows !== undefined && rows.length > 0 ? { kind: 'ready', rows, meta: run.meta, updating: false, answerKey: run.answerKey } : { kind: 'error' })
+      })
+    }
+    return () => {
+      live = false
+    }
+    // One ask per run key: `run` is that key's.
+  }, [run?.key, lanes])
+  if (run === null) return []
+  if (run.kind !== 'run') return [{ kind: 'loading' }]
+  return NAMED_FUTURES.map((v): RunRows => {
+    const r = got !== null && got.key === run.key ? got.rows[v] : undefined
+    if (r === undefined) return { kind: 'loading' }
+    return r.kind === 'ready' && refiguring ? { ...r, updating: true } : r
+  })
 }
 
 /** Cash Flows' R13 caveat, inside its panel (plan 4.0), as Probability's and Snapshot's. */
@@ -933,6 +984,38 @@ export default function Shell({
   // The offset the what-if's own run and Apply read on the date route (gap 6's U7): the tray's line offers and its wait
   // words read the same run, so the row and Apply agree (a floor-crowned band has no lifestyle offset above).
   const runOffset = useMemo(() => (committedAnswer !== null ? planRunOffset(committedAnswer) : undefined), [committedAnswer])
+  // The Roth row's copay clause, gated on runs WITHOUT a conversion (the register's *The 2026-10-06 pre-land read's other
+  // pre-existing findings…*, its D7 bullet; `copayHelpReach`): asked only on a tray tab while the row's note names the
+  // clause (a pre-65 marketplace household, a conversion in either column). The plan's side is the plan's own rows where
+  // it converts nothing, else the plan with `{ roth: none }` (Calibration asks the same bundle on its own slot; the two
+  // pages never show at once). The what-if's side is the plan's unless the committed what-if holds another lever: then
+  // that bundle without its conversion, on a second slot. A non-Roth tray edit not yet run keeps the clause (`'maybe'`):
+  // its run is the household's Refresh, never one per tap.
+  const planRoth = committedAnswer?.draft.rothConversion
+  const holdsConversion = (b: readonly WhatIfLeverV6[]) => b.some((l) => l.kind === 'roth' && l.conversion.kind === 'plan')
+  // Built once per committed answer (`acaPricedForRun` builds the run's params), never on a keystroke's render.
+  const copayHousehold = useMemo(
+    () => trayTab && committedAnswer !== null && !medicareOnlyPriced(committedAnswer.draft) && acaPricedForRun(committedAnswer.draft, crownedOffset),
+    [trayTab, committedAnswer, crownedOffset],
+  )
+  const copayAsked = copayHousehold && (planRoth !== undefined || holdsConversion(whatIf.own) || holdsConversion(whatIf.pending))
+  const ownOthers = whatIf.own.filter((l) => l.kind !== 'roth')
+  const othersWaiting = canonicalIdentityToken(ownOthers) !== canonicalIdentityToken(whatIf.pending.filter((l) => l.kind !== 'roth'))
+  const copayPlanRows = useBundleRows(snapshot.answer, snapshot.draft.seed, copayAsked && planRoth !== undefined ? NO_ROTH : null, balancesAsOf, snapshot.refiguring)
+  const copayWhatIfRows = useBundleRows(
+    snapshot.answer,
+    snapshot.draft.seed,
+    copayAsked && ownOthers.length > 0 && !othersWaiting ? [...ownOthers, ...(planRoth !== undefined ? NO_ROTH : [])] : null,
+    balancesAsOf,
+    snapshot.refiguring,
+  )
+  const copayHelp: CopayHelpReach =
+    !copayAsked || othersWaiting
+      ? 'maybe'
+      : copayHelpReach([
+          ...(planRoth !== undefined ? copayPlanRows : NAMED_FUTURES.map((f) => planRows(run, results[f], snapshot.refiguring))),
+          ...copayWhatIfRows,
+        ])
   const trayId = 'b9-action-items'
   const tray =
     offers !== null && committedAnswer !== null ? (
@@ -949,6 +1032,7 @@ export default function Shell({
         {...(crownedOffset !== undefined ? { crownedOffset } : {})}
         {...(runOffset !== undefined ? { runOffset } : {})}
         committedRows={committedRows}
+        copayHelp={copayHelp}
         wallCalendarYear={wallCalendarYear}
         readOnly={readOnly}
         current={whatIfCurrent}

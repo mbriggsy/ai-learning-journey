@@ -22,7 +22,11 @@ import {
 import { lineYearsInRun } from '@intake/conversionLines'
 import { irmaa, medicareCostTrend, partB2026 } from '@engine/constants/health'
 import { runEngine } from '@engine/engineProtocol'
-import { tableRequestsOn } from '../../../workbench/tableRun'
+import { tableRequestsOn, tableRunFor } from '../../../workbench/tableRun'
+import { simulate } from '@engine/simulate'
+import { fplForHousehold } from '@engine/healthOverlay'
+import type { ModelAnswer } from '@store/memoryModel'
+import type { RunRows } from '../cashFlowsView'
 import { conversionLineChoice } from '../../../rothLinePlan'
 import { planRunOffset } from '../../../workbench/whatIfRun'
 import { yieldEstimateFlags } from '../../../yieldEstimateFlag'
@@ -43,6 +47,7 @@ import {
   rothCommit,
   rothFieldsFor,
   rothModeFor,
+  copayHelpReach,
   rothNotes,
   stopCommit,
   totalCommit,
@@ -684,6 +689,84 @@ describe('the Roth row’s honesty lines (the deleted Roth sheet’s, ported wit
     const carrying = seeds.filter((d) => rothNotes(d, undefined).includes(copy.rothMedicareResidualNote))
     expect(carrying.length, 'non-vacuity: a seed whose run priced Medicare with no health door').toBeGreaterThan(0)
     for (const d of seeds.filter((x) => healthcarePriced(x))) expect(rothNotes(d, undefined)).not.toContain(copy.rothMedicareResidualNote)
+  })
+})
+
+describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 2026-10-06 pre-land read’s other pre-existing findings…*, its D7 bullet)', () => {
+  type Ready = Extract<RunRows, { kind: 'ready' }>
+  /** The plan's two named futures through the page's own request (`tableRunFor`), as the Shell's table runs read them. */
+  const futures = (d: ScenarioDraft): readonly [Ready, Ready] => {
+    const run = tableRunFor({ kind: 'headline', tier: 'final', draft: d, inputKey: 'k' } as unknown as ModelAnswer)
+    if (run.kind !== 'run') throw new Error(`no run: ${run.kind}`)
+    const one = (f: 'steady' | 'rough'): Ready => {
+      const ask = run.views[f]
+      if (ask.kind !== 'run') throw new Error(`the ${f} future was refused`)
+      const res = simulate(ask.request.params, ask.request.seed, ask.request.options)
+      const rows = res.indeterminate || res.infeasible ? [] : (res.distribution.ledgerRows ?? [])
+      return { kind: 'ready', rows, meta: run.meta, updating: false, answerKey: 'k' }
+    }
+    return [one('steady'), one('rough')]
+  }
+  /** The plan without its conversion: what the Shell's `{ roth: none }` slot runs. */
+  const noConversion = (d: ScenarioDraft): ScenarioDraft => {
+    const { rothConversion: _dropped, ...rest } = d
+    return rest as ScenarioDraft
+  }
+  const healthnc = DEV_SEEDS.healthnc!
+  const marketplaceYears = (r: Ready) => r.rows.filter((x) => x.acaIncome !== undefined)
+
+  it('healthnc (b9-34’s card): without its conversion every marketplace year clears 2.5 × the poverty line in both futures, so the gate reads "above"', () => {
+    expect(healthnc.rothConversion, '[test setup] healthnc holds a Roth plan of its own').toBeDefined()
+    const [steady, rough] = futures(noConversion(healthnc))
+    expect(marketplaceYears(steady).length, 'non-vacuity: marketplace years in the steady future').toBeGreaterThan(0)
+    expect(marketplaceYears(rough).length, 'non-vacuity: marketplace years in the rough future').toBeGreaterThan(0)
+    // The oracle, outside the gate's helper: coverage year 2026 reads HHS' 2025 guidelines, $21,150 for two, and the help
+    // ends at 250 % of it (45 CFR § 155.305(g)(1)(i)(C)): $52,875, the register's figure.
+    const first = marketplaceYears(steady)[0]!
+    expect(steady.meta.startCalendarYear + first.t, '[test setup] the first marketplace year is coverage year 2026').toBe(2026)
+    expect(first.alive.filter(Boolean).length, '[test setup] both living').toBe(2)
+    expect(first.acaIncome!, 'its income for the marketplace without a conversion sits over $52,875').toBeGreaterThan(52_875)
+    expect(copayHelpReach([steady, rough])).toBe('above')
+  })
+
+  it('the same household spending $60,000: the steady market clears the line and the rough one dips under it, so the clause stays', () => {
+    const [steady, rough] = futures({ ...noConversion(healthnc), annualSpendingReal: 60_000 })
+    expect(copayHelpReach([steady]), '[test setup] the steady future alone would drop the clause').toBe('above')
+    expect(copayHelpReach([rough])).toBe('maybe')
+    expect(copayHelpReach([steady, rough]), 'the rough market keeps it: a year there sits at or under the line').toBe('maybe')
+  })
+
+  it('a year exactly at the line still qualifies ("does not exceed"), on the cent grain; a cent over it does not', () => {
+    const [steady] = futures(noConversion(healthnc))
+    const i = steady.rows.findIndex((x) => x.acaIncome !== undefined)
+    const r = steady.rows[i]!
+    const line = 2.5 * fplForHousehold(r.alive.filter(Boolean).length, steady.meta.startCalendarYear + r.t)
+    const at = (income: number): Ready => ({ ...steady, rows: steady.rows.map((x, j) => (j === i ? { ...x, acaIncome: income } : x)) })
+    expect(copayHelpReach([at(line)])).toBe('maybe')
+    expect(copayHelpReach([at(line + 0.004)]), 'float dust under a cent reads at the line').toBe('maybe')
+    expect(copayHelpReach([at(line + 0.01)])).toBe('above')
+  })
+
+  it('a run not in hand, or still on an older answer, keeps the clause; so does a run with no marketplace year', () => {
+    const [steady, rough] = futures(noConversion(healthnc))
+    for (const notReady of [{ kind: 'loading' }, { kind: 'error' }, { kind: 'withheld', words: 'w' }, { ...rough, updating: true }] as const) {
+      expect(copayHelpReach([steady, notReady]), notReady.kind).toBe('maybe')
+    }
+    expect(copayHelpReach([]), 'no run at all').toBe('maybe')
+    const [retiredSteady] = futures(retired)
+    expect(marketplaceYears(retiredSteady).length, '[test setup] the all-65+ seed has no marketplace year').toBe(0)
+    expect(copayHelpReach([retiredSteady])).toBe('maybe')
+  })
+
+  it('the Roth row’s note reads the gate: "above" says what the tool knows in the clause’s place; absent keeps the words as shipped', () => {
+    const rothRow = (v: ReturnType<typeof trayView>) => row(v, 'roth')!
+    const held: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { annualAmountReal: 20_000, startYearOffset: 0, years: 4 } } }
+    const shipped = rothRow(trayView(input(healthnc, { pending: [held] }))).notes
+    expect(shipped).toContain(composeRothOmissionsNote(true, false, true))
+    const above = rothRow(trayView(input(healthnc, { pending: [held], copayHelp: 'above' }))).notes
+    expect(above).toContain(composeRothOmissionsNote(true, false, true, 'current', 'above'))
+    expect(above.join(' ')).not.toContain('which a conversion’s extra income can cost you')
+    expect(rothRow(trayView(input(healthnc, { pending: [held], copayHelp: 'maybe' }))).notes).toEqual(shipped)
   })
 })
 

@@ -33,7 +33,10 @@ import { canonicalIdentityToken } from '@shared/model'
 import { copy, slots, type LineAbsentRun } from '../../copy'
 import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotations'
 import { showMedicarePricedNote } from '../../healthSheetChrome'
-import { composeRothOmissionsNote, marketplaceDiscountShown } from '../../stateTaxDisclosure'
+import { composeRothOmissionsNote, marketplaceDiscountShown, type CopayHelpReach } from '../../stateTaxDisclosure'
+import { costSharingReductionCeiling } from '@engine/constants/health'
+import { fplForHousehold } from '@engine/healthOverlay'
+import type { RunRows } from './cashFlowsView'
 import {
   applyState,
   BUCKET_LABEL,
@@ -165,6 +168,37 @@ export interface TrayInput {
    *  top), which the line picker's offers, the Roth row's wait words and `applyBundle`'s line check read (gap 6's U7), so
    *  the row and Apply agree. Absent on the spine. */
   readonly runOffset?: number
+  /** Whether a conversion could cost help with copays and deductibles ({@link copayHelpReach} over the runs without a
+   *  conversion). Absent: `'maybe'`, the clause as shipped. */
+  readonly copayHelp?: CopayHelpReach
+}
+
+/** A dollar on the cent grain (insight 146), so a year sitting exactly at the line reads at it, never a float's dust over. */
+const centsOf = (dollars: number): number => Math.round(dollars * 100)
+
+/**
+ * Whether a conversion's extra income could cost help with copays and deductibles (the copay clause's D7 gate, the
+ * register's *The 2026-10-06 pre-land read's other pre-existing findings…*): the runs WITHOUT a conversion, each in the
+ * steady market and the rough one, read year by year. `'above'` only where every run is in hand and current, at least
+ * one year is priced on the marketplace, and every such year's income for the marketplace (`acaIncome`, the income the
+ * help reads) sits over 2.5 × that year's poverty line for the people living (`costSharingReductionCeiling` over
+ * `fplForHousehold`, the engine's own table in the engine's dollars, the year's own frame: insight 139). Anything else is
+ * `'maybe'`, which keeps the clause as shipped (a cost named that may not bite errs gloomy; a dropped one that bites is
+ * rosy). Never income minus the conversion: a conversion's tax draws add income too, so that estimate runs high and would
+ * drop the clause where it applies; only a real run without the conversion reads it.
+ */
+export function copayHelpReach(runs: readonly RunRows[]): CopayHelpReach {
+  let priced = false
+  for (const run of runs) {
+    if (run.kind !== 'ready' || run.updating) return 'maybe'
+    for (const r of run.rows) {
+      if (r.acaIncome === undefined) continue
+      priced = true
+      const line = costSharingReductionCeiling.value.fplFraction * fplForHousehold(r.alive.filter(Boolean).length, run.meta.startCalendarYear + r.t)
+      if (centsOf(r.acaIncome) <= centsOf(line)) return 'maybe'
+    }
+  }
+  return priced ? 'above' : 'maybe'
 }
 
 /**
@@ -175,14 +209,19 @@ export interface TrayInput {
  * whether the run prices the ACA discount, and the discount named by the rules each side runs under, the what-if's from
  * its committed bundle). Each through the producer the sheet called, never re-derived.
  */
-export function rothNotes(draft: ScenarioDraft, crownedOffset: number | undefined, committed: readonly WhatIfLeverV6[] = []): readonly string[] {
+export function rothNotes(
+  draft: ScenarioDraft,
+  crownedOffset: number | undefined,
+  committed: readonly WhatIfLeverV6[] = [],
+  copayHelp: CopayHelpReach = 'maybe',
+): readonly string[] {
   const medicarePriced = isDateRoute(draft) || spineMedicarePriced(draft)
   // The discount the numbers carry: the plan's rules, and the what-if's where its run (the committed bundle) tries others.
   const planBigger = draft.enhancedSubsidies === true
   const rules = committed.find((l) => l.kind === 'aca-subsidy')
   const discount = marketplaceDiscountShown(planBigger, rules?.kind === 'aca-subsidy' ? rules.enhanced : planBigger)
   // `null` where nothing is left out (the state-priced all-65+ household since the surtax build's U5): no note at all.
-  const omissions = composeRothOmissionsNote(pricedStateForRun(draft) !== undefined, medicareOnlyPriced(draft), acaPricedForRun(draft, crownedOffset), discount)
+  const omissions = composeRothOmissionsNote(pricedStateForRun(draft) !== undefined, medicareOnlyPriced(draft), acaPricedForRun(draft, crownedOffset), discount, copayHelp)
   return [
     ...(showMedicarePricedNote({ medicarePriced, reachesHealthDoor: healthcarePriced(draft) }) ? [copy.rothMedicareResidualNote] : []),
     copy.rothFundingNote,
@@ -484,7 +523,7 @@ export function trayView(input: TrayInput): TrayView {
               ? heldLineWindow(heldLine, buildControlPreviewParams(applied.draft, applied.stopOffsetYears ?? runOffset), applied.draft.startCalendarYear)
               : null,
           ),
-          ...((held !== undefined && held !== 'none') || plan !== undefined ? rothNotes(draft, crownedOffset, committed) : []),
+          ...((held !== undefined && held !== 'none') || plan !== undefined ? rothNotes(draft, crownedOffset, committed, input.copayHelp) : []),
         ],
         ...(lineAbsent !== undefined ? { refusal: lineAbsent } : {}),
         control: {

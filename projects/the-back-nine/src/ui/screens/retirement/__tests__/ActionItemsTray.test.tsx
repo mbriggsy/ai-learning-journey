@@ -18,6 +18,7 @@ import type { BalancesYear } from '../../../resultSave'
 import { appModel } from '../../../appModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
+import { composeRothOmissionsNote } from '../../../stateTaxDisclosure'
 import { verdictReadingText } from '../../../verdictSentence'
 
 /**
@@ -687,6 +688,20 @@ describe('the Roth row carries the Roth sheet’s honesty lines while it holds a
     await user.click(await screen.findByRole('option', { name: copy.workbenchRailRothNone }))
     await waitFor(() => expect(within(row()).queryByText(copy.rothFundingNote)).toBeNull())
   })
+})
+
+// The copay clause's D7 gate (the register's *The 2026-10-06 pre-land read's other pre-existing findings…*): the Shell
+// asks the plan without its conversion in the two named futures (rows only, on lanes of its own) and hands the tray
+// `copayHelpReach`'s reading. `healthnc` holds a conversion, and without it every marketplace year sits above where the
+// help starts (`trayView.test.ts` measures it), so the clause gives way once those rows land.
+describe('the Roth row’s copay clause reads the runs without a conversion (its D7 gate)', () => {
+  it('healthnc: the clause stands while the rows are in flight, then gives way to what the tool knows', async () => {
+    openTray(DEV_SEEDS.healthnc!)
+    const row = () => tray().querySelector('[data-tray-row="roth"]') as HTMLElement
+    expect(within(row()).getByText(composeRothOmissionsNote(true, false, true)!), 'as shipped until the rows land').toBeInTheDocument()
+    await waitFor(() => expect(within(row()).getByText(composeRothOmissionsNote(true, false, true, 'current', 'above')!)).toBeInTheDocument(), { timeout: 30_000 })
+    expect(row().textContent).not.toContain('which a conversion’s extra income can cost you')
+  }, 60_000)
 })
 
 // Gap 6's U7: the Roth row's third choice, a fill to a line, and its picker (`trayView`'s offers, `rothCommit`'s line arm).

@@ -283,7 +283,10 @@ describe('healthcareVintageStamp — the healthcare clock producer (the trend un
       // Re-pinned 2026-12-04 (gap 6's U5 step (2)): the IRMAA tiers gained `statuteSingleAmount`, the schedule
       // `lineCpiBaseAugust`, and the realized CPI-U windows joined the table — fields the engine's new line method reads,
       // so ENGINE_PRICING_LEDGER row v17 (`medicare`) carries it; no published figure moved, so no stamp field does.
-      contentDigest: 460_809_472,
+      // Re-pinned alone 2026-12-08 (b9-35, the copay clause's D7 gate): `costSharingReductionCeiling` joined the table, a
+      // figure no run prices (`NOT_RUN_CONSUMED`; the tray's Roth notes read it), so no saved answer goes stale and no
+      // stamp field moves.
+      contentDigest: 1_053_650_442,
     })
   })
 })

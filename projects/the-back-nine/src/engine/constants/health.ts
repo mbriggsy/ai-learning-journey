@@ -183,6 +183,24 @@ export const federalPovertyGuidelinesByCoverageYear: readonly CoverageYearRow<Fe
   { coverageYear: 2027, entry: federalPovertyGuidelines2026 },
 ]
 
+/** Where help with copays and deductibles (cost-sharing reductions on a silver marketplace plan) ends: household income
+ *  at or under 2.5 × the coverage year's poverty line for the household, the same income and poverty line the discount
+ *  reads. The same under both subsidy rules (the enhanced rules widened the discount, never this help). The dollar is
+ *  DERIVED (`fplFraction × healthOverlay.fplForHousehold`), never stored: $52,875 for two in coverage year 2026. No run
+ *  prices the help (the register's *Knowingly omitted costs…*); the Action Items tray's Roth notes read this line to say
+ *  whether a conversion's extra income could cost it (the register's *The 2026-10-06 pre-land read's other pre-existing
+ *  findings…*, its D7 bullet), so the consumed-constants walk lists it as read by no run. */
+export const costSharingReductionCeiling = sourced(
+  { fplFraction: 2.5 },
+  {
+    citation:
+      '45 CFR § 155.305(g)(1)(i)(C) (eCFR full text, versioner API at 2026-12-01, read 2026-12-08): the Exchange must determine an applicant eligible for cost-sharing reductions if he or she “Is expected to have a household income that does not exceed 250 percent of the FPL, for the benefit year for which coverage is requested”; § 155.305(g)(2) sets the three categories (100–150 %, over 150–200 %, over 200–250 %); § 155.305(g)(1)(ii): a silver-level plan only',
+    directionalUntilPinned: false,
+    pinTo: '45 CFR § 155.305(g) (eCFR)',
+    note: 'Inclusive: an income exactly at 2.5 × the poverty line still qualifies ("does not exceed"). The floor (100 % of the poverty line, or Medicaid where a state expanded it) is not read: under it a conversion could only raise income toward the help, never cost it.',
+  },
+)
+
 /** The reverted-regime applicable-percentage table BY COVERAGE YEAR (gap 6's U12): the IRS re-indexes it each year
  *  by Rev. Proc. The enhanced table (`acaApplicablePercentageEnhanced`) is statutory and fixed, so it is not keyed.
  *  Read only through `healthOverlay.acaTableForCoverageYear`. */
@@ -548,6 +566,7 @@ export const healthConstants = {
   acaAgeRatingCurve,
   federalPovertyGuidelines,
   federalPovertyGuidelines2026,
+  costSharingReductionCeiling,
   acaPtc,
   irmaa,
   cpiUAugustWindows,

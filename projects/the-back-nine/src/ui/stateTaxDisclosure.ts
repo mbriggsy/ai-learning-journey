@@ -112,6 +112,19 @@ export function composeVerdictStateNote(
  *  each side its own where the what-if tries the other rules. */
 export type MarketplaceDiscountShown = 'current' | 'bigger' | 'each-plan-bigger' | 'each-what-if-bigger'
 
+/** Whether a conversion's extra income could cost the household help with copays and deductibles: `'above'` where the
+ *  runs without a conversion keep every marketplace year above where that help starts (`copayHelpReach` in
+ *  `trayView.ts`), else `'maybe'` (a year at or under the line, or a run not in hand), which keeps the clause. */
+export type CopayHelpReach = 'maybe' | 'above'
+
+/** The marketplace discount the numbers carry, as the `'above'` arm affirms it (each a static key the hedge sweep reads). */
+const DISCOUNT_IN_NUMBERS: Readonly<Record<MarketplaceDiscountShown, string>> = {
+  current: copy.rothDiscountInNumbers,
+  bigger: copy.rothDiscountInNumbersBigger,
+  'each-plan-bigger': copy.rothDiscountInNumbersEachPlanBigger,
+  'each-what-if-bigger': copy.rothDiscountInNumbersEachWhatIfBigger,
+}
+
 /** The discount each side runs under: the plan's own rules, and the what-if's (its subsidy-rules lever, else the plan's). */
 export function marketplaceDiscountShown(planBigger: boolean, whatIfBigger: boolean): MarketplaceDiscountShown {
   if (planBigger === whatIfBigger) return planBigger ? 'bigger' : 'current'
@@ -143,9 +156,16 @@ export function composeRothOmissionsNote(
   householdAll65: boolean,
   acaPriced: boolean,
   discount: MarketplaceDiscountShown = 'current',
+  copayHelp: CopayHelpReach = 'maybe',
 ): string | null {
   if (householdAll65) {
     return statePriced ? null : copy.rothOmissionsNoteAll65
+  }
+  if (acaPriced && copayHelp === 'above') {
+    // The copay clause's D7 gate: the run without a conversion keeps every marketplace year above where the help starts,
+    // so the clause gives way to what the tool knows, in its place (after the state-tax item, before the discount).
+    const affirm = DISCOUNT_IN_NUMBERS[discount]
+    return statePriced ? `${copy.rothCopayHelpAboveNote} ${affirm}` : `${copy.rothOmissionsStateTaxLead} ${copy.rothCopayHelpAboveNote} ${affirm}`
   }
   if (acaPriced) {
     switch (discount) {

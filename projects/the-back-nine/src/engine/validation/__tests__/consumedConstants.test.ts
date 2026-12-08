@@ -303,6 +303,7 @@ const EXCLUDED_ROWS = [
   'magiDefinitions',
   'hsaFourthBucketRules',
   'obbbaHsa2026',
+  'costSharingReductionCeiling',
 ] as const
 
 /** Crude but sufficient: strip block + line comments so doc mentions can't fake consumption. */

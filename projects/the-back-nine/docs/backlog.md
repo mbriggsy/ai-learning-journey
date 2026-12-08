@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **308 open items** (409 entries, 101 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **310 open items** (411 entries, 101 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -85,6 +85,32 @@
 > transcript; an entry with several ids was filed several times under different wording.
 
 ## Tier 0 — calm-but-wrong (shipped code can answer WRONG)
+
+### The room in a frame that changes the subsidy rules is the plan's alone — current law's own room is never figured, though the engine can figure it
+
+`M` · **pilot** · filed 2026-12-08 (b9-cloud-31) by council `wf_22c66859-ea9` (ladder step 3: a disclosure never lowers a
+rosy case; insight 162's shape 4: a qualifier on a figure people act on gets rounded away, a trim target most of all) ·
+**Tier 0** (cross-linked to the Tier 1 *The what-if rules line says which way the bigger discount moves the figures, never
+by how much…*, and NOT closable by that entry's one-run build: the room is a solve, not a run)
+
+- **The gap.** In Probability's comparison of the plan (the bigger discount) with current law, the room sentence names only
+  the plan's figure; the rules line group's (a) scopes it to the plan's rules (the stopgap). Current law's room is
+  computable (D7, insight 142): on `healthnc` it is $6,800 against the plan's $6,900, one $100 step, on every spine seed
+  that prices the marketplace (the (a) entry's measurement); a household near the cliff with thin room is unmeasured.
+- **Prescription (the council's shape).** First, plant and measure a cliff-adjacent, thin-room household (an early
+  retiree just under the cliff): its gap sets how much the figure matters. Then a STORE-side current-law twin spend solve:
+  the unchanged `solveSpend` on the plan's params with the rules switched, the existing spine and spend epochs, a widened
+  `cancelSpend`, worker-only, dispatched only after the plan's own solve lands sized. Never a what-if lane: lanes never move
+  the epochs (`runLanes.ts`'s header), so a superseded ten-probe solve would hold the single worker ahead of the
+  recommendation (council `wf_faa1af2d-052`; insight 113). The figure gets its own reserved sentence after the verdict,
+  lands once, and is announced once, politely, through the Shell's announcer (never per probe); "Above that" keeps one
+  referent; the (a) words fill every unsized state, and no unsolved figure is ever quoted. Goldens from the exhaustive
+  grid (the (a) measurement's oracle). Say whether withdrawals re-optimize under the switched rules.
+- **NEGATIVE (rejected).** A what-if spend lane in `whatIfRun.ts` (above); two near-identical dollar figures in one sentence
+  (a listener cannot glance back).
+- **Would close it as ruled out (the minimalist's dissent):** the cliff plant measures current law within one $100 step of
+  the plan, Briggsy's read finds the scoped sentence plainly the plan's own, and he rules current law's room the left
+  side's question, already answered by its odds and premiums.
 
 ### A fill to the marketplace limit is sized to the dollar on the year's own income, which every simulated future knows exactly, while a household converts before its December payouts are known — "At the income limit… A year at the limit keeps its discount" carries no word that a dollar over costs the year's whole discount (~$700 to ~$9,700 on `healthline`)
 
@@ -5109,6 +5135,36 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   ~$35,000 more (every fresh seat; the hunter high, 1 of 2 refuters the first time). Prescription: measure current law's
   room on `healthnc` through the engine first; if it is lower, say the room is the plan's under its rules where the left
   side changes the rules, or figure it for each side.
+  **MEASURED 2026-12-08 (b9-cloud-31), through the app's own calls (`buildSpineParams` → `solveSpend`, 2,000 paths, the
+  seed's own seed) and an exhaustive $100-grid oracle:** current law's room IS lower. `healthnc`: the plan's edge $6,900
+  (fails at $7,000), current law's $6,800 (at $6,900 current law reads close to the line). Every spine seed that prices the
+  marketplace: `health` 6,800 vs 6,900, `healthnc` 6,800 vs 6,900, `healthgap` (trim) 5,000 vs 5,100, `healthss` 6,900 vs
+  7,000, `healthline` 6,900 vs 6,900; current law never higher. "At most one step" holds for these five near-identical
+  seeds only, not for the law: the cliff is a real discontinuity (`spendSolve.ts`'s header), and a cliff-adjacent, thin-room
+  household is unmeasured.
+  **RULED by council `wf_22c66859-ea9` (full, 21 agents, 8/10, no abstentions; the Honesty Hawk's veto on a sized-only
+  scope honored), the build:** where a side on screen carries subsidy rules other than the plan's, every room or trim
+  sentence that asserts room or a target opens with the plan's rules: "Under the bigger discount your plan assumes, there
+  looks to be room to spend more than $6,500 a month. At about $6,900 a month, your plan would still read on track. Above
+  that, it starts to sit close to the line." (the reverse orientation: "Under current law, …"). (1) One optional typed
+  rules argument on every room and trim slot (`copy.ts`'s `verdictRoom*` and `verdictTrim*`), threaded through
+  `magnitudeClause` AND `reserveClauseFor` (`verdictSentence.ts`): the reserve holds the scoped form, or the landed clause
+  outgrows the pending one's box and the difference line, the health line and the R13 caveat move. Never appended in
+  `probabilityView`. (2) The gate reads each side's producer, never `only`'s length-1 bundle test: the plan's rules from
+  `answer.draft.enhancedSubsidies`, the other side's from its own bundle through `marketplaceDiscountShown`
+  (`trayView.ts`), in both orientations (insights 088, 132). (3) The scope opens the pending lead, the unsized and
+  within-a-step room forms, the sized room form and the trim lead, unsized and sized forms (`healthgap` is the trim
+  sibling, insight 078); a form that only DENIES room (survivor-short) carries none: the bigger discount is never smaller,
+  so a denial holds under both laws (the architect, minimalist and design engineer would scope it too: a minor open
+  split). (4) The head placement keeps "Above that" on one referent ($6,900), and the scope is on screen from the door's
+  first, pending frame, so the landing only appends. (5) Snapshot, the assumption panel's echo and every frame whose two
+  sides share rules stay byte-identical, pinned by a unit test on the slots' output. (6) Extend the spend-landing arm and
+  the `healthnc` rules arm in `e2e/rc-screens.spec.ts` to assert the words and that nothing below moved (filter with
+  `hasNotText`: the reserve doubles the text, `docs/landmines.md`'s reserved-cell bullet). (7) Fit: one frame at 1440×731,
+  order and reach at 390×844, CI authoritative; if it overflows, shorten the phrase, never cut it. (8) Words ship flagged
+  for Briggsy (he trimmed this sentence twice, 2026-09-26 and 2026-10-14: never re-add the duration phrase); the Caddie
+  confirms sentence 2 reads under the head scope. The slot's comment names the Tier 0 *The room in a frame that changes the
+  subsidy rules is the plan's alone…* as this stopgap's build (D7).
 - (b) **The left side never says it is current law.** It reads "New what-if"; "current law" sits only in the premiums
   sentence in the side column, a screen below the first ring on the phone (the fresh spouse, copy-law and calm seats,
   high). Prescription: where the left bundle changes the subsidy rules alone, name the rules on its side (under the
@@ -5150,6 +5206,18 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   ~$1.6mm (middle future, the second death) end figures are never told apart.
 
 ## Tier 2 — what breaks on someone else’s device or household
+
+### Probability's spend figure lands with no word to a screen reader — the clause's pending-to-sized swap has no live region
+
+`XS` · **pilot** · filed 2026-12-08 (b9-cloud-31) by council `wf_22c66859-ea9` (the a11y auditor, the motion designer;
+pre-existing, low) · **Tier 2** (no figure is wrong; a screen-reader user who reads the column before the 4.7–23 s solve
+finishes never learns a figure arrived)
+
+- **The gap.** The clause's `<p>` (`Probability.tsx`, the `data-spend` cell) has no `aria-live`; the Shell's announcer speaks
+  only the verdict word and reading. The pending form is the lead sentence alone, with no busy signal.
+- **Prescription.** Announce the landed sized clause once, politely, through the Shell's announcer (its existing pattern),
+  never per probe; give the pending state a signal assistive tech can read. The Tier 0 *The room in a frame that changes
+  the subsidy rules is the plan's alone…* adds a second landing and must decide both on purpose.
 
 ### Calibration's and the tray line row's 2026-12-07 Caddie leftovers — the first death drawn with no words, the Medicare note's "a fill" on plans that fill nothing, lines a colour-blind reader can't tell apart, the picker's lines without dollars, and "No changes yet" beside a pending pick
 

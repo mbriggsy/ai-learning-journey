@@ -5119,6 +5119,12 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   landings). The press costs nothing (the fresh panel's engine refuter: Apply then refuses, "Refresh first", and after a
   Refresh has nothing to apply), so it is words, not a held figure. Tray-wide. Prescription: name the back control by
   what it does ("Back to your plan's"), beside the control, not the compared value.
+  **✅ BUILT 2026-12-08 (b9-cloud-31, `2deef9a`):** the control reads "Use this" under the plan's value (beside "If the
+  bigger discount returns", it says to use the bigger discount, which is what the press does), its spoken name "Use this:
+  your plan’s <row>". NEGATIVE, measured: "Back to your plan’s" (166 px with its arrow) ran past the ~116 px compared
+  column on every row at the 1088 seam (dip, budget, inherited, healthnc), and the control stays under the value, which
+  the new words now name; a move beside the control would widen the control column's floor on every row (insight 180).
+  The seam arm reads each row's way back inside its column, planted red once with the long words.
 - (d) **No worded route from the comparison to making current law the plan.** "Apply to my plan" is an outline button in
   the tray below the fold, beside a filled Refresh that stays primary once the run has landed; nothing says what Apply
   writes, and the only control beside "Your plan" is "Edit" (the kept list). Prescription: Refresh secondary when no

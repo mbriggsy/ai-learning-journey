@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **312 open items** (418 entries, 106 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **311 open items** (418 entries, 107 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -106,6 +106,7 @@ by how much…*, and NOT closable by that entry's one-run build: the room is a s
   lands once, and is announced once, politely, through the Shell's announcer (never per probe); "Above that" keeps one
   referent; the (a) words fill every unsized state, and no unsolved figure is ever quoted. Goldens from the exhaustive
   grid (the (a) measurement's oracle). Say whether withdrawals re-optimize under the switched rules.
+- **Its second landing (b9-42).** Probability's spend clause is now marked busy while pending and spoken once as it lands (the closed Tier 2 *Probability's spend figure lands with no word to a screen reader…*). Current law's own room, once built, lands a second figure: decide on purpose whether it is spoken, and pin it in `spendLanding`'s "spoken once" check.
 - **NEGATIVE (rejected).** A what-if spend lane in `whatIfRun.ts` (above); two near-identical dollar figures in one sentence
   (a listener cannot glance back).
 - **Would close it as ruled out (the minimalist's dissent):** the cliff plant measures current law within one $100 step of
@@ -5378,7 +5379,7 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
 - **b9-42's fresh read** (one Opus seat at xhigh, de-authored, both pages at 1440×731). It read the parenthetical as the typical case on both, never as an average, and read "Neither" as covering both figures on `healthnc`. It also found four things. (a) **The steady line read as a floor** (`healthnc`, its MISREAD RISK verdict, not yet refuted): a lower "steady" figure beside a higher middle reads as a range from $1,190,000 to $1,470,000, and nothing on the tab says some futures end far below both. That is the rosy side. A fix would be a computed low end read off the fan in the same year (never a blanket "some futures end lower"), and on `healthnc` it needs a line the frame doesn't have, so measure the room first. (b) On `dip`, "Never a forecast." reads as covering the steady line alone, so the reader leaned on the lower $1,390,000: the cautious side, no change. (c) The cautious why, on its fifth fresh read, lost the reader at "what cost? whose swings?". Its suggested rewrite ("held together they smooth each other's ups and downs, so the mix tends to grow a bit faster") is close to the third failed wording, so it was not taken; his read. (d) "holds" for a 2058 balance reads as fact (`cmpOneAt`, every one-path metric; "in the steady market" is its only qualifier). Re-found: "at age 92" names no one (the Tier 2 ages-one-apart entry).
 - **Still open.** His read of the words (the close block's For Briggsy line, and b9-42's), and (a) above. **Landmine:** `healthnc` Comparisons sits about 5 px inside his window, so any added note there (the rules line from an applied bigger discount, a ran-out note) can push the handle out; measure before adding words to that column. Filed beside it: the Tier 1 *Snapshot's fan calls its median "The most likely path"…* (⚑ his) and the Tier 2 *Comparisons and Snapshot's fan label the same year-end balance with ages one apart…*.
 
-### Probability's spend figure lands with no word to a screen reader — the clause's pending-to-sized swap has no live region
+### ✅ CLOSED 2026-12-08 — Probability's spend figure lands with no word to a screen reader — the clause's pending-to-sized swap has no live region
 
 `XS` · **pilot** · filed 2026-12-08 (b9-cloud-31) by council `wf_22c66859-ea9` (the a11y auditor, the motion designer;
 pre-existing, low) · **Tier 2** (no figure is wrong; a screen-reader user who reads the column before the 4.7–23 s solve
@@ -5389,6 +5390,15 @@ finishes never learns a figure arrived)
 - **Prescription.** Announce the landed sized clause once, politely, through the Shell's announcer (its existing pattern),
   never per probe; give the pending state a signal assistive tech can read. The Tier 0 *The room in a frame that changes
   the subsidy rules is the plan's alone…* adds a second landing and must decide both on purpose.
+- **✅ BUILT (b9-42).** The pending clause carries `aria-busy="true"` (`Probability.tsx`, both its forms), and the Shell speaks the
+  landed clause once through its one announcer (`Shell.tsx`, beside the lead's announcement): only on the pending-to-sized
+  edge while Probability shows, never a figure already there on arrival (read in order), never again while it stays sized.
+  Proof in a real browser: the spend lane's three arms (`spendLanding`, `e2e/rc-screens.spec.ts`, `surplus` at his window,
+  on the phone and under reduced motion) now assert the busy mark while pending, its absence once sized, and the landed
+  clause spoken exactly once, word for word, recorded off every live region from the pending frame (the announcer clears
+  its words after a second); planted red once with the announcement switched off ("spoken: []"). A side effect on
+  purpose: a "nothing busy" wait on Probability (`visitSettled`, the caddie walk) now waits for the figure too. Pending
+  always ends (a resolve, a new commit's reset or a cancel: `memoryModel.ts`'s `dispatchSpend`, `commit`, `cancelSpend`).
 
 ### Calibration's and the tray line row's 2026-12-07 Caddie leftovers — the first death drawn with no words, the Medicare note's "a fill" on plans that fill nothing, lines a colour-blind reader can't tell apart, the picker's lines without dollars, and "No changes yet" beside a pending pick
 

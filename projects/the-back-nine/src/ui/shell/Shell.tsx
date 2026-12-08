@@ -851,6 +851,18 @@ export default function Shell({
         : null,
     [analysisTab, snapshot, wallCalendarYear, readOnly, retryAnswer, notes, whatIf.mode, whatIf.source, whatIf.shown, whatIf.view, whatIf.landed, whatIf.changedFromKept, whatIf.pending, whatIf.own, newName, rightPick, rightBundle, right.view, right.landed, recordCard, chart, display.sameScale],
   )
+  // Probability's spend figure, spoken once as it lands (the register's *Probability's spend figure lands with no word to
+  // a screen reader…*): the clause swaps from its lead alone to the sized figure 4.7–23 s after the page draws, and the
+  // announcer above speaks only the verdict's lead. One landing, one announcement: only the pending-to-sized edge on the
+  // Probability tab, never a figure already there on arrival (read in order), and never again while it stays sized.
+  const spendState = prob?.kind === 'reading' ? prob.metrics.spend : undefined
+  const spendLine = prob?.kind === 'reading' && spendState === 'sized' ? prob.metrics.lines[0] : undefined
+  const prevSpendState = useRef(spendState)
+  useEffect(() => {
+    const prev = prevSpendState.current
+    prevSpendState.current = spendState
+    if (screen === 'probability' && prev === 'pending' && spendState === 'sized' && spendLine !== undefined) announcer.announce(spendLine)
+  }, [spendState, spendLine, screen, announcer])
   // ── Retirement → Analysis → Confidence (RC7): the plan's fan full size and, retired, the run-out share ──────────────
   const conf = useMemo(
     () => (screen === 'confidence' ? confidenceView({ snapshot, notes, onRetry: retryAnswer, readOnly, timeAxis: display.timeAxis }) : null),

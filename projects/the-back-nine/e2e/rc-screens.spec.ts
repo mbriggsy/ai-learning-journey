@@ -1619,12 +1619,36 @@ async function spendLanding(page: Page): Promise<{ pending: SpendRead; sized: Sp
   await page.evaluate(() => window.scrollTo(0, 0))
   const pending = await spendRead(page)
   expect(pending.spend, 'the clause must be caught pending (else the arm proves nothing)').toBe('pending')
+  // A screen reader hears both halves (the register's *Probability's spend figure lands with no word to a screen
+  // reader…*): the pending clause is marked busy, and from here every word the page's live regions speak is recorded,
+  // since the announcer clears its region a second after speaking.
+  await expect(page.locator('[data-metrics] [data-spend]'), 'the pending clause is marked busy for assistive tech').toHaveAttribute('aria-busy', 'true')
+  await page.evaluate(() => {
+    const said: string[] = []
+    ;(window as unknown as { __said: string[] }).__said = said
+    // Each region's last words, so the same words spoken again after a clear count twice.
+    const last = new Map<Element, string>()
+    new MutationObserver(() => {
+      for (const region of document.querySelectorAll('[aria-live]')) {
+        const text = region.textContent?.trim() ?? ''
+        if (text === (last.get(region) ?? '')) continue
+        last.set(region, text)
+        if (text !== '') said.push(text)
+      }
+    }).observe(document.body, { subtree: true, childList: true, characterData: true })
+  })
   await expect(page.locator('[data-metrics] [data-spend]'), 'the figure never landed').toHaveAttribute('data-spend', 'sized', { timeout: 90_000 })
+  await expect(page.locator('[data-metrics] [data-spend]'), 'the landed clause is no longer busy').not.toHaveAttribute('aria-busy', /.*/)
   await settleLayout(page)
   await page.evaluate(() => window.scrollTo(0, 0))
   await expect(page.locator('[data-metrics] [data-spend]')).toContainText('Above that, it starts to sit close to the line.')
   // No side on screen runs other subsidy rules: the sentence carries none at its head (council wf_22c66859-ea9).
-  await expect(page.locator('[data-metrics] [data-spend] > span:not([aria-hidden="true"])')).toHaveText(/^There looks to be room to spend more than /)
+  const shown = page.locator('[data-metrics] [data-spend] > span:not([aria-hidden="true"])')
+  await expect(shown).toHaveText(/^There looks to be room to spend more than /)
+  // The landed clause spoken once, word for word: never per probe, never silent.
+  const clause = (await shown.textContent()) ?? ''
+  const said = await page.evaluate(() => (window as unknown as { __said: string[] }).__said)
+  expect(said.filter((s) => s === clause), `the landed clause spoken once (spoken: ${JSON.stringify(said)})`).toHaveLength(1)
   return { pending, sized: await spendRead(page) }
 }
 

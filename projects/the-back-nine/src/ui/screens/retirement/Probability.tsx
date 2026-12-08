@@ -197,12 +197,14 @@ function Metrics({ view, seat, captionRef, metricsRef }: { readonly view: Readin
           straight after the halves it labels on the phone, drawn last in the laptop's column. */}
       {seat === 'metrics' ? <BarsCaption view={view} captionRef={captionRef} className="text-left text-label text-stone-600 laptop:order-last" /> : null}
       {first !== undefined ? (
+        // While its figure is pending the clause says so to assistive tech (aria-busy); the Shell speaks the figure once
+        // it lands (the register's *Probability's spend figure lands with no word to a screen reader…*).
         m.clauseReserve === undefined ? (
-          <p className="text-body text-stone-900" data-spend={m.spend}>
+          <p className="text-body text-stone-900" data-spend={m.spend} aria-busy={m.spend === 'pending' ? true : undefined}>
             {first}
           </p>
         ) : (
-          <p className="grid text-body text-stone-900" data-spend={m.spend}>
+          <p className="grid text-body text-stone-900" data-spend={m.spend} aria-busy={m.spend === 'pending' ? true : undefined}>
             <span className="col-start-1 row-start-1">{first}</span>
             <span aria-hidden="true" className="invisible col-start-1 row-start-1">
               {m.clauseReserve}

@@ -593,8 +593,8 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
   const chartNotes = [
     ...(chart === 'brackets' ? [copy.calibrationBracketsNote] : []),
     // U5's words wherever a Medicare line is drawn (KTD10 under the published-line ruling): what a fill aims at, and why.
-    ...(chart === 'medicare' ? [copy.trayRothMedicareLineNote] : []),
-    ...(chart === 'marketplace' ? [copy.calibrationMarketplaceNote] : []),
+    ...(chart === 'medicare' ? [copy.calibrationMedicareIncomeNote, copy.trayRothMedicareLineNote] : []),
+    ...(chart === 'marketplace' ? [copy.calibrationMarketplaceIncomeNote, copy.calibrationMarketplaceNote] : []),
     ...(atLimitSomeYear ? [copy.calibrationMarketplaceFillNote] : []),
     ...aloneNote,
     ...(withoutFailed ? [copy.calibrationWithoutFailed] : []),

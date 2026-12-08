@@ -586,6 +586,12 @@ describe('calibrationView: the first year one of them is on their own (the Tier 
     expect(twelve[at]!.value).toBeLessThan(twelve[at - 1]!.value)
   })
 
+  it('each chart defines its own income, first among its notes (the Tier 2 Calibration leftovers’ (e))', () => {
+    expect(viewOf(seed('health'), 'brackets').chartNotes[0]).toBe(copy.calibrationBracketsNote)
+    expect(viewOf(seed('health'), 'medicare').chartNotes[0]).toBe(copy.calibrationMedicareIncomeNote)
+    expect(viewOf(seed('health'), 'marketplace').chartNotes[0]).toBe(copy.calibrationMarketplaceIncomeNote)
+  })
+
   it('no note where the chart’s years never reach the first death (the marketplace years end at 65)', () => {
     const v = viewOf(seed('health'), 'marketplace')
     expect(v.chartNotes.filter((n) => n.includes('middle lifespans'))).toEqual([])

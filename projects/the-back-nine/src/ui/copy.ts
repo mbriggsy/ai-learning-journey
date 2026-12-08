@@ -3425,6 +3425,15 @@ export const copy = {
     'Taxable income here is what the ordinary tax brackets apply to, after deductions. Long-term gains and qualified dividends are taxed on top of it at their own rates.',
   calibrationMarketplaceNote:
     'A year at the limit keeps its discount. One dollar over it loses the whole year’s discount.',
+  // The Medicare and marketplace charts' incomes, defined as the bracket chart's is (the Tier 2 Calibration leftovers'
+  // (e), b9-34: "Income for Medicare in 2035: ~$10,545" read as what the couple would live on, and of the page's three
+  // incomes only the brackets' was defined). Each is the engine's own sum: `irmaaMagi` (AGI plus tax-free interest) and
+  // `acaMagi` (that plus the untaxed part of Social Security, so all of it), `src/engine/healthOverlay.ts`. Flagged for
+  // his read.
+  calibrationMedicareIncomeNote:
+    'Income for Medicare here is your income for tax before deductions, plus any tax-free interest. It isn’t what you live on: money drawn from a Roth account isn’t in it, and a sale from a brokerage account counts only its gain.',
+  calibrationMarketplaceIncomeNote:
+    'Income for the marketplace here is your income for tax before deductions, plus any tax-free interest and all of your Social Security. It isn’t what you live on: money drawn from a Roth account isn’t in it, and a sale from a brokerage account counts only its gain.',
   // Council `wf_02dc59f7-de3` step 2: shown where a year of the chart sits at the limit. Flagged for Briggsy's read.
   calibrationMarketplaceFillNote: 'Your plan fills a year to the limit as if that year’s income were known to the dollar.',
   calibrationLinesLabel: 'Where this year’s income sits',

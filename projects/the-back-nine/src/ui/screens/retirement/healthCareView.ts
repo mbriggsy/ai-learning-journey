@@ -331,7 +331,8 @@ function pageFootnotes(draft: ScenarioDraft): string[] {
     copy.verdictMedicarePriced,
     composeVerdictMedicareResidual(priced),
     ...(typical !== undefined ? [typical] : []),
-    marketplace ? copy.controlHealthSurvivorNote : copy.healthSurvivorNoteMedicare,
+    // Under the bigger discount no line ends the discount, so its survivor note names the smaller discount instead.
+    marketplace ? (draft.enhancedSubsidies === true ? copy.healthSurvivorNoteEnhanced : copy.controlHealthSurvivorNote) : copy.healthSurvivorNoteMedicare,
     // The residual above names state income tax already (priced or not), so the omissions list drops its state item
     // here: one state clause per page.
     marketplace ? composeControlHealthOmissionsNote(true) : copy.healthOmissionsNoteMedicare,

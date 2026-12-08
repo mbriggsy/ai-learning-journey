@@ -767,7 +767,7 @@ describe('the what-if rules line (b9-cloud-29: the bigger discount applied, ever
   it('rides after the staleness note it qualifies and before the aged line, its door Settings’ own where the tab can write', () => {
     const lines = composeStaleLines(notesOf(true, 2025), true, { door: true })
     expect(lines.map((l) => l.kind)).toEqual(['staleness', 'rules', 'aged'])
-    expect(lines[1]).toEqual({ kind: 'rules', text: copy.staleRulesWhatIf, door: { label: copy.settingsAcaDoor } })
+    expect(lines[1]).toEqual({ kind: 'rules', text: copy.staleRulesWhatIf, door: { label: copy.staleRulesWhatIfDoor } })
     expect(composeStaleLines(notesOf(false), false, { door: false })).toEqual([{ kind: 'rules', text: copy.staleRulesWhatIf }])
   })
 
@@ -784,7 +784,7 @@ describe('the what-if rules line (b9-cloud-29: the bigger discount applied, ever
     const note = screen.getByText(copy.staleRulesWhatIf)
     expect(note).toHaveClass('cs-rules-note')
     expect(note.closest('[role="status"]')).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: copy.settingsAcaDoor }))
+    fireEvent.click(screen.getByRole('button', { name: copy.staleRulesWhatIfDoor }))
     expect(onTryRules).toHaveBeenCalledTimes(1)
     unmount()
     render(<StaleBannerStack lines={composeStaleLines(notesOf(false), false, { door: false })} onOpenSeat={() => {}} onTryRules={onTryRules} />)

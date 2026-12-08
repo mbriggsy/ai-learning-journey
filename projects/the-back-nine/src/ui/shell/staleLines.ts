@@ -8,9 +8,9 @@
  *   rules line hosts it (`composeReentry` decided the host once; insight 101: one cause, one line);
  * - the what-if rules line (b9-cloud-29): the shown answer ran under "If the bigger discount returns", applied through
  *   Action items, so every figure here assumes subsidy rules that are not law (the rosy side: current law's smaller
- *   discount is the cautious case, insight 172). Its door is Settings' own, the tray at the subsidy row, where the tab can
- *   write. The caller reads the COMMITTED answer's draft, never the one being edited (insight 088), and only where the
- *   rules can touch the plan (`healthcarePriced`, the tray row's own gate);
+ *   discount is the cautious case, insight 172). Its door is Settings' (the tray at the subsidy row), named for current
+ *   law, where the tab can write. The caller reads the COMMITTED answer's draft, never the one being edited (insight
+ *   088), and only where the rules can touch the plan (`healthcarePriced`, the tray row's own gate);
  * - the aged-balances line (the save is at least one calendar year old, `agedBalancesYearFor`), its door the guided
  *   re-walk (re-confirm your numbers) where the tab can write;
  * - the ONE standing line (`composeAnswerNotes`: W stale first, then the typed-below line, then the moved left over),
@@ -61,7 +61,7 @@ export function composeStaleLines(
     out.push({ kind: 'staleness', text: notes.stalenessClause === undefined ? copy.stalenessHeroNote : `${copy.stalenessHeroNote} ${notes.stalenessClause}` })
   }
   if (rules !== undefined) {
-    out.push({ kind: 'rules', text: copy.staleRulesWhatIf, ...(rules.door ? { door: { label: copy.settingsAcaDoor } } : {}) })
+    out.push({ kind: 'rules', text: copy.staleRulesWhatIf, ...(rules.door ? { door: { label: copy.staleRulesWhatIfDoor } } : {}) })
   }
   if (notes.agedBalancesYear !== undefined) {
     out.push({ kind: 'aged', text: slots.staleAgedBalances(notes.agedBalancesYear), ...(canReconfirm ? { door: { label: copy.bandPremiseReconfirmCta } } : {}) })

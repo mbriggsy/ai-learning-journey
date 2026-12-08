@@ -7258,10 +7258,13 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
 
     // The door: from Health Care to the tray at the subsidy row, which reads the plan's applied rules.
     await visitSettled(page, 'health-care', '#/retirement/health-care')
-    await page.getByRole('button', { name: copy.settingsAcaDoor, exact: true }).click()
+    await page.getByRole('button', { name: copy.staleRulesWhatIfDoor, exact: true }).click()
     await expect(page.locator('main.result[data-shell-screen="probability"]'), 'the door lands on Probability').toBeAttached({ timeout: 30_000 })
     await expect(tray(page), 'the door opens the tray').toBeVisible({ timeout: 30_000 })
     await expect(aca, 'the tray shows the subsidy row').toBeVisible()
+    // The press lands ON the row (the tray scrolls it to the window's middle), never at the page's top: a capture that
+    // scrolls to 0 afterwards hides this (the rules line's fresh hunter, b9-cloud-29).
+    await expect(aca, 'the door lands with the subsidy row in the window').toBeInViewport()
     await expect(aca.getByRole('combobox'), 'the row reads the applied rules').toHaveText(copy.leverHealthRegimeEnhanced)
   })
 })

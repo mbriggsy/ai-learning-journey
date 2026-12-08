@@ -2253,8 +2253,17 @@ export const copy = {
   // returns" is applied through Action items, every figure on a figured page is the plan's run under rules that are not
   // law (Health Care's lifetime premiums read ~$345,000 against ~$380,000 under current law on `healthnc`), and before
   // this line only Health Care's marketplace note, below the fold, said so. It rides the StaleBanner on every figured
-  // page, after the staleness note it qualifies ("today’s rules" there means every rule but this one).
-  staleRulesWhatIf: 'Figured as if the bigger marketplace discount returns: a what-if you applied, not current law.',
+  // page, after the staleness note it qualifies ("today’s rules" there means every rule but this one). Its Caddie
+  // pre-walk (b9-cloud-29, `wf_f8ee18e6-5c3`) kept the place and moved the words: the line now says which way the figures
+  // lean (2 of 2 refuters on two seats: "not current law" alone left the reader to derive "rosier"), and names "your plan"
+  // rather than "a what-if", which Probability's "New what-if" side took for itself. Its fresh spouse seat moved them
+  // again: "health cover can cost more than shown" named no figure on Probability or Snapshot (they show odds, not
+  // premiums), so the direction now covers every figure the page shows; and "discount returns" read as investment
+  // returns. "Can": a household too high-income for either discount reads the same under both rules.
+  staleRulesWhatIf: 'Your plan assumes the bigger marketplace discount comes back, which isn’t current law. Under current law, these figures can read worse.',
+  /** Its door names where it leads, never a result: "Try current law" promised current law's answer, and the landing (the
+   *  tray at the subsidy row, nothing run) showed the plan's own 9 of 10 beside it (the spouse seat, high). */
+  staleRulesWhatIfDoor: 'Open the discount rules in the action items',
   // The pay check's KTD21 standing line on the result: the household's W no longer matches what it
   // was given against, and the engine keeps using the last figure it gave (R4) — so the date says so,
   // calmly, in the `.fod-note` register. Never role=alert. The door opens the assumptions panel at
@@ -3554,6 +3563,11 @@ export const copy = {
   healthLifetimeStopsAtRunOut: 'In a future where the money runs out, these lifetime figures stop the year it runs out: no premiums after that are counted, so they can read low.',
   /** The survivor and omissions notes for a household with no marketplace years (everyone 65 or older): the Medicare
    *  items alone (the marketplace ones speak of a discount and cost-sharing it never buys). */
+  /** The survivor note under the bigger discount (b9-cloud-29's pre-walk): those rules have no line where the discount
+   *  disappears, so `controlHealthSurvivorNote`'s "the discount disappears right away" was false there. One person's
+   *  poverty line is lower, so the same income earns a smaller discount, never none by a line. */
+  healthSurvivorNoteEnhanced:
+    'If one of you is on your own later, the same income can earn a smaller marketplace discount and trip the Medicare surcharge sooner; the surcharge shows up about two years later, since Medicare looks back two years at income.',
   healthSurvivorNoteMedicare:
     'If one of you is on your own later, the same income can trip the Medicare surcharge sooner; it shows up about two years later, since Medicare looks back two years at income.',
   healthOmissionsNoteMedicare:
@@ -6327,7 +6341,7 @@ export const slots = {
   /** The enhanced-regime variant of the status note (an APPLIED what-if is a hypothesis, never
    *  current law — the ColdStart-restore marker rides this same slot). */
   acaCostStatusEnhanced: (checkedOn: string): string =>
-    `Figured under the ENHANCED subsidy rules — a what-if, not current law. Congress may yet restore them; as of the last check, ${checkedOn}, it hadn’t.`,
+    `Figured as if the bigger marketplace discount returns — a what-if, not current law. Congress may yet restore it; as of the last check, ${checkedOn}, it hadn’t.`,
   /** The OVERDUE variants of the two status notes. Past the re-verify window the recommendation
    *  beside this sheet already refuses to rank ("past their re-check date" — `recHoldAcaUnverified`);
    *  before these keys existed this line went on speaking as though the check were current, so the
@@ -6338,7 +6352,7 @@ export const slots = {
   acaCostStatusOverdue: (checkedOn: string): string =>
     `Figured under this year’s rules: the enhanced subsidies expired, so help fades as income rises and stops at the cliff. Congress could still restore them — and our check is overdue, last done ${checkedOn}, so these figures are our last confirmed reading of the rules rather than a fresh one.`,
   acaCostStatusEnhancedOverdue: (checkedOn: string): string =>
-    `Figured under the ENHANCED subsidy rules — a what-if, not current law. Congress may yet restore them; as of ${checkedOn} it hadn’t, and that check is now overdue, so this what-if rests on our last confirmed reading rather than a fresh one.`,
+    `Figured as if the bigger marketplace discount returns — a what-if, not current law. Congress may yet restore it; as of ${checkedOn} it hadn’t, and that check is now overdue, so this what-if rests on our last confirmed reading rather than a fresh one.`,
   /** The middle-of-the-road pre-65 net coverage cost (the empirical median, humane-rounded).
    *  Round 7 (cold-read 2026-07-03: "Household? Where is the number coming from?"): the figure's
    *  SOURCE is named — it is the user's own entered marketplace plan (the household-premium

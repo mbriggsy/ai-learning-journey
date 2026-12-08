@@ -944,7 +944,7 @@ async function walkStepCard(page: Page, outDir: string, billSentence: boolean, e
     await expect(page.locator('.cs-rules-note'), `${screen}: no what-if rules line under the applied rules`).toBeVisible()
     await captureState(page, path.join(outDir, `rules-${screen}`))
   }
-  await page.getByRole('button', { name: copy.settingsAcaDoor, exact: true }).click()
+  await page.getByRole('button', { name: copy.staleRulesWhatIfDoor, exact: true }).click()
   await expect(tray, 'the rules line’s door never opened the tray').toBeVisible({ timeout: 30_000 })
   await expect(aca, 'the rules line’s door: the tray draws no subsidy row').toBeVisible({ timeout: 30_000 })
   await page.waitForTimeout(600)

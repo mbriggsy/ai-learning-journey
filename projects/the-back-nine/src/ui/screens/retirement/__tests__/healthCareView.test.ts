@@ -224,6 +224,13 @@ describe('the words come from the sheet’s composers', () => {
     expect(f).toContain(copy.controlHealthSurvivorNote)
   })
 
+  it('under the bigger discount the survivor note names a smaller discount, never one that disappears (no line ends it there)', () => {
+    const f = charts(retired({ draft: { ...draft, enhancedSubsidies: true } })).footnotes
+    expect(f).toContain(copy.healthSurvivorNoteEnhanced)
+    expect(f).not.toContain(copy.controlHealthSurvivorNote)
+    expect(copy.healthSurvivorNoteEnhanced).not.toMatch(/disappear/)
+  })
+
   it('the HSA line rides only where the plan holds an HSA (the old sheet’s own rule)', () => {
     expect(charts(retired()).footnotes).not.toContain(copy.controlHealthHsaNote)
     const withHsa = { ...draft, enteredAccounts: [...draft.enteredAccounts, { id: 'acct-0-hsa', ownerIndex: 0 as const, kind: 'hsa' as const, valueToday: 20_000 }] }

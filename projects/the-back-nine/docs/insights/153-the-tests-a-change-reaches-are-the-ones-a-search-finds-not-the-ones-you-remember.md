@@ -3,7 +3,7 @@ title: The tests a change reaches are the ones a search finds, not the ones you 
 date: 2026-11-23
 phase: The RightCapital mandate, gap 1 (the workbench's year-by-year table, U7)
 modules: [src/ui/workbench/, src/ui/devSeeds.ts, src/ui/__tests__/, scripts/__tests__/breakpoint-mirrors.test.ts]
-tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8]
+tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, ci-red]
 ---
 
 ## Problem
@@ -166,3 +166,13 @@ it broke find their target by name: `yieldEstimateFlag.test.tsx` greps `src/` fo
 CI (run 47726914272, the unit and fit-1 jobs; fixed in `5a9d0fa`, b9-cloud-18). What it adds: when a change ADDS a
 name (a component host, a tab label, a copy key), grep the tests and `e2e/` for that name before the push. An import
 walk cannot reach a test that finds its target by name.
+
+## Extended (2026-12-08, b9-37's CI red): the search runs on the files the change touched, and a hand-built test answer's partial shape is one production must survive
+
+`84a58d4` changed `Shell.tsx` while building a line on Comparisons. The pre-push run covered the views and their tests,
+the components the work named, but not `Shell.test.tsx`, whose hand-built date answers carry a band with no fan, so
+`band?.fan.byYear` threw in CI (run 48048859991; fixed in `ab5aa34`: a band with no fan reads as absent). b9-38 ran the
+same search before its push (every test file under the screens, Calibration, the Shell and App the changed files reach)
+and it caught nothing only because it was run. **What it adds:** choose the reached tests by grepping for every file
+that imports a changed file, never by the feature's name; and when a test builds an answer by hand, read its missing
+parts as a shape the production code meets too, not as a fixture to patch.

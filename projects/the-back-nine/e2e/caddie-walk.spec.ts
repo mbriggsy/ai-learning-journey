@@ -43,7 +43,7 @@ import { conversionLineChoice } from '../src/ui/rothLinePlan'
  *    gift; `nc` and `health`: the tray's Roth row holding a set amount, with its notes; `healthline`: the line plan's
  *    Health Care card, Settings' echo, and the tray's line states, KTD12's refusal among them; `healthnc`, `healthss` and
  *    `retired`: Health Care's Medicare step card, and on `healthnc` the card again once the tray's bigger marketplace
- *    discount is applied);
+ *    discount is applied, then on `healthnc` and `healthss` the tray's Roth row with its notes and the discount line);
  *    then, where the home's StaleBanner carries a standing line with a door, that door's drawer
  *    (`door-<slug>`), the shell's one home for a "this answer may be out of date" fix. `CADDIE_EXTRAS_ONLY=1` walks a
  *    seed's extras alone (a pre-walk of one new surface).
@@ -446,7 +446,7 @@ async function walkHomeSale(page: Page, outDir: string): Promise<void> {
  * notes render only while the row holds a plan (`ActionItemsTray.test.tsx`'s port arm), so no page walk reaches them.
  * Probability's tray handle, the Roth row's picker, $20,000 typed whole, the row captured with its notes.
  */
-async function walkRothNote(page: Page, outDir: string, settledWords?: string): Promise<void> {
+async function walkRothNote(page: Page, outDir: string, settledWords?: string | readonly string[]): Promise<void> {
   await showPage(page, hashOf('probability'), 'probability')
   await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
   const tray = page.locator('#b9-action-items')
@@ -460,8 +460,11 @@ async function walkRothNote(page: Page, outDir: string, settledWords?: string): 
   await amount.press('Tab')
   await expect(row.getByText(copy.rothFundingNote), 'the set amount drew no Roth notes').toBeVisible({ timeout: 30_000 })
   // The copay clause's gate reads runs without the conversion that land after the row draws, with no busy flag (0.4–1 s
-  // behind Probability's own work, b9-36), so a seed whose notes gain the gate's sentence waits on it.
-  if (settledWords !== undefined) await expect(row.getByText(settledWords, { exact: false }), 'the Roth notes never reached their settled words').toBeVisible({ timeout: 60_000 })
+  // behind Probability's own work, b9-36), so a seed whose notes gain the gate's sentence waits on it; the discount line
+  // (b9-38) reads the same runs.
+  for (const words of settledWords === undefined ? [] : typeof settledWords === 'string' ? [settledWords] : settledWords) {
+    await expect(row.getByText(words, { exact: false }), 'the Roth notes never reached their settled words').toBeVisible({ timeout: 60_000 })
+  }
   await row.scrollIntoViewIfNeeded()
   await page.waitForTimeout(400)
   await captureState(page, path.join(outDir, 'tray-roth-amount'))
@@ -1037,9 +1040,15 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
     // and the subsidy row edited and kept unrun, so on the same page the row read beside an unrun "If the bigger
     // discount returns" under the applied rules, never the plan a household opens.
     await gotoSeedFinal(page, 'healthnc')
-    await walkRothNote(page, outDir, copy.rothCopayHelpTooHigh)
+    // The discount line (b9-38): the plan's own conversions end the discount, in both markets here.
+    await walkRothNote(page, outDir, [copy.rothCopayHelpTooHigh, 'stops entirely past its own income limit'])
   },
-  healthss: (page, outDir) => walkStepCard(page, outDir, true, false),
+  healthss: async (page, outDir) => {
+    await walkStepCard(page, outDir, true, false)
+    // The discount line's arm where one market has no crossing year (b9-38).
+    await gotoSeedFinal(page, 'healthss')
+    await walkRothNote(page, outDir, 'they take no year’s income past it')
+  },
   retired: async (page, outDir) => captureStepCard(page, outDir, 'health-care-step', false, true),
 }
 

@@ -1688,10 +1688,30 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.calibrationMarketplaceCrossing(2039, '83,876', '12,000', '4,200', true),
     ].join(' '),
     rothDiscountEnds: [
-      slots.rothDiscountEnds({ span: 'from 2026 to 2029', one: false }, { span: 'in 2026', one: true }, { market: 'steady', span: 'from 2026 to 2029', total: '58,000', tax: '15,000', discount: '43,000' }),
-      slots.rothDiscountEnds({ span: 'in 2026', one: true }, { span: 'in 2026', one: true }, { market: 'steady', span: 'in 2026', total: '14,500', tax: '4,200', discount: '10,300' }),
-      slots.rothDiscountEnds({ span: 'in 2027 and 2028', one: false }, null, { market: 'steady', span: 'in 2027 and 2028', total: '33,000', tax: '10,000', discount: '23,000' }),
-      slots.rothDiscountEnds(null, { span: 'in 2031', one: true }, null),
+      slots.rothDiscountEnds(
+        { ends: 'from 2026 to 2029', one: false, shrinks: null },
+        { ends: 'in 2026', one: true, shrinks: 'from 2027 to 2029' },
+        { market: 'steady', limit: { value: '84,600', year: 2026 }, span: 'from 2026 to 2029', one: false, discount: '43,000', tax: '15,000', federalOnly: false, outside: null },
+        { fill: true, showNone: true },
+      ),
+      slots.rothDiscountEnds(
+        { ends: 'in 2026', one: true, shrinks: null },
+        { ends: 'in 2026', one: true, shrinks: null },
+        { market: 'steady', limit: { value: '84,600', year: 2026 }, span: 'in 2026', one: true, discount: '10,300', tax: null, federalOnly: false, outside: null },
+        { fill: false, showNone: true },
+      ),
+      slots.rothDiscountEnds(
+        { ends: 'in 2027 and 2028', one: false, shrinks: 'in 2026' },
+        { ends: null, one: false, shrinks: 'from 2026 to 2028' },
+        { market: 'steady', limit: { value: '83,876', year: 2027 }, span: 'from 2026 to 2028', one: false, discount: '25,000', tax: '14,000', federalOnly: true, outside: { years: 'in 2029', one: true } },
+        { fill: true, showNone: false },
+      ),
+      slots.rothDiscountEnds(
+        { ends: null, one: false, shrinks: null },
+        { ends: 'in 2031', one: true, shrinks: null },
+        { market: 'rough', limit: { value: '83,876', year: 2031 }, span: 'from 2030 to 2033', one: false, discount: '12,000', tax: '9,000', federalOnly: false, outside: { years: 'in 2034 and 2035', one: false } },
+        { fill: false, showNone: false },
+      ),
     ].join(' '),
     calibrationOnTheirOwn: [
       slots.calibrationOnTheirOwn({ mid: 'Alex', you: false }, { mid: 'Sam', you: false }, 2050, 85, 'brackets'),

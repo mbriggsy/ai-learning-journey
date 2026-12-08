@@ -7829,31 +7829,79 @@ export const slots = {
    *  discount as the one on the premium (the copay card's panel read the discount and the copay help as one). Each market
    *  is named, since they can differ (`healthnc`: 2026 to 2029 in the steady market, 2026 alone in the rough one;
    *  `healthss`: 2027 and 2028 in the steady market, none in the rough one); a market with none says so where the other
-   *  has some. `span` is Health Care's phrase ("in 2026", "from 2026 to 2029", "in 2027 and 2028"); `one`, a single year.
-   *  Then what they cost in the market named (the steady one where it has a year): the crossing years' extra income tax
-   *  and lost discount, each rounded up and the total their sum, in Health Care's block's words. No income figure for a
-   *  year without the conversions (insight 162's 2026-12-03 extension: a reader subtracts it from the limit and reads a
-   *  room the conversions' own draws do not leave) and no per-dollar rate (the same extension). Flagged for Briggsy's
-   *  read. */
+   *  has some. Spans are Health Care's phrase ("in 2026", "from 2026 to 2029", "in 2027 and 2028"); `one`, a single year.
+   *  THE CARD'S SHAPE (the b9-38 Caddie card, five seats, every fix below a finding of two or more): the lead separates
+   *  the discount from the copay help above it (its own, higher limit; "too high for copay help" beside "would stay under"
+   *  read as a clash); one fact a sentence, each market's sentence led by its market; a market's other marketplace years
+   *  where the conversions still shrink the discount say so (`shrinks`; "none of them takes a year past it" read as
+   *  "converting is free in a bad market"), and a market with neither says nothing (its years may sit past the limit
+   *  without the conversions, so "no year past it" would read as a discount kept); the figures cover every marketplace
+   *  year the plan converts in, never the crossing years alone ("about $32,800 in 2027 and 2028" read as the whole cost
+   *  while 2026's conversion cost more), as two facts, never one summed "cost" (the fix read: $58,000 beside $80,000
+   *  converted read as 72¢ lost a dollar), the tax framed as tax the converted money won't owe again (four seats read
+   *  it as money lost) and named federal where the state is unpriced (`federalOnly`), the tax only where it rounds to a
+   *  dollar (the discount always); a conversion off the marketplace is named as outside the figures (`outside`); the
+   *  limit in dollars, its first crossing year's (`limit`: the ban is on a year's income without the conversions and on
+   *  a room, never the limit itself); then what is already counted, by name ("All of this" read as the copay help too),
+   *  and the row's own two controls as the comparator: None where the what-if doesn't hold it (`showNone`), and the fill
+   *  up to the limit where the row offers it and neither column already fills to it (`fill`), with the app's own
+   *  one-dollar guard (a fill sits on the limit to the dollar), for "how much could we convert and keep it?", never a
+   *  room figure. No income figure for a year without the conversions (insight 162's 2026-12-03 extension: a reader
+   *  subtracts it from the limit and reads a room the conversions' own draws do not leave) and no per-dollar rate (the
+   *  same extension). Flagged for Briggsy's read. */
   rothDiscountEnds: (
-    steady: { span: string; one: boolean } | null,
-    rough: { span: string; one: boolean } | null,
-    cost: { market: 'steady' | 'rough'; span: string; total: string; tax: string; discount: string } | null,
+    steady: { ends: string | null; one: boolean; shrinks: string | null },
+    rough: { ends: string | null; one: boolean; shrinks: string | null },
+    figures: {
+      market: 'steady' | 'rough'
+      limit: { value: string; year: number }
+      span: string
+      one: boolean
+      discount: string
+      tax: string | null
+      federalOnly: boolean
+      outside: { years: string; one: boolean } | null
+    },
+    controls: { fill: boolean; showNone: boolean },
   ): string => {
-    const theirIncome = (one: boolean) => `they take ${one ? 'that year’s' : 'those years’'} income past the discount’s limit, and without them, ${one ? 'that year' : 'those years'} would stay under`
-    const lead =
-      steady !== null && rough !== null
-        ? steady.span === rough.span
-          ? `In the steady market and the rough market, your plan’s conversions end the discount on your marketplace premium ${steady.span}: ${theirIncome(steady.one)}.`
-          : `Your plan’s conversions end the discount on your marketplace premium ${steady.span} in the steady market, and ${rough.span} in the rough market: ${theirIncome(false)}.`
-        : steady !== null
-          ? `In the steady market, your plan’s conversions end the discount on your marketplace premium ${steady.span}: ${theirIncome(steady.one)}. In the rough market, none of them takes a year past it.`
-          : rough !== null
-            ? `In the rough market, your plan’s conversions end the discount on your marketplace premium ${rough.span}: ${theirIncome(rough.one)}. In the steady market, none of them takes a year past it.`
+    const lead = `The discount on your marketplace premium stops entirely past its own income limit ($${figures.limit.value} in ${figures.limit.year}), which is higher than where help with copays and deductibles ends.`
+    const crosses = (ends: string, one: boolean) => `your plan’s conversions take your income past that limit ${ends}; without them, ${one ? 'that year' : 'those years'} would stay under`
+    const alsoShrinks = (shrinks: string | null) => (shrinks === null ? '' : ` They also shrink the discount ${shrinks}.`)
+    const other = (name: string, m: typeof steady) =>
+      m.ends !== null
+        ? ` In the ${name} market, they take your income past it ${m.ends} only${m.shrinks === null ? '' : `, and shrink the discount ${m.shrinks}`}.`
+        : m.shrinks !== null
+          ? ` In the ${name} market, they take no year’s income past it, but they shrink the discount ${m.shrinks}.`
+          : ''
+    const markets =
+      steady.ends !== null && rough.ends !== null && steady.ends === rough.ends
+        ? `In the steady market and the rough market, ${crosses(steady.ends, steady.one)}.${steady.shrinks === null ? '' : ` In the steady market, they also shrink the discount ${steady.shrinks}.`}${rough.shrinks === null ? '' : ` In the rough market, they also shrink the discount ${rough.shrinks}.`}`
+        : steady.ends !== null
+          ? `In the steady market, ${crosses(steady.ends, steady.one)}.${alsoShrinks(steady.shrinks)}${other('rough', rough)}`
+          : rough.ends !== null
+            ? `In the rough market, ${crosses(rough.ends, rough.one)}.${alsoShrinks(rough.shrinks)}${other('steady', steady)}`
             : ''
-    return cost === null
-      ? lead
-      : `${lead} In the ${cost.market} market, they could cost about $${cost.total} ${cost.span}: about $${cost.tax} more income tax and about $${cost.discount} of lost discount.`
+    const f = figures
+    const taxName = f.federalOnly ? 'federal income tax' : 'income tax'
+    const lost = ` In the ${f.market} market, ${f.span}, they would lose about $${f.discount} of discount${f.one ? '' : ' in all'}.`
+    const tax = f.tax === null ? '' : ` They would also add about $${f.tax} of ${taxName}, though the converted money won’t be taxed again when it comes out.`
+    const outside =
+      f.outside === null
+        ? ''
+        : ` Your ${f.outside.one ? 'conversion' : 'conversions'} ${f.outside.years} ${f.outside.one ? 'isn’t' : 'aren’t'} in these figures: you’re not on the marketplace then.`
+    const counted = f.tax === null ? ' The lost discount is already counted in your plan’s answer.' : ` The lost discount and the ${taxName} are already counted in your plan’s answer.`
+    const none = 'To see your plan without them, choose None here'
+    const fill = 'to convert only up to that limit in each year it applies, and nothing in other years, choose Fill up to a line, then the income limit for the marketplace discount under Up to which line'
+    const guard = ' A year at the limit keeps its discount; one dollar over it loses the whole year’s discount.'
+    const levers =
+      controls.showNone && controls.fill
+        ? ` ${none}. Or, ${fill}. Press Refresh to see either.${guard}`
+        : controls.showNone
+          ? ` ${none}, then press Refresh.`
+          : controls.fill
+            ? ` To convert only up to that limit in each year it applies, and nothing in other years, choose Fill up to a line, then the income limit for the marketplace discount under Up to which line, and press Refresh.${guard}`
+            : ''
+    return `${lead} ${markets}${lost}${tax}${outside}${counted}${levers}`
   },
   /** Where every Calibration line steps down (the register's Tier 2 *Calibration's and the tray line row's 2026-12-07
    *  Caddie leftovers…*, (a)): the first year one person is living falls inside the charted years, so each line is one

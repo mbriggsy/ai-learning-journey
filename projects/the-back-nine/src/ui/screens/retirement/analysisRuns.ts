@@ -253,10 +253,11 @@ export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean): str
  *  the rows run at on the no-date route (`stopNotes`), the state clause. `steadyLine` joins the steady caption's own
  *  paragraph (Comparisons' assets chart, `steadyBesideMiddle`): inside it, it costs only its own words' lines, where a
  *  note of its own would add a line gap too, on a frame with about one line to spare (the register's *Three "middle" end
- *  balances…*, b9-36's room). */
+ *  balances…*, b9-36's room), before the paragraph's closing disclaimer, which then covers both figures
+ *  (`slots.analysisSteadyBesideMiddle`). */
 export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], yearsShown = false, steadyLine?: string): string[] {
   return [
-    input.future === 'steady' ? (steadyLine === undefined ? copy.analysisSteadyWhat : `${copy.analysisSteadyWhat} ${steadyLine}`) : input.roughWhat,
+    input.future === 'steady' ? (steadyLine === undefined ? copy.analysisSteadyWhat : slots.analysisSteadyBesideMiddle(steadyLine)) : input.roughWhat,
     ...(sides.some((s) => s.meta.track === 'floor') ? [copy.analysisFloorTrack] : []),
     ...stopNotes(sides, yearsShown),
     ...(input.stateClause !== null ? [input.stateClause] : []),

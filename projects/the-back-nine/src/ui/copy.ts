@@ -47,6 +47,10 @@ export { staticDisclosures } from './entryCopy'
 export const MEDICARE_PART_D_HOLD_CONSEQUENCE =
   'so a conversion that trips it far in the future could look a shade easier here than in real life.'
 
+/** The steady caption's head, the one future it draws: `copy.analysisSteadyWhat` closes it with "Never a forecast.", and
+ *  where Comparisons' middle line joins it, "Neither is a forecast." closes both (`slots.analysisSteadyBesideMiddle`). */
+const STEADY_ONE = 'One future: a steady market, with stocks and bonds each at their own middle return every year, and middle lifespans.'
+
 /** The product voice catalog — copyGuard's enumeration surface (U7). */
 export const copy = {
   // THE ENTRY SLICE — `appTitle`, the update toast, the cold start and its three quote links, the passphrase reveal
@@ -2843,7 +2847,8 @@ export const copy = {
   // Stocks and bonds EACH at their own middle return (b9-37's Caddie card: three seats read 'the middle return' as one rate
   // with no swings, so the middle line's why had no step to stand on; the steady path is each leg at its z = 0 return,
   // `steadyGrowthFactor`, src/engine/simulate.ts).
-  analysisSteadyWhat: 'One future: a steady market, with stocks and bonds each at their own middle return every year, and middle lifespans. Never a forecast.',
+  analysisSteadyOne: STEADY_ONE,
+  analysisSteadyWhat: `${STEADY_ONE} Never a forecast.`,
   analysisFloorTrack: 'Once work stops, these figures count only the essentials, the level your answer’s date is figured on.',
   cmpChartAssets: 'Invested assets over time',
   cmpChartTax: 'Income tax each year',
@@ -8335,13 +8340,20 @@ export const slots = {
    *  gap, 3.49% and 3.50%, 0.82% and 0.83%). `less` (`date`, `dip`: nearly all stocks, nothing to offset): spending after
    *  a drop takes a bigger bite (the same dollars are a bigger share of a fallen balance; first drafted as "takes a
    *  bigger share of what’s left", which ran a fourth line on `dip` with two words alone on it). Never "misses the
-   *  rebound": the engine draws each year's return on its own, with no rebound in it. */
+   *  rebound": the engine draws each year's return on its own, with no rebound in it. "(half above it, half below)" says
+   *  what "middle" means (b9-37's re-readers: never said, so it could read as an average); "half hold more" would put a
+   *  second "more" beside the arm's own, against another figure. The `0` arm says none: at the metric's $10,000 grain a
+   *  "0" middle can be a few thousand dollars, so "at least half have no money left" could be false. */
   cmpSteadyMiddle: (year: number, fig: string, dir: 'more' | 'less'): string =>
     dir === 'more'
-      ? `The middle of your plan’s many futures holds more in ${year}, ~$${fig}: each middle return already counts what its swings cost, and stocks and bonds together lose less to swings than each alone.`
+      ? `The middle of your plan’s many futures holds more in ${year}, ~$${fig} (half above it, half below): each middle return already counts what its swings cost, and stocks and bonds together lose less to swings than each alone.`
       : fig === '0'
         ? `In ${year}, the middle of your plan’s many futures has no money left, as spending after a market drop takes a bigger bite.`
-        : `The middle of your plan’s many futures holds less in ${year}, ~$${fig}, as spending after a market drop takes a bigger bite.`,
+        : `The middle of your plan’s many futures holds less in ${year}, ~$${fig} (half above it, half below), as spending after a market drop takes a bigger bite.`,
+  /** The steady caption with the `more` middle line inside it: the forecast disclaimer closes both, since after "Never a
+   *  forecast." the many futures' figure read as the forecast (b9-37's re-readers). The `less` line rides the metric, so
+   *  the caption there stays `copy.analysisSteadyWhat`. */
+  analysisSteadyBesideMiddle: (middleLine: string): string => `${STEADY_ONE} ${middleLine} Neither is a forecast.`,
   /** A list of years, each unbroken run as one span: "2028", "2028 and 2029", "2026 through 2029", several joined. */
   analysisYears: (years: readonly number[]): string => {
     const sorted = [...new Set(years)].sort((a, b) => a - b)

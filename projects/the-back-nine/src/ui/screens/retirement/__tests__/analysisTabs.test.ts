@@ -734,7 +734,7 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
   const planSide = (rows: RunRows = ready(RETIRED.rows)): RunSide => ({ ...side('compared', rows), plan: true })
   const fanOf = (byYear: PlanFan['byYear'], answerKey = 'k1'): PlanFan => ({ answerKey, byYear })
   const at = (o: Partial<AnalysisInput>, chart: ComparisonsChart = 'assets') => comparisonsView({ ...input({ compared: planSide(), planFan: fanOf(BY_YEAR), ...o }), chart })
-  const steadyNote = (v: ReturnType<typeof comparisonsView>): string | undefined => (v.kind === 'words' ? undefined : v.notes.find((n) => n.startsWith(copy.analysisSteadyWhat)))
+  const steadyNote = (v: ReturnType<typeof comparisonsView>): string | undefined => (v.kind === 'words' ? undefined : v.notes.find((n) => n.startsWith(copy.analysisSteadyOne)))
   /** One fan year at the steady line's last year (k = t + 1), everything else the engine's. */
   const oneYear = (p50: number, cohortFraction = 0.8) => BY_YEAR.map((y) => (y.yearsFromNow === LAST.t + 1 ? { ...y, p50, cohortFraction } : y))
 
@@ -746,9 +746,11 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     // The grid witness: a year early (k = t) prints another figure, so reading the wrong year would show.
     const early = BY_YEAR.find((y) => y.yearsFromNow === LAST.t)!
     expect(formatDeltaDollar(early.p50), '[test setup] k = t and k = t + 1 print apart').not.toBe(formatDeltaDollar(k.p50))
-    expect(steadyNote(at({}))).toBe(`${copy.analysisSteadyWhat} ${slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(k.p50), 'more')}`)
-    expect(slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(k.p50), 'more')).toBe(
-      `The middle of your plan’s many futures holds more in ${START + LAST.t}, ~$${formatDeltaDollar(k.p50)}: each middle return already counts what its swings cost, and stocks and bonds together lose less to swings than each alone.`,
+    expect(steadyNote(at({}))).toBe(slots.analysisSteadyBesideMiddle(slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(k.p50), 'more')))
+    // The whole paragraph by hand: what "middle" means, and the disclaimer closing both figures, never "Never a forecast."
+    // between the one future and the many futures' figure (b9-37's re-readers took that figure for the forecast).
+    expect(steadyNote(at({}))).toBe(
+      `One future: a steady market, with stocks and bonds each at their own middle return every year, and middle lifespans. The middle of your plan’s many futures holds more in ${START + LAST.t}, ~$${formatDeltaDollar(k.p50)} (half above it, half below): each middle return already counts what its swings cost, and stocks and bonds together lose less to swings than each alone. Neither is a forecast.`,
     )
   })
 
@@ -760,7 +762,7 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     for (const chart of ['tax', 'at-retirement'] as const) {
       const v = at({}, chart)
       if (v.kind === 'words') throw new Error(chart)
-      expect(v.notes.filter((n) => n.startsWith(copy.analysisSteadyWhat)), chart).toEqual([copy.analysisSteadyWhat])
+      expect(v.notes.filter((n) => n.startsWith(copy.analysisSteadyOne)), chart).toEqual([copy.analysisSteadyWhat])
     }
     const rough = at({ future: 'rough' })
     if (rough.kind === 'words') throw new Error('words')
@@ -781,7 +783,7 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     expect(metricOf(at({ planFan: fanOf(oneYear(0)) }))).toBe(`${bareMetric} ${slots.cmpSteadyMiddle(START + LAST.t, '0', 'less')}`)
     expect(metricOf(at({})), 'the cautious arm leaves the metric alone').toBe(bareMetric)
     expect(slots.cmpSteadyMiddle(2059, '1,810,000', 'less')).toBe(
-      'The middle of your plan’s many futures holds less in 2059, ~$1,810,000, as spending after a market drop takes a bigger bite.',
+      'The middle of your plan’s many futures holds less in 2059, ~$1,810,000 (half above it, half below), as spending after a market drop takes a bigger bite.',
     )
     expect(steadyNote(at({ planFan: fanOf(oneYear(own + 200_000, 0.49)) })), 'past the drawn fan').toBe(copy.analysisSteadyWhat)
   })
@@ -790,7 +792,7 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     const k = 10
     const out = ranOutAt(RETIRED.rows, k)
     const v = at({ compared: planSide(ready(out)), planFan: fanOf(BY_YEAR.map((y) => (y.yearsFromNow === k + 1 ? { ...y, p50: 35_536, cohortFraction: 0.87 } : y))) })
-    expect(steadyNote(v)).toBe(`${copy.analysisSteadyWhat} ${slots.cmpSteadyMiddle(START + k, '36,000', 'more')}`)
+    expect(steadyNote(v)).toBe(slots.analysisSteadyBesideMiddle(slots.cmpSteadyMiddle(START + k, '36,000', 'more')))
   })
 })
 

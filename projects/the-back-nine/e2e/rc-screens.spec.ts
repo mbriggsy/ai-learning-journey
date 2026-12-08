@@ -5713,15 +5713,16 @@ async function pickRc17Future(page: Page, label: string): Promise<void> {
   await rc17Settled(page, label)
 }
 
-/** The middle line (`slots.cmpSteadyMiddle`, computed in `comparisonsView.ts`) closing its paragraph: `more` closes the
- *  steady caption (asserted whole), `less` closes the metric beside the steady figure (asserted as its last sentence). */
+/** The middle line (`slots.cmpSteadyMiddle`, computed in `comparisonsView.ts`): `more` sits inside the steady caption,
+ *  before the disclaimer that closes both figures (`slots.analysisSteadyBesideMiddle`, asserted whole), `less` closes the
+ *  metric beside the steady figure (asserted as its last sentence). */
 const steadyMiddle = (dir: 'more' | 'less'): RegExp => {
-  const line = slots
-    .cmpSteadyMiddle(9999, '8,888', dir)
+  const line = slots.cmpSteadyMiddle(9999, '8,888', dir)
+  const pattern = (dir === 'more' ? slots.analysisSteadyBesideMiddle(line) : line)
     .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     .replace('9999', '\\d{4}')
     .replace('8,888', '[\\d,]+')
-  return new RegExp(dir === 'more' ? `^${copy.analysisSteadyWhat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} ${line}$` : ` in the steady market\\. ${line}$`)
+  return new RegExp(dir === 'more' ? `^${pattern}$` : ` in the steady market\\. ${pattern}$`)
 }
 const STEADY_MIDDLE_MORE = steadyMiddle('more')
 
@@ -5750,7 +5751,7 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     await expect(page.locator('[data-analysis-note]').first()).toHaveText(copy.cmpNoWhatIf)
     // The steady caption names the many futures' middle beside the steady line's end (the register's *Three "middle" end
     // balances…*): the fan's middle sits above the steady path on `retired`, so the caption's own paragraph says so.
-    await expect(page.locator('[data-analysis-note]', { hasText: copy.analysisSteadyWhat }), 'retired: the steady path beside the many futures').toHaveText(STEADY_MIDDLE_MORE)
+    await expect(page.locator('[data-analysis-note]', { hasText: copy.analysisSteadyOne }), 'retired: the steady path beside the many futures').toHaveText(STEADY_MIDDLE_MORE)
     await expect(page.locator('[data-chart="cmp-pair"] .highcharts-series')).toHaveCount(1)
     await auditRc17Text(page, 'retired assets', { 'axis-label': 4, 'data-label': 1 })
     await pickRc17Chart(page, copy.cmpChartTax)
@@ -5828,7 +5829,7 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     // probe: $1,385,382 against $1,513,327 in 2061): the computed claim's rosy arm, said in the metric beside the figure it
     // corrects, the caption left bare.
     await expect(page.locator('[data-analysis-metric]'), 'dip: the steady path above the many futures’ middle, said in the metric').toHaveText(steadyMiddle('less'))
-    await expect(page.locator('[data-analysis-note]', { hasText: copy.analysisSteadyWhat })).toHaveText(copy.analysisSteadyWhat)
+    await expect(page.locator('[data-analysis-note]', { hasText: copy.analysisSteadyOne })).toHaveText(copy.analysisSteadyWhat)
     await auditRc17Text(page, 'dip assets', { 'axis-label': 4, 'data-label': 2, 'legend-item': 2 })
     await pickRc17Chart(page, copy.cmpChartAtRetirement)
     await auditRc17Text(page, 'dip at retirement', { 'axis-label': 4, 'data-label': 2 })

@@ -6,6 +6,11 @@
  * the build year and claims nothing about the balances):
  * - the staleness note (P3·U13: a rules clock fired at unlock), with build 2's moved left over as its clause where a
  *   rules line hosts it (`composeReentry` decided the host once; insight 101: one cause, one line);
+ * - the what-if rules line (b9-cloud-29): the shown answer ran under "If the bigger discount returns", applied through
+ *   Action items, so every figure here assumes subsidy rules that are not law (the rosy side: current law's smaller
+ *   discount is the cautious case, insight 172). Its door is Settings' own, the tray at the subsidy row, where the tab can
+ *   write. The caller reads the COMMITTED answer's draft, never the one being edited (insight 088), and only where the
+ *   rules can touch the plan (`healthcarePriced`, the tray row's own gate);
  * - the aged-balances line (the save is at least one calendar year old, `agedBalancesYearFor`), its door the guided
  *   re-walk (re-confirm your numbers) where the tab can write;
  * - the ONE standing line (`composeAnswerNotes`: W stale first, then the typed-below line, then the moved left over),
@@ -32,6 +37,7 @@ export const STANDING_DOOR_COPY: Readonly<Record<StandingNoteCause, { readonly l
 
 export type StaleLine =
   | { readonly kind: 'staleness'; readonly text: string }
+  | { readonly kind: 'rules'; readonly text: string; readonly door?: { readonly label: string } }
   | { readonly kind: 'aged'; readonly text: string; readonly door?: { readonly label: string } }
   | {
       readonly kind: 'standing'
@@ -43,11 +49,19 @@ export type StaleLine =
     }
 
 /** The StaleBanner's lines for the shown answer, in order. `canReconfirm`: the tab can write, so the aged line carries
- *  the re-walk's door. */
-export function composeStaleLines(notes: AnswerNotes, canReconfirm: boolean): readonly StaleLine[] {
+ *  the re-walk's door. `rules`: the shown answer ran under the bigger discount's what-if rules (absent: current law), its
+ *  `door` true where the tab can write. */
+export function composeStaleLines(
+  notes: AnswerNotes,
+  canReconfirm: boolean,
+  rules?: { readonly door: boolean },
+): readonly StaleLine[] {
   const out: StaleLine[] = []
   if (notes.stalenessNote) {
     out.push({ kind: 'staleness', text: notes.stalenessClause === undefined ? copy.stalenessHeroNote : `${copy.stalenessHeroNote} ${notes.stalenessClause}` })
+  }
+  if (rules !== undefined) {
+    out.push({ kind: 'rules', text: copy.staleRulesWhatIf, ...(rules.door ? { door: { label: copy.settingsAcaDoor } } : {}) })
   }
   if (notes.agedBalancesYear !== undefined) {
     out.push({ kind: 'aged', text: slots.staleAgedBalances(notes.agedBalancesYear), ...(canReconfirm ? { door: { label: copy.bandPremiseReconfirmCta } } : {}) })

@@ -3,8 +3,11 @@
  * state", "Empty state"). Every word is the caller's.
  *
  * `StaleBanner`: the last result stays visible and a one-line banner says it is out of date, naming what changed and
- * when the result was made, with the one action that refreshes it (or opens the fact that moved). A clock icon and the
- * words carry it; it is a polite status, so a screen reader hears it arrive.
+ * when the result was made, with the one action that refreshes it (or opens the fact that moved). An icon (a clock unless
+ * the caller names another: the what-if rules line's flask) and the words carry it; it is a polite status, so a screen
+ * reader hears it arrive. In compact mode (his window) it sits a step tighter, its door 24 px tall, so a banner line costs
+ * the one frame as little as it can: the what-if rules line rides every figured page while the what-if stands, and at
+ * 1440×731 the full-height banner put the R13 caveat under the frame on Comparisons and Health Care (b9-cloud-29).
  *
  * `EmptyState`: a bold centred sentence saying what the screen waits for (TPAW's rule, ref 2.0), and one button.
  *
@@ -13,7 +16,7 @@
  * live region mounted already populated may never be read).
  */
 import type { ReactNode } from 'react'
-import { History } from 'lucide-react'
+import { History, type LucideIcon } from 'lucide-react'
 import { Button } from './Button'
 import { cn } from './cn'
 
@@ -25,25 +28,27 @@ export interface StateAction {
 export interface StaleBannerProps {
   readonly message: ReactNode
   readonly action?: StateAction
+  /** The icon beside the words (a clock by default); decorative, the words carry the meaning. */
+  readonly icon?: LucideIcon
   readonly className?: string
 }
 
-export function StaleBanner({ message, action, className }: StaleBannerProps) {
+export function StaleBanner({ message, action, icon: Icon = History, className }: StaleBannerProps) {
   return (
     <div
       role="status"
       className={cn(
-        'flex flex-col gap-3 border border-l-4 border-stone-300 border-l-plum bg-stone-100 px-4 py-3 wide:flex-row wide:items-center',
+        'flex flex-col gap-3 border border-l-4 border-stone-300 border-l-plum bg-stone-100 px-4 py-3 wide:flex-row wide:items-center compact:py-1.5',
         className,
       )}
     >
       {/* A div, not a p: a message may be a block of its own (a list of labelled parts), and a p may hold no block. */}
       <div className="flex min-w-0 flex-1 items-start gap-2 text-body text-stone-900">
-        <History size={20} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0 text-plum" />
+        <Icon size={20} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0 text-plum" />
         <div className="min-w-0">{message}</div>
       </div>
       {action !== undefined ? (
-        <Button variant="secondary" size="sm" onClick={action.onSelect} className="self-start wide:self-center">
+        <Button variant="secondary" size="sm" onClick={action.onSelect} className="self-start wide:self-center compact:h-6">
           {action.label}
         </Button>
       ) : null}

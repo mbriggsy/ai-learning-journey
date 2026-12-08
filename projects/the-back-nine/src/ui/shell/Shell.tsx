@@ -81,7 +81,7 @@
  * what-if (a leave past the shell asks first). Opening another what-if on the left over an unkept one asks first.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { pricedStateForRun } from '@intake/intakeMap'
+import { healthcarePriced, pricedStateForRun } from '@intake/intakeMap'
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
 import { engineRunLane, type EngineRunRequest, type Lane } from '@store/runLanes'
 import { roughWindow, ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
@@ -1369,9 +1369,17 @@ export default function Shell({
   // about the balances, so the two lines say two causes (round 3 of the milestone-1 review).
   // Blueprint too, drawn only while its tab prints the answer's own sentence (its Goals timeline's date: the review's E3;
   // `ProfilePages`'s `answerBanner`).
+  // The what-if rules line reads the COMMITTED answer's draft, the run the page's figures come from (insight 088), and
+  // only where the subsidy rules can touch the plan (`healthcarePriced`, the tray row's own gate). Its door is Settings'
+  // (the tray at the subsidy row), where the tab can write.
+  const rulesWhatIf =
+    committedAnswer !== null && committedAnswer.draft.enhancedSubsidies === true && healthcarePriced(committedAnswer.draft)
   const staleLines = useMemo(
-    () => (figured || screen === 'profile-blueprint' ? composeStaleLines(notes, !readOnly && onReview !== undefined) : []),
-    [figured, screen, notes, readOnly, onReview],
+    () =>
+      figured || screen === 'profile-blueprint'
+        ? composeStaleLines(notes, !readOnly && onReview !== undefined, rulesWhatIf ? { door: !readOnly } : undefined)
+        : [],
+    [figured, screen, notes, readOnly, onReview, rulesWhatIf],
   )
 
   // ── Settings (RC18): its folder tab held here, so a page move keeps it ──
@@ -1561,6 +1569,7 @@ export default function Shell({
       // living expenses drawer over this page (plan 4.0's disclosure map): both its seats' questions live there.
       onOpenSeat={() => openDrawer({ kind: 'working-cost' }, null)}
       {...(onReview !== undefined && !readOnly ? { onReconfirm: onReview } : {})}
+      {...(!readOnly ? { onTryRules: () => tryLever('aca-subsidy') } : {})}
       inPanel={inPanel}
     />
   )

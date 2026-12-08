@@ -2249,6 +2249,12 @@ export const copy = {
   // so the echo keeps the two STANDING epistemic facts — rules currency + input vintage —
   // and the "what changed" alarm stays at the gate (just affirmed through, per-clock).
   stalenessHeroNote: 'Figured under today’s rules, from the numbers you saved.',
+  // The what-if rules line (filed 2026-12-07 by the step card's Caddie pre-walk, Tier 0): once "If the bigger discount
+  // returns" is applied through Action items, every figure on a figured page is the plan's run under rules that are not
+  // law (Health Care's lifetime premiums read ~$345,000 against ~$380,000 under current law on `healthnc`), and before
+  // this line only Health Care's marketplace note, below the fold, said so. It rides the StaleBanner on every figured
+  // page, after the staleness note it qualifies ("today’s rules" there means every rule but this one).
+  staleRulesWhatIf: 'Figured as if the bigger marketplace discount returns: a what-if you applied, not current law.',
   // The pay check's KTD21 standing line on the result: the household's W no longer matches what it
   // was given against, and the engine keeps using the last figure it gave (R4) — so the date says so,
   // calmly, in the `.fod-note` register. Never role=alert. The door opens the assumptions panel at

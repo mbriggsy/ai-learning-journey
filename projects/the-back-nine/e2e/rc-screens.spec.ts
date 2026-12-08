@@ -7181,3 +7181,87 @@ for (const u of PAY_CHECK_UNLOCKS) {
     })
   })
 }
+
+// The what-if rules line (b9-cloud-29; the register's *An applied bigger-discount what-if marks Health Care's figures only
+// below the fold…*, Tier 0): "If the bigger discount returns" applied through Action items re-figures every figured page
+// under subsidy rules that are not law, the rosy side (insight 172). The line rides the StaleBanner, so it is in the first
+// frame of every figured page; the page may scroll while the banner holds it (the fit law's StaleBanner clause), but the R13
+// caveat must not leave a frame it held (the register's ⚑: never let the mark replace the caveat). Insight 192: the caveat
+// is measured on the same pages before the what-if, and held after only where it held before; both readings print.
+const RULES_PAGES = [
+  { screen: 'snapshot', hash: '#/dashboard/snapshot' },
+  { screen: 'probability', hash: '#/retirement/analysis/probability' },
+  { screen: 'comparisons', hash: '#/retirement/analysis/comparisons' },
+  { screen: 'health-care', hash: '#/retirement/health-care' },
+] as const
+
+async function visitSettled(page: Page, screen: string, hash: string): Promise<void> {
+  await page.evaluate((h) => {
+    window.location.hash = h
+  }, hash)
+  await expect(page.locator(`main.result[data-shell-screen="${screen}"]`), `${screen}: the page never drew`).toBeAttached({ timeout: 30_000 })
+  await expect(page.locator(SETTLED_RESULT), `${screen}: the answer never settled`).toBeAttached({ timeout: FINAL_TIER_MS })
+  await expect(page.locator('main.result [aria-busy="true"]'), `${screen}: a part of the page stayed busy`).toHaveCount(0, { timeout: 180_000 })
+  await page.waitForTimeout(600)
+  await settleLayout(page)
+}
+
+const caveatBottom = (page: Page) => page.locator('main.result [data-caveat]').evaluate((el) => Math.round(el.getBoundingClientRect().bottom * 10) / 10)
+
+test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
+
+  test('?seed=healthnc: current law draws no rules line; "If the bigger discount returns" applied puts it in the first frame of every figured page, the R13 caveat held where it held, none on Balance Sheet, and its door opens the tray at the subsidy row', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS * 2 + 360_000)
+    await gotoSeedFinal(page, 'healthnc')
+    const before = new Map<string, number>()
+    for (const p of RULES_PAGES) {
+      await visitSettled(page, p.screen, p.hash)
+      await expect(page.locator('.cs-rules-note'), `${p.screen}: current law draws no rules line`).toHaveCount(0)
+      before.set(p.screen, await caveatBottom(page))
+    }
+
+    // Apply the bigger discount through the tray, as a household does (Probability → Action items → the subsidy rules).
+    await visitSettled(page, 'probability', '#/retirement/analysis/probability')
+    await trayHandle(page).click()
+    await expect(tray(page)).toBeVisible()
+    const aca = tray(page).locator('[data-tray-row="aca-subsidy"]')
+    await aca.getByRole('combobox').click()
+    await page.getByRole('option', { name: copy.leverHealthRegimeEnhanced, exact: true }).click()
+    await tray(page).locator('[data-tray-refresh]').click()
+    await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the what-if never landed').toHaveCount(0, { timeout: 180_000 })
+    const apply = tray(page).getByRole('button', { name: copy.workbenchRailApply, exact: true })
+    await expect(apply).toHaveAttribute('aria-disabled', 'false', { timeout: 180_000 })
+    await apply.click()
+    await expect(page.locator(SETTLED_RESULT), 'the applied rules never settled').toBeAttached({ timeout: FINAL_TIER_MS })
+    if (await tray(page).isVisible()) await trayHandle(page).click()
+    await expect(tray(page)).toHaveCount(0)
+
+    const readings: string[] = []
+    for (const p of RULES_PAGES) {
+      await visitSettled(page, p.screen, p.hash)
+      const line = page.locator('.cs-rules-note')
+      await expect(line, `${p.screen}: the rules line`).toHaveCount(1)
+      await expect(line).toHaveText(copy.staleRulesWhatIf)
+      const banner = await line.evaluate((el) => el.closest('[role="status"]')!.getBoundingClientRect().bottom)
+      expect(banner, `${p.screen}: the rules line inside the first frame`).toBeLessThanOrEqual(REAL.height)
+      const was = before.get(p.screen)!
+      const now = await caveatBottom(page)
+      readings.push(`${p.screen}: caveat ${was} → ${now}`)
+      if (was <= REAL.height) expect(now, `${p.screen}: the R13 caveat left a frame it held (${was} before the what-if)`).toBeLessThanOrEqual(REAL.height)
+    }
+    console.log(`[rules line] ${readings.join(' · ')}`)
+
+    // Balance Sheet's figures are the balances as entered, run under no rules: no rules line there.
+    await visitSettled(page, 'balance-sheet', '#/dashboard/balance-sheet')
+    await expect(page.locator('.cs-rules-note'), 'Balance Sheet draws no rules line').toHaveCount(0)
+
+    // The door: from Health Care to the tray at the subsidy row, which reads the plan's applied rules.
+    await visitSettled(page, 'health-care', '#/retirement/health-care')
+    await page.getByRole('button', { name: copy.settingsAcaDoor, exact: true }).click()
+    await expect(page.locator('main.result[data-shell-screen="probability"]'), 'the door lands on Probability').toBeAttached({ timeout: 30_000 })
+    await expect(tray(page), 'the door opens the tray').toBeVisible({ timeout: 30_000 })
+    await expect(aca, 'the tray shows the subsidy row').toBeVisible()
+    await expect(aca.getByRole('combobox'), 'the row reads the applied rules').toHaveText(copy.leverHealthRegimeEnhanced)
+  })
+})

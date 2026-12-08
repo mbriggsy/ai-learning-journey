@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { useSyncExternalStore } from 'react'
 import { appModel } from '../../appModel'
 import { resolvedFocusKey, selectElevatedAnswer } from '../../answerView'
-import { composeAnswerNotes } from '../../answerNotes'
+import { composeAnswerNotes, type AnswerNotes } from '../../answerNotes'
 import { copy, slots, workingCostExtras } from '@ui/copy'
 import { DEV_SEEDS } from '../../devSeeds'
 import { DATE_FIXTURES, DATE_WINDOW_TOP } from '../../preview/dateFixtures'
@@ -757,4 +757,38 @@ describe('W9-R7 (KTD5): the hero reads the ANSWERED draft whole', () => {
       expect(answeredAtA).toBe(atA)
     })
   }
+})
+
+describe('the what-if rules line (b9-cloud-29: the bigger discount applied, every figured page)', () => {
+  /** Only the four fields `composeStaleLines` reads; the rest of a note never reaches it. */
+  const notesOf = (stale: boolean, agedYear?: number): AnswerNotes =>
+    ({ stalenessNote: stale, stalenessClause: undefined, standing: undefined, agedBalancesYear: agedYear }) as unknown as AnswerNotes
+
+  it('rides after the staleness note it qualifies and before the aged line, its door Settings’ own where the tab can write', () => {
+    const lines = composeStaleLines(notesOf(true, 2025), true, { door: true })
+    expect(lines.map((l) => l.kind)).toEqual(['staleness', 'rules', 'aged'])
+    expect(lines[1]).toEqual({ kind: 'rules', text: copy.staleRulesWhatIf, door: { label: copy.settingsAcaDoor } })
+    expect(composeStaleLines(notesOf(false), false, { door: false })).toEqual([{ kind: 'rules', text: copy.staleRulesWhatIf }])
+  })
+
+  it('current law draws no rules line', () => {
+    expect(composeStaleLines(notesOf(false), true)).toEqual([])
+    expect(composeStaleLines(notesOf(true), true).map((l) => l.kind)).toEqual(['staleness'])
+  })
+
+  it('draws as a status with its own words; its door opens the tray, and a read-only tab states it with no door', () => {
+    const onTryRules = vi.fn()
+    const { unmount } = render(
+      <StaleBannerStack lines={composeStaleLines(notesOf(false), false, { door: true })} onOpenSeat={() => {}} onTryRules={onTryRules} />,
+    )
+    const note = screen.getByText(copy.staleRulesWhatIf)
+    expect(note).toHaveClass('cs-rules-note')
+    expect(note.closest('[role="status"]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: copy.settingsAcaDoor }))
+    expect(onTryRules).toHaveBeenCalledTimes(1)
+    unmount()
+    render(<StaleBannerStack lines={composeStaleLines(notesOf(false), false, { door: false })} onOpenSeat={() => {}} onTryRules={onTryRules} />)
+    expect(screen.getByText(copy.staleRulesWhatIf)).toBeInTheDocument()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
 })

@@ -444,6 +444,12 @@ tests
 
 ## The fit gate and e2e
 
+- **(b9-32, 12-08) The fit gate's door bullet: the rules line's door lands before the plan's own room figure does.** On
+  `healthnc` with the bigger discount applied, the door's first frame on Probability caught the plan's spend solve still
+  running (`data-spend="pending"`: the room sentence is its lead alone) as well as current law's run. An arm that reads
+  the room sentence at the door waits for `[data-metrics] [data-spend]` to read `sized` first; an arm that proves nothing
+  moved reads both frames across that landing (the door arm in `e2e/rc-screens.spec.ts`, which logs the state it caught).
+  Read the room sentence from `[data-spend] > span:not([aria-hidden="true"])`: its reserve span doubles the text.
 - **(b9-cloud-30, 12-08) A Probability line with a reserved cell prints its words twice**: the hidden reserve holds the same
   sentence around `9,999,000` (`HEALTH_RESERVE_FIGURE`), so `getByText` on the line's words is a strict-mode violation.
   Locate the line with `.filter({ hasNotText: '9,999,000' })`. The fit harness's engine cache lands a what-if's run at once,

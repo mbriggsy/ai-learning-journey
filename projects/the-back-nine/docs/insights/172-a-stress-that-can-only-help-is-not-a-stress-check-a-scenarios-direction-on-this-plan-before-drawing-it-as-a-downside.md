@@ -29,6 +29,8 @@ The RC11 builder (`912caf66`) made the stress one-way and gated it on direction:
 
 - `applyStress` writes `{ kind: 'aca-subsidy', enhanced: false }` through `applyBundle` (the plan's own lever write), so
   the stress can only move a plan to current law.
+
+  > **Out of date (corrected 2026-12-08):** `applyStress` no longer goes through `applyBundle`; it calls the lever's shared writer directly, with the same one-way result. The current write lives in `src/intake/stress.ts`, `applyStress`'s subsidy arm (`withEnhancedSubsidies`).
 - `stressOffer` returns `{ kind: 'already-current-law' }` unless `draft.enhancedSubsidies === true`. The bar is not drawn,
   and the page and the tray say why in `copy.stressRefusedCurrentLaw`: "your plan already uses current law's smaller
   discount, the cautious case, so switching the rules could only help. It isn't a stress for your plan."

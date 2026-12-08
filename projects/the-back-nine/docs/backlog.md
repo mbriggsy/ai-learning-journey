@@ -5269,6 +5269,18 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   under current law, versus ~$345,000 under the bigger discount your plan assumes" never states the ~$35,000 and names no
   years (a refuter measured it as the marketplace years, ~$89k against ~$50k, Medicare alike), and doubles its hedge
   ("around ~"). Prescription: name the difference and its years in the line (words his), one hedge.
+  **✅ One hedge BUILT 2026-12-08 (b9-33):** the five forms of the line (`copy.ts`'s `subsidyRegimeCost*`) read "could
+  run ~$X", the even form "about the same either way: ~$X"; seen at 1440×731 on `healthnc` ("…could run ~$345,000 if
+  the bigger discount returns, versus ~$380,000 under current law, as your plan figures them."). **The difference
+  stays OPEN, and NEGATIVE: never print it as one figure minus the other.** The line's contract is each side's own median, never a
+  difference of two medians (council 2026-07-03, KTD11; the slot's comment): $380,000 − $345,000 is no future's gap.
+  Naming it needs the median of each future's own difference, the two runs paired on the same futures, which the
+  `lifetimeHealthMedianReal` readout does not carry: a store-side read beside the Tier 0 *The room in a frame that
+  changes the subsidy rules…*'s twin solve. **The years** ("the discount changes only the years before Medicare", true
+  by mechanism: the rules move only the marketplace credit) add about a line to a cell whose reserve sets the door
+  frame, where the R13 caveat has 12 px (719.1 of 731): measure before adding. Rider, same doubled hedge, not changed
+  here: Health Care's pre-Medicare cost lines ("could run your household around ~$…", `copy.ts`'s two lines starting
+  "Before Medicare, the health plan you entered").
 
 ## Tier 2 — what breaks on someone else’s device or household
 

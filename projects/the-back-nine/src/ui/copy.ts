@@ -7559,25 +7559,26 @@ export const slots = {
   /** The subsidy-rules what-if's health line, under the difference line (council 2026-07-03: the rules move health costs
    *  far more than the odds; ported from the health sheet's preview, which RC10 deleted). Each side's own median, never a
    *  difference of two medians. "Premiums", never "costs" (RC10's As-built): the figure holds the net marketplace premium
-   *  and Medicare's cost, never the out-of-pocket spending, which sits inside the budget. */
+   *  and Medicare's cost, never the out-of-pocket spending, which sits inside the budget. One hedge: "could" and the "~"
+   *  ("around ~" doubled it: the register's *The rules line's door lands on the comparison…* (i)). */
   subsidyRegimeCostDelta: (withFormatted: string, withoutFormatted: string): string =>
-    `Lifetime health premiums could run around ~$${withFormatted} this way, versus ~$${withoutFormatted} as figured now.`,
+    `Lifetime health premiums could run ~$${withFormatted} this way, versus ~$${withoutFormatted} as figured now.`,
   /** The same line where the what-if that tries the rules sits on the RIGHT (a kept what-if) and your plan on the left:
    *  "this way" would point at no half, so the what-if is named. */
   subsidyRegimeCostDeltaWith: (name: string, withFormatted: string, withoutFormatted: string): string =>
-    `Lifetime health premiums could run around ~$${withFormatted} with ${name}, versus ~$${withoutFormatted} as figured now.`,
+    `Lifetime health premiums could run ~$${withFormatted} with ${name}, versus ~$${withoutFormatted} as figured now.`,
   /** The same line where the what-if changes the subsidy rules alone (the rules line's door opens one on current law):
    *  each side's rules named, since "this way" named no rules and the reader could not tell which side cost more (the
    *  door's Caddie walk, b9-cloud-30). */
   subsidyRegimeCostDeltaCurrentLaw: (withFormatted: string, withoutFormatted: string): string =>
-    `Lifetime health premiums could run around ~$${withFormatted} under current law, versus ~$${withoutFormatted} under the bigger discount your plan assumes.`,
+    `Lifetime health premiums could run ~$${withFormatted} under current law, versus ~$${withoutFormatted} under the bigger discount your plan assumes.`,
   subsidyRegimeCostDeltaBigger: (withFormatted: string, withoutFormatted: string): string =>
-    `Lifetime health premiums could run around ~$${withFormatted} if the bigger discount returns, versus ~$${withoutFormatted} under current law, as your plan figures them.`,
+    `Lifetime health premiums could run ~$${withFormatted} if the bigger discount returns, versus ~$${withoutFormatted} under current law, as your plan figures them.`,
   /** The even arm (Caddie 2026-07-10): both medians can ROUND to one figure, and "~$99,800 … versus ~$99,800" reads as a
    *  twin-number glitch — say "about the same" and quote the shared figure once. The compose gates on the FORMATTED
    *  strings being equal. */
   subsidyRegimeCostEven: (costFormatted: string): string =>
-    `Lifetime health premiums could run about the same either way — around ~$${costFormatted}.`,
+    `Lifetime health premiums could run about the same either way: ~$${costFormatted}.`,
   /** A reopened kept what-if after an edit: its name, marked as not kept (the half's title and the picker's choice). */
   probabilityKeptChanged: (name: string): string => `${name} (changed, not kept)`,
   /** The plan list (RC5): a copy's name, numbered past the first copy. */

@@ -703,6 +703,11 @@ describe('Apply’s face', () => {
   const stop: WhatIfLeverV6 = { kind: 'stop-year', calendarYear: dip.startCalendarYear + 7 }
   const mix: WhatIfLeverV6 = { kind: 'mix', stockPct: 50, bondPct: 50, cashPct: 0 }
 
+  it('an open Apply on a rules what-if says which rules it puts the plan on (the rules line group’s (d))', () => {
+    const bigger: ScenarioDraft = { ...DEV_SEEDS.health, enhancedSubsidies: true }
+    expect(trayApply({ draft: bigger, balancesYear: BALANCES_YEAR, committed: [{ kind: 'aca-subsidy', enhanced: false }], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'open', words: copy.trayApplyRulesCurrent })
+  })
+
   it('a read-only tab has no Apply, only its words', () => {
     expect(trayApply({ draft: retired, balancesYear: BALANCES_YEAR, committed: [spend], pendingDiffers: false, current: true, readOnly: true })).toEqual({ kind: 'hidden', words: copy.workbenchRailApplyReadOnly })
   })

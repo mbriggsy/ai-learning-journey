@@ -7348,6 +7348,10 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
     await expect(aca, 'the compared side reads the plan\'s rules').toContainText(copy.leverHealthRegimeEnhanced)
     await expect(apply, 'Apply opens on current law\'s landed run, no Refresh pressed').toHaveAttribute('aria-disabled', 'false', { timeout: 180_000 })
     await expect(tray(page).locator('[data-tray-words]'), 'no edit waits for Refresh').not.toHaveText(copy.trayPending)
+    // The rules line group's (d): beside an open Apply, what it writes; with nothing waiting, Refresh no longer leads.
+    await expect(tray(page).locator('[data-tray-words]'), 'Apply names the rules it puts the plan on').toHaveText(copy.trayApplyRulesCurrent)
+    await expect(tray(page).locator('[data-tray-refresh]'), 'nothing waits: Refresh is outlined').toHaveAttribute('data-variant', 'secondary')
+    await expect(apply, 'Apply’s spoken description is that line').toHaveAccessibleDescription(copy.trayApplyRulesCurrent)
 
     // Current law is a new what-if, so it replaces the left side's working one: over unkept work the door asks first, on
     // the page it was pressed on. Stay moves nothing and keeps the work; Go opens current law on Probability.

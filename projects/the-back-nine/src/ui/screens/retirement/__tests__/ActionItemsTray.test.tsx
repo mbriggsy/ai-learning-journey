@@ -192,7 +192,10 @@ describe('explicit Refresh: edits are pending, Refresh commits the bundle once a
   it('typing changes no figure and asks no run; Refresh asks once and the left half reads the new count', async () => {
     const l = openTray(DEV_SEEDS.retired)
     expect(leftCount(), '[test setup] the empty what-if reads the plan’s own count').toBe(verdictReadingText('borderline', 7))
+    // Refresh leads only while an edit waits for it (the rules line group's (d)).
+    expect(refresh(), 'nothing waits: Refresh is outlined').toHaveAttribute('data-variant', 'secondary')
     const field = typeIn(copy.workbenchRailSpendTotalLabel, '60,000')
+    expect(refresh(), 'an edit waits: Refresh leads').toHaveAttribute('data-variant', 'primary')
     expect(l.many.request, 'a pending edit runs nothing').not.toHaveBeenCalled()
     expect(leftCount(), 'and moves no figure').toBe(verdictReadingText('borderline', 7))
     expect(within(tray()).getByText(copy.trayPending)).toBeInTheDocument()
@@ -211,6 +214,7 @@ describe('explicit Refresh: edits are pending, Refresh commits the bundle once a
     expect(l.many.request.mock.calls[0]![0].params.annualSpendingReal).toBe(60_000)
     await l.settleWhatIf()
     expect(leftCount()).toBe(verdictReadingText('borderline', 6))
+    expect(refresh(), 'the run landed, nothing waits: Refresh steps back').toHaveAttribute('data-variant', 'secondary')
   })
 
   it('a figure typed and Refresh pressed in one task sends the figure the press’s own blur committed (insights 036, 149)', async () => {

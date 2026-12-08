@@ -2914,6 +2914,11 @@ export const copy = {
   trayLineOut: 'Taken out',
   trayPending: 'Your changes show once you press Refresh.',
   trayApplyRefreshFirst: 'Apply waits for Refresh: the changes in the action items aren’t worked out yet.',
+  /** Beside an open Apply while the what-if changes the marketplace subsidy rules (the rules line group's (d), b9-32;
+   *  flagged for Briggsy's read): what Apply writes, named; the door's walk found no worded route from the comparison to
+   *  making current law the plan. The bigger discount's form says it isn't current law (the rosier side). */
+  trayApplyRulesCurrent: 'Applying puts your plan on current law’s marketplace discount.',
+  trayApplyRulesBigger: 'Applying puts your plan on the bigger marketplace discount, which isn’t current law.',
   trayInvalidWhole: 'That didn’t read as a whole number, like 2031.',
   trayRothNeedsAmount: 'Roth conversions wait for a yearly amount.',
   // Gap 6's U7: the tray's fill to a line. The picker row's name, its wait words, and, where either column fills to a

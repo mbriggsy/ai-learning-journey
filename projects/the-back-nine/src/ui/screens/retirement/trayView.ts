@@ -918,9 +918,9 @@ export function trayApply(input: {
   if (s.kind === 'empty') return { kind: 'shut' }
   if (s.kind === 'withheld') return { kind: 'shut', words: s.words }
   if (s.kind === 'waiting') return { kind: 'shut', words: copy.workbenchRailApplyWaiting }
-  // Beside an open Apply: the left-over note, the one-time leave-out's delete line (R7) and a move's line, each where it
-  // stands.
-  const notes = [s.leftOverNote, s.deleteNote, s.moveNote].filter((n): n is string => n !== undefined)
+  // Beside an open Apply: the rules it puts the plan on (the rules line group's (d)), the left-over note, the one-time
+  // leave-out's delete line (R7) and a move's line, each where it stands.
+  const notes = [s.rulesNote, s.leftOverNote, s.deleteNote, s.moveNote].filter((n): n is string => n !== undefined)
   return { kind: 'open', ...(notes.length > 0 ? { words: notes.join(' ') } : {}) }
 }
 

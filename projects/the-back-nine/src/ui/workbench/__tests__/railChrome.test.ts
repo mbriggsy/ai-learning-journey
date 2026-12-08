@@ -617,3 +617,21 @@ describe('workingWhatIfName', () => {
     }
   })
 })
+
+// The rules line group's (d) (b9-32): beside an open Apply, the rules it puts the plan on, named.
+describe('applyState — the rules note beside an open Apply', () => {
+  const rules = (enhanced: boolean): WhatIfLeverV6 => ({ kind: 'aca-subsidy', enhanced })
+  const spend: WhatIfLeverV6 = { kind: 'spending', op: 'total', annualSpendingReal: 60_000 }
+  const plain = DEV_SEEDS.health
+  const bigger: ScenarioDraft = { ...plain, enhancedSubsidies: true }
+  it('names the rules Apply writes, in both orientations, alone or beside another lever', () => {
+    expect(applyState(bigger, [rules(false)], BALANCES_YEAR, true)).toMatchObject({ kind: 'open', rulesNote: copy.trayApplyRulesCurrent })
+    expect(applyState(plain, [rules(true)], BALANCES_YEAR, true)).toMatchObject({ kind: 'open', rulesNote: copy.trayApplyRulesBigger })
+    expect(applyState(bigger, [spend, rules(false)], BALANCES_YEAR, true)).toMatchObject({ kind: 'open', rulesNote: copy.trayApplyRulesCurrent })
+  })
+  it('a lever that keeps the plan’s own rules, or no rules lever, writes no rules and says none', () => {
+    expect(applyState(bigger, [rules(true)], BALANCES_YEAR, true)).not.toHaveProperty('rulesNote')
+    expect(applyState(plain, [rules(false)], BALANCES_YEAR, true)).not.toHaveProperty('rulesNote')
+    expect(applyState(plain, [spend], BALANCES_YEAR, true)).not.toHaveProperty('rulesNote')
+  })
+})

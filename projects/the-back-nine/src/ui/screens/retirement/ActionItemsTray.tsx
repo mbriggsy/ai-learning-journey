@@ -275,8 +275,10 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
             <Button variant="secondary" onClick={() => setEditOpen(true)}>
               {copy.trayEdit}
             </Button>
+            {/* Refresh leads only while an edit waits for it (the rules line group's (d)): once the run has landed, a filled
+                Refresh beside an outlined Apply named the wrong next step. */}
             <Button
-              variant="primary"
+              variant={view.pendingDiffers ? 'primary' : 'secondary'}
               onClick={() => {
                 if (!refusedBoxHeld()) whatIf.refresh()
               }}

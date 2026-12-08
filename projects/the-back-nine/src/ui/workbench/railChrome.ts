@@ -346,8 +346,9 @@ export type ApplyState =
    *  `deleteNote` while the bundle leaves a one-time item out (the one-time what-if plan's R7): Apply deletes it, as the
    *  Income page's Delete does. `moveNote` while it moves one (U5's card): Apply writes the item's new year. All can stand at
    *  once; the tray shows each beside Apply. Only the left-over note says something still true after the press, so only
-   *  it rides Apply's own words after the write (`useWhatIf.apply`). */
-  | { readonly kind: 'open'; readonly leftOverNote?: string; readonly deleteNote?: string; readonly moveNote?: string }
+   *  it rides Apply's own words after the write (`useWhatIf.apply`). `rulesNote` while the bundle changes the marketplace
+   *  subsidy rules away from the plan's (the rules line group's (d)): which rules Apply puts the plan on. */
+  | { readonly kind: 'open'; readonly leftOverNote?: string; readonly deleteNote?: string; readonly moveNote?: string; readonly rulesNote?: string }
 
 /** Apply's state for a bundle on the committed draft. `balancesYear`: the year the balances on screen are as of, the clock
  *  `applyBundle` takes (the one-time what-if plan's KTD4). `current`: the what-if's reading is worked out on this answer. */
@@ -361,11 +362,14 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   if (!current) return { kind: 'waiting' }
   const deleted = leftOutNames(draft, bundle)
   const moved = movedItems(draft, bundle)
+  const rules = bundle.find((l) => l.kind === 'aca-subsidy')
+  const rulesMove = rules?.kind === 'aca-subsidy' && rules.enhanced !== (draft.enhancedSubsidies === true) ? rules.enhanced : undefined
   return {
     kind: 'open',
     ...(leftOverNoteFor(draft, bundle, balancesYear) ? { leftOverNote: copy.workbenchRailApplyLeftOver } : {}),
     ...(deleted.length > 0 ? { deleteNote: slots.trayOneTimeApplyDeletes(deleted) } : {}),
     ...(moved.length > 0 ? { moveNote: slots.trayOneTimeApplyMoves(moved) } : {}),
+    ...(rulesMove === undefined ? {} : { rulesNote: rulesMove ? copy.trayApplyRulesBigger : copy.trayApplyRulesCurrent }),
   }
 }
 

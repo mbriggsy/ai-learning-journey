@@ -2856,9 +2856,11 @@ export const copy = {
   // The same chart on the all-retired route: row one's opening is the balance the household entered, not a retirement
   // start (milestone 4's review, X4).
   cmpChartToday: 'Invested assets today',
+  // These two each ran a near-empty last line ("it here.", "today’s dollars.") on Comparisons' tightest frame; the
+  // shorter forms keep every fact and free the line the steady path's low-end sentence needs (`cmpSteadyLow`, b9-42).
   cmpNoWhatIf:
-    'Nothing is set beside your plan yet, so this shows your plan alone. Change something in Action items, or pick a kept what-if on Probability, to compare it here.',
-  cmpAssetsNote: 'Invested assets are your accounts’ total at the end of each year, in today’s dollars.',
+    'Nothing is set beside your plan yet, so this shows your plan alone. To compare, change something in Action items or pick a kept what-if on Probability.',
+  cmpAssetsNote: 'Invested assets are your accounts’ year-end total, in today’s dollars.',
   cmpAtRetirementNote: 'Each bar is what that side holds as its first year with no pay begins, before that year’s withdrawals.',
   cmpTodayNote: 'Each bar is what that side holds today, as you entered it, before this year’s withdrawals.',
   // The tax chart (milestone 4's review, X1 and round 2's R2F1): in a working year `taxPaid` is only what savings' own
@@ -8350,6 +8352,15 @@ export const slots = {
       : fig === '0'
         ? `In ${year}, the middle of your plan’s many futures has no money left, as spending after a market drop takes a bigger bite.`
         : `The middle of your plan’s many futures holds less in ${year}, ~$${fig} (half above it, half below), as spending after a market drop takes a bigger bite.`,
+  /** The steady path's low end, beside its bold figure where that figure runs under the middle (the `more` arm) and the
+   *  fan's low end that year sits under it (b9-42's cold read: the lower "steady" figure read as the cautious case, a
+   *  floor, and on `healthnc` 1 in 10 futures end 2058 under ~$190,000 against the steady ~$1,190,000). At the figure's
+   *  own level, insight 208's rule. `fig` null: the tenth is $0, so AT LEAST 1 in 10 have nothing left (more can: "1 in
+   *  10" alone would understate it, `retired`'s case). Its population is the middle line's (the fan's futures with
+   *  someone living that year). "Nothing left invested", never "no money left": the chart is invested assets, and Social
+   *  Security still pays (b9-42's second fresh read took "no money left" for ruin). */
+  cmpSteadyLow: (year: number, fig: string | null): string =>
+    fig === null ? `At least 1 in 10 of your plan’s many futures have nothing left invested in ${year}.` : `1 in 10 of your plan’s many futures hold less than ~$${fig} in ${year}.`,
   /** The steady caption with the `more` middle line inside it: the forecast disclaimer closes both, since after "Never a
    *  forecast." the many futures' figure read as the forecast (b9-37's re-readers). The `less` line rides the metric, so
    *  the caption there stays `copy.analysisSteadyWhat`. `notFloor`, computed (the fan's low end that year sits under the

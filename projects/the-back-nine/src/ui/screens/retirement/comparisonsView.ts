@@ -256,7 +256,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       series: series as unknown as readonly [PairSeries, PairSeries] | readonly [PairSeries],
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
-      metric: middle?.dir === 'less' ? `${metric} ${middle.line}` : metric,
+      metric: middle?.dir === 'less' ? `${metric} ${middle.line}` : middle?.low !== undefined ? `${metric} ${middle.low}` : metric,
       notes: [...lead, copy.cmpAssetsNote, ...(out !== undefined ? [out] : []), ...(middle?.dir === 'more' ? futureNotes(input, sides, false, slots.analysisSteadyBesideMiddle(middle.line, middle.notFloor)) : tail)],
       updating: gate.updating,
     }
@@ -409,7 +409,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
 export function steadyBesideMiddle(
   fan: PlanFan | null,
   sides: readonly ReadySide[],
-): { readonly line: string; readonly dir: 'more' | 'less'; readonly notFloor: boolean } | undefined {
+): { readonly line: string; readonly dir: 'more' | 'less'; readonly notFloor: boolean; readonly low?: string } | undefined {
   const plan = sides.find((s) => s.plan === true)
   if (fan === null || plan === undefined || plan.answerKey !== fan.answerKey) return undefined
   const last = plan.rows.at(-1)
@@ -423,7 +423,12 @@ export function steadyBesideMiddle(
   const dir = middle > own ? 'more' : 'less'
   // Not a floor: at least 1 in 10 of the same futures end that year under the steady path's end (b9-42's cold read).
   const notFloor = Number.isFinite(at.p10) && at.p10 < own
-  return { line: slots.cmpSteadyMiddle(yearOf(plan.meta, last), fig, dir), dir, notFloor }
+  const year = yearOf(plan.meta, last)
+  // Where the steady figure runs under the middle it reads as the cautious case, so its low end rides beside it: the fan's
+  // tenth of futures that year, on the metric's grain, never printed as "less than ~$0" (a tenth with a few thousand
+  // dollars left reads "less than ~$10,000"; one with nothing, "no money left").
+  const low = dir === 'more' && notFloor ? slots.cmpSteadyLow(year, at.p10 <= 0 ? null : formatDeltaDollar(Math.max(at.p10, 10_000))) : undefined
+  return { line: slots.cmpSteadyMiddle(year, fig, dir), dir, notFloor, ...(low !== undefined ? { low } : {}) }
 }
 
 /** One calendar year both sides paid: each side's row and the figure its line draws and the total counts (`fa`, `fb`),

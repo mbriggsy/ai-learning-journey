@@ -48,7 +48,26 @@ export CONFIG_LIVENESS_WARNINGS
 
 # Emit the manifesto as additionalContext in the JSON envelope Claude Code
 # expects for SessionStart hooks (+ the liveness block, only when non-empty).
-python3 <<'PYEOF'
+# Pick an interpreter that really runs. On a fresh Windows install `python3` is the
+# Microsoft Store placeholder: it prints "Python was not found", exits non-zero, and
+# this hook then delivered NOTHING (found on the 2026-12-07 Dell restore).
+PY=""
+for cand in python3 python py; do
+  if "$cand" -c "" >/dev/null 2>&1; then PY=$cand; break; fi
+done
+if [ -z "$PY" ]; then
+  cat <<NOPY
+{
+  "hookSpecificOutput": {
+    "hookEventName": "SessionStart",
+    "additionalContext": "WARNING: no working Python (python3, python, py) on PATH, so the Elite Engineer Protocol manifesto was not delivered. Install Python and restart the session before claiming any work is done."
+  }
+}
+NOPY
+  exit 0
+fi
+
+"$PY" <<'PYEOF'
 import json, os, sys
 path = os.path.expanduser("~/.claude/manifesto/elite-engineer.md")
 with open(path, "r", encoding="utf-8") as f:

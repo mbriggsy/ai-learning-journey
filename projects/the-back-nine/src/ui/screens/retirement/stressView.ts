@@ -32,14 +32,16 @@ import type { WhatIfReading } from '../../workbench/whatIfRun'
 import type { StressBarId, StressBarRun, StressOffers, StressSettings } from '../../workbench/useStress'
 
 /** Each bar's colour slot (`palette.ts`'s `RC_SERIES`): RightCapital's hue for it, never its only cue. The engine-stresses
- *  plan's U9 reserved the six coming bars' slots, each entered here by its own unit: market drop now 5 (red), market drop
+ *  plan's U9 reserved the six engine bars' slots, each entered here by its own unit: market drop now 5 (red), market drop
  *  at retirement 2 (orange), higher taxes 11 (teal), longer lives 7 (orchid), higher inflation 10 (sand, RightCapital's
- *  own), lower returns 9 (deep indigo). In the page's order every neighbour pair clears the 0.10 floor (`RC_PAIRS`). */
+ *  own), lower returns 9 (deep indigo, entered by U2). In the page's order every neighbour pair clears the 0.10 floor
+ *  (`RC_PAIRS`). */
 export const STRESS_COLOR: Readonly<Record<StressBarId | 'baseline', number>> = {
   baseline: 6,
   'social-security': 3,
   'out-of-pocket': 12,
   'subsidy-rules': 4,
+  'lower-returns': 9,
   combined: 8,
 }
 
@@ -62,6 +64,7 @@ export const STRESS_WORDS: { readonly [K in StressId]: K extends SizedStressId ?
   'social-security': { name: copy.stressSocialSecurity, tray: copy.stressTraySs, size: slots.stressPctLess, above: copy.stressAboveSocialSecurity },
   'out-of-pocket': { name: copy.stressOutOfPocket, tray: copy.stressTrayOop, size: slots.stressPctHigher, above: null },
   'subsidy-rules': { name: copy.stressSubsidyRules, tray: copy.stressTrayAca, detail: copy.stressSubsidySub, value: copy.stressTrayAcaOn, above: null },
+  'lower-returns': { name: copy.stressLowerReturns, tray: copy.stressTrayReturns, size: slots.stressPointsLess, above: copy.stressAboveLowerReturns },
 }
 
 /** A bar's name: its stress's, or Combined's. */

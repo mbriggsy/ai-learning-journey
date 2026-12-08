@@ -88,8 +88,12 @@ export function stressBarsOptions(input: StressBarsInput): Options {
   )
   return {
     // On the phone the bars lie across (a row per bar) and the right edge holds a two-line count past the longest bar. At
-    // the laptop the top holds a two-line count over a bar at the ceiling (the plot's top step is about 12 px of it).
-    chart: narrow ? { type: 'column', inverted: true, height, marginLeft: PHONE_NAME_MARGIN, spacingTop: 8, spacingBottom: 12, spacingRight: 84, spacingLeft: 4 } : { type: 'column', height, spacingTop: 30, spacingBottom: 8 },
+    // the laptop the top holds a two-line count over a bar at the ceiling (the plot's top step is about 12 px of it), and
+    // the bottom holds the credit in a band of its own under the bars' names: the last bar's name and size move right as
+    // bars are added, and from five bars on they ran into a credit drawn beside them (`health` at U2, measured
+    // 2026-12-08: "every stress at once" 20 px into "Highcharts.com"). The band comes off the plot; the chart's height
+    // stays the one the page's frame was measured at.
+    chart: narrow ? { type: 'column', inverted: true, height, marginLeft: PHONE_NAME_MARGIN, spacingTop: 8, spacingBottom: 12, spacingRight: 84, spacingLeft: 4 } : { type: 'column', height, spacingTop: 30, spacingBottom: 16 },
     title: { text: undefined },
     lang: spoken.lang,
     accessibility: { ...spoken.accessibility, point: { descriptionFormatter: (p) => String((p.options.custom as { point?: string } | undefined)?.point ?? '') } },

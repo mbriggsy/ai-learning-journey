@@ -1792,6 +1792,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     healthNoDate: slots.healthNoDate(2040),
     stressPctLess: slots.stressPctLess(20),
     stressPctHigher: slots.stressPctHigher(50),
+    stressPointsLess: slots.stressPointsLess(1) + ' / ' + slots.stressPointsLess(3),
     stressBarPoint: slots.stressBarPoint('Social Security', '20% less', '7 of 10'),
     stressReadsAt: slots.stressReadsAt('if you stop in 2031'),
     stressReadsAtNoDate: slots.stressReadsAtNoDate('if you stop in 2036'),

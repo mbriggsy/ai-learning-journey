@@ -58,7 +58,14 @@ function frozen<T>(v: T): T {
 
 const SS: StressChoice = { id: 'social-security', size: 20 }
 const OOP: StressChoice = { id: 'out-of-pocket', size: 50 }
-const ASKS: readonly StressAsk[] = [{ kind: 'one', choice: SS }, { kind: 'one', choice: OOP }, { kind: 'combined', choices: [SS, OOP] }]
+const LR: StressChoice = { id: 'lower-returns', size: 1 }
+const ASKS: readonly StressAsk[] = [
+  { kind: 'one', choice: SS },
+  { kind: 'one', choice: OOP },
+  { kind: 'one', choice: LR },
+  { kind: 'combined', choices: [SS, OOP] },
+  { kind: 'combined', choices: [SS, OOP, LR] },
+]
 
 describe('stressRunFor — every stress on the plan’s own futures', () => {
   for (const [route, answer] of [['working (datesplit)', dated(DEV_SEEDS.datesplit, 5)], ['retired (health)', spine(DEV_SEEDS.health)]] as const) {
@@ -85,7 +92,17 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     expect(params.people.map((p) => p.pia)).toEqual(plan.people.map((p) => Math.round(p.pia * 80) / 100))
   })
 
-  it('Combined compiles every chosen stress at once', () => {
+  it('the lower-returns stress moves only the market means of the compiled run, on the plan’s futures (both routes)', () => {
+    for (const answer of [spine(DEV_SEEDS.health), dated(DEV_SEEDS.datesplit, 5)]) {
+      const plan = planParams(answer)
+      const params = runOf(stressRunFor(answer, SEED, { kind: 'one', choice: LR })).many.params
+      expect({ ...params, market: plan.market }).toEqual(plan)
+      expect(params.market.stock.mean).toBeCloseTo(plan.market.stock.mean - 0.01, 12)
+      expect(params.market.bond.mean).toBeCloseTo(plan.market.bond.mean - 0.01, 12)
+    }
+  })
+
+  it('Combined compiles every chosen stress at once: the draft stresses in the copy, the params edit on its built params', () => {
     const answer = dated(DEV_SEEDS.datesplit, 5)
     if (answer.kind !== 'date') throw new Error('[test setup]')
     const both = applyStresses(answer.draft, [SS, OOP])
@@ -93,6 +110,11 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     const base = buildTableBase(both.draft, answer.outcome)
     if (base.kind !== 'run') throw new Error('[test setup]')
     expect(runOf(stressRunFor(answer, SEED, { kind: 'combined', choices: [SS, OOP] })).many.params).toEqual(base.params)
+    // One request carries all three: the draft stresses' compiled params with only the market means lowered.
+    const all = runOf(stressRunFor(answer, SEED, { kind: 'combined', choices: [SS, OOP, LR] })).many.params
+    expect({ ...all, market: base.params.market }).toEqual(base.params)
+    expect(all.market.stock.mean).toBeCloseTo(base.params.market.stock.mean - 0.01, 12)
+    expect(all.market.bond.mean).toBeCloseTo(base.params.market.bond.mean - 0.01, 12)
   })
 
   it('never writes the plan’s draft (a frozen draft runs), and refuses by name before any request', () => {

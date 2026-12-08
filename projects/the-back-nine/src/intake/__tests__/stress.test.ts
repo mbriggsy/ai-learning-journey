@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
+import { productionMarket } from '@engine/reference/methodology'
 import { householdBenefits, survivorBenefitAnnual } from '@engine/socialSecurityBenefit'
 import { canonicalIdentityToken } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../ui/devSeeds'
-import { applyStress, applyStresses, stressOffer, STRESS_RANGES, type StressChoice } from '../stress'
+import { buildSpineParams } from '../intakeMap'
+import { applyStress, applyStresses, stressOffer, STRESS_COMPOSITION_ORDER, STRESS_IDS, STRESS_RANGES, type StressChoice } from '../stress'
 import { isWorkingYearCostStale } from '../workingYearQuote'
 
 /**
@@ -132,7 +134,53 @@ describe('the subsidy-rules stress: the aca-subsidy lever to current law, where 
   })
 })
 
+describe('the lower-returns stress: the draft as it was, and an edit of the built params lowering each market mean', () => {
+  it('lowers the stock and the bond mean by the points, and nothing else; the shared market is never written', () => {
+    const shared = structuredClone(productionMarket.value)
+    const r = applyStress(frozen(structuredClone(health)), { id: 'lower-returns', size: 2 })
+    if (!r.ok || r.editParams === undefined) throw new Error(`[test setup] ${JSON.stringify(r)}`)
+    expect(r.draft).toEqual(health)
+    const plan = buildSpineParams(health)!
+    // The plan's params point at the shared market itself: the edit must copy it, never write it.
+    expect(plan.market).toBe(productionMarket.value)
+    const stressed = r.editParams(plan)
+    // 2 points off each mean, against the market's own figures read before the edit ran.
+    expect(stressed.market.stock.mean).toBeCloseTo(shared.stock.mean - 0.02, 12)
+    expect(stressed.market.bond.mean).toBeCloseTo(shared.bond.mean - 0.02, 12)
+    expect({ ...stressed.market, stock: shared.stock, bond: shared.bond }).toEqual(shared)
+    expect([stressed.market.stock.stdDev, stressed.market.bond.stdDev]).toEqual([shared.stock.stdDev, shared.bond.stdDev])
+    expect({ ...stressed, market: plan.market }).toEqual(plan)
+    expect(productionMarket.value).toEqual(shared)
+    expect(plan.market).toEqual(shared)
+  })
+
+  it('is offered on every plan, and refuses a size outside its range or off its whole points', () => {
+    for (const seed of [health, DEV_SEEDS.retired, datesplit]) expect(stressOffer(seed, 'lower-returns')).toBeNull()
+    const { min, max } = STRESS_RANGES['lower-returns']
+    for (const size of [min - 1, max + 1, 1.5]) {
+      expect(applyStress(health, { id: 'lower-returns', size })).toEqual({ ok: false, refusal: { kind: 'size-outside-range', id: 'lower-returns', size } })
+    }
+  })
+})
+
 describe('Combined: every chosen stress at once', () => {
+  it('composes in an order holding every stress once', () => {
+    expect([...STRESS_COMPOSITION_ORDER].sort()).toEqual([...STRESS_IDS].sort())
+  })
+
+  it('carries a draft stress and a params edit together: the draft writer’s fields, and the edit beside them', () => {
+    const r = applyStresses(health, [{ id: 'lower-returns', size: 1 }, { id: 'social-security', size: 20 }])
+    if (!r.ok || r.editParams === undefined) throw new Error('[test setup] refused, or no edit')
+    expect(r.draft).toEqual(copyOf(health, { id: 'social-security', size: 20 }))
+    const plan = buildSpineParams(r.draft)!
+    const stressed = r.editParams(plan)
+    expect(stressed.market.stock.mean).toBeCloseTo(productionMarket.value.stock.mean - 0.01, 12)
+    expect({ ...stressed, market: plan.market }).toEqual(plan)
+    // With no params stress chosen, Combined carries no edit at all.
+    const drafts = applyStresses(health, [{ id: 'social-security', size: 20 }, { id: 'out-of-pocket', size: 50 }])
+    expect(drafts.ok && 'editParams' in drafts).toBe(false)
+  })
+
   it('is the writers composed, each field its own writer’s', () => {
     const choices: StressChoice[] = [{ id: 'subsidy-rules' }, { id: 'out-of-pocket', size: 50 }, { id: 'social-security', size: 20 }]
     const r = applyStresses(frozen(structuredClone(enhanced)), choices)

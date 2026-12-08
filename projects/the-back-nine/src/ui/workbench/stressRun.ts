@@ -2,7 +2,10 @@
  * src/ui/workbench/stressRun.ts — Retirement → Stress Test's runs (Act 6 · RC11; plan docs/plans/6-rightcapital-ui-plan.md,
  * RC11): the request builder for one stress bar over the what-if runner's ONE core (`copyRunFor`), and its slot. No UI,
  * no write path, and nothing saved anywhere: a stress is a copy of the committed plan's draft, written by
- * `src/intake/stress.ts`, never a lever (`WHAT_IF_LEVER_KINDS` is a persisted vocabulary; plan 7.5).
+ * `src/intake/stress.ts`, never a lever (`WHAT_IF_LEVER_KINDS` is a persisted vocabulary; plan 7.5). A stress the draft
+ * can't carry (lower returns: the draft holds no market) hands back an edit of the copy's built params beside its draft,
+ * and Combined hands back every such edit composed into one (the engine-stresses plan's KTD1, KTD9); the writer's result
+ * IS the core's `DraftCopy`, so the edit rides it as `editParams` and the core applies it before KTD11's check.
  *
  * Every run is the core's: the committed FINAL answer's draft (never the live draft, insight 159), compiled by the plan's
  * own table base at the plan's own stop offset on the working route, on the plan's seed, and KTD11's check (paths,

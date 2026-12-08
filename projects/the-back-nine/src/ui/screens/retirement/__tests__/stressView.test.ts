@@ -149,8 +149,13 @@ describe('stressView — the bars', () => {
     const both = barsOf(view(headline(9, 'over-funded'), [['social-security', ready(headline(9, 'over-funded'))]]))
     expect(both.notes).toContain(slots.stressSameCount([copy.stressSocialSecurity]))
     expect(both.notes).not.toContain(copy.stressAboveSocialSecurity)
-    // A stress that can only lower a count carries no sentence (the table says which can rise: Social Security alone).
-    expect(STRESS_IDS.filter((id) => STRESS_WORDS[id].above !== null)).toEqual(['social-security'])
+    // A stress that can only lower a count carries no sentence (`src/intake/stress.ts`' docblock says which can rise).
+    expect(STRESS_IDS.filter((id) => STRESS_WORDS[id].above !== null)).toEqual(['social-security', 'lower-returns'])
+    // Lower returns above Baseline: its own sentence, and Combined's line names it.
+    const returns = barsOf(view(headline(7), [['lower-returns', ready(headline(8))], ['social-security', ready(headline(6))], ['combined', ready(headline(6))]]))
+    expect(returns.notes).toContain(copy.stressAboveLowerReturns)
+    expect(returns.notes).not.toContain(copy.stressAboveSocialSecurity)
+    expect(returns.notes).toContain(slots.stressCombinedHolds([copy.stressLowerReturns]))
   })
 
   it('the working route names the stop year every bar reads, and the essentials-only pass where that is the reading', () => {
@@ -228,6 +233,9 @@ describe('stressTrayView — the sentence rows', () => {
     const health = stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS.health))
     expect(health.rows.find((r) => r.id === 'social-security')).toMatchObject({ label: copy.stressTraySs, value: slots.stressPctLess(20) })
     expect(health.rows.find((r) => r.id === 'out-of-pocket')).toMatchObject({ label: copy.stressTrayOop, value: slots.stressPctHigher(50) })
+    // Lower returns in points, from its 1-point start.
+    expect(health.rows.find((r) => r.id === 'lower-returns')).toMatchObject({ label: copy.stressTrayReturns, value: '1 point less', slider: { min: 1, max: 3, step: 1, value: 1 } })
+    expect(slots.stressPointsLess(3)).toBe('3 points less')
     expect(health.refusals).toContain(copy.stressRefusedCurrentLaw)
     // The subsidy row: absent with no years before 65, present on a plan counting on the bigger discount.
     expect(stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers({ ...DEV_SEEDS.retired, enhancedSubsidies: true })).rows.some((r) => r.id === 'subsidy-rules')).toBe(false)

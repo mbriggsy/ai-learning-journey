@@ -3672,7 +3672,8 @@ export const copy = {
   stressOutOfPocket: 'Out-of-pocket medical',
   stressSubsidyRules: 'Marketplace discount',
   stressSubsidySub: 'current law',
-  stressStopgap: 'Market drops, higher inflation, higher taxes, lower returns and longer lives come with B9’s stress-test build.',
+  stressLowerReturns: 'Lower returns',
+  stressStopgap: 'Market drops, higher inflation, higher taxes and longer lives come with B9’s stress-test build.',
   stressWaiting: 'This page fills in once your plan’s answer is worked out.',
   stressNoReading: 'Your plan’s answer gives no odds to compare against yet, so there is nothing to stress.',
   stressRunsWaiting: 'Working out each stress on your plan’s futures…',
@@ -3680,6 +3681,10 @@ export const copy = {
    *  the only one of RC11's three that can). A fixed sentence, never a reason read off this plan. */
   stressAboveSocialSecurity:
     'Social Security reads above your plan: less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge, saving more than the benefit lost.',
+  /** R9's line for lower returns (`src/intake/stress.ts`' docblock: smaller savings pay smaller required withdrawals and
+   *  less investment income). A fixed sentence, never a reason read off this plan. */
+  stressAboveLowerReturns:
+    'Lower returns reads above your plan: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
   stressRefusedNoBenefit: 'Social Security: nobody in your plan has a Social Security benefit, so there is nothing to lower.',
   stressRefusedNoOop:
     'Out-of-pocket medical: your plan has no out-of-pocket figure, so there is nothing to raise. Adding one under Profile → Expenses runs this stress too.',
@@ -3690,6 +3695,7 @@ export const copy = {
   stressTrayOop: 'Out-of-pocket medical costs run higher than your figure',
   stressTrayAca: 'The marketplace discount drops back to current law',
   stressTrayAcaOn: 'Current law',
+  stressTrayReturns: 'Stocks and bonds each earn less on average every year than your plan assumes',
   stressTrayNote: 'Each stress is a copy of your plan with one input made worse, run on the same futures as your plan. Nothing here changes your plan.',
   stressTrayOff: 'Off',
   stressEditTitle: 'Choose the stresses',
@@ -6432,7 +6438,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2925` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2926` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -8146,6 +8152,8 @@ export const slots = {
   // the X-of-10 slots); the stop year rides the ring's own caption ("if you stop in 2031"). ---
   stressPctLess: (pct: number): string => `${pct}% less`,
   stressPctHigher: (pct: number): string => `${pct}% higher`,
+  /** Lower returns' size: percentage points off each average yearly return (the engine-stresses plan's R3). */
+  stressPointsLess: (points: number): string => `${points} point${points === 1 ? '' : 's'} less`,
   stressBarPoint: (name: string, detail: string, odds: string): string => `${name}, ${detail}: ${odds}`,
   stressReadsAt: (caption: string): string => `Every bar reads your odds ${caption}, the stop year your plan’s answer uses.`,
   stressReadsAtNoDate: (caption: string): string => `Your answer found no date in its window, so every bar reads your odds ${caption}, the window’s last year.`,

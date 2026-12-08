@@ -33,6 +33,8 @@ second line the next answer can take (`reserveForms`, including the aged-plan fo
 reserve for a box that changes on an event must enumerate the states the event can produce; reserving what is on
 screen protects only against changes that cannot happen.
 
+> **Out of date (corrected 2026-12-08):** `PinnedAnswer.tsx` was deleted with the workbench room at Act 6 · RC2b (`65021841`, 2026-11-24). The current `reserveForms` lives in `src/ui/workbench/pinnedLines.ts`, read by `src/ui/shell/Shell.tsx`; Probability's spend clause reserves the same way through `reserveClauseFor` in `src/ui/verdictSentence.ts`.
+
 ## Extended (2026-11-23, b9-5's W9-R7): on a fold-law frame, a transient line can overlay the padding instead of taking a row
 
 Two lines come and go with the engine on the Result: W9-R7's re-figuring line and the date's provisional tag. On the

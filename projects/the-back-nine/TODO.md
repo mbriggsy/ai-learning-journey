@@ -908,8 +908,7 @@ drop an entry once its insight is written. Past 10 entries, START HERE names `/d
 line keeps the facts `/distill` needs and cites its own shas, workflow ids or register entries. A line marked *Correct*
 or *Extend* amends that insight instead of adding a new one.
 
-- *Extend* insight 208: a coarse, rounded share in a header ("9 of 10 futures your plan covers", lifetime; 93.85% on `healthnc`) beside an exact share in a line ("1 in 10 … less than ~$190,000 in 2058", over the futures living that year) is subtracted by the reader into a contradiction ("why does the failing tenth still have $190k?"). The bridge must be provable from data on hand: "some have run out" from the run's own run-out years (Confidence's `runOutCounts`), never "down to nothing" (a $0 among the living, which the page cannot see); the count answers the reader's next question but costs a line (`338d6452`; the register's *Three "middle" end balances…*).
-- *Extend* insight 192: a headless reader over all 34 spine seeds of one tab found nine already past the handle that no fit arm reads (`paofftrackone` 755.8); a gate holds only the seeds it names, so a change to a shared metric's words gets a whole-route sweep through the real app before it ships (the register's *Comparisons' ACTION ITEMS handle sits below…*).
+(Empty: b9-44 wrote b9-43's two into insights 208 and 192, and its own as insight 211.)
 
 ## Driving the app
 

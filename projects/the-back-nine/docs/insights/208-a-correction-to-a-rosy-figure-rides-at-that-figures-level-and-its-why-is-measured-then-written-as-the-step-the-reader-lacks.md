@@ -3,7 +3,7 @@ title: A correction to a rosy figure rides at that figure's level, and its why i
 date: 2026-12-08
 phase: The middle line (b9-37, `ab5aa34`; Caddie panel `wf_e9aad64f-0cb`)
 modules: [src/ui/copy.ts, src/ui/screens/retirement/comparisonsView.ts]
-tags: [correction, placement, rosy, cautious, metric, bold-figure, grey-note, fold, phone, middle-line, steady-path, many-futures, fan-median, why, mechanism, cause-split, measure-first, volatility-drag, lognormal-median, mix-variance, rebound, cmpSteadyMiddle, steadyBesideMiddle, comparisons, caddie, cold-read, dip, healthnc, date, skimmer, careful-reader, guard-placement, low-end, p10, at-least, zero-percentile, nothing-left-invested, sibling-notes, orphan-line, cmpSteadyLow]
+tags: [two-shares, rounded-header, run-out-count, runOutCounts, healthnc, correction, placement, rosy, cautious, metric, bold-figure, grey-note, fold, phone, middle-line, steady-path, many-futures, fan-median, why, mechanism, cause-split, measure-first, volatility-drag, lognormal-median, mix-variance, rebound, cmpSteadyMiddle, steadyBesideMiddle, comparisons, caddie, cold-read, dip, healthnc, date, skimmer, careful-reader, guard-placement, low-end, p10, at-least, zero-percentile, nothing-left-invested, sibling-notes, orphan-line, cmpSteadyLow]
 ---
 
 ## Problem
@@ -84,3 +84,18 @@ Security still pays: it reads "nothing left invested".
 **What it adds:** a guard sentence placed after a figure, in quieter type, corrects only the reader who reaches it.
 When the figure misleads a skimmer, the correction is another figure beside it. A percentile that sits at zero is a
 lower bound on a share, so say "at least". And name what ran out in the tab's own terms.
+
+## Extended (2026-12-08, b9-43): a rounded share beside an exact one is subtracted into a contradiction
+
+On `?seed=healthnc` Comparisons' header said "9 of 10 futures your plan covers" (a lifetime share, 93.85% rounded) and
+the bold line below it said "1 in 10 of your plan's many futures hold less than ~$190,000 in 2058" (an exact share,
+over the futures still living that year). A reader subtracts the two into "the failing tenth still has $190k?", a
+contradiction that isn't there: the shares count different things. The bridge had to be provable from data on hand:
+the line now closes "; some have run out" where the run's own run-out years (Confidence's `runOutCounts`) show futures
+that have, never "down to nothing", a $0 among the living the page cannot see (`338d6452`). The count itself ("about 4
+in 100") answers the reader's next question but costs a line the frame lacks (the register's *Three "middle" end
+balances…*, its count residual).
+
+**What it adds:** two shares on one screen are read as one quantity, so where they count different futures (lifetime
+against one year's living), a bridge phrase from the run's own data says so. Never bridge with a claim the page can't
+prove.

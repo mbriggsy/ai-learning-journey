@@ -3,7 +3,7 @@ title: A frame law borrowed onto a seed outside the law's own list may never hav
 date: 2026-11-27
 phase: The RightCapital mandate, gap 4 (a line's repeat and rate): U15's fit arm (b9-16, `a7b97513`)
 modules: [e2e/rc-screens.spec.ts]
-tags: [fit-arm, frame-law, one-frame-law, borrowed-law, seed-list, RC4_FRAME_SEEDS, before-and-after, before-measure, baseline, pre-existing, action-items-handle, surpluswidestrelief, widest-names, print-both-readings, wrong-contract, register-filing, conditional-bound]
+tags: [whole-route-sweep, headless-reader, all-seeds, paofftrackone, fit-arm, frame-law, one-frame-law, borrowed-law, seed-list, RC4_FRAME_SEEDS, before-and-after, before-measure, baseline, pre-existing, action-items-handle, surpluswidestrelief, widest-names, print-both-readings, wrong-contract, register-filing, conditional-bound]
 ---
 
 ## Problem
@@ -50,3 +50,14 @@ what stop it going quiet.
   red both before and after a change cannot judge the change.
 - [[123]]: a per-width seat is governed by its widest member; this seed is one more household nobody had read at its
   widest.
+
+## Extended (2026-12-08, b9-43): a gate holds only the seeds it names, so a shared metric's words get a whole-route sweep
+
+A headless reader over all 34 spine seeds of one Comparisons tab found nine already past the ACTION ITEMS handle
+(`paofftrackone` at 755.8 px of 731) that no fit arm reads: the gate was green because it names three seeds. A change
+to words every seed shows (a shared metric's line) moves the frame on all of them, and the fit arms prove only their
+own list (the register's *Comparisons' ACTION ITEMS handle sits below his 1440×731 window on nine spine seeds…*).
+
+**What it adds:** before a shared line's words ship, sweep the whole route through the real app (a headless reader over
+every seed, the handle's position printed per seed), and file what was already broken as pre-existing, never as the
+change's fault.

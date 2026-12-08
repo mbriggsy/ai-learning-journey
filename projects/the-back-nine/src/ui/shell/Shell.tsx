@@ -301,11 +301,20 @@ const NAMED_FUTURES = ['steady', 'rough'] as const
 
 /**
  * One bundle's rows in the two named futures (the steady market and the rough one, one path each), for a reader that
- * needs rows alone (the Roth row's copay gate): never the many-futures run a what-if slot also asks, which would hold the
- * one engine worker for nothing. Asked once per committed answer and bundle (`null`: nothing asked), on its own two lanes.
- * Each future reads `loading` until its rows land for this key, and `updating` while the answer is being worked out again.
+ * needs rows alone (the Roth row's copay gate, Calibration's run without conversions): never the many-futures run a
+ * what-if slot also asks, which would hold the one engine worker for nothing. Asked once per committed answer and bundle
+ * (`null`: nothing asked), on its own two lanes. Each future reads `loading` until its rows land for this key, and
+ * `updating` while the answer is being worked out again. A bundle the run can't ask reads as one entry in `slotRows`'
+ * words (a refusal's, a withheld plan's, an answer error's); waiting on the final answer reads `loading`.
  */
-function useBundleRows(answer: ModelAnswer, seed: number | undefined, bundle: readonly WhatIfLeverV6[] | null, balancesYear: number, refiguring: boolean): readonly RunRows[] {
+function useBundleRows(
+  answer: ModelAnswer,
+  seed: number | undefined,
+  bundle: readonly WhatIfLeverV6[] | null,
+  balancesYear: number,
+  refiguring: boolean,
+  startCalendarYear: number,
+): readonly RunRows[] {
   const lanes = useMemo(() => ({ steady: engineRunLane(), rough: engineRunLane() }), [])
   const bundleKey = bundle === null ? null : whatIfBundleKey(bundle, balancesYear, answer)
   // Built only when the answer, the seed or the bundle moves: the copy's table base is the plan's whole build.
@@ -339,7 +348,10 @@ function useBundleRows(answer: ModelAnswer, seed: number | undefined, bundle: re
     // One ask per run key: `run` is that key's.
   }, [run?.key, lanes])
   if (run === null) return []
-  if (run.kind !== 'run') return [{ kind: 'loading' }]
+  if (run.kind === 'waiting') return [{ kind: 'loading' }]
+  if (run.kind === 'refused') return [{ kind: 'withheld', words: refusalWords(run.refusal, startCalendarYear) }]
+  if (run.kind === 'withheld') return [{ kind: 'withheld', words: WITHHELD_WORDS[run.reason] }]
+  if (run.kind === 'answer-error') return [{ kind: 'withheld', words: copy.workbenchTableAnswerError }]
   return NAMED_FUTURES.map((v): RunRows => {
     const r = got !== null && got.key === run.key ? got.rows[v] : undefined
     if (r === undefined) return { kind: 'loading' }
@@ -1001,13 +1013,21 @@ export default function Shell({
   const copayAsked = copayHousehold && (planRoth !== undefined || holdsConversion(whatIf.own) || holdsConversion(whatIf.pending))
   const ownOthers = whatIf.own.filter((l) => l.kind !== 'roth')
   const othersWaiting = canonicalIdentityToken(ownOthers) !== canonicalIdentityToken(whatIf.pending.filter((l) => l.kind !== 'roth'))
-  const copayPlanRows = useBundleRows(snapshot.answer, snapshot.draft.seed, copayAsked && planRoth !== undefined ? NO_ROTH : null, balancesAsOf, snapshot.refiguring)
+  const copayPlanRows = useBundleRows(
+    snapshot.answer,
+    snapshot.draft.seed,
+    copayAsked && planRoth !== undefined ? NO_ROTH : null,
+    balancesAsOf,
+    snapshot.refiguring,
+    snapshot.draft.startCalendarYear,
+  )
   const copayWhatIfRows = useBundleRows(
     snapshot.answer,
     snapshot.draft.seed,
     copayAsked && ownOthers.length > 0 && !othersWaiting ? [...ownOthers, ...(planRoth !== undefined ? NO_ROTH : [])] : null,
     balancesAsOf,
     snapshot.refiguring,
+    snapshot.draft.startCalendarYear,
   )
   const copayHelp: CopayHelpReach =
     !copayAsked || othersWaiting
@@ -1179,7 +1199,16 @@ export default function Shell({
   // answer's plan holds a Roth plan; the plan's own rows are the table's (`planRows`, the steady future).
   const calRoth = committedAnswer?.draft.rothConversion
   const calOpen = onTaxScreen && taxTab === 'calibration' && committedAnswer !== null
-  const calWithoutRun = useSlotRun({ snapshot, shown: calOpen && calRoth !== undefined ? NO_ROTH : NO_LEVERS, tag: 'tax-calibration', balancesYear: balancesAsOf })
+  // Rows alone, on lanes of their own (never a what-if slot, whose many-futures run would hold the one engine worker for a
+  // reading Calibration never shows; the register's Tier 4 *Calibration's run without conversions…*).
+  const calWithoutRows = useBundleRows(
+    snapshot.answer,
+    snapshot.draft.seed,
+    calOpen && calRoth !== undefined ? NO_ROTH : null,
+    balancesAsOf,
+    snapshot.refiguring,
+    snapshot.draft.startCalendarYear,
+  )
   // The tray holds a Roth change the plan doesn't: said on the page, never drawn (the plan's Scope Boundaries).
   const trayRoth = [...whatIf.own, ...whatIf.pending].some((l) => l.kind === 'roth')
   const calibration = calOpen ? (
@@ -1188,10 +1217,8 @@ export default function Shell({
         chart: calChart,
         year: calYear,
         plan: planRows(run, results.steady, snapshot.refiguring),
-        without:
-          calRoth !== undefined
-            ? slotRows(calWithoutRun.view, 'steady', committedAnswer.draft.startCalendarYear, snapshot.refiguring)
-            : null,
+        // The steady future's rows (the first entry; one entry of words where the bundle can't be run).
+        without: calRoth !== undefined ? (calWithoutRows[0] ?? { kind: 'loading' }) : null,
         rothPlan: calRoth,
         enhancedSubsidies: committedAnswer.draft.enhancedSubsidies === true,
         timeAxis: display.timeAxis,

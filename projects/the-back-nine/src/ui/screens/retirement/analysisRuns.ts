@@ -115,15 +115,16 @@ export function gateSides(input: Pick<AnalysisInput, 'compared' | 'alternative'>
 
 export const yearOf = (meta: TableMeta, r: LedgerYearRow): number => meta.startCalendarYear + r.t
 
-/** The living people's ages in a row ("ages 62 and 60"). Where the first person, whose age the charts' age axis counts
- *  (`comparisonAxis`), has died and a survivor alone is left, the age is named as the survivor's ("Sam’s age 91"): bare,
- *  it was read off the first person's axis, a point two years from the one meant (the register's *The rules line's
- *  pre-walk found five things…* (b), Comparisons on `healthnc`). */
+/** The living people's ages in a row ("ages 62 and 60"). One person left in a couple's plan is named, whoever it is
+ *  ("Sam’s age 91", "Alex’s age 92"). A survivor's bare age was read off the first person's axis, a point two years from
+ *  the one meant (the register's *The rules line's pre-walk found five things…* (b), Comparisons on `healthnc`); the
+ *  first person's bare age matched the axis but named no one, and two fresh readers asked whose it was ("at age 92
+ *  (2061)" on `dip`, b9-37 and b9-42; the register's *Comparisons and Snapshot's fan label the same year-end balance with
+ *  ages one apart…*). A one-person plan keeps the bare age: there is no one else it could be. */
 export function agesIn(meta: TableMeta, r: LedgerYearRow): string {
   const living = meta.people.flatMap((p, i) => (r.alive[i] === false ? [] : [{ p, i }]))
   if (living.length === 0) return slots.analysisAges(meta.people.map((p) => p.currentAge + r.t))
-  const survivor = survivorIn(meta, r)
-  if (survivor !== undefined) return slots.analysisAgeOf(survivor.possessive, survivor.currentAge + r.t)
+  if (living.length === 1 && meta.people.length > 1) return slots.analysisAgeOf(living[0]!.p.possessive, living[0]!.p.currentAge + r.t)
   return slots.analysisAges(living.map(({ p }) => p.currentAge + r.t))
 }
 

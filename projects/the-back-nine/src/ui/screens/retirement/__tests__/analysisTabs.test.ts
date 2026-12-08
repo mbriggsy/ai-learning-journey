@@ -97,10 +97,10 @@ const pct = (fraction: number): string => {
 describe('whose age a sentence prints (agesIn)', () => {
   const meta = { people: [{ possessive: 'Alex’s', currentAge: 61 }, { possessive: 'Sam’s', currentAge: 59 }] } as unknown as TableMeta
   const row = (t: number, alive: readonly boolean[]) => ({ t, alive }) as unknown as LedgerYearRow
-  it('names the survivor where the first person is gone; the first person alone, or both, stay as they were', () => {
+  it('names whoever is left alone in a couple’s plan, the first person too; both, or a one-person plan, stay as they were', () => {
     expect(agesIn(meta, row(30, [true, true]))).toBe('ages 91 and 89')
     expect(agesIn(meta, row(32, [false, true]))).toBe('Sam’s age 91')
-    expect(agesIn(meta, row(32, [true, false]))).toBe('age 93')
+    expect(agesIn(meta, row(32, [true, false])), 'the axis counts Alex’s age, but a bare "age 93" named no one').toBe('Alex’s age 93')
     expect(agesIn(meta, row(32, [false, false])), 'nobody living: both ages, as before').toBe('ages 93 and 91')
     const one = { people: [{ possessive: 'your', currentAge: 61 }] } as unknown as TableMeta
     expect(agesIn(one, row(5, [true]))).toBe('age 66')

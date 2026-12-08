@@ -25,6 +25,38 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 
 ---
 
+## 2026-12-08 (b9-cloud-30) — the rules line's door lands on current law (`22ce42a`, then `2fb9062`), the tray's Roth note names the discount and Comparisons names a survivor's age (`fb69217`) — walks on `healthnc` with the bigger discount applied through the tray (`temp/caddie/rules-door-landing`, `…-e-b`, `…-2`; `22ce42a` taught `walkStepCard` the door's states and `captureLanded`, the window as the press left it), REAL+PHONE; three panels (Opus xhigh, de-authored, 0 errors): `wf_00404951-aeb` (41 agents) on the first landing, `wf_2e2ef90c-6c6` (25) on (e) and (b), and fresh seats `wf_8f7d14a1-aaa` on the moved landing.
+
+**surface:** the grey line's button and where it lands; the tray's Roth note; Comparisons' end sentence. First landing: the button "Open the discount rules in the action items" opened current law as a new what-if, ran it, and scrolled the tray to its subsidy row. Shipped: "Compare your plan with current law" lands on Probability's two sides, current law on the left, its run asked at once; "Lifetime health premiums could run around ~$380,000 under current law, versus ~$345,000 under the bigger discount your plan assumes."; over unkept work, on the page pressed, "Comparing with current law replaces the what-if you were trying on Analysis, which isn’t kept. Your plan stays as it is." / "Compare with current law".
+
+**firstImpression:** first landing: *"A settings/what-if form, seen from the bottom up … there's no answer on screen … I feel a little lost, as if I came in partway through a page."* Moved landing: *"A couple's retirement-planning dashboard … on track, 9 of 10 futures covered, ~$1.6mm left … reassured, then uneasy about whether"* the headline holds under current law. Readbacks: none (the first frame held no figure), then "9 of 10" and "~$1.6mm", both matching `copy.txt`.
+
+**toneVerdict:** HARD-FLAG on the first landing (D1, D2, D3), fixed in `2fb9062` and re-read by fresh seats; HOLDS items filed and held.
+
+**findings (each checked against the bundle):**
+- **D1 — both, high (five of six seats; refuters agree):** the first landing's frame held no answer: the rings, "Both read 9 of 10" and the premiums line sat ~1,000 px above the tray's row, neither side was named in frame ("Your plan" on the row is sr-only), and on the phone the tray's sheet covered it. Fixed: the door lands on the comparison, the tray as it was.
+- **D2 — ⚑ HOLDS, both (the spouse, copy-law, calm and hunter seats; 2 of 2 refuters, the engine angle tracing it):** Health Care's ~$345,000 and Probability's "~$340,000 as figured now" for one plan figure. Closed by the chair: one statistic (`lifetimeHealthMedianReal`) off one committed distribution, printed at $1,000 on Health Care and $10,000 on Probability; Probability now prints at Health Care's grain (insight 146).
+- **D3 — both, high:** "~$380,000 this way" named no rules. Fixed: each side's rules named where the what-if changes the rules alone. The ask's "Stay here" named the page the press had left: the ask now comes where the door was pressed. The door's words now name what it runs.
+- **E1 (the (e)/(b) panel):** the Roth note's "current law’s in this what-if, and the bigger one in your plan" reads as meant (the spouse: "which discount each side carries comes through"). Its two older clauses give no direction (⚑ HOLDS, filed (f)).
+- **B1 (the (e)/(b) panel, high):** "at Sam’s age 91 (2058)" ends the wrong-person read, but the reader still derives Sam's 91 = Alex's 93 on the axis (the end label finds the point). Filed (e).
+- **Filed (the Tier 1 *The rules line's door lands on the comparison, but the left side never says it is current law…*):** ⚑ the plan's room ("At about $6,900 a month") heading a frame opened to see current law (every fresh seat; the hunter high); the left side never says it is current law (the fresh spouse, copy-law, calm); the tray's Undo reading backwards (its harm refuted: Apply refuses after it); no worded route to Apply; ⚑ equal "~$1.6mm" bars over a ~$70,000–$90,000 gap (the CVD seat twice, the fresh hunter high); one mechanism, four names.
+
+**falsePassHunt:** attempted on both landings at both sizes. Survived: the room line read as current law's (HOLDS, held), the equal bars (HOLDS, held), D2 (closed). Died: the in-flight frame's stand-in 9 of 10 (it lands at 9 of 10), the headline (both rings and survivors read 9 of 10), the premiums line (both endpoints named).
+
+**colorBlindCheck:** flags only. The comparison's sides are solid against hatched with words; in grayscale the changed row's tint reads near-disabled (nit) and the ask's go button and the grey line's sit alike (nit).
+
+**comprehension:** the fresh spouse on the moved landing: "9 of 10 either way; current law adds about $35,000 in lifetime premiums"; next, "I'd guess 'Your plan' is the real-law one" (filed (b)); how to make current law the plan, not found in the frame (filed (d)).
+
+**routedToOracle:** the room under current law on `healthnc` (⚑, the Tier 1's (a): measure first); the equal bars' grain ((g)).
+
+**prediction:** he presses the button, reads the premiums line, and asks "so which side is current law?" before he reads the ring names; he does not press Undo.
+
+**disposition:** HARD-FLAG — HELD FOR THE ORACLE on the room line ((a)) and the bars ((g)); D1 to D3 fixed and re-read. PILOT-CLEARED for the door's landing, the Roth note's naming and the survivor's age once (a) is measured.
+
+**evidence:** `temp/caddie/rules-door-landing`, `…-e-b`, `…-2` (the panel bundles `…/rules-door-panel`, `…/e-b-panel`, `…/landing-panel`); the rules arm in `e2e/rc-screens.spec.ts` (green at every step, planted red four times); RC17's and RC4b's arms green. Corpus current (no read since E20).
+
+---
+
 ## 2026-12-08 (b9-cloud-29) — the what-if rules line (`ac6e78c`: an applied bigger discount names itself in every figured page's first frame) — walk 1 on `82eee32`'s tree (`temp/caddie/rules-line`; `82eee32` taught `walkStepCard` the line's four first frames on `healthnc` applied and its door's landing), REAL+PHONE, a five-state bundle in user order (Probability, Comparisons, Snapshot, Health Care, the door pressed); panel `wf_f8ee18e6-5c3` (37 agents, Opus xhigh, 0 errors: a cold first look on Health Care, an unprimed spouse, a copy-law finder, a calm reader, a CVD screener, a hunter, then 1–2 refuters a finding); the fix walked at `…-fix`, read by two fresh seats (a spouse, a hunter; Opus xhigh, de-authored), the second fix walked at `…-fix2` and read by the pilot.
 
 **surface:** the StaleBanner's new line on every figured page while "If the bigger discount returns" is applied, and its door. Walked: "Figured as if the bigger marketplace discount returns: a what-if you applied, not current law." / "Try the other rules in the action items". Shipped: "Your plan assumes the bigger marketplace discount comes back, which isn’t current law. Under current law, these figures can read worse." / "Open the discount rules in the action items".

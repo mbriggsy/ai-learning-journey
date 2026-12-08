@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **307 open items** (408 entries, 101 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **308 open items** (409 entries, 101 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -5097,6 +5097,51 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
 - **Prescription.** Measure first what a current-law twin of the committed answer costs (one more run per answer, or the
   run the tray already holds), then name the size where it counts: Health Care's lifetime figure ("~$35,000 more under
   current law") and the odds where they differ. ⚑ NEGATIVE: never quote a size the twin did not run.
+
+### The rules line's door lands on the comparison, but the left side never says it is current law, the plan's room heads it, and the tray's Undo reads backwards
+
+`S`–`M` each · **pilot** · filed 2026-12-08 (b9-cloud-30) by the door's three Caddie panels (`wf_00404951-aeb` on the first landing, `wf_2e2ef90c-6c6` on (e) and (b), `wf_8f7d14a1-aaa`'s fresh seats on the moved landing; the chair's check) · **Tier 1** (the ⚑ HOLDS items lead; the rest are Tier 2 riders, each its own build)
+
+- (a) ⚑ **HOLDS — the plan's room heads a frame opened to see current law.** On `healthnc` with the bigger discount
+  applied, the door lands on Probability, whose right column opens "There looks to be room to spend more than $6,500 a
+  month. At about $6,900 a month, your plan would still read on track." above "Both read 9 of 10." The room is figured
+  under the bigger discount (the plan's), and nothing says whether it holds under current law, whose premiums run
+  ~$35,000 more (every fresh seat; the hunter high, 1 of 2 refuters the first time). Prescription: measure current law's
+  room on `healthnc` through the engine first; if it is lower, say the room is the plan's under its rules where the left
+  side changes the rules, or figure it for each side.
+- (b) **The left side never says it is current law.** It reads "New what-if"; "current law" sits only in the premiums
+  sentence in the side column, a screen below the first ring on the phone (the fresh spouse, copy-law and calm seats,
+  high). Prescription: where the left bundle changes the subsidy rules alone, name the rules on its side (under the
+  picker, or the difference line "Under current law and under the bigger discount your plan assumes, both read 9 of 10.").
+- (c) **The tray's Undo reads as undoing the plan's rules.** "Undo" prints under the compared value ("If the bigger
+  discount returns"), so the couple reads it as undoing the bigger discount; it puts the what-if's row back to the plan's
+  rules (aria "Put Help with marketplace premiums back to the plan"), the rosier side here (the spouse seats on both
+  landings). The press costs nothing (the fresh panel's engine refuter: Apply then refuses, "Refresh first", and after a
+  Refresh has nothing to apply), so it is words, not a held figure. Tray-wide. Prescription: name the back control by
+  what it does ("Back to your plan's"), beside the control, not the compared value.
+- (d) **No worded route from the comparison to making current law the plan.** "Apply to my plan" is an outline button in
+  the tray below the fold, beside a filled Refresh that stays primary once the run has landed; nothing says what Apply
+  writes, and the only control beside "Your plan" is "Edit" (the kept list). Prescription: Refresh secondary when no
+  edit waits; one line by Apply on a rules row naming what it writes.
+- (e) **Comparisons' survivor age still needs a derivation.** `fb69217`'s "invested at Sam’s age 91 (2058)" stops the
+  wrong-person read, but the axis counts Alex's age (ticks to 90, the line to 93), so the reader must work out Sam's 91 =
+  Alex's 93 to find the point; the end label "~$1,280,000" finds it (the (e)/(b) panel's spouse and copy-law seats).
+  Prescription: where the first person has died, add the chart's position ("…(2058, the chart’s last year)" where it is;
+  else "Alex’s 93 on the chart").
+- (f) ⚑ **HOLDS — the Roth note's two pre-existing clauses name no direction.** "differences in plan cost-sharing — they
+  could move this picture" gives no direction, though its own comment (`copy.ts`, the O16 block) knows it: converting
+  past an income line can cost cost-sharing help, so the comparison reads a conversion better than it is; and
+  "including what a conversion does to it" never says a conversion adds income, which shrinks the discount (the
+  inversion E1 recorded) (the (e)/(b) panel's spouse and copy-law seats, high). Prescription: say both.
+- (g) ⚑ **HOLDS — the two bars print "~$1.6mm" over a ~$70,000–$90,000 gap** (the CVD seat on both landings; the fresh
+  hunter, high): current law's bar sits near $1.54mm by its gridlines, the plan's near $1.61–1.63mm, so "Both read 9 of
+  10" with equal labels reads as no difference. Prescription: the
+  bars' labels on a grain that shows a gap their heights show, or one sentence naming it.
+- (h) **One mechanism, four names:** "the bigger marketplace discount" (the line), "the income-based discount" (Health
+  Care), "Help with marketplace premiums" (the tray row, rule 3's inverted frame) and "Current law" (its choice). The
+  row is the one to rename. Riders: the grey line stays unchanged after its door lands; the ask's "the what-if you were
+  trying" never says what was in it; Comparisons' ~$1,280,000 (steady market, the plan's last year) and Probability's
+  ~$1.6mm (middle future, the second death) end figures are never told apart.
 
 ## Tier 2 — what breaks on someone else’s device or household
 

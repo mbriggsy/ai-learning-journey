@@ -8352,8 +8352,12 @@ export const slots = {
         : `The middle of your plan’s many futures holds less in ${year}, ~$${fig} (half above it, half below), as spending after a market drop takes a bigger bite.`,
   /** The steady caption with the `more` middle line inside it: the forecast disclaimer closes both, since after "Never a
    *  forecast." the many futures' figure read as the forecast (b9-37's re-readers). The `less` line rides the metric, so
-   *  the caption there stays `copy.analysisSteadyWhat`. */
-  analysisSteadyBesideMiddle: (middleLine: string): string => `${STEADY_ONE} ${middleLine} Neither is a forecast.`,
+   *  the caption there stays `copy.analysisSteadyWhat`. `notFloor`, computed (the fan's low end that year sits under the
+   *  steady path's end): a lower "steady" figure beside a higher middle read as a range with the steady path its floor
+   *  (b9-42's cold read on `healthnc`, where 1 in 10 futures end under ~$193,000 against the steady ~$1,190,000). A
+   *  sentence with that figure ran a sixth line past his window; "or a floor" fits the paragraph's last line. */
+  analysisSteadyBesideMiddle: (middleLine: string, notFloor: boolean): string =>
+    `${STEADY_ONE} ${middleLine} ${notFloor ? 'Neither is a forecast or a floor.' : 'Neither is a forecast.'}`,
   /** A list of years, each unbroken run as one span: "2028", "2028 and 2029", "2026 through 2029", several joined. */
   analysisYears: (years: readonly number[]): string => {
     const sorted = [...new Set(years)].sort((a, b) => a - b)

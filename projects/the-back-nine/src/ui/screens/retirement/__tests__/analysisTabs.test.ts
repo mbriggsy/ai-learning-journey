@@ -746,12 +746,16 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     // The grid witness: a year early (k = t) prints another figure, so reading the wrong year would show.
     const early = BY_YEAR.find((y) => y.yearsFromNow === LAST.t)!
     expect(formatDeltaDollar(early.p50), '[test setup] k = t and k = t + 1 print apart').not.toBe(formatDeltaDollar(k.p50))
-    expect(steadyNote(at({}))).toBe(slots.analysisSteadyBesideMiddle(slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(k.p50), 'more')))
+    expect(k.p10, '[test setup] the fan’s low end sits under the steady path, so it is no floor').toBeLessThan(own)
+    expect(steadyNote(at({}))).toBe(slots.analysisSteadyBesideMiddle(slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(k.p50), 'more'), true))
     // The whole paragraph by hand: what "middle" means, and the disclaimer closing both figures, never "Never a forecast."
-    // between the one future and the many futures' figure (b9-37's re-readers took that figure for the forecast).
+    // between the one future and the many futures' figure (b9-37's re-readers took that figure for the forecast); and
+    // neither a floor, where the fan's low end sits under the steady path (b9-42's cold read took it for one).
     expect(steadyNote(at({}))).toBe(
-      `One future: a steady market, with stocks and bonds each at their own middle return every year, and middle lifespans. The middle of your plan’s many futures holds more in ${START + LAST.t}, ~$${formatDeltaDollar(k.p50)} (half above it, half below): each middle return already counts what its swings cost, and stocks and bonds together lose less to swings than each alone. Neither is a forecast.`,
+      `One future: a steady market, with stocks and bonds each at their own middle return every year, and middle lifespans. The middle of your plan’s many futures holds more in ${START + LAST.t}, ~$${formatDeltaDollar(k.p50)} (half above it, half below): each middle return already counts what its swings cost, and stocks and bonds together lose less to swings than each alone. Neither is a forecast or a floor.`,
     )
+    // Where the fan's low end that year does not sit under the steady path, "floor" is not claimed.
+    expect(steadyNote(at({ planFan: fanOf(BY_YEAR.map((y) => (y.yearsFromNow === LAST.t + 1 ? { ...y, p10: own } : y))) })), 'low end at the steady path').toMatch(/ Neither is a forecast\.$/)
   })
 
   it('no line: another answer’s fan, no fan, a side that is not your plan, the rough market, the other two charts, and the other two tabs', () => {
@@ -792,7 +796,8 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     const k = 10
     const out = ranOutAt(RETIRED.rows, k)
     const v = at({ compared: planSide(ready(out)), planFan: fanOf(BY_YEAR.map((y) => (y.yearsFromNow === k + 1 ? { ...y, p50: 35_536, cohortFraction: 0.87 } : y))) })
-    expect(steadyNote(v)).toBe(slots.analysisSteadyBesideMiddle(slots.cmpSteadyMiddle(START + k, '36,000', 'more')))
+    // Its end is $0, so no future ends under it: the caption claims no floor.
+    expect(steadyNote(v)).toBe(slots.analysisSteadyBesideMiddle(slots.cmpSteadyMiddle(START + k, '36,000', 'more'), false))
   })
 })
 

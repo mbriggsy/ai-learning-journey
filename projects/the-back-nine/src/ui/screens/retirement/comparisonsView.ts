@@ -257,7 +257,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
       metric: middle?.dir === 'less' ? `${metric} ${middle.line}` : metric,
-      notes: [...lead, copy.cmpAssetsNote, ...(out !== undefined ? [out] : []), ...(middle?.dir === 'more' ? futureNotes(input, sides, false, middle.line) : tail)],
+      notes: [...lead, copy.cmpAssetsNote, ...(out !== undefined ? [out] : []), ...(middle?.dir === 'more' ? futureNotes(input, sides, false, slots.analysisSteadyBesideMiddle(middle.line, middle.notFloor)) : tail)],
       updating: gate.updating,
     }
   }
@@ -406,7 +406,10 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
  * - Its direction rides with it: the caller places a `less` line (the one path's figure runs high, the rosy side) in
  *   the metric beside that figure, a `more` line in the steady caption.
  */
-export function steadyBesideMiddle(fan: PlanFan | null, sides: readonly ReadySide[]): { readonly line: string; readonly dir: 'more' | 'less' } | undefined {
+export function steadyBesideMiddle(
+  fan: PlanFan | null,
+  sides: readonly ReadySide[],
+): { readonly line: string; readonly dir: 'more' | 'less'; readonly notFloor: boolean } | undefined {
   const plan = sides.find((s) => s.plan === true)
   if (fan === null || plan === undefined || plan.answerKey !== fan.answerKey) return undefined
   const last = plan.rows.at(-1)
@@ -418,7 +421,9 @@ export function steadyBesideMiddle(fan: PlanFan | null, sides: readonly ReadySid
   const fig = formatDeltaDollar(middle)
   if (fig === formatDeltaDollar(own)) return undefined
   const dir = middle > own ? 'more' : 'less'
-  return { line: slots.cmpSteadyMiddle(yearOf(plan.meta, last), fig, dir), dir }
+  // Not a floor: at least 1 in 10 of the same futures end that year under the steady path's end (b9-42's cold read).
+  const notFloor = Number.isFinite(at.p10) && at.p10 < own
+  return { line: slots.cmpSteadyMiddle(yearOf(plan.meta, last), fig, dir), dir, notFloor }
 }
 
 /** One calendar year both sides paid: each side's row and the figure its line draws and the total counts (`fa`, `fb`),

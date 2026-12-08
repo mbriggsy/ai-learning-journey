@@ -251,14 +251,14 @@ export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean): str
 }
 
 /** The notes every tab's chart carries: which future, the essentials-only level where a run reads it, whose stop year
- *  the rows run at on the no-date route (`stopNotes`), the state clause. `steadyLine` joins the steady caption's own
- *  paragraph (Comparisons' assets chart, `steadyBesideMiddle`): inside it, it costs only its own words' lines, where a
- *  note of its own would add a line gap too, on a frame with about one line to spare (the register's *Three "middle" end
- *  balances…*, b9-36's room), before the paragraph's closing disclaimer, which then covers both figures
- *  (`slots.analysisSteadyBesideMiddle`). */
-export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], yearsShown = false, steadyLine?: string): string[] {
+ *  the rows run at on the no-date route (`stopNotes`), the state clause. `steadyCaption` stands in for the steady
+ *  caption where Comparisons' assets chart puts the middle line inside it (`steadyBesideMiddle`,
+ *  `slots.analysisSteadyBesideMiddle`): inside the paragraph it costs only its own words' lines, where a note of its own
+ *  would add a line gap too, on a frame with about one line to spare (the register's *Three "middle" end balances…*,
+ *  b9-36's room). */
+export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], yearsShown = false, steadyCaption?: string): string[] {
   return [
-    input.future === 'steady' ? (steadyLine === undefined ? copy.analysisSteadyWhat : slots.analysisSteadyBesideMiddle(steadyLine)) : input.roughWhat,
+    input.future === 'steady' ? (steadyCaption ?? copy.analysisSteadyWhat) : input.roughWhat,
     ...(sides.some((s) => s.meta.track === 'floor') ? [copy.analysisFloorTrack] : []),
     ...stopNotes(sides, yearsShown),
     ...(input.stateClause !== null ? [input.stateClause] : []),

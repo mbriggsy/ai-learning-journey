@@ -5738,11 +5738,12 @@ async function pickRc17Future(page: Page, label: string): Promise<void> {
 }
 
 /** The middle line (`slots.cmpSteadyMiddle`, computed in `comparisonsView.ts`): `more` sits inside the steady caption,
- *  before the disclaimer that closes both figures (`slots.analysisSteadyBesideMiddle`, asserted whole), `less` closes the
- *  metric beside the steady figure (asserted as its last sentence). */
+ *  before the disclaimer that closes both figures (`slots.analysisSteadyBesideMiddle`, asserted whole; "or a floor" on
+ *  `retired`, whose fan's low end sits under its steady end, `analysisTabs.test.ts`), `less` closes the metric beside the
+ *  steady figure (asserted as its last sentence). */
 const steadyMiddle = (dir: 'more' | 'less'): RegExp => {
   const line = slots.cmpSteadyMiddle(9999, '8,888', dir)
-  const pattern = (dir === 'more' ? slots.analysisSteadyBesideMiddle(line) : line)
+  const pattern = (dir === 'more' ? slots.analysisSteadyBesideMiddle(line, true) : line)
     .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     .replace('9999', '\\d{4}')
     .replace('8,888', '[\\d,]+')

@@ -39,11 +39,11 @@ Act 6 · RC11 built the Stress Test page with only the stresses that are edits t
 **The six stresses**
 
 - R1. **A market drop now:** in every future, stocks lose X% at once in the plan's first year, on top of whatever that year's market does; bonds are untouched.
-- R2. **A market drop at retirement:** the same drop in the year work stops, on a working household's plan at its base stop year; on an all-retired plan this stress is refused by name and points to R1.
+- R2. **A market drop at retirement:** the same drop in the year work stops, on a working household's plan at its base stop year. Where no one still works, or work stops in the plan's first year (stop offset 0, the same year as R1's), it is refused by name and points to R1.
 - R3. **Lower returns:** in every future, stocks and bonds each earn X percentage points less every year.
 - R4. **Higher inflation:** prices rise X percentage points faster every year, so every figure the tool holds in fixed dollars loses value faster (the frozen tax thresholds, the taxable account's cost basis, a home sale's price paid and exclusion, a pension without a cost-of-living raise, a fixed budget line or payment), while returns, Social Security, indexed tax brackets and Medicare's premium path keep their real values (KTD6).
-- R5. **Higher taxes:** income tax rates are X% higher every year: the federal ordinary rates, the capital-gains rates, the 3.8% surtax and the state rate, with every bracket edge where it is.
-- R6. **A longer life:** in every future, each person lives N years longer than the life table draws, up to the table's last age (119).
+- R5. **Higher taxes:** income tax rates are X% higher every year, as a multiple of each rate (at 20% higher the 22% bracket taxes 26.4%): the federal ordinary rates, the capital-gains rates, the 3.8% surtax and the state rate, with every bracket edge where it is.
+- R6. **A longer life:** in every future, each person lives N years longer than the life table draws, each capped at the table's last age (119).
 
 **The page**
 
@@ -51,7 +51,7 @@ Act 6 · RC11 built the Stress Test page with only the stresses that are edits t
 - R8. A stress with nothing to act on, or one that can only help on this plan, is refused by name and kept out of Combined (insight 172).
 - R9. Where a bar prints the same count as Baseline, or a higher one, a line says so and why, in the household's terms (insight 174).
 - R10. Every slider's range and starting size is sourced and cited, never a plausible guess (the register's *The market-moments editor…* NEGATIVE; burned/062).
-- R11. A run that fails shows its own words on its bar, never a missing or stale bar.
+- R11. A run that fails shows its own true words on its bar, never a missing or stale bar: a run the engine finds infeasible (it fails the same way every time) never tells him Refresh will fix it.
 - R12. Until the last stress lands, the stopgap names only the stresses still missing; then it is gone.
 - R13. The page holds the fit law at his 1440×731 window and on the phone with every bar and tray row on, and a screen reader hears every bar's name and count.
 
@@ -91,8 +91,8 @@ Act 6 · RC11 built the Stress Test page with only the stresses that are edits t
 - KTD1. **One seam for every new stress: a params edit on the stress copy.** The draft carries no market, life table or tax tables: `buildParams` writes `productionMarket.value` into every run (`src/intake/intakeMap.ts`), and the tax tables are module constants. So `DraftCopy` (`src/ui/workbench/whatIfRun.ts`) gains an optional params edit that `copyRunFor` applies to the copy's built params after `buildTableBase` and before `futuresDiffer` and the row requests. An edit that moved a dimension is then refused by name, and `fitEngineCache` (keyed on the whole request) sees the stress. Draft writers stay as RC11 built them.
 - KTD2. **Lower returns is a params edit with no engine code.** A new market object with each mean lowered by X points. `buildDraws` reads no market input, so the futures stay paired (R14). Never mutate the shared `productionMarket.value`. `toLogMoments` derives the log spread from the simple mean, so the log spread nudges up slightly; that is the model's own transform and stays.
 - KTD3. **Both market drops are one engine construct: a stock shock in one plan year.** A presence-keyed parameter naming the plan year and the drop is applied where each path-year's stock return is formed (`src/engine/simulate.ts`, after `simpleReturnFromNormal`): that year's return becomes (1 + r)(1 − drop) − 1. It compounds with the drawn return, so the year keeps its own market and adds the drop ("drops immediately, then markets go on"). It lands where both the spine and the tax-aware loops read the return, so every bucket moves alike (§3), and the steady and rough named futures inherit it. "Now" is plan year 0; "at retirement" is the copy's stop offset (`planBase.stopOffsetYears`, the plan's base stop year, which the stress copy holds). The drop lands after that year's withdrawal (`stepYear`'s order), which is a few weeks' difference from "at once" and is named in the docblock.
-- KTD4. **A longer life shifts each sampled death by N years, capped at the life table's last age.** Applied once, after `sampleCouplePath` (`src/engine/simulate.ts`), so every reader of the death offsets moves with it: survivor spending, the survivor benefit, the filing flip, the earnings test and the overlay's living set. Capping at 119 keeps every death inside the run's horizon, so no path ends while someone is still alive. That would be rosy, with fewer years to fund. Refused in `fixed-horizon` mode by `validateParams` (the golden and oracle runs use it).
-- KTD5. **Higher taxes is one rate factor read at each rate's single producer.** One presence-keyed factor multiplies the federal ordinary rates (`bracketsFor` / `progressiveOrdinaryTax`, `src/engine/taxCore.ts`), the 15% and 20% capital-gains rates, the 3.8% surtax and the state rate (`stateIncomeTax`). Bracket edges stay. The MAGI rails and the marginal readout read the same producer, so bracket-fill aims at the stressed rates too. The gross-up fixed point's convergence (sup k = 0.78, 192 passes, `src/engine/taxOverlay.ts`) was proven at today's rates, so the slider's top is set by a re-proof, never above it (U5).
+- KTD4. **A longer life shifts each sampled death by N years, each person capped at the life table's last age (119 − that person's current age).** Applied once, after `sampleCouplePath` (`src/engine/simulate.ts`), so every reader of the death offsets moves with it: survivor spending, the survivor benefit, the filing flip, the earnings test and the overlay's living set. Capping at 119 keeps every death inside the run's horizon, so no path ends while someone is still alive. That would be rosy, with fewer years to fund. Refused in `fixed-horizon` mode by `validateParams` (the golden and oracle runs use it).
+- KTD5. **Higher taxes is one rate factor read at each rate's single producer.** One presence-keyed factor multiplies the federal ordinary rates (`bracketsFor` / `progressiveOrdinaryTax`, `src/engine/taxCore.ts`), the 15% and 20% capital-gains rates, the 3.8% surtax and the state rate (`stateIncomeTax`). Bracket edges stay. The MAGI rails and the marginal readout read the same producer, so bracket-fill aims at the stressed rates too. The gross-up fixed point's convergence (sup k = 0.78, 192 passes, `src/engine/taxOverlay.ts`) was proven at today's rates, so the slider's top is set by a re-proof, never above it (U5). The re-proof covers Combined too, where higher inflation shrinks the frozen thresholds while the rates rise.
 - KTD6. **Higher inflation is one shift added to the price path, carried to both of its paths.**
   1. A presence-keyed shift adds X points to the one price index's near-term and ultimate rates (`src/engine/priceIndex.ts`). Its memo is keyed on the shift as well as the year.
   2. Every engine reader takes the run's shift. The readers are the §86 thresholds, the senior bonus, the surtax and 0.9% lines, the NC deduction, the IRMAA lines, the poverty row and the taxable basis.
@@ -100,9 +100,9 @@ Act 6 · RC11 built the Stress Test page with only the stresses that are edits t
   4. A pension's erosion rate (`src/intake/otherIncome.ts`) rises by the same shift. Its base 3% stays as filed (the Tier 0 contradiction is not this plan's).
   5. Medicare's Part B and Part D schedules keep their unstressed real path. They read the CPI constants directly over fixed nominal Trustees premiums, so a higher deflator alone would make Medicare cheaper (the trace's rosy landmine). The honest stance is that medical prices rise with general prices.
   6. Real returns, Social Security, indexed brackets and wage-indexed figures do not move: the engine is real-dollar (`returnsAreReal`).
-- KTD7. **Refusals live in intake, by name, before any run.** One offer gate per stress beside RC11's `stressOffer`. A drop with no stocks, "at retirement" on an all-retired plan, taxes on a tax-off run and inflation with no fixed-dollar reader are each refused by name; refusals never go into the engine (insight 203).
+- KTD7. **Refusals live in intake, by name, before any run, decided from the plan as compiled.** One offer gate per stress beside RC11's `stressOffer`, reading the copy's built params where the draft cannot say (whether the plan holds stocks, the stop offset, whether any fixed-dollar reader exists), so a refused stress never starts a run and Combined never waits on one. A drop with no stocks, "at retirement" on an all-retired plan, taxes on a tax-off run and inflation with no fixed-dollar reader are each refused by name; refusals never go into the engine (insight 203).
 - KTD8. **The stress vocabulary becomes one table.** RC11 hard-codes its three ids in about eight places: the four fixed subscriptions in `useStress`, its settings, `sameSettings`, `chosenStresses`, the tray rows, `STRESS_COLOR`, the palette's neighbour pairs and the e2e label counts. Nine stresses go through one entry per stress (id, kind, range, words, colour, offer gate) that those sites read. Nothing else is generalized.
-- KTD9. **Combined composes draft writers, then the build, then params edits, in the table's order.** The draft writers run first (RC11's fold), then the copy's build (with the inflation build option), then each params edit. The returns edit and the drop compose without conflict (the drop multiplies the year's return the lowered means produced), as do the tax factor and the lifespan shift. Combined's count is measured on the composed run, never assumed from its parts (insight 133).
+- KTD9. **Combined composes draft writers, then the build, then params edits, in the table's order.** The draft writers run first (RC11's fold), then the copy's build (with the inflation build option), then each params edit. The returns edit and the drop compose without conflict (the drop multiplies the year's return the lowered means produced), as do the tax factor and the lifespan shift. Combined's count is measured on the composed run, never assumed from its parts (insight 133). A stress with mixed effects on this plan (higher inflation with large fixed payments) stays in Combined; only a stress refused under R8 leaves it, and R9's line names a bar that lands at or above Baseline.
 
 ### High-Level Technical Design
 
@@ -138,12 +138,14 @@ U1 first (the seam and the table carry RC11's three unchanged). U2 needs no engi
 - **Goal:** the runner can carry a params edit on a stress copy, and every stress site reads one table; RC11's three stresses behave exactly as today.
 - **Requirements:** R7, R8, R11, R12, R14; KTD1, KTD7, KTD8, KTD9.
 - **Dependencies:** none.
-- **Files:** `src/ui/workbench/whatIfRun.ts`, `src/ui/workbench/stressRun.ts`, `src/ui/workbench/useStress.ts`, `src/intake/stress.ts`, `src/ui/screens/retirement/stressView.ts`, `src/ui/screens/retirement/StressTest.tsx`, `src/viz/charts/stressBarsOptions.ts`, `src/ui/copy.ts`; tests `src/ui/workbench/__tests__/stressRun.test.ts`, `src/intake/__tests__/stress.test.ts`, `src/ui/screens/retirement/__tests__/stressView.test.ts`.
+- **Files:** `src/ui/workbench/whatIfRun.ts`, `src/ui/workbench/stressRun.ts`, `src/ui/workbench/useStress.ts`, `src/store/runLanes.ts`, `src/intake/stress.ts`, `src/ui/screens/retirement/stressView.ts`, `src/ui/screens/retirement/StressTest.tsx`, `src/viz/charts/stressBarsOptions.ts`, `src/ui/copy.ts`; tests `src/ui/workbench/__tests__/stressRun.test.ts`, `src/intake/__tests__/stress.test.ts`, `src/ui/screens/retirement/__tests__/stressView.test.ts`.
 - **Approach:**
   1. Add the optional params edit to `DraftCopy`; `copyRunFor` applies it after the copy's build and before `futuresDiffer`.
   2. Add the build option the inflation stress needs (KTD6.3), unused until U6.
   3. Move RC11's ids into one table per KTD8; `useStress` subscribes per table entry instead of a fixed four.
   4. Make the stopgap a composed line naming only the stresses not yet in the table (R12).
+  5. The run lane keeps an infeasible engine result apart from an error (`src/store/runLanes.ts`), and the bar's words for it never promise that Refresh helps (R11).
+  6. Offer gates may read the copy's built params (KTD7), decided before any request.
 - **Patterns to follow:** `copyRunFor`'s one core; RC11's refusal words (`REFUSAL_WORDS`); `survivorOopMedicalReal` as a presence-keyed top-level param.
 - **Test scenarios:**
   - RC11's three stresses produce byte-equal requests before and after (the existing stressRun tests unchanged and green).
@@ -152,6 +154,8 @@ U1 first (the seam and the table carry RC11's three unchanged). U2 needs no engi
   - The params edit never writes the committed answer's params (a frozen-object spy).
   - Combined with a draft stress and a params edit applies both (one request carries both).
   - The stopgap names exactly the stresses missing from the table, and is absent when none are.
+  - An infeasible run reads its own words on its bar, and those words never offer Refresh.
+  - A stress refused by a compiled-params gate makes no request, and Combined runs without it.
 - **Verification:** the RC11 unit files green with no expectation changed; the RC11 fit arms on `retired`, `health` and `dip` green on Windows.
 
 ### U2. Lower returns
@@ -210,7 +214,7 @@ U1 first (the seam and the table carry RC11's three unchanged). U2 needs no engi
 - **Files:** `src/shared/model.ts`, `src/engine/taxCore.ts`, `src/engine/stateTax.ts`, `src/engine/magiLandscape.ts` (only if a rate reader is found outside the producers), `src/engine/simulate.ts` (`validateParams`), `src/intake/stress.ts`, `src/ui/copy.ts`; tests `src/engine/__tests__/taxOverlay.test.ts` (the convergence sweep at the range's top), `src/engine/__tests__/taxRateScale.test.ts` (new), `src/engine/__tests__/stateTax.test.ts`, `src/engine/__tests__/magiLandscape.test.ts`.
 - **Approach:**
   1. List every reader of an income tax rate before the edit (insight 173): the ordinary producer, the capital-gains rates, the surtax, the state rate, the rails and the marginal readout, and the working-year tax on pay. The learnings dossier says the working-year tax may sit in W rather than `taxPaid`; trace it and make the working-year check see the factor.
-  2. Re-run the gross-up convergence sweep at the candidate top factor; the slider's top is the largest sourced size that still converges inside the proven bound.
+  2. Re-run the gross-up convergence sweep at the candidate top factor, alone and with U6's top inflation shift (Combined); the slider's top is the largest sourced size that still converges inside the proven bound in both.
   3. A run that fails to converge comes back infeasible; its bar shows the error words (R11), never a missing bar.
 - **Test scenarios:**
   - Absent: byte-identical; engine identity IDENTICAL.
@@ -252,7 +256,7 @@ U1 first (the seam and the table carry RC11's three unchanged). U2 needs no engi
 - **Dependencies:** U2–U6.
 - **Files:** `src/ui/screens/retirement/StressTest.tsx`, `src/ui/screens/retirement/stressView.ts`, `src/viz/charts/stressBarsOptions.ts`, `src/ui/copy.ts`, `e2e/rc-screens.spec.ts` (the RC11 arms); tests `src/ui/screens/retirement/__tests__/stressView.test.ts`, `src/viz/charts/__tests__/stressBarsOptions.test.ts`.
 - **Approach:**
-  1. Before any layout change, measure the frame at 1440×731 and on the phone with every stress on, swapping the candidates into the live page (insights 097, 192).
+  1. Before any layout change, measure the frame at 1440×731 and on the phone with every stress on: up to eleven bars where the subsidy stress is offered, against the 11 px of room `dip`'s handle has today. Swap the candidates into the live page first (insights 097, 192). On the phone each of eleven columns gets about 30 px, so horizontal bars there are the first candidate to measure.
   2. Measure Refresh's wall time with all bars on `dip` (16,000 paths each) and `health`. RC11's arm allows 360 s: if a full Refresh does not fit, find out why first and never raise the limit blindly.
   3. Load the four design skills and `dataviz` first (`CLAUDE.md`).
   4. Extend the e2e arms: each new bar's name and count, the audit's label counts, one arm per stress on a seed where its count moves.
@@ -307,6 +311,6 @@ U1 first (the seam and the table carry RC11's three unchanged). U2 needs no engi
 
 ## Sources
 
-- The research dossiers (machine-local, best effort): `C:\Users\brigg\.claude\projects\C--Users-brigg-ai-learning-journey-projects-the-back-nine\b9-43-engine-stresses-research\` (`repo-research.md`, `trace.md`, `learnings.md`, `spec-flow.md`). The trace carries the figure-by-figure inflation table and the Part B and Part D landmine.
+- The research dossiers (machine-local, best effort): `C:\Users\brigg\.claude\projects\C--Users-brigg-ai-learning-journey-projects-the-back-nine\b9-43-engine-stresses-research\` (`repo-research.md`, `trace.md`, `learnings.md`, `spec-flow.md`). The trace carries the figure-by-figure inflation table and the Part B and Part D landmine; `spec-flow.md` grades about 25 flow gaps, and its should-plan and later ones are not yet folded in.
 - `docs/plans/rightcapital-map.md`, item 8 and §6's Stress tests row; `docs/plans/6-rightcapital-ui-plan.md`, RC11; `docs/research/rightcapital-ui-reference.md` §2.13.
 - Insights 133 (Combined measured, not assumed), 172, 173, 174, 097 and 192 (measure the frame first), 203 (refuse in intake), and DND 012.

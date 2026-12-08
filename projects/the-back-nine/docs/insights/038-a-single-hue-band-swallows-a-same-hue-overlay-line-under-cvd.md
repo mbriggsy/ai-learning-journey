@@ -3,7 +3,7 @@ title: A single-hue band swallows a same-hue overlay line under CVD — measure 
 date: 2026-06-14
 phase: P2 (U6 — the colorblind-safe viz foundation)
 modules: [viz]
-tags: [cvd, palette, oklab, composite, color, accessibility, deuteranopia, culori, planted-fail, measure-not-prose, protanopia, spare-slot, brand-palette, oklch-search, inherited-ira]
+tags: [cvd, palette, oklab, composite, color, accessibility, deuteranopia, culori, planted-fail, measure-not-prose, protanopia, spare-slot, brand-palette, oklch-search, inherited-ira, grayscale, lightness-separated-palette, darker-ink, drawing-order, zIndex, sits-on-a-line, calibration]
 ---
 
 ## Problem
@@ -87,3 +87,21 @@ Taking the next slot would have shipped a `cue` row: a part told from its neighb
 Lesson: a brand palette's spare slots were picked for the brand, not for your new part's neighbours. Measure the new part
 against the hues it actually sits beside, under each simulated deficiency, before taking the next slot, and search the
 space when no slot clears.
+
+## Extended (2026-12-08, b9-39's Calibration colours `504179e`): a palette that separates its hues by lightness cannot be darkened for a grayscale arm
+
+Calibration draws the plan as a pale area (a 35% fill) with every line over it. Measured first, every stroke over that
+fill cleared the 0.10 floor under all three simulations (the weakest, the 10% top's sky, at 0.137), and the palette probe
+now holds that composite (its plant, the same sky over a fill at 0.5, reads 0.092). The colour seat's grayscale flags
+(the sky at 1.48:1 inside the fill) asked for darker inks, and darkening broke the colour arm: sky at oklch L 0.68 fell
+to 0.043 against the green edge, green at L 0.58 to 0.045 against the blue run, and the blue/green pair the chart's pair
+grammar stands on clears the floor by only 0.008 today. The two "merges" the seat saw were not colours at all. The run
+without conversions sits on a bracket line (`health` after the first death: about $50,754 against the 12% top's
+$50,400, under a pixel apart), and its dashes drew under the solid line. Drawing it over every line (`zIndex: 1` in
+`calibrationOptions.ts`) fixed it, and no palette change could have.
+
+**What it adds:** where a palette tells its hues apart partly by lightness, a grayscale arm and the colour-blind arm pull
+in opposite directions: darkening one ink for grayscale moves it onto a neighbour's lightness under simulation. Measure
+the darker ink against every neighbour before taking it; leave the grayscale arm to the words (each line named at its
+end) when no ink clears both. And before calling two marks a colour merge, check whether one simply sits on the other:
+drawing order is a fix no palette gives.

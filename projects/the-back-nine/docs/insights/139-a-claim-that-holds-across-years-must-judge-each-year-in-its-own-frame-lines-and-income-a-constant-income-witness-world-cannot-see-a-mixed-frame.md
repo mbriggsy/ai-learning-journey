@@ -3,7 +3,7 @@ title: "A claim that holds ACROSS years must judge each year in that year's OWN 
 date: 2026-09-28
 phase: Act 4 hardening (the year-0 IRMAA anchors, SOLVER_CODE_VERSION 8 — b344f591..65213d00; caught by council wf_71f675da-8cf's red team before commit)
 modules: [src/engine/solver/candidates.ts, src/engine/solver/solveAnchor.ts, src/engine/solver/__tests__/candidates.test.ts, src/engine/solver/__tests__/solveAnchor.test.ts]
-tags: [frame, cross-year, window, skeleton, witness-world, irmaa, social-security, oracle-independence, red-team, calm-but-wrong, copy-across-years, short-years, every-year-row, omission, straddle, event-years, unlisted-year, drift-year, money-picture, typed-below, household-lever, repeated-choice, conversion-schedule, one-year-figure, window-heading, rate-to-total, anchor-year, conversion-block, health-care, marketplace, aca-cliff, roth-conversion, D7, price-frame, bill-year, first-reachable-bill, irmaaBillScalesFor, step-card, picker-label, conversionLineChoice, todays-schedule]
+tags: [frame, cross-year, window, skeleton, witness-world, irmaa, social-security, oracle-independence, red-team, calm-but-wrong, copy-across-years, short-years, every-year-row, omission, straddle, event-years, unlisted-year, drift-year, money-picture, typed-below, household-lever, repeated-choice, conversion-schedule, one-year-figure, window-heading, rate-to-total, anchor-year, conversion-block, health-care, marketplace, aca-cliff, roth-conversion, D7, price-frame, bill-year, first-reachable-bill, irmaaBillScalesFor, step-card, picker-label, conversionLineChoice, todays-schedule, two-limits, shrink-year, limit-changes-each-year, gap-to-own-limit, rothDiscountEnds]
 ---
 
 ## Problem
@@ -144,3 +144,17 @@ the 2030 bill (~$136 a month each in today's dollars). U7's adversary caught it.
 **What it adds:** a price printed beside a line is one more term of the claim: read it from the year the decision's
 consequence lands (the first bill it can reach), on the scales that line's own card uses, never from today's schedule
 because the label is shown today. Here the old price was rosy, because Medicare's surcharges grow faster than prices.
+
+## Extended (2026-12-08, b9-41's shrink words `d88d180`): a gap printed in one paragraph with a limit from another year is read against that limit
+
+The Roth row's discount line leads with the marketplace limit of its first crossing year: on `healthss`, $83,876 in
+2027, in today's dollars. b9-41 added the shrink year that comes closest to losing its discount, with its gap. That gap
+was measured to its own year's limit (2026's $84,600), and printed as "about $500 under it" it read against the lead's
+$83,876. On `healthnc` a reader once took the gap for the income itself: $84,600 − $83,876 = $724, close to the printed
+"$700". The fix names the gap's own year's limit by value in the same sentence, "($84,600; the limit changes each
+year)", so the two limits in one paragraph read as two years, not a clash (the `rothDiscountEnds` docblock in
+`src/ui/copy.ts`, THE SHRINK YEARS' DISTANCE).
+
+**What it adds:** judging each year in its own frame is not enough when the page prints two years' frames side by side.
+A figure measured against its own year's line must name that line, or the reader measures it against the line already
+printed. Where the line moves between years, say so in the same sentence.

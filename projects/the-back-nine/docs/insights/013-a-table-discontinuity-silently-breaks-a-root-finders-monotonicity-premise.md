@@ -3,7 +3,7 @@ title: A discontinuity in a sourced table silently breaks a root-finder's monoto
 date: 2026-06-07
 phase: P1·U3 (the U3-exit code-review pilot — the first formal ce:review pass on src/engine/**)
 modules: [src/engine/healthOverlay.ts]
-tags: [fixed-point, bisection, monotonicity, discontinuity, ACA, IRMAA, optimizer-curse, calm-but-wrong, code-review-pilot, insight-006, insight-007, line-search, secant, local-slope, convex-metric, bracket-never-halves, trial-count, searchLineFill, neighbour-dollar, flat-range, on-the-line, float-dust, monotonicity-property, bracket-fill, dust-tolerance, arbitrary-point, regula-falsi, illinois, false-position, flat-side, halving-fallback, RAIL_HALVING_MAX_PASSES, settleOnRails, RAIL_SETTLE_CASE, fast-check-seed, budget-then-fallback]
+tags: [fixed-point, bisection, monotonicity, discontinuity, ACA, IRMAA, optimizer-curse, calm-but-wrong, code-review-pilot, insight-006, insight-007, line-search, secant, local-slope, convex-metric, bracket-never-halves, trial-count, searchLineFill, neighbour-dollar, flat-range, on-the-line, float-dust, monotonicity-property, bracket-fill, dust-tolerance, arbitrary-point, regula-falsi, illinois, false-position, flat-side, halving-fallback, RAIL_HALVING_MAX_PASSES, settleOnRails, RAIL_SETTLE_CASE, fast-check-seed, budget-then-fallback, metric-not-money, displaced-dollar, brokerage-gain, who-pays, one-sweep, calibration-i]
 ---
 
 ## Problem
@@ -133,3 +133,19 @@ false position the same way: a near-zero value at one end pins every chord to th
 then a fallback that converges whatever the curve (halving), placed after the old budget so every search that already
 converged stays byte-identical. And trace a search that will not settle pass by pass before raising its cap: the trace
 names the shape, a bigger cap only hides it.
+
+## Extended (2026-12-08, b9-40's Calibration (i), `3d78fdd`): a range flat in the metric a search reads is not flat in money
+
+The float-dust extension above said the flat range was "identical money", and b9-39 drafted a prescription from it:
+the range "lands the same income and tax". b9-40 measured it before building anything, with one sweep of the year's
+conversion and every other year left to its own search. On `health` 2032 under `bracket-fill`, conversions from about
+$35,000 to $107,361 all landed $100,800 of taxable income, the metric the search reads. But each converted dollar
+displaces a spending dollar, and the next account in the order pays it. There that was the brokerage account, whose sale
+carried a gain taxed at 15%: +$2,566 at the top of the range. With that money moved into Roth, so that Roth paid the
+displaced spending, the same range matched to the cent. The draft would have made the plan's conversion look free beside
+a cheaper one. No code changed; the register's (i) and this insight's out-of-date note record the measurement.
+
+**What it adds:** a search's metric is one reading of the year, not its cost. Where a range sits flat in that metric,
+ask who pays the dollar each point displaces, and read that account's own cost (a taxed gain, a penalty, a lost
+discount) before calling the points the same money. One sweep of the year, against the full tax and the end balances,
+settles it.

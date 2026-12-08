@@ -3,7 +3,7 @@ title: A reader acts on a sentence, not on its truth value — true sentences on
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 2 to 5, the go-live's review
 modules: [src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx, src/ui/copy.ts]
-tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over, subtraction, reader-arithmetic, room, per-dollar-rate, aca-cliff, roth-conversion, own-draws, health-care, conversion-block, calibration, cross-chart, off-chart-line, nearest-cliff, medicare-line, gap-guard, not-an-amount-to-convert, dedupe-by-position, guard-placement, tautological-oracle, step-card, medicare-step-card, guard-every-surface, room-under-a-line, calibrationGapGuard, all-65-household, threshold-direction, lower-reads-good, crossing-years-only, whole-cost, division, two-facts]
+tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over, subtraction, reader-arithmetic, room, per-dollar-rate, aca-cliff, roth-conversion, own-draws, health-care, conversion-block, calibration, cross-chart, off-chart-line, nearest-cliff, medicare-line, gap-guard, not-an-amount-to-convert, dedupe-by-position, guard-placement, tautological-oracle, step-card, medicare-step-card, guard-every-surface, room-under-a-line, calibrationGapGuard, all-65-household, threshold-direction, lower-reads-good, crossing-years-only, whole-cost, division, two-facts, reader-sum, shared-base, conservative-rounding, lever-after-warning, cure-reading, fill-guard, provable-figure, halfway-year, first-death, firstDeathHalfway, medicareOneLeftYear, living-futures]
 ---
 
 ## Problem
@@ -200,3 +200,54 @@ figures, and gives the discount lost and the tax added as two facts, each with w
 **What it adds:** a sum is read as the whole of what its subject costs, so its years are the years the move is made in,
 not the years a line is crossed; and a total beside the amount moved is a ratio the reader will compute, so where the
 parts differ in kind (a loss, a prepayment) print them apart.
+
+## Extended (2026-12-08, b9-39's Calibration readout `89c5bc4`): figures a reader can add must add
+
+Calibration's readout printed "About $25,000 over the top of the 10% tax bracket ($24,800)" and "About $51,000 under
+the top of the 12% tax bracket ($100,800)" on `health` 2026. Each implies an income of $49,800, beside the printed
+"~$48,943". Both roundings were conservative and true (overs rounded up, gaps rounded down, KTD11), and together they
+made the reader's own check impossible. The fix computes each over and gap from the printed figures, to the dollar
+("$24,143 over…", "$51,857 under…"), and keeps the conservative direction by rounding the shared base, the income, up
+instead. A test reads the reader's sum off the rendered words across `health`, `healthss` and `healthline` on every chart
+and year, and the old rounding planted back reds it ("expected 49800 to be 48943").
+
+**What it adds:** two figures that share a base will be checked against each other. Rounding each one cautiously can
+make the set inconsistent, and an inconsistent set reads as a bug. Round the shared base once in the cautious direction
+and derive the rest from what is printed, then test the sum the reader will do on the rendered words.
+
+## Extended (2026-12-08, b9-41's shrink words `d88d180`): a lever offered right after a hazard warning reads as the cure for it
+
+The Roth row's new shrink sentence ends with a warning: "So can a fund payout or a sale your plan doesn't count", any of
+which can put the year over the limit and end its whole discount. The row then offered its fill lever: "to convert only
+up to that limit… choose Fill up to a line… A year at the limit keeps its discount." Both fresh-read seats, a cold reader
+and a hunter, read the fill as the answer to the warning. It is the reverse: the fill takes `healthss` 2026 from $561
+under the limit to $0, leaving no room at all for a payout. The fill's guard now says "A year at the limit keeps its
+discount, but it leaves no room for a fund payout or a sale your plan doesn't count: one dollar over loses the whole
+year's discount" (the `rothDiscountEnds` docblock in `src/ui/copy.ts`).
+
+**What it adds:** readers take whatever follows a warning as the remedy. When the next control makes the hazard worse,
+its own sentence must say so against that same hazard, in the warning's words.
+
+## Extended (2026-12-08, b9-41's death-year line `8b21e88`): a figure chosen because it is provable can still invite the rosy act
+
+Calibration's steady future names when one of the couple dies. Health Care says "in more than half of the futures, one
+of you has died by then" at 2048 on `healthnc`. The first draft of Calibration's new sentence gave the steady future's
+first year alone, 2051: "in more than half of the many futures, one of you has died by 2051". That is always true, since
+at the earlier person's own median year d, 1 − S1(d)·S2(d) > ½. But beside Health Care's 2048 a cold reader took it as
+fewer, later years alone, the rosy side for a couple deciding whether to convert while they still file jointly. The
+figure the reader's act needs is the halfway year itself: the first row where S1(t)·S2(t) < ½, 2047 on `healthnc`
+(`TableMeta.firstDeathHalfway`, `firstDeathHalfwayOffset` in `src/ui/workbench/tableRun.ts`). The draft's "each of your
+own middle lifespans" was also false for the survivor: `middleLifespanScores` (`src/engine/longevity.ts`) gives the
+survivor the couple's last-survivor middle year, not their own.
+
+The two pages' years differ for a reason of population, as insight 141 warns. Health Care's one-left year
+(`medicareOneLeftYear` in `healthCareView.ts`) is the median count on Medicare among the living futures. It can never
+come before the halfway year over all futures (exactly one living plus both gone is at least exactly one living over at
+least one living). It lags a year on `health` (2048 against 2047), and where a Medicare start lifts the count it follows
+even the steady first year alone (`healthgap`: 2052 against 2051). The shipped sentence names 2047 and the person's age;
+the `calibrationOnTheirOwnMiddle` docblock in `src/ui/copy.ts` and the register's Tier 2 *Three "middle" end balances…*
+death-year bullets record the reasons and the NEGATIVE.
+
+**What it adds:** "always true" is a reason to trust a figure, not a reason to print it. Ask what the reader will do
+with it beside the figures already on the page. If a later true year reads as more time, print the year the reader's
+decision turns on, and check that every figure it sits beside is counted over the same futures.

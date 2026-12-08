@@ -1,0 +1,65 @@
+---
+title: A correction to a rosy figure rides at that figure's level, and its why is measured before it is written, then written as the step the reader lacks — on `dip` the bold one-path figure led while its many-futures correction closed a grey note below the phone's fold, and four wordings of the cautious why failed fresh reads until the line said what a middle return already counts
+date: 2026-12-08
+phase: The middle line (b9-37, `ab5aa34`; Caddie panel `wf_e9aad64f-0cb`)
+modules: [src/ui/copy.ts, src/ui/screens/retirement/comparisonsView.ts]
+tags: [correction, placement, rosy, cautious, metric, bold-figure, grey-note, fold, phone, middle-line, steady-path, many-futures, fan-median, why, mechanism, cause-split, measure-first, volatility-drag, lognormal-median, mix-variance, rebound, cmpSteadyMiddle, steadyBesideMiddle, comparisons, caddie, cold-read, dip, healthnc, date]
+---
+
+## Problem
+
+Comparisons' assets chart prints the steady path's end balance, one future with each part at its middle return every
+year. b9-37 added a line naming the many futures' middle beside it (`cmpSteadyMiddle`, gated by `steadyBesideMiddle`).
+Two things went wrong before it shipped.
+
+1. **Placement.** On `dip` (about 97% stocks) the bold metric and the chart's end label said about $1,510,000, while the
+   lower many-futures middle closed a grey note under the caption, below the fold on the phone. Three panel seats
+   flagged it; the context refuters upheld it, and the engine refuters found both figures true.
+2. **The why.** The draft's reason for the gap was written from intuition. A reason like "misses the rebound" would have
+   named a mechanism the engine lacks, since each year's return is drawn on its own. Then four wordings of the cautious
+   direction's why each failed a fresh read: "as stocks' and bonds' swings partly offset" (beside a path with no swings,
+   it explained nothing), "mixed" (read as "the results were mixed"), "the mix" (read two ways), and one where the
+   swings read as making the household richer.
+
+## Root Cause
+
+1. A reader takes the biggest, highest figure as the answer and treats a grey note below it as detail. When the figure
+   runs rosy, a correction placed lower is read late or not at all, and the error it corrects is the one the reader
+   acts on. When the figure runs cautious, the cost of a late read is only lost comfort.
+2. A why is a claim about a mechanism, and a guessed one may name something the model does not do. Even a measured
+   mechanism fails when the line skips the step the reader is missing: here, that the steady path's middle return
+   already carries the cost of its swings.
+
+## Fix
+
+- **Placement (`ab5aa34`):** the `less` line, the rosy direction where the one path runs high, joins the metric beside
+  the figure it corrects. Both fresh readers called it "the honest way round". The `more` line, the cautious direction,
+  stays in the caption's paragraph.
+- **The cause, measured before the words:** the many futures were split, through the table's own one-path runs, into
+  the market alone (each future's own market, middle lifespans) and the lifespans alone (each future's own lifespans,
+  the steady market). On `healthnc` (61% stocks) and `date` (98%) the lifespans alone sit within 0.5% of the steady
+  path, and the market alone lands on the fan. So the market's swings make the gap in both directions.
+- **The words, the reader's missing step:** "each middle return already counts what its swings cost, and stocks and
+  bonds together lose less to swings than each alone" (a lognormal's median carries its own volatility drag, and the
+  mix's variance is below the weighted parts'). The caption now says "stocks and bonds each at their own middle return
+  every year", the step the why stands on. The `less` arm says spending after a drop "takes a bigger bite". The
+  `cmpSteadyMiddle` docblock in `src/ui/copy.ts` records each failed wording and bans "misses the rebound".
+
+## Key Insight
+
+**Put a correction at the level of the figure it corrects when that figure runs rosy.** It may sit lower when the
+figure runs cautious. Ask which way the headline errs before deciding where its correction goes.
+
+**Measure the cause before writing the why.** Split the gap into its inputs through the engine's own runs, and write
+only a mechanism the model has. Then write the step the reader lacks, not the textbook reason. When fresh reads keep
+failing, ask what the reader must already know for the why to land, and say that.
+
+## Also Applies To
+
+- [[141]]: the same line's population and time axis (its 2026-12-08 extension). This insight is about its placement
+  and its why.
+- [[163]]: a figure argued from the page is a guess until the engine runs it. A why argued from intuition is the same
+  kind of guess.
+- [[160]]: a line's meaning is set by what renders beside it. A correction read below the fold is not beside its figure.
+- Every place a one-path figure leads in bold (the home's most likely path, a strategy's steady comparison): check which
+  way it errs against the many futures, and place the correction to match.

@@ -37,6 +37,8 @@ How Claude launches them:
 2. Makes sure the last message you typed holds nothing that would steer the readers: every Workflow helper is shown it.
 3. Launches it with `{ request, plan: { path, lastLine }, entry, brief }`: the job word for word as the planner got it, the plan's absolute path and its last line with text, and, when there are any, where the job comes from and the brief the planner was given.
 
+The Workflow tool runs only in a session with a Workflow opt-in (ultracode confirmed on by the system, or your own ask). In one without it, Claude starts the same three readers as plain helper agents, Opus at xhigh, each given the script's prompt for its lens and its answer shape (b9-44, 2026-12-08). The planner's request was not recorded word for word that time, so its substance went in its place, labelled as such: record the request in the plan's commit message when the plan is written.
+
 The result opens with an index, one line per fault, because the completion notice shows only the start of a long result. The first run (2026-11-12, on a 753-line plan) took 13 minutes and 0.74M helper tokens and returned 34 faults to check.
 
 ## What happens to the faults

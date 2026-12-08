@@ -111,6 +111,21 @@ by how much…*, and NOT closable by that entry's one-run build: the room is a s
 - **Would close it as ruled out (the minimalist's dissent):** the cliff plant measures current law within one $100 step of
   the plan, Briggsy's read finds the scoped sentence plainly the plan's own, and he rules current law's room the left
   side's question, already answered by its odds and premiums.
+- **The cliff plant, MEASURED 2026-12-08 (b9-33): within one $100 step on all 15 plants, so the dissent's first half
+  holds.** Method, through the app's own calls (`buildSpineParams` → `solveSpend`, the seed's own CRN seed; the anchor
+  year's ACA income from `simulate`'s `healthReadout`, row 1): each base's accounts (value and basis) scaled by k; the
+  bigger discount's room edge found at the seed's spend; the entered spend set two $100 steps under that edge (thin
+  room); then both rules solved at that spend. `healthss` (62/62, claiming at 62; the seed sits about $600 under the
+  cliff): k 1 → 7,000 vs 6,900; 0.7 → 5,500 vs 5,400; 0.65 → 5,200 vs 5,200; 0.6 → 5,000 vs 4,900 (anchor income
+  $90,038, over); **0.55 → 4,700 vs 4,700 (anchor income $82,288, about $2,300 under the cliff: the cliff-adjacent,
+  thin-room plant)**; 0.5 → 4,500 vs 4,500; 0.35 → 3,700 vs 3,700; 0.25 → 3,200 vs 3,100. `health`: 1 → 6,900 vs
+  6,800; 0.5 → 4,600 vs 4,500; 0.35 → 3,500 vs 3,400; 0.25 → 1,900 vs 1,900 (0.7 reads no direction). `healthgap`
+  (Sam 40: the most marketplace years): 1, 0.7, 0.5, 0.35 each one step apart (5,100 vs 5,000 down to 2,600 vs 2,500).
+  Current law never higher. Why so small: the room is an odds reading, and the whole credit lost for a few marketplace
+  years moves the odds about as much as $1,200 a year of spending. **The pilot's lean: close as ruled out**, once his
+  read of (a)'s scoped sentence lands (the For Briggsy line); the twin-solve build waits on his ruling. Unmeasured
+  still: a plant whose room's extra spending crosses the cliff exactly at the edge (between k 0.55 and 0.6 on
+  `healthss`); the 15 plants bracket it on both sides at one step or less.
 
 ### A fill to the marketplace limit is sized to the dollar on the year's own income, which every simulated future knows exactly, while a household converts before its December payouts are known — "At the income limit… A year at the limit keeps its discount" carries no word that a dollar over costs the year's whole discount (~$700 to ~$9,700 on `healthline`)
 

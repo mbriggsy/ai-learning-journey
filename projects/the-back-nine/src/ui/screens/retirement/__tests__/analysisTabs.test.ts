@@ -128,7 +128,27 @@ describe('Comparisons', () => {
     // The last row has Sam alone (Alex has died by then in this run): the age is named as Sam's, since the age axis counts Alex's.
     expect(last.alive).toEqual([false, true])
     expect(v.metric.startsWith(`New what-if has ~$${formatDeltaDollar(50_000)} more invested at Sam’s age`)).toBe(true)
-    expect(v.metric.endsWith(`(${START + last.t}) than your plan, in the steady market.`)).toBe(true)
+    // ...and since the axis counts Alex's age, the sentence says where that year sits: the chart's last year here (the
+    // register's *The rules line's door lands on the comparison…* (e)).
+    expect(v.metric.endsWith(`(${START + last.t}, the chart’s last year) than your plan, in the steady market.`)).toBe(true)
+    // The years axis prints the year itself: nothing to place.
+    const years = cmp('assets', { alternative: side('alternative', ready(more)), timeAxis: 'years' })
+    if (years.kind !== 'pair') throw new Error(years.kind)
+    expect(years.metric.endsWith(`(${START + last.t}) than your plan, in the steady market.`)).toBe(true)
+  })
+
+  it('a survivor’s year short of the chart’s end is placed by the first person’s age on the axis; a year with both living is not placed', () => {
+    const k = RETIRED.rows.findIndex((r) => r.alive[0] === false)
+    expect(k, '[test setup] Alex dies before the last row').toBeGreaterThan(0)
+    expect(k).toBeLessThan(RETIRED.rows.length - 1)
+    const first = RETIRED.meta.people[0]!
+    const v = cmp('assets', { alternative: side('alternative', ready(ranOutAt(RETIRED.rows, k))) })
+    if (v.kind !== 'pair') throw new Error(v.kind)
+    // Alex's age that year from the row's own count (his age today plus the row's years), not the chart's offset.
+    expect(v.metric).toContain(`(${START + k}, ${slots.analysisAgeOf(first.possessive, first.currentAge + RETIRED.rows[k]!.t)} on the chart)`)
+    const both = cmp('assets', { alternative: side('alternative', ready(ranOutAt(RETIRED.rows, k - 1))) })
+    if (both.kind !== 'pair') throw new Error(both.kind)
+    expect(both.metric).toContain(`(${START + k - 1})`)
   })
 
   it('a run that ran out early beside one that did not: the comparison and the tax total stop at the years both reach, said so; the ran-out line ends in words, never "~$0"', () => {

@@ -5222,6 +5222,14 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   Alex's 93 to find the point; the end label "~$1,280,000" finds it (the (e)/(b) panel's spouse and copy-law seats).
   Prescription: where the first person has died, add the chart's position ("…(2058, the chart’s last year)" where it is;
   else "Alex’s 93 on the chart").
+  **✅ BUILT 2026-12-08 (b9-33), as prescribed:** where the end sentence's ages are a survivor's (`survivorIn`,
+  `analysisRuns.ts`, the test `agesIn` now shares) on the age axis, its brackets carry the year's place (`slots.cmpWhen`,
+  `comparisonsView.ts`): "(2058, the chart’s last year)" where every line reaches that year, else "(2050, Alex’s age 85 on
+  the chart)" (the axis's own number, `year + axisOffset`). The years axis prints the year alone, and so does a year
+  with both living. `agesIn` is unchanged, so Retirement Details' ran-out line and the bars' names read as before. Seen at
+  1440×731 on `healthnc`: "Your plan holds ~$1,190,000 invested at Sam’s age 91 (2058, the chart’s last year), in the
+  steady market."; with the rules line applied, Comparisons' caveat holds at 722.6 of 731, unmoved (the rules arm and
+  the RC17 arms green on Windows).
 - (f) ⚑ **HOLDS — the Roth note's two pre-existing clauses name no direction.** "differences in plan cost-sharing — they
   could move this picture" gives no direction, though its own comment (`copy.ts`, the O16 block) knows it: converting
   past an income line can cost cost-sharing help, so the comparison reads a conversion better than it is; and

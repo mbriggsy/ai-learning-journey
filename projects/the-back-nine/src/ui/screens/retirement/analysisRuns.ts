@@ -99,9 +99,15 @@ export const yearOf = (meta: TableMeta, r: LedgerYearRow): number => meta.startC
 export function agesIn(meta: TableMeta, r: LedgerYearRow): string {
   const living = meta.people.flatMap((p, i) => (r.alive[i] === false ? [] : [{ p, i }]))
   if (living.length === 0) return slots.analysisAges(meta.people.map((p) => p.currentAge + r.t))
-  const survivor = living.length === 1 && living[0]!.i !== 0 ? living[0]!.p : undefined
+  const survivor = survivorIn(meta, r)
   if (survivor !== undefined) return slots.analysisAgeOf(survivor.possessive, survivor.currentAge + r.t)
   return slots.analysisAges(living.map(({ p }) => p.currentAge + r.t))
+}
+
+/** The survivor left alone in a row where the first person, whose age the age axis counts, has died; else undefined. */
+export function survivorIn(meta: TableMeta, r: LedgerYearRow): TableMeta['people'][number] | undefined {
+  const living = meta.people.flatMap((p, i) => (r.alive[i] === false ? [] : [{ p, i }]))
+  return living.length === 1 && living[0]!.i !== 0 ? living[0]!.p : undefined
 }
 
 /** The first retired row's t: the run's stop year, or row one on the all-retired route. */

@@ -8093,16 +8093,21 @@ export const slots = {
         : `In the ${steady ? 'steady' : 'rough'} market the money runs out ${sorted.map((r) => `in ${r.year} on ${r.name}`).join(' and ')}, and the years shown stop there`
     return through === null ? `${head}.` : `${head}, so the figures here count the years through ${through}, which both reach.`
   },
-  cmpMoreAt: (a: string, fig: string, dir: 'more' | 'less' | 'same', ages: string, year: number, b: string, steady: boolean): string =>
+  /** The brackets after the assets sentence's ages: the year, and where the ages are a survivor's on an age axis that
+   *  counts the first person's, where that year sits on the chart (`onChart`), so the reader never works out one age from
+   *  the other (the register's *The rules line's door lands on the comparison…* (e)). */
+  cmpWhen: (year: number, onChart: { readonly kind: 'end' } | { readonly kind: 'axis'; readonly age: string } | null): string =>
+    onChart === null ? `${year}` : onChart.kind === 'end' ? `${year}, the chart’s last year` : `${year}, ${onChart.age} on the chart`,
+  cmpMoreAt: (a: string, fig: string, dir: 'more' | 'less' | 'same', ages: string, when: string, b: string, steady: boolean): string =>
     dir === 'same'
-      ? `${a} and ${b} hold about the same invested at ${ages} (${year}), in the ${steady ? 'steady' : 'rough'} market.`
-      : `${a} has ~$${fig} ${dir} invested at ${ages} (${year}) than ${b}, in the ${steady ? 'steady' : 'rough'} market.`,
-  cmpOneAt: (a: string, fig: string, ages: string, year: number, steady: boolean): string =>
-    `${a} holds ~$${fig} invested at ${ages} (${year}), in the ${steady ? 'steady' : 'rough'} market.`,
-  cmpBothRanOut: (a: string, b: string, ages: string, year: number, steady: boolean): string =>
-    `${a} and ${b} both run out of money at ${ages} (${year}), in the ${steady ? 'steady' : 'rough'} market.`,
-  cmpOneRanOut: (a: string, ages: string, year: number, steady: boolean): string =>
-    `${a} runs out of money at ${ages} (${year}), in the ${steady ? 'steady' : 'rough'} market.`,
+      ? `${a} and ${b} hold about the same invested at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`
+      : `${a} has ~$${fig} ${dir} invested at ${ages} (${when}) than ${b}, in the ${steady ? 'steady' : 'rough'} market.`,
+  cmpOneAt: (a: string, fig: string, ages: string, when: string, steady: boolean): string =>
+    `${a} holds ~$${fig} invested at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
+  cmpBothRanOut: (a: string, b: string, ages: string, when: string, steady: boolean): string =>
+    `${a} and ${b} both run out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
+  cmpOneRanOut: (a: string, ages: string, when: string, steady: boolean): string =>
+    `${a} runs out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
   /** A list of years, each unbroken run as one span: "2028", "2028 and 2029", "2026 through 2029", several joined. */
   analysisYears: (years: readonly number[]): string => {
     const sorted = [...new Set(years)].sort((a, b) => a - b)

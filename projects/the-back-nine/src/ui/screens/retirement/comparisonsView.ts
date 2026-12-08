@@ -59,6 +59,7 @@ import {
   ranOutNote,
   retiredPaidRows,
   startTotal,
+  survivorIn,
   workingPaidRows,
   yearOf,
   type AnalysisInput,
@@ -214,17 +215,28 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     }
     const cmpRow = cmp.rows.find((r) => yearOf(cmp.meta, r) === year) ?? cmp.rows.at(-1)!
     const ages = agesIn(cmp.meta, cmpRow)
+    // A survivor's age on the age axis, which counts the first person's: the year's place on the chart is said too, its
+    // last year where every line reaches it, else the axis's own age there, so the reader never works out one age from the
+    // other (the register's *The rules line's door lands on the comparison…* (e)). The years axis prints the year itself.
+    const chartEnd = Math.max(...sides.map((s) => endOf(s).year))
+    const onChart =
+      input.timeAxis === 'years' || survivorIn(cmp.meta, cmpRow) === undefined
+        ? null
+        : year === chartEnd
+          ? ({ kind: 'end' } as const)
+          : ({ kind: 'axis', age: slots.analysisAgeOf(cmp.meta.people[0]!.possessive, year + axis.axisOffset) } as const)
+    const when = slots.cmpWhen(year, onChart)
     // Your plan alone, run out at its last year: its close there is no balance, so the sentence says the money ran out,
     // never "holds ~$0" (as its line's end says).
     const metric = single
       ? endOf(cmp).ranOut
-        ? slots.cmpOneRanOut(cmp.title, ages, year, steady)
-        : slots.cmpOneAt(cmp.title, formatDeltaDollar(at(cmp)), ages, year, steady)
+        ? slots.cmpOneRanOut(cmp.title, ages, when, steady)
+        : slots.cmpOneAt(cmp.title, formatDeltaDollar(at(cmp)), ages, when, steady)
       : (() => {
           // Both run out by that year: neither holds anything, so never "about the same invested".
-          if (endOf(alt!).ranOut && endOf(cmp).ranOut && endOf(alt!).year === year && endOf(cmp).year === year) return slots.cmpBothRanOut(alt!.title, cmp.mid, ages, year, steady)
+          if (endOf(alt!).ranOut && endOf(cmp).ranOut && endOf(alt!).year === year && endOf(cmp).year === year) return slots.cmpBothRanOut(alt!.title, cmp.mid, ages, when, steady)
           const d = direction(at(alt!), at(cmp), formatDeltaDollar)
-          return slots.cmpMoreAt(alt!.title, d.fig, d.dir, ages, year, cmp.mid, steady)
+          return slots.cmpMoreAt(alt!.title, d.fig, d.dir, ages, when, cmp.mid, steady)
         })()
     const out = ranOutNote(sides, steady, year)
     return {

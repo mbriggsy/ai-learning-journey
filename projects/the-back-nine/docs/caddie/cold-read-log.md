@@ -25,6 +25,37 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 
 ---
 
+## 2026-12-08 (b9-cloud-32) — the rules line group's (a) built (`f2ee123`: the room sentence names the plan's rules at its head), (b) built (`4db3485`: the what-if that changes the rules alone is named "Current law") and (c)'s shipped "Use this" (`2deef9a`) — walk on `4db3485`'s tree (`temp/caddie/b9c32-rules-door`: `seed:healthnc`'s SEED_EXTRAS alone; the panel bundle `…/door` holds the door's first frame, its landing and the tray opened on it, in user order), REAL+PHONE; panel `wf_be8c1cd1-e0a` (30 agents, Opus xhigh, de-authored, 0 errors: a cold first look on the landing, an unprimed spouse, a copy-law finder, a calm reader, a CVD screener, a hunter, then 1–3 refuters a finding, two through the engine).
+
+**surface:** Probability reached by "Compare your plan with current law" on `healthnc` with the bigger discount applied: "Current law" (picker and half) beside "Your plan"; the right column's "Under the bigger discount your plan assumes, there looks to be room to spend more than $6,500 a month. At about $6,900 a month, your plan would still read on track. Above that, it starts to sit close to the line."; the tray's marketplace row with "Use this" under the plan's value.
+
+**firstImpression:** *"A retirement-plan analysis page for a couple (Alex, Sam). It says they are on track: 9 of 10 futures covered, about $1.6mm left over, the same under "Current law" and "Your plan" side by side. The tone is calm, careful and heavily hedged, and it says out loud what it assumes, which earns trust. A banner warns that the plan rests on a subsidy that isn't current law, but then everything on screen reads the same either way. I feel reassured but slightly puzzled about what the warning was for."*
+
+**toneVerdict:** SOFT-FLAG on what was built; the HOLDS items it re-found stay held.
+
+**findings (each checked against the bundle and the refuters):**
+- **(a) reads as scoped (the council's sentence-2 question answered):** the hunter: "Sentence 2 holds under the head scope: 'your plan would still' is the bigger-discount half"; the refuters killed every figure claim ($6,900 is the plan's measured edge, both rings 9 of 10). ⚑ What survives is the carry-over: no rendered line gives current law's own room, so a couple can carry $6,900 across, one $100 step past current law's edge ($6,800) — the spouse ("reads as OUR real limit"), copy-law and hunter seats, high; refuters split, the engine angle upholding. That is the Tier 0 *The room in a frame that changes the subsidy rules is the plan's alone…*, already filed; nothing new to file.
+- **(b) holds:** no seat misread which side is current law on Probability. The tray-column reading ("Current law" over Spending $78,000 and age 67 read as what the law sets; copy-law and spouse, medium) died on its refuter: the inputs sit under "Current law", the values under "Your plan". Kept as a watch: the column header now carries the what-if's name.
+- **(c) split:** "Use this" under "If the bigger discount returns" read as the tool advising the not-law value (the spouse high, copy-law and hunter medium); 2 of 3 refuters killed it (the plan's route is "Apply to my plan" on screen; the ↶ glyph marks a way back). Words his: on the For Briggsy line beside the shipped "Use this"; no third rewording before his read.
+- **Re-found, already filed:** ⚑ the two bars' "~$1.6mm" over a real gap ((g); a refuter's engine run: the bigger discount ends at $1,637,303, current law at $1,553,396, $83,907 apart, each "~$1.6mm" honest one-decimal rounding); ⚑ the Roth note's cost-sharing clause with no direction ((f); refuters split); the banner still offering its door above the comparison it opened ((h)'s rider); doubled hedges ("around ~$380,000", "about ~$1,830"; the Tier 2 Calibration group's (d) shape).
+- **New, low (a rider for the group):** the health line leaves the ~$35,000 gap to subtract (~$380,000 against ~$345,000) and names no years (refuter upheld: no rendered line states the gap; a refuter measured it as marketplace ~$89k against ~$50k, Medicare alike).
+
+**falsePassHunt:** attempted on all three states at both sizes. Survived: the carry-over of $6,900 to current law (HOLDS, the Tier 0), the equal bars (HOLDS, (g)). Died: the scope lost by sentence 2 (the subject "your plan" carries it), "Both read 9 of 10" read as both rooms (the rings it names sit beside it), the cost-sharing line read as false (the engine prices no cost-sharing; out-of-pocket rides spending).
+
+**colorBlindCheck:** flags only. The sides stay apart by words and solid against hatched; under deuteranopia and protanopia current law's bar renders flat gray beside a vivid hatched plan bar (nit); the tray row's "Your plan" label is sr-only and the column heads scroll off (medium, rides (c)).
+
+**comprehension:** the spouse: "on track, 9 of 10, either way; health insurance costs ~$35,000 more under current law; 'we can spend ~$6,900' feels like ours; next step unclear: switch the plan, or nothing?"
+
+**routedToOracle:** none new: current law's room is the filed Tier 0's build; the bars' grain is (g).
+
+**prediction:** he reads "Under the bigger discount your plan assumes" as the plan's room and asks "and what is it under current law?"; "Current law" beside "Your plan" draws no question; "Use this" he reads as a way back to the plan's value.
+
+**disposition:** HARD-FLAG — HELD FOR THE ORACLE on the Tier 0 room (current law's own room) and (g)'s bars, as before; (a) and (b) as built ship (each makes the frame truer and neither is rosy); (c) rides his read.
+
+**evidence:** `temp/caddie/b9c32-rules-door/door` (real/ and phone/, states 1 to 3); the door arm in `e2e/rc-screens.spec.ts` (green on this box, the reserve planted red once); the unit pins for (a) and (b). Corpus current (no new read of his since b9-cloud-30's card).
+
+---
+
 ## 2026-12-08 (b9-cloud-30) — the rules line's door lands on current law (`22ce42a`, then `2fb9062`), the tray's Roth note names the discount and Comparisons names a survivor's age (`fb69217`) — walks on `healthnc` with the bigger discount applied through the tray (`temp/caddie/rules-door-landing`, `…-e-b`, `…-2`; `22ce42a` taught `walkStepCard` the door's states and `captureLanded`, the window as the press left it), REAL+PHONE; three panels (Opus xhigh, de-authored, 0 errors): `wf_00404951-aeb` (41 agents) on the first landing, `wf_2e2ef90c-6c6` (25) on (e) and (b), and fresh seats `wf_8f7d14a1-aaa` on the moved landing.
 
 **surface:** the grey line's button and where it lands; the tray's Roth note; Comparisons' end sentence. First landing: the button "Open the discount rules in the action items" opened current law as a new what-if, ran it, and scrolled the tray to its subsidy row. Shipped: "Compare your plan with current law" lands on Probability's two sides, current law on the left, its run asked at once; "Lifetime health premiums could run around ~$380,000 under current law, versus ~$345,000 under the bigger discount your plan assumes."; over unkept work, on the page pressed, "Comparing with current law replaces the what-if you were trying on Analysis, which isn’t kept. Your plan stays as it is." / "Compare with current law".

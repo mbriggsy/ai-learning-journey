@@ -5224,11 +5224,18 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   hunter, high): current law's bar sits near $1.54mm by its gridlines, the plan's near $1.61–1.63mm, so "Both read 9 of
   10" with equal labels reads as no difference. Prescription: the
   bars' labels on a grain that shows a gap their heights show, or one sentence naming it.
+  **MEASURED 2026-12-08 (b9-cloud-32's card, a refuter's engine run on `healthnc`):** the bigger discount ends at
+  $1,637,303, current law at $1,553,396 ($83,907 apart; current law clears the $1.55mm rounding edge by ~$3,400), so
+  each "~$1.6mm" is honest one-decimal rounding and the pair still reads as no difference.
 - (h) **One mechanism, four names:** "the bigger marketplace discount" (the line), "the income-based discount" (Health
   Care), "Help with marketplace premiums" (the tray row, rule 3's inverted frame) and "Current law" (its choice). The
   row is the one to rename. Riders: the grey line stays unchanged after its door lands; the ask's "the what-if you were
   trying" never says what was in it; Comparisons' ~$1,280,000 (steady market, the plan's last year) and Probability's
   ~$1.6mm (middle future, the second death) end figures are never told apart.
+- (i) **The health line leaves its gap to subtract** (b9-cloud-32's card, the copy-law seat; refuter upheld, low): "~$380,000
+  under current law, versus ~$345,000 under the bigger discount your plan assumes" never states the ~$35,000 and names no
+  years (a refuter measured it as the marketplace years, ~$89k against ~$50k, Medicare alike), and doubles its hedge
+  ("around ~"). Prescription: name the difference and its years in the line (words his), one hedge.
 
 ## Tier 2 — what breaks on someone else’s device or household
 

@@ -6101,13 +6101,23 @@ re-clear it from this list.
   Apply, and nothing on the row says so (the hunter, the calm seat and the fresh spouse: "Apply to my plan" scares a
   reader who did not set the plan up). Prescription: land with "Current law" picked and its run landed on the left, or
   say the steps on the row.
+  **✅ BUILT 2026-12-08 (b9-cloud-30, `22ce42a` then `2fb9062`):** the door, now "Compare your plan with current law", opens
+  current law as a new what-if on Probability's left beside the plan, its run asked at once, and lands on the comparison
+  (the tray as it was; its row holds current law for Apply). Its Caddie pre-walk moved the landing off the tray's row (no
+  answer in that frame, the phone's sheet covering it) and named each side's rules in the premiums line. Over unkept work
+  it asks first, on the page it was pressed on. The card is in `docs/caddie/cold-read-log.md`.
 - (e) **The tray's "The income-based discount itself is already in these numbers, including what a conversion does to
   it."** names no discount: under the bigger discount it is that one, in the tray the rules line's door opens (the
   fresh hunter and spouse, medium). Prescription: name the bigger discount there when it is applied.
+  **✅ BUILT 2026-12-08 (b9-cloud-30, `fb69217`):** the note names the discount the numbers carry (`marketplaceDiscountShown`):
+  the bigger one where both sides assume it, each side's own where the what-if's run tries other rules than the plan.
 - (b) **Comparisons names Sam's age on Alex's axis.** "Your plan holds ~$1,280,000 invested at age 91 (2058)" on
   `healthnc`, whose chart's axis is "Alex’s age" and ends at 93 in 2058 (Alex is 61 now; 91 is Sam's age then): a reader
   looks for the point at the wrong place (the hunter, 2 of 2 refuters). Prescription: name whose age it is, or use the
   axis's person.
+  **✅ BUILT 2026-12-08 (b9-cloud-30, `fb69217`):** `agesIn` names the survivor where the first person (the age axis's) has
+  died: "…invested at Sam's age 91 (2058)…". Kept, not the axis person's age: the sentence never names the age of someone
+  dead by then (`agesIn` lists the living alone, on purpose).
 - (c) **Health Care's Medicare charts halve at about Alex's 83 with no word why** (the first-look reader): in the middle
   future one of the two has died by then. Prescription: a note under the charts naming the drop and its cause.
 - (d) **Snapshot's fan labels the middle-half band with the eight-in-ten range** (the CVD seat): under "The middle half of

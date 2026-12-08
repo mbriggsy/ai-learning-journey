@@ -5265,6 +5265,13 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   row is the one to rename. Riders: the grey line stays unchanged after its door lands; the ask's "the what-if you were
   trying" never says what was in it; Comparisons' ~$1,280,000 (steady market, the plan's last year) and Probability's
   ~$1.6mm (middle future, the second death) end figures are never told apart.
+  **✅ The row BUILT 2026-12-08 (b9-33; words flagged for his read):** the tray's row (`workbenchRailAcaTitle`, the
+  Action Items tray and Health Care's tray both) reads "Marketplace discount", the name the rules line ("the bigger
+  marketplace discount"), the Apply line ("current law’s marketplace discount") and the Roth notes use; its way back's
+  spoken name follows ("Use this: your plan’s Marketplace discount"). Seen at 1440×731 on `healthnc`, one line beside
+  "Current law" (30 characters down to 20, so no seam can grow). Health Care's "the income-based discount" stays: it says
+  what the discount turns on. The three riders stay open (since (e), Comparisons' end sentence names its year's place
+  and market, which tells its figure apart in part).
 - (i) **The health line leaves its gap to subtract** (b9-32's card, the copy-law seat; refuter upheld, low): "~$380,000
   under current law, versus ~$345,000 under the bigger discount your plan assumes" never states the ~$35,000 and names no
   years (a refuter measured it as the marketplace years, ~$89k against ~$50k, Medicare alike), and doubles its hedge

@@ -3304,8 +3304,10 @@ export const copy = {
   conversionLineMarketplaceLimit: 'the income limit for the marketplace discount',
   // Withdrawal order.
   workbenchRailOrderTitle: 'Withdrawal order',
-  // The marketplace regime.
-  workbenchRailAcaTitle: 'Help with marketplace premiums',
+  // The marketplace regime, named as the rules line, the Apply line and the Roth notes name it (the register's *The rules
+  // line's door lands on the comparison…* (h): one mechanism had four names; "Help with marketplace premiums" also read as
+  // help the household gets, not the rules its choices pick).
+  workbenchRailAcaTitle: 'Marketplace discount',
   // Apply.
   workbenchRailApply: 'Apply to my plan',
   workbenchRailApplyEmpty: 'Nothing to apply yet.',

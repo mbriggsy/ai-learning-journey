@@ -2278,14 +2278,16 @@ export const copy = {
   // premiums), so the direction now covers every figure the page shows; and "discount returns" read as investment
   // returns. "Can": a household too high-income for either discount reads the same under both rules.
   staleRulesWhatIf: 'Your plan assumes the bigger marketplace discount comes back, which isn’t current law. Under current law, these figures can read worse.',
-  /** Its door names where it leads, never a result: "Try current law" promised current law's answer, and the landing (the
-   *  tray at the subsidy row, nothing run) showed the plan's own 9 of 10 beside it (the spouse seat, high). */
-  staleRulesWhatIfDoor: 'Open the discount rules in the action items',
-  /** Its door over a what-if not yet kept: current law opens as a new what-if on the left, replacing the working one, so
-   *  the door asks first (the left picker's ask, `probabilityOpenDropsAsk`, in the door's terms: "another one" named no
-   *  what-if the door had said it would open). */
-  staleRulesWhatIfDoorAsk: 'Opening current law as a new what-if drops the what-if you haven’t kept. Your plan stays as it is.',
-  staleRulesWhatIfDoorGo: 'Open current law',
+  /** Its door names what its landing shows. Until b9-cloud-30 it named its place ("Open the discount rules in the action
+   *  items"), because "Try current law" promised current law's answer and the landing (the tray at the subsidy row,
+   *  nothing run) showed the plan's own 9 of 10 beside it (the spouse seat, high). The door now runs current law and lands
+   *  on the comparison, Probability's two sides, so it names the comparison. */
+  staleRulesWhatIfDoor: 'Compare your plan with current law',
+  /** Its door over a what-if not yet kept, asked on the page the door was pressed on: current law opens as a new what-if on
+   *  Analysis's left side, replacing the working one (the left picker's ask, `probabilityOpenDropsAsk`, in the door's
+   *  terms; "kept" meant nothing to the spouse seat, so the words say where the what-if is). */
+  staleRulesWhatIfDoorAsk: 'Comparing with current law replaces the what-if you were trying on Analysis, which isn’t kept. Your plan stays as it is.',
+  staleRulesWhatIfDoorGo: 'Compare with current law',
   // The pay check's KTD21 standing line on the result: the household's W no longer matches what it
   // was given against, and the engine keeps using the last figure it gave (R4) — so the date says so,
   // calmly, in the `.fod-note` register. Never role=alert. The door opens the assumptions panel at
@@ -6348,7 +6350,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2909` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2911` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -7516,6 +7518,13 @@ export const slots = {
    *  "this way" would point at no half, so the what-if is named. */
   subsidyRegimeCostDeltaWith: (name: string, withFormatted: string, withoutFormatted: string): string =>
     `Lifetime health premiums could run around ~$${withFormatted} with ${name}, versus ~$${withoutFormatted} as figured now.`,
+  /** The same line where the what-if changes the subsidy rules alone (the rules line's door opens one on current law):
+   *  each side's rules named, since "this way" named no rules and the reader could not tell which side cost more (the
+   *  door's Caddie walk, b9-cloud-30). */
+  subsidyRegimeCostDeltaCurrentLaw: (withFormatted: string, withoutFormatted: string): string =>
+    `Lifetime health premiums could run around ~$${withFormatted} under current law, versus ~$${withoutFormatted} under the bigger discount your plan assumes.`,
+  subsidyRegimeCostDeltaBigger: (withFormatted: string, withoutFormatted: string): string =>
+    `Lifetime health premiums could run around ~$${withFormatted} if the bigger discount returns, versus ~$${withoutFormatted} under current law, as your plan figures them.`,
   /** The even arm (Caddie 2026-07-10): both medians can ROUND to one figure, and "~$99,800 … versus ~$99,800" reads as a
    *  twin-number glitch — say "about the same" and quote the shared figure once. The compose gates on the FORMATTED
    *  strings being equal. */

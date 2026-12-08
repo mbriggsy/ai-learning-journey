@@ -1452,6 +1452,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     trayOneTimeApplyDeletes: slots.trayOneTimeApplyDeletes(['Selling the house']),
     probabilityDifferenceBetween: slots.probabilityDifferenceBetween('Move to Florida', '7 of 10', 'new what-if', '8 of 10'),
     subsidyRegimeCostDelta: slots.subsidyRegimeCostDelta('320,000', '330,000'),
+    subsidyRegimeCostDeltaCurrentLaw: slots.subsidyRegimeCostDeltaCurrentLaw('380,000', '345,000'),
+    subsidyRegimeCostDeltaBigger: slots.subsidyRegimeCostDeltaBigger('345,000', '380,000'),
     subsidyRegimeCostEven: slots.subsidyRegimeCostEven('270,000'),
     subsidyRegimeCostDeltaWith: slots.subsidyRegimeCostDeltaWith('Old rules', '320,000', '330,000'),
     probabilityKeptChanged: slots.probabilityKeptChanged('Move to Florida'),

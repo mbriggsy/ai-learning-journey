@@ -58,7 +58,7 @@ import { floorLineText, heroLead } from '../../dateHero'
 import { composeDateSplit } from '../../dateSplit'
 import { dateTradeoffPoint } from '../../dateTradeoff'
 import { staticDisclosures } from '../../entryCopy'
-import { formatDeltaDollar, formatMmDollar, formatPerMonth, mmAxisFormatterFor } from '../../money'
+import { deltaDollarBlock, formatMmDollar, formatPerMonth, mmAxisFormatterFor } from '../../money'
 import { OUTCOME_PRESENTATION } from '../../outcomeStates'
 import { ringFace, type RingFace } from '../../ringReading'
 import { spendingBasisLine } from '../../survivorLines'
@@ -400,16 +400,31 @@ const HEALTH_RESERVE_FIGURE = '9,999,000'
  * (the committed answer's `depletionYears`); the working route's plan run carries no such flag yet, so there only the
  * what-if side's (`whatIfHealthRanOut`, its own run's) can add it.
  */
-export function healthLine(view: WhatIfSlotView | null, name?: string, planRanOut = false): string | null {
+export function healthLine(view: WhatIfSlotView | null, name?: string, planRanOut = false, rules?: boolean): string | null {
   if (view === null || view.kind !== 'shown') return null
   const { many, planHealth } = view
   if (many.kind !== 'ready' || many.updating || planHealth.kind !== 'ready' || planHealth.updating) return null
   const whatIf = many.value.whatIfHealthReal
   if (whatIf === undefined) return null
-  const a = formatDeltaDollar(whatIf)
-  const b = formatDeltaDollar(planHealth.value)
-  // `name`: the what-if sits on the right (your plan the left's empty bundle), so it is named, never "this way".
-  const line = a === b ? slots.subsidyRegimeCostEven(a) : name !== undefined ? slots.subsidyRegimeCostDeltaWith(name, a, b) : slots.subsidyRegimeCostDelta(a, b)
+  // Health Care's grain (its lifetime block, `deltaDollarBlock`): the plan's figure here is the same statistic off the same
+  // futures (`lifetimeHealthMedianReal`), and on the $10,000 grain it printed ~$340,000 one press from Health Care's
+  // ~$345,000 (the rules line's door Caddie walk, b9-cloud-30; insight 146).
+  const fmt = deltaDollarBlock(whatIf, planHealth.value)
+  const a = fmt(whatIf)
+  const b = fmt(planHealth.value)
+  // `name`: the what-if sits on the right (your plan the left's empty bundle), so it is named, never "this way". `rules`:
+  // the what-if changes the subsidy rules alone (the rules line's door opens one on current law), so each side's rules
+  // are named, never "this way" and "as figured now".
+  const line =
+    a === b
+      ? slots.subsidyRegimeCostEven(a)
+      : name !== undefined
+        ? slots.subsidyRegimeCostDeltaWith(name, a, b)
+        : rules === false
+          ? slots.subsidyRegimeCostDeltaCurrentLaw(a, b)
+          : rules === true
+            ? slots.subsidyRegimeCostDeltaBigger(a, b)
+            : slots.subsidyRegimeCostDelta(a, b)
   return planRanOut || many.value.whatIfHealthRanOut === true ? `${line} ${copy.healthLifetimeStopsAtRunOut}` : line
 }
 
@@ -590,9 +605,17 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // nothing whichever side runs out (almost every plan has some future that does).
   const planRanOut = answer.kind === 'headline' && (answer.result.distribution?.depletionYears?.some(isDepleted) ?? false)
   const withRanOut = (reserve: string): string => `${reserve} ${copy.healthLifetimeStopsAtRunOut}`
+  // A what-if that changes the subsidy rules alone names each side's rules (`healthLine`); its reserve is that line's.
+  const only = whatIf.bundle.length === 1 && whatIf.bundle[0]!.kind === 'aca-subsidy' ? whatIf.bundle[0]!.enhanced : undefined
+  const leftReserve =
+    only === false
+      ? slots.subsidyRegimeCostDeltaCurrentLaw(HEALTH_RESERVE_FIGURE, HEALTH_RESERVE_FIGURE)
+      : only === true
+        ? slots.subsidyRegimeCostDeltaBigger(HEALTH_RESERVE_FIGURE, HEALTH_RESERVE_FIGURE)
+        : slots.subsidyRegimeCostDelta(HEALTH_RESERVE_FIGURE, HEALTH_RESERVE_FIGURE)
   const health =
     rightPick === 'plan' && triesSubsidyRules(whatIf.bundle)
-      ? { line: healthLine(whatIf.view, undefined, planRanOut), reserve: withRanOut(slots.subsidyRegimeCostDelta(HEALTH_RESERVE_FIGURE, HEALTH_RESERVE_FIGURE)) }
+      ? { line: healthLine(whatIf.view, undefined, planRanOut, only), reserve: withRanOut(leftReserve) }
       : rightTriesRules
         ? { line: healthLine(right.view, rightInSentence, planRanOut), reserve: withRanOut(slots.subsidyRegimeCostDeltaWith(rightInSentence, HEALTH_RESERVE_FIGURE, HEALTH_RESERVE_FIGURE)) }
         : undefined

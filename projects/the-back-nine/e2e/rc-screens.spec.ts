@@ -7211,7 +7211,7 @@ const caveatBottom = (page: Page) => page.locator('main.result [data-caveat]').e
 test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('?seed=healthnc: current law draws no rules line; "If the bigger discount returns" applied puts it in the first frame of every figured page, the R13 caveat held where it held, none on Balance Sheet, and its door opens the tray at the subsidy row', async ({ page }) => {
+  test('?seed=healthnc: current law draws no rules line; "If the bigger discount returns" applied puts it in the first frame of every figured page, the R13 caveat held where it held, none on Balance Sheet, and its door lands on current law beside the plan', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS * 2 + 360_000)
     await gotoSeedFinal(page, 'healthnc')
     const before = new Map<string, number>()
@@ -7256,57 +7256,61 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
     await visitSettled(page, 'balance-sheet', '#/dashboard/balance-sheet')
     await expect(page.locator('.cs-rules-note'), 'Balance Sheet draws no rules line').toHaveCount(0)
 
-    // The door: from Health Care to the tray at the subsidy row, with current law already on the left and its run landed
-    // (the register's *The rules line's pre-walk found five things…* (a): it used to land on the plan's own rules on both
-    // sides, Apply shut, the four steps to current law unsaid).
+    // The door: from Health Care to Probability's comparison, current law already on the left and its run landed, the
+    // tray as it was (the register's *The rules line's pre-walk found five things…* (a): it used to land on the tray's row
+    // with the plan's own rules on both sides; then, b9-cloud-30's first build, on the row with current law run but the
+    // answer ~1,000 px above it and, on a phone, under the tray's sheet: the door's Caddie walk).
     await visitSettled(page, 'health-care', '#/retirement/health-care')
     const door = page.getByRole('button', { name: copy.staleRulesWhatIfDoor, exact: true })
     await door.click()
     await expect(page.locator('main.result[data-shell-screen="probability"]'), 'the door lands on Probability').toBeAttached({ timeout: 30_000 })
-    await expect(tray(page), 'the door opens the tray').toBeVisible({ timeout: 30_000 })
-    await expect(aca, 'the tray shows the subsidy row').toBeVisible()
-    // The press lands ON the row (the tray scrolls it to the window's middle), never at the page's top: a capture that
-    // scrolls to 0 afterwards hides this (the rules line's fresh hunter, b9-cloud-29).
-    await expect(aca, 'the door lands with the subsidy row in the window').toBeInViewport()
+    await expect(tray(page), 'the door leaves the tray shut').toHaveCount(0)
+    await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'current law\'s run never landed').toHaveCount(0, { timeout: 180_000 })
+    const health = page.locator('main.result').getByText('under current law, versus', { exact: false }).filter({ hasNotText: '9,999,000' })
+    await expect(health, 'the comparison names each side\'s rules').toBeVisible({ timeout: 180_000 })
+    await page.waitForTimeout(600)
+    for (const half of ['alternative', 'compared'] as const) {
+      await expect(page.locator(`[data-half="${half}"]`).first(), `the ${half} side in the window the door left`).toBeInViewport()
+    }
+    await expect(health, 'the rules line names in the window the door left').toBeInViewport()
+    // The tray's subsidy row holds current law for Apply, which opens on the landed run with no Refresh pressed.
+    await trayHandle(page).click()
     await expect(aca.getByRole('combobox'), 'the left side holds current law').toHaveText(copy.leverHealthRegimeReverted)
     await expect(aca, 'the compared side reads the plan\'s rules').toContainText(copy.leverHealthRegimeEnhanced)
-    await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'current law\'s run never landed').toHaveCount(0, { timeout: 180_000 })
     await expect(apply, 'Apply opens on current law\'s landed run, no Refresh pressed').toHaveAttribute('aria-disabled', 'false', { timeout: 180_000 })
     await expect(tray(page).locator('[data-tray-words]'), 'no edit waits for Refresh').not.toHaveText(copy.trayPending)
-    await expect(aca, 'the row still in the window once the run lands').toBeInViewport()
 
-    // Current law is a new what-if, so it replaces the left side's working one: over unkept work the door asks first, the
-    // ask first in the window with the tray as it was (its pull to the row scrolled the inline ask out of the frame, and a
-    // phone's tray sheet covered it: the door's Caddie walk, b9-cloud-30). Stay keeps the work; Go opens current law.
+    // Current law is a new what-if, so it replaces the left side's working one: over unkept work the door asks first, on
+    // the page it was pressed on. Stay moves nothing and keeps the work; Go opens current law on Probability.
     await aca.getByRole('combobox').click()
     await page.getByRole('option', { name: copy.leverHealthRegimeEnhanced, exact: true }).click()
     await expect(aca.getByRole('combobox')).toHaveText(copy.leverHealthRegimeEnhanced)
     await trayHandle(page).click()
     await expect(tray(page)).toHaveCount(0)
     const ask = page.getByRole('alert').filter({ hasText: copy.staleRulesWhatIfDoorAsk })
-    const askedFromHealthCare = async () => {
+    const askedOnHealthCare = async () => {
       await visitSettled(page, 'health-care', '#/retirement/health-care')
       await door.click()
-      await expect(page.locator('main.result[data-shell-screen="probability"]'), 'the asking door lands on Probability').toBeAttached({ timeout: 30_000 })
       await expect(ask, 'the door asks before dropping an unkept edit').toBeVisible({ timeout: 30_000 })
       await page.waitForTimeout(600)
-      await expect(ask, 'the ask is in the window the door left').toBeInViewport()
-      await expect(tray(page), 'the tray stays shut while the door asks').toHaveCount(0)
+      await expect(ask, 'the ask is in the window where the door was pressed').toBeInViewport()
+      await expect(page.locator('main.result[data-shell-screen="health-care"]'), 'the asking door stays on the page it was pressed on').toBeAttached()
     }
-    await askedFromHealthCare()
+    await askedOnHealthCare()
     await ask.getByRole('button', { name: copy.workbenchLeaveStay, exact: true }).click()
     await expect(ask).toHaveCount(0)
-    await expect(tray(page), 'Stay leaves the tray shut').toHaveCount(0)
+    await expect(page.locator('main.result[data-shell-screen="health-care"]'), 'Stay moves nothing').toBeAttached()
+    await visitSettled(page, 'probability', '#/retirement/analysis/probability')
     await trayHandle(page).click()
     await expect(aca.getByRole('combobox'), 'Stay keeps the unkept edit').toHaveText(copy.leverHealthRegimeEnhanced)
     await trayHandle(page).click()
     await expect(tray(page)).toHaveCount(0)
-    await askedFromHealthCare()
+    await askedOnHealthCare()
     await ask.getByRole('button', { name: copy.staleRulesWhatIfDoorGo, exact: true }).click()
     await expect(ask).toHaveCount(0)
-    await expect(tray(page), 'Go opens the tray').toBeVisible({ timeout: 30_000 })
-    await expect(aca, 'Go lands on the subsidy row').toBeInViewport()
+    await expect(page.locator('main.result[data-shell-screen="probability"]'), 'Go lands on Probability').toBeAttached({ timeout: 30_000 })
+    await expect(health, 'Go lands on current law beside the plan').toBeVisible({ timeout: 180_000 })
+    await trayHandle(page).click()
     await expect(aca.getByRole('combobox'), 'Go opens current law').toHaveText(copy.leverHealthRegimeReverted)
-    await expect(apply, 'Apply opens on current law after Go').toHaveAttribute('aria-disabled', 'false', { timeout: 180_000 })
   })
 })

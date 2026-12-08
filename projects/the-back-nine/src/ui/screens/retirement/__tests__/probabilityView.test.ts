@@ -15,7 +15,7 @@ import { copy, slots } from '../../../copy'
 import { dateOddsText } from '../../../dateOdds'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { spendingBasisLine } from '../../../survivorLines'
-import { formatDeltaDollar, formatPerMonth, mmAxisFormatterFor } from '../../../money'
+import { deltaDollarBlock, formatPerMonth, mmAxisFormatterFor } from '../../../money'
 import { recommendationBundle } from '../../../workbench/railChrome'
 import { createWhatIfSlot, headlineExtras, whatIfSlotView, type WhatIfReading, type WhatIfSlotLanes, type WhatIfSlotView } from '../../../workbench/whatIfRun'
 import { landingPick, probabilityView, recommendedOffer, shareRowNotes, type HalfView, type ProbabilityInput, type ProbabilityView } from '../probabilityView'
@@ -739,6 +739,9 @@ describe('The subsidy-rules health line (the register’s Tier 0 line RC10 lost)
   const s = snap(HEALTH, answer)
   const flip = (enhanced: boolean) => [{ kind: 'aca-subsidy', enhanced }] as unknown as ProbabilityInput['whatIf']['bundle']
   const FLIP = flip(HEALTH.enhancedSubsidies !== true)
+  // FLIP changes the subsidy rules alone, so the line names each side's rules (the rules line's door Caddie walk,
+  // b9-cloud-30): the bigger discount's form on a plan on current law, current law's on a plan that assumes the bigger one.
+  const DELTA = HEALTH.enhancedSubsidies === true ? slots.subsidyRegimeCostDeltaCurrentLaw : slots.subsidyRegimeCostDeltaBigger
   // `health`'s committed futures include some that run out: every line here carries Health Care's run-out clause.
   const ro = (line: string): string => `${line} ${copy.healthLifetimeStopsAtRunOut}`
 
@@ -775,11 +778,13 @@ describe('The subsidy-rules health line (the register’s Tier 0 line RC10 lost)
     if (view.kind !== 'shown' || view.many.kind !== 'ready' || view.planHealth.kind !== 'ready') throw new Error('[test] not landed')
     expect(view.many.value.whatIfHealthReal).toBe(ownMedian(flipped.result))
     expect(view.planHealth.value).toBe(ownMedian(PLAN_RUN))
-    const a = formatDeltaDollar(ownMedian(flipped.result))
-    const b = formatDeltaDollar(ownMedian(PLAN_RUN))
+    // Health Care's grain (its lifetime block): the plan's figure is the same statistic there.
+    const fmt = deltaDollarBlock(ownMedian(flipped.result), ownMedian(PLAN_RUN))
+    const a = fmt(ownMedian(flipped.result))
+    const b = fmt(ownMedian(PLAN_RUN))
     expect(a, '[non-vacuity] the two rules print different lifetime costs on `health`').not.toBe(b)
     expect(PLAN_RUN.distribution.depletionYears.some(isDepleted), '[non-vacuity] some of the plan’s futures run out').toBe(true)
-    expect(w.metrics.health?.line).toBe(ro(slots.subsidyRegimeCostDelta(a, b)))
+    expect(w.metrics.health?.line).toBe(ro(DELTA(a, b)))
     expect(w.metrics.health!.reserve.length, 'the reserve holds the widest form').toBeGreaterThanOrEqual(w.metrics.health!.line!.length)
   })
 
@@ -789,7 +794,7 @@ describe('The subsidy-rules health line (the register’s Tier 0 line RC10 lost)
     if (view.kind !== 'shown' || view.many.kind !== 'ready' || view.planHealth.kind !== 'ready') throw new Error('[test] not landed')
     expect(view.many.value.whatIfHealthReal).toBe(view.planHealth.value)
     const w = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: same, view } })))
-    expect(w.metrics.health?.line).toBe(ro(slots.subsidyRegimeCostEven(formatDeltaDollar(ownMedian(PLAN_RUN)))))
+    expect(w.metrics.health?.line).toBe(ro(slots.subsidyRegimeCostEven(deltaDollarBlock(ownMedian(PLAN_RUN))(ownMedian(PLAN_RUN)))))
   })
 
   const landed = (whatIf: number | undefined, plan: Extract<WhatIfSlotView, { kind: 'shown' }>['planHealth'], updating = false): WhatIfSlotView => ({
@@ -810,7 +815,7 @@ describe('The subsidy-rules health line (the register’s Tier 0 line RC10 lost)
     for (const view of [null, landed(300_000, { kind: 'loading' }), landed(undefined, ready(330_000)), landed(300_000, ready(330_000), true), landed(300_000, { kind: 'error' })]) {
       const w = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: FLIP, view } })))
       expect(w.metrics.health?.line).toBeNull()
-      expect(w.metrics.health?.reserve).toBe(ro(slots.subsidyRegimeCostDelta('9,999,000', '9,999,000')))
+      expect(w.metrics.health?.reserve).toBe(ro(DELTA('9,999,000', '9,999,000')))
     }
   })
 
@@ -818,14 +823,14 @@ describe('The subsidy-rules health line (the register’s Tier 0 line RC10 lost)
     const lasting = { ...PLAN_RUN, distribution: { ...PLAN_RUN.distribution, depletionYears: PLAN_RUN.distribution.depletionYears.map(() => -1) } } as SimulationResult
     const ls = snap(HEALTH, headlineAnswer(HEALTH, lasting))
     const plain = reads(probabilityView(input(ls, { whatIf: { pick: 'new', bundle: FLIP, view: landed(300_000, ready(330_000)) } })))
-    expect(plain.metrics.health?.line).toBe(slots.subsidyRegimeCostDelta('300,000', '330,000'))
+    expect(plain.metrics.health?.line).toBe(DELTA('300,000', '330,000'))
     // The reserve holds the clause whatever lands (the what-if side's run-out is known only once it lands).
-    expect(plain.metrics.health?.reserve).toBe(ro(slots.subsidyRegimeCostDelta('9,999,000', '9,999,000')))
+    expect(plain.metrics.health?.reserve).toBe(ro(DELTA('9,999,000', '9,999,000')))
     const view = landed(300_000, ready(330_000))
     if (view.kind !== 'shown' || view.many.kind !== 'ready') throw new Error('[test] not landed')
     const ranOut: WhatIfSlotView = { ...view, many: { ...view.many, value: { ...view.many.value, whatIfHealthRanOut: true } } }
     const flagged = reads(probabilityView(input(ls, { whatIf: { pick: 'new', bundle: FLIP, view: ranOut } })))
-    expect(flagged.metrics.health?.line).toBe(ro(slots.subsidyRegimeCostDelta('300,000', '330,000')))
+    expect(flagged.metrics.health?.line).toBe(ro(DELTA('300,000', '330,000')))
   })
 
   it('only where the left side tries the subsidy rules beside your plan', () => {

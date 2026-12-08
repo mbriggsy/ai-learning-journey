@@ -1375,19 +1375,19 @@ export default function Shell({
   // Blueprint too, drawn only while its tab prints the answer's own sentence (its Goals timeline's date: the review's E3;
   // `ProfilePages`'s `answerBanner`).
   // The what-if rules line reads the COMMITTED answer's draft, the run the page's figures come from (insight 088), and
-  // only where the subsidy rules can touch the plan (`healthcarePriced`, the tray row's own gate). Its door opens the tray
-  // at the subsidy row, where the tab can write (`tryCurrentLaw`, below).
+  // only where the subsidy rules can touch the plan (`healthcarePriced`, the tray row's own gate). Its door opens current
+  // law beside the plan on Probability, where the tab can write (`tryCurrentLaw`, below).
   const rulesWhatIf =
     committedAnswer !== null && committedAnswer.draft.enhancedSubsidies === true && healthcarePriced(committedAnswer.draft)
-  /** The what-if rules line's door (the register's *The rules line's pre-walk found five things…* (a)): the tray at the
-   *  subsidy row with current law already on the left, a fresh what-if of its own, and your plan on the right, its run
-   *  asked at once, so the comparison the line names lands with no pick and no Refresh (it used to land on the plan's own
-   *  rules on both sides, Apply shut, four steps unsaid). Pressed again with current law still there, untouched, it only
-   *  lands. Current law is a new what-if, so it replaces the left side's working one: over unkept work it asks first, as
-   *  the left picker does (`onPick`), in the door's own words. The ask comes first in the window: the door lands on
-   *  Probability with the tray as it was, because the tray's pull to its row scrolled the inline ask out of the frame, and
-   *  on a phone the tray's sheet covered it (the door's Caddie walk). Go opens the tray at the row on current law; Stay
-   *  leaves the household where the ask found them. */
+  /** The what-if rules line's door (the register's *The rules line's pre-walk found five things…* (a)): Probability's
+   *  comparison with current law already on the left, a fresh what-if of its own, and your plan on the right, its run
+   *  asked at once, so the comparison the line names lands with no pick and no Refresh (it used to land on the tray's
+   *  subsidy row with the plan's own rules on both sides, Apply shut, four steps unsaid). It lands on the page's two sides,
+   *  never the tray's row: the door's Caddie walk (b9-cloud-30) found the row's frame held no answer and named neither
+   *  side, and on a phone the tray's sheet covered the answer. The tray stays as it was; its subsidy row holds current
+   *  law for Apply. Pressed again with current law still there, untouched, it only lands. Current law is a new what-if, so
+   *  it replaces the left side's working one: over unkept work it asks first, as the left picker does (`onPick`), in the
+   *  door's own words and on the page the door was pressed on, so "Stay here" moves nothing. */
   const tryCurrentLaw = () => {
     const lever = acaCommit(true, false)
     if (lever === null) return
@@ -1395,7 +1395,7 @@ export default function Shell({
     const token = canonicalIdentityToken(bundle)
     if (whatIf.source.kind === 'new' && canonicalIdentityToken(whatIf.own) === token && canonicalIdentityToken(whatIf.pending) === token) {
       setRightPick('plan')
-      tryLever('aca-subsidy')
+      landOnProbability()
       return
     }
     const go = () => {
@@ -1403,10 +1403,9 @@ export default function Shell({
       whatIf.openNew(bundle)
       setRightPick('plan')
       if (trayAwaiting.size > 0) setTrayAwaiting(new Map())
-      tryLever('aca-subsidy')
+      landOnProbability()
     }
     if (whatIf.held || trayAwaiting.size > 0 || keepBoxHeld) {
-      landOnProbability()
       setPageAsk({ lines: [copy.staleRulesWhatIfDoorAsk], goLabel: copy.staleRulesWhatIfDoorGo, onGo: go, onStay: () => setPageAsk(null) })
       return
     }

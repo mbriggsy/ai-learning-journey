@@ -103,7 +103,7 @@ import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../w
 import { planReadingFor, planRunOffset, whatIfBundleKey, whatIfRunFor, type WhatIfSlotLanes, type WhatIfSlotView } from '../workbench/whatIfRun'
 import { pairedColumnsFor, policyWords, railOffers, recommendationBundle, refusalWords, rothWords, workingWhatIfName } from '../workbench/railChrome'
 import { committedPlanRows, type CommittedPlanRows } from '../rothLinePlan'
-import { composeVerdictStateNote, type CopayHelpReach } from '../stateTaxDisclosure'
+import { composeVerdictStateNote, type CopayHelp, type CopayHelpReach } from '../stateTaxDisclosure'
 import { staticDisclosures } from '../entryCopy'
 import { canonicalIdentityToken } from '@shared/model'
 import { CashFlows, type PinnedIntroWords } from '../screens/retirement/CashFlows'
@@ -158,7 +158,7 @@ import { RetirementDetailsPanel } from '../screens/retirement/RetirementDetails'
 import { retirementDetailsView, type RetirementDetailsChart } from '../screens/retirement/retirementDetailsView'
 import { SavingsPanel } from '../screens/retirement/Savings'
 import { savingsView, type SavingsChart } from '../screens/retirement/savingsView'
-import { confidenceView } from '../screens/retirement/confidenceView'
+import { confidenceView, runOutShare } from '../screens/retirement/confidenceView'
 import { ActionItemsTray, type TrayFocus } from '../screens/retirement/ActionItemsTray'
 import { acaCommit, copayHelpReach, discountEndsReach } from '../screens/retirement/trayView'
 import { keptIdOf, landingPick, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
@@ -357,6 +357,41 @@ function useBundleRows(
     if (r === undefined) return { kind: 'loading' }
     return r.kind === 'ready' && refiguring ? { ...r, updating: true } : r
   })
+}
+
+/**
+ * The copay sentence's count (the copay gate's D7 depth, the register's *The 2026-10-06 pre-land read's other pre-existing
+ * findings…*): one bundle's many-futures run with its health readout, on a lane of its own, asked once per committed
+ * answer and bundle (`null`: nothing asked), its `copayHelpFraction` in the share-of-futures words (`runOutShare`). Null
+ * while the run is out, where it errs or carries no count, and for any key but the current one, so the sentence it feeds
+ * only ever joins, never flips. The run is the bundle's own `many` (the plan's futures on the plan's seed: `copyRunFor`'s
+ * futures-differ check), so the count is of the plan's own futures.
+ */
+function useCopayShare(answer: ModelAnswer, seed: number | undefined, bundle: readonly WhatIfLeverV6[] | null, balancesYear: number): string | null {
+  const lane = useMemo(() => engineRunLane(), [])
+  const bundleKey = bundle === null ? null : whatIfBundleKey(bundle, balancesYear, answer)
+  const run = useMemo(
+    () => (bundle === null ? null : whatIfRunFor(answer, seed, bundle, balancesYear)),
+    // `bundleKey` stands for the bundle: its content, never the array a render made.
+    [answer, seed, bundleKey, balancesYear],
+  )
+  const [got, setGot] = useState<{ readonly key: string; readonly share: string | null } | null>(null)
+  useEffect(() => {
+    if (run === null || run.kind !== 'run') return
+    let live = true
+    const { params, seed: runSeed } = run.many
+    void lane.request({ params, seed: runSeed, options: { healthReadout: true } }).then((res) => {
+      if (!live || res.kind === 'superseded') return
+      const fraction = res.kind === 'ok' ? res.value.distribution.healthReadout?.copayHelpFraction : undefined
+      // The fraction is the engine's count over its paths, so count × paths returns the whole count.
+      setGot({ key: run.key, share: fraction === undefined ? null : runOutShare(Math.round(fraction * params.paths), params.paths).words })
+    })
+    return () => {
+      live = false
+    }
+    // One ask per run key: `run` is that key's.
+  }, [run?.key, lane])
+  return run !== null && run.kind === 'run' && got !== null && got.key === run.key ? got.share : null
 }
 
 /** Cash Flows' R13 caveat, inside its panel (plan 4.0), as Probability's and Snapshot's. */
@@ -1036,6 +1071,21 @@ export default function Shell({
           ...(planRoth !== undefined ? copayPlanRows : NAMED_FUTURES.map((f) => planRows(run, results[f], snapshot.refiguring))),
           ...copayWhatIfRows,
         ])
+  // The copay gate's D7 depth (b9-40): how often the dip happens, from the plan's own futures run without its conversion.
+  // Asked only once the gate reads 'above' (the one arm the count joins), and only where the committed what-if holds no
+  // other lever: then the gate's runs are the plan's alone and the count describes the same plan. The plan without its
+  // conversion is `{ roth: none }` where the plan converts, else the plan as it stands (its own runs hold no conversion).
+  const copayShare = useCopayShare(
+    snapshot.answer,
+    snapshot.draft.seed,
+    copayHelp === 'above' && ownOthers.length === 0 ? (planRoth !== undefined ? NO_ROTH : []) : null,
+    balancesAsOf,
+  )
+  // One object per count, so the tray's memos see a stable prop.
+  const copayHelpShown = useMemo<CopayHelp>(
+    () => (copayHelp === 'above' && copayShare !== null ? { kind: 'above', share: copayShare } : copayHelp),
+    [copayHelp, copayShare],
+  )
   // The Roth row's discount line (the register's Tier 2 *The Roth row says a conversion "can shrink or end" the marketplace
   // discount…*): the plan's own rows against the same plan without its Roth plan, in the two named futures, the copay
   // gate's runs read again (no new ask). The plan's side only: the what-if's own conversion keeps the note's "can".
@@ -1063,7 +1113,7 @@ export default function Shell({
         {...(crownedOffset !== undefined ? { crownedOffset } : {})}
         {...(runOffset !== undefined ? { runOffset } : {})}
         committedRows={committedRows}
-        copayHelp={copayHelp}
+        copayHelp={copayHelpShown}
         discountEnds={discountEnds}
         wallCalendarYear={wallCalendarYear}
         readOnly={readOnly}

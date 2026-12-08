@@ -1462,14 +1462,14 @@ export const copy = {
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
   // `intakeMap.ts:857` builds `slcsp` into the overlay params, `taxOverlay.ts:336` calls it "the
-  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:262-272) computes
+  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:275-285) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
   // strings (`rothOmissionsNoteAcaPriced` above) — a "not counted" claim about something that is.
   //
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
-  // (`stateTaxDisclosure.ts:189`) — they carry no ACA-priced axis, so the identical sentence also
+  // (`stateTaxDisclosure.ts:203`) — they carry no ACA-priced axis, so the identical sentence also
   // ships to a Medicare-only household (`intakeMap.ts:862-865`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
@@ -6422,7 +6422,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2921` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2922` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -7836,6 +7836,13 @@ export const slots = {
     }; without them, it would stay under.${
       cost === null || discount === null ? '' : ` So in ${year} they cost about $${cost}: the year’s whole discount, about $${discount}, plus more income tax.`
     }`,
+  /** The copay gate's D7 depth (the register's *The 2026-10-06 pre-land read's other pre-existing findings…*, its open D7
+   *  bullet; b9-40, flagged for Briggsy's read): after `rothCopayHelpTooHigh`, how often that dip happens, counted over the
+   *  plan's own futures run without its conversion (the health readout's `copayHelpFraction`: a future counts where any
+   *  year it is on the marketplace sits within reach of the help). `share` is the share-of-futures words
+   *  (`runOutShare`: "about 1 in 100 futures", "fewer than 1 in 100 futures" for a count of none, never "no future": a
+   *  sample's zero is a bound). "That dip" names the sentence before it, so the count is of the dip, never of the cost. */
+  rothCopayHelpShare: (share: string): string => `That dip happens in ${share}.`,
   /** The Action Items tray's Roth row where the plan's own conversions end the marketplace discount (the register's Tier 2
    *  *The Roth row says a conversion "can shrink or end" the marketplace discount…*, b9-38). It follows the omissions
    *  note, whose last sentence says a conversion's income "can shrink or end" the discount, and says whether THIS plan's

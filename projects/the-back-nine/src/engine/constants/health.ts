@@ -187,9 +187,10 @@ export const federalPovertyGuidelinesByCoverageYear: readonly CoverageYearRow<Fe
  *  at or under 2.5 × the coverage year's poverty line for the household, the same income and poverty line the discount
  *  reads. The same under both subsidy rules (the enhanced rules widened the discount, never this help). The dollar is
  *  DERIVED (`fplFraction × healthOverlay.fplForHousehold`), never stored: $52,875 for two in coverage year 2026. No run
- *  prices the help (the register's *Knowingly omitted costs…*); the Action Items tray's Roth notes read this line to say
- *  whether a conversion's extra income could cost it (the register's *The 2026-10-06 pre-land read's other pre-existing
- *  findings…*, its D7 bullet), so the consumed-constants walk lists it as read by no run. */
+ *  prices the help (the register's *Knowingly omitted costs…*); it is read through `healthOverlay.withinCopayHelp` alone,
+ *  by the health readout's count of futures within its reach and by the Action Items tray's Roth notes, to say whether a
+ *  conversion's extra income could cost it (the register's *The 2026-10-06 pre-land read's other pre-existing findings…*,
+ *  its D7 bullet). Observed, so the consumed-constants walk lists it with the health family's reads. */
 export const costSharingReductionCeiling = sourced(
   { fplFraction: 2.5 },
   {

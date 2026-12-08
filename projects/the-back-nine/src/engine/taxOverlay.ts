@@ -135,7 +135,7 @@ import {
   type CommittedYearIncome,
   type LineFrame,
 } from '@engine/magiLandscape'
-import { solveAcaFundedGross, fplForHousehold, acaTableForCoverageYear, medicareAnnualCharge, acaMagi, irmaaMagi, irmaaScheduleAsCompared, boundPartBPricingSchedule, hsaQualifiedSpend, type GrossUpSolution, type MagiComponents, type PartBYearPricing } from '@engine/healthOverlay'
+import { solveAcaFundedGross, fplForHousehold, withinCopayHelp, acaTableForCoverageYear, medicareAnnualCharge, acaMagi, irmaaMagi, irmaaScheduleAsCompared, boundPartBPricingSchedule, hsaQualifiedSpend, type GrossUpSolution, type MagiComponents, type PartBYearPricing } from '@engine/healthOverlay'
 import { payrollTaxForYear, type PayrollTaxYear } from '@engine/payrollTax'
 import { workingYearBottomLine, workingYearCredit } from '@engine/moneyGrain'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
@@ -594,6 +594,11 @@ export interface HealthYearSink {
   /** The year's ACA cliff state: 1 = priced and landed strictly over the 400%-FPL cliff
    *  (PTC 0); 0 = priced, under (or at) the cliff; -1 = not an ACA-priced year. */
   readonly acaCliffState: number[]
+  /** The year's reach to help with copays and deductibles (`healthOverlay.withinCopayHelp` on the year's `acaMagi`, its
+   *  people living and its calendar year): 1 = priced on the marketplace and at or under that help's line; 0 = priced,
+   *  over it; -1 = not a year priced on the marketplace (the ledger's `acaIncome` presence, the tray gate's population).
+   *  Observed, never consumed: the readout counts the futures with a year at 1. */
+  readonly acaCopayHelp: number[]
 }
 
 /** One year's per-person, per-bucket contribution inflow (C2). All real $, finite ≥ 0
@@ -3245,6 +3250,7 @@ export function runTaxAwareDecumulation(
     let agiThisYear = 0
     let taxFreeInterestThisYear = 0
     let acaCliffStateThisYear = -1
+    let acaCopayHelpThisYear = -1
     // Gap 6's KTD3: the tax-on year's fixed part, set once below and read by every settled trial.
     let beforeSettle: YearBeforeSettle | undefined
     if (config.taxEnabled && regime) {
@@ -3853,6 +3859,11 @@ export function runTaxAwareDecumulation(
         // The yearly yield build's KTD13: the year's AGI and tax-free interest, read off the same converged components.
         agiThisYear = magiComponentsThisYear.nonSSordinary + magiComponentsThisYear.realizedGain + magiComponentsThisYear.ssBenefitTaxable
         taxFreeInterestThisYear = magiComponentsThisYear.taxFreeInterest
+        // The reach to help with copays and deductibles, in a year priced on the marketplace (the ledger's `acaIncome`
+        // gate below), through the one predicate the tray's gate reads, in the year's own frame.
+        if (before.aca !== undefined) {
+          acaCopayHelpThisYear = withinCopayHelp(acaMagiThisYear, before.regime.livingCount, before.regime.calendarYear) ? 1 : 0
+        }
       }
       // The year-by-year sink's ACA income: the cliff's own reading, only in a year the ACA is priced.
       if (ledgerOut && before.aca !== undefined) ledgerAcaIncome = acaMagi(magiComponentsThisYear)
@@ -4093,6 +4104,7 @@ export function runTaxAwareDecumulation(
       healthOut.taxPaid.push(taxPaidThisYear)
       healthOut.conversion.push(conversion)
       healthOut.acaCliffState.push(acaCliffStateThisYear)
+      healthOut.acaCopayHelp.push(acaCopayHelpThisYear)
     }
 
     // Re-derive the buckets as fractions of the authoritative new total: each bucket's

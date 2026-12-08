@@ -1471,7 +1471,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4025`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4036`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted
@@ -1616,6 +1616,12 @@ export interface HealthReadoutYear {
 export interface HealthReadout {
   /** One entry per sim year (yearsFromNow 1..), ending where no household survives. */
   readonly byYear: readonly HealthReadoutYear[]
+  /** Fraction of ALL paths with at least one funded year priced on the marketplace whose income for the marketplace is
+   *  within reach of help with copays and deductibles (`healthOverlay.withinCopayHelp`: at or under 2.5 × that year's
+   *  poverty line for the people living). PRESENT ⇔ some path had a funded year priced on the marketplace; observed,
+   *  never consumed. Read on a run WITHOUT the household's conversion, it says how often that help is within reach for a
+   *  conversion to cost (the Action Items tray's copay sentence). */
+  readonly copayHelpFraction?: number
 }
 
 /** The survivor-conditioned outcome (U7 e1 — the "as the survivor" reading). An OBSERVED surface,

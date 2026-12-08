@@ -19,6 +19,7 @@ import { appModel } from '../../../appModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { composeRothOmissionsNote } from '../../../stateTaxDisclosure'
+import { runOutShare } from '../confidenceView'
 import { verdictReadingText } from '../../../verdictSentence'
 
 /**
@@ -695,13 +696,19 @@ describe('the Roth row carries the Roth sheet’s honesty lines while it holds a
 // `copayHelpReach`'s reading. `healthnc` holds a conversion, and without it every marketplace year sits above where the
 // help ends in both futures (`trayView.test.ts` measures it), so what the tool knows joins the clause once those rows land.
 describe('the Roth row’s copay clause reads the runs without a conversion (its D7 gate)', () => {
+  /** healthnc's count in the app's share words: 27 of its 2,000 futures without the conversion (b9-36's replay). */
+  const COUNTED_HEALTHNC = { kind: 'above', share: runOutShare(27, 2_000).words } as const
   it('healthnc: the clause stands while the rows are in flight, and what the tool knows joins it after them, the clause never leaving', async () => {
     openTray(DEV_SEEDS.healthnc!)
     const row = () => tray().querySelector('[data-tray-row="roth"]') as HTMLElement
     expect(within(row()).getByText(composeRothOmissionsNote(true, false, true)!), 'as shipped until the rows land').toBeInTheDocument()
-    await waitFor(() => expect(within(row()).getByText(composeRothOmissionsNote(true, false, true, 'current', 'above')!)).toBeInTheDocument(), { timeout: 30_000 })
+    await waitFor(() => expect(row().textContent).toContain(copy.rothCopayHelpTooHigh), { timeout: 30_000 })
     expect(row().textContent, 'the clause stays').toContain('which a conversion’s extra income can cost you')
-    expect(row().textContent).toContain(copy.rothCopayHelpTooHigh)
+    // Its D7 depth (b9-40): the plan's own 2,000 futures without the conversion, counted through the health readout (27 of
+    // them on healthnc, b9-36's replay), join after it once that many-futures run lands: "about 1 in 100 futures".
+    await waitFor(() => expect(within(row()).getByText(composeRothOmissionsNote(true, false, true, 'current', COUNTED_HEALTHNC)!)).toBeInTheDocument(), {
+      timeout: 30_000,
+    })
   }, 60_000)
 
   // The discount line (the register's Tier 2 *The Roth row says a conversion "can shrink or end"…*): the same runs, read
@@ -717,7 +724,7 @@ describe('the Roth row’s copay clause reads the runs without a conversion (its
     expect(line.textContent).toContain('In the steady market, your plan’s conversions take your income past that limit from 2026 to 2029;')
     expect(line.textContent).toContain('In the steady market, from 2026 to 2029, they would lose about $43,000 of discount in all.')
     expect(line.textContent).toContain('The lost discount and the income tax are already counted in your plan’s answer.')
-    const note = within(row()).getByText(composeRothOmissionsNote(true, false, true, 'current', 'above')!)
+    const note = await waitFor(() => within(row()).getByText(composeRothOmissionsNote(true, false, true, 'current', COUNTED_HEALTHNC)!), { timeout: 30_000 })
     expect(note.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING, 'after the omissions note').toBeTruthy()
   }, 60_000)
 })

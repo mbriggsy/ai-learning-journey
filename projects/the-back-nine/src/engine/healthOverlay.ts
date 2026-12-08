@@ -42,6 +42,7 @@
 import {
   acaApplicablePercentageByCoverageYear,
   acaApplicablePercentageEnhanced,
+  costSharingReductionCeiling,
   cpiUAugustWindows,
   federalPovertyGuidelinesByCoverageYear,
   irmaa,
@@ -213,6 +214,18 @@ export function fplForHousehold(size: number, coverageYear: number): number {
   const row = coverageYearRow(federalPovertyGuidelinesByCoverageYear, coverageYear)
   const g = row.entry.value
   return (g.base + Math.max(0, size - 1) * g.perAdditionalPerson) / cumulativePriceIndex(row.coverageYear)
+}
+
+/** Whether a marketplace year's income sits within reach of help with copays and deductibles: its income for the
+ *  marketplace (`acaMagi`, the income the help reads) at or under 2.5 × the coverage year's poverty line for the people
+ *  living (`costSharingReductionCeiling` over {@link fplForHousehold}, the year's own frame), compared on the cent grain
+ *  (insight 146: a year sitting exactly at the line reads at it, never a float's dust over), the line inclusive ("does
+ *  not exceed"). The ONE predicate: the many-futures run's count ({@link HealthReadout}'s `copayHelpFraction`) and the
+ *  Action Items tray's copay gate (`trayView.copayHelpReach`) both read it, so the count and the gate can never judge one
+ *  year two ways (insight 132). Observed, never priced: no run charges the help. */
+export function withinCopayHelp(acaIncome: number, livingCount: number, coverageYear: number): boolean {
+  const line = costSharingReductionCeiling.value.fplFraction * fplForHousehold(livingCount, coverageYear)
+  return Math.round(acaIncome * 100) <= Math.round(line * 100)
 }
 
 /** The applicable-percentage table a marketplace year reads (gap 6's U12): the ENHANCED regime's statutory table

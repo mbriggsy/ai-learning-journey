@@ -62,8 +62,6 @@ const NOT_RUN_CONSUMED: ReadonlySet<string> = new Set([
   'health.hsaFourthBucketRules',
   'health.obbbaHsa2026',
   'health.acaEnhancedSubsidyStatus',
-  // Read by the Action Items tray's Roth notes alone (whether a conversion could cost help with copays); no run prices it.
-  'health.costSharingReductionCeiling',
 ])
 
 /**

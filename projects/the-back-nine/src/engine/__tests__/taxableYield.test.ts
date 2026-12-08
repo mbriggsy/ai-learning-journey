@@ -71,7 +71,7 @@ const couple = (start = 2026, retirementState?: Household['retirementState']): H
 const single = (start = 2026, birthYear = 1966): Household => ({ startCalendarYear: start, filing: 'single', owner: person(birthYear) })
 const on = (household: Household, rmdEnabled = false): TaxOverlayConfig => ({ taxEnabled: true, rmdEnabled, household })
 const emptySink = (): HealthYearSink => ({
-  acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [],
+  acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [], acaCopayHelp: [],
 })
 const ROTH_FIRST = ['roth', 'taxable', 'pretax'] as const
 

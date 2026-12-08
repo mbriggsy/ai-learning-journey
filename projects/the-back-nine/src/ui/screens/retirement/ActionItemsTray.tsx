@@ -60,7 +60,7 @@ import {
   type RothMode,
   type TrayRowView,
 } from './trayView'
-import type { CopayHelpReach } from '../../stateTaxDisclosure'
+import type { CopayHelp } from '../../stateTaxDisclosure'
 import type { DiscountEnds } from './trayView'
 import type { CommittedPlanRows } from '../../rothLinePlan'
 
@@ -91,7 +91,7 @@ export interface ActionItemsTrayProps {
   /** The date route's offset the what-if's own run is built at (`whatIfRun.planRunOffset`, gap 6's U7). */
   readonly runOffset?: number
   /** Whether a conversion could cost help with copays and deductibles (`copayHelpReach` over the runs without one). */
-  readonly copayHelp?: CopayHelpReach
+  readonly copayHelp?: CopayHelp
   /** The years the plan's own conversions end the marketplace discount (`discountEndsReach` over the same runs). */
   readonly discountEnds?: DiscountEnds | null
   readonly wallCalendarYear: number

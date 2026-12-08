@@ -35,9 +35,8 @@ import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotation
 import { showMedicarePricedNote, yearSpanWords } from '../../healthSheetChrome'
 import { marketplaceCrossing } from '../../marketplaceCrossing'
 import { formatCeilingDollar, formatEnteredDollar } from '../../money'
-import { composeRothOmissionsNote, marketplaceDiscountShown, type CopayHelpReach } from '../../stateTaxDisclosure'
-import { costSharingReductionCeiling } from '@engine/constants/health'
-import { fplForHousehold } from '@engine/healthOverlay'
+import { composeRothOmissionsNote, marketplaceDiscountShown, type CopayHelp, type CopayHelpReach } from '../../stateTaxDisclosure'
+import { withinCopayHelp } from '@engine/healthOverlay'
 import type { RunRows } from './cashFlowsView'
 import {
   applyState,
@@ -172,7 +171,7 @@ export interface TrayInput {
   readonly runOffset?: number
   /** Whether a conversion could cost help with copays and deductibles ({@link copayHelpReach} over the runs without a
    *  conversion). Absent: `'maybe'`, the clause as shipped. */
-  readonly copayHelp?: CopayHelpReach
+  readonly copayHelp?: CopayHelp
   /** The years the plan's own conversions end the marketplace discount ({@link discountEndsReach} over the same runs).
    *  Absent or null: no line. */
   readonly discountEnds?: DiscountEnds | null
@@ -287,16 +286,13 @@ export function discountEndsWords(d: DiscountEnds | null | undefined, frame: Dis
   }, { fill: frame.fill, showNone: frame.showNone })
 }
 
-/** A dollar on the cent grain (insight 146), so a year sitting exactly at the line reads at it, never a float's dust over. */
-const centsOf = (dollars: number): number => Math.round(dollars * 100)
-
 /**
  * Whether a conversion's extra income could cost help with copays and deductibles (the copay clause's D7 gate, the
  * register's *The 2026-10-06 pre-land read's other pre-existing findings…*): the runs WITHOUT a conversion, each in the
  * steady market and the rough one, read year by year. `'above'` only where every run is in hand and current, at least
  * one year is priced on the marketplace, and every such year's income for the marketplace (`acaIncome`, the income the
- * help reads) sits over 2.5 × that year's poverty line for the people living (`costSharingReductionCeiling` over
- * `fplForHousehold`, the engine's own table in the engine's dollars, the year's own frame: insight 139). Anything else is
+ * help reads) sits over 2.5 × that year's poverty line for the people living (the engine's `withinCopayHelp`, the one
+ * predicate the many-futures run's count reads too, in the year's own frame: insights 132 and 139). Anything else is
  * `'maybe'`, which keeps the clause as shipped (a cost named that may not bite errs gloomy; a dropped one that bites is
  * rosy). Never income minus the conversion: a conversion's tax draws add income too, so that estimate runs high and would
  * drop the clause where it applies; only a real run without the conversion reads it.
@@ -308,8 +304,7 @@ export function copayHelpReach(runs: readonly RunRows[]): CopayHelpReach {
     for (const r of run.rows) {
       if (r.acaIncome === undefined) continue
       priced = true
-      const line = costSharingReductionCeiling.value.fplFraction * fplForHousehold(r.alive.filter(Boolean).length, run.meta.startCalendarYear + r.t)
-      if (centsOf(r.acaIncome) <= centsOf(line)) return 'maybe'
+      if (withinCopayHelp(r.acaIncome, r.alive.filter(Boolean).length, run.meta.startCalendarYear + r.t)) return 'maybe'
     }
   }
   return priced ? 'above' : 'maybe'
@@ -327,7 +322,7 @@ export function rothNotes(
   draft: ScenarioDraft,
   crownedOffset: number | undefined,
   committed: readonly WhatIfLeverV6[] = [],
-  copayHelp: CopayHelpReach = 'maybe',
+  copayHelp: CopayHelp = 'maybe',
   discountEnds: DiscountEnds | null = null,
   controls: Omit<DiscountEndsFrame, 'statePriced'> = { fill: false, showNone: true },
 ): readonly string[] {

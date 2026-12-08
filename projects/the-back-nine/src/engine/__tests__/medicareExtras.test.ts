@@ -65,7 +65,7 @@ const baseAnnualAt = (count: number, calendarYear: number) => count * baseRealMo
 
 const freshSink = (): HealthYearSink => ({
   acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [],
-  acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [],
+  acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [], acaCopayHelp: [],
 })
 
 // ===========================================================================

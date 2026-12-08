@@ -15,7 +15,8 @@
  * from the canonical table (the single-source gate).
  */
 import { describe, it, expect } from 'vitest'
-import { buildHealthReadout, simulate, steadyFuture, type SimOutput } from '../simulate'
+import { buildDraws, buildHealthReadout, simulate, steadyFuture, type SimOutput } from '../simulate'
+import { withinCopayHelp } from '../healthOverlay'
 import { runTaxAwareDecumulation, type HealthYearSink, type TaxOverlayConfig } from '../taxOverlay'
 import { irmaa, medicareCostTrend, partB2026 } from '@engine/constants'
 import { validationMarket } from '@engine/reference/methodology'
@@ -213,7 +214,7 @@ describe('healthReadout — the simulate-level emission (opt-in, observe-only)',
         acaMagi: zeros(), irmaaMagi: zeros(), ssBenefit: zeros(), agi: zeros(), taxFreeInterest: zeros(), taxPaid: zeros(), conversion: zeros(),
         // Year 1: 30,000 / 10,000 / 20,000 → the middle figure, 20,000. Year 2: one path of three has any → median 0.
         investmentIncome: [...rows(30_000, 10_000, 20_000), [0, 0, 5_000]],
-        overCliff: [0, 0], acaPriced: [0, 0], cohort: [3, 3],
+        overCliff: [0, 0], acaPriced: [0, 0], cohort: [3, 3], copayHelp: { priced: 0, within: 0 },
       },
       3,
     )
@@ -245,7 +246,7 @@ describe('healthReadout — the simulate-level emission (opt-in, observe-only)',
         acaMagi: zeros(), irmaaMagi: zeros(), ssBenefit: zeros(), investmentIncome: zeros(), agi: zeros(), taxFreeInterest: zeros(),
         taxPaid: [[5_000, 3_000, 4_000]],
         conversion: [[20_000, 0, 20_000]],
-        overCliff: [0], acaPriced: [0], cohort: [3],
+        overCliff: [0], acaPriced: [0], cohort: [3], copayHelp: { priced: 0, within: 0 },
       },
       3,
     )
@@ -265,7 +266,7 @@ describe('healthReadout — the simulate-level emission (opt-in, observe-only)',
         agi: [[50_000, 70_000, 60_000], [40_000, 40_000, 40_000]],
         taxFreeInterest: [[0, 3_000, 1_000], [0, 0, 0]],
         irmaaMagi: [[50_000, 73_000, 61_000], [40_000, 40_000, 40_000]],
-        overCliff: [0, 0], acaPriced: [0, 0], cohort: [3, 3],
+        overCliff: [0, 0], acaPriced: [0, 0], cohort: [3, 3], copayHelp: { priced: 0, within: 0 },
       },
       3,
     )
@@ -351,7 +352,7 @@ describe('healthReadout — the simulate-level emission (opt-in, observe-only)',
 // ---------------------------------------------------------------------------
 
 const freshSink = (): HealthYearSink => ({
-  acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [],
+  acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [], acaCopayHelp: [],
 })
 const zeros = (n: number) => Array.from({ length: n }, () => 0)
 const STOCK_W = 0.5
@@ -452,5 +453,52 @@ describe('healthReadout — the overlay healthOut sink', () => {
     expect(sink.irmaaSurcharge[2 + lookback + 1]).toBeCloseTo(singleTier1Annual(2 + lookback + 1), 6)
     // ACA never priced (no pre-65 member) — every year reads the not-priced sentinel.
     expect(sink.acaCliffState).toEqual([-1, -1, -1, -1, -1, -1])
+  })
+})
+
+describe('the copay count (the copay gate’s D7 depth, b9-40): how many futures have a marketplace year within reach of help with copays and deductibles', () => {
+  it('withinCopayHelp reads 2.5 × the coverage year’s poverty line for the people living, inclusive, on the cent grain (coverage 2026 reads HHS’s 2025 guidelines: $15,650 for one, $21,150 for two, so $39,125 and $52,875)', () => {
+    // Externally derived (DND 012): HHS's published 2025 figures times 45 CFR § 155.305(g)(1)(i)(C)'s 250%, never the
+    // engine's own table; coverage year 2026 is the price index's base year, so its real dollars are the nominal ones.
+    expect(withinCopayHelp(52_875, 2, 2026), 'two people at the line: "does not exceed"').toBe(true)
+    expect(withinCopayHelp(52_875.01, 2, 2026), 'a cent over').toBe(false)
+    expect(withinCopayHelp(52_875.004, 2, 2026), 'float dust under a cent reads at the line').toBe(true)
+    expect(withinCopayHelp(39_125, 1, 2026), 'one person at the line').toBe(true)
+    expect(withinCopayHelp(39_125.01, 1, 2026), 'one person a cent over').toBe(false)
+    expect(withinCopayHelp(52_875, 1, 2026), 'the couple’s line is over one person’s').toBe(false)
+  })
+
+  it('copayHelpFraction is the hand count over ALL paths, and absent where no path had a year priced on the marketplace (buildHealthReadout)', () => {
+    const zeros = () => [[0, 0, 0, 0]]
+    const agg = (priced: number, within: number) => ({
+      acaNetPremium: zeros(), medicareBase: zeros(), irmaaSurcharge: zeros(), medicareExtras: zeros(), medicareEnrolled: zeros(),
+      acaMagi: zeros(), irmaaMagi: zeros(), ssBenefit: zeros(), investmentIncome: zeros(), agi: zeros(), taxFreeInterest: zeros(),
+      taxPaid: zeros(), conversion: zeros(), overCliff: [0], acaPriced: [priced], cohort: [4], copayHelp: { priced, within },
+    })
+    expect(buildHealthReadout(agg(3, 1), 4).copayHelpFraction, 'one of FOUR paths (the denominator is every path)').toBe(0.25)
+    expect(buildHealthReadout(agg(3, 0), 4).copayHelpFraction, 'none within reach is a count of 0, present').toBe(0)
+    expect('copayHelpFraction' in buildHealthReadout(agg(0, 0), 4), 'no path on the marketplace: the readout it always emitted').toBe(false)
+  })
+
+  it('on a 500-future run, the count equals each future replayed as a named future and read off its own ledger rows: a future counts where any year priced on the marketplace is within reach', () => {
+    // Year 0 is the same in every future, so the spread comes from the brokerage gain the markets move: half the basis, 80%
+    // stocks, and spending that puts year 0 just over the line, so a bad run of markets brings a later year within reach
+    // (6 of these 500 futures; `healthnc`'s own run, 27 of 2,000, b9-36).
+    const params = healthParams({ annualSpendingReal: 70_000, stockWeight: 0.8 }, { initialTaxableBasis: 500_000 })
+    const seed = 777
+    const fraction = dist(simulate(params, seed, { healthReadout: true })).healthReadout!.copayHelpFraction
+    expect(fraction, 'the run prices the marketplace, so the count is present').toBeDefined()
+    // The oracle: the run's own draws, each path replayed alone (`namedFuture` reproduces a path's bytes), its ledger rows
+    // read year by year. A different producer of the same years (the ledger sink, not the readout's), folded by hand.
+    const draws = buildDraws(seed, params.paths, params.maxHorizonYears, params.people.length)
+    let within = 0
+    for (let p = 0; p < params.paths; p++) {
+      const named = { stockZ: draws.stockZ[p]!, bondZ: draws.bondZ[p]!, longevityU: draws.longevityU[p]! }
+      const rows = dist(simulate({ ...params, paths: 1 }, seed, { namedFuture: named, ledgerRows: true })).ledgerRows!
+      if (rows.some((r) => r.acaIncome !== undefined && withinCopayHelp(r.acaIncome, r.alive.filter(Boolean).length, 2026 + r.t))) within++
+    }
+    expect(within, '[non-vacuity] some futures dip within reach').toBeGreaterThan(0)
+    expect(within, '[non-vacuity] and some never do').toBeLessThan(params.paths)
+    expect(fraction! * params.paths).toBeCloseTo(within, 9)
   })
 })

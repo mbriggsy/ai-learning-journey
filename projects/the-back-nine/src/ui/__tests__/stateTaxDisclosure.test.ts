@@ -6,7 +6,8 @@ import {
   marketplaceDiscountShown,
   composeControlHealthOmissionsNote,
 } from '../stateTaxDisclosure'
-import { copy } from '../copy'
+import { copy, slots } from '../copy'
+import { runOutShare } from '../screens/retirement/confidenceView'
 import { lintCopy } from '../copyGuard'
 
 /*
@@ -204,6 +205,28 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
     // seat). The help ends at the line as income rises, so a sentence about it never says it "starts" there.
     expect(copy.rothCopayHelpTooHigh).toContain('too high for help with copays and deductibles')
     expect(copy.rothCopayHelpTooHigh).not.toMatch(/help starts/)
+  })
+
+  // Its D7 depth (b9-40): where the many-futures run without the conversion is in, how often the dip happens joins right
+  // after the sentence it counts, in the share-of-futures words; the count of none reads as a bound, never "no future".
+  it('composeRothOmissionsNote’s counted "above": the share joins right after the "too high" sentence, once, and nothing else moves', () => {
+    const DISCOUNTS = ['current', 'bigger', 'each-plan-bigger', 'each-what-if-bigger'] as const
+    for (const statePriced of [false, true]) {
+      for (const d of DISCOUNTS) {
+        const above = composeRothOmissionsNote(statePriced, false, true, d, 'above')!
+        for (const share of [runOutShare(27, 2_000).words, runOutShare(0, 2_000).words]) {
+          const counted = composeRothOmissionsNote(statePriced, false, true, d, { kind: 'above', share })!
+          const joined = `${copy.rothCopayHelpTooHigh} ${slots.rothCopayHelpShare(share)}`
+          expect(counted, `the count follows the sentence it counts (${d}, ${share})`).toContain(joined)
+          expect(counted.split(slots.rothCopayHelpShare(share)).length - 1, 'once').toBe(1)
+          expect(counted.replace(` ${slots.rothCopayHelpShare(share)}`, ''), 'nothing else moves').toBe(above)
+          expect(lintCopy(counted, ['false-certainty', 'advice-verb', 'superlative', 'catastrophe'])).toEqual([])
+        }
+      }
+    }
+    // healthnc's own count (b9-36: 27 of 2,000) in the app's share words, and none as a bound.
+    expect(slots.rothCopayHelpShare(runOutShare(27, 2_000).words)).toBe('That dip happens in about 1 in 100 futures.')
+    expect(slots.rothCopayHelpShare(runOutShare(0, 2_000).words)).toBe('That dip happens in fewer than 1 in 100 futures.')
   })
 
   it('no arm of the Roth family names the surtax (counted since the surtax build’s U3)', () => {

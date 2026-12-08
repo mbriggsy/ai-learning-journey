@@ -261,6 +261,9 @@ const WITNESSES: ReadonlyArray<readonly [key: string, file: string, symbol: stri
   ['health.acaApplicablePercentageEnhanced', 'src/engine/healthOverlay.ts', 'acaApplicablePercentageEnhanced'],
   ['health.federalPovertyGuidelines', 'src/engine/healthOverlay.ts', 'federalPovertyGuidelinesByCoverageYear'],
   ['health.federalPovertyGuidelines2026', 'src/engine/healthOverlay.ts', 'federalPovertyGuidelinesByCoverageYear'],
+  // The copay gate's D7 depth (b9-40): the readout's count of futures within reach of help with copays and deductibles
+  // reads the line through the one predicate beside the poverty line (`withinCopayHelp`); observed, never priced.
+  ['health.costSharingReductionCeiling', 'src/engine/healthOverlay.ts', 'costSharingReductionCeiling'],
   ['health.irmaa', 'src/engine/taxOverlay.ts', 'irmaa'],
   // Gap 6's U5 step (2): the realized CPI-U windows the statute's line form indexes from, read by its one builder.
   ['health.cpiUAugustWindows', 'src/engine/healthOverlay.ts', 'cpiUAugustWindows'],
@@ -303,7 +306,6 @@ const EXCLUDED_ROWS = [
   'magiDefinitions',
   'hsaFourthBucketRules',
   'obbbaHsa2026',
-  'costSharingReductionCeiling',
 ] as const
 
 /** Crude but sufficient: strip block + line comments so doc mentions can't fake consumption. */

@@ -190,7 +190,7 @@ interface YearRunOptions {
 function yearRun(household: Household, years: number, inputs: TaxYearInputs, opts: YearRunOptions = {}) {
   const rows: LedgerLoopRow[] = []
   const health: HealthYearSink = {
-    acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [],
+    acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [], acaCopayHelp: [],
   }
   const out = runTaxAwareDecumulation(
     opts.buckets ?? ROTH_ONLY,

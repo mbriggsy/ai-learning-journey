@@ -1804,6 +1804,9 @@ interface HealthAgg {
   readonly overCliff: number[]
   readonly acaPriced: number[]
   readonly cohort: number[]
+  /** The run-level copay counts (one cell each, so the readonly record holds them): `priced`, the paths with any funded
+   *  year priced on the marketplace; `within`, those with such a year within reach of help with copays and deductibles. */
+  readonly copayHelp: { priced: number; within: number }
 }
 
 /** The readout's PRESENT-only investment-income field (the surtax build's U4, KTD9): absent ⇔ the year's median is $0,
@@ -1871,7 +1874,10 @@ export function buildHealthReadout(agg: HealthAgg, paths: number): HealthReadout
       cohortFraction: paths > 0 ? count / paths : 0,
     })
   }
-  return { byYear }
+  // PRESENT-only (the surtax build's KTD9 precedent): a run with no year priced on the marketplace in any future emits
+  // the readout it always emitted.
+  const { priced, within } = agg.copayHelp
+  return { byYear, ...(priced > 0 && paths > 0 ? { copayHelpFraction: within / paths } : {}) }
 }
 
 /** Reduce the year-major living-cohort balances into the {@link BandFan} the band renders.
@@ -2244,6 +2250,7 @@ export function simulate(
         overCliff: new Array<number>(maxHorizon).fill(0),
         acaPriced: new Array<number>(maxHorizon).fill(0),
         cohort: new Array<number>(maxHorizon).fill(0),
+        copayHelp: { priced: 0, within: 0 },
       }
     : undefined
 
@@ -2436,7 +2443,7 @@ export function simulate(
     const floorSink = fanTrack === 'floor' ? pathBalances : undefined
     // P3·U11 — this path's healthcare observation sink (FULL track only; fresh per path).
     const healthSink: HealthYearSink | undefined = wantHealth
-      ? { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [] }
+      ? { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [], acaCopayHelp: [] }
       : undefined
     let res: DecumulationResult
     let floorRes: DecumulationResult | undefined
@@ -2732,6 +2739,11 @@ export function simulate(
           }
         }
       }
+      // The run-level copay counts: a future counts once, priced where any funded year is priced on the marketplace,
+      // within where any such year is within reach of help with copays and deductibles (`withinCopayHelp`).
+      const reach = healthSink.acaCopayHelp
+      if (reach.some((r) => r >= 0)) healthAgg.copayHelp.priced++
+      if (reach.some((r) => r === 1)) healthAgg.copayHelp.within++
     }
   }
 

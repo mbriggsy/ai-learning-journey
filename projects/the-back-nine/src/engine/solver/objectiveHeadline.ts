@@ -77,11 +77,12 @@ export function afterTaxBequestPerPath(dist: Distribution, heirBracket: number):
  * the per-path SUM, never a sum of three means (which differs by float dust and would trip the guard's
  * strict `!==` on every priced run).
  *
- * THE ADDENDS ARE DISJOINT (no double count), per `taxOverlay.ts`:
- *  - the premium is taken OUT of the year's tax (`:2590`, `taxPaid = gross − fundingNet − premium`);
- *  - Medicare is funded outside the tax identity (`:2484`, it rides `fundingNet`, not the tax);
- *  - all three accrue together on the same after-depletion footing (`:2650-2661`).
- * `totalQualifiedHsaSpendReal` (`:2659`) is a FUNDING SOURCE for those costs, NOT an addend.
+ * THE ADDENDS ARE DISJOINT (no double count), per `taxOverlay.ts` (cited by name: line numbers there move every build):
+ *  - the premium is taken OUT of the year's tax (`taxPaidThisYear = grossWithdrawal − fundingNet − acaNetPremiumThisYear`);
+ *  - Medicare is funded outside the tax identity (it rides `fundingNet`, built from `fundingNetBeforeCheck`, not the tax);
+ *  - all three accrue together on the same after-depletion footing (the `totalNetPremiumReal`, `totalMedicareCostReal`
+ *    and `totalTaxPaidReal` accruals, one block after the depletion check).
+ * `totalQualifiedHsaSpendReal` (accrued in that same block) is a FUNDING SOURCE for those costs, NOT an addend.
  *
  * Healthcare OFF, the premium and Medicare vectors are exact +0 and `(t + 0) + 0 === t`, so this vector
  * IS `lifetimeTaxPaidReal` element by element (reduce-to-spine). `undefined` when the run carried no tax

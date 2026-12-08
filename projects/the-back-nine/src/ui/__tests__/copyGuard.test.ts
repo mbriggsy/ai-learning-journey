@@ -1689,6 +1689,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.calibrationMarketplaceCrossing(2039, null, '12,000', '4,200', true),
       slots.calibrationMarketplaceCrossing(2039, '83,876', '12,000', '4,200', true),
     ].join(' '),
+    rothCopayHelpShare: [slots.rothCopayHelpShare('about 1 in 100 futures'), slots.rothCopayHelpShare('fewer than 1 in 100 futures')].join(' '),
     rothDiscountEnds: [
       slots.rothDiscountEnds(
         { ends: 'from 2026 to 2029', one: false, shrinks: null },

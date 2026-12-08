@@ -35,7 +35,7 @@
  */
 
 import type { PricedState } from '@engine/constants/stateTax'
-import { copy } from './copy'
+import { copy, slots } from './copy'
 
 /** The verdict residual (the all-65+/Medicare hero's subordinate line), composed with the
  *  household's state-tax clause SWAPPED in place. `undefined` (not priced / 'elsewhere' / unbuilt /
@@ -118,6 +118,18 @@ export type MarketplaceDiscountShown = 'current' | 'bigger' | 'each-plan-bigger'
  *  way the clause stands: `'above'` adds what the tool knows after it. */
 export type CopayHelpReach = 'maybe' | 'above'
 
+/** `'above'` with how often the help comes within reach (the copay gate's D7 depth): `share` is the plan's own futures,
+ *  run without its conversion, that have a marketplace year within reach of the help (the health readout's
+ *  `copayHelpFraction`), in the share-of-futures words (`confidenceView.runOutShare`: "about 1 in 100 futures", "fewer
+ *  than 1 in 100 futures", never "no future"). */
+export interface CopayHelpCounted {
+  readonly kind: 'above'
+  readonly share: string
+}
+
+/** What the tool knows about the copay clause: a reach, or `'above'` with its count. */
+export type CopayHelp = CopayHelpReach | CopayHelpCounted
+
 /** The end of the copay clause every ACA-priced arm carries, after which `'above'` puts `copy.rothCopayHelpTooHigh`. */
 const COPAY_CLAUSE_END = 'so converting could turn out worse than shown.'
 
@@ -152,7 +164,7 @@ export function composeRothOmissionsNote(
   householdAll65: boolean,
   acaPriced: boolean,
   discount: MarketplaceDiscountShown = 'current',
-  copayHelp: CopayHelpReach = 'maybe',
+  copayHelp: CopayHelp = 'maybe',
 ): string | null {
   if (householdAll65) {
     return statePriced ? null : copy.rothOmissionsNoteAll65
@@ -162,9 +174,11 @@ export function composeRothOmissionsNote(
     if (copayHelp === 'maybe') return note
     // The copay clause's D7 gate: the runs without a conversion keep every marketplace year above where the help ends in
     // the steady market and the rough one, so what the tool knows follows the clause it scopes (never in its place: in a
-    // few of the many futures a year dips under the line, and there the clause holds; b9-36's Caddie card).
+    // few of the many futures a year dips under the line, and there the clause holds; b9-36's Caddie card). Its D7 depth:
+    // where the many-futures run without the conversion is in, how often that dip happens joins after it.
     if (!note.includes(COPAY_CLAUSE_END)) throw new Error(`[composeRothOmissionsNote] the copay clause no longer ends "${COPAY_CLAUSE_END}" (${discount})`)
-    return note.replace(COPAY_CLAUSE_END, `${COPAY_CLAUSE_END} ${copy.rothCopayHelpTooHigh}`)
+    const known = typeof copayHelp === 'object' ? `${copy.rothCopayHelpTooHigh} ${slots.rothCopayHelpShare(copayHelp.share)}` : copy.rothCopayHelpTooHigh
+    return note.replace(COPAY_CLAUSE_END, () => `${COPAY_CLAUSE_END} ${known}`)
   }
   return statePriced ? copy.rothOmissionsNoteStatePriced : copy.rothOmissionsNote
 }

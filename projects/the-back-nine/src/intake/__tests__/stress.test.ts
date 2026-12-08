@@ -47,14 +47,14 @@ const datesplit = DEV_SEEDS.datesplit
 describe('the Social Security stress: every statement figure scaled, nothing else', () => {
   it('moves each person’s pia alone, by the size, and never writes the draft it was handed', () => {
     const before = JSON.stringify(health)
-    const copy = copyOf(frozen(structuredClone(health)), { id: 'social-security', pct: 20 })
+    const copy = copyOf(frozen(structuredClone(health)), { id: 'social-security', size: 20 })
     expect(diffPaths(health, copy).sort()).toEqual(['people.0.pia', 'people.1.pia'])
     expect(copy.people.map((p) => p.pia)).toEqual(health.people.map((p) => Math.round(p.pia! * 0.8 * 100) / 100))
     expect(JSON.stringify(health)).toBe(before)
   })
 
   it('the trace holds in the engine: own, spousal and survivor benefits all scale with pia (dime rounding aside)', () => {
-    const copy = copyOf(health, { id: 'social-security', pct: 25 })
+    const copy = copyOf(health, { id: 'social-security', size: 25 })
     const people = (d: ScenarioDraft) => d.people.map((p) => ({ piaAnnual: p.pia!, claimAge: p.socialSecurityClaimAge!, birthYear: p.birthYear! }))
     const was = householdBenefits(people(health))
     const now = householdBenefits(people(copy))
@@ -66,7 +66,7 @@ describe('the Social Security stress: every statement figure scaled, nothing els
     // A spousal excess, where one exists, scales too: a lower earner under half the higher's figure.
     const spousal: ScenarioDraft = { ...health, people: [health.people[0]!, { ...health.people[1]!, pia: 6_000 }] as unknown as ScenarioDraft['people'] }
     const sWas = householdBenefits(people(spousal))[1]!.spousalExcessAnnual
-    const sNow = householdBenefits(people(copyOf(spousal, { id: 'social-security', pct: 25 })))[1]!.spousalExcessAnnual
+    const sNow = householdBenefits(people(copyOf(spousal, { id: 'social-security', size: 25 })))[1]!.spousalExcessAnnual
     expect(sWas).toBeGreaterThan(0)
     expect(Math.abs(sNow - 0.75 * sWas)).toBeLessThanOrEqual(1.2)
     const dead = people(health)[0]!
@@ -76,17 +76,17 @@ describe('the Social Security stress: every statement figure scaled, nothing els
 
   it('refuses by name where nobody has a benefit, and a size outside its range', () => {
     const none: ScenarioDraft = { ...health, people: health.people.map((p) => ({ ...p, pia: 0 })) as unknown as ScenarioDraft['people'] }
-    expect(applyStress(none, { id: 'social-security', pct: 20 })).toEqual({ ok: false, refusal: { kind: 'no-benefit' } })
-    expect(applyStress(health, { id: 'social-security', pct: STRESS_RANGES['social-security'].max + 5 })).toEqual({
+    expect(applyStress(none, { id: 'social-security', size: 20 })).toEqual({ ok: false, refusal: { kind: 'no-benefit' } })
+    expect(applyStress(health, { id: 'social-security', size: STRESS_RANGES['social-security'].max + 5 })).toEqual({
       ok: false,
-      refusal: { kind: 'size-outside-range', id: 'social-security', pct: STRESS_RANGES['social-security'].max + 5 },
+      refusal: { kind: 'size-outside-range', id: 'social-security', size: STRESS_RANGES['social-security'].max + 5 },
     })
   })
 })
 
 describe('the out-of-pocket stress: the figure scaled, and the spending that holds it raised by the same dollars', () => {
   it('no budget: the figure and the one spending figure, nothing else', () => {
-    const copy = copyOf(frozen(structuredClone(health)), { id: 'out-of-pocket', pct: 50 })
+    const copy = copyOf(frozen(structuredClone(health)), { id: 'out-of-pocket', size: 50 })
     expect(diffPaths(health, copy).sort()).toEqual(['annualSpendingReal', 'health.oopMedicalAnnual'])
     expect(copy.health.oopMedicalAnnual).toBe(health.health.oopMedicalAnnual! * 1.5)
     expect(copy.annualSpendingReal! - health.annualSpendingReal!).toBeCloseTo(health.health.oopMedicalAnnual! * 0.5, 6)
@@ -95,14 +95,14 @@ describe('the out-of-pocket stress: the figure scaled, and the spending that hol
   it('under a budget: the total re-reconciles to the lines plus the new figure (the plan’s own OOP write)', () => {
     const budgeted: ScenarioDraft = { ...DEV_SEEDS.budget, health: { ...DEV_SEEDS.budget.health, oopMedicalAnnual: 5_000 } }
     const reconciled: ScenarioDraft = { ...budgeted, annualSpendingReal: budgetYearZeroFullTotal(budgeted.budget!, 5_000) }
-    const copy = copyOf(reconciled, { id: 'out-of-pocket', pct: 100 })
+    const copy = copyOf(reconciled, { id: 'out-of-pocket', size: 100 })
     expect(diffPaths(reconciled, copy).sort()).toEqual(['annualSpendingReal', 'health.oopMedicalAnnual'])
     expect(copy.annualSpendingReal).toBe(budgetYearZeroFullTotal(budgeted.budget!, 10_000))
     expect(copy.annualSpendingReal! - reconciled.annualSpendingReal!).toBeCloseTo(5_000, 6)
   })
 
   it('a working plan: the pay check’s yearly cost rises by the same dollars, and stays as fresh as it was', () => {
-    const copy = copyOf(datesplit, { id: 'out-of-pocket', pct: 50 })
+    const copy = copyOf(datesplit, { id: 'out-of-pocket', size: 50 })
     const paths = diffPaths(datesplit, copy).sort()
     expect(paths.filter((p) => !p.startsWith('workingYearCost.'))).toEqual(['annualSpendingReal', 'health.oopMedicalAnnual'])
     expect(paths.filter((p) => p.startsWith('workingYearCost.'))).toHaveLength(1)
@@ -113,7 +113,7 @@ describe('the out-of-pocket stress: the figure scaled, and the spending that hol
 
   it('refuses by name where the plan has no out-of-pocket figure', () => {
     expect(DEV_SEEDS.retired.health.oopMedicalAnnual).toBeUndefined()
-    expect(applyStress(DEV_SEEDS.retired, { id: 'out-of-pocket', pct: 50 })).toEqual({ ok: false, refusal: { kind: 'no-out-of-pocket' } })
+    expect(applyStress(DEV_SEEDS.retired, { id: 'out-of-pocket', size: 50 })).toEqual({ ok: false, refusal: { kind: 'no-out-of-pocket' } })
   })
 })
 
@@ -134,7 +134,7 @@ describe('the subsidy-rules stress: the aca-subsidy lever to current law, where 
 
 describe('Combined: every chosen stress at once', () => {
   it('is the writers composed, each field its own writer’s', () => {
-    const choices: StressChoice[] = [{ id: 'subsidy-rules' }, { id: 'out-of-pocket', pct: 50 }, { id: 'social-security', pct: 20 }]
+    const choices: StressChoice[] = [{ id: 'subsidy-rules' }, { id: 'out-of-pocket', size: 50 }, { id: 'social-security', size: 20 }]
     const r = applyStresses(frozen(structuredClone(enhanced)), choices)
     if (!r.ok) throw new Error('[test setup] refused')
     const each = copyOf(copyOf(copyOf(enhanced, choices[2]!), choices[1]!), choices[0]!)
@@ -143,6 +143,6 @@ describe('Combined: every chosen stress at once', () => {
   })
 
   it('refuses by name when one chosen stress cannot run', () => {
-    expect(applyStresses(health, [{ id: 'social-security', pct: 20 }, { id: 'subsidy-rules' }])).toEqual({ ok: false, refusal: { kind: 'already-current-law' } })
+    expect(applyStresses(health, [{ id: 'social-security', size: 20 }, { id: 'subsidy-rules' }])).toEqual({ ok: false, refusal: { kind: 'already-current-law' } })
   })
 })

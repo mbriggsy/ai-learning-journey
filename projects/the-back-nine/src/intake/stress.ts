@@ -27,6 +27,18 @@
  *
  * A stress with nothing to act on is REFUSED BY NAME: no benefit to scale, no out-of-pocket figure to raise, no one under
  * 65 with a marketplace quote, or a plan already on current law.
+ *
+ * ONE TABLE (the engine-stresses plan's KTD8, docs/plans/features/engine-stresses-build-spec.md): every stress site reads
+ * `STRESS_IDS` (the page's order) and the records keyed by it (`STRESS_RANGES` here; the words and colours in
+ * `stressView.ts`, typed so a new id fails typecheck until each has its entry), so a new stress is one more entry and its
+ * writer, never an edit to the hook, the settings, the tray or the tests that count bars.
+ *
+ * WHICH CAN READ ABOVE BASELINE (the plan's R9): only Social Security. A smaller benefit is less income, and less income
+ * can drop a year under a line where a cost tied to income jumps (current law's marketplace discount ends whole past its
+ * limit; Medicare's income surcharge rises in steps), saving more than the benefit lost. Every smooth effect of the cut
+ * (tax on the benefit, the discount's slope) saves less than it costs. The other two only add costs or take a discount
+ * away: a higher out-of-pocket figure is more spending, drawn from savings as more income, never less; and at every
+ * income current law's discount is no larger than the bigger discount it replaces.
  */
 import { budgetGoverns } from '@budget/budgetModel'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
@@ -39,14 +51,22 @@ import { withEnhancedSubsidies } from './whatIf'
 export const STRESS_IDS = ['social-security', 'out-of-pocket', 'subsidy-rules'] as const
 export type StressId = (typeof STRESS_IDS)[number]
 
-/** One chosen stress and its size. */
-export type StressChoice =
-  /** Social Security pays `pct`% less than the statements say, from the start. */
-  | { readonly id: 'social-security'; readonly pct: number }
-  /** Out-of-pocket medical costs run `pct`% higher. */
-  | { readonly id: 'out-of-pocket'; readonly pct: number }
-  /** The ACA subsidy rules switch to current law. */
-  | { readonly id: 'subsidy-rules' }
+/** Each sized stress's slider: its bounds, step and the size it starts at, every value a whole number in the slider's own
+ *  unit (RC11's two are percents of an input; the pilot's call, RC11). A stress with no entry is a switch, with no size. */
+export const STRESS_RANGES = {
+  'social-security': { min: 5, max: 50, step: 5, start: 20 },
+  'out-of-pocket': { min: 10, max: 200, step: 10, start: 50 },
+} as const
+export type SizedStressId = keyof typeof STRESS_RANGES
+export type SwitchStressId = Exclude<StressId, SizedStressId>
+/** The sized stresses, in the page's order. */
+export const SIZED_STRESS_IDS: readonly SizedStressId[] = STRESS_IDS.filter((id): id is SizedStressId => id in STRESS_RANGES)
+
+export const isSizedStress = (id: StressId): id is SizedStressId => id in STRESS_RANGES
+
+/** One chosen stress and its size (Social Security pays `size`% less, from the start; out-of-pocket medical costs run
+ *  `size`% higher), or a switch (the ACA subsidy rules to current law). */
+export type StressChoice = { readonly id: SizedStressId; readonly size: number } | { readonly id: SwitchStressId }
 
 /** Why a stress cannot run on this plan, by name. */
 export type StressRefusal =
@@ -54,22 +74,16 @@ export type StressRefusal =
   | { readonly kind: 'no-out-of-pocket' }
   | { readonly kind: 'no-marketplace-years' }
   | { readonly kind: 'already-current-law' }
-  | { readonly kind: 'size-outside-range'; readonly id: StressId; readonly pct: number }
-
-/** Each sized stress's slider: its bounds, step and the size it starts at (the pilot's call, RC11). */
-export const STRESS_RANGES = {
-  'social-security': { min: 5, max: 50, step: 5, start: 20 },
-  'out-of-pocket': { min: 10, max: 200, step: 10, start: 50 },
-} as const
+  | { readonly kind: 'size-outside-range'; readonly id: SizedStressId; readonly size: number }
 
 export type StressedDraft = { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly refusal: StressRefusal }
 
 /** A dollar figure snapped to the cent (the grain the engine reads a benefit at). */
 const cents = (x: number): number => Math.round(x * 100) / 100
 
-const inRange = (id: keyof typeof STRESS_RANGES, pct: number): boolean => {
+const inRange = (id: SizedStressId, size: number): boolean => {
   const r = STRESS_RANGES[id]
-  return Number.isInteger(pct) && pct >= r.min && pct <= r.max
+  return Number.isInteger(size) && size >= r.min && size <= r.max
 }
 
 /** Whether a stress can run on this plan, or why not. */
@@ -90,15 +104,15 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice): Stresse
   const refusal = stressOffer(draft, choice.id)
   if (refusal !== null) return { ok: false, refusal }
   if (choice.id === 'social-security') {
-    if (!inRange(choice.id, choice.pct)) return { ok: false, refusal: { kind: 'size-outside-range', id: choice.id, pct: choice.pct } }
-    const keep = (100 - choice.pct) / 100
+    if (!inRange(choice.id, choice.size)) return { ok: false, refusal: { kind: 'size-outside-range', id: choice.id, size: choice.size } }
+    const keep = (100 - choice.size) / 100
     const people = draft.people.map((p) => (p.pia === undefined ? p : { ...p, pia: cents(p.pia * keep) }))
     return { ok: true, draft: { ...draft, people: people as unknown as ScenarioDraft['people'] } }
   }
   if (choice.id === 'out-of-pocket') {
-    if (!inRange(choice.id, choice.pct)) return { ok: false, refusal: { kind: 'size-outside-range', id: choice.id, pct: choice.pct } }
+    if (!inRange(choice.id, choice.size)) return { ok: false, refusal: { kind: 'size-outside-range', id: choice.id, size: choice.size } }
     const was = draft.health.oopMedicalAnnual!
-    const now = cents(was * (1 + choice.pct / 100))
+    const now = cents(was * (1 + choice.size / 100))
     const rise = now - was
     const health = { ...draft.health, oopMedicalAnnual: now }
     const spending = budgetGoverns(draft.budget)

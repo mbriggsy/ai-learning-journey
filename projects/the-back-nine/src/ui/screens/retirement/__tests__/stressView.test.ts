@@ -4,15 +4,18 @@ import type { Headline } from '@shared/model'
 import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { ringFace } from '../../../ringReading'
-import { barRun, START_SETTINGS, stressOffers, type StressBarId, type StressBarRun } from '../../../workbench/useStress'
+import { isSizedStress, STRESS_IDS, STRESS_RANGES, type StressId } from '@intake/stress'
+import { barRun, START_SETTINGS, stressOffers, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
 import type { WhatIfReading } from '../../../workbench/whatIfRun'
-import { STRESS_COLOR, stressTrayView, stressView, type StressPageView } from '../stressView'
+import { offerWords, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, type StressPageView } from '../stressView'
 
 /**
  * Act 6 · RC11's page and tray views (plan RC11, "Test scenarios"): Baseline equals the plan's own reading as Probability
  * prints it (the ring's one composer); every bar prints its count through the copy slots and stands to the ring's arc;
  * a bar with no count yet draws no column, a failed one says why, never a borrowed count; the working route names the
- * stop year; the subsidy row is absent with no years before 65; the stopgap line rides under the chart.
+ * stop year; the subsidy row is absent with no years before 65; the stopgap line rides under the chart. The engine-stresses
+ * plan's U1: R9's lines (the bars at Baseline's count by name, the floor, a bar above Baseline and Combined holding it)
+ * and R11's failure words; every list of stresses here reads the table, so a new stress needs no edit.
  */
 
 const START = 2026
@@ -25,6 +28,9 @@ function barsOf(v: StressPageView) {
 }
 const view = (plan: WhatIfReading | null, bars: [StressBarId, StressBarRun][], offers = stressOffers(DEV_SEEDS.health), stateClause: string | null = null, more: { refiguring?: boolean; noDate?: boolean } = {}) =>
   stressView({ startCalendarYear: START, plan, planClockYears: 0, offers, committed: START_SETTINGS, bars: new Map(bars), stateClause, refiguring: more.refiguring ?? false, noDate: more.noDate ?? false })
+const ready = (reading: WhatIfReading): StressBarRun => ({ kind: 'ready', reading, updating: false })
+/** The words for each stress the plan refuses, in the page's order (the table's). */
+const refusedWords = (offers: StressOffers): string[] => STRESS_IDS.flatMap((id) => (offers[id] === null ? [] : [offerWords(offers[id])]))
 
 describe('stressView — the bars', () => {
   it('Baseline is the plan’s own reading, worded exactly as the ring composer words it (Probability’s count)', () => {
@@ -38,9 +44,9 @@ describe('stressView — the bars', () => {
   it('every bar prints its count through the X-of-10 slots and stands to the ring’s arc; the ceiling never reads 10 of 10', () => {
     const v = barsOf(
       view(headline(8), [
-        ['social-security', { kind: 'ready', reading: headline(6), updating: false }],
-        ['out-of-pocket', { kind: 'ready', reading: headline(9, 'over-funded'), updating: false }],
-        ['combined', { kind: 'ready', reading: headline(4), updating: false }],
+        ['social-security', ready(headline(6))],
+        ['out-of-pocket', ready(headline(9, 'over-funded'))],
+        ['combined', ready(headline(4))],
       ]),
     )
     expect(v.bars.map((b) => [b.id, b.count, b.height])).toEqual([
@@ -79,39 +85,62 @@ describe('stressView — the bars', () => {
   })
 
   it('the stopgap line first under the chart, then each stress the plan cannot run by name, then the state clause', () => {
-    const v = barsOf(view(headline(8), [], stressOffers(DEV_SEEDS.retired), 'STATE'))
-    expect(v.notes).toEqual([copy.stressStopgap, copy.stressRefusedNoOop, copy.stressRefusedNoMarketplace, 'STATE'])
-    expect(copy.stressStopgap).toBe('Market drops, higher inflation, higher taxes, lower returns and longer lives come with B9’s stress-test build.')
+    for (const seed of [DEV_SEEDS.retired, DEV_SEEDS.health]) {
+      const offers = stressOffers(seed)
+      expect(barsOf(view(headline(8), [], offers, 'STATE')).notes).toEqual([copy.stressStopgap, ...refusedWords(offers), 'STATE'])
+    }
+    expect(refusedWords(stressOffers(DEV_SEEDS.retired))).toEqual(expect.arrayContaining([copy.stressRefusedNoOop, copy.stressRefusedNoMarketplace]))
   })
 
-  it('every stressed bar with a count at Baseline’s count: one note, first after the stopgap; one bar off it, or one with no count: no note', () => {
-    const same = barsOf(
-      view(headline(9), [
-        ['social-security', { kind: 'ready', reading: headline(9), updating: false }],
-        ['out-of-pocket', { kind: 'ready', reading: headline(9), updating: false }],
-      ]),
+  it('R9: one line names every bar at Baseline’s count, first after the stopgap; a bar off it, or one with no number, is never named', () => {
+    const same = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(9))], ['combined', ready(headline(9))]]))
+    expect(same.notes.slice(0, 2)).toEqual([copy.stressStopgap, slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket, copy.stressCombined])])
+    expect(slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket, copy.stressCombined])).toBe(
+      'Social Security, Out-of-pocket medical and Combined don’t move your plan’s count by a whole step out of 10.',
     )
-    expect(same.notes.slice(0, 2)).toEqual([copy.stressStopgap, copy.stressNoneMoves])
-    expect(copy.stressNoneMoves).not.toMatch(/%/)
-    // A stress that failed shows no count: "none of these stresses moves" would claim it did not move.
-    const failed = barsOf(
-      view(headline(9), [
-        ['social-security', { kind: 'ready', reading: headline(9), updating: false }],
-        ['out-of-pocket', { kind: 'ready', reading: headline(9), updating: false }],
-        ['combined', { kind: 'error' }],
-      ]),
-    )
-    expect(failed.notes).not.toContain(copy.stressNoneMoves)
-    const differs = barsOf(
-      view(headline(9), [
-        ['social-security', { kind: 'ready', reading: headline(9), updating: false }],
-        ['combined', { kind: 'ready', reading: headline(8), updating: false }],
-      ]),
-    )
-    expect(differs.notes).not.toContain(copy.stressNoneMoves)
-    // No stressed bar with a count (none offered, or all still running): no note.
-    expect(barsOf(view(headline(9), [])).notes).not.toContain(copy.stressNoneMoves)
-    expect(barsOf(view(headline(9), [['social-security', { kind: 'loading', held: headline(9) }]])).notes).not.toContain(copy.stressNoneMoves)
+    // Two of three at Baseline's count: exactly those two, by name.
+    const two = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(8))], ['combined', ready(headline(9))]]))
+    expect(two.notes).toContain(slots.stressSameCount([copy.stressSocialSecurity, copy.stressCombined]))
+    expect(slots.stressSameCount([copy.stressSocialSecurity])).toBe('Social Security doesn’t move your plan’s count by a whole step out of 10.')
+    // A failed bar is never "the same": the line names the two with numbers, and the failure says why on its own line.
+    const failed = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(9))], ['combined', { kind: 'error' }]]))
+    expect(failed.notes).toContain(slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket]))
+    expect(failed.notes).toContain(slots.stressBarError(copy.stressCombined))
+    // None at Baseline's count, none landed, or any still running: no line (a held count may be an older run's).
+    const sameLine = (v: Extract<StressPageView, { kind: 'bars' }>) => v.notes.filter((n) => /move your plan’s count|no stress can read lower/.test(n))
+    expect(sameLine(barsOf(view(headline(9), [['social-security', ready(headline(7))], ['combined', ready(headline(8))]])))).toEqual([])
+    expect(sameLine(barsOf(view(headline(9), [])))).toEqual([])
+    expect(sameLine(barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', { kind: 'loading', held: headline(9) }]])))).toEqual([])
+  })
+
+  it('R9: where Baseline already prints "0 of 10", the line says no stress can read lower (never that the plan held)', () => {
+    const v = barsOf(view(headline(0, 'already-failing'), [['social-security', ready(headline(0, 'already-failing'))], ['combined', ready(headline(0, 'already-failing'))]]))
+    expect(v.bars[0]!.count).toBe(slots.xOfTen(0))
+    expect(v.notes[1]).toBe(slots.stressSameCountAtFloor([copy.stressSocialSecurity, copy.stressCombined]))
+    expect(v.notes[1]).toBe('Your plan already reads 0 of 10, so no stress can read lower: Social Security and Combined read 0 of 10 too.')
+    expect(v.notes.some((n) => /move your plan’s count/.test(n))).toBe(false)
+    expect(barsOf(view(offset(0.03), [['social-security', ready(offset(0.02))]])).notes[1]).toBe(slots.stressSameCountAtFloor([copy.stressSocialSecurity]))
+  })
+
+  it('R9: a stress above Baseline draws its own fixed sentence, and Combined holding it says so; a bar below says nothing', () => {
+    const v = barsOf(view(headline(7), [['social-security', ready(headline(8))], ['out-of-pocket', ready(headline(6))], ['combined', ready(headline(7))]]))
+    expect(v.notes).toEqual([
+      copy.stressStopgap,
+      slots.stressSameCount([copy.stressCombined]),
+      copy.stressAboveSocialSecurity,
+      slots.stressCombinedHolds([copy.stressSocialSecurity]),
+      ...refusedWords(stressOffers(DEV_SEEDS.health)),
+    ])
+    // The ceiling reads above "9 of 10" though both stand at 9.
+    const ceiling = barsOf(view(headline(9), [['social-security', ready(headline(9, 'over-funded'))]]))
+    expect(ceiling.notes).toContain(copy.stressAboveSocialSecurity)
+    expect(ceiling.notes.some((n) => n.startsWith('Combined includes'))).toBe(false)
+    // At Baseline's ceiling, the same ceiling is the same count, never above.
+    const both = barsOf(view(headline(9, 'over-funded'), [['social-security', ready(headline(9, 'over-funded'))]]))
+    expect(both.notes).toContain(slots.stressSameCount([copy.stressSocialSecurity]))
+    expect(both.notes).not.toContain(copy.stressAboveSocialSecurity)
+    // A stress that can only lower a count carries no sentence (the table says which can rise: Social Security alone).
+    expect(STRESS_IDS.filter((id) => STRESS_WORDS[id].above !== null)).toEqual(['social-security'])
   })
 
   it('the working route names the stop year every bar reads, and the essentials-only pass where that is the reading', () => {
@@ -124,21 +153,22 @@ describe('stressView — the bars', () => {
     expect(view(null, [])).toEqual({ kind: 'words', words: copy.stressNoReading })
   })
 
-  it('an indeterminate plan reading is no reading (words, never a 0-height Baseline); an indeterminate stress draws no column, names itself in the notes, and blocks "none moves"', () => {
+  it('an indeterminate plan reading is no reading (words, never a 0-height Baseline); an engine refusal on a stress is a failed run: no column, its failed words, never named as "the same"', () => {
     expect(view(headline(0, 'indeterminate'), [])).toEqual({ kind: 'words', words: copy.stressNoReading })
-    const v = barsOf(
-      view(headline(8), [
-        ['social-security', { kind: 'ready', reading: headline(0, 'indeterminate'), updating: false }],
-        ['out-of-pocket', { kind: 'ready', reading: headline(8), updating: false }],
-      ]),
-    )
+    const v = barsOf(view(headline(8), [['social-security', ready(headline(0, 'indeterminate'))], ['out-of-pocket', ready(headline(8))]]))
     expect(v.bars[1]).toMatchObject({ id: 'social-security', height: null })
-    // Its empty slot has no label (Highcharts draws none on a null column): the note says which stress and why.
-    expect(v.notes).toContain(slots.stressBarNoCount(copy.stressSocialSecurity))
-    // A stress with no number is never one that "did not move": the line would print over its empty slot.
-    expect(v.notes).not.toContain(copy.stressNoneMoves)
-    const onlyIndeterminate = barsOf(view(headline(8), [['social-security', { kind: 'ready', reading: headline(0, 'indeterminate'), updating: false }]]))
-    expect(onlyIndeterminate.notes).not.toContain(copy.stressNoneMoves)
+    // Its empty slot has no label (Highcharts draws none on a null column): the note says which stress and why (R11).
+    expect(v.notes).toContain(slots.stressBarError(copy.stressSocialSecurity))
+    expect(v.notes).toContain(slots.stressSameCount([copy.stressOutOfPocket]))
+    const onlyIndeterminate = barsOf(view(headline(8), [['social-security', ready(headline(0, 'indeterminate'))]]))
+    expect(onlyIndeterminate.notes.some((n) => /move your plan’s count/.test(n))).toBe(false)
+  })
+
+  it('R11: no failure’s words offer Refresh or waiting (each repeats for the same request)', () => {
+    for (const words of [slots.stressBarError('Social Security'), slots.stressBarWithheld('Combined')]) {
+      expect(words).not.toMatch(/refresh|again|yet|just now|wait/i)
+      expect(words).toMatch(/shows no count\.$/)
+    }
   })
 
   it('while the answer is worked out again the old bars stay under the re-figuring line', () => {
@@ -164,29 +194,48 @@ describe('barRun — a bar from its slot', () => {
 })
 
 describe('stressTrayView — the sentence rows', () => {
-  it('a row per offered stress the tray has on, each with its slider and its size; the subsidy row absent with no years before 65', () => {
-    const t = stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS.health))
-    expect(t.rows.map((r) => [r.id, r.label, r.value])).toEqual([
-      ['social-security', copy.stressTraySs, slots.stressPctLess(20)],
-      ['out-of-pocket', copy.stressTrayOop, slots.stressPctHigher(50)],
-    ])
-    expect(t.refusals).toEqual([copy.stressRefusedCurrentLaw])
-    expect(t.pendingDiffers).toBe(false)
-    const retired = stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers({ ...DEV_SEEDS.retired, enhancedSubsidies: true }))
-    expect(retired.rows.map((r) => r.id)).toEqual(['social-security'])
-    expect(retired.refusals).toEqual([copy.stressRefusedNoOop, copy.stressRefusedNoMarketplace])
-    const enhanced = stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers({ ...DEV_SEEDS.health, enhancedSubsidies: true }))
-    expect(enhanced.rows.map((r) => r.id)).toEqual(['social-security', 'out-of-pocket', 'subsidy-rules'])
+  const offeredIds = (offers: StressOffers): StressId[] => STRESS_IDS.filter((id) => offers[id] === null)
+
+  it('a row per offered stress the tray has on, in the page’s order, each with its sentence, its slider and its size', () => {
+    for (const seed of [DEV_SEEDS.health, DEV_SEEDS.retired, { ...DEV_SEEDS.health, enhancedSubsidies: true as const }]) {
+      const offers = stressOffers(seed)
+      const t = stressTrayView(START_SETTINGS, START_SETTINGS, offers)
+      expect(t.rows.map((r) => r.id)).toEqual(offeredIds(offers))
+      for (const row of t.rows) {
+        expect(row.label).toBe(STRESS_WORDS[row.id].tray)
+        if (isSizedStress(row.id)) {
+          const r = STRESS_RANGES[row.id]
+          expect(row).toMatchObject({ slider: { min: r.min, max: r.max, step: r.step, value: r.start }, value: STRESS_WORDS[row.id].size(r.start) })
+        } else expect('slider' in row).toBe(false)
+      }
+      expect(t.refusals).toEqual(refusedWords(offers))
+      expect(t.pendingDiffers).toBe(false)
+    }
+    // RC11's own rows read as they always have.
+    const health = stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS.health))
+    expect(health.rows.find((r) => r.id === 'social-security')).toMatchObject({ label: copy.stressTraySs, value: slots.stressPctLess(20) })
+    expect(health.rows.find((r) => r.id === 'out-of-pocket')).toMatchObject({ label: copy.stressTrayOop, value: slots.stressPctHigher(50) })
+    expect(health.refusals).toContain(copy.stressRefusedCurrentLaw)
+    // The subsidy row: absent with no years before 65, present on a plan counting on the bigger discount.
+    expect(stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers({ ...DEV_SEEDS.retired, enhancedSubsidies: true })).rows.some((r) => r.id === 'subsidy-rules')).toBe(false)
+    expect(stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers({ ...DEV_SEEDS.health, enhancedSubsidies: true })).rows.find((r) => r.id === 'subsidy-rules')).toEqual({
+      id: 'subsidy-rules',
+      label: copy.stressTrayAca,
+      value: copy.stressTrayAcaOn,
+    })
   })
 
   it('an edit waiting for Refresh says so; a stress turned off leaves its row and keeps its box in the Edit list', () => {
+    const offers = stressOffers(DEV_SEEDS.health)
     const pending = { ...START_SETTINGS, on: { ...START_SETTINGS.on, 'out-of-pocket': false } }
-    const t = stressTrayView(pending, START_SETTINGS, stressOffers(DEV_SEEDS.health))
+    const t = stressTrayView(pending, START_SETTINGS, offers)
     expect(t.pendingDiffers).toBe(true)
-    expect(t.rows.map((r) => r.id)).toEqual(['social-security'])
-    expect(t.edit).toEqual([
-      { id: 'social-security', label: copy.stressSocialSecurity, checked: true },
-      { id: 'out-of-pocket', label: copy.stressOutOfPocket, checked: false },
-    ])
+    expect(t.rows.map((r) => r.id)).toEqual(offeredIds(offers).filter((id) => id !== 'out-of-pocket'))
+    expect(t.edit).toEqual(offeredIds(offers).map((id) => ({ id, label: STRESS_WORDS[id].name, checked: id !== 'out-of-pocket' })))
+    expect(t.edit.find((e) => e.id === 'out-of-pocket')).toEqual({ id: 'out-of-pocket', label: copy.stressOutOfPocket, checked: false })
+    // A size moved is an edit too, and moved back it is none.
+    const moved = { ...START_SETTINGS, size: { ...START_SETTINGS.size, 'social-security': 25 } }
+    expect(stressTrayView(moved, START_SETTINGS, offers).pendingDiffers).toBe(true)
+    expect(stressTrayView({ ...moved, size: START_SETTINGS.size }, START_SETTINGS, offers).pendingDiffers).toBe(false)
   })
 })

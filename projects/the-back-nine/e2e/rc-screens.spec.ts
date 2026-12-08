@@ -4,7 +4,9 @@ import { FINAL_TIER_MS, FLOOR, PHONE, PHONE_DPR, REAL, REAL_DPR, SETTLED_RESULT,
 import { copy, slots, workingCostExtras, type TypedBelowAmount } from '../src/ui/copy'
 import { navModules } from '../src/ui/shell/routes'
 import { ENGINE_PRICING_LEDGER } from '../src/engine/pricingVersion'
-import { DEV_VAULT_PASSPHRASE as DEV_PASSPHRASE, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
+import { DEV_SEEDS, DEV_VAULT_PASSPHRASE as DEV_PASSPHRASE, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
+import { START_SETTINGS, chosenStresses, stressAsks, stressOffers, type StressBarId } from '../src/ui/workbench/useStress'
+import { barDetail, barName, stressTrayView } from '../src/ui/screens/retirement/stressView'
 import { IN_FRAME_DISCLAIMER_ID } from '../src/ui/disclaimerId'
 import { conversionLineChoice } from '../src/ui/rothLinePlan'
 import { FAN, assertHcText, enterSnapshot, hcAudit, hcFloorPx, hcMarkFailures, hcMarks, hcTextFailures, hoverMedian } from './hcTextAudit'
@@ -3564,10 +3566,30 @@ async function auditStressText(page: Page, who: string, names: readonly string[]
   expect(/\b10 of 10\b|\d+(\.\d+)?% (odds|chance|of success)/.test(all), `${who}: no "10 of 10" and no odds as a percent`).toBe(false)
 }
 
+/** The bars a seed draws with every stress at its start (the table's: each offered stress, and Combined where two or more
+ *  are), so a new stress joins these arms with no edit here. */
+const stressBarIdsAtStart = (seed: keyof typeof DEV_SEEDS): StressBarId[] => [...stressAsks(chosenStresses(START_SETTINGS, stressOffers(DEV_SEEDS[seed]))).keys()]
+/** Each bar's whole label at the start, its name then its size (Baseline first). */
+const stressNamesAtStart = (seed: keyof typeof DEV_SEEDS): string[] => [
+  `${copy.stressBaseline}${copy.stressBaselineSub}`,
+  ...stressBarIdsAtStart(seed).map((id) => `${barName(id)}${barDetail(id, START_SETTINGS)}`),
+]
+/** The tray's rows at the start (each offered stress the tray has on). */
+const stressTrayRowsAtStart = (seed: keyof typeof DEV_SEEDS): number => stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS[seed])).rows.length
+
+/** R9's grouped line for the counts the page DREW: every bar printing Baseline's count, by name (null where none does). */
+function sameCountLine(bars: readonly { readonly id: string; readonly count: string }[]): string | null {
+  const flat = (t: string) => t.replace(/\s+/g, ' ')
+  const baseline = flat(bars.find((b) => b.id === 'baseline')!.count)
+  const same = bars.filter((b) => b.id !== 'baseline' && flat(b.count) === baseline).map((b) => barName(b.id as StressBarId))
+  if (same.length === 0) return null
+  return baseline === slots.xOfTen(0) ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same)
+}
+
 const STRESS_SEEDS = [
-  { seed: 'retired', names: [copy.stressBaseline, copy.stressSocialSecurity], working: false },
-  { seed: 'health', names: [`${copy.stressBaseline}${copy.stressBaselineSub}`, `${copy.stressSocialSecurity}${slots.stressPctLess(20)}`, `${copy.stressOutOfPocket}${slots.stressPctHigher(50)}`, `${copy.stressCombined}${copy.stressCombinedSub}`], working: false },
-  { seed: 'dip', names: [copy.stressBaseline, copy.stressSocialSecurity], working: true },
+  { seed: 'retired', names: stressNamesAtStart('retired'), working: false },
+  { seed: 'health', names: stressNamesAtStart('health'), working: false },
+  { seed: 'dip', names: stressNamesAtStart('dip'), working: true },
 ] as const
 
 test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
@@ -3591,12 +3613,15 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
       expect(frame.caveat, `${seed}: the chart, its notes and the caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
       expect(frame.handle, `${seed}: the ACTION ITEMS handle inside the first frame`).toBeLessThanOrEqual(REAL.height)
       await expect(page.locator('[data-stress-note]').first()).toHaveText(copy.stressStopgap)
-      if (seed === 'health') {
-        // Every stress reads Baseline's count there: the note says so, first after the stopgap, inside the one frame.
+      // R9: the bars the page drew at Baseline's count, by name, first after the stopgap (on `health` every bar there:
+      // insight 174), inside the one frame. A seed where none does draws no such line.
+      const same = sameCountLine(await stressBars(page))
+      if (seed === 'health') expect(same, 'health: every bar reads Baseline’s count').not.toBeNull()
+      if (same !== null) {
         const note = page.locator('[data-stress-note]').nth(1)
-        await expect(note).toHaveText(copy.stressNoneMoves)
-        expect(await note.evaluate((el) => el.getBoundingClientRect().bottom), 'health: the none-moves note inside the first frame').toBeLessThanOrEqual(REAL.height)
-      }
+        await expect(note).toHaveText(same)
+        expect(await note.evaluate((el) => el.getBoundingClientRect().bottom), `${seed}: the same-count line inside the first frame`).toBeLessThanOrEqual(REAL.height)
+      } else await expect(page.locator('[data-stress-note]').filter({ hasText: /move your plan’s count|no stress can read lower/ })).toHaveCount(0)
       await auditStressText(page, `${seed} REAL`, names)
       await assertStressHeights(page, `${seed} REAL`)
       if (working) await expect(page.locator('[data-stress-reads-at]').first()).toHaveText(/if you stop in \d{4}/)
@@ -3625,7 +3650,7 @@ test.describe(`RC11 · Stress Test's counts paint with motion on (${REAL.width}�
           return Math.round(op * 100) / 100
         }),
       )
-    expect(await painted(), 'health: a count per bar').toHaveLength(4)
+    expect(await painted(), 'health: a count per bar').toHaveLength(stressBarIdsAtStart('health').length + 1)
     expect((await painted()).every((op) => op >= 0.9), 'health: a count never painted').toBe(true)
   })
 })
@@ -3640,7 +3665,7 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
       await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
       const tray = page.locator(STRESS_TRAY)
       await expect(tray).toBeVisible()
-      await expect(tray.locator('[data-tray-row]')).toHaveCount(2)
+      await expect(tray.locator('[data-tray-row]')).toHaveCount(stressTrayRowsAtStart(seed))
       const slider = tray.locator('[data-tray-row="social-security"] input[type="range"]')
       await slider.focus()
       await page.keyboard.press('ArrowRight')

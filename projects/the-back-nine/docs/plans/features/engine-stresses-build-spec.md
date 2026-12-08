@@ -168,25 +168,25 @@ Build order: U1, U9, U2, U3, U4, U5, U6, U7, U8 (U9 is numbered last but built s
   1. Add the optional params edit to `DraftCopy`; `copyRunFor` applies it after the copy's build and before `futuresDiffer`.
   2. Move RC11's ids into one table per KTD8, with its display order and composition order (KTD9); `useStress` subscribes per table entry instead of a fixed four.
   3. Make the tests that count stresses read the table, so each later unit adds an entry without editing them. Today they pin RC11's three by hand:
-     - `stressView.test.ts`: the stopgap literal and the notes list on `retired` (~:81–85), and the tray rows and Edit list compared with `toEqual` on `health` and `retired` (~:166–191).
+     - `stressView.test.ts`: the stopgap literal and the notes list on `retired` (~:87–93), and the tray rows and Edit list compared with `toEqual` on `health` and `retired` (~:166–191).
      - `stressRun.test.ts`: the asks' keys and `chosenStresses` (~:148–154), and the request counts (~:171–206), whose lanes are built for RC11's four bars only (~:162), so a new id's slot would get a real lane in jsdom.
      - `e2e/rc-screens.spec.ts`: the motion arm's painted count on `health` (~:3628), the tray arm's row count on `health` and `datesplit` (~:3643), and the label counts and per-seed `names` (~:3553, 3567–3571).
      Each later unit still adds its own copy slots' render samples (`copyGuard.test.ts`, "every slot has a render sample").
   4. Reword `copy.stressBarError`, and `copy.stressBarNoCount` where it reports an engine refusal, so no failure's words promise that Refresh or waiting helps (R11): the stress couldn't be worked out on the plan's futures, so it shows no count.
   5. An `indeterminate` engine result is a failed run on both routes (R11). Today the date route turns its survival fraction of 0 into an offset reading that prints "0 of 10" (`whatIfReading` in `whatIfRun.ts`, which reads `survivalFraction` without looking at `headline.outcomeState`). The reading becomes null there instead. `whatIfReading` serves every what-if surface (Probability's tray, Comparisons), so the fix reaches them too, and rightly: a refusal is never a count anywhere.
-  6. Replace `copy.stressNoneMoves`' every-bar-equal trigger with R9's notes (`stressView.ts`): the grouped same-count line, the floor case, and the above-Baseline and Combined lines, each from a fixed sentence the table entry carries. RC11's three never rise, so those two lines first show with U4.
-  7. Offer gates may read the copy's built params (KTD7), decided before any request.
+  6. Replace `copy.stressNoneMoves`' every-bar-equal trigger with R9's notes (`stressView.ts`): the grouped same-count line, the floor case, and the above-Baseline and Combined lines, each from a fixed sentence the table entry carries. Of RC11's three only Social Security can rise (built: a smaller benefit is less income, which can fall under the marketplace discount's income limit or a step of Medicare's income surcharge and save more than it costs; `src/intake/stress.ts`' docblock), so its sentence lands here; the other two only add costs or take a discount away, and carry none.
+  7. Offer gates may read the copy's built params (KTD7), decided before any request. Built with U3, whose drop gates are the first to read them: no RC11 gate does, so a seam built here would have had no test.
 - **Patterns to follow:** `copyRunFor`'s one core; RC11's refusal words (`REFUSAL_WORDS`); `survivorOopMedicalReal` as a presence-keyed top-level param.
 - **Test scenarios:**
   - RC11's three stresses produce byte-equal requests before and after.
   - A copy with a params edit that lowers a market mean reaches `engine.run` with the edited params and the plan's seed, paths and horizon.
   - A params edit that changes `maxHorizonYears` is refused `futures-differ` before any request.
   - The params edit never writes the committed answer's params (a frozen-object spy).
-  - Combined with a draft stress and a params edit applies both (one request carries both).
+  - Combined with a draft stress and a params edit applies both (one request carries both). Moved to U2, the first params edit.
   - A failed run keeps its named slot, draws no column, and its note names it in words that never offer Refresh.
   - An `indeterminate` result on a date-route copy shows its failed words, never "0 of 10", on the stress page and in Probability's what-if half.
   - Two of three stressed bars at Baseline's count: the grouped line names exactly those two. A Baseline of "0 of 10": the line says no stress can read lower. A bar above Baseline draws its stress's sentence, and Combined holding it draws Combined's line.
-  - A stress refused by a compiled-params gate makes no request, and Combined runs without it.
+  - A stress refused by a compiled-params gate makes no request, and Combined runs without it. Moved to U3, the first such gate.
 - **Verification:** the RC11 unit files green, with only the expectations step 3 moves onto the table and R9 and R11 reword changed; the RC11 fit arms on `retired`, `health`, `dip` and the tray arm's `datesplit` green on Windows (the `health` arm's `stressNoneMoves` assertion becomes the grouped line).
 
 ### U9. The page laid out for eleven bars (built second, after U1)
@@ -215,7 +215,7 @@ Build order: U1, U9, U2, U3, U4, U5, U6, U7, U8 (U9 is numbered last but built s
 - **Requirements:** R3, R7, R10; KTD2.
 - **Dependencies:** U1, U9.
 - **Files:** `src/intake/stress.ts` (its table entry, with U9's colour slot, and its range), `src/ui/workbench/stressRun.ts`, `src/ui/copy.ts`; tests as U1's.
-- **Approach:** the edit builds a new market with both means lowered, through one helper U6 reuses for its own returns (KTD6.6); its start and range are the pilot's call, recorded in `stress.ts`'s docblock (R10). This unit's commit removes "lower returns" from the literal `copy.stressStopgap` (R12; the e2e arm compares against the constant, so it stays green) and adds the new copy slots' render samples (`copyGuard.test.ts`).
+- **Approach:** the edit builds a new market with both means lowered, through one helper U6 reuses for its own returns (KTD6.6). The first params edit also builds Combined's fold (moved from U1, which had none to test it on): the table's composition order (KTD9) and `applyStresses` handing back the composed params edit beside the draft, so one request carries both; its start and range are the pilot's call, recorded in `stress.ts`'s docblock (R10). This unit's commit removes "lower returns" from the literal `copy.stressStopgap` (R12; the e2e arm compares against the constant, so it stays green) and adds the new copy slots' render samples (`copyGuard.test.ts`).
 - **Test scenarios:**
   - The stressed run's market means are each the plan's minus X; the stock and bond spreads and the correlation are unchanged; `productionMarket.value` is unchanged after (deep-equal to a snapshot).
   - On `retired` the bar's count is at or below Baseline's; the seed where it moves a whole step is named (insight 174).
@@ -233,7 +233,7 @@ Build order: U1, U9, U2, U3, U4, U5, U6, U7, U8 (U9 is numbered last but built s
   2. Part 1 of KTD3 at the opening of each shock year, after the prior-year-end reads and before the year's withdrawal, through the one helper both loops call, on every balance inside the total.
   3. Part 2 of KTD3: the shock year's stock return is 0, its normal still consumed.
   4. Hand the list to all four decumulation calls (the full and floor passes of the plain loop and of the overlay); the named futures read the same loops.
-  5. The offer gates: no stocks (`stockWeight` 0) refuses both drops; an all-retired plan, or a working plan whose base stop offset is 0, refuses "at retirement" and points to "now" (R2).
+  5. The offer gates, with the seam U1 left to them (U1's step 7): the offers decided from the plan as compiled (the committed answer's own `buildTableBase`), and the copy's writer re-checking the same. No stocks (`stockWeight` 0) refuses both drops; an all-retired plan, or a working plan whose base stop offset is 0, refuses "at retirement" and points to "now" (R2).
   6. This unit's commit removes the market drops from the literal `copy.stressStopgap` (R12) and adds the new copy slots' render samples.
 - **Execution note:** write the byte-identity and CRN tests first; they must be green before the shock exists.
 - **Test scenarios:**

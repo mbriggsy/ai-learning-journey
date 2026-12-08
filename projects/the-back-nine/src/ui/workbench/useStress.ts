@@ -16,7 +16,7 @@
  * 2.13's refresh frame), never a blank and never a count from another bar.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { STRESS_IDS, STRESS_RANGES, stressOffer, type StressChoice, type StressId, type StressRefusal } from '@intake/stress'
+import { isSizedStress, SIZED_STRESS_IDS, STRESS_IDS, STRESS_RANGES, stressOffer, type SizedStressId, type StressChoice, type StressId, type StressRefusal } from '@intake/stress'
 import { canonicalIdentityToken } from '@shared/model'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import type { CopySlotLanes, CopySlotView, RunnerRefusal, WhatIfReading } from './whatIfRun'
@@ -31,20 +31,22 @@ export const STRESS_BAR_IDS: readonly StressBarId[] = [...STRESS_IDS, 'combined'
 /** What the tray holds: which stresses are on (the Edit drawer) and each sized stress's size. */
 export interface StressSettings {
   readonly on: Readonly<Record<StressId, boolean>>
-  readonly pct: Readonly<Record<keyof typeof STRESS_RANGES, number>>
+  readonly size: Readonly<Record<SizedStressId, number>>
 }
+
+const byId = <K extends string, V>(ids: readonly K[], value: (id: K) => V): Record<K, V> => Object.fromEntries(ids.map((id) => [id, value(id)])) as Record<K, V>
 
 /** Every stress on, each at its starting size. */
 export const START_SETTINGS: StressSettings = {
-  on: { 'social-security': true, 'out-of-pocket': true, 'subsidy-rules': true },
-  pct: { 'social-security': STRESS_RANGES['social-security'].start, 'out-of-pocket': STRESS_RANGES['out-of-pocket'].start },
+  on: byId(STRESS_IDS, () => true),
+  size: byId(SIZED_STRESS_IDS, (id) => STRESS_RANGES[id].start),
 }
 
 /** The stresses a plan offers: each id, and its refusal by name where it has nothing to act on. */
 export type StressOffers = Readonly<Record<StressId, StressRefusal | null>>
 
 export function stressOffers(draft: Parameters<typeof stressOffer>[0]): StressOffers {
-  return { 'social-security': stressOffer(draft, 'social-security'), 'out-of-pocket': stressOffer(draft, 'out-of-pocket'), 'subsidy-rules': stressOffer(draft, 'subsidy-rules') }
+  return byId(STRESS_IDS, (id) => stressOffer(draft, id))
 }
 
 /** The chosen stresses (on and offered), in the page's order. */
@@ -52,7 +54,7 @@ export function chosenStresses(settings: StressSettings, offers: StressOffers): 
   const out: StressChoice[] = []
   for (const id of STRESS_IDS) {
     if (!settings.on[id] || offers[id] !== null) continue
-    out.push(id === 'subsidy-rules' ? { id } : { id, pct: settings.pct[id] })
+    out.push(isSizedStress(id) ? { id, size: settings.size[id] } : { id })
   }
   return out
 }
@@ -104,15 +106,29 @@ export interface Stress {
   readonly bars: ReadonlyMap<StressBarId, StressBarRun>
 }
 
+type StressSlotSnapshot = ReturnType<StressSlot['getSnapshot']>
+
+/** Every bar's slot as one store: one subscription however many bars the table holds (the hooks' order never moves), and
+ *  one snapshot that stays the same object until a slot's own snapshot moves. */
+function barsStore(slots: ReadonlyMap<StressBarId, StressSlot>) {
+  let last: ReadonlyMap<StressBarId, StressSlotSnapshot> | null = null
+  return {
+    subscribe: (onChange: () => void) => {
+      const offs = [...slots.values()].map((s) => s.subscribe(onChange))
+      return () => offs.forEach((off) => off())
+    },
+    getSnapshot: (): ReadonlyMap<StressBarId, StressSlotSnapshot> => {
+      const next = [...slots].map(([id, s]) => [id, s.getSnapshot()] as const)
+      if (last === null || next.some(([id, snap]) => last!.get(id) !== snap)) last = new Map(next)
+      return last
+    },
+  }
+}
+
 export function useStress({ snapshot, active, lanes }: { readonly snapshot: MemoryModelSnapshot; readonly active: boolean; readonly lanes?: Partial<Record<StressBarId, CopySlotLanes>> }): Stress {
   const [slots] = useState(() => new Map<StressBarId, StressSlot>(STRESS_BAR_IDS.map((id) => [id, createStressSlot(lanes?.[id])])))
-  const slot = (id: StressBarId) => slots.get(id)!
-  // One subscription per slot (a fixed four, so the hooks' order never moves).
-  const s0 = useSyncExternalStore(slot('social-security').subscribe, slot('social-security').getSnapshot)
-  const s1 = useSyncExternalStore(slot('out-of-pocket').subscribe, slot('out-of-pocket').getSnapshot)
-  const s2 = useSyncExternalStore(slot('subsidy-rules').subscribe, slot('subsidy-rules').getSnapshot)
-  const s3 = useSyncExternalStore(slot('combined').subscribe, slot('combined').getSnapshot)
-  const snaps = { 'social-security': s0, 'out-of-pocket': s1, 'subsidy-rules': s2, combined: s3 } as const
+  const [store] = useState(() => barsStore(slots))
+  const snaps = useSyncExternalStore(store.subscribe, store.getSnapshot)
 
   const [committed, setCommitted] = useState<StressSettings>(START_SETTINGS)
   const [pending, setPendingState] = useState<StressSettings>(START_SETTINGS)
@@ -151,7 +167,7 @@ export function useStress({ snapshot, active, lanes }: { readonly snapshot: Memo
   const bars = new Map<StressBarId, StressBarRun>()
   let nextLanded: Map<StressBarId, { readonly key: string; readonly reading: WhatIfReading }> | null = null
   for (const [id, ask] of asks) {
-    const snap = snaps[id]
+    const snap = snaps.get(id)!
     const view = snap.run.bundleKey === stressKey(ask) ? whatIfSlotView(snap) : null
     const run = barRun(view, landed.get(id)?.reading, aKey)
     bars.set(id, run)

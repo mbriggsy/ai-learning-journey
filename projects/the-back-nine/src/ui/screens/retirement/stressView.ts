@@ -1,7 +1,8 @@
 /**
  * src/ui/screens/retirement/stressView.ts: Retirement → Stress Test's views (plan docs/plans/6-rightcapital-ui-plan.md,
- * RC11; ref 2.13). PURE: the committed answer, the plan's own reading, the stress offers, the settings and each bar's run
- * in; the page's and the tray's views out. Every word through `copy.ts`.
+ * RC11; ref 2.13; the engine-stresses plan's U1, docs/plans/features/engine-stresses-build-spec.md). PURE: the committed
+ * answer, the plan's own reading, the stress offers, the settings and each bar's run in; the page's and the tray's views
+ * out. Every word through `copy.ts`.
  *
  * THE COUNTS: every bar's count is the ring's one composer (`ringFace`): "X of 10" below the ceiling, "better than 9 in
  * 10" at it, never a percent and never "10 of 10"; the bar stands to the ring's arc (0 to 9, the ceiling's full less one).
@@ -11,14 +12,18 @@
  * date). While the answer is worked out again the bars stay, under the re-figuring line.
  *
  * WHAT A BAR SHOWS: its count where its run landed (held under "Loading…" while a newer run is in flight); no column while
- * it has none yet, or where its reading has no number (indeterminate: the ring's own words, never a 0-height bar); and a
- * stress that failed or could not run on the plan's futures prints no count and says why in the notes, never a count from
- * another bar. A stress with nothing to act on in this plan draws no bar and says so by name. A plan reading with no number
- * draws no chart at all (there is nothing to stress against). A stress reading with no number names itself in the notes
- * (its empty slot carries no label). Where every stressed bar has a number and reads Baseline's count, one note says no
- * stress moved it a whole step.
+ * it has none yet; and a stress that failed, was refused by the engine (indeterminate, R11: never a count and never "not
+ * yet") or could not run on the plan's futures prints no count and says why in the notes by name, never a count from
+ * another bar and never a promise that Refresh helps (every such failure repeats: the engine is pure). A stress with
+ * nothing to act on in this plan draws no bar and says so by name. A plan reading with no number draws no chart at all
+ * (there is nothing to stress against).
+ *
+ * WHAT THE COUNTS CAN'T SAY (the plan's R9; insight 174: a 10-step count often has nothing to show), once every bar has
+ * landed: one line names every bar that prints Baseline's count (never a bar with no number), or, where Baseline already
+ * prints "0 of 10", says no stress can read lower; each stress whose bar lands above Baseline gets its own fixed sentence
+ * (`STRESS_WORDS`' `above`, never a per-plan reason); and where Combined holds such a stress, one line says so.
  */
-import { STRESS_IDS, STRESS_RANGES, type StressId, type StressRefusal } from '@intake/stress'
+import { isSizedStress, SIZED_STRESS_IDS, STRESS_IDS, STRESS_RANGES, type SizedStressId, type StressId, type StressRefusal, type SwitchStressId } from '@intake/stress'
 import type { StressChartBar, StressBarRole } from '@viz/charts/stressBarsOptions'
 import { copy, slots } from '../../copy'
 import { ringFace } from '../../ringReading'
@@ -34,19 +39,34 @@ export const STRESS_COLOR: Readonly<Record<StressBarId | 'baseline', number>> = 
   combined: 8,
 }
 
-const NAME: Readonly<Record<StressBarId, string>> = {
-  'social-security': copy.stressSocialSecurity,
-  'out-of-pocket': copy.stressOutOfPocket,
-  'subsidy-rules': copy.stressSubsidyRules,
-  combined: copy.stressCombined,
+interface WordsOf {
+  /** The bar's name under the chart, in the notes and in the Edit list. */
+  readonly name: string
+  /** The tray's sentence. */
+  readonly tray: string
+  /** R9's line where this stress's bar lands above Baseline, or null where it can only lower a count on any plan
+   *  (`src/intake/stress.ts`' docblock says which can rise). */
+  readonly above: string | null
+}
+/** A sized stress's size in words ("20% less"), under its bar and beside its slider. */
+type SizedWords = WordsOf & { readonly size: (size: number) => string }
+/** A switch's words under its bar ("current law") and beside its row ("Current law"). */
+type SwitchWords = WordsOf & { readonly detail: string; readonly value: string }
+
+/** Each stress's words (the plan's KTD8 table, its words half): a new id fails typecheck until it has its entry. */
+export const STRESS_WORDS: { readonly [K in StressId]: K extends SizedStressId ? SizedWords : SwitchWords } = {
+  'social-security': { name: copy.stressSocialSecurity, tray: copy.stressTraySs, size: slots.stressPctLess, above: copy.stressAboveSocialSecurity },
+  'out-of-pocket': { name: copy.stressOutOfPocket, tray: copy.stressTrayOop, size: slots.stressPctHigher, above: null },
+  'subsidy-rules': { name: copy.stressSubsidyRules, tray: copy.stressTrayAca, detail: copy.stressSubsidySub, value: copy.stressTrayAcaOn, above: null },
 }
 
-/** A stress's size in words ("20% less"), from the settings that ran it. */
-function detailOf(id: StressBarId, settings: StressSettings): string {
-  if (id === 'social-security') return slots.stressPctLess(settings.pct['social-security'])
-  if (id === 'out-of-pocket') return slots.stressPctHigher(settings.pct['out-of-pocket'])
-  if (id === 'subsidy-rules') return copy.stressSubsidySub
-  return copy.stressCombinedSub
+/** A bar's name: its stress's, or Combined's. */
+export const barName = (id: StressBarId): string => (id === 'combined' ? copy.stressCombined : STRESS_WORDS[id].name)
+
+/** A bar's line under its name: its size in words ("20% less") from the settings that ran it, or its own words. */
+export function barDetail(id: StressBarId, settings: StressSettings): string {
+  if (id === 'combined') return copy.stressCombinedSub
+  return isSizedStress(id) ? STRESS_WORDS[id].size(settings.size[id]) : STRESS_WORDS[id].detail
 }
 
 const REFUSAL_WORDS: Readonly<Record<Exclude<StressRefusal['kind'], 'size-outside-range'>, string>> = {
@@ -58,7 +78,7 @@ const REFUSAL_WORDS: Readonly<Record<Exclude<StressRefusal['kind'], 'size-outsid
 
 /** Why a stress the plan does not offer draws no bar (a size outside its range never reaches here: the slider holds it). */
 export function offerWords(refusal: StressRefusal): string {
-  return refusal.kind === 'size-outside-range' ? slots.stressBarWithheld(NAME[refusal.id]) : REFUSAL_WORDS[refusal.kind]
+  return refusal.kind === 'size-outside-range' ? slots.stressBarWithheld(barName(refusal.id)) : REFUSAL_WORDS[refusal.kind]
 }
 
 /** A reading as a bar: its count words and the height it stands to (null where the reading has no number: no column). */
@@ -66,6 +86,10 @@ function barOf(reading: WhatIfReading, startCalendarYear: number): { readonly co
   const face = ringFace(reading, startCalendarYear)
   return { count: face.centre ?? face.caption, height: face.arc ?? null }
 }
+
+/** A counted bar's place on the count's ladder: its height, and half a step more for the ceiling's "better than 9 in 10"
+ *  (it stands at 9, as "9 of 10" does, but reads higher). */
+const rankOf = (bar: { readonly count: string; readonly height: number }): number => bar.height + (bar.count === slots.xOfTenAtCeiling() ? 0.5 : 0)
 
 export interface StressViewInput {
   readonly startCalendarYear: number
@@ -99,16 +123,17 @@ export type StressPageView =
       readonly description: string
       /** A run in flight: the chart fades under "Loading…" with its counts kept. */
       readonly loading: boolean
-      /** Under the chart: the stopgap first, then why any stress shows no count, then the state clause. */
+      /** Under the chart: the stopgap first, then R9's lines, then why any stress shows no count, then the state clause. */
       readonly notes: readonly string[]
     }
 
 export function stressView(input: StressViewInput): StressPageView {
   const { plan, startCalendarYear, committed } = input
   if (plan === null) return { kind: 'words', words: copy.stressNoReading }
-  const baseline = barOf(plan, startCalendarYear)
+  const baselineBar = barOf(plan, startCalendarYear)
   // An indeterminate plan reading has no number to stress against.
-  if (baseline.height === null) return { kind: 'words', words: copy.stressNoReading }
+  if (baselineBar.height === null) return { kind: 'words', words: copy.stressNoReading }
+  const baseline = { count: baselineBar.count, height: baselineBar.height }
   const bars: StressChartBar[] = [
     {
       id: 'baseline',
@@ -126,11 +151,13 @@ export function stressView(input: StressViewInput): StressPageView {
     const refusal = input.offers[id]
     if (refusal !== null && committed.on[id]) why.push(offerWords(refusal))
   }
+  /** The bars with a number, by id (R9 reads only these: a bar with no number never "reads the same"). */
+  const counted: { readonly id: StressBarId; readonly count: string; readonly height: number }[] = []
   for (const id of [...STRESS_IDS, 'combined'] as const) {
     const run = input.bars.get(id)
     if (run === undefined) continue
-    const name = NAME[id]
-    const detail = detailOf(id, committed)
+    const name = barName(id)
+    const detail = barDetail(id, committed)
     const role: StressBarRole = id === 'combined' ? 'combined' : 'stress'
     let shown: { readonly count: string; readonly height: number | null } = { count: '', height: null }
     if (run.kind === 'ready') {
@@ -141,8 +168,10 @@ export function stressView(input: StressViewInput): StressPageView {
       if (run.held !== undefined) shown = barOf(run.held, startCalendarYear)
     } else if (run.kind === 'error' || run.kind === 'answer-error') why.push(slots.stressBarError(name))
     else why.push(slots.stressBarWithheld(name))
-    // A reading with no number draws an empty slot (no label on a null column): its words go in the notes.
-    if ((run.kind === 'ready' || (run.kind === 'loading' && run.held !== undefined)) && shown.height === null) why.push(slots.stressBarNoCount(name))
+    // A reading with no number (the engine refused the run: indeterminate) is a failed run (R11): no column, and its
+    // words in the notes, since Highcharts draws no label on a null column.
+    if ((run.kind === 'ready' || (run.kind === 'loading' && run.held !== undefined)) && shown.height === null) why.push(slots.stressBarError(name))
+    if (shown.height !== null) counted.push({ id, count: shown.count, height: shown.height })
     bars.push({
       id,
       name,
@@ -153,10 +182,6 @@ export function stressView(input: StressViewInput): StressPageView {
       point: slots.stressBarPoint(name, detail, shown.count === '' ? copy.stressRunsWaiting : shown.count),
     })
   }
-  // Every stressed bar has a count and reads Baseline's: say so, or the equal bars read as "did the stress even run?".
-  // A bar with no number (no count, withheld, failed) is never counted as one that did not move.
-  const stressed = bars.slice(1)
-  const noneMoves = !loading && stressed.length > 0 && stressed.every((b) => b.height !== null && b.count === baseline.count)
   const readsAt: string[] = []
   if (plan.kind === 'offset') {
     const caption = ringFace(plan, startCalendarYear, input.planClockYears).caption
@@ -172,20 +197,34 @@ export function stressView(input: StressViewInput): StressPageView {
     axisTitle: copy.stressAxisTitle,
     description: copy.stressDescription,
     loading,
-    notes: [copy.stressStopgap, ...(noneMoves ? [copy.stressNoneMoves] : []), ...why, ...(input.stateClause !== null ? [input.stateClause] : [])],
+    notes: [copy.stressStopgap, ...(loading ? [] : countNotes(baseline, counted, input.bars.has('combined'))), ...why, ...(input.stateClause !== null ? [input.stateClause] : [])],
   }
+}
+
+/** R9's lines, once every bar has landed (a count held under "Loading…" may be from an older run). */
+function countNotes(baseline: { readonly count: string; readonly height: number }, counted: readonly { readonly id: StressBarId; readonly count: string; readonly height: number }[], combinedAsked: boolean): string[] {
+  const notes: string[] = []
+  const same = counted.filter((b) => b.count === baseline.count).map((b) => barName(b.id))
+  if (same.length > 0) notes.push(baseline.height === 0 ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same))
+  const above = counted.filter((b): b is typeof b & { readonly id: StressId } => b.id !== 'combined' && rankOf(b) > rankOf(baseline)).map((b) => b.id)
+  for (const id of above) {
+    const line = STRESS_WORDS[id].above
+    if (line !== null) notes.push(line)
+  }
+  if (combinedAsked && above.length > 0) notes.push(slots.stressCombinedHolds(above.map(barName)))
+  return notes
 }
 
 // ── The Action Items tray ────────────────────────────────────────────────────────────────────────────────────────────
 
 export type StressTrayRow =
   | {
-      readonly id: 'social-security' | 'out-of-pocket'
+      readonly id: SizedStressId
       readonly label: string
       readonly slider: { readonly min: number; readonly max: number; readonly step: number; readonly value: number }
       readonly value: string
     }
-  | { readonly id: 'subsidy-rules'; readonly label: string; readonly value: string }
+  | { readonly id: SwitchStressId; readonly label: string; readonly value: string }
 
 export interface StressTrayView {
   /** The rows of the stresses this plan offers and the tray has on, in the page's order. */
@@ -199,8 +238,7 @@ export interface StressTrayView {
   readonly edit: readonly { readonly id: StressId; readonly label: string; readonly checked: boolean }[]
 }
 
-const sameSettings = (a: StressSettings, b: StressSettings): boolean =>
-  STRESS_IDS.every((id) => a.on[id] === b.on[id]) && a.pct['social-security'] === b.pct['social-security'] && a.pct['out-of-pocket'] === b.pct['out-of-pocket']
+const sameSettings = (a: StressSettings, b: StressSettings): boolean => STRESS_IDS.every((id) => a.on[id] === b.on[id]) && SIZED_STRESS_IDS.every((id) => a.size[id] === b.size[id])
 
 export function stressTrayView(pending: StressSettings, committed: StressSettings, offers: StressOffers): StressTrayView {
   const rows: StressTrayRow[] = []
@@ -212,19 +250,13 @@ export function stressTrayView(pending: StressSettings, committed: StressSetting
       refusals.push(offerWords(refusal))
       continue
     }
-    edit.push({ id, label: NAME[id], checked: pending.on[id] })
+    edit.push({ id, label: barName(id), checked: pending.on[id] })
     if (!pending.on[id]) continue
-    if (id === 'subsidy-rules') rows.push({ id, label: copy.stressTrayAca, value: copy.stressTrayAcaOn })
-    else {
+    if (isSizedStress(id)) {
       const r = STRESS_RANGES[id]
-      const value = pending.pct[id]
-      rows.push({
-        id,
-        label: id === 'social-security' ? copy.stressTraySs : copy.stressTrayOop,
-        slider: { min: r.min, max: r.max, step: r.step, value },
-        value: id === 'social-security' ? slots.stressPctLess(value) : slots.stressPctHigher(value),
-      })
-    }
+      const value = pending.size[id]
+      rows.push({ id, label: STRESS_WORDS[id].tray, slider: { min: r.min, max: r.max, step: r.step, value }, value: STRESS_WORDS[id].size(value) })
+    } else rows.push({ id, label: STRESS_WORDS[id].tray, value: STRESS_WORDS[id].value })
   }
   return { rows, refusals, note: copy.stressTrayNote, pendingDiffers: !sameSettings(pending, committed), edit }
 }

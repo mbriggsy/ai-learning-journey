@@ -37,6 +37,8 @@ number and match Baseline (`stressed.every((b) => b.height !== null && b.count =
 pins the failed-Combined case. The same pass stopped an indeterminate reading from drawing a zero-height bar
 (`barOf`'s `face.arc ?? null`, which was `?? 0`). A reading with no number is no bar, and never the worst bar.
 
+> **Out of date (corrected 2026-12-08):** `copy.stressNoneMoves` and its every-bar-equal trigger are gone (the engine-stresses plan's U1, R9). One grouped line now names each bar that prints Baseline's count, still never a bar with no number, and says no stress can read lower where Baseline already prints "0 of 10". The current lines live in `src/ui/screens/retirement/stressView.ts`, `countNotes`, and the copy slots it calls.
+
 ## Key Insight
 
 A comparison on a coarse grid will often have nothing to show, and identical bars look like a page that failed. Where

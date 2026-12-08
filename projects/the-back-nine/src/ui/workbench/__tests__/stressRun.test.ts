@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
 import { buildTableBase } from '@intake/intakeMap'
-import { applyStresses, type StressChoice } from '@intake/stress'
+import { applyStresses, STRESS_IDS, STRESS_RANGES, type StressChoice, type StressId } from '@intake/stress'
 import { canonicalIdentityToken, type DateOffsetReading, type DateSearchOutcome, type Headline, type SimulationParams, type SimulationResult } from '@shared/model'
 import { createLaneGroup, type EngineRunRequest, type LaneOutcome } from '@store/runLanes'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../devSeeds'
 import { createStressSlot, stressKey, stressRunFor, type StressAsk, type StressRun } from '../stressRun'
-import { START_SETTINGS, chosenStresses, stressAsks, stressOffers, useStress, type StressBarId } from '../useStress'
+import { START_SETTINGS, STRESS_BAR_IDS, chosenStresses, stressAsks, stressOffers, useStress, type StressBarId } from '../useStress'
 import { planReadingFor, whatIfSlotView, type CopySlotLanes } from '../whatIfRun'
 
 /**
@@ -56,8 +56,8 @@ function frozen<T>(v: T): T {
   return v
 }
 
-const SS: StressChoice = { id: 'social-security', pct: 20 }
-const OOP: StressChoice = { id: 'out-of-pocket', pct: 50 }
+const SS: StressChoice = { id: 'social-security', size: 20 }
+const OOP: StressChoice = { id: 'out-of-pocket', size: 50 }
 const ASKS: readonly StressAsk[] = [{ kind: 'one', choice: SS }, { kind: 'one', choice: OOP }, { kind: 'combined', choices: [SS, OOP] }]
 
 describe('stressRunFor — every stress on the plan’s own futures', () => {
@@ -128,14 +128,14 @@ describe('createStressSlot — its count alone, on the one-key rule', () => {
     const { lane, calls, settleAll } = controlledLane()
     const slot = createStressSlot({ many: lane })
     const answer = spine(DEV_SEEDS.health)
-    slot.ask(answer, SEED, { kind: 'one', choice: { id: 'social-security', pct: 20 } })
+    slot.ask(answer, SEED, { kind: 'one', choice: { id: 'social-security', size: 20 } })
     expect(calls).toHaveLength(1)
-    slot.ask(answer, SEED, { kind: 'one', choice: { id: 'social-security', pct: 40 } })
+    slot.ask(answer, SEED, { kind: 'one', choice: { id: 'social-security', size: 40 } })
     // The lane holds the newer request until the one in flight returns (superseded), then sends it.
     await settleAll()
     await settleAll()
     const snap = slot.getSnapshot()
-    expect(snap.run.bundleKey).toBe(stressKey({ kind: 'one', choice: { id: 'social-security', pct: 40 } }))
+    expect(snap.run.bundleKey).toBe(stressKey({ kind: 'one', choice: { id: 'social-security', size: 40 } }))
     const view = whatIfSlotView(snap)
     if (view.kind !== 'shown' || view.many.kind !== 'ready' || view.many.value.whatIf.kind !== 'headline') throw new Error(`[test] ${JSON.stringify(view)}`)
     // The 40% run's own reading (the 20% run's, superseded, never lands).
@@ -145,12 +145,22 @@ describe('createStressSlot — its count alone, on the one-key rule', () => {
 })
 
 describe('the bars’ asks', () => {
-  it('Combined runs only where two or more stresses are chosen (with one, Combined IS that bar)', () => {
+  /** Every stress off but `keep` (the table's ids, so a new stress joins with no edit here). */
+  const only = (...keep: StressId[]) => ({ ...START_SETTINGS, on: Object.fromEntries(STRESS_IDS.map((id) => [id, keep.includes(id)])) as Record<StressId, boolean> })
+
+  it('one bar per chosen stress in the page’s order, and Combined only where two or more are chosen (with one, Combined IS that bar)', () => {
+    for (const seed of [DEV_SEEDS.health, DEV_SEEDS.retired, DEV_SEEDS.datesplit]) {
+      const offers = stressOffers(seed)
+      const offered = STRESS_IDS.filter((id) => offers[id] === null)
+      expect([...stressAsks(chosenStresses(START_SETTINGS, offers)).keys()]).toEqual([...offered, ...(offered.length >= 2 ? ['combined'] : [])])
+    }
     const health = stressOffers(DEV_SEEDS.health)
-    expect([...stressAsks(chosenStresses(START_SETTINGS, health)).keys()]).toEqual(['social-security', 'out-of-pocket', 'combined'])
-    const retired = stressOffers(DEV_SEEDS.retired)
-    expect([...stressAsks(chosenStresses(START_SETTINGS, retired)).keys()]).toEqual(['social-security'])
-    expect(chosenStresses({ ...START_SETTINGS, on: { ...START_SETTINGS.on, 'out-of-pocket': false } }, health)).toEqual([{ id: 'social-security', pct: 20 }])
+    expect(STRESS_IDS.filter((id) => health[id] === null).length).toBeGreaterThanOrEqual(2)
+    expect([...stressAsks(chosenStresses(only('social-security'), health)).keys()]).toEqual(['social-security'])
+    expect([...stressAsks(chosenStresses(only('social-security', 'out-of-pocket'), health)).keys()]).toEqual(['social-security', 'out-of-pocket', 'combined'])
+    // A stress the plan refuses is never chosen, so Combined never carries it (health: already on current law).
+    expect(health['subsidy-rules']).toEqual({ kind: 'already-current-law' })
+    expect(chosenStresses(only('social-security', 'subsidy-rules'), health)).toEqual([{ id: 'social-security', size: STRESS_RANGES['social-security'].start }])
   })
 })
 
@@ -159,7 +169,8 @@ describe('useStress — asks only while the page shows, only when something move
   const snapshot = { answer: spine(DEV_SEEDS.health), draft: { ...DEV_SEEDS.health, seed: SEED } } as unknown as MemoryModelSnapshot
 
   function setup() {
-    const lanes = new Map<StressBarId, ReturnType<typeof controlledLane>>((['social-security', 'out-of-pocket', 'subsidy-rules', 'combined'] as const).map((id) => [id, controlledLane()]))
+    // A lane for every bar the table holds (a bar left without one would get a real engine lane: insight 207).
+    const lanes = new Map<StressBarId, ReturnType<typeof controlledLane>>(STRESS_BAR_IDS.map((id) => [id, controlledLane()]))
     const slotLanes = Object.fromEntries([...lanes].map(([id, l]) => [id, { many: l.lane } satisfies CopySlotLanes]))
     const sent = () => [...lanes.values()].reduce((n, l) => n + l.calls.length, 0)
     const settle = async () => {
@@ -168,14 +179,18 @@ describe('useStress — asks only while the page shows, only when something move
     return { slotLanes, sent, settle }
   }
 
+  // One ask per bar the plan draws at the start: each offered stress, and Combined (health: the subsidy rules refused).
+  const barsAsked = stressAsks(chosenStresses(START_SETTINGS, stressOffers(DEV_SEEDS.health))).size
+
   it('the page not showing asks nothing; shown, one ask per bar; a re-render asks nothing more; Refresh with nothing changed asks again', async () => {
     const { slotLanes, sent, settle } = setup()
     const { result, rerender } = renderHook((p: { active: boolean }) => useStress({ snapshot, active: p.active, lanes: slotLanes }), { initialProps: { active: false } })
+    expect(barsAsked).toBeGreaterThanOrEqual(3)
     expect(sent()).toBe(0)
     rerender({ active: true })
-    expect(sent()).toBe(3) // Social Security, out-of-pocket, Combined (the subsidy rules: current law already)
+    expect(sent()).toBe(barsAsked)
     rerender({ active: true })
-    expect(sent()).toBe(3)
+    expect(sent()).toBe(barsAsked)
     await act(settle)
     expect(result.current.bars.get('social-security')?.kind).toBe('ready')
     // The page left and come back to with nothing moved keeps its bars, asking nothing.
@@ -184,7 +199,7 @@ describe('useStress — asks only while the page shows, only when something move
     expect(sent()).toBe(0)
     // Refresh with the sizes where they were still asks every bar (insight 159).
     act(() => result.current.refresh())
-    expect(sent()).toBe(3)
+    expect(sent()).toBe(barsAsked)
     // The same key's count stands meanwhile: the same inputs on the same futures read the same count.
     expect(result.current.bars.get('social-security')?.kind).toBe('ready')
   })
@@ -193,12 +208,12 @@ describe('useStress — asks only while the page shows, only when something move
     const { slotLanes, sent, settle } = setup()
     const { result } = renderHook(() => useStress({ snapshot, active: true, lanes: slotLanes }))
     await act(settle)
-    act(() => result.current.setPending({ ...result.current.pending, pct: { ...result.current.pending.pct, 'social-security': 40 } }))
+    act(() => result.current.setPending({ ...result.current.pending, size: { ...result.current.pending.size, 'social-security': 40 } }))
     expect(sent()).toBe(0)
-    expect(result.current.committed.pct['social-security']).toBe(20)
+    expect(result.current.committed.size['social-security']).toBe(20)
     act(() => result.current.refresh())
-    expect(result.current.committed.pct['social-security']).toBe(40)
-    expect(sent()).toBe(3)
+    expect(result.current.committed.size['social-security']).toBe(40)
+    expect(sent()).toBe(barsAsked)
     // While the new size runs, its bar (and Combined) keeps its last landed count; the unchanged bar reads at once.
     expect(result.current.bars.get('social-security')).toMatchObject({ kind: 'loading', held: { kind: 'headline' } })
     expect(result.current.bars.get('combined')).toMatchObject({ kind: 'loading', held: { kind: 'headline' } })

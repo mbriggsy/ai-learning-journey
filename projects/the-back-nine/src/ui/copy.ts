@@ -3676,7 +3676,10 @@ export const copy = {
   stressWaiting: 'This page fills in once your plan’s answer is worked out.',
   stressNoReading: 'Your plan’s answer gives no odds to compare against yet, so there is nothing to stress.',
   stressRunsWaiting: 'Working out each stress on your plan’s futures…',
-  stressNoneMoves: 'None of these stresses moves your plan’s count by a whole step out of 10.',
+  /** The engine-stresses plan's R9: why the Social Security bar can stand above Baseline (`src/intake/stress.ts`' docblock:
+   *  the only one of RC11's three that can). A fixed sentence, never a reason read off this plan. */
+  stressAboveSocialSecurity:
+    'Social Security reads above your plan: a smaller benefit is less income, and less income can fall under the marketplace discount’s income limit or a step of Medicare’s income surcharge, which can save more than the benefit lost.',
   stressRefusedNoBenefit: 'Social Security: nobody in your plan has a Social Security benefit, so there is nothing to lower.',
   stressRefusedNoOop:
     'Out-of-pocket medical: your plan has no out-of-pocket figure, so there is nothing to raise. Adding one under Profile → Expenses runs this stress too.',
@@ -6429,7 +6432,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2922` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2924` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -8146,11 +8149,17 @@ export const slots = {
   stressBarPoint: (name: string, detail: string, odds: string): string => `${name}, ${detail}: ${odds}`,
   stressReadsAt: (caption: string): string => `Every bar reads your odds ${caption}, the stop year your plan’s answer uses.`,
   stressReadsAtNoDate: (caption: string): string => `Your answer found no date in its window, so every bar reads your odds ${caption}, the window’s last year.`,
-  stressBarError: (name: string): string => `${name}: this stress couldn’t be worked out just now. Refresh tries it again.`,
+  /** A run that failed or that the engine refused (the engine-stresses plan's R11): every such failure repeats for the same
+   *  request (the engine is pure), so these words never offer Refresh or waiting. */
+  stressBarError: (name: string): string => `${name}: this stress couldn’t be worked out on your plan’s futures, so it shows no count.`,
   stressBarWithheld: (name: string): string => `${name}: this stress couldn’t run on the same futures as your plan, so it shows no count.`,
-  /** A stress whose reading has no number (indeterminate): Highcharts draws no label on a null column, so its slot's
-   *  words live here, in the ring's own "not enough to read yet". */
-  stressBarNoCount: (name: string): string => `${name}: not enough to read yet, so this stress shows no count.`,
+  /** R9's grouped line: the bars that print Baseline's count, by name (never a bar with no number). */
+  stressSameCount: (names: readonly string[]): string => `${andList(names)} ${names.length === 1 ? 'doesn’t' : 'don’t'} move your plan’s count by a whole step out of 10.`,
+  /** R9's grouped line where Baseline already prints "0 of 10": no stress can read lower, never "your plan held". */
+  stressSameCountAtFloor: (names: readonly string[]): string =>
+    `Your plan already reads ${slots.xOfTen(0)}, so no stress can read lower: ${andList(names)} ${names.length === 1 ? 'reads' : 'read'} ${slots.xOfTen(0)} too.`,
+  /** R9's line where Combined holds a stress whose own bar reads above Baseline. */
+  stressCombinedHolds: (names: readonly string[]): string => `Combined includes ${andList(names)}, whose own bar${names.length === 1 ? ' reads' : 's read'} above your plan.`,
   // --- Investment (Act 6 · RC12). A percent here is a share of the savings, printed by `investmentView.ts`'s one rounding
   // rule; the dollar figures are entered balances (facts, so no "~"). ---
   assetPct: (pct: number): string => `${pct}%`,

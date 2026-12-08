@@ -12,7 +12,7 @@
  */
 import { lazy, Suspense, useState, type Ref } from 'react'
 import { Undo2 } from 'lucide-react'
-import type { StressId } from '@intake/stress'
+import type { SizedStressId, StressId } from '@intake/stress'
 import { Button, Caveat, Checkbox, Drawer, DrawerFields, LoadingVeil, PageFrame, Slider, Tray, useWide } from '../../kit'
 import { copy } from '../../copy'
 import { verdictDescribedBy } from '../../disclaimerId'
@@ -114,10 +114,10 @@ function EditDrawer({ open, onOpenChange, tray, pending, onSave }: { readonly op
   )
 }
 
-/** Each row's size cell is one fixed width (7rem: the widest size either slider prints, "200% higher", with room), so every
+/** Each row's size cell is one fixed width (7rem: the widest size a slider prints, "200% higher", with room), so every
  *  slider's track starts and ends at the same place, whatever its size reads (the orchestrator's RC11 look). */
 function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView; readonly pending: StressSettings; readonly onPending: (next: StressSettings) => void }) {
-  const setPct = (id: 'social-security' | 'out-of-pocket', pct: number) => onPending({ ...pending, pct: { ...pending.pct, [id]: pct } })
+  const setSize = (id: SizedStressId, size: number) => onPending({ ...pending, size: { ...pending.size, [id]: size } })
   return (
     <>
       {tray.rows.map((row) => (
@@ -128,7 +128,7 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
         >
           <span className="col-span-full min-w-0 break-words text-body text-stone-900 wide:col-span-1">{row.label}</span>
           {'slider' in row ? (
-            <Slider label={row.label} value={row.slider.value} min={row.slider.min} max={row.slider.max} step={row.slider.step} onValueChange={(v) => setPct(row.id, v)} className="w-full" />
+            <Slider label={row.label} value={row.slider.value} min={row.slider.min} max={row.slider.max} step={row.slider.step} onValueChange={(v) => setSize(row.id, v)} className="w-full" />
           ) : (
             <span aria-hidden="true" />
           )}

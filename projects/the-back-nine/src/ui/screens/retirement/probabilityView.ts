@@ -101,6 +101,9 @@ export interface ProbabilityWhatIf {
   /** The working (new) what-if's name, the Shell's one name for it on every screen (`workingWhatIfName`: "Current law"
    *  where it changes the subsidy rules alone): the picker's new item, and the half while it shows. Absent: "New what-if". */
   readonly newName?: string
+  /** The tray holds an edit to the working what-if that Refresh has not run yet (the tray's own `pendingDiffers`): an
+   *  empty committed bundle then says so, never "No changes yet" (the Tier 2 Calibration leftovers' (g), b9-34). */
+  readonly pendingDiffers?: boolean
 }
 
 /** The right side (RC5): absent means your plan. */
@@ -506,6 +509,9 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     ...(planExtras?.terminalMedianReal !== undefined ? { barMedian: planExtras.terminalMedianReal } : {}),
   }
 
+  // An empty working what-if with a tray edit waiting for Refresh has changes, just not run: say what the tray says.
+  const noChanges = whatIf.pendingDiffers === true ? copy.trayPending : copy.probabilityNoChanges
+
   /** One side's half from its run's state (the same rules on both sides: RC5's two-up). */
   const sideHalf = (side: HalfView['side'], title: string, state: AltState, landed: LandedFigure | null | undefined): HalfView => {
     const base = { side, title, ...(answer.kind === 'date' ? { stopgap: copy.probabilitySurvivorStopgap } : {}) }
@@ -514,7 +520,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
       case 'empty':
         // The empty bundle IS the plan (U14): the plan's own reading. Beside your plan its words, "No changes yet", are
         // the key-metric column's difference line (one line, said once); beside anything else the half says so itself.
-        return { ...base, ...asPlan, loading: false, ...(rightPick !== 'plan' ? { status: copy.probabilityNoChanges } : {}) }
+        return { ...base, ...asPlan, loading: false, ...(rightPick !== 'plan' ? { status: side === 'alternative' ? noChanges : copy.probabilityNoChanges } : {}) }
       case 'waiting':
         return { ...base, ring: { kind: 'empty', caption: copy.probabilityLoading }, loading: false, status: copy.probabilityWaitingFinal, rows: [] }
       case 'pending': {
@@ -577,7 +583,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     ((rightPick === 'plan' && floorUnread('floor', answer.draft, whatIf.bundle)) ||
       (alt.kind === 'empty' && rightPick !== 'plan' && right !== undefined && floorUnread('floor', answer.draft, right.bundle)))
   const difference = ((): string | null => {
-    if (alt.kind === 'empty' && rightPick === 'plan') return copy.probabilityNoChanges
+    if (alt.kind === 'empty' && rightPick === 'plan') return noChanges
     if (leftReading === undefined || leftReading === null || rightReading === undefined || rightReading === null) return null
     const rightText = readingText(rightReading)
     const leftText = readingText(leftReading)

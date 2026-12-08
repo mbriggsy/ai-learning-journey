@@ -743,6 +743,7 @@ export default function Shell({
               landed: whatIf.landed,
               changed: whatIf.changedFromKept,
               newName,
+              pendingDiffers: whatIf.mode !== 'recommendation' && canonicalIdentityToken(whatIf.pending) !== canonicalIdentityToken(whatIf.own),
             },
             compared: { pick: rightPick, bundle: rightBundle, view: right.view, landed: right.landed },
             ...(recordCard !== undefined ? { record: recordCard } : {}),
@@ -750,7 +751,7 @@ export default function Shell({
             sameScale: display.sameScale,
           })
         : null,
-    [analysisTab, snapshot, wallCalendarYear, readOnly, retryAnswer, notes, whatIf.mode, whatIf.source, whatIf.shown, whatIf.view, whatIf.landed, whatIf.changedFromKept, newName, rightPick, rightBundle, right.view, right.landed, recordCard, chart, display.sameScale],
+    [analysisTab, snapshot, wallCalendarYear, readOnly, retryAnswer, notes, whatIf.mode, whatIf.source, whatIf.shown, whatIf.view, whatIf.landed, whatIf.changedFromKept, whatIf.pending, whatIf.own, newName, rightPick, rightBundle, right.view, right.landed, recordCard, chart, display.sameScale],
   )
   // ── Retirement → Analysis → Confidence (RC7): the plan's fan full size and, retired, the run-out share ──────────────
   const conf = useMemo(

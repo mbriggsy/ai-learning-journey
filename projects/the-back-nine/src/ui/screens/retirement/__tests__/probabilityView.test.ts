@@ -282,6 +282,12 @@ describe('Probability, the retired route (`retired`, a real engine run)', () => 
     expect(v.halves.alternative.title).toBe(copy.probabilityPickNew)
   })
 
+  it('no lever run yet but one waiting in the tray: the line says what the tray says, never “No changes yet” (the Tier 2 Calibration leftovers’ (g))', () => {
+    const waiting = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [], view: null, pendingDiffers: true } })))
+    expect(waiting.metrics.difference).toBe(copy.trayPending)
+    expect(waiting.halves.alternative.ring, 'the half still reads the plan until Refresh runs the edit').toEqual(waiting.halves.compared.ring)
+  })
+
   it('the intro is the confidence statement, and the key-metric column carries its spend clause', () => {
     const h = RETIRED_RUN.headline
     expect(v.intro.lead).toContain(copy.confidenceCoverageCaption)

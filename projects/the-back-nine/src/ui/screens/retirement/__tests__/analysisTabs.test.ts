@@ -3,7 +3,7 @@ import { simulate } from '@engine/simulate'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { buildSpineParams, buildTableBase, carriedWorkingYearLeftOver, isDateRoute, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
-import type { DateSearchOutcome, LedgerWorkingYear, LedgerYearRow, WhatIfLeverV6 } from '@shared/model'
+import { NEVER_DEPLETED, type DateSearchOutcome, type LedgerWorkingYear, type LedgerYearRow, type WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
@@ -764,10 +764,30 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     // A tenth with money left names it on the metric's grain, and a few thousand dollars never reads "less than ~$0".
     const withLow = (p10: number) => metricOf(at({ planFan: fanOf(BY_YEAR.map((y) => (y.yearsFromNow === LAST.t + 1 ? { ...y, p10 } : y))) }))
     expect(withLow(193_000)).toBe(`${bareMetric} 1 in 10 of your plan’s many futures hold less than ~$190,000 in ${START + LAST.t}.`)
-    expect(withLow(3_000)).toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, '10,000')}`)
+    expect(withLow(3_000)).toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, '10,000', false)}`)
     // Where the fan's low end that year does not sit under the steady path, neither "floor" nor the low line.
     expect(withLow(own), 'low end at the steady path: no low line').toBe(bareMetric)
     expect(steadyNote(at({ planFan: fanOf(BY_YEAR.map((y) => (y.yearsFromNow === LAST.t + 1 ? { ...y, p10: own } : y))) })), 'low end at the steady path').toMatch(/ Neither is a forecast\.$/)
+  })
+
+  it('the low end says some have run out where the run’s futures hold a run-out by that year, on the Confidence tab’s clock (a run-out in sim-year d is at $0 at k = d + 1)', () => {
+    const metricOf = (v: ReturnType<typeof comparisonsView>) => (v.kind === 'words' ? undefined : v.metric)
+    const bareMetric = metricOf(at({ planFan: null }))!
+    const lowFan = (depletionYears?: readonly number[]): PlanFan => ({
+      ...fanOf(BY_YEAR.map((y) => (y.yearsFromNow === LAST.t + 1 ? { ...y, p10: 193_000 } : y))),
+      ...(depletionYears !== undefined ? { depletionYears } : {}),
+    })
+    const plain = `${bareMetric} 1 in 10 of your plan’s many futures hold less than ~$190,000 in ${START + LAST.t}.`
+    // `healthnc`'s case (b9-42's second fresh read): the header's "9 of 10 futures your plan covers" beside a tenth that
+    // "still has $190k"; 87 of its 2,000 futures have run out by 2058.
+    expect(metricOf(at({ planFan: lowFan([NEVER_DEPLETED, LAST.t, NEVER_DEPLETED]) })), 'a run-out in the line’s own year counts').toBe(
+      `${bareMetric} 1 in 10 of your plan’s many futures hold less than ~$190,000 in ${START + LAST.t}; some have run out.`,
+    )
+    expect(metricOf(at({ planFan: lowFan([NEVER_DEPLETED, LAST.t + 1]) })), 'a run-out the year after does not').toBe(plain)
+    expect(metricOf(at({ planFan: lowFan([NEVER_DEPLETED, NEVER_DEPLETED]) })), 'none run out').toBe(plain)
+    expect(metricOf(at({ planFan: lowFan() })), 'no run-out years (the date route’s band)').toBe(plain)
+    // The `$0` tenth already says none is left: the clause never doubles it.
+    expect(metricOf(at({ planFan: { ...fanOf(BY_YEAR), depletionYears: [0] } }))).toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, null, false)}`)
   })
 
   it('no line: another answer’s fan, no fan, a side that is not your plan, the rough market, the other two charts, and the other two tabs', () => {
@@ -797,7 +817,7 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     expect(metricOf(below), 'the rosy arm rides the metric').toBe(`${bareMetric} ${slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(own - 100_000), 'less')}`)
     expect(steadyNote(below), 'and leaves the caption bare').toBe(copy.analysisSteadyWhat)
     expect(metricOf(at({ planFan: fanOf(oneYear(0)) }))).toBe(`${bareMetric} ${slots.cmpSteadyMiddle(START + LAST.t, '0', 'less')}`)
-    expect(metricOf(at({})), 'the cautious arm adds only its low end to the metric').toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, null)}`)
+    expect(metricOf(at({})), 'the cautious arm adds only its low end to the metric').toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, null, false)}`)
     expect(slots.cmpSteadyMiddle(2059, '1,810,000', 'less')).toBe(
       'The middle of your plan’s many futures holds less in 2059, ~$1,810,000 (half above it, half below), as spending after a market drop takes a bigger bite.',
     )

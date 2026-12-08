@@ -459,10 +459,13 @@ tests
 
 - **(b9-37, 12-08; b9-42) `healthnc`'s Comparisons sits about 21 px inside his window.** The assets chart's notes column
   sets the panel's height there (b9-42: the handle at 710.25 of 731 on Windows after two sibling notes were shortened and
-  the bold metric gained the low-end line; the caveat under the chart is unaffected). No RC17 arm reads `healthnc`, so a
-  line added to that column or the metric (the rules line from an applied bigger discount, a ran-out note, a scope
-  clause) can push the handle out with every gate green: one more metric line is 24 px. Measure the frame on `healthnc`
-  before adding words there, by swapping candidates into the live page (the register's *Three "middle" end balances…*).
+  the bold metric gained the low-end line; the caveat under the chart is unaffected). Since b9-43 one RC17 arm reads it
+  (`?seed=healthnc: the tightest spine Comparisons frame…`, handle 710.9 with "; some have run out" closing the metric),
+  so a line added to that column or the metric (the rules line from an applied bigger discount, a ran-out note, a count
+  for "some") reds there: one more metric line is 24 px (a counted "about 4 in 100 have run out by then" measured 734.9).
+  Measure the frame before adding words, by swapping candidates into the live page (the register's *Three "middle" end
+  balances…*). Nine other spine seeds already sit past the handle and no arm reads them (the register's *Comparisons'
+  ACTION ITEMS handle sits below his 1440×731 window on nine spine seeds…*).
 - **(b9-42, 12-08) A "nothing busy" wait on Probability now waits for the spend figure.** The spend clause carries
   `aria-busy="true"` while its figure is pending (`368e320`), so `main.result [aria-busy="true"]` toHaveCount(0)
   (`visitSettled` in `e2e/rc-screens.spec.ts`, the caddie walk's settle) holds until the spend solve lands, 4.7–23 s

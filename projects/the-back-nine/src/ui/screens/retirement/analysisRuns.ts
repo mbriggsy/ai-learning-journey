@@ -63,6 +63,9 @@ export interface ReadySide {
 export interface PlanFan {
   readonly answerKey: string
   readonly byYear: readonly BandFanYear[]
+  /** The same run's per-future run-out years (`distribution.depletionYears`), on the all-retired route only: the date
+   *  route's crowned band carries none. Comparisons' low line says some have run out by its year where any has. */
+  readonly depletionYears?: readonly number[]
 }
 
 /** Everything a tab's composer reads. */

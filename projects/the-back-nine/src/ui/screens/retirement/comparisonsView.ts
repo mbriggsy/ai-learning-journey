@@ -70,6 +70,7 @@ import {
   type PlanFan,
   type ReadySide,
 } from './analysisRuns'
+import { runOutCounts } from './confidenceView'
 
 export type ComparisonsChart = 'assets' | 'tax' | 'at-retirement'
 
@@ -405,6 +406,9 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
  * - Nothing where the two print alike on the metric's own grain (`formatDeltaDollar`): there is no gap to explain.
  * - Its direction rides with it: the caller places a `less` line (the one path's figure runs high, the rosy side) in
  *   the metric beside that figure, a `more` line in the steady caption.
+ * - The `more` arm's low end (`low`, the metric's) closes "some have run out" where the fan's run-out years
+ *   (`PlanFan.depletionYears`, the all-retired route's) hold one by that year, counted by the Confidence tab's
+ *   `runOutCounts` at the same k.
  */
 export function steadyBesideMiddle(
   fan: PlanFan | null,
@@ -426,8 +430,12 @@ export function steadyBesideMiddle(
   const year = yearOf(plan.meta, last)
   // Where the steady figure runs under the middle it reads as the cautious case, so its low end rides beside it: the fan's
   // tenth of futures that year, on the metric's grain, never printed as "less than ~$0" (a tenth with a few thousand
-  // dollars left reads "less than ~$10,000"; one with nothing, "no money left").
-  const low = dir === 'more' && notFloor ? slots.cmpSteadyLow(year, at.p10 <= 0 ? null : formatDeltaDollar(Math.max(at.p10, 10_000))) : undefined
+  // dollars left reads "less than ~$10,000"; one with nothing, "nothing left invested"). Where some of the run's futures
+  // have run out by that year (the Confidence tab's count at the fan's k = t + 1, one convention), it says so: the
+  // header's rounded "9 of 10" read as 1 in 10 run out, beside a tenth that "still has $190k" (b9-42's fresh read).
+  const k = last.t + 1
+  const ranOut = fan.depletionYears !== undefined && (runOutCounts(fan.depletionYears, k)[k] ?? 0) > 0
+  const low = dir === 'more' && notFloor ? slots.cmpSteadyLow(year, at.p10 <= 0 ? null : formatDeltaDollar(Math.max(at.p10, 10_000)), ranOut) : undefined
   return { line: slots.cmpSteadyMiddle(year, fig, dir), dir, notFloor, ...(low !== undefined ? { low } : {}) }
 }
 

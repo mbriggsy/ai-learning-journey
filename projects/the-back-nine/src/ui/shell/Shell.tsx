@@ -1157,13 +1157,14 @@ export default function Shell({
   // React's "information from previous renders" pattern: the guarded set re-renders before anything is committed.
   const finalFan = useMemo((): PlanFan | null => {
     if (committedAnswer === null || committedAnswer.tier !== 'final') return null
-    const byYear =
-      committedAnswer.kind === 'headline'
-        ? // A hand-built answer may carry no distribution, or a band with no fan (Shell.test.tsx's date twins): absent, never a throw.
-          committedAnswer.result.distribution?.bandFan?.byYear
-        : committedAnswer.outcome.kind === 'dates'
-          ? committedAnswer.outcome.band?.fan?.byYear
-          : undefined
+    if (committedAnswer.kind === 'headline') {
+      // A hand-built answer may carry no distribution, or a band with no fan (Shell.test.tsx's date twins): absent, never a throw.
+      const dist = committedAnswer.result.distribution
+      const byYear = dist?.bandFan?.byYear
+      // The same run's run-out years ride with its fan (Comparisons' "some have run out"); the date band carries none.
+      return byYear === undefined ? null : { answerKey: answerKey(committedAnswer), byYear, ...(dist.depletionYears !== undefined ? { depletionYears: dist.depletionYears } : {}) }
+    }
+    const byYear = committedAnswer.outcome.kind === 'dates' ? committedAnswer.outcome.band?.fan?.byYear : undefined
     return byYear === undefined ? null : { answerKey: answerKey(committedAnswer), byYear }
   }, [committedAnswer])
   const [planFans, setPlanFans] = useState<readonly PlanFan[]>([])

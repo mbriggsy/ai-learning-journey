@@ -999,6 +999,12 @@ is a guess a verifier must check, never a fact
 
 ## Caddie walks and fleets
 
+- **(b9-38, 12-08) The walk's Roth row on `healthnc` and `healthss` waits on the discount line's own words.** The line
+  (`copy.rothDiscountEnds`) reads the plan's table runs and the copay gate's runs, so it lands after the row draws, with
+  no busy flag, like the copay sentence below. `SEED_EXTRAS` in `e2e/caddie-walk.spec.ts` waits on "stops entirely past
+  its own income limit" (`healthnc`) and "they take no year’s income past it" (`healthss`): a reword of the lead or of the
+  rough market's no-crossing arm must change those settled words in the same commit, or the walk times out at 60 s on
+  "the Roth notes never reached their settled words" (b9-38's first fix walk did, on the old words).
 - **(b9-36, 12-08) The Roth row's copay gate lands after the row draws, with no busy flag.** It reads runs without the
   conversion (`copayHelpReach`, `src/ui/screens/retirement/trayView.ts`) that land 0.4–1 s behind the page's own run, on
   tray open and after each Refresh; until then the notes show the clause alone, and `copy.rothCopayHelpTooHigh` joins it

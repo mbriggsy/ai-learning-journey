@@ -1635,7 +1635,7 @@ audit at REAL and PHONE. Local look.
   neighbouring pair (two are `cue` pairs, carried by the name and count on every bar).
 - *The axis.* Fixed 0 to 10, ticks 0, 2 … 10, titled "Futures out of 10"; each bar stands to the ring's arc (the ceiling's
   "better than 9 in 10" to 9), its count through the ring's composer.
-- *Layout.* No folder tabs (RightCapital has none); the chart 230 px tall at his window, so the chart, its notes (two columns)
+- *Layout* (as RC11 built it; the engine-stresses plan's U9 since laid it out for eleven bars: 218 px, three note columns, the phone's bars across). No folder tabs (RightCapital has none); the chart 230 px tall at his window, so the chart, its notes (two columns)
   and the caveat reach the ACTION ITEMS handle in one frame on `dip`, the longest (the handle at 720 px of 731); 320 px on the
   phone, where a long count wraps onto two lines in its bar's slot. The kit's panel without tabs now takes the handle's
   padding too (`PageFrame.tsx`).

@@ -49,6 +49,7 @@ import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import { formatActionableDollar, formatCeilingDollar, formatEnteredDollar, mmAxisFormatterFor } from '../../money'
 import { conversionLineName } from '../../rothLinePlan'
+import { marketplaceCrossing } from '../../marketplaceCrossing'
 import { sentenceDollars } from '../../yieldDollars'
 import { taxableYieldProfile } from '@intake/taxableYield'
 import type { TableMeta } from '../../workbench/tableRun'
@@ -417,15 +418,11 @@ function conversionSentence(r: LedgerYearRow, year: number, plan: RothConversion
 }
 
 /** The year the plan's conversions take past the marketplace limit (the Tier 0 *Calibration names a year past the
- *  marketplace limit…*, b9-cloud-19). Where the plan converts in a year priced on the marketplace under rules with a
- *  limit, its income is past the limit and the run without its conversions has the same year at or under it, the
- *  conversions are what cost the year its whole discount, and the over line alone let a reader take the conversion off
- *  the income and read "over anyway" ($144,293 − $34,000 on `dip` 2031). The cost is the year's tax and net premium,
- *  with against without, each rounded up: traced on `dip` 2031 through the app's own calls, the extra draws (+$62,036)
- *  are exactly the extra tax (+$10,023) and the lost discount (+$52,013), and the income moves by the conversion plus the
- *  extra pre-tax draws (+$71,844), so nothing counts twice. The one read of the without run past drawing it: its income
- *  against the limit (a yes or no, never printed) and its tax and premium in the same year (never a room, KTD9). */
-function marketplaceCrossing(
+ *  marketplace limit…*, b9-cloud-19), judged and priced by the one home the tray's Roth row shares
+ *  (`marketplaceCrossing.ts`): the conversions are what cost the year its whole discount, and the over line alone let a
+ *  reader take the conversion off the income and read "over anyway" ($144,293 − $34,000 on `dip` 2031). The cost is the
+ *  year's tax and net premium, with against without, each rounded up (never a room, KTD9). */
+function crossingSentence(
   r: LedgerYearRow,
   year: number,
   without: readonly LedgerYearRow[] | null,
@@ -435,16 +432,10 @@ function marketplaceCrossing(
 ): string | null {
   // A year converting nothing itself can still be taken past the limit by the plan's earlier conversions (the register's
   // Tier 1 *Calibration's readout across its charts…*, (3): their tax drained the brokerage, so the year draws pre-tax).
-  if (plan === undefined || without === null || r.acaIncome === undefined) return null
-  const limit = lineValueFor(MARKETPLACE_LIMIT_LINE, frameOf(r, year, enhanced))
-  const w = without.find((x) => x.t === r.t)
-  if (limit === null || w?.acaIncome === undefined) return null
-  if (!(cents(r.acaIncome) > cents(limit) && cents(w.acaIncome) <= cents(limit))) return null
-  const tax = r.taxPaid - w.taxPaid
-  const discount = r.premiums.acaNet - w.premiums.acaNet
-  // A year whose discount is $0 either way loses nothing at the limit (U11 round 3: `healthgap` 2030 to 2033, a premium
-  // under the year's own contribution): the sentence exists to name a lost discount, so it says nothing.
-  if (!(discount >= 1)) return null
+  if (plan === undefined || without === null) return null
+  const crossing = marketplaceCrossing(r, without.find((x) => x.t === r.t), year, enhanced)
+  if (crossing === null) return null
+  const { limit, tax, discount } = crossing
   const priced = tax >= 1
   return slots.calibrationMarketplaceCrossing(
     year,
@@ -564,7 +555,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     conversion: rowsCurrent ? conversionSentence(r, year, input.rothPlan) : null,
     income: incomeSentence(chart, year, yearIncome, billYear),
     lines: guardCliffGap([...yearLines.map((line) => readLine(line, yearIncome, frame, billYear, payoutOf(r, source), filledTo(r, line))), ...offChart]),
-    crossing: rowsCurrent ? marketplaceCrossing(r, year, without?.rows ?? null, input.rothPlan, enhanced, chart === 'marketplace') : null,
+    crossing: rowsCurrent ? crossingSentence(r, year, without?.rows ?? null, input.rothPlan, enhanced, chart === 'marketplace') : null,
   }
   // Council `wf_02dc59f7-de3` step 2: where a year of the marketplace chart sits at its limit, the fill's base said once.
   const limits = chart === 'marketplace' ? values.get(MARKETPLACE_LIMIT_LINE) : undefined

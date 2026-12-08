@@ -160,7 +160,7 @@ import { SavingsPanel } from '../screens/retirement/Savings'
 import { savingsView, type SavingsChart } from '../screens/retirement/savingsView'
 import { confidenceView } from '../screens/retirement/confidenceView'
 import { ActionItemsTray, type TrayFocus } from '../screens/retirement/ActionItemsTray'
-import { acaCommit, copayHelpReach } from '../screens/retirement/trayView'
+import { acaCommit, copayHelpReach, discountEndsReach } from '../screens/retirement/trayView'
 import { keptIdOf, landingPick, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
 import { PlanListDrawer, type NameBox } from '../screens/retirement/PlanListDrawer'
 import { copyEdit, deleteEdit, keepEdit, listWrites, nameError, orderEdit, outcomeWords, planListView, renameEdit, type KeptEdit, type KeptWriteOutcome } from '../screens/retirement/planListView'
@@ -1036,6 +1036,17 @@ export default function Shell({
           ...(planRoth !== undefined ? copayPlanRows : NAMED_FUTURES.map((f) => planRows(run, results[f], snapshot.refiguring))),
           ...copayWhatIfRows,
         ])
+  // The Roth row's discount line (the register's Tier 2 *The Roth row says a conversion "can shrink or end" the marketplace
+  // discount…*): the plan's own rows against the same plan without its Roth plan, in the two named futures, the copay
+  // gate's runs read again (no new ask). The plan's side only: the what-if's own conversion keeps the note's "can".
+  const discountEnds =
+    copayAsked && planRoth !== undefined && committedAnswer !== null
+      ? discountEndsReach(
+          NAMED_FUTURES.map((f) => planRows(run, results[f], snapshot.refiguring)),
+          copayPlanRows,
+          committedAnswer.draft.enhancedSubsidies === true,
+        )
+      : null
   const trayId = 'b9-action-items'
   const tray =
     offers !== null && committedAnswer !== null ? (
@@ -1053,6 +1064,7 @@ export default function Shell({
         {...(runOffset !== undefined ? { runOffset } : {})}
         committedRows={committedRows}
         copayHelp={copayHelp}
+        discountEnds={discountEnds}
         wallCalendarYear={wallCalendarYear}
         readOnly={readOnly}
         current={whatIfCurrent}

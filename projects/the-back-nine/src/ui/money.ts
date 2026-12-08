@@ -161,10 +161,16 @@ export function formatActionableDollar(dollars: number): string {
  * Bare of the "$" glyph, which the copy slot supplies.
  */
 export function formatCeilingDollar(dollars: number): string {
+  return grouped.format(ceilingDollar(dollars))
+}
+
+/** The ceiling dialect's figure as a number ({@link formatCeilingDollar} prints it), for a total that must equal the sum
+ *  of its printed parts (the Roth row's discount line: each part rounded up, the total their sum). */
+export function ceilingDollar(dollars: number): number {
   const cents = Math.round(Math.max(0, dollars) * 100)
   const stepCents = cents < 1_000_000 ? 10_000 : 100_000
-  if (cents < stepCents) return grouped.format(Math.ceil(cents / 100))
-  return grouped.format((Math.ceil(cents / stepCents) * stepCents) / 100)
+  if (cents < stepCents) return Math.ceil(cents / 100)
+  return (Math.ceil(cents / stepCents) * stepCents) / 100
 }
 
 /**

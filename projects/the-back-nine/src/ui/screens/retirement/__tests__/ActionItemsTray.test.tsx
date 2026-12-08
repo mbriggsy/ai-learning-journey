@@ -703,6 +703,20 @@ describe('the Roth row’s copay clause reads the runs without a conversion (its
     expect(row().textContent, 'the clause stays').toContain('which a conversion’s extra income can cost you')
     expect(row().textContent).toContain(copy.rothCopayHelpTooHigh)
   }, 60_000)
+
+  // The discount line (the register's Tier 2 *The Roth row says a conversion "can shrink or end"…*): the same runs, read
+  // for the years the plan's own conversions take past the discount's limit (`trayView.test.ts` measures the figures).
+  it('healthnc: once the runs land, the row says its own conversions end the discount, after the note that says they can', async () => {
+    const { settleTable } = openTray(DEV_SEEDS.healthnc!)
+    const row = () => tray().querySelector('[data-tray-row="roth"]') as HTMLElement
+    expect(within(row()).queryByText(/conversions end the discount/), 'nothing while the plan’s own rows are in flight').toBeNull()
+    // The plan's own rows in the two named futures (the table's runs); the runs without the conversion ride lanes of their own.
+    await settleTable()
+    const line = await waitFor(() => within(row()).getByText(/^Your plan’s conversions end the discount on your marketplace premium from 2026 to 2029 in the steady market, and in 2026 in the rough market:/), { timeout: 30_000 })
+    expect(line.textContent).toContain('In the steady market, they could cost about $58,000 from 2026 to 2029')
+    const note = within(row()).getByText(composeRothOmissionsNote(true, false, true, 'current', 'above')!)
+    expect(note.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING, 'after the omissions note').toBeTruthy()
+  }, 60_000)
 })
 
 // Gap 6's U7: the Roth row's third choice, a fill to a line, and its picker (`trayView`'s offers, `rothCommit`'s line arm).

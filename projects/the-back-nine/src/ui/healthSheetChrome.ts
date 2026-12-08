@@ -437,7 +437,7 @@ function yearsInWords(years: readonly number[]): string {
 
 /** The span the plan's marketplace conversions cover, as a phrase: "in 2026", "from 2026 to 2029" (one run of three or
  *  more years), or "in 2026 and 2027" / "in 2026, 2028 and 2029". */
-function yearSpanWords(years: readonly number[]): string {
+export function yearSpanWords(years: readonly number[]): string {
   const words = yearsInWords(years)
   return years.length >= 3 && !words.includes(',') && !words.includes(' and ') ? `from ${words}` : `in ${words}`
 }

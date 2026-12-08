@@ -1687,6 +1687,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.calibrationMarketplaceCrossing(2039, null, '12,000', '4,200', true),
       slots.calibrationMarketplaceCrossing(2039, '83,876', '12,000', '4,200', true),
     ].join(' '),
+    rothDiscountEnds: [
+      slots.rothDiscountEnds({ span: 'from 2026 to 2029', one: false }, { span: 'in 2026', one: true }, { market: 'steady', span: 'from 2026 to 2029', total: '58,000', tax: '15,000', discount: '43,000' }),
+      slots.rothDiscountEnds({ span: 'in 2026', one: true }, { span: 'in 2026', one: true }, { market: 'steady', span: 'in 2026', total: '14,500', tax: '4,200', discount: '10,300' }),
+      slots.rothDiscountEnds({ span: 'in 2027 and 2028', one: false }, null, { market: 'steady', span: 'in 2027 and 2028', total: '33,000', tax: '10,000', discount: '23,000' }),
+      slots.rothDiscountEnds(null, { span: 'in 2031', one: true }, null),
+    ].join(' '),
     calibrationOnTheirOwn: [
       slots.calibrationOnTheirOwn({ mid: 'Alex', you: false }, { mid: 'Sam', you: false }, 2050, 85, 'brackets'),
       slots.calibrationOnTheirOwn({ mid: 'you', you: true }, { mid: 'your spouse', you: false }, 2050, 85, 'medicare'),

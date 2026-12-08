@@ -61,6 +61,7 @@ import {
   type TrayRowView,
 } from './trayView'
 import type { CopayHelpReach } from '../../stateTaxDisclosure'
+import type { DiscountEnds } from './trayView'
 import type { CommittedPlanRows } from '../../rothLinePlan'
 
 export interface TrayFocus {
@@ -91,6 +92,8 @@ export interface ActionItemsTrayProps {
   readonly runOffset?: number
   /** Whether a conversion could cost help with copays and deductibles (`copayHelpReach` over the runs without one). */
   readonly copayHelp?: CopayHelpReach
+  /** The years the plan's own conversions end the marketplace discount (`discountEndsReach` over the same runs). */
+  readonly discountEnds?: DiscountEnds | null
   readonly wallCalendarYear: number
   readonly readOnly: boolean
   /** The left half's reading is worked out on the committed answer (Apply's gate). */
@@ -185,6 +188,7 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
     committedRows: committedRows ?? null,
     ...(runOffset !== undefined ? { runOffset } : {}),
     ...(props.copayHelp !== undefined ? { copayHelp: props.copayHelp } : {}),
+    ...(props.discountEnds !== undefined ? { discountEnds: props.discountEnds } : {}),
   })
   const apply = trayApply({ draft, balancesYear, committed: recommendation !== undefined ? whatIf.shown : whatIf.own, pendingDiffers: recommendation === undefined && view.pendingDiffers, current, readOnly })
   // What Apply last said, held for the state it was said in: a write's words for the bundle shown after it and the edits

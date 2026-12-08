@@ -48,6 +48,8 @@ import {
   rothFieldsFor,
   rothModeFor,
   copayHelpReach,
+  discountEndsReach,
+  discountEndsWords,
   rothNotes,
   stopCommit,
   totalCommit,
@@ -768,6 +770,81 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
     expect(above.join(' '), 'the clause stays').toContain('which a conversion’s extra income can cost you')
     expect(above.join(' ')).toContain(copy.rothCopayHelpTooHigh)
     expect(rothRow(trayView(input(healthnc, { pending: [held], copayHelp: 'maybe' }))).notes).toEqual(shipped)
+  })
+
+  // The Roth row's discount line (the register's Tier 2 *The Roth row says a conversion "can shrink or end" the
+  // marketplace discount…*): the same runs read for the years the plan's own conversions take past the discount's limit.
+  describe('the discount line: the years the plan’s own conversions end the marketplace discount (`discountEndsReach`)', () => {
+    const reach = (d: ScenarioDraft) => discountEndsReach(futures(d), futures(noConversion(d)), d.enhancedSubsidies === true)
+
+    it('healthnc: 2026 to 2029 in the steady market, 2026 alone in the rough one, each market named, the steady market priced', () => {
+      // The oracle for the first year's limit, outside the helper: coverage year 2026 reads HHS' 2025 guidelines, $21,150
+      // for two, and the discount ends past 400 % of it (26 U.S.C. § 36B(c)(1)(A), current law): $84,600.
+      const [steady] = futures(healthnc)
+      const [steadyWithout] = futures(noConversion(healthnc))
+      const y2026 = steady.rows.find((r) => steady.meta.startCalendarYear + r.t === 2026)!
+      const w2026 = steadyWithout.rows.find((r) => r.t === y2026.t)!
+      expect(y2026.acaIncome!, 'with its conversion, 2026 is past $84,600').toBeGreaterThan(84_600)
+      expect(w2026.acaIncome!, 'without it, 2026 is under').toBeLessThanOrEqual(84_600)
+      const d = reach(healthnc)!
+      expect(d.steady.years).toEqual([2026, 2027, 2028, 2029])
+      expect(d.rough.years, 'the rough market: only 2026 crosses').toEqual([2026])
+      // The steady market's four years, measured through the app's own calls (b9-38): $14,880 of tax, $42,968 of discount
+      // (Health Care's block, the middle future across the many futures, reads ~$14,900 and ~$42,800 for the same years).
+      expect(Math.round(d.steady.tax)).toBe(14_880)
+      expect(Math.round(d.steady.discount)).toBe(42_968)
+      expect(discountEndsWords(d)).toBe(
+        'Your plan’s conversions end the discount on your marketplace premium from 2026 to 2029 in the steady market, and in 2026 in the rough market: they take those years’ income past the discount’s limit, and without them, those years would stay under. In the steady market, they could cost about $58,000 from 2026 to 2029: about $15,000 more income tax and about $43,000 of lost discount.',
+      )
+    })
+
+    it('healthss: 2027 and 2028 in the steady market and none in the rough one, which the line says', () => {
+      const d = reach(DEV_SEEDS.healthss!)!
+      expect(d.steady.years, '2026 sits a little under the limit even with its conversion').toEqual([2027, 2028])
+      expect(d.rough.years).toEqual([])
+      const words = discountEndsWords(d)!
+      expect(words).toContain('In the steady market, your plan’s conversions end the discount on your marketplace premium in 2027 and 2028:')
+      expect(words).toContain('In the rough market, none of them takes a year past it.')
+      // $9,764 of tax sits under $10,000, so it rounds up in $100 steps; the total is the parts' sum.
+      expect(words).toContain('In the steady market, they could cost about $32,800 in 2027 and 2028: about $9,800 more income tax and about $23,000 of lost discount.')
+    })
+
+    it('the printed parts add to the total (each rounded up, the total their sum), never below the truth', () => {
+      const words = discountEndsWords({ steady: { years: [2026, 2027], tax: 14_050, discount: 42_050 }, rough: { years: [], tax: 0, discount: 0 } })!
+      // Rounded up alone, $56,100 would print $57,000 beside parts that add to $58,000.
+      expect(words).toContain('about $58,000 in 2026 and 2027: about $15,000 more income tax and about $43,000 of lost discount')
+    })
+
+    it('the bigger discount has no limit, so nothing crosses and the row adds no line; a fill to the limit sits at it, never past', () => {
+      const bigger = reach({ ...healthnc, enhancedSubsidies: true })!
+      expect(bigger.steady.years.length + bigger.rough.years.length).toBe(0)
+      expect(discountEndsWords(bigger)).toBeNull()
+      const line = reach(DEV_SEEDS.healthline!)!
+      expect(line.steady.years.length + line.rough.years.length, 'healthline fills to the limit').toBe(0)
+    })
+
+    it('a run not in hand or still on an older answer reads nothing (a stale run could name another answer’s years)', () => {
+      const plan = futures(healthnc)
+      const without = futures(noConversion(healthnc))
+      for (const notReady of [{ kind: 'loading' }, { kind: 'error' }, { kind: 'withheld', words: 'w' }, { ...without[1], updating: true }] as const) {
+        expect(discountEndsReach(plan, [without[0], notReady], false), notReady.kind).toBeNull()
+        expect(discountEndsReach([plan[0], notReady], without, false), notReady.kind).toBeNull()
+      }
+      expect(discountEndsReach(plan, [without[0]], false), 'one entry: a bundle the run could not ask').toBeNull()
+      expect(discountEndsWords(null)).toBeNull()
+    })
+
+    it('the line follows the omissions note it answers, and only where it has a year', () => {
+      const held: WhatIfLeverV6 = { kind: 'roth', conversion: { kind: 'plan', plan: { annualAmountReal: 20_000, startYearOffset: 0, years: 4 } } }
+      const d = reach(healthnc)!
+      const notes = row(trayView(input(healthnc, { pending: [held], copayHelp: 'above', discountEnds: d })), 'roth')!.notes
+      const omissions = composeRothOmissionsNote(true, false, true, 'current', 'above')!
+      expect(notes.indexOf(discountEndsWords(d)!), 'right after the omissions note').toBe(notes.indexOf(omissions) + 1)
+      const none = { steady: { years: [], tax: 0, discount: 0 }, rough: { years: [], tax: 0, discount: 0 } }
+      expect(row(trayView(input(healthnc, { pending: [held], copayHelp: 'above', discountEnds: none })), 'roth')!.notes).toEqual(
+        row(trayView(input(healthnc, { pending: [held], copayHelp: 'above' })), 'roth')!.notes,
+      )
+    })
   })
 })
 

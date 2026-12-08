@@ -7821,6 +7821,40 @@ export const slots = {
     }; without them, it would stay under.${
       cost === null || discount === null ? '' : ` So in ${year} they cost about $${cost}: the year’s whole discount, about $${discount}, plus more income tax.`
     }`,
+  /** The Action Items tray's Roth row where the plan's own conversions end the marketplace discount (the register's Tier 2
+   *  *The Roth row says a conversion "can shrink or end" the marketplace discount…*, b9-38). It follows the omissions
+   *  note, whose last sentence says a conversion's income "can shrink or end" the discount, and says whether THIS plan's
+   *  do: the years, judged by the one home Calibration's readout shares (`marketplaceCrossing.ts`) in the steady market and
+   *  the rough one (the copay gate's two runs: the plan's rows, and the plan with its Roth plan taken out). It names the
+   *  discount as the one on the premium (the copay card's panel read the discount and the copay help as one). Each market
+   *  is named, since they can differ (`healthnc`: 2026 to 2029 in the steady market, 2026 alone in the rough one;
+   *  `healthss`: 2027 and 2028 in the steady market, none in the rough one); a market with none says so where the other
+   *  has some. `span` is Health Care's phrase ("in 2026", "from 2026 to 2029", "in 2027 and 2028"); `one`, a single year.
+   *  Then what they cost in the market named (the steady one where it has a year): the crossing years' extra income tax
+   *  and lost discount, each rounded up and the total their sum, in Health Care's block's words. No income figure for a
+   *  year without the conversions (insight 162's 2026-12-03 extension: a reader subtracts it from the limit and reads a
+   *  room the conversions' own draws do not leave) and no per-dollar rate (the same extension). Flagged for Briggsy's
+   *  read. */
+  rothDiscountEnds: (
+    steady: { span: string; one: boolean } | null,
+    rough: { span: string; one: boolean } | null,
+    cost: { market: 'steady' | 'rough'; span: string; total: string; tax: string; discount: string } | null,
+  ): string => {
+    const theirIncome = (one: boolean) => `they take ${one ? 'that year’s' : 'those years’'} income past the discount’s limit, and without them, ${one ? 'that year' : 'those years'} would stay under`
+    const lead =
+      steady !== null && rough !== null
+        ? steady.span === rough.span
+          ? `In the steady market and the rough market, your plan’s conversions end the discount on your marketplace premium ${steady.span}: ${theirIncome(steady.one)}.`
+          : `Your plan’s conversions end the discount on your marketplace premium ${steady.span} in the steady market, and ${rough.span} in the rough market: ${theirIncome(false)}.`
+        : steady !== null
+          ? `In the steady market, your plan’s conversions end the discount on your marketplace premium ${steady.span}: ${theirIncome(steady.one)}. In the rough market, none of them takes a year past it.`
+          : rough !== null
+            ? `In the rough market, your plan’s conversions end the discount on your marketplace premium ${rough.span}: ${theirIncome(rough.one)}. In the steady market, none of them takes a year past it.`
+            : ''
+    return cost === null
+      ? lead
+      : `${lead} In the ${cost.market} market, they could cost about $${cost.total} ${cost.span}: about $${cost.tax} more income tax and about $${cost.discount} of lost discount.`
+  },
   /** Where every Calibration line steps down (the register's Tier 2 *Calibration's and the tray line row's 2026-12-07
    *  Caddie leftovers…*, (a)): the first year one person is living falls inside the charted years, so each line is one
    *  person's from then (the engine files single exactly when one is living: a single filer's bracket tops, Medicare's

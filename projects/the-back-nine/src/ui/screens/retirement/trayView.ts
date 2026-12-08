@@ -32,7 +32,9 @@ import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, Draw
 import { canonicalIdentityToken } from '@shared/model'
 import { copy, slots, type LineAbsentRun } from '../../copy'
 import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotations'
-import { showMedicarePricedNote } from '../../healthSheetChrome'
+import { showMedicarePricedNote, yearSpanWords } from '../../healthSheetChrome'
+import { marketplaceCrossing } from '../../marketplaceCrossing'
+import { ceilingDollar, formatEnteredDollar } from '../../money'
 import { composeRothOmissionsNote, marketplaceDiscountShown, type CopayHelpReach } from '../../stateTaxDisclosure'
 import { costSharingReductionCeiling } from '@engine/constants/health'
 import { fplForHousehold } from '@engine/healthOverlay'
@@ -171,6 +173,70 @@ export interface TrayInput {
   /** Whether a conversion could cost help with copays and deductibles ({@link copayHelpReach} over the runs without a
    *  conversion). Absent: `'maybe'`, the clause as shipped. */
   readonly copayHelp?: CopayHelpReach
+  /** The years the plan's own conversions end the marketplace discount ({@link discountEndsReach} over the same runs).
+   *  Absent or null: no line. */
+  readonly discountEnds?: DiscountEnds | null
+}
+
+/** One named future's years the plan's conversions take past the marketplace limit, with their summed cost there. */
+export interface DiscountEndsFuture {
+  readonly years: readonly number[]
+  readonly tax: number
+  readonly discount: number
+}
+
+/** The Roth row's discount line's reading: the steady market's crossing years and the rough market's. */
+export interface DiscountEnds {
+  readonly steady: DiscountEndsFuture
+  readonly rough: DiscountEndsFuture
+}
+
+/**
+ * The years the plan's own conversions end the marketplace discount (the register's Tier 2 *The Roth row says a
+ * conversion "can shrink or end" the marketplace discount…*): the plan's rows and the plan's rows without its Roth plan,
+ * each in the steady market and the rough one (the copay gate's runs, in that order), judged year by year by
+ * `marketplaceCrossing` (Calibration's own judgment, one home), each crossing year's extra tax and lost discount summed.
+ * Null unless all four runs are in hand and current (a stale run could name a year another answer crosses); the plan's
+ * subsidy rules decide the limit (`enhanced`: the bigger discount has none, so nothing crosses).
+ */
+export function discountEndsReach(plan: readonly RunRows[], without: readonly RunRows[], enhanced: boolean): DiscountEnds | null {
+  if (plan.length !== 2 || without.length !== 2) return null
+  const futures: DiscountEndsFuture[] = []
+  for (let i = 0; i < 2; i++) {
+    const p = plan[i]!
+    const w = without[i]!
+    if (p.kind !== 'ready' || p.updating || w.kind !== 'ready' || w.updating) return null
+    const years: number[] = []
+    let tax = 0
+    let discount = 0
+    for (const r of p.rows) {
+      const calendarYear = p.meta.startCalendarYear + r.t
+      const crossing = marketplaceCrossing(r, w.rows.find((x) => x.t === r.t), calendarYear, enhanced)
+      if (crossing === null) continue
+      years.push(calendarYear)
+      tax += crossing.tax
+      discount += crossing.discount
+    }
+    futures.push({ years, tax, discount })
+  }
+  return { steady: futures[0]!, rough: futures[1]! }
+}
+
+/** The Roth row's discount line ({@link slots.rothDiscountEnds}), or null where neither market has a crossing year. The
+ *  cost reads the steady market where it has a year, else the rough one; each part rounded up (the ceiling dialect) and
+ *  the total their sum, so the printed parts add to it. No cost where the tax rounds to nothing, as Calibration's. */
+export function discountEndsWords(d: DiscountEnds | null | undefined): string | null {
+  if (d === null || d === undefined) return null
+  const span = (f: DiscountEndsFuture) => (f.years.length === 0 ? null : { span: yearSpanWords(f.years), one: f.years.length === 1 })
+  const steady = span(d.steady)
+  const rough = span(d.rough)
+  if (steady === null && rough === null) return null
+  const market = steady !== null ? 'steady' : 'rough'
+  const f = d[market]
+  const tax = ceilingDollar(f.tax)
+  const discount = ceilingDollar(f.discount)
+  const cost = f.tax >= 1 ? { market, span: yearSpanWords(f.years), total: formatEnteredDollar(tax + discount), tax: formatEnteredDollar(tax), discount: formatEnteredDollar(discount) } as const : null
+  return slots.rothDiscountEnds(steady, rough, cost)
 }
 
 /** A dollar on the cent grain (insight 146), so a year sitting exactly at the line reads at it, never a float's dust over. */
@@ -214,6 +280,7 @@ export function rothNotes(
   crownedOffset: number | undefined,
   committed: readonly WhatIfLeverV6[] = [],
   copayHelp: CopayHelpReach = 'maybe',
+  discountEnds: DiscountEnds | null = null,
 ): readonly string[] {
   const medicarePriced = isDateRoute(draft) || spineMedicarePriced(draft)
   // The discount the numbers carry: the plan's rules, and the what-if's where its run (the committed bundle) tries others.
@@ -222,10 +289,13 @@ export function rothNotes(
   const discount = marketplaceDiscountShown(planBigger, rules?.kind === 'aca-subsidy' ? rules.enhanced : planBigger)
   // `null` where nothing is left out (the state-priced all-65+ household since the surtax build's U5): no note at all.
   const omissions = composeRothOmissionsNote(pricedStateForRun(draft) !== undefined, medicareOnlyPriced(draft), acaPricedForRun(draft, crownedOffset), discount, copayHelp)
+  // Whether THIS plan's conversions end the discount the note says a conversion "can shrink or end": right after it.
+  const ends = discountEndsWords(discountEnds)
   return [
     ...(showMedicarePricedNote({ medicarePriced, reachesHealthDoor: healthcarePriced(draft) }) ? [copy.rothMedicareResidualNote] : []),
     copy.rothFundingNote,
     ...(omissions === null ? [] : [omissions]),
+    ...(ends === null ? [] : [ends]),
   ]
 }
 
@@ -523,7 +593,7 @@ export function trayView(input: TrayInput): TrayView {
               ? heldLineWindow(heldLine, buildControlPreviewParams(applied.draft, applied.stopOffsetYears ?? runOffset), applied.draft.startCalendarYear)
               : null,
           ),
-          ...((held !== undefined && held !== 'none') || plan !== undefined ? rothNotes(draft, crownedOffset, committed, input.copayHelp) : []),
+          ...((held !== undefined && held !== 'none') || plan !== undefined ? rothNotes(draft, crownedOffset, committed, input.copayHelp, input.discountEnds ?? null) : []),
         ],
         ...(lineAbsent !== undefined ? { refusal: lineAbsent } : {}),
         control: {

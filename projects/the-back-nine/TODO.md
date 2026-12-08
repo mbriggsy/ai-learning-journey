@@ -599,7 +599,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      (`AssumptionPanel.tsx` (line 150 at `87e3c8070`; deleted by Act 6 · RC18), `assumptionRegistry.ts:41-59`): a leaves-out row is a hand-rolled
      `<li className="ap-row">` or a registry extension — "mirror the section" yields only the shell.
      TRAP 2 — a heading literally "What this leaves out" that names two items is ITSELF a completeness claim
-     the constants falsify (`health.ts:73/:112/:120/:135/:319` declare four more OUT-but-disclosed facts) —
+     the constants falsify (`health.ts:73/:112/:120/:135/:337` declare four more OUT-but-disclosed facts) —
      scope the heading or name them. TRAP 3 — the HSA sentence must be true across ALL THREE zeroing
      branches (`taxOverlay.ts:3959-3972`, `:4009-4016`, `:4197-4214`): on each, EVERY bucket is zeroed
      because the path DEPLETED, so a bequest-framed sentence ("dropped from what's left to your heirs")

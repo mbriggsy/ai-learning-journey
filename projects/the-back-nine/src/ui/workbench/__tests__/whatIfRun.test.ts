@@ -59,6 +59,7 @@ import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../devSeeds'
 import { answerKey, tableRunFor } from '../tableRun'
 import {
+  copyRunFor,
   createWhatIfSlot,
   futuresDiffer,
   planReadingFor,
@@ -440,6 +441,54 @@ describe('whatIfRunFor — a spending line rides the stop, as the plan’s own l
       const stopped = runOf(whatIfRunFor(dated(dip, 5), SEED, [lever, { kind: 'stop-year', calendarYear: dip.startCalendarYear + offset }], BALANCES_YEAR))
       expect(stopped.many.params.budget).toEqual(planRun.many.params.budget)
     }
+  })
+})
+
+describe('copyRunFor — a copy’s params edit (the engine-stresses plan’s KTD1) and an engine refusal (R11)', () => {
+  const copyOf = (answer: ModelAnswer, editParams?: (p: SimulationParams) => SimulationParams) =>
+    copyRunFor<never>(answer, SEED, 'test:edit', (draft) => ({ ok: true, draft, ...(editParams !== undefined ? { editParams } : {}) }), false)
+  const lowered = (p: SimulationParams): SimulationParams => ({
+    ...p,
+    market: { ...p.market, stock: { ...p.market.stock, mean: p.market.stock.mean - 0.01 }, bond: { ...p.market.bond, mean: p.market.bond.mean - 0.01 } },
+  })
+
+  it('absent, the copy’s requests are exactly the empty bundle’s', () => {
+    for (const answer of [dated(dip, 5), spine(DEV_SEEDS.retired)]) {
+      const a = runOf(copyOf(answer))
+      const b = runOf(whatIfRunFor(answer, SEED, [], BALANCES_YEAR))
+      expect(a.many).toEqual(b.many)
+      expect(a.views).toEqual(b.views)
+    }
+  })
+
+  it('the edit is handed the copy’s built params and reaches every request, on the plan’s own seed, paths, horizon and people', () => {
+    for (const answer of [dated(dip, 5), spine(DEV_SEEDS.retired)]) {
+      const plain = runOf(copyOf(answer)).many.params
+      let handed: SimulationParams | undefined
+      const run = runOf(copyOf(answer, (p) => ((handed = p), lowered(p))))
+      expect(handed).toEqual(plain)
+      expect(run.many.params).toEqual(lowered(plain))
+      expect(run.many.seed).toBe(SEED)
+      expect(futuresDiffer(plain, SEED, run.many.params, run.many.seed)).toBeNull()
+      for (const v of ['steady', 'rough'] as const) {
+        const view = run.views[v]
+        if (view.kind === 'run') expect(view.request.params.market).toEqual(run.many.params.market)
+      }
+    }
+  })
+
+  it('an edit that moves a dimension of the futures is refused by name before any request', () => {
+    const shorter = (p: SimulationParams): SimulationParams => ({ ...p, maxHorizonYears: p.maxHorizonYears - 1 })
+    expect(copyOf(dated(dip, 5), shorter)).toMatchObject({ kind: 'refused', refusal: { kind: 'futures-differ', field: 'maxHorizonYears' } })
+    expect(copyOf(spine(DEV_SEEDS.retired), shorter)).toMatchObject({ kind: 'refused', refusal: { kind: 'futures-differ', field: 'maxHorizonYears' } })
+  })
+
+  it('an engine refusal on the working route is a failed run, never "0 of 10"; the spine’s headline keeps its own state', () => {
+    const indeterminate = { ...HEADLINE, outcomeState: 'indeterminate' } as unknown as Headline
+    const result = { headline: indeterminate, distribution: { survivalFraction: 0, floor: { survivalFraction: 0 } } } as unknown as SimulationResult
+    expect(whatIfReading(result, 'full', 7)).toBeNull()
+    expect(whatIfReading(result, 'floor', 7)).toBeNull()
+    expect(whatIfReading(result, 'full', undefined)).toEqual({ kind: 'headline', headline: indeterminate })
   })
 })
 

@@ -85,8 +85,20 @@ export type WhatIfRunRefusal = WhatIfRefusal | RunnerRefusal
  * A copy of the committed draft to run, written by its caller (the what-if's bundle through `applyBundle`; Act 6 · RC11's
  * stresses through `src/intake/stress.ts`), or the writer's own refusal by name. `stopOffsetYears` is the stop-year
  * lever's offset (absent: the plan's own base offset).
+ *
+ * `editParams` (the engine-stresses plan's KTD1): an edit of the copy's BUILT params, for a stress the draft can't carry
+ * (the draft holds no market, life table or tax tables). `copyRunFor` applies it after the copy's table base and before
+ * KTD11's check and every request, so an edit that moved a dimension is refused by name. It returns a new object and
+ * never writes the one it is handed. Absent, the requests are exactly what they were.
  */
-export type DraftCopy<R> = { readonly ok: true; readonly draft: ScenarioDraft; readonly stopOffsetYears?: number } | { readonly ok: false; readonly refusal: R }
+export type DraftCopy<R> =
+  | {
+      readonly ok: true
+      readonly draft: ScenarioDraft
+      readonly stopOffsetYears?: number
+      readonly editParams?: (params: SimulationParams) => SimulationParams
+    }
+  | { readonly ok: false; readonly refusal: R }
 
 type TableWithheldReason = Extract<TableRun, { kind: 'withheld' }>['reason']
 
@@ -266,6 +278,10 @@ export function whatIfReading(
   offsetYears: number | undefined,
 ): WhatIfReading | null {
   if (offsetYears === undefined) return { kind: 'headline', headline: result.headline }
+  // An engine refusal (R19's indeterminate: `validateParams` turned the run down) has no survival to read: its fraction
+  // is the reading's 0 stand-in (`confidence.ts`), which an offset reading would print as "0 of 10". A failed run, never
+  // a count (the engine-stresses plan's R11). The spine's headline already carries the state, and shows no count.
+  if (result.headline.outcomeState === 'indeterminate') return null
   const survivalFraction = track === 'floor' ? result.distribution.floor?.survivalFraction : result.distribution.survivalFraction
   if (survivalFraction === undefined) return null
   return { kind: 'offset', reading: offsetReading({ offsetYears, survivalFraction }, DATE_SEARCH_PATHS.final), track }
@@ -320,13 +336,15 @@ export function copyRunFor<R extends { readonly kind: string }>(
   if (liveSeed === undefined) return refused({ kind: 'no-seed' })
   const applied = makeCopy(answer.draft, planBase.stopOffsetYears)
   if (!applied.ok) return refused(applied.refusal)
-  const base = buildTableBase(applied.draft, outcome, {
+  const built = buildTableBase(applied.draft, outcome, {
     ...(applied.stopOffsetYears !== undefined ? { offsetYears: applied.stopOffsetYears } : {}),
     leftOver: { fromPlan: carriedWorkingYearLeftOver(answer.draft) },
   })
-  if (base.kind === 'withheld') {
-    return { kind: 'withheld', key: `${aKey}|withheld:${base.reason}|${bundleKey}`, bundleKey, reason: base.reason }
+  if (built.kind === 'withheld') {
+    return { kind: 'withheld', key: `${aKey}|withheld:${built.reason}|${bundleKey}`, bundleKey, reason: built.reason }
   }
+  // The copy's params edit (KTD1 of the engine-stresses plan), before KTD11's check and every request below.
+  const base = applied.editParams === undefined ? built : { ...built, params: applied.editParams(built.params) }
   const plan = planReading(answer, planBase)
   if (plan === null) return { kind: 'withheld', key: `${aKey}|withheld:no-date-answer|${bundleKey}`, bundleKey, reason: 'no-date-answer' }
   const differ = futuresDiffer(planBase.params, plan.seed, base.params, liveSeed)

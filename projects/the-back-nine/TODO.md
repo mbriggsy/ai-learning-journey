@@ -415,7 +415,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    eats the full premium. The token has an ACA **legislative freshness** clause and **no ACA pricing-mode
    clause**.
    ⚑ **Audit corrections 2026-08-02 — three anchors were wrong and the fix shape is NOT Part B's:**
-   (a) `healthOverlay.ts:345` is a **closing brace**, not a consumer; the real seam is `taxOverlay.ts:3282` plus `taxOverlay.ts:3535-3542`
+   (a) `healthOverlay.ts:345` is a **closing brace**, not a consumer; the real seam is `taxOverlay.ts:3285` plus `taxOverlay.ts:3538-3545`
    → `healthOverlay.ts:319`. (b) `copy.ts:1254` (`healthFactMedicare`) is a Medicare eyebrow; the strings that claim
    the coupling is priced are **`copy.ts:1213-1216`**. (c) the excess-APTC field moved to
    `aca-last-verified.json:43` (was `:21`) and `scripts/verify-aca-status.ts:40-103` declares and REQUIRES the key
@@ -424,7 +424,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    engine, which is why the oracle token can witness it. The ACA escalator lives in **intake**
    (`intakeMap.ts:456-476`), which the engine cannot import — so an `ACA_PRICING_MODE` flag bolted onto
    intakeMap would be the exact lying-mirror `oracleToken.ts:114-122` warns about. The honest fix moves the
-   schedule build to an engine-owned `buildAcaPricingSchedule` beside `partBPricingByT` (`taxOverlay.ts:2756`).
+   schedule build to an engine-owned `buildAcaPricingSchedule` beside `partBPricingByT` (`taxOverlay.ts:2759`).
    ⚑ **Re-tag: BLOCKED ON RESEARCH.** No sourced ACA cost-trend primary exists in the repo, so a solver
    block would hold for months over the whole pre-65 population.
    ⚑ **2026-08-03 double-blind — the pricing defect is REAL and confirmed; the near-term copy move as filed
@@ -494,7 +494,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    used to cite — the NC certification block — **is retired**; (b) the withhold machinery gates `solve()`
    ONLY, so a withhold-only fix still ships a **state-blind headline / fuck-off date**.
    ⚑ **2026-08-03 double-blind — diagnosis CONFIRMED, and the "cheap partial" is not cheap and not sound.**
-   Pricing is membership-keyed at `taxOverlay.ts:2242`; `PRICED_STATES` is `constants/stateTax.ts:50`; the
+   Pricing is membership-keyed at `taxOverlay.ts:2245`; `PRICED_STATES` is `constants/stateTax.ts:50`; the
    flip is pinned live at `optimalityOracle.test.ts:299-310` (NC crowns the 12%-top anchor, the state-absent
    twin the 22%-top). Correction (a) is **half-stale** — the `state-certification-pending` WithheldReason
    (`oracleToken.ts:48`), its humane string (`recommendationView.ts:370-371`) and the whole *held* card
@@ -574,12 +574,12 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      and the fit gate's panel arm (`vertical-fit.spec.ts line 2524-2553 at 95c715e19`) asserts only that the dialog box fits
      **and** `scrollHeight > clientHeight` — content growth makes the second assertion *more* true.
      ⚑ **The drafted HSA sentence would have DENIED the very forfeit it discloses — do not ship "stays
-     put" / "simply sits."** The balance is not parked, it is **destroyed**: `taxOverlay.ts:3956-3957` sets
+     put" / "simply sits."** The balance is not parked, it is **destroyed**: `taxOverlay.ts:3965-3966` sets
      `buckets = EMPTY_BUCKETS` (hsa: 0) → `simulate.ts:2643` `terminalHsaReal = 0` →
      `objectiveHeadline.ts:65` bequest contribution **$0**. On the exact path the sentence names, the HSA
      adds nothing to the leave-more dollar the reader sees. **The sentence must say the balance is DROPPED.**
      ⚑ **Sweep BOTH stale comments in the same commit** — `healthOverlay.ts:990-993` (which says
-     fix-or-it-re-rots) **and** `taxOverlay.ts:3939-3941`, which still calls post-65 HSA-as-ordinary-income
+     fix-or-it-re-rots) **and** `taxOverlay.ts:3948-3950`, which still calls post-65 HSA-as-ordinary-income
      *"a DISCLOSED non-feature, the survivor-SS class"* — the same false claim, in the file that **owns** the
      mechanism.
      ⚑ **The genuine ruling here is scope, not wording** (tone is Caddie-chair under the batched-oracle law):
@@ -593,7 +593,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      `:851`, footer `:857`, the disclosures map `:533-565`; the `assumption*` prefix law is
      `copy.ts:1499-1510` (keys `:1512-1742`); the panel fit arm is `vertical-fit.spec.ts line 2524-2553 at 95c715e19`;
      `sheetShell.css line 34-35 at 7933cf12e`/`line 94 at 7933cf12e`; the overlays are `src/engine/healthOverlay.ts:989-993` and
-     `src/engine/taxOverlay.ts:3938-3941` (there is no `overlays/` dir). NIIT's two homes confirmed
+     `src/engine/taxOverlay.ts:3947-3950` (there is no `overlays/` dir). NIIT's two homes confirmed
      (`recommendationView.ts line 103 at b1c27fe43` unconditional; `copy.ts:1353-1354`) — the scope fork is self-resolving:
      HSA + LTC only. TRAP 1 — `Row` REQUIRES a `seat` from the CLOSED 22-member `AssumptionSeat` union
      (`AssumptionPanel.tsx` (line 150 at `87e3c8070`; deleted by Act 6 · RC18), `assumptionRegistry.ts:41-59`): a leaves-out row is a hand-rolled
@@ -601,7 +601,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      TRAP 2 — a heading literally "What this leaves out" that names two items is ITSELF a completeness claim
      the constants falsify (`health.ts:73/:112/:120/:135/:319` declare four more OUT-but-disclosed facts) —
      scope the heading or name them. TRAP 3 — the HSA sentence must be true across ALL THREE zeroing
-     branches (`taxOverlay.ts:3950-3963`, `:4000-4007`, `:4188-4205`): on each, EVERY bucket is zeroed
+     branches (`taxOverlay.ts:3959-3972`, `:4009-4016`, `:4197-4214`): on each, EVERY bucket is zeroed
      because the path DEPLETED, so a bequest-framed sentence ("dropped from what's left to your heirs")
      names a state the engine cannot reach; the honest harm is that the plan is COUNTED AS HAVING RUN OUT
      while HSA dollars remain unspent (understated survival), because HSA outflow is qualified-medical-only
@@ -902,7 +902,7 @@ line keeps the facts `/distill` needs; its source line is in this file as it sto
 *Extend* amends that insight instead of adding a new one.
 
 - (b9-cloud-23, gap 6's close) A Definition of Done item naming a process step that leaves no record cannot be read at the close: gap 6's "Each unit was opened with `/brief <its topic>`" was instructed by every handoff from b9-10 on, yet no commit, close block or plan note records a single unit's `/brief`, and session transcripts are not in the repository, so the item reads "not provable" while every other item cites a sha or a test. Two items had slipped the same way until the read wrote them: three commits' words (`340701e`, `4babfd7`, `758849d`) quoted in their messages but never in a "For Briggsy" line, and the four Goal-Capsule departures never put to him. Fix: write each process item as an artifact the close can grep (a line in the unit's commit message, a TODO line), and read the Definition of Done at each unit's close, not once at the gap's end. New (no insight covers a Definition of Done's evidence).
-- (b9-cloud-22, the anchor's citations) *Extend* insight 136: b9-cloud-21's extraction of `portfolioOrdinaryIncome` and `federalGain` moved `taxOverlay.ts`'s capital-loss floor about 34 lines, and four register citations (`taxOverlay.ts:2190-2193`, `:2191`, `:2187-2189`) kept pointing into the new function for a whole session, green on `verify:doc-stats` (a non-blank line passes); `pnpm doc:reanchor <base>` flagged them only when b9-cloud-22 moved the same code again. Run `doc:reanchor` against the session's base after every code move, and hand-fix each REVIEW line.
+- (b9-cloud-22, the anchor's citations) *Extend* insight 136: b9-cloud-21's extraction of `portfolioOrdinaryIncome` and `federalGain` moved `taxOverlay.ts`'s capital-loss floor about 34 lines, and four register citations (`taxOverlay.ts:2193-2196`, `:2194`, `:2190-2192`) kept pointing into the new function for a whole session, green on `verify:doc-stats` (a non-blank line passes); `pnpm doc:reanchor <base>` flagged them only when b9-cloud-22 moved the same code again. Run `doc:reanchor` against the session's base after every code move, and hand-fix each REVIEW line.
 - (b9-cloud-22, the RMD rail) *Extend* insight 105: the register's prescription said to bump `SOLVER_CODE_VERSION` only if a crown moved, while the bump discipline (`solverCodeVersion.ts`'s head: any change that can move a SCORED overlay's pricing) and the ledger's rule (`pricingVersion.test.ts`: a scored pricing change bumps and records a row) say a change a household can reach bumps whatever the seeds show. A prescription's process clauses (the bump, the row, the identity gate) are claims to check against the standing rules, like its code.
 - (b9-cloud-24, the bracket-fill rail's gain) A rail sized on committed income misses the income the draw that completes the year creates: under bracket-fill the taxable draw after the fill realized a gain that carried 489 of 16,870 roster years over a billed line (`cf2a6ae`). The coherent fix picks each rail's line from the SETTLED year at the minimum fill (the most such income the year can realize) and solves the fill on settled trials; a fixed point on the rail's own committed baseline (the register's second shape read literally) is incoherent once the gain crosses a line, because the line pick then moves with the fill. Two things the seedless property arm caught: an early return on "already pinned at the RMD" skipped the re-pick (Medicare income fell $51,000 as c rose; fixed), and, real, a converted dollar displaces more than a dollar of pre-tax draw while a MAGI rail holds income at its line against a gain-bearing draw, so ordinary income falls as c grows: the second property's premise had been the closed form's artifact, so a property written from the old code's behavior can encode its defect. *Extend* insight 204.
 - (b9-cloud-26, the line plan's window) *Extend* insight 180: a field added to a bundle every page reads (`CommittedPlanRows.lineAbsences`) reached every host but one: Health Care built the same object by hand from the steady meta and silently dropped it, green on every unit arm (they built their own bundles too) and caught only by the eye check in Chromium. Fix: one builder (`committedPlanRows`) every host calls, so a field added later reaches all of them; grep for hand-built copies of a shared bundle whenever a field joins it.

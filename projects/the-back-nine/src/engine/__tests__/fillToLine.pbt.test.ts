@@ -238,6 +238,23 @@ const AIM_BAND_CASE: Case = {
   cs: [146_626, 0, 0, 0, 0, 0],
 }
 
+/** CI's counterexample at `229d93f` (fast-check seed -1256723523, b9-33): a single heir on bracket-fill whose 2026
+ *  bracket-fill rail search "did not settle in 64 trials" between fills 36 cents apart, so the line search threw. */
+const RAIL_SETTLE_CASE: Case = {
+  kind: 'inherited',
+  policy: 'bracket-fill',
+  order: ['taxable', 'pretax', 'roth'],
+  buckets: { taxable: 36_393, pretax: 50_002, roth: 0 },
+  basisShare: 0.2,
+  net: 18_552,
+  ss: 79_988,
+  ownerBirth: 1954,
+  spouseBirth: undefined,
+  pay: 0,
+  invest: 0,
+  cs: [0, 0, 0, 0, 0, 0],
+}
+
 describe('gap 6 · the line search’s premise (KTD4): each line’s yes/no answer turns at most once in c', () => {
   for (const kind of KINDS) {
     it(`${kind} year: per line and policy, the answer turns from yes to no at most once, and the search lands on the turn`, { timeout: 120_000 }, () => {
@@ -279,7 +296,7 @@ describe('gap 6 · the line search’s premise (KTD4): each line’s yes/no answ
             if (cStar < cap) expect(answers(line, readAt(k, cStar + 1), frame, filing), `${line}: c* + 1 = ${cStar + 1} answers no`).toBe(false)
           }
         }),
-        { numRuns: 100, examples: kind === 'medicare' ? [[AIM_BAND_CASE]] : [] },
+        { numRuns: 100, examples: kind === 'medicare' ? [[AIM_BAND_CASE]] : kind === 'inherited' ? [[RAIL_SETTLE_CASE]] : [] },
       )
       expect(reached.interior, 'searches that landed strictly inside (0, cap)').toBeGreaterThan(20)
       expect(reached.turned, 'grids that saw the answer turn').toBeGreaterThan(20)

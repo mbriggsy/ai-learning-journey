@@ -1463,6 +1463,9 @@ const LINE_SEARCH_SECANT_STEPS = 6
 const RAIL_HELD_EPSILON = 1e-6
 const RAIL_FILL_TOLERANCE = 0.005
 const RAIL_SEARCH_MAX_PASSES = 64
+/** The halving phase's budget after the false-position one: 48 halvings close a bracket up to 0.005 × 2^48 (about $1.4
+ *  trillion) wide, so the throw past it stays a fail-loud for a fill no year reaches. */
+const RAIL_HALVING_MAX_PASSES = 48
 
 /**
  * Gap 6's KTD4: the LARGEST WHOLE DOLLAR c in [0, bound] whose settled year answers yes, by a secant inside a yes/no
@@ -3662,6 +3665,12 @@ export function runTaxAwareDecumulation(
       const atHi = hi === ceiling ? first : settleAt(c, drawPool, hi)
       if (holds(atHi, lines, RAIL_HELD_EPSILON)) return atHi
       // Regula falsi (the Illinois step) between the RMD's trial (held) and the upper bound (over), keeping the held side.
+      // Past its budget, plain halving: an over side whose excess sits flat a few cents over the line (the year draws only
+      // what it needs above some fill, so a higher ceiling changes nothing) pins every false-position step a hair inside
+      // that side, and the Illinois halving takes about 15 trials to undo it each time (CI's counterexample at `229d93f`,
+      // `fillToLine.pbt.test.ts`'s RAIL_SETTLE_CASE: still 36 cents wide after 64). Halving closes any bracket in
+      // log2(width / tolerance) trials, whatever the curve; every search that settled inside the first budget runs exactly
+      // as before.
       let lo = rmd
       let loTrial = atRmd
       let loExcess = excess(atRmd, lines)
@@ -3671,13 +3680,13 @@ export function runTaxAwareDecumulation(
       let lastSide = 0
       for (let pass = 0; ; pass++) {
         if (hiFill - lo <= RAIL_FILL_TOLERANCE || loExcess >= -RAIL_FILL_TOLERANCE) return loTrial
-        if (pass >= RAIL_SEARCH_MAX_PASSES) {
+        if (pass >= RAIL_SEARCH_MAX_PASSES + RAIL_HALVING_MAX_PASSES) {
           throw new Error(
-            `[taxOverlay] the bracket-fill rail search did not settle in ${RAIL_SEARCH_MAX_PASSES} trials (year ${yearRegime.calendarYear}, ` +
+            `[taxOverlay] the bracket-fill rail search did not settle in ${RAIL_SEARCH_MAX_PASSES + RAIL_HALVING_MAX_PASSES} trials (year ${yearRegime.calendarYear}, ` +
               `fill ${lo} to ${hiFill}) — refusing an unconverged ceiling (burned/062)`,
           )
         }
-        let f = lo + ((hiFill - lo) * -wLo) / (wHi - wLo)
+        let f = pass < RAIL_SEARCH_MAX_PASSES ? lo + ((hiFill - lo) * -wLo) / (wHi - wLo) : (lo + hiFill) / 2
         if (!(f > lo + RAIL_FILL_TOLERANCE / 2 && f < hiFill - RAIL_FILL_TOLERANCE / 2)) f = (lo + hiFill) / 2
         const trial = settleAt(c, drawPool, f)
         const e = excess(trial, lines)

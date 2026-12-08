@@ -427,3 +427,12 @@ Our starters: 0 done, 1 playing, 9 to go · theirs: 1 done, 1 playing, 8 to go.
 ### ℹ OPPONENT'S TAGGED STARTERS
 
 FLEX: Denzel Boston (WR, CLE) vs HOU proj 10.6 [Questionable: Toe]
+
+---
+
+## WEEK 10 GAME DAY — 2026-11-16 13:01:26
+
+vs **Kaeperni** (roster 5). Expected: us 162.3, them 105.1 — live points for games under way, projections for the rest. On the board now: 137.9 / 105.1.
+Our starters: 8 done, 0 playing, 2 to go · theirs: 10 done, 0 playing, 0 to go.
+
+Nothing to do. Every starter is untagged, every slot filled, no bench body projects 2+ over a starter he could replace.

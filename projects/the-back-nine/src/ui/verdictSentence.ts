@@ -17,7 +17,7 @@
  * in by `spendClauseFor` (the proxy `perMonthDollar` it once carried was deleted in phase C).
  */
 import type { DollarAdjustment, OutcomeState } from '@shared/model'
-import { copy, slots } from './copy'
+import { copy, slots, type VerdictRules } from './copy'
 import { formatPerMonth, formatSolvedSpend } from './money'
 import type { SpendAnswer } from '@store/memoryModel'
 import type { SpendSolveUnsizedReason } from '@engine/spendSolve'
@@ -92,14 +92,17 @@ export function spendClauseFor(
  *  035 — the `.ladder-readout` precedent: a line that grows under the reader must hold its box so the
  *  band below never jumps when the figure lands). The figure is the widest the solve can return on
  *  this side: the room cap (3× the entered spend) for room, the entered spend itself for trim. Null
- *  for a direction that is never sized. Presentation only — never rendered visibly, never announced. */
-export function reserveClauseFor(shown: VerdictDisplay, firstYear?: FirstYearRepeat | null): string | null {
+ *  for a direction that is never sized. Presentation only — never rendered visibly, never announced. `rules`: the
+ *  plan's rules at the head where a side on screen runs others, the same argument the shown clause takes (council
+ *  wf_22c66859-ea9): a reserve without it is shorter than the landed scoped clause, and the difference line, the health
+ *  line and the R13 caveat move when the figure lands. */
+export function reserveClauseFor(shown: VerdictDisplay, firstYear?: FirstYearRepeat | null, rules?: VerdictRules): string | null {
   const entered = formatPerMonth(shown.spendPerMonthReal)
   const grid = (m: number) => formatPerMonth(Math.floor(m / 100) * 100)
   // The first-year words ride the reserve too, so the landed clause still fits the box (gap 4's U15).
   const q = firstYearWords(firstYear)
-  if (shown.direction === 'room') return slots.verdictRoomSized(entered, grid(shown.spendPerMonthReal * 3), q)
-  if (shown.direction === 'trim') return slots.verdictTrimSized(entered, grid(shown.spendPerMonthReal), q)
+  if (shown.direction === 'room') return slots.verdictRoomSized(entered, grid(shown.spendPerMonthReal * 3), q, rules)
+  if (shown.direction === 'trim') return slots.verdictTrimSized(entered, grid(shown.spendPerMonthReal), q, rules)
   return null
 }
 
@@ -120,12 +123,17 @@ function firstYearWords(firstYear: FirstYearRepeat | null | undefined): string {
  *  verified F — room names its edge, trim does not (its tail CUT on Briggsy's ruling 2026-10-14,
  *  `verdictTrimSized`). The engine's `perMonthReal` renders nowhere and rides no display tuple (phase C
  *  deleted the sticky copy): an unsolved heuristic — the trim over-cut ~2× on the `retired` frame and
- *  read as sufficiency (Briggsy's cold read, E17); the room oversold `surplus` onto borderline. */
+ *  read as sufficiency (Briggsy's cold read, E17); the room oversold `surplus` onto borderline.
+ *  `rules` (council wf_22c66859-ea9): where a side on screen runs subsidy rules other than the plan's, every room and
+ *  trim form that claims room or a target names the plan's rules at its head; survivor-short only denies room and takes
+ *  none (as ruled: on a current-law plan its denial may not hold under the bigger discount, but it errs toward less
+ *  room, never more; `copy.ts`'s verdict-grammar header). Absent, every form is as it was. */
 function magnitudeClause(
   direction: DollarAdjustment['direction'],
   spendPerMonthReal: number,
   spend: SpendClause | undefined,
   firstYear: FirstYearRepeat | null | undefined,
+  rules: VerdictRules | undefined,
 ): string {
   const entered = formatPerMonth(spendPerMonthReal)
   // Room and trim quote the entered spend, so each says, right after it, when it is the first year's with a repeat inside
@@ -134,15 +142,15 @@ function magnitudeClause(
   const solved = spend?.kind === 'sized' ? formatSolvedSpend(spend.monthlyReal, spend.failedAtMonthlyReal - spend.monthlyReal) : null
   switch (direction) {
     case 'room':
-      if (solved !== null) return slots.verdictRoomSized(entered, solved, q)
-      if (spend?.kind === 'pending') return slots.verdictRoomLead(entered, q)
+      if (solved !== null) return slots.verdictRoomSized(entered, solved, q, rules)
+      if (spend?.kind === 'pending') return slots.verdictRoomLead(entered, q, rules)
       // The lane ran both sides and found no room to quote: never "room to spend more" (the Tier 0).
-      if (spend?.kind === 'unsized' && spend.reason === 'within-a-step') return slots.verdictRoomWithinStep(entered, q)
+      if (spend?.kind === 'unsized' && spend.reason === 'within-a-step') return slots.verdictRoomWithinStep(entered, q, rules)
       if (spend?.kind === 'unsized' && spend.reason === 'survivor-short') return slots.verdictRoomSurvivorShort(entered, q)
-      return slots.verdictRoomClause(entered, q)
+      return slots.verdictRoomClause(entered, q, rules)
     case 'trim':
-      if (solved !== null) return slots.verdictTrimSized(entered, solved, q)
-      return spend?.kind === 'pending' ? slots.verdictTrimLead(entered, q) : slots.verdictTrimClause(entered, q)
+      if (solved !== null) return slots.verdictTrimSized(entered, solved, q, rules)
+      return spend?.kind === 'pending' ? slots.verdictTrimLead(entered, q, rules) : slots.verdictTrimClause(entered, q, rules)
     case 'on-the-line':
       return slots.verdictHoldClause()
     case 'rethink':
@@ -164,13 +172,14 @@ export function verdictReadingText(outcomeState: OutcomeState, xOfTen: number): 
 
 /** Compose the rendered verdict sentence pieces for a displayed triple. Returns `null` only
  *  for `indeterminate` (not a verdict — the surface shows its own incompleteness copy; the
- *  sixth-state asymmetry, outcomeStates.ts). */
-export function composeVerdictReading(shown: VerdictDisplay, spend?: SpendClause, firstYear?: FirstYearRepeat | null): VerdictReading | null {
+ *  sixth-state asymmetry, outcomeStates.ts). `rules`: the plan's subsidy rules, passed only where a side on screen runs
+ *  others ({@link magnitudeClause}). */
+export function composeVerdictReading(shown: VerdictDisplay, spend?: SpendClause, firstYear?: FirstYearRepeat | null, rules?: VerdictRules): VerdictReading | null {
   const wordKey = OUTCOME_PRESENTATION[shown.outcomeState].verdictWordKey
   if (wordKey === null) return null
   return {
     word: copy[wordKey],
     reading: verdictReadingText(shown.outcomeState, shown.xOfTen),
-    clause: magnitudeClause(shown.direction, shown.spendPerMonthReal, spend, firstYear),
+    clause: magnitudeClause(shown.direction, shown.spendPerMonthReal, spend, firstYear, rules),
   }
 }

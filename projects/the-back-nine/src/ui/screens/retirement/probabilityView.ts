@@ -52,7 +52,7 @@ import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { OddsSeries } from '@viz/charts/oddsByStopYearOptions'
 import type { AnswerNotes } from '../../answerNotes'
 import { selectElevatedAnswer } from '../../answerView'
-import { copy, slots } from '../../copy'
+import { copy, slots, type VerdictRules } from '../../copy'
 import { dateOddsText } from '../../dateOdds'
 import { floorLineText, heroLead } from '../../dateHero'
 import { composeDateSplit } from '../../dateSplit'
@@ -61,6 +61,7 @@ import { staticDisclosures } from '../../entryCopy'
 import { deltaDollarBlock, formatMmDollar, formatPerMonth, mmAxisFormatterFor } from '../../money'
 import { OUTCOME_PRESENTATION } from '../../outcomeStates'
 import { ringFace, type RingFace } from '../../ringReading'
+import { marketplaceDiscountShown } from '../../stateTaxDisclosure'
 import { spendingBasisLine } from '../../survivorLines'
 import { floorRelief } from '../../twoTier'
 import { composeVerdictReading, reserveClauseFor, spendClauseFor, verdictReadingText } from '../../verdictSentence'
@@ -650,6 +651,23 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
 
   const shared = shareRowNotes(alternative, compared)
 
+  // ── The plan's rules at the clause's head (council wf_22c66859-ea9, b9-cloud-31) ──
+  // The room or trim clause is the plan's own reading, figured under the plan's subsidy rules. Where a side on screen
+  // runs other rules (the rules line's door opens current law beside a plan that assumes the bigger discount; a kept
+  // what-if that tries the rules, on either side), the clause names the plan's rules at its head: current law's own room
+  // is lower ($6,800 against the plan's $6,900 on `healthnc`). Each side's rules from its own producer (insights 088,
+  // 132): the plan's from the answer's own draft, a side's from the bundle its slot runs, through the tray's
+  // `marketplaceDiscountShown`; never `only`'s one-lever test, which misses the rules paired with another lever. The
+  // bundle is known before its run lands, so the scope is on screen from the first frame and the landing only appends.
+  const planBigger = answer.draft.enhancedSubsidies === true
+  const runsOtherRules = (bundle: readonly WhatIfLeverV6[]): boolean => {
+    const rules = bundle.find((l) => l.kind === 'aca-subsidy')
+    const shown = marketplaceDiscountShown(planBigger, rules?.kind === 'aca-subsidy' ? rules.enhanced : planBigger)
+    return shown === 'each-plan-bigger' || shown === 'each-what-if-bigger'
+  }
+  const clauseRules: VerdictRules | undefined =
+    runsOtherRules(whatIf.bundle) || (rightPick !== 'plan' && right !== undefined && runsOtherRules(right.bundle)) ? (planBigger ? 'bigger' : 'current') : undefined
+
   // ── The intro and the key-metric column, per route ──
   let intro: IntroView
   const metricLines: string[] = []
@@ -663,7 +681,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const spend = raw === null ? undefined : spendClauseFor(snapshot.spend, raw, answer.result.headline.outcomeState)
     // The run's own budget: a repeat charged in its first year makes the quoted spend that year's (gap 4's U15).
     const firstYear = firstYearRepeatOf(answer.draft.budget)
-    const verdict = raw === null ? null : composeVerdictReading(raw, spend, firstYear)
+    const verdict = raw === null ? null : composeVerdictReading(raw, spend, firstYear, clauseRules)
     intro = {
       ...(elevated.view.refiguring === true ? { eyebrow: copy.answerRefiguringVerdict } : {}),
       lead: verdict === null ? copy.snapshotRingNoReading : `${verdict.word}: ${verdict.reading} ${copy.confidenceCoverageCaption}.`,
@@ -672,8 +690,8 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     if (verdict !== null) metricLines.push(verdict.clause)
     // Held while pending AND once sized: the reserve is the sized sentence at its widest figure, so the landed clause
     // sits inside the box the pending one held (measured: dropping the reserve at the landing moved the R13 caveat
-    // 40 px up on `surplus`).
-    if (raw !== null && (spend?.kind === 'pending' || spend?.kind === 'sized')) clauseReserve = reserveClauseFor(raw, firstYear) ?? undefined
+    // 40 px up on `surplus`). The reserve carries the plan's rules too, or the landed scoped clause outgrows it.
+    if (raw !== null && (spend?.kind === 'pending' || spend?.kind === 'sized')) clauseReserve = reserveClauseFor(raw, firstYear, clauseRules) ?? undefined
     if (spend !== undefined) spendState = spend.kind
   } else if (elevated.kind === 'date' && elevated.view.kind === 'dates') {
     const v = elevated.view

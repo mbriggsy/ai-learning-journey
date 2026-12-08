@@ -138,3 +138,79 @@ describe('the first-year repeat inside the quoted spend (gap 4’s U15)', () => 
     expect(reserveClauseFor(ROOM_SHOWN, null)).toBe(reserveClauseFor(ROOM_SHOWN))
   })
 })
+
+// The plan's rules at the head (council wf_22c66859-ea9, b9-cloud-31): where a side on screen runs subsidy rules other
+// than the plan's, every room and trim form that claims room or a target opens with the plan's rules; absent, every form
+// is byte-identical (Snapshot, the assumption panel's echo and every frame whose two sides share rules).
+describe('the plan’s rules at the head of the room and trim sentence (council wf_22c66859-ea9)', () => {
+  const TRIM_SHOWN: VerdictDisplay = { ...ROOM_SHOWN, xOfTen: 6, outcomeState: 'off-track', direction: 'trim' }
+  const FORMS = [
+    [ROOM_SHOWN, undefined, 'There looks to be room to spend more than $6,500 a month. This answer doesn’t work out how much more.'],
+    [ROOM_SHOWN, { kind: 'pending' }, 'There looks to be room to spend more than $6,500 a month.'],
+    [ROOM_SHOWN, { kind: 'unsized', reason: 'below-grid' }, 'There looks to be room to spend more than $6,500 a month. This answer doesn’t work out how much more.'],
+    [ROOM_SHOWN, { kind: 'unsized', reason: 'within-a-step' }, 'Spending more than $6,500 a month would start to sit close to the line.'],
+    [
+      ROOM_SHOWN,
+      { kind: 'sized', monthlyReal: 6_900, failedAtMonthlyReal: 7_000 },
+      'There looks to be room to spend more than $6,500 a month. At about $6,900 a month, your plan would still read on track. Above that, it starts to sit close to the line.',
+    ],
+    [TRIM_SHOWN, undefined, 'Spending less than $6,500 a month would let your plan cover more futures. This answer doesn’t work out how much less.'],
+    [TRIM_SHOWN, { kind: 'pending' }, 'Spending less than $6,500 a month would let your plan cover more futures.'],
+    [TRIM_SHOWN, { kind: 'sized', monthlyReal: 5_000, failedAtMonthlyReal: 5_100 }, 'Spending less than $6,500 a month would let your plan cover more futures. At about $5,000 a month, it would read on track.'],
+  ] as const
+  const lowerFirst = (s: string) => `${s.charAt(0).toLowerCase()}${s.slice(1)}`
+
+  it('absent, every form is the sentence it was, byte for byte', () => {
+    for (const [shown, spend, was] of FORMS) {
+      expect(composeVerdictReading(shown, spend)!.clause, `${shown.direction} ${spend?.kind ?? 'idle'}`).toBe(was)
+      expect(composeVerdictReading(shown, spend, null, undefined)!.clause).toBe(was)
+    }
+  })
+
+  it('each form that claims room or a target opens with the plan’s rules, in both orientations, and adds nothing else', () => {
+    // The council's words, verbatim, on `healthnc`'s figures (the plan's edge $6,900; current law's measured $6,800).
+    expect(composeVerdictReading(ROOM_SHOWN, { kind: 'sized', monthlyReal: 6_900, failedAtMonthlyReal: 7_000 }, null, 'bigger')!.clause).toBe(
+      'Under the bigger discount your plan assumes, there looks to be room to spend more than $6,500 a month. At about $6,900 a month, your plan would still read on track. Above that, it starts to sit close to the line.',
+    )
+    const heads = { bigger: 'Under the bigger discount your plan assumes, ', current: 'Under current law, ' } as const
+    for (const rules of ['bigger', 'current'] as const) {
+      for (const [shown, spend, was] of FORMS) {
+        expect(composeVerdictReading(shown, spend, null, rules)!.clause, `${rules} ${shown.direction} ${spend?.kind ?? 'idle'}`).toBe(`${heads[rules]}${lowerFirst(was)}`)
+      }
+    }
+  })
+
+  it('survivor-short only denies room and takes no rules, as ruled (on a current-law plan its denial leans toward less room, never more)', () => {
+    const short = { kind: 'unsized', reason: 'survivor-short' } as const
+    for (const rules of ['bigger', 'current'] as const) {
+      expect(composeVerdictReading(ROOM_SHOWN, short, null, rules)!.clause).toBe(composeVerdictReading(ROOM_SHOWN, short)!.clause)
+    }
+  })
+
+  it('the hold and rethink clauses carry no rules', () => {
+    for (const direction of ['on-the-line', 'rethink'] as const) {
+      const shown: VerdictDisplay = { ...ROOM_SHOWN, outcomeState: direction === 'rethink' ? 'already-failing' : 'borderline', direction }
+      expect(composeVerdictReading(shown, undefined, null, 'bigger')!.clause).toBe(composeVerdictReading(shown)!.clause)
+    }
+  })
+
+  it('the rules sit before the first-year words, which stay right after "$6,500 a month"', () => {
+    const words = slots.verdictFirstYear('A new car', '40,000', 5, 0)
+    const car = { name: 'A new car', amount: '40,000', everyYears: 5, more: 0 }
+    const clause = composeVerdictReading(ROOM_SHOWN, { kind: 'pending' }, car, 'current')!.clause
+    expect(clause).toBe(`Under current law, there looks to be room to spend more than $6,500 a month${words}.`)
+  })
+
+  it('the reserve carries the rules too and is never shorter than the landed scoped clause (else the landing moves the R13 caveat)', () => {
+    for (const rules of ['bigger', 'current'] as const) {
+      for (const shown of [ROOM_SHOWN, TRIM_SHOWN]) {
+        const reserve = reserveClauseFor(shown, null, rules)!
+        expect(reserve.startsWith(rules === 'bigger' ? 'Under the bigger discount your plan assumes, ' : 'Under current law, ')).toBe(true)
+        const top = shown.direction === 'room' ? 19_400 : 6_400
+        const landed = composeVerdictReading(shown, { kind: 'sized', monthlyReal: top, failedAtMonthlyReal: top + 100 }, null, rules)!.clause
+        expect(reserve.length, `${rules} ${shown.direction}`).toBeGreaterThanOrEqual(landed.length)
+      }
+    }
+    expect(reserveClauseFor(ROOM_SHOWN, null, undefined)).toBe(reserveClauseFor(ROOM_SHOWN))
+  })
+})

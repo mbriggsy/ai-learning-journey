@@ -799,14 +799,15 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     oopExceedsSpend: slots.oopExceedsSpend('6,500', '5,000'),
     factsMore: slots.factsMore(3),
     missingFactOf: slots.missingFactOf('Birth year', 'your spouse'),
-    verdictRoomClause: slots.verdictRoomClause('6,500'),
-    verdictTrimClause: slots.verdictTrimClause('2,500'),
-    verdictRoomLead: slots.verdictRoomLead('6,500'),
-    verdictRoomSized: slots.verdictRoomSized('6,500', '7,100'),
-    verdictRoomWithinStep: slots.verdictRoomWithinStep('6,500'),
+    // Each form that claims room or a target also swept under the plan's rules at its head (council wf_22c66859-ea9).
+    verdictRoomClause: [slots.verdictRoomClause('6,500'), slots.verdictRoomClause('6,500', '', 'bigger'), slots.verdictRoomClause('6,500', '', 'current')].join(' '),
+    verdictTrimClause: [slots.verdictTrimClause('2,500'), slots.verdictTrimClause('2,500', '', 'bigger'), slots.verdictTrimClause('2,500', '', 'current')].join(' '),
+    verdictRoomLead: [slots.verdictRoomLead('6,500'), slots.verdictRoomLead('6,500', '', 'bigger'), slots.verdictRoomLead('6,500', '', 'current')].join(' '),
+    verdictRoomSized: [slots.verdictRoomSized('6,500', '7,100'), slots.verdictRoomSized('6,500', '6,900', '', 'bigger'), slots.verdictRoomSized('6,500', '6,900', '', 'current')].join(' '),
+    verdictRoomWithinStep: [slots.verdictRoomWithinStep('6,500'), slots.verdictRoomWithinStep('6,500', '', 'bigger'), slots.verdictRoomWithinStep('6,500', '', 'current')].join(' '),
     verdictRoomSurvivorShort: slots.verdictRoomSurvivorShort('6,500'),
-    verdictTrimLead: slots.verdictTrimLead('10,000'),
-    verdictTrimSized: slots.verdictTrimSized('10,000', '6,400'),
+    verdictTrimLead: [slots.verdictTrimLead('10,000'), slots.verdictTrimLead('10,000', '', 'bigger'), slots.verdictTrimLead('10,000', '', 'current')].join(' '),
+    verdictTrimSized: [slots.verdictTrimSized('10,000', '6,400'), slots.verdictTrimSized('10,000', '6,400', '', 'bigger'), slots.verdictTrimSized('10,000', '6,400', '', 'current')].join(' '),
     // Gap 4's U15: every clause form that quotes the entered spend, with the first-year words in it.
     verdictFirstYear: (() => {
       const q = slots.verdictFirstYear('A new car', '40,000', 5, 0)

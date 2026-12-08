@@ -5,7 +5,7 @@ import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { buildSpineParams } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
 import { createLaneGroup, type EngineRunRequest } from '@store/runLanes'
-import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
+import { rawDisplayed, type MemoryModelSnapshot, type ModelAnswer, type ScenarioDraft } from '@store/memoryModel'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
 import { isDepleted, type DateOffsetReading, type DateSearchOutcome, type DateTrackOutcome, type Headline, type SavedRecommendationV3, type SimulationResult } from '@shared/model'
 import { BAR_RUNG } from '@viz/curveMarks'
@@ -858,4 +858,91 @@ describe('The subsidy-rules health line (the register’s Tier 0 line RC10 lost)
     const busy = reads(probabilityView(input(ks, { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: null }, compared: { pick: 'kept:k', bundle: FLIP, view: landed(300_000, ready(330_000)) } })))
     expect(busy.metrics.health).toBeUndefined()
   })
+})
+
+// The plan's rules at the clause's head (council wf_22c66859-ea9, b9-cloud-31; the register's Tier 1 *The rules line's
+// door lands on the comparison, but the left side never says it is current law…*, its (a)). The room or trim clause is
+// the plan's reading under the plan's rules; where a side on screen runs other rules it names the plan's at its head.
+// The gate reads each side's producer: the plan's rules from the ANSWER's draft, a side's from its own bundle.
+describe('The plan’s rules at the head of the room clause (council wf_22c66859-ea9)', () => {
+  const HEALTH = DEV_SEEDS.health
+  const flip = (enhanced: boolean) => [{ kind: 'aca-subsidy', enhanced }] as unknown as ProbabilityInput['whatIf']['bundle']
+  /** A sized spend answer for this answer's own verdict, its edge one $100 step above the entered spend. */
+  const sizedFor = (answer: ModelAnswer): MemoryModelSnapshot['spend'] => {
+    const raw = rawDisplayed(answer)!
+    const edge = Math.floor(raw.spendPerMonthReal / 100) * 100 + 400
+    return { kind: 'resolved', outcome: { kind: 'sized', direction: raw.direction as 'room', monthlyReal: edge, failedAtMonthlyReal: edge + 100, enteredMonthlyReal: raw.spendPerMonthReal, probes: 9 } } as MemoryModelSnapshot['spend']
+  }
+  const HEADS = { bigger: 'Under the bigger discount your plan assumes, ', current: 'Under current law, ' } as const
+  /** The two orientations, each its own real run: `health` as seeded (current law) and with the bigger discount assumed. */
+  const ORIENTATIONS = [
+    { name: 'a plan on current law', draft: HEALTH, rules: 'current' as const },
+    { name: 'a plan that assumes the bigger discount', draft: { ...HEALTH, enhancedSubsidies: true } as ScenarioDraft, rules: 'bigger' as const },
+  ].map((o) => {
+    const answer = headlineAnswer(o.draft, realRun(o.draft))
+    return { ...o, answer, spend: sizedFor(answer), other: flip(o.draft.enhancedSubsidies !== true), same: flip(o.draft.enhancedSubsidies === true) }
+  })
+  for (const o of ORIENTATIONS) {
+    describe(o.name, () => {
+      const kept = [
+        { id: 'r', name: 'Other rules', levers: o.other },
+        { id: 's', name: 'Spend less', levers: SPEND_LEVER },
+        { id: 'q', name: 'Same rules', levers: o.same },
+      ] as unknown as NonNullable<ScenarioDraft['keptWhatIfs']>
+      const draft: ScenarioDraft = { ...o.draft, keptWhatIfs: kept }
+      const answer = headlineAnswer(draft, (o.answer as { result: SimulationResult }).result)
+      const s = snap(draft, answer, { spend: o.spend })
+      const raw = rawDisplayed(answer)!
+      const plain = reads(probabilityView(input(s))).metrics.lines[0]!
+
+      it('[non-vacuity] the plan reads room, sized', () => {
+        expect(raw.direction).toBe('room')
+        expect(plain).toMatch(/^There looks to be room .* Above that, it starts to sit close to the line\.$/)
+      })
+
+      it('every frame whose sides share the plan’s rules is byte-identical: no what-if, a spending what-if, a what-if that keeps the plan’s rules, your plan beside a kept what-if on the right, two kept what-ifs on the plan’s rules', () => {
+        for (const over of [
+          {},
+          { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: null } },
+          { whatIf: { pick: 'new', bundle: o.same, view: null } },
+          { whatIf: { pick: 'new', bundle: [], view: null }, compared: { pick: 'kept:s', bundle: SPEND_LEVER, view: null } },
+          { whatIf: { pick: 'kept:s', bundle: SPEND_LEVER, view: null }, compared: { pick: 'kept:q', bundle: o.same, view: null } },
+        ] as Partial<ProbabilityInput>[]) {
+          const v = reads(probabilityView(input(s, over)))
+          expect(v.metrics.lines[0], JSON.stringify(over)).toBe(plain)
+          expect(v.metrics.clauseReserve!.startsWith('There looks to be room')).toBe(true)
+        }
+      })
+
+      it('a side that runs the other rules puts the plan’s rules at the head, the reserve with it: on the left, paired with another lever, on the right beside the plan, and on the right beside a kept what-if', () => {
+        for (const over of [
+          { whatIf: { pick: 'new', bundle: o.other, view: null } },
+          { whatIf: { pick: 'new', bundle: [...SPEND_LEVER, ...o.other], view: null } },
+          { whatIf: { pick: 'new', bundle: [], view: null }, compared: { pick: 'kept:r', bundle: o.other, view: null } },
+          { whatIf: { pick: 'kept:s', bundle: SPEND_LEVER, view: null }, compared: { pick: 'kept:r', bundle: o.other, view: null } },
+        ] as Partial<ProbabilityInput>[]) {
+          const v = reads(probabilityView(input(s, over)))
+          const lowered = `${plain.charAt(0).toLowerCase()}${plain.slice(1)}`
+          expect(v.metrics.lines[0], JSON.stringify(over)).toBe(`${HEADS[o.rules]}${lowered}`)
+          expect(v.metrics.clauseReserve!.startsWith(HEADS[o.rules])).toBe(true)
+          expect(v.metrics.clauseReserve!.length).toBeGreaterThanOrEqual(v.metrics.lines[0]!.length)
+        }
+      })
+
+      it('pending, the lead alone carries the rules from the first frame, and the reserve holds the scoped sized form', () => {
+        const pending = snap(draft, answer, { spend: { kind: 'pending' } })
+        const v = reads(probabilityView(input(pending, { whatIf: { pick: 'new', bundle: o.other, view: null } })))
+        expect(v.metrics.lines[0]).toBe(slots.verdictRoomLead(formatPerMonth(raw.spendPerMonthReal), '', o.rules))
+        expect(v.metrics.clauseReserve!.startsWith(HEADS[o.rules])).toBe(true)
+      })
+
+      it('the plan’s rules are the ANSWER’s (insight 088): an edit to the draft not yet run moves no word', () => {
+        // The draft's field is `true` or absent: flip it by adding or dropping it.
+        const { enhancedSubsidies: had, ...rest } = draft
+        const edited = snap(had === true ? rest : { ...rest, enhancedSubsidies: true }, answer, { spend: o.spend })
+        const v = reads(probabilityView(input(edited, { whatIf: { pick: 'new', bundle: o.other, view: null } })))
+        expect(v.metrics.lines[0]!.startsWith(HEADS[o.rules])).toBe(true)
+      })
+    })
+  }
 })

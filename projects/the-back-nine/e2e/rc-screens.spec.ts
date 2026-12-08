@@ -1622,6 +1622,8 @@ async function spendLanding(page: Page): Promise<{ pending: SpendRead; sized: Sp
   await settleLayout(page)
   await page.evaluate(() => window.scrollTo(0, 0))
   await expect(page.locator('[data-metrics] [data-spend]')).toContainText('Above that, it starts to sit close to the line.')
+  // No side on screen runs other subsidy rules: the sentence carries none at its head (council wf_22c66859-ea9).
+  await expect(page.locator('[data-metrics] [data-spend] > span:not([aria-hidden="true"])')).toHaveText(/^There looks to be room to spend more than /)
   return { pending, sized: await spendRead(page) }
 }
 
@@ -7221,6 +7223,29 @@ async function visitSettled(page: Page, screen: string, hash: string): Promise<v
 
 const caveatBottom = (page: Page) => page.locator('main.result [data-caveat]').evaluate((el) => Math.round(el.getBoundingClientRect().bottom * 10) / 10)
 
+/** Probability's room sentence as shown (never its hidden reserve, which doubles the text: `docs/landmines.md`). */
+const CLAUSE_SHOWN = '[data-metrics] [data-spend] > span:not([aria-hidden="true"])'
+/** The plan's room sentence beside current law, the plan's rules at its head (council wf_22c66859-ea9): its figures are
+ *  the run's, its words the slot's. */
+const ROOM_UNDER_PLAN_RULES = /^Under the bigger discount your plan assumes, there looks to be room to spend more than \$[\d,]+ a month\. At about \$[\d,]+ a month, your plan would still read on track\. Above that, it starts to sit close to the line\.$/
+
+/** The door's frame: the room sentence shown, and the tops of what sits below it (the difference line, the health line,
+ *  the R13 caveat), whether current law's run is still running, and the caveat's bottom. */
+async function rulesRead(page: Page): Promise<{ clause: string; spend: string | null; busy: boolean; difference: number; health: number; caveat: number; caveatBottom: number }> {
+  return page.evaluate((shownSel) => {
+    const top = (sel: string) => document.querySelector(sel)?.getBoundingClientRect().top ?? NaN
+    return {
+      clause: document.querySelector(shownSel)?.textContent ?? '',
+      spend: document.querySelector('[data-metrics] [data-spend]')?.getAttribute('data-spend') ?? null,
+      busy: document.querySelector('[data-half="alternative"] [aria-busy="true"]') !== null,
+      difference: top('[data-difference]'),
+      health: top('[data-health]'),
+      caveat: top('main.result [data-caveat]'),
+      caveatBottom: document.querySelector('main.result [data-caveat]')?.getBoundingClientRect().bottom ?? NaN,
+    }
+  }, CLAUSE_SHOWN)
+}
+
 test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
@@ -7258,6 +7283,10 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
       await expect(line).toHaveText(copy.staleRulesWhatIf)
       const banner = await line.evaluate((el) => el.closest('[role="status"]')!.getBoundingClientRect().bottom)
       expect(banner, `${p.screen}: the rules line inside the first frame`).toBeLessThanOrEqual(REAL.height)
+      if (p.screen === 'probability') {
+        // Both sides on the plan's own rules: the room sentence as it always read, no rules at its head.
+        await expect(page.locator(CLAUSE_SHOWN), 'sides that share the plan’s rules leave the room sentence unscoped').toHaveText(/^There looks to be room to spend more than /)
+      }
       const was = before.get(p.screen)!
       const now = await caveatBottom(page)
       readings.push(`${p.screen}: caveat ${was} → ${now}`)
@@ -7278,10 +7307,33 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
     await door.click()
     await expect(page.locator('main.result[data-shell-screen="probability"]'), 'the door lands on Probability').toBeAttached({ timeout: 30_000 })
     await expect(tray(page), 'the door leaves the tray shut').toHaveCount(0)
+    // The plan's room is figured under the bigger discount it assumes, and current law's own room is lower ($6,800
+    // against $6,900, measured): beside current law the room sentence opens with the plan's rules (council
+    // wf_22c66859-ea9), on screen from the door's first frame, so current law's run landing moves nothing below it.
+    await expect(page.locator('[data-half="alternative"] [aria-busy="true"]').first(), 'the door’s first frame must be caught with current law running (else the arm proves nothing)').toBeAttached()
+    await settleLayout(page)
+    const first = await rulesRead(page)
+    expect(first.busy, 'current law’s run landed before the first frame was read (else the arm proves nothing)').toBe(true)
     await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'current law\'s run never landed').toHaveCount(0, { timeout: 180_000 })
     const health = page.locator('main.result').getByText('under current law, versus', { exact: false }).filter({ hasNotText: '9,999,000' })
     await expect(health, 'the comparison names each side\'s rules').toBeVisible({ timeout: 180_000 })
+    // The plan's own figure lands too (measured: at the door's first frame the plan's spend solve is still running, so the
+    // first frame shows the scoped lead alone, and the reserve must hold the scoped sized form it grows into).
+    await expect(page.locator('[data-metrics] [data-spend]'), 'the plan’s room figure never landed').toHaveAttribute('data-spend', 'sized', { timeout: 180_000 })
     await page.waitForTimeout(600)
+    await settleLayout(page)
+    const landed = await rulesRead(page)
+    console.log(`[rules door] first frame: "${first.clause}" (current law running: ${first.busy}; the plan's figure: ${first.spend}) · landed: "${landed.clause}"`)
+    expect(first.clause, 'the plan’s rules head the room sentence from the door’s first frame').toMatch(/^Under the bigger discount your plan assumes, there looks to be room to spend more than \$[\d,]+ a month\./)
+    expect(landed.clause, 'the landed room sentence names the plan’s rules, its figure and its edge').toMatch(ROOM_UNDER_PLAN_RULES)
+    await expect(page.locator(CLAUSE_SHOWN), 'the scoped room sentence is the one shown').toHaveText(ROOM_UNDER_PLAN_RULES)
+    for (const k of ['difference', 'health', 'caveat'] as const) {
+      expect(Math.abs(landed[k] - first[k]), `the ${k} moved ${(landed[k] - first[k]).toFixed(1)} px from the door's first frame to the landing`).toBeLessThanOrEqual(0.5)
+    }
+    console.log(`[rules door] caveat bottom ${landed.caveatBottom} (Probability before the what-if: ${before.get('probability')})`)
+    if (before.get('probability')! <= REAL.height) {
+      expect(landed.caveatBottom, 'the door’s frame lost the R13 caveat Probability held').toBeLessThanOrEqual(REAL.height)
+    }
     for (const half of ['alternative', 'compared'] as const) {
       await expect(page.locator(`[data-half="${half}"]`).first(), `the ${half} side in the window the door left`).toBeInViewport()
     }
@@ -7325,5 +7377,21 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
     await expect(health, 'Go lands on current law beside the plan').toBeVisible({ timeout: 180_000 })
     await trayHandle(page).click()
     await expect(aca.getByRole('combobox'), 'Go opens current law').toHaveText(copy.leverHealthRegimeReverted)
+
+    // On the phone's width the longer room sentence keeps its order (above the difference line, the health line and the
+    // R13 caveat) and the caveat is still reached (council wf_22c66859-ea9's (7): order and reach at 390×844).
+    await trayHandle(page).click()
+    await expect(tray(page)).toHaveCount(0)
+    await page.setViewportSize(PHONE)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await settleLayout(page)
+    await expect(page.locator(CLAUSE_SHOWN), 'the phone shows the scoped room sentence').toHaveText(ROOM_UNDER_PLAN_RULES)
+    const phone = await rulesRead(page)
+    const clauseTop = await page.locator(CLAUSE_SHOWN).evaluate((el) => el.getBoundingClientRect().top)
+    expect(clauseTop, 'the room sentence above the difference line').toBeLessThan(phone.difference)
+    expect(phone.difference, 'the difference line above the health line').toBeLessThan(phone.health)
+    expect(phone.health, 'the health line above the R13 caveat').toBeLessThan(phone.caveat)
+    await assertCaveatReachable(page, 'healthnc PHONE Probability beside current law')
+    await noSidewaysScroll(page, 'healthnc PHONE Probability beside current law')
   })
 })

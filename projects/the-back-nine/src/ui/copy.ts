@@ -4298,6 +4298,17 @@ const shortRunHead = (firstYear: number, lastYear: number, bothAlive: boolean): 
 /** A sentence-opening phrase set mid-sentence (after "At $X a year,"). */
 const lowerFirst = (s: string): string => `${s.charAt(0).toLowerCase()}${s.slice(1)}`
 
+/** The plan's marketplace subsidy rules, as a room or trim sentence names them where a side on screen runs other rules
+ *  (council `wf_22c66859-ea9`, b9-cloud-31): the plan assumes the bigger discount, or the plan is on current law. */
+export type VerdictRules = 'bigger' | 'current'
+const VERDICT_RULES_HEAD: Record<VerdictRules, string> = { bigger: 'Under the bigger discount your plan assumes', current: 'Under current law' }
+/** The room or trim sentence with the plan's rules at its head: absent, the sentence as it was, byte for byte. The scope
+ *  rides the sentence's own head (insight 140), before "room" or a target is claimed, so "Above that" keeps its one
+ *  referent. A STOPGAP: the Tier 0 *The room in a frame that changes the subsidy rules is the plan's alone…* is its
+ *  build (D7: figure current law's own room). */
+const underPlanRules = (sentence: string, rules: VerdictRules | undefined): string =>
+  rules === undefined ? sentence : `${VERDICT_RULES_HEAD[rules]}, ${lowerFirst(sentence)}`
+
 /** What updating W to the quote or more does with the stored figure where year 0 at the quote leaves nothing over
  *  (`firstShort` / `firstNone`): R7 carries nothing there (the shown state is "not asked"), so it adds none of the
  *  figure answered. The figure is named, never "none of it" (U11 walk 4: the stored figure sits a label and three
@@ -6053,6 +6064,17 @@ export const slots = {
   // room" / "would …", never "trim" / "you should"). The amount enters through the slot, so the
   // copyGuard's free-numeral scan never sees a hardcoded quantitative claim. First-draft strings
   // — exact wording is the N=1 cold-read's call (the surface that consumes these is U7 item d).
+  // THE PLAN'S RULES (council wf_22c66859-ea9, b9-cloud-31; words flagged for Briggsy's read): every room and trim form
+  // that claims room or a target takes an optional last `rules` argument, and where a side on screen runs subsidy rules
+  // other than the plan's (the rules line's door opens current law beside a plan that assumes the bigger discount), it
+  // opens with the plan's rules: "Under the bigger discount your plan assumes, there looks to be room…" (measured on
+  // `healthnc`: the plan's edge $6,900, current law's $6,800). Absent, each form is byte-identical (Snapshot, the
+  // assumption panel's echo, every frame whose two sides share rules). `verdictRoomSurvivorShort` takes none, as ruled:
+  // it only DENIES room. Where the plan assumes the bigger discount, its denial holds under current law too (premiums
+  // there are never lower). Where the plan is on current law beside the bigger discount, the denial may not hold under
+  // the bigger discount, but it is the plan's own reading under the law as it stands, and a reader who carries it across
+  // sees less room, never more (the review wf_ab803c76-19b; the council's "minor open split"). A stopgap: the Tier 0
+  // *The room in a frame that changes the subsidy rules is the plan's alone…* is its build.
   /** direction 'room' — even the conservative future leaves a surplus (over-funded / on-track). FIGURE-LESS
    *  since 2026-09-26 (the trim clause's law, council wf_8c2ece49-79a): the engine's room figure is a
    *  heuristic (`confidence.ts` `buildDollar`: 4 % of the bad-decile terminal ÷ 12), never a solve — and
@@ -6064,18 +6086,19 @@ export const slots = {
    *  lane idle, a held word, a mismatched direction) or an unsized reason that does not deny room
    *  (`budget-governed`, `non-monotone`, `unbracketed`, `below-grid` — the lane sized no figure, not
    *  that there is none); `within-a-step` and `survivor-short` get their own room-denying forms below. */
-  verdictRoomClause: (spendFormatted: string, firstYear = ''): string =>
-    `There looks to be room to spend more than $${spendFormatted} a month${firstYear}. This answer doesn’t work out how much more.`,
+  verdictRoomClause: (spendFormatted: string, firstYear = '', rules?: VerdictRules): string =>
+    underPlanRules(`There looks to be room to spend more than $${spendFormatted} a month${firstYear}. This answer doesn’t work out how much more.`, rules),
   /** 'room' while the spend solve is IN FLIGHT — the first sentence alone (council wf_faa1af2d-052:
    *  the shipped "doesn't work out" tail would read falsely final while the figure is coming). */
-  verdictRoomLead: (spendFormatted: string, firstYear = ''): string => `There looks to be room to spend more than $${spendFormatted} a month${firstYear}.`,
+  verdictRoomLead: (spendFormatted: string, firstYear = '', rules?: VerdictRules): string =>
+    underPlanRules(`There looks to be room to spend more than $${spendFormatted} a month${firstYear}.`, rules),
   /** 'room', UNSIZED because the headroom is under one $100 step (`spendSolve` `within-a-step`: the
    *  entered spend passes, a run one step above it FAILED — both run). The shipped fallback's "room to
    *  spend more" oversold a sub-$100 margin (the register's Tier 0 room sentence), so this form claims
    *  NO room and quotes no step: the edge is a reading, never a figure. PILOT-DRAFTED, RULED by
    *  Briggsy's cold read of `seed:steer` 2026-09-27 (taste-corpus E19) — they stand. */
-  verdictRoomWithinStep: (spendFormatted: string, firstYear = ''): string =>
-    `Spending more than $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would start to sit close to the line.`,
+  verdictRoomWithinStep: (spendFormatted: string, firstYear = '', rules?: VerdictRules): string =>
+    underPlanRules(`Spending more than $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would start to sit close to the line.`, rules),
   /** 'room', UNSIZED because the survivor reading at the entered spend is not on track
    *  (`spendSolve` `survivor-short`): the joint reading has room, the one-of-you reading does not, so
    *  the lane quotes no more — and the shipped fallback invited more spending to exactly the household
@@ -6088,8 +6111,11 @@ export const slots = {
    *  is NAMED (the Hawk's veto: never an on-track claim at the edge without it). The council's duration
    *  phrase ("held every year in today's dollars") was CUT on Briggsy's ruling, 2026-09-26 ("too
    *  wordy"; he also declined the two-word "every year") — never re-add it without his read. */
-  verdictRoomSized: (spendFormatted: string, solvedFormatted: string, firstYear = ''): string =>
-    `There looks to be room to spend more than $${spendFormatted} a month${firstYear}. At about $${solvedFormatted} a month, your plan would still read on track. Above that, it starts to sit close to the line.`,
+  verdictRoomSized: (spendFormatted: string, solvedFormatted: string, firstYear = '', rules?: VerdictRules): string =>
+    underPlanRules(
+      `There looks to be room to spend more than $${spendFormatted} a month${firstYear}. At about $${solvedFormatted} a month, your plan would still read on track. Above that, it starts to sit close to the line.`,
+      rules,
+    ),
   /** direction 'trim' — off-track. FIGURE-LESS since 2026-09-25 (council wf_8c2ece49-79a, Tier 0): the
    *  engine's trim magnitude is a coarse proxy (`confidence.ts` `buildDollar`: −spend × the gap below
    *  on-track), never a solve — and on the `retired` worsened frame it was WRONG by ~2×: it quoted
@@ -6101,11 +6127,14 @@ export const slots = {
    *  spend solve shipped (`spendSolve.ts`, 2026-09-26) this is the UNSIZED fallback; the solved form is
    *  `verdictTrimSized`, the in-flight one `verdictTrimLead`. The already-failing case keeps its own
    *  `verdictRethinkClause` (Council 2026-06-29). */
-  verdictTrimClause: (spendFormatted: string, firstYear = ''): string =>
-    `Spending less than $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would let your plan cover more futures. This answer doesn’t work out how much less.`,
+  verdictTrimClause: (spendFormatted: string, firstYear = '', rules?: VerdictRules): string =>
+    underPlanRules(
+      `Spending less than $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would let your plan cover more futures. This answer doesn’t work out how much less.`,
+      rules,
+    ),
   /** 'trim' while the spend solve is IN FLIGHT — the first sentence alone (see verdictRoomLead). */
-  verdictTrimLead: (spendFormatted: string, firstYear = ''): string =>
-    `Spending less than $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would let your plan cover more futures.`,
+  verdictTrimLead: (spendFormatted: string, firstYear = '', rules?: VerdictRules): string =>
+    underPlanRules(`Spending less than $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would let your plan cover more futures.`, rules),
   /** 'trim' SIZED by the spend solve — the same verified F as verdictRoomSized, but TWO sentences, never
    *  the room sentence's third. Its tail ("Above that, it starts to sit close to the line.") was CUT on
    *  Briggsy's ruling, 2026-10-14 (b9-toronto1), on the register's *The trim sentence ends "Above that…"*
@@ -6115,8 +6144,11 @@ export const slots = {
    *  off-track point on the $100 grid over ($5,200, $6,500]). The Hawk's veto is untouched — it governs
    *  the TARGET (F reads `room`, never the bare 0.85 edge; `spendSolve.ts`), and the room sentence keeps
    *  its named edge. Never re-add a tail here without his read. */
-  verdictTrimSized: (spendFormatted: string, solvedFormatted: string, firstYear = ''): string =>
-    `Spending less than $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would let your plan cover more futures. At about $${solvedFormatted} a month, it would read on track.`,
+  verdictTrimSized: (spendFormatted: string, solvedFormatted: string, firstYear = '', rules?: VerdictRules): string =>
+    underPlanRules(
+      `Spending less than $${spendFormatted} a month${firstYear === '' ? '' : `${firstYear},`} would let your plan cover more futures. At about $${solvedFormatted} a month, it would read on track.`,
+      rules,
+    ),
   /** Gap 4's U15 (R12's repeat half): the quoted monthly spend is the first year's whenever a line that repeats is charged
    *  in it (a year-0 car read as every year's spending is the rosy side), so the clause says so right after "$X a month",
    *  with the repeat inside it ("$9,833 a month in your first year, with “A new car” at $40,000 in it, which comes back
@@ -6354,7 +6386,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2911` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2912` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,

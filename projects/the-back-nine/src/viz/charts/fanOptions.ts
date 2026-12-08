@@ -60,10 +60,14 @@ export interface FanLabels {
   /** The tooltip's line for the middle half (ref 2.9's tooltip names each range's low and high, then the median). */
   readonly tipInner: (low: string, high: string) => string
   readonly tipMedian: (median: string) => string
-  readonly point: (ages: string, low: string, median: string, high: string) => string
+  /** The screen reader's sentence for one year of the eight-in-ten band: its own range. */
+  readonly point: (ages: string, low: string, high: string) => string
   /** The screen reader's sentence for one year of the middle-half band: its own range, never the outer band's (the
    *  register's *The rules line's pre-walk found five things…* (d)). */
   readonly pointInner: (ages: string, low: string, high: string) => string
+  /** The screen reader's sentence for one year of the most likely path: its figure alone (b9-34: it once repeated the
+   *  outer band's sentence word for word). */
+  readonly pointMedian: (ages: string, median: string) => string
 }
 
 export interface FanInput {
@@ -324,13 +328,14 @@ export function fanOptions({ fan, moments, labels, height, onPlotBox }: FanInput
             },
           },
         ]
-  // Each series' point speaks its own range: the middle half its 25th to 75th, the rest the eight-in-ten range beside the
-  // most likely path (the middle half once read the outer band's bounds, so its own were visual only).
+  // Each series' point speaks its own part: the middle half its 25th to 75th, the outer band its eight-in-ten range, the
+  // line its most likely figure (the middle half once read the outer band's bounds; the line once repeated them).
   const pointWords = (x: number, series: unknown): string => {
     const y = byX.get(x)
     if (y === undefined) return ''
     if (series === FAN_SERIES.inner) return labels.pointInner(labels.agesAt(x), labels.figure(y.p25), labels.figure(y.p75))
-    return labels.point(labels.agesAt(x), labels.figure(y.p10), labels.figure(y.p50), labels.figure(y.p90))
+    if (series === FAN_SERIES.median) return labels.pointMedian(labels.agesAt(x), labels.figure(y.p50))
+    return labels.point(labels.agesAt(x), labels.figure(y.p10), labels.figure(y.p90))
   }
   const spoken = chartWordsOptions({ ...labels.words, description: labels.description })
   return {

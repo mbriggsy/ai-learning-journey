@@ -38,8 +38,9 @@ const labels: FanLabels = {
   tipRange: (a, b) => `${a}-${b}`,
   tipInner: (a, b) => `${a}~${b}`,
   tipMedian: (m) => m,
-  point: (a, lo, mid, hi) => `${a} ${lo}<${mid}<${hi}`,
+  point: (a, lo, hi) => `${a} ${lo}<>${hi}`,
   pointInner: (a, lo, hi) => `${a} inner ${lo}~${hi}`,
+  pointMedian: (a, mid) => `${a} median ${mid}`,
 }
 
 type AnySeries = { type: string; id?: string; name?: string; className?: string; data: unknown[]; dataLabels?: { format?: string } }
@@ -47,15 +48,15 @@ const seriesOf = (o: ReturnType<typeof fanOptions>) => o.series as unknown as An
 
 describe('fanOptions', () => {
   // The register's *The rules line's pre-walk found five things…* (d): the middle half's points read the outer band's range.
-  it('each band’s point speaks its own range to a screen reader: the middle half its 25th to 75th, the outer band and the line the eight-in-ten range', () => {
+  it('each series’ point speaks its own part to a screen reader: the middle half its 25th to 75th, the outer band its 10th to 90th, the line its median alone', () => {
     const o = fanOptions({ fan: FAN, moments: [], labels, height: 300 })
     const speak = (o.accessibility as unknown as { point: { descriptionFormatter: (p: unknown) => string } }).point.descriptionFormatter
     const at = (id: string | undefined) => speak({ x: 3, series: { options: { id } } })
     const y = FAN.byYear[3]!
     const ids = seriesOf(o).map((s) => s.id)
     expect(at(ids[1]), 'the middle half').toBe(`66/64 inner $${y.p25}~$${y.p75}`)
-    expect(at(ids[0]), 'the eight-in-ten band').toBe(`66/64 $${y.p10}<$${y.p50}<$${y.p90}`)
-    expect(at(ids[2]), 'the most likely path').toBe(`66/64 $${y.p10}<$${y.p50}<$${y.p90}`)
+    expect(at(ids[0]), 'the eight-in-ten band').toBe(`66/64 $${y.p10}<>$${y.p90}`)
+    expect(at(ids[2]), 'the most likely path, never the band’s sentence again').toBe(`66/64 median $${y.p50}`)
   })
 
   it('the y axis is linear from $0, its ticks the one humane lattice', () => {

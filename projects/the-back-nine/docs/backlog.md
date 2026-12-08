@@ -6380,6 +6380,10 @@ re-clear it from this list.
   where every future starts at one balance) reads "between ~$1.95mm and ~$1.95mm". Prescription: the line's points speak
   the most likely figure alone (it is already in the band's sentence, so drop the band's range from them), and a range
   whose two ends print alike reads as one figure ("~$1.95mm today in every future").
+  **✅ BUILT 2026-12-08 (b9-34):** each series speaks its own part (`fanOptions.ts`'s `pointWords`: the outer band its 10th to
+  90th, `snapshotFanPoint`; the middle half its 25th to 75th; the line its median alone, `snapshotFanPointMedian`), and a
+  range whose ends print alike reads "at ~$X". Read off the real accessibility tree on `healthnc`: "Ages 61 and 59: eight in
+  ten futures at ~$1.95mm." and "Ages 64 and 62: the most likely path ~$1.8mm.", once a year each.
 
 ## Tier 3 — Briggsy’s call (taste, scope, one-way doors)
 

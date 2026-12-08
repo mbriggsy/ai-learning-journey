@@ -7544,11 +7544,16 @@ export const slots = {
   snapshotFanTipRange: (low: string, high: string): string => `Eight in ten futures: ~${low} to ~${high}`,
   snapshotFanTipInner: (low: string, high: string): string => `The middle half of futures: ~${low} to ~${high}`,
   snapshotFanTipMedian: (median: string): string => `The most likely path: ~${median}`,
-  /** The screen reader's sentence for one year of the fan. */
-  snapshotFanPoint: (ages: string, low: string, median: string, high: string): string =>
-    `${ages}: the most likely path ~${median}; eight in ten futures between ~${low} and ~${high}.`,
-  /** The same for a year of the middle-half band: its own range (the 25th to the 75th). */
-  snapshotFanPointInner: (ages: string, low: string, high: string): string => `${ages}: the middle half of futures between ~${low} and ~${high}.`,
+  /** The screen reader's sentences for one year of the fan, each series its own (b9-34's Caddie card: the line once
+   *  repeated the outer band's sentence, so every year was heard twice). A range whose two ends print alike reads as one
+   *  figure (today, every future starts at one balance: "between ~$1.95mm and ~$1.95mm"). The eight-in-ten band: */
+  snapshotFanPoint: (ages: string, low: string, high: string): string =>
+    low === high ? `${ages}: eight in ten futures at ~${low}.` : `${ages}: eight in ten futures between ~${low} and ~${high}.`,
+  /** The middle-half band: its own range (the 25th to the 75th). */
+  snapshotFanPointInner: (ages: string, low: string, high: string): string =>
+    low === high ? `${ages}: the middle half of futures at ~${low}.` : `${ages}: the middle half of futures between ~${low} and ~${high}.`,
+  /** The most likely path's line: its figure alone. */
+  snapshotFanPointMedian: (ages: string, median: string): string => `${ages}: the most likely path ~${median}.`,
   // --- Act 6 · RC4, Probability (`probabilityView.ts`) and the Odds by stop year chart ---
   /** The survivor row under a ring: the count through the X-of-10 slots. */
   probabilitySurvivorRow: (count: string): string => `As the survivor: ${count}`,

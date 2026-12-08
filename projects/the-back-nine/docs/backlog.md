@@ -5242,6 +5242,13 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   **MEASURED 2026-12-08 (b9-32's card, a refuter's engine run on `healthnc`):** the bigger discount ends at
   $1,637,303, current law at $1,553,396 ($83,907 apart; current law clears the $1.55mm rounding edge by ~$3,400), so
   each "~$1.6mm" is honest one-decimal rounding and the pair still reads as no difference.
+  **✅ BUILT 2026-12-08 (b9-33), the grain:** where the two bars' one-decimal figures print alike while a finer step
+  tells them apart, both print one step finer (`formatMmDollarFine`, `money.ts`; the gate in `probabilityView.ts`'s
+  bars): "~$1.64mm" beside "~$1.55mm" on `healthnc` (seen at 1440×731, the labels inside their seats). Alike at the
+  finer step too ($10,000 or less apart: a pixel of bar or less), or already apart at one decimal, the pair stays as it
+  was; under a million the `k` grain already shows any gap a bar can. NEGATIVE: a sentence naming the gap costs a row
+  on a door frame with 12 px to spare (the R13 caveat at 719.1 of 731). Pre-existing, not changed: `formatMmDollar`
+  prints a round-thousand figure exactly ("$1.601mm", `formatAxisDollar`'s tick gate).
 - (h) **One mechanism, four names:** "the bigger marketplace discount" (the line), "the income-based discount" (Health
   Care), "Help with marketplace premiums" (the tray row, rule 3's inverted frame) and "Current law" (its choice). The
   row is the one to rename. Riders: the grey line stays unchanged after its door lands; the ask's "the what-if you were

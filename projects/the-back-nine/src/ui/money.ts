@@ -266,6 +266,14 @@ export function formatMmDollar(dollars: number): string {
   return formatAxisDollar(dollars).replace(/M$/, 'mm')
 }
 
+/** The same figure one step finer in millions ("$1.64mm"): for two figures side by side that {@link formatMmDollar}
+ *  prints alike while the gap between them shows (Probability's bars). Under a million the `k` grain is already a
+ *  thousand dollars, finer than a bar can show, so there it is the plain figure. */
+export function formatMmDollarFine(dollars: number): string {
+  const v = Math.abs(dollars)
+  return v >= 1_000_000 ? `$${(v / 1_000_000).toFixed(2)}mm` : formatMmDollar(dollars)
+}
+
 /** The same `mm` dialect for one axis lattice (`axisDollarFormatterFor`'s one-unit-per-lattice law). */
 export function mmAxisFormatterFor(ceiling: number): (dollars: number) => string {
   const f = axisDollarFormatterFor(ceiling)

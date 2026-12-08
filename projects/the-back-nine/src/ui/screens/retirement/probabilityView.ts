@@ -58,7 +58,7 @@ import { floorLineText, heroLead } from '../../dateHero'
 import { composeDateSplit } from '../../dateSplit'
 import { dateTradeoffPoint } from '../../dateTradeoff'
 import { staticDisclosures } from '../../entryCopy'
-import { deltaDollarBlock, formatMmDollar, formatPerMonth, mmAxisFormatterFor } from '../../money'
+import { deltaDollarBlock, formatMmDollar, formatMmDollarFine, formatPerMonth, mmAxisFormatterFor } from '../../money'
 import { OUTCOME_PRESENTATION } from '../../outcomeStates'
 import { ringFace, type RingFace } from '../../ringReading'
 import { marketplaceDiscountShown } from '../../stateTaxDisclosure'
@@ -639,7 +639,13 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const scales = input.sameScale ? { alternative: shared, compared: shared } : { alternative: own(alternative.barMedian), compared: own(compared.barMedian) }
     // Said only where the two scales really differ: two own scales that land on one lattice still compare.
     const differ = scales.alternative.lattice.ceiling !== scales.compared.lattice.ceiling || scales.alternative.lattice.step !== scales.compared.lattice.step
-    const figure = (m: number | undefined) => (m === undefined ? undefined : slots.probabilityBarFigure(formatMmDollar(m)))
+    // Two figures that print alike over a gap the bars show ($1,637,303 and $1,553,396 on `healthnc`, each "~$1.6mm", read
+    // as no difference: the register's *The rules line's door lands on the comparison…* (g)) both go one step finer
+    // ("~$1.64mm", "~$1.55mm"). Alike at that step too, the gap is a pixel or less of bar, and the pair stays as it was.
+    const am = alternative.barMedian
+    const cm = compared.barMedian
+    const finer = am !== undefined && cm !== undefined && formatMmDollar(am) === formatMmDollar(cm) && formatMmDollarFine(am) !== formatMmDollarFine(cm)
+    const figure = (m: number | undefined) => (m === undefined ? undefined : slots.probabilityBarFigure((finer ? formatMmDollarFine : formatMmDollar)(m)))
     const alt = figure(alternative.barMedian)
     const cmp = figure(compared.barMedian)
     return {

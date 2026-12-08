@@ -248,6 +248,25 @@ describe('Probability, the retired route (`retired`, a real engine run)', () => 
     expect(same.ownScales).toBeUndefined()
   })
 
+  // The register's *The rules line's door lands on the comparison…* (g): `healthnc`'s two bars printed "~$1.6mm" each over
+  // an $83,907 gap their heights showed (the medians measured through the engine, b9-32's card).
+  it('two bars that print alike over a gap they show go one step finer, both; alike at that step, or already apart, they stay', () => {
+    const planExtras = headlineExtras(RETIRED_RUN)
+    const plan: WhatIfReading = { kind: 'headline', headline: RETIRED_RUN.headline }
+    const pair = (alt: number, cmp: number) =>
+      reads(
+        probabilityView(
+          input(snap(RETIRED, headlineAnswer(RETIRED, { ...RETIRED_RUN, distribution: { ...RETIRED_RUN.distribution, terminalValuesReal: [cmp] } })), {
+            whatIf: { pick: 'new', bundle: SPEND_LEVER, view: readyView(plan, plan, { ...planExtras, terminalMedianReal: alt }) },
+          }),
+        ),
+      ).bars!.figures
+    expect(pair(1_553_396, 1_637_303)).toEqual({ alternative: '~$1.55mm', compared: '~$1.64mm' })
+    expect(pair(1_601_234, 1_603_456), 'alike at the finer step: a pixel of bar').toEqual({ alternative: '~$1.6mm', compared: '~$1.6mm' })
+    expect(pair(1_553_396, 1_737_303), 'already apart at one decimal').toEqual({ alternative: '~$1.6mm', compared: '~$1.7mm' })
+    expect(pair(553_396, 557_303), 'under a million the k grain already shows it').toEqual({ alternative: '~$553k', compared: '~$557k' })
+  })
+
   it('every median at $0 (half or more of the futures use their savings up first): words in the bars’ place, never a silent gap', () => {
     const spent = { ...RETIRED_RUN, distribution: { ...RETIRED_RUN.distribution, terminalValuesReal: [0, 0, 0, 5] } }
     const w = reads(probabilityView(input(snap(RETIRED, headlineAnswer(RETIRED, spent)))))

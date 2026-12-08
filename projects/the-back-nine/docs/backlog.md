@@ -2442,6 +2442,7 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
 - ✅ **CLOSED 2026-11-29 (the surtax build's U5, `54360da0`): the sentence below left the row** (`assumptionWorkingYearTaxOmissions` keeps its first sentence alone, reworded at U6), and the engine charges the surtax in every year. **Its copy in the `working-year-tax` methodology row reads "here" as the working years** (2026-10-21, the row's third Caddie walk `wf_9868160a-2c4`, refuter-surviving on `seed:date` by two seats). Under a "still working" heading, a couple infers the surtax is counted once retired. The engine counts it in no year (`niit`, OUT). The words are his verbatim (`recDiscNiit`), so it shipped as written, and any fix is his.
 - **The bracket-fill policy line splits Medicare from health insurance** ("…stopping before a jump in your health-insurance costs or in Medicare’s premiums") while the all-in hero folds Medicare into "health-insurance premiums" — for a 65+ couple the first reads as a second, unnamed bill. Words his.
 - **"plan cost-sharing" survives on the Roth + health sheets** (`copy.ts` the `rothOmissionsNote*` and `controlHealthOmissionsNote*` strings) — the jargon his 2026-10-06 re-ruling replaced on the recommendation ("changes to your copays and deductibles"); one lexeme across the sheets is his call.
+  - **The Roth half moved 2026-12-08 (b9-33)** with the rules line group's (f), which had to give the clause a direction: the ACA-priced Roth notes say "help with copays and deductibles" (flagged for his read). `controlHealthOmissionsNote*` still says "differences in plan cost-sharing"; unifying it stays his call.
 - **CVD / aria (pilot):** the 70/69 age gridline drawn without a visible label (present in the aria tree); an unlabeled accent tab on THE RANGE card; heading levels jump h2 → h4 (the recommendation group is not a heading); the runner-up `<details>` expanded state unverified in the snapshot; and the HARNESS gap — CVD captures are viewport-only, so a committed section below the fold is never simulated (capture full-page or per-region).
 - ⚑ NEGATIVE: never re-word his strings on a pilot call; never state the NIIT direction before it is measured.
 
@@ -5235,6 +5236,16 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
   past an income line can cost cost-sharing help, so the comparison reads a conversion better than it is; and
   "including what a conversion does to it" never says a conversion adds income, which shrinks the discount (the
   inversion E1 recorded) (the (e)/(b) panel's spouse and copy-law seats, high). Prescription: say both.
+  **✅ BUILT 2026-12-08 (b9-33), both said (words flagged for his read):** the eight ACA-priced Roth notes
+  (`copy.ts`'s `rothOmissionsNote*AcaPriced*`) now read "Not counted here: help with copays and deductibles, which a
+  conversion’s extra income can cost you, so converting could look better than shown." (where the state is unpriced,
+  "state income tax, which could move this picture either way" leads as its own sentence, then "Also not counted: …"),
+  and the affirmation "…including how a conversion’s extra income can shrink it." The residual's noun is his 2026-10-06
+  recommendation lexeme ("copays and deductibles"), the direction phrase the funding note's ("look … better than
+  shown"), which sits just above it in the tray's Roth row. Seen at 1440×731 on `healthnc` (the state-priced form);
+  `stateTaxDisclosure.test.ts` pins the noun and both directions. "can" stays: help with copays and deductibles reaches
+  only a household under the income line (a silver plan under about 250% of the poverty line), and a conversion that
+  lifts income off the floor below the discount could add to it, not shrink it.
 - (g) ⚑ **HOLDS — the two bars print "~$1.6mm" over a ~$70,000–$90,000 gap** (the CVD seat on both landings; the fresh
   hunter, high): current law's bar sits near $1.54mm by its gridlines, the plan's near $1.61–1.63mm, so "Both read 9 of
   10" with equal labels reads as no difference. Prescription: the

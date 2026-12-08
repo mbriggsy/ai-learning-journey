@@ -120,14 +120,18 @@ describe('S5 — the omission-list homes (state-tax item drops when priced, gate
     const acaUnpricedState = composeRothOmissionsNote(false, false, true)!
     expect(acaUnpricedState).toBe(copy.rothOmissionsNoteAcaPriced)
     expect(acaUnpricedState, 'the blanket claim is gone').not.toContain('pre-65 health-plan side effects')
-    expect(acaUnpricedState, 'the TRUE residual is named (never silently dropped — the veto)').toContain('differences in plan cost-sharing')
+    expect(acaUnpricedState, 'the TRUE residual is named (never silently dropped — the veto)').toContain('help with copays and deductibles')
+    // The register's *The rules line's door lands on the comparison…* (f): each clause says which way it leans.
+    expect(acaUnpricedState, 'the residual names its direction').toContain('so converting could look better than shown')
+    expect(acaUnpricedState, 'the affirmation says what a conversion does to the discount').toContain('how a conversion’s extra income can shrink it')
     expect(acaUnpricedState, 'the affirmation names the priced coupling').toContain('income-based discount')
     expect(acaUnpricedState, 'state-tax item STAYS while unpriced').toContain('state income tax')
 
     const acaPricedState = composeRothOmissionsNote(true, false, true)!
     expect(acaPricedState).toBe(copy.rothOmissionsNoteStatePricedAcaPriced)
     expect(acaPricedState).not.toContain('state income tax')
-    expect(acaPricedState).toContain('differences in plan cost-sharing')
+    expect(acaPricedState).toContain('help with copays and deductibles')
+    expect(acaPricedState).toContain('so converting could look better than shown')
     expect(acaPricedState).toContain('income-based discount')
 
     for (const v of [acaUnpricedState, acaPricedState]) {

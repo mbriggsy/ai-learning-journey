@@ -1321,26 +1321,26 @@ export const copy = {
   // affirmation names the mechanism (E13: mechanism-naming lands) so the reader who was told
   // "not counted" for a year is actively corrected — affirm-with-residual, the house pattern.
   rothOmissionsNoteAcaPriced:
-    'Not counted here: state income tax and differences in plan cost-sharing — each could move this picture. The income-based discount itself is already in these numbers, including what a conversion does to it.',
+    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The income-based discount itself is already in these numbers, including how a conversion’s extra income can shrink it.',
   rothOmissionsNoteStatePricedAcaPriced:
-    'Not counted here: differences in plan cost-sharing — they could move this picture. The income-based discount itself is already in these numbers, including what a conversion does to it.',
+    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The income-based discount itself is already in these numbers, including how a conversion’s extra income can shrink it.',
   // The register's *The rules line's pre-walk found five things…* (e): under the bigger marketplace discount, applied as
   // the plan's what-if, "the income-based discount" named no discount, and the reader took it for current law's (the
   // fresh hunter and spouse). The trailing affirmation names the one in the numbers: the bigger one where the plan assumes
   // it and the what-if keeps its rules; each side's own where the what-if tries the other rules (the rules line's door
   // lands there, current law on the what-if beside the plan's bigger one). Current law on both sides keeps the words above.
   rothOmissionsNoteAcaPricedBigger:
-    'Not counted here: state income tax and differences in plan cost-sharing — each could move this picture. The bigger marketplace discount your plan assumes is already in these numbers, including what a conversion does to it.',
+    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The bigger marketplace discount your plan assumes is already in these numbers, including how a conversion’s extra income can shrink it.',
   rothOmissionsNoteStatePricedAcaPricedBigger:
-    'Not counted here: differences in plan cost-sharing — they could move this picture. The bigger marketplace discount your plan assumes is already in these numbers, including what a conversion does to it.',
+    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The bigger marketplace discount your plan assumes is already in these numbers, including how a conversion’s extra income can shrink it.',
   rothOmissionsNoteAcaPricedEachPlanBigger:
-    'Not counted here: state income tax and differences in plan cost-sharing — each could move this picture. The marketplace discount is already in these numbers, including what a conversion does to it: current law’s in this what-if, and the bigger one in your plan.',
+    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink it: current law’s in this what-if, and the bigger one in your plan.',
   rothOmissionsNoteStatePricedAcaPricedEachPlanBigger:
-    'Not counted here: differences in plan cost-sharing — they could move this picture. The marketplace discount is already in these numbers, including what a conversion does to it: current law’s in this what-if, and the bigger one in your plan.',
+    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink it: current law’s in this what-if, and the bigger one in your plan.',
   rothOmissionsNoteAcaPricedEachWhatIfBigger:
-    'Not counted here: state income tax and differences in plan cost-sharing — each could move this picture. The marketplace discount is already in these numbers, including what a conversion does to it: the bigger one in this what-if, and current law’s in your plan.',
+    'Not counted here: state income tax, which could move this picture either way. Also not counted: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink it: the bigger one in this what-if, and current law’s in your plan.',
   rothOmissionsNoteStatePricedAcaPricedEachWhatIfBigger:
-    'Not counted here: differences in plan cost-sharing — they could move this picture. The marketplace discount is already in these numbers, including what a conversion does to it: the bigger one in this what-if, and current law’s in your plan.',
+    'Not counted here: help with copays and deductibles, which a conversion’s extra income can cost you, so converting could look better than shown. The marketplace discount is already in these numbers, including how a conversion’s extra income can shrink it: the bigger one in this what-if, and current law’s in your plan.',
 
   // --- P3·U11 — the health picture (the Healthcare sheet's words; since Act 6 · RC10 Retirement → Health Care's). Chrome
   // rides lever* (hedge-exempt, the prefix law above); plan-moving READOUTS ride the U11 control prefixes (shadowRate* /

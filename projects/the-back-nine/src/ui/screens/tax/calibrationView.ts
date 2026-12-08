@@ -260,6 +260,27 @@ function drawnLines(
   return family.filter((l) => keep.has(l))
 }
 
+/** The top of the chart's scale (KTD10: "the lines that bound its income plus the next one above, so its scale stays
+ *  readable"): each year's income on either run and the first drawn line at or over it, and every drawn line's last value,
+ *  so each line's name at its right end sits inside the plot. A line's years far above the income run off the top: on
+ *  `health` the 22% top at a couple's $211,400 set a $250,000 axis over incomes under $55,000 (the fill-to-a-line plan's U9
+ *  card, (h)), though it bounds an income only after the first death, at one person's $105,700. */
+function scaleTop(
+  drawn: readonly ConversionLine[],
+  values: ReadonlyMap<ConversionLine, readonly number[]>,
+  incomes: readonly (readonly (number | undefined)[])[],
+): number {
+  let top = Math.max(1, ...drawn.map((l) => values.get(l)!.at(-1)!))
+  for (const run of incomes) {
+    run.forEach((income, i) => {
+      if (income === undefined) return
+      const over = drawn.find((l) => cents(values.get(l)![i]!) >= cents(income))
+      top = Math.max(top, income, over === undefined ? 0 : values.get(over)![i]!)
+    })
+  }
+  return top
+}
+
 // ── The readout ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** A line's value as the readout prints it: a whole dollar (a published bracket top, or a line in the year's own
@@ -533,7 +554,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
       ? [withArea, { id: 'cal-without', name: copy.calibrationWithout, role: 'compared', points: withoutShown.map((r, i) => ({ year: start + r.t, value: withoutIncomes[i]! })) }]
       : [withArea]
   const lineNames = new Set(lines.map((l) => l.end))
-  const lattice = niceLattice(Math.max(1, ...planIncomes, ...withoutIncomes, ...lines.flatMap((l) => l.points.map((p) => p.value))))
+  const lattice = niceLattice(scaleTop(drawn, values, [planIncomes, withoutByIndex]))
 
   // The scrubber over the shown chart's years, and the chosen year clamped to them.
   const years = scrubberYearsOf(meta, shown)

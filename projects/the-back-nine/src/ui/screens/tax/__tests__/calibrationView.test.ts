@@ -260,6 +260,18 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
     expect(at(value + 0.01)).toBe('over')
   })
 
+  it('the U9 card’s (h): the scale tops at the incomes and the line just over them, so a line’s far-off years run off the top (`health`: the 22% top at a couple’s $211,400)', () => {
+    const v = viewOf(seed('health'), 'brackets')
+    const top22 = v.lines.find((l) => l.id === 'bracket-22')!
+    expect(top22.points[0]!.value, 'premise: a couple’s 22% top, far over any income').toBeGreaterThan(200_000)
+    const incomes = v.areas.flatMap((a) => a.points.map((p) => p.value))
+    expect(Math.max(...incomes), 'premise: incomes under $60,000').toBeLessThan(60_000)
+    expect(v.lattice.ceiling, 'not set by the couple’s 22% top').toBeLessThan(top22.points[0]!.value)
+    // Every income, and every line's right end (where its name sits), inside the plot.
+    expect(v.lattice.ceiling).toBeGreaterThanOrEqual(Math.max(...incomes))
+    for (const l of v.lines) expect(v.lattice.ceiling, l.end).toBeGreaterThanOrEqual(l.points.at(-1)!.value)
+  })
+
   it('a chosen year clamps to the shown chart’s years, and an unapplied Roth change in the tray is said', () => {
     const d = seed('health')
     const m = viewOf(d, 'medicare', { year: d.startCalendarYear, trayRoth: true })

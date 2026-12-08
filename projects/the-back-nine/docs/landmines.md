@@ -86,6 +86,9 @@ working tree untouched; `fsck` proves nothing else was hit.
   on 4199 the `node …vite.js --port 4199` process kept listening after the stop. After stopping, read
   `Get-NetTCPConnection -LocalPort <port> -State Listen`, confirm the owning process's command line is your own vite
   (`Get-CimInstance Win32_Process -Filter "ProcessId=<pid>"`), then `Stop-Process -Id <pid> -Confirm:$false`.
+  **Prevent it (b9-41, 12-08):** start the server as `exec node node_modules/vite/bin/vite.js --port <port> --strictPort`
+  (the backgrounded shell becomes vite itself, so `TaskStop` stops the server: the port read free straight after); b9-41
+  hit the orphan again with `pnpm dev`, and the orphan's `--strictPort` then refused the next start.
 - **(b9-15, 11-27) The Edit tool writes a `\u00a0` typed in its replacement as the literal no-break character, not the
   six-letter escape.** `trayLineEvery`'s "every\u00a05\u00a0years" landed as U+00A0 bytes in `src/ui/copy.ts` and its test,
   so ESLint's `no-irregular-whitespace` redded CI's quick job on `653aee4e` (fixed in `004df90f`); a Python heredoc

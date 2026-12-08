@@ -646,6 +646,12 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   (every page printing figures run from the saved balances; `Shell.tsx`'s `figured`; the last two since round 3,
   `ff4e1c0d`). A stale or aged seed adds the banner's height above their one-frame arms; measure the frame on such a
   seed before adding one to those pages' arms. RC8's `?vault=rec` and `?vault=recold` arms passed with it on Windows.
+- **(b9-cloud-29, 12-08) A StaleBanner line costs about 46 px of the one frame at his window; 74 px before the compact step.**
+  The door's 32 px button set the line's height, not its words. In compact mode the banner's padding, its door
+  (`compact:h-6`) and the stack's top step down (`src/ui/kit/States.tsx`, `src/ui/shell/StaleBannerStack.tsx`). The
+  what-if rules line rides every figured page while the bigger discount is applied: with it, `healthnc`'s Comparisons
+  caveat sits at 722.6 of 731 and Health Care's at 711.9 (the rules arm in `e2e/rc-screens.spec.ts` prints both). A
+  second banner line, or one that wraps, crosses the fold on Comparisons first: measure there before adding one.
 - **(b9-12, 11-25) Run heavy fit arms in small groups on Windows.** Running RC4b, RC8, RC9, RC10 and RC11 together left
   four `?seed=dip` arms on "Working out your answer…" past the 150 s final-tier wait; alone they passed in a minute. A
   red that reads as a hung answer under a big `-g` is load first: rerun the failing arms alone before tracing a bug.

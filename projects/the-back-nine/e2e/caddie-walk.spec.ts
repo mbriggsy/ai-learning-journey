@@ -934,6 +934,21 @@ async function walkStepCard(page: Page, outDir: string, billSentence: boolean, e
   }
   // A marketplace year under rules with no limit: the room withheld, the shrinking discount first (the step-card card, b9-cloud-28).
   await captureStepCard(page, outDir, 'health-care-step-enhanced', billSentence, false)
+
+  // The what-if rules line (b9-cloud-29): under the applied rules every figured page opens on the StaleBanner's line naming
+  // them a what-if. Its first frames on four pages (Comparisons and Health Care hold the caveat closest to the fold), then
+  // its door's landing, the tray at the subsidy row.
+  for (const screen of ['snapshot', 'probability', 'comparisons', 'health-care'] as const) {
+    await showPage(page, hashOf(screen), screen)
+    if (screen === 'health-care' && (await page.locator('main.result [data-health-fact-card="conversion"]').count()) > 0) await conversionSettled(page)
+    await expect(page.locator('.cs-rules-note'), `${screen}: no what-if rules line under the applied rules`).toBeVisible()
+    await captureState(page, path.join(outDir, `rules-${screen}`))
+  }
+  await page.getByRole('button', { name: copy.settingsAcaDoor, exact: true }).click()
+  await expect(tray, 'the rules line’s door never opened the tray').toBeVisible({ timeout: 30_000 })
+  await expect(aca, 'the rules line’s door: the tray draws no subsidy row').toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(600)
+  await captureState(page, path.join(outDir, 'rules-door'))
 }
 
 /** A seed's own extra states, walked after its pages (drawers, drills and tabs a page walk never opens). */

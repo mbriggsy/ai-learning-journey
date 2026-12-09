@@ -65,7 +65,7 @@ export interface FanLabels {
   /** The screen reader's sentence for one year of the middle-half band: its own range, never the outer band's (the
    *  register's *The rules line's pre-walk found five things…* (d)). */
   readonly pointInner: (ages: string, low: string, high: string) => string
-  /** The screen reader's sentence for one year of the most likely path: its figure alone (b9-34: it once repeated the
+  /** The screen reader's sentence for one year of the middle line: its figure alone (b9-34: it once repeated the
    *  outer band's sentence word for word). */
   readonly pointMedian: (ages: string, median: string) => string
 }
@@ -329,7 +329,7 @@ export function fanOptions({ fan, moments, labels, height, onPlotBox }: FanInput
           },
         ]
   // Each series' point speaks its own part: the middle half its 25th to 75th, the outer band its eight-in-ten range, the
-  // line its most likely figure (the middle half once read the outer band's bounds; the line once repeated them).
+  // line its middle figure (the middle half once read the outer band's bounds; the line once repeated them).
   const pointWords = (x: number, series: unknown): string => {
     const y = byX.get(x)
     if (y === undefined) return ''

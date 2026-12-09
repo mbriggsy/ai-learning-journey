@@ -928,7 +928,7 @@ export const copy = {
     'How your savings could grow or thin across the years ahead — the spread of futures, not a single line.',
   bandYAxis: 'Savings, in today’s dollars',
   bandXAxis: 'Years from now',
-  bandLegendMedian: 'The most likely path',
+  bandLegendMedian: 'The middle of your futures',
   bandLegendInner: 'The middle half of futures',
   bandLegendOuter: 'Eight in ten futures fall inside the band',
   bandPull: 'The range',
@@ -985,13 +985,14 @@ export const copy = {
   // renderer composes these WORDS around the pre-formatted figures (ages + dollars) it is handed —
   // it never types a numeral (string-free viz). "readout"-keyed ⇒ VERDICT-scoped (copyGuard runs
   // free-numeral + superlative here): percentile counts are SPELLED OUT (never digits), the median
-  // is "most likely" not "expected"/"projected" (no-prediction law), and the range leads so the
+  // is "the middle" (Briggsy 2026-12-09, replacing 2026-06-28's "most likely": these futures spread far upward, so the
+  // likeliest balance sits below the median), never "expected"/"projected" (no-prediction law), and the range leads so the
   // spread — not the point — is the message. The thin-cohort note WITHDRAWS the crisp dollars where
   // the surviving-couple cohort has thinned past the fade onset (readout honesty tracks the visual
   // fade); kept gentle + factual. WORDING resolved 2026-06-28 (council + N=1 cold-read): names the honest WHY (sample too thin to quote a range, NOT "you're broke"), catastrophe-gated via isMortalityKey. LENGTH-FREE since 2026-09-05 (the chart text layer): the readout is HTML — `.ct-readout` hugs its content (`width: max-content`) under a `max-width` ceiling and `.ct-readout__note` wraps (`white-space: normal`), all in src/viz/chartText.css, so a longer clause RE-FLOWS instead of clipping. The svg-era READOUT_W fit gate retired with it; the real-browser chart-text gate (e2e/chart-text.spec.ts) now measures every readout LINE inside whichever seat it took — the in-plot box, or the flow row inside the card — at every lattice column instead.
   bandReadoutRangeLabel: 'Eight in ten land between',
   bandReadoutRangeJoiner: ' – ',
-  bandReadoutMedianLabel: 'Most likely',
+  bandReadoutMedianLabel: 'The middle',
   bandReadoutThinNote: 'Too few couples to show a range.',
   // Card 5 (the four-faces Caddie walk, 2026-09-11) — the GONE variant's two fixed shapes. The
   // screen-reader ruin sentence used to speak the AT ANCHOR column's distance ("about 17 years out")
@@ -999,9 +1000,10 @@ export const copy = {
   // ink. The gone family now speaks the median's FIRST $0 year (bandPanelChrome.composeBandAtRange):
   // inside a year ⇒ this fixed sentence (no numeral that could read as runway); N ≥ 2 ⇒ the slot
   // `bandAtRangeGone(N)`; a depletion the plan's elapsed years have already passed (an AGED vault,
-  // wall-time re-based) ⇒ `…Already`. Hedged ("most likely") — the median is a path, not a record.
-  bandAtRangeGoneWithinYear: 'The savings most likely run out within about a year.',
-  bandAtRangeGoneAlready: 'The savings have most likely already run out.',
+  // wall-time re-based) ⇒ `…Already`. Scoped to half the futures (a median at $0 means at least half have run out) —
+  // the median is a statistic, not a record (Briggsy 2026-12-09: "the middle", never "most likely").
+  bandAtRangeGoneWithinYear: 'In at least half your futures, the savings run out within about a year.',
+  bandAtRangeGoneAlready: 'In at least half your futures, the savings have already run out.',
   // Household-clock x-axis MARKER labels (the moment's name; the ages + a11y sentence ride through
   // slots — numerals never inline). Band-scoped chrome, not a verdict claim. The plan-horizon marker
   // sits at the fan's ACTUAL last year, never a nominal max. "Work stops" rides the DATE route only —
@@ -2699,12 +2701,14 @@ export const copy = {
   snapshotFanTitle: 'Your savings across many futures',
   snapshotFanOuter: 'Eight in ten futures',
   snapshotFanInner: 'The middle half of futures',
-  snapshotFanMedian: 'The most likely path',
+  // The fan's p50 is "the middle" (Briggsy 2026-12-09, Comparisons' word), never "the most likely path": these futures
+  // spread far upward, so the likeliest balance sits below the median.
+  snapshotFanMedian: 'The middle of your futures',
   // The words printed INSIDE each range (short, so they fit a phone's plot); the legend carries the full names above.
   snapshotFanOuterWords: 'Eight in ten',
   snapshotFanInnerWords: 'Middle half',
   snapshotFanDescription:
-    'Your savings in today’s dollars, year by year: the most likely path, the middle half of futures, and the range eight in ten futures fall inside.',
+    'Your savings in today’s dollars, year by year: the middle of your futures (half above it, half below), the middle half of futures, and the range eight in ten futures fall inside.',
   snapshotFanNone: 'There’s no range to draw: your plan holds no invested money to chart.',
   snapshotFanAgeAxisYou: 'Age',
   snapshotFanNoDate: 'Your answer has no date yet, so there’s no range to draw.',
@@ -4976,8 +4980,8 @@ export const slots = {
   /** The screen-reader-only band range sentence (AT portfolio-range parity, Council 2026-06-29). The
    *  sighted reader gets the fan + the hover/scrub readout; this is the SR reader's ONE honest dollar
    *  range. Names the quantity (savings, today's dollars — distinct from the verdict's $/mo), a SURVIVOR-
-   *  NEUTRAL time anchor (years-from-now, never ages / "couples"), range-FIRST + median subordinate ("most
-   *  likely"). `low`/`high`/`median` arrive pre-formatted from the SAME resampled tooltipRows the sighted
+   *  NEUTRAL time anchor (years-from-now, never ages / "couples"), range-FIRST + median subordinate ("the
+   *  middle of them", Briggsy 2026-12-09). `low`/`high`/`median` arrive pre-formatted from the SAME resampled tooltipRows the sighted
    *  scrub shows — single-sourced, byte-identical. FIRST-DRAFT — the word-pick is the N=1 cold-read's call.
    *  O3 RATIFIED AS-DESIGNED (council 2026-07-10 + the low-edge probe, PASS on all three fixtures):
    *  this ONE sentence deliberately carries NO IQR figure, NO tick ladder, NO legend echo — the sighted
@@ -4985,15 +4989,15 @@ export const slots = {
    *  couple-clean region's WORST low edge (probed: anchorIsCleanMin on date/datesplit/retired — the
    *  docs/council-log.md O3 row has the numbers). Do not extend without a new council. */
   bandAtRange: (years: number, low: string, high: string, median: string): string =>
-    `Looking about ${years} years out, your savings land between ${low} and ${high} across eight in ten futures — most likely about ${median}, in today’s dollars.`,
+    `Looking about ${years} years out, your savings land between ${low} and ${high} across eight in ten futures — the middle of them about ${median}, in today’s dollars.`,
   /** The $0-RUIN variant: when the low edge reads $0 (a depleted low-futures path), speak the depletion
    *  AS depletion — "can run out" — never a soft "between $0 and …" (Council 2026-06-29; the cardinal rule
    *  in the one channel with no $0 picture). Median-led, the depletion as the honest caveat. */
   bandAtRangeRuin: (years: number, median: string): string =>
-    `Looking about ${years} years out, your savings most likely sit around ${median} in today’s dollars, but in the hardest futures they can run out.`,
+    `Looking about ${years} years out, the middle of your futures sits around ${median} in today’s dollars, but in the hardest futures the savings can run out.`,
   /** The TOTAL-depletion variant: when even the MEDIAN reads $0 at the anchor (an already-failing plan),
    *  the "$0 but the hardest futures run out" framing is self-contradictory (a median of $0 IS the
-   *  floor). Speak the depletion plainly — most-likely-gone, not a soft range around $0. (Council
+   *  floor). Speak the depletion plainly — gone in at least half the futures, not a soft range around $0. (Council
    *  2026-06-29 + the ?seed=failing live cold-read.)
    *  Card 5 (2026-09-11): `yearsUntilGone` is the median's FIRST $0 year (wall-time on an aged vault),
    *  NEVER the anchor column's distance — the old "Looking about ${anchor} years out, … have run out"
@@ -5001,7 +5005,7 @@ export const slots = {
    *  is the N ≥ 2 shape; ≤ 1 rides `copy.bandAtRangeGoneWithinYear`, < 0 `copy.bandAtRangeGoneAlready`
    *  (the chooser is bandPanelChrome.composeBandAtRange, tested in bandAtRange.test). */
   bandAtRangeGone: (yearsUntilGone: number): string =>
-    `The savings most likely run out in about ${yearsUntilGone} years.`,
+    `In at least half your futures, the savings run out in about ${yearsUntilGone} years.`,
   /** The pinned natural-frequency frame. A count below the ceiling renders "N of 10"; the over-funded
    *  near-ceiling is the PROPORTION {@link slots.xOfTenAtCeiling} ("better than 9 in 10"). The `n >= 10`
    *  branch keeps the honesty clamp as a DEFENSIVE backstop so a stray xOfTen(10) anywhere can never
@@ -6483,17 +6487,18 @@ export const slots = {
   /** The middle-of-the-road pre-65 net coverage cost (the empirical median, humane-rounded).
    *  Round 7 (cold-read 2026-07-03: "Household? Where is the number coming from?"): the figure's
    *  SOURCE is named — it is the user's own entered marketplace plan (the household-premium
-   *  intake question), net of the computed discount — never a national average. */
+   *  intake question), net of the computed discount — never a national average. One hedge, "could … ~" (Briggsy
+   *  2026-12-09: "around ~" hedged twice; the five `subsidyRegimeCost*` forms went the same way at b9-33). */
   acaCostNet: (amountFormatted: string): string =>
-    `Before Medicare, the health plan you entered could run your household around ~$${amountFormatted} a year after the income-based discount.`,
+    `Before Medicare, the health plan you entered could run your household ~$${amountFormatted} a year after the income-based discount.`,
   /** The coverage line where the middle-of-the-road path is PAST the marketplace line (the yearly yield build's U6 card,
    *  M17): there the median net premium IS the plan's full price (every credit past the line is 0), so "after the
    *  income-based discount" named a discount the household does not get. The figure is the anchor year's full price, and
    *  the engine ages each person's price along the age curve (`health`: $19,200 in 2026, $20,800 by 2029), so the last
    *  sentence says it climbs (the U6 re-walk, b9-7: "~$19,200 a year" read as every year's price). Each PERSON'S price:
-   *  the household's falls the year one of them moves to Medicare (its review's F7). */
+   *  the household's falls the year one of them moves to Medicare (its review's F7). One hedge, as `acaCostNet`. */
   acaCostNetFull: (amountFormatted: string): string =>
-    `Before Medicare, the health plan you entered could run your household around ~$${amountFormatted} a year. That’s its full price, with no income-based discount: on the middle-of-the-road path your income is past the line where the discount stops. Each person’s price climbs a little each year with age until Medicare.`,
+    `Before Medicare, the health plan you entered could run your household ~$${amountFormatted} a year. That’s its full price, with no income-based discount: on the middle-of-the-road path your income is past the line where the discount stops. Each person’s price climbs a little each year with age until Medicare.`,
   /** The over-cliff frequency (a per-year FRACTION of futures, never a mean — insight 062).
    *  Takes the UNCLAMPED count: at ≥ 10 the frequency renders the valence-neutral
    *  {@link XOFTEN_CEILING_ADVERSE} via {@link adverseOddsPhrase} — the good-news "better than"
@@ -7605,10 +7610,10 @@ export const slots = {
   snapshotRate: (percent: number): string => `~${percent.toFixed(1)}%`,
   /** The fan's x axis: whose age the ticks name. */
   snapshotFanAgeAxis: (name: string): string => `${name}’s age`,
-  /** The fan's tooltip lines (both ages, the eight-in-ten range, the most likely path). */
+  /** The fan's tooltip lines (both ages, the eight-in-ten range, the middle of the futures). */
   snapshotFanTipRange: (low: string, high: string): string => `Eight in ten futures: ~${low} to ~${high}`,
   snapshotFanTipInner: (low: string, high: string): string => `The middle half of futures: ~${low} to ~${high}`,
-  snapshotFanTipMedian: (median: string): string => `The most likely path: ~${median}`,
+  snapshotFanTipMedian: (median: string): string => `The middle of your futures: ~${median}`,
   /** The screen reader's sentences for one year of the fan, each series its own (b9-34's Caddie card: the line once
    *  repeated the outer band's sentence, so every year was heard twice). A range whose two ends print alike reads as one
    *  figure (today, every future starts at one balance: "between ~$1.95mm and ~$1.95mm"). The eight-in-ten band: */
@@ -7617,8 +7622,8 @@ export const slots = {
   /** The middle-half band: its own range (the 25th to the 75th). */
   snapshotFanPointInner: (ages: string, low: string, high: string): string =>
     low === high ? `${ages}: the middle half of futures at ~${low}.` : `${ages}: the middle half of futures between ~${low} and ~${high}.`,
-  /** The most likely path's line: its figure alone. */
-  snapshotFanPointMedian: (ages: string, median: string): string => `${ages}: the most likely path ~${median}.`,
+  /** The middle line: its figure alone. */
+  snapshotFanPointMedian: (ages: string, median: string): string => `${ages}: the middle of your futures at ~${median}.`,
   // --- Act 6 · RC4, Probability (`probabilityView.ts`) and the Odds by stop year chart ---
   /** The survivor row under a ring: the count through the X-of-10 slots. */
   probabilitySurvivorRow: (count: string): string => `As the survivor: ${count}`,

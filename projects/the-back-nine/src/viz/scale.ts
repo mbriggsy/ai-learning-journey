@@ -1,6 +1,6 @@
 /*
  * src/viz/scale.ts — pure band-ramp math. Maps a normalized ordered position p ∈ [0, 1]
- * (0 = the median / most-likely / highest-emphasis edge, 1 = the outer tail / lowest-emphasis
+ * (0 = the median / middle / highest-emphasis edge, 1 = the outer tail / lowest-emphasis
  * edge) to a stop on the clone's single-hue oklch LIGHTNESS ramp (`RC_BAND` in palette.ts).
  *
  * Pure, deterministic, engine-free. Lightness is MONOTONIC non-decreasing in p, so the band's

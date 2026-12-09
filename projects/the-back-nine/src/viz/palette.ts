@@ -63,7 +63,7 @@ export const CVD_METRIC = 'oklab' as const
 // The endpoints below are the lerp bounds consumed by scale.ts (`bandLightnessAt`, through `RC_BAND`). MEASURED:
 // the rendered ramp's WCAG luminance is strictly monotonic across L, and every stop stays
 // clearly legible on the cream paper (--paper #faf7f2, Y ≈ 0.93).
-/** L at the median (p = 0, most likely, highest emphasis). */
+/** L at the median (p = 0, the middle, highest emphasis). */
 export const BAND_L_MEDIAN = 0.42
 /** L at the outer tail edge (p = 1, least likely, lowest emphasis). */
 export const BAND_L_OUTER = 0.82

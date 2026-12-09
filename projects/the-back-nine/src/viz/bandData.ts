@@ -39,7 +39,7 @@ export interface BandSample {
   readonly p10: number
   /** 25th percentile, real $, ≥ 0. */
   readonly p25: number
-  /** 50th percentile (the most-likely path — drawn as the median overlay), real $, ≥ 0. */
+  /** 50th percentile (the middle of the futures — drawn as the median overlay), real $, ≥ 0. */
   readonly p50: number
   /** 75th percentile, real $, ≥ 0. */
   readonly p75: number
@@ -69,7 +69,7 @@ export interface BandTooltipRow {
   readonly ages: string
   /** The 10th-percentile (low-futures) value, humane (e.g. "$600k"). */
   readonly low: string
-  /** The 50th-percentile (most-likely) value, humane (e.g. "$1.2M"). */
+  /** The 50th-percentile (middle) value, humane (e.g. "$1.2M"). */
   readonly median: string
   /** The 90th-percentile (high-futures) value, humane (e.g. "$2M"). */
   readonly high: string
@@ -126,7 +126,7 @@ export interface BandLabels {
   readonly yAxisLabel: string
   /** Accessible name of the x-axis group (e.g. "Years from now"). */
   readonly xAxisLabel: string
-  /** Legend rows describing the three emphasis tiers, in plain words (most-likely / middle
+  /** Legend rows describing the three emphasis tiers, in plain words (the middle / middle
    *  half / 8-in-10). TODAY THE LEGEND IS THE PRIMARY non-color channel for the tiers: no production
    *  caller supplies `callouts` (ConfidenceStatement.tsx and FuckOffDate.tsx both omit them —
    *  resolveBandData defaults them to `[]` below), so the in-place callouts render only in tests. The
@@ -143,7 +143,8 @@ export interface BandLabels {
   readonly readoutRangeLabel: string
   /** Joins the two range figures (e.g. " – ") — the separator lives in copy, like the ages "/" slot. */
   readonly readoutRangeJoiner: string
-  /** Leads the median line (e.g. "Most likely") — never "expected"/"projected" (no-prediction law). */
+  /** Leads the median line (e.g. "The middle") — never "most likely" (the likeliest balance sits below the median),
+   *  "expected" or "projected" (no-prediction law). */
   readonly readoutMedianLabel: string
   /** Replaces the dollar lines where the surviving-couple cohort has thinned past the fade onset — the
    *  honest withdrawal of crisp figures where the fan goes quiet (e.g. "Too few couples to show a range."). */
@@ -609,7 +610,7 @@ export interface ReadoutLine {
  * - `thin` (the caller says the column's surviving cohort is below `COHORT_FADE.full`, `cohort.ts`; no screen calls
  *   this since the hand-drawn band's readout left at RC10, only its test) WITHDRAWS the crisp dollar
  *   lines and shows the calm note instead — the dead-cohort dollar suppression. When NOT thin, the
- *   spread leads (range first, the median LAST and subordinate, labelled "most likely" — never a
+ *   spread leads (range first, the median LAST and subordinate, labelled "the middle" — never a
  *   prediction). Every figure arrives PRE-FORMATTED on the row (string-free viz); this only arranges
  *   label words around them.
  * - The ages line drops when `row.ages` is '' (no household-clock closure was supplied).

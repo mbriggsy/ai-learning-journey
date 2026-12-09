@@ -1,8 +1,9 @@
 /**
  * Range bounds for a budget line's two schema-version-8 answers (gap 4's plan,
  * `docs/plans/features/spending-line-repeat-and-rate-build-spec.md`, KTD4 and KTD5): how often the line repeats
- * (`everyYears`) and how its dollars change (`growthRate`). Every gate reads them here and never re-types them (insight
- * 020; the `incomeBounds.ts` pattern): the restore codec, the budget validator and the Living drawer.
+ * (`everyYears`) and how its dollars change (`growthRate`); and, at schema version 14, a loan's interest rate (KTD7, at the
+ * end of this file). Every gate reads them here and never re-types them (insight 020; the `incomeBounds.ts` pattern): the
+ * restore codec, the budget validator, the Living drawer and the loan drawer.
  *
  * WHICH SIDE EACH BOUND GUARDS (insights 046 and 050). A rate compiles to a fixed, seedless factor that moves every
  * path the same way, so the confidence fan cannot see a wrong one: the range gate is the only defense. On SPENDING the
@@ -55,3 +56,30 @@ export const growthRateInRange = (v: number): boolean => v >= GROWTH_RATE_MIN.va
  *  an infinity (`Number.isInteger` is false for each). */
 export const everyYearsInRange = (v: number): boolean =>
   Number.isInteger(v) && v >= EVERY_YEARS_MIN.value && v <= EVERY_YEARS_MAX.value
+
+// ── A loan's interest rate (schema version 14; gap 4's plan, KTD7) ──────────────────────────────────────────────────
+// WHICH SIDE EACH BOUND GUARDS. A loan's payment is fixed, so its rate moves only the schedule: a LOWER rate pays the
+// balance off sooner, fewer payments, so the rosy side is a low rate. Its floor is definitional (a loan that pays the
+// lender less than it borrowed is not offered), and a rate typed too low inside the range (0.06% meant as 6%) is caught
+// by the drawer's payoff read-back, which then lands years early (KTD10), never by a bound. The ceiling sits on the
+// harsh side: a plausibility catch for a typed whole number stored as one.
+
+/** The least yearly interest rate a loan can carry: 0, an interest-free loan (the schedule's own path, no division by
+ *  the rate). Written as the literal so `parsePercent('0') === 0` exactly. */
+export const INTEREST_RATE_MIN: CitedBound = {
+  value: 0,
+  citation:
+    "Gap 4's plan, KTD7: an interest-free loan (a family loan, a 0% car promotion) is the floor. Definitional, and it is the bound on the rosy side.",
+}
+
+/** The greatest yearly interest rate a loan can carry. WRITTEN AS THE LITERAL `0.3` so `parsePercent('30') === 0.3`
+ *  exactly (`30/100` is the same IEEE-754 double as the literal), so a typed 30 clears the inclusive `<= 0.3`. */
+export const INTEREST_RATE_MAX: CitedBound = {
+  value: 0.3,
+  citation:
+    "Gap 4's plan, KTD7: a plausibility ceiling on the harsh side (a higher rate stretches a fixed payment over more years), set well above the mortgage and car-loan rates the loan record is built for; it catches a typed whole number stored as one. It never guards the rosy side; the floor and the payoff read-back do.",
+}
+
+/** A loan's yearly interest rate within [INTEREST_RATE_MIN, INTEREST_RATE_MAX], inclusive at both ends. The caller
+ *  checks finiteness FIRST (insights 008 and 010). */
+export const interestRateInRange = (v: number): boolean => v >= INTEREST_RATE_MIN.value && v <= INTEREST_RATE_MAX.value

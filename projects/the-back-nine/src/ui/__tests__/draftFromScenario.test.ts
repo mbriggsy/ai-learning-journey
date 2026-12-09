@@ -266,6 +266,39 @@ describe('draftFromScenario — the one-time money list round-trips (schema vers
   })
 })
 
+describe('draftFromScenario — the loans list round-trips (schema version 14, gap 4’s U14)', () => {
+  const mortgage = { id: 'loan-mortgage', name: 'Mortgage', owner: 'both', balance: 300_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 1_798.65, payoffYear: 2036 } as const
+  const car = { id: 'loan-car', name: 'Car loan', owner: 'second', balance: 24_000, balanceYear: 2026, balanceMonth: 7, interestRate: 0, monthlyPayment: 500 } as const
+
+  it('every field survives scenario → draft → scenario, its read month and year untouched, and a loan with no early payoff gains no key', () => {
+    const withLoans: CurrentScenario = { ...retiredV3(), loans: [mortgage, car] }
+    const hydrated = draftFromScenario(withLoans)
+    expect(hydrated.ok).toBe(true)
+    if (!hydrated.ok) return
+    expect(hydrated.draft.loans, 'the list reaches the draft').toEqual([mortgage, car])
+    const reencoded = scenarioFromDraft(hydrated.draft)
+    expect(reencoded.ready).toBe(true)
+    if (!reencoded.ready) return
+    expect(reencoded.scenario).toEqual(withLoans)
+    // `toEqual` ignores an undefined-valued key, so absence is read by key.
+    expect(Object.hasOwn(reencoded.scenario.loans![1]!, 'payoffYear'), 'no early payoff, no key').toBe(false)
+  })
+
+  it('a plan with no loans writes no key, and a draft whose last loan is deleted saves with no key (never an empty list)', () => {
+    const plain = scenarioFromDraft(DEV_SEEDS.retired)
+    expect(plain.ready).toBe(true)
+    if (!plain.ready) return
+    expect(Object.hasOwn(plain.scenario, 'loans'), 'a plan with none writes no key').toBe(false)
+    const hydrated = draftFromScenario({ ...retiredV3(), loans: [car] })
+    expect(hydrated.ok).toBe(true)
+    if (!hydrated.ok) return
+    const { loans: _deleted, ...emptied } = hydrated.draft
+    const saved = scenarioFromDraft(emptied)
+    expect(saved.ready, 'the plan stays saveable').toBe(true)
+    if (saved.ready) expect(Object.hasOwn(saved.scenario, 'loans')).toBe(false)
+  })
+})
+
 describe('scenarioFromDraft — the healthcare vintage stamp (P3-U11, write-time truth)', () => {
   it('every save carries the CURRENT build vintage stamp', () => {
     const r = scenarioFromDraft(DEV_SEEDS.retired)

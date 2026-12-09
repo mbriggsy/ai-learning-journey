@@ -24,7 +24,7 @@
  * Add menus offer over made-up drafts that hold every field between them, and fails on a SHOWN field no drawer stamps,
  * or one stamped in a drawer this record does not name.
  */
-import type { EnteredAccount, InheritedIraV7, OneTimeInflowKey, YieldFormV12 } from '@shared/model'
+import type { EnteredAccount, InheritedIraV7, LoanRecord, OneTimeInflowKey, YieldFormV12 } from '@shared/model'
 import type { IncomeStream } from '@shared/model'
 import type { HealthDraft, PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import type { DrawerTarget } from '../screens/profile/profileView'
@@ -44,7 +44,7 @@ export type FactDisposition =
   /** Changed outside Profile, never in a drawer. */
   | { readonly kind: 'elsewhere'; readonly home: FactElsewhereId; readonly why: string }
   /** A container: its fields are walked by the named sibling record. */
-  | { readonly kind: 'nested'; readonly record: 'person' | 'health' | 'account' | 'inherited' | 'yieldForm' | 'income' | 'inflow' }
+  | { readonly kind: 'nested'; readonly record: 'person' | 'health' | 'account' | 'inherited' | 'yieldForm' | 'income' | 'inflow' | 'loan' }
   /** Not something the household told the tool: the why. */
   | { readonly kind: 'not-a-fact'; readonly why: string }
 
@@ -62,6 +62,7 @@ export type FactStamp =
   | `yieldForm.${keyof YieldFormV12}`
   | `income.${IncomeFactKey}`
   | `inflow.${OneTimeInflowKey}`
+  | `loan.${keyof LoanRecord}`
 
 const ACCOUNT_DRAWERS: readonly FactDrawerId[] = ['account', 'new-account']
 const INCOME_DRAWERS: readonly FactDrawerId[] = ['income', 'new-income']
@@ -110,6 +111,8 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   ),
   // Inheritances and gifts (gap 5's U4): each item's fields are walked by their own flat record.
   oneTimeInflows: { kind: 'nested', record: 'inflow' },
+  // Loans (gap 4's U14, schema version 14): each loan's fields are walked by their own flat record.
+  loans: { kind: 'nested', record: 'loan' },
 }
 
 export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {
@@ -220,6 +223,22 @@ export const INFLOW_FACTS: Record<OneTimeInflowKey, FactDisposition> = {
   closed: shown(...SALE_DRAWERS),
 }
 
+/** A loan's facts (gap 4's U14 saved them; U7 builds their drawer, `LoanDrawer.tsx` on Net Worth and in the stepper,
+ *  and turns each asked field to `shown`). Until then no drawer asks them, so each is filed here with that why; the read
+ *  month and year stay not-a-fact for good, as the inherited IRA's `askedYear` does: the drawer stamps them. */
+const NO_LOAN_DRAWER_YET = notAFact('No drawer asks it yet: gap 4’s U7 builds the loan drawer on Net Worth, which asks it.')
+export const LOAN_FACTS: Record<keyof LoanRecord, FactDisposition> = {
+  id: notAFact('A stable id the tool mints so a drawer can name the loan; never something the household told it.'),
+  name: NO_LOAN_DRAWER_YET,
+  owner: NO_LOAN_DRAWER_YET,
+  balance: NO_LOAN_DRAWER_YET,
+  balanceYear: notAFact('The calendar year the balance was read, stamped by the tool when the balance is entered or changed.'),
+  balanceMonth: notAFact('The month the balance was read, stamped by the tool when the balance is entered or changed.'),
+  interestRate: NO_LOAN_DRAWER_YET,
+  monthlyPayment: NO_LOAN_DRAWER_YET,
+  payoffYear: NO_LOAN_DRAWER_YET,
+}
+
 const RECORDS = [
   ['', DRAFT_FACTS],
   ['person.', PERSON_FACTS],
@@ -229,6 +248,7 @@ const RECORDS = [
   ['yieldForm.', YIELD_FORM_FACTS],
   ['income.', INCOME_FACTS],
   ['inflow.', INFLOW_FACTS],
+  ['loan.', LOAN_FACTS],
 ] as const
 
 /** Every SHOWN field, by its stamp, with the drawers it may sit in: the list the field walk reads. */

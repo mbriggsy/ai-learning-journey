@@ -2897,11 +2897,54 @@ const _oneTimeKindsMatchUnion: [OneTimeInflowKind] extends [OneTimeInflow['kind'
   : never = true
 void _oneTimeKindsMatchUnion
 
+/** Whose a loan is (gap 4's plan, KTD7): the first person, the second, or both. Display only (Blueprint's per-person
+ *  Net Worth columns): a death never shrinks a loan's payment (R8). Bounded by the household's people at decode: a
+ *  one-person plan holds only `'first'`. */
+export const LOAN_OWNERS = ['first', 'second', 'both'] as const
+export type LoanOwner = (typeof LOAN_OWNERS)[number]
+
+/**
+ * A mortgage or other fixed-payment loan (schema version 14; gap 4's plan,
+ * `docs/plans/features/spending-line-repeat-and-rate-build-spec.md`, R5, KTD2, KTD7), on `CurrentScenario.loans`.
+ * RightCapital's Loan on Net Worth: paid at its fixed monthly payment until the balance is paid, in every year it runs,
+ * working or retired. Never an `EnteredAccount` kind (KTD2: `initialPortfolio` would add the balance to the money, rosy,
+ * and the mix lever would blend it). Its schedule is worked out once, in intake, from the balance, rate and payment,
+ * counted from the month the balance was read (`src/intake/loanSchedule.ts`); the codec checks shape only and never runs
+ * that walk (KTD9). Every field is FLAT on the record (the R7 registry's gate does not see nested fields).
+ */
+export interface LoanRecord {
+  /** Stable id, unique among the plan's loans (a drawer edits a loan by it). */
+  readonly id: string
+  /** The household's own name for it ("Mortgage", "Car loan"). */
+  readonly name: string
+  /** Whose it is ({@link LOAN_OWNERS}). */
+  readonly owner: LoanOwner
+  /** What was still owed when the balance was read, in the dollars of that month (a loan's dollars are fixed, never
+   *  today's: the engine deflates each year's payment by the one price index, KTD3). Above $0. */
+  readonly balance: number
+  /** The calendar year the balance was read (KTD7: the inherited IRA's `askedYear` precedent, because
+   *  `startCalendarYear` is the build year and never moves on a re-save). Stamped by the drawer from the wall date when
+   *  the loan is added or its balance changes, never before the build year; any other edit keeps it. */
+  readonly balanceYear: number
+  /** The month the balance was read, 1 (January) to 12; the schedule walks month by month from it. */
+  readonly balanceMonth: number
+  /** The yearly interest rate, a fraction (0.06 means 6%), 0 to 0.30 (`src/shared/spendingBounds.ts`). A 0% loan takes
+   *  its own path in the schedule (no division by the rate). */
+  readonly interestRate: number
+  /** The monthly payment of principal and interest only (property tax and insurance stay in living expenses), in fixed
+   *  dollars. Above $0. */
+  readonly monthlyPayment: number
+  /** A calendar year the loan is paid off early (Key Decisions: a calendar year only, never an age or a retirement,
+   *  which would make the remaining balance depend on each tested stop): that year pays the balance the walk holds at
+   *  its start, at once, and no payments. At or after {@link balanceYear}. ABSENT means paid on schedule. */
+  readonly payoffYear?: number
+}
+
 /**
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12 and 12 → 13), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13 and 13 → 14), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -2912,15 +2955,15 @@ void _oneTimeKindsMatchUnion
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 13
+export const CURRENT_SCHEMA_VERSION = 14
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 12 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 13 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
  *  11; a brokerage account's 1099 figures and the yield table's stamp at 12; the Roth plan's line arm
- *  at 13 — and relabel at decode).
+ *  at 13; the loans list at 14 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -3143,6 +3186,12 @@ export interface CurrentScenario {
    *  FACT carried through `...draft` at Save. A kept what-if carries the plan's items as they are (no lever touches
    *  them). TOP-LEVEL, so the R7 registry and the facts registry each place it by compile. */
   readonly oneTimeInflows?: readonly OneTimeInflow[]
+  /** Mortgages and other fixed-payment loans (schema version 14; gap 4's plan, R5, KTD2, KTD7), entered on Profile →
+   *  Net Worth. OPTIONAL, and ABSENT means none: never written as an empty list (DND 009; the identity recorder digests
+   *  key presence), so deleting the last loan writes no key; the codec still accepts an empty list, which every reader
+   *  treats as absent (KTD9). A USER FACT carried through `...draft` at Save, never seeded or re-stamped. TOP-LEVEL, so
+   *  the R7 registry and the facts registry each place it by compile. */
+  readonly loans?: readonly LoanRecord[]
   /** Act-4 · U17 — the SAVED RECOMMENDATION record (the spec's Q5 payload). ADDITIVE-OPTIONAL
    *  within schemaVersion 3 (the chosenGoal/rothConversion/savedAt tolerant-reader precedent —
    *  a pre-U17 vault lacks the field and decodes unchanged; NO schemaVersion bump). ABSENCE IS
@@ -3223,7 +3272,7 @@ export interface SavedRecommendationV3 {
    *  2026-09-03 edit-time kill the pending arm does too; produced by the private `fingerprintOf` at
    *  `:698`) — the identity of the run this record actually describes — and NEVER from a fresh
    *  recompute taken at save time. The trichotomy's `freshFingerprint` is the OTHER operand,
-   *  `MemoryModel.currentDraftFingerprint()` (`memoryModel.ts:722`): what the draft WOULD solve
+   *  `MemoryModel.currentDraftFingerprint()` (`memoryModel.ts:726`): what the draft WOULD solve
    *  now. The two are equal at the mint and diverge afterwards, and that divergence IS the mechanism
    *  — so minting from the fresh side instead would stamp the record with inputs the recommendation
    *  was never computed against, which on a stale draft is a calm-but-wrong memory rather than a
@@ -3844,6 +3893,7 @@ export const SCENARIO_V3_FIELDS = [
   'workingYearLeftOver',
   'keptWhatIfs',
   'oneTimeInflows',
+  'loans',
   'savedRecommendation',
 ] as const
 

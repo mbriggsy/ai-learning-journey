@@ -201,6 +201,10 @@ export interface ScenarioDraft
       // at Save, never seeded and never re-stamped, and never held as an empty list: deleting the last item removes
       // the key, so a plan with none writes nothing.
       | 'oneTimeInflows'
+      // Loans (schema version 14; gap 4's plan, KTD7; ABSENT = none). A USER FACT carried via `...draft` at Save, never
+      // seeded and never re-stamped (its read month and year are the loan drawer's to stamp, when a balance changes),
+      // and never held as an empty list: deleting the last loan removes the key, so a plan with none writes nothing.
+      | 'loans'
       // Act-4 · U17 — the saved-recommendation record (additive-optional; ABSENT = never saved
       // one). A USER FACT carried via `...draft` at Save (the chosenGoal/retirementState
       // precedent), MINTED ONCE by the S5 save gesture and NEVER re-stamped: putting it in

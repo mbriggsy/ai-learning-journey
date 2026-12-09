@@ -386,6 +386,7 @@ Build order: U2, U3, U4, U8, U15, U9 (the line half, entered end to end), then U
   - Round trips through draft and scenario keep a loan when present and write no `loans` key when absent.
   - A plan labelled N + 1 surfaces "saved by a newer version".
 - **Verification.** The codec, session and draft suites green; `pnpm typecheck` green; `pnpm verify:doc-stats` green after the §7.3 edit.
+- **As built (b9-52, 2026-12-09).** Version 14. The owner vocabulary is `LOAN_OWNERS` (`'first'`, `'second'`, `'both'`; a one-person plan holds only `'first'`); the interest band is `INTEREST_RATE_MIN` / `INTEREST_RATE_MAX` in `spendingBounds.ts`; the codec's check is `checkLoanV14`, the probe `versionFourteenFieldIn`. The facts registry files each loan field as having no drawer until U7 (`LOAN_FACTS`), the read month and year not-a-fact for good. The version-13 build's own codec, backup and session suites ran on the bump's parent `bce1a757` before the first edit (424 passed). The floor moves to 14 in its own next commit.
 
 ### U5. The loan schedule and its problems
 

@@ -67,8 +67,11 @@
  *     3 to 12 and that carries a line plan in any of the three homes (a writer bug, named; a record at labels 3 to 5
  *     is dropped by the 5 → 6 step first, and kept what-ifs there are refused by it), then relabels to its LITERAL
  *     successor, 13, and reads version 12 forever.
+ *   · 13 → 14 (gap 4's U14: the loans list, `loans`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 13
+ *     and that carries the list (a writer bug, named), then relabels to its LITERAL successor, 14, and reads version 13
+ *     forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 13 carry, plus the fields versions 5 to 13 added).
+ *     field GENERATION, which versions 4 to 14 carry, plus the fields versions 5 to 14 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -109,6 +112,7 @@ import {
   INHERITED_LEFT_TO,
   INHERITED_PACE_KINDS,
   ONE_TIME_INFLOW_KINDS,
+  LOAN_OWNERS,
   CURRENT_SCHEMA_VERSION,
   YIELD_FORM_MIN_DECEMBER_BALANCE,
   type OneTimeInflowKind,
@@ -121,7 +125,17 @@ import {
   type WhatIfOneTimeOp,
 } from './model'
 import { COLA_PCT_MAX, COLA_PCT_MIN, colaRateInRange } from './incomeBounds'
-import { EVERY_YEARS_MAX, EVERY_YEARS_MIN, GROWTH_RATE_MAX, GROWTH_RATE_MIN, everyYearsInRange, growthRateInRange } from './spendingBounds'
+import {
+  EVERY_YEARS_MAX,
+  EVERY_YEARS_MIN,
+  GROWTH_RATE_MAX,
+  GROWTH_RATE_MIN,
+  INTEREST_RATE_MAX,
+  INTEREST_RATE_MIN,
+  everyYearsInRange,
+  growthRateInRange,
+  interestRateInRange,
+} from './spendingBounds'
 
 /**
  * The generous real-$ magnitude ceiling for the amount fields the codec is the SOLE restore gate for
@@ -679,6 +693,48 @@ function checkOneTimeHomeSaleV10(v: Obj, path: string): void {
     }
   }
   refuseFields(v, ['heirIndex', 'leftTo'], path, 'a home is the household’s, so a home sale names no heir')
+}
+
+/** One loan ({@link LoanRecord}, schema version 14; gap 4's plan, KTD7 and KTD9): its SHAPE and simple arithmetic only.
+ *  The id a non-empty string (unique across the list, checked by the caller); the name a string; the owner in the
+ *  vocabulary and bounded by the household's people (a one-person plan holds only `'first'`); the balance and the
+ *  monthly payment each finite, inside the computable domain and above $0; the read year an integer and the read month
+ *  an integer 1 to 12; the rate finite and in [0, 0.30]; an early payoff year an integer at or after the read year.
+ *  It sets no floor on the read year against `startCalendarYear` (the drawer stamps it from the wall date, never
+ *  before the build year, and the schedule charges no year before the plan), never reads the wall clock (the hydrate
+ *  step re-runs the codec on every open, so a passed year would make a plan unopenable), and never runs the schedule
+ *  (a payment that never pays the balance off is the drawer's refusal, `loanProblems`: a computed bound that tightened
+ *  later would make a good saved plan read as damaged). Returns the id. §7.3, from an older copy's side: (a) yes — a
+ *  version-13 copy would run the plan without the payments (rosy), and its Net Worth would drop the list on save, so
+ *  the plan must not open there; hence the bump and its step's refusal. */
+function checkLoanV14(v: unknown, peopleCount: number, path: string): string {
+  needObject(v, path)
+  const id = needId(v, 'id', path)
+  needString(v, 'name', path)
+  needVocab(v, 'owner', LOAN_OWNERS, path)
+  if (peopleCount < 2 && v.owner !== 'first') {
+    throw new Corrupt(`${path}.owner: a one-person plan’s loan is that person’s ("first")`)
+  }
+  needDollar(v, 'balance', path)
+  if ((v.balance as number) <= 0) throw new Corrupt(`${path}.balance: a loan owes above $0 (one paid off is deleted, never saved)`)
+  needInteger(v, 'balanceYear', path)
+  needInteger(v, 'balanceMonth', path)
+  const month = v.balanceMonth as number
+  if (month < 1 || month > 12) throw new Corrupt(`${path}.balanceMonth: expected a month, 1 to 12`)
+  // Finite FIRST: the predicate assumes it (a NaN passes every relational compare, insights 008/010).
+  needFinite(v, 'interestRate', path)
+  if (!interestRateInRange(v.interestRate as number)) {
+    throw new Corrupt(`${path}.interestRate: expected a yearly rate in [${INTEREST_RATE_MIN.value}, ${INTEREST_RATE_MAX.value}]`)
+  }
+  needDollar(v, 'monthlyPayment', path)
+  if ((v.monthlyPayment as number) <= 0) throw new Corrupt(`${path}.monthlyPayment: a loan's payment is above $0`)
+  if (v.payoffYear !== undefined) {
+    needInteger(v, 'payoffYear', path)
+    if ((v.payoffYear as number) < (v.balanceYear as number)) {
+      throw new Corrupt(`${path}.payoffYear: an early payoff year is at or after the year the balance was read`)
+    }
+  }
+  return id
 }
 
 /** An inherited IRA's pace ({@link InheritedPace}): the kind in its vocabulary, and a chosen last year (an integer)
@@ -1521,6 +1577,19 @@ function checkV3Fields(o: Obj): string[] {
       ids.add(id)
     })
   }
+  // Loans (schema version 14; gap 4's plan, KTD7 and KTD9), optional, ABSENT meaning none. Every loan passes
+  // `checkLoanV14`, and no two share an id. An EMPTY list decodes as none (KTD9: refusing it would send the whole saved
+  // plan to the damaged-data screen over one writer slip); the writers never store one. Loud, like every field but the
+  // record: a loan is the household's own payment.
+  if (o.loans !== undefined) {
+    needArray(o.loans, 'scenario.loans')
+    const ids = new Set<string>()
+    o.loans.forEach((loan, i) => {
+      const id = checkLoanV14(loan, peopleCount, `loans[${i}]`)
+      if (ids.has(id)) throw new Corrupt(`loans[${i}].id: "${id}" is already another loan's id`)
+      ids.add(id)
+    })
+  }
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -1708,6 +1777,12 @@ function versionThirteenFieldIn(o: Obj): string | undefined {
     }
   }
   return undefined
+}
+
+/** The path of the field only version 14 writes (the loans list) — `undefined` when the plan carries none. Read by the
+ *  13 → 14 step BEFORE any field is checked; the list arm judges its shape afterwards. */
+function versionFourteenFieldIn(o: Obj): string | undefined {
+  return o.loans !== undefined ? 'scenario.loans' : undefined
 }
 
 /**
@@ -1914,6 +1989,22 @@ export function decodeScenario(bytes: Uint8Array): ScenarioDecode {
       }
       parsed.schemaVersion = 13
       version = 13
+    }
+    // 13 → 14, LABEL ONLY (gap 4's U14, KTD9): version 14 adds one optional top-level list, the loans (`loans`), so a
+    // version-13 plan is a version-14 plan holding none, and the step writes nothing into it. Before the relabel, a plan
+    // whose DISK label is 3 to 13 and that carries the list is refused: no build writing those labels writes it, and a
+    // copy at those labels would run the plan without the payments and drop the list on save (§7.3's rules (a) and (c)),
+    // so such a plan is a writer bug, named. The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note
+    // above). Read forever.
+    if (version === 13) {
+      const newer = versionFourteenFieldIn(parsed)
+      if (newer !== undefined) {
+        throw new Corrupt(
+          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+        )
+      }
+      parsed.schemaVersion = 14
+      version = 14
     }
     if (version === CURRENT_SCHEMA_VERSION) {
       const droppedAtoms = [...stepDrops, ...checkV3Fields(parsed)]

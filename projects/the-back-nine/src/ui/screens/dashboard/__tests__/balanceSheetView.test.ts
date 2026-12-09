@@ -121,7 +121,7 @@ describe('Balance Sheet: the edge plans', () => {
       { id: 'a', ownerIndex: 0, kind: 'traditional-ira', ticker: 'VTI', valueToday: 200 },
     ] as ScenarioDraft['enteredAccounts'])
     const v = kindsOf(balanceSheetView(d, undefined, false))
-    const rows = netWorthView(d, undefined, false).rows
+    const rows = netWorthView(d, undefined, false).investment.rows
     expect(v.details.groups).toHaveLength(1)
     expect(v.details.groups[0]!.accounts.map((a) => a.name)).toEqual([rows[1]!.name, rows[0]!.name])
     expect(v.details.groups[0]!.total).toBe('$300')

@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **316 open items** (425 entries, 109 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **317 open items** (426 entries, 109 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -5373,6 +5373,13 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
 - **The gap.** `householdStockWeight` (`src/intake/intakeMap.ts`) returns null at a $0 total as well as at no accounts, and `buildParams` writes `stockWeight ?? 0`, its docblock calling the 0 inert because "every return multiplies zero". It is not inert once money arrives: a deposit enters `stepYear` (`src/engine/decumulation.ts`) at the plan's stock share, and both loops rebalance to that share every year (the tax loop's `stepYear` call, `src/engine/taxOverlay.ts`), so a working plan whose accounts all read $0 today runs every deposit, and every later balance, all in bonds, whatever mix each account carries. Unmeasured: no dev seed has a $0 total, and the direction (lower growth, lower swing) needs a run.
 - **Where it shows now.** Stress Test's two market drops refuse such a plan by name, "your plan holds no stocks, so there is nothing to drop" (`slots.stressRefusedNoStocks`, U3's gate on the compiled `stockWeight`): true of the run, while the household's own entries name a stock mix.
 - **Prescription.** Measure first: a working draft with every account at $0, a stock-heavy mix and steady deposits, its count against the same draft at $1 per account (`pnpm tsx`, through `buildDateInput` and `runDateSearch`). Then give `householdStockWeight` a share at a $0 total from the mixes the household entered (weighted by each account's deposits, else evenly), null only at no accounts; `pnpm engine:identity` should move only plans with a $0 total (the `--plant` witness). The drops' refusal then lifts by itself.
+
+### On the phone a three-choice question breaks "Both of you" onto three lines: the kit's choice chips share the row equally, whatever their words
+
+`S` · **pilot** · filed 2026-12-09 (b9-54) by gap 4's U7, seen in its eye check at 390×844 on `?seed=mortgage` (the loan drawer's "Whose is it?") · **Tier 2** (a phrase broken word by word; nothing cut, no figure wrong)
+
+- **The gap.** `ChoiceGroup` (`src/ui/kit/ChoiceGroup.tsx`) gives each chip `flex-1` in a wrapping row below the `wide` tier, so three chips split the phone's row in three and "Both of you" wraps one word per line in a chip three lines tall beside "Alex" and "Sam". The inheritance or gift drawer's "Whose is it?" (`OneTimeDrawer.tsx`, the same three choices) has shipped the same break since gap 5's U4; every fit arm stays green, because nothing is clipped.
+- **Prescription.** In the primitive (insight 180), size each chip to its words and let the row wrap instead: below `wide`, `flex-[1_0_auto] max-w-full` in place of `flex-1` (a chip grows to fill its line but never shrinks below its words; one longer than the row wraps inside it). It changes every choice group on the phone, so run every fit arm that opens a drawer with one (the W drawer's, the Living drawer's, the gift and home-sale drawers', the loan drawer's) on Windows at the phone, alone, and look at the screenshots before calling it done.
 
 ### The chart-text audit never checks a chart's words against its "Highcharts.com" credit — Stress Test's last bar name ran 20 px into it at five bars, green on every fit arm
 

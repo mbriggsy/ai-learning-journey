@@ -1,0 +1,281 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import '@testing-library/jest-dom/vitest'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { createRef } from 'react'
+import { formatMoney } from '@intake/moneyFormat'
+import { workingYearCostFigure } from '@intake/workingYearQuote'
+import type { LoanRecord } from '@shared/model'
+import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
+import { DEV_SEEDS, SEED_BUILD_YEAR } from '../../../../devSeeds'
+import { copy, slots } from '../../../../copy'
+import { checkStep, setupPage } from '../../../setup/stepperView'
+import { profileStore } from '../../__tests__/profileStore'
+import { DrawerFor } from '../../drawerHost'
+import { NetWorth } from '../../NetWorth'
+import { netWorthView, type DrawerTarget } from '../../profileView'
+
+/**
+ * Gap 4's U7 (the plan's U7 test scenarios), on the real store and the real drawer: a loan added, renamed, re-read,
+ * refused and deleted; the payoff read-back and an early payoff's lump; where the payment must be left out; Net Worth's
+ * Loans rows and which kind shows; the stepper's Net Worth step. Every expected month and dollar comes from the closed
+ * form of an amortized loan (B(1 + i)^n − P((1 + i)^n − 1)/i), never from the walk under test (DND 012). The wall date
+ * is pinned (insight 166): the drawer stamps the read month from it.
+ */
+const Y = SEED_BUILD_YEAR
+const RETIRED = DEV_SEEDS.retired
+const MORTGAGE = DEV_SEEDS.mortgage
+const WORKING = DEV_SEEDS.date
+
+/** AE3: $300,000 at 6% a year, $1,798.65 a month, read in January of the build year. */
+const AE3 = { balance: 300_000, rate: 0.06, payment: 1_798.65 }
+/** What is owed after `n` monthly payments, by the closed form. */
+const owedAfter = (balance: number, yearly: number, payment: number, n: number): number => {
+  const i = yearly / 12
+  return balance * (1 + i) ** n - payment * (((1 + i) ** n - 1) / i)
+}
+/** The month the closed form's balance first falls under 1% of the payment (that payment carries the rest, KTD7). */
+function closedPayoff(balance: number, yearly: number, payment: number, year: number, month: number): string {
+  let n = 1
+  while (owedAfter(balance, yearly, payment, n) >= 0.01 * payment) n += 1
+  const at = new Date(year, month - 1 + n - 1, 1)
+  return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(at)
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(Y, 0, 15, 12))
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+function open(model: MemoryModel, target: DrawerTarget) {
+  render(<DrawerFor target={target} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+  return screen.getByRole('dialog')
+}
+function type(box: HTMLElement, text: string) {
+  act(() => box.focus())
+  fireEvent.change(box, { target: { value: text } })
+  act(() => box.blur())
+}
+const box = (dialog: HTMLElement, label: string) => within(dialog).getByRole('textbox', { name: label })
+const pick = (dialog: HTMLElement, label: string) => act(() => fireEvent.click(within(dialog).getByRole('radio', { name: label })))
+const save = (dialog: HTMLElement) => act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave })))
+const loansOf = (model: MemoryModel): readonly LoanRecord[] | undefined => model.getSnapshot().draft.loans
+
+function typeAe3(dialog: HTMLElement) {
+  type(box(dialog, copy.loanNameLabel), 'Mortgage')
+  pick(dialog, copy.blueprintBothOfYou)
+  type(box(dialog, copy.loanBalanceLabel), '300,000')
+  type(box(dialog, copy.loanRateLabel), '6')
+  type(box(dialog, copy.loanPaymentLabel), '1,798.65')
+}
+
+describe('the loan drawer: add, edit, delete (R5, KTD7)', () => {
+  it('adds a complete loan from Add account: one record read this month, the plan reruns, and a typed "6" is 6% a year', () => {
+    const { model, recompute } = profileStore(RETIRED)
+    const dialog = open(model, { kind: 'new-loan' })
+    expect(within(dialog).getByRole('heading', { name: copy.loanNewTitle })).toBeInTheDocument()
+    typeAe3(dialog)
+    // The read-back's month is the closed form's at 0.5% a month: the typed "6" reached the walk as 0.06 ÷ 12.
+    const payoff = closedPayoff(AE3.balance, AE3.rate, AE3.payment, Y, 1)
+    expect(payoff).toBe(`December ${Y + 29}`)
+    expect(within(dialog).getByText(slots.loanPayoffReadBack('1,798.65', payoff))).toBeInTheDocument()
+    save(dialog)
+    const loans = loansOf(model)!
+    expect(loans).toHaveLength(1)
+    expect(loans[0]).toMatchObject({ name: 'Mortgage', owner: 'both', balance: 300_000, balanceYear: Y, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 1_798.65 })
+    expect('payoffYear' in loans[0]!, 'paid on schedule: no early payoff key').toBe(false)
+    expect(loans[0]!.id).toMatch(/^[0-9a-f]{24}$/)
+    expect(recompute).toHaveBeenCalledTimes(1)
+  })
+
+  it('a rename in a later year keeps the read month; a new balance typed then re-stamps it and moves the read-back', () => {
+    vi.setSystemTime(new Date(Y + 2, 4, 10, 12))
+    const { model } = profileStore(MORTGAGE)
+    let dialog = open(model, { kind: 'loan', id: 'loan-mortgage' })
+    expect(box(dialog, copy.loanBalanceLabel)).toHaveAccessibleDescription(slots.loanBalanceReadIn(`January ${Y}`))
+    type(box(dialog, copy.loanNameLabel), 'Home loan')
+    save(dialog)
+    expect(loansOf(model)![0]).toMatchObject({ name: 'Home loan', balance: 300_000, balanceYear: Y, balanceMonth: 1 })
+    cleanup()
+
+    dialog = open(model, { kind: 'loan', id: 'loan-mortgage' })
+    type(box(dialog, copy.loanBalanceLabel), '280,000')
+    expect(box(dialog, copy.loanBalanceLabel)).toHaveAccessibleDescription(copy.loanBalanceHelp)
+    const moved = closedPayoff(280_000, AE3.rate, AE3.payment, Y + 2, 5)
+    expect(within(dialog).getByText(slots.loanPayoffReadBack('1,798.65', moved))).toBeInTheDocument()
+    save(dialog)
+    expect(loansOf(model)![0]).toMatchObject({ balance: 280_000, balanceYear: Y + 2, balanceMonth: 5 })
+  })
+
+  it('a payment at or below the first month’s interest is refused in words, and Save holds', () => {
+    const { model, recompute } = profileStore(RETIRED)
+    const dialog = open(model, { kind: 'new-loan' })
+    typeAe3(dialog)
+    type(box(dialog, copy.loanPaymentLabel), '1,500')
+    expect(within(dialog).queryByText(/paid off in/), 'no payoff to read back').toBeNull()
+    save(dialog)
+    expect(within(dialog).getByText(slots.errLoanNeverPaidOff('1,500'))).toBeInTheDocument()
+    expect(loansOf(model)).toBeUndefined()
+    expect(recompute).not.toHaveBeenCalled()
+  })
+
+  it('an early payoff year before this year, or past the natural payoff, is refused; one inside reads back its lump', () => {
+    const { model } = profileStore(MORTGAGE)
+    const dialog = open(model, { kind: 'loan', id: 'loan-mortgage' })
+    const payoffBox = box(dialog, copy.loanPayoffLabel)
+    type(payoffBox, String(Y - 1))
+    save(dialog)
+    expect(within(dialog).getByText(slots.errLoanPayoffPast(Y))).toBeInTheDocument()
+    type(payoffBox, String(Y + 30))
+    save(dialog)
+    expect(within(dialog).getByText(slots.errLoanPayoffAfterNatural(`December ${Y + 29}`))).toBeInTheDocument()
+    expect(loansOf(model)![0]!.payoffYear).toBeUndefined()
+
+    type(payoffBox, String(Y + 10))
+    // What is owed at the start of that year: 120 payments in, by the closed form ($251,057 for AE3).
+    const lump = formatMoney(Math.round(owedAfter(AE3.balance, AE3.rate, AE3.payment, 120)))
+    expect(lump).toBe('251,057')
+    expect(within(dialog).getByText(slots.loanLumpReadBack(Y + 10, lump))).toBeInTheDocument()
+    expect(within(dialog).getByText(slots.loanPayoffReadBack('1,798.65', `December ${Y + 29}`))).toBeInTheDocument()
+    save(dialog)
+    expect(loansOf(model)![0]!.payoffYear).toBe(Y + 10)
+  })
+
+  it('a blank name or a missing figure is refused under its field (the codec takes a blank name; the money picture would print “”)', () => {
+    const { model } = profileStore(RETIRED)
+    const dialog = open(model, { kind: 'new-loan' })
+    save(dialog)
+    for (const words of [copy.errLoanName, copy.errLoanOwner, copy.errLoanBalance, copy.errLoanPayment, slots.errLoanRate('0', '30')]) {
+      expect(within(dialog).getByText(words)).toBeInTheDocument()
+    }
+    type(box(dialog, copy.loanNameLabel), '   ')
+    save(dialog)
+    expect(within(dialog).getByText(copy.errLoanName)).toBeInTheDocument()
+    expect(loansOf(model)).toBeUndefined()
+  })
+
+  it('deleting the only loan takes the loans key with it (never an empty list)', () => {
+    const { model, recompute } = profileStore(MORTGAGE)
+    const dialog = open(model, { kind: 'loan', id: 'loan-mortgage' })
+    act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerDelete })))
+    act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerDeleteConfirm })))
+    expect('loans' in model.getSnapshot().draft).toBe(false)
+    expect(recompute).toHaveBeenCalledTimes(1)
+  })
+
+  it('a door to a loan that is gone opens no drawer (insight 201)', () => {
+    const { model } = profileStore(RETIRED)
+    render(<DrawerFor target={{ kind: 'loan', id: 'loan-mortgage' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('where the payment is left out, and what nobody can know (R12, KTD10, D7)', () => {
+  it('an all-retired household: the spending figure or its lines, never a working year it has no figure for', () => {
+    const { model } = profileStore(RETIRED)
+    const dialog = open(model, { kind: 'new-loan' })
+    expect(within(dialog).getByText(copy.loanLeaveOutRetired)).toBeInTheDocument()
+    expect(within(dialog).queryByText(copy.loanLeaveOutWorking)).toBeNull()
+    expect(within(dialog).getByText(copy.loanVariableRate)).toBeInTheDocument()
+    expect(within(dialog).getByText(copy.loanFixedDollars)).toBeInTheDocument()
+  })
+
+  it('a working household names all three places, and its working-year cost beside the payment once typed; none without one', () => {
+    const w = workingYearCostFigure(WORKING.workingYearCost!)
+    expect(w).toBeGreaterThan(0)
+    const { model } = profileStore(WORKING)
+    const dialog = open(model, { kind: 'new-loan' })
+    expect(within(dialog).getByText(copy.loanLeaveOutWorking)).toBeInTheDocument()
+    const wLine = slots.loanLeaveOutW(formatMoney(Math.round(w)), '1,798.65', '21,584')
+    expect(within(dialog).queryByText(wLine), 'no payment typed yet').toBeNull()
+    type(box(dialog, copy.loanPaymentLabel), '1,798.65')
+    expect(within(dialog).getByText(wLine)).toBeInTheDocument()
+    cleanup()
+
+    const { workingYearCost: _w, ...noW } = WORKING
+    const other = profileStore(noW as ScenarioDraft)
+    const d2 = open(other.model, { kind: 'new-loan' })
+    type(box(d2, copy.loanPaymentLabel), '1,798.65')
+    expect(within(d2).getByText(copy.loanLeaveOutWorking)).toBeInTheDocument()
+    expect(within(d2).queryByText(/Your working-year cost is/)).toBeNull()
+  })
+})
+
+describe('Net Worth’s Loans (R9; U7 step 5)', () => {
+  it('a loan row: whose it is and its read month, its last payment’s year, its balance in parentheses; never netted out of the band', () => {
+    const v = netWorthView(MORTGAGE, undefined, false)
+    expect(v.loans.rows).toEqual([
+      {
+        id: 'loan-loan-mortgage',
+        name: 'Mortgage',
+        meta: slots.loanRowMeta(copy.blueprintBothOfYou, `January ${Y}`),
+        detail: slots.loanRowLastPayment(Y + 29),
+        balance: '($300,000)',
+        target: { kind: 'loan', id: 'loan-mortgage' },
+      },
+    ])
+    expect(v.loans.header).toBe('Loans: ($300,000)')
+    expect(v.total, 'the band is the invested accounts alone').toBe(netWorthView(RETIRED, undefined, false).total)
+    const early = { ...MORTGAGE, loans: [{ ...MORTGAGE.loans![0]!, payoffYear: Y + 10 }] }
+    expect(netWorthView(early, undefined, false).loans.rows[0]!.detail).toBe(slots.loanRowPaidOffEarly(Y + 10))
+    expect(netWorthView(RETIRED, undefined, false).loans.empty).toBe(copy.profileNetWorthNoLoans)
+  })
+
+  it('opens on Investment, or on Loans for a household with a loan and no invested account', () => {
+    expect(netWorthView(MORTGAGE, undefined, false).opensOn).toBe('investment')
+    expect(netWorthView({ ...MORTGAGE, enteredAccounts: [] }, undefined, false).opensOn).toBe('loans')
+    expect(netWorthView({ ...RETIRED, enteredAccounts: [] }, undefined, false).opensOn).toBe('investment')
+  })
+
+  function Page({ d }: { readonly d: ScenarioDraft }) {
+    return <NetWorth headingRef={createRef()} view={netWorthView(d, undefined, false)} selected={null} onOpen={() => {}} />
+  }
+  const shownKind = () => document.querySelector('[data-networth-header]')!.getAttribute('data-networth-header')
+  const kind = (id: string) => document.querySelector<HTMLElement>(`[data-networth-category="${id}"]`)!
+
+  it('each kind is a button marked by aria-current; a loan just saved selects Loans in the same render; the last one gone falls back', () => {
+    const { rerender } = render(<Page d={RETIRED} />)
+    expect(shownKind()).toBe('investment')
+    expect(kind('investment')).toHaveAttribute('aria-current', 'true')
+    act(() => fireEvent.click(kind('loans')))
+    expect(shownKind()).toBe('loans')
+    expect(kind('loans')).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByText(copy.profileNetWorthNoLoans)).toBeInTheDocument()
+    act(() => fireEvent.click(kind('investment')))
+
+    rerender(<Page d={MORTGAGE} />)
+    expect(shownKind(), 'a new loan shows its row').toBe('loans')
+    expect(document.querySelector('[data-profile-card="loan-loan-mortgage"]')).not.toBeNull()
+    const moreAccounts = { ...MORTGAGE, enteredAccounts: [...MORTGAGE.enteredAccounts, { ...MORTGAGE.enteredAccounts[0]!, id: 'acct-new' }] }
+    rerender(<Page d={moreAccounts} />)
+    expect(shownKind(), 'a new account shows its row').toBe('investment')
+    act(() => fireEvent.click(kind('loans')))
+    rerender(<Page d={{ ...moreAccounts, loans: undefined }} />)
+    expect(shownKind(), 'no loan left to show').toBe('investment')
+  })
+
+  it('the kinds list is on the phone only while a loan exists', () => {
+    const { rerender } = render(<Page d={RETIRED} />)
+    const list = () => screen.getByRole('list', { name: copy.profileNetWorthCategoriesLabel })
+    expect(list()).toHaveClass('hidden')
+    rerender(<Page d={MORTGAGE} />)
+    expect(list()).not.toHaveClass('hidden')
+  })
+})
+
+describe('the stepper’s Net Worth step (U7)', () => {
+  it('offers Loan in its Add menu, and Next is never blocked by a loan', () => {
+    const page = setupPage(MORTGAGE, 'net-worth')
+    if (page.kind !== 'net-worth') throw new Error('expected the Net Worth step')
+    expect(page.view.add!.items.map((i) => i.label)).toContain(copy.loanKind)
+    expect(page.view.loans.rows).toHaveLength(1)
+    const { model } = profileStore(MORTGAGE)
+    const { model: none } = profileStore(RETIRED)
+    const period = { periodConfirmed: true, spendPeriodAnswered: true }
+    expect(checkStep(model, 'net-worth', period)).toEqual(checkStep(none, 'net-worth', period))
+  })
+})

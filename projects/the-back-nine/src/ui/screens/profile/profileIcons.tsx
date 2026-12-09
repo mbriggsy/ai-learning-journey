@@ -5,6 +5,7 @@
  */
 import {
   Banknote,
+  BanknoteArrowDown,
   BriefcaseBusiness,
   Building2,
   ChartColumnBig,
@@ -75,5 +76,7 @@ export function ProfileIcon({ icon }: { readonly icon: CardIcon | 'investment' }
       return <Gift {...props} />
     case 'home-sale':
       return <HouseArrowRight {...props} />
+    case 'loan':
+      return <BanknoteArrowDown {...props} />
   }
 }

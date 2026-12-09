@@ -1,0 +1,207 @@
+/**
+ * src/ui/screens/profile/drawers/loanFields.ts: a loan's drawer, its pure half (gap 4's U7; the plan
+ * `docs/plans/features/spending-line-repeat-and-rate-build-spec.md`, R5, R9, R11, R12; KTD7, KTD10), and the words Net
+ * Worth's Loans rows print.
+ *
+ * THE RECORD (KTD7). A name, whose it is, the balance with the month and year it was read, the yearly rate (a FRACTION:
+ * the kit's percent box saves one, so a typed "6" is 0.06, insight 188), the monthly payment of principal and interest,
+ * and an optional early payoff year. The read month and year are stamped from the wall date when a loan is added or its
+ * balance changes, never before the plan's build year; any other edit keeps them, because the schedule walks from the
+ * month the balance was read and the balance on screen is that month's.
+ *
+ * THE ONE WALK. Every read-back, refusal and row word below reads `src/intake/loanSchedule.ts` (the payoff month, the
+ * early payoff's lump, the last payment's year, `loanProblems`), the walk the engine's charge reads too, so no drawer
+ * and no run can disagree about when a loan ends.
+ *
+ * A loan is named by its stable id everywhere (the drawer's door, its card, the list it edits), never by its place in
+ * the list (insight 201). Deleting the last one takes the `loans` key with it: the field is absent, never an empty list.
+ */
+import { loanProblems, loanSchedule, type LoanMonth } from '@intake/loanSchedule'
+import { formatMoney, formatMoneyCents } from '@intake/moneyFormat'
+import { workingYearCostFigure } from '@intake/workingYearQuote'
+import { canonicalIdentityToken, type LoanOwner, type LoanRecord } from '@shared/model'
+import { INTEREST_RATE_MAX, INTEREST_RATE_MIN, interestRateInRange } from '@shared/spendingBounds'
+import type { ScenarioDraft } from '@store/memoryModel'
+import type { FieldErrors } from './drawerSave'
+import { copy, slots } from '../../../copy'
+import { tablePerson } from '../../../workbench/tableRun'
+
+export type LoanField = 'name' | 'owner' | 'balance' | 'interestRate' | 'monthlyPayment' | 'payoffYear'
+
+/** The drawer's buffered fields, each blank until typed (never a default: a loan's figures come off its statement). */
+export interface LoanForm {
+  readonly name: string | undefined
+  readonly owner: LoanOwner | undefined
+  readonly balance: number | undefined
+  readonly interestRate: number | undefined
+  readonly monthlyPayment: number | undefined
+  readonly payoffYear: number | undefined
+}
+
+/** "January 2026": a month and year as the drawer and the rows print them. */
+export function monthYearWords(year: number, month: number): string {
+  return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1))
+}
+
+/** The wall date's month, read once where a drawer opens (the stamp's clock; never the engine's). */
+export function wallMonth(at: Date = new Date()): LoanMonth {
+  return { year: at.getFullYear(), month: at.getMonth() + 1 }
+}
+
+/** Whose a loan is, in the household's words ("Alex", "Sam", "Both of you"). */
+export function loanOwnerWords(d: ScenarioDraft, owner: LoanOwner): string {
+  if (owner === 'both') return copy.blueprintBothOfYou
+  return tablePerson(d, owner === 'first' ? 0 : 1, 0, 0).label
+}
+
+/** A loan's row line for its end: its early payoff year, else its last payment's year (the walk's own). */
+export function loanEndWords(loan: LoanRecord): string {
+  const s = loanSchedule(loan, loan.balanceYear, loan.balanceYear)
+  if (s.lastChargeYear === null) return copy.loanRowNeverPaidOff
+  return s.payoffLump !== undefined ? slots.loanRowPaidOffEarly(s.lastChargeYear) : slots.loanRowLastPayment(s.lastChargeYear)
+}
+
+export function storedLoan(d: ScenarioDraft, id: string): LoanRecord | undefined {
+  return (d.loans ?? []).find((l) => l.id === id)
+}
+
+export function loanFormFrom(stored: LoanRecord | undefined): LoanForm {
+  return {
+    name: stored?.name,
+    owner: stored?.owner,
+    balance: stored?.balance,
+    interestRate: stored?.interestRate,
+    monthlyPayment: stored?.monthlyPayment,
+    payoffYear: stored?.payoffYear,
+  }
+}
+
+/**
+ * The month the balance is read in (KTD7): the stored one while the balance is the stored figure, else this month, never
+ * before the plan's build year (a wall clock behind the build year reads as the build year's January: the schedule never
+ * charges a month before the plan's first year as already read).
+ */
+export function loanReadMonth(stored: LoanRecord | undefined, balance: number, now: LoanMonth, buildYear: number): LoanMonth {
+  if (stored !== undefined && stored.balance === balance) return { year: stored.balanceYear, month: stored.balanceMonth }
+  return now.year < buildYear ? { year: buildYear, month: 1 } : now
+}
+
+/** The read month to name on the balance box: the stored one, while the box holds the stored figure and that month is
+ *  not this one (null: nothing to name). */
+export function loanBalanceReadIn(stored: LoanRecord | undefined, form: LoanForm, now: LoanMonth): string | null {
+  if (stored === undefined || form.balance !== stored.balance) return null
+  if (stored.balanceYear === now.year && stored.balanceMonth === now.month) return null
+  return monthYearWords(stored.balanceYear, stored.balanceMonth)
+}
+
+const positive = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v) && v > 0
+const rateOk = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v) && interestRateInRange(v)
+const percentWords = (fraction: number): string => String(Number((fraction * 100).toFixed(2)))
+
+/** The loan the fields describe, for the read-backs: null until the three figures the walk needs are there. */
+export function loanCandidate(form: LoanForm, stored: LoanRecord | undefined, id: string, now: LoanMonth, buildYear: number): LoanRecord | null {
+  if (!positive(form.balance) || !rateOk(form.interestRate) || !positive(form.monthlyPayment)) return null
+  const read = loanReadMonth(stored, form.balance, now, buildYear)
+  return {
+    id,
+    name: form.name?.trim() ?? '',
+    owner: form.owner ?? 'both',
+    balance: form.balance,
+    balanceYear: read.year,
+    balanceMonth: read.month,
+    interestRate: form.interestRate,
+    monthlyPayment: form.monthlyPayment,
+    ...(form.payoffYear !== undefined ? { payoffYear: form.payoffYear } : {}),
+  }
+}
+
+/** Every drawer write of the list goes through here: the last loan gone takes the key with it (never an empty list). */
+export function withLoans(d: ScenarioDraft, list: readonly LoanRecord[]): ScenarioDraft {
+  if (list.length > 0) return { ...d, loans: list }
+  const { loans: _list, ...rest } = d
+  return rest
+}
+
+export function deleteLoan(d: ScenarioDraft, id: string): ScenarioDraft {
+  return withLoans(d, (d.loans ?? []).filter((l) => l.id !== id))
+}
+
+/**
+ * Save: the edited loan in the list (an edit in its own place, a new one on the end), or every refusal under the field
+ * it names, the walk's problems included (KTD7: a payment that never pays the balance off, an early payoff year past the
+ * natural payoff). A Save with nothing changed writes nothing (no re-stamp).
+ */
+export function buildLoan(
+  d: ScenarioDraft,
+  stored: LoanRecord | undefined,
+  id: string,
+  seed: LoanForm,
+  form: LoanForm,
+  now: LoanMonth,
+): { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<LoanField> } {
+  if (stored !== undefined && canonicalIdentityToken(form) === canonicalIdentityToken(seed)) return { ok: true, draft: d }
+  const fields: FieldErrors<LoanField> = {}
+  const name = form.name?.trim() ?? ''
+  if (name === '') fields.name = copy.errLoanName
+  if (form.owner === undefined) fields.owner = copy.errLoanOwner
+  if (!positive(form.balance)) fields.balance = copy.errLoanBalance
+  if (!rateOk(form.interestRate)) fields.interestRate = slots.errLoanRate(percentWords(INTEREST_RATE_MIN.value), percentWords(INTEREST_RATE_MAX.value))
+  if (!positive(form.monthlyPayment)) fields.monthlyPayment = copy.errLoanPayment
+  const read = positive(form.balance) ? loanReadMonth(stored, form.balance, now, d.startCalendarYear) : null
+  if (form.payoffYear !== undefined && read !== null) {
+    // Never before the year the balance is read (the codec's law); and a year typed now is never in the past.
+    const floor = form.payoffYear === stored?.payoffYear ? read.year : Math.max(read.year, now.year)
+    if (form.payoffYear < floor) fields.payoffYear = slots.errLoanPayoffPast(floor)
+  }
+  if (Object.keys(fields).length > 0 || read === null || form.owner === undefined) return { ok: false, fields }
+  const loan: LoanRecord = {
+    id,
+    name,
+    owner: form.owner,
+    balance: form.balance!,
+    balanceYear: read.year,
+    balanceMonth: read.month,
+    interestRate: form.interestRate!,
+    monthlyPayment: form.monthlyPayment!,
+    ...(form.payoffYear !== undefined ? { payoffYear: form.payoffYear } : {}),
+  }
+  for (const p of loanProblems(loan)) {
+    if (p.kind === 'never-paid-off') fields.monthlyPayment = slots.errLoanNeverPaidOff(formatMoneyCents(Math.round(p.firstMonthInterest * 100) / 100))
+    else fields.payoffYear = slots.errLoanPayoffAfterNatural(monthYearWords(p.naturalPayoff.year, p.naturalPayoff.month))
+  }
+  if (Object.keys(fields).length > 0) return { ok: false, fields }
+  const list = [...(d.loans ?? [])]
+  const at = list.findIndex((l) => l.id === id)
+  if (at < 0) list.push(loan)
+  else list[at] = loan
+  return { ok: true, draft: withLoans(d, list) }
+}
+
+/** The read-backs under the fields (R11, KTD10): the payoff month with its statement check, and an early payoff's lump.
+ *  Empty until the loan is complete, and for a payment that never pays it off (its refusal speaks at Save). An early
+ *  payoff year past the natural payoff keeps the payoff month, which says why Save refuses it, and has no lump. */
+export function loanReadBacks(candidate: LoanRecord | null): readonly string[] {
+  if (candidate === null) return []
+  const s = loanSchedule(candidate, candidate.balanceYear, candidate.balanceYear)
+  if (s.naturalPayoff === null) return []
+  const out = [slots.loanPayoffReadBack(formatMoneyCents(candidate.monthlyPayment), monthYearWords(s.naturalPayoff.year, s.naturalPayoff.month))]
+  if (s.payoffLump !== undefined && candidate.payoffYear !== undefined) {
+    out.push(slots.loanLumpReadBack(candidate.payoffYear, formatMoney(Math.round(s.payoffLump))))
+  }
+  return out
+}
+
+/**
+ * Where the payment must be left out (R12, KTD10): the spending figure or its lines, and, for a household with someone
+ * working, what a working year costs; with a working-year cost on the plan, that figure and the payment by name, because
+ * a figure typed before the loan was entered never goes stale on its own. No sum is changed for them.
+ */
+export function loanLeaveOutWords(d: ScenarioDraft, payment: number | undefined): readonly string[] {
+  const working = d.people.some((p) => p.workStatus === 'working')
+  const out: string[] = [working ? copy.loanLeaveOutWorking : copy.loanLeaveOutRetired]
+  const w = d.workingYearCost === undefined ? 0 : workingYearCostFigure(d.workingYearCost)
+  if (working && w > 0 && positive(payment)) {
+    out.push(slots.loanLeaveOutW(formatMoney(Math.round(w)), formatMoneyCents(payment), formatMoney(Math.round(12 * payment))))
+  }
+  return out
+}

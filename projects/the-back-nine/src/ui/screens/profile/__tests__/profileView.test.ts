@@ -127,8 +127,8 @@ describe('Savings', () => {
     const noAccounts = { ...working, enteredAccounts: [] }
     expect(savingsView(noAccounts, false).lines).toEqual([copy.profileSavingsNoAccounts])
     expect(savingsView(noAccounts, true).lines).toEqual([copy.profileSavingsNoAccountsReadOnly])
-    expect(netWorthView(noAccounts, undefined, false).empty).toBe(copy.profileNetWorthNoAccounts)
-    expect(netWorthView(noAccounts, undefined, true).empty).toBe(copy.profileNetWorthNoAccountsReadOnly)
+    expect(netWorthView(noAccounts, undefined, false).investment.empty).toBe(copy.profileNetWorthNoAccounts)
+    expect(netWorthView(noAccounts, undefined, true).investment.empty).toBe(copy.profileNetWorthNoAccountsReadOnly)
   })
 })
 
@@ -138,16 +138,16 @@ describe('Net Worth', () => {
     expect(v.bandLabel).toBe('Invested accounts')
     expect(v.bandLabel).not.toMatch(/net worth/i)
     expect(v.total).toBe('$1,100,000')
-    expect(v.rows.map((r) => r.id)).toEqual(['account-0', 'account-1'])
-    expect(v.rows[0]!.mix).toMatch(/^Mix: the fund VTI \(/)
+    expect(v.investment.rows.map((r) => r.id)).toEqual(['account-0', 'account-1'])
+    expect(v.investment.rows[0]!.detail).toMatch(/^Mix: the fund VTI \(/)
   })
 
   it('the stopgap line, word for word (the inherited IRA’s left when its drawer landed, U13)', () => {
     const v = netWorthView(retired, undefined, false)
-    expect(v.notes.slice(1)).toEqual(['B9 doesn’t count your home, debts or bank accounts yet.'])
+    expect(v.notes.slice(1)).toEqual(['B9 doesn’t count your home or bank accounts yet.'])
     // A plan holding a home sale counts its kept money, so the home is no reserve on top (U11's Caddie pre-walk).
     expect(netWorthView(DEV_SEEDS.homesale, undefined, false).notes.slice(1)).toEqual([
-      'Your home isn’t counted beyond the home sale in your plan, and debts and bank accounts aren’t counted yet.',
+      'Your home isn’t counted beyond the home sale in your plan, and bank accounts aren’t counted yet.',
     ])
   })
 
@@ -157,17 +157,25 @@ describe('Net Worth', () => {
 
   it('an account with no mix says the plan needs one', () => {
     const { manualBlend: _gone, ...bare } = retired.enteredAccounts[0]!
-    expect(netWorthView({ ...retired, enteredAccounts: [bare] }, undefined, false).rows[0]!.mix).toBe(copy.profileMixNone)
+    expect(netWorthView({ ...retired, enteredAccounts: [bare] }, undefined, false).investment.rows[0]!.detail).toBe(copy.profileMixNone)
   })
 
   // Each page's Add menu pinned to its own kinds (the Act 5 plan's KTD20: the hand list split per page). A kind added to
   // `ACCOUNT_KINDS` reds the first pin until Net Worth decides it, and the second until Savings does: Net Worth holds
   // every account, Savings only a kind that takes deposits (gap 3's inherited IRA sits on the first list alone).
   const kindsOf = (add: AddMenuView) => leaves(add).map((t) => (t.kind === 'new-account' ? t.accountKind : null))
-  it('the Add account menu offers every account kind exactly once, under the four tax treatments, then the inherited IRA as its own entry (U13); read-only has none', () => {
+  it('the Add account menu offers every account kind exactly once, under the four tax treatments, then the inherited IRA as its own entry (U13), then Loan (gap 4’s U7); read-only has none', () => {
     const add = netWorthView(retired, undefined, false).add!
-    expect(add.items.map((i) => i.label)).toEqual([copy.investBucketPretax, copy.investBucketRoth, copy.investBucketTaxable, copy.investBucketHsa, copy.investBucketInherited])
-    expect([...kindsOf(add)].sort()).toEqual([...ACCOUNT_KINDS].sort())
+    expect(add.items.map((i) => i.label)).toEqual([
+      copy.investBucketPretax,
+      copy.investBucketRoth,
+      copy.investBucketTaxable,
+      copy.investBucketHsa,
+      copy.investBucketInherited,
+      copy.loanKind,
+    ])
+    expect([...kindsOf(add).filter((k) => k !== null)].sort()).toEqual([...ACCOUNT_KINDS].sort())
+    expect(leaves(add).filter((t) => t.kind !== 'new-account')).toEqual([{ kind: 'new-loan' }])
     expect(netWorthView(retired, undefined, true).add).toBeNull()
   })
 

@@ -194,7 +194,7 @@ export const copy = {
   // On the date route a line's years count from the stop the answer tests, so a fixed payment's last year moves with it
   // (a stopgap while the calendar-frame end is open, gap 4's U11 files it).
   budgetDateRouteEndNote:
-    'The tool tries different years for you to stop working, and this line’s last year moves with each one, so a payment that ends in a set calendar year can end too soon here.',
+    'The tool tries different years for you to stop working, and this line’s last year moves with each one, so a payment that ends in a set calendar year can end too soon here. Add it as a loan on Net Worth instead, so it ends in its own year whatever year you stop.',
   // `slots.workingCostStaleAfterWork`'s budget arm where a line that changes at its own rate is on in year 0 (the line
   // half's review, round 2): the typed year-0 total is not what the first year after work stops costs there, and the
   // stale line has no stop year to price it at, so it names the budget and no figure (the fan note prices that year).
@@ -2682,10 +2682,10 @@ export const copy = {
   snapshotInvestedInherited: 'Inherited IRA',
   snapshotInvestedTotal: 'Total',
   snapshotInvestedAsEntered: 'Balances as you entered them.',
-  snapshotInvestedStopgap: 'B9 doesn’t count your home, debts or bank accounts yet.',
+  snapshotInvestedStopgap: 'B9 doesn’t count your home or bank accounts yet.',
   // …on a plan holding a home sale (U11's Caddie pre-walk: "doesn't count your home" beside a counted sale read as the
   // house still in reserve on top of the answer).
-  snapshotInvestedStopgapSale: 'Your home isn’t counted beyond the home sale in your plan, and debts and bank accounts aren’t counted yet.',
+  snapshotInvestedStopgapSale: 'Your home isn’t counted beyond the home sale in your plan, and bank accounts aren’t counted yet.',
   snapshotInvestedOpen: 'See your accounts',
   // --- Act 6 · RC16, Dashboard → Balance Sheet (plan RC16; `balanceSheetView.ts`): the invested accounts by kind. Never
   // "net worth" or liabilities (B9 holds no home, debts or bank accounts: the stopgap line says so). Every figure is one
@@ -3786,7 +3786,7 @@ export const copy = {
   profileIncomeIntro: 'Pay, Social Security and the other income your plan counts. Pick a card to change it.',
   profileSavingsIntro: 'What goes into each account every year while its owner still works. Pick a card to change it.',
   profileSavingsIntroNoCards: 'What goes into each account every year while its owner still works.',
-  profileNetWorthIntro: 'Your accounts and what each holds today. Pick an account to change it.',
+  profileNetWorthIntro: 'Your accounts and what each holds today, and any mortgage or other loan. Pick one to change it.',
   profileAddIncome: 'Add income',
   profileAddSaving: 'Add saving',
   profileAddAccount: 'Add account',
@@ -3913,6 +3913,41 @@ export const copy = {
   profileNetWorthNoAccounts: 'No accounts yet. Add one with Add account.',
   profileNetWorthCategoriesLabel: 'Kinds of account',
   profileNetWorthAccountsLabel: 'Your accounts',
+  // Gap 4's U7 (R5, R9): Net Worth's Loans, a kind beside Investment (a debt, never added into the band's total: the
+  // house is not in the model).
+  profileNetWorthLoans: 'Loans',
+  profileNetWorthLoansLabel: 'Your loans',
+  profileNetWorthNoLoans: 'No loans. Add a mortgage or other loan with Add account.',
+  profileNetWorthNoLoansReadOnly: 'No loans.',
+  loanRowNeverPaidOff: 'Not paid off at this payment',
+  // The loan drawer (gap 4's U7; R5, R11, R12; KTD7, KTD10).
+  loanKind: 'Loan',
+  loanNewTitle: 'New loan',
+  loanNameLabel: 'Name',
+  loanNameHelp: 'Your own name for it, such as “Mortgage” or “Car loan”.',
+  errLoanName: 'Give this loan a name, such as “Mortgage”.',
+  loanOwnerLegend: 'Whose is it?',
+  errLoanOwner: 'Pick whose loan this is.',
+  loanBalanceLabel: 'Balance owed today',
+  loanBalanceHelp: 'What’s still owed, from your latest statement.',
+  errLoanBalance: 'Type what’s still owed, above $0.',
+  loanRateLabel: 'Interest rate',
+  loanRateHelp: 'The yearly rate on your statement.',
+  loanPaymentLabel: 'Monthly payment',
+  loanPaymentHelp: 'Principal and interest only. Property tax and insurance stay in your living expenses.',
+  errLoanPayment: 'Type the monthly payment, above $0.',
+  loanPayoffLabel: 'Year it’s paid off early (optional)',
+  loanPayoffHelp:
+    'The year you plan to pay off what’s left all at once: one payment of what’s left that year, not extra payments along the way. Leave it blank if it’s paid on schedule.',
+  // KTD10: the payment is charged on its own, so it is left out of every figure that could already hold it. A household
+  // with nobody working has no working-year cost, so its words name only the spending (an undefined referent is a bug).
+  loanLeaveOutWorking:
+    'This payment is counted on its own. Leave it out of your spending figure or your list of living expenses, and out of what a working year costs, or it counts twice.',
+  loanLeaveOutRetired: 'This payment is counted on its own. Leave it out of your spending figure or your list of living expenses, or it counts twice.',
+  // D7's can't-know lines: future rates on a loan whose rate can change, and the pace of prices against a fixed payment.
+  loanVariableRate: 'If your rate can change, this uses today’s payment for every year: nobody can know what future rates will be.',
+  loanFixedDollars:
+    'Your payment stays the same number of dollars. If prices rise more slowly than expected, it costs more in today’s dollars than this plan shows.',
   profileMixNone: 'No mix yet: your plan needs one before it can run.',
   profileMixTickerNone: 'A fund B9 doesn’t know: its mix is still needed before your plan can run.',
   // The drawer frame (`ProfileDrawer.tsx`).
@@ -4060,7 +4095,7 @@ export const copy = {
     'What goes into each account every year while its owner still works. Pick a card to fill it in, and add another account with Add saving.',
   setupSavingsPremade:
     'Each card here starts as a 401(k) for one of you who still works. Pick it to fill it in; you can change its kind there, or add another account with Add saving.',
-  setupIntroNetWorth: 'Every account the two of you hold today: what is in it, and how it is invested. Add each one with Add account.',
+  setupIntroNetWorth: 'Every account the two of you hold today: what is in it, and how it is invested. Add each one with Add account, and any mortgage or other loan the same way.',
   setupIntroExpenses: 'What the two of you spend in a year, and the medical costs you pay yourselves. Pick a card to fill it in.',
   setupIntroExpensesWorking:
     'What the two of you spend in a year in retirement, the medical costs you pay yourselves, and what a year costs while either of you still works. Pick a card to fill it in.',
@@ -8324,6 +8359,27 @@ export const slots = {
     `${name}: about ${stock}% stocks, ${bond}% bonds and ${cash}% cash, from its fund company’s own figures.`,
   profileAccountMeta: (treatment: string, owner: string): string => `${treatment} · ${owner}`,
   profileInvestmentTotal: (category: string, total: string): string => `${category}: ${total}`,
+  /** Gap 4's U7 (R9): a debt prints in parentheses, as RightCapital prints one ("$300,000" → "($300,000)"). */
+  netWorthDebt: (dollars: string): string => `(${dollars})`,
+  /** A loan's row on Net Worth: whose it is and the month its balance was read (the balance shown is that month's). */
+  loanRowMeta: (owner: string, monthYear: string): string => `${owner} · owed as of ${monthYear}`,
+  loanRowLastPayment: (year: number): string => `Last payment in ${year}`,
+  loanRowPaidOffEarly: (year: number): string => `Paid off early in ${year}`,
+  /** The balance box's help when the balance was read in an earlier month (KTD7: a new figure re-stamps it). */
+  loanBalanceReadIn: (monthYear: string): string => `What you owed in ${monthYear}. Type what you owe now to update it.`,
+  errLoanRate: (min: string, max: string): string => `Type the yearly rate, from ${min}% to ${max}%.`,
+  errLoanNeverPaidOff: (interest: string): string =>
+    `At this payment the balance never goes down: the first month’s interest alone is $${interest}. Check the payment, the balance and the rate.`,
+  errLoanPayoffPast: (year: number): string => `Type ${year} or later: an early payoff year can’t be in the past.`,
+  errLoanPayoffAfterNatural: (monthYear: string): string =>
+    `At this payment it’s paid off in ${monthYear}, before that year. Leave this blank, or type an earlier year.`,
+  /** KTD10's read-back: a payment typed with tax and insurance in it pays off years early, so the month names the check. */
+  loanPayoffReadBack: (payment: string, monthYear: string): string =>
+    `At $${payment} a month, this is paid off in ${monthYear}. Does that match your statement? If your statement ends later, your payment may include property tax or insurance: enter principal and interest only.`,
+  loanLumpReadBack: (year: number, lump: string): string => `In ${year} the $${lump} still owed is paid at once, out of your savings that year.`,
+  /** KTD10: a working-year cost typed before the loan was entered never goes stale on its own, so both figures are named. */
+  loanLeaveOutW: (w: string, payment: string, yearly: string): string =>
+    `Your working-year cost is $${w} a year. If it includes this $${payment} a month payment, lower it by $${yearly} a year.`,
   /** The legal limit a deposit drawer prints (computed, never typed: `contributionCeilingFor`). `family` names whose
    *  accounts share it. */
   profileLimitShared: (owner: string, limit: string, family: string): string =>

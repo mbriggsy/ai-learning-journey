@@ -24,6 +24,7 @@ import { PersonDrawer, StateDrawer } from './drawers/FamilyDrawers'
 import { HealthDrawer, MedicareDrawer } from './drawers/GoalsDrawers'
 import { SalaryDrawer, SocialSecurityDrawer, WorkInvestDrawer } from './drawers/IncomeDrawers'
 import { HomeSaleDrawer } from './drawers/HomeSaleDrawer'
+import { LoanDrawer } from './drawers/LoanDrawer'
 import { OneTimeDrawer } from './drawers/OneTimeDrawer'
 import { OtherIncomeDrawer } from './drawers/OtherIncomeDrawer'
 import { WorkingCostDrawer } from './drawers/WorkingCostDrawer'
@@ -53,9 +54,14 @@ function NoDrawer({ onClose, onClosed }: Pick<DrawerBodyProps, 'onClose' | 'onCl
 
 export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { readonly target: DrawerTarget }) {
   // An account door is read against the live list here too (the shell's doors already do): an account named by an id
-  // that is gone opens no drawer, never another account. Read once, at open (the host keys each open): a Delete inside
-  // the drawer then closes it through its own exit, never by swapping it out mid-close.
-  const [target] = useState(() => liveDoor(asked, props.model.getSnapshot().draft.enteredAccounts))
+  // that is gone opens no drawer, never another account. A loan's door is always its id, and a loan gone opens none either
+  // (insight 201). Read once, at open (the host keys each open): a Delete inside the drawer then closes it through its own
+  // exit, never by swapping it out mid-close.
+  const [target] = useState(() => {
+    const draft = props.model.getSnapshot().draft
+    const live = liveDoor(asked, draft.enteredAccounts)
+    return live !== null && live.kind === 'loan' && !(draft.loans ?? []).some((l) => l.id === live.id) ? null : live
+  })
   if (target === null) return <NoDrawer onClose={props.onClose} onClosed={props.onClosed} />
   switch (target.kind) {
     case 'person':
@@ -80,6 +86,10 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
       return <HomeSaleDrawer at={{ index: target.index }} {...props} />
     case 'new-home-sale':
       return <HomeSaleDrawer at="new" {...props} />
+    case 'loan':
+      return <LoanDrawer at={{ id: target.id }} {...props} />
+    case 'new-loan':
+      return <LoanDrawer at="new" {...props} />
     case 'account':
       return (
         <AccountDrawer

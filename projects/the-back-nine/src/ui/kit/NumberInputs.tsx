@@ -24,7 +24,7 @@
  */
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { CircleAlert } from 'lucide-react'
-import { formatMoney, formatPercent, parseMoney, parsePercent } from '@intake/moneyFormat'
+import { formatMoney, formatMoneyCents, formatPercent, parseMoney, parsePercent } from '@intake/moneyFormat'
 import { cn } from './cn'
 
 interface NumberInputProps {
@@ -66,6 +66,7 @@ interface Affix {
 }
 
 const MONEY: Affix = { parse: parseMoney, format: formatMoney, prefix: '$' }
+const MONEY_CENTS: Affix = { parse: parseMoney, format: formatMoneyCents, prefix: '$' }
 const PERCENT: Affix = { parse: parsePercent, format: formatPercent, suffix: '%' }
 /** A whole number (a year, an age, a count, a whole percent): digits only, never a sign, a decimal or a group comma. */
 const parseWhole = (text: string): number | undefined => (/^\s*\d{1,6}\s*$/.test(text) ? Number(text.trim()) : undefined)
@@ -224,12 +225,16 @@ function NumberInput({
   )
 }
 
-export type MoneyInputProps = NumberInputProps
+export type MoneyInputProps = NumberInputProps & {
+  /** Show a figure with cents to the cent (a loan's balance and payment, as a statement prints them); whole dollars
+   *  by default. The parse is the same either way: the committed figure always keeps its cents. */
+  readonly cents?: boolean
+}
 export type PercentInputProps = NumberInputProps
 
 /** Dollars: `$` inside the box, whole-dollar display, parsed by `parseMoney`. */
-export function MoneyInput(props: MoneyInputProps) {
-  return <NumberInput affix={MONEY} {...props} />
+export function MoneyInput({ cents = false, ...props }: MoneyInputProps) {
+  return <NumberInput affix={cents ? MONEY_CENTS : MONEY} {...props} />
 }
 
 /** A percent: `%` on the right, the figure right-aligned, parsed by `parsePercent` into a fraction. */

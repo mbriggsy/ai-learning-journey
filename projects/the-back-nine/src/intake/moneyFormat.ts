@@ -30,6 +30,13 @@ export function formatMoney(value: number | undefined): string {
 
 const usdCents = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
+/** A figure as a statement prints it: whole dollars bare, anything with cents to the cent ("1,800", "1,798.65"). For a
+ *  loan's balance and payment (gap 4's U7), whose cents decide the payoff month the drawer reads back. */
+export function formatMoneyCents(value: number | undefined): string {
+  if (value === undefined) return ''
+  return Number.isInteger(value) ? usd.format(value) : usdCents.format(value)
+}
+
 /** Two figures for one sentence, in whole dollars — unless they round to the SAME dollar, where both
  *  print to the cent so the sentence still shows that they differ (a comparison made at the cent,
  *  like KTD21's stale check, must never read "$84,000 … now $84,000"). */

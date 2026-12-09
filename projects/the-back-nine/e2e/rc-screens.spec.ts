@@ -4368,6 +4368,100 @@ for (const size of RC12_SIZES) {
   })
 }
 
+// ── Gap 4's U7 · loans on Net Worth (the plan's U7: its fit arms, the loans reachable on the phone) ─────────────────────
+// - ?seed=mortgage: the kinds list shows at both sizes (a loan exists); Loans is a button that shows the loan's row, its
+//   balance in parentheses and its last payment's year; the loan's drawer sits inside the window (a full-screen sheet on
+//   the phone) with its payoff read-back and every line under the fields reachable; Escape hands focus back to the row;
+// - ?seed=retired: no loan, so the kinds list stays off the phone; a first loan through Add account's Loan saves, and its
+//   row is on screen and focused (the kind switches to Loans in the same render), the list then on the phone too;
+// - ?seed=dateloan: U12's "Loan payments" row in the W drawer's money picture, its words inside the drawer (the b9-53
+//   close's landmine (c): shipped unmeasured at both sizes).
+for (const size of RC12_SIZES) {
+  test.describe(`gap 4's U7 · loans on Net Worth ${size.title}`, () => {
+    test.use(size.use)
+
+    test('?seed=mortgage: the Loans kind shows the loan; its drawer fits and reads back its payoff; Escape returns to the row', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 60_000)
+      await gotoSeedFinal(page, 'mortgage')
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      await toProfile(page, PROFILE['net-worth'], size.phone)
+      const loans = page.locator('main.result [data-networth-category="loans"]')
+      await expect(loans, 'the kinds list shows while a loan exists').toBeVisible()
+      await loans.click()
+      await expect(loans).toHaveAttribute('aria-current', 'true')
+      await expect(page.locator('main.result [data-networth-header="loans"]')).toContainText('($300,000)')
+      const row = page.locator('main.result [data-profile-card="loan-loan-mortgage"]')
+      await expect(row).toBeVisible()
+      await expect(row).toContainText('($300,000)')
+      await expect(row).toContainText(slots.loanRowLastPayment(SEED_BUILD_YEAR + 29))
+      await noSidewaysScroll(page, 'mortgage net-worth loans')
+      if (!size.phone) {
+        const bottom = await row.evaluate((el) => el.getBoundingClientRect().bottom)
+        expect(bottom, 'the loan row inside the first frame').toBeLessThanOrEqual(REAL.height)
+      }
+      await row.click()
+      await assertDrawerFits(page, 'mortgage loan', size.phone)
+      const dialog = page.getByRole('dialog')
+      await expect(dialog.locator('[data-loan-readback]').first()).toContainText(`December ${SEED_BUILD_YEAR + 29}`)
+      const last = dialog.locator('[data-loan-unknowable]').last()
+      await last.scrollIntoViewIfNeeded()
+      await expect(last, 'the last line under the fields is reachable inside the drawer').toBeInViewport()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await expect(row, 'focus back on the loan row').toBeFocused()
+    })
+
+    test('?seed=retired: a first loan from Add account saves, and its row is on screen and focused', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 60_000)
+      await gotoSeedFinal(page, 'retired')
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      await toProfile(page, PROFILE['net-worth'], size.phone)
+      await expect(page.locator('main.result [data-networth-category="loans"]'), 'no loan: the kinds list is on the laptop only').toBeVisible({ visible: !size.phone })
+      await page.getByRole('button', { name: copy.profileAddAccount }).click()
+      await page.getByRole('menuitem', { name: copy.loanKind }).click()
+      await assertDrawerFits(page, 'retired new loan', size.phone)
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('textbox', { name: copy.loanNameLabel }).fill('Car loan')
+      await dialog.locator('[data-choice-group="loan-owner"] label').filter({ hasText: copy.blueprintBothOfYou }).click()
+      await dialog.getByRole('textbox', { name: copy.loanBalanceLabel }).fill('30,000')
+      await dialog.getByRole('textbox', { name: copy.loanRateLabel }).fill('6')
+      await dialog.getByRole('textbox', { name: copy.loanPaymentLabel }).fill('579.98')
+      await dialog.getByRole('textbox', { name: copy.loanPaymentLabel }).press('Tab')
+      // The read-back's lead, up to its month (the month is the pinned page clock's read month plus five years of payments).
+      await expect(dialog.locator('[data-loan-readback]').first()).toContainText(slots.loanPayoffReadBack('579.98', '|').split('|')[0]!)
+      await dialog.getByRole('button', { name: copy.profileDrawerSave }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      const row = page.locator('main.result [data-profile-card^="loan-"]')
+      await expect(row).toHaveCount(1)
+      await expect(row).toBeVisible()
+      await expect(row, 'focus on the new loan’s row').toBeFocused()
+      await expect(page.locator('main.result [data-networth-header="loans"]')).toContainText('($30,000)')
+      await expect(page.locator('main.result [data-networth-category="loans"]'), 'a loan exists: the kinds list shows on the phone too').toBeVisible()
+      await noSidewaysScroll(page, 'retired net-worth first loan')
+    })
+
+    test('?seed=dateloan: the money picture’s "Loan payments" row reads inside the W drawer (U12’s row, measured)', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 60_000)
+      await gotoSeedFinal(page, 'dateloan')
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      const dialog = await openWDrawer(page, size.phone)
+      const row = dialog.locator('[data-money-picture] [data-ledger-row]').filter({ hasText: copy.workingLedgerLoanPayments })
+      await expect(row).toHaveCount(1)
+      await row.scrollIntoViewIfNeeded()
+      await expect(row).toBeInViewport()
+      await expect(row).toContainText(slots.workingLedgerLoanOn(['Car loan']))
+      const r = await row.evaluate((el) => {
+        const b = el.getBoundingClientRect()
+        const d = el.closest('[role="dialog"]')!.getBoundingClientRect()
+        return { left: b.left - d.left, right: d.right - b.right }
+      })
+      expect(r.left, 'the row inside the drawer (left)').toBeGreaterThanOrEqual(0)
+      expect(r.right, 'the row inside the drawer (right)').toBeGreaterThanOrEqual(0)
+      await noSidewaysScroll(page, 'dateloan picture')
+    })
+  })
+}
+
 test.describe(`RC13a · a Profile drawer's Save and Back (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 

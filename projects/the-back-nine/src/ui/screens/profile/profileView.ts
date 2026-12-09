@@ -40,6 +40,7 @@ import { tablePerson } from '../../workbench/tableRun'
 import { accountName } from '../investment/investmentView'
 import type { AccountFacet } from './drawers/accountFields'
 import { oneTimeBalancesNow, oneTimeCardFlagWords, oneTimeCardRows } from './drawers/oneTimeFields'
+import { loanEndWords, loanOwnerWords, monthYearWords } from './drawers/loanFields'
 import { oneTimeSaveYear, type BalancesYear } from '../../resultSave'
 
 export type ProfileScreenId =
@@ -67,6 +68,10 @@ export type DrawerTarget =
    *  drawer would rebuild it as a tax-free gift (`oneTimeTargetOf` routes each item by its kind). */
   | { readonly kind: 'home-sale'; readonly index: number }
   | { readonly kind: 'new-home-sale' }
+  /** A loan on Net Worth (gap 4's U7), by its stable id, never its place in the list (insight 201: a door read from one
+   *  copy of the list opens nothing when its loan is gone, `DrawerFor`); a new one from Add account's Loan. */
+  | { readonly kind: 'loan'; readonly id: string }
+  | { readonly kind: 'new-loan' }
   /** An account, on the facet its page shows. A door from outside Profile (the yearly yield build's estimate line, KTD11)
    *  may name the account's stable id, which wins over the index in the live list (the readout read a committed draft; an
    *  account gone opens no drawer, `drawerHost.ts`'s `liveDoor`), and the section it opens at (`yield-form`: focus lands
@@ -109,6 +114,7 @@ export type CardIcon =
   | 'money-picture'
   | 'one-time'
   | 'home-sale'
+  | 'loan'
 
 export interface CardView {
   /** Stamped on the card (`data-profile-card`): focus comes back to it when its drawer closes. */
@@ -143,20 +149,40 @@ export interface NetWorthRowView {
   readonly id: string
   readonly name: string
   readonly meta: string
-  readonly mix: string
+  /** The row's second grey line: an account's mix, a loan's last payment year. */
+  readonly detail: string
   readonly balance: string
   readonly target: DrawerTarget
+}
+
+/** The kinds of record Net Worth lists (RightCapital's master list): what B9 can hold. */
+export type NetWorthCategoryId = 'investment' | 'loans'
+
+/** One kind's master row, its detail strip and its rows. */
+export interface NetWorthCategoryView {
+  readonly id: NetWorthCategoryId
+  readonly label: string
+  /** The master row's figure: the kind's total, a debt in parentheses. */
+  readonly total: string
+  /** The detail strip ("Investment: $735,000", "Loans: ($300,000)"). */
+  readonly header: string
+  /** The rows list's accessible name. */
+  readonly listLabel: string
+  readonly rows: readonly NetWorthRowView[]
+  readonly empty: string | null
 }
 
 export interface NetWorthView {
   readonly intro: string
   readonly bandLabel: string
+  /** The invested accounts' total: never net of a loan (R9: the house is not in the model, so no net worth figure). */
   readonly total: string
-  readonly category: string
-  readonly categoryTotal: string
-  readonly header: string
-  readonly rows: readonly NetWorthRowView[]
-  readonly empty: string | null
+  readonly investment: NetWorthCategoryView
+  readonly loans: NetWorthCategoryView
+  /** The kind selected when the page opens: Investment, unless there are no invested accounts and a loan exists. */
+  readonly opensOn: NetWorthCategoryId
+  /** A loan exists: the master list then shows on the phone too, so the two kinds can be switched there. */
+  readonly hasLoans: boolean
   readonly add: AddMenuView | null
   /** The balances as entered (in the aged year where one is given), then the stopgap line, word for word. */
   readonly notes: readonly string[]
@@ -433,6 +459,8 @@ function accountAddItems(page: AccountAddPage): readonly AddItem[] {
     ...single('hsa', copy.investBucketHsa),
     // Net Worth only: an inherited IRA takes no deposits, so Savings never offers it (U13; `offered`).
     ...single('inherited-ira', copy.investBucketInherited),
+    // Net Worth only: a mortgage or other loan (gap 4's U7), where RightCapital's Add Account offers Loan.
+    ...(page === 'net-worth' ? [{ id: 'loan', label: copy.loanKind, target: { kind: 'new-loan' } as const }] : []),
   ]
 }
 
@@ -714,19 +742,45 @@ export function netWorthView(d: ScenarioDraft, agedBalancesYear: number | undefi
     id: `account-${index}`,
     name: accountCardName(d, a),
     meta: slots.profileAccountMeta(treatmentOf(a.kind), person(d, a.ownerIndex).label),
-    mix: mixWords(d, a),
+    detail: mixWords(d, a),
     balance: dollars(a.valueToday),
     target: { kind: 'account', index, facet: 'holdings' } as const,
+  }))
+  // Each loan's stored balance, read in its own month (KTD7: the balance is that month's, never re-aged), as a debt.
+  const loans = d.loans ?? []
+  const owed = loans.reduce((s, l) => s + Math.round(l.balance), 0)
+  const loanRows = loans.map((l) => ({
+    id: `loan-${l.id}`,
+    name: l.name,
+    meta: slots.loanRowMeta(loanOwnerWords(d, l.owner), monthYearWords(l.balanceYear, l.balanceMonth)),
+    detail: loanEndWords(l),
+    balance: slots.netWorthDebt(dollars(l.balance)),
+    target: { kind: 'loan', id: l.id } as const,
   }))
   return {
     intro: copy.profileNetWorthIntro,
     bandLabel: copy.snapshotInvestedTitle,
     total: dollars(total),
-    category: copy.profileNetWorthInvestment,
-    categoryTotal: dollars(total),
-    header: slots.profileInvestmentTotal(copy.profileNetWorthInvestment, dollars(total)),
-    rows,
-    empty: rows.length === 0 ? (readOnly ? copy.profileNetWorthNoAccountsReadOnly : copy.profileNetWorthNoAccounts) : null,
+    investment: {
+      id: 'investment',
+      label: copy.profileNetWorthInvestment,
+      total: dollars(total),
+      header: slots.profileInvestmentTotal(copy.profileNetWorthInvestment, dollars(total)),
+      listLabel: copy.profileNetWorthAccountsLabel,
+      rows,
+      empty: rows.length === 0 ? (readOnly ? copy.profileNetWorthNoAccountsReadOnly : copy.profileNetWorthNoAccounts) : null,
+    },
+    loans: {
+      id: 'loans',
+      label: copy.profileNetWorthLoans,
+      total: slots.netWorthDebt(dollars(owed)),
+      header: slots.profileInvestmentTotal(copy.profileNetWorthLoans, slots.netWorthDebt(dollars(owed))),
+      listLabel: copy.profileNetWorthLoansLabel,
+      rows: loanRows,
+      empty: loanRows.length === 0 ? (readOnly ? copy.profileNetWorthNoLoansReadOnly : copy.profileNetWorthNoLoans) : null,
+    },
+    opensOn: rows.length === 0 && loanRows.length > 0 ? 'loans' : 'investment',
+    hasLoans: loanRows.length > 0,
     add: readOnly ? null : { label: copy.profileAddAccount, items: accountAddItems('net-worth') },
     notes: [
       agedBalancesYear === undefined ? copy.snapshotInvestedAsEntered : slots.snapshotInvestedAsEnteredIn(agedBalancesYear),
@@ -774,6 +828,11 @@ export function cardIdOf(target: DrawerTarget, newIndex?: number): string | null
       return newIndex === undefined ? null : `one-time-${newIndex}`
     case 'new-account':
       return newIndex === undefined ? null : `account-${newIndex}`
+    case 'loan':
+      return `loan-${target.id}`
+    // A new loan's card is named by its drawer at close (its id is minted there).
+    case 'new-loan':
+      return null
     case 'living':
     case 'medical':
     case 'working-cost':

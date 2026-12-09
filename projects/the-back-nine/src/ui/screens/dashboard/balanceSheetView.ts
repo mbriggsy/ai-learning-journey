@@ -114,7 +114,7 @@ export function balanceSheetView(d: ScenarioDraft, agedBalancesYear: number | un
           ),
         }
   // Each account's row from Net Worth, grouped by its kind, the first person's accounts before the second's.
-  const rowById = new Map(worth.rows.map((r) => [r.id, r]))
+  const rowById = new Map(worth.investment.rows.map((r) => [r.id, r]))
   const groups = kinds.flatMap((k): BalanceDetailsGroup[] => {
     const accounts = d.enteredAccounts
       .map((a, index) => ({ a, index }))

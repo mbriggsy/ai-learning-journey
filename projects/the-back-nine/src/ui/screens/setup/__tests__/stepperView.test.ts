@@ -77,7 +77,7 @@ describe('the walk’s step ids on the six steps (plan RC14’s table)', () => {
 describe('the pages', () => {
   const cardIds = (d: ScenarioDraft, step: (typeof SETUP_STEPS)[number]) => {
     const p = setupPage(d, step)
-    return p.kind === 'cards' ? p.view.cards.map((c) => c.id) : p.view.rows.map((r) => r.id)
+    return p.kind === 'cards' ? p.view.cards.map((c) => c.id) : [...p.view.investment.rows, ...p.view.loans.rows].map((r) => r.id)
   }
 
   it('the pre-made cards exist before any typing: both people and the state, Social Security for each, Living and medical, Retirement for each', () => {

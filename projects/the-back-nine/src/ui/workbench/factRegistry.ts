@@ -68,6 +68,7 @@ const ACCOUNT_DRAWERS: readonly FactDrawerId[] = ['account', 'new-account']
 const INCOME_DRAWERS: readonly FactDrawerId[] = ['income', 'new-income']
 const INFLOW_DRAWERS: readonly FactDrawerId[] = ['one-time', 'new-one-time']
 const SALE_DRAWERS: readonly FactDrawerId[] = ['home-sale', 'new-home-sale']
+const LOAN_DRAWERS: readonly FactDrawerId[] = ['loan', 'new-loan']
 
 export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   people: { kind: 'nested', record: 'person' },
@@ -223,20 +224,18 @@ export const INFLOW_FACTS: Record<OneTimeInflowKey, FactDisposition> = {
   closed: shown(...SALE_DRAWERS),
 }
 
-/** A loan's facts (gap 4's U14 saved them; U7 builds their drawer, `LoanDrawer.tsx` on Net Worth and in the stepper,
- *  and turns each asked field to `shown`). Until then no drawer asks them, so each is filed here with that why; the read
- *  month and year stay not-a-fact for good, as the inherited IRA's `askedYear` does: the drawer stamps them. */
-const NO_LOAN_DRAWER_YET = notAFact('No drawer asks it yet: gap 4’s U7 builds the loan drawer on Net Worth, which asks it.')
+/** A loan's facts (gap 4's U14 saved them; U7's drawer, `LoanDrawer.tsx`, asks each on Net Worth and in the stepper).
+ *  The read month and year are not-a-fact for good, as the inherited IRA's `askedYear` is: the drawer stamps them. */
 export const LOAN_FACTS: Record<keyof LoanRecord, FactDisposition> = {
   id: notAFact('A stable id the tool mints so a drawer can name the loan; never something the household told it.'),
-  name: NO_LOAN_DRAWER_YET,
-  owner: NO_LOAN_DRAWER_YET,
-  balance: NO_LOAN_DRAWER_YET,
+  name: shown(...LOAN_DRAWERS),
+  owner: shown(...LOAN_DRAWERS),
+  balance: shown(...LOAN_DRAWERS),
   balanceYear: notAFact('The calendar year the balance was read, stamped by the tool when the balance is entered or changed.'),
   balanceMonth: notAFact('The month the balance was read, stamped by the tool when the balance is entered or changed.'),
-  interestRate: NO_LOAN_DRAWER_YET,
-  monthlyPayment: NO_LOAN_DRAWER_YET,
-  payoffYear: NO_LOAN_DRAWER_YET,
+  interestRate: shown(...LOAN_DRAWERS),
+  monthlyPayment: shown(...LOAN_DRAWERS),
+  payoffYear: shown(...LOAN_DRAWERS),
 }
 
 const RECORDS = [

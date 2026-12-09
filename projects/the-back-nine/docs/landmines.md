@@ -605,7 +605,8 @@ tests
   `.reentry-notes`), and run each one whose draft reaches the new predicate, or the whole `verify:fit`.
 - **(b9-3, 11-09) To typecheck `e2e/` (Playwright compiles with esbuild and never typechecks), use a scratch tsconfig that adds
   it**, and when it lives in the scratchpad it must name its `types` by absolute path (`<project>/node_modules/@types/node`,
-  `<project>/node_modules/vite/client`) (b9-4).
+  `<project>/node_modules/vite/client`) (b9-4). The one error such a config then reports, `src/ui/UpdateToast.tsx`'s `virtual:pwa-register/react`, is the
+  config's (it maps no PWA types), never the spec's (b9-54).
 - **(b9-5, 11-05) Never run an e2e harness while anyone edits `src`.** An HMR reload mid-wait reds arms falsely (the fit and caddie
   lanes saw final-tier timeouts and a vanished `[data-caddie-scroller]`); run the whole gates on a quiet tree, or a no-HMR server
   (the fit verifier wrapped `vite.config.ts` with its own `cacheDir` in the scratchpad, so the shared `node_modules/.vite` was never
@@ -1566,6 +1567,11 @@ refusal witness), so `gotoSeedFinal` times out on it — anchor on `main.result`
 
 ## UI and product
 
+- **(b9-54, 12-09) The RightCapital reference screenshots are not on this laptop.** `docs/research/rightcapital-ui-reference.md` points at
+  `C:/Users/brigg/.claude/projects/C--users-brigg-ai-learning-journey-projects-the-back-nine/b9-ui-research/`, and no `rc-shell` folder
+  exists anywhere under `C:/Users/brigg` on the rebuilt Dell (searched 6 levels deep, 12-09). Build a clone unit from the build sheet's
+  written anatomy (its §2 sections are detailed: U7's drawer and Net Worth came from §2.0 and §2.5), and say so in the unit's notes;
+  if a unit needs a picture the words do not settle, that is a question for Briggsy (the folder may survive on the dead Lenovo or OneDrive).
 - **(b9-39, 12-08) The theme renames Tailwind's font weights, so `font-normal` builds nothing.** `theme.css` declares `--font-weight-light`, `-regular`, `-medium` and `-semibold`; the regular weight is `font-regular` (`Button.tsx`, `DataTable.tsx`). A `font-normal` inside a `data-selected:font-semibold` item rendered the Select's detail line at 600; check a weight class against `theme.css` before trusting it.
 - **(b9-35, 12-08) A Shell reader that needs only a bundle's rows rides `useBundleRows` (`src/ui/shell/Shell.tsx`), never `useSlotRun`.** A slot asks the many-futures run as well as the two named futures; in the unit suite that ran a full date-route run on the main-thread fallback (two `ActionItemsTray.test.tsx` tests timed out on `dip`), and in the app it holds the one engine worker ahead of the household's own runs. And never build a run's params on every render: `acaPricedForRun` builds them, so wrap it in a `useMemo` keyed on the committed answer.
 - **(b9-2, 11-28) The home-sale drawer's field order is not R4's.** What it sells for and what is kept share one row (both

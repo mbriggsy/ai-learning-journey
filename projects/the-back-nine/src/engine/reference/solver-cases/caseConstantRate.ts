@@ -114,7 +114,7 @@ function buildCandidates(): readonly CandidateStrategy[] {
   // candidate set is exactly the four searched policies × conversion-0.
   const { candidates, rejected } = enumerateCandidates({
     anchor: {
-      committed: { rmd: 0, conversion: 0, ongoingTaxable: STREAM_TAXABLE, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026 },
+      committed: { rmd: 0, conversion: 0, ongoingTaxable: STREAM_TAXABLE, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, priceShift: 0 },
       acaCliffMagi: null,
       irmaa: null,
       pretaxAvailableAtStart: 4_000_000,

@@ -86,7 +86,7 @@ export function rateReadBack(line: BudgetLine, startCalendarYear: number): strin
   const g = line.growthRate
   if (g === undefined || !Number.isFinite(g) || !growthRateInRange(g)) return null
   if (!Number.isFinite(line.annualAmountReal) || line.annualAmountReal < 0) return null
-  const factor = ratedLineFactor(g, startCalendarYear, RATE_READ_BACK_YEARS)
+  const factor = ratedLineFactor(g, startCalendarYear, RATE_READ_BACK_YEARS, 0)
   const pace = Math.abs(factor - 1) <= 0.01 ? 'same' : factor < 1 ? 'slower' : 'faster'
   return slots.budgetRateReadBack(pace, startCalendarYear + RATE_READ_BACK_YEARS, formatMoney(line.annualAmountReal * factor), line.everyYears !== undefined)
 }
@@ -107,7 +107,7 @@ export function ratedLevelShiftAt(items: readonly BudgetLine[], startCalendarYea
   for (const line of items) {
     const g = line.growthRate
     if (g === undefined || !Number.isFinite(g) || !growthRateInRange(g) || !Number.isFinite(line.annualAmountReal) || !isActiveAt(line, 0)) continue
-    const extra = line.annualAmountReal * (ratedLineFactor(g, startCalendarYear, t) - 1)
+    const extra = line.annualAmountReal * (ratedLineFactor(g, startCalendarYear, t, 0) - 1)
     full += extra
     if (line.tier === 'essentials') essentials += extra
   }
@@ -168,7 +168,7 @@ export function firstYearRepeatOf(items: readonly BudgetLine[] | undefined, at?:
   const first = repeats[0]
   if (first === undefined || first.everyYears === undefined) return null
   const g = first.growthRate
-  const factor = at !== undefined && g !== undefined && Number.isFinite(g) && growthRateInRange(g) ? ratedLineFactor(g, at.startCalendarYear, at.t) : 1
+  const factor = at !== undefined && g !== undefined && Number.isFinite(g) && growthRateInRange(g) ? ratedLineFactor(g, at.startCalendarYear, at.t, 0) : 1
   return { name: lineDisplayName(first), amount: formatMoney(first.annualAmountReal * factor), everyYears: first.everyYears, more: repeats.length - 1 }
 }
 

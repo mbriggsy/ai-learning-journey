@@ -52,7 +52,7 @@ export function marketplaceCrossing(r: LedgerYearRow, without: LedgerYearRow | u
 /** The year's limit in its own frame: its coverage year's table and poverty line for the people living (null under rules
  *  with no limit). */
 const limitFor = (r: LedgerYearRow, calendarYear: number, enhanced: boolean): number | null =>
-  marketplaceLimitLineValue(acaTableForCoverageYear(enhanced, calendarYear), r.alive.filter(Boolean).length, calendarYear)
+  marketplaceLimitLineValue(acaTableForCoverageYear(enhanced, calendarYear), r.alive.filter(Boolean).length, calendarYear, 0)
 
 /**
  * How far the plan's own row sits under the year's marketplace limit, in dollars on the cent grain (the same comparison

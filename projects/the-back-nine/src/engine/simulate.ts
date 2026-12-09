@@ -37,7 +37,7 @@ import { portfolioTotal } from '@engine/sequencing'
 import { inheritedLastYear, inheritedRows, inheritedSchedule, type InheritedAccountOwner } from '@engine/inheritedRmd'
 import { householdBenefits, type BenefitPerson } from '@engine/socialSecurityBenefit'
 import { bothAliveYearBenefit, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
-import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
+import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
 import { workingYearBottomLine } from '@engine/moneyGrain'
 import { carriesHomeSale, homeSaleYear } from '@engine/homeSale'
 import { irmaa } from '@engine/constants'
@@ -84,7 +84,7 @@ export {
   type SurvivorYearBenefit,
   type SurvivorYearCredits,
 } from '@engine/benefitYear'
-export { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
+export { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
 
 /** The CRN draw matrices — pure in (seed, dimensions). */
 export interface Draws {
@@ -1237,6 +1237,16 @@ export function validateParams(params: SimulationParams): string | null {
     if (f > ENGINE_MAX_TAX_RATE_FACTOR) return 'taxRateFactor is above the factor the gross-up is proven to converge at'
     if (params.overlay?.taxEnabled !== true) return 'taxRateFactor needs the tax overlay on (a tax-blind run charges no tax to raise)'
   }
+  // The engine-stresses plan's KTD6 (R16): finite first (insight 010), above 0 (0 would be a second OFF shape), and no
+  // higher than the shift Combined's convergence is proven at (insight 203). Every reader of the shift is a tax or health
+  // price on the tax overlay (and the taxable basis, tax on only), so on a tax-blind run it is a desynced caller.
+  if (params.inflationShift !== undefined) {
+    const s = params.inflationShift
+    if (!Number.isFinite(s)) return 'inflationShift must be finite'
+    if (s <= 0) return 'inflationShift must be above 0 (absent when no inflation stress is chosen: one OFF shape)'
+    if (s > ENGINE_MAX_INFLATION_SHIFT) return 'inflationShift is above the shift the gross-up is proven to converge at'
+    if (params.overlay?.taxEnabled !== true) return 'inflationShift needs the tax overlay on (a tax-blind run deflates nothing)'
+  }
   if (params.people.length === 0) return 'no people'
   // The model is a COUPLE (1 person is the degenerate case; 2 is the couple). Beyond two, the
   // survivor step-down (`allAlive` flips on the FIRST death) and the MFJ→single filing flip
@@ -2213,6 +2223,8 @@ export function simulate(
   const lifespanShift = params.lifespanShiftYears
   // KTD5: the multiple of every tax rate a stress copy carries (absent on every plan's own run).
   const taxRateFactor = params.taxRateFactor
+  // KTD6: the points a stress copy's prices rise faster every year (absent on every plan's own run).
+  const inflationShift = params.inflationShift
   // Log-space moments + the Cholesky factor, computed once.
   const logStock = toLogMoments(market.stock.mean, market.stock.stdDev)
   const logBond = toLogMoments(market.bond.mean, market.bond.stdDev)
@@ -2562,6 +2574,7 @@ export function simulate(
           ...(overlay.oneTimeInflows !== undefined ? { oneTimeInflows: overlay.oneTimeInflows } : {}),
           ...(stockShocks !== undefined ? { stockShocks } : {}),
           ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
+          ...(inflationShift !== undefined ? { inflationShift } : {}),
           // The yearly yield build's U3 (KTD4): the yield profile, spread ONLY when carried (absent ⇒ the byte-identical
           // taxInputs), inside `taxInputs` so the essentials-floor pass reads the SAME profile. Charged from U4.
           ...(overlay.taxableYield !== undefined ? { taxableYield: overlay.taxableYield } : {}),

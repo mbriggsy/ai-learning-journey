@@ -156,7 +156,7 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
   const floor = () =>
     prepareWorkingYearFloor(
       { ordinaryBase: B, investmentIncome: I, ordinaryBaseInvestment: 0 },
-      { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, minLivingAge: 50 },
+      { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, priceShift: 0, minLivingAge: 50 },
     )
 
   it('REFERENT — "uses whichever comes out highest": the floor charges the costliest pure reading, whichever wins (hand-derived, DND 012)', () => {
@@ -178,7 +178,7 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     // ordinary reading, 7,480 + 532 = 8,012 on the gains reading, 7,480 excluded.
     const ordinaryWins = prepareWorkingYearFloor(
       { ordinaryBase: 150_000, investmentIncome: 80_000, ordinaryBaseInvestment: 0 },
-      { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, minLivingAge: 50 },
+      { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, priceShift: 0, minLivingAge: 50 },
     )
     expect(
       workingYearFederalCharge(ordinaryWins, 34_000, 0, 0, 0).tax,
@@ -193,8 +193,8 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     const gainPart = I - ordinaryPart
     // All of I is investment income whatever its character (MAGI $152,000 here: under the line, no surtax).
     const split =
-      ordinaryPlusCapitalGainsTax(B + ordinaryPart + X, gainPart, I, 'mfj', 0, 2026) -
-      ordinaryPlusCapitalGainsTax(B + ordinaryPart, gainPart, I, 'mfj', 0, 2026)
+      ordinaryPlusCapitalGainsTax(B + ordinaryPart + X, gainPart, I, 'mfj', 0, 2026, 0) -
+      ordinaryPlusCapitalGainsTax(B + ordinaryPart, gainPart, I, 'mfj', 0, 2026, 0)
     expect(split, 'the 20/80 split’s increment, by hand').toBeCloseTo(2_700, 6)
     expect(split, 'a mixed character costs more than the max the floor charges — "higher" is true').toBeGreaterThan(charged)
     // LOWER: the ordinary-wins household of the arm above is charged $8,420, but if its $80,000 were
@@ -202,11 +202,11 @@ describe('the working-year tax disclosure row (R13 — the working-year tax floo
     // Form 8960: $7,480 plus the conversion's $532 of surtax).
     const ordinaryWins = prepareWorkingYearFloor(
       { ordinaryBase: 150_000, investmentIncome: 80_000, ordinaryBaseInvestment: 0 },
-      { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, minLivingAge: 50 },
+      { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, priceShift: 0, minLivingAge: 50 },
     )
     const allGains =
-      ordinaryPlusCapitalGainsTax(150_000 + 34_000, 80_000, 80_000, 'mfj', 0, 2026) -
-      ordinaryPlusCapitalGainsTax(150_000, 80_000, 80_000, 'mfj', 0, 2026)
+      ordinaryPlusCapitalGainsTax(150_000 + 34_000, 80_000, 80_000, 'mfj', 0, 2026, 0) -
+      ordinaryPlusCapitalGainsTax(150_000, 80_000, 80_000, 'mfj', 0, 2026, 0)
     expect(allGains, 'the all-gains real increment, by hand').toBeCloseTo(8_012, 6)
     expect(allGains, 'a pure character the max did not pick costs less than the charge — "lower" is true').toBeLessThan(
       workingYearFederalCharge(ordinaryWins, 34_000, 0, 0, 0).tax,

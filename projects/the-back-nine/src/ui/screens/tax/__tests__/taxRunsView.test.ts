@@ -405,7 +405,7 @@ describe('Details', () => {
     const filingOf = new Map(run.rows.map((r) => [run.meta.startCalendarYear + r.t, r.filing]))
     expect(new Set([...line.keys()].map((y) => filingOf.get(y))), '[non-vacuity] both filing columns are read').toEqual(new Set(['mfj', 'single']))
     for (const [year, printed] of line) {
-      const tier = irmaaScheduleAsCompared(irmaa.value, year).tiers[0]!
+      const tier = irmaaScheduleAsCompared(irmaa.value, year, 0).tiers[0]!
       expect(printed, String(year)).toBe(filingOf.get(year) === 'mfj' ? tier.mfjMagiThreshold : tier.singleMagiThreshold)
     }
   })

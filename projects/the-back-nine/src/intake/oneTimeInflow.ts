@@ -188,7 +188,7 @@ export function oneTimeInflowProblems(item: OneTimeInflow, range: OneTimeYearRan
  *  a home sale, the figures its gain is taxed from ({@link homeSaleGainInput}). Called only on a draft with no missing
  *  fact (`buildParams`' gate), so the year is in range. Exhaustive over the kind (insight 147), so no kind runs as
  *  another: a home sale never runs as a tax-free gift. */
-export function oneTimeInflowParams(d: ScenarioDraft, item: OneTimeInflow): OneTimeInflowParams {
+export function oneTimeInflowParams(d: ScenarioDraft, item: OneTimeInflow, priceShift: number): OneTimeInflowParams {
   switch (item.kind) {
     case 'gift':
       return {
@@ -200,7 +200,7 @@ export function oneTimeInflowParams(d: ScenarioDraft, item: OneTimeInflow): OneT
       }
     case 'homeSale':
       // A home is the household's: no heir fields (KTD10). A closed sale's kept money is $0 (R17); its tax still counts.
-      return { year: item.year, cashReal: item.amountReal, homeSale: homeSaleGainInput(d, item) }
+      return { year: item.year, cashReal: item.amountReal, homeSale: homeSaleGainInput(d, item, priceShift) }
     default: {
       const _exhaustive: never = item
       return _exhaustive
@@ -231,13 +231,15 @@ export function homeSaleExcludable(item: OneTimeHomeSale, list: readonly OneTime
  *  the item itself need not be in it yet, so a drawer can read back a sale before it is saved) and the household-figure
  *  deflator for its year, `nominalDeflator(startCalendarYear, t)`: exactly `cumulativePriceIndex` for a plan built in
  *  or before the price index's anchor year (`priceFrame.ts`'s header, test-pinned). The year must be in the plan's
- *  years (the deflator refuses a year before its first). */
-export function homeSaleGainInput(d: ScenarioDraft, item: OneTimeHomeSale): HomeSaleGainInput {
+ *  years (the deflator refuses a year before its first). `priceShift`: a stress copy's higher-inflation shift (the
+ *  engine-stresses plan's KTD6.3; 0 on every plan's own build and every read-back): the price paid and the exclusion are
+ *  fixed dollars, so a faster price rise shrinks both in real terms and the taxed gain grows. */
+export function homeSaleGainInput(d: ScenarioDraft, item: OneTimeHomeSale, priceShift: number): HomeSaleGainInput {
   return {
     soldForReal: item.soldForReal,
     paidDollars: item.paidDollars,
     excludable: homeSaleExcludable(item, d.oneTimeInflows ?? []),
-    deflator: nominalDeflator(d.startCalendarYear, item.year - d.startCalendarYear),
+    deflator: nominalDeflator(d.startCalendarYear, item.year - d.startCalendarYear, priceShift),
   }
 }
 
@@ -270,7 +272,8 @@ const EARLIEST_FIRST_YEAR_NOT_LIVING = 1
  * path leaves out the joint amount, and naming a smaller one would be a case no path runs).
  */
 export function homeSaleReadBack(d: ScenarioDraft, item: OneTimeHomeSale): HomeSaleReadBack {
-  const input = homeSaleGainInput(d, item)
+  // The plan's own figures (a read-back is never a stress copy's).
+  const input = homeSaleGainInput(d, item, 0)
   const t = item.year - d.startCalendarYear
   const couple = d.people.length > 1
   const gain = homeSaleTaxableGain(input, t, couple ? [t + 1, t + 1] : [t + 1])

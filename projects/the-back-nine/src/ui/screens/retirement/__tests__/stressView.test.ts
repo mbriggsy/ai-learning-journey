@@ -93,22 +93,22 @@ describe('stressView — the bars', () => {
     expect(refused.notes).toContain(slots.stressBarWithheld(copy.stressSocialSecurity))
   })
 
-  it('the stopgap line first under the chart, then every stress the plan cannot run by name in one line (the tray says why), then the state clause', () => {
+  it('under the chart, every stress the plan cannot run by name in one line (the tray says why), then the state clause; no stopgap line (U6, R12)', () => {
     for (const seed of [DEV_SEEDS.retired, DEV_SEEDS.health]) {
       const offers = stressOffers(seed)
-      expect(barsOf(view(headline(8), [], offers, 'STATE')).notes).toEqual([copy.stressStopgap, ...notRunLine(offers), 'STATE'])
+      expect(barsOf(view(headline(8), [], offers, 'STATE')).notes).toEqual([...notRunLine(offers), 'STATE'])
     }
     expect(notRunLine(stressOffers(DEV_SEEDS.retired))).toEqual([slots.stressNotRun([copy.stressDropAtRetirement, copy.stressOutOfPocket, copy.stressSubsidyRules])])
     expect(slots.stressNotRun([copy.stressOutOfPocket, copy.stressSubsidyRules])).toBe('Not run on your plan: Out-of-pocket medical and Marketplace discount. Action items says why for each.')
     expect(slots.stressNotRun([copy.stressSubsidyRules])).toBe('Not run on your plan: Marketplace discount. Action items says why.')
     // A stress the tray has turned off is the reader's choice, never "not run on your plan".
     const off = stressView({ startCalendarYear: START, plan: headline(8), planClockYears: 0, offers: stressOffers(DEV_SEEDS.retired), committed: { ...START_SETTINGS, on: { ...START_SETTINGS.on, 'out-of-pocket': false } }, bars: new Map(), stateClause: null, refiguring: false, noDate: false })
-    expect(barsOf(off).notes).toEqual([copy.stressStopgap, slots.stressNotRun([copy.stressDropAtRetirement, copy.stressSubsidyRules])])
+    expect(barsOf(off).notes).toEqual([slots.stressNotRun([copy.stressDropAtRetirement, copy.stressSubsidyRules])])
   })
 
-  it('R9: one line names every bar at Baseline’s count, first after the stopgap; a bar off it, or one with no number, is never named', () => {
+  it('R9: one line names every bar at Baseline’s count, first under the chart; a bar off it, or one with no number, is never named', () => {
     const same = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(9))], ['combined', ready(headline(9))]]))
-    expect(same.notes.slice(0, 2)).toEqual([copy.stressStopgap, slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket, copy.stressCombined])])
+    expect(same.notes.slice(0, 1)).toEqual([slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket, copy.stressCombined])])
     expect(slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket, copy.stressCombined])).toBe(
       'Social Security, Out-of-pocket medical and Combined don’t move your plan’s count by a whole step out of 10.',
     )
@@ -130,16 +130,15 @@ describe('stressView — the bars', () => {
   it('R9: where Baseline already prints "0 of 10", the line says no stress can read lower (never that the plan held)', () => {
     const v = barsOf(view(headline(0, 'already-failing'), [['social-security', ready(headline(0, 'already-failing'))], ['combined', ready(headline(0, 'already-failing'))]]))
     expect(v.bars[0]!.count).toBe(slots.xOfTen(0))
-    expect(v.notes[1]).toBe(slots.stressSameCountAtFloor([copy.stressSocialSecurity, copy.stressCombined]))
-    expect(v.notes[1]).toBe('Your plan already reads 0 of 10, so no stress can read lower: Social Security and Combined read 0 of 10 too.')
+    expect(v.notes[0]).toBe(slots.stressSameCountAtFloor([copy.stressSocialSecurity, copy.stressCombined]))
+    expect(v.notes[0]).toBe('Your plan already reads 0 of 10, so no stress can read lower: Social Security and Combined read 0 of 10 too.')
     expect(v.notes.some((n) => /move your plan’s count/.test(n))).toBe(false)
-    expect(barsOf(view(offset(0.03), [['social-security', ready(offset(0.02))]])).notes[1]).toBe(slots.stressSameCountAtFloor([copy.stressSocialSecurity]))
+    expect(barsOf(view(offset(0.03), [['social-security', ready(offset(0.02))]])).notes[0]).toBe(slots.stressSameCountAtFloor([copy.stressSocialSecurity]))
   })
 
   it('R9: a stress above Baseline draws its own fixed sentence, and Combined holding it says so; a bar below says nothing', () => {
     const v = barsOf(view(headline(7), [['social-security', ready(headline(8))], ['out-of-pocket', ready(headline(6))], ['combined', ready(headline(7))]]))
     expect(v.notes).toEqual([
-      copy.stressStopgap,
       slots.stressSameCount([copy.stressCombined]),
       slots.stressAboveSocialSecurity([copy.stressSocialSecurity]),
       slots.stressCombinedHolds([copy.stressSocialSecurity]),
@@ -154,12 +153,16 @@ describe('stressView — the bars', () => {
     expect(both.notes).toContain(slots.stressSameCount([copy.stressSocialSecurity]))
     expect(both.notes.some((n) => n.includes('reads above your plan'))).toBe(false)
     // A stress that can only lower a count carries no sentence (`src/intake/stress.ts`' docblock says which can rise).
-    expect(STRESS_IDS.filter((id) => STRESS_WORDS[id].above !== null)).toEqual(['drop-now', 'drop-at-retirement', 'higher-taxes', 'social-security', 'longer-life', 'lower-returns'])
+    expect(STRESS_IDS.filter((id) => STRESS_WORDS[id].above !== null)).toEqual(['drop-now', 'drop-at-retirement', 'higher-taxes', 'social-security', 'longer-life', 'higher-inflation', 'lower-returns'])
     // Lower returns above Baseline: its own sentence, and Combined's line names it.
     const returns = barsOf(view(headline(7), [['lower-returns', ready(headline(8))], ['social-security', ready(headline(6))], ['combined', ready(headline(6))]]))
     expect(returns.notes).toContain(slots.stressAboveSmallerSavings([copy.stressLowerReturns]))
     expect(returns.notes.some((n) => n.startsWith(`${copy.stressSocialSecurity} reads above`))).toBe(false)
     expect(returns.notes).toContain(slots.stressCombinedHolds([copy.stressLowerReturns]))
+    // Higher inflation above Baseline (U6): its own sentence, never the smaller-savings line it could share a reason with.
+    const inflation = barsOf(view(headline(7), [['higher-inflation', ready(headline(8))], ['lower-returns', ready(headline(8))]]))
+    expect(inflation.notes).toContain(slots.stressAboveFixedDollars([copy.stressHigherInflation]))
+    expect(inflation.notes).toContain(slots.stressAboveSmallerSavings([copy.stressLowerReturns]))
   })
 
   it('R9: stresses above Baseline for the same reason share one line naming each (the drops, higher taxes and lower returns: smaller savings)', () => {

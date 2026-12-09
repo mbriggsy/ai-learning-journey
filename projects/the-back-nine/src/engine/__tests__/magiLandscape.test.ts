@@ -60,8 +60,8 @@ const TIER1_SINGLE = irmaa.value.tiers[0]!.singleMagiThreshold // 109,000
 // line carries August 2027 — COUNTED from the statute, never read off the index, insight 138) — hand-
 // derived here from the READ Trustees rate: tier 1 MFJ = 2 × round1000(109,000 × (1 + r)²) = 232,000 at
 // r = 3.2 % (§1395r(i)(5)(A)+(B)).
-const ID = irmaaScheduleAsCompared(irmaa.value, 2024)
-const cmp = (c: CommittedYearIncome) => irmaaScheduleAsCompared(irmaa.value, c.calendarYear)
+const ID = irmaaScheduleAsCompared(irmaa.value, 2024, 0)
+const cmp = (c: CommittedYearIncome) => irmaaScheduleAsCompared(irmaa.value, c.calendarYear, 0)
 const CPI = medicareCostTrend.value.cpiNearTermAvg
 const round1000 = (x: number) => Math.round(x / 1_000) * 1_000
 const TIER1_MFJ_BILL2028 = 2 * round1000(TIER1_SINGLE * (1 + CPI) ** 2)
@@ -79,6 +79,7 @@ const ctx = (over: Partial<CommittedYearIncome>): CommittedYearIncome => ({
   // In-window default (the sunset unit): every hand-derived fixture in this file was derived
   // WITH the senior bonus priced, so they anchor 2026. Sunset-year arms override explicitly.
   calendarYear: 2026,
+  priceShift: 0,
   ...over,
 })
 
@@ -150,8 +151,8 @@ describe('acaCliffFillHeadroom (closed form — the linear full-SS metric)', () 
   })
 
   it('cliffMagiFor derives the cliff from the ACTIVE table (84,600 reverted; null enhanced — no cliff exists)', () => {
-    expect(cliffMagiFor(acaApplicablePercentage.value, fplForHousehold(2, 2026))).toBe(CLIFF_2)
-    expect(cliffMagiFor(acaApplicablePercentageEnhanced.value, fplForHousehold(2, 2026))).toBeNull()
+    expect(cliffMagiFor(acaApplicablePercentage.value, fplForHousehold(2, 2026, 0))).toBe(CLIFF_2)
+    expect(cliffMagiFor(acaApplicablePercentageEnhanced.value, fplForHousehold(2, 2026, 0))).toBeNull()
   })
 })
 
@@ -464,8 +465,9 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
   const STD_MFJ = 32_200 // Rev. Proc. 2025-32 §4.14(1)
   const frameOf = (over: Partial<LineFrame> = {}): LineFrame => ({
     calendarYear: 2026,
+    priceShift: 0,
     filing: MFJ,
-    irmaaSchedule: irmaaScheduleAsCompared(irmaa.value, 2030),
+    irmaaSchedule: irmaaScheduleAsCompared(irmaa.value, 2030, 0),
     acaTable: acaApplicablePercentage.value,
     livingCount: 2,
     ...over,
@@ -484,8 +486,8 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
     // Year 1 (2028) is the spouse's death year: simulate keeps a person on the living set while t < their death offset,
     // so 2028 files jointly (§6013(a)(2)) and the owner files single from 2029 (no surviving-spouse rates: no child).
     const years: HouseholdYear[] = [{ living: [h.owner, h.spouse!] }, { living: [h.owner, h.spouse!] }, { living: [h.owner] }]
-    const top22 = (t: number) => bracketTopLineValue('bracket-22', overlayYearContext(h, years, t).filing)
-    expect(overlayYearContext(h, years, 0).calendarYear).toBe(2027)
+    const top22 = (t: number) => bracketTopLineValue('bracket-22', overlayYearContext(h, years, t, 0).filing)
+    expect(overlayYearContext(h, years, 0, 0).calendarYear).toBe(2027)
     expect([top22(0), top22(1), top22(2)]).toEqual([211_400, 211_400, 105_700])
   })
 
@@ -498,7 +500,7 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
     expect(bracketTopFillRoom(c, 'bracket-22')).toBeCloseTo(room22, 3)
     expect(bracketTopFillRoom(c, 'bracket-12')).toBeCloseTo(room12, 3)
     expect(bracketEdgeFillHeadroom(c), 'the next-edge rail stops at the 12% top').toBeCloseTo(room12, 3)
-    expect(lineFillRoom(c, 'bracket-22', frameOf({ irmaaSchedule: irmaaScheduleAsCompared(irmaa.value, 2027) }))).toBeCloseTo(room22, 3)
+    expect(lineFillRoom(c, 'bracket-22', frameOf({ irmaaSchedule: irmaaScheduleAsCompared(irmaa.value, 2027, 0) }))).toBeCloseTo(room22, 3)
   })
 
   it('the room to a CHOSEN Medicare line from below tier 1 is tier 2’s room, never tier 1’s (the next-step rail’s)', () => {
@@ -509,7 +511,7 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
     expect(medicareLineFillRoom(c, 'medicare-1', cmp(c))).toBeCloseTo(TIER1_MFJ - 100_000, 3)
     expect(irmaaStepFillHeadroom(c, cmp(c)), 'the next-step rail stops at tier 1').toBeCloseTo(TIER1_MFJ - 100_000, 3)
     expect(lineFillRoom(c, 'medicare-2', frameOf({ irmaaSchedule: cmp(c) }))).toBeCloseTo(TIER2_MFJ - 100_000, 3)
-    expect(() => medicareLineFillRoom(c, 'medicare-2', irmaaScheduleAsCompared(irmaa.value, 2030)), 'a desynced clock').toThrow(/MAGI year/)
+    expect(() => medicareLineFillRoom(c, 'medicare-2', irmaaScheduleAsCompared(irmaa.value, 2030, 0)), 'a desynced clock').toThrow(/MAGI year/)
   })
 
   it('committed income already over the chosen line gets an explicit $0 (KTD7), never a negative room', () => {
@@ -526,7 +528,7 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
     const level2030 = (1 + CPI) ** 4
     const single = round1000(TIER1_SINGLE * (1 + CPI) ** 6) / level2030
     const joint = (2 * round1000(TIER1_SINGLE * (1 + CPI) ** 6)) / level2030
-    const s2030 = irmaaScheduleAsCompared(irmaa.value, 2030)
+    const s2030 = irmaaScheduleAsCompared(irmaa.value, 2030, 0)
     expect(medicareLineValue('medicare-1', s2030, MFJ)).toBeCloseTo(joint, 6)
     expect(medicareLineValue('medicare-1', s2030, SINGLE)).toBeCloseTo(single, 6)
     expect(medicareLineValue('medicare-1', s2030, MFJ)).toBe(irmaaTierStepLine(s2030, 0, MFJ).lastSafeMagi)
@@ -535,9 +537,9 @@ describe('gap 6 · the lines a conversion fills to: lineValueFor, lineAim, the r
 
   it('the marketplace helper: 400% of the poverty line for two living ($84,600) and for one ($62,600) in coverage 2026; none under rules with no limit or with healthcare off', () => {
     // HHS 2025: $15,650 for one, $5,500 per added person; × 4.0 (§36B(c)(1)(A)).
-    expect(marketplaceLimitLineValue(acaApplicablePercentage.value, 2, 2026)).toBe(CLIFF_2)
-    expect(marketplaceLimitLineValue(acaApplicablePercentage.value, 1, 2026)).toBe(62_600)
-    expect(marketplaceLimitLineValue(acaApplicablePercentageEnhanced.value, 2, 2026)).toBeNull()
+    expect(marketplaceLimitLineValue(acaApplicablePercentage.value, 2, 2026, 0)).toBe(CLIFF_2)
+    expect(marketplaceLimitLineValue(acaApplicablePercentage.value, 1, 2026, 0)).toBe(62_600)
+    expect(marketplaceLimitLineValue(acaApplicablePercentageEnhanced.value, 2, 2026, 0)).toBeNull()
     expect(lineValueFor('marketplace-limit', frameOf({ acaTable: undefined }))).toBeNull()
     expect(lineValueFor('marketplace-limit', frameOf({ livingCount: 1 }))).toBe(62_600)
   })

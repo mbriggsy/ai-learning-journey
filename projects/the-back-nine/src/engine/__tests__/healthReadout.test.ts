@@ -460,12 +460,12 @@ describe('the copay count (the copay gate’s D7 depth, b9-40): how many futures
   it('withinCopayHelp reads 2.5 × the coverage year’s poverty line for the people living, inclusive, on the cent grain (coverage 2026 reads HHS’s 2025 guidelines: $15,650 for one, $21,150 for two, so $39,125 and $52,875)', () => {
     // Externally derived (DND 012): HHS's published 2025 figures times 45 CFR § 155.305(g)(1)(i)(C)'s 250%, never the
     // engine's own table; coverage year 2026 is the price index's base year, so its real dollars are the nominal ones.
-    expect(withinCopayHelp(52_875, 2, 2026), 'two people at the line: "does not exceed"').toBe(true)
-    expect(withinCopayHelp(52_875.01, 2, 2026), 'a cent over').toBe(false)
-    expect(withinCopayHelp(52_875.004, 2, 2026), 'float dust under a cent reads at the line').toBe(true)
-    expect(withinCopayHelp(39_125, 1, 2026), 'one person at the line').toBe(true)
-    expect(withinCopayHelp(39_125.01, 1, 2026), 'one person a cent over').toBe(false)
-    expect(withinCopayHelp(52_875, 1, 2026), 'the couple’s line is over one person’s').toBe(false)
+    expect(withinCopayHelp(52_875, 2, 2026, 0), 'two people at the line: "does not exceed"').toBe(true)
+    expect(withinCopayHelp(52_875.01, 2, 2026, 0), 'a cent over').toBe(false)
+    expect(withinCopayHelp(52_875.004, 2, 2026, 0), 'float dust under a cent reads at the line').toBe(true)
+    expect(withinCopayHelp(39_125, 1, 2026, 0), 'one person at the line').toBe(true)
+    expect(withinCopayHelp(39_125.01, 1, 2026, 0), 'one person a cent over').toBe(false)
+    expect(withinCopayHelp(52_875, 1, 2026, 0), 'the couple’s line is over one person’s').toBe(false)
   })
 
   it('copayHelpFraction is the hand count over ALL paths, and absent where no path had a year priced on the marketplace (buildHealthReadout)', () => {
@@ -495,7 +495,7 @@ describe('the copay count (the copay gate’s D7 depth, b9-40): how many futures
     for (let p = 0; p < params.paths; p++) {
       const named = { stockZ: draws.stockZ[p]!, bondZ: draws.bondZ[p]!, longevityU: draws.longevityU[p]! }
       const rows = dist(simulate({ ...params, paths: 1 }, seed, { namedFuture: named, ledgerRows: true })).ledgerRows!
-      if (rows.some((r) => r.acaIncome !== undefined && withinCopayHelp(r.acaIncome, r.alive.filter(Boolean).length, 2026 + r.t))) within++
+      if (rows.some((r) => r.acaIncome !== undefined && withinCopayHelp(r.acaIncome, r.alive.filter(Boolean).length, 2026 + r.t, 0))) within++
     }
     expect(within, '[non-vacuity] some futures dip within reach').toBeGreaterThan(0)
     expect(within, '[non-vacuity] and some never do').toBeLessThan(params.paths)

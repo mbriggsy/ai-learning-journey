@@ -602,7 +602,7 @@ export function anchoredConversionAmounts(
   if (anchor.irmaa !== null) {
     const { schedule, billedYears } = anchor.irmaa
     assertFrames(billedYears, c, 'irmaa.billedYears', false)
-    const compared = billedYears.map((f) => irmaaScheduleAsCompared(schedule, f.calendarYear))
+    const compared = billedYears.map((f) => irmaaScheduleAsCompared(schedule, f.calendarYear, f.priceShift))
     const metricAt = (k: number, a: number): number => irmaaMagiAtFill(withAmount(billedYears[k]!, a), 0)
     for (let i = 0; i < schedule.tiers.length; i++) {
       // Gap 6's KTD7 and U5: each billed year's aim (magiLandscape.medicareTierAim), never inside the line.
@@ -650,7 +650,7 @@ export function anchoredConversionAmounts(
           (k, a) => metricAt(k, a) > edge, // a bracket edge's aim is the edge (KTD7)
           (k) => {
             const f = taxYears[k]!
-            const d0 = deductionStack(f.filing, f.count65, 0, f.calendarYear)
+            const d0 = deductionStack(f.filing, f.count65, 0, f.calendarYear, f.priceShift)
             const metric = (a: number): number => metricAt(k, a)
             return largestWholeDollarWithin(metric, edge, largestAmountWithin(metric, edge, edge + d0 + 1))
           },

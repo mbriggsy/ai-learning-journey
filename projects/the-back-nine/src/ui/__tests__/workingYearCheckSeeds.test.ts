@@ -74,7 +74,7 @@ describe('a working widow(er) on `datemixed` (Y = 8): her whole widow(er) benefi
     expect(check.ownDeposits).toBe(0)
     expect(check.workingYearCost).toBe(84_000)
     // The floor as the year loop prepares it for this year: single after the death, one member 65+, 2033.
-    const floor = prepareWorkingYearFloor(cash.workingYearOutside, { ssBenefit: cash.ss, filing: 'single', count65: 1, calendarYear: 2033, minLivingAge: 65 })
+    const floor = prepareWorkingYearFloor(cash.workingYearOutside, { ssBenefit: cash.ss, filing: 'single', count65: 1, calendarYear: 2033, priceShift: 0, minLivingAge: 65 })
     const lines = workingYearCashLines(check, floor)
     expect(cents(lines.payroll.total)).toBe(726_750)
     expect(cents(lines.taxOnOutsideIncome)).toBe(1_161_900)

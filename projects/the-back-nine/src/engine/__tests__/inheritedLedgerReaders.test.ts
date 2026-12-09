@@ -234,7 +234,7 @@ describe('the bracket-fill rails: committed income (KTD21; CommittedYearIncome)'
   })
 
   it('the ACA-cliff rail’s closed form subtracts the withdrawal: K = cliff − conversion − other income − Social Security − inherited', () => {
-    const frame = { rmd: 0, conversion: 0, ongoingTaxable: 10_000, ssBenefit: 0, filing: 'single' as const, count65: 0, calendarYear: START }
+    const frame = { rmd: 0, conversion: 0, ongoingTaxable: 10_000, ssBenefit: 0, filing: 'single' as const, count65: 0, calendarYear: START, priceShift: 0 }
     expect(acaCliffFillHeadroom(frame, 80_000)).toBe(70_000)
     expect(acaCliffFillHeadroom({ ...frame, inheritedDistribution: 5_000 }, 80_000)).toBe(65_000)
     // Committed income alone over the cliff: an RMD of $66,000 beside the withdrawal leaves nothing to fill past the

@@ -1307,6 +1307,23 @@ export interface SimulationParams {
    *  `ENGINE_MAX_TAX_RATE_FACTOR` (the gross-up's pass cap is proven there; 1 is a second OFF shape, refused); only with
    *  the tax overlay on (a tax-blind run charges no tax to raise). A stress copy sets it, never the plan. */
   readonly taxRateFactor?: number
+  /** Higher inflation (the engine-stresses plan's KTD6, U6; Stress Test's higher-inflation bar): prices rise this much
+   *  faster every year after the plan's first (a fraction: 0.01 is one percentage point), added to the rate of every
+   *  calendar year after the price index's anchor (`priceIndex.ts`). Everything that grows with prices keeps its real value
+   *  (the engine is real-dollar: Social Security, indexed brackets, the wage base, spending); every figure fixed in dollars
+   *  loses value faster: the frozen tax thresholds (the §86 lines, the senior bonus, the 3.8% surtax's and the 0.9% tax's
+   *  lines, North Carolina's deduction), the poverty row and the Medicare surcharge lines' price frame, and the taxable
+   *  account's cost basis. Medicare's Part B and Part D paths keep their own real path (the plan's KTD6.5). The intake
+   *  figures fixed in dollars (a home sale's price paid and exclusion, a payment at the same dollar amount, a pension
+   *  without a full raise, the HSA catch-up) take it through the stress copy's build, and the investments' real returns
+   *  fall through the copy's market (their nominal returns don't follow, KTD6.6): both set by the same stress choice.
+   *  RightCapital's words: "Increases all inflation rates by the percentage indicated. For example, if general inflation is
+   *  2.5% and you indicate that inflation will be 1% higher, we will use 3.5% as the general inflation rate."
+   *
+   *  PRESENCE-KEYED: ABSENT ⇒ every reader is handed 0, which leaves each price level's bits as they were (byte-identical
+   *  to every earlier run). Above 0 and at most `ENGINE_MAX_INFLATION_SHIFT` (0 is a second OFF shape, refused); only with
+   *  the tax overlay on (a tax-blind run deflates nothing). A stress copy sets it, never the plan. */
+  readonly inflationShift?: number
   /** The compiled itemized budget (P3·U9). ABSENT ⇒ the un-itemized degenerate: the engine spends
    *  the flat `annualSpendingReal` scalar (ratio-on-total at widowhood, unless
    *  {@link survivorOopMedicalReal} rides — then m + r·(S − m), the 2026-10-08 lean) and emits NO
@@ -1513,7 +1530,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4119`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4159`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

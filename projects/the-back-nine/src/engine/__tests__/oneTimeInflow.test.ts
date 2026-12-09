@@ -503,7 +503,7 @@ const bracketTax = (taxable: number, brackets: readonly OrdinaryBracket[]): numb
 const ssWorksheet = (benefit: number, other: number, filing: FilingStatus, year: number): number => {
   if (benefit <= 0) return 0
   const nominal = filing === 'mfj' ? ssProvisionalThresholds.value.mfj : ssProvisionalThresholds.value.single
-  const level = cumulativePriceIndex(year)
+  const level = cumulativePriceIndex(year, 0)
   const line2 = benefit / 2
   const line6 = line2 + other // lines 4–6 (no exclusions, no adjustments)
   const line7 = nominal.fiftyPctOver / level
@@ -521,7 +521,7 @@ const ssWorksheet = (benefit: number, other: number, filing: FilingStatus, year:
  *  line 15 (line 13's MAGI over line 14's threshold, from the form's table: $250,000 married filing jointly, $200,000
  *  single — frozen nominal, so over the year's price level like the SS worksheet's base amounts). */
 const form8960Line17 = (line12: number, line13: number, filing: FilingStatus, year: number): number => {
-  const line14 = (filing === 'mfj' ? 250_000 : 200_000) / cumulativePriceIndex(year)
+  const line14 = (filing === 'mfj' ? 250_000 : 200_000) / cumulativePriceIndex(year, 0)
   const line15 = Math.max(0, line13 - line14)
   const line16 = Math.min(line12, line15)
   return line16 * 0.038
@@ -696,7 +696,7 @@ describe('U9 · the federal slice in its year (AE2; R8, KTD7)', () => {
     expect(out.depletionYear).toBe(1)
     expect(rows[1]!.ranOut).toBe(true)
     expect(rows[1]!.taxPaid).toBeCloseTo(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax, 4)
-    expect(cumulativePriceIndex(START + 1), '[premise] 2027 is one Trustees year past the anchor').toBeCloseTo(1.032, 12)
+    expect(cumulativePriceIndex(START + 1, 0), '[premise] 2027 is one Trustees year past the anchor').toBeCloseTo(1.032, 12)
     expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(70_335 + 0.038 * (600_000 - 250_000 / 1.032), 6)
     expect(federalByWorksheet(0, 600_000, 0, 'mfj', START + 1).tax).toBeCloseTo(83_929.57, 2)
     expect('homeSaleTaxedGain' in rows[1]!).toBe(false)

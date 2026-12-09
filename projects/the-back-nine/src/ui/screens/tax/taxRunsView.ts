@@ -439,7 +439,7 @@ export function detailsView(input: DetailsInput): DetailsView {
   // safe dollar, which is the line itself (only income above it is surcharged), so the column prints the threshold.
   const pinned = irmaa.value
   const firstLine = (calendarYear: number, filing: LedgerYearRow['filing']): number =>
-    medicareLineValue('medicare-1', irmaaScheduleAsCompared(pinned, calendarYear), filing)
+    medicareLineValue('medicare-1', irmaaScheduleAsCompared(pinned, calendarYear, 0), filing)
   return {
     kind: 'table',
     heading,

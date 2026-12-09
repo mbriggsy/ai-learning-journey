@@ -32,6 +32,7 @@ const ctxArb: fc.Arbitrary<CommittedYearIncome> = fc.record({
   // (both edges + outside on both sides), so every property below is pinned in bonus-priced
   // AND bonus-sunset years alike — the ratified "holds every year" arm.
   calendarYear: fc.integer({ min: 2023, max: 2036 }),
+  priceShift: fc.constant(0),
 })
 
 const fillArb = fc.integer({ min: 0, max: 1_000_000 })
@@ -69,7 +70,7 @@ describe('magiLandscape — properties', () => {
   it('IRMAA headroom soundness: the landed MAGI BILLS the baseline’s tier (judged by the billing walk itself, never the rail helper), sits at or under the step’s AIM (gap 6’s U5: the line already printed), and one more dollar always passes the aim (tight, not merely safe); a baseline already past the aim gets only the free below-RMD zone (no added income, never $0: it is a draw ceiling)', () => {
     // Each draw's lines are the ones ITS MAGI year meets (ctxArb spans 2023–2036 — the identity frame
     // and a dozen price-moved ones).
-    const cmp = (c: CommittedYearIncome) => irmaaScheduleAsCompared(irmaa.value, c.calendarYear)
+    const cmp = (c: CommittedYearIncome) => irmaaScheduleAsCompared(irmaa.value, c.calendarYear, 0)
     const bill = (m: number, c: CommittedYearIncome) => irmaaTierSurchargeMonthly(m, c.filing, cmp(c), IRMAA_ANCHOR_SCALES)
     fc.assert(
       fc.property(ctxArb, (c) => {

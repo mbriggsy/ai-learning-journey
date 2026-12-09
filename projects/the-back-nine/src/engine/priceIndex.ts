@@ -31,39 +31,61 @@
  * different read: a ratio whose base year sits in the clamped span silently deletes that span's
  * growth (the IRMAA tiers 1–4 lines ran one CPI year low that way, 1c97f55d). Growth between two
  * years goes through {@link cpiGrowth}, never through a quotient of two clamped levels.
+ *
+ * HIGHER INFLATION (the engine-stresses plan's KTD6.1, U6; `SimulationParams.inflationShift`): every read takes the
+ * run's `priceShift`, a REQUIRED argument (never an optional one defaulting to 0), so typecheck lists every reader and
+ * no caller can read the law's path on a stress copy. The shift is added to the rate of every calendar year AFTER the
+ * anchor: the anchor year is the plan's "now" (the engine's real dollars are its dollars), so its own step, the one
+ * growth reads take from the year before, is the price rise already behind the household and stays as sourced. A run
+ * without the stress passes 0, and `r + 0` is `r` to the bit, so its every level and growth is byte-identical (R15). The
+ * memo is keyed on the shift as well as the year, so a stress copy and the plan's own runs in one worker never read each
+ * other's levels.
  */
 import { medicareCostTrend } from '@engine/constants'
 
-const memo = new Map<number, number>()
+/** The memo of {@link cumulativePriceIndex}, one map per price shift (0 is the law's path). */
+const memo = new Map<number, Map<number, number>>()
 
 /** One calendar year's CPI rate on the Trustees path: the near-term average for every year through
  *  the printed table's edge — the anchor year's OWN rate included (the averaged window, Table II.D1,
- *  opens at the anchor year) — the ultimate rate beyond it. The one rate both reads compound. */
-function cpiRateFor(calendarYear: number): number {
+ *  opens at the anchor year) — the ultimate rate beyond it, plus the run's `priceShift` in every year after the anchor
+ *  (the module header). The one rate both reads compound. */
+function cpiRateFor(calendarYear: number, priceShift: number): number {
   const trend = medicareCostTrend.value
   // The printed table covers anchor+1 .. anchor+premiums.length (verbatim years); the near-term
   // average is the deflator for exactly those years (horizon-matched, healthOverlay's derivation).
   const tableEdge = trend.anchorYear + trend.premiums.length
-  return calendarYear <= tableEdge ? trend.cpiNearTermAvg : trend.cpiUltimate
+  const rate = calendarYear <= tableEdge ? trend.cpiNearTermAvg : trend.cpiUltimate
+  return calendarYear > trend.anchorYear ? rate + priceShift : rate
+}
+
+/** Fail loud on a shift that is not a finite number: NaN would poison every level a run reads (insight 010). The range is
+ *  `validateParams`' (a stress copy's only door into the engine); this guard catches a desynced direct caller. */
+function assertShift(priceShift: number, where: string): void {
+  if (!Number.isFinite(priceShift)) throw new Error(`[priceIndex] ${where}: priceShift must be a finite number (got ${priceShift})`)
 }
 
 /** The cumulative price level of `calendarYear` relative to the trend table's anchor year
- *  (1 at and before the anchor; > 1 after). Divide a NOMINAL figure by it to get real dollars. */
-export function cumulativePriceIndex(calendarYear: number): number {
+ *  (1 at and before the anchor; > 1 after). Divide a NOMINAL figure by it to get real dollars. `priceShift`: the run's
+ *  higher-inflation shift (0 without the stress; the module header). */
+export function cumulativePriceIndex(calendarYear: number, priceShift: number): number {
   if (!Number.isInteger(calendarYear)) {
     // NaN would compare false against every year and silently return the identity — an
     // undeflated threshold in every sim year (insight 010's shape; fail loud instead).
     throw new Error(`[priceIndex] calendarYear must be an integer calendar year (got ${calendarYear})`)
   }
-  const cached = memo.get(calendarYear)
+  assertShift(priceShift, 'cumulativePriceIndex')
+  let byYear = memo.get(priceShift)
+  if (byYear === undefined) memo.set(priceShift, (byYear = new Map()))
+  const cached = byYear.get(calendarYear)
   if (cached !== undefined) return cached
   const anchor = medicareCostTrend.value.anchorYear
   let index = 1
-  for (let y = anchor + 1; y <= calendarYear; y++) index *= 1 + cpiRateFor(y)
+  for (let y = anchor + 1; y <= calendarYear; y++) index *= 1 + cpiRateFor(y, priceShift)
   if (!(Number.isFinite(index) && index >= 1)) {
     throw new Error(`[priceIndex] non-finite or sub-unity index at calendar ${calendarYear} (${index}) — refusing (burned/062)`)
   }
-  memo.set(calendarYear, index)
+  byYear.set(calendarYear, index)
   return index
 }
 
@@ -77,12 +99,13 @@ export function cumulativePriceIndex(calendarYear: number): number {
  * THE DOMAIN, fail-loud: `fromYear ≥ anchor − 1` — the Trustees path prices the anchor year's own
  * step and nothing earlier; a growth over realized years before it would be FABRICATED from a
  * forecast, so it refuses (burned/062), never a quiet 1. `toYear ≥ fromYear` — a backward read is a
- * caller's frame error, not a deflation.
+ * caller's frame error, not a deflation. `priceShift`: the run's higher-inflation shift (0 without the stress).
  */
-export function cpiGrowth(fromYear: number, toYear: number): number {
+export function cpiGrowth(fromYear: number, toYear: number, priceShift: number): number {
   if (!Number.isInteger(fromYear) || !Number.isInteger(toYear)) {
     throw new Error(`[priceIndex] cpiGrowth: both years must be integer calendar years (got ${fromYear} → ${toYear})`)
   }
+  assertShift(priceShift, 'cpiGrowth')
   const anchor = medicareCostTrend.value.anchorYear
   if (fromYear < anchor - 1) {
     throw new Error(
@@ -93,7 +116,7 @@ export function cpiGrowth(fromYear: number, toYear: number): number {
     throw new Error(`[priceIndex] cpiGrowth: a backward read (${fromYear} → ${toYear}) is a frame error, never a deflation`)
   }
   let growth = 1
-  for (let y = fromYear + 1; y <= toYear; y++) growth *= 1 + cpiRateFor(y)
+  for (let y = fromYear + 1; y <= toYear; y++) growth *= 1 + cpiRateFor(y, priceShift)
   return growth
 }
 
@@ -116,11 +139,12 @@ export function priceFrameBase(startCalendarYear: number): number {
  * `cpiGrowth(C, C + 1)` from B′ on ({@link priceFrameBase}), and exactly 1 before it, so a caller can skip the division
  * and keep its bits. The product of the steps over a plan's years 0 .. t − 1 is intake's `nominalDeflator` of t
  * (test-pinned). A growth read, never a quotient of two clamped levels (insight 138); before B′ it never calls
- * `cpiGrowth`, whose base would fall before the sourced path for an aged plan.
+ * `cpiGrowth`, whose base would fall before the sourced path for an aged plan. `priceShift`: the run's higher-inflation
+ * shift (0 without the stress).
  */
-export function framePriceStep(startCalendarYear: number, calendarYear: number): number {
+export function framePriceStep(startCalendarYear: number, calendarYear: number, priceShift: number): number {
   if (!Number.isInteger(calendarYear)) {
     throw new Error(`[priceIndex] framePriceStep needs an integer calendar year (got ${calendarYear})`)
   }
-  return calendarYear >= priceFrameBase(startCalendarYear) ? cpiGrowth(calendarYear, calendarYear + 1) : 1
+  return calendarYear >= priceFrameBase(startCalendarYear) ? cpiGrowth(calendarYear, calendarYear + 1, priceShift) : 1
 }

@@ -37,7 +37,7 @@ export interface FixturePreconditions {
   readonly deterministic: true
   /** Survivor machinery exercised? (fixed-horizon mode never samples a death.) */
   readonly survivorTransition: boolean
-  /** Social Security priced? (pia 0 ⇒ every SS term provably 0 — taxCore.ts:196 gate.) */
+  /** Social Security priced? (pia 0 ⇒ every SS term provably 0 — taxCore.ts:203 gate.) */
   readonly socialSecurity: boolean
   /** Capital-gains realization possible? (a basis above the value through the horizon's price rise ⇒ realizedGain
    *  provably 0: `handBasisAboveValue`; since the yearly yield build's commit A a basis equal to the value is not

@@ -101,12 +101,12 @@ describe('Form 8960 by line — AE1 to AE4, the figures from the primaries', () 
     expect(f.line15).toBe(17_500)
     expect(f.line16).toBe(17_500)
     expect(f.line17).toBeCloseTo(665, 9)
-    expect(netInvestmentIncomeTax(65_000, 267_500, 'mfj', 2026)).toBeCloseTo(665, 9)
+    expect(netInvestmentIncomeTax(65_000, 267_500, 'mfj', 2026, 0)).toBeCloseTo(665, 9)
     // The composition: the federal total carries it on its own MAGI (ordinary $227,500 with the dividends and rent in
     // it, the $40,000 gain on top), and nothing else moves.
     expect(federalMagi(227_500, 40_000)).toBe(267_500)
     expect(
-      ordinaryPlusCapitalGainsTax(227_500, 40_000, 65_000, 'mfj', 0, 2026) - ordinaryPlusCapitalGainsTax(227_500, 40_000, 0, 'mfj', 0, 2026),
+      ordinaryPlusCapitalGainsTax(227_500, 40_000, 65_000, 'mfj', 0, 2026, 0) - ordinaryPlusCapitalGainsTax(227_500, 40_000, 0, 'mfj', 0, 2026, 0),
     ).toBeCloseTo(665, 6)
   })
 
@@ -116,10 +116,10 @@ describe('Form 8960 by line — AE1 to AE4, the figures from the primaries', () 
     expect(f.line15).toBe(67_500)
     expect(f.line16, 'investment income is now the smaller side').toBe(65_000)
     expect(f.line17).toBeCloseTo(2_470, 9)
-    expect(netInvestmentIncomeTax(65_000, 317_500, 'mfj', 2026)).toBeCloseTo(2_470, 9)
-    expect(netInvestmentIncomeTax(65_000, 317_500, 'mfj', 2026) - netInvestmentIncomeTax(65_000, 267_500, 'mfj', 2026)).toBeCloseTo(1_805, 9)
+    expect(netInvestmentIncomeTax(65_000, 317_500, 'mfj', 2026, 0)).toBeCloseTo(2_470, 9)
+    expect(netInvestmentIncomeTax(65_000, 317_500, 'mfj', 2026, 0) - netInvestmentIncomeTax(65_000, 267_500, 'mfj', 2026, 0)).toBeCloseTo(1_805, 9)
     expect(
-      ordinaryPlusCapitalGainsTax(277_500, 40_000, 65_000, 'mfj', 0, 2026) - ordinaryPlusCapitalGainsTax(277_500, 40_000, 0, 'mfj', 0, 2026),
+      ordinaryPlusCapitalGainsTax(277_500, 40_000, 65_000, 'mfj', 0, 2026, 0) - ordinaryPlusCapitalGainsTax(277_500, 40_000, 0, 'mfj', 0, 2026, 0),
     ).toBeCloseTo(2_470, 6)
   })
 
@@ -131,7 +131,7 @@ describe('Form 8960 by line — AE1 to AE4, the figures from the primaries', () 
     expect(f.line12).toBe(225_000)
     expect(f.line15).toBe(50_000)
     expect(f.line17).toBeCloseTo(1_900, 9)
-    expect(netInvestmentIncomeTax(sale.taxedReal + 125_000, 300_000, 'mfj', 2026)).toBeCloseTo(1_900, 9)
+    expect(netInvestmentIncomeTax(sale.taxedReal + 125_000, 300_000, 'mfj', 2026, 0)).toBeCloseTo(1_900, 9)
   })
 
   it('AE4 (R4): a single return, MAGI $220,000 including $50,000 of investment income — $760 (Treas. Reg. §1.1411-2(b)(2))', () => {
@@ -139,34 +139,34 @@ describe('Form 8960 by line — AE1 to AE4, the figures from the primaries', () 
     expect(f.line15).toBe(20_000)
     expect(f.line16).toBe(20_000)
     expect(f.line17).toBeCloseTo(760, 9)
-    expect(netInvestmentIncomeTax(50_000, 220_000, 'single', 2026)).toBeCloseTo(760, 9)
+    expect(netInvestmentIncomeTax(50_000, 220_000, 'single', 2026, 0)).toBeCloseTo(760, 9)
   })
 
   it('the line helper is line 14 in the year’s real dollars: the form’s figure at the anchor, the form’s figure over the closed-form index after it', () => {
-    expect(netInvestmentIncomeTaxLine('mfj', 2026)).toBe(250_000)
-    expect(netInvestmentIncomeTaxLine('single', 2026)).toBe(200_000)
+    expect(netInvestmentIncomeTaxLine('mfj', 2026, 0)).toBe(250_000)
+    expect(netInvestmentIncomeTaxLine('single', 2026, 0)).toBe(200_000)
     for (const y of [2027, 2036, 2066]) {
-      expect(netInvestmentIncomeTaxLine('mfj', y), `${y}`).toBeCloseTo(form8960({ line13: 0 }, 'mfj', y).line14, 6)
-      expect(netInvestmentIncomeTaxLine('single', y), `${y}`).toBeCloseTo(form8960({ line13: 0 }, 'single', y).line14, 6)
+      expect(netInvestmentIncomeTaxLine('mfj', y, 0), `${y}`).toBeCloseTo(form8960({ line13: 0 }, 'mfj', y).line14, 6)
+      expect(netInvestmentIncomeTaxLine('single', y, 0), `${y}`).toBeCloseTo(form8960({ line13: 0 }, 'single', y).line14, 6)
     }
-    expect(() => netInvestmentIncomeTaxLine('mfj', 2026.5)).toThrow(/integer calendar year/)
+    expect(() => netInvestmentIncomeTaxLine('mfj', 2026.5, 0)).toThrow(/integer calendar year/)
   })
 
   it('the pricer refuses a non-finite or negative investment income (a NaN would compare false and read a silent $0)', () => {
-    expect(() => netInvestmentIncomeTax(Number.NaN, 300_000, 'mfj', 2026)).toThrow(/investment income/)
-    expect(() => netInvestmentIncomeTax(-1, 300_000, 'mfj', 2026)).toThrow(/investment income/)
-    expect(() => ordinaryPlusCapitalGainsTax(300_000, 0, Number.NaN, 'mfj', 0, 2026)).toThrow(/investment income/)
+    expect(() => netInvestmentIncomeTax(Number.NaN, 300_000, 'mfj', 2026, 0)).toThrow(/investment income/)
+    expect(() => netInvestmentIncomeTax(-1, 300_000, 'mfj', 2026, 0)).toThrow(/investment income/)
+    expect(() => ordinaryPlusCapitalGainsTax(300_000, 0, Number.NaN, 'mfj', 0, 2026, 0)).toThrow(/investment income/)
   })
 
   it('§86 composes beneath it: taxable Social Security sits in MAGI (line 13) and never in investment income', () => {
     // Single, 2026: $150,000 of rent and $60,000 of benefit. Provisional income $180,000 puts the 85% cap on: $51,000 of
     // benefit taxed, MAGI $201,000, $1,000 over the line, so line 16 is $1,000 and line 17 $38.
-    const ss = taxableSocialSecurity(150_000, 60_000, 'single', 2026)
+    const ss = taxableSocialSecurity(150_000, 60_000, 'single', 2026, 0)
     expect(ss).toBe(51_000)
     const f = form8960({ line4a: 150_000, line13: 150_000 + ss }, 'single', 2026)
     expect(f.line17).toBeCloseTo(38, 9)
     expect(
-      ordinaryPlusCapitalGainsTax(150_000 + ss, 0, 150_000, 'single', 0, 2026) - ordinaryPlusCapitalGainsTax(150_000 + ss, 0, 0, 'single', 0, 2026),
+      ordinaryPlusCapitalGainsTax(150_000 + ss, 0, 150_000, 'single', 0, 2026, 0) - ordinaryPlusCapitalGainsTax(150_000 + ss, 0, 0, 'single', 0, 2026, 0),
     ).toBeCloseTo(38, 6)
   })
 })
@@ -210,13 +210,13 @@ describe('AE7 (R6) — below the line every bit is unchanged', () => {
   it('the pricer returns +0 under the line with investment income > 0, and the federal total equals the investment-income-0 call bit for bit', () => {
     for (const filing of ['mfj', 'single'] as const) {
       for (const y of [2026, 2036, 2066]) {
-        const line = netInvestmentIncomeTaxLine(filing, y)
+        const line = netInvestmentIncomeTaxLine(filing, y, 0)
         for (const magi of [0, line / 2, line]) {
-          expect(Object.is(netInvestmentIncomeTax(90_000, magi, filing, y), 0), `${filing} ${y} magi ${magi}`).toBe(true)
+          expect(Object.is(netInvestmentIncomeTax(90_000, magi, filing, y, 0), 0), `${filing} ${y} magi ${magi}`).toBe(true)
         }
         // At and under the line, with a gain and ordinary income, the total is the 0-investment total bit for bit.
         for (const [o, g] of [[0, 0], [60_000, 0], [line * 0.6, line * 0.3]] as const) {
-          expect(Object.is(ordinaryPlusCapitalGainsTax(o, g, g + 5_000, filing, 1, y), ordinaryPlusCapitalGainsTax(o, g, 0, filing, 1, y))).toBe(true)
+          expect(Object.is(ordinaryPlusCapitalGainsTax(o, g, g + 5_000, filing, 1, y, 0), ordinaryPlusCapitalGainsTax(o, g, 0, filing, 1, y, 0))).toBe(true)
         }
       }
     }
@@ -232,7 +232,7 @@ describe('AE7 (R6) — below the line every bit is unchanged', () => {
     const without = yearRun(household, 3, base, opts)
     expect(withNii.rows.length).toBe(3)
     for (let t = 0; t < 3; t++) {
-      expect(withNii.health.acaMagi[t]!, 'premise: MAGI under the line').toBeLessThan(netInvestmentIncomeTaxLine('single', START + t))
+      expect(withNii.health.acaMagi[t]!, 'premise: MAGI under the line').toBeLessThan(netInvestmentIncomeTaxLine('single', START + t, 0))
     }
     expect(withNii.rows).toStrictEqual(without.rows)
     expect(Object.is(withNii.out.terminalReal, without.out.terminalReal)).toBe(true)
@@ -288,7 +288,7 @@ describe('AE5 (R4) — the joint line in the year of a death, the single line af
     const got = yearRun(couple, 2, { householdYears, ongoingTaxableGrossUp: flat(2, 150_000), oneTimeInflows: [sale] })
     expect(got.rows[1]!.homeSaleTaxedGain, 'the joint exclusion in the first year with one living').toBe(100_000)
     const f = form8960({ line5a: 100_000, line13: 250_000 }, 'single', 2027)
-    const regular = ordinaryPlusCapitalGainsTax(150_000, 100_000, 0, 'single', 0, 2027)
+    const regular = ordinaryPlusCapitalGainsTax(150_000, 100_000, 0, 'single', 0, 2027, 0)
     expect(f.line16, 'the single line binds: MAGI’s excess is the smaller side').toBeCloseTo(250_000 - 200_000 / 1.032, 6)
     expect(got.rows[1]!.taxPaid).toBeCloseTo(regular + f.line17, 6)
     // The joint line would leave only about $7,752 over it: the $200,000 line is the one met.
@@ -353,7 +353,7 @@ describe('R5 — the readers of the tax carry it: the gross that pays the surtax
     const { without, taxRise } = runs()
     const magiWithout = without.health.acaMagi[0]!
     expect(magiWithout - 300_000, 'premise: the draw is the rest of MAGI').toBeGreaterThan(60_000)
-    const atWithout = netInvestmentIncomeTax(300_000, magiWithout, 'mfj', START)
+    const atWithout = netInvestmentIncomeTax(300_000, magiWithout, 'mfj', START, 0)
     expect(atWithout).toBeGreaterThan(1_000)
     expect(taxRise).toBeGreaterThan(atWithout)
   })
@@ -415,8 +415,8 @@ describe('the working-year floor — each reading’s own investment base (KTD5)
   // from the pricers with investment income 0 (`federalTaxBesideSs`'s order of operations: §86 over ordinary + gain,
   // the gain stacked on top).
   const t0 = (o: number, g: number, ss: number, filing: FilingStatus, y: number) =>
-    ordinaryPlusCapitalGainsTax(o + taxableSocialSecurity(o + g, ss, filing, y), g, 0, filing, 0, y)
-  const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: START, minLivingAge: 50 }
+    ordinaryPlusCapitalGainsTax(o + taxableSocialSecurity(o + g, ss, filing, y, 0), g, 0, filing, 0, y, 0)
+  const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: START, priceShift: 0, minLivingAge: 50 }
   const B = 400_000 + 26_400
   const B_INV = 26_400
   const I = 21_000
@@ -464,7 +464,7 @@ describe('the working-year floor — each reading’s own investment base (KTD5)
               for (const i of [5_000, 60_000, 250_000]) {
                 const floor = prepareWorkingYearFloor(
                   { ordinaryBase: b + bInv, investmentIncome: i, ordinaryBaseInvestment: bInv },
-                  { ssBenefit: ss, filing, count65: 0, calendarYear: y, minLivingAge: 50 },
+                  { ssBenefit: ss, filing, count65: 0, calendarYear: y, priceShift: 0, minLivingAge: 50 },
                 )
                 const pre = [t0(b + bInv, 0, ss, filing, y), t0(b + bInv + i, 0, ss, filing, y), t0(b + bInv, i, ss, filing, y)]
                 const got = floor.readings.map((r) => r.baseTax)
@@ -531,9 +531,9 @@ describe('KTD7 — the single 35 % corner’s witness: a pre-tax dollar’s slop
     const ss = 230_000
     const y = START
     const total = (p: number) => {
-      const ssTaxable = taxableSocialSecurity(rent + p, ss, 'single', y)
-      const federal = ordinaryPlusCapitalGainsTax(rent + p + ssTaxable, 0, rent, 'single', 1, y)
-      const state = stateIncomeTax({ state: 'NC', filing: 'single', calendarYear: y, pretaxDistribution: p, conversion: 0, ongoingTaxable: rent, realizedGain: 0, ssBenefitTaxable: ssTaxable, minLivingAge: 66 })
+      const ssTaxable = taxableSocialSecurity(rent + p, ss, 'single', y, 0)
+      const federal = ordinaryPlusCapitalGainsTax(rent + p + ssTaxable, 0, rent, 'single', 1, y, 0)
+      const state = stateIncomeTax({ state: 'NC', filing: 'single', calendarYear: y, priceShift: 0, pretaxDistribution: p, conversion: 0, ongoingTaxable: rent, realizedGain: 0, ssBenefitTaxable: ssTaxable, minLivingAge: 66 })
       return { federal, state, ssTaxable }
     }
     const at = total(0)
@@ -541,7 +541,7 @@ describe('KTD7 — the single 35 % corner’s witness: a pre-tax dollar’s slop
     expect(at.ssTaxable).toBeLessThan(0.85 * ss) // uncapped: the torpedo is live
     const magi = rent + at.ssTaxable
     expect(magi).toBeCloseTo(332_350, 6)
-    expect(rent, 'investment income above MAGI’s excess: the MAGI side binds').toBeGreaterThan(magi - netInvestmentIncomeTaxLine('single', y))
+    expect(rent, 'investment income above MAGI’s excess: the MAGI side binds').toBeGreaterThan(magi - netInvestmentIncomeTaxLine('single', y, 0))
     const step = 1_000
     const next = total(step)
     const k = (next.federal + next.state - (at.federal + at.state)) / step
@@ -558,9 +558,9 @@ describe('KTD9 (the yearly yield build’s U4) — the slope witness’s yield a
   const ss = 230_000
   const y = START
   const total = (p: number, interest: number, longTerm: number, taxFree: number) => {
-    const ssTaxable = taxableSocialSecurity(interest + p + longTerm + taxFree, ss, 'single', y)
-    const federal = ordinaryPlusCapitalGainsTax(interest + p + ssTaxable, longTerm, interest + longTerm, 'single', 1, y)
-    const state = stateIncomeTax({ state: 'NC', filing: 'single', calendarYear: y, pretaxDistribution: p, conversion: 0, ongoingTaxable: 0, realizedGain: 0, ssBenefitTaxable: ssTaxable, minLivingAge: 66, taxableYield: interest + longTerm })
+    const ssTaxable = taxableSocialSecurity(interest + p + longTerm + taxFree, ss, 'single', y, 0)
+    const federal = ordinaryPlusCapitalGainsTax(interest + p + ssTaxable, longTerm, interest + longTerm, 'single', 1, y, 0)
+    const state = stateIncomeTax({ state: 'NC', filing: 'single', calendarYear: y, priceShift: 0, pretaxDistribution: p, conversion: 0, ongoingTaxable: 0, realizedGain: 0, ssBenefitTaxable: ssTaxable, minLivingAge: 66, taxableYield: interest + longTerm })
     return federal + state
   }
   const slope = (interest: number, longTerm: number, taxFree: number) => (total(1_000, interest, longTerm, taxFree) - total(0, interest, longTerm, taxFree)) / 1_000

@@ -17,7 +17,7 @@ status: shipped
 >
 > **What this unit did:** lifted THE STANDING BLOCKER on every conversion-bearing ranking. It
 > sourced `medicareCostTrend`, flipped `PART_B_PRICING_MODE` `'real-flat'→'trended'`
-> (`taxOverlay.ts:2437`) with genuine per-year consumption (074: a stamp nothing reads prices
+> (`taxOverlay.ts:2469`) with genuine per-year consumption (074: a stamp nothing reads prices
 > nothing; 081: the label flip and the pricing change are ONE commit or the mirror lies),
 > re-wired the two solver seams the U15 tripwire named (both pinned at `solve.test.ts:223-246`),
 > re-calibrated the conversion-near-tie demotion margin on a Medicare-bearing post-flip world
@@ -108,7 +108,7 @@ status: shipped
   the consumer, never stored; the report's own "1.7% real" is GDP-deflated and would overstate
   CPI-real by ~0.35pp, the packet's named trap), `vintage`, `directionalUntilPinned: false`,
   `reportEdition`, and `pinTo` the 2026 Trustees Report Tables V.E2/V.E4/II.D1/III.B12/§III.D.
-  The pure resolver is `buildPartBPricingSchedule` (`healthOverlay.ts:572`), returning one
+  The pure resolver is `buildPartBPricingSchedule` (`healthOverlay.ts:574`), returning one
   `PartBYearPricing {baseMonthlyReal, scales}` per sim year: table years deflate nominal→real
   horizon-matched, pre-anchor years clamp to the anchor, post-edge rides the ultimate escalator
   off the edge's own real value (C0 by construction). It walks iteratively (cumulative multiplies,
@@ -116,11 +116,11 @@ status: shipped
   table contract fail-loud — ascending contiguous from anchor+1, the Part D rows on the SAME year
   lattice, every figure finite > 0 (burned/062). The (b)-content twin table existed only in the
   working tree for the S3 probe and died with the ruling — it never shipped as dead code.
-- **S1 — consumption (taxOverlay).** The once-bound `partBBaseMonthly` (`taxOverlay.ts:2849-2852`)
+- **S1 — consumption (taxOverlay).** The once-bound `partBBaseMonthly` (`taxOverlay.ts:2881-2884`)
   became the per-year resolved pair at `startCalendarYear + t`, gated on the healthcare-priced arm;
   `medicareAnnualCost` + the readout split's `irmaaTierSurchargeMonthly` BOTH read the same
   resolved pair (the base-vs-surcharge split stays single-producer by construction — the scales are
-  a REQUIRED param on both). `PART_B_PRICING_MODE` is `'trended'` (`taxOverlay.ts:2437`), flipped in
+  a REQUIRED param on both). `PART_B_PRICING_MODE` is `'trended'` (`taxOverlay.ts:2469`), flipped in
   the same commit as the pricing (081). Gross-up/bracket-fill rails: thresholds untouched;
   convergence re-verified under year-varying premiums (013 watch) — see S3 for the measurement.
 - **S2 — the solver seams (the tripwire's named pair).** `solve.ts`'s rankable partition derives
@@ -222,7 +222,7 @@ that across the 2030 boundary** (the tiers jump by DIFFERENT ratios — tier 1 �
 2.46× — while the base jumps 1.77×; V.E4 footnote 3 names the new base-premium percentage). So the
 engine consumes **V.E4 verbatim per tier**: `partDIrmaa` joins `medicareCostTrend` (2027–2035 rows;
 the 2026 anchor stays in `irmaa.tiers`, one home, identity-pinned), `IrmaaSurchargeScales.partD`
-became `partDByTier` (`healthOverlay.ts:504-509` — a scalar is FORBIDDEN, it cannot represent the
+became `partDByTier` (`healthOverlay.ts:506-511` — a scalar is FORBIDDEN, it cannot represent the
 2030 divergence), the resolver deflates V.E4 by the same horizon-matched deflator and HOLDS the
 2035 real level beyond the printed edge (an unsourced tail is never extrapolated as sourced; the
 hold's optimistic direction is disclosed in the constant note and the residual copy), and the

@@ -207,7 +207,7 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
     const row1 = plan.rows[1]!
     expect(row1.lineFill?.kind).toBe('bracket-22')
     const medT = 2
-    const line1 = medicareLineValue('medicare-1', irmaaScheduleAsCompared(irmaa.value, start + medT), plan.rows[medT]!.filing)
+    const line1 = medicareLineValue('medicare-1', irmaaScheduleAsCompared(irmaa.value, start + medT, 0), plan.rows[medT]!.filing)
     const rows = plan.rows.map((r) =>
       r.t === 1 ? { ...r, conversion: 43_612 } : r.t === medT ? { ...r, irmaaIncome: line1 + 612 } : r,
     )
@@ -590,7 +590,7 @@ describe('calibrationView: the U11 review’s fixes (gap 6’s closing review, b
       if (line?.state !== 'under') return []
       // The aim from the schedule's printed line for the year's filing (tier 1 surcharges only ABOVE it, so its last
       // safe dollar is the line itself), capped by the grown line: the published-line ruling, read off the table.
-      const sched = irmaaScheduleAsCompared(irmaa.value, y.year)
+      const sched = irmaaScheduleAsCompared(irmaa.value, y.year, 0)
       const printed = r.filing === 'mfj' ? sched.publishedLines[0]!.mfjMagiThreshold : sched.publishedLines[0]!.singleMagiThreshold
       const aim = Math.min(printed, medicareLineValue('medicare-1', sched, r.filing))
       expect(line.words.startsWith(`$${usd(Math.round(aim) - printedIncome(r.irmaaIncome!))} under`), `${y.year}: ${line.words}`).toBe(true)

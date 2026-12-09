@@ -191,7 +191,7 @@ describe('the read-back (R11) and the save-year flag (R15, R17)', () => {
     expect(built).toEqual({ year: item.year, cashReal: item.amountReal })
     const { model } = profileStore(INHERIT)
     const dialog = open(model, { kind: 'one-time', index: 0 })
-    const nominal = formatMoney(Math.round(built.cashReal * nominalDeflator(INHERIT.startCalendarYear, built.year - INHERIT.startCalendarYear)))
+    const nominal = formatMoney(Math.round(built.cashReal * nominalDeflator(INHERIT.startCalendarYear, built.year - INHERIT.startCalendarYear, 0)))
     expect(nominal, '[non-vacuity] a later year’s dollars differ from today’s').not.toBe(formatMoney(built.cashReal))
     expect(dialog.querySelector('[data-one-time-readback]')).toHaveTextContent(slots.oneTimeReadBack(formatMoney(built.cashReal), built.year, nominal, null, false))
     // R6 in words, typed out (the slot above is the renderer under test): a future where both died first is never credited.

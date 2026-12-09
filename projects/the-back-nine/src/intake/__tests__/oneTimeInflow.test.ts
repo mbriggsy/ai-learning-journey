@@ -226,7 +226,7 @@ describe('the params the engine runs (KTD2, KTD12)', () => {
       {
         year: sale.year,
         cashReal: 300_000,
-        homeSale: { soldForReal: 900_000, paidDollars: 300_000, excludable: true, deflator: cumulativePriceIndex(sale.year) },
+        homeSale: { soldForReal: 900_000, paidDollars: 300_000, excludable: true, deflator: cumulativePriceIndex(sale.year, 0) },
       },
     ])
     expect(validateParams(params)).toBeNull()
@@ -412,8 +412,8 @@ describe('a home sale’s params: the deflator and the excludable flag (KTD4, KT
   it('the deflator is `nominalDeflator(startCalendarYear, t)` per sale, exactly `cumulativePriceIndex` on this anchor-year build', () => {
     const items = [saleAt('a', 2026), saleAt('b', 2031), saleAt('c', 2040)]
     const got = buildSpineParams(withItems(retired, items))!.overlay!.oneTimeInflows!.map((p) => p.homeSale!.deflator)
-    expect(got).toEqual(items.map((s) => nominalDeflator(retired.startCalendarYear, s.year - retired.startCalendarYear)))
-    expect(got).toEqual(items.map((s) => cumulativePriceIndex(s.year)))
+    expect(got).toEqual(items.map((s) => nominalDeflator(retired.startCalendarYear, s.year - retired.startCalendarYear, 0)))
+    expect(got).toEqual(items.map((s) => cumulativePriceIndex(s.year, 0)))
     expect(got[0]).toBe(1)
     expect(got[2]).toBeGreaterThan(got[1]!)
   })
@@ -442,7 +442,7 @@ describe('a home sale’s params: the deflator and the excludable flag (KTD4, KT
     const closed: OneTimeHomeSale = { ...SALE, amountReal: 0, closed: true }
     const [gift, sale] = buildSpineParams(withItems(retired, [BOTH, closed]))!.overlay!.oneTimeInflows!
     expect('homeSale' in gift!).toBe(false)
-    expect(sale).toEqual({ year: SALE.year, cashReal: 0, homeSale: { soldForReal: 900_000, paidDollars: 300_000, excludable: true, deflator: cumulativePriceIndex(SALE.year) } })
+    expect(sale).toEqual({ year: SALE.year, cashReal: 0, homeSale: { soldForReal: 900_000, paidDollars: 300_000, excludable: true, deflator: cumulativePriceIndex(SALE.year, 0) } })
   })
 
   it('the `homesale` seed builds params the engine accepts, its sale excludable, in North Carolina', () => {
@@ -451,7 +451,7 @@ describe('a home sale’s params: the deflator and the excludable flag (KTD4, KT
     expect(params.overlay!.retirementState).toBe('NC')
     const item = DEV_SEEDS.homesale.oneTimeInflows![0]!
     expect(params.overlay!.oneTimeInflows).toEqual([
-      { year: item.year, cashReal: 450_000, homeSale: { soldForReal: 1_100_000, paidDollars: 250_000, excludable: true, deflator: cumulativePriceIndex(item.year) } },
+      { year: item.year, cashReal: 450_000, homeSale: { soldForReal: 1_100_000, paidDollars: 250_000, excludable: true, deflator: cumulativePriceIndex(item.year, 0) } },
     ])
   })
 })
@@ -460,7 +460,7 @@ describe('a home sale read back through the engine’s own rule (R11, insight 08
   const sale = DEV_SEEDS.homesale.oneTimeInflows![0]! as OneTimeHomeSale
   const d = DEV_SEEDS.homesale
   const t = sale.year - d.startCalendarYear
-  const deflator = cumulativePriceIndex(sale.year)
+  const deflator = cumulativePriceIndex(sale.year, 0)
   const { single, joint } = homeSaleExclusion.value
 
   it('the `homesale` seed: the couple’s case and the survivor’s, each by hand from the figures (Pub 523’s worksheet) and each the engine’s', () => {

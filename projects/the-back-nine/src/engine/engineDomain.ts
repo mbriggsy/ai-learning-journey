@@ -33,3 +33,9 @@ export const ENGINE_MAX_HORIZON_YEARS = 120
  *  scales the gross-up's slope to 0.78·f, and `taxOverlay.ts`'s pass cap is proven at this f (the derivation above
  *  `GROSS_UP_MAX_PASSES`). A computability bound, so `validateParams` refuses past it (insight 203). */
 export const ENGINE_MAX_TAX_RATE_FACTOR = 1.2
+/** Max higher-inflation shift (`SimulationParams.inflationShift`, the engine-stresses plan's KTD6): three percentage points
+ *  a year. The shift moves no rate, so the gross-up's slope bound stands; it lowers the frozen lines, which only moves
+ *  where a fixed point lands, and Combined's convergence sweep (`taxOverlay.test.ts`, at this shift with the top tax
+ *  factor) is proven here. The bound the engine refuses past (insight 203); the slider's range sits under it
+ *  (`src/intake/stress.ts`). */
+export const ENGINE_MAX_INFLATION_SHIFT = 0.03

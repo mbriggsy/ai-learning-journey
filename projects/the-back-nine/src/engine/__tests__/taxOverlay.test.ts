@@ -1,3 +1,4 @@
+import { ENGINE_MAX_INFLATION_SHIFT } from '@engine/engineDomain'
 import { describe, it, expect } from 'vitest'
 import {
   runTaxAwareDecumulation,
@@ -432,7 +433,7 @@ describe('taxOverlay — M3 ordinary-income tax', () => {
     // in-window byte-identity anchors (the sunset-year battery lives in its own block below).
     it('MFJ, both 67, $150k ordinary income (senior bonus FULL) → $11,974', () => {
       // deduction 47,500 → taxable 102,500 → 2,480 + 9,120 + 374
-      expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2026)).toBeCloseTo(11_974, 6)
+      expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2026, 0)).toBeCloseTo(11_974, 6)
     })
     it('MFJ, both 67, $250k ordinary income → $36,676: EACH spouse’s $6,000 phases out separately, so the bonus is GONE at $250k', () => {
       // IRS Schedule 1-A Part V (read 2026-09-25): line 35 = $6,000 − 6% × (MAGI − $150,000), floored
@@ -442,31 +443,31 @@ describe('taxOverlay — M3 ordinary-income tax', () => {
       //   = 2,480 + 9,120 + 24,332 + 744 = 36,676.
       // (Until 2026-09-25 this fixture read 35,294 — ONE $12,000 pool reduced once, gone only at $350k:
       // the research strand's misreading, which over-granted up to $6,000 of deduction in the band.)
-      expect(ordinaryIncomeTax(250_000, 'mfj', 2, 2026)).toBeCloseTo(36_676, 6)
+      expect(ordinaryIncomeTax(250_000, 'mfj', 2, 2026, 0)).toBeCloseTo(36_676, 6)
     })
     it('MFJ, both 67, $200k → $24,294: the per-spouse phase-out halves EACH $6,000 (Schedule 1-A lines 32–37)', () => {
       // line 35 = 6,000 − 0.06×50,000 = 3,000; ×2 spouses = 6,000 → deduction 41,500 → taxable 158,500
       //   → 2,480 + 9,120 + 0.22×57,700 = 24,294. (The one-pool reading gave 9,000 → 23,634 — rosy.)
-      expect(ordinaryIncomeTax(200_000, 'mfj', 2, 2026)).toBeCloseTo(24_294, 6)
+      expect(ordinaryIncomeTax(200_000, 'mfj', 2, 2026, 0)).toBeCloseTo(24_294, 6)
       // ONE qualifying spouse: the same line 35, entered once — 3,000 → deduction 32,200 + 1,650 + 3,000.
       // 150k+ MAGI: taxable 200,000 − 36,850 = 163,150 → 2,480 + 9,120 + 0.22×62,350 = 25,317.
-      expect(ordinaryIncomeTax(200_000, 'mfj', 1, 2026)).toBeCloseTo(25_317, 6)
+      expect(ordinaryIncomeTax(200_000, 'mfj', 1, 2026, 0)).toBeCloseTo(25_317, 6)
     })
     it('single survivor, 67, $80k ordinary income → $7,065 (the half-width brackets + smaller stack)', () => {
       // bonus 6,000 − 0.06×(80k−75k) = 5,700 → deduction 23,850 → taxable 56,150
-      expect(ordinaryIncomeTax(80_000, 'single', 1, 2026)).toBeCloseTo(7_065, 6)
+      expect(ordinaryIncomeTax(80_000, 'single', 1, 2026, 0)).toBeCloseTo(7_065, 6)
     })
     it('income at or below the deduction stack owes nothing (no negative tax, no spurious floor)', () => {
-      expect(ordinaryIncomeTax(0, 'mfj', 2, 2026)).toBe(0)
-      expect(ordinaryIncomeTax(40_000, 'mfj', 2, 2026)).toBe(0) // 40k < the 47,500 deduction stack
+      expect(ordinaryIncomeTax(0, 'mfj', 2, 2026, 0)).toBe(0)
+      expect(ordinaryIncomeTax(40_000, 'mfj', 2, 2026, 0)).toBe(0) // 40k < the 47,500 deduction stack
     })
 
     it('taxable income exactly on a bracket edge + a dollar above the deduction (the break-condition boundary)', () => {
       // ordinary income 72,300 = deduction (47,500) + 24,800 → taxable EXACTLY 24,800, the 10/12
       // edge: the whole band is taxed at 10% and the 12% band must NOT open (break at `<= upTo`).
-      expect(ordinaryIncomeTax(72_300, 'mfj', 2, 2026)).toBeCloseTo(2_480, 6)
+      expect(ordinaryIncomeTax(72_300, 'mfj', 2, 2026, 0)).toBeCloseTo(2_480, 6)
       // a single dollar above the 47,500 deduction stack → exactly 10 cents (the first taxable $).
-      expect(ordinaryIncomeTax(47_501, 'mfj', 2, 2026)).toBeCloseTo(0.1, 6)
+      expect(ordinaryIncomeTax(47_501, 'mfj', 2, 2026, 0)).toBeCloseTo(0.1, 6)
     })
   })
 
@@ -478,20 +479,20 @@ describe('taxOverlay — M3 ordinary-income tax', () => {
     it('2029 (the first post-sunset year), MFJ both 67, $150k → $14,614: the $12k bonus is GONE', () => {
       // deduction 35,500 → taxable 114,500 → 2,480 + 0.12×(100,800−24,800) + 0.22×(114,500−100,800)
       //   = 2,480 + 9,120 + 0.22×13,700 = 2,480 + 9,120 + 3,014 = 14,614.
-      expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2029)).toBeCloseTo(14_614, 6)
+      expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2029, 0)).toBeCloseTo(14_614, 6)
       // Second independent route: vs the 2026 anchor (11,974) taxable moves 102,500 → 114,500;
       // both sit above the 100,800 edge, so the whole +12,000 lands at 22% → +2,640.
       // 11,974 + 2,640 = 14,614 ✓ (the two routes agree).
       expect(
-        ordinaryIncomeTax(150_000, 'mfj', 2, 2029) - ordinaryIncomeTax(150_000, 'mfj', 2, 2026),
+        ordinaryIncomeTax(150_000, 'mfj', 2, 2029, 0) - ordinaryIncomeTax(150_000, 'mfj', 2, 2026, 0),
       ).toBeCloseTo(2_640, 6)
     })
     it('the STATUTORY EDGE is exact on both ends: 2028 still prices the bonus, 2029 does not; 2025 prices, 2024 does not', () => {
       // A `<` vs `<=` off-by-one on either window compare flips one of these four (the red
       // team's condition 1 edge arm).
-      const inWindow = ordinaryIncomeTax(150_000, 'mfj', 2, 2026)
+      const inWindow = ordinaryIncomeTax(150_000, 'mfj', 2, 2026, 0)
       // 2025 is pre-anchor (index 1) — the same statute figure as 2026.
-      expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2025)).toBeCloseTo(inWindow, 6)
+      expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2025, 0)).toBeCloseTo(inWindow, 6)
       // 2028 STILL prices the bonus — in 2028's real dollars (the frozen-nominal Tier 0, 2026-09-25: no
       // COLA in the statute, so the $6,000 AND the $150k start each ÷ idx(2028)). $150k of real MAGI now
       // sits inside the deflated phase-out band, per person: line 35 ≈ 5,633.68 − 549.49 ≈ 5,084.19, ×2
@@ -500,17 +501,17 @@ describe('taxOverlay — M3 ordinary-income tax', () => {
       expect(bonus28).toBeGreaterThan(0)
       const taxable28 = 150_000 - (35_500 + bonus28)
       expect(taxable28).toBeGreaterThan(100_800)
-      expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2028)).toBeCloseTo(2_480 + 9_120 + 0.22 * (taxable28 - 100_800), 6)
-      const outWindow = ordinaryIncomeTax(150_000, 'mfj', 2, 2029)
-      expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2024)).toBeCloseTo(outWindow, 6)
+      expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2028, 0)).toBeCloseTo(2_480 + 9_120 + 0.22 * (taxable28 - 100_800), 6)
+      const outWindow = ordinaryIncomeTax(150_000, 'mfj', 2, 2029, 0)
+      expect(ordinaryIncomeTax(150_000, 'mfj', 2, 2024, 0)).toBeCloseTo(outWindow, 6)
       // 2028 < 2029: the bonus is priced on the 2028 side of the edge, gone on the 2029 side.
-      expect(outWindow).toBeGreaterThan(ordinaryIncomeTax(150_000, 'mfj', 2, 2028))
+      expect(outWindow).toBeGreaterThan(ordinaryIncomeTax(150_000, 'mfj', 2, 2028, 0))
       expect(outWindow).toBeGreaterThan(inWindow)
     })
     it('single survivor, 67, $80k in 2030 → $8,319 (no bonus; the 2026 fixture owed $7,065 WITH its phased bonus of 5,700)', () => {
       // deduction 18,150 → taxable 61,850 → 1,240 + 0.12×(50,400−12,400) + 0.22×(61,850−50,400)
       //   = 1,240 + 4,560 + 0.22×11,450 = 1,240 + 4,560 + 2,519 = 8,319.
-      expect(ordinaryIncomeTax(80_000, 'single', 1, 2030)).toBeCloseTo(8_319, 6)
+      expect(ordinaryIncomeTax(80_000, 'single', 1, 2030, 0)).toBeCloseTo(8_319, 6)
     })
     it('the GAIN-SHELTER path prices the sunset too (the red team\'s condition 1 — the RUNTIME primitive, leftoverDeduction > 0)', () => {
       // MFJ both 67, ordinary income $20k, realized gain $120k — ordinary income sits BELOW
@@ -523,17 +524,17 @@ describe('taxOverlay — M3 ordinary-income tax', () => {
       //   104,500 − 98,900 = 5,600 lands in the 15% band → 0.15 × 5,600 = $840.
       //   The sunset costs $840 through the SHELTER alone. (The gain is the year's investment income;
       //   MAGI $140,000 sits under the surtax's line in every year asked, so Form 8960 line 17 is $0.)
-      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2026)).toBeCloseTo(0, 6)
-      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2029)).toBeCloseTo(840, 6)
+      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2026, 0)).toBeCloseTo(0, 6)
+      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2029, 0)).toBeCloseTo(840, 6)
     })
     it('the gain-shelter CROSSING sits exactly at the statutory edge (2028 → 2029), and the lower edge mirrors it', () => {
-      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2028)).toBeCloseTo(0, 6)
-      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2024)).toBeCloseTo(840, 6)
-      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2025)).toBeCloseTo(0, 6)
+      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2028, 0)).toBeCloseTo(0, 6)
+      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2024, 0)).toBeCloseTo(840, 6)
+      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2025, 0)).toBeCloseTo(0, 6)
     })
     it('a non-integer calendarYear fails LOUD (insight 010 — NaN would silently price a $0 bonus)', () => {
-      expect(() => ordinaryIncomeTax(150_000, 'mfj', 2, Number.NaN)).toThrow(/integer calendar year/)
-      expect(() => ordinaryIncomeTax(150_000, 'mfj', 2, 2026.5)).toThrow(/integer calendar year/)
+      expect(() => ordinaryIncomeTax(150_000, 'mfj', 2, Number.NaN, 0)).toThrow(/integer calendar year/)
+      expect(() => ordinaryIncomeTax(150_000, 'mfj', 2, 2026.5, 0)).toThrow(/integer calendar year/)
     })
   })
 
@@ -582,7 +583,7 @@ describe('taxOverlay — M3 ordinary-income tax', () => {
       // Independently re-solve the fixed point with the (golden-tested) pure tax fn. On a
       // pre-tax-only pool drawn pre-tax-first, ordinary income == the gross withdrawal.
       let gross = net
-      for (let i = 0; i < 100; i++) gross = net + ordinaryIncomeTax(gross, 'mfj', 2, 2026)
+      for (let i = 0; i < 100; i++) gross = net + ordinaryIncomeTax(gross, 'mfj', 2, 2026, 0)
       // Both runs grow by the SAME shared factor, so the terminal RATIO cancels growth and the
       // engine must have withdrawn exactly `gross` (vs the spine's `net`): a real gross-up.
       expect(gross).toBeGreaterThan(net) // sanity: tax was actually owed
@@ -611,7 +612,7 @@ describe('taxOverlay — M3 ordinary-income tax', () => {
       // magnitude (not just direction): the RMD (1.5M ÷ 22) exceeds the spending draw, so it IS the
       // ordinary income and the year-0 tax is fixed — independently pin the gross + the terminal ratio.
       const rmd0 = pool / ultDivisor(78)
-      const expectedGross = 40_000 + ordinaryIncomeTax(rmd0, 'mfj', 2, 2026)
+      const expectedGross = 40_000 + ordinaryIncomeTax(rmd0, 'mfj', 2, 2026, 0)
       expect(taxed.terminalReal / sp.terminalReal).toBeCloseTo((pool - expectedGross) / (pool - 40_000), 8)
     })
   })
@@ -623,7 +624,7 @@ describe('taxOverlay — M3 ordinary-income tax', () => {
     // pre-tax-first, pretax/total for a proportional draw.
     const solveGross = (net: number, pretaxFrac: number, filing: 'mfj' | 'single', count65: number) => {
       let gross = net
-      for (let i = 0; i < 200; i++) gross = net + ordinaryIncomeTax(gross * pretaxFrac, filing, count65, 2026)
+      for (let i = 0; i < 200; i++) gross = net + ordinaryIncomeTax(gross * pretaxFrac, filing, count65, 2026, 0)
       return gross
     }
 
@@ -713,39 +714,39 @@ describe('taxOverlay — M4 Social Security provisional-income fixed point', () 
   describe('taxableSocialSecurity matches independently hand-derived Pub 915 fixtures (DND/012)', () => {
     it('below the first threshold → none taxable (MFJ provisional 25k ≤ 32k)', () => {
       // SS 20k (½ = 10k) + other 15k → provisional 25k ≤ 32k → 0
-      expect(taxableSocialSecurity(15_000, 20_000, 'mfj', 2026)).toBe(0)
+      expect(taxableSocialSecurity(15_000, 20_000, 'mfj', 2026, 0)).toBe(0)
     })
 
     it('exactly ON the first threshold owes nothing (the boundary is ≤, MFJ)', () => {
       // other 22k + ½ 10k = provisional EXACTLY 32k → 0 (proves the ≤ break, not <)
-      expect(taxableSocialSecurity(22_000, 20_000, 'mfj', 2026)).toBe(0)
+      expect(taxableSocialSecurity(22_000, 20_000, 'mfj', 2026, 0)).toBe(0)
     })
 
     it('50% band, the 0.5×(excess) arm binds (MFJ): min(½SS, 50% of the excess over 32k)', () => {
       // SS 20k (½ = 10k) + other 30k → provisional 40k ∈ (32k, 44k]
       // min(10k, 0.5×(40k−32k = 8k) = 4k) = 4,000 (the excess arm binds, ½SS is the larger)
-      expect(taxableSocialSecurity(30_000, 20_000, 'mfj', 2026)).toBeCloseTo(4_000, 6)
+      expect(taxableSocialSecurity(30_000, 20_000, 'mfj', 2026, 0)).toBeCloseTo(4_000, 6)
     })
 
     it('50% band, the ½SS arm binds (MFJ, small benefit): min(½SS, …) returns ½ the benefit', () => {
       // SS 8k (½ = 4k) + other 38k → provisional 42k ∈ (32k, 44k]
       // min(4k, 0.5×(42k−32k = 10k) = 5k) = 4,000 = ½SS (the ½SS arm binds — the OTHER 50%-band
       // sub-regime; a bug dropping `min(half, …)` here returns 5,000 and over-taxes the benefit).
-      expect(taxableSocialSecurity(38_000, 8_000, 'mfj', 2026)).toBeCloseTo(4_000, 6)
+      expect(taxableSocialSecurity(38_000, 8_000, 'mfj', 2026, 0)).toBeCloseTo(4_000, 6)
     })
 
     it('85% band, the 50%-range capped at 0.5×(44k−32k) = 6k (MFJ, large benefit)', () => {
       // SS 30k (½ = 15k) + other 40k → provisional 55k > 44k
       // 50%-range = min(15k, 6k) = 6k; 0.85×(55k−44k = 11k) = 9,350; sum 15,350;
       // overall cap 0.85×30k = 25,500 → taxable 15,350 (interior; the 6k cap binds)
-      expect(taxableSocialSecurity(40_000, 30_000, 'mfj', 2026)).toBeCloseTo(15_350, 6)
+      expect(taxableSocialSecurity(40_000, 30_000, 'mfj', 2026, 0)).toBeCloseTo(15_350, 6)
     })
 
     it('85% band, the 50%-range = ½SS when the benefit is small (MFJ)', () => {
       // SS 8k (½ = 4k) + other 42k → provisional 46k > 44k
       // 50%-range = min(4k, 6k) = 4k (½SS binds, NOT the 6k cap); 0.85×(46k−44k = 2k) = 1,700;
       // sum 5,700; overall cap 0.85×8k = 6,800 → taxable 5,700 (a DISTINCT regime from above)
-      expect(taxableSocialSecurity(42_000, 8_000, 'mfj', 2026)).toBeCloseTo(5_700, 6)
+      expect(taxableSocialSecurity(42_000, 8_000, 'mfj', 2026, 0)).toBeCloseTo(5_700, 6)
     })
 
     it('85% OVERALL cap binds — reproduces the published IRS Pub 915 Worksheet 1 example (John & Mary, MFJ) → $34,000', () => {
@@ -753,19 +754,19 @@ describe('taxOverlay — M4 Social Security provisional-income fixed point', () 
       // otherIncomeExclSS = 65k + 2k = 67k; provisional = 67k + 20k = 87k.
       // 50%-range min(20k, 6k) = 6k; 0.85×(87k−44k = 43k) = 36,550; sum 42,550;
       // overall cap 0.85×40k = 34,000 → taxable 34,000 (the cap binds; matches IRS line 19).
-      expect(taxableSocialSecurity(67_000, 40_000, 'mfj', 2026)).toBeCloseTo(34_000, 6)
+      expect(taxableSocialSecurity(67_000, 40_000, 'mfj', 2026, 0)).toBeCloseTo(34_000, 6)
     })
 
     it('single thresholds (25k/34k) + the 0.5×(34k−25k) = 4.5k 50%-range cap', () => {
       // SS 24k (½ = 12k) + other 30k → provisional 42k > 34k (single)
       // 50%-range = min(12k, 4.5k) = 4,500; 0.85×(42k−34k = 8k) = 6,800; sum 11,300;
       // overall cap 0.85×24k = 20,400 → taxable 11,300 (exercises the single 4.5k cap)
-      expect(taxableSocialSecurity(30_000, 24_000, 'single', 2026)).toBeCloseTo(11_300, 6)
+      expect(taxableSocialSecurity(30_000, 24_000, 'single', 2026, 0)).toBeCloseTo(11_300, 6)
     })
 
     it('a zero or negative benefit is never taxable (no spurious inclusion at high other-income)', () => {
-      expect(taxableSocialSecurity(200_000, 0, 'mfj', 2026)).toBe(0)
-      expect(taxableSocialSecurity(200_000, -5_000, 'mfj', 2026)).toBe(0)
+      expect(taxableSocialSecurity(200_000, 0, 'mfj', 2026, 0)).toBe(0)
+      expect(taxableSocialSecurity(200_000, -5_000, 'mfj', 2026, 0)).toBe(0)
     })
   })
 
@@ -800,7 +801,7 @@ describe('taxOverlay — M4 Social Security provisional-income fixed point', () 
     let gross = net
     for (let i = 0; i < 300; i++) {
       const nonSS = nonSSfromGross(gross)
-      gross = net + ordinaryIncomeTax(nonSS + taxableSocialSecurity(nonSS, ss, filing, calendarYear), filing, count65, calendarYear)
+      gross = net + ordinaryIncomeTax(nonSS + taxableSocialSecurity(nonSS, ss, filing, calendarYear, 0), filing, count65, calendarYear, 0)
     }
     return gross
   }
@@ -863,7 +864,7 @@ describe('taxOverlay — M4 Social Security provisional-income fixed point', () 
       const on = runTaxAwareDecumulation({ taxable: 0, pretax: pool, roth: 0 }, realStock, realBond, [net], STOCK_W, 'pre-tax-first', bothBorn1959MFJ, { ssBenefits: [50_000] })
       const sp = spine(pool, [net])
       const gross = solveGrossWithSS(net, (g) => g, 50_000, 'mfj', 2, 2026)
-      const magi = gross + taxableSocialSecurity(gross, 50_000, 'mfj', 2026)
+      const magi = gross + taxableSocialSecurity(gross, 50_000, 'mfj', 2026, 0)
       const line35 = (m: number): number => Math.max(0, 6_000 - 0.06 * Math.max(0, m - 150_000))
       expect(magi).toBeGreaterThan(150_000) // genuinely in the phase-out band
       expect(line35(magi), 'each spouse’s bonus is LIVE at the SS-inclusive MAGI').toBeGreaterThan(0)
@@ -924,7 +925,7 @@ describe('taxOverlay — M4 Social Security provisional-income fixed point', () 
       const rothPool = runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: total }, realStock, realBond, oneSpend, STOCK_W, 'pre-tax-first', bothBorn1959MFJ, { ssBenefits: ss })
       const sp = spine(total, oneSpend)
       // Roth-funded: nonSS ordinary income = 0, provisional = ½×50k = 25k ≤ 32k → 0 taxable SS → no tax → spine.
-      expect(taxableSocialSecurity(0, 50_000, 'mfj', 2026)).toBe(0) // the premise: at 0 other income this SS is untaxed
+      expect(taxableSocialSecurity(0, 50_000, 'mfj', 2026, 0)).toBe(0) // the premise: at 0 other income this SS is untaxed
       expect(rothPool.terminalReal).toBe(sp.terminalReal)
       // Pre-tax-funded: the draw is ordinary income, lifts provisional past 32k → SS taxed + ordinary tax → below the Roth run.
       expect(preTaxPool.terminalReal).toBeLessThan(rothPool.terminalReal)
@@ -1073,7 +1074,7 @@ describe('taxOverlay — M5 Roth conversion + cap-gains/QD stacking', () => {
       // O = 20k ordinary, gain 120k, MFJ both 65 → deduction 47,500. Ordinary taxable = 0; the leftover
       // 27,500 of deduction shelters the gain → gainTaxable 92,500, which is still < the 98,900 0%-ceiling
       // → $0. The raw-gain bug would tax the FULL 120k and invent $3,165 of phantom tax on a $0 bill.
-      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2026)).toBe(0)
+      expect(ordinaryPlusCapitalGainsTax(20_000, 120_000, 120_000, 'mfj', 2, 2026, 0)).toBe(0)
       expect(capitalGainsTax(120_000, 0, 'mfj')).toBeCloseTo(3_165, 6) // the phantom tax the shelter avoids
     })
     it('the senior bonus phases on the GAIN-inclusive MAGI, not ordinary income alone', () => {
@@ -1084,14 +1085,14 @@ describe('taxOverlay — M5 Roth conversion + cap-gains/QD stacking', () => {
       // bonus and under-taxes (~19,244). (The pooled one-$12,000 reading gave 20,378 until 2026-09-25.)
       // The $100,000 gain is the year's investment income; MAGI $220,000 is under the $250,000 line, so
       // Form 8960 line 17 adds $0.
-      expect(ordinaryPlusCapitalGainsTax(120_000, 100_000, 100_000, 'mfj', 2, 2026)).toBeCloseTo(21_512, 6)
+      expect(ordinaryPlusCapitalGainsTax(120_000, 100_000, 100_000, 'mfj', 2, 2026, 0)).toBeCloseTo(21_512, 6)
     })
     it('with zero realized gain and zero investment income it is byte-identical to ordinaryIncomeTax (reduce-to-M3/M4 at the fn level)', () => {
       // Both in-window AND post-sunset years — the identity is year-invariant.
       for (const y of [2026, 2029]) {
         for (const o of [0, 80_000, 150_000, 250_000]) {
-          expect(ordinaryPlusCapitalGainsTax(o, 0, 0, 'mfj', 2, y)).toBe(ordinaryIncomeTax(o, 'mfj', 2, y))
-          expect(ordinaryPlusCapitalGainsTax(o, 0, 0, 'single', 1, y)).toBe(ordinaryIncomeTax(o, 'single', 1, y))
+          expect(ordinaryPlusCapitalGainsTax(o, 0, 0, 'mfj', 2, y, 0)).toBe(ordinaryIncomeTax(o, 'mfj', 2, y, 0))
+          expect(ordinaryPlusCapitalGainsTax(o, 0, 0, 'single', 1, y, 0)).toBe(ordinaryIncomeTax(o, 'single', 1, y, 0))
         }
       }
     })
@@ -1125,9 +1126,9 @@ describe('taxOverlay — M5 Roth conversion + cap-gains/QD stacking', () => {
     for (let i = 0; i < 400; i++) {
       const nonSS = nonSSfromGross(gross)
       const rg = gainFromGross(gross)
-      const ordInc = nonSS + taxableSocialSecurity(nonSS + rg, ss, filing, calendarYear)
+      const ordInc = nonSS + taxableSocialSecurity(nonSS + rg, ss, filing, calendarYear, 0)
       gross =
-        net + ordinaryPlusCapitalGainsTax(ordInc, rg, 0, filing, count65, calendarYear) + form8960Line17(rg, ordInc + rg, filing, calendarYear)
+        net + ordinaryPlusCapitalGainsTax(ordInc, rg, 0, filing, count65, calendarYear, 0) + form8960Line17(rg, ordInc + rg, filing, calendarYear)
     }
     return gross
   }
@@ -1477,7 +1478,7 @@ describe('taxOverlay — M6a MFJ→single survivor filing switch (per-year House
   const solveGrossWithSS = (net: number, ss: number, filing: 'mfj' | 'single', count65: number, calendarYear: number): number => {
     let gross = net
     for (let i = 0; i < 300; i++) {
-      gross = net + ordinaryIncomeTax(gross + taxableSocialSecurity(gross, ss, filing, calendarYear), filing, count65, calendarYear)
+      gross = net + ordinaryIncomeTax(gross + taxableSocialSecurity(gross, ss, filing, calendarYear, 0), filing, count65, calendarYear, 0)
     }
     return gross
   }
@@ -2276,7 +2277,7 @@ describe('taxOverlay — M3 Slice 4: the pre-65 ACA overlay wired into runTaxAwa
 describe('taxOverlay — M3 Slice 5: the integrated PTC value-correctness battery (externally derived, DND/012)', () => {
   const P = 1_000_000
   // FPL is READ through the exported helper (single-source; never re-type the HHS base — copyGuard).
-  const FPL2 = fplForHousehold(2, 2026) // 21,150 (2025 HHS, household of 2: coverage year 2026, the fixtures' first year)
+  const FPL2 = fplForHousehold(2, 2026, 0) // 21,150 (2025 HHS, household of 2: coverage year 2026, the fixtures' first year)
   const CLIFF = 4 * FPL2 // 400% cliff = 84,600 (derived, never stored)
   // Both born 1966 ⇒ age 60 at 2026 (pre-65, count65 = 0). MFJ. Tax on, RMD off. count65 = 0 ⇒ the
   // deduction stack is the flat 2026 MFJ standard deduction $32,200; MFJ brackets 10% to $24,800 then
@@ -2389,7 +2390,7 @@ describe('taxOverlay — M3 Slice 5: the integrated PTC value-correctness batter
     // (both the genuine ce:review run and the ultracode holistic pass converged on it). The cliff dollars
     // are derived from the committed FPL constants (never re-typed); the per-year premiums use the same
     // zero-return read-off + the proven cliff-pair UNDER fixture (MAGI 84,000) for the couple year.
-    const FPL1 = fplForHousehold(1, 2026) // 15,650 (2025 HHS, household of 1: coverage year 2026)
+    const FPL1 = fplForHousehold(1, 2026, 0) // 15,650 (2025 HHS, household of 1: coverage year 2026)
     const CLIFF1 = 4 * FPL1 // single-survivor 400% cliff = 62,600 (derived, never stored)
     const SLCSP_ENR = 20_000
 
@@ -4330,7 +4331,7 @@ describe('taxOverlay — R40 seam 2: the ongoing-income taxable enters ordinary 
     let gross = net
     for (let i = 0; i < 300; i++) {
       const nonSS = nonSSfromGross(gross) + ongoingTaxable
-      gross = net + ordinaryIncomeTax(nonSS + taxableSocialSecurity(nonSS, ss, 'mfj', calendarYear), 'mfj', count65, calendarYear)
+      gross = net + ordinaryIncomeTax(nonSS + taxableSocialSecurity(nonSS, ss, 'mfj', calendarYear, 0), 'mfj', count65, calendarYear, 0)
     }
     return gross
   }
@@ -4360,12 +4361,12 @@ describe('taxOverlay — R40 seam 2: the ongoing-income taxable enters ordinary 
     // ⇒ taxable = 0.5 × (36k − 32k) = 2,000. The §86 helper IS the oracle; this asserts the ongoing
     // taxable enters its base exactly once (a double-count would give 0.5 × (42k − 32k) = 5,000).
     const ss = 20_000
-    const without = taxableSocialSecurity(20_000, ss, 'mfj', 2026)
-    const withOngoing = taxableSocialSecurity(20_000 + 6_000, ss, 'mfj', 2026)
+    const without = taxableSocialSecurity(20_000, ss, 'mfj', 2026, 0)
+    const withOngoing = taxableSocialSecurity(20_000 + 6_000, ss, 'mfj', 2026, 0)
     expect(without).toBe(0)
     expect(withOngoing).toBeCloseTo(2_000, 6) // single application of the ongoing 6k into the §86 base
     // The double-count shape (ongoing added to nonSS AND separately to the §86 other-income term):
-    const doubled = taxableSocialSecurity(20_000 + 6_000 + 6_000, ss, 'mfj', 2026)
+    const doubled = taxableSocialSecurity(20_000 + 6_000 + 6_000, ss, 'mfj', 2026, 0)
     expect(doubled).toBeCloseTo(5_000, 6) // what a seam-3 double-edit would have produced — refuted
     expect(withOngoing).not.toBeCloseTo(doubled, 1)
   })
@@ -4471,7 +4472,7 @@ describe('taxOverlay — R40 · KTD-9: the IRMAA decouple (clamped working-year 
     // pension dropped (sum below ⇒ no surcharge) nor double-counted (sum over a higher tier).
     // T1/T2 are the lines the year-2 bill (→ 2028) compares IRMAA-MAGI[0] (MAGI year 2026) against —
     // the schedule AS COMPARED (the price frame), never the raw pinned 2026 figures.
-    const compared = irmaaScheduleAsCompared(IRMAA_SCHED, POST65.household.startCalendarYear)
+    const compared = irmaaScheduleAsCompared(IRMAA_SCHED, POST65.household.startCalendarYear, 0)
     const T1 = compared.tiers[0]!.mfjMagiThreshold
     const T2 = compared.tiers[1]!.mfjMagiThreshold
     const wages = T1 - 10_000 // just under tier 1 alone
@@ -4541,7 +4542,7 @@ describe('taxOverlay — R40 · KTD-9: the IRMAA decouple (clamped working-year 
   //   threshold is inlined here or in this comment (the copyGuard/constants-shape gate greps for it).
   it('KTD-9 tripwire (copy half LANDED in U4): the wages-only override counts an already-receiving pension ONCE in IRMAA-MAGI (and the old whole-income override would double-count)', () => {
     // The lines the year-2 bill (→ 2028) compares MAGI year 2026 against — AS COMPARED (the price frame).
-    const compared = irmaaScheduleAsCompared(IRMAA_SCHED, POST65.household.startCalendarYear)
+    const compared = irmaaScheduleAsCompared(IRMAA_SCHED, POST65.household.startCalendarYear, 0)
     const T1 = compared.tiers[0]!.mfjMagiThreshold
     const T2 = compared.tiers[1]!.mfjMagiThreshold
     const wages = T1 - 10_000
@@ -5124,6 +5125,98 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
       expect(stressed, 'the regime the cap was raised for').toBeGreaterThan(0.78)
       expect(stressed).toBeLessThan(0.78 * F)
     })
+
+    // Combined at both tops (the engine-stresses plan's U6, step 7): higher taxes' f = 1.2 with higher inflation's 3-point
+    // shift (`ENGINE_MAX_INFLATION_SHIFT`). The shift moves no rate, so the slope bound 0.78 × f stands; it lowers every
+    // frozen line (§86, the senior bonus, the surtax's and the 0.9% tax's lines, NC's deduction), which moves where a fixed
+    // point lands. At a 2026 start year 0 sits at the price index's anchor, where the shift moves nothing, so these runs start
+    // 20 and 40 years out. U5's grids at f = 1.2, every run inside the cap; the 192-pass thrower (a $1,000,000 benefit alone);
+    // and the slope arm's household, re-measured there.
+    it('…and Combined’s tops (f = 1.2 with a 3-point inflation shift) converge inside the cap, the slope under 0.78 × f', () => {
+      const F = 1.2
+      const SHIFT = 0.03
+      expect(SHIFT).toBe(ENGINE_MAX_INFLATION_SHIFT)
+      for (const start of [2046, 2066]) {
+        for (const filing of ['mfj', 'single'] as const) {
+          const household: Household =
+            filing === 'mfj' ? mkHousehold(start, start - 66, start - 66) : { startCalendarYear: start, filing: 'single', owner: { birthYear: start - 66 } }
+          const config: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...household, retirementState: 'NC' } }
+          for (const pool of [2_000_000, 50_000_000]) {
+            for (const ss of [0, 5_000_000]) {
+              for (const conv of [0, 200_000]) {
+                for (const [b, i] of [[0, 0], [500_000, 300_000], [100_000_000, 300_000]] as const) {
+                  const clamped = b > 0 ? { contributions: [], bridgeYearMask: [true], workingYearOutsideIncome: [{ ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: 0 }] } : {}
+                  expect(() =>
+                    runTaxAwareDecumulation({ taxable: pool / 2, pretax: pool / 2, roth: 0 }, realStock, realBond, [0], STOCK_W, 'proportional', config, {
+                      ssBenefits: [ss],
+                      conversions: [conv],
+                      initialTaxableBasis: 1,
+                      taxRateFactor: F,
+                      inflationShift: SHIFT,
+                      ...clamped,
+                    }),
+                  ).not.toThrow()
+                }
+              }
+            }
+          }
+          for (const rent of [20_000, 140_000, 2_000_000]) {
+            for (const ss of [0, 230_000, 1_000_000, 5_000_000]) {
+              for (const net of [0, 60_000]) {
+                expect(() =>
+                  runTaxAwareDecumulation({ taxable: 1_000_000, pretax: 1_000_000, roth: 0 }, realStock, realBond, [net], STOCK_W, 'proportional', config, {
+                    ssBenefits: [ss],
+                    initialTaxableBasis: 1,
+                    ongoingTaxableGrossUp: [rent],
+                    ongoingInvestmentGrossUp: [rent],
+                    taxRateFactor: F,
+                    inflationShift: SHIFT,
+                  }),
+                ).not.toThrow()
+              }
+            }
+          }
+          for (const net of [0, 100]) {
+            expect(() =>
+              runTaxAwareDecumulation({ taxable: 0, pretax: 20_000_000, roth: 0 }, realStock, realBond, [net], STOCK_W, 'custom', config, { ssBenefits: [1_000_000], taxRateFactor: F, inflationShift: SHIFT }, ['taxable', 'pretax', 'roth']),
+            ).not.toThrow()
+          }
+        }
+      }
+      const witness: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...mkHousehold(2046, 1980, 1980), retirementState: 'NC' } }
+      const gross = (net: number, taxable: number, inflationShift?: number): number => {
+        const rows: LedgerLoopRow[] = []
+        runTaxAwareDecumulation(
+          { taxable, pretax: 20_000_000, roth: 0 },
+          realStock,
+          realBond,
+          [net],
+          STOCK_W,
+          'custom',
+          witness,
+          {
+            ssBenefits: [1_000_000],
+            initialTaxableBasis: taxable,
+            ongoingTaxableGrossUp: [140_000],
+            ongoingInvestmentGrossUp: [140_000],
+            ledgerOut: rows,
+            taxRateFactor: F,
+            ...(inflationShift !== undefined ? { inflationShift } : {}),
+          },
+          ['taxable', 'pretax', 'roth'],
+        )
+        const d = rows[0]!.draw
+        return d.taxable + d.pretax + d.roth
+      }
+      const slope = (taxable: number, inflationShift?: number) => 1 - 100 / (gross(20_100, taxable, inflationShift) - gross(20_000, taxable, inflationShift))
+      // Measured 2026-12-09 (U6): k = 0.857 at 2046 (NC's rate then), with and without the shift. The shift lowers the §86
+      // lines under this household (its gross rises), and its fixed point stays in the 37% torpedo regime at the same slope.
+      expect(gross(20_000, 200_000, SHIFT), 'the shift reaches this household').toBeGreaterThan(gross(20_000, 200_000))
+      const combined = slope(200_000, SHIFT)
+      expect(combined).toBeCloseTo(slope(200_000), 9)
+      expect(combined, 'the regime the cap was raised for').toBeGreaterThan(0.78)
+      expect(combined).toBeLessThan(0.78 * F)
+    })
   })
 
   // The working-year tax floor's NC half (2026-10-20, KTD7) inside the real gross-up: `dip`'s clamped 2030
@@ -5353,7 +5446,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       // arguments bit for bit, so only the excluded one is evaluated. Pinned structurally (a three-reading
       // evaluation at I = 0 prices identically, so no tax figure can see it) and against Table 1 by hand:
       // base 102,000 − 32,200 = 69,800 → 2,480 + 12 % × 45,000 = 7,880; + 34,000 → the 4,380 increment.
-      const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: 2030, minLivingAge: 57 }
+      const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: 2030, priceShift: 0, minLivingAge: 57 }
       const at0 = prepareWorkingYearFloor({ ordinaryBase: 102_000, investmentIncome: 0, ordinaryBaseInvestment: 0 }, ctx)
       expect(at0.readings).toHaveLength(1)
       expect(at0.readings[0]!.baseTax).toBeCloseTo(7_880, 6)
@@ -5565,6 +5658,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
         filing: 'mfj',
         count65: 0,
         calendarYear: 2030,
+        priceShift: 0,
         zeroTax: 0,
         readings: [{ ordinaryBase: 0, gainBase: 0, investmentBase: 0, baseTax: 1_000 }],
       }
@@ -5573,12 +5667,12 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
 
     it('prepareWorkingYearFloor rejects a NaN base directly (the helper’s own backstop)', () => {
       expect(() =>
-        prepareWorkingYearFloor({ ordinaryBase: Number.NaN, investmentIncome: 0, ordinaryBaseInvestment: 0 }, { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2030, minLivingAge: 57 }),
+        prepareWorkingYearFloor({ ordinaryBase: Number.NaN, investmentIncome: 0, ordinaryBaseInvestment: 0 }, { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2030, priceShift: 0, minLivingAge: 57 }),
       ).toThrow(/finite and ≥ 0/)
     })
 
     it('prepareWorkingYearFloor rejects a NaN or negative B investment part too (the surtax build’s U3: the floor now reads it)', () => {
-      const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: 2030, minLivingAge: 57 }
+      const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: 2030, priceShift: 0, minLivingAge: 57 }
       for (const bad of [Number.NaN, -1, Number.POSITIVE_INFINITY]) {
         expect(() => prepareWorkingYearFloor({ ordinaryBase: 50_000, investmentIncome: 0, ordinaryBaseInvestment: bad }, ctx), `${bad}`).toThrow(
           /ordinaryBaseInvestment=/,
@@ -5598,7 +5692,7 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
     it('the static household: the configured filing, the 65+ count, the calendar year, the living-age floor, and the state only when it is priced', () => {
       // Born 1960 and 1963, starting 2026: 66 and 63 at t = 0, 70 and 67 at t = 4.
       const nc: Household = { ...mkHousehold(2026, 1960, 1963), retirementState: 'NC' }
-      const y0 = overlayYearContext(nc, [], 0)
+      const y0 = overlayYearContext(nc, [], 0, 0)
       expect(y0.filing).toBe('mfj')
       expect(y0.calendarYear).toBe(2026)
       expect(y0.count65).toBe(1)
@@ -5607,24 +5701,24 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
       expect(y0.livingCount).toBe(2)
       expect(y0.minLivingAge).toBe(63)
       expect(y0.pricedState).toBe('NC')
-      const y4 = overlayYearContext(nc, [], 4)
+      const y4 = overlayYearContext(nc, [], 4, 0)
       expect([y4.calendarYear, y4.count65, y4.minLivingAge]).toEqual([2030, 2, 67])
       // An unpriced roster code, 'elsewhere', and no state at all carry no priced state.
       for (const state of ['SC', 'elsewhere', undefined] as const) {
         const h: Household = { ...mkHousehold(2026, 1960, 1963), ...(state !== undefined ? { retirementState: state as RetirementState } : {}) }
-        expect('pricedState' in overlayYearContext(h, [], 0), String(state)).toBe(false)
+        expect('pricedState' in overlayYearContext(h, [], 0, 0), String(state)).toBe(false)
       }
     })
 
     it('the injected living set: a survivor year files single with the survivor’s own floor; a year with nobody alive reads +Infinity', () => {
       const h = mkHousehold(2026, 1960, 1963)
       const years: HouseholdYear[] = [{ living: [h.owner, h.spouse!] }, { living: [h.spouse!] }, { living: [] }]
-      const both = overlayYearContext(h, years, 0)
+      const both = overlayYearContext(h, years, 0, 0)
       expect([both.filing, both.livingCount, both.minLivingAge]).toEqual(['mfj', 2, 63])
-      const survivor = overlayYearContext(h, years, 1)
+      const survivor = overlayYearContext(h, years, 1, 0)
       expect([survivor.filing, survivor.livingCount, survivor.minLivingAge, survivor.count65]).toEqual(['single', 1, 64, 0])
       expect(survivor.rmdOwner).toBe(h.spouse)
-      expect(overlayYearContext(h, years, 2).minLivingAge).toBe(Number.POSITIVE_INFINITY)
+      expect(overlayYearContext(h, years, 2, 0).minLivingAge).toBe(Number.POSITIVE_INFINITY)
     })
   })
 
@@ -5643,7 +5737,8 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
         household,
         householdYears,
         t,
-        year: overlayYearContext(household, householdYears, t, over.medicareOnsetSimYear),
+        priceShift: 0,
+        year: overlayYearContext(household, householdYears, t, 0, over.medicareOnsetSimYear),
         irmaaMagiHistory: [],
         irmaaMagiSeed: [LOW, LOW],
         irmaaMagiOverride: [],
@@ -5726,6 +5821,15 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
       expect(() => medicareChargeForYear(inputs(2, { irmaaMagiHistory: [LOW], bridgeYearMask: [true], irmaaMagiOverride: [40_000] }))).not.toThrow()
       expect(() => medicareChargeForYear(inputs(0, { irmaaMagiSeed: [] }))).toThrow(/finite IRMAA-MAGI/)
       expect(() => medicareChargeForYear(inputs(2, { irmaaMagiHistory: [Number.NaN] }))).toThrow(/finite IRMAA-MAGI/)
+    })
+
+    it('higher inflation (the engine-stresses plan’s KTD6.5) leaves Part B’s path alone: under every line, each year’s cost is the law’s to the bit', () => {
+      for (const t of [0, 3, 6]) {
+        const law = medicareChargeForYear(inputs(t, { irmaaMagiHistory: [LOW, LOW, LOW, LOW, LOW, LOW] }))
+        const shifted = medicareChargeForYear(inputs(t, { irmaaMagiHistory: [LOW, LOW, LOW, LOW, LOW, LOW], priceShift: 0.03 }))
+        expect(shifted.cost).toBe(law.cost)
+        expect(shifted.surcharge).toBe(0)
+      }
     })
 
     it('the year loop charges exactly this: its recorded base, surcharge and extras are the charge’s, Object.is, every year', () => {
@@ -5857,10 +5961,10 @@ describe('the pay check’s A6 — the A5 review’s filed items on the hoisted 
     // static read would floor the household at the dead spouse's 64.
     const h = mkHousehold(2026, 1960, 1963)
     const years: HouseholdYear[] = [{ living: [h.owner, h.spouse!] }, { living: [h.owner] }]
-    const survivor = overlayYearContext(h, years, 1)
+    const survivor = overlayYearContext(h, years, 1, 0)
     expect([survivor.filing, survivor.livingCount, survivor.minLivingAge, survivor.count65]).toEqual(['single', 1, 67, 1])
     expect(survivor.rmdOwner).toBe(h.owner)
-    expect(overlayYearContext(h, [], 1).minLivingAge, 'the static household it must not read').toBe(64)
+    expect(overlayYearContext(h, [], 1, 0).minLivingAge, 'the static household it must not read').toBe(64)
   })
 })
 

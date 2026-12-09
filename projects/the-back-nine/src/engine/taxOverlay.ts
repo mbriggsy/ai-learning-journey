@@ -522,6 +522,11 @@ export interface TaxYearInputs {
    *  federal and state tax, a clamped year's floor and charge, and its pay check's payroll tax. ABSENT ⇒ no factor reaches
    *  any producer: byte-identical. */
   readonly taxRateFactor?: number
+  /** The engine-stresses plan's KTD6 (`SimulationParams.inflationShift`, passed through presence-keyed by `simulate`): the
+   *  points a stress copy's prices rise faster every year, read by every frozen figure the year loop deflates (through the
+   *  year's context, {@link OverlayYearContext.priceShift}) and by the taxable basis' yearly price step. ABSENT ⇒ every
+   *  reader is handed 0, which leaves each price level's bits as they were: byte-identical. */
+  readonly inflationShift?: number
   /** PROBE-ONLY — the pay check's observation hook ({@link WorkingYearProbe}); never set by product code. */
   readonly _workingYearProbe?: WorkingYearProbe
   // --- U6/U7 band fan: an OPTIONAL output sink (not an input). ABSENT ⇒ no observation, the
@@ -969,6 +974,10 @@ function resolveYear(
 export interface OverlayYearContext extends ResolvedYear {
   /** The sim year's calendar year, `household.startCalendarYear + t`. */
   readonly calendarYear: number
+  /** The run's higher-inflation shift (the engine-stresses plan's KTD6; {@link TaxYearInputs.inflationShift}, 0 without
+   *  it): every frozen figure the year deflates by {@link calendarYear}'s price level reads it. REQUIRED, so every context
+   *  built from this one carries it on. */
+  readonly priceShift: number
   /** The household's retirement state when it is PRICED (`isPricedState` membership); absent for an
    *  absent state, `'elsewhere'` or an unbuilt roster code — the structural `+ 0` state branch. */
   readonly pricedState?: PricedState
@@ -989,6 +998,7 @@ export function overlayYearContext(
   household: Household,
   householdYears: readonly HouseholdYear[],
   t: number,
+  priceShift: number,
   medicareOnsetSimYear?: readonly number[],
 ): OverlayYearContext {
   const resolved = resolveYear(household, householdYears, t, medicareOnsetSimYear)
@@ -1004,6 +1014,7 @@ export function overlayYearContext(
   return {
     ...resolved,
     calendarYear: household.startCalendarYear + t,
+    priceShift,
     ...(state !== undefined && isPricedState(state) ? { pricedState: state } : {}),
     minLivingAge,
   }
@@ -1077,6 +1088,9 @@ export interface MedicareChargeInputs {
   readonly householdYears: readonly HouseholdYear[]
   readonly medicareOnsetSimYear?: readonly number[]
   readonly t: number
+  /** The run's higher-inflation shift ({@link TaxYearInputs.inflationShift}; 0 without it), for the IRMAA lines' price
+   *  frame. REQUIRED. */
+  readonly priceShift: number
   /** Sim-year `t`'s enrolled members: the pricing count and their canonical indices. */
   readonly year: Pick<ResolvedYear, 'medicareEnrolledCount' | 'medicareEnrolledIndices'>
   /** IRMAA-MAGI recorded for every earlier sim year (the lagged bill reads index t − lookback). */
@@ -1145,7 +1159,7 @@ export function medicareChargeForYear(inputs: MedicareChargeInputs): MedicareYea
     lag >= 0 ? resolveYear(household, inputs.householdYears, lag, inputs.medicareOnsetSimYear).filing : household.filing
   // THE PRICE FRAME: the bill of calendar year start + t compares the MAGI of start + lag (a seed year
   // when lag < 0) against that bill year's lines, in the MAGI year's real dollars.
-  const billSchedule = irmaaScheduleAsCompared(irmaaSchedule, household.startCalendarYear + lag)
+  const billSchedule = irmaaScheduleAsCompared(irmaaSchedule, household.startCalendarYear + lag, inputs.priceShift)
   const partBYear =
     inputs.partBPricing !== undefined
       ? inputs.partBPricing[t]
@@ -1373,6 +1387,9 @@ interface GrossUpContext {
    *  `cumulativePriceIndex` in EVERY year, not only 2025–2028 — never clamp it or pass the anchor
    *  year. Year-constant like everything else here, so the fixed point stays 1-D. */
   readonly calendarYear: number
+  /** Higher inflation (the engine-stresses plan's KTD6; {@link TaxYearInputs.inflationShift}): the run's price shift, read
+   *  wherever {@link calendarYear} deflates a frozen figure. REQUIRED (0 without the stress), year-constant. */
+  readonly priceShift: number
   readonly ssBenefit: number
   readonly bracketFillCeiling: number
   /** R40 — this year's ongoing other-income TAXABLE that enters ordinary income (seam 2; KTD-1):
@@ -1468,13 +1485,13 @@ interface SolvedYear {
 function bracketLineIncome(
   comp: MagiComponents,
   outside: WorkingYearOutsideIncome | undefined,
-  year: { readonly filing: FilingStatus; readonly count65: number; readonly calendarYear: number },
+  year: { readonly filing: FilingStatus; readonly count65: number; readonly calendarYear: number; readonly priceShift: number },
 ): number {
   const ordinary =
     outside === undefined
       ? comp.nonSSordinary + comp.ssBenefitTaxable
       : comp.nonSSordinary + comp.ssBenefitTaxable + outside.ordinaryBase + outside.investmentIncome
-  return ordinaryTaxableIncome(ordinary, comp.realizedGain, year.filing, year.count65, year.calendarYear)
+  return ordinaryTaxableIncome(ordinary, comp.realizedGain, year.filing, year.count65, year.calendarYear, year.priceShift)
 }
 
 /** One settled trial of a line year (gap 6's KTD4, KTD5): the conversion tried, the settled year, the line's yes/no
@@ -1712,11 +1729,12 @@ function federalTaxBesideSs(
   filing: FilingStatus,
   count65: number,
   calendarYear: number,
+  priceShift: number,
   rateFactor: number | undefined,
 ): { readonly tax: number; readonly ssTaxable: number } {
-  const ssTaxable = taxableSocialSecurity(ordinaryOther + gainOther + provisionalOnly, ssBenefit, filing, calendarYear)
+  const ssTaxable = taxableSocialSecurity(ordinaryOther + gainOther + provisionalOnly, ssBenefit, filing, calendarYear, priceShift)
   return {
-    tax: ordinaryPlusCapitalGainsTax(ordinaryOther + ssTaxable, gainOther, investmentOther, filing, count65, calendarYear, rateFactor),
+    tax: ordinaryPlusCapitalGainsTax(ordinaryOther + ssTaxable, gainOther, investmentOther, filing, count65, calendarYear, priceShift, rateFactor),
     ssTaxable,
   }
 }
@@ -1754,6 +1772,9 @@ export interface PreparedWorkingYearFloor {
   readonly filing: FilingStatus
   readonly count65: number
   readonly calendarYear: number
+  /** Higher inflation's shift (the context's), carried so the charge, the law-step check and the pay check deflate what the
+   *  floor did. REQUIRED, 0 without the stress. */
+  readonly priceShift: number
   /** T(0, ss) — the tax SS alone carries, funded from the portfolio exactly as before the floor. */
   readonly zeroTax: number
   /** [excluded] when I = 0, else [excluded, ordinary, preferential] (KTD11). */
@@ -1770,6 +1791,8 @@ export interface WorkingYearFloorContext {
   readonly filing: FilingStatus
   readonly count65: number
   readonly calendarYear: number
+  /** Higher inflation ({@link TaxYearInputs.inflationShift}): the run's price shift. REQUIRED, 0 without the stress. */
+  readonly priceShift: number
   /** Present ⇒ the state half is prepared (the caller keys on `isPricedState` membership first). */
   readonly pricedState?: PricedState
   readonly minLivingAge: number
@@ -1802,10 +1825,10 @@ export function prepareWorkingYearFloor(
       `[taxOverlay] a working-year outside income must be finite and ≥ 0 (ordinaryBase=${b}, investmentIncome=${i}, ordinaryBaseInvestment=${bInv}) — insights 008/010; burned/062`,
     )
   }
-  const { ssBenefit, filing, count65, calendarYear, taxRateFactor } = ctx
+  const { ssBenefit, filing, count65, calendarYear, priceShift, taxRateFactor } = ctx
   // Every base passes 0 as its provisional-only income (R12): the outside income carries no tax-free interest.
   const taxAt = (ordinary: number, gain: number, investment: number) =>
-    federalTaxBesideSs(ordinary, gain, investment, 0, ssBenefit, filing, count65, calendarYear, taxRateFactor)
+    federalTaxBesideSs(ordinary, gain, investment, 0, ssBenefit, filing, count65, calendarYear, priceShift, taxRateFactor)
   const zero = taxAt(0, 0, 0)
   const shapes: ReadonlyArray<readonly [ordinaryBase: number, gainBase: number, investmentBase: number]> =
     i === 0
@@ -1829,6 +1852,7 @@ export function prepareWorkingYearFloor(
       state: ctx.pricedState,
       filing,
       calendarYear,
+      priceShift,
       minLivingAge: ctx.minLivingAge,
       ...(taxRateFactor !== undefined ? { rateFactor: taxRateFactor } : {}),
     }
@@ -1850,6 +1874,7 @@ export function prepareWorkingYearFloor(
     filing,
     count65,
     calendarYear,
+    priceShift,
     zeroTax: zero.tax,
     readings,
     ...(stateFloor !== undefined ? { stateFloor } : {}),
@@ -1893,6 +1918,7 @@ export function workingYearFederalCharge(
       filing,
       count65,
       calendarYear,
+      floor.priceShift,
       floor.taxRateFactor,
     )
     const increment = full.tax - reading.baseTax
@@ -1938,6 +1964,7 @@ export function workingYearStateCharge(floor: PreparedWorkingYearFloor, channels
     state: sf.state,
     filing: floor.filing,
     calendarYear: floor.calendarYear,
+    priceShift: floor.priceShift,
     minLivingAge: sf.minLivingAge,
     ...channels,
     clampedOrdinaryBase: sf.ordinaryBase,
@@ -2056,6 +2083,7 @@ function stateTaxOnOutsideIncome(terms: WorkingYearCheckTerms, floor: PreparedWo
     state: sf.state,
     filing: floor.filing,
     calendarYear: floor.calendarYear,
+    priceShift: floor.priceShift,
     minLivingAge: sf.minLivingAge,
     pretaxDistribution: 0,
     conversion: 0,
@@ -2081,7 +2109,7 @@ function stateTaxOnOutsideIncome(terms: WorkingYearCheckTerms, floor: PreparedWo
 export function workingYearCashLines(terms: WorkingYearCheckTerms, floor: PreparedWorkingYearFloor): WorkingYearCashLines {
   let pay = 0
   for (const wages of terms.wagesByPerson) pay += wages
-  const payroll = payrollTaxForYear(terms.wagesByPerson, floor.filing, floor.calendarYear, floor.taxRateFactor)
+  const payroll = payrollTaxForYear(terms.wagesByPerson, floor.filing, floor.calendarYear, floor.priceShift, floor.taxRateFactor)
   const federalOnOutside = costliestReading(floor).baseTax - floor.zeroTax
   const stateOnOutside = stateTaxOnOutsideIncome(terms, floor)
   // Written as "not at or above the floor" so a NaN fails loud too (the pre-A7 −∞ seed threw on it).
@@ -2152,10 +2180,11 @@ export function workingYearLawSteps(prior: PreparedWorkingYearFloor, floor: Prep
       prior.filing,
       prior.count65,
       prior.calendarYear,
+      prior.priceShift,
       undefined, // only the taxable benefit is read, and no rate moves it
     )
     const magi = federalMagi(costliest.ordinaryBase + ssTaxable, costliest.gainBase)
-    seniorBonusSunset = seniorBonusFor(prior.filing, prior.count65, magi, prior.calendarYear) > 0
+    seniorBonusSunset = seniorBonusFor(prior.filing, prior.count65, magi, prior.calendarYear, prior.priceShift) > 0
   }
   return { stateRateStep, seniorBonusSunset }
 }
@@ -2243,7 +2272,7 @@ function federalGain(realizedGain: number, homeSale: HomeSaleYear | undefined, t
 }
 
 function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution {
-  const { drawPool, policy, customOrder, rmd, conversion, taxableBasis, filing, count65, calendarYear, ssBenefit, bracketFillCeiling, ongoingTaxable, ongoingInvestment, retirementState, minLivingAge, taxRateFactor, workingYear, inherited, homeSale, taxableYield } = ctx
+  const { drawPool, policy, customOrder, rmd, conversion, taxableBasis, filing, count65, calendarYear, priceShift, ssBenefit, bracketFillCeiling, ongoingTaxable, ongoingInvestment, retirementState, minLivingAge, taxRateFactor, workingYear, inherited, homeSale, taxableYield } = ctx
   const taxableValue = drawPool.taxable
   // The working-year floor (2026-10-20), as the year loop prepared it — every baseline is
   // gross-independent. ABSENT (every unclamped / construct-absent / retired-route year) ⇒ undefined ⇒
@@ -2305,6 +2334,7 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
         ssBenefit,
         filing,
         calendarYear,
+        priceShift,
       )
       const ordinaryIncome = nonSSordinary + ssBenefitTaxable
       // The state income tax (the state-tax unit) folds in as a SECOND ADDEND beside the federal tax —
@@ -2327,6 +2357,7 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
         filing,
         count65,
         calendarYear,
+        priceShift,
         taxRateFactor,
       )
       nextGross = net + federalTax
@@ -2335,6 +2366,7 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
           state: retirementState,
           filing,
           calendarYear,
+          priceShift,
           pretaxDistribution,
           conversion,
           ongoingTaxable,
@@ -3046,6 +3078,8 @@ export function runTaxAwareDecumulation(
   if (oneTimeItems !== undefined) checkOneTimeInflows(oneTimeItems, config, people)
   const stockShocks = taxInputs.stockShocks
   const taxRateFactor = taxInputs.taxRateFactor
+  // The engine-stresses plan's KTD6: the run's price shift, 0 without the stress (every reader takes it as a number).
+  const priceShift = taxInputs.inflationShift ?? 0
   // Gap 5's U9: a run whose list carries a home sale reads each sale's taxed slice in its year (KTD6, KTD7). The path's
   // death years, read once off the household years (the first sim year each canonical person is not living; the
   // horizon for one who lives through it), feed `homeSaleTaxableGain`'s joint-or-single rule. Undefined with no sale
@@ -3100,7 +3134,7 @@ export function runTaxAwareDecumulation(
     // EXHAUSTIVE OFF condition it is never consulted (gross = net, rmd = 0).
     const regime =
       config.taxEnabled || config.rmdEnabled
-        ? overlayYearContext(config.household, householdYears, t, medicareOnsetSimYear)
+        ? overlayYearContext(config.household, householdYears, t, priceShift, medicareOnsetSimYear)
         : undefined
 
     // Spousal rollover (M6b·B): a deceased canonical person's pre-tax IRA passes to the surviving
@@ -3349,6 +3383,7 @@ export function runTaxAwareDecumulation(
           householdYears,
           medicareOnsetSimYear,
           t,
+          priceShift,
           year: regime,
           irmaaMagiHistory,
           irmaaMagiSeed,
@@ -3459,6 +3494,7 @@ export function runTaxAwareDecumulation(
                 filing: regime.filing,
                 count65: regime.count65,
                 calendarYear: regime.calendarYear,
+                priceShift: regime.priceShift,
                 ...(regime.pricedState !== undefined ? { pricedState: regime.pricedState } : {}),
                 minLivingAge: regime.minLivingAge,
                 ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
@@ -3562,6 +3598,7 @@ export function runTaxAwareDecumulation(
         filing: yearRegime.filing,
         count65: yearRegime.count65,
         calendarYear: yearRegime.calendarYear,
+        priceShift: yearRegime.priceShift,
         // U12: the inherited ledgers' income the year books and paces is committed (gross-independent), so the fill
         // leaves room for it and never counts it as fill. Their last-source draw is not: it funds only what the
         // general accounts cannot, past the fill. Absent with no ledger (the literal pre-U12 frame).
@@ -3595,6 +3632,7 @@ export function runTaxAwareDecumulation(
         filing: before.regime.filing,
         count65: before.regime.count65,
         calendarYear: before.regime.calendarYear,
+        priceShift: before.regime.priceShift,
         ssBenefit: ssBenefits[t] ?? 0,
         bracketFillCeiling,
         // R40 seam 2 (KTD-1): the UNCLAMPED-year ongoing taxable enters `nonSSordinary` ONCE — the
@@ -3628,7 +3666,7 @@ export function runTaxAwareDecumulation(
           before.fundingNet,
           slcsp[t] ?? Number.NaN,
           before.aca.enrolled,
-          fplForHousehold(before.regime.livingCount, before.regime.calendarYear),
+          fplForHousehold(before.regime.livingCount, before.regime.calendarYear, before.regime.priceShift),
           before.aca.table,
           fundNet,
         )
@@ -3673,7 +3711,7 @@ export function runTaxAwareDecumulation(
         Number.isFinite(enrolledForRail) &&
         enrolledForRail > 0 &&
         yearRegime.livingCount - yearRegime.count65 > 0
-          ? cliffMagiFor(acaTableFor(yearRegime.calendarYear), fplForHousehold(yearRegime.livingCount, yearRegime.calendarYear))
+          ? cliffMagiFor(acaTableFor(yearRegime.calendarYear), fplForHousehold(yearRegime.livingCount, yearRegime.calendarYear, yearRegime.priceShift))
           : null
       // THIS year's MAGI meets the lines of the bill two years on, in THIS year's price frame.
       const railSchedule = medicareBillsIncomeYear({
@@ -3685,7 +3723,7 @@ export function runTaxAwareDecumulation(
         lookback: irmaaLookback,
         horizon,
       })
-        ? irmaaScheduleAsCompared(irmaaSchedule, committed.calendarYear)
+        ? irmaaScheduleAsCompared(irmaaSchedule, committed.calendarYear, committed.priceShift)
         : null
       // The closed form on committed income. The marketplace fill lands where the SOLVE's own sum reads it at or under
       // the limit (`acaCliffFillLanded` over `magiLandscape.acaMagiAtFill`, the solve's producers in the solve's order,
@@ -3701,7 +3739,7 @@ export function runTaxAwareDecumulation(
       if (firstSolved === undefined || !(firstSolved.components.realizedGain > (committed.committedGain ?? 0))) return first
       const filing = yearRegime.filing
       const bracketIncomeOf = (comp: MagiComponents): number =>
-        ordinaryTaxableIncome(comp.nonSSordinary + comp.ssBenefitTaxable, comp.realizedGain, filing, yearRegime.count65, yearRegime.calendarYear)
+        ordinaryTaxableIncome(comp.nonSSordinary + comp.ssBenefitTaxable, comp.realizedGain, filing, yearRegime.count65, yearRegime.calendarYear, yearRegime.priceShift)
       /** Each active rail's line: the bracket edge, the Medicare step's aim, the marketplace limit (`null`: not active). */
       interface RailLines {
         readonly edge: number | null
@@ -3822,6 +3860,7 @@ export function runTaxAwareDecumulation(
             before.regime.filing,
             before.regime.count65,
             before.regime.calendarYear,
+            before.regime.priceShift,
           ),
           irmaaIncome: recordedIrmaaIncome(irmaaMagiOverride[t], solved.components, ongoingTaxableIrmaaOnly[t]),
           acaIncome: acaMagi(solved.components),
@@ -3845,8 +3884,9 @@ export function runTaxAwareDecumulation(
       // the table is read nowhere a year is not priced on the marketplace (`acaProbeInertness.test.ts`'s census).
       const frame: LineFrame = {
         calendarYear: yearRegime.calendarYear,
+        priceShift: yearRegime.priceShift,
         filing: yearRegime.filing,
-        irmaaSchedule: irmaaScheduleAsCompared(irmaaSchedule, yearRegime.calendarYear),
+        irmaaSchedule: irmaaScheduleAsCompared(irmaaSchedule, yearRegime.calendarYear, yearRegime.priceShift),
         acaTable: before.aca?.table,
         livingCount: yearRegime.livingCount,
       }
@@ -3945,7 +3985,7 @@ export function runTaxAwareDecumulation(
         // The reach to help with copays and deductibles, in a year priced on the marketplace (the ledger's `acaIncome`
         // gate below), through the one predicate the tray's gate reads, in the year's own frame.
         if (before.aca !== undefined) {
-          acaCopayHelpThisYear = withinCopayHelp(acaMagiThisYear, before.regime.livingCount, before.regime.calendarYear) ? 1 : 0
+          acaCopayHelpThisYear = withinCopayHelp(acaMagiThisYear, before.regime.livingCount, before.regime.calendarYear, before.regime.priceShift) ? 1 : 0
         }
       }
       // The year-by-year sink's ACA income: the cliff's own reading, only in a year the ACA is priced.
@@ -4345,7 +4385,7 @@ export function runTaxAwareDecumulation(
     // the basis prices nothing otherwise, and `rankingStability` reads a tax-off run's final basis. The horizon-end
     // basis (`finalTaxableBasis`) is then in the next year's prices; only validation reads it.
     if (config.taxEnabled) {
-      const priceStep = framePriceStep(config.household.startCalendarYear, config.household.startCalendarYear + t)
+      const priceStep = framePriceStep(config.household.startCalendarYear, config.household.startCalendarYear + t, priceShift)
       if (priceStep !== 1) basis /= priceStep
     }
 

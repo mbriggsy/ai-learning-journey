@@ -209,10 +209,12 @@ const INCOME: Readonly<Record<CalibrationChart, (r: LedgerYearRow) => number | u
  *  Medicare schedule compared for the year as an income year, the year's marketplace table only where the year is
  *  priced on the marketplace (its ACA income recorded), and the people living. */
 function frameOf(r: LedgerYearRow, calendarYear: number, enhanced: boolean): LineFrame {
+  // The plan's own run (a stress copy never draws this page), so the law's price path.
   return {
     calendarYear,
+    priceShift: 0,
     filing: r.filing,
-    irmaaSchedule: irmaaScheduleAsCompared(irmaa.value, calendarYear),
+    irmaaSchedule: irmaaScheduleAsCompared(irmaa.value, calendarYear, 0),
     acaTable: r.acaIncome !== undefined ? acaTableForCoverageYear(enhanced, calendarYear) : undefined,
     livingCount: r.alive.filter(Boolean).length,
   }

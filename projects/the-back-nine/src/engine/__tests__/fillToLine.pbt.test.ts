@@ -147,8 +147,9 @@ function linesFor(kind: YearKind): readonly ConversionLine[] {
 function frameFor(k: Case): LineFrame {
   return {
     calendarYear: START,
+    priceShift: 0,
     filing: household(k).filing,
-    irmaaSchedule: irmaaScheduleAsCompared(irmaa.value, START),
+    irmaaSchedule: irmaaScheduleAsCompared(irmaa.value, START, 0),
     acaTable: k.kind === 'marketplace' ? acaTableForCoverageYear(false, START) : undefined,
     livingCount: k.spouseBirth === undefined ? 1 : 2,
   }
@@ -318,7 +319,7 @@ describe('gap 6 · the second property: each line’s settled income never falls
           const cap = zeroRow.start.pretax - zeroRow.rmd
           const sorted = [...new Set([0, ...k.cs.map((c) => Math.floor((c / 1_000_000) * cap))])].sort((a, b) => a - b)
           const readings = sorted.map((c) => readAt(k, c))
-          const floor = fplForHousehold(k.spouseBirth === undefined ? 1 : 2, START)
+          const floor = fplForHousehold(k.spouseBirth === undefined ? 1 : 2, START, 0)
           const dust = k.policy === 'bracket-fill' ? RAIL_DUST : DUST
           // Under bracket-fill, while a Medicare or marketplace rail holds the year's income at its line and the taxable
           // draw after the fill realizes a gain, a converted dollar displaces MORE than a dollar of pre-tax draw (the

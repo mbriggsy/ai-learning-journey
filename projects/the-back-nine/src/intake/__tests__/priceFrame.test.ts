@@ -36,47 +36,47 @@ describe('the price frame of a rated line (gap 4’s U4, KTD3 and KTD4)', () => 
   it('AE2: a $10,000 fixed-dollar line on a 2026 plan costs 10,000 ÷ (1.032^9 × 1.024) in calendar 2036 (sim year 10)', () => {
     const typed = 10_000
     const hand = typed / (Math.pow(1.032, 9) * 1.024)
-    close(typed * ratedLineFactor(0, 2026, 10), hand)
+    close(typed * ratedLineFactor(0, 2026, 10, 0), hand)
     // About $7,355, the figure U8's read-back will quote.
-    expect(Math.round(typed * ratedLineFactor(0, 2026, 10))).toBe(7_355)
+    expect(Math.round(typed * ratedLineFactor(0, 2026, 10, 0))).toBe(7_355)
   })
 
   it('a line rising 5 % a year: its charge in sim year 10 is 10,000 × 1.05^10 ÷ the deflator of 2036', () => {
-    close(10_000 * ratedLineFactor(0.05, 2026, 10), (10_000 * Math.pow(1.05, 10)) / oracleGrowth(2026, 2036))
+    close(10_000 * ratedLineFactor(0.05, 2026, 10, 0), (10_000 * Math.pow(1.05, 10)) / oracleGrowth(2026, 2036))
   })
 
   it('year 0 of a plan built in the anchor year charges the typed amount exactly, at every rate', () => {
-    for (const g of [0, 0.024, 0.05, 0.15]) expect(ratedLineFactor(g, 2026, 0), `rate ${g}`).toBe(1)
+    for (const g of [0, 0.024, 0.05, 0.15]) expect(ratedLineFactor(g, 2026, 0, 0), `rate ${g}`).toBe(1)
   })
 
   it('an aged plan built in 2024 runs without throwing: the divisor is 1 through the anchor year and the index level in every year', () => {
     for (let t = 0; t < 40; t++) {
       const calendar = 2024 + t
-      expect(nominalDeflator(2024, t), `sim year ${t}`).toBe(cumulativePriceIndex(calendar))
-      if (calendar <= ANCHOR) expect(nominalDeflator(2024, t), `sim year ${t}`).toBe(1)
-      else close(nominalDeflator(2024, t), oracleGrowth(ANCHOR, calendar))
+      expect(nominalDeflator(2024, t, 0), `sim year ${t}`).toBe(cumulativePriceIndex(calendar, 0))
+      if (calendar <= ANCHOR) expect(nominalDeflator(2024, t, 0), `sim year ${t}`).toBe(1)
+      else close(nominalDeflator(2024, t, 0), oracleGrowth(ANCHOR, calendar))
     }
     // A fixed-dollar line on it: flat through 2026, then shrinking by the index.
-    expect([0, 1, 2].map((t) => ratedLineFactor(0, 2024, t))).toEqual([1, 1, 1])
-    close(ratedLineFactor(0, 2024, 3), 1 / 1.032)
+    expect([0, 1, 2].map((t) => ratedLineFactor(0, 2024, t, 0))).toEqual([1, 1, 1])
+    close(ratedLineFactor(0, 2024, 3, 0), 1 / 1.032)
   })
 
   it('a plan built in 2028 charges a fixed-dollar line its typed amount in year 0, and deflates from the build year after (the rebase)', () => {
-    expect(ratedLineFactor(0, 2028, 0)).toBe(1)
-    for (let t = 1; t < 30; t++) close(nominalDeflator(2028, t), oracleGrowth(2028, 2028 + t))
-    close(ratedLineFactor(0.05, 2028, 7), Math.pow(1.05, 7) / oracleGrowth(2028, 2035))
+    expect(ratedLineFactor(0, 2028, 0, 0)).toBe(1)
+    for (let t = 1; t < 30; t++) close(nominalDeflator(2028, t, 0), oracleGrowth(2028, 2028 + t))
+    close(ratedLineFactor(0.05, 2028, 7, 0), Math.pow(1.05, 7) / oracleGrowth(2028, 2035))
   })
 
   it('the factors by sim year are the per-year factor at every t, the horizon long', () => {
-    const factors = ratedLineFactors(0.03, 2026, 45)
+    const factors = ratedLineFactors(0.03, 2026, 45, 0)
     expect(factors).toHaveLength(45)
     factors.forEach((f, t) => close(f, Math.pow(1.03, t) / oracleGrowth(2026, 2026 + t)))
   })
 
   it('refuses a rate the bounds module refuses and a non-integer year (never a quiet factor)', () => {
-    expect(() => ratedLineFactors(Number.NaN, 2026, 10)).toThrow(/rate/)
-    expect(() => ratedLineFactors(0.2, 2026, 10)).toThrow(/rate/)
-    expect(() => ratedLineFactors(-0.01, 2026, 10)).toThrow(/rate/)
-    expect(() => nominalDeflator(2026.5, 3)).toThrow()
+    expect(() => ratedLineFactors(Number.NaN, 2026, 10, 0)).toThrow(/rate/)
+    expect(() => ratedLineFactors(0.2, 2026, 10, 0)).toThrow(/rate/)
+    expect(() => ratedLineFactors(-0.01, 2026, 10, 0)).toThrow(/rate/)
+    expect(() => nominalDeflator(2026.5, 3, 0)).toThrow()
   })
 })

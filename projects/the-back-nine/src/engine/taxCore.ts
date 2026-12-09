@@ -11,6 +11,11 @@
  *
  * PURE: no entropy/clock/environment (the engine-purity lint covers `src/engine/**`); reads
  * ONLY the canonical year-keyed constants (architecture §8 — a dated figure is never re-typed).
+ *
+ * HIGHER INFLATION (the engine-stresses plan's KTD6.2, U6): every function here that deflates a frozen figure (the
+ * senior bonus, the §86 thresholds, the surtax line) or calls one that does takes `priceShift`, the run's
+ * higher-inflation shift (`priceIndex.ts`' header), as a REQUIRED argument right after its calendar year, so typecheck
+ * lists every caller and none reads the law's price path on a stress copy. 0 without the stress, byte-identical.
  */
 import {
   ordinaryBracketsMFJ,
@@ -90,7 +95,7 @@ export function seniorBonusAvailableIn(calendarYear: number): boolean {
  *  outside the window it is 0, so a 2029+ sim year stops crediting the expired deduction
  *  (the pre-unit engine credited it in EVERY year — calm-but-wrong optimistic, insight 074).
  *  Exported for `taxOverlay.workingYearLawSteps` (whether a working year's tax carried the bonus). */
-export function seniorBonusFor(filing: FilingStatus, count65: number, magi: number, calendarYear: number): number {
+export function seniorBonusFor(filing: FilingStatus, count65: number, magi: number, calendarYear: number, priceShift: number): number {
   if (!Number.isInteger(calendarYear)) {
     // NaN would fail BOTH window compares and silently price a $0 bonus (insight 010's
     // shape — conservative here, but a desynced consumer is never the honest answer).
@@ -104,7 +109,7 @@ export function seniorBonusFor(filing: FilingStatus, count65: number, magi: numb
   // so in real dollars each shrinks by the price level inside the window — the amount AND the
   // phase-out start, by the ONE index (identity at the anchor year; 2025 is pre-anchor, also 1).
   // The 6 % phase-out RATE is a rate, never deflated (the frozen-nominal Tier 0, 2026-09-25).
-  const index = cumulativePriceIndex(calendarYear)
+  const index = cumulativePriceIndex(calendarYear, priceShift)
   const start = (filing === 'mfj' ? sb.phaseOutStart.mfj : sb.phaseOutStart.single) / index
   // PER PERSON, then counted (IRS Schedule 1-A Part V, lines 32–37; IRC §151(d)(5)(C)(iii) reduces
   // "the $6,000 amount", the per-individual figure): ONE reduced amount — $6,000 less 6 % of MAGI over
@@ -121,10 +126,10 @@ export function seniorBonusFor(filing: FilingStatus, count65: number, magi: numb
  *  read from the canonical constants module. Exported for the U11 MAGI-landscape module
  *  (the bracket-edge rail translates a TAXABLE-income edge back to MAGI space through the
  *  same stack the tax math uses). */
-export function deductionStack(filing: FilingStatus, count65: number, magi: number, calendarYear: number): number {
+export function deductionStack(filing: FilingStatus, count65: number, magi: number, calendarYear: number, priceShift: number): number {
   const std = filing === 'mfj' ? standardDeductionMFJ.value : standardDeductionSingle.value
   const age65 = (filing === 'mfj' ? age65AdditionMFJ.value : age65AdditionSingle.value) * count65
-  return std + age65 + seniorBonusFor(filing, count65, magi, calendarYear)
+  return std + age65 + seniorBonusFor(filing, count65, magi, calendarYear, priceShift)
 }
 
 /**
@@ -139,8 +144,9 @@ export function ordinaryIncomeTax(
   filing: FilingStatus,
   count65: number,
   calendarYear: number,
+  priceShift: number,
 ): number {
-  const taxable = Math.max(0, ordinaryIncome - deductionStack(filing, count65, ordinaryIncome, calendarYear))
+  const taxable = Math.max(0, ordinaryIncome - deductionStack(filing, count65, ordinaryIncome, calendarYear, priceShift))
   return progressiveOrdinaryTax(taxable, bracketsFor(filing))
 }
 
@@ -187,6 +193,7 @@ export function taxableSocialSecurity(
   ssBenefit: number,
   filing: FilingStatus,
   calendarYear: number,
+  priceShift: number,
 ): number {
   if (!Number.isInteger(calendarYear)) {
     // NaN would make the index lookup throw only AFTER the ssBenefit early-return let a
@@ -198,7 +205,7 @@ export function taxableSocialSecurity(
   const provisional = otherIncomeExclSS + half
   const nominal = filing === 'mfj' ? ssProvisionalThresholds.value.mfj : ssProvisionalThresholds.value.single
   // The statute's NOMINAL lines in the sim year's REAL dollars (one index, one home).
-  const priceLevel = cumulativePriceIndex(calendarYear)
+  const priceLevel = cumulativePriceIndex(calendarYear, priceShift)
   const base1 = nominal.fiftyPctOver / priceLevel
   const base2 = nominal.eightyFivePctOver / priceLevel
   if (provisional <= base1) return 0
@@ -278,12 +285,12 @@ export function federalMagi(ordinaryIncome: number, realizedGain: number): numbe
  *  index's anchor year, a lower real line every year after. The ONE home of the line, read only by
  *  `netInvestmentIncomeTax` below (the health tile reaches it through that pricer, the surtax build's U4). THROWS on a
  *  non-integer calendar year. */
-export function netInvestmentIncomeTaxLine(filing: FilingStatus, calendarYear: number): number {
+export function netInvestmentIncomeTaxLine(filing: FilingStatus, calendarYear: number, priceShift: number): number {
   if (!Number.isInteger(calendarYear)) {
     throw new Error(`[taxCore] calendarYear must be an integer calendar year (got ${calendarYear})`)
   }
   const n = niit.value
-  return (filing === 'mfj' ? n.thresholdMfj : n.thresholdSingle) / cumulativePriceIndex(calendarYear)
+  return (filing === 'mfj' ? n.thresholdMfj : n.thresholdSingle) / cumulativePriceIndex(calendarYear, priceShift)
 }
 
 /**
@@ -300,11 +307,12 @@ export function netInvestmentIncomeTax(
   magi: number,
   filing: FilingStatus,
   calendarYear: number,
+  priceShift: number,
 ): number {
   if (!(Number.isFinite(investmentIncome) && investmentIncome >= 0)) {
     throw new Error(`[taxCore] the year's investment income must be finite and ≥ 0 (got ${investmentIncome}) — insights 008/010; burned/062`)
   }
-  return niit.value.rate * Math.max(0, Math.min(investmentIncome, magi - netInvestmentIncomeTaxLine(filing, calendarYear)))
+  return niit.value.rate * Math.max(0, Math.min(investmentIncome, magi - netInvestmentIncomeTaxLine(filing, calendarYear, priceShift)))
 }
 
 /**
@@ -346,16 +354,17 @@ export function ordinaryPlusCapitalGainsTax(
   filing: FilingStatus,
   count65: number,
   calendarYear: number,
+  priceShift: number,
   rateFactor?: number,
 ): number {
   const gain = Math.max(0, realizedGain)
   const magi = federalMagi(ordinaryIncome, realizedGain)
-  const deduction = deductionStack(filing, count65, magi, calendarYear)
+  const deduction = deductionStack(filing, count65, magi, calendarYear, priceShift)
   const ordinaryTaxable = Math.max(0, ordinaryIncome - deduction)
   const leftoverDeduction = Math.max(0, deduction - ordinaryIncome)
   const gainTaxable = Math.max(0, gain - leftoverDeduction)
   const regular = progressiveOrdinaryTax(ordinaryTaxable, bracketsFor(filing)) + capitalGainsTax(gainTaxable, ordinaryTaxable, filing)
-  const surtax = netInvestmentIncomeTax(investmentIncome, magi, filing, calendarYear)
+  const surtax = netInvestmentIncomeTax(investmentIncome, magi, filing, calendarYear, priceShift)
   const tax = surtax > 0 ? regular + surtax : regular
   return rateFactor === undefined ? tax : tax * rateFactor
 }
@@ -370,8 +379,9 @@ export function ordinaryTaxableIncome(
   filing: FilingStatus,
   count65: number,
   calendarYear: number,
+  priceShift: number,
 ): number {
   const magi = federalMagi(ordinaryIncome, realizedGain)
-  const deduction = deductionStack(filing, count65, magi, calendarYear)
+  const deduction = deductionStack(filing, count65, magi, calendarYear, priceShift)
   return Math.max(0, ordinaryIncome - deduction)
 }

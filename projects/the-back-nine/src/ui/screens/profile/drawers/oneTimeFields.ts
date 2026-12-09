@@ -144,7 +144,7 @@ export function oneTimeReadBack(d: ScenarioDraft, form: OneTimeInflowForm, ctx: 
   if (year === undefined || amountReal === undefined || !(amountReal > 0)) return null
   if (!inOneTimeYearRange(year, ctx.range)) return null
   if (!isDateRoute(d) && d.enteredAccounts.reduce((s, a) => s + (Number.isFinite(a.valueToday) ? a.valueToday : 0), 0) <= 0) return copy.oneTimeNoSavings
-  const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear)
+  const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, 0)
   const nominal = deflator === 1 ? null : formatMoney(Math.round(amountReal * deflator))
   // KTD12: counted only while its heir is living, for a couple's one-person item left to someone else.
   const heir = ctx.couple && form.whose !== undefined && form.whose !== 'both' && form.leftTo === 'someone-else' ? tablePerson(d, form.whose, 0, 0) : null
@@ -277,7 +277,7 @@ export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx:
   const housing = slots.homeSaleHousingLine(year ?? null, dateRoute)
   const none = { money: null, gain: [], state: [], housing }
   if (year === undefined) return none
-  const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear)
+  const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, 0)
   const closed = homeSaleFormClosed(form, ctx)
   const money = ((): string | null => {
     if (closed) return slots.homeSaleReadBackClosed(year, ctx.balancesNow === true)

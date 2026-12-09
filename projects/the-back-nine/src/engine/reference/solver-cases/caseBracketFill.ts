@@ -82,7 +82,7 @@ export function caseIiBuildBase(): SimulationParams {
 export function caseIiBuildCandidates(): readonly CandidateStrategy[] {
   const { candidates, rejected } = enumerateCandidates({
     anchor: {
-      committed: { rmd: 0, conversion: 0, ongoingTaxable: 0, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026 },
+      committed: { rmd: 0, conversion: 0, ongoingTaxable: 0, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, priceShift: 0 },
       acaCliffMagi: null,
       irmaa: null,
       pretaxAvailableAtStart: PRETAX,

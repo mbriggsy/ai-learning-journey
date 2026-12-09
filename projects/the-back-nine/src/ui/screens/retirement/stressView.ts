@@ -35,7 +35,7 @@ import type { StressBarId, StressBarRun, StressOffers, StressSettings } from '..
  *  plan's U9 reserved the six engine bars' slots, each entered here by its own unit: market drop now 5 (red) and market
  *  drop at retirement 2 (orange), entered by U3; higher taxes 0 (blue, entered by U5: U9's reserved teal measured 0.063
  *  against red under deuteranopia, and every retired plan sets the two side by side), longer lives 7 (orchid, entered by
- *  U4), higher inflation 10 (sand, RightCapital's own), lower returns 9 (deep indigo, entered by U2). Every neighbour pair
+ *  U4), higher inflation 10 (sand, RightCapital's own, entered by U6), lower returns 9 (deep indigo, entered by U2). Every neighbour pair
  *  the page can draw is a row of `RC_PAIRS`: at the 0.10 floor, or, where a pair falls under it, on the name under each
  *  bar and its printed count (the neighbours a refusal or a stress still to come makes: the plan's U3 and U5). */
 export const STRESS_COLOR: Readonly<Record<StressBarId | 'baseline', number>> = {
@@ -45,6 +45,7 @@ export const STRESS_COLOR: Readonly<Record<StressBarId | 'baseline', number>> = 
   'higher-taxes': 0,
   'social-security': 3,
   'longer-life': 7,
+  'higher-inflation': 10,
   'out-of-pocket': 12,
   'subsidy-rules': 4,
   'lower-returns': 9,
@@ -73,6 +74,7 @@ export const STRESS_WORDS: { readonly [K in StressId]: K extends SizedStressId ?
   'higher-taxes': { name: copy.stressHigherTaxes, tray: copy.stressTrayTaxes, size: slots.stressPctHigher, above: slots.stressAboveSmallerSavings },
   'social-security': { name: copy.stressSocialSecurity, tray: copy.stressTraySs, size: slots.stressPctLess, above: slots.stressAboveSocialSecurity },
   'longer-life': { name: copy.stressLongerLife, tray: copy.stressTrayLongerLife, size: slots.stressYearsLonger, above: slots.stressAboveCoupleYears },
+  'higher-inflation': { name: copy.stressHigherInflation, tray: copy.stressTrayInflation, size: slots.stressPointsHigher, above: slots.stressAboveFixedDollars },
   'out-of-pocket': { name: copy.stressOutOfPocket, tray: copy.stressTrayOop, size: slots.stressPctHigher, above: null },
   'subsidy-rules': { name: copy.stressSubsidyRules, tray: copy.stressTrayAca, detail: copy.stressSubsidySub, value: copy.stressTrayAcaOn, above: null },
   'lower-returns': { name: copy.stressLowerReturns, tray: copy.stressTrayReturns, size: slots.stressPointsLess, above: slots.stressAboveSmallerSavings },
@@ -152,7 +154,8 @@ export type StressPageView =
       readonly description: string
       /** A run in flight: the chart fades under "Loading…" with its counts kept. */
       readonly loading: boolean
-      /** Under the chart: the stopgap first, then R9's lines, then why any stress shows no count, then the state clause. */
+      /** Under the chart: R9's lines, then why any stress shows no count, then the state clause (the stopgap left with the
+       *  last engine stress, the engine-stresses plan's U6, R12). */
       readonly notes: readonly string[]
     }
 
@@ -225,7 +228,7 @@ export function stressView(input: StressViewInput): StressPageView {
     axisTitle: copy.stressAxisTitle,
     description: copy.stressDescription,
     loading,
-    notes: [copy.stressStopgap, ...(loading ? [] : countNotes(baseline, counted, input.bars.has('combined'))), ...why, ...(input.stateClause !== null ? [input.stateClause] : [])],
+    notes: [...(loading ? [] : countNotes(baseline, counted, input.bars.has('combined'))), ...why, ...(input.stateClause !== null ? [input.stateClause] : [])],
   }
 }
 

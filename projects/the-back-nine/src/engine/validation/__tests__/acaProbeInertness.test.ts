@@ -178,7 +178,7 @@ describe('the census — every read of the regime and of the ACA table contents,
       'aca: acaPricedThisYear ? { enrolled: enrolledThisYear, table: acaTableFor(regime.calendarYear) } : undefined,',
       // The cliff rail (`settleOnRails`, the conditional's `enrolledForRail > 0 &&` conjunct); the enhanced regime's
       // table carries no cliff, so no rail.
-      '? cliffMagiFor(acaTableFor(yearRegime.calendarYear), fplForHousehold(yearRegime.livingCount, yearRegime.calendarYear))',
+      '? cliffMagiFor(acaTableFor(yearRegime.calendarYear), fplForHousehold(yearRegime.livingCount, yearRegime.calendarYear, yearRegime.priceShift))',
     ])
     // …and both gates carry the positive-premium conjunct the rule mirrors.
     expect(src).toContain('enrolledForRail > 0 &&')

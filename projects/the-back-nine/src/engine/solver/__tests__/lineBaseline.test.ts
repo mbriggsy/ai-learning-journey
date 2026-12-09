@@ -99,7 +99,7 @@ describe('the line baseline’s id (KTD8: a line token, never `:0`)', () => {
   it('enumerateCandidates carries the household’s line plan whole on the injected baseline, and the roster’s ids stay injective', () => {
     const { candidates } = enumerateCandidates({
       anchor: {
-        committed: { rmd: 0, conversion: 0, ongoingTaxable: 0, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026 },
+        committed: { rmd: 0, conversion: 0, ongoingTaxable: 0, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, priceShift: 0 },
         acaCliffMagi: null,
         irmaa: null,
         pretaxAvailableAtStart: 400_000,

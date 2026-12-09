@@ -175,6 +175,7 @@ export function committedIncomeForYear(base: SimulationParams, t: number): Commi
     filing: overlay.filing,
     count65: people.filter((p) => simAge0(p.birthYear, calendarYear) >= 65).length,
     calendarYear,
+    priceShift: base.inflationShift ?? 0,
     ...(inherited !== undefined ? { inheritedDistribution: inherited[t]! } : {}),
     ...(committedGain !== undefined ? { committedGain } : {}),
     ...(y !== undefined && y.taxFree > 0 ? { committedTaxFree: y.taxFree } : {}),
@@ -244,7 +245,7 @@ export function deriveConversionAnchor(base: SimulationParams): ConversionAnchor
     windowYears.forEach((f, i) => {
       const enrolled = overlay.enrolledPremium?.[window.startYearOffset + i]
       if (enrolled !== undefined && Number.isFinite(enrolled) && enrolled > 0 && livingCount - f.count65 > 0) {
-        const cliff = cliffMagiFor(acaTableFor(f.calendarYear), fplForHousehold(livingCount, f.calendarYear))
+        const cliff = cliffMagiFor(acaTableFor(f.calendarYear), fplForHousehold(livingCount, f.calendarYear, f.priceShift))
         if (cliff !== null) {
           acaPricedYears.push(f.calendarYear)
           acaCliffMagiByPricedYear.push(cliff)

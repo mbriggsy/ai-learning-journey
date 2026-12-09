@@ -175,10 +175,10 @@ describe('the read-back (R11)', () => {
     const item = HOMESALE.oneTimeInflows![0]!
     if (item.kind !== 'homeSale') throw new Error('[test setup] the homesale seed holds a sale')
     const t = item.year - HOMESALE.startCalendarYear
-    const deflator = nominalDeflator(HOMESALE.startCalendarYear, t)
+    const deflator = nominalDeflator(HOMESALE.startCalendarYear, t, 0)
     expect(deflator, '[non-vacuity] a later year’s prices').toBeGreaterThan(1)
     // The engine's own rule, couple and survivor (KTD6's two cases).
-    const input = homeSaleGainInput(HOMESALE, item)
+    const input = homeSaleGainInput(HOMESALE, item, 0)
     const couple = homeSaleTaxableGain(input, t, [t + 1, t + 1])
     const survivor = homeSaleTaxableGain(input, t, [t - 1, t + 1])
     // By hand, in the sale year's dollars: sold for × deflator, less what was paid; the statute's amounts left out.
@@ -228,7 +228,7 @@ describe('the read-back (R11)', () => {
     // year's), sold for $800,040 against $300,000 paid: a $500,040 gain, $40 of it taxed by the engine's rule. To the
     // nearest $100 the gain read $500,000, so the drawer said none of it was taxed while North Carolina's line spoke.
     const first = HOMESALE.startCalendarYear
-    expect(nominalDeflator(first, 0), '[premise] the first year’s dollars are today’s').toBe(1)
+    expect(nominalDeflator(first, 0, 0), '[premise] the first year’s dollars are today’s').toBe(1)
     const dialog = open(profileStore(withItems(HOMESALE, [sale({ year: first, soldForReal: 800_040, paidDollars: 300_000 })])).model, { kind: 'home-sale', index: 0 })
     const gain = texts(dialog, '[data-home-sale-gain]')
     expect(gain[0]).toBe(slots.homeSaleGainLine(first, formatMoney(800_040), true, formatMoney(300_000), formatMoney(500_040)))

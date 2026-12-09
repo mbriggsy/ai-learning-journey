@@ -329,7 +329,7 @@ export function copayHelpReach(runs: readonly RunRows[]): CopayHelpReach {
     for (const r of run.rows) {
       if (r.acaIncome === undefined) continue
       priced = true
-      if (withinCopayHelp(r.acaIncome, r.alive.filter(Boolean).length, run.meta.startCalendarYear + r.t)) return 'maybe'
+      if (withinCopayHelp(r.acaIncome, r.alive.filter(Boolean).length, run.meta.startCalendarYear + r.t, 0)) return 'maybe'
     }
   }
   return priced ? 'above' : 'maybe'
@@ -788,7 +788,7 @@ function oneTimeNotes(draft: ScenarioDraft, balancesYear: number, offer: OneTime
     // the nearest $1,000 from $100,000 and the nearest $100 below. A move too small to change it at that scale says
     // nothing of a set sum: "a set $10,000 … about $10,000" would contradict its own lean (the review's round 1).
     const unit = offer.amount >= 100_000 ? 1000 : 100
-    const worth = Math.round(offer.amount / nominalDeflator(offer.startYear, held.year - offer.startYear) / unit) * unit
+    const worth = Math.round(offer.amount / nominalDeflator(offer.startYear, held.year - offer.startYear, 0) / unit) * unit
     return [...narrowed, slots.trayOneTimeGiftMoved(amount, held.year, worth < offer.amount ? dollars(worth) : undefined)]
   }
   const what = held.op === 'leave-out' ? slots.trayOneTimeSaleLeftOut(amount) : slots.trayOneTimeSaleMoved(held.year, offer.planYear, offer.mainHome, amount)

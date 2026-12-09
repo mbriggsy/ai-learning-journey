@@ -90,6 +90,12 @@ export type WhatIfRunRefusal = WhatIfRefusal | RunnerRefusal
  * (the draft holds no market, life table or tax tables). `copyRunFor` applies it after the copy's table base and before
  * KTD11's check and every request, so an edit that moved a dimension is refused by name. It returns a new object and
  * never writes the one it is handed. Absent, the requests are exactly what they were.
+ *
+ * `inflationShift` (the engine-stresses plan's KTD1 and KTD6.3, higher inflation's build option): the points, as a fraction,
+ * every dollar figure intake fixes in dollars loses value faster on the copy. `copyRunFor` hands it to the copy's
+ * `buildTableBase` (`TableBaseWhatIf.inflationShift`), so a pension without a full raise, a home sale's fixed figures, a
+ * payment at the same dollar amount and the HSA catch-up are built shrunk; the run's own shift and market ride
+ * `editParams`. Absent, the copy is built as the plan's own figures are.
  */
 export type DraftCopy<R> =
   | {
@@ -97,6 +103,7 @@ export type DraftCopy<R> =
       readonly draft: ScenarioDraft
       readonly stopOffsetYears?: number
       readonly editParams?: (params: SimulationParams) => SimulationParams
+      readonly inflationShift?: number
     }
   | { readonly ok: false; readonly refusal: R }
 
@@ -340,6 +347,7 @@ export function copyRunFor<R extends { readonly kind: string }>(
   const built = buildTableBase(applied.draft, outcome, {
     ...(applied.stopOffsetYears !== undefined ? { offsetYears: applied.stopOffsetYears } : {}),
     leftOver: { fromPlan: carriedWorkingYearLeftOver(answer.draft) },
+    ...(applied.inflationShift !== undefined ? { inflationShift: applied.inflationShift } : {}),
   })
   if (built.kind === 'withheld') {
     return { kind: 'withheld', key: `${aKey}|withheld:${built.reason}|${bundleKey}`, bundleKey, reason: built.reason }

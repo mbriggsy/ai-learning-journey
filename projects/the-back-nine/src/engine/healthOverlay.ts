@@ -209,11 +209,13 @@ function coverageYearRow<T>(rows: readonly CoverageYearRow<T>[], coverageYear: n
  *  coverage-year price LEVEL (`cumulativePriceIndex`, insight 138: a level read, never a ratio of two). Past the newest
  *  row the newest row's deflated value holds (flat in real dollars); before the oldest the oldest's (index 1, the
  *  figures exactly as before). Every caller passes its own year's calendar year; the cliff dollar is DERIVED
- *  (`cliffFplFraction × fplForHousehold`), never re-typed. */
-export function fplForHousehold(size: number, coverageYear: number): number {
+ *  (`cliffFplFraction × fplForHousehold`), never re-typed. `priceShift`: the run's higher-inflation shift (the engine-stresses
+ *  plan's KTD6.2; 0 without it): a published row is a fixed NOMINAL figure, so a faster price rise lowers its real value,
+ *  and the rows past the newest hold that lowered value (the guidelines index with prices). */
+export function fplForHousehold(size: number, coverageYear: number, priceShift: number): number {
   const row = coverageYearRow(federalPovertyGuidelinesByCoverageYear, coverageYear)
   const g = row.entry.value
-  return (g.base + Math.max(0, size - 1) * g.perAdditionalPerson) / cumulativePriceIndex(row.coverageYear)
+  return (g.base + Math.max(0, size - 1) * g.perAdditionalPerson) / cumulativePriceIndex(row.coverageYear, priceShift)
 }
 
 /** Whether a marketplace year's income sits within reach of help with copays and deductibles: its income for the
@@ -223,8 +225,8 @@ export function fplForHousehold(size: number, coverageYear: number): number {
  *  not exceed"). The ONE predicate: the many-futures run's count ({@link HealthReadout}'s `copayHelpFraction`) and the
  *  Action Items tray's copay gate (`trayView.copayHelpReach`) both read it, so the count and the gate can never judge one
  *  year two ways (insight 132). Observed, never priced: no run charges the help. */
-export function withinCopayHelp(acaIncome: number, livingCount: number, coverageYear: number): boolean {
-  const line = costSharingReductionCeiling.value.fplFraction * fplForHousehold(livingCount, coverageYear)
+export function withinCopayHelp(acaIncome: number, livingCount: number, coverageYear: number, priceShift: number): boolean {
+  const line = costSharingReductionCeiling.value.fplFraction * fplForHousehold(livingCount, coverageYear, priceShift)
   return Math.round(acaIncome * 100) <= Math.round(line * 100)
 }
 
@@ -749,9 +751,15 @@ export interface ComparedIrmaaSchedule extends IrmaaSchedule {
  * output for that year (test-pinned): only the aged pre-anchor dev plants bill earlier, and their MAGI
  * years read the clamped price level 1, so the anchor year's lines are their frame's lines.
  *
- * Pure: a function of the schedule, the year and the canonical index; reads no clock, no draw.
+ * HIGHER INFLATION (the engine-stresses plan's KTD6.1–2, U6): `priceShift` is the run's shift. It reaches both halves of the
+ * frame: the CPI-U projected past the newest realized window (so an indexed tier grows faster in nominal dollars) and the
+ * MAGI year's level (so it holds its real value), while the top tier's freeze, a fixed nominal line, loses value faster.
+ * The memo is keyed on the shift as well as the year, so a stress copy and the plan's runs in one worker never read each
+ * other's lines.
+ *
+ * Pure: a function of the schedule, the year, the shift and the canonical index; reads no clock, no draw.
  */
-export function irmaaScheduleAsCompared(schedule: IrmaaSchedule, magiCalendarYear: number): ComparedIrmaaSchedule {
+export function irmaaScheduleAsCompared(schedule: IrmaaSchedule, magiCalendarYear: number, priceShift: number): ComparedIrmaaSchedule {
   if (!Number.isInteger(magiCalendarYear)) {
     throw new Error(
       `[healthOverlay] irmaaScheduleAsCompared: the MAGI year must be an integer calendar year (got ${magiCalendarYear}) — insight 010`,
@@ -759,22 +767,25 @@ export function irmaaScheduleAsCompared(schedule: IrmaaSchedule, magiCalendarYea
   }
   // A cache of this pure function (the bill site asks per path, per year) — never state the answer
   // depends on; keyed on the schedule OBJECT, so a test's hand-built schedule never reads another's.
-  let byYear = comparedMemo.get(schedule)
-  if (byYear === undefined) comparedMemo.set(schedule, (byYear = new Map()))
+  let byShift = comparedMemo.get(schedule)
+  if (byShift === undefined) comparedMemo.set(schedule, (byShift = new Map()))
+  let byYear = byShift.get(priceShift)
+  if (byYear === undefined) byShift.set(priceShift, (byYear = new Map()))
   const cached = byYear.get(magiCalendarYear)
   if (cached !== undefined) return cached
-  const compared = compareIrmaaSchedule(schedule, magiCalendarYear)
+  const compared = compareIrmaaSchedule(schedule, magiCalendarYear, priceShift)
   byYear.set(magiCalendarYear, compared)
   return compared
 }
 
-const comparedMemo = new WeakMap<IrmaaSchedule, Map<number, ComparedIrmaaSchedule>>()
+/** {@link irmaaScheduleAsCompared}'s memo: per schedule object, per price shift, per MAGI year. */
+const comparedMemo = new WeakMap<IrmaaSchedule, Map<number, Map<number, ComparedIrmaaSchedule>>>()
 
-function compareIrmaaSchedule(schedule: IrmaaSchedule, magiCalendarYear: number): ComparedIrmaaSchedule {
+function compareIrmaaSchedule(schedule: IrmaaSchedule, magiCalendarYear: number, priceShift: number): ComparedIrmaaSchedule {
   const billYear = magiCalendarYear + schedule.magiLookbackYears
-  const magiLevel = cumulativePriceIndex(magiCalendarYear)
+  const magiLevel = cumulativePriceIndex(magiCalendarYear, priceShift)
   const realLines = (tier: IrmaaTier, bill: number): { singleMagiThreshold: number; mfjMagiThreshold: number } => {
-    const nominalSingle = nominalSingleLineForBill(tier, schedule, bill)
+    const nominalSingle = nominalSingleLineForBill(tier, schedule, bill, priceShift)
     const nominalMfj = nominalSingle * (tier.mfjMagiThreshold / tier.singleMagiThreshold)
     return { singleMagiThreshold: nominalSingle / magiLevel, mfjMagiThreshold: nominalMfj / magiLevel }
   }
@@ -790,8 +801,8 @@ function compareIrmaaSchedule(schedule: IrmaaSchedule, magiCalendarYear: number)
 /** The NOMINAL single line of `tier` for `billYear`, the one builder both the lines and the published lines read: a
  *  bill year at or before the schedule's own holds its pinned line (the statute's own output for that year,
  *  test-pinned), a later one the statute's ({@link irmaaStatuteSingleLine}). */
-function nominalSingleLineForBill(tier: IrmaaTier, schedule: IrmaaSchedule, billYear: number): number {
-  return billYear <= schedule.billYear ? tier.singleMagiThreshold : irmaaStatuteSingleLine(tier, schedule, billYear)
+function nominalSingleLineForBill(tier: IrmaaTier, schedule: IrmaaSchedule, billYear: number, priceShift: number): number {
+  return billYear <= schedule.billYear ? tier.singleMagiThreshold : irmaaStatuteSingleLine(tier, schedule, billYear, priceShift)
 }
 
 /**
@@ -799,9 +810,10 @@ function nominalSingleLineForBill(tier: IrmaaTier, schedule: IrmaaSchedule, bill
  * published months ({@link cpiUAugustWindows}; the August-2026 window has eleven, October 2025 never published), and
  * past the newest realized window that window's average carried forward on the ONE Trustees path (`cpiGrowth` — a
  * growth read from a base at or after the index anchor's year before, never a quotient of clamped levels and never
- * a second index; insight 138). Fail-loud before the oldest window: nothing the statute reads sits there.
+ * a second index; insight 138). Fail-loud before the oldest window: nothing the statute reads sits there. `priceShift`: the
+ * run's higher-inflation shift, read only by the projection (a realized window is history).
  */
-export function cpiUAugustAverage(augustYear: number): number {
+export function cpiUAugustAverage(augustYear: number, priceShift: number): number {
   if (!Number.isInteger(augustYear)) {
     throw new Error(`[healthOverlay] cpiUAugustAverage: the August year must be an integer calendar year (got ${augustYear})`)
   }
@@ -811,7 +823,7 @@ export function cpiUAugustAverage(augustYear: number): number {
     const published = w.septemberToAugust.filter((v): v is number => v !== null)
     return published.reduce((s, v) => s + v, 0) / published.length
   }
-  if (augustYear > newest.augustYear) return windowAverage(newest) * cpiGrowth(newest.augustYear, augustYear)
+  if (augustYear > newest.augustYear) return windowAverage(newest) * cpiGrowth(newest.augustYear, augustYear, priceShift)
   const w = windows.find((x) => x.augustYear === augustYear)
   if (w === undefined) {
     throw new Error(
@@ -831,15 +843,15 @@ export function cpiUAugustAverage(augustYear: number): number {
  * 2027 for the top). The growth factor is carried to four decimal places, in whole basis points so the rounding after
  * is exact (half up): the only simple rule that reproduces every table CMS printed for 2020–2027, 32 lines
  * (`cpiUAugustWindows`' note; witnessed in `healthOverlay.test.ts`). The five-tier table begins with 2019, so an
- * earlier bill year refuses.
+ * earlier bill year refuses. `priceShift`: the run's higher-inflation shift ({@link cpiUAugustAverage}'s projection).
  */
-export function irmaaStatuteSingleLine(tier: IrmaaTier, schedule: IrmaaSchedule, billYear: number): number {
+export function irmaaStatuteSingleLine(tier: IrmaaTier, schedule: IrmaaSchedule, billYear: number, priceShift: number): number {
   if (!Number.isInteger(billYear) || billYear < 2019) {
     throw new Error(`[healthOverlay] irmaaStatuteSingleLine: the five-tier table begins with bill year 2019 (got ${billYear})`)
   }
   const baseAugust = tier.lineIndexing === 'frozen-then-cpi' ? schedule.topTierFrozenThrough - 1 : schedule.lineCpiBaseAugust
   if (billYear - 1 <= baseAugust) return tier.statuteSingleAmount
-  const basisPoints = Math.round((10_000 * cpiUAugustAverage(billYear - 1)) / cpiUAugustAverage(baseAugust))
+  const basisPoints = Math.round((10_000 * cpiUAugustAverage(billYear - 1, priceShift)) / cpiUAugustAverage(baseAugust, priceShift))
   return Math.round((tier.statuteSingleAmount * basisPoints) / 10_000_000) * 1_000
 }
 

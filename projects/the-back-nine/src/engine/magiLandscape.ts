@@ -88,6 +88,10 @@ export interface CommittedYearIncome {
    *  2026-09-24) in EVERY year, not only 2025–2028 — never clamp it or pass the anchor year.
    *  Gross-independent like every other term, so the headroom stays a constant inside the fixed point. */
   readonly calendarYear: number
+  /** Higher inflation (the engine-stresses plan's KTD6.2): the run's price shift, read wherever {@link calendarYear} deflates
+   *  a frozen figure (the senior bonus, the §86 thresholds), so the rails aim at the lines the stressed run charges.
+   *  REQUIRED, 0 without the stress. */
+  readonly priceShift: number
   /** The inherited IRAs' income the year books and paces (the Act 5 plan's U12): ordinary income whether or not the
    *  fill reaches it, and never fill. PRESENT only when the run carries an inherited ledger, so every frame without
    *  one keeps its literal pre-U12 arithmetic (AE7). */
@@ -182,11 +186,11 @@ export function irmaaMagiAtFill(c: CommittedYearIncome, f: number): number {
   const ord = ordinaryAtFill(c, f)
   if (c.committedTaxFree !== undefined) {
     const gain = c.committedGain ?? 0
-    return ord + taxableSocialSecurity(ord + gain + c.committedTaxFree, c.ssBenefit, c.filing, c.calendarYear) + gain + c.committedTaxFree
+    return ord + taxableSocialSecurity(ord + gain + c.committedTaxFree, c.ssBenefit, c.filing, c.calendarYear, c.priceShift) + gain + c.committedTaxFree
   }
-  if (c.committedGain === undefined) return ord + taxableSocialSecurity(ord, c.ssBenefit, c.filing, c.calendarYear)
+  if (c.committedGain === undefined) return ord + taxableSocialSecurity(ord, c.ssBenefit, c.filing, c.calendarYear, c.priceShift)
   // U9: the gain is in AGI and in §86's other income (Pub 915 Worksheet 1, line 3).
-  return ord + taxableSocialSecurity(ord + c.committedGain, c.ssBenefit, c.filing, c.calendarYear) + c.committedGain
+  return ord + taxableSocialSecurity(ord + c.committedGain, c.ssBenefit, c.filing, c.calendarYear, c.priceShift) + c.committedGain
 }
 
 /** Federal TAXABLE income at fill `f`: AGI (= IRMAA-MAGI at gain 0 and no tax-free interest) less the full deduction
@@ -199,18 +203,18 @@ export function taxableIncomeAtFill(c: CommittedYearIncome, f: number): number {
   if (c.committedTaxFree !== undefined) {
     const ord = ordinaryAtFill(c, f)
     const gain = c.committedGain ?? 0
-    const ordinaryAgi = ord + taxableSocialSecurity(ord + gain + c.committedTaxFree, c.ssBenefit, c.filing, c.calendarYear)
-    return Math.max(0, ordinaryAgi - deductionStack(c.filing, c.count65, ordinaryAgi + gain, c.calendarYear))
+    const ordinaryAgi = ord + taxableSocialSecurity(ord + gain + c.committedTaxFree, c.ssBenefit, c.filing, c.calendarYear, c.priceShift)
+    return Math.max(0, ordinaryAgi - deductionStack(c.filing, c.count65, ordinaryAgi + gain, c.calendarYear, c.priceShift))
   }
   if (c.committedGain === undefined) {
     const agi = irmaaMagiAtFill(c, f)
-    return Math.max(0, agi - deductionStack(c.filing, c.count65, agi, c.calendarYear))
+    return Math.max(0, agi - deductionStack(c.filing, c.count65, agi, c.calendarYear, c.priceShift))
   }
   // U9: the ORDINARY taxable income (the figure the brackets read): the ordinary part of AGI, with the gain lifting §86's
   // provisional and the deduction's MAGI only — `ordinaryPlusCapitalGainsTax`'s own `ordinaryTaxable`.
   const ord = ordinaryAtFill(c, f)
-  const ordinaryAgi = ord + taxableSocialSecurity(ord + c.committedGain, c.ssBenefit, c.filing, c.calendarYear)
-  return Math.max(0, ordinaryAgi - deductionStack(c.filing, c.count65, ordinaryAgi + c.committedGain, c.calendarYear))
+  const ordinaryAgi = ord + taxableSocialSecurity(ord + c.committedGain, c.ssBenefit, c.filing, c.calendarYear, c.priceShift)
+  return Math.max(0, ordinaryAgi - deductionStack(c.filing, c.count65, ordinaryAgi + c.committedGain, c.calendarYear, c.priceShift))
 }
 
 /**
@@ -378,7 +382,7 @@ export function bracketEdgeFillTo(c: CommittedYearIncome, edge: number): number 
   // MAGI 0, THIS year) is the deduction's MAXIMUM (the senior bonus only phases DOWN as
   // MAGI rises; in a post-sunset year D₀ is simply smaller) — so f = edge + D₀ + 1
   // provably crosses.
-  const d0 = deductionStack(c.filing, c.count65, 0, c.calendarYear)
+  const d0 = deductionStack(c.filing, c.count65, 0, c.calendarYear, c.priceShift)
   return largestFillWithin((f) => taxableIncomeAtFill(c, f), edge, edge + d0 + 1)
 }
 
@@ -557,9 +561,15 @@ export function medicareLineValue(line: MedicareLine, schedule: ComparedIrmaaSch
 /** The marketplace limit's value: the cliff dollar the engine already derives for the year
  *  (`cliffMagiFor(table, fplForHousehold(livingCount, coverageYear))` — 400% of the coverage year's poverty line for the
  *  people living, in the engine's dollars, gap 6's U12), or `null` under rules with no limit (the enhanced regime).
- *  Sitting exactly AT it is eligible (§36B is inclusive), so it is the line's last safe dollar. */
-export function marketplaceLimitLineValue(table: AcaApplicablePercentageTable, livingCount: number, coverageYear: number): number | null {
-  return cliffMagiFor(table, fplForHousehold(livingCount, coverageYear))
+ *  Sitting exactly AT it is eligible (§36B is inclusive), so it is the line's last safe dollar. `priceShift`: the run's
+ *  higher-inflation shift (the poverty row's, `fplForHousehold`). */
+export function marketplaceLimitLineValue(
+  table: AcaApplicablePercentageTable,
+  livingCount: number,
+  coverageYear: number,
+  priceShift: number,
+): number | null {
+  return cliffMagiFor(table, fplForHousehold(livingCount, coverageYear, priceShift))
 }
 
 /** One year's own frame for its lines: the year's calendar year (its marketplace coverage year), its filing, the
@@ -567,6 +577,9 @@ export function marketplaceLimitLineValue(table: AcaApplicablePercentageTable, l
  *  ACA table (`undefined` where the year is not priced on the marketplace) and the people living. */
 export interface LineFrame {
   readonly calendarYear: number
+  /** The run's higher-inflation shift (the engine-stresses plan's KTD6.2; 0 without it), for the marketplace limit's
+   *  poverty row. REQUIRED. */
+  readonly priceShift: number
   readonly filing: FilingStatus
   readonly irmaaSchedule: ComparedIrmaaSchedule
   readonly acaTable: AcaApplicablePercentageTable | undefined
@@ -579,7 +592,7 @@ export interface LineFrame {
 export function lineValueFor(line: ConversionLine, frame: LineFrame): number | null {
   if (isBracketTopLine(line)) return bracketTopLineValue(line, frame.filing)
   if (isMedicareLine(line)) return medicareLineValue(line, frame.irmaaSchedule, frame.filing)
-  return frame.acaTable === undefined ? null : marketplaceLimitLineValue(frame.acaTable, frame.livingCount, frame.calendarYear)
+  return frame.acaTable === undefined ? null : marketplaceLimitLineValue(frame.acaTable, frame.livingCount, frame.calendarYear, frame.priceShift)
 }
 
 /** The dollar a fill aims at on a Medicare tier — the one home of the Medicare aim (KTD7), read by {@link lineAim},
@@ -621,7 +634,7 @@ export function lineAim(line: ConversionLine, frame: LineFrame): number | null {
 export function bracketTopFillRoom(c: CommittedYearIncome, line: BracketTopLine): number {
   const top = bracketTopLineValue(line, c.filing) // the aim is the value: a bracket top is no forecast (KTD7)
   if (taxableIncomeAtFill(c, 0) > top) return 0
-  const d0 = deductionStack(c.filing, c.count65, 0, c.calendarYear)
+  const d0 = deductionStack(c.filing, c.count65, 0, c.calendarYear, c.priceShift)
   return largestFillWithin((f) => taxableIncomeAtFill(c, f), top, top + d0 + 1)
 }
 

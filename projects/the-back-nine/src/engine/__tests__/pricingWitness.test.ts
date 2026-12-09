@@ -154,7 +154,7 @@ const NONE = -1
 //    `targetFor` is the seam the planted "aim ignored" arm hands the line's own last safe dollar. ─────────────────────
 interface AimGrid {
   readonly years: readonly number[]
-  readonly committed: ReadonlyArray<Omit<CommittedYearIncome, 'calendarYear'>>
+  readonly committed: ReadonlyArray<Omit<CommittedYearIncome, 'calendarYear' | 'priceShift'>>
 }
 const AIM_GRID: AimGrid = {
   years: [2026, 2027, 2030, 2034, 2041],
@@ -185,9 +185,9 @@ const fillUnder = (c: CommittedYearIncome, target: number): number => {
 const aimFills = (g: AimGrid, targetFor: AimTarget): Array<{ at: string; c: CommittedYearIncome; compared: ComparedIrmaaSchedule; target: number; fill: number }> => {
   const out: Array<{ at: string; c: CommittedYearIncome; compared: ComparedIrmaaSchedule; target: number; fill: number }> = []
   for (const calendarYear of g.years) {
-    const compared = irmaaScheduleAsCompared(irmaa.value, calendarYear)
+    const compared = irmaaScheduleAsCompared(irmaa.value, calendarYear, 0)
     g.committed.forEach((base, n) => {
-      const c: CommittedYearIncome = { ...base, calendarYear }
+      const c: CommittedYearIncome = { ...base, calendarYear, priceShift: 0 }
       for (const tierIndex of [0, 1, 4]) {
         const target = targetFor(compared, tierIndex, c.filing)
         out.push({ at: `committed#${n} ${c.filing} tier${tierIndex + 1} ${calendarYear}`, c, compared, target, fill: fillUnder(c, target) })
@@ -197,16 +197,16 @@ const aimFills = (g: AimGrid, targetFor: AimTarget): Array<{ at: string; c: Comm
   return out
 }
 const ordinaryAt = (c: CommittedYearIncome, fill: number): number => c.rmd + c.conversion + c.ongoingTaxable + fill
-const ssTaxableAt = (c: CommittedYearIncome, fill: number): number => taxableSocialSecurity(ordinaryAt(c, fill), c.ssBenefit, c.filing, c.calendarYear)
+const ssTaxableAt = (c: CommittedYearIncome, fill: number): number => taxableSocialSecurity(ordinaryAt(c, fill), c.ssBenefit, c.filing, c.calendarYear, 0)
 const taxAimProbes = (g: AimGrid, targetFor: AimTarget = SHIPPED_AIM): Probed =>
-  aimFills(g, targetFor).map(({ at, c, fill }) => [`aim federal ${at}`, ordinaryIncomeTax(ordinaryAt(c, fill) + ssTaxableAt(c, fill), c.filing, c.count65, c.calendarYear)] as const)
+  aimFills(g, targetFor).map(({ at, c, fill }) => [`aim federal ${at}`, ordinaryIncomeTax(ordinaryAt(c, fill) + ssTaxableAt(c, fill), c.filing, c.count65, c.calendarYear, 0)] as const)
 const stateAimProbes = (g: AimGrid, targetFor: AimTarget = SHIPPED_AIM): Probed =>
   aimFills(g, targetFor).flatMap(({ at, c, fill }) =>
     PRICED_STATES.map(
       (state) =>
         [
           `aim stateIncomeTax ${state} ${at}`,
-          stateIncomeTax({ state, filing: c.filing, calendarYear: c.calendarYear, minLivingAge: 66, pretaxDistribution: c.rmd + fill, conversion: c.conversion, ongoingTaxable: c.ongoingTaxable, realizedGain: 0, ssBenefitTaxable: ssTaxableAt(c, fill) }),
+          stateIncomeTax({ state, filing: c.filing, calendarYear: c.calendarYear, priceShift: 0, minLivingAge: 66, pretaxDistribution: c.rmd + fill, conversion: c.conversion, ongoingTaxable: c.ongoingTaxable, realizedGain: 0, ssBenefitTaxable: ssTaxableAt(c, fill) }),
         ] as const,
     ),
   )
@@ -222,7 +222,7 @@ const medicareAimProbes = (g: AimGrid, targetFor: AimTarget = SHIPPED_AIM): Prob
   })
 const acaAimProbes = (g: AimGrid, targetFor: AimTarget = SHIPPED_AIM): Probed =>
   aimFills(g, targetFor).map(({ at, c, fill }) => {
-    const fpl = fplForHousehold(c.filing === 'mfj' ? 2 : 1, c.calendarYear)
+    const fpl = fplForHousehold(c.filing === 'mfj' ? 2 : 1, c.calendarYear, 0)
     return [`aim PTC ${at}`, slidingScalePtc(acaMagiAtFill(c, fill), 24_700, fpl, acaTableForCoverageYear(false, c.calendarYear))] as const
   })
 
@@ -278,7 +278,7 @@ const count65sFor = (filing: FilingStatus): readonly number[] => (filing === 'mf
  *  operations, which is module-private; re-composed here from the same exported pricers). The gain is the
  *  year's investment income (ledger v13: the gross-up hands the draw's gain to the surtax). */
 const floorAbsentTax = (ordinary: number, gain: number, ss: number, filing: FilingStatus, c: number, y: number): number =>
-  ordinaryPlusCapitalGainsTax(ordinary + taxableSocialSecurity(ordinary + gain, ss, filing, y), gain, gain, filing, c, y)
+  ordinaryPlusCapitalGainsTax(ordinary + taxableSocialSecurity(ordinary + gain, ss, filing, y, 0), gain, gain, filing, c, y, 0)
 /** The pre-v12 tax probes, VERBATIM — kept as their own slice so the arm below can prove the floor is
  *  purely additive: this slice still digests to the v6 pin. Since ledger v13 the federal total takes a required
  *  investment-income argument; this slice hands it 0, so every output here is the pre-surtax figure bit for bit. */
@@ -287,16 +287,16 @@ const taxLegacyProbes = (g: TaxGrid): Probed => {
   for (const filing of FILING_STATUSES) {
     for (const y of g.years) {
       for (const c of count65sFor(filing)) {
-        for (const m of g.magis) out.push([`deductionStack ${filing} ${c}×65 magi ${m} ${y}`, deductionStack(filing, c, m, y)])
-        for (const o of g.ordinary) out.push([`ordinaryIncomeTax ${filing} ${c}×65 ${o} ${y}`, ordinaryIncomeTax(o, filing, c, y)])
+        for (const m of g.magis) out.push([`deductionStack ${filing} ${c}×65 magi ${m} ${y}`, deductionStack(filing, c, m, y, 0)])
+        for (const o of g.ordinary) out.push([`ordinaryIncomeTax ${filing} ${c}×65 ${o} ${y}`, ordinaryIncomeTax(o, filing, c, y, 0)])
         for (const o of g.ordinary.slice(0, 3)) {
           for (const gain of g.gains) {
-            out.push([`ordinary+LTCG ${filing} ${c}×65 ${o}+${gain} ${y}`, ordinaryPlusCapitalGainsTax(o, gain, 0, filing, c, y)])
+            out.push([`ordinary+LTCG ${filing} ${c}×65 ${o}+${gain} ${y}`, ordinaryPlusCapitalGainsTax(o, gain, 0, filing, c, y, 0)])
           }
         }
       }
       for (const o of g.ssOther) {
-        for (const b of g.ssBenefit) out.push([`taxableSS ${filing} other ${o} benefit ${b} ${y}`, taxableSocialSecurity(o, b, filing, y)])
+        for (const b of g.ssBenefit) out.push([`taxableSS ${filing} other ${o} benefit ${b} ${y}`, taxableSocialSecurity(o, b, filing, y, 0)])
       }
     }
   }
@@ -321,7 +321,7 @@ const taxFloorProbes = (
           }
           for (const b of f.bases) {
             for (const i of f.investments) {
-              const floor = prepareWorkingYearFloor(outsideFor(b, i), { ssBenefit: ss, filing, count65: c, calendarYear: y, minLivingAge: 60 })
+              const floor = prepareWorkingYearFloor(outsideFor(b, i), { ssBenefit: ss, filing, count65: c, calendarYear: y, priceShift: 0, minLivingAge: 60 })
               for (const [po, pg] of f.portfolio) {
                 const charge = workingYearFederalCharge(floor, po, pg, portfolioInvestmentFor(pg), 0)
                 const at = `${filing} ${c}×65 ss ${ss} B ${b} I ${i} P ${po}+${pg} ${y}`
@@ -347,19 +347,19 @@ const taxSurtaxProbes = (
   const out: Array<readonly [string, number]> = []
   for (const filing of FILING_STATUSES) {
     for (const y of g.years) {
-      out.push([`niit line ${filing} ${y}`, netInvestmentIncomeTaxLine(filing, y)])
+      out.push([`niit line ${filing} ${y}`, netInvestmentIncomeTaxLine(filing, y, 0)])
       for (const inv of g.investment) {
-        for (const m of g.magis) out.push([`niit ${filing} nii ${inv} magi ${m} ${y}`, netInvestmentIncomeTax(investmentFor(inv), m, filing, y)])
+        for (const m of g.magis) out.push([`niit ${filing} nii ${inv} magi ${m} ${y}`, netInvestmentIncomeTax(investmentFor(inv), m, filing, y, 0)])
       }
       for (const c of count65sFor(filing)) {
         for (const [o, gain, inv] of g.totals) {
-          out.push([`ordinary+LTCG+NIIT ${filing} ${c}×65 ${o}+${gain} nii ${inv} ${y}`, ordinaryPlusCapitalGainsTax(o, gain, investmentFor(inv), filing, c, y)])
+          out.push([`ordinary+LTCG+NIIT ${filing} ${c}×65 ${o}+${gain} nii ${inv} ${y}`, ordinaryPlusCapitalGainsTax(o, gain, investmentFor(inv), filing, c, y, 0)])
         }
         for (const ss of g.floorSs) {
           for (const [b, i, bInv] of g.floorOutside) {
             const floor = prepareWorkingYearFloor(
               { ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: bInvFor(investmentFor(bInv)) },
-              { ssBenefit: ss, filing, count65: c, calendarYear: y, minLivingAge: 60 },
+              { ssBenefit: ss, filing, count65: c, calendarYear: y, priceShift: 0, minLivingAge: 60 },
             )
             for (const [po, pg] of g.floorPortfolio) {
               const charge = workingYearFederalCharge(floor, po, pg, investmentFor(pg), 0)
@@ -395,7 +395,7 @@ const steppedGains = (g: BasisGrid, stepFor: (step: number) => number): Array<re
     for (const span of g.spans) {
       let deflator = 1
       for (let k = 0; k < span; k++) {
-        const step = stepFor(framePriceStep(build, build + k))
+        const step = stepFor(framePriceStep(build, build + k, 0))
         if (step !== 1) deflator *= step
       }
       for (const [value, basis, draw] of g.draws) {
@@ -408,12 +408,12 @@ const steppedGains = (g: BasisGrid, stepFor: (step: number) => number): Array<re
 const taxBasisProbes = (g: BasisGrid, stepFor: (step: number) => number = (step) => step): Probed => {
   const out: Array<readonly [string, number]> = []
   for (const build of g.builds) {
-    for (let c = build; c < build + 8; c++) out.push([`frame step built ${build} ${c}`, stepFor(framePriceStep(build, c))])
+    for (let c = build; c < build + 8; c++) out.push([`frame step built ${build} ${c}`, stepFor(framePriceStep(build, c, 0))])
   }
   for (const [at, year, gain] of steppedGains(g, stepFor)) {
     out.push([`stepped gain ${at}`, gain])
     for (const filing of FILING_STATUSES) {
-      for (const o of g.ordinary) out.push([`stepped gain tax ${filing} ordinary ${o} ${at}`, ordinaryPlusCapitalGainsTax(o, gain, gain, filing, 0, year)])
+      for (const o of g.ordinary) out.push([`stepped gain tax ${filing} ordinary ${o} ${at}`, ordinaryPlusCapitalGainsTax(o, gain, gain, filing, 0, year, 0)])
     }
   }
   return out
@@ -428,7 +428,7 @@ const stateBasisProbes = (g: BasisGrid, stepFor: (step: number) => number = (ste
       for (const filing of FILING_STATUSES) {
         out.push([
           `stepped gain stateIncomeTax ${state} ${filing} ${at}`,
-          stateIncomeTax({ state, filing, calendarYear, minLivingAge: 62, pretaxDistribution: 0, conversion: 0, ongoingTaxable: 0, realizedGain: gain, ssBenefitTaxable: 0 }),
+          stateIncomeTax({ state, filing, calendarYear, priceShift: 0, minLivingAge: 62, pretaxDistribution: 0, conversion: 0, ongoingTaxable: 0, realizedGain: gain, ssBenefitTaxable: 0 }),
         ])
       }
     }
@@ -488,13 +488,13 @@ const taxYieldProbes = (g: YieldGrid, yieldFor: YieldFor = SAME_YIELD): Probed =
         for (const ss of g.ss) {
           const floor = prepareWorkingYearFloor(
             { ordinaryBase: 102_003.67, investmentIncome: 10_007.23, ordinaryBaseInvestment: 0 },
-            { ssBenefit: ss, filing, count65: 0, calendarYear: year, minLivingAge: 60 },
+            { ssBenefit: ss, filing, count65: 0, calendarYear: year, priceShift: 0, minLivingAge: 60 },
           )
           for (const [o, gain] of g.other) {
             const where = `${filing} ss ${ss} other ${o}+${gain} ${at} ${year}`
-            const ssTaxable = taxableSocialSecurity(o + r.ordinary + gain + r.longTerm + r.taxFree, ss, filing, year)
+            const ssTaxable = taxableSocialSecurity(o + r.ordinary + gain + r.longTerm + r.taxFree, ss, filing, year, 0)
             out.push([`yield taxable SS ${where}`, ssTaxable])
-            out.push([`yield federal ${where}`, ordinaryPlusCapitalGainsTax(o + r.ordinary + ssTaxable, gain + r.longTerm, gain + r.investment, filing, 0, year)])
+            out.push([`yield federal ${where}`, ordinaryPlusCapitalGainsTax(o + r.ordinary + ssTaxable, gain + r.longTerm, gain + r.investment, filing, 0, year, 0)])
             const charge = workingYearFederalCharge(floor, o + r.ordinary, gain + r.longTerm, gain + r.investment, r.taxFree)
             out.push([`yield floor tax ${where}`, charge.tax], [`yield floor ssTaxable ${where}`, charge.ssTaxable])
           }
@@ -515,12 +515,12 @@ const stateYieldProbes = (g: YieldGrid, yieldFor: YieldFor = SAME_YIELD): Probed
           for (const minLivingAge of [58, 62]) {
             out.push([
               `yield stateIncomeTax ${state} ${filing} ${calendarYear} age ${minLivingAge} ${yieldLabel(y)}`,
-              stateIncomeTax({ state, filing, calendarYear, minLivingAge, pretaxDistribution: 0, conversion: 0, ongoingTaxable: 30_011.17, realizedGain: 0, ssBenefitTaxable: 0, taxableYield: r.stateBase }),
+              stateIncomeTax({ state, filing, calendarYear, priceShift: 0, minLivingAge, pretaxDistribution: 0, conversion: 0, ongoingTaxable: 30_011.17, realizedGain: 0, ssBenefitTaxable: 0, taxableYield: r.stateBase }),
             ])
           }
           const floor = prepareWorkingYearFloor(
             { ordinaryBase: 102_003.67, investmentIncome: 0, ordinaryBaseInvestment: 0 },
-            { ssBenefit: 0, filing, count65: 0, calendarYear, pricedState: state, minLivingAge: 58 },
+            { ssBenefit: 0, filing, count65: 0, calendarYear, priceShift: 0, pricedState: state, minLivingAge: 58 },
           )
           out.push([
             `yield workingYearStateCharge ${state} ${filing} ${calendarYear} ${yieldLabel(y)}`,
@@ -619,7 +619,7 @@ const stateLegacyProbes = (g: StateGrid): Probed => {
           g.channels.forEach((ch, i) => {
             out.push([
               `stateIncomeTax ${state} ${filing} ${calendarYear} age ${minLivingAge} channels#${i}`,
-              stateIncomeTax({ state, filing, calendarYear, minLivingAge, ...ch }),
+              stateIncomeTax({ state, filing, calendarYear, priceShift: 0, minLivingAge, ...ch }),
             ])
           })
         }
@@ -640,7 +640,7 @@ const stateWageProbes = (g: StateGrid, wageFor: (w: number) => number = (w) => w
             for (const w of g.wages) {
               out.push([
                 `stateIncomeTax ${state} ${filing} ${calendarYear} age ${minLivingAge} channels#${i} wage ${w}`,
-                stateIncomeTax({ state, filing, calendarYear, minLivingAge, ...ch, clampedOrdinaryBase: wageFor(w) }),
+                stateIncomeTax({ state, filing, calendarYear, priceShift: 0, minLivingAge, ...ch, clampedOrdinaryBase: wageFor(w) }),
               ])
             }
           })
@@ -650,7 +650,7 @@ const stateWageProbes = (g: StateGrid, wageFor: (w: number) => number = (w) => w
         for (const [b, i] of g.floorOutside) {
           const floor = prepareWorkingYearFloor(
             { ordinaryBase: wageFor(b), investmentIncome: i, ordinaryBaseInvestment: 0 },
-            { ssBenefit: 0, filing, count65: 0, calendarYear, pricedState: state, minLivingAge: 58 },
+            { ssBenefit: 0, filing, count65: 0, calendarYear, priceShift: 0, pricedState: state, minLivingAge: 58 },
           )
           g.channels.forEach((ch, k) => {
             out.push([`workingYearStateCharge ${state} ${filing} ${calendarYear} B ${b} I ${i} channels#${k}`, workingYearStateCharge(floor, ch)])
@@ -704,7 +704,7 @@ interface MedicareGrid {
  *  name — and the bill a couple pays at that income two years on (ledger v15). */
 const medicareYieldProbes = (g: YieldGrid, yieldFor: YieldFor = SAME_YIELD): Probed => {
   const out: Array<readonly [string, number]> = []
-  const compared = irmaaScheduleAsCompared(irmaa.value, 2026)
+  const compared = irmaaScheduleAsCompared(irmaa.value, 2026, 0)
   const bill = boundPartBPricingSchedule(2026 + compared.magiLookbackYears, 1)[0]!
   for (const y of g.yields) {
     const r = taxableYieldReads(yieldFor(y))
@@ -733,7 +733,7 @@ const MEDICARE: FamilyProbe<MedicareGrid> = {
     const schedule = irmaa.value
     // (1) Every tier's single + MFJ line, every MAGI year, plus one $100k-nominal of that year in real $.
     for (let y = g.lineYears[0]; y <= g.lineYears[1]; y++) {
-      const compared = irmaaScheduleAsCompared(schedule, y)
+      const compared = irmaaScheduleAsCompared(schedule, y, 0)
       compared.tiers.forEach((t, k) => {
         out.push([`IRMAA line tier${k + 1} single MAGI ${y}`, t.singleMagiThreshold])
         out.push([`IRMAA line tier${k + 1} mfj MAGI ${y}`, t.mfjMagiThreshold])
@@ -742,7 +742,7 @@ const MEDICARE: FamilyProbe<MedicareGrid> = {
     }
     // (2) The per-person surcharge (annual) one real dollar under, ON, and one over every line.
     for (const y of g.straddleYears) {
-      const compared = irmaaScheduleAsCompared(schedule, y)
+      const compared = irmaaScheduleAsCompared(schedule, y, 0)
       const scales = irmaaBillScalesFor(compared)
       for (const filing of FILING_STATUSES) {
         compared.tiers.forEach((t, k) => {
@@ -766,7 +766,7 @@ const MEDICARE: FamilyProbe<MedicareGrid> = {
     }
     // (4) The full annual Medicare cost at the bill year's base + scales, one and two enrolled.
     for (const y of g.costYears) {
-      const compared = irmaaScheduleAsCompared(schedule, y)
+      const compared = irmaaScheduleAsCompared(schedule, y, 0)
       const bill = boundPartBPricingSchedule(y + compared.magiLookbackYears, 1)[0]!
       for (const filing of FILING_STATUSES) {
         for (const m of g.costMagis) {
@@ -781,7 +781,7 @@ const MEDICARE: FamilyProbe<MedicareGrid> = {
     }
     // (5) The step card's next line + its crossing price at the bill year's scales (ledger v9).
     for (const y of g.stepYears) {
-      const compared = irmaaScheduleAsCompared(schedule, y)
+      const compared = irmaaScheduleAsCompared(schedule, y, 0)
       const scales = irmaaBillScalesFor(compared)
       for (const filing of FILING_STATUSES) {
         for (const m of g.stepMagis) {
@@ -839,8 +839,8 @@ const acaKeyedProbes = (years: readonly number[], yearFor: YearFor = OWN_YEAR): 
   for (const coverageYear of years) {
     const y = yearFor(coverageYear)
     const table = acaTableForCoverageYear(false, y)
-    for (const n of [1, 2, 3]) out.push([`keyed fplForHousehold ${n} ${coverageYear}`, fplForHousehold(n, y)])
-    const fpl2 = fplForHousehold(2, y)
+    for (const n of [1, 2, 3]) out.push([`keyed fplForHousehold ${n} ${coverageYear}`, fplForHousehold(n, y, 0)])
+    const fpl2 = fplForHousehold(2, y, 0)
     for (const f of [1.2, 1.4, 2.3, 3.6]) out.push([`keyed PTC ${f}×FPL ${coverageYear}`, slidingScalePtc(f * fpl2, 24_700, fpl2, table)])
     const s = solveAcaFundedGross(40_000, 22_000, 18_000, fpl2, table, syntheticFundNet(24_000))
     out.push([`keyed ACA solve gross ${coverageYear}`, s.gross], [`keyed ACA solve netPremium ${coverageYear}`, s.netPremium])
@@ -856,7 +856,7 @@ const acaKeyedProbes = (years: readonly number[], yearFor: YearFor = OWN_YEAR): 
 /** `aca`: the premium solve over components carrying the yield's tax-free interest, both tables (ledger v15). */
 const acaYieldProbes = (g: YieldGrid, yieldFor: YieldFor = SAME_YIELD): Probed => {
   const out: Array<readonly [string, number]> = []
-  const fpl2 = fplForHousehold(2, 2026)
+  const fpl2 = fplForHousehold(2, 2026, 0)
   for (const y of g.yields) {
     const r = taxableYieldReads(yieldFor(y))
     out.push([`acaMagi ${yieldLabel(y)}`, acaMagi({ nonSSordinary: 40_013.37 + r.ordinary, realizedGain: r.longTerm, ssBenefitFull: 24_007.11, ssBenefitTaxable: 0, taxFreeInterest: r.taxFree })])
@@ -884,15 +884,15 @@ const ACA: FamilyProbe<AcaGrid> = {
   },
   run: (g) => {
     const out: Array<readonly [string, number]> = []
-    for (const n of g.sizes) out.push([`fplForHousehold ${n}`, fplForHousehold(n, 2026)])
+    for (const n of g.sizes) out.push([`fplForHousehold ${n}`, fplForHousehold(n, 2026, 0)])
     for (const [name, table] of TABLES) {
       for (const n of [1, 2, 4]) {
-        const fpl = fplForHousehold(n, 2026)
+        const fpl = fplForHousehold(n, 2026, 0)
         for (const f of g.fplFractions) {
           for (const slcsp of g.slcsps) out.push([`PTC ${name} size ${n} ${f}×FPL slcsp ${slcsp}`, slidingScalePtc(f * fpl, slcsp, fpl, table)])
         }
       }
-      const fpl2 = fplForHousehold(2, 2026)
+      const fpl2 = fplForHousehold(2, 2026, 0)
       for (const baseNet of g.baseNets) {
         for (const enrolled of g.enrolleds) {
           for (const ss of g.ssFull) {
@@ -938,7 +938,7 @@ const CONTRIBUTIONS: FamilyProbe<ContributionGrid> = {
     const out: Array<readonly [string, number]> = []
     for (const kind of PRICED_KINDS) {
       for (const age of g.ages) {
-        for (const y of g.years) out.push([`ceiling ${kind} age ${age} ${y}`, contributionCeilingInYear(kind, age, y) ?? NONE])
+        for (const y of g.years) out.push([`ceiling ${kind} age ${age} ${y}`, contributionCeilingInYear(kind, age, y, 0) ?? NONE])
       }
     }
     for (const age of g.ages) out.push([`§415(c) additions age ${age}`, annualAdditionsCeilingFor(age)])
@@ -1264,7 +1264,7 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
       for (const y of floorGrid.years) {
         for (const c of count65sFor(filing)) {
           for (const ss of floorGrid.ss) {
-            const ctx = { ssBenefit: ss, filing, count65: c, calendarYear: y, minLivingAge: 60 }
+            const ctx = { ssBenefit: ss, filing, count65: c, calendarYear: y, priceShift: 0, minLivingAge: 60 }
             const zero = prepareWorkingYearFloor({ ordinaryBase: 0, investmentIncome: 0, ordinaryBaseInvestment: 0 }, ctx)
             const withPay = prepareWorkingYearFloor({ ordinaryBase: 102_003.67, investmentIncome: 0, ordinaryBaseInvestment: 0 }, ctx)
             if (zero.zeroTax > 0) ssTaxedAlone += 1
@@ -1347,7 +1347,7 @@ describe('the 3.8% surtax’s probes (ledger v13, 2026-11-29) — seen, not blin
     let under = 0
     for (const filing of FILING_STATUSES) {
       for (const y of surtaxGrid.years) {
-        const line = netInvestmentIncomeTaxLine(filing, y)
+        const line = netInvestmentIncomeTaxLine(filing, y, 0)
         for (const inv of surtaxGrid.investment) {
           for (const m of surtaxGrid.magis) {
             if (m <= line) under += 1
@@ -1366,19 +1366,19 @@ describe('the 3.8% surtax’s probes (ledger v13, 2026-11-29) — seen, not blin
     // The pre-surtax figure, re-composed from the pricers with investment income 0 (federal, no state; the readings'
     // costliest increment plus T(0, ss), as `workingYearFederalCharge` composes it — the same order of operations).
     const t = (o: number, g: number, ss: number, filing: FilingStatus, c: number, y: number) =>
-      ordinaryPlusCapitalGainsTax(o + taxableSocialSecurity(o + g, ss, filing, y), g, 0, filing, c, y)
-    const magiOf = (o: number, g: number, ss: number, filing: FilingStatus, y: number) => o + taxableSocialSecurity(o + g, ss, filing, y) + g
+      ordinaryPlusCapitalGainsTax(o + taxableSocialSecurity(o + g, ss, filing, y, 0), g, 0, filing, c, y, 0)
+    const magiOf = (o: number, g: number, ss: number, filing: FilingStatus, y: number) => o + taxableSocialSecurity(o + g, ss, filing, y, 0) + g
     const f = TAX.grid.floor
     let unmovedChecked = 0
     let moved = 0
     for (const filing of FILING_STATUSES) {
       for (const y of f.years) {
-        const line = netInvestmentIncomeTaxLine(filing, y)
+        const line = netInvestmentIncomeTaxLine(filing, y, 0)
         for (const c of count65sFor(filing)) {
           for (const ss of f.ss) {
             for (const b of f.bases) {
               for (const i of f.investments) {
-                const floor = prepareWorkingYearFloor({ ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: 0 }, { ssBenefit: ss, filing, count65: c, calendarYear: y, minLivingAge: 60 })
+                const floor = prepareWorkingYearFloor({ ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: 0 }, { ssBenefit: ss, filing, count65: c, calendarYear: y, priceShift: 0, minLivingAge: 60 })
                 for (const [po, pg] of f.portfolio) {
                   const charge = workingYearFederalCharge(floor, po, pg, pg, 0).tax
                   const highestMagi = Math.max(magiOf(po + b + i, pg, ss, filing, y), magiOf(po + b, pg + i, ss, filing, y))
@@ -1435,10 +1435,10 @@ describe('the basis probes (ledger v14, 2026-12-02) — additive to the pricers,
   })
 
   it('the slice reaches both sides of B′: a step of exactly 1 before it (an aged plant, and the year a later plan is built in is a step of its own) and a rise after it', () => {
-    expect(framePriceStep(2020, 2025), 'an aged plant before the anchor').toBe(1)
-    expect(framePriceStep(2024, 2026), 'the anchor year steps into the next').toBeGreaterThan(1)
-    expect(framePriceStep(2028, 2027), 'a year before a late plan’s build year').toBe(1)
-    expect(framePriceStep(2028, 2028), 'a late plan steps from its own build year').toBeGreaterThan(1)
+    expect(framePriceStep(2020, 2025, 0), 'an aged plant before the anchor').toBe(1)
+    expect(framePriceStep(2024, 2026, 0), 'the anchor year steps into the next').toBeGreaterThan(1)
+    expect(framePriceStep(2028, 2027, 0), 'a year before a late plan’s build year').toBe(1)
+    expect(framePriceStep(2028, 2028, 0), 'a late plan steps from its own build year').toBeGreaterThan(1)
   })
 
   it('against the SHIPPED ledger the pre-v14 pins read `row-unpinned` for both families — v14 declares tax and stateTax', () => {

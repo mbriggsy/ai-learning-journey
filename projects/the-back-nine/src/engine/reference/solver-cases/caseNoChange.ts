@@ -31,7 +31,7 @@ function buildBase(): SimulationParams {
 function buildCandidates(): readonly CandidateStrategy[] {
   const { candidates } = enumerateCandidates({
     anchor: {
-      committed: { rmd: 0, conversion: 0, ongoingTaxable: STREAM_TAXABLE, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026 },
+      committed: { rmd: 0, conversion: 0, ongoingTaxable: STREAM_TAXABLE, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, priceShift: 0 },
       acaCliffMagi: null,
       irmaa: null,
       pretaxAvailableAtStart: 4_000_000,

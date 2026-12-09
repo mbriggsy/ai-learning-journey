@@ -48,6 +48,9 @@ export interface PayrollTaxYear {
  *   on the return (a $0 entry is harmless).
  * @param filing the year's filing status: joint while both spouses live, single after a death.
  * @param calendarYear the sim year's calendar year (`startCalendarYear + t`).
+ * @param priceShift higher inflation (the engine-stresses plan's KTD6.2): the run's price shift, read where the
+ *   Additional Medicare Tax's frozen line is deflated (the wage base is indexed by law, so it holds its real value).
+ *   REQUIRED, 0 without the stress.
  * @param rateFactor higher taxes (the engine-stresses plan's KTD5), present only on a stress copy: each of the three rates
  *   times it, the wage base and the line where they are. ABSENT ⇒ the statute's rates, untouched.
  */
@@ -55,6 +58,7 @@ export function payrollTaxForYear(
   wagesByWorker: readonly number[],
   filing: FilingStatus,
   calendarYear: number,
+  priceShift: number,
   rateFactor?: number,
 ): PayrollTaxYear {
   if (!Number.isInteger(calendarYear)) {
@@ -79,7 +83,7 @@ export function payrollTaxForYear(
   }
   const amt = additionalMedicareTax.value
   // The statute's NOMINAL line in the calendar year's REAL dollars (one index, one home).
-  const line = (filing === 'mfj' ? amt.thresholdMfj : amt.thresholdSingle) / cumulativePriceIndex(calendarYear)
+  const line = (filing === 'mfj' ? amt.thresholdMfj : amt.thresholdSingle) / cumulativePriceIndex(calendarYear, priceShift)
   const amtRate = rateFactor === undefined ? amt.rate : amt.rate * rateFactor
   const additionalMedicare = amtRate * Math.max(0, combined - line)
   return { socialSecurity, medicare, additionalMedicare, total: socialSecurity + medicare + additionalMedicare }

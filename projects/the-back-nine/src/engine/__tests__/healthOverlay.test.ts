@@ -134,7 +134,7 @@ describe('healthOverlay — M2: ACA-MAGI and IRMAA-MAGI are two distinct calcula
 
 const REVERTED = acaApplicablePercentage.value
 const ENHANCED = acaApplicablePercentageEnhanced.value
-const FPL2 = fplForHousehold(2, 2026) // 21,150 (2025 HHS, household of 2: coverage year 2026)
+const FPL2 = fplForHousehold(2, 2026, 0) // 21,150 (2025 HHS, household of 2: coverage year 2026)
 
 // A synthetic inner gross-up: MAGI is a CONSTANT `m` regardless of the funded net (so the ACA
 // bisection's behaviour is exactly predictable), and gross === the net it is handed.
@@ -306,7 +306,7 @@ describe('healthOverlay — M3 Slice 2: solveAcaFundedGross (bisection + cliff b
 
 // The identity frame (MAGI 2024 → bill 2026: the pinned lines) — these are anchor-year fixtures; the
 // price frame has its own block below (irmaaScheduleAsCompared).
-const IRMAA = irmaaScheduleAsCompared(irmaa.value, 2024)
+const IRMAA = irmaaScheduleAsCompared(irmaa.value, 2024, 0)
 const PARTB_BASE = partB2026.value.standardPremiumMonthly // read, never re-typed (copyGuard)
 // Threshold inputs read from the constant (single-source); +1 probes the exclusive boundary.
 const T = IRMAA.tiers
@@ -333,30 +333,30 @@ describe('gap 6’s U12 — the poverty line and the contribution table keyed by
   })
 
   it('coverage 2026 reads exactly today’s figures: the 2025 guidelines, a limit of $84,600 for two and $62,600 for one', () => {
-    expect(fplForHousehold(2, 2026)).toBe(21_150)
-    expect(4 * fplForHousehold(2, 2026)).toBe(84_600)
-    expect(4 * fplForHousehold(1, 2026)).toBe(62_600)
+    expect(fplForHousehold(2, 2026, 0)).toBe(21_150)
+    expect(4 * fplForHousehold(2, 2026, 0)).toBe(84_600)
+    expect(4 * fplForHousehold(1, 2026, 0)).toBe(62_600)
     expect(acaTableForCoverageYear(false, 2026)).toBe(acaApplicablePercentage.value)
   })
 
   it('coverage 2027 reads the 2026 guidelines in nominal dollars, deflated by 2027’s price level: $86,560 and $63,840 nominal', () => {
-    expect(4 * fplForHousehold(2, 2027)).toBeCloseTo(LIMIT_2_2027, 6)
-    expect(4 * fplForHousehold(1, 2027)).toBeCloseTo(LIMIT_1_2027, 6)
+    expect(4 * fplForHousehold(2, 2027, 0)).toBeCloseTo(LIMIT_2_2027, 6)
+    expect(4 * fplForHousehold(1, 2027, 0)).toBeCloseTo(LIMIT_1_2027, 6)
     // A household of four: 15,960 + 3 × 5,680 = 33,000 nominal.
-    expect(fplForHousehold(4, 2027)).toBeCloseTo(33_000 / LEVEL_2027, 6)
+    expect(fplForHousehold(4, 2027, 0)).toBeCloseTo(33_000 / LEVEL_2027, 6)
   })
 
   it('a coverage year past the newest row holds that row flat in real dollars; a year before the oldest reads the oldest', () => {
     for (const year of [2028, 2031, 2050]) {
-      expect(fplForHousehold(2, year), `${year}`).toBe(fplForHousehold(2, 2027))
+      expect(fplForHousehold(2, year, 0), `${year}`).toBe(fplForHousehold(2, 2027, 0))
       expect(acaTableForCoverageYear(false, year), `${year}`).toBe(acaApplicablePercentage2027.value)
     }
     for (const year of [2020, 2024, 2025]) {
-      expect(fplForHousehold(2, year), `${year}`).toBe(21_150)
+      expect(fplForHousehold(2, year, 0), `${year}`).toBe(21_150)
       expect(acaTableForCoverageYear(false, year), `${year}`).toBe(acaApplicablePercentage.value)
     }
-    expect(() => fplForHousehold(2, 2027.5)).toThrow(/integer calendar year/)
-    expect(() => fplForHousehold(2, Number.NaN)).toThrow(/integer calendar year/)
+    expect(() => fplForHousehold(2, 2027.5, 0)).toThrow(/integer calendar year/)
+    expect(() => fplForHousehold(2, Number.NaN, 0)).toThrow(/integer calendar year/)
   })
 
   it('the 2027 contribution table is Rev. Proc. 2026-26’s: bands as published, its top band 10.22%', () => {
@@ -380,7 +380,7 @@ describe('gap 6’s U12 — the poverty line and the contribution table keyed by
   })
 
   it('the raw compare: income $0.50 under a deflated limit keeps the discount, $0.50 over loses it (a ceil read the under year as over)', () => {
-    const fpl2 = fplForHousehold(2, 2027)
+    const fpl2 = fplForHousehold(2, 2027, 0)
     const table = acaTableForCoverageYear(false, 2027)
     const under = LIMIT_2_2027 - 0.5 // ≈ 83,875.47: a ceil rounds it to 83,876, over the ≈ 83,875.97 limit
     expect(Math.ceil(under)).toBeGreaterThan(LIMIT_2_2027)
@@ -528,27 +528,27 @@ describe('the IRMAA lines AS COMPARED for a bill year (irmaaScheduleAsCompared)'
   it('the statute’s form reproduces EVERY table CMS printed, 2020–2027: four indexed tiers × eight years = 32 single lines to the dollar, each joint line twice its single, the top $500,000 / $750,000 throughout', () => {
     for (const [year, printed] of Object.entries(CMS_PRINTED)) {
       const y = Number(year)
-      expect(RAW.tiers.slice(0, 4).map((t) => irmaaStatuteSingleLine(t, RAW, y)), `bill ${y}`).toEqual(printed)
+      expect(RAW.tiers.slice(0, 4).map((t) => irmaaStatuteSingleLine(t, RAW, y, 0)), `bill ${y}`).toEqual(printed)
       expect(printed.map((s) => 2 * s), `bill ${y} joint = 2× single (i)(3)(C)(ii)`).toEqual(CMS_PRINTED_JOINT[y])
-      expect(irmaaStatuteSingleLine(RAW.tiers[4]!, RAW, y), `bill ${y} top`).toBe(500_000)
+      expect(irmaaStatuteSingleLine(RAW.tiers[4]!, RAW, y, 0), `bill ${y} top`).toBe(500_000)
     }
   })
 
   it('bill 2026’s pinned lines ARE the statute’s 2026 output (one rule; the pinned table is its 2026 statement, pinned equal)', () => {
     expect(RAW.billYear).toBe(2026)
-    expect(RAW.tiers.map((t) => irmaaStatuteSingleLine(t, RAW, 2026))).toEqual(RAW.tiers.map((t) => t.singleMagiThreshold))
+    expect(RAW.tiers.map((t) => irmaaStatuteSingleLine(t, RAW, 2026, 0))).toEqual(RAW.tiers.map((t) => t.singleMagiThreshold))
   })
 
   it('bill 2026 and earlier (MAGI ≤ 2024): every compared line is the pinned 2026 line — the lines’ own year, the identity frame, and an aged plant’s clamped frame', () => {
     for (const magiYear of [2018, 2022, 2024]) {
-      const c = irmaaScheduleAsCompared(RAW, magiYear)
+      const c = irmaaScheduleAsCompared(RAW, magiYear, 0)
       expect(c.tiers.map((t) => t.singleMagiThreshold), `MAGI ${magiYear}`).toEqual(RAW.tiers.map((t) => t.singleMagiThreshold))
       expect(c.tiers.map((t) => t.mfjMagiThreshold), `MAGI ${magiYear}`).toEqual(RAW.tiers.map((t) => t.mfjMagiThreshold))
     }
   })
 
   it('bill year 2027 (MAGI 2025): the compared lines are CMS’s printed 2027 table to the dollar — tier 3 $177,000 / $354,000, where compounding the rounded 2026 line by the Trustees’ 3.2 % printed $176,000; the top still frozen', () => {
-    const c = irmaaScheduleAsCompared(RAW, 2025)
+    const c = irmaaScheduleAsCompared(RAW, 2025, 0)
     expect(c.tiers.slice(0, 4).map((t) => t.singleMagiThreshold)).toEqual(CMS_PRINTED[2027])
     expect(c.tiers.slice(0, 4).map((t) => t.mfjMagiThreshold)).toEqual(CMS_PRINTED_JOINT[2027])
     expect([c.tiers[4]!.singleMagiThreshold, c.tiers[4]!.mfjMagiThreshold]).toEqual([500_000, TOP_JOINT])
@@ -562,7 +562,7 @@ describe('the IRMAA lines AS COMPARED for a bill year (irmaaScheduleAsCompared)'
     const w2026 = cpiUAugustWindows.value.find((w) => w.augustYear === 2026)!.septemberToAugust
     expect(w2026.map((v, i) => (v === null ? i : -1)).filter((i) => i >= 0), 'only October (index 1) is missing').toEqual([1])
     expect(cpiUAugustWindows.value.filter((w) => w.augustYear !== 2026).every((w) => w.septemberToAugust.every((v) => v !== null))).toBe(true)
-    expect(cpiUAugustAverage(2026)).toBeCloseTo(windowMean(2026), 9)
+    expect(cpiUAugustAverage(2026, 0)).toBeCloseTo(windowMean(2026), 9)
     const tiers = [85_000, 107_000, 133_500, 160_000]
     const lines = (factor: number) => tiers.map((a) => round1000(a * factor))
     expect(lines(round4(realized)), 'eleven months, four places: CMS').toEqual(CMS_PRINTED[2027])
@@ -575,7 +575,7 @@ describe('the IRMAA lines AS COMPARED for a bill year (irmaaScheduleAsCompared)'
   })
 
   it('bill year 2028 (MAGI 2026): tiers 1–4 = amount × round4(A(2026)/A(2018) × (1 + r)) — one projected August past the newest window: tier 1 $116,000 / $232,000; the top $500,000 × round4(1 + r) = $516,000 / $774,000 (150 %)', () => {
-    const c = irmaaScheduleAsCompared(RAW, 2026)
+    const c = irmaaScheduleAsCompared(RAW, 2026, 0)
     const factor = round4(realized * (1 + r))
     expect(round1000(85_000 * factor)).toBe(116_000)
     RAW.tiers.slice(0, 4).forEach((t, k) => {
@@ -588,7 +588,7 @@ describe('the IRMAA lines AS COMPARED for a bill year (irmaaScheduleAsCompared)'
   })
 
   it('a far bill year (2034, MAGI 2032): tiers 1–4 carry SEVEN projected Augusts past the realized August 2026 (from the 2018 base), the top the same seven (from its own 2026 base), each over index(2032); never the bill year’s frame', () => {
-    const c = irmaaScheduleAsCompared(RAW, 2032)
+    const c = irmaaScheduleAsCompared(RAW, 2032, 0)
     const projected = (1 + r) ** (2033 - 2026)
     RAW.tiers.forEach((t, k) => {
       const factor = round4(t.lineIndexing === 'frozen-then-cpi' ? projected : realized * projected)
@@ -600,30 +600,30 @@ describe('the IRMAA lines AS COMPARED for a bill year (irmaaScheduleAsCompared)'
   })
 
   it('the builder refuses what the statute never priced: a bill year before the five-tier table (2019), a CPI window before August 2018', () => {
-    expect(irmaaStatuteSingleLine(RAW.tiers[0]!, RAW, 2019), '2019: the amount itself ((A) skips 2018 and 2019)').toBe(85_000)
-    expect(() => irmaaStatuteSingleLine(RAW.tiers[0]!, RAW, 2018)).toThrow(/2019/)
-    expect(() => cpiUAugustAverage(2017)).toThrow(/August 2018/)
-    expect(() => cpiUAugustAverage(2026.5)).toThrow(/integer/)
+    expect(irmaaStatuteSingleLine(RAW.tiers[0]!, RAW, 2019, 0), '2019: the amount itself ((A) skips 2018 and 2019)').toBe(85_000)
+    expect(() => irmaaStatuteSingleLine(RAW.tiers[0]!, RAW, 2018, 0)).toThrow(/2019/)
+    expect(() => cpiUAugustAverage(2017, 0)).toThrow(/August 2018/)
+    expect(() => cpiUAugustAverage(2026.5, 0)).toThrow(/integer/)
   })
 
   it('the top tier stays FROZEN nominal through 2027: bill 2027 (MAGI 2025) still compares $750,000 MFJ', () => {
-    expect(irmaaScheduleAsCompared(RAW, 2025).tiers[4]!.mfjMagiThreshold).toBe(1.5 * 500_000)
+    expect(irmaaScheduleAsCompared(RAW, 2025, 0).tiers[4]!.mfjMagiThreshold).toBe(1.5 * 500_000)
   })
 
   it('the compared schedule carries its MAGI year and ONE nominal dollar in real terms (the inclusive line’s last safe dollar is one NOMINAL dollar under it)', () => {
-    const c = irmaaScheduleAsCompared(RAW, 2030)
+    const c = irmaaScheduleAsCompared(RAW, 2030, 0)
     expect(c.comparedAtMagiYear).toBe(2030)
     expect(c.oneNominalDollarReal).toBeCloseTo(1 / level(2030), 12)
   })
 
   it('the bill through the compared schedule: $220,000 MFJ of 2025 MAGI and $228,000 of 2026 MAGI owe NOTHING (the real lines are $224,000 / $232,000) — where the anchor lines, and the one-CPI-year-low frame, billed tier 1', () => {
-    expect(irmaaTierSurchargeMonthly(220_000, 'mfj', irmaaScheduleAsCompared(RAW, 2025), IRMAA_ANCHOR_SCALES)).toBe(0)
-    expect(irmaaTierSurchargeMonthly(228_000, 'mfj', irmaaScheduleAsCompared(RAW, 2026), IRMAA_ANCHOR_SCALES)).toBe(0)
-    expect(irmaaTierSurchargeMonthly(220_000, 'mfj', irmaaScheduleAsCompared(RAW, 2024), IRMAA_ANCHOR_SCALES)).toBeCloseTo(95.7, 6)
+    expect(irmaaTierSurchargeMonthly(220_000, 'mfj', irmaaScheduleAsCompared(RAW, 2025, 0), IRMAA_ANCHOR_SCALES)).toBe(0)
+    expect(irmaaTierSurchargeMonthly(228_000, 'mfj', irmaaScheduleAsCompared(RAW, 2026, 0), IRMAA_ANCHOR_SCALES)).toBe(0)
+    expect(irmaaTierSurchargeMonthly(220_000, 'mfj', irmaaScheduleAsCompared(RAW, 2024, 0), IRMAA_ANCHOR_SCALES)).toBeCloseTo(95.7, 6)
   })
 
   it('a non-integer MAGI year fails LOUD (never a silent identity)', () => {
-    expect(() => irmaaScheduleAsCompared(RAW, 2026.5)).toThrow(/integer/)
+    expect(() => irmaaScheduleAsCompared(RAW, 2026.5, 0)).toThrow(/integer/)
   })
 
   it('the RAW schedule is not a compared one — the type refuses it, and a cast that smuggles it in fails LOUD at runtime', () => {

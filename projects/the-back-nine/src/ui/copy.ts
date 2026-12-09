@@ -1465,8 +1465,8 @@ export const copy = {
     'That figure doesn’t count what you’d pay for drug and supplement plans — you answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:857` builds `slcsp` into the overlay params, `taxOverlay.ts:338` calls it "the
-  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:275-285) computes
+  // `intakeMap.ts:864` builds `slcsp` into the overlay params, `taxOverlay.ts:338` calls it "the
+  // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:277-287) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
   // strings (`rothOmissionsNoteAcaPriced` above) — a "not counted" claim about something that is.
@@ -1474,7 +1474,7 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:203`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:862-865`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:869-872`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //
@@ -3677,7 +3677,7 @@ export const copy = {
   stressDropAtRetirement: 'Market drop at retirement',
   stressLongerLife: 'Longer life',
   stressHigherTaxes: 'Higher taxes',
-  stressStopgap: 'Higher inflation comes with B9’s stress-test build.',
+  stressHigherInflation: 'Higher inflation',
   stressWaiting: 'This page fills in once your plan’s answer is worked out.',
   stressNoReading: 'Your plan’s answer gives no odds to compare against yet, so there is nothing to stress.',
   stressRunsWaiting: 'Working out each stress on your plan’s futures…',
@@ -3698,6 +3698,8 @@ export const copy = {
   // Higher taxes (the engine-stresses plan's U5): RightCapital's own example in dollars, so "20% higher" reads as a share of
   // the tax, never 20 points on every bracket beside the points-sized rows.
   stressTrayTaxes: 'Every tax you pay rises by this share, every year: 20% turns each $1,000 of tax into $1,200',
+  // Higher inflation (the engine-stresses plan's U6, R4): RightCapital's definition, prices up and the returns not following.
+  stressTrayInflation: 'Prices rise faster every year than your plan assumes, and your investments’ returns don’t keep up',
   // Where higher taxes can't reach part of a state's income tax (U5 step 5), under its tray row: a state the tool doesn't
   // price, and Pennsylvania's tax on pay, which the working years leave to the household's own figure.
   stressTaxesStateUnpriced: 'Higher taxes doesn’t raise state income tax, which isn’t priced yet.',
@@ -6444,7 +6446,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2928` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2930` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -8160,6 +8162,8 @@ export const slots = {
   stressPctHigher: (pct: number): string => `${pct}% higher`,
   /** Lower returns' size: percentage points off each average yearly return (the engine-stresses plan's R3). */
   stressPointsLess: (points: number): string => `${points} point${points === 1 ? '' : 's'} less`,
+  /** Higher inflation's size: percentage points on every year's price rise (the engine-stresses plan's R4). */
+  stressPointsHigher: (points: number): string => `${points} point${points === 1 ? '' : 's'} higher`,
   /** A market drop's size: a percent of the stocks held (the engine-stresses plan's R1, R2). */
   stressPctDrop: (pct: number): string => `${pct}% drop`,
   /** A longer life's size: whole years past each drawn lifespan (the engine-stresses plan's R6). */
@@ -8177,6 +8181,11 @@ export const slots = {
    *  Baseline for that reason. A fixed sentence, never a reason read off this plan. */
   stressAboveSmallerSavings: (names: readonly string[]): string =>
     `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above your plan: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.`,
+  /** R9's line for higher inflation (`src/intake/stress.ts`' docblock: a cost fixed in dollars shrinks in today's dollars, and
+   *  smaller savings and a pension losing value faster mean less income). A fixed sentence, never a reason read off this
+   *  plan; `names` is only ever Higher inflation. */
+  stressAboveFixedDollars: (names: readonly string[]): string =>
+    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above your plan: a cost fixed in dollars, like a payment that stays the same amount, costs less in today’s dollars when prices rise faster, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.`,
   /** A market drop on a run holding no stocks: no entered savings, a $0 total, or every account in bonds and cash (the
    *  run's stock share is 0 in each), so the drop has nothing to act on. */
   stressRefusedNoStocks: (name: string): string => `${name}: your plan holds no stocks, so there is nothing to drop.`,

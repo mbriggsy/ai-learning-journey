@@ -33,7 +33,7 @@ import { caseIiBuildBase, CASE_II_HEIR_BRACKET } from '../../reference/solver-ca
 function detCandidates(): readonly CandidateStrategy[] {
   const { candidates } = enumerateCandidates({
     anchor: {
-      committed: { rmd: 0, conversion: 0, ongoingTaxable: 0, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026 },
+      committed: { rmd: 0, conversion: 0, ongoingTaxable: 0, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, priceShift: 0 },
       acaCliffMagi: null,
       irmaa: null,
       pretaxAvailableAtStart: 400_000, // caseIi's PRETAX
@@ -208,7 +208,7 @@ function stochBase(): SimulationParams {
 function stochCandidates(): readonly CandidateStrategy[] {
   const { candidates } = enumerateCandidates({
     anchor: {
-      committed: { rmd: 0, conversion: 0, ongoingTaxable: 0, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026 },
+      committed: { rmd: 0, conversion: 0, ongoingTaxable: 0, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, priceShift: 0 },
       acaCliffMagi: null,
       irmaa: null,
       pretaxAvailableAtStart: 600_000,

@@ -53,6 +53,19 @@
  *    tax sits inside the spending figure the household gave), and Pennsylvania's tax on pay in the working years (left to
  *    the household's own figure for a working year). The tray says which, under the stress's row.
  *
+ *  - HIGHER INFLATION (the engine-stresses plan's U6, R4, KTD6): prices rise X points faster every year, and the investments'
+ *    returns don't keep up (RightCapital: "Increases all inflation rates by the percentage indicated. For example, if general
+ *    inflation is 2.5% and you indicate that inflation will be 1% higher, we will use 3.5% as the general inflation rate.";
+ *    its return assumptions are not inflation rates, so they stay). Two halves from one choice: a PARAMS EDIT sets the run's
+ *    `inflationShift` (every frozen figure the engine deflates, the poverty row, the Medicare surcharge lines' frame and the
+ *    taxable basis) and takes each real mean m to (1 + m)(1 + i) ÷ (1 + i + s) − 1, with i the market's own inflation
+ *    figure, so the nominal return each mean stood for is unchanged (`withMarketMeans`, KTD6.6); and a BUILD OPTION
+ *    (`inflationShift` on the stressed draft, which the runner hands the copy's table base) shrinks every dollar figure
+ *    intake fixes in dollars: a pension without a full raise, a home sale's price paid and exclusion, a budget line at the
+ *    same dollar amount and the HSA catch-up (KTD6.3, KTD6.4). Social Security, spending and every indexed figure keep
+ *    their real value: the engine runs in today's dollars. No offer gate: every plan a stress runs on prices tax, so it
+ *    always has frozen tax lines to act on.
+ *
  * A stress with nothing to act on is REFUSED BY NAME: no benefit to scale, no out-of-pocket figure to raise, no one under
  * 65 with a marketplace quote, a plan already on current law, or, for a drop, no stocks to drop. "At retirement" is refused
  * too where it has no year of its own: nobody still works (the plan has no stop year), or the stop year is the plan's first
@@ -75,7 +88,7 @@
  * compose lower returns first (it subtracts its points), then higher inflation's form on the result, whatever the page
  * shows first.
  *
- * WHICH CAN READ ABOVE BASELINE (the plan's R9): Social Security, lower returns, both market drops, higher taxes and a longer life. A smaller benefit is
+ * WHICH CAN READ ABOVE BASELINE (the plan's R9): Social Security, lower returns, both market drops, higher taxes, a longer life and higher inflation. A smaller benefit is
  * less income, and less income can drop a year under a line where a cost tied to income jumps (current law's marketplace
  * discount ends whole past its limit; Medicare's income surcharge rises in steps), saving more than the benefit lost.
  * Every smooth effect of the cut (tax on the benefit, the discount's slope) saves less than it costs. Lower returns and
@@ -87,7 +100,9 @@
  * larger than the bigger discount it replaces. A longer life rises only for a couple: its deaths come later, so more of
  * the years are lived as a couple (two benefits, joint brackets, the couple's spending against a survivor's share), which
  * can cost the savings less than the same years alone. One person's longer life only adds years to fund at the end,
- * after every year it already had, so it can only lower the count.
+ * after every year it already had, so it can only lower the count. Higher inflation shrinks every cost fixed in dollars (a
+ * payment that stays the same amount costs less in today's dollars each year), and its smaller savings and a pension
+ * losing value faster can drop a year's income under one of those lines too.
  */
 import { budgetGoverns } from '@budget/budgetModel'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
@@ -98,12 +113,13 @@ import { healthcarePriced } from './intakeMap'
 import { withEnhancedSubsidies } from './whatIf'
 
 /** The stresses, in the page's order (after Baseline; Combined last): RightCapital's, the drops first. */
-export const STRESS_IDS = ['drop-now', 'drop-at-retirement', 'higher-taxes', 'social-security', 'longer-life', 'out-of-pocket', 'subsidy-rules', 'lower-returns'] as const
+export const STRESS_IDS = ['drop-now', 'drop-at-retirement', 'higher-taxes', 'social-security', 'longer-life', 'higher-inflation', 'out-of-pocket', 'subsidy-rules', 'lower-returns'] as const
 export type StressId = (typeof STRESS_IDS)[number]
 
-/** The order Combined writes its stresses in (KTD9; the module header): every id once. The drops last: each appends its own
- *  entry to the run's one list of drops, after the market edits. */
-export const STRESS_COMPOSITION_ORDER: readonly StressId[] = ['social-security', 'out-of-pocket', 'subsidy-rules', 'lower-returns', 'higher-taxes', 'longer-life', 'drop-now', 'drop-at-retirement']
+/** The order Combined writes its stresses in (KTD9; the module header): every id once. Higher inflation's market edit right
+ *  after lower returns' (KTD9: lower returns subtracts its points, then inflation's form runs on the result). The drops
+ *  last: each appends its own entry to the run's one list of drops, after the market edits. */
+export const STRESS_COMPOSITION_ORDER: readonly StressId[] = ['social-security', 'out-of-pocket', 'subsidy-rules', 'lower-returns', 'higher-inflation', 'higher-taxes', 'longer-life', 'drop-now', 'drop-at-retirement']
 
 /** The market drops: a stress whose offer needs the plan's stocks. */
 export type DropStressId = 'drop-now' | 'drop-at-retirement'
@@ -153,7 +169,12 @@ export function taxStressUnreached(facts: StressPlanFacts): 'state-unpriced' | '
  *  KTD5): 20 is RightCapital's own worked example ("For example, if the client is paying $20,000/yr in taxes, a 20% higher
  *  tax stress will increase the tax expense to $24,000."), and it is also the top, so the slider can only make the stress milder: the engine proves its tax solve
  *  converges up to a factor of 1.2 (`ENGINE_MAX_TAX_RATE_FACTOR`; about 28% is the contraction's own edge, and 20% keeps
- *  the proof's margin). */
+ *  the proof's margin).
+ *  HIGHER INFLATION is in percentage points, 1 to 3, starting at 1 (the pilot's call, the plan's U6, R10): 1 is RightCapital's
+ *  own start ("higher by 1%", its tray, ref §2.13), and 3 matches lower returns' top, where the real means fall about as
+ *  far as lower returns' 3 points take them; past it a whole plan lived at 5½% inflation every year reads as a different
+ *  economy, not a stress. The engine refuses a shift above 3 points (`ENGINE_MAX_INFLATION_SHIFT`), where Combined's tax
+ *  solve is proven with higher taxes at its top. */
 export const STRESS_RANGES = {
   'drop-now': { min: 5, max: 50, step: 5, start: 20 },
   'drop-at-retirement': { min: 5, max: 50, step: 5, start: 20 },
@@ -162,6 +183,7 @@ export const STRESS_RANGES = {
   'lower-returns': { min: 1, max: 3, step: 1, start: 1 },
   'longer-life': { min: 1, max: 10, step: 1, start: 5 },
   'higher-taxes': { min: 5, max: 20, step: 5, start: 20 },
+  'higher-inflation': { min: 1, max: 3, step: 1, start: 1 },
 } as const
 export type SizedStressId = keyof typeof STRESS_RANGES
 export type SwitchStressId = Exclude<StressId, SizedStressId>
@@ -193,9 +215,11 @@ export type StressRefusal =
 export type ParamsEdit = (params: SimulationParams) => SimulationParams
 
 /** A stress written on a copy: its draft, and, for a stress the draft can't carry, the edit of the copy's built params
- *  (`DraftCopy.editParams`, KTD1; the runner applies it after the copy's table base), or its refusal by name. */
+ *  (`DraftCopy.editParams`, KTD1; the runner applies it after the copy's table base) and higher inflation's build option
+ *  (`DraftCopy.inflationShift`, the points as a fraction, which the runner hands the copy's table base), or its refusal by
+ *  name. */
 export type StressedDraft =
-  | { readonly ok: true; readonly draft: ScenarioDraft; readonly editParams?: ParamsEdit }
+  | { readonly ok: true; readonly draft: ScenarioDraft; readonly editParams?: ParamsEdit; readonly inflationShift?: number }
   | { readonly ok: false; readonly refusal: StressRefusal }
 
 /**
@@ -245,6 +269,10 @@ export function stressOffer(draft: ScenarioDraft, id: StressId, facts: StressPla
     case 'higher-taxes':
       // Every plan a stress runs on prices tax (the module header), so there is a tax to raise; a year that owes none reads
       // the same, which R9's grouped line names.
+      return null
+    case 'higher-inflation':
+      // Every plan a stress runs on prices tax, so it carries the frozen tax lines a faster price rise shrinks, and every run
+      // holds a market whose real returns fall (the module header).
       return null
   }
 }
@@ -320,6 +348,21 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice, facts: S
       const factor = 1 + choice.size / 100
       return { ok: true, draft, editParams: (params) => ({ ...params, taxRateFactor: factor }) }
     }
+    case 'higher-inflation': {
+      // Points, so 1 is a shift of 0.01 on every year's price rise. The returns don't follow (KTD6.6): each real mean moves
+      // so the nominal return it stood for, at the market's own inflation figure, is unchanged. The build option and the
+      // params edit carry the same shift, from this one choice.
+      const shift = choice.size / 100
+      return {
+        ok: true,
+        draft,
+        inflationShift: shift,
+        editParams: (params) => {
+          const inflation = params.market.inflation.mean
+          return withMarketMeans({ ...params, inflationShift: shift }, (mean) => ((1 + mean) * (1 + inflation)) / (1 + inflation + shift) - 1)
+        },
+      }
+    }
   }
 }
 
@@ -328,17 +371,24 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice, facts: S
 export function applyStresses(draft: ScenarioDraft, choices: readonly StressChoice[], facts: StressPlanFacts): StressedDraft {
   let d = draft
   let edit: ParamsEdit | undefined
+  let inflationShift: number | undefined
   for (const id of STRESS_COMPOSITION_ORDER) {
     const choice = choices.find((c) => c.id === id)
     if (choice === undefined) continue
     const next = applyStress(d, choice, facts)
     if (!next.ok) return next
     d = next.draft
+    if (next.inflationShift !== undefined) inflationShift = next.inflationShift
     const own = next.editParams
     if (own !== undefined) {
       const before = edit
       edit = before === undefined ? own : (params) => own(before(params))
     }
   }
-  return { ok: true, draft: d, ...(edit !== undefined ? { editParams: edit } : {}) }
+  return {
+    ok: true,
+    draft: d,
+    ...(edit !== undefined ? { editParams: edit } : {}),
+    ...(inflationShift !== undefined ? { inflationShift } : {}),
+  }
 }

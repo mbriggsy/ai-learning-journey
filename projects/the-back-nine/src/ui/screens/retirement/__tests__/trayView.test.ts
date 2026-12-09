@@ -448,7 +448,7 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
     // The marketplace limit: its place, and the year's discount at the limit that one dollar over it ends (the benchmark
     // less the top band's share of the limit, capped by the enrolled premium; the seed's own run figures).
     const params = buildSpineParams(DEV_SEEDS.health)!
-    const limit = 4 * fplForHousehold(2, 2026)
+    const limit = 4 * fplForHousehold(2, 2026, 0)
     const table = acaTableForCoverageYear(false, 2026)
     // The table carries percents (9.96 at the top band for 2026), so the share is that over 100.
     const discount = Math.min(params.overlay!.enrolledPremium![0]!, params.overlay!.slcsp![0]! - (table.bands.at(-1)!.applicablePctHigh / 100) * limit)
@@ -769,7 +769,7 @@ describe('the copay clause’s D7 gate (`copayHelpReach`; the register’s *The 
     const [steady] = futures(noConversion(healthnc))
     const i = steady.rows.findIndex((x) => x.acaIncome !== undefined)
     const r = steady.rows[i]!
-    const line = 2.5 * fplForHousehold(r.alive.filter(Boolean).length, steady.meta.startCalendarYear + r.t)
+    const line = 2.5 * fplForHousehold(r.alive.filter(Boolean).length, steady.meta.startCalendarYear + r.t, 0)
     const at = (income: number): Ready => ({ ...steady, rows: steady.rows.map((x, j) => (j === i ? { ...x, acaIncome: income } : x)) })
     expect(copayHelpReach([at(line)])).toBe('maybe')
     expect(copayHelpReach([at(line + 0.004)]), 'float dust under a cent reads at the line').toBe('maybe')
@@ -1314,7 +1314,7 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     expect(giftLeft.notes[0]).toBe('This what-if runs without its $250,000.')
     const giftMoved = row(trayView(input(dateinherit, { pending: [{ kind: 'one-time-inflow', itemId: 'gift-estate', op: 'move', year: 2034 }] })), GIFT)!
     // A set $250,000 in 2034, in the plan's 2026 dollars, by the one price path (KTD3), to the nearest $1,000.
-    const worth = Math.round(250_000 / nominalDeflator(2026, 8) / 1000) * 1000
+    const worth = Math.round(250_000 / nominalDeflator(2026, 8, 0) / 1000) * 1000
     expect(worth).toBeLessThan(250_000)
     expect(giftMoved.notes).toEqual([slots.trayOneTimeGiftMoved('$250,000', 2034, `$${worth.toLocaleString('en-US')}`)])
     expect(giftMoved.notes[0]).toMatch(/^Its \$250,000 stays the same in today’s dollars in 2034\. If it’s a set \$250,000, by then it would equal about \$\d{3},000 in today’s dollars/)
@@ -1322,14 +1322,14 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     // as of 2028 the same move quotes the same figure, which an offset counted from 2028 would not.
     const later = row(trayView(input(dateinherit, { pending: [{ kind: 'one-time-inflow', itemId: 'gift-estate', op: 'move', year: 2034 }], balancesYear: 2028 })), GIFT)!
     expect(later.notes).toEqual(giftMoved.notes)
-    expect(Math.round(250_000 / nominalDeflator(2026, 6) / 1000) * 1000, '[test setup] the wrong offset quotes another figure').not.toBe(worth)
+    expect(Math.round(250_000 / nominalDeflator(2026, 6, 0) / 1000) * 1000, '[test setup] the wrong offset quotes another figure').not.toBe(worth)
   })
 
   it('a moved gift’s set sum rounds to a scale that fits it, and a move too small to change it says nothing of a set sum (the review’s round 1)', () => {
     const small = (amount: number) => withItems(dateinherit, [{ id: 'gift-estate', kind: 'gift', name: 'Aunt Jo’s estate', year: 2030, amountReal: amount }])
     const movedNotes = (amount: number, year: number) => row(trayView(input(small(amount), { pending: [{ kind: 'one-time-inflow', itemId: 'gift-estate', op: 'move', year }] })), GIFT)!.notes
     // $10,000 to 2034: the nearest $100, below the face amount (was "about $10,000", contradicting its own lean).
-    const worth = Math.round(10_000 / nominalDeflator(2026, 8) / 100) * 100
+    const worth = Math.round(10_000 / nominalDeflator(2026, 8, 0) / 100) * 100
     expect(worth).toBeLessThan(10_000)
     expect(movedNotes(10_000, 2034)).toEqual([slots.trayOneTimeGiftMoved('$10,000', 2034, `$${worth.toLocaleString('en-US')}`)])
     // $1,000 to 2027: a set sum one year out is worth within $50 of its face, so only the first sentence shows.

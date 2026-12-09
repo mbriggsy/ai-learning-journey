@@ -235,7 +235,7 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
     // The costliest is the ordinary reading: $6,570.
     const floor = prepareWorkingYearFloor(
       { ordinaryBase: 50_000, investmentIncome: 20_000, ordinaryBaseInvestment: 0 },
-      { ssBenefit: 0, filing: 'single', count65: 0, calendarYear: 2026, minLivingAge: 50 },
+      { ssBenefit: 0, filing: 'single', count65: 0, calendarYear: 2026, priceShift: 0, minLivingAge: 50 },
     )
     expect(floor.readings.map((r) => cents(r.baseTax))).toEqual([382_000, 657_000, 448_750])
     const lines = workingYearCashLines(checkTerms({ wagesByPerson: [50_000], investmentIncome: 20_000 }), floor)
@@ -528,7 +528,7 @@ describe('no double counts: a retired spouse’s Medicare is never in the shortf
   it('a worker with no pay and a large benefit: the outside income adds no tax, so zeroTax (> 0) stays off the cash', () => {
     const floor = prepareWorkingYearFloor(
       { ordinaryBase: 0, investmentIncome: 0, ordinaryBaseInvestment: 0 },
-      { ssBenefit: 2_000_000, filing: 'single', count65: 1, calendarYear: 2026, minLivingAge: 70 },
+      { ssBenefit: 2_000_000, filing: 'single', count65: 1, calendarYear: 2026, priceShift: 0, minLivingAge: 70 },
     )
     expect(floor.zeroTax, 'the companion: SS alone is taxed here').toBeGreaterThan(0)
     const lines = workingYearCashLines(checkTerms({ wagesByPerson: [0], workingYearCost: 100_000 }), floor)
@@ -542,7 +542,7 @@ describe('no double counts: a retired spouse’s Medicare is never in the shortf
     // 2,480 + 12 % × 43,000 = 7,640. NC: its flat rate on B less its $25,500 joint deduction (SS-free here).
     const floor = prepareWorkingYearFloor(
       { ordinaryBase: 100_000, investmentIncome: 0, ordinaryBaseInvestment: 0 },
-      { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, pricedState: 'NC', minLivingAge: 50 },
+      { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, priceShift: 0, pricedState: 'NC', minLivingAge: 50 },
     )
     const lines = workingYearCashLines(checkTerms({ wagesByPerson: [100_000, 0] }), floor)
     expect(lines.taxOnOutsideIncome).toBeCloseTo(7_640 + stateRateForYear('NC', 2026) * (100_000 - 25_500), 6)
@@ -872,7 +872,7 @@ describe('the A6 review’s confirmed gaps', () => {
     const floorIn = (state: 'PA' | 'FL' | undefined) =>
       prepareWorkingYearFloor(
         { ordinaryBase: 62_000, investmentIncome: 10_000, ordinaryBaseInvestment: 0 },
-        { ssBenefit: 0, filing: 'single', count65: 0, calendarYear: 2026, ...(state ? { pricedState: state } : {}), minLivingAge: 50 },
+        { ssBenefit: 0, filing: 'single', count65: 0, calendarYear: 2026, priceShift: 0, ...(state ? { pricedState: state } : {}), minLivingAge: 50 },
       )
     const terms = checkTerms({ wagesByPerson: [50_000], ongoingGross: 12_000, ongoingTaxable: 12_000, investmentIncome: 10_000 })
 
@@ -883,7 +883,7 @@ describe('the A6 review’s confirmed gaps', () => {
       // Pay alone carries no PA charge here: that tax is in W. Federal only: 33,900 → 1,240 + 12 % × 21,500.
       const payOnly = prepareWorkingYearFloor(
         { ordinaryBase: 50_000, investmentIncome: 0, ordinaryBaseInvestment: 0 },
-        { ssBenefit: 0, filing: 'single', count65: 0, calendarYear: 2026, pricedState: 'PA', minLivingAge: 50 },
+        { ssBenefit: 0, filing: 'single', count65: 0, calendarYear: 2026, priceShift: 0, pricedState: 'PA', minLivingAge: 50 },
       )
       expect(workingYearCashLines(checkTerms({ wagesByPerson: [50_000] }), payOnly).taxOnOutsideIncome).toBeCloseTo(3_820, 6)
     })
@@ -919,7 +919,7 @@ describe('the A6 review’s confirmed gaps', () => {
     // Joint, 2026, $100,000 each: 6.2 % × 100,000 × 2 = 12,400; 1.45 % × 200,000 = 2,900; under the $250,000 line.
     const floor = prepareWorkingYearFloor(
       { ordinaryBase: 200_000, investmentIncome: 0, ordinaryBaseInvestment: 0 },
-      { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, minLivingAge: 50 },
+      { ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, priceShift: 0, minLivingAge: 50 },
     )
     const lines = workingYearCashLines(checkTerms({ wagesByPerson: [100_000, 100_000] }), floor)
     expect(lines.pay).toBe(200_000)

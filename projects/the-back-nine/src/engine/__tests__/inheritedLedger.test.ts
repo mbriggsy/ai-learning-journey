@@ -391,7 +391,7 @@ describe('the state channel (KTD23)', () => {
     for (const birthYear of [1976, 1961]) {
       expect(taxIn('PA', birthYear), `heir born ${birthYear}`).toBeCloseTo(taxIn('FL', birthYear), 9)
       const count65 = START - birthYear >= 65 ? 1 : 0
-      expect(taxIn('FL', birthYear)).toBeCloseTo(ordinaryPlusCapitalGainsTax(60_000, 0, 0, 'single', count65, START), 6)
+      expect(taxIn('FL', birthYear)).toBeCloseTo(ordinaryPlusCapitalGainsTax(60_000, 0, 0, 'single', count65, START, 0), 6)
     }
   })
 

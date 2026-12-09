@@ -120,11 +120,11 @@ export function lineYearAbsences(params: SimulationParams | null, line: Conversi
     const e = enrolled[t]
     const year = overlay.startCalendarYear + t
     if (e !== undefined && Number.isFinite(e) && e > 0) {
-      return marketplaceLimitLineValue(acaTableForCoverageYear(overlay.enhancedSubsidies === true, year), params.people.length, year) !== null
+      return marketplaceLimitLineValue(acaTableForCoverageYear(overlay.enhancedSubsidies === true, year), params.people.length, year, params.inflationShift ?? 0) !== null
         ? null
         : { kind: 'no-limit-rules' }
     }
-    const year0 = overlayYearContext(household, [], t, overlay.medicareOnsetSimYear)
+    const year0 = overlayYearContext(household, [], t, params.inflationShift ?? 0, overlay.medicareOnsetSimYear)
     if (year0.medicareEnrolledCount >= year0.livingCount) {
       // Whose Medicare starts this year at 65 (the onset is their 65th sim year, not a later stop from work).
       const turning65 = params.people.flatMap((p, i) => (65 - p.currentAge === t && (overlay.medicareOnsetSimYear?.[i] ?? t) === t ? [i] : []))
@@ -177,13 +177,16 @@ export function linePlace(params: SimulationParams | null, line: ConversionLine,
   if (!('household' in config)) return undefined
   const household = config.household
   const year = overlay.startCalendarYear + t
-  const ctx = overlayYearContext(household, [], t, overlay.medicareOnsetSimYear)
+  // The run's own price shift (the engine-stresses plan's KTD6; absent on every plan's own run), so a line reads as the
+  // run built from these params prices it.
+  const priceShift = params.inflationShift ?? 0
+  const ctx = overlayYearContext(household, [], t, priceShift, overlay.medicareOnsetSimYear)
   if (isBracketTopLine(line)) return { year, value: bracketTopLineValue(line, ctx.filing) }
   if (isMedicareLine(line)) {
-    const schedule = irmaaScheduleAsCompared(irmaa.value, year)
+    const schedule = irmaaScheduleAsCompared(irmaa.value, year, priceShift)
     const value = medicareLineValue(line, schedule, ctx.filing)
     const monthly = irmaaTierSurchargeMonthly(value + 1, ctx.filing, schedule, irmaaBillScalesFor(schedule))
-    const bill = overlayYearContext(household, [], t + schedule.magiLookbackYears, overlay.medicareOnsetSimYear)
+    const bill = overlayYearContext(household, [], t + schedule.magiLookbackYears, priceShift, overlay.medicareOnsetSimYear)
     return {
       year,
       value,
@@ -191,11 +194,11 @@ export function linePlace(params: SimulationParams | null, line: ConversionLine,
     }
   }
   const table = acaTableForCoverageYear(overlay.enhancedSubsidies === true, year)
-  const limit = marketplaceLimitLineValue(table, ctx.livingCount, year)
+  const limit = marketplaceLimitLineValue(table, ctx.livingCount, year, priceShift)
   const enrolled = overlay.enrolledPremium?.[t]
   const slcsp = overlay.slcsp?.[t]
   if (limit === null || enrolled === undefined || slcsp === undefined) return undefined
-  return { year, value: limit, discount: Math.min(enrolled, slidingScalePtc(limit, slcsp, fplForHousehold(ctx.livingCount, year), table)) }
+  return { year, value: limit, discount: Math.min(enrolled, slidingScalePtc(limit, slcsp, fplForHousehold(ctx.livingCount, year, priceShift), table)) }
 }
 
 /** The lines the Action Items tray offers a Roth plan (KTD12, KTD2): of the offered lines (the 10 to 32% tops, the first to

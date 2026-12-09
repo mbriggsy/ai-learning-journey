@@ -165,7 +165,7 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     // limit is coverage 2027's (gap 6's U12): 4 × $21,640 (HHS 2026, two people) = $86,560 nominal, ÷ 2027's price level
     // (one year of the Trustees' 3.2%), ≈ $83,875.97 — typed from the published figures, never the helper.
     expect(anchor.acaCliffMagi).toBeCloseTo((4 * 21_640) / (1 + 0.032), 6)
-    expect(anchor.acaCliffMagi).toBe(cliffMagiFor(acaTableForCoverageYear(false, 2027), fplForHousehold(2, 2027)))
+    expect(anchor.acaCliffMagi).toBe(cliffMagiFor(acaTableForCoverageYear(false, 2027), fplForHousehold(2, 2027, 0)))
   })
 
   it('IRMAA rail: active (the shipped schedule) for EVERY window MAGI year whose bill lands inside the horizon with someone enrolled', () => {
@@ -269,11 +269,11 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     expect(anchor.window!.years[0]).toBe(anchor.committed) // the skeleton IS the window's first frame
     const ss = (y: number): number => (y === 2026 ? 0 : y === 2027 ? 30_000 : 54_000)
     expect(anchor.window!.years.map((f) => f.ssBenefit)).toEqual(anchor.window!.years.map((f) => ss(f.calendarYear)))
-    expect(cumulativePriceIndex(2026)).toBe(1) // the anchor year: the bonus is its nominal figure
+    expect(cumulativePriceIndex(2026, 0)).toBe(1) // the anchor year: the bonus is its nominal figure
     const stack = (y: number): number =>
       (standardDeductionMFJ.value as number) +
       2 * (age65AdditionMFJ.value as number) +
-      (y <= seniorBonus.sunsetAfter! ? (2 * seniorBonus.value.perPerson65Plus) / cumulativePriceIndex(y) : 0)
+      (y <= seniorBonus.sunsetAfter! ? (2 * seniorBonus.value.perPerson65Plus) / cumulativePriceIndex(y, 0) : 0)
     const [e1, e2] = (ordinaryBracketsMFJ.value as ReadonlyArray<{ upTo: number | null }>).map((b) => b.upTo)
     const points = (edge: number) =>
       enumerateSolveCandidates(base)!.candidates.flatMap((c) =>

@@ -36,6 +36,7 @@ const linearWorld: CommittedYearIncome = {
   filing: 'mfj',
   count65: 0,
   calendarYear: 2030,
+  priceShift: 0,
 }
 
 const anchorWith = (over: Partial<ConversionAnchorContext>): ConversionAnchorContext => ({
@@ -97,7 +98,7 @@ describe('anchoredConversionAmounts — the cliff-anchored grid', () => {
       [45_868.04, 6_589.96, 32_141],
       [9_565.79, 865.21, 74_168],
     ] as const) {
-      const committed: CommittedYearIncome = { ...linearWorld, ongoingTaxable: ongoing, ssBenefit: ss, calendarYear: 2026 }
+      const committed: CommittedYearIncome = { ...linearWorld, ongoingTaxable: ongoing, ssBenefit: ss, calendarYear: 2026, priceShift: 0 }
       const aca = anchoredConversionAmounts(anchorWith({ committed, acaCliffMagi: 84_600 })).filter((a) => a.rail.kind === 'aca-cliff')
       expect(aca.map((a) => a.amountReal), `${ongoing} + ${ss}`).toEqual([expected])
       expect(acaMagiAtFill({ ...committed, conversion: expected }, 0)).toBeLessThanOrEqual(84_600)
@@ -120,7 +121,7 @@ describe('anchoredConversionAmounts — the cliff-anchored grid', () => {
     // safe MAGI is one NOMINAL dollar under it. The rate and the level are READ; the algebra is typed here.
     const schedule = irmaa.value
     const r = medicareCostTrend.value.cpiNearTermAvg
-    const level = cumulativePriceIndex(2030)
+    const level = cumulativePriceIndex(2030, 0)
     const amounts = anchoredConversionAmounts(anchorWith({ irmaa: { schedule, billedYears: [linearWorld] } }))
     const steps = amounts.filter((a) => a.rail.kind === 'irmaa-step')
     const expected = schedule.tiers.map((_, k) => Math.floor(aimOf(k, 2030) - 50_000)).filter((a) => a >= 1)
@@ -323,7 +324,7 @@ describe('the IRMAA window — one flat amount repeats across years whose lines 
     // binds, so the taxable part is 0.85 × SS in every such year (a deflating threshold only lowers it).
     const ss = (y: number): number => (y === 2026 ? 0 : y === 2027 ? 30_000 : 54_000)
     const noIncome: CommittedYearIncome = { ...world2026, ongoingTaxable: 0 }
-    const frames = [2026, 2027, 2028, 2029, 2030].map((y) => ({ ...noIncome, calendarYear: y, ssBenefit: ss(y) })) as [
+    const frames = [2026, 2027, 2028, 2029, 2030].map((y) => ({ ...noIncome, calendarYear: y, priceShift: 0, ssBenefit: ss(y) })) as [
       CommittedYearIncome,
       ...CommittedYearIncome[],
     ]
@@ -371,10 +372,10 @@ describe('the IRMAA window — one flat amount repeats across years whose lines 
     let held = 0
     let crossed = 0
     for (const { amountReal, rail } of points) {
-      const binding = irmaaScheduleAsCompared(irmaa.value, rail.magiYear)
+      const binding = irmaaScheduleAsCompared(irmaa.value, rail.magiYear, 0)
       const tierIdx = binding.tiers.findIndex((t) => t.mfjMagiThreshold === rail.threshold)
       expect(tierIdx, `the rail names a line of its binding year (${rail.magiYear})`).toBeGreaterThanOrEqual(0)
-      const tierAt = (f: CommittedYearIncome) => irmaaScheduleAsCompared(irmaa.value, f.calendarYear).tiers[tierIdx]!
+      const tierAt = (f: CommittedYearIncome) => irmaaScheduleAsCompared(irmaa.value, f.calendarYear, 0).tiers[tierIdx]!
       const firstCross = frames.find((f) => !irmaaTierApplies(magiAt(f, 0), tierAt(f), 'mfj') && irmaaTierApplies(magiAt(f, amountReal), tierAt(f), 'mfj'))
       expect(rail.firstCrossingMagiYear, `amount ${amountReal} (tier ${tierIdx + 1})`).toBe(firstCross?.calendarYear ?? null)
       // Just-under in its binding year: two more dollars pass that year's AIM (gap 6's U5), at or under its line.
@@ -498,10 +499,10 @@ describe('the ACA-cliff and bracket-edge window — one flat amount meets a diff
     const E = edges[0]!
     const through = seniorBonus.sunsetAfter!
     expect(through).toBe(2028) // P.L. 119-21: the bonus ends after tax year 2028
-    const bonus = (y: number): number => (y <= through ? (2 * sb.perPerson65Plus) / cumulativePriceIndex(y) : 0)
+    const bonus = (y: number): number => (y <= through ? (2 * sb.perPerson65Plus) / cumulativePriceIndex(y, 0) : 0)
     const room = (y: number): number => E + sd + 2 * add65 + bonus(y) - 50_000
-    expect(50_000 + room(2026), 'premise: MAGI under the phase-out start — the bonus is whole').toBeLessThan(sb.phaseOutStart.mfj / cumulativePriceIndex(2026))
-    expect(cumulativePriceIndex(2027), 'premise: the price level rises in 2027, so the nominal bonus shrinks in real dollars').toBeGreaterThan(1)
+    expect(50_000 + room(2026), 'premise: MAGI under the phase-out start — the bonus is whole').toBeLessThan(sb.phaseOutStart.mfj / cumulativePriceIndex(2026, 0))
+    expect(cumulativePriceIndex(2027, 0), 'premise: the price level rises in 2027, so the nominal bonus shrinks in real dollars').toBeGreaterThan(1)
     const both65: CommittedYearIncome = { ...linearWorld, count65: 2, calendarYear: 2026 }
     const points = edgePoints(withWindow(yearsOf(both65, 2026, 2030)), E)
     expect(points).toHaveLength(2)
@@ -570,7 +571,7 @@ describe('the ACA-cliff and bracket-edge window — one flat amount meets a diff
   })
 
   it('firstCrossingYear is exactly the first window year the amount adds a crossing, and every point is just-under in its binding year — on the SS-coupled ramp, every edge', () => {
-    const coupled: CommittedYearIncome = { ...linearWorld, count65: 2, calendarYear: 2026, ssBenefit: 0, ongoingTaxable: 30_000 }
+    const coupled: CommittedYearIncome = { ...linearWorld, count65: 2, calendarYear: 2026, priceShift: 0, ssBenefit: 0, ongoingTaxable: 30_000 }
     const frames = yearsOf(coupled, 2026, 2031, (y) => ({ ssBenefit: y < 2028 ? 0 : 40_000 }))
     const taxableAt = (f: CommittedYearIncome, a: number): number => taxableIncomeAtFill({ ...f, conversion: a }, 0)
     let held = 0
@@ -846,7 +847,7 @@ describe('solverCandidateId — provenance-widened + injective (U15 §S0.4)', ()
     // the injected userBaseline and the enumerator's conventional baseline both minted `taxable-first:0`.
     const { candidates } = enumerateCandidates({
       anchor: {
-        committed: { rmd: 0, conversion: 0, ongoingTaxable: 0, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026 },
+        committed: { rmd: 0, conversion: 0, ongoingTaxable: 0, ssBenefit: 0, filing: 'mfj', count65: 0, calendarYear: 2026, priceShift: 0 },
         acaCliffMagi: null,
         irmaa: null,
         pretaxAvailableAtStart: 400_000,

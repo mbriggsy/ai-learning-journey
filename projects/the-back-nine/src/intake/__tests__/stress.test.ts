@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import { productionMarket } from '@engine/reference/methodology'
+import { medicareCostTrend } from '@engine/constants'
 import { ENGINE_MAX_TAX_RATE_FACTOR, validateParams } from '@engine/simulate'
 import { householdBenefits, survivorBenefitAnnual } from '@engine/socialSecurityBenefit'
 import { canonicalIdentityToken } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../ui/devSeeds'
-import { buildSpineParams } from '../intakeMap'
+import { buildSpineParams, buildTableBase } from '../intakeMap'
 import { applyStress, applyStresses, planFacts, stressOffer, STRESS_COMPOSITION_ORDER, STRESS_IDS, STRESS_RANGES, type StressChoice, type StressPlanFacts } from '../stress'
 import { isWorkingYearCostStale } from '../workingYearQuote'
 
@@ -339,5 +340,96 @@ describe('Combined: every chosen stress at once', () => {
 
   it('refuses by name when one chosen stress cannot run', () => {
     expect(applyStresses(health, [{ id: 'social-security', size: 20 }, { id: 'subsidy-rules' }], spineFacts(health))).toEqual({ ok: false, refusal: { kind: 'already-current-law' } })
+  })
+})
+
+describe('the higher-inflation stress (the engine-stresses plan’s U6): the run’s shift and its market, and the build option', () => {
+  const inflation = productionMarket.value.inflation.mean
+  it('sets the run’s shift, and moves each real mean so the nominal return it stood for holds; spreads and correlation stay', () => {
+    const shared = structuredClone(productionMarket.value)
+    const r = applyStress(frozen(structuredClone(health)), { id: 'higher-inflation', size: 2 }, spineFacts(health))
+    if (!r.ok || r.editParams === undefined) throw new Error(`[test setup] ${JSON.stringify(r)}`)
+    expect(r.draft).toEqual(health)
+    expect(r.inflationShift).toBe(0.02)
+    const plan = buildSpineParams(health)!
+    const stressed = r.editParams(plan)
+    expect(stressed.inflationShift).toBe(0.02)
+    expect(stressed.market.stock.mean).toBeCloseTo(((1 + shared.stock.mean) * (1 + inflation)) / (1 + inflation + 0.02) - 1, 12)
+    expect(stressed.market.bond.mean).toBeCloseTo(((1 + shared.bond.mean) * (1 + inflation)) / (1 + inflation + 0.02) - 1, 12)
+    expect({ ...stressed.market, stock: shared.stock, bond: shared.bond }).toEqual(shared)
+    expect([stressed.market.stock.stdDev, stressed.market.bond.stdDev]).toEqual([shared.stock.stdDev, shared.bond.stdDev])
+    expect({ ...stressed, market: plan.market, inflationShift: undefined }).toEqual({ ...plan, inflationShift: undefined })
+    expect(productionMarket.value).toEqual(shared)
+    expect(validateParams(stressed)).toBeNull()
+  })
+
+  it('is offered on every plan, and refuses a size outside 1 to 3 points or off its whole points', () => {
+    for (const [seed, facts] of [[health, spineFacts(health)], [DEV_SEEDS.retired, spineFacts(DEV_SEEDS.retired)], [datesplit, workingFacts(5)]] as const) {
+      expect(stressOffer(seed, 'higher-inflation', facts)).toBeNull()
+    }
+    expect(STRESS_RANGES['higher-inflation']).toEqual({ min: 1, max: 3, step: 1, start: 1 })
+    for (const size of [0, 4, 1.5]) {
+      expect(applyStress(health, { id: 'higher-inflation', size }, spineFacts(health))).toEqual({ ok: false, refusal: { kind: 'size-outside-range', id: 'higher-inflation', size } })
+    }
+  })
+
+  it('in Combined composes after lower returns (KTD9): the points off first, then inflation’s form on the result; the build option rides', () => {
+    const plan = buildSpineParams(health)!
+    const r = applyStresses(health, [{ id: 'higher-inflation', size: 1 }, { id: 'lower-returns', size: 2 }, { id: 'higher-taxes', size: 20 }], spineFacts(health))
+    if (!r.ok || r.editParams === undefined) throw new Error('[test setup]')
+    expect(r.inflationShift).toBe(0.01)
+    const all = r.editParams(plan)
+    expect(all.market.stock.mean).toBeCloseTo(((1 + plan.market.stock.mean - 0.02) * (1 + inflation)) / (1 + inflation + 0.01) - 1, 12)
+    expect(all.inflationShift).toBe(0.01)
+    expect(all.taxRateFactor).toBe(1.2)
+    // With no inflation chosen, Combined carries no build option.
+    const none = applyStresses(health, [{ id: 'lower-returns', size: 1 }], spineFacts(health))
+    expect(none.ok && 'inflationShift' in none).toBe(false)
+  })
+
+  it('the build option shrinks every dollar figure intake fixes in dollars, by its closed form, and writes no engine field', () => {
+    const S = 0.01
+    const start = DEV_SEEDS.budget.startCalendarYear!
+    const trend = medicareCostTrend.value
+    const edge = trend.anchorYear + trend.premiums.length
+    const level = (calendar: number): number =>
+      calendar <= trend.anchorYear
+        ? 1
+        : Math.pow(1 + trend.cpiNearTermAvg + S, Math.min(calendar, edge) - trend.anchorYear) * Math.pow(1 + trend.cpiUltimate + S, Math.max(0, calendar - edge))
+    const age0 = DEV_SEEDS.budget.people[0].currentAge!
+    const draft: ScenarioDraft = {
+      ...DEV_SEEDS.budget,
+      incomeStreams: [
+        { ownerIndex: 0, type: 'pension', annualRealToday: 20_000, startAge: age0, colaMode: 'nominal-flat', survivorPct: 0 },
+        { ownerIndex: 0, type: 'annuity', annualRealToday: 10_000, startAge: age0, colaMode: 'fixed-pct', colaPct: 0.02, survivorPct: 0, qualified: true },
+      ],
+      budget: DEV_SEEDS.budget.budget!.map((l, i) => (i === 0 ? { ...l, growthRate: 0 } : i === 1 ? { ...l, growthRate: 0.15 } : l)),
+      oneTimeInflows: [
+        { id: 'sale', kind: 'homeSale', name: 'Selling the house', year: start + 5, amountReal: 300_000, soldForReal: 900_000, paidDollars: 250_000, mainHome: true },
+      ],
+    }
+    const leftOver = { fromPlan: undefined }
+    const lawBase = buildTableBase(draft, undefined, { leftOver })
+    const shiftedBase = buildTableBase(draft, undefined, { leftOver, inflationShift: S })
+    if (lawBase.kind !== 'run' || shiftedBase.kind !== 'run') throw new Error('[test setup] no run')
+    const law = lawBase.params
+    const shifted = shiftedBase.params
+    // No engine field: the stress's params edit sets the run's shift, never the build.
+    expect(shifted.inflationShift).toBeUndefined()
+    // A pension with no raise loses value at the market's inflation plus the shift; a fixed raise stays as entered.
+    const t = 10
+    const flatShifted = 20_000 * Math.pow(1 / (1 + inflation + S), t)
+    const raisedShifted = 10_000 * Math.pow((1 + 0.02) / (1 + inflation + S), t)
+    expect(shifted.overlay!.income!.incomeByPerson[0]!.grossFull![t]).toBeCloseTo(flatShifted + raisedShifted, 6)
+    expect(law.overlay!.income!.incomeByPerson[0]!.grossFull![t]).toBeCloseTo(20_000 * Math.pow(1 / (1 + inflation), t) + 10_000 * Math.pow(1.02 / (1 + inflation), t), 6)
+    // A line at the same dollar amount takes the shifted deflator; a line at its own rate keeps its unstressed factors
+    // (and a 15% line throws nothing).
+    const rated = (p: typeof law) => p.budget!.rated!
+    expect(rated(shifted)[0]!.factorByT[t]).toBeCloseTo(1 / level(start + t), 9)
+    expect(rated(shifted)[1]!.factorByT).toEqual(rated(law)[1]!.factorByT)
+    expect(rated(law)[0]!.factorByT[t]).toBeGreaterThan(rated(shifted)[0]!.factorByT[t]!)
+    // A home sale's price paid and exclusion are fixed dollars: its deflator is the shifted level of its year.
+    expect(shifted.overlay!.oneTimeInflows![0]!.homeSale!.deflator).toBeCloseTo(level(start + 5), 9)
+    expect(law.overlay!.oneTimeInflows![0]!.homeSale!.deflator).toBeLessThan(shifted.overlay!.oneTimeInflows![0]!.homeSale!.deflator)
   })
 })

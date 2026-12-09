@@ -225,7 +225,7 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
       expect(() => buildPartBPricingSchedule(negD, anchor, partDAnchor, 2026, 10)).toThrow(/malformed Part D trend row/)
       // The mis-LENGTH scales guard at the consumer (a 4-scale vector against 5 tiers):
       expect(() =>
-        irmaaTierSurchargeMonthly(irmaa.value.tiers[0]!.singleMagiThreshold + 1, 'single', irmaaScheduleAsCompared(irmaa.value, 2024), {
+        irmaaTierSurchargeMonthly(irmaa.value.tiers[0]!.singleMagiThreshold + 1, 'single', irmaaScheduleAsCompared(irmaa.value, 2024, 0), {
           partB: 1,
           partDByTier: [1, 1, 1, 1],
         }),
@@ -300,7 +300,7 @@ describe('buildPartBPricingSchedule — shape (c): deflated V.E2, pre-anchor cla
 
 describe('irmaaTierSurchargeMonthly — the disaggregated trend scales (hawk-honored; DND-012)', () => {
   // The identity frame (MAGI 2024 → bill 2026: the pinned lines) — this block tests the SCALES, not the price frame.
-  const SCHED = irmaaScheduleAsCompared(irmaa.value, 2024)
+  const SCHED = irmaaScheduleAsCompared(irmaa.value, 2024, 0)
   const tiers = SCHED.tiers
   const t0 = tiers[0]! // the first surcharge tier
 
@@ -398,7 +398,7 @@ describe('irmaaBillScalesFor — the bill year’s scales for a compared schedul
   }
 
   it('MAGI 2026 (the `retired` step card) bills in 2028 — the 2028 V.E2 / V.E4 rows over 1.032², never the anchor’s identity', () => {
-    const got = irmaaBillScalesFor(irmaaScheduleAsCompared(irmaa.value, 2026))
+    const got = irmaaBillScalesFor(irmaaScheduleAsCompared(irmaa.value, 2026, 0))
     const want = handScalesForBillYear(2026 + lookback)
     expect(got.partB).toBeCloseTo(want.partB, 10)
     want.partDByTier.forEach((s, k) => expect(got.partDByTier[k]!, `partD tier ${k}`).toBeCloseTo(s, 10))
@@ -406,7 +406,7 @@ describe('irmaaBillScalesFor — the bill year’s scales for a compared schedul
   })
 
   it('MAGI 2030 (the `healthnc` step card) bills in 2032 — past the IRA §11201 Part D reset, so tier 1’s Part D scale is ~3×', () => {
-    const got = irmaaBillScalesFor(irmaaScheduleAsCompared(irmaa.value, 2030))
+    const got = irmaaBillScalesFor(irmaaScheduleAsCompared(irmaa.value, 2030, 0))
     const want = handScalesForBillYear(2030 + lookback)
     expect(got.partB).toBeCloseTo(want.partB, 10)
     want.partDByTier.forEach((s, k) => expect(got.partDByTier[k]!, `partD tier ${k}`).toBeCloseTo(s, 10))
@@ -419,7 +419,7 @@ describe('irmaaBillScalesFor — the bill year’s scales for a compared schedul
       for (const magiYear of [2024, 2026, 2030, 2036]) {
         const t = magiYear + lookback - start
         if (t < 0 || t >= sched.length) continue
-        expect(irmaaBillScalesFor(irmaaScheduleAsCompared(irmaa.value, magiYear)), `start ${start}, MAGI ${magiYear}`).toEqual(sched[t]!.scales)
+        expect(irmaaBillScalesFor(irmaaScheduleAsCompared(irmaa.value, magiYear, 0)), `start ${start}, MAGI ${magiYear}`).toEqual(sched[t]!.scales)
       }
     }
   })
@@ -429,6 +429,6 @@ describe('irmaaBillScalesFor — the bill year’s scales for a compared schedul
   })
 
   it('a pre-anchor MAGI year (an aged vault’s 2024) bills in the anchor year — the identity scales, by the clamp', () => {
-    expect(irmaaBillScalesFor(irmaaScheduleAsCompared(irmaa.value, 2024))).toEqual(IRMAA_ANCHOR_SCALES)
+    expect(irmaaBillScalesFor(irmaaScheduleAsCompared(irmaa.value, 2024, 0))).toEqual(IRMAA_ANCHOR_SCALES)
   })
 })

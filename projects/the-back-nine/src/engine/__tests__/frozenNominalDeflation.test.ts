@@ -66,6 +66,7 @@ const mk = (over: Partial<StateTaxYearContext>): StateTaxYearContext => ({
   state: 'NC',
   filing: 'mfj',
   calendarYear: ANCHOR,
+  priceShift: 0,
   pretaxDistribution: 0,
   conversion: 0,
   ongoingTaxable: 0,
@@ -96,7 +97,7 @@ describe('stateIncomeTax — the NC standard deduction falls in real terms, year
     // this fixture by hundreds of dollars a year (the register's "~$320/yr in year 20").
     expect(expected - flat).toBeGreaterThan(250)
     expect(stateIncomeTax(mk({ pretaxDistribution: 60_000, calendarYear: y }))).toBeCloseTo(expected, 6)
-    expect(stateIncomeTax(mk({ pretaxDistribution: 40_000, filing: 'single', calendarYear: y }))).toBeCloseTo(
+    expect(stateIncomeTax(mk({ pretaxDistribution: 40_000, filing: 'single', calendarYear: y, priceShift: 0 }))).toBeCloseTo(
       handNc(40_000, 'single', y),
       6,
     )
@@ -127,10 +128,10 @@ describe('stateIncomeTax — the NC standard deduction falls in real terms, year
 
   it('PA ($0 deduction) and FL (no income tax) are untouched in every year — nothing to deflate', () => {
     for (const y of [ANCHOR, ANCHOR + 20]) {
-      expect(stateIncomeTax(mk({ state: 'PA', minLivingAge: 50, pretaxDistribution: 60_000, calendarYear: y }))).toBe(
+      expect(stateIncomeTax(mk({ state: 'PA', minLivingAge: 50, pretaxDistribution: 60_000, calendarYear: y, priceShift: 0 }))).toBe(
         stateRateForYear('PA', y) * 60_000,
       )
-      expect(stateIncomeTax(mk({ state: 'FL', pretaxDistribution: 60_000, calendarYear: y }))).toBe(0)
+      expect(stateIncomeTax(mk({ state: 'FL', pretaxDistribution: 60_000, calendarYear: y, priceShift: 0 }))).toBe(0)
     }
   })
 
@@ -157,10 +158,10 @@ describe('the OBBBA senior bonus — its dollar figures fall in real terms insid
       ? standardDeductionMFJ.value + age65AdditionMFJ.value * count65
       : standardDeductionSingle.value + age65AdditionSingle.value * count65
   const bonusIn = (filing: 'mfj' | 'single', count65: number, magi: number, year: number): number =>
-    deductionStack(filing, count65, magi, year) - indexedParts(filing, count65)
+    deductionStack(filing, count65, magi, year, 0) - indexedParts(filing, count65)
 
   it('in the anchor year the bonus is the statute figure itself (byte-identical to the pre-deflation engine)', () => {
-    expect(deductionStack('mfj', 2, 100_000, ANCHOR)).toBe(indexedParts('mfj', 2) + 2 * SB.perPerson65Plus)
+    expect(deductionStack('mfj', 2, 100_000, ANCHOR, 0)).toBe(indexedParts('mfj', 2) + 2 * SB.perPerson65Plus)
   })
 
   it('in 2028 a both-65+ couple under the phase-out gets the DEFLATED $12,000 — ~$730 less deduction than the flat figure (the register’s figure)', () => {
@@ -196,21 +197,21 @@ describe('the Additional Medicare Tax lines — $250,000 joint / $200,000 single
     AMT.rate * Math.max(0, combinedWages - (filing === 'mfj' ? AMT.thresholdMfj : AMT.thresholdSingle) / oracleIndex(year))
 
   it('at the anchor year each line is the statute figure itself: pay exactly at it owes nothing', () => {
-    expect(payrollTaxForYear([AMT.thresholdSingle], 'single', ANCHOR).additionalMedicare).toBe(0)
-    expect(payrollTaxForYear([AMT.thresholdMfj / 2, AMT.thresholdMfj / 2], 'mfj', ANCHOR).additionalMedicare).toBe(0)
+    expect(payrollTaxForYear([AMT.thresholdSingle], 'single', ANCHOR, 0).additionalMedicare).toBe(0)
+    expect(payrollTaxForYear([AMT.thresholdMfj / 2, AMT.thresholdMfj / 2], 'mfj', ANCHOR, 0).additionalMedicare).toBe(0)
   })
 
   it('ten years out, the SAME real pay crosses a lower real line — the hand rule on the deflated line, both statuses', () => {
     const y = ANCHOR + 10
     // Non-vacuous: pay exactly at the nominal line owed $0 undeflated; deflated it owes on the gap.
     expect(handAmt(AMT.thresholdSingle, 'single', y)).toBeGreaterThan(100)
-    expect(payrollTaxForYear([AMT.thresholdSingle], 'single', y).additionalMedicare).toBeCloseTo(handAmt(AMT.thresholdSingle, 'single', y), 6)
-    expect(payrollTaxForYear([150_000, 120_000], 'mfj', y).additionalMedicare).toBeCloseTo(handAmt(270_000, 'mfj', y), 6)
+    expect(payrollTaxForYear([AMT.thresholdSingle], 'single', y, 0).additionalMedicare).toBeCloseTo(handAmt(AMT.thresholdSingle, 'single', y), 6)
+    expect(payrollTaxForYear([150_000, 120_000], 'mfj', y, 0).additionalMedicare).toBeCloseTo(handAmt(270_000, 'mfj', y), 6)
   })
 
   it('the per-person taxes do not move with the year — the wage base is wage-indexed, held flat in real dollars', () => {
-    const at = payrollTaxForYear([250_000], 'single', ANCHOR)
-    const later = payrollTaxForYear([250_000], 'single', ANCHOR + 25)
+    const at = payrollTaxForYear([250_000], 'single', ANCHOR, 0)
+    const later = payrollTaxForYear([250_000], 'single', ANCHOR + 25, 0)
     expect(later.socialSecurity).toBe(at.socialSecurity)
     expect(later.medicare).toBe(at.medicare)
     expect(later.additionalMedicare).toBeGreaterThan(at.additionalMedicare)
@@ -225,9 +226,9 @@ describe('AE6 — the 3.8% surtax’s lines ($250,000 joint / $200,000 single) f
     N.rate * Math.max(0, Math.min(nii, magi - (filing === 'mfj' ? N.thresholdMfj : N.thresholdSingle) / oracleIndex(year)))
 
   it('at the anchor year each line is the statute figure itself: MAGI exactly at it owes nothing', () => {
-    expect(netInvestmentIncomeTaxLine('mfj', ANCHOR)).toBe(N.thresholdMfj)
-    expect(netInvestmentIncomeTax(50_000, N.thresholdMfj, 'mfj', ANCHOR)).toBe(0)
-    expect(netInvestmentIncomeTax(50_000, N.thresholdSingle, 'single', ANCHOR)).toBe(0)
+    expect(netInvestmentIncomeTaxLine('mfj', ANCHOR, 0)).toBe(N.thresholdMfj)
+    expect(netInvestmentIncomeTax(50_000, N.thresholdMfj, 'mfj', ANCHOR, 0)).toBe(0)
+    expect(netInvestmentIncomeTax(50_000, N.thresholdSingle, 'single', ANCHOR, 0)).toBe(0)
   })
 
   it('ten years out, the SAME real MAGI and investment income owe 3.8% of the excess over the line ÷ the index — more than at the anchor, where the MAGI side binds', () => {
@@ -235,21 +236,21 @@ describe('AE6 — the 3.8% surtax’s lines ($250,000 joint / $200,000 single) f
     for (const filing of ['mfj', 'single'] as const) {
       const line = filing === 'mfj' ? N.thresholdMfj : N.thresholdSingle
       const magi = line + 10_000
-      const later = netInvestmentIncomeTax(100_000, magi, filing, y)
+      const later = netInvestmentIncomeTax(100_000, magi, filing, y, 0)
       expect(later, filing).toBeCloseTo(handNiit(100_000, magi, filing, y), 6)
-      expect(later, `${filing}: the deflated line lifts it`).toBeGreaterThan(netInvestmentIncomeTax(100_000, magi, filing, ANCHOR) + 500)
+      expect(later, `${filing}: the deflated line lifts it`).toBeGreaterThan(netInvestmentIncomeTax(100_000, magi, filing, ANCHOR, 0) + 500)
     }
   })
 
   it('monotone in the year at a fixed real MAGI, and EQUAL across years where investment income is the smaller side', () => {
     let prior = -1
     for (let y = ANCHOR; y <= ANCHOR + 40; y++) {
-      const v = netInvestmentIncomeTax(120_000, 265_000, 'mfj', y)
+      const v = netInvestmentIncomeTax(120_000, 265_000, 'mfj', y, 0)
       expect(v, `${y}`).toBeGreaterThanOrEqual(prior)
       prior = v
     }
     // $5,000 of investment income under a $300,000 MAGI: the investment side binds in 2026 and in 2036 alike.
-    expect(netInvestmentIncomeTax(5_000, 300_000, 'single', ANCHOR + 10)).toBe(netInvestmentIncomeTax(5_000, 300_000, 'single', ANCHOR))
-    expect(netInvestmentIncomeTax(5_000, 300_000, 'single', ANCHOR)).toBeCloseTo(190, 9)
+    expect(netInvestmentIncomeTax(5_000, 300_000, 'single', ANCHOR + 10, 0)).toBe(netInvestmentIncomeTax(5_000, 300_000, 'single', ANCHOR, 0))
+    expect(netInvestmentIncomeTax(5_000, 300_000, 'single', ANCHOR, 0)).toBeCloseTo(190, 9)
   })
 })

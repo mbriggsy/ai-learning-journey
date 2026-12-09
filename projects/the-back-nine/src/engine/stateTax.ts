@@ -70,6 +70,10 @@ export interface StateTaxYearContext {
   /** The sim year's CALENDAR year (`startCalendarYear + t`) — CONSUMED at the rate lookup (insight
    *  074) so a future pinned NC step-down actually prices instead of being a dead narration note. */
   readonly calendarYear: number
+  /** Higher inflation (the engine-stresses plan's KTD6.2, `SimulationParams.inflationShift`): the run's price shift, read
+   *  where the state's frozen standard deduction is deflated. REQUIRED (0 without the stress), so no caller can price a
+   *  stress copy's year on the law's price path. */
+  readonly priceShift: number
   /** Pre-tax distribution this year = `max(spending pre-tax draw, RMD)` — the ordinary retirement-plan
    *  income. NC taxes it; PA taxes it only BELOW the qualified age. */
   readonly pretaxDistribution: number
@@ -231,6 +235,6 @@ export function stateIncomeTax(ctx: StateTaxYearContext): number {
   const lawRate = stateRateForYear(ctx.state, ctx.calendarYear)
   const rate = ctx.rateFactor === undefined ? lawRate : lawRate * ctx.rateFactor
   const standardDeduction =
-    stateStandardDeductionFor(ctx.state, ctx.filing) / cumulativePriceIndex(ctx.calendarYear)
+    stateStandardDeductionFor(ctx.state, ctx.filing) / cumulativePriceIndex(ctx.calendarYear, ctx.priceShift)
   return Math.max(0, base - standardDeduction) * rate
 }

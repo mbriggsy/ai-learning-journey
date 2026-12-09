@@ -28,6 +28,7 @@ const mk = (over: Partial<StateTaxYearContext>): StateTaxYearContext => ({
   state: 'NC',
   filing: 'mfj',
   calendarYear: 2026,
+  priceShift: 0,
   pretaxDistribution: 0,
   conversion: 0,
   ongoingTaxable: 0,
@@ -253,19 +254,19 @@ describe('stateIncomeTax — the working-year floor channel (KTD7)', () => {
   it('NC single (a working survivor): the single deduction, read through the constant, never typed', () => {
     const d = ncSd2030('single')
     expect(d).toBeLessThan(ncSdSingle)
-    const at = (x: number) => stateIncomeTax(mk({ calendarYear: 2030, filing: 'single', conversion: x, clampedOrdinaryBase: 5_000 }))
+    const at = (x: number) => stateIncomeTax(mk({ calendarYear: 2030, priceShift: 0, filing: 'single', conversion: x, clampedOrdinaryBase: 5_000 }))
     expect(at(30_000)).toBeCloseTo(nc2030 * Math.max(0, 5_000 + 30_000 - d), 6)
   })
 
   it('PA ignores the channel STRUCTURALLY — bit for bit, under AND over the qualified age', () => {
     for (const minLivingAge of [45, 67]) {
-      const ctx = mk({ state: 'PA', calendarYear: 2030, conversion: 34_000, pretaxDistribution: 12_000, realizedGain: 3_000, ongoingTaxable: 2_000, minLivingAge })
+      const ctx = mk({ state: 'PA', calendarYear: 2030, priceShift: 0, conversion: 34_000, pretaxDistribution: 12_000, realizedGain: 3_000, ongoingTaxable: 2_000, minLivingAge })
       expect(Object.is(stateIncomeTax({ ...ctx, clampedOrdinaryBase: 110_000 }), stateIncomeTax(ctx))).toBe(true)
     }
   })
 
   it('FL is a structural 0 with the channel too', () => {
-    expect(stateIncomeTax(mk({ state: 'FL', calendarYear: 2030, conversion: 34_000, clampedOrdinaryBase: 110_000 }))).toBe(0)
+    expect(stateIncomeTax(mk({ state: 'FL', calendarYear: 2030, priceShift: 0, conversion: 34_000, clampedOrdinaryBase: 110_000 }))).toBe(0)
   })
 
   it('the channel ABSENT is the literal pre-floor call — an explicit 0 prices the same as no channel', () => {
@@ -336,7 +337,7 @@ describe('stateIncomeTax — a home sale’s gain (gap 5’s U8, KTD7)', () => {
 
   it('the channels ABSENT price today’s base bit for bit, and an explicit 0 prices the same as absent', () => {
     for (const state of ['NC', 'PA'] as const) {
-      const ctx = mk({ state, calendarYear: 2030, pretaxDistribution: 40_000, conversion: 30_000, realizedGain: 12_000, minLivingAge: 58 })
+      const ctx = mk({ state, calendarYear: 2030, priceShift: 0, pretaxDistribution: 40_000, conversion: 30_000, realizedGain: 12_000, minLivingAge: 58 })
       const zeroed = stateIncomeTax({ ...ctx, homeSaleGainExcludable: 0, homeSaleGainNotExcludable: 0 })
       expect(Object.is(zeroed, stateIncomeTax(ctx)), state).toBe(true)
     }

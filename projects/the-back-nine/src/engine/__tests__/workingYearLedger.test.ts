@@ -1104,7 +1104,7 @@ describe('the tax on the outside income splits by government, and the parts sum 
   it('a malformed floor fails loud: a reading whose tax is not a number, or a floor with no reading, throws — never a NaN cash', () => {
     const floor = prepareWorkingYearFloor(
       { ordinaryBase: 40_000, investmentIncome: 0, ordinaryBaseInvestment: 0 },
-      { ssBenefit: 0, filing: 'single', count65: 0, calendarYear: START, minLivingAge: 50 },
+      { ssBenefit: 0, filing: 'single', count65: 0, calendarYear: START, priceShift: 0, minLivingAge: 50 },
     )
     const terms = { wagesByPerson: [40_000], ongoingGross: 0, ownDeposits: 0, workingYearCost: 20_000, ongoingTaxable: 0, investmentIncome: 0, allAlive: true } // allAlive: build 2 KTD5 (a named edit)
     expect(Number.isFinite(workingYearCashLines(terms, floor).cash)).toBe(true) // the control
@@ -1345,7 +1345,7 @@ describe('the closed form: year-0 `zeroTax` is $0, federal and state (KTD8)', ()
     for (const [ssBenefit, filing] of [[140_000, 'mfj'], [70_000, 'single']] as const) {
       const floor = prepareWorkingYearFloor(
         { ordinaryBase: 0, investmentIncome: 0, ordinaryBaseInvestment: 0 },
-        { ssBenefit, filing, count65: 0, calendarYear: START, pricedState: 'NC', minLivingAge: 60 },
+        { ssBenefit, filing, count65: 0, calendarYear: START, priceShift: 0, pricedState: 'NC', minLivingAge: 60 },
       )
       expect(floor.zeroTax).toBe(0)
       expect(floor.stateFloor?.zeroTax).toBe(0)
@@ -1434,7 +1434,7 @@ describe('workingYearLawSteps reads consecutive years of one household', () => {
     const floorIn = (calendarYear: number) =>
       prepareWorkingYearFloor(
         { ordinaryBase: 50_000, investmentIncome: 0, ordinaryBaseInvestment: 0 },
-        { ssBenefit: 0, filing: 'single', count65: 0, calendarYear, pricedState: 'NC', minLivingAge: 55 },
+        { ssBenefit: 0, filing: 'single', count65: 0, calendarYear, priceShift: 0, pricedState: 'NC', minLivingAge: 55 },
       )
     expect(workingYearLawSteps(floorIn(2026), floorIn(2027))).toEqual({ stateRateStep: true, seniorBonusSunset: false })
     expect(workingYearLawSteps(floorIn(2027), floorIn(2028))).toEqual({ stateRateStep: false, seniorBonusSunset: false })

@@ -3618,7 +3618,7 @@ const STRESS_SEEDS = [
 test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR, reducedMotion: 'reduce' })
   for (const { seed, working } of STRESS_SEEDS) {
-    test(`?seed=${seed}: the chart, its words, the stopgap and the caveat in one frame; the audits; the bars stand to their counts; the caveat reached`, async ({ page }) => {
+    test(`?seed=${seed}: the chart, its words and the caveat in one frame; the audits; the bars stand to their counts; the caveat reached`, async ({ page }) => {
       test.setTimeout(FINAL_TIER_MS + STRESS_RUN_MS + 60_000)
       await enterStress(page, seed)
       const names = stressNamesAtStart(seed, await stressFactsOnPage(page, seed))
@@ -3636,13 +3636,14 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
       // One frame from the top bar down to the ACTION ITEMS handle, the tray shut (plan 4.0, a single-chart page).
       expect(frame.caveat, `${seed}: the chart, its notes and the caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
       expect(frame.handle, `${seed}: the ACTION ITEMS handle inside the first frame`).toBeLessThanOrEqual(REAL.height)
-      await expect(page.locator('[data-stress-note]').first()).toHaveText(copy.stressStopgap)
-      // R9: the bars the page drew at Baseline's count, by name, first after the stopgap (on `health` every bar there:
-      // insight 174), inside the one frame. A seed where none does draws no such line.
+      // The stopgap left with the last engine stress (the engine-stresses plan's U6, R12): no note promises a stress to come.
+      await expect(page.locator('[data-stress-note]').filter({ hasText: /stress-test build/ })).toHaveCount(0)
+      // R9: the bars the page drew at Baseline's count, by name, the first note (on `health` every bar there: insight 174),
+      // inside the one frame. A seed where none does draws no such line.
       const same = sameCountLine(await stressBars(page))
       if (seed === 'health') expect(same, 'health: every bar reads Baseline’s count').not.toBeNull()
       if (same !== null) {
-        const note = page.locator('[data-stress-note]').nth(1)
+        const note = page.locator('[data-stress-note]').first()
         await expect(note).toHaveText(same)
         expect(await note.evaluate((el) => el.getBoundingClientRect().bottom), `${seed}: the same-count line inside the first frame`).toBeLessThanOrEqual(REAL.height)
       } else await expect(page.locator('[data-stress-note]').filter({ hasText: /move your plan’s count|no stress can read lower/ })).toHaveCount(0)

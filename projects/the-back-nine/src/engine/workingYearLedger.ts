@@ -276,13 +276,14 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     if (cash.workingYearOutside === undefined || cash.workingYearCheck === undefined) {
       throw new Error(`[workingYearLedger] sim year ${t} is inside the working window but carries no check — a wiring fault`)
     }
-    const context = overlayYearContext(household, householdYears, t, overlay.medicareOnsetSimYear)
+    const context = overlayYearContext(household, householdYears, t, params.inflationShift ?? 0, overlay.medicareOnsetSimYear)
     // The year loop's own preparation, on the same fields (taxOverlay's floor block).
     const floor = prepareWorkingYearFloor(cash.workingYearOutside, {
       ssBenefit: cash.ss,
       filing: context.filing,
       count65: context.count65,
       calendarYear: context.calendarYear,
+      priceShift: context.priceShift,
       ...(context.pricedState !== undefined ? { pricedState: context.pricedState } : {}),
       minLivingAge: context.minLivingAge,
     })
@@ -311,6 +312,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     householdYears,
     ...(overlay.medicareOnsetSimYear !== undefined ? { medicareOnsetSimYear: overlay.medicareOnsetSimYear } : {}),
     t: 0,
+    priceShift: y0.context.priceShift,
     year: y0.context,
     irmaaMagiHistory: [],
     irmaaMagiSeed: overlay.irmaaMagiSeed ?? [],

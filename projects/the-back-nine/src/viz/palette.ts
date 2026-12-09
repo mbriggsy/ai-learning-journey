@@ -268,10 +268,11 @@ export const RC_PAIRS: readonly RcPair[] = [
     where: 'the stress test higher taxes beside longer lives (a plan with no Social Security benefit)',
     verdict: { kind: 'cue', cue: 'the stress name under each bar and its count printed on top' },
   },
-  // U4: longer lives sits beside out-of-pocket medical until higher inflation lands between them (U6), and beside lower
-  // returns on a plan that refuses out-of-pocket medical and the marketplace discount (`retired`), until U6 too.
-  { a: 'orchid', b: 'salmon', where: 'the stress test longer lives beside out-of-pocket medical (until U6)', verdict: { kind: 'floor' } },
-  { a: 'orchid', b: 'deepIndigo', where: 'the stress test longer lives beside lower returns (a plan refusing the two health stresses, until U6)', verdict: { kind: 'floor' } },
+  // U6: higher inflation (sand) is never refused, so it always sits between longer lives and the health stresses; a plan
+  // refusing out-of-pocket medical sets it beside the marketplace discount, and one refusing both (`retired`) beside lower
+  // returns. U4's two rows for longer lives beside those bars are gone with it.
+  { a: 'sand', b: 'sky', where: 'the stress test higher inflation beside the marketplace discount (a plan with no out-of-pocket figure)', verdict: { kind: 'floor' } },
+  { a: 'sand', b: 'deepIndigo', where: 'the stress test higher inflation beside lower returns (a plan refusing the two health stresses)', verdict: { kind: 'floor' } },
   // Investment (RC12): Asset Allocation's stocks indigo, bonds light green, cash orange (dotted) in one ring, each part
   // also named with its share in the table beside it; Tax Allocation's buckets are the withdrawal stacks' rows above
   // (taxable blue against pre-tax orange, pre-tax against Roth green, Roth against HSA sky, HSA against taxable).

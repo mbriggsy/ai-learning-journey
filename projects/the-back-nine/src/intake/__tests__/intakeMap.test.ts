@@ -962,12 +962,12 @@ describe('contribution streams (R31 + the step-down)', () => {
           (1 + trend.cpiUltimate) ** Math.max(0, y - trend.anchorYear - trend.premiums.length)
     const today = contributionCeilingFor('hsa', 56)!
     expect(today).toBe(hsa2026.value.contributionFamily + hsa2026.value.catchUp55Plus)
-    expect(contributionCeilingInYear('hsa', 56, 2026)).toBe(today)
-    expect(contributionCeilingInYear('hsa', 60, 2034)).toBeCloseTo(hsa2026.value.contributionFamily + hsa2026.value.catchUp55Plus / idx(2034), 9)
-    expect(contributionCeilingInYear('hsa', 50, 2034)).toBe(hsa2026.value.contributionFamily) // no catch-up below 55
+    expect(contributionCeilingInYear('hsa', 56, 2026, 0)).toBe(today)
+    expect(contributionCeilingInYear('hsa', 60, 2034, 0)).toBeCloseTo(hsa2026.value.contributionFamily + hsa2026.value.catchUp55Plus / idx(2034), 9)
+    expect(contributionCeilingInYear('hsa', 50, 2034, 0)).toBe(hsa2026.value.contributionFamily) // no catch-up below 55
     // The indexed families never deflate — flat-real is right for them.
-    expect(contributionCeilingInYear('401k', 60, 2034)).toBe(contributionCeilingFor('401k', 60))
-    expect(contributionCeilingInYear('roth-ira', 60, 2034)).toBe(contributionCeilingFor('roth-ira', 60))
+    expect(contributionCeilingInYear('401k', 60, 2034, 0)).toBe(contributionCeilingFor('401k', 60))
+    expect(contributionCeilingInYear('roth-ira', 60, 2034, 0)).toBe(contributionCeilingFor('roth-ira', 60))
     const d = {
       ...completeDateDraft(),
       people: [
@@ -996,7 +996,7 @@ describe('contribution streams (R31 + the step-down)', () => {
     // and the 55+ HSA band is open-ended, so no step-down year exists for this owner.
     expect(firstStepDownYear(d, 8)).toBeNull()
     // Every kind refuses a non-integer year — the fail-loud is the function's, never the HSA branch's.
-    expect(() => contributionCeilingInYear('401k', 60, Number.NaN)).toThrow(/integer/)
+    expect(() => contributionCeilingInYear('401k', 60, Number.NaN, 0)).toThrow(/integer/)
   })
 
   it('an HSA employer contribution joins the OWNER’s hsa channel — never the pretax/match channels', () => {

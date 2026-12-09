@@ -553,7 +553,7 @@ describe('the bracket-fill rails count the gain the taxable draw after the fill 
       irmaaMagiSeed: [150_000, 150_000],
     },
   })
-  const aim2026 = (tier: number) => medicareTierAim(irmaaScheduleAsCompared(irmaa.value, 2026), tier, 'mfj')
+  const aim2026 = (tier: number) => medicareTierAim(irmaaScheduleAsCompared(irmaa.value, 2026, 0), tier, 'mfj')
 
   it('the Medicare rail: the year’s recorded income lands at or under the first line’s aim (to the cent), the gain counted', () => {
     const s = medicare(40_000, 0.9)
@@ -571,7 +571,7 @@ describe('the bracket-fill rails count the gain the taxable draw after the fill 
     const s = medicare(55_000, 0.5)
     const { rows, settled } = runWith(s, [0, 0, 0])
     drewTaxableAtAGain(rows[0]!, 'medicare, past the first line')
-    const firstLine = medicareLineValue('medicare-1', irmaaScheduleAsCompared(irmaa.value, 2026), 'mfj')
+    const firstLine = medicareLineValue('medicare-1', irmaaScheduleAsCompared(irmaa.value, 2026, 0), 'mfj')
     expect(settled[0]!.irmaaIncome, 'premise: over the first line').toBeGreaterThan(firstLine)
     expect(settled[0]!.irmaaIncome).toBeLessThanOrEqual(aim2026(1))
     expect(settled[0]!.ordinaryTaxableIncome).toBeLessThanOrEqual(MFJ_22_TOP)
@@ -609,7 +609,7 @@ describe('gap 6 · a Medicare line: income year 2030 lands at or under its aim (
   }
   it('fills to the first line’s aim in each billed year, its recorded income at or under the aim and one dollar more over it', () => {
     const { rows } = runWith(s, zeros(H).map(() => line('medicare-1')))
-    const schedule = irmaaScheduleAsCompared(irmaa.value, 2030)
+    const schedule = irmaaScheduleAsCompared(irmaa.value, 2030, 0)
     const line2030 = medicareLineValue('medicare-1', schedule, 'mfj')
     // Bill 2031's joint line over 2030's level: 2 × $128,000 ÷ 1.032⁴, counted by hand in magiLandscape.test's far-year
     // fixture; the line its income meets (bill 2032) sits above it.

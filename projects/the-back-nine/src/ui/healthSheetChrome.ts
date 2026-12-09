@@ -189,12 +189,12 @@ export function federalConversionMarginal(at: {
   readonly investmentIncome: number
   readonly taxFreeInterest: number
 }): number {
-  const deduction = (agi: number): number => deductionStack(at.filing, at.count65, agi, at.calendarYear)
+  const deduction = (agi: number): number => deductionStack(at.filing, at.count65, agi, at.calendarYear, 0)
   const taxable = Math.max(0, at.agi - deduction(at.agi))
   const bracket = marginalOrdinaryRate(taxable, at.filing)
   if (taxable <= 0) return bracket
   const taxedBenefit = (other: number): number =>
-    taxableSocialSecurity(at.taxFreeInterest > 0 ? other + at.taxFreeInterest : other, at.ssBenefit, at.filing, at.calendarYear)
+    taxableSocialSecurity(at.taxFreeInterest > 0 ? other + at.taxFreeInterest : other, at.ssBenefit, at.filing, at.calendarYear, 0)
   const other = at.ssBenefit > 0 ? otherIncomeBehind(at.agi, taxedBenefit) : at.agi
   // AGI dollars the probe adds: the probe itself + the benefit it pulls into tax (Pub 915).
   const agiStep = FEDERAL_PROBE_DOLLARS + (taxedBenefit(other + FEDERAL_PROBE_DOLLARS) - taxedBenefit(other))
@@ -203,8 +203,8 @@ export function federalConversionMarginal(at: {
   // The surtax across the same AGI step: 3.8¢ an AGI dollar where the income past the line binds, +0 elsewhere.
   const surtax =
     at.investmentIncome > 0
-      ? netInvestmentIncomeTax(at.investmentIncome, at.agi + agiStep, at.filing, at.calendarYear) -
-        netInvestmentIncomeTax(at.investmentIncome, at.agi, at.filing, at.calendarYear)
+      ? netInvestmentIncomeTax(at.investmentIncome, at.agi + agiStep, at.filing, at.calendarYear, 0) -
+        netInvestmentIncomeTax(at.investmentIncome, at.agi, at.filing, at.calendarYear, 0)
       : 0
   return (bracket * (agiStep + deductionShrink) + surtax) / FEDERAL_PROBE_DOLLARS
 }
@@ -263,6 +263,7 @@ export function stateConversionMarginal(at: {
     state: at.state,
     filing: at.filing,
     calendarYear: at.calendarYear,
+    priceShift: 0,
     pretaxDistribution: 0,
     conversion: 0,
     ongoingTaxable: at.agi,
@@ -281,7 +282,7 @@ export function stateConversionMarginal(at: {
  *  {@link conversionCounterYears} read it, so the second run is asked exactly where the conversion tile will look. */
 function sheetCliff(enhancedSubsidies: boolean | undefined, calendarYear: number) {
   const table = acaTableForCoverageYear(enhancedSubsidies === true, calendarYear)
-  const fplDollar = fplForHousehold(2, calendarYear)
+  const fplDollar = fplForHousehold(2, calendarYear, 0)
   return { table, fplDollar, cliff: cliffMagiFor(table, fplDollar) }
 }
 
@@ -1091,7 +1092,7 @@ export function composeHealthSheet(
     // lines above use the same clock), so it meets the lines compared for that calendar year: the step it quotes is the
     // real-dollar line THAT year's income will meet. The crossing is PRICED in the same frame: the bill that MAGI meets
     // (the schedule's own MAGI year + its look-back), at the scales the engine bills it at.
-    const stepSchedule = irmaaScheduleAsCompared(irmaa.value, incomeYear)
+    const stepSchedule = irmaaScheduleAsCompared(irmaa.value, incomeYear, 0)
     const step = printed === undefined ? null : nextIrmaaStep(printed.irmaaMagiP50, draft.filing, stepSchedule, irmaaBillScalesFor(stepSchedule))
     if (printed !== undefined && step !== null) {
       const stepBillYear = stepSchedule.comparedAtMagiYear + stepSchedule.magiLookbackYears

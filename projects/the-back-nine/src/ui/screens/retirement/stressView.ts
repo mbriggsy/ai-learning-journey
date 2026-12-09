@@ -33,7 +33,7 @@ import type { StressBarId, StressBarRun, StressOffers, StressSettings } from '..
 
 /** Each bar's colour slot (`palette.ts`'s `RC_SERIES`): RightCapital's hue for it, never its only cue. The engine-stresses
  *  plan's U9 reserved the six engine bars' slots, each entered here by its own unit: market drop now 5 (red) and market
- *  drop at retirement 2 (orange), entered by U3; higher taxes 11 (teal), longer lives 7 (orchid), higher inflation 10
+ *  drop at retirement 2 (orange), entered by U3; higher taxes 11 (teal), longer lives 7 (orchid, entered by U4), higher inflation 10
  *  (sand, RightCapital's own), lower returns 9 (deep indigo, entered by U2). Every neighbour pair the page can draw is a
  *  row of `RC_PAIRS`: at the 0.10 floor, or, where a pair falls under it, on the name under each bar and its printed count
  *  (the drops' neighbours a refusal or a stress still to come makes: the plan's U3). */
@@ -42,6 +42,7 @@ export const STRESS_COLOR: Readonly<Record<StressBarId | 'baseline', number>> = 
   'drop-now': 5,
   'drop-at-retirement': 2,
   'social-security': 3,
+  'longer-life': 7,
   'out-of-pocket': 12,
   'subsidy-rules': 4,
   'lower-returns': 9,
@@ -68,6 +69,7 @@ export const STRESS_WORDS: { readonly [K in StressId]: K extends SizedStressId ?
   'drop-now': { name: copy.stressDropNow, tray: copy.stressTrayDropNow, size: slots.stressPctDrop, above: slots.stressAboveSmallerSavings },
   'drop-at-retirement': { name: copy.stressDropAtRetirement, tray: copy.stressTrayDropAtRetirement, size: slots.stressPctDrop, above: slots.stressAboveSmallerSavings },
   'social-security': { name: copy.stressSocialSecurity, tray: copy.stressTraySs, size: slots.stressPctLess, above: slots.stressAboveSocialSecurity },
+  'longer-life': { name: copy.stressLongerLife, tray: copy.stressTrayLongerLife, size: slots.stressYearsLonger, above: slots.stressAboveCoupleYears },
   'out-of-pocket': { name: copy.stressOutOfPocket, tray: copy.stressTrayOop, size: slots.stressPctHigher, above: null },
   'subsidy-rules': { name: copy.stressSubsidyRules, tray: copy.stressTrayAca, detail: copy.stressSubsidySub, value: copy.stressTrayAcaOn, above: null },
   'lower-returns': { name: copy.stressLowerReturns, tray: copy.stressTrayReturns, size: slots.stressPointsLess, above: slots.stressAboveSmallerSavings },

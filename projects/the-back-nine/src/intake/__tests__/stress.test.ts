@@ -233,6 +233,28 @@ describe('the market drops: the draft as it was, and one more drop on the run, i
   })
 })
 
+describe('a longer life: the draft as it was, and the years added to every drawn lifespan on the run', () => {
+  it('sets the shift on the built params and nothing else; offered on every plan; refuses a size off its range', () => {
+    const plan = buildSpineParams(health)!
+    const r = applyStress(frozen(structuredClone(health)), { id: 'longer-life', size: 5 }, spineFacts(health))
+    if (!r.ok || r.editParams === undefined) throw new Error(`[test setup] ${JSON.stringify(r)}`)
+    expect(r.draft).toEqual(health)
+    const longer = r.editParams(plan)
+    expect(longer.lifespanShiftYears).toBe(5)
+    expect({ ...longer, lifespanShiftYears: undefined }).toEqual({ ...plan, lifespanShiftYears: undefined })
+    expect(plan.lifespanShiftYears).toBeUndefined()
+    // Every run intake builds samples lifespans, so every plan has one to lengthen.
+    expect(plan.longevityMode).toBe('sampled')
+    for (const [seed, facts] of [[health, spineFacts(health)], [DEV_SEEDS.retired, spineFacts(DEV_SEEDS.retired)], [datesplit, workingFacts(5)]] as const) {
+      expect(stressOffer(seed, 'longer-life', facts)).toBeNull()
+    }
+    expect([STRESS_RANGES['longer-life'].min, STRESS_RANGES['longer-life'].max, STRESS_RANGES['longer-life'].start]).toEqual([1, 10, 5])
+    for (const size of [0, 11, 2.5]) {
+      expect(applyStress(health, { id: 'longer-life', size }, spineFacts(health))).toEqual({ ok: false, refusal: { kind: 'size-outside-range', id: 'longer-life', size } })
+    }
+  })
+})
+
 describe('Combined: every chosen stress at once', () => {
   it('carries both drops, each in its own year, after the market edits', () => {
     const choices: StressChoice[] = [{ id: 'drop-at-retirement', size: 30 }, { id: 'lower-returns', size: 2 }, { id: 'drop-now', size: 20 }]

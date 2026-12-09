@@ -66,7 +66,7 @@
  * compose lower returns first (it subtracts its points), then higher inflation's form on the result, whatever the page
  * shows first.
  *
- * WHICH CAN READ ABOVE BASELINE (the plan's R9): Social Security, lower returns and both market drops. A smaller benefit is
+ * WHICH CAN READ ABOVE BASELINE (the plan's R9): Social Security, lower returns, both market drops and a longer life. A smaller benefit is
  * less income, and less income can drop a year under a line where a cost tied to income jumps (current law's marketplace
  * discount ends whole past its limit; Medicare's income surcharge rises in steps), saving more than the benefit lost.
  * Every smooth effect of the cut (tax on the benefit, the discount's slope) saves less than it costs. Lower returns and
@@ -74,7 +74,10 @@
  * a divisor) and less investment income (the taxable account's yield is a share of its balance), so a year's income can
  * fall under one of those lines too. The other two only add costs or take a discount away: a higher out-of-pocket figure
  * is more spending, drawn from savings as more income, never less; and at every income current law's discount is no
- * larger than the bigger discount it replaces.
+ * larger than the bigger discount it replaces. A longer life rises only for a couple: its deaths come later, so more of
+ * the years are lived as a couple (two benefits, joint brackets, the couple's spending against a survivor's share), which
+ * can cost the savings less than the same years alone. One person's longer life only adds years to fund at the end,
+ * after every year it already had, so it can only lower the count.
  */
 import { budgetGoverns } from '@budget/budgetModel'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
@@ -84,12 +87,12 @@ import { healthcarePriced } from './intakeMap'
 import { withEnhancedSubsidies } from './whatIf'
 
 /** The stresses, in the page's order (after Baseline; Combined last): RightCapital's, the drops first. */
-export const STRESS_IDS = ['drop-now', 'drop-at-retirement', 'social-security', 'out-of-pocket', 'subsidy-rules', 'lower-returns'] as const
+export const STRESS_IDS = ['drop-now', 'drop-at-retirement', 'social-security', 'longer-life', 'out-of-pocket', 'subsidy-rules', 'lower-returns'] as const
 export type StressId = (typeof STRESS_IDS)[number]
 
 /** The order Combined writes its stresses in (KTD9; the module header): every id once. The drops last: each appends its own
  *  entry to the run's one list of drops, after the market edits. */
-export const STRESS_COMPOSITION_ORDER: readonly StressId[] = ['social-security', 'out-of-pocket', 'subsidy-rules', 'lower-returns', 'drop-now', 'drop-at-retirement']
+export const STRESS_COMPOSITION_ORDER: readonly StressId[] = ['social-security', 'out-of-pocket', 'subsidy-rules', 'lower-returns', 'longer-life', 'drop-now', 'drop-at-retirement']
 
 /** The market drops: a stress whose offer needs the plan's stocks. */
 export type DropStressId = 'drop-now' | 'drop-at-retirement'
@@ -114,13 +117,18 @@ export const planFacts = (params: SimulationParams, stopOffsetYears: number | un
  *  THE MARKET DROPS are percents of the stocks held, 5 to 50 in steps of 5, each starting at 20 (the pilot's call, the
  *  engine-stresses plan's U3, R10): 20 is RightCapital's own start for "now" (its tray, ref §2.13), and "at retirement"
  *  starts where "now" does so the two bars compare; 50 is about the deepest calendar-year fall US stocks have taken (1931),
- *  and a drop past it reads as an end of markets, not a stress. */
+ *  and a drop past it reads as an end of markets, not a stress.
+ *  A LONGER LIFE is in whole years, 1 to 10, starting at 5 (the pilot's call, the plan's U4, R10): 5 is RightCapital's own
+ *  start ("5 yrs. longer", its tray, ref §2.13), and 10 is twice it (U9 sized the tray's cell for "10 years longer"). The
+ *  life table's last age (KTD4's cap) almost never binds inside the range: of 4,000 drawn deaths, 0 at 5 years and 5 at 10
+ *  on `retired`, 1 and 8 on `health` (measured 2026-12-08, U4), so each figure moves nearly every death by what it names. */
 export const STRESS_RANGES = {
   'drop-now': { min: 5, max: 50, step: 5, start: 20 },
   'drop-at-retirement': { min: 5, max: 50, step: 5, start: 20 },
   'social-security': { min: 5, max: 50, step: 5, start: 20 },
   'out-of-pocket': { min: 10, max: 200, step: 10, start: 50 },
   'lower-returns': { min: 1, max: 3, step: 1, start: 1 },
+  'longer-life': { min: 1, max: 10, step: 1, start: 5 },
 } as const
 export type SizedStressId = keyof typeof STRESS_RANGES
 export type SwitchStressId = Exclude<StressId, SizedStressId>
@@ -193,6 +201,10 @@ export function stressOffer(draft: ScenarioDraft, id: StressId, facts: StressPla
     case 'subsidy-rules':
       if (!healthcarePriced(draft)) return { kind: 'no-marketplace-years' }
       return draft.enhancedSubsidies === true ? null : { kind: 'already-current-law' }
+    case 'longer-life':
+      // Every run intake builds samples lifespans (`buildParams`' `longevityMode: 'sampled'`), so there is always a life to
+      // lengthen; the engine refuses a fixed-horizon run carrying one (KTD4), which intake never builds.
+      return null
     case 'lower-returns':
       // Every run holds a market (`buildParams` writes it into each): a plan holding no savings reads the same count under
       // this stress, which R9's grouped line names, never a stress that helps.
@@ -257,6 +269,10 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice, facts: S
       // The lever's shared writer, called directly: `applyBundle` would hand back exactly this draft (its arm never
       // refuses), and it takes the balances' year, a clock this switch never reads.
       return { ok: true, draft: withEnhancedSubsidies(draft, false) }
+    case 'longer-life': {
+      const years = choice.size
+      return { ok: true, draft, editParams: (params) => ({ ...params, lifespanShiftYears: years }) }
+    }
     case 'lower-returns': {
       // Points, so a whole number in the slider's unit becomes a fraction of a return: 1 point is 0.01.
       const points = choice.size / 100

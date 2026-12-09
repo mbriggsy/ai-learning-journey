@@ -154,7 +154,7 @@ describe('stressView — the bars', () => {
     expect(both.notes).toContain(slots.stressSameCount([copy.stressSocialSecurity]))
     expect(both.notes.some((n) => n.includes('reads above your plan'))).toBe(false)
     // A stress that can only lower a count carries no sentence (`src/intake/stress.ts`' docblock says which can rise).
-    expect(STRESS_IDS.filter((id) => STRESS_WORDS[id].above !== null)).toEqual(['drop-now', 'drop-at-retirement', 'social-security', 'lower-returns'])
+    expect(STRESS_IDS.filter((id) => STRESS_WORDS[id].above !== null)).toEqual(['drop-now', 'drop-at-retirement', 'social-security', 'longer-life', 'lower-returns'])
     // Lower returns above Baseline: its own sentence, and Combined's line names it.
     const returns = barsOf(view(headline(7), [['lower-returns', ready(headline(8))], ['social-security', ready(headline(6))], ['combined', ready(headline(6))]]))
     expect(returns.notes).toContain(slots.stressAboveSmallerSavings([copy.stressLowerReturns]))
@@ -281,6 +281,12 @@ describe('stressTrayView — the sentence rows', () => {
     // Lower returns in points, from its 1-point start.
     expect(health.rows.find((r) => r.id === 'lower-returns')).toMatchObject({ label: copy.stressTrayReturns, value: '1 point less', slider: { min: 1, max: 3, step: 1, value: 1 } })
     expect(slots.stressPointsLess(3)).toBe('3 points less')
+    // A longer life, in whole years from RightCapital's own 5, on every plan.
+    expect(health.rows.find((r) => r.id === 'longer-life')).toMatchObject({ label: 'Everyone in your plan lives longer than the life tables expect', value: '5 years longer', slider: { min: 1, max: 10, step: 1, value: 5 } })
+    expect(slots.stressYearsLonger(1)).toBe('1 year longer')
+    expect(slots.stressAboveCoupleYears([copy.stressLongerLife])).toBe(
+      'Longer life reads above your plan: when both of you live longer, more of the years are lived as a couple, with two Social Security checks and joint tax brackets, which can cost your savings less than years alone.',
+    )
     // Market drop now, a percent of the stocks held, from its 20% start; the tray's sentence says when.
     expect(health.rows[0]).toMatchObject({ id: 'drop-now', label: 'Stocks fall right away, at the start of your plan', value: '20% drop', slider: { min: 5, max: 50, step: 5, value: 20 } })
     // At retirement on a working plan's offers: its own sentence beside it.

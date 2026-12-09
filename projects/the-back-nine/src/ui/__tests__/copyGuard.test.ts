@@ -1794,6 +1794,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     stressPctHigher: slots.stressPctHigher(50),
     stressPointsLess: slots.stressPointsLess(1) + ' / ' + slots.stressPointsLess(3),
     stressPctDrop: slots.stressPctDrop(20),
+    stressYearsLonger: slots.stressYearsLonger(1) + ' / ' + slots.stressYearsLonger(5),
+    stressAboveCoupleYears: slots.stressAboveCoupleYears(['Longer life']),
     stressAboveSocialSecurity: slots.stressAboveSocialSecurity(['Social Security']),
     stressAboveSmallerSavings: slots.stressAboveSmallerSavings(['Market drop now', 'Lower returns']),
     stressRefusedNoStocks: slots.stressRefusedNoStocks('Market drop now'),

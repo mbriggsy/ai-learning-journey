@@ -17,6 +17,7 @@
 import { mulberry32, standardNormal, simpleReturnFromNormal, toLogMoments } from '@engine/rng'
 import { runDecumulation, stockDropAt, type PortfolioState, type DecumulationResult } from '@engine/decumulation'
 import { middleLifespanScores, sampleCouplePath, type LongevityPerson } from '@engine/longevity'
+import { SURVIVAL_MAX_AGE } from '@engine/reference/mortality'
 import {
   inheritedCommittedIncome,
   runTaxAwareDecumulation,
@@ -1218,6 +1219,14 @@ export function validateParams(params: SimulationParams): string | null {
   }
   if (params.longevityMode !== 'sampled' && params.longevityMode !== 'fixed-horizon')
     return 'longevityMode unsupported'
+  // The engine-stresses plan's KTD4 (R16): a whole number of years ≥ 1, finite first (insight 010); a run with no drawn
+  // lifespans has nothing to shift. Malformed in every world, so refused here (insight 203).
+  if (params.lifespanShiftYears !== undefined) {
+    const n = params.lifespanShiftYears
+    if (!Number.isFinite(n)) return 'lifespanShiftYears must be finite'
+    if (!Number.isInteger(n) || n < 1) return 'lifespanShiftYears must be a whole number of years ≥ 1 (absent when no shift is chosen: one OFF shape)'
+    if (params.longevityMode !== 'sampled') return 'lifespanShiftYears needs sampled lifespans (fixed-horizon draws none to shift)'
+  }
   if (params.people.length === 0) return 'no people'
   // The model is a COUPLE (1 person is the degenerate case; 2 is the couple). Beyond two, the
   // survivor step-down (`allAlive` flips on the FIRST death) and the MFJ→single filing flip
@@ -2190,6 +2199,8 @@ export function simulate(
 
   // The engine-stresses plan's KTD3: the stock drops a stress copy carries (absent on every plan's own run).
   const stockShocks = params.stockShocks
+  // KTD4: the years a stress copy adds to every drawn lifespan (absent on every plan's own run).
+  const lifespanShift = params.lifespanShiftYears
   // Log-space moments + the Cholesky factor, computed once.
   const logStock = toLogMoments(market.stock.mean, market.stock.stdDev)
   const logBond = toLogMoments(market.bond.mean, market.bond.stdDev)
@@ -2309,8 +2320,16 @@ export function simulate(
     } else {
       const uRow = draws.longevityU[p] ?? []
       const path = sampleCouplePath(longevityPeople, uRow)
-      deathOffsets = [...path.deathYearOffsets]
-      horizon = Math.min(path.lastDeathYear, maxHorizon)
+      if (lifespanShift === undefined) {
+        deathOffsets = [...path.deathYearOffsets]
+        horizon = Math.min(path.lastDeathYear, maxHorizon)
+      } else {
+        // KTD4: each death N years later, capped at the life table's last age, once, before every reader of the offsets
+        // (so the survivor is re-read from the shifted deaths); the horizon is the shifted last death.
+        // The outer max: a death the table already put at or past its last age (a draw at the table's edge) never moves earlier.
+        deathOffsets = path.deathYearOffsets.map((d, i) => Math.max(d, Math.min(d + lifespanShift, SURVIVAL_MAX_AGE - longevityPeople[i]!.currentAge)))
+        horizon = Math.min(Math.max(...deathOffsets), maxHorizon)
+      }
     }
     // Paths-aligned with depletionYears (pushed for EVERY path, BEFORE the horizon≤0 continue, so the
     // reduction can index both by p). The reference is safe to retain — deathOffsets is never mutated.

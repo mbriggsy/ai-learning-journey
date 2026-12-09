@@ -254,6 +254,10 @@ export const RC_PAIRS: readonly RcPair[] = [
   // market drop at retirement does on a working plan. U5 owes one more: on a retired plan market drop now beside higher
   // taxes for good, and red against teal measured 0.063 under deuteranopia (U3, 2026-12-08), under the floor.
   { a: 'red', b: 'lightGreen', where: 'the stress test market drop now beside Social Security (a retired plan, until U5)', verdict: { kind: 'floor' } },
+  // U4: longer lives sits beside out-of-pocket medical until higher inflation lands between them (U6), and beside lower
+  // returns on a plan that refuses out-of-pocket medical and the marketplace discount (`retired`), until U6 too.
+  { a: 'orchid', b: 'salmon', where: 'the stress test longer lives beside out-of-pocket medical (until U6)', verdict: { kind: 'floor' } },
+  { a: 'orchid', b: 'deepIndigo', where: 'the stress test longer lives beside lower returns (a plan refusing the two health stresses, until U6)', verdict: { kind: 'floor' } },
   {
     a: 'orange',
     b: 'lightGreen',

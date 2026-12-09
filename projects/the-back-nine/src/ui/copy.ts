@@ -3675,7 +3675,8 @@ export const copy = {
   stressLowerReturns: 'Lower returns',
   stressDropNow: 'Market drop now',
   stressDropAtRetirement: 'Market drop at retirement',
-  stressStopgap: 'Higher inflation, higher taxes and longer lives come with B9’s stress-test build.',
+  stressLongerLife: 'Longer life',
+  stressStopgap: 'Higher inflation and higher taxes come with B9’s stress-test build.',
   stressWaiting: 'This page fills in once your plan’s answer is worked out.',
   stressNoReading: 'Your plan’s answer gives no odds to compare against yet, so there is nothing to stress.',
   stressRunsWaiting: 'Working out each stress on your plan’s futures…',
@@ -3692,6 +3693,7 @@ export const copy = {
   stressTrayReturns: 'Stocks and bonds each earn less on average every year than your plan assumes',
   stressTrayDropNow: 'Stocks fall right away, at the start of your plan',
   stressTrayDropAtRetirement: 'Stocks fall in the year you stop working',
+  stressTrayLongerLife: 'Everyone in your plan lives longer than the life tables expect',
   stressTrayNote: 'Each stress is a copy of your plan with one input made worse, run on the same futures as your plan. Nothing here changes your plan.',
   stressTrayOff: 'Off',
   stressEditTitle: 'Choose the stresses',
@@ -6434,7 +6436,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2926` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2928` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -8152,6 +8154,12 @@ export const slots = {
   stressPointsLess: (points: number): string => `${points} point${points === 1 ? '' : 's'} less`,
   /** A market drop's size: a percent of the stocks held (the engine-stresses plan's R1, R2). */
   stressPctDrop: (pct: number): string => `${pct}% drop`,
+  /** A longer life's size: whole years past each drawn lifespan (the engine-stresses plan's R6). */
+  stressYearsLonger: (years: number): string => `${years} year${years === 1 ? '' : 's'} longer`,
+  /** R9's line for a longer life (`src/intake/stress.ts`' docblock: only a couple's can rise, so "both of you" holds for every
+   *  plan that reaches it). A fixed sentence, never a reason read off this plan. */
+  stressAboveCoupleYears: (names: readonly string[]): string =>
+    `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above your plan: when both of you live longer, more of the years are lived as a couple, with two Social Security checks and joint tax brackets, which can cost your savings less than years alone.`,
   /** The engine-stresses plan's R9: why the Social Security bar can stand above Baseline (`src/intake/stress.ts`' docblock).
    *  A fixed sentence, never a reason read off this plan; `names` is only ever Social Security. */
   stressAboveSocialSecurity: (names: readonly string[]): string =>

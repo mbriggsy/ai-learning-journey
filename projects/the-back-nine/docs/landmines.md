@@ -902,7 +902,7 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 
 - **(b9-10, 10-22) `pnpm doc:reanchor` skips `index.ts` too** (two are tracked: `src/engine/constants/index.ts` and
   `src/engine/reference/solver-cases/index.ts`), the ambiguous-basename class. Run `git grep -n "index\.ts:[0-9]"` and fix
-  by content. Its missed-bare-token class recurred: backlog's `:401-407` sat ~90 characters after `simulate.ts:513-516`,
+  by content. Its missed-bare-token class recurred: backlog's `:401-407` sat ~90 characters after `simulate.ts:514-517`,
   and pair-check's DOCHUNK section caught it. It also never moves a doc's citations INTO ITSELF, and neither tool flagged
   it: two new register entries shifted `docs/backlog.md:2133`, `:2424`, `:2501` (cited from inside the register) by +36.
   After any edit that adds lines to a doc, run `git grep -n "<doc>:[0-9]"` across the repo, the doc itself included, and

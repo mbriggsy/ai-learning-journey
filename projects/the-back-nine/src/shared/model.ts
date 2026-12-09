@@ -1284,6 +1284,17 @@ export interface SimulationParams {
    *  OFF shape); each year at most once; `0 ≤ drop ≤ 1` (holdings never below zero); `year` inside the horizon. A stress
    *  copy sets it (`src/intake/stress.ts`), never the plan. */
   readonly stockShocks?: readonly StockShock[]
+  /** A longer life (the engine-stresses plan's KTD4, U4; Stress Test's longer-lives bar): every person on every path lives
+   *  this many whole years past the death the life table draws for them, each capped at the table's last age (119 − that
+   *  person's current age, `SURVIVAL_MAX_AGE`), so every death stays inside the run's horizon (`horizonFor` covers the
+   *  youngest to 119) and no path ends while someone is alive. The draws are untouched (the same uniforms, the same
+   *  normals); only the offsets read from them move, once, before any reader, so every reader moves with them. A capped
+   *  death moves fewer years, which can reorder who dies first: the survivor is whoever the shifted offsets say.
+   *  RightCapital's words: "extends both the client and co-client's planning horizon by the number of years specified".
+   *
+   *  PRESENCE-KEYED: ABSENT ⇒ no shift code runs (byte-identical to every earlier run). A whole number ≥ 1 (one OFF
+   *  shape); refused in `fixed-horizon` mode, which samples no lifespans to shift. A stress copy sets it, never the plan. */
+  readonly lifespanShiftYears?: number
   /** The compiled itemized budget (P3·U9). ABSENT ⇒ the un-itemized degenerate: the engine spends
    *  the flat `annualSpendingReal` scalar (ratio-on-total at widowhood, unless
    *  {@link survivorOopMedicalReal} rides — then m + r·(S − m), the 2026-10-08 lean) and emits NO

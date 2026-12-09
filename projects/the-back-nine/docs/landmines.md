@@ -457,6 +457,9 @@ tests
 
 ## The fit gate and e2e
 
+- **(b9-51, 12-09) Under four fit workers with two probing agents beside them, RC11's working-seed arms once fell back
+  to Snapshot mid-wait**; alone and at two workers all eleven passed. If CI reds there, read the run before suspecting
+  the page.
 - (b9-48 and b9-49, 12-09) **e2e is outside `pnpm typecheck`, so a field or copy key a unit adds or deletes fails there only at run time.** `stressFactsOnPage` (`e2e/rc-screens.spec.ts`) fills `StressPlanFacts` by hand (U5's `pricedState` compiles silently missing if left out), and an arm reading a deleted copy key (`copy.stressStopgap`, U6) reads `undefined`. Grep `e2e/` for every field and key the unit touches before its fit run.
 - **(b9-37, 12-08; b9-42) `healthnc`'s Comparisons sits about 21 px inside his window.** The assets chart's notes column
   sets the panel's height there (b9-42: the handle at 710.25 of 731 on Windows after two sibling notes were shortened and
@@ -771,6 +774,14 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 
 ## Citations and the doc gates
 
+- **(b9-52, 12-09) A line number typed by hand BEFORE `pnpm doc:reanchor HEAD --apply` is moved again by the apply**: the
+  tool maps every token as if it were HEAD's number, so the early-withdrawal plan's freshly typed `model.ts:2958` (the
+  new constant's line) came out `:3001`. Type a new citation after the apply, or re-read each one you typed by content.
+- **(b9-52, 12-09) An apply run before the content check can still be checked**: in a throwaway worktree holding only the
+  commit's source (`git worktree add --detach <scratchpad>/wt HEAD`, then `git diff HEAD -- src` applied there), run
+  `pnpm doc:reanchor HEAD > <dry file>` and `node scripts/check-reanchor-moves.mjs <dry file> HEAD` from the project
+  dir, then `git worktree remove --force` it. The two scripts need only git and node, no install. Doc-to-doc moves from
+  the commit's own doc edits are not in that dry run; they are pure shifts of the inserted lines.
 - **(b9-4, 12-03) When a dated log (`docs/council-log.md`, `docs/caddie/cold-read-log.md`, `docs/caddie/tape.md`) carries your own uncommitted edit, `git restore --source=HEAD` after `pnpm doc:reanchor HEAD --apply` wipes it.** The gate excludes those logs on purpose (`scripts/verify-doc-stats.ts`, `CITATION_LOG_SURFACES`: "a council row or a cold-read entry cites a line as it was"), so the apply's moves there are wrong; copy the three logs to the scratchpad before the apply and copy them back after. `a32459a4` applied re-anchors to both logs' historical rows; that was the slip, the gate is right.
 - **(b9-10, 11-29) `scripts/check-citation-pairs.mjs` pairs nothing in a citing doc whose line count changed**, and nearly
   every commit that re-anchors also edits docs: it prints "line count changed … pair by hand" and skips the file (b9-9's

@@ -115,7 +115,8 @@ export function offerWords(refusal: StressRefusal): string {
 /** A reading as a bar: its count words and the height it stands to (null where the reading has no number: no column). */
 function barOf(reading: WhatIfReading, startCalendarYear: number): { readonly count: string; readonly height: number | null } {
   const face = ringFace(reading, startCalendarYear)
-  return { count: face.centre ?? face.caption, height: face.arc ?? null }
+  // No number, no count words: the ring's caption ("Not enough to read yet") promises a wait no failed run keeps (R11).
+  return face.arc === undefined ? { count: '', height: null } : { count: face.centre ?? face.caption, height: face.arc }
 }
 
 /** A counted bar's place on the count's ladder: its height, and half a step more for the ceiling's "better than 9 in 10"
@@ -196,17 +197,27 @@ export function stressView(input: StressViewInput): StressPageView {
     const detail = barDetail(id, committed)
     const role: StressBarRole = id === 'combined' ? 'combined' : 'stress'
     let shown: { readonly count: string; readonly height: number | null } = { count: '', height: null }
+    /** A failed bar's why, spoken as its count (a failed bar is never "working out" or "not enough to read yet", R11). */
+    let failed: string | null = null
     if (run.kind === 'ready') {
       shown = barOf(run.reading, startCalendarYear)
       if (run.updating) loading = true
     } else if (run.kind === 'loading') {
       loading = true
       if (run.held !== undefined) shown = barOf(run.held, startCalendarYear)
-    } else if (run.kind === 'error' || run.kind === 'answer-error') why.push(slots.stressBarError(name))
-    else why.push(slots.stressBarWithheld(name))
+    } else if (run.kind === 'error' || run.kind === 'answer-error') {
+      why.push(slots.stressBarError(name))
+      failed = copy.stressBarErrorWhy
+    } else {
+      why.push(slots.stressBarWithheld(name))
+      failed = copy.stressBarWithheldWhy
+    }
     // A reading with no number (the engine refused the run: indeterminate) is a failed run (R11): no column, and its
     // words in the notes, since Highcharts draws no label on a null column.
-    if ((run.kind === 'ready' || (run.kind === 'loading' && run.held !== undefined)) && shown.height === null) why.push(slots.stressBarError(name))
+    if ((run.kind === 'ready' || (run.kind === 'loading' && run.held !== undefined)) && shown.height === null) {
+      why.push(slots.stressBarError(name))
+      failed = copy.stressBarErrorWhy
+    }
     if (shown.height !== null) counted.push({ id, count: shown.count, height: shown.height })
     bars.push({
       id,
@@ -215,7 +226,7 @@ export function stressView(input: StressViewInput): StressPageView {
       ...shown,
       role,
       colorIndex: STRESS_COLOR[id],
-      point: slots.stressBarPoint(name, detail, shown.count === '' ? copy.stressRunsWaiting : shown.count),
+      point: slots.stressBarPoint(name, detail, failed ?? (shown.count === '' ? copy.stressRunsWaiting : shown.count)),
     })
   }
   const readsAt: string[] = []
@@ -233,15 +244,20 @@ export function stressView(input: StressViewInput): StressPageView {
     axisTitle: copy.stressAxisTitle,
     description: copy.stressDescription,
     loading,
-    notes: [...(loading ? [] : countNotes(baseline, counted, input.bars.has('combined'))), ...why, ...(input.stateClause !== null ? [input.stateClause] : [])],
+    notes: [...(loading ? [] : countNotes(baseline, counted, input.bars.has('combined'), [...input.bars.keys()].filter((id) => id !== 'combined').length)), ...why, ...(input.stateClause !== null ? [input.stateClause] : [])],
   }
 }
 
 /** R9's lines, once every bar has landed (a count held under "Loading…" may be from an older run). */
-function countNotes(baseline: { readonly count: string; readonly height: number }, counted: readonly { readonly id: StressBarId; readonly count: string; readonly height: number }[], combinedAsked: boolean): string[] {
+function countNotes(
+  baseline: { readonly count: string; readonly height: number },
+  counted: readonly { readonly id: StressBarId; readonly count: string; readonly height: number }[],
+  combinedAsked: boolean,
+  singlesAsked: number,
+): string[] {
   const notes: string[] = []
   const same = counted.filter((b) => b.count === baseline.count).map((b) => barName(b.id))
-  const sameLine = same.length === 0 ? null : baseline.height === 0 ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same)
+  const sameLine = same.length === 0 ? null : baseline.height === 0 ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same, baseline.count)
   // Combined below every stress on its own says why, in the same note as the same-count line (U7's Caddie walk: on `health`
   // seven bars at "9 of 10" sat beside Combined at "3 of 10", and "doesn't move your plan's count" read as "doesn't matter").
   // One note either way, so the six-note budget under the chart holds (U9).
@@ -250,11 +266,13 @@ function countNotes(baseline: { readonly count: string; readonly height: number 
   const combined = counted.find((b) => b.id === 'combined')
   const singles = counted.filter((b) => b.id !== 'combined')
   const sameSingles = same.filter((n) => n !== barName('combined')).length
+  // "Lower than any stress on its own" speaks for every stress asked, so it waits for each one's count: a failed bar has no
+  // number to be lower than (R9.1's rule, the whole-file review).
   const lowerLine =
-    combined === undefined || singles.length === 0 || !singles.every((b) => rankOf(combined) < rankOf(b))
+    combined === undefined || singles.length === 0 || singles.length < singlesAsked || !singles.every((b) => rankOf(combined) < rankOf(b))
       ? null
       : sameLine !== null && sameSingles === same.length
-        ? slots.stressCombinedLowerAfterSame(combined.count, sameSingles === 1)
+        ? slots.stressCombinedLowerAfterSame(combined.count)
         : slots.stressCombinedLower(combined.count)
   const countLine = [sameLine, lowerLine].filter((l): l is string => l !== null).join(' ')
   if (countLine !== '') notes.push(countLine)

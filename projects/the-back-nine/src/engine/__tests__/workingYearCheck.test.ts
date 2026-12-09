@@ -1073,3 +1073,24 @@ describe('the A6 review’s confirmed gaps', () => {
     withW.taxAware!.terminalHsaReal.forEach((h, k) => expect(h).toBeCloseTo(absent.taxAware!.terminalHsaReal[k]!, 6))
   })
 })
+
+describe('higher taxes reaches the pay check through the year loop (the engine-stresses plan’s U5, KTD5; the whole-file review)', () => {
+  // Every rate × 1.2 with every bracket edge where it is scales each tax the first arm hand-derived by exactly 1.2: FICA
+  // $2,480 → $2,976 and $580 → $696, the tax on the pay $1,900 → $2,280 ($34,000 less the $16,100 deduction, 10% to
+  // $12,400 and 12% past it, each rate × 1.2). So the year runs short by 40,000 − 3,672 − 2,280 − 6,000 − 35,000 = $6,952.
+  // The loop is the only place that hands the factor to the prepared floor: a hand call to `prepareWorkingYearFloor`
+  // never proves it, and without it every working year under the stress would pay the law's rates (the rosy side).
+  it('each clamped year’s floor carries the factor, and its pay check charges 1.2 × each tax', () => {
+    const rec = recordingProbe()
+    dist(simulate({ ...earnerParams({ W: 35_000 }), taxRateFactor: 1.2 }, 7, { _workingYearProbe: rec.probe }))
+    expect(rec.prepared).toHaveLength(6)
+    for (const { floor } of rec.prepared) expect(floor.taxRateFactor).toBe(1.2)
+    expect(rec.composed).toHaveLength(6)
+    for (const { lines } of rec.composed) {
+      expect(cents(lines.payroll.socialSecurity)).toBe(297_600)
+      expect(cents(lines.payroll.medicare)).toBe(69_600)
+      expect(cents(lines.taxOnOutsideIncome)).toBe(228_000)
+      expect(cents(lines.shortfall)).toBe(695_200)
+    }
+  })
+})

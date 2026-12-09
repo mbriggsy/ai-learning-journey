@@ -157,7 +157,7 @@ export function useStress({ snapshot, active, lanes }: { readonly snapshot: Memo
   const asks = useMemo(() => (offers === null ? new Map<StressBarId, StressAsk>() : stressAsks(chosenStresses(committed, offers))), [committed, offers])
   const aKey = answer.kind === 'headline' || answer.kind === 'date' ? answerKey(answer) : answer.kind
   const seed = snapshot.draft.seed
-  const asksKey = canonicalIdentityToken([...asks].map(([id, ask]) => [id, stressKey(ask)]))
+  const asksKey = canonicalIdentityToken([...asks].map(([id, ask]) => [id, stressKey(ask, answer)]))
   // The last ask's token: the bars ask again only when one of its parts moved (never because the sizes look alike).
   const lastAsked = useRef<string | null>(null)
   useEffect(() => {
@@ -175,7 +175,7 @@ export function useStress({ snapshot, active, lanes }: { readonly snapshot: Memo
   let nextLanded: Map<StressBarId, { readonly key: string; readonly reading: WhatIfReading }> | null = null
   for (const [id, ask] of asks) {
     const snap = snaps.get(id)!
-    const view = snap.run.bundleKey === stressKey(ask) ? whatIfSlotView(snap) : null
+    const view = snap.run.bundleKey === stressKey(ask, answer) ? whatIfSlotView(snap) : null
     const run = barRun(view, landed.get(id)?.reading, aKey)
     bars.set(id, run)
     const many = snap.many

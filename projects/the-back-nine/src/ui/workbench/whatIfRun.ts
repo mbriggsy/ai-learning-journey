@@ -75,7 +75,8 @@ export type WhatIfReading =
 export type RunnerRefusal =
   /** The live draft carries no seed (never on a committed final answer; a calm refusal, never a guessed seed). */
   | { readonly kind: 'no-seed' }
-  /** KTD11: the two runs would not share futures. No version-1 lever can cause it; an inside check. */
+  /** KTD11: the two runs would not share futures. No version-1 lever and no stress's params edit causes it today (each
+   *  edit moves no dimension, the engine-stresses plan's R14); an inside check, run after any edit. */
   | { readonly kind: 'futures-differ'; readonly field: 'paths' | 'maxHorizonYears' | 'people' | 'seed' }
 
 /** Why a what-if cannot run: the bundle's own refusal, or the runner's. */

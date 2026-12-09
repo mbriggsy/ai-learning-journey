@@ -3613,7 +3613,7 @@ function sameCountLine(bars: readonly { readonly id: string; readonly count: str
   const flat = (t: string) => t.replace(/\s+/g, ' ')
   const baseline = flat(bars.find((b) => b.id === 'baseline')!.count)
   const same = bars.filter((b) => b.id !== 'baseline' && flat(b.count) === baseline).map((b) => barName(b.id as StressBarId))
-  const sameText = same.length === 0 ? null : baseline === slots.xOfTen(0) ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same)
+  const sameText = same.length === 0 ? null : baseline === slots.xOfTen(0) ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same, baseline)
   const combined = bars.find((b) => b.id === 'combined')
   const singles = bars.filter((b) => b.id !== 'baseline' && b.id !== 'combined')
   const sameSingles = same.filter((n) => n !== copy.stressCombined).length
@@ -3621,7 +3621,7 @@ function sameCountLine(bars: readonly { readonly id: string; readonly count: str
     combined === undefined || singles.length === 0 || !singles.every((b) => countRank(combined.count) < countRank(b.count))
       ? null
       : sameText !== null && sameSingles === same.length
-        ? slots.stressCombinedLowerAfterSame(flat(combined.count), sameSingles === 1)
+        ? slots.stressCombinedLowerAfterSame(flat(combined.count))
         : slots.stressCombinedLower(flat(combined.count))
   const line = [sameText, lower].filter((l): l is string => l !== null).join(' ')
   return line === '' ? null : line
@@ -3673,7 +3673,7 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
         const note = page.locator('[data-stress-note]').first()
         await expect(note).toHaveText(same)
         expect(await note.evaluate((el) => el.getBoundingClientRect().bottom), `${seed}: the same-count line inside the first frame`).toBeLessThanOrEqual(REAL.height)
-      } else await expect(page.locator('[data-stress-note]').filter({ hasText: /move your plan’s count|no stress can read lower|lower than any stress|make each other worse/ })).toHaveCount(0)
+      } else await expect(page.locator('[data-stress-note]').filter({ hasText: /keeps? your plan at|no stress can read lower|lower than any stress|make each other worse/ })).toHaveCount(0)
       // Each stress lands its own reading (the register's *No real-browser arm shows a stress landing its own reading*,
       // closed by the engine-stresses plan's U7): every stressed bar the page drew sits at or below Baseline, or a note
       // under the chart names it (R9's above-Baseline line, or Combined's). On `retired` the start sizes move counts:

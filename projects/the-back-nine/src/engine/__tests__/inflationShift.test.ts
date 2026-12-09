@@ -18,7 +18,7 @@ import { netInvestmentIncomeTaxLine, ordinaryIncomeTax, seniorBonusFor, taxableS
 import { stateIncomeTax, type StateTaxYearContext } from '@engine/stateTax'
 import { payrollTaxForYear } from '@engine/payrollTax'
 import { bracketEdgeFillHeadroom, type CommittedYearIncome } from '@engine/magiLandscape'
-import { ENGINE_MAX_INFLATION_SHIFT, validateParams } from '@engine/simulate'
+import { ENGINE_MAX_INFLATION_SHIFT, simulate, validateParams, type SimOutput } from '@engine/simulate'
 import { buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
 
@@ -201,5 +201,25 @@ describe('validateParams (R16): each refusal planted once', () => {
     expect(validateParams({ ...base, inflationShift: ENGINE_MAX_INFLATION_SHIFT + 0.001 })).toMatch(/proven to converge/)
     const { overlay: _overlay, ...blind } = base
     expect(validateParams({ ...blind, inflationShift: 0.01 })).toMatch(/tax overlay/)
+  })
+})
+
+describe('simulate carries the shift into the tax loop (the whole-file review: no arm ran it through simulate)', () => {
+  // The market is held fixed here, so the only difference is the engine's own shift readers: every frozen line read lower
+  // in today's dollars (more of the benefit taxed, the surtax and the Medicare surcharge lines nearer, the basis rising
+  // slower). Without the hand-off to the loop the shifted run would be the plain run, byte for byte, and the stress would
+  // keep only its market edit (the rosy side, up to about 2 points of the count at 3 points of inflation).
+  it('`retired` at the top shift: some path ends lower than the same run with no shift', () => {
+    const plan = buildSpineParams(DEV_SEEDS.retired)!
+    expect(plan.overlay?.taxEnabled, 'the plan prices tax').toBe(true)
+    const small = { ...plan, paths: 200 }
+    const ends = (o: SimOutput) => {
+      if (o.indeterminate || o.infeasible) throw new Error(`[test] ${o.reason}`)
+      return o.distribution.terminalValuesReal
+    }
+    const before = ends(simulate(small, 11))
+    const after = ends(simulate({ ...small, inflationShift: ENGINE_MAX_INFLATION_SHIFT }, 11))
+    expect(after).toHaveLength(before.length)
+    expect(after.some((v, i) => v < before[i]! - 1)).toBe(true)
   })
 })

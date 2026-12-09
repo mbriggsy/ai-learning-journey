@@ -1152,6 +1152,10 @@ function oneTimeInflowsRefusal(
   return null
 }
 
+/** The engine-stresses plan's KTD3, part 2: a shock year's stock return in today's dollars, a NOMINAL 0 at the run's price
+ *  frame (the market's inflation figure `inflation` plus higher inflation's shift, absent ⇒ 0). */
+export const shockYearStockReturn = (inflation: number, inflationShift: number | undefined): number => 1 / (1 + inflation + (inflationShift ?? 0)) - 1
+
 export function validateParams(params: SimulationParams): string | null {
   // Finite, ≥ 0, AND inside the engine's computable dollar domain (the upper bound is
   // what keeps every downstream compounding finite — see ENGINE_MAX_DOLLAR in engineDomain.ts; it
@@ -1184,6 +1188,11 @@ export function validateParams(params: SimulationParams): string | null {
     const shocks: unknown = params.stockShocks
     if (!Array.isArray(shocks)) return 'stockShocks must be a list'
     if (shocks.length === 0) return 'stockShocks must be absent when no drop is chosen (one OFF shape)'
+    // The shock year's return is a nominal 0 at the market's own inflation figure (`shockYearStockReturn`), so that figure
+    // is an input here: finite, and above −100% (at −1 the real return divides by 0; below it a "drop" would raise the
+    // stocks). 0 is a market whose moments are already real, where nominal and real are one.
+    const inflation = params.market.inflation.mean
+    if (!Number.isFinite(inflation) || inflation <= -1) return 'stockShocks needs a finite market inflation figure above −100%'
     const years = new Set<number>()
     for (const s of shocks as readonly StockShock[]) {
       if (s === null || typeof s !== 'object') return 'stockShocks entry must be an object'
@@ -2225,6 +2234,12 @@ export function simulate(
   const taxRateFactor = params.taxRateFactor
   // KTD6: the points a stress copy's prices rise faster every year (absent on every plan's own run).
   const inflationShift = params.inflationShift
+  // KTD3, part 2: a shock year's stock return is a NOMINAL 0 (the drop is the year's whole return in dollars, RightCapital's
+  // engine being a dollar one), so in today's dollars the fallen stocks also lose that year's inflation: 1/(1 + i + s) − 1,
+  // with i the market's own inflation figure (the frame higher inflation's returns use, KTD6.6) and s the run's price shift
+  // (under Combined the inflation stress holds every nominal return and divides by the same 1 + i + s). A real 0 kept the
+  // year's inflation and made a 20% drop about a seventh milder (the whole-file review: `retired`'s 76.45% → 74.55%).
+  const shockYearRealStock = stockShocks !== undefined ? shockYearStockReturn(market.inflation.mean, inflationShift) : 0
   // Log-space moments + the Cholesky factor, computed once.
   const logStock = toLogMoments(market.stock.mean, market.stock.stdDev)
   const logBond = toLogMoments(market.bond.mean, market.bond.stdDev)
@@ -2431,9 +2446,10 @@ export function simulate(
       if (zs === undefined || zbRaw === undefined) break
       const zb = rho * zs + sqrt1mRho2 * zbRaw
       // The engine-stresses plan's KTD3, part 2: a shock year's drop (taken at the year's opening by both loops) IS its
-      // whole stock return, so the drawn one is replaced by 0. Its normal was still drawn and read (`zs`, which also
-      // mixes into the bond's), so every future stays paired with the plan's (R14). Absent ⇒ the literal expression.
-      realStock.push(stockShocks !== undefined && stockDropAt(stockShocks, t) !== undefined ? 0 : simpleReturnFromNormal(logStock, zs))
+      // whole stock return in dollars, so the drawn one is replaced by a nominal 0 (`shockYearRealStock`). Its normal was
+      // still drawn and read (`zs`, which also mixes into the bond's), so every future stays paired with the plan's (R14).
+      // Absent ⇒ the literal expression.
+      realStock.push(stockShocks !== undefined && stockDropAt(stockShocks, t) !== undefined ? shockYearRealStock : simpleReturnFromNormal(logStock, zs))
       realBond.push(simpleReturnFromNormal(logBond, zb))
       const incomeOut: YearIncomeByPerson | undefined = wantLedger ? { pay: [], payTaxable: [], otherGross: [], otherTaxable: [] } : undefined
       const cash = cashTermsForYear(t, params, offsets, deathOffsets, higherClaimOffset, schedule, incomeOut)

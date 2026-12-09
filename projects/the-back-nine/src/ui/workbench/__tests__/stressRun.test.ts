@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
+import { productionMarket } from '@engine/reference/methodology'
 import { buildTableBase } from '@intake/intakeMap'
 import { applyStresses, STRESS_IDS, STRESS_RANGES, type StressChoice, type StressId } from '@intake/stress'
 import { canonicalIdentityToken, type DateOffsetReading, type DateSearchOutcome, type Headline, type SimulationParams, type SimulationResult } from '@shared/model'
@@ -90,7 +91,7 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
         expect(run.many.params.people.length).toBe(plan.people.length)
         expect(run.plan).toEqual(planReadingFor(answer))
         expect(run.offsetYears).toBe(answer.kind === 'date' ? 5 : undefined)
-        expect(run.bundleKey).toBe(stressKey(ask))
+        expect(run.bundleKey).toBe(stressKey(ask, answer))
       }
     })
   }
@@ -153,6 +154,53 @@ describe('stressRunFor — every stress on the plan’s own futures', () => {
     const combined = asks.get('combined')!
     expect(runOf(stressRunFor(answer, SEED, combined)).many.params.stockShocks).toBeUndefined()
     expect(stressRunFor(answer, SEED, { kind: 'one', choice: DN })).toMatchObject({ kind: 'refused', refusal: { kind: 'no-stocks', id: 'drop-now' } })
+  })
+
+  it('higher inflation reaches the copy’s build on both routes, alone and in Combined: a pension with no raise shrinks at the market’s inflation plus the shift', () => {
+    // The whole-file review: only a hand call to `buildTableBase` pinned the build option, so the runner's hand-off (and the
+    // date route's) could drop it with every arm green, and the stress would keep only its market edit and the engine's
+    // lines (a no-raise pension, a home sale, same-dollar lines and the HSA catch-up held at the plan's own deflators).
+    const HI: StressChoice = { id: 'higher-inflation', size: 1 }
+    const i = productionMarket.value.inflation.mean
+    const t = 10
+    for (const [seed, answerOf] of [
+      ['health', (d: ScenarioDraft) => spine(d)],
+      ['datesplit', (d: ScenarioDraft) => dated(d, 5)],
+    ] as const) {
+      const base = DEV_SEEDS[seed]
+      const draft: ScenarioDraft = {
+        ...base,
+        incomeStreams: [{ ownerIndex: 0, type: 'pension', annualRealToday: 20_000, startAge: base.people[0].currentAge!, colaMode: 'nominal-flat', survivorPct: 0 }],
+      }
+      const answer = answerOf(draft)
+      const gross = (p: SimulationParams) => p.overlay!.income!.incomeByPerson[0]!.grossFull![t]!
+      expect(gross(planParams(answer)), `${seed}: the plan's own pension at the market's inflation`).toBeCloseTo(20_000 / Math.pow(1 + i, t), 6)
+      for (const ask of [{ kind: 'one', choice: HI }, { kind: 'combined', choices: [LR, HI] }] as const) {
+        const params = runOf(stressRunFor(answer, SEED, ask)).many.params
+        expect(params.inflationShift, `${seed} ${ask.kind}: the run's shift`).toBe(0.01)
+        expect(gross(params), `${seed} ${ask.kind}: the copy's pension at the market's inflation plus the shift`).toBeCloseTo(20_000 / Math.pow(1 + i + 0.01, t), 6)
+      }
+    }
+  })
+
+  it('a same-input settle re-keys every bar whose build reads beyond the answer key (higher inflation, alone or in Combined), and only those', () => {
+    // The whole-file review: a pension that rises with prices and one with a fixed raise equal to the market's inflation
+    // build the same plan inputs ((1 + r)/(1 + i) = 1), so the store settles the second draft under the first's answer
+    // key; only the stress copy, rebuilt at the shifted price frame, tells them apart. The bars must ask again.
+    const i = productionMarket.value.inflation.mean
+    const age = DEV_SEEDS.health.people[0].currentAge!
+    const real: ScenarioDraft = { ...DEV_SEEDS.health, incomeStreams: [{ ownerIndex: 0, type: 'pension', annualRealToday: 30_000, startAge: age, colaMode: 'real-flat', survivorPct: 0 }] }
+    const fixed: ScenarioDraft = { ...real, incomeStreams: [{ ...real.incomeStreams[0]!, colaMode: 'fixed-pct', colaPct: i }] }
+    const [a, b] = [spine(real, 's1'), spine(fixed, 's1')]
+    expect(planParams(a), 'the two drafts build the same plan inputs').toEqual(planParams(b))
+    const HI: StressChoice = { id: 'higher-inflation', size: 1 }
+    for (const ask of [{ kind: 'one', choice: HI }, { kind: 'combined', choices: [SS, HI] }] as const) {
+      expect(stressKey(ask, a), `${ask.kind}: the key moves with the draft`).not.toBe(stressKey(ask, b))
+      expect(runOf(stressRunFor(b, SEED, ask)).bundleKey).toBe(stressKey(ask, b))
+      // ...because the copies really differ under the shift.
+      expect(runOf(stressRunFor(a, SEED, ask)).many.params.overlay!.income).not.toEqual(runOf(stressRunFor(b, SEED, ask)).many.params.overlay!.income)
+    }
+    for (const ask of [{ kind: 'one', choice: SS }, { kind: 'one', choice: LR }, { kind: 'combined', choices: [SS, LR] }] as const) expect(stressKey(ask, a), `${ask.kind}: no draft in the key`).toBe(stressKey(ask, b))
   })
 
   it('the hook’s facts are the runner’s: the same table base, no facts where the answer builds no run', () => {
@@ -219,7 +267,7 @@ describe('createStressSlot — its count alone, on the one-key rule', () => {
     await settleAll()
     await settleAll()
     const snap = slot.getSnapshot()
-    expect(snap.run.bundleKey).toBe(stressKey({ kind: 'one', choice: { id: 'social-security', size: 40 } }))
+    expect(snap.run.bundleKey).toBe(stressKey({ kind: 'one', choice: { id: 'social-security', size: 40 } }, answer))
     const view = whatIfSlotView(snap)
     if (view.kind !== 'shown' || view.many.kind !== 'ready' || view.many.value.whatIf.kind !== 'headline') throw new Error(`[test] ${JSON.stringify(view)}`)
     // The 40% run's own reading (the 20% run's, superseded, never lands).

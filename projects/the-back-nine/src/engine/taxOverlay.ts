@@ -512,7 +512,7 @@ export interface TaxYearInputs {
    *  ABSENT ⇒ no yield: every reader keeps its literal expression. */
   readonly taxableYield?: TaxableYieldProfile
   /** The engine-stresses plan's KTD3 (`SimulationParams.stockShocks`, passed through presence-keyed by `simulate`, which
-   *  has already set each shock year's stock return to 0). PRESENT ⇒ each shock year opens with the state's stocks
+   *  has already set each shock year's stock return to a nominal 0, real `1/(1 + i + s) − 1`). PRESENT ⇒ each shock year opens with the state's stocks
    *  fallen by the drop (`droppedState`) and every balance inside the state's total scaled by the state's own ratio: the
    *  four buckets, each person's pre-tax ledger and every inherited ledger. The taxable basis doesn't move (a fall in
    *  price is not a sale). ABSENT ⇒ no drop code runs: byte-identical. */

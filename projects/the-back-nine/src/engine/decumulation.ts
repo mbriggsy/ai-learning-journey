@@ -109,7 +109,8 @@ export function stockDropAt(shocks: readonly StockShock[], t: number): number | 
  * bonds as they were. The one formula both year loops call at the top of the year, after the reads of the prior year-end
  * (a required withdrawal is figured on the December 31 balance) and before anything that reads this year's balances (the
  * yield's opening balance, a conversion, the withdrawal), so the order can't drift between the spine and the overlay
- * (`stepYear`'s contract #3). Part 2, the year's stock return set to 0, is formed where the returns are (`simulate`).
+ * (`stepYear`'s contract #3). Part 2, the year's stock return set to a nominal 0 (a real 1/(1 + i + s) − 1), is formed where
+ * the returns are (`simulate`).
  */
 export function droppedState(state: PortfolioState, drop: number): PortfolioState {
   return { stock: state.stock * (1 - drop), bond: state.bond }
@@ -150,7 +151,7 @@ export interface DecumulationResult {
  * function does not). ABSENT ⇒ no observation, the pre-fan path verbatim.
  *
  * `stockShocks` (the engine-stresses plan's KTD3, appended LAST for the same reason): each shock year opens with
- * {@link droppedState} before its `stepYear`. The caller has already set that year's stock return to 0 (part 2). ABSENT ⇒
+ * {@link droppedState} before its `stepYear`. The caller has already set that year's stock return to a nominal 0 (part 2). ABSENT ⇒
  * no drop code runs: the pre-U3 path verbatim.
  */
 export function runDecumulation(

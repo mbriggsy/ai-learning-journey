@@ -40,6 +40,16 @@
  * without the stress passes 0, and `r + 0` is `r` to the bit, so its every level and growth is byte-identical (R15). The
  * memo is keyed on the shift as well as the year, so a stress copy and the plan's own runs in one worker never read each
  * other's levels.
+ *
+ * THE ANCHOR-YEAR RESIDUAL (the engine-stresses build's whole-file review, three seats): "the anchor year is the plan's
+ * now" holds only for a plan built in the anchor year. A plan built later (every plan from 2027-01-01 until the Trustees
+ * table is re-pinned) takes the shift on its own first year's step too, a price rise already behind it, while intake's
+ * figures and the basis start shifting a year later (`priceFrameBase`). So on such a plan the stressed engine lines (the
+ * §86 lines, the senior bonus, both surtax lines, North Carolina's deduction, the poverty row, the top Medicare line) sit
+ * one shifted year low: about 2.9% at 3 points, the HARSHER side on every line but one: the poverty row at the
+ * marketplace's 100% floor, where a year just under the true row can cross into a credit on the stressed run and read
+ * cheaper (narrow: a pre-65 marketplace year kept just under the poverty line; round 2 of the review). Closing it threads
+ * the plan's build year into every shifted read (the register's stress-review leftovers entry).
  */
 import { medicareCostTrend } from '@engine/constants'
 

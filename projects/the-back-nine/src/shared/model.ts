@@ -168,7 +168,9 @@ export interface MarketAssumptions {
   readonly stock: AssetMoment
   readonly bond: AssetMoment
   /** Annual inflation, used to keep withdrawals real if moments are nominal. When
-   *  moments are already real, set mean 0 / stdDev 0 and treat returns as real. */
+   *  moments are already real, set mean 0 / stdDev 0 and treat returns as real. One reader on a real-moment market: a
+   *  Stress Test market drop's year earns a NOMINAL 0 at this figure (`shockYearStockReturn`), so the production market's
+   *  3% is read there (and checked by `validateParams` wherever a drop is carried). */
   readonly inflation: AssetMoment
   /** Correlation between the stock and bond return draws (typically ~0 historically). */
   readonly stockBondCorrelation: number
@@ -1275,8 +1277,9 @@ export interface SimulationParams {
   readonly survivorOopMedicalReal?: number
   /** Stock market drops (the engine-stresses plan's KTD3, U3; Stress Test's two market-drop bars): each entry drops the
    *  stocks held at the OPENING of its plan year (sim year `year`, 0 = the plan's first) by `drop`, and that drop is the
-   *  year's whole stock return (the year's drawn stock return is replaced by 0, its normal still drawn and consumed, so
-   *  the futures stay paired). Bonds that year, and every later year, run as drawn. RightCapital's words: "an immediate
+   *  year's whole stock return in dollars (the year's drawn stock return is replaced by a nominal 0, real
+   *  `1/(1 + i + s) − 1` at the market's inflation figure plus the run's price shift, its normal still drawn and consumed,
+   *  so the futures stay paired). Bonds that year, and every later year, run as drawn. RightCapital's words: "an immediate
    *  drop in the equity portion … Subsequently, investments are assumed to grow as they would have in the Baseline plan,
    *  one year after the market drop" (insight 211: the last clause is the deciding one).
    *
@@ -1309,7 +1312,9 @@ export interface SimulationParams {
   readonly taxRateFactor?: number
   /** Higher inflation (the engine-stresses plan's KTD6, U6; Stress Test's higher-inflation bar): prices rise this much
    *  faster every year after the plan's first (a fraction: 0.01 is one percentage point), added to the rate of every
-   *  calendar year after the price index's anchor (`priceIndex.ts`). Everything that grows with prices keeps its real value
+   *  calendar year after the price index's anchor (`priceIndex.ts`; on a plan built after the anchor year that is one year
+   *  early for the engine's lines, harsher on every line but the poverty row at the marketplace's 100% floor:
+   *  `priceIndex.ts`' anchor-year residual). Everything that grows with prices keeps its real value
    *  (the engine is real-dollar: Social Security, indexed brackets, the wage base, spending); every figure fixed in dollars
    *  loses value faster: the frozen tax thresholds (the §86 lines, the senior bonus, the 3.8% surtax's and the 0.9% tax's
    *  lines, North Carolina's deduction), the poverty row and the Medicare surcharge lines' price frame, and the taxable

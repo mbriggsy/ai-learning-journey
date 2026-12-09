@@ -3,9 +3,11 @@
  * RC11): the request builder for one stress bar over the what-if runner's ONE core (`copyRunFor`), and its slot. No UI,
  * no write path, and nothing saved anywhere: a stress is a copy of the committed plan's draft, written by
  * `src/intake/stress.ts`, never a lever (`WHAT_IF_LEVER_KINDS` is a persisted vocabulary; plan 7.5). A stress the draft
- * can't carry (lower returns: the draft holds no market) hands back an edit of the copy's built params beside its draft,
- * and Combined hands back every such edit composed into one (the engine-stresses plan's KTD1, KTD9); the writer's result
- * IS the core's `DraftCopy`, so the edit rides it as `editParams` and the core applies it before KTD11's check.
+ * can't carry (the draft holds no market, life table or tax tables: lower returns, the drops, higher taxes, a longer life,
+ * higher inflation) hands back an edit of the copy's built params beside its draft, and Combined hands back every such
+ * edit composed into one (the engine-stresses plan's KTD1, KTD9); higher inflation also hands back its build option
+ * (`inflationShift`, KTD6.3). The writer's result IS the core's `DraftCopy`, so the edit rides it as `editParams` and the
+ * option as `inflationShift`, and the core applies both before KTD11's check (`stressRun.test.ts` pins the option's hop).
  *
  * Every run is the core's: the committed FINAL answer's draft (never the live draft, insight 159), compiled by the plan's
  * own table base at the plan's own stop offset on the working route, on the plan's seed, and KTD11's check (paths,
@@ -19,7 +21,7 @@
 import { buildTableBase } from '@intake/intakeMap'
 import { applyStress, applyStresses, planFacts, type StressChoice, type StressPlanFacts, type StressRefusal } from '@intake/stress'
 import { canonicalIdentityToken } from '@shared/model'
-import type { ModelAnswer } from '@store/memoryModel'
+import { draftIdentityKey, type ModelAnswer } from '@store/memoryModel'
 import { engineRunLane } from '@store/runLanes'
 import { copyRunFor, createCopySlot, type CopyRun, type CopySlot, type CopySlotLanes } from './whatIfRun'
 
@@ -29,9 +31,33 @@ export type StressAsk = { readonly kind: 'one'; readonly choice: StressChoice } 
 export type StressRun = CopyRun<StressRefusal>
 export type StressSlot = CopySlot<StressAsk, StressRefusal>
 
-/** The ask's own token: the slot's bundle key (a stress never shares a key with a what-if's bundle). */
-export function stressKey(ask: StressAsk): string {
-  return `stress:${canonicalIdentityToken(ask.kind === 'one' ? [ask.choice] : ask.choices)}`
+/** Whether an ask's copy build reads the committed draft beyond what the answer's key carries: higher inflation rebuilds
+ *  the whole draft at a shifted price frame (`buildTableBase`'s `inflationShift`), and two drafts can build the same plan
+ *  inputs at no shift yet different copies under it (a pension that rises with prices against one with a fixed raise equal
+ *  to the market's inflation: (1 + r)/(1 + i) = 1), so the store settles the second under the first's answer key (its
+ *  same-input settle, `src/store/memoryModel.ts`; insight 096's class, `whatIfRun.ts`' `READS_BEYOND_ANSWER_KEY`). */
+const readsBeyondAnswerKey = (ask: StressAsk): boolean => (ask.kind === 'one' ? [ask.choice] : ask.choices).some((c) => c.id === 'higher-inflation')
+
+/** The draft's identity token, once per committed draft object (the page reads it every render). */
+const draftTokens = new WeakMap<object, string>()
+const draftToken = (draft: Extract<ModelAnswer, { kind: 'headline' | 'date' }>['draft']): string => {
+  const known = draftTokens.get(draft)
+  if (known !== undefined) return known
+  const t = draftIdentityKey(draft)
+  draftTokens.set(draft, t)
+  return t
+}
+
+/** The ask's own token: the slot's bundle key (a stress never shares a key with a what-if's bundle), plus the committed
+ *  draft's identity where the ask's build reads beyond the answer key (higher inflation, alone or in Combined), so a
+ *  same-input settle moves those bars' keys and every other bar's stays byte for byte. The page then asks every bar again,
+ *  as a Refresh does (`useStress`' one token; a label edit costs a run per bar, never a wrong count) (the whole-file review: a pension's
+ *  raise switched to a fixed 3% kept Combined at the old draft's 8 of 10 with no veil; the truth was 7). The one key of a
+ *  bar's run: `stressRunFor`'s and `useStress`'s ask and current-view compare. */
+export function stressKey(ask: StressAsk, answer: ModelAnswer): string {
+  const token = `stress:${canonicalIdentityToken(ask.kind === 'one' ? [ask.choice] : ask.choices)}`
+  if (!readsBeyondAnswerKey(ask) || (answer.kind !== 'headline' && answer.kind !== 'date')) return token
+  return `${token}|draft:${draftToken(answer.draft)}`
 }
 
 /** The plan's facts for the offer gates (`src/intake/stress.ts`' header), off the answer's own table base: the same base,
@@ -49,7 +75,7 @@ export function stressRunFor(answer: ModelAnswer, liveSeed: number | undefined, 
   return copyRunFor(
     answer,
     liveSeed,
-    stressKey(ask),
+    stressKey(ask, answer),
     (draft, planOffsetYears, planParams) => {
       const facts = planFacts(planParams, planOffsetYears)
       return ask.kind === 'one' ? applyStress(draft, ask.choice, facts) : applyStresses(draft, ask.choices, facts)

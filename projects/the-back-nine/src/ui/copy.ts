@@ -3681,6 +3681,10 @@ export const copy = {
   stressWaiting: 'This page fills in once your plan’s answer is worked out.',
   stressNoReading: 'Your plan’s answer gives no odds to compare against yet, so there is nothing to stress.',
   stressRunsWaiting: 'Working out each stress on your plan’s futures…',
+  /** A failed bar's why, without its name: the note's sentence after the name (`stressBarError`) and the bar's spoken count
+   *  (the whole-file review: a failed bar was voiced as "Working out…" or "Not enough to read yet", a promise R11 bans). */
+  stressBarErrorWhy: 'this stress couldn’t be worked out on your plan’s futures, so it shows no count',
+  stressBarWithheldWhy: 'this stress couldn’t run on the same futures as your plan, so it shows no count',
   stressRefusedNoBenefit: 'Social Security: nobody in your plan has a Social Security benefit, so there is nothing to lower.',
   stressRefusedNoOop:
     'Out-of-pocket medical: your plan has no out-of-pocket figure, so there is nothing to raise. Adding one under Profile → Expenses runs this stress too.',
@@ -8205,10 +8209,14 @@ export const slots = {
   stressReadsAtNoDate: (caption: string): string => `Your answer found no date in its window, so every bar reads your odds ${caption}, the window’s last year.`,
   /** A run that failed or that the engine refused (the engine-stresses plan's R11): every such failure repeats for the same
    *  request (the engine is pure), so these words never offer Refresh or waiting. */
-  stressBarError: (name: string): string => `${name}: this stress couldn’t be worked out on your plan’s futures, so it shows no count.`,
-  stressBarWithheld: (name: string): string => `${name}: this stress couldn’t run on the same futures as your plan, so it shows no count.`,
-  /** R9's grouped line: the bars that print Baseline's count, by name (never a bar with no number). */
-  stressSameCount: (names: readonly string[]): string => `${andList(names)} ${names.length === 1 ? 'doesn’t' : 'don’t'} move your plan’s count by a whole step out of 10.`,
+  stressBarError: (name: string): string => `${name}: ${copy.stressBarErrorWhy}.`,
+  stressBarWithheld: (name: string): string => `${name}: ${copy.stressBarWithheldWhy}.`,
+  /** R9's grouped line: the bars that print Baseline's count, by name (never a bar with no number), and that each can still
+   *  lower the odds inside it, with no size (round 2 of the whole-file review: "don't move your plan's count by a whole
+   *  step" read as "by less than a step", and the spine's "9 of 10" runs 85% to 97%, so `homesale`'s Social Security at 30%
+   *  fell 97.25% → 85.75% under it; and U7's walk read a bare same-count line as "costs nothing"). */
+  stressSameCount: (names: readonly string[], count: string): string =>
+    `${andList(names)} ${names.length === 1 ? 'keeps' : 'keep'} your plan at ${count}, though ${names.length === 1 ? 'it' : 'each'} can still lower your odds.`,
   /** R9's grouped line where Baseline already prints "0 of 10": no stress can read lower, never "your plan held". */
   stressSameCountAtFloor: (names: readonly string[]): string =>
     `Your plan already reads ${slots.xOfTen(0)}, so no stress can read lower: ${andList(names)} ${names.length === 1 ? 'reads' : 'read'} ${slots.xOfTen(0)} too.`,
@@ -8220,10 +8228,10 @@ export const slots = {
   /** Where Combined reads below every stress on its own (U7's Caddie walk): the stresses compound, so the ones that don't
    *  move the count alone still count together. Rides the same note as the same-count line where there is one. */
   stressCombinedLower: (count: string): string => `Combined reads ${count}, lower than any stress on its own: each stress lands on a plan the others have already made weaker.`,
-  /** The same, after the same-count line (U7's fix read): a stress that keeps the count can still cost part of a step, so it
-   *  never reads as costing nothing. "Can": on some plans such a stress costs nothing, or helps. */
-  stressCombinedLowerAfterSame: (count: string, one: boolean): string =>
-    `${one ? 'It' : 'Each'} can still cost less than one future in 10, and together the stresses make each other worse: Combined reads ${count}.`,
+  /** The same, after the same-count line, which already says each stress can still lower the odds (U7's fix read, moved
+   *  into that line by round 2 of the whole-file review). U7's first words, "less than one future in 10", were false at the
+   *  top of a count: the spine's "9 of 10" runs from 85% to 97% (`xOfTenClamp` under the ceiling's 98%). */
+  stressCombinedLowerAfterSame: (count: string): string => `Together the stresses make each other worse: Combined reads ${count}.`,
   // --- Investment (Act 6 · RC12). A percent here is a share of the savings, printed by `investmentView.ts`'s one rounding
   // rule; the dollar figures are entered balances (facts, so no "~"). ---
   assetPct: (pct: number): string => `${pct}%`,

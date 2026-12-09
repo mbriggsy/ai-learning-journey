@@ -37,7 +37,8 @@
  *    out higher under the stress only past a score of about 6, its bond return past about 17: never, in practice).
  *
  *  - THE MARKET DROPS (the engine-stresses plan's U3, R1, R2, KTD3): the stocks held at the opening of one plan year fall
- *    X%, and that drop is the year's whole stock return; bonds that year, and every later year, run as drawn (RightCapital:
+ *    X%, and that drop is the year's whole stock return in dollars (so in today's dollars the stocks also lose that year's
+ *    inflation, `simulate`'s `shockYearRealStock`); bonds that year, and every later year, run as drawn (RightCapital:
  *    "investments are assumed to grow as they would have in the Baseline plan, one year after the market drop"). A PARAMS
  *    EDIT like lower returns: each drop appends its own entry to the run's `stockShocks` (`src/shared/model.ts`), so
  *    Combined carries both, each in its own year. "Now" is the plan's first year (sim year 0); "at retirement" is the year
@@ -192,8 +193,9 @@ export const SIZED_STRESS_IDS: readonly SizedStressId[] = STRESS_IDS.filter((id)
 
 export const isSizedStress = (id: StressId): id is SizedStressId => id in STRESS_RANGES
 
-/** One chosen stress and its size (the stocks held fall `size`% at the opening of its year; Social Security pays `size`%
- *  less, from the start; out-of-pocket medical costs run `size`% higher; stocks and bonds each earn `size` points less
+/** One chosen stress and its size (the stocks held fall `size`% at the opening of its year; every tax charged is `size`%
+ *  higher; Social Security pays `size`% less, from the start; everyone lives `size` years longer; prices rise `size`
+ *  points faster every year; out-of-pocket medical costs run `size`% higher; stocks and bonds each earn `size` points less
  *  every year, on average), or a switch (the ACA subsidy rules to current law). */
 export type StressChoice = { readonly id: SizedStressId; readonly size: number } | { readonly id: SwitchStressId }
 
@@ -282,8 +284,8 @@ function raisedW(w: WorkingYearCostV3, dollars: number): WorkingYearCostV3 {
   return w.kind === 'confirmed' ? { ...w, quotedReal: cents(w.quotedReal + dollars) } : { ...w, amountReal: cents(w.amountReal + dollars) }
 }
 
-/** The params with one more stock drop: `drop` (a fraction) at the opening of sim year `year`, after any the params
- *  already carry (Combined's other drop). A new list, never a write to the one handed in. */
+/** The params with one more stock drop: `shock` (its `drop` a fraction, at the opening of sim year `year`), after any the
+ *  params already carry (Combined's other drop). A new list, never a write to the one handed in. */
 const withStockDrop = (params: SimulationParams, shock: StockShock): SimulationParams => ({ ...params, stockShocks: [...(params.stockShocks ?? []), shock] })
 
 /** One stress written on a copy of `draft`, or its refusal by name, judged on the plan's `facts` (the module header).

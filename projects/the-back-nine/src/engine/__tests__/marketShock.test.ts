@@ -7,15 +7,17 @@
  */
 import { describe, it, expect } from 'vitest'
 import { runDecumulation } from '@engine/decumulation'
-import { simulate, validateParams, steadyFuture, type SimOutput } from '@engine/simulate'
+import { simulate, validateParams, steadyFuture, shockYearStockReturn, type SimOutput } from '@engine/simulate'
 import { runTaxAwareDecumulation, type Household, type OverlayPerson, type TaxYearInputs } from '@engine/taxOverlay'
 import type { AccountBuckets } from '@engine/sequencing'
-import type { InheritedLedgerParams, PersonInputs, SimulationParams, StockShock } from '@shared/model'
+import type { InheritedLedgerParams, LedgerLoopRow, PersonInputs, SimulationParams, StockShock } from '@shared/model'
+import { buildSpineParams } from '@intake/intakeMap'
+import { DEV_SEEDS } from '@ui/devSeeds'
 
 const START = 2026
 
 describe('the spine: the drop at the year’s opening, then the year with a 0 stock return', () => {
-  // $1,000 at 60/40, $50 a year out. The returns are the caller's (simulate zeroes a shock year's stock return).
+  // $1,000 at 60/40, $50 a year out. The returns are the caller's (simulate sets a shock year's stock return to a nominal 0).
   const initial = { stock: 600, bond: 400 }
   const rs = [0, 0.1]
   const rb = [0.02, 0.03]
@@ -67,16 +69,42 @@ const dist = (o: SimOutput) => {
   return o.distribution
 }
 
-describe('simulate: the shock year’s stock return is 0 (the drop is the whole of it), and every other year is as drawn', () => {
+describe('simulate: the shock year’s stock return is a nominal 0 (the drop is the whole of it), and every other year is as drawn', () => {
   it('a 20% drop in year 0 on a flat market, three years, by hand', () => {
-    // Year 0: 500 × 0.8 = 400 + 500 = 900; less 40 = 860; 430 at +0% (the shock year) + 430 × 1.01 = 434.3 → 864.3.
-    // Year 1: 824.3 → 412.15 × 1.05 + 412.15 × 1.01 = 432.7575 + 416.2715 = 849.029.
-    // Year 2: 809.029 → 404.5145 × 1.05 + 404.5145 × 1.01 = 424.740225 + 408.559645 = 833.29987.
+    // The shock year's stocks earn nothing in dollars, so in today's dollars they lose the market's 3% inflation: × 1/1.03
+    // (the whole-file review: a real 0 kept that inflation, a milder drop than the dollar one RightCapital runs).
+    // Year 0: 500 × 0.8 = 400 + 500 = 900; less 40 = 860; 430 / 1.03 = 417.475728155 + 430 × 1.01 = 434.3 → 851.775728155.
+    // Year 1: 811.775728155 → half × 1.05 + half × 1.01 = 811.775728155 × 1.03 = 836.129.
+    // Year 2: 796.129 → 398.0645 × 2.06 = 820.01287.
     const d = dist(simulate(flatPlan({ stockShocks: [{ year: 0, drop: 0.2 }] }), 7))
-    for (const v of d.terminalValuesReal) expect(v).toBeCloseTo(833.29987, 6)
-    // A drop of 0 still makes the year's stock return 0: 960 → 480 + 484.8 = 964.8; 924.8 → 485.52 + 467.024 = 952.544;
-    // 912.544 → 479.0856 + 460.83472 = 939.92032.
-    for (const v of dist(simulate(flatPlan({ stockShocks: [{ year: 0, drop: 0 }] }), 7)).terminalValuesReal) expect(v).toBeCloseTo(939.92032, 6)
+    for (const v of d.terminalValuesReal) expect(v).toBeCloseTo(820.01287, 6)
+    // A drop of 0 still makes the year's stock return a nominal 0: 960 → 480 / 1.03 = 466.019417476 + 484.8 = 950.819417476;
+    // 910.819417476 × 1.03 = 938.144; 898.144 × 1.03 = 925.08832.
+    for (const v of dist(simulate(flatPlan({ stockShocks: [{ year: 0, drop: 0 }] }), 7)).terminalValuesReal) expect(v).toBeCloseTo(925.08832, 6)
+  })
+
+  it('the shock year’s return is a nominal 0 at the run’s price frame: the market’s inflation plus higher inflation’s shift', () => {
+    // Under Combined the inflation stress holds every nominal return and divides by 1 + i + s, so a nominal 0 does too.
+    expect(shockYearStockReturn(0.03, undefined)).toBeCloseTo(1 / 1.03 - 1, 15)
+    expect(shockYearStockReturn(0.03, 0.02)).toBeCloseTo(1 / 1.05 - 1, 15)
+  })
+
+  it('through simulate on a tax-on plan, the shock year divides by the market’s inflation plus the run’s shift (Combined’s frame)', () => {
+    // All in Roth with no Medicare, so the tax loop charges nothing and runs the spine's arithmetic: year 0 at s = 0.02 is
+    // 430 / 1.05 = 409.523809524 + 434.3 = 843.823809524; 803.823809524 × 1.03 = 827.938523810; 787.938523810 × 1.03 =
+    // 811.576679524. Without the shift the same plan reads the spine's 820.01287 (430 / 1.03 in year 0).
+    const taxOn = (over: Partial<SimulationParams>) =>
+      flatPlan({ overlay: { taxEnabled: true, rmdEnabled: false, startCalendarYear: START, buckets: { taxable: 0, pretax: 0, roth: 1000 }, filing: 'single' }, stockShocks: [{ year: 0, drop: 0.2 }], ...over })
+    for (const v of dist(simulate(taxOn({}), 7)).terminalValuesReal) expect(v).toBeCloseTo(820.01287, 6)
+    for (const v of dist(simulate(taxOn({ inflationShift: 0.02 }), 7)).terminalValuesReal) expect(v).toBeCloseTo(811.576679524, 6)
+  })
+
+  it('validateParams: a drop reads the market’s inflation figure, so it must be finite and above −100% (0 is a real-moment market)', () => {
+    const withInflation = (mean: number) => validateParams(flatPlan({ stockShocks: [{ year: 0, drop: 0.2 }], market: { ...flatPlan().market, inflation: { mean, stdDev: 0 } } }))
+    expect(withInflation(Number.NaN)).toBe('stockShocks needs a finite market inflation figure above −100%')
+    expect(withInflation(-1)).toBe('stockShocks needs a finite market inflation figure above −100%')
+    expect(withInflation(0)).toBeNull()
+    expect(withInflation(0.03)).toBeNull()
   })
 
   it('the futures stay paired: on a drawn market, the years before a shock read the same balances, path by path', () => {
@@ -160,5 +188,60 @@ describe('the tax-aware loop: every balance inside the total falls by the state�
     const empty = runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: 0 }, [0], [0], [0], 0.6, 'proportional', { taxEnabled: true, rmdEnabled: true, household }, { stockShocks: [{ year: 0, drop: 0.2 }] })
     expect(empty.terminalReal).toBe(0)
     expect(Object.values(empty.finalBuckets).every((v) => v === 0)).toBe(true)
+  })
+})
+
+describe('the drop through simulate and the year’s required withdrawals (the whole-file review)', () => {
+  it('`retired` (tax on, as every intake plan): a 20% drop ends lower than a drop of 0, which zeroes the same year’s return', () => {
+    // A drop of 0 keeps the shock year's nominal-0 stock return, so the two runs differ ONLY by the drop itself: a run that set
+    // the return but never handed the list to the tax loop would read the same on every path (the rosy side).
+    const plan = buildSpineParams(DEV_SEEDS.retired)!
+    expect(plan.overlay?.taxEnabled, 'the plan prices tax').toBe(true)
+    const small = { ...plan, paths: 200 }
+    const zero = dist(simulate({ ...small, stockShocks: [{ year: 0, drop: 0 }] }, 11)).terminalValuesReal
+    const dropped = dist(simulate({ ...small, stockShocks: [{ year: 0, drop: 0.2 }] }, 11)).terminalValuesReal
+    expect(dropped).toHaveLength(zero.length)
+    expect(dropped.every((v, i) => v <= zero[i]! + 1e-6)).toBe(true)
+    expect(dropped.some((v, i) => v < zero[i]! - 1)).toBe(true)
+  })
+
+  it('a drop in year 1 leaves that year’s required withdrawals on the December 31 balance, from before the fall', () => {
+    // Owners born 1950 and 1952 owe their own minimums in 2027, and the inherited IRA (its owner died past the required
+    // beginning date) owes one from its second year. Every minimum is the prior year-end over a factor, and year 0 runs
+    // the same with or without a year-1 drop, so each of year 1's minimums is the unshocked run's to the cent.
+    const owner: OverlayPerson = { birthYear: 1950 }
+    const spouse: OverlayPerson = { birthYear: 1952 }
+    const household: Household = { startCalendarYear: START, filing: 'mfj', owner, spouse }
+    const ledger: InheritedLedgerParams = {
+      ownerBirthYear: 1945,
+      ownerDeathYear: 2023,
+      heirIndex: 0,
+      balance: 100_000,
+      openYear: START,
+      openYearFigure: 3_496.5,
+      takenInOpenYear: 0,
+      earlierWithdrawals: [],
+      pace: { kind: 'law-minimum' },
+      leftTo: 'other-member',
+    }
+    const year1 = (perPerson: boolean, shocks?: readonly StockShock[]) => {
+      const rows: LedgerLoopRow[] = []
+      runTaxAwareDecumulation({ taxable: 150_000, pretax: 300_000, roth: 80_000 }, [0, 0], [0, 0], [0, 0], 0.6, 'proportional', { taxEnabled: true, rmdEnabled: true, household }, {
+        initialTaxableBasis: 120_000,
+        inheritedLedgers: [ledger],
+        ledgerOut: rows,
+        ...(perPerson ? { initialPretaxByPerson: [200_000, 100_000] } : {}),
+        ...(shocks !== undefined ? { stockShocks: shocks } : {}),
+      })
+      return rows[1]!
+    }
+    for (const perPerson of [true, false]) {
+      const plain = year1(perPerson)
+      const shocked = year1(perPerson, [{ year: 1, drop: 0.5 }])
+      expect(plain.rmd, 'the owners owe a minimum in 2027').toBeGreaterThan(0)
+      expect(shocked.rmd).toBeCloseTo(plain.rmd, 6)
+      expect(plain.inherited![0]!.required, 'the inherited IRA owes a minimum in its second year').toBeGreaterThan(0)
+      expect(shocked.inherited![0]!.required).toBeCloseTo(plain.inherited![0]!.required, 6)
+    }
   })
 })

@@ -273,6 +273,9 @@ export const RC_PAIRS: readonly RcPair[] = [
   // returns. U4's two rows for longer lives beside those bars are gone with it.
   { a: 'sand', b: 'sky', where: 'the stress test higher inflation beside the marketplace discount (a plan with no out-of-pocket figure)', verdict: { kind: 'floor' } },
   { a: 'sand', b: 'deepIndigo', where: 'the stress test higher inflation beside lower returns (a plan refusing the two health stresses)', verdict: { kind: 'floor' } },
+  // The whole-file review: a plan with an out-of-pocket figure that refuses the marketplace discount (nobody on the
+  // marketplace before 65, or current law already: `health`) sets out-of-pocket medical beside lower returns.
+  { a: 'salmon', b: 'deepIndigo', where: 'the stress test out-of-pocket medical beside lower returns (a plan refusing the marketplace discount)', verdict: { kind: 'floor' } },
   // Investment (RC12): Asset Allocation's stocks indigo, bonds light green, cash orange (dotted) in one ring, each part
   // also named with its share in the table beside it; Tax Allocation's buckets are the withdrawal stacks' rows above
   // (taxable blue against pre-tax orange, pre-tax against Roth green, Roth against HSA sky, HSA against taxable).

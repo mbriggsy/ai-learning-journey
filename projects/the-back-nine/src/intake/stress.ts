@@ -44,6 +44,15 @@
  *    work stops, the stop offset the plan's own run is built at (`buildTableBase`'s, the band's or the window's top), so
  *    every bar on the page still reads the same stop year.
  *
+ *  - HIGHER TAXES (the engine-stresses plan's U5, R5, KTD5): every tax the run charges is X% higher, every year — the
+ *    federal brackets' rates, the long-term gain rates, the 3.8% surtax, the state rate and the payroll taxes on pay —
+ *    with every bracket edge, deduction and line where it is (RightCapital: "an increase in the total taxes paid by the
+ *    percentage indicated"). A PARAMS EDIT: the run's `taxRateFactor`, 1 plus the share. It needs no offer gate: every
+ *    plan a stress runs on prices tax (`buildTableBase` withholds a tax-blind one), so there is always a tax to raise. It
+ *    can't raise a state income tax the engine never charges (`taxStressUnreached`): a state the tool doesn't price (that
+ *    tax sits inside the spending figure the household gave), and Pennsylvania's tax on pay in the working years (left to
+ *    the household's own figure for a working year). The tray says which, under the stress's row.
+ *
  * A stress with nothing to act on is REFUSED BY NAME: no benefit to scale, no out-of-pocket figure to raise, no one under
  * 65 with a marketplace quote, a plan already on current law, or, for a drop, no stocks to drop. "At retirement" is refused
  * too where it has no year of its own: nobody still works (the plan has no stop year), or the stop year is the plan's first
@@ -66,13 +75,14 @@
  * compose lower returns first (it subtracts its points), then higher inflation's form on the result, whatever the page
  * shows first.
  *
- * WHICH CAN READ ABOVE BASELINE (the plan's R9): Social Security, lower returns, both market drops and a longer life. A smaller benefit is
+ * WHICH CAN READ ABOVE BASELINE (the plan's R9): Social Security, lower returns, both market drops, higher taxes and a longer life. A smaller benefit is
  * less income, and less income can drop a year under a line where a cost tied to income jumps (current law's marketplace
  * discount ends whole past its limit; Medicare's income surcharge rises in steps), saving more than the benefit lost.
  * Every smooth effect of the cut (tax on the benefit, the discount's slope) saves less than it costs. Lower returns and
  * the drops reach the same lines another way: smaller savings pay smaller required withdrawals (each is the balance over
  * a divisor) and less investment income (the taxable account's yield is a share of its balance), so a year's income can
- * fall under one of those lines too. The other two only add costs or take a discount away: a higher out-of-pocket figure
+ * fall under one of those lines too. Higher taxes shrinks the savings the same way (each year's bigger tax is drawn from
+ * them); its own year's bigger draw only adds income, so the smaller savings are its one way up. The other two only add costs or take a discount away: a higher out-of-pocket figure
  * is more spending, drawn from savings as more income, never less; and at every income current law's discount is no
  * larger than the bigger discount it replaces. A longer life rises only for a couple: its deaths come later, so more of
  * the years are lived as a couple (two benefits, joint brackets, the couple's spending against a survivor's share), which
@@ -82,31 +92,48 @@
 import { budgetGoverns } from '@budget/budgetModel'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { SimulationParams, StockShock, WorkingYearCostV3 } from '@shared/model'
 import { healthcarePriced } from './intakeMap'
 import { withEnhancedSubsidies } from './whatIf'
 
 /** The stresses, in the page's order (after Baseline; Combined last): RightCapital's, the drops first. */
-export const STRESS_IDS = ['drop-now', 'drop-at-retirement', 'social-security', 'longer-life', 'out-of-pocket', 'subsidy-rules', 'lower-returns'] as const
+export const STRESS_IDS = ['drop-now', 'drop-at-retirement', 'higher-taxes', 'social-security', 'longer-life', 'out-of-pocket', 'subsidy-rules', 'lower-returns'] as const
 export type StressId = (typeof STRESS_IDS)[number]
 
 /** The order Combined writes its stresses in (KTD9; the module header): every id once. The drops last: each appends its own
  *  entry to the run's one list of drops, after the market edits. */
-export const STRESS_COMPOSITION_ORDER: readonly StressId[] = ['social-security', 'out-of-pocket', 'subsidy-rules', 'lower-returns', 'longer-life', 'drop-now', 'drop-at-retirement']
+export const STRESS_COMPOSITION_ORDER: readonly StressId[] = ['social-security', 'out-of-pocket', 'subsidy-rules', 'lower-returns', 'higher-taxes', 'longer-life', 'drop-now', 'drop-at-retirement']
 
 /** The market drops: a stress whose offer needs the plan's stocks. */
 export type DropStressId = 'drop-now' | 'drop-at-retirement'
 
-/** What the offer gates read off the plan AS COMPILED (the module header's "the plan's facts"): the run's stock share, and
- *  the stop offset its own run is built at (undefined where nobody still works: the spine). */
+/** What the offer gates read off the plan AS COMPILED (the module header's "the plan's facts"): the run's stock share, the
+ *  stop offset its own run is built at (undefined where nobody still works: the spine), and the state whose income tax the
+ *  run prices (undefined where it prices none: higher taxes' reach). */
 export interface StressPlanFacts {
   readonly stockWeight: number
   readonly stopOffsetYears: number | undefined
+  readonly pricedState: PricedState | undefined
 }
 
 /** The facts from the plan's own table base: its built params and the stop offset it was built at (the one derivation the
- *  page's hook and the runner's core both read). */
-export const planFacts = (params: SimulationParams, stopOffsetYears: number | undefined): StressPlanFacts => ({ stockWeight: params.stockWeight, stopOffsetYears })
+ *  page's hook and the runner's core both read). The state is the BUILT overlay's, roster-filtered (an absent field,
+ *  `'elsewhere'` and an unbuilt roster state price none), never the draft's (insight 081). */
+export const planFacts = (params: SimulationParams, stopOffsetYears: number | undefined): StressPlanFacts => {
+  const state = params.overlay?.retirementState
+  return { stockWeight: params.stockWeight, stopOffsetYears, pricedState: state !== undefined && isPricedState(state) ? state : undefined }
+}
+
+/** Which part of a state's income tax higher taxes can't raise on this plan, or null where it raises all of it: a state the
+ *  run prices none of, or Pennsylvania's tax on pay in the working years (a working plan with a stop year after its first,
+ *  whose working years leave that tax to the household's own figure). North Carolina, Florida and a retired Pennsylvania
+ *  plan are raised whole. */
+export function taxStressUnreached(facts: StressPlanFacts): 'state-unpriced' | 'pennsylvania-pay' | null {
+  if (facts.pricedState === undefined) return 'state-unpriced'
+  if (facts.pricedState === 'PA' && facts.stopOffsetYears !== undefined && facts.stopOffsetYears > 0) return 'pennsylvania-pay'
+  return null
+}
 
 /** Each sized stress's slider: its bounds, step and the size it starts at, every value a whole number in the slider's own
  *  unit (RC11's two are percents of an input; the pilot's call, RC11). A stress with no entry is a switch, with no size.
@@ -121,7 +148,12 @@ export const planFacts = (params: SimulationParams, stopOffsetYears: number | un
  *  A LONGER LIFE is in whole years, 1 to 10, starting at 5 (the pilot's call, the plan's U4, R10): 5 is RightCapital's own
  *  start ("5 yrs. longer", its tray, ref §2.13), and 10 is twice it (U9 sized the tray's cell for "10 years longer"). The
  *  life table's last age (KTD4's cap) almost never binds inside the range: of 4,000 drawn deaths, 0 at 5 years and 5 at 10
- *  on `retired`, 1 and 8 on `health` (measured 2026-12-08, U4), so each figure moves nearly every death by what it names. */
+ *  on `retired`, 1 and 8 on `health` (measured 2026-12-08, U4), so each figure moves nearly every death by what it names.
+ *  HIGHER TAXES is a percent of every tax, 5 to 20 in steps of 5, starting at 20 (the pilot's call, the plan's U5, R10,
+ *  KTD5): 20 is RightCapital's own worked example ("For example, if the client is paying $20,000/yr in taxes, a 20% higher
+ *  tax stress will increase the tax expense to $24,000."), and it is also the top, so the slider can only make the stress milder: the engine proves its tax solve
+ *  converges up to a factor of 1.2 (`ENGINE_MAX_TAX_RATE_FACTOR`; about 28% is the contraction's own edge, and 20% keeps
+ *  the proof's margin). */
 export const STRESS_RANGES = {
   'drop-now': { min: 5, max: 50, step: 5, start: 20 },
   'drop-at-retirement': { min: 5, max: 50, step: 5, start: 20 },
@@ -129,6 +161,7 @@ export const STRESS_RANGES = {
   'out-of-pocket': { min: 10, max: 200, step: 10, start: 50 },
   'lower-returns': { min: 1, max: 3, step: 1, start: 1 },
   'longer-life': { min: 1, max: 10, step: 1, start: 5 },
+  'higher-taxes': { min: 5, max: 20, step: 5, start: 20 },
 } as const
 export type SizedStressId = keyof typeof STRESS_RANGES
 export type SwitchStressId = Exclude<StressId, SizedStressId>
@@ -209,6 +242,10 @@ export function stressOffer(draft: ScenarioDraft, id: StressId, facts: StressPla
       // Every run holds a market (`buildParams` writes it into each): a plan holding no savings reads the same count under
       // this stress, which R9's grouped line names, never a stress that helps.
       return null
+    case 'higher-taxes':
+      // Every plan a stress runs on prices tax (the module header), so there is a tax to raise; a year that owes none reads
+      // the same, which R9's grouped line names.
+      return null
   }
 }
 
@@ -277,6 +314,11 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice, facts: S
       // Points, so a whole number in the slider's unit becomes a fraction of a return: 1 point is 0.01.
       const points = choice.size / 100
       return { ok: true, draft, editParams: (params) => withMarketMeans(params, (mean) => mean - points) }
+    }
+    case 'higher-taxes': {
+      // A percent of every tax, so 20 is a factor of 1.2 on every rate (KTD5).
+      const factor = 1 + choice.size / 100
+      return { ok: true, draft, editParams: (params) => ({ ...params, taxRateFactor: factor }) }
     }
   }
 }

@@ -48,11 +48,14 @@ export interface PayrollTaxYear {
  *   on the return (a $0 entry is harmless).
  * @param filing the year's filing status: joint while both spouses live, single after a death.
  * @param calendarYear the sim year's calendar year (`startCalendarYear + t`).
+ * @param rateFactor higher taxes (the engine-stresses plan's KTD5), present only on a stress copy: each of the three rates
+ *   times it, the wage base and the line where they are. ABSENT ⇒ the statute's rates, untouched.
  */
 export function payrollTaxForYear(
   wagesByWorker: readonly number[],
   filing: FilingStatus,
   calendarYear: number,
+  rateFactor?: number,
 ): PayrollTaxYear {
   if (!Number.isInteger(calendarYear)) {
     throw new Error(`[payrollTax] calendarYear must be an integer calendar year (got ${calendarYear})`)
@@ -61,8 +64,8 @@ export function payrollTaxForYear(
     throw new Error(`[payrollTax] filing must be 'mfj' or 'single' (got ${String(filing)}) — no default line (burned/062)`)
   }
   const base = oasdiWageBase.value
-  const ssRate = oasdiRate.value
-  const medicareRate = hiRate.value
+  const ssRate = rateFactor === undefined ? oasdiRate.value : oasdiRate.value * rateFactor
+  const medicareRate = rateFactor === undefined ? hiRate.value : hiRate.value * rateFactor
   let socialSecurity = 0
   let medicare = 0
   let combined = 0
@@ -77,6 +80,7 @@ export function payrollTaxForYear(
   const amt = additionalMedicareTax.value
   // The statute's NOMINAL line in the calendar year's REAL dollars (one index, one home).
   const line = (filing === 'mfj' ? amt.thresholdMfj : amt.thresholdSingle) / cumulativePriceIndex(calendarYear)
-  const additionalMedicare = amt.rate * Math.max(0, combined - line)
+  const amtRate = rateFactor === undefined ? amt.rate : amt.rate * rateFactor
+  const additionalMedicare = amtRate * Math.max(0, combined - line)
   return { socialSecurity, medicare, additionalMedicare, total: socialSecurity + medicare + additionalMedicare }
 }

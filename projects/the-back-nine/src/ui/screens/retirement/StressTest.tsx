@@ -157,6 +157,11 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
             {l}
           </p>
         ))}
+        {tray.limits.map((l) => (
+          <p key={l} className="text-label text-stone-600" data-stress-limit="">
+            {l}
+          </p>
+        ))}
       </div>
     </>
   )

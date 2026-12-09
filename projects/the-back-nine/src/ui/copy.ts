@@ -1465,7 +1465,7 @@ export const copy = {
     'That figure doesn’t count what you’d pay for drug and supplement plans — you answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:857` builds `slcsp` into the overlay params, `taxOverlay.ts:337` calls it "the
+  // `intakeMap.ts:857` builds `slcsp` into the overlay params, `taxOverlay.ts:338` calls it "the
   // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:275-285) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
@@ -3676,7 +3676,8 @@ export const copy = {
   stressDropNow: 'Market drop now',
   stressDropAtRetirement: 'Market drop at retirement',
   stressLongerLife: 'Longer life',
-  stressStopgap: 'Higher inflation and higher taxes come with B9’s stress-test build.',
+  stressHigherTaxes: 'Higher taxes',
+  stressStopgap: 'Higher inflation comes with B9’s stress-test build.',
   stressWaiting: 'This page fills in once your plan’s answer is worked out.',
   stressNoReading: 'Your plan’s answer gives no odds to compare against yet, so there is nothing to stress.',
   stressRunsWaiting: 'Working out each stress on your plan’s futures…',
@@ -3694,6 +3695,13 @@ export const copy = {
   stressTrayDropNow: 'Stocks fall right away, at the start of your plan',
   stressTrayDropAtRetirement: 'Stocks fall in the year you stop working',
   stressTrayLongerLife: 'Everyone in your plan lives longer than the life tables expect',
+  // Higher taxes (the engine-stresses plan's U5): RightCapital's own example in dollars, so "20% higher" reads as a share of
+  // the tax, never 20 points on every bracket beside the points-sized rows.
+  stressTrayTaxes: 'Every tax you pay rises by this share, every year: 20% turns each $1,000 of tax into $1,200',
+  // Where higher taxes can't reach part of a state's income tax (U5 step 5), under its tray row: a state the tool doesn't
+  // price, and Pennsylvania's tax on pay, which the working years leave to the household's own figure.
+  stressTaxesStateUnpriced: 'Higher taxes doesn’t raise state income tax, which isn’t priced yet.',
+  stressTaxesPennsylvaniaPay: 'Higher taxes doesn’t raise Pennsylvania’s tax on your pay in your working years.',
   stressTrayNote: 'Each stress is a copy of your plan with one input made worse, run on the same futures as your plan. Nothing here changes your plan.',
   stressTrayOff: 'Off',
   stressEditTitle: 'Choose the stresses',
@@ -8164,7 +8172,7 @@ export const slots = {
    *  A fixed sentence, never a reason read off this plan; `names` is only ever Social Security. */
   stressAboveSocialSecurity: (names: readonly string[]): string =>
     `${andList(names)} ${names.length === 1 ? 'reads' : 'read'} above your plan: less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge, saving more than the benefit lost.`,
-  /** R9's one line for every stress that shrinks the savings (lower returns, the market drops; `src/intake/stress.ts`'
+  /** R9's one line for every stress that shrinks the savings (lower returns, the market drops, higher taxes; `src/intake/stress.ts`'
    *  docblock: smaller savings pay smaller required withdrawals and less investment income), naming each bar above
    *  Baseline for that reason. A fixed sentence, never a reason read off this plan. */
   stressAboveSmallerSavings: (names: readonly string[]): string =>

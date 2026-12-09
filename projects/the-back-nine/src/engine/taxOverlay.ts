@@ -63,7 +63,8 @@
  *     never the outside income B or I, so the floor's three readings keep their bits. A run with no profile, tax off, or
  *     a $0 opening taxable balance keeps every literal expression (R4). Worst-case contraction k ≈ 0.74 (the cap-gains
  *     15→20% straddle × the SS torpedo); GROSS_UP_MAX_PASSES was 128 at M5 — the state-tax unit
- *     re-derived k_total ≈ 0.78 (the flat state term, no SS torpedo) and raised it to 192 (see below).
+ *     re-derived k_total ≈ 0.78 (the flat state term, no SS torpedo) and raised it to 192; higher taxes' factor
+ *     (the engine-stresses plan's U5) scales k to 0.78·f and raised it to 768 (see below).
  *   - M6a (this): the MFJ→single survivor filing switch. The overlay reads a per-year
  *     {@link HouseholdYear} regime ({@link TaxYearInputs.householdYears}) — supplied by
  *     `simulate.ts`, which owns the per-path death timeline — so filing, the 65+ deduction
@@ -516,6 +517,11 @@ export interface TaxYearInputs {
    *  four buckets, each person's pre-tax ledger and every inherited ledger. The taxable basis doesn't move (a fall in
    *  price is not a sale). ABSENT ⇒ no drop code runs: byte-identical. */
   readonly stockShocks?: readonly StockShock[]
+  /** The engine-stresses plan's KTD5 (`SimulationParams.taxRateFactor`, passed through presence-keyed by `simulate`):
+   *  the multiple of every tax rate a stress copy charges, handed to each producer the year loop calls — the gross-up's
+   *  federal and state tax, a clamped year's floor and charge, and its pay check's payroll tax. ABSENT ⇒ no factor reaches
+   *  any producer: byte-identical. */
+  readonly taxRateFactor?: number
   /** PROBE-ONLY — the pay check's observation hook ({@link WorkingYearProbe}); never set by product code. */
   readonly _workingYearProbe?: WorkingYearProbe
   // --- U6/U7 band fan: an OPTIONAL output sink (not an input). ABSENT ⇒ no observation, the
@@ -693,7 +699,7 @@ const AGE_65_THRESHOLD = 65
 // THE SUNSET (council 2026-07-09): the senior-bonus phase-out channel exists ONLY in calendar
 // years [2025..2028] — in a post-sunset year that corner vanishes entirely, so per-year k can
 // only SHRINK below the bound above. The k_total ≈ 0.78 witness never used the bonus channel
-// (senior bonus long gone at ~$645k ordinary), so the bound and 192 passes are year-invariant.
+// (senior bonus long gone at ~$645k ordinary), so the bound and its pass count are year-invariant.
 //
 // THE WORKING-YEAR FLOOR (2026-10-20 — KTD3 / KTD11 of `docs/plans/features/working-year-tax-floor-
 // build-spec.md`; the derivation the council's dissent named as a flip condition, "the preferential k
@@ -714,7 +720,7 @@ const AGE_65_THRESHOLD = 65
 // year, so each pass evaluates one fixed formula. The state half is ONE increment over a constant base
 // (NC takes B + I once, at its flat rate), added beside the federal max, so it adds the same m_state ≈
 // 0.04 to the sum's slope whichever reading wins. So k_sup ≈ 0.78 stands, the dissent's flip condition
-// does not fire, and 192 passes stand. Measured (the 2026-10-20 review's faithful-copy probe): worst 67
+// does not fire, and the cap stands. Measured (the 2026-10-20 review's faithful-copy probe): worst 67
 // passes over a 24k-point B × I × SS × NC × filing grid, no non-convergence. FLOAT: at an absurd base the T(base + P) − T(base) cancellation quantizes the
 // increment at about ulp(T(base)) — roughly $1e-4 at B = $1e12, above GROSS_UP_EPSILON — but the map
 // stays monotone on that staircase, so the iteration still lands on an exact fixed point (|Δ| = 0):
@@ -774,7 +780,7 @@ const AGE_65_THRESHOLD = 65
 //       surtax reads; a constant there can only move a year along §86's phases, toward the 85 % cap (which lowers k).
 //     · The basis credit only moves a draw's gain share inside [0, 1], which the corners already take at 1; the state
 //       channel is a flat-rate constant (the state term above).
-//     So SUP k STAYS 0.78 and GROSS_UP_MAX_PASSES stays 192. Probed by the convergence sweep's yield axis
+//     So SUP k STAYS 0.78 at the law's rates and the cap stands. Probed by the convergence sweep's yield axis
 //     (`taxOverlay.test.ts`: each part, tax-free interest, both filings, 2026 and 2066, each surtax side binding) and
 //     the witness's slope arm (`netInvestmentIncomeTax.test.ts`). Measured 2026-12-02: the
 //     highest k on the sweep's 720 yield-axis fixed points is about 0.65 (joint 2026, Social Security $5,000,000, a
@@ -784,28 +790,43 @@ const AGE_65_THRESHOLD = 65
 //   - SUP k STAYS 0.78. At the federal-worst pre-tax straddle corner above (ordinary ≈ $645k), MAGI less investment
 //     income is far over the line, so the surtax adds 0 to a pre-tax dollar there. The highest new corner is 0.76, about
 //     ln(10^5/ε)/ln(1/0.76) ≈ 100 passes at its roughly $10^5 tax; the headroom over it is 0.02. The 0.725 unbounded
-//     tail and its 185 passes below stand, and GROSS_UP_MAX_PASSES stays 192 (raising it was rejected: no reachable
-//     corner needs it). The 0.61 and 0.76 corners are upper bounds from this derivation, and they are reachable: a
+//     tail and its 185 passes below stand, and the cap stood at 192 (raising it was rejected then: no reachable
+//     corner needed it; higher taxes' factor, below, makes one). The 0.61 and 0.76 corners are upper bounds from this derivation, and they are reachable: a
 //     taxable-first fixed point (single 2026, NC, rent $140,000, SS $230,000, a small full-basis taxable bucket, then
 //     pre-tax) measured k ≈ 0.758 on the 2026-11-29 review, still under 0.78. They are guarded by this derivation and
 //     the witness's slope arm (`netInvestmentIncomeTax.test.ts`), not by the convergence sweep: its surtax axis
 //     (taxOverlay.test.ts; a large rental, both filings, 2026 and 2066) draws proportionally from a 50/50 pool, never a
 //     pure pre-tax marginal dollar, and shows convergence across the axis with a highest measured k of about 0.66.
 //
-// 192 passes SUFFICES at k_total ≈ 0.78 (geometric: n ≈ ln(tax/ε)/ln(1/k), ε = 10^-7). Two corners,
-// mirroring the federal derivation: (1) the self-limiting cap-gains-straddle corner k ≈ 0.78 pins a
-// bounded ~$0.7M tax → tax/ε = 7·10^12 → ln(7·10^12)/ln(1/0.78) ≈ 119 passes; (2) the UNBOUNDED-tax
-// top-37%-bracket tail — where j = 0 (the 37% bracket sits ABOVE both cap-gains breakpoints) so
-// k = 0.685 + m_state ≈ 0.725 — bounded CONSERVATIVELY with the sup k = 0.78 at a ~$10^13 tax →
-// tax/ε = 10^20 → ln(10^20)/ln(1/0.78) ≈ 185. So 192 (= the prior 128 × 1.5) clears BOTH corners with
-// margin — the same headroom 128 held
-// over the federal-only 98/122. The early-exit on convergence keeps the common case cheap; MAX_PASSES
-// stays a FAIL-LOUD backstop — a non-converged year THROWS, never an in-range default (burned/062).
-// The convergence stress sweep in the tests probes the k_total ≈ 0.78 regime directly WITH STATE ON at
-// the federal-worst corner (low-basis taxable pool straddling the breakpoints × large SS × NC × SMALL
-// net) so the cap can't be silently trimmed toward a value that throws for real gain-straddle inputs.
+// HIGHER TAXES (the engine-stresses plan's KTD5, U5; `SimulationParams.taxRateFactor`). A stress copy multiplies every
+// rate by f — the ordinary bands, the gain rates and their jumps j, the surtax, the state rate — and every term of k
+// above is a rate times a multiplier no rate moves (the torpedo's 1.85, the senior bonus's 1.12, the gain share g), so
+// k_f = 0.78·f at the same corner, and every corner keeps its income region, so the disjointness argument stands as
+// written. Payroll tax is charged on pay, never on a withdrawal, so it adds nothing to k. The contraction holds below
+// f = 1/0.78 ≈ 1.28; the factor is capped at f = 1.2 (`ENGINE_MAX_TAX_RATE_FACTOR`, refused past it by validateParams:
+// RightCapital's own 20% example), where k_sup = 0.936. A run without the factor charges the law's rates, keeps k ≤ 0.78,
+// and stops at the pass it converges on, so raising the cap below moves no run that converged inside 192: only a run
+// that would have thrown runs longer. Measured 2026-12-09 on an 8,640-point scan of real fixed points (both filings, 2026
+// and 2040, rent × Social Security × a taxable account and its basis × net × conversion, NC): the highest k at the law's
+// rates was 0.7799, the 15→20% straddle corner above to the digit, and at f = 1.2 it was 0.869, the 37% tail with the
+// torpedo uncapped ((0.685 + NC's rate) × 1.2); the slope arm in `taxOverlay.test.ts` pins that witness. At f = 1.2, 12 of
+// the scan's 17,280 runs (each point and a $100 step) THREW at the old 192-pass cap, all with a $1,000,000 benefit (joint,
+// 2026, nothing else is the plainest), and every one converges at 768; the sweep pins that input.
+//
+// 768 passes SUFFICE at k_sup = 0.936, the factor's top (geometric: n ≈ ln(tax/ε)/ln(1/k), ε = 10^-7). Two corners,
+// mirroring the federal derivation: (1) the self-limiting cap-gains-straddle corner pins a bounded tax, ~$0.7M at the
+// law's rates and ~$0.84M at f = 1.2 → ln(8.4·10^12)/ln(1/0.936) ≈ 450 passes (≈ 119 at k = 0.78); (2) the UNBOUNDED-tax
+// top-37%-bracket tail — where j = 0 (the 37% bracket sits ABOVE both cap-gains breakpoints) so k = (0.685 + m_state)·f
+// ≈ 0.87 at the top — bounded CONSERVATIVELY with k_sup = 0.936 at a ~1.2·10^13 tax → ln(1.2·10^20)/ln(1/0.936) ≈ 699
+// (≈ 185 at k = 0.78). The surtax's single corner, 0.76·f ≈ 0.91 at its ~$10^5 tax, needs about 302. So 768 (= the prior
+// 192 × 4) clears every corner with about a tenth to spare, the headroom 192 held over 185. The early-exit on convergence
+// keeps the common case cheap; MAX_PASSES stays a FAIL-LOUD backstop — a non-converged year THROWS, never an in-range
+// default (burned/062). The convergence stress sweeps in the tests probe the k_total ≈ 0.78 regime directly WITH STATE ON
+// at the federal-worst corner (low-basis taxable pool straddling the breakpoints × large SS × NC × SMALL net), and again
+// at f = 1.2 with a slope arm that must read above 0.78 (the regime the cap was raised for) and under 0.936, so the cap
+// can't be silently trimmed toward a value that throws for real gain-straddle inputs.
 const GROSS_UP_EPSILON = 1e-7 // dollars
-const GROSS_UP_MAX_PASSES = 192
+const GROSS_UP_MAX_PASSES = 768
 
 // =========================================================================
 // Pure federal-tax primitives (M3–M5) — EXTRACTED VERBATIM to `taxCore.ts` (U11 pre-work)
@@ -1313,7 +1334,8 @@ const PENALTY_FREE_AGE = 59.5
  *     the gain.
  *
  * Monotone-increasing and bounded (a contraction — worst-case effective marginal rate k ≈ 0.78 with
- * the state term and the 3.8% surtax, see {@link GROSS_UP_MAX_PASSES}) → converges from below. THROWS if it has not converged within
+ * the state term and the 3.8% surtax, 0.78·f under higher taxes' factor f ≤ 1.2, see {@link GROSS_UP_MAX_PASSES}) →
+ * converges from below. THROWS if it has not converged within
  * {@link GROSS_UP_MAX_PASSES} (no in-range default, burned/062).
  *
  * Returns the converged gross AND the floored MAGI ingredients read off the converging pass (M3 —
@@ -1375,6 +1397,9 @@ interface GrossUpContext {
   /** The MIN integer age among this year's LIVING members — the household-granularity qualified-age
    *  gate for a class-based age-gated state (PA 59½). Year-constant; consumed only by the state term. */
   readonly minLivingAge: number
+  /** Higher taxes ({@link TaxYearInputs.taxRateFactor}): the multiple of every rate the year's federal and state tax
+   *  charge. ABSENT ⇒ the law's rates (a clamped year's floor carries its own copy). */
+  readonly taxRateFactor?: number
   /** The working-year tax floor (2026-10-20): this §7-CLAMPED year's outside income — the
    *  household's taxable pay + clamped ongoing taxable (B) and its entered working-year investment
    *  income (I) — and the floor the year loop prepared from it ONCE ({@link prepareWorkingYearFloor};
@@ -1675,7 +1700,9 @@ const WORKING_YEAR_INCREMENT_FLOOR = -1e-6
  *  own), stated by every caller, never derived from `gainOther`. `provisionalOnly` is income that sits in §86's
  *  provisional income and nowhere else in the federal tax (the yearly yield build's U4, KTD6 step 6: the portfolio's
  *  tax-free interest): REQUIRED, every reading's base and every law-step read passes 0 (a `+ 0` keeps the readings'
- *  bits, R12), and only the charge passes the year's tax-free interest. */
+ *  bits, R12), and only the charge passes the year's tax-free interest. `rateFactor` is higher taxes' multiple
+ *  ({@link TaxYearInputs.taxRateFactor}): REQUIRED, so no caller can leave it out and charge a stress copy the law's
+ *  rates; undefined on every plan's own run, and on the law-step read, which takes only the taxable benefit. */
 function federalTaxBesideSs(
   ordinaryOther: number,
   gainOther: number,
@@ -1685,10 +1712,11 @@ function federalTaxBesideSs(
   filing: FilingStatus,
   count65: number,
   calendarYear: number,
+  rateFactor: number | undefined,
 ): { readonly tax: number; readonly ssTaxable: number } {
   const ssTaxable = taxableSocialSecurity(ordinaryOther + gainOther + provisionalOnly, ssBenefit, filing, calendarYear)
   return {
-    tax: ordinaryPlusCapitalGainsTax(ordinaryOther + ssTaxable, gainOther, investmentOther, filing, count65, calendarYear),
+    tax: ordinaryPlusCapitalGainsTax(ordinaryOther + ssTaxable, gainOther, investmentOther, filing, count65, calendarYear, rateFactor),
     ssTaxable,
   }
 }
@@ -1731,6 +1759,9 @@ export interface PreparedWorkingYearFloor {
   /** [excluded] when I = 0, else [excluded, ordinary, preferential] (KTD11). */
   readonly readings: readonly WorkingYearReading[]
   readonly stateFloor?: WorkingYearStateFloor
+  /** Higher taxes' multiple (the context's), carried so the charge and the pay check charge what the floor did. ABSENT ⇒
+   *  the law's rates everywhere the floor reaches. */
+  readonly taxRateFactor?: number
 }
 
 /** The year's household context a prepared floor needs (every field year-constant). */
@@ -1742,6 +1773,8 @@ export interface WorkingYearFloorContext {
   /** Present ⇒ the state half is prepared (the caller keys on `isPricedState` membership first). */
   readonly pricedState?: PricedState
   readonly minLivingAge: number
+  /** Higher taxes ({@link TaxYearInputs.taxRateFactor}): present only on a stress copy. */
+  readonly taxRateFactor?: number
 }
 
 /**
@@ -1769,10 +1802,10 @@ export function prepareWorkingYearFloor(
       `[taxOverlay] a working-year outside income must be finite and ≥ 0 (ordinaryBase=${b}, investmentIncome=${i}, ordinaryBaseInvestment=${bInv}) — insights 008/010; burned/062`,
     )
   }
-  const { ssBenefit, filing, count65, calendarYear } = ctx
+  const { ssBenefit, filing, count65, calendarYear, taxRateFactor } = ctx
   // Every base passes 0 as its provisional-only income (R12): the outside income carries no tax-free interest.
   const taxAt = (ordinary: number, gain: number, investment: number) =>
-    federalTaxBesideSs(ordinary, gain, investment, 0, ssBenefit, filing, count65, calendarYear)
+    federalTaxBesideSs(ordinary, gain, investment, 0, ssBenefit, filing, count65, calendarYear, taxRateFactor)
   const zero = taxAt(0, 0, 0)
   const shapes: ReadonlyArray<readonly [ordinaryBase: number, gainBase: number, investmentBase: number]> =
     i === 0
@@ -1792,7 +1825,13 @@ export function prepareWorkingYearFloor(
   if (ctx.pricedState !== undefined) {
     const stateBase = b + i
     const zeroChannels = { pretaxDistribution: 0, conversion: 0, ongoingTaxable: 0, realizedGain: 0 }
-    const common = { state: ctx.pricedState, filing, calendarYear, minLivingAge: ctx.minLivingAge }
+    const common = {
+      state: ctx.pricedState,
+      filing,
+      calendarYear,
+      minLivingAge: ctx.minLivingAge,
+      ...(taxRateFactor !== undefined ? { rateFactor: taxRateFactor } : {}),
+    }
     stateFloor = {
       state: ctx.pricedState,
       minLivingAge: ctx.minLivingAge,
@@ -1814,6 +1853,7 @@ export function prepareWorkingYearFloor(
     zeroTax: zero.tax,
     readings,
     ...(stateFloor !== undefined ? { stateFloor } : {}),
+    ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
   }
 }
 
@@ -1853,6 +1893,7 @@ export function workingYearFederalCharge(
       filing,
       count65,
       calendarYear,
+      floor.taxRateFactor,
     )
     const increment = full.tax - reading.baseTax
     if (increment < WORKING_YEAR_INCREMENT_FLOOR) {
@@ -1900,6 +1941,7 @@ export function workingYearStateCharge(floor: PreparedWorkingYearFloor, channels
     minLivingAge: sf.minLivingAge,
     ...channels,
     clampedOrdinaryBase: sf.ordinaryBase,
+    ...(floor.taxRateFactor !== undefined ? { rateFactor: floor.taxRateFactor } : {}),
   })
   const increment = full - sf.baseTax
   if (increment < WORKING_YEAR_INCREMENT_FLOOR) {
@@ -2020,6 +2062,7 @@ function stateTaxOnOutsideIncome(terms: WorkingYearCheckTerms, floor: PreparedWo
     ongoingTaxable: terms.ongoingTaxable + terms.investmentIncome,
     realizedGain: 0,
     ssBenefitTaxable: 0,
+    ...(floor.taxRateFactor !== undefined ? { rateFactor: floor.taxRateFactor } : {}),
   })
   return onNonPay - sf.zeroTax
 }
@@ -2038,7 +2081,7 @@ function stateTaxOnOutsideIncome(terms: WorkingYearCheckTerms, floor: PreparedWo
 export function workingYearCashLines(terms: WorkingYearCheckTerms, floor: PreparedWorkingYearFloor): WorkingYearCashLines {
   let pay = 0
   for (const wages of terms.wagesByPerson) pay += wages
-  const payroll = payrollTaxForYear(terms.wagesByPerson, floor.filing, floor.calendarYear)
+  const payroll = payrollTaxForYear(terms.wagesByPerson, floor.filing, floor.calendarYear, floor.taxRateFactor)
   const federalOnOutside = costliestReading(floor).baseTax - floor.zeroTax
   const stateOnOutside = stateTaxOnOutsideIncome(terms, floor)
   // Written as "not at or above the floor" so a NaN fails loud too (the pre-A7 −∞ seed threw on it).
@@ -2109,6 +2152,7 @@ export function workingYearLawSteps(prior: PreparedWorkingYearFloor, floor: Prep
       prior.filing,
       prior.count65,
       prior.calendarYear,
+      undefined, // only the taxable benefit is read, and no rate moves it
     )
     const magi = federalMagi(costliest.ordinaryBase + ssTaxable, costliest.gainBase)
     seniorBonusSunset = seniorBonusFor(prior.filing, prior.count65, magi, prior.calendarYear) > 0
@@ -2199,7 +2243,7 @@ function federalGain(realizedGain: number, homeSale: HomeSaleYear | undefined, t
 }
 
 function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution {
-  const { drawPool, policy, customOrder, rmd, conversion, taxableBasis, filing, count65, calendarYear, ssBenefit, bracketFillCeiling, ongoingTaxable, ongoingInvestment, retirementState, minLivingAge, workingYear, inherited, homeSale, taxableYield } = ctx
+  const { drawPool, policy, customOrder, rmd, conversion, taxableBasis, filing, count65, calendarYear, ssBenefit, bracketFillCeiling, ongoingTaxable, ongoingInvestment, retirementState, minLivingAge, taxRateFactor, workingYear, inherited, homeSale, taxableYield } = ctx
   const taxableValue = drawPool.taxable
   // The working-year floor (2026-10-20), as the year loop prepared it — every baseline is
   // gross-independent. ABSENT (every unclamped / construct-absent / retired-route year) ⇒ undefined ⇒
@@ -2283,6 +2327,7 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
         filing,
         count65,
         calendarYear,
+        taxRateFactor,
       )
       nextGross = net + federalTax
       if (retirementState !== undefined && isPricedState(retirementState)) {
@@ -2302,6 +2347,8 @@ function solveGrossWithdrawal(net: number, ctx: GrossUpContext): GrossUpSolution
           ...(homeSale !== undefined ? homeSale.stateChannels : {}),
           // The yearly yield build's U4 (KTD6 step 5): the year's taxable yield on its own channel, absent with none.
           ...(taxableYield !== undefined ? { taxableYield: taxableYield.stateBase } : {}),
+          // The engine-stresses plan's KTD5: a stress copy's multiple of the rate, absent on every plan's own run.
+          ...(taxRateFactor !== undefined ? { rateFactor: taxRateFactor } : {}),
         })
       }
     } else {
@@ -2998,6 +3045,7 @@ export function runTaxAwareDecumulation(
   const oneTimeItems = taxInputs.oneTimeInflows
   if (oneTimeItems !== undefined) checkOneTimeInflows(oneTimeItems, config, people)
   const stockShocks = taxInputs.stockShocks
+  const taxRateFactor = taxInputs.taxRateFactor
   // Gap 5's U9: a run whose list carries a home sale reads each sale's taxed slice in its year (KTD6, KTD7). The path's
   // death years, read once off the household years (the first sim year each canonical person is not living; the
   // horizon for one who lives through it), feed `homeSaleTaxableGain`'s joint-or-single rule. Undefined with no sale
@@ -3413,6 +3461,7 @@ export function runTaxAwareDecumulation(
                 calendarYear: regime.calendarYear,
                 ...(regime.pricedState !== undefined ? { pricedState: regime.pricedState } : {}),
                 minLivingAge: regime.minLivingAge,
+                ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
               }),
             }
       if (workingYear !== undefined) probe?.floorPrepared?.(t, workingYear.floor)
@@ -3562,6 +3611,8 @@ export function runTaxAwareDecumulation(
         // The household's LIVING-age floor for the class-based qualified-age gate (PA 59½) — the year
         // context's (household-granularity conservative); consumed ONLY inside the priced-state branch.
         minLivingAge: before.regime.minLivingAge,
+        // The engine-stresses plan's KTD5: a stress copy's multiple of every rate, absent on every plan's own run.
+        ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
         ...(before.workingYear !== undefined ? { workingYear: before.workingYear } : {}),
         ...(inheritedThisYear !== undefined ? { inherited: inheritedThisYear.draw } : {}),
         ...(homeSaleThisYear !== undefined ? { homeSale: homeSaleThisYear } : {}),

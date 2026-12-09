@@ -37,7 +37,7 @@ import { portfolioTotal } from '@engine/sequencing'
 import { inheritedLastYear, inheritedRows, inheritedSchedule, type InheritedAccountOwner } from '@engine/inheritedRmd'
 import { householdBenefits, type BenefitPerson } from '@engine/socialSecurityBenefit'
 import { bothAliveYearBenefit, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
-import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_MOMENT } from '@engine/engineDomain'
+import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
 import { workingYearBottomLine } from '@engine/moneyGrain'
 import { carriesHomeSale, homeSaleYear } from '@engine/homeSale'
 import { irmaa } from '@engine/constants'
@@ -84,7 +84,7 @@ export {
   type SurvivorYearBenefit,
   type SurvivorYearCredits,
 } from '@engine/benefitYear'
-export { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_MOMENT } from '@engine/engineDomain'
+export { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
 
 /** The CRN draw matrices — pure in (seed, dimensions). */
 export interface Draws {
@@ -1227,6 +1227,16 @@ export function validateParams(params: SimulationParams): string | null {
     if (!Number.isInteger(n) || n < 1) return 'lifespanShiftYears must be a whole number of years ≥ 1 (absent when no shift is chosen: one OFF shape)'
     if (params.longevityMode !== 'sampled') return 'lifespanShiftYears needs sampled lifespans (fixed-horizon draws none to shift)'
   }
+  // The engine-stresses plan's KTD5 (R16): finite first (insight 010), above 1 (1 would be a second OFF shape), and no
+  // higher than the factor the gross-up's pass cap is proven at (a computability bound, insight 203). A tax-blind run has
+  // no tax to raise, so a factor there is a desynced caller, never a silent no-op.
+  if (params.taxRateFactor !== undefined) {
+    const f = params.taxRateFactor
+    if (!Number.isFinite(f)) return 'taxRateFactor must be finite'
+    if (f <= 1) return 'taxRateFactor must be above 1 (absent when no tax stress is chosen: one OFF shape)'
+    if (f > ENGINE_MAX_TAX_RATE_FACTOR) return 'taxRateFactor is above the factor the gross-up is proven to converge at'
+    if (params.overlay?.taxEnabled !== true) return 'taxRateFactor needs the tax overlay on (a tax-blind run charges no tax to raise)'
+  }
   if (params.people.length === 0) return 'no people'
   // The model is a COUPLE (1 person is the degenerate case; 2 is the couple). Beyond two, the
   // survivor step-down (`allAlive` flips on the FIRST death) and the MFJ→single filing flip
@@ -2201,6 +2211,8 @@ export function simulate(
   const stockShocks = params.stockShocks
   // KTD4: the years a stress copy adds to every drawn lifespan (absent on every plan's own run).
   const lifespanShift = params.lifespanShiftYears
+  // KTD5: the multiple of every tax rate a stress copy carries (absent on every plan's own run).
+  const taxRateFactor = params.taxRateFactor
   // Log-space moments + the Cholesky factor, computed once.
   const logStock = toLogMoments(market.stock.mean, market.stock.stdDev)
   const logBond = toLogMoments(market.bond.mean, market.bond.stdDev)
@@ -2549,6 +2561,7 @@ export function simulate(
           // `taxInputs` so the essentials-floor pass credits the SAME money.
           ...(overlay.oneTimeInflows !== undefined ? { oneTimeInflows: overlay.oneTimeInflows } : {}),
           ...(stockShocks !== undefined ? { stockShocks } : {}),
+          ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
           // The yearly yield build's U3 (KTD4): the yield profile, spread ONLY when carried (absent ⇒ the byte-identical
           // taxInputs), inside `taxInputs` so the essentials-floor pass reads the SAME profile. Charged from U4.
           ...(overlay.taxableYield !== undefined ? { taxableYield: overlay.taxableYield } : {}),

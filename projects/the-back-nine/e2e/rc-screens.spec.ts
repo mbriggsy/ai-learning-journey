@@ -6,7 +6,7 @@ import { navModules } from '../src/ui/shell/routes'
 import { ENGINE_PRICING_LEDGER } from '../src/engine/pricingVersion'
 import { DEV_SEEDS, DEV_VAULT_PASSPHRASE as DEV_PASSPHRASE, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
 import { START_SETTINGS, chosenStresses, stressAsks, stressOffers, type StressBarId } from '../src/ui/workbench/useStress'
-import { householdStockWeight, isDateRoute } from '../src/intake/intakeMap'
+import { householdStockWeight, isDateRoute, pricedStateForRun } from '../src/intake/intakeMap'
 import type { StressPlanFacts } from '../src/intake/stress'
 import { barDetail, barName, stressTrayView } from '../src/ui/screens/retirement/stressView'
 import { IN_FRAME_DISCLAIMER_ID } from '../src/ui/disclaimerId'
@@ -3581,11 +3581,13 @@ async function auditStressText(page: Page, who: string, names: readonly string[]
 async function stressFactsOnPage(page: Page, seed: keyof typeof DEV_SEEDS): Promise<StressPlanFacts> {
   const d = DEV_SEEDS[seed]
   const stockWeight = householdStockWeight(d) ?? 0
-  if (!isDateRoute(d)) return { stockWeight, stopOffsetYears: undefined }
+  // The state the run prices (higher taxes' tray line reads it), off the compile like the stock share.
+  const pricedState = pricedStateForRun(d)
+  if (!isDateRoute(d)) return { stockWeight, stopOffsetYears: undefined, pricedState }
   const line = await page.locator('[data-stress-reads-at]').first().innerText()
   const year = /if you stop in (\d{4})/.exec(line)?.[1]
   expect(year, `${seed}: the page names the stop year every bar reads ("${line}")`).toBeDefined()
-  return { stockWeight, stopOffsetYears: Number(year) - d.startCalendarYear }
+  return { stockWeight, stopOffsetYears: Number(year) - d.startCalendarYear, pricedState }
 }
 /** The bars a seed draws with every stress at its start (the table's: each offered stress, and Combined where two or more
  *  are), so a new stress joins these arms with no edit here. */
@@ -3687,7 +3689,10 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
       await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
       const tray = page.locator(STRESS_TRAY)
       await expect(tray).toBeVisible()
-      await expect(tray.locator('[data-tray-row]')).toHaveCount(stressTrayRowsAtStart(seed, await stressFactsOnPage(page, seed)))
+      const facts = await stressFactsOnPage(page, seed)
+      await expect(tray.locator('[data-tray-row]')).toHaveCount(stressTrayRowsAtStart(seed, facts))
+      // Higher taxes' line where it can't reach part of the state's tax (the engine-stresses plan's U5 step 5).
+      await expect(tray.locator('[data-stress-limit]')).toHaveText([...stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS[seed], facts), facts).limits])
       const slider = tray.locator('[data-tray-row="social-security"] input[type="range"]')
       await slider.focus()
       await page.keyboard.press('ArrowRight')

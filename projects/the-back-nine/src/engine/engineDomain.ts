@@ -29,3 +29,7 @@ export const ENGINE_MAX_DOLLAR = 1e12
 export const ENGINE_MAX_MOMENT = 1
 /** Max cohort horizon (the mortality table's own terminal age bounds any real run). */
 export const ENGINE_MAX_HORIZON_YEARS = 120
+/** Max tax rate factor (`SimulationParams.taxRateFactor`, the engine-stresses plan's KTD5): every tax rate scaled by f
+ *  scales the gross-up's slope to 0.78·f, and `taxOverlay.ts`'s pass cap is proven at this f (the derivation above
+ *  `GROSS_UP_MAX_PASSES`). A computability bound, so `validateParams` refuses past it (insight 203). */
+export const ENGINE_MAX_TAX_RATE_FACTOR = 1.2

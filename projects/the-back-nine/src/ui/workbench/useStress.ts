@@ -104,6 +104,9 @@ export interface Stress {
   /** The stresses the committed answer's plan offers (null where it builds no run: no answer yet, or its table base is
    *  withheld, where the page shows its waiting words). */
   readonly offers: StressOffers | null
+  /** The committed answer's plan as compiled (`stressPlanFacts`; null exactly where `offers` is): the tray reads higher
+   *  taxes' reach off it. */
+  readonly facts: StressPlanFacts | null
   /** Each asked bar's run, by bar (a bar the committed settings do not ask is absent). */
   readonly bars: ReadonlyMap<StressBarId, StressBarRun>
 }
@@ -149,11 +152,8 @@ export function useStress({ snapshot, active, lanes }: { readonly snapshot: Memo
   const answer = snapshot.answer
   // The offers read the plan as compiled (the market drops: its stocks and its stop offset), off the same table base the
   // runner's core builds for every bar, once per answer.
-  const offers = useMemo(() => {
-    if (answer.kind !== 'headline' && answer.kind !== 'date') return null
-    const facts = stressPlanFacts(answer)
-    return facts === null ? null : stressOffers(answer.draft, facts)
-  }, [answer])
+  const facts = useMemo(() => (answer.kind !== 'headline' && answer.kind !== 'date' ? null : stressPlanFacts(answer)), [answer])
+  const offers = useMemo(() => (facts === null || (answer.kind !== 'headline' && answer.kind !== 'date') ? null : stressOffers(answer.draft, facts)), [answer, facts])
   const asks = useMemo(() => (offers === null ? new Map<StressBarId, StressAsk>() : stressAsks(chosenStresses(committed, offers))), [committed, offers])
   const aKey = answer.kind === 'headline' || answer.kind === 'date' ? answerKey(answer) : answer.kind
   const seed = snapshot.draft.seed
@@ -186,5 +186,5 @@ export function useStress({ snapshot, active, lanes }: { readonly snapshot: Memo
   }
   if (nextLanded !== null) setLanded(nextLanded)
 
-  return { committed, pending, setPending, refresh, reset, offers, bars }
+  return { committed, pending, setPending, refresh, reset, offers, facts, bars }
 }

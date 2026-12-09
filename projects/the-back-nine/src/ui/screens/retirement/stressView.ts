@@ -24,7 +24,7 @@
  * prints "0 of 10", says no stress can read lower; each stress whose bar lands above Baseline gets its own fixed sentence
  * (`STRESS_WORDS`' `above`, never a per-plan reason); and where Combined holds such a stress, one line says so.
  */
-import { isSizedStress, SIZED_STRESS_IDS, STRESS_IDS, STRESS_RANGES, type SizedStressId, type StressId, type StressRefusal, type SwitchStressId } from '@intake/stress'
+import { isSizedStress, SIZED_STRESS_IDS, STRESS_IDS, STRESS_RANGES, taxStressUnreached, type SizedStressId, type StressId, type StressPlanFacts, type StressRefusal, type SwitchStressId } from '@intake/stress'
 import type { StressChartBar, StressBarRole } from '@viz/charts/stressBarsOptions'
 import { copy, slots } from '../../copy'
 import { ringFace } from '../../ringReading'
@@ -33,14 +33,16 @@ import type { StressBarId, StressBarRun, StressOffers, StressSettings } from '..
 
 /** Each bar's colour slot (`palette.ts`'s `RC_SERIES`): RightCapital's hue for it, never its only cue. The engine-stresses
  *  plan's U9 reserved the six engine bars' slots, each entered here by its own unit: market drop now 5 (red) and market
- *  drop at retirement 2 (orange), entered by U3; higher taxes 11 (teal), longer lives 7 (orchid, entered by U4), higher inflation 10
- *  (sand, RightCapital's own), lower returns 9 (deep indigo, entered by U2). Every neighbour pair the page can draw is a
- *  row of `RC_PAIRS`: at the 0.10 floor, or, where a pair falls under it, on the name under each bar and its printed count
- *  (the drops' neighbours a refusal or a stress still to come makes: the plan's U3). */
+ *  drop at retirement 2 (orange), entered by U3; higher taxes 0 (blue, entered by U5: U9's reserved teal measured 0.063
+ *  against red under deuteranopia, and every retired plan sets the two side by side), longer lives 7 (orchid, entered by
+ *  U4), higher inflation 10 (sand, RightCapital's own), lower returns 9 (deep indigo, entered by U2). Every neighbour pair
+ *  the page can draw is a row of `RC_PAIRS`: at the 0.10 floor, or, where a pair falls under it, on the name under each
+ *  bar and its printed count (the neighbours a refusal or a stress still to come makes: the plan's U3 and U5). */
 export const STRESS_COLOR: Readonly<Record<StressBarId | 'baseline', number>> = {
   baseline: 6,
   'drop-now': 5,
   'drop-at-retirement': 2,
+  'higher-taxes': 0,
   'social-security': 3,
   'longer-life': 7,
   'out-of-pocket': 12,
@@ -68,6 +70,7 @@ type SwitchWords = WordsOf & { readonly detail: string; readonly value: string }
 export const STRESS_WORDS: { readonly [K in StressId]: K extends SizedStressId ? SizedWords : SwitchWords } = {
   'drop-now': { name: copy.stressDropNow, tray: copy.stressTrayDropNow, size: slots.stressPctDrop, above: slots.stressAboveSmallerSavings },
   'drop-at-retirement': { name: copy.stressDropAtRetirement, tray: copy.stressTrayDropAtRetirement, size: slots.stressPctDrop, above: slots.stressAboveSmallerSavings },
+  'higher-taxes': { name: copy.stressHigherTaxes, tray: copy.stressTrayTaxes, size: slots.stressPctHigher, above: slots.stressAboveSmallerSavings },
   'social-security': { name: copy.stressSocialSecurity, tray: copy.stressTraySs, size: slots.stressPctLess, above: slots.stressAboveSocialSecurity },
   'longer-life': { name: copy.stressLongerLife, tray: copy.stressTrayLongerLife, size: slots.stressYearsLonger, above: slots.stressAboveCoupleYears },
   'out-of-pocket': { name: copy.stressOutOfPocket, tray: copy.stressTrayOop, size: slots.stressPctHigher, above: null },
@@ -261,6 +264,8 @@ export interface StressTrayView {
   readonly rows: readonly StressTrayRow[]
   /** Why each stress the plan does not offer draws no bar. */
   readonly refusals: readonly string[]
+  /** What an offered, chosen stress can't reach on this plan (higher taxes' state line, the plan's U5 step 5). */
+  readonly limits: readonly string[]
   readonly note: string
   /** The tray holds an edit the bars have not run (its words say Refresh shows it). */
   readonly pendingDiffers: boolean
@@ -270,7 +275,20 @@ export interface StressTrayView {
 
 const sameSettings = (a: StressSettings, b: StressSettings): boolean => STRESS_IDS.every((id) => a.on[id] === b.on[id]) && SIZED_STRESS_IDS.every((id) => a.size[id] === b.size[id])
 
-export function stressTrayView(pending: StressSettings, committed: StressSettings, offers: StressOffers): StressTrayView {
+/** Higher taxes' line where it can't reach part of a state's income tax (`taxStressUnreached`), or none. */
+function taxLimitWords(facts: StressPlanFacts): readonly string[] {
+  switch (taxStressUnreached(facts)) {
+    case 'state-unpriced':
+      return [copy.stressTaxesStateUnpriced]
+    case 'pennsylvania-pay':
+      return [copy.stressTaxesPennsylvaniaPay]
+    case null:
+      return []
+  }
+}
+
+/** The tray: `facts` are the plan's as compiled (`stressPlanFacts`), read for higher taxes' state line; absent, no line. */
+export function stressTrayView(pending: StressSettings, committed: StressSettings, offers: StressOffers, facts?: StressPlanFacts): StressTrayView {
   const rows: StressTrayRow[] = []
   const refusals: string[] = []
   const edit: { id: StressId; label: string; checked: boolean }[] = []
@@ -288,5 +306,6 @@ export function stressTrayView(pending: StressSettings, committed: StressSetting
       rows.push({ id, label: STRESS_WORDS[id].tray, slider: { min: r.min, max: r.max, step: r.step, value }, value: STRESS_WORDS[id].size(value), words: STRESS_WORDS[id].size })
     } else rows.push({ id, label: STRESS_WORDS[id].tray, value: STRESS_WORDS[id].value })
   }
-  return { rows, refusals, note: copy.stressTrayNote, pendingDiffers: !sameSettings(pending, committed), edit }
+  const limits = facts !== undefined && offers['higher-taxes'] === null && pending.on['higher-taxes'] ? taxLimitWords(facts) : []
+  return { rows, refusals, limits, note: copy.stressTrayNote, pendingDiffers: !sameSettings(pending, committed), edit }
 }

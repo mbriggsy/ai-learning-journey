@@ -1534,7 +1534,7 @@ export default function Shell({
       noDate: run.kind === 'run' && run.meta.route === 'no-date',
     })
   })()
-  const stressTray = onStress && stressPage?.kind === 'bars' && stress.offers !== null ? stressTrayView(stress.pending, stress.committed, stress.offers) : undefined
+  const stressTray = onStress && stressPage?.kind === 'bars' && stress.offers !== null ? stressTrayView(stress.pending, stress.committed, stress.offers, stress.facts ?? undefined) : undefined
 
   // ── Investment (RC12): the live draft's facts; the what-if open on Analysis is the left side's shown bundle, named as its
   // picker names it. The tab, the picker and the picked bucket are held here so a page move keeps them.

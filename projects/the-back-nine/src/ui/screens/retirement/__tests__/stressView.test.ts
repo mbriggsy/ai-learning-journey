@@ -154,7 +154,7 @@ describe('stressView — the bars', () => {
     expect(both.notes).toContain(slots.stressSameCount([copy.stressSocialSecurity]))
     expect(both.notes.some((n) => n.includes('reads above your plan'))).toBe(false)
     // A stress that can only lower a count carries no sentence (`src/intake/stress.ts`' docblock says which can rise).
-    expect(STRESS_IDS.filter((id) => STRESS_WORDS[id].above !== null)).toEqual(['drop-now', 'drop-at-retirement', 'social-security', 'longer-life', 'lower-returns'])
+    expect(STRESS_IDS.filter((id) => STRESS_WORDS[id].above !== null)).toEqual(['drop-now', 'drop-at-retirement', 'higher-taxes', 'social-security', 'longer-life', 'lower-returns'])
     // Lower returns above Baseline: its own sentence, and Combined's line names it.
     const returns = barsOf(view(headline(7), [['lower-returns', ready(headline(8))], ['social-security', ready(headline(6))], ['combined', ready(headline(6))]]))
     expect(returns.notes).toContain(slots.stressAboveSmallerSavings([copy.stressLowerReturns]))
@@ -162,11 +162,12 @@ describe('stressView — the bars', () => {
     expect(returns.notes).toContain(slots.stressCombinedHolds([copy.stressLowerReturns]))
   })
 
-  it('R9: stresses above Baseline for the same reason share one line naming each (the drops and lower returns: smaller savings)', () => {
+  it('R9: stresses above Baseline for the same reason share one line naming each (the drops, higher taxes and lower returns: smaller savings)', () => {
     const v = barsOf(
       view(headline(6), [
         ['drop-now', ready(headline(7))],
         ['drop-at-retirement', ready(headline(7))],
+        ['higher-taxes', ready(headline(7))],
         ['social-security', ready(headline(7))],
         ['lower-returns', ready(headline(7))],
         ['combined', ready(headline(5))],
@@ -174,11 +175,11 @@ describe('stressView — the bars', () => {
     )
     const above = v.notes.filter((n) => /above your plan:/.test(n))
     expect(above).toEqual([
-      slots.stressAboveSmallerSavings([copy.stressDropNow, copy.stressDropAtRetirement, copy.stressLowerReturns]),
+      slots.stressAboveSmallerSavings([copy.stressDropNow, copy.stressDropAtRetirement, copy.stressHigherTaxes, copy.stressLowerReturns]),
       slots.stressAboveSocialSecurity([copy.stressSocialSecurity]),
     ])
     expect(above[0]).toBe(
-      'Market drop now, Market drop at retirement and Lower returns read above your plan: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
+      'Market drop now, Market drop at retirement, Higher taxes and Lower returns read above your plan: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
     )
     // One sentence each, with one name the words Briggsy read at U1 and U2.
     expect(slots.stressAboveSocialSecurity([copy.stressSocialSecurity])).toBe(
@@ -187,7 +188,30 @@ describe('stressView — the bars', () => {
     expect(slots.stressAboveSmallerSavings([copy.stressLowerReturns])).toBe(
       'Lower returns reads above your plan: smaller savings mean smaller required withdrawals and investment income, and less income can drop under the marketplace discount’s limit or a step of Medicare’s income surcharge.',
     )
-    expect(v.notes).toContain(slots.stressCombinedHolds([copy.stressDropNow, copy.stressDropAtRetirement, copy.stressSocialSecurity, copy.stressLowerReturns]))
+    expect(v.notes).toContain(slots.stressCombinedHolds([copy.stressDropNow, copy.stressDropAtRetirement, copy.stressHigherTaxes, copy.stressSocialSecurity, copy.stressLowerReturns]))
+  })
+
+  it('higher taxes: its bar, its tray row in dollars, and the tray’s line where it can’t reach part of a state’s tax', () => {
+    const offers = stressOffers(DEV_SEEDS.retired)
+    expect(offers['higher-taxes']).toBeNull()
+    const v = barsOf(view(headline(9), [['higher-taxes', ready(headline(8))]], offers))
+    expect(v.bars.find((b) => b.id === 'higher-taxes')).toMatchObject({ name: 'Higher taxes', detail: '20% higher', count: '8 of 10', colorIndex: STRESS_COLOR['higher-taxes'] })
+    const facts = (pricedState: 'NC' | 'PA' | 'FL' | undefined, stopOffsetYears?: number) => ({ stockWeight: 0.6, stopOffsetYears, pricedState })
+    const tray = (f?: ReturnType<typeof facts>, pending = START_SETTINGS) => stressTrayView(pending, START_SETTINGS, offers, f)
+    expect(tray().rows.find((r) => r.id === 'higher-taxes')).toMatchObject({
+      label: 'Every tax you pay rises by this share, every year: 20% turns each $1,000 of tax into $1,200',
+      value: '20% higher',
+      slider: { min: 5, max: 20, step: 5, value: 20 },
+    })
+    // A state the run prices none of (absent, 'elsewhere', an unbuilt roster state): the tax sits in the spending.
+    expect(tray(facts(undefined)).limits).toEqual(['Higher taxes doesn’t raise state income tax, which isn’t priced yet.'])
+    // Pennsylvania with working years left: its tax on pay is the household's own figure's.
+    expect(tray(facts('PA', 5)).limits).toEqual(['Higher taxes doesn’t raise Pennsylvania’s tax on your pay in your working years.'])
+    // Raised whole: North Carolina, Florida, a retired Pennsylvania plan, one stopping in its first year.
+    for (const f of [facts('NC'), facts('FL'), facts('PA'), facts('PA', 0), facts('NC', 5)]) expect(tray(f).limits).toEqual([])
+    // The line rides the row: off in the tray, no line; no facts, no line.
+    expect(tray(facts(undefined), { ...START_SETTINGS, on: { ...START_SETTINGS.on, 'higher-taxes': false } }).limits).toEqual([])
+    expect(tray().limits).toEqual([])
   })
 
   it('the drops’ refusals say why by name, each true of every plan that reaches it', () => {
@@ -290,7 +314,7 @@ describe('stressTrayView — the sentence rows', () => {
     // Market drop now, a percent of the stocks held, from its 20% start; the tray's sentence says when.
     expect(health.rows[0]).toMatchObject({ id: 'drop-now', label: 'Stocks fall right away, at the start of your plan', value: '20% drop', slider: { min: 5, max: 50, step: 5, value: 20 } })
     // At retirement on a working plan's offers: its own sentence beside it.
-    const working = offersOn(DEV_SEEDS.datesplit, { stockWeight: 0.6, stopOffsetYears: 5 })
+    const working = offersOn(DEV_SEEDS.datesplit, { stockWeight: 0.6, stopOffsetYears: 5, pricedState: undefined })
     expect(stressTrayView(START_SETTINGS, START_SETTINGS, working).rows.slice(0, 2).map((r) => [r.id, r.label, r.value])).toEqual([
       ['drop-now', copy.stressTrayDropNow, slots.stressPctDrop(20)],
       ['drop-at-retirement', 'Stocks fall in the year you stop working', '20% drop'],

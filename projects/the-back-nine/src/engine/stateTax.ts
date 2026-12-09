@@ -133,6 +133,9 @@ export interface StateTaxYearContext {
    *  reduces. Never `realizedGain` (the draws' own gains) nor `ongoingTaxable` (PA's clamped-year check reads that).
    *  Tax-free interest is never handed here: it enters no state's base (R11). PRESENCE-keyed: absent ⇒ the literal base. */
   readonly taxableYield?: number
+  /** Higher taxes (the engine-stresses plan's KTD5, `SimulationParams.taxRateFactor`): the multiple of the state's rate a
+   *  stress copy charges. PRESENCE-keyed: absent ⇒ the law's rate. */
+  readonly rateFactor?: number
 }
 
 /** How much of the clamped working year's outside ordinary income enters the state's base, by its
@@ -223,7 +226,10 @@ export function stateIncomeTax(ctx: StateTaxYearContext): number {
   // year (identity at the anchor, so year 0 is the statute figure). Subtracting it flat would index
   // what the law froze: the rosy direction, growing with the horizon (the frozen-nominal Tier 0).
   // A future state whose deduction the law INDEXES must not be deflated — flag it on the profile then.
-  const rate = stateRateForYear(ctx.state, ctx.calendarYear)
+  // Higher taxes (the engine-stresses plan's KTD5): a stress copy's factor scales the rate, never the deduction or the
+  // base (ABSENT ⇒ the law's rate, untouched).
+  const lawRate = stateRateForYear(ctx.state, ctx.calendarYear)
+  const rate = ctx.rateFactor === undefined ? lawRate : lawRate * ctx.rateFactor
   const standardDeduction =
     stateStandardDeductionFor(ctx.state, ctx.filing) / cumulativePriceIndex(ctx.calendarYear)
   return Math.max(0, base - standardDeduction) * rate

@@ -5031,6 +5031,99 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
       // Recorded in the GROSS_UP_MAX_PASSES comment (the highest k measured on this axis).
       expect(highest, 'the axis reaches a real slope (not a flat region everywhere)').toBeGreaterThan(0.3)
     })
+
+    // Higher taxes' top factor (the engine-stresses plan's U5, KTD5 — the derivation lives in the GROSS_UP_MAX_PASSES
+    // comment): every rate times 1.2 scales k to 0.78 × 1.2 = 0.936 at the worst corner, past what 192 passes cover. The
+    // three sweeps above re-run at f = 1.2 (the corner, a clamped year's outside income, the surtax's rental axis), every
+    // run inside the raised cap; and the slope arm reads a real fixed point in the regime the cap was raised for, the
+    // highest an 8,640-point scan found at f = 1.2 (2026-12-09): joint, rent $140,000, Social Security $1,000,000, a
+    // $200,000 full-basis taxable account spent first, so the marginal dollar is pre-tax, in the 37% bracket with the
+    // torpedo uncapped: k = (0.37 × 1.85 + NC's rate) × 1.2 ≈ 0.869, above the law's 0.78 sup and under the factor's 0.936.
+    // The window is narrow: at the law's rates the year's tax fits inside $200,000 (the marginal dollar is the account's,
+    // untaxed), so the law's arm spends $100,000 first; at f = 1.2 that leaves a pre-tax draw big enough to cap the torpedo
+    // (k ≈ 0.49), as it does for a pure-benefit household of any size.
+    it('…and at higher taxes’ top factor (f = 1.2) the same sweeps converge inside the raised cap, at a slope above 0.78 and under 0.936', () => {
+      const F = 1.2
+      const nc = withState(TAX_ON_NO_RMD, 'NC')
+      for (const pool of [2_000_000, 50_000_000]) {
+        for (const ss of [0, 5_000_000]) {
+          for (const conv of [0, 200_000]) {
+            for (const [b, i] of [[0, 0], [500_000, 300_000], [100_000_000, 300_000]] as const) {
+              const clamped = b > 0 ? { contributions: [], bridgeYearMask: [true], workingYearOutsideIncome: [{ ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: 0 }] } : {}
+              expect(() =>
+                runTaxAwareDecumulation({ taxable: pool / 2, pretax: pool / 2, roth: 0 }, realStock, realBond, [0], STOCK_W, 'proportional', nc, {
+                  ssBenefits: [ss],
+                  conversions: [conv],
+                  initialTaxableBasis: 1,
+                  taxRateFactor: F,
+                  ...clamped,
+                }),
+              ).not.toThrow()
+            }
+          }
+        }
+      }
+      for (const filing of ['mfj', 'single'] as const) {
+        for (const start of [2026, 2066]) {
+          const household: Household =
+            filing === 'mfj' ? mkHousehold(start, start - 66, start - 66) : { startCalendarYear: start, filing: 'single', owner: { birthYear: start - 66 } }
+          const config: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...household, retirementState: 'NC' } }
+          for (const rent of [20_000, 140_000, 2_000_000]) {
+            for (const ss of [0, 230_000, 5_000_000]) {
+              for (const net of [0, 60_000]) {
+                expect(() =>
+                  runTaxAwareDecumulation({ taxable: 1_000_000, pretax: 1_000_000, roth: 0 }, realStock, realBond, [net], STOCK_W, 'proportional', config, {
+                    ssBenefits: [ss],
+                    initialTaxableBasis: 1,
+                    ongoingTaxableGrossUp: [rent],
+                    ongoingInvestmentGrossUp: [rent],
+                    taxRateFactor: F,
+                  }),
+                ).not.toThrow()
+              }
+            }
+          }
+        }
+      }
+      const witness: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...mkHousehold(2026, 1960, 1960), retirementState: 'NC' } }
+      const gross = (net: number, taxable: number, taxRateFactor?: number): number => {
+        const rows: LedgerLoopRow[] = []
+        runTaxAwareDecumulation(
+          { taxable, pretax: 20_000_000, roth: 0 },
+          realStock,
+          realBond,
+          [net],
+          STOCK_W,
+          'custom',
+          witness,
+          {
+            ssBenefits: [1_000_000],
+            initialTaxableBasis: taxable,
+            ongoingTaxableGrossUp: [140_000],
+            ongoingInvestmentGrossUp: [140_000],
+            ledgerOut: rows,
+            ...(taxRateFactor !== undefined ? { taxRateFactor } : {}),
+          },
+          ['taxable', 'pretax', 'roth'],
+        )
+        const d = rows[0]!.draw
+        return d.taxable + d.pretax + d.roth
+      }
+      // The plainest input that threw at the old 192-pass cap under f = 1.2 (the 2026-12-09 scan): joint 2026, a $1,000,000
+      // benefit and nothing else, its tax paid from pre-tax money. It converges inside 768.
+      for (const net of [0, 100]) {
+        expect(() =>
+          runTaxAwareDecumulation({ taxable: 0, pretax: 20_000_000, roth: 0 }, realStock, realBond, [net], STOCK_W, 'custom', witness, { ssBenefits: [1_000_000], taxRateFactor: F }, ['taxable', 'pretax', 'roth']),
+        ).not.toThrow()
+      }
+      const slope = (taxable: number, taxRateFactor?: number) => 1 - 100 / (gross(20_100, taxable, taxRateFactor) - gross(20_000, taxable, taxRateFactor))
+      const corner = 0.37 * 1.85 + stateRateForYear('NC', 2026)
+      expect(slope(100_000), 'the law’s rates: the 37% tail, under 0.78').toBeCloseTo(corner, 3)
+      const stressed = slope(200_000, F)
+      expect(stressed).toBeCloseTo(corner * F, 3)
+      expect(stressed, 'the regime the cap was raised for').toBeGreaterThan(0.78)
+      expect(stressed).toBeLessThan(0.78 * F)
+    })
   })
 
   // The working-year tax floor's NC half (2026-10-20, KTD7) inside the real gross-up: `dip`'s clamped 2030

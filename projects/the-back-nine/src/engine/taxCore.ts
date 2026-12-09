@@ -332,6 +332,12 @@ export function netInvestmentIncomeTax(
  * With `realizedGain = 0` and `investmentIncome = 0` this is byte-identical to {@link ordinaryIncomeTax} (MAGI =
  * ordinary income, nothing to shelter, stack or surtax), so an overlay year with no taxable-bucket realization and no
  * investment income reduces EXACTLY to the M3/M4 fixed point.
+ *
+ * HIGHER TAXES (the engine-stresses plan's KTD5): `rateFactor`, present only on a stress copy (`SimulationParams.
+ * taxRateFactor`), multiplies every rate here — each ordinary band's, both long-term gain rates and the surtax's. Each
+ * piece is a rate times a base the factor never touches (the band widths, the gain in each band, the surtax's smaller
+ * of investment income and MAGI over the line), so scaling the sum scales every rate at once, with every edge, deduction
+ * and line where it was. ABSENT ⇒ the sum as before, untouched.
  */
 export function ordinaryPlusCapitalGainsTax(
   ordinaryIncome: number,
@@ -340,6 +346,7 @@ export function ordinaryPlusCapitalGainsTax(
   filing: FilingStatus,
   count65: number,
   calendarYear: number,
+  rateFactor?: number,
 ): number {
   const gain = Math.max(0, realizedGain)
   const magi = federalMagi(ordinaryIncome, realizedGain)
@@ -349,7 +356,8 @@ export function ordinaryPlusCapitalGainsTax(
   const gainTaxable = Math.max(0, gain - leftoverDeduction)
   const regular = progressiveOrdinaryTax(ordinaryTaxable, bracketsFor(filing)) + capitalGainsTax(gainTaxable, ordinaryTaxable, filing)
   const surtax = netInvestmentIncomeTax(investmentIncome, magi, filing, calendarYear)
-  return surtax > 0 ? regular + surtax : regular
+  const tax = surtax > 0 ? regular + surtax : regular
+  return rateFactor === undefined ? tax : tax * rateFactor
 }
 
 /** The ordinary TAXABLE income {@link ordinaryPlusCapitalGainsTax} computes for the same arguments — its own

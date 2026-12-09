@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import { productionMarket } from '@engine/reference/methodology'
+import { ENGINE_MAX_TAX_RATE_FACTOR, validateParams } from '@engine/simulate'
 import { householdBenefits, survivorBenefitAnnual } from '@engine/socialSecurityBenefit'
 import { canonicalIdentityToken } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -39,7 +40,7 @@ function frozen<T>(v: T): T {
 /** The plan's facts as compiled on the spine (nobody works, so no stop offset): the run's own stock share. */
 const spineFacts = (d: ScenarioDraft): StressPlanFacts => planFacts(buildSpineParams(d)!, undefined)
 /** A working plan's facts at a stop offset (the gates read only these two numbers; the runner's tests compile real ones). */
-const workingFacts = (stopOffsetYears: number, stockWeight = 0.6): StressPlanFacts => ({ stockWeight, stopOffsetYears })
+const workingFacts = (stopOffsetYears: number, stockWeight = 0.6): StressPlanFacts => ({ stockWeight, stopOffsetYears, pricedState: undefined })
 
 function copyOf(draft: ScenarioDraft, choice: StressChoice, facts: StressPlanFacts = spineFacts(health)): ScenarioDraft {
   const r = applyStress(draft, choice, facts)
@@ -255,7 +256,50 @@ describe('a longer life: the draft as it was, and the years added to every drawn
   })
 })
 
+describe('higher taxes: the draft as it was, and every tax rate times 1 plus the share on the run', () => {
+  it('sets the factor on the built params and nothing else; offered on every plan; refuses a size off its range', () => {
+    const plan = buildSpineParams(health)!
+    const r = applyStress(frozen(structuredClone(health)), { id: 'higher-taxes', size: 20 }, spineFacts(health))
+    if (!r.ok || r.editParams === undefined) throw new Error(`[test setup] ${JSON.stringify(r)}`)
+    expect(r.draft).toEqual(health)
+    const taxed = r.editParams(plan)
+    expect(taxed.taxRateFactor).toBe(1.2)
+    expect({ ...taxed, taxRateFactor: undefined }).toEqual({ ...plan, taxRateFactor: undefined })
+    expect(plan.taxRateFactor).toBeUndefined()
+    // Every size the slider allows is a factor the engine admits (its convergence proof stops at 1.2), and 20 is the top.
+    expect([STRESS_RANGES['higher-taxes'].min, STRESS_RANGES['higher-taxes'].max, STRESS_RANGES['higher-taxes'].start]).toEqual([5, 20, 20])
+    for (let size = STRESS_RANGES['higher-taxes'].min; size <= STRESS_RANGES['higher-taxes'].max; size += STRESS_RANGES['higher-taxes'].step) {
+      const run = applyStress(health, { id: 'higher-taxes', size }, spineFacts(health))
+      if (!run.ok || run.editParams === undefined) throw new Error(`[test] ${size}`)
+      expect(validateParams(run.editParams(plan)), `size ${size}`).toBeNull()
+      expect(run.editParams(plan).taxRateFactor).toBeLessThanOrEqual(ENGINE_MAX_TAX_RATE_FACTOR)
+    }
+    for (const [seed, facts] of [[health, spineFacts(health)], [DEV_SEEDS.retired, spineFacts(DEV_SEEDS.retired)], [datesplit, workingFacts(5)]] as const) {
+      expect(stressOffer(seed, 'higher-taxes', facts)).toBeNull()
+    }
+    for (const size of [0, 25, 12.5]) {
+      expect(applyStress(health, { id: 'higher-taxes', size }, spineFacts(health))).toEqual({ ok: false, refusal: { kind: 'size-outside-range', id: 'higher-taxes', size } })
+    }
+  })
+
+  it('the facts read the BUILT overlay’s state, roster-filtered: NC priced, an unpriced state none', () => {
+    expect(spineFacts(DEV_SEEDS.healthnc).pricedState).toBe('NC')
+    expect(spineFacts(health).pricedState).toBe(buildSpineParams(health)!.overlay?.retirementState === 'NC' ? 'NC' : undefined)
+    expect(spineFacts({ ...health, retirementState: 'elsewhere' }).pricedState).toBeUndefined()
+  })
+})
+
 describe('Combined: every chosen stress at once', () => {
+  it('carries the tax factor beside the market edits and a longer life, each touching only its own field', () => {
+    const plan = buildSpineParams(health)!
+    const r = applyStresses(health, [{ id: 'lower-returns', size: 1 }, { id: 'higher-taxes', size: 15 }, { id: 'longer-life', size: 3 }], spineFacts(health))
+    if (!r.ok || r.editParams === undefined) throw new Error(`[test setup] ${JSON.stringify(r)}`)
+    const composed = r.editParams(plan)
+    expect(composed.taxRateFactor).toBe(1.15)
+    expect(composed.lifespanShiftYears).toBe(3)
+    expect(composed.market.stock.mean).toBeCloseTo(plan.market.stock.mean - 0.01, 12)
+  })
+
   it('carries both drops, each in its own year, after the market edits', () => {
     const choices: StressChoice[] = [{ id: 'drop-at-retirement', size: 30 }, { id: 'lower-returns', size: 2 }, { id: 'drop-now', size: 20 }]
     const r = applyStresses(datesplit, choices, workingFacts(6))

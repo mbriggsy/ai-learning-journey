@@ -237,33 +237,41 @@ export const RC_PAIRS: readonly RcPair[] = [
   { a: 'salmon', b: 'purple', where: 'the stress test out-of-pocket medical beside Combined', verdict: { kind: 'floor' } },
   { a: 'sky', b: 'purple', where: 'the stress test marketplace discount beside Combined', verdict: { kind: 'floor' } },
   // The stress test at eleven bars (the engine-stresses plan's U9), each neighbour pair in the page's order: Baseline,
-  // market drop now red, market drop at retirement orange, higher taxes teal, Social Security, longer lives orchid,
+  // market drop now red, market drop at retirement orange, higher taxes blue (U5; U9 had reserved teal), Social Security, longer lives orchid,
   // higher inflation sand, out-of-pocket medical, the marketplace discount, lower returns deep indigo, Combined. A pair
   // the Edit drawer makes adjacent stands on the name under each bar and its printed count (ref 2.13).
   { a: 'indigo', b: 'red', where: 'the stress test Baseline beside market drop now', verdict: { kind: 'floor' } },
   { a: 'red', b: 'orange', where: 'the stress test market drop now beside market drop at retirement', verdict: { kind: 'floor' } },
-  { a: 'orange', b: 'teal', where: 'the stress test market drop at retirement beside higher taxes', verdict: { kind: 'floor' } },
-  { a: 'teal', b: 'lightGreen', where: 'the stress test higher taxes beside Social Security', verdict: { kind: 'floor' } },
+  { a: 'orange', b: 'blue', where: 'the stress test market drop at retirement beside higher taxes', verdict: { kind: 'floor' } },
+  { a: 'blue', b: 'lightGreen', where: 'the stress test higher taxes beside Social Security', verdict: { kind: 'floor' } },
   { a: 'lightGreen', b: 'orchid', where: 'the stress test Social Security beside longer lives', verdict: { kind: 'floor' } },
   { a: 'orchid', b: 'sand', where: 'the stress test longer lives beside higher inflation', verdict: { kind: 'floor' } },
   { a: 'sand', b: 'salmon', where: 'the stress test higher inflation beside out-of-pocket medical', verdict: { kind: 'floor' } },
   { a: 'sky', b: 'deepIndigo', where: 'the stress test marketplace discount beside lower returns', verdict: { kind: 'floor' } },
   { a: 'deepIndigo', b: 'purple', where: 'the stress test lower returns beside Combined', verdict: { kind: 'floor' } },
-  // Neighbours a REFUSAL or a stress not yet built makes (the engine-stresses plan's U3): every retired plan refuses market
-  // drop at retirement, so market drop now sits beside Social Security until higher taxes lands between them (U5), as
-  // market drop at retirement does on a working plan. U5 owes one more: on a retired plan market drop now beside higher
-  // taxes for good, and red against teal measured 0.063 under deuteranopia (U3, 2026-12-08), under the floor.
-  { a: 'red', b: 'lightGreen', where: 'the stress test market drop now beside Social Security (a retired plan, until U5)', verdict: { kind: 'floor' } },
+  // Neighbours a REFUSAL or a stress not yet built makes (the engine-stresses plan's U3, U5): every retired plan refuses market
+  // drop at retirement, so market drop now sits beside higher taxes for good. U9's reserved teal measured 0.063 against red
+  // under deuteranopia, so U5 took blue, the one spare slot that clears red, orange and light green (0.202, 0.325, 0.247;
+  // green 0.057 and teal 0.063 against red; umber clears all three but is the inherited IRA's, always zigzag). A plan with
+  // no stocks refuses both drops (Baseline beside higher taxes), and one with no Social Security benefit refuses that bar
+  // (higher taxes beside longer lives): blue merges with both, so those stand on the bars' names and counts.
+  { a: 'red', b: 'blue', where: 'the stress test market drop now beside higher taxes (a retired plan)', verdict: { kind: 'floor' } },
+  {
+    a: 'indigo',
+    b: 'blue',
+    where: 'the stress test Baseline beside higher taxes (a plan holding no stocks refuses both market drops)',
+    verdict: { kind: 'cue', cue: 'the stress name under each bar and its count printed on top; Baseline outlined' },
+  },
+  {
+    a: 'blue',
+    b: 'orchid',
+    where: 'the stress test higher taxes beside longer lives (a plan with no Social Security benefit)',
+    verdict: { kind: 'cue', cue: 'the stress name under each bar and its count printed on top' },
+  },
   // U4: longer lives sits beside out-of-pocket medical until higher inflation lands between them (U6), and beside lower
   // returns on a plan that refuses out-of-pocket medical and the marketplace discount (`retired`), until U6 too.
   { a: 'orchid', b: 'salmon', where: 'the stress test longer lives beside out-of-pocket medical (until U6)', verdict: { kind: 'floor' } },
   { a: 'orchid', b: 'deepIndigo', where: 'the stress test longer lives beside lower returns (a plan refusing the two health stresses, until U6)', verdict: { kind: 'floor' } },
-  {
-    a: 'orange',
-    b: 'lightGreen',
-    where: 'the stress test market drop at retirement beside Social Security (a working plan, until U5)',
-    verdict: { kind: 'cue', cue: 'the stress name under each bar and its count printed on top' },
-  },
   // Investment (RC12): Asset Allocation's stocks indigo, bonds light green, cash orange (dotted) in one ring, each part
   // also named with its share in the table beside it; Tax Allocation's buckets are the withdrawal stacks' rows above
   // (taxable blue against pre-tax orange, pre-tax against Roth green, Roth against HSA sky, HSA against taxable).

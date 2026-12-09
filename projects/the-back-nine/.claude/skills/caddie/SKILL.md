@@ -71,6 +71,7 @@ pnpm caddie:walk                                                          # defa
 CADDIE_TARGETS="seed:retired,vault:datesavedrisen,solve:surplus,intake:new" pnpm caddie:walk   # a target list
 CADDIE_SEED=budget pnpm caddie:walk                                       # back-compat: one seed target
 CADDIE_TARGETS="seed:homesale" CADDIE_EXTRAS_ONLY=1 pnpm caddie:walk      # a seed's SEED_EXTRAS states alone (a one-surface pre-walk)
+CADDIE_TARGETS="seed:retired,seed:dip" CADDIE_PAGES=stress-test pnpm caddie:walk   # only those pages, each shut and with its tray open (a one-page pre-walk)
 ```
 
 Every walk runs under reduced motion from its first page: the harness pins the page clock, which freezes

@@ -3663,11 +3663,11 @@ export const copy = {
   stressTitle: 'Stress test: odds of success',
   stressAxisTitle: 'Futures out of 10',
   stressDescription:
-    'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in. Your plan as it stands is the outlined bar first, every stress at once the cross-hatched bar last, and each bar prints its count on top.',
+    'One bar per stress on a scale from 0 to 10: how many of 10 futures your money lasts in. Your plan as it stands is the outlined bar first, all of the stresses at once the cross-hatched bar last, and each bar prints its count.',
   stressBaseline: 'Baseline',
   stressBaselineSub: 'your plan',
   stressCombined: 'Combined',
-  stressCombinedSub: 'every stress at once',
+  stressCombinedSub: 'all of these at once',
   stressSocialSecurity: 'Social Security',
   stressOutOfPocket: 'Out-of-pocket medical',
   stressSubsidyRules: 'Marketplace discount',
@@ -3684,9 +3684,12 @@ export const copy = {
   stressRefusedNoBenefit: 'Social Security: nobody in your plan has a Social Security benefit, so there is nothing to lower.',
   stressRefusedNoOop:
     'Out-of-pocket medical: your plan has no out-of-pocket figure, so there is nothing to raise. Adding one under Profile → Expenses runs this stress too.',
-  stressRefusedNoMarketplace: 'Marketplace discount: nobody in your plan buys marketplace cover before 65, so the subsidy rules don’t reach it.',
+  /** The not-run note's own sentence for out-of-pocket medical (U7's Caddie walk): a missing figure, never a stress that
+   *  doesn't apply, so it leaves the not-run list. */
+  stressNotRunNoOop: 'Out-of-pocket medical isn’t run: your plan has no out-of-pocket figure yet.',
+  stressRefusedNoMarketplace: 'Marketplace discount: nobody in your plan buys health insurance on the marketplace before 65, so the discount never applies.',
   stressRefusedCurrentLaw:
-    'Marketplace discount: your plan already uses current law’s smaller discount, the cautious case, so switching the rules could only help. It isn’t a stress for your plan.',
+    'Marketplace discount: your plan already uses current law’s smaller discount, the cautious case, so the only switch, to the bigger discount, could only help. It isn’t a stress for your plan.',
   stressTraySs: 'Social Security pays less than your statements say, from the start',
   stressTrayOop: 'Out-of-pocket medical costs run higher than your figure',
   stressTrayAca: 'The marketplace discount drops back to current law',
@@ -6446,7 +6449,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2930` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2932` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -8165,7 +8168,9 @@ export const slots = {
   /** Higher inflation's size: percentage points on every year's price rise (the engine-stresses plan's R4). */
   stressPointsHigher: (points: number): string => `${points} point${points === 1 ? '' : 's'} higher`,
   /** A market drop's size: a percent of the stocks held (the engine-stresses plan's R1, R2). */
-  stressPctDrop: (pct: number): string => `${pct}% drop`,
+  // Stocks alone fall (RightCapital's "the equity portion"), so the size says so: a bare "20% drop" read as the whole
+  // savings falling 20%, a bigger crash than the one run (U7's Caddie walk; a 60/40 mix loses about 12%).
+  stressPctDrop: (pct: number): string => `${pct}% stock drop`,
   /** A longer life's size: whole years past each drawn lifespan (the engine-stresses plan's R6). */
   stressYearsLonger: (years: number): string => `${years} year${years === 1 ? '' : 's'} longer`,
   /** R9's line for a longer life (`src/intake/stress.ts`' docblock: only a couple's can rise, so "both of you" holds for every
@@ -8212,6 +8217,13 @@ export const slots = {
   stressNotRun: (names: readonly string[]): string => `Not run on your plan: ${andList(names)}. Action items says why${names.length === 1 ? '' : ' for each'}.`,
   /** R9's line where Combined holds a stress whose own bar reads above Baseline. */
   stressCombinedHolds: (names: readonly string[]): string => `Combined includes ${andList(names)}, whose own bar${names.length === 1 ? ' reads' : 's read'} above your plan.`,
+  /** Where Combined reads below every stress on its own (U7's Caddie walk): the stresses compound, so the ones that don't
+   *  move the count alone still count together. Rides the same note as the same-count line where there is one. */
+  stressCombinedLower: (count: string): string => `Combined reads ${count}, lower than any stress on its own: each stress lands on a plan the others have already made weaker.`,
+  /** The same, after the same-count line (U7's fix read): a stress that keeps the count can still cost part of a step, so it
+   *  never reads as costing nothing. "Can": on some plans such a stress costs nothing, or helps. */
+  stressCombinedLowerAfterSame: (count: string, one: boolean): string =>
+    `${one ? 'It' : 'Each'} can still cost less than one future in 10, and together the stresses make each other worse: Combined reads ${count}.`,
   // --- Investment (Act 6 · RC12). A percent here is a share of the savings, printed by `investmentView.ts`'s one rounding
   // rule; the dollar figures are entered balances (facts, so no "~"). ---
   assetPct: (pct: number): string => `${pct}%`,

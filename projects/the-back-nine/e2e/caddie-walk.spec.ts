@@ -46,7 +46,8 @@ import { conversionLineChoice } from '../src/ui/rothLinePlan'
  *    discount is applied, then on `healthnc` and `healthss` the tray's Roth row with its notes and the discount line);
  *    then, where the home's StaleBanner carries a standing line with a door, that door's drawer
  *    (`door-<slug>`), the shell's one home for a "this answer may be out of date" fix. `CADDIE_EXTRAS_ONLY=1` walks a
- *    seed's extras alone (a pre-walk of one new surface).
+ *    seed's extras alone (a pre-walk of one new surface); `CADDIE_PAGES=<screen>,…` walks only those pages, each shut
+ *    and then with its Action Items tray open (a pre-walk of one page).
  *  - `vault:<key>` — the decrypt-on-return arc: the unlock card (`unlock`), the re-entry gate where the return raises
  *    one (`gate`), the affirmed home (`landing`) and its standing line's drawer where it has one.
  *  - `solve:<key>` — the recommend-second arc on Tax Strategies: its first frame (`landing`), the goal picked by its
@@ -1055,11 +1056,45 @@ const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promi
  *  panel reads those states alone), skipping the home, the page walk and the standing line's drawer. */
 const EXTRAS_ONLY = process.env.CADDIE_EXTRAS_ONLY === '1'
 
+/** `CADDIE_PAGES=stress-test,…` (a comma list of shell screens): a seed walk captures only those pages, each settled
+ *  (`page-<screen>`) and then with its Action Items tray open where it has one (`page-<screen>-tray`), skipping the home,
+ *  every other page, the extras and the standing line's drawer (a pre-walk of one page; the engine-stresses plan's U7). */
+const PAGES_ONLY = process.env.CADDIE_PAGES?.split(',').map((s) => s.trim()).filter((s) => s !== '')
+
+/** The page's Action Items tray opened and captured (the sheet on the phone), then shut; a page with no tray is skipped. */
+async function captureTrayOpen(page: Page, dir: string): Promise<void> {
+  const handle = page.getByRole('button', { name: copy.trayHandle, exact: true })
+  if ((await handle.count()) === 0) return
+  const phone = (page.viewportSize()?.width ?? 0) < 768
+  const id = await handle.getAttribute('aria-controls')
+  await handle.click()
+  const tray = phone ? page.getByRole('dialog', { name: copy.trayHandle }) : page.locator(`#${id}`)
+  await expect(tray, 'the tray never opened').toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(600)
+  await captureState(page, dir)
+  if (phone) await page.keyboard.press('Escape')
+  else await handle.click()
+  await expect(tray, 'the tray never shut').toHaveCount(0, { timeout: 10_000 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(600)
+}
+
 /** `seed:<key>`: the home, every shell page in the route table's order, the seed's own extras, then the standing line's drawer. */
 async function walkSeed(page: Page, key: string, outDir: string): Promise<void> {
   if (EXTRAS_ONLY && SEED_EXTRAS[key] === undefined) throw new Error(`CADDIE_EXTRAS_ONLY=1, but seed:${key} has no SEED_EXTRAS row`)
+  const unknown = (PAGES_ONLY ?? []).filter((s) => !ROUTE_ROWS.some((r) => r.screen === s))
+  if (unknown.length > 0) throw new Error(`CADDIE_PAGES names no shell screen: ${unknown.join(', ')}`)
   await gotoSeedFinal(page, key)
   await expect(page.locator('main.result[data-shell-screen="snapshot"]'), `?seed=${key}: the answer never landed on the home`).toBeAttached()
+  if (PAGES_ONLY !== undefined) {
+    for (const row of ROUTE_ROWS) {
+      if (!PAGES_ONLY.includes(row.screen)) continue
+      await showPage(page, routeHash(routeOf(row)), row.screen)
+      await captureState(page, path.join(outDir, `page-${row.screen}`))
+      await captureTrayOpen(page, path.join(outDir, `page-${row.screen}-tray`))
+    }
+    return
+  }
   if (!EXTRAS_ONLY) {
     await showPage(page, '#/dashboard/snapshot', 'snapshot')
     await captureState(page, path.join(outDir, 'landing'))

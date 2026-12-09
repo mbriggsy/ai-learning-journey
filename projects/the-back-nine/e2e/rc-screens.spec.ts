@@ -3509,12 +3509,16 @@ async function enterStress(page: Page, seed: string, phone = false): Promise<voi
   await gotoSeedFinal(page, seed)
   await expect(page.locator('main.result[data-shell-screen="snapshot"]'), 'the seed never landed on Snapshot').toBeAttached({ timeout: 30_000 })
   await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+  // Every bar runs live when the page is first shown (the fit cache holds only the date search, `fitEngineCache.ts`), so
+  // the first landing is a full run of every bar: its wall time is logged beside Refresh's (the engine-stresses plan's U7).
+  const t0 = Date.now()
   if (phone) {
     await page.getByRole('button', { name: copy.shellMenuOpen, exact: true }).click()
     await page.getByRole('dialog', { name: copy.shellMenuTitle }).getByRole('link', { name: STRESS_PAGE.page, exact: true }).click()
     await expect(page.locator(`main.result[data-shell-screen="${STRESS_PAGE.screen}"]`)).toBeAttached()
   } else await showPage(page, STRESS_PAGE)
   await stressLanded(page, seed)
+  console.log(`[rc11-timing] ${seed}${phone ? ' PHONE' : ''}: the page's first landing (${(await stressBars(page, phone)).length - 1} bars beside Baseline) in ${((Date.now() - t0) / 1000).toFixed(1)} s`)
 }
 
 /** Each bar's drawn length and its printed count, matched by position: each count sits over its own column, or on the
@@ -3523,9 +3527,12 @@ async function stressBars(page: Page, across = false): Promise<{ readonly id: st
   return page.evaluate(
     ({ sel, across }) => {
       const c = document.querySelector(sel)!
+      // A count wrapped onto two lines (past six bars, U9) keeps Highcharts' zero-width space at the break, which `\s`
+      // and `trim()` never match: drop it, or "better than 9 in 10" reads as no count at all (first met on `surplus`, U7).
+      const words = (s: string | null) => (s ?? '').replace(/\u200b/g, '').trim()
       const labels = [...c.querySelectorAll('.highcharts-data-label text')].map((t) => {
         const b = t.getBoundingClientRect()
-        return { text: [...t.querySelectorAll('tspan')].length > 0 ? [...t.childNodes].map((n) => (n.textContent ?? '').trim()).filter((s) => s !== '').join(' ') : (t.textContent ?? '').trim(), x: b.left + b.width / 2, y: b.top + b.height / 2 }
+        return { text: [...t.querySelectorAll('tspan')].length > 0 ? [...t.childNodes].map((n) => words(n.textContent)).filter((s) => s !== '').join(' ') : words(t.textContent), x: b.left + b.width / 2, y: b.top + b.height / 2 }
       })
       return [...c.querySelectorAll('.highcharts-point.b9-stress-bar')].map((el) => {
         const b = el.getBoundingClientRect()
@@ -3600,19 +3607,36 @@ const stressNamesAtStart = (seed: keyof typeof DEV_SEEDS, facts: StressPlanFacts
 /** The tray's rows at the start (each offered stress the tray has on). */
 const stressTrayRowsAtStart = (seed: keyof typeof DEV_SEEDS, facts: StressPlanFacts): number => stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS[seed], facts)).rows.length
 
-/** R9's grouped line for the counts the page DREW: every bar printing Baseline's count, by name (null where none does). */
+/** R9's count note for the counts the page DREW: every bar printing Baseline's count, by name, then (U7) Combined's line
+ *  where it reads below every stress on its own, in one note; null where neither applies. */
 function sameCountLine(bars: readonly { readonly id: string; readonly count: string }[]): string | null {
   const flat = (t: string) => t.replace(/\s+/g, ' ')
   const baseline = flat(bars.find((b) => b.id === 'baseline')!.count)
   const same = bars.filter((b) => b.id !== 'baseline' && flat(b.count) === baseline).map((b) => barName(b.id as StressBarId))
-  if (same.length === 0) return null
-  return baseline === slots.xOfTen(0) ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same)
+  const sameText = same.length === 0 ? null : baseline === slots.xOfTen(0) ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same)
+  const combined = bars.find((b) => b.id === 'combined')
+  const singles = bars.filter((b) => b.id !== 'baseline' && b.id !== 'combined')
+  const sameSingles = same.filter((n) => n !== copy.stressCombined).length
+  const lower =
+    combined === undefined || singles.length === 0 || !singles.every((b) => countRank(combined.count) < countRank(b.count))
+      ? null
+      : sameText !== null && sameSingles === same.length
+        ? slots.stressCombinedLowerAfterSame(flat(combined.count), sameSingles === 1)
+        : slots.stressCombinedLower(flat(combined.count))
+  const line = [sameText, lower].filter((l): l is string => l !== null).join(' ')
+  return line === '' ? null : line
 }
 
+/** A printed count's place on the 0-to-10 grid: "better than 9 in 10" (the over-funded ceiling) above "9 of 10". */
+const countRank = (t: string): number => (/better than/.test(t) ? 9.5 : Number(t.replace(/\s+/g, ' ').trim().split(' ')[0]))
+
+/** `surplus` prints the widest count, "better than 9 in 10", on every bar at every size (the plan's U2 counts), so it is
+ *  the seed where counts would meet first (the engine-stresses plan's U7). */
 const STRESS_SEEDS = [
   { seed: 'retired', working: false },
   { seed: 'health', working: false },
   { seed: 'dip', working: true },
+  { seed: 'surplus', working: false },
 ] as const
 
 test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
@@ -3642,11 +3666,42 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
       // inside the one frame. A seed where none does draws no such line.
       const same = sameCountLine(await stressBars(page))
       if (seed === 'health') expect(same, 'health: every bar reads Baseline’s count').not.toBeNull()
+      // Combined below every stress alone says the stresses compound (U7's Caddie walk): on every seed here but `surplus`,
+      // whose bars all print the ceiling, so this arm is never vacuous.
+      if (seed !== 'surplus') expect(same ?? '', `${seed}: Combined's line where it reads below every stress alone`).toMatch(/lower than any stress on its own|make each other worse/)
       if (same !== null) {
         const note = page.locator('[data-stress-note]').first()
         await expect(note).toHaveText(same)
         expect(await note.evaluate((el) => el.getBoundingClientRect().bottom), `${seed}: the same-count line inside the first frame`).toBeLessThanOrEqual(REAL.height)
-      } else await expect(page.locator('[data-stress-note]').filter({ hasText: /move your plan’s count|no stress can read lower/ })).toHaveCount(0)
+      } else await expect(page.locator('[data-stress-note]').filter({ hasText: /move your plan’s count|no stress can read lower|lower than any stress|make each other worse/ })).toHaveCount(0)
+      // Each stress lands its own reading (the register's *No real-browser arm shows a stress landing its own reading*,
+      // closed by the engine-stresses plan's U7): every stressed bar the page drew sits at or below Baseline, or a note
+      // under the chart names it (R9's above-Baseline line, or Combined's). On `retired` the start sizes move counts:
+      // lower returns 88.05% → 78.35% and higher inflation → 77.95% (the plan's U2 and U6 counts), each "8 of 10" against
+      // Baseline's "9 of 10", and Combined further, so the stresses' own runs reached the bars.
+      const drawn = await stressBars(page)
+      const baseRank = countRank(drawn.find((b) => b.id === 'baseline')!.count)
+      const notes = await page.locator('[data-stress-note]').allInnerTexts()
+      for (const b of drawn) {
+        if (b.id === 'baseline' || countRank(b.count) <= baseRank) continue
+        expect(notes.some((n) => n.includes(barName(b.id as StressBarId))), `${seed}: the ${b.id} bar reads "${b.count}" above Baseline with no line saying why (${notes.join(' / ')})`).toBe(true)
+      }
+      // R13: a screen reader hears every bar's name and the count it prints (the accessibility module speaks each point's
+      // `custom.point` sentence, `stressBarsOptions.ts`, as the bar's own label).
+      const spoken = await page.locator(`${STRESS_CHART} .highcharts-point.b9-stress-bar`).evaluateAll((els) =>
+        els.map((el) => ({ id: /b9-stress-bar--([a-z-]+)/.exec(el.getAttribute('class') ?? '')?.[1] ?? '?', label: (el.getAttribute('aria-label') ?? '').replace(/\s+/g, ' ') })),
+      )
+      for (const b of drawn) {
+        const label = spoken.find((s) => s.id === b.id)?.label ?? ''
+        expect(label, `${seed}: the ${b.id} bar's spoken name`).toContain(b.id === 'baseline' ? copy.stressBaseline : barName(b.id as StressBarId))
+        expect(label, `${seed}: the ${b.id} bar's spoken count`).toContain(b.count.replace(/\s+/g, ' '))
+      }
+      if (seed === 'retired')
+        for (const id of ['lower-returns', 'higher-inflation', 'combined'] as const) {
+          const bar = drawn.find((b) => b.id === id)
+          expect(bar, `retired: the ${id} bar drew`).toBeDefined()
+          expect(countRank(bar!.count), `retired: the ${id} bar ("${bar!.count}") lands below Baseline`).toBeLessThan(baseRank)
+        }
       await auditStressText(page, `${seed} REAL`, names)
       await assertStressHeights(page, `${seed} REAL`)
       if (working) await expect(page.locator('[data-stress-reads-at]').first()).toHaveText(/if you stop in \d{4}/)
@@ -3698,6 +3753,9 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
       await slider.focus()
       await page.keyboard.press('ArrowRight')
       await expect(tray.locator('[data-tray-row="social-security"] [data-stress-size]')).toHaveText(slots.stressPctLess(25))
+      // A screen reader hears the size in the row's own words, never a bare number (U9's `valueText`; the ARIA snapshot
+      // prints only the number, so the Caddie's CVD seat could not see it).
+      await expect(slider, `${seed}: the slider's spoken size`).toHaveAttribute('aria-valuetext', slots.stressPctLess(25))
       await expect(page.locator('[data-tray-words]')).toHaveText(copy.trayPending)
       expect(await stressBars(page), `${seed}: a slider moved a bar`).toEqual(before)
       const t0 = Date.now()

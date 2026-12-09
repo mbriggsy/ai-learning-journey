@@ -180,8 +180,13 @@ export function stressView(input: StressViewInput): StressPageView {
   const why: string[] = []
   let loading = false
   // Each stress left on that this plan can't run, by name in one line (its reason is the tray's, U9).
-  const notRun = STRESS_IDS.filter((id) => input.offers[id] !== null && committed.on[id]).map(barName)
-  if (notRun.length > 0) why.push(slots.stressNotRun(notRun))
+  // A missing out-of-pocket figure is a number the plan lacks, never a stress that doesn't apply, so it leaves the not-run
+  // list for its own sentence in the same note (U7's Caddie walk: four seats read it as "medical costs don't apply to us").
+  const refused = STRESS_IDS.filter((id) => input.offers[id] !== null && committed.on[id])
+  const noFigure = refused.filter((id) => input.offers[id]?.kind === 'no-out-of-pocket')
+  const notRun = refused.filter((id) => !noFigure.includes(id)).map(barName)
+  const notRunNote = [...(notRun.length > 0 ? [slots.stressNotRun(notRun)] : []), ...(noFigure.length > 0 ? [copy.stressNotRunNoOop] : [])].join(' ')
+  if (notRunNote !== '') why.push(notRunNote)
   /** The bars with a number, by id (R9 reads only these: a bar with no number never "reads the same"). */
   const counted: { readonly id: StressBarId; readonly count: string; readonly height: number }[] = []
   for (const id of [...STRESS_IDS, 'combined'] as const) {
@@ -236,7 +241,23 @@ export function stressView(input: StressViewInput): StressPageView {
 function countNotes(baseline: { readonly count: string; readonly height: number }, counted: readonly { readonly id: StressBarId; readonly count: string; readonly height: number }[], combinedAsked: boolean): string[] {
   const notes: string[] = []
   const same = counted.filter((b) => b.count === baseline.count).map((b) => barName(b.id))
-  if (same.length > 0) notes.push(baseline.height === 0 ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same))
+  const sameLine = same.length === 0 ? null : baseline.height === 0 ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same)
+  // Combined below every stress on its own says why, in the same note as the same-count line (U7's Caddie walk: on `health`
+  // seven bars at "9 of 10" sat beside Combined at "3 of 10", and "doesn't move your plan's count" read as "doesn't matter").
+  // One note either way, so the six-note budget under the chart holds (U9).
+  // After the same-count line it also says a stress that keeps the count can still cost part of a step (U7's fix read: two
+  // seats read "doesn't move your plan's count" as "costs nothing" beside Combined's fall).
+  const combined = counted.find((b) => b.id === 'combined')
+  const singles = counted.filter((b) => b.id !== 'combined')
+  const sameSingles = same.filter((n) => n !== barName('combined')).length
+  const lowerLine =
+    combined === undefined || singles.length === 0 || !singles.every((b) => rankOf(combined) < rankOf(b))
+      ? null
+      : sameLine !== null && sameSingles === same.length
+        ? slots.stressCombinedLowerAfterSame(combined.count, sameSingles === 1)
+        : slots.stressCombinedLower(combined.count)
+  const countLine = [sameLine, lowerLine].filter((l): l is string => l !== null).join(' ')
+  if (countLine !== '') notes.push(countLine)
   const above = counted.filter((b): b is typeof b & { readonly id: StressId } => b.id !== 'combined' && rankOf(b) > rankOf(baseline)).map((b) => b.id)
   // One line per reason, naming every bar above for it (the drops and lower returns share theirs), in the page's order.
   const byReason = new Map<(names: readonly string[]) => string, string[]>()

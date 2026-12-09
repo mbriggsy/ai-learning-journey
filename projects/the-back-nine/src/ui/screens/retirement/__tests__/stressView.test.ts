@@ -35,10 +35,12 @@ const view = (plan: WhatIfReading | null, bars: [StressBarId, StressBarRun][], o
 const ready = (reading: WhatIfReading): StressBarRun => ({ kind: 'ready', reading, updating: false })
 /** The words for each stress the plan refuses, in the page's order (the table's): the tray's. */
 const refusedWords = (offers: StressOffers): string[] => STRESS_IDS.flatMap((id) => (offers[id] === null ? [] : [offerWords(offers[id])]))
-/** Under the chart, the same stresses by name in one line (U9), or none. */
+/** Under the chart, the same stresses by name in one line (U9), or none; a missing out-of-pocket figure is its own sentence
+ *  in that note, never on the not-run list (U7's Caddie walk). */
 const notRunLine = (offers: StressOffers): string[] => {
-  const names = STRESS_IDS.filter((id) => offers[id] !== null).map((id) => STRESS_WORDS[id].name)
-  return names.length === 0 ? [] : [slots.stressNotRun(names)]
+  const names = STRESS_IDS.filter((id) => offers[id] !== null && offers[id].kind !== 'no-out-of-pocket').map((id) => STRESS_WORDS[id].name)
+  const parts = [...(names.length === 0 ? [] : [slots.stressNotRun(names)]), ...(offers['out-of-pocket']?.kind === 'no-out-of-pocket' ? [copy.stressNotRunNoOop] : [])]
+  return parts.length === 0 ? [] : [parts.join(' ')]
 }
 
 describe('stressView — the bars', () => {
@@ -98,7 +100,8 @@ describe('stressView — the bars', () => {
       const offers = stressOffers(seed)
       expect(barsOf(view(headline(8), [], offers, 'STATE')).notes).toEqual([...notRunLine(offers), 'STATE'])
     }
-    expect(notRunLine(stressOffers(DEV_SEEDS.retired))).toEqual([slots.stressNotRun([copy.stressDropAtRetirement, copy.stressOutOfPocket, copy.stressSubsidyRules])])
+    expect(notRunLine(stressOffers(DEV_SEEDS.retired))).toEqual([`${slots.stressNotRun([copy.stressDropAtRetirement, copy.stressSubsidyRules])} ${copy.stressNotRunNoOop}`])
+    expect(copy.stressNotRunNoOop).toBe('Out-of-pocket medical isn’t run: your plan has no out-of-pocket figure yet.')
     expect(slots.stressNotRun([copy.stressOutOfPocket, copy.stressSubsidyRules])).toBe('Not run on your plan: Out-of-pocket medical and Marketplace discount. Action items says why for each.')
     expect(slots.stressNotRun([copy.stressSubsidyRules])).toBe('Not run on your plan: Marketplace discount. Action items says why.')
     // A stress the tray has turned off is the reader's choice, never "not run on your plan".
@@ -125,6 +128,27 @@ describe('stressView — the bars', () => {
     expect(sameLine(barsOf(view(headline(9), [['social-security', ready(headline(7))], ['combined', ready(headline(8))]])))).toEqual([])
     expect(sameLine(barsOf(view(headline(9), [])))).toEqual([])
     expect(sameLine(barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', { kind: 'loading', held: headline(9) }]])))).toEqual([])
+  })
+
+  it('R9 (U7): Combined below every stress on its own says the stresses compound, in the same note as the same-count line', () => {
+    // `health`'s shape (U7's Caddie walk): each stress at Baseline's count, Combined three steps lower.
+    const v = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(9))], ['combined', ready(headline(3))]]))
+    expect(v.notes[0]).toBe(`${slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket])} ${slots.stressCombinedLowerAfterSame(slots.xOfTen(3), false)}`)
+    // After the same-count line it says a stress that keeps the count can still cost part of a step (U7's fix read).
+    expect(slots.stressCombinedLowerAfterSame(slots.xOfTen(3), false)).toBe('Each can still cost less than one future in 10, and together the stresses make each other worse: Combined reads 3 of 10.')
+    const one = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(7))], ['combined', ready(headline(2))]]))
+    expect(one.notes[0]).toBe(`${slots.stressSameCount([copy.stressSocialSecurity])} ${slots.stressCombinedLowerAfterSame(slots.xOfTen(2), true)}`)
+    expect(one.notes[0]).toContain('It can still cost less than one future in 10')
+    expect(slots.stressCombinedLower(slots.xOfTen(3))).toBe('Combined reads 3 of 10, lower than any stress on its own: each stress lands on a plan the others have already made weaker.')
+    // No bar at Baseline's count: the line stands alone, first.
+    const alone = barsOf(view(headline(9), [['social-security', ready(headline(7))], ['out-of-pocket', ready(headline(8))], ['combined', ready(headline(5))]]))
+    expect(alone.notes[0]).toBe(slots.stressCombinedLower(slots.xOfTen(5)))
+    // Combined level with its lowest stress fell no further than that stress alone: no line.
+    const level = barsOf(view(headline(9), [['social-security', ready(headline(7))], ['out-of-pocket', ready(headline(8))], ['combined', ready(headline(7))]]))
+    expect(level.notes.some((n) => n.includes('lower than any stress'))).toBe(false)
+    // A Combined with no number never draws it.
+    const failed = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(8))], ['combined', { kind: 'error' }]]))
+    expect(failed.notes.some((n) => n.includes('lower than any stress'))).toBe(false)
   })
 
   it('R9: where Baseline already prints "0 of 10", the line says no stress can read lower (never that the plan held)', () => {
@@ -315,12 +339,12 @@ describe('stressTrayView — the sentence rows', () => {
       'Longer life reads above your plan: when both of you live longer, more of the years are lived as a couple, with two Social Security checks and joint tax brackets, which can cost your savings less than years alone.',
     )
     // Market drop now, a percent of the stocks held, from its 20% start; the tray's sentence says when.
-    expect(health.rows[0]).toMatchObject({ id: 'drop-now', label: 'Stocks fall right away, at the start of your plan', value: '20% drop', slider: { min: 5, max: 50, step: 5, value: 20 } })
+    expect(health.rows[0]).toMatchObject({ id: 'drop-now', label: 'Stocks fall right away, at the start of your plan', value: '20% stock drop', slider: { min: 5, max: 50, step: 5, value: 20 } })
     // At retirement on a working plan's offers: its own sentence beside it.
     const working = offersOn(DEV_SEEDS.datesplit, { stockWeight: 0.6, stopOffsetYears: 5, pricedState: undefined })
     expect(stressTrayView(START_SETTINGS, START_SETTINGS, working).rows.slice(0, 2).map((r) => [r.id, r.label, r.value])).toEqual([
       ['drop-now', copy.stressTrayDropNow, slots.stressPctDrop(20)],
-      ['drop-at-retirement', 'Stocks fall in the year you stop working', '20% drop'],
+      ['drop-at-retirement', 'Stocks fall in the year you stop working', '20% stock drop'],
     ])
     expect(health.refusals).toContain(copy.stressRefusedCurrentLaw)
     // The subsidy row: absent with no years before 65, present on a plan counting on the bigger discount.

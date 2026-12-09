@@ -1811,6 +1811,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     stressSameCount: slots.stressSameCount(['Social Security', 'Combined']),
     stressSameCountAtFloor: slots.stressSameCountAtFloor(['Social Security']),
     stressCombinedHolds: slots.stressCombinedHolds(['Social Security']),
+    stressCombinedLower: slots.stressCombinedLower('3 of 10'),
+    stressCombinedLowerAfterSame: slots.stressCombinedLowerAfterSame('3 of 10', false),
     stressNotRun: slots.stressNotRun(['Out-of-pocket medical', 'Marketplace discount']),
     assetPct: slots.assetPct(62),
     assetCentre: slots.assetCentre(62, 38),

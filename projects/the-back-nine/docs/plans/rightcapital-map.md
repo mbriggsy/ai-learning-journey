@@ -128,7 +128,7 @@ Sizes are rough: S is about a session, M a few, L a week of sessions.
 
 | RightCapital | B9 today | Status |
 |---|---|---|
-| A market drop now or at retirement, lower returns, higher inflation, higher taxes, a Social Security cut, a longer life; one at a time and combined, odds re-run | None in the app. A historical replay exists in the engine for validation only (`historical.ts`) | Gap: M (U4 starts it). For gap 8's `/brief` (2026-11-23): a fixed shock in year k applied to every path, such as a drop at retirement, uses no draw, since [architecture.md](../architecture.md) §3 allows a fixed tilt on the one shared draw; the workbench plan's KTD30 ("a fall in a later year would need a draw of its own") holds only for a fall in a random year. Higher inflation must also move the deflator of every line priced through the index (gap 4's rated lines, `src/intake/priceFrame.ts`, and its loans once built), or a fixed payment reads unchanged under the test (gap 4's plan, Deferred to Follow-Up Work). The same holds for gap 5's home sale: its price paid and the §121 exclusion are fixed dollars divided by the sale year's deflator (`homeSaleTaxableGain`, `src/engine/homeSale.ts`), so a stress that leaves that deflator unmoved leaves out too much of the gain in today's dollars and taxes too little: rosy (gap 5's plan, Scope Boundaries) |
+| A market drop now or at retirement, lower returns, higher inflation, higher taxes, a Social Security cut, a longer life; one at a time and combined, odds re-run | Every one, on Retirement → Stress Test, beside out-of-pocket medical and the marketplace discount (RC11, then the engine-stresses plan, built 2026-12-09) | Built (item 8). The constraints that follow, kept as the record, are each honoured in that plan's KTDs. For gap 8's `/brief` (2026-11-23): a fixed shock in year k applied to every path, such as a drop at retirement, uses no draw, since [architecture.md](../architecture.md) §3 allows a fixed tilt on the one shared draw; the workbench plan's KTD30 ("a fall in a later year would need a draw of its own") holds only for a fall in a random year. Higher inflation must also move the deflator of every line priced through the index (gap 4's rated lines, `src/intake/priceFrame.ts`, and its loans once built), or a fixed payment reads unchanged under the test (gap 4's plan, Deferred to Follow-Up Work). The same holds for gap 5's home sale: its price paid and the §121 exclusion are fixed dollars divided by the sale year's deflator (`homeSaleTaxableGain`, `src/engine/homeSale.ts`), so a stress that leaves that deflator unmoved leaves out too much of the gain in today's dollars and taxes too little: rosy (gap 5's plan, Scope Boundaries) |
 
 ### 7. Investments
 
@@ -156,11 +156,13 @@ business planning; stock plans; insurance-needs analysis; estate flowcharts and 
 7. **Social Security claim comparison**, on the what-if runner. *Built 2026-11-25 as Act 6's RC9 (`7072fecd`): Retirement →
    Social Security's Comparison and Summary tabs over the runner's claim-age bundles. The search for the best claim age is not
    this item: `docs/product.md` §5 keeps it in chapter two, and RC9's stopgap line under the pickers says so (confirmed b9-43).*
-8. **Stress tests.** *Half built 2026-11-25 as Act 6's RC11 (`912caf66`): the stresses that are edits to the plan's inputs
-   (Social Security pays less, out-of-pocket medical costs run higher, the ACA subsidy rules switch), Baseline and Combined.
-   Open, and next in this order (confirmed b9-43): the market drop (now or at retirement), lower returns, higher inflation,
-   higher taxes and a longer life, which need the engine (§6's row has the constraints); the app's stopgap line
-   (`copy.stressStopgap`) promises them.*
+8. **Stress tests.** *Built. Half on 2026-11-25 as Act 6's RC11 (`912caf66`): the stresses that are edits to the plan's
+   inputs (Social Security pays less, out-of-pocket medical costs run higher, the ACA subsidy rules switch), Baseline and
+   Combined. The rest 2026-12-08 to 2026-12-09 as its own plan, [engine-stresses-build-spec.md](features/engine-stresses-build-spec.md)
+   (U1 to U9: a market drop now or at retirement, lower returns, higher inflation, higher taxes and a longer life, each a
+   presence-keyed construct or market edit on the stress copy, run on the plan's own futures; the stopgap line is gone).
+   Its whole-file review and `/distill` come next. Left for later: stressing a proposed plan rather than the plan as it
+   stands, and the age a longer life reaches (the register's *Stress Test runs on the plan as it stands only…*).*
 9. **Spending that reacts to the markets** (guardrails, floor and ceiling).
 10. **Per-year tax detail**, then a 1040-style year, and Tax Strategies → Calibration's "Key tax components" and "Capital gains bracket" charts (gap 6 left them here). *The 3.8% surtax (built under item 12) rides inside federal tax and has no dollars of its own on any screen; it gets its own figure when this gap splits federal, state and payroll (the surtax plan's Key Decisions). The yearly yield
     (charged since 2026-12-02) is one more part to split out: its tax sits inside the year's federal and state figures today, and only

@@ -74,6 +74,8 @@ working tree untouched; `fsck` proves nothing else was hit.
 
 ## Windows and the shell
 
+- **(b9-53, 12-09) Python cannot open the repo's longest insight file names by a relative path** (past MAX_PATH from the repo root: a doc sweep died on insight 189 with `FileNotFoundError` though the file exists). Open through `'\\\\?\\' + os.path.abspath(path)`, or catch and name the skip; never read the error as a deleted file.
+
 - **(b9-14, 12-04) The other way round too: Git Bash hid a CRLF file's carriage returns.** `sed -n`, `cat -A` and `grep -c $'\r'` all read `src/engine/__tests__/magiLandscape.test.ts` as LF, and a Python edit anchored on LF matched nothing. Read a file's endings with Python only, and have an edit script detect them (`nl = CR+LF if CR+LF in s else LF`, then `.replace(LF, nl)` on every pattern). And a backslash escape typed into a Python string through the Bash tool can land decoded: a `\b` meant for a regex reached `src/engine/__tests__/pricingVersion.test.ts` as a backspace (lint's `no-control-regex` caught it), and `\n` or `\u2019` landed as the character. Build such strings with `chr()`.
 - **(b9-2, 11-28) Git Bash's `grep -c` for a trailing carriage return counts every line of an LF file as CRLF.** It
   reported 1036 of 1036 on `src/store/staleness.ts`, which holds no carriage return. Count line endings by bytes (Python,
@@ -773,6 +775,8 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   is overwritten; docs are safe.
 
 ## Citations and the doc gates
+
+- **(b9-53, 12-09) A missed-token hunt (each doc line's citation numbers at HEAD against the tree) flags two kinds of false positive:** a cited file whose hunk replaces lines one for one (nothing past it shifts, so an unmoved number is right), and a moved token that lands on an older token's number on the same line. Judge each hit by content (HEAD's cited line against the tree's); this session's real misses were bare tokens already stale at HEAD, and the rest were frozen records ("(then)", insight 136, a quoted docblock).
 
 - **(b9-52, 12-09) A line number typed by hand BEFORE `pnpm doc:reanchor HEAD --apply` is moved again by the apply**: the
   tool maps every token as if it were HEAD's number, so the early-withdrawal plan's freshly typed `model.ts:2958` (the
@@ -1504,6 +1508,8 @@ chair; chair from a digest script, never the raw result, and expect the window t
 refusal witness), so `gotoSeedFinal` times out on it — anchor on `main.result`
 
 ## CI
+
+- **(b9-53, 12-09) A job-level key put between the quick job's `runs-on` and `defaults` reds `ci-gate-completeness.test.ts`** ("mutant plant … matched 0 times, not once"): its working-directory plant reads `verify:` → `runs-on:` → `defaults:` back to back. New job keys (`timeout-minutes`, 2026-12-09) sit after each job's `defaults` block; run that test and `playwright-harness-partition.test.ts` after any workflow edit.
 
 - **(b9-3, 2026-12-03) `devSeeds.test.ts`' "'datesplit' at the FINAL tier" runs near its 300 s ceiling on CI.** It took 309 s and
   timed out once (run 47021374467, `07a8dd09`), green on the next commit with the same code. A second timeout there is the

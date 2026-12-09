@@ -12,7 +12,10 @@
   with none open it starts at 1, the way each new run of a chain starts over.
 
   Each tab opens Windows PowerShell in the folder you ran spin from and runs
-  `claude --name <prefix>-<n>`. That's the same as opening a tab, cd-ing there and typing it.
+  `claude --name <prefix>-<n>`. That's the same as opening a tab, cd-ing there and typing it,
+  except that the tab closes when Claude exits: an empty PowerShell prompt left behind by a
+  finished session is pointless (Briggsy, 2026-12-09). A Claude that exits with an error
+  leaves its tab open, showing the exit code.
   All the tabs go into one Terminal window named after the prefix, so a later
   `spin b9 ...` adds its tabs to that same window.
 
@@ -84,9 +87,9 @@ for ($n = $Start; $n -le $last; $n++) {
     $session = "$name0-$n"
     # -w <name> opens the tab in the window with that name, creating the window on first use.
     # --reloadEnvironment gives the tab a fresh environment instead of this process's (see above).
-    # The tab runs Windows PowerShell (your usual shell) with -NoExit,
-    # so quitting Claude drops you back to a prompt in that tab.
-    $wtArgs = "-w $name0 new-tab --title $session --reloadEnvironment -d `"$dir`" -- powershell.exe -NoExit -Command claude --name $session"
+    # The tab runs Windows PowerShell (your usual shell) WITHOUT -NoExit, so the tab closes when
+    # Claude exits cleanly; an error exit keeps it open with its code (Terminal's default closeOnExit).
+    $wtArgs = "-w $name0 new-tab --title $session --reloadEnvironment -d `"$dir`" -- powershell.exe -Command claude --name $session"
     Start-Process -FilePath 'wt.exe' -ArgumentList $wtArgs
     Write-Host "  $session"
     if ($n -lt $last) { Start-Sleep -Seconds 2 }

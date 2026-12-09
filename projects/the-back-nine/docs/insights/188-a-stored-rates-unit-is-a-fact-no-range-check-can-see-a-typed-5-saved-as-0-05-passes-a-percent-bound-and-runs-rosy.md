@@ -32,6 +32,10 @@ drawer and follows it to the engine: saved as 0.05, priced at sim year 10 as 1.0
 (`src/ui/screens/profile/drawers/__tests__/livingLineRepeatRate.test.tsx:79-91`). The loan's bound (a fraction, at most
 0.30) and its typed-percent-to-monthly-rate test wait for the loan half, deferred until a plan needs a loan.
 
+> **Out of date (corrected 2026-12-09):** the loan's bound landed with gap 4's U14 (`86c96e0b`, schema version 14). It
+> lives in `src/shared/spendingBounds.ts`'s `INTEREST_RATE_MIN` and `INTEREST_RATE_MAX`. The typed-percent-to-monthly-rate
+> test is the loan drawer's (the plan's U7).
+
 ## Key Insight
 
 When a field holds a rate, its unit is a fact the codec cannot check, so write it down where every writer and reader

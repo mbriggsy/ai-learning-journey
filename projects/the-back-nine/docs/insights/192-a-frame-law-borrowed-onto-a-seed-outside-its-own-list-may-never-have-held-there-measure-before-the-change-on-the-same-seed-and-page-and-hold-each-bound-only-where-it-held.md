@@ -3,7 +3,7 @@ title: A frame law borrowed onto a seed outside the law's own list may never hav
 date: 2026-11-27
 phase: The RightCapital mandate, gap 4 (a line's repeat and rate): U15's fit arm (b9-16, `a7b97513`)
 modules: [e2e/rc-screens.spec.ts]
-tags: [whole-route-sweep, headless-reader, all-seeds, paofftrackone, fit-arm, frame-law, one-frame-law, borrowed-law, seed-list, RC4_FRAME_SEEDS, before-and-after, before-measure, baseline, pre-existing, action-items-handle, surpluswidestrelief, widest-names, print-both-readings, wrong-contract, register-filing, conditional-bound]
+tags: [whole-route-sweep, headless-reader, all-seeds, paofftrackone, fit-arm, frame-law, one-frame-law, borrowed-law, seed-list, RC4_FRAME_SEEDS, before-and-after, before-measure, baseline, pre-existing, action-items-handle, surpluswidestrelief, widest-names, print-both-readings, wrong-contract, register-filing, conditional-bound, layout-budget, stale-plant, re-plant, notes-budget, data-stress-notes, above-baseline, stress-test, closing-unit, longer-words]
 ---
 
 ## Problem
@@ -61,3 +61,20 @@ own list (the register's *Comparisons' ACTION ITEMS handle sits below his 1440×
 **What it adds:** before a shared line's words ship, sweep the whole route through the real app (a headless reader over
 every seed, the handle's position printed per seed), and file what was already broken as pre-existing, never as the
 change's fault.
+
+## Extended (2026-12-09, the engine-stresses build's whole-file review `2a4fcc10`): a layout budget measured on a plant goes stale as later units lengthen the words
+
+U9 (`b4aaf56b`, b9-45) planted eleven bars and six worst-case notes into Stress Test at his window and set "the notes'
+budget is six": the ACTION ITEMS handle at 726.6 of 731. Later units made the notes longer (U6's above-Baseline
+sentence, U7's two rounds of Caddie fixes: Combined's clause, the missing out-of-pocket figure's own sentence), and U7, the unit meant to measure the page with every bar on,
+measured the real seeds only. The whole-file review (b9-51) planted the notes again into the live page
+(`[data-stress-notes]`, today's words, measured the way the RC11 arm measures). With one stress above Baseline, `health`'s
+handle sat at 746.9 and `dip`'s (whose working route adds a 22.3 px year line) at 769.2; with b9-50's six notes (two
+reasons above), 767.2 and 789.5. On `dip` the budget is now about three. No seed draws a bar above Baseline, so every
+fit arm stayed green. Filed as (a) of the register's *Stress Test's whole-file review leftovers…*, with a layout unit
+measured on the plant as its prescription, never a cut sentence.
+
+What it adds: a budget set on a plant is a reading of the words on the day it was planted. When later units lengthen
+those words, the budget is stale, and the real seeds cannot show it if none of them reaches the planted case. The unit
+that closes a build re-plants the worst case with the final words before calling the layout done, and a plant worth
+keeping is kept as a script.

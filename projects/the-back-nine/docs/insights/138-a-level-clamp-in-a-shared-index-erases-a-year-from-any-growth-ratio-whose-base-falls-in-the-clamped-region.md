@@ -3,7 +3,7 @@ title: "A level-clamp in a shared price index erases a year from any GROWTH rati
 date: 2026-09-26
 phase: Act 4 hardening (the IRMAA price frame, 1c97f55d; caught the same day by the ultramode review wf_d11fd151-d48, F12)
 modules: [src/engine/priceIndex.ts, src/engine/healthOverlay.ts, src/engine/__tests__/healthOverlay.test.ts, src/engine/__tests__/medicarePricing.test.ts]
-tags: [price-index, clamp, growth-ratio, level-vs-ratio, pre-anchor, oracle-independence, equivalent-mutant, irmaa, statute-dates]
+tags: [price-index, clamp, growth-ratio, level-vs-ratio, pre-anchor, oracle-independence, equivalent-mutant, irmaa, statute-dates, price-shift, inflationShift, priceShift, anchor-year, after-the-anchor, cpiRateFor, stress-test, higher-inflation, year-zero-inert, anchor-year-residual, priceFrameBase]
 ---
 
 ## Problem
@@ -62,3 +62,26 @@ the branch lives") was the defect's fingerprint.
   over a base AT the anchor, so no clamped year sits under their ratio.
 
   > **Out of date (corrected 2026-12-04):** `compareIrmaaSchedule` carries no growth factor since `6d0de62b`; it only deflates the statute's nominal line by the MAGI year's level. The one CPI ratio in the line now lives in `src/engine/healthOverlay.ts`, `irmaaStatuteSingleLine` (two `cpiUAugustAverage` reads).
+
+## Extended (2026-12-09, the engine-stresses plan's U6 `123929ab` and its whole-file review `2a4fcc10`): a shift on a clamped index starts after the anchor, so the anchor year never moves
+
+Higher inflation (U6, b9-49) adds a shift to the Trustees path's rate. The level index is clamped to 1 at and before the
+anchor, while `cpiGrowth` reads the anchor year's own step from the year before. Had the shift touched the anchor
+year's rate, the two reads would disagree about the anchor year: the level still 1, the growth into it shifted. So the
+shift starts in the first year AFTER the anchor (`cpiRateFor`: `calendarYear > trend.anchorYear ? rate + priceShift : rate`,
+`src/engine/priceIndex.ts`); the anchor's own step is the price rise already behind the household. "The anchor's own
+step shifted" is one of the seven planted faults that turn `inflationShift.test.ts` red.
+
+Two consequences:
+
+- **No price-path stress moves anything in the anchor year.** At a 2026 start, year 0 reads level 1 whatever the shift.
+  U6's Combined convergence arm (higher taxes' top factor with the top shift) had to start at 2046 and 2066; at year 0
+  of a 2026 plan it would have measured nothing (insight 006's regime lesson, from the input side).
+- **"The anchor year is the plan's now" holds only for a plan built in the anchor year.** The whole-file review (b9-51)
+  found that a plan built later takes the shift on its own first year's step too, while intake's figures start shifting
+  a year later (`priceFrameBase`): the engine's frozen lines sit one shifted year low, about 2.9% at 3 points, harsher
+  everywhere but at the poverty row's 100% floor. It is recorded in `priceIndex.ts`' header and filed as (h) in the
+  register's *Stress Test's whole-file review leftovers…*.
+
+What it adds: a clamp also decides where a perturbation of the index can begin. Start it where the level and the growth
+reads agree (after the anchor), and remember that every probe set at or before the anchor reads the unperturbed path.

@@ -3,7 +3,7 @@ title: A spec quoted as a prefix hides its deciding clause — the engine-stress
 date: 2026-12-08
 phase: The RightCapital mandate, map item 8's engine half (the engine-stresses plan's check, b9-44; `80311f93` cut, `ca837ddc` fixed)
 modules: [docs/plans/features/engine-stresses-build-spec.md, src/engine/simulate.ts, src/engine/decumulation.ts]
-tags: [spec, quote, truncated-quote, prefix, deciding-clause, outside-definition, primary-source, rightcapital, help-page, stress-test, market-drop, one-year-after, calm-but-wrong, milder, plan-review, blind-readers, ce-doc-review, curl, whole-sentence, table-cell]
+tags: [spec, quote, truncated-quote, prefix, deciding-clause, outside-definition, primary-source, rightcapital, help-page, stress-test, market-drop, one-year-after, calm-but-wrong, milder, plan-review, blind-readers, ce-doc-review, curl, whole-sentence, table-cell, nominal-vs-real, price-frame, units, translate-units, real-dollar-engine, nominal-zero, shockYearStockReturn, KTD3, market-drop-year]
 ---
 
 ## Problem
@@ -35,6 +35,8 @@ before its withdrawal. That year's stock return is set to 0 where the returns ar
 futures stay paired. Bonds that year and every later year run as drawn. The U3 test pins the zero return, and the plan
 names the milder alternative and its size, so no one restores it.
 
+> **Out of date (corrected 2026-12-09):** "set to 0" was a REAL 0, which kept the year's inflation; the whole-file review made it a nominal 0 (`shockYearStockReturn` in `src/engine/simulate.ts`), and against that the drawn-return-on-top mechanism was over a quarter milder, not a fifth. The 2026-12-09 extension below has the case.
+
 ## Key Insight
 
 When a plan names an outside definition as its spec, quote the whole sentence, or the whole table cell, never a prefix.
@@ -53,3 +55,25 @@ treat a reader who fetched the primary as the only check on the quote itself.
 - [[098-a-ratified-mechanism-is-still-a-premise-the-primarys-own-table-outranks-the-councils-guessed-scaling]]: the same
   family. A mechanism is checked against the primary, and here the quote of the primary is checked against the primary
   too.
+
+## Extended (2026-12-09, the engine-stresses build's whole-file review `2a4fcc10`): a definition from a nominal engine lands in a real-dollar engine through its price frame
+
+The fix above quoted RightCapital whole and made the drop year's stock return 0. RightCapital runs in dollars, so its
+"the drop is the year's whole return" is a NOMINAL 0: the stocks are worth the dropped dollars at the year's end. B9's
+engine runs in today's dollars, and KTD3 set a REAL 0 there, which quietly kept the year's inflation. The review (b9-51)
+measured a 20% drop on `retired` at 76.45% under the real 0 against 74.55% under the dollar
+drop RightCapital runs: about a seventh milder, on the page whose job is the downside. KTD3 had checked its own
+alternative against a real loss and never asked which dollars its "0" was in. The fix is `shockYearStockReturn` =
+1/(1 + i + s) − 1 (`src/engine/simulate.ts`), with i the market's own inflation figure (the same frame higher
+inflation's returns use) and s the run's price shift, so under Combined the drop year divides by the same 1 + i + s;
+`validateParams` now refuses a drop on a market whose inflation figure is not finite or is at or below −100%. Measured
+before → after: `retired` drop now at 20% 76.45% → 74.55%, Combined 13.80% → 12.95%; `health` 88.45% → 86.80%. No printed
+count moved on either seed. Every plan without a drop stayed byte-identical (`engine:identity` IDENTICAL, 89 of 89).
+The plan's own comparison moved with it: the drawn return on top costs about 16% of the stocks against the nominal 0's
+22.3% (1 − 0.8/1.03), over a quarter milder, not the fifth this insight first said.
+
+What it adds: quoting the definition whole is half the job; the other half is translating its units into the engine's.
+A zero, a rate or a cap in an outside definition is in that tool's frame (dollars of the day, nominal returns, its own
+inflation figure). Before building it, write down which frame the source states it in and which frame the engine
+computes in, and convert at the seam, with the conversion's inputs (here the market's inflation figure and the run's
+shift) taken from the same place every other reader takes them.

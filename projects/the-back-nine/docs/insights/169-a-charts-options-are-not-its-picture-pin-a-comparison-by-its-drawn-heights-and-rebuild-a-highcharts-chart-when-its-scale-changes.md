@@ -3,7 +3,7 @@ title: A chart's options are not its picture — two balance bars of about $1.1m
 date: 2026-11-25
 phase: Act 6, the RightCapital clone (RC4b, b9-5, 2026-11-24)
 modules: [src/viz/charts/BalanceBar.tsx, src/viz/charts/balanceBarOptions.ts, src/viz/charts/Chart.tsx, e2e/rc-screens.spec.ts]
-tags: [highcharts, chart-update, yaxis, shared-scale, lattice, react-key, rebuild, drawn-heights, options-vs-picture, calm-but-wrong, side-by-side, comparison, pinned-clock, redraw-animation, instrument, deferred-label, data-labels, defer, setFixedTime, unpinned-probe, caddie-harness, reduced-motion, emulateMedia, first-navigation, stale-shape, new-labels-old-chart, false-blocker, live-browser-check, allowance, tolerance, grain, formatDeltaDollar, stepped-grain, assertOneHealthScale, data-range, assertion-order, first-failure-only, hidden-red, rerun-whole-arm, marketplace-cliff, spacingTop, spacing-top, chart-height, plotHeight, plot-height, fixed-height, freed-room, first-frame, caption, HEALTH_SPACING_TOP, HEALTH_PART_HEIGHT, one-scale-allowance, misattributed-red]
+tags: [highcharts, chart-update, yaxis, shared-scale, lattice, react-key, rebuild, drawn-heights, options-vs-picture, calm-but-wrong, side-by-side, comparison, pinned-clock, redraw-animation, instrument, deferred-label, data-labels, defer, setFixedTime, unpinned-probe, caddie-harness, reduced-motion, emulateMedia, first-navigation, stale-shape, new-labels-old-chart, false-blocker, live-browser-check, allowance, tolerance, grain, formatDeltaDollar, stepped-grain, assertOneHealthScale, data-range, assertion-order, first-failure-only, hidden-red, rerun-whole-arm, marketplace-cliff, spacingTop, spacing-top, chart-height, plotHeight, plot-height, fixed-height, freed-room, first-frame, caption, HEALTH_SPACING_TOP, HEALTH_PART_HEIGHT, one-scale-allowance, misattributed-red, inverted, bars-across, vertical-axis, label-wrap, getSlotWidth, renderUnsquish, marginLeft, spacingLeft, labels-style-width, label-column, PHONE_NAME_MARGIN, stress-test-phone]
 ---
 
 ## Problem
@@ -160,3 +160,19 @@ What it adds, four things:
   [[152]] is the same blindness across tests: a cascade hides real kills.
 - When one change brings two reds, rerun after fixing the first before giving both the same cause: here the second red
   had a cause of its own.
+
+## Extended (2026-12-09, the engine-stresses plan's U9 `b4aaf56b`): a bars-across chart wraps its names at a width Highcharts takes from the margin, not from the words
+
+At eleven bars the phone's Stress Test columns were 22 px wide, so U9 (b9-45) drew the phone's bars across: an inverted
+column chart, each bar's name and size as a label of the category axis, which now runs down the left. That axis is
+vertical, and Highcharts sizes a vertical axis's label column in `Axis.getSlotWidth` (highcharts 13.1.1,
+`highcharts.src.js`): `labels.style.width` if it is set, else the chart's `marginLeft` less `spacingLeft` if a margin is
+set, else a third of the chart's width. `renderUnsquish` then wraps every label to that width less the labels' distance
+(15 px by default). With no width and no margin set, the column is a third of the chart whatever the names need, and
+wrapping the words by hand on top of that wrap fights Highcharts instead of setting it. The build set the column
+once, `PHONE_NAME_MARGIN` (128 px, `src/viz/charts/stressBarsOptions.ts`), as the chart's `marginLeft`, and let Highcharts
+wrap every name and size inside it.
+
+What it adds: the options you would reach for (the words, a hand wrap) are not what sizes a vertical axis's labels.
+Read the library's rule for the label column first, then set the one value it reads: a fixed `marginLeft` (or
+`labels.style.width`) on an inverted chart.

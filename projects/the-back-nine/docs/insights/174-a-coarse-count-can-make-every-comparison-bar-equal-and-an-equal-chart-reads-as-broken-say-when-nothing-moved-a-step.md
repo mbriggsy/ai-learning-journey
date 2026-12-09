@@ -3,7 +3,7 @@ title: A coarse count can make every comparison bar equal, and an equal chart re
 date: 2026-11-25
 phase: Act 6 (RC11 Stress Test, b9-11; tightened in milestone 2's review, a883c5e4)
 modules: [src/ui/screens/retirement/stressView.ts, src/ui/ringReading.ts, src/engine/confidence.ts, src/ui/copy.ts, e2e/rc-screens.spec.ts]
-tags: [stress-test, x-of-10, coarse-count, quantization, equal-bars, looks-broken, did-it-run, none-moves, stressNoneMoves, no-number, failed-bar, indeterminate, on-track-band, comparison-chart, e2e-witness]
+tags: [stress-test, x-of-10, coarse-count, quantization, equal-bars, looks-broken, did-it-run, none-moves, stressNoneMoves, no-number, failed-bar, indeterminate, on-track-band, comparison-chart, e2e-witness, combined, compounding, costs-nothing, equal-count, falling-aggregate, bin-width, widest-bin, size-bound, xOfTenClamp, BANDS, stressSameCount, stressCombinedLowerAfterSame, caddie-walk, homesale]
 ---
 
 ## Problem
@@ -57,3 +57,29 @@ own reading, so a "the stress took effect" arm needs a seed where the count does
 - A bar drawn equal by mistake is the opposite failure, with the same look:
   [[169-a-charts-options-are-not-its-picture-pin-a-comparison-by-its-drawn-heights-and-rebuild-a-highcharts-chart-when-its-scale-changes]].
   Pin the drawn heights to the printed counts, so a true equality and a broken chart can be told apart.
+
+## Extended (2026-12-09, U7's Caddie walk `7cb0fa7b` and the whole-file review `2a4fcc10`): an equal count beside a falling aggregate reads as "costs nothing", and a size written beside it must hold across the count's widest bin
+
+**The case (U7, b9-50; the cold-read log's 2026-12-09 card).** With every stress on, `health` drew seven bars at "9 of
+10" beside the grouped line ("…don't move your plan's count by a whole step out of 10") and Combined at "3 of 10". Five
+of six seats read it as a data bug, or as "none of these matter to us", the rosy reading. The figure holds: through the
+app's own calls `retired`'s Combined compounds 65.80% → 43.65% → 26.45% → 15.65% → 13.80% as each stress joins (12.95%
+at the end since the drop year's fix, insight 211's extension). A first fix that explained only the compounding ("each
+stress lands on a plan the others have already made weaker") still read as costing nothing to both fresh fix seats.
+U7 shipped "Each can still cost less than one future in 10, and together the stresses make each other worse: Combined
+reads 3 of 10."
+
+**Its correction (the whole-file review, b9-51).** That bound was false. A printed "9 of 10" is `xOfTenClamp`'s 9
+(round(q × 10), capped at 9) under the ceiling's 98% (`BANDS.overFunded` in `src/engine/confidence.ts`; 98% and up
+prints "better than 9 in 10"), so it covers 85% to 97%, twelve points, more than one future in 10. Round 2 measured
+`homesale`'s Social Security at 30% falling from 97.25% to 85.75% under the same "9 of 10". The grouped line's "by a
+whole step" was false the same way: it read as "by less than a step". The shipped words name no size: "Social Security
+and Longer life keep your plan at 9 of 10, though each can still lower your odds." (`slots.stressSameCount`), and
+Combined's line after it, "Together the stresses make each other worse: Combined reads 3 of 10."
+(`slots.stressCombinedLowerAfterSame`). Briggsy approved the clause ("Ok on the fix", 2026-12-09).
+
+What it adds: an equal count can sit beside a sum that falls a long way, and a reader takes "the same count" as "no
+cost" unless the page says each one still costs something and that they compound. Measure the aggregate first, through
+the app's own calls. And any size written beside a coarse count must hold across the widest bin that count can mean:
+read the bin's edges off the code (`BANDS` and `xOfTenClamp`) before writing a bound, and where the bin is wider than
+the bound, say the direction without a size.

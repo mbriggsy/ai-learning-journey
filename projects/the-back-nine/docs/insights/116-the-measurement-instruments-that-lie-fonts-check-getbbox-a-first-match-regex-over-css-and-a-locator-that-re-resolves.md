@@ -3,7 +3,7 @@ title: Four measurement instruments that answer a different question than the on
 date: 2026-09-05
 phase: Post-Act-4 — the 2026-09-04 ranked plan (item 12, the result charts' text layer)
 modules: [e2e/chart-text.spec.ts, e2e/design-tokens.spec.ts, src/ui/__tests__/twoPaneHonestyFloor.test.ts, src/viz/__tests__/ConfidenceBand.test.tsx, temp/chart-text (kept)]
-tags: [instrument, vacuous-check, fonts-check, getBBox, em-box, canvas-measureText, getComputedTextLength, first-match-regex, css-comment, playwright-locator, re-resolve, oracle]
+tags: [instrument, vacuous-check, fonts-check, getBBox, em-box, canvas-measureText, getComputedTextLength, first-match-regex, css-comment, playwright-locator, re-resolve, oracle, aria-snapshot, ariaSnapshot, aria-yaml, aria-valuetext, slider, range-input, input-value, toAriaNode, screen-reader, caddie, valueText]
 ---
 
 ## Problem
@@ -57,3 +57,18 @@ well-formed value — a boolean, a rectangle, a number, an element — that LOOK
 - **A first-match regex over a stylesheet is a landmine every time a block is inserted above its
   target** — this is the third such gate in this repo (the two-pane floor, the band's non-scaling-stroke
   pin, and the drawer-chrome shape); anchor on the rule and comment-strip first.
+
+## Extended (2026-12-09, U7's Caddie walk `7cb0fa7b`): Playwright's ARIA snapshot prints an input's value, never its `aria-valuetext`
+
+The Caddie's seats read each page's accessibility tree from `aria.yaml`, which the walk writes with
+`page.locator('body').ariaSnapshot()` (`e2e/caddie-walk.spec.ts`). On U7's walk (b9-50) the CVD screener seat read Stress Test's
+tray sliders as bare numbers ("20") and flagged a size with no unit for a screen-reader user. A screen reader hears "20%
+less": the kit `Slider` (`src/ui/kit/Slider.tsx`) passes its `valueText` to Base UI, which writes `aria-valuetext`. The
+snapshot cannot show it. In Playwright 1.63.0's `toAriaNode` every `<input>` other than a checkbox, radio or file
+input gets its DOM `value` as its text, so a range input prints its number, and `aria-valuetext` never reaches the
+YAML. The finding was refuted on the card, and the Refresh arm now asserts the attribute itself
+(`toHaveAttribute('aria-valuetext', slots.stressPctLess(25))` in `e2e/rc-screens.spec.ts`).
+
+What it adds: an ARIA snapshot is a summary of the tree in Playwright's own words, not what assistive technology
+speaks. To check what a control announces, assert the attribute (or the accessible name or description) directly;
+never read the snapshot's text as the spoken value.

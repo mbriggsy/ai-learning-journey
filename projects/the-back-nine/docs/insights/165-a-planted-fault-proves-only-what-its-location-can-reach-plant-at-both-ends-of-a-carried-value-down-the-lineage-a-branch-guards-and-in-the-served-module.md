@@ -3,7 +3,7 @@ title: "A planted fault proves only what its location can reach: mutants planted
 date: 2026-11-23
 phase: build 2 (the surplus question) — the Phase A engine review, U4's mutant pass, the go-live's fit verifiers; the frames-outside plan's rung 3; the seat plan's U2
 modules: [src/engine/moneyGrain.ts, src/engine/taxOverlay.ts, src/engine/__tests__/workingYearCredit.test.ts, src/intake/gestureHold.ts, src/ui/styles/survivor.css, e2e/vertical-fit.spec.ts]
-tags: [mutation-testing, planted-fault, plant-location, producer-consumer, carried-value, both-ends, float-lineage, knife-edge, unreachable-branch, served-module, page-route, equivalent-mutant, domain-equivalent, browser-equivalent, react-19, useEffect, layout-effect, jsdom-probe, allAlive, seam-name, no-op-plant, output-digest, margin-in-the-aim, overCliff, lineTrial, identical-output, marketplace-margin]
+tags: [mutation-testing, planted-fault, plant-location, producer-consumer, carried-value, both-ends, float-lineage, knife-edge, unreachable-branch, served-module, page-route, equivalent-mutant, domain-equivalent, browser-equivalent, react-19, useEffect, layout-effect, jsdom-probe, allAlive, seam-name, no-op-plant, output-digest, margin-in-the-aim, overCliff, lineTrial, identical-output, marketplace-margin, hop, hand-off, leaf-by-hand, pin-each-hop, threaded-parameter, stockShocks, taxRateFactor, inflationShift, copyRunFor, prepareWorkingYearFloor, one-line-deletion, stress-test]
 ---
 
 ## Problem
@@ -99,3 +99,22 @@ shown the first plant at once: the same digest at both.
 **What it adds:** before reading any number from a planted change, digest the output at the unplanted value and at the
 plant. Identical digests mean the plant never reached the answer, however well the seam's name fits. Find the seam by
 reading what the answer is computed from (here a flag, not the aim), not from the prescription's words.
+
+## Extended (2026-12-09, the engine-stresses build's whole-file review `2a4fcc10`): a carried value has a hop at every call that hands it down, and each hop needs a pin
+
+The engine-stresses build added new parameters (the drop list, the tax factor, the price shift, and higher inflation's
+build option for intake), each carried from the stress copy through several calls to the code that reads it. Every
+construct's tests called its leaf by hand: `runTaxAwareDecumulation` with `stockShocks` passed in, `prepareWorkingYearFloor` with the
+factor, `buildTableBase` with the build option. None ran the one line that hands the parameter down. The whole-file
+review (b9-51) planted one-line deletions at those lines, and they stayed green under the build's tests: the drop list
+into the tax loop (`simulate.ts`), the factor into the prepared working-year floor (`taxOverlay.ts`), the shift into
+the loop and into the drop year, the build option through `copyRunFor` and the date route, and the drop below the
+required-withdrawal read and the inherited minimum. A missing hand-off leaves the stressed run reading like the plain
+one, which on a stress is the rosy side. The review added seven pins, each driving the parameter from the top
+(`simulate`, the year loop, the runner) and proven by its plants: 15 in all, every one red, every file restored. The
+tests' own comments name the gap ("a hand call to `prepareWorkingYearFloor`…", "only a hand call to `buildTableBase`
+pinned the build option").
+
+What it adds: "both ends" generalizes to every hop. A parameter threaded through four calls has four places to be
+dropped, and a test that feeds the leaf by hand proves only the leaf. For each new parameter, pin it once from the
+entry point the product calls, and plant a deletion at each hand-off line to prove the pin sees it.

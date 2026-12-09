@@ -3,7 +3,7 @@ title: Scaling an input is not a stress until it reaches what the household pays
 date: 2026-11-25
 phase: Act 6 (RC11 Stress Test, b9-11)
 modules: [src/intake/stress.ts, src/budget/budgetToSpending.ts, src/intake/intakeMap.ts, src/engine/simulate.ts, src/intake/AssumptionPanel.tsx, src/intake/__tests__/stress.test.ts]
-tags: [stress-test, scenario, scaled-input, containment, inside-the-spending, out-of-pocket, oopMedicalAnnual, annualSpendingReal, budgetless, survivor-lean, hsa-cap, working-year-cost, every-reader, no-op, rosy, calm-but-wrong, correction-vs-rise]
+tags: [stress-test, scenario, scaled-input, containment, inside-the-spending, out-of-pocket, oopMedicalAnnual, annualSpendingReal, budgetless, survivor-lean, hsa-cap, working-year-cost, every-reader, no-op, rosy, calm-but-wrong, correction-vs-rise, reader-share, split-the-stress, size-plausibility, higher-inflation, market-half, fixed-dollar-half, frozen-lines, KTD6]
 ---
 
 ## Problem
@@ -68,3 +68,19 @@ this" is a correction, and "this cost rose" is a scenario. They are different ed
   (every writer of a reconciled pair) and
   [[143-a-reach-measurement-must-enumerate-every-portfolio-funded-dollar-and-every-magi-read]] (count reach by the
   change's consumers, not by the feature's own nouns).
+
+## Extended (2026-12-09, the engine-stresses plan's U6 `123929ab`): after tracing every reader, measure each reader's share before calling a stress's size plausible
+
+Higher inflation's plan (KTD6) spent most of its words on the readers this insight says to trace: every frozen tax line,
+the poverty row, the IRMAA frame, the taxable basis and every dollar figure intake fixes (a pension without a full
+raise, a home sale's price paid, a budget line at the same dollar amount). U6 (b9-49) threaded the shift through all of
+them. At 1 point it took `retired` from 88.05% to 77.95%. Split through the app's own calls, the two halves read very
+differently: the market half alone (each real mean lowered so the nominal return stays put, since RightCapital raises
+"all inflation rates" and a return assumption is not one) read 78.35%, the same as lower returns at 1 point; every fixed-dollar reader
+together read 87.75%, about 0.3 points. The size of the bar is almost all RightCapital's definition of the returns, and
+almost none of it the frozen lines.
+
+What it adds: a complete reader list says the stress reaches what the household pays; it does not say which reader
+carries the size. Split the stress into its parts and measure each through the real app before judging whether the
+bar's size is plausible, and before deciding where the review's attention goes: here the market half carries about
+thirty times the cost of every frozen line together (9.70 points against 0.30).

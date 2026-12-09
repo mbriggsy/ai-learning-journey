@@ -3,7 +3,7 @@ title: A convergence probe that contradicted sound algebra was sampling the wron
 date: 2026-06-06
 phase: P1·U2 (tax overlay) M4 — SS provisional-income fixed point
 modules: [src/engine/taxOverlay.ts]
-tags: [fixed-point, convergence, contraction, social-security, tax-torpedo, measurement-vs-analysis, GROSS_UP_MAX_PASSES]
+tags: [fixed-point, convergence, contraction, social-security, tax-torpedo, measurement-vs-analysis, GROSS_UP_MAX_PASSES, fixed-point-regime, converged-year, pre-draw-inputs, own-draw, torpedo-capped, higher-taxes, taxRateFactor, slope-witness, real-gross-up, scan, 0.869]
 ---
 
 ## Problem
@@ -60,3 +60,28 @@ not the math.
   piece (bracket, phase-out band, inclusion cap) the solution lands in.
 - The healthcare overlay's ACA/IRMAA cliffs (U3) — same capped-then-flat shape; a convergence
   or sensitivity probe must straddle the cliff, not sit to one side of it.
+
+## Extended (2026-12-09, the engine-stresses plan's U5 `4d3c361a`): the regime to sample is the one at the fixed point, not the one at the inputs before the year's draw
+
+Higher taxes' top factor (f = 1.2) scales the derivation's worst slope to 0.78 × 1.2 = 0.936, and U5 (b9-48) needed a
+witness: a real household whose converged year sits above the law's 0.78. The obvious candidates read low:
+
+- A household living on a large benefit with almost no other income sits on the torpedo's uncapped side at its
+  inputs. But its own tax is drawn from pre-tax money in the same year, that draw is income, and at f = 1.2 the draw is
+  big enough to push the benefit's taxable share to its 85% cap: the torpedo switches off and k reads about 0.49, at
+  any benefit size (the comment over the f = 1.2 sweep in `src/engine/__tests__/taxOverlay.test.ts`).
+- The surtax's 0.758 witness (`netInvestmentIncomeTax.test.ts`, KTD7) measures the slope of the tax functions straight
+  from a pre-tax dollar of 0 to $1,000, with no gross-up at all, so no draw of its own ever lands in its year.
+
+The witness that reads the regime came from an 8,640-point scan of real fixed points, each k measured as 1 − Δnet ÷
+Δgross through the real gross-up (each point run again at a $100 step of net, 17,280 runs). Its highest at f = 1.2 was 0.869: joint, rent $140,000, a
+$1,000,000 benefit, and a full-basis taxable account sized just under the year's tax ($200,000 at f = 1.2, $100,000 at
+the law's rates), so the marginal dollar is pre-tax while the pre-tax draw stays too small to cap the torpedo. That is
+(0.37 × 1.85 + NC's rate) × 1.2, the 37% tail with the torpedo live, and the slope arm pins it above 0.78 and under
+0.936.
+
+What it adds: in a fixed point the solution's own output feeds its inputs, so the regime a household sits in is a fact
+about the converged year, not about the inputs you typed. A probe that reads the slope before the year's own draw (or
+skips the gross-up) can sit in a regime the real year never reaches. Measure k through the real solve, and choose
+inputs whose converged year lands in the corner, which may mean sizing one input against the answer (here, an
+account just under the year's tax).

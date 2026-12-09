@@ -1,0 +1,72 @@
+---
+title: A new input that every reader must take is threaded as a REQUIRED argument, with typecheck as the worklist — higher inflation's price shift reached every price-index reader in the engine and intake (and 361 test calls and 61 test literals) with none left on the law's path, while higher taxes' factor, threaded a day earlier as an optional argument, left a reader without it that no check lists
+date: 2026-12-09
+phase: The RightCapital mandate, map item 8 (the engine-stresses plan's U6, b9-49, `123929ab`; the plan's whole-file review, b9-51, `2a4fcc10`)
+modules: [src/engine/priceIndex.ts, src/engine/taxCore.ts, src/engine/stateTax.ts, src/engine/payrollTax.ts, src/engine/healthOverlay.ts, src/engine/taxOverlay.ts, src/engine/magiLandscape.ts, src/engine/workingYearLedger.ts, src/engine/validation/__tests__/acaProbeInertness.test.ts]
+tags: [required-argument, optional-argument, default-zero, typecheck-worklist, bottom-up, leaf-first, context-type, codemod, typescript-compiler-api, test-call-sites, literal-zero, plan-readers, price-shift, priceShift, inflationShift, taxRateFactor, rateFactor, census-test, source-text-pin, acaProbeInertness, e2e-outside-typecheck, rosy, stress-test, thread-a-parameter]
+---
+
+## Problem
+
+U6 (higher inflation) had to make every figure the law fixes in dollars shrink faster on a stress copy: the §86 lines,
+the senior bonus, the deduction stack, both surtax lines, the state context, payroll's 0.9% line, the poverty row,
+copay help, the IRMAA frame, the CPI-U projection, the rails' contexts and the overlay's year, gross-up, floor and
+Medicare contexts. Each reads the price index through `cumulativePriceIndex`, `cpiGrowth` or `framePriceStep`, often
+two or three calls down. A reader that kept reading the law's path on a stress copy would make the stress milder with
+no error: the rosy side, on the page whose job is the downside.
+
+The day before, U5 (higher taxes, `4d3c361a`) had threaded its factor as an OPTIONAL argument at its producers
+(`ordinaryPlusCapitalGainsTax`, `stateIncomeTax`'s context, `payrollTaxForYear`). The whole-file review (b9-51) found
+`workingYearLedger.ts` taking a copy's price shift but not its tax factor (the register's *Stress Test's whole-file
+review leftovers…* (g)). No plan reaches it today, and typecheck could not flag it: leaving an optional argument out
+compiles.
+
+## Root Cause
+
+An optional argument that defaults to the neutral value (0, or a factor of 1) is silent at every caller that leaves it
+out. The caller compiles, the plan's own run is right, and only a stressed run reads wrong. So the list of readers
+lives in someone's head or a grep, and a reader two calls down is the one that gets missed. A required argument turns
+the same list into compile errors, one per caller that has not decided what to pass.
+
+## Fix
+
+U6 made `priceShift` a REQUIRED argument of the index family and of every reader (`src/engine/priceIndex.ts`' header
+says why), and worked the change as typecheck listed it:
+
+- **Bottom up.** The leaf signatures first (the three index reads), then each function and context type that calls
+  them (`OverlayYearContext`, `StateTaxYearContext`, `MedicareChargeInputs` and the rest), until typecheck was clean.
+  Each error is one caller deciding where its shift comes from.
+- **A literal 0 only where a reader reads the plan's own run**, written as a named field (`priceShift: 0` in
+  `healthSheetChrome.ts`, `calibrationView.ts`; the tray, the drawers and the budget form likewise). A reader that holds
+  the run's params reads `params.inflationShift ?? 0`; every run path takes it from its context. `docs/landmines.md`
+  keeps that rule ("Every price-index read takes the run's `priceShift`").
+- **The tests moved by a codemod**, not by hand: a TypeScript-compiler script inserted the argument at 361 test call
+  sites (by the new parameter's position, which a required parameter holds ahead of any optional tail) and the field
+  in 61 test literals (by the object's shape).
+- **A source-text census reds on the deliberate edit, and is updated in the same commit.** `acaProbeInertness.test.ts`
+  pins every line that reads the ACA table word for word; threading the shift into `fplForHousehold` changed one of
+  those lines, and the census's expected text changed with it. A census that reds on a planned edit is doing its job;
+  working around it would blind it.
+- **e2e is outside typecheck** (`docs/landmines.md`, "e2e is outside `pnpm typecheck`"): grep `e2e/` for every field
+  and call the change touches before the fit run.
+
+A run without the stress passes 0, `r + 0` is `r` to the bit, and `engine:identity` read IDENTICAL on 89 of 89 keys.
+
+## Key Insight
+
+When a new input must reach every reader of something (a price frame, a rate factor, a year), make it a REQUIRED
+argument and let typecheck be the worklist, from the leaves up. An optional argument with a neutral default compiles at
+every caller that forgot it, and the forgetting shows only on the run that sets it. Decide the literal neutral value
+only at readers that read the plan's own run, and write it by name there. Move hundreds of test sites with a compiler
+codemod, not by hand. And a census test that pins source text reds on purpose: update it with the edit.
+
+## Also Applies To
+
+- Higher taxes' optional `rateFactor` at its three producers, which the register's leftover (g) records beside the
+  required price shift: made required, typecheck would list every reader of a tax rate, `workingYearLedger.ts` first.
+- A required argument lists the readers; it does not prove each hand-off runs. Insight 165's 2026-12-09 extension
+  (pin each hop) is the test-side half.
+- Any future engine stress that moves a frame every reader shares (a Medicare premium trend under the stress, the plan's
+  build year for the anchor-year residual in `priceIndex.ts`' header).
+- Insight 147: an exhaustive type makes the compiler decide each member, the same move for a vocabulary that a required
+  argument is for a parameter.

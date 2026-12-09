@@ -3,7 +3,7 @@ title: A byte-identity guard over a SUM passes any reallocation — a CRN law mu
 date: 2026-07-18
 phase: Act 4 · the U14 ultramode-review fold
 modules: [src/engine/validation/rankingStability.ts]
-tags: [crn, byte-identity, conservation, presence-companion, insight-029, perturbation, solver, producer-omission-oracle, converse-pin, multi-site-write, destination-delta, zero-delta, asset-location, working-year-credit, growth-scale, per-ledger-arm, inherited-ledger, pooled-ratio, presence-keyed, same-expression, absent-path, engine-identity, reduce-to-spine, rated-track, growthRate, cashTermsForYear, factor-of-one, empty-list, key-presence, channel-swap, priced-alike, state-tax, pennsylvania, north-carolina, home-sale, realized-gain, working-year-state-charge]
+tags: [crn, byte-identity, conservation, presence-companion, insight-029, perturbation, solver, producer-omission-oracle, converse-pin, multi-site-write, destination-delta, zero-delta, asset-location, working-year-credit, growth-scale, per-ledger-arm, inherited-ledger, pooled-ratio, presence-keyed, same-expression, absent-path, engine-identity, reduce-to-spine, rated-track, growthRate, cashTermsForYear, factor-of-one, empty-list, key-presence, channel-swap, priced-alike, state-tax, pennsylvania, north-carolina, home-sale, realized-gain, working-year-state-charge, captured-terms, year-top-capture, inheritedYearTerms, mid-year-change, market-drop, stockShocks, overwritten-edit, per-destination-test, smear]
 ---
 
 ## Problem
@@ -117,3 +117,20 @@ other sale's whole gain. The review (b9-12, `23a97c8b`) added a Pennsylvania arm
 What it adds: this insight's conservation trap with prices in place of sums. Where channels are priced alike, a right
 total cannot see money moved between them. Put the fixture where the channels are priced differently, so each channel
 the money could cross changes the figure.
+
+## Extended (2026-12-09, the engine-stresses plan's U3 engine half `000c829f`): a balance rebuilt from terms captured at the year's top ignores a change made after the capture
+
+U3's market drop lands at the opening of its year and scales every balance inside the state's total by the same ratio.
+Scaling each inherited ledger's `l.balance` did nothing. A ledger's year captures its terms at the top
+(`inheritedYearTerms`: `top`, the pace, the room), the year end rebuilds the balance from the room, and `totalBefore`
+sums `top`. So the year end rebuilt the undropped balance, and the year's growth scale over the pooled total (the
+2026-11-27 extension above) smeared the ledger's undropped $12,000 over every account: each one off by the same
+0.97945, the total exact. A total-only check passes that. U3's per-destination test, each account's own expected
+change worked out by hand, caught it before the commit (b9-46). The fix changed the captured terms, not the balance:
+`inheritedYearTerms` takes the drop ratio, so `top`, the pace, the floor and the room read what the account holds after
+the drop, while the law's minimum still reads the December balance. With no drop the two are the same number, and
+`engine:identity` read IDENTICAL on 89 of 89 keys.
+
+What it adds: where a year captures its terms once and rebuilds a balance from them, a later edit to the balance is
+overwritten at the year's end. Put a mid-year change into the captured terms, and test it on every destination, never
+on the sum.

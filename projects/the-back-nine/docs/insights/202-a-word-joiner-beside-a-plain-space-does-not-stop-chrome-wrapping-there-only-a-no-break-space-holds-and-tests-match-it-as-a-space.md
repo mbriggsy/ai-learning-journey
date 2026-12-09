@@ -3,7 +3,7 @@ title: A word joiner either side of a plain space does not stop Chrome wrapping 
 date: 2026-12-03
 phase: Act 5 · U23 the yearly yield build, U6's fix round (b9-5, `31f20815`)
 modules: [src/ui/copy.ts, src/ui/screens/profile/drawers/__tests__/accountFields.test.tsx, e2e/caddie-walk.spec.ts, src/ui/screens/retirement/cashFlowsView.ts]
-tags: [line-break, wrap, word-split, no-break-space, nbsp, U+00A0, word-joiner, U+2060, hyphen, chrome, min-content, character-test, testing-library, getByLabelText, getByText, normalizer, collapseWhitespace, accessible-name, playwright, getByRole, normalizeWhiteSpace, textContent, csv, 1099-labels, yield-form, caddie-walk, M43]
+tags: [line-break, wrap, word-split, no-break-space, nbsp, U+00A0, word-joiner, U+2060, hyphen, chrome, min-content, character-test, testing-library, getByLabelText, getByText, normalizer, collapseWhitespace, accessible-name, playwright, getByRole, normalizeWhiteSpace, textContent, csv, 1099-labels, yield-form, caddie-walk, M43, zero-width-space, U+200B, highcharts-wrap, br, trim, regex-whitespace, stressBars, wrapped-count, surplus, no-irregular-whitespace, escape-literal]
 ---
 
 ## Problem
@@ -64,3 +64,23 @@ and a plain `toBe` see the U+00A0 as itself.
   character holds, and what the tests see once it is in.
 - [[191]]: a no-break space looks like a space, so write it as its escape text and count the bytes.
 - Any code a household matches against paper: form and box numbers, an account's last digits, a plan's name.
+
+## Extended (2026-12-09, U7 `7cb0fa7b`): Highcharts puts a zero-width space at every break it makes, and `\s` and `trim()` never match it
+
+U7 (b9-50) added `surplus` to the Stress Test arms: every bar at the ceiling, so past six bars every count wraps onto two
+lines ("better than / 9 in 10"). The arm's reader (`stressBars` in `e2e/rc-screens.spec.ts`) joined a wrapped count's
+lines and read "better than 9 in 10" as no count at all. Highcharts joins a label's lines (a `<br>` or its own wrap)
+with a zero-width space (U+200B) and drops the space it wrapped at. Unlike the no-break space above, U+200B is not white
+space to JavaScript: `\s` does not match it and `trim()` does not remove it, so a split, a trim or a `\s+` pattern
+keeps it inside the words. The page was right; the reader dropped the character (`.replace(/\u200b/g, '')`).
+
+The same file already knew. The Claims bars' arm (2026-11-25) and Stress Test's own label check each carry a comment
+naming the zero-width space and a pattern that admits it (`[\s\u200b]`). The third reader of Highcharts text in the
+file, written later, met it fresh: a quirk recorded only in one function's comment is not known to the next function.
+And as insight 191 warns, the escape typed into an edit landed once as the literal invisible character, and only
+lint's `no-irregular-whitespace` caught it; write it as the `\u200b` escape in code.
+
+What it adds: the invisible characters between words differ in what the test tools see. A no-break space is white space
+to `\s` and is cleaned by Testing Library on the page's side; a zero-width space is neither. Any reader of Highcharts
+text strips U+200B (or matches `[\s\u200b]`) before comparing words, and only a seed that wraps every label (the widest
+case) shows whether it does.

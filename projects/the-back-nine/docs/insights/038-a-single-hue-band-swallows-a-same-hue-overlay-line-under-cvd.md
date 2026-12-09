@@ -3,7 +3,7 @@ title: A single-hue band swallows a same-hue overlay line under CVD — measure 
 date: 2026-06-14
 phase: P2 (U6 — the colorblind-safe viz foundation)
 modules: [viz]
-tags: [cvd, palette, oklab, composite, color, accessibility, deuteranopia, culori, planted-fail, measure-not-prose, protanopia, spare-slot, brand-palette, oklch-search, inherited-ira, grayscale, lightness-separated-palette, darker-ink, drawing-order, zIndex, sits-on-a-line, calibration]
+tags: [cvd, palette, oklab, composite, color, accessibility, deuteranopia, culori, planted-fail, measure-not-prose, protanopia, spare-slot, brand-palette, oklch-search, inherited-ira, grayscale, lightness-separated-palette, darker-ink, drawing-order, zIndex, sits-on-a-line, calibration, refusal-neighbours, reachable-subsets, unbuilt-bars, staged-build, adjacent-pairs, RC_PAIRS, STRESS_COLOR, stress-test, derived-pairs-test, cue-row]
 ---
 
 ## Problem
@@ -105,3 +105,23 @@ in opposite directions: darkening one ink for grayscale moves it onto a neighbou
 the darker ink against every neighbour before taking it; leave the grayscale arm to the words (each line named at its
 end) when no ink clears both. And before calling two marks a colour merge, check whether one simply sits on the other:
 drawing order is a fix no palette gives.
+
+## Extended (2026-12-09, the engine-stresses build `981530d9`, `4d3c361a`, `2a4fcc10`): a colour plan measured on a chart's full order misses the neighbours its refusals and unbuilt bars make
+
+Stress Test draws Baseline, up to nine stress bars in a fixed order, and Combined. U9 (b9-45) reserved a colour for
+each new stress and measured every adjacent pair of the full eleven-bar order: nine `RC_PAIRS` rows, each at the 0.10
+floor (the weakest 0.102). But a stress the plan refuses draws no bar, so its two neighbours meet. U3's intake half
+(b9-47) found two such pairs. Every retired plan refuses "market drop at retirement", so once higher taxes landed, "market
+drop now" (red) would sit beside U9's reserved teal on every retired plan, for good: 0.063 under deuteranopia. And
+until higher taxes was built, "at retirement" (orange) sat beside Social Security's light green on a working plan, at
+0.084. U5 (b9-48) measured the free slots against red, orange and light green, took blue (0.202, 0.325, 0.247), and
+gave the two refusal-made pairs blue still merges with (Baseline 0.074, longer lives 0.068) `cue` rows, which stand on
+the bars' names and counts. The whole-file review (b9-51) then found one more pair nobody had listed, out-of-pocket
+medical beside lower returns, the arrangement on any plan that refuses the marketplace discount (`health` among them).
+It now has a row, and a test in `stressView.test.ts` enumerates every subset of the refusable stresses and fails on any
+neighbour pair `RC_PAIRS` does not list. (A stress the household turns off in the Edit drawer makes pairs too; those
+stand on the bars' names and counts, by the note in `src/viz/palette.ts`, and the test leaves them out.)
+
+What it adds: "the hues it actually sits beside" (the extension above) includes every arrangement a reader can reach:
+each refusal, each unit not yet built, each combination of them. List the pairs from the reachable subsets, never from
+the full order alone, and once the subsets outgrow a hand list, derive them in a test.

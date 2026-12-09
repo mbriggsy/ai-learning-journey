@@ -3,7 +3,7 @@ title: A "this can never happen" comment is a claim about a gate, not a fact —
 date: 2026-06-27
 phase: Act 2 · U7 (confidence-statement surface)
 modules: [src/viz/bandData.ts, src/engine/simulate.ts]
-tags: [comments, invariants, fail-loud, degenerate-input, validator-boundary, producer-seam, false-guarantee, ultramode-review]
+tags: [comments, invariants, fail-loud, degenerate-input, validator-boundary, producer-seam, false-guarantee, ultramode-review, docblock-reason, stated-reason, measured-claim, derivation-comment, pass-cap, GROSS_UP_MAX_PASSES, STRESS_RANGES, longer-life, life-table-cap, scan, probe]
 ---
 
 ## Problem
@@ -57,3 +57,21 @@ not camouflage — why a confirming loop converges on it, [[017]].)
   angle here is the *false-guarantee comment* that masks the gap.
 - Tests that only exercise the non-degenerate fixture (the $1.4M fan) while a comment asserts the
   degenerate is impossible — pin the degenerate input explicitly ([[029]], [[032]]).
+
+## Extended (2026-12-09, the engine-stresses plan's U4 `cd37170d` and U5 `4d3c361a`): a docblock's stated reason is a measured claim too
+
+Twice in two days a draft wrote a reason into a derivation's docblock that nobody had measured, and the measurement
+then said otherwise. Both were corrected before their unit's commit.
+
+- **U4 (b9-47), the longer life's range.** The first draft of `STRESS_RANGES`' docblock (`src/intake/stress.ts`) said
+  that past 10 years most drawn lives already reach the life table's last age. The probe found the cap (119 less the
+  person's age) binding on 5 of 4,000 drawn deaths at 10 years on `retired` (0.13%) and 0 at 5; on `health`, 8 and 1.
+  The docblock now says the cap almost never binds inside the range, with those counts.
+- **U5 (b9-48), the gross-up's pass cap.** A draft of the derivation above `GROSS_UP_MAX_PASSES`
+  (`src/engine/taxOverlay.ts`) said no scanned input needed more than 192 passes even at higher taxes' top factor. The
+  scan found 12 of its 17,280 runs at f = 1.2 that threw at 192, all on a $1,000,000 benefit. Every one converges at the
+  new 768, and the sweep in `taxOverlay.test.ts` pins that input (planted back to 192, it reds).
+
+What it adds: a reason is a figure in words. "Most lives reach the cap", "nothing needed more than N" and "this never
+binds" each have a number behind them, and the number is measured before the sentence is written, the same as a
+"can never happen" is traced to its gate.

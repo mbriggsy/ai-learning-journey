@@ -3,7 +3,7 @@ title: A rendered defect is green on every check until someone looks — ten def
 date: 2026-11-25
 phase: Act 6, the RightCapital clone (RC1 to RC7, b9-4 to b9-6, 2026-11-24)
 modules: [e2e/held/rc-look.spec.ts, e2e/rc-screens.spec.ts, e2e/hcTextAudit.ts, src/viz/charts/]
-tags: [look-audit, screenshots, eye-in-the-loop, orchestrator, builder-agent, green-checks, visual-defect, calm-but-wrong, ellipsis-exemption, planted-red, highcharts, fit, phone, clone, vacuous-audit, zero-labels, presence-count, html-overlay, donut, hole, geometric-check, assertCentreInHole, hcAudit, held-instrument, rc-look, RC_ONLY, env-filter, index-lookup, by-id, screenById, wrong-screen, rename, instrument-state, known-state, call-log, progress-mark, stepper-check, legend-paging, series-name, aligned-columns, unnamed-column, inherited-ira, svg-clip, narrow-column, full-width, living-drawer, row-audit, sr-only, hidden-input, base-ui-select, instrument-blind-spot, hyphen, word-split, range-check, no-break-space, nbsp, number-and-unit, every-n-years, fan-note, lone-word, orphan, text-wrap-pretty, text-pretty, blueprint-tile, fix-the-class, field-order, decision-tree, refusal-order, form-layout, home-sale-drawer, sub-row, note-placement, one-time-row, action-items-tray]
+tags: [look-audit, screenshots, eye-in-the-loop, orchestrator, builder-agent, green-checks, visual-defect, calm-but-wrong, ellipsis-exemption, planted-red, highcharts, fit, phone, clone, vacuous-audit, zero-labels, presence-count, html-overlay, donut, hole, geometric-check, assertCentreInHole, hcAudit, held-instrument, rc-look, RC_ONLY, env-filter, index-lookup, by-id, screenById, wrong-screen, rename, instrument-state, known-state, call-log, progress-mark, stepper-check, legend-paging, series-name, aligned-columns, unnamed-column, inherited-ira, svg-clip, narrow-column, full-width, living-drawer, row-audit, sr-only, hidden-input, base-ui-select, instrument-blind-spot, hyphen, word-split, range-check, no-break-space, nbsp, number-and-unit, every-n-years, fan-note, lone-word, orphan, text-wrap-pretty, text-pretty, blueprint-tile, fix-the-class, field-order, decision-tree, refusal-order, form-layout, home-sale-drawer, sub-row, note-placement, one-time-row, action-items-tray, layout-plant, worst-case-plant, audit-pairs, hcTextFailures, highcharts-credit, credits, axis-label, spacingBottom, stress-test, eleven-bars]
 ---
 
 ## Problem
@@ -163,3 +163,21 @@ What they add: group a form's fields by the frame the reader fills them in (toda
 alone), then make the code's refusal order follow the screen, never the screen follow the code. A row with a sub-row
 puts its words on the item's last row, under the box they explain. No overflow check sees either one: both layouts fit
 and read wrong.
+
+## Extended (2026-12-09, the engine-stresses plan's U2 `8bb0c6bd` and U9's plant): a layout plant passes every check its audit never runs
+
+U9 (b9-45) laid Stress Test out for eleven bars by planting eleven bars at the ceiling count and the worst-case notes
+into the live page, measuring at his window and the phone, then removing the plant. The next unit, U2 (b9-46), added
+the fifth real bar to `health`, and the last bar's name ("every stress at once") ran 20 px into the "Highcharts.com"
+credit at the chart's bottom right, with every RC11 fit arm green. The eleven-bar plant had pushed the last name even
+further right and missed it the same way: `hcTextFailures` (`e2e/hcTextAudit.ts`) compares each data label with the
+marks, the plot lines and the other data labels, and never an axis label, a title or a legend item with the credit. U2
+found it by looking, and gave the credit a band of its own (`stressBarsOptions.ts`, the laptop's `spacingBottom` 8 →
+16, off the plot). The audit's gap is the register's Tier 2 *The chart-text audit never checks a chart's words against
+its "Highcharts.com" credit…*, with every other chart that puts a bottom-right credit beside a category axis still
+unmeasured.
+
+What it adds: a plant is a worst-case input, and it proves only what the audit reading it compares. Before trusting a
+plant, write down which pairs of on-screen things the audit checks against each other (here: data label × mark, data
+label × plot line, data label × data label) and which it does not (axis labels, titles, the legend, the credit), then
+look at the planted frame yourself for the pairs it skips.

@@ -3,7 +3,7 @@ title: A stress that can only help is not a stress — the RC11 plan offered "th
 date: 2026-11-25
 phase: Act 6 (RC11 Stress Test, b9-11)
 modules: [src/intake/stress.ts, src/intake/whatIf.ts, src/ui/copy.ts, src/intake/__tests__/stress.test.ts]
-tags: [stress-test, scenario-direction, sign, downside, false-comfort, rosy, aca, subsidy, enhanced-subsidies, current-law, combined, refusal-by-name, stressOffer, already-current-law, lever, toggle, calm-but-wrong]
+tags: [stress-test, scenario-direction, sign, downside, false-comfort, rosy, aca, subsidy, enhanced-subsidies, current-law, combined, refusal-by-name, stressOffer, already-current-law, lever, toggle, calm-but-wrong, above-baseline, cliff, one-way, marketplace-limit, irmaa-step, smooth-effect, stress-rises, refusal-kinds, missing-input, not-run, silence-as-coverage, corpus-rule-13, stressNotRunNoOop]
 ---
 
 ## Problem
@@ -62,3 +62,39 @@ it push?).
   title cannot.
 - Combined bars and other sums of scenarios: a sum takes the direction of each part, so one upside part hides inside a
   total that still reads as "worse".
+
+## Extended (2026-12-09): a one-way input can still raise the odds where it crosses a cliff
+
+The engine-stresses plan (map item 8) said RC11's three stresses never rise. U1 (`8c105cc8`, b9-45) corrected it:
+Social Security can. A smaller benefit is less income, and less income can drop a year under a line where a cost tied
+to income jumps: current law's marketplace discount ends whole past its limit, and Medicare's income surcharge rises in
+steps. Below such a line the year saves more than the benefit it lost. Every smooth effect of the cut (the tax on the
+benefit, the discount's slope) saves less than it costs, so only a cliff can flip the sign. The other two RC11 stresses
+cannot rise: a higher out-of-pocket figure is more spending, drawn as more income, and current law's discount is never
+larger than the bigger one it replaces.
+
+The same cliffs reached every stress built after it. By U6, seven of the nine (Social Security and all six new ones)
+carried a sentence for a bar above Baseline (`src/intake/stress.ts`' docblock, "WHICH CAN READ ABOVE BASELINE"): lower
+returns, both market drops and higher taxes through smaller savings (smaller required withdrawals, a smaller taxable
+yield), higher inflation through shrinking dollar-fixed costs and the same lines, and a longer life only for a couple
+(more years lived as two). None of the six rose on any seed its unit measured, so the words exist for a plan nobody has
+probed yet.
+
+**What it adds:** "one-way" is a claim about the input, not about the answer. Before calling a stress one-way, list
+every cliff its input crosses on the way to the answer (a limit where a benefit ends whole, a surcharge step, a
+bracket's jump) and give the bar its above-Baseline words wherever one exists. A smooth chain cannot flip the sign; a
+cliff can.
+
+## Extended (2026-12-09): a refusal list that mixes "doesn't apply" with "a number is missing" reads the missing number as covered
+
+U7's Caddie walk (`7cb0fa7b`, b9-50; the cold-read log's 2026-12-09 card) read one line under the chart: "Not run on
+your plan: Market drop at retirement, Out-of-pocket medical and Marketplace discount." Two of those truly do not apply.
+Out-of-pocket medical was refused because the plan had no out-of-pocket figure. Four seats read the line as "medical
+costs don't apply to us". That is the taste corpus's rule 13 (`.claude/skills/caddie/taste-corpus.md`): silence must
+never read as coverage. The fix took the missing figure out of the list into its own sentence in the same note
+(`copy.stressNotRunNoOop`: "Out-of-pocket medical isn’t run: your plan has no out-of-pocket figure yet.").
+
+**What it adds:** a refusal by name is not enough when refusals of different kinds share one list. The list's frame
+("not run on your plan") lends every name its most common reason. A refusal for a missing input is a question owed to
+the household (D7: ask for it), so it gets its own sentence that says the number is missing, never a seat in a list of
+things that don't apply.

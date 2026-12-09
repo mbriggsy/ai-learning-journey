@@ -3,7 +3,7 @@ title: A "fail-closed whole-object serialization" is only as closed as its ARGUM
 date: 2026-07-19
 phase: Act 4 · U15 (solver core, ultramode fold)
 modules: [engine/validation]
-tags: [fingerprint, identity, fail-closed, under-inclusion, hawk-veto, token, cache-key, run-key, derived-run, what-if-slot, parent-key, same-input-settle, READS_BEYOND_ANSWER_KEY, whatIfBundleKey, stale-reading, rosy-direction, one-time-money]
+tags: [fingerprint, identity, fail-closed, under-inclusion, hawk-veto, token, cache-key, run-key, derived-run, what-if-slot, parent-key, same-input-settle, READS_BEYOND_ANSWER_KEY, whatIfBundleKey, stale-reading, rosy-direction, one-time-money, stressKey, inert-at-default, coincidence-at-default, price-shift, higher-inflation, pension-raise, draft-identity, stress-test]
 ---
 
 ## Problem
@@ -67,3 +67,21 @@ What it adds: the same under-inclusion, one level further out. A run derived fro
 key, and the parent's key covers what the parent reads. List what the child's writer reads beyond the parent's inputs
 and put it in the child's key; where the parent settles on "same built inputs", that list is exactly where a stale
 child hides.
+
+## Extended (2026-12-09, the engine-stresses build's whole-file review `2a4fcc10`): a field the parent's build makes inert at the default setting still settles under the parent's key
+
+Higher inflation's stress copy rebuilds the whole committed draft at a shifted price frame (`buildTableBase`'s
+`inflationShift`). Two drafts can build identical plan inputs at no shift and different copies under it: a pension that
+rises with prices and one with a fixed 3% raise equal to the market's inflation both come out at (1 + r)/(1 + i) = 1
+in today's dollars. So switching a pension from one to the other changed nothing the answer's key carries, the store's
+same-input settle swapped the draft in under the same key, and the higher-inflation and Combined bars never asked again.
+On the review's probe Combined showed 8 of 10 with no veil; the truth was 7. Two verifiers confirmed it (b9-51).
+`stressKey(ask, answer)` (`src/ui/workbench/stressRun.ts`) now adds the committed draft's identity to the key of any ask
+holding higher inflation, the same move as `whatIfRun.ts`' `READS_BEYOND_ANSWER_KEY`, and every other bar's key stays
+byte for byte.
+
+What it adds: the extension above asks what the child's writer reads beyond the parent's inputs. Here the child reads
+the same fields; it reads them under a setting (a price shift) at which they stop being interchangeable. A field can be
+inert in the parent's build only because of a coincidence at the default (a raise equal to the inflation figure, a
+shift of 0). List the settings the child changes, and for each ask which draft fields that setting tells apart; those
+fields belong in the child's key.

@@ -457,6 +457,7 @@ tests
 
 ## The fit gate and e2e
 
+- (b9-48 and b9-49, 12-09) **e2e is outside `pnpm typecheck`, so a field or copy key a unit adds or deletes fails there only at run time.** `stressFactsOnPage` (`e2e/rc-screens.spec.ts`) fills `StressPlanFacts` by hand (U5's `pricedState` compiles silently missing if left out), and an arm reading a deleted copy key (`copy.stressStopgap`, U6) reads `undefined`. Grep `e2e/` for every field and key the unit touches before its fit run.
 - **(b9-37, 12-08; b9-42) `healthnc`'s Comparisons sits about 21 px inside his window.** The assets chart's notes column
   sets the panel's height there (b9-42: the handle at 710.25 of 731 on Windows after two sibling notes were shortened and
   the bold metric gained the low-end line; the caveat under the chart is unaffected). Since b9-43 one RC17 arm reads it
@@ -1372,6 +1373,7 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Engine and tax math
 
+- (b9-49, 12-09) **Every price-index read takes the run's `priceShift`, a REQUIRED argument (higher inflation, the engine-stresses plan's KTD6).** A new reader of a figure the law fixes in dollars takes it from its context (`OverlayYearContext`, `CommittedYearIncome`, `LineFrame`, `StateTaxYearContext`, `MedicareChargeInputs`), never a literal 0: a 0 in a run path makes the stress miss that figure, the rosy side. A literal 0 belongs only to readers of the plan's own run (the health sheet, Calibration, the tray, the drawers, the budget form), and a reader holding the run's params reads `params.inflationShift ?? 0` (`conversionLines`, `solveAnchor`, the working-year ledger).
 - (b9-46, moved from its close by b9-47) **Stress Test's market edits never write the shared market:** every built run's `params.market` IS `productionMarket.value` (`buildParams`), so a stress's params edit copies it (`withMarketMeans` in `src/intake/stress.ts`) and never mutates it; a write there would change every later run in the worker. The engine-stresses plan's U6 reuses `withMarketMeans` for higher inflation's returns (KTD6.6).
 
 - **(b9-cloud-19, 12-07) Whether a line exists in a year has two homes, and the marketplace line's yes is not its aim.**

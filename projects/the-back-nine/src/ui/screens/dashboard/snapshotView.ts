@@ -13,7 +13,8 @@
  *   every label says "in the steady future" (a one-path figure is never read as the odds); where those rows are the
  *   essentials-only pass (`TableMeta.track` 'floor': a floor-keyed band, the lifestyle track undated) a line under both
  *   dials says so, since the rate and the tax then read essentials spending, not the full budget;
- * - Invested accounts, never "net worth" (B9 holds no home, debts or bank accounts): the entered balances by kind, their
+ * - Invested accounts, never "net worth" (B9 holds no home or bank accounts, and a loan is never netted out of it: the
+ *   loans are listed on Net Worth and Balance Sheet, gap 4's U13): the entered balances by kind, their
  *   total, "as entered" (with the aged-balances year where it applies) and the stopgap line;
  * - the fan: the shown answer's own band, already cut where the cohort thins (`answerView.ts`'s `spineBand` and
  *   `dateBand` call `truncateFanAtThinCohort`), with the named moments `deriveSpineBandAnnotations` and

@@ -2688,8 +2688,9 @@ export const copy = {
   snapshotInvestedStopgapSale: 'Your home isn’t counted beyond the home sale in your plan, and bank accounts aren’t counted yet.',
   snapshotInvestedOpen: 'See your accounts',
   // --- Act 6 · RC16, Dashboard → Balance Sheet (plan RC16; `balanceSheetView.ts`): the invested accounts by kind. Never
-  // "net worth" or liabilities (B9 holds no home, debts or bank accounts: the stopgap line says so). Every figure is one
-  // the household entered (a fact, so no "~"); the balances' premise and stopgaps are Snapshot's and Net Worth's own. ---
+  // "net worth" and no liabilities bar (B9 holds no home or bank accounts: the stopgap line says so; since gap 4's U13 the
+  // loans are listed, in parentheses, never netted out of the total, R9). Every figure is one the household entered (a
+  // fact, so no "~"); the balances' premise, the stopgaps and the loans' rows are Snapshot's and Net Worth's own. ---
   shellPageBalanceSheet: 'Balance Sheet',
   balanceSheetIntro: 'What your invested accounts hold, by how each kind is taxed.',
   balanceSheetTabsLabel: 'Balance sheet views',
@@ -4988,6 +4989,18 @@ export const slots = {
     `This range counts each working year at your ${last ? 'last' : 'own'} figure of $${figureFormatted} a year. Once you’ve both stopped working, it prices your full budget, about $${fullFormatted} a year to start.${afterFull ? ` ${afterFull}` : ''} Your essentials alone, medical included, would be about $${essentialsFormatted}.`,
   bandPricesEssentialsWithLevels: (essentialsFormatted: string, fullFormatted: string): string =>
     `This range prices your essentials only — about $${essentialsFormatted} a year to start, medical included. Your full budget would be about $${fullFormatted}.`,
+  /** Gap 4's U13 (R12's loan half): after a track note that quotes figures (a working year's, the spending, the budget's
+   *  two levels), the loan payments that come on top of every one of them, through their last year, in the verdict's own
+   *  words (`verdictLoans`). True of each figure: a loan is charged beside W in a working year and in both the essentials
+   *  and the full need in a retired one (KTD8). The notes that quote no figure take none. `lastYear` as `verdictLoans`'. */
+  bandLoansOnTop: (lastYear: number | null): string => `Your loan payments come on top of these figures${lastYear === null ? '' : ` through ${lastYear}`}.`,
+  /** Gap 4's U13 (R12, KTD10): where the household gives its spending (the one figure's help, the budget's worksheet),
+   *  the loans entered on Net Worth by name, and that they are left out. The loan drawer says the reverse; the money
+   *  picture's year-0 row says it for a working year's figure (`workingLedgerLoanOn`), in the same words. */
+  spendLoansLeftOut: (names: readonly string[]): string =>
+    `Your payments on ${andList(names.map((n) => `“${n}”`))}, entered on Net Worth, are counted on their own. Leave them out here, or they count twice.`,
+  /** …and the W question's leave-out list (an item under "Leave out what the tool works out itself:"). */
+  workingCostHelpLeaveOutLoans: (names: readonly string[]): string => `your payments on ${andList(names.map((n) => `“${n}”`))}, entered on Net Worth`,
   /** The OLD-SAVE arm: the balances behind the fan were saved in a named past year. (Tightened
    *  at the measured 1536×791 frame — all three facts kept: the vintage, not-today's-accounts,
    *  and the undetermined residual; the re-confirm CTA rides INLINE after this sentence.) */
@@ -6282,6 +6295,15 @@ export const slots = {
   verdictFirstYear: (name: string, amountFormatted: string, everyYears: number, more: number): string =>
     ` in your first year, with “${name}” at $${amountFormatted} in it, which comes back every ${everyYears}\u00a0years` +
     (more === 0 ? '' : `, and ${more} more ${more === 1 ? 'line that repeats' : 'lines that repeat'}`),
+  /** Gap 4's U13 (R12's loan half): the quoted spend never holds a loan (the spend solve moves the spending alone, and
+   *  every loan is charged on its own, KTD8), so the clause says the loan payments come on top of it, through the last
+   *  year any of them runs (`loansBesideSpending`). It rides right after the figure and any first-year words, inside the
+   *  sentence, as `verdictFirstYear` does (insight 097: a second sentence would re-quote the figure). The plan's own form
+   *  ("besides your loan payments until 2055"): naming each loan put the R13 caveat 26 px below his window on
+   *  `surpluswidestrelief` with two 20-character names (the U13 fit arm), and "your loan payments" is true of every loan
+   *  entered; the leave-out words name each one. `lastYear` null: a payment that never ends (refused by the drawer), so no
+   *  year is said. Each clause slot takes it inside its `firstYear` argument. */
+  verdictLoans: (lastYear: number | null): string => `, on top of your loan payments${lastYear === null ? '' : ` through ${lastYear}`}`,
   /** direction 'rethink' — already-failing (0 of 10, unfundable from the start). FIGURE-LESS and
    *  LEVER-AGNOSTIC (it also renders for an already-RETIRED household, so it names no accumulation
    *  lever): the shortfall is structural, not a trim away — a single sufficient-sounding figure here
@@ -8410,6 +8432,9 @@ export const slots = {
   bpAges: (parts: readonly string[]): string => parts.join(' · '),
   bpRowValue: (label: string, value: string): string => `${label}: ${value}`,
   bpNoAccounts: (possessive: string): string => upperFirst(`no accounts are in ${possessive} name.`),
+  /** Gap 4's U13: a loan tile's note on Blueprint's Net Worth tab: the month its balance was read, then its end in Net
+   *  Worth's own row words ("Last payment in 2055"). */
+  bpLoanNote: (monthYear: string, end: string): string => `Owed as of ${monthYear} · ${end}`,
   /** A working person's empty Savings cell; the door words name Blueprint's own Add menu, only where it is drawn. */
   bpNoDepositAccount: (possessive: string, door: { readonly menu: string; readonly item: string } | null): string =>
     upperFirst(`no account in ${possessive} name takes deposits yet.`) + (door === null ? '' : ` Add one with ${door.menu}, then ${door.item}.`),

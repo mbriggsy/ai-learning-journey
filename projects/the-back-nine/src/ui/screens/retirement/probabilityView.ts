@@ -47,6 +47,7 @@ import { isDepleted, type DateTrackOutcome, type Headline, type SavedRecommendat
 import { isDateRoute, missingRequiredFacts } from '@intake/intakeMap'
 import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import { firstYearRepeatOf } from '@intake/budgetForm'
+import { loansBesideSpending } from '@intake/loanSchedule'
 import { BAR_RUNG, agedLadderMarks, curveMarks, offsetHasPassed, type CurveMark } from '@viz/curveMarks'
 import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { OddsSeries } from '@viz/charts/oddsByStopYearOptions'
@@ -697,7 +698,9 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     const spend = raw === null ? undefined : spendClauseFor(snapshot.spend, raw, answer.result.headline.outcomeState)
     // The run's own budget: a repeat charged in its first year makes the quoted spend that year's (gap 4's U15).
     const firstYear = firstYearRepeatOf(answer.draft.budget)
-    const verdict = raw === null ? null : composeVerdictReading(raw, spend, firstYear, clauseRules)
+    // …and the run's own loans, which come on top of that spend (gap 4's U13: the spend never holds a loan).
+    const loans = loansBesideSpending(answer.draft.loans)
+    const verdict = raw === null ? null : composeVerdictReading(raw, spend, firstYear, clauseRules, loans)
     intro = {
       ...(elevated.view.refiguring === true ? { eyebrow: copy.answerRefiguringVerdict } : {}),
       lead: verdict === null ? copy.snapshotRingNoReading : `${verdict.word}: ${verdict.reading} ${copy.confidenceCoverageCaption}.`,
@@ -706,8 +709,8 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     if (verdict !== null) metricLines.push(verdict.clause)
     // Held while pending AND once sized: the reserve is the sized sentence at its widest figure, so the landed clause
     // sits inside the box the pending one held (measured: dropping the reserve at the landing moved the R13 caveat
-    // 40 px up on `surplus`). The reserve carries the plan's rules too, or the landed scoped clause outgrows it.
-    if (raw !== null && (spend?.kind === 'pending' || spend?.kind === 'sized')) clauseReserve = reserveClauseFor(raw, firstYear, clauseRules) ?? undefined
+    // 40 px up on `surplus`). The reserve carries the plan's rules and the loans too, or the landed clause outgrows it.
+    if (raw !== null && (spend?.kind === 'pending' || spend?.kind === 'sized')) clauseReserve = reserveClauseFor(raw, firstYear, clauseRules, loans) ?? undefined
     if (spend !== undefined) spendState = spend.kind
   } else if (elevated.kind === 'date' && elevated.view.kind === 'dates') {
     const v = elevated.view

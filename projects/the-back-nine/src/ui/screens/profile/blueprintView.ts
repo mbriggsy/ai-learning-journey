@@ -8,10 +8,15 @@
  * THE LAWS IT HOLDS:
  * - colour is never the only signal: every tile carries its category word (drawn in small caps above its name), and the
  *   legend names each colour in words;
- * - no joint column (B9 holds no joint ownership, critique 13): an account is its owner's; the household's spending is
- *   one row under both people, said in words ("Both of you");
- * - the headline is "Invested accounts: $X", never a net worth (no home, debts or bank accounts are asked yet), with the
- *   Net Worth page's own stopgap lines word for word;
+ * - no joint column (B9 holds no joint ownership of an account, critique 13): an account is its owner's; the household's
+ *   spending is one row under both people, said in words ("Both of you");
+ * - THE LOANS (gap 4's U13, R9): on the Net Worth tab a one-person loan sits in its owner's column and a loan both owe
+ *   sits once, in a "Both of you" row under the two columns, never in both; each tile is its balance in parentheses, as
+ *   of the month it was read, with its last payment's year. On Goals each loan's last payment is a tile at its own
+ *   calendar year (a loan ends in a calendar year, never one counted from the stop). Each tab names Loans in its legend
+ *   only where the plan holds one ("Loan", the tile's own category word);
+ * - the headline is "Invested accounts: $X", never a net worth (no home or bank accounts are asked yet, and a loan is
+ *   never netted out of it, R9), with the Net Worth page's own stopgap lines word for word;
  * - THE TIMELINE'S CALENDAR (insight 167): a budget line's years count from the household's work stop (year 0 = the
  *   first retirement year; the engine's anchor, `simulate.ts`, is the latest planned retirement offset). An all-retired
  *   household's anchor is the plan's first year (`startCalendarYear`, the drawer's own help says so). A working
@@ -27,7 +32,7 @@
  *
  * READ-ONLY (plan 4.0): a view-only tab's view carries no Add menu; its drawers open with no Save (the drawers read it).
  */
-import type { BudgetLineItem, DateTrackOutcome } from '@shared/model'
+import type { BudgetLineItem, DateTrackOutcome, LoanRecord } from '@shared/model'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { ACCOUNT_KINDS } from '@shared/model'
 import { budgetGoverns } from '@budget/budgetModel'
@@ -36,12 +41,14 @@ import { kindLabel } from '@intake/accountKinds'
 import { takesDeposits } from '@intake/sanity'
 import { isDateRoute } from '@intake/intakeMap'
 import { lineDisplayName } from '@intake/budgetLines'
+import { loanSchedule } from '@intake/loanSchedule'
 import { copy, slots } from '../../copy'
 import type { BandPlanClockAnchor } from '../../bandAnnotations'
 import { heroLead } from '../../dateHero'
 import { composeDateSplit } from '../../dateSplit'
 import type { BalancesYear } from '../../resultSave'
 import { oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
+import { loanEndWords, monthYearWords } from './drawers/loanFields'
 import {
   accountCardName,
   expensesView,
@@ -119,7 +126,12 @@ export interface IseLane {
 }
 
 export type BlueprintBody =
-  | { readonly kind: 'net-worth'; readonly columns: readonly NetWorthColumn[] }
+  | {
+      readonly kind: 'net-worth'
+      readonly columns: readonly NetWorthColumn[]
+      /** The loans both people owe, once, under the two columns (gap 4's U13); absent with none. */
+      readonly shared?: { readonly label: string; readonly tiles: readonly BlueprintTile[] }
+    }
   | {
       readonly kind: 'goals'
       readonly groups: readonly TimelineGroup[]
@@ -235,10 +247,31 @@ const TREATMENT_LEGEND: Readonly<Record<Treatment, LegendItem>> = {
 /** The legend's order on the page: the table's own order, so a treatment named there is drawn (never a hand list beside
  *  it that could leave one out, KTD20). */
 const TREATMENTS: readonly LegendItem[] = Object.values(TREATMENT_LEGEND)
+/** The Net Worth tab's Loans (gap 4's U13): coral, the one tile colour this tab leaves free (the Expenses lane's own on the
+ *  third tab: money going out). Drawn only on a plan that holds a loan. */
+const NET_WORTH_LOANS: LegendItem = { id: 'loan', label: copy.loanKind, tone: 'coral' }
+
+/** A loan's Net Worth tile: its balance in parentheses, as of the month it was read, and its last payment's year (Net
+ *  Worth's own row words). The card id and the drawer are Net Worth's (`loan-<id>`, the loan by its stable id). */
+function loanTile(l: LoanRecord): BlueprintTile {
+  return {
+    id: `loan-${l.id}`,
+    legend: NET_WORTH_LOANS.id,
+    category: copy.loanKind,
+    tone: NET_WORTH_LOANS.tone,
+    name: l.name,
+    value: slots.netWorthDebt(dollars(l.balance)),
+    note: slots.bpLoanNote(monthYearWords(l.balanceYear, l.balanceMonth), loanEndWords(l)),
+    target: { kind: 'loan', id: l.id },
+  }
+}
 
 function netWorthBody(d: ScenarioDraft): BlueprintBody {
+  const loans = d.loans ?? []
+  const shared = loans.filter((l) => l.owner === 'both').map(loanTile)
   return {
     kind: 'net-worth',
+    ...(shared.length > 0 ? { shared: { label: copy.blueprintBothOfYou, tiles: shared } } : {}),
     columns: BOTH.map((i) => {
       const tiles: BlueprintTile[] = []
       d.enteredAccounts.forEach((a, index) => {
@@ -255,7 +288,10 @@ function netWorthBody(d: ScenarioDraft): BlueprintBody {
           target: { kind: 'account', index, facet: 'holdings' },
         })
       })
-      return { person: personOf(d, i), tiles, empty: tiles.length === 0 ? slots.bpNoAccounts(person(d, i).possessive) : null }
+      // The column's empty words count its accounts alone: a loan below them is not an account in this person's name.
+      const accounts = tiles.length
+      for (const l of loans) if (l.owner === (i === 0 ? 'first' : 'second')) tiles.push(loanTile(l))
+      return { person: personOf(d, i), tiles, empty: accounts === 0 ? slots.bpNoAccounts(person(d, i).possessive) : null }
     }),
   }
 }
@@ -271,6 +307,9 @@ const GOALS_LEGEND: readonly LegendItem[] = [
   // since U11 a home sale shares it, each tile printing its own kind's word. Drawn only on a plan that holds one, and
   // named by the kinds it holds (`blueprintView`'s legend).
   { id: 'one-time', label: copy.oneTimeKind, tone: 'orange' },
+  // Gap 4's U13: each loan's last payment at its calendar year, umber (the one tile colour Goals leaves free); drawn only on
+  // a plan that holds a loan.
+  { id: 'loan', label: copy.loanKind, tone: 'umber' },
 ]
 const goalsLegend = (id: string): LegendItem => GOALS_LEGEND.find((l) => l.id === id)!
 
@@ -299,7 +338,7 @@ interface Placed {
   readonly tile: BlueprintTile
   /** A calendar year, a count of years after the stop, or neither (a fact still missing). */
   readonly at: { readonly kind: 'year'; readonly year: number } | { readonly kind: 'after'; readonly years: number } | { readonly kind: 'none' }
-  /** Order inside a group: stops, claims, Medicare, spending, then an inheritance or gift. */
+  /** Order inside a group: stops, claims, Medicare, spending, an inheritance or gift, then a loan's last payment. */
   readonly rank: number
 }
 
@@ -444,6 +483,20 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor): { body: BlueprintBody; l
     }),
   )
 
+  // Each loan's last payment at its own calendar year (gap 4's U13): the walk's last-charge year, an early payoff's
+  // included, in Net Worth's own words. A payment that never ends (refused by the drawer) has no year to sit at, and is
+  // not a missing fact, so it draws no tile here (Net Worth's row says so).
+  const loanLegend = goalsLegend('loan')
+  for (const l of d.loans ?? []) {
+    const end = loanSchedule(l, l.balanceYear, l.balanceYear).lastChargeYear
+    if (end === null) continue
+    placed.push({
+      tile: { id: `bp-loan-${l.id}`, legend: loanLegend.id, category: copy.loanKind, tone: loanLegend.tone, name: l.name, value: loanEndWords(l), target: { kind: 'loan', id: l.id } },
+      at: { kind: 'year', year: end },
+      rank: 5,
+    })
+  }
+
   const byRank = (a: Placed, b: Placed) => a.rank - b.rank
   const agesIn = (year: number): string | null => {
     const parts = BOTH.flatMap((i) => {
@@ -560,8 +613,15 @@ function hide(body: BlueprintBody, hidden: ReadonlySet<string>): BlueprintBody {
   const keep = (tiles: readonly BlueprintTile[]) => tiles.filter((t) => !hidden.has(t.legend))
   const groups = (gs: readonly TimelineGroup[]) => gs.map((g) => ({ ...g, tiles: keep(g.tiles) })).filter((g) => g.tiles.length > 0)
   switch (body.kind) {
-    case 'net-worth':
-      return { ...body, columns: body.columns.map((c) => ({ ...c, tiles: keep(c.tiles) })) }
+    case 'net-worth': {
+      const shared = body.shared === undefined ? [] : keep(body.shared.tiles)
+      const { shared: _drop, ...rest } = body
+      return {
+        ...rest,
+        columns: body.columns.map((c) => ({ ...c, tiles: keep(c.tiles) })),
+        ...(body.shared !== undefined && shared.length > 0 ? { shared: { ...body.shared, tiles: shared } } : {}),
+      }
+    }
     case 'goals': {
       const after = body.after === null ? null : { ...body.after, groups: groups(body.after.groups) }
       const unplaced = body.unplaced === null ? null : { ...body.unplaced, tiles: keep(body.unplaced.tiles) }
@@ -589,8 +649,18 @@ export function blueprintView(input: BlueprintInput): BlueprintView {
   // by the kinds it holds (gap 5's U11): an inheritance or gift, a home sale, or both.
   const mix = oneTimeMixOf((d.oneTimeInflows ?? []).map((item) => item.kind))
   const oneTimeLabel = mix === 'sale' ? copy.homeSaleKind : mix === 'both' ? copy.blueprintCatOneTimeBoth : copy.oneTimeKind
+  // Loans are named on Net Worth and Goals only on a plan that holds one (gap 4's U13).
+  const hasLoans = (d.loans ?? []).length > 0
   const legend =
-    tab !== 'goals' ? legendFor(tab) : mix === null ? legendFor(tab).filter((l) => l.id !== 'one-time') : legendFor(tab).map((l) => (l.id === 'one-time' ? { ...l, label: oneTimeLabel } : l))
+    tab === 'net-worth'
+      ? hasLoans
+        ? [...TREATMENTS, NET_WORTH_LOANS]
+        : TREATMENTS
+      : tab !== 'goals'
+        ? legendFor(tab)
+        : legendFor(tab)
+            .filter((l) => (l.id !== 'one-time' || mix !== null) && (l.id !== 'loan' || hasLoans))
+            .map((l) => (l.id === 'one-time' ? { ...l, label: oneTimeLabel } : l))
   const dateRoute = isDateRoute(d)
   let body: BlueprintBody
   let headline: string

@@ -84,5 +84,11 @@ export function leftOutLine(quote: WorkingYearQuote): string | null {
   return more > 0 ? slots.workingCostLeftOutMore(names, more) : slots.workingCostLeftOut(names)
 }
 
-/** The help's second list, in words. */
-export const helpLeaveOutItems = (): readonly string[] => HELP_LEAVE_OUT.map((k) => copy[k])
+/** The help's second list, in words; with a loan entered on Net Worth, its payments last, by name (gap 4's U13, KTD10:
+ *  a loan is charged beside W in every working year, so a payment inside W counts twice; the money picture's year-0 loan
+ *  row says the same). */
+export const helpLeaveOutItems = (d: ScenarioDraft): readonly string[] => {
+  const items = HELP_LEAVE_OUT.map((k) => copy[k])
+  const names = (d.loans ?? []).map((l) => l.name)
+  return names.length === 0 ? items : [...items, slots.workingCostHelpLeaveOutLoans(names)]
+}

@@ -7,7 +7,9 @@
  * Current: the headline centred with the balances' premise beside it (RightCapital's "as of"), the columns under it (one
  * per kind, each named on the axis, its balance printed above it), the stopgap lines, the R13 caveat, and the DETAILS
  * handle on the panel's bottom edge, which opens the kinds' breakdown under the panel (on the phone, a sheet). Details:
- * each kind with accounts, its total, then its accounts. No liabilities and no net worth anywhere (critique 4). The one
+ * each kind with accounts, its total, then its accounts. A plan holding a loan lists a Loans group after them (and in
+ * the breakdown, and on the empty page): each loan with whose it is and its read month under its name, its balance and
+ * the group's total in parentheses (gap 4's U13). No liabilities bar and no net worth anywhere (critique 4). The one
  * door, to Profile → Net Worth, sits at the head's right on a tab that can write. The chart rides Highcharts' lazy chunk.
  */
 import { lazy, Suspense, type Ref } from 'react'
@@ -17,7 +19,7 @@ import { copy } from '../../copy'
 import { verdictDescribedBy } from '../../disclaimerId'
 import { ChartBoundary } from '../ChartBoundary'
 import { chartWords } from './snapshotView'
-import type { BalanceSheetView, BalanceTab } from './balanceSheetView'
+import type { BalanceLoans, BalanceSheetView, BalanceTab } from './balanceSheetView'
 
 const KindBars = lazy(() => import('@viz/charts/KindBars').then((m) => ({ default: m.KindBars })))
 
@@ -72,6 +74,31 @@ function Door({ label, accounts }: { readonly label: string; readonly accounts: 
       {label}
       <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
     </a>
+  )
+}
+
+/** The Loans group (gap 4's U13): a kind group's shape, each loan's whose-and-when line under its name. `at` keeps its
+ *  heading's id unique to the place it is drawn. */
+function Loans({ loans, at }: { readonly loans: BalanceLoans; readonly at: string }) {
+  const id = `b9-balance-loans-${at}`
+  return (
+    <section aria-labelledby={id} data-balance-group="loans">
+      <h3 id={id} className="flex justify-between gap-4 border-b border-stone-300 pb-2 text-body font-semibold text-stone-900">
+        <span>{loans.title}</span>
+        <span className="tabular-nums">{loans.total}</span>
+      </h3>
+      <ul className="flex flex-col">
+        {loans.rows.map((r) => (
+          <li key={r.id} className="flex justify-between gap-4 border-b border-stone-300 py-2 text-body text-stone-900" data-balance-loan="">
+            <span className="flex min-w-0 flex-col">
+              <span className="break-words">{r.name}</span>
+              <span className="text-label break-words text-stone-600">{r.meta}</span>
+            </span>
+            <span className="shrink-0 tabular-nums">{r.balance}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -132,6 +159,7 @@ function Details({ view }: { readonly view: KindsView }) {
             </ul>
           </section>
         ))}
+        {view.details.loans !== null ? <Loans loans={view.details.loans} at="details" /> : null}
       </div>
       <Notes lines={[view.asEntered, ...view.notes]} />
     </div>
@@ -156,6 +184,11 @@ function Breakdown({ view }: { readonly view: KindsView }) {
           <dd className="tabular-nums">{view.breakdown.total.value}</dd>
         </div>
       </dl>
+      {view.breakdown.loans !== null ? (
+        <div className="mt-6">
+          <Loans loans={view.breakdown.loans} at="breakdown" />
+        </div>
+      ) : null}
       {/* The premise and the stopgap lines, as Snapshot's Invested accounts card prints them inside its card: on the phone
           this list is a full-screen sheet, so its figures never stand without the words that qualify them. */}
       <div className="mt-3 flex flex-col gap-1" data-balance-breakdown-notes="">
@@ -177,6 +210,11 @@ export function BalanceSheet({ headingRef, view, tab, onTab, detailsOpen, onDeta
         <PageFrame title={copy.shellPageBalanceSheet} headingRef={headingRef} intro={view.intro} headAction={door} caveat={<Caveat lines={caveat} />}>
           <div className="flex flex-col gap-3 py-12 text-center" data-balance-page="empty">
             <p className="text-body text-stone-900">{view.words}</p>
+            {view.loans !== null ? (
+              <div className="mx-auto w-full max-w-[36rem] text-left">
+                <Loans loans={view.loans} at="empty" />
+              </div>
+            ) : null}
             {view.notes.map((l) => (
               <p key={l} className="text-label text-stone-600" data-balance-note="">
                 {l}

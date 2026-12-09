@@ -823,6 +823,24 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         slots.verdictTrimSized('9,833', '6,400', q),
       ].join(' ')
     })(),
+    // Gap 4's U13: every clause form that quotes the entered spend, with the loan payments after it (with an end year,
+    // with none), and with the first-year words before them.
+    verdictLoans: (() => {
+      const one = slots.verdictLoans(2055)
+      const two = slots.verdictLoans(2030)
+      const open = slots.verdictLoans(null)
+      const both = slots.verdictFirstYear('A new car', '40,000', 5, 0) + one
+      return [
+        slots.verdictRoomClause('6,500', one),
+        slots.verdictRoomLead('6,500', two),
+        slots.verdictRoomWithinStep('6,500', open),
+        slots.verdictRoomSurvivorShort('6,500', one),
+        slots.verdictRoomSized('9,833', '12,400', both),
+        slots.verdictTrimClause('6,500', two),
+        slots.verdictTrimLead('6,500', one),
+        slots.verdictTrimSized('6,500', '5,400', both),
+      ].join(' ')
+    })(),
     verdictRethinkClause: slots.verdictRethinkClause(),
     verdictHoldClause: slots.verdictHoldClause(),
     verdictSurvivorStepDown: slots.verdictSurvivorStepDown('1,200'),
@@ -1528,6 +1546,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     loanPayoffReadBack: slots.loanPayoffReadBack('1,798.65', 'December 2055'),
     loanLumpReadBack: slots.loanLumpReadBack(2036, '251,057'),
     loanLeaveOutW: slots.loanLeaveOutW('84,000', '1,798.65', '21,584'),
+    bandLoansOnTop: [slots.bandLoansOnTop(2055), slots.bandLoansOnTop(null)].join(' '),
+    spendLoansLeftOut: slots.spendLoansLeftOut(['Mortgage', 'Car loan']),
+    bpLoanNote: slots.bpLoanNote('January 2026', slots.loanRowLastPayment(2055)),
+    workingCostHelpLeaveOutLoans: slots.workingCostHelpLeaveOutLoans(['Mortgage']),
     profileLimitShared: slots.profileLimitShared('Alex', '$31,000', slots.profileLimitFamilyPlan()),
     profileLimitAdditions: slots.profileLimitAdditions('$80,000'),
     profileLimitFamilyPlan: slots.profileLimitFamilyPlan(),

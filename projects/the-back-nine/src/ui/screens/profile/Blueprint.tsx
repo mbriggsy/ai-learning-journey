@@ -6,7 +6,8 @@
  * panel's top: the legend of short thick dashes with their words (left), the headline box (centre), and Edit (outlined;
  * a checklist that hides or shows a category) with the blue "Add >" menu (right). Below the seam they stack.
  * - Net Worth: the two people side by side at his window, a line from them out and down to each person's column of tiles
- *   (no Jointly Held column: B9 has no joint ownership); on the phone each column is headed by its person.
+ *   (no Jointly Held column: B9 has no joint ownership of an account); on the phone each column is headed by its person.
+ *   A loan both people owe sits once, in a "Both of you" row under the two columns (gap 4's U13).
  * - Goals: the dotted spine, each year in bold with both people's ages under it, the year's tiles beside it, alternating
  *   left and right at his window (their coloured edge on the spine side); on the phone the spine runs down the left. The
  *   working household's stop and its budget lines wait in "After work stops" until the answer names the year.
@@ -169,6 +170,13 @@ function NetWorthBody({ body, ...h }: { readonly body: Extract<BlueprintView['bo
           </section>
         ))}
       </div>
+      {/* The loans both people owe, once, under the two columns (gap 4's U13), as the Expenses lane's "Both of you" row. */}
+      {body.shared !== undefined ? (
+        <section className="mt-8 flex min-w-0 flex-col gap-3 laptop:px-10" data-bp-shared="">
+          <h3 className="text-body font-semibold text-stone-900 laptop:text-center">{body.shared.label}</h3>
+          <Tiles tiles={body.shared.tiles} className="laptop:grid laptop:grid-cols-2 laptop:gap-x-20" {...h} />
+        </section>
+      ) : null}
     </div>
   )
 }

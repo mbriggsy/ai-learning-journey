@@ -675,4 +675,32 @@ describe('selectElevatedAnswer — the spending levels with a repeat in the firs
     const floor = bandTrackNote(levelsOf(DEV_SEEDS.daterepeat, datesAnswer(confirmedAt(6), dateBandTo(40, 6, 1_000_000, 'floor'))))
     expect(floor).toBe(`${slots.bandPricesEssentialsWithLevels('76,000', '120,000')} ${named}`)
   })
+
+  // Gap 4's U13 (R12's loan half): every track note that quotes a figure says the loan payments come on top of those
+  // figures, through their last year; a note that quotes none says nothing of them.
+  it('on `dateloan` the track note ends with the car loan on top of its figures, on both arms; `dip` (no loan) carries none', () => {
+    const loan = slots.bandLoansOnTop(DEV_SEEDS.dateloan.loans![0]!.balanceYear + 4)
+    expect(loan).toBe(`Your loan payments come on top of these figures through ${DEV_SEEDS.dateloan.loans![0]!.balanceYear + 4}.`)
+    for (const track of ['lifestyle', 'floor'] as const) {
+      const answer = datesAnswer(confirmedAt(6), dateBandTo(40, 6, 1_000_000, track))
+      const withLoan = levelsOf(DEV_SEEDS.dateloan, answer)
+      const without = levelsOf(DEV_SEEDS.dip, answer)
+      expect(withLoan.loans, track).toEqual({ lastYear: DEV_SEEDS.dateloan.loans![0]!.balanceYear + 4 })
+      expect(without.loans, track).toBeUndefined()
+      expect(bandTrackNote(withLoan), track).toBe(`${bandTrackNote(without)} ${loan}`)
+    }
+  })
+
+  it('the loans follow only a note that quotes a figure: never the full-budget or essentials note with no figure', () => {
+    const loans = { lastYear: 2055 }
+    const band = (track: 'lifestyle' | 'floor') => ({ track }) as unknown as DateBand
+    expect(bandTrackNote({ band: band('lifestyle'), loans })).toBe(copy.bandPricesFullBudgetNote)
+    expect(bandTrackNote({ band: band('floor'), loans })).toBe(copy.bandPricesEssentialsNote)
+    const w = { figure: '84,000', quote: '90,000', last: false }
+    expect(bandTrackNote({ band: band('lifestyle'), loans, workingYearFigure: w })).toBe(
+      `${slots.bandCountsWorkingYearsNote('84,000', '90,000', false)} ${slots.bandLoansOnTop(2055)}`,
+    )
+    // While a newer run is in flight, the caption's own tail still closes the note.
+    expect(bandTrackNote({ band: band('lifestyle'), loans, workingYearFigure: w, refiguring: true })?.endsWith(`2055. ${copy.answerRefiguringCaption}`)).toBe(true)
+  })
 })

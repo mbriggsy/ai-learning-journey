@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **317 open items** (426 entries, 109 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **319 open items** (428 entries, 109 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -5365,6 +5365,20 @@ tenth there (`health`'s full solve 56 → 62 minutes beside five others).
 - ⚑ NEGATIVE, judged by the review's verifier: higher taxes on a working plan with no yearly working cost (W) cannot reach the tax on pay (no pay check is composed without W), but the page already carries the W banner's "each working year is figured as if your pay covers every cost" with its door to the W drawer, and setup holds a working plan until W is given. A second line for the same cause goes against insight 101: do not add one. If one is ever added, it replaces the Pennsylvania line where W is absent.
 
 ## Tier 2 — what breaks on someone else’s device or household
+
+### Probability's column overflows his window by 2 px when a repeat and a loan stack on the tallest composite — any loan words add a 24 px line to a column with 21.8 px left
+
+`S` · **pilot** · filed 2026-12-09 (b9-55) by gap 4's U13, measured at his 1440×731 window on `?seed=surpluswidestrelief` (class A's tallest column) with U15's Travel repeat set and two loans entered · **Tier 2** (the R13 caveat 2.2 px below the first frame on one stacked household; every word and figure holds)
+
+- **The gap.** With the repeat, the spending clause's last line is full ("…more than $40,000 a month in your first year, with “Travel” at $360,000 in it, which comes back every 5 years. This answer doesn’t work out how much more."), and the caveat sits at 709.2 px. Any loan words add one 24 px line: swapped into the live clause, eight wordings from ", on top of your loan payments through 2031" down to ", plus loan payments" (20 characters) each put the caveat at 733.2. The form that named each loan ("on top of your “Second home mortgage” and “Home renovation loan” payments, the last in 2031") put it at 757.2, so U13 ships the plan's own form, "on top of your loan payments through 2031". With the loans and no repeat, the caveat holds at 709.2 (the U13 fit arm), and so does the repeat with no loan (U15's).
+- **Prescription.** A form change in the column, never a cut (insight 097, rule 2 and its 2026-11-27 rung): the shortest truth can't absorb even 20 characters here. The candidate the U13 measure pointed at: the column's "Savings left when the second of you dies, in the middle future. Or at the plan’s last year, if that comes first. In today’s dollars." line restates the halves' own chart caption (`shareRowNotes`, `src/ui/screens/retirement/probabilityView.ts`); check whether it is the only reader-visible copy before folding it (insight 170: inventory what only it carries). Measure each candidate by swapping it into the live page first, on `surpluswidestrelief` with the repeat and a loan at 1440×731, then extend the U13 arm (*gap 4's U13 · loans on the read-only pages*) to set the repeat as well, and plant it red once.
+
+### The survivor card's spending-basis line quotes a monthly spend that holds no loan, and says nothing of the loans
+
+`XS` · **pilot** · filed 2026-12-09 (b9-55) by gap 4's U13 (its sweep of every sentence that quotes the spending, R12) · **Tier 2** (a sentence that names part of the money; the run charges the loan, so no figure is wrong)
+
+- **The gap.** `spendingBasisLine` (`src/ui/survivorLines.ts`) quotes the spending together and on one's own. A loan is charged outside the survivor share (KTD8: a death never shrinks a loan), so on `mortgage` both figures leave out the mortgage the run still charges, and nothing beside them says so. U13's step listed the verdict clause and the fan's levels, not this line.
+- **Prescription.** Take the loans after the figures with the verdict's own words (`slots.verdictLoans`, fed by `loansBesideSpending`), and say in the same sentence that a loan payment doesn't shrink when one of you is on your own. Run Probability's fit arms on `mortgage` and on the tallest survivor composite (`surpluswidest`) at 1440×731 and the phone, alone.
 
 ### A plan whose accounts all hold $0 today is run all in bonds for its whole length — every deposit too, whatever mix each account has entered
 

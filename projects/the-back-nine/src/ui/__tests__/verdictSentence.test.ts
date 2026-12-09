@@ -139,6 +139,62 @@ describe('the first-year repeat inside the quoted spend (gap 4’s U15)', () => 
   })
 })
 
+// Gap 4's U13 (R12's loan half): the quoted spend never holds a loan, so every room and trim form names the loan payments
+// right after the figure and any first-year words, inside the sentence, with their last year; with no loan, unchanged.
+describe('the loans that come on top of the quoted spend (gap 4’s U13)', () => {
+  const mortgage = { lastYear: 2055 }
+  const two = { lastYear: 2030 }
+  const car = { name: 'A new car', amount: '40,000', everyYears: 5, more: 0 }
+  const TRIM_SHOWN: VerdictDisplay = { ...ROOM_SHOWN, outcomeState: 'off-track', direction: 'trim' }
+  const FORMS = [
+    [ROOM_SHOWN, undefined],
+    [ROOM_SHOWN, { kind: 'pending' }],
+    [ROOM_SHOWN, { kind: 'unsized', reason: 'budget-governed' }],
+    [ROOM_SHOWN, { kind: 'unsized', reason: 'within-a-step' }],
+    [ROOM_SHOWN, { kind: 'unsized', reason: 'survivor-short' }],
+    [ROOM_SHOWN, { kind: 'sized', monthlyReal: 7_100, failedAtMonthlyReal: 7_200 }],
+    [TRIM_SHOWN, undefined],
+    [TRIM_SHOWN, { kind: 'pending' }],
+    [TRIM_SHOWN, { kind: 'sized', monthlyReal: 5_000, failedAtMonthlyReal: 5_100 }],
+  ] as const
+
+  it('the words: the loan payments "through" the last year any runs; no year where one never ends', () => {
+    expect(slots.verdictLoans(2055)).toBe(', on top of your loan payments through 2055')
+    expect(slots.verdictLoans(null)).toBe(', on top of your loan payments')
+  })
+
+  it('room and trim, on every spend form, name the loans right after "$6,500 a month" and after any first-year words', () => {
+    const words = slots.verdictLoans(mortgage.lastYear)
+    const fy = slots.verdictFirstYear('A new car', '40,000', 5, 0)
+    for (const [shown, spend] of FORMS) {
+      const who = `${shown.direction} ${spend?.kind ?? 'idle'}`
+      const plain = composeVerdictReading(shown, spend)!.clause
+      const named = composeVerdictReading(shown, spend, null, undefined, mortgage)!.clause
+      expect(named, who).toContain(`$6,500 a month${words}`)
+      expect([named.replace(words, ''), named.replace(`${words},`, '')], who).toContain(plain)
+      expect(composeVerdictReading(shown, spend, car, undefined, two)!.clause, who).toContain(`$6,500 a month${fy}${slots.verdictLoans(two.lastYear)}`)
+      expect(composeVerdictReading(shown, spend, null, undefined, null)!.clause, who).toBe(plain)
+    }
+    // A trim sentence runs on after the loans, so the comma closes them before the verb.
+    expect(composeVerdictReading(TRIM_SHOWN, undefined, null, undefined, mortgage)!.clause).toMatch(/^Spending less than \$6,500 a month, on top of your loan payments through 2055, would let/)
+  })
+
+  it('the hold and rethink clauses quote no figure, so they name no loan', () => {
+    for (const direction of ['on-the-line', 'rethink'] as const) {
+      const shown: VerdictDisplay = { ...ROOM_SHOWN, outcomeState: direction === 'rethink' ? 'already-failing' : 'borderline', direction }
+      expect(composeVerdictReading(shown, undefined, null, undefined, two)!.clause).toBe(composeVerdictReading(shown)!.clause)
+    }
+  })
+
+  it('the reserve carries the loans and the first-year words together and is never shorter than the landed sized clause', () => {
+    const reserve = reserveClauseFor(ROOM_SHOWN, car, undefined, two)!
+    expect(reserve).toContain(slots.verdictLoans(two.lastYear))
+    const landed = composeVerdictReading(ROOM_SHOWN, { kind: 'sized', monthlyReal: 19_400, failedAtMonthlyReal: 19_500 }, car, undefined, two)!.clause
+    expect(reserve.length).toBeGreaterThanOrEqual(landed.length)
+    expect(reserveClauseFor(ROOM_SHOWN, null, undefined, null)).toBe(reserveClauseFor(ROOM_SHOWN))
+  })
+})
+
 // The plan's rules at the head (council wf_22c66859-ea9, b9-cloud-31): where a side on screen runs subsidy rules other
 // than the plan's, every room and trim form that claims room or a target opens with the plan's rules; absent, every form
 // is byte-identical (Snapshot, the assumption panel's echo and every frame whose two sides share rules).

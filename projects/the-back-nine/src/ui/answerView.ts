@@ -22,6 +22,7 @@ import type { MemoryModelSnapshot, SpendAnswer } from '@store/memoryModel'
 import { isDateRoute } from '@intake/intakeMap'
 import { workingYearFigureBesideQuote, type WorkingYearFigureBesideQuote } from '@intake/workingYearLeftOver'
 import { firstYearRepeatNote, ratedLevelShiftAt } from '@intake/budgetForm'
+import { loansBesideSpending, type LoansBesideSpending } from '@intake/loanSchedule'
 import type {
   BandFan,
   DateBand,
@@ -145,6 +146,7 @@ function dateBand(
   readonly bandAges?: (yearsFromNow: number) => string
   readonly spendLevels?: SpendLevels
   readonly workingYearFigure?: WorkingYearFigureBesideQuote
+  readonly loans?: LoansBesideSpending
 } {
   const rawBand = outcome.band
   if (!rawBand || rawBand.fan.byYear.length < 2) return {}
@@ -206,7 +208,9 @@ function dateBand(
   // W8-R7: the figure the run counts a working year at, where it prints different from today's quote (the caption names
   // both; read from the draft through the composer's own producer, never re-derived here).
   const workingYearFigure = workingYearFigureBesideQuote(draft) ?? undefined
-  return { band, bandAnnotations, bandAges, spendLevels, workingYearFigure }
+  // Gap 4's U13 (R12): the loans that come on top of every figure the track note quotes (the spend never holds one).
+  const loans = loansBesideSpending(draft.loans) ?? undefined
+  return { band, bandAnnotations, bandAges, spendLevels, workingYearFigure, ...(loans !== undefined ? { loans } : {}) }
 }
 
 /**
@@ -438,6 +442,9 @@ export type FuckOffDateView =
        *  year at, beside today's quote, where the two print differently (`workingYearFigureBesideQuote`); absent where
        *  they print alike or the run carries no W. The full-budget caption names both. */
       readonly workingYearFigure?: { readonly figure: string; readonly quote: string; readonly last: boolean }
+      /** Gap 4's U13 (R12): the plan's loans, which come on top of every figure the track note quotes (a working year's,
+       *  the spending, the budget's two levels); absent without a loan. */
+      readonly loans?: LoansBesideSpending
     }
   | { readonly kind: 'pending' }
   | { readonly kind: 'compute-error'; readonly onRetry: () => void }

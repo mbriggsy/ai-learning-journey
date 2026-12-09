@@ -5043,6 +5043,191 @@ for (const size of RC12_SIZES) {
   })
 }
 
+// ── Gap 4's U13 · loans on the read-only pages, and the loan words (the plan's U13: its fit arms) ───────────────────────
+// - ?seed=mortgage, Balance Sheet: Current unchanged (no liabilities bar; at his window the caveat and the DETAILS handle
+//   in the first frame); the breakdown and the Details tab list the Loans group after the kinds, the loan's whose-and-when
+//   line under its name, unbroken; no net worth; nothing sideways; the caveat reached;
+// - ?seed=mortgage, Blueprint: the joint loan once, in the "Both of you" row under the two columns, inside the page; its
+//   tile opens the loan's drawer; on Goals the last payment's tile sits under its own year;
+// - ?seed=surpluswidestrelief (class A's tallest column) with two loans of 20-character names (the widest names; the form
+//   that named each loan put the caveat a line lower, so the clause says "your loan payments"): Probability's clause names
+//   the loan payments after the figure, and at his window the column, the halves and the one R13 caveat stay in the first
+//   frame; on the phone the caveat is reached; no word of the column breaks across two lines. With U15's Travel repeat
+//   ALSO set, any loan words at all add a 24 px line to a column with 21.8 px left (the caveat at 733.2 of 731, measured
+//   by swapping eight wordings into the live clause): the register's *Probability's column overflows his window by 2 px
+//   when a repeat and a loan stack on the tallest composite…*, its build, not this arm;
+// - ?seed=dateloan, Confidence: the track note ends with the car loan, and at his window the fan, the note, the stopgap and
+//   the metrics stay inside the frame (RC7's dip law, the loan sentence added); on the phone the caveat is reached.
+/** Words broken across two lines inside `root` (a hyphenated compound may break after its hyphen: only a break INSIDE
+ *  letters counts). */
+async function brokenWords(root: ReturnType<Page['locator']>): Promise<string[]> {
+  return root.evaluate((el) => {
+    const out: string[] = []
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
+      for (const m of (n.textContent ?? '').matchAll(/[^\s-]+/g)) {
+        const range = document.createRange()
+        range.setStart(n, m.index!)
+        range.setEnd(n, m.index! + m[0].length)
+        if (new Set([...range.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size > 1) out.push(m[0])
+      }
+    }
+    return out
+  })
+}
+
+/** A loan added through Net Worth's Add account → Loan, saved. */
+async function addLoan(page: Page, phone: boolean, loan: { name: string; balance: string; rate: string; payment: string }): Promise<void> {
+  await toProfile(page, PROFILE['net-worth'], phone)
+  await page.getByRole('button', { name: copy.profileAddAccount }).click()
+  await page.getByRole('menuitem', { name: copy.loanKind }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox', { name: copy.loanNameLabel }).fill(loan.name)
+  await dialog.locator('[data-choice-group="loan-owner"] label').filter({ hasText: copy.blueprintBothOfYou }).click()
+  await dialog.getByRole('textbox', { name: copy.loanBalanceLabel }).fill(loan.balance)
+  await dialog.getByRole('textbox', { name: copy.loanRateLabel }).fill(loan.rate)
+  await dialog.getByRole('textbox', { name: copy.loanPaymentLabel }).fill(loan.payment)
+  await dialog.getByRole('textbox', { name: copy.loanPaymentLabel }).press('Tab')
+  await dialog.getByRole('button', { name: copy.profileDrawerSave }).click()
+  await expect(page.getByRole('dialog'), `the loan “${loan.name}” saved`).toHaveCount(0)
+}
+
+for (const size of RC12_SIZES) {
+  test.describe(`gap 4's U13 · loans on the read-only pages ${size.title}`, () => {
+    test.use(size.use)
+
+    test('?seed=mortgage, Balance Sheet: Current unchanged; the breakdown and Details list the Loans group, its words whole; no net worth', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 90_000)
+      const who = `mortgage balance ${size.phone ? 'PHONE' : 'REAL'}`
+      await enterBalance(page, 'mortgage', size.phone)
+      if (!size.phone) {
+        const frame = await page.evaluate(() => ({
+          scrollY: window.scrollY,
+          caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
+          handle: document.querySelector('main.result [aria-controls="b9-balance-details"]')!.getBoundingClientRect().bottom,
+        }))
+        expect(frame.scrollY).toBe(0)
+        expect(frame.caveat, `${who}: the caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
+        expect(frame.handle, `${who}: the DETAILS handle inside the first frame`).toBeLessThanOrEqual(REAL.height)
+      }
+      expect(await page.locator(`${BALANCE_CHART} .highcharts-point.b9-kind-bar`).count(), `${who}: no liabilities bar`).toBeLessThanOrEqual(4)
+      await assertNoNetWorth(page, `${who} Current`)
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await page.getByRole('button', { name: copy.balanceSheetHandle, exact: true }).click()
+      const breakdown = page.locator('[data-balance-breakdown]')
+      await expect(breakdown).toBeVisible()
+      const trayLoans = breakdown.locator('[data-balance-group="loans"]')
+      await trayLoans.scrollIntoViewIfNeeded()
+      await expect(trayLoans, `${who}: the breakdown's Loans group`).toBeInViewport()
+      await expect(trayLoans).toContainText('Mortgage')
+      await expect(trayLoans).toContainText('($300,000)')
+      expect(await brokenWords(trayLoans), `${who}: the breakdown's loan words broken`).toEqual([])
+      if (size.phone) await page.keyboard.press('Escape')
+      else await page.getByRole('button', { name: copy.balanceSheetHandle, exact: true }).click()
+      await expect(breakdown).toBeHidden()
+      await page.getByRole('tab', { name: copy.balanceSheetTabDetails, exact: true }).click()
+      await expect(page.locator('[data-balance-tab="details"]')).toBeAttached()
+      await settleLayout(page)
+      const groups = await page.locator('[data-balance-group]').evaluateAll((els) => els.map((el) => el.getAttribute('data-balance-group')))
+      expect(groups.at(-1), `${who}: the Loans group after the kinds`).toBe('loans')
+      const loan = page.locator('[data-balance-tab="details"] [data-balance-loan]')
+      await expect(loan).toHaveCount(1)
+      await expect(loan).toContainText(slots.loanRowMeta(copy.blueprintBothOfYou, `January ${SEED_BUILD_YEAR}`))
+      expect(await brokenWords(page.locator('[data-balance-tab="details"] [data-balance-group="loans"]')), `${who}: the Details loan words broken`).toEqual([])
+      await assertNoNetWorth(page, `${who} Details`)
+      await assertCaveatReachable(page, `${who} Details`)
+      await noSidewaysScroll(page, `${who} Details`)
+    })
+
+    test('?seed=mortgage, Blueprint: the joint loan once, under both columns, inside the page; its tile opens the loan; Goals names its last payment in its year', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 90_000)
+      const who = `mortgage blueprint ${size.phone ? 'PHONE' : 'REAL'}`
+      await gotoSeedFinal(page, 'mortgage')
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      await toProfile(page, BLUEPRINT, size.phone)
+      await settleLayout(page)
+      const tiles = page.locator('main.result [data-profile-card="loan-loan-mortgage"]')
+      await expect(tiles, `${who}: the joint loan drawn once`).toHaveCount(1)
+      const shared = page.locator('main.result [data-bp-networth] [data-bp-shared]')
+      await expect(shared).toContainText(copy.blueprintBothOfYou)
+      await expect(shared.locator('[data-profile-card="loan-loan-mortgage"]')).toHaveCount(1)
+      await expect(tiles).toContainText('($300,000)')
+      await expect(tiles).toContainText(slots.loanRowLastPayment(SEED_BUILD_YEAR + 29))
+      expect(await brokenWords(tiles), `${who}: the loan tile's words broken`).toEqual([])
+      await noSidewaysScroll(page, `${who} net-worth`)
+      await tiles.scrollIntoViewIfNeeded()
+      await tiles.click()
+      await assertDrawerFits(page, `${who} loan`, size.phone)
+      await expect(page.getByRole('dialog').getByRole('textbox', { name: copy.loanNameLabel })).toHaveValue('Mortgage')
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await expect(tiles, `${who}: focus back on the loan tile`).toBeFocused()
+      await page.getByRole('tab', { name: copy.shellPageGoals, exact: true }).click()
+      await expect(page.locator('[data-blueprint-tab="goals"]')).toBeAttached()
+      await settleLayout(page)
+      const payoff = page.locator(`[data-bp-group="year-${SEED_BUILD_YEAR + 29}"] [data-profile-card="bp-loan-loan-mortgage"]`)
+      await expect(payoff, `${who}: the last payment's tile under its year`).toHaveCount(1)
+      await expect(payoff).toContainText(slots.loanRowLastPayment(SEED_BUILD_YEAR + 29))
+      await noSidewaysScroll(page, `${who} goals`)
+    })
+
+    test('?seed=surpluswidestrelief with two loans of the widest names: the clause names the loan payments; the frame holds', async ({ page }) => {
+      test.setTimeout(3 * FINAL_TIER_MS + 180_000)
+      const who = `surpluswidestrelief U13 ${size.phone ? 'phone' : 'window'}`
+      await gotoSeedFinal(page, 'surpluswidestrelief')
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      // Two loans (names of 20 characters, the seeds' widest, `WIDEST_NAME`'s length): the clause says one phrase for any
+      // number of loans, through the later one's last year.
+      await addLoan(page, size.phone, { name: 'Second home mortgage', balance: '20,000', rate: '5', payment: '400' })
+      await addLoan(page, size.phone, { name: 'Home renovation loan', balance: '20,000', rate: '5', payment: '400' })
+      await page.getByRole('link', { name: copy.shellHomeLabel }).first().click()
+      await toProbability(page, who)
+      const loans = 'on top of your loan payments through'
+      await expect(page.locator('[data-metrics]'), `${who}: the clause names the loan payments`).toContainText(loans, { timeout: FINAL_TIER_MS })
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      await settleLayout(page)
+      await expect(page.locator('[data-metrics]'), `${who}: the loans right after the figure`).toContainText(`a month, ${loans}`)
+      expect(await brokenWords(page.locator('[data-metrics]')), `${who}: words broken across two lines`).toEqual([])
+      if (size.phone) {
+        await assertCaveatReachable(page, who)
+        await assertOneVisibleCaveat(page, null)
+      } else {
+        await assertOneVisibleCaveat(page, REAL.height)
+        const frame = await page.evaluate(() => ({
+          scrollY: window.scrollY,
+          halves: Math.max(...[...document.querySelectorAll('[data-half]')].map((el) => el.getBoundingClientRect().bottom)),
+          metrics: document.querySelector('[data-metrics]')!.getBoundingClientRect().bottom,
+          caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
+        }))
+        console.log(`[u13-frame] ${who}: metrics ${frame.metrics.toFixed(1)}, halves ${frame.halves.toFixed(1)}, caveat ${frame.caveat.toFixed(1)} of ${REAL.height}`)
+        expect(frame.scrollY).toBe(0)
+        expect(frame.metrics, `${who}: the key-metric column in the first frame`).toBeLessThanOrEqual(REAL.height)
+        expect(frame.halves, `${who}: the halves in the first frame`).toBeLessThanOrEqual(REAL.height)
+      }
+      await noSidewaysScroll(page, who)
+    })
+
+    test('?seed=dateloan, Confidence: the track note ends with the car loan; the fan, the note and the metrics hold their frame', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 90_000)
+      const who = `dateloan confidence ${size.phone ? 'PHONE' : 'REAL'}`
+      await enterConfidence(page, 'dateloan')
+      const note = page.locator('[data-confidence] [data-fan-track]')
+      await expect(note).toHaveCount(1)
+      await expect(note, `${who}: the loan sentence closes the note`).toContainText(slots.bandLoansOnTop(SEED_BUILD_YEAR + 4))
+      expect(await brokenWords(note), `${who}: the note's words broken`).toEqual([])
+      if (size.phone) {
+        await assertCaveatReachable(page, who)
+      } else {
+        const bottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-fan], [data-fan-track], [data-runout-stopgap], [data-metrics]')].map((e) => e.getBoundingClientRect().bottom)))
+        console.log(`[u13-frame] ${who}: the fan, the note, the stopgap and the metrics end at ${bottom.toFixed(1)} of ${REAL.height}`)
+        expect(bottom, `${who}: the fan, the note, the stopgap and the metrics inside his window`).toBeLessThanOrEqual(REAL.height)
+        await assertOneVisibleCaveat(page, REAL.height)
+      }
+      await noSidewaysScroll(page, who)
+    })
+  })
+}
+
 /** Open the Pre-retirement living expenses drawer from its Expenses card. */
 async function openWDrawer(page: Page, phone: boolean) {
   await toProfile(page, RC13B_PAGES.expenses, phone)
@@ -5627,7 +5812,8 @@ const BLUEPRINT_TABS = [
 for (const size of RC12_SIZES) {
   test.describe(`RC15 · Blueprint ${size.title}`, () => {
     test.use(size.use)
-    for (const seed of ['budget', 'date', 'retired'] as const) {
+    // `mortgage` since gap 4's U13: the loan tiles' category word, Loan, read against the legend on Net Worth and Goals.
+    for (const seed of ['budget', 'date', 'retired', 'mortgage'] as const) {
       test(`?seed=${seed}: each folder tab${size.phone ? '' : ', the first frame'}; every tile names its category; no joint column; a tile opens its card's drawer, named; nothing sideways; one disclaimer`, async ({ page }) => {
         test.setTimeout(FINAL_TIER_MS + 120_000)
         await gotoSeedFinal(page, seed)

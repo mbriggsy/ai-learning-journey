@@ -131,6 +131,26 @@ export type LoanProblem =
   /** The early payoff year comes after the payments alone would have paid the loan off. */
   | { readonly kind: 'payoff-after-natural'; readonly naturalPayoff: LoanMonth }
 
+/** The plan's loans as a sentence that quotes the household's spending names them (gap 4's U13, R12): the spending
+ *  figure never holds a loan (KTD8, KTD10), so every such sentence says the loan payments come on top of it, through the
+ *  last year any of them charges. */
+export interface LoansBesideSpending {
+  /** The latest last-charge year among them (the walk's own, an early payoff year included); `null` when one never ends
+   *  (the drawer refuses that payment, so only a hand-made record reaches it). */
+  readonly lastYear: number | null
+}
+
+/** Null without a loan. */
+export function loansBesideSpending(loans: readonly LoanRecord[] | undefined): LoansBesideSpending | null {
+  if (loans === undefined || loans.length === 0) return null
+  let lastYear: number | null = Number.NEGATIVE_INFINITY
+  for (const loan of loans) {
+    const end = loanSchedule(loan, loan.balanceYear, loan.balanceYear).lastChargeYear
+    lastYear = end === null || lastYear === null ? null : Math.max(lastYear, end)
+  }
+  return { lastYear }
+}
+
 /** The problems a loan's walk finds: empty when the drawer may save it. */
 export function loanProblems(loan: LoanRecord): readonly LoanProblem[] {
   const firstMonthInterest = loan.balance * (loan.interestRate / 12)

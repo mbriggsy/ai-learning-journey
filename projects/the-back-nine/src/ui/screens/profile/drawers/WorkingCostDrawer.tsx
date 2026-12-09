@@ -264,7 +264,7 @@ function WorkingCostFace({ draft, rootRef, readOnly, onWrite, onPeriodTap, onPer
         </p>
       ) : null}
       <HelpList lead={copy.workingCostHelpCountLead} items={workingCostHelpCountItems(stateTaxBelongsInW(draft))} />
-      <HelpList lead={copy.workingCostHelpLeaveOutLead} items={helpLeaveOutItems()} />
+      <HelpList lead={copy.workingCostHelpLeaveOutLead} items={helpLeaveOutItems(draft)} />
       <p className="text-label text-stone-600">{copy[STATE_HELP[workingYearStateTaxReading(draft)]]}</p>
       {offersYes ? (
         <ChoiceGroup<'yes' | 'figure'>

@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { LoanRecord } from '@shared/model'
-import { loanProblems, loanSchedule } from '../loanSchedule'
+import { loanProblems, loanSchedule, loansBesideSpending } from '../loanSchedule'
 
 /** AE3's loan: $300,000 read in January 2026 at 6% with the textbook 30-year payment. */
 const AE3: LoanRecord = {
@@ -131,5 +131,23 @@ describe('loanProblems — what only the walk can see (KTD7)', () => {
     expect(loanProblems({ ...AE3, payoffYear: 2055 })).toEqual([])
     expect(loanProblems({ ...AE3, payoffYear: 2036 })).toEqual([])
     expect(loanProblems({ ...AE3, balance: 24_000, interestRate: 0, monthlyPayment: 500 })).toEqual([])
+  })
+})
+
+describe('loansBesideSpending — what a sentence quoting the spending names (gap 4\'s U13, R12)', () => {
+  it('null without a loan; else the latest last-charge year, an early payoff\'s included', () => {
+    expect(loansBesideSpending(undefined)).toBeNull()
+    expect(loansBesideSpending([])).toBeNull()
+    expect(loansBesideSpending([AE3])).toEqual({ lastYear: 2055 })
+    // AE4's early payoff in 2036 ends the loan there.
+    expect(loansBesideSpending([{ ...AE3, payoffYear: 2036 }])).toEqual({ lastYear: 2036 })
+    // A five-year car loan ($30,000 at 6%, the textbook $579.98) ends in December 2030; the mortgage outlasts it.
+    const car: LoanRecord = { ...AE3, id: 'loan-car', name: 'Car loan', balance: 30_000, monthlyPayment: 579.98 }
+    expect(loansBesideSpending([car])!.lastYear).toBe(2030)
+    expect(loansBesideSpending([car, AE3])).toEqual({ lastYear: 2055 })
+  })
+
+  it('a payment that never pays the balance off (the drawer\'s refusal) leaves no year to say', () => {
+    expect(loansBesideSpending([AE3, { ...AE3, id: 'loan-never', name: 'Never', monthlyPayment: 1_500 }])).toEqual({ lastYear: null })
   })
 })

@@ -205,6 +205,50 @@ describe('where the payment is left out, and what nobody can know (R12, KTD10, D
   })
 })
 
+// Gap 4's U13 (R12, KTD10): the reverse of the loan drawer's words. Where the household gives its spending or a working
+// year's cost, the loans entered on Net Worth are named and left out; with none, nothing is added.
+describe('where the spending is given, the loans are named and left out (U13)', () => {
+  const words = slots.spendLoansLeftOut(['Mortgage'])
+  it('the Living drawer\'s one figure: its help ends with the loans; with no loan, the help as it was', () => {
+    const dialog = open(profileStore(MORTGAGE).model, { kind: 'living' })
+    const help = within(dialog).getByText((t) => t.endsWith(words))
+    expect(help.textContent).toBe(`${copy.spendHelp} ${words}`)
+    cleanup()
+    const plain = open(profileStore(RETIRED).model, { kind: 'living' })
+    expect(within(plain).getByText(copy.spendHelp)).toBeInTheDocument()
+    expect(within(plain).queryByText(/entered on Net Worth/)).toBeNull()
+  })
+
+  it('the worksheet: under its intro, the same words, naming every loan', () => {
+    const car = { ...MORTGAGE.loans![0]!, id: 'loan-car', name: 'Car loan', balance: 30_000, monthlyPayment: 579.98 }
+    const start = { ...DEV_SEEDS.budget, loans: [...MORTGAGE.loans!, car] } as ScenarioDraft
+    const dialog = open(profileStore(start).model, { kind: 'living' })
+    const line = dialog.querySelector('[data-budget-worksheet] [data-budget-loans]')
+    expect(line?.textContent).toBe(slots.spendLoansLeftOut(['Mortgage', 'Car loan']))
+    expect(line?.textContent).toBe('Your payments on “Mortgage” and “Car loan”, entered on Net Worth, are counted on their own. Leave them out here, or they count twice.')
+    cleanup()
+    const plain = open(profileStore(DEV_SEEDS.budget).model, { kind: 'living' })
+    expect(plain.querySelector('[data-budget-loans]')).toBeNull()
+  })
+
+  it('the W question\'s leave-out list ends with the loans; without one, its four items', () => {
+    const dialog = open(profileStore(DEV_SEEDS.dateloan).model, { kind: 'working-cost' })
+    const lead = within(dialog).getByText(copy.workingCostHelpLeaveOutLead)
+    const items = within(lead.parentElement!).getAllByRole('listitem').map((li) => li.textContent)
+    expect(items).toEqual([
+      copy.workingCostHelpLeaveOutPayrollTax,
+      copy.workingCostHelpLeaveOutIncomeTax,
+      copy.workingCostHelpLeaveOutSavings,
+      copy.workingCostHelpLeaveOutMedicare,
+      'your payments on “Car loan”, entered on Net Worth',
+    ])
+    cleanup()
+    const plain = open(profileStore(DEV_SEEDS.dip).model, { kind: 'working-cost' })
+    const plainLead = within(plain).getByText(copy.workingCostHelpLeaveOutLead)
+    expect(within(plainLead.parentElement!).getAllByRole('listitem')).toHaveLength(4)
+  })
+})
+
 describe('Net Worth’s Loans (R9; U7 step 5)', () => {
   it('a loan row: whose it is and its read month, its last payment’s year, its balance in parentheses; never netted out of the band', () => {
     const v = netWorthView(MORTGAGE, undefined, false)

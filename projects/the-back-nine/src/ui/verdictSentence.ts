@@ -22,6 +22,7 @@ import { formatPerMonth, formatSolvedSpend } from './money'
 import type { SpendAnswer } from '@store/memoryModel'
 import type { SpendSolveUnsizedReason } from '@engine/spendSolve'
 import type { FirstYearRepeat } from '@intake/budgetForm'
+import type { LoansBesideSpending } from '@intake/loanSchedule'
 import { OUTCOME_PRESENTATION } from './outcomeStates'
 
 /** The displayed verdict tuple — structurally satisfied by the store's `DisplayTriple` (`rawDisplayed`) and
@@ -96,11 +97,11 @@ export function spendClauseFor(
  *  plan's rules at the head where a side on screen runs others, the same argument the shown clause takes (council
  *  wf_22c66859-ea9): a reserve without it is shorter than the landed scoped clause, and the difference line, the health
  *  line and the R13 caveat move when the figure lands. */
-export function reserveClauseFor(shown: VerdictDisplay, firstYear?: FirstYearRepeat | null, rules?: VerdictRules): string | null {
+export function reserveClauseFor(shown: VerdictDisplay, firstYear?: FirstYearRepeat | null, rules?: VerdictRules, loans?: LoansBesideSpending | null): string | null {
   const entered = formatPerMonth(shown.spendPerMonthReal)
   const grid = (m: number) => formatPerMonth(Math.floor(m / 100) * 100)
-  // The first-year words ride the reserve too, so the landed clause still fits the box (gap 4's U15).
-  const q = firstYearWords(firstYear)
+  // The first-year words and the loans ride the reserve too, so the landed clause still fits the box (gap 4's U15, U13).
+  const q = qualifierWords(firstYear, loans)
   if (shown.direction === 'room') return slots.verdictRoomSized(entered, grid(shown.spendPerMonthReal * 3), q, rules)
   if (shown.direction === 'trim') return slots.verdictTrimSized(entered, grid(shown.spendPerMonthReal), q, rules)
   return null
@@ -111,6 +112,14 @@ export function reserveClauseFor(shown: VerdictDisplay, firstYear?: FirstYearRep
 function firstYearWords(firstYear: FirstYearRepeat | null | undefined): string {
   if (firstYear === null || firstYear === undefined) return ''
   return slots.verdictFirstYear(firstYear.name, firstYear.amount, firstYear.everyYears, firstYear.more)
+}
+
+/** Everything said right after "$X a month": the first-year words, then the loan payments that come on top of the figure
+ *  (gap 4's U13, R12: the spend never holds a loan, so a sentence quoting it names them, with their last year). Empty
+ *  with neither, which leaves every clause as it was. */
+function qualifierWords(firstYear: FirstYearRepeat | null | undefined, loans: LoansBesideSpending | null | undefined): string {
+  const l = loans === null || loans === undefined ? '' : slots.verdictLoans(loans.lastYear)
+  return firstYearWords(firstYear) + l
 }
 
 /** The verdict's second line — the dollar grammar. Every $/month enters through a slot
@@ -134,11 +143,12 @@ function magnitudeClause(
   spend: SpendClause | undefined,
   firstYear: FirstYearRepeat | null | undefined,
   rules: VerdictRules | undefined,
+  loans: LoansBesideSpending | null | undefined,
 ): string {
   const entered = formatPerMonth(spendPerMonthReal)
   // Room and trim quote the entered spend, so each says, right after it, when it is the first year's with a repeat inside
-  // (gap 4's U15); the hold and rethink clauses quote no figure.
-  const q = firstYearWords(firstYear)
+  // (gap 4's U15) and the loans that come on top of it (U13); the hold and rethink clauses quote no figure.
+  const q = qualifierWords(firstYear, loans)
   const solved = spend?.kind === 'sized' ? formatSolvedSpend(spend.monthlyReal, spend.failedAtMonthlyReal - spend.monthlyReal) : null
   switch (direction) {
     case 'room':
@@ -174,12 +184,18 @@ export function verdictReadingText(outcomeState: OutcomeState, xOfTen: number): 
  *  for `indeterminate` (not a verdict — the surface shows its own incompleteness copy; the
  *  sixth-state asymmetry, outcomeStates.ts). `rules`: the plan's subsidy rules, passed only where a side on screen runs
  *  others ({@link magnitudeClause}). */
-export function composeVerdictReading(shown: VerdictDisplay, spend?: SpendClause, firstYear?: FirstYearRepeat | null, rules?: VerdictRules): VerdictReading | null {
+export function composeVerdictReading(
+  shown: VerdictDisplay,
+  spend?: SpendClause,
+  firstYear?: FirstYearRepeat | null,
+  rules?: VerdictRules,
+  loans?: LoansBesideSpending | null,
+): VerdictReading | null {
   const wordKey = OUTCOME_PRESENTATION[shown.outcomeState].verdictWordKey
   if (wordKey === null) return null
   return {
     word: copy[wordKey],
     reading: verdictReadingText(shown.outcomeState, shown.xOfTen),
-    clause: magnitudeClause(shown.direction, shown.spendPerMonthReal, spend, firstYear, rules),
+    clause: magnitudeClause(shown.direction, shown.spendPerMonthReal, spend, firstYear, rules, loans),
   }
 }

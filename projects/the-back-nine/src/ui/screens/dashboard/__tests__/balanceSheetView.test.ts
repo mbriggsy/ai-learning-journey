@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { accountSources, sourceBalance } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { kindBarsOptions, SIDEWAYS_MAX_WIDTH, sidewaysTicks } from '@viz/charts/kindBarsOptions'
-import { DEV_SEEDS } from '../../../devSeeds'
+import { DEV_SEEDS, SEED_BUILD_YEAR } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
 import { netWorthView } from '../../profile/profileView'
 import { balanceSheetView, type BalanceSheetView } from '../balanceSheetView'
@@ -63,6 +63,49 @@ describe('Balance Sheet: the invested total, by kind', () => {
         expect(words).not.toMatch(/net worth|liabilit|debts? of|mortgage/i)
       }
     }
+  })
+})
+
+describe('Balance Sheet: the loans (gap 4\'s U13, R9)', () => {
+  const MORTGAGE = DEV_SEEDS.mortgage
+  it('a Loans group after the invested kinds, in the Details tab and the breakdown: Net Worth\'s own rows, in parentheses; no bar, no net figure', () => {
+    const v = kindsOf(balanceSheetView(MORTGAGE, undefined, false))
+    const worth = netWorthView(MORTGAGE, undefined, false)
+    const want = {
+      title: copy.profileNetWorthLoans,
+      total: '($300,000)',
+      rows: [{ id: 'loan-loan-mortgage', name: 'Mortgage', meta: slots.loanRowMeta(copy.blueprintBothOfYou, `January ${SEED_BUILD_YEAR}`), balance: '($300,000)' }],
+    }
+    expect(v.details.loans).toEqual(want)
+    expect(v.breakdown.loans).toEqual(want)
+    expect(want.rows.map((r) => r.meta)).toEqual(worth.loans.rows.map((r) => r.meta))
+    // The invested side is the loan-free twin's to the dollar: no liabilities bar, and the headline is never net of the loan.
+    const twin = kindsOf(balanceSheetView(DEV_SEEDS.retired, undefined, false))
+    expect(v.chart!.bars).toEqual(twin.chart!.bars)
+    expect(v.headline).toBe(twin.headline)
+    expect(v.breakdown.total).toEqual(twin.breakdown.total)
+    expect(twin.details.loans).toBeNull()
+    expect(twin.breakdown.loans).toBeNull()
+  })
+
+  it('two loans: each its row, the group\'s total their sum in parentheses; an empty page still lists them', () => {
+    const car = { ...MORTGAGE.loans![0]!, id: 'loan-car', name: 'Car loan', owner: 'first' as const, balance: 30_000, monthlyPayment: 579.98 }
+    const two = { ...MORTGAGE, loans: [...MORTGAGE.loans!, car] } as ScenarioDraft
+    const v = kindsOf(balanceSheetView(two, undefined, false))
+    expect(v.details.loans!.total).toBe('($330,000)')
+    expect(v.details.loans!.rows.map((r) => [r.name, r.balance])).toEqual([
+      ['Mortgage', '($300,000)'],
+      ['Car loan', '($30,000)'],
+    ])
+    const empty = balanceSheetView({ ...two, enteredAccounts: [] } as ScenarioDraft, undefined, true)
+    expect(empty.kind).toBe('empty')
+    if (empty.kind !== 'empty') return
+    expect(empty.loans!.rows.map((r) => r.name)).toEqual(['Mortgage', 'Car loan'])
+    expect(balanceSheetView(withAccounts([]), undefined, true)).toMatchObject({ kind: 'empty', loans: null })
+  })
+
+  it('no stopgap line says B9 leaves out debts, on a plan with a loan or without one', () => {
+    for (const d of [MORTGAGE, BUCKETS]) expect(JSON.stringify(balanceSheetView(d, undefined, false))).not.toMatch(/debts?\b/i)
   })
 })
 

@@ -985,3 +985,33 @@ describe('The plan’s rules at the head of the room clause (council wf_22c66859
     })
   }
 })
+
+// Gap 4's U13 (R12's loan half): the clause quotes the spend, which never holds a loan, so it names the loans right after
+// the figure, on a one-figure plan and a budget plan alike, each a real engine run; the reserve holds them too.
+describe('The loans in the spending clause (gap 4’s U13)', () => {
+  const MORTGAGE = DEV_SEEDS.mortgage // retired's couple, a $300,000 mortgage, paid through 2055
+  const BUDGET_LOAN = { ...DEV_SEEDS.budget, loans: MORTGAGE.loans } as ScenarioDraft
+  const loanWords = slots.verdictLoans(2055)
+  for (const [name, draft] of [
+    ['a one-figure plan (`mortgage`)', MORTGAGE],
+    ['a budget plan (`budget` with the mortgage)', BUDGET_LOAN],
+  ] as const) {
+    it(`${name}: room or trim, the clause names the mortgage right after "$X a month", the reserve with it`, () => {
+      const answer = headlineAnswer(draft, realRun(draft))
+      const raw = rawDisplayed(answer)!
+      expect(['room', 'trim'], '[non-vacuity] a clause that quotes the spend').toContain(raw.direction)
+      for (const spend of [{ kind: 'pending' }, { kind: 'idle' }] as MemoryModelSnapshot['spend'][]) {
+        const v = reads(probabilityView(input(snap(draft, answer, { spend }))))
+        expect(v.metrics.lines[0], spend.kind).toContain(`$${formatPerMonth(raw.spendPerMonthReal)} a month${loanWords}`)
+        if (spend.kind === 'pending') {
+          expect(v.metrics.clauseReserve).toContain(loanWords)
+          expect(v.metrics.clauseReserve!.length).toBeGreaterThanOrEqual(v.metrics.lines[0]!.length)
+        }
+      }
+      // The same answer on the loan-free twin's draft names no loan: the words come from the run's own loans.
+      const { loans: _l, ...twin } = draft
+      const plain = reads(probabilityView(input(snap(twin as ScenarioDraft, headlineAnswer(twin as ScenarioDraft, (answer as { result: SimulationResult }).result), { spend: { kind: 'idle' } })))).metrics.lines[0]!
+      expect(plain).not.toContain('loan payments')
+    })
+  }
+})

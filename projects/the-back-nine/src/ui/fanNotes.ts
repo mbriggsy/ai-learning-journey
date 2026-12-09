@@ -7,8 +7,10 @@
  *   band's OWN published track (`band.track`), never split-ness (council 2026-07-30). Floor-keyed (the lifestyle track
  *   undated, the band on the essentials pass): "prices your essentials only"; lifestyle-keyed: it affirms the full
  *   budget, with the working-year figure where the run counts one apart from the spending (W8-R7). With a budget both
- *   spending levels are named; without one there is no second level to name (never a fabricated figure). While a run on
- *   newer inputs is in flight, the line adds that the latest change isn't in these figures yet.
+ *   spending levels are named; without one there is no second level to name (never a fabricated figure). Where the
+ *   note quotes a figure and the plan holds a loan, it adds that the loan payments come on top of those figures,
+ *   through their last year (gap 4's U13, R12). While a run on newer inputs is in flight, the line adds that the latest change isn't in
+ *   these figures yet.
  * - THE AGED PREMISE (`fanPremise`, U17 §S2): a fan that draws the "Plan built" moment draws modelled years between the
  *   build and today, so it ships beside the sentence saying so: the save's year where the balances were saved in an
  *   earlier year (`agedBalancesYear`), else the build year (a re-saver's balances are this year's, the picture still runs
@@ -22,14 +24,18 @@ import { formatAbsoluteDollar } from './money'
 type DatesView = Extract<FuckOffDateView, { kind: 'dates' }>
 
 /** The fan's track note on the date route; null where no band draws. */
-export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'workingYearFigure' | 'refiguring'>): string | null {
+export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'workingYearFigure' | 'refiguring' | 'loans'>): string | null {
   const band = view.band
   if (band === undefined) return null
   const t = band.track
   const s = view.spendLevels
   const w = view.workingYearFigure
   let note: string
+  // Whether the note quotes a figure: only then do the loans follow it (gap 4's U13), since a note with no figure has
+  // nothing for them to come on top of.
+  let quotes = true
   if (s === undefined) {
+    quotes = t !== 'floor' && w !== undefined
     note = t === 'floor' ? copy.bandPricesEssentialsNote : w === undefined ? copy.bandPricesFullBudgetNote : slots.bandCountsWorkingYearsNote(w.figure, w.quote, w.last)
   } else {
     const full = formatAbsoluteDollar(s.full)
@@ -45,6 +51,8 @@ export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'wo
           ? slots.bandPricesFullBudgetWithLevels(full, essentials, repeat)
           : slots.bandCountsWorkingYearsWithLevels(w.figure, w.last, full, essentials, repeat)
   }
+  const loans = view.loans
+  if (quotes && loans !== undefined) note = `${note} ${slots.bandLoansOnTop(loans.lastYear)}`
   return view.refiguring === true ? `${note} ${copy.answerRefiguringCaption}` : note
 }
 

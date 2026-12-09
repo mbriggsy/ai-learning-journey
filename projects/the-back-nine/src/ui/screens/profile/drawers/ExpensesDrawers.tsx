@@ -12,7 +12,8 @@
  * on the date route, a note under a fixed line whose last year moves with each stop tested. The switch back to one figure
  * says the first year's figure becomes every year's. The reconciliation readout sits BELOW the lines and the Add button, so a
  * figure committed on blur never moves a control above the one being pressed (insight 035); its box is the walk's.
- * The survivor's share closes the drawer. Removing a line a kept what-if names leaves that what-if refusing by name
+ * With a loan entered on Net Worth, both faces name it and say to leave its payments out (gap 4's U13, R12, KTD10):
+ * under the one figure's help, and under the worksheet's intro. The survivor's share closes the drawer. Removing a line a kept what-if names leaves that what-if refusing by name
  * (`applyBundle`'s `line-gone`, never re-aimed at another line, R21).
  *
  * OUT-OF-POCKET MEDICAL: the walk's own help, which carries the copy law (these costs already sit inside the spending
@@ -292,6 +293,9 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   const lineKey = (it: BudgetLineItem, i: number): string => it.id ?? `row-${i}`
   const setLines = (lines: readonly BudgetLineItem[]) => set('lines', { lines })
   const dateRoute = isDateRoute(draft)
+  // The loans entered on Net Worth, said where the spending is given (KTD10): their payments are charged on their own.
+  const loanNames = (draft.loans ?? []).map((l) => l.name)
+  const loansLeftOut = loanNames.length === 0 ? null : slots.spendLoansLeftOut(loanNames)
   const windowHelp = dateRoute ? copy.budgetWindowHelp : slots.budgetWindowHelpRetired(draft.startCalendarYear)
   // The all-retired route's year 0 is the plan's first year (`blueprintView.ts`'s `stopAnchor` places its lines the same
   // way), so each box can name its calendar year; the date route's year 0 is the retirement year the answer finds.
@@ -345,7 +349,7 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
           <DrawerFields>
             <MoneyInput
               label={copy.spendLabel}
-              description={copy[spendHelpKeyFor(draft)]}
+              description={loansLeftOut === null ? copy[spendHelpKeyFor(draft)] : `${copy[spendHelpKeyFor(draft)]} ${loansLeftOut}`}
               value={form.entered}
               invalidMessage={copy.profileInvalidMoney}
               readOnly={readOnly}
@@ -370,6 +374,11 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
           <section className="flex flex-col gap-4" aria-label={copy.profileLivingBudgetHeading} data-budget-worksheet="">
             <h3 className="text-body font-medium text-stone-900">{copy.profileLivingBudgetHeading}</h3>
             <p className="text-label text-stone-600">{copy.budgetSheetIntro}</p>
+            {loansLeftOut !== null ? (
+              <p className="text-label text-stone-600" data-budget-loans="">
+                {loansLeftOut}
+              </p>
+            ) : null}
             {form.lines.length > 0 ? (
               <ul className="flex flex-col gap-4">
                 {form.lines.map((item, i) => {

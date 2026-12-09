@@ -35,7 +35,7 @@ const input = (draft: ScenarioDraft, over: Partial<BlueprintInput> = {}): Bluepr
 
 function tilesOf(v: BlueprintView): BlueprintTile[] {
   const b = v.body
-  if (b.kind === 'net-worth') return b.columns.flatMap((c) => [...c.tiles])
+  if (b.kind === 'net-worth') return b.columns.flatMap((c) => [...c.tiles]).concat(b.shared?.tiles ?? [])
   if (b.kind === 'goals') return [...b.groups, ...(b.after?.groups ?? [])].flatMap((g) => [...g.tiles]).concat(b.unplaced?.tiles ?? [])
   return b.lanes.flatMap((l) => [...(l.cells ?? []).flatMap((c) => [...c.tiles]), ...(l.shared?.tiles ?? [])])
 }
@@ -109,6 +109,77 @@ describe('Net Worth', () => {
     if (b.kind !== 'net-worth') throw new Error('[test]')
     expect(b.columns[1]!.tiles).toEqual([])
     expect(b.columns[1]!.empty).toBe(slots.bpNoAccounts('Sam’s'))
+  })
+})
+
+describe('Loans (gap 4\'s U13, R9)', () => {
+  const mortgage = DEV_SEEDS.mortgage // retired's couple, a $300,000 mortgage both owe, paid through 2055
+  const car = { ...mortgage.loans![0]!, id: 'loan-car', name: 'Car loan', owner: 'second' as const, balance: 30_000, monthlyPayment: 579.98 }
+  const both = { ...mortgage, loans: [...mortgage.loans!, car] } as ScenarioDraft
+  const netWorth = (d: ScenarioDraft) => {
+    const b = blueprintView(input(d)).body
+    if (b.kind !== 'net-worth') throw new Error('[test]')
+    return b
+  }
+
+  it('a joint loan sits once, in the "Both of you" row under the two columns; a one-person loan in its owner\'s column alone', () => {
+    const b = netWorth(both)
+    expect(b.shared!.label).toBe(copy.blueprintBothOfYou)
+    expect(b.shared!.tiles.map((t) => t.id)).toEqual(['loan-loan-mortgage'])
+    expect(b.columns.flatMap((c) => c.tiles).some((t) => t.id === 'loan-loan-mortgage')).toBe(false)
+    expect(b.columns[1]!.tiles.map((t) => t.id)).toEqual(['loan-loan-car'])
+    expect(b.columns[0]!.tiles.some((t) => t.id === 'loan-loan-car')).toBe(false)
+    // Sam holds no account: the column still says so, the loan below the words.
+    expect(b.columns[1]!.empty).toBe(slots.bpNoAccounts('Sam’s'))
+    expect(netWorth(retired).shared).toBeUndefined()
+  })
+
+  it('each loan tile: its balance in parentheses, the month it was read and its last payment, opening its own drawer', () => {
+    const t = netWorth(mortgage).shared!.tiles[0]!
+    expect(t).toMatchObject({
+      category: copy.loanKind,
+      name: 'Mortgage',
+      value: '($300,000)',
+      note: slots.bpLoanNote(`January ${mortgage.loans![0]!.balanceYear}`, slots.loanRowLastPayment(2055)),
+      target: { kind: 'loan', id: 'loan-mortgage' },
+    })
+    const early = { ...mortgage, loans: [{ ...mortgage.loans![0]!, payoffYear: 2036 }] } as ScenarioDraft
+    expect(netWorth(early).shared!.tiles[0]!.note).toBe(slots.bpLoanNote(`January ${mortgage.loans![0]!.balanceYear}`, slots.loanRowPaidOffEarly(2036)))
+  })
+
+  it('the headline stays the invested total, never net of a loan; the legend names Loan only on a plan holding one', () => {
+    expect(blueprintView(input(mortgage)).headline).toBe(blueprintView(input(retired)).headline)
+    for (const tab of ['net-worth', 'goals'] as const) {
+      const v = blueprintView(input(both, { tab }))
+      const entry = v.legend.find((l) => l.id === 'loan')!
+      expect(entry.label).toBe(copy.loanKind)
+      for (const t of tilesOf(v).filter((x) => x.legend === 'loan')) {
+        expect(t.category).toBe(entry.label)
+        expect(t.tone).toBe(entry.tone)
+      }
+      expect(blueprintView(input(retired, { tab })).legend.some((l) => l.id === 'loan')).toBe(false)
+    }
+  })
+
+  it('Goals: each loan\'s last payment is a tile at its own calendar year, with both ages, opening the loan', () => {
+    const b = blueprintView(input(both, { tab: 'goals' })).body
+    if (b.kind !== 'goals') throw new Error('[test]')
+    const at = (id: string) => b.groups.find((g) => g.tiles.some((t) => t.id === id))
+    expect(at('bp-loan-loan-mortgage')!.label).toBe('2055')
+    expect(at('bp-loan-loan-mortgage')!.ages).not.toBeNull()
+    expect(at('bp-loan-loan-mortgage')!.tiles.find((t) => t.id === 'bp-loan-loan-mortgage')).toMatchObject({
+      value: slots.loanRowLastPayment(2055),
+      target: { kind: 'loan', id: 'loan-mortgage' },
+    })
+    // The car loan's 60 payments from January of the seeds' year end in the fifth December.
+    expect(at('bp-loan-loan-car')!.label).toBe(String(car.balanceYear + 4))
+  })
+
+  it('Edit hides the loans, the joint row with them', () => {
+    const v = blueprintView(input(both, { hidden: new Set(['loan']) }))
+    expect(tilesOf(v).some((t) => t.legend === 'loan')).toBe(false)
+    expect(v.body.kind === 'net-worth' && v.body.shared).toBeUndefined()
+    expect(v.notes).toContain(slots.bpHidden([copy.loanKind]))
   })
 })
 

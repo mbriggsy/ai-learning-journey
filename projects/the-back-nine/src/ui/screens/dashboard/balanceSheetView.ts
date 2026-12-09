@@ -10,12 +10,16 @@
  *   breakdown under the panel (RightCapital's pull tab), each kind and the total as label and value, then the premise and
  *   the stopgap lines.
  * - Details: the accounts by kind, each kind's total over its accounts, each account named by its owner and kind.
- * NO liabilities and NO net worth anywhere (critique 4): B9 holds no home, debts or bank accounts, so a "net worth" would
- * be the invested total relabelled, which reads richer than it is; the stopgap line says what is missing.
+ * THE LOANS (gap 4's U13, R9): a plan holding a loan lists a Loans group after the invested kinds, in the Details tab and
+ * in the Current tab's breakdown (and on the empty page, which has no kinds): each loan by its name, whose it is and the
+ * month its balance was read, its balance in parentheses, and the group's total in parentheses. Never a liabilities bar,
+ * and NO net worth anywhere (critique 4): B9 holds no home or bank accounts, so a total net of the loans would read
+ * poorer than the household is, and the invested total relabelled would read richer; the stopgap line says what is
+ * missing. The headline stays the invested accounts' total.
  *
  * ONE FIGURE, ONE DERIVATION: the kinds and their total are `investedKinds` (Snapshot's Invested accounts card's split:
  * each account rounded to the dollar, then summed), and the accounts, the premise and the stopgap lines are Net Worth's
- * own (`netWorthView`), word for word, so this page never prints a third wording of a line two pages already carry
+ * own (`netWorthView`), word for word, the loans' rows too, so this page never prints a third wording of a line two pages already carry
  * (insights 078, 170). Every figure is one the household entered (a fact, so no "~").
  *
  * READ-ONLY (plan 4.0): the page writes nothing; its one door (to Profile → Net Worth, where accounts are added and
@@ -45,6 +49,14 @@ export interface BalanceDetailsGroup {
   readonly accounts: readonly { readonly id: string; readonly name: string; readonly balance: string }[]
 }
 
+/** The Loans group (gap 4's U13): Net Worth's own rows, each a debt in parentheses as of its read month. */
+export interface BalanceLoans {
+  readonly title: string
+  /** The loans' total, in parentheses. */
+  readonly total: string
+  readonly rows: readonly { readonly id: string; readonly name: string; readonly meta: string; readonly balance: string }[]
+}
+
 /** The door to Profile → Net Worth; absent on a read-only tab. */
 export interface BalanceDoor {
   readonly label: string
@@ -56,6 +68,8 @@ export type BalanceSheetView =
       readonly kind: 'empty'
       readonly intro: string
       readonly words: string
+      /** The plan's loans, or null with none. */
+      readonly loans: BalanceLoans | null
       readonly notes: readonly string[]
       readonly door: BalanceDoor | null
     }
@@ -73,9 +87,16 @@ export type BalanceSheetView =
       /** The DETAILS handle's breakdown: each kind and the total, then the premise and the stopgap lines under its list
        *  (Snapshot's Invested accounts card prints both inside its list's card; on the phone this is a full-screen sheet,
        *  so the figures never stand without the words that qualify them). The same strings as `asEntered` and `notes`. */
-      readonly breakdown: { readonly title: string; readonly rows: readonly BalanceRow[]; readonly total: BalanceRow; readonly notes: readonly string[] }
-      /** The Details tab: each kind with accounts, its accounts by owner. */
-      readonly details: { readonly title: string; readonly groups: readonly BalanceDetailsGroup[] }
+      readonly breakdown: {
+        readonly title: string
+        readonly rows: readonly BalanceRow[]
+        readonly total: BalanceRow
+        /** After the invested total: the plan's loans, or null with none. */
+        readonly loans: BalanceLoans | null
+        readonly notes: readonly string[]
+      }
+      /** The Details tab: each kind with accounts, its accounts by owner, then the loans (null with none). */
+      readonly details: { readonly title: string; readonly groups: readonly BalanceDetailsGroup[]; readonly loans: BalanceLoans | null }
       /** The stopgap lines (what B9 does not hold yet), under the chart and under the accounts. */
       readonly notes: readonly string[]
       readonly door: BalanceDoor | null
@@ -88,8 +109,12 @@ export function balanceSheetView(d: ScenarioDraft, agedBalancesYear: number | un
   // Net Worth's lines: the premise first, then the stopgap lines (its own docblock's order).
   const [asEntered, ...stopgaps] = worth.notes
   const door = readOnly ? null : { label: copy.balanceSheetChangeAccounts }
+  const loans: BalanceLoans | null =
+    worth.loans.rows.length === 0
+      ? null
+      : { title: worth.loans.label, total: worth.loans.total, rows: worth.loans.rows.map((r) => ({ id: r.id, name: r.name, meta: r.meta, balance: r.balance })) }
   if (d.enteredAccounts.length === 0) {
-    return { kind: 'empty', intro: copy.balanceSheetIntro, words: copy.profileNetWorthNoAccountsReadOnly, notes: stopgaps, door }
+    return { kind: 'empty', intro: copy.balanceSheetIntro, words: copy.profileNetWorthNoAccountsReadOnly, loans, notes: stopgaps, door }
   }
   const { kinds, total } = investedKinds(d)
   const max = Math.max(...kinds.map((k) => k.value))
@@ -138,9 +163,10 @@ export function balanceSheetView(d: ScenarioDraft, agedBalancesYear: number | un
       title: copy.snapshotInvestedTitle,
       rows: kinds.map((k) => ({ label: k.label, value: dollars(k.value) })),
       total: { label: copy.snapshotInvestedTotal, value: dollars(total) },
+      loans,
       notes: [asEntered!, ...stopgaps],
     },
-    details: { title: copy.balanceSheetDetailsTitle, groups },
+    details: { title: copy.balanceSheetDetailsTitle, groups, loans },
     notes: stopgaps,
     door,
   }

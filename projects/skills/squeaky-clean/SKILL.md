@@ -173,6 +173,14 @@ even after 8a killed the server binary underneath it.
    poll-loops, `tail -f`, long test runs switched to background.
 2. **Skip the ones whose `<status>completed</status>` notice arrived.**
 3. **TaskStop the rest.** It is safe on a task that already ended.
+4. **A server's shell is not the server.** On Windows, TaskStop on a
+   background `pnpm dev` ends the shell and can leave the vite under it
+   running, its parent gone, holding the port: b9-52's 5199 did on
+   2026-12-09, and two older orphans sat beside it, one two days old.
+   For each server this session started, check its port
+   (`Get-NetTCPConnection -State Listen -LocalPort <port>`) and end the
+   listening pid if it is still there. It is this session's own, so this
+   half runs even when 8a was skipped.
 
 Better: when a test framework can spawn and kill the server itself
 (Playwright's `webServer`, Vitest's `globalSetup`), use that instead of

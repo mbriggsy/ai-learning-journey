@@ -1072,6 +1072,10 @@ export interface LedgerWorkingYear {
   readonly ownDeposits: number
   /** What the working year costs (W, survivor-adjusted). */
   readonly workingYearCost: number
+  /** The year's loan payments, their own line beside W and never scaled by the survivor share (gap 4's U12, KTD8):
+   *  the check's {@link SimulationParams.loanPaymentsReal} at this year. PRESENT only in a year a loan is charged, so a
+   *  plan with no loans keeps this shape byte for byte. */
+  readonly loanPayments?: number
   /** Money in less money out: negative when the year runs short. */
   readonly leftOver: number
   /** max(0, −leftOver): drawn from savings on top of the year's need. */
@@ -1228,11 +1232,14 @@ export interface LedgerYearRow extends LedgerLoopRow {
   /** Social Security paid to the household: the one paid figure the year's tax and cash read. */
   readonly socialSecurity: number
   /** The year's spending on the recorded pass: the essentials floor's on the floor pass. A working year
-   *  shows what it costs (W), and leaves this out where the household gave none. */
+   *  shows what it costs (W) plus its loan payments (gap 4's U12, KTD8), and leaves this out where the household
+   *  gave no W. */
   readonly spending?: number
-  /** The year's loan payments, in real dollars (gap 4's U6, KTD8): the part of {@link spending} that went to the
-   *  household's loans ({@link SimulationParams.loanPaymentsReal} at this year), the same on the floor pass. Written only
-   *  in a year a loan was charged: absent on every row of a plan with no loans, and in a year nothing is owed. */
+  /** The year's loan payments, in real dollars (gap 4's U6 and U12, KTD8): the part of {@link spending} that went to the
+   *  household's loans ({@link SimulationParams.loanPaymentsReal} at this year), the same on the floor pass; in a working
+   *  year, the pay check's own loan line ({@link LedgerWorkingYear.loanPayments}). Written only in a year a loan was
+   *  charged: absent on every row of a plan with no loans, in a year nothing is owed, and in a working year with no W
+   *  (which charges nothing, R8). */
   readonly loanPayments?: number
   /** Income above spending that the tool does not keep (R13), 0 where none: a retired year's income
    *  past its spending, or a working year's left over past its credit, on the printed grain (no saved
@@ -1354,7 +1361,8 @@ export interface SimulationParams {
    *
    *  A year the run draws for adds it to the essentials as a sticky cost, on the full track and the floor track alike,
    *  never scaled by the survivor share (a death does not shrink a loan, R8; `cashTermsForYear`). A working year the run
-   *  holds to salary charges none of it here (gap 4's U12 charges it as its own working-year cash line). Never part of
+   *  holds to salary charges it as that year's own pay-check line beside W, whole on a survivor path too (gap 4's U12:
+   *  `WorkingYearCheckTerms.loanPayments`), and a working year with no W charges none of it (R8). Never part of
    *  {@link annualSpendingReal}, the budget, or the budget's year-0 reconciliation: the spend solve's probes move
    *  `annualSpendingReal` alone and carry this series unscaled.
    *
@@ -1557,7 +1565,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4159`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4180`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted
@@ -2193,7 +2201,8 @@ export const WORKING_YEAR_WITHHELD_BASES = ['law', 'fraYearAtMost'] as const
 export type WorkingYearWithheldBasis = (typeof WORKING_YEAR_WITHHELD_BASES)[number]
 
 /** Why a later working year enters the picture (KTD12), in the order a year lists them. The per-person codes
- *  carry `person`; the household codes ({@link WORKING_YEAR_LEDGER_HOUSEHOLD_EVENT_CODES}) carry none. */
+ *  carry `person`; the household codes ({@link WORKING_YEAR_LEDGER_HOUSEHOLD_EVENT_CODES}) carry none; the loan codes
+ *  ({@link WORKING_YEAR_LEDGER_LOAN_EVENT_CODES}) carry `loan`. */
 export const WORKING_YEAR_LEDGER_EVENT_CODES = [
   /** A member files for Social Security: their own benefit starts, or a spousal benefit that starts with the
    *  filing (a spousal-only filer's own filing), or both. */
@@ -2216,6 +2225,11 @@ export const WORKING_YEAR_LEDGER_EVENT_CODES = [
   'incomeStarts',
   /** A member's pension or other income ends. */
   'incomeEnds',
+  /** A loan's payments have ended on schedule: the year after its last payment (gap 4's U12, KTD12). */
+  'loanEnds',
+  /** A loan is paid off early: its early payoff year, which pays what is still owed at once and no payments (gap 4's
+   *  U12, KTD12). */
+  'loanPaidOff',
   /** The household's state changes its income-tax rate (NC's enacted steps). */
   'stateRateStep',
   /** The year after the senior bonus's last year, for a household whose return carried the bonus and whose
@@ -2239,13 +2253,22 @@ export const WORKING_YEAR_LEDGER_HOUSEHOLD_EVENT_CODES = [
   'stillShort',
 ] as const satisfies readonly WorkingYearLedgerEventCode[]
 export type WorkingYearLedgerHouseholdEventCode = (typeof WORKING_YEAR_LEDGER_HOUSEHOLD_EVENT_CODES)[number]
-export type WorkingYearLedgerPersonEventCode = Exclude<WorkingYearLedgerEventCode, WorkingYearLedgerHouseholdEventCode>
+/** The codes about one of the household's loans (gap 4's U12, KTD12), which carry `loan`: a loan is often both
+ *  people's, so it fits neither a member nor the household, and its words must name it. */
+export const WORKING_YEAR_LEDGER_LOAN_EVENT_CODES = ['loanEnds', 'loanPaidOff'] as const satisfies readonly WorkingYearLedgerEventCode[]
+export type WorkingYearLedgerLoanEventCode = (typeof WORKING_YEAR_LEDGER_LOAN_EVENT_CODES)[number]
+export type WorkingYearLedgerPersonEventCode = Exclude<
+  WorkingYearLedgerEventCode,
+  WorkingYearLedgerHouseholdEventCode | WorkingYearLedgerLoanEventCode
+>
 
 /** One reason a later working year is named: a per-person code with the member it is about (an index into
- *  `people`), or a household code. */
+ *  `people`), a household code, or a loan code with the loan it is about — an index into the draft's `loans` list,
+ *  which the engine never sees: intake builds the event from that list and owns the index (KTD12). */
 export type WorkingYearLedgerEvent =
   | { readonly code: WorkingYearLedgerPersonEventCode; readonly person: number }
   | { readonly code: WorkingYearLedgerHouseholdEventCode }
+  | { readonly code: WorkingYearLedgerLoanEventCode; readonly loan: number }
 
 /** Why year 0's held-back Social Security does or does not raise a benefit later in the run (the
  *  earnings-test schedule's crediting rule, KTD11). More than one can hold in one year. */
@@ -2288,6 +2311,9 @@ export interface WorkingYearLedgerYear0 {
     readonly ownDeposits: WorkingYearLedgerAmount
     /** W, what the household says a working year costs. */
     readonly workingYearCost: WorkingYearLedgerAmount
+    /** The year's loan payments, their own line beside W (gap 4's U12, KTD8, KTD12). PRESENT only when a loan is
+     *  charged in year 0, so a plan with no loans keeps this shape byte for byte. */
+    readonly loanPayments?: WorkingYearLedgerAmount
   }
   /** The STATE slice of `goingOut.taxOnOutsideIncome` — never in the sum (that line already holds it). $0
    *  wherever the run charges no state tax on this income (no income tax, or an unpriced state); for a
@@ -2322,7 +2348,8 @@ export interface WorkingYearLedgerLaterYear {
   /** Years after year 0 (1 or more). */
   readonly yearsIn: number
   readonly calendarYear: number
-  /** Why it is named, in a fixed order (code, then person); never empty; each code and member at most once. */
+  /** Why it is named, in a fixed order (code, then person or loan); never empty; each code and member (or loan) at
+   *  most once. */
   readonly events: readonly WorkingYearLedgerEvent[]
   /** Signed whole dollars, by year 0's rule. */
   readonly bottomLine: number

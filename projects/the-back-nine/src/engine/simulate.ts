@@ -524,7 +524,8 @@ export function overlayHouseholdFor(params: SimulationParams): {
  *    the run is keyed on.
  *  - a clamped year also carries {@link WorkingYearCheckTerms} on `workingYearCheck`: each living
  *    worker's gross pay, the ongoing other-income gross, the household's OWN deposits
- *    ({@link ownDepositsForYear}) and W_t ({@link workingYearCostForYear}). The tax overlay adds the
+ *    ({@link ownDepositsForYear}), W_t ({@link workingYearCostForYear}) and, in a year a loan is charged, the year's
+ *    loan payments whole beside it (gap 4's U12, KTD8). The tax overlay adds the
  *    payroll tax and the tax on the outside income and composes the shortfall
  *    (`taxOverlay.workingYearCashLines`). `net`, `netFloor`, the clamp and the deposits are untouched
  *    (R11): the shortfall is drawn on top of `net`, never through it.
@@ -565,9 +566,11 @@ export function cashTermsForYear(
   /** The year's essentials-only spend, the one `netFloor` is computed from (equals `spendingReal`
    *  without a budget). Pure observation, read by the year-by-year table's floor pass. */
   readonly essentialsSpendingReal: number
-  /** Gap 4's U6 (KTD8): the loan payments inside `spendingReal` and `essentialsSpendingReal` this year (the same on both
-   *  tracks), 0 when the run carries no loans, nothing is owed, or the year is a clamped working year. Pure observation,
-   *  read by the year-by-year table's `loanPayments`. */
+  /** Gap 4's U6 and U12 (KTD8): the loan payments charged this year (the same on both tracks). In a year the run draws
+   *  for, they sit inside `spendingReal` and `essentialsSpendingReal`; in a clamped working year with W, they are the pay
+   *  check's own line (`workingYearCheck.loanPayments`), outside both spends. 0 when the run carries no loans, nothing is
+   *  owed, or the year is a clamped working year with no W (R8). Pure observation, read by the year-by-year table's
+   *  `loanPayments`. */
   readonly loanReal: number
   /** The working-year tax floor (2026-10-20): the year's OUTSIDE income when the §7 clamp fires —
    *  B = Σ over the LIVING workers of max(0, `earnedIncomeReal_i` − that person's own pre-tax deferral
@@ -734,8 +737,9 @@ export function cashTermsForYear(
   const clamped = accumulating && livingWorker
   // Gap 4's U6 (KTD8): the household's loans, in a year the run draws for. Sticky essentials on BOTH tracks, outside the
   // survivor share (a death never shrinks a loan, R8), so the floor's need and the full need each carry the same payment.
-  // A clamped working year charges none of it here: the household lives on salary there, and U12 charges the loan as
-  // that year's own cash line. Absent, nothing below reads the series and `spending` is the same expression as before.
+  // A clamped working year adds none of it to the spend: the household lives on salary there, so under W the loan rides
+  // the pay check's terms below as that year's own cash line (gap 4's U12), and with no W it is charged nowhere (R8).
+  // Absent, nothing below reads the series and `spending` is the same expression as before.
   let loanReal = 0
   if (params.loanPaymentsReal !== undefined && !clamped) {
     loanReal = params.loanPaymentsReal[t] ?? 0
@@ -778,11 +782,16 @@ export function cashTermsForYear(
     // investment income), carried beside B for the floor's readings, each of which prices it (the surtax build's U3, KTD5).
     workingYearOutside = { ordinaryBase: taxablePay + sel.taxable, investmentIncome, ordinaryBaseInvestment: sel.investment }
     if (accumulation !== undefined && workingYearCost !== undefined && wagesByPerson !== undefined) {
+      // Gap 4's U12 (R8, KTD8): the year's loan payments, whole (never the survivor share W_t takes), as the check's own
+      // line beside W. Carried only in a year a loan is charged, so a loanless run's terms keep their shape.
+      const loan = params.loanPaymentsReal !== undefined ? (params.loanPaymentsReal[t] ?? 0) : 0
+      if (loan > 0) loanReal = loan
       workingYearCheck = {
         wagesByPerson,
         ongoingGross: sel.gross,
         ownDeposits: ownDepositsForYear(t, accumulation, offsets, deathOffsets, params.people, params.overlay?.medicareOnsetSimYear),
         workingYearCost: workingYearCostForYear(params, workingYearCost, allAlive),
+        ...(loan > 0 ? { loanPayments: loan } : {}),
         ongoingTaxable: sel.taxable,
         investmentIncome,
         // Build 2's KTD5: the SAME boolean W_t reads, carried, so the left-over credit's survivor gate can
@@ -819,7 +828,8 @@ interface LedgerYearCash {
   readonly nonPortfolio: number
   readonly spendFull: number
   readonly spendFloor: number
-  /** The loan payments inside both spends (gap 4's U6): the call's own `loanReal`. */
+  /** The year's loan payments (gap 4's U6 and U12): the call's own `loanReal` — inside both spends in a year the run
+   *  draws for, the pay check's own line in a clamped year with W. */
   readonly loan: number
   /** The §7 clamp fired: a working year the run holds to salary. */
   readonly clamped: boolean
@@ -834,7 +844,16 @@ interface LedgerYearCash {
  */
 function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, floorPass: boolean): LedgerYearRow {
   const trackSpend = floorPass ? cash.spendFloor : cash.spendFull
-  const spending = cash.clamped ? row.workingYear?.workingYearCost : trackSpend
+  // A clamped year spends W_t, plus its loan line where the check charged one (gap 4's U12, KTD8: the row's `spending`
+  // holds the loan in every year, so the year's money in and out still balance against the check's left over).
+  const wy = row.workingYear
+  const spending = cash.clamped
+    ? wy === undefined
+      ? undefined
+      : wy.loanPayments !== undefined
+        ? wy.workingYearCost + wy.loanPayments
+        : wy.workingYearCost
+    : trackSpend
   let incomeNotKept: number
   if (!cash.clamped) incomeNotKept = Math.max(0, cash.nonPortfolio - trackSpend)
   else if (row.workingYear === undefined) incomeNotKept = 0

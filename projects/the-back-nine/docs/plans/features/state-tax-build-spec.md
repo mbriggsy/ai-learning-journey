@@ -97,7 +97,7 @@ status: shipped
 ## S2 — engine shape
 
 1. **Placement:** a pure per-state family beside taxCore's primitives, joining the SAME
-   per-year gross-up fixed point as a **second addend at `taxOverlay.ts:2364-2385`**
+   per-year gross-up fixed point as a **second addend at `taxOverlay.ts:2378-2399`**
    (`solveGrossWithdrawal`) — never bolted on after convergence. `GrossUpContext` carries the
    state code; the calendar threads as `startCalendarYear + t` (the senior-bonus pattern —
    the rate lookup **CONSUMES the year**, insight 074). That last point stopped being
@@ -134,7 +134,7 @@ status: shipped
    arms: absent field, `'elsewhere'`, and each unbuilt roster state, all against the golden
    spine.
 6. **validateParams / R19:** the state code is an ENUM-MEMBERSHIP gate (the `filing` idiom,
-   simulate.ts:1351) — an out-of-union value crossing the worker boundary returns the calm
+   simulate.ts:1370) — an out-of-union value crossing the worker boundary returns the calm
    indeterminate, never a silently-selected branch; mirrored fail-loud backstop in
    `runTaxAwareDecumulation` for direct callers.
 7. **Survivor transition (insight 014):** the NC standard deduction moves $25,500 → $12,750
@@ -148,7 +148,7 @@ status: shipped
    k-derivation comment (`taxOverlay.ts:685-688`) and re-stated in
    [architecture.md §7.1](../../architecture.md).
 9. **Accounting:** state tax folds into the year's tax-paid surface the way federal does
-   (`taxPaidThisYear`, taxOverlay.ts:4028 family) — one lifetime-tax lens, no parallel ledger
+   (`taxPaidThisYear`, taxOverlay.ts:4049 family) — one lifetime-tax lens, no parallel ledger
    in v1.
 
 ## S3 — intake + the R7 seat
@@ -215,8 +215,8 @@ status: shipped
    own affirmation ships, rather than silently dressing a future SC household in Florida's
    "no state income tax" words.
 3. **FIVE disclosure homes, not the four this plan first named** (SIX since 2026-09-11 — the standalone verdict note, see the S5 note below) — `verdictMedicareResidual`
-   (copy.ts:1438), `rothOmissionsNote` (copy.ts:1196), `controlHealthOmissionsNote`
-   (copy.ts:1366), the spendHelp branch (`spendHelpKeyFor`, intakeMap.ts:1350), and the
+   (copy.ts:1441), `rothOmissionsNote` (copy.ts:1199), `controlHealthOmissionsNote`
+   (copy.ts:1369), the spendHelp branch (`spendHelpKeyFor`, intakeMap.ts:1350), and the
    RECOMMENDATION surface's disclosure rail (`recDiscStateTax`). The fifth was born unguarded:
    it shipped as the only household-DEPENDENT builder with no condition, so an NC household
    would read "this compares federal tax only" three inches under a spine that had just named

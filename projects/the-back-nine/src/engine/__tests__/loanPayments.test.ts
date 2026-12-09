@@ -1,18 +1,20 @@
 /**
- * Gap 4's U6: a loan's payments charged in every retired year they run (R7, R8; KTD8;
+ * Gap 4's U6 and U12: a loan's payments charged in every year they run (R7, R8; KTD8;
  * `docs/plans/features/spending-line-repeat-and-rate-build-spec.md`).
  *
  * The engine is handed one series by sim year, `loanPaymentsReal` (intake builds it: each loan's schedule in its own
  * dollars, divided by the one price index; `src/intake/__tests__/loanPaymentsReal.test.ts`). A year the run draws for
  * adds it to the essentials as a sticky cost, on the full track and the floor track alike, never scaled by the survivor
- * share (a death never shrinks a loan). A clamped working year charges none of it here (gap 4's U12 charges it there as
- * its own cash line). The year-by-year table's row carries it as `loanPayments`, inside the row's `spending`, only in a
+ * share (a death never shrinks a loan). A clamped working year with W carries it on the pay check's terms as its own
+ * line beside W (U12; the check's arithmetic is pinned in `workingYearCheck.test.ts`), and a clamped year with no W
+ * charges none of it. The year-by-year table's row carries it as `loanPayments`, inside the row's `spending`, only in a
  * year a loan was charged.
  *
  * ORACLES: the series values are typed by hand; every expected dollar is the arithmetic in its comment (DND 012).
  */
 import { describe, it, expect } from 'vitest'
-import { cashTermsForYear, simulate, steadyFuture, validateParams } from '@engine/simulate'
+import { cashTermsForYear, personOffsetsFor, simulate, steadyFuture, validateParams } from '@engine/simulate'
+import { earningsTestSchedule } from '@engine/earningsTest'
 import type { PersonOffsets } from '@engine/benefitYear'
 import { buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
@@ -72,6 +74,26 @@ const ALIVE = [50, 50]
 const FIRST_GONE_AT_3 = [3, 50]
 const flat = (v: number): number[] => new Array<number>(H).fill(v)
 
+/** A worker of 60 stopping at 64 (sim years 0 to 3 are working years) beside a retired spouse of 68. */
+const WORKER = retiree({ currentAge: 60, birthYear: 1966, retirementAge: 64, earnedIncomeReal: 90_000, socialSecurityClaimAge: 67 })
+const SPOUSE = retiree({ sex: 'female', currentAge: 68, birthYear: 1958 })
+/** The accumulation construct (the §7 clamp's key), with W where given. The cash terms read no tax field. */
+const workingOverlay = (W?: number): OverlayParams =>
+  ({
+    taxEnabled: false,
+    rmdEnabled: false,
+    startCalendarYear: 2026,
+    buckets: { taxable: 1_000_000, pretax: 0, roth: 0 },
+    filing: 'mfj',
+    accumulation: { contributionsByPerson: [{}, {}], ...(W !== undefined ? { workingYearCostReal: W } : {}) },
+  }) as unknown as OverlayParams
+/** A W run's cash terms: W needs the path's earnings-test schedule (here neither member has a benefit to test). */
+const wTermsAt = (t: number, params: SimulationParams, deaths: readonly number[] = ALIVE) => {
+  const { offsets, higherClaimOffset } = personOffsetsFor(params.people)
+  const schedule = earningsTestSchedule({ people: params.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: H })
+  return cashTermsForYear(t, params, offsets, deaths, higherClaimOffset, schedule)
+}
+
 describe('a retired year charges the loan (gap 4’s U6, KTD8)', () => {
   it('adds the year’s payment to the full spend and the essentials alike, and the portfolio funds it', () => {
     const params = paramsWith()
@@ -109,20 +131,12 @@ describe('a retired year charges the loan (gap 4’s U6, KTD8)', () => {
     expect(survivor.netFloor).toBe(12_025)
   })
 
-  it('a clamped working year charges none of it here (the household lives on salary; U12 charges it as its own line)', () => {
-    const worker = retiree({ currentAge: 60, birthYear: 1966, retirementAge: 64, earnedIncomeReal: 90_000, socialSecurityClaimAge: 67 })
-    const overlay = {
-      taxEnabled: false,
-      rmdEnabled: false,
-      startCalendarYear: 2026,
-      buckets: { taxable: 1_000_000, pretax: 0, roth: 0 },
-      filing: 'mfj',
-      accumulation: { contributionsByPerson: [{}, {}] },
-    } as unknown as OverlayParams
-    const params = paramsWith({ people: [worker, retiree({ sex: 'female', currentAge: 68, birthYear: 1958 })], overlay })
+  it('a clamped working year with no W charges none of it (R8: the household lives on salary, as before; only old drafts reach one)', () => {
+    const params = paramsWith({ people: [WORKER, SPOUSE], overlay: workingOverlay() })
     const o = offsetsOf(params.people)
     const working = cashTermsForYear(2, params, o, ALIVE, 0)
     expect(working.workingYearOutside, 'the year is clamped').toBeDefined()
+    expect(working.workingYearCheck, 'no W, no pay check to carry it').toBeUndefined()
     expect([working.loanReal, working.spendingReal, working.net]).toEqual([0, 40_000, 0])
     // The first retired year (sim year 4, the worker's 64th) draws for the payment again.
     const retired = cashTermsForYear(4, params, o, ALIVE, 0)
@@ -135,6 +149,39 @@ describe('a retired year charges the loan (gap 4’s U6, KTD8)', () => {
     expect('loanPaymentsReal' in without).toBe(false)
     const cash = cashTermsForYear(4, without, offsetsOf(without.people), ALIVE, 0)
     expect([cash.spendingReal, cash.essentialsSpendingReal, cash.loanReal]).toEqual([40_000, 40_000, 0])
+  })
+})
+
+describe('a working year with W charges the loan as its own pay-check line (gap 4’s U12, KTD8)', () => {
+  it('no loan series: the W year’s check carries no loan key (the absent branch, first)', () => {
+    const { loanPaymentsReal: _drop, ...without } = paramsWith({ people: [WORKER, SPOUSE], overlay: workingOverlay(30_000) })
+    const working = wTermsAt(2, without)
+    expect(working.workingYearCheck, 'a W year carries the check').toBeDefined()
+    expect('loanPayments' in working.workingYearCheck!).toBe(false)
+    expect(working.loanReal).toBe(0)
+  })
+
+  it('a W year whose loan entry is $0 (paid off) carries no loan key either: one OFF shape', () => {
+    const series = LOAN.map((x, t) => (t === 2 ? 0 : x))
+    const working = wTermsAt(2, paramsWith({ people: [WORKER, SPOUSE], overlay: workingOverlay(30_000), loanPaymentsReal: series }))
+    expect('loanPayments' in working.workingYearCheck!).toBe(false)
+    expect(working.loanReal).toBe(0)
+  })
+
+  it('the year’s $12,000 rides the check beside W, outside both spends (the household lives on salary; the check charges it)', () => {
+    const working = wTermsAt(2, paramsWith({ people: [WORKER, SPOUSE], overlay: workingOverlay(30_000) }))
+    const check = working.workingYearCheck!
+    expect([check.workingYearCost, check.loanPayments]).toEqual([30_000, 12_000])
+    // The table reads the year's loan off `loanReal`; the spend the clamp zeroes is untouched: $40,000, net $0.
+    expect([working.loanReal, working.spendingReal, working.essentialsSpendingReal, working.net, working.netFloor]).toEqual([12_000, 40_000, 40_000, 0, 0])
+  })
+
+  it('a survivor working year charges the loan whole: W_t is 0.75 × $30,000 = $22,500, the loan still $12,000 (R8)', () => {
+    // The spouse (member 1) dies in sim year 1; the worker still works in year 2. No budget and no medical figure, so
+    // the held share s is 0 and W_t = 0 + 0.75 × 30,000.
+    const working = wTermsAt(2, paramsWith({ people: [WORKER, SPOUSE], overlay: workingOverlay(30_000) }), [50, 1])
+    expect(working.workingYearCheck!.allAlive).toBe(false)
+    expect([working.workingYearCheck!.workingYearCost, working.workingYearCheck!.loanPayments]).toEqual([22_500, 12_000])
   })
 })
 

@@ -1067,7 +1067,7 @@ describe('the state-tax seed faces (the state-carrying seed increment)', () => {
 //
 // WHY THE LIGHT DOCTOR (the bug this shape supersedes): routing `statestale` through the FULL
 // doctorStaleVault aged `startCalendarYear` −2 (→ 2024), and the engine's priced-state lower bound
-// (simulate.ts:1369-1372) correctly REFUSES a priced-NC household whose year-0 precedes NC's earliest
+// (simulate.ts:1388-1391) correctly REFUSES a priced-NC household whose year-0 precedes NC's earliest
 // rate row (2026) → the affirm recompute demoted to the R19 calm indeterminate (S2's live drive
 // caught it). The engine-acceptance arm below is the pin that would have caught it up front.
 // ===========================================================================
@@ -2217,7 +2217,7 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
   })
 
   // Arm 5 — THE STATELESS REQUIREMENT IS ENFORCED, not merely documented. A priced-state base
-  // rejects at any depth ≥1 on the engine's priced-state year bound (simulate.ts:1369-1372), which is
+  // rejects at any depth ≥1 on the engine's priced-state year bound (simulate.ts:1388-1391), which is
   // insight 085's own origin story — so the doctor fail-louds at the plant instead of shipping a
   // fixture that renders the R19 calm indeterminate and reads as a broken feature.
   it('REFUSES a priced-state base (the insight-085 bound), rather than minting an R19 fixture', () => {
@@ -2410,7 +2410,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     expect(carrying).toEqual(keys.filter((k) => isDateRoute(DEV_SEEDS[k])).sort())
     // Named, so a seed that falls off the date route cannot take its W with it unseen.
     expect(carrying).toEqual([
-      'atceiling', 'date', 'date65', 'dateborder', 'datecoststale', 'datefixed', 'dateinherit', 'datelateleftover', 'datemixed', 'datenc', 'daterepeat', 'daterising', 'datesaved',
+      'atceiling', 'date', 'date65', 'dateborder', 'datecoststale', 'datefixed', 'dateinherit', 'datelateleftover', 'dateloan', 'datemixed', 'datenc', 'daterepeat', 'daterising', 'datesaved',
       'datesavedfourbuckets', 'datesavedmoved', 'datesavedrisen', 'datesavedrisenlater', 'datesavedrisenshort', 'datesavedstale', 'datesavedtyped',
       'datesavedtypedcrowned', 'datesavedtypedmoved', 'datesavedtypednearline', 'datesavedtypedpension', 'datesavedtypedsticky', 'dateshort',
       'datesolo',
@@ -2505,6 +2505,9 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       expect(Object.is(y0.goingOut.taxOnOutsideIncome.exact, l.taxOnOutsideIncome), `${key}: tax on the outside income`).toBe(true)
       expect(Object.is(y0.goingOut.ownDeposits.exact, l.ownDeposits), `${key}: own deposits`).toBe(true)
       expect(Object.is(y0.goingOut.workingYearCost.exact, l.workingYearCost), `${key}: W`).toBe(true)
+      // Gap 4's U12: the loan line is the run's own, present exactly where the run's year 0 charges a loan.
+      expect('loanPayments' in y0.goingOut, `${key}: a loan line exactly where the run charges one`).toBe('loanPayments' in l)
+      expect(Object.is(y0.goingOut.loanPayments?.exact, l.loanPayments), `${key}: the loan payments`).toBe(true)
       expect(Object.is(y0.cash, l.cash), `${key}: the cash`).toBe(true)
       for (const y of ledger.laterYears) expect(Object.is(y.cash, byYear[y.yearsIn]!.cash), `${key}: year ${y.yearsIn}'s cash`).toBe(true)
       const named = new Set(ledger.laterYears.map((y) => y.yearsIn))
@@ -2525,7 +2528,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       const shown =
         y0.comingIn.pay.dollars + y0.comingIn.socialSecurity.dollars + y0.comingIn.otherIncome.dollars -
         y0.goingOut.payrollTax.dollars - y0.goingOut.taxOnOutsideIncome.dollars - y0.goingOut.ownDeposits.dollars -
-        y0.goingOut.workingYearCost.dollars
+        y0.goingOut.workingYearCost.dollars - (y0.goingOut.loanPayments?.dollars ?? 0)
       expect(shown, `${key}: the shown lines sum to the bottom line`).toBe(y0.bottomLine)
       swept++
     }
@@ -2535,9 +2538,10 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     // four-bucket twin (council (6)), the retype after a move (the walk-6 round review's pair), the whole-window
     // rebuild's two (the pension household and the crowned one), the tax rider's two walk-8 twins (the near-line
     // household and the all-sticky one), the year-by-year table's widest household (the workbench's U7), gap 4's
-    // repeat witness (`daterepeat`, U3), its two rated-line witnesses (`datefixed`, `daterising`, U4) and gap 5's
-    // one-time money witness (`dateinherit`, U3) included.
-    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(30)
+    // repeat witness (`daterepeat`, U3), its two rated-line witnesses (`datefixed`, `daterising`, U4), gap 5's
+    // one-time money witness (`dateinherit`, U3) and gap 4's working-year loan witness (`dateloan`, U12: its year-0 loan
+    // line is in the sum above) included.
+    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(31)
   })
 
   // The whole-window rebuild's every-year field (KTD1) on two witnesses the typed-below line reads. A (`datesavedtyped`):
@@ -2599,7 +2603,8 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       if (key === 'dateshort') expect(credits.every((c) => c === 0), 'dateshort: short in year 0, so nothing in any year').toBe(true)
       swept++
     }
-    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty above)').toBe(30)
+    // `dateloan` (gap 4's U12) among them: its year-0 cash is after the loan line, so the credit never counts the lender's money.
+    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty-one above)').toBe(31)
   })
 
   // Build 2's U9 (KTD14): the three saved witnesses, each minted through the shipped write. Every figure typed by

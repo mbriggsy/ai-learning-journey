@@ -1988,6 +1988,7 @@ export function workingYearStateCharge(floor: PreparedWorkingYearFloor, channels
 // while anyone works) present, each clamped year runs the check (R5):
 //   cash = the living workers' gross pay + Social Security PAID + ongoing income (gross)
 //          − federal payroll tax − the tax on the outside income − the household's own deposits − W_t
+//          − the year's loan payments (gap 4's U12, KTD8; only in a year a loan is charged)
 //   shortfall = max(0, −cash), added to `fundingNet` and drawn through the withdrawal order.
 // `simulate.cashTermsForYear` gathers the year's terms ({@link WorkingYearCheckTerms}); this module adds
 // what only the overlay knows — the payroll tax (`payrollTaxForYear`, on the year's filing status and
@@ -2016,6 +2017,12 @@ export interface WorkingYearCheckTerms {
   readonly ownDeposits: number
   /** W_t (R9): W while everyone lives; s + r·(W − s) on a survivor path. */
   readonly workingYearCost: number
+  /** Gap 4's U12 (R8, KTD8): the year's loan payments (`SimulationParams.loanPaymentsReal` at t), their own line beside
+   *  W — never inside it, where the survivor share would scale them and "What a year costs" would print them, and never
+   *  outside the lines, where the left-over credit would count money paid to the lender. Never scaled by the survivor
+   *  share (a death does not shrink a loan). PRESENT only in a year a loan is charged (above $0), so a plan with no
+   *  loans composes byte for byte as before; the backstop refuses a present 0 (a second OFF shape). */
+  readonly loanPayments?: number
   /** The NON-PAY outside income, by part — the clamped ongoing other-income taxable (inside the floor's B)
    *  and the entered investment income I (the floor's I). Read only for a class-based priced state (PA),
    *  whose floor ignores the whole clamped base because its tax on PAY rides in W (R1, KTD18): the check
@@ -2048,6 +2055,8 @@ export interface WorkingYearCashLines {
   readonly ownDeposits: number
   /** W_t. */
   readonly workingYearCost: number
+  /** Gap 4's U12: the year's loan payments, the terms' own figure; PRESENT exactly when the terms carry one. */
+  readonly loanPayments?: number
   /** Money in less money out — negative when the year runs short. */
   readonly cash: number
   /** max(0, −cash): added to the year's need (`fundingNet`) and drawn from savings. */
@@ -2120,8 +2129,12 @@ export function workingYearCashLines(terms: WorkingYearCheckTerms, floor: Prepar
   }
   const taxOnOutsideIncome = federalOnOutside + stateOnOutside
   const socialSecurity = floor.ssBenefit
-  const cash =
+  const cashBeforeLoans =
     pay + socialSecurity + terms.ongoingGross - payroll.total - taxOnOutsideIncome - terms.ownDeposits - terms.workingYearCost
+  // Gap 4's U12 (KTD8): the loan is money out after W, its own line, so the shortfall, the left over and the credit
+  // capped on it all see it. Absent, the cash is the expression above itself (no `− 0`).
+  const loan = terms.loanPayments
+  const cash = loan !== undefined ? cashBeforeLoans - loan : cashBeforeLoans
   return {
     pay,
     socialSecurity,
@@ -2131,6 +2144,7 @@ export function workingYearCashLines(terms: WorkingYearCheckTerms, floor: Prepar
     taxOnOutsideIncomeParts: { federal: federalOnOutside, state: stateOnOutside },
     ownDeposits: terms.ownDeposits,
     workingYearCost: terms.workingYearCost,
+    ...(loan !== undefined ? { loanPayments: loan } : {}),
     cash,
     shortfall: cash < 0 ? -cash : 0,
   }
@@ -2788,7 +2802,9 @@ export function runTaxAwareDecumulation(
   }
   // The pay check's backstop (KTD16 — the floor's R8 arms, mirrored; finiteness FIRST, insights 008/010).
   // A present entry is finite ≥ 0 in every field — a NaN would sail through the `cash < 0` compare and
-  // silently zero the shortfall. Then the wiring: an entry needs tax on (no tax, no payroll or income tax
+  // silently zero the shortfall — and a present loan line (gap 4's U12) is finite and above $0: it is written
+  // only in a year a loan is charged, so a 0 is a second OFF shape that would put a key on the ledger row.
+  // Then the wiring: an entry needs tax on (no tax, no payroll or income tax
   // to charge) and the construct marker (no clamp to describe), and a SUPPLIED stream must carry an entry
   // in exactly the floor's years (the floor's own check ties those to the bridge mask). A floored year with
   // no entry silently drops its shortfall; an entry with no floor has no tax to read.
@@ -2797,10 +2813,13 @@ export function runTaxAwareDecumulation(
       (e) =>
         e === undefined ||
         (e.wagesByPerson.every((w) => Number.isFinite(w) && w >= 0) &&
-          [e.ongoingGross, e.ownDeposits, e.workingYearCost, e.ongoingTaxable, e.investmentIncome].every((x) => Number.isFinite(x) && x >= 0)),
+          [e.ongoingGross, e.ownDeposits, e.workingYearCost, e.ongoingTaxable, e.investmentIncome].every((x) => Number.isFinite(x) && x >= 0) &&
+          (e.loanPayments === undefined || (Number.isFinite(e.loanPayments) && e.loanPayments > 0))),
     )
   ) {
-    throw new Error('[taxOverlay] workingYearCheck entries must be finite and ≥ 0 in every field (insights 008/010; burned/062)')
+    throw new Error(
+      '[taxOverlay] workingYearCheck entries must be finite and ≥ 0 in every field, and a present loan line above $0 (insights 008/010; burned/062)',
+    )
   }
   // Build 2's KTD5: `allAlive` is carried, never re-derived — a present entry carries it as a boolean, so a
   // direct caller can neither omit it (silently dropping every credit) nor pass a truthy stand-in (crediting a
@@ -3522,6 +3541,8 @@ export function runTaxAwareDecumulation(
             taxOnOutsideIncome: lines.taxOnOutsideIncome,
             ownDeposits: lines.ownDeposits,
             workingYearCost: lines.workingYearCost,
+            // Gap 4's U12: only in a year the check charged a loan, so a loanless run's row keeps its shape.
+            ...(lines.loanPayments !== undefined ? { loanPayments: lines.loanPayments } : {}),
             leftOver: lines.cash,
             shortfall: lines.shortfall,
           }

@@ -56,11 +56,12 @@ const P = 1 + medicareCostTrend.value.cpiNearTermAvg
 const CONFIG: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { startCalendarYear: 2026, filing: 'single', owner: { birthYear: 1976 } } }
 const OUTSIDE = { ordinaryBase: 34_000, investmentIncome: 0, ordinaryBaseInvestment: 0 }
 const DEPOSIT = { taxableByPerson: [0], pretaxByPerson: [6_000], rothByPerson: [0], hsaByPerson: [0] }
-const terms = (W: number, allAlive = true): WorkingYearCheckTerms => ({
+const terms = (W: number, allAlive = true, loan?: number): WorkingYearCheckTerms => ({
   wagesByPerson: [40_000],
   ongoingGross: 0,
   ownDeposits: 6_000,
   workingYearCost: W,
+  ...(loan !== undefined ? { loanPayments: loan } : {}),
   ongoingTaxable: 0,
   investmentIncome: 0,
   allAlive,
@@ -68,6 +69,8 @@ const terms = (W: number, allAlive = true): WorkingYearCheckTerms => ({
 interface Plan {
   /** W in each checked year (years 0..n − 1); `after` unchecked years follow. */
   readonly Ws: readonly number[]
+  /** Gap 4's U12: each checked year's loan line (absent where undefined). */
+  readonly loans?: readonly (number | undefined)[]
   readonly after?: number
   readonly saved?: number
   readonly allAlive?: readonly boolean[]
@@ -81,7 +84,7 @@ const inputsOf = (p: Plan): TaxYearInputs => {
     contributions: p.deposits === false ? [] : p.Ws.map(() => DEPOSIT),
     bridgeYearMask: [...p.Ws.map(() => true), ...flat(after, 0).map(() => false)],
     workingYearOutsideIncome: p.Ws.map(() => OUTSIDE),
-    workingYearCheck: p.Ws.map((W, t) => terms(W, p.allAlive?.[t] ?? true)),
+    workingYearCheck: p.Ws.map((W, t) => terms(W, p.allAlive?.[t] ?? true, p.loans?.[t])),
     ...(p.basis !== undefined ? { initialTaxableBasis: p.basis } : {}),
     ...(p.saved !== undefined ? { workingYearLeftOverSavedReal: p.saved } : {}),
     ...(p.probe !== undefined ? { _workingYearProbe: p.probe } : {}),
@@ -238,6 +241,25 @@ describe('R8–R9 on a direct overlay call: where the credit lands, and how much
     // W = 29,039.60 ⇒ cash 0.40, which prints $0: nothing is credited, and the run is the run without the figure.
     expect(creditsOf(m, { Ws: [29_039.6], saved: 10_000 })).toEqual([0])
     expect(run(m, { Ws: [29_039.6], saved: 10_000 })).toEqual(run(m, { Ws: [29_039.6] }))
+  })
+
+  it('A LOAN (gap 4’s U12): the credit never counts money paid to the lender — a $3,000 loan line leaves cash 1,040 and credits 1,040, and year 0’s print caps a later loan-free year', () => {
+    // W = 25,000 ⇒ cash 4,040 before the loan; with a $3,000 loan line, 4,040 − 3,000 = 1,040, which prints $1,040. S =
+    // 10,000 credits min(1,040, 1,040, 1,040, 10,000) = 1,040 — never the 4,040 the year has before the lender is paid.
+    // Year 1 has no loan (cash 4,040), but year 0's print, $1,040, caps it.
+    const m = { ...ONE_YEAR, buckets: { taxable: 0, pretax: 500_000, roth: 0 } }
+    expect(creditsOf(m, { Ws: [25_000], saved: 10_000 })[0], 'the control, no loan').toBeCloseTo(4_040, 6)
+    expect(creditsOf(m, { Ws: [25_000], loans: [3_000], saved: 10_000 })[0]).toBeCloseTo(1_040, 6)
+    const two: Market = { buckets: { taxable: 0, pretax: 500_000, roth: 0 }, stock: [0.05, 0.05], bond: [0.02, 0.02], net: [0, 0] }
+    expect(creditsOf(two, { Ws: [25_000, 25_000], loans: [3_000, undefined], saved: 10_000 }).map((c) => Math.round(c * 100))).toEqual([104_000, 104_000])
+  })
+
+  it('A LOAN, THE BACKSTOP: a present loan line is finite and above $0 (a NaN would zero the shortfall; a $0 is a second OFF shape)', () => {
+    const m = { ...ONE_YEAR, buckets: { taxable: 0, pretax: 500_000, roth: 0 } }
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, -1, 0]) {
+      expect(() => run(m, { Ws: [25_000], loans: [bad] }), String(bad)).toThrow(/workingYearCheck entries/)
+    }
+    expect(() => run(m, { Ws: [25_000], loans: [0.01] }), 'a cent is a loan').not.toThrow()
   })
 
   it('SURVIVOR (KTD5): a year whose terms say not everyone is alive credits 0, and such a run is the run without the figure', () => {

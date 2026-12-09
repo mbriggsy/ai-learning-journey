@@ -28,6 +28,7 @@ import {
   workingYearCostForYear,
   budgetlessSurvivorSpending,
   personOffsetsFor,
+  steadyFuture,
   type SimOutput,
 } from '@engine/simulate'
 import { earningsTestSchedule, NO_EARNINGS_TEST } from '@engine/earningsTest'
@@ -101,7 +102,10 @@ const earnerParams = (over: {
   readonly budget?: CompiledBudget
   readonly paths?: number
   readonly accumulation?: Partial<AccumulationParams>
+  /** Gap 4's U12: the loans' real charge in each of the three years. */
+  readonly loan?: readonly number[]
 } = {}): SimulationParams => ({
+  ...(over.loan !== undefined ? { loanPaymentsReal: over.loan } : {}),
   initialPortfolio: 500_000,
   annualSpendingReal: over.budget ? over.budget.sticky[0]! + over.budget.scalableEssentials[0]! + over.budget.discretionary[0]! : 30_000,
   stockWeight: 0.5,
@@ -205,6 +209,64 @@ describe('the pay check, one earner who runs short (R5–R8, KTD6–KTD8): the h
     })
     // Every preparation is its own object (a cached floor shared across years or passes would be one).
     expect(new Set(rec.prepared.map((p) => p.floor)).size).toBe(18)
+  })
+
+  // Gap 4's U12 (R8, KTD8): a loan in a working year is its own cash line beside W, so the shortfall, the draw and the
+  // year-by-year row all see it. Every figure is the fixture's hand arithmetic above, less the loan.
+  describe('a loan in a working year (gap 4’s U12)', () => {
+    /** One path on the steady future, with the year-by-year rows. */
+    const rowsOf = (params: SimulationParams) => dist(simulate({ ...params, paths: 1 }, 7, { namedFuture: steadyFuture(params), ledgerRows: true })).ledgerRows!
+
+    it('no loan (the absent branch, first): no line, no row key, and the row’s spending is W alone', () => {
+      const rec = recordingProbe()
+      dist(simulate(earnerParams({ W: 35_000 }), 7, { _workingYearProbe: rec.probe }))
+      for (const { lines } of rec.composed) expect('loanPayments' in lines).toBe(false)
+      for (const row of rowsOf(earnerParams({ W: 35_000 }))) {
+        expect('loanPayments' in row, `t ${row.t}`).toBe(false)
+        expect('loanPayments' in row.workingYear!, `t ${row.t}`).toBe(false)
+        expect(row.spending).toBe(35_000)
+      }
+    })
+
+    it('$2,000 a year: cash = 40,000 − 3,060 − 1,900 − 6,000 − 35,000 − 2,000 = −7,960, drawn as 7,960 ÷ 0.88; W stays $35,000', () => {
+      const rec = recordingProbe()
+      dist(simulate(earnerParams({ W: 35_000, loan: [2_000, 2_000, 2_000] }), 7, { _workingYearProbe: rec.probe }))
+      expect(rec.composed).toHaveLength(6)
+      for (const { lines } of rec.composed) {
+        expect(lines.workingYearCost).toBe(35_000)
+        expect(lines.loanPayments).toBe(2_000)
+        expect(cents(lines.cash)).toBe(-796_000)
+        expect(cents(lines.shortfall)).toBe(796_000)
+      }
+      for (const year of rec.drawn) expect(year.grossWithdrawal).toBeCloseTo(7_960 / 0.88, 6)
+    })
+
+    it('the year-by-year row: spending is W plus the loan ($37,000), loanPayments the loan, and the pay check’s lines carry it beside a left over $2,000 lower', () => {
+      for (const row of rowsOf(earnerParams({ W: 35_000, loan: [2_000, 2_000, 2_000] }))) {
+        expect(row.spending, `t ${row.t}`).toBe(37_000)
+        expect(row.loanPayments, `t ${row.t}`).toBe(2_000)
+        expect(row.workingYear!.loanPayments, `t ${row.t}`).toBe(2_000)
+        expect(row.workingYear!.workingYearCost, `t ${row.t}`).toBe(35_000)
+        expect(cents(row.workingYear!.leftOver), `t ${row.t}`).toBe(-796_000)
+      }
+    })
+
+    it('a year whose loan is $0 writes no key; a year with one writes it (each year its own entry)', () => {
+      const rows = rowsOf(earnerParams({ W: 35_000, loan: [2_000, 0, 500] }))
+      expect(rows.map((r) => r.loanPayments)).toEqual([2_000, undefined, 500])
+      expect('loanPayments' in rows[1]!).toBe(false)
+      expect('loanPayments' in rows[1]!.workingYear!).toBe(false)
+      expect(rows.map((r) => r.spending)).toEqual([37_000, 35_000, 35_500])
+    })
+
+    it('a working year with no W charges nothing and writes nothing for the loan (R8): no check, no spending, no key', () => {
+      const rows = rowsOf(earnerParams({ loan: [2_000, 2_000, 2_000] }))
+      for (const row of rows) {
+        expect(row.workingYear, `t ${row.t}`).toBeUndefined()
+        expect('spending' in row, `t ${row.t}`).toBe(false)
+        expect('loanPayments' in row, `t ${row.t}`).toBe(false)
+      }
+    })
   })
 
   it('a pension in a working year is money in at its GROSS, not its taxable part, and that part rides the tax on the outside income', () => {
@@ -886,6 +948,22 @@ describe('the A6 review’s confirmed gaps', () => {
         { ssBenefit: 0, filing: 'single', count65: 0, calendarYear: 2026, priceShift: 0, pricedState: 'PA', minLivingAge: 50 },
       )
       expect(workingYearCashLines(checkTerms({ wagesByPerson: [50_000] }), payOnly).taxOnOutsideIncome).toBeCloseTo(3_820, 6)
+    })
+
+    it('a loan line (gap 4’s U12) is money out on every state branch and never taxed: each cash falls by exactly the $9,000, every tax line unmoved', () => {
+      for (const state of ['PA', 'FL', undefined] as const) {
+        const floor = floorIn(state)
+        const without = workingYearCashLines(terms, floor)
+        const withLoan = workingYearCashLines({ ...terms, loanPayments: 9_000 }, floor)
+        expect(withLoan.loanPayments, String(state)).toBe(9_000)
+        expect(withLoan.cash, String(state)).toBe(without.cash - 9_000)
+        expect([withLoan.taxOnOutsideIncome, withLoan.payroll.total, withLoan.workingYearCost], String(state)).toEqual([
+          without.taxOnOutsideIncome,
+          without.payroll.total,
+          without.workingYearCost,
+        ])
+        expect('loanPayments' in without, String(state)).toBe(false)
+      }
     })
 
     it('through the year loop: the PA household’s check reads PA’s charge, the FL twin’s does not', () => {

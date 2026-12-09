@@ -270,6 +270,31 @@ describe('the money picture — year 0 (R16)', () => {
     expect(screen.getByText(slots.workingLedgerLead(2026))).toBeInTheDocument()
   })
 
+  it('no loan line (the absent branch, first): a picture with no loan payments draws no Loan payments row', () => {
+    renderPicture({ year0: year0(), laterYears: [] })
+    expect(screen.queryByText(copy.workingLedgerLoanPayments)).toBeNull()
+  })
+
+  it('a loan line is its own Going-out row after the figure for a working year, naming the loans it holds, and the lines still sum (60,000 − 4,590 − 1,200 − 6,000 − 50,000 − 6,960 = −8,750)', () => {
+    const car = { id: 'loan-car', name: 'Car loan', owner: 'both', balance: 30_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 579.98 } as const
+    // A loan read in 2020 and paid off in 2021 charges nothing in the plan's first year, so the line does not name it.
+    const old = { ...car, id: 'loan-old', name: 'Old loan', balance: 5_000, balanceYear: 2020, interestRate: 0, monthlyPayment: 500 } as const
+    renderPicture(
+      {
+        year0: year0({ goingOut: { ...year0().goingOut, loanPayments: amt(6_960) }, bottomLine: -8_750, cash: -8_750 }),
+        laterYears: [],
+      },
+      draft({ loans: [old, car] }),
+    )
+    expect(valueOf(copy.workingLedgerLoanPayments)).toBe('−$6,960')
+    expect(valueOf(copy.workingLedgerShort)).toBe('−$8,750')
+    const row = screen.getByText(copy.workingLedgerLoanPayments).closest('[data-ledger-row]') as HTMLElement
+    expect(within(row).getByText('Your payments on “Car loan”, on top of your figure for a working year. Leave them out of that figure, or they count twice.')).toBeInTheDocument()
+    // After the W row, in the Going-out group's order.
+    const labels = [...document.querySelectorAll('dt')].map((dt) => dt.textContent)
+    expect(labels.indexOf(copy.workingLedgerLoanPayments)).toBe(labels.indexOf(copy.workingLedgerCost) + 1)
+  })
+
   it('is never an alarm: no alert, no live region', () => {
     const { container } = renderPicture({ year0: year0(), laterYears: [later(1, -2_000, [{ code: 'stillShort' }])] })
     expect(container.querySelector('[role="alert"], [aria-live], [role="status"]')).toBeNull()
@@ -379,6 +404,30 @@ describe('the money picture — later working years (KTD12)', () => {
     expect(screen.getByText(copy.workingLedgerLaterAtMost)).toBeInTheDocument()
   })
 
+  // Gap 4's U12 (R10, KTD12): a loan's end and its early payoff, each naming the loan by the household's own name.
+  const CAR = { id: 'loan-car', name: 'Car loan', owner: 'both', balance: 30_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0.06, monthlyPayment: 579.98 } as const
+  const HOME = { ...CAR, id: 'loan-home', name: 'Mortgage', balance: 300_000, monthlyPayment: 1_798.65 } as const
+
+  it('a loan’s end names the loan and its last payment’s year (the year before the row); an early payoff names the loan', () => {
+    renderPicture(
+      {
+        year0: year0({ bottomLine: 1_000, cash: 1_000 }),
+        laterYears: [later(3, -9_000, [{ code: 'loanPaidOff', loan: 1 }]), later(5, 2_500, [{ code: 'loanEnds', loan: 0 }])],
+      },
+      draft({ loans: [CAR, HOME] }),
+    )
+    const ends = screen.getByText(slots.workingLedgerLaterYear(2031)).closest('[data-ledger-row]') as HTMLElement
+    expect(within(ends).getByText('“Car loan” is paid off. Its last payment is in 2030.')).toBeInTheDocument()
+    const paidOff = screen.getByText(slots.workingLedgerLaterYear(2029)).closest('[data-ledger-row]') as HTMLElement
+    expect(within(paidOff).getByText('“Mortgage” is paid off early this year: what’s still owed on it is paid all at once.')).toBeInTheDocument()
+  })
+
+  it('a loan event whose index the draft does not hold adds no line (intake builds every one from the draft’s own list)', () => {
+    renderPicture({ year0: year0(), laterYears: [later(2, -100, [{ code: 'loanEnds', loan: 3 }, { code: 'stillShort' }])] }, draft({ loans: [CAR] }))
+    const row = screen.getByText(slots.workingLedgerLaterYear(2028)).closest('[data-ledger-row]') as HTMLElement
+    expect(within(row).queryByText(/paid off/)).toBeNull()
+  })
+
   it('a named later year at exactly $0 reads left over $0, never short', () => {
     renderPicture({ year0: year0(), laterYears: [later(2, 0, [{ code: 'claim', person: 0 }])] })
     expect(screen.getByText(slots.workingLedgerLaterLeftOver('0'))).toBeInTheDocument()
@@ -420,6 +469,24 @@ describe('the money picture — the engine’s own figures (a real seed)', () =>
     // Alex (63, claimed at 62) is years from full retirement age, so every month held back is credited.
     expect(y.heldBackRaise).toEqual({ credited: true, untilBirthMonth: false, pastFullRetirementAge: false })
     expect(screen.getByText(copy.workingLedgerHeldBackNote)).toBeInTheDocument()
+  })
+
+  it('`dateloan` (gap 4’s U12): year 0’s Loan payments row is the producer’s figure, its joint car loan named, the lines summing to the bottom line; 2031 names its end', () => {
+    const d = DEV_SEEDS.dateloan
+    const ledger = workingYearLedgerForRun(d)
+    if (ledger === 'unknown') throw new Error('[test setup] dateloan must draw a picture')
+    renderPicture(ledger, d)
+    const y = ledger.year0
+    // Year 0 is the build year, so the loan's 12 × $579.98 is undeflated.
+    expect(y.goingOut.loanPayments?.exact).toBe(12 * 579.98)
+    expect(valueOf(copy.workingLedgerLoanPayments)).toBe(slots.workingLedgerOutflow(formatMoney(y.goingOut.loanPayments!.dollars)))
+    const inSum = y.comingIn.pay.dollars + y.comingIn.socialSecurity.dollars + y.comingIn.otherIncome.dollars
+    const outSum =
+      y.goingOut.payrollTax.dollars + y.goingOut.taxOnOutsideIncome.dollars + y.goingOut.ownDeposits.dollars + y.goingOut.workingYearCost.dollars +
+      y.goingOut.loanPayments!.dollars
+    expect(inSum - outSum).toBe(y.bottomLine)
+    expect(screen.getByText(slots.workingLedgerLoanOn(['Car loan']))).toBeInTheDocument()
+    expect(screen.getByText(slots.workingLedgerEventLoanEnds('Car loan', 2030))).toBeInTheDocument()
   })
 
   it('the tax line says what it holds, read off the RUN’s state slice: "federal and state" only where a state tax was charged', () => {

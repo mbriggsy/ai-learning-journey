@@ -1246,6 +1246,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workingLedgerEventCatchUpStepDown: slots.workingLedgerEventCatchUpStepDown('Alex'),
     workingLedgerEventIncomeStarts: slots.workingLedgerEventIncomeStarts('Sam'),
     workingLedgerEventIncomeEnds: slots.workingLedgerEventIncomeEnds('Sam'),
+    workingLedgerEventLoanEnds: slots.workingLedgerEventLoanEnds('Car loan', 2030),
+    workingLedgerEventLoanPaidOff: slots.workingLedgerEventLoanPaidOff('Mortgage'),
+    workingLedgerLoanOn: slots.workingLedgerLoanOn(['Mortgage', 'Car loan']),
     assumptionWorkingCostConfirmed: slots.assumptionWorkingCostConfirmed('84,000'),
     assumptionWorkingCostConfirmedBudget: slots.assumptionWorkingCostConfirmedBudget('36,000'),
     assumptionWorkingCostEntered: slots.assumptionWorkingCostEntered('90,000'),
@@ -2723,6 +2726,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.workingLedgerLaterShort(S),
       slots.workingLedgerLaterShortEach(S),
       slots.workingLedgerLaterShortRange(S, S),
+      // Gap 4's U12: the loan words carry the household's name and a year, never a typed figure.
+      slots.workingLedgerEventLoanEnds(S, Number.NaN),
+      slots.workingLedgerEventLoanPaidOff(S),
+      slots.workingLedgerLoanOn([S, S]),
       slots.workingLedgerLeftOverFigure(S),
       slots.workingLedgerLeftOverFigureAt(S, S),
       ...AMOUNTS.map((a) => slots.workingLedgerLeftOverWaitingShort(S, Number.NaN, Number.NaN, a, true)),
@@ -3105,7 +3112,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   // 2026-09-08 — THE rec* SCOPE CANARY. copyGuard's scopes are prefix ALLOWLISTS, so a NEW `rec*` key
   // lands in NEITHER scope silently — the hole that left the RecommendationViz aria sentence outside
   // require-hedge until it was renamed `recDeltaVizAria`. `/^rec(?!over)/` is the net: a bare `/^rec/`
-  // would sweep the 16 `recovery*`/`recover*` intake keys (copy.ts:1010-1023, :1072-1089), which are correctly
+  // would sweep the 16 `recovery*`/`recover*` intake keys (copy.ts:1013-1026, :1075-1092), which are correctly
   // unscoped. The two allowlists are SPLIT because the surfaces differ: an unscoped FLAT key rides only
   // the three universal gates (the `entries` loops at the top of this file — superlative and free-numeral
   // are verdict-scoped); an unscoped SLOT rides the four voice gates (survival-claim included) + catastrophe (the SLOT_RENDER loop

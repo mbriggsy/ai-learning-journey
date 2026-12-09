@@ -36,6 +36,9 @@
  *  - a catch-up step-down and an income stream starting or ending — named by the draft, which the compiled run
  *    has lost (a person's streams are pre-summed into one leaf; the 'band' ceiling frame lives in intake); two
  *    of a member's streams stepping in one year name it once;
+ *  - a loan ending (the year after its last payment) or paid off early (its payoff year) — named by the draft
+ *    from each loan's own schedule, which the run has lost (it carries one summed series, and no loans list), so
+ *    such an event names the loan by its index in the draft's list (gap 4's U12, KTD12);
  *  - a pinned law step (`workingYearLawSteps`): a state rate step where the year's state line, before or after,
  *    is above 0; the senior bonus's sunset where the year before carried the bonus and THIS year's federal tax on
  *    the outside income is above 0 — losing a deduction can only raise a tax, so it moves the year exactly then
@@ -67,11 +70,12 @@ import type {
   WorkingYearLedgerEvent,
   WorkingYearLedgerEventCode,
   WorkingYearLedgerLaterYear,
+  WorkingYearLedgerLoanEventCode,
   WorkingYearLedgerWindowYear,
   WorkingYearHeldBackRaise,
   WorkingYearWithheldBasis,
 } from '@shared/model'
-import { WORKING_YEAR_LEDGER_EVENT_CODES, conversionRequested } from '@shared/model'
+import { WORKING_YEAR_LEDGER_EVENT_CODES, WORKING_YEAR_LEDGER_LOAN_EVENT_CODES, conversionRequested } from '@shared/model'
 import {
   bothAliveYearBenefit,
   cashTermsForYear,
@@ -107,16 +111,28 @@ import { bottomLineFromCents, finite, toCents, workingYearBottomLine } from '@en
 export { workingYearBottomLine } from '@engine/moneyGrain'
 
 /** The later-year events only the draft can name (see the module docblock). */
-export const WORKING_YEAR_DRAFT_EVENT_CODES = ['catchUpStepDown', 'incomeStarts', 'incomeEnds'] as const
+export const WORKING_YEAR_DRAFT_EVENT_CODES = ['catchUpStepDown', 'incomeStarts', 'incomeEnds', 'loanEnds', 'loanPaidOff'] as const
 export type WorkingYearDraftEventCode = (typeof WORKING_YEAR_DRAFT_EVENT_CODES)[number]
 
-/** One event the draft names for a later working year — `yearsIn` in the run's sim-year frame. */
-export interface WorkingYearDraftEvent {
-  readonly yearsIn: number
-  readonly code: WorkingYearDraftEventCode
-  /** The member whose deposit or income it is (an index into `people`). */
-  readonly person: number
-}
+/** One event the draft names for a later working year — `yearsIn` in the run's sim-year frame. A member's deposit or
+ *  income names the member; a loan's end or early payoff (gap 4's U12, KTD12) names the loan. */
+export type WorkingYearDraftEvent =
+  | {
+      readonly yearsIn: number
+      readonly code: Exclude<WorkingYearDraftEventCode, WorkingYearLedgerLoanEventCode>
+      /** The member whose deposit or income it is (an index into `people`). */
+      readonly person: number
+    }
+  | {
+      readonly yearsIn: number
+      readonly code: WorkingYearLedgerLoanEventCode
+      /** The loan it is about: an index into the draft's `loans` list, which the run never carries, so the producer
+       *  can check only that it is a whole number ≥ 0 — intake, which builds the event from that list, owns its range. */
+      readonly loan: number
+    }
+
+const isLoanDraftEvent = (e: WorkingYearDraftEvent): e is Extract<WorkingYearDraftEvent, { readonly loan: number }> =>
+  (WORKING_YEAR_LEDGER_LOAN_EVENT_CODES as readonly string[]).includes(e.code)
 
 /** What the picture is composed from. */
 export interface WorkingYearLedgerInput {
@@ -124,11 +140,13 @@ export interface WorkingYearLedgerInput {
    *  window-top candidate (`buildCandidateParams(input, DATE_OFFSET_WINDOW_TOP, 1)`). */
   readonly params: SimulationParams
   /** The draft's own later-year events: every year a catch-up window closes on an owner's deposit
-   *  (intake's 'band' frame, `firstStepDownYear`'s), and every other-income stream's first paying year and
-   *  the year after its last. The producer trusts each to move its member (it cannot see a pre-summed stream),
-   *  so the caller gates them: a step-down only for an owner who deposits. A malformed event (a year that is not
-   *  a whole number ≥ 0, an unknown code, a person outside `people`) throws wherever it sits; a well-formed one
-   *  outside the later working years is never read. */
+   *  (intake's 'band' frame, `firstStepDownYear`'s), every other-income stream's first paying year and
+   *  the year after its last, and each loan's end (the year after its last payment) or early payoff year (gap 4's
+   *  U12, read off that loan's own schedule). The producer trusts each to move what it names (it cannot see a
+   *  pre-summed stream or the summed loan series), so the caller gates them: a step-down only for an owner who
+   *  deposits. A malformed event (a year that is not a whole number ≥ 0, an unknown code, a person outside `people`,
+   *  a loan index that is not a whole number ≥ 0) throws wherever it sits; a well-formed one outside the later
+   *  working years is never read. */
   readonly draftEvents: readonly WorkingYearDraftEvent[]
 }
 
@@ -190,9 +208,11 @@ const standalone = (exact: number, label: string): WorkingYearLedgerAmount =>
   amountOf(Math.round(toCents(finite(exact, label)) / 100), exact)
 
 const codeOrder = (code: WorkingYearLedgerEventCode): number => WORKING_YEAR_LEDGER_EVENT_CODES.indexOf(code)
-const personOf = (e: WorkingYearLedgerEvent): number => ('person' in e ? e.person : -1)
-const byCodeThenPerson = (a: WorkingYearLedgerEvent, b: WorkingYearLedgerEvent): number =>
-  codeOrder(a.code) - codeOrder(b.code) || personOf(a) - personOf(b)
+/** Who or what an event is about: its member, its loan (gap 4's U12), or −1 for a household code. The code is
+ *  compared first everywhere this is read, so a member and a loan sharing an index never meet. */
+const subjectOf = (e: WorkingYearLedgerEvent): number => ('person' in e ? e.person : 'loan' in e ? e.loan : -1)
+const byCodeThenSubject = (a: WorkingYearLedgerEvent, b: WorkingYearLedgerEvent): number =>
+  codeOrder(a.code) - codeOrder(b.code) || subjectOf(a) - subjectOf(b)
 /** Above $0 at the picture's grain, the cent. */
 const aboveZero = (dollars: number): boolean => toCents(dollars) > 0
 
@@ -203,9 +223,10 @@ const aboveZero = (dollars: number): boolean => toCents(dollars) > 0
  * benefit, but for the dollar floors of a month 404.439 splits — under $2 — and the tax on it is under the
  * benefit); a release or a credit pays more; the larger deduction at 65
  * only lowers a tax; a deposit that steps down leaves more (its tax is under the deposit); an income that starts
- * is taxed at under 100 %; Medicare is paid from savings, never in the sum. An income's end and the senior
- * bonus's end can lower it, and so can a state rate step (the law steps say THAT the rate moved, not which way).
- * Exhaustive over the codes, so a new code must say which it is.
+ * is taxed at under 100 %; Medicare is paid from savings, never in the sum; a loan's end (the year after its last
+ * payment) takes a line of money out away. An income's end and the senior bonus's end can lower it, and so can a
+ * state rate step (the law steps say THAT the rate moved, not which way) and a loan's early payoff (its year pays
+ * what is still owed at once, gap 4's U12). Exhaustive over the codes, so a new code must say which it is.
  */
 const CAN_LOWER_THE_BOTTOM_LINE: Readonly<Record<WorkingYearLedgerEventCode, boolean>> = {
   claim: false,
@@ -216,6 +237,8 @@ const CAN_LOWER_THE_BOTTOM_LINE: Readonly<Record<WorkingYearLedgerEventCode, boo
   catchUpStepDown: false,
   incomeStarts: false,
   incomeEnds: true,
+  loanEnds: false,
+  loanPaidOff: true,
   stateRateStep: true,
   seniorBonusSunset: true,
   erosion: false,
@@ -293,6 +316,10 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
   // ---- Year 0. ----
   const y0 = years[0]!
   const l0 = y0.lines
+  // Gap 4's U12 (KTD8, KTD12): year 0's loan payments are a going-out line of their own, last, present exactly when the
+  // run's year 0 charges one — so the lines still sum to the bottom line exactly, and a loanless picture's list is the
+  // seven lines it always was (the ties the largest remainder breaks go to the line listed first).
+  const loan0 = l0.loanPayments
   const signed = [
     l0.pay,
     l0.socialSecurity,
@@ -301,6 +328,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     -l0.taxOnOutsideIncome,
     -l0.ownDeposits,
     -l0.workingYearCost,
+    ...(loan0 !== undefined ? [-loan0] : []),
   ]
   const rounded = roundLinesToBottomLine(signed, l0.cash)
   const inLine = (k: number): WorkingYearLedgerAmount => amountOf(rounded[k]!, signed[k]!)
@@ -360,14 +388,12 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
 
   // ---- The later years. ----
   for (const e of draftEvents) {
-    if (
-      !Number.isInteger(e.yearsIn) ||
-      e.yearsIn < 0 ||
-      !(WORKING_YEAR_DRAFT_EVENT_CODES as readonly string[]).includes(e.code) ||
-      !Number.isInteger(e.person) ||
-      e.person < 0 ||
-      e.person >= people.length
-    ) {
+    // A loan code names its loan (an index the run cannot bound: no loans list reaches the engine, gap 4's U12); every
+    // other code names a member of `people`. Each reads only the key its code carries.
+    const subjectOk = isLoanDraftEvent(e)
+      ? Number.isInteger(e.loan) && e.loan >= 0
+      : Number.isInteger(e.person) && e.person >= 0 && e.person < people.length
+    if (!Number.isInteger(e.yearsIn) || e.yearsIn < 0 || !(WORKING_YEAR_DRAFT_EVENT_CODES as readonly string[]).includes(e.code) || !subjectOk) {
       throw new Error(`[workingYearLedger] a malformed draft event (${JSON.stringify(e)})`)
     }
   }
@@ -437,7 +463,8 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     }
     for (const e of draftEvents) {
       if (e.yearsIn !== t) continue
-      if (!events.some((x) => x.code === e.code && personOf(x) === e.person)) events.push({ code: e.code, person: e.person })
+      const event: WorkingYearLedgerEvent = isLoanDraftEvent(e) ? { code: e.code, loan: e.loan } : { code: e.code, person: e.person }
+      if (!events.some((x) => x.code === event.code && subjectOf(x) === subjectOf(event))) events.push(event)
     }
     const steps = workingYearLawSteps(prior.floor, year.floor)
     if (
@@ -457,7 +484,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     laterYears.push({
       yearsIn: t,
       calendarYear: year.context.calendarYear,
-      events: events.sort(byCodeThenPerson),
+      events: events.sort(byCodeThenSubject),
       bottomLine,
       cash: year.lines.cash,
       withheldBasis: basisOf(t),
@@ -471,7 +498,13 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
       socialSecurityHeldBack: standalone(heldBack(0), 'the held-back Social Security'),
       withheldBasis: basisOf(0),
       heldBackRaise: raiseOf(0),
-      goingOut: { payrollTax: outLine(3), taxOnOutsideIncome: outLine(4), ownDeposits: outLine(5), workingYearCost: outLine(6) },
+      goingOut: {
+        payrollTax: outLine(3),
+        taxOnOutsideIncome: outLine(4),
+        ownDeposits: outLine(5),
+        workingYearCost: outLine(6),
+        ...(loan0 !== undefined ? { loanPayments: outLine(7) } : {}),
+      },
       taxOnOutsideIncomeState: standalone(l0.taxOnOutsideIncomeParts.state, 'the state income tax'),
       bottomLine: bottomLine0,
       cash: l0.cash,

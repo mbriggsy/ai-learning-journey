@@ -586,6 +586,9 @@ export const copy = {
   workingLedgerCostStatePayInW: 'Your state’s tax on pay belongs in this figure: the tool doesn’t work it out.',
   workingLedgerDeposits: 'What you put into savings',
   workingLedgerCost: 'Your figure for a working year',
+  // Gap 4's U12 (KTD8): the year's loan payments, their own line beside the figure for a working year, never inside it.
+  // Its detail names the loans (`slots.workingLedgerLoanOn`).
+  workingLedgerLoanPayments: 'Loan payments',
   workingLedgerLeftOver: 'Left over',
   workingLedgerShort: 'Short',
   // The bottom line's own explanation for a short year (D7: show how the answer is reached). A year left over
@@ -5843,6 +5846,16 @@ export const slots = {
     `Savings deposits step down for ${who} as a catch-up limit ends.`,
   workingLedgerEventIncomeStarts: (who: string): string => `A pension or other income starts for ${who}.`,
   workingLedgerEventIncomeEnds: (who: string): string => `A pension or other income ends for ${who}.`,
+  /** Gap 4's U12 (R10, KTD12): a loan's end, in the year after its last payment (`lastYear` is that payment's year), and
+   *  an early payoff, in its own year (which pays what is still owed at once). Each names the loan by the household's
+   *  own name for it, quoted as the one-time items are. */
+  workingLedgerEventLoanEnds: (name: string, lastYear: number): string => `“${name}” is paid off. Its last payment is in ${lastYear}.`,
+  workingLedgerEventLoanPaidOff: (name: string): string =>
+    `“${name}” is paid off early this year: what’s still owed on it is paid all at once.`,
+  /** Gap 4's U12 (KTD8, KTD10): the year-0 loan line's detail — which loans it holds, and that it sits beside the figure
+   *  for a working year, never inside it, so a payment already in that figure would count twice. */
+  workingLedgerLoanOn: (names: readonly string[]): string =>
+    `Your payments on ${andList(names.map((n) => `“${n}”`))}, on top of your figure for a working year. Leave them out of that figure, or they count twice.`,
   /** The panel's W row value line (ruling 12: a one-line summary above each face). */
   assumptionWorkingCostConfirmed: (amountFormatted: string): string =>
     `$${amountFormatted} a year — your spending figure, confirmed`,
@@ -6458,7 +6471,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2932` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2939` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,

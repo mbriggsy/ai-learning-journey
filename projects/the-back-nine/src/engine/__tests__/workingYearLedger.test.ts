@@ -94,6 +94,8 @@ interface Household {
   readonly investment?: readonly number[]
   /** A retired member under 65: the coverage rule wants a marketplace quote for each such year (0 = none). */
   readonly acaZeros?: boolean
+  /** Gap 4's U12: the loans' real charge in each year of the window. */
+  readonly loan?: readonly number[]
 }
 
 /** The window-top candidate for a household — the run U6b's intake read will hand the producer. */
@@ -110,6 +112,7 @@ const candidateOf = (h: Household): SimulationParams => {
     paths: 1,
     maxHorizonYears: WINDOW,
     longevityMode: 'fixed-horizon',
+    ...(h.loan !== undefined ? { loanPaymentsReal: h.loan } : {}),
     overlay: {
       taxEnabled: true,
       rmdEnabled: true,
@@ -178,6 +181,9 @@ const expectMatchesTheRun = (params: SimulationParams, ledger: WorkingYearLedger
   expect(y0.goingOut.taxOnOutsideIncome.exact).toBe(l.taxOnOutsideIncome)
   expect(y0.goingOut.ownDeposits.exact).toBe(l.ownDeposits)
   expect(y0.goingOut.workingYearCost.exact).toBe(l.workingYearCost)
+  // Gap 4's U12: the loan line is the run's own, and present exactly when the run's year 0 carries one.
+  expect('loanPayments' in y0.goingOut).toBe('loanPayments' in l)
+  expect(y0.goingOut.loanPayments?.exact).toBe(l.loanPayments)
   expect(y0.cash).toBe(l.cash)
   for (const y of ledger.laterYears) expect(y.cash, `year ${y.yearsIn}`).toBe(byYear[y.yearsIn]!.lines.cash)
   const named = new Set(ledger.laterYears.map((y) => y.yearsIn))
@@ -210,7 +216,8 @@ const lineSum = (y0: WorkingYearLedgerYear0): number =>
   y0.goingOut.payrollTax.dollars -
   y0.goingOut.taxOnOutsideIncome.dollars -
   y0.goingOut.ownDeposits.dollars -
-  y0.goingOut.workingYearCost.dollars
+  y0.goingOut.workingYearCost.dollars -
+  (y0.goingOut.loanPayments?.dollars ?? 0)
 
 /** Every number in the picture is finite, and no shown figure is −0 (DND 009). */
 const expectFiniteAndSigned = (ledger: WorkingYearLedger): void => {
@@ -1065,6 +1072,89 @@ describe('the later years (KTD12): drift never names a year; each discrete event
     expect(() => ledgerOf(params, [{ yearsIn: 1, code: 'incomeEnds', person: -1 }])).toThrow(/malformed draft event/)
     expect(() => ledgerOf(params, [{ yearsIn: 1, code: 'incomeEnds', person: 0.5 }])).toThrow(/malformed draft event/)
     expect(() => ledgerOf(params, [{ yearsIn: 1, code: 'claim' as never, person: 0 }])).toThrow(/malformed draft event/)
+  })
+})
+
+// ===========================================================================
+// GAP 4's U12 (KTD8, KTD12): a loan in the working years — year 0's own going-out line, and the loan-coded events.
+// The one earner at W = 20,000: cash 9,040 before any loan (`earner`'s hand figures above), less the year's loan.
+// ===========================================================================
+const earnerWithLoan = (loan: readonly number[], W = 20_000): SimulationParams =>
+  candidateOf({ people: [EARNER], W, contributionsByPerson: [{ pretax: flat(WINDOW, 6_000) }], loan })
+
+describe('a loan in the working years (gap 4’s U12, KTD8, KTD12)', () => {
+  it('no loan (the absent branch, first): year 0’s going-out lines carry no loan key', () => {
+    expect('loanPayments' in ledgerOf(earner(20_000)).year0.goingOut).toBe(false)
+  })
+
+  it('a loan that charges nothing in year 0 writes no year-0 line; the later years’ cash still carries it (9,040 − 2,500 = 6,540)', () => {
+    const ledger = checked(earnerWithLoan([0, ...flat(WINDOW - 1, 2_500)]))
+    expect('loanPayments' in ledger.year0.goingOut).toBe(false)
+    expect(ledger.year0.bottomLine).toBe(9_040)
+    expect(ledger.workingYears.slice(1).map((w) => w.bottomLine)).toEqual(flat(WINDOW - 1, 6_540))
+  })
+
+  it('year 0 shows the loan as its own going-out line, and the lines sum to the bottom line exactly: a $2,500.40 loan reads $2,501 beside “Left over $6,539”', () => {
+    // cash = 9,040 − 2,500.40 = 6,539.60, which prints $6,539 (a surplus rounds down). Every other line is whole, so the
+    // loan's −2,500.40 takes its floor, −2,501, and the six lines sum to the print with no bump:
+    // 40,000 − 3,060 − 1,900 − 6,000 − 20,000 − 2,501 = 6,539.
+    const ledger = checked(earnerWithLoan(flat(WINDOW, 2_500.4)))
+    const y0 = ledger.year0
+    expect(y0.goingOut.loanPayments).toEqual({ dollars: 2_501, exact: 2_500.4 })
+    expect(y0.goingOut.workingYearCost).toEqual({ dollars: 20_000, exact: 20_000 })
+    expect(cents(y0.cash)).toBe(653_960)
+    expect(y0.bottomLine).toBe(6_539)
+    expect(lineSum(y0)).toBe(y0.bottomLine)
+    expectFiniteAndSigned(ledger)
+  })
+
+  it('a loan that ends inside the window names its end the year after its last payment (`loanEnds`): 2031 reads 9,040 where 2026–2030 read 6,540', () => {
+    const loan = Array.from({ length: WINDOW }, (_, t) => (t < 5 ? 2_500 : 0))
+    const ledger = checked(earnerWithLoan(loan), [{ yearsIn: 5, code: 'loanEnds', loan: 0 }])
+    expect(ledger.laterYears.map((y) => [y.yearsIn, y.calendarYear, y.bottomLine, y.events])).toEqual([[5, 2031, 9_040, [{ code: 'loanEnds', loan: 0 }]]])
+    expect(ledger.year0.bottomLine).toBe(6_540)
+  })
+
+  it('a last payment can never lower the bottom line: a short year naming only `loanEnds` is short by drift too', () => {
+    // W = 35,000: cash −5,960 − 2,500 = −8,460 in years 0–4, every year short. A draft that named the end in year 3
+    // (a wrong year) gives the year no reason to be short, so it continues the short years before it.
+    const loan = Array.from({ length: WINDOW }, (_, t) => (t < 5 ? 2_500 : 0))
+    const ledger = checked(earnerWithLoan(loan, 35_000), [{ yearsIn: 3, code: 'loanEnds', loan: 0 }])
+    expect(ledger.laterYears.find((y) => y.yearsIn === 3)?.events).toEqual([{ code: 'loanEnds', loan: 0 }, { code: 'stillShort' }])
+  })
+
+  it('an early payoff names its year (`loanPaidOff`), which can lower the bottom line: its lump turns the year short with no drift named', () => {
+    // $2,500 a year in years 0–2, a $30,000 lump in year 3 (what is still owed, paid at once), nothing after: year 3's
+    // cash is 9,040 − 30,000 = −20,960. Named, the payoff is the year's reason; unnamed (the control), it is erosion.
+    const loan = Array.from({ length: WINDOW }, (_, t) => (t < 3 ? 2_500 : t === 3 ? 30_000 : 0))
+    const named = checked(earnerWithLoan(loan), [{ yearsIn: 3, code: 'loanPaidOff', loan: 0 }])
+    expect(named.laterYears.map((y) => [y.yearsIn, y.bottomLine, y.events])).toEqual([[3, -20_960, [{ code: 'loanPaidOff', loan: 0 }]]])
+    const unnamed = checked(earnerWithLoan(loan))
+    expect(unnamed.laterYears.map((y) => [y.yearsIn, y.events])).toEqual([[3, [{ code: 'erosion' }]]])
+  })
+
+  it('a loan event names the loan it is about, once a year, after the member events, in loan order', () => {
+    const ledger = checked(earnerWithLoan(flat(WINDOW, 2_500)), [
+      { yearsIn: 2, code: 'loanEnds', loan: 1 },
+      { yearsIn: 2, code: 'loanEnds', loan: 0 },
+      { yearsIn: 2, code: 'loanEnds', loan: 0 },
+      { yearsIn: 2, code: 'incomeEnds', person: 0 },
+    ])
+    expect(ledger.laterYears[0]).toMatchObject({
+      yearsIn: 2,
+      events: [{ code: 'incomeEnds', person: 0 }, { code: 'loanEnds', loan: 0 }, { code: 'loanEnds', loan: 1 }],
+    })
+  })
+
+  it('a malformed loan event throws wherever it sits; an index the engine cannot bound is read as given (intake builds it from the loans list and owns it)', () => {
+    const params = earner(20_000)
+    expect(() => ledgerOf(params, [{ yearsIn: 1, code: 'loanEnds' } as never])).toThrow(/malformed draft event/)
+    expect(() => ledgerOf(params, [{ yearsIn: 1, code: 'loanEnds', loan: -1 }])).toThrow(/malformed draft event/)
+    expect(() => ledgerOf(params, [{ yearsIn: 1, code: 'loanPaidOff', loan: 0.5 }])).toThrow(/malformed draft event/)
+    expect(() => ledgerOf(params, [{ yearsIn: 1.5, code: 'loanPaidOff', loan: 0 }])).toThrow(/malformed draft event/)
+    expect(() => ledgerOf(params, [{ yearsIn: 1, code: 'loanEnds', person: 0 } as never])).toThrow(/malformed draft event/)
+    expect(() => ledgerOf(params, [{ yearsIn: 1, code: 'incomeEnds', loan: 0 } as never])).toThrow(/malformed draft event/)
+    expect(ledgerOf(params, [{ yearsIn: 1, code: 'loanEnds', loan: 7 }]).laterYears[0]?.events).toEqual([{ code: 'loanEnds', loan: 7 }])
   })
 })
 

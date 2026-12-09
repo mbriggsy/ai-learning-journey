@@ -3,10 +3,12 @@
  * RC13b so the walk's picture step and the Profile drawers draw one picture): which nonzero lines show, in what words,
  * under which legend. IT COMPUTES NO MONEY LINE: every line is the engine producer's (`workingYearLedger`, read through
  * `intakeMap.workingYearLedgerForRun`); its two detail figures read the run's built input (the investment income the tax
- * line names, `buildDateInput`'s own array) and the W line's monthly echo (the answer's yearly figure ÷ 12).
+ * line names, `buildDateInput`'s own array) and the W line's monthly echo (the answer's yearly figure ÷ 12). The loan
+ * line names its loans by each one's own schedule (gap 4's U12, `loanSchedule.ts`), which only says which loans it holds.
  */
 import { copy, slots, type CopyKey } from '@ui/copy'
 import type {
+  LoanRecord,
   WorkingYearHeldBackRaise,
   WorkingYearLedger,
   WorkingYearLedgerEvent,
@@ -15,6 +17,7 @@ import type {
 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from './moneyFormat'
+import { loanSchedule } from './loanSchedule'
 import { missingFactLines } from './missingFacts'
 import { laterLines, type LaterLine } from './workingYearLines'
 import { buildDateInput, missingRequiredFacts, workingYearCostFigure } from './intakeMap'
@@ -55,9 +58,19 @@ function whoFor(d: ScenarioDraft, person: number): string {
   return d.people[person]?.name ?? (person === 0 ? copy.workingLedgerWhoYou : copy.workingLedgerWhoSpouse)
 }
 
+/** A loan's own name, by its index in the draft's list (gap 4's U12: the event carries the index, and the draft it
+ *  was built from is the draft the picture is worded for). */
+const loanNameFor = (d: ScenarioDraft, loan: number): string | undefined => d.loans?.[loan]?.name
+
+/** The draft's loans whose own schedule charges the plan's first year: the loans inside year 0's loan line. */
+const loansChargedInYear0 = (d: ScenarioDraft): readonly LoanRecord[] =>
+  (d.loans ?? []).filter((loan) => (loanSchedule(loan, d.startCalendarYear, d.startCalendarYear).byYear[0] ?? 0) > 0)
+
 /** One reason, worded — `null` for `stillShort`, which is never a reason of its own: it reads inside a
- *  run, or beside other events as where its short streak began (`shortSinceLine`). */
-function eventLine(e: WorkingYearLedgerEvent, d: ScenarioDraft): string | null {
+ *  run, or beside other events as where its short streak began (`shortSinceLine`). `calendarYear` is the year the
+ *  event sits in (a loan's end names the year before it, its last payment's). A loan event whose index the draft does
+ *  not hold is `null` too: intake builds every loan event from this draft's own list, so it never happens. */
+function eventLine(e: WorkingYearLedgerEvent, d: ScenarioDraft, calendarYear: number): string | null {
   switch (e.code) {
     case 'claim':
       return slots.workingLedgerEventClaim(whoFor(d, e.person))
@@ -73,6 +86,14 @@ function eventLine(e: WorkingYearLedgerEvent, d: ScenarioDraft): string | null {
       return slots.workingLedgerEventIncomeStarts(whoFor(d, e.person))
     case 'incomeEnds':
       return slots.workingLedgerEventIncomeEnds(whoFor(d, e.person))
+    case 'loanEnds': {
+      const name = loanNameFor(d, e.loan)
+      return name === undefined ? null : slots.workingLedgerEventLoanEnds(name, calendarYear - 1)
+    }
+    case 'loanPaidOff': {
+      const name = loanNameFor(d, e.loan)
+      return name === undefined ? null : slots.workingLedgerEventLoanPaidOff(name)
+    }
     case 'earningsTestStep':
       return copy.workingLedgerEventEarningsTest
     case 'stateRateStep':
@@ -116,7 +137,7 @@ export function laterRow(line: LaterLine, d: ScenarioDraft, ledger: WorkingYearL
   }
   if (line.kind === 'year') {
     const y = line.year
-    const reasons = [...y.events.map((e) => eventLine(e, d)).filter((s): s is string => s !== null), ...since(y)]
+    const reasons = [...y.events.map((e) => eventLine(e, d, y.calendarYear)).filter((s): s is string => s !== null), ...since(y)]
     return {
       stack: true,
       label: slots.workingLedgerLaterYear(y.calendarYear),
@@ -132,10 +153,11 @@ export function laterRow(line: LaterLine, d: ScenarioDraft, ledger: WorkingYearL
   const shorts = line.years.map((y) => -y.bottomLine)
   const smaller = Math.min(...shorts)
   const larger = Math.max(...shorts)
+  const anchor = line.anchor
   const reasons =
-    line.anchor === null
+    anchor === null
       ? [slots.workingLedgerStillShortSince(year0)]
-      : [...line.anchor.events.map((e) => eventLine(e, d)).filter((s): s is string => s !== null), ...since(line.anchor)]
+      : [...anchor.events.map((e) => eventLine(e, d, anchor.calendarYear)).filter((s): s is string => s !== null), ...since(anchor)]
   const single = line.years.length === 1
   return {
     stack: true,
@@ -271,6 +293,18 @@ export function ledgerPicture(ledger: WorkingYearLedger, draft: ScenarioDraft, a
               ...(echo === null ? [] : [echo]),
               ...(stateTaxInW !== null && !taxLineShows ? [copy[stateTaxInW.onCostLine]] : []),
             ],
+          },
+        ]
+      : []),
+    // Gap 4's U12 (KTD8, KTD12): the year's loan payments, their own line after the figure for a working year, naming
+    // each loan the line holds — those whose own schedule charges the plan's first year (the walk the engine's series
+    // is summed from, `loanSchedule.ts`; never a figure here).
+    ...(goingOut.loanPayments !== undefined && goingOut.loanPayments.dollars > 0
+      ? [
+          {
+            label: copy.workingLedgerLoanPayments,
+            value: outflow(goingOut.loanPayments.dollars),
+            details: [slots.workingLedgerLoanOn(loansChargedInYear0(draft).map((l) => l.name))],
           },
         ]
       : []),

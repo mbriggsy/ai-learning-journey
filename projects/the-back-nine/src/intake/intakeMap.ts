@@ -1114,7 +1114,7 @@ function acaPricedOverlayArm(o: OverlayParams | undefined): boolean {
  *  This is the read that makes the all-65+ household honest: it takes `buildOverlay`'s
  *  Medicare-only branch (`intakeMap.ts:683-686` — "healthcareEnabled with NO ACA quote pair"),
  *  so `enrolledPremium` is absent, the engine's per-year ACA gate
- *  (`taxOverlay.ts:3414-3419`) can never open, and this correctly reads FALSE. `buildSpineParams`
+ *  (`taxOverlay.ts:3433-3438`) can never open, and this correctly reads FALSE. `buildSpineParams`
  *  returns null on the date route ⇒ false there (the caller handles that route separately —
  *  reading false as "unpriced" off-route would be the insight-080 shortcut, not a fact). */
 export function spineAcaPriced(d: ScenarioDraft): boolean {
@@ -1727,7 +1727,15 @@ export function workingYearCostForRun(d: ScenarioDraft): ExposureRead {
  *     goes negative for a stream already ended and would make the producer refuse the whole picture.
  *     A stream that pays nothing in the horizon (a $0 or already-ended one) compiles to nothing and
  *     names nothing. A lifetime stream's `incomeEnds` lands at the horizon, past every working year,
- *     where the producer never reads it.
+ *     where the producer never reads it;
+ *   · each loan's end (gap 4's U12, KTD12), read off THAT LOAN'S OWN schedule (`loanSchedule.ts`, the walk the engine's
+ *     series is summed from; never the summed series, which cannot say whose payment stopped — insight 145) and named
+ *     by its index in `d.loans`, the one list this function and the picture's words both read (the engine never sees
+ *     it, so this is the index's only check): a loan paid on schedule names `loanEnds` in the year after its last
+ *     payment (as `incomeEnds` takes last + 1); a loan with an early payoff year names `loanPaidOff` in that year,
+ *     which pays what is still owed at once and no payments (the year after its last monthly payment too, so it names
+ *     no second `loanEnds`). A loan that charges nothing in the plan's years (paid off before its first) names
+ *     nothing, and one whose payments outlive a century of them has no end to name.
  *  `horizonYears` is the run's own (`params.maxHorizonYears`), so every year here is the run's frame. */
 export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): readonly WorkingYearDraftEvent[] {
   const events: WorkingYearDraftEvent[] = catchUpStepDowns(d, horizonYears).map(({ yearsIn, ownerIndex }) => ({
@@ -1744,6 +1752,14 @@ export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): 
     const last = gross.findLastIndex((x) => x !== 0)
     if (first >= 1) events.push({ yearsIn: first, code: 'incomeStarts', person: s.ownerIndex })
     events.push({ yearsIn: last + 1, code: 'incomeEnds', person: s.ownerIndex })
+  }
+  for (const [index, loan] of (d.loans ?? []).entries()) {
+    const schedule = loanSchedule(loan, d.startCalendarYear, d.startCalendarYear + horizonYears - 1)
+    if (schedule.lastChargeYear === null) continue
+    const lastYearsIn = schedule.lastChargeYear - d.startCalendarYear
+    if (lastYearsIn < 0) continue
+    if (schedule.payoffLump !== undefined) events.push({ yearsIn: lastYearsIn, code: 'loanPaidOff', loan: index })
+    else events.push({ yearsIn: lastYearsIn + 1, code: 'loanEnds', loan: index })
   }
   return events
 }

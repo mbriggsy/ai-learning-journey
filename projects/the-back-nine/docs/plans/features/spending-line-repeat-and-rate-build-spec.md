@@ -406,6 +406,7 @@ Build order: U2, U3, U4, U8, U15, U9 (the line half, entered end to end), then U
   - A `payoffYear` equal to the natural payoff year pays the walk's balance at that year's start, never below 0.
   - `loanProblems` names a payment at or below the first month's interest, and a `payoffYear` past the natural payoff.
 - **Verification.** The new test file green; no engine change.
+- **As built (b9-52, 2026-12-09).** `loanSchedule(loan, firstYear, lastYear)` returns `byYear` (fixed dollars, index 0 the plan's first year), `naturalPayoff` (the walk's last payment month, or `null` past a century of payments), `payoffLump` (only with an early payoff at or before the natural one) and `lastChargeYear`; `loanProblems` names `never-paid-off` (with the first month's interest) and `payoff-after-natural` (with the payoff it passes). An early payoff year past the natural one charges the payments alone (the drawer refuses it). Every expected figure in `loanSchedule.test.ts` is a closed-form literal: $1.582572 left after 360 payments, $251,057.433076 after 120.
 
 ### U6. Loans in retired years
 

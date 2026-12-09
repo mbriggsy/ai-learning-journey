@@ -40,6 +40,8 @@ jobs:
     defaults:
       run:
         working-directory: projects/the-back-nine
+    # A hang fails in minutes, not GitHub's 6-hour default: healthy runs take 3-5 min, the browser install has taken up to 28 (run 48377155709's job, 33 min, green), so 45 sits above the worst healthy run.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
       # `version` is REQUIRED here: action-setup runs at the repo ROOT (it ignores

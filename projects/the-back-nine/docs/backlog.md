@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **315 open items** (424 entries, 109 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **316 open items** (425 entries, 109 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -7074,6 +7074,13 @@ re-clear it from this list.
 - ⚑ NEGATIVE: stress choices stay session-only (RC11's ruling, kept by this plan): never save the tray's sizes with the plan, so a reopened plan never shows bars sized by a past session.
 
 ## Tier 4 — hygiene (no user-visible wrong answer)
+
+### CI's browser install swings from 5 to 28 minutes on healthy runs — the job limits catch a hang, not the flake
+
+`S` · **pilot** · filed 2026-12-09 (b9-53, from b9-52's read of the quick job's runs). The quick job's `pnpm exec playwright install --with-deps chromium webkit` step took 5 minutes (run 48326469594, job 10), 16 (48369433376, job 20) and 28 (48377155709, job 33, then green) on runs that all passed; the run before 48377155709 took 40 seconds. The fit thirds and the recommendation chart-text job run the same install (`chromium` only). Since 2026-12-09 every job of both workflows carries a `timeout-minutes` sized from its worst green of the last 40 runs plus a 28-minute install (45 the quick job, 60 the unit job and each fit third, 75 the chart-text job), so a true hang fails within the hour instead of GitHub's six; a slow install still slows every push that meets one.
+
+- **Prescription:** read 48377155709's step log to see whether the 28 minutes went to apt (`--with-deps`) or to the browser download. A slow download: cache `~/.cache/ms-playwright` keyed on the installed Playwright version, and install the system packages alone (`playwright install-deps`). A slow apt: no clean cache exists, so it points at the runner image or its mirror instead. Re-measure the step on the next ten runs either way.
+- ⚑ NEGATIVE: never lower a job limit below its worst green plus the worst install seen (a 15-minute quick-job limit would have failed two of the three green runs above); the limit is the hang's catch, never the flake's fix.
 
 ### ✅ CLOSED 2026-12-08 — Calibration's run without conversions also asks a many-futures run it never reads, holding the one engine worker while it runs
 

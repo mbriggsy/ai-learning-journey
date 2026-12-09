@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { simulate, steadyFuture } from '@engine/simulate'
+import { buildSpineParams } from '@intake/intakeMap'
+import type { ScenarioDraft } from '@store/memoryModel'
+import { DEV_SEEDS } from '../../../devSeeds'
 import { totalAcrossBuckets } from '@engine/sequencing'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import type { LedgerYearRow } from '@shared/model'
@@ -727,5 +731,56 @@ describe('cashFlowsView — the file’s name, the paired title and the notes be
     const conversions = cashFlowsView(input({ tab: 'accounts', accounts: 'conversions' }))
     expect(conversions.footnotes).toEqual([copy.workbenchApproxNote])
     expect(cashFlowsView(input({ tab: 'accounts', accounts: 'deposits' })).footnotes).toContain(copy.workbenchMatchNote)
+  })
+})
+
+describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan column, a part of Spending', () => {
+  /** The seed's ledger rows on its steady future, the engine's own (the U6 engine test's run). */
+  const rowsOf = (draft: ScenarioDraft): readonly LedgerYearRow[] => {
+    const built = buildSpineParams(draft)
+    if (built === null) throw new Error('a spine seed')
+    const params = { ...built, paths: 1 }
+    const out = simulate(params, draft.seed!, { namedFuture: steadyFuture(params), ledgerRows: true })
+    if (out.indeterminate || out.infeasible) throw new Error(JSON.stringify(out))
+    return out.distribution.ledgerRows!
+  }
+  const MORTGAGE = DEV_SEEDS.mortgage
+  const drill = (rows: readonly LedgerYearRow[]) => tableOf(cashFlowsView(input({ plan: ready(rows), drill: 'expenses' })))
+
+  it('the mortgage seed: each cell is the row’s own loanPayments inside its Spending, falling in today’s dollars every year it runs, with its note', () => {
+    const rows = rowsOf(MORTGAGE)
+    const charged = rows.filter((r) => r.loanPayments !== undefined)
+    expect(charged.length, '[non-vacuity] the loan runs most of the run').toBeGreaterThan(20)
+    const t = drill(rows)
+    const column = leavesOf(t.columns).find((l) => l.id === 'loan-payments')!
+    expect(column.header).toBe(copy.cashFlowsColLoanPayments)
+    rows.forEach((r, k) => {
+      expect(t.rows[k]!.cells['loan-payments']!.value).toBe(r.loanPayments)
+      if (r.loanPayments !== undefined) expect(r.spending!, `year ${r.t}: Spending holds the loan`).toBeGreaterThan(r.loanPayments)
+      expect(t.rows[k]!.cells['spending']!.value).toBe(r.spending)
+    })
+    // A fixed payment in today's dollars shrinks each year (its last year carries the walk's $1.58 left over, far under a
+    // year's price rise).
+    for (let k = 1; k < charged.length; k++) expect(charged[k]!.loanPayments!).toBeLessThan(charged[k - 1]!.loanPayments!)
+    // Year 0's is the household's own payments, exact as its Spending; a later year's is projected ("~").
+    expect(t.rows[0]!.cells['loan-payments']!.text).not.toMatch(/^~/)
+    expect(t.rows[0]!.cells['spending']!.text).not.toMatch(/^~/)
+    expect(t.rows[1]!.cells['loan-payments']!.text).toMatch(/^~/)
+    expect(cashFlowsView(input({ plan: ready(rows), drill: 'expenses' })).footnotes).toContain(copy.cashFlowsLoanNote)
+  })
+
+  it('an early payoff: the payoff year holds the lump, and every year after it is empty', () => {
+    const payoffYear = MORTGAGE.startCalendarYear + 10
+    const rows = rowsOf({ ...MORTGAGE, loans: [{ ...MORTGAGE.loans![0]!, payoffYear }] })
+    expect(rows.length, '[non-vacuity] the run reaches past the payoff').toBeGreaterThan(11)
+    const t = drill(rows)
+    expect(t.rows[10]!.cells['loan-payments']!.value).toBeGreaterThan(t.rows[9]!.cells['loan-payments']!.value!)
+    for (let k = 11; k < rows.length; k++) expect(t.rows[k]!.cells['loan-payments']!.text, `year ${k}`).toBe('')
+  })
+
+  it('a plan with no loan never draws the column or its note', () => {
+    const v = cashFlowsView(input({ plan: ready(rowsOf(DEV_SEEDS.retired)), drill: 'expenses' }))
+    expect(leafIds(tableOf(v).columns)).not.toContain('loan-payments')
+    expect(v.footnotes).not.toContain(copy.cashFlowsLoanNote)
   })
 })

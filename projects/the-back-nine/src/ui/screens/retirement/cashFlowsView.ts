@@ -351,6 +351,10 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): BandSpec
             // Year 0's spending is the household's own figure on the full pass, and in a working year on either pass (the
             // year table's rule, `yearTableChrome.ts`).
             { id: 'spending', header: copy.workbenchColSpending, read: (r) => r.spending, always: true, entered: (r) => meta.track === 'full' || r.workingYear !== undefined },
+            // Gap 4's U10: the part of Spending that is loan payments, the row's own field (written only in a year a loan is
+            // charged, so a plan with none never draws the column: the header's empty-column law). Year 0's is the
+            // household's own payments, exact as the Spending that holds it.
+            { id: 'loan-payments', header: copy.cashFlowsColLoanPayments, read: (r) => r.loanPayments, entered: enteredYear0, drillOnly: true },
             { id: 'aca-net', header: copy.workbenchLineMarketplace, read: (r) => r.premiums.acaNet, drillOnly: true },
             { id: 'medicare', header: copy.workbenchLineMedicare, read: (r) => r.premiums.medicare, drillOnly: true },
             { id: 'irmaa', header: copy.cashFlowsColIrmaa, read: (r) => r.premiums.irmaaSurcharge, drillOnly: true },
@@ -651,6 +655,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, rows: read
     ...([...shown].some((id) => /^inherited-\d+-already-out$/.test(id)) ? [copy.cashFlowsInheritedBookedNote] : []),
     ...([...shown].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [oneTimeWords(meta).note] : []),
     ...(shown.has('home-sale-taxed') ? [copy.cashFlowsHomeSaleTaxedNote] : []),
+    ...(shown.has('loan-payments') ? [copy.cashFlowsLoanNote] : []),
     ...(shown.has('spending') && rows.some((r) => r.spending === undefined) ? [copy.workbenchNoSpendingNote] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]

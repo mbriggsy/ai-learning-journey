@@ -4462,6 +4462,29 @@ for (const size of RC12_SIZES) {
   })
 }
 
+// ── Gap 4's U10 · Cash Flows' loan column (the plan's U10: its fit arm) ────────────────────────────────────────────────
+// ?seed=mortgage: the Expenses drill holds the loan column, headed as a part of Spending, its header words whole, the
+// drill opening at its left edge, its note under the table, nothing sideways. Each cell's figure is the unit suite's
+// (`cashFlowsView.test.ts`, the seed's own ledger rows).
+for (const size of RC12_SIZES) {
+  test.describe(`gap 4's U10 · Cash Flows' loan column ${size.title}`, () => {
+    test.use(size.use)
+
+    test('?seed=mortgage: the Expenses drill holds the loan column, a part of Spending, with its note', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 60_000)
+      const who = `mortgage ${size.phone ? 'phone' : 'laptop'}`
+      await toCashFlows(page, 'mortgage', size.phone)
+      await cfFrame(page).locator('th[data-group="expenses"]').getByRole('button', { name: copy.cashFlowsGroupExpenses, exact: true }).click()
+      await expect(page.locator('[data-cash-flows-title]')).toHaveText(`${copy.cashFlowsTabSummary}/${copy.cashFlowsGroupExpenses}`)
+      await expect(cfFrame(page).locator('thead th[data-col="loan-payments"]')).toHaveText(copy.cashFlowsColLoanPayments)
+      expect(await cfFrame(page).evaluate((f) => f.scrollLeft), `${who}: the drill opens at its frame's left edge`).toBe(0)
+      expect((await oneTimeLayout(cfFrame(page).locator('thead'))).splits, `${who} drill: header words broken across two lines`).toEqual([])
+      await expect(page.locator('[data-cash-flows-notes]')).toContainText(copy.cashFlowsLoanNote)
+      await noSidewaysScroll(page, `${who} drill`)
+    })
+  })
+}
+
 test.describe(`RC13a · a Profile drawer's Save and Back (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 

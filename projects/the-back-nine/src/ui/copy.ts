@@ -3161,6 +3161,10 @@ export const copy = {
   cashFlowsColPayIncomeTax: 'Pay\u00a0check’s income\u00a0tax',
   cashFlowsColRmdMoved: 'Required, moved to taxable',
   cashFlowsColIrmaa: 'Income surcharge, part of Medicare',
+  // Gap 4's U10 (R10, KTD8): the year's loan payments, a part of Spending (the row's `spending` holds them), never on top.
+  cashFlowsColLoanPayments: 'Loan payments, part of Spending',
+  cashFlowsLoanNote:
+    'Loan payments are part of Spending, not added on top of it. A loan’s payment stays the same number of dollars, so in today’s dollars it shrinks each year until the loan is paid off.',
   cashFlowsColNotKept: 'Income not kept',
   cashFlowsColShortYear: 'Short year',
   cashFlowsShortYear: 'Runs out',

@@ -487,6 +487,7 @@ Build order: U2, U3, U4, U8, U15, U9 (the line half, entered end to end), then U
   - In a loan year, Spending equals the row's `spending`, loan included, and the column equals the row's `loanPayments`, with nothing re-derived.
   - On a plan with no loans the column is absent.
 - **Verification.** The fit arm green on Windows.
+- **As built (b9-54, 2026-12-09).** One field in the Expenses group (`cashFlowsView.ts`), `loan-payments`, drill-only, after Spending, reading the row's own `loanPayments` and headed "Loan payments, part of Spending" (the Medicare surcharge's "Income surcharge, part of Medicare" the pattern); the header's empty-column law leaves it out of a plan with no loan, and a plan whose only expense line is a loan can now drill Expenses. Its note under the table, only where the column shows: "Loan payments are part of Spending, not added on top of it. A loan’s payment stays the same number of dollars, so in today’s dollars it shrinks each year until the loan is paid off." The paired form draws no loan column (it never drew a drill's fields). Tests run the `mortgage` seed through the engine on its steady future (U6's engine test's run): each cell is the row's field inside its Spending, falling every year it runs; an early payoff's year holds the lump and every year after is empty. Fit arm *gap 4's U10 · Cash Flows' loan column* green at both sizes.
 
 ### U13. Loans on the read-only pages, and the loan words everywhere
 

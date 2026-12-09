@@ -1289,6 +1289,10 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Probes and measurement
 
+- **(b9-49, moved from its close by b9-50) A date seed's Stress Test count needs its committed date answer.** A scratch
+  probe that fakes the band (b9-49 used offsets 4 on `dip` and 5 on `datesplit`) gives counts that compare with each other,
+  never the page's: read the page's in the dev app, or run the date search first and probe at its offset. A retired seed
+  needs none (`buildTableBase(draft, undefined)` on the plan's seed, `0xbada55`, reproduces Baseline exactly).
 - **(b9-cloud-23, 12-07) `e2e/held/solve-timing.spec.ts` refuses a seed named twice in one run**: `SOLVE_TIMING_TARGETS="health:leave,healthline:leave,health:leave,…"`
   fails at collection ("duplicate test title"), after `pnpm build` has spent its minutes. Alternate by running two passes in
   opposite orders, each with its own `SOLVE_TIMING_OUT` (each target writes `<out>/<seed>-<goal>.json`, so one folder would

@@ -5154,6 +5154,20 @@ for (const size of RC12_SIZES) {
       await expect(tiles).toContainText('($300,000)')
       await expect(tiles).toContainText(slots.loanRowLastPayment(SEED_BUILD_YEAR + 29))
       expect(await brokenWords(tiles), `${who}: the loan tile's words broken`).toEqual([])
+      if (!size.phone) {
+        // Centred under both people, never under one column (a lone joint tile in the left cell read as Alex's): its centre
+        // on the two columns' midpoint, its width a column tile's.
+        const at = await page.evaluate(() => {
+          const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect()
+          const t = box('main.result [data-profile-card="loan-loan-mortgage"]')
+          const c0 = box('[data-bp-column="0"]')
+          const c1 = box('[data-bp-column="1"]')
+          const col = box('[data-bp-column="0"] [data-bp-tile]')
+          return { centre: (t.left + t.right) / 2, mid: (c0.left + c1.right) / 2, width: t.width, colWidth: col.width }
+        })
+        expect(Math.abs(at.centre - at.mid), `${who}: the joint loan centred under both columns (${JSON.stringify(at)})`).toBeLessThanOrEqual(2)
+        expect(Math.abs(at.width - at.colWidth), `${who}: the joint loan a column tile's width`).toBeLessThanOrEqual(2)
+      }
       await noSidewaysScroll(page, `${who} net-worth`)
       await tiles.scrollIntoViewIfNeeded()
       await tiles.click()

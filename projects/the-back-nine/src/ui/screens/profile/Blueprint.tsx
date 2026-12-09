@@ -170,11 +170,12 @@ function NetWorthBody({ body, ...h }: { readonly body: Extract<BlueprintView['bo
           </section>
         ))}
       </div>
-      {/* The loans both people owe, once, under the two columns (gap 4's U13), as the Expenses lane's "Both of you" row. */}
+      {/* The loans both people owe, once, under the two columns (gap 4's U13). Centred under both people, each tile a
+          column's width, so a lone joint loan never sits under one person's column (it read as that person's). */}
       {body.shared !== undefined ? (
-        <section className="mt-8 flex min-w-0 flex-col gap-3 laptop:px-10" data-bp-shared="">
+        <section className="mt-8 flex min-w-0 flex-col gap-3" data-bp-shared="">
           <h3 className="text-body font-semibold text-stone-900 laptop:text-center">{body.shared.label}</h3>
-          <Tiles tiles={body.shared.tiles} className="laptop:grid laptop:grid-cols-2 laptop:gap-x-20" {...h} />
+          <Tiles tiles={body.shared.tiles} className="laptop:flex-row laptop:flex-wrap laptop:justify-center laptop:gap-x-20 laptop:[&>li]:w-[calc(50%-5rem)]" {...h} />
         </section>
       ) : null}
     </div>

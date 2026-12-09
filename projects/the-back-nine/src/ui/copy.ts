@@ -1467,7 +1467,7 @@ export const copy = {
     'That figure doesn’t count what you’d pay for drug and supplement plans — you answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:864` builds `slcsp` into the overlay params, `taxOverlay.ts:338` calls it "the
+  // `intakeMap.ts:866` builds `slcsp` into the overlay params, `taxOverlay.ts:338` calls it "the
   // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:277-287) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
@@ -1476,7 +1476,7 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:203`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:869-872`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:871-874`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //
@@ -1980,9 +1980,10 @@ export const copy = {
   stalenessMedicare:
     'Medicare cost figures have been updated since your save — this reading uses today’s.',
   // The price path's edition (`part-b-trend`), where the run prices a spending line at its own rate (gap 4's leftover
-  // (c)): such a line is measured against the expected rise in prices, so a new edition moves it. Shipped flagged.
+  // (c)) or a loan (gap 4's U6): each is measured against the expected rise in prices, so a new edition moves it. Shipped
+  // flagged.
   stalenessRatedSpending:
-    'The expected rise in prices has been updated since your save. Spending lines that stay the same dollar amount or go up by their own percent are measured against it, so this reading uses today’s.',
+    'The expected rise in prices has been updated since your save. Spending lines that stay the same dollar amount or go up by their own percent, and loan payments, are measured against it, so this reading uses today’s.',
   // U17 §S4 — narrowed to the CONTRIBUTION clock alone. The fund-data (blend) clause moved out
   // to the nameless aggregate below: `BLEND_SNAPSHOT_AS_OF` is one MAX date over the whole
   // ticker table, so it fires for a household holding none of the re-dated funds, and naming

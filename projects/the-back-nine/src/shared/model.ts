@@ -1230,6 +1230,10 @@ export interface LedgerYearRow extends LedgerLoopRow {
   /** The year's spending on the recorded pass: the essentials floor's on the floor pass. A working year
    *  shows what it costs (W), and leaves this out where the household gave none. */
   readonly spending?: number
+  /** The year's loan payments, in real dollars (gap 4's U6, KTD8): the part of {@link spending} that went to the
+   *  household's loans ({@link SimulationParams.loanPaymentsReal} at this year), the same on the floor pass. Written only
+   *  in a year a loan was charged: absent on every row of a plan with no loans, and in a year nothing is owed. */
+  readonly loanPayments?: number
   /** Income above spending that the tool does not keep (R13), 0 where none: a retired year's income
    *  past its spending, or a working year's left over past its credit, on the printed grain (no saved
    *  answer, the part above the credit's cap, any year after a death). */
@@ -1340,6 +1344,24 @@ export interface SimulationParams {
    *  equal the budget's year-0 full-track total (the reconciliation invariant the store maintains
    *  atomically) so every scalar consumer stays coherent. */
   readonly budget?: CompiledBudget
+  /** The household's loans (gap 4's plan, `docs/plans/features/spending-line-repeat-and-rate-build-spec.md`, U6; R7, R8,
+   *  KTD2, KTD3, KTD8): what all its loans charge in each sim year `t`, in the engine's real dollars. Index `t` is a
+   *  calendar year (`startCalendarYear + t`), never a year from the stop, so a loan ends in its own year whatever stop
+   *  the date search tests (every candidate carries this series through its spread). Intake builds it
+   *  (`intakeMap.buildParams`): each loan's schedule in its fixed dollars (`src/intake/loanSchedule.ts`), summed, then
+   *  divided by the one price index (`src/intake/priceFrame.ts`' deflator, at the build's price shift), so a fixed
+   *  payment shrinks in real terms; an early payoff's lump sits in its year.
+   *
+   *  A year the run draws for adds it to the essentials as a sticky cost, on the full track and the floor track alike,
+   *  never scaled by the survivor share (a death does not shrink a loan, R8; `cashTermsForYear`). A working year the run
+   *  holds to salary charges none of it here (gap 4's U12 charges it as its own working-year cash line). Never part of
+   *  {@link annualSpendingReal}, the budget, or the budget's year-0 reconciliation: the spend solve's probes move
+   *  `annualSpendingReal` alone and carry this series unscaled.
+   *
+   *  PRESENCE-KEYED: ABSENT ⇒ no loan code runs (byte-identical to every earlier run); a plan with no loans, or an empty
+   *  list, writes no key. When present it covers every sim year of the horizon, each entry finite ≥ 0 within the dollar
+   *  domain (`validateParams`; 0 in a year nothing is owed). */
+  readonly loanPaymentsReal?: readonly number[]
   /** Which bucket-drawdown policy funds each year's net withdrawal. Inert on a
    *  single pool (the spine), meaningful once U2 splits the portfolio into buckets. */
   readonly drawdownPolicy: DrawdownPolicy

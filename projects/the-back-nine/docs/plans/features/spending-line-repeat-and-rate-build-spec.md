@@ -425,6 +425,7 @@ Build order: U2, U3, U4, U8, U15, U9 (the line half, entered end to end), then U
   - `loans: []` builds params identical to an absent list.
   - A plan with no loans writes no `loanPayments` key on any row.
 - **Verification.** `engine:identity` IDENTICAL on every existing key; the mortgage seed runs.
+- **As built (b9-53, 2026-12-09).** `buildParams` writes `loanPaymentsReal` (`loanPaymentsRealFor` in `intakeMap.ts`): each loan's `byYear` from the build year, summed in fixed dollars, then divided by `priceFrame.nominalDeflator` at the build's price shift (a payment is fixed dollars, so higher inflation shrinks it faster, as a line at the same dollar amount). `cashTermsForYear` adds the year's entry to both tracks in an unclamped year only (a clamped working year waits for U12) and returns it as `loanReal`; the ledger row writes `loanPayments` only where it is above 0; `validateParams` reads the series year by year to the horizon (a hole or a short series refused, never read as 0). The seed is `mortgage`, `retired` with AE3's loan. Found on the way, outside the plan's file list: a loan is divided by the same price path as a rated line, so the staleness exposure that dates a rated line by the trend table's edition (`ratedBudgetForRun`) now reads a loan too, renamed `priceFramedSpendingForRun`, and its words name loan payments (`stalenessRatedSpending`).
 
 ### U12. Loans in working years and the money picture
 

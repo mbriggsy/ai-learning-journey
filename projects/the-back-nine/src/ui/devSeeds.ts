@@ -1277,6 +1277,31 @@ const homeSaleSeed: ScenarioDraft = {
 }
 
 /**
+ * THE MORTGAGE WITNESS — `?seed=mortgage` (gap 4's U6): `retired`'s couple still paying a mortgage, the plan's AE3 loan
+ * (the textbook $300,000 at 6% over 30 years: a $1,798.65 monthly payment), its balance read in January of the seeds'
+ * year. It pays 12 × $1,798.65 = $21,583.80 a year in its own dollars through 2055 and $21,585.38 in 2055 (the last
+ * payment carries the $1.58 left over), then nothing; in the engine's real dollars each year is divided by the one
+ * price index from the build year, so the payment shrinks every year (`intakeMap.loanPaymentsRealFor`). A SPINE seed
+ * (both retired), so every year is a retired year and the payment sits in the essentials, outside the survivor share.
+ * Textbook figures only (the repo is public). Its year is written from `SEED_BUILD_YEAR` (insight 166). Fact-complete.
+ */
+const mortgageSeed: ScenarioDraft = {
+  ...retiredOnTrack,
+  loans: [
+    {
+      id: 'loan-mortgage',
+      name: 'Mortgage',
+      owner: 'both',
+      balance: 300_000,
+      balanceYear: SEED_BUILD_YEAR,
+      balanceMonth: 1,
+      interestRate: 0.06,
+      monthlyPayment: 1_798.65,
+    },
+  ],
+}
+
+/**
  * THE PA AFFIRMATION ("usually a small piece") — `retiredOnTrack`'s couple in Pennsylvania. At
  * qualified age (both 65+) PA EXEMPTS the IRA withdrawal AND conversions, and SS is exempt — but PA
  * taxes taxable-account income (`capGains: taxed-ordinary` at 3.07%), and this all-retired household
@@ -2272,6 +2297,8 @@ export const DEV_SEEDS = {
   dateinherit: withConfirmedW(dateInheritSeed),
   // Gap 5's U10: a retired North Carolina couple selling their main home in 2030, its gain above the joint exclusion.
   homesale: homeSaleSeed,
+  // Gap 4's U6: a retired couple paying the plan's AE3 mortgage ($300,000 at 6%, $1,798.65 a month) through 2055.
+  mortgage: mortgageSeed,
 } satisfies Record<string, ScenarioDraft>
 
 export type DevSeedKey = keyof typeof DEV_SEEDS
@@ -2353,7 +2380,7 @@ export function plantDevVault(key: string): Promise<PlantResult> {
  *
  * NEVER wire a PRICED-STATE base to this doctor (the state-tax unit; F2 supersession 2026-07-16):
  * the −2y `startCalendarYear` aging (→ 2024) precedes NC/PA's earliest rate row (2026), and the
- * engine's priced-state lower bound (`simulate.ts:1350-1353`, the 2026-07-15 ultramode fold whose
+ * engine's priced-state lower bound (`simulate.ts:1369-1372`, the 2026-07-15 ultramode fold whose
  * comment names "an aged dev plant" as the exact anticipated caller) REFUSES it — the recompute
  * demotes to the R19 calm indeterminate and no verdict renders. A priced-state stale plant rides
  * {@link doctorStateStaleVault} (savedAt-only, startCalendarYear + all vintages UNTOUCHED, ONLY the
@@ -2366,7 +2393,7 @@ export function doctorStaleVault(s: CurrentScenario, todayEpochDay: number): Cur
     throw new Error(
       `doctorStaleVault must never take a priced-state base (got ${s.retirementState}): its -2y ` +
         `startCalendarYear aging precedes the state's earliest rate row, and the engine's ` +
-        `priced-state lower bound (simulate.ts:1350) demotes the recompute to the R19 calm ` +
+        `priced-state lower bound (simulate.ts:1369) demotes the recompute to the R19 calm ` +
         `indeterminate — no verdict renders. Use doctorStateStaleVault (the F2 supersession).`,
     )
   }
@@ -2437,7 +2464,7 @@ function agedStateProfile(state: PricedState): string {
  * profile one rate-step back ({@link agedStateProfile}). Everything else stays FRESH.
  *
  * WHY NOT {@link doctorStaleVault} (the whole reason this exists): that doctor ages `startCalendarYear`
- * −2 (→ 2024), and the engine's priced-state lower bound (`simulate.ts:1350-1353`) REFUSES a priced-NC
+ * −2 (→ 2024), and the engine's priced-state lower bound (`simulate.ts:1369-1372`) REFUSES a priced-NC
  * household whose year-0 precedes NC's earliest rate row (2026) — the recompute demotes to the R19
  * calm indeterminate and no verdict renders (S2's insight-033 live drive caught exactly this). It was
  * also organically impossible: `retirementState` shipped 2026-07-15, so no genuinely-old save could
@@ -2541,7 +2568,7 @@ const ARRIVED_SAVED_DAYS_AGO = 30
  * the hero's arrived arm needs `yearsSincePlanBuilt` to EXCEED the lifestyle crown, and `datesplit`
  * crowns at 10. `dip` crowns at 5 and HOLDS there under aging — it does not chase its own tail —
  * so depth 6 clears it. The base must also be STATELESS: a priced-state base rejects at any depth
- * ≥1 on the engine's priced-state year bound (`simulate.ts:1350-1353`), which is the real constraint
+ * ≥1 on the engine's priced-state year bound (`simulate.ts:1369-1372`), which is the real constraint
  * the spec's `earliestPricedRateYear` probe was reaching for. `dip` carries no `retirementState`.
  *
  * IT AGES `birthYear` ALONGSIDE `startCalendarYear`, AND THAT IS LOAD-BEARING. `PersonInputs`
@@ -2573,7 +2600,7 @@ export function doctorArrivedVault(s: CurrentScenario, todayEpochDay: number): C
     throw new Error(
       `doctorArrivedVault must never take a priced-state base (got ${s.retirementState}): its ` +
         `-${ARRIVED_PLAN_YEARS}y startCalendarYear aging precedes the state's earliest rate row, and ` +
-        `the engine's priced-state lower bound (simulate.ts:1350) demotes the recompute to the R19 ` +
+        `the engine's priced-state lower bound (simulate.ts:1369) demotes the recompute to the R19 ` +
         `calm indeterminate — no verdict renders, and the arrived hero never draws.`,
     )
   }
@@ -2940,7 +2967,7 @@ export function doctorYearlyReturnRecord(s: CurrentScenario, todayEpochDay: numb
  *  and it lights ONE arrived arm rather than two, because a floor crown of 0 short-circuits past
  *  the three-way split at `dateHero.ts:66`). The base must be STATELESS: `datenc` rejects at
  *  any depth ≥1 with "startCalendarYear precedes the priced state rate schedule"
- *  (`simulate.ts:1350-1353`), which is the real bound the S6 spec's `earliestPricedRateYear` probe
+ *  (`simulate.ts:1369-1372`), which is the real bound the S6 spec's `earliestPricedRateYear` probe
  *  was reaching for — and that probe is VACUOUS on a stateless base (the gate is `isPricedState`-
  *  gated), so the honest constructibility probe is the date search itself, which is what the
  *  `datearrived` engine-acceptance arm runs on every suite.
@@ -2992,7 +3019,7 @@ export const AGED_PLANTS: Readonly<Partial<Record<string, AgedPlant>>> = {
   // `controls.stateTaxMoved` clock is route-gated to the household's own priced state, so a stateless
   // base could never fire it; NC not FL because FL's constitutional $0 never stales. The full
   // doctorStaleVault's −2y aging (→ 2024) would trip the engine's priced-state year bound
-  // (simulate.ts:1350) → R19 indeterminate, so this plant rides `doctorStateStaleVault` (savedAt-only,
+  // (simulate.ts:1369) → R19 indeterminate, so this plant rides `doctorStateStaleVault` (savedAt-only,
   // startCalendarYear + all vintages fresh) → the `stalenessStateTax` gate note fires in ISOLATION.
   statestale: { base: 'nc', doctor: doctorStateStaleVault },
   // U17 §S5 — the two record-bearing plants, over the retired SPINE spine household (a saved

@@ -96,12 +96,15 @@ const plantDraft = (key: keyof typeof PLANTS): ScenarioDraft => {
 const line = (survivor: string, together: string) =>
   `This assumes about $${survivor} a month of spending on your own (today: $${together} together).`
 
-/** One row per household that renders the card. `annual` = the hand-derived pair (real $/yr). */
+/** One row per household that renders the card. `annual` = the hand-derived year-0 pair (real $/yr). `steady` (true
+ *  unless set) is whether the survivor spends that year-0 figure in every year; a row that is not prints no line
+ *  (`rendered: null`, the card's withheld line, gap 4's KTD11). */
 const ROWS: readonly {
   readonly key: string
   readonly draft: () => ScenarioDraft
   readonly annual: { readonly survivor: number; readonly couple: number }
-  readonly rendered: string
+  readonly steady?: false
+  readonly rendered: string | null
 }[] = [
   // The retired family — S $78,000, r 0.75, no M, no budget: 0.75 × 78,000 = 58,500 → $4,875.00 → "4,880".
   // `patypical` (the composites plan's U2) answers "not sure" on Medicare extras: the extras fund through the
@@ -181,6 +184,18 @@ const ROWS: readonly {
   // medical, $38,000) = $4,000 held whole, the rest at r 0.75: 4,000 + 0.75 × 34,000 = $29,500 a year ($2,458.33 → $2,460
   // a month); the couple's $38,000 is $3,166.67 → $3,170 a month.
   { key: 'healthss', draft: () => DEV_SEEDS.healthss, annual: { survivor: 29_500, couple: 38_000 }, rendered: line('2,460', '3,170') },
+  // `mortgage` (gap 4's U6) is `retired` paying the plan's AE3 mortgage: 12 × $1,798.65 = $21,583.80 in year 0, a 2026
+  // plan's own dollars (no deflation in the build year), held whole beside the survivor's share (a death never shrinks a
+  // loan, R8): survivor 0.75 × 78,000 + 21,583.80 = 80,083.80; couple 78,000 + 21,583.80 = 99,583.80. The payment shrinks
+  // in real terms every later year, so the survivor never spends year 0's figure again: not steady, and the card prints
+  // no line (KTD11).
+  {
+    key: 'mortgage',
+    draft: () => DEV_SEEDS.mortgage,
+    annual: { survivor: 58_500 + 12 * 1_798.65, couple: 78_000 + 12 * 1_798.65 },
+    steady: false,
+    rendered: null,
+  },
   // The aged plants: stale / statestale / rec keep their base's S ($78,000); recold's household edited its
   // spend +$6,000 a year (`RECORD_SPEND_EDIT`) → S $84,000: 0.75 × 84,000 = 63,000 → $5,250; $7,000.
   ...(['stale', 'statestale', 'rec'] as const).map((key) => ({
@@ -250,7 +265,7 @@ describe('the survivor card’s spending-basis line on every household that rend
   it('the census: the rows are exactly the spine dev seeds and the spine vault plants — a new one of either must add its row', () => {
     const spineSeeds = (Object.keys(DEV_SEEDS) as DevSeedKey[]).filter((k) => buildSpineParams(DEV_SEEDS[k]) !== null)
     expect(ROWS.filter((r) => !r.key.startsWith('vault:')).map((r) => r.key).sort()).toEqual([...spineSeeds].sort())
-    expect(spineSeeds).toHaveLength(34)
+    expect(spineSeeds).toHaveLength(35)
     // Every registered plant over a spine base renders the card, so each needs a row, doctored as the
     // registry doctors it: read off `AGED_PLANTS`, never re-typed, so a new spine plant reds here.
     const spinePlants = Object.entries(AGED_PLANTS).filter(([, p]) => p !== undefined && spineSeeds.includes(p.base))
@@ -269,12 +284,14 @@ describe('the survivor card’s spending-basis line on every household that rend
   })
 
   for (const row of ROWS) {
-    it(`${row.key}: the wire carries $${(row.annual.survivor / 12).toFixed(2)} / $${(row.annual.couple / 12).toFixed(2)} a month and the card reads "${row.rendered}"`, () => {
+    it(`${row.key}: the wire carries $${(row.annual.survivor / 12).toFixed(2)} / $${(row.annual.couple / 12).toFixed(2)} a month and the card reads ${row.rendered === null ? 'no line' : `"${row.rendered}"`}`, () => {
       const reading = readingThroughTheWire(row.draft(), row.key)
       expect(reading.spendingBasis).toEqual({
         survivorMonthlyReal: row.annual.survivor / 12,
         coupleMonthlyReal: row.annual.couple / 12,
-        steady: true, // no card-bearing household is ramped (pinned above) — every one renders the line
+        // No card-bearing household is ramped (pinned above); only a row whose spending moves for another reason (a
+        // loan's payment shrinking in real terms) is unsteady, and it renders no line.
+        steady: row.steady ?? true,
       })
       // Since Act 6 · RC4 the survivor row on Probability reads its basis line from this one producer (the old card
       // went with the answer page): the line it prints is the line pinned here.
@@ -294,7 +311,7 @@ describe('the identity pin on every dev household with a survivor phase (pure �
     }))
 
   for (const row of ROWS) {
-    it(`${row.key}: the basis is cashTermsForYear’s own spend at t = 0 (a year-0 death, either spouse; both alive), the couple figure is annualSpendingReal / 12, and every survivor year spends the same`, () => {
+    it(`${row.key}: the basis is cashTermsForYear’s own spend at t = 0 (a year-0 death, either spouse; both alive), the couple figure is annualSpendingReal / 12 plus year 0’s loan payments, and every survivor year spends the same unless the row is unsteady`, () => {
       const p = spineParams(row.draft(), row.key)
       expect(p.people).toHaveLength(2)
       expect(p.longevityMode).toBe('sampled')
@@ -305,10 +322,21 @@ describe('the identity pin on every dev household with a survivor phase (pure �
       expect(Object.is(basis.survivorMonthlyReal, spend(0, [0, far]))).toBe(true)
       expect(Object.is(basis.survivorMonthlyReal, spend(0, [far, 0]))).toBe(true)
       expect(Object.is(basis.coupleMonthlyReal, spend(0, [far, far]))).toBe(true)
-      expect(Object.is(basis.coupleMonthlyReal, p.annualSpendingReal / 12), 'the reconciliation invariant').toBe(true)
+      // The reconciliation invariant, read off the year-0 call: the couple spends the household's figure plus whatever its
+      // loans charge that year (0 on a plan with none, so the figure itself, bit for bit).
+      const loanAtYearZero = cashTermsForYear(0, p, o, [far, far], 0).loanReal
+      expect(Object.is(basis.coupleMonthlyReal, (p.annualSpendingReal + loanAtYearZero) / 12), 'the reconciliation invariant').toBe(true)
+      expect(loanAtYearZero > 0, `${row.key}: a loan in year 0 exactly when the plan carries one`).toBe(p.loanPaymentsReal !== undefined)
+      expect(basis.steady, `${row.key}: steady`).toBe(row.steady ?? true)
+      if (row.steady === false) {
+        // A loan's payment shrinks in real terms, so year 1 already spends less than year 0, and once it is paid off the
+        // survivor spends the share alone (`mortgage`: AE3's last payment is in 2055, sim year 29, so 2056 on is S·r).
+        expect(spend(1, [0, far]), `${row.key}: year 1 below year 0`).toBeLessThan(basis.survivorMonthlyReal)
+        expect(Object.is(spend(30, [0, far]), (p.annualSpendingReal * p.survivorSpendingRatio) / 12), `${row.key}: after the payoff`).toBe(true)
+        return
+      }
       // No card-bearing household is ramped, so the year-0 figure is the spend of EVERY survivor year (measured
       // "constant across the horizon on every seed" — pinned here at the cash seam), and the engine says so.
-      expect(basis.steady, `${row.key}: steady`).toBe(true)
       for (let t = 0; t < p.maxHorizonYears; t++) {
         expect(Object.is(spend(t, [0, far]), basis.survivorMonthlyReal), `${row.key} t ${t}`).toBe(true)
       }

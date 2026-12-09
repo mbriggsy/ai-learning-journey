@@ -38,6 +38,7 @@ import {
   type DateSearchOutcome,
   type DateTrackOutcome,
   type EnteredAccount,
+  type LoanRecord,
   type PersonInputs,
   type SimulationParams,
   type OverlayParams,
@@ -64,7 +65,8 @@ import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { ExposureRead } from '@store/staleness'
 import { compileBudget } from '@budget/budgetToSpending'
-import { ratedLineFactors } from './priceFrame'
+import { nominalDeflator, ratedLineFactors } from './priceFrame'
+import { loanSchedule } from './loanSchedule'
 import { annualAdditionsCeilingFor, contributionCeilingFor, contributionCeilingInYear, depositCeilingOf, isEmployerPlanKind } from './sanity'
 import { compileIncomeStreams } from './otherIncome'
 import { inheritedFactsProblems, inheritedLedgerParams, isInheritedAccount, type InheritedAccount } from './inheritedIra'
@@ -954,7 +956,27 @@ function buildParams(d: ScenarioDraft, priceShift: number): SimulationParams | n
           }),
         }
       : {}),
+    // Gap 4's U6 (KTD2, KTD3, KTD8): the loans' real charges by sim year, PRESENCE-KEYED (no key for a plan with none
+    // or an empty list, so every such run is the earlier run bit for bit).
+    ...(d.loans !== undefined && d.loans.length > 0 ? { loanPaymentsReal: loanPaymentsRealFor(d.loans, d.startCalendarYear, horizonYears, priceShift) } : {}),
   }
+}
+
+/**
+ * The loans' charges by sim year in the engine's real dollars (gap 4's U6; KTD3, KTD7, KTD8): each loan's schedule in its
+ * own fixed dollars by calendar year from the build year (`loanSchedule.ts`, the one walk every screen reads), summed,
+ * then divided by the one price index's growth from the build year (`priceFrame.nominalDeflator`), so a payment that
+ * never changes in dollars shrinks in real terms and stops in its own calendar year on every tested stop. A payment is
+ * a figure fixed in dollars, so it takes the build's `priceShift`, as a line at the same dollar amount does (higher
+ * inflation shrinks it faster; `priceFrame.ts`' header). Index `t` is the calendar year `startCalendarYear + t`.
+ */
+function loanPaymentsRealFor(loans: readonly LoanRecord[], startCalendarYear: number, horizonYears: number, priceShift: number): number[] {
+  const dollars = new Array<number>(horizonYears).fill(0)
+  for (const loan of loans) {
+    const { byYear } = loanSchedule(loan, startCalendarYear, startCalendarYear + horizonYears - 1)
+    for (let t = 0; t < horizonYears; t++) dollars[t]! += byYear[t]!
+  }
+  return dollars.map((nominal, t) => nominal / nominalDeflator(startCalendarYear, t, priceShift))
 }
 
 /** The spine (all-retired) route builder — `ParamsBuilders.buildSpineParams`. */
@@ -1206,13 +1228,15 @@ export function survivorMedicalLeanForRun(d: ScenarioDraft): boolean {
   return params !== null && survivorMedicalLeanMoves(params)
 }
 
-/** "Does THIS run carry a spending line priced at its own rate?" — the built params' compiled budget holds a rated track
- *  (gap 4's U4: a line that stays the same dollar amount or goes up by its own percent). Such a line is divided by the
- *  price path's growth (`priceFrame.ts`'s `cpiGrowth`, which reads `medicareCostTrend`), so a new edition of that table
- *  re-prices it even where no Medicare is priced (the register's gap 4 leftover (c)). Route-unioned like its siblings:
- *  the compiled budget is Y-invariant and rides every swept candidate. */
-export function ratedBudgetForRun(d: ScenarioDraft): boolean {
-  return (builtRunParams(d)?.budget?.rated?.length ?? 0) > 0
+/** "Does THIS run carry spending the household fixed in its own dollars?" — the built params' compiled budget holds a
+ *  rated track (gap 4's U4: a line that stays the same dollar amount or goes up by its own percent), or the run carries
+ *  loans (gap 4's U6: `loanPaymentsReal`). Each is divided by the price path's growth (`priceFrame.ts`'s `cpiGrowth`,
+ *  which reads `medicareCostTrend`), so a new edition of that table re-prices it even where no Medicare is priced (the
+ *  register's gap 4 leftover (c)). Route-unioned like its siblings: the compiled budget and the loans' series are
+ *  Y-invariant and ride every swept candidate. */
+export function priceFramedSpendingForRun(d: ScenarioDraft): boolean {
+  const params = builtRunParams(d)
+  return (params?.budget?.rated?.length ?? 0) > 0 || params?.loanPaymentsReal !== undefined
 }
 
 /** "Can the 2026-10-20 working-year tax floor move THIS run?" — the engine-pricing ledger's ROW-LEVEL

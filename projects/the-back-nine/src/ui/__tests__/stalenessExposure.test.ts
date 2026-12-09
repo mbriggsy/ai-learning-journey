@@ -109,6 +109,11 @@ describe('exposureForDraft — a spending line at its own rate (gap 4’s leftov
     expect(exposureForDraft(DEV_SEEDS.dip).ratedSpending, 'the same household with no rated line').toBe('unpriced')
     expect(exposureForDraft(DEV_SEEDS.retired).ratedSpending).toBe('unpriced')
   })
+
+  it('a loan is priced too (gap 4’s U6): its fixed payment is divided by the same price path, so the trend table’s edition re-prices it', () => {
+    expect(exposureForDraft(DEV_SEEDS.mortgage).ratedSpending).toBe('priced')
+    expect(exposureForDraft({ ...DEV_SEEDS.mortgage, loans: [] }).ratedSpending, 'an empty list is no loan').toBe('unpriced')
+  })
 })
 
 describe('exposureForDraft — THE AGE/OVERLAY DIVERGENCE (insight 080’s scar, made falsifiable)', () => {

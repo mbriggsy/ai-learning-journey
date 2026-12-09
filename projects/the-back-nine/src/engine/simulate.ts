@@ -565,6 +565,10 @@ export function cashTermsForYear(
   /** The year's essentials-only spend, the one `netFloor` is computed from (equals `spendingReal`
    *  without a budget). Pure observation, read by the year-by-year table's floor pass. */
   readonly essentialsSpendingReal: number
+  /** Gap 4's U6 (KTD8): the loan payments inside `spendingReal` and `essentialsSpendingReal` this year (the same on both
+   *  tracks), 0 when the run carries no loans, nothing is owed, or the year is a clamped working year. Pure observation,
+   *  read by the year-by-year table's `loanPayments`. */
+  readonly loanReal: number
   /** The working-year tax floor (2026-10-20): the year's OUTSIDE income when the §7 clamp fires —
    *  B = Σ over the LIVING workers of max(0, `earnedIncomeReal_i` − that person's own pre-tax deferral
    *  this year, read BEFORE the employer match merges in) + the clamped ongoing taxable (KTD2/KTD4),
@@ -728,6 +732,16 @@ export function cashTermsForYear(
   //    below) — income whose own tax the household pays outside the portfolio, so a conversion or RMD
   //    on top of it is priced in the brackets the household's income really reaches.
   const clamped = accumulating && livingWorker
+  // Gap 4's U6 (KTD8): the household's loans, in a year the run draws for. Sticky essentials on BOTH tracks, outside the
+  // survivor share (a death never shrinks a loan, R8), so the floor's need and the full need each carry the same payment.
+  // A clamped working year charges none of it here: the household lives on salary there, and U12 charges the loan as
+  // that year's own cash line. Absent, nothing below reads the series and `spending` is the same expression as before.
+  let loanReal = 0
+  if (params.loanPaymentsReal !== undefined && !clamped) {
+    loanReal = params.loanPaymentsReal[t] ?? 0
+    essentialsSpending += loanReal
+    spending += loanReal
+  }
   const net = clamped ? 0 : Math.max(0, spending - earned - sel.gross - ss)
   const netFloor = clamped ? 0 : Math.max(0, essentialsSpending - earned - sel.gross - ss)
   // The working-year tax floor (2026-10-20): the clamped year's outside income, read on the SAME
@@ -791,6 +805,7 @@ export function cashTermsForYear(
     // added to the hot path, so every existing output is byte-identical).
     spendingReal: spending,
     essentialsSpendingReal: essentialsSpending,
+    loanReal,
     workingYearOutside,
     workingYearCheck,
   }
@@ -804,6 +819,8 @@ interface LedgerYearCash {
   readonly nonPortfolio: number
   readonly spendFull: number
   readonly spendFloor: number
+  /** The loan payments inside both spends (gap 4's U6): the call's own `loanReal`. */
+  readonly loan: number
   /** The §7 clamp fired: a working year the run holds to salary. */
   readonly clamped: boolean
 }
@@ -829,6 +846,8 @@ function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, floorPass: bool
     otherIncomeByPerson: cash.income.otherGross.map((gross, i) => ({ gross, taxable: cash.income.otherTaxable[i] ?? 0 })),
     socialSecurity: cash.ss,
     ...(spending !== undefined ? { spending } : {}),
+    // Gap 4's U6 (KTD8): only in a year a loan was charged, so a plan with none writes no key on any row.
+    ...(cash.loan > 0 ? { loanPayments: cash.loan } : {}),
     incomeNotKept,
   }
 }
@@ -1817,6 +1836,17 @@ export function validateParams(params: SimulationParams): string | null {
       return 'budget does not reconcile: annualSpendingReal must equal the budget’s year-0 full-track total (the reconciliation invariant)'
     }
   }
+  // Gap 4's U6 — the loans' series by sim year (KTD8). PRESENCE-KEYED: intake writes no key for a plan with none. Read
+  // year by year over the horizon, NaN first (insights 008/010), so a hole or a short series is refused, never read as
+  // 0: a missing year would drop that year's payment, the rosy side.
+  const loanSeries = params.loanPaymentsReal
+  if (loanSeries !== undefined) {
+    if (!Array.isArray(loanSeries)) return 'loanPaymentsReal invalid (absent when the plan has no loans, else one entry per sim year)'
+    for (let t = 0; t < params.maxHorizonYears; t++) {
+      if (!finiteNonNeg(loanSeries[t] as number))
+        return `loanPaymentsReal[${t}] invalid (the series must cover every sim year of the horizon, each entry a finite dollar ≥ 0)`
+    }
+  }
   return null
 }
 
@@ -2460,6 +2490,7 @@ export function simulate(
           nonPortfolio: cash.nonPortfolioIncomeReal,
           spendFull: cash.spendingReal,
           spendFloor: cash.essentialsSpendingReal,
+          loan: cash.loanReal,
           clamped: cash.workingYearOutside !== undefined,
         }
       }

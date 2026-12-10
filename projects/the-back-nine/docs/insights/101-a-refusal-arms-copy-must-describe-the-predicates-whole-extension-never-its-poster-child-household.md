@@ -3,7 +3,7 @@ title: A refusal arm's copy must describe the predicate's whole extension — ne
 date: 2026-07-23
 phase: The median-advantage + typed-refusal steer increment (review wf_6f89fe6f-35a)
 modules: [src/ui/copy.ts, src/intake/solveDispatch.ts, src/engine/solver/candidates.ts]
-tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice, per-person, each-member, whose-end, lifespans, line-plan-window, reason, lineAbsences, plan-copy-rule, undefined-referent, never-met, leave-out-words, loan-drawer, all-retired]
+tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice, per-person, each-member, whose-end, lifespans, line-plan-window, reason, lineAbsences, plan-copy-rule, undefined-referent, never-met, leave-out-words, loan-drawer, all-retired, review-fix, fix-gate, fallback, medicare-extras, w-withhold]
 ---
 
 ## Problem
@@ -142,3 +142,22 @@ working year costs", a thing the tool never showed them. U7 checked the rule aga
 What it adds: the law runs one step before the sentence. A plan's copy rule is written from its poster child (here the
 working household whose W could hide a payment). Before typing it, list the household shapes that render the string and
 ask of each noun the rule requires: has this household met it? Where it has not, the rule gets a form for that shape.
+
+## Extended (2026-12-09, the W withhold's review, `2698a544` → `d91bb9af`): a review FIX is written from the finding's poster child too
+
+The review found that Goals' Medicare card printed a chosen "use the tool's figure" as "Not answered yet" while the
+working-year cost was owed, because the card reads a built run and none can build. Round 1's fix printed the tool's
+figure "while a fact is owed". That gate was the finding's household, written as a general rule. Round 2's adversary
+built the household the rule also covered: all retired, no accounts, no premium, no other income, its spending owed.
+Its eventual run prices no Medicare at all, so the card named "$244 a month, the tool's own figure" and then flipped
+to "Not answered yet" the moment the fact was given. The gate that is true is the route the finding came from: on the
+date route every run that can build prices the extras (a date needs savings to test, so the overlay always opens with
+its health arm on). Round 2 narrowed the fallback to it and pinned the other household.
+
+The same review reworded "paid once, out of your savings that year": true for the retired household the loan build
+pictured, false in a working year where pay covers the payoff. The engine nets a year's income first on every route.
+
+What it adds: the condition on a fix is a predicate with an extension like any other. Before shipping it, ask what the
+figure or sentence claims (here: "the run will charge this"), find the code that decides that claim, and gate on that
+or on a route where it is proven, never on the state the finding happened to be in. A fix made after a review is new
+code no reviewer has read; this one was caught only because round 2 read it.

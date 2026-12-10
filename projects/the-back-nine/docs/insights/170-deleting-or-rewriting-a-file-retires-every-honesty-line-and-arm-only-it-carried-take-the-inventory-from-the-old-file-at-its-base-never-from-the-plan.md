@@ -3,7 +3,7 @@ title: Deleting or rewriting a file retires every honesty line and test arm only
 date: 2026-11-25
 phase: Act 6, the RightCapital clone (RC4a, b9-5; milestone 1's whole-file review, b9-7, 2026-11-24)
 modules: [docs/plans/6-rightcapital-ui-plan.md, src/ui/copy.ts, e2e/vertical-fit.spec.ts, e2e/rc-screens.spec.ts]
-tags: [deletion, rewrite, port, lost-line, honesty-line, disclosure-map, copy-keys, no-reader, dead-code, test-retirement, describe-titles, port-list, inventory-from-base, calm-but-wrong, datemixed, clone, gate, honesty-gate, conditions, early-return, suppression, inversion, runner-up, runnerUpVizFor, ranked-list, no-dollar, taxRunsGate, port-before-delete, ported-tests, stale-W-picture, second-reader]
+tags: [deletion, rewrite, port, lost-line, honesty-line, disclosure-map, copy-keys, no-reader, dead-code, test-retirement, describe-titles, port-list, inventory-from-base, calm-but-wrong, datemixed, clone, gate, honesty-gate, conditions, early-return, suppression, inversion, runner-up, runnerUpVizFor, ranked-list, no-dollar, taxRunsGate, port-before-delete, ported-tests, stale-W-picture, second-reader, unreachable-state, field-writer, last-caller, w-withhold, stale-docs]
 ---
 
 ## Problem
@@ -119,3 +119,20 @@ stale W" gate went to one of the two new pictures of the same ledger (the W draw
 other: Goals' money picture card printed "Left over in 2026: $16,985" where year 0 at today's spending ran $4,015 short.
 Every copy key survived. Inventory every condition on a deleted surface, then grep every new reader of the data it
 guarded, not only the reader the plan named.
+
+## Extended (2026-12-09): when a STATE stops being reachable, its arms are found by the fields only that state writes, never by its words
+
+The W withhold (`2a253fc2`, council `wf_4e81f0de-84e`) made a date-route run without the working-year cost impossible
+to show, so every arm only that run reached had to go. Nine council seats listed those arms by copy key and by name:
+the banner, Savings' "not asked yet" face, the fan note's loans arm, the home sale help. The builder's inventory from
+the files found three more, and none of them carried a word a seat would have searched for. They keyed on a ledger
+field: Maps' "not asked yet" words and the year table's no-spending note on four pages read `spending` absent, and
+Comparisons' no-W tax arms read `workingYear` absent. The check before accepting each was the field's one writer:
+`ledgerYearRow` leaves `spending` out only in a clamped year of a run without W. The whole-file review then found the
+opposite leftover, code the retired arm had been the last caller of (`AnalysisRunsFrame`'s `door` prop, `2698a544`),
+and five canonical docs that still stated the retired state as live.
+
+What it adds: a retired state has three kinds of dependants, and a list made from the plan's words finds one. (1) The
+arms that name it, found by copy key. (2) The arms that only read a field it alone writes, found by grepping every
+reader of each such field and confirming the writer. (3) What those arms were the last user of: props, slots, test
+assertions that can no longer fail, and every doc sentence that says a household "still meets" the state.

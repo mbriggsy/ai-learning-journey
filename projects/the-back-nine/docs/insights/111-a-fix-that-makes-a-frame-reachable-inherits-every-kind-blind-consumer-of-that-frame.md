@@ -3,7 +3,7 @@ title: A fix that makes a frame reachable inherits every kind-blind consumer of 
 date: 2026-09-03
 phase: Post-Act-4 — the 2026-08-20 intake-walk findings (the completed-intake dead end)
 modules: [src/ui/IntakeApp.tsx, src/ui/Result.tsx, src/intake/AssumptionPanel.tsx, src/intake/AnswerStrip.tsx]
-tags: [reachability, kind-blind, unrepresentable, aria-modal, insight-109, dead-end, ultramode-review, one-producer]
+tags: [reachability, kind-blind, unrepresentable, aria-modal, insight-109, dead-end, ultramode-review, one-producer, store-state, state-machine, idle, inputs-incomplete, reopened-plan, browser-walk, w-withhold]
 ---
 
 ## Problem
@@ -61,3 +61,27 @@ should read the first surface's producer, never re-derive the grammar.
   switches on `kind` must gain an arm; the two that read the shared producers get it for free.
 - Insight 109's rule, one level up: 109 said the WRAPPER is copy; this says the wrapper has consumers,
   and reachability is what decides which of them are live.
+
+## Extended (2026-12-09): the newly common frame arrives in a STORE state too, and only opening the screen showed which one
+
+The W withhold (`2a253fc2`) made "a plan saved with a fact still owed, then reopened" a main path: switch a retired
+person to working on Profile → Family, save, come back tomorrow. Its review (`wf_34ffb99d-f6f`) put seven
+source-reading lenses and eight verifiers on the change, two of them adversaries told to walk that exact sequence, and
+none found the defect. The pilot's browser walk of the three screens the builder had not opened found it in minutes:
+on the reopened plan Snapshot's tiles said "Being worked out from the steady future…" and Cash Flows "Working out your
+plan year by year…", beside "Still needed", and stayed that way.
+
+The cause was one layer below every reader the audit listed. The draft's readers were all right (they name the owed
+fact). The STORE was not: `recompute`'s builder-null branch left a model that had never resolved at `idle`, a rule
+kept for the walk's mid-intake strip, which Act 6 deleted. `tableRunFor` and `copyRunFor` read `idle` as "an answer is
+on its way". In a live session the model had resolved once, so the same owed fact demoted it to `inputs-incomplete`
+and the pages were right, which is why every test and every earlier walk passed. The fix went into the store
+(`2698a544`: the branch commits `inputs-incomplete` whenever it is asked; `d91bb9af`: a never-resolved model moves to
+`pending` for its first run), not into a UI check of the draft, which would have been a second derivation of the
+store's own decision (insight 132). It also closed a residual filed on 2026-09-03 against the same branch.
+
+What it adds: when a fix makes a frame common, list the STATE MACHINE states the frame can arrive in, not only the
+data's readers: first load against live session, before the first answer against after it, a writable tab against a
+read-only one. A rule that says "before X this stays as it was" was written for whatever came before X then; check
+that it still exists. And a handoff's "not walked in a browser" list is review work that reading the source does not
+replace (insight 168): walk it before trusting a clean review.

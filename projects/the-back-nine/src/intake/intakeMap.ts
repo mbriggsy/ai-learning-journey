@@ -186,6 +186,11 @@ export interface MissingFact {
   /** Absent ⇒ `'absent'` (the overwhelmingly common arm; keeps every existing call site
    *  honest without a churn edit). See {@link MissingFactKind}. */
   readonly kind?: MissingFactKind
+  /** The record the fact is entered on, where that is one of a list: the account's place in `enteredAccounts`, or the
+   *  item's in `oneTimeInflows`, read from the same draft this list was (the pages' doors, `src/ui/missingFactDoors.ts`).
+   *  No sentence reads either: two facts that differ only here still share one name. */
+  readonly accountIndex?: number
+  readonly oneTimeIndex?: number
 }
 
 /** Pre-65 OR not-yet-KNOWN age — the ONE ACA-question domain (asked until proven 65+).
@@ -290,17 +295,17 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
     out.push({ labelKey: 'addAccount' })
 
   // Brokerage basis: required per entered taxable account (no safe default).
-  d.enteredAccounts.forEach((a) => {
+  d.enteredAccounts.forEach((a, accountIndex) => {
     if (a.kind === 'brokerage' && a.basis === undefined)
-      out.push({ labelKey: 'accountBasisLabel', personIndex: a.ownerIndex as 0 | 1 })
+      out.push({ labelKey: 'accountBasisLabel', personIndex: a.ownerIndex as 0 | 1, accountIndex })
   })
 
   // Every entered account needs a resolvable blend: a recognized ticker, a
   // household classification for a missed ticker, or the per-account manual
   // blend (burned/062 — never a silent default).
-  d.enteredAccounts.forEach((a) => {
+  d.enteredAccounts.forEach((a, accountIndex) => {
     if (resolveBlend(a, d.tickerClassifications) === null)
-      out.push({ labelKey: 'classifierLegend', personIndex: a.ownerIndex as 0 | 1 })
+      out.push({ labelKey: 'classifierLegend', personIndex: a.ownerIndex as 0 | 1, accountIndex })
   })
 
   // The ACA quote pair: REQUIRED for any household with a pre-65 member, and equally for a
@@ -348,20 +353,22 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
 
   // An inherited IRA's facts, re-judged against the live draft (U13): a fact still owed, or a case version 1 refuses
   // (`inheritedFactsProblems` names which, and the heir it concerns).
-  d.enteredAccounts.forEach((a) => {
+  d.enteredAccounts.forEach((a, accountIndex) => {
     if (a.kind !== 'inherited-ira') return
     if (!isInheritedAccount(a)) {
-      out.push({ labelKey: 'inheritedFigureLabel', personIndex: a.ownerIndex as 0 | 1 })
+      out.push({ labelKey: 'inheritedFigureLabel', personIndex: a.ownerIndex as 0 | 1, accountIndex })
       return
     }
-    for (const p of inheritedFactsProblems(d, a)) out.push({ labelKey: p.labelKey, personIndex: a.ownerIndex as 0 | 1, kind: p.kind })
+    for (const p of inheritedFactsProblems(d, a)) out.push({ labelKey: p.labelKey, personIndex: a.ownerIndex as 0 | 1, kind: p.kind, accountIndex })
   })
 
   // Gap 5's U3 (KTD11): an inheritance or gift whose year has fallen outside the plan's years (a birth year moved in
   // Family moves the last one) is a year the drawer re-asks, never a silent drop or an engine refusal.
   if (d.oneTimeInflows !== undefined) {
     const range = oneTimeYearRange(d)
-    for (const item of d.oneTimeInflows) for (const p of oneTimeInflowProblems(item, range)) out.push({ labelKey: p.labelKey, kind: p.kind })
+    d.oneTimeInflows.forEach((item, oneTimeIndex) => {
+      for (const p of oneTimeInflowProblems(item, range)) out.push({ labelKey: p.labelKey, kind: p.kind, oneTimeIndex })
+    })
   }
 
   return out

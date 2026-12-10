@@ -25,7 +25,7 @@ about markets, lifespans and future law. A gap is a build item, never a note wri
 in words he reads without a PhD, and show the household how we got to the answer, in their own numbers. The queue below is
 ranked under that rule.
 
-▶ **START HERE (2026-12-10, b9-60; ultracode is the default):** First run the close block's check line. **ON THE CLOCK:** the ACA **cliff partial** (on or after 2026-12-12) and the weekly `engine:identity` with the test-count retype (Mon 12-14): the *Dated* table. Until then: (1) Tier 2 *The still-needed line names a fact and opens no door to it…*, opened with `/brief the still-needed line's doors`: the build (its entry's prescription; a UI build, so `back-nine-design` loads first), its review (an adversary, each finding checked), a look in a real browser at both sizes. (2) Tier 0 *A state tax bill kept in the spending answer rides into the working-year quote…*: measure first (its entry's prescription), then the words. (3) Tier 2 *The chart-text audit never checks a chart's words against its "Highcharts.com" credit…*: Snapshot's phone fan. (4) Tier 1 *Stress Test's whole-file review leftovers…* (a). (5) Tier 2 *Comparisons' ACTION ITEMS handle…*. (6) Tier 2 *Three "middle" end balances…*'s residual. (7) Tier 1 *Stress Test's 2026-12-09 Caddie leftovers…*. (8) Tier 4 *CI's browser install swings from 5 to 28 minutes…*. `/distill` when the list below passes 10 (it holds 7). **Words never wait on Briggsy** (the project CLAUDE.md, *The bar*): ship them, `/council` on a real fork.
+▶ **START HERE (2026-12-10, b9-60; ultracode is the default):** First run the close block's check line. **ON THE CLOCK:** the ACA **cliff partial** (on or after 2026-12-12) and the weekly `engine:identity` with the test-count retype (Mon 12-14): the *Dated* table. Until then: (1) ✅ built by b9-61: *The still-needed line names a fact and opens no door to it…* is CLOSED (its leftover pages are the Tier 2 *On Health Care, Stress Test, Social Security and the Tax pages the still-needed line is still plain words…*). (2) Tier 0 *A state tax bill kept in the spending answer rides into the working-year quote…*: measure first (its entry's prescription), then the words. (3) Tier 2 *The chart-text audit never checks a chart's words against its "Highcharts.com" credit…*: Snapshot's phone fan. (4) Tier 1 *Stress Test's whole-file review leftovers…* (a). (5) Tier 2 *Comparisons' ACTION ITEMS handle…*. (6) Tier 2 *Three "middle" end balances…*'s residual. (7) Tier 1 *Stress Test's 2026-12-09 Caddie leftovers…*. (8) Tier 4 *CI's browser install swings from 5 to 28 minutes…*. `/distill` when the list below passes 10 (it holds 7). **Words never wait on Briggsy** (the project CLAUDE.md, *The bar*): ship them, `/council` on a real fork.
 U10's Caddie card stays HARD-FLAG on its two builds (filed Tier 0). The register-wide tier sweep's readings (the
 register header's sweep paragraph) bind the next tier sweep. Next, in order:
 1. **Build 2, the surplus question.** Its plan, `docs/plans/features/working-year-surplus-build-spec.md`, is checked as a whole; its
@@ -362,7 +362,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    to the Caddie or Briggsy's eye; do not re-file it as a copy defect without a read.
 
 2. **Pre-65 ACA premiums are priced real-flat — the sin the Medicare council ruled solver-BLOCKING.**
-   `intakeMap.ts:469-489` (`escalateQuote`) builds both the enrolled premium and the SLCSP benchmark from
+   `intakeMap.ts:476-496` (`escalateQuote`) builds both the enrolled premium and the SLCSP benchmark from
    `acaAgeRatingCurve` factors alone — **no cost-trend term**. Part B was fixed for exactly this reason;
    `oracleToken.ts:112-133` writes the argument out (*"disclose-and-ship is FORBIDDEN — a disclosure fixes
    a number, never a mis-ranking"*). The same argument holds at the 400%-FPL cliff, where the household
@@ -376,7 +376,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    (`adjacentButSharp` at `:90`, `needProse` at `:169`, since 2026-08-03) — **the gate is presence-only**: nothing checks that the prose models the uncapped clawback.
    ⚑ **STRUCTURAL — this is why it isn't a Part B copy-paste:** Part B's schedule is built INSIDE the
    engine, which is why the oracle token can witness it. The ACA escalator lives in **intake**
-   (`intakeMap.ts:469-489`), which the engine cannot import — so an `ACA_PRICING_MODE` flag bolted onto
+   (`intakeMap.ts:476-496`), which the engine cannot import — so an `ACA_PRICING_MODE` flag bolted onto
    intakeMap would be the exact lying-mirror `oracleToken.ts:114-122` warns about. The honest fix moves the
    schedule build to an engine-owned `buildAcaPricingSchedule` beside `partBPricingByT` (`taxOverlay.ts:2900`).
    ⚑ **Re-tag: BLOCKED ON RESEARCH.** No sourced ACA cost-trend primary exists in the repo, so a solver
@@ -392,7 +392,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    claim on this surface. (c) the editable strings are **`copy.ts:1306` and `:1308`** (the key names sit one line
    above), and both must move together.
    ⚑ **The direction claim must be CLIFF-SCOPED, never blanket.** `healthOverlay.ts:286`+`:358` give
-   under-cliff net = `enrolled − slcsp + contribution`, and `intakeMap.ts:876-877` scale **both** streams by
+   under-cliff net = `enrolled − slcsp + contribution`, and `intakeMap.ts:883-884` scale **both** streams by
    the same `escalateQuote` factor — so under the cliff a missing trend is **zero** when E=S
    (`devSeeds.ts:731-732` = 4200/4200) and **reversed (pessimistic)** when E<S, which `copy.ts:283` invites.
    It bites one-way optimistic **only over the cliff** (`healthOverlay.ts:363-367`, full enrolled premium).
@@ -419,7 +419,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      gate; the scoping error was looking inside `projects/the-back-nine/` when the git root is
      `ai-learning-journey`. See the CI note under "Standing cadences".
    - **A false negation on the health sheet (XS).** `copy.ts:1336/960` list *"the benchmark premium itself"*
-     under "Not counted here" while the entered benchmark **is** priced (`intakeMap.ts:877` →
+     under "Not counted here" while the entered benchmark **is** priced (`intakeMap.ts:884` →
      `healthOverlay.ts:277-287`) — the same false-negation shape O16 fixed on the Roth strings.
    </details>
 
@@ -429,7 +429,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    conversion ranking **with** the new disclosure (what the BLOCKED-ON-RESEARCH tag silently assumes), or
    does the token gain an **ACA pricing-mode clause** that withholds the ranking — as Medicare's did — until
    a sourced trend lands?
-   ⚑ **2026-09-04 anchors + two unfiled facts:** `escalateQuote` is `intakeMap.ts:469-489` (not `:272-292`);
+   ⚑ **2026-09-04 anchors + two unfiled facts:** `escalateQuote` is `intakeMap.ts:476-496` (not `:272-292`);
    the "Not counted here" pair is `copy.ts:1287` / `:1292` (not `:911/:913`) and the surface is SIX strings
    (`copy.ts:1287`, `:1292, :1344, :1298, :1306, :1308` — selected by `composeRothOmissionsNote`'s 2×3 matrix, whose
    ACA-priced arm already AFFIRMS the subsidy is counted, so a trend sentence must reconcile with that
@@ -610,7 +610,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    "~89px headroom" — that is the SPINE idle frame's figure; the date arms of `verify:fit` assert ORDER + REACHABILITY only — never fit
    (spec header `vertical-fit.spec.ts line 53-54 at 1c08f2288`). `Result.tsx line 270-272 at 95c715e19`'s "covers the date route honestly" comment was FALSE (never
    minted there; a route-flip render is dropped) — swept 2026-09-04. A crowned-offset params builder ALREADY
-   exists (`buildControlPreviewParams`, `intakeMap.ts:1468-1477`), so parity's base shape is not from zero.
+   exists (`buildControlPreviewParams`, `intakeMap.ts:1475-1484`), so parity's base shape is not from zero.
    Build shape: the ⚑ Folded 2026-09-06 block directly below.
    ⚑ **Folded 2026-09-06 from the superseded b9-3 plan (its item 6, the date-route one-liner) — its 2026-09-04 re-verify clause, still live:** Date-route one-liner (S) via a Caddie card — words must be true on all FOUR date-hero framings
    (anchor on WORK STATUS, never "a date ahead of you"); the one token yours: does it promise parity.

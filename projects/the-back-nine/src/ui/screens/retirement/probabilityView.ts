@@ -45,7 +45,6 @@ import { rawDisplayed } from '@store/memoryModel'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
 import { isDepleted, type DateTrackOutcome, type Headline, type SavedRecommendationV3, type WhatIfLeverV6 } from '@shared/model'
 import { isDateRoute, missingRequiredFacts } from '@intake/intakeMap'
-import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import { firstYearRepeatOf } from '@intake/budgetForm'
 import { loansBesideSpending } from '@intake/loanSchedule'
 import { BAR_RUNG, agedLadderMarks, curveMarks, offsetHasPassed, type CurveMark } from '@viz/curveMarks'
@@ -54,6 +53,7 @@ import type { OddsSeries } from '@viz/charts/oddsByStopYearOptions'
 import type { AnswerNotes } from '../../answerNotes'
 import { selectElevatedAnswer } from '../../answerView'
 import { copy, slots, type VerdictRules } from '../../copy'
+import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { dateOddsText } from '../../dateOdds'
 import { floorLineText, heroLead } from '../../dateHero'
 import { composeDateSplit } from '../../dateSplit'
@@ -269,7 +269,7 @@ export type ProbabilityView =
     }
   | { readonly kind: 'pending'; readonly words: string; readonly caveat: readonly string[] }
   | { readonly kind: 'compute-error'; readonly words: string; readonly retry: string; readonly onRetry: () => void; readonly caveat: readonly string[] }
-  | { readonly kind: 'fallback'; readonly lead: string; readonly lines: readonly string[]; readonly caveat: readonly string[] }
+  | { readonly kind: 'fallback'; readonly missing: MissingFactsView; readonly caveat: readonly string[] }
 
 const CAVEAT = [staticDisclosures.honestLimitsScope, staticDisclosures.honestLimitsValidate] as const
 
@@ -442,14 +442,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const { snapshot, notes, whatIf, record } = input
   const elevated = selectElevatedAnswer(snapshot, input.onRetry, notes.planClock)
   if (elevated.kind === 'fallback') {
-    const facts = missingRequiredFacts(snapshot.draft)
-    const lines = missingFactLines(facts)
-    return {
-      kind: 'fallback',
-      lead: blockedLeadFor(facts),
-      lines: [lines.stillNeeded, lines.cannotPrice].filter((l): l is string => l !== null),
-      caveat: CAVEAT,
-    }
+    return { kind: 'fallback', missing: missingFactsView(missingRequiredFacts(snapshot.draft), snapshot.draft, input.readOnly), caveat: CAVEAT }
   }
   if (elevated.view.kind === 'pending') return { kind: 'pending', words: copy.answerPending, caveat: CAVEAT }
   if (elevated.view.kind === 'compute-error') {

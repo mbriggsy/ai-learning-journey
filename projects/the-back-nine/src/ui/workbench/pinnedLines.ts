@@ -11,7 +11,7 @@ import { verdictReadingText } from '../verdictSentence'
 import { planClockAnchor } from '../bandAnnotations'
 import { copy, slots } from '../copy'
 import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
-import { missingRequiredFacts } from '@intake/intakeMap'
+import { missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import type { OutcomeState } from '@shared/model'
 
@@ -27,6 +27,9 @@ interface PinnedLines {
   readonly lead: string
   readonly second?: string
   readonly status?: string
+  /** The fallback alone: the facts its second line names, for a host that draws their doors (Cash Flows' box,
+   *  `missingFactDoors.ts`). The strings above stay the one form every other host prints. */
+  readonly facts?: readonly MissingFact[]
 }
 
 /** The pinned box's words for the store's current answer. Exported for its tests. */
@@ -63,7 +66,7 @@ export function pinnedLines(snapshot: MemoryModelSnapshot, wallCalendarYear: num
   const facts = missingRequiredFacts(snapshot.draft)
   const lines = missingFactLines(facts)
   const second = [lines.stillNeeded, lines.cannotPrice].filter((l): l is string => l !== null).join(' ')
-  return { lead: blockedLeadFor(facts), ...(second !== '' ? { second } : {}) }
+  return { lead: blockedLeadFor(facts), ...(second !== '' ? { second } : {}), facts }
 }
 
 /** The forms the box can take before its next answer lands, beside the current one (the hidden copy holds the tallest).

@@ -181,6 +181,9 @@ describe('the rules re-judge the stored facts against the live draft (KTD17, KTD
 
   it('missingRequiredFacts names each problem on the heir, with its kind', () => {
     const d = ae5Draft({ ownerDeathYear: 2019 })
-    expect(missingRequiredFacts(d)).toContainEqual({ labelKey: 'inheritedRefusedPre2020', personIndex: 0, kind: 'unrepresentable' })
+    // And on the account, by its place in the list (the door a page gives a still-needed name, `missingFactDoors.ts`).
+    const accountIndex = d.enteredAccounts.findIndex((a) => a.kind === 'inherited-ira')
+    expect(accountIndex).toBeGreaterThanOrEqual(0)
+    expect(missingRequiredFacts(d)).toContainEqual({ labelKey: 'inheritedRefusedPre2020', personIndex: 0, kind: 'unrepresentable', accountIndex })
   })
 })

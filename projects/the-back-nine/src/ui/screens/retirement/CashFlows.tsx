@@ -23,6 +23,9 @@ import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react'
 import { Download } from 'lucide-react'
 import { Button, Caveat, DataTable, PageFrame, Select, type DataTableColumn } from '../../kit'
 import { copy } from '../../copy'
+import type { MissingFactsView } from '../../missingFactDoors'
+import { MissingFactLines } from '../MissingFactLines'
+import type { DrawerTarget } from '../profile/profileView'
 import { DisplayDoor } from '../settings/DisplayDrawer'
 import type { TableView } from '../../workbench/tableRun'
 import type { AccountsTable, CashFlowsPick, CashFlowsTab, CashFlowsView, CfNode, CfRow, SummaryDrill } from './cashFlowsView'
@@ -35,6 +38,9 @@ export interface PinnedIntroWords {
   readonly status?: string
   readonly lead: string
   readonly second?: string
+  /** A plan that owes a fact: the missing facts with their doors, drawn in the second line's place (its plain words stay
+   *  in the hidden reserve). */
+  readonly missing?: MissingFactsView
   /** Every form each line can take next (`reserveForms`, beside the shown one), drawn invisibly in the same cell. */
   readonly reserveStatuses: readonly string[]
   readonly reserveLeads: readonly string[]
@@ -64,6 +70,8 @@ export interface CashFlowsProps {
   readonly view: CashFlowsView
   readonly headingRef: Ref<HTMLHeadingElement>
   readonly intro: PinnedIntroWords
+  /** A still-needed fact's door in the answer box: its drawer, opened over this page. */
+  readonly onOpenFact: (door: DrawerTarget) => void
   readonly caveat: readonly string[]
   readonly onTab: (tab: CashFlowsTab) => void
   readonly onDrill: (drill: SummaryDrill | null) => void
@@ -75,7 +83,7 @@ export interface CashFlowsProps {
   readonly onMapView: (choice: MapsChoice) => void
 }
 
-function PinnedIntro({ words }: { readonly words: PinnedIntroWords }) {
+function PinnedIntro({ words, onOpenFact }: { readonly words: PinnedIntroWords; readonly onOpenFact: (door: DrawerTarget) => void }) {
   // The real lines and the reserve share one grid cell: the cell is as tall as the tallest, so nothing below moves.
   return (
     <div className="grid" data-cash-flows-intro="">
@@ -91,7 +99,11 @@ function PinnedIntro({ words }: { readonly words: PinnedIntroWords }) {
           ) : null}
         </p>
         <p className="text-intro text-stone-900">{words.lead}</p>
-        {words.second !== undefined ? <p className="text-label text-stone-600">{words.second}</p> : null}
+        {words.missing !== undefined ? (
+          <MissingFactLines view={words.missing} onOpen={onOpenFact} />
+        ) : words.second !== undefined ? (
+          <p className="text-label text-stone-600">{words.second}</p>
+        ) : null}
       </div>
       <div className="invisible col-start-1 row-start-1 flex flex-col gap-1" aria-hidden="true">
         <Stack lines={words.reserveStatuses.map((s) => `${words.label} ${s}`)} className="text-label font-semibold" />
@@ -140,7 +152,7 @@ function downloadCsv(csv: string, name: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
 
-export function CashFlows({ view, headingRef, intro, caveat, onTab, onDrill, onAccounts, onFuture, onPick, onMapYear, onMapView, onDisplay }: CashFlowsProps) {
+export function CashFlows({ view, headingRef, intro, caveat, onTab, onDrill, onAccounts, onFuture, onPick, onMapYear, onMapView, onDisplay, onOpenFact }: CashFlowsProps) {
   const titleId = useId()
   const titleRef = useRef<HTMLHeadingElement>(null)
   // A drill, a crumb or a table switch: focus on the panel's title, which names where the reader now is.
@@ -213,7 +225,7 @@ export function CashFlows({ view, headingRef, intro, caveat, onTab, onDrill, onA
       <PageFrame
         title={copy.shellPageCashFlows}
         headingRef={headingRef}
-        intro={<PinnedIntro words={intro} />}
+        intro={<PinnedIntro words={intro} onOpenFact={onOpenFact} />}
         tabs={{ label: view.tabs.label, items: view.tabs.items, value: view.tabs.value, onValueChange: onTab }}
         valuesNote={<DisplayDoor onOpen={onDisplay} />}
         caveat={<Caveat lines={caveat} />}

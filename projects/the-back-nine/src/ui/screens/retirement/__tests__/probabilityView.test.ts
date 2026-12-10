@@ -660,7 +660,13 @@ describe('The answer states', () => {
     const cleared: ScenarioDraft = { ...RETIRED, annualSpendingReal: undefined } as ScenarioDraft
     const fb = probabilityView(input(snap(cleared, { kind: 'inputs-incomplete' } as unknown as ModelAnswer)))
     expect(fb.kind).toBe('fallback')
-    if (fb.kind === 'fallback') expect(fb.lines.length + fb.lead.length).toBeGreaterThan(0)
+    if (fb.kind !== 'fallback') return
+    expect(fb.missing.lead).toBe(copy.answerIncomplete)
+    expect(fb.missing.stillNeeded).toBe(`${copy.answerStillNeeded} ${copy.spendLabel}`)
+    // The name is a door to the drawer the figure is typed in; a read-only tab keeps the plain line and draws none.
+    expect(fb.missing.doors?.names).toEqual([{ key: 'spendLabel', name: copy.spendLabel, door: { kind: 'living' } }])
+    const readOnly = probabilityView({ ...input(snap(cleared, { kind: 'inputs-incomplete' } as unknown as ModelAnswer)), readOnly: true })
+    expect(readOnly.kind === 'fallback' && readOnly.missing.doors).toBeUndefined()
   })
 
   it('an already-failing headline prints 0 and an empty arc; the ceiling prints “better than 9 in 10”', () => {

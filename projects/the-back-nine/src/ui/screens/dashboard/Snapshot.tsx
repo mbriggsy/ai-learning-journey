@@ -17,6 +17,8 @@ import { copy } from '../../copy'
 import type { SnapshotView, StatFigure } from './snapshotView'
 import { ChartBoundary } from '../ChartBoundary'
 import { FanPremiseLine } from '../FanPremiseLine'
+import { MissingFactLines } from '../MissingFactLines'
+import type { DrawerTarget } from '../profile/profileView'
 
 /** Where each card's "open" link goes, wired by the shell (absent: no link). */
 export interface SnapshotDoors {
@@ -37,6 +39,8 @@ export interface SnapshotProps {
   readonly onTry?: () => void
   /** The guided re-walk behind the aged fan's premise door (present only where the tab can write). */
   readonly onReconfirm?: () => void
+  /** A still-needed fact's door: its drawer, opened over this page (the shell's `openLiveDoor`). */
+  readonly onOpenFact: (door: DrawerTarget) => void
 }
 
 const FAN_HEIGHT = 300
@@ -74,7 +78,7 @@ function Stat({ stat, words }: { readonly stat: StatFigure; readonly words?: str
   )
 }
 
-export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, onReconfirm }: SnapshotProps) {
+export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, onReconfirm, onOpenFact }: SnapshotProps) {
   const { ring, stats, invested, fan, rec } = view
   const r = ring.view
   return (
@@ -137,11 +141,7 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
             {r.kind === 'fallback' && ring.missing !== undefined ? (
               <div className="flex flex-col gap-2 py-8 text-left">
                 <p className="text-body font-semibold text-stone-900">{ring.missing.lead}</p>
-                {ring.missing.lines.map((line) => (
-                  <p key={line} className="text-label text-stone-600">
-                    {line}
-                  </p>
-                ))}
+                <MissingFactLines view={ring.missing} onOpen={onOpenFact} />
               </div>
             ) : null}
             {ring.stateClause !== null ? <p className="text-label text-stone-600">{ring.stateClause}</p> : null}

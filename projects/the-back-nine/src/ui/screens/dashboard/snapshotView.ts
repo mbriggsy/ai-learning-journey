@@ -41,10 +41,10 @@ import {
   type KindBucket,
   type SourceAccount,
 } from '@intake/intakeMap'
-import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import { selectElevatedAnswer } from '../../answerView'
 import { planClockAnchor, type BandPlanClockAnchor } from '../../bandAnnotations'
 import { copy, slots, type CopyKey } from '../../copy'
+import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { staticDisclosures } from '../../entryCopy'
 import { bandTrackNote, fanPremise, type FanPremise } from '../../fanNotes'
 import { formatEnteredDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
@@ -161,8 +161,8 @@ export interface SnapshotView {
   readonly ring: {
     readonly title: string
     readonly view: RingView
-    /** The fallback's words: the lead and the missing facts. */
-    readonly missing?: { readonly lead: string; readonly lines: readonly string[] }
+    /** The fallback's words: the lead and the missing facts, each still-needed name a door where the tab can open one. */
+    readonly missing?: MissingFactsView
     /** The page's one state clause (`composeVerdictStateNote`), on a shown answer. */
     readonly stateClause: string | null
   }
@@ -462,14 +462,7 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
   const shown = answer.kind === 'headline' || answer.kind === 'date' ? answer : undefined
   const stateClause = shown === undefined ? null : composeVerdictStateNote(pricedStateForRun(shown.draft), false)
   let missing: SnapshotView['ring']['missing']
-  if (view.kind === 'fallback') {
-    const facts = missingRequiredFacts(snapshot.draft)
-    const lines = missingFactLines(facts)
-    missing = {
-      lead: blockedLeadFor(facts),
-      lines: [lines.stillNeeded, lines.cannotPrice].filter((l): l is string => l !== null),
-    }
-  }
+  if (view.kind === 'fallback') missing = missingFactsView(missingRequiredFacts(snapshot.draft), snapshot.draft, readOnly)
   return {
     ring: { title: copy.snapshotRingTitle, view, ...(missing !== undefined ? { missing } : {}), stateClause },
     stats: statsView(steady, isDateRoute(shown?.draft ?? snapshot.draft)),

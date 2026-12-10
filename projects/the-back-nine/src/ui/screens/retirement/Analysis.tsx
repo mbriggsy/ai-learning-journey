@@ -16,6 +16,7 @@
 import type { ReactNode, Ref } from 'react'
 import { Caveat, PageFrame, type PageFrameHandle } from '../../kit'
 import { copy } from '../../copy'
+import type { DrawerTarget } from '../profile/profileView'
 import { DisplayDoor } from '../settings/DisplayDrawer'
 import { ConfidencePanel } from './Confidence'
 import type { ConfidenceView } from './confidenceView'
@@ -42,6 +43,8 @@ export interface AnalysisProps extends Omit<ProbabilityPanelProps, 'view'> {
   /** RC17's tabs: the panel the shell composes (Comparisons, Savings or Retirement Details), drawn over a reading. It
    *  takes the page's one R13 caveat and carries it beside its chart (`AnalysisRunsFrame`), as Confidence's panel does. */
   readonly runs?: (caveat: ReactNode) => ReactNode
+  /** A still-needed fact's door (the page with no answer names each fact it waits for): its drawer, opened over this page. */
+  readonly onOpenFact: (door: DrawerTarget) => void
 }
 
 const TABS = [
@@ -52,7 +55,7 @@ const TABS = [
   { id: 'retirement-details', label: copy.retirementDetailsTab },
 ] as const
 
-export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm, handle, tray, onDisplay, runs, ...panel }: AnalysisProps) {
+export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm, handle, tray, onDisplay, runs, onOpenFact, ...panel }: AnalysisProps) {
   const intro =
     view.kind === 'reading' ? (
       <div className="flex flex-col gap-1" data-analysis-intro="">
@@ -107,7 +110,7 @@ export function Analysis({ view, headingRef, tab, onTab, confidence, onReconfirm
         {...(handled && tray !== undefined ? { tray } : {})}
       >
         {view.kind !== 'reading' ? (
-          <ProbabilityWaiting view={view} />
+          <ProbabilityWaiting view={view} onOpenFact={onOpenFact} />
         ) : onConfidence ? (
           <ConfidencePanel view={confidence} caveat={caveat} onReconfirm={onReconfirm} />
         ) : onRuns ? (

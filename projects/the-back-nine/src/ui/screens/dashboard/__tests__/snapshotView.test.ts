@@ -245,7 +245,12 @@ describe('Snapshot: the ring card’s states and its one state clause', () => {
     const view = snapshotView(input(snap(draft, { kind: 'inputs-incomplete' } as ModelAnswer)))
     expect(view.ring.view.kind).toBe('fallback')
     expect(view.ring.missing?.lead).toBe(copy.answerIncomplete)
-    expect(view.ring.missing?.lines.length).toBeGreaterThan(0)
+    expect(view.ring.missing?.stillNeeded).toBe(`${copy.answerStillNeeded} ${copy.spendLabel}`)
+    // The name is a door to the drawer the figure is typed in; a read-only tab keeps the plain line and draws none.
+    expect(view.ring.missing?.doors?.names).toEqual([{ key: 'spendLabel', name: copy.spendLabel, door: { kind: 'living' } }])
+    const readOnly = snapshotView({ ...input(snap(draft, { kind: 'inputs-incomplete' } as ModelAnswer)), readOnly: true })
+    expect(readOnly.ring.missing?.stillNeeded).toBe(view.ring.missing?.stillNeeded)
+    expect(readOnly.ring.missing?.doors).toBeUndefined()
     expect(view.ring.stateClause).toBeNull()
   })
 

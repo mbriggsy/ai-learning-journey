@@ -31,6 +31,12 @@ export function missingFactNames(facts: readonly MissingFact[]): { readonly show
   return threeThenMore(facts.map((m) => copy[m.labelKey]))
 }
 
+/** Whose a person's fact is, mid-sentence: their name, else "you" or "your spouse". One producer for the uncapped list
+ *  below and the pages' doors (`src/ui/missingFactDoors.ts`). */
+export function factOwnerName(people: readonly { readonly name?: string | undefined }[], i: 0 | 1): string {
+  return people[i]?.name?.trim() || (i === 0 ? copy.personYouMid : copy.personSpouseMid)
+}
+
 /** EVERY name a block of missing facts holds, no cap: the one surface with room to list them all (setup's box beside
  *  Complete, the last screen before the answer; Act 6 · RC14). Deduped like the capped form, except that a fact two
  *  people both owe names whose it is ("Birth year (you)", "Birth year (Sam)"), since one bare "Birth year" would hide the
@@ -41,7 +47,7 @@ export function missingFactNamesAll(
 ): readonly string[] {
   const owners = new Map<string, Set<0 | 1>>()
   for (const m of facts) if (m.personIndex !== undefined) (owners.get(m.labelKey) ?? owners.set(m.labelKey, new Set()).get(m.labelKey)!).add(m.personIndex)
-  const whose = (i: 0 | 1): string => people[i]?.name?.trim() || (i === 0 ? copy.personYouMid : copy.personSpouseMid)
+  const whose = (i: 0 | 1): string => factOwnerName(people, i)
   return [
     ...new Set(
       facts.map((m) =>

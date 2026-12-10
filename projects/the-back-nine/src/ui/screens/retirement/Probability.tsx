@@ -18,6 +18,8 @@ import { ArrowUpRight, SquarePen } from 'lucide-react'
 import { Button, ChartTitle, LoadingVeil, Ring, Select } from '../../kit'
 import { verdictDescribedBy } from '../../disclaimerId'
 import { copy, slots } from '../../copy'
+import { MissingFactLines } from '../MissingFactLines'
+import type { DrawerTarget } from '../profile/profileView'
 import type { BarsView, HalfView, LeftPick, ProbabilityChart, ProbabilityView, RightPick } from './probabilityView'
 import { ChartBoundary } from '../ChartBoundary'
 
@@ -371,7 +373,7 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
 }
 
 /** The panel's body while the answer is not a reading: the computing frame, the retry, the missing facts. */
-export function ProbabilityWaiting({ view }: { readonly view: Exclude<ProbabilityView, { kind: 'reading' }> }) {
+export function ProbabilityWaiting({ view, onOpenFact }: { readonly view: Exclude<ProbabilityView, { kind: 'reading' }>; readonly onOpenFact: (door: DrawerTarget) => void }) {
   switch (view.kind) {
     case 'pending':
       return (
@@ -391,12 +393,8 @@ export function ProbabilityWaiting({ view }: { readonly view: Exclude<Probabilit
     case 'fallback':
       return (
         <div className="flex flex-col gap-2 py-8" data-probability="fallback">
-          <p className="text-body font-semibold text-stone-900">{view.lead}</p>
-          {view.lines.map((line) => (
-            <p key={line} className="text-label text-stone-600">
-              {line}
-            </p>
-          ))}
+          <p className="text-body font-semibold text-stone-900">{view.missing.lead}</p>
+          <MissingFactLines view={view.missing} onOpen={onOpenFact} />
         </div>
       )
   }

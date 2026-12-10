@@ -300,6 +300,10 @@ const FACT_STEPS: Readonly<Record<string, readonly SetupStepId[]>> = {
   qIrmaaSeedHeading: ['goals'],
 }
 
+/** The table's keys: every fact the household can still enter (the test on this table proves it against the source).
+ *  Read by the pages' doors, which must cover the same list (`src/ui/missingFactDoors.ts`). */
+export const FACT_STEP_KEYS: readonly string[] = Object.keys(FACT_STEPS)
+
 /** The steps a fact sits on; a key this table has not met counts on every step, so a new fact can only take a ✓ away. */
 export const factSteps = (labelKey: string): readonly SetupStepId[] => FACT_STEPS[labelKey] ?? SETUP_STEPS
 

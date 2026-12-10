@@ -171,12 +171,13 @@ describe('a stored item re-judged against the live draft (KTD11)', () => {
     const older = { ...retired, people: [retired.people[0], { ...retired.people[1], birthYear: 1960, currentAge: 66 }] } as ScenarioDraft
     expect(oneTimeYearRange(older).last).toBe(LAST - 1)
     const facts = missingRequiredFacts(withItems(older, [{ ...BOTH, year: LAST }]))
-    expect(facts).toEqual([{ labelKey: 'oneTimeYearLabel', kind: 'absent' }])
+    // The fact names its item by its place in the list, for the door a page gives its name (`missingFactDoors.ts`).
+    expect(facts).toEqual([{ labelKey: 'oneTimeYearLabel', kind: 'absent', oneTimeIndex: 0 }])
     expect(buildSpineParams(withItems(older, [{ ...BOTH, year: LAST }]))).toBeNull()
   })
 
   it('a year before the plan’s first is an absent fact too', () => {
-    expect(missingRequiredFacts(withItems(retired, [{ ...BOTH, year: 2025 }]))).toEqual([{ labelKey: 'oneTimeYearLabel', kind: 'absent' }])
+    expect(missingRequiredFacts(withItems(retired, [{ ...BOTH, year: 2025 }]))).toEqual([{ labelKey: 'oneTimeYearLabel', kind: 'absent', oneTimeIndex: 0 }])
   })
 
   it('while an age is unknown, only that age is named (no year is judged against a guessed horizon)', () => {
@@ -400,7 +401,7 @@ describe('R17 for a home sale: dated in or before the save year, an arrived sale
 describe('a home sale re-judged against the live draft (KTD11)', () => {
   it('a sale whose year fell outside the plan’s years is re-asked under its own label; the seed carries no problem', () => {
     expect(missingRequiredFacts(DEV_SEEDS.homesale)).toEqual([])
-    expect(missingRequiredFacts(withItems(retired, [{ ...SALE, year: 2025 }]))).toEqual([{ labelKey: 'oneTimeSaleYearLabel', kind: 'absent' }])
+    expect(missingRequiredFacts(withItems(retired, [{ ...SALE, year: 2025 }]))).toEqual([{ labelKey: 'oneTimeSaleYearLabel', kind: 'absent', oneTimeIndex: 0 }])
   })
 })
 

@@ -97,6 +97,7 @@ import { planClockAnchor } from '../bandAnnotations'
 import { DEFAULT_DISPLAY, type DisplaySettings } from '../displaySettings'
 import { useSaveAnnouncer, type ResultSaveProp } from '../saveAnnouncer'
 import { oneTimeSaveYear, type BalancesYear } from '../resultSave'
+import { missingFactsView } from '../missingFactDoors'
 import { pinnedLines, reserveForms } from '../workbench/pinnedLines'
 import { answerKey, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
@@ -944,11 +945,13 @@ export default function Shell({
       ...(lines.status !== undefined ? { status: lines.status } : {}),
       lead: lines.lead,
       ...(lines.second !== undefined ? { second: lines.second } : {}),
+      // A plan that owes a fact: its names as doors, read off the live draft the doors open on.
+      ...(lines.facts !== undefined && lines.facts.length > 0 ? { missing: missingFactsView(lines.facts, snapshot.draft, readOnly) } : {}),
       reserveStatuses: [copy.workbenchPinnedRefiguring, copy.answerProvisionalTag],
       reserveLeads: reserve.leads,
       reserveSeconds: snapshot.answer.kind === 'date' ? reserve.seconds : [],
     }
-  }, [screen, snapshot, wallCalendarYear])
+  }, [screen, snapshot, wallCalendarYear, readOnly])
 
   // THE SHELL'S WORDS, ON TRANSITIONS ONLY: the answer being worked out again, else the shown table updating.
   const status = snapshot.refiguring ? 'refiguring' : cfView?.updating != null ? 'updating' : 'idle'
@@ -1883,6 +1886,7 @@ export default function Shell({
               onTry={onTry}
               {...(onKeep !== undefined ? { onKeep } : {})}
               {...(onReview !== undefined && !readOnly ? { onReconfirm: onReview } : {})}
+              onOpenFact={openLiveDoor}
             />
           </>
         ) : prob !== null ? (
@@ -1891,6 +1895,7 @@ export default function Shell({
             {staleBanner}
             <Analysis
               view={prob}
+              onOpenFact={openLiveDoor}
               headingRef={headingRef}
               tab={analysisTab ?? 'probability'}
               onTab={(tab) => {
@@ -2056,6 +2061,7 @@ export default function Shell({
               view={cfView}
               headingRef={headingRef}
               intro={cfIntro}
+              onOpenFact={openLiveDoor}
               caveat={CASH_FLOWS_CAVEAT}
               onTab={(tab) => {
                 setCfTab(tab)

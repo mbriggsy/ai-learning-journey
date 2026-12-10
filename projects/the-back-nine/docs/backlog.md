@@ -7140,6 +7140,7 @@ re-clear it from this list.
 
 - **Prescription:** read 48377155709's step log to see whether the 28 minutes went to apt (`--with-deps`) or to the browser download. A slow download: cache `~/.cache/ms-playwright` keyed on the installed Playwright version, and install the system packages alone (`playwright install-deps`). A slow apt: no clean cache exists, so it points at the runner image or its mirror instead. Re-measure the step on the next ten runs either way.
 - ⚑ NEGATIVE: never lower a job limit below its worst green plus the worst install seen (a 15-minute quick-job limit would have failed two of the three green runs above); the limit is the hang's catch, never the flake's fix.
+- **A second failure shape (added 2026-12-09, b9-56).** The step can also fail outright: on 2026-12-09 at about 22:17 and 22:35 UTC apt found none of the browser's system packages ("Unable to locate package" for every one, exit 100) on three jobs across two runs (`aff31b50`'s fit thirds 1 and 3, run 48418405620; `f15f0c70`'s quick job, run 48421283627), while fit third 2 passed in the same minutes; `gh run rerun <id> --failed` went green. A retry around the install step, or an apt cache, covers this shape too.
 
 ### ✅ CLOSED 2026-12-08 — Calibration's run without conversions also asks a many-futures run it never reads, holding the one engine worker while it runs
 

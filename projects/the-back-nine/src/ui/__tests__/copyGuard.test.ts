@@ -1047,7 +1047,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     homeSaleStateAll: slots.homeSaleStateAll('Pennsylvania'),
     homeSaleStateNoIncomeTax: slots.homeSaleStateNoIncomeTax('Florida'),
     homeSaleHousingLine: slots.homeSaleHousingLine(2030, true),
-    homeSaleKeptHelpLoans: slots.homeSaleKeptHelpLoans(['Mortgage', 'Car loan'], 2030),
+    homeSaleKeptHelpLoans: slots.homeSaleKeptHelpLoans(['Mortgage', 'Car loan'], ['Mortgage'], 2030, true),
     homeSaleLoanRunsPast: slots.homeSaleLoanRunsPast('Mortgage', 2030),
     homeSaleFlagOpenBefore: slots.homeSaleFlagOpenBefore(2028),
     homeSaleFlagOpenInYear: slots.homeSaleFlagOpenInYear(2028),

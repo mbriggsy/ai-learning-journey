@@ -14,7 +14,7 @@ import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
 import { NetWorth } from '../../NetWorth'
 import { netWorthView, type DrawerTarget } from '../../profileView'
-import { loanPayoffFloor, loanReadMonth } from '../loanFields'
+import { loanPayoffFloor, loanReadMonth, loanSaveHolds, loanStatementCheck } from '../loanFields'
 
 /**
  * Gap 4's U7 (the plan's U7 test scenarios), on the real store and the real drawer: a loan added, renamed, re-read,
@@ -63,7 +63,19 @@ function type(box: HTMLElement, text: string) {
 }
 const box = (dialog: HTMLElement, label: string) => within(dialog).getByRole('textbox', { name: label })
 const pick = (dialog: HTMLElement, label: string) => act(() => fireEvent.click(within(dialog).getByRole('radio', { name: label })))
-const save = (dialog: HTMLElement) => act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave })))
+/** A real press: the pointer goes down (the drawer records the statement check then on screen), then the click. */
+function save(dialog: HTMLElement) {
+  const button = within(dialog).getByRole('button', { name: copy.profileDrawerSave })
+  act(() => {
+    fireEvent.pointerDown(button)
+    fireEvent.click(button)
+  })
+}
+/** A figure typed and left in its box (never blurred): Save's own commit is what reads it. */
+function typeNoBlur(box: HTMLElement, text: string) {
+  act(() => box.focus())
+  fireEvent.change(box, { target: { value: text } })
+}
 const loansOf = (model: MemoryModel): readonly LoanRecord[] | undefined => model.getSnapshot().draft.loans
 
 function typeAe3(dialog: HTMLElement) {
@@ -149,6 +161,57 @@ describe('the loan drawer: add, edit, delete (R5, KTD7)', () => {
     expect(within(dialog).queryByText(/first month’s interest/)).toBeNull()
     expect(loansOf(model)).toBeUndefined()
     expect(recompute).not.toHaveBeenCalled()
+  })
+
+  it('an early payoff year inside the century saves a payment the walk alone never pays off, and reads back its lump (round 2)', () => {
+    const { model } = profileStore(RETIRED)
+    const dialog = open(model, { kind: 'new-loan' })
+    typeAe3(dialog)
+    type(box(dialog, copy.loanPaymentLabel), '1,502')
+    type(box(dialog, copy.loanPayoffLabel), String(Y + 10))
+    // 120 payments of $1,502 leave $299,672 at the start of Y + 10, by the closed form.
+    const lump = formatMoney(Math.round(owedAfter(AE3.balance, AE3.rate, 1_502, 120)))
+    expect(lump).toBe('299,672')
+    expect(within(dialog).getByText(slots.loanLumpReadBack(Y + 10, lump))).toBeInTheDocument()
+    expect(within(dialog).queryByText(/paid off in/), 'no payoff month to read back').toBeNull()
+    save(dialog)
+    expect(loansOf(model)![0]).toMatchObject({ monthlyPayment: 1_502, payoffYear: Y + 10 })
+  })
+
+  it('Save pressed straight from the payment box holds once with the payoff check in view; the second Save saves (round 2)', () => {
+    const { model, recompute } = profileStore(RETIRED)
+    const dialog = open(model, { kind: 'new-loan' })
+    type(box(dialog, copy.loanNameLabel), 'Mortgage')
+    pick(dialog, copy.blueprintBothOfYou)
+    type(box(dialog, copy.loanBalanceLabel), '300,000')
+    type(box(dialog, copy.loanRateLabel), '6')
+    // A payment with tax and insurance in it: by the closed form it pays off in August of Y + 17, not December of Y + 29.
+    typeNoBlur(box(dialog, copy.loanPaymentLabel), '2,298.65')
+    const payoff = closedPayoff(AE3.balance, AE3.rate, 2_298.65, Y, 1)
+    expect(payoff).toBe(`August ${Y + 17}`)
+    const readBack = slots.loanPayoffReadBack('2,298.65', payoff)
+    save(dialog)
+    expect(loansOf(model), 'held: nothing saved').toBeUndefined()
+    expect(recompute).not.toHaveBeenCalled()
+    const note = dialog.querySelector('[data-profile-drawer-note]') as HTMLElement
+    expect(note, 'the prompt and the check in the notice slot').not.toBeNull()
+    expect([...note.querySelectorAll('p')].map((p) => p.textContent)).toEqual([copy.loanSaveCheckPrompt, readBack])
+    expect(copy.loanSaveCheckPrompt).toBe('Check the payoff month below against your statement, then Save again.')
+    save(dialog)
+    expect(loansOf(model)![0]).toMatchObject({ monthlyPayment: 2_298.65 })
+  })
+
+  it('which Saves hold: a new loan straight from its box; never after the hold, with its check already shown, or on a rename', () => {
+    const loan: LoanRecord = { ...MORTGAGE.loans![0]!, monthlyPayment: 2_298.65 }
+    const check = loanStatementCheck(loan)!
+    expect(loanSaveHolds(undefined, loan, null), 'new, pressed straight from the payment box').toBe(true)
+    expect(loanSaveHolds(undefined, loan, slots.loanPayoffReadBack('2,298.65', 'December 2055')), 'another check on screen').toBe(true)
+    expect(loanSaveHolds(undefined, loan, check), 'the same figures after the hold, or its check already shown').toBe(false)
+    const stored = MORTGAGE.loans![0]!
+    expect(loanSaveHolds(stored, { ...stored, name: 'Home loan' }, null), 'a rename only').toBe(false)
+    expect(loanSaveHolds(stored, { ...stored, payoffYear: Y + 10 }, null), 'an early payoff year only').toBe(false)
+    expect(loanSaveHolds(stored, loan, loanStatementCheck(stored)), 'a payment moved, the old check on screen').toBe(true)
+    expect(loanSaveHolds(undefined, { ...loan, monthlyPayment: 1_502, payoffYear: Y + 10 }, null), 'no month to check').toBe(false)
   })
 
   it('a rate of 6.875% shows as typed after the commit and reaches the record exactly (b9-56)', () => {

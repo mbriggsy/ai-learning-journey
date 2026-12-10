@@ -4374,6 +4374,8 @@ for (const size of RC12_SIZES) {
 //   the phone) with its payoff read-back and every line under the fields reachable; Escape hands focus back to the row;
 // - ?seed=retired: no loan, so the kinds list stays off the phone; a first loan through Add account's Loan saves, and its
 //   row is on screen and focused (the kind switches to Loans in the same render), the list then on the phone too;
+//   and a payment saved straight from its box holds once, the prompt and its payoff check in the notice slot, in view,
+//   and the second Save saves (round 2 of the loan half's review: KTD10's statement check is never skipped);
 // - ?seed=dateloan: U12's "Loan payments" row in the W drawer's money picture, its words inside the drawer (the b9-53
 //   close's landmine (c): shipped unmeasured at both sizes).
 for (const size of RC12_SIZES) {
@@ -4438,6 +4440,36 @@ for (const size of RC12_SIZES) {
       await expect(page.locator('main.result [data-networth-header="loans"]')).toContainText('($30,000)')
       await expect(page.locator('main.result [data-networth-category="loans"]'), 'a loan exists: the kinds list shows on the phone too').toBeVisible()
       await noSidewaysScroll(page, 'retired net-worth first loan')
+    })
+
+    test('?seed=retired: Save pressed straight from the payment box holds once, the payoff check in view; the second Save saves', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 60_000)
+      await gotoSeedFinal(page, 'retired')
+      await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+      await toProfile(page, PROFILE['net-worth'], size.phone)
+      await page.getByRole('button', { name: copy.profileAddAccount }).click()
+      await page.getByRole('menuitem', { name: copy.loanKind }).click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('textbox', { name: copy.loanNameLabel }).fill('Mortgage')
+      await dialog.locator('[data-choice-group="loan-owner"] label').filter({ hasText: copy.blueprintBothOfYou }).click()
+      await dialog.getByRole('textbox', { name: copy.loanBalanceLabel }).fill('300,000')
+      await dialog.getByRole('textbox', { name: copy.loanRateLabel }).fill('6')
+      // A payment with tax and insurance in it, left in its box: Save is the press that commits it.
+      await dialog.getByRole('textbox', { name: copy.loanPaymentLabel }).fill('2,298.65')
+      await dialog.getByRole('button', { name: copy.profileDrawerSave }).click()
+      // Held: the drawer stays, the prompt and the check in the notice slot (it never scrolls), inside the window. By the
+      // closed form, $300,000 at 0.5% a month paying $2,298.65 is paid off with its 212th payment, 211 months after the
+      // read month (the pinned page day's month, never before the build year's January).
+      const pinned = new Date(pinnedDay(page) * 86_400_000)
+      const read = pinned.getUTCFullYear() < SEED_BUILD_YEAR ? { y: SEED_BUILD_YEAR, m: 0 } : { y: pinned.getUTCFullYear(), m: pinned.getUTCMonth() }
+      const payoff = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(read.y, read.m + 211, 1))
+      const note = dialog.locator('[data-profile-drawer-note] p')
+      await expect(note).toHaveText([copy.loanSaveCheckPrompt, slots.loanPayoffReadBack('2,298.65', payoff)])
+      for (const line of await note.all()) await expect(line, 'the check is in view without a scroll').toBeInViewport({ ratio: 1 })
+      await expect(dialog.getByRole('button', { name: copy.profileDrawerSave }), 'Save still in view').toBeInViewport({ ratio: 1 })
+      await dialog.getByRole('button', { name: copy.profileDrawerSave }).click()
+      await expect(page.getByRole('dialog'), 'the second Save saves').toHaveCount(0)
+      await expect(page.locator('main.result [data-networth-header="loans"]')).toContainText('($300,000)')
     })
 
     test('?seed=dateloan: the money picture’s "Loan payments" row reads inside the W drawer (U12’s row, measured)', async ({ page }) => {

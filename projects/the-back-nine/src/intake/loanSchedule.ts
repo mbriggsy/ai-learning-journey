@@ -20,7 +20,8 @@
  * early payoff year, that year charges the balance the walk holds at its start, at once, and no payments, and nothing is
  * charged after it. A payoff past the plan's last year charges every year to the last. A payment that never pays the
  * balance off (at or below the first month's interest), or that pays it off only after a century of payments, charges
- * 12 payments every year and leaves the rest unpaid: the drawer refuses both before Save ({@link loanProblems}); the
+ * 12 payments every year and leaves the rest unpaid: the drawer refuses both before Save ({@link loanProblems}), the
+ * second unless an early payoff year inside the century ends it (that year's lump is the walk's exact balance); the
  * codec never runs this walk (KTD9), so only a hand-made record reaches the walk with one.
  *
  * DOLLARS. Everything here is in the loan's own fixed dollars (a payment never changes in dollars, R7). Deflating to the
@@ -30,8 +31,8 @@ import type { LoanRecord } from '@shared/model'
 
 /** How far the walk goes before it calls a balance never paid off: a century of monthly payments, far past any plan's
  *  last year. A payment just above the first month's interest can take longer than that (or a small one at 0%); the
- *  drawer refuses such a loan ({@link loanProblems}), and a hand-made one is read as outliving the plan, its payments
- *  charged to the plan's last year. */
+ *  drawer refuses such a loan unless an early payoff year inside the century ends it ({@link loanProblems}), and a
+ *  hand-made one is read as outliving the plan, its payments charged to the plan's last year. */
 const MAX_MONTHS = 1_200
 
 /** The walk's reach in whole years, as the drawer's refusal says it. */
@@ -134,8 +135,9 @@ export type LoanProblem =
   /** The payment is at or below the first month's interest, so the balance never falls. */
   | { readonly kind: 'never-paid-off'; readonly firstMonthInterest: number }
   /** The payment beats the first month's interest but the walk finds no payoff within its century (`naturalPayoff`
-   *  null): $1,502 a month on $300,000 at 6%, or $200 a month on $300,000 at 0%. Its own kind, since "the first month's
-   *  interest alone is $X" is false there (b9-56, the loan half's review). */
+   *  null) and no early payoff year inside the century ends it: $1,502 a month on $300,000 at 6%, or $200 a month on
+   *  $300,000 at 0%. Its own kind, since "the first month's interest alone is $X" is false there (b9-56, the loan half's
+   *  review). With an early payoff year the walk holds a balance for (round 2), the loan has an exact lump and saves. */
   | { readonly kind: 'outlives-walk'; readonly years: number }
   /** The early payoff year comes after the payments alone would have paid the loan off. */
   | { readonly kind: 'payoff-after-natural'; readonly naturalPayoff: LoanMonth }
@@ -164,8 +166,10 @@ export function loansBesideSpending(loans: readonly LoanRecord[] | undefined): L
 export function loanProblems(loan: LoanRecord): readonly LoanProblem[] {
   const firstMonthInterest = loan.balance * (loan.interestRate / 12)
   if (loan.monthlyPayment <= firstMonthInterest) return [{ kind: 'never-paid-off', firstMonthInterest }]
-  const { naturalPayoff } = walk(loan)
-  if (naturalPayoff === null) return [{ kind: 'outlives-walk', years: LOAN_WALK_YEARS }]
+  const { naturalPayoff, balanceAtStart } = walk(loan)
+  if (naturalPayoff === null) {
+    return loan.payoffYear === undefined || !balanceAtStart.has(loan.payoffYear) ? [{ kind: 'outlives-walk', years: LOAN_WALK_YEARS }] : []
+  }
   if (loan.payoffYear !== undefined && loan.payoffYear > naturalPayoff.year) {
     return [{ kind: 'payoff-after-natural', naturalPayoff }]
   }

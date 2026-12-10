@@ -3953,6 +3953,9 @@ export const copy = {
   loanPaymentLabel: 'Monthly payment',
   loanPaymentHelp: 'Principal and interest only. Property tax and insurance stay in your living expenses.',
   errLoanPayment: 'Type the monthly payment, above $0.',
+  // Round 2 of the loan half's review: Save pressed straight from a figure's box holds the drawer once, the payoff
+  // read-back under this line in the notice slot (`loanSaveHolds`), so the statement check is never skipped.
+  loanSaveCheckPrompt: 'Check the payoff month below against your statement, then Save again.',
   loanPayoffLabel: 'Year it’s paid off early (optional)',
   loanPayoffHelp:
     'The year you plan to pay off what’s left all at once: one payment of what’s left that year, not extra payments along the way. Leave it blank if it’s paid on schedule.',
@@ -6108,16 +6111,31 @@ export const slots = {
   homeSaleStateNoneOfMainHome: (state: string): string => `${state}, this plan’s state, taxes none of a main home’s gain.`,
   homeSaleStateAll: (state: string): string => `${state}, this plan’s state, taxes all of the gain.`,
   homeSaleStateNoIncomeTax: (state: string): string => `${state}, this plan’s state, has no income tax.`,
-  /** R11's housing sentence, by route (`year` null until the drawer has one); gap 4's `budgetDateRouteEndNote` the pattern. */
   /** The kept question's help when the plan holds a loan (b9-56, the loan half's review): a loan entered on Net Worth
    *  keeps charging after a sale, or charges what is still owed as a lump in its early payoff year, so the kept figure
-   *  must not take it off as well, or the payoff counts twice. Names via the list joiner; `year` null until the drawer has
-   *  one. No loan: `homeSaleKeptHelp`, unchanged. */
-  homeSaleKeptHelpLoans: (names: readonly string[], year: number | null): string =>
-    `What’s left after buying the next home, before any income tax on the sale. Don’t take off ${andList(names.map((n) => `“${n}”`))}, entered on Net Worth: if ${names.length > 1 ? 'one of them is' : 'it’s'} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}, and it’s paid once, out of your savings that year. Take off any other loan on it. $0 if nothing is left.`,
+   *  must not take it off as well, or the payoff counts twice. `names` is every loan (never take it off); `payoffNames`
+   *  the loans told to set their early payoff year to the sale year: every loan until the drawer has a year (`year`
+   *  null), then only those still charging after it (round 2: a loan that ends at or before the sale gets only the
+   *  "Don't take off" part). `fromSavings` false on a date-route plan with no working-year cost, where a working year's
+   *  payoff lump is charged nowhere (the register's Tier 0 W entry), so the help never says how it's paid; otherwise the
+   *  lump is drawn from savings before the sale's year-end credit (the register's Tier 1 sale-paid loan entry). No loan:
+   *  `homeSaleKeptHelp`, unchanged. Names via the list joiner. */
+  homeSaleKeptHelpLoans: (names: readonly string[], payoffNames: readonly string[], year: number | null, fromSavings: boolean): string => {
+    const quoted = (ns: readonly string[]): string => andList(ns.map((n) => `“${n}”`))
+    const head = `What’s left after buying the next home, before any income tax on the sale. Don’t take off ${quoted(names)}, entered on Net Worth`
+    const tail = 'Take off any other loan on it. $0 if nothing is left.'
+    if (payoffNames.length === 0) return `${head}. ${tail}`
+    const who =
+      payoffNames.length === names.length
+        ? names.length > 1 ? 'one of them is' : 'it’s'
+        : payoffNames.length > 1 ? `one of ${quoted(payoffNames)} is` : `${quoted(payoffNames)} is`
+    const paid = fromSavings ? ', and it’s paid once, out of your savings that year, before the sale’s money arrives at the year’s end' : ''
+    return `${head}: if ${who} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}${paid}. ${tail}`
+  },
   /** The sale drawer's read-back for a loan whose last payment comes after the sale year (b9-56, the loan half's review). */
   homeSaleLoanRunsPast: (name: string, year: number): string =>
     `“${name}” still has payments after ${year}. If it’s on this home, set its early payoff year to ${year} on Net Worth, or they keep coming after the sale.`,
+  /** R11's housing sentence, by route (`year` null until the drawer has one); gap 4's `budgetDateRouteEndNote` the pattern. */
   homeSaleHousingLine: (year: number | null, dateRoute: boolean): string =>
     `Selling a home can end some housing costs, such as property tax or home insurance, and start others, such as rent or a retirement community’s monthly fee. The answer doesn’t change your spending when the home sells: change those costs, or add new ones, in Expenses.${
       dateRoute

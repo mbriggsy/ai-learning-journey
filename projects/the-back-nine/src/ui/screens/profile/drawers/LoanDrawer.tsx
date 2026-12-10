@@ -5,8 +5,14 @@
  * and interest, and an optional year it is paid off early. Each refusal shows under the field it names, the walk's
  * included (`loanFields.ts`). Under the fields: the payoff read-back with its statement check and an early payoff's lump,
  * where the payment must be left out, and the two can't-know lines. Delete removes the loan.
+ *
+ * THE STATEMENT CHECK IS NEVER SKIPPED (round 2 of the loan half's review). Save commits the focused box and saves in the
+ * same press, so a payment typed and saved straight from its box would save before its payoff read-back ever showed.
+ * Each press (any pointer down or key down, in the capture phase, before the box's blur commits it) records the check
+ * then on screen; Save holds the drawer open once when the loan's figures moved and the check it saves with is not that
+ * one (`loanSaveHolds`), the prompt and the check in the notice slot, which never scrolls. A second Save saves.
  */
-import { useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { LoanOwner } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
 import { ChoiceGroup, DrawerFields, MoneyInput, PercentInput, TextInput, WholeInput } from '../../../kit'
@@ -21,6 +27,8 @@ import {
   loanFormFrom,
   loanLeaveOutWords,
   loanReadBacks,
+  loanSaveHolds,
+  loanStatementCheck,
   storedLoan,
   wallMonth,
   type LoanField,
@@ -49,8 +57,30 @@ export function LoanDrawer({ at, model, open, readOnly, leaveAsk, onClose, onClo
   const couple = opened.people.length > 1
   const people = ([0, 1] as const).map((i) => tablePerson(opened, i, 0, 0))
   const readIn = loanBalanceReadIn(stored, form, now)
-  const readBacks = loanReadBacks(loanCandidate(form, stored, id, now, opened.startCalendarYear), stored, now)
+  const candidate = loanCandidate(form, stored, id, now, opened.startCalendarYear)
+  const readBacks = loanReadBacks(candidate, stored, now)
   const leaveOut = loanLeaveOutWords(opened, form.monthlyPayment)
+  // The statement check on screen (after each commit), and the one on screen when the latest press began.
+  const statementCheck = loanStatementCheck(candidate)
+  const rendered = useRef<string | null>(null)
+  const shownAtPress = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    rendered.current = statementCheck
+  })
+  useEffect(() => {
+    if (!open) return
+    const mark = () => {
+      shownAtPress.current = rendered.current
+    }
+    document.addEventListener('pointerdown', mark, true)
+    document.addEventListener('keydown', mark, true)
+    return () => {
+      document.removeEventListener('pointerdown', mark, true)
+      document.removeEventListener('keydown', mark, true)
+    }
+  }, [open])
+  // The check Save held on; its prompt shows while the fields still read back that check.
+  const [held, setHeld] = useState<string | null>(null)
   return (
     <ProfileDrawer
       open={open}
@@ -58,12 +88,18 @@ export function LoanDrawer({ at, model, open, readOnly, leaveAsk, onClose, onClo
       icon={<ProfileIcon icon="loan" />}
       readOnly={readOnly}
       isDirty={edit.isDirty}
+      {...(held !== null && held === statementCheck ? { note: [copy.loanSaveCheckPrompt, held] } : {})}
       onSave={() => {
-        const res = saveEdit(
-          model,
-          (d) => buildLoan(d, storedLoan(d, id), id, seed, { ...edit.read(), ...(couple ? {} : { owner: 'first' as const }) }, now),
-          NO_RULE_FIELD,
-        )
+        const build = (d: typeof opened) => buildLoan(d, storedLoan(d, id), id, seed, { ...edit.read(), ...(couple ? {} : { owner: 'first' as const }) }, now)
+        const before = model.getSnapshot().draft
+        const pre = build(before)
+        const saving = pre.ok ? storedLoan(pre.draft, id) : undefined
+        if (saving !== undefined && loanSaveHolds(storedLoan(before, id), saving, shownAtPress.current)) {
+          edit.setCheck({ fields: {}, elsewhere: [] })
+          setHeld(loanStatementCheck(saving))
+          return false
+        }
+        const res = saveEdit(model, build, NO_RULE_FIELD)
         if (!res.saved) {
           edit.setCheck(res.check)
           return false

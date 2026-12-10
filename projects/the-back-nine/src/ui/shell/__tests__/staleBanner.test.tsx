@@ -19,6 +19,7 @@ import { currentEpochDay } from '../../scenarioFromDraft'
 import { epochDayToCalendarYear } from '@store/staleness'
 import { councilBudgetHousehold } from '@intake/__tests__/typedBelowWitnesses'
 import { workingYearCostStaleLine } from '@intake/workingYearLeftOver'
+import { loansBesideSpending } from '@intake/loanSchedule'
 import { buildSpineParams, healthcarePriced, isDateRoute, missingRequiredFacts, spineMedicarePriced } from '@intake/intakeMap'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 
@@ -689,6 +690,18 @@ describe('the W gap: a date answer with no figure for a working year (RC13b)', (
     appModel.update(() => ended)
     render(<StaleHarness readOnly />)
     expect(line()?.textContent).toBe(copy.stalenessWUnansweredNote)
+  })
+
+  it('a loan whose last payment falls in the plan’s first year still charges a working year, so the line names it (the boundary)', () => {
+    // $3,000 at 6%, $579.98 a month read January of the plan's first year: 6 payments, all in that year (year 0).
+    const { workingYearCost: _bw, workingYearLeftOver: _bl, ...loanNoW } = DEV_SEEDS.dateloan
+    const car = DEV_SEEDS.dateloan.loans![0]!
+    const lastInYear0: ScenarioDraft = { ...loanNoW, loans: [{ ...car, balance: 3_000, balanceYear: loanNoW.startCalendarYear, balanceMonth: 1 }] }
+    expect(loansBesideSpending(lastInYear0.loans)?.lastYear, '[test setup] its last charge is in year 0').toBe(loanNoW.startCalendarYear)
+    plantDateHero()
+    appModel.update(() => lastInYear0)
+    render(<StaleHarness readOnly />)
+    expect(line()?.textContent).toBe(`${copy.stalenessWUnansweredNote} ${copy.stalenessWUnansweredLoans}`)
   })
 })
 

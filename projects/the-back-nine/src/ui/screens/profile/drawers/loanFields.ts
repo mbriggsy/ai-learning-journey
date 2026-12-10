@@ -139,7 +139,8 @@ export function deleteLoan(d: ScenarioDraft, id: string): ScenarioDraft {
 /**
  * Save: the edited loan in the list (an edit in its own place, a new one on the end), or every refusal under the field
  * it names, the walk's problems included (KTD7: a payment that never pays the balance off, or pays it off only after a
- * century of payments, and an early payoff year past the natural payoff). A Save with nothing changed writes nothing (no re-stamp).
+ * century of payments with no early payoff year inside it, and an early payoff year past the natural payoff). A Save
+ * with nothing changed writes nothing (no re-stamp).
  */
 export function buildLoan(
   d: ScenarioDraft,
@@ -187,20 +188,50 @@ export function buildLoan(
   return { ok: true, draft: withLoans(d, list) }
 }
 
+/** The statement check the drawer reads back for a loan (R11, KTD10): its payoff month at its payment. Null until the loan
+ *  is complete, and for a payment whose walk finds no payoff within its century (no month to check). */
+export function loanStatementCheck(candidate: LoanRecord | null): string | null {
+  if (candidate === null) return null
+  const s = loanSchedule(candidate, candidate.balanceYear, candidate.balanceYear)
+  if (s.naturalPayoff === null) return null
+  return slots.loanPayoffReadBack(formatMoneyCents(candidate.monthlyPayment), monthYearWords(s.naturalPayoff.year, s.naturalPayoff.month))
+}
+
+/**
+ * Whether Save holds the drawer open once for the statement check (b9-56, the loan half's review, round 2). Save blurs
+ * the focused box and saves in the same press, so a payment typed and saved straight from its box would never show the
+ * payoff read-back, KTD10's designed guard (a payment with tax and insurance in it pays off years early). A new loan, or
+ * one whose balance, rate or payment moved, holds when the check it saves with is not the one on screen when the press
+ * began (`shown`: null when none was). The second press, the check then on screen, saves; so does one whose check was
+ * already shown, an edit that moves none of the three figures, and a loan with no month to check.
+ */
+export function loanSaveHolds(stored: LoanRecord | undefined, saving: LoanRecord, shown: string | null): boolean {
+  const moved =
+    stored === undefined ||
+    saving.balance !== stored.balance ||
+    saving.interestRate !== stored.interestRate ||
+    saving.monthlyPayment !== stored.monthlyPayment
+  if (!moved) return false
+  const check = loanStatementCheck(saving)
+  return check !== null && check !== shown
+}
+
 /** The read-backs under the fields (R11, KTD10): the payoff month with its statement check, and an early payoff's lump.
- *  Empty until the loan is complete, and for a payment that never pays it off within the walk's century (its refusal
- *  speaks at Save, `loanProblems`). An early payoff year past the natural payoff keeps the payoff month, which says why
- *  Save refuses it, and has no lump; nor does one below the floor Save refuses (`loanPayoffFloor`: the walk holds
- *  nothing before the read year, so a lump there would read "the $0 still owed"). */
+ *  Empty until the loan is complete. A payment whose walk finds no payoff within its century has no month to check; its
+ *  refusal speaks at Save (`loanProblems`), unless an early payoff year inside the century ends it, whose lump reads back
+ *  (round 2). An early payoff year past the natural payoff keeps the payoff month, which says why Save refuses it, and has
+ *  no lump; nor does one below the floor Save refuses (`loanPayoffFloor`: the walk holds nothing before the read year, so
+ *  a lump there would read "the $0 still owed"), nor one past the walk's century (refused too). */
 export function loanReadBacks(candidate: LoanRecord | null, stored: LoanRecord | undefined, now: LoanMonth): readonly string[] {
   if (candidate === null) return []
   const s = loanSchedule(candidate, candidate.balanceYear, candidate.balanceYear)
-  if (s.naturalPayoff === null) return []
-  const out = [slots.loanPayoffReadBack(formatMoneyCents(candidate.monthlyPayment), monthYearWords(s.naturalPayoff.year, s.naturalPayoff.month))]
+  const check = loanStatementCheck(candidate)
+  const out = check === null ? [] : [check]
   if (
     s.payoffLump !== undefined &&
     candidate.payoffYear !== undefined &&
-    candidate.payoffYear >= loanPayoffFloor(candidate.payoffYear, stored, candidate.balanceYear, now)
+    candidate.payoffYear >= loanPayoffFloor(candidate.payoffYear, stored, candidate.balanceYear, now) &&
+    !loanProblems(candidate).some((p) => p.kind === 'outlives-walk')
   ) {
     out.push(slots.loanLumpReadBack(candidate.payoffYear, formatMoney(Math.round(s.payoffLump))))
   }

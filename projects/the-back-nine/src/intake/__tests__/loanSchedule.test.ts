@@ -151,7 +151,12 @@ describe('loanProblems — what only the walk can see (KTD7)', () => {
     // $1,502 on $300,000 at 6% (first month's interest $1,500), and $200 on $300,000 at 0% (1,500 months).
     expect(loanProblems({ ...AE3, monthlyPayment: 1_502 })).toEqual([{ kind: 'outlives-walk', years: 100 }])
     expect(loanProblems({ ...AE3, interestRate: 0, monthlyPayment: 200 })).toEqual([{ kind: 'outlives-walk', years: 100 }])
-    expect(loanProblems({ ...AE3, monthlyPayment: 1_502, payoffYear: 2040 }), 'refused whatever the early payoff year').toEqual([{ kind: 'outlives-walk', years: 100 }])
+    // Round 2: an early payoff year inside the century ends it with an exact lump, so it saves. 120 payments of $1,502
+    // from January 2026 leave B(1 + i)^n − P((1 + i)^n − 1)/i = $300,000 × 1.005^120 − $1,502 × (1.005^120 − 1)/0.005
+    // = $299,672.24 at the start of 2036 (closed form, worked outside the module).
+    expect(loanProblems({ ...AE3, monthlyPayment: 1_502, payoffYear: 2036 }), 'an early payoff inside the century saves').toEqual([])
+    expect(loanSchedule({ ...AE3, monthlyPayment: 1_502, payoffYear: 2036 }, 2026, 2026).payoffLump).toBeCloseTo(299_672.24, 2)
+    expect(loanProblems({ ...AE3, monthlyPayment: 1_502, payoffYear: 2200 }), 'a payoff year past the walk’s reach is still refused').toEqual([{ kind: 'outlives-walk', years: 100 }])
     // 99 years is inside it: $252.53 on $300,000 at 0% pays 1,187 months of $252.53 ($299,753.11), then the $246.89 left
     // (over 1% of the payment) in month 1,188, December 2124.
     expect(loanProblems({ ...AE3, interestRate: 0, monthlyPayment: 252.53 })).toEqual([])

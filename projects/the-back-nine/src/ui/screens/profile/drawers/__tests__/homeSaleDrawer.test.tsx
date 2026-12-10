@@ -389,22 +389,38 @@ describe('a loan on the plan (b9-56, the loan half’s review): the payoff is co
   const loan = MORTGAGE.loans![0]!
   it('the kept help names the loan and the sale year; the read-back names only a loan still charging after the sale year', () => {
     const words = homeSaleLoanWords(MORTGAGE, Y + 4)
-    expect(words.keptHelp).toBe(slots.homeSaleKeptHelpLoans(['Mortgage'], Y + 4))
-    expect(words.keptHelp).toContain('Don’t take off “Mortgage”, entered on Net Worth')
-    expect(words.keptHelp).toContain(`set its early payoff year there to ${Y + 4}`)
+    expect(words.keptHelp).toBe(slots.homeSaleKeptHelpLoans(['Mortgage'], ['Mortgage'], Y + 4, true))
+    expect(words.keptHelp).toBe(
+      `What’s left after buying the next home, before any income tax on the sale. Don’t take off “Mortgage”, entered on Net Worth: if it’s on this home, set its early payoff year there to ${Y + 4}, and it’s paid once, out of your savings that year, before the sale’s money arrives at the year’s end. Take off any other loan on it. $0 if nothing is left.`,
+    )
     expect(words.loans).toEqual([slots.homeSaleLoanRunsPast('Mortgage', Y + 4)])
     expect(homeSaleLoanWords(MORTGAGE, Y + 28).loans, 'its last year, Y + 29, is after a Y + 28 sale').toHaveLength(1)
     expect(homeSaleLoanWords(MORTGAGE, Y + 29).loans, 'nothing charged after a sale in its last year').toEqual([])
+    // Round 2: a loan whose last charge is in or before the sale year is told only not to take it off.
+    expect(homeSaleLoanWords(MORTGAGE, Y + 29).keptHelp, 'ends in the sale year: no payoff instruction').toBe(
+      'What’s left after buying the next home, before any income tax on the sale. Don’t take off “Mortgage”, entered on Net Worth. Take off any other loan on it. $0 if nothing is left.',
+    )
     const paidAtSale: ScenarioDraft = { ...MORTGAGE, loans: [{ ...loan, payoffYear: Y + 4 }] }
     expect(homeSaleLoanWords(paidAtSale, Y + 4).loans, 'an early payoff in the sale year ends it there').toEqual([])
-    expect(homeSaleLoanWords(paidAtSale, Y + 4).keptHelp, 'the help still says not to take it off').toBe(slots.homeSaleKeptHelpLoans(['Mortgage'], Y + 4))
-    // Until the drawer has a year, the help says "the year it closes" and no loan line shows.
-    expect(homeSaleLoanWords(MORTGAGE, undefined)).toEqual({ keptHelp: slots.homeSaleKeptHelpLoans(['Mortgage'], null), loans: [] })
-    expect(slots.homeSaleKeptHelpLoans(['Mortgage'], null)).toContain('to the year it closes')
-    // Two loans: both named, "one of them".
+    expect(homeSaleLoanWords(paidAtSale, Y + 4).keptHelp, 'the help still says not to take it off, and no more').toBe(slots.homeSaleKeptHelpLoans(['Mortgage'], [], Y + 4, true))
+    expect(homeSaleLoanWords(paidAtSale, Y + 4).keptHelp).not.toContain('early payoff year')
+    // Until the drawer has a year, the help says "the year it closes", tells every loan, and no loan line shows.
+    expect(homeSaleLoanWords(MORTGAGE, undefined)).toEqual({ keptHelp: slots.homeSaleKeptHelpLoans(['Mortgage'], ['Mortgage'], null, true), loans: [] })
+    expect(slots.homeSaleKeptHelpLoans(['Mortgage'], ['Mortgage'], null, true)).toContain('to the year it closes')
+    // Two loans, the car loan ending before Y + 4: both named not to take off, only the mortgage told the sale year.
     const two: ScenarioDraft = { ...MORTGAGE, loans: [loan, { ...loan, id: 'loan-car', name: 'Car loan', balance: 20_000, monthlyPayment: 500 }] }
-    expect(homeSaleLoanWords(two, Y + 4).keptHelp).toContain('Don’t take off “Mortgage” and “Car loan”, entered on Net Worth: if one of them is on this home')
+    expect(homeSaleLoanWords(two, Y + 4).keptHelp).toContain(`Don’t take off “Mortgage” and “Car loan”, entered on Net Worth: if “Mortgage” is on this home, set its early payoff year there to ${Y + 4}`)
     expect(homeSaleLoanWords(two, Y + 4).loans, 'the car loan ends before Y + 4').toEqual([slots.homeSaleLoanRunsPast('Mortgage', Y + 4)])
+    expect(homeSaleLoanWords(two, undefined).keptHelp, 'no year yet: both told').toContain('if one of them is on this home, set its early payoff year there to the year it closes')
+  })
+  it('a date-route plan with no working-year cost never says the payoff comes out of savings (round 2)', () => {
+    const { workingYearCost: _w, ...noW } = DEV_SEEDS.dateloan
+    const words = homeSaleLoanWords(noW, Y + 1)
+    expect(words.keptHelp).toBe(slots.homeSaleKeptHelpLoans(['Car loan'], ['Car loan'], Y + 1, false))
+    expect(words.keptHelp).toBe(
+      `What’s left after buying the next home, before any income tax on the sale. Don’t take off “Car loan”, entered on Net Worth: if it’s on this home, set its early payoff year there to ${Y + 1}. Take off any other loan on it. $0 if nothing is left.`,
+    )
+    expect(homeSaleLoanWords(DEV_SEEDS.dateloan, Y + 1).keptHelp, 'W carried: the savings clause stays').toContain('out of your savings that year, before the sale’s money arrives')
   })
   it('a plan with no loan keeps today’s words exactly', () => {
     expect(homeSaleLoanWords(HOMESALE, Y + 4)).toEqual({ keptHelp: copy.homeSaleKeptHelp, loans: [] })
@@ -413,7 +429,7 @@ describe('a loan on the plan (b9-56, the loan half’s review): the payoff is co
   it('the drawer shows the loan help under the kept figure and the loan line under the fields', () => {
     const { model } = profileStore(withItems(MORTGAGE, [sale()]))
     const dialog = open(model, { kind: 'home-sale', index: 0 })
-    expect(box(dialog, copy.homeSaleKeptLabel)).toHaveAccessibleDescription(slots.homeSaleKeptHelpLoans(['Mortgage'], Y + 4))
+    expect(box(dialog, copy.homeSaleKeptLabel)).toHaveAccessibleDescription(slots.homeSaleKeptHelpLoans(['Mortgage'], ['Mortgage'], Y + 4, true))
     expect(texts(dialog, '[data-home-sale-loan]')).toEqual([slots.homeSaleLoanRunsPast('Mortgage', Y + 4)])
     expect(texts(dialog, '[data-home-sale-housing]')[0]).not.toContain('mortgage')
   })

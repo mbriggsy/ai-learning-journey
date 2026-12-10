@@ -1062,6 +1062,10 @@ is a guess a verifier must check, never a fact
 
 ## Caddie walks and fleets
 
+- **(b9-64, 12-10) A `CADDIE_PAGES` walk has no `landing` state, and one combined bundle keeps the panel to one target.**
+  The panel's `firstState` defaults to `landing`, so name the first page state in its args. Copy the states into one
+  target's `real/` and `phone/` folders, numbered in user order (`01-health-page`, `02-health-tray-open`, …): the panel
+  seats its lenses per target, and one target of four states a viewport ran 27 agents (`wf_475acfc5-0ea`).
 - **(b9-38, 12-08) The walk's Roth row on `healthnc` and `healthss` waits on the discount line's own words.** The line
   (`copy.rothDiscountEnds`) reads the plan's table runs and the copay gate's runs, so it lands after the row draws, with
   no busy flag, like the copay sentence below. `SEED_EXTRAS` in `e2e/caddie-walk.spec.ts` waits on "stops entirely past
@@ -1594,6 +1598,9 @@ refusal witness), so `gotoSeedFinal` times out on it — anchor on `main.result`
 
 ## UI and product
 
+- **(b9-64, 12-10) A person's `pia` in the draft is a YEAR's benefit.** The intake asks the monthly statement figure and
+  stores it times 12; Profile and the re-entry gate print `pia / 12`. A line that quotes it divides by 12 (Stress Test's
+  Social Security line first printed "$28,000 a month").
 - **(b9-54, 12-09) The RightCapital reference screenshots are not on this laptop.** `docs/research/rightcapital-ui-reference.md` points at
   `C:/Users/brigg/.claude/projects/C--users-brigg-ai-learning-journey-projects-the-back-nine/b9-ui-research/`, and no `rc-shell` folder
   exists anywhere under `C:/Users/brigg` on the rebuilt Dell (searched 6 levels deep, 12-09). Build a clone unit from the build sheet's

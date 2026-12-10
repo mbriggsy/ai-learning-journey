@@ -45,7 +45,7 @@ Precedence on conflict: the **roadmap's You-Are-Here table** wins on build statu
 | `pnpm verify:doc-stats` | Doc-number **drift** gate — six arms: the test count, the register's open count, the insights index, every line-numbered code citation in the live docs, every numbered insight's four required sections, and `TODO.md`'s shape (one START HERE with no chain of earlier sessions, one close block, one distill list, no standing landmines section, a capped start-of-file section). What each arm checks lives once in the roadmap's [Validation-gates](docs/roadmap.md#validation-gates) table's "Doc-number drift" row |
 | `pnpm caddie:walk` | The Caddie capture harness (`playwright.caddie.config.ts` → `e2e/caddie-walk.spec.ts`, port 4195) — driven by the `caddie` skill, not a CI gate |
 | `pnpm doc:reanchor` | Re-anchors line-numbered doc citations from a git diff (`scripts/reanchor-citations.mjs`) — a MUTATION tool that rewrites docs, not a check and not a CI gate; `verify:doc-stats` arm 4 is the gate it serves |
-| `pnpm engine:identity` | The per-seed identity check every engine or `intakeMap` commit carries (`scripts/engine-sweep/`; the Act 5 plan's Verification Contract): freezes `--base` (default HEAD) by `git archive` outside the repo, records every dev seed and aged plant through the app's own calls in the copy and in the tree, and compares key by key; the first printed line goes in the commit message. `--strip=<arm prefix>` for a move made on purpose, `--plant=<key>` for the $1 vacuity witness, `--clean` to remove the frozen copies. About 80 minutes for the tree side at 88 keys (the date seeds dominate; `docs/landmines.md`, the identity tool's entry); run it alone, never beside the suite or a fit run. A laptop proof, not a CI gate |
+| `pnpm engine:identity` | The per-seed identity check, run **once a week**, not per commit (Test cadence below; `scripts/engine-sweep/`): freezes `--base` (default HEAD) by `git archive` outside the repo, records every dev seed and aged plant through the app's own calls in the copy and in the tree, and compares key by key; the first printed line goes in the commit message. `--strip=<arm prefix>` for a move made on purpose, `--plant=<key>` for the $1 vacuity witness, `--clean` to remove the frozen copies. About 80 minutes for the tree side at 88 keys (the date seeds dominate; `docs/landmines.md`, the identity tool's entry); run it alone, never beside the suite or a fit run. A laptop proof, not a CI gate |
 
 ## Test cadence (Briggsy, 2026-11-22: "approved")
 
@@ -61,6 +61,18 @@ of CI reds no whole-list rerun caught a product bug the targeted runs missed (th
 - **`verify:fit` locally only for Windows readings** (planting or measuring a frame: CI gives only ubuntu's), and then
   only the arms being measured (`-g`), alone on a quiet tree. A change that moves a slot's text runs the arms that read
   that slot (`docs/landmines.md`, the fit gate's slot bullet), never the whole harness.
+- **`engine:identity` once a week, not per commit** (Briggsy, 2026-12-09: "yep go"). Why: from 11-27 to 12-09 about 30
+  per-commit runs, each an hour or more with nothing beside it, all came back as their commits predicted; none caught a
+  move nobody expected. This replaces any plan's or register prescription's per-commit identity step.
+  - **Every commit that changes `src/engine` or `intakeMap` code** (tests and comments don't count) writes one line in
+    its message: `engine identity: predicts none`, or `engine identity: predicts <the keys or arms it means to move>`.
+  - **The weekly run is due each Monday.** The first B9 session on or after the due date runs it before any other work,
+    alone, with free memory checked first (`docs/landmines.md`, the identity tool's entries):
+    `pnpm engine:identity --base=<the checkpoint>`. Every moved key must match a prediction line from the commits since
+    the checkpoint. A move no line predicts is traced with `--keys=<those keys>` against the suspect commits' parents,
+    then fixed or filed before other work.
+  - **TODO's *Dated* table carries the checkpoint sha and the next due date**, and START HERE's ON THE CLOCK names it.
+    The commit that moves them carries the run's first printed line.
 - **The fit harness computes each date-search answer once per run** (preflight, 2026-12-07: `src/store/fitEngineCache.ts`,
   switched on by `playwright.fit.config.ts` alone; the first third went 31.7 → 16.0 min, all 248 tests green). The engine
   is pure, so a later page with the identical request reads the stored answer. A test that watches the engine WORK (the

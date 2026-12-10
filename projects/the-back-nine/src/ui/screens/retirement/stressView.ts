@@ -22,7 +22,9 @@
  * WHAT THE COUNTS CAN'T SAY (the plan's R9; insight 174: a 10-step count often has nothing to show), once every bar has
  * landed: one line names every bar that prints Baseline's count (never a bar with no number), or, where Baseline already
  * prints "0 of 10", says no stress can read lower; each stress whose bar lands above Baseline gets its own fixed sentence
- * (`STRESS_WORDS`' `above`, never a per-plan reason); and where Combined holds such a stress, one line says so.
+ * (`STRESS_WORDS`' `above`, never a per-plan reason); and where Combined holds such a stress, one line says so. Where
+ * Combined reads below Baseline one note says how likely "all at once" is and where a few can be run together (the tray's
+ * Edit), and where the bars ran with some stresses turned off there, one note says so: one few is not every few.
  */
 import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import {
@@ -264,7 +266,9 @@ export function stressView(input: StressViewInput): StressPageView {
     readsAt.push(input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
     if (plan.track === 'floor') readsAt.push(copy.snapshotRingEssentialsNote)
   }
-  const counts = loading ? [] : countNotes(baseline, counted, input.bars.has('combined'), [...input.bars.keys()].filter((id) => id !== 'combined').length)
+  /** The stresses this plan offers that the bars ran without (turned off in Edit). */
+  const turnedOff = STRESS_IDS.filter((id) => input.offers[id] === null && !committed.on[id]).length
+  const counts = loading ? [] : countNotes(baseline, counted, input.bars.has('combined'), [...input.bars.keys()].filter((id) => id !== 'combined').length, turnedOff)
   return {
     kind: 'bars',
     title: copy.stressTitle,
@@ -285,6 +289,7 @@ function countNotes(
   counted: readonly { readonly id: StressBarId; readonly count: string; readonly height: number }[],
   combinedAsked: boolean,
   singlesAsked: number,
+  turnedOff: number,
 ): string[] {
   const notes: string[] = []
   const same = counted.filter((b) => b.count === baseline.count).map((b) => barName(b.id))
@@ -311,6 +316,10 @@ function countNotes(
   // count beside the single bars reads as a forecast, the falsely alarming direction). A note of its own, straight after
   // the line that reads Combined's count, so on the phone it leads the chart with it.
   if (combined !== undefined && singlesAsked >= 2 && rankOf(combined) < rankOf(baseline)) notes.push(slots.stressCombinedHowLikely(singlesAsked))
+  // Some of the plan's stresses turned off: the bars speak for the ones left on alone, and one few is not every few (a
+  // mild pair at Baseline's count read as "a few don't pile up for us"). "Can read lower" needs a Combined count with
+  // room under it: none at "0 of 10", and none where Combined has no number.
+  if (turnedOff > 0) notes.push(slots.stressSomeOff(turnedOff, combined !== undefined && combined.height > 0))
   const above = counted.filter((b): b is typeof b & { readonly id: StressId } => b.id !== 'combined' && rankOf(b) > rankOf(baseline)).map((b) => b.id)
   // One line per reason, naming every bar above for it (the drops and lower returns share theirs), in the page's order.
   const byReason = new Map<(names: readonly string[]) => string, string[]>()

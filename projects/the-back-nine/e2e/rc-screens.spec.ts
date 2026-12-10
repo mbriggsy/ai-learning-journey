@@ -3697,8 +3697,9 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
       const drawn = await stressBars(page)
       const baseRank = countRank(drawn.find((b) => b.id === 'baseline')!.count)
       const notes = await page.locator('[data-stress-note]').allInnerTexts()
-      // How likely "all at once" is, wherever Combined reads below Baseline ((d) of the 2026-12-09 Caddie leftovers): one
-      // note, on ONE line at his window (a second line put `dip`'s handle past the frame).
+      // How likely "all at once" is, wherever Combined reads below Baseline ((d) of the 2026-12-09 Caddie leftovers), and
+      // where a few can be run together (the whole-file review leftovers' (i)): one note, on TWO lines at his window, a
+      // sentence each (a third line puts `dip`'s handle past the frame).
       const combinedBar = drawn.find((b) => b.id === 'combined')
       const howLikely = page.locator('[data-stress-note]').filter({ hasText: slots.stressCombinedHowLikely(drawn.filter((b) => b.id !== 'baseline' && b.id !== 'combined').length) })
       await expect(howLikely, `${seed}: the how-likely note`).toHaveCount(combinedBar !== undefined && countRank(combinedBar.count) < baseRank ? 1 : 0)
@@ -3708,7 +3709,7 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
           range.selectNodeContents(el)
           return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
         })
-        expect(lines, `${seed}: the how-likely note holds one line`).toBe(1)
+        expect(lines, `${seed}: the how-likely note holds two lines`).toBe(2)
       }
       for (const b of drawn) {
         if (b.id === 'baseline' || countRank(b.count) <= baseRank) continue

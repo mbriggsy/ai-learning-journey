@@ -8600,10 +8600,28 @@ export const slots = {
    *  held the first draft ("All at once is less likely than any one of these alone."): "alone", read as "this one and
    *  none of the others", turns logic into a guess, and with nothing after it the line read as "9 of 10 unless the
    *  near-impossible happens". So: "rarer" (never the page's odds), the stresses counted, no "alone", and what the page
-   *  draws no bar for, a few of them together. ONE LINE at his window's note column: a second line puts `dip`'s ACTION
-   *  ITEMS handle past the frame (712.3 of 731 with one line, about 20 px a line, measured 2026-12-10). */
-  stressCombinedHowLikely: (n: number): string =>
-    n <= 2 ? 'Both together is rarer than either one.' : `All ${countWord(n)} together is rarer than any one, but ${n === 3 ? 'two' : 'a few'} can pile up.`,
+   *  draws no bar for, a few of them together.
+   *  THEN WHERE TO RUN A FEW (the whole-file review leftovers' (i), 2026-12-10): the page draws one stress or all of
+   *  them, so "a few can pile up" left the reader to guess a straight line from the single bars to Combined (the rosy
+   *  guess). Edit picks which stresses run, and Refresh then runs Combined on the ones left on (the tray's own line
+   *  names Refresh once Edit is saved), so the second sentence names that place and what is done there (insight 206: a
+   *  place and an act, never a result the press doesn't run), and no size (insight 174). "Leave … on", the drawer's own
+   *  words: its list opens with every stress ticked, and the first draft's "Choose a few" sent a fresh reader looking
+   *  for boxes to tick. With two stresses there is nothing to point at (the pair IS Combined), so the line ends on the
+   *  half the first draft was held for lacking: it can happen.
+   *  TWO LINES at his window's 405 px note column, a sentence each (measured 2026-12-10 in the live page): a third
+   *  puts `dip`'s ACTION ITEMS handle past the frame (712.1 of 731 with two, about 20 px a line). */
+  stressCombinedHowLikely: (n: number): string => {
+    if (n <= 2) return 'Both together is rarer than either one, but it can happen.'
+    const few = n === 3 ? 'two' : 'a few'
+    return `All ${countWord(n)} together is rarer than any one, but ${few} can pile up. Action items → Edit: leave ${few} on to test them together.`
+  },
+  /** Where the bars ran with some of the plan's stresses turned off in Edit (`off` of them): the page says so, and where
+   *  Combined drew (`combined`), that another few can read lower. The how-likely note's pointer sends the reader to test a
+   *  few, and one mild pick (two bars and Combined all at Baseline's count) read as "a few don't pile up for us", one
+   *  mix standing in for every other (the false-pass hunter, 2026-12-10). No size and no promise: "can". */
+  stressSomeOff: (off: number, combined: boolean): string =>
+    `${upperFirst(countWord(off))} ${off === 1 ? 'stress is' : 'stresses are'} turned off under Action items → Edit.${combined ? ' A different few can read lower.' : ''}`,
   // --- Investment (Act 6 · RC12). A percent here is a share of the savings, printed by `investmentView.ts`'s one rounding
   // rule; the dollar figures are entered balances (facts, so no "~"). ---
   assetPct: (pct: number): string => `${pct}%`,

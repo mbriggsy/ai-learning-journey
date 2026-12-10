@@ -1902,6 +1902,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     stressBaseDropAtRetirement: slots.stressBaseDropAtRetirement('624,000', 20, '124,800'),
     stressBaseDropAtRetirementMiddle: slots.stressBaseDropAtRetirementMiddle('1,170,000', 20, '234,000'),
     stressCombinedHowLikely: [2, 3, 7].map((n) => slots.stressCombinedHowLikely(n)).join(' / '),
+    stressSomeOff: [slots.stressSomeOff(1, true), slots.stressSomeOff(5, true), slots.stressSomeOff(6, false)].join(' / '),
     stressBaseTaxes: slots.stressBaseTaxes(20, '1,200'),
     stressBaseTaxesOwn:
       slots.stressBaseTaxesOwn(2026, '5,400', 20, '6,500', false, null) +

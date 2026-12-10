@@ -161,13 +161,23 @@ describe('stressView — the bars', () => {
     const v = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(9))], ['combined', ready(headline(3))]]))
     expect(v.notes[0]).toBe(`${slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket], slots.xOfTen(9))} ${slots.stressCombinedLowerAfterSame(slots.xOfTen(3))}`)
     // How likely "all at once" is, its own note straight after Combined's count wherever Combined reads below Baseline
-    // (the 2026-12-09 Caddie leftovers, (d)): one line, counting the stresses Combined holds and naming no size.
-    expect(v.notes[1]).toBe('Both together is rarer than either one.')
-    expect(slots.stressCombinedHowLikely(3)).toBe('All three together is rarer than any one, but two can pile up.')
-    expect(slots.stressCombinedHowLikely(7)).toBe('All seven together is rarer than any one, but a few can pile up.')
-    // The longest it can print (nine stresses) stays a line at his window: at most 64 characters, the length `dip`'s
-    // frame was measured at (the fit arm reads the drawn line).
-    for (let n = 2; n <= STRESS_IDS.length; n++) expect(slots.stressCombinedHowLikely(n).length, String(n)).toBeLessThanOrEqual(64)
+    // (the 2026-12-09 Caddie leftovers, (d)): counting the stresses Combined holds and naming no size. Past two it then
+    // says where a few of them can be run together (the whole-file review leftovers' (i)): the page draws no bar for a
+    // few, and Edit picks which ones Combined runs at the next Refresh. With two, the pair IS Combined: the line ends
+    // on "it can happen" instead (bare, it was the comfort-with-nothing-after shape the first draft was held for).
+    expect(v.notes[1]).toBe('Both together is rarer than either one, but it can happen.')
+    expect(slots.stressCombinedHowLikely(3)).toBe('All three together is rarer than any one, but two can pile up. Action items → Edit: leave two on to test them together.')
+    expect(slots.stressCombinedHowLikely(7)).toBe('All seven together is rarer than any one, but a few can pile up. Action items → Edit: leave a few on to test them together.')
+    // Each sentence stays a line of its own at his window (the fit arm reads the drawn lines): no count word makes
+    // either sentence longer than the one `dip`'s frame was measured with ("seven", 64 and 58 characters).
+    for (let n = 3; n <= STRESS_IDS.length; n++) {
+      const [first, second] = slots.stressCombinedHowLikely(n).split('. ')
+      expect(first!.length + 1, String(n)).toBeLessThanOrEqual(64)
+      expect(second!.length, String(n)).toBeLessThanOrEqual(58)
+    }
+    // The place it names is the tray's own handle and button, and "leave … on" the drawer's own words for its list.
+    expect(slots.stressCombinedHowLikely(7)).toContain(`${copy.trayHandle} → ${copy.trayEdit}: leave`)
+    expect(copy.stressEditNote).toContain('left on')
     // It counts the stresses asked, a failed one included (Combined ran with it).
     const three = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(8))], ['higher-taxes', { kind: 'error' }], ['combined', ready(headline(3))]]))
     expect(three.notes).toContain(slots.stressCombinedHowLikely(3))
@@ -204,6 +214,32 @@ describe('stressView — the bars', () => {
     // A Combined with no number never draws it.
     const failed = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(8))], ['combined', { kind: 'error' }]]))
     expect(failed.notes.some((n) => n.includes('lower than any stress'))).toBe(false)
+  })
+
+  it('stresses turned off in Edit are named by count, and a Combined with room under it says another few can read lower', () => {
+    // The how-likely note sends the reader to test a few; one mild pair at Baseline's count read as "a few don't pile up
+    // for us" (the false-pass hunter, 2026-12-10). `health` offers seven; two left on, five off.
+    const offers = stressOffers(DEV_SEEDS.health)
+    const offered = STRESS_IDS.filter((id) => offers[id] === null)
+    expect(offered).toHaveLength(7)
+    const withOn = (on: readonly StressId[], bars: [StressBarId, StressBarRun][], plan = headline(9)) =>
+      barsOf(stressView({ startCalendarYear: START, plan, planClockYears: 0, offers, committed: { ...START_SETTINGS, on: { ...START_SETTINGS.on, ...Object.fromEntries(offered.map((id) => [id, on.includes(id)])) } }, bars: new Map(bars), stateClause: null, refiguring: false, noDate: false }))
+    const pair: [StressBarId, StressBarRun][] = [['social-security', ready(headline(9))], ['lower-returns', ready(headline(9))], ['combined', ready(headline(9))]]
+    const mild = withOn(['social-security', 'lower-returns'], pair)
+    expect(mild.notes).toContain('Five stresses are turned off under Action items → Edit. A different few can read lower.')
+    // It reads the counts together, so on the phone it leads the chart with them.
+    expect(mild.notes.indexOf(slots.stressSomeOff(5, true))).toBeLessThan(mild.lead)
+    // One off, in the singular.
+    const six = withOn(offered.filter((id) => id !== 'longer-life'), [...offered.filter((id) => id !== 'longer-life').map((id): [StressBarId, StressBarRun] => [id, ready(headline(9))]), ['combined', ready(headline(3))]])
+    expect(six.notes).toContain('One stress is turned off under Action items → Edit. A different few can read lower.')
+    // No Combined (one stress left on), a Combined with no number, or one already at "0 of 10": no "can read lower".
+    expect(withOn(['social-security'], [['social-security', ready(headline(9))]]).notes).toContain('Six stresses are turned off under Action items → Edit.')
+    expect(withOn(['social-security', 'lower-returns'], [pair[0]!, pair[1]!, ['combined', { kind: 'error' }]]).notes).toContain(slots.stressSomeOff(5, false))
+    const floor = [['social-security', ready(headline(0, 'already-failing'))], ['lower-returns', ready(headline(0, 'already-failing'))], ['combined', ready(headline(0, 'already-failing'))]] as [StressBarId, StressBarRun][]
+    expect(withOn(['social-security', 'lower-returns'], floor, headline(0, 'already-failing')).notes).toContain(slots.stressSomeOff(5, false))
+    // Every stress on (the start), or a run still in flight: no line. A stress the plan refuses is never "turned off".
+    expect(barsOf(view(headline(9), pair)).notes.some((n) => n.includes('turned off'))).toBe(false)
+    expect(withOn(['social-security', 'lower-returns'], [pair[0]!, ['lower-returns', { kind: 'loading', held: headline(9) }]]).notes.some((n) => n.includes('turned off'))).toBe(false)
   })
 
   it('R9: where Baseline already prints "0 of 10", the line says no stress can read lower (never that the plan held)', () => {

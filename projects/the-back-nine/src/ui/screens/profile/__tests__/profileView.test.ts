@@ -237,13 +237,14 @@ describe('Expenses and Goals (RC13b)', () => {
     expect(picture.note).not.toContain('16,985')
   })
 
-  it('a governing budget: the card says the budget sets the figure, with its tier split; the blank medical figure reads "Left blank"', () => {
+  it('a governing budget: the card says the budget sets the figure, with its tier split; a blank medical figure says the answer waits for it (with no budget it reads "Left blank")', () => {
     const d = DEV_SEEDS.budget
     const living = expensesView(d).cards[0]!
     expect(living.rows[0]!.label).toBe(copy.profileRowBudget)
     expect(living.note).toMatch(/./)
     const blank = { ...d, health: { ...d.health, oopMedicalAnnual: undefined } }
-    expect(expensesView(blank).cards[1]!.rows[0]!.value).toBe(copy.workbenchFactBlank)
+    expect(expensesView(blank).cards[1]!.rows[0]!.value).toBe(copy.profileMedicalOwed)
+    expect(expensesView(DEV_SEEDS.retired).cards[1]!.rows[0]!.value).toBe(copy.workbenchFactBlank)
   })
 
   // Gap 4's U8: a repeat charged in the first year makes the year-0 figures that year's, and the repeat inside is named.

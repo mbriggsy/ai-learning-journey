@@ -39,7 +39,7 @@
  */
 import type { BudgetLineItem, BudgetRoute, CompiledBudget, RatedBudgetTrack } from '@shared/model'
 import { everyYearsInRange, growthRateInRange } from '@shared/spendingBounds'
-import { isActiveAt, isSurvivorSticky } from './budgetModel'
+import { budgetGoverns, isActiveAt, isSurvivorSticky } from './budgetModel'
 
 /** The profile a line's dollars join: discretionary by tier, else sticky or scalable by category (the sticky rule,
  *  `budgetModel.ts`). One rule for a rated line and any other. */
@@ -203,6 +203,15 @@ export function anchorTarget(
   oopMedicalAnnual: number | undefined,
 ): number {
   return Math.max(0, annualSpendingReal - (oopMedicalAnnual ?? 0))
+}
+
+/** IS A BUDGET'S OUT-OF-POCKET FIGURE STILL OWED? A budget governs and the card is blank. `compileBudget` adds the figure
+ *  on top of the lines and the budget's help sends these costs off the lines, so a blank would run with none of them:
+ *  the answer waits for the figure instead (`missingRequiredFacts`), and a typed $0 is an answer. ONE predicate (insight
+ *  048) for that list and for every face that would otherwise read the blank as $0 (the working-year quote's note, the
+ *  Medicare extras card's read of the run it will get). With no budget a blank card is never owed. */
+export function budgetOopOwed(budget: readonly BudgetLineItem[] | undefined, oopMedicalAnnual: number | undefined): boolean {
+  return budgetGoverns(budget) && oopMedicalAnnual === undefined
 }
 
 /** The builder's ONE commit seam (U9b build-gate 2): a non-empty item list commits the

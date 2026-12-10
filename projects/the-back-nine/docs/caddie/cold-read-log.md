@@ -53,6 +53,8 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 
 **disposition:** HARD-FLAG — HELD FOR THE ORACLE on the blank out-of-pocket card (pre-existing, filed Tier 0, measure first). Everything this build added is fixed and shipped.
 
+**⚑ 2026-12-10 (b9-66): the hold's cause is built.** Measured first (on `dip` the date read 5 years out blank, 6 with $4,000 typed, 7 with $8,000; on `budget` 85.9% blank against 70.1% with its $6,000), then asked: under a budget a blank card is a still-needed fact, so no bar is drawn over a plan that leaves the cost out, and a typed $0 is an answer (the register's CLOSED *A budget household that leaves the out-of-pocket card blank…*). One adversary seat on the build and one fresh spouse seat on five screenshots, not a walk; their findings are in that entry. The spouse's older-words points stay open on their own entries: "Still needed" read once as "you still need money for", "Action items" as a to-do list, "Marketplace discount" as good news, and the out-of-pocket help's "size its tax-free draw".
+
 **evidence:** `temp/caddie/b9-64-stress-sizes-panel` (health and dip; real and phone); panel `wf_475acfc5-0ea`; corpus rules 1, 8, 13, 23, 38; `src/ui/screens/retirement/__tests__/stressView.test.ts`, `src/ui/workbench/__tests__/stressRun.test.ts`, `e2e/rc-screens.spec.ts`'s RC11 arms.
 
 ---

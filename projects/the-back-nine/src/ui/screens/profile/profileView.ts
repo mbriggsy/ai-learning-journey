@@ -15,6 +15,7 @@
  */
 import type { AccountKind, EnteredAccount, IncomeStream, IncomeType, OneTimeInflow, OneTimeInflowKind, RetirementState, TickerClassification } from '@shared/model'
 import { budgetGoverns, repeatsOnAtYearZero } from '@budget/budgetModel'
+import { budgetOopOwed } from '@budget/budgetToSpending'
 import { firstYearRepeatNote } from '@intake/budgetForm'
 import { INCOME_TYPES } from '@shared/model'
 import type { CatchUpAccountKind } from '@engine/constants/contributions'
@@ -614,7 +615,8 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
       kind: copy.profileKindMedical,
       icon: 'medical',
       name: copy.profileMedicalName,
-      rows: [{ label: copy.profileRowEachYear, value: oop === undefined ? copy.workbenchFactBlank : dollars(oop) }],
+      // Under a budget a blank is a fact the answer waits for, and the card says so, as W's does.
+      rows: [{ label: copy.profileRowEachYear, value: oop !== undefined ? dollars(oop) : budgetOopOwed(d.budget, oop) ? copy.profileMedicalOwed : copy.workbenchFactBlank }],
       target: { kind: 'medical' },
     },
   ]
@@ -642,7 +644,8 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
 const perMonth = (v: number | undefined): string => (v === undefined ? copy.profileNotAnswered : slots.workbenchFactPerMonth(formatMoney(Math.round(v))))
 
 /** One person's Medicare extras, from the run's own read (`medicareExtrasView`: an affirmed zero reads "$0 a month", an
- *  entered figure exactly, and the tool's own figure says it is the tool's), else the stored answer exactly. A chosen
+ *  entered figure exactly, and the tool's own figure says it is the tool's), else the stored answer exactly. A budget's
+ *  out-of-pocket figure still owed is read past (it decides nothing about Medicare), on either route. Past that, a chosen
  *  "use the tool's figure" is an answer, so on the date route, while no run can be built for a fact still owed (the
  *  working-year cost), it reads as the tool's figure, the one the run will charge (`resolveMedicareExtrasMonthly`, the
  *  builder's own resolver), never "Not answered yet" (the W withhold's review, 2026-12-09). Only there, where every run
@@ -650,7 +653,12 @@ const perMonth = (v: number | undefined): string => (v === undefined ? copy.prof
  *  An all-retired household with no accounts, no premium and no other income builds a run that prices no Medicare at
  *  all, with a fact owed or not, and the card must not name a figure nothing will charge (round 2 of that review). */
 export function extrasValue(d: ScenarioDraft, i: 0 | 1): string {
-  const view = medicareExtrasView(d)
+  // A budget's out-of-pocket figure still owed builds no run, on either route, yet it decides nothing about Medicare (the
+  // overlay's health arms never read it): so the card reads the run the household gets once that card is answered, the
+  // same extras figures at any answer, never "Not answered yet" over a chosen "use the tool's figure" (the build's
+  // review, 2026-12-10: the all-retired twin of the W withhold's finding below).
+  const answered = budgetOopOwed(d.budget, d.health.oopMedicalAnnual) ? { ...d, health: { ...d.health, oopMedicalAnnual: 0 } } : d
+  const view = medicareExtrasView(answered)
   if (view !== null) {
     const p = view[i]
     if (p === undefined) return copy.profileNotAnswered

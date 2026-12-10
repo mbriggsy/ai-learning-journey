@@ -511,10 +511,15 @@ export function MedicalDrawer({ model, open, readOnly, leaveAsk, onClose, onClos
           onCommit={(oop) => edit.set('oop', { oop })}
         />
       </Fact>
-      {/* The reference hint only while the field is empty: a grounded, below-average anchor (`referenceData.ts`). */}
-      {form.oop === undefined ? (
+      {/* The reference hint only while the field is empty: a grounded, below-average anchor (`referenceData.ts`). Under a
+          governing budget its twin says the answer waits for the figure and that 0 is an answer: an instruction, so
+          never on a read-only tab, whose box takes no entry. */}
+      {form.oop === undefined && !(readOnly && budgetGoverns(draft.budget)) ? (
         <p className="text-label text-stone-600">
-          {slots.oopHint(formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual), formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual))}
+          {(budgetGoverns(draft.budget) ? slots.oopHintBudget : slots.oopHint)(
+            formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual),
+            formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual),
+          )}
         </p>
       ) : null}
       {exceeds && form.oop !== undefined && draft.annualSpendingReal !== undefined ? (

@@ -33,7 +33,7 @@ import type { SpendEntryPeriod, WorkingYearLeftOverKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { epochDayToCalendarYear } from '@store/staleness'
 import { useGestureHold } from '@intake/gestureHold'
-import { helpLeaveOutItems, STATE_HELP, leftOutLine, quoteLine, ratedQuoteNote, withWorkingYearCost } from '@intake/workingCostFace'
+import { helpLeaveOutItems, STATE_HELP, leftOutLine, medicalOwedQuoteNote, quoteLine, ratedQuoteNote, withWorkingYearCost } from '@intake/workingCostFace'
 import {
   heldYesBelowQuote,
   stateTaxBelongsInW,
@@ -138,6 +138,7 @@ function WorkingCostFace({ draft, rootRef, readOnly, onWrite, onPeriodTap, onPer
   const quoteId = `${id}-quote`
   const leftId = `${id}-left`
   const ratedId = `${id}-rated`
+  const medicalOwedId = `${id}-medical-owed`
   const keepTapped = useRef(false)
   const [figureOpen, setFigureOpen] = useState(() => w?.kind === 'entered')
   const [pendingPeriod, setPendingPeriod] = useState<SpendEntryPeriod>(() => (w?.kind === 'entered' ? w.entryPeriod : 'month'))
@@ -191,10 +192,13 @@ function WorkingCostFace({ draft, rootRef, readOnly, onWrite, onPeriodTap, onPer
   // Gap 4's U15: a line in the quote that changes at its own rate is counted at its first-year price (KTD4's stopgap).
   // It reads the budget, which nothing in this drawer edits, so it never moves under a press.
   const rated = ratedQuoteNote(draft)
+  // The budget quote while the out-of-pocket card is blank: the lines alone, said so (it reads the budget and that card,
+  // which nothing in this drawer edits, so it never moves under a press either).
+  const medicalOwed = medicalOwedQuoteNote(draft)
   const typed = w?.kind === 'entered' ? (w.entryPeriod === 'month' ? w.amountReal / 12 : w.amountReal) : undefined
   // The gate's message sits where the household is answering: at the fork until a figure is asked, then at the figure.
   const gateOnFigure = showFigure
-  const forkDescribedBy = [noteShown ? staleId : null, quoteId, left !== null ? leftId : null, rated !== null ? ratedId : null]
+  const forkDescribedBy = [noteShown ? staleId : null, quoteId, medicalOwed !== null ? medicalOwedId : null, left !== null ? leftId : null, rated !== null ? ratedId : null]
     .filter((s): s is string => s !== null)
     .join(' ')
   const medical = draft.health.oopMedicalAnnual
@@ -245,6 +249,11 @@ function WorkingCostFace({ draft, rootRef, readOnly, onWrite, onPeriodTap, onPer
       {offersYes ? (
         <p className="text-body font-medium text-stone-900 tabular-nums" id={quoteId}>
           {quoteLine(quote)}
+        </p>
+      ) : null}
+      {offersYes && medicalOwed !== null ? (
+        <p className="text-label text-stone-600" id={medicalOwedId} data-working-cost-medical-owed="">
+          {medicalOwed}
         </p>
       ) : null}
       {offersYes && left !== null ? (

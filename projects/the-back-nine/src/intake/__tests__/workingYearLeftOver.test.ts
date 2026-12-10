@@ -66,6 +66,7 @@ import {
   TM_ALL_STICKY_BUDGET,
   TM_NEAR_IRMAA_LINE,
   TYPED_BELOW_WITNESSES,
+  answeredOop,
   councilBudgetHousehold,
   type TypedBelowWitness,
 } from './typedBelowWitnesses'
@@ -457,6 +458,7 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
     const windowed: ScenarioDraft = {
       ...DEV_SEEDS.datesavedrisen,
       annualSpendingReal: 98_000,
+      health: answeredOop(DEV_SEEDS.datesavedrisen),
       budget: [
         { label: 'Living', category: 'housing', tier: 'essentials', annualAmountReal: 88_000, startYear: 0 },
         { label: 'Travel', category: 'travel', tier: 'discretionary', annualAmountReal: 10_000, startYear: 0, endYear: 4 },
@@ -470,6 +472,7 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
     const ramped: ScenarioDraft = {
       ...DEV_SEEDS.datesavedrisen,
       annualSpendingReal: 90_000,
+      health: answeredOop(DEV_SEEDS.datesavedrisen),
       budget: [
         { label: 'Living', category: 'housing', tier: 'essentials', annualAmountReal: 90_000, startYear: 0 },
         { label: 'Care', category: 'other', tier: 'essentials', annualAmountReal: 30_000, startYear: 10 },
@@ -938,6 +941,7 @@ describe('workingYearCostStaleDoor — the act and each host’s door', () => {
   it('with no quote to offer, the Result door’s tail is the press sentence and Keep’s no-quote exit, never a "Yes" or an amount to enter', () => {
     const d: ScenarioDraft = {
       ...DEV_SEEDS.datesavedstale,
+      health: answeredOop(DEV_SEEDS.datesavedstale),
       budget: [{ label: 'Travel', category: 'travel', tier: 'discretionary', annualAmountReal: 78_000, startYear: 0, endYear: 4 }],
     }
     expect(workingYearQuote(d).annualReal, 'the premise: no quote').toBe(0)
@@ -1212,7 +1216,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     const q = workingYearQuote(d)
     if (q === null) throw new Error('[test setup] the household has a quote')
     const medical = d.health?.oopMedicalAnnual ?? 0
-    return { ...d, budget: [{ label: 'Living', category, tier: 'essentials', annualAmountReal: q.annualReal - medical, startYear: 0 }] }
+    return { ...d, health: answeredOop(d), budget: [{ label: 'Living', category, tier: 'essentials', annualAmountReal: q.annualReal - medical, startYear: 0 }] }
   }
   /** C typed at $8,416.73 a month: the still-short draws differ by $3,999.24, where rounding's direction shows. */
   const CENTS_873 = typed(DEV_SEEDS.datesavedrisenlater, 8_416.73 * 12, 'month')
@@ -1705,6 +1709,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
   it('the budget twin (KD2’s third pilot call): the counts sentence keeps the W note’s long form; the lean names "your budget’s $90,000 a year", and the cap sentence, the run and the survivor part say "At your budget", "the answer at that budget" (pilot call 4) (A’s household, its quote from a budget whose first year after work stops is $90,000, probed); T’s twin there too; its one line is housing, held whole after a death, so the survivor part is the whole gap: both whole figures, at most $6,000', () => {
     const d: ScenarioDraft = {
       ...typed(DEV_SEEDS.datesavedrisen),
+      health: answeredOop(DEV_SEEDS.datesavedrisen),
       budget: [{ label: 'Living', category: 'housing', tier: 'essentials', annualAmountReal: 90_000, startYear: 0 }],
     }
     expect(workingYearQuote(d)).toMatchObject({ annualReal: 90_000, source: 'budget' })
@@ -3320,6 +3325,7 @@ describe('workingYearFigureBesideQuote — the band caption’s working-year fig
 describe('W’s stale after-work sentence under a budget with a line that changes at its own rate', () => {
   const budgetOf = (living: { readonly growthRate?: number }): ScenarioDraft => ({
     ...DEV_SEEDS.datesavedrisen,
+    health: answeredOop(DEV_SEEDS.datesavedrisen),
     budget: [
       { id: 'line-home', category: 'housing', label: 'Home', annualAmountReal: 30_000, tier: 'essentials', startYear: 0 },
       { id: 'line-living', category: 'food', label: 'Living', annualAmountReal: 60_000, tier: 'essentials', startYear: 0, ...living },

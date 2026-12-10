@@ -65,7 +65,7 @@ import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { ExposureRead } from '@store/staleness'
 import { budgetGoverns } from '@budget/budgetModel'
-import { compileBudget } from '@budget/budgetToSpending'
+import { budgetOopOwed, compileBudget } from '@budget/budgetToSpending'
 import { nominalDeflator, ratedLineFactors } from './priceFrame'
 import { loanSchedule } from './loanSchedule'
 import { annualAdditionsCeilingFor, contributionCeilingFor, contributionCeilingInYear, depositCeilingOf, isEmployerPlanKind } from './sanity'
@@ -285,6 +285,16 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
   // stale standing line says so, and the `working-cost-unanswered` gate asks on the drawer's Save. The codec keeps W
   // optional, so a plan can be saved while it is owed.
   if (dateRoute && !carriesWorkingYearCost(d)) out.push({ labelKey: 'profileWorkingCostName' })
+
+  // The out-of-pocket medical figure under a governing budget (the register's *A budget household that leaves the
+  // out-of-pocket card blank…*, measured 2026-12-10 through the app's own calls). The compile adds the figure ON TOP of the
+  // lines (`compileBudget`) and the budget's help tells the household to give those costs no line, so a blank card ran
+  // with none of them in any year: on `dip` the date read year 5 blank against year 6 with $4,000 typed and year 7 with
+  // $8,000, and on `budget` the odds read 85.9% blank against 70.1% with its own $6,000. So it is asked, never noted
+  // around (D7, insight 178): a typed $0 is an answer, a blank is owed, named by its card's own title. With NO budget
+  // the spending figure is asked all in, medical included, so a blank card there is the breakdown missing, never the
+  // cost, and is not owed.
+  if (budgetOopOwed(d.budget, d.health.oopMedicalAnnual)) out.push({ labelKey: 'profileMedicalName' })
 
   // The date needs a POSITIVE portfolio to test (the engine rejects a $0 start
   // with the accumulation construct present — simulate.ts §C2); a $0-balance
@@ -1388,8 +1398,8 @@ export function oopHelpKeyFor(d: ScenarioDraft): 'oopHelp' | 'oopHelpWorking' | 
  *  'entered' → the person's own dollar; 'none' → an AFFIRMED $0 (the Medicare-Advantage arm,
  *  honest); 'typical' / 'unanswered' / an ABSENT field → the conservative-HIGH typical
  *  FUNDED — never a silent $0 (forbidden shape (b): absence deletes a real recurring bill,
- *  the cardinal optimistic sin; contrast oopMedical, whose absence deletes no bill — it lives
- *  inside the spend figure — though since the 2026-10-08 survivor lean its blank is no longer
+ *  the cardinal optimistic sin; contrast oopMedical with NO budget, whose absence deletes no bill — it lives
+ *  inside the spend figure; under a budget its absence did delete one, so it is owed there, `budgetOopOwed` — though since the 2026-10-08 survivor lean its blank is no longer
  *  one-directional: the most pessimistic reading for an HSA household, the less cautious for
  *  a budgetless couple without one).
  *  A mid-entry 'entered' with NO committed dollar also degrades to the TYPICAL (conservative

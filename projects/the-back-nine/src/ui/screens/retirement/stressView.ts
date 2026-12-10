@@ -118,6 +118,8 @@ export function offerWords(refusal: StressRefusal): string {
       return copy.stressRefusedNoBenefit
     case 'no-out-of-pocket':
       return copy.stressRefusedNoOop
+    case 'out-of-pocket-zero':
+      return copy.stressRefusedZeroOop
     case 'no-marketplace-years':
       return copy.stressRefusedNoMarketplace
     case 'already-current-law':
@@ -209,6 +211,7 @@ export function stressView(input: StressViewInput): StressPageView {
   // Each stress left on that this plan can't run, by name in one line (its reason is the tray's, U9).
   // A missing out-of-pocket figure is a number the plan lacks, never a stress that doesn't apply, so it leaves the not-run
   // list for its own sentence in the same note (U7's Caddie walk: four seats read it as "medical costs don't apply to us").
+  // An answered $0 (`out-of-pocket-zero`) stays in the list: the household said these costs are nothing.
   const refused = STRESS_IDS.filter((id) => input.offers[id] !== null && committed.on[id])
   const noFigure = refused.filter((id) => input.offers[id]?.kind === 'no-out-of-pocket')
   const notRun = refused.filter((id) => !noFigure.includes(id)).map(barName)

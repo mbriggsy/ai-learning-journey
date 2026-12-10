@@ -398,6 +398,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       copy.oopHelpBudget,
       copy.oopHelpWorkingBudget,
       slots.oopHint('3,000', '3,400'),
+      slots.oopHintBudget('3,000', '3,400'),
       copy.assumptionSurvivorRatioHelp,
       slots.oopExceedsSpend('6,500', '5,000'),
       copy.stalenessPricingSpending,
@@ -414,6 +415,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // B3 — the hint says what a blank DOES (both of the figure's jobs), and the killed line stays dead.
     const hint = slots.oopHint('3,000', '3,400')
     expect(hint, 'the Hawk’s narrowed veto: no "blank is fine"').not.toMatch(/blank is fine|fine to leave|leaving it blank/i)
+    // The budget twin: a blank is never fine there either, and it says the answer waits and that 0 is an answer.
+    const budgetHint = slots.oopHintBudget('3,000', '3,400')
+    expect(budgetHint).not.toMatch(/blank is fine|fine to leave|leaving it blank/i)
+    expect(budgetHint).toMatch(/your plan’s answer waits for this figure/)
+    expect(budgetHint).toMatch(/enter 0\.$/)
     expect(hint).toMatch(/If you leave it blank/)
     expect(hint, 'job 1: the HSA draw').toMatch(/HSA tax-free draw/)
     expect(hint, 'job 2: the survivor years').toMatch(/whole if one of you is on your own/)
@@ -822,6 +828,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     budgetAnchorLead: slots.budgetAnchorLead('78,000'),
     budgetLinesTarget: slots.budgetLinesTarget('71,500'),
     budgetAnchorLeadFirstYear: slots.budgetAnchorLeadFirstYear('118,000'),
+    budgetAnchorLeadMedicalOwed: slots.budgetAnchorLeadMedicalOwed('59,600', false),
     budgetLinesTargetFirstYear: slots.budgetLinesTargetFirstYear('111,500'),
     budgetMedicalCarried: slots.budgetMedicalCarried('6,500'),
     budgetMedicalExceedsTotal: slots.budgetMedicalExceedsTotal('6,500', '5,000'),
@@ -846,6 +853,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     budgetRemoveLine: slots.budgetRemoveLine('Groceries'),
     stepDownNote: slots.stepDownNote(2030),
     oopHint: slots.oopHint('3,000', '3,400'),
+    oopHintBudget: slots.oopHintBudget('3,000', '3,400'),
     oopExceedsSpend: slots.oopExceedsSpend('6,500', '5,000'),
     factsMore: slots.factsMore(3),
     missingFactOf: slots.missingFactOf('Birth year', 'your spouse'),

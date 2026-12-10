@@ -13,7 +13,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
+import { buildDateInput, buildSpineParams, missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
+import { writeOopMedical } from '@intake/steps'
+import { medicalOwedQuoteNote } from '@intake/workingCostFace'
+import { budgetReadout } from '@intake/budgetForm'
+import { validateBudgetItems } from '@budget/budgetModel'
 import { missingFactLines } from '@intake/missingFacts'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../devSeeds'
@@ -21,8 +25,8 @@ import { copy, slots, type CopyKey } from '../copy'
 import { FACT_DOOR_KEYS, missingFactsView, stillNeededText, type MissingFactsView } from '../missingFactDoors'
 import { MissingFactLines } from '../screens/MissingFactLines'
 import { DrawerFor } from '../screens/profile/drawerHost'
-import type { DrawerTarget } from '../screens/profile/profileView'
-import { FACT_STEP_KEYS } from '../screens/setup/stepperView'
+import { expensesView, extrasValue, type DrawerTarget } from '../screens/profile/profileView'
+import { FACT_STEP_KEYS, SETUP_STEPS, stepOwesFacts } from '../screens/setup/stepperView'
 import { profileStore } from '../screens/profile/__tests__/profileStore'
 import { enteredAccountName } from '../workbench/tableRun'
 
@@ -43,6 +47,10 @@ const BUCKETS = DEV_SEEDS.buckets // a brokerage account among its accounts
 const HEALTH = DEV_SEEDS.health // both under 65: the marketplace quote is asked
 const noSpend: ScenarioDraft = { ...RETIRED, annualSpendingReal: undefined }
 const noW: ScenarioDraft = { ...DATE, workingYearCost: undefined }
+const BUDGET = DEV_SEEDS.budget // a retired couple on a budget, $6,000 a year out of pocket on top of its lines
+/** The out-of-pocket card set to `figure` through its own write (under a budget the total re-reconciles with it). */
+const oopAt = (d: ScenarioDraft, figure: number | undefined): ScenarioDraft => writeOopMedical(d, figure)
+const noOop: ScenarioDraft = oopAt(BUDGET, undefined)
 /** Many facts at once: the line caps at three names and counts the rest. */
 const many: ScenarioDraft = person(person(noSpend, 0, { birthYear: undefined, currentAge: undefined, sex: undefined, pia: undefined }), 1, { birthYear: undefined, currentAge: undefined })
 /** A retired member buying their own coverage while the other works: the one fact no entry can fix. */
@@ -52,6 +60,7 @@ describe('the door line reads as the plain line does', () => {
   it('[non-vacuity] the witnesses owe what they are named for', () => {
     expect(missingRequiredFacts(noSpend).map((m) => m.labelKey)).toEqual(['spendLabel'])
     expect(missingRequiredFacts(noW).map((m) => m.labelKey)).toEqual(['profileWorkingCostName'])
+    expect(missingRequiredFacts(noOop).map((m) => m.labelKey)).toEqual(['profileMedicalName'])
     expect(new Set(missingRequiredFacts(many).map((m) => copy[m.labelKey])).size).toBeGreaterThan(3)
     expect(missingRequiredFacts(SOLO).map((m) => m.kind)).toEqual(['unrepresentable'])
   })
@@ -59,6 +68,7 @@ describe('the door line reads as the plain line does', () => {
   it.each([
     ['one fact', noSpend],
     ['the working-year cost', noW],
+    ['a budget’s out-of-pocket figure', noOop],
     ['more than three names: three, then the count', many],
     ['a fact to enter beside one the tool cannot carry', { ...SOLO, annualSpendingReal: undefined } as ScenarioDraft],
   ])('%s: the same words, name for name', (_name, d) => {
@@ -79,6 +89,67 @@ describe('the door line reads as the plain line does', () => {
     expect(v.doors!.more).toBe(slots.factsMore(new Set(missingRequiredFacts(many).map((m) => copy[m.labelKey])).size - 3))
     render(<MissingFactLines view={v} onOpen={() => {}} />)
     expect(screen.getAllByRole('button')).toHaveLength(3)
+  })
+})
+
+describe('a budget’s out-of-pocket figure is asked, never run as nothing', () => {
+  it('under a budget a blank card is owed and its door is the card; a typed $0 is an answer; with no budget a blank is never owed', () => {
+    expect(BUDGET.health.oopMedicalAnnual, '[non-vacuity] the seed carries a figure').toBe(6_000)
+    expect(missingRequiredFacts(BUDGET)).toEqual([])
+    expect(missingRequiredFacts(noOop)).toEqual([{ labelKey: 'profileMedicalName' }])
+    expect(view(noOop).stillNeeded).toBe(`${copy.answerStillNeeded} ${copy.profileMedicalName}`)
+    expect(doorOf(noOop, 'profileMedicalName')).toEqual({ kind: 'medical' })
+    // No run is built while it is owed: the answer waits, on both routes.
+    expect(buildSpineParams(noOop)).toBeNull()
+    const dipBlank = oopAt(DEV_SEEDS.dip, undefined)
+    expect(missingRequiredFacts(dipBlank).map((m) => m.labelKey)).toEqual(['profileMedicalName'])
+    expect(buildDateInput(dipBlank)).toBeNull()
+    // $0 is the household's answer: nothing owed, and the run is built.
+    const zero = oopAt(BUDGET, 0)
+    expect(missingRequiredFacts(zero)).toEqual([])
+    expect(buildSpineParams(zero)).not.toBeNull()
+    // With no budget the spending figure is asked all in, so the blank card is only the breakdown missing.
+    expect(RETIRED.budget).toBeUndefined()
+    expect(RETIRED.health.oopMedicalAnnual).toBeUndefined()
+    expect(missingRequiredFacts(RETIRED)).toEqual([])
+  })
+
+  it('while it is owed, a chosen "use the tool’s figure" for Medicare extras still reads as that figure, never "Not answered yet" (the review’s finding 1)', () => {
+    // `pabudgetone`: person 0 chose the tool's figure, person 1 affirmed $0. The out-of-pocket card decides nothing about
+    // Medicare, so each reads exactly as it does once the card is answered.
+    const seeded = DEV_SEEDS.pabudgetone
+    const blank = oopAt(seeded, undefined)
+    expect(missingRequiredFacts(blank).map((m) => m.labelKey)).toEqual(['profileMedicalName'])
+    expect(extrasValue(seeded, 0), '[non-vacuity] the tool’s figure, said as the tool’s').toContain('tool')
+    expect(extrasValue(seeded, 0)).not.toBe(copy.profileNotAnswered)
+    for (const i of [0, 1] as const) expect(extrasValue(blank, i)).toBe(extrasValue(seeded, i))
+  })
+
+  it('the working-year question says its budget quote leaves these costs out while the card is blank, and only then (the review’s finding 2)', () => {
+    const split = DEV_SEEDS.datesplit // a working couple on a budget, $8,000 a year out of pocket
+    expect(medicalOwedQuoteNote(oopAt(split, undefined))).toBe(
+      'This figure leaves out the medical costs you pay yourself: that card is still blank. Fill it in first, and this figure will count them.',
+    )
+    expect(medicalOwedQuoteNote(split)).toBeNull()
+    expect(medicalOwedQuoteNote(oopAt(split, 0))).toBeNull()
+    // No budget: the spending figure is asked all in, so the quote leaves nothing out.
+    expect(DATE.budget).toBeUndefined()
+    expect(medicalOwedQuoteNote(DATE)).toBeNull()
+  })
+
+  it('while it is owed, its own card says the answer waits for it, and the budget worksheet never says "Your answer uses" (the review’s findings 5 and 6)', () => {
+    const row = (d: ScenarioDraft) => expensesView(d).cards.find((c) => c.id === 'medical')!.rows[0]!.value
+    expect(row(noOop)).toBe('Not given yet. With a budget, your answer waits for it.')
+    expect(row(oopAt(BUDGET, 0))).toBe('$0')
+    expect(row(RETIRED), 'no budget: a blank is only the breakdown missing').toBe(copy.workbenchFactBlank)
+    const lead = (d: ScenarioDraft) => budgetReadout(d, d.budget!, validateBudgetItems(d.budget!))[0]!.text
+    expect(lead(noOop)).toBe('Your lines come to about $59,600 a year. Your answer waits for the medical costs you pay yourself, which the tool adds on top.')
+    expect(lead(BUDGET)).toBe(slots.budgetAnchorLead('65,600'))
+  })
+
+  it('the Expenses step owes it in setup, and no other step does', () => {
+    expect(SETUP_STEPS.filter((step) => stepOwesFacts(noOop, step))).toEqual(['expenses'])
+    expect(SETUP_STEPS.filter((step) => stepOwesFacts(BUDGET, step))).toEqual([])
   })
 })
 

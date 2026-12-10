@@ -133,13 +133,18 @@ function councilBudget(total: number, stickyFraction: number): BudgetLineItem[] 
   ]
 }
 
+/** A budget household's out-of-pocket card answered: its own figure, or $0 where it gave none (`missingRequiredFacts`
+ *  owes a blank under a budget; an answered $0 runs exactly as the blank did). */
+export const answeredOop = (d: ScenarioDraft): ScenarioDraft['health'] => ({ ...d.health, oopMedicalAnnual: d.health.oopMedicalAnnual ?? 0 })
+
 /** THE COUNCIL'S C ON A BUDGET (council `wf_dfb7949b-4a7`; round 2's finding #1): `datesavedrisenlater`'s household on a
  *  $105,000 budget (less its out-of-pocket medical, which the compile injects), `stickyFraction` of it survivor-sticky;
  *  the quote confirmed, "All of it" answered at the picture's live figure, then `typed` entered by the year, the council
  *  probes' own construction. At 100 % the held part covers the quote, so X is the whole gap. */
 export function councilBudgetHousehold(stickyFraction: 1 | 0.9 | 0.8, typed: number = 90_000): ScenarioDraft {
   const c = DEV_SEEDS.datesavedrisenlater
-  const budgeted: ScenarioDraft = { ...c, budget: councilBudget(105_000 - (c.health.oopMedicalAnnual ?? 0), stickyFraction) }
+  // The out-of-pocket figure answered ($0 where the household gave none): under a budget a blank is a fact still owed.
+  const budgeted: ScenarioDraft = { ...c, budget: councilBudget(105_000 - (c.health.oopMedicalAnnual ?? 0), stickyFraction), health: answeredOop(c) }
   const confirmed = writeConfirmedWorkingYearCost(budgeted)
   return typedAt(savedAtLive({ ...confirmed, workingYearLeftOver: undefined }), typed)
 }
@@ -148,7 +153,7 @@ export function councilBudgetHousehold(stickyFraction: 1 | 0.9 | 0.8, typed: num
  *  answer and the typed figure kept, the quote's source now the budget. */
 function asAllStickyBudget(d: ScenarioDraft): ScenarioDraft {
   const quote = workingYearQuote(d).annualReal
-  return { ...d, budget: councilBudget(quote - (d.health.oopMedicalAnnual ?? 0), 1) }
+  return { ...d, budget: councilBudget(quote - (d.health.oopMedicalAnnual ?? 0), 1), health: answeredOop(d) }
 }
 
 /** TM and the pension household recast as all-sticky budgets ($105,000, typed $84,000: X is the whole $21,000 gap). */

@@ -94,6 +94,11 @@ costs don't apply to us". That is the taste corpus's rule 13 (`.claude/skills/ca
 never read as coverage. The fix took the missing figure out of the list into its own sentence in the same note
 (`copy.stressNotRunNoOop`: "Out-of-pocket medical isn’t run: your plan has no out-of-pocket figure yet.").
 
+> **Out of date (corrected 2026-12-10):** that sentence was reworded, and the refusal split in two. Under a budget a
+> blank card is now a fact the answer waits for, so only a plan with no budget shows the sentence, and an answered $0 is
+> its own refusal that stays on the not-run list. The current words live in `src/ui/copy.ts` (`stressNotRunNoOop`,
+> `stressRefusedZeroOop`) and the split in `stressOffer` (`src/intake/stress.ts`).
+
 **What it adds:** a refusal by name is not enough when refusals of different kinds share one list. The list's frame
 ("not run on your plan") lends every name its most common reason. A refusal for a missing input is a question owed to
 the household (D7: ask for it), so it gets its own sentence that says the number is missing, never a seat in a list of

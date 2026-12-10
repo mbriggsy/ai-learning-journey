@@ -2711,7 +2711,9 @@ export interface HealthIntakeV3 {
   readonly enrolledPremiumMonthlyToday?: number
   /** The SLCSP benchmark, today's quote ($/mo). Same requiredness as enrolled. */
   readonly slcspMonthlyToday?: number
-  /** Out-of-pocket medical ($/yr) — OPTIONAL. It sizes the HSA qualified-spend cap
+  /** Out-of-pocket medical ($/yr) — OPTIONAL in this shape, and OWED by intake under a governing budget since
+   *  2026-12-10 (`budgetOopOwed`, `missingRequiredFacts`: the compile adds it on top of the lines, which the budget's
+   *  help keeps these costs off, so a blank there would run with none of them; a typed $0 is an answer). It sizes the HSA qualified-spend cap
    *  (`overlay.oopMedical`), and it is held whole in a couple's survivor years on BOTH
    *  spend arms: a budget injects it into the sticky floor (`compileBudget`, U9a), and a
    *  BUDGETLESS run carries it as `SimulationParams.survivorOopMedicalReal` (the 2026-10-08
@@ -2719,8 +2721,8 @@ export interface HealthIntakeV3 {
    *  "pessimistic-safe" reading held only while the cap was its one job: a blank disables
    *  the cap (for an HSA household the most pessimistic reading, measured) AND the survivor
    *  lean (for a budgetless couple without an HSA, the less cautious reading). Its question
-   *  copy must carry the containment contrast (OOP already lives INSIDE the spend figure)
-   *  and say what a blank means (the council's B3 — `copy.ts` `oopHint`). */
+   *  copy must carry the containment contrast (with NO budget, OOP already lives INSIDE the spend
+   *  figure) and say what a blank means (the council's B3 — `copy.ts` `oopHint`, the no-budget hint). */
   readonly oopMedicalAnnual?: number
   /** The `t < lookback` prior-year ACTUAL MAGIs (Y-invariant — pre-sim tax
    *  returns no candidate can move). Collected only when a member is at/near 65. */

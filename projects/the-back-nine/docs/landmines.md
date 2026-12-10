@@ -335,6 +335,8 @@ even when one exists; the plain `/` route is the Unlock check.
 
 ## The unit test suite
 
+- **(b9-66, 12-10) A budget household in a seed or a test needs its out-of-pocket card answered, or it builds no run.** Under a governing budget a blank `health.oopMedicalAnnual` is a still-needed fact (`budgetOopOwed`, `missingRequiredFacts`), so `buildSpineParams` and `buildDateInput` return null and every composer over them returns nothing: the first run of the change failed nine tests in four files that way, each a budget built on a seed with a blank card (a line helper returning `undefined`, "expected 'not-asked' to be 'waiting-on-w'"). Give the draft an answered figure: `0` runs exactly as the blank used to (`ANSWERED_NO_OOP` in `src/ui/devSeeds.ts`; `answeredOop` in `src/intake/__tests__/typedBelowWitnesses.ts`). A draft that turns a budget ON over a seed with no budget needs it too.
+
 - **(b9-cloud-27, 12-07) The constants gate reads comments too: a derivation comment that TYPES a canonical figure reds CI.**
   `constants.shape.test.ts`'s single-source arm ("no distinctive value appears in any src file outside the constants
   module") greps every `src` file, tests and comments included, for the constants' distinctive values. `6f20fda`'s chrome
@@ -791,6 +793,8 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   is overwritten; docs are safe.
 
 ## Citations and the doc gates
+
+- **(b9-66, 12-10) `list-missed.mjs` prints `:?` for every cited file missing from its `paths` map, and a filter that drops `:?` rows hides the changed files it never knew.** Its map holds three files, and `apply-missed.mjs` beside it holds its own copy of the map: add each file the commit changed (and `backlog.md` when the register grew) to BOTH before reading the rows. On this commit `devSeeds.ts` and `backlog.md` were missing, and four live bare citations sat among 28 `:?` rows, 21 of them one untouched file's.
 
 - **(b9-60, 12-10) After `pnpm doc:reanchor HEAD --apply`, list the bare citations it left unmoved:** `node "C:\Users\brigg\.claude\projects\C--Users-brigg-ai-learning-journey-projects-the-back-nine\b9-reanchor-missed\list-missed.mjs"`, run from the project before the commit. It pairs each doc line's citations at HEAD with the tree's and prints every bare `:N` left unmoved beside a moved citation of the same file, with where the code went (add a changed file to its `paths` map when a row prints `:?`). On 12-10 the two applies moved 413 and 236 citations and left 15 and 10 live bare continuations behind; the gate saw one, the one that landed on a blank line. `apply-missed.mjs` beside it moves the row numbers named in its `APPLY` set. Leave a row whose token is a recorded number ("(not `:N`)", "the filed `:N`", "its :N is …"), and a row for a file the change never touched.
 

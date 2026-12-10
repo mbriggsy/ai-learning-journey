@@ -60,6 +60,16 @@ import { PER_MONTH_DISPLAY_STEP } from './money'
 const DEV_CRN_SEED = 0xbada55
 
 /**
+ * A BUDGET SEED'S ANSWERED "NOTHING OUT OF POCKET". Under a governing budget the out-of-pocket medical figure is a fact
+ * the answer waits for (`missingRequiredFacts`: the compile adds it on top of the lines, so a blank ran with none of
+ * those costs), and a typed $0 is an answer. The budget seeds that carried no figure answer $0 here, so each stays the
+ * household it was tuned as: the run reads $0 added on top exactly as it read the blank (every output the same; only
+ * the built params gain an all-zero `oopMedical` list). `budget`, `datesplit`, `datemixed` and `pabudgetone` carry real
+ * figures.
+ */
+const ANSWERED_NO_OOP = 0
+
+/**
  * THE FIT GATE'S CALENDAR (the one-frame composites plan, KTD1 + KTD2,
  * `docs/plans/features/one-frame-composites-build-spec.md`). Every seed below is a plan built in
  * `SEED_BUILD_YEAR`. Every fit harness pins the page's clock to `GATE_DAY`, or to the view day a plant
@@ -731,6 +741,9 @@ const dateDipSeed: ScenarioDraft = {
     enrolledPremiumMonthlyToday: 4_200,
     slcspMonthlyToday: 4_200,
     workingYearInvestmentByPerson: [10_000, 0],
+    // An ANSWERED $0 (`ANSWERED_NO_OOP`): a budget's out-of-pocket figure is a fact the answer waits for, and a typed
+    // figure would move the ladder this seed is tuned to.
+    oopMedicalAnnual: ANSWERED_NO_OOP,
   },
   budget: [
     bline('housing', 'Home', 20_000, 'essentials'),
@@ -1471,7 +1484,7 @@ const WIDEST_ANNUAL_SPEND = (SPENDING_CEILING_PER_MONTH - PER_MONTH_DISPLAY_STEP
  * Medicare and tax drains never empty it (with taxable streams, or the base's $60,000, the floor reads already-failing
  * too: the dropped-surplus defect above). The full spend draws about $916,000 in year one: already-failing, 0 of 10.
  * Changed from `pafailingtypical`: person 0's name, the extras answers, the spend, the streams, the IRA's balance (its
- * kind and blend kept, so the doors stay the class's own) and the budget.
+ * kind and blend kept, so the doors stay the class's own), the budget and its answered $0 of out-of-pocket medical.
  */
 const failingWidest: ScenarioDraft = {
   ...paFailingTypicalExtras,
@@ -1483,6 +1496,7 @@ const failingWidest: ScenarioDraft = {
     bline('travel', 'Travel', WIDEST_ANNUAL_SPEND - 120_000, 'discretionary'),
   ],
   annualSpendingReal: WIDEST_ANNUAL_SPEND,
+  health: { ...paFailingTypicalExtras.health, oopMedicalAnnual: ANSWERED_NO_OOP },
 }
 
 /**
@@ -1567,7 +1581,7 @@ const paFailingOne: ScenarioDraft = { ...paFailingTypicalExtras, ...widestNameAl
  * budget turns the headline "On track" over a "More than covered" floor, the direction still `room` (pinned as found).
  * Planted for the survivor fold a household OPENS (round 3 of the build's review: derived about 908 px opened at REAL,
  * above A's inline 784.7), and as A's sibling combination for the seat's acceptance test. Changed from `surpluswidest`:
- * the budget alone (its lines sum to the spend; no medical figure, so the reconciliation holds).
+ * the budget and its answered $0 of out-of-pocket medical (its lines sum to the spend, so the reconciliation holds).
  */
 const surplusWidestRelief: ScenarioDraft = {
   ...surplusWidest,
@@ -1575,6 +1589,7 @@ const surplusWidestRelief: ScenarioDraft = {
     bline('housing', 'Mortgage & taxes', 120_000, 'essentials'),
     bline('travel', 'Travel', 40_000 * 12 - 120_000, 'discretionary'),
   ],
+  health: { ...surplusWidest.health, oopMedicalAnnual: ANSWERED_NO_OOP },
 }
 
 /**
@@ -2131,7 +2146,9 @@ const dateSavedTypedStickyWitness: ScenarioDraft = ((): ScenarioDraft => {
     annualAmountReal: Math.round(105_000 - (c.health.oopMedicalAnnual ?? 0)),
     startYear: 0,
   }
-  const confirmed = withConfirmedW({ ...c, budget: [housing] })
+  // The budget's out-of-pocket figure answered (the household's own, or $0): under a budget a blank is a fact still owed.
+  const health = { ...c.health, oopMedicalAnnual: c.health.oopMedicalAnnual ?? ANSWERED_NO_OOP }
+  const confirmed = withConfirmedW({ ...c, budget: [housing], health })
   return writeEnteredWorkingYearCost(withSavedLeftOver({ ...confirmed, workingYearLeftOver: undefined }), 90_000, 'year')
 })()
 

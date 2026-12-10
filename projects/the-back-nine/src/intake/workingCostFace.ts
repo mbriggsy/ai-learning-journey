@@ -9,6 +9,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from './moneyFormat'
 import { threeThenMore } from './missingFacts'
 import { quoteIsAveraged, workingYearQuote, type WorkingYearQuote } from './workingYearQuote'
+import { budgetOopOwed } from '@budget/budgetToSpending'
 
 /** The help's two lists (R1), in reading order: what a working year's figure holds (`workingCostHelpCountItems`, the
  *  one home the Result door's cost list reads too), then what the tool works out itself. Each list sits under its own
@@ -75,6 +76,14 @@ export function ratedQuoteNote(d: ScenarioDraft): string | null {
   // The quote's own record of which lines it counted (a later-start essential or a later repeat counts nothing). The
   // price is the plan's first year's, named as that year (round 2).
   return workingYearQuote(d).countsRated ? slots.workingCostQuoteRatedNoteAt(d.startCalendarYear) : null
+}
+
+/** The budget quote while the out-of-pocket card is still blank (`budgetOopOwed`): the quote counts the lines alone, and
+ *  the run will not read that blank as $0 (the answer waits for the figure), so the question says its figure leaves
+ *  those costs out and where to give them. Without it a "Yes" here is a figure the medical card then puts out of date
+ *  (the build's review, finding 2). It reads the budget and the medical card, which nothing in the W drawer edits. */
+export function medicalOwedQuoteNote(d: ScenarioDraft): string | null {
+  return budgetOopOwed(d.budget, d.health.oopMedicalAnnual) ? copy.workingCostQuoteMedicalOwed : null
 }
 
 export function leftOutLine(quote: WorkingYearQuote): string | null {

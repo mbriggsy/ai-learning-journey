@@ -10,7 +10,7 @@ import type { BudgetLineItem as BudgetLine } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { growthRateInRange } from '@shared/spendingBounds'
 import { budgetGoverns, isActiveAt, isRampedBudget, repeatsOnAtYearZero, type BudgetItemError, type BudgetValidation } from '@budget/budgetModel'
-import { anchorTarget } from '@budget/budgetToSpending'
+import { anchorTarget, budgetOopOwed } from '@budget/budgetToSpending'
 import { formatMoney } from './moneyFormat'
 import { medicalExceedsTotal } from './budgetChecks'
 import { lineDisplayName } from './budgetLines'
@@ -233,7 +233,10 @@ export function budgetReadout(draft: ScenarioDraft, items: readonly BudgetLine[]
   const anchorRepeats = budgetGoverns(draft.budget) && firstYearRepeatOf(draft.budget) !== null
   const lead = anchorRepeats ? slots.budgetAnchorLeadFirstYear : slots.budgetAnchorLead
   const target = anchorRepeats ? slots.budgetLinesTargetFirstYear : slots.budgetLinesTarget
-  if (S !== undefined) out.push({ text: lead(formatMoney(S)), muted: false })
+  // A saved budget whose out-of-pocket figure is still owed has no answer, and S is its lines alone: the lead says that
+  // and what the answer waits for, never "Your answer uses" (the 2026-12-10 build's review, finding 6).
+  const owed = budgetOopOwed(draft.budget, M)
+  if (S !== undefined) out.push({ text: owed ? slots.budgetAnchorLeadMedicalOwed(formatMoney(S), anchorRepeats) : lead(formatMoney(S)), muted: false })
   if (S !== undefined && M !== undefined && M > 0) {
     out.push({ text: slots.budgetMedicalCarried(formatMoney(M)), muted: true })
     out.push({

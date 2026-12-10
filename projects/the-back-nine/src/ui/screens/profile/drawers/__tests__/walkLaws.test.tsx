@@ -7,7 +7,8 @@ import type { ReactNode } from 'react'
 import { medicareExtrasTypicalMonthly } from '@engine/constants/health'
 import { formatMoney } from '@intake/moneyFormat'
 import { OOP_MEDICAL_TYPICAL_HOUSEHOLD } from '@intake/referenceData'
-import { intakeStepIds, writeMedicareExtras } from '@intake/steps'
+import { missingRequiredFacts } from '@intake/intakeMap'
+import { intakeStepIds, writeMedicareExtras, writeOopMedical } from '@intake/steps'
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
@@ -165,6 +166,21 @@ describe('out-of-pocket medical', () => {
     expect(screen.queryByText(hint())).toBeNull()
     d.save()
     expect(d.draft().health.oopMedicalAnnual).toBe(5_000)
+  })
+
+  it('under a budget the empty field says the answer waits for the figure and that 0 is an answer; a typed 0 saves as the answer and nothing is owed', () => {
+    const budgetHint = slots.oopHintBudget(formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.annual), formatMoney(OOP_MEDICAL_TYPICAL_HOUSEHOLD.federalAverageApproxAnnual))
+    expect(budgetHint).toContain('With a budget, your plan’s answer waits for this figure: left blank, the tool would add nothing for these costs. If you pay nothing out of pocket, or one of your budget’s lines already holds these costs, enter 0.')
+    const blank = writeOopMedical(DEV_SEEDS.budget, undefined)
+    expect(missingRequiredFacts(blank).map((m) => m.labelKey), '[non-vacuity] the blank card is owed').toEqual(['profileMedicalName'])
+    const d = open({ kind: 'medical' }, blank)
+    expect(screen.getByText(budgetHint)).toBeInTheDocument()
+    // The no-budget hint's blank sentence would be false here: a blank is no longer something the run carries.
+    expect(screen.queryByText(hint())).toBeNull()
+    type(screen.getByLabelText(copy.oopLabel), '0')
+    d.save()
+    expect(d.draft().health.oopMedicalAnnual).toBe(0)
+    expect(missingRequiredFacts(d.draft())).toEqual([])
   })
 
   it('the budgetless M > S note quotes both yearly figures, clears at M = S, and never blocks Save (the engine clamps)', () => {

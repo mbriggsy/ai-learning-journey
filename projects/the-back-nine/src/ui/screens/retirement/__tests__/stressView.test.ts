@@ -104,12 +104,33 @@ describe('stressView — the bars', () => {
       expect(barsOf(view(headline(8), [], offers, 'STATE')).notes).toEqual([...notRunLine(offers), 'STATE'])
     }
     expect(notRunLine(stressOffers(DEV_SEEDS.retired))).toEqual([`${slots.stressNotRun([copy.stressDropAtRetirement, copy.stressSubsidyRules])} ${copy.stressNotRunNoOop}`])
-    expect(copy.stressNotRunNoOop).toBe('Out-of-pocket medical isn’t run: your plan has no out-of-pocket figure yet.')
+    expect(copy.stressNotRunNoOop).toBe('Out-of-pocket medical isn’t run: your spending figure is meant to include these costs, but the tool doesn’t know how much of it they are.')
     expect(slots.stressNotRun([copy.stressOutOfPocket, copy.stressSubsidyRules])).toBe('Not run on your plan: Out-of-pocket medical and Marketplace discount. Action items says why for each.')
     expect(slots.stressNotRun([copy.stressSubsidyRules])).toBe('Not run on your plan: Marketplace discount. Action items says why.')
     // A stress the tray has turned off is the reader's choice, never "not run on your plan".
     const off = stressView({ startCalendarYear: START, plan: headline(8), planClockYears: 0, offers: stressOffers(DEV_SEEDS.retired), committed: { ...START_SETTINGS, on: { ...START_SETTINGS.on, 'out-of-pocket': false } }, bars: new Map(), stateClause: null, refiguring: false, noDate: false })
     expect(barsOf(off).notes).toEqual([slots.stressNotRun([copy.stressDropAtRetirement, copy.stressSubsidyRules])])
+  })
+
+  it('an answered $0 out of pocket is the household’s own answer: on the not-run list by name, the tray saying why; a blank card keeps its own sentence, and only a plan with no budget shows one', () => {
+    const zero: ScenarioDraft = { ...DEV_SEEDS.retired, health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: 0 } }
+    const offers = stressOffers(zero)
+    expect(offers['out-of-pocket']).toEqual({ kind: 'out-of-pocket-zero' })
+    expect(offerWords(offers['out-of-pocket']!)).toBe('Out-of-pocket medical: you entered $0 for these costs, so there is nothing to raise. If that isn’t right, change it under Profile → Expenses.')
+    const notes = barsOf(view(headline(8), [], offers)).notes
+    expect(notes).toEqual(notRunLine(offers))
+    expect(notes[0]).toContain(copy.stressOutOfPocket)
+    expect(notes[0]).not.toContain(copy.stressNotRunNoOop)
+    // The blank card: a number the tool lacks. With no budget the spending figure holds these costs, and the words say so.
+    const blank = stressOffers(DEV_SEEDS.retired)
+    expect(blank['out-of-pocket']).toEqual({ kind: 'no-out-of-pocket' })
+    expect(offerWords(blank['out-of-pocket']!)).toBe(
+      'Out-of-pocket medical: your spending figure is meant to include these costs, but the tool doesn’t know how much of it they are, so it can’t raise just that part. Adding that figure under Profile → Expenses runs this stress too, and leaves your spending as it is.',
+    )
+    // Under a budget a blank card never reaches this page: the answer waits for the figure, so every budget seed carries one.
+    for (const [key, d] of Object.entries(DEV_SEEDS) as [string, ScenarioDraft][]) {
+      if (d.budget !== undefined) expect(d.health.oopMedicalAnnual, `${key}: a budget seed answers the out-of-pocket card`).toBeDefined()
+    }
   })
 
   it('R9: one line names every bar at Baseline’s count, first under the chart; a bar off it, or one with no number, is never named', () => {

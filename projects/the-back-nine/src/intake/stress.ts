@@ -289,7 +289,11 @@ export type StressChoice = { readonly id: SizedStressId; readonly size: number }
 /** Why a stress cannot run on this plan, by name. */
 export type StressRefusal =
   | { readonly kind: 'no-benefit' }
+  /** The out-of-pocket card is blank. Reached only with NO budget: under a governing budget a blank card is a fact the
+   *  answer waits for (`missingRequiredFacts`), so no plan with one has bars to stress. */
   | { readonly kind: 'no-out-of-pocket' }
+  /** The household answered $0: nothing to raise. */
+  | { readonly kind: 'out-of-pocket-zero' }
   | { readonly kind: 'no-marketplace-years' }
   | { readonly kind: 'already-current-law' }
   /** A drop on a run holding no stocks (its id, so each drop's line names its own bar). */
@@ -367,8 +371,13 @@ export function stressOffer(draft: ScenarioDraft, id: StressId, facts: StressPla
       return facts.stopOffsetYears > 0 ? null : { kind: 'stops-this-year' }
     case 'social-security':
       return draft.people.some((p) => (p.pia ?? 0) > 0) ? null : { kind: 'no-benefit' }
-    case 'out-of-pocket':
-      return (draft.health.oopMedicalAnnual ?? 0) > 0 ? null : { kind: 'no-out-of-pocket' }
+    case 'out-of-pocket': {
+      // A blank card and an answered $0 are different refusals: one is a number the tool lacks, the other the household's
+      // own answer (insight 172's second extension: a missing figure never shares words with "doesn't apply").
+      const figure = draft.health.oopMedicalAnnual
+      if (figure === undefined) return { kind: 'no-out-of-pocket' }
+      return figure > 0 ? null : { kind: 'out-of-pocket-zero' }
+    }
     case 'subsidy-rules':
       if (!healthcarePriced(draft)) return { kind: 'no-marketplace-years' }
       return draft.enhancedSubsidies === true ? null : { kind: 'already-current-law' }

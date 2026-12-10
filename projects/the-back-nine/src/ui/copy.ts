@@ -83,6 +83,9 @@ const OOP_HELP_WORKING_PREMIUMS =
 const OOP_HELP_ON_BUDGET = 'top of your budget’s lines, so give these costs no line there.'
 const OOP_HELP_TWO_JOBS =
   'If you have an HSA, the tool uses this to size its tax-free draw. And if one of you is on your own later, the tool keeps this amount whole rather than scaling it down — a deliberately cautious choice.'
+/** The empty out-of-pocket field's reference figure, shared by `slots.oopHint` and its budget twin. */
+const oopHintLead = (amountFormatted: string, averageFormatted: string): string =>
+  `Around $${amountFormatted} a year is a reasonable figure for a couple — a bit under the federal average of about $${averageFormatted} (Bureau of Labor Statistics, 2023).`
 
 /** The product voice catalog — copyGuard's enumeration surface (U7). */
 export const copy = {
@@ -199,7 +202,7 @@ export const copy = {
   // medical is an item too (the review): the compile adds the Out-of-pocket medical card's figure on top of the lines,
   // and the readout's "carried automatically" line shows only once that figure is entered, which in setup comes AFTER
   // the lines. The item sends those costs to the card (an ask, D7), never a bare "leave out": with the card unanswered
-  // the run adds nothing. PILOT-DRAFTED.
+  // the run would add nothing, so since 2026-12-10 the answer waits for the card (`budgetOopOwed`). PILOT-DRAFTED.
   budgetLeaveOutLead: 'Leave these out of your lines. The tool adds each one on top itself, so a line for one counts it twice:',
   budgetLeaveOutMedicare: `The ${LEAVE_OUT_MEDICARE_SET}. ${leaveOutPartAKept('give that premium a line here')}`,
   budgetLeaveOutPre65: `The health-plan premium for anyone under 65: ${LEAVE_OUT_PRE_65_FACT}`,
@@ -574,6 +577,10 @@ export const copy = {
   workingCostYes: 'Yes, that’s about right',
   workingCostDifferent: 'No — I’ll enter a different figure',
   workingCostAmountLabel: 'What a year costs while you’re working',
+  /** Under the budget quote while the out-of-pocket card is blank (`medicalOwedQuoteNote`): the quote is the lines alone,
+   *  and the answer waits for that card. Names the card by its own title (`profileMedicalName`). */
+  workingCostQuoteMedicalOwed:
+    'This figure leaves out the medical costs you pay yourself: that card is still blank. Fill it in first, and this figure will count them.',
   // THE HELP (R1, KTD18): what W holds — two short lists for every household (what to count, what
   // the tool works out itself; `WorkingCostQuestion`'s HELP_COUNT / HELP_LEAVE_OUT order them), then
   // ONE state sentence chosen by the draft's state-tax reading (`workingYearStateTaxReading`,
@@ -1567,7 +1574,7 @@ export const copy = {
     'That figure doesn’t count what you’d pay for drug and supplement plans — you answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:884` builds `slcsp` into the overlay params, `taxOverlay.ts:338` calls it "the
+  // `intakeMap.ts:894` builds `slcsp` into the overlay params, `taxOverlay.ts:338` calls it "the
   // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:277-287) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
@@ -1576,7 +1583,7 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:203`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:889-892`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:899-902`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //
@@ -3396,6 +3403,9 @@ export const copy = {
   // these outlived it). Facts read exactly (R11): no "~" and no "about" on a figure the household gave. ---
   workbenchFactsEdit: 'Edit',
   workbenchFactBlank: 'Left blank',
+  /** The out-of-pocket card's row under a budget while its figure is owed (`budgetOopOwed`): W's own form
+   *  (`assumptionWorkingCostUnanswered`), so the card the still-needed door opens says the answer waits for it. */
+  profileMedicalOwed: 'Not given yet. With a budget, your answer waits for it.',
   // --- The lever rail (Act 5, U15; since Act 6 · RC4b the Action Items tray reads these words). A what-if is a copy of the plan with some choices changed; it
   // reads beside the plan on the same futures. The words speak each run's count under its own name and never say a
   // change helps or costs (R20). The pilot's drafts, shipped flagged for Briggsy's read. ---
@@ -3815,11 +3825,22 @@ export const copy = {
   stressBarErrorWhy: 'this stress couldn’t be worked out on your plan’s futures, so it shows no count',
   stressBarWithheldWhy: 'this stress couldn’t run on the same futures as your plan, so it shows no count',
   stressRefusedNoBenefit: 'Social Security: nobody in your plan has a Social Security benefit, so there is nothing to lower.',
+  /** A BLANK out-of-pocket card, which only a plan with no budget can show bars over (under a budget the answer waits for
+   *  the figure: `missingRequiredFacts`). There the spending figure is asked all in, medical included, so every bar
+   *  already counts these costs and the one thing missing is how much of the spending they are. The words say that:
+   *  the old "your plan has no out-of-pocket figure" read as a plan that leaves the cost out (the 2026-12-10 Caddie
+   *  card's hold). "Is meant to include", never "already includes": the question asked for these costs, and the tool
+   *  can't see what the household's figure holds. The tray's line also says the figure, once given, only splits the
+   *  spending and never raises it (with no budget, `writeOopMedical` leaves the spending alone): the fresh read could
+   *  not tell, beside the budget card's "on top". */
   stressRefusedNoOop:
-    'Out-of-pocket medical: your plan has no out-of-pocket figure, so there is nothing to raise. Adding one under Profile → Expenses runs this stress too.',
-  /** The not-run note's own sentence for out-of-pocket medical (U7's Caddie walk): a missing figure, never a stress that
-   *  doesn't apply, so it leaves the not-run list. */
-  stressNotRunNoOop: 'Out-of-pocket medical isn’t run: your plan has no out-of-pocket figure yet.',
+    'Out-of-pocket medical: your spending figure is meant to include these costs, but the tool doesn’t know how much of it they are, so it can’t raise just that part. Adding that figure under Profile → Expenses runs this stress too, and leaves your spending as it is.',
+  /** The household answered $0 for these costs: its own answer, so the stress truly has nothing to act on. It names
+   *  where to change the answer: "nothing to raise" alone backed up a careless 0 (the fresh read). */
+  stressRefusedZeroOop: 'Out-of-pocket medical: you entered $0 for these costs, so there is nothing to raise. If that isn’t right, change it under Profile → Expenses.',
+  /** The not-run note's own sentence for a blank out-of-pocket card (U7's Caddie walk): a missing figure, never a stress
+   *  that doesn't apply, so it leaves the not-run list. An answered $0 stays in that list: it is the household's answer. */
+  stressNotRunNoOop: 'Out-of-pocket medical isn’t run: your spending figure is meant to include these costs, but the tool doesn’t know how much of it they are.',
   stressRefusedNoMarketplace: 'Marketplace discount: nobody in your plan buys health insurance on the marketplace before 65, so the discount never applies.',
   stressRefusedCurrentLaw:
     'Marketplace discount: your plan already uses current law’s smaller discount, the cautious case, so the only switch, to the bigger discount, could only help. It isn’t a stress for your plan.',
@@ -5294,12 +5315,25 @@ export const slots = {
    *  claims NO direction: for a household with an HSA a blank is the most pessimistic reading
    *  (measured — no qualified OOP draw), for a budgetless couple without one the less cautious
    *  (no survivor lean). "From it": a 65+ owner's Medicare premiums still widen the HSA cap with
-   *  the field blank. "No out-of-pocket FIGURE", not "no health amount": a budgeted reader sees this
-   *  hint too, and a medical cost typed into an `other` essentials line is survivor-sticky, held
-   *  whole (alt. for his read: "…holds nothing whole from it…").
-   *  PILOT-DRAFTED, KEPT as shipped by Briggsy 2026-10-12 (the council’s yours-to-close, closed). */
+   *  the field blank. "No out-of-pocket FIGURE", not "no health amount" (alt. for his read: "…holds
+   *  nothing whole from it…").
+   *  PILOT-DRAFTED, KEPT as shipped by Briggsy 2026-10-12 (the council’s yours-to-close, closed).
+   *  SCOPE since 2026-12-10: the household with NO budget, where B3's "optional" still holds (the spending figure is
+   *  asked all in, so a blank is the breakdown missing). A budgeted reader no longer sees this line: `oopHintBudget`. */
   oopHint: (amountFormatted: string, averageFormatted: string): string =>
-    `Around $${amountFormatted} a year is a reasonable figure for a couple — a bit under the federal average of about $${averageFormatted} (Bureau of Labor Statistics, 2023). If you leave it blank, the tool sizes no HSA tax-free draw from it, and keeps no out-of-pocket figure whole if one of you is on your own later.`,
+    `${oopHintLead(amountFormatted, averageFormatted)} If you leave it blank, the tool sizes no HSA tax-free draw from it, and keeps no out-of-pocket figure whole if one of you is on your own later.`,
+  /** The BUDGET twin (2026-12-10; the register's *A budget household that leaves the out-of-pocket card blank…*). Under a
+   *  governing budget a blank is no longer something the run carries: the budget's help sends these costs here, off the
+   *  lines, and the compile adds this figure on top, so the answer waits for it (`missingRequiredFacts`) and the blank
+   *  sentence above would be false. It says the wait, why, and that $0 is an answer, for a household that pays nothing
+   *  and for one whose budget already holds these costs in a line (a budget built before the help sent them here; a
+   *  figure typed on top of that line would count them twice: the review's finding 4). The why claims nothing about what
+   *  the household's own lines hold (a line may still carry a medical cost): only what the tool would add for a blank,
+   *  nothing. Never "a cost left out": the help above it tells the household to leave these costs out of the lines, the
+   *  opposite sense (the build's review, finding 3). B3's "optional" (council wf_7eb3303c-7f3) rested on these costs sitting inside the spending the
+   *  household gave; since the budget's help moved them off the lines (`oopHelpBudget`), it holds with no budget only. */
+  oopHintBudget: (amountFormatted: string, averageFormatted: string): string =>
+    `${oopHintLead(amountFormatted, averageFormatted)} With a budget, your plan’s answer waits for this figure: left blank, the tool would add nothing for these costs. If you pay nothing out of pocket, or one of your budget’s lines already holds these costs, enter 0.`,
   /** The BUDGETLESS M > S note (council 2026-10-08, B2 — the engine clamps m = min(M, S) and never
    *  refuses; this is the calm, NON-BLOCKING note when the household itself entered an out-of-pocket
    *  figure above its whole spending figure). Mirrors the budget builder's F10 line
@@ -6089,6 +6123,10 @@ export const slots = {
   /** Gap 4's review: with a line that repeats charged in the first year, the anchor and the lines' share are that year's
    *  figures, never "a year" (the readout's repeat sentence names the line inside them). */
   budgetAnchorLeadFirstYear: (totalFormatted: string): string => `Your answer uses about $${totalFormatted} in your first year.`,
+  /** The anchor line of a SAVED budget whose out-of-pocket figure is still owed (`budgetOopOwed`): no answer exists, and
+   *  the total is the lines alone, so it never says "Your answer uses". Names the card by its title. */
+  budgetAnchorLeadMedicalOwed: (totalFormatted: string, firstYear: boolean): string =>
+    `Your lines come to about $${totalFormatted} ${firstYear ? 'in your first year' : 'a year'}. Your answer waits for the medical costs you pay yourself, which the tool adds on top.`,
   budgetLinesTargetFirstYear: (targetFormatted: string): string => `About $${targetFormatted} of your first year goes into your lines.`,
   budgetMedicalCarried: (medicalFormatted: string): string =>
     `About $${medicalFormatted} a year of out-of-pocket medical is carried automatically — it needs no line here.`,

@@ -25,7 +25,7 @@ import { Undo2 } from 'lucide-react'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { canonicalIdentityToken, type BudgetTier, type ConversionLine, type DrawdownPolicy, type InheritedPace, type WhatIfBudgetLineV6, type WhatIfLeverKind, type WhatIfLeverV6 } from '@shared/model'
 import { freshStableId, idsInUse } from '@shared/stableIds'
-import { AddMenu, Button, Checkbox, Drawer, DrawerFields, MoneyInput, Select, Slider, Tray, TrayColumn, TrayRow, TraySection, WholeInput, cn } from '../../kit'
+import { AddMenu, Button, Checkbox, Drawer, DrawerFields, MoneyInput, Select, Slider, Tray, TrayColumn, TrayRefresh, TrayRow, TraySection, WholeInput, cn } from '../../kit'
 import { copy, slots } from '../../copy'
 import type { BandPlanClockAnchor } from '../../bandAnnotations'
 import { leverTarget, type RailOffers } from '../../workbench/railChrome'
@@ -284,16 +284,21 @@ export function ActionItemsTray(props: ActionItemsTrayProps) {
               {copy.trayEdit}
             </Button>
             {/* Refresh leads only while an edit waits for it (the rules line group's (d)): once the run has landed, a filled
-                Refresh beside an outlined Apply named the wrong next step. */}
-            <Button
+                Refresh beside an outlined Apply named the wrong next step. A press that ran lands on the page's answer
+                (the kit's `TrayRefresh`); one stopped at a box stays here, where the reason is said. A bundle the
+                writers refuse lands too: the page's what-if half prints the refusal's own words in the reading's place
+                (`probabilityView.ts`' `sideState`), and this render's alert is no gate (a figure the press's own blur
+                committed can make or clear a refusal a frame later, insight 036). */}
+            <TrayRefresh
               variant={view.pendingDiffers ? 'primary' : 'secondary'}
-              onClick={() => {
-                if (!refusedBoxHeld()) whatIf.refresh()
+              onRefresh={() => {
+                if (refusedBoxHeld()) return false
+                whatIf.refresh()
+                return true
               }}
-              data-tray-refresh=""
             >
               {copy.trayRefresh}
-            </Button>
+            </TrayRefresh>
           </>
         ) : null}
         {apply.kind !== 'hidden' ? (

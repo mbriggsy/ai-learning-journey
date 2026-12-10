@@ -692,10 +692,20 @@ test.describe(`RC4b · the Action Items tray at his window (${REAL.width}×${REA
     await expect(page.locator('[data-half="alternative"] [aria-busy="true"]')).toHaveCount(0)
     await expect(tray(page).getByText(copy.trayPending, { exact: true })).toBeVisible()
     const targets = ['[data-tray-refresh]', `#b9-action-items button:has-text("${copy.workbenchRailApply}")`, '[data-half="alternative"] [role="combobox"]']
+    const atTray = await page.evaluate(() => window.scrollY)
+    expect(atTray, '[test setup] the handle’s press brought the tray into view').toBeGreaterThan(100)
     await tray(page).locator('[data-tray-refresh]').click()
+    // Refresh lands on the comparison it asked for (b9-69: the opened tray stands the page under its handle, so the run
+    // drew above the window): the page at its top, focus on its heading, the tray left open.
+    await expect.poll(() => page.evaluate(() => window.scrollY), { message: 'Refresh left the comparison above the window' }).toBe(0)
+    await expect(page.locator('main.result h1'), 'Refresh puts focus on the page’s heading').toBeFocused()
+    await expect(tray(page), 'Refresh shut the tray on a wide window').toHaveCount(1)
     // In flight: the half keeps its number, faded under "Loading…".
     await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the run fades the left half').toHaveCount(1)
     await expect(page.locator('[data-half="alternative"] [data-ring-centre]'), 'its numbers stay put').toHaveText(before ?? '')
+    // A reader who goes back down to the tray while the run is in flight has a finger near Refresh and Apply again: the
+    // landing must move neither (the footer holds to the window's bottom edge there), nor the picker on the page.
+    await page.evaluate((y) => window.scrollTo(0, y), atTray)
     const inFlight = await Promise.all(targets.map((t, i) => boxOf(page, t, i === 2)))
     await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the reading never landed').toHaveCount(0, { timeout: 120_000 })
     await page.waitForTimeout(600)
@@ -834,16 +844,36 @@ test.describe(`RC4b · the Action Items tray on the phone (${PHONE.width}×${PHO
       await expect(sheet).toBeVisible()
       await expect.poll(() => sheet.evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(0)
       await expect(sheet.locator('[data-tray-row]').first()).toBeVisible()
-      await sheet.locator('[data-tray-refresh]').scrollIntoViewIfNeeded()
-      await expect(sheet.locator('[data-tray-refresh]')).toBeVisible()
+      // The footer is the sheet's foot, outside the rows' scroll (b9-69: Refresh and Apply stood a scroll of 600 px and more
+      // under the sheet's fold): both stand whole in the sheet's first frame, nothing scrolled.
+      const refresh = sheet.locator('[data-tray-refresh]')
+      await expect(refresh, `${seed}: Refresh is not in the sheet's first frame`).toBeInViewport({ ratio: 1 })
+      await expect(sheet.getByRole('button', { name: copy.workbenchRailApply, exact: true }), `${seed}: Apply is not in the sheet's first frame`).toBeInViewport({ ratio: 1 })
       const wide = await sheet.evaluate((el) => {
         const body = el.querySelector('.overflow-y-auto') as HTMLElement
         return { scroll: body.scrollWidth, client: body.clientWidth }
       })
       expect(wide.scroll, `${seed}: the sheet scrolls sideways`).toBeLessThanOrEqual(wide.client)
       await noSidewaysScroll(page, `${seed} PHONE tray`)
-      await sheet.getByRole('button', { name: copy.trayClose }).click()
-      await expect(sheet).toHaveCount(0)
+      if (seed === 'retired') {
+        // A Refresh that ran shuts the sheet and lands on the comparison it asked for: the page at its top, focus on its
+        // heading (b9-69: the sheet covers the whole page, so the run drew behind it and nothing said to close it). Pressed
+        // straight from the box, so the press's own blur commits the figure.
+        await sheet.locator('[data-tray-row="spending:total"] input').first().fill('90000')
+        await refresh.click()
+        await expect(sheet, 'retired: Refresh left the sheet over the page').toHaveCount(0)
+        await expect.poll(() => page.evaluate(() => window.scrollY), { message: 'retired: Refresh left the page under its answer' }).toBe(0)
+        await expect(page.locator('main.result h1'), 'retired: Refresh puts focus on the page’s heading').toBeFocused()
+        // The comparison it asked for is what the landing shows: the difference line speaks (never its no-changes words).
+        await expect
+          .poll(async () => ((await page.locator('[data-difference] span').first().textContent()) ?? '').trim(), { message: 'retired: the what-if’s difference line never spoke', timeout: 120_000 })
+          .not.toMatch(new RegExp(`^$|^${copy.probabilityNoChanges.slice(0, 20)}`))
+        await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'retired: the what-if never settled').toHaveCount(0, { timeout: 120_000 })
+      } else {
+        await sheet.getByRole('button', { name: copy.trayClose }).click()
+        await expect(sheet).toHaveCount(0)
+        await expect(trayHandle(page), `${seed}: the X hands focus back to the handle`).toBeFocused()
+      }
     })
   }
 
@@ -3815,6 +3845,23 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
       expect(landed.handleTop, `${seed}: the handle is still in the window`).toBeGreaterThanOrEqual(0)
       expect(landed.leadTop, `${seed}: the tray's first line is in the window`).toBeLessThan(REAL.height - 20)
       expect(landed.leadSeen, `${seed}: the tray's first line takes the hit test`).toBe(true)
+      // The tray's footer holds to the window's bottom edge while the tray runs past it (b9-69: on `health` the tray stands
+      // about 920 px tall, and Edit and Refresh opened 168 px under his window while the page's words point at Edit): each
+      // of its buttons is inside the window and takes a hit test at its centre.
+      const foot = await page.evaluate(
+        (sel) =>
+          [...document.querySelectorAll(`${sel} [data-tray-foot] button`)].map((b) => {
+            const r = b.getBoundingClientRect()
+            const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+            return { name: (b.textContent ?? '').trim(), bottom: r.bottom, seen: at !== null && b.contains(at) }
+          }),
+        STRESS_TRAY,
+      )
+      expect(foot.map((b) => b.name), `${seed}: [test setup] the footer's buttons`).toEqual([copy.trayReset, copy.trayEdit, copy.trayRefresh])
+      for (const b of foot) {
+        expect(b.bottom, `${seed}: ${b.name} sits under the window with the tray open`).toBeLessThanOrEqual(REAL.height)
+        expect(b.seen, `${seed}: ${b.name} takes no hit test`).toBe(true)
+      }
       expect(landed.refusalLeads, `${seed}: a refusal's reason leads the tray`).toBe(true)
       if (seed === 'health') expect(landed.refusals, 'health: [non-vacuity] two stresses refused, each with its reason').toBe(2)
       // The handle pressed shut brings the page back to the frame the press found (the page stands a little taller than the
@@ -3872,6 +3919,11 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
       expect(await stressBars(page), `${seed}: a slider moved a bar`).toEqual(before)
       const t0 = Date.now()
       await page.locator('[data-tray-refresh]').click()
+      // Refresh lands on the bars it asked for (b9-69: the opened tray stands the page under its handle, so the run drew
+      // above the window): the page at its top, focus on its heading, the tray left open.
+      await expect.poll(() => page.evaluate(() => window.scrollY), { message: `${seed}: Refresh left the bars above the window` }).toBe(0)
+      await expect(page.locator('main.result h1'), `${seed}: Refresh puts focus on the page's heading`).toBeFocused()
+      await expect(tray, `${seed}: Refresh shut the tray on a wide window`).toHaveCount(1)
       await expect(page.locator('[data-stress] [aria-busy="true"]'), `${seed}: Refresh never faded the chart`).toHaveCount(1)
       await expect(page.locator('[data-stress] [role="status"]')).toHaveText(copy.probabilityLoading)
       // The counts kept under the veil, never blanked.
@@ -3946,6 +3998,20 @@ test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height}
       expect(basePast, `${seed} PHONE: a line runs past its row`).toEqual([])
       // The Social Security row's slider at least (Reset, Edit and Refresh sit in the footer, outside the rows).
       await assertSheetTapsReach(sheet, `${seed} PHONE stress tray`, 1)
+      // The footer is the sheet's foot, outside the rows' scroll (b9-69: on `health` Edit and Refresh sat 1,085 px under
+      // the sheet's fold): each button stands whole in the sheet's first frame, nothing scrolled.
+      for (const name of [copy.trayReset, copy.trayEdit, copy.trayRefresh]) {
+        await expect(sheet.locator('[data-tray-foot]').getByRole('button', { name, exact: true }), `${seed} PHONE: ${name} is not in the sheet's first frame`).toBeInViewport({ ratio: 1 })
+      }
+      if (seed === 'health') {
+        // A Refresh shuts the sheet and lands on the bars it asked for: the page at its top, focus on its heading (the sheet
+        // covers the whole page, so the run drew behind it and nothing said to close it).
+        await sheet.locator('[data-tray-refresh]').click()
+        await expect(sheet, 'health PHONE: Refresh left the sheet over the bars').toHaveCount(0)
+        await expect.poll(() => page.evaluate(() => window.scrollY), { message: 'health PHONE: Refresh left the page under its bars' }).toBe(0)
+        await expect(page.locator('main.result h1'), 'health PHONE: Refresh puts focus on the page’s heading').toBeFocused()
+        await expect(page.locator('[data-stress] [aria-busy="true"]'), 'health PHONE: the refreshed bars never landed').toHaveCount(0, { timeout: STRESS_RUN_MS })
+      }
     })
   }
 })
@@ -4013,8 +4079,8 @@ async function setWhatIfMix(page: Page, mix: readonly [number, number, number], 
   }
   await tray(page).locator('[data-tray-refresh]').click()
   await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the what-if never landed').toHaveCount(0, { timeout: 120_000 })
-  if (phone) await page.keyboard.press('Escape')
-  else await trayHandle(page).click()
+  // On the phone the Refresh shut the sheet itself (the kit's `TrayRefresh`).
+  if (!phone) await trayHandle(page).click()
   await expect(tray(page)).toHaveCount(0)
 }
 

@@ -268,6 +268,11 @@ for (const size of SIZES) {
           await page.screenshot({ path: `${OUT}/tray-${seed}-${size.tag}-full.png`, fullPage: true })
           await tray.getByRole('button', { name: copy.trayRefresh, exact: true }).click()
           await expect(page.locator('[data-half="alternative"] [aria-busy="true"]')).toHaveCount(0, { timeout: 90_000 })
+          // On the phone a Refresh that ran shuts the sheet (the kit's `TrayRefresh`): opened again for its after-shot.
+          if (size.phone) {
+            await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+            await expect(tray).toBeVisible()
+          }
           await page.waitForTimeout(800)
           await tray.locator('[data-tray-words]').scrollIntoViewIfNeeded()
           await settleLayout(page)
@@ -301,6 +306,11 @@ for (const size of SIZES) {
             await page.keyboard.press('ArrowRight')
             await page.locator('[data-tray-refresh]').click()
             await expect(page.locator('[data-stress] [aria-busy="true"]')).toHaveCount(0, { timeout: 360_000 })
+            // On the phone a Refresh that ran shuts the sheet (the kit's `TrayRefresh`): opened again for its after-shot.
+            if (size.phone) {
+              await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+              await expect(tray).toBeVisible()
+            }
             await page.waitForTimeout(800)
             await settleLayout(page)
             findings['stress-tray'] = await audit(page)
@@ -372,8 +382,8 @@ for (const size of SIZES) {
               }
               await tray.locator('[data-tray-refresh]').click()
               await expect(page.locator('[data-half="alternative"] [aria-busy="true"]')).toHaveCount(0, { timeout: 240_000 })
-              if (size.phone) await page.keyboard.press('Escape')
-              else await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+              // On the phone the Refresh shut the sheet itself (the kit's `TrayRefresh`).
+              if (!size.phone) await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
               await expect(tray).toHaveCount(0)
               await investmentShots('-whatif')
             }
@@ -531,8 +541,8 @@ for (const size of SIZES) {
           await stop.press('Enter')
           await tray.locator('[data-tray-refresh]').click()
           await expect(page.locator('[data-half="alternative"] [aria-busy="true"]')).toHaveCount(0, { timeout: 180_000 })
-          if (size.phone) await page.keyboard.press('Escape')
-          else await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+          // On the phone the Refresh shut the sheet itself (the kit's `TrayRefresh`).
+          if (!size.phone) await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
           await expect(tray).toHaveCount(0)
         }
         for (const t of RC17_LOOK_TABS) {
@@ -602,8 +612,8 @@ for (const size of SIZES) {
           await page.keyboard.press('ArrowRight')
           await tray.locator('[data-tray-refresh]').click()
           await expect(page.locator('[data-half="alternative"] [aria-busy="true"]')).toHaveCount(0, { timeout: 180_000 })
-          if (size.phone) await page.keyboard.press('Escape')
-          else await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+          // On the phone the Refresh shut the sheet itself (the kit's `TrayRefresh`).
+          if (!size.phone) await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
           await expect(tray).toHaveCount(0)
         }
         await page.evaluate(() => window.scrollTo(0, 0))

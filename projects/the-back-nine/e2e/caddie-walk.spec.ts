@@ -513,6 +513,13 @@ async function walkOneTimeTray(page: Page, outDir: string, item: OneTimeWalk): P
   }
   const refresh = async (what: string) => {
     await tray.locator('[data-tray-refresh]').click()
+    // On the phone a Refresh that ran shuts the sheet onto the page (the kit's `TrayRefresh`): the tray's own state after
+    // it is read with the sheet opened again.
+    if (phone) {
+      await expect(tray, `${what}: Refresh never shut the sheet`).toHaveCount(0, { timeout: 10_000 })
+      await handle.click()
+      await expect(tray, `${what}: the tray never reopened`).toBeVisible({ timeout: 30_000 })
+    }
     await expect(tray.locator('[data-tray-words]'), `${what}: the edit still waits for Refresh`).not.toHaveText(copy.trayPending, { timeout: 10_000 })
     await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), `${what}: the reading never landed`).toHaveCount(0, { timeout: 180_000 })
     await expect(tray.getByRole('button', { name: copy.workbenchRailApply, exact: true }), `${what}: Apply never opened on a landed reading`).toHaveAttribute('aria-disabled', 'false', { timeout: 180_000 })
@@ -935,12 +942,12 @@ async function walkStepCard(page: Page, outDir: string, billSentence: boolean, e
   await page.getByRole('option', { name: copy.leverHealthRegimeEnhanced, exact: true }).click()
   await expect(page.getByRole('listbox')).toHaveCount(0)
   await tray.locator('[data-tray-refresh]').click()
-  await expect(tray.locator('[data-tray-words]'), 'the subsidy rules still wait for Refresh').not.toHaveText(copy.trayPending, { timeout: 10_000 })
+  // On the phone the Refresh shuts the sheet itself (the kit's `TrayRefresh`), so its words are read on a wide window only.
+  if (!phone) await expect(tray.locator('[data-tray-words]'), 'the subsidy rules still wait for Refresh').not.toHaveText(copy.trayPending, { timeout: 10_000 })
   await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the what-if never landed').toHaveCount(0, { timeout: 180_000 })
   // The what-if landed beside the plan, the tray shut: Probability's two halves as the household first reads them (the two
   // bars' grain and the lifetime health premiums line in its what-if form, b9-33's (g) and (i)); then the tray again for Apply.
-  if (phone) await page.keyboard.press('Escape')
-  else await handle.click()
+  if (!phone) await handle.click()
   await expect(tray).toHaveCount(0, { timeout: 10_000 })
   await expect(page.locator('main.result').getByText('if the bigger discount returns, versus', { exact: false }).filter({ hasNotText: '9,999,000' }), 'the what-if’s health line never landed').toBeVisible({ timeout: 180_000 })
   await page.waitForTimeout(600)

@@ -18,7 +18,7 @@
 import { lazy, Suspense, useState, type Ref } from 'react'
 import { Undo2 } from 'lucide-react'
 import type { SizedStressId, StressId } from '@intake/stress'
-import { Button, Caveat, Checkbox, Drawer, DrawerFields, LoadingVeil, PageFrame, Slider, Tray, useWide } from '../../kit'
+import { Button, Caveat, Checkbox, Drawer, DrawerFields, LoadingVeil, PageFrame, Slider, Tray, TrayRefresh, useWide } from '../../kit'
 import { copy } from '../../copy'
 import { verdictDescribedBy } from '../../disclaimerId'
 import { ChartBoundary } from '../ChartBoundary'
@@ -234,9 +234,7 @@ export function StressTest({ headingRef, view, tray, pending, onPending, onRefre
         <Button variant="secondary" onClick={() => setEditOpen(true)}>
           {copy.trayEdit}
         </Button>
-        <Button variant="primary" onClick={onRefresh} data-tray-refresh="">
-          {copy.trayRefresh}
-        </Button>
+        <TrayRefresh onRefresh={onRefresh}>{copy.trayRefresh}</TrayRefresh>
       </div>
     ) : undefined
   return (

@@ -582,6 +582,8 @@ describe('the money picture — the engine’s own figures (a real seed)', () =>
         if (line === c.onCost) expect(within(costRow).getByText(line), String(c.state)).toBeInTheDocument()
         else expect(within(costRow).queryByText(line), String(c.state)).toBeNull()
       }
+      // The picture has no premium line, so the figure's own row says where a premium from pay belongs, in every state.
+      expect(within(costRow).getByText(copy.workingLedgerCostPremiumsInW), String(c.state)).toBeInTheDocument()
       // Never both: the tax line's own reminder is absent with its line.
       expect(screen.queryByText(copy.workingLedgerIncomeTaxStatePayInW)).toBeNull()
       expect(screen.queryByText(copy.workingLedgerIncomeTaxStateInW)).toBeNull()

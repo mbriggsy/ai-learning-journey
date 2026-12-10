@@ -175,6 +175,44 @@ describe('the W question — the quote, the gate and "yes" (KTD3, KTD5)', () => 
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  // The Tier 0 premium entry (council wf_4e81f0de-84e's dissent): "Yes" is never read as "premiums included". Every
+  // figure below is typed by hand: `date` spends $84,000 a year and entered a $1,100-a-month premium on Goals.
+  it('says under the legend, before either choice and in the fork’s description, that the quote has nothing added; and under the count list that the entered premium is not in it', () => {
+    openW(dateNoW())
+    const group = fork()
+    const words = within(group).getByText(/^That \$84,000 is your spending figure, with nothing added\./)
+    expect(words).toHaveTextContent(`choose “${copy.workingCostDifferent}” and enter $84,000 a year plus what they cost.`)
+    expect(words).toHaveTextContent(`Choose “${copy.workingCostYes}” only if $84,000 a year already covers all of it.`)
+    expect(words).toHaveTextContent('Health premiums taken out of a paycheck are usually missing from a spending figure')
+    expect(group).toHaveAccessibleDescription(expect.stringContaining(words.textContent ?? '§'))
+    const yes = within(group).getByRole('radio', { name: copy.workingCostYes })
+    expect(words.compareDocumentPosition(yes) & Node.DOCUMENT_POSITION_FOLLOWING, 'the words come before the choices').toBeTruthy()
+    // The premium entered on Goals, by the month, after the count list and before the leave-out list.
+    const premium = screen.getByText(/^The \$1,100 a month under “Health care before Medicare” is not in this figure\./)
+    expect(premium).toHaveTextContent('The tool adds it only once the last of you stops working, for anyone not on Medicare yet.')
+    const countLead = screen.getByText(copy.workingCostHelpCountLead)
+    const leaveOutLead = screen.getByText(copy.workingCostHelpLeaveOutLead)
+    expect(countLead.compareDocumentPosition(premium) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(premium.compareDocumentPosition(leaveOutLead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('a budget’s quote is named as the budget’s; a figure held by the month names the figure “No” asks for by the month; with no premium entered, no premium line', () => {
+    openW(DEV_SEEDS.datefixed)
+    expect(within(fork()).getByText(/^That \$[\d,]+ is your budget’s figure, with nothing added\. Health premiums taken out of a paycheck are usually missing from a budget,/)).toBeInTheDocument()
+    cleanup()
+    // $7,500 typed by the month: its box stays in months, so the quote is named $7,000 a month there, $84,000 a year in "Yes".
+    openW({ ...dateNoW(), workingYearCost: { kind: 'entered', amountReal: 90_000, entryPeriod: 'month', stateTaxReading: 'unpriced' } })
+    const monthly = within(fork()).getByText(/^That \$84,000 is your spending figure/)
+    expect(monthly).toHaveTextContent('enter $7,000 a month plus what they cost.')
+    expect(monthly).toHaveTextContent('only if $84,000 a year already covers all of it.')
+    cleanup()
+    const date = dateNoW()
+    const { enrolledPremiumMonthlyToday: _none, ...health } = date.health
+    openW({ ...date, health })
+    expect(within(fork()).getByText(/^That \$84,000 is your spending figure/)).toBeInTheDocument()
+    expect(screen.queryByText(/is not in this figure\./)).toBeNull()
+  })
+
   // Gap 4's U15 (KTD4's stopgap): a line in the quote that doesn't go up with prices counts at its first-year price.
   it('a budget whose quote counts a fixed-dollar line says it counts at its first-year price, and the fork reads it; none on `dip`', () => {
     openW(DEV_SEEDS.datefixed)
@@ -492,17 +530,24 @@ describe('the W question — a stale answer (KTD21)', () => {
 })
 
 describe('the W question — the fork’s own words, read before any Save (forms mode)', () => {
-  it('the fork names the figure it offers, says it is required, and is described by the quote alone, with no alert yet', () => {
+  it('the fork names the figure it offers, says it is required, and is described by the quote, then its own nothing-added words, with no alert yet', () => {
     openW(dateNoW())
     const group = fork()
     expect(group).toHaveAttribute('aria-required', 'true')
-    expect(describedTextsOf(group)).toEqual([slots.workingCostQuoteMonthly('7,000', '84,000')])
+    expect(describedTextsOf(group)).toEqual([
+      slots.workingCostQuoteMonthly('7,000', '84,000'),
+      slots.workingCostForkNothingAdded('84,000', 'spending', '84,000', false),
+    ])
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('on a stale answer the fork is described by the stale note first, then the quote', () => {
+  it('on a stale answer the fork is described by the stale note first, then the quote, then its nothing-added words at today’s quote', () => {
     openW(DEV_SEEDS.datecoststale)
-    expect(describedTextsOf(fork())).toEqual([slots.workingCostStaleQuote('84,000', '78,000'), slots.workingCostQuoteMonthly('6,500', '78,000')])
+    expect(describedTextsOf(fork())).toEqual([
+      slots.workingCostStaleQuote('84,000', '78,000'),
+      slots.workingCostQuoteMonthly('6,500', '78,000'),
+      slots.workingCostForkNothingAdded('78,000', 'spending', '78,000', false),
+    ])
   })
 })
 

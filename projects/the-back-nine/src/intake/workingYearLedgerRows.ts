@@ -305,6 +305,9 @@ export function ledgerPicture(ledger: WorkingYearLedger, draft: ScenarioDraft, a
             value: outflow(goingOut.workingYearCost.dollars),
             details: [
               ...(echo === null ? [] : [echo]),
+              // The picture has no premium line (the run charges none in a working year), so the figure's own line
+              // says where a premium taken from pay belongs, above the left over it would otherwise sit inside.
+              copy.workingLedgerCostPremiumsInW,
               ...(stateTaxInW !== null && !taxLineShows ? [copy[stateTaxInW.onCostLine]] : []),
             ],
           },

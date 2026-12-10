@@ -1255,6 +1255,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workingCostTypedBelowSurvivorWholeGap: slots.workingCostTypedBelowSurvivorWholeGap(SURVIVOR_BUDGET),
     workingCostTypedBelowSurvivorLess: slots.workingCostTypedBelowSurvivorLess(SURVIVOR_BUDGET, '15,000', null),
     workingCostLegendFigure: slots.workingCostLegendFigure('90,000'),
+    workingCostForkNothingAdded: slots.workingCostForkNothingAdded('90,000', 'spending', '7,500', true),
+    workingCostEnteredPremiumLater: slots.workingCostEnteredPremiumLater('1,100'),
     stalenessLeftOverMoved: slots.stalenessLeftOverMoved('16,985', '27,537', '16,985'),
     stalenessLeftOverClause: slots.stalenessLeftOverClause('16,985', '27,537', '16,985'),
     stalenessLeftOverMovedAt: slots.stalenessLeftOverMovedAt('84,000', '16,985', '26,985', '16,985'),
@@ -2845,6 +2847,9 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.workingCostTypedBelowSpanLabel(Number.NaN, Number.NaN),
       slots.workingCostTypedBelowSpanLabel(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY),
       slots.workingCostLegendFigure(S),
+      slots.workingCostForkNothingAdded(S, 'spending', S, false),
+      slots.workingCostForkNothingAdded(S, 'budget', S, true),
+      slots.workingCostEnteredPremiumLater(S),
       slots.stalenessLeftOverMoved(S, S, S),
       slots.stalenessLeftOverClause(S, S, S),
       slots.stalenessLeftOverMovedAt(S, S, S, S),
@@ -3145,7 +3150,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   // 2026-09-08 — THE rec* SCOPE CANARY. copyGuard's scopes are prefix ALLOWLISTS, so a NEW `rec*` key
   // lands in NEITHER scope silently — the hole that left the RecommendationViz aria sentence outside
   // require-hedge until it was renamed `recDeltaVizAria`. `/^rec(?!over)/` is the net: a bare `/^rec/`
-  // would sweep the 16 `recovery*`/`recover*` intake keys (copy.ts:1021-1034, :1083-1100), which are correctly
+  // would sweep the 16 `recovery*`/`recover*` intake keys (copy.ts:1032-1045, :1094-1111), which are correctly
   // unscoped. The two allowlists are SPLIT because the surfaces differ: an unscoped FLAT key rides only
   // the three universal gates (the `entries` loops at the top of this file — superlative and free-numeral
   // are verdict-scoped); an unscoped SLOT rides the four voice gates (survival-claim included) + catastrophe (the SLOT_RENDER loop

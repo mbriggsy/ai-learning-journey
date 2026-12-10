@@ -48,7 +48,6 @@ import {
   buildSpineParams,
   buildTableBase,
   workingYearLedgerForRun,
-  workingYearLeftOverShownState,
 } from '@intake/intakeMap'
 import { runEngine } from '@engine/engineProtocol'
 import { runDateSearch } from '@engine/dateSearch'
@@ -288,7 +287,7 @@ async function recordTable(
 ): Promise<void> {
   const held: { reqs?: ReturnType<typeof tableRequestsOn> } = {}
   await arm('table.meta', () => {
-    held.reqs = tableRequestsOn(draft, base, workingYearLeftOverShownState(draft))
+    held.reqs = tableRequestsOn(draft, base, draft)
     return held.reqs.meta
   })
   const reqs = held.reqs

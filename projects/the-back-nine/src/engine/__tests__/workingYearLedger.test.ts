@@ -301,6 +301,14 @@ describe('year 0, line by line (R16, KTD12): the one earner', () => {
     }
   })
 
+  it('a higher-taxes copy: year 0 is the run’s own, its stressed tax lines included (build 2’s whole-file review, round 1, A4)', () => {
+    // The picture prepared year 0's floor without the params' `taxRateFactor` while the overlay's year loop passes it,
+    // so a stressed read printed an unstressed year 0 above a credit capped on the stressed run.
+    const params = { ...earner(20_000), taxRateFactor: 1.2 }
+    const stressed = checked(params)
+    expect(stressed.year0.goingOut.taxOnOutsideIncome.exact, '[non-vacuous] the factor raises year 0’s tax').toBeGreaterThan(ledgerOf(earner(20_000)).year0.goingOut.taxOnOutsideIncome.exact)
+  })
+
   it('not short: W = 20,000 ⇒ Left over $9,040, no later year named, no worded tax line (nothing drawn, nothing billed)', () => {
     const params = earner(20_000)
     const ledger = ledgerOf(params)

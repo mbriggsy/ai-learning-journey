@@ -6,6 +6,7 @@ import type { BudgetLineItem, WorkingYearCostV3, WorkingYearLeftOverV5 } from '@
 import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
 import { intakeStepIds } from '@intake/steps'
 import { workingYearLedgerForRun } from '@intake/intakeMap'
+import { writeEnteredWorkingYearCost } from '@intake/workingYearQuote'
 import { formatMoney } from '@intake/moneyFormat'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
@@ -1293,5 +1294,22 @@ describe('the left-over question — a typed figure below the spending (the rebu
         `At your spending, that’s at most $4,500 a year less in your savings, ${RIDER}.`,
     )
     expect(leftOverGroup().compareDocumentPosition(p!) & Node.DOCUMENT_POSITION_FOLLOWING, 'below the group').not.toBe(0)
+  })
+
+  // Build 2's whole-file review, round 1, F4: the moved line's two typed-figure arms (`LEFT_OVER_LINE`'s `saved-moved`,
+  // `leftOverFace.ts`) were reached by no test once the panel's pins left with it, so a swap of the two printed the
+  // live figure as the cap where R8 credits the smaller.
+  const movedLine = () => document.querySelector<HTMLElement>('[data-left-over-line]')?.textContent
+  it('`datesavedtypedmoved` with its answer kept ($84,000 typed, "All of it" at $16,985, $26,985 now): the line names the figure, and the stored $16,985 as the most a year adds', () => {
+    openAll(DEV_SEEDS.datesavedtypedmoved)
+    // min($16,985 stored, $26,985 live at $84,000) = $16,985.
+    expect(movedLine()).toBe(slots.workingLedgerLeftOverRoseLineAt('84,000', '16,985', '26,985'))
+    expect(movedLine()).toContain('At your figure of $84,000 a year, it’s $26,985 now, so each working year adds at most $16,985')
+  })
+
+  it('`datesavedrisen` with $86,000 typed ("All of it" at $16,985; $16,985 − $2,000 = $14,985 now): the line names the figure, and today’s smaller $14,985 as the most a year adds', () => {
+    openAll(writeEnteredWorkingYearCost(DEV_SEEDS.datesavedrisen, 86_000, 'year'))
+    expect(movedLine()).toBe(slots.workingLedgerLeftOverFellLineAt('86,000', '16,985', '14,985'))
+    expect(movedLine()).toContain('At your figure of $86,000 a year, it’s $14,985 now, so each working year adds at most $14,985')
   })
 })

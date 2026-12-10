@@ -30,7 +30,6 @@ import { workingYearBottomLine } from '@engine/moneyGrain'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import type { LedgerYearRow, AccountKind, WorkingYearStateTaxReading } from '@shared/model'
 import type { SourceAccount } from '@intake/intakeMap'
-import type { LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { kindLabel } from '@intake/accountKinds'
 import { copy, slots, type CopyKey } from '../copy'
 import type { TableMeta, TablePerson, TableView } from './tableRun'
@@ -281,17 +280,26 @@ function keptLines(spec: ColumnSpec, rows: readonly LedgerYearRow[]): LineSpec[]
   return spec.lines.filter((l) => moving.includes(l) || balances.includes(l))
 }
 
-/** Why a working year's left over, everyone alive, is credited nothing, by build 2's shown state for the answer's
- *  draft (exhaustive, insight 147). Only the two saved states carry a figure into the run; there a zero credit means
- *  this path's first working year has no left over, so the cap is that year's (nothing). */
-const NOT_KEPT_NO_CREDIT: Readonly<Record<LeftOverShownState, (amount: string) => string>> = {
-  'not-asked': slots.workbenchRowNotKeptUnsaid,
-  absent: slots.workbenchRowNotKeptUnsaid,
-  'waiting-on-w': slots.workbenchRowNotKeptWaiting,
-  spent: slots.workbenchRowNotKeptNoCredit,
-  'not-sure': slots.workbenchRowNotKeptNoCredit,
-  saved: slots.workbenchRowNotKeptAboveFirstYear,
-  'saved-moved': slots.workbenchRowNotKeptAboveFirstYear,
+/** Why a working year's left over, everyone alive, is credited nothing: build 2's shown state for the answer's draft
+ *  AND the answer stored on that same draft, in this order (build 2's whole-file review, round 1, A3 + correctness #1).
+ *  The state alone was wrong twice: "waiting on W" is decided before the answer is read (R3's order, which feeds the
+ *  carriage, the face and the write's gate and so is never reordered), so it hid a "Spent" or "Not sure" answer behind
+ *  a cause that updating W would not change; and under a saved answer a zero credit does NOT always mean this path's
+ *  first working year had no left over: a year the money runs out composes a credit and then forfeits it
+ *  (`taxOverlay.ts`'s run-out breaks write `leftOverCredit: 0`). The run-out reason sits after the answer's own reasons:
+ *  an answer that carries nothing had nothing to forfeit, so the answer is the cause. */
+function noCreditReason(meta: TableMeta, r: LedgerYearRow): (amount: string) => string {
+  const state = meta.leftOverState
+  const answer = meta.leftOverAnswer
+  if (state === 'not-asked') return slots.workbenchRowNotKeptUnsaid
+  if (answer === 'spent' || answer === 'not-sure') return slots.workbenchRowNotKeptNoCredit
+  if (answer === undefined) return slots.workbenchRowNotKeptUnsaid
+  // A stored "All of it" from here.
+  if (state === 'waiting-on-w') return slots.workbenchRowNotKeptWaiting
+  if (state === 'saved' || state === 'saved-moved') return r.ranOut ? slots.workbenchRowNotKeptRanOut : slots.workbenchRowNotKeptAboveFirstYear
+  // Unreachable: a stored "All of it" never reads absent, spent or not sure (`leftOverShownState`). The reason that
+  // claims no cause the household could act on is the safe one.
+  return slots.workbenchRowNotKeptUnsaid
 }
 
 /** A row's sentences, in reading order. */
@@ -323,7 +331,7 @@ function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undef
           ? slots.workbenchRowNotKeptAboveCap(amount)
           : slots.workbenchRowNotKeptAboveFirstYear(amount),
       )
-    } else notes.push(NOT_KEPT_NO_CREDIT[meta.leftOverState](amount))
+    } else notes.push(noCreditReason(meta, r)(amount))
   }
   if (r.earlyPretaxDraw) notes.push(copy.workbenchRowEarlyDraw)
   if (r.ranOut) notes.push(copy.workbenchRowRanOut)

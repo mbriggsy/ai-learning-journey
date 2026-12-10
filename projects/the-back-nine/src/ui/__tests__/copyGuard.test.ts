@@ -1398,6 +1398,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workbenchRowNotKeptAboveCap: slots.workbenchRowNotKeptAboveCap('3,000'),
     workbenchRowNotKeptAboveFirstYear: slots.workbenchRowNotKeptAboveFirstYear('2,000'),
     workbenchRowNotKeptAfterDeath: slots.workbenchRowNotKeptAfterDeath('9,400'),
+    workbenchRowNotKeptRanOut: slots.workbenchRowNotKeptRanOut('16,985'),
     workbenchRowSurvivor: slots.workbenchRowSurvivor('Alex', false),
     workbenchRowRolledOver: slots.workbenchRowRolledOver('Sam’s', 'yours'),
     workbenchRoughSteadyFrom: slots.workbenchRoughSteadyFrom(1995),
@@ -1740,6 +1741,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     savEven: slots.savEven(2026, 2030, false),
     savLeftOverKept: [slots.savLeftOverKept('your plan', '12,000'), slots.savLeftOverKept('new what-if', '120,000')].join(' '),
     savLeftOverAllKept: slots.savLeftOverAllKept('New what-if'),
+    savLeftOverNoneKept: [slots.savLeftOverNoneKept('Your plan'), slots.savLeftOverNoneKept('New what-if')].join(' '),
     savNoDepositsYears: slots.savNoDepositsYears(2026, 2029, true),
     savNoOwnDeposits: slots.savNoOwnDeposits(2026, 2029, false),
     savNoWorkingYears: slots.savNoWorkingYears(true),
@@ -2334,9 +2336,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   })
 
   // --- BUILD 2's LEFT-OVER STRINGS (R16): no string about the left over says which way the credit moves the
-  //     answer — its reach can run either way (insight 143) and is unmeasured until U11. Enumerated by name
-  //     prefix (the question's keys and slots, the seat's name, the methodology family; U14's lines join by
-  //     the same prefixes), so a string added later is swept with no edit. Scoped to these strings ALONE:
+  //     answer — its reach can run either way (insight 143). Selected by rule over the whole catalog
+  //     (`LEFT_OVER_STRINGS` below), so a string added later is swept with no edit. Scoped to these strings ALONE:
   //     W's stale line legitimately says "can look better" right beside U14's clause. ---
   // The whole-window rebuild (KTD9): the typed-below runs are left-over strings too (each states what each answer adds),
   // so they join BY NAME. Never the bare `workingCostTypedBelow` prefix: its counts slots end on "can look better than
@@ -2369,11 +2370,21 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     'workingCostTypedBelowSurvivorWholeGap',
     'workingCostTypedBelowSurvivorLess',
   ] as const satisfies readonly (keyof typeof slots)[]
+  // Build 2's whole-file review, round 1, F3: the list was a filter over the PAY CHECK's strings, so every left-over
+  // string outside the pay check's prefixes (the year table's not-kept reasons, the Savings lines, the Apply note) went
+  // unread, and the Apply note shipped a direction ("so it can read lower"). Now selected by RULE over the whole
+  // catalog: every copy key and every slot (the exhaustive `SLOT_RENDER`) whose name says LeftOver or NotKept or whose
+  // words say "left over", plus the run slots by name; a string the rule takes that is not a left-over string in R16's
+  // sense goes in the carve-out list, each with its reason (none today).
+  const LEFT_OVER_CARVE_OUTS: readonly string[] = []
   const LEFT_OVER_STRINGS = (): readonly (readonly [string, string])[] =>
-    payCheckStrings().filter(
-      ([name]) =>
-        /^(workingLedgerLeftOver|assumptionWorkingCostLeftOver|assumptionWorkingYearCheckLeftOver|stalenessLeftOver|workingCostStaleLeftOver)/.test(name) ||
-        (TYPED_BELOW_SPAN_SLOTS as readonly string[]).includes(name),
+    [
+      ...(Object.keys(copy) as CopyKey[]).map((k) => [k, copy[k]] as const),
+      ...(Object.keys(SLOT_RENDER) as (keyof typeof slots)[]).map((k) => [k, SLOT_RENDER[k]] as const),
+    ].filter(
+      ([name, text]) =>
+        !LEFT_OVER_CARVE_OUTS.includes(name) &&
+        (/LeftOver|NotKept/.test(name) || /\bleft[\s-]over\b/i.test(text) || (TYPED_BELOW_SPAN_SLOTS as readonly string[]).includes(name)),
     )
   /** The gloss's look-back as the composer can pass it: none (every rider after a line's first), one year, and two. */
   const GLOSSES = [null, 1, 2] as const
@@ -2637,11 +2648,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
    *  ("In a working year with only one of you alive, that year’s costs …", the walk-9 form council's call (4)), the
    *  closing paragraph after the runs' list on two or more runs and the paragraph's last sentences on one. */
   const SURVIVOR_PART = 'In a working year with only one of you alive, that year’s costs '
-  /** How many readings {@link TYPED_BELOW_COMPOSED} takes of each household. */
-  const READINGS = 7
+  /** How many readings {@link TYPED_BELOW_COMPOSED} takes of each household (six until the walk's step host left: build
+   *  2's whole-file review, round 1, M2). */
+  const READINGS = 6
   /** Every composed typed-below line over {@link TYPED_BELOW_SWEPT}, as a reader sees it (`notePartsText`, the survivor
    *  part included): the Result and the gate each holding the moved clause and with it hosted elsewhere (one order on both,
-   *  the walk-9 form council's call (1a)), the seat in the details sheet and on the walk's money-picture step, and the gate's
+   *  the walk-9 form council's call (1a)), the seat in the drawer (the `sheet` host), and the gate's
    *  line with its door as `composeReentry` draws it (the door's scope naming the moved fact exactly where the line carried
    *  it). Every household draws every host (a "saved" answer the run carries, on a fresh typed figure below the quote), so a
    *  null throws. */
@@ -2653,8 +2665,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         ['Result, clause hosted', workingYearCostTypedBelowLine(d, { kind: 'result', carriesMoved: false })],
         ['gate', carrying?.parts ?? null],
         ['gate, clause hosted', workingYearCostTypedBelowLine(d, { kind: 'gate', carriesMoved: false })],
-        ['seat, sheet', workingYearLeftOverAtQuoteLine(d, 'sheet')],
-        ['seat, step', workingYearLeftOverAtQuoteLine(d, 'step')],
+        ['seat, sheet', workingYearLeftOverAtQuoteLine(d)],
       ] as const
       const texts = hosts.map(([host, parts]) => {
         if (parts === null) throw new Error(`[test setup] ${name} draws no typed-below line on the ${host}`)
@@ -2668,7 +2679,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   it('every composed typed-below line, on every witness and host, keeps the retired wordings — "If you’re still working in" among them, on this line only — the below-quote acts and the Hawk’s ban out (KTD9); the survivor part counted in every gate-on reading, in both its forms, never naming the answers here (call (4)), and never "on your own" (the survivor-path build’s R8)', () => {
     const composed = TYPED_BELOW_COMPOSED()
     const households = Object.keys(TYPED_BELOW_SWEPT).length
-    // Non-vacuous: seven readings a household (six hosts and the gate with its door), every household.
+    // Non-vacuous: six readings a household (five hosts and the gate with its door), every household.
     expect(composed.length).toBe(households * READINGS)
     expect(composed.length, 'the witness set never silently empties').toBeGreaterThanOrEqual(150)
     for (const [name, text] of composed) {
@@ -2723,7 +2734,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       ...TYPED_BELOW_COMPOSED(),
     ]
     expect(strings.length, "the sweep is non-vacuous").toBeGreaterThan(990)
-    // …and it reads the survivor part: every gate-on household's seven composed readings carry it.
+    // …and it reads the survivor part: every gate-on household's six composed readings carry it.
     // Keyed on the survivor part's OWN close, right after its costs sentence and never glossed on this line ("…a year. At
     // your …, that’s at most $X a year less in your savings, except for…"): every run's close carries the same rider, so
     // the rider alone would count a reading whose survivor part lost it (the tax rider build's mutant pass, R3).

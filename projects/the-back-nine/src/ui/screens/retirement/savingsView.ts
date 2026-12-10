@@ -246,7 +246,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const kept = paid.reduce((s, r) => s + r.leftOverCredit, 0)
   const keptLine =
     kept <= 0
-      ? copy.savLeftOverNoneKept
+      ? slots.savLeftOverNoneKept(side.title)
       : formatDeltaDollar(leftSum - kept) === '0'
         ? slots.savLeftOverAllKept(side.title)
         : slots.savLeftOverKept(side.mid, formatDeltaDollar(kept))

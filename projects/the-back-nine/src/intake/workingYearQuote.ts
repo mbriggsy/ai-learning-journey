@@ -288,10 +288,11 @@ export function writeWorkingYearCostPeriod(d: ScenarioDraft, next: SpendEntryPer
   return { ...d, workingYearCost: { ...w, amountReal: next === 'month' ? typed * 12 : typed, entryPeriod: next } }
 }
 
-/** Strip W — the WALK only (the panel never clears, KTD4): choosing "a different figure" over a
- *  held `confirmed` answer (Phase B ruling 10), or clearing the typed figure (the draft never holds
- *  a figure-less `entered`). Either way the W gate then holds Continue until a figure commits, so the
- *  screen and the draft never disagree. */
+/** Strip W — the Pre-retirement living expenses drawer's two arms (`WorkingCostDrawer.tsx`, its one caller; the walk
+ *  whose arms these were, and the panel that never cleared, are gone: build 2's whole-file review, round 1, M2):
+ *  choosing "a different figure" over a held answer (Phase B ruling 10), or clearing the typed figure (the draft never
+ *  holds a figure-less `entered`). Either way the W gate then refuses Save until a figure commits, so the screen and
+ *  the draft never disagree. */
 export function writeClearedWorkingYearCost(d: ScenarioDraft): ScenarioDraft {
   if (d.workingYearCost === undefined) return d
   const { workingYearCost: _cleared, ...rest } = d

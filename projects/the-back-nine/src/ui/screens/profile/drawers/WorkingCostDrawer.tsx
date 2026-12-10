@@ -428,7 +428,7 @@ function LeftOverSeat({ shown, seatRef, readOnly, onWrite }: { readonly shown: S
   const moved = useMemo(() => workingYearLeftOverMoved(shown), [shown])
   const typedBelow = useMemo(() => workingYearLeftOverTypedBelow(shown), [shown])
   // The W face above carries the lean, as the panel's W row does: the sheet's host.
-  const atQuote = useMemo(() => workingYearLeftOverAtQuoteLine(shown, 'sheet'), [shown])
+  const atQuote = useMemo(() => workingYearLeftOverAtQuoteLine(shown), [shown])
   const face = LEFT_OVER_FACE[state]
   const line = LEFT_OVER_LINE[state]
   if (face === 'none' || live === null) return <div ref={(el) => { seatRef.current = el }} />

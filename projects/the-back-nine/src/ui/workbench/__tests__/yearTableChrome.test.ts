@@ -48,6 +48,7 @@ const META: TableMeta = {
   stateTaxReading: 'agi-derived',
   statePriced: true,
   leftOverState: 'spent',
+  leftOverAnswer: 'spent',
   inherited: [],
 }
 
@@ -309,7 +310,7 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     const notesWith = (leftOverSaved: number | undefined, leftOverCredit: number) =>
       composeYearTable({
         rows: [distinctRow(0, { incomeNotKept: 2_000, leftOverCredit })],
-        meta: { ...META, leftOverState: 'saved-moved', ...(leftOverSaved !== undefined ? { leftOverSaved } : {}) },
+        meta: { ...META, leftOverState: 'saved-moved', leftOverAnswer: 'saved', ...(leftOverSaved !== undefined ? { leftOverSaved } : {}) },
         view: 'steady',
       }).rows[0]!.notes
     expect(notesWith(25_000, 25_000), 'the figure they said binds').toEqual([slots.workbenchRowNotKeptAboveCap('2,000')])
@@ -321,22 +322,46 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
   it('a working year’s left over credited nothing says why by the household’s real left-over answer', () => {
     // The U7 review's W3: "your answer doesn't count it as saved" only where the answer says so (spent, not sure);
     // no answer yet, or no first-year left over to ask about, a figure for a working year gone out of date, and a saved
-    // answer whose first working year (on this path) has none each say their own reason.
-    const said = (leftOverState: TableMeta['leftOverState']) =>
+    // answer whose first working year (on this path) has none each say their own reason. Build 2's whole-file review,
+    // round 1 (A3 + correctness #1): the reason reads the STORED answer as well as the shown state, because
+    // "waiting on W" hides the answer (R3's order) and a run-out row forfeits a composed credit (`taxOverlay.ts`).
+    const { leftOverAnswer: _stored, ...UNANSWERED } = META
+    const said = (leftOverState: TableMeta['leftOverState'], answer: TableMeta['leftOverAnswer'], ranOut = false) =>
       composeYearTable({
-        rows: [distinctRow(0, { incomeNotKept: 3_000, leftOverCredit: 0 })],
-        meta: { ...META, leftOverState },
+        rows: [distinctRow(0, { incomeNotKept: 3_000, leftOverCredit: 0, ...(ranOut ? { ranOut: true } : {}) })],
+        meta: { ...UNANSWERED, leftOverState, ...(answer !== undefined ? { leftOverAnswer: answer } : {}) },
         view: 'steady',
       }).rows[0]!.notes
-    expect(said('spent')).toEqual([slots.workbenchRowNotKeptNoCredit('3,000')])
-    expect(said('not-sure')).toEqual([slots.workbenchRowNotKeptNoCredit('3,000')])
-    expect(said('absent')).toEqual([slots.workbenchRowNotKeptUnsaid('3,000')])
-    expect(said('not-asked')).toEqual([slots.workbenchRowNotKeptUnsaid('3,000')])
-    expect(said('waiting-on-w')).toEqual([slots.workbenchRowNotKeptWaiting('3,000')])
-    expect(said('saved')).toEqual([slots.workbenchRowNotKeptAboveFirstYear('3,000')])
-    // Only the spent and not-sure answers are ever told their answer doesn't count the money as saved.
-    for (const state of ['absent', 'not-asked', 'waiting-on-w', 'saved', 'saved-moved'] as const) {
-      expect(said(state).join(' '), state).not.toMatch(/Your answer on the left over/)
+    expect(said('spent', 'spent')).toEqual([slots.workbenchRowNotKeptNoCredit('3,000')])
+    expect(said('not-sure', 'not-sure')).toEqual([slots.workbenchRowNotKeptNoCredit('3,000')])
+    expect(said('absent', undefined)).toEqual([slots.workbenchRowNotKeptUnsaid('3,000')])
+    expect(said('not-asked', undefined)).toEqual([slots.workbenchRowNotKeptUnsaid('3,000')])
+    expect(said('not-asked', 'saved'), 'no picture to ask under, whatever is stored').toEqual([slots.workbenchRowNotKeptUnsaid('3,000')])
+    expect(said('saved', 'saved')).toEqual([slots.workbenchRowNotKeptAboveFirstYear('3,000')])
+    expect(said('saved-moved', 'saved')).toEqual([slots.workbenchRowNotKeptAboveFirstYear('3,000')])
+    // A3: an out-of-date W waits only on an "All of it" answer; for spent or not sure the answer is the reason, and with
+    // no answer the household hasn't said (updating W alone would keep nothing).
+    expect(said('waiting-on-w', 'saved')).toEqual([slots.workbenchRowNotKeptWaiting('3,000')])
+    expect(said('waiting-on-w', 'spent')).toEqual([slots.workbenchRowNotKeptNoCredit('3,000')])
+    expect(said('waiting-on-w', 'not-sure')).toEqual([slots.workbenchRowNotKeptNoCredit('3,000')])
+    expect(said('waiting-on-w', undefined)).toEqual([slots.workbenchRowNotKeptUnsaid('3,000')])
+    // Correctness #1: a saved answer's run-out row was credited and then forfeited, so it says the run-out reason, never
+    // that the first working year's left over is smaller; the row's own run-out line still follows.
+    for (const state of ['saved', 'saved-moved'] as const) {
+      expect(said(state, 'saved', true), state).toEqual([slots.workbenchRowNotKeptRanOut('3,000'), copy.workbenchRowRanOut])
+    }
+    // An answer that carries nothing had nothing to forfeit: its own reason holds in a run-out year.
+    expect(said('spent', 'spent', true)).toEqual([slots.workbenchRowNotKeptNoCredit('3,000'), copy.workbenchRowRanOut])
+    // Only a stored spent or not-sure answer is ever told its answer doesn't count the money as saved.
+    for (const [state, answer] of [
+      ['absent', undefined],
+      ['not-asked', undefined],
+      ['waiting-on-w', 'saved'],
+      ['waiting-on-w', undefined],
+      ['saved', 'saved'],
+      ['saved-moved', 'saved'],
+    ] as const) {
+      expect(said(state, answer).join(' '), state).not.toMatch(/Your answer on the left over/)
     }
   })
 

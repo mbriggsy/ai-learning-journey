@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { simulate } from '@engine/simulate'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
-import { buildSpineParams, buildTableBase, carriedWorkingYearLeftOver, isDateRoute, workingYearLeftOverShownState } from '@intake/intakeMap'
+import { buildSpineParams, buildTableBase, carriedWorkingYearLeftOver, isDateRoute } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
 import { NEVER_DEPLETED, type DateSearchOutcome, type LedgerWorkingYear, type LedgerYearRow, type WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -626,7 +626,7 @@ describe('Savings', () => {
     expect(left.metrics[0]).toBe(slots.savLeftOver(formatDeltaDollar(18_000), START, START + 2, true))
     // What the run keeps of a left over is its own field (`leftOverCredit`): none here, said so.
     expect(rows.slice(0, STOP_T).every((r) => r.leftOverCredit === 0), '[test setup] the base rows credit nothing').toBe(true)
-    expect(left.metrics[1]).toBe(copy.savLeftOverNoneKept)
+    expect(left.metrics[1]).toBe(slots.savLeftOverNoneKept('Your plan'))
     expect(left.metrics[2]).toBe(slots.savShortDrawn(formatDeltaDollar(6_000), START, START + 2, true))
     // The engine credits only a year with money left (`workingYearCredit`), each at most its cash: $4,000 in each.
     const credited = rows.map((r) => (r.t < STOP_T && r.workingYear!.leftOver > 0 ? { ...r, leftOverCredit: 4_000 } : r))
@@ -690,7 +690,7 @@ function realRuns(draft: ScenarioDraft, offsetYears: number, bundle?: readonly W
           leftOver: { fromPlan: carriedWorkingYearLeftOver(draft) },
         })
   if (base.kind !== 'run') throw new Error(`no table base: ${base.reason}`)
-  const { meta, views } = tableRequestsOn(applied?.draft ?? draft, base, workingYearLeftOverShownState(draft))
+  const { meta, views } = tableRequestsOn(applied?.draft ?? draft, base, draft)
   const run = (v: 'steady' | 'rough'): readonly LedgerYearRow[] => {
     const ask = views[v]
     if (ask.kind !== 'run') throw new Error(`no ${v} run`)
@@ -954,6 +954,36 @@ describe('the real witnesses (milestone 4’s review)', () => {
     // Your plan keeps every dollar left over: "all of it" (O5).
     expect(lines('compared')).toContain(slots.savLeftOverAllKept('Your plan'))
     expect(lines('compared').join(' ')).not.toContain('new what-if')
+  })
+
+  it('X3 · `datesaved` + a brokerage account and a what-if depositing $17,000 a year into it: the side that keeps nothing names itself, never your plan', () => {
+    // Build 2's whole-file review, round 1, A2: the none line was a fixed "Your plan counts none of it as saved", so
+    // under the what-if's chart it named the plan, whose own chart beside it says the plan keeps money. The plan's
+    // year 0 is unmoved (the new account takes no deposit), so "All of it" stays saved; the what-if's deposit takes its
+    // year 0 below $1, so every credit it carries is capped at $0 while a later working year still has money left.
+    const d: ScenarioDraft = {
+      ...DEV_SEEDS.datesaved,
+      enteredAccounts: [
+        ...DEV_SEEDS.datesaved.enteredAccounts,
+        { id: 'acct-0-brokerage', ownerIndex: 0, kind: 'brokerage', ticker: 'VTI', valueToday: 60_000, basis: 45_000 } as unknown as ScenarioDraft['enteredAccounts'][number],
+      ],
+    }
+    const plan = realRuns(d, 9)
+    const whatIf = realRuns(d, 9, [{ kind: 'deposits', accountId: 'acct-0-brokerage', annualContribution: 17_000 } as unknown as WhatIfLeverV6])
+    const working = (r: RealRuns) => r.rows.steady.filter((x) => !x.ranOut && x.workingYear !== undefined)
+    const sum = (r: RealRuns, f: (x: LedgerYearRow) => number) => working(r).reduce((s, x) => s + f(x), 0)
+    expect(plan.meta.leftOverState, '[test setup] the plan carries its "All of it"').toBe('saved')
+    expect(sum(whatIf, (x) => x.leftOverCredit), '[test setup] the what-if keeps nothing').toBe(0)
+    expect(sum(whatIf, (x) => Math.max(0, x.workingYear!.leftOver)), '[test setup] the what-if has money left over').toBeGreaterThan(0)
+    expect(sum(plan, (x) => x.leftOverCredit), '[test setup] the plan keeps some').toBeGreaterThan(0)
+    const lines = (id: 'alternative' | 'compared') => {
+      const v = savingsView({ ...realInput('steady', plan, whatIf), chart: `left-over:${id}`, working: true })
+      if (v.kind !== 'years') throw new Error(v.kind)
+      return v.metrics
+    }
+    expect(lines('alternative').join(' '), 'the what-if’s chart never names your plan').not.toContain('Your plan')
+    expect(lines('alternative')).toContain(slots.savLeftOverNoneKept('New what-if'))
+    expect(lines('compared')).toContain(slots.savLeftOverKept('your plan', formatDeltaDollar(sum(plan, (x) => x.leftOverCredit))))
   })
 
   it('X5 · `dateborder` deposits nothing: the per-year and share charts say so in words, never an all-$0 chart', () => {

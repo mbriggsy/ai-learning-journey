@@ -64,6 +64,7 @@ const META: TableMeta = {
   stateTaxReading: 'agi-derived',
   statePriced: true,
   leftOverState: 'spent',
+  leftOverAnswer: 'spent',
   inherited: [],
 }
 

@@ -67,4 +67,15 @@ export const LEFT_OVER_LEAN_BAN: readonly HawkBanPattern[] = [
     re: /\b(comes|moves|lands|pushes)\b[^.]*\blater\b/i,
     mustCatch: ['Your date comes later.', 'It moves your date a year later.', 'It pushes the date later.'],
   },
+  // Build 2's whole-file review, round 1, F3: the Apply note shipped "so it can read lower than this comparison", a
+  // direction none of the patterns above named; its old clause is the first sample, so the pattern can never lose it.
+  {
+    word: 'reads lower / higher',
+    re: /\b(reads?|reading)\b[^.]*\b(lower|higher)\b/i,
+    mustCatch: [
+      'Until you confirm it, your answer counts none of the left over from pay as saved, so it can read lower than this comparison.',
+      'The answer reads higher than before.',
+      'Reading it this way, the figure is lower.',
+    ],
+  },
 ]

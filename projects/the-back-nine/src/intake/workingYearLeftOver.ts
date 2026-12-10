@@ -143,7 +143,7 @@ function movedFigures(m: WorkingYearLeftOverMoved): readonly [string, string, st
 // ── W'S STALE WORDS (R12; the U11 Caddie walk's (ae), council `wf_fc80029e-d93`, 7/10, Frame B; their SHAPE from
 //    council `wf_7fa86902-35c`, 7/10, U11 walk 4). ONE composer for all four surfaces: the W step's note and the
 //    panel's W row print the NOTE, the Result's standing line and the re-entry gate print the LINE, and the line
-//    always begins with the note (pinned). No threshold figure and no "worse" anywhere (the two vetoed frames). For
+//    always begins with the note (pinned), and is silent where the run reads no W (`runReadsNoW`). No threshold figure and no "worse" anywhere (the two vetoed frames). For
 //    a "saved" answer waiting on W the line runs in a fixed order per arm: the note, a direction lead, "This answer
 //    now:" and what this answer does with the stored figure today, "If a working year costs $X:" and what updating
 //    to it does — returned as PARTS since U11 walk 5's (bi), so the hosts draw the labels as structure — then,
@@ -156,6 +156,16 @@ function movedFigures(m: WorkingYearLeftOverMoved): readonly [string, string, st
  *  docblock). Read on the draft the surface draws: in both W-stale shown states the left-over seat draws no
  *  radios and the write refuses (`LEFT_OVER_FACE`), so the answer read here cannot change under a press —
  *  the R6 / KTD11 amendment at (ae). */
+/** The run is PROVEN to read no W: a W left on an all-retired draft, which the spine never carries
+ *  (`workingYearCostForRun`'s `'unpriced'`; Family's switch to Retired keeps W). W's stale LINE, its door and the
+ *  typed-below line are silent there: each says what "this answer" does with a working year, and that run counts none.
+ *  The re-entry gate reached the same silence through its report's exposure; the shell's banner read the composers
+ *  bare (build 2's whole-file review, F2), so the conjunct lives here, inside them, for every host. `'unknown'` keeps
+ *  the lines (fail-safe). The NOTE is not gated: only W's own surfaces print it, and each checks the route. */
+function runReadsNoW(d: ScenarioDraft): boolean {
+  return workingYearCostForRun(d) === 'unpriced'
+}
+
 function savedWaitingOnW(d: ScenarioDraft): number | null {
   const answer = d.workingYearLeftOver
   // The answer first: a draft that is not "saved" never composes the money picture here.
@@ -422,7 +432,7 @@ export function workingYearLeftOverWaitingSeat(d: ScenarioDraft): string {
           copy[WORKING_COST_ACT_COPY[workingYearCostAct(d)].waitingSeat],
           slots.workingCostStaleSeatLaterShort(quote, r.firstYear, r.lastYear, shortRunAmount(r), held, bothAlive),
         ]
-  return [...words, ...(survivor === null ? [] : staleSurvivorPart(d, survivor))].join(' ')
+  return [...words, ...(survivor === null ? [] : staleSurvivorPart(d, survivor, { held, quote }))].join(' ')
 }
 
 /** The figures the risen arms print: today's quote and the held figure exactly as W's sentence printed them, and
@@ -584,7 +594,7 @@ function checkWords(c: WorkingYearCheckAtQuote, f: TailFigures, lead: string): C
  *    register's *W's out-of-date line names only the stored left over where the spending did not rise…*.) */
 export function workingYearCostStaleLine(d: ScenarioDraft): WorkingYearCostStaleLine | null {
   const plain = workingYearCostStaleNote(d)
-  if (plain === null) return null
+  if (plain === null || runReadsNoW(d)) return null
   const stored = savedWaitingOnW(d)
   const s = workingYearCostStaleSentence(d)
   // `s` is null exactly where the note is (the note is W's sentence): narrowing for the held figure.
@@ -607,7 +617,7 @@ export function workingYearCostStaleLine(d: ScenarioDraft): WorkingYearCostStale
   return {
     opening: `${note} ${words.lead}`,
     segments: [now, ...(words.ifSentences === null ? [] : [{ label: slots.workingCostStaleLabelIf(s.quote), sentences: words.ifSentences }])],
-    ...(survivor === null ? {} : { closing: staleSurvivorPart(d, survivor) }),
+    ...(survivor === null ? {} : { closing: staleSurvivorPart(d, survivor, { held: s.held, quote: s.quote }) }),
   }
 }
 
@@ -647,14 +657,16 @@ function composeStaleSurvivor(d: ScenarioDraft): TypedBelowSurvivor | null {
 
 /** The stale line's (and its waiting seat's) survivor part: KD7's sentences, the held figure in the typed figure's place,
  *  today's quote in its source's words, the two answers named beside their figures (the walk-9 form council's call (4):
- *  this family compares two answers in dollars nowhere else); its close the line's first rider, so glossed (KD3). */
-function staleSurvivorPart(d: ScenarioDraft, survivor: TypedBelowSurvivor): readonly string[] {
-  const s = workingYearCostStaleSentence(d)
-  const q = workingYearQuote(d)
+ *  this family compares two answers in dollars nowhere else); its close the line's first rider, so glossed (KD3). The
+ *  held figure and the quote come in from the caller, exactly as W's sentence printed them: a survivor read exists only
+ *  where the spending rose (`composeStaleSurvivor`), so both callers already hold the sentence. Re-reading it here
+ *  needed a fallback for a null that cannot happen, and the fallback printed the survivor CHARGE where the household's
+ *  own figure belongs (build 2's whole-file review, round 1, M6 (a)). */
+function staleSurvivorPart(d: ScenarioDraft, survivor: TypedBelowSurvivor, figures: { readonly held: string; readonly quote: string }): readonly string[] {
   const frame: TypedBelowSurvivorFrame = {
-    typed: s?.held ?? formatMoney(survivor.chargeAtTyped),
-    quote: s?.quote ?? formatMoney(q.annualReal),
-    source: q.source,
+    typed: figures.held,
+    quote: figures.quote,
+    source: workingYearQuote(d).source,
     names: 'answers',
   }
   return survivorPartOf(survivor, frame, irmaa.value.magiLookbackYears)
@@ -683,7 +695,7 @@ export interface WorkingYearCostStaleDoor {
 export function workingYearCostStaleDoor(d: ScenarioDraft): WorkingYearCostStaleDoor | null {
   const s = workingYearCostStaleSentence(d)
   const w = d.workingYearCost
-  if (s === null || w === undefined) return null
+  if (s === null || w === undefined || runReadsNoW(d)) return null
   const act = workingYearCostAct(d)
   const a = WORKING_COST_ACT_COPY[act]
   const doorLabel = copy[a.resultDoor]
@@ -810,14 +822,12 @@ export function workingYearCostTypedBelowNote(d: ScenarioDraft): string | null {
  *  $16,985 in the moved words and again in each run. */
 export type TypedBelowHost = { readonly kind: 'result' | 'gate'; readonly carriesMoved: boolean }
 
-/** Where the seat's spans are drawn (the rebuild's KTD6, host 3), and so whether its line opens on the counts sentence:
- *  in the details sheet the W row's typed-below note sits directly above the seat and carries the lean (`sheet`); on the
- *  walk's money-picture step nothing above the seat does (the W note lives on the W step), so there the line opens with
- *  the counts sentence in its "Your" form (`step`), or the pair would show with nothing saying which answer is the real
- *  one. The host says so; the seat never guesses it. */
-export type TypedBelowSeatHost = 'sheet' | 'step'
-/** Whether the seat's line opens on the counts sentence, by host (an exhaustive Record, insight 147). */
-const SEAT_OPENS_ON_COUNTS: Readonly<Record<TypedBelowSeatHost, boolean>> = { sheet: false, step: true }
+/** Where the seat's spans are drawn (the rebuild's KTD6, host 3): the Pre-retirement living expenses drawer
+ *  (`WorkingCostDrawer.tsx`, its one caller), still named `sheet` for the details sheet it replaced. The W face's
+ *  typed-below note sits directly above the seat there and carries the lean, so the seat's line never opens on the
+ *  counts sentence. The walk's money-picture step, the other host, left with the walk (Act 6 · RC14); its dead `'step'`
+ *  arm went in build 2's whole-file review, round 1 (M2). */
+export type TypedBelowSeatHost = 'sheet'
 
 /** The typed figure below today's quote, while it is FRESH and the run reads it — or `null`. Fresh: a typed figure
  *  stales only on its state-tax reading, and a stale W rides its own stale line (which wins the slot on both hosts), so
@@ -826,7 +836,7 @@ const SEAT_OPENS_ON_COUNTS: Readonly<Record<TypedBelowSeatHost, boolean>> = { sh
  *  would claim a working year the answer never counts; `'unknown'` keeps it (fail-safe, as there). */
 function freshTypedBelow(d: ScenarioDraft): ReturnType<typeof workingYearCostTypedBelowQuote> {
   const t = workingYearCostTypedBelowQuote(d)
-  if (t === null || isWorkingYearCostStale(d) || workingYearCostForRun(d) === 'unpriced') return null
+  if (t === null || isWorkingYearCostStale(d) || runReadsNoW(d)) return null
   return t
 }
 
@@ -1380,24 +1390,19 @@ function typedBelowFailSafeCap(d: ScenarioDraft): number | null {
   return stored === undefined || live === null ? null : Math.round(Math.min(stored, live))
 }
 
-/** Every host the line is drawn on (KTD7): the Result, the re-entry gate, and the seat in the details sheet and on the
- *  money-picture step. */
+/** Every host the line is drawn on (KTD7): the Result, the re-entry gate, and the seat in the drawer. */
 type TypedBelowLineHost = TypedBelowHost['kind'] | TypedBelowSeatHost
 /** The answer each host names (the walk-8 form council's KD9; an exhaustive Record, insight 147): "This" where an answer is
- *  on screen — the answer page — and "Your" on the re-entry gate, where no answer is on screen yet, on the walk's
- *  money-picture step, and in the "sheet": since Act 6 that host is the Pre-retirement living expenses drawer
- *  (`WorkingCostDrawer.tsx`, its only caller), which shows no answer for "This" to point at
- *  (milestone 3's review, B6; the details sheet whose title said "this answer", W8-R5 (d)'s reason, is deleted). The
- *  step DOES show an answer (the provisional strip at its top), so "none is yet" is not
- *  its reason: the line there sits right under the left-over question's reply buttons, where a "This answer" would point at
- *  the reply just chosen (council `wf_9bd3c243-4e7`, which corrected this docblock). Whether the step's "Your answer" reads
- *  as that reply too is walk 10's watch item W9 (5), with a step-noun council pre-loaded on one unprompted raise. The lean,
- *  the runs and the survivor part all read it, so one line never says "Your answer" and "this answer" for one answer. */
-const TYPED_BELOW_NOUN: Readonly<Record<TypedBelowLineHost, TypedBelowAnswer>> = { result: 'This', gate: 'Your', sheet: 'Your', step: 'Your' }
+ *  on screen — the answer page — and "Your" on the re-entry gate, where no answer is on screen yet, and in the "sheet":
+ *  since Act 6 that host is the Pre-retirement living expenses drawer (`WorkingCostDrawer.tsx`, its only caller), which
+ *  shows no answer for "This" to point at (milestone 3's review, B6; the details sheet whose title said "this answer",
+ *  W8-R5 (d)'s reason, is deleted). The lean, the runs and the survivor part all read it, so one line never says "Your
+ *  answer" and "this answer" for one answer. */
+const TYPED_BELOW_NOUN: Readonly<Record<TypedBelowLineHost, TypedBelowAnswer>> = { result: 'This', gate: 'Your', sheet: 'Your' }
 /** The lean's form by host (the walk-9 form council's call (2); an exhaustive Record, insight 147): the host's noun where
  *  the line opens on its counts sentence, and the floor alone in the details sheet, where the W row's note above already
  *  says the "can look better" half. */
-const TYPED_BELOW_LEAN: Readonly<Record<TypedBelowLineHost, TypedBelowLeanForm>> = { result: 'this', gate: 'your', sheet: 'bare', step: 'your' }
+const TYPED_BELOW_LEAN: Readonly<Record<TypedBelowLineHost, TypedBelowLeanForm>> = { result: 'this', gate: 'your', sheet: 'bare' }
 const typedBelowLean = (t: FreshTypedBelow, host: TypedBelowLineHost): string => slots.workingCostTypedBelowLean(t.source, t.quote, TYPED_BELOW_LEAN[host])
 /** How many runs the line draws: one folds into a paragraph (no lead on any host), two or more draw behind a lead. */
 type TypedBelowSpanCount = 'one' | 'many'
@@ -1409,7 +1414,6 @@ const TYPED_BELOW_LEAD: Readonly<Record<TypedBelowLineHost, Readonly<Record<Type
   result: { one: { off: null, on: null }, many: { off: null, on: copy.workingLedgerLeftOverSpansLeadSurvivor } },
   gate: { one: { off: null, on: null }, many: { off: null, on: copy.workingLedgerLeftOverSpansLeadSurvivor } },
   sheet: { one: { off: null, on: null }, many: { off: copy.workingLedgerLeftOverSpansLead, on: copy.workingLedgerLeftOverSpansLeadSurvivor } },
-  step: { one: { off: null, on: null }, many: { off: copy.workingLedgerLeftOverSpansLead, on: copy.workingLedgerLeftOverSpansLeadSurvivor } },
 }
 
 /** The cap sentence by the quote answer's cap (KD5; an exhaustive Record, insight 147): `null` where the stored figure
@@ -1658,32 +1662,30 @@ export function workingYearLeftOverTypedBelow(d: ScenarioDraft): string | null {
   return freshTypedBelow(d)?.typed ?? null
 }
 
-/** The seat's half of the typed-below line (the rebuild's KTD6, host 3): under a "saved" answer the run carries, on a
- *  fresh typed figure below today's quote, the window's runs in the line's own words, the answer named by host
- *  ({@link TYPED_BELOW_NOUN}: "Your" in the sheet and on the step), its lean first (the quote in dollars; in the
- *  sheet the floor alone, the W row's note above saying the rest: the walk-9 form council's call (2)), then its cap
- *  sentence where there is one: one run as plain sentences, two or more behind the seat's lead
- *  (`workingLedgerLeftOverSpansLead`) as an ordered list. On the walk's money-picture step, where nothing above the seat
- *  carries the lean, the line opens with the counts sentence ({@link TypedBelowSeatHost}). It never carries the moved
- *  clause. `null` under any other answer, wherever no fresh typed figure sits below the quote, and where the read is
- *  `unknown`.
+/** The seat's half of the typed-below line (the rebuild's KTD6, host 3), drawn in the drawer ({@link TypedBelowSeatHost}):
+ *  under a "saved" answer the run carries, on a fresh typed figure below today's quote, the window's runs in the line's
+ *  own words, the answer named "Your" ({@link TYPED_BELOW_NOUN}), its lean first as the floor alone (the W face's note
+ *  above saying the rest: the walk-9 form council's call (2)), then its cap sentence where there is one: one run as
+ *  plain sentences, two or more behind the seat's lead (`workingLedgerLeftOverSpansLead`) as an ordered list. It never
+ *  opens on the counts sentence and never carries the moved clause. `null` under any other answer, wherever no fresh
+ *  typed figure sits below the quote, and where the read is `unknown`.
  *  WHERE IT IS DRAWN: below the seat's radios, never at the end of the W row's typed-below note, where walk 7's refuter
  *  put it. That note sits directly above the seat, and these sentences read the answer, so a tap on "Spent" would take
  *  them out from above the radio it pressed — R6's law that nothing above the control reads the answer
  *  (`docs/plans/features/working-year-surplus-build-spec.md`, its sanctioned readers amended in only where the answer
  *  is frozen or the reader sits far above the seat). Below the radios is R6's own home for a line chosen by the answer. */
-export function workingYearLeftOverAtQuoteLine(d: ScenarioDraft, host: TypedBelowSeatHost): NoteParts | null {
-  const s = workingYearLeftOverAtQuoteStructure(d, host)
+export function workingYearLeftOverAtQuoteLine(d: ScenarioDraft): NoteParts | null {
+  const s = workingYearLeftOverAtQuoteStructure(d)
   return s === null ? null : foldTypedBelow(s)
 }
 
 /** {@link workingYearLeftOverAtQuoteLine}'s structure (KTD8): `null` exactly where the line is. */
-export function workingYearLeftOverAtQuoteStructure(d: ScenarioDraft, host: TypedBelowSeatHost): TypedBelowLineStructure | null {
+export function workingYearLeftOverAtQuoteStructure(d: ScenarioDraft): TypedBelowLineStructure | null {
   const t = freshTypedBelow(d)
   if (t === null) return null
   const read = workingYearTypedBelowWindow(d)
   if (read === null || read.kind === 'unknown' || read.spans.length === 0) return null
-  return typedBelowStructure(SEAT_OPENS_ON_COUNTS[host] ? typedBelowCounts(t, TYPED_BELOW_NOUN[host]) : null, [], read, t, host, false)
+  return typedBelowStructure(null, [], read, t, 'sheet', false)
 }
 
 /** The typed-below line's door on the gate: the update act's (`gateDoor`), naming the typed figure — or `null` exactly

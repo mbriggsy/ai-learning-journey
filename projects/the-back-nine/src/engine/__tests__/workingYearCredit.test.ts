@@ -56,6 +56,10 @@ const P = 1 + medicareCostTrend.value.cpiNearTermAvg
 const CONFIG: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { startCalendarYear: 2026, filing: 'single', owner: { birthYear: 1976 } } }
 const OUTSIDE = { ordinaryBase: 34_000, investmentIncome: 0, ordinaryBaseInvestment: 0 }
 const DEPOSIT = { taxableByPerson: [0], pretaxByPerson: [6_000], rothByPerson: [0], hsaByPerson: [0] }
+/** The same $6,000 split half into taxable (build 2's whole-file review, round 1, F5): a taxable deposit beside the
+ *  credit, which no other arm puts there. The check's terms stay hand-fed (`ownDeposits` 6,000), so the cash is still
+ *  29,040 − W. */
+const SPLIT = { taxableByPerson: [3_000], pretaxByPerson: [3_000], rothByPerson: [0], hsaByPerson: [0] }
 const terms = (W: number, allAlive = true, loan?: number): WorkingYearCheckTerms => ({
   wagesByPerson: [40_000],
   ongoingGross: 0,
@@ -76,12 +80,14 @@ interface Plan {
   readonly allAlive?: readonly boolean[]
   readonly basis?: number
   readonly deposits?: boolean
+  /** Each checked year's deposits by bucket ({@link DEPOSIT} where absent). */
+  readonly deposit?: typeof DEPOSIT
   readonly probe?: WorkingYearProbe
 }
 const inputsOf = (p: Plan): TaxYearInputs => {
   const after = p.after ?? 0
   return {
-    contributions: p.deposits === false ? [] : p.Ws.map(() => DEPOSIT),
+    contributions: p.deposits === false ? [] : p.Ws.map(() => p.deposit ?? DEPOSIT),
     bridgeYearMask: [...p.Ws.map(() => true), ...flat(after, 0).map(() => false)],
     workingYearOutsideIncome: p.Ws.map(() => OUTSIDE),
     workingYearCheck: p.Ws.map((W, t) => terms(W, p.allAlive?.[t] ?? true, p.loans?.[t])),
@@ -146,6 +152,20 @@ describe('R8–R9 on a direct overlay call: where the credit lands, and how much
     expect(got.finalBuckets.pretax - without.finalBuckets.pretax).toBe(0)
     expect(got.finalBuckets.roth - without.finalBuckets.roth).toBe(0)
     expect(without.finalTaxableBasis).toBeCloseTo(60_000 / P, 6)
+  })
+
+  it('DESTINATION into an OPEN taxable bucket BESIDE A TAXABLE DEPOSIT: the credited fold keeps the deposit — $110,540 at basis $67,040 ÷ P', () => {
+    // F5: taxable 100,000 × 1.035 + 3,000 deposit + 4,040 credit = 110,540 (without the credit 106,500; a credited fold
+    // that drops the deposit reads 107,540); pre-tax 400,000 × 1.035 + 3,000 = 417,000; basis 60,000 + 3,000 + 4,040 =
+    // 67,040, then the year's price step.
+    const m = { ...ONE_YEAR, buckets: { taxable: 100_000, pretax: 400_000, roth: 50_000 } }
+    const without = run(m, { Ws: [25_000], basis: 60_000, deposit: SPLIT })
+    const got = run(m, { Ws: [25_000], basis: 60_000, deposit: SPLIT, saved: 10_000 })
+    expect(without.finalBuckets.taxable).toBeCloseTo(106_500, 6)
+    expect(got.finalBuckets.taxable).toBeCloseTo(110_540, 6)
+    expect(got.finalBuckets.pretax).toBeCloseTo(417_000, 6)
+    expect(got.finalTaxableBasis).toBeCloseTo(67_040 / P, 6)
+    expect(Math.abs(totalAcrossBuckets(got.finalBuckets) - got.terminalReal)).toBeLessThan(1e-6)
   })
 
   it('BASIS THROUGH A DRAW: year 1 draws $2,000 from taxable, and the credited basis falls pro rata, each year’s end taking its price step', () => {
@@ -352,6 +372,15 @@ describe('R8–R9 on a direct overlay call: where the credit lands, and how much
       const { got: without } = knife({ Ws: [25_000] })
       expect(without.finalBuckets.taxable).toBe(0)
       expect(without.finalTaxableBasis).toBe(0)
+    })
+
+    it('with a taxable deposit that year: fresh buckets hold the credit and the taxable deposit together, $7,040 at basis $7,040 ÷ P', () => {
+      // F5: 3,000 deposit + 4,040 credit = 7,040 in taxable; pre-tax holds its 3,000.
+      const { got } = knife({ Ws: [25_000], saved: 10_000, deposit: SPLIT })
+      expect(got.finalBuckets.taxable).toBeCloseTo(7_040, 6)
+      expect(got.finalBuckets.pretax).toBe(3_000)
+      expect(got.finalBuckets.roth).toBe(0)
+      expect(got.finalTaxableBasis).toBeCloseTo(7_040 / P, 6)
     })
 
     it('with no deposit that year: fresh buckets hold the credit alone', () => {

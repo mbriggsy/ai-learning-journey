@@ -16,6 +16,7 @@
 import type { CurrentScenario, OneTimeInflow } from '@shared/model'
 import { KIND_TO_BUCKET, type KindBucket, type MissingFact } from '@intake/intakeMap'
 import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
+import type { WorkingYearCostStaleLine } from '@intake/workingYearLeftOver'
 import { balancesSaveYear, type OneTimeFlagKind, type StalenessReport } from '@store/staleness'
 import type { PricingFamily } from '@engine/pricingVersion'
 import { copy, slots, type CopyKey } from './copy'
@@ -132,7 +133,9 @@ const READBACK_ORDER = Object.keys(BUCKET_LABEL_KEY) as KindBucket[]
  *  optional-with-a-default: a caller that forgets it must fail to compile, never fall back to the figure-less line
  *  in silence. */
 export interface ReentryPayCheckStale {
-  readonly line: Omit<NoteParts, 'door'>
+  // The stale line's own type, not `Omit<NoteParts, 'door'>`: that Omit over the union accepts `runs`, which
+  // `composeReentry` never copies (build 2's whole-file review, round 1, M4).
+  readonly line: WorkingYearCostStaleLine
   readonly door: GateDoor
   readonly canChange: boolean
 }

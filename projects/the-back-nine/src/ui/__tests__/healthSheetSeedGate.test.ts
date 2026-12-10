@@ -16,7 +16,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { DEV_SEEDS } from '@ui/devSeeds'
-import { buildSpineParams, buildTableBase, pricedStateForRun, workingYearLeftOverShownState } from '@intake/intakeMap'
+import { buildSpineParams, buildTableBase, pricedStateForRun } from '@intake/intakeMap'
 import { runEngine } from '@engine/engineProtocol'
 import { simulate } from '@engine/simulate'
 import { acaAnchor, composeHealthSheet, conversionCounterRequest, marketplaceLineFillFor, medicareAnchor, medicareEraYear, quotableYears } from '@ui/healthSheetChrome'
@@ -374,7 +374,7 @@ describe('the conversions that take their years past the line, through the real 
   const ledger = (d: ScenarioDraft, params: SimulationParams) => {
     const base = buildTableBase(d, undefined)
     if (base.kind !== 'run') throw new Error('the table is withheld')
-    const steady = tableRequestsOn(d, { ...base, params }, workingYearLeftOverShownState(d)).views.steady
+    const steady = tableRequestsOn(d, { ...base, params }, d).views.steady
     if (steady.kind !== 'run') throw new Error('the steady view is refused')
     const wire = runEngine(steady.request.params, steady.request.seed, steady.request.options)
     if (wire.kind !== 'resolved' || wire.ledgerRows === undefined) throw new Error('no ledger rows')
@@ -569,7 +569,7 @@ describe('the conversion tile on a plan that fills to a line, through the real e
   const ledgerRows = (d: ScenarioDraft, params: SimulationParams) => {
     const base = buildTableBase(d, undefined)
     if (base.kind !== 'run') throw new Error('the table is withheld')
-    const steady = tableRequestsOn(d, { ...base, params }, workingYearLeftOverShownState(d)).views.steady
+    const steady = tableRequestsOn(d, { ...base, params }, d).views.steady
     if (steady.kind !== 'run') throw new Error('the steady view is refused')
     const wire = runEngine(steady.request.params, steady.request.seed, steady.request.options)
     if (wire.kind !== 'resolved' || wire.ledgerRows === undefined) throw new Error('no ledger rows')
@@ -580,7 +580,7 @@ describe('the conversion tile on a plan that fills to a line, through the real e
   const lineAbsencesOf = (d: ScenarioDraft, params: SimulationParams) => {
     const base = buildTableBase(d, undefined)
     if (base.kind !== 'run') throw new Error('the table is withheld')
-    return tableRequestsOn(d, { ...base, params }, workingYearLeftOverShownState(d)).meta.lineAbsences
+    return tableRequestsOn(d, { ...base, params }, d).meta.lineAbsences
   }
 
   /** One run of a `healthline` variant: its readout, its steady rows and the tile it composes. */

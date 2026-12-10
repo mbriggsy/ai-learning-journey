@@ -301,7 +301,10 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
       throw new Error(`[workingYearLedger] sim year ${t} is inside the working window but carries no check — a wiring fault`)
     }
     const context = overlayYearContext(household, householdYears, t, priceShiftOfRun(params), overlay.medicareOnsetSimYear)
-    // The year loop's own preparation, on the same fields (taxOverlay's floor block).
+    // The year loop's own preparation, on the same fields (taxOverlay's floor block), the higher-taxes factor
+    // included: payroll and the outside income's tax both read it off the floor. It was left out once (build 2's
+    // whole-file review, round 1, A4): an optional key, so no compiler listed this caller when the overlay gained it.
+    // Presence-keyed as `simulate` passes it, so a run with no factor adds no key.
     const floor = prepareWorkingYearFloor(cash.workingYearOutside, {
       ssBenefit: cash.ss,
       filing: context.filing,
@@ -310,6 +313,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
       priceShift: context.priceShift,
       ...(context.pricedState !== undefined ? { pricedState: context.pricedState } : {}),
       minLivingAge: context.minLivingAge,
+      ...(params.taxRateFactor !== undefined ? { taxRateFactor: params.taxRateFactor } : {}),
     })
     years.push({ t, ss: cash.ss, context, floor, lines: workingYearCashLines(cash.workingYearCheck, floor) })
   }

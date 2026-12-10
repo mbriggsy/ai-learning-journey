@@ -11,8 +11,8 @@
  * engine's core contract + a minimal plaintext `Scenario`. U2/U3 extend `Scenario`
  * with per-person account buckets + birth years (the schemaVersion-2 field shape);
  * U4 wraps it in the persisted record types + owns the `schemaVersion` DECODE ladder
- * (branch per version, refuse newer, no field migration — the three steps are the schema-v4,
- * schema-v5 and schema-v6 bumps' label-only relabels, 3 → 4 → 5 → 6). Those extensions are additive — the fields here are written from v1.
+ * (branch per version, refuse newer, no field migration — every step is a later bump's label-only relabel, listed
+ * once on {@link CURRENT_SCHEMA_VERSION}). Those extensions are additive — the fields here are written from v1.
  */
 
 // ---------------------------------------------------------------------------
@@ -2416,7 +2416,7 @@ export interface ScenarioV2 {
 // captures: per-person identity + work-status, the user's actual account list, the
 // ticker-keyed manual classifications, and the household health-cost entry.
 //
-// ONE FIELD GENERATION, FOUR LABELS. The schema-v4 bump (2026-10-31, Briggsy's OK on the
+// ONE FIELD GENERATION, A LABEL PER BUMP. The schema-v4 bump (2026-10-31, Briggsy's OK on the
 // register entry *A copy of the app built before the pay check opens a plan carrying W…*)
 // relabeled this shape 4, so a copy built before it refuses a plan carrying W calmly ("saved
 // by a newer version") instead of running it without the pay check. The schema-v5 bump
@@ -2452,13 +2452,18 @@ export interface ScenarioV2 {
 // and no amount) in all three of the plan's homes (the plan's own `rothConversion`, the saved recommendation's, a kept
 // what-if's Roth lever), and relabels the shape 13: a version-12 copy calls a Roth plan with no `annualAmountReal`
 // damaged (§7.3's rule (b)) — the whole plan, or the saved recommendation it then drops — so it must refuse the plan at
-// its header, and no older copy ever runs an amount in a line's place. Versions
-// 3 to 12 carry every field version 13 requires and never the new ones; the codec relabels
-// 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 at decode, forever (`scenarioCodec.ts`).
+// its header, and no older copy ever runs an amount in a line's place. The schema-v14 bump (gap 4's U14, KTD9) adds one
+// optional top-level list, the loans (`loans`), and relabels the shape 14: a version-13 copy charges no loan payment, a
+// rosier answer (§7.3's rule (a)) — it must refuse the plan. This history stops there: each later bump's reason is
+// written once, as its step's older-reader judgment in `docs/architecture.md` §7.3 and on its step in
+// `scenarioCodec.ts`'s VERSION LADDER header. Every version from 3 below {@link CURRENT_SCHEMA_VERSION} carries every
+// field the current version requires, less the optional ones a later version added ({@link CurrentScenario}'s docblock
+// names which), and never a newer one; the codec relabels each, one literal step at a time, up to the current version at
+// decode, forever.
 // The sub-types keep their `V3`
 // names (`PersonInputsV3`, `SavedRecommendationV3`, `WorkingYearCostV3`, the `*VintageV3` stamps,
 // `SCENARIO_V3_FIELDS`, the codec's `checkV3Fields`): they name this field GENERATION, which
-// versions 4 to 13 carry; a shape a later version added is named for its version
+// every version from 4 up carries; a shape a later version added is named for its version
 // ({@link WorkingYearLeftOverV5}, {@link KeptWhatIfV6}, {@link InheritedIraV7}, {@link YieldFormV12}). When a future field must bump the version:
 // `docs/architecture.md` §7.3.
 //
@@ -3215,8 +3220,10 @@ export interface CurrentScenario {
    *  (`docs/plans/features/working-year-surplus-build-spec.md` R1, R2, KTD1) — the field the
    *  schema-v5 bump exists for. OPTIONAL, and ABSENT means unanswered: nothing defaults it to a
    *  reply (never `?? 'spent'`), and absent stays distinct from "not sure" everywhere. Only a
-   *  `saved` answer, carried while W is fresh, moves the engine (R7); every other state runs
-   *  today's engine byte for byte (R10). A user fact carried through `...draft` at Save, never
+   *  `saved` answer the run carries moves the engine: W carried and fresh, and a known money picture
+   *  whose printed year-0 Left over is $1 or more (R7 as amended at the go-live; its one home is
+   *  `LEFT_OVER_CARRIES`, `src/intake/workingYearLeftOverState.ts`). Every other state runs today's
+   *  engine byte for byte (R10). A user fact carried through `...draft` at Save, never
    *  stamped fresh. TOP-LEVEL so the R7 registry compile gate reaches it (the
    *  `medicareExtrasByPerson` reasoning; `src/shared/model.ts`'s W comment ruled "build 2's
    *  surplus answer gets its own top-level key"). */
@@ -3956,10 +3963,10 @@ const _v3FieldsExhaustive: _V3FieldsCover & _V3KeysCovered = true
 void _v3FieldsExhaustive
 
 /** The union of the scenario shapes a decode can RETURN. The current shape joined at P2·U8 (its
- *  codec arm + first writer), labeled 3 until the schema-v4 bump, 4 until the schema-v5 bump and 5
- *  until the schema-v6 bump; it now carries {@link CURRENT_SCHEMA_VERSION}, and a version-3, -4 or -5
- *  plan never appears here — the codec relabels each to its successor before returning, so 3 to 5 are
- *  in no type and every `=== 3`, `=== 4` or `=== 5` comparison is a compile error. v1/v2 remain only as legacy decode-ladder members, decoded as-is (no
+ *  codec arm + first writer), labeled 3 until the schema-v4 bump and relabeled at every bump since; it now carries
+ *  {@link CURRENT_SCHEMA_VERSION}, and a plan labeled anywhere from 3 to the version below it never appears here — the
+ *  codec relabels each to its successor before returning, so no such label is in any type and comparing
+ *  `schemaVersion` with one is a compile error. v1/v2 remain only as legacy decode-ladder members, decoded as-is (no
  *  up-convert), which the hydrate gate refuses. Anything above the current version surfaces the
  *  calm "saved by a newer version" state, never a mis-parse. */
 export type AnyScenario = Scenario | ScenarioV2 | CurrentScenario

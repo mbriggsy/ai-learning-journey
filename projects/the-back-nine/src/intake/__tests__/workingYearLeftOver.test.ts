@@ -52,7 +52,6 @@ import {
   type TypedBelowHost,
   type TypedBelowLineStructure,
   type TypedBelowQuoteCap,
-  type TypedBelowSeatHost,
   type TypedBelowSpan,
   type TypedBelowSurvivor,
   type TypedBelowYear,
@@ -266,6 +265,31 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
     for (const key of ['date', 'datesaved', 'datesavedmoved'] as const) {
       expect(workingYearCostStaleNote(DEV_SEEDS[key]), key).toBeNull()
       expect(workingYearCostStaleLine(DEV_SEEDS[key]), key).toBeNull()
+    }
+  })
+
+  it('the line and its door are null where the run reads no W, and the note stays: an out-of-date W left on an all-retired draft (build 2’s whole-file review, F2)', () => {
+    // Family's switch to Retired keeps W. Once the spending moves, W reads out of date, and the spine run never
+    // carries it: "This answer still uses your last figure for what a year costs while you’re working" on Snapshot
+    // would contradict the run. The gate reached this silence through its exposure; the shell's banner did not.
+    const retire = (d: ScenarioDraft): ScenarioDraft => ({
+      ...d,
+      people: [{ ...d.people[0], workStatus: 'retired', retirementAge: 58, earnedIncomeReal: 0 }, d.people[1]],
+    })
+    const { workingYearLeftOver: _answer, ...noAnswer } = DEV_SEEDS.datesavedrisen
+    for (const [name, working] of [
+      ['a saved answer', DEV_SEEDS.datesavedrisen],
+      ['no answer', noAnswer],
+    ] as const) {
+      // The control, and the switch back to working: on the date route the same draft speaks.
+      expect(workingYearCostStaleLine(working), `${name}, working`).not.toBeNull()
+      expect(workingYearCostStaleDoor(working), `${name}, working`).not.toBeNull()
+      const retired = retire(working)
+      expect(isWorkingYearCostStale(retired), `${name}: the premise, W is still out of date`).toBe(true)
+      expect(workingYearCostForRun(retired), `${name}: the premise, the run is PROVEN to read no W`).toBe('unpriced')
+      expect(workingYearCostStaleNote(retired), `${name}: the W surfaces keep their note`).not.toBeNull()
+      expect(workingYearCostStaleLine(retired), `${name}, retired`).toBeNull()
+      expect(workingYearCostStaleDoor(retired), `${name}, retired`).toBeNull()
     }
   })
 
@@ -1345,7 +1369,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
   // engine draws no working year with one of them dead and the gate is off: no scope anywhere, no survivor part. PREMISE THAT
   // CHANGED: the words are no longer A's words before the survivor build byte for byte (the walk-8 form rewrote them);
   // they are A's in the walk-8 form with the scope and the survivor part taken out, which is what this pins on all five hosts.
-  it('AE3: Sam 56 opens no gate, so on all six hosts the line names no scope and draws no survivor part — A’s cap sentence and T’s twin, its close "$6,000 a year less" (call (2): the survivor gate off), its one rider glossed', () => {
+  it('AE3: Sam 56 opens no gate, so on all five hosts the line names no scope and draws no survivor part — A’s cap sentence and T’s twin, its close "$6,000 a year less" (call (2): the survivor gate off), its one rider glossed', () => {
     const sam56 = SURVIVOR_GATE_WITNESSES.sam56
     const read = workingYearTypedBelowWindow(sam56)
     expect(read?.kind === 'read' && read.survivor === null, 'the premise: the gate is off').toBe(true)
@@ -1355,8 +1379,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     expect(line(sam56, RESULT_HOSTED)).toEqual(plain(`${counts('This', '84,000', '90,000')} ${A_CAP} ${body('This')}`))
     expect(line(sam56, GATE)).toEqual(plain(`${counts('Your', '84,000', '90,000')} ${A_CAP} ${body('Your')}`))
     expect(line(sam56, GATE_HOSTED)).toEqual(plain(`${counts('Your', '84,000', '90,000')} ${A_CAP} ${body('Your')}`))
-    expect(workingYearLeftOverAtQuoteLine(sam56, 'sheet'), 'the sheet: the floor alone, then "Your" (KD9; milestone 3’s review B6: the drawer shows no answer)').toEqual(plain(`${bareLean('90,000')} ${A_CAP} ${body('Your')}`))
-    expect(workingYearLeftOverAtQuoteLine(sam56, 'step')).toEqual(plain(`${counts('Your', '84,000', '90,000')} ${A_CAP} ${body('Your')}`))
+    expect(workingYearLeftOverAtQuoteLine(sam56), 'the sheet: the floor alone, then "Your" (KD9; milestone 3’s review B6: the drawer shows no answer)').toEqual(plain(`${bareLean('90,000')} ${A_CAP} ${body('Your')}`))
   })
 
   // The spec's worked example (PN, the pension household): 2029 and 2032 are short at the quote, each its own one-year
@@ -1766,8 +1789,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
         const capped = cap === null ? [] : [cap]
         expect(workingYearCostTypedBelowStructure(d, GATE_HOSTED)?.opening, `${key} (gate)`).toEqual([countsOnly('Your', '84,000', quote), lean('Your', quote), ...capped, SCOPED_LEAD])
         expect(workingYearCostTypedBelowStructure(d, RESULT_HOSTED)?.opening, `${key} (Result)`).toEqual([countsOnly('This', '84,000', quote), lean('This', quote), ...capped, SCOPED_LEAD])
-        expect(workingYearLeftOverAtQuoteStructure(d, 'sheet')?.opening, `${key} (sheet)`).toEqual([bareLean(quote), ...capped, SCOPED_LEAD])
-        expect(workingYearLeftOverAtQuoteStructure(d, 'step')?.opening, `${key} (step)`).toEqual([countsOnly('Your', '84,000', quote), lean('Your', quote), ...capped, SCOPED_LEAD])
+        expect(workingYearLeftOverAtQuoteStructure(d)?.opening, `${key} (sheet)`).toEqual([bareLean(quote), ...capped, SCOPED_LEAD])
         // Where this line hosts a moved clause, on either host: the clause right after the counts sentence, then the lean,
         // the cap sentence and the lead — the clause before the cap sentence on both hosts (Wide-CR's cure).
         const moved = workingYearLeftOverMoved(d)
@@ -2005,10 +2027,10 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
 
   /** THE HOST NOUN (KD9; the walk-8 card's W8-R5 (d)), typed by hand: an exhaustive Record over the line's hosts (insight
    *  147), never read from the composer's own. "This" where an answer is on screen (the Result, and the sheet over it, whose
-   *  title and warning already say "this answer": pilot call 6), "Your" where none is yet (the gate, the walk's step) — in
+   *  title and warning already say "this answer": pilot call 6), "Your" where none is yet (the gate) — in
    *  the counts sentence, the lean, the runs, and nowhere the other noun. In the sheet no counts sentence and a bare lean. */
-  type LineHost = 'result' | 'gate' | 'sheet' | 'step'
-  const HOST_NOUN: Readonly<Record<LineHost, 'This' | 'Your'>> = { result: 'This', gate: 'Your', sheet: 'Your', step: 'Your' }
+  type LineHost = 'result' | 'gate' | 'sheet'
+  const HOST_NOUN: Readonly<Record<LineHost, 'This' | 'Your'>> = { result: 'This', gate: 'Your', sheet: 'Your' }
   const N_COUNTS = 'the counts sentence opens on the host’s noun, and the lean names it (in the sheet neither: no counts sentence, the floor alone)'
   const N_RUNS = 'the runs name the host’s noun, and only it'
   const N_OTHER = 'the other noun nowhere on the line'
@@ -2156,13 +2178,13 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
             (d: ScenarioDraft) => workingYearCostTypedBelowLine(d, h),
           ] as const,
       ),
-      ...(['sheet', 'step'] as const).map(
-        (h) => [h, h, (d: ScenarioDraft) => workingYearLeftOverAtQuoteStructure(d, h), (d: ScenarioDraft) => workingYearLeftOverAtQuoteLine(d, h)] as const,
+      ...(['sheet'] as const).map(
+        (h) => [h, h, (d: ScenarioDraft) => workingYearLeftOverAtQuoteStructure(d), (d: ScenarioDraft) => workingYearLeftOverAtQuoteLine(d)] as const,
       ),
     ]
     /** The lead above two or more runs with the gate off, by host (an exhaustive Record, insight 147): the seat draws one,
      *  the Result and the gate none (the survivor-path build's KTD7). */
-    const LEAD_GATE_OFF: Readonly<Record<LineHost, string | null>> = { result: null, gate: null, sheet: PLAIN_LEAD, step: PLAIN_LEAD }
+    const LEAD_GATE_OFF: Readonly<Record<LineHost, string | null>> = { result: null, gate: null, sheet: PLAIN_LEAD }
     const cells = new Set<string>()
     const survivorCells = new Set<string>()
     const capKinds = new Set<string>()
@@ -2283,7 +2305,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
 
   it('each law reds on its OWN clause beside a passing control (insight 152): the density law, the rider law, the survivor law, the host noun, the labels, the lean, the restatements and the one-year words', () => {
     const tm = workingYearCostTypedBelowStructure(TYPED_BELOW_WITNESSES.tm, GATE_HOSTED)!
-    const tmSheet = workingYearLeftOverAtQuoteStructure(TYPED_BELOW_WITNESSES.tm, 'sheet')!
+    const tmSheet = workingYearLeftOverAtQuoteStructure(TYPED_BELOW_WITNESSES.tm)!
     const c100 = workingYearCostTypedBelowStructure(councilBudgetHousehold(1), GATE)!
     const a = workingYearCostTypedBelowStructure(TYPED_BELOW_WITNESSES.a, GATE)!
     const tmRead = workingYearTypedBelowWindow(TYPED_BELOW_WITNESSES.tm)
@@ -2492,33 +2514,33 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
    *  over moved (their `Hosted` twins do not: a rules line hosts it). Walk 8 read 400 to 530 words and 23 to 38 figures on
    *  the page before the first button. The walk-9 form council's predictions, each met: PN's gate and answer page 535 / 31,
    *  T's gate 188 / 12, TM's and CR's gate 423 / 25, ST's (`c100`) 371 / 17, NL's (`nearline`) 524 / 24. */
-  const KD10: Readonly<Record<string, Readonly<Record<'result' | 'resultHosted' | 'gate' | 'gateHosted' | 'sheet' | 'step', readonly [words: number, figures: number]>>>> = {
-    a: { result: [188, 12], resultHosted: [188, 12], gate: [188, 12], gateHosted: [188, 12], sheet: [157, 10], step: [188, 12] },
-    pa: { result: [245, 16], resultHosted: [188, 12], gate: [245, 16], gateHosted: [188, 12], sheet: [157, 10], step: [188, 12] },
-    tm: { result: [423, 25], resultHosted: [366, 21], gate: [423, 25], gateHosted: [366, 21], sheet: [339, 20], step: [366, 21] },
-    tm95: { result: [429, 26], resultHosted: [372, 22], gate: [429, 26], gateHosted: [372, 22], sheet: [341, 20], step: [372, 22] },
-    drift: { result: [272, 18], resultHosted: [272, 18], gate: [272, 18], gateHosted: [272, 18], sheet: [241, 16], step: [272, 18] },
-    pension: { result: [535, 31], resultHosted: [478, 27], gate: [535, 31], gateHosted: [478, 27], sheet: [451, 26], step: [478, 27] },
-    c110985: { result: [413, 21], resultHosted: [356, 17], gate: [413, 21], gateHosted: [356, 17], sheet: [329, 16], step: [356, 17] },
-    bRetyped: { result: [307, 16], resultHosted: [307, 16], gate: [307, 16], gateHosted: [307, 16], sheet: [280, 15], step: [307, 16] },
-    c101000: { result: [494, 26], resultHosted: [437, 22], gate: [494, 26], gateHosted: [437, 22], sheet: [410, 21], step: [437, 22] },
-    c100985: { result: [483, 25], resultHosted: [426, 21], gate: [483, 25], gateHosted: [426, 21], sheet: [399, 20], step: [426, 21] },
-    whole: { result: [374, 20], resultHosted: [317, 16], gate: [374, 20], gateHosted: [317, 16], sheet: [286, 14], step: [317, 16] },
-    cMonth874999: { result: [398, 21], resultHosted: [341, 17], gate: [398, 21], gateHosted: [341, 17], sheet: [314, 16], step: [341, 17] },
-    cMonth791667: { result: [503, 26], resultHosted: [446, 22], gate: [503, 26], gateHosted: [446, 22], sheet: [419, 21], step: [446, 22] },
-    date6000Month: { result: [229, 14], resultHosted: [172, 10], gate: [229, 14], gateHosted: [172, 10], sheet: [141, 8], step: [172, 10] },
-    crowned: { result: [423, 25], resultHosted: [366, 21], gate: [423, 25], gateHosted: [366, 21], sheet: [339, 20], step: [366, 21] },
-    sam56: { result: [123, 7], resultHosted: [123, 7], gate: [123, 7], gateHosted: [123, 7], sheet: [92, 5], step: [123, 7] },
-    sam57: { result: [188, 12], resultHosted: [188, 12], gate: [188, 12], gateHosted: [188, 12], sheet: [157, 10], step: [188, 12] },
-    youngerNonWorker: { result: [123, 7], resultHosted: [123, 7], gate: [123, 7], gateHosted: [123, 7], sheet: [92, 5], step: [123, 7] },
-    bothWorking: { result: [229, 14], resultHosted: [172, 10], gate: [229, 14], gateHosted: [172, 10], sheet: [141, 8], step: [172, 10] },
-    c100: { result: [371, 17], resultHosted: [314, 13], gate: [371, 17], gateHosted: [314, 13], sheet: [280, 12], step: [314, 13] },
-    c90: { result: [373, 19], resultHosted: [316, 15], gate: [373, 19], gateHosted: [316, 15], sheet: [282, 14], step: [316, 15] },
-    c80: { result: [373, 19], resultHosted: [316, 15], gate: [373, 19], gateHosted: [316, 15], sheet: [282, 14], step: [316, 15] },
-    c100at101000: { result: [442, 18], resultHosted: [385, 14], gate: [442, 18], gateHosted: [385, 14], sheet: [351, 13], step: [385, 14] },
-    tmBudget: { result: [426, 23], resultHosted: [369, 19], gate: [426, 23], gateHosted: [369, 19], sheet: [335, 18], step: [369, 19] },
-    pensionBudget: { result: [538, 29], resultHosted: [481, 25], gate: [538, 29], gateHosted: [481, 25], sheet: [447, 24], step: [481, 25] },
-    nearline: { result: [524, 24], resultHosted: [467, 20], gate: [524, 24], gateHosted: [467, 20], sheet: [440, 19], step: [467, 20] },
+  const KD10: Readonly<Record<string, Readonly<Record<'result' | 'resultHosted' | 'gate' | 'gateHosted' | 'sheet', readonly [words: number, figures: number]>>>> = {
+    a: { result: [188, 12], resultHosted: [188, 12], gate: [188, 12], gateHosted: [188, 12], sheet: [157, 10] },
+    pa: { result: [245, 16], resultHosted: [188, 12], gate: [245, 16], gateHosted: [188, 12], sheet: [157, 10] },
+    tm: { result: [423, 25], resultHosted: [366, 21], gate: [423, 25], gateHosted: [366, 21], sheet: [339, 20] },
+    tm95: { result: [429, 26], resultHosted: [372, 22], gate: [429, 26], gateHosted: [372, 22], sheet: [341, 20] },
+    drift: { result: [272, 18], resultHosted: [272, 18], gate: [272, 18], gateHosted: [272, 18], sheet: [241, 16] },
+    pension: { result: [535, 31], resultHosted: [478, 27], gate: [535, 31], gateHosted: [478, 27], sheet: [451, 26] },
+    c110985: { result: [413, 21], resultHosted: [356, 17], gate: [413, 21], gateHosted: [356, 17], sheet: [329, 16] },
+    bRetyped: { result: [307, 16], resultHosted: [307, 16], gate: [307, 16], gateHosted: [307, 16], sheet: [280, 15] },
+    c101000: { result: [494, 26], resultHosted: [437, 22], gate: [494, 26], gateHosted: [437, 22], sheet: [410, 21] },
+    c100985: { result: [483, 25], resultHosted: [426, 21], gate: [483, 25], gateHosted: [426, 21], sheet: [399, 20] },
+    whole: { result: [374, 20], resultHosted: [317, 16], gate: [374, 20], gateHosted: [317, 16], sheet: [286, 14] },
+    cMonth874999: { result: [398, 21], resultHosted: [341, 17], gate: [398, 21], gateHosted: [341, 17], sheet: [314, 16] },
+    cMonth791667: { result: [503, 26], resultHosted: [446, 22], gate: [503, 26], gateHosted: [446, 22], sheet: [419, 21] },
+    date6000Month: { result: [229, 14], resultHosted: [172, 10], gate: [229, 14], gateHosted: [172, 10], sheet: [141, 8] },
+    crowned: { result: [423, 25], resultHosted: [366, 21], gate: [423, 25], gateHosted: [366, 21], sheet: [339, 20] },
+    sam56: { result: [123, 7], resultHosted: [123, 7], gate: [123, 7], gateHosted: [123, 7], sheet: [92, 5] },
+    sam57: { result: [188, 12], resultHosted: [188, 12], gate: [188, 12], gateHosted: [188, 12], sheet: [157, 10] },
+    youngerNonWorker: { result: [123, 7], resultHosted: [123, 7], gate: [123, 7], gateHosted: [123, 7], sheet: [92, 5] },
+    bothWorking: { result: [229, 14], resultHosted: [172, 10], gate: [229, 14], gateHosted: [172, 10], sheet: [141, 8] },
+    c100: { result: [371, 17], resultHosted: [314, 13], gate: [371, 17], gateHosted: [314, 13], sheet: [280, 12] },
+    c90: { result: [373, 19], resultHosted: [316, 15], gate: [373, 19], gateHosted: [316, 15], sheet: [282, 14] },
+    c80: { result: [373, 19], resultHosted: [316, 15], gate: [373, 19], gateHosted: [316, 15], sheet: [282, 14] },
+    c100at101000: { result: [442, 18], resultHosted: [385, 14], gate: [442, 18], gateHosted: [385, 14], sheet: [351, 13] },
+    tmBudget: { result: [426, 23], resultHosted: [369, 19], gate: [426, 23], gateHosted: [369, 19], sheet: [335, 18] },
+    pensionBudget: { result: [538, 29], resultHosted: [481, 25], gate: [538, 29], gateHosted: [481, 25], sheet: [447, 24] },
+    nearline: { result: [524, 24], resultHosted: [467, 20], gate: [524, 24], gateHosted: [467, 20], sheet: [440, 19] },
   }
 
   it('KD10’s count, pinned: every witness’s line on every host, its words and its dollar figures in the text a screen reader hears — growth is a reviewed number (the longest, the pension household’s budget twin on the gate, 538 words and 29 figures; PN’s gate and answer page 535 and 31, as the walk-9 form council predicted)', () => {
@@ -2546,8 +2568,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
           resultHosted: measure(workingYearCostTypedBelowLine(d, RESULT_HOSTED)),
           gate: measure(workingYearCostTypedBelowLine(d, GATE)),
           gateHosted: measure(workingYearCostTypedBelowLine(d, GATE_HOSTED)),
-          sheet: measure(workingYearLeftOverAtQuoteLine(d, 'sheet')),
-          step: measure(workingYearLeftOverAtQuoteLine(d, 'step')),
+          sheet: measure(workingYearLeftOverAtQuoteLine(d)),
         },
       ]),
     )
@@ -2564,7 +2585,7 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     const texts = [
       ...HOSTS.map((h) => notePartsText(line(tap, h))),
       ...HOSTS.map((h) => notePartsText(line(TYPED_BELOW_WITNESSES.cMonth791667, h))),
-      notePartsText(workingYearLeftOverAtQuoteLine(tap, 'step')!),
+      notePartsText(workingYearLeftOverAtQuoteLine(tap)!),
       workingYearLeftOverMovedText(moved),
       workingYearLeftOverMovedClause(moved),
     ]
@@ -2614,9 +2635,9 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
     expect(workingYearCostTypedBelowDoor(DEV_SEEDS.datesavedtypedmoved, true)?.scope, 'never a "below" (false at 1536px)').not.toMatch(/\bbelow\b/)
   })
 
-  it('no sentence on any witness, on any of the six hosts, says "worse" or carries an em-dash, and every sentence starts with a capital after ". "', () => {
+  it('no sentence on any witness, on any of the five hosts, says "worse" or carries an em-dash, and every sentence starts with a capital after ". "', () => {
     const lines = (d: ScenarioDraft): readonly NoteParts[] =>
-      [...HOSTS.map((h) => workingYearCostTypedBelowLine(d, h)), workingYearLeftOverAtQuoteLine(d, 'sheet'), workingYearLeftOverAtQuoteLine(d, 'step')].map((p) => {
+      [...HOSTS.map((h) => workingYearCostTypedBelowLine(d, h)), workingYearLeftOverAtQuoteLine(d)].map((p) => {
         if (p === null) throw new Error('[test setup] every witness draws the line on every host')
         return p
       })
@@ -2635,12 +2656,11 @@ describe('workingYearCostTypedBelowLine and its door — R1 over the whole worki
   })
 })
 
-// The seat's half (U11 walk 7's R2; the rebuild's KTD6, host 3): the details sheet, where the Result's door lands, and the
-// walk's money-picture step draw the same runs BELOW the seat's radios (R6: nothing above the radios reads the answer). In
-// the sheet the W row's typed-below note above carries the "can look better" half, so the line opens on the lean's floor
-// alone (the walk-9 form council's call (2)); on the step nothing above does, so the line opens on the counts sentence and
-// the whole lean. The noun by host (KD9): "This" in the sheet, whose title and warning already say "this answer" (the walk-8
-// card's W8-R5 (d); pilot call 6), "Your" on the step. Typed by hand on A and TM; the rest is the one-composer identity.
+// The seat's half (U11 walk 7's R2; the rebuild's KTD6, host 3): the drawer (still the `sheet` host) draws the runs BELOW the
+// seat's radios (R6: nothing above the radios reads the answer). The W face's typed-below note above carries the "can look
+// better" half, so the line opens on the lean's floor alone (the walk-9 form council's call (2)), and names "Your" (KD9; the
+// drawer shows no answer: milestone 3's review, B6). The walk's step host and its arms went in build 2's whole-file review,
+// round 1 (M2). Typed by hand on A and TM; the rest is the one-composer identity.
 describe('workingYearLeftOverTypedBelow and workingYearLeftOverAtQuoteLine — the seat’s half of the typed-below line (KTD6, host 3), in the walk-9 form', () => {
   const typed = (d: ScenarioDraft, amountReal = 84_000): ScenarioDraft => {
     const w = d.workingYearCost
@@ -2649,28 +2669,26 @@ describe('workingYearLeftOverTypedBelow and workingYearLeftOverAtQuoteLine — t
   }
   const GATE_HOSTED = { kind: 'gate', carriesMoved: false } as const
   const RESULT_HOSTED = { kind: 'result', carriesMoved: false } as const
-  const seat = (d: ScenarioDraft, host: TypedBelowSeatHost): NoteParts => {
-    const parts = workingYearLeftOverAtQuoteLine(d, host)
+  const seat = (d: ScenarioDraft): NoteParts => {
+    const parts = workingYearLeftOverAtQuoteLine(d)
     if (parts === null) throw new Error('[test setup] the seat draws the runs')
     return parts
   }
 
-  it('A (one run): in the sheet the lean’s floor alone, the cap sentence and T’s twin in "Your" words, a plain paragraph ending on the survivor part ($63,000 at the figure, $67,500 at the spending: AE2); on the step the counts sentence and the whole lean first, and "Your" in its lean and its run (KD9)', () => {
+  it('A (one run): in the sheet the lean’s floor alone, the cap sentence and T’s twin in "Your" words, a plain paragraph ending on the survivor part ($63,000 at the figure, $67,500 at the spending: AE2)', () => {
     const d = DEV_SEEDS.datesavedtyped
     expect(workingYearLeftOverTypedBelow(d)).toBe('84,000')
-    expect(seat(d, 'sheet')).toEqual(plain(`${bareLean('90,000')} ${A_CAP} ${A_TAIL('Your')}`))
-    expect(seat(d, 'step')).toEqual(plain(`${counts('Your', '84,000', '90,000')} ${A_CAP} ${A_TAIL('Your')}`))
-    for (const host of ['sheet', 'step'] as const) expect(isPlainNote(seat(d, host)), `${host}: one run stays a plain note`).toBe(true)
+    expect(seat(d)).toEqual(plain(`${bareLean('90,000')} ${A_CAP} ${A_TAIL('Your')}`))
+    expect(isPlainNote(seat(d)), 'one run stays a plain note').toBe(true)
   })
 
-  it('TM (three runs): in the sheet the lean’s floor, the cap sentence and the scoped lead, then one item per run in "Your" words — the short run keeping "of $84,000 a year" as the line’s first mention of the figure (call (1b)) — then the survivor part after the list; on the step the counts sentence and the whole lean ahead of them, and "Your" in every run', () => {
+  it('TM (three runs): in the sheet the lean’s floor, the cap sentence and the scoped lead, then one item per run in "Your" words — the short run keeping "of $84,000 a year" as the line’s first mention of the figure (call (1b)) — then the survivor part after the list', () => {
     const d = DEV_SEEDS.datesavedtypedmoved
-    expect(seat(d, 'sheet')).toEqual(block(`${bareLean('105,000')} ${TM_CAP} ${SCOPED_LEAD}`, TM_RUNS('Your', true), TM_SURVIVOR))
-    expect(seat(d, 'step')).toEqual(block(`${counts('Your', '84,000', '105,000')} ${TM_CAP} ${SCOPED_LEAD}`, TM_RUNS('Your'), TM_SURVIVOR))
+    expect(seat(d)).toEqual(block(`${bareLean('105,000')} ${TM_CAP} ${SCOPED_LEAD}`, TM_RUNS('Your', true), TM_SURVIVOR))
     expect(workingYearLeftOverTypedBelow(d)).toBe('84,000')
   })
 
-  it('the pension and crowned households on both seat hosts: the lean, the cap sentence and the scoped lead above the runs, every label "…, while you’re still working" (call (3)), the survivor part after them; the sheet opens on the lean’s floor, the step on the counts sentence; in the sheet only the first run that names the figure keeps its dollars', () => {
+  it('the pension and crowned households in the seat: the lean’s floor, the cap sentence and the scoped lead above the runs, every label "…, while you’re still working" (call (3)), the survivor part after them; only the first run that names the figure keeps its dollars', () => {
     for (const [key, d, labels] of [
       [
         'pension',
@@ -2679,20 +2697,14 @@ describe('workingYearLeftOverTypedBelow and workingYearLeftOverAtQuoteLine — t
       ],
       ['crowned', TYPED_BELOW_WITNESSES.crowned, [label('2026 through 2028'), label('2029 through 2032'), label('2033 through 2035')]],
     ] as const) {
-      const sheet = seat(d, 'sheet')
+      const sheet = seat(d)
       expect(sheet.opening, `${key}: the sheet opens on the lean’s floor, the cap sentence and the lead`).toBe(`${bareLean('105,000')} ${TM_CAP} ${SCOPED_LEAD}`)
       expect(runsOf(sheet).map((s) => s.label), key).toEqual(labels)
       expect(sheet.runs?.closing, `${key}: the survivor part after the runs`).toEqual(TM_SURVIVOR)
-      const step = seat(d, 'step')
-      expect(step.opening, `${key}: the step opens on the counts sentence and the whole lean, then the cap sentence and the lead`).toBe(
-        `${counts('Your', '84,000', '105,000')} ${TM_CAP} ${SCOPED_LEAD}`,
-      )
-      expect(step.runs?.closing, key).toEqual(TM_SURVIVOR)
-      expect(runsOf(step).map((s) => s.label), key).toEqual(labels)
     }
     // The pension household's one-year short runs carry the one-year scope ("that working year, if you’re both alive,"); in
     // the sheet 2029 is the figure's first mention, so it keeps "of $84,000 a year", and 2032 does not.
-    const pensionSheet = runsOf(seat(TYPED_BELOW_WITNESSES.pension, 'sheet'))
+    const pensionSheet = runsOf(seat(TYPED_BELOW_WITNESSES.pension))
     expect(pensionSheet[1]!.sentences[1]).toBe('Your figure of $84,000 a year leaves that shortfall out of your answer, which adds at most $16,985.')
     expect(pensionSheet[3]!.sentences).toEqual([
       'At your spending, that working year, if you’re both alive, comes up $3,652 short, which would be taken from your savings, and the answer at that spending would add nothing.',
@@ -2701,16 +2713,15 @@ describe('workingYearLeftOverTypedBelow and workingYearLeftOverAtQuoteLine — t
     ])
   })
 
-  it('ONE composer (U4 test 5): on every witness the step’s line is the gate’s whole where the gate does not host the moved clause ("Your" on both), and the sheet’s is the Result’s after its counts sentence, its lean the floor alone, its runs the Result’s but for the first mention of the typed figure, which keeps its dollars (call (1b)), "Your" for "This" (the drawer shows no answer: milestone 3’s review, B6) — the hosts can never word a run or the survivor part two ways', () => {
+  it('ONE composer (U4 test 5): on every witness the sheet’s line is the Result’s after its counts sentence, its lean the floor alone, its runs the Result’s but for the first mention of the typed figure, which keeps its dollars (call (1b)), "Your" for "This" (the drawer shows no answer: milestone 3’s review, B6) — the hosts can never word a run or the survivor part two ways', () => {
     /** The sheet's runs with the typed figure's first mention said as a line with a counts sentence says it. */
     const asAfterCounts = (items: readonly NoteSegment[], typedFigure: string): readonly NoteSegment[] =>
       items.map((s) => ({ label: s.label, sentences: s.sentences.map((x) => x.split(`our figure of $${typedFigure} a year`).join('our figure')) }))
     for (const [key, d] of Object.entries(TYPED_BELOW_WITNESSES)) {
-      const sheet = seat(d, 'sheet')
+      const sheet = seat(d)
       const gate = workingYearCostTypedBelowLine(d, GATE_HOSTED)!
       const result = workingYearCostTypedBelowLine(d, RESULT_HOSTED)!
       const typedFigure = workingYearLeftOverTypedBelow(d)!
-      expect(seat(d, 'step'), `${key}: the step is the gate’s line`).toEqual(gate)
       const quote = /below your (?:spending of|budget’s first year after work stops, which comes to) \$([\d,.]+) a year\./.exec(result.opening)?.[1]
       expect(quote, `${key}: the Result names its quote`).toBeDefined()
       expect(sheet.opening.startsWith(bareLean(quote!)), `${key}: the sheet opens on the lean’s floor`).toBe(true)
@@ -2732,14 +2743,13 @@ describe('workingYearLeftOverTypedBelow and workingYearLeftOverAtQuoteLine — t
     expect(workingYearLeftOverMoved(tm)?.typedBelow).toBe(workingYearLeftOverTypedBelow(tm))
   })
 
-  it('under an answer the run does not carry — unanswered, spent, not sure — the typed figure is still named (it reads no answer) and no runs are drawn, on either host', () => {
+  it('under an answer the run does not carry — unanswered, spent, not sure — the typed figure is still named (it reads no answer) and no runs are drawn', () => {
     for (const [name, d] of [['A', DEV_SEEDS.datesavedtyped], ['TM', DEV_SEEDS.datesavedtypedmoved], ['B retyped', typed(DEV_SEEDS.datesavedrisenshort)]] as const) {
       for (const answer of [undefined, { kind: 'spent' }, { kind: 'not-sure' }] as const) {
         const x = answered(d, answer)
         const who = `${name}, ${answer?.kind ?? 'unanswered'}`
         expect(workingYearLeftOverTypedBelow(x), who).toBe('84,000')
-        expect(workingYearLeftOverAtQuoteLine(x, 'sheet'), who).toBeNull()
-        expect(workingYearLeftOverAtQuoteLine(x, 'step'), who).toBeNull()
+        expect(workingYearLeftOverAtQuoteLine(x), who).toBeNull()
       }
     }
   })
@@ -2761,15 +2771,14 @@ describe('workingYearLeftOverTypedBelow and workingYearLeftOverAtQuoteLine — t
       ['`datesaved` (a fresh yes)', DEV_SEEDS.datesaved],
     ] as const) {
       expect(workingYearLeftOverTypedBelow(x), name).toBeNull()
-      expect(workingYearLeftOverAtQuoteLine(x, 'sheet'), name).toBeNull()
-      expect(workingYearLeftOverAtQuoteLine(x, 'step'), name).toBeNull()
+      expect(workingYearLeftOverAtQuoteLine(x), name).toBeNull()
     }
   })
 
   it('a "saved" answer that is not asked (year 0 at the typed figure below $1) carries nothing, so no runs', () => {
     const notAsked = { ...typed(DEV_SEEDS.datesavedrisen, 101_000), annualSpendingReal: 110_000 }
     expect(workingYearLeftOverShownState(notAsked), 'the premise: not asked').toBe('not-asked')
-    expect(workingYearLeftOverAtQuoteLine(notAsked, 'step')).toBeNull()
+    expect(workingYearLeftOverAtQuoteLine(notAsked)).toBeNull()
   })
 })
 

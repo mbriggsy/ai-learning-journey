@@ -41,7 +41,7 @@
  * answer the plan's own run never reads, re-asks that bundle, and every other slot's key stays byte for byte.
  */
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
-import { buildTableBase, carriedWorkingYearLeftOver, workingYearLeftOverShownState, type TableBase } from '@intake/intakeMap'
+import { buildTableBase, carriedWorkingYearLeftOver, type TableBase } from '@intake/intakeMap'
 import { DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
 import { engineRunLane, type EngineRunRequest, type Lane, type LaneResult } from '@store/runLanes'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
@@ -370,7 +370,7 @@ export function copyRunFor<R extends { readonly kind: string }>(
   if (plan === null) return { kind: 'withheld', key: `${aKey}|withheld:no-date-answer|${bundleKey}`, bundleKey, reason: 'no-date-answer' }
   const differ = futuresDiffer(planBase.params, plan.seed, base.params, liveSeed)
   if (differ !== null) return refused({ kind: 'futures-differ', field: differ })
-  const { meta, views } = tableRequestsOn(applied.draft, base, workingYearLeftOverShownState(answer.draft))
+  const { meta, views } = tableRequestsOn(applied.draft, base, answer.draft)
   // The spine's committed run kept its futures (a test's hand-built answer may carry none: no figure, never a guess).
   const planHealth: PlanHealth | undefined = !health
     ? undefined

@@ -3036,7 +3036,6 @@ export const copy = {
   savLeftOverName: 'Left over',
   savShortName: 'Short, drawn from savings',
   savLeftOverNote: 'A working year that runs short draws the difference from your savings.',
-  savLeftOverNoneKept: 'Your plan counts none of it as saved: it isn’t added to your accounts.',
   // --- Act 6 · RC18, the Display drawer's choices as the charts read them (`displaySettings.ts`) ---
   // A time axis on the calendar year ("Show years instead of ages").
   chartAxisYear: 'Year',
@@ -3483,8 +3482,10 @@ export const copy = {
     'Apply waits: this what-if holds a mix, which can be tried here but not applied. Put the mix back to the plan and the rest applies exactly as compared.',
   workbenchRailApplyWithheldBoth:
     'Apply waits: this what-if holds a stop year and a mix, which can be tried here but not applied. Put both back to the plan and the rest applies exactly as compared.',
+  // "Differ", never which way (build 2's whole-file review, round 1, F3): R16 bans naming the credit's direction, and the
+  // plan's note asked only that the answer differs from the comparison.
   workbenchRailApplyLeftOver:
-    'Applying this moves your spending, so your figure for a working year stays as you gave it and needs confirming again. Until you confirm it, your answer counts none of the left over from pay as saved, so it can read lower than this comparison.',
+    'Applying this moves your spending, so your figure for a working year stays as you gave it and needs confirming again. Until you confirm it, your answer counts none of the left over from pay as saved, so it can differ from this comparison.',
   workbenchRailApplyReadOnly: 'This tab can try changes but not apply them.',
   // The saved recommendation's row (R22).
   workbenchRailRecLeave: 'Back to my own changes',
@@ -7610,6 +7611,11 @@ export const slots = {
     `~$${amount} of the left over is above what your first working year has left over, the most the tool keeps in a year, so it doesn’t keep it.`,
   workbenchRowNotKeptAfterDeath: (amount: string): string =>
     `~$${amount} was left over from pay. After a death the tool counts none of the left over as saved, so it doesn’t keep it.`,
+  // A saved answer's year the money runs out: the engine composed a credit and then forfeited it (`taxOverlay.ts`'s
+  // run-out breaks write a zero credit), so the first working year's cap is not the reason (build 2's whole-file
+  // review, round 1, correctness #1). The row's own `workbenchRowRanOut` line follows it.
+  workbenchRowNotKeptRanOut: (amount: string): string =>
+    `~$${amount} was left over from pay. In a year the money runs out, the tool keeps none of the left over.`,
   workbenchRowSurvivor: (mid: string, you: boolean): string =>
     you ? 'From this year, you are on your own.' : `From this year, ${mid} is on their own.`,
   workbenchRowRolledOver: (fromPossessive: string, toPronoun: string): string =>
@@ -9037,6 +9043,9 @@ export const slots = {
     `${fromThrough(from, through)}, your working years come out about even, in the ${steady ? 'steady' : 'rough'} market.`,
   /** `name` is the side's in-sentence name (milestone 4's review, X3: each chart credits its own side). */
   savLeftOverKept: (name: string, fig: string): string => `Of it, ${name} adds ~$${fig} to your taxable account; the rest isn’t counted as saved.`,
+  /** Where nothing is kept; `title` opens the sentence, so the side whose chart this is names itself (build 2's
+   *  whole-file review, round 1, A2: the fixed "Your plan" sat under a what-if's chart beside a plan that keeps money). */
+  savLeftOverNoneKept: (title: string): string => `${title} counts none of it as saved: it isn’t added to your accounts.`,
   /** Where the rest prints as $0 (O5); `title` opens the sentence. */
   savLeftOverAllKept: (title: string): string => `${title} adds all of it to your taxable account.`,
   /** Nothing deposited in any working year (X5): words, never an all-$0 chart. */

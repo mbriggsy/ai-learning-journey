@@ -7,7 +7,7 @@ import { DEV_SEEDS } from '../../../devSeeds'
 import { ringFace } from '../../../ringReading'
 import { applyStress, FIRST_YEAR_TAX_FLOOR, firstYearTaxOf, isSizedStress, planFacts, raisedTax, SIZED_STRESS_IDS, stressBases, STRESS_IDS, STRESS_RANGES, type StressBases, type StressId } from '@intake/stress'
 import { barRun, heldCombinedFits, heldFor, slotOnAnswer, START_SETTINGS, stressOffers as offersOn, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
-import { buildSpineParams, buildTableBase, workingYearLeftOverShownState } from '@intake/intakeMap'
+import { buildSpineParams, buildTableBase } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { tableRequestsOn } from '../../../workbench/tableRun'
 import type { WhatIfReading } from '../../../workbench/whatIfRun'
@@ -744,7 +744,7 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
   const steadyRows = (d: ScenarioDraft, factor?: number, outcome?: DateSearchOutcome): readonly LedgerYearRow[] => {
     const base = buildTableBase(d, outcome)
     if (base.kind !== 'run') throw new Error(`[test] no table base: ${base.reason}`)
-    const view = tableRequestsOn(d, factor === undefined ? base : { ...base, params: { ...base.params, taxRateFactor: factor } }, workingYearLeftOverShownState(d)).views.steady
+    const view = tableRequestsOn(d, factor === undefined ? base : { ...base, params: { ...base.params, taxRateFactor: factor } }, d).views.steady
     if (view.kind !== 'run') throw new Error('[test] the steady view is refused')
     const out = simulate(view.request.params, view.request.seed, view.request.options)
     if (out.indeterminate || out.infeasible) throw new Error('[test] the steady run failed')

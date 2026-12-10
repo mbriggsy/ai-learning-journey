@@ -17,7 +17,6 @@ import {
   healthcarePriced,
   medicareOnlyPriced,
   pricedStateForRun,
-  workingYearLeftOverShownState,
 } from '@intake/intakeMap'
 import { lineYearsInRun } from '@intake/conversionLines'
 import { irmaa, medicareCostTrend, partB2026 } from '@engine/constants/health'
@@ -562,7 +561,7 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
     }
     const base = buildTableBase(ae2, undefined)
     if (base.kind !== 'run') throw new Error('the table is withheld')
-    const steady = tableRequestsOn(ae2, base, workingYearLeftOverShownState(ae2)).views.steady
+    const steady = tableRequestsOn(ae2, base, ae2).views.steady
     if (steady.kind !== 'run') throw new Error('the steady view is refused')
     const wire = runEngine(steady.request.params, steady.request.seed, steady.request.options)
     if (wire.kind !== 'resolved' || wire.ledgerRows === undefined) throw new Error('no rows')
@@ -580,7 +579,7 @@ describe('the Roth row’s fill to a line (gap 6, U7)', () => {
     const plan = healthline.rothConversion as RothConversionLinePlan
     const base = buildTableBase(healthline, undefined)
     if (base.kind !== 'run') throw new Error('the table is withheld')
-    const req = tableRequestsOn(healthline, base, workingYearLeftOverShownState(healthline))
+    const req = tableRequestsOn(healthline, base, healthline)
     const steady = req.views.steady
     if (steady.kind !== 'run') throw new Error('the steady view is refused')
     const wire = runEngine(steady.request.params, steady.request.seed, steady.request.options)

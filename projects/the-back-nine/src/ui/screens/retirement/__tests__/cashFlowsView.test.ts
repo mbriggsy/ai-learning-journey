@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { simulate, steadyFuture } from '@engine/simulate'
-import { buildSpineParams, buildTableBase, workingYearLeftOverShownState } from '@intake/intakeMap'
+import { buildSpineParams, buildTableBase } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { totalAcrossBuckets } from '@engine/sequencing'
@@ -58,6 +58,7 @@ const META: TableMeta = {
   stateTaxReading: 'agi-derived',
   statePriced: true,
   leftOverState: 'spent',
+  leftOverAnswer: 'spent',
   inherited: [],
 }
 
@@ -780,11 +781,11 @@ describe('cashFlowsView — a loan (gap 4’s U10): the Expenses drill’s loan 
     const early: ScenarioDraft = { ...MORTGAGE, loans: [{ ...MORTGAGE.loans![0]!, payoffYear }] }
     const base = buildTableBase(early, undefined)
     if (base.kind === 'withheld') throw new Error(base.reason)
-    const meta = tableRequestsOn(early, base, workingYearLeftOverShownState(early)).meta
+    const meta = tableRequestsOn(early, base, early).meta
     expect(meta.loanPaidOffEarly).toBe(true)
     const plainBase = buildTableBase(MORTGAGE, undefined)
     if (plainBase.kind === 'withheld') throw new Error(plainBase.reason)
-    expect('loanPaidOffEarly' in tableRequestsOn(MORTGAGE, plainBase, workingYearLeftOverShownState(MORTGAGE)).meta, 'no early payoff: absent').toBe(false)
+    expect('loanPaidOffEarly' in tableRequestsOn(MORTGAGE, plainBase, MORTGAGE).meta, 'no early payoff: absent').toBe(false)
     expect(cashFlowsView(input({ plan: ready(rows, { ...META, loanPaidOffEarly: true }), drill: 'expenses' })).footnotes).toContain(
       `${copy.cashFlowsLoanNote} In the year a loan is paid off early, this holds what was still owed on it, paid at once.`,
     )

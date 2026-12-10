@@ -25,7 +25,7 @@ import { isPricedState } from '@engine/constants/stateTax'
 import type { EngineRunRequest } from '@store/runLanes'
 import type { ModelAnswer } from '@store/memoryModel'
 import { kindLabel } from '@intake/accountKinds'
-import { isRothLinePlan, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type WorkingYearStateTaxReading } from '@shared/model'
+import { isRothLinePlan, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
 import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { LongevityPerson } from '@engine/longevity'
@@ -91,6 +91,10 @@ export interface TableMeta {
   /** Build 2's left-over shown state for the answer's draft (the one draft-level read): why a working year's left
    *  over the run credits nothing is not kept. */
   readonly leftOverState: LeftOverShownState
+  /** The stored left-over answer's kind on the same draft as `leftOverState` (absent where none is stored): the state
+   *  alone hides it under "waiting on W" (R3's order), so a row's reason reads both (build 2's whole-file review,
+   *  round 1, A3). */
+  readonly leftOverAnswer?: WorkingYearLeftOverKind
   /** The saved left over this run carries (its own params; absent where nothing is carried): the stored half of the
    *  credit's cap, so a row can name the cap that binds. */
   readonly leftOverSaved?: number
@@ -289,18 +293,20 @@ export function tableRunFor(answer: ModelAnswer): TableRun {
   const draft = answer.draft
   const base = buildTableBase(draft, answer.kind === 'date' ? answer.outcome : undefined)
   if (base.kind === 'withheld') return { kind: 'withheld', reason: base.reason }
-  return { kind: 'run', key: answerKey(answer), ...tableRequestsOn(draft, base, workingYearLeftOverShownState(draft)) }
+  return { kind: 'run', key: answerKey(answer), ...tableRequestsOn(draft, base, draft) }
 }
 
 /**
  * THE CORE the plan's table and a what-if's rows share (U14): a table base → the meta and the two views' requests.
- * `draft` is the one the base was compiled from (the plan's answer draft, or a what-if's copy); `leftOverState` is the
- * left-over state whose credit the run carries (a what-if carries the PLAN's credit, so it passes the plan's state).
+ * `draft` is the one the base was compiled from (the plan's answer draft, or a what-if's copy); `leftOverDraft` is the
+ * draft whose left-over credit the run carries (a what-if carries the PLAN's credit, so it passes the plan's draft):
+ * the meta's shown state and stored answer are both read off it, so the two can never come from different drafts
+ * (build 2's whole-file review, round 1, A3).
  */
 export function tableRequestsOn(
   draft: ScenarioDraft,
   base: Extract<TableBase, { kind: 'run' }>,
-  leftOverState: LeftOverShownState,
+  leftOverDraft: ScenarioDraft,
 ): { readonly meta: TableMeta; readonly views: Readonly<Record<TableView, ViewRequest>> } {
   const params = { ...base.params, paths: 1 }
   const steady = steadyFuture(params)
@@ -314,6 +320,7 @@ export function tableRequestsOn(
   const accumulation = params.overlay?.accumulation
   const state = params.overlay?.retirementState
   const saved = accumulation?.workingYearLeftOverSavedReal
+  const answerKind: WorkingYearLeftOverKind | undefined = leftOverDraft.workingYearLeftOver?.kind
   // The params list is built from the draft's items in their order (`buildOverlay`), so the names line up with it.
   const roth = draft.rothConversion
   const oneTime = params.overlay?.oneTimeInflows !== undefined ? (draft.oneTimeInflows ?? []).map((item) => ({ name: item.name, kind: item.kind })) : undefined
@@ -336,7 +343,8 @@ export function tableRequestsOn(
       ...(base.stopOffsetYears !== undefined ? { stopYear: draft.startCalendarYear + base.stopOffsetYears, stopFrom: base.stopFrom ?? 'answer' } : {}),
       stateTaxReading: workingYearStateTaxReading(draft),
       statePriced: state !== undefined && isPricedState(state),
-      leftOverState,
+      leftOverState: workingYearLeftOverShownState(leftOverDraft),
+      ...(answerKind !== undefined ? { leftOverAnswer: answerKind } : {}),
       ...(saved !== undefined ? { leftOverSaved: saved } : {}),
       ...(oneTime !== undefined ? { oneTime } : {}),
       ...(params.loanPaymentsReal !== undefined && (draft.loans ?? []).some((l) => l.payoffYear !== undefined) ? { loanPaidOffEarly: true as const } : {}),

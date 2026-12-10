@@ -354,6 +354,9 @@ describe('Strategies: the empty state', () => {
     const named = solveView(strategiesView(base({ snapshot: snap(gap, { kind: 'idle' } as never) }))).ask!.find.held
     expect(named?.kind).toBe('answer')
     expect(named?.words).toContain(copy.answerStillNeeded)
+    // The same fact again with its door (the panel draws it in the words' place); nothing owed, no doors.
+    expect(named?.missing?.doors?.names).toEqual([{ key: 'sexLegend', name: copy.sexLegend, door: { kind: 'person', index: 0 } }])
+    expect(solveView(strategiesView(base({ snapshot: snap(RETIRED, { kind: 'idle' } as never) }))).ask!.find.held?.missing).toBeUndefined()
   })
 
   it('the picker’s lead is verdict-gated on the RAW outcome: a positive list, so off-track and already-failing omit it and a new state falls silent', () => {

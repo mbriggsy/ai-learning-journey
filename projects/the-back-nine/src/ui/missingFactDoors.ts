@@ -2,11 +2,12 @@
  * src/ui/missingFactDoors.ts: the "Still needed" line with a door on each name (the register's *The still-needed line
  * names a fact and opens no door to it…*, council `wf_4e81f0de-84e`'s filing). Where a plan owes a fact its pages print
  * "Still needed: Pre-retirement living expenses" and no answer; this gives each name the drawer that fact is typed in,
- * so the line says where as well as what. Snapshot's ring card, Probability and Cash Flows' answer box draw it
- * (`screens/MissingFactLines.tsx`).
+ * so the line says where as well as what. Every page that prints the line draws it (`screens/MissingFactLines.tsx`):
+ * Snapshot's ring card, Probability, Cash Flows' answer box, and the waiting words of Health Care, Stress Test, Social
+ * Security, Tax → Calibration and Tax Strategies' held Find (`PageWords`).
  *
  * A SECOND PRODUCER OVER THE SAME FACTS, never a change to the first. The words are `missingFactLines`' own (the unlock
- * gate, the first-run stepper and every page that prints the line as plain text read that one), and the names here are
+ * gate, the first-run stepper and the shell's failure page print the line as plain text from that one), and the names here are
  * the same producer's (`missingFactNames`: deduped, three, then "N more"), so the doors can never list a name the plain
  * line does not, or in another order (insight 111). `stillNeededText` joins them back, and the test holds it equal to
  * the plain line.
@@ -128,6 +129,16 @@ export interface MissingFactsView {
   readonly cannotPrice: string | null
   /** The still-needed line again with its doors. Absent where no name opens a drawer: the page prints the plain line. */
   readonly doors?: FactDoorLine
+}
+
+/** A page's words where it has no answer to read (Health Care, Stress Test, Social Security, Tax → Calibration, Tax
+ *  Strategies' held Find). `missing` rides only where those words are the pinned fallback's naming facts (still needed,
+ *  outside what the tool can price, or both): the page then draws the missing-facts view in the words' place, with a
+ *  door on each name a drawer answers (none on a read-only tab), and `words` stays the same sentence as one string
+ *  (what a held Find speaks). */
+export interface PageWords {
+  readonly words: string
+  readonly missing?: MissingFactsView
 }
 
 /** The separator between two names, the plain line's own. */

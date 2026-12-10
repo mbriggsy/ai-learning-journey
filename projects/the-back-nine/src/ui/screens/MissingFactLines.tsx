@@ -19,6 +19,10 @@
  * Keyed by its NAME: the drawer hands focus back to the button that opened it, and once that fact is given the name
  * leaves the line, the button with it, and focus goes to the page's heading (the drawer host's rule). A name two people
  * owe stays for the second, on the same button, and its spoken name says whose (`label`).
+ *
+ * `MissingFactsWords` is a page's whole "no answer yet" frame where the page has nothing else to show (Health Care,
+ * Stress Test, Social Security, Tax → Calibration): the lead, then the lines. Left-set, as Probability's is: the line
+ * holds buttons that wrap, and a centred wrap puts each row's first name somewhere new.
  */
 import { Fragment, type ReactNode } from 'react'
 import { FACT_NAME_SEPARATOR, type MissingFactsView } from '../missingFactDoors'
@@ -74,5 +78,15 @@ export function MissingFactLines({ view, onOpen }: { readonly view: MissingFacts
       ) : null}
       {view.cannotPrice !== null ? <p className={LINE}>{view.cannotPrice}</p> : null}
     </>
+  )
+}
+
+/** A page's words while a fact is owed: the lead over the lines. The page passes its own hook on the wrapper. */
+export function MissingFactsWords({ view, onOpen, ...hook }: { readonly view: MissingFactsView; readonly onOpen: (door: DrawerTarget) => void } & Record<`data-${string}`, string>) {
+  return (
+    <div className="flex flex-col gap-2 py-12" {...hook}>
+      <p className="text-body font-semibold text-stone-900">{view.lead}</p>
+      <MissingFactLines view={view} onOpen={onOpen} />
+    </div>
   )
 }

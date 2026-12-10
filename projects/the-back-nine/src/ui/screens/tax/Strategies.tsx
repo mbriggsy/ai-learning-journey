@@ -20,6 +20,8 @@ import { Button, Select, cn } from '../../kit'
 import { GRADE_GLYPH } from '../../glyphs'
 import { verdictDescribedBy } from '../../disclaimerId'
 import type { GradeSignalState } from '../../recommendationView'
+import { MissingFactLines } from '../MissingFactLines'
+import type { DrawerTarget } from '../profile/profileView'
 import type { RecordFace, StrategiesAsk, StrategiesList, StrategiesNotice, StrategiesView, StrategyRow, WinnerView } from './strategiesView'
 
 export interface StrategiesPanelProps {
@@ -34,6 +36,8 @@ export interface StrategiesPanelProps {
   /** Try it in the plan (absent: no Try is drawn). */
   readonly onTry?: () => void
   readonly announce: (words: string) => void
+  /** A still-needed fact's door under a held Find: its drawer, opened over this page. */
+  readonly onOpenFact: (door: DrawerTarget) => void
 }
 
 /** The grade's silhouette, decorative: its word beside it carries the grade into the accessibility tree. */
@@ -96,7 +100,7 @@ function Notice({ notice }: { readonly notice: StrategiesNotice }) {
   )
 }
 
-function Ask({ ask, onPickGoal, onBracket, onFind, announce }: { readonly ask: StrategiesAsk } & Pick<StrategiesPanelProps, 'onPickGoal' | 'onBracket' | 'onFind' | 'announce'>) {
+function Ask({ ask, onPickGoal, onBracket, onFind, announce, onOpenFact }: { readonly ask: StrategiesAsk } & Pick<StrategiesPanelProps, 'onPickGoal' | 'onBracket' | 'onFind' | 'announce' | 'onOpenFact'>) {
   const heldId = useId()
   const steerId = useId()
   const legendId = useId()
@@ -188,9 +192,26 @@ function Ask({ ask, onPickGoal, onBracket, onFind, announce }: { readonly ask: S
           {ask.find.label}
         </button>
         {held !== undefined && !heldInSteer ? (
-          <span id={heldId} className="text-label text-stone-900" data-find-held={held.kind}>
-            {held.words}
-          </span>
+          held.missing !== undefined ? (
+            // The answer waits on facts: the same words with a door on each fact. Centred past the phone tier, as
+            // everything under Find is; left-set on the phone, where the names wrap and a centred row would start each
+            // one somewhere new. Find is described by the sentence as one hidden string, the one a press speaks: a
+            // description built from the drawn line would skip the dots between the names (each is hidden inside its
+            // button), and two facts would be heard as one.
+            <>
+              <span id={heldId} hidden>
+                {held.words}
+              </span>
+              <div className="flex max-w-full flex-col gap-1 text-left wide:text-center" data-find-held={held.kind}>
+                <p className="text-label text-stone-900">{held.missing.lead}</p>
+                <MissingFactLines view={held.missing} onOpen={onOpenFact} />
+              </div>
+            </>
+          ) : (
+            <span id={heldId} className="text-label text-stone-900" data-find-held={held.kind}>
+              {held.words}
+            </span>
+          )
         ) : null}
         <span className="text-label text-stone-600" data-find-cost="">
           {ask.find.cost}
@@ -389,7 +410,7 @@ function Winner({ w, onKeep, onTry }: { readonly w: WinnerView } & Pick<Strategi
   )
 }
 
-export function StrategiesPanel({ view, caveat, onPickGoal, onBracket, onFind, onRepick, onKeep, onTry, announce }: StrategiesPanelProps) {
+export function StrategiesPanel({ view, caveat, onPickGoal, onBracket, onFind, onRepick, onKeep, onTry, announce, onOpenFact }: StrategiesPanelProps) {
   // The solve starting, and a refusal landing (synchronously, never through Calculating), are spoken once each, on the
   // change; Keep's write starting too. Nothing is spoken on the first render (a page arriving is not a change).
   const calculating = view.calculating !== undefined
@@ -428,7 +449,7 @@ export function StrategiesPanel({ view, caveat, onPickGoal, onBracket, onFind, o
           </Button>
         </div>
       ) : null}
-      {view.ask !== undefined ? <Ask ask={view.ask} onPickGoal={onPickGoal} onBracket={onBracket} onFind={onFind} announce={announce} /> : null}
+      {view.ask !== undefined ? <Ask ask={view.ask} onPickGoal={onPickGoal} onBracket={onBracket} onFind={onFind} announce={announce} onOpenFact={onOpenFact} /> : null}
       {view.disclosures.length > 0 ? (
         <ul className="flex flex-col gap-2 text-label text-stone-600" data-disclosures="">
           {view.disclosures.map((d) => (

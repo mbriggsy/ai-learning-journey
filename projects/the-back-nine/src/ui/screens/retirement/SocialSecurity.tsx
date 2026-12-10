@@ -16,6 +16,9 @@ import { DisplayDoor } from '../settings/DisplayDrawer'
 import { formatDeltaDollar } from '../../money'
 import { verdictDescribedBy } from '../../disclaimerId'
 import { ChartBoundary } from '../ChartBoundary'
+import { MissingFactsWords } from '../MissingFactLines'
+import type { PageWords } from '../../missingFactDoors'
+import type { DrawerTarget } from '../profile/profileView'
 import { chartWords } from '../dashboard/snapshotView'
 import { compactDollars } from '../tax/summaryView'
 import {
@@ -47,7 +50,7 @@ const TABS = [
 
 export type SocialSecurityPage =
   /** No figure yet (the answer working, withheld or failed), or no one has a benefit. */
-  | { readonly kind: 'words'; readonly words: string }
+  | ({ readonly kind: 'words' } & PageWords)
   /** Everyone with a benefit already claims it. */
   | { readonly kind: 'settled'; readonly view: ClaimsSettledView }
   | { readonly kind: 'choices'; readonly comparison: ClaimsComparisonView; readonly summary: ClaimsSummaryView; readonly steps: ClaimsSteps }
@@ -66,6 +69,8 @@ export interface SocialSecurityProps {
   readonly caveat: readonly string[]
   readonly trayOpen: boolean
   readonly onTrayOpen: (open: boolean) => void
+  /** A still-needed fact's door in the page's words: its drawer, opened over this page. */
+  readonly onOpenFact: (door: DrawerTarget) => void
 }
 
 const TRAY_ID = 'b9-claims-steps'
@@ -239,14 +244,18 @@ function Steps({ steps }: { readonly steps: ClaimsSteps }) {
   )
 }
 
-export function SocialSecurity({ headingRef, page, tab, onTab, chart, onChart, onPickA, onPickB, caveat, trayOpen, onTrayOpen, onDisplay }: SocialSecurityProps) {
+export function SocialSecurity({ headingRef, page, tab, onTab, chart, onChart, onPickA, onPickB, caveat, trayOpen, onTrayOpen, onDisplay, onOpenFact }: SocialSecurityProps) {
   const choices = page.kind === 'choices'
   const caveatNode = <Caveat lines={caveat} />
   const body =
     page.kind === 'words' ? (
-      <p className="py-12 text-center text-body text-stone-900" data-claims-page="words">
-        {page.words}
-      </p>
+      page.missing !== undefined ? (
+        <MissingFactsWords view={page.missing} onOpen={onOpenFact} data-claims-page="words" />
+      ) : (
+        <p className="py-12 text-center text-body text-stone-900" data-claims-page="words">
+          {page.words}
+        </p>
+      )
     ) : page.kind === 'settled' ? (
       <div className="flex flex-col gap-2 py-8 text-center" aria-describedby={verdictDescribedBy()} data-claims-page="settled">
         {page.view.lines.map((l, i) => (

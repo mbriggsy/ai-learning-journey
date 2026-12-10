@@ -4,6 +4,8 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy } from '../../../copy'
+import { pinnedLines } from '../../../workbench/pinnedLines'
+import type { DrawerTarget } from '../../profile/profileView'
 import { StrategiesPanel } from '../Strategies'
 import { DEFAULT_HEIR_BRACKET, strategiesView, type StrategiesInput, type StrategiesView } from '../strategiesView'
 import { committed, headlineAnswer, leaveMoreRec, record, snap } from './fixtures'
@@ -42,6 +44,7 @@ function handlers() {
     onKeep: vi.fn<() => void>(),
     onTry: vi.fn<() => void>(),
     announce: vi.fn<(words: string) => void>(),
+    onOpenFact: vi.fn<(door: DrawerTarget) => void>(),
   }
 }
 
@@ -62,6 +65,31 @@ describe('the empty state', () => {
     fireEvent.click(find)
     expect(h.onFind).not.toHaveBeenCalled()
     expect(h.announce).toHaveBeenCalledWith(copy.goalPickerConfirmBlocked)
+  })
+
+  it('a Find held on a fact still owed names the fact as a door: the press opens its drawer, Find is described by the same words and speaks them', () => {
+    const owes = { ...RETIRED, annualSpendingReal: undefined }
+    const snapshot = snap(owes, { kind: 'inputs-incomplete' } as never)
+    const { h } = mount(strategiesView(input({ snapshot })))
+    const pinned = pinnedLines(snapshot, RETIRED.startCalendarYear)
+    const held = document.querySelector('[data-find-held="answer"]')!
+    // The same sentence the plain line reads, lead first.
+    expect(held.textContent).toBe(`${pinned.lead}${pinned.second!}`)
+    // Find is described by the whole sentence, dots between the names included (the drawn dots are hidden from speech).
+    const find = screen.getByRole('button', { name: copy.taxStratFind })
+    expect(find).toHaveAccessibleDescription(`${pinned.lead} ${pinned.second!}`)
+    const door = screen.getByRole('button', { name: copy.spendLabel })
+    expect(held).toContainElement(door)
+    fireEvent.click(door)
+    expect(h.onOpenFact).toHaveBeenCalledWith({ kind: 'living' })
+    fireEvent.click(find)
+    expect(h.onFind).not.toHaveBeenCalled()
+    expect(h.announce).toHaveBeenCalledWith(`${pinned.lead} ${pinned.second!}`)
+    // A read-only tab opens no drawer: the same words, no button.
+    cleanup()
+    mount(strategiesView(input({ snapshot, readOnly: true })))
+    expect(document.querySelector('[data-find-held="answer"]')!.textContent).toBe(`${pinned.lead}${pinned.second!}`)
+    expect(screen.queryByRole('button', { name: copy.spendLabel })).toBeNull()
   })
 
   it('a pick is a real labelled radio (one per goal); with a goal picked Find runs', () => {

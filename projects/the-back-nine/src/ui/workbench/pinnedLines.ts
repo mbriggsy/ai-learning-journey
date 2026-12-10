@@ -1,7 +1,7 @@
 /**
  * The many-futures answer's words: the lines for the store's current answer (the shell's live region, Cash Flows'
- * intro box, a page's waiting words, Tax Strategies' fallback and the shell's failure page), and the forms a host
- * reserves room for. Moved out of the room's `PinnedAnswer.tsx` by Act 6's RC0; the interim pages' intro box that drew
+ * intro box, a page's waiting words and Tax Strategies' fallback through `pinnedPageWords`, and the shell's failure
+ * page), and the forms a host reserves room for. Moved out of the room's `PinnedAnswer.tsx` by Act 6's RC0; the interim pages' intro box that drew
  * it left with RC13b.
  */
 import { composeDateSplit } from '../dateSplit'
@@ -10,6 +10,7 @@ import { floorLineText, heroLead } from '../dateHero'
 import { verdictReadingText } from '../verdictSentence'
 import { planClockAnchor } from '../bandAnnotations'
 import { copy, slots } from '../copy'
+import { missingFactsView, type PageWords } from '../missingFactDoors'
 import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import { missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
@@ -27,8 +28,8 @@ interface PinnedLines {
   readonly lead: string
   readonly second?: string
   readonly status?: string
-  /** The fallback alone: the facts its second line names, for a host that draws their doors (Cash Flows' box,
-   *  `missingFactDoors.ts`). The strings above stay the one form every other host prints. */
+  /** The fallback alone: the facts its second line names, for the hosts that draw their doors (`pinnedPageWords`
+   *  below: Cash Flows' box and the pages with no answer). The strings above stay the form every other host prints. */
   readonly facts?: readonly MissingFact[]
 }
 
@@ -67,6 +68,15 @@ export function pinnedLines(snapshot: MemoryModelSnapshot, wallCalendarYear: num
   const lines = missingFactLines(facts)
   const second = [lines.stillNeeded, lines.cannotPrice].filter((l): l is string => l !== null).join(' ')
   return { lead: blockedLeadFor(facts), ...(second !== '' ? { second } : {}), facts }
+}
+
+/** The pinned words as a page with no answer prints them (Health Care, Stress Test, Social Security, Tax → Calibration,
+ *  Tax Strategies' held Find): the lead and its second line as one sentence, and, where that sentence is the fallback's
+ *  naming facts, the same facts with their doors (`missingFactDoors.ts`), read off the live draft the doors open on. */
+export function pinnedPageWords(snapshot: MemoryModelSnapshot, wallCalendarYear: number, readOnly: boolean): PageWords {
+  const lines = pinnedLines(snapshot, wallCalendarYear)
+  const words = lines.second !== undefined ? `${lines.lead} ${lines.second}` : lines.lead
+  return lines.facts !== undefined && lines.facts.length > 0 ? { words, missing: missingFactsView(lines.facts, snapshot.draft, readOnly) } : { words }
 }
 
 /** The forms the box can take before its next answer lands, beside the current one (the hidden copy holds the tallest).

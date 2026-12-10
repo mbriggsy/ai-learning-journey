@@ -20,6 +20,7 @@ import type { HealthFact } from '../../healthSheetChrome'
 import type { DrawerTarget } from '../profile/profileView'
 import type { WhatIfLeverKind } from '@shared/model'
 import { ChartBoundary } from '../ChartBoundary'
+import { MissingFactsWords } from '../MissingFactLines'
 import { YieldEstimateLines } from '../YieldEstimateLines'
 import { chartWords } from '../dashboard/snapshotView'
 import type { HealthChartsView, HealthCareView, HealthTrayView } from './healthCareView'
@@ -245,9 +246,13 @@ export function HealthCare({ headingRef, view, tray, caveat, trayOpen, onTrayOpe
           : {})}
       >
         {view.kind === 'words' ? (
-          <p className="py-12 text-center text-body text-stone-900" data-health-page="words">
-            {view.words}
-          </p>
+          view.missing !== undefined ? (
+            <MissingFactsWords view={view.missing} onOpen={onOpenFact} data-health-page="words" />
+          ) : (
+            <p className="py-12 text-center text-body text-stone-900" data-health-page="words">
+              {view.words}
+            </p>
+          )
         ) : (
           <Charts view={view} caveat={caveat} onOpenFact={onOpenFact} />
         )}

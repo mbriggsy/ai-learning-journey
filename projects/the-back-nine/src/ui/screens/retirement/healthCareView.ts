@@ -46,6 +46,7 @@ import { COHORT_FADE } from '@viz/cohort'
 import { healthcarePriced, medicareExtrasDisclosureView, pricedStateForRun } from '@intake/intakeMap'
 import type { WhatIfLeverKind } from '@shared/model'
 import { copy, slots } from '../../copy'
+import type { PageWords } from '../../missingFactDoors'
 import { offsetFromAge, type TimeAxis } from '../../displaySettings'
 import { composeHealthSheet, composeMedicareExtrasLines, composeMedicareExtrasTypicalNote, marketplaceLineFillFor, quotableYears, withYieldEstimate, type ConversionCounter, type HealthFact } from '../../healthSheetChrome'
 import type { YieldEstimateFlag } from '../../yieldEstimateFlag'
@@ -143,7 +144,7 @@ export interface HealthChartsView {
   readonly updatingLabel: string
 }
 
-export type HealthCareView = HealthChartsView | { readonly kind: 'words'; readonly words: string }
+export type HealthCareView = HealthChartsView | ({ readonly kind: 'words' } & PageWords)
 
 // ── The figures ─────────────────────────────────────────────────────────────────────────────────────────────────
 

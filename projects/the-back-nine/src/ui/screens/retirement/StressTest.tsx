@@ -17,6 +17,8 @@ import { Button, Caveat, Checkbox, Drawer, DrawerFields, LoadingVeil, PageFrame,
 import { copy } from '../../copy'
 import { verdictDescribedBy } from '../../disclaimerId'
 import { ChartBoundary } from '../ChartBoundary'
+import { MissingFactsWords } from '../MissingFactLines'
+import type { DrawerTarget } from '../profile/profileView'
 import { chartWords } from '../dashboard/snapshotView'
 import type { StressSettings } from '../../workbench/useStress'
 import type { StressPageView, StressTrayView } from './stressView'
@@ -44,6 +46,8 @@ export interface StressTestProps {
   readonly caveat: readonly string[]
   readonly trayOpen: boolean
   readonly onTrayOpen: (open: boolean) => void
+  /** A still-needed fact's door in the page's words: its drawer, opened over this page. */
+  readonly onOpenFact: (door: DrawerTarget) => void
 }
 
 function Bars({ view }: { readonly view: Extract<StressPageView, { kind: 'bars' }> }) {
@@ -167,7 +171,7 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
   )
 }
 
-export function StressTest({ headingRef, view, tray, pending, onPending, onRefresh, onReset, caveat, trayOpen, onTrayOpen }: StressTestProps) {
+export function StressTest({ headingRef, view, tray, pending, onPending, onRefresh, onReset, caveat, trayOpen, onTrayOpen, onOpenFact }: StressTestProps) {
   const [editOpen, setEditOpen] = useState(false)
   const bars = view.kind === 'bars'
   const footer =
@@ -206,9 +210,13 @@ export function StressTest({ headingRef, view, tray, pending, onPending, onRefre
           : {})}
       >
         {view.kind === 'words' ? (
-          <p className="py-12 text-center text-body text-stone-900" data-stress-page="words">
-            {view.words}
-          </p>
+          view.missing !== undefined ? (
+            <MissingFactsWords view={view.missing} onOpen={onOpenFact} data-stress-page="words" />
+          ) : (
+            <p className="py-12 text-center text-body text-stone-900" data-stress-page="words">
+              {view.words}
+            </p>
+          )
         ) : (
           <Bars view={view} />
         )}

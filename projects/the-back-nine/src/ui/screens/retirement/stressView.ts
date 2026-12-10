@@ -27,6 +27,7 @@
 import { isSizedStress, SIZED_STRESS_IDS, STRESS_IDS, STRESS_RANGES, taxStressUnreached, type SizedStressId, type StressId, type StressPlanFacts, type StressRefusal, type SwitchStressId } from '@intake/stress'
 import type { StressChartBar, StressBarRole } from '@viz/charts/stressBarsOptions'
 import { copy, slots } from '../../copy'
+import type { PageWords } from '../../missingFactDoors'
 import { ringFace } from '../../ringReading'
 import type { WhatIfReading } from '../../workbench/whatIfRun'
 import type { StressBarId, StressBarRun, StressOffers, StressSettings } from '../../workbench/useStress'
@@ -142,7 +143,7 @@ export interface StressViewInput {
 }
 
 export type StressPageView =
-  | { readonly kind: 'words'; readonly words: string }
+  | ({ readonly kind: 'words' } & PageWords)
   | {
       readonly kind: 'bars'
       readonly title: string

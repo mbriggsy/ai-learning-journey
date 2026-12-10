@@ -97,8 +97,8 @@ import { planClockAnchor } from '../bandAnnotations'
 import { DEFAULT_DISPLAY, type DisplaySettings } from '../displaySettings'
 import { useSaveAnnouncer, type ResultSaveProp } from '../saveAnnouncer'
 import { oneTimeSaveYear, type BalancesYear } from '../resultSave'
-import { missingFactsView } from '../missingFactDoors'
-import { pinnedLines, reserveForms } from '../workbench/pinnedLines'
+import type { PageWords } from '../missingFactDoors'
+import { pinnedLines, pinnedPageWords, reserveForms } from '../workbench/pinnedLines'
 import { answerKey, tableRunFor, type TableMeta, type TableRun, type TableView } from '../workbench/tableRun'
 import { conversionCounterRequest, type ConversionCounter } from '../healthSheetChrome'
 import { sourceKept, useSlotRun, useWhatIf, type RailRecommendation } from '../workbench/useWhatIf'
@@ -121,6 +121,7 @@ import { summaryView } from '../screens/tax/summaryView'
 import { SummaryPanel } from '../screens/tax/Summary'
 import { ComparisonPanel } from '../screens/tax/Comparison'
 import { CalibrationPanel } from '../screens/tax/Calibration'
+import { MissingFactsWords } from '../screens/MissingFactLines'
 import { calibrationView, yieldSourceOf, type CalibrationChart } from '../screens/tax/calibrationView'
 import { DetailsPanel } from '../screens/tax/Details'
 import { comparisonView, detailsView, taxBundles, taxRunsGate, type ComparisonChart, type DetailsPick, type DetailsTable, type TaxFuture } from '../screens/tax/taxRunsView'
@@ -939,6 +940,7 @@ export default function Shell({
   const cfIntro = useMemo((): PinnedIntroWords | null => {
     if (screen !== 'cash-flows') return null
     const lines = pinnedLines(snapshot, wallCalendarYear)
+    const { missing } = pinnedPageWords(snapshot, wallCalendarYear, readOnly)
     const reserve = reserveForms(snapshot, wallCalendarYear)
     return {
       label: copy.workbenchPinnedLabel,
@@ -946,7 +948,7 @@ export default function Shell({
       lead: lines.lead,
       ...(lines.second !== undefined ? { second: lines.second } : {}),
       // A plan that owes a fact: its names as doors, read off the live draft the doors open on.
-      ...(lines.facts !== undefined && lines.facts.length > 0 ? { missing: missingFactsView(lines.facts, snapshot.draft, readOnly) } : {}),
+      ...(missing !== undefined ? { missing } : {}),
       reserveStatuses: [copy.workbenchPinnedRefiguring, copy.answerProvisionalTag],
       reserveLeads: reserve.leads,
       reserveSeconds: snapshot.answer.kind === 'date' ? reserve.seconds : [],
@@ -1278,25 +1280,25 @@ export default function Shell({
   const taxWinnerRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner', balancesYear: balancesAsOf })
   const taxBaselineRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null && bundles.baseline !== 'plan' ? bundles.baseline : NO_LEVERS, tag: 'tax-baseline', balancesYear: balancesAsOf })
   const taxCaveat = <Caveat lines={CASH_FLOWS_CAVEAT} />
-  // THE PAGE WORDS of a figured page with no table (Social Security, Health Care, Stress Test) where it has no answer to
-  // read, never Cash Flows' table words: a failed answer points to Analysis's Try again; a plan missing facts (or with
+  // THE PAGE WORDS of a figured page with no table (Social Security, Health Care, Stress Test, Calibration) where it has
+  // no answer to read, never Cash Flows' table words: a failed answer points to Analysis's Try again; a plan missing facts (or with
   // nothing figured yet) prints the pinned answer words, which name what is missing; a run the plan withholds says why in
   // this page's words; an indeterminate answer (worked out, with no reading) prints the pinned words too (the ring's "Not
   // enough to read yet"), never "fills in once … worked out"; else the page's own waiting words (an answer is being
-  // worked out).
+  // worked out). Where the pinned words name facts still owed, they come with each fact's door (`pinnedPageWords`), and
+  // the page draws the facts in the words' place.
   const noAnswerWords = useCallback(
-    (waiting: string): string => {
-      if (run.kind === 'answer-error') return copy.pageWordsAnswerError
-      if (run.kind === 'withheld' && run.reason === 'band-missing') return copy.pageWordsWithheldBand
-      if (run.kind === 'withheld' && run.reason === 'no-ledger') return copy.pageWordsWithheldNoLedger
+    (waiting: string): PageWords => {
+      if (run.kind === 'answer-error') return { words: copy.pageWordsAnswerError }
+      if (run.kind === 'withheld' && run.reason === 'band-missing') return { words: copy.pageWordsWithheldBand }
+      if (run.kind === 'withheld' && run.reason === 'no-ledger') return { words: copy.pageWordsWithheldNoLedger }
       const indeterminate = snapshot.answer.kind === 'headline' && snapshot.answer.result.headline.outcomeState === 'indeterminate'
       if (run.kind === 'withheld' || indeterminate || snapshot.answer.kind === 'idle' || snapshot.answer.kind === 'inputs-incomplete') {
-        const pinned = pinnedLines(snapshot, wallCalendarYear)
-        return pinned.second !== undefined ? `${pinned.lead} ${pinned.second}` : pinned.lead
+        return pinnedPageWords(snapshot, wallCalendarYear, readOnly)
       }
-      return waiting
+      return { words: waiting }
     },
-    [run, snapshot, wallCalendarYear],
+    [run, snapshot, wallCalendarYear, readOnly],
   )
   // Calibration's second run (KTD9): the plan without its conversions, asked only while the tab shows and the committed
   // answer's plan holds a Roth plan; the plan's own rows are the table's (`planRows`, the steady future).
@@ -1314,6 +1316,7 @@ export default function Shell({
   )
   // The tray holds a Roth change the plan doesn't: said on the page, never drawn (the plan's Scope Boundaries).
   const trayRoth = [...whatIf.own, ...whatIf.pending].some((l) => l.kind === 'roth')
+  const calWaiting = !calOpen && onTaxScreen && taxTab === 'calibration' ? noAnswerWords(copy.calibrationWaiting) : null
   const calibration = calOpen ? (
     <CalibrationPanel
       view={calibrationView({
@@ -1336,13 +1339,17 @@ export default function Shell({
       onOpenDoor={openLiveDoor}
       caveat={taxCaveat}
     />
-  ) : onTaxScreen && taxTab === 'calibration' ? (
+  ) : calWaiting !== null ? (
     // No committed answer to read (U11): a failed answer, a plan missing facts or nothing figured yet says so, as Health
     // Care's does, never "Working out your plan…" with nothing being worked out.
     <div className="flex flex-col gap-6" data-calibration="waiting">
-      <p className="py-12 text-center text-body text-stone-900" data-calibration-words="">
-        {noAnswerWords(copy.calibrationWaiting)}
-      </p>
+      {calWaiting.missing !== undefined ? (
+        <MissingFactsWords view={calWaiting.missing} onOpen={openLiveDoor} data-calibration-words="" />
+      ) : (
+        <p className="py-12 text-center text-body text-stone-900" data-calibration-words="">
+          {calWaiting.words}
+        </p>
+      )}
       {taxCaveat}
     </div>
   ) : null
@@ -1436,11 +1443,11 @@ export default function Shell({
   const claimRun2 = useSlotRun({ snapshot, shown: claimOthers[2]?.bundle ?? NO_LEVERS, tag: 'claims-2', balancesYear: balancesAsOf })
   const claimsPage = useMemo((): SocialSecurityPage | null => {
     if (!onClaims) return null
-    if (claimsAnswer === null || claimChoices === null) return { kind: 'words', words: noAnswerWords(copy.claimsWaiting) }
+    if (claimsAnswer === null || claimChoices === null) return { kind: 'words', ...noAnswerWords(copy.claimsWaiting) }
     const start = claimsAnswer.draft.startCalendarYear
     if (claimChoices.kind === 'none') return { kind: 'words', words: copy.claimsNone }
     // A committed answer whose plan run is withheld (no dates, no run behind the date, no yearly ledger): page words.
-    if (run.kind === 'withheld') return { kind: 'words', words: noAnswerWords(copy.claimsWaiting) }
+    if (run.kind === 'withheld') return { kind: 'words', ...noAnswerWords(copy.claimsWaiting) }
     const planSteady = planRows(run, results.steady, snapshot.refiguring)
     const clock = anchor.yearsSincePlanBuilt
     if (claimChoices.kind === 'all-claimed') return { kind: 'settled', view: claimsSettledView(claimChoices.people, planSteady, taxStateClause, clock) }
@@ -1479,13 +1486,13 @@ export default function Shell({
   const [healthTrayOpen, setHealthTrayOpen] = useState(false)
   const healthPage = useMemo((): HealthCareView | null => {
     if (!onHealth) return null
-    if (committedAnswer === null) return { kind: 'words', words: noAnswerWords(copy.healthWaiting) }
+    if (committedAnswer === null) return { kind: 'words', ...noAnswerWords(copy.healthWaiting) }
     // An indeterminate spine answer has no health readout (its distribution is the placeholder), so the page would say
     // the plan prices no premiums: the pinned words instead. A committed date answer whose run is withheld (no dates, no
     // run behind the date, no yearly ledger) has no rows to read: this page's words, never Cash Flows' table words (as
     // Social Security does).
-    if (committedAnswer.kind === 'headline' && committedAnswer.result.headline.outcomeState === 'indeterminate') return { kind: 'words', words: noAnswerWords(copy.healthWaiting) }
-    if (committedAnswer.kind === 'date' && run.kind === 'withheld') return { kind: 'words', words: noAnswerWords(copy.healthWaiting) }
+    if (committedAnswer.kind === 'headline' && committedAnswer.result.headline.outcomeState === 'indeterminate') return { kind: 'words', ...noAnswerWords(copy.healthWaiting) }
+    if (committedAnswer.kind === 'date' && run.kind === 'withheld') return { kind: 'words', ...noAnswerWords(copy.healthWaiting) }
     const dist = committedAnswer.kind === 'headline' ? committedAnswer.result.distribution : null
     return healthCareView({
       answer:
@@ -1520,11 +1527,11 @@ export default function Shell({
   const stressAnswer = committedAnswer !== null && committedAnswer.tier === 'final' ? committedAnswer : null
   const stressPage = ((): StressPageView | null => {
     if (!onStress) return null
-    if (stressAnswer === null || stress.offers === null) return { kind: 'words', words: noAnswerWords(copy.stressWaiting) }
+    if (stressAnswer === null || stress.offers === null) return { kind: 'words', ...noAnswerWords(copy.stressWaiting) }
     // A committed answer whose plan run is withheld (no yearly ledger, no run behind the date): every stress slot would
     // be withheld too and word it as "couldn't run on the same futures": this page's words say the real reason (as Social
     // Security does).
-    if (run.kind === 'withheld') return { kind: 'words', words: noAnswerWords(copy.stressWaiting) }
+    if (run.kind === 'withheld') return { kind: 'words', ...noAnswerWords(copy.stressWaiting) }
     return stressView({
       startCalendarYear: stressAnswer.draft.startCalendarYear,
       plan: planReadingFor(stressAnswer),
@@ -1941,6 +1948,7 @@ export default function Shell({
               {...(onTaxKeep !== undefined ? { onKeep: onTaxKeep } : {})}
               onTry={onTry}
               announce={announce}
+              onOpenFact={openLiveDoor}
             />
           </>
         ) : claimsPage !== null ? (
@@ -1960,6 +1968,7 @@ export default function Shell({
               trayOpen={claimsTray}
               onTrayOpen={setClaimsTray}
               onDisplay={openDisplay}
+              onOpenFact={openLiveDoor}
             />
           </>
         ) : stressPage !== null ? (
@@ -1977,6 +1986,7 @@ export default function Shell({
               caveat={CASH_FLOWS_CAVEAT}
               trayOpen={stressTrayOpen}
               onTrayOpen={setStressTrayOpen}
+              onOpenFact={openLiveDoor}
             />
           </>
         ) : assetPage !== null ? (

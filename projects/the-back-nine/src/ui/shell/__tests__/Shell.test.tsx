@@ -616,21 +616,47 @@ describe('Shell — the pages with no table speak their own words (milestone 2�
   const STRESS = { module: 'retirement', page: 'stress-test' } as const
   const pageWords = (screenId: string) => document.querySelector(screenId === 'social-security' ? '[data-claims-page="words"]' : '[data-stress-page="words"]')
 
-  it('a plan missing a fact: Social Security and Stress Test name what is missing (the pinned answer words), never the table’s words', () => {
+  it('a plan missing a fact: Social Security, Stress Test, Health Care and Calibration name what is missing (the pinned answer words), each name a door to its drawer; a read-only tab keeps plain words', async () => {
     const draft = { ...DRAFT, people: [{ ...DRAFT.people[0]!, currentAge: undefined }, DRAFT.people[1]!] } as unknown as ScenarioDraft
     const snap: MemoryModelSnapshot = { ...snapshotWith({ kind: 'inputs-incomplete' }), draft }
     const pinned = pinnedLines(snap, BUILD_YEAR)
     expect(pinned.second, 'the fixture names a missing fact').toBeDefined()
-    for (const [route, id] of [
-      [SS, 'social-security'],
-      [STRESS, 'stress-test'],
+    const user = userEvent.setup()
+    for (const [route, hook, tab] of [
+      [SS, '[data-claims-page="words"]'],
+      [STRESS, '[data-stress-page="words"]'],
+      [{ module: 'retirement', page: 'health-care' }, '[data-health-page="words"]'],
+      [{ module: 'tax', page: 'strategies' }, '[data-calibration-words]', copy.taxStratTabCalibration],
     ] as const) {
-      const { lanes } = heldLanes()
-      render(<RoutedShell save={{ kind: 'none' }} snapshot={snap} lanes={lanes} wallCalendarYear={BUILD_YEAR} initialRoute={route} />)
-      expect(pageWords(id)).toHaveTextContent(`${pinned.lead} ${pinned.second!}`)
-      expect(pageWords(id)?.textContent ?? '').not.toMatch(/table/i)
-      cleanup()
+      for (const readOnly of [false, true]) {
+        render(<RoutedShell save={{ kind: 'none' }} snapshot={snap} lanes={heldLanes().lanes} wallCalendarYear={BUILD_YEAR} initialRoute={route} readOnly={readOnly} />)
+        if (tab !== undefined) await user.click(screen.getByRole('tab', { name: tab }))
+        const words = document.querySelector<HTMLElement>(hook)!
+        // The plain line's own sentence, the lead in its own paragraph.
+        expect(words.textContent, hook).toBe(`${pinned.lead}${pinned.second!}`)
+        expect(words.textContent ?? '').not.toMatch(/table/i)
+        const doors = within(words).queryAllByRole('button')
+        if (readOnly) {
+          expect(doors, `${hook}: a read-only tab opens no drawer`).toHaveLength(0)
+        } else {
+          expect(doors[0], hook).toHaveAccessibleName(copy.birthYearLabel)
+          await user.click(doors[0]!)
+          expect(await screen.findByRole('dialog'), `${hook}: the fact's drawer opens over the page`).toBeInTheDocument()
+        }
+        cleanup()
+      }
     }
+  })
+
+  it('Tax Strategies’ held Find on a plan missing a fact: the name under Find opens its drawer over the page (the shell’s wiring)', async () => {
+    const draft = { ...DRAFT, people: [{ ...DRAFT.people[0]!, currentAge: undefined }, DRAFT.people[1]!] } as unknown as ScenarioDraft
+    const snap: MemoryModelSnapshot = { ...snapshotWith({ kind: 'inputs-incomplete' }), draft }
+    const user = userEvent.setup()
+    render(<RoutedShell save={{ kind: 'none' }} snapshot={snap} lanes={heldLanes().lanes} wallCalendarYear={BUILD_YEAR} initialRoute={{ module: 'tax', page: 'strategies' }} />)
+    await user.click(screen.getByRole('radio', { name: new RegExp(copy.goalPayLessTaxLabel) }))
+    const held = document.querySelector<HTMLElement>('[data-find-held="answer"]')!
+    await user.click(within(held).getByRole('button', { name: copy.birthYearLabel }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 
   it('Tax Strategies → Calibration with no committed answer (U11): a failed answer points to Try again, nothing figured yet never says "Working out"', async () => {

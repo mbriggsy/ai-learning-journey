@@ -57,7 +57,8 @@ import {
 import { savedRecordCardView, type RecommendationSaveRefusal, type RecommendationSaveView } from '../../recommendationSaveView'
 import { SAVED_RECORD_COPY } from '../../savedRecordCopy'
 import { composeVerdictStateNote } from '../../stateTaxDisclosure'
-import { pinnedLines } from '../../workbench/pinnedLines'
+import { pinnedPageWords } from '../../workbench/pinnedLines'
+import type { MissingFactsView } from '../../missingFactDoors'
 import { recommendationBundle } from '../../workbench/railChrome'
 import { conversionLineName, type CommittedPlanRows } from '../../rothLinePlan'
 
@@ -101,7 +102,13 @@ export interface StrategiesAsk {
     readonly label: string
     /** Held: Find is pressable (it answers with this reason) but starts nothing. `no-pretax`: the steer's own words (a
      *  press would only refuse again; a plan edit re-derives the refusal and clears it, `memoryModel`'s self-healing). */
-    readonly held?: { readonly kind: 'goal' | 'answer' | 'no-pretax'; readonly words: string }
+    readonly held?: {
+      readonly kind: 'goal' | 'answer' | 'no-pretax'
+      readonly words: string
+      /** The answer waits on facts: `words` again as the missing-facts view, drawn in the words' place with a door on
+       *  each name a drawer answers (a pressed Find still speaks `words`). */
+      readonly missing?: MissingFactsView
+    }
     readonly cost: string
   }
 }
@@ -356,17 +363,13 @@ function askFor(input: StrategiesInput): StrategiesAsk {
   // Only a run in flight is "being worked out"; idle and missing facts are the fallback, which names what it waits for
   // (the pinned box's own words, plan 4.0's fallback state), never a promise that something is under way.
   const answerWorking = answer.kind === 'pending' || (elevated.kind === 'spine' && elevated.view.kind === 'pending')
-  const fallbackWords = (): string => {
-    const lines = pinnedLines(snapshot, input.wallCalendarYear)
-    return lines.second !== undefined ? `${lines.lead} ${lines.second}` : lines.lead
-  }
   const solve = snapshot.solve
   const noPretaxWords = snapshot.draft.enteredAccounts.some(isInheritedAccount) ? copy.recommendNoPretaxInheritedNote : copy.recommendNoPretaxNote
   const held: StrategiesAsk['find']['held'] =
     picked.goal === undefined
       ? { kind: 'goal', words: copy.goalPickerConfirmBlocked }
       : !answerReady
-        ? { kind: 'answer', words: answerWorking ? copy.taxStratAnswerWaiting : elevated.kind === 'fallback' ? fallbackWords() : copy.recommendSpineUnreadyNote }
+        ? { kind: 'answer', ...(answerWorking ? { words: copy.taxStratAnswerWaiting } : elevated.kind === 'fallback' ? pinnedPageWords(snapshot, input.wallCalendarYear, input.readOnly) : { words: copy.recommendSpineUnreadyNote }) }
         : solve.kind === 'blocked' && solve.gap === 'no-pretax'
           ? { kind: 'no-pretax', words: noPretaxWords }
           : undefined

@@ -10,6 +10,10 @@ import { FINAL_TIER_MS, SETTLED_RESULT, gotoSeedFinal, settleLayout } from './re
  * and not faded: its effective opacity up the tree at least 0.9, so an inactive-state fade or a collision hide both
  * fail), be unclipped (inside the chart's container, inside its card and inside the page's width), and be at least the
  * leaf floor size measured in the real browser (insight 115: the smallest size among the element and its tspans).
+ * And no shown word may sit on another the audit knows to share its corner of the chart: none meets the
+ * "Highcharts.com" credit (the Personal Use licence keeps it on in every chart, `src/viz/charts/chartA11y.ts`; Stress
+ * Test's last bar name once ran 20 px into it), and no data label meets a plot-line label (the fan's band word over the
+ * horizon marker's on the phone). Both were green on every arm until 2026-12-10.
  *
  * Not a spec (a spec cannot import another's body): `chart-text.spec.ts` and `rc-screens.spec.ts` both read it. The
  * failures come back as a list, so a planted-fail control can assert the exact message a plant must produce.
@@ -36,6 +40,8 @@ export type HcAudit = {
   readonly container: { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }
   readonly bound: { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }
   readonly pageWidth: number
+  /** The credit's box; null where the chart draws none. */
+  readonly credit: { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number } | null
 }
 
 const TOL = 1
@@ -85,11 +91,14 @@ export async function hcAudit(page: Page, chartSelector: string, boundSelector: 
           }
         }),
       )
+      const creditEl = chart.querySelector<SVGElement>('.highcharts-credits')
+      const credit = creditEl !== null && (creditEl.textContent ?? '').trim() !== '' && getComputedStyle(creditEl).display !== 'none' ? rect(creditEl.getBoundingClientRect()) : null
       return {
         labels,
         container: rect(container.getBoundingClientRect()),
         bound: rect(bound.getBoundingClientRect()),
         pageWidth: document.documentElement.clientWidth,
+        credit,
       }
     },
     { sel: chartSelector, boundSel: boundSelector },
@@ -121,6 +130,16 @@ export function hcTextFailures(a: HcAudit, floor: number, required: HcRequired):
     else if (!inside(a.bound)) out.push(`clipped: ${who} leaves its card`)
     if (l.left < -TOL || l.right > a.pageWidth + TOL) out.push(`clipped: ${who} leaves the page`)
   }
+  // One shown word over another. A text's box carries its leading above the capitals and under the baseline, so two
+  // boxes that share up to 2 px put no ink on ink (the phone fan at a 20 px browser font: "Range ends" over "Eight in
+  // ten" by 1 px of box, clear in ink); the defects this catches shared 15 px and more.
+  type B = HcAudit['bound']
+  const LEADING = 2
+  const meet = (x: B, y: B) => x.left < y.right - LEADING && y.left < x.right - LEADING && x.top < y.bottom - LEADING && y.top < x.bottom - LEADING
+  const shown = live.filter((l) => l.display !== 'none' && l.visibility !== 'hidden' && l.opacity >= 0.9)
+  if (a.credit !== null) for (const l of shown) if (meet(l, a.credit)) out.push(`overlap: ${l.kind} "${l.text}" meets the credit`)
+  for (const d of shown.filter((l) => l.kind === 'data-label'))
+    for (const p of shown.filter((l) => l.kind === 'plot-line-label')) if (meet(d, p)) out.push(`overlap: data-label "${d.text}" meets the plot-line label "${p.text}"`)
   return out
 }
 

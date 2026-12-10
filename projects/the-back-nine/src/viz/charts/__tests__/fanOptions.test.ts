@@ -3,7 +3,7 @@ import { converter, parse } from 'culori'
 import type { BandFan, BandFanYear } from '@shared/model'
 import { truncateFanAtThinCohort } from '../../cohort'
 import { niceLattice } from '../../bandData'
-import { FAN_CLASSES, axisTicks, FAN_SERIES, fanBandVars, fanLatticeFor, fanOptions, labelSides, momentSeat, wordSeat, type FanLabels } from '../fanOptions'
+import { FAN_CLASSES, axisTicks, FAN_SERIES, fanBandVars, fanLatticeFor, fanOptions, labelRows, labelSides, momentSeat, wordSeat, type FanLabels } from '../fanOptions'
 
 /**
  * The fan's options (Act 6 · RC3, the plan's fanOptions scenarios): the y axis linear from $0 on the one humane
@@ -235,6 +235,31 @@ describe('fanOptions: the legend toggle (Act 6 · RC7, ref 2.9’s median-only f
     const fmt = (o.tooltip as { formatter: (this: unknown) => string }).formatter
     const y = FAN.byYear[10]!
     expect(fmt.call({ points: [{ x: 10 }] })).toBe(['73/71', `$${y.p10}-$${y.p90}`, `$${y.p25}~$${y.p75}`, `$${y.p50}`].join('<br>'))
+  })
+
+  it('a moment label takes its seat’s other row when a range’s words sit in its way and that row covers less of them', () => {
+    // `retired` at the phone, as measured (390 px, 2026-12-10): the plot from y 351 to 488, "Today" at the foot, "Range
+    // ends" at the top leaning left of its line (x 258 to 321, 15 px tall), "Eight in ten" drawn at x 225–297, y 376–392.
+    const plot = { top: 351, bottom: 488 }
+    const today = { left: 116, right: 148, top: false }
+    const rangeEnds = { left: 258, right: 321, top: true }
+    const eightInTen = { left: 225, right: 297, top: 376, bottom: 392 }
+    // The rows alternate in x order with nothing in the way: the second label takes its seat's second row.
+    expect(labelRows([today, rangeEnds], [], plot, 15)).toEqual([0, 1])
+    // The second row would print "Range ends" across "Eight in ten": it takes the row at the plot's edge.
+    expect(labelRows([today, rangeEnds], [eightInTen], plot, 15)).toEqual([0, 0])
+    // Words clear of the label's span move nothing (his window: the words sit well left of the end label).
+    expect(labelRows([today, rangeEnds], [{ ...eightInTen, left: 100, right: 172 }], plot, 15)).toEqual([0, 1])
+    // Both rows as deep under words: the label keeps its own row (no third seat is invented).
+    expect(labelRows([today, rangeEnds], [{ ...eightInTen, top: 352, bottom: 392 }], plot, 15)).toEqual([0, 1])
+    // The same fan at a 20 px browser font, as measured: the plot from y 360 to 482, the label 18 px tall at x 232–311,
+    // the word at x 215–306, y 377–398. The edge row touches the word by a pixel of leading; the second row sits on it.
+    expect(labelRows([{ left: 137, right: 177, top: false }, { left: 232, right: 311, top: true }], [{ left: 215, right: 306, top: 377, bottom: 398 }], { top: 360, bottom: 482 }, 18)).toEqual([0, 0])
+    // The other row already holds a neighbour's label: it stays, never onto the neighbour.
+    const neighbour = { left: 200, right: 262, top: true }
+    expect(labelRows([neighbour, rangeEnds], [eightInTen], plot, 15)).toEqual([0, 1])
+    // A label that reads along its own line has no row to change.
+    expect(labelRows([null, null], [eightInTen], plot, 15)).toEqual([0, 1])
   })
 
   it('a moment label leaves the plot’s foot for its top where the median runs low under it, never in the words’ stretch', () => {

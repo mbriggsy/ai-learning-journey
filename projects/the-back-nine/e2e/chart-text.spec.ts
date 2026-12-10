@@ -104,7 +104,8 @@ test.describe('chart text — reduced motion changes nothing', () => {
 // `e2e/hcTextAudit.ts` reads a Highcharts chart's SVG words (`docs/architecture.md` §12). Each oracle gets a plant on
 // the real fan, and each plant must produce ITS OWN failure line: a band word hidden (the collision handling's
 // `visibility`), a band word faded (the inactive state's opacity, decision 7), an axis label pushed out of the chart
-// (clipped), and an axis label shrunk under the floor; plus the missing-label oracle. The clean fan passes first, with
+// (clipped), an axis label shrunk under the floor, a band word moved onto a moment's label and a tick moved onto the
+// credit (the two overlap oracles); plus the missing-label oracle. The clean fan passes first, with
 // the median hovered too, so every red below is the plant's.
 const FAN_REQUIRED = {
   texts: [copy.snapshotFanOuterWords, copy.snapshotFanInnerWords, copy.snapshotFanOuter, copy.snapshotFanInner, copy.snapshotFanMedian],
@@ -114,7 +115,7 @@ const FAN_REQUIRED = {
 test.describe('chart text — the Highcharts audit bites (planted-fail controls)', () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  test('a hidden, a faded, a clipped and a shrunk label each produce their own failure; a missing word is named', async ({ page }) => {
+  test('a hidden, a faded, a clipped, a shrunk and an overlapping label each produce their own failure; a missing word is named', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 60_000)
     await enterSnapshot(page, 'retired')
     await page.locator(FAN[1]).scrollIntoViewIfNeeded()
@@ -139,6 +140,15 @@ test.describe('chart text — the Highcharts audit bites (planted-fail controls)
     expect((await plant(word, 'opacity', '0.2')).some((f) => /^hidden: data-label .* faded to 0\.20/.test(f)), 'a faded band word').toBe(true)
     expect((await plant(yLabel, 'transform', 'translate(-2000px, 0)')).some((f) => /^clipped: axis-label .* leaves the chart/.test(f)), 'a clipped tick').toBe(true)
     expect((await plant(yLabel, 'font-size', '8px')).some((f) => /^shrunk: axis-label .* renders at 8px/.test(f)), 'a shrunk tick').toBe(true)
+    // One word over another (2026-12-10): a band word moved onto a named moment's label, and a tick moved onto the
+    // "Highcharts.com" credit, each by the distance between their drawn boxes.
+    const onto = (from: { left: number; top: number }, to: { left: number; top: number }) => `translate(${to.left - from.left}px, ${to.top - from.top}px)`
+    const bandWord = clean.labels.find((l) => l.kind === 'data-label')!
+    const moment = clean.labels.find((l) => l.kind === 'plot-line-label')!
+    const tick = clean.labels.find((l) => l.kind === 'axis-label' && l.text.includes('$'))!
+    expect(clean.credit, 'the fan draws its credit').not.toBeNull()
+    expect((await plant(word, 'transform', onto(bandWord, moment))).some((f) => /^overlap: data-label .* meets the plot-line label/.test(f)), 'a band word on a moment label').toBe(true)
+    expect((await plant(yLabel, 'transform', onto(tick, clean.credit!))).some((f) => /^overlap: axis-label .* meets the credit/.test(f)), 'a tick on the credit').toBe(true)
     expect(hcTextFailures(await hcAudit(page, ...FAN), floor, FAN_REQUIRED), 'the restored fan').toEqual([])
     expect(
       hcTextFailures(await hcAudit(page, ...FAN), floor, { ...FAN_REQUIRED, texts: [...FAN_REQUIRED.texts, 'A WORD NO CHART PRINTS'] }),

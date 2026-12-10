@@ -499,10 +499,13 @@ CSS gives it (the viewBox scaling that once forced every word into HTML does not
   `display:none`, no `visibility:hidden`, an effective opacity of at least 0.9 up the tree, so a collision hide and an
   inactive fade both red), lie inside the chart's container, its card and the page's width, and render at the floor or
   above: the computed size of `--text-axis` (`hcFloorPx`; 12 px at a 16 px default), measured at the leaf, the smallest
-  size among the text and its tspans (insight 115's leaf rule). Each label is read again with a point of ANOTHER series
-  hovered. The failures come back as worded lines, so the planted-fail controls (a hidden, a faded, a clipped and a
-  shrunk label, and a missing word) each assert their own oracle's line; the reader's-font and reduced-motion arms read
-  the fan (`chart-text.spec.ts`), each with its non-vacuity guard.
+  size among the text and its tspans (insight 115's leaf rule). No shown word may sit on the "Highcharts.com" credit
+  (the licence keeps it on in every chart), and no data label on a plot-line label (since 2026-12-10: Stress Test's
+  last bar name once ran into the credit, and the phone fan's "Eight in ten" sat over "Range ends", both green until
+  then); two boxes that share up to 2 px do not meet, since a text's box carries its leading. Each label is read again
+  with a point of ANOTHER series hovered. The failures come back as worded lines, so the planted-fail controls (a
+  hidden, a faded, a clipped, a shrunk and an overlapping label, and a missing word) each assert their own oracle's
+  line; the reader's-font and reduced-motion arms read the fan (`chart-text.spec.ts`), each with its non-vacuity guard.
 - **The marks audit** (`hcMarks` and `hcMarkFailures`, same module; since RC4, when the odds chart printed counts over
   the neighbouring column and lost its years and legend inside a phone frame narrower than the chart, all green on the
   text audit): every drawn bar or column and every data label lies inside the visible frame (the frame cut to the

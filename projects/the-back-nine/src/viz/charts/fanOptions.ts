@@ -188,14 +188,63 @@ export function momentSeat(years: readonly BandFanYear[], x: number, right: bool
   return !inWords && ceiling > 0 && medianUnder < ceiling * 0.45 ? 'top' : 'foot'
 }
 
+/** A moment label's two rows in its seat, in px: the first row's baseline from the plot's edge (down from the top, up
+ *  from the foot), and the step to the second. */
+const ROW_TOP = 14
+const ROW_FOOT = 6
+const ROW_STEP = 18
+
+/** A box in the chart's px. */
+export interface PxBox {
+  readonly left: number
+  readonly right: number
+  readonly top: number
+  readonly bottom: number
+}
+
+/**
+ * Which of its seat's two rows each moment's label takes (0 the row at the plot's edge), from the drawn geometry. The
+ * rows alternate in x order, so two neighbours never share one. A label whose row would print it over a range's words
+ * ("Range ends" across "Eight in ten" on `retired` at the phone, 2026-12-10: an end label leans a third of a phone's
+ * plot inward, into the stretch where the words sit) takes its seat's other row when that one covers less of the words
+ * and is clear of the labels already seated. Less, not none: at a 20 px browser font the phone's plot is about 120 px
+ * tall and the two boxes touch by a pixel of leading in the edge row, against the whole word in the other. PURE, so the
+ * test reads it: each label's x span and seat (null: it reads along its own line and keeps its row), the words' boxes,
+ * the plot's top and bottom and the label's height, all in px.
+ */
+export function labelRows(
+  spans: readonly ({ readonly left: number; readonly right: number; readonly top: boolean } | null)[],
+  words: readonly PxBox[],
+  plot: { readonly top: number; readonly bottom: number },
+  height: number,
+): (0 | 1)[] {
+  /** The area two boxes share, 0 where they are apart. */
+  const shared = (a: PxBox, b: PxBox) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
+  const seated: PxBox[] = []
+  return spans.map((s, i) => {
+    const first: 0 | 1 = i % 2 === 0 ? 0 : 1
+    if (s === null) return first
+    const boxAt = (row: 0 | 1): PxBox => {
+      const baseline = s.top ? plot.top + ROW_TOP + row * ROW_STEP : plot.bottom - ROW_FOOT - row * ROW_STEP
+      // The text's box about its baseline: four fifths of it above (measured on the drawn labels at 16 and 20 px).
+      return { left: s.left, right: s.right, top: baseline - height * 0.8, bottom: baseline + height * 0.2 }
+    }
+    const other: 0 | 1 = first === 0 ? 1 : 0
+    const onWords = (b: PxBox) => words.reduce((sum, w) => sum + shared(b, w), 0)
+    const row = onWords(boxAt(other)) < onWords(boxAt(first)) && !seated.some((o) => shared(boxAt(other), o) > 0) ? other : first
+    seated.push(boxAt(row))
+    return row
+  })
+}
+
 /** The named moments as plot lines, each label where `momentSeat` puts it, an end label leaning inward. */
-function plotLines(moments: readonly XAnnotation[], years: readonly BandFanYear[], ceiling: number, sides?: readonly LabelSide[]): XAxisPlotLinesOptions[] {
+function plotLines(moments: readonly XAnnotation[], years: readonly BandFanYear[], ceiling: number, sides?: readonly LabelSide[], rows?: readonly (0 | 1)[]): XAxisPlotLinesOptions[] {
   const lastYear = years[years.length - 1]?.yearsFromNow ?? 0
   const named = namedMoments(moments)
   return named.map((m, i) => {
     const side = sides?.[i] ?? preferredSide(m.yearsFromNow > lastYear * 0.6)
     const top = momentSeat(years, m.yearsFromNow, side === 'left', ceiling) === 'top'
-    const row = (i % 2) * 18
+    const row = (rows?.[i] ?? i % 2) * ROW_STEP
     return {
       id: `fan-moment-${m.id}`,
       value: m.yearsFromNow,
@@ -215,7 +264,7 @@ function plotLines(moments: readonly XAnnotation[], years: readonly BandFanYear[
               align: side === 'left' ? 'right' : 'left',
               x: side === 'left' ? -4 : 4,
               verticalAlign: top ? 'top' : 'bottom',
-              y: top ? 14 + row : -6 - row,
+              y: top ? ROW_TOP + row : -ROW_FOOT - row,
               useHTML: false,
             },
     }
@@ -260,7 +309,8 @@ export function fanOptions({ fan, moments, labels, height, onPlotBox }: FanInput
   /**
    * After every draw, each moment's label is seated on what is really drawn: the scale the axis now stands on (the tiers
    * the legend leaves shown, `fanLatticeFor`, the lattice `tickPositioner` returned: a zoomed median runs where a top
-   * label sat) and the measured label widths against the other moments' lines at this width (`labelSides`). Only when
+   * label sat), the measured label widths against the other moments' lines at this width (`labelSides`), and the drawn
+   * words of the ranges, which a label's row steps clear of (`labelRows`). Only when
    * the seating changes are the plot lines removed and added again; the axis itself is never updated (a live axis handed
    * a new scale was seen not to hold it, docs/landmines.md "UI and product").
    */
@@ -274,19 +324,37 @@ export function fanOptions({ fan, moments, labels, height, onPlotBox }: FanInput
       | { toPixels(value: number, paneCoordinates?: boolean): number; removePlotLine(id: string): void; addPlotLine(line: XAxisPlotLinesOptions): unknown }
       | undefined
     if (axis === undefined) return
+    let labelHeight = 0
     const marks = named.map((m) => {
       // Measured in the chart's own CSS (the label's class sets its size), then thrown away.
       const probe = chart.renderer.text(m.label, -9999, -9999).addClass('highcharts-plot-line-label').add()
-      const width = probe.getBBox().width
+      const box = probe.getBBox()
       probe.destroy()
-      return { x: axis.toPixels(m.yearsFromNow), width }
+      labelHeight = Math.max(labelHeight, box.height)
+      return { x: axis.toPixels(m.yearsFromNow), width: box.width }
     })
     const sides = labelSides(marks, { left: chart.plotLeft, right: chart.plotLeft + chart.plotWidth })
-    const key = JSON.stringify([fit.ceiling, sides])
+    // The ranges' words as drawn (the shown ones), in the chart's own px.
+    const origin = chart.container.getBoundingClientRect()
+    const words = [...chart.container.querySelectorAll('.highcharts-data-label text')]
+      .filter((el) => getComputedStyle(el).visibility !== 'hidden' && el.closest('[visibility="hidden"]') === null)
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0)
+      .map((r) => ({ left: r.left - origin.left, right: r.right - origin.left, top: r.top - origin.top, bottom: r.bottom - origin.top }))
+    const gap = 4
+    const spans = named.map((m, i) => {
+      const side = sides[i]!
+      if (side === 'along') return null
+      const { x, width } = marks[i]!
+      const top = momentSeat(years, m.yearsFromNow, side === 'left', fit.ceiling) === 'top'
+      return side === 'left' ? { left: x - gap - width, right: x - gap, top } : { left: x + gap, right: x + gap + width, top }
+    })
+    const rows = labelRows(spans, words, { top: chart.plotTop, bottom: chart.plotTop + chart.plotHeight }, labelHeight)
+    const key = JSON.stringify([fit.ceiling, sides, rows])
     const held = chart as unknown as { b9MomentSeats?: string }
     if (held.b9MomentSeats === key) return
     held.b9MomentSeats = key
-    for (const line of plotLines(moments, years, fit.ceiling, sides)) {
+    for (const line of plotLines(moments, years, fit.ceiling, sides, rows)) {
       axis.removePlotLine(line.id!)
       axis.addPlotLine(line)
     }

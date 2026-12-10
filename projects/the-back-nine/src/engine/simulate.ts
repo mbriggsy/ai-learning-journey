@@ -39,6 +39,7 @@ import { householdBenefits, type BenefitPerson } from '@engine/socialSecurityBen
 import { bothAliveYearBenefit, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
 import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
 import { workingYearBottomLine } from '@engine/moneyGrain'
+import { priceShiftFor, type PriceShift } from '@engine/priceIndex'
 import { carriesHomeSale, homeSaleYear } from '@engine/homeSale'
 import { irmaa } from '@engine/constants'
 import { isPricedState, earliestPricedRateYear } from '@engine/constants/stateTax'
@@ -494,6 +495,22 @@ export function overlayHouseholdFor(params: SimulationParams): {
         }
       : { taxEnabled: false, rmdEnabled: false }
   return { people: overlayPeople, config }
+}
+
+/**
+ * The price shift of the run these params build (higher inflation, the engine-stresses plan's KTD6): 0 without
+ * `inflationShift`, else its points starting after the plan's own build year (`priceShiftFor`). The ONE read for a caller
+ * that holds a run's params and prices a line outside the year loop (the rails' committed income, the working-year
+ * picture, the conversion lines), so each reads the value the loop itself builds from the same two fields
+ * ({@link overlayHouseholdFor}'s `startCalendarYear` is the overlay's). A shift with no overlay is a run `validateParams`
+ * refuses, and it throws here too: a shifted line with no build year has no year to start after.
+ */
+export function priceShiftOfRun(params: SimulationParams): PriceShift {
+  if (params.inflationShift === undefined) return 0
+  if (params.overlay === undefined) {
+    throw new Error('[simulate] priceShiftOfRun: inflationShift needs the tax overlay (it carries the plan’s build year)')
+  }
+  return priceShiftFor(params.inflationShift, params.overlay.startCalendarYear)
 }
 
 /**

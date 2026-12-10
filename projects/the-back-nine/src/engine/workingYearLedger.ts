@@ -83,6 +83,7 @@ import {
   inheritedCommittedIncomeSteady,
   overlayHouseholdFor,
   personOffsetsFor,
+  priceShiftOfRun,
   validateParams,
 } from '@engine/simulate'
 import {
@@ -299,7 +300,7 @@ export function workingYearLedger(input: WorkingYearLedgerInput): WorkingYearLed
     if (cash.workingYearOutside === undefined || cash.workingYearCheck === undefined) {
       throw new Error(`[workingYearLedger] sim year ${t} is inside the working window but carries no check — a wiring fault`)
     }
-    const context = overlayYearContext(household, householdYears, t, params.inflationShift ?? 0, overlay.medicareOnsetSimYear)
+    const context = overlayYearContext(household, householdYears, t, priceShiftOfRun(params), overlay.medicareOnsetSimYear)
     // The year loop's own preparation, on the same fields (taxOverlay's floor block).
     const floor = prepareWorkingYearFloor(cash.workingYearOutside, {
       ssBenefit: cash.ss,

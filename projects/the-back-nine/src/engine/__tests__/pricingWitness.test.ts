@@ -1264,7 +1264,7 @@ describe('the working-year tax floor’s probes (ledger v12, 2026-10-20) — add
       for (const y of floorGrid.years) {
         for (const c of count65sFor(filing)) {
           for (const ss of floorGrid.ss) {
-            const ctx = { ssBenefit: ss, filing, count65: c, calendarYear: y, priceShift: 0, minLivingAge: 60 }
+            const ctx = { ssBenefit: ss, filing, count65: c, calendarYear: y, priceShift: 0 as const, minLivingAge: 60 }
             const zero = prepareWorkingYearFloor({ ordinaryBase: 0, investmentIncome: 0, ordinaryBaseInvestment: 0 }, ctx)
             const withPay = prepareWorkingYearFloor({ ordinaryBase: 102_003.67, investmentIncome: 0, ordinaryBaseInvestment: 0 }, ctx)
             if (zero.zeroTax > 0) ssTaxedAlone += 1

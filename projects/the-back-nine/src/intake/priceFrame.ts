@@ -30,12 +30,12 @@
  * year (KTD1), and the engine only multiplies by what it is handed. Pure: a function of its arguments and the canonical
  * constants; reads no clock.
  */
-import { cpiGrowth, priceFrameBase } from '@engine/priceIndex'
+import { cpiGrowth, priceFrameBase, type PriceShift } from '@engine/priceIndex'
 import { growthRateInRange } from '@shared/spendingBounds'
 
 /** KTD3's divisor for a dollar figure in sim year `t` of a plan built in `startCalendarYear`, on a run whose prices rise
  *  `priceShift` faster every year (0 without the stress; the module header). */
-export function nominalDeflator(startCalendarYear: number, t: number, priceShift: number): number {
+export function nominalDeflator(startCalendarYear: number, t: number, priceShift: PriceShift): number {
   if (!Number.isInteger(startCalendarYear) || !Number.isInteger(t) || t < 0) {
     throw new Error(`[priceFrame] nominalDeflator needs an integer build year and a sim year ≥ 0 (got ${startCalendarYear}, ${t})`)
   }
@@ -46,7 +46,7 @@ export function nominalDeflator(startCalendarYear: number, t: number, priceShift
 
 /** A rated line's price factor in every sim year 0 .. `horizonYears` − 1 (KTD4): (1 + g)^t ÷ {@link nominalDeflator} at
  *  `priceShift` (the caller's pick for this line; the module header). */
-export function ratedLineFactors(growthRate: number, startCalendarYear: number, horizonYears: number, priceShift: number): number[] {
+export function ratedLineFactors(growthRate: number, startCalendarYear: number, horizonYears: number, priceShift: PriceShift): number[] {
   if (!Number.isFinite(growthRate) || !growthRateInRange(growthRate)) {
     throw new Error(`[priceFrame] a line's yearly rate must be a finite fraction from 0 to 0.15 (got ${growthRate})`)
   }
@@ -64,6 +64,6 @@ export function ratedLineFactors(growthRate: number, startCalendarYear: number, 
 
 /** The factor in one sim year, for a read-back that names one later year's cost (the Living drawer's, gap 4's U8):
  *  the same figure the run charges, never a second derivation. */
-export function ratedLineFactor(growthRate: number, startCalendarYear: number, t: number, priceShift: number): number {
+export function ratedLineFactor(growthRate: number, startCalendarYear: number, t: number, priceShift: PriceShift): number {
   return ratedLineFactors(growthRate, startCalendarYear, t + 1, priceShift)[t]!
 }

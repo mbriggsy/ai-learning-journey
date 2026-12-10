@@ -1,3 +1,4 @@
+import { priceShiftFor } from '@engine/priceIndex'
 import { ENGINE_MAX_INFLATION_SHIFT } from '@engine/engineDomain'
 import { describe, it, expect } from 'vitest'
 import {
@@ -5129,27 +5130,43 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
     // Combined at both tops (the engine-stresses plan's U6, step 7): higher taxes' f = 1.2 with higher inflation's 3-point
     // shift (`ENGINE_MAX_INFLATION_SHIFT`). The shift moves no rate, so the slope bound 0.78 × f stands; it lowers every
     // frozen line (§86, the senior bonus, the surtax's and the 0.9% tax's lines, NC's deduction), which moves where a fixed
-    // point lands. At a 2026 start year 0 sits at the price index's anchor, where the shift moves nothing, so these runs start
-    // 20 and 40 years out. U5's grids at f = 1.2, every run inside the cap; the 192-pass thrower (a $1,000,000 benefit alone);
-    // and the slope arm's household, re-measured there.
+    // point lands. In a plan's build year the shift moves nothing (the price rise into that year is behind the household:
+    // `priceShiftFor`), so each run is a plan built in 2026 and probed in its sim year 20 or 40 alone: every year before it
+    // is flat (no return, no flow, no income, no pay), so the probe year opens on the buckets as given, in a calendar year
+    // whose frozen lines the shift has lowered for 20 or 40 years. U5's grids at f = 1.2, every run inside the cap; the
+    // 192-pass thrower (a $1,000,000 benefit alone); and the slope arm's household, re-measured there.
     it('…and Combined’s tops (f = 1.2 with a 3-point inflation shift) converge inside the cap, the slope under 0.78 × f', () => {
       const F = 1.2
       const SHIFT = 0.03
+      const BUILT = 2026
       expect(SHIFT).toBe(ENGINE_MAX_INFLATION_SHIFT)
-      for (const start of [2046, 2066]) {
+      /** A per-year input that is `quiet` in every year before sim year `t` and `probe` in it. */
+      const at = <T,>(t: number, quiet: T, probe: T): T[] => [...new Array<T>(t).fill(quiet), probe]
+      const noPay = { ordinaryBase: 0, investmentIncome: 0, ordinaryBaseInvestment: 0 }
+      for (const t of [20, 40]) {
+        const born = BUILT + t - 66 // 66 in the probe year
+        const stock = at(t, 0, realStock[0]!)
+        const bond = at(t, 0, realBond[0]!)
         for (const filing of ['mfj', 'single'] as const) {
-          const household: Household =
-            filing === 'mfj' ? mkHousehold(start, start - 66, start - 66) : { startCalendarYear: start, filing: 'single', owner: { birthYear: start - 66 } }
+          const household: Household = filing === 'mfj' ? mkHousehold(BUILT, born, born) : { startCalendarYear: BUILT, filing: 'single', owner: { birthYear: born } }
           const config: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...household, retirementState: 'NC' } }
           for (const pool of [2_000_000, 50_000_000]) {
             for (const ss of [0, 5_000_000]) {
               for (const conv of [0, 200_000]) {
                 for (const [b, i] of [[0, 0], [500_000, 300_000], [100_000_000, 300_000]] as const) {
-                  const clamped = b > 0 ? { contributions: [], bridgeYearMask: [true], workingYearOutsideIncome: [{ ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: 0 }] } : {}
+                  // A clamped working year in the probe year; the years before it are working years with no pay.
+                  const clamped =
+                    b > 0
+                      ? {
+                          contributions: [],
+                          bridgeYearMask: at(t, true, true),
+                          workingYearOutsideIncome: at(t, noPay, { ordinaryBase: b, investmentIncome: i, ordinaryBaseInvestment: 0 }),
+                        }
+                      : {}
                   expect(() =>
-                    runTaxAwareDecumulation({ taxable: pool / 2, pretax: pool / 2, roth: 0 }, realStock, realBond, [0], STOCK_W, 'proportional', config, {
-                      ssBenefits: [ss],
-                      conversions: [conv],
+                    runTaxAwareDecumulation({ taxable: pool / 2, pretax: pool / 2, roth: 0 }, stock, bond, at(t, 0, 0), STOCK_W, 'proportional', config, {
+                      ssBenefits: at(t, 0, ss),
+                      conversions: at(t, 0, conv),
                       initialTaxableBasis: 1,
                       taxRateFactor: F,
                       inflationShift: SHIFT,
@@ -5164,11 +5181,11 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
             for (const ss of [0, 230_000, 1_000_000, 5_000_000]) {
               for (const net of [0, 60_000]) {
                 expect(() =>
-                  runTaxAwareDecumulation({ taxable: 1_000_000, pretax: 1_000_000, roth: 0 }, realStock, realBond, [net], STOCK_W, 'proportional', config, {
-                    ssBenefits: [ss],
+                  runTaxAwareDecumulation({ taxable: 1_000_000, pretax: 1_000_000, roth: 0 }, stock, bond, at(t, 0, net), STOCK_W, 'proportional', config, {
+                    ssBenefits: at(t, 0, ss),
                     initialTaxableBasis: 1,
-                    ongoingTaxableGrossUp: [rent],
-                    ongoingInvestmentGrossUp: [rent],
+                    ongoingTaxableGrossUp: at(t, 0, rent),
+                    ongoingInvestmentGrossUp: at(t, 0, rent),
                     taxRateFactor: F,
                     inflationShift: SHIFT,
                   }),
@@ -5178,39 +5195,43 @@ describe('taxOverlay — state income tax (the state-tax unit)', () => {
           }
           for (const net of [0, 100]) {
             expect(() =>
-              runTaxAwareDecumulation({ taxable: 0, pretax: 20_000_000, roth: 0 }, realStock, realBond, [net], STOCK_W, 'custom', config, { ssBenefits: [1_000_000], taxRateFactor: F, inflationShift: SHIFT }, ['taxable', 'pretax', 'roth']),
+              runTaxAwareDecumulation({ taxable: 0, pretax: 20_000_000, roth: 0 }, stock, bond, at(t, 0, net), STOCK_W, 'custom', config, { ssBenefits: at(t, 0, 1_000_000), taxRateFactor: F, inflationShift: SHIFT }, ['taxable', 'pretax', 'roth']),
             ).not.toThrow()
           }
         }
       }
-      const witness: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...mkHousehold(2046, 1980, 1980), retirementState: 'NC' } }
-      const gross = (net: number, taxable: number, inflationShift?: number): number => {
+      const T = 20
+      const witness: TaxOverlayConfig = { taxEnabled: true, rmdEnabled: false, household: { ...mkHousehold(BUILT, 1980, 1980), retirementState: 'NC' } }
+      // The dollars drawn first are Roth here, where the one-year arm above holds taxable money at full basis: twenty flat
+      // years lower a basis with prices, and the gain that leaves would lift this household out of the regime being measured.
+      const gross = (net: number, taxFree: number, inflationShift?: number): number => {
         const rows: LedgerLoopRow[] = []
         runTaxAwareDecumulation(
-          { taxable, pretax: 20_000_000, roth: 0 },
-          realStock,
-          realBond,
-          [net],
+          { taxable: 0, pretax: 20_000_000, roth: taxFree },
+          at(T, 0, realStock[0]!),
+          at(T, 0, realBond[0]!),
+          at(T, 0, net),
           STOCK_W,
           'custom',
           witness,
           {
-            ssBenefits: [1_000_000],
-            initialTaxableBasis: taxable,
-            ongoingTaxableGrossUp: [140_000],
-            ongoingInvestmentGrossUp: [140_000],
+            ssBenefits: at(T, 0, 1_000_000),
+            ongoingTaxableGrossUp: at(T, 0, 140_000),
+            ongoingInvestmentGrossUp: at(T, 0, 140_000),
             ledgerOut: rows,
             taxRateFactor: F,
             ...(inflationShift !== undefined ? { inflationShift } : {}),
           },
-          ['taxable', 'pretax', 'roth'],
+          ['roth', 'pretax', 'taxable'],
         )
-        const d = rows[0]!.draw
+        expect(rows).toHaveLength(T + 1)
+        const d = rows[T]!.draw
         return d.taxable + d.pretax + d.roth
       }
-      const slope = (taxable: number, inflationShift?: number) => 1 - 100 / (gross(20_100, taxable, inflationShift) - gross(20_000, taxable, inflationShift))
-      // Measured 2026-12-09 (U6): k = 0.857 at 2046 (NC's rate then), with and without the shift. The shift lowers the §86
-      // lines under this household (its gross rises), and its fixed point stays in the 37% torpedo regime at the same slope.
+      const slope = (taxFree: number, inflationShift?: number) => 1 - 100 / (gross(20_100, taxFree, inflationShift) - gross(20_000, taxFree, inflationShift))
+      // Measured 2026-12-09 (U6) and again 2026-12-10 on this form: k = 0.857 in calendar 2046 (NC's rate then), with and
+      // without the shift. The shift lowers the §86 lines under this household (its gross rises, about $321,300 to $347,800),
+      // and its fixed point stays in the 37% torpedo regime at the same slope.
       expect(gross(20_000, 200_000, SHIFT), 'the shift reaches this household').toBeGreaterThan(gross(20_000, 200_000))
       const combined = slope(200_000, SHIFT)
       expect(combined).toBeCloseTo(slope(200_000), 9)
@@ -5446,7 +5467,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
       // arguments bit for bit, so only the excluded one is evaluated. Pinned structurally (a three-reading
       // evaluation at I = 0 prices identically, so no tax figure can see it) and against Table 1 by hand:
       // base 102,000 − 32,200 = 69,800 → 2,480 + 12 % × 45,000 = 7,880; + 34,000 → the 4,380 increment.
-      const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: 2030, priceShift: 0, minLivingAge: 57 }
+      const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: 2030, priceShift: 0 as const, minLivingAge: 57 }
       const at0 = prepareWorkingYearFloor({ ordinaryBase: 102_000, investmentIncome: 0, ordinaryBaseInvestment: 0 }, ctx)
       expect(at0.readings).toHaveLength(1)
       expect(at0.readings[0]!.baseTax).toBeCloseTo(7_880, 6)
@@ -5672,7 +5693,7 @@ describe('taxOverlay — the working-year tax floor (2026-10-20): a clamped year
     })
 
     it('prepareWorkingYearFloor rejects a NaN or negative B investment part too (the surtax build’s U3: the floor now reads it)', () => {
-      const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: 2030, priceShift: 0, minLivingAge: 57 }
+      const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: 2030, priceShift: 0 as const, minLivingAge: 57 }
       for (const bad of [Number.NaN, -1, Number.POSITIVE_INFINITY]) {
         expect(() => prepareWorkingYearFloor({ ordinaryBase: 50_000, investmentIncome: 0, ordinaryBaseInvestment: bad }, ctx), `${bad}`).toThrow(
           /ordinaryBaseInvestment=/,
@@ -5826,7 +5847,7 @@ describe('the pay check’s A5 — the year context and the Medicare charge, one
     it('higher inflation (the engine-stresses plan’s KTD6.5) leaves Part B’s path alone: under every line, each year’s cost is the law’s to the bit', () => {
       for (const t of [0, 3, 6]) {
         const law = medicareChargeForYear(inputs(t, { irmaaMagiHistory: [LOW, LOW, LOW, LOW, LOW, LOW] }))
-        const shifted = medicareChargeForYear(inputs(t, { irmaaMagiHistory: [LOW, LOW, LOW, LOW, LOW, LOW], priceShift: 0.03 }))
+        const shifted = medicareChargeForYear(inputs(t, { irmaaMagiHistory: [LOW, LOW, LOW, LOW, LOW, LOW], priceShift: priceShiftFor(0.03, 2026) }))
         expect(shifted.cost).toBe(law.cost)
         expect(shifted.surcharge).toBe(0)
       }

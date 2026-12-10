@@ -25,6 +25,7 @@
  * `homeSaleTaxableGain` on those same figures, so the words can never compute the gain differently from the run
  * (insight 081).
  */
+import type { PriceShift } from '@engine/priceIndex'
 import type { CatalogMessage, CopyKey } from '@ui/copy'
 import { homeSaleTaxableGain, type HomeSaleGain } from '@engine/homeSale'
 import type {
@@ -188,7 +189,7 @@ export function oneTimeInflowProblems(item: OneTimeInflow, range: OneTimeYearRan
  *  a home sale, the figures its gain is taxed from ({@link homeSaleGainInput}). Called only on a draft with no missing
  *  fact (`buildParams`' gate), so the year is in range. Exhaustive over the kind (insight 147), so no kind runs as
  *  another: a home sale never runs as a tax-free gift. */
-export function oneTimeInflowParams(d: ScenarioDraft, item: OneTimeInflow, priceShift: number): OneTimeInflowParams {
+export function oneTimeInflowParams(d: ScenarioDraft, item: OneTimeInflow, priceShift: PriceShift): OneTimeInflowParams {
   switch (item.kind) {
     case 'gift':
       return {
@@ -234,7 +235,7 @@ export function homeSaleExcludable(item: OneTimeHomeSale, list: readonly OneTime
  *  years (the deflator refuses a year before its first). `priceShift`: a stress copy's higher-inflation shift (the
  *  engine-stresses plan's KTD6.3; 0 on every plan's own build and every read-back): the price paid and the exclusion are
  *  fixed dollars, so a faster price rise shrinks both in real terms and the taxed gain grows. */
-export function homeSaleGainInput(d: ScenarioDraft, item: OneTimeHomeSale, priceShift: number): HomeSaleGainInput {
+export function homeSaleGainInput(d: ScenarioDraft, item: OneTimeHomeSale, priceShift: PriceShift): HomeSaleGainInput {
   return {
     soldForReal: item.soldForReal,
     paidDollars: item.paidDollars,

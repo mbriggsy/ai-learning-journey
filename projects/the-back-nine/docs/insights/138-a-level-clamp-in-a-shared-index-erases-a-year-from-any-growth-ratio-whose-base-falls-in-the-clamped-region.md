@@ -83,5 +83,10 @@ Two consequences:
   everywhere but at the poverty row's 100% floor. It is recorded in `priceIndex.ts`' header and filed as (h) in the
   register's *Stress Test's whole-file review leftovers…*.
 
+> **Out of date (corrected 2026-12-10):** the shift no longer starts after the anchor for every plan. Since b9-70 it
+> starts after the later of the plan's build year and the anchor year, so a late-built plan's own first step stays as
+> sourced and (h) is closed. The current rule lives in `src/engine/priceIndex.ts`, `priceShiftFor` and `cpiRateFor`. The
+> lesson stands, one year later for such a plan: every probe set at or before the plan's build year reads the unshifted path.
+
 What it adds: a clamp also decides where a perturbation of the index can begin. Start it where the level and the growth
 reads agree (after the anchor), and remember that every probe set at or before the anchor reads the unperturbed path.

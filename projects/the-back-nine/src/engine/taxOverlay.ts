@@ -140,7 +140,7 @@ import { solveAcaFundedGross, fplForHousehold, withinCopayHelp, acaTableForCover
 import { payrollTaxForYear, type PayrollTaxYear } from '@engine/payrollTax'
 import { workingYearBottomLine, workingYearCredit } from '@engine/moneyGrain'
 import { ENGINE_MAX_DOLLAR } from '@engine/engineDomain'
-import { framePriceStep } from '@engine/priceIndex'
+import { framePriceStep, type PriceShift, priceShiftFor } from '@engine/priceIndex'
 import {
   NEVER_DEPLETED,
   conversionEntryWellFormed,
@@ -977,7 +977,7 @@ export interface OverlayYearContext extends ResolvedYear {
   /** The run's higher-inflation shift (the engine-stresses plan's KTD6; {@link TaxYearInputs.inflationShift}, 0 without
    *  it): every frozen figure the year deflates by {@link calendarYear}'s price level reads it. REQUIRED, so every context
    *  built from this one carries it on. */
-  readonly priceShift: number
+  readonly priceShift: PriceShift
   /** The household's retirement state when it is PRICED (`isPricedState` membership); absent for an
    *  absent state, `'elsewhere'` or an unbuilt roster code — the structural `+ 0` state branch. */
   readonly pricedState?: PricedState
@@ -998,7 +998,7 @@ export function overlayYearContext(
   household: Household,
   householdYears: readonly HouseholdYear[],
   t: number,
-  priceShift: number,
+  priceShift: PriceShift,
   medicareOnsetSimYear?: readonly number[],
 ): OverlayYearContext {
   const resolved = resolveYear(household, householdYears, t, medicareOnsetSimYear)
@@ -1090,7 +1090,7 @@ export interface MedicareChargeInputs {
   readonly t: number
   /** The run's higher-inflation shift ({@link TaxYearInputs.inflationShift}; 0 without it), for the IRMAA lines' price
    *  frame. REQUIRED. */
-  readonly priceShift: number
+  readonly priceShift: PriceShift
   /** Sim-year `t`'s enrolled members: the pricing count and their canonical indices. */
   readonly year: Pick<ResolvedYear, 'medicareEnrolledCount' | 'medicareEnrolledIndices'>
   /** IRMAA-MAGI recorded for every earlier sim year (the lagged bill reads index t − lookback). */
@@ -1389,7 +1389,7 @@ interface GrossUpContext {
   readonly calendarYear: number
   /** Higher inflation (the engine-stresses plan's KTD6; {@link TaxYearInputs.inflationShift}): the run's price shift, read
    *  wherever {@link calendarYear} deflates a frozen figure. REQUIRED (0 without the stress), year-constant. */
-  readonly priceShift: number
+  readonly priceShift: PriceShift
   readonly ssBenefit: number
   readonly bracketFillCeiling: number
   /** R40 — this year's ongoing other-income TAXABLE that enters ordinary income (seam 2; KTD-1):
@@ -1485,7 +1485,7 @@ interface SolvedYear {
 function bracketLineIncome(
   comp: MagiComponents,
   outside: WorkingYearOutsideIncome | undefined,
-  year: { readonly filing: FilingStatus; readonly count65: number; readonly calendarYear: number; readonly priceShift: number },
+  year: { readonly filing: FilingStatus; readonly count65: number; readonly calendarYear: number; readonly priceShift: PriceShift },
 ): number {
   const ordinary =
     outside === undefined
@@ -1729,7 +1729,7 @@ function federalTaxBesideSs(
   filing: FilingStatus,
   count65: number,
   calendarYear: number,
-  priceShift: number,
+  priceShift: PriceShift,
   rateFactor: number | undefined,
 ): { readonly tax: number; readonly ssTaxable: number } {
   const ssTaxable = taxableSocialSecurity(ordinaryOther + gainOther + provisionalOnly, ssBenefit, filing, calendarYear, priceShift)
@@ -1774,7 +1774,7 @@ export interface PreparedWorkingYearFloor {
   readonly calendarYear: number
   /** Higher inflation's shift (the context's), carried so the charge, the law-step check and the pay check deflate what the
    *  floor did. REQUIRED, 0 without the stress. */
-  readonly priceShift: number
+  readonly priceShift: PriceShift
   /** T(0, ss) — the tax SS alone carries, funded from the portfolio exactly as before the floor. */
   readonly zeroTax: number
   /** [excluded] when I = 0, else [excluded, ordinary, preferential] (KTD11). */
@@ -1792,7 +1792,7 @@ export interface WorkingYearFloorContext {
   readonly count65: number
   readonly calendarYear: number
   /** Higher inflation ({@link TaxYearInputs.inflationShift}): the run's price shift. REQUIRED, 0 without the stress. */
-  readonly priceShift: number
+  readonly priceShift: PriceShift
   /** Present ⇒ the state half is prepared (the caller keys on `isPricedState` membership first). */
   readonly pricedState?: PricedState
   readonly minLivingAge: number
@@ -3097,8 +3097,10 @@ export function runTaxAwareDecumulation(
   if (oneTimeItems !== undefined) checkOneTimeInflows(oneTimeItems, config, people)
   const stockShocks = taxInputs.stockShocks
   const taxRateFactor = taxInputs.taxRateFactor
-  // The engine-stresses plan's KTD6: the run's price shift, 0 without the stress (every reader takes it as a number).
-  const priceShift = taxInputs.inflationShift ?? 0
+  // The engine-stresses plan's KTD6: the run's price shift, 0 without the stress, starting after the plan's own build
+  // year (`priceShiftFor`). `validateParams` admits a shift only on a tax-on run, which always carries the household.
+  const priceShift: PriceShift =
+    taxInputs.inflationShift !== undefined && 'household' in config ? priceShiftFor(taxInputs.inflationShift, config.household.startCalendarYear) : 0
   // Gap 5's U9: a run whose list carries a home sale reads each sale's taxed slice in its year (KTD6, KTD7). The path's
   // death years, read once off the household years (the first sim year each canonical person is not living; the
   // horizon for one who lives through it), feed `homeSaleTaxableGain`'s joint-or-single rule. Undefined with no sale

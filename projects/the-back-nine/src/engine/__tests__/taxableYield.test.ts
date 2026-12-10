@@ -412,7 +412,7 @@ describe('AE10: a $10,800 taxable yield in a 2026 year — NC $430.92, PA $331.5
     state,
     filing: 'mfj' as const,
     calendarYear: 2026,
-    priceShift: 0,
+    priceShift: 0 as const,
     pretaxDistribution: 0,
     conversion: 0,
     ongoingTaxable: 100_000,

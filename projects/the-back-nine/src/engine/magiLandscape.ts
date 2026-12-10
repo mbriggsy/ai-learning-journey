@@ -40,6 +40,7 @@
  * Every dated figure is READ from `@engine/taxCore` / `@engine/healthOverlay` /
  * `@engine/constants` — never re-typed here (architecture §8; burned/063).
  */
+import type { PriceShift } from '@engine/priceIndex'
 import { bracketsFor, deductionStack, taxableSocialSecurity } from '@engine/taxCore'
 import {
   acaMagi,
@@ -91,7 +92,7 @@ export interface CommittedYearIncome {
   /** Higher inflation (the engine-stresses plan's KTD6.2): the run's price shift, read wherever {@link calendarYear} deflates
    *  a frozen figure (the senior bonus, the §86 thresholds), so the rails aim at the lines the stressed run charges.
    *  REQUIRED, 0 without the stress. */
-  readonly priceShift: number
+  readonly priceShift: PriceShift
   /** The inherited IRAs' income the year books and paces (the Act 5 plan's U12): ordinary income whether or not the
    *  fill reaches it, and never fill. PRESENT only when the run carries an inherited ledger, so every frame without
    *  one keeps its literal pre-U12 arithmetic (AE7). */
@@ -567,7 +568,7 @@ export function marketplaceLimitLineValue(
   table: AcaApplicablePercentageTable,
   livingCount: number,
   coverageYear: number,
-  priceShift: number,
+  priceShift: PriceShift,
 ): number | null {
   return cliffMagiFor(table, fplForHousehold(livingCount, coverageYear, priceShift))
 }
@@ -579,7 +580,7 @@ export interface LineFrame {
   readonly calendarYear: number
   /** The run's higher-inflation shift (the engine-stresses plan's KTD6.2; 0 without it), for the marketplace limit's
    *  poverty row. REQUIRED. */
-  readonly priceShift: number
+  readonly priceShift: PriceShift
   readonly filing: FilingStatus
   readonly irmaaSchedule: ComparedIrmaaSchedule
   readonly acaTable: AcaApplicablePercentageTable | undefined

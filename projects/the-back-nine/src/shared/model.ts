@@ -1322,11 +1322,11 @@ export interface SimulationParams {
    *  the tax overlay on (a tax-blind run charges no tax to raise). A stress copy sets it, never the plan. */
   readonly taxRateFactor?: number
   /** Higher inflation (the engine-stresses plan's KTD6, U6; Stress Test's higher-inflation bar): prices rise this much
-   *  faster every year after the plan's first (a fraction: 0.01 is one percentage point), added to the rate of every
-   *  calendar year after the price index's anchor (`priceIndex.ts`; on a plan built after the anchor year that is one year
-   *  early for the engine's lines, harsher on every line but the poverty row at the marketplace's 100% floor:
-   *  `priceIndex.ts`' anchor-year residual). Everything that grows with prices keeps its real value
-   *  (the engine is real-dollar: Social Security, indexed brackets, the wage base, spending); every figure fixed in dollars
+   *  faster every year (a fraction: 0.01 is one percentage point), added to the price index's rate in every calendar
+   *  year after the later of the plan's build year and the index's anchor year (`priceIndex.ts`' `priceShiftFor`; each
+   *  run turns this number into the value its price reads take with `simulate.ts`' `priceShiftOfRun`). Everything that grows with
+   *  prices keeps its real value (the engine is real-dollar: Social Security, indexed brackets, the wage base, spending);
+   *  every figure fixed in dollars
    *  loses value faster: the frozen tax thresholds (the §86 lines, the senior bonus, the 3.8% surtax's and the 0.9% tax's
    *  lines, North Carolina's deduction), the poverty row and the Medicare surcharge lines' price frame, and the taxable
    *  account's cost basis. Medicare's Part B and Part D paths keep their own real path (the plan's KTD6.5). The intake
@@ -1565,7 +1565,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4180`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4182`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted

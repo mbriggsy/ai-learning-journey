@@ -26,7 +26,7 @@
  * status or a non-integer calendar year — never a silent $0 (burned/062).
  */
 import { additionalMedicareTax, hiRate, oasdiRate, oasdiWageBase } from '@engine/constants'
-import { cumulativePriceIndex } from '@engine/priceIndex'
+import { cumulativePriceIndex, type PriceShift } from '@engine/priceIndex'
 import type { FilingStatus } from '@shared/model'
 
 /** One year's payroll tax, by the three taxes it is made of (real $). `total` is their sum. */
@@ -58,7 +58,7 @@ export function payrollTaxForYear(
   wagesByWorker: readonly number[],
   filing: FilingStatus,
   calendarYear: number,
-  priceShift: number,
+  priceShift: PriceShift,
   rateFactor?: number,
 ): PayrollTaxYear {
   if (!Number.isInteger(calendarYear)) {

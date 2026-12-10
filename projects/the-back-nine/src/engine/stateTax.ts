@@ -45,7 +45,7 @@ import {
   type StateIncomeTreatment,
 } from '@engine/constants'
 import type { FilingStatus, RetirementState } from '@shared/model'
-import { cumulativePriceIndex } from '@engine/priceIndex'
+import { cumulativePriceIndex, type PriceShift } from '@engine/priceIndex'
 
 // Compile-time guard: every PRICED state is a member of the shared persistable roster vocabulary
 // (model.ts owns the vocab; the engine owns the priced subset — they must not drift). A future
@@ -73,7 +73,7 @@ export interface StateTaxYearContext {
   /** Higher inflation (the engine-stresses plan's KTD6.2, `SimulationParams.inflationShift`): the run's price shift, read
    *  where the state's frozen standard deduction is deflated. REQUIRED (0 without the stress), so no caller can price a
    *  stress copy's year on the law's price path. */
-  readonly priceShift: number
+  readonly priceShift: PriceShift
   /** Pre-tax distribution this year = `max(spending pre-tax draw, RMD)` — the ordinary retirement-plan
    *  income. NC taxes it; PA taxes it only BELOW the qualified age. */
   readonly pretaxDistribution: number

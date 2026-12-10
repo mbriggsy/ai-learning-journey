@@ -32,6 +32,7 @@
  * AGE-ANCHORED as-if-retired; `healthcareStreams.ts` window-gates them per
  * candidate (never reshapes — its §3b contract).
  */
+import { priceShiftFor, priceShiftPoints, type PriceShift } from '@engine/priceIndex'
 import {
   expandRothConversion,
   type AccountKind,
@@ -548,7 +549,7 @@ function familyScaleAt(
   frame: 'runway' | 'band',
   /** The build's higher-inflation shift (the engine-stresses plan's KTD6.3; 0 on every plan's own build), read by the
    *  `'runway'` frame's frozen HSA catch-up only. */
-  priceShift: number,
+  priceShift: PriceShift,
 ): number {
   const owner = d.people[ownerIndex]
   // A non-working owner contributes nothing, so no scale (and no step-down) —
@@ -635,7 +636,7 @@ function contributionChannelsFor(
   d: ScenarioDraft,
   ownerIndex: number,
   horizonYears: number,
-  priceShift: number,
+  priceShift: PriceShift,
 ): { readonly streams: PersonContributionStreams; readonly employerHsa: readonly number[] } {
   // Only a WORKING owner contributes; a retired owner's stale stream is engine-
   // inert at runtime but trips the §6 raw-stream ACA-overlap pre-check, so omit
@@ -717,7 +718,7 @@ function contributionStreamsFor(
   d: ScenarioDraft,
   ownerIndex: number,
   horizonYears: number,
-  priceShift: number,
+  priceShift: PriceShift,
 ): PersonContributionStreams {
   return contributionChannelsFor(d, ownerIndex, horizonYears, priceShift).streams
 }
@@ -762,7 +763,7 @@ export function oneTimeYearRange(d: ScenarioDraft): OneTimeYearRange {
   return { first: d.startCalendarYear, last: agesKnown ? d.startCalendarYear + horizonFor(d) - 1 : undefined }
 }
 
-function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: number): OverlayParams | undefined {
+function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: PriceShift): OverlayParams | undefined {
   const accounts = d.enteredAccounts
   // R40 — compile the ongoing other-income streams ONCE here (income is Y-invariant, KTD-8a: the
   // date-search never recompiles it; it passes through `buildCandidateParams`'s `...overlayBase`
@@ -774,7 +775,7 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: number
     d.incomeStreams,
     d.people.map((p) => p.currentAge!),
     horizonYears,
-    productionMarket.value.inflation.mean + priceShift,
+    productionMarket.value.inflation.mean + priceShiftPoints(priceShift),
   )
   // The early-return guard now admits an INCOME-ONLY household: a friend whose whole picture is a
   // pension/rental and a spend figure (no entered accounts, no marketplace premium) must still get
@@ -923,7 +924,7 @@ function buildOverlay(d: ScenarioDraft, horizonYears: number, priceShift: number
  *  budget line at the same dollar amount, the HSA catch-up) loses value that much faster. 0 on every plan's own build,
  *  which leaves each figure's bits as they were. It writes no engine field: the stress's own params edit sets the run's
  *  `inflationShift` and its market (`src/intake/stress.ts`). */
-function buildParams(d: ScenarioDraft, priceShift: number): SimulationParams | null {
+function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams | null {
   if (missingRequiredFacts(d).length > 0) return null
   const horizonYears = horizonFor(d)
   const stockWeight = householdStockWeight(d)
@@ -998,7 +999,7 @@ function buildParams(d: ScenarioDraft, priceShift: number): SimulationParams | n
  * a figure fixed in dollars, so it takes the build's `priceShift`, as a line at the same dollar amount does (higher
  * inflation shrinks it faster; `priceFrame.ts`' header). Index `t` is the calendar year `startCalendarYear + t`.
  */
-function loanPaymentsRealFor(loans: readonly LoanRecord[], startCalendarYear: number, horizonYears: number, priceShift: number): number[] {
+function loanPaymentsRealFor(loans: readonly LoanRecord[], startCalendarYear: number, horizonYears: number, priceShift: PriceShift): number[] {
   const dollars = new Array<number>(horizonYears).fill(0)
   for (const loan of loans) {
     const { byYear } = loanSchedule(loan, startCalendarYear, startCalendarYear + horizonYears - 1)
@@ -1013,7 +1014,7 @@ export function buildSpineParams(d: ScenarioDraft): SimulationParams | null {
 }
 
 /** The spine builder at a what-if copy's higher-inflation build option ({@link buildParams}). */
-function spineParamsAt(d: ScenarioDraft, priceShift: number): SimulationParams | null {
+function spineParamsAt(d: ScenarioDraft, priceShift: PriceShift): SimulationParams | null {
   if (isDateRoute(d)) return null
   return buildParams(d, priceShift)
 }
@@ -1142,7 +1143,7 @@ function acaPricedOverlayArm(o: OverlayParams | undefined): boolean {
  *  This is the read that makes the all-65+ household honest: it takes `buildOverlay`'s
  *  Medicare-only branch (`intakeMap.ts:683-686` — "healthcareEnabled with NO ACA quote pair"),
  *  so `enrolledPremium` is absent, the engine's per-year ACA gate
- *  (`taxOverlay.ts:3433-3438`) can never open, and this correctly reads FALSE. `buildSpineParams`
+ *  (`taxOverlay.ts:3435-3440`) can never open, and this correctly reads FALSE. `buildSpineParams`
  *  returns null on the date route ⇒ false there (the caller handles that route separately —
  *  reading false as "unpriced" off-route would be the insight-080 shortcut, not a fact). */
 export function spineAcaPriced(d: ScenarioDraft): boolean {
@@ -1509,7 +1510,7 @@ export interface PlanLeftOver {
  *  plan's own left-over figure in place of the copy's own judgment (`PlanLeftOver`). */
 function dateInputFor(d: ScenarioDraft, whatIf: TableBaseWhatIf | undefined): DateSearchInput | null {
   if (whatIf === undefined) return buildDateInput(d)
-  const input = buildDateInputBeforeLeftOver(d, whatIf.inflationShift ?? 0)
+  const input = buildDateInputBeforeLeftOver(d, priceShiftFor(whatIf.inflationShift, d.startCalendarYear))
   if (input === null) return null
   const { leftOver } = whatIf
   return leftOver.fromPlan === undefined ? input : { ...input, workingYearLeftOverSavedReal: leftOver.fromPlan }
@@ -1587,7 +1588,7 @@ export function buildTableBase(d: ScenarioDraft, outcome: DateSearchOutcome | un
         }
       : { kind: 'withheld', reason: 'no-ledger' }
   if (!isDateRoute(d)) {
-    const spine = spineParamsAt(d, whatIf?.inflationShift ?? 0)
+    const spine = spineParamsAt(d, priceShiftFor(whatIf?.inflationShift, d.startCalendarYear))
     return spine === null ? { kind: 'withheld', reason: 'no-run' } : withLedger(spine, 'full', 'spine')
   }
   const input = dateInputFor(d, whatIf)
@@ -1665,7 +1666,7 @@ export function workingYearLeftOverDepositsLive(d: ScenarioDraft): number | null
 /** `buildDateInput` without build 2's left-over figure — everything the date input carried before it.
  *  The money picture composes from THIS (the producer never reads the figure; and reading the carriage
  *  from inside the picture would recurse), and so does `workingYearCostForRun`, which reads only W. */
-function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: number): DateSearchInput | null {
+function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift): DateSearchInput | null {
   if (!isDateRoute(d)) return null
   const params = buildParams(d, priceShift)
   if (params === null) return null

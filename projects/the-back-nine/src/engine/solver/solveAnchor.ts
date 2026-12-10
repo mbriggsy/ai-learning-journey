@@ -52,7 +52,7 @@
  */
 import { expandRothConversion, type RothConversionPlan, type SimulationParams } from '@shared/model'
 import { householdBenefits } from '@engine/socialSecurityBenefit'
-import { homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady } from '@engine/simulate'
+import { homeSaleCommittedGainAllLiving, inheritedCommittedIncomeSteady, priceShiftOfRun } from '@engine/simulate'
 import { taxableYieldForYear, taxableYieldReads, type TaxableYieldReads } from '@engine/taxOverlay'
 import { rmdStartAgeForBirthYear, selectRmdDivisor } from '@engine/rmd'
 import { cliffMagiFor, type CommittedYearIncome } from '@engine/magiLandscape'
@@ -175,7 +175,7 @@ export function committedIncomeForYear(base: SimulationParams, t: number): Commi
     filing: overlay.filing,
     count65: people.filter((p) => simAge0(p.birthYear, calendarYear) >= 65).length,
     calendarYear,
-    priceShift: base.inflationShift ?? 0,
+    priceShift: priceShiftOfRun(base),
     ...(inherited !== undefined ? { inheritedDistribution: inherited[t]! } : {}),
     ...(committedGain !== undefined ? { committedGain } : {}),
     ...(y !== undefined && y.taxFree > 0 ? { committedTaxFree: y.taxFree } : {}),

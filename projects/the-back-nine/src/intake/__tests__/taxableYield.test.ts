@@ -311,7 +311,7 @@ describe('the yield charged (the yearly yield build’s U4): what intake hands t
     expect(reads.ordinary).toBeCloseTo(3_400, 9)
     expect(reads.stateBase).toBeCloseTo(9_400, 9)
     const rise = (state: 'NC' | 'PA', base: number) => {
-      const ctx = { state, filing: 'mfj' as const, calendarYear: 2026, priceShift: 0, pretaxDistribution: 0, conversion: 0, ongoingTaxable: 100_000, realizedGain: 0, ssBenefitTaxable: 0, minLivingAge: 66 }
+      const ctx = { state, filing: 'mfj' as const, calendarYear: 2026, priceShift: 0 as const, pretaxDistribution: 0, conversion: 0, ongoingTaxable: 100_000, realizedGain: 0, ssBenefitTaxable: 0, minLivingAge: 66 }
       return stateIncomeTax({ ...ctx, taxableYield: base }) - stateIncomeTax(ctx)
     }
     expect(rise('NC', reads.stateBase)).toBeCloseTo(375.06, 9)

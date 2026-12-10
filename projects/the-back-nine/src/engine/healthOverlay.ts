@@ -55,7 +55,7 @@ import {
   type MedicareCostTrendTable,
 } from '@engine/constants'
 import type { FilingStatus } from '@shared/model'
-import { cpiGrowth, cumulativePriceIndex } from '@engine/priceIndex'
+import { cpiGrowth, cumulativePriceIndex, type PriceShift } from '@engine/priceIndex'
 
 /**
  * The per-year ingredients BOTH MAGIs are built from — the tax overlay's converged-gross
@@ -212,7 +212,7 @@ function coverageYearRow<T>(rows: readonly CoverageYearRow<T>[], coverageYear: n
  *  (`cliffFplFraction × fplForHousehold`), never re-typed. `priceShift`: the run's higher-inflation shift (the engine-stresses
  *  plan's KTD6.2; 0 without it): a published row is a fixed NOMINAL figure, so a faster price rise lowers its real value,
  *  and the rows past the newest hold that lowered value (the guidelines index with prices). */
-export function fplForHousehold(size: number, coverageYear: number, priceShift: number): number {
+export function fplForHousehold(size: number, coverageYear: number, priceShift: PriceShift): number {
   const row = coverageYearRow(federalPovertyGuidelinesByCoverageYear, coverageYear)
   const g = row.entry.value
   return (g.base + Math.max(0, size - 1) * g.perAdditionalPerson) / cumulativePriceIndex(row.coverageYear, priceShift)
@@ -225,7 +225,7 @@ export function fplForHousehold(size: number, coverageYear: number, priceShift: 
  *  not exceed"). The ONE predicate: the many-futures run's count ({@link HealthReadout}'s `copayHelpFraction`) and the
  *  Action Items tray's copay gate (`trayView.copayHelpReach`) both read it, so the count and the gate can never judge one
  *  year two ways (insight 132). Observed, never priced: no run charges the help. */
-export function withinCopayHelp(acaIncome: number, livingCount: number, coverageYear: number, priceShift: number): boolean {
+export function withinCopayHelp(acaIncome: number, livingCount: number, coverageYear: number, priceShift: PriceShift): boolean {
   const line = costSharingReductionCeiling.value.fplFraction * fplForHousehold(livingCount, coverageYear, priceShift)
   return Math.round(acaIncome * 100) <= Math.round(line * 100)
 }
@@ -759,7 +759,7 @@ export interface ComparedIrmaaSchedule extends IrmaaSchedule {
  *
  * Pure: a function of the schedule, the year, the shift and the canonical index; reads no clock, no draw.
  */
-export function irmaaScheduleAsCompared(schedule: IrmaaSchedule, magiCalendarYear: number, priceShift: number): ComparedIrmaaSchedule {
+export function irmaaScheduleAsCompared(schedule: IrmaaSchedule, magiCalendarYear: number, priceShift: PriceShift): ComparedIrmaaSchedule {
   if (!Number.isInteger(magiCalendarYear)) {
     throw new Error(
       `[healthOverlay] irmaaScheduleAsCompared: the MAGI year must be an integer calendar year (got ${magiCalendarYear}) — insight 010`,
@@ -779,9 +779,9 @@ export function irmaaScheduleAsCompared(schedule: IrmaaSchedule, magiCalendarYea
 }
 
 /** {@link irmaaScheduleAsCompared}'s memo: per schedule object, per price shift, per MAGI year. */
-const comparedMemo = new WeakMap<IrmaaSchedule, Map<number, Map<number, ComparedIrmaaSchedule>>>()
+const comparedMemo = new WeakMap<IrmaaSchedule, Map<PriceShift, Map<number, ComparedIrmaaSchedule>>>()
 
-function compareIrmaaSchedule(schedule: IrmaaSchedule, magiCalendarYear: number, priceShift: number): ComparedIrmaaSchedule {
+function compareIrmaaSchedule(schedule: IrmaaSchedule, magiCalendarYear: number, priceShift: PriceShift): ComparedIrmaaSchedule {
   const billYear = magiCalendarYear + schedule.magiLookbackYears
   const magiLevel = cumulativePriceIndex(magiCalendarYear, priceShift)
   const realLines = (tier: IrmaaTier, bill: number): { singleMagiThreshold: number; mfjMagiThreshold: number } => {
@@ -801,7 +801,7 @@ function compareIrmaaSchedule(schedule: IrmaaSchedule, magiCalendarYear: number,
 /** The NOMINAL single line of `tier` for `billYear`, the one builder both the lines and the published lines read: a
  *  bill year at or before the schedule's own holds its pinned line (the statute's own output for that year,
  *  test-pinned), a later one the statute's ({@link irmaaStatuteSingleLine}). */
-function nominalSingleLineForBill(tier: IrmaaTier, schedule: IrmaaSchedule, billYear: number, priceShift: number): number {
+function nominalSingleLineForBill(tier: IrmaaTier, schedule: IrmaaSchedule, billYear: number, priceShift: PriceShift): number {
   return billYear <= schedule.billYear ? tier.singleMagiThreshold : irmaaStatuteSingleLine(tier, schedule, billYear, priceShift)
 }
 
@@ -813,7 +813,7 @@ function nominalSingleLineForBill(tier: IrmaaTier, schedule: IrmaaSchedule, bill
  * a second index; insight 138). Fail-loud before the oldest window: nothing the statute reads sits there. `priceShift`: the
  * run's higher-inflation shift, read only by the projection (a realized window is history).
  */
-export function cpiUAugustAverage(augustYear: number, priceShift: number): number {
+export function cpiUAugustAverage(augustYear: number, priceShift: PriceShift): number {
   if (!Number.isInteger(augustYear)) {
     throw new Error(`[healthOverlay] cpiUAugustAverage: the August year must be an integer calendar year (got ${augustYear})`)
   }
@@ -845,7 +845,7 @@ export function cpiUAugustAverage(augustYear: number, priceShift: number): numbe
  * (`cpiUAugustWindows`' note; witnessed in `healthOverlay.test.ts`). The five-tier table begins with 2019, so an
  * earlier bill year refuses. `priceShift`: the run's higher-inflation shift ({@link cpiUAugustAverage}'s projection).
  */
-export function irmaaStatuteSingleLine(tier: IrmaaTier, schedule: IrmaaSchedule, billYear: number, priceShift: number): number {
+export function irmaaStatuteSingleLine(tier: IrmaaTier, schedule: IrmaaSchedule, billYear: number, priceShift: PriceShift): number {
   if (!Number.isInteger(billYear) || billYear < 2019) {
     throw new Error(`[healthOverlay] irmaaStatuteSingleLine: the five-tier table begins with bill year 2019 (got ${billYear})`)
   }

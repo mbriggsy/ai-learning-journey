@@ -23,7 +23,7 @@ import {
   seniorBonus,
   standardDeductionMFJ,
 } from '@engine/constants'
-import { cumulativePriceIndex } from '@engine/priceIndex'
+import { cumulativePriceIndex, priceShiftFor } from '@engine/priceIndex'
 import { selectRmdDivisor } from '@engine/rmd'
 import { simulate, steadyFuture } from '@engine/simulate'
 import type { SettledYearReading } from '@engine/taxOverlay'
@@ -357,6 +357,13 @@ describe('deriveConversionAnchor — the income rails (the exact engine pricing 
     expect(windowPt.amount).toBe(Math.floor(cliff - maxBenefit))
     // No year after 2031 binds it: the 2032+ benefits are the younger's own claim — unpriced years.
     expect(windowPt.rail.calendarYear).toBeLessThanOrEqual(2031)
+  })
+
+  it('committedIncomeForYear carries the run’s price shift from the plan’s own build year (2027 here), and 0 without one', () => {
+    const base = baseRetired()
+    expect(committedIncomeForYear(base, 0).priceShift).toBe(0)
+    expect(committedIncomeForYear({ ...base, inflationShift: 0.02 }, 0).priceShift).toBe(priceShiftFor(0.02, 2027))
+    expect(committedIncomeForYear({ ...base, inflationShift: 0.02 }, 3).priceShift).toEqual({ points: 0.02, after: 2027 })
   })
 
   it('committedIncomeForYear refuses an RMD year and a year off the horizon — the window never reaches one', () => {

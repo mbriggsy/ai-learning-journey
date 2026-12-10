@@ -4,7 +4,8 @@ import { productionMarket } from '@engine/reference/methodology'
 import { medicareCostTrend } from '@engine/constants'
 import { ENGINE_MAX_TAX_RATE_FACTOR, validateParams } from '@engine/simulate'
 import { householdBenefits, survivorBenefitAnnual } from '@engine/socialSecurityBenefit'
-import { canonicalIdentityToken } from '@shared/model'
+import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
+import { canonicalIdentityToken, type DateSearchOutcome } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../ui/devSeeds'
 import { buildSpineParams, buildTableBase } from '../intakeMap'
@@ -390,6 +391,39 @@ describe('the higher-inflation stress (the engine-stresses plan’s U6): the run
     // With no inflation chosen, Combined carries no build option.
     const none = applyStresses(health, [{ id: 'lower-returns', size: 1 }], spineFacts(health))
     expect(none.ok && 'inflationShift' in none).toBe(false)
+  })
+
+  it('the build option starts after the plan’s own build year: on a plan built the year after the price index’s anchor, the HSA’s year-0 ceiling is the plan’s own and falls faster from year 1', () => {
+    const S = 0.03
+    const trend = medicareCostTrend.value
+    const built = trend.anchorYear + 1
+    const seed = DEV_SEEDS.tablewidest
+    const draft: ScenarioDraft = {
+      ...seed,
+      startCalendarYear: built,
+      people: seed.people.map((p) => ({ ...p, birthYear: p.birthYear! + 1 })) as unknown as ScenarioDraft['people'],
+      // The 56-year-old's own HSA, paid in past its ceiling with no employer dollar, so each year's deposit IS that year's
+      // ceiling: the family limit plus the $1,000 age-55 catch-up, a figure the law fixes in dollars.
+      enteredAccounts: seed.enteredAccounts.map((a) => (a.kind === 'hsa' ? { ...a, ownerIndex: 0, annualContribution: 20_000, hsaEmployerAnnual: 0 } : a)),
+    }
+    const leftOver = { fromPlan: undefined }
+    const noDate = { kind: 'no-date-in-window', nonMonotoneOffsets: [], curve: [] }
+    const NO_DATE = { kind: 'dates', floor: noDate, lifestyle: noDate, tier: 'final', windowTopYears: DATE_OFFSET_WINDOW_TOP, seed: 1 } as DateSearchOutcome
+    const hsa = (inflationShift?: number): readonly number[] => {
+      // A date plan whose search found no date builds at the stop-year lever's offset: five working years here.
+      const base = buildTableBase(draft, NO_DATE, { leftOver, offsetYears: 5, ...(inflationShift !== undefined ? { inflationShift } : {}) })
+      if (base.kind !== 'run') throw new Error(`[test setup] no run (${base.reason})`)
+      return base.params.overlay!.accumulation!.contributionsByPerson[0]!.hsa!
+    }
+    const law = hsa()
+    const shifted = hsa(S)
+    // Year 0 is the build year: the price rise into it is behind the household, so the stress copy's ceiling is the plan's.
+    expect(law[0]).toBeLessThan(20_000)
+    expect(shifted[0]).toBe(law[0])
+    // Year 1 is the first year the shift reaches: the catch-up alone loses the extra value, by its closed form.
+    const r = trend.cpiNearTermAvg
+    expect(law[1]! - shifted[1]!).toBeCloseTo(1_000 / ((1 + r) * (1 + r)) - 1_000 / ((1 + r) * (1 + r + S)), 6)
+    expect(law[0]! - law[1]!).toBeCloseTo(1_000 / (1 + r) - 1_000 / ((1 + r) * (1 + r)), 6)
   })
 
   it('the build option shrinks every dollar figure intake fixes in dollars, by its closed form, and writes no engine field', () => {

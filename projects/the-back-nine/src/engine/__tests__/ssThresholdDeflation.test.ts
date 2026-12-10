@@ -238,7 +238,7 @@ describe('taxableSocialSecurity — the frozen nominal thresholds fall in real t
 
 describe('the SECOND caller — the MAGI landscape prices the same deflated lines (the Roth headroom reads the year’s real thresholds)', () => {
   it('irmaaMagiAtFill on the same committed income is HIGHER twenty years out — the landscape forwards its calendarYear, never a literal', () => {
-    const base = { rmd: 0, conversion: 0, ongoingTaxable: 30_000, ssBenefit: 20_000, filing: 'mfj' as const, count65: 2, priceShift: 0 }
+    const base = { rmd: 0, conversion: 0, ongoingTaxable: 30_000, ssBenefit: 20_000, filing: 'mfj' as const, count65: 2, priceShift: 0 as const }
     const atAnchor = irmaaMagiAtFill({ ...base, calendarYear: ANCHOR }, 0)
     const atTwenty = irmaaMagiAtFill({ ...base, calendarYear: ANCHOR + 20 }, 0)
     // At the anchor: ordinary 30k + taxable SS 4,000 (the Pub 915 fixture). Twenty years out the

@@ -416,7 +416,7 @@ describe('the working-year floor — each reading’s own investment base (KTD5)
   // the gain stacked on top).
   const t0 = (o: number, g: number, ss: number, filing: FilingStatus, y: number) =>
     ordinaryPlusCapitalGainsTax(o + taxableSocialSecurity(o + g, ss, filing, y, 0), g, 0, filing, 0, y, 0)
-  const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: START, priceShift: 0, minLivingAge: 50 }
+  const ctx = { ssBenefit: 0, filing: 'mfj' as const, count65: 0, calendarYear: START, priceShift: 0 as const, minLivingAge: 50 }
   const B = 400_000 + 26_400
   const B_INV = 26_400
   const I = 21_000

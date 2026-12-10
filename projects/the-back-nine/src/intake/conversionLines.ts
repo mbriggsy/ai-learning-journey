@@ -17,7 +17,7 @@ import {
 import { irmaa } from '@engine/constants/health'
 import { acaTableForCoverageYear, fplForHousehold, irmaaBillScalesFor, irmaaScheduleAsCompared, irmaaTierSurchargeMonthly, slidingScalePtc } from '@engine/healthOverlay'
 import { bracketTopLineValue, marketplaceLimitLineValue, medicareLineValue } from '@engine/magiLandscape'
-import { overlayHouseholdFor } from '@engine/simulate'
+import { overlayHouseholdFor, priceShiftOfRun } from '@engine/simulate'
 import { medicareBillsIncomeYear, overlayYearContext } from '@engine/taxOverlay'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { buildControlPreviewParams } from './intakeMap'
@@ -120,11 +120,11 @@ export function lineYearAbsences(params: SimulationParams | null, line: Conversi
     const e = enrolled[t]
     const year = overlay.startCalendarYear + t
     if (e !== undefined && Number.isFinite(e) && e > 0) {
-      return marketplaceLimitLineValue(acaTableForCoverageYear(overlay.enhancedSubsidies === true, year), params.people.length, year, params.inflationShift ?? 0) !== null
+      return marketplaceLimitLineValue(acaTableForCoverageYear(overlay.enhancedSubsidies === true, year), params.people.length, year, priceShiftOfRun(params)) !== null
         ? null
         : { kind: 'no-limit-rules' }
     }
-    const year0 = overlayYearContext(household, [], t, params.inflationShift ?? 0, overlay.medicareOnsetSimYear)
+    const year0 = overlayYearContext(household, [], t, priceShiftOfRun(params), overlay.medicareOnsetSimYear)
     if (year0.medicareEnrolledCount >= year0.livingCount) {
       // Whose Medicare starts this year at 65 (the onset is their 65th sim year, not a later stop from work).
       const turning65 = params.people.flatMap((p, i) => (65 - p.currentAge === t && (overlay.medicareOnsetSimYear?.[i] ?? t) === t ? [i] : []))
@@ -179,7 +179,7 @@ export function linePlace(params: SimulationParams | null, line: ConversionLine,
   const year = overlay.startCalendarYear + t
   // The run's own price shift (the engine-stresses plan's KTD6; absent on every plan's own run), so a line reads as the
   // run built from these params prices it.
-  const priceShift = params.inflationShift ?? 0
+  const priceShift = priceShiftOfRun(params)
   const ctx = overlayYearContext(household, [], t, priceShift, overlay.medicareOnsetSimYear)
   if (isBracketTopLine(line)) return { year, value: bracketTopLineValue(line, ctx.filing) }
   if (isMedicareLine(line)) {

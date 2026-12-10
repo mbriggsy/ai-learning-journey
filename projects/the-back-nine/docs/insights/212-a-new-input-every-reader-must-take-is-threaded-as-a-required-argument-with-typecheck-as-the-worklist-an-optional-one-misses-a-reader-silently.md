@@ -40,6 +40,10 @@ says why), and worked the change as typecheck listed it:
   `healthSheetChrome.ts`, `calibrationView.ts`; the tray, the drawers and the budget form likewise). A reader that holds
   the run's params reads `params.inflationShift ?? 0`; every run path takes it from its context. `docs/landmines.md`
   keeps that rule ("Every price-index read takes the run's `priceShift`").
+
+  > **Out of date (corrected 2026-12-10):** a reader that holds the run's params no longer reads
+  > `params.inflationShift ?? 0`. The argument is a `PriceShift` built by `priceShiftFor` in `src/engine/priceIndex.ts`
+  > (b9-70, the anchor-year residual), and the landmine carries the current rule.
 - **The tests moved by a codemod**, not by hand: a TypeScript-compiler script inserted the argument at 361 test call
   sites (by the new parameter's position, which a required parameter holds ahead of any optional tail) and the field
   in 61 test literals (by the object's shape).

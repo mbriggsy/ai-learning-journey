@@ -33,52 +33,97 @@
  * years goes through {@link cpiGrowth}, never through a quotient of two clamped levels.
  *
  * HIGHER INFLATION (the engine-stresses plan's KTD6.1, U6; `SimulationParams.inflationShift`): every read takes the
- * run's `priceShift`, a REQUIRED argument (never an optional one defaulting to 0), so typecheck lists every reader and
- * no caller can read the law's path on a stress copy. The shift is added to the rate of every calendar year AFTER the
- * anchor: the anchor year is the plan's "now" (the engine's real dollars are its dollars), so its own step, the one
- * growth reads take from the year before, is the price rise already behind the household and stays as sourced. A run
- * without the stress passes 0, and `r + 0` is `r` to the bit, so its every level and growth is byte-identical (R15). The
- * memo is keyed on the shift as well as the year, so a stress copy and the plan's own runs in one worker never read each
- * other's levels.
+ * run's `priceShift`, a REQUIRED argument (never an optional one defaulting to the law's path), so typecheck lists every
+ * reader and no caller can read the law's path on a stress copy. It is a {@link PriceShift}: 0, or the stress copy's
+ * points with the year they start after, B′ ({@link priceFrameBase}: the later of the plan's build year and the anchor
+ * year). The shift is added to the rate of every calendar year AFTER B′: the build year is the plan's "now" (the household
+ * typed its figures in that year's dollars), so the step into it, the one growth reads take from the year before, is the
+ * price rise already behind the household and stays as sourced. So the engine's frozen lines (the §86 lines, the senior
+ * bonus, both surtax lines, North Carolina's deduction, the poverty row, the top Medicare line) start losing value faster
+ * in the same year intake's figures and the taxable basis do (test-pinned against `nominalDeflator`). A run without the
+ * stress passes 0 and reads the sourced rate itself, so its every level and growth is byte-identical (R15); a stress copy
+ * of a plan built in or before the anchor year starts after the anchor, as it always has. The memo is keyed on the shift
+ * value, which carries both numbers, so a stress copy and the plan's own runs in one worker, and two plans built in
+ * different years, never read each other's levels.
  *
- * THE ANCHOR-YEAR RESIDUAL (the engine-stresses build's whole-file review, three seats): "the anchor year is the plan's
- * now" holds only for a plan built in the anchor year. A plan built later (every plan from 2027-01-01 until the Trustees
- * table is re-pinned) takes the shift on its own first year's step too, a price rise already behind it, while intake's
- * figures and the basis start shifting a year later (`priceFrameBase`). So on such a plan the stressed engine lines (the
- * §86 lines, the senior bonus, both surtax lines, North Carolina's deduction, the poverty row, the top Medicare line) sit
- * one shifted year low: about 2.9% at 3 points, the HARSHER side on every line but one: the poverty row at the
- * marketplace's 100% floor, where a year just under the true row can cross into a credit on the stressed run and read
- * cheaper (narrow: a pre-65 marketplace year kept just under the poverty line; round 2 of the review). Closing it threads
- * the plan's build year into every shifted read (the register's stress-review leftovers entry).
+ * The shift's start was the anchor year for every plan until 2026-12-10 (the engine-stresses build's whole-file review,
+ * three seats: the anchor-year residual). A plan built after the anchor year then took the shift on its own first year's
+ * step too, and its frozen lines sat one shifted year low: about 2.9% at 3 points, harsher on every line but the poverty
+ * row at the marketplace's 100% floor, where a year just under the true row could cross into a credit on the stressed run
+ * and read cheaper than the plan.
  */
 import { medicareCostTrend } from '@engine/constants'
 
-/** The memo of {@link cumulativePriceIndex}, one map per price shift (0 is the law's path). */
-const memo = new Map<number, Map<number, number>>()
+/**
+ * A run's higher-inflation shift, the one value every price read takes: `0` on the law's path (every plan's own run), or
+ * the stress copy's `points` (a fraction a year) with the calendar year they start `after`. Built by {@link priceShiftFor}
+ * where a run holds `inflationShift` beside the plan's build year, never by hand in a run path. A bare `number` does not
+ * fit it on purpose: typecheck then lists every reader that has not said which year its shift starts after (insight 212).
+ */
+export type PriceShift = 0 | { readonly points: number; readonly after: number }
+
+/** One shared value per (after, points), so a memo keyed on the value itself is hit by every run that carries the same
+ *  shift on a plan built in the same year. */
+const shifts = new Map<number, Map<number, PriceShift>>()
+
+/**
+ * The {@link PriceShift} of a run: `0` where the run carries no `inflationShift`, else its points starting after B′
+ * ({@link priceFrameBase}: the later of the plan's build year and the anchor year). The price rise into the build year is
+ * already behind the household, so that year's step stays as sourced, in the engine's frozen lines as in intake's figures.
+ */
+export function priceShiftFor(inflationShift: number | undefined, startCalendarYear: number): PriceShift {
+  if (inflationShift === undefined || inflationShift === 0) return 0
+  const after = priceFrameBase(startCalendarYear)
+  let byPoints = shifts.get(after)
+  if (byPoints === undefined) shifts.set(after, (byPoints = new Map()))
+  let shift = byPoints.get(inflationShift)
+  if (shift === undefined) byPoints.set(inflationShift, (shift = Object.freeze({ points: inflationShift, after })))
+  return shift
+}
+
+/** The shift's points as a plain fraction (0 on the law's path), for a reader that adds them to a rate of its own (the
+ *  income streams' inflation estimate), never for a price read. */
+export function priceShiftPoints(priceShift: PriceShift): number {
+  return priceShift === 0 ? 0 : priceShift.points
+}
+
+/** The memo of {@link cumulativePriceIndex}, one map per {@link PriceShift} value (0 is the law's path). A shift is keyed
+ *  by the value itself, which carries its points and the year they start after: a stress copy and the plan's own runs in
+ *  one worker, and two plans built in different years, never read each other's levels. */
+const memo = new Map<PriceShift, Map<number, number>>()
 
 /** One calendar year's CPI rate on the Trustees path: the near-term average for every year through
  *  the printed table's edge — the anchor year's OWN rate included (the averaged window, Table II.D1,
- *  opens at the anchor year) — the ultimate rate beyond it, plus the run's `priceShift` in every year after the anchor
- *  (the module header). The one rate both reads compound. */
-function cpiRateFor(calendarYear: number, priceShift: number): number {
+ *  opens at the anchor year) — the ultimate rate beyond it, plus the run's shift in every year after the one it starts
+ *  after (the module header). The one rate both reads compound. */
+function cpiRateFor(calendarYear: number, priceShift: PriceShift): number {
   const trend = medicareCostTrend.value
   // The printed table covers anchor+1 .. anchor+premiums.length (verbatim years); the near-term
   // average is the deflator for exactly those years (horizon-matched, healthOverlay's derivation).
   const tableEdge = trend.anchorYear + trend.premiums.length
   const rate = calendarYear <= tableEdge ? trend.cpiNearTermAvg : trend.cpiUltimate
-  return calendarYear > trend.anchorYear ? rate + priceShift : rate
+  if (priceShift === 0) return rate
+  return calendarYear > priceShift.after ? rate + priceShift.points : rate
 }
 
 /** Fail loud on a shift that is not a finite number: NaN would poison every level a run reads (insight 010). The range is
  *  `validateParams`' (a stress copy's only door into the engine); this guard catches a desynced direct caller. */
-function assertShift(priceShift: number, where: string): void {
-  if (!Number.isFinite(priceShift)) throw new Error(`[priceIndex] ${where}: priceShift must be a finite number (got ${priceShift})`)
+function assertShift(priceShift: PriceShift, where: string): void {
+  if (priceShift === 0) return
+  if (!Number.isFinite(priceShift.points)) {
+    throw new Error(`[priceIndex] ${where}: the price shift's points must be a finite number (got ${priceShift.points})`)
+  }
+  if (!Number.isInteger(priceShift.after) || priceShift.after < medicareCostTrend.value.anchorYear) {
+    throw new Error(
+      `[priceIndex] ${where}: a price shift starts after an integer year at or past the anchor year (got ${priceShift.after}; build it with priceShiftFor)`,
+    )
+  }
 }
 
 /** The cumulative price level of `calendarYear` relative to the trend table's anchor year
  *  (1 at and before the anchor; > 1 after). Divide a NOMINAL figure by it to get real dollars. `priceShift`: the run's
  *  higher-inflation shift (0 without the stress; the module header). */
-export function cumulativePriceIndex(calendarYear: number, priceShift: number): number {
+export function cumulativePriceIndex(calendarYear: number, priceShift: PriceShift): number {
   if (!Number.isInteger(calendarYear)) {
     // NaN would compare false against every year and silently return the identity — an
     // undeflated threshold in every sim year (insight 010's shape; fail loud instead).
@@ -111,7 +156,7 @@ export function cumulativePriceIndex(calendarYear: number, priceShift: number): 
  * forecast, so it refuses (burned/062), never a quiet 1. `toYear ≥ fromYear` — a backward read is a
  * caller's frame error, not a deflation. `priceShift`: the run's higher-inflation shift (0 without the stress).
  */
-export function cpiGrowth(fromYear: number, toYear: number, priceShift: number): number {
+export function cpiGrowth(fromYear: number, toYear: number, priceShift: PriceShift): number {
   if (!Number.isInteger(fromYear) || !Number.isInteger(toYear)) {
     throw new Error(`[priceIndex] cpiGrowth: both years must be integer calendar years (got ${fromYear} → ${toYear})`)
   }
@@ -152,7 +197,7 @@ export function priceFrameBase(startCalendarYear: number): number {
  * `cpiGrowth`, whose base would fall before the sourced path for an aged plan. `priceShift`: the run's higher-inflation
  * shift (0 without the stress).
  */
-export function framePriceStep(startCalendarYear: number, calendarYear: number, priceShift: number): number {
+export function framePriceStep(startCalendarYear: number, calendarYear: number, priceShift: PriceShift): number {
   if (!Number.isInteger(calendarYear)) {
     throw new Error(`[priceIndex] framePriceStep needs an integer calendar year (got ${calendarYear})`)
   }

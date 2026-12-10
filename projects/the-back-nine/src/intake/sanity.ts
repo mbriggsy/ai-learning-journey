@@ -50,7 +50,7 @@ import {
   ira2026,
   type CatchUpAccountKind,
 } from '@engine/constants/contributions'
-import { cumulativePriceIndex } from '@engine/priceIndex'
+import { cumulativePriceIndex, type PriceShift } from '@engine/priceIndex'
 // An import CYCLE, safe by use: `intakeMap` imports this file's ceiling helpers, and the W gate
 // reads `isDateRoute` from it. (The stale predicate's module, `workingYearQuote`, no longer reads
 // `intakeMap` — build 2's KTD2 moved the W figure's read there — so this pair is the whole loop.)
@@ -178,7 +178,7 @@ export function contributionCeilingFor(kind: AccountKind, age: number): number |
  *  R19 entry gate's today figure is unchanged). Required year, never defaulted: a NaN / absent year
  *  throws inside the index (a silent flat catch-up is the rosy default this exists to remove). `priceShift`: the stress
  *  copy's higher-inflation shift (the engine-stresses plan's KTD6.3; 0 on every plan's own build), REQUIRED. */
-export function contributionCeilingInYear(kind: AccountKind, age: number, calendarYear: number, priceShift: number): number | null {
+export function contributionCeilingInYear(kind: AccountKind, age: number, calendarYear: number, priceShift: PriceShift): number | null {
   // Every kind validates the year, not only the one that reads it — the fail-loud promise above is
   // the function's, never a branch's (a NaN year from a desynced caller must surface on a 401(k) too).
   if (!Number.isInteger(calendarYear)) {

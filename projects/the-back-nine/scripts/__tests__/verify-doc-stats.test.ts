@@ -88,19 +88,40 @@ describe('doc test-count drift sentinel', () => {
       expect(ok).toBe(true)
     })
 
-    it('FAILS a stale case count', () => {
+    // Briggsy, 2026-12-09: the count is retyped weekly (Mondays), so a count that only LAGS the live
+    // suite is a NOTE, never a red. The two surfaces must still agree with each other.
+    it('NOTES, never fails, a case count the live suite has moved past', () => {
       const { ok, results } = checkDocStats(actual, [
         { surface: 'README.md', claim: { cases: 942, files: 45 } },
+        { surface: 'docs/roadmap.md', claim: { cases: 942, files: 45 } },
       ])
-      expect(ok).toBe(false)
+      expect(ok).toBe(true)
+      expect(results.every((r) => r.lagging === true)).toBe(true)
       expect(results[0]!.reason).toContain('942 tests')
+      expect(results[0]!.reason).toContain('962')
     })
 
-    it('FAILS a stale file count', () => {
-      const { ok } = checkDocStats(actual, [
+    it('NOTES, never fails, a file count the live suite has moved past', () => {
+      const { ok, results } = checkDocStats(actual, [
         { surface: 'README.md', claim: { cases: 962, files: 44 } },
       ])
+      expect(ok).toBe(true)
+      expect(results[0]!.lagging).toBe(true)
+    })
+
+    it('a count that matches the live suite carries no note', () => {
+      const { results } = checkDocStats(actual, [{ surface: 'README.md', claim: { cases: 962, files: 45 } }])
+      expect(results[0]!.lagging).toBeUndefined()
+    })
+
+    it('FAILS two surfaces that disagree with each other even when both lag the live suite (a half retype)', () => {
+      const { ok, results } = checkDocStats(actual, [
+        { surface: 'README.md', claim: { cases: 950, files: 45 } },
+        { surface: 'docs/roadmap.md', claim: { cases: 942, files: 45 } },
+      ])
       expect(ok).toBe(false)
+      expect(results.every((r) => !r.ok)).toBe(true)
+      expect(results[0]!.reason).toContain('retype every surface together')
     })
 
     it('FAILS a surface whose claim went missing (reworded away)', () => {

@@ -1,7 +1,9 @@
 /**
  * Documentation test-count drift sentinel. Fails the build (exit 1) when a doc
- * surface that quotes the suite size ("NNN tests across NN files") disagrees with
- * the LIVE suite — or when two surfaces silently drift apart from each other.
+ * surface that quotes the suite size ("NNN tests across NN files") loses its claim,
+ * or when two surfaces silently drift apart from each other. A count that merely
+ * lags the LIVE suite prints a NOTE and passes: since 2026-12-09 (Briggsy) the count
+ * is retyped weekly, on Mondays (`checkDocStats` says why).
  *
  * Why this exists: the test count + file count are hand-typed into README.md and
  * docs/roadmap.md. Adding a test stales them, and because the same fact lives on
@@ -82,23 +84,43 @@ export interface SurfaceResult {
   claim: SuiteCounts | null
   ok: boolean
   reason?: string
+  /** The claim differs from the live suite. Printed as a NOTE, never a failure: the count is retyped weekly. */
+  lagging?: boolean
 }
 
-/** Compare each surface's claim against the live counts. A missing claim fails. */
+/**
+ * Compare each surface's claim against the other surfaces and the live counts.
+ * FAILS: a surface with no claim, or two surfaces that disagree with each other (a half-done retype).
+ * NEVER FAILS: claims that agree with each other but differ from the live suite. Briggsy, 2026-12-09:
+ * the count is retyped once a week, on Mondays beside the weekly `engine:identity` run (the project
+ * CLAUDE.md's Test cadence), not in every commit that adds a test. In two days a stale count was 50
+ * of 71 local reds, and since 2026-11-20 none of its 215 retypes exposed a lost test (the 9 drops
+ * were all planned deletions), while CI runs this same gate on every push.
+ */
 export function checkDocStats(
   actual: SuiteCounts,
   surfaces: { surface: string; claim: SuiteCounts | null }[],
 ): { ok: boolean; results: SurfaceResult[] } {
+  const distinctClaims = new Set(surfaces.flatMap(({ claim }) => (claim ? [`${claim.cases}/${claim.files}`] : [])))
   const results = surfaces.map(({ surface, claim }): SurfaceResult => {
     if (!claim) {
       return { surface, claim, ok: false, reason: 'no "NNN tests across NN files" claim found' }
+    }
+    if (distinctClaims.size > 1) {
+      return {
+        surface,
+        claim,
+        ok: false,
+        reason: `claims ${claim.cases} tests / ${claim.files} files, and another tracked surface claims otherwise: retype every surface together (live suite ${actual.cases} / ${actual.files})`,
+      }
     }
     if (claim.cases !== actual.cases || claim.files !== actual.files) {
       return {
         surface,
         claim,
-        ok: false,
-        reason: `claims ${claim.cases} tests / ${claim.files} files; live suite is ${actual.cases} / ${actual.files}`,
+        ok: true,
+        lagging: true,
+        reason: `claims ${claim.cases} tests / ${claim.files} files; live suite is ${actual.cases} / ${actual.files} (retyped Mondays)`,
       }
     }
     return { surface, claim, ok: true }
@@ -601,13 +623,15 @@ function main(): number {
 
   const { ok, results } = checkDocStats(actual, surfaces)
   for (const r of results) {
-    if (r.ok) console.log(`  OK     ${r.surface} — ${r.claim!.cases} tests / ${r.claim!.files} files`)
+    if (r.ok && r.lagging) console.log(`  NOTE   ${r.surface} — ${r.reason}`)
+    else if (r.ok) console.log(`  OK     ${r.surface} — ${r.claim!.cases} tests / ${r.claim!.files} files`)
     else console.error(`  STALE  ${r.surface} — ${r.reason}`)
   }
+  const lagging = results.some((r) => r.lagging)
   let failed = !ok
   if (!ok) {
     console.error(
-      `[verify:doc-stats] a doc surface disagrees with the live suite (${actual.cases} tests / ${actual.files} files). Update the count(s) above.`,
+      `[verify:doc-stats] the tracked surfaces' test counts are missing or disagree with each other (live suite ${actual.cases} tests / ${actual.files} files). Retype them together.`,
     )
   }
 
@@ -687,8 +711,11 @@ function main(): number {
     console.error('[verify:doc-stats] FAILED — see the STALE / STRAY / SHAPE lines above.')
     return 1
   }
+  const countLine = lagging
+    ? `the tracked surfaces agree on a test count the live suite has moved past (${actual.cases} tests / ${actual.files} files now; retyped Mondays)`
+    : `every tracked surface matches the live suite (${actual.cases} tests / ${actual.files} files)`
   console.log(
-    `[verify:doc-stats] OK — every tracked surface matches the live suite (${actual.cases} tests / ${actual.files} files); the register header, its single home, the insights index, every line-numbered citation, every insight's four required sections and the TODO's shape hold.`,
+    `[verify:doc-stats] OK — ${countLine}; the register header, its single home, the insights index, every line-numbered citation, every insight's four required sections and the TODO's shape hold.`,
   )
   return 0
 }

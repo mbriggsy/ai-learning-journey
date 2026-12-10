@@ -1204,7 +1204,7 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
     expect(offer).toMatchObject({ firstYear: 2031, lastYear: 2080, mainHome: true })
     expect(oneTimeCommit(offer, 'moved', 2028)).toEqual({ kind: 'wait', words: slots.trayOneTimeSaleYearRange(2031, 2080, 2030) })
     expect(slots.trayOneTimeSaleYearRange(2031, 2080, 2030)).toBe(
-      'Pick a year from 2031 to 2080. A home sale moves only to a later year here, because what you told us about living there, and what you’d keep after the loan, is for 2030.',
+      'Pick a year from 2031 to 2080. A home sale moves only to a later year here, because what you told us about living there, and what you’d keep, is for 2030.',
     )
     expect(oneTimeCommit(offer, 'moved', 2031)).toMatchObject({ kind: 'lever', lever: { op: 'move', year: 2031 } })
   })

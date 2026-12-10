@@ -14,6 +14,7 @@ import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
 import { NetWorth } from '../../NetWorth'
 import { netWorthView, type DrawerTarget } from '../../profileView'
+import { loanPayoffFloor, loanReadMonth } from '../loanFields'
 
 /**
  * Gap 4's U7 (the plan's U7 test scenarios), on the real store and the real drawer: a loan added, renamed, re-read,
@@ -111,6 +112,64 @@ describe('the loan drawer: add, edit, delete (R5, KTD7)', () => {
     expect(loansOf(model)![0]).toMatchObject({ balance: 280_000, balanceYear: Y + 2, balanceMonth: 5 })
   })
 
+  it('in a later year a typed early payoff year is floored at this year, never the read year; a kept stored year still saves on a rename (b9-56)', () => {
+    vi.setSystemTime(new Date(Y + 2, 4, 10, 12))
+    // (i) `mortgage` is read in January of Y; the clock is in Y + 2. A typed Y + 1 is past: refused, naming Y + 2, with no lump.
+    const { model } = profileStore(MORTGAGE)
+    let dialog = open(model, { kind: 'loan', id: 'loan-mortgage' })
+    type(box(dialog, copy.loanPayoffLabel), String(Y + 1))
+    expect(within(dialog).queryByText(/still owed is paid at once/), 'no lump for a year Save refuses').toBeNull()
+    save(dialog)
+    expect(within(dialog).getByText(slots.errLoanPayoffPast(Y + 2))).toBeInTheDocument()
+    expect(loansOf(model)![0]!.payoffYear).toBeUndefined()
+    cleanup()
+    // (ii) A loan saved last year with an early payoff in Y + 1: a rename now keeps it (never re-floored at today).
+    const kept: ScenarioDraft = { ...MORTGAGE, loans: [{ ...MORTGAGE.loans![0]!, payoffYear: Y + 1 }] }
+    const second = profileStore(kept)
+    dialog = open(second.model, { kind: 'loan', id: 'loan-mortgage' })
+    type(box(dialog, copy.loanNameLabel), 'Home loan')
+    save(dialog)
+    expect(loansOf(second.model)![0]).toMatchObject({ name: 'Home loan', payoffYear: Y + 1, balanceYear: Y })
+    // The one floor both readers use.
+    expect(loanPayoffFloor(Y + 1, kept.loans![0], Y, { year: Y + 2, month: 5 })).toBe(Y)
+    expect(loanPayoffFloor(Y + 3, kept.loans![0], Y, { year: Y + 2, month: 5 })).toBe(Y + 2)
+    expect(loanPayoffFloor(Y + 1, undefined, Y, { year: Y + 2, month: 5 })).toBe(Y + 2)
+  })
+
+  it('a payment above the first month’s interest that is not paid off within 100 years is refused in its own words (b9-56)', () => {
+    const { model, recompute } = profileStore(RETIRED)
+    const dialog = open(model, { kind: 'new-loan' })
+    typeAe3(dialog)
+    // $1,502 a month on $300,000 at 6%: the first month's interest is $1,500, so the interest words would be false.
+    type(box(dialog, copy.loanPaymentLabel), '1,502')
+    expect(within(dialog).queryByText(/paid off in/), 'no payoff to read back').toBeNull()
+    save(dialog)
+    expect(within(dialog).getByText(slots.errLoanOutlivesWalk(100))).toBeInTheDocument()
+    expect(slots.errLoanOutlivesWalk(100)).toBe('At this payment the loan isn’t paid off within 100 years. Check the payment against your statement.')
+    expect(within(dialog).queryByText(/first month’s interest/)).toBeNull()
+    expect(loansOf(model)).toBeUndefined()
+    expect(recompute).not.toHaveBeenCalled()
+  })
+
+  it('a rate of 6.875% shows as typed after the commit and reaches the record exactly (b9-56)', () => {
+    const { model } = profileStore(RETIRED)
+    const dialog = open(model, { kind: 'new-loan' })
+    typeAe3(dialog)
+    type(box(dialog, copy.loanRateLabel), '6.875')
+    expect(box(dialog, copy.loanRateLabel)).toHaveValue('6.875')
+    save(dialog)
+    expect(loansOf(model)![0]!.interestRate).toBe(6.875 / 100)
+    cleanup()
+    // A stored 0.06875 opens as "6.875".
+    const stored = profileStore({ ...MORTGAGE, loans: [{ ...MORTGAGE.loans![0]!, interestRate: 0.06875 }] })
+    expect(box(open(stored.model, { kind: 'loan', id: 'loan-mortgage' }), copy.loanRateLabel)).toHaveValue('6.875')
+  })
+
+  it('a balance read before the build year is read as the build year’s January (T1)', () => {
+    expect(loanReadMonth(undefined, 300_000, { year: Y - 1, month: 6 }, Y)).toEqual({ year: Y, month: 1 })
+    expect(loanReadMonth(undefined, 300_000, { year: Y, month: 6 }, Y)).toEqual({ year: Y, month: 6 })
+  })
+
   it('a payment at or below the first month’s interest is refused in words, and Save holds', () => {
     const { model, recompute } = profileStore(RETIRED)
     const dialog = open(model, { kind: 'new-loan' })
@@ -128,6 +187,8 @@ describe('the loan drawer: add, edit, delete (R5, KTD7)', () => {
     const dialog = open(model, { kind: 'loan', id: 'loan-mortgage' })
     const payoffBox = box(dialog, copy.loanPayoffLabel)
     type(payoffBox, String(Y - 1))
+    // Below the floor no lump reads back (the walk holds nothing before the read year: it would say "the $0 still owed").
+    expect(within(dialog).queryByText(/still owed is paid at once/), 'no lump before the floor').toBeNull()
     save(dialog)
     expect(within(dialog).getByText(slots.errLoanPayoffPast(Y))).toBeInTheDocument()
     type(payoffBox, String(Y + 30))
@@ -308,6 +369,16 @@ describe('Net Worth’s Loans (R9; U7 step 5)', () => {
     expect(list()).toHaveClass('hidden')
     rerender(<Page d={MORTGAGE} />)
     expect(list()).not.toHaveClass('hidden')
+  })
+
+  it('a Loans pick with no loan keeps the kinds list on the phone, so Investment stays one press away (b9-56)', () => {
+    render(<Page d={RETIRED} />)
+    const list = () => screen.getByRole('list', { name: copy.profileNetWorthCategoriesLabel })
+    act(() => fireEvent.click(kind('loans')))
+    expect(shownKind()).toBe('loans')
+    expect(list()).not.toHaveClass('hidden')
+    act(() => fireEvent.click(kind('investment')))
+    expect(list()).toHaveClass('hidden')
   })
 })
 

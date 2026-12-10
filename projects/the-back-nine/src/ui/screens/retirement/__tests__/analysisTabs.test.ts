@@ -553,6 +553,28 @@ describe('Retirement Details', () => {
     expect(two.charts.map((c) => c.id)).toContain('spending-comparison')
   })
 
+  it('the Spending note says the bars hold the loan payments where a shown year charges a loan; never without one (b9-56)', () => {
+    expect(RETIRED.rows.some((r) => (r.loanPayments ?? 0) > 0), '[test setup] no loan on the plain rows').toBe(false)
+    const notesOf = (chart: RetirementDetailsChart, o: Partial<AnalysisInput>) => {
+      const v = rd(chart, o)
+      if (v.kind === 'words') throw new Error(v.kind)
+      return v.notes
+    }
+    const plain = { compared: side('compared', ready(RETIRED.rows)), alternative: side('alternative', ready(RETIRED.rows)) }
+    for (const chart of ['spending:compared', 'spending-comparison'] as const) {
+      expect(notesOf(chart, plain)).toContain(copy.rdSpendNote)
+      expect(notesOf(chart, plain)).not.toContain(copy.rdSpendNoteLoans)
+    }
+    // A loan charged in the first two retired years (the row's `spending` holds it, KTD8).
+    const loaned = RETIRED.rows.map((r) => (r.t < 2 ? { ...r, loanPayments: 21_584 } : r))
+    const withLoan = { compared: side('compared', ready(loaned)), alternative: side('alternative', ready(RETIRED.rows)) }
+    for (const chart of ['spending:compared', 'spending-comparison'] as const) {
+      expect(notesOf(chart, withLoan)).toContain(copy.rdSpendNoteLoans)
+      expect(notesOf(chart, withLoan)).not.toContain(copy.rdSpendNote)
+    }
+    expect(copy.rdSpendNoteLoans.startsWith('Spending is your budget, out-of-pocket medical included, plus your loan payments.')).toBe(true)
+  })
+
   it('the comparisons count ONE window, the retired years both sides share, from the later first retired year', () => {
     const later: TableMeta = { ...WORKING_META, stopYear: START + 5 }
     const o = { compared: side('compared', ready(RETIRED.rows, WORKING_META)), alternative: side('alternative', ready(RETIRED.rows, later)) }

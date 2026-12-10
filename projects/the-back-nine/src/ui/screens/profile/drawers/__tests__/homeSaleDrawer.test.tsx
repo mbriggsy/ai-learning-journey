@@ -17,7 +17,7 @@ import { profileStore } from '../../__tests__/profileStore'
 import { blueprintView, type BlueprintInput } from '../../blueprintView'
 import { DrawerFor } from '../../drawerHost'
 import { incomeView, type DrawerTarget } from '../../profileView'
-import { storedSaleAt } from '../oneTimeFields'
+import { homeSaleLoanWords, storedSaleAt } from '../oneTimeFields'
 
 /**
  * Gap 5's U11 (the plan's U11 test scenarios), on the real store and the real composers: a home sale added, edited and
@@ -379,5 +379,42 @@ describe('Blueprint (R13) and the Add menus', () => {
     expect(leaves(incomeView(RETIRED, false).add!.items)).toContainEqual({ kind: 'new-home-sale' })
     expect(incomeView({ ...RETIRED, incomeStreams: [] }, false).lines).toContain(copy.profileIncomeOtherNone)
     expect(copy.profileIncomeOtherNone).toContain('a home sale')
+  })
+})
+
+describe('a loan on the plan (b9-56, the loan half’s review): the payoff is counted once', () => {
+  // `mortgage`: $300,000 at 6% read January of the build year, $1,798.65 a month, so its 360th payment (the $1.58 left
+  // over folded in) falls in December of Y + 29, its last charge year.
+  const MORTGAGE = DEV_SEEDS.mortgage
+  const loan = MORTGAGE.loans![0]!
+  it('the kept help names the loan and the sale year; the read-back names only a loan still charging after the sale year', () => {
+    const words = homeSaleLoanWords(MORTGAGE, Y + 4)
+    expect(words.keptHelp).toBe(slots.homeSaleKeptHelpLoans(['Mortgage'], Y + 4))
+    expect(words.keptHelp).toContain('Don’t take off “Mortgage”, entered on Net Worth')
+    expect(words.keptHelp).toContain(`set its early payoff year there to ${Y + 4}`)
+    expect(words.loans).toEqual([slots.homeSaleLoanRunsPast('Mortgage', Y + 4)])
+    expect(homeSaleLoanWords(MORTGAGE, Y + 28).loans, 'its last year, Y + 29, is after a Y + 28 sale').toHaveLength(1)
+    expect(homeSaleLoanWords(MORTGAGE, Y + 29).loans, 'nothing charged after a sale in its last year').toEqual([])
+    const paidAtSale: ScenarioDraft = { ...MORTGAGE, loans: [{ ...loan, payoffYear: Y + 4 }] }
+    expect(homeSaleLoanWords(paidAtSale, Y + 4).loans, 'an early payoff in the sale year ends it there').toEqual([])
+    expect(homeSaleLoanWords(paidAtSale, Y + 4).keptHelp, 'the help still says not to take it off').toBe(slots.homeSaleKeptHelpLoans(['Mortgage'], Y + 4))
+    // Until the drawer has a year, the help says "the year it closes" and no loan line shows.
+    expect(homeSaleLoanWords(MORTGAGE, undefined)).toEqual({ keptHelp: slots.homeSaleKeptHelpLoans(['Mortgage'], null), loans: [] })
+    expect(slots.homeSaleKeptHelpLoans(['Mortgage'], null)).toContain('to the year it closes')
+    // Two loans: both named, "one of them".
+    const two: ScenarioDraft = { ...MORTGAGE, loans: [loan, { ...loan, id: 'loan-car', name: 'Car loan', balance: 20_000, monthlyPayment: 500 }] }
+    expect(homeSaleLoanWords(two, Y + 4).keptHelp).toContain('Don’t take off “Mortgage” and “Car loan”, entered on Net Worth: if one of them is on this home')
+    expect(homeSaleLoanWords(two, Y + 4).loans, 'the car loan ends before Y + 4').toEqual([slots.homeSaleLoanRunsPast('Mortgage', Y + 4)])
+  })
+  it('a plan with no loan keeps today’s words exactly', () => {
+    expect(homeSaleLoanWords(HOMESALE, Y + 4)).toEqual({ keptHelp: copy.homeSaleKeptHelp, loans: [] })
+    expect(copy.homeSaleKeptHelp).toBe('What’s left after paying off any loan on it and buying the next home, before any income tax on the sale. $0 if nothing is left.')
+  })
+  it('the drawer shows the loan help under the kept figure and the loan line under the fields', () => {
+    const { model } = profileStore(withItems(MORTGAGE, [sale()]))
+    const dialog = open(model, { kind: 'home-sale', index: 0 })
+    expect(box(dialog, copy.homeSaleKeptLabel)).toHaveAccessibleDescription(slots.homeSaleKeptHelpLoans(['Mortgage'], Y + 4))
+    expect(texts(dialog, '[data-home-sale-loan]')).toEqual([slots.homeSaleLoanRunsPast('Mortgage', Y + 4)])
+    expect(texts(dialog, '[data-home-sale-housing]')[0]).not.toContain('mortgage')
   })
 })

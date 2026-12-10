@@ -210,6 +210,12 @@ function shortYears(side: ReadySide, steady: boolean): { readonly band?: { reado
   return { band: { year: e.year, label: copy.rdRanOutBand }, line: slots.rdShortRanOut(e.year, agesIn(side.meta, e.row), steady) }
 }
 
+/** The Spending part's note: with a loan charged in a shown year, it says the Spending bars hold the loan payments (the
+ *  row's `spending` holds them, KTD8; b9-56). */
+function spendNote(rows: readonly LedgerYearRow[]): string {
+  return rows.some((r) => (r.loanPayments ?? 0) > 0) ? copy.rdSpendNoteLoans : copy.rdSpendNote
+}
+
 export function retirementDetailsView(input: AnalysisInput & { readonly chart: RetirementDetailsChart }): RetirementDetailsView {
   const declared = input.alternative === null ? [input.compared] : [input.alternative, input.compared]
   const charts = detailsMenu(declared)
@@ -310,7 +316,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
       metric: slots.rdSpendingComparison(alt.mid, d.fig, d.dir, cmp.mid, window.from, window.through, steady),
-      notes: [windowNote, ...outNotes, copy.rdSpendNote, ...beforeNotes, ...tail],
+      notes: [windowNote, ...outNotes, spendNote(sides.flatMap(inWindow)), ...beforeNotes, ...tail],
       updating: gate.updating,
     }
   }
@@ -380,6 +386,6 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
     ticks: dollarTicks(Math.max(0, ...tops)),
     percent: false,
     metrics: [slots.rdSpending(formatDeltaDollar(total), from, through, steady), short.line],
-    notes: [copy.rdSpendNote, ...(rows.some((r) => r.spending === undefined) ? [copy.workbenchNoSpendingNote] : []), ...tail],
+    notes: [spendNote(rows), ...(rows.some((r) => r.spending === undefined) ? [copy.workbenchNoSpendingNote] : []), ...tail],
   }
 }

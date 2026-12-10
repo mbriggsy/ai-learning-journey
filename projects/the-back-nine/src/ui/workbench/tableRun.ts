@@ -104,6 +104,9 @@ export interface TableMeta {
    *  years say why its window runs past them from these, read with the rows (`rothLinePlan.lineYears`' `absent`). PRESENT
    *  only for a line plan. */
   readonly lineAbsences?: TableLineAbsences
+  /** Where the run charges loans and one of them carries an early payoff year (b9-56, the loan half's review): that year's
+   *  loan cell holds what was still owed, paid at once, and Cash Flows' loan note says so. PRESENT only then. */
+  readonly loanPaidOffEarly?: true
 }
 
 /** A line plan's line and why each sim year of the run has no such line ({@link TableMeta.lineAbsences}). */
@@ -336,6 +339,7 @@ export function tableRequestsOn(
       leftOverState,
       ...(saved !== undefined ? { leftOverSaved: saved } : {}),
       ...(oneTime !== undefined ? { oneTime } : {}),
+      ...(params.loanPaymentsReal !== undefined && (draft.loans ?? []).some((l) => l.payoffYear !== undefined) ? { loanPaidOffEarly: true as const } : {}),
       ...(roth !== undefined && isRothLinePlan(roth) ? { lineAbsences: { line: roth.line, years: lineYearAbsences(params, roth.line) } } : {}),
     },
     views: {

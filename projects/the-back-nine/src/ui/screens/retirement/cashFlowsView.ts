@@ -655,7 +655,7 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, rows: read
     ...([...shown].some((id) => /^inherited-\d+-already-out$/.test(id)) ? [copy.cashFlowsInheritedBookedNote] : []),
     ...([...shown].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [oneTimeWords(meta).note] : []),
     ...(shown.has('home-sale-taxed') ? [copy.cashFlowsHomeSaleTaxedNote] : []),
-    ...(shown.has('loan-payments') ? [copy.cashFlowsLoanNote] : []),
+    ...(shown.has('loan-payments') ? [meta.loanPaidOffEarly === true ? `${copy.cashFlowsLoanNote} ${copy.cashFlowsLoanPaidOffEarlyNote}` : copy.cashFlowsLoanNote] : []),
     ...(shown.has('spending') && rows.some((r) => r.spending === undefined) ? [copy.workbenchNoSpendingNote] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]

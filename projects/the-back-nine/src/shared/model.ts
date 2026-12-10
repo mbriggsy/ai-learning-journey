@@ -2977,8 +2977,8 @@ export interface LoanRecord {
   readonly balanceYear: number
   /** The month the balance was read, 1 (January) to 12; the schedule walks month by month from it. */
   readonly balanceMonth: number
-  /** The yearly interest rate, a fraction (0.06 means 6%), 0 to 0.30 (`src/shared/spendingBounds.ts`). A 0% loan takes
-   *  its own path in the schedule (no division by the rate). */
+  /** The yearly interest rate, a fraction (0.06 means 6%), 0 to 0.30 (`src/shared/spendingBounds.ts`). The schedule's
+   *  walk never divides by the rate, so 0% needs no path of its own. */
   readonly interestRate: number
   /** The monthly payment of principal and interest only (property tax and insurance stay in living expenses), in fixed
    *  dollars. Above $0. */
@@ -3898,8 +3898,9 @@ export interface HealthcareVintageV3 {
 /** The exhaustive v3 field set — U8's `checkV3Fields` checklist (burned/063: the
  *  codec arm iterates THIS list, so a field added to the interface cannot
  *  silently skip validation — it fails the compile-time tie below first).
- *  Versions 6 to 8 carry exactly this set (version 7's new shapes are all nested: an account kind, an
- *  account's `inherited` facts and a lever kind; so are version 8's, a budget line's two fields); version 5 carries it less `keptWhatIfs`, the one top-level
+ *  Versions 6 to 8 carry this set less `oneTimeInflows` and `loans` (the top-level fields versions 9 and 14 added;
+ *  version 7's new shapes are all nested: an account kind, an account's `inherited` facts and a lever kind; so are
+ *  version 8's, a budget line's two fields); version 5 carries that less `keptWhatIfs`, the one top-level
  *  field the schema-v6 bump added, and versions 3 and 4 less `workingYearLeftOver` too, the one the
  *  schema-v5 bump added (each step is label-only for that reason: a relabeled older plan lacks a key
  *  its type already calls optional). A new TOP-LEVEL field must join this

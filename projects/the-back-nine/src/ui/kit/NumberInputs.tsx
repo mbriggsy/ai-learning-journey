@@ -230,7 +230,11 @@ export type MoneyInputProps = NumberInputProps & {
    *  by default. The parse is the same either way: the committed figure always keeps its cents. */
   readonly cents?: boolean
 }
-export type PercentInputProps = NumberInputProps
+export type PercentInputProps = NumberInputProps & {
+  /** The most decimals the box shows after a commit (default `formatPercent`'s two). Display only: the committed
+   *  fraction is never snapped to it. */
+  readonly digits?: number
+}
 
 /** Dollars: `$` inside the box, whole-dollar display, parsed by `parseMoney`. */
 export function MoneyInput({ cents = false, ...props }: MoneyInputProps) {
@@ -238,8 +242,8 @@ export function MoneyInput({ cents = false, ...props }: MoneyInputProps) {
 }
 
 /** A percent: `%` on the right, the figure right-aligned, parsed by `parsePercent` into a fraction. */
-export function PercentInput(props: PercentInputProps) {
-  return <NumberInput affix={PERCENT} {...props} />
+export function PercentInput({ digits, ...props }: PercentInputProps) {
+  return <NumberInput affix={digits === undefined ? PERCENT : { ...PERCENT, format: (v) => formatPercent(v, digits) }} {...props} />
 }
 
 export type WholeInputProps = NumberInputProps & {

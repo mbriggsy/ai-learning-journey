@@ -192,13 +192,18 @@ export const copy = {
   budgetRateLabel: 'Percent it goes up each year',
   errBudgetRateRange: 'Type how much it goes up each year, more than 0% and up to 15%, or pick another choice above.',
   // On the date route a line's years count from the stop the answer tests, so a fixed payment's last year moves with it
-  // (a stopgap while the calendar-frame end is open, gap 4's U11 files it).
+  // (a stopgap while the calendar-frame end is open, gap 4's U11 files it). Under "Stays the same dollar amount" only: a
+  // loan's payment never rises, so the loan advice is wrong under "Goes up by", which takes the first sentence alone
+  // (`budgetDateRouteEndNoteRate`; b9-56, the loan half's review).
   budgetDateRouteEndNote:
     'The tool tries different years for you to stop working, and this line’s last year moves with each one, so a payment that ends in a set calendar year can end too soon here. Add it as a loan on Net Worth instead, so it ends in its own year whatever year you stop.',
+  budgetDateRouteEndNoteRate:
+    'The tool tries different years for you to stop working, and this line’s last year moves with each one, so a cost that ends in a set calendar year can end too soon here.',
   // `slots.workingCostStaleAfterWork`'s budget arm where a line that changes at its own rate is on in year 0 (the line
   // half's review, round 2): the typed year-0 total is not what the first year after work stops costs there, and the
   // stale line has no stop year to price it at, so it names the budget and no figure (the fan note prices that year).
   workingCostStaleAfterWorkRated: 'Once you’ve both stopped working, it already uses your budget.',
+  workingCostStaleAfterWorkRatedLoans: 'Once you’ve both stopped working, it already uses your budget, plus any loan payments still running.',
   // R19 whole-budget cautions — calm, never blocking.
   budgetWarnZeroEssentials: 'Nothing here is marked essential yet, so the safety floor reads as empty.',
   budgetWarnNoYearZero:
@@ -2898,6 +2903,10 @@ export const copy = {
   rdSpendPremiums: 'Health premiums',
   rdSpendNote:
     'Spending is your budget, out-of-pocket medical included. Health premiums are the marketplace premium after its credit, Medicare with its surcharge, and the extras you entered. Income tax is the tax on the year’s Social Security, other income, withdrawals and any Roth conversion together.',
+  // Where a shown year charges a loan (its row's `loanPayments`): the Spending bars hold the payments (the row's
+  // `spending` does), so the first sentence says so (b9-56, the loan half's review). The rest as `rdSpendNote`.
+  rdSpendNoteLoans:
+    'Spending is your budget, out-of-pocket medical included, plus your loan payments. Health premiums are the marketplace premium after its credit, Medicare with its surcharge, and the extras you entered. Income tax is the tax on the year’s Social Security, other income, withdrawals and any Roth conversion together.',
   // The share leaves out income the tool doesn't keep; the columns draw every dollar paid (never a scaled Social Security
   // figure nobody was paid). Printed only where a shown year has some.
   rdNotKeptNote: 'The share above leaves out income past what a year spends, which the tool doesn’t keep; the columns show every dollar paid.',
@@ -3166,6 +3175,9 @@ export const copy = {
   cashFlowsColLoanPayments: 'Loan payments, part of Spending',
   cashFlowsLoanNote:
     'Loan payments are part of Spending, not added on top of it. A loan’s payment stays the same number of dollars, so in today’s dollars it shrinks each year until the loan is paid off.',
+  // After it, where a loan carries an early payoff year (`TableMeta.loanPaidOffEarly`): that year's cell holds the lump,
+  // never a payment (b9-56, the loan half's review).
+  cashFlowsLoanPaidOffEarlyNote: 'In the year a loan is paid off early, this holds what was still owed on it, paid at once.',
   cashFlowsColNotKept: 'Income not kept',
   cashFlowsColShortYear: 'Short year',
   cashFlowsShortYear: 'Runs out',
@@ -4075,6 +4087,10 @@ export const copy = {
   // expenses drawer, where Save asks for the figure.
   stalenessWUnansweredNote:
     'Your answer doesn’t count what a year costs while either of you still works yet: until you give that figure, each working year is figured as if your pay covers every cost, so the answer can read better than it really is.',
+  // With a loan that charges in those years: the run charges its payments, and any early payoff's lump, in no working
+  // year (`simulate.ts` charges a loan in a working year only through the pay check, which needs that figure), so the
+  // note names them (the stopgap the register's Tier 0 W entry carries while its build is open; b9-56, 2026-12-09).
+  stalenessWUnansweredLoans: 'That includes your loan payments in those working years, and any early payoff that falls in them.',
   stalenessWUnansweredCta: 'Give the figure',
   // --- The first-run stepper (Act 6 · RC14; `src/ui/screens/setup/`; ref 2.3, `rc-shell/dataentry-03.png` to `-09.png`):
   // "Start a new plan" asks the two first names, then six steps of Profile's cards. The cards and their drawers keep
@@ -4396,7 +4412,7 @@ const oneTimePickYear = (first: number, last: number | undefined): string =>
 
 /** Why a home sale moves only later (R14): the tray's year words and the year refusal's, one sentence. */
 const oneTimeSaleLater = (saleYear: number): string =>
-  `A home sale moves only to a later year here, because what you told us about living there, and what you’d keep after the loan, is for ${saleYear}.`
+  `A home sale moves only to a later year here, because what you told us about living there, and what you’d keep, is for ${saleYear}.`
 
 /** A gift's year R15's rule flags against the balances on screen (R8): the tray's year words and the refusal's. The Income
  *  page asks whether the money came only for the balances' own year (`asksArrivedBySave`), so only that year's words send
@@ -4991,8 +5007,11 @@ export const slots = {
     `This range prices your essentials only — about $${essentialsFormatted} a year to start, medical included. Your full budget would be about $${fullFormatted}.`,
   /** Gap 4's U13 (R12's loan half): after a track note that quotes figures (a working year's, the spending, the budget's
    *  two levels), the loan payments that come on top of every one of them, through their last year, in the verdict's own
-   *  words (`verdictLoans`). True of each figure: a loan is charged beside W in a working year and in both the essentials
-   *  and the full need in a retired one (KTD8). The notes that quote no figure take none. `lastYear` as `verdictLoans`'. */
+   *  words (`verdictLoans`). True of the run where it rides: with W, a loan is charged beside W in a working year and in
+   *  both the essentials and the full need in a retired one (KTD8). With no W the run charges a loan in no working year,
+   *  so `answerView.ts` passes the loans only where one still charges at or after the crowned stop's calendar year (the
+   *  W banner names the working years' gap; b9-56, 2026-12-09). The notes that quote no figure take none. `lastYear` as
+   *  `verdictLoans`'. */
   bandLoansOnTop: (lastYear: number | null): string => `Your loan payments come on top of these figures${lastYear === null ? '' : ` through ${lastYear}`}.`,
   /** Gap 4's U13 (R12, KTD10): where the household gives its spending (the one figure's help, the budget's worksheet),
    *  the loans entered on Net Worth by name, and that they are left out. The loan drawer says the reverse; the money
@@ -5318,10 +5337,13 @@ export const slots = {
   // discretionary line rides the anchor, never the quote) and from later years on a ramped plan, so it is named as the
   // budget's and "to start", unconditionally (the round review of walk 5's round: the ramp law, `budgetAnchorRampNote`
   // and the "to start" precedent; one name never wears two figures in one paragraph).
-  workingCostStaleAfterWork: (spendingFormatted: string, fromSpending: boolean): string =>
+  // With a loan on the plan (`loans`): the spending figure never holds one (KTD8), so the sentence adds the payments
+  // still running, never "through YEAR" (b9-56, the loan half's review). The rated arm's twin is
+  // `workingCostStaleAfterWorkRatedLoans`.
+  workingCostStaleAfterWork: (spendingFormatted: string, fromSpending: boolean, loans = false): string =>
     fromSpending
-      ? `Once you’ve both stopped working, it already uses your spending of $${spendingFormatted} a year.`
-      : `Once you’ve both stopped working, it already uses your budget, about $${spendingFormatted} a year to start.`,
+      ? `Once you’ve both stopped working, it already uses your spending of $${spendingFormatted} a year${loans ? ', plus any loan payments still running' : ''}.`
+      : `Once you’ve both stopped working, it already uses your budget, about $${spendingFormatted} a year to start${loans ? ', plus any loan payments still running' : ''}.`,
   // "IF A WORKING YEAR COSTS $X:" — the second label (a condition: the red team's attack on "At today's"), then what
   // updating W to the quote or more does, read off the money picture with W re-confirmed at the quote
   // (`workingYearCheckAtQuote`), never S − (quote − W). The engine credits each both-alive working year at most the
@@ -6087,8 +6109,17 @@ export const slots = {
   homeSaleStateAll: (state: string): string => `${state}, this plan’s state, taxes all of the gain.`,
   homeSaleStateNoIncomeTax: (state: string): string => `${state}, this plan’s state, has no income tax.`,
   /** R11's housing sentence, by route (`year` null until the drawer has one); gap 4's `budgetDateRouteEndNote` the pattern. */
+  /** The kept question's help when the plan holds a loan (b9-56, the loan half's review): a loan entered on Net Worth
+   *  keeps charging after a sale, or charges what is still owed as a lump in its early payoff year, so the kept figure
+   *  must not take it off as well, or the payoff counts twice. Names via the list joiner; `year` null until the drawer has
+   *  one. No loan: `homeSaleKeptHelp`, unchanged. */
+  homeSaleKeptHelpLoans: (names: readonly string[], year: number | null): string =>
+    `What’s left after buying the next home, before any income tax on the sale. Don’t take off ${andList(names.map((n) => `“${n}”`))}, entered on Net Worth: if ${names.length > 1 ? 'one of them is' : 'it’s'} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}, and it’s paid once, out of your savings that year. Take off any other loan on it. $0 if nothing is left.`,
+  /** The sale drawer's read-back for a loan whose last payment comes after the sale year (b9-56, the loan half's review). */
+  homeSaleLoanRunsPast: (name: string, year: number): string =>
+    `“${name}” still has payments after ${year}. If it’s on this home, set its early payoff year to ${year} on Net Worth, or they keep coming after the sale.`,
   homeSaleHousingLine: (year: number | null, dateRoute: boolean): string =>
-    `Selling a home can end some housing costs, such as a mortgage payment or property tax, and start others, such as rent or a retirement community’s monthly fee. The answer doesn’t change your spending when the home sells: change those costs, or add new ones, in Expenses.${
+    `Selling a home can end some housing costs, such as property tax or home insurance, and start others, such as rent or a retirement community’s monthly fee. The answer doesn’t change your spending when the home sells: change those costs, or add new ones, in Expenses.${
       dateRoute
         ? ` A spending line’s years count from when work stops, so a line can’t yet be set to start or end in ${year === null ? 'the year it closes' : year}, and it may start or end in a different year on each stop the answer tries.`
         : ''
@@ -6532,7 +6563,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2939` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2942` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -8396,6 +8427,9 @@ export const slots = {
   errLoanRate: (min: string, max: string): string => `Type the yearly rate, from ${min}% to ${max}%.`,
   errLoanNeverPaidOff: (interest: string): string =>
     `At this payment the balance never goes down: the first month’s interest alone is $${interest}. Check the payment, the balance and the rate.`,
+  /** A payment above the first month's interest that the walk still finds unpaid after its century (`loanProblems`'
+   *  `outlives-walk`; b9-56): the interest words would be false there, so its own sentence. */
+  errLoanOutlivesWalk: (years: number): string => `At this payment the loan isn’t paid off within ${years} years. Check the payment against your statement.`,
   errLoanPayoffPast: (year: number): string => `Type ${year} or later: an early payoff year can’t be in the past.`,
   errLoanPayoffAfterNatural: (monthYear: string): string =>
     `At this payment it’s paid off in ${monthYear}, before that year. Leave this blank, or type an earlier year.`,

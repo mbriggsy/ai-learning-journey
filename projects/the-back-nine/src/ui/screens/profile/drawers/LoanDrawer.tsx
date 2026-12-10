@@ -49,7 +49,7 @@ export function LoanDrawer({ at, model, open, readOnly, leaveAsk, onClose, onClo
   const couple = opened.people.length > 1
   const people = ([0, 1] as const).map((i) => tablePerson(opened, i, 0, 0))
   const readIn = loanBalanceReadIn(stored, form, now)
-  const readBacks = loanReadBacks(loanCandidate(form, stored, id, now, opened.startCalendarYear))
+  const readBacks = loanReadBacks(loanCandidate(form, stored, id, now, opened.startCalendarYear), stored, now)
   const leaveOut = loanLeaveOutWords(opened, form.monthlyPayment)
   return (
     <ProfileDrawer
@@ -131,6 +131,8 @@ export function LoanDrawer({ at, model, open, readOnly, leaveAsk, onClose, onClo
         <Fact stamp="loan.interestRate">
           <PercentInput
             label={copy.loanRateLabel}
+            // A statement's rate can carry three decimals (6.875%): shown whole, never "6.88" (b9-56).
+            digits={3}
             description={copy.loanRateHelp}
             value={form.interestRate}
             invalidMessage={copy.profileInvalidPercent}

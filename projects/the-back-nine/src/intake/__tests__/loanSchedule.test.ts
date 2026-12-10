@@ -90,6 +90,27 @@ describe('loanSchedule — the walk, by calendar year (KTD7)', () => {
     expect(early.payoffLump).toBe(18_000)
   })
 
+  it('a last payment smaller than the rest is its own month: $24,100 at 0%, $500 a month from January 2026, ends with $100 in January 2030', () => {
+    // By hand: 48 payments of $500 pay $24,000 by December 2029; the $100 left is not under 1% of $500 ($5), so it is paid
+    // on its own in January 2030.
+    const s = loanSchedule({ ...AE3, balance: 24_100, interestRate: 0, monthlyPayment: 500 }, 2026, 2031)
+    expect(s.byYear).toEqual([6_000, 6_000, 6_000, 6_000, 100, 0])
+    expect(s.naturalPayoff).toEqual({ year: 2030, month: 1 })
+    expect(s.lastChargeYear).toBe(2030)
+  })
+
+  it('a re-read balance’s last year holds its full months and the smaller last payment: $280,000 at 6%, $1,798.65 read May 2028, charges $10,961.88 in 2053', () => {
+    // By the closed form: 302 payments leave $169.136644; the 303rd (July 2053) pays it with a month's interest,
+    // $169.982327 (over 1% of the payment, so its own month). 2053 holds January to June (6 × $1,798.65) and July.
+    expect(closedForm(280_000, 0.06, 1_798.65, 302)).toBeCloseTo(169.136644, 5)
+    expect(closedForm(280_000, 0.06, 1_798.65, 303)).toBeLessThan(0)
+    const s = loanSchedule({ ...AE3, balance: 280_000, balanceYear: 2028, balanceMonth: 5 }, 2028, 2054)
+    expect(s.byYear[2053 - 2028]).toBeCloseTo(10_961.88, 2)
+    expect(s.byYear[2052 - 2028]).toBeCloseTo(YEARLY, 6)
+    expect(s.byYear[2054 - 2028]).toBe(0)
+    expect(s.naturalPayoff).toEqual({ year: 2053, month: 7 })
+  })
+
   it('an early payoff in the natural payoff year itself pays the balance at that year’s start, never below 0', () => {
     const s = loanSchedule({ ...AE3, payoffYear: 2055 }, 2026, 2060)
     expect(s.payoffLump).toBeCloseTo(closedForm(300_000, 0.06, 1_798.65, 348), 4)
@@ -124,6 +145,17 @@ describe('loanProblems — what only the walk can see (KTD7)', () => {
 
   it('an early payoff year past the natural payoff is named, with the payoff it passes', () => {
     expect(loanProblems({ ...AE3, payoffYear: 2056 })).toEqual([{ kind: 'payoff-after-natural', naturalPayoff: { year: 2055, month: 12 } }])
+  })
+
+  it('a payment above the first month’s interest that finds no payoff within the walk’s century is its own kind (b9-56)', () => {
+    // $1,502 on $300,000 at 6% (first month's interest $1,500), and $200 on $300,000 at 0% (1,500 months).
+    expect(loanProblems({ ...AE3, monthlyPayment: 1_502 })).toEqual([{ kind: 'outlives-walk', years: 100 }])
+    expect(loanProblems({ ...AE3, interestRate: 0, monthlyPayment: 200 })).toEqual([{ kind: 'outlives-walk', years: 100 }])
+    expect(loanProblems({ ...AE3, monthlyPayment: 1_502, payoffYear: 2040 }), 'refused whatever the early payoff year').toEqual([{ kind: 'outlives-walk', years: 100 }])
+    // 99 years is inside it: $252.53 on $300,000 at 0% pays 1,187 months of $252.53 ($299,753.11), then the $246.89 left
+    // (over 1% of the payment) in month 1,188, December 2124.
+    expect(loanProblems({ ...AE3, interestRate: 0, monthlyPayment: 252.53 })).toEqual([])
+    expect(loanSchedule({ ...AE3, interestRate: 0, monthlyPayment: 252.53 }, 2026, 2026).naturalPayoff).toEqual({ year: 2124, month: 12 })
   })
 
   it('a loan that pays off, with or without an early payoff at or before its natural one, has none', () => {

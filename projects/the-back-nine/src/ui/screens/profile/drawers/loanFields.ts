@@ -94,6 +94,16 @@ export function loanBalanceReadIn(stored: LoanRecord | undefined, form: LoanForm
   return monthYearWords(stored.balanceYear, stored.balanceMonth)
 }
 
+/**
+ * The earliest early payoff year the drawer takes (the one floor `buildLoan` refuses below and `loanReadBacks` reads):
+ * never before the year the balance is read (the codec's law), and a year typed now never in the past, so it is the later
+ * of the read year and this year. A kept stored year is floored at the read year only: a payoff year saved last year
+ * still saves on a rename this year (never re-floored at today).
+ */
+export function loanPayoffFloor(payoffYear: number, stored: LoanRecord | undefined, readYear: number, now: LoanMonth): number {
+  return payoffYear === stored?.payoffYear ? readYear : Math.max(readYear, now.year)
+}
+
 const positive = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v) && v > 0
 const rateOk = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v) && interestRateInRange(v)
 const percentWords = (fraction: number): string => String(Number((fraction * 100).toFixed(2)))
@@ -128,8 +138,8 @@ export function deleteLoan(d: ScenarioDraft, id: string): ScenarioDraft {
 
 /**
  * Save: the edited loan in the list (an edit in its own place, a new one on the end), or every refusal under the field
- * it names, the walk's problems included (KTD7: a payment that never pays the balance off, an early payoff year past the
- * natural payoff). A Save with nothing changed writes nothing (no re-stamp).
+ * it names, the walk's problems included (KTD7: a payment that never pays the balance off, or pays it off only after a
+ * century of payments, and an early payoff year past the natural payoff). A Save with nothing changed writes nothing (no re-stamp).
  */
 export function buildLoan(
   d: ScenarioDraft,
@@ -149,8 +159,7 @@ export function buildLoan(
   if (!positive(form.monthlyPayment)) fields.monthlyPayment = copy.errLoanPayment
   const read = positive(form.balance) ? loanReadMonth(stored, form.balance, now, d.startCalendarYear) : null
   if (form.payoffYear !== undefined && read !== null) {
-    // Never before the year the balance is read (the codec's law); and a year typed now is never in the past.
-    const floor = form.payoffYear === stored?.payoffYear ? read.year : Math.max(read.year, now.year)
+    const floor = loanPayoffFloor(form.payoffYear, stored, read.year, now)
     if (form.payoffYear < floor) fields.payoffYear = slots.errLoanPayoffPast(floor)
   }
   if (Object.keys(fields).length > 0 || read === null || form.owner === undefined) return { ok: false, fields }
@@ -167,6 +176,7 @@ export function buildLoan(
   }
   for (const p of loanProblems(loan)) {
     if (p.kind === 'never-paid-off') fields.monthlyPayment = slots.errLoanNeverPaidOff(formatMoneyCents(Math.round(p.firstMonthInterest * 100) / 100))
+    else if (p.kind === 'outlives-walk') fields.monthlyPayment = slots.errLoanOutlivesWalk(p.years)
     else fields.payoffYear = slots.errLoanPayoffAfterNatural(monthYearWords(p.naturalPayoff.year, p.naturalPayoff.month))
   }
   if (Object.keys(fields).length > 0) return { ok: false, fields }
@@ -178,14 +188,20 @@ export function buildLoan(
 }
 
 /** The read-backs under the fields (R11, KTD10): the payoff month with its statement check, and an early payoff's lump.
- *  Empty until the loan is complete, and for a payment that never pays it off (its refusal speaks at Save). An early
- *  payoff year past the natural payoff keeps the payoff month, which says why Save refuses it, and has no lump. */
-export function loanReadBacks(candidate: LoanRecord | null): readonly string[] {
+ *  Empty until the loan is complete, and for a payment that never pays it off within the walk's century (its refusal
+ *  speaks at Save, `loanProblems`). An early payoff year past the natural payoff keeps the payoff month, which says why
+ *  Save refuses it, and has no lump; nor does one below the floor Save refuses (`loanPayoffFloor`: the walk holds
+ *  nothing before the read year, so a lump there would read "the $0 still owed"). */
+export function loanReadBacks(candidate: LoanRecord | null, stored: LoanRecord | undefined, now: LoanMonth): readonly string[] {
   if (candidate === null) return []
   const s = loanSchedule(candidate, candidate.balanceYear, candidate.balanceYear)
   if (s.naturalPayoff === null) return []
   const out = [slots.loanPayoffReadBack(formatMoneyCents(candidate.monthlyPayment), monthYearWords(s.naturalPayoff.year, s.naturalPayoff.month))]
-  if (s.payoffLump !== undefined && candidate.payoffYear !== undefined) {
+  if (
+    s.payoffLump !== undefined &&
+    candidate.payoffYear !== undefined &&
+    candidate.payoffYear >= loanPayoffFloor(candidate.payoffYear, stored, candidate.balanceYear, now)
+  ) {
     out.push(slots.loanLumpReadBack(candidate.payoffYear, formatMoney(Math.round(s.payoffLump))))
   }
   return out

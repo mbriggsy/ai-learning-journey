@@ -61,8 +61,11 @@ export function parsePercent(text: string): number | undefined {
 const PERCENT_DIGITS = 2
 const pctFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: PERCENT_DIGITS })
 
-export function formatPercent(fraction: number | undefined): string {
-  return fraction === undefined ? '' : pctFmt.format(fraction * 100)
+export function formatPercent(fraction: number | undefined, digits: number = PERCENT_DIGITS): string {
+  if (fraction === undefined) return ''
+  // A box that shows a finer grain (the loan rate's three decimals, so 6.875% never reads "6.88"; b9-56) formats at it;
+  // the stored figure is never snapped to it.
+  return (digits === PERCENT_DIGITS ? pctFmt : new Intl.NumberFormat('en-US', { maximumFractionDigits: digits })).format(fraction * 100)
 }
 
 /**

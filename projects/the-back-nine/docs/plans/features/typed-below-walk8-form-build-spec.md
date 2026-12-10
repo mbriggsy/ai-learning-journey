@@ -30,7 +30,7 @@ round's other walk-8 items (U3, U4). No engine output moves; `src/engine` and `i
   `, not including any difference between the two answers in income tax and Medicare’s income surcharge.`
   ("between the two answers" changes one variable inside the refrain the ear keeps, ear §3.) No "the tool works out
   your tax" line (red team attack 2, conceded by every proposer: E20's shape, two scopes, and it restates an open gap's
-  stopgap, `copy.ts:489-496`).
+  stopgap, `copy.ts:494-501`).
 - **KD3. The gloss, once per composed line.** The first rider on each line carries, before its period,
   ` (the extra premium Medicare charges once you’re on it, when your income two years before was high)`. "two" is
   spelled from `magiLookbackYears` (`src/engine/constants/health.ts:240`), never typed.
@@ -43,7 +43,7 @@ round's other walk-8 items (U3, U4). No engine output moves; `src/engine` and `i
   then the moved line); the answer page reads counts and lean, the moved clause, the cap sentence, the lead.
 - **KD6. Ranges carry each end's year.** Later ranges in a run print their ends in the first range's year order; the
   first range names its end years where a later range descends. A pure law plus a property test splits any run whose
-  pairing fails (`creditsJoin` can join a drift that does not complement, `workingYearLeftOver.ts:1119-1120`).
+  pairing fails (`creditsJoin` can join a drift that does not complement, `workingYearLeftOver.ts:1121-1122`).
 - **KD7. The survivor part leaves the list** (the survivor build's KTD6 moves: as a fourth term under "both alive" it
   fails WCAG 1.3.1). A `<p>` after the list, costs first, then the same close. No survivor ratio, no "three-quarters"
   (false on c90 and c80), no "nothing left over is added" (the credit-0 rule stays unsaid, council `wf_dfb7949b-4a7`),

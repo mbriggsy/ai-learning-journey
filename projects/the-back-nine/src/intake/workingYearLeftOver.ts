@@ -480,8 +480,10 @@ function afterWorkSentence(d: ScenarioDraft): string | null {
   const spending = d.annualSpendingReal
   if (workingYearCostStaleness(d)?.quoteMoved !== true || spending === undefined || !Number.isFinite(spending) || spending <= 0) return null
   const fromSpending = workingYearQuote(d).source === 'spending'
-  if (!fromSpending && hasRatedLineAtYearZero(d.budget)) return copy.workingCostStaleAfterWorkRated
-  return slots.workingCostStaleAfterWork(formatMoney(spending), fromSpending)
+  // A loan on the plan: the spending never holds it (KTD8), so the sentence adds the payments still running (b9-56).
+  const loans = (d.loans?.length ?? 0) > 0
+  if (!fromSpending && hasRatedLineAtYearZero(d.budget)) return loans ? copy.workingCostStaleAfterWorkRatedLoans : copy.workingCostStaleAfterWorkRated
+  return slots.workingCostStaleAfterWork(formatMoney(spending), fromSpending, loans)
 }
 /** The either-way lead, in the draft's act (`WORKING_COST_ACT_COPY`). */
 const eitherWayLead = (d: ScenarioDraft): string => copy[WORKING_COST_ACT_COPY[workingYearCostAct(d)].eitherWay]

@@ -703,4 +703,18 @@ describe('selectElevatedAnswer — the spending levels with a repeat in the firs
     // While a newer run is in flight, the caption's own tail still closes the note.
     expect(bandTrackNote({ band: band('lifestyle'), loans, workingYearFigure: w, refiguring: true })?.endsWith(`2055. ${copy.answerRefiguringCaption}`)).toBe(true)
   })
+
+  // b9-56 (the loan half's review): a run with no working-year figure charges a loan in no working year, so the sentence
+  // rides only where a loan still charges at or after the crowned stop's calendar year; with W it always rides.
+  it('with no working-year figure the loan sentence rides only where a loan charges at or after the stop’s year; with one, always', () => {
+    const { workingYearCost: _w, workingYearLeftOver: _l, ...noW } = DEV_SEEDS.dateloan
+    const last = DEV_SEEDS.dateloan.loans![0]!.balanceYear + 4 // the car's last payment, December of Y + 4
+    expect(noW.startCalendarYear, '[test setup] the loan is read in the build year').toBe(DEV_SEEDS.dateloan.loans![0]!.balanceYear)
+    const at = (offset: number) => datesAnswer(confirmedAt(offset), dateBandTo(40, offset))
+    expect(levelsOf(noW, at(6)).loans, 'stop in Y + 6: the car ended in Y + 4, charged in no year of this run').toBeUndefined()
+    expect(levelsOf(noW, at(5)).loans, 'stop in Y + 5: ended the year before').toBeUndefined()
+    expect(levelsOf(noW, at(4)).loans, 'stop in Y + 4: its last year is a retired year').toEqual({ lastYear: last })
+    expect(levelsOf(noW, at(2)).loans).toEqual({ lastYear: last })
+    expect(levelsOf(DEV_SEEDS.dateloan, at(6)).loans, 'with W the run charges it beside W').toEqual({ lastYear: last })
+  })
 })

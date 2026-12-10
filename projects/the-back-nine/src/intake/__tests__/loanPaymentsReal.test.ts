@@ -71,7 +71,7 @@ describe('the loans’ series by sim year (gap 4’s U6)', () => {
     for (let t = 11; t < series.length; t++) expect(series[t], `sim year ${t}`).toBe(0)
   })
 
-  it('two loans are summed in their own dollars before the one division: the mortgage and a $24,000 car loan at 0% paying $500 a month', () => {
+  it('two loans are both counted: the mortgage and a $24,000 car loan at 0% paying $500 a month, whose payments stop after 2029 (none from 2030)', () => {
     const car: LoanRecord = { id: 'loan-car', name: 'Car loan', owner: 'first', balance: 24_000, balanceYear: 2026, balanceMonth: 1, interestRate: 0, monthlyPayment: 500 }
     const series = seriesOf({ ...MORTGAGE, loans: [AE3_LOAN, car] })
     // The car's 48 payments run 2026 to 2029: $6,000 a year.

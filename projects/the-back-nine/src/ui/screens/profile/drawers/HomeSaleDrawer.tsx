@@ -161,7 +161,7 @@ export function HomeSaleDrawer({
           <Fact stamp="inflow.amountReal">
             <MoneyInput
               label={copy.homeSaleKeptLabel}
-              description={copy.homeSaleKeptHelp}
+              description={lines.keptHelp}
               value={form.amountReal}
               invalidMessage={copy.profileInvalidMoney}
               readOnly={readOnly}
@@ -224,6 +224,12 @@ export function HomeSaleDrawer({
           {lines.money}
         </p>
       ) : null}
+      {/* A loan still charging after the sale year (b9-56): never ended by the sale, so it is named here. */}
+      {lines.loans.map((line, k) => (
+        <p key={k} className="text-body text-stone-900 tabular-nums" data-home-sale-loan="">
+          {line}
+        </p>
+      ))}
       {lines.gain.map((line, k) => (
         <p key={k} className="text-body text-stone-900 tabular-nums" data-home-sale-gain="">
           {line}

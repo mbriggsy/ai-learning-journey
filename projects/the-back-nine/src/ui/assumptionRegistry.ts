@@ -113,7 +113,7 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   enteredAccounts: { kind: 'profile', why: 'The accounts, their balances, deposits and mix: Profile → Net Worth and Savings.' },
   incomeStreams: { kind: 'profile', why: 'Pensions and other income: Profile → Income.' },
   oneTimeInflows: { kind: 'profile', why: 'Inheritances, gifts and home sales the household expects once: Profile → Income.' },
-  // Gap 4's U14 saves the loans; U7 builds their drawer on Net Worth (the fact registry files each field until then).
+  // Gap 4's U14 saves the loans; U7 built their drawer on Net Worth.
   loans: { kind: 'profile', why: 'Mortgages and other fixed-payment loans: Profile → Net Worth.' },
   tickerClassifications: {
     kind: 'internal',

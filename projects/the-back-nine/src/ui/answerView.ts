@@ -209,7 +209,20 @@ function dateBand(
   // both; read from the draft through the composer's own producer, never re-derived here).
   const workingYearFigure = workingYearFigureBesideQuote(draft) ?? undefined
   // Gap 4's U13 (R12): the loans that come on top of every figure the track note quotes (the spend never holds one).
-  const loans = loansBesideSpending(draft.loans) ?? undefined
+  // With a working-year figure the run charges a loan beside it through its last year, so the sentence is true of the run.
+  // With none (a person switched to working on Profile → Family, which never asks it), the run charges a loan in no
+  // working year (`simulate.ts` charges it there only through the pay check): the sentence then rides only where a loan
+  // still charges at or after the crowned stop's calendar year, where the run does charge it on top (b9-56, 2026-12-09;
+  // the W banner names the working years' gap, `answerNotes.ts`).
+  const loansAll = loansBesideSpending(draft.loans) ?? undefined
+  const loans =
+    loansAll === undefined ||
+    draft.workingYearCost !== undefined ||
+    at === undefined ||
+    loansAll.lastYear === null ||
+    loansAll.lastYear >= at.startCalendarYear + at.t
+      ? loansAll
+      : undefined
   return { band, bandAnnotations, bandAges, spendLevels, workingYearFigure, ...(loans !== undefined ? { loans } : {}) }
 }
 

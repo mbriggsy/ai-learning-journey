@@ -12,7 +12,7 @@
  * SEMANTICS (ranges, sums, age ordering) and remains in the path of every decoded
  * scenario before an answer renders — the codec never re-implements a domain rule,
  * so the two gates cannot disagree. It moves no field, and it changes the parsed object in
- * exactly two ways: it relabels a version-3, -4, -5, -6, -7, -8, -9, -10, -11 or -12 plan (the steps below), and it deletes a
+ * exactly two ways: it relabels a version-3, -4, -5, -6, -7, -8, -9, -10, -11, -12 or -13 plan (the steps below), and it deletes a
  * savedRecommendation that fails its checks — the one tolerated atom, reported on
  * `droppedAtoms` (the bottom of `checkV3Fields`, and the 5 → 6 step). Anything else it returns is the disk's.
  *
@@ -704,9 +704,9 @@ function checkOneTimeHomeSaleV10(v: Obj, path: string): void {
  *  before the build year, and the schedule charges no year before the plan), never reads the wall clock (the hydrate
  *  step re-runs the codec on every open, so a passed year would make a plan unopenable), and never runs the schedule
  *  (a payment that never pays the balance off is the drawer's refusal, `loanProblems`: a computed bound that tightened
- *  later would make a good saved plan read as damaged). Returns the id. §7.3, from an older copy's side: (a) yes — a
- *  version-13 copy would run the plan without the payments (rosy), and its Net Worth would drop the list on save, so
- *  the plan must not open there; hence the bump and its step's refusal. */
+ *  later would make a good saved plan read as damaged). Returns the id. §7.3, from an older copy's side: rule (a) yes —
+ *  a version-13 copy would run the plan without the payments (rosy), so the plan must not open there; hence the bump
+ *  and its step's refusal. (Rule (c) no: a version-13 copy passes `loans` through on save.) */
 function checkLoanV14(v: unknown, peopleCount: number, path: string): string {
   needObject(v, path)
   const id = needId(v, 'id', path)
@@ -1993,8 +1993,8 @@ export function decodeScenario(bytes: Uint8Array): ScenarioDecode {
     // 13 → 14, LABEL ONLY (gap 4's U14, KTD9): version 14 adds one optional top-level list, the loans (`loans`), so a
     // version-13 plan is a version-14 plan holding none, and the step writes nothing into it. Before the relabel, a plan
     // whose DISK label is 3 to 13 and that carries the list is refused: no build writing those labels writes it, and a
-    // copy at those labels would run the plan without the payments and drop the list on save (§7.3's rules (a) and (c)),
-    // so such a plan is a writer bug, named. The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note
+    // copy at those labels would run the plan without the payments (§7.3's rule (a)), so such a plan is a writer bug,
+    // named. The LITERAL successor again, never `CURRENT_SCHEMA_VERSION` (the 3 → 4 note
     // above). Read forever.
     if (version === 13) {
       const newer = versionFourteenFieldIn(parsed)

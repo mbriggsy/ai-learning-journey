@@ -35,6 +35,7 @@ import { withOneTimeInflows } from '@intake/whatIf'
 import { fieldErrorText } from '@intake/fieldErrors'
 import { formatMoney } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
+import { loanSchedule } from '@intake/loanSchedule'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { OneTimeGift, OneTimeHomeSale, OneTimeInflow } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
@@ -269,13 +270,39 @@ export interface HomeSaleReadBackLines {
   readonly gain: readonly string[]
   readonly state: readonly string[]
   readonly housing: string
+  /** The kept question's help (`homeSaleKeptHelp` for a plan with no loan). */
+  readonly keptHelp: string
+  /** One line per loan whose last payment comes after the sale year; empty until the drawer has a year. */
+  readonly loans: readonly string[]
+}
+
+/**
+ * The kept question's help and the loans' read-back (b9-56, the loan half's review). A loan entered on Net Worth keeps
+ * charging after a sale (the sale never ends it), or charges what is still owed as one lump in its early payoff year, so
+ * with a loan on the plan the help says not to take it off the kept figure and to set its early payoff year to the sale
+ * year if it is on this home; and each loan still charging after the sale year (its walk's last charge, `loanSchedule`'s
+ * `lastChargeYear`, later, or never) is named under the fields. A plan with no loan reads today's words exactly.
+ */
+export function homeSaleLoanWords(d: ScenarioDraft, year: number | undefined): Pick<HomeSaleReadBackLines, 'keptHelp' | 'loans'> {
+  const loans = d.loans ?? []
+  if (loans.length === 0) return { keptHelp: copy.homeSaleKeptHelp, loans: [] }
+  const keptHelp = slots.homeSaleKeptHelpLoans(
+    loans.map((l) => l.name),
+    year ?? null,
+  )
+  if (year === undefined) return { keptHelp, loans: [] }
+  const runsPast = loans.filter((l) => {
+    const end = loanSchedule(l, l.balanceYear, l.balanceYear).lastChargeYear
+    return end === null || end > year
+  })
+  return { keptHelp, loans: runsPast.map((l) => slots.homeSaleLoanRunsPast(l.name, year)) }
 }
 
 export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx: OneTimeInflowContext, id: string): HomeSaleReadBackLines {
   const dateRoute = isDateRoute(d)
   const year = form.year !== undefined && inOneTimeYearRange(form.year, ctx.range) ? form.year : undefined
   const housing = slots.homeSaleHousingLine(year ?? null, dateRoute)
-  const none = { money: null, gain: [], state: [], housing }
+  const none = { money: null, gain: [], state: [], housing, ...homeSaleLoanWords(d, year) }
   if (year === undefined) return none
   const deflator = nominalDeflator(d.startCalendarYear, year - d.startCalendarYear, 0)
   const closed = homeSaleFormClosed(form, ctx)
@@ -325,10 +352,10 @@ export function homeSaleReadBackLines(d: ScenarioDraft, form: HomeSaleForm, ctx:
   const state = d.retirementState
   const stateLines = state !== undefined && isPricedState(state) ? [STATE_LINE[state](STATE_NAME[state], rb.excludable), copy.homeSaleOtherStateNote] : [copy.homeSaleStateUnpriced]
   return {
+    ...none,
     money,
     gain,
     state: anyTaxed ? stateLines : [],
-    housing,
   }
 }
 

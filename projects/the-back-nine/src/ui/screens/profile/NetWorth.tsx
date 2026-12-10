@@ -78,8 +78,10 @@ export function NetWorth({ headingRef, view, selected, onOpen, caveat, title = c
               </span>
             </p>
             {/* With no loan the list switches nothing a phone reader needs: there it would stack right above the detail strip
-                saying the same words, so it is left out (the band and the strip carry the total). */}
-            <ul aria-label={copy.profileNetWorthCategoriesLabel} className={cn('flex flex-col', !view.hasLoans && 'hidden laptop:flex')}>
+                saying the same words, so it is left out (the band and the strip carry the total). Kept while Loans is the
+                shown kind, though (its last loan just deleted, or a Loans pick with none): hiding it then would leave
+                Investment unreachable until the page is re-entered (b9-56). */}
+            <ul aria-label={copy.profileNetWorthCategoriesLabel} className={cn('flex flex-col', !view.hasLoans && shownId !== 'loans' && 'hidden laptop:flex')}>
               {kinds.map((k) => (
                 <li key={k.id}>
                   <button

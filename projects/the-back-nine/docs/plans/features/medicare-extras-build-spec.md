@@ -200,7 +200,7 @@ survivor-precision win, and the ACA combined-then-split precedent is a FALSE ana
   "premiums" line traces literally true post-flip, the sole latent nit being the rare purchased
   Part A, which is consistently carved out.
 
-## F5 — disclosure routing (HARD LOCK — red-team Attack 1; healthSheetChrome.ts:1088-1098 + answerNotes.ts:126-131)
+## F5 — disclosure routing (HARD LOCK — red-team Attack 1; healthSheetChrome.ts:1088-1098 + answerNotes.ts:127-132)
 
 - The extras affirmative + per-person adopted-typical provenance + the bi-directional disclosure
   needed a **RENDERED HOME for BOTH populations**, because `showMedicarePricedNote`
@@ -211,7 +211,7 @@ survivor-precision win, and the ACA combined-then-split precedent is a FALSE ana
     names extra coverage alongside Part B and its surcharge, and an on-typical household gets a
     per-person bi-directional sentence appended INSIDE the residual paragraph via
     `composeMedicareExtrasTypicalNote` (`src/ui/healthSheetChrome.ts:1116`), wired at
-    `src/ui/answerNotes.ts:132-138`. Appended, not a new frame row — the one-frame fit law's tallest
+    `src/ui/answerNotes.ts:133-139`. Appended, not a new frame row — the one-frame fit law's tallest
     composite.
   - **Population B (near-65 date route / the Healthcare door):** the door sheet carries its OWN
     legible extras block — never buried in the six-item run-on — from

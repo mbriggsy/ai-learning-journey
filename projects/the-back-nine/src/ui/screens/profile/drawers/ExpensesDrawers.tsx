@@ -9,7 +9,9 @@
  * through which year; add and remove rows). Gap 4's U8 gives each line how often it repeats (its years read back) and how
  * its cost changes: with prices, the same dollar amount, or up by a percent the household types (a blank or out-of-range
  * box holds the Save with words, never saved as "with prices"), with a later year's cost read back in today's dollars and,
- * on the date route, a note under a fixed line whose last year moves with each stop tested. The switch back to one figure
+ * on the date route, a note under a fixed or rated line with a Through year, whose last year moves with each stop tested
+ * (under "Stays the same dollar amount" it also says to add a fixed payment as a loan on Net Worth; under "Goes up by"
+ * only that the last year moves, since a loan's payment never rises). The switch back to one figure
  * says the first year's figure becomes every year's. The reconciliation readout sits BELOW the lines and the Add button, so a
  * figure committed on blur never moves a control above the one being pressed (insight 035); its box is the walk's.
  * With a loan entered on Net Worth, both faces name it and say to leave its payments out (gap 4's U13, R12, KTD10):
@@ -254,7 +256,7 @@ function LineRow({
       ) : null}
       {endNote ? (
         <p id={endNoteId} className="text-label text-stone-600" data-budget-end-note="">
-          {copy.budgetDateRouteEndNote}
+          {change === 'rate' ? copy.budgetDateRouteEndNoteRate : copy.budgetDateRouteEndNote}
         </p>
       ) : null}
       <p className="text-label text-stone-600">{windowHelp}</p>

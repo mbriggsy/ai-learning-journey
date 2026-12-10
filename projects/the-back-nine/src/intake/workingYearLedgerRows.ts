@@ -66,6 +66,20 @@ const loanNameFor = (d: ScenarioDraft, loan: number): string | undefined => d.lo
 const loansChargedInYear0 = (d: ScenarioDraft): readonly LoanRecord[] =>
   (d.loans ?? []).filter((loan) => (loanSchedule(loan, d.startCalendarYear, d.startCalendarYear).byYear[0] ?? 0) > 0)
 
+/** Year 0's loan line's details: a loan paid off early in the plan's first year (its `payoffYear` that year, so year 0
+ *  charges what is still owed, at once) in the paid-off event's words, since "your payments … on top of your figure" is
+ *  wrong of a lump and the event loop never reads year 0 (b9-56, the loan half's review); every other loan charged in
+ *  year 0 in the one "on top of your figure" sentence. */
+function year0LoanDetails(d: ScenarioDraft): string[] {
+  const charged = loansChargedInYear0(d)
+  const paidOff = charged.filter((l) => l.payoffYear === d.startCalendarYear)
+  const paying = charged.filter((l) => l.payoffYear !== d.startCalendarYear)
+  return [
+    ...paidOff.map((l) => slots.workingLedgerEventLoanPaidOff(l.name)),
+    ...(paying.length > 0 ? [slots.workingLedgerLoanOn(paying.map((l) => l.name))] : []),
+  ]
+}
+
 /** One reason, worded — `null` for `stillShort`, which is never a reason of its own: it reads inside a
  *  run, or beside other events as where its short streak began (`shortSinceLine`). `calendarYear` is the year the
  *  event sits in (a loan's end names the year before it, its last payment's). A loan event whose index the draft does
@@ -304,7 +318,7 @@ export function ledgerPicture(ledger: WorkingYearLedger, draft: ScenarioDraft, a
           {
             label: copy.workingLedgerLoanPayments,
             value: outflow(goingOut.loanPayments.dollars),
-            details: [slots.workingLedgerLoanOn(loansChargedInYear0(draft).map((l) => l.name))],
+            details: year0LoanDetails(draft),
           },
         ]
       : []),

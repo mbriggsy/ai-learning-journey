@@ -131,7 +131,7 @@ describe('a retired year charges the loan (gap 4’s U6, KTD8)', () => {
     expect(survivor.netFloor).toBe(12_025)
   })
 
-  it('a clamped working year with no W charges none of it (R8: the household lives on salary, as before; only old drafts reach one)', () => {
+  it('a clamped working year with no W charges none of it (R8: the household lives on salary, as before; Profile → Family\'s switch to working reaches one, the register\'s Tier 0 W entry owns the remedy)', () => {
     const params = paramsWith({ people: [WORKER, SPOUSE], overlay: workingOverlay() })
     const o = offsetsOf(params.people)
     const working = cashTermsForYear(2, params, o, ALIVE, 0)

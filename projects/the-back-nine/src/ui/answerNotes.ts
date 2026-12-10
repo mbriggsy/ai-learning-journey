@@ -23,6 +23,7 @@ import {
   pricedStateForRun,
   spineMedicarePriced,
 } from '@intake/intakeMap'
+import { loansBesideSpending } from '@intake/loanSchedule'
 import {
   workingYearCostStaleDoor,
   workingYearCostStaleLine,
@@ -185,8 +186,19 @@ export function composeAnswerNotes(snapshot: MemoryModelSnapshot, session: Answe
   // provisional answer through the walk), so after the walk this line says so on every figured page, its door the W
   // drawer, whose Save asks for the figure (the W step's gate). Off the answered draft, as every standing cause.
   const wUnanswered = answeredDraft !== null && isDateRoute(answeredDraft) && answeredDraft.workingYearCost === undefined
+  // A loan that charges from the plan's first year on (a working year here) is charged in no working year by such a run,
+  // its early payoff's lump included (`simulate.ts` charges a loan in a working year only through the pay check), so the
+  // line names it: the stopgap the register's Tier 0 W entry carries while its build is open (b9-56, 2026-12-09).
+  const wLoans = wUnanswered ? loansBesideSpending(answeredDraft.loans) : null
+  const wLoansInWork =
+    wLoans !== null &&
+    (wLoans.lastYear === null || answeredDraft?.startCalendarYear === undefined || wLoans.lastYear >= answeredDraft.startCalendarYear)
   const standing = wUnanswered
-    ? standingNote('w-unanswered', plainNote(copy.stalenessWUnansweredNote), 'working-year-cost')
+    ? standingNote(
+        'w-unanswered',
+        plainNote(wLoansInWork ? `${copy.stalenessWUnansweredNote} ${copy.stalenessWUnansweredLoans}` : copy.stalenessWUnansweredNote),
+        'working-year-cost',
+      )
     : payCheckStaleText !== null && payCheckStaleDoor !== null
       ? standingNote(W_STALE_CAUSE[payCheckStaleDoor.act], { ...payCheckStaleText, door: payCheckStaleDoor.result }, 'working-year-cost')
       : typedBelowLine !== null

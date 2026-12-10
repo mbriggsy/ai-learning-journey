@@ -489,6 +489,19 @@ describe('the money picture — the engine’s own figures (a real seed)', () =>
     expect(screen.getByText(slots.workingLedgerEventLoanEnds('Car loan', 2030))).toBeInTheDocument()
   })
 
+  it('`dateloan` paid off early in the plan’s first year (b9-56): year 0’s Loan payments row names the payoff, never “on top of your figure”', () => {
+    const base = DEV_SEEDS.dateloan
+    const d: ScenarioDraft = { ...base, loans: [{ ...base.loans![0]!, payoffYear: base.startCalendarYear }] }
+    const ledger = workingYearLedgerForRun(d)
+    if (ledger === 'unknown') throw new Error('[test setup] dateloan must draw a picture')
+    renderPicture(ledger, d)
+    // Read in January of the plan's first year with a payoff that year: year 0 charges the $30,000 as read, at once.
+    expect(ledger.year0.goingOut.loanPayments?.exact).toBe(30_000)
+    expect(valueOf(copy.workingLedgerLoanPayments)).toBe(slots.workingLedgerOutflow(formatMoney(ledger.year0.goingOut.loanPayments!.dollars)))
+    expect(screen.getByText(slots.workingLedgerEventLoanPaidOff('Car loan'))).toBeInTheDocument()
+    expect(screen.queryByText(slots.workingLedgerLoanOn(['Car loan']))).toBeNull()
+  })
+
   it('the tax line says what it holds, read off the RUN’s state slice: "federal and state" only where a state tax was charged', () => {
     // `date`'s household (Alex working, $150,000), W confirmed under each state's own reading.
     const ledgerFor = (retirementState: ScenarioDraft['retirementState']) => {

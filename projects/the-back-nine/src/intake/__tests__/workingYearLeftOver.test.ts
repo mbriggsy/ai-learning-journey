@@ -3333,4 +3333,15 @@ describe('W’s stale after-work sentence under a budget with a line that change
     expect(rated).not.toContain('a year to start')
     expect(lineText(budgetOf({}))).toContain(slots.workingCostStaleAfterWork('90,000', false))
   })
+  it('with a loan on the plan, each arm adds the loan payments still running, never a year (b9-56)', () => {
+    const loans = DEV_SEEDS.dateloan.loans!
+    const withLoans = (d: ScenarioDraft): ScenarioDraft => ({ ...d, loans })
+    const rated = lineText(withLoans(budgetOf({ growthRate: 0.05 })))
+    expect(rated).toContain(copy.workingCostStaleAfterWorkRatedLoans)
+    const fixed = lineText(withLoans(budgetOf({})))
+    expect(fixed).toContain(slots.workingCostStaleAfterWork('90,000', false, true))
+    expect(slots.workingCostStaleAfterWork('90,000', true, true)).toBe('Once you’ve both stopped working, it already uses your spending of $90,000 a year, plus any loan payments still running.')
+    expect(slots.workingCostStaleAfterWork('90,000', false, true)).toBe('Once you’ve both stopped working, it already uses your budget, about $90,000 a year to start, plus any loan payments still running.')
+    expect(copy.workingCostStaleAfterWorkRatedLoans).toBe('Once you’ve both stopped working, it already uses your budget, plus any loan payments still running.')
+  })
 })

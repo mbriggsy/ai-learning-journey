@@ -672,6 +672,24 @@ describe('the W gap: a date answer with no figure for a working year (RC13b)', (
     render(<StaleHarness />)
     expect(document.body.textContent).not.toContain(copy.stalenessWUnansweredNote)
   })
+
+  it('with a loan charged in the working years, the line names the loan payments and an early payoff (b9-56); a loan ended before the plan starts adds nothing', () => {
+    // A run without W charges a loan in no working year (`simulate.ts`: only through the pay check), its lump included.
+    const { workingYearCost: _lw, workingYearLeftOver: _ll, ...loanNoW } = DEV_SEEDS.dateloan
+    plantDateHero()
+    appModel.update(() => loanNoW)
+    render(<StaleHarness readOnly />)
+    expect(line()?.textContent).toBe(`${copy.stalenessWUnansweredNote} ${copy.stalenessWUnansweredLoans}`)
+    expect(copy.stalenessWUnansweredLoans).toBe('That includes your loan payments in those working years, and any early payoff that falls in them.')
+    cleanup()
+    // A car loan read two years before the plan starts, paid off early the year before it: nothing left to charge.
+    const car = DEV_SEEDS.dateloan.loans![0]!
+    const ended: ScenarioDraft = { ...loanNoW, loans: [{ ...car, balanceYear: loanNoW.startCalendarYear - 2, payoffYear: loanNoW.startCalendarYear - 1 }] }
+    plantDateHero()
+    appModel.update(() => ended)
+    render(<StaleHarness readOnly />)
+    expect(line()?.textContent).toBe(copy.stalenessWUnansweredNote)
+  })
 })
 
 describe('W9-R7 (KTD5): the hero reads the ANSWERED draft whole', () => {

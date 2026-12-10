@@ -97,7 +97,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: projects/the-back-nine/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm ci:browsers
       - run: pnpm verify:fit:1of3
       # Its own report artifact (a distinct name — two jobs uploading `playwright-report` collide).
       - if: failure()
@@ -125,7 +125,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: projects/the-back-nine/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm ci:browsers
       - run: pnpm verify:fit:2of3
       - if: failure()
         uses: actions/upload-artifact@v7
@@ -152,7 +152,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: projects/the-back-nine/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm ci:browsers
       - run: pnpm verify:fit:3of3
       - if: failure()
         uses: actions/upload-artifact@v7
@@ -186,7 +186,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: projects/the-back-nine/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm ci:browsers
       - run: pnpm verify:fit:rv
       # Its own report artifact (a distinct name — two jobs uploading `playwright-report` collide).
       - if: failure()

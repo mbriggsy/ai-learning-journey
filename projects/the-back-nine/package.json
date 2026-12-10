@@ -23,6 +23,8 @@
     "verify:fit:2of3": "playwright test --config playwright.fit.config.ts --shard=2/3",
     "verify:fit:3of3": "playwright test --config playwright.fit.config.ts --shard=3/3",
     "verify:fit:rv": "playwright test --config playwright.fit-rv.config.ts",
+    "ci:browsers": "bash scripts/ci-install-browsers.sh chromium",
+    "ci:browsers:csp": "bash scripts/ci-install-browsers.sh chromium webkit",
     "verify:doc-stats": "tsx scripts/verify-doc-stats.ts",
     "doc:reanchor": "node scripts/reanchor-citations.mjs",
     "engine:identity": "node scripts/engine-sweep/run.mjs",

@@ -83,7 +83,8 @@ jobs:
       # ubuntu. WebKit is installed for the @cross-browser vault arms ONLY — playwright.config.ts's
       # second project greps for that tag, so CSP enforcement itself is still proven in Chromium alone,
       # and firefox is still untested.
-      - run: pnpm exec playwright install --with-deps chromium webkit
+      # Up to three tries: apt sometimes finds none of the packages for a few minutes (the script says when).
+      - run: pnpm ci:browsers:csp
       - run: pnpm verify:csp
       # Surface the HTML report (+ traces) when verify:csp fails, so a CI-only failure is debuggable.
       - if: failure()

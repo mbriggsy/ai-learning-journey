@@ -34,6 +34,10 @@ input surfaces so they agree **by construction**; component tests pin both direc
 surfaces. Deliberate scoping kept: input surfaces are DRAFT-keyed (the instruction precedes the
 run); output surfaces stay producer-keyed (insight 081).
 
+> **Out of date (corrected 2026-12-10):** both renderers named here left with Act 6 (`questions.tsx` at RC14,
+> `c43d7a503`; `AssumptionPanel.tsx` at RC18, `6fef3010c`). The spending help is drawn today by the Living expenses
+> drawer, `src/ui/screens/profile/drawers/ExpensesDrawers.tsx`, still chosen by `spendHelpKeyFor`.
+
 ## Key Insight
 
 **When a copy key splits into gated variants, the splitting commit must grep every render site

@@ -1335,6 +1335,8 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 ## Probes and measurement
 
+- **(b9-68, 12-10) A Stress Test bar's own success rate comes off `stressRunFor(answer, seed, ask).many`, run with `runEngine`.** On a retired seed a hand-built answer is enough (`{ kind: 'headline', tier: 'final', draft, inputKey, result: { headline, seed } }`, the unit tests' own shape), with the baseline run on `buildTableBase(draft).params`; a working seed needs `runDateSearch` at the final tier first. The wire's `depletionYears` (−1 where the money lasts) gives each future's outcome, so two bars can be paired future by future. Timings on the Dell: about half a second a run on `health`, a minute or two a plan seed on `healthnc` and `healthgap`, three to four minutes a plan seed on `dip` (the date search, then eight runs at 16,000). The probe was a scratch file and is not kept.
+
 - **(b9-49, moved from its close by b9-50) A date seed's Stress Test count needs its committed date answer.** A scratch
   probe that fakes the band (b9-49 used offsets 4 on `dip` and 5 on `datesplit`) gives counts that compare with each other,
   never the page's: read the page's in the dev app, or run the date search first and probe at its offset. A retired seed
@@ -1547,6 +1549,8 @@ chair; chair from a digest script, never the raw result, and expect the window t
 refusal witness), so `gotoSeedFinal` times out on it — anchor on `main.result`
 
 ## CI
+
+- **(b9-68, 12-10) A script branch the flake cannot summon is proved on a scratch branch, never on main.** Make the branch in a separate worktree (`git worktree add -b <name> <scratchpad>\wt HEAD`: the main tree and its index are shared), commit the script with one extra line that plants the failure (for the apt flake: empty `/var/lib/apt/lists` and rename every file under `/etc/apt/sources.list.d`, which gave the flake's own "Unable to locate package" words), push it, and start the quick job on it with `gh workflow run verify-the-back-nine.yml --ref <name>`. Both workflows take `workflow_dispatch`; a scratch branch reads main's caches and saves none on a hit. Then remove the worktree and delete the branch here and on the remote. `gh run view --json status` can read `in_progress` for minutes after every step has completed: read the steps.
 
 - **(b9-53, 12-09) A job-level key put between the quick job's `runs-on` and `defaults` reds `ci-gate-completeness.test.ts`** ("mutant plant … matched 0 times, not once"): its working-directory plant reads `verify:` → `runs-on:` → `defaults:` back to back. New job keys (`timeout-minutes`, 2026-12-09) sit after each job's `defaults` block; run that test and `playwright-harness-partition.test.ts` after any workflow edit.
 

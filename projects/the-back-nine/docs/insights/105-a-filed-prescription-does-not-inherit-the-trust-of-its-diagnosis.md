@@ -3,7 +3,7 @@ title: A filed prescription does not inherit the trust of its diagnosis — audi
 date: 2026-07-27
 phase: U17 — the S5 residue sweep (the pre-work before S6)
 modules: [TODO.md, src/ui/styles/recommendation.css, src/ui/__tests__/recommendationSaveGesture.test.tsx, src/ui/devSeeds.ts, .claude/workflows/caddie.js]
-tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line]
+tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry]
 ---
 
 ## Problem
@@ -170,3 +170,19 @@ negative: it needs a store-side read first.
 **What it adds.** Before building the words a prescription asks for, read the contract of the slot they go in (its
 comment, its council row). A prescription written from the screen ("the two figures differ by $35,000, say so") can ask
 for a statistic the slot has already ruled out.
+
+## Extended (2026-12-09, gap 4's U11, `f15f0c70`): an entry filed from a sentence's code checks first that the sentence renders for that household
+
+U13 filed Tier 2 *The survivor card's spending-basis line quotes a monthly spend that holds no loan, and says nothing of
+the loans…* from reading the line's code beside the other loan words, and prescribed "on top of your loan payments".
+U11's register pass read the line's own gate before building on the entry. `spendingBasisLine`
+(`src/ui/survivorLines.ts`) returns null unless the basis is `steady`. A retired year's loan sits inside spending and
+shrinks each year in today's dollars, so on every plan with a loan the basis is not steady and the line never renders
+(`mortgage` is pinned `steady: false` in `survivorSpendingBasisSeedGate.test.tsx`). Its figures also HOLD the loan, so
+the prescribed words would have been false had it rendered. The entry was closed as refuted; the plan's KTD11 had said
+the card prints no line there.
+
+What it adds to the 2026-10-29 extension above (check the household can exist): check the sentence can exist for that
+household. Words found by reading `copy.ts` or a composer are candidates, and the gate decides who reads them. Before
+filing what a line says or leaves out, read its render gate for the household the finding names, or open that
+household's seed and see the line.

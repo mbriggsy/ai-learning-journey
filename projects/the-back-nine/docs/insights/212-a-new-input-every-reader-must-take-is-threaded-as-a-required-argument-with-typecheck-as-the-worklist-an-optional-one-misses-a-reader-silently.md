@@ -3,7 +3,7 @@ title: A new input that every reader must take is threaded as a REQUIRED argumen
 date: 2026-12-09
 phase: The RightCapital mandate, map item 8 (the engine-stresses plan's U6, b9-49, `123929ab`; the plan's whole-file review, b9-51, `2a4fcc10`)
 modules: [src/engine/priceIndex.ts, src/engine/taxCore.ts, src/engine/stateTax.ts, src/engine/payrollTax.ts, src/engine/healthOverlay.ts, src/engine/taxOverlay.ts, src/engine/magiLandscape.ts, src/engine/workingYearLedger.ts, src/engine/validation/__tests__/acaProbeInertness.test.ts]
-tags: [required-argument, optional-argument, default-zero, typecheck-worklist, bottom-up, leaf-first, context-type, codemod, typescript-compiler-api, test-call-sites, literal-zero, plan-readers, price-shift, priceShift, inflationShift, taxRateFactor, rateFactor, census-test, source-text-pin, acaProbeInertness, e2e-outside-typecheck, rosy, stress-test, thread-a-parameter]
+tags: [required-argument, optional-argument, default-zero, typecheck-worklist, bottom-up, leaf-first, context-type, codemod, typescript-compiler-api, test-call-sites, literal-zero, plan-readers, price-shift, priceShift, inflationShift, taxRateFactor, rateFactor, census-test, source-text-pin, acaProbeInertness, e2e-outside-typecheck, rosy, stress-test, thread-a-parameter, staleness-exposure, priceFramedSpendingForRun, loan, deflator, trend-edition, predicate-reader]
 ---
 
 ## Problem
@@ -70,3 +70,19 @@ codemod, not by hand. And a census test that pins source text reds on purpose: u
   build year for the anchor-year residual in `priceIndex.ts`' header).
 - Insight 147: an exhaustive type makes the compiler decide each member, the same move for a vocabulary that a required
   argument is for a parameter.
+
+## Extended (2026-12-09, gap 4's U6, `407a04c1`): a staleness exposure is a reader too, and no argument lists it
+
+U6 divides each loan's fixed payments by the price index (`loanPaymentsRealFor` in `src/intake/intakeMap.ts`), the same
+path a spending line with its own rate reads. That path's growth reads the Medicare trend table (`cpiGrowth`,
+`medicareCostTrend`), so a new edition of the table re-prices every figure divided by it. The staleness exposure that
+dates such a run by the table's edition (`ratedBudgetForRun`) asked only whether the compiled budget held a rated track.
+A plan with a loan and no rated line would have been re-priced by a new edition with no stale note. No test named it and
+no type error could: the exposure never calls the index, it only answers "does this run lean on that path?". U6's
+builder found it by tracing every reader of the deflator, outside the plan's file list. The exposure now reads the
+loans' series too (renamed `priceFramedSpendingForRun`), and its words name loan payments.
+
+What it adds: a required argument lists the readers that compute with the input. A predicate that says "this run
+depends on that table" is a reader the compiler cannot list. When a new figure is divided by a shared path, find the
+path's other readers, then every exposure that dates a run by that path (`src/ui/stalenessExposure.ts`), and add the new
+figure to each.

@@ -3,7 +3,7 @@ title: A sizable build goes to a fresh builder's window; the orchestrator's wind
 date: 2026-11-23
 phase: Build 2's walk-9 spec (b9-2, 2026-11-20) and the workbench's U7 review fixes (b9-1, 2026-11-23)
 modules: [docs/plans/, src/ui/workbench/]
-tags: [context-window, builder-agent, orchestrator, delegation, review-fixes, verify-dont-trust, window-budget, handoff, parallel-forks, file-ownership, fork-brief, caddie, panel, chair, split-by-kind, triage, fix-round, holds-rule, hard-flag, own-unit, register, pre-existing, session-budget, probe-files, git-status, refuter]
+tags: [context-window, builder-agent, orchestrator, delegation, review-fixes, verify-dont-trust, window-budget, handoff, parallel-forks, file-ownership, fork-brief, caddie, panel, chair, split-by-kind, triage, fix-round, holds-rule, hard-flag, own-unit, register, pre-existing, session-budget, probe-files, git-status, refuter, engine-unit, line-by-line, identity-run, truncated-report, idle-notice]
 ---
 
 ## Problem
@@ -87,3 +87,18 @@ What it adds: the chair's step before the split by window is a split by kind. Th
 each pile; it just comes second. A panel that covers a whole surface hands the chair three piles, not one list: the
 change's own words (a builder round now), the figures that need the engine (their own unit, the card held until it
 lands), and the rest, defects the change did not cause or builds that need their own measuring (the register).
+
+## Extended (2026-12-09, gap 4's U12, `5a78ba67`): an engine unit goes to a builder too, the orchestrator reads its engine half line by line, and a cut-off report is asked for before the review
+
+At 45% of the window, U12 (loans in working years: the pay check's own line, the cash lines, the money picture with its
+events and rows, a seed; 61 files) went to one builder (opus, xhigh). Its brief carried the plan's sections for the
+unit, the previous unit's as-built shape, the presence-keyed identity rule, and the censuses a new seed must join. The
+orchestrator read the engine half of the diff line by line, ran typecheck, lint, the identity run (IDENTICAL 90 of 90)
+and the re-anchor with its own hands, and shipped at 55%.
+
+What it adds:
+- The split holds for engine work, with the review made heavier where calm-but-wrong lives. An identity run proves only
+  that plans WITHOUT the new input did not move; whether the new line is charged right is the line-by-line read's job.
+- The builder's last report arrived cut off in the idle notice. The tail of a report is where a builder lists what it
+  did not run or measure, so ask for the rest by message before starting the review ([[177]]: a message wakes an idle
+  seat).

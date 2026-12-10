@@ -3,7 +3,7 @@ title: An amendment's blast radius is the CONSUMERS of the superseded premise, n
 date: 2026-06-10
 phase: P1 (Track A — the accumulation fold, doc reconciliation)
 modules: [docs/plans, docs/brainstorms]
-tags: [doc-reconciliation, amendment, supersession, deepening-drift, blast-radius, verbatim-transplant, additive-invariant, verification, claim-sweep, closed-entry, consequence-claim, loose-grep, spelling-variants, prescription-tense, reachability-list, schema-v4]
+tags: [doc-reconciliation, amendment, supersession, deepening-drift, blast-radius, verbatim-transplant, additive-invariant, verification, claim-sweep, closed-entry, consequence-claim, loose-grep, spelling-variants, prescription-tense, reachability-list, schema-v4, stopgap, doesnt-count-yet, sibling-feature-words, app-copy, feature-lands, loan, home-sale, counts-twice, new-route, only-x-reaches-y, nowhere-else, no-w-run, profile-family]
 ---
 
 ## Problem
@@ -66,3 +66,45 @@ line the sweep missed.
   at the exact phrase here.
 - Judge every hit by its tense, including hits the inventory already listed. A dated record of what happened stays.
   An open prescription is a claim about the future, so the new rule governs it.
+
+## Extended (2026-12-09, gap 4's loan half): a feature that lands supersedes "the tool doesn't count this" in the app's own words, its page's stopgap line and a sibling feature's help
+
+Building loans made older sentences on screen false, and no unit's sweep was pointed at them.
+
+1. **The stopgap on the feature's own page** (U7, `0e436752`). Net Worth listed a loan directly above "B9 doesn’t count
+   your home, debts or bank accounts yet". The plan had given that line's change to a later unit (U13). Every arm
+   stayed green, and only the eye check's screenshot showed it ([[168]]). U7 took the change forward: the line dropped
+   "debts" on its five pages.
+2. **A sibling feature's help** (review round 1, `62edd3de`, the words lens). The home sale drawer, built before loans
+   existed, asked what is kept "after paying off any loan on it". With a loan entered on Net Worth, a household that
+   follows it takes the payoff off the sale, and the loan keeps charging its payments (or its balance again as a lump):
+   the payoff counted twice, about $284,000 for a 2030 sale on `mortgage`'s $300,000 loan at 6%. Gloomy. With a loan on
+   the plan, the help now says not to take that loan off and to set its early payoff year to the sale year.
+3. **The fix was new copy on the same premises** (round 2, `578190ed`). On a date-route plan with no working-year cost
+   an early payoff's lump is charged nowhere (the next extension), so the fix's "paid once, out of your savings"
+   promised a charge that run skips: rosy. The help drops that clause there.
+
+What it adds: this insight's sweep, run over the app's copy. "The tool doesn't model X" is a decision older strings were
+built on: the stopgap lines that say so, and the help of each feature that told the household how to work around it.
+The unit that first shows X on a page supersedes them all. In that unit, grep `src/ui/copy.ts` for the stopgap's words
+("doesn’t count", "isn’t counted", "yet") on every page that prints them, and for X's own nouns ("loan", "mortgage",
+"debt") in sibling features' words, and change each hit there, whatever plan unit owns it. A sentence written by that
+sweep is checked on every route it renders on ([[101]]), like any other.
+
+## Extended (2026-12-09, the loan half's review round 1, `62edd3de`): a route added by a later act falsifies an "only X reaches Y" sentence that was true when written
+
+The register's Tier 0 *Until the W step is answered, the walk's provisional date runs without the pay check…* said a run
+with no working-year cost (W) is seen only on the walk's provisional strip: "Nowhere else in a current copy". That was
+true on 2026-10-30. Act 6 then built Profile → Family, where switching a retired person to working moves the plan to the
+date route and Save asks nothing about W. So any household can reach a finished answer with no W. The loan half was
+planned on the old sentence (its plan and one test said "only old drafts"). A loan in a working year is charged only
+through the pay check, which needs W, so on that route the payments and an early payoff's lump are charged nowhere: on
+`mortgage` with a 2029 payoff and Alex switched to working, the series' first four years (21,584, 20,915, 20,266, then
+262,261 in the payoff year) were dropped. Rosy. Two adversaries found it independently. The W banner names the loans as
+a stopgap, and the entry now carries the route.
+
+What it adds to [[042]]'s 2026-10-31 rule (a reach sentence is a claim about every caller): that rule fires when the
+feature's own carriage changes. A reach sentence also goes false when another act adds a way in, and that act has no
+reason to read the entry. So a unit that adds a way to change a routing fact (who works, the route, a state) greps the
+register and the plans for "only … reach", "nowhere else" and "cannot" about the state it now leads to. And a plan that
+leans on a reach sentence re-derives it from today's entry points before building on it.

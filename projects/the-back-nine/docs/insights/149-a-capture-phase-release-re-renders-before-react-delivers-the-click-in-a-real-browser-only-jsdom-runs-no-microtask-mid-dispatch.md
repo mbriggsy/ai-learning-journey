@@ -3,7 +3,7 @@ title: "A state change made in a capture-phase click listener on window re-rende
 date: 2026-10-31
 phase: the pay check's h2 cure (b9-1). The register's CLOSED Tier 0 on the W period tap, and the Keep door found while building it
 modules: [src/intake/gestureHold.ts, src/intake/__tests__/gestureHold.test.tsx, e2e/vertical-fit.spec.ts]
-tags: [react, event-order, capture-phase, bubble-phase, microtask, trusted-event, jsdom-vs-browser, pointer-events, isPrimary, label-forwarded-click, gesture-hold, blur-commit, testing-library, playwright, release-after-task, held-label, forwarded-click-live-render, onEdit, live-text, notice-before-save, commit-on-blur, pointer-press, base-ui, FloatingFocusManager, enqueueFocus, hadFocusInside, deferred-on-open, first-await, drawer-focus, flake, flake-proof, pause-probe, ci-red]
+tags: [react, event-order, capture-phase, bubble-phase, microtask, trusted-event, jsdom-vs-browser, pointer-events, isPrimary, label-forwarded-click, gesture-hold, blur-commit, testing-library, playwright, release-after-task, held-label, forwarded-click-live-render, onEdit, live-text, notice-before-save, commit-on-blur, pointer-press, base-ui, FloatingFocusManager, enqueueFocus, hadFocusInside, deferred-on-open, first-await, drawer-focus, flake, flake-proof, pause-probe, ci-red, read-back, statement-check, hold-once, shown-at-press, loan-drawer, loanSaveHolds, save-skips-guard]
 ---
 
 ## Problem
@@ -90,3 +90,25 @@ What it adds: the gap this insight names (jsdom drains microtasks at other momen
 library's on-open work to the test's first await. Settle what a component does on open (await its result) before the
 test acts. And prove a flake's cause by making it fail every time (a pause where the race lands), then run the same
 pause on the fix; a fix that only reruns green proves little about a 1-in-30 failure ([[106]]).
+
+## Extended (2026-12-09, the loan half's review round 2, `578190ed`): a check the household must read before Save needs the press to remember what was on screen
+
+The loan drawer reads back the payoff month for the typed payment and asks the household to check it against their
+statement. That is the guard against a payment typed with tax and insurance in it (KTD10): $2,298.65 with escrow on
+$300,000 at 6% ends in August 2043, not December 2055. The read-back is drawn from the committed form, and the payment
+box commits on blur. Save pressed with focus still in the payment box blurs, commits and saves in one press, so the
+read-back for the new payment never showed. This is the 2026-11-26 extension's order again, but its cure (draw the
+words from the live text) is not enough here: the check has to be compared with a paper statement, and a Save straight
+after the last keystroke leaves no time to read it.
+
+The fix (`src/ui/screens/profile/drawers/LoanDrawer.tsx`; `loanSaveHolds` in `loanFields.ts`): capture-phase
+`pointerdown` and `keydown` listeners on `document` record the check that is on screen when each press begins, before
+the box's blur commits. On Save, if the loan's figures moved and the check it would save with is not the one that was on
+screen at the press, the drawer holds open once, with the prompt and the check in the notice slot, which never scrolls.
+A second Save saves. The capture listener only writes a ref, so it causes no re-render and stays clear of this insight's
+own trap. jsdom renders nothing between the blur and the click, so the proof is a real-browser fit arm at both sizes.
+Harm workflow `wf_62c5f1ad-4b6` split on the finding, and it was verified by hand.
+
+What it adds: for words that must be READ before an action, never just shown, ask what was on screen when the press
+began. Record that at the press, in the capture phase, and hold once when the action would save figures whose check the
+household never saw.

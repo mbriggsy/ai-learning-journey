@@ -3,7 +3,7 @@ title: "A copy swap on a fold-law frame is a LAYOUT change only the failing-metr
 date: 2026-07-19
 phase: Act 4 (solver & recommendation)
 modules: []
-tags: [copy-edit, fold-law, frame-law, vertical-fit, layout-change, ci-only-red, ubuntu-metrics, wrap-class, r13-caveat, shortest-referent, whitespace-surgery, qualifier, re-quote, second-sentence, in-clause, form-not-cut, first-year, repeat, verdict-clause, plan-drift, surpluswidestrelief, column, seam-1088, narrowest-column, live-dom-swap, measure-candidates, way-back, nowrap, selector-coverage, tray, prescribed-words]
+tags: [copy-edit, fold-law, frame-law, vertical-fit, layout-change, ci-only-red, ubuntu-metrics, wrap-class, r13-caveat, shortest-referent, whitespace-surgery, qualifier, re-quote, second-sentence, in-clause, form-not-cut, first-year, repeat, verdict-clause, plan-drift, surpluswidestrelief, column, seam-1088, narrowest-column, live-dom-swap, measure-candidates, way-back, nowrap, selector-coverage, tray, prescribed-words, shortest-wording-first, full-last-line, general-referent, instruction-keeps-names, loan-words]
 ---
 
 # 097 — A copy swap on a fold-law frame is a LAYOUT change only the failing-metrics environment can see — and the shortest true referent is the cure, not whitespace surgery
@@ -92,3 +92,23 @@ row's way back inside its column, planted red once with the long words (11 rows 
 layout change at the narrowest place they render. Measure the candidates in the live page before the edit (swap the
 text, read the box), which costs no build. And a layout check covers only the elements it selects: when new words land in
 an element no arm reads, add that element to the arm and plant it red.
+
+## Extended (2026-12-09, gap 4's U13, `51d106e2`): measure the shortest true wording first; if it overflows, no wording fits and the call is a form change
+
+U13 added loan words to Probability's spending clause. On `?seed=surpluswidestrelief` at 1440×731 with U15's repeat also
+set, the clause's last line was already full and the R13 caveat sat at 709.2 px, 21.8 px inside the 731 px frame. Eight
+wordings were swapped into the live clause with no code change, from ", on top of your loan payments through 2031" (43
+characters) down to ", plus loan payments" (20). Each added one 24 px line and put the caveat at 733.2. Since even the
+shortest truth overflowed, "which words?" was settled in one run, and the overflow went to the register as a form change
+in the column (*Probability's column overflows his window by 2 px when a repeat and a loan stack on the tallest
+composite…*), never a cut.
+
+With a loan and no repeat, one line of loan words fits: the plan's drafted form ("on top of your loan payments through
+2031") holds the caveat at 709.2. The first build had named each loan there, and two 20-character names put the caveat
+a line below his window. So the verdict's claim takes the general referent, and the leave-out instruction (the Living
+drawer, the W question) still names each loan.
+
+What it adds: Rule 2's ladder has a cheap bottom rung. Before arguing wordings, swap the shortest true one into the live
+page. If it overflows, every longer one does, and what is left is form. And when a name costs a line, a claim can take
+the general referent ("your loan payments"), but an instruction keeps the names, because the household has to act on
+them.

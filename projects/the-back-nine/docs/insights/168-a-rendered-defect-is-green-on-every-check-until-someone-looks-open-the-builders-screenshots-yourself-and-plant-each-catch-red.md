@@ -3,7 +3,7 @@ title: A rendered defect is green on every check until someone looks — ten def
 date: 2026-11-25
 phase: Act 6, the RightCapital clone (RC1 to RC7, b9-4 to b9-6, 2026-11-24)
 modules: [e2e/held/rc-look.spec.ts, e2e/rc-screens.spec.ts, e2e/hcTextAudit.ts, src/viz/charts/]
-tags: [look-audit, screenshots, eye-in-the-loop, orchestrator, builder-agent, green-checks, visual-defect, calm-but-wrong, ellipsis-exemption, planted-red, highcharts, fit, phone, clone, vacuous-audit, zero-labels, presence-count, html-overlay, donut, hole, geometric-check, assertCentreInHole, hcAudit, held-instrument, rc-look, RC_ONLY, env-filter, index-lookup, by-id, screenById, wrong-screen, rename, instrument-state, known-state, call-log, progress-mark, stepper-check, legend-paging, series-name, aligned-columns, unnamed-column, inherited-ira, svg-clip, narrow-column, full-width, living-drawer, row-audit, sr-only, hidden-input, base-ui-select, instrument-blind-spot, hyphen, word-split, range-check, no-break-space, nbsp, number-and-unit, every-n-years, fan-note, lone-word, orphan, text-wrap-pretty, text-pretty, blueprint-tile, fix-the-class, field-order, decision-tree, refusal-order, form-layout, home-sale-drawer, sub-row, note-placement, one-time-row, action-items-tray, layout-plant, worst-case-plant, audit-pairs, hcTextFailures, highcharts-credit, credits, axis-label, spacingBottom, stress-test, eleven-bars]
+tags: [look-audit, screenshots, eye-in-the-loop, orchestrator, builder-agent, green-checks, visual-defect, calm-but-wrong, ellipsis-exemption, planted-red, highcharts, fit, phone, clone, vacuous-audit, zero-labels, presence-count, html-overlay, donut, hole, geometric-check, assertCentreInHole, hcAudit, held-instrument, rc-look, RC_ONLY, env-filter, index-lookup, by-id, screenById, wrong-screen, rename, instrument-state, known-state, call-log, progress-mark, stepper-check, legend-paging, series-name, aligned-columns, unnamed-column, inherited-ira, svg-clip, narrow-column, full-width, living-drawer, row-audit, sr-only, hidden-input, base-ui-select, instrument-blind-spot, hyphen, word-split, range-check, no-break-space, nbsp, number-and-unit, every-n-years, fan-note, lone-word, orphan, text-wrap-pretty, text-pretty, blueprint-tile, fix-the-class, field-order, decision-tree, refusal-order, form-layout, home-sale-drawer, sub-row, note-placement, one-time-row, action-items-tray, layout-plant, worst-case-plant, audit-pairs, hcTextFailures, highcharts-credit, credits, axis-label, spacingBottom, stress-test, eleven-bars, shared-row, both-of-you, joint-loan, blueprint, position-is-meaning, midpoint, lone-item, first-cell]
 ---
 
 ## Problem
@@ -181,3 +181,16 @@ What it adds: a plant is a worst-case input, and it proves only what the audit r
 plant, write down which pairs of on-screen things the audit checks against each other (here: data label × mark, data
 label × plot line, data label × data label) and which it does not (axis labels, titles, the legend, the credit), then
 look at the planted frame yourself for the pairs it skips.
+
+## Extended (2026-12-09, gap 4's U13 look, `aff31b50`): a row shared by two columns passes every fit number while it reads as one column's
+
+Blueprint's Net Worth tab puts a joint loan once, in a "Both of you" row under the two people's columns. With a single
+joint loan (`?seed=mortgage`, 1440×731) the tile sat in that row's left cell, directly under Alex's column: on the page,
+unbroken, unscrolled, every arm green. It read as Alex's loan under a label that said otherwise. Only the eye check saw
+it. The tile now sits centred under both columns at a column tile's width, and the U13 arm in `e2e/rc-screens.spec.ts`
+checks its centre against the columns' midpoint (within 2 px) and its width.
+
+What it adds: where one thing belongs to two, its position is part of what it says. A fit arm asks whether a thing is on
+the page and whole. For anything shared between two columns, people or groups, also assert where it sits against both
+(its centre on their midpoint, or its box spanning both), and look at the case with exactly one shared item, where a
+grid's default puts it in the first cell.

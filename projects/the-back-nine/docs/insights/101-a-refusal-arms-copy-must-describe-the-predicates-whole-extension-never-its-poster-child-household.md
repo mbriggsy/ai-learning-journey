@@ -3,7 +3,7 @@ title: A refusal arm's copy must describe the predicate's whole extension — ne
 date: 2026-07-23
 phase: The median-advantage + typed-refusal steer increment (review wf_6f89fe6f-35a)
 modules: [src/ui/copy.ts, src/intake/solveDispatch.ts, src/engine/solver/candidates.ts]
-tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice, per-person, each-member, whose-end, lifespans, line-plan-window, reason, lineAbsences]
+tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice, per-person, each-member, whose-end, lifespans, line-plan-window, reason, lineAbsences, plan-copy-rule, undefined-referent, never-met, leave-out-words, loan-drawer, all-retired]
 ---
 
 ## Problem
@@ -128,3 +128,17 @@ end is said as that future's lifespans, with the years staying in the plan.
 **What it adds.** "The household" is not one subject. A reason about a couple must be true of each member the run treats
 separately, and a reason about an end must say whose end it is: a future's, not the plan's. Derive the reason from the
 run's own facts about each person, never from a household-level stand-in (a quote, the number of rows).
+
+## Extended (2026-12-09, gap 4's U7, `0e436752`): a plan's rule for what the words must name is read by every household shape too
+
+The loan plan's U7 said the loan drawer's leave-out words "name all three places" a payment may already be counted:
+living expenses, the one spending figure, and what a working year costs
+(`docs/plans/features/spending-line-repeat-and-rate-build-spec.md`). The third is a figure only a household with someone
+still working is ever asked. Typed as written, an all-retired couple would be told to leave the payment out of "what a
+working year costs", a thing the tool never showed them. U7 checked the rule against each shape before typing it:
+`loanLeaveOutWords` (`src/ui/screens/profile/drawers/loanFields.ts`) names three places where someone works
+(`loanLeaveOutWorking`) and two otherwise (`loanLeaveOutRetired`).
+
+What it adds: the law runs one step before the sentence. A plan's copy rule is written from its poster child (here the
+working household whose W could hide a payment). Before typing it, list the household shapes that render the string and
+ask of each noun the rule requires: has this household met it? Where it has not, the rule gets a form for that shape.

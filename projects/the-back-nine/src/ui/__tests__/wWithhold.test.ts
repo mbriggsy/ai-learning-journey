@@ -6,13 +6,14 @@
  * (`saveEdit` with each drawer's builder), on the real store, and every read is the production one.
  */
 import { describe, expect, it } from 'vitest'
-import { buildDateInput, carriesWorkingYearCost, isDateRoute, missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
+import { buildDateInput, carriesWorkingYearCost, isDateRoute, medicareExtrasView, missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
 import { missingFactLines } from '@intake/missingFacts'
 import { writeConfirmedWorkingYearCost } from '@intake/workingYearQuote'
 import type { MemoryModel } from '@store/memoryModel'
 import { DEV_SEEDS } from '../devSeeds'
-import { copy } from '../copy'
+import { copy, slots } from '../copy'
 import { profileStore } from '../screens/profile/__tests__/profileStore'
+import { extrasValue } from '../screens/profile/profileView'
 import { saveEdit } from '../screens/profile/drawers/drawerSave'
 import { buildPerson, ownNothing, ownPersonField, personFormFrom } from '../screens/profile/drawers/familyFields'
 import { buildSalary, buildWorkInvest, salaryFormFrom, workInvestFormFrom } from '../screens/profile/drawers/incomeFields'
@@ -86,5 +87,21 @@ describe('the W withhold: Profile → Family to an answer (council wf_4e81f0de-8
     const input = buildDateInput(answered)
     expect(input, 'the answer builds').not.toBeNull()
     expect(input!.workingYearCostReal, 'and its run carries W').toBeGreaterThan(0)
+  })
+
+  // The review's finding (2026-12-09): with no run to read, the Medicare card fell back to the stored answer and printed a
+  // chosen "use the tool's figure" as "Not answered yet", on Goals and in Settings, for as long as W was owed.
+  it('a chosen "use the tool’s figure" for Medicare extras still reads as the tool’s figure while W is owed', () => {
+    const start = DEV_SEEDS.offtracktypical
+    expect(start.medicareExtrasByPerson?.map((e) => e.kind), '[test setup] both chose the tool’s figure').toEqual(['typical', 'typical'])
+    const before = [extrasValue(start, 0), extrasValue(start, 1)]
+    expect(before[0], '[test setup] the run’s own read names the tool’s figure').toBe(slots.workbenchFactExtrasToolFigure('244'))
+    const { model } = profileStore(start)
+    switchToWorking(model, 0)
+    givePayAndInvestment(model, 0, 30_000, 0)
+    const owed = model.getSnapshot().draft
+    expect(missingRequiredFacts(owed)).toEqual([W_FACT])
+    expect(medicareExtrasView(owed), '[test setup] no run, so no view').toBeNull()
+    expect([extrasValue(owed, 0), extrasValue(owed, 1)]).toEqual(before)
   })
 })

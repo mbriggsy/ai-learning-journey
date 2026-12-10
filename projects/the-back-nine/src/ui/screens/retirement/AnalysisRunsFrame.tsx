@@ -20,7 +20,7 @@
  * dims while a run refigures, with the rest of the panel.
  */
 import type { ReactNode } from 'react'
-import { Button, ChartTitle, LoadingVeil } from '../../kit'
+import { ChartTitle, LoadingVeil } from '../../kit'
 import { copy } from '../../copy'
 import { verdictDescribedBy } from '../../disclaimerId'
 import { FutureSelect } from '../tax/Comparison'
@@ -41,10 +41,8 @@ export interface AnalysisRunsFrameProps<Id extends string> {
   readonly onFuture: (future: AnalysisFuture) => void
   /** The chart, or null where words stand in its place. */
   readonly body: ReactNode | null
-  /** The words in the chart's place (rows working out, withheld, not asked yet). */
+  /** The words in the chart's place (rows working out, withheld). */
   readonly words?: string
-  /** A door beside the words or the metrics (the Pre-retirement living expenses drawer). */
-  readonly door?: { readonly label: string; readonly onOpen: () => void }
   readonly metrics: readonly string[]
   readonly notes: readonly string[]
   readonly updating: boolean
@@ -56,15 +54,7 @@ export interface AnalysisRunsFrameProps<Id extends string> {
   readonly caveat: ReactNode
 }
 
-export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, door, metrics, notes, updating, split = 'chart', caveat }: AnalysisRunsFrameProps<Id>) {
-  const doorButton =
-    door !== undefined ? (
-      <div>
-        <Button variant="secondary" size="sm" onClick={door.onOpen} data-analysis-door="">
-          {door.label}
-        </Button>
-      </div>
-    ) : null
+export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onChart, future, onFuture, body, words, metrics, notes, updating, split = 'chart', caveat }: AnalysisRunsFrameProps<Id>) {
   return (
     <div className="flex flex-col gap-4 compact:gap-3" data-analysis-panel={tab} data-analysis-chart={chart}>
       <div className="flex flex-col items-center gap-3 laptop:grid laptop:grid-cols-[1fr_auto_1fr]">
@@ -82,7 +72,6 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
           <p className="text-body text-stone-900" aria-describedby={verdictDescribedBy()}>
             {words}
           </p>
-          {doorButton}
           {notes.map((n) => (
             <p key={n} className="text-label text-stone-600" data-analysis-note="">
               {n}
@@ -105,7 +94,6 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
                   {m}
                 </p>
               ))}
-              {doorButton}
               {notes.map((n) => (
                 <p key={n} className="text-label text-stone-600" data-analysis-note="">
                   {n}

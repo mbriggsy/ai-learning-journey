@@ -392,7 +392,7 @@ describe('a loan on the plan (b9-56, the loan half’s review): the payoff is co
     const words = homeSaleLoanWords(MORTGAGE, Y + 4)
     expect(words.keptHelp).toBe(slots.homeSaleKeptHelpLoans(['Mortgage'], ['Mortgage'], Y + 4))
     expect(words.keptHelp).toBe(
-      `What’s left after buying the next home, before any income tax on the sale. Don’t take off “Mortgage”, entered on Net Worth: if it’s on this home, set its early payoff year there to ${Y + 4}, and it’s paid once, out of your savings that year, before the sale’s money arrives at the year’s end. Take off any other loan on it. $0 if nothing is left.`,
+      `What’s left after buying the next home, before any income tax on the sale. Don’t take off “Mortgage”, entered on Net Worth: if it’s on this home, set its early payoff year there to ${Y + 4}, and it’s paid once that year, from that year’s income first and then your savings, before the sale’s money arrives at the year’s end. Take off any other loan on it. $0 if nothing is left.`,
     )
     expect(words.loans).toEqual([slots.homeSaleLoanRunsPast('Mortgage', Y + 4)])
     expect(homeSaleLoanWords(MORTGAGE, Y + 28).loans, 'its last year, Y + 29, is after a Y + 28 sale').toHaveLength(1)
@@ -422,7 +422,7 @@ describe('a loan on the plan (b9-56, the loan half’s review): the payoff is co
     const words = homeSaleLoanWords(noW, Y + 1)
     expect(words.keptHelp).toBe(slots.homeSaleKeptHelpLoans(['Car loan'], ['Car loan'], Y + 1))
     expect(words.keptHelp).toBe(
-      `What’s left after buying the next home, before any income tax on the sale. Don’t take off “Car loan”, entered on Net Worth: if it’s on this home, set its early payoff year there to ${Y + 1}, and it’s paid once, out of your savings that year, before the sale’s money arrives at the year’s end. Take off any other loan on it. $0 if nothing is left.`,
+      `What’s left after buying the next home, before any income tax on the sale. Don’t take off “Car loan”, entered on Net Worth: if it’s on this home, set its early payoff year there to ${Y + 1}, and it’s paid once that year, from that year’s income first and then your savings, before the sale’s money arrives at the year’s end. Take off any other loan on it. $0 if nothing is left.`,
     )
     expect(homeSaleLoanWords(DEV_SEEDS.dateloan, Y + 1).keptHelp, 'W carried: the same words').toBe(words.keptHelp)
   })

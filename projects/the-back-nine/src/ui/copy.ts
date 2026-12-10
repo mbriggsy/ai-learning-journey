@@ -6101,10 +6101,13 @@ export const slots = {
    *  must not take it off as well, or the payoff counts twice. `names` is every loan (never take it off); `payoffNames`
    *  the loans told to set their early payoff year to the sale year: every loan until the drawer has a year (`year`
    *  null), then only those still charging after it (round 2: a loan that ends at or before the sale gets only the
-   *  "Don't take off" part). The lump is drawn from savings before the sale's year-end credit (the register's Tier 1
-   *  sale-paid loan entry), on every plan whose answer can show (b9-56's no-savings arm, for a date-route run with no
-   *  working-year cost, left when that cost became a missing fact: council wf_4e81f0de-84e, 2026-12-09). No loan:
-   *  `homeSaleKeptHelp`, unchanged. Names via the list joiner. */
+   *  "Don't take off" part). The lump is charged before the sale's year-end credit (the register's Tier 1 sale-paid
+   *  loan entry), against the year's income first: in a working year it is the pay check's own loan line, netted against
+   *  pay with only a shortfall drawn from savings, and in a retired year savings pay what income does not (the W
+   *  withhold's review, 2026-12-09: "paid once, out of your savings" was false wherever income covers it). True of every
+   *  plan whose answer can show (b9-56's arm for a date-route run with no working-year cost left when that cost became a
+   *  missing fact: council wf_4e81f0de-84e). No loan: `homeSaleKeptHelp`, unchanged. Names via the list joiner.
+   *  PILOT-DRAFTED, shipped flagged for Briggsy's read. */
   homeSaleKeptHelpLoans: (names: readonly string[], payoffNames: readonly string[], year: number | null): string => {
     const quoted = (ns: readonly string[]): string => andList(ns.map((n) => `“${n}”`))
     const head = `What’s left after buying the next home, before any income tax on the sale. Don’t take off ${quoted(names)}, entered on Net Worth`
@@ -6114,7 +6117,7 @@ export const slots = {
       payoffNames.length === names.length
         ? names.length > 1 ? 'one of them is' : 'it’s'
         : payoffNames.length > 1 ? `one of ${quoted(payoffNames)} is` : `${quoted(payoffNames)} is`
-    return `${head}: if ${who} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}, and it’s paid once, out of your savings that year, before the sale’s money arrives at the year’s end. ${tail}`
+    return `${head}: if ${who} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}, and it’s paid once that year, from that year’s income first and then your savings, before the sale’s money arrives at the year’s end. ${tail}`
   },
   /** The sale drawer's read-back for a loan whose last payment comes after the sale year (b9-56, the loan half's review). */
   homeSaleLoanRunsPast: (name: string, year: number): string =>
@@ -8438,7 +8441,8 @@ export const slots = {
   /** KTD10's read-back: a payment typed with tax and insurance in it pays off years early, so the month names the check. */
   loanPayoffReadBack: (payment: string, monthYear: string): string =>
     `At $${payment} a month, this is paid off in ${monthYear}. Does that match your statement? If your statement ends later, your payment may include property tax or insurance: enter principal and interest only.`,
-  loanLumpReadBack: (year: number, lump: string): string => `In ${year} the $${lump} still owed is paid at once, out of your savings that year.`,
+  // The lump is charged against the year's income first, savings paying what income does not (`homeSaleKeptHelpLoans`).
+  loanLumpReadBack: (year: number, lump: string): string => `In ${year} the $${lump} still owed is paid at once, from that year’s income first and then your savings.`,
   /** KTD10: a working-year cost typed before the loan was entered never goes stale on its own, so both figures are named. */
   loanLeaveOutW: (w: string, payment: string, yearly: string): string =>
     `Your working-year cost is $${w} a year. If it includes this $${payment} a month payment, lower it by $${yearly} a year.`,

@@ -135,7 +135,7 @@ Result: the all-in vector equals the tax vector element by element, and its mean
 
 The viz suppression off leave-more stays correct, because all-in is still lower-is-better.
 
-**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:6312-6313`, read), `goalPayLessTaxGloss` (`:2328`), `recDiscNiit` (`:2488-2489`), `recDiscStateTax` (`:2587-2588`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:4023-4042`) only under a "$X less" hero.
+**Copy (HIS, §6):** `recDeltaPayLessTax` (`copy.ts:6315-6316`, read), `goalPayLessTaxGloss` (`:2328`), `recDiscNiit` (`:2488-2489`), `recDiscStateTax` (`:2587-2588`), the optional new `recDisc*`, and `recDeltaTypical*` (`src/ui/copy.ts:4023-4042`) only under a "$X less" hero.
 
 **Calibration:**
 - Add "an objective-statistic change" to the RE-MEASURE triggers at `fallback.ts:44, :58, :72` (map).

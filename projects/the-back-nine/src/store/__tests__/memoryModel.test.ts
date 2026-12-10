@@ -421,7 +421,7 @@ describe('memoryModel — state-adaptive routing (D1/D2)', () => {
     expect(model.getSnapshot().answer.kind).toBe('idle')
   })
 
-  it('a null builder result (below minimum-viable input) dispatches nothing and stays idle', async () => {
+  it('a null builder result (a required fact owed) runs no engine and records inputs-incomplete', async () => {
     const { client, calls } = fakeClient()
     const model = createMemoryModel({
       client,
@@ -430,8 +430,30 @@ describe('memoryModel — state-adaptive routing (D1/D2)', () => {
     })
     model.update(workingDraft)
     await model.recompute()
-    expect(calls).toEqual([])
-    expect(model.getSnapshot().answer.kind).toBe('idle')
+    expect(calls.filter((c) => c.method === 'run' || c.method === 'runDateSearch')).toEqual([])
+    expect(model.getSnapshot().answer.kind).toBe('inputs-incomplete')
+  })
+
+  // The 2026-09-03 dead-end review's residual: before the first answer the builder-null arm minted no epoch, so a run
+  // already in flight still landed over a draft that could no longer build one.
+  it('a fact re-blanked while the FIRST run is in flight: that run never lands over the incomplete draft', async () => {
+    const { client, datePending } = fakeClient()
+    let buildable = true
+    const model = createMemoryModel({
+      client,
+      builders: { buildSpineParams: () => null, buildDateInput: () => (buildable ? FAKE_DATE_INPUT : null) },
+      mintSeed: () => 7,
+    })
+    model.update(workingDraft)
+    const first = model.recompute()
+    await Promise.resolve()
+    expect(model.getSnapshot().answer.kind).toBe('pending')
+    buildable = false
+    await model.recompute()
+    expect(model.getSnapshot().answer.kind).toBe('inputs-incomplete')
+    datePending[0]!(inputFailureWire('late'))
+    await first
+    expect(model.getSnapshot().answer.kind, 'the late run is out-epoched').toBe('inputs-incomplete')
   })
 })
 

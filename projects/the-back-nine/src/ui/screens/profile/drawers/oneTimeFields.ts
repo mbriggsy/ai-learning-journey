@@ -283,10 +283,10 @@ export interface HomeSaleReadBackLines {
  * year if it is on this home; and each loan still charging after the sale year (its walk's last charge, `loanSchedule`'s
  * `lastChargeYear`, later, or never) is named under the fields. Once the year is known, only those loans are told to set
  * the payoff year (round 2); until then, every loan. A plan with no loan reads today's words exactly. The help always
- * says the payoff is paid out of savings: it describes the answer the plan will show, and every such answer charges the
- * lump (on the date route a run without the working-year cost, which charged a working year's lump nowhere, no longer
- * shows: council wf_4e81f0de-84e, 2026-12-09; this drawer opens while that cost is still owed, so its words are about
- * the run that will show once it is given).
+ * says how the payoff is paid (that year's income first, then savings, before the sale's money arrives): it describes
+ * the answer the plan will show, and every such answer charges the lump (on the date route a run without the
+ * working-year cost, which charged a working year's lump nowhere, no longer shows: council wf_4e81f0de-84e, 2026-12-09;
+ * this drawer opens while that cost is still owed, so its words are about the run that will show once it is given).
  */
 export function homeSaleLoanWords(d: ScenarioDraft, year: number | undefined): Pick<HomeSaleReadBackLines, 'keptHelp' | 'loans'> {
   const loans = d.loans ?? []

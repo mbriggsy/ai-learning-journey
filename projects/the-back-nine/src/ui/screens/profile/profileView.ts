@@ -21,7 +21,18 @@ import type { CatchUpAccountKind } from '@engine/constants/contributions'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from '@intake/moneyFormat'
 import { kindLabel } from '@intake/accountKinds'
-import { anyPre65OrUnknown, anyRetiredPre65WhileAnotherWorks, blendOf, carriesWorkingYearCost, isDateRoute, medicareExtrasView, workingYearLeftOverShownState, workingYearLedgerForRun } from '@intake/intakeMap'
+import {
+  anyPre65OrUnknown,
+  anyRetiredPre65WhileAnotherWorks,
+  blendOf,
+  carriesWorkingYearCost,
+  isDateRoute,
+  medicareExtrasView,
+  missingRequiredFacts,
+  resolveMedicareExtrasMonthly,
+  workingYearLeftOverShownState,
+  workingYearLedgerForRun,
+} from '@intake/intakeMap'
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
 import { workingCostValueLine } from '@intake/assumptionLines'
 import { workingYearCostStaleNote, workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
@@ -631,7 +642,11 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
 const perMonth = (v: number | undefined): string => (v === undefined ? copy.profileNotAnswered : slots.workbenchFactPerMonth(formatMoney(Math.round(v))))
 
 /** One person's Medicare extras, from the run's own read (`medicareExtrasView`: an affirmed zero reads "$0 a month", an
- *  entered figure exactly, and the tool's own figure says it is the tool's), else the stored answer exactly. */
+ *  entered figure exactly, and the tool's own figure says it is the tool's), else the stored answer exactly. A chosen
+ *  "use the tool's figure" is an answer, so while no run can be built for a fact still owed (the working-year cost, a
+ *  premium) it reads as the tool's figure, the one the run will charge (`resolveMedicareExtrasMonthly`, the builder's own
+ *  resolver), never "Not answered yet" (the W withhold's review, 2026-12-09). Only there: a draft with nothing owed and
+ *  no view builds a run that prices no Medicare at all, where the card must not name a figure nothing charges. */
 export function extrasValue(d: ScenarioDraft, i: 0 | 1): string {
   const view = medicareExtrasView(d)
   if (view !== null) {
@@ -640,7 +655,10 @@ export function extrasValue(d: ScenarioDraft, i: 0 | 1): string {
     return p.provenance === 'typical' ? slots.workbenchFactExtrasToolFigure(formatMoney(p.monthly)) : perMonth(p.monthly)
   }
   const e = d.medicareExtrasByPerson?.[i]
-  return e?.kind === 'none' ? perMonth(0) : e?.kind === 'entered' ? perMonth(e.monthly) : copy.profileNotAnswered
+  if (e?.kind === 'none') return perMonth(0)
+  if (e?.kind === 'entered') return perMonth(e.monthly)
+  const typical = e?.kind === 'typical' && missingRequiredFacts(d).length > 0 ? resolveMedicareExtrasMonthly(d)[i] : undefined
+  return typical !== undefined ? slots.workbenchFactExtrasToolFigure(formatMoney(typical)) : copy.profileNotAnswered
 }
 
 /** The money picture card's rows: year 0's bottom line, then each later working year that changes or runs short (the

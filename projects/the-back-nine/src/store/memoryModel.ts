@@ -50,7 +50,7 @@
  * return null exactly when it is non-empty (U12 widened it to
  * NOT-VALIDLY-PRESENT: a zeroed spend is missing, not a household). The
  * engine's R19 gate stays the decider for everything DISPATCHED (out-of-range
- * params map to INDETERMINATE — the second layer). Post-first-resolve,
+ * params map to INDETERMINATE — the second layer). Whenever it is asked,
  * builder-null commits `inputs-incomplete` — the store RECORDS the intake
  * authority's verdict, it never fabricates an engine result and never holds a
  * stale confident headline over a draft that no longer supports one. There is
@@ -254,7 +254,7 @@ void _draftShapeTied
 // ---------------------------------------------------------------------------
 
 export type ModelAnswer =
-  | { readonly kind: 'idle' } // nothing dispatched yet (pre-minimum-viable input)
+  | { readonly kind: 'idle' } // no recompute asked yet, or a work status still unanswered
   | { readonly kind: 'pending' } // first dispatch in flight, nothing ever resolved
   // The resolved arms RECORD WHICH RECOMPUTE TIER COMMITTED them (`tier`): the real-browser
   // harnesses synchronize on it (Result.tsx mirrors it as `data-answer-tier`, and every e2e settle
@@ -575,8 +575,9 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
   let solveDispatchedEpoch = 0
   let solveCommittedEpoch = 0
 
-  // U12 — `everResolved` gates the F9 inputs-incomplete demotion: pre-first-resolve incompleteness stays the idle home
-  // (mid-intake behavior byte-identical to P2), post-first-resolve it must never hold a stale confident verdict.
+  // Has a spine beat (a headline or a date) ever committed? The recommend-second gate reads it (`dispatchSolve`). It
+  // gated the F9 `inputs-incomplete` demotion too until 2026-12-09; that now commits before the first answer as well
+  // (`recompute`'s builder-null branch says why).
   let everResolved = false
 
   const listeners = new Set<() => void>()
@@ -841,24 +842,31 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
 
       // Build BEFORE any state change: builder-null = intake-domain
       // incompleteness (`missingRequiredFacts`, the ONE authority — U12 widened
-      // it to not-validly-present, so a zeroed spend lands here too). Pre-first-
-      // resolve this stays `idle` — no dispatch, no flicker, the strip names
-      // what's missing (mid-intake behavior byte-identical to P2). Post-first-
-      // resolve, HOLDING the stale confident verdict is the cardinal sin the F9
-      // veto named (a cleared-or-zeroed spend must never keep "over-funded" on
-      // screen) — demote to `inputs-incomplete`. The epoch mint + worker-side
-      // cancel keep an older in-flight sweep from landing OVER the demotion.
+      // it to not-validly-present, so a zeroed spend lands here too). HOLDING a
+      // stale confident verdict is the cardinal sin the F9 veto named (a
+      // cleared-or-zeroed spend must never keep "over-funded" on screen) —
+      // demote to `inputs-incomplete`. The epoch mint + worker-side cancel keep
+      // an older in-flight sweep from landing OVER the demotion.
+      //
+      // BEFORE THE FIRST ANSWER TOO (2026-12-09, the W withhold's review). This
+      // branch used to leave a never-resolved model `idle`, for the walk's
+      // mid-intake strip; the walk left at RC14 and setup sends no recompute, so
+      // every caller now stands in the workspace, whose table pages read `idle`
+      // as "an answer is on its way". A plan saved with a fact still owed (the
+      // working-year cost, since council wf_4e81f0de-84e) and reopened never
+      // gets a first answer: Snapshot's tiles and Cash Flows said "Being worked
+      // out…" for good beside "Still needed". `inputs-incomplete` is the store
+      // recording the intake authority's verdict (the header), whenever it is
+      // asked.
       const input = anyWorking ? deps.builders.buildDateInput(draft) : null
       const params = anyWorking ? null : deps.builders.buildSpineParams(draft)
       if (anyWorking ? input === null : params === null) {
-        if (everResolved) {
-          const epoch = ++dispatchedEpoch
-          // The demotion is the newest dispatch, settled at once and keyless (KTD4), so an older run
-          // resolving after it can neither commit (no key matches null) nor raise the flag.
-          markNewest(epoch, null, true)
-          void deps.client.engine.setLatestEpoch(epoch).catch(() => {}) // best-effort cancel signal (see below)
-          commit(epoch, { kind: 'inputs-incomplete' })
-        }
+        const epoch = ++dispatchedEpoch
+        // The demotion is the newest dispatch, settled at once and keyless (KTD4), so an older run
+        // resolving after it can neither commit (no key matches null) nor raise the flag.
+        markNewest(epoch, null, true)
+        void deps.client.engine.setLatestEpoch(epoch).catch(() => {}) // best-effort cancel signal (see below)
+        commit(epoch, { kind: 'inputs-incomplete' })
         return true
       }
 
@@ -1012,7 +1020,7 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
       // RECOMMEND-SECOND ORDERING (§S1): the solve DISPATCHES only after the spine beat has
       // committed — the spine lane never starves behind the solve (on the single-worker path they
       // share one worker; the pooled lane, 225d8da4, runs beside the spine). Source-binds to
-      // `everResolved` (the same flag the U12 demotion gates on), never a bespoke ordering mirror.
+      // `everResolved` (raised by the first committed headline or date), never a bespoke ordering mirror.
       // Belt-and-suspenders behind the UI (the affordance lives in the doors region, shown only
       // post-spine-commit): a no-op keeps the solve channel dormant until the first beat lands. NOT
       // a `blocked` arm — the two blocked states name USER preconditions (goal / buckets); this is a

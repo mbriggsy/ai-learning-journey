@@ -644,7 +644,7 @@ describe('Savings', () => {
   it('a read-only view carries no write action on any tab or chart', () => {
     const o = { readOnly: true, compared: side('compared', ready(withPay(), WORKING_META)), alternative: side('alternative', ready(withPay(), WORKING_META)) }
     for (const chart of ['this-year:compared', 'per-year:compared', 'share:compared', 'left-over:alternative'] as const) {
-      expect('door' in sav(chart, true, o), chart).toBe(false)
+      expect(JSON.stringify(sav(chart, true, o)), chart).not.toMatch(/door|onApply|onKeep|onSave/)
     }
     for (const chart of ['assets', 'tax', 'at-retirement'] as const) expect(JSON.stringify(comparisonsView({ ...input(o), chart }))).not.toMatch(/door|onApply|onKeep|onSave/)
     for (const chart of ['income:compared', 'income-comparison', 'spending-comparison'] as const) expect(JSON.stringify(retirementDetailsView({ ...input(o), chart }))).not.toMatch(/door|onApply|onKeep|onSave/)

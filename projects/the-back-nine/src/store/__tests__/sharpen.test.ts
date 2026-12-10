@@ -84,13 +84,22 @@ const retire = (d: ScenarioDraft): ScenarioDraft => ({
 })
 
 describe('the F9 demotion — the hawk veto arms (planted-fail against the pre-U12 hold)', () => {
-  it('pre-first-resolve incompleteness stays idle: no dispatch, no worker cancel, no demotion', async () => {
+  // A plan opened with a fact still owed (saved while the working-year cost was owed, then reopened) never gets a
+  // first answer. Left `idle`, the workspace's table pages read it as "an answer is on its way" and said "Being
+  // worked out…" for good (seen in a real browser, 2026-12-09); the store records the intake's verdict instead.
+  it('incompleteness before any answer commits inputs-incomplete too, never a standing idle', async () => {
     const { client, epochCommits } = realSpineClient()
     const model = createMemoryModel({ client, builders: wideningBuilders, mintSeed: () => 7 })
     model.update((d) => retire(d)) // statuses answered; spend still absent
     await model.recompute('final')
-    expect(model.getSnapshot().answer.kind).toBe('idle')
-    expect(epochCommits).toEqual([]) // nothing minted, nothing cancelled — byte-identical mid-intake
+    expect(model.getSnapshot().answer.kind).toBe('inputs-incomplete')
+    expect(model.getSnapshot().refiguring).toBe(false)
+    expect(epochCommits.length).toBe(1)
+
+    // Giving the fact then returns a verdict, as after any demotion.
+    model.update((d) => ({ ...d, annualSpendingReal: 40_000 }))
+    await model.recompute('final')
+    expect(model.getSnapshot().answer.kind).toBe('headline')
   })
 
   it('VETO ARM 1 — clearing a required fact to UNDEFINED after a verdict demotes to inputs-incomplete', async () => {

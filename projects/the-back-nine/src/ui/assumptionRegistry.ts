@@ -311,8 +311,8 @@ export function methodologyLines(
  * Its `lineKeys` are static like the five before it — every sentence is scoped by its own words ("While
  * either of you is still working…"), so it stays true for an all-retired household it never touches.
  * Since the pay check (U9) it has a SECOND arm, `workingCostLineKeys`, for a household whose run carries
- * W: the old row's "it doesn't check that your pay really covers all of that" is false there. The arm is
- * the built run's (`intakeMap.workingYearCostForRun`), read through {@link methodologyLines}.
+ * W, and on the date route while no run can be built (W still owed): the old row's line is false there.
+ * The arm is `methodologyArmFor`'s (`src/intake/assumptionLines.ts`), read through {@link methodologyLines}.
  * Its own seat, `seat === id`, the way the five pick theirs. The census, the banned-word guard and the
  * engine referent behind its "higher still" sentence live in `workingYearTaxDisclosure.test.ts`.
  */

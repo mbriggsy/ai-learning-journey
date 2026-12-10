@@ -57,6 +57,11 @@ export interface StressTestProps {
 
 function Bars({ view, caveat }: { readonly view: Extract<StressPageView, { kind: 'bars' }>; readonly caveat: readonly string[] }) {
   const wide = useWide()
+  // On the phone the lines that read the counts together lead the chart (`StressPageView.lead`): the bars lie a row each
+  // there, so the first screen held only the single bars, and the line that qualifies them sat two screens down. At his
+  // window the chart, the caveat and every note share one frame, so the notes stay together under the caveat.
+  const lead = wide ? [] : view.notes.slice(0, view.lead)
+  const under = wide ? view.notes : view.notes.slice(view.lead)
   return (
     <div className="flex flex-col gap-3 compact:gap-2" data-stress="">
       <div className="flex flex-col items-center gap-0.5">
@@ -72,6 +77,15 @@ function Bars({ view, caveat }: { readonly view: Extract<StressPageView, { kind:
           </p>
         ))}
       </div>
+      {lead.length > 0 ? (
+        <div data-stress-lead="">
+          {lead.map((l) => (
+            <p key={l} className="mb-1 text-label text-stone-600" data-stress-note="">
+              {l}
+            </p>
+          ))}
+        </div>
+      ) : null}
       <LoadingVeil loading={view.loading} label={copy.probabilityLoading}>
         <div role="group" aria-label={view.title} aria-describedby={verdictDescribedBy()} className="min-w-0" data-stress-chart="">
           <ChartBoundary fallback={<p className="py-8 text-body text-stone-600">{copy.chartLoadFailed}</p>}>
@@ -93,7 +107,7 @@ function Bars({ view, caveat }: { readonly view: Extract<StressPageView, { kind:
       <Caveat lines={caveat} />
       {/* Three columns at his window (a note never splits), a step below the caveat so the two read apart. */}
       <div className="mt-2 laptop:columns-3 laptop:gap-x-8" data-stress-notes="">
-        {view.notes.map((l) => (
+        {under.map((l) => (
           <p key={l} className="mb-1 break-inside-avoid text-label text-stone-600" data-stress-note="">
             {l}
           </p>

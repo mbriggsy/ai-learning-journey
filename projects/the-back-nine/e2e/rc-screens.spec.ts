@@ -3802,6 +3802,21 @@ test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height}
       await assertStressHeights(page, `${seed} PHONE`, true)
       await assertOneVisibleCaveat(page, null)
       await assertCaveatReachable(page, `${seed} PHONE`)
+      // The lines that read the counts together lead the chart, inside the first screen (b9-63). Before, the first screen
+      // held only the single bars (eight "9 of 10" on `health`), and Combined's "3 of 10" with its line sat under the fold.
+      const lead = await page.evaluate(() => {
+        const el = document.querySelector('[data-stress-lead]')
+        const chart = document.querySelector('[data-stress-chart]')!.getBoundingClientRect()
+        const under = [...document.querySelectorAll('[data-stress-notes] [data-stress-note]')].map((n) => n.textContent ?? '')
+        return { lines: el === null ? [] : [...el.querySelectorAll('[data-stress-note]')].map((n) => n.textContent ?? ''), bottom: el === null ? null : el.getBoundingClientRect().bottom + window.scrollY, chartTop: chart.top + window.scrollY, under }
+      })
+      console.log(`[stress-lead] ${seed} PHONE: ${lead.lines.length} line(s), bottom ${lead.bottom?.toFixed(1) ?? 'none'}, chart top ${lead.chartTop.toFixed(1)} of ${PHONE.height}`)
+      if (seed === 'health') expect(lead.lines.join(' '), 'health PHONE: the same-count line and Combined’s fall lead the chart').toMatch(/keep your plan at 9 of 10.* Combined reads 3 of 10\.$/)
+      if (lead.bottom !== null) {
+        expect(lead.bottom, `${seed} PHONE: the count lines sit above the chart`).toBeLessThanOrEqual(lead.chartTop)
+        expect(lead.bottom, `${seed} PHONE: the count lines inside the first screen`).toBeLessThanOrEqual(PHONE.height)
+      }
+      expect(lead.under.filter((n) => lead.lines.includes(n)), `${seed} PHONE: no count line printed twice`).toEqual([])
       const gap = await page.evaluate(() => {
         const caveat = document.querySelector('main.result [data-caveat]')!.getBoundingClientRect()
         const handle = document.querySelector('main.result [aria-controls="b9-stress-items"]')!.getBoundingClientRect()

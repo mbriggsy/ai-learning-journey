@@ -137,6 +137,13 @@ describe('stressView — the bars', () => {
     // `health`'s shape (U7's Caddie walk): each stress at Baseline's count, Combined three steps lower.
     const v = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(9))], ['combined', ready(headline(3))]]))
     expect(v.notes[0]).toBe(`${slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket], slots.xOfTen(9))} ${slots.stressCombinedLowerAfterSame(slots.xOfTen(3))}`)
+    // `lead` counts R9's lines at the front of the notes, the ones the phone prints above the chart: that one line here,
+    // none where no line reads the counts together, and none while any bar is still running (its notes hold no R9 line).
+    expect(v.lead).toBe(1)
+    expect(v.notes.slice(v.lead).some((n) => /keeps? your plan at|Combined reads/.test(n)), 'no count line is left under the chart').toBe(false)
+    expect(barsOf(view(headline(9), [['social-security', ready(headline(7))], ['combined', ready(headline(8))]])).lead).toBe(0)
+    const running = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', { kind: 'loading', held: headline(9) }]]))
+    expect(running.lead).toBe(0)
     // The same-count line already says each stress can still lower the odds (U7's fix read, moved there by round 2 of the
     // whole-file review), so Combined's line after it says only that they compound.
     expect(v.notes[0]).toBe(

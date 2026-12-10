@@ -159,6 +159,11 @@ export type StressPageView =
       /** Under the chart: R9's lines, then why any stress shows no count, then the state clause (the stopgap left with the
        *  last engine stress, the engine-stresses plan's U6, R12). */
       readonly notes: readonly string[]
+      /** How many of `notes`, from the front, are R9's lines: the ones that read the bars' counts together (what holds,
+       *  what Combined reads). On the phone they sit above the chart: its first screen is otherwise the single bars
+       *  alone, eight "9 of 10" on `health`, with Combined's "3 of 10" and these lines under the fold (the register's
+       *  *Stress Test's 2026-12-09 Caddie leftovers…* (a)). None while a run is in flight. */
+      readonly lead: number
     }
 
 export function stressView(input: StressViewInput): StressPageView {
@@ -236,6 +241,7 @@ export function stressView(input: StressViewInput): StressPageView {
     readsAt.push(input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
     if (plan.track === 'floor') readsAt.push(copy.snapshotRingEssentialsNote)
   }
+  const counts = loading ? [] : countNotes(baseline, counted, input.bars.has('combined'), [...input.bars.keys()].filter((id) => id !== 'combined').length)
   return {
     kind: 'bars',
     title: copy.stressTitle,
@@ -245,7 +251,8 @@ export function stressView(input: StressViewInput): StressPageView {
     axisTitle: copy.stressAxisTitle,
     description: copy.stressDescription,
     loading,
-    notes: [...(loading ? [] : countNotes(baseline, counted, input.bars.has('combined'), [...input.bars.keys()].filter((id) => id !== 'combined').length)), ...why, ...(input.stateClause !== null ? [input.stateClause] : [])],
+    notes: [...counts, ...why, ...(input.stateClause !== null ? [input.stateClause] : [])],
+    lead: counts.length,
   }
 }
 

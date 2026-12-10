@@ -40,7 +40,7 @@ prints a figure. D7's rule (use it, ask for it, or say nobody can know it) has n
   same composer ([[170]]: a condition carried to one new reader skips the others).
 - [[142]]: the same rule from the other side, a disclosure written instead of using a number the household gave.
 
-## Extended (2026-12-09, council `wf_4e81f0de-84e`, ⟦W-SHA⟧): the standing line was a stopgap whose reason had already left, and the measurement showed what it was covering
+## Extended (2026-12-09, council `wf_4e81f0de-84e`, `2a253fc2`): the standing line was a stopgap whose reason had already left, and the measurement showed what it was covering
 
 > **Out of date since this extension:** the Root Cause's "W could not join the missing facts" and the Fix's standing
 > line. W is now a still-needed fact on the date route, and the `w-unanswered` line is gone.

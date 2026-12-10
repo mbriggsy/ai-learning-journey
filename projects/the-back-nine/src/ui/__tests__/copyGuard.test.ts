@@ -217,6 +217,30 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       'Leave out the health-plan premium for anyone under 65 too: it has its own question, and the tool adds it on top, less any income-based discount it works out, for the years after work stops.'
     expect(sharedPrefix, 'the shared prefix carries the pre-Medicare premium sentence').toContain(PRE_65_PREMIUM)
     expect(sharedPrefix, 'never the wider "not yet on Medicare"').not.toContain('not yet on Medicare')
+    // THE BUDGET'S LEAVE-OUT LIST (2026-12-10, the Tier 0 *The budget view never says what to leave out…*): the other face
+    // of the same answer states the same facts. Each literal must sit in BOTH the one figure's help and the budget's
+    // item, so a reword of one face alone reds here (insight 086: two faces of one instruction agree by construction).
+    for (const [key, fact] of [
+      ['budgetLeaveOutMedicare', 'Medicare premiums the tool prices itself: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium'],
+      ['budgetLeaveOutMedicare', 'Part A is the exception: almost nobody pays a premium for it, but if you do, '],
+      ['budgetLeaveOutMedicare', ' — the tool doesn’t price it.'],
+      ['budgetLeaveOutPre65', 'it has its own question, and the tool adds it on top, less any income-based discount it works out, for the years after work stops.'],
+      ['budgetLeaveOutFederal', 'the tool works that out from your withdrawals itself.'],
+    ] as const) {
+      expect(copy[key], `${key} carries the fact`).toContain(fact)
+      expect(sharedPrefix, `the one figure's help carries ${key}'s fact`).toContain(fact)
+    }
+    // Part A and an unpriced state's tax are the two KEPT costs on both faces: a line there, inside the figure here.
+    expect(copy.budgetLeaveOutMedicare, 'Part A gets a line: the run prices none').toMatch(/Part A[^.]*\bgive that premium a line here\b/)
+    expect(copy.budgetLeaveOutPre65.startsWith('The health-plan premium for anyone under 65: '), 'the run’s own gate, under 65').toBe(true)
+    expect(copy.budgetKeepInStateUnpriced).toBe('State income tax isn’t priced yet — if your state taxes retirement income, give that bill a line here so it still counts.')
+    expect(stateUnpriced).toBe('State income tax isn’t priced yet — if your state taxes retirement income, keep that bill inside this figure so it still counts. ')
+    // The lead's claim ("counts it twice") is true only of a cost the run adds, so no item may be a keep-in in disguise.
+    // Out-of-pocket medical is SENT to its card, never just left out: with the card unanswered the run adds nothing.
+    expect(copy.budgetLeaveOutMedical).toContain(`give them on the “${copy.profileKindMedical}” card instead`)
+    for (const key of ['budgetLeaveOutPre65', 'budgetLeaveOutFederal', 'budgetLeaveOutStatePriced'] as const) {
+      expect(copy[key], `${key}: a leave-out names no cost to keep`).not.toMatch(/\bkeep\b|a line here|isn’t priced/)
+    }
     // --- Card 10(b), the Part A carve-out (lane `correctness`). The verdict page states a RULE —
     //     "The rare Part A premium belongs in the spending you gave us" — that is only reachable if
     //     the ASK carved Part A out of the leave-out set. It did not: the shipped line read "Leave
@@ -314,7 +338,10 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(budget.startsWith(base.slice(0, cut + prefixEnd.length)), 'the twins share the whole prefix verbatim').toBe(true)
     expect(base).toContain('only if you kept it inside your spending figure')
     expect(budget).toContain('only if you gave it a budget line yourself')
-    expect(budget, 'the conservative tail contradicts the “all in” prime').toContain('most budgets don’t')
+    // The old tail, "— most budgets don’t", went 2026-12-10: the budget's face now tells this household to give the
+    // bill a line (`copy.budgetKeepInStateUnpriced`), so a claim about what most budgets hold had no basis left.
+    expect(budget.endsWith('only if you gave it a budget line yourself.'), 'the condition closes the note').toBe(true)
+    expect(budget).not.toContain('most budgets')
   })
 
   // --- U9b: the budget AXIS copy is DIRECTION-NEUTRAL BY VETO, and until this arm the ONLY
@@ -368,6 +395,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     const LEAN_STRINGS = [
       copy.oopHelp,
       copy.oopHelpWorking,
+      copy.oopHelpBudget,
+      copy.oopHelpWorkingBudget,
       slots.oopHint('3,000', '3,400'),
       copy.assumptionSurvivorRatioHelp,
       slots.oopExceedsSpend('6,500', '5,000'),
@@ -408,6 +437,21 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(working, 'the HSA job is conditional').toMatch(/If you have an HSA/)
     expect(working, 'the hold is named as the tool’s choice').toMatch(/the tool keeps this amount whole[^.]*deliberately cautious/)
     expect(working, 'no unconditional "added on top"').not.toMatch(/Premiums are added on top by the tool/)
+    // The budget twins (2026-12-10): a governing budget carries the figure on top of its lines (`compileBudget`), so
+    // they never say "inside your spending figure" (that sent a budget household to type a medical line, counted
+    // twice). Everything else is the route twin's, word for word, and the pins above hold for them too.
+    const ON_BUDGET = 'top of your budget’s lines, so give these costs no line there.'
+    for (const [name, twin, base] of [['oopHelpBudget', copy.oopHelpBudget, copy.oopHelp], ['oopHelpWorkingBudget', copy.oopHelpWorkingBudget, working]] as const) {
+      expect(twin, `${name}: the figure goes on top of the lines`).toContain(ON_BUDGET)
+      expect(twin, `${name}: never "inside your spending figure"`).not.toMatch(/inside your spending figure/i)
+      expect(twin, `${name}: the figure no longer has one job`).not.toMatch(/\bonly\b/i)
+      expect(twin, `${name}: the HSA job is conditional`).toMatch(/If you have an HSA/)
+      expect(twin, `${name}: the hold is named as the tool’s choice`).toMatch(/the tool keeps this amount whole[^.]*deliberately cautious/)
+      const tail = 'If you have an HSA, the tool uses this to size its tax-free draw.'
+      expect(twin.slice(twin.indexOf(tail)), `${name}: the two jobs, word for word`).toBe(base.slice(base.indexOf(tail)))
+    }
+    expect(copy.oopHelpWorkingBudget, 'no unconditional "added on top" on the date route').not.toMatch(/Premiums are added on top by the tool/)
+    expect(copy.oopHelpWorkingBudget.startsWith(working.slice(0, working.indexOf('Out-of-pocket costs should'))), 'the working premiums sentence is shared').toBe(true)
     expect(working, 'working-year premiums have a home').toMatch(/Premiums paid while either of you still works belong in what a working year costs/)
     expect(working, 'the stopped member’s Medicare is the tool’s').toMatch(/Medicare premiums for anyone on Medicare who has already stopped/)
     // The survivor-ratio help names the held-whole medical and claims nothing about "the rest" (a

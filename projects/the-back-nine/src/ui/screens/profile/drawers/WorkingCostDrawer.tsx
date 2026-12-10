@@ -81,6 +81,7 @@ import { ProfileIcon } from '../profileIcons'
 import { openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
+import { HelpList } from './HelpList'
 import { ProfileDrawer } from './ProfileDrawer'
 import { useDrawerEdit } from './useDrawerBuffer'
 import {
@@ -109,19 +110,6 @@ const LEFT_OVER_ITEMS = LEFT_OVER_OPTIONS.map((o) => ({ value: o.value, label: c
 /** The walk's note mark, drawn beside a calm note (never an alert). */
 function NoteMark() {
   return <CircleAlert size={16} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0" />
-}
-
-function HelpList({ lead, items }: { readonly lead: string; readonly items: readonly string[] }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <p className="text-label text-stone-600">{lead}</p>
-      <ul className="list-disc pl-5 text-label text-stone-600">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </div>
-  )
 }
 
 interface FaceProps {

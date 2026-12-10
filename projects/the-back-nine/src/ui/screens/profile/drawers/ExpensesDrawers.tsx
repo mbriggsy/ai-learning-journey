@@ -15,7 +15,9 @@
  * says the first year's figure becomes every year's. The reconciliation readout sits BELOW the lines and the Add button, so a
  * figure committed on blur never moves a control above the one being pressed (insight 035); its box is the walk's.
  * With a loan entered on Net Worth, both faces name it and say to leave its payments out (gap 4's U13, R12, KTD10):
- * under the one figure's help, and under the worksheet's intro. The survivor's share closes the drawer. Removing a line a kept what-if names leaves that what-if refusing by name
+ * under the one figure's help, and under the worksheet's intro. The worksheet also lists what to leave out of its lines,
+ * the same facts as the one figure's help (`budgetLeaveOutFor`: a line for a cost the run adds on top counts it twice).
+ * The survivor's share closes the drawer. Removing a line a kept what-if names leaves that what-if refusing by name
  * (`applyBundle`'s `line-gone`, never re-aimed at another line, R21).
  *
  * OUT-OF-POCKET MEDICAL: the walk's own help, which carries the copy law (these costs already sit inside the spending
@@ -27,6 +29,7 @@ import { freshStableId, idsInUse } from '@shared/stableIds'
 import { validateBudgetItems, budgetGoverns, type BudgetItemError } from '@budget/budgetModel'
 import {
   BUDGET_ERROR_COPY,
+  budgetLeaveOutFor,
   budgetReadout,
   freshLine,
   lineChangeOf,
@@ -51,6 +54,7 @@ import { openCheck, saveEdit, type SpendPeriodSetup } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { useSetupPeriod } from './setupPeriod'
 import { Fact } from './Fact'
+import { HelpList } from './HelpList'
 import { ProfileDrawer } from './ProfileDrawer'
 import { useDrawerEdit } from './useDrawerBuffer'
 
@@ -298,6 +302,7 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
   // The loans entered on Net Worth, said where the spending is given (KTD10): their payments are charged on their own.
   const loanNames = (draft.loans ?? []).map((l) => l.name)
   const loansLeftOut = loanNames.length === 0 ? null : slots.spendLoansLeftOut(loanNames)
+  const leaveOut = budgetLeaveOutFor(draft)
   const windowHelp = dateRoute ? copy.budgetWindowHelp : slots.budgetWindowHelpRetired(draft.startCalendarYear)
   // The all-retired route's year 0 is the plan's first year (`blueprintView.ts`'s `stopAnchor` places its lines the same
   // way), so each box can name its calendar year; the date route's year 0 is the retirement year the answer finds.
@@ -376,6 +381,10 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
           <section className="flex flex-col gap-4" aria-label={copy.profileLivingBudgetHeading} data-budget-worksheet="">
             <h3 className="text-body font-medium text-stone-900">{copy.profileLivingBudgetHeading}</h3>
             <p className="text-label text-stone-600">{copy.budgetSheetIntro}</p>
+            <div className="flex flex-col gap-1" data-budget-leave-out="">
+              <HelpList lead={leaveOut.lead} items={leaveOut.items} />
+              {leaveOut.keepIn !== null ? <p className="text-label text-stone-600">{leaveOut.keepIn}</p> : null}
+            </div>
             {loansLeftOut !== null ? (
               <p className="text-label text-stone-600" data-budget-loans="">
                 {loansLeftOut}

@@ -204,13 +204,15 @@ describe('the W question — the quote, the gate and "yes" (KTD3, KTD5)', () => 
     expect(premium.compareDocumentPosition(leaveOutLead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('a budget’s quote with out-of-pocket medical added never reads "with nothing added", and names no spending question the budget view never asks', () => {
+  it('a budget’s quote with out-of-pocket medical added never reads "with nothing added", and gives the budget’s own reason: the list above its lines asks for a premium paid directly to be left out', () => {
     openW(DEV_SEEDS.datesplit)
     // The line above it says the tool added the medical: the fork's words must not deny it.
     expect(screen.getByText(slots.workingCostQuoteBudgetMedical('74,000', '8,000'))).toBeInTheDocument()
     const words = forkWords()
     expect(words).toHaveTextContent('The tool has added no health premium to that $74,000, and none of the other costs in the “Count everything” list above.')
-    expect(words).toHaveTextContent('are usually missing from a budget: one taken from pay never reaches your bank account. The tool counts them in a working year only if this figure holds them.')
+    // Since 2026-12-10 the budget's leave-out list asks for the under-65 premium to be left out, so the budget arm gives
+    // that second reason too, naming the list by where it sits and never a spending question a budget household was not asked.
+    expect(words).toHaveTextContent('are usually missing from a budget: one taken from pay never reaches your bank account, and the list above your budget’s lines asks you to leave out one you pay yourself. The tool counts them in a working year only if this figure holds them.')
     expect(words.textContent).not.toMatch(/nothing added|spending question/)
   })
 

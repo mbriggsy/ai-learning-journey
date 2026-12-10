@@ -239,6 +239,93 @@ describe('the home state (a changeable best guess)', () => {
   })
 })
 
+// The Tier 0 *The budget view never says what to leave out…*: the worksheet names the costs the run adds on top of its
+// lines, the same facts as the one figure's help. Every sentence below is typed by hand.
+describe('the budget’s leave-out list: what the tool adds on top never gets a line', () => {
+  const budget = DEV_SEEDS.budget // a retired couple of 68 and 70 on a budget, $6,000 of out-of-pocket medical, no state picked
+  const split = DEV_SEEDS.datesplit // two workers of 58 and 59 on a budget, $8,000 of out-of-pocket medical, no state picked
+  const LEAD = 'Leave these out of your lines. The tool adds each one on top itself, so a line for one counts it twice:'
+  const MEDICARE =
+    'The Medicare premiums the tool prices itself: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium. Part A is the exception: almost nobody pays a premium for it, but if you do, give that premium a line here — the tool doesn’t price it.'
+  const PRE_65 =
+    'The health-plan premium for anyone under 65: it has its own question, and the tool adds it on top, less any income-based discount it works out, for the years after work stops.'
+  const MEDICAL = 'The medical costs you pay out of pocket: give them on the “Out-of-pocket medical” card instead. The tool adds the figure you give there on top of your lines.'
+  const FEDERAL = 'Federal income tax: the tool works that out from your withdrawals itself.'
+  const KEEP_STATE = 'State income tax isn’t priced yet — if your state taxes retirement income, give that bill a line here so it still counts.'
+  const items = (dialog: HTMLElement) => [...dialog.querySelectorAll('[data-budget-leave-out] li')].map((li) => li.textContent)
+
+  it('an unpriced or unanswered state: the costs to leave out, and the state’s tax is the one to keep as a line', () => {
+    for (const start of [budget, { ...budget, retirementState: 'elsewhere' } as const]) {
+      expect(start.budget?.length, '[test setup] a budget governs').toBeGreaterThan(0)
+      const { dialog } = open({ kind: 'living' }, start)
+      const block = dialog.querySelector('[data-budget-worksheet] [data-budget-leave-out]')
+      expect(block?.querySelector('p')?.textContent).toBe(LEAD)
+      // Both 65 or older: no under-65 premium is named, because that household is asked no such question.
+      expect(items(dialog)).toEqual([MEDICARE, MEDICAL, FEDERAL])
+      expect(within(dialog).getByText(KEEP_STATE)).toBeInTheDocument()
+      // Above the lines: the instruction comes before the boxes it governs.
+      const firstLine = dialog.querySelector('[data-budget-line]')
+      expect(firstLine, '[test setup] the seed has a line').not.toBeNull()
+      expect(block!.compareDocumentPosition(firstLine!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      cleanup()
+    }
+  })
+
+  it('someone under 65, or of an age not given yet: the health-plan premium joins the list; on the date route too', () => {
+    const { dialog } = open({ kind: 'living' }, split)
+    expect(items(dialog)).toEqual([MEDICARE, PRE_65, MEDICAL, FEDERAL])
+    cleanup()
+    // One of the retired couple at 64: the question is asked of that household, so the list names it.
+    const one64 = withPerson(budget, 1, { birthYear: 1962, currentAge: 64 })
+    expect(items(open({ kind: 'living' }, one64).dialog)).toEqual([MEDICARE, PRE_65, MEDICAL, FEDERAL])
+  })
+
+  it('a priced state: its tax joins the list, and no keep-it line shows', () => {
+    const { dialog } = open({ kind: 'living' }, { ...budget, retirementState: 'NC' })
+    expect(items(dialog)).toEqual([MEDICARE, MEDICAL, FEDERAL, 'State income tax: the tool prices it too, the same as the federal one.'])
+    expect(within(dialog).queryByText(/isn’t priced yet/)).toBeNull()
+  })
+
+  // The order setup asks in: the lines come before the Out-of-pocket medical card, so the readout's "carried
+  // automatically" line is not there yet. The list still sends those costs to the card.
+  it('with no out-of-pocket figure entered yet, the list still sends medical costs to their own card', () => {
+    const { oopMedicalAnnual: _none, ...health } = budget.health
+    const { dialog } = open({ kind: 'living' }, { ...budget, health })
+    expect(dialog.querySelector('[data-budget-readout]')?.textContent, 'no carried line yet').not.toMatch(/carried automatically/)
+    expect(items(dialog)).toContain(MEDICAL)
+    cleanup()
+    const entered = open({ kind: 'living' }, budget).dialog
+    expect(entered.querySelector('[data-budget-readout]')?.textContent).toContain('About $6,000 a year of out-of-pocket medical is carried automatically — it needs no line here.')
+  })
+
+  it('the one figure’s face shows its own help and no list', () => {
+    const { dialog } = open({ kind: 'living' }, retired)
+    expect(dialog.querySelector('[data-budget-leave-out]')).toBeNull()
+    expect(within(dialog).getByText(copy.spendHelp)).toBeInTheDocument()
+  })
+
+  // The other half of the same fact: under a budget the out-of-pocket figure goes ON TOP of the lines, so its own help
+  // must never say those costs "should already be inside your spending figure" (a medical line would count twice).
+  it('the Out-of-pocket medical card says where the figure goes: on top of a budget’s lines, inside a single figure', () => {
+    const ON_BUDGET = 'top of your budget’s lines, so give these costs no line there.'
+    const INSIDE = /out-of-pocket costs should already be inside your spending figure/i
+    const helpOf = (start: ScenarioDraft) => {
+      const { dialog } = open({ kind: 'medical' }, start)
+      const text = dialog.textContent ?? ''
+      cleanup()
+      return text
+    }
+    expect(helpOf(budget)).toContain(`Premiums are added on top by the tool, and so is this figure: it goes on ${ON_BUDGET}`)
+    expect(helpOf(budget)).not.toMatch(INSIDE)
+    expect(helpOf(split)).toContain(`which has its own question. The tool adds this figure on ${ON_BUDGET}`)
+    expect(helpOf(split)).not.toMatch(INSIDE)
+    expect(helpOf(retired)).toMatch(INSIDE)
+    expect(helpOf(retired)).not.toContain(ON_BUDGET)
+    expect(helpOf(working)).toMatch(INSIDE)
+    expect(helpOf(working)).not.toContain(ON_BUDGET)
+  })
+})
+
 describe('the Medicare extras: the standing line for an unanswered fork (after setup only)', () => {
   const fig = formatMoney(Math.round(medicareExtrasTypicalMonthly()))
   const { medicareExtrasByPerson: _answered, ...unanswered } = retired

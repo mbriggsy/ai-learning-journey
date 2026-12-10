@@ -64,6 +64,7 @@ import { acaRegimeReachable } from '@engine/acaRegime'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { ExposureRead } from '@store/staleness'
+import { budgetGoverns } from '@budget/budgetModel'
 import { compileBudget } from '@budget/budgetToSpending'
 import { nominalDeflator, ratedLineFactors } from './priceFrame'
 import { loanSchedule } from './loanSchedule'
@@ -1368,7 +1369,10 @@ export function spendHelpKeyFor(d: ScenarioDraft): 'spendHelp' | 'spendHelpState
  *  premiums paid in a working year belong in W: the run adds none of the entered premium until the
  *  last worker stops (`healthcareStreams.ts` `windowGate`), so the all-retired line's "Premiums are
  *  added on top by the tool" would be false in every one of those years. */
-export function oopHelpKeyFor(d: ScenarioDraft): 'oopHelp' | 'oopHelpWorking' {
+export function oopHelpKeyFor(d: ScenarioDraft): 'oopHelp' | 'oopHelpWorking' | 'oopHelpBudget' | 'oopHelpWorkingBudget' {
+  // A governing budget carries the figure ON TOP of its lines (`compileBudget`'s medical injection), so "should already
+  // be inside your spending figure" would send that household to type a medical line that then counts twice.
+  if (budgetGoverns(d.budget)) return isDateRoute(d) ? 'oopHelpWorkingBudget' : 'oopHelpBudget'
   return isDateRoute(d) ? 'oopHelpWorking' : 'oopHelp'
 }
 

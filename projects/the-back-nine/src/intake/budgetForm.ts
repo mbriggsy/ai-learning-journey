@@ -14,6 +14,7 @@ import { anchorTarget } from '@budget/budgetToSpending'
 import { formatMoney } from './moneyFormat'
 import { medicalExceedsTotal } from './budgetChecks'
 import { lineDisplayName } from './budgetLines'
+import { anyPre65OrUnknown, spendHelpKeyFor } from './intakeMap'
 import { ratedLineFactor } from './priceFrame'
 
 /** A fresh line: `other` + essentials (the neutral unclassified pick — errs STICKY, insight 055's
@@ -176,6 +177,34 @@ export function firstYearRepeatOf(items: readonly BudgetLine[] | undefined, at?:
 export function firstYearRepeatNote(items: readonly BudgetLine[] | undefined, at?: RepeatPricedAt): string | null {
   const r = firstYearRepeatOf(items, at)
   return r === null ? null : slots.budgetRepeatInFirstYear(r.name, r.amount, r.everyYears, r.more)
+}
+
+/** THE BUDGET'S LEAVE-OUT LIST (the register's *The budget view never says what to leave out…*): the costs the run adds
+ *  on top of the lines, so a line for one counts it twice. The same facts as the one figure's help, chosen by the same
+ *  draft read (`spendHelpKeyFor`), so the two faces of one answer agree by construction (insight 086): a priced state's
+ *  tax joins the list; an unpriced state's tax is the one cost to KEEP as a line, said under the list. The under-65
+ *  premium is named only where someone is under 65 or of unknown age (`anyPre65OrUnknown`, the gate its question is asked
+ *  on): to an all-65+ household "it has its own question" names a question never shown. Out-of-pocket medical is sent
+ *  to its own card, whose figure the compile adds on top of the lines. */
+export interface BudgetLeaveOut {
+  readonly lead: string
+  readonly items: readonly string[]
+  readonly keepIn: string | null
+}
+
+export function budgetLeaveOutFor(draft: ScenarioDraft): BudgetLeaveOut {
+  const statePriced = spendHelpKeyFor(draft) === 'spendHelpStatePriced'
+  return {
+    lead: copy.budgetLeaveOutLead,
+    items: [
+      copy.budgetLeaveOutMedicare,
+      ...(anyPre65OrUnknown(draft) ? [copy.budgetLeaveOutPre65] : []),
+      copy.budgetLeaveOutMedical,
+      copy.budgetLeaveOutFederal,
+      ...(statePriced ? [copy.budgetLeaveOutStatePriced] : []),
+    ],
+    keepIn: statePriced ? null : copy.budgetKeepInStateUnpriced,
+  }
 }
 
 /** One line of the reconciliation readout: muted lines are the quiet ones (what is carried, the ramp note, a warning). */

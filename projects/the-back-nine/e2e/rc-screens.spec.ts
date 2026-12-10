@@ -3658,8 +3658,23 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
       console.log(`[rc11-frame] ${seed}: chart ${frame.chart.toFixed(1)}, notes ${frame.notes.toFixed(1)}, caveat ${frame.caveat.toFixed(1)}, handle ${frame.handle.toFixed(1)} of ${REAL.height}`)
       expect(frame.scrollY).toBe(0)
       // One frame from the top bar down to the ACTION ITEMS handle, the tray shut (plan 4.0, a single-chart page).
-      expect(frame.caveat, `${seed}: the chart, its notes and the caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
+      expect(frame.caveat, `${seed}: the chart and the caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
+      expect(frame.notes, `${seed}: the notes inside the first frame`).toBeLessThanOrEqual(REAL.height)
       expect(frame.handle, `${seed}: the ACTION ITEMS handle inside the first frame`).toBeLessThanOrEqual(REAL.height)
+      // The caveat sits under the chart, before the notes, so a plan that draws more notes (a line for each reason a bar
+      // stands above Baseline; no seed draws one) never pushes it out of the first frame: eight notes planted, the
+      // caveat where it was and the handle moved past the frame (the plant reaches the layout), then the plant removed.
+      const planted = await page.evaluate(() => {
+        const box = document.querySelector('[data-stress-notes]')!
+        const first = box.querySelector('[data-stress-note]')!
+        const bottom = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().bottom
+        const added = Array.from({ length: 8 }, () => box.appendChild(first.cloneNode(true)))
+        const read = { caveat: bottom('main.result [data-caveat]'), handle: bottom('main.result [aria-controls="b9-stress-items"]') }
+        for (const n of added) n.remove()
+        return read
+      })
+      expect(planted.caveat, `${seed}: the caveat holds its place under eight more notes`).toBe(frame.caveat)
+      expect(planted.handle, `${seed}: [non-vacuity] eight more notes move the handle past the first frame`).toBeGreaterThan(REAL.height)
       // The stopgap left with the last engine stress (the engine-stresses plan's U6, R12): no note promises a stress to come.
       await expect(page.locator('[data-stress-note]').filter({ hasText: /stress-test build/ })).toHaveCount(0)
       // R9: the bars the page drew at Baseline's count, by name, the first note (on `health` every bar there: insight 174),

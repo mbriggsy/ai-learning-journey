@@ -5,8 +5,12 @@
  * Draws `stressView.ts`'s views and decides nothing.
  *
  * LAYOUT, as RightCapital draws it: the title and intro; one panel with no folder tabs; the chart's title centred, the
- * re-figuring line under it while the answer is worked out again and the stop year line on a working plan, then the bars across the panel, the stopgap and the notes under them, and
- * the R13 caveat closing the panel. The ACTION ITEMS handle opens the tray: a sentence, a slider and its size per stress
+ * re-figuring line under it while the answer is worked out again and the stop year line on a working plan, then the
+ * bars across the panel, the R13 caveat directly under them, and the notes after it. The caveat sits before the notes,
+ * as Health Care's does, so it holds the first frame at his window however many notes a plan draws: a bar above
+ * Baseline adds a line for each reason, and five notes put the caveat at 704 of 731 and the handle at 747 when the
+ * notes came first (measured 2026-12-10 by planting notes into the live page). The notes and the handle may then run
+ * past the first frame; no note is ever cut to hold it. The ACTION ITEMS handle opens the tray: a sentence, a slider and its size per stress
  * (RightCapital's two columns), Edit (which stresses run) and Refresh. Nothing runs until Refresh; a run fades the chart
  * under "Loading…" with its counts kept. The chart rides Highcharts' lazy chunk.
  */
@@ -25,7 +29,8 @@ import type { StressPageView, StressTrayView } from './stressView'
 
 const StressBars = lazy(() => import('@viz/charts/StressBars').then((m) => ({ default: m.StressBars })))
 
-/** The chart's height in CSS px at his window (the chart, its notes and the caveat hold the first frame). On the phone
+/** The chart's height in CSS px at his window (the chart and the caveat hold the first frame, and on every seed its
+ *  notes and the handle too). On the phone
  *  (a scrolling page) the bars lie across, a row each, and the chart is as tall as its rows (`stressPhoneHeight`). */
 export const STRESS_CHART_HEIGHT = 218
 /** The phone's chart height for `bars` bars: a row each (a name and a size over at most three lines, or a two-line
@@ -50,7 +55,7 @@ export interface StressTestProps {
   readonly onOpenFact: (door: DrawerTarget) => void
 }
 
-function Bars({ view }: { readonly view: Extract<StressPageView, { kind: 'bars' }> }) {
+function Bars({ view, caveat }: { readonly view: Extract<StressPageView, { kind: 'bars' }>; readonly caveat: readonly string[] }) {
   const wide = useWide()
   return (
     <div className="flex flex-col gap-3 compact:gap-2" data-stress="">
@@ -84,8 +89,10 @@ function Bars({ view }: { readonly view: Extract<StressPageView, { kind: 'bars' 
           </ChartBoundary>
         </div>
       </LoadingVeil>
-      {/* Three columns at his window (a note never splits), so the chart, its notes and the caveat hold one frame. */}
-      <div className="laptop:columns-3 laptop:gap-x-8" data-stress-notes="">
+      {/* The R13 caveat directly under the chart, inside the first frame at his window whatever the notes' count. */}
+      <Caveat lines={caveat} />
+      {/* Three columns at his window (a note never splits), a step below the caveat so the two read apart. */}
+      <div className="mt-2 laptop:columns-3 laptop:gap-x-8" data-stress-notes="">
         {view.notes.map((l) => (
           <p key={l} className="mb-1 break-inside-avoid text-label text-stone-600" data-stress-note="">
             {l}
@@ -197,7 +204,8 @@ export function StressTest({ headingRef, view, tray, pending, onPending, onRefre
         title={copy.shellPageStressTest}
         headingRef={headingRef}
         intro={copy.stressIntro}
-        caveat={<Caveat lines={caveat} />}
+        // The words view keeps the frame's own caveat (the panel's last line); the bars mount theirs under the chart.
+        {...(bars ? {} : { caveat: <Caveat lines={caveat} /> })}
         {...(bars && tray !== undefined
           ? {
               handle: { label: copy.trayHandle, open: trayOpen, onOpenChange: onTrayOpen, controls: TRAY_ID },
@@ -218,7 +226,7 @@ export function StressTest({ headingRef, view, tray, pending, onPending, onRefre
             </p>
           )
         ) : (
-          <Bars view={view} />
+          <Bars view={view} caveat={caveat} />
         )}
       </PageFrame>
       {tray !== undefined ? (

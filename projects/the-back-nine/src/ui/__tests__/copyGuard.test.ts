@@ -211,6 +211,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     expect(stateUnpriced, 'the unpriced arm keeps the family frame').toContain('isn’t priced yet')
     expect(statePriced, 'the priced arm names the tool as the payer').toContain('priced by the tool')
     expect(stateUnpriced).not.toBe(statePriced)
+    // The pre-Medicare premium's sentence (2026-12-09): in BOTH twins, inside the shared prefix, so deleting it from both
+    // cannot pass (the drift-pin above sees only a removal from one). "Under 65" is the run's own gate.
+    const PRE_65_PREMIUM =
+      'Leave out the health-plan premium for anyone under 65 too: it has its own question, and the tool adds it on top, less any income-based discount it works out, for the years after work stops.'
+    expect(sharedPrefix, 'the shared prefix carries the pre-Medicare premium sentence').toContain(PRE_65_PREMIUM)
+    expect(sharedPrefix, 'never the wider "not yet on Medicare"').not.toContain('not yet on Medicare')
     // --- Card 10(b), the Part A carve-out (lane `correctness`). The verdict page states a RULE —
     //     "The rare Part A premium belongs in the spending you gave us" — that is only reachable if
     //     the ASK carved Part A out of the leave-out set. It did not: the shipped line read "Leave
@@ -1255,8 +1261,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workingCostTypedBelowSurvivorWholeGap: slots.workingCostTypedBelowSurvivorWholeGap(SURVIVOR_BUDGET),
     workingCostTypedBelowSurvivorLess: slots.workingCostTypedBelowSurvivorLess(SURVIVOR_BUDGET, '15,000', null),
     workingCostLegendFigure: slots.workingCostLegendFigure('90,000'),
-    workingCostForkNothingAdded: slots.workingCostForkNothingAdded('90,000', 'spending', '7,500', true),
-    workingCostEnteredPremiumLater: slots.workingCostEnteredPremiumLater('1,100'),
+    workingCostForkNothingAdded: slots.workingCostForkNothingAdded('90,000', 'spending', true),
+    workingCostEnteredPremiumLater: slots.workingCostEnteredPremiumLater('1,100', '13,200'),
     stalenessLeftOverMoved: slots.stalenessLeftOverMoved('16,985', '27,537', '16,985'),
     stalenessLeftOverClause: slots.stalenessLeftOverClause('16,985', '27,537', '16,985'),
     stalenessLeftOverMovedAt: slots.stalenessLeftOverMovedAt('84,000', '16,985', '26,985', '16,985'),
@@ -2847,9 +2853,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       slots.workingCostTypedBelowSpanLabel(Number.NaN, Number.NaN),
       slots.workingCostTypedBelowSpanLabel(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY),
       slots.workingCostLegendFigure(S),
-      slots.workingCostForkNothingAdded(S, 'spending', S, false),
-      slots.workingCostForkNothingAdded(S, 'budget', S, true),
-      slots.workingCostEnteredPremiumLater(S),
+      slots.workingCostForkNothingAdded(S, 'spending', true),
+      slots.workingCostForkNothingAdded(S, 'spending', false),
+      slots.workingCostForkNothingAdded(S, 'budget', true),
+      slots.workingCostForkNothingAdded(S, 'budget', false),
+      slots.workingCostEnteredPremiumLater(S, S),
       slots.stalenessLeftOverMoved(S, S, S),
       slots.stalenessLeftOverClause(S, S, S),
       slots.stalenessLeftOverMovedAt(S, S, S, S),
@@ -3150,7 +3158,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   // 2026-09-08 — THE rec* SCOPE CANARY. copyGuard's scopes are prefix ALLOWLISTS, so a NEW `rec*` key
   // lands in NEITHER scope silently — the hole that left the RecommendationViz aria sentence outside
   // require-hedge until it was renamed `recDeltaVizAria`. `/^rec(?!over)/` is the net: a bare `/^rec/`
-  // would sweep the 16 `recovery*`/`recover*` intake keys (copy.ts:1032-1045, :1094-1111), which are correctly
+  // would sweep the 16 `recovery*`/`recover*` intake keys (`copy.ts`, from `recoveryHeading` on), which are correctly
   // unscoped. The two allowlists are SPLIT because the surfaces differ: an unscoped FLAT key rides only
   // the three universal gates (the `entries` loops at the top of this file — superlative and free-numeral
   // are verdict-scoped); an unscoped SLOT rides the four voice gates (survival-claim included) + catastrophe (the SLOT_RENDER loop

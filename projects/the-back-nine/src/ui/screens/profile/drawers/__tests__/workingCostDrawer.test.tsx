@@ -176,41 +176,64 @@ describe('the W question — the quote, the gate and "yes" (KTD3, KTD5)', () => 
   })
 
   // The Tier 0 premium entry (council wf_4e81f0de-84e's dissent): "Yes" is never read as "premiums included". Every
-  // figure below is typed by hand: `date` spends $84,000 a year and entered a $1,100-a-month premium on Goals.
-  it('says under the legend, before either choice and in the fork’s description, that the quote has nothing added; and under the count list that the entered premium is not in it', () => {
+  // figure below is typed by hand: `date` spends $84,000 a year and entered a $1,100-a-month premium on Goals ($13,200
+  // a year); `datesplit`'s budget quote is $74,000 with $8,000 of out-of-pocket medical the tool added.
+  const forkWords = () => within(fork()).getByText(/^The tool has added no health premium to that \$/)
+  const PREMIUM_LINE = /^The tool hasn’t added the \$[\d,]+ a month \(\$[\d,]+ a year\) under “Health care before Medicare” to this figure\./
+
+  it('says under the legend, before either choice and in the fork’s description, what the tool did not add; and under the count list that the entered premium is not added, by the month and the year', () => {
     openW(dateNoW())
     const group = fork()
-    const words = within(group).getByText(/^That \$84,000 is your spending figure, with nothing added\./)
-    expect(words).toHaveTextContent(`choose “${copy.workingCostDifferent}” and enter $84,000 a year plus what they cost.`)
+    const words = forkWords()
+    expect(words).toHaveTextContent('The tool has added no health premium to that $84,000, and none of the other costs in the “Count everything” list above.')
+    expect(words).toHaveTextContent('are usually missing from a spending figure: one taken from pay never reaches your bank account, and the spending question asks you to leave out one you pay yourself.')
+    // The act names no figure to add to and no unit of its own (a premium named by the month was added once to a yearly figure).
+    expect(words).toHaveTextContent(`choose “${copy.workingCostDifferent}” and enter one figure for all of it: what you spend plus what those cost, both by the month or both by the year.`)
+    expect(words.textContent).not.toMatch(/enter \$/)
     expect(words).toHaveTextContent(`Choose “${copy.workingCostYes}” only if $84,000 a year already covers all of it.`)
-    expect(words).toHaveTextContent('Health premiums taken out of a paycheck are usually missing from a spending figure')
     expect(group).toHaveAccessibleDescription(expect.stringContaining(words.textContent ?? '§'))
     const yes = within(group).getByRole('radio', { name: copy.workingCostYes })
     expect(words.compareDocumentPosition(yes) & Node.DOCUMENT_POSITION_FOLLOWING, 'the words come before the choices').toBeTruthy()
-    // The premium entered on Goals, by the month, after the count list and before the leave-out list.
-    const premium = screen.getByText(/^The \$1,100 a month under “Health care before Medicare” is not in this figure\./)
-    expect(premium).toHaveTextContent('The tool adds it only once the last of you stops working, for anyone not on Medicare yet.')
+    // The premium entered on Goals, in both units, after the count list and before the leave-out list.
+    const premium = screen.getByText(PREMIUM_LINE)
+    expect(premium).toHaveTextContent('The tool hasn’t added the $1,100 a month ($13,200 a year) under “Health care before Medicare” to this figure.')
+    expect(premium).toHaveTextContent('It adds that premium only once the last of you stops working, for anyone not on Medicare yet. If you pay it today, this figure should hold it.')
     const countLead = screen.getByText(copy.workingCostHelpCountLead)
     const leaveOutLead = screen.getByText(copy.workingCostHelpLeaveOutLead)
     expect(countLead.compareDocumentPosition(premium) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(premium.compareDocumentPosition(leaveOutLead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('a budget’s quote is named as the budget’s; a figure held by the month names the figure “No” asks for by the month; with no premium entered, no premium line', () => {
-    openW(DEV_SEEDS.datefixed)
-    expect(within(fork()).getByText(/^That \$[\d,]+ is your budget’s figure, with nothing added\. Health premiums taken out of a paycheck are usually missing from a budget,/)).toBeInTheDocument()
-    cleanup()
-    // $7,500 typed by the month: its box stays in months, so the quote is named $7,000 a month there, $84,000 a year in "Yes".
-    openW({ ...dateNoW(), workingYearCost: { kind: 'entered', amountReal: 90_000, entryPeriod: 'month', stateTaxReading: 'unpriced' } })
-    const monthly = within(fork()).getByText(/^That \$84,000 is your spending figure/)
-    expect(monthly).toHaveTextContent('enter $7,000 a month plus what they cost.')
-    expect(monthly).toHaveTextContent('only if $84,000 a year already covers all of it.')
-    cleanup()
+  it('a budget’s quote with out-of-pocket medical added never reads "with nothing added", and names no spending question the budget view never asks', () => {
+    openW(DEV_SEEDS.datesplit)
+    // The line above it says the tool added the medical: the fork's words must not deny it.
+    expect(screen.getByText(slots.workingCostQuoteBudgetMedical('74,000', '8,000'))).toBeInTheDocument()
+    const words = forkWords()
+    expect(words).toHaveTextContent('The tool has added no health premium to that $74,000, and none of the other costs in the “Count everything” list above.')
+    expect(words).toHaveTextContent('are usually missing from a budget: one taken from pay never reaches your bank account. The tool counts them in a working year only if this figure holds them.')
+    expect(words.textContent).not.toMatch(/nothing added|spending question/)
+  })
+
+  it('the premium line shows only for a premium above $0 on a household with someone under 65; a tab that cannot save is told the facts and no button', () => {
     const date = dateNoW()
     const { enrolledPremiumMonthlyToday: _none, ...health } = date.health
     openW({ ...date, health })
-    expect(within(fork()).getByText(/^That \$84,000 is your spending figure/)).toBeInTheDocument()
-    expect(screen.queryByText(/is not in this figure\./)).toBeNull()
+    expect(forkWords()).toBeInTheDocument()
+    expect(screen.queryByText(PREMIUM_LINE)).toBeNull()
+    cleanup()
+    openW({ ...date, health: { ...date.health, enrolledPremiumMonthlyToday: 0 } })
+    expect(screen.queryByText(PREMIUM_LINE)).toBeNull()
+    cleanup()
+    // Both 65 or older: the Health care before Medicare card is hidden and no run charges the leftover figure.
+    openW({ ...date, people: [{ ...date.people[0], birthYear: 1958, currentAge: 68 }, { ...date.people[1], birthYear: 1957, currentAge: 69 }] })
+    expect(screen.queryByText(PREMIUM_LINE)).toBeNull()
+    cleanup()
+    const store = profileStore(date)
+    render(<DrawerFor target={{ kind: 'working-cost', costOnly: true }} model={store.model} open readOnly onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+    const words = forkWords()
+    expect(words).toHaveTextContent('The tool counts them in a working year only if this figure holds them.')
+    expect(words.textContent).not.toMatch(/[Cc]hoose|enter one figure/)
+    expect(screen.getByText(PREMIUM_LINE)).toBeInTheDocument()
   })
 
   // Gap 4's U15 (KTD4's stopgap): a line in the quote that doesn't go up with prices counts at its first-year price.
@@ -536,7 +559,7 @@ describe('the W question — the fork’s own words, read before any Save (forms
     expect(group).toHaveAttribute('aria-required', 'true')
     expect(describedTextsOf(group)).toEqual([
       slots.workingCostQuoteMonthly('7,000', '84,000'),
-      slots.workingCostForkNothingAdded('84,000', 'spending', '84,000', false),
+      slots.workingCostForkNothingAdded('84,000', 'spending', true),
     ])
     expect(screen.queryByRole('alert')).toBeNull()
   })
@@ -546,7 +569,7 @@ describe('the W question — the fork’s own words, read before any Save (forms
     expect(describedTextsOf(fork())).toEqual([
       slots.workingCostStaleQuote('84,000', '78,000'),
       slots.workingCostQuoteMonthly('6,500', '78,000'),
-      slots.workingCostForkNothingAdded('78,000', 'spending', '78,000', false),
+      slots.workingCostForkNothingAdded('78,000', 'spending', true),
     ])
   })
 })

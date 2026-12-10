@@ -62,6 +62,7 @@ import { LEFT_OVER_FACE } from '@intake/workingYearLeftOverState'
 import { LEFT_OVER_LINE, LEFT_OVER_OPTIONS, leftOverCheck, leftOverFigureLine, movedWords } from '@intake/leftOverFace'
 import { ledgerPicture, ledgerUnknownLines, type LedgerGroup } from '@intake/workingYearLedgerRows'
 import {
+  anyPre65OrUnknown,
   carriesWorkingYearCost,
   workingYearCostFigure,
   workingYearLeftOverDepositsLive,
@@ -209,12 +210,10 @@ function WorkingCostFace({ draft, rootRef, readOnly, onWrite, onPeriodTap, onPer
     .filter((s): s is string => s !== null)
     .join(' ')
   const medical = draft.health.oopMedicalAnnual
-  // The premium entered on Goals → Health care before Medicare: named under the count list, since the run adds it only
-  // once the last worker stops and it is no part of the quote (the Tier 0 premium entry).
-  const enteredPremium = draft.health.enrolledPremiumMonthlyToday
-  // The figure "No" asks for, in the unit of the box it leaves the reader in (the stale door's rule,
-  // `workingYearCostStaleDoor`): a figure held by the month opens its box in months, every other box by the year.
-  const enterMonthly = w?.kind === 'entered' && w.entryPeriod === 'month'
+  // The premium entered on Goals → Health care before Medicare: named under the count list, since the tool adds it only
+  // once the last worker stops (the Tier 0 premium entry). Only where that card shows (someone under 65,
+  // `anyPre65OrUnknown`): an all-65 household's leftover figure is charged by no run and its card is hidden.
+  const enteredPremium = anyPre65OrUnknown(draft) ? draft.health.enrolledPremiumMonthlyToday : undefined
   // Keep (rulings 21, 34): a typed figure always; a held yes, or a figure kept from one, only where its figure is not
   // below today's quote. Read off the note's own draft, like everything the note draws.
   const keepable = noteW !== undefined && !heldYesBelowQuote(noteDraft)
@@ -273,7 +272,7 @@ function WorkingCostFace({ draft, rootRef, readOnly, onWrite, onPeriodTap, onPer
       <HelpList lead={copy.workingCostHelpCountLead} items={workingCostHelpCountItems(stateTaxBelongsInW(draft))} />
       {enteredPremium !== undefined && enteredPremium > 0 ? (
         <p className="text-label text-stone-600 tabular-nums" data-working-cost-entered-premium="">
-          {slots.workingCostEnteredPremiumLater(formatMoney(enteredPremium))}
+          {slots.workingCostEnteredPremiumLater(formatMoney(enteredPremium), formatMoney(enteredPremium * 12))}
         </p>
       ) : null}
       <HelpList lead={copy.workingCostHelpLeaveOutLead} items={helpLeaveOutItems(draft)} />
@@ -281,12 +280,7 @@ function WorkingCostFace({ draft, rootRef, readOnly, onWrite, onPeriodTap, onPer
       {offersYes ? (
         <ChoiceGroup<'yes' | 'figure'>
           legend={slots.workingCostLegendFigure(formatMoney(quote.annualReal))}
-          description={slots.workingCostForkNothingAdded(
-            formatMoney(quote.annualReal),
-            quote.source,
-            formatMoney(enterMonthly ? quote.annualReal / 12 : quote.annualReal),
-            enterMonthly,
-          )}
+          description={slots.workingCostForkNothingAdded(formatMoney(quote.annualReal), quote.source, !readOnly)}
           name="working-cost"
           vertical
           items={FORK_ITEMS}

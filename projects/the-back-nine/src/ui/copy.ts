@@ -121,7 +121,11 @@ export const copy = {
     // premium on top once the last worker stops (`windowGate`), and that premium is a required fact for every household
     // with someone under 65 (`missingRequiredFacts`), so one kept inside this figure counted twice (gloomy). Both twins
     // carry it, inside the shared prefix. A premium paid while someone still works is the working-year figure's.
-    'Everything — housing, food, fun, and the medical costs you pay out of pocket. Leave out the Medicare premiums the tool prices itself: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium — the tool handles those separately and adds them on top itself. Part A is the exception: almost nobody pays a premium for it, but if you do, keep that premium inside this figure — the tool doesn’t price it. Leave out the health-plan premium for anyone not yet on Medicare too: it has its own question, and the tool adds it on top for the years after work stops. Leave out federal income tax: the tool works that out from your withdrawals itself. State income tax isn’t priced yet — if your state taxes retirement income, keep that bill inside this figure so it still counts. The whole household, not just the bills that feel like retirement.',
+    // "Under 65", the run's own gate, never "not yet on Medicare": a worker past 65 is not on Medicare in the run and is
+    // asked no premium (the review, round 1). "Less any income-based discount it works out": the run charges the
+    // premium net of the discount it figures (`healthOverlay.ts`), which a household on a retiree plan or COBRA cannot
+    // get (the register's *Before Medicare the tool assumes marketplace coverage…*, still open).
+    'Everything — housing, food, fun, and the medical costs you pay out of pocket. Leave out the Medicare premiums the tool prices itself: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium — the tool handles those separately and adds them on top itself. Part A is the exception: almost nobody pays a premium for it, but if you do, keep that premium inside this figure — the tool doesn’t price it. Leave out the health-plan premium for anyone under 65 too: it has its own question, and the tool adds it on top, less any income-based discount it works out, for the years after work stops. Leave out federal income tax: the tool works that out from your withdrawals itself. State income tax isn’t priced yet — if your state taxes retirement income, keep that bill inside this figure so it still counts. The whole household, not just the bills that feel like retirement.',
   // S5.1 — the state-aware spendHelp twin (the state-tax unit). The state step precedes spend,
   // so a household that named a PRICED state is told the OPPOSITE of the verbatim line above:
   // leave the state bill OUT (the tool now prices it), exactly like the federal one — keeping it
@@ -135,7 +139,7 @@ export const copy = {
   // never "your state's income tax"/"that bill" — Florida households have NO such tax or bill,
   // and the old wording told them to leave out a bill that doesn't exist.
   spendHelpStatePriced:
-    'Everything — housing, food, fun, and the medical costs you pay out of pocket. Leave out the Medicare premiums the tool prices itself: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium — the tool handles those separately and adds them on top itself. Part A is the exception: almost nobody pays a premium for it, but if you do, keep that premium inside this figure — the tool doesn’t price it. Leave out the health-plan premium for anyone not yet on Medicare too: it has its own question, and the tool adds it on top for the years after work stops. Leave out federal income tax: the tool works that out from your withdrawals itself. State income tax is priced by the tool too — leave it out of this figure, the same as the federal one. The whole household, not just the bills that feel like retirement.',
+    'Everything — housing, food, fun, and the medical costs you pay out of pocket. Leave out the Medicare premiums the tool prices itself: Part B, its income surcharge, and any Part D, Medigap, or Medicare Advantage premium — the tool handles those separately and adds them on top itself. Part A is the exception: almost nobody pays a premium for it, but if you do, keep that premium inside this figure — the tool doesn’t price it. Leave out the health-plan premium for anyone under 65 too: it has its own question, and the tool adds it on top, less any income-based discount it works out, for the years after work stops. Leave out federal income tax: the tool works that out from your withdrawals itself. State income tax is priced by the tool too — leave it out of this figure, the same as the federal one. The whole household, not just the bills that feel like retirement.',
   periodMonth: 'Each month',
   periodYear: 'Each year',
   periodLegend: 'That figure is…',
@@ -248,7 +252,7 @@ export const copy = {
   // b9-3 review's catch: "adds no health cost of its own" had no end). What the plan costs from pay is
   // the household's to put in W, asked a few steps on (date route only, like this step).
   employerCoverageHelp:
-    'While one of you is still working, the tool adds no health cost of its own for the one who has already stopped, until their Medicare starts. That only holds if a plan at work covers you both. Once their Medicare starts, the tool adds it, paid from savings. What the plan at work costs from pay belongs in your figure for a working year, which comes up a few questions on.',
+    'While one of you is still working, the tool adds no health cost of its own for the one who has already stopped, until their Medicare starts. That only holds if a plan at work covers you both. Once their Medicare starts, the tool adds it, paid from savings. What the plan at work costs from pay belongs in your figure for a working year, which has its own question under Expenses.',
   oopLabel: 'A typical year, out of pocket',
   // The containment contrast stays VERBATIM ("should already be inside your spending figure" — the
   // dedicated question must never invite double-exclusion). Since the 2026-10-08 survivor-medical
@@ -597,11 +601,12 @@ export const copy = {
   workingLedgerDeposits: 'What you put into savings',
   workingLedgerCost: 'Your figure for a working year',
   // Under that figure in every picture (build 2's filed finding (l), decided 2026-12-09 with the Tier 0 premium entry):
-  // the picture has no premium line, because the run charges none in a working year, so a premium the figure leaves out
+  // the picture has no line for a premium paid through work or by a worker (its only premium rows are a retired
+  // spouse's Medicare, which the run does charge), so a premium the figure leaves out
   // sits inside "left over". Measured through the app's own date search (b9-59, `premium2.mts`): on `datesaved`, "All of
   // it" at $84,000 read 7 years, and 8 to 9 years once $600 to $1,200 a month of premium was in the figure. The state
   // line's form (`workingLedgerCostStatePayInW`): where the cost belongs, and that the tool does not add it.
-  workingLedgerCostPremiumsInW: 'Health premiums taken from pay belong in this figure: the tool doesn’t add them.',
+  workingLedgerCostPremiumsInW: 'Health premiums for anyone still working, or covered by a plan at their work, belong in this figure: the tool doesn’t add them.',
   // Gap 4's U12 (KTD8): the year's loan payments, their own line beside the figure for a working year, never inside it.
   // Its detail names the loans (`slots.workingLedgerLoanOn`).
   workingLedgerLoanPayments: 'Loan payments',
@@ -5753,30 +5758,40 @@ export const slots = {
    *  names it). Drawn only where there is a quote to offer. */
   workingCostLegendFigure: (quoteFormatted: string): string => `Is $${quoteFormatted} a year about what a year costs while you’re working?`,
   /** Under the fork's legend, before either choice can be pressed (the Tier 0 register entry *One "Yes" on the
-   *  working-year quote counts no health premium…*, council `wf_4e81f0de-84e`'s dissent): the quote is the spending
-   *  figure, or the budget's, and the tool added nothing to it, so "Yes" must never read as "premiums included". It names
-   *  the cost most often left out and why (a premium taken from pay never shows in what a household spends), the act for
-   *  a household that pays one, and the one case "Yes" fits. Said of every household the quote is offered to, never only
-   *  one with someone under 65: a worker on Medicare has premiums the run does not charge either (the count list's own
-   *  item), and the local taxes and deductions in that list are no more in the quote than a premium is (insight 101).
-   *  "Usually", never "are not in it": the tool cannot see what the household put in its own figure. The figure "No"
-   *  asks for is today's quote in the unit of the box it leaves the reader in (`enterFigure`, as the stale door's).
-   *  PILOT-DRAFTED, shipped flagged. */
-  workingCostForkNothingAdded: (
-    quoteFormatted: string,
-    source: 'spending' | 'budget',
-    enterFormatted: string,
-    enterMonthly: boolean,
-  ): string =>
-    `That $${quoteFormatted} is ${source === 'budget' ? 'your budget’s figure' : 'your spending figure'}, with nothing added. Health premiums taken out of a paycheck are usually missing from ${source === 'budget' ? 'a budget' : 'a spending figure'}, because that money never reaches your bank account. ${copy.workingCostStaleDoorCounted} If yours are missing, or you pay another cost from the first list above, choose “${copy.workingCostDifferent}” and enter ${enterFigure(enterFormatted, enterMonthly)} plus what they cost. Choose “${copy.workingCostYes}” only if $${quoteFormatted} a year already covers all of it.`,
-  /** Under the count list, where the household entered a premium on Goals → Health care before Medicare (the same entry's
-   *  prescription: name the entered premium, so it is never read as already counted here). The run zeroes that premium in
-   *  every year someone still works and charges it from the year the last worker stops, to whoever is under 65 then
-   *  (`windowGate`, `src/engine/healthcareStreams.ts`). It is a quote for cover bought once work stops, so it is never
-   *  called what the household pays now (insight 163: a walk hunter priced a working year off it), and the tool never
-   *  adds it to this figure itself (the entry's ⚑ NEGATIVE); a household that does pay it today is told to add it. */
-  workingCostEnteredPremiumLater: (premiumMonthlyFormatted: string): string =>
-    `The $${premiumMonthlyFormatted} a month under “${copy.profileHealthName}” is not in this figure. The tool adds it only once the last of you stops working, for anyone not on Medicare yet. If you pay it today, add it to this figure too.`,
+   *  working-year quote counts no health premium…*, council `wf_4e81f0de-84e`'s dissent; reworded by its review,
+   *  round 1): "Yes" must never read as "premiums included". It says what the tool did NOT add, never "with nothing
+   *  added" (a budget's quote has the out-of-pocket medical added, named on the line above it) and never "is not in it"
+   *  (the tool cannot see what a household put in its own figure, so "usually"). The reason covers both ways a premium
+   *  goes missing: taken from pay, it never shows in what a household spends; paid directly, the spending question asks
+   *  for it to be left out (the budget view asks no such thing, so its arm gives the first reason alone). Said of every
+   *  household the quote is offered to, never only one with someone under 65: a worker on Medicare has premiums the run
+   *  does not charge either (the count list's own item; insight 101). The list is named by its lead ("the first list
+   *  above" read as the nearer one, the leave-out list). THE ACT NAMES NO FIGURE TO ADD TO AND NO UNIT: "enter $84,000 a
+   *  year plus what they cost" beside a premium named by the month invited adding $1,100 once, which left `date` at
+   *  $110,000 of pay on 10 years where the year's $13,200 finds no date (the adversary's run), and the figure box's unit
+   *  can differ from any unit named here. `canAct` false (a tab that cannot save): the facts alone, no button named.
+   *  PILOT-DRAFTED. */
+  workingCostForkNothingAdded: (quoteFormatted: string, source: 'spending' | 'budget', canAct: boolean): string => {
+    const facts =
+      `The tool has added no health premium to that $${quoteFormatted}, and none of the other costs in the “Count everything” list above. ` +
+      (source === 'budget'
+        ? 'Health premiums for anyone still working, or covered by a plan at their work, are usually missing from a budget: one taken from pay never reaches your bank account. '
+        : 'Health premiums for anyone still working, or covered by a plan at their work, are usually missing from a spending figure: one taken from pay never reaches your bank account, and the spending question asks you to leave out one you pay yourself. ') +
+      'The tool counts them in a working year only if this figure holds them.'
+    return canAct
+      ? `${facts} If yours are missing, or you pay another cost from that list, choose “${copy.workingCostDifferent}” and enter one figure for all of it: what you spend plus what those cost, both by the month or both by the year. Choose “${copy.workingCostYes}” only if $${quoteFormatted} a year already covers all of it.`
+      : facts
+  },
+  /** Under the count list, where the household entered a premium on Goals → Health care before Medicare and that card
+   *  shows (someone under 65: the same entry's prescription, name the entered premium so it is never read as already
+   *  counted here). The run zeroes that premium in every year someone still works and charges it from the year the last
+   *  worker stops, to whoever is under 65 then (`windowGate`, `src/engine/healthcareStreams.ts`). What the TOOL did, never
+   *  "is not in this figure": a household that pays it today may already have typed it in (the review's fidelity seat).
+   *  Both units, so it is added in the unit of the figure being typed. It is a quote for cover bought once work stops,
+   *  so it is never called what the household pays now (insight 163), and the tool never adds it to this figure itself
+   *  (the entry's ⚑ NEGATIVE). */
+  workingCostEnteredPremiumLater: (premiumMonthlyFormatted: string, premiumYearlyFormatted: string): string =>
+    `The tool hasn’t added the $${premiumMonthlyFormatted} a month ($${premiumYearlyFormatted} a year) under “${copy.profileHealthName}” to this figure. It adds that premium only once the last of you stops working, for anyone not on Medicare yet. If you pay it today, this figure should hold it.`,
   /** The picture's lead (KTD12, the plan clock): an aged plan says it shows its first year as entered. */
   workingLedgerLead: (year: number): string =>
     `Your plan’s first year, ${year}, with the pay and figures you entered, in today’s dollars.`,
@@ -6604,7 +6619,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2943` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts` (its `assumptionRothName` arm) pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,

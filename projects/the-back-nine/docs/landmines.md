@@ -777,6 +777,8 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 
 ## Citations and the doc gates
 
+- **(b9-59, 12-10) After `pnpm doc:reanchor HEAD --apply`, restore this file with the three dated logs** (`git restore --source=HEAD -- docs/landmines.md docs/council-log.md docs/caddie/cold-read-log.md docs/caddie/tape.md`, when none of the four carries an edit of your own; otherwise copy them aside first). Two bullets in this section quote a past bad move by its numbers (a half-moved range, and three register lines "shifted by +36"), and the apply moves those quoted numbers every time the register changes. Add a new landmine here after the restore.
+
 - **(b9-53, 12-09) A missed-token hunt (each doc line's citation numbers at HEAD against the tree) flags two kinds of false positive:** a cited file whose hunk replaces lines one for one (nothing past it shifts, so an unmoved number is right), and a moved token that lands on an older token's number on the same line. Judge each hit by content (HEAD's cited line against the tree's); this session's real misses were bare tokens already stale at HEAD, and the rest were frozen records ("(then)", insight 136, a quoted docblock).
 
 - **(b9-52, 12-09) A line number typed by hand BEFORE `pnpm doc:reanchor HEAD --apply` is moved again by the apply**: the
@@ -1472,6 +1474,8 @@ chair; chair from a digest script, never the raw result, and expect the window t
 - **(2026-09-27, b9-11)** a fixture or dev plant saved at the WALL CLOCK's today sits on the ledger's ambiguous ship day whenever a row lands — it reds CI on exactly that day and greens the next; stamp "saved by this build" at `FIRST_UNAMBIGUOUS_SAVE_DAY` (every existing fixture and plant already does); a date-derived pin (`?vault=stale`'s note count) is DERIVED from the ledger in both its unit arm and its fit arm, never hand-typed
 
 ## Driving the app
+
+- **(b9-59, 12-10) Stopping a background `pnpm dev` task leaves its `vite` child alive, holding the port.** The harness stops the pnpm wrapper; the `node …\vite.js` child kept port 5173 for 25 minutes and the next `pnpm dev --strictPort` exited 1 ("port is already in use") while the page still loaded from the old server. After stopping the task, read the port (`Get-NetTCPConnection -LocalPort 5173 -State Listen`, then the owning process's command line and start time) and stop that process by id if it is the one this session started.
 
 - **(b9-16, 11-27) The Playwright MCP browser saves only under the project or its `.playwright-mcp/` folder** (it refuses
   the session scratchpad), and a drawer left dirty arms the leave guard: the next `goto` raises a `beforeunload` dialog

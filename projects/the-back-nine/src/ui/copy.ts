@@ -8575,9 +8575,20 @@ export const slots = {
   /** R9's grouped line: the bars that print Baseline's count, by name (never a bar with no number), and that each can still
    *  lower the odds inside it, with no size (round 2 of the whole-file review: "don't move your plan's count by a whole
    *  step" read as "by less than a step", and the spine's "9 of 10" runs 85% to 97%, so `homesale`'s Social Security at 30%
-   *  fell 97.25% → 85.75% under it; and U7's walk read a bare same-count line as "costs nothing"). */
-  stressSameCount: (names: readonly string[], count: string): string =>
-    `${andList(names)} ${names.length === 1 ? 'keeps' : 'keep'} your plan at ${count}, though ${names.length === 1 ? 'it' : 'each'} can still lower your odds.`,
+   *  fell 97.25% → 85.75% under it; and U7's walk read a bare same-count line as "costs nothing").
+   *  `ordered` (the whole-file review leftovers' (i), 2026-12-10): the caller named the bars from the one whose own run
+   *  lowers the odds most (`stressView.ts`' `countNotes`), and the line says so, since the reader picks a few to run
+   *  together from it. "Roughly": measured across plan seeds, bars within about 1.5 points of each other can change
+   *  places and bars further apart never did (`oddsOf`'s header). No size, as before (insight 174).
+   *  THE WORDS LEAD THE LIST, AND SAY "WORST" (three fresh reads and a false-pass hunter, 2026-12-10). The first draft
+   *  closed the sentence with ", listed roughly from most to least": it names no measure, so one reader first took it
+   *  for most to least LIKELY, and the hunter held it for the backwards reading (the nearest noun is "odds": most odds
+   *  first, so the mildest pair gets tested and reads 9 of 10, the calm direction). "Worst first" cannot be turned
+   *  round. Then ", named roughly worst first" at the end sent a reader to the chart, whose bars keep the table's
+   *  order; in front of the names the words can only mean the names that follow. All three readers then picked the
+   *  first two or three, and guessed right that the last two together still read "9 of 10". */
+  stressSameCount: (names: readonly string[], count: string, ordered: boolean): string =>
+    `${ordered ? 'Roughly worst first: ' : ''}${andList(names)} ${names.length === 1 ? 'keeps' : 'keep'} your plan at ${count}, though ${names.length === 1 ? 'it' : 'each'} can still lower your odds.`,
   /** R9's grouped line where Baseline already prints "0 of 10": no stress can read lower, never "your plan held". */
   stressSameCountAtFloor: (names: readonly string[]): string =>
     `Your plan already reads ${slots.xOfTen(0)}, so no stress can read lower: ${andList(names)} ${names.length === 1 ? 'reads' : 'read'} ${slots.xOfTen(0)} too.`,

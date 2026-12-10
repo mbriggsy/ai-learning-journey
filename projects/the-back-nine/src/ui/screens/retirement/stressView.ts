@@ -21,11 +21,15 @@
  *
  * WHAT THE COUNTS CAN'T SAY (the plan's R9; insight 174: a 10-step count often has nothing to show), once every bar has
  * landed: one line names every bar that prints Baseline's count (never a bar with no number), or, where Baseline already
- * prints "0 of 10", says no stress can read lower; each stress whose bar lands above Baseline gets its own fixed sentence
+ * prints "0 of 10", says no stress can read lower. Where the bars it names differ under their shared count, it names them
+ * from the one whose own run lowers the odds most, and says so with "roughly" (`oddsOf`, `countNotes`: the reader picks
+ * a few to run together from this line, and seven bars at "9 of 10" gave nothing to pick by). Each stress whose bar
+ * lands above Baseline gets its own fixed sentence
  * (`STRESS_WORDS`' `above`, never a per-plan reason); and where Combined holds such a stress, one line says so. Where
  * Combined reads below Baseline one note says how likely "all at once" is and where a few can be run together (the tray's
  * Edit), and where the bars ran with some stresses turned off there, one note says so: one few is not every few.
  */
+import { quantizeSurvival } from '@engine/confidence'
 import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import {
   cutBenefit,
@@ -144,6 +148,33 @@ function barOf(reading: WhatIfReading, startCalendarYear: number): { readonly co
   return face.arc === undefined ? { count: '', height: null } : { count: face.centre ?? face.caption, height: face.arc }
 }
 
+/**
+ * The odds a reading's count is rounded from, on the engine's own 1% grid (`SURVIVAL_GRID`): the working route's quantized
+ * lower bound, the figure its count reads; a spine run's survival fraction through the headline's own quantizer. NEVER
+ * PRINTED: the count is the product's one count. It only orders the bars that print the same count. Null where the
+ * reading carries none (`WhatIfReading`'s header): no order is given then, never a guessed one.
+ *
+ * WHY THE GRID AND "ROUGHLY" (measured 2026-12-10 through the app's own calls: eight retired seeds at eight plan seeds
+ * each, 2,000 futures a run, and `dip` and `date` at three, 16,000 a run; the register's *Stress Test's whole-file review
+ * leftovers*, item (i)): bars more than about 1.5 points apart never changed places between plan seeds (`health`: the
+ * market drop, inflation and returns near 87%, then Social Security 88%, a longer life 90%, out-of-pocket 92%, higher
+ * taxes 94%, on every seed), and bars inside that did (`health`'s first three swap freely; `buckets`' market drop sat
+ * anywhere from tied-second to fifth). The working seeds kept one order on every seed. So the order is a rough one, and
+ * the line says "roughly"; ties on the grid keep the page's order.
+ */
+function oddsOf(reading: WhatIfReading): number | null {
+  if (reading.kind === 'offset') return reading.reading.quantizedLowerBound
+  return reading.survivalFraction === undefined ? null : quantizeSurvival(reading.survivalFraction)
+}
+
+/** A bar with a number: its count, the height it stands to, and the odds under the count (`oddsOf`). */
+interface CountedBar {
+  readonly id: StressBarId
+  readonly count: string
+  readonly height: number
+  readonly odds: number | null
+}
+
 /** A counted bar's place on the count's ladder: its height, and half a step more for the ceiling's "better than 9 in 10"
  *  (it stands at 9, as "9 of 10" does, but reads higher). */
 const rankOf = (bar: { readonly count: string; readonly height: number }): number => bar.height + (bar.count === slots.xOfTenAtCeiling() ? 0.5 : 0)
@@ -196,13 +227,14 @@ export function stressView(input: StressViewInput): StressPageView {
   const baselineBar = barOf(plan, startCalendarYear)
   // An indeterminate plan reading has no number to stress against.
   if (baselineBar.height === null) return { kind: 'words', words: copy.stressNoReading }
-  const baseline = { count: baselineBar.count, height: baselineBar.height }
+  const baseline = { count: baselineBar.count, height: baselineBar.height, odds: oddsOf(plan) }
   const bars: StressChartBar[] = [
     {
       id: 'baseline',
       name: copy.stressBaseline,
       detail: copy.stressBaselineSub,
-      ...baseline,
+      count: baseline.count,
+      height: baseline.height,
       role: 'baseline',
       colorIndex: STRESS_COLOR.baseline,
       point: slots.stressBarPoint(copy.stressBaseline, copy.stressBaselineSub, baseline.count),
@@ -220,7 +252,7 @@ export function stressView(input: StressViewInput): StressPageView {
   const notRunNote = [...(notRun.length > 0 ? [slots.stressNotRun(notRun)] : []), ...(noFigure.length > 0 ? [copy.stressNotRunNoOop] : [])].join(' ')
   if (notRunNote !== '') why.push(notRunNote)
   /** The bars with a number, by id (R9 reads only these: a bar with no number never "reads the same"). */
-  const counted: { readonly id: StressBarId; readonly count: string; readonly height: number }[] = []
+  const counted: CountedBar[] = []
   for (const id of [...STRESS_IDS, 'combined'] as const) {
     const run = input.bars.get(id)
     if (run === undefined) continue
@@ -229,14 +261,20 @@ export function stressView(input: StressViewInput): StressPageView {
     const detail = run.kind === 'loading' && run.held !== undefined && run.heldSize !== undefined && id !== 'combined' && isSizedStress(id) ? STRESS_WORDS[id].size(run.heldSize) : barDetail(id, committed)
     const role: StressBarRole = id === 'combined' ? 'combined' : 'stress'
     let shown: { readonly count: string; readonly height: number | null } = { count: '', height: null }
+    /** The reading the shown count came from (the order under a shared count reads it). */
+    let shownReading: WhatIfReading | null = null
     /** A failed bar's why, spoken as its count (a failed bar is never "working out" or "not enough to read yet", R11). */
     let failed: string | null = null
     if (run.kind === 'ready') {
       shown = barOf(run.reading, startCalendarYear)
+      shownReading = run.reading
       if (run.updating) loading = true
     } else if (run.kind === 'loading') {
       loading = true
-      if (run.held !== undefined) shown = barOf(run.held, startCalendarYear)
+      if (run.held !== undefined) {
+        shown = barOf(run.held, startCalendarYear)
+        shownReading = run.held
+      }
     } else if (run.kind === 'error' || run.kind === 'answer-error') {
       why.push(slots.stressBarError(name))
       failed = copy.stressBarErrorWhy
@@ -250,7 +288,7 @@ export function stressView(input: StressViewInput): StressPageView {
       why.push(slots.stressBarError(name))
       failed = copy.stressBarErrorWhy
     }
-    if (shown.height !== null) counted.push({ id, count: shown.count, height: shown.height })
+    if (shown.height !== null) counted.push({ id, count: shown.count, height: shown.height, odds: shownReading === null ? null : oddsOf(shownReading) })
     bars.push({
       id,
       name,
@@ -286,15 +324,26 @@ export function stressView(input: StressViewInput): StressPageView {
 
 /** R9's lines, once every bar has landed (a count held under "Loading…" may be from an older run). */
 function countNotes(
-  baseline: { readonly count: string; readonly height: number },
-  counted: readonly { readonly id: StressBarId; readonly count: string; readonly height: number }[],
+  baseline: { readonly count: string; readonly height: number; readonly odds: number | null },
+  counted: readonly CountedBar[],
   combinedAsked: boolean,
   singlesAsked: number,
   turnedOff: number,
 ): string[] {
   const notes: string[] = []
-  const same = counted.filter((b) => b.count === baseline.count).map((b) => barName(b.id))
-  const sameLine = same.length === 0 ? null : baseline.height === 0 ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same, baseline.count)
+  const sameBars = counted.filter((b) => b.count === baseline.count)
+  // WHICH WEIGH MOST (the whole-file review leftovers' (i): seven bars at "9 of 10" gave the reader nothing to pick a few
+  // by). The bars that share Baseline's count are named from the one whose own run reads lowest, on the count's own 1%
+  // grid, ties in the page's order. Only where the order says something true: every bar named carries its odds, they
+  // are not all alike (so there are two or more), and the first one reads below the plan's own odds (so "worst" holds).
+  // Never at the floor, whose line makes no claim about lowering. Combined is ordered by its own run with the rest: it
+  // is usually the lowest, and named last under "worst first" it would read as the mildest.
+  const odds = sameBars.map((b) => b.odds)
+  const known = odds.every((o): o is number => o !== null) ? (odds as readonly number[]) : null
+  const ordered = known !== null && baseline.height > 0 && baseline.odds !== null && Math.min(...known) < baseline.odds && Math.min(...known) < Math.max(...known)
+  // `sort` is stable, so bars alike on the grid keep the page's order.
+  const same = (ordered ? [...sameBars].sort((a, b) => a.odds! - b.odds!) : sameBars).map((b) => barName(b.id))
+  const sameLine = same.length === 0 ? null : baseline.height === 0 ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same, baseline.count, ordered)
   // Combined below every stress on its own says why, in the same note as the same-count line (U7's Caddie walk: on `health`
   // seven bars at "9 of 10" sat beside Combined at "3 of 10", and "doesn't move your plan's count" read as "doesn't matter").
   // One note either way, so the six-note budget under the chart holds (U9).

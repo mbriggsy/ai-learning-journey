@@ -3608,12 +3608,17 @@ const stressNamesAtStart = (seed: keyof typeof DEV_SEEDS, facts: StressPlanFacts
 const stressTrayRowsAtStart = (seed: keyof typeof DEV_SEEDS, facts: StressPlanFacts): number => stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS[seed], facts)).rows.length
 
 /** R9's count note for the counts the page DREW: every bar printing Baseline's count, by name, then (U7) Combined's line
- *  where it reads below every stress on its own, in one note; null where neither applies. */
-function sameCountLine(bars: readonly { readonly id: string; readonly count: string }[]): string | null {
+ *  where it reads below every stress on its own, in one note; null where neither applies. Where the bars it names differ
+ *  under their shared count the page names them from the one whose own run reads lowest and says so (`stressView.ts`'
+ *  `countNotes`): an order the drawn counts cannot give, so it is read off the `printed` line. Every name must still be
+ *  there (a missing one sorts first and the texts then differ), and the line must be the slot's own on that order. */
+function sameCountLine(bars: readonly { readonly id: string; readonly count: string }[], printed: string): string | null {
   const flat = (t: string) => t.replace(/\s+/g, ' ')
   const baseline = flat(bars.find((b) => b.id === 'baseline')!.count)
-  const same = bars.filter((b) => b.id !== 'baseline' && flat(b.count) === baseline).map((b) => barName(b.id as StressBarId))
-  const sameText = same.length === 0 ? null : baseline === slots.xOfTen(0) ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same, baseline)
+  const drawn = bars.filter((b) => b.id !== 'baseline' && flat(b.count) === baseline).map((b) => barName(b.id as StressBarId))
+  const ordered = printed.startsWith('Roughly worst first: ')
+  const same = ordered ? [...drawn].sort((a, b) => printed.indexOf(a) - printed.indexOf(b)) : drawn
+  const sameText = same.length === 0 ? null : baseline === slots.xOfTen(0) ? slots.stressSameCountAtFloor(same) : slots.stressSameCount(same, baseline, ordered)
   const combined = bars.find((b) => b.id === 'combined')
   const singles = bars.filter((b) => b.id !== 'baseline' && b.id !== 'combined')
   const sameSingles = same.filter((n) => n !== copy.stressCombined).length
@@ -3679,8 +3684,15 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
       await expect(page.locator('[data-stress-note]').filter({ hasText: /stress-test build/ })).toHaveCount(0)
       // R9: the bars the page drew at Baseline's count, by name, the first note (on `health` every bar there: insight 174),
       // inside the one frame. A seed where none does draws no such line.
-      const same = sameCountLine(await stressBars(page))
-      if (seed === 'health') expect(same, 'health: every bar reads Baseline’s count').not.toBeNull()
+      const same = sameCountLine(await stressBars(page), (await page.locator('[data-stress-note]').first().innerText()).replace(/\s+/g, ' '))
+      if (seed === 'health') {
+        expect(same, 'health: every bar reads Baseline’s count').not.toBeNull()
+        // Which weigh most: seven bars at "9 of 10" run from about 87% to 94% (measured 2026-12-10), so the line names
+        // them from the heaviest and says so. Its last three stand about 2 points apart, and held those places on every
+        // plan seed measured; the table's own order would end on Lower returns, so this reds if the order is lost.
+        expect(same, 'health: the same-count line names its bars from the heaviest, and says so').toMatch(/^Roughly worst first: /)
+        expect(same, 'health: the lightest three close the line, in their order').toContain(`, ${copy.stressLongerLife}, ${copy.stressOutOfPocket} and ${copy.stressHigherTaxes} keep your plan at ${slots.xOfTen(9)}, though each can still lower your odds.`)
+      }
       // Combined below every stress alone says the stresses compound (U7's Caddie walk): on every seed here but `surplus`,
       // whose bars all print the ceiling, so this arm is never vacuous.
       if (seed !== 'surplus') expect(same ?? '', `${seed}: Combined's line where it reads below every stress alone`).toMatch(/lower than any stress on its own|make each other worse/)

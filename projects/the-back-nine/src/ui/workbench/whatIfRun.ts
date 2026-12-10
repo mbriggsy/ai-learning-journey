@@ -63,8 +63,12 @@ import { answerKey, tableRequestsOn, type TableMeta, type TableRun, type TableVi
 
 /** A many-futures reading, in the statistic the plan's pinned answer reads. */
 export type WhatIfReading =
-  /** All retired: the spine run's own headline (the store's for the plan; the copy's run for the what-if). */
-  | { readonly kind: 'headline'; readonly headline: Headline }
+  /** All retired: the spine run's own headline (the store's for the plan; the copy's run for the what-if).
+   *  `survivalFraction` is that run's own share of futures where the money lasts, the figure its count is rounded from
+   *  (`headlineReading`): never printed (the count is the product's one count), read only to ORDER readings that print
+   *  the same count (Stress Test's same-count line). Absent on an indeterminate run (its fraction is a 0 stand-in) and
+   *  on an answer that carries no futures (a test's hand-built one): a reader then has no order to give. */
+  | { readonly kind: 'headline'; readonly headline: Headline; readonly survivalFraction?: number }
   /** Working: one offset of the §3c curve at the final tier — the committed curve's entry for the plan, the same
    *  producer (`offsetReading`) over the what-if's own run for the what-if. `track` is the pass it reads, the plan's
    *  table base's (`buildTableBase`, KTD12): `floor` is the essentials-only pass (a floor-keyed band, the lifestyle track
@@ -206,12 +210,19 @@ export function futuresDiffer(
   return null
 }
 
+/** A spine run's reading: its headline, and beside it the run's own survival fraction (the header on the type). A
+ *  hand-built result may carry no futures, and an indeterminate run's fraction is a stand-in: no fraction on either. */
+function headlineReading(result: Pick<SimulationResult, 'headline' | 'distribution'>): Extract<WhatIfReading, { kind: 'headline' }> {
+  const survival: unknown = result.headline.outcomeState === 'indeterminate' ? undefined : (result.distribution as SimulationResult['distribution'] | undefined)?.survivalFraction
+  return { kind: 'headline', headline: result.headline, ...(typeof survival === 'number' && Number.isFinite(survival) ? { survivalFraction: survival } : {}) }
+}
+
 /** The plan's many-futures reading off its committed answer, and the seed that answer ran on (no run). */
 function planReading(
   answer: Extract<ModelAnswer, { kind: 'headline' | 'date' }>,
   base: Extract<TableBase, { kind: 'run' }>,
 ): { readonly reading: WhatIfReading; readonly seed: number } | null {
-  if (answer.kind === 'headline') return { reading: { kind: 'headline', headline: answer.result.headline }, seed: answer.result.seed }
+  if (answer.kind === 'headline') return { reading: headlineReading(answer.result), seed: answer.result.seed }
   const outcome: DateSearchOutcome = answer.outcome
   if (outcome.kind !== 'dates' || base.stopOffsetYears === undefined) return null
   const curve = (base.track === 'floor' ? outcome.floor : outcome.lifestyle).curve
@@ -227,7 +238,7 @@ function planReading(
  * where the answer carries no reading (not resolved, no date search yet, or a base the table builder withholds).
  */
 export function planReadingFor(answer: ModelAnswer): WhatIfReading | null {
-  if (answer.kind === 'headline') return { kind: 'headline', headline: answer.result.headline }
+  if (answer.kind === 'headline') return headlineReading(answer.result)
   if (answer.kind !== 'date') return null
   const base = buildTableBase(answer.draft, answer.outcome)
   if (base.kind !== 'run') return null
@@ -285,7 +296,7 @@ export function whatIfReading(
   track: 'full' | 'floor',
   offsetYears: number | undefined,
 ): WhatIfReading | null {
-  if (offsetYears === undefined) return { kind: 'headline', headline: result.headline }
+  if (offsetYears === undefined) return headlineReading(result)
   // An engine refusal (R19's indeterminate: `validateParams` turned the run down) has no survival to read: its fraction
   // is the reading's 0 stand-in (`confidence.ts`), which an offset reading would print as "0 of 10". A failed run, never
   // a count (the engine-stresses plan's R11). The spine's headline already carries the state, and shows no count.

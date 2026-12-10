@@ -1932,7 +1932,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     stressReadsAtNoDate: slots.stressReadsAtNoDate('if you stop in 2036'),
     stressBarError: slots.stressBarError('Social Security'),
     stressBarWithheld: slots.stressBarWithheld('Combined'),
-    stressSameCount: slots.stressSameCount(['Social Security', 'Combined'], '9 of 10'),
+    stressSameCount: slots.stressSameCount(['Social Security', 'Combined'], '9 of 10', true),
     stressSameCountAtFloor: slots.stressSameCountAtFloor(['Social Security']),
     stressCombinedHolds: slots.stressCombinedHolds(['Social Security']),
     stressCombinedLower: slots.stressCombinedLower('3 of 10'),

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { budgetGoverns } from '@budget/budgetModel'
-import { isDateRoute } from '@intake/intakeMap'
+import { isDateRoute, missingRequiredFacts } from '@intake/intakeMap'
+import { answerOwed } from '@intake/missingFacts'
 import { periodGateTrips } from '@intake/sanity'
 import { subscribeUnsavedBuffers, unsavedBuffersHeld } from '@intake/unsavedBuffer'
 import { isWorkingYearCostStale } from '@intake/workingYearQuote'
@@ -993,7 +994,7 @@ export default function IntakeApp({
                 canChange: !readOnly,
               }
         setReentry({
-          view: composeReentry(model, report, { costStale: payCheckStale, leftOverStale, typedBelow }),
+          view: composeReentry(model, report, { costStale: payCheckStale, leftOverStale, typedBelow }, missingRequiredFacts(hydrated.draft)),
           rulesMoved: report.rulesMoved,
         })
         setPhase('reentry')
@@ -1057,6 +1058,7 @@ export default function IntakeApp({
       <Suspense fallback={null}>
         <SaveFlow
           scenario={saveReady.scenario}
+          answerOwed={answerOwed(snapshot.draft)}
           onCancel={() => {
             // U17 §S5 — THE RESTORE RULE, and it is a RESTORE, never a strip. Nothing was written,
             // and R2 forbids a later plan-save carrying to disk a record whose own CTA never named

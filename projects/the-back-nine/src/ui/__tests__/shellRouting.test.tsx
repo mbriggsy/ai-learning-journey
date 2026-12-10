@@ -39,6 +39,7 @@ vi.mock('../SaveFlow', () => ({
 
 import IntakeApp from '../IntakeApp'
 import { appModel } from '../appModel'
+import { missingRequiredFacts } from '@intake/intakeMap'
 import { scenarioFromDraft } from '../scenarioFromDraft'
 import { DEV_SEEDS } from '../devSeeds'
 import { copy } from '../copy'
@@ -227,6 +228,20 @@ describe('the shell’s history', () => {
     fireEvent.click(screen.getByRole('button', { name: 'save-done-stub' }))
     await waitFor(() => expect(screenShown()).toBe('profile-expenses'))
     expect(saveState()).toBe('clean')
+  })
+
+  // The register's *While a fact is still owed, the save and unlock buttons still promise "your answer"…*: a retired
+  // person switched to working leaves the working-year cost owed, the plan still saves, and its pages show no answer.
+  it('with a fact still owed the lock menu’s Keep reads "Save this plan" and still opens the ceremony', async () => {
+    render(<IntakeApp seed="retired" />)
+    await snapshotHeading()
+    act(() =>
+      appModel.update((d) => ({ ...d, people: [{ ...d.people[0], workStatus: 'working', retirementAge: undefined, earnedIncomeReal: 90_000 }, d.people[1]] })),
+    )
+    expect(missingRequiredFacts(appModel.getSnapshot().draft).length, '[test setup] the plan owes a fact').toBeGreaterThan(0)
+    expect(saveState()).toBe('first')
+    await lockChoose('Save this plan')
+    await screen.findByText('save stub')
   })
 
   it('a save ask’s Go after the plan stopped being saveable opens no ceremony and leaves Back working between pages', async () => {

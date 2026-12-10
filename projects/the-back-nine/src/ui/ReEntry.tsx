@@ -99,6 +99,11 @@ export function ReEntry({ view, readOnly, onAffirm, onUpdate }: ReEntryProps) {
               under it. Past the laptop seam they sit side by side so the decision pair stays in the first frame. */}
           <div className="grid grid-cols-1 gap-6 laptop:grid-cols-2 laptop:gap-10">
             <div className="reentry-story flex min-w-0 flex-col gap-4 text-body text-stone-900">
+              {view.owedLines.map((line) => (
+                <p key={line} className={NOTE} data-reentry-owed="">
+                  {line}
+                </p>
+              ))}
               <p className={NOTE}>{copy[view.introKey]}</p>
               {view.elapsedLine !== null && <p className={NOTE}>{view.elapsedLine}</p>}
               {view.noteLines.length > 0 && (
@@ -123,12 +128,12 @@ export function ReEntry({ view, readOnly, onAffirm, onUpdate }: ReEntryProps) {
               <div className="reentry-actions flex flex-col gap-3 wide:flex-row wide:flex-wrap wide:items-center">
                 {readOnly ? (
                   <Button variant="primary" className={PAIR} onClick={onAffirm}>
-                    {copy.reentryContinueCta}
+                    {view.continueLabel}
                   </Button>
                 ) : (
                   <>
                     <Button variant="primary" className={PAIR} onClick={onAffirm} aria-describedby={door === null ? undefined : `${doorId}-scope`}>
-                      {copy.reentryAffirmCta}
+                      {view.affirmLabel}
                     </Button>
                     <Button variant="neutral" className={PAIR} onClick={onUpdate}>
                       {copy.reentryUpdateCta}

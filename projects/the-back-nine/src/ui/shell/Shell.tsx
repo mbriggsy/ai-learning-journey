@@ -82,6 +82,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { acaPricedForRun, healthcarePriced, medicareOnlyPriced, pricedStateForRun } from '@intake/intakeMap'
+import { answerOwed } from '@intake/missingFacts'
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
 import { engineRunLane, type EngineRunRequest, type Lane } from '@store/runLanes'
 import { roughWindow, ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
@@ -532,7 +533,7 @@ export default function Shell({
   }, [routeKey])
 
   // ── The lock menu: the one save machine's view, its actions wired to the handlers IntakeApp attached ──────────────
-  const lock = composeLockMenu({ save, readOnly, canBackUp: onBackup !== undefined, backupOffered })
+  const lock = composeLockMenu({ save, readOnly, canBackUp: onBackup !== undefined, backupOffered, answerOwed: answerOwed(snapshot.draft) })
   const onLockAction = (action: LockMenuAction) => {
     if (action === 'keep' && save.kind === 'first') save.onKeep()
     else if (action === 'save' && save.kind === 'dirty') save.onSave()

@@ -3,7 +3,16 @@
  * blocked answer's lead. Moved out of `AnswerStrip.tsx` by Act 6's RC0, unchanged.
  */
 import { copy, slots } from '@ui/copy'
-import type { MissingFact } from './intakeMap'
+import type { ScenarioDraft } from '@store/memoryModel'
+import { missingRequiredFacts, type MissingFact } from './intakeMap'
+
+/** Does this plan still owe a fact, so no answer can show? THE ONE READ for every label that names "your answer" (the
+ *  lock menu's Keep, the save ceremony's Done, the re-entry gate's lead and buttons): each has a "plan" twin for a plan
+ *  the pages will meet with "Still needed" (insight 100: words that name a door come from the door's own condition).
+ *  Either kind of missing fact counts: one the household has yet to enter, and one the tool cannot carry. */
+export function answerOwed(d: ScenarioDraft): boolean {
+  return missingRequiredFacts(d).length > 0
+}
 
 /** Three names, then "N more" — the ONE rule for every list of names a surface caps: deduped by
  *  name (two entries reading the same are one name to the reader), the first three in order, the

@@ -68,6 +68,7 @@ export function SaveFlow({
   onCancel,
   onCommitted,
   onComplete,
+  answerOwed,
 }: {
   readonly scenario: CurrentScenario
   readonly onCancel: () => void
@@ -75,6 +76,8 @@ export function SaveFlow({
    *  caller's unsaved-work guard disarms HERE, not at the Done tap several steps later. */
   readonly onCommitted: () => void
   readonly onComplete: () => void
+  /** The plan still owes a fact, so Done leads back to a plan that shows no answer: "Back to my plan". */
+  readonly answerOwed: boolean
 }) {
   const [step, setStep] = useState<Step>('passphrase')
   const [errorKey, setErrorKey] = useState<SaveErrorKey>('saveErrorFailed')
@@ -214,7 +217,7 @@ export function SaveFlow({
             </div>
             <div className={VAULT_ACTIONS}>
               <Button variant="primary" onClick={onComplete}>
-                {copy.savedDone}
+                {answerOwed ? copy.savedDonePlan : copy.savedDone}
               </Button>
             </div>
           </section>

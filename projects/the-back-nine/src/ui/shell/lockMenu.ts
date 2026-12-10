@@ -6,7 +6,8 @@
  *
  * The lock's own word is the plan's save state, on the bar at all times (a state is never hidden inside a menu); the
  * menu adds the state's sentence and the actions that state allows:
- * - no vault yet: Keep, which opens the save ceremony;
+ * - no vault yet: Keep, which opens the save ceremony ("Keep this answer", or "Save this plan" while a fact is owed and
+ *   no answer shows);
  * - saved: nothing to save (Back up where the tab can write);
  * - unsaved changes: Save your changes;
  * - saving: nothing (the write is in flight);
@@ -48,9 +49,12 @@ export interface LockMenuInput {
   /** The re-offer (RC4, the old answer page's backup door): a returning, writable session with no backup file on record.
    *  The menu says so after the state's sentence, beside its Back up. */
   readonly backupOffered?: boolean
+  /** The plan still owes a fact, so its pages show no answer (`answerOwed`): Keep then names the plan, never "this
+   *  answer". */
+  readonly answerOwed?: boolean
 }
 
-export function composeLockMenu({ save, readOnly, canBackUp, backupOffered = false }: LockMenuInput): LockMenuView {
+export function composeLockMenu({ save, readOnly, canBackUp, backupOffered = false, answerOwed = false }: LockMenuInput): LockMenuView {
   const backup: readonly LockMenuItem[] = canBackUp && !readOnly ? [{ action: 'backup', label: copy.backupDoorCta }] : []
   // The re-offer's lead rides only where its Back up does (a promise with its door, insight 100).
   const offered = (sentence: string): string => (backupOffered && backup.length > 0 ? `${sentence} ${copy.backupDoorLead}` : sentence)
@@ -60,7 +64,7 @@ export function composeLockMenu({ save, readOnly, canBackUp, backupOffered = fal
     case 'none':
       return { state: 'none', word: copy.lockWordNotSaved, sentence: copy.lockNoneNote, alert: false, items: [] }
     case 'first':
-      return { state: 'first', word: copy.lockWordNotSaved, sentence: copy.saveCtaHint, alert: false, items: [{ action: 'keep', label: copy.saveCta }] }
+      return { state: 'first', word: copy.lockWordNotSaved, sentence: copy.saveCtaHint, alert: false, items: [{ action: 'keep', label: answerOwed ? copy.saveCtaPlan : copy.saveCta }] }
     case 'clean':
       return { state: 'clean', word: copy.lockWordSaved, sentence: offered(copy.savedBadge), alert: false, items: backup }
     case 'dirty':

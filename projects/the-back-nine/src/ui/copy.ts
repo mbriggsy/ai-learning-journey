@@ -1163,6 +1163,13 @@ export const copy = {
 
   // --- the Save beat (Result.tsx .result-actions — the dominant calm completion) ---
   saveCta: 'Keep this answer',
+  // WITH A FACT STILL OWED THE PLAN SHOWS NO ANSWER (2026-12-10, the register's *While a fact is still owed, the save
+  // and unlock buttons still promise "your answer"…*): a plan can be saved while `missingRequiredFacts` is not empty
+  // (since the W withhold, any household that switches a retired person to working and saves before giving the cost),
+  // and the pages behind these buttons then read "Still needed". Each "answer" label has a "plan" twin, chosen by the
+  // one predicate `answerOwed` (`src/intake/missingFacts.ts`): this one, `savedDonePlan`, and the gate's two
+  // (`reentryAffirmCtaPlan`, `reentryContinueCtaPlan`). PILOT-DRAFTED.
+  saveCtaPlan: 'Save this plan',
   saveCtaHint: 'Save it to this device, encrypted — openable only by you.',
   savedBadge: 'Saved to this device',
 
@@ -1255,6 +1262,7 @@ export const copy = {
   savedBody:
     'It’s encrypted on this device. Open it any time with your passphrase, or restore it on another device with your backup file and recovery word.',
   savedDone: 'Back to my answer',
+  savedDonePlan: 'Back to my plan',
 
   // --- ceremony operational errors (firstSave / setNewPassphrase) ---
   saveErrorQuota: 'This device is out of storage. Free up some space, then try again.',
@@ -2014,6 +2022,13 @@ export const copy = {
   // stumble ("does this thing even know we stopped working?"). Same sentence, honest register.
   reentryIntroRetired:
     'Your answer is figured from the balances below, exactly as you last entered them. Markets and benefit checks move — a quick look keeps the reading honest.',
+  // The gate over a plan that owes a fact (the same 2026-12-10 entry): "Your answer is figured from the balances
+  // below" names an answer the pages behind it do not show. The view prints setup's lead (`setupMissingLead`, or the
+  // withheld lead) and the pages' "Still needed" lines first (`missingFactLines`), then these, which claim no answer.
+  reentryIntroOwed:
+    'The balances below are exactly as you last entered them. Markets and paychecks move, so a quick look keeps your plan honest.',
+  reentryIntroOwedRetired:
+    'The balances below are exactly as you last entered them. Markets and benefit checks move, so a quick look keeps your plan honest.',
   reentryBalancesLegend: 'Account balances, as saved',
   // The FRAME GLOSS (Caddie card #1, pilot-cleared with a fix 2026-07-10): a couple already
   // claiming receives a different check than the at-FRA figure, and the gate's own question
@@ -2031,6 +2046,10 @@ export const copy = {
   reentryAffirmCta: 'Balances still about right — show my answer',
   reentryUpdateCta: 'Something’s changed — update them',
   reentryContinueCta: 'Continue to your answer',
+  // Their twins over a plan that owes a fact: the button opens the plan, where "Still needed" stands for the answer.
+  // "Go to", never "open": the unlock card's own button, one screen earlier, is "Open my plan" (the review).
+  reentryAffirmCtaPlan: 'Balances still about right — go to my plan',
+  reentryContinueCtaPlan: 'Continue to your plan',
   // The calm per-clock drift lines (Q1 — the disclosure that rides WITH the recompute; each
   // names its own rulebook, none names a direction — the answer itself carries the verdict).
   stalenessAppDefault:

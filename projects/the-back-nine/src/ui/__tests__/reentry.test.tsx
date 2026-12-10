@@ -14,12 +14,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { cleanup, render, screen, fireEvent } from '@testing-library/react'
-import { composeReentry as composeReentryParts, type ReentryAnswerSentences, type ReentryTypedBelow, type ReentryView } from '../reentryChrome'
+import { composeReentry as composeReentryReal, type ReentryAnswerSentences, type ReentryTypedBelow, type ReentryView } from '../reentryChrome'
 import { notePartsText, type NoteParts } from '../noteParts'
 
 /** `composeReentry` with each note line read as its text (U11 walk 5's (bi): W's stale line is a parts entry, its
  *  React key and drawn text the parts joined). Every arm here reads the lines' words; the W line's parts are pinned
  *  on `composeReentryParts` itself, below, and on the real draw (`IntakeApp.test.tsx`). */
+/** The gate's composer with nothing owed unless an arm says so (its fourth argument is required in the app). */
+const composeReentryParts = (s: CurrentScenario, report: StalenessReport, sentences: ReentryAnswerSentences, owed: Parameters<typeof composeReentryReal>[3] = []): ReentryView =>
+  composeReentryReal(s, report, sentences, owed)
 const composeReentry = (...args: Parameters<typeof composeReentryParts>): Omit<ReentryView, 'noteLines'> & { readonly noteLines: readonly string[] } => {
   const view = composeReentryParts(...args)
   return { ...view, noteLines: view.noteLines.map((l) => (typeof l === 'string' ? l : l.text)) }
@@ -31,6 +34,8 @@ import { DEV_SEEDS } from '../devSeeds'
 import { deriveStaleness, PRICING_FAMILY_ORDER, type StalenessExposure, type StalenessReport } from '@store/staleness'
 import { exposureForDraft } from '../stalenessExposure'
 import { isWorkingYearCostStale } from '@intake/workingYearQuote'
+import { missingRequiredFacts } from '@intake/intakeMap'
+import { missingFactLines } from '@intake/missingFacts'
 import {
   workingYearCostStaleDoor,
   workingYearCostStaleLine,
@@ -1017,6 +1022,83 @@ describe('ReEntry — the surface', () => {
     const s = freshSave()
     return composeReentry(s, reportFor(s), NO_SENTENCES)
   }
+
+  // The register's *While a fact is still owed, the save and unlock buttons still promise "your answer"…*: `date` saved
+  // with no working-year cost opens on pages that read "Still needed" where the answer would be.
+  describe('a plan saved with a fact still owed: the gate names the plan, never an answer it cannot show', () => {
+    const noW = DATE_NO_W as ScenarioDraft
+    const owed = missingRequiredFacts(noW)
+    const s = savedDraft(noW)
+    const owedView = () => composeReentryParts(s, reportFor(s, DATE_EXPOSURE), NO_SENTENCES, owed)
+    const INTRO = 'The balances below are exactly as you last entered them. Markets and paychecks move, so a quick look keeps your plan honest.'
+
+    it('the lead and the buttons, every word typed by hand; an answered plan keeps the old words', () => {
+      expect(owed.length, '[test setup] the draft owes its working-year cost').toBe(1)
+      const view = owedView()
+      expect(view.owedLines).toEqual(['Your answer is still waiting on a few facts.', 'Still needed: Pre-retirement living expenses'])
+      expect(copy[view.introKey]).toBe(INTRO)
+      expect(view.affirmLabel).toBe('Balances still about right — go to my plan')
+      expect(view.continueLabel).toBe('Continue to your plan')
+      // The control: the same couple with its working-year cost given owes nothing.
+      expect(missingRequiredFacts(DATE_WITH_W), '[test setup] nothing owed').toEqual([])
+      const w = savedDraft(DATE_WITH_W)
+      const answered = composeReentryParts(w, reportFor(w, DATE_EXPOSURE), NO_SENTENCES, missingRequiredFacts(DATE_WITH_W))
+      expect(answered.owedLines).toEqual([])
+      expect(answered.introKey).toBe('reentryIntro')
+      expect(answered.affirmLabel).toBe('Balances still about right — show my answer')
+      expect(answered.continueLabel).toBe('Continue to your answer')
+    })
+
+    it('drawn: the owed lines come before the intro, no "your answer is figured" and no "show my answer"; a read-only tab continues to the plan', () => {
+      render(<ReEntry view={owedView()} readOnly={false} onAffirm={() => {}} onUpdate={() => {}} />)
+      const notes = [...document.querySelectorAll('.reentry-story > p')].map((p) => p.textContent)
+      expect(notes.slice(0, 3)).toEqual(['Your answer is still waiting on a few facts.', 'Still needed: Pre-retirement living expenses', INTRO])
+      expect(screen.getByRole('button', { name: 'Balances still about right — go to my plan' })).toBeInTheDocument()
+      expect(document.body.textContent).not.toMatch(/Your answer is figured|show my answer|Continue to your answer/)
+      cleanup()
+      render(<ReEntry view={owedView()} readOnly onAffirm={() => {}} onUpdate={() => {}} />)
+      expect(screen.getByRole('button', { name: 'Continue to your plan' })).toBeInTheDocument()
+    })
+
+    it('an all-retired plan’s twin says benefit checks; a fact the tool cannot carry is named in its own words', () => {
+      const r = scenarioFor('retired')
+      const view = composeReentryParts(r, reportFor(r), NO_SENTENCES, [{ labelKey: 'kindHsaBothSpouses', kind: 'unrepresentable' }])
+      expect(copy[view.introKey]).toBe('The balances below are exactly as you last entered them. Markets and benefit checks move, so a quick look keeps your plan honest.')
+      expect(view.owedLines).toEqual(['We can’t answer this one honestly, so we won’t guess at it.', 'Outside what this version can price: Two HSAs, one for each of you'])
+    })
+
+    // The review's P1: W carried and gone stale (spending raised past the "yes"), and another fact owed (the working
+    // person's other investment income). The staleness report still fires W's fact, and its line says "Your answer still
+    // uses…" and "…so this answer can look better than it really is": on a plan with no answer the gate draws neither
+    // that line nor its door, as the pages draw none. The typed-below line, which says "Your answer counts…", the same.
+    it('W’s stale line, the typed-below line and their door are not drawn while a fact is owed', () => {
+      const { workingYearInvestmentByPerson: _none, ...healthOwed } = DATE_STALE_W.health
+      const staleOwed = { ...DATE_STALE_W, health: healthOwed }
+      const owes = missingRequiredFacts(staleOwed as ScenarioDraft)
+      expect(owes.length, '[test setup] the stale-W couple owes one other fact').toBe(1)
+      expect(missingFactLines(owes).stillNeeded).toBe('Still needed: Other investment income each year')
+      const stale = savedDraft(staleOwed as ScenarioDraft)
+      const report = deriveStaleness(stale, TODAY, exposureForDraft(staleOwed as ScenarioDraft), { costStale: true, leftOverStale: false })
+      expect(report.workingYear.costStale, '[test setup] the report fires W’s fact on an owed plan').toBe(true)
+      const door = { heading: 'h', scope: 's', route: 'r' }
+      const line = { opening: 'the stale line', segments: [] }
+      const sentences: ReentryAnswerSentences = { costStale: { line, door, canChange: true }, leftOverStale: null, typedBelow: null }
+      const control = composeReentry(stale, report, sentences, [])
+      expect(control.door, '[control] with nothing owed the door is drawn').toEqual(door)
+      expect(control.noteLines.join(' '), '[control] and the line').toContain('the stale line')
+      const view = composeReentry(stale, report, sentences, owes)
+      expect(view.door).toBeNull()
+      expect(view.noteLines.join(' ')).not.toMatch(/the stale line|Your answer still uses/)
+      // The typed-below line in W's place: a fresh report, the line handed over, and the same owed fact.
+      const fresh = deriveStaleness(stale, TODAY, exposureForDraft(staleOwed as ScenarioDraft), { costStale: false, leftOverStale: false })
+      const typed = { compose: () => ({ parts: { opening: 'the typed-below line', segments: [], door: null }, carriedMoved: false }), door: { plain: door, carryingMoved: door }, canChange: true }
+      const typedSentences = { costStale: null, leftOverStale: null, typedBelow: typed } as unknown as ReentryAnswerSentences
+      expect(composeReentry(stale, fresh, typedSentences, []).noteLines.join(' '), '[control]').toContain('the typed-below line')
+      const typedOwed = composeReentry(stale, fresh, typedSentences, owes)
+      expect(typedOwed.noteLines.join(' ')).not.toContain('the typed-below line')
+      expect(typedOwed.door).toBeNull()
+    })
+  })
 
   it('moves focus to the heading on mount (the intake focus law — the heading IS the announcement)', () => {
     render(<ReEntry view={baseView()} readOnly={false} onAffirm={() => {}} onUpdate={() => {}} />)

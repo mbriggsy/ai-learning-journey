@@ -254,7 +254,7 @@ describe('the read-back (R11) and the save-year flag (R15, R17)', () => {
     if (!r.ready) throw new Error('[test setup] the draft must be save-ready')
     const scenario = { ...r.scenario, savedAt: dayIn(Y + 2) }
     const report = deriveStaleness(scenario, dayIn(Y + 2), exposureForDraft(draft), { costStale: false, leftOverStale: false })
-    const lines = composeReentry(scenario, report, { costStale: null, leftOverStale: null, typedBelow: null }).noteLines
+    const lines = composeReentry(scenario, report, { costStale: null, leftOverStale: null, typedBelow: null }, []).noteLines
     expect(report.anyStale).toBe(true)
     expect(lines).toContain(slots.stalenessOneTimeLine('Mom’s estate', '200,000', Y + 1, Y + 2, false))
     expect(lines).toContain(slots.stalenessOneTimeLine('Gift from Dad', '30,000', Y + 2, Y + 2, true))
@@ -282,7 +282,7 @@ describe('the read-back (R11) and the save-year flag (R15, R17)', () => {
       if (!r.ready) throw new Error('[test setup] the draft must be save-ready')
       const scenario = { ...r.scenario, savedAt: dayIn(Y + 2) }
       const report = deriveStaleness(scenario, dayIn(Y + 2), exposureForDraft(draft), { costStale: false, leftOverStale: false })
-      const all = composeReentry(scenario, report, { costStale: null, leftOverStale: null, typedBelow: null }).noteLines
+      const all = composeReentry(scenario, report, { costStale: null, leftOverStale: null, typedBelow: null }, []).noteLines
       const lines = all.filter((l): l is string => typeof l === 'string' && l.includes('“Selling the house”'))
       for (const l of lines) {
         expect(l).not.toMatch(/delete/i)
@@ -317,7 +317,7 @@ describe('the read-back (R11) and the save-year flag (R15, R17)', () => {
       if (!r.ready) throw new Error('[test setup] the draft must be save-ready')
       const scenario = { ...r.scenario, savedAt: dayIn(Y + 2) }
       const report = deriveStaleness(scenario, dayIn(Y + 2), exposureForDraft(draft), { costStale: false, leftOverStale: false })
-      const lines = composeReentry(scenario, report, { costStale: null, leftOverStale: null, typedBelow: null }).noteLines
+      const lines = composeReentry(scenario, report, { costStale: null, leftOverStale: null, typedBelow: null }, []).noteLines
       expect(lines).toContain(slots.stalenessOneTimeLine('Mom’s estate', '200,000', Y + 1, Y + 2, false))
       expect(lines).toContain(slots.stalenessSaleOpenBeforeLine('Selling the house', '450,000', Y + 1, Y + 2))
     })

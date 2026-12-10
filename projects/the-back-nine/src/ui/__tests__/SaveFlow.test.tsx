@@ -71,13 +71,36 @@ async function reachSecuring() {
   await waitFor(() => expect(firstSave).toHaveBeenCalledTimes(1))
 }
 
+// The register's *While a fact is still owed, the save and unlock buttons still promise "your answer"…*.
+describe('SaveFlow — Done names what it leads back to', () => {
+  const finish = async () => {
+    await reachSecuring()
+    fireEvent.click(await screen.findByRole('button', { name: copy.exportShowText }))
+    fireEvent.click(await screen.findByRole('button', { name: copy.exportTextSaved }))
+    fireEvent.click(await screen.findByRole('button', { name: copy.exportFinish }))
+    await screen.findByRole('heading', { name: copy.savedHeading })
+  }
+  it('a plan that still owes a fact: "Back to my plan"; an answered one: "Back to my answer"', async () => {
+    firstSave.mockResolvedValue({ ok: true })
+    const owed = render(<SaveFlow answerOwed scenario={scenario()} onCancel={vi.fn()} onCommitted={vi.fn()} onComplete={vi.fn()} />)
+    await finish()
+    expect(screen.getByRole('button', { name: 'Back to my plan' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Back to my answer' })).toBeNull()
+    owed.unmount()
+    firstSave.mockClear()
+    render(<SaveFlow answerOwed={false} scenario={scenario()} onCancel={vi.fn()} onCommitted={vi.fn()} onComplete={vi.fn()} />)
+    await finish()
+    expect(screen.getByRole('button', { name: 'Back to my answer' })).toBeInTheDocument()
+  })
+})
+
 describe('SaveFlow — the Fork B update-apply hold across commit→export', () => {
   it('holds through securing AND export, and releases on unmount (never a leaked hold)', async () => {
     let commit: (v: unknown) => void = () => {}
     firstSave.mockImplementation(() => new Promise((res) => (commit = res)))
     const onCommitted = vi.fn()
     const { unmount } = render(
-      <SaveFlow scenario={scenario()} onCancel={vi.fn()} onCommitted={onCommitted} onComplete={vi.fn()} />,
+      <SaveFlow answerOwed={false} scenario={scenario()} onCancel={vi.fn()} onCommitted={onCommitted} onComplete={vi.fn()} />,
     )
 
     // Pre-ceremony baseline: the credential steps hold nothing (a reload there loses only
@@ -113,7 +136,7 @@ describe('SaveFlow — the Fork B update-apply hold across commit→export', () 
   it('releases the hold on the ERROR exit — a failed save must not wedge the update prompt forever', async () => {
     firstSave.mockResolvedValue({ ok: false, reason: 'quota' })
     const onCommitted = vi.fn()
-    render(<SaveFlow scenario={scenario()} onCancel={vi.fn()} onCommitted={onCommitted} onComplete={vi.fn()} />)
+    render(<SaveFlow answerOwed={false} scenario={scenario()} onCancel={vi.fn()} onCommitted={onCommitted} onComplete={vi.fn()} />)
 
     await reachSecuring()
     const alert = await screen.findByRole('alert')
@@ -132,7 +155,7 @@ describe('SaveFlow — the save drawer’s closes, step by step (RC19)', () => {
 
   it('before the commit, Escape is the Back to the answer (onCancel), and nothing is saved', async () => {
     const onCancel = vi.fn()
-    render(<SaveFlow scenario={scenario()} onCancel={onCancel} onCommitted={vi.fn()} onComplete={vi.fn()} />)
+    render(<SaveFlow answerOwed={false} scenario={scenario()} onCancel={onCancel} onCommitted={vi.fn()} onComplete={vi.fn()} />)
     await screen.findByRole('heading', { name: copy.saveHeading })
     expect(screen.getByRole('button', { name: copy.profileDrawerClose })).toBeInTheDocument()
     escape()
@@ -147,7 +170,7 @@ describe('SaveFlow — the save drawer’s closes, step by step (RC19)', () => {
     firstSave.mockImplementation(() => new Promise((res) => (commit = res)))
     const onCancel = vi.fn()
     const onComplete = vi.fn()
-    render(<SaveFlow scenario={scenario()} onCancel={onCancel} onCommitted={vi.fn()} onComplete={onComplete} />)
+    render(<SaveFlow answerOwed={false} scenario={scenario()} onCancel={onCancel} onCommitted={vi.fn()} onComplete={onComplete} />)
     await reachSecuring()
     expect(screen.queryByRole('button', { name: copy.profileDrawerClose }), 'the X is gone while the commit runs').toBeNull()
     escape()
@@ -163,7 +186,7 @@ describe('SaveFlow — the save drawer’s closes, step by step (RC19)', () => {
     const onCancel = vi.fn()
     const onComplete = vi.fn()
     const onCommitted = vi.fn()
-    render(<SaveFlow scenario={scenario()} onCancel={onCancel} onCommitted={onCommitted} onComplete={onComplete} />)
+    render(<SaveFlow answerOwed={false} scenario={scenario()} onCancel={onCancel} onCommitted={onCommitted} onComplete={onComplete} />)
     await reachSecuring()
     await screen.findByRole('heading', { name: copy.exportHeading })
     expect(onCommitted).toHaveBeenCalledTimes(1)
@@ -180,7 +203,7 @@ describe('SaveFlow — the save drawer’s closes, step by step (RC19)', () => {
     firstSave.mockResolvedValue({ ok: true })
     const onCancel = vi.fn()
     const onComplete = vi.fn()
-    render(<SaveFlow scenario={scenario()} onCancel={onCancel} onCommitted={vi.fn()} onComplete={onComplete} />)
+    render(<SaveFlow answerOwed={false} scenario={scenario()} onCancel={onCancel} onCommitted={vi.fn()} onComplete={onComplete} />)
     await reachSecuring()
     await screen.findByRole('heading', { name: copy.exportHeading })
     fireEvent.click(await screen.findByRole('button', { name: copy.exportShowText }))

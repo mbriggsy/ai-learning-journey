@@ -37,6 +37,15 @@ describe('lockMenu — each save state', () => {
     expect(view.sentence).toBe(copy.saveCtaHint)
   })
 
+  // A plan can be saved while a fact is owed (the working-year cost is optional to the codec): its pages show "Still
+  // needed" where the answer would be, so Keep names the plan.
+  it('no vault yet, a fact still owed: Keep reads "Save this plan", never "Keep this answer"', () => {
+    const view = composeLockMenu({ save: { kind: 'first' }, readOnly: false, canBackUp: false, answerOwed: true })
+    expect(view.items).toEqual([{ action: 'keep', label: 'Save this plan' }])
+    expect(view.sentence).toBe(copy.saveCtaHint)
+    expect(composeLockMenu({ save: { kind: 'first' }, readOnly: false, canBackUp: false, answerOwed: false }).items[0]?.label).toBe('Keep this answer')
+  })
+
   it('saved: nothing to save, and Back up where the tab can write', () => {
     expect(actions({ kind: 'clean' })).toEqual([])
     expect(actions({ kind: 'clean' }, false, true)).toEqual(['backup'])

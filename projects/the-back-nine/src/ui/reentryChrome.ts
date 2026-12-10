@@ -14,7 +14,8 @@
  * not be laundered into a freshness claim (R19).
  */
 import type { CurrentScenario, OneTimeInflow } from '@shared/model'
-import { KIND_TO_BUCKET, type KindBucket } from '@intake/intakeMap'
+import { KIND_TO_BUCKET, type KindBucket, type MissingFact } from '@intake/intakeMap'
+import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import { balancesSaveYear, type OneTimeFlagKind, type StalenessReport } from '@store/staleness'
 import type { PricingFamily } from '@engine/pricingVersion'
 import { copy, slots, type CopyKey } from './copy'
@@ -69,7 +70,14 @@ export interface ReentryView {
    *  all-retired household has no paychecks, so "Markets and paychecks move" was the spouse
    *  walker's primary stumble; the retired arm speaks "benefit checks" instead. Decided HERE
    *  (the pure seam, insight 048) off the SAME all-retired predicate the note lines use. */
-  readonly introKey: 'reentryIntro' | 'reentryIntroRetired'
+  readonly introKey: 'reentryIntro' | 'reentryIntroRetired' | 'reentryIntroOwed' | 'reentryIntroOwedRetired'
+  /** A plan that owes a fact shows no answer behind the gate: the pages' own lead and their "Still needed" /
+   *  "Outside what this version can price" lines, printed before the intro (the shared producers; insight 111). Empty
+   *  where an answer can show. */
+  readonly owedLines: readonly string[]
+  /** The two buttons that leave the gate name what is behind it: "my answer", or "my plan" while a fact is owed. */
+  readonly affirmLabel: string
+  readonly continueLabel: string
   /** Per-bucket balances, PRESENT buckets only (an empty bucket is noise, not a row). */
   readonly balanceRows: readonly ReentryRow[]
   /** The Social Security fold-in rows (one per person with a benefit entered). */
@@ -207,6 +215,9 @@ export function composeReentry(
   scenario: CurrentScenario,
   report: StalenessReport,
   sentences: ReentryAnswerSentences,
+  /** `missingRequiredFacts` of the hydrated draft: not empty, the plan shows no answer once the gate is left. REQUIRED,
+   *  like the sentences: a caller that forgets it must fail to compile, never read as "nothing owed". */
+  owed: readonly MissingFact[],
 ): ReentryView {
   const { costStale: payCheckStale, leftOverStale, typedBelow } = sentences
   // The intro's register (Caddie card #1). It USED to double as the blend note's route-true
@@ -287,7 +298,7 @@ export function composeReentry(
   // NAMED rules line, beside its date-surface sibling. Exposure-gated upstream: the run carries W,
   // the table's one reader, so "the rules for your working years" is true of every household that hears it.
   if (report.workingYear.vintageMoved) pushHost(copy.stalenessWorkingYears)
-  // THE AGGREGATE, pushed AT MOST ONCE — `ReEntry.tsx:110-114` keys each note <p> by its own TEXT,
+  // THE AGGREGATE, pushed AT MOST ONCE — `ReEntry.tsx:115-119` keys each note <p> by its own TEXT,
   // so a second push of the same sentence would collide on the React key. One `if` over the
   // whole bucket is the structural guarantee (never a per-clock loop over `.clocks`).
   if (report.unattributed.moved) noteLines.push(copy.stalenessReferenceTables)
@@ -313,7 +324,15 @@ export function composeReentry(
   }
   let leftOverHost: LeftOverHost | null = !report.workingYear.leftOverStale ? null : clauseHost !== undefined ? 'rulesLine' : 'typedBelowLine'
   let typedBelowCarried = false
-  if (report.workingYear.costStale) {
+  // A PLAN THAT OWES A FACT SHOWS NO ANSWER (the register's *While a fact is still owed…*). W's stale line and the
+  // typed-below line both speak of "your answer" ("Your answer still uses…", "…so your answer can look better than it
+  // really is"), and the pages draw neither without an answer (`answerNotes.ts` builds a standing line only from an
+  // answered draft). So the gate draws neither, and no door; both return with the answer's own standing line once the
+  // fact is given. (The staleness report still fires them: an owed plan's exposure is 'unknown', never 'unpriced'.)
+  const answerIsOwed = owed.length > 0
+  if (answerIsOwed) {
+    // nothing: see above
+  } else if (report.workingYear.costStale) {
     if (payCheckStale === null) {
       noteLines.push(copy.stalenessWorkingYearCost)
     } else {
@@ -405,13 +424,24 @@ export function composeReentry(
       : Math.round(report.elapsed.days / 365)
   const elapsedLine = years >= 1 ? slots.reentryElapsedYears(years) : null
 
+  // ── a plan that owes a fact: the pages' own lines for it, from their producers ─────────
+  // The lead is setup's, beside buttons that do not give the fact ("takes shape as you go" reads wrong there, the
+  // stepper's own ruling, `stepperView.ts`); where no entry can finish the answer, the withheld lead.
+  const owedFacts = missingFactLines(owed)
+  const owedLead = blockedLeadFor(owed) === copy.answerWithheldLead ? copy.answerWithheldLead : copy.setupMissingLead
+  const owedLines = answerIsOwed ? [owedLead, ...[owedFacts.stillNeeded, owedFacts.cannotPrice].filter((l): l is string => l !== null)] : []
+
   return {
-    introKey: allRetired ? 'reentryIntroRetired' : 'reentryIntro',
+    introKey: answerIsOwed ? (allRetired ? 'reentryIntroOwedRetired' : 'reentryIntroOwed') : allRetired ? 'reentryIntroRetired' : 'reentryIntro',
+    owedLines,
+    affirmLabel: answerIsOwed ? copy.reentryAffirmCtaPlan : copy.reentryAffirmCta,
+    continueLabel: answerIsOwed ? copy.reentryContinueCtaPlan : copy.reentryContinueCta,
     balanceRows,
     benefitRows,
     noteLines,
     elapsedLine,
     leftOverClauseHost: clauseHost !== undefined,
+    // Never set while a fact is owed (above): its route names a door "on your answer", and there is no answer page.
     door,
   }
 }

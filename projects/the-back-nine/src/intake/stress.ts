@@ -152,6 +152,46 @@ export function taxStressUnreached(facts: StressPlanFacts): 'state-unpriced' | '
   return null
 }
 
+/** What each size is a share of, in the plan's own figures (the tray's line under each sized row; D7's "in their own
+ *  numbers", the register's *Stress Test's 2026-12-09 Caddie leftovers…* (b)). Read from the two places the writers read: the
+ *  plan's built params (the opening savings and the stock share a drop acts on, `simulate`'s opening state; the market's
+ *  own average returns and inflation figure) and the committed draft (the statement figures, the out-of-pocket figure, and
+ *  whether a working year's figure rises with it). A longer life has no figure here: its base is each drawn lifespan. */
+export interface StressBases {
+  /** The plan's opening savings, every entered account (`initialPortfolio`; the overlay's buckets and any inherited IRAs
+   *  sum to it, `validateParams`). */
+  readonly savings: number
+  readonly stockWeight: number
+  /** The market's average yearly returns after inflation, and its inflation figure, as fractions. */
+  readonly stockMean: number
+  readonly bondMean: number
+  readonly inflation: number
+  /** Each statement figure the Social Security writer scales, AS STORED: a year's benefit at full retirement age (the
+   *  intake asks the monthly figure and stores it times 12), those above $0, in the plan's order. */
+  readonly statementFigures: readonly number[]
+  /** The out-of-pocket figure the medical writer raises, where the plan has one. */
+  readonly outOfPocket: number | undefined
+  /** The medical rise also lands on a working year's figure: the RUN carries W (the built params', never the draft's: an
+   *  all-retired draft can hold a stored W its run never reads, insight 132). */
+  readonly raisesWorkingYear: boolean
+  /** The plan's savings at the opening of its stop year in the middle future, in today's dollars (the answer's own fan,
+   *  `stressPlan`), where the plan has a stop year after its first and its answer drew a fan at it: what "at retirement"
+   *  drops a share of. Absent, that line says nobody can know the figure and sizes the drop on today's stocks. */
+  readonly stopYearSavings?: number
+}
+
+export const stressBases = (draft: ScenarioDraft, params: SimulationParams, stopYearSavings?: number): StressBases => ({
+  savings: params.initialPortfolio,
+  stockWeight: params.stockWeight,
+  stockMean: params.market.stock.mean,
+  bondMean: params.market.bond.mean,
+  inflation: params.market.inflation.mean,
+  statementFigures: draft.people.flatMap((p) => (p.pia !== undefined && p.pia > 0 ? [p.pia] : [])),
+  outOfPocket: (draft.health.oopMedicalAnnual ?? 0) > 0 ? draft.health.oopMedicalAnnual : undefined,
+  raisesWorkingYear: params.overlay?.accumulation?.workingYearCostReal !== undefined,
+  ...(stopYearSavings !== undefined ? { stopYearSavings } : {}),
+})
+
 /** Each sized stress's slider: its bounds, step and the size it starts at, every value a whole number in the slider's own
  *  unit (RC11's two are percents of an input; the pilot's call, RC11). A stress with no entry is a switch, with no size.
  *  LOWER RETURNS is in percentage points (the pilot's call, the engine-stresses plan's U2, R10): it starts at 1, the size
@@ -237,6 +277,22 @@ export function withMarketMeans(params: SimulationParams, f: (mean: number) => n
 /** A dollar figure snapped to the cent (the grain the engine reads a benefit at). */
 const cents = (x: number): number => Math.round(x * 100) / 100
 
+/** Each size's arithmetic, one home: the writers below run it, and the tray's line under each row prints it
+ *  (`stressView.ts`' `sizeBase`), so the words can never name a figure the run did not use. */
+/** A statement figure with Social Security paying `size`% less. */
+export const cutBenefit = (pia: number, size: number): number => cents(pia * ((100 - size) / 100))
+/** An out-of-pocket figure running `size`% higher. */
+export const raisedOutOfPocket = (was: number, size: number): number => cents(was * (1 + size / 100))
+/** An average return after inflation with `points` percentage points taken off it. */
+export const loweredMean = (mean: number, points: number): number => mean - points / 100
+/** An average return after inflation once prices rise `points` faster and the return in dollars stays put (KTD6.6). */
+export const inflatedMean = (mean: number, inflation: number, points: number): number => ((1 + mean) * (1 + inflation)) / (1 + inflation + points / 100) - 1
+/** The dollars a `size`% drop takes from stocks that are `stockWeight` of `savings` (the plan's first year: `simulate`
+ *  opens with exactly that split). The drop is also the year's whole stock return in that year's dollars, so in today's
+ *  dollars the stocks lose the year's inflation on top (`shockYearStockReturn`): the line says stocks earn nothing more
+ *  that year. */
+export const stockDropDollars = (savings: number, stockWeight: number, size: number): number => stockWeight * savings * (size / 100)
+
 const inRange = (id: SizedStressId, size: number): boolean => {
   const r = STRESS_RANGES[id]
   return Number.isInteger(size) && size >= r.min && size <= r.max
@@ -308,13 +364,13 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice, facts: S
       return { ok: true, draft, editParams: (params) => withStockDrop(params, shock) }
     }
     case 'social-security': {
-      const keep = (100 - choice.size) / 100
-      const people = draft.people.map((p) => (p.pia === undefined ? p : { ...p, pia: cents(p.pia * keep) }))
+      const size = choice.size
+      const people = draft.people.map((p) => (p.pia === undefined ? p : { ...p, pia: cutBenefit(p.pia, size) }))
       return { ok: true, draft: { ...draft, people: people as unknown as ScenarioDraft['people'] } }
     }
     case 'out-of-pocket': {
       const was = draft.health.oopMedicalAnnual!
-      const now = cents(was * (1 + choice.size / 100))
+      const now = raisedOutOfPocket(was, choice.size)
       const rise = now - was
       const health = { ...draft.health, oopMedicalAnnual: now }
       const spending = budgetGoverns(draft.budget)
@@ -342,8 +398,8 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice, facts: S
     }
     case 'lower-returns': {
       // Points, so a whole number in the slider's unit becomes a fraction of a return: 1 point is 0.01.
-      const points = choice.size / 100
-      return { ok: true, draft, editParams: (params) => withMarketMeans(params, (mean) => mean - points) }
+      const points = choice.size
+      return { ok: true, draft, editParams: (params) => withMarketMeans(params, (mean) => loweredMean(mean, points)) }
     }
     case 'higher-taxes': {
       // A percent of every tax, so 20 is a factor of 1.2 on every rate (KTD5).
@@ -354,14 +410,15 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice, facts: S
       // Points, so 1 is a shift of 0.01 on every year's price rise. The returns don't follow (KTD6.6): each real mean moves
       // so the nominal return it stood for, at the market's own inflation figure, is unchanged. The build option and the
       // params edit carry the same shift, from this one choice.
-      const shift = choice.size / 100
+      const points = choice.size
+      const shift = points / 100
       return {
         ok: true,
         draft,
         inflationShift: shift,
         editParams: (params) => {
           const inflation = params.market.inflation.mean
-          return withMarketMeans({ ...params, inflationShift: shift }, (mean) => ((1 + mean) * (1 + inflation)) / (1 + inflation + shift) - 1)
+          return withMarketMeans({ ...params, inflationShift: shift }, (mean) => inflatedMean(mean, inflation, points))
         },
       }
     }

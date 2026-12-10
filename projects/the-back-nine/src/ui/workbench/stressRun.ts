@@ -19,8 +19,8 @@
  * late result from an earlier size never renders on a later one.
  */
 import { buildTableBase } from '@intake/intakeMap'
-import { applyStress, applyStresses, planFacts, type StressChoice, type StressPlanFacts, type StressRefusal } from '@intake/stress'
-import { canonicalIdentityToken } from '@shared/model'
+import { applyStress, applyStresses, planFacts, stressBases, type StressBases, type StressChoice, type StressPlanFacts, type StressRefusal } from '@intake/stress'
+import { canonicalIdentityToken, type DateBand } from '@shared/model'
 import { draftIdentityKey, type ModelAnswer } from '@store/memoryModel'
 import { engineRunLane } from '@store/runLanes'
 import { copyRunFor, createCopySlot, type CopyRun, type CopySlot, type CopySlotLanes } from './whatIfRun'
@@ -64,9 +64,31 @@ export function stressKey(ask: StressAsk, answer: ModelAnswer): string {
  *  the same derivation, the runner's core reads before its writer runs. Null where the answer builds no run (the page then
  *  shows its waiting words, never a bar). */
 export function stressPlanFacts(answer: ModelAnswer): StressPlanFacts | null {
+  return stressPlan(answer)?.facts ?? null
+}
+
+/** The plan as the page reads it, off one build of the answer's own table base: the offer gates' facts, and what each
+ *  size is a share of (`StressBases`, the tray's line under each row), from the same committed draft and built params
+ *  every bar's writer is handed. Null where the answer builds no run. */
+export function stressPlan(answer: ModelAnswer): { readonly facts: StressPlanFacts; readonly bases: StressBases } | null {
   if (answer.kind !== 'headline' && answer.kind !== 'date') return null
   const base = buildTableBase(answer.draft, answer.kind === 'date' ? answer.outcome : undefined)
-  return base.kind === 'run' ? planFacts(base.params, base.stopOffsetYears) : null
+  if (base.kind !== 'run') return null
+  return { facts: planFacts(base.params, base.stopOffsetYears), bases: stressBases(answer.draft, base.params, stopYearSavings(answer, base.stopOffsetYears)) }
+}
+
+/** The plan's middle-future savings at the opening of its stop year (`StressBases.stopYearSavings`): the answer's own
+ *  band, only where it was drawn at the stop offset the bars run at (`buildTableBase`'s; the band's fan is that run's),
+ *  and only for a stop year after the first (year 0 is today's balance, Market drop now's own figure). The fan's entry
+ *  `k` years from now is the END of sim year k - 1, the balance sim year k opens with, which is the one a drop in sim
+ *  year k falls on. */
+function stopYearSavings(answer: ModelAnswer, stopOffsetYears: number | undefined): number | undefined {
+  if (answer.kind !== 'date' || answer.outcome.kind !== 'dates' || stopOffsetYears === undefined || stopOffsetYears <= 0) return undefined
+  const band = answer.outcome.band
+  if (band === undefined || band.offsetYears !== stopOffsetYears) return undefined
+  // A hand-built answer may carry a band with no fan (the shell's own read of it is as lenient): absent, never a throw.
+  const byYear: DateBand['fan']['byYear'] | undefined = (band.fan as DateBand['fan'] | undefined)?.byYear
+  return byYear?.find((y) => y.yearsFromNow === stopOffsetYears)?.p50
 }
 
 /** The request builder for one stress bar: its copy written by the stress writers, judged on the plan's own compiled facts,

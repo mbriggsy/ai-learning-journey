@@ -7,8 +7,8 @@ import { ENGINE_PRICING_LEDGER } from '../src/engine/pricingVersion'
 import { DEV_SEEDS, DEV_VAULT_PASSPHRASE as DEV_PASSPHRASE, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
 import { START_SETTINGS, chosenStresses, stressAsks, stressOffers, type StressBarId } from '../src/ui/workbench/useStress'
 import { householdStockWeight, isDateRoute, pricedStateForRun } from '../src/intake/intakeMap'
-import type { StressPlanFacts } from '../src/intake/stress'
-import { barDetail, barName, stressTrayView } from '../src/ui/screens/retirement/stressView'
+import type { StressBases, StressPlanFacts } from '../src/intake/stress'
+import { barDetail, barName, sizeBase, stressTrayView } from '../src/ui/screens/retirement/stressView'
 import { IN_FRAME_DISCLAIMER_ID } from '../src/ui/disclaimerId'
 import { conversionLineChoice } from '../src/ui/rothLinePlan'
 import { FAN, assertHcText, enterSnapshot, hcAudit, hcFloorPx, hcMarkFailures, hcMarks, hcTextFailures, hoverMedian } from './hcTextAudit'
@@ -3765,9 +3765,25 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
       // Higher taxes' line where it can't reach part of the state's tax (the engine-stresses plan's U5 step 5).
       await expect(tray.locator('[data-stress-limit]')).toHaveText([...stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS[seed], facts), facts).limits])
       const slider = tray.locator('[data-tray-row="social-security"] input[type="range"]')
+      // Under each sized row's sentence, what its size is a share of in the plan's own figures (the 2026-12-09 Caddie
+      // leftovers, (b)): every sized row but a longer life carries one, and none runs past its row.
+      const sized = tray.locator('[data-tray-row]:has(input[type="range"])')
+      await expect(tray.locator('[data-stress-base]'), `${seed}: a line under every sized row but a longer life`).toHaveCount((await sized.count()) - 1)
+      await expect(tray.locator('[data-tray-row="longer-life"] [data-stress-base]')).toHaveCount(0)
+      const past = await tray.locator('[data-stress-base]').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > el.closest('[data-tray-row]')!.getBoundingClientRect().right + 0.5).map((el) => el.textContent))
+      expect(past, `${seed}: a line runs past its row`).toEqual([])
+      // Social Security's line reads the seed's own statement figures (the only figures that line takes).
+      const ssBases: StressBases = { savings: 0, stockWeight: 0, stockMean: 0, bondMean: 0, inflation: 0, statementFigures: DEV_SEEDS[seed].people.flatMap((p) => (p.pia !== undefined && p.pia > 0 ? [p.pia] : [])), outOfPocket: undefined, raisesWorkingYear: false }
+      const ssLine = tray.locator('[data-tray-row="social-security"] [data-stress-base]')
+      await expect(ssLine).toHaveText(sizeBase('social-security', 20, ssBases)!)
       await slider.focus()
       await page.keyboard.press('ArrowRight')
       await expect(tray.locator('[data-tray-row="social-security"] [data-stress-size]')).toHaveText(slots.stressPctLess(25))
+      // The line follows the slider before any run, and a screen reader hears it as the slider's description, after its
+      // name and never inside it (insight 209).
+      await expect(ssLine, `${seed}: the line follows the slider`).toHaveText(sizeBase('social-security', 25, ssBases)!)
+      await expect(slider).toHaveAccessibleName(copy.stressTraySs)
+      await expect(slider).toHaveAccessibleDescription(sizeBase('social-security', 25, ssBases)!)
       // A screen reader hears the size in the row's own words, never a bare number (U9's `valueText`; the ARIA snapshot
       // prints only the number, so the Caddie's CVD seat could not see it).
       await expect(slider, `${seed}: the slider's spoken size`).toHaveAttribute('aria-valuetext', slots.stressPctLess(25))
@@ -3839,6 +3855,10 @@ test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height}
         expect(Math.abs(t.left - tracks[0]!.left), `${seed} PHONE: the tracks start at one x`).toBeLessThanOrEqual(1)
         expect(Math.abs(t.right - tracks[0]!.right), `${seed} PHONE: the tracks end at one x`).toBeLessThanOrEqual(1)
       }
+      // Each sized row's line (what its size is a share of) wraps inside its row: none runs past it in the sheet.
+      const basePast = await sheet.locator('[data-stress-base]').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > el.closest('[data-tray-row]')!.getBoundingClientRect().right + 0.5).map((el) => el.textContent))
+      expect(await sheet.locator('[data-stress-base]').count(), `${seed} PHONE: a line under the sized rows`).toBeGreaterThanOrEqual(1)
+      expect(basePast, `${seed} PHONE: a line runs past its row`).toEqual([])
       // The Social Security row's slider at least (Reset, Edit and Refresh sit in the footer, outside the rows).
       await assertSheetTapsReach(sheet, `${seed} PHONE stress tray`, 1)
     })

@@ -16,12 +16,12 @@
  * 2.13's refresh frame), never a blank and never a count from another bar.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { isSizedStress, SIZED_STRESS_IDS, STRESS_IDS, STRESS_RANGES, stressOffer, type SizedStressId, type StressChoice, type StressId, type StressPlanFacts, type StressRefusal } from '@intake/stress'
+import { isSizedStress, SIZED_STRESS_IDS, STRESS_IDS, STRESS_RANGES, stressOffer, type SizedStressId, type StressBases, type StressChoice, type StressId, type StressPlanFacts, type StressRefusal } from '@intake/stress'
 import { canonicalIdentityToken } from '@shared/model'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import type { CopySlotLanes, CopySlotView, RunnerRefusal, WhatIfReading } from './whatIfRun'
 import { whatIfSlotView } from './whatIfRun'
-import { createStressSlot, stressKey, stressPlanFacts, type StressAsk, type StressSlot } from './stressRun'
+import { createStressSlot, stressKey, stressPlan, type StressAsk, type StressSlot } from './stressRun'
 import { answerKey } from './tableRun'
 
 /** A bar of the chart that runs: each stress, and Combined. */
@@ -107,6 +107,9 @@ export interface Stress {
   /** The committed answer's plan as compiled (`stressPlanFacts`; null exactly where `offers` is): the tray reads higher
    *  taxes' reach off it. */
   readonly facts: StressPlanFacts | null
+  /** What each size is a share of, in the committed answer's own figures (`StressBases`; null exactly where `offers` is):
+   *  the tray prints it under each sized row. */
+  readonly bases: StressBases | null
   /** Each asked bar's run, by bar (a bar the committed settings do not ask is absent). */
   readonly bars: ReadonlyMap<StressBarId, StressBarRun>
 }
@@ -152,7 +155,8 @@ export function useStress({ snapshot, active, lanes }: { readonly snapshot: Memo
   const answer = snapshot.answer
   // The offers read the plan as compiled (the market drops: its stocks and its stop offset), off the same table base the
   // runner's core builds for every bar, once per answer.
-  const facts = useMemo(() => (answer.kind !== 'headline' && answer.kind !== 'date' ? null : stressPlanFacts(answer)), [answer])
+  const plan = useMemo(() => stressPlan(answer), [answer])
+  const facts = plan?.facts ?? null
   const offers = useMemo(() => (facts === null || (answer.kind !== 'headline' && answer.kind !== 'date') ? null : stressOffers(answer.draft, facts)), [answer, facts])
   const asks = useMemo(() => (offers === null ? new Map<StressBarId, StressAsk>() : stressAsks(chosenStresses(committed, offers))), [committed, offers])
   const aKey = answer.kind === 'headline' || answer.kind === 'date' ? answerKey(answer) : answer.kind
@@ -186,5 +190,5 @@ export function useStress({ snapshot, active, lanes }: { readonly snapshot: Memo
   }
   if (nextLanded !== null) setLanded(nextLanded)
 
-  return { committed, pending, setPending, refresh, reset, offers, facts, bars }
+  return { committed, pending, setPending, refresh, reset, offers, facts, bases: plan?.bases ?? null, bars }
 }

@@ -4,13 +4,13 @@ import type { Headline } from '@shared/model'
 import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { ringFace } from '../../../ringReading'
-import { isSizedStress, planFacts, STRESS_IDS, STRESS_RANGES, type StressId } from '@intake/stress'
+import { applyStress, isSizedStress, planFacts, SIZED_STRESS_IDS, stressBases, STRESS_IDS, STRESS_RANGES, type StressBases, type StressId } from '@intake/stress'
 import { barRun, START_SETTINGS, stressOffers as offersOn, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
 import { buildSpineParams } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { WhatIfReading } from '../../../workbench/whatIfRun'
 import { RC_HUES, RC_PAIRS, RC_SERIES } from '@viz/palette'
-import { barDetail, offerWords, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, type StressPageView } from '../stressView'
+import { barDetail, offerWords, sizeBase, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, type StressPageView } from '../stressView'
 
 /**
  * Act 6 · RC11's page and tray views (plan RC11, "Test scenarios"): Baseline equals the plan's own reading as Probability
@@ -239,7 +239,8 @@ describe('stressView — the bars', () => {
     const facts = (pricedState: 'NC' | 'PA' | 'FL' | undefined, stopOffsetYears?: number) => ({ stockWeight: 0.6, stopOffsetYears, pricedState })
     const tray = (f?: ReturnType<typeof facts>, pending = START_SETTINGS) => stressTrayView(pending, START_SETTINGS, offers, f)
     expect(tray().rows.find((r) => r.id === 'higher-taxes')).toMatchObject({
-      label: 'Every tax you pay rises by this share, every year: 20% turns each $1,000 of tax into $1,200',
+      // RightCapital's example in dollars rides the line under the sentence, at the slider's size (`sizeBase`).
+      label: 'Every tax you pay rises by this share, every year',
       value: '20% higher',
       slider: { min: 5, max: 20, step: 5, value: 20 },
     })
@@ -431,5 +432,126 @@ describe('stressTrayView — the sentence rows', () => {
     const moved = { ...START_SETTINGS, size: { ...START_SETTINGS.size, 'social-security': 25 } }
     expect(stressTrayView(moved, START_SETTINGS, offers).pendingDiffers).toBe(true)
     expect(stressTrayView({ ...moved, size: START_SETTINGS.size }, START_SETTINGS, offers).pendingDiffers).toBe(false)
+  })
+})
+
+describe('sizeBase — what each size is a share of, in the plan’s own figures (the 2026-12-09 Caddie leftovers, (b))', () => {
+  const paramsOf = (d: ScenarioDraft) => buildSpineParams(d)!
+  const basesOf = (d: ScenarioDraft): StressBases => stressBases(d, paramsOf(d))
+  const health = basesOf(DEV_SEEDS.health)
+
+  it('`health` at the starting sizes, in the seed’s own dollars (each figure worked by hand from the seed)', () => {
+    // $1,950,000 entered across the accounts, $1,185,000 of it in stocks (the household blend); the statement figures
+    // $28,000 and $22,000 a year, spoken a month; $4,000 a year out of pocket; the market's 5%, 1% and 3%.
+    expect(DEV_SEEDS.health.enteredAccounts.reduce((sum, a) => sum + a.valueToday, 0)).toBe(1_950_000)
+    expect(sizeBase('drop-now', 20, health)).toBe(
+      'About $1,185,000 of the $1,950,000 in your invested accounts is in stocks. A 20% drop in stocks takes about $237,000, and stocks earn nothing more that year, not even enough to keep up with prices.',
+    )
+    // No middle future drawn for a stop year (the spine has none): today's stocks, said as that.
+    expect(sizeBase('drop-at-retirement', 20, health)).toBe(
+      'Nobody can know what your stocks will be worth that year. On the stocks your plan starts with, about $1,185,000, a 20% drop would take about $237,000, and stocks would earn nothing more that year, not even enough to keep up with prices.',
+    )
+    // The answer's own middle future for the stop year: $2,400,000 of savings at the plan's stock share (1,185 of 1,950).
+    expect(sizeBase('drop-at-retirement', 20, { ...health, stopYearSavings: 2_400_000 })).toBe(
+      'In the middle future your stocks are worth about $1,458,000 that year, in today’s dollars. A 20% drop takes about $292,000, and stocks earn nothing more that year, not even enough to keep up with prices.',
+    )
+    // $1,458,462 of stocks and a $291,692 fall, each "about" on the block's $1,000 grain.
+    expect(Math.round((2_400_000 * 1_185_000) / 1_950_000)).toBe(1_458_462)
+    expect(sizeBase('higher-taxes', 20, health)).toBe('20% higher turns each $1,000 of tax into $1,200.')
+    expect(sizeBase('higher-taxes', 5, health)).toBe('5% higher turns each $1,000 of tax into $1,050.')
+    expect(sizeBase('social-security', 20, health)).toBe(
+      'Your statement figures at full retirement age, $2,333 and $1,833 a month, become about $1,867 and $1,467. Every check figured from them is 20% smaller.',
+    )
+    expect(sizeBase('out-of-pocket', 50, health)).toBe('Your figure of $4,000 a year becomes $6,000, so your yearly spending rises by $2,000.')
+    expect(sizeBase('lower-returns', 1, health)).toBe('Your plan has stocks averaging about 5% a year after inflation, and bonds about 1%. Here stocks average about 4% and bonds about 0%.')
+    expect(sizeBase('higher-inflation', 1, health)).toBe(
+      'Your plan has prices rising about 3% a year. Here they rise about 4%. After inflation, that leaves stocks averaging about 4% a year, down from about 5%, and bonds about 0%, down from about 1%. Anything fixed in dollars, like a pension with no yearly raise, loses value faster too.',
+    )
+    // A longer life names no figure of the plan's (its ages are the Tier 3 entry's).
+    expect(sizeBase('longer-life', 5, health)).toBeNull()
+  })
+
+  it('every figure in a line is the one the stress runs: the writer’s own draft and params, at every size', () => {
+    const num = (text: string): number[] => [...text.matchAll(/\$([\d,]+)/g)].map((m) => Number(m[1]!.replace(/,/g, '')))
+    for (const seed of [DEV_SEEDS.health, DEV_SEEDS.budget]) {
+      const params = paramsOf(seed)
+      const facts = planFacts(params, undefined)
+      const bases = basesOf(seed)
+      for (const id of SIZED_STRESS_IDS) {
+        const r = STRESS_RANGES[id]
+        for (let size = r.min; size <= r.max; size += r.step) {
+          // "At retirement" needs a stop year; its dollars are today's, the same arithmetic as "now".
+          const run = applyStress(seed, { id, size }, id === 'drop-at-retirement' ? { ...facts, stopOffsetYears: 5 } : facts)
+          if (!run.ok) throw new Error(`[test] ${id} refused`)
+          const line = sizeBase(id, size, bases)
+          const ran = run.editParams?.(params) ?? params
+          if (id === 'drop-now' || id === 'drop-at-retirement') {
+            const falls = ran.stockShocks![0]!.drop * params.stockWeight * params.initialPortfolio
+            // The fall is "about", on a grain no coarser than $1,000.
+            expect(Math.abs(num(line!).at(-1)! - falls), `${id} ${size}`).toBeLessThanOrEqual(500.01)
+          } else if (id === 'social-security') {
+            const monthly = run.draft.people.map((p) => Math.round(p.pia! / 12))
+            expect(num(line!).slice(-monthly.length), `${id} ${size}`).toEqual(monthly)
+            expect(line, `${id} ${size}`).toContain(`is ${size}% smaller.`)
+          } else if (id === 'out-of-pocket') {
+            const [was, now, rise] = num(line!)
+            expect([was, now], `${id} ${size}`).toEqual([seed.health.oopMedicalAnnual, Math.round(run.draft.health.oopMedicalAnnual!)])
+            // The spending the run charges rose by the dollars the line names.
+            expect(Math.round(run.draft.annualSpendingReal! - seed.annualSpendingReal!), `${id} ${size}`).toBe(rise)
+          } else if (id === 'lower-returns' || id === 'higher-inflation') {
+            const tenth = (x: number): string => slots.stressMeanAbout(String(Math.abs(Math.round(x * 1000)) / 10), Math.round(x * 1000) < 0)
+            expect(line, `${id} ${size}`).toContain(`stocks ${id === 'lower-returns' ? 'average' : 'averaging'} ${tenth(ran.market.stock.mean)}`)
+            expect(line, `${id} ${size}`).toContain(`bonds ${tenth(ran.market.bond.mean)}`)
+            if (id === 'higher-inflation') expect(line).toContain(`Here they rise about ${Math.round((params.market.inflation.mean + ran.inflationShift!) * 1000) / 10}%`)
+          }
+        }
+      }
+    }
+  })
+
+  it('a return below zero is a loss in words, never a minus sign and never "-0"', () => {
+    expect(sizeBase('lower-returns', 3, health)).toBe('Your plan has stocks averaging about 5% a year after inflation, and bonds about 1%. Here stocks average about 2% and bonds a loss of about 2%.')
+    expect(sizeBase('higher-inflation', 3, health)).toContain('bonds a loss of about 1.9%, down from about 1%. Anything fixed in dollars')
+    for (const id of ['lower-returns', 'higher-inflation'] as const) for (const size of [1, 2, 3]) expect(sizeBase(id, size, health)).not.toMatch(/-\d|−/)
+  })
+
+  it('one statement figure, two alike, and a working plan’s medical rise each read their own way; nothing to name is no line', () => {
+    expect(sizeBase('social-security', 20, { ...health, statementFigures: [33_600] })).toBe(
+      'Your statement figure at full retirement age, $2,800 a month, becomes $2,240. Every check figured from it is 20% smaller.',
+    )
+    expect(sizeBase('social-security', 25, { ...health, statementFigures: [24_000, 24_000] })).toBe(
+      'Each statement figure at full retirement age, $2,000 a month, becomes $1,500. Every check figured from them is 25% smaller.',
+    )
+    expect(sizeBase('social-security', 20, { ...health, statementFigures: [] })).toBeNull()
+    expect(sizeBase('out-of-pocket', 50, { ...health, raisesWorkingYear: true })).toBe(
+      'Your figure of $4,000 a year becomes $6,000, so your yearly spending rises by $2,000, and so does your figure for a working year.',
+    )
+    // A figure with cents prints whole dollars as "about", and the rise is the printed figures' difference.
+    expect(sizeBase('out-of-pocket', 10, { ...health, outOfPocket: 4_005 })).toBe('Your figure of $4,005 a year becomes about $4,406, so your yearly spending rises by about $401.')
+    expect(sizeBase('out-of-pocket', 50, { ...health, outOfPocket: undefined })).toBeNull()
+    expect(sizeBase('drop-now', 20, { ...health, stockWeight: 0 })).toBeNull()
+    expect(sizeBase('drop-now', 20, { ...health, savings: 0 })).toBeNull()
+    expect(sizeBase('drop-at-retirement', 20, { ...health, stockWeight: 0, stopYearSavings: 2_400_000 })).toBeNull()
+    // The working-year clause reads the RUN: a retired plan's stored working-year figure never reaches its run, so the
+    // line never names it (the review: an all-retired draft can hold one).
+    const storedW = { ...DEV_SEEDS.health, workingYearCost: DEV_SEEDS.dip.workingYearCost! }
+    expect(basesOf(storedW).raisesWorkingYear).toBe(false)
+    expect(sizeBase('out-of-pocket', 50, basesOf(storedW))).toBe('Your figure of $4,000 a year becomes $6,000, so your yearly spending rises by $2,000.')
+  })
+
+  it('the tray’s rows carry the line at the size the tray holds, and none without the plan’s figures', () => {
+    const offers = stressOffers(DEV_SEEDS.health)
+    const bare = stressTrayView(START_SETTINGS, START_SETTINGS, offers)
+    expect(bare.rows.some((r) => 'base' in r)).toBe(false)
+    const t = stressTrayView(START_SETTINGS, START_SETTINGS, offers, undefined, health)
+    for (const row of t.rows) {
+      const want = isSizedStress(row.id) ? sizeBase(row.id, START_SETTINGS.size[row.id], health) : null
+      expect('base' in row ? row.base : null, row.id).toBe(want)
+    }
+    expect(t.rows.filter((r) => !('base' in r)).map((r) => r.id)).toEqual(['longer-life'])
+    // The slider moved, not yet run: the line follows the tray, the bars' own sizes stay the committed ones.
+    const moved = { ...START_SETTINGS, size: { ...START_SETTINGS.size, 'drop-now': 35 } }
+    const row = stressTrayView(moved, START_SETTINGS, offers, undefined, health).rows.find((r) => r.id === 'drop-now')
+    expect(row).toMatchObject({ value: '35% stock drop', base: 'About $1,185,000 of the $1,950,000 in your invested accounts is in stocks. A 35% drop in stocks takes about $415,000, and stocks earn nothing more that year, not even enough to keep up with prices.' })
   })
 })

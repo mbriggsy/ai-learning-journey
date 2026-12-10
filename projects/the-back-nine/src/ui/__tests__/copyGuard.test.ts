@@ -1890,6 +1890,20 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     stressPointsHigher: slots.stressPointsHigher(1) + ' / ' + slots.stressPointsHigher(3),
     stressPctDrop: slots.stressPctDrop(20),
     stressYearsLonger: slots.stressYearsLonger(1) + ' / ' + slots.stressYearsLonger(5),
+    stressBaseDropNow: slots.stressBaseDropNow('624,000', '1,040,000', 20, '124,800'),
+    stressBaseDropAtRetirement: slots.stressBaseDropAtRetirement('624,000', 20, '124,800'),
+    stressBaseDropAtRetirementMiddle: slots.stressBaseDropAtRetirementMiddle('1,170,000', 20, '234,000'),
+    stressBaseTaxes: slots.stressBaseTaxes(20, '1,200'),
+    stressBaseSs:
+      slots.stressBaseSs(['2,800'], ['2,240'], false, 20) +
+      ' / ' +
+      slots.stressBaseSs(['2,000', '2,000'], ['1,600', '1,600'], false, 20) +
+      ' / ' +
+      slots.stressBaseSs(['2,415', '1,900'], ['2,053', '1,615'], true, 15),
+    stressMeanAbout: slots.stressMeanAbout('4', false) + ' / ' + slots.stressMeanAbout('0.9', true),
+    stressBaseInflation: slots.stressBaseInflation('3', '4', 'about 5%', 'about 4%', 'about 1%', 'a loss of about 0.9%'),
+    stressBaseOop: slots.stressBaseOop('4,000', '6,000', '2,000', false, false) + ' / ' + slots.stressBaseOop('4,005', '4,406', '401', true, true),
+    stressBaseReturns: slots.stressBaseReturns('about 5%', 'about 4%', 'about 1%', 'about 0%'),
     stressAboveCoupleYears: slots.stressAboveCoupleYears(['Longer life']),
     stressAboveSocialSecurity: slots.stressAboveSocialSecurity(['Social Security']),
     stressAboveSmallerSavings: slots.stressAboveSmallerSavings(['Market drop now', 'Lower returns']),

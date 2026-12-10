@@ -3831,9 +3831,10 @@ export const copy = {
   stressTrayDropNow: 'Stocks fall right away, at the start of your plan',
   stressTrayDropAtRetirement: 'Stocks fall in the year you stop working',
   stressTrayLongerLife: 'Everyone in your plan lives longer than the life tables expect',
-  // Higher taxes (the engine-stresses plan's U5): RightCapital's own example in dollars, so "20% higher" reads as a share of
-  // the tax, never 20 points on every bracket beside the points-sized rows.
-  stressTrayTaxes: 'Every tax you pay rises by this share, every year: 20% turns each $1,000 of tax into $1,200',
+  // Higher taxes (the engine-stresses plan's U5): RightCapital's own example in dollars rides the line under this sentence
+  // (`stressBaseTaxes`, at the size the slider holds), so "20% higher" reads as a share of the tax, never 20 points on
+  // every bracket beside the points-sized rows.
+  stressTrayTaxes: 'Every tax you pay rises by this share, every year',
   // Higher inflation (the engine-stresses plan's U6, R4): RightCapital's definition, prices up and the returns not following.
   stressTrayInflation: 'Prices rise faster every year than your plan assumes, and your investments’ returns don’t keep up',
   // Where higher taxes can't reach part of a state's income tax (U5 step 5), under its tray row: a state the tool doesn't
@@ -8437,6 +8438,57 @@ export const slots = {
   stressPctDrop: (pct: number): string => `${pct}% stock drop`,
   /** A longer life's size: whole years past each drawn lifespan (the engine-stresses plan's R6). */
   stressYearsLonger: (years: number): string => `${years} year${years === 1 ? '' : 's'} longer`,
+  // The tray's line under each sized stress's sentence: what the size is a share of and its dollars, in the plan's own
+  // figures at the size the slider holds (D7; the register's *Stress Test's 2026-12-09 Caddie leftovers…* (b): every seat
+  // of the 2026-12-09 walk asked "20% of what?"). Each figure is the one its writer runs (`src/intake/stress.ts`' shared
+  // arithmetic). Amounts arrive formatted without their "$"; percents without their "%".
+  /** A market drop now: the stocks are a share of the savings (both endpoints; the total under the Dashboard's own name
+   *  for it, "Invested accounts"), then the dollars the drop takes; and the
+   *  drop is the year's whole stock return (the review: the fall alone left out a year of growth the run also takes), in
+   *  that year's dollars, so it does not keep up with prices either (the 2026-12-10 Caddie walk: beside rows that quote
+   *  returns "after inflation", a bare "earn nothing more" read as the milder shock the engine rejected). */
+  stressBaseDropNow: (stocks: string, savings: string, pct: number, falls: string): string =>
+    `About $${stocks} of the $${savings} in your invested accounts is in stocks. A ${pct}% drop in stocks takes about $${falls}, and stocks earn nothing more that year, not even enough to keep up with prices.`,
+  /** A drop in the stop year, on the plan's own middle-future savings for that year (the answer's fan; the review: sized
+   *  on today's stocks it read low on a plan still adding to its savings, and matched Market drop now's dollars). */
+  stressBaseDropAtRetirementMiddle: (stocks: string, pct: number, falls: string): string =>
+    `In the middle future your stocks are worth about $${stocks} that year, in today’s dollars. A ${pct}% drop takes about $${falls}, and stocks earn nothing more that year, not even enough to keep up with prices.`,
+  /** The same where the answer drew no middle future for the stop year: what the stocks are worth then depends on the
+   *  markets until then (D7's "nobody can know"), so the dollars are the plan's opening ones, said as that (never "you
+   *  hold now": a plan reopened in a later year opens on the balances as entered). */
+  stressBaseDropAtRetirement: (stocks: string, pct: number, falls: string): string =>
+    `Nobody can know what your stocks will be worth that year. On the stocks your plan starts with, about $${stocks}, a ${pct}% drop would take about $${falls}, and stocks would earn nothing more that year, not even enough to keep up with prices.`,
+  /** Higher taxes: RightCapital's own worked example, at the slider's size (the plan's tax differs by year and by future). */
+  stressBaseTaxes: (pct: number, after: string): string => `${pct}% higher turns each $1,000 of tax into $${after}.`,
+  /** Social Security: each statement figure before and after, in the monthly frame the intake asked in (`approx` where a
+   *  cut figure carries cents). One figure, two alike, or two that differ. It names WHICH figure (the one at full
+   *  retirement age, the re-entry gate's own gloss: someone who claimed early or late draws a different check), then says
+   *  every check falls by the same share (each is figured from that figure, `src/intake/stress.ts`' header). */
+  stressBaseSs: (before: readonly string[], after: readonly string[], approx: boolean, pct: number): string => {
+    const about = approx ? 'about ' : ''
+    const checks = `Every check figured from ${before.length === 1 ? 'it' : 'them'} is ${pct}% smaller.`
+    if (before.length === 1) return `Your statement figure at full retirement age, $${before[0]} a month, becomes ${about}$${after[0]}. ${checks}`
+    if (before.every((b) => b === before[0]) && after.every((a) => a === after[0])) return `Each statement figure at full retirement age, $${before[0]} a month, becomes ${about}$${after[0]}. ${checks}`
+    return `Your statement figures at full retirement age, ${andList(before.map((b) => `$${b}`))} a month, become ${about}${andList(after.map((a) => `$${a}`))}. ${checks}`
+  },
+  /** An average yearly return after inflation in words: "about 4%", or below zero "a loss of about 0.9%". */
+  stressMeanAbout: (pct: string, loss: boolean): string => (loss ? `a loss of about ${pct}%` : `about ${pct}%`),
+  /** Higher inflation: the plan's own inflation figure and the stressed one, then what that leaves each return after
+   *  inflation (the return in dollars stays put, so the return after inflation falls: the half that carries the bar's
+   *  size, insight 173). Every return is `stressMeanAbout`'s words. The price rise has its own sentence, so its "about 4%"
+   *  never sits in one sentence with a return's (the review). Its last sentence names the stress's other half (every
+   *  figure fixed in dollars), so the line never reads as Lower returns a second time (the 2026-12-10 Caddie walk). */
+  stressBaseInflation: (was: string, now: string, stockWas: string, stockNow: string, bondWas: string, bondNow: string): string =>
+    `Your plan has prices rising about ${was}% a year. Here they rise about ${now}%. After inflation, that leaves stocks averaging ${stockNow} a year, down from ${stockWas}, and bonds ${bondNow}, down from ${bondWas}. Anything fixed in dollars, like a pension with no yearly raise, loses value faster too.`,
+  /** Out-of-pocket medical: the figure before and after, and the spending that rises with it (the figure sits inside the
+   *  spending, insight 173; a working plan's figure for a working year rises by the same dollars). */
+  stressBaseOop: (was: string, now: string, rise: string, working: boolean, approx: boolean): string => {
+    const about = approx ? 'about ' : ''
+    return `Your figure of $${was} a year becomes ${about}$${now}, so your yearly spending rises by ${about}$${rise}${working ? ', and so does your figure for a working year' : ''}.`
+  },
+  /** Lower returns: the plan's own average returns after inflation (Settings' return assumptions) and the stressed ones. */
+  stressBaseReturns: (stockWas: string, stockNow: string, bondWas: string, bondNow: string): string =>
+    `Your plan has stocks averaging ${stockWas} a year after inflation, and bonds ${bondWas}. Here stocks average ${stockNow} and bonds ${bondNow}.`,
   /** R9's line for a longer life (`src/intake/stress.ts`' docblock: only a couple's can rise, so "both of you" holds for every
    *  plan that reaches it). A fixed sentence, never a reason read off this plan. */
   stressAboveCoupleYears: (names: readonly string[]): string =>

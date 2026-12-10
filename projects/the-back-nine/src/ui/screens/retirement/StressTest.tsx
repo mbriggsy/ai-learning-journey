@@ -142,6 +142,12 @@ function EditDrawer({ open, onOpenChange, tray, pending, onSave }: { readonly op
   )
 }
 
+/** A sized row's slider is described by the line under it, and higher taxes' by its limit lines too. */
+function describedBy(row: Extract<StressTrayView['rows'][number], { slider: unknown }>, tray: StressTrayView): { readonly describedBy?: string } {
+  const ids = [...(row.base !== undefined ? [`${TRAY_ID}-base-${row.id}`] : []), ...(row.id === 'higher-taxes' ? tray.limits.map((_, i) => `${TRAY_ID}-limit-${i}`) : [])]
+  return ids.length > 0 ? { describedBy: ids.join(' ') } : {}
+}
+
 /** Each row's size cell is one fixed width (8rem: the widest size a range can print, "10 years longer" at 111 px, with
  *  room; measured 2026-12-08, the engine-stresses plan's U9), so every
  *  slider's track starts and ends at the same place, whatever its size reads (the orchestrator's RC11 look). */
@@ -156,6 +162,23 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
           data-tray-row={row.id}
         >
           <span className="col-span-full min-w-0 break-words text-body text-stone-900 wide:col-span-1">{row.label}</span>
+          {/* What the size is a share of, in the plan's own figures (`sizeBase`), on a line of its own across the row:
+              straight under the sentence on the phone, under the sentence, slider and size past it, so no slider's
+              track or size cell moves. It is the slider's description, never part of its name (insight 209). */}
+          {'base' in row && row.base !== undefined ? (
+            <span id={`${TRAY_ID}-base-${row.id}`} className="col-span-full min-w-0 break-words text-label text-stone-600 tabular-nums wide:order-last" data-stress-base="">
+              {row.base}
+            </span>
+          ) : null}
+          {/* What higher taxes can't reach on this plan, straight under its own row's line (the 2026-12-10 Caddie walk: at
+              the tray's foot it stood a screen below "Every tax you pay rises"). */}
+          {row.id === 'higher-taxes'
+            ? tray.limits.map((l, i) => (
+                <span key={l} id={`${TRAY_ID}-limit-${i}`} className="col-span-full min-w-0 break-words text-label text-stone-600 wide:order-last" data-stress-limit="">
+                  {l}
+                </span>
+              ))
+            : null}
           {'slider' in row ? (
             <Slider
               label={row.label}
@@ -164,6 +187,7 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
               max={row.slider.max}
               step={row.slider.step}
               valueText={row.words}
+              {...describedBy(row, tray)}
               onValueChange={(v) => setSize(row.id, v)}
               className="w-full"
             />
@@ -179,11 +203,6 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
         <p className="text-label text-stone-600">{tray.note}</p>
         {tray.refusals.map((l) => (
           <p key={l} className="text-label text-stone-600" data-stress-refusal="">
-            {l}
-          </p>
-        ))}
-        {tray.limits.map((l) => (
-          <p key={l} className="text-label text-stone-600" data-stress-limit="">
             {l}
           </p>
         ))}

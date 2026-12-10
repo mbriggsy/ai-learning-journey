@@ -24,9 +24,28 @@
  * prints "0 of 10", says no stress can read lower; each stress whose bar lands above Baseline gets its own fixed sentence
  * (`STRESS_WORDS`' `above`, never a per-plan reason); and where Combined holds such a stress, one line says so.
  */
-import { isSizedStress, SIZED_STRESS_IDS, STRESS_IDS, STRESS_RANGES, taxStressUnreached, type SizedStressId, type StressId, type StressPlanFacts, type StressRefusal, type SwitchStressId } from '@intake/stress'
+import { formatMoney, formatPercent } from '@intake/moneyFormat'
+import {
+  cutBenefit,
+  inflatedMean,
+  isSizedStress,
+  loweredMean,
+  raisedOutOfPocket,
+  SIZED_STRESS_IDS,
+  stockDropDollars,
+  STRESS_IDS,
+  STRESS_RANGES,
+  taxStressUnreached,
+  type SizedStressId,
+  type StressBases,
+  type StressId,
+  type StressPlanFacts,
+  type StressRefusal,
+  type SwitchStressId,
+} from '@intake/stress'
 import type { StressChartBar, StressBarRole } from '@viz/charts/stressBarsOptions'
 import { copy, slots } from '../../copy'
+import { deltaDollarBlock } from '../../money'
 import type { PageWords } from '../../missingFactDoors'
 import { ringFace } from '../../ringReading'
 import type { WhatIfReading } from '../../workbench/whatIfRun'
@@ -306,6 +325,9 @@ export type StressTrayRow =
       readonly value: string
       /** Any size in words, for the slider's screen-reader value ("20% less"). */
       readonly words: (size: number) => string
+      /** What the size is a share of and its dollars, in the plan's own figures at the size the tray holds (`sizeBase`);
+       *  absent where the size has no figure of the plan's to name (a longer life). */
+      readonly base?: string
     }
   | { readonly id: SwitchStressId; readonly label: string; readonly value: string }
 
@@ -337,8 +359,85 @@ function taxLimitWords(facts: StressPlanFacts): readonly string[] {
   }
 }
 
-/** The tray: `facts` are the plan's as compiled (`stressPlanFacts`), read for higher taxes' state line; absent, no line. */
-export function stressTrayView(pending: StressSettings, committed: StressSettings, offers: StressOffers, facts?: StressPlanFacts): StressTrayView {
+const usd = (v: number): string => formatMoney(Math.round(v))
+/** A figure carries cents (so its whole-dollar print is "about"). */
+const hasCents = (v: number): boolean => Math.abs(v - Math.round(v)) >= 0.005
+/** An average return after inflation in words, to a tenth of a point (never "-0"). */
+function meanWords(fraction: number): string {
+  const tenths = Math.round(fraction * 1000)
+  return slots.stressMeanAbout(formatPercent(Math.abs(tenths) / 1000, 1), tenths < 0)
+}
+/** A yearly price rise to a tenth of a point, bare. */
+const risePct = (fraction: number): string => formatPercent(Math.round(fraction * 1000) / 1000, 1)
+
+/**
+ * What a sized stress's size is a share of, and its dollars, in the plan's own figures (the register's *Stress Test's
+ * 2026-12-09 Caddie leftovers…* (b); D7). Every after-figure is the writer's own arithmetic (`src/intake/stress.ts`), so
+ * the line names what the bar runs. Null where the plan gives the size no figure to name: a longer life (its base is each
+ * drawn lifespan; the ages are the Tier 3 *Stress Test runs on the plan as it stands only…* entry's), or a stress the
+ * plan does not offer (no row draws then). One case per id (a new sized stress fails typecheck here until it has one).
+ */
+export function sizeBase(id: SizedStressId, size: number, bases: StressBases): string | null {
+  switch (id) {
+    case 'drop-now': {
+      const stocks = bases.stockWeight * bases.savings
+      if (!(stocks > 0)) return null
+      // The savings are the entered balances, to the dollar; the stocks and the fall are the tool's own figures, "about",
+      // on one humane grain (never a blend's product printed to the dollar).
+      const falls = stockDropDollars(bases.savings, bases.stockWeight, size)
+      const about = deltaDollarBlock(stocks, falls)
+      return slots.stressBaseDropNow(about(stocks), usd(bases.savings), size, about(falls))
+    }
+    case 'drop-at-retirement': {
+      // The plan's own middle-future savings for the stop year where the answer drew one (the stock share is the plan's
+      // one mix, "about": a year's returns move it a hair between rebalances); else today's stocks, said as that.
+      const middle = bases.stopYearSavings
+      if (middle !== undefined && bases.stockWeight * middle > 0) {
+        const falls = stockDropDollars(middle, bases.stockWeight, size)
+        const about = deltaDollarBlock(bases.stockWeight * middle, falls)
+        return slots.stressBaseDropAtRetirementMiddle(about(bases.stockWeight * middle), size, about(falls))
+      }
+      const stocks = bases.stockWeight * bases.savings
+      if (!(stocks > 0)) return null
+      const falls = stockDropDollars(bases.savings, bases.stockWeight, size)
+      const about = deltaDollarBlock(stocks, falls)
+      return slots.stressBaseDropAtRetirement(about(stocks), size, about(falls))
+    }
+    case 'higher-taxes':
+      return slots.stressBaseTaxes(size, usd(1000 * (1 + size / 100)))
+    case 'social-security': {
+      // The stored figure is a year's benefit; the line speaks it a month, the frame the intake asked in and Profile shows.
+      const before = bases.statementFigures.map((pia) => pia / 12)
+      if (before.length === 0) return null
+      const after = bases.statementFigures.map((pia) => cutBenefit(pia, size) / 12)
+      return slots.stressBaseSs(before.map(usd), after.map(usd), before.some(hasCents) || after.some(hasCents), size)
+    }
+    case 'longer-life':
+      return null
+    case 'higher-inflation':
+      return slots.stressBaseInflation(
+        risePct(bases.inflation),
+        risePct(bases.inflation + size / 100),
+        meanWords(bases.stockMean),
+        meanWords(inflatedMean(bases.stockMean, bases.inflation, size)),
+        meanWords(bases.bondMean),
+        meanWords(inflatedMean(bases.bondMean, bases.inflation, size)),
+      )
+    case 'out-of-pocket': {
+      const was = bases.outOfPocket
+      if (was === undefined) return null
+      const now = raisedOutOfPocket(was, size)
+      // The rise as the two printed figures' difference, so the line always adds up.
+      return slots.stressBaseOop(usd(was), usd(now), usd(Math.round(now) - Math.round(was)), bases.raisesWorkingYear, hasCents(now) || hasCents(was))
+    }
+    case 'lower-returns':
+      return slots.stressBaseReturns(meanWords(bases.stockMean), meanWords(loweredMean(bases.stockMean, size)), meanWords(bases.bondMean), meanWords(loweredMean(bases.bondMean, size)))
+  }
+}
+
+/** The tray: `facts` are the plan's as compiled (`stressPlanFacts`), read for higher taxes' state line; absent, no line.
+ *  `bases` are what each size is a share of (`StressBases`); absent, no row carries its line. */
+export function stressTrayView(pending: StressSettings, committed: StressSettings, offers: StressOffers, facts?: StressPlanFacts, bases?: StressBases): StressTrayView {
   const rows: StressTrayRow[] = []
   const refusals: string[] = []
   const edit: { id: StressId; label: string; checked: boolean }[] = []
@@ -353,7 +452,15 @@ export function stressTrayView(pending: StressSettings, committed: StressSetting
     if (isSizedStress(id)) {
       const r = STRESS_RANGES[id]
       const value = pending.size[id]
-      rows.push({ id, label: STRESS_WORDS[id].tray, slider: { min: r.min, max: r.max, step: r.step, value }, value: STRESS_WORDS[id].size(value), words: STRESS_WORDS[id].size })
+      const base = bases === undefined ? null : sizeBase(id, value, bases)
+      rows.push({
+        id,
+        label: STRESS_WORDS[id].tray,
+        slider: { min: r.min, max: r.max, step: r.step, value },
+        value: STRESS_WORDS[id].size(value),
+        words: STRESS_WORDS[id].size,
+        ...(base !== null ? { base } : {}),
+      })
     } else rows.push({ id, label: STRESS_WORDS[id].tray, value: STRESS_WORDS[id].value })
   }
   const limits = facts !== undefined && offers['higher-taxes'] === null && pending.on['higher-taxes'] ? taxLimitWords(facts) : []

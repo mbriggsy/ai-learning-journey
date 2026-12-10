@@ -9,7 +9,7 @@ import { canonicalIdentityToken, type DateOffsetReading, type DateSearchOutcome,
 import { createLaneGroup, type EngineRunRequest, type LaneOutcome } from '@store/runLanes'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../devSeeds'
-import { createStressSlot, stressKey, stressPlanFacts, stressRunFor, type StressAsk, type StressRun } from '../stressRun'
+import { createStressSlot, stressKey, stressPlan, stressPlanFacts, stressRunFor, type StressAsk, type StressRun } from '../stressRun'
 import { START_SETTINGS, STRESS_BAR_IDS, chosenStresses, stressAsks, stressOffers, useStress, type StressBarId } from '../useStress'
 import { planReadingFor, whatIfSlotView, type CopySlotLanes } from '../whatIfRun'
 
@@ -78,6 +78,40 @@ const factsOf = (answer: ModelAnswer) => {
   if (facts === null) throw new Error('[test setup] no facts')
   return facts
 }
+
+describe('stressPlan — what each size is a share of, off the answer’s own build', () => {
+  /** A date answer whose band drew a fan: year k's entry is the balance sim year k opens with. */
+  const withFan = (answer: ModelAnswer, bandOffset: number): ModelAnswer => {
+    if (answer.kind !== 'date' || answer.outcome.kind !== 'dates') throw new Error('[test setup]')
+    const byYear = Array.from({ length: DATE_OFFSET_WINDOW_TOP + 1 }, (_, k) => ({ yearsFromNow: k, p10: 0, p25: 0, p50: 1_000_000 + 100_000 * k, p75: 0, p90: 0, cohortFraction: 1 }))
+    return { ...answer, outcome: { ...answer.outcome, band: { ...answer.outcome.band!, offsetYears: bandOffset, fan: { byYear } } } } as ModelAnswer
+  }
+
+  it('a working plan reads its middle-future savings at the stop year the bars run at, and its run’s working-year figure', () => {
+    const answer = withFan(dated(DEV_SEEDS.dip, 5), 5)
+    const plan = stressPlan(answer)!
+    expect(plan.facts.stopOffsetYears).toBe(5)
+    // The fan's entry five years from now: the balance the stop year opens with, the one a drop that year falls on.
+    expect(plan.bases.stopYearSavings).toBe(1_500_000)
+    expect(plan.bases.savings).toBe(planParams(answer).initialPortfolio)
+    // `dip` carries a confirmed working-year figure, and its run reads it.
+    expect(plan.bases.raisesWorkingYear).toBe(true)
+  })
+
+  it('no middle future where the band drew no fan or the plan has no stop year after its first; the read follows the band’s own stop year', () => {
+    // A band with no fan (a hand-built answer): absent, never a throw.
+    expect(stressPlan(dated(DEV_SEEDS.dip, 5))!.bases.stopYearSavings).toBeUndefined()
+    // The bars run at the band's own stop year (`buildTableBase`), so the savings read is always that year's entry.
+    const atFour = stressPlan(withFan(dated(DEV_SEEDS.dip, 5), 4))!
+    expect([atFour.facts.stopOffsetYears, atFour.bases.stopYearSavings]).toEqual([4, 1_400_000])
+    // A stop in the plan's first year: that year's balance is today's, Market drop now's own figure.
+    expect(stressPlan(withFan(dated(DEV_SEEDS.dip, 0), 0))!.bases.stopYearSavings).toBeUndefined()
+    // The spine has no stop year, and its run carries no working-year figure.
+    const retired = stressPlan(spine(DEV_SEEDS.health))!
+    expect(retired.bases.stopYearSavings).toBeUndefined()
+    expect(retired.bases.raisesWorkingYear).toBe(false)
+  })
+})
 
 describe('stressRunFor — every stress on the plan’s own futures', () => {
   for (const [route, answer] of [['working (datesplit)', dated(DEV_SEEDS.datesplit, 5)], ['retired (health)', spine(DEV_SEEDS.health)]] as const) {

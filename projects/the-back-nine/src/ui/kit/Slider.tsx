@@ -23,11 +23,13 @@ export interface SliderProps {
   /** The value in words for a screen reader ("20% less", "5 years longer"), where the number alone has no unit. Absent,
    *  it hears the number. */
   readonly valueText?: (value: number) => string
+  /** The id of words that describe the slider (a line under its row's name): read after its name, never part of it. */
+  readonly describedBy?: string
 }
 
 const one = (v: number | readonly number[]): number => (typeof v === 'number' ? v : (v[0] ?? 0))
 
-export function Slider({ label, value, min, max, step = 1, onValueChange, onValueCommitted, disabled = false, className, valueText }: SliderProps) {
+export function Slider({ label, value, min, max, step = 1, onValueChange, onValueCommitted, disabled = false, className, valueText, describedBy }: SliderProps) {
   return (
     <SliderPrimitive.Root
       value={value}
@@ -46,6 +48,7 @@ export function Slider({ label, value, min, max, step = 1, onValueChange, onValu
             data-thumb=""
             className="size-4 rounded-full border-2 border-bg bg-blue shadow-tooltip data-disabled:bg-stone-400"
             {...(valueText !== undefined ? { getAriaValueText: (_formatted: string, v: number) => valueText(v) } : {})}
+            {...(describedBy !== undefined ? { 'aria-describedby': describedBy } : {})}
           />
         </SliderPrimitive.Track>
       </SliderPrimitive.Control>

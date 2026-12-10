@@ -23,6 +23,7 @@ import { Menu } from '@base-ui/react/menu'
 import { Check, ChevronDown } from 'lucide-react'
 import { cn } from './cn'
 import { FolderTabs, PANEL_CLASSES, type FolderTab } from './FolderTabs'
+import { bringTrayIntoView, returnFromTray } from './Tray'
 
 export interface PageFrameTabs<Id extends string> {
   readonly label: string
@@ -120,7 +121,13 @@ export function PageFrame<Id extends string>({
             type="button"
             aria-expanded={handle.open}
             aria-controls={handle.controls}
-            onClick={() => handle.onOpenChange(!handle.open)}
+            onClick={() => {
+              handle.onOpenChange(!handle.open)
+              // The tray opens under the one frame the page holds: bring it into view, so the press shows what it opened,
+              // and bring the page back where it stood when the handle shuts it.
+              if (handle.open) returnFromTray(handle.controls)
+              else bringTrayIntoView(handle.controls)
+            }}
             className={cn(
               'absolute bottom-0 left-1/2 z-[1] -translate-x-1/2 translate-y-1/2 cursor-pointer',
               'border border-b-6 border-stone-300 border-b-blue bg-bg px-8 pt-2 pb-1.5 compact:pt-1.5 compact:pb-1',

@@ -8458,8 +8458,19 @@ export const slots = {
    *  hold now": a plan reopened in a later year opens on the balances as entered). */
   stressBaseDropAtRetirement: (stocks: string, pct: number, falls: string): string =>
     `Nobody can know what your stocks will be worth that year. On the stocks your plan starts with, about $${stocks}, a ${pct}% drop would take about $${falls}, and stocks would earn nothing more that year, not even enough to keep up with prices.`,
-  /** Higher taxes: RightCapital's own worked example, at the slider's size (the plan's tax differs by year and by future). */
+  /** Higher taxes: RightCapital's own worked example, at the slider's size. The stopgap while the plan's yearly rows are
+   *  still on their way, and for a plan whose first year charges no tax. */
   stressBaseTaxes: (pct: number, after: string): string => `${pct}% higher turns each $1,000 of tax into $${after}.`,
+  /** Higher taxes in the household's own dollars (the 2026-12-09 Caddie leftovers, (b2): three seats read the example as
+   *  the one sized line with none of their money in it). The plan's first-year tax, the one year whose tax no market has
+   *  moved yet (`firstYearTaxOf`), so it names no future; `payroll` where the figure holds the pay check's payroll tax
+   *  (no screen prints that sum, so the line says what is in it); `leavesOut` names the state income tax the run never
+   *  charges, so the figure never reads as the household's whole tax ("federal tax" in a state the tool doesn't price).
+   *  The after-figure is the same income at the higher rates. A retired year's real bill usually runs a little past it,
+   *  since the extra is paid from savings (0% to 4.3% over at 20% on the retired seeds; a plan filling to an income line
+   *  comes in 0.1% under, hence "usually"); a working year's is paid from pay and carries no tail. Never a second figure. */
+  stressBaseTaxesOwn: (year: number, tax: string, pct: number, after: string, payroll: boolean, leavesOut: 'state-unpriced' | 'pennsylvania-pay' | null): string =>
+    `Your plan’s ${leavesOut === 'state-unpriced' ? 'federal tax' : 'tax'} for ${year} comes to about $${tax}${payroll ? ', payroll tax included' : ''}${leavesOut === 'pennsylvania-pay' ? ', without Pennsylvania’s tax on your pay' : ''}. ${pct}% higher makes that about $${after}${payroll ? '' : ', usually a little more once the extra is paid from savings'}.`,
   /** Social Security: each statement figure before and after, in the monthly frame the intake asked in (`approx` where a
    *  cut figure carries cents). One figure, two alike, or two that differ. It names WHICH figure (the one at full
    *  retirement age, the re-entry gate's own gloss: someone who claimed early or late draws a different check), then says
@@ -8544,6 +8555,17 @@ export const slots = {
    *  into that line by round 2 of the whole-file review). U7's first words, "less than one future in 10", were false at the
    *  top of a count: the spine's "9 of 10" runs from 85% to 97% (`xOfTenClamp` under the ceiling's 98%). */
   stressCombinedLowerAfterSame: (count: string): string => `Together the stresses make each other worse: Combined reads ${count}.`,
+  /** How likely "all at once" is (the 2026-12-09 Caddie leftovers, (d)), for the `n` stresses Combined holds. No run holds
+   *  the odds of the stresses arriving together, so the line says the one thing true by logic alone (all of them together
+   *  can be no likelier than any one of them) and names no size (insight 174). The fresh read's words (2026-12-10): the
+   *  spouse seat first took "less likely" for lower odds of success and had to look back for "these", and the hunter
+   *  held the first draft ("All at once is less likely than any one of these alone."): "alone", read as "this one and
+   *  none of the others", turns logic into a guess, and with nothing after it the line read as "9 of 10 unless the
+   *  near-impossible happens". So: "rarer" (never the page's odds), the stresses counted, no "alone", and what the page
+   *  draws no bar for, a few of them together. ONE LINE at his window's note column: a second line puts `dip`'s ACTION
+   *  ITEMS handle past the frame (712.3 of 731 with one line, about 20 px a line, measured 2026-12-10). */
+  stressCombinedHowLikely: (n: number): string =>
+    n <= 2 ? 'Both together is rarer than either one.' : `All ${countWord(n)} together is rarer than any one, but ${n === 3 ? 'two' : 'a few'} can pile up.`,
   // --- Investment (Act 6 · RC12). A percent here is a share of the savings, printed by `investmentView.ts`'s one rounding
   // rule; the dollar figures are entered balances (facts, so no "~"). ---
   assetPct: (pct: number): string => `${pct}%`,

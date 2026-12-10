@@ -31,6 +31,7 @@ import {
   isSizedStress,
   loweredMean,
   raisedOutOfPocket,
+  raisedTax,
   SIZED_STRESS_IDS,
   stockDropDollars,
   STRESS_IDS,
@@ -303,6 +304,10 @@ function countNotes(
         : slots.stressCombinedLower(combined.count)
   const countLine = [sameLine, lowerLine].filter((l): l is string => l !== null).join(' ')
   if (countLine !== '') notes.push(countLine)
+  // How likely "all at once" is, wherever Combined reads below Baseline (the 2026-12-09 Caddie leftovers, (d): a low
+  // count beside the single bars reads as a forecast, the falsely alarming direction). A note of its own, straight after
+  // the line that reads Combined's count, so on the phone it leads the chart with it.
+  if (combined !== undefined && singlesAsked >= 2 && rankOf(combined) < rankOf(baseline)) notes.push(slots.stressCombinedHowLikely(singlesAsked))
   const above = counted.filter((b): b is typeof b & { readonly id: StressId } => b.id !== 'combined' && rankOf(b) > rankOf(baseline)).map((b) => b.id)
   // One line per reason, naming every bar above for it (the drops and lower returns share theirs), in the page's order.
   const byReason = new Map<(names: readonly string[]) => string, string[]>()
@@ -371,6 +376,20 @@ function meanWords(fraction: number): string {
 const risePct = (fraction: number): string => formatPercent(Math.round(fraction * 1000) / 1000, 1)
 
 /**
+ * A figure and the figure it rises to, printed on ONE grain fine enough that the two never read alike: the coarsest of
+ * $1, $10, $100 and $1,000 that is at most half the rise, and never coarser than the pair's own humane block
+ * (`deltaDollarBlock`). On the block's grain alone a $458 tax at 20% printed "about $500 … makes that about $500", and
+ * a $12,600 tax at 5% "$13,000 … $13,000" (the adversary's finding, 2026-12-10: a rise that reads as none). The rise is
+ * at least two steps, so the printed pair differs by at least one. Bare of "$", like its siblings.
+ */
+export function risePair(before: number, after: number): (v: number) => string {
+  const rise = Math.abs(after - before)
+  const block = Math.min(1_000, ...[before, after].map((v) => (Math.abs(v) < 10_000 ? 100 : 1_000)))
+  const step = Math.min(block, [1_000, 100, 10].find((s) => s <= rise / 2) ?? 1)
+  return (v) => formatMoney(Math.round(Math.abs(v) / step) * step)
+}
+
+/**
  * What a sized stress's size is a share of, and its dollars, in the plan's own figures (the register's *Stress Test's
  * 2026-12-09 Caddie leftovers…* (b); D7). Every after-figure is the writer's own arithmetic (`src/intake/stress.ts`), so
  * the line names what the bar runs. Null where the plan gives the size no figure to name: a longer life (its base is each
@@ -403,8 +422,16 @@ export function sizeBase(id: SizedStressId, size: number, bases: StressBases): s
       const about = deltaDollarBlock(stocks, falls)
       return slots.stressBaseDropAtRetirement(about(stocks), size, about(falls))
     }
-    case 'higher-taxes':
-      return slots.stressBaseTaxes(size, usd(1000 * (1 + size / 100)))
+    case 'higher-taxes': {
+      // The plan's own first-year tax once its yearly rows have landed (`firstYearTaxOf`: the one year whose tax is the
+      // same in every future), the pair on one humane grain; until then, and where that year charges none, RightCapital's
+      // worked example at the slider's size.
+      const own = bases.firstYearTax
+      if (own === undefined) return slots.stressBaseTaxes(size, usd(raisedTax(1000, size)))
+      const after = raisedTax(own.tax, size)
+      const about = risePair(own.tax, after)
+      return slots.stressBaseTaxesOwn(own.year, about(own.tax), size, about(after), own.payroll, own.leavesOut)
+    }
     case 'social-security': {
       // The stored figure is a year's benefit; the line speaks it a month, the frame the intake asked in and Profile shows.
       const before = bases.statementFigures.map((pia) => pia / 12)

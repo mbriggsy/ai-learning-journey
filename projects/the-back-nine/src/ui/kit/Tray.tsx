@@ -89,6 +89,75 @@ export function Tray({ id, open, onOpenChange, title, closeLabel, children, foot
   )
 }
 
+/** The room kept above the handle, and under a tray that fits the window whole. */
+const TRAY_VIEW_GAP = 8
+
+/**
+ * Bring a tray the handle has just opened into view (the register's *Stress Test's 2026-12-09 Caddie leftovers…* (c)):
+ * a page holds one frame down to its handle, so the tray opened wholly below the window and the press looked dead (on
+ * `health` at 1440×731, 19 px of an 883 px tray). The DOCUMENT scrolls down just far enough to show the whole tray, and
+ * never so far that the handle leaves the top of the window: a tray taller than the window lands with the handle at
+ * the top and its first lines under it. It follows the panel's own height as it opens (one position per frame, so the
+ * page rises on the tray's curve; one jump under reduced motion), never scrolls up, and stops for good the moment
+ * anything else moves the page (the reader's wheel, a focus ask's own scroll). The phone's sheet covers the window and
+ * needs none. It notes where the page stood at the press, for {@link returnFromTray}.
+ */
+export function bringTrayIntoView(id: string): void {
+  if (typeof window.scrollTo !== 'function' || typeof requestAnimationFrame !== 'function' || navigator.userAgent.includes('jsdom')) return
+  pressedAt.set(id, window.scrollY)
+  let waited = 0
+  let followed = 0
+  let last: number | null = null
+  const step = (): void => {
+    const panel = document.getElementById(id)
+    const handle = document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(id)}"]`)
+    // The panel mounts on open, a frame or two after the press (and holds nothing to measure until it does).
+    if (panel === null || handle === null || panel.scrollHeight === 0) {
+      if (++waited < 30) requestAnimationFrame(step)
+      return
+    }
+    if (getComputedStyle(panel).position === 'fixed') return
+    if (last !== null && Math.abs(window.scrollY - last) > 1) return
+    const handleTop = handle.getBoundingClientRect().top + window.scrollY
+    const trayBottom = panel.getBoundingClientRect().top + window.scrollY + panel.scrollHeight
+    const want = Math.min(handleTop - TRAY_VIEW_GAP, trayBottom + TRAY_VIEW_GAP - window.innerHeight)
+    if (want <= window.scrollY + 0.5) return
+    // The page is only as tall as the panel has opened so far.
+    const reach = document.documentElement.scrollHeight - window.innerHeight
+    if (reach > window.scrollY) window.scrollTo({ top: Math.min(want, reach), behavior: 'instant' })
+    last = window.scrollY
+    if (++followed < 90) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}
+
+/** Where the page stood when each tray's handle was pressed open (by tray id). */
+const pressedAt = new Map<string, number>()
+
+/**
+ * The handle pressed shut: once the tray has gone, the page returns to where the opening press found it. The shortening
+ * page brings the window most of the way by itself, but a page a little taller than the window (Stress Test stands 41 px
+ * past his) was left that far down, its title cut, a frame the reader never chose. It only ever moves up, and only
+ * after a press that {@link bringTrayIntoView} moved the page for.
+ */
+export function returnFromTray(id: string): void {
+  const start = pressedAt.get(id)
+  pressedAt.delete(id)
+  if (start === undefined || typeof window.scrollTo !== 'function' || typeof requestAnimationFrame !== 'function') return
+  let frames = 0
+  const step = (): void => {
+    const panel = document.getElementById(id)
+    // Gone, or shut: the panel unmounts when its closing transition ends.
+    if (panel === null || panel.clientHeight === 0) {
+      if (window.scrollY > start) window.scrollTo({ top: start, behavior: 'instant' })
+      return
+    }
+    if (getComputedStyle(panel).position === 'fixed') return
+    if (++frames < 60) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}
+
 export interface TrayColumnProps {
   /** The edited side's name ("This what-if") and the compared side's ("Your plan"). */
   readonly editedLabel: string

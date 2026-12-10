@@ -109,7 +109,7 @@ import { budgetGoverns } from '@budget/budgetModel'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
-import type { SimulationParams, StockShock, WorkingYearCostV3 } from '@shared/model'
+import type { LedgerYearRow, SimulationParams, StockShock, WorkingYearCostV3 } from '@shared/model'
 import { healthcarePriced } from './intakeMap'
 import { withEnhancedSubsidies } from './whatIf'
 
@@ -178,6 +178,53 @@ export interface StressBases {
    *  `stressPlan`), where the plan has a stop year after its first and its answer drew a fan at it: what "at retirement"
    *  drops a share of. Absent, that line says nobody can know the figure and sizes the drop on today's stocks. */
   readonly stopYearSavings?: number
+  /** The tax the plan's own run charges in its first year, with that year: what higher taxes raises a share of, in the
+   *  household's own dollars (`firstYearTaxOf`, off the committed answer's year-by-year rows once they land: they are a run
+   *  of their own, so the shell adds this after `stressBases`). Absent until then, and where the year charges no tax: the
+   *  line keeps its worked example. */
+  readonly firstYearTax?: FirstYearTax
+}
+
+/** A plan's first-year tax ({@link StressBases.firstYearTax}). */
+export interface FirstYearTax {
+  /** The calendar year of the plan's first row. */
+  readonly year: number
+  /** Every tax the run charges that year, in today's dollars: all of them rise with the stress. */
+  readonly tax: number
+  /** The figure holds a pay check's payroll tax (a working year), so the line says so. */
+  readonly payroll: boolean
+  /** The state income tax the figure leaves out, as the run does (`taxStressUnreached`): a state the tool prices none of,
+   *  or Pennsylvania's tax on pay where the year is a working one. The line names it: "your plan's tax" with a state's
+   *  tax missing would read low. */
+  readonly leavesOut: 'state-unpriced' | 'pennsylvania-pay' | null
+}
+
+/** A plan's first-year tax is named only from this many dollars up: under it the year is all but untaxed (a year funded
+ *  from savings already taxed), and the smallest slider's rise (5%) would be under $5, too small to print apart. */
+export const FIRST_YEAR_TAX_FLOOR = 100
+
+/**
+ * The tax a plan's run charges in its first year, off its own year-by-year rows (the register's *Stress Test's
+ * 2026-12-09 Caddie leftovers…* (b2)): the income tax the portfolio pays (`taxPaid`) and, in a working year, the pay
+ * check's own income tax and payroll tax (`LedgerWorkingYear`), which is every tax `taxRateFactor` multiplies (the module
+ * header's HIGHER TAXES). THE FIRST YEAR, because its tax is the same in every future: the year's withdrawals come before
+ * its returns, so no market and no lifespan has moved anything yet (measured 2026-12-10 through the table's own two
+ * requests: the steady and the rough market's first rows agree to the cent on fourteen seeds, and differ from the second
+ * year on). So the line names a figure of the plan's, never one future's. Null where the rows hold no first year, the
+ * money ran out in it, it charges under {@link FIRST_YEAR_TAX_FLOOR}, or the rows are the essentials-only pass and the
+ * year is a retired one (`essentialsOnly`: that pass withdraws for essentials alone, so its tax is not the plan's; a
+ * working first year is the same on both passes). `facts` are the plan's as compiled: what the figure leaves out.
+ */
+export function firstYearTaxOf(rows: readonly LedgerYearRow[], startCalendarYear: number, facts: StressPlanFacts, essentialsOnly: boolean): FirstYearTax | null {
+  const first = rows.find((r) => r.t === 0)
+  if (first === undefined || first.ranOut) return null
+  const working = first.workingYear !== undefined
+  if (essentialsOnly && !working) return null
+  const payroll = Math.max(0, first.workingYear?.payrollTax ?? 0)
+  const tax = Math.max(0, first.taxPaid) + Math.max(0, first.workingYear?.taxOnOutsideIncome ?? 0) + payroll
+  if (tax < FIRST_YEAR_TAX_FLOOR) return null
+  const unreached = taxStressUnreached(facts)
+  return { year: startCalendarYear, tax, payroll: payroll >= 1, leavesOut: unreached === 'pennsylvania-pay' && !working ? null : unreached }
 }
 
 export const stressBases = (draft: ScenarioDraft, params: SimulationParams, stopYearSavings?: number): StressBases => ({
@@ -287,6 +334,15 @@ export const raisedOutOfPocket = (was: number, size: number): number => cents(wa
 export const loweredMean = (mean: number, points: number): number => mean - points / 100
 /** An average return after inflation once prices rise `points` faster and the return in dollars stays put (KTD6.6). */
 export const inflatedMean = (mean: number, inflation: number, points: number): number => ((1 + mean) * (1 + inflation)) / (1 + inflation + points / 100) - 1
+
+/** Higher taxes' factor on every rate the run charges: 1 plus the share (KTD5). */
+export const taxFactor = (size: number): number => 1 + size / 100
+/** A tax bill at the same income under higher taxes: the factor times it. The run's own bill sits close to it, never
+ *  exactly on it: usually a little above for a year paid from savings (the extra tax is itself drawn, and a pre-tax draw
+ *  is taxed too: up to 4.3% over at 20% across the retired seeds, measured 2026-12-10), and a hair under on a plan that
+ *  fills to an income line (each extra dollar drawn pushes a conversion dollar out: `healthline`, 0.1% under). A working
+ *  year's tax on pay is this figure. */
+export const raisedTax = (tax: number, size: number): number => tax * taxFactor(size)
 /** The dollars a `size`% drop takes from stocks that are `stockWeight` of `savings` (the plan's first year: `simulate`
  *  opens with exactly that split). The drop is also the year's whole stock return in that year's dollars, so in today's
  *  dollars the stocks lose the year's inflation on top (`shockYearStockReturn`): the line says stocks earn nothing more
@@ -403,7 +459,7 @@ export function applyStress(draft: ScenarioDraft, choice: StressChoice, facts: S
     }
     case 'higher-taxes': {
       // A percent of every tax, so 20 is a factor of 1.2 on every rate (KTD5).
-      const factor = 1 + choice.size / 100
+      const factor = taxFactor(choice.size)
       return { ok: true, draft, editParams: (params) => ({ ...params, taxRateFactor: factor }) }
     }
     case 'higher-inflation': {

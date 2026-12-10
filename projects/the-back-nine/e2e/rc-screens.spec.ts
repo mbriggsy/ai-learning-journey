@@ -7,7 +7,7 @@ import { ENGINE_PRICING_LEDGER } from '../src/engine/pricingVersion'
 import { DEV_SEEDS, DEV_VAULT_PASSPHRASE as DEV_PASSPHRASE, SEED_BUILD_YEAR } from '../src/ui/devSeeds'
 import { START_SETTINGS, chosenStresses, stressAsks, stressOffers, type StressBarId } from '../src/ui/workbench/useStress'
 import { householdStockWeight, isDateRoute, pricedStateForRun } from '../src/intake/intakeMap'
-import type { StressBases, StressPlanFacts } from '../src/intake/stress'
+import { taxStressUnreached, type StressBases, type StressPlanFacts } from '../src/intake/stress'
 import { barDetail, barName, sizeBase, stressTrayView } from '../src/ui/screens/retirement/stressView'
 import { IN_FRAME_DISCLAIMER_ID } from '../src/ui/disclaimerId'
 import { conversionLineChoice } from '../src/ui/rothLinePlan'
@@ -3697,6 +3697,19 @@ test.describe(`RC11 · Stress Test at his window (${REAL.width}×${REAL.height} 
       const drawn = await stressBars(page)
       const baseRank = countRank(drawn.find((b) => b.id === 'baseline')!.count)
       const notes = await page.locator('[data-stress-note]').allInnerTexts()
+      // How likely "all at once" is, wherever Combined reads below Baseline ((d) of the 2026-12-09 Caddie leftovers): one
+      // note, on ONE line at his window (a second line put `dip`'s handle past the frame).
+      const combinedBar = drawn.find((b) => b.id === 'combined')
+      const howLikely = page.locator('[data-stress-note]').filter({ hasText: slots.stressCombinedHowLikely(drawn.filter((b) => b.id !== 'baseline' && b.id !== 'combined').length) })
+      await expect(howLikely, `${seed}: the how-likely note`).toHaveCount(combinedBar !== undefined && countRank(combinedBar.count) < baseRank ? 1 : 0)
+      if (seed !== 'surplus') {
+        const lines = await howLikely.evaluate((el) => {
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+        })
+        expect(lines, `${seed}: the how-likely note holds one line`).toBe(1)
+      }
       for (const b of drawn) {
         if (b.id === 'baseline' || countRank(b.count) <= baseRank) continue
         expect(notes.some((n) => n.includes(barName(b.id as StressBarId))), `${seed}: the ${b.id} bar reads "${b.count}" above Baseline with no line saying why (${notes.join(' / ')})`).toBe(true)
@@ -3757,9 +3770,48 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
       test.setTimeout(FINAL_TIER_MS + 2 * STRESS_RUN_MS)
       await enterStress(page, seed)
       const before = await stressBars(page)
+      expect(await page.evaluate(() => window.scrollY), `${seed}: the shut page sits at the top`).toBe(0)
       await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
       const tray = page.locator(STRESS_TRAY)
       await expect(tray).toBeVisible()
+      // The press brings the tray into view (the 2026-12-09 Caddie leftovers, (c)): the page used to stay at the top with
+      // the tray wholly under the frame (19 px of it in view on `health`), so the press looked dead. The DOCUMENT moved,
+      // the handle is still in the window, and what the tray leads with is on screen under it: a hit test, never a rect
+      // alone (insight 124). Where the plan refuses a stress, its reason leads the tray, above the first row (the page's
+      // "Not run on your plan" line sends the reader here for it).
+      await expect.poll(() => page.evaluate(() => window.scrollY), { message: `${seed}: the press never brought the tray into view` }).toBeGreaterThan(100)
+      // Never `settleLayout` here: it pins the page back to the top. The tray opens at once under reduced motion.
+      await page.waitForTimeout(400)
+      const landed = await page.evaluate((sel) => {
+        const handle = document.querySelector('main.result [aria-controls="b9-stress-items"]')!.getBoundingClientRect()
+        const lead = document.querySelector(`${sel} [data-stress-refusal], ${sel} [data-tray-row]`)!
+        const r = lead.getBoundingClientRect()
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 10))
+        const refusal = document.querySelector(`${sel} [data-stress-refusal]`)
+        const row = document.querySelector(`${sel} [data-tray-row]`)!
+        return {
+          handleTop: handle.top,
+          handleBottom: handle.bottom,
+          leadTop: r.top,
+          leadSeen: at !== null && lead.contains(at),
+          refusals: document.querySelectorAll(`${sel} [data-stress-refusal]`).length,
+          refusalLeads: refusal === null || (refusal.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+        }
+      }, STRESS_TRAY)
+      console.log(`[rc11-tray-landing] ${seed}: handle ${landed.handleTop.toFixed(1)} to ${landed.handleBottom.toFixed(1)}, the tray's first line at ${landed.leadTop.toFixed(1)} of ${REAL.height}, ${landed.refusals} reason(s)`)
+      expect(landed.handleTop, `${seed}: the handle is still in the window`).toBeGreaterThanOrEqual(0)
+      expect(landed.leadTop, `${seed}: the tray's first line is in the window`).toBeLessThan(REAL.height - 20)
+      expect(landed.leadSeen, `${seed}: the tray's first line takes the hit test`).toBe(true)
+      expect(landed.refusalLeads, `${seed}: a refusal's reason leads the tray`).toBe(true)
+      if (seed === 'health') expect(landed.refusals, 'health: [non-vacuity] two stresses refused, each with its reason').toBe(2)
+      // The handle pressed shut brings the page back to the frame the press found (the page stands a little taller than the
+      // window, so the shortening page alone left it 41 px down, its title cut), and the next press lands the same.
+      await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+      await expect(tray).toHaveCount(0)
+      await expect.poll(() => page.evaluate(() => window.scrollY), { message: `${seed}: the shut tray left the page off its frame` }).toBe(0)
+      await page.getByRole('button', { name: copy.trayHandle, exact: true }).click()
+      await expect(tray).toBeVisible()
+      await expect.poll(() => page.evaluate(() => window.scrollY), { message: `${seed}: the second press never brought the tray into view` }).toBeGreaterThan(100)
       const facts = await stressFactsOnPage(page, seed)
       await expect(tray.locator('[data-tray-row]')).toHaveCount(stressTrayRowsAtStart(seed, facts))
       // Higher taxes' line where it can't reach part of the state's tax (the engine-stresses plan's U5 step 5).
@@ -3772,6 +3824,22 @@ test.describe(`RC11 · Stress Test's tray: nothing runs until Refresh (${REAL.wi
       await expect(tray.locator('[data-tray-row="longer-life"] [data-stress-base]')).toHaveCount(0)
       const past = await tray.locator('[data-stress-base]').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > el.closest('[data-tray-row]')!.getBoundingClientRect().right + 0.5).map((el) => el.textContent))
       expect(past, `${seed}: a line runs past its row`).toEqual([])
+      // Higher taxes' line names the plan's own first-year tax once the plan's yearly rows have landed ((b2): it was
+      // RightCapital's per-$1,000 example on every plan). It says which tax the figure is (federal alone where the run
+      // prices no state), a working year's with the pay check's payroll tax in it and no tail, a retired year's with the
+      // tail that the real bill usually runs a little past the figure. The two figures never read alike.
+      const working = isDateRoute(DEV_SEEDS[seed])
+      const leavesOut = taxStressUnreached(facts)
+      const taxesLine = tray.locator('[data-tray-row="higher-taxes"] [data-stress-base]')
+      await expect(taxesLine, `${seed}: higher taxes in the plan's own dollars`).toHaveText(
+        new RegExp(
+          `^Your plan’s ${leavesOut === 'state-unpriced' ? 'federal tax' : 'tax'} for ${DEV_SEEDS[seed].startCalendarYear} comes to about \\$[\\d,]+${working ? ', payroll tax included' : ''}${leavesOut === 'pennsylvania-pay' ? ', without Pennsylvania’s tax on your pay' : ''}\\. 20% higher makes that about \\$[\\d,]+${working ? '' : ', usually a little more once the extra is paid from savings'}\\.$`,
+        ),
+        { timeout: 60_000 },
+      )
+      const taxFigures = [...(await taxesLine.innerText()).matchAll(/about \$(\d+(?:,\d{3})*)/g)].map((m) => m[1])
+      expect(taxFigures, `${seed}: the tax before and after`).toHaveLength(2)
+      expect(taxFigures[0], `${seed}: a rise never reads as none`).not.toBe(taxFigures[1])
       // Social Security's line reads the seed's own statement figures (the only figures that line takes).
       const ssBases: StressBases = { savings: 0, stockWeight: 0, stockMean: 0, bondMean: 0, inflation: 0, statementFigures: DEV_SEEDS[seed].people.flatMap((p) => (p.pia !== undefined && p.pia > 0 ? [p.pia] : [])), outOfPocket: undefined, raisesWorkingYear: false }
       const ssLine = tray.locator('[data-tray-row="social-security"] [data-stress-base]')
@@ -3827,7 +3895,11 @@ test.describe(`RC11 · Stress Test on the phone (${PHONE.width}×${PHONE.height}
         return { lines: el === null ? [] : [...el.querySelectorAll('[data-stress-note]')].map((n) => n.textContent ?? ''), bottom: el === null ? null : el.getBoundingClientRect().bottom + window.scrollY, chartTop: chart.top + window.scrollY, under }
       })
       console.log(`[stress-lead] ${seed} PHONE: ${lead.lines.length} line(s), bottom ${lead.bottom?.toFixed(1) ?? 'none'}, chart top ${lead.chartTop.toFixed(1)} of ${PHONE.height}`)
-      if (seed === 'health') expect(lead.lines.join(' '), 'health PHONE: the same-count line and Combined’s fall lead the chart').toMatch(/keep your plan at 9 of 10.* Combined reads 3 of 10\.$/)
+      if (seed === 'health') {
+        expect(lead.lines[0], 'health PHONE: the same-count line and Combined’s fall lead the chart').toMatch(/keep your plan at 9 of 10.* Combined reads 3 of 10\.$/)
+        // How likely "all at once" is, straight after Combined's count, above the chart with it ((d)).
+        expect(lead.lines[1], 'health PHONE: the how-likely note follows Combined’s count').toBe(slots.stressCombinedHowLikely(7))
+      }
       if (lead.bottom !== null) {
         expect(lead.bottom, `${seed} PHONE: the count lines sit above the chart`).toBeLessThanOrEqual(lead.chartTop)
         expect(lead.bottom, `${seed} PHONE: the count lines inside the first screen`).toBeLessThanOrEqual(PHONE.height)

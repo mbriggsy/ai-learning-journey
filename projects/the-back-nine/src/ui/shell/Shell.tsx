@@ -83,6 +83,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { acaPricedForRun, healthcarePriced, medicareOnlyPriced, pricedStateForRun } from '@intake/intakeMap'
 import { answerOwed } from '@intake/missingFacts'
+import { firstYearTaxOf, type StressBases } from '@intake/stress'
 import { unsavedBuffersHeld } from '@intake/unsavedBuffer'
 import { engineRunLane, type EngineRunRequest, type Lane } from '@store/runLanes'
 import { roughWindow, ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
@@ -1545,7 +1546,16 @@ export default function Shell({
       noDate: run.kind === 'run' && run.meta.route === 'no-date',
     })
   })()
-  const stressTray = onStress && stressPage?.kind === 'bars' && stress.offers !== null ? stressTrayView(stress.pending, stress.committed, stress.offers, stress.facts ?? undefined, stress.bases ?? undefined) : undefined
+  // Higher taxes' line reads the plan's own first-year tax off the answer's year-by-year rows (`firstYearTaxOf`), the
+  // table's steady run the shell already asks on every final answer: only this answer's rows (never ones held from an
+  // older answer while the new one is figured), and until they land the line keeps its worked example.
+  const stressBases = ((): StressBases | undefined => {
+    if (!onStress || stress.bases === null || stress.facts === null) return undefined
+    const steady = planRows(run, results.steady, snapshot.refiguring)
+    const own = steady.kind === 'ready' && !steady.updating ? firstYearTaxOf(steady.rows, steady.meta.startCalendarYear, stress.facts, steady.meta.track === 'floor') : null
+    return own === null ? stress.bases : { ...stress.bases, firstYearTax: own }
+  })()
+  const stressTray = onStress && stressPage?.kind === 'bars' && stress.offers !== null ? stressTrayView(stress.pending, stress.committed, stress.offers, stress.facts ?? undefined, stressBases) : undefined
 
   // ── Investment (RC12): the live draft's facts; the what-if open on Analysis is the left side's shown bundle, named as its
   // picker names it. The tab, the picker and the picked bucket are held here so a page move keeps them.

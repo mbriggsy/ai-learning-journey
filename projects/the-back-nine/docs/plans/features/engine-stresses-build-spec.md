@@ -168,7 +168,7 @@ Build order: U1, U9, U2, U3, U4, U5, U6, U7, U8 (U9 is numbered last but built s
   1. Add the optional params edit to `DraftCopy`; `copyRunFor` applies it after the copy's build and before `futuresDiffer`.
   2. Move RC11's ids into one table per KTD8, with its display order and composition order (KTD9); `useStress` subscribes per table entry instead of a fixed four.
   3. Make the tests that count stresses read the table, so each later unit adds an entry without editing them. Today they pin RC11's three by hand:
-     - `stressView.test.ts`: the stopgap literal and the notes list on `retired` (~:90–96), and the tray rows and Edit list compared with `toEqual` on `health` and `retired` (~:166–191).
+     - `stressView.test.ts`: the stopgap literal and the notes list on `retired` (~:92–98), and the tray rows and Edit list compared with `toEqual` on `health` and `retired` (~:166–191).
      - `stressRun.test.ts`: the asks' keys and `chosenStresses` (~:218–224), and the request counts (~:171–206), whose lanes are built for RC11's four bars only (~:162), so a new id's slot would get a real lane in jsdom.
      - `e2e/rc-screens.spec.ts`: the motion arm's painted count on `health` (~:3658), the tray arm's row count on `health` and `datesplit` (~:3643), and the label counts and per-seed `names` (~:3553, 3567–3571).
      Each later unit still adds its own copy slots' render samples (`copyGuard.test.ts`, "every slot has a render sample").

@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
-import type { Headline } from '@shared/model'
+import { simulate } from '@engine/simulate'
+import type { DateSearchOutcome, Headline, LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { ringFace } from '../../../ringReading'
-import { applyStress, isSizedStress, planFacts, SIZED_STRESS_IDS, stressBases, STRESS_IDS, STRESS_RANGES, type StressBases, type StressId } from '@intake/stress'
+import { applyStress, FIRST_YEAR_TAX_FLOOR, firstYearTaxOf, isSizedStress, planFacts, raisedTax, SIZED_STRESS_IDS, stressBases, STRESS_IDS, STRESS_RANGES, type StressBases, type StressId } from '@intake/stress'
 import { barRun, START_SETTINGS, stressOffers as offersOn, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
-import { buildSpineParams } from '@intake/intakeMap'
+import { buildSpineParams, buildTableBase, workingYearLeftOverShownState } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
+import { tableRequestsOn } from '../../../workbench/tableRun'
 import type { WhatIfReading } from '../../../workbench/whatIfRun'
 import { RC_HUES, RC_PAIRS, RC_SERIES } from '@viz/palette'
 import { barDetail, offerWords, sizeBase, STRESS_COLOR, STRESS_WORDS, stressTrayView, stressView, type StressPageView } from '../stressView'
@@ -137,11 +139,30 @@ describe('stressView — the bars', () => {
     // `health`'s shape (U7's Caddie walk): each stress at Baseline's count, Combined three steps lower.
     const v = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(9))], ['combined', ready(headline(3))]]))
     expect(v.notes[0]).toBe(`${slots.stressSameCount([copy.stressSocialSecurity, copy.stressOutOfPocket], slots.xOfTen(9))} ${slots.stressCombinedLowerAfterSame(slots.xOfTen(3))}`)
-    // `lead` counts R9's lines at the front of the notes, the ones the phone prints above the chart: that one line here,
+    // How likely "all at once" is, its own note straight after Combined's count wherever Combined reads below Baseline
+    // (the 2026-12-09 Caddie leftovers, (d)): one line, counting the stresses Combined holds and naming no size.
+    expect(v.notes[1]).toBe('Both together is rarer than either one.')
+    expect(slots.stressCombinedHowLikely(3)).toBe('All three together is rarer than any one, but two can pile up.')
+    expect(slots.stressCombinedHowLikely(7)).toBe('All seven together is rarer than any one, but a few can pile up.')
+    // The longest it can print (nine stresses) stays a line at his window: at most 64 characters, the length `dip`'s
+    // frame was measured at (the fit arm reads the drawn line).
+    for (let n = 2; n <= STRESS_IDS.length; n++) expect(slots.stressCombinedHowLikely(n).length, String(n)).toBeLessThanOrEqual(64)
+    // It counts the stresses asked, a failed one included (Combined ran with it).
+    const three = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(8))], ['higher-taxes', { kind: 'error' }], ['combined', ready(headline(3))]]))
+    expect(three.notes).toContain(slots.stressCombinedHowLikely(3))
+    // `lead` counts R9's lines at the front of the notes, the ones the phone prints above the chart: those two here,
     // none where no line reads the counts together, and none while any bar is still running (its notes hold no R9 line).
-    expect(v.lead).toBe(1)
+    expect(v.lead).toBe(2)
     expect(v.notes.slice(v.lead).some((n) => /keeps? your plan at|Combined reads/.test(n)), 'no count line is left under the chart').toBe(false)
     expect(barsOf(view(headline(9), [['social-security', ready(headline(7))], ['combined', ready(headline(8))]])).lead).toBe(0)
+    // Combined below Baseline but level with its lowest stress: no line reads the counts together, and the how-likely note stands.
+    const level2 = barsOf(view(headline(9), [['social-security', ready(headline(7))], ['out-of-pocket', ready(headline(8))], ['combined', ready(headline(7))]]))
+    expect(level2.notes.slice(0, level2.lead)).toEqual([slots.stressCombinedHowLikely(2)])
+    // Combined at Baseline's count, or with no number: nothing alarming to qualify, so no note.
+    for (const combined of [ready(headline(9)), { kind: 'error' } as const]) {
+      const calm = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', ready(headline(8))], ['combined', combined]]))
+      expect(calm.notes.some((n) => n.includes('together is rarer')), combined.kind).toBe(false)
+    }
     const running = barsOf(view(headline(9), [['social-security', ready(headline(9))], ['out-of-pocket', { kind: 'loading', held: headline(9) }]]))
     expect(running.lead).toBe(0)
     // The same-count line already says each stress can still lower the odds (U7's fix read, moved there by round 2 of the
@@ -513,6 +534,139 @@ describe('sizeBase — what each size is a share of, in the plan’s own figures
     expect(sizeBase('lower-returns', 3, health)).toBe('Your plan has stocks averaging about 5% a year after inflation, and bonds about 1%. Here stocks average about 2% and bonds a loss of about 2%.')
     expect(sizeBase('higher-inflation', 3, health)).toContain('bonds a loss of about 1.9%, down from about 1%. Anything fixed in dollars')
     for (const id of ['lower-returns', 'higher-inflation'] as const) for (const size of [1, 2, 3]) expect(sizeBase(id, size, health)).not.toMatch(/-\d|−/)
+  })
+
+  /** A retired seed's year-by-year rows as the table asks them (its steady request, run by the engine), with every tax
+   *  `factor` times higher where given: the run a higher-taxes bar makes, read one future at a time. */
+  const steadyRows = (d: ScenarioDraft, factor?: number, outcome?: DateSearchOutcome): readonly LedgerYearRow[] => {
+    const base = buildTableBase(d, outcome)
+    if (base.kind !== 'run') throw new Error(`[test] no table base: ${base.reason}`)
+    const view = tableRequestsOn(d, factor === undefined ? base : { ...base, params: { ...base.params, taxRateFactor: factor } }, workingYearLeftOverShownState(d)).views.steady
+    if (view.kind !== 'run') throw new Error('[test] the steady view is refused')
+    const out = simulate(view.request.params, view.request.seed, view.request.options)
+    if (out.indeterminate || out.infeasible) throw new Error('[test] the steady run failed')
+    return out.distribution.ledgerRows ?? []
+  }
+
+  /** A retired seed's facts as compiled, and its first-year tax off its own steady rows. */
+  const factsOf = (d: ScenarioDraft) => planFacts(paramsOf(d), undefined)
+  const ownTax = (d: ScenarioDraft, factor?: number) => firstYearTaxOf(steadyRows(d, factor), START, factsOf(d), false)
+  /** The two dollar figures a taxes line prints, before and after. */
+  const pairOf = (line: string): string[] => [...line.matchAll(/about \$(\d+(?:,\d{3})*)/g)].map((m) => m[1]!)
+
+  it('higher taxes in the household’s own dollars: the plan’s first-year tax, then the same income at the higher rates (b2)', () => {
+    const own = ownTax(DEV_SEEDS.health)
+    // `health` names no priced state, so the run charges no state income tax and the line says which tax it is.
+    expect(own).toEqual({ year: 2026, tax: expect.closeTo(5377.11, 2), payroll: false, leavesOut: 'state-unpriced' })
+    const bases = { ...health, firstYearTax: own! }
+    expect(sizeBase('higher-taxes', 20, bases)).toBe(
+      'Your plan’s federal tax for 2026 comes to about $5,400. 20% higher makes that about $6,500, usually a little more once the extra is paid from savings.',
+    )
+    expect(sizeBase('higher-taxes', 5, bases)).toBe(
+      'Your plan’s federal tax for 2026 comes to about $5,400. 5% higher makes that about $5,600, usually a little more once the extra is paid from savings.',
+    )
+    // A priced state's tax is in the figure, so the line is "your plan's tax".
+    expect(ownTax(DEV_SEEDS.nc)).toMatchObject({ leavesOut: null })
+    expect(sizeBase('higher-taxes', 20, { ...health, firstYearTax: ownTax(DEV_SEEDS.nc)! })).toMatch(/^Your plan’s tax for 2026 comes to about \$7,700\. 20% higher makes that about \$9,200, usually/)
+    // The tray's row carries it at the size it holds.
+    const row = stressTrayView(START_SETTINGS, START_SETTINGS, stressOffers(DEV_SEEDS.health), undefined, bases).rows.find((r) => r.id === 'higher-taxes')
+    expect(row).toMatchObject({ base: sizeBase('higher-taxes', 20, bases) })
+  })
+
+  it('the two figures never print alike: a rise is never read as none, on every taxed retired seed and every size (the review’s finding)', () => {
+    const r = STRESS_RANGES['higher-taxes']
+    const sizes = Array.from({ length: (r.max - r.min) / r.step + 1 }, (_, i) => r.min + i * r.step)
+    let seeds = 0
+    for (const d of Object.values(DEV_SEEDS)) {
+      if (buildTableBase(d, undefined).kind !== 'run') continue
+      const own = ownTax(d)
+      if (own === null) continue
+      seeds++
+      for (const size of sizes) {
+        const [before, after] = pairOf(sizeBase('higher-taxes', size, { ...health, firstYearTax: own })!)
+        expect(before, `${own.tax.toFixed(0)} at ${size}%`).not.toBe(after)
+      }
+    }
+    expect(seeds, '[non-vacuity] retired seeds that pay first-year tax').toBeGreaterThanOrEqual(10)
+    // `buckets` printed "about $500 … makes that about $500" at every size on the pair's own grain.
+    expect(pairOf(sizeBase('higher-taxes', 20, { ...health, firstYearTax: ownTax(DEV_SEEDS.buckets)! })!)).toEqual(['460', '550'])
+    // Every tax from the floor up, at every size: the grain follows the rise.
+    for (let tax = FIRST_YEAR_TAX_FLOOR; tax <= 60_000; tax += 37) {
+      for (const size of sizes) {
+        const [before, after] = pairOf(sizeBase('higher-taxes', size, { ...health, firstYearTax: { year: 2026, tax, payroll: false, leavesOut: null } })!)
+        expect(before, `${tax} at ${size}%`).not.toBe(after)
+      }
+    }
+    expect(pairOf(sizeBase('higher-taxes', 5, { ...health, firstYearTax: { year: 2026, tax: 12_600, payroll: false, leavesOut: null } })!)).toEqual(['12,600', '13,200'])
+    expect(pairOf(sizeBase('higher-taxes', 5, { ...health, firstYearTax: { year: 2026, tax: 100, payroll: false, leavesOut: null } })!)).toEqual(['100', '105'])
+  })
+
+  it('the bar’s own first-year tax sits close to the line’s figure: usually a little above it, a hair under on a plan that fills to a line', () => {
+    // "Usually a little more once the extra is paid from savings": the stressed run pays the same income's higher tax and
+    // then the tax on what it took out to pay it. Measured here through the run a higher-taxes bar makes; `borderline` runs
+    // furthest past the figure. `healthline` fills to an income line, so each extra dollar taken out pushes a conversion
+    // dollar out and the bill comes in a hair UNDER: the reason the line says "usually", never "always".
+    const r = STRESS_RANGES['higher-taxes']
+    for (const seed of ['health', 'retired', 'nc', 'borderline', 'healthline'] as const) {
+      const own = ownTax(DEV_SEEDS[seed])!
+      for (let size = r.min; size <= r.max; size += r.step) {
+        const ran = ownTax(DEV_SEEDS[seed], 1 + size / 100)!
+        const ratio = ran.tax / raisedTax(own.tax, size)
+        expect(ratio, `${seed} ${size}%: within half a percent under`).toBeGreaterThan(0.995)
+        expect(ratio, `${seed} ${size}%: "a little more", within 5%`).toBeLessThan(1.05)
+        if (seed === 'healthline') expect(ratio, `healthline ${size}%: [the "usually"] under the figure`).toBeLessThan(1)
+        else expect(ratio, `${seed} ${size}%: at or above the figure`).toBeGreaterThanOrEqual(1 - 1e-9)
+      }
+    }
+  })
+
+  it('a working first year: in the run a higher-taxes bar makes, the pay check’s income tax and its payroll tax each rise by exactly the factor', () => {
+    // A date answer whose band stops work five years out (the table's own base for it), so year one is a working year.
+    const outcome = { kind: 'dates', tier: 'final', seed: 1, band: { offsetYears: 5, track: 'lifestyle' } } as unknown as DateSearchOutcome
+    for (const seed of ['date', 'datesplit'] as const) {
+      const plain = steadyRows(DEV_SEEDS[seed], undefined, outcome).find((r) => r.t === 0)!
+      const raised = steadyRows(DEV_SEEDS[seed], 1.2, outcome).find((r) => r.t === 0)!
+      expect(plain.workingYear, `${seed}: [test setup] a working first year`).toBeDefined()
+      expect(plain.workingYear!.payrollTax, `${seed}: [non-vacuity] payroll tax charged`).toBeGreaterThan(1_000)
+      expect(plain.workingYear!.taxOnOutsideIncome, `${seed}: [non-vacuity] income tax on pay charged`).toBeGreaterThan(1_000)
+      expect(raised.workingYear!.payrollTax, `${seed}: payroll tax`).toBeCloseTo(plain.workingYear!.payrollTax * 1.2, 2)
+      expect(raised.workingYear!.taxOnOutsideIncome, `${seed}: the pay check's income tax`).toBeCloseTo(plain.workingYear!.taxOnOutsideIncome * 1.2, 2)
+      // So the working line's after-figure, with no tail, is the run's own.
+      const facts = { stockWeight: 0.6, stopOffsetYears: 5, pricedState: undefined } as const
+      const own = firstYearTaxOf([plain], START, facts, false)!
+      expect(firstYearTaxOf([raised], START, facts, false)!.tax / raisedTax(own.tax, 20), `${seed}: the sum`).toBeCloseTo(1, 3)
+    }
+  })
+
+  it('a working year counts the pay check’s income tax and payroll tax and says so; what the run never charges is named; no figure where there is none to give', () => {
+    const rowOf = (more: Partial<LedgerYearRow>): LedgerYearRow => ({ t: 0, ranOut: false, taxPaid: 0, ...more }) as unknown as LedgerYearRow
+    const pay = { taxOnOutsideIncome: 9_080, payrollTax: 8_415 } as LedgerYearRow['workingYear']
+    const nc = { stockWeight: 0.6, stopOffsetYears: 5, pricedState: 'NC' } as const
+    // What savings add on top of pay ($600), the pay check's income tax and its payroll tax: every tax the stress raises.
+    // Paid from pay, so the line carries no "a little more" tail.
+    const working = firstYearTaxOf([rowOf({ taxPaid: 600, workingYear: pay })], 2027, nc, false)
+    expect(working).toEqual({ year: 2027, tax: 18_095, payroll: true, leavesOut: null })
+    expect(sizeBase('higher-taxes', 20, { ...health, firstYearTax: working! })).toBe('Your plan’s tax for 2027 comes to about $18,000, payroll tax included. 20% higher makes that about $22,000.')
+    // Pennsylvania's tax on pay is the household's own figure in a working year, so the sum leaves it out and says so; a
+    // retired first year there is taxed whole.
+    const pa = { ...nc, pricedState: 'PA' } as const
+    expect(sizeBase('higher-taxes', 20, { ...health, firstYearTax: firstYearTaxOf([rowOf({ taxPaid: 600, workingYear: pay })], 2027, pa, false)! })).toBe(
+      'Your plan’s tax for 2027 comes to about $18,000, payroll tax included, without Pennsylvania’s tax on your pay. 20% higher makes that about $22,000.',
+    )
+    expect(firstYearTaxOf([rowOf({ taxPaid: 4_000 })], 2026, pa, false)).toMatchObject({ leavesOut: null })
+    expect(firstYearTaxOf([rowOf({ taxPaid: 600, workingYear: pay })], 2027, { ...nc, pricedState: undefined }, false)).toMatchObject({ leavesOut: 'state-unpriced' })
+    // The essentials-only pass withdraws for essentials alone once work stops: its retired first year is not the plan's
+    // tax, so no figure; a working first year is the same on both passes.
+    expect(firstYearTaxOf([rowOf({ taxPaid: 4_000 })], 2026, nc, true)).toBeNull()
+    expect(firstYearTaxOf([rowOf({ taxPaid: 600, workingYear: pay })], 2027, nc, true)).toMatchObject({ tax: 18_095 })
+    // Only the first year (later rows read a market), never the year the money ran out, never a year all but untaxed.
+    expect(firstYearTaxOf([rowOf({ t: 1, taxPaid: 4_000 })], 2026, nc, false)).toBeNull()
+    expect(firstYearTaxOf([rowOf({ taxPaid: 4_000, ranOut: true })], 2026, nc, false)).toBeNull()
+    expect(firstYearTaxOf([rowOf({ taxPaid: FIRST_YEAR_TAX_FLOOR - 0.01 })], 2026, nc, false)).toBeNull()
+    expect(firstYearTaxOf([], 2026, nc, false)).toBeNull()
+    // `budget` pays its first year from savings already taxed: no tax, so the line stays the example.
+    expect(ownTax(DEV_SEEDS.budget)).toBeNull()
+    expect(sizeBase('higher-taxes', 20, basesOf(DEV_SEEDS.budget))).toBe('20% higher turns each $1,000 of tax into $1,200.')
   })
 
   it('one statement figure, two alike, and a working plan’s medical rise each read their own way; nothing to name is no line', () => {

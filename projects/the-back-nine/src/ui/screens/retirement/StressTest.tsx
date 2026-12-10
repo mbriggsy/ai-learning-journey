@@ -10,7 +10,8 @@
  * as Health Care's does, so it holds the first frame at his window however many notes a plan draws: a bar above
  * Baseline adds a line for each reason, and five notes put the caveat at 704 of 731 and the handle at 747 when the
  * notes came first (measured 2026-12-10 by planting notes into the live page). The notes and the handle may then run
- * past the first frame; no note is ever cut to hold it. The ACTION ITEMS handle opens the tray: a sentence, a slider and its size per stress
+ * past the first frame; no note is ever cut to hold it. The ACTION ITEMS handle opens the tray and brings it into view (the kit's
+ * `bringTrayIntoView`): first why each stress the plan refuses draws no bar, then a sentence, a slider and its size per stress
  * (RightCapital's two columns), Edit (which stresses run) and Refresh. Nothing runs until Refresh; a run fades the chart
  * under "Loading…" with its counts kept. The chart rides Highcharts' lazy chunk.
  */
@@ -155,6 +156,18 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
   const setSize = (id: SizedStressId, size: number) => onPending({ ...pending, size: { ...pending.size, [id]: size } })
   return (
     <>
+      {/* Why each stress the plan does not offer draws no bar, first: the page's "Not run on your plan" line sends the
+          reader here for these, and at his window the tray stands taller than the frame, so at its foot they sat a
+          scroll past the landing (the 2026-12-09 Caddie leftovers, (c); insight 206: land on what the words promised). */}
+      {tray.refusals.length > 0 ? (
+        <div className="flex flex-col gap-1 laptop:col-span-2" data-stress-refusals="">
+          {tray.refusals.map((l) => (
+            <p key={l} className="text-label text-stone-600" data-stress-refusal="">
+              {l}
+            </p>
+          ))}
+        </div>
+      ) : null}
       {tray.rows.map((row) => (
         <div
           key={row.id}
@@ -199,13 +212,8 @@ function TrayBody({ tray, pending, onPending }: { readonly tray: StressTrayView;
           </span>
         </div>
       ))}
-      <div className="flex flex-col gap-1 laptop:col-span-2" data-stress-tray-notes="">
+      <div className="laptop:col-span-2" data-stress-tray-notes="">
         <p className="text-label text-stone-600">{tray.note}</p>
-        {tray.refusals.map((l) => (
-          <p key={l} className="text-label text-stone-600" data-stress-refusal="">
-            {l}
-          </p>
-        ))}
       </div>
     </>
   )

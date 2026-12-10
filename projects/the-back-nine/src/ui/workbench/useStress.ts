@@ -13,7 +13,12 @@
  * with nothing moved keeps the bars it ran.
  *
  * THE LAST LANDED COUNT: while a bar's run is in flight it keeps its last landed count under the chart's "Loading…" (ref
- * 2.13's refresh frame), never a blank and never a count from another bar.
+ * 2.13's refresh frame), never a blank and never a count from another bar. The count is kept WITH THE ASK IT RAN
+ * (`heldFor`): a sized stress's held count prints the size it ran at, never the new size's label over the old count,
+ * and Combined keeps a count only for the same set of stresses (another set's count is another bar's: a Refresh that
+ * turned five of seven off showed all seven's "3 of 10" beside two bars, and the pair's "8 of 10" beside all seven on
+ * the way back), and only while every bar beside it still shows the size Combined ran (`heldCombinedFits`: the singles
+ * land first, each at its new size, and Combined last).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { isSizedStress, SIZED_STRESS_IDS, STRESS_IDS, STRESS_RANGES, stressOffer, type SizedStressId, type StressBases, type StressChoice, type StressId, type StressPlanFacts, type StressRefusal } from '@intake/stress'
@@ -67,11 +72,50 @@ export function stressAsks(chosen: readonly StressChoice[]): ReadonlyMap<StressB
   return asks
 }
 
+/** A bar's last landed count as a run in flight may show it: the count, and the size it ran at (a sized stress). */
+export interface HeldCount {
+  readonly held: WhatIfReading
+  readonly heldSize?: number
+}
+
+/**
+ * The landed count a bar may hold under "Loading…" while `ask` runs: its own last landing, told with the size it ran at;
+ * for Combined, only a landing on the SAME stresses. Their sizes may differ from the new ask's: while each single beside
+ * it still prints the size Combined ran, the held row is one earlier run, whole; `heldCombinedFits` drops Combined's
+ * count once one of them shows another size. None where the bar never landed.
+ */
+export function heldFor(ask: StressAsk, landed: { readonly reading: WhatIfReading; readonly ask: StressAsk } | undefined): HeldCount | undefined {
+  if (landed === undefined) return undefined
+  if (ask.kind === 'combined') {
+    const ids = (a: StressAsk): string => (a.kind === 'combined' ? a.choices.map((c) => c.id).join('|') : '')
+    return ids(landed.ask) === ids(ask) ? { held: landed.reading } : undefined
+  }
+  const ran = landed.ask.kind === 'one' ? landed.ask.choice : undefined
+  return { held: landed.reading, ...(ran !== undefined && 'size' in ran ? { heldSize: ran.size } : {}) }
+}
+
+/**
+ * Whether Combined's held count still belongs beside the bars the page shows: every stress it ran (`ran`) shows no count
+ * yet, or a count at the size Combined ran it at (held at that size, or landed on an ask of that size). The lanes share
+ * one engine worker and the singles are asked first, so on a slider's Refresh Social Security lands "40% less: 8 of 10"
+ * while Combined's run, the last, is still to come: its held count was the 20% run's (the adversary, 2026-12-10).
+ */
+export function heldCombinedFits(ran: readonly StressChoice[], bars: ReadonlyMap<StressBarId, StressBarRun>, asks: ReadonlyMap<StressBarId, StressAsk>): boolean {
+  return ran.every((c) => {
+    const size = 'size' in c ? c.size : undefined
+    const run = bars.get(c.id)
+    if (run?.kind === 'loading') return run.held === undefined || run.heldSize === size
+    if (run?.kind !== 'ready') return true
+    const ask = asks.get(c.id)
+    return (ask?.kind === 'one' && 'size' in ask.choice ? ask.choice.size : undefined) === size
+  })
+}
+
 /** One bar's run as the page may show it. */
 export type StressBarRun =
   | { readonly kind: 'ready'; readonly reading: WhatIfReading; readonly updating: boolean }
-  /** In flight: the bar's last landed count, where it has one. */
-  | { readonly kind: 'loading'; readonly held?: WhatIfReading }
+  /** In flight: the bar's last landed count, where it has one, and the size that count ran at (a sized stress). */
+  | { readonly kind: 'loading'; readonly held?: WhatIfReading; readonly heldSize?: number }
   | { readonly kind: 'error' }
   | { readonly kind: 'refused'; readonly refusal: StressRefusal | RunnerRefusal }
   | { readonly kind: 'withheld' }
@@ -81,8 +125,8 @@ export type StressBarRun =
  *  committed answer's (`answerKey`): a reading landed on another answer is updating, never current. The slot learns of a
  *  new answer only at its next ask (an effect, after paint), so on a return to the page after the answer moved its view
  *  still reads current on the first frame; the key catches it. */
-export function barRun(view: CopySlotView<StressRefusal> | null, held: WhatIfReading | undefined, answerKey: string): StressBarRun {
-  const loading: StressBarRun = held !== undefined ? { kind: 'loading', held } : { kind: 'loading' }
+export function barRun(view: CopySlotView<StressRefusal> | null, held: HeldCount | undefined, answerKey: string): StressBarRun {
+  const loading: StressBarRun = { kind: 'loading', ...held }
   if (view === null) return loading
   if (view.kind === 'refused') return { kind: 'refused', refusal: view.refusal }
   if (view.kind === 'withheld') return { kind: 'withheld' }
@@ -174,21 +218,25 @@ export function useStress({ snapshot, active, lanes }: { readonly snapshot: Memo
   }, [active, aKey, seed, asksKey, refreshes, slots])
 
   // Each bar's last landed count (derived during render: the newest current reading on its own ask).
-  const [landed, setLanded] = useState<ReadonlyMap<StressBarId, { readonly key: string; readonly reading: WhatIfReading }>>(() => new Map())
+  const [landed, setLanded] = useState<ReadonlyMap<StressBarId, { readonly key: string; readonly reading: WhatIfReading; readonly ask: StressAsk }>>(() => new Map())
   const bars = new Map<StressBarId, StressBarRun>()
-  let nextLanded: Map<StressBarId, { readonly key: string; readonly reading: WhatIfReading }> | null = null
+  let nextLanded: Map<StressBarId, { readonly key: string; readonly reading: WhatIfReading; readonly ask: StressAsk }> | null = null
   for (const [id, ask] of asks) {
     const snap = snaps.get(id)!
     const view = snap.run.bundleKey === stressKey(ask, answer) ? whatIfSlotView(snap) : null
-    const run = barRun(view, landed.get(id)?.reading, aKey)
+    const run = barRun(view, heldFor(ask, landed.get(id)), aKey)
     bars.set(id, run)
     const many = snap.many
     if (run.kind === 'ready' && !run.updating && many?.kind === 'ok' && landed.get(id)?.key !== many.key) {
       nextLanded ??= new Map(landed)
-      nextLanded.set(id, { key: many.key, reading: run.reading })
+      nextLanded.set(id, { key: many.key, reading: run.reading, ask })
     }
   }
   if (nextLanded !== null) setLanded(nextLanded)
+  // Combined's held count leaves once a bar beside it shows a size it did not run (every single's run is in `bars` now).
+  const combinedRun = bars.get('combined')
+  const combinedRan = landed.get('combined')?.ask
+  if (combinedRun?.kind === 'loading' && combinedRun.held !== undefined && combinedRan?.kind === 'combined' && !heldCombinedFits(combinedRan.choices, bars, asks)) bars.set('combined', { kind: 'loading' })
 
   return { committed, pending, setPending, refresh, reset, offers, facts, bases: plan?.bases ?? null, bars }
 }

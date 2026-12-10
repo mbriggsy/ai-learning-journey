@@ -6,7 +6,7 @@ import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { ringFace } from '../../../ringReading'
 import { applyStress, FIRST_YEAR_TAX_FLOOR, firstYearTaxOf, isSizedStress, planFacts, raisedTax, SIZED_STRESS_IDS, stressBases, STRESS_IDS, STRESS_RANGES, type StressBases, type StressId } from '@intake/stress'
-import { barRun, START_SETTINGS, stressOffers as offersOn, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
+import { barRun, heldCombinedFits, heldFor, START_SETTINGS, stressOffers as offersOn, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
 import { buildSpineParams, buildTableBase, workingYearLeftOverShownState } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { tableRequestsOn } from '../../../workbench/tableRun'
@@ -420,6 +420,51 @@ describe('barRun — a bar from its slot', () => {
       ({ kind: 'shown', many: { kind: 'ready', value: { whatIf: headline(6) }, answerKey, updating }, steady: { kind: 'loading' }, rough: { kind: 'loading' }, planHealth: { kind: 'loading' } }) as unknown as Parameters<typeof barRun>[0]
     expect(barRun(ready('headline:final:k1'), undefined, 'headline:final:k1')).toEqual({ kind: 'ready', reading: headline(6), updating: false })
     expect(barRun(ready('headline:final:k1'), undefined, 'headline:final:k2')).toEqual({ kind: 'ready', reading: headline(6), updating: true })
+  })
+
+  it('a count held under "Loading…" is told with the ask it ran: its own size, and for Combined only the same stresses', () => {
+    // (c) of the register's *Stress Test's whole-file review leftovers…* and its Combined case: `landed` was keyed by bar
+    // alone, so a held "7 of 10" from 20% printed under "40% drop", and a Refresh that turned five of seven off showed
+    // all seven's Combined beside two bars (and the pair's, the calm one, beside all seven on the way back).
+    const ss = (size: number) => ({ kind: 'one', choice: { id: 'social-security', size } }) as const
+    const combined = (ids: readonly StressId[], ssSize = 20) => ({ kind: 'combined', choices: ids.map((id) => (isSizedStress(id) ? { id, size: id === 'social-security' ? ssSize : STRESS_RANGES[id].start } : { id })) }) as const
+    const pairIds = ['social-security', 'lower-returns'] as const
+    // A sized stress: the held count, and the size it ran at (never the new ask's).
+    expect(heldFor(ss(40), { reading: headline(7), ask: ss(20) })).toEqual({ held: headline(7), heldSize: 20 })
+    // A switch has no size to tell.
+    expect(heldFor({ kind: 'one', choice: { id: 'subsidy-rules' } }, { reading: headline(7), ask: { kind: 'one', choice: { id: 'subsidy-rules' } } })).toEqual({ held: headline(7) })
+    // Combined on the same stresses keeps its count, a size moved or not (`heldCombinedFits` then judges it against the
+    // bars beside it).
+    expect(heldFor(combined(pairIds, 40), { reading: headline(8), ask: combined(pairIds, 20) })).toEqual({ held: headline(8) })
+    // Combined on another set, either way: no count to hold.
+    expect(heldFor(combined(pairIds), { reading: headline(3), ask: combined([...pairIds, 'higher-taxes']) })).toBeUndefined()
+    expect(heldFor(combined([...pairIds, 'higher-taxes']), { reading: headline(8), ask: combined(pairIds) })).toBeUndefined()
+    // Beside the bars: Combined's count (run at 20%) stands while Social Security still shows its 20% count or none, and
+    // leaves once Social Security has landed at 40% or holds a count from another size. A failed bar shows no count.
+    const ran = combined(pairIds, 20).choices
+    const asks40 = new Map<StressBarId, ReturnType<typeof ss>>([['social-security', ss(40)]])
+    const fits = (run: StressBarRun, asks: ReadonlyMap<StressBarId, ReturnType<typeof ss>> = asks40) => heldCombinedFits(ran, new Map<StressBarId, StressBarRun>([['social-security', run], ['lower-returns', { kind: 'loading', held: headline(9), heldSize: STRESS_RANGES['lower-returns'].start }]]), asks)
+    expect(fits({ kind: 'loading', held: headline(9), heldSize: 20 })).toBe(true)
+    expect(fits({ kind: 'loading' })).toBe(true)
+    expect(fits({ kind: 'error' })).toBe(true)
+    expect(fits({ kind: 'ready', reading: headline(8), updating: false })).toBe(false)
+    expect(fits({ kind: 'loading', held: headline(8), heldSize: 30 })).toBe(false)
+    expect(fits({ kind: 'ready', reading: headline(9), updating: false }, new Map([['social-security', ss(20)]]))).toBe(true)
+    // Never landed: nothing held.
+    expect(heldFor(ss(20), undefined)).toBeUndefined()
+    // The bar's run carries both to the page, and the page prints the held size under the held count.
+    expect(barRun(null, heldFor(ss(40), { reading: headline(7), ask: ss(20) }), 'k')).toEqual({ kind: 'loading', held: headline(7), heldSize: 20 })
+    expect(barRun(null, undefined, 'k')).toEqual({ kind: 'loading' })
+    const moved = { ...START_SETTINGS, size: { ...START_SETTINGS.size, 'social-security': 40 } }
+    const v = barsOf(stressView({ startCalendarYear: START, plan: headline(9), planClockYears: 0, offers: stressOffers(DEV_SEEDS.health), committed: moved, bars: new Map<StressBarId, StressBarRun>([['social-security', { kind: 'loading', held: headline(7), heldSize: 20 }], ['combined', { kind: 'loading' }]]), stateClause: null, refiguring: false, noDate: false }))
+    const bar = v.bars.find((b) => b.id === 'social-security')!
+    expect([bar.count, bar.detail]).toEqual([slots.xOfTen(7), slots.stressPctLess(20)])
+    expect(bar.point).toBe(slots.stressBarPoint(copy.stressSocialSecurity, slots.stressPctLess(20), slots.xOfTen(7)))
+    // Combined with nothing to hold draws no column and no count while its run is in flight.
+    expect(v.bars.find((b) => b.id === 'combined')).toMatchObject({ count: '', height: null })
+    // Landed, the bar names the size it ran: the committed one.
+    const landed = barsOf(stressView({ startCalendarYear: START, plan: headline(9), planClockYears: 0, offers: stressOffers(DEV_SEEDS.health), committed: moved, bars: new Map<StressBarId, StressBarRun>([['social-security', ready(headline(6))]]), stateClause: null, refiguring: false, noDate: false }))
+    expect(landed.bars.find((b) => b.id === 'social-security')!.detail).toBe(slots.stressPctLess(40))
   })
 })
 

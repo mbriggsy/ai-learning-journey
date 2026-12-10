@@ -342,7 +342,7 @@ describe('useStress — asks only while the page shows, only when something move
     const settle = async () => {
       for (const l of lanes.values()) await l.settleAll()
     }
-    return { slotLanes, sent, settle }
+    return { slotLanes, sent, settle, lanes }
   }
 
   // One ask per bar the plan draws at the start: each offered stress, and Combined (health: the subsidy rules refused).
@@ -371,7 +371,7 @@ describe('useStress — asks only while the page shows, only when something move
   })
 
   it('a slider moves the pending settings only: nothing runs until Refresh', async () => {
-    const { slotLanes, sent, settle } = setup()
+    const { slotLanes, sent, settle, lanes } = setup()
     const { result } = renderHook(() => useStress({ snapshot, active: true, lanes: slotLanes }))
     await act(settle)
     act(() => result.current.setPending({ ...result.current.pending, size: { ...result.current.pending.size, 'social-security': 40 } }))
@@ -381,8 +381,27 @@ describe('useStress — asks only while the page shows, only when something move
     expect(result.current.committed.size['social-security']).toBe(40)
     expect(sent()).toBe(barsAsked)
     // While the new size runs, its bar (and Combined) keeps its last landed count; the unchanged bar reads at once.
-    expect(result.current.bars.get('social-security')).toMatchObject({ kind: 'loading', held: { kind: 'headline' } })
+    // The held count is told with the size it ran at, never the new one (the whole-file review leftovers' (c)).
+    expect(result.current.bars.get('social-security')).toMatchObject({ kind: 'loading', held: { kind: 'headline' }, heldSize: 20 })
     expect(result.current.bars.get('combined')).toMatchObject({ kind: 'loading', held: { kind: 'headline' } })
     expect(result.current.bars.get('out-of-pocket')?.kind).toBe('ready')
+    // Social Security lands at 40% while Combined's run is still out: Combined's count was the 20% run's, so it leaves.
+    await act(() => lanes.get('social-security')!.settleAll())
+    expect(result.current.bars.get('social-security')?.kind).toBe('ready')
+    expect(result.current.bars.get('combined')).toEqual({ kind: 'loading' })
+    await act(settle)
+    expect(result.current.bars.get('combined')?.kind).toBe('ready')
+    // Stresses turned off in Edit: Combined holds no count from the larger set, and none from the smaller on the way back.
+    const on = Object.fromEntries(STRESS_IDS.map((id) => [id, id === 'social-security' || id === 'out-of-pocket'])) as Record<StressId, boolean>
+    act(() => result.current.setPending({ ...result.current.pending, on }))
+    act(() => result.current.refresh())
+    expect(result.current.bars.get('combined')).toEqual({ kind: 'loading' })
+    expect(result.current.bars.get('social-security')?.kind).toBe('ready')
+    await act(settle)
+    expect(result.current.bars.get('combined')?.kind).toBe('ready')
+    act(() => result.current.reset())
+    act(() => result.current.refresh())
+    expect(result.current.bars.get('combined')).toEqual({ kind: 'loading' })
+    expect(result.current.bars.get('social-security')).toMatchObject({ kind: 'loading', held: { kind: 'headline' }, heldSize: 40 })
   })
 })

@@ -225,7 +225,8 @@ export function stressView(input: StressViewInput): StressPageView {
     const run = input.bars.get(id)
     if (run === undefined) continue
     const name = barName(id)
-    const detail = barDetail(id, committed)
+    // A count held under "Loading…" prints the size it ran at, never the new size's label over the old count.
+    const detail = run.kind === 'loading' && run.held !== undefined && run.heldSize !== undefined && id !== 'combined' && isSizedStress(id) ? STRESS_WORDS[id].size(run.heldSize) : barDetail(id, committed)
     const role: StressBarRole = id === 'combined' ? 'combined' : 'stress'
     let shown: { readonly count: string; readonly height: number | null } = { count: '', height: null }
     /** A failed bar's why, spoken as its count (a failed bar is never "working out" or "not enough to read yet", R11). */

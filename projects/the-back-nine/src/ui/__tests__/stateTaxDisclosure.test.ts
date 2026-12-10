@@ -42,7 +42,7 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
 
     const pa = composeVerdictMedicareResidual('PA')
     expect(pa).toContain('Pennsylvania')
-    expect(pa, 'PA is honest about its near-zero reality').toContain('leaves most retirement income untaxed')
+    expect(pa, 'PA is honest about its near-zero reality').toContain('most retirement income is untaxed there')
     expect(pa).not.toContain('isn’t priced yet')
 
     const fl = composeVerdictMedicareResidual('FL')
@@ -55,9 +55,13 @@ describe('S5 — composeVerdictMedicareResidual (the verdict home, clause swaps 
       'Medicare’s premiums for the two of you — Part B, its income surcharge, and extra coverage like a drug plan, a supplement plan, or Medicare Advantage — are already counted in this answer, on top of your spending.',
     )
     expect(copy.verdictResidualStateNC).toBe('Your North Carolina state income tax is already counted in this answer, on top of your spending')
+    // Pennsylvania: what he ruled is the binding to the answer and "on top" (the tail the North Carolina clause shares).
+    // The aside between the dashes is the pilot's, shortened 2026-12-10 so the clause runs three lines in Comparisons'
+    // notes column (`copy.ts`); the whole string stays pinned so a paraphrase of either part reds here.
     expect(copy.verdictResidualStatePA).toBe(
-      'Your Pennsylvania state income tax — usually a small piece, since Pennsylvania leaves most retirement income untaxed — is already counted in this answer, on top of your spending',
+      'Your Pennsylvania state income tax — usually small, as most retirement income is untaxed there — is already counted in this answer, on top of your spending',
     )
+    expect(copy.verdictResidualStatePA.endsWith(' — is already counted in this answer, on top of your spending')).toBe(true)
     // The residual's lead (his 2026-10-16 b9-1 ruling — "Medicare" scopes it; the drift pin above carries it into the monolith).
     expect(copy.verdictResidualLead).toBe('Those are the Medicare pieces this tool adds by itself. The rare Part A premium belongs in the spending you gave us.')
     // The composed residual reads one sentence per fact: the clause, then the Tail’s period graft.

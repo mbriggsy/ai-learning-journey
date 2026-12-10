@@ -190,8 +190,9 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       const d = direction(a, b, formatDeltaDollar)
       return d.dir === 'same' ? slots.cmpAtRetirementSame(formatDeltaDollar(b), steady) : slots.cmpAtRetirement(alt!.title, d.fig, d.dir, cmp.mid, steady)
     })()
-    // A side whose money runs out says so (O2): its bar is real money, so the bar stays, and the note says the rest.
-    const out = ranOutNote(sides, steady, null)
+    // A side whose money runs out says so (O2): its bar is real money, so the bar stays, and the note says the rest. The
+    // bars draw one day, not years, so the note stops at the run-out (never "the years shown stop there").
+    const out = ranOutNote(sides, steady, null, false)
     return {
       ...menu,
       kind: 'bars',
@@ -233,11 +234,17 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
         : year === chartEnd
           ? ({ kind: 'end' } as const)
           : ({ kind: 'axis', age: slots.analysisAgeOf(cmp.meta.people[0]!.possessive, year + axis.axisOffset) } as const)
-    const when = slots.cmpWhen(year, onChart)
+    // Your plan alone, run out: the year its money runs out is the chart's last year on either axis, and the metric says
+    // both. The ran-out note would say the same two facts again ("runs out in 2045 … the years shown stop there"), and its
+    // two lines put the ACTION ITEMS handle under his window on `paofftrackone` and `healthgap`, so this chart leaves it
+    // out (the register's *Comparisons' ACTION ITEMS handle sits below his 1440×731 window on nine spine seeds…*). Two
+    // sides keep the note: it names which run ran out and the years the figures count.
+    const aloneRanOut = single && endOf(cmp).ranOut
+    const when = slots.cmpWhen(year, aloneRanOut ? { kind: 'end' } : onChart)
     // Your plan alone, run out at its last year: its close there is no balance, so the sentence says the money ran out,
     // never "holds ~$0" (as its line's end says).
     const metric = single
-      ? endOf(cmp).ranOut
+      ? aloneRanOut
         ? slots.cmpOneRanOut(cmp.title, ages, when, steady)
         : slots.cmpOneAt(cmp.title, formatDeltaDollar(at(cmp)), ages, when, steady)
       : (() => {
@@ -246,7 +253,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
           const d = direction(at(alt!), at(cmp), formatDeltaDollar)
           return slots.cmpMoreAt(alt!.title, d.fig, d.dir, ages, when, cmp.mid, steady)
         })()
-    const out = ranOutNote(sides, steady, year)
+    const out = aloneRanOut ? undefined : ranOutNote(sides, steady, year)
     // The steady path beside the many futures, here alone: the one chart that prints the steady path's end figure. Its
     // cautious arm (the one path runs low) closes the steady caption; its rosy arm (the one path runs high) joins the metric
     // that leads with that figure, so the correction is read at the figure's own level (b9-37's Caddie card).

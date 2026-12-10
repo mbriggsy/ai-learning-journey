@@ -478,8 +478,11 @@ tests
   so a line added to that column or the metric (the rules line from an applied bigger discount, a ran-out note, a count
   for "some") reds there: one more metric line is 24 px (a counted "about 4 in 100 have run out by then" measured 734.9).
   Measure the frame before adding words, by swapping candidates into the live page (the register's *Three "middle" end
-  balances…*). Nine other spine seeds already sit past the handle and no arm reads them (the register's *Comparisons'
-  ACTION ITEMS handle sits below his 1440×731 window on nine spine seeds…*).
+  balances…*). Since b9-63 (12-10) the seven Pennsylvania seeds, `nc` and `homesale` sit at the same 710.9, and three
+  more RC17 arms read `pa`, `paofftrackone` and `healthgap` (the register's CLOSED *Comparisons' ACTION ITEMS handle
+  sits below his 1440×731 window on nine spine seeds…*). Pennsylvania's state clause is three lines there with 73 px
+  left on its last, and that entry lists the wordings that leave only 9 px: a word added to the clause, or to the
+  ran-out metric, is measured on `pa` and `paofftrackone` first.
 - **(b9-42, 12-08) A "nothing busy" wait on Probability now waits for the spend figure.** The spend clause carries
   `aria-busy="true"` while its figure is pending (`368e320`), so `main.result [aria-busy="true"]` toHaveCount(0)
   (`visitSettled` in `e2e/rc-screens.spec.ts`, the caddie walk's settle) holds until the spend solve lands, 4.7–23 s

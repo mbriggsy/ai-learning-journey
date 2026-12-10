@@ -982,7 +982,7 @@ describe('the state-tax seed faces (the state-carrying seed increment)', () => {
     ).toBeGreaterThan(sumF64(twin.taxAware!.lifetimeTaxPaidReal))
   })
 
-  // pa — the DERIVED "usually a small piece". Working memory GUESSED byte-identity; the engine refutes
+  // pa — the DERIVED "usually small". Working memory GUESSED byte-identity; the engine refutes
   // it. At qualified age (both 65+) PA exempts the IRA withdrawal + SS, but it taxes the realized
   // capital gains on the taxable bucket the household develops from reinvested RMD surplus
   // (`capGains: taxed-ordinary` at 3.07%), so PA lifetime tax is slightly ABOVE the twin — a small

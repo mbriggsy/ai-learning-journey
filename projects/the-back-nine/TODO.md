@@ -25,7 +25,7 @@ about markets, lifespans and future law. A gap is a build item, never a note wri
 in words he reads without a PhD, and show the household how we got to the answer, in their own numbers. The queue below is
 ranked under that rule.
 
-▶ **START HERE (2026-12-10, b9-62; ultracode is the default):** First run the close block's check line (CI's first ubuntu reading of two new chart-text checks is in it). **ON THE CLOCK:** the ACA **cliff partial** (on or after 2026-12-12) and the weekly `engine:identity` with the test-count retype (Mon 12-14): the *Dated* table. Then: (1) Tier 2 *Comparisons' ACTION ITEMS handle sits below his 1440×731 window on nine spine seeds…*, opened with `/brief Comparisons' notes column and the handle`: the build from the entry's 2026-12-10 reading (cause A, the ran-out note the metric already says; then cause B, Pennsylvania's state clause one line shorter), its review (an adversary, each finding checked), a look in a real browser at both sizes, and `paofftrackone`, `healthgap` and `pa` onto the RC17 Comparisons arm, planted red once. (2) Tier 2 *Three "middle" end balances…*'s residual. (3) Tier 1 *Stress Test's 2026-12-09 Caddie leftovers…*. (4) Tier 4 *CI's browser install swings from 5 to 28 minutes…*. **Words never wait on Briggsy** (the project CLAUDE.md, *The bar*): ship them, `/council` on a real fork.
+▶ **START HERE (2026-12-10, b9-62; ultracode is the default):** First run the close block's check line (CI's first ubuntu reading of two new chart-text checks is in it). **ON THE CLOCK:** the ACA **cliff partial** (on or after 2026-12-12) and the weekly `engine:identity` with the test-count retype (Mon 12-14): the *Dated* table. Done since the b9-62 close (b9-63): the check line (`a53e6d38`'s suite green on ubuntu; `747253cb`'s second fit third never ran, its browser install failed in apt, so its Stress Test frames are read by the next code push's suite), `/distill` (`ced6f9d39`) and Comparisons' handle (its Tier 2 entry CLOSED). Then: (1) Tier 2 *Three "middle" end balances…*'s residual. (2) Tier 1 *Stress Test's 2026-12-09 Caddie leftovers…*. (3) Tier 4 *CI's browser install swings from 5 to 28 minutes…*. **Words never wait on Briggsy** (the project CLAUDE.md, *The bar*): ship them, `/council` on a real fork.
 U10's Caddie card stays HARD-FLAG on its two builds (filed Tier 0). The register-wide tier sweep's readings (the
 register header's sweep paragraph) bind the next tier sweep. Next, in order:
 1. **Build 2, the surplus question.** Its plan, `docs/plans/features/working-year-surplus-build-spec.md`, is checked as a whole; its
@@ -396,7 +396,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    the same `escalateQuote` factor — so under the cliff a missing trend is **zero** when E=S
    (`devSeeds.ts:731-732` = 4200/4200) and **reversed (pessimistic)** when E<S, which `copy.ts:283` invites.
    It bites one-way optimistic **only over the cliff** (`healthOverlay.ts:363-367`, full enrolled premium).
-   The shipped sibling `recDiscAcaSlcsp` (`copy.ts:2558-2559`) hedges bidirectionally on this exact fact and
+   The shipped sibling `recDiscAcaSlcsp` (`copy.ts:2564-2565`) hedges bidirectionally on this exact fact and
    `medicare-pricing-build-spec.md:43` bans the false unidirectional. Draft to append to BOTH strings:
    *"One modeling choice: these prices step up with your ages, not with the way plan prices themselves climb
    — so a conversion that crosses the income line could cost more than shown."*
@@ -434,7 +434,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    (`copy.ts:1297`, `:1302, :1354, :1308, :1316, :1318` — selected by `composeRothOmissionsNote`'s 2×3 matrix, whose
    ACA-priced arm already AFFIRMS the subsidy is counted, so a trend sentence must reconcile with that
    affirmation, not append to it) + the two health-control siblings (`copy.ts:1467`, `:1476`), which CANNOT take it
-   (gated on `statePriced` alone — `copy.ts:1459-1461`). Unfiled: `shadowRateHeadroom` (`copy.ts:5642`)
+   (gated on `statePriced` alone — `copy.ts:1459-1461`). Unfiled: `shadowRateHeadroom` (`copy.ts:5648`)
    quotes cliff headroom against an SLCSP that never trends — the headroom figure inherits the held-price
    optimism; and there is NO ACA cost-trend constant at all (`health.ts` carries only `medicareCostTrend`)
    — ACA premiums are the one health channel with no trend, no clause AND no disclosure, in the
@@ -545,7 +545,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      ⚑ **2026-09-04 re-anchor (drifted AGAIN, +62/+101 in a month) + four traps the build must clear.** The
      panel is `src/intake/AssumptionPanel.tsx` — section a opens `:681` / closes `:849`, section b `:852` /
      `:851`, footer `:857`, the disclosures map `:533-565`; the `assumption*` prefix law is
-     `copy.ts:1612-1623` (keys `:1625-1857`); the panel fit arm is `vertical-fit.spec.ts line 2524-2553 at 95c715e19`;
+     `copy.ts:1612-1623` (keys `:1625-1863`); the panel fit arm is `vertical-fit.spec.ts line 2524-2553 at 95c715e19`;
      `sheetShell.css line 34-35 at 7933cf12e`/`line 94 at 7933cf12e`; the overlays are `src/engine/healthOverlay.ts:1014-1018` and
      `src/engine/taxOverlay.ts:4147-4150` (there is no `overlays/` dir). NIIT's two homes confirmed
      (`recommendationView.ts line 103 at b1c27fe43` unconditional; `copy.ts:1466-1467`) — the scope fork is self-resolving:
@@ -642,7 +642,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     **Briggsy's words, or ship the engine half first.**
     ⚑ **2026-09-04 anchors:** the described arm is `solveDispatch.ts:102` (`:89` is the separate no-tax-overlay
     arm; `~:79` was mis-pointed at filing — the file is untouched since 2026-08-14); the refusal string is
-    `copy.ts:2327-2328` with its three-rewrite comment `:2304-2326` (`line 2041-2045 at b69c28483` now holds an unrelated
+    `copy.ts:2333-2334` with its three-rewrite comment `:2310-2332` (`line 2041-2045 at b69c28483` now holds an unrelated
     save-refusal block).
 
 10. ✅ **SHIPPED 2026-08-14 (`2816d036`) — the heir bracket is the household's now.** Register Tier 1 records the closure and the three swept comments.
@@ -687,7 +687,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     copy" and both nearest register entries — *The aged surface — every 2026 plan changes wording on 2027-01-01, unreviewed* and *Unscored Caddie tape rows plus the four aged-surface tone calls due before 2027-01-01* — are owned **briggsy**; neither is a copy fix; the "three arms with
     corrected costs" existed NOWHERE — they are now written, with sizes, under the register's "The aged
     surface" entry. A shipped copy defect on the SAME cohort WAS pilot and is FIXED (2026-09-04: the singular arm ships at
-    `copy.ts:5549-5551` under the NUMBER AGREEMENT post-mortem at `copy.ts:5535`, covered by `copyGuard.test.ts:1247`):
+    `copy.ts:5555-5557` under the NUMBER AGREEMENT post-mortem at `copy.ts:5541`, covered by `copyGuard.test.ts:1247`):
     `rothPlanRanked` hardcoded the plural "Those years are counted from…" after a correctly-singular "for 1 year" —
     live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:308-309`) — and no test
     covered `years: 1, passed: true`. (b) THE LADDER is register `L` · **pilot**, and the v2→v3 ALGORITHM IS
@@ -788,7 +788,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     page and the codified G.S. page both still show the struck "after 2025 — 3.99%", so they read as
     CONTRADICTING the pinned record until they recompile — **session law wins, do not "correct" the
     engine table back to a flat 3.99%.** Comment-only; typecheck · lint · 3289 tests · state-tax gate
-    all green. (`copy.ts:6093` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
+    all green. (`copy.ts:6099` and `caseStateCompanions.ts` were already correct — swept 2026-08-02.)
     ⚑ **The CVD half of this cluster is PARKED, not owed — do not re-propose it.** The filed gap ("the CVD
     crops prove PRESENCE only") is real, and a `verify:cvd` pixel-regression gate was designed for it on
     2026-08-02. **Briggsy declined it on the only authority that can:** *"I'm pretty color blind and I think

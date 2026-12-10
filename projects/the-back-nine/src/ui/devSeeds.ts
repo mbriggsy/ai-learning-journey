@@ -1329,13 +1329,13 @@ const mortgageSeed: ScenarioDraft = {
 }
 
 /**
- * THE PA AFFIRMATION ("usually a small piece") — `retiredOnTrack`'s couple in Pennsylvania. At
+ * THE PA AFFIRMATION ("usually small") — `retiredOnTrack`'s couple in Pennsylvania. At
  * qualified age (both 65+) PA EXEMPTS the IRA withdrawal AND conversions, and SS is exempt — but PA
  * taxes taxable-account income (`capGains: taxed-ordinary` at 3.07%), and this all-retired household
  * DEVELOPS a taxable brokerage bucket from reinvested RMD surplus, so PA prices a SMALL non-zero
  * state tax on those realized gains. Working memory guessed byte-identity; the engine REFUTES it —
  * devSeeds.test.ts DERIVES the true relation and pins it: PA lifetime tax is slightly ABOVE the twin
- * (the "usually a small piece") yet leaves the verdict UNMOVED (survival identical, still on-track).
+ * (the "usually small") yet leaves the verdict UNMOVED (survival identical, still on-track).
  */
 const paAffirmation: ScenarioDraft = { ...retiredOnTrack, retirementState: 'PA' }
 

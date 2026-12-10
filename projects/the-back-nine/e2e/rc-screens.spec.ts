@@ -6407,6 +6407,46 @@ test.describe(`RC17 · Comparisons, Savings and Retirement Details at his window
     const low = slots.cmpSteadyLow(9999, '8,888', true).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('9999', '\\d{4}').replace('8,888', '[\\d,]+')
     expect((await rc17Metrics(page))[0], 'healthnc: the low end and its run-outs, last in the bold metric').toMatch(new RegExp(` in the steady market\\. ${low}$`))
   })
+
+  // The register's *Comparisons' ACTION ITEMS handle sits below his 1440×731 window on nine spine seeds…* (b9-63): the
+  // worst seed of each cause, none of which an arm read. `paofftrackone` and `healthgap` run out in the steady market,
+  // where a two-line ran-out note said again what the metric says (the handle at 755.8 and 735.5 before; the note is now
+  // left out of this chart, and the metric names the chart's last year). `pa` carries Pennsylvania's state clause, four
+  // lines in this column until its aside was shortened (731.2 before). Planted red once, each cause alone.
+  for (const { seed, ranOut } of [
+    { seed: 'paofftrackone', ranOut: true },
+    { seed: 'healthgap', ranOut: true },
+    { seed: 'pa', ranOut: false },
+  ] as const) {
+    test(`?seed=${seed}: Comparisons held to the handle, ${ranOut ? 'the run-out and the chart’s last year said once, in the metric' : 'Pennsylvania’s state clause in its notes'} (b9-63)`, async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 120_000)
+      await gotoSeedFinal(page, seed)
+      await toAnalysisTab(page, seed, RC17_TABS[0])
+      // The words first, then the frame they sit in: a line too many names its cause before the handle's bound reds.
+      const notes = await page.locator('[data-analysis-note]').allInnerTexts()
+      if (ranOut) {
+        expect((await rc17Metrics(page))[0], `${seed}: the metric says the money runs out, and that its year is the chart’s last`).toMatch(
+          /^Your plan runs out of money at .+ \(\d{4}, the chart’s last year\), in the steady market\.$/,
+        )
+        expect(notes.filter((n) => n.includes('the years shown stop there')), `${seed}: no note repeats the metric`).toEqual([])
+      } else {
+        const clause = `${copy.verdictResidualStatePA}${copy.verdictStatePricedDoorTail}`
+        expect(notes, `${seed}: the state clause, whole`).toContain(clause)
+        // The clause's own lines, read off the drawn text: three. The old aside ran four and put the handle at 731.2 of
+        // 731, a 0.2 px red the frame bound alone could lose on another machine's text metrics (the review's finding 1);
+        // a fourth line is a whole line.
+        const lines = await page.evaluate((text) => {
+          const el = [...document.querySelectorAll('[data-analysis-note]')].find((n) => n.textContent === text)!
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+        }, clause)
+        expect(lines, `${seed}: Pennsylvania’s state clause in three lines of the notes column`).toBeLessThanOrEqual(3)
+      }
+      await assertRc17Frame(page, `${seed} comparisons`)
+      await assertOneVisibleCaveat(page, REAL.height)
+    })
+  }
 })
 
 test.describe(`RC17 · Comparisons, Savings and Retirement Details on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {

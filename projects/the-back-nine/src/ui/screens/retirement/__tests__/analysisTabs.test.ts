@@ -334,7 +334,9 @@ describe('Comparisons', () => {
     // Your plan alone, run out in its first year: the bar is its real opening; the note says the money runs out.
     const failing = cmp('at-retirement', { compared: side('compared', ready(ranOutAt(RETIRED.rows, 0))) })
     if (failing.kind !== 'bars') throw new Error(failing.kind)
-    expect(failing.notes).toContain(slots.analysisRanOut([{ name: 'your plan', year: START }], true, null))
+    expect(failing.notes).toContain(slots.analysisRanOut([{ name: 'your plan', year: START }], true, null, false))
+    // The bars draw one day, so the note never speaks of "the years shown".
+    expect(failing.notes).toContain(`In the steady market the money runs out in ${START} on your plan.`)
     expect(failing.metric).toBe(slots.cmpTodayOne('Your plan', formatEnteredDollar(startTotal(RETIRED.rows[0]!))))
     // A what-if that runs out in START + 1, before its first retired year (START + 3): its bar names the year in words.
     const v = cmp('at-retirement', { compared: side('compared', ready(RETIRED.rows, WORKING_META)), alternative: side('alternative', ready(ranOutAt(RETIRED.rows, 1), WORKING_META)) })
@@ -342,20 +344,32 @@ describe('Comparisons', () => {
     expect(v.bars[0]!.figure).toBe(slots.analysisEndWord(START + 1))
     expect(v.bars[0]!.point).toBe(slots.cmpBarWordPoint('New what-if', slots.analysisEndWord(START + 1)))
     expect(v.bars[0]!.point).not.toContain('~$0')
-    expect(v.notes).toContain(slots.analysisRanOut([{ name: 'new what-if', year: START + 1 }], true, null))
+    expect(v.notes).toContain(slots.analysisRanOut([{ name: 'new what-if', year: START + 1 }], true, null, false))
+    expect(v.notes.join(' ')).not.toContain('the years shown')
   })
 
   it('your plan alone, run out: the metric says the money ran out in that year, never "holds ~$0"', () => {
     const v = cmp('assets', { compared: side('compared', ready(ranOutAt(RETIRED.rows, 12))) })
     if (v.kind !== 'pair') throw new Error(v.kind)
     expect(v.metric.startsWith('Your plan runs out of money at age')).toBe(true)
-    expect(v.metric.endsWith(`(${START + 12}), in the steady market.`)).toBe(true)
+    // The run-out year is the chart's last year, said in the metric on either axis (no survivor's age needed for it)…
+    expect(v.metric.endsWith(`(${START + 12}, the chart’s last year), in the steady market.`)).toBe(true)
+    expect(cmp('assets', { compared: side('compared', ready(ranOutAt(RETIRED.rows, 12))), timeAxis: 'years' })).toMatchObject({ metric: v.metric })
     expect(v.metric).not.toContain('~$0')
-    // Both run out in that year: never "about the same invested".
+    // …so the ran-out note, which says those two facts again, is left out of this chart's notes (its two lines put the
+    // ACTION ITEMS handle under his window on `paofftrackone` and `healthgap`). The tax chart keeps its own.
+    const note = slots.analysisRanOut([{ name: 'your plan', year: START + 12 }], true, null)
+    expect(v.notes).not.toContain(note)
+    expect(v.notes.join(' ')).not.toContain('the years shown stop there')
+    const tax = cmp('tax', { compared: side('compared', ready(ranOutAt(RETIRED.rows, 12))) })
+    if (tax.kind !== 'pair') throw new Error(tax.kind)
+    expect(tax.notes).toContain(note)
+    // Both run out in that year: never "about the same invested". Two sides keep the note: it names the runs and the years counted.
     const both = cmp('assets', { compared: side('compared', ready(ranOutAt(RETIRED.rows, 12))), alternative: side('alternative', ready(ranOutAt(RETIRED.rows, 12))) })
     if (both.kind !== 'pair') throw new Error(both.kind)
     expect(both.metric.startsWith('New what-if and your plan both run out of money at age')).toBe(true)
     expect(both.metric.endsWith(`(${START + 12}), in the steady market.`)).toBe(true)
+    expect(both.notes.some((n) => n.includes('the years shown stop there'))).toBe(true)
   })
 
   it('a run whose money runs out in its first year draws no $0 picture: the words say so', () => {

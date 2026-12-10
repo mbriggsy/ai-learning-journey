@@ -28,7 +28,7 @@
  * gains are zero (the basis sits above the value through the horizon’s price rise (`handBasisAboveValue`)), SS is exempt-and-zero ⇒ PA adds LITERALLY $0 every year
  * and every pass of the fixed point (`nextGross += 0`) — the run must be BYTE-IDENTICAL to
  * the state-absent case-(ii) run, and the PA known-best stays the federal 22%-top. That
- * byte-identity is the state unit's "PA usually a small piece" honesty, witnessed at the
+ * byte-identity is the state unit's "PA usually small" honesty, witnessed at the
  * whole-distribution level.
  *
  * The oracle's NC household TOKEN note (UPDATED 2026-08-02): `ncRateSchedule` used to be

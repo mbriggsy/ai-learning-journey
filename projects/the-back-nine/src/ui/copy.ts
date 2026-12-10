@@ -1683,8 +1683,14 @@ export const copy = {
   verdictResidualTail:
     '. The extra-coverage premiums are held flat in today’s dollars, so their true cost could run higher than shown.',
   verdictResidualStateNC: 'Your North Carolina state income tax is already counted in this answer, on top of your spending',
+  // The aside was "usually a small piece, since Pennsylvania leaves most retirement income untaxed" until 2026-12-10: on
+  // Comparisons' 502 px notes column the clause ran four lines, its last holding two words, and put the ACTION ITEMS
+  // handle on his window's edge on seven Pennsylvania seeds (731.2 of 731). The same claim in fewer words runs three,
+  // with 73 px to spare on the last (measured live before the edit; "usually small, since Pennsylvania …" still ran
+  // four, and three other wordings left 9 px). The ruled part, "is already counted in this answer, on top of your
+  // spending" (2026-10-16), is untouched.
   verdictResidualStatePA:
-    'Your Pennsylvania state income tax — usually a small piece, since Pennsylvania leaves most retirement income untaxed — is already counted in this answer, on top of your spending',
+    'Your Pennsylvania state income tax — usually small, as most retirement income is untaxed there — is already counted in this answer, on top of your spending',
   verdictResidualStateFL: 'Florida has no state income tax, so there’s no state bill on your withdrawals',
   // Card 4 (the four-faces Caddie walk, 2026-09-11) — the STANDALONE state clause for the household
   // whose residual is WITHHELD (a pre-65 member ⇒ the Healthcare door carries the Medicare residual;
@@ -8661,13 +8667,15 @@ export const slots = {
   /** The same words on two lines, as a line's end label prints them beside its last point (`pairAreasOptions`). */
   analysisEndWordLines: (year: number): readonly string[] => ['Money ran out', `in ${year}`],
   /** Every run whose money ran out, each with its own year (the earlier first), and, where a figure counts only the
-   *  years both runs reach, the clause saying so. */
-  analysisRanOut: (runs: readonly { readonly name: string; readonly year: number }[], steady: boolean, through: number | null): string => {
+   *  years both runs reach, the clause saying so. `years` is whether the chart it sits under draws years: the bars of
+   *  what each side holds on one day draw none, so there the note stops at the run-out and never says "the years shown". */
+  analysisRanOut: (runs: readonly { readonly name: string; readonly year: number }[], steady: boolean, through: number | null, years = true): string => {
     const sorted = [...runs].sort((a, b) => a.year - b.year)
+    const stop = years ? ', and the years shown stop there' : ''
     const head =
       sorted.length === 2 && sorted[0]!.year === sorted[1]!.year
-        ? `In the ${steady ? 'steady' : 'rough'} market the money runs out in ${sorted[0]!.year} on both ${sorted[0]!.name} and ${sorted[1]!.name}, and the years shown stop there`
-        : `In the ${steady ? 'steady' : 'rough'} market the money runs out ${sorted.map((r) => `in ${r.year} on ${r.name}`).join(' and ')}, and the years shown stop there`
+        ? `In the ${steady ? 'steady' : 'rough'} market the money runs out in ${sorted[0]!.year} on both ${sorted[0]!.name} and ${sorted[1]!.name}${stop}`
+        : `In the ${steady ? 'steady' : 'rough'} market the money runs out ${sorted.map((r) => `in ${r.year} on ${r.name}`).join(' and ')}${stop}`
     return through === null ? `${head}.` : `${head}, so the figures here count the years through ${through}, which both reach.`
   },
   /** The brackets after the assets sentence's ages: the year, and where the ages are a survivor's on an age axis that

@@ -194,14 +194,15 @@ export const workingPaidRows = (side: ReadySide): readonly LedgerYearRow[] => {
 }
 
 /** The ran-out note over the sides shown: every run whose money ran out, named with its year, and, where a figure counts
- *  only the years every side reaches, `through` (that last year, said in the note). Absent where no side ran out. */
-export function ranOutNote(sides: readonly ReadySide[], steady: boolean, through: number | null): string | undefined {
+ *  only the years every side reaches, `through` (that last year, said in the note). Absent where no side ran out.
+ *  `years` false is for a chart that draws no years (Comparisons' bars): the note then never says "the years shown". */
+export function ranOutNote(sides: readonly ReadySide[], steady: boolean, through: number | null, years = true): string | undefined {
   const out = sides.flatMap((s) => {
     const e = endOf(s)
     return e.ranOut ? [{ name: s.mid, year: e.year }] : []
   })
   if (out.length === 0) return undefined
-  return slots.analysisRanOut(out, steady, sides.length > 1 ? through : null)
+  return slots.analysisRanOut(out, steady, sides.length > 1 ? through : null, years)
 }
 
 /** The last year every side's rows reach (a run's money-ran-out row included: its close is zero, the money gone). */

@@ -338,6 +338,31 @@ describe('the W question — the quote, the gate and "yes" (KTD3, KTD5)', () => 
     }
   })
 
+  it('an unpriced state: a state bill counted in the spending does not cover the tax on pay, and the sentence never takes that bill out (the register’s Tier 0 *A state tax bill kept in the spending answer rides into the working-year quote…*)', () => {
+    // The spending question tells this household to count its state tax on retirement income, on either face, and the
+    // working-year quote is that answer, so the bill is in the quote.
+    expect(copy.spendHelp).toContain('keep that bill inside this figure')
+    expect(copy.budgetKeepInStateUnpriced).toContain('give that bill a line here')
+    const sentence = copy.workingCostHelpStateUnpriced
+    expect(sentence).toContain('If you counted a state tax bill in your spending, that bill is for the years after work stops: it doesn’t cover the tax on pay, which this figure still needs.')
+    // The bill stays in, with its lean named. Taking it out is the rosy side four ways (the docblock on the key), so no
+    // wording of that act may come back.
+    expect(sentence).toContain('With that bill left in this figure too, a working year can count some state tax twice, which leans the answer cautious.')
+    expect(sentence).not.toMatch(/\b(leave|take|took|taking|drop|remove|subtract)\b[^.]*\b(bill|line)\b[^.]*\bout\b|\bless that bill\b|\bminus\b/i)
+    // One sentence for both faces of the spending answer, drawn once in each household's drawer.
+    for (const d of [{ ...dateNoW(), retirementState: 'elsewhere' as const }, { ...DEV_SEEDS.datesplit, retirementState: 'elsewhere' as const }]) {
+      openW(d)
+      expect(screen.getAllByText(sentence)).toHaveLength(1)
+      cleanup()
+    }
+    // A priced state never reads it: its spending answer holds no state bill (the tool prices the state itself).
+    for (const state of ['NC', 'PA', 'FL'] as const) {
+      openW({ ...dateNoW(), retirementState: state })
+      expect(screen.queryByText(sentence)).toBeNull()
+      cleanup()
+    }
+  })
+
   it('a budget quotes its first-year lines plus out-of-pocket medical, yearly, and names what it left out (three, then the rest)', () => {
     const line = (label: string, annualAmountReal: number, over: Partial<BudgetLineItem> = {}): BudgetLineItem => ({
       label,

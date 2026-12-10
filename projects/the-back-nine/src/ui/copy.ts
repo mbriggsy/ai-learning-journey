@@ -612,8 +612,18 @@ export const copy = {
   // holds it, and "keep" read as already counted (b9-5's walk — a rosy Yes in any state that taxes
   // pay). The spend step told a priced-state household to leave state tax out of spending, and an
   // unpriced one to keep only the tax on retirement income in it.
+  // THE UNPRICED SENTENCE ALSO SPEAKS TO THAT KEPT BILL (the register's *A state tax bill kept in the spending answer
+  // rides into the working-year quote…*). The quote is the spending answer, so the bill is in it, and a household can
+  // read it as "state tax is covered" and press "Yes". Measured 2026-12-10 through the engine (`statebill.mts`): on
+  // `datesaved` in an unpriced state, $3,000 of bill in the spending and $7,500 of tax on pay, "Yes" at the $87,000 quote
+  // read 8 years; with the tax on pay added ($94,500, the bill still in) 9 years at 0.866; with the bill also taken out
+  // ($91,500) 9 years at 0.873. So the sentence says the bill does not cover the tax on pay, and LEAVES THE BILL IN,
+  // naming the lean. It never says to take the bill out (the review of the first wording): a budget's later-starting
+  // line was never in the quote, a household can owe its state on a pension or dividends while it works, a figure typed
+  // below the quote draws a "can look better" warning, and "leave it out" was read as "out of the spending answer".
+  // Each of those makes the answer rosy; leaving the bill in costs under one point of odds on the cautious side.
   workingCostHelpStateUnpriced:
-    'State income tax isn’t priced for your state. If your state taxes pay, add that tax to this figure: it’s taken from pay, so it isn’t part of what you spend.',
+    'State income tax isn’t priced for your state. If your state taxes pay, add that tax to this figure: it’s taken from pay, so it isn’t part of what you spend. If you counted a state tax bill in your spending, that bill is for the years after work stops: it doesn’t cover the tax on pay, which this figure still needs. With that bill left in this figure too, a working year can count some state tax twice, which leans the answer cautious.',
   workingCostHelpStateAgiDerived: 'Leave out state income tax as well — the tool works out your state’s tax on pay too.',
   workingCostHelpStateClassBased:
     'Add your state’s income tax on pay to this figure: the tool doesn’t work that tax out for working years, and your spending figure leaves state income tax out.',

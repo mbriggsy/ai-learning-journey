@@ -36,6 +36,7 @@ import { applyBundle, oneTimeLeverChanges, oneTimeMoveFirstYear, oneTimeShut, ty
 import { inheritedOwnerOf, isInheritedAccount } from '@intake/inheritedIra'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { LEFT_OVER_CARRIES } from '@intake/workingYearLeftOverState'
+import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { lineDisplayName } from '@intake/budgetLines'
 import { kindLabel } from '@intake/accountKinds'
 import { formatMoney } from '@intake/moneyFormat'
@@ -57,7 +58,7 @@ import type {
 import { WHAT_IF_LEVER_KINDS, isRothLinePlan } from '@shared/model'
 import { dateOddsText } from '../dateOdds'
 import { verdictReadingText } from '../verdictSentence'
-import { copy, slots, type CopyKey } from '../copy'
+import { copy, slots, type CopyKey, type LeftOverWaitingWords } from '../copy'
 import type { BandPlanClockAnchor } from '../bandAnnotations'
 import { conversionLineName, lineYears, type CommittedPlanRows } from '../rothLinePlan'
 import { capFirst, enteredAccountName, oneTimeWords, tablePerson, type TableMeta } from './tableRun'
@@ -341,9 +342,10 @@ export type ApplyState =
   | { readonly kind: 'withheld'; readonly words: string }
   /** The what-if is not yet worked out on the answer it would be applied to: Apply waits. */
   | { readonly kind: 'waiting' }
-  /** Apply is open. `leftOverNote` when applying it leaves the plan's working-year figure needing a fresh yes, so the
-   *  left-over credit the comparison carried stops until it is confirmed (the plan's U15, the adversary's L3), or when
-   *  applying it starts a credit the comparison never carried (`leftOverNoteFor`).
+  /** Apply is open. `leftOverNote` when applying it leaves the plan's working-year figure out of date, so the left-over
+   *  credit the comparison carried stops (the plan's U15, the adversary's L3; whether a confirm or an update brings it
+   *  back is the note's own arm, `LEFT_OVER_STOPS_NOTE`), or when applying it starts a credit the comparison never
+   *  carried (`leftOverNoteFor`).
    *  `deleteNote` while the bundle leaves a one-time item out (the one-time what-if plan's R7): Apply deletes it, as the
    *  Income page's Delete does. `moveNote` while it moves one (U5's card): Apply writes the item's new year. All can stand at
    *  once; the tray shows each beside Apply. Only the left-over note says something still true after the press, so only
@@ -365,10 +367,10 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   const moved = movedItems(draft, bundle)
   const rules = bundle.find((l) => l.kind === 'aca-subsidy')
   const rulesMove = rules?.kind === 'aca-subsidy' && rules.enhanced !== (draft.enhancedSubsidies === true) ? rules.enhanced : undefined
-  const leftOver = leftOverNoteFor(draft, bundle, balancesYear)
+  const leftOver = leftOverApplyRead(draft, bundle, balancesYear)
   return {
     kind: 'open',
-    ...(leftOver !== null ? { leftOverNote: copy[LEFT_OVER_APPLY_NOTE[leftOver]] } : {}),
+    ...(leftOver !== null ? { leftOverNote: copy[LEFT_OVER_APPLY_NOTE[leftOver.note](leftOver.applied)] } : {}),
     ...(deleted.length > 0 ? { deleteNote: slots.trayOneTimeApplyDeletes(deleted) } : {}),
     ...(moved.length > 0 ? { moveNote: slots.trayOneTimeApplyMoves(moved) } : {}),
     ...(rulesMove === undefined ? {} : { rulesNote: rulesMove ? copy.trayApplyRulesBigger : copy.trayApplyRulesCurrent }),
@@ -395,7 +397,8 @@ function leftOutNames(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]): r
 /** Which way Apply changes what the plan does with a working year's left over, against what the comparison showed (a
  *  what-if carries the PLAN's credit, U14, so the two differ exactly where Apply moves the plan's own carriage):
  *  · `stops` — the plan carries a credit and a spending lever leaves the applied plan waiting on W: the comparison
- *    counted the credit, the applied answer counts none until the figure is confirmed.
+ *    counted the credit, the applied answer counts none. What brings it back, if anything does, is the applied plan's
+ *    own waiting words (`LEFT_OVER_STOPS_NOTE`).
  *  · `starts` — the plan carries none and the applied plan carries one, under any lever (a stored "All of it" whose
  *    question was hidden, or whose W was out of date, until this bundle): the comparison counted none, the applied
  *    answer counts it. Measured at $118,895 to $152,865 of credit over the working years with no words on screen (build
@@ -404,20 +407,46 @@ function leftOutNames(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]): r
  *  the plan carries and the copy reads "not asked" or "moved", the credit's own cap already makes the comparison what
  *  Apply gives, so no note. */
 export type LeftOverApplyNote = 'stops' | 'starts'
-export function leftOverNoteFor(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number): LeftOverApplyNote | null {
+/** The direction, with the copy Apply would write (the note's words read it). */
+function leftOverApplyRead(
+  draft: ScenarioDraft,
+  bundle: readonly WhatIfLeverV6[],
+  balancesYear: number,
+): { readonly note: LeftOverApplyNote; readonly applied: ScenarioDraft } | null {
   const applied = applyBundle(draft, bundle, balancesYear)
   if (!applied.ok) return null
   const after = workingYearLeftOverShownState(applied.draft)
-  if (LEFT_OVER_CARRIES[workingYearLeftOverShownState(draft)]) {
-    return bundle.some((l) => l.kind === 'spending') && after === 'waiting-on-w' ? 'stops' : null
-  }
-  return LEFT_OVER_CARRIES[after] ? 'starts' : null
+  const note: LeftOverApplyNote | null = LEFT_OVER_CARRIES[workingYearLeftOverShownState(draft)]
+    ? bundle.some((l) => l.kind === 'spending') && after === 'waiting-on-w'
+      ? 'stops'
+      : null
+    : LEFT_OVER_CARRIES[after]
+      ? 'starts'
+      : null
+  return note === null ? null : { note, applied: applied.draft }
 }
-/** Each direction's sentence (exhaustive, insight 147). Both hold before the press and after it: the note rides Apply's
- *  own words once the write lands (`useWhatIf.apply`). */
-const LEFT_OVER_APPLY_NOTE: Readonly<Record<LeftOverApplyNote, CopyKey>> = {
-  stops: 'workbenchRailApplyLeftOver',
-  starts: 'workbenchRailApplyLeftOverStarts',
+export function leftOverNoteFor(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number): LeftOverApplyNote | null {
+  return leftOverApplyRead(draft, bundle, balancesYear)?.note ?? null
+}
+/** The `stops` note by what the applied plan's working-year figure can still do (`workingYearLeftOverWaitingWords`, the
+ *  read the drawer's waiting line and Settings use; exhaustive, insight 147). The note once said "Until you confirm it,
+ *  your answer counts none of the left over" on every arm. Where spending ROSE the figure's row offers no confirm: the
+ *  act is "update" (his 2026-11-09 ruling). And where the new spending leaves the first working year short, or with
+ *  exactly nothing over, an update brings none of it back, so "until" promised a credit the comparison beside it had
+ *  just counted and no press returns (build 2's whole-file review, round 3; `datesaved` at $105,000: $118,895 in the
+ *  comparison, $0 after any update). Those two say so, in the waiting line's own words. */
+const LEFT_OVER_STOPS_NOTE: Readonly<Record<LeftOverWaitingWords, CopyKey>> = {
+  confirmOrChange: 'workbenchRailApplyLeftOver',
+  update: 'workbenchRailApplyLeftOverUpdate',
+  updateLaterShort: 'workbenchRailApplyLeftOverUpdate',
+  updateShort: 'workbenchRailApplyLeftOverUpdateShort',
+  updateNone: 'workbenchRailApplyLeftOverUpdateNone',
+}
+/** Each direction's sentence (exhaustive, insight 147). Every one holds before the press and after it: the note rides
+ *  Apply's own words once the write lands (`useWhatIf.apply`). */
+const LEFT_OVER_APPLY_NOTE: Readonly<Record<LeftOverApplyNote, (applied: ScenarioDraft) => CopyKey>> = {
+  stops: (applied) => LEFT_OVER_STOPS_NOTE[workingYearLeftOverWaitingWords(applied)],
+  starts: () => 'workbenchRailApplyLeftOverStarts',
 }
 
 // ---------------------------------------------------------------------------

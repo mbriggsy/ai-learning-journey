@@ -3485,6 +3485,18 @@ export const copy = {
   // plan's note asked only that the answer differs from the comparison.
   workbenchRailApplyLeftOver:
     'Applying this moves your spending, so your figure for a working year stays as you gave it and needs confirming again. Until you confirm it, your answer counts none of the left over from pay as saved, so it can differ from this comparison.',
+  // The same note by what the applied plan's figure can still do (`LEFT_OVER_STOPS_NOTE`, railChrome.ts; build 2's
+  // whole-file review, round 3). Spending ROSE: the figure's row offers no confirm, so the act is "update" (his
+  // 2026-11-09 ruling)…
+  workbenchRailApplyLeftOverUpdate:
+    'Applying this moves your spending, so your figure for a working year stays as you gave it and needs an update. Until you update it, your answer counts none of the left over from pay as saved, so it can differ from this comparison.',
+  // …and where the new spending leaves the first working year short, or with exactly nothing over, no "until": an update
+  // brings none of the left over back. The second sentence on is the waiting line's own
+  // (`assumptionWorkingYearCheckLeftOverWaitingUpdateShort` / `…UpdateNone`), so the tray and Settings say one thing.
+  workbenchRailApplyLeftOverUpdateShort:
+    'Applying this moves your spending, so your figure for a working year stays as you gave it and needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year comes up short. So your answer can differ from this comparison.',
+  workbenchRailApplyLeftOverUpdateNone:
+    'Applying this moves your spending, so your figure for a working year stays as you gave it and needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year has nothing left over. So your answer can differ from this comparison.',
   // The other direction (build 2's whole-file review, round 2): the plan counts none today though "All of it" is stored
   // (its question was hidden, or its working-year figure was out of date), a what-if carries only the PLAN's credit
   // (U14), and this bundle leaves an applied plan that does count it. "Differ", never which way (R16). True beside

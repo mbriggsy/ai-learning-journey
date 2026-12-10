@@ -23,6 +23,7 @@ import type { TableMeta, TablePerson } from '../tableRun'
 import type { WhatIfReading } from '../whatIfRun'
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
 import { workingYearLeftOverShownState } from '@intake/intakeMap'
+import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { totalAcrossBuckets } from '@engine/sequencing'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { DEV_SEEDS } from '../../devSeeds'
@@ -266,6 +267,48 @@ describe('the left-over note — a spending what-if on a plan with a confirmed w
     if (!applied.ok) throw new Error('[test setup] the spending lever applies')
     expect(workingYearLeftOverShownState(applied.draft)).toBe('waiting-on-w')
     expect(applied.draft.workingYearCost).toEqual(draft.workingYearCost)
+  })
+
+  // Build 2's whole-file review, round 3 (the harm round's words seat, reproduced on `datesaved` at $105,000). The note
+  // said "Until you confirm it, your answer counts none of the left over" under every spending what-if. Where the new
+  // spending leaves the first working year short, updating the figure brings none of it back (the drawer and Settings
+  // have said so since U11 walk 6's R3), and where spending ROSE the figure's own row offers no confirm at all: the act
+  // there is "update" (his 2026-11-09 ruling). The note now reads the applied plan's own waiting words. Typed by hand.
+  it('Apply’s note follows what the applied plan’s figure can still do: confirm, update, or an update that brings nothing back', () => {
+    const total = (annualSpendingReal: number): WhatIfLeverV6 => ({ kind: 'spending', op: 'total', annualSpendingReal })
+    const noteAt = (annualSpendingReal: number) => {
+      const s = applyState(draft, [total(annualSpendingReal)], BALANCES_YEAR, true)
+      if (s.kind !== 'open') throw new Error('[test setup] Apply is open')
+      return s.leftOverNote
+    }
+    const wordsAt = (annualSpendingReal: number) => {
+      const applied = applyBundle(draft, [total(annualSpendingReal)], BALANCES_YEAR)
+      if (!applied.ok) throw new Error('[test setup] the lever applies')
+      expect(workingYearLeftOverShownState(applied.draft), '[test setup] the applied plan waits on W').toBe('waiting-on-w')
+      return workingYearLeftOverWaitingWords(applied.draft)
+    }
+    const LEAD = 'Applying this moves your spending, so your figure for a working year stays as you gave it and '
+    // Spending falls: the figure's row offers Keep, so "confirm" is its act.
+    expect(wordsAt(78_000)).toBe('confirmOrChange')
+    expect(noteAt(78_000)).toBe(
+      `${LEAD}needs confirming again. Until you confirm it, your answer counts none of the left over from pay as saved, so it can differ from this comparison.`,
+    )
+    // Spending rises and the first working year still has money left over: the act is "update".
+    expect(['update', 'updateLaterShort']).toContain(wordsAt(90_000))
+    expect(noteAt(90_000)).toBe(
+      `${LEAD}needs an update. Until you update it, your answer counts none of the left over from pay as saved, so it can differ from this comparison.`,
+    )
+    // $16,985 was left over at $84,000; at $105,000 the first working year is $4,015 short, so no update brings it back.
+    expect(wordsAt(105_000)).toBe('updateShort')
+    expect(noteAt(105_000)).toBe(
+      `${LEAD}needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year comes up short. So your answer can differ from this comparison.`,
+    )
+    // Exactly $16,985 more: the first working year has $0 left over.
+    expect(wordsAt(100_985)).toBe('updateNone')
+    expect(noteAt(100_985)).toBe(
+      `${LEAD}needs an update. Your answer then counts none of the left over from pay as saved. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year has nothing left over. So your answer can differ from this comparison.`,
+    )
+    for (const at of [105_000, 100_985]) expect(noteAt(at), String(at)).not.toMatch(/\bUntil\b/)
   })
 
   it('deposits and the regime move no working-year quote: no note', () => {

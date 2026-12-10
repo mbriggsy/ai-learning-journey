@@ -6,7 +6,7 @@ import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { ringFace } from '../../../ringReading'
 import { applyStress, FIRST_YEAR_TAX_FLOOR, firstYearTaxOf, isSizedStress, planFacts, raisedTax, SIZED_STRESS_IDS, stressBases, STRESS_IDS, STRESS_RANGES, type StressBases, type StressId } from '@intake/stress'
-import { barRun, heldCombinedFits, heldFor, START_SETTINGS, stressOffers as offersOn, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
+import { barRun, heldCombinedFits, heldFor, slotOnAnswer, START_SETTINGS, stressOffers as offersOn, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
 import { buildSpineParams, buildTableBase, workingYearLeftOverShownState } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { tableRequestsOn } from '../../../workbench/tableRun'
@@ -475,8 +475,43 @@ describe('barRun — a bar from its slot', () => {
   it('a reading landed on an older answer is updating on its first frame back, never current', () => {
     const ready = (answerKey: string, updating = false) =>
       ({ kind: 'shown', many: { kind: 'ready', value: { whatIf: headline(6) }, answerKey, updating }, steady: { kind: 'loading' }, rough: { kind: 'loading' }, planHealth: { kind: 'loading' } }) as unknown as Parameters<typeof barRun>[0]
-    expect(barRun(ready('headline:final:k1'), undefined, 'headline:final:k1')).toEqual({ kind: 'ready', reading: headline(6), updating: false })
-    expect(barRun(ready('headline:final:k1'), undefined, 'headline:final:k2')).toEqual({ kind: 'ready', reading: headline(6), updating: true })
+    expect(barRun(ready('headline:final:k1'), undefined, 'headline:final:k1', true)).toEqual({ kind: 'ready', reading: headline(6), updating: false })
+    expect(barRun(ready('headline:final:k1'), undefined, 'headline:final:k2', false)).toEqual({ kind: 'ready', reading: headline(6), updating: true })
+  })
+
+  it('an older answer’s refusal, withheld base or failed run is never shown on the first frame back: the bar waits under its held count', () => {
+    // (d) of the register's *Stress Test's whole-file review leftovers…*: the slot learns of a new answer at its next ask,
+    // an effect after paint, so for one frame its state is the older answer's.
+    type View = NonNullable<Parameters<typeof barRun>[0]>
+    const parts = { steady: { kind: 'loading' }, rough: { kind: 'loading' }, planHealth: { kind: 'loading' } }
+    const failed = { kind: 'shown', many: { kind: 'error' }, ...parts } as unknown as View
+    const stale: [View, StressBarRun][] = [
+      [{ kind: 'refused', refusal: { kind: 'futures-differ', field: 'seed' } }, { kind: 'refused', refusal: { kind: 'futures-differ', field: 'seed' } }],
+      [{ kind: 'withheld', reason: 'no-date-answer' } as View, { kind: 'withheld' }],
+      [{ kind: 'answer-error' }, { kind: 'answer-error' }],
+      [failed, { kind: 'error' }],
+    ]
+    const held = { held: headline(7), heldSize: 20 }
+    for (const [v, own] of stale) {
+      // On this answer the bar says its own state; on an older one it is still loading, with the count it held.
+      expect(barRun(v, held, 'k2', true), v.kind).toEqual(own)
+      expect(barRun(v, held, 'k2', false), v.kind).toEqual({ kind: 'loading', ...held })
+      expect(barRun(v, undefined, 'k2', false), v.kind).toEqual({ kind: 'loading' })
+    }
+    // Which answer a slot's state was built on: a run names it, a refusal's and a withheld base's key starts with it.
+    const run = (r: object) => r as Parameters<typeof slotOnAnswer>[0]
+    expect(slotOnAnswer(run({ kind: 'run', answerKey: 'date:final:k2' }), 'date:final:k2')).toBe(true)
+    expect(slotOnAnswer(run({ kind: 'run', answerKey: 'date:final:k1' }), 'date:final:k2')).toBe(false)
+    expect(slotOnAnswer(run({ kind: 'refused', key: 'date:final:k2|stress:x|no-benefit' }), 'date:final:k2')).toBe(true)
+    expect(slotOnAnswer(run({ kind: 'refused', key: 'date:final:k1|stress:x|no-benefit' }), 'date:final:k2')).toBe(false)
+    // A key that only begins with the same letters is another answer's.
+    expect(slotOnAnswer(run({ kind: 'refused', key: 'date:final:k22|stress:x|no-benefit' }), 'date:final:k2')).toBe(false)
+    expect(slotOnAnswer(run({ kind: 'withheld', key: 'date:final:k2|withheld:no-date-answer|stress:x' }), 'date:final:k2')).toBe(true)
+    expect(slotOnAnswer(run({ kind: 'withheld', key: 'withheld:no-run|stress:x' }), 'date:final:k2')).toBe(false)
+    // A state built on a failed answer names none, and the hook never asks on one: it is an older answer's.
+    expect(slotOnAnswer(run({ kind: 'answer-error', key: 'answer-error|stress:x' }), 'date:final:k2')).toBe(false)
+    // Waiting for a final answer shows only parts, each judged by its own key.
+    expect(slotOnAnswer(run({ kind: 'waiting', key: 'waiting|stress:x' }), 'date:final:k2')).toBe(true)
   })
 
   it('a count held under "Loading…" is told with the ask it ran: its own size, and for Combined only the same stresses', () => {
@@ -510,8 +545,8 @@ describe('barRun — a bar from its slot', () => {
     // Never landed: nothing held.
     expect(heldFor(ss(20), undefined)).toBeUndefined()
     // The bar's run carries both to the page, and the page prints the held size under the held count.
-    expect(barRun(null, heldFor(ss(40), { reading: headline(7), ask: ss(20) }), 'k')).toEqual({ kind: 'loading', held: headline(7), heldSize: 20 })
-    expect(barRun(null, undefined, 'k')).toEqual({ kind: 'loading' })
+    expect(barRun(null, heldFor(ss(40), { reading: headline(7), ask: ss(20) }), 'k', true)).toEqual({ kind: 'loading', held: headline(7), heldSize: 20 })
+    expect(barRun(null, undefined, 'k', true)).toEqual({ kind: 'loading' })
     const moved = { ...START_SETTINGS, size: { ...START_SETTINGS.size, 'social-security': 40 } }
     const v = barsOf(stressView({ startCalendarYear: START, plan: headline(9), planClockYears: 0, offers: stressOffers(DEV_SEEDS.health), committed: moved, bars: new Map<StressBarId, StressBarRun>([['social-security', { kind: 'loading', held: headline(7), heldSize: 20 }], ['combined', { kind: 'loading' }]]), stateClause: null, refiguring: false, noDate: false }))
     const bar = v.bars.find((b) => b.id === 'social-security')!

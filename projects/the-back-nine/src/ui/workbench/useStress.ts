@@ -26,7 +26,7 @@ import { canonicalIdentityToken } from '@shared/model'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import type { CopySlotLanes, CopySlotView, RunnerRefusal, WhatIfReading } from './whatIfRun'
 import { whatIfSlotView } from './whatIfRun'
-import { createStressSlot, stressKey, stressPlan, type StressAsk, type StressSlot } from './stressRun'
+import { createStressSlot, stressKey, stressPlan, type StressAsk, type StressRun, type StressSlot } from './stressRun'
 import { answerKey } from './tableRun'
 
 /** A bar of the chart that runs: each stress, and Combined. */
@@ -121,13 +121,31 @@ export type StressBarRun =
   | { readonly kind: 'withheld' }
   | { readonly kind: 'answer-error' }
 
+/**
+ * Whether a slot's state was built on the committed answer (`aKey`, its `answerKey`). The slot learns of a new answer
+ * only at its next ask (an effect, after paint), so on the first frame back on the page after the answer moved, its
+ * state is still the older answer's. A run's state names its answer; a refusal's and a withheld base's key starts with
+ * it. A state built on a failed or incomplete answer names none, and this hook never asks on one (it asks only where
+ * the answer offers stresses), so such a state is always an older answer's. A state still waiting for a final answer
+ * shows only parts, each judged by its own key.
+ */
+export function slotOnAnswer(run: StressRun, aKey: string): boolean {
+  if (run.kind === 'run') return run.answerKey === aKey
+  if (run.kind === 'refused' || run.kind === 'withheld') return run.key.startsWith(`${aKey}|`)
+  return run.kind === 'waiting'
+}
+
 /** A bar's run from its slot's view on its own ask (null: the slot holds another ask, or none yet). `answerKey` is the
  *  committed answer's (`answerKey`): a reading landed on another answer is updating, never current. The slot learns of a
  *  new answer only at its next ask (an effect, after paint), so on a return to the page after the answer moved its view
- *  still reads current on the first frame; the key catches it. */
-export function barRun(view: CopySlotView<StressRefusal> | null, held: HeldCount | undefined, answerKey: string): StressBarRun {
+ *  still reads current on the first frame; the key catches it. `onAnswer` (`slotOnAnswer`) catches the same frame for
+ *  what carries no reading: an older answer's refusal, withheld base or failed run is not this answer's to show, so the
+ *  bar waits under its held count for its own ask ((d) of the whole-file review leftovers: it flashed the older
+ *  answer's failure words for a frame). */
+export function barRun(view: CopySlotView<StressRefusal> | null, held: HeldCount | undefined, answerKey: string, onAnswer: boolean): StressBarRun {
   const loading: StressBarRun = { kind: 'loading', ...held }
   if (view === null) return loading
+  if (!onAnswer && (view.kind !== 'shown' || view.many.kind === 'error')) return loading
   if (view.kind === 'refused') return { kind: 'refused', refusal: view.refusal }
   if (view.kind === 'withheld') return { kind: 'withheld' }
   if (view.kind === 'answer-error') return { kind: 'answer-error' }
@@ -224,7 +242,7 @@ export function useStress({ snapshot, active, lanes }: { readonly snapshot: Memo
   for (const [id, ask] of asks) {
     const snap = snaps.get(id)!
     const view = snap.run.bundleKey === stressKey(ask, answer) ? whatIfSlotView(snap) : null
-    const run = barRun(view, heldFor(ask, landed.get(id)), aKey)
+    const run = barRun(view, heldFor(ask, landed.get(id)), aKey, slotOnAnswer(snap.run, aKey))
     bars.set(id, run)
     const many = snap.many
     if (run.kind === 'ready' && !run.updating && many?.kind === 'ok' && landed.get(id)?.key !== many.key) {

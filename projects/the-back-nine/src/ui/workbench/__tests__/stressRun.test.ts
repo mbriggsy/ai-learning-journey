@@ -404,4 +404,31 @@ describe('useStress — asks only while the page shows, only when something move
     expect(result.current.bars.get('combined')).toEqual({ kind: 'loading' })
     expect(result.current.bars.get('social-security')).toMatchObject({ kind: 'loading', held: { kind: 'headline' }, heldSize: 40 })
   })
+
+  it('back on the page after the answer moved, no frame shows the older answer’s refusal: the bar waits for its own ask', () => {
+    // (d) of the register's *Stress Test's whole-file review leftovers…*. A live draft with no seed is the runner's own
+    // refusal (never reached on a committed final answer: the test's way to a refused bar).
+    const { slotLanes } = setup()
+    const refused = { answer: spine(DEV_SEEDS.health, 's1'), draft: { ...DEV_SEEDS.health, seed: undefined } } as unknown as MemoryModelSnapshot
+    const moved = { answer: spine(DEV_SEEDS.health, 's2'), draft: { ...DEV_SEEDS.health, seed: SEED } } as unknown as MemoryModelSnapshot
+    /** The Social Security bar on every render, the first frame back among them. */
+    const seen: (string | undefined)[] = []
+    const { rerender } = renderHook(
+      (p: { snapshot: MemoryModelSnapshot; active: boolean }) => {
+        const s = useStress({ snapshot: p.snapshot, active: p.active, lanes: slotLanes })
+        seen.push(s.bars.get('social-security')?.kind)
+        return s
+      },
+      { initialProps: { snapshot: refused, active: true } },
+    )
+    expect(seen.at(-1)).toBe('refused')
+    // The page is left, the answer moves, and the page is shown again: the slot still holds the older answer's state
+    // until the effect asks, after the first render.
+    rerender({ snapshot: moved, active: false })
+    seen.length = 0
+    rerender({ snapshot: moved, active: true })
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen).not.toContain('refused')
+    expect(seen.at(-1)).toBe('loading')
+  })
 })

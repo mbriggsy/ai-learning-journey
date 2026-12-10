@@ -1726,9 +1726,6 @@ rasterizer SILENTLY
 
 ## Other
 
-- **(b9-6) `docs/plans/features/README.md`'s index is stale.** It has no rows for the pay-check, schema-v4 or build-2 specs,
-  and its prose still calls the working-year tax floor "the next build". Fix it in build 2's U12 docs pass: add the three
-  rows, and rewrite the "All of them are shipped except…" sentence from the roadmap.
 - **A filed prescription in this repo is ~25-40% executable as written** — thrice-measured (5-of-11,
   2-of-5, 1-of-5 clean). Drifted anchors, mechanisms the code does not have, edits that would write NEW
   false claims. **Open every cited line before executing; budget as if it were unwritten.** A prescription

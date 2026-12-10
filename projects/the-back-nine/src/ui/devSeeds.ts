@@ -1453,7 +1453,7 @@ function widestNameAloneOnTypical(d: ScenarioDraft): Pick<ScenarioDraft, 'people
  *  is the stream itself, six characters (Social Security alone reaches six only with both benefit bases near the `pia-over-ceiling` cap,
  *  each claimed at 70: above about $96,700 a year if born 1960 or later, by 1.24, from about $90,900 if born 1943 to 1954, by 1.32). TAX-FREE (a non-qualified annuity whose whole
  *  payment is return of basis): a retired year's income above spending is dropped while its tax is paid from savings
- *  (the register's Tier 1 *Money coming in beyond what the household spends is thrown away…*), so a taxable stream drains
+ *  (the register's *A retired year's income above spending is dropped…*), so a taxable stream drains
  *  the portfolio of a household it more than covers, and neither plant below would reach its class. */
 const untaxedStreamEach = (annualRealToday: number): ScenarioDraft['incomeStreams'] =>
   ([0, 1] as const).map((ownerIndex) => ({

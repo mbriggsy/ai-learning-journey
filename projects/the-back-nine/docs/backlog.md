@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **316 open items** (440 entries, 124 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **315 open items** (440 entries, 125 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -7370,7 +7370,9 @@ re-clear it from this list.
 
 ## Tier 4 — hygiene (no user-visible wrong answer)
 
-### CI's browser install swings from 5 to 28 minutes on healthy runs — the job limits catch a hang, not the flake
+### ✅ CLOSED 2026-12-10 — CI's browser install swings from 5 to 28 minutes on healthy runs — the job limits catch a hang, not the flake
+
+**✅ CLOSED 2026-12-10 (b9-67): the warm install downloads no package from the mirror.** Read by run id. Cold key (runs 48564855574 and 48565878307, `0d2062db2` and `a01643369`; the second started before the first had saved the key): "none kept yet", then "27 kept for the next run (35M)" (one job kept 17, 22M), apt's own line "Need to get 36.0 MB of archives", the step 18 to 45 seconds. Warm key (run 48580281581, `1ef1c2996`, all four browser jobs): "27 restored from the last run", apt's line "Need to get 0 B/36.0 MB of archives", the step 20 to 29 seconds. So the 28-minute shape (177 MB at 106 kB/s) can now come back only when the package set changes or the key does (a new lockfile, a new runner image). **What it does not cover:** `apt-get update` still reads the mirror's lists every run (5.8 MB in under a second on both), and the outright failure ("Unable to locate package", a mirror mid-sync) is a lists fault, so the four tries with growing waits stay its only cover. The "next ten runs" reading is dropped: a mirror fast on both runs cannot show the saving in seconds, and apt's "Need to get 0 B" is the proof. If an install runs long again, read that line first.
 
 `S` · **pilot** · filed 2026-12-09 (b9-53, from b9-52's read of the quick job's runs). The quick job's `pnpm exec playwright install --with-deps chromium webkit` step took 5 minutes (run 48326469594, job 10), 16 (48369433376, job 20) and 28 (48377155709, job 33, then green) on runs that all passed; the run before 48377155709 took 40 seconds. The fit thirds and the recommendation chart-text job run the same install (`chromium` only). Since 2026-12-09 every job of both workflows carries a `timeout-minutes` sized from its worst green of the last 40 runs plus a 28-minute install (45 the quick job, 60 the unit job and each fit third, 75 the chart-text job), so a true hang fails within the hour instead of GitHub's six; a slow install still slows every push that meets one.
 

@@ -3,7 +3,7 @@ title: "A level-clamp in a shared price index erases a year from any GROWTH rati
 date: 2026-09-26
 phase: Act 4 hardening (the IRMAA price frame, 1c97f55d; caught the same day by the ultramode review wf_d11fd151-d48, F12)
 modules: [src/engine/priceIndex.ts, src/engine/healthOverlay.ts, src/engine/__tests__/healthOverlay.test.ts, src/engine/__tests__/medicarePricing.test.ts]
-tags: [price-index, clamp, growth-ratio, level-vs-ratio, pre-anchor, oracle-independence, equivalent-mutant, irmaa, statute-dates, price-shift, inflationShift, priceShift, anchor-year, after-the-anchor, cpiRateFor, stress-test, higher-inflation, year-zero-inert, anchor-year-residual, priceFrameBase]
+tags: [price-index, clamp, growth-ratio, level-vs-ratio, pre-anchor, oracle-independence, equivalent-mutant, irmaa, statute-dates, price-shift, inflationShift, priceShift, anchor-year, after-the-anchor, cpiRateFor, stress-test, higher-inflation, year-zero-inert, anchor-year-residual, priceFrameBase, vacuous-probe, regime-witness, start-year, build-year, convergence-arm, flat-years, full-basis, torpedo-regime, priceShiftFor]
 ---
 
 ## Problem
@@ -90,3 +90,26 @@ Two consequences:
 
 What it adds: a clamp also decides where a perturbation of the index can begin. Start it where the level and the growth
 reads agree (after the anchor), and remember that every probe set at or before the anchor reads the unperturbed path.
+
+## Extended (2026-12-10, b9-70, `39da86444`): a probe that reaches a regime through its start year goes vacuous when the regime's start moves, and only its witness turns it red
+
+`39da86444` moved the shift's start to after the later of the plan's build year and the anchor year (the register's
+*Stress Test's whole-file review leftovers…* (h), the out-of-date note above). That made an older probe vacuous.
+Combined's convergence arm (`src/engine/__tests__/taxOverlay.test.ts`) ran one-year plans built in 2046 and 2066 to reach
+lines the shift had lowered for 20 and 40 years. Once the shift started after each plan's own build year, year 0 of
+those plans read the law's lines, and the grids proved nothing. The arm went red only because its witness asserted "the
+shift reaches this household".
+
+The rebuild is a plan built in 2026 and probed in its sim year 20 and 40, with every year before the probe flat (no
+return, no flow, no income, no pay), so the probe year opens on the buckets as given, in a calendar year whose lines the
+shift has lowered. The pool had to change too. A taxable pile at full basis did not survive the flat years: the basis
+falls with prices, and the gain lifted the household out of the torpedo regime (slope 0.48 where the arm needs 0.857).
+Roth dollars did survive. The arm reads k = 0.857 with and without the shift, and it keeps two witnesses beside the
+bound: "the shift reaches this household" and "the regime the cap was raised for" (the slope above 0.78).
+
+What it adds: a probe that reaches a regime through a start year (a calendar year, a build year, an age) rests on a fact
+another commit can move. Every such arm carries a line that fails when the regime is not reached, beside the lines that
+measure inside it; without that line the arm stays green over a run that tests nothing (insight 006's wrong regime, met
+by a test that once reached the right one). And when the probe is rebuilt, check that the regime survives the route
+there: flat years still move prices, and a figure that follows prices, like a taxable basis, can carry the household
+out of the regime before the probe year.

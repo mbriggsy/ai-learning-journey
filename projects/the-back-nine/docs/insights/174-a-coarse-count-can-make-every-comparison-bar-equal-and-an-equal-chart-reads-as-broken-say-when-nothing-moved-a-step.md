@@ -3,7 +3,7 @@ title: A coarse count can make every comparison bar equal, and an equal chart re
 date: 2026-11-25
 phase: Act 6 (RC11 Stress Test, b9-11; tightened in milestone 2's review, a883c5e4)
 modules: [src/ui/screens/retirement/stressView.ts, src/ui/ringReading.ts, src/engine/confidence.ts, src/ui/copy.ts, e2e/rc-screens.spec.ts]
-tags: [stress-test, x-of-10, coarse-count, quantization, equal-bars, looks-broken, did-it-run, none-moves, stressNoneMoves, no-number, failed-bar, indeterminate, on-track-band, comparison-chart, e2e-witness, combined, compounding, costs-nothing, equal-count, falling-aggregate, bin-width, widest-bin, size-bound, xOfTenClamp, BANDS, stressSameCount, stressCombinedLowerAfterSame, caddie-walk, homesale, rounding-grain, before-after-pair, print-alike, rise-as-none, risePair, higher-taxes, buckets, parse-check, reassurance, other-half, true-by-logic, rarer, less-likely, stressCombinedHowLikely, all-at-once]
+tags: [stress-test, x-of-10, coarse-count, quantization, equal-bars, looks-broken, did-it-run, none-moves, stressNoneMoves, no-number, failed-bar, indeterminate, on-track-band, comparison-chart, e2e-witness, combined, compounding, costs-nothing, equal-count, falling-aggregate, bin-width, widest-bin, size-bound, xOfTenClamp, BANDS, stressSameCount, stressCombinedLowerAfterSame, caddie-walk, homesale, rounding-grain, before-after-pair, print-alike, rise-as-none, risePair, higher-taxes, buckets, parse-check, reassurance, other-half, true-by-logic, rarer, less-likely, stressCombinedHowLikely, all-at-once, order, ordering, worst-first, most-to-least, order-words, measure-free, nearest-noun, order-stability, plan-seeds, roughly, ordered]
 ---
 
 ## Problem
@@ -118,3 +118,27 @@ item (i)) and built next (insight 206's 2026-12-10 extension).
 What it adds: a reassurance true by logic is read as a claim about the reader's odds unless it also says what the page
 does not show; give it its other half ("but a few can pile up"). And on a page whose main quantity is odds, pick a word
 that quantity cannot claim: "less likely" is read as the odds the page counts, "rarer" as the events.
+
+## Extended (2026-12-10, b9-68, the same-count line's order): an order under a coarse count is a claim like a size, and its words name the bad end in front of the list
+
+Where several bars print Baseline's count, the grouped line now names them worst first (the register's *Stress Test's
+whole-file review leftovers…* (i); `slots.stressSameCount`'s `ordered`, sorted on the engine's 1% grid, ties keeping
+the page's order). Two lessons from the one unit.
+
+- **Measure where the order stops holding, before any words promise one.** Each bar's own run was read across plan
+  seeds through the app's own calls: eight retired seeds at eight plan seeds each, 2,000 futures a run, and `dip` and
+  `date` at three plan seeds each. On the retired seeds 7 of 72 bar pairs changed places between plan seeds, every one
+  a pair within 30 failed futures of 2,000 (1.5 points) of each other; no pair further apart ever did. So the order
+  shipped with "roughly".
+- **The order's words name the bad end, and sit in front of the list.** The first words, ", listed roughly from most to
+  least", named no measure. One fresh reader took it for most to least likely. The false-pass hunter held it for the
+  backwards reading: the nearest noun is "odds", so "most odds first" turns the list round, and the reader tests the
+  mildest pair and sees 9 of 10 (the calm direction). "Worst first" cannot be turned round. Put after the names, it
+  sent the second reader to the chart, whose bars keep the table's order. In front of the names ("Roughly worst first:
+  Market drop now, Higher inflation, Lower returns, …") the third reader read it right.
+
+What it adds: an order is a claim like a size (the 2026-12-09 extension above). Under a coarse count, measure across
+seeds where the order stops holding, and word it to that. Name the bad end ("worst first"), never a measure-free "most
+to least": a reader fills the missing measure from the nearest noun, as [[200]]'s reader fills a missing comparator
+from the plan on screen. And put the order's words in front of the list they order, or the reader goes looking for the
+order somewhere else on the page.

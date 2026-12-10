@@ -3,7 +3,7 @@ title: A modal-close focus-restore guard that reads focus position at exit-compl
 date: 2026-07-09
 phase: P3·U12 (the AssumptionPanel — the sheet→sheet routing guard)
 modules: [src/intake/controlSheet.tsx]
-tags: [focus-management, modal, onExitComplete, animate-presence, jsdom-vs-browser, live-walk, a11y, regression, sheet-family, exit-animation, late-blur-commit, edit-ending, commit-focused]
+tags: [focus-management, modal, onExitComplete, animate-presence, jsdom-vs-browser, live-walk, a11y, regression, sheet-family, exit-animation, late-blur-commit, edit-ending, commit-focused, base-ui, finalFocus, onOpenChangeComplete, FloatingFocusManager, callback-order, explicit-ask, default-guard, tray, phone-sheet, TrayRefresh]
 ---
 
 ## Problem
@@ -70,3 +70,19 @@ dismiss (`commitFocused`), and makes the body's writes no-ops once its ending ra
 a teardown callback sees a subtree that is still attached, and that subtree can still change state. Any "this
 session is over" logic must first flush what the dying subtree still holds (a focused field, a pending debounce),
 and a test that closes a sheet must close it the way a person does (Escape with focus still in the field).
+
+## Extended (2026-12-10, b9-69, `5f54324e1`): Base UI asks `finalFocus` after it reports the close complete, and a function passed on every close switches off its guard
+
+A Refresh in the phone's Action Items sheet shuts the sheet and sends focus to the page's heading (`TrayRefresh`,
+`src/ui/kit/Tray.tsx`; [[206]]'s 2026-12-10 extension). The first build set a flag on that close, passed `finalFocus` a
+function that read it, and cleared the flag in `onOpenChangeComplete`. Base UI asks `finalFocus` only when the sheet has
+left the page, after `onOpenChangeComplete` has run, so the flag was already clear and focus went back to the handle
+under the page's foot. The flag now stands until the tray opens again. The adversary, reading `FloatingFocusManager`'s
+source, found the second half: a function passed as `finalFocus` counts as an explicit ask, and an explicit ask switches
+off Base UI's guard for focus that has already moved outside the dialog. Passed on every close, it would pull focus back
+from wherever the household had sent it. `finalFocus` is now passed only for a Refresh's close.
+
+What it adds: this insight's teardown lesson holds inside one library's own callbacks. A close runs them in the
+library's order, and state cleared in an earlier callback is gone when a later one reads it; find that order in the
+library's source before putting state between them. And an option passed on every call is not the same as an option
+left out: giving it at all can switch off a default the library applies only when nobody asked.

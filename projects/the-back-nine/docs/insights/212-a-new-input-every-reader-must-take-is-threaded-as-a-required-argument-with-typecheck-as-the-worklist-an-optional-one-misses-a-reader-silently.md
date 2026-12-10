@@ -3,7 +3,7 @@ title: A new input that every reader must take is threaded as a REQUIRED argumen
 date: 2026-12-09
 phase: The RightCapital mandate, map item 8 (the engine-stresses plan's U6, b9-49, `123929ab`; the plan's whole-file review, b9-51, `2a4fcc10`)
 modules: [src/engine/priceIndex.ts, src/engine/taxCore.ts, src/engine/stateTax.ts, src/engine/payrollTax.ts, src/engine/healthOverlay.ts, src/engine/taxOverlay.ts, src/engine/magiLandscape.ts, src/engine/workingYearLedger.ts, src/engine/validation/__tests__/acaProbeInertness.test.ts]
-tags: [required-argument, optional-argument, default-zero, typecheck-worklist, bottom-up, leaf-first, context-type, codemod, typescript-compiler-api, test-call-sites, literal-zero, plan-readers, price-shift, priceShift, inflationShift, taxRateFactor, rateFactor, census-test, source-text-pin, acaProbeInertness, e2e-outside-typecheck, rosy, stress-test, thread-a-parameter, staleness-exposure, priceFramedSpendingForRun, loan, deflator, trend-edition, predicate-reader, blank-meaning, nullish-default, one-predicate, budgetOopOwed, no-run-fallback, workingYearQuote, extrasValue, out-of-pocket]
+tags: [required-argument, optional-argument, default-zero, typecheck-worklist, bottom-up, leaf-first, context-type, codemod, typescript-compiler-api, test-call-sites, literal-zero, plan-readers, price-shift, priceShift, inflationShift, taxRateFactor, rateFactor, census-test, source-text-pin, acaProbeInertness, e2e-outside-typecheck, rosy, stress-test, thread-a-parameter, staleness-exposure, priceFramedSpendingForRun, loan, deflator, trend-edition, predicate-reader, blank-meaning, nullish-default, one-predicate, budgetOopOwed, no-run-fallback, workingYearQuote, extrasValue, out-of-pocket, PriceShift, union-type, neutral-member, as-const, literal-widening, memo-key, frozen-value, priceShiftFor, priceShiftOfRun, import-allowlist, anchor-year-residual]
 ---
 
 ## Problem
@@ -108,3 +108,27 @@ What it adds: a required argument lists the code that computes with a new input,
 whatever the blank means, so a change of meaning has readers no compiler lists. When a blank changes meaning, grep every
 `?? 0`, every `=== undefined` and every "no run" fallback that reads the field or the run built from it, and give the
 new meaning ONE predicate that each of them reads, so the next reader finds the meaning by name.
+
+## Extended (2026-12-10, b9-70, `39da86444`): when a threaded input changes shape, keep the neutral value a member of the new type, and the worklist is only the callers that carried a number
+
+`39da86444` (the anchor-year residual, the register's *Stress Test's whole-file review leftovers…* (h)) changed the
+threaded price shift from a number to `0 | { points, after }` (`PriceShift` in `src/engine/priceIndex.ts`): 0 on the
+law's path, or the stress copy's points with the year they start after. The literal 0 still fits the new type, so about
+360 test calls and every reader of the plan's own run stood untouched, while every bare `number` failed typecheck. The
+worklist was 17 source sites and about 45 test sites, exactly the ones that had to decide a start year. Three things
+came with it:
+
+- An object literal with no type annotation widens 0 to `number`, so a test context built that way needs
+  `priceShift: 0 as const`.
+- `priceShiftFor` hands out one shared frozen value per (start year, points), so the two memos (the level's, and the
+  Medicare surcharge lines' in `healthOverlay.ts`) key on the value itself, which carries both numbers. The adversary's
+  P2: the second memo's key was unpinned until a points-only key was planted there and seen red.
+- A source-import allowlist (`src/engine/__tests__/workingYearLedger.test.ts`, KTD12: the picture composes the run's own
+  functions and nothing else) turned three call-site builds into one run-owned read, `priceShiftOfRun` in
+  `src/engine/simulate.ts`. That removed three hops a test would otherwise have had to pin (insight 165's 2026-12-09
+  extension).
+
+What it adds: when a threaded input changes shape, keep the neutral value a member of the new type. The compiler's
+worklist is then exactly the callers that carried a real value and now have more to decide, and the hundreds of neutral
+callers need no edit. A memo keyed on a shared value is pinned only once a key that drops one of the value's fields has
+been planted and seen red.

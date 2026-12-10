@@ -3,7 +3,7 @@ title: "A planted fault proves only what its location can reach: mutants planted
 date: 2026-11-23
 phase: build 2 (the surplus question) — the Phase A engine review, U4's mutant pass, the go-live's fit verifiers; the frames-outside plan's rung 3; the seat plan's U2
 modules: [src/engine/moneyGrain.ts, src/engine/taxOverlay.ts, src/engine/__tests__/workingYearCredit.test.ts, src/intake/gestureHold.ts, src/ui/styles/survivor.css, e2e/vertical-fit.spec.ts]
-tags: [mutation-testing, planted-fault, plant-location, producer-consumer, carried-value, both-ends, float-lineage, knife-edge, unreachable-branch, served-module, page-route, equivalent-mutant, domain-equivalent, browser-equivalent, react-19, useEffect, layout-effect, jsdom-probe, allAlive, seam-name, no-op-plant, output-digest, margin-in-the-aim, overCliff, lineTrial, identical-output, marketplace-margin, hop, hand-off, leaf-by-hand, pin-each-hop, threaded-parameter, stockShocks, taxRateFactor, inflationShift, copyRunFor, prepareWorkingYearFloor, one-line-deletion, stress-test]
+tags: [mutation-testing, planted-fault, plant-location, producer-consumer, carried-value, both-ends, float-lineage, knife-edge, unreachable-branch, served-module, page-route, equivalent-mutant, domain-equivalent, browser-equivalent, react-19, useEffect, layout-effect, jsdom-probe, allAlive, seam-name, no-op-plant, output-digest, margin-in-the-aim, overCliff, lineTrial, identical-output, marketplace-margin, hop, hand-off, leaf-by-hand, pin-each-hop, threaded-parameter, stockShocks, taxRateFactor, inflationShift, copyRunFor, prepareWorkingYearFloor, one-line-deletion, stress-test, one-token-revert, planted-revert, hand-built-object, TableMeta, real-run-test, count-floor, selector, difference-set, named-members, copy-guard, unbuildable-fixture, reach, home-sale-tax, run-out-reason]
 ---
 
 ## Problem
@@ -118,3 +118,28 @@ pinned the build option").
 What it adds: "both ends" generalizes to every hop. A parameter threaded through four calls has four places to be
 dropped, and a test that feeds the leaf by hand proves only the leaf. For each new parameter, pin it once from the
 entry point the product calls, and plant a deletion at each hand-off line to prove the pin sees it.
+
+## Extended (2026-12-10, b9-72, build 2's whole-file review round 2, `26d4ae7c4`): every surviving revert sat at a hand-built object, a count floor let a selector revert pass, and a fixture nobody could build was a finding about reach
+
+Round 2's planted-revert seat made 31 one-token reverts of round 1's fixes and ran the pinning tests. Four stayed green,
+and every survivor sat where a test hand-builds the object the producer makes, or compares a sentence with the slot that
+renders it. The hand-built object was a `TableMeta` typed by hand, so the producer's new field, and which draft a
+what-if reads it off, were never read off a real run. One real-run test closed three of the four. The planted-revert seat and the round's testing
+seat found two more things:
+
+- **A count floor below the old selector's count lets a selector fix revert green.** Round 1 moved the copy guard's
+  sweep from build 2's key prefixes to a rule ([[081]]'s 2026-12-10 extension). The rule selected 106 strings, the old
+  prefix filter 76, and the test's floor asked for 73, so putting the old selector back passed every test. The pin now
+  names one member of each family the old selector missed.
+- **A fixture nobody can build is a finding about reach.** Two adversaries could not build a working year that runs out
+  of money with a left over. The testing seat could: only a cost outside the pay check's lines (a home sale's tax, with
+  no cash kept) drains savings in a year whose check shows a left over, $16,985 here. The run-out reason is now pinned
+  off that real run, with both sentences typed by hand.
+
+What it adds: a hand-built object is a place no plant upstream of it can reach. A test that types the producer's output
+by hand proves the consumer, never the producer (this insight's first case, here in the copy layer), so wherever a fix
+changes what a field holds or where it is read from, build the object off a real run. A count can only prove "at least
+this many": pin a selector fix with named members from the difference between the new set and the old. And this
+insight's root cause says to check whether a survivor's state can exist; this case runs the other way. Before calling a
+state unreachable, ask what moves money outside the lines the seats were reading, and when one seat builds what others
+could not, have it say what made it possible.

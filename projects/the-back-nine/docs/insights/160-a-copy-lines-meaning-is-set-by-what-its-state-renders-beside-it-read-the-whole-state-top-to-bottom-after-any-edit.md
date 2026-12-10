@@ -3,7 +3,7 @@ title: A copy line's meaning is set by what its state renders beside it — a fi
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 4 to 9, and b9-10's 2026-09-27 price re-pin
 modules: [src/ui/copy.ts, src/ui/FuckOffDate.tsx, src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx]
-tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence, leave-out, reason-sentence, cross-surface, quoted-figure, paid-directly, own-plan, working-year-fork, same-commit, cold-read-bundle, one-household-per-bundle, cross-household, screenshots, spouse-seat, oopHelp, oopHelpKeyFor, workingCostEnteredPremiumLater]
+tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence, leave-out, reason-sentence, cross-surface, quoted-figure, paid-directly, own-plan, working-year-fork, same-commit, cold-read-bundle, one-household-per-bundle, cross-household, screenshots, spouse-seat, oopHelp, oopHelpKeyFor, workingCostEnteredPremiumLater, held-count, held-aggregate, loading-veil, landing-order, shared-worker, combined, stress-test, heldFor, heldCombinedFits, every-frame, first-frame]
 ---
 
 ## Problem
@@ -208,3 +208,22 @@ What it adds: this insight's law runs both ways. A line's meaning is set by the 
 puts two households' screens side by side builds a state no household sees. Give a cold reader one household per
 bundle, or say on each screen whose it is; and before acting on a contradiction a reader finds across screens, check
 that one household can see both lines.
+
+## Extended (2026-12-10, b9-67, `e06e95f74`): a held aggregate is honest only beside the parts it ran with, and parts that land one by one change that at every landing
+
+While a Stress Test Refresh runs, each bar keeps its last landed count under "Loading…" (the register's *Stress Test's
+whole-file review leftovers…* (c)). The first fix kept Combined's held count whenever Combined's stresses were
+unchanged, on the reasoning that each single bar beside it prints its own held size, so the held row is one earlier run,
+whole. That is true for the first frame only. The lanes share one engine worker and the singles are asked first. On a
+slider's Refresh from 20% to 40%, Social Security landed "40% less: 8 of 10" while Combined still showed the 20% run's
+"3 of 10" until its own run, the last, came in. The truth at 40% was 2 of 10, so the held row read better than the
+plan: the calm direction. Every unit test and the first browser look passed, because each read the frame right after
+the press; the adversary seat found it. Combined's held count now leaves as soon as any bar beside it shows a size it
+did not run (`heldCombinedFits` in `src/ui/workbench/useStress.ts`), and the hook's own test lands Social Security
+alone and sees Combined's count leave.
+
+What it adds: this insight's law holds over time as well as across a page. A figure held while new runs work is read
+against whatever has landed beside it, and that changes at every landing. Write down the order in which the page's
+parts really arrive (here one shared worker, the singles first, the aggregate last), and check the claim at each step of
+that sequence, never only at its first frame. [[159]] is the store-side form: a state that matches at both ends says
+nothing about the frames between.

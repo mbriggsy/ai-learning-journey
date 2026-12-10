@@ -3,7 +3,7 @@ title: A tool a gate or a start step names must live where the backups reach —
 date: 2026-11-19
 phase: The laptop change (the Dell's death, 2026-11-19)
 modules: [TODO.md, scripts/, docs/]
-tags: [backups, session-folder, tools, gate-tools, records, laptop-death, durability, repo-is-the-archive, session-journal, council-words, git-archive, walk-record, card-shorthand]
+tags: [backups, session-folder, tools, gate-tools, records, laptop-death, durability, repo-is-the-archive, session-journal, council-words, git-archive, walk-record, card-shorthand, measurement-record, durable-folder, record-folder, b9-build2-surplus, u11, u12, register-entry, queue-pointer, laptop-change]
 ---
 
 ## Problem
@@ -52,3 +52,21 @@ there, so text only; delete the junction ALONE before removing the copy) and saw
 overturned the literal reading: the card's '"this answer" on … step 14' named a noun problem on two hosts, since step 14
 had only ever said "Your answer". A card's quote can be shorthand, so before fixing a lost finding, re-capture the tree
 that was walked ([[150]] has the same archive move for an old build's tests).
+
+## Extended (2026-12-10, b9-70 and b9-71, build 2's U12): a queue item pointed at a session folder for a month, and only the figures a close had typed into TODO survived
+
+Build 2's plan put U1's and U11's measurement record in "the durable folder `b9-build2-surplus\`" under
+`~/.claude/projects/…`, with "Files: none in the repo" (`docs/plans/features/working-year-surplus-build-spec.md`, U1;
+U11 says "The record goes in `b9-build2-surplus\`"). b9-4's close (2026-11-08) ranked U12 next and told it to carry
+U11's figures "from the README § U11, never re-typed from memory". U12 stayed ranked first for a month. When it ran,
+the folder was not on this laptop or in the backup (searched 2026-12-10; the register's CLOSED *Money coming in beyond
+what the household spends is thrown away…*): it sat outside the repo and outside the backup's allowlist, and it was gone
+after the laptop change. A second folder, the plan readers' copy, had gone the same way on 2026-11-19. What survived was
+one sentence of figures a close had typed into TODO with their seeds. Anything else U11 measured is unmeasured until it
+is run again.
+
+What it adds: a measurement a later unit must cite goes into the repo, on its register entry, the day it is made. The
+register entry is where the later unit reads, and the one copy that lasted here was a TODO sentence that carried its
+seeds. A plan that calls a folder "durable" is making a claim about the backup's scope; check the claim against the
+allowlist before a queue item points at the folder, and when the queue points at a path outside the repo, move what it
+names before ranking the item.

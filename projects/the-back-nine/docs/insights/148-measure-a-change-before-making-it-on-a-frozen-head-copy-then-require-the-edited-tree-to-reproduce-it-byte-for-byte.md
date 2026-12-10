@@ -3,7 +3,7 @@ title: "Measure a change BEFORE making it, on a frozen `git archive` HEAD copy t
 date: 2026-10-31
 phase: the pay check's Phase C — U10's seed measurement (b9-6), the whole-file review's fix lanes (b9-9); the A6 byte-identity proof (b9-14)
 modules: [src/ui/devSeeds.ts, src/intake/workingYearQuote.ts]
-tags: [measurement, method, frozen-copy, git-archive, byte-identity, before-after, fix-lanes, parallel-agents, merge-file, junction, pure-refactor, verbatim-copy-in-test, seeded-sweep, engine-identity, live-side, tree-side, mtime, self-check, one-hook-probe, static-predicate, may-move, mid-run-state, predicted-identical, cached-base, tree-record, strip-field, additive-proof, digest, healthReadout, surtax, cpu-contention, run-alone, probe-record, recorder-digest, re-stamp, per-key-timing, observe-only, shared-recorder, recorder-hash, whole-arm-strip, every-key, timeout, slow-side, taxPaidP50, conversionP50]
+tags: [measurement, method, frozen-copy, git-archive, byte-identity, before-after, fix-lanes, parallel-agents, merge-file, junction, pure-refactor, verbatim-copy-in-test, seeded-sweep, engine-identity, live-side, tree-side, mtime, self-check, one-hook-probe, static-predicate, may-move, mid-run-state, predicted-identical, cached-base, tree-record, strip-field, additive-proof, digest, healthReadout, surtax, cpu-contention, run-alone, probe-record, recorder-digest, re-stamp, per-key-timing, observe-only, shared-recorder, recorder-hash, whole-arm-strip, every-key, timeout, slow-side, taxPaidP50, conversionP50, recorder-call, call-argument, tsx-strips-types, base-side, prediction-line, tableRequestsOn, leftOverState, strip-arm-path, weekly-identity, checkpoint]
 ---
 
 ## Problem
@@ -157,3 +157,20 @@ field observe-only, take out exactly that field, at the finest grain the digest 
 share, over every key; then the commit's identity line is itself the proof, not a sample written beside a MOVED line.
 Revert the strip before committing, or every later check is blind to the field. And a tool's quoted run time is its
 fast side on a good day: size any cap to the slow side, or set none.
+
+## Extended (2026-12-10, b9-72, `95d45f726`'s prediction line, corrected in `26d4ae7c4`): a commit that changes a recorder call's argument moves the base side too, so its prediction line covers the recorder
+
+The weekly identity run copies the tree's `record.ts` over the frozen base (the section above), and tsx strips types,
+so a base function handed a new argument stores whatever it is given. Only a missing function fails loudly.
+`95d45f726` changed the recorder's own call: it passed the left-over draft as `tableRequestsOn`'s third argument, where
+the base's `tableRequestsOn` took the shown state. Against the checkpoint (`5a78ba67`) the base side would digest a
+whole draft there, and the arm `table.meta.leftOverState` would move on every key that records a table, against a
+prediction line that named 14 keys. A reviewer found it by reading `run.mjs` four days before the Monday run would have
+shown about 90 unexplained moves. `26d4ae7c4`'s message corrects the prediction, and the Monday row of TODO's *Dated*
+table strips exactly that arm path for one run (`--strip=table.meta.leftOverState`), never all of `table.meta`
+(`docs/landmines.md`, the identity tool's entries).
+
+What it adds: both sides of the identity run share the tree's recorder, so a recorder edit lands on the base as well,
+and a changed call can move the base in a way no engine change predicts. A commit that changes a call in `record.ts`
+names in its prediction line the arm the recorder itself moves, and the next run strips exactly that path. A prediction
+line covers the recorder as well as the engine.

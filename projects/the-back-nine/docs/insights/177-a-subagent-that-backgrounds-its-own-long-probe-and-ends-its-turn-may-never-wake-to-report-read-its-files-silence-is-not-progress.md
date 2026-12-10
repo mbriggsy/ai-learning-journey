@@ -3,7 +3,7 @@ title: A subagent that backgrounds its own long probe and ends its turn may neve
 date: 2026-11-25
 phase: Act 6 milestone 2's whole-file review, round 3 (the harm-class gate, b9-1)
 modules: [process]
-tags: [agents, subagent, teammate, refuter, seat, orchestrator, background, run_in_background, monitor, task-notification, idle, idle-notification, wake, nudge, foreground, probe, vitest, console-log, writeFileSync, silence, deadline, abstention, insight-019, ultramode-review, workflow, fixer, fix-round, verifier-seat, empty-report, report-is-the-wait]
+tags: [agents, subagent, teammate, refuter, seat, orchestrator, background, run_in_background, monitor, task-notification, idle, idle-notification, wake, nudge, foreground, probe, vitest, console-log, writeFileSync, silence, deadline, abstention, insight-019, ultramode-review, workflow, fixer, fix-round, verifier-seat, empty-report, report-is-the-wait, builder-seat, rerun, exited-process, process-list, relayed-status, every-seat-brief, check-before-relaying]
 ---
 
 ## Problem
@@ -73,3 +73,16 @@ run, planted both faults and reported the evidence.
 What it adds: the same failure inside a workflow, where no nudge is possible, because a seat's turn ending IS its
 report. Never let a fix seat's own words be the proof. Put the proof in a verifier seat that runs after it and reads the
 tree, so a fixer that returns nothing useful costs a report, not the evidence.
+
+## Extended (2026-12-10, b9-71, build 2's whole-file review round 1): a builder's "the monitor will report" covered a process that had already exited, and the pilot passed it on unchecked
+
+The round's builder seat finished its edits, started a test rerun, and ended its turn with "the monitor will report the
+result when the rerun finishes". Nothing was running: the process had exited, nothing woke the builder, and its report
+was never written. The pilot relayed "the builder is waiting on a rerun" to Briggsy without looking, and he answered "i
+don't see anything running in the background". A process list and the missing report file settled it in one command,
+and one message ("run every command in the foreground, then write the report") finished the job.
+
+What it adds: this insight's fix was written into briefs for seats that probe, and a builder runs commands too. Every
+seat's brief says to run its commands in the foreground and never to end its turn while one runs. And before telling
+anyone that a seat is waiting on something, check the process list and the seat's report file: a relayed "still
+running" is a claim about the machine, and the machine answers it in one command.

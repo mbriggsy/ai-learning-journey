@@ -3,7 +3,7 @@ title: Single-sourcing by re-deriving a producer's INPUTS forks at its first ear
 date: 2026-07-10
 phase: Act 3 follow-up (the Medicare pricing unit — ultramode fold, wf_f185192f-11c)
 modules: [ui, intake]
-tags: [single-source, producer, early-return, disclosure, proxy, mutant, vacuous-witness, source-bind, medicare, counterfactual-run, producer-write, weakmap-memo, two-lists, host-list, clause-host, core-carries-decision, membership-test, countsRated, producer-record, two-causes, predicate-naming, quoteIsAveraged, ratedQuoteNote, first-year-lead, working-year-quote, rated-line, oneTimeLeverChanges, no-change, is-a-change, lever, apply-line, what-if-notes, one-time-money]
+tags: [single-source, producer, early-return, disclosure, proxy, mutant, vacuous-witness, source-bind, medicare, counterfactual-run, producer-write, weakmap-memo, two-lists, host-list, clause-host, core-carries-decision, membership-test, countsRated, producer-record, two-causes, predicate-naming, quoteIsAveraged, ratedQuoteNote, first-year-lead, working-year-quote, rated-line, oneTimeLeverChanges, no-change, is-a-change, lever, apply-line, what-if-notes, one-time-money, later-build, older-piece, bare-composer, host-seam, runReadsNoW, workingYearCostStaleLine, key-prefix, select-by-rule, lean-ban, R16, taxRateFactor, twin-call, act-6, build-2]
 ---
 
 ## Problem
@@ -120,3 +120,34 @@ a real one. Four of the review's seven lenses found it (b9-11, `bd3586c0`). The 
 
 What it adds: this insight's rule covers "is it a change?" as well as "is it allowed?". Every surface that describes a
 change reads the producer's own predicate for whether it changes anything, never the raw lever.
+
+## Extended (2026-12-10, build 2's whole-file review round 1, `95d45f726`): a later build hosts an older build's piece without the checks its first host did around it
+
+Eight seats read build 2 as it stands after Act 6. Every piece of build 2 had passed its own review, and the engine's
+credit, the saved shape and the drawer's timing came back clean; all 17 findings sat where Act 6's hosts meet it. Three
+share one shape: a later build reading an older build's piece without what the first reader had around it.
+
+- **(F2) A host that calls the composer bare.** The re-entry gate drew W's out-of-date line only where its report's
+  exposure said the run reads W. Act 6's banner called the composer bare, so once spending or the state moved, an
+  all-retired plan, whose run never reads W, was told on Snapshot, Probability and Cash Flows that "This answer still
+  uses your last figure for what a year costs while you're working". The check (`runReadsNoW`) now lives inside the
+  composers, `workingYearCostStaleLine` and `workingYearCostStaleDoor` (`src/intake/workingYearLeftOver.ts`), so every
+  host inherits it.
+- **(F3) A guard that picks its strings by the first build's names.** The test that bans a direction for the left-over
+  credit (the plan's R16) chose its strings by build 2's key prefixes, so 26 strings added by later builds were never
+  read, and one of them, the tray's Apply note, already said "can read lower". It now chooses by rule. How that fix was
+  pinned is [[165]]'s 2026-12-10 extension.
+- **(A4) An optional key the twin call never got.** The overlay gained an optional key, `taxRateFactor`, and the money
+  picture's year-0 floor, the overlay's twin call, never passed it (no caller reaches it on a stressed run today). The
+  price shift had been made a REQUIRED argument, so the compiler listed every caller; the optional factor listed none
+  ([[212]]).
+
+Also from the round: one verifier's probe raised a P2 to a P1 by reproducing a case the finder had only inferred. On
+`datesaved` with a deposits what-if, Savings' what-if chart said "Your plan counts none of it as saved" beside the plan's
+"your plan adds ~$150,000".
+
+What it adds: when a new build hosts an older build's piece, part of that piece's honesty lived in its old hosts. Move
+each check into the piece itself (the composer, never only the gate that called it), have a guard choose its targets by
+the rule it enforces rather than by the names the first build used, and make an input the piece's twin calls must share
+a required argument. Then look for the findings where the two builds meet: a piece that passed its own review is
+reviewed again through each host that now reads it.

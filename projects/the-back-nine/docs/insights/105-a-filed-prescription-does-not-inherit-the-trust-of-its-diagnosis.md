@@ -3,7 +3,7 @@ title: A filed prescription does not inherit the trust of its diagnosis — audi
 date: 2026-07-27
 phase: U17 — the S5 residue sweep (the pre-work before S6)
 modules: [TODO.md, src/ui/styles/recommendation.css, src/ui/__tests__/recommendationSaveGesture.test.tsx, src/ui/devSeeds.ts, .claude/workflows/caddie.js]
-tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry, twin-face, same-facts, compileBudget, budget-leave-out, out-of-pocket-medical, oopHelpKeyFor, setup-order, omission-comment, counted-twice]
+tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry, twin-face, same-facts, compileBudget, budget-leave-out, out-of-pocket-medical, oopHelpKeyFor, setup-order, omission-comment, counted-twice, replaced-screen, act-6, for-u12, stale-findings, walk-findings, register-pass, read-only-seats, cut-not-filed, plan-index]
 ---
 
 ## Problem
@@ -209,3 +209,20 @@ What it adds: an instruction carried from one input face to its twin assumes bot
 trusting "the same facts", list what each face's compile does with every cost the instruction names or leaves unnamed,
 in the order setup asks for them. And a comment that explains an omission by a state ("where one was entered") is a
 prompt to read the other state, here the household that has not reached the card yet.
+
+## Extended (2026-12-10, b9-71, build 2's U12, `20a4fa108`): findings filed against a screen do not outlive the screen
+
+Build 2's reviews and its nine Caddie walks (2026-11-04 to 11-16) left about 35 findings in TODO "for U12". They were
+written against the guided walk. Act 6 replaced that whole UI on 11-24, and U12 ran on 12-10. Before anything was
+filed, four read-only seats checked each finding against today's tree, and the pilot spot-checked their citations in
+source. 13 became new register entries, 10 were appended to the entry that already held them, and about a dozen were
+cut: gone with the walk (the provisional strip, the edit behind the sheet, door 4's lifetime health figure), fixed by a
+later round ((aj), (aq), (aw)(a)), or already filed ((t), (u), (v), (ax), (l)). Two walk drafts broke a standing rule
+when read against today's entries: "name the raise" needs a cause the code does not hold, and "may not hold
+Pennsylvania's income tax on your pay" infers the current state from the retirement state. The same pass found the
+feature-plan index listing 14 of 35 plans.
+
+What it adds: when the screen a finding was found on is replaced, its diagnosis is a hypothesis again, not only its
+prescription (the 2026-10-29 extension's point, at the scale of a whole UI). Before filing a batch of findings that
+outlived a rebuild, check each against today's tree and today's register: does its screen still exist, did a later round
+fix it, does an entry already hold it, and do its drafted words break a rule written since.

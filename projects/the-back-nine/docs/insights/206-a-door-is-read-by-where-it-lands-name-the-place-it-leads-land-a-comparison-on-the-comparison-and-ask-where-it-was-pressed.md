@@ -3,7 +3,7 @@ title: A door is read by where it lands — "Try current law in the action items
 date: 2026-12-08
 phase: The what-if rules line's door (b9-cloud-29 `918dc07`; b9-cloud-30 `22ce42a`, `2fb9062`)
 modules: [src/ui/shell/Shell.tsx, src/ui/copy.ts, src/ui/screens/retirement/probabilityView.ts, e2e/rc-screens.spec.ts]
-tags: [door, landing, door-words, promise, result-not-run, comparison, control-not-result, first-frame, tray, action-items, current-law, subsidy-rules, bigger-discount, ask, stay-here, unkept-work, phone-sheet, caddie, healthnc, tryCurrentLaw, misattributed-figure, calm-but-wrong, pointer, pointer-verb, starting-state, leave-a-few-on, edit-list, after-the-action, mildest-outcome, stress-test, combined, stressSomeOff, stressCombinedHowLikely]
+tags: [door, landing, door-words, promise, result-not-run, comparison, control-not-result, first-frame, tray, action-items, current-law, subsidy-rules, bigger-discount, ask, stay-here, unkept-work, phone-sheet, caddie, healthnc, tryCurrentLaw, misattributed-figure, calm-but-wrong, pointer, pointer-verb, starting-state, leave-a-few-on, edit-list, after-the-action, mildest-outcome, stress-test, combined, stressSomeOff, stressCombinedHowLikely, refresh, TrayRefresh, bringTrayIntoView, moved-reader, laptop-landing, unfiled-twin, page-to-top]
 ---
 
 ## Problem
@@ -79,3 +79,18 @@ What it adds: a pointer's verb takes the control's starting state ("choose" fits
 And a door that sends the reader to DO something has two more landings to read: the control as it opens, and the page
 their action leaves behind. Read that page in its mildest outcome, where one calm result can stand in for every choice
 they did not make, and give that state its own line.
+
+## Extended (2026-12-10, b9-69, `5f54324e1`): a fix that moves the reader makes a new landing for every action taken from where it leaves them
+
+The filed hole was the phone's: a Refresh pressed in the Action Items sheet ran the bars behind the sheet (the
+register's *Stress Test's whole-file review leftovers…* (i), part (2)). The same hole stood at his window and was never
+filed. Since `f4a266db4` the handle's press stands the page under its handle (the kit's `bringTrayIntoView`), so the
+opened tray filled the window and every Refresh drew its answer above it. It was found by asking what the laptop shows
+after the same press. `5f54324e1` built the landing in the kit (`TrayRefresh`, `src/ui/kit/Tray.tsx`), so every page
+with a tray has it: a Refresh that ran takes the page to its top with focus on its heading, as an arrival does, and on
+the phone the sheet shuts first. On a wide window the tray stays open. What the footer needed to stay in view is
+[[213]]; the sheet's focus landing is [[071]]'s 2026-12-10 extension.
+
+What it adds: a fix that scrolls or moves the reader (here, the tray brought up under its handle) changes where every
+later action lands. For each action that can be taken from the new position, read its landing again at every size,
+not only on the surface where the hole was filed.

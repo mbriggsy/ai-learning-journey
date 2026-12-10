@@ -3,7 +3,7 @@ title: A doc cleanup re-authored "from the ledger" proves coherence, not currenc
 date: 2026-06-19
 phase: P2 (Act 2 — Where You Stand)
 modules: [README.md, docs/roadmap.md, scripts/verify-doc-stats.ts]
-tags: [docs, drift, test-count, single-source, verify-gate, coherence-vs-currency, cold-read, summary-surface, spec-drift, reachability-claim, filing-list, verify-against-code, comment-paraphrase, record-folder, inherited-conclusion, direction-bullet, rosy-twin, two-producers, plan-case-list, tier-ladder, gloomy-in-every-case, never-understates, step-down, basis-reset, fixed-nominal, real-dollar, survivor, home-sale, independent-verifier, income-overcount, aca-floor, fpl-floor, eligibility-floor, marketplace-credit, ptc, both-edges, cliff, non-monotone, yearly-yield, high-leans, conservative-choice, plan-word-list, verbatim-list, quoted-copy, copy-ts-at-commit, caddie-round-reword]
+tags: [docs, drift, test-count, single-source, verify-gate, coherence-vs-currency, cold-read, summary-surface, spec-drift, reachability-claim, filing-list, verify-against-code, comment-paraphrase, record-folder, inherited-conclusion, direction-bullet, rosy-twin, two-producers, plan-case-list, tier-ladder, gloomy-in-every-case, never-understates, step-down, basis-reset, fixed-nominal, real-dollar, survivor, home-sale, independent-verifier, income-overcount, aca-floor, fpl-floor, eligibility-floor, marketplace-credit, ptc, both-edges, cliff, non-monotone, yearly-yield, high-leans, conservative-choice, plan-word-list, verbatim-list, quoted-copy, copy-ts-at-commit, caddie-round-reword, go-live-date, amendment-note, ship-date, commit-date, copied-date, build-2]
 ---
 
 ## Problem
@@ -137,6 +137,18 @@ gloomy; at current law's 400% cliff an over-count is gloomy and an under-count r
 income error that reaches a year on the marketplace, walk both edges, never the cliff alone. The mirror entry, *The
 yearly yield reads low in a few places…*, carries the same walk: its "rosy" items read gloomy where an under-count drops
 a year under the floor (its tier holds at Tier 0).
+
+## Extended (2026-12-10, b9-71, build 2's U12, `a62824138`): a date copied from a plan's amendment note is the day the note was written, not the day the code landed
+
+Build 2's go-live was built in the tree on 2026-11-05 and committed on 11-08 (`a9cacf222`, author and commit date both
+11-08). The plan's "Amended at the go-live, 2026-11-05" notes are right as a record of when each amendment was written.
+Six live sentences, in `docs/product.md`, `docs/architecture.md`, the accumulation decision record and the register,
+had copied that date as the day the build went live, against the roadmap's 11-08. The commit's own date settled it,
+and the plan's notes stayed as they were.
+
+What it adds: a plan's dates belong to the plan's own story (when a note was written, when a decision was amended). A
+doc that states when something shipped takes the date from the commit that shipped it, the same channel as the
+extensions above: a sentence drafted from the plan inherits the plan's facts, and a date is one of them.
 
 **A plan's "verbatim" word list holds the words as they were at its own unit, and a later round can rewrite them.**
 U5's "As built" carries a list headed "U5's new words (verbatim)". U6's fix round (`31f20815`) had since rewritten three

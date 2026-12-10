@@ -3,7 +3,7 @@ title: A producer's-output predicate must read the producer of the run the surfa
 date: 2026-07-17
 phase: Act 3 (oracle lane — the O16 reconciliation pass, the ultramode fold's P1)
 modules: [intake/intakeMap, ui/Result, engine/dateSearch]
-tags: [producer-output, insight-081, predicate, date-route, window-gating, disclosure, preview, input-vs-output-surface, draft-reading, scope-label, per-reading, read-back, facts-page, stored-vs-used, ignored-field]
+tags: [producer-output, insight-081, predicate, date-route, window-gating, disclosure, preview, input-vs-output-surface, draft-reading, scope-label, per-reading, read-back, facts-page, stored-vs-used, ignored-field, what-if, copy-run, borrowed-input, two-drafts, per-fact-source, year-table, TableMeta, leftOverPlanKeepsNone, leftOverNoteFor, apply-note, left-over-credit, both-directions]
 ---
 
 ## Problem
@@ -86,3 +86,23 @@ first year. A draft field the household gave is a fact only while the run reads 
 or anchor sits between the stored field and the run (a status flip, a shown state, a precedence order, a ramp, a
 route's year 0), the read-back prints the producer's reading, or it says what the household typed as if the plan used
 it. Before printing a stored field, find every place the builder can ignore it, replace it or re-anchor it.
+
+## Extended (2026-12-10, b9-72, build 2's whole-file review round 2, `26d4ae7c4`): a copy run that borrows one input from the plan borrows the plan's sentences too, so each fact beside its rows has its own producer
+
+A what-if carries the plan's left-over credit (U14). A plan that stores "All of it" but carries no credit (its question
+hidden by a short first year, or its working-year figure out of date) hands a what-if no credit either, whatever the
+what-if's own draft reads. Round 1 "fixed" the year table by reading the meta's state and answer off the plan's draft,
+the draft whose credit the run carries. The reasons then stated facts about the plan's draft ("only when your first
+working year has one and you say it's saved", "while your figure is out of date") beside rows from the copy's run that
+showed the opposite. And Apply gave a plan that keeps $118,895 to $152,865 of credit with no word of it, while the
+comparison showed $0 (gloomy, on `datesaved` variants; the existing note covered the other direction of the mismatch
+only). Three seats reproduced it independently, and a verifier re-ran it through the tray's own path. Round 1's P1 on
+Savings, a what-if's chart saying "Your plan counts none of it as saved" beside the plan's "your plan adds ~$150,000",
+was the same bug mirrored. Now the rows say "A what-if keeps a left over only where your plan keeps one, and your plan
+keeps none right now", and Apply says the comparison counts none and the applied answer does
+(`TableMeta.leftOverPlanKeepsNone`, set where both drafts already meet; `leftOverNoteFor` returns which way).
+
+What it adds: a run built from two drafts has a producer per input, not one producer. For every sentence drawn beside a
+copy run's rows, name the draft each of its facts is read off, and test a copy whose draft differs from the plan's on
+exactly that fact, in both directions. A sentence keyed to where the run's credit came from, printed beside rows from
+the copy's own draft, contradicts them the first time the two drafts differ.

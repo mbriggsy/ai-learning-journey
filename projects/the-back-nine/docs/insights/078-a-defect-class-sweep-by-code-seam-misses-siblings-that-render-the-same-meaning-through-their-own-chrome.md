@@ -3,7 +3,7 @@ title: A defect-class sweep by code seam misses siblings that render the same ME
 date: 2026-07-10
 phase: P3 (Act 3 · U13 follow-ups — the aged-vault time-base family)
 modules: [ui/bandAnnotations, ui/twoFuturesChrome, ui/bandPanelChrome, ui/oddsLadderChrome]
-tags: [defect-class, sweep, sibling, time-base, aged-vault, review, rendered-meaning, insight-054]
+tags: [defect-class, sweep, sibling, time-base, aged-vault, review, rendered-meaning, insight-054, false-promise, until-you, waiting-on-w, fix-scope, sweep-of-one, promise-word, state-readers, split-state, left-over, review-rounds, harm-round, leftOverLineKey, workingYearLeftOverWaitingWords, LEFT_OVER_CARRIES]
 ---
 
 ## Problem
@@ -61,3 +61,27 @@ vault becoming drivable, and never by the 2,159-test suite.
   misses a surface composing the word in a slot template.
 - The survivor-frame rule (couple vs survivor anchors): any new chart with its own chrome
   re-raises the question independently of `bandAnnotations`.
+
+## Extended (2026-12-10, b9-72, `26d4ae7c4` and `197f9bbfa`): one false promise was found once a round for three rounds, because each fix patched only the surface its finding named
+
+The class: R3 decides "waiting on W" before it reads the stored answer, so any sentence of the form "until you update or
+confirm the figure, no left over is added" promises money to a household for whom the update changes nothing. Each
+round of build 2's whole-file review found one more member:
+
+- U11's walk 6 had split the drawer's and Settings' line for a year 0 that comes up short (`updateShort` /
+  `updateNone`).
+- Round 1 (`95d45f726`) split the year table's reason for a "Spent" or "Not sure" answer.
+- Round 2 (`26d4ae7c4`) found Profile's left-over value, Settings' left-over row and the pay-check row still telling
+  those answers "Until you update your figure for a working year, no money left over is added", a wait no update ends.
+- Round 3 (`197f9bbfa`, the harm round) found the tray's Apply note still unsplit for the short year 0. On `datesaved`
+  with spending at $105,000 the first working year is $4,015 short, so no update brings a dollar back, while the
+  comparison beside the note had counted $118,895.
+
+The sweep that would have found all of it in round 1: grep the copy for the promise word ("Until you"), list every
+reader of the state the fix splits (`leftOverLineKey`, `workingYearLeftOverWaitingWords`, `LEFT_OVER_CARRIES`), then
+split each one or write down why it keeps one sentence.
+
+What it adds: a fix scoped to the surface its finding names is a sweep of one. This insight's rule (enumerate the class
+by what it means, not by one code seam) applies to the fix's own scope. When a fix splits a state into cases that need
+different words, sweep both ways before calling it done: by the words (every string that makes the same promise,
+whatever reads it) and by the state (every reader of the value being split, whatever it prints).

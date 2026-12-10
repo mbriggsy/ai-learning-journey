@@ -3,7 +3,7 @@ title: Two defects that only the un-filtered run and the real frame could see
 date: 2026-08-05
 phase: Act 4 — the recommendation surface
 modules: [src/ui/__tests__/devSeeds.test.ts, src/ui/money.ts, src/ui/copy.ts]
-tags: [vitest-timeout, test-isolation, formatter, rounding, real-frame-verification, false-green, gated-surface, gate-list, doc-stats]
+tags: [vitest-timeout, test-isolation, formatter, rounding, real-frame-verification, false-green, gated-surface, gate-list, doc-stats, pipe, piped-gate, tail, exit-code, fit-run, read-the-log]
 ---
 
 ## Problem
@@ -71,3 +71,14 @@ U8 (b9-2) repeated it from the other side: the orchestrator's gate list for the 
 lint, the reached unit files, the fit and CSP arms and the build, but not `verify:doc-stats`; the fixes moved cited
 lines in four files, and that gate (with its unit twin) was the one that went red. Derive the gate list from what the
 change touches (a moved cited line owes the citation arm; a moved count owes the count arm), never from habit.
+
+## Extended (2026-12-10, b9-69): a gate piped into `tail` exits with `tail`'s code, met by a third session
+
+The tray footer unit's local fit run (`5f54324e1`) was piped into `tail`. The command exited 0 over one red arm, and the
+arm was found only by reading the log. `docs/landmines.md` already holds the same trap three ways (a gate piped to
+`grep` in a `&&` chain; a gate piped through `grep … | head` that committed and pushed a red; `| tail` keeping neither
+the test names nor the exit code), and this was the third session to meet it.
+
+What it adds: this insight's filtered run includes a filtered command. A pipe exits with its last stage's code, so a
+gate's own code is read before any pipe (its output written to a file and its `$?` read), and its green is the log's,
+never the pipe's.

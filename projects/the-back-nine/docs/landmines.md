@@ -459,6 +459,14 @@ tests
 
 ## The fit gate and e2e
 
+- **(b9-62, 12-10) The whole fit harness on this laptop: 276 tests in 13.1 minutes at the config's 30% workers, and under
+  that load two `dip` computing-window arms (`RC4 ported · the computing window`, both sizes) timed out on "the seed never
+  settled"**; alone they pass. Read a red there as load first. A run with `-g` for one family is 2 to 3 minutes (the fan
+  and chart-text arms 21 tests in 2.4, RC11's eleven in 2.3). Never edit `src/` while a run is going: the harness reads
+  the working tree through its own dev server, and an edit reloads the page under a test.
+- **(b9-62, 12-10) Playwright will not click an `aria-disabled` button**: `locator.click()` waits out its 30 s for
+  "enabled" (Tax Strategies' held Find, which is pressable on purpose and speaks its reason). Pass `{ force: true }`, or
+  hold the press in a unit test (`Strategies.test.tsx` does).
 - **(b9-51, 12-09) Under four fit workers with two probing agents beside them, RC11's working-seed arms once fell back
   to Snapshot mid-wait**; alone and at two workers all eleven passed. If CI reds there, read the run before suspecting
   the page.

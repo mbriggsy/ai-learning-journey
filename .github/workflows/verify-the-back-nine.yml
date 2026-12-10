@@ -84,6 +84,13 @@ jobs:
       # second project greps for that tag, so CSP enforcement itself is still proven in Chromium alone,
       # and firefox is still untested.
       # Up to three tries: apt sometimes finds none of the packages for a few minutes (the script says when).
+      # The system packages apt downloads for the browsers, kept between runs: the install script copies this
+      # folder into apt's own before it installs and back out after, so a slow package mirror (27 of one 28-minute
+      # install, 2026-12-09) is met only when the package set changes. A new lockfile starts a fresh folder.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/b9-apt-debs
+          key: b9-apt-debs-v1-${{ inputs.runner || 'ubuntu-26.04' }}-chromium-webkit-${{ hashFiles('projects/the-back-nine/pnpm-lock.yaml') }}
       - run: pnpm ci:browsers:csp
       - run: pnpm verify:csp
       # Surface the HTML report (+ traces) when verify:csp fails, so a CI-only failure is debuggable.

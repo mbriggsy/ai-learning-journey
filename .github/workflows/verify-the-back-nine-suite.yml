@@ -97,6 +97,13 @@ jobs:
           cache: pnpm
           cache-dependency-path: projects/the-back-nine/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      # The system packages apt downloads for the browsers, kept between runs: the install script copies this
+      # folder into apt's own before it installs and back out after, so a slow package mirror (27 of one 28-minute
+      # install, 2026-12-09) is met only when the package set changes. A new lockfile starts a fresh folder.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/b9-apt-debs
+          key: b9-apt-debs-v1-${{ inputs.runner || 'ubuntu-26.04' }}-chromium-${{ hashFiles('projects/the-back-nine/pnpm-lock.yaml') }}
       - run: pnpm ci:browsers
       - run: pnpm verify:fit:1of3
       # Its own report artifact (a distinct name — two jobs uploading `playwright-report` collide).
@@ -125,6 +132,13 @@ jobs:
           cache: pnpm
           cache-dependency-path: projects/the-back-nine/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      # The system packages apt downloads for the browsers, kept between runs: the install script copies this
+      # folder into apt's own before it installs and back out after, so a slow package mirror (27 of one 28-minute
+      # install, 2026-12-09) is met only when the package set changes. A new lockfile starts a fresh folder.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/b9-apt-debs
+          key: b9-apt-debs-v1-${{ inputs.runner || 'ubuntu-26.04' }}-chromium-${{ hashFiles('projects/the-back-nine/pnpm-lock.yaml') }}
       - run: pnpm ci:browsers
       - run: pnpm verify:fit:2of3
       - if: failure()
@@ -152,6 +166,13 @@ jobs:
           cache: pnpm
           cache-dependency-path: projects/the-back-nine/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      # The system packages apt downloads for the browsers, kept between runs: the install script copies this
+      # folder into apt's own before it installs and back out after, so a slow package mirror (27 of one 28-minute
+      # install, 2026-12-09) is met only when the package set changes. A new lockfile starts a fresh folder.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/b9-apt-debs
+          key: b9-apt-debs-v1-${{ inputs.runner || 'ubuntu-26.04' }}-chromium-${{ hashFiles('projects/the-back-nine/pnpm-lock.yaml') }}
       - run: pnpm ci:browsers
       - run: pnpm verify:fit:3of3
       - if: failure()
@@ -186,6 +207,13 @@ jobs:
           cache: pnpm
           cache-dependency-path: projects/the-back-nine/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      # The system packages apt downloads for the browsers, kept between runs: the install script copies this
+      # folder into apt's own before it installs and back out after, so a slow package mirror (27 of one 28-minute
+      # install, 2026-12-09) is met only when the package set changes. A new lockfile starts a fresh folder.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/b9-apt-debs
+          key: b9-apt-debs-v1-${{ inputs.runner || 'ubuntu-26.04' }}-chromium-${{ hashFiles('projects/the-back-nine/pnpm-lock.yaml') }}
       - run: pnpm ci:browsers
       - run: pnpm verify:fit:rv
       # Its own report artifact (a distinct name — two jobs uploading `playwright-report` collide).

@@ -36,6 +36,10 @@ The plan's own edit is no template here. The assumption panel's budgetless write
 spending already given is medical. It does not say the spending went up. A stress means the costs rose, so it is a
 different write to the same field.
 
+> **Out of date (corrected 2026-12-09):** `AssumptionPanel.tsx` was deleted with the interim assumptions panel at Act 6 ·
+> RC18 (`6fef3010`). The plan's own write of the figure, which re-reconciles the spending under a budget and leaves it
+> alone with none, lives in `writeOopMedical` (`src/intake/steps.ts`).
+
 ## Fix
 
 `applyStress` for `out-of-pocket` (`912caf66`) scales the figure and raises the spending that holds it by the same

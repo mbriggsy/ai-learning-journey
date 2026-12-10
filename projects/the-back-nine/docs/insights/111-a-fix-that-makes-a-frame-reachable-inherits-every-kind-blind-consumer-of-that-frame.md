@@ -3,7 +3,7 @@ title: A fix that makes a frame reachable inherits every kind-blind consumer of 
 date: 2026-09-03
 phase: Post-Act-4 — the 2026-08-20 intake-walk findings (the completed-intake dead end)
 modules: [src/ui/IntakeApp.tsx, src/ui/Result.tsx, src/intake/AssumptionPanel.tsx, src/intake/AnswerStrip.tsx]
-tags: [reachability, kind-blind, unrepresentable, aria-modal, insight-109, dead-end, ultramode-review, one-producer, store-state, state-machine, idle, inputs-incomplete, reopened-plan, browser-walk, w-withhold]
+tags: [reachability, kind-blind, unrepresentable, aria-modal, insight-109, dead-end, ultramode-review, one-producer, store-state, state-machine, idle, inputs-incomplete, reopened-plan, browser-walk, w-withhold, producer-sweep, every-producer, composeReentry, answerOwed, unlock-gate, your-answer, two-conditions, stale-w, typed-below, required-argument, default-argument]
 ---
 
 ## Problem
@@ -85,3 +85,26 @@ data's readers: first load against live session, before the first answer against
 read-only one. A rule that says "before X this stays as it was" was written for whatever came before X then; check
 that it still exists. And a handoff's "not walked in a browser" list is review work that reading the source does not
 replace (insight 168): walk it before trusting a clean review.
+
+## Extended (2026-12-10, b9-60's "your answer" labels, `2ec66976`): when a frame becomes common, list every sentence any producer can push onto it
+
+The W withhold made "a plan saved with a fact still owed" a common frame, and its pages read "Still needed" where the
+answer would be. `2ec66976` re-keyed the four labels that still promised "your answer" there, on one predicate,
+`answerOwed` (`src/intake/missingFacts.ts`): the lock menu's "Save this plan", the save drawer's "Back to my plan", and
+the unlock gate's lead ("Your answer is still waiting on a few facts.") and buttons. The gate's other lines come from
+other producers. `composeReentry` (`src/ui/reentryChrome.ts`) pushes W's stale line ("Your answer still uses…") and the
+typed-below line ("…so your answer can look better than it really is"), and the staleness report still fires W's fact on
+an owed plan, because an owed plan's exposure is 'unknown', never 'unpriced'. No reading of the four labels finds that.
+The review's adversary composed the real chain, from the draft through the saved scenario and the staleness report to
+the gate's composer, on a household holding two conditions at once: a stale W and another fact owed (the working
+person's other investment income). The gate now draws neither line nor its door while a fact is owed, as the pages draw
+none without an answer.
+
+The same review found the build's new arguments (`composeReentry`'s owed facts, `SaveFlow`'s `answerOwed`) optional with
+a default of "nothing owed", against the gate's own law for its inputs. Made required, they listed nine older test
+callers, each now saying "nothing owed" outright (insight 212's rule).
+
+What it adds: re-keying the strings a frame owns does not cover the frame. List every producer that can push a sentence
+onto it, read each producer's own trigger on the new state, and compose the case on a household that holds the new
+state together with each older condition (a stale figure, a figure typed below the quote). A household with one
+condition at a time never shows the clash.

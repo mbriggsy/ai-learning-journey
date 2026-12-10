@@ -3,7 +3,7 @@ title: A rendered defect is green on every check until someone looks — ten def
 date: 2026-11-25
 phase: Act 6, the RightCapital clone (RC1 to RC7, b9-4 to b9-6, 2026-11-24)
 modules: [e2e/held/rc-look.spec.ts, e2e/rc-screens.spec.ts, e2e/hcTextAudit.ts, src/viz/charts/]
-tags: [look-audit, screenshots, eye-in-the-loop, orchestrator, builder-agent, green-checks, visual-defect, calm-but-wrong, ellipsis-exemption, planted-red, highcharts, fit, phone, clone, vacuous-audit, zero-labels, presence-count, html-overlay, donut, hole, geometric-check, assertCentreInHole, hcAudit, held-instrument, rc-look, RC_ONLY, env-filter, index-lookup, by-id, screenById, wrong-screen, rename, instrument-state, known-state, call-log, progress-mark, stepper-check, legend-paging, series-name, aligned-columns, unnamed-column, inherited-ira, svg-clip, narrow-column, full-width, living-drawer, row-audit, sr-only, hidden-input, base-ui-select, instrument-blind-spot, hyphen, word-split, range-check, no-break-space, nbsp, number-and-unit, every-n-years, fan-note, lone-word, orphan, text-wrap-pretty, text-pretty, blueprint-tile, fix-the-class, field-order, decision-tree, refusal-order, form-layout, home-sale-drawer, sub-row, note-placement, one-time-row, action-items-tray, layout-plant, worst-case-plant, audit-pairs, hcTextFailures, highcharts-credit, credits, axis-label, spacingBottom, stress-test, eleven-bars, shared-row, both-of-you, joint-loan, blueprint, position-is-meaning, midpoint, lone-item, first-cell]
+tags: [look-audit, screenshots, eye-in-the-loop, orchestrator, builder-agent, green-checks, visual-defect, calm-but-wrong, ellipsis-exemption, planted-red, highcharts, fit, phone, clone, vacuous-audit, zero-labels, presence-count, html-overlay, donut, hole, geometric-check, assertCentreInHole, hcAudit, held-instrument, rc-look, RC_ONLY, env-filter, index-lookup, by-id, screenById, wrong-screen, rename, instrument-state, known-state, call-log, progress-mark, stepper-check, legend-paging, series-name, aligned-columns, unnamed-column, inherited-ira, svg-clip, narrow-column, full-width, living-drawer, row-audit, sr-only, hidden-input, base-ui-select, instrument-blind-spot, hyphen, word-split, range-check, no-break-space, nbsp, number-and-unit, every-n-years, fan-note, lone-word, orphan, text-wrap-pretty, text-pretty, blueprint-tile, fix-the-class, field-order, decision-tree, refusal-order, form-layout, home-sale-drawer, sub-row, note-placement, one-time-row, action-items-tray, layout-plant, worst-case-plant, audit-pairs, hcTextFailures, highcharts-credit, credits, axis-label, spacingBottom, stress-test, eleven-bars, shared-row, both-of-you, joint-loan, blueprint, position-is-meaning, midpoint, lone-item, first-cell, longest-string, plant-the-longest, name-wrap, separator-dot, button-is-one-box, still-needed-doors, MissingFactLines, seed-strings]
 ---
 
 ## Problem
@@ -194,3 +194,19 @@ What it adds: where one thing belongs to two, its position is part of what it sa
 the page and whole. For anything shared between two columns, people or groups, also assert where it sits against both
 (its centre on their midpoint, or its box spanning both), and look at the case with exactly one shared item, where a
 grid's default puts it in the first cell.
+
+## Extended (2026-12-10, b9-61's still-needed doors, `f1660b4d`): a look proves the strings it showed, so put the slot's longest string in the frame
+
+The still-needed doors made each name in "Still needed: …" a button that opens its fact's drawer, on Snapshot,
+Probability and Cash Flows. The pilot walked them in a real browser at 1440×731 and 390×844 on `?seed=mortgage` with a
+person switched to working, and every measure was right. That household's three names are 33 characters or fewer
+("Other investment income each year" is the longest). The line can print names of 44 to 80 characters, and on the phone
+those wrap. A button is one box however its words wrap, so the separator dot set after the button sat beside the
+wrapped name's first line: "Benchmark Silver plan, monthly (whole ·" over "household)", and one fact read as two. The
+review's adversary found it (finding 1); the walk's seed had no name long enough to wrap. The fix puts the
+dot inside the name's button, in one no-wrap run with the name's last word, hidden from the button's spoken name
+(`src/ui/screens/MissingFactLines.tsx`). The final walk set the two longest names into the live line at 390 px.
+
+What it adds: an eye on a screenshot sees only the strings the seed carries, and a wrap is where a short seed hides a
+layout's fault. Before a browser look at a slot that prints names from a list, find the longest string the slot can
+take (grep the labels it draws from) and put it in the frame, set into the live line where no seed carries it.

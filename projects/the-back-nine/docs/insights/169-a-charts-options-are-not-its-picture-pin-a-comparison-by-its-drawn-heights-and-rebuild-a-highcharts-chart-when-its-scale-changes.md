@@ -3,7 +3,7 @@ title: A chart's options are not its picture — two balance bars of about $1.1m
 date: 2026-11-25
 phase: Act 6, the RightCapital clone (RC4b, b9-5, 2026-11-24)
 modules: [src/viz/charts/BalanceBar.tsx, src/viz/charts/balanceBarOptions.ts, src/viz/charts/Chart.tsx, e2e/rc-screens.spec.ts]
-tags: [highcharts, chart-update, yaxis, shared-scale, lattice, react-key, rebuild, drawn-heights, options-vs-picture, calm-but-wrong, side-by-side, comparison, pinned-clock, redraw-animation, instrument, deferred-label, data-labels, defer, setFixedTime, unpinned-probe, caddie-harness, reduced-motion, emulateMedia, first-navigation, stale-shape, new-labels-old-chart, false-blocker, live-browser-check, allowance, tolerance, grain, formatDeltaDollar, stepped-grain, assertOneHealthScale, data-range, assertion-order, first-failure-only, hidden-red, rerun-whole-arm, marketplace-cliff, spacingTop, spacing-top, chart-height, plotHeight, plot-height, fixed-height, freed-room, first-frame, caption, HEALTH_SPACING_TOP, HEALTH_PART_HEIGHT, one-scale-allowance, misattributed-red, inverted, bars-across, vertical-axis, label-wrap, getSlotWidth, renderUnsquish, marginLeft, spacingLeft, labels-style-width, label-column, PHONE_NAME_MARGIN, stress-test-phone]
+tags: [highcharts, chart-update, yaxis, shared-scale, lattice, react-key, rebuild, drawn-heights, options-vs-picture, calm-but-wrong, side-by-side, comparison, pinned-clock, redraw-animation, instrument, deferred-label, data-labels, defer, setFixedTime, unpinned-probe, caddie-harness, reduced-motion, emulateMedia, first-navigation, stale-shape, new-labels-old-chart, false-blocker, live-browser-check, allowance, tolerance, grain, formatDeltaDollar, stepped-grain, assertOneHealthScale, data-range, assertion-order, first-failure-only, hidden-red, rerun-whole-arm, marketplace-cliff, spacingTop, spacing-top, chart-height, plotHeight, plot-height, fixed-height, freed-room, first-frame, caption, HEALTH_SPACING_TOP, HEALTH_PART_HEIGHT, one-scale-allowance, misattributed-red, inverted, bars-across, vertical-axis, label-wrap, getSlotWidth, renderUnsquish, marginLeft, spacingLeft, labels-style-width, label-column, PHONE_NAME_MARGIN, stress-test-phone, per-item-audit, pair-check, word-over-word, overlap, highcharts-credit, plot-line-label, hcTextFailures, labelRows, seatMoments, x-order, drawn-boxes, browser-font-20px, covers-less, leading-allowance, phone-fan, range-ends]
 ---
 
 ## Problem
@@ -176,3 +176,31 @@ wrap every name and size inside it.
 What it adds: the options you would reach for (the words, a hand wrap) are not what sizes a vertical axis's labels.
 Read the library's rule for the label column first, then set the one value it reads: a fixed `marginLeft` (or
 `labels.style.width`) on an inverted chart.
+
+## Extended (2026-12-10, b9-62's overlap checks, `a53e6d38`): an audit that reads each word alone passes a word drawn over another, and a label row fixed by order is not read off the picture
+
+The chart-text audit (`hcTextFailures`, `e2e/hcTextAudit.ts`) read every chart word on its own: present, shown,
+unclipped, legible. No check read two words together, so a word printed across another stayed green on every arm:
+Stress Test's last bar name ran 20 px into the "Highcharts.com" credit (insight 168's 2026-12-09 extension), and
+`retired`'s phone fan printed its outer band's "Eight in ten" across the plan-horizon marker's "Range ends". `a53e6d38`
+added a pair check for each pair the audit knows can share a corner of the chart: any shown word against the credit, and
+any data label against a plot-line label. Two boxes may share up to 2 px, because a text's box carries leading above the
+capitals and below the baseline; the defects shared 15 px and more. Run across the whole fit harness on Windows (276
+tests, 13.1 min), the checks found one overlap, `retired`'s phone fan, on three arms (Snapshot, Confidence and a 20 px
+browser font), and none on the other charts with a bottom-right credit beside a category axis, which the register entry
+had feared.
+
+The cause was a placement rule. A moment's label took one of its seat's two rows by its place in x order, while the
+range words sit where the range is widest (`wordSeat`), which moves with the data. An end label leans inward, about a
+third of a phone's plot, into the stretch the words sit in. `labelRows` (`src/viz/charts/fanOptions.ts`, pure, read by
+`seatMoments` after every draw) now works from the drawn boxes: a label takes its seat's other row when that row covers
+less of the words and is clear of the labels already seated. The first rule failed its own gate at the 20 px font until
+it became "the row that covers less": at that font the phone's plot is about 120 px tall, the edge row touches the word
+by a pixel of leading, and the other row sits on the whole word, so no row is clear. On `retired` at 390 px "Range ends"
+now sits 8 px clear; at his window nothing moves. The entry's NEGATIVE bans widening the 2 px allowance to pass a chart.
+
+What it adds: an audit of each item alone cannot see one item drawn over another, so give it a pair check for each pair
+that can share a corner (insight 168's extension says to list the pairs the audit skips; this is that list built and
+measured). And a position set by a rule in the options (alternate rows in x order) is a guess about the picture. Choose
+it from the drawn boxes, after the draw, at every font size the gate reads, and where no position is clear at the
+largest font, take the one that covers least.

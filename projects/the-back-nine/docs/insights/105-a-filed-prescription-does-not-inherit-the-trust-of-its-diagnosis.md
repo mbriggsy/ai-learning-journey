@@ -3,7 +3,7 @@ title: A filed prescription does not inherit the trust of its diagnosis — audi
 date: 2026-07-27
 phase: U17 — the S5 residue sweep (the pre-work before S6)
 modules: [TODO.md, src/ui/styles/recommendation.css, src/ui/__tests__/recommendationSaveGesture.test.tsx, src/ui/devSeeds.ts, .claude/workflows/caddie.js]
-tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry]
+tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry, twin-face, same-facts, compileBudget, budget-leave-out, out-of-pocket-medical, oopHelpKeyFor, setup-order, omission-comment, counted-twice]
 ---
 
 ## Problem
@@ -186,3 +186,22 @@ What it adds to the 2026-10-29 extension above (check the household can exist): 
 household. Words found by reading `copy.ts` or a composer are candidates, and the gate decides who reads them. Before
 filing what a line says or leaves out, read its render gate for the household the finding names, or open that
 household's seed and see the line.
+
+## Extended (2026-12-10, b9-60's budget leave-out list, `20893002`): "the same facts" carried to an input's twin face is a claim that both faces compile alike
+
+The register's Tier 0 *The budget view never says what to leave out…* prescribed, under the budget's intro, "the same
+leave-out facts the spending help gives". The pilot built exactly that, with a comment saying out-of-pocket medical
+needed no item because the readout says "carried automatically" where a figure was entered. The review's adversary
+(finding 1, the one P1) read the two compiles. The one spending figure holds out-of-pocket medical inside it (its help
+asks for everything, "the medical costs you pay out of pocket" included). A budget has the Out-of-pocket
+medical card's figure added on top of its lines (`compileBudget`). Setup asks for the lines before that card, the
+readout's "carried automatically" line shows only once the card's figure is entered, and the card's help then said those
+costs "should already be inside your spending figure". So a budget household typed a medical line, then typed the
+card's figure, and the cost counted twice (gloomy). Before the commit, the list gained a medical item that sends those
+costs to the card, and the card's help gained budget twins (`copy.oopHelpBudget`, `copy.oopHelpWorkingBudget`, chosen by
+`oopHelpKeyFor`).
+
+What it adds: an instruction carried from one input face to its twin assumes both faces compile the same way. Before
+trusting "the same facts", list what each face's compile does with every cost the instruction names or leaves unnamed,
+in the order setup asks for them. And a comment that explains an omission by a state ("where one was entered") is a
+prompt to read the other state, here the household that has not reached the card yet.

@@ -3,7 +3,7 @@ title: A copy line's meaning is set by what its state renders beside it — a fi
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 4 to 9, and b9-10's 2026-09-27 price re-pin
 modules: [src/ui/copy.ts, src/ui/FuckOffDate.tsx, src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx]
-tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence]
+tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence, leave-out, reason-sentence, cross-surface, quoted-figure, paid-directly, own-plan, working-year-fork, same-commit]
 ---
 
 ## Problem
@@ -176,3 +176,20 @@ shipped form keeps the clause and adds what the tool knows after it (`8e7dde4`),
 its opposite. Insight 196's 2026-12-07 extension is the walk's half of the same event (wait on the face's own words);
 this is the product's. **What it adds:** where a line's words depend on work that finishes after the line is on screen,
 the late words must be additive, or the reader sees the page contradict itself.
+
+## Extended (2026-12-10, b9-59's working-year fork, `be5e80fd` then `77243895`): a leave-out added on one surface changes the reason on every surface that quotes the figure
+
+One commit (`be5e80fd`) did two things. It added a leave-out to both spending helps ("Leave out the health-plan premium
+for anyone not yet on Medicare too: it has its own question"), and it gave the W fork its reason a premium is usually
+missing from the quote: "Health premiums taken out of a paycheck are usually missing from a spending figure, because
+that money never reaches your bank account." The quote is the spending figure. Before the leave-out, only a premium
+taken from pay was missing from it; after it, a premium paid directly was too, because the help had just told the
+household to strip it. A worker who buys their own plan read the fork's reason as "not me" and could press "Yes" over a
+figure the same commit had emptied of their premium (the review's adversary, finding 3). `77243895` gives both reasons:
+"one taken from pay never reaches your bank account, and the spending question asks you to leave out one you pay
+yourself."
+
+**What it adds:** a leave-out changes what a figure holds, so every sentence that explains what the figure holds is now
+about a different figure. When a build adds a leave-out on one surface, find each surface that quotes that figure and
+re-derive its reasons in the same commit. Here the two lines sat in different drawers, so reading one state top to
+bottom could not find the clash; the link is the figure, not the screen.

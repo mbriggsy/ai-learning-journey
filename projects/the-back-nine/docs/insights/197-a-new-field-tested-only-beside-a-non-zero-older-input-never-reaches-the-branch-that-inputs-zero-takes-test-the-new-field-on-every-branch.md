@@ -3,7 +3,7 @@ title: A new field tested only beside a non-zero older input never reaches the b
 date: 2026-11-29
 phase: the 3.8% surtax build's whole-file review (b9-8, 2026-11-29, `072435e1`)
 modules: [src/engine/taxOverlay.ts, src/engine/__tests__/netInvestmentIncomeTax.test.ts]
-tags: [test-design, branch-coverage, new-field, zero-branch, short-circuit, cross-product, fixture-sharing, co-set-inputs, planted-fault, mutation-survival, surtax, niit, investment-income, prepareWorkingYearFloor, working-year-floor, rosy-direction, whole-file-review, testing-lens, equivalence-test, oracle-reach, unreachable-by-construction, life-table-cap, lifespanShiftYears, longer-life, survivor-reorder, hand-worked-case]
+tags: [test-design, branch-coverage, new-field, zero-branch, short-circuit, cross-product, fixture-sharing, co-set-inputs, planted-fault, mutation-survival, surtax, niit, investment-income, prepareWorkingYearFloor, working-year-floor, rosy-direction, whole-file-review, testing-lens, equivalence-test, oracle-reach, unreachable-by-construction, life-table-cap, lifespanShiftYears, longer-life, survivor-reorder, hand-worked-case, copy-arm, source-arm, budget-quote, nothing-added, out-of-pocket-medical, oopMedicalAnnual, datefixed, datesplit, datemixed, workingYearQuote]
 ---
 
 ## Problem
@@ -64,3 +64,18 @@ What it adds: an oracle built from the code's own unchanged path ("the shifted r
 the same deaths") covers only the outputs that path can produce. List the branches the new construct adds (here the
 cap and the reorder), ask whether the old path can ever produce each one, and give each one it cannot a hand-worked
 case.
+
+## Extended (2026-12-10, b9-59's budget arm of the W fork, `be5e80fd` then `77243895`): a string with a source arm is tested where that source's other inputs are non-zero
+
+`be5e80fd`'s fork told a budget household "That $X is your budget’s figure, with nothing added." Its one budget test
+opened the drawer on `datefixed`, a budget seed with no out-of-pocket medical, so "nothing added" was true there and the
+arm passed. But the quote is the budget's first-year lines plus out-of-pocket medical (`workingYearQuote`,
+`src/intake/workingYearQuote.ts`), and `datesplit` and `datemixed` carry $8,000 of it. On those seeds the fork said
+"with nothing added" under a line saying the tool had added the $8,000 (the review's adversary, finding 1). `77243895`
+says what the tool did not add (no health premium, none of the other costs in the "Count everything" list), and a new
+arm opens `datesplit` and asserts that a budget quote with medical added never reads "with nothing added"
+(`workingCostDrawer.test.tsx`).
+
+What it adds: a copy string branches too. An arm per source (spending or budget) reads every input that source's figure
+is built from, and the cell that tests the arm is the one where those inputs are non-zero. A fixture that leaves one at
+zero tests the only case where the claim cannot fail.

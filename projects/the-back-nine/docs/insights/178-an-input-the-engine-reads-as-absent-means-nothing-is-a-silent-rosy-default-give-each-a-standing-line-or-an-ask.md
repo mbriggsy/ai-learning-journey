@@ -3,7 +3,7 @@ title: An input the engine reads as "absent means nothing needed" is a silent ro
 date: 2026-11-26
 phase: Act 6, the RightCapital clone (RC13b, b9-2, 2026-11-25)
 modules: [src/engine/simulate.ts, src/ui/answerNotes.ts, src/ui/shell/staleLines.ts, src/intake/intakeMap.ts]
-tags: [absent-input, default, rosy-direction, calm-but-wrong, D7, standing-line, missing-facts, W, working-year-cost, provisional-answer, presence-keyed, ask-or-say, stopgap-outlived-its-reason, withhold, still-needed, deleted-surface, negative-reopened, measure-the-covered-route, profile-family]
+tags: [absent-input, default, rosy-direction, calm-but-wrong, D7, standing-line, missing-facts, W, working-year-cost, provisional-answer, presence-keyed, ask-or-say, stopgap-outlived-its-reason, withhold, still-needed, deleted-surface, negative-reopened, measure-the-covered-route, profile-family, prescription-seed, witness-seed, live-channel, non-measurement, statebill, datesplit, datesaved, unpriced-state, state-tax-bill]
 ---
 
 ## Problem
@@ -66,3 +66,19 @@ What it adds:
   stopgap, run the route it covers with and without the input, on a household where the input bites (here: pay below
   the working-year cost, a plan that is not already on track). The seeds all read the same or worse without W, so the
   rosy case showed only on a household built for the route.
+
+## Extended (2026-12-10, b9-61's state-bill measurement, `e4e8ea3d`): the seed a prescription names is a guess about where the input bites
+
+The register's Tier 0 *A state tax bill kept in the spending answer rides into the working-year quote…* prescribed its
+measurement on `datesplit`: in an unpriced state, "Yes" at the quote (the retirement-income tax bill inside it, the tax
+on pay missing) against the quote less the bill plus the tax on pay, through `buildDateInput` and `runDateSearch` at the
+final tier. Ten runs there (`statebill.mts`), with a $3,000 or $6,000 bill and $5,400 or $9,000 of tax on pay, gave the
+same date and the same odds to three places on every working-year figure. `datesplit`'s two earners clear a working year
+by $55,000 or more and its left over is not saved, so W reaches nothing there: no year runs short, and no credit is read
+off W. The second pass on `datesaved` (one earner at $150,000, the left over saved) found the year: 8 years at the
+$87,000 quote against 9 with the tax on pay added.
+
+What it adds: the extension above says to run a covered route on a household where the input bites. A prescription that
+names a seed has made that choice already, and it can be wrong. Before running it, list the channels the changed input
+reaches (for W: a year that runs short, a saved left over) and check that the named seed has one of them live; where
+none is, pick one that does. A flat result on a seed with no live channel is no measurement, not a "no move".

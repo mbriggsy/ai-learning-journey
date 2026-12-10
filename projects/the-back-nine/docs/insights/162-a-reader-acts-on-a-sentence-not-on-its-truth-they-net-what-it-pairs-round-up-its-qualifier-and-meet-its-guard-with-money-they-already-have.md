@@ -3,7 +3,7 @@ title: A reader acts on a sentence, not on its truth value — true sentences on
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 2 to 5, the go-live's review
 modules: [src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx, src/ui/copy.ts]
-tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over, subtraction, reader-arithmetic, room, per-dollar-rate, aca-cliff, roth-conversion, own-draws, health-care, conversion-block, calibration, cross-chart, off-chart-line, nearest-cliff, medicare-line, gap-guard, not-an-amount-to-convert, dedupe-by-position, guard-placement, tautological-oracle, step-card, medicare-step-card, guard-every-surface, room-under-a-line, calibrationGapGuard, all-65-household, threshold-direction, lower-reads-good, crossing-years-only, whole-cost, division, two-facts, reader-sum, shared-base, conservative-rounding, lever-after-warning, cure-reading, fill-guard, provable-figure, halfway-year, first-death, firstDeathHalfway, medicareOneLeftYear, living-futures]
+tags: [copy-contract, reader-action, calm-but-wrong, rosy-misread, netting, gain-beside-loss, qualifier, cliff-payoff, guard-sentence, consent, base-of-a-threshold, reason-in-sentence, stale-figure, caddie, working-years, left-over, subtraction, reader-arithmetic, room, per-dollar-rate, aca-cliff, roth-conversion, own-draws, health-care, conversion-block, calibration, cross-chart, off-chart-line, nearest-cliff, medicare-line, gap-guard, not-an-amount-to-convert, dedupe-by-position, guard-placement, tautological-oracle, step-card, medicare-step-card, guard-every-surface, room-under-a-line, calibrationGapGuard, all-65-household, threshold-direction, lower-reads-good, crossing-years-only, whole-cost, division, two-facts, reader-sum, shared-base, conservative-rounding, lever-after-warning, cure-reading, fill-guard, provable-figure, halfway-year, first-death, firstDeathHalfway, medicareOneLeftYear, living-futures, instruction-to-add, mixed-units, monthly-yearly, add-once, both-units, enter-one-figure, workingCostForkNothingAdded, workingCostEnteredPremiumLater, working-year-premium]
 ---
 
 ## Problem
@@ -251,3 +251,22 @@ death-year bullets record the reasons and the NEGATIVE.
 **What it adds:** "always true" is a reason to trust a figure, not a reason to print it. Ask what the reader will do
 with it beside the figures already on the page. If a later true year reads as more time, print the year the reader's
 decision turns on, and check that every figure it sits beside is counted over the same futures.
+
+## Extended (2026-12-10, b9-59's working-year premium words): an instruction to add a cost is a sum the reader does in whatever units sit nearest
+
+The W fork's first wording (`be5e80fd`, `slots.workingCostForkNothingAdded` in `src/ui/copy.ts`) told a household whose
+premium was missing from its figure to choose "No" and "enter $84,000 a year plus what they cost". Two lines down, the
+entered premium was named by the month: "The $1,100 a month under “Health care before Medicare” is not in this figure."
+A reader doing that sum adds $1,100 once and types $85,100, where the year's premium is $13,200. The review's adversary
+ran it through the app's own date search: `date` at $110,000 of pay stayed on 10 years and `datesavedtyped` at "Yes"
+stayed on 9, where the year's $13,200 finds no date on either. No check in the drawer catches a figure typed that way.
+
+The fix (`77243895`) names no figure and no unit in the act: "enter one figure for all of it: what you spend plus what
+those cost, both by the month or both by the year". The premium line prints both units, "$1,100 a month ($13,200 a
+year)" (`workingCostEnteredPremiumLater`), so it can be added in the unit of the box being typed, which can differ from
+any unit a sentence names. The docblock above `workingCostForkNothingAdded` holds the ban.
+
+**What it adds:** the Key Insight's second shape asks for one unit when a sentence pairs two quantities. An instruction
+to add is the same hazard one step on: the household does the sum itself, with whichever figures and units sit nearest,
+and a monthly addend added to a yearly figure is short by eleven twelfths and looks finished. Name no figure to add to
+and no unit in the act, and print each addend in both units.

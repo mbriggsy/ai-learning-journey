@@ -3,7 +3,7 @@ title: "A reach measurement must enumerate EVERY portfolio-funded dollar and EVE
 date: 2026-10-21
 phase: the working-year tax floor (B) — U4, the measurement (b9-6)
 modules: [src/engine/simulate.ts, src/engine/taxOverlay.ts, src/engine/healthOverlay.ts, docs/plans/features/working-year-tax-floor-build-spec.md]
-tags: [reach, measurement, enumerate, channels, irmaa, medicare, social-security, working-year-clamp, register-claim, prediction, changed-function-domain, outputs-vs-function, additive-sum, irmaa-magi-history, fundingNet, gross-vs-net, hsa, stop-condition, proof-households]
+tags: [reach, measurement, enumerate, channels, irmaa, medicare, social-security, working-year-clamp, register-claim, prediction, changed-function-domain, outputs-vs-function, additive-sum, irmaa-magi-history, fundingNet, gross-vs-net, hsa, stop-condition, proof-households, missing-cost, only-where, saved-left-over, left-over-credit, premium2, datesaved, second-pass, cure-is-a-change, cautious-cure, exact-cure, statebill, unpriced-state, typed-below, weigh-the-gain]
 ---
 
 ## Problem
@@ -81,3 +81,54 @@ Three cases from build 2's typed-below line:
 **Rule:** before calling a channel closed, read every term of the sum that feeds it, not the one the two answers share.
 Name the gross, the net and the tax when one engine output stands in for a lean. And give every channel a proof's stop
 condition names at least one run that carries it.
+
+## Extended (2026-12-10, b9-59's second premium measurement): a cost missing from a figure reaches the answer through every quantity computed from that figure
+
+The register's CLOSED *One "Yes" on the working-year quote counts no health premium…* was measured twice, each time
+"Yes" at the quote against the quote plus a premium, through the app's own date search at the final tier. b9-58's first
+pass (`premium.mts`) concluded: "A missing premium moves the date only where pay does not cover the working year."
+`date` (pay $150,000, W $84,000) read 9 years at 87.0% with its $1,100-a-month premium added or not, and so did the other
+seeds whose pay cleared W.
+
+The second pass (b9-59, `premium2.mts`) ran `datesaved`: `date`'s couple with the left over answered "All of it" at
+$16,985, so pay clears the working year by that much. It read 7 years at the quote, 8 years with $600 or $1,100 a month
+more, and 9 years with $1,200 more. The same couple with the left over unanswered read 9 years both ways. The year's
+left over is computed off W, and the saved credit is read off the left over, so a W short by the premium overstates the
+credit, and the credit carried the error to the date. The first pass measured the channel the cost was missing from (a
+working year's draw from savings) and had no arm for the quantity computed from the same figure.
+
+**What it adds:** the Key Insight's enumeration holds for a cost left out of a figure as well as for a dollar added to
+one. Before writing "only where", list every quantity computed from that figure (here W sets both a short year's draw
+and the saved left over), and give each a seed where it is live.
+
+## Extended (2026-12-10, b9-61's state-bill cure): a cure is a change too, so weigh the exact cure's gain against every consumer of the figure its act moves
+
+The register's CLOSED *A state tax bill kept in the spending answer rides into the working-year quote…* was measured on
+`datesaved` in an unpriced state, with $3,000 of state-tax bill counted in its spending and $7,500 of state tax on pay
+(`statebill.mts`, final tier). Three arms: "Yes" at the $87,000 quote read 8 years (0.855); the quote plus the tax on
+pay, the bill left in ($94,500), 9 years (0.866); the quote less the bill plus the tax on pay ($91,500), 9 years
+(0.873). The pilot read the first and last as "rosy 8 years, honest 9 years" and drafted the prescription's exact cure:
+take the bill out of the working-year figure and add the tax on pay. The middle arm already said the cautious cure (add
+the tax, leave the bill in) reads the same 9 years at 0.007 lower odds.
+
+The review's adversary (finding 6 on the first wording of `e4e8ea3d`) found four ways that act makes W too low:
+
+1. A budget's state-tax line that starts in a later year was never in the quote (`workingYearQuote` counts a line only
+   if it is active in the first year after work stops), so taking it out subtracts money the quote never held.
+2. A household can owe its state on a pension, Social Security or dividends while it works (`datesaved` carries $30,000
+   of working-year investment income), and the kept bill roughly stood in for that tax.
+3. A W typed below the quote draws "this answer can look better than it really is" in the drawer, on the Result and on
+   the unlock gate: a false warning that pushes a correct figure back up, or teaches the household to ignore it.
+4. "Leave that bill out of this figure" was read as the spending figure, the one figure on screen, which takes the bill
+   out of every year after work stops.
+
+The first wording was thrown away before any commit. The shipped sentence (`copy.workingCostHelpStateUnpriced`) keeps
+the bill in, says it does not cover the tax on pay, and names the lean: "a working year can count some state tax twice,
+which leans the answer cautious". The entry's NEGATIVE now bans telling the household to take the bill out of W.
+
+**What it adds:** the Key Insight's rule applies to a cure. The exact cure's measured gain is the effect it was designed
+for; the household's act reaches every consumer of the figure it moves (the quote's rule for which lines it holds, tax
+on other income, the typed-below warning, the figure the words seem to name). When a measurement prices both a cautious
+and an exact cure, compare the exact one's gain with what following its words can break before writing it, and where
+the cautious arm reads within noise, ship the cautious cure. A prescription's "take it out" is a hypothesis, the same as
+its diagnosis (insight 105).

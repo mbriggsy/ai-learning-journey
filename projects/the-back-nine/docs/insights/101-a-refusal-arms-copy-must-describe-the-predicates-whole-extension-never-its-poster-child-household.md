@@ -3,7 +3,7 @@ title: A refusal arm's copy must describe the predicate's whole extension — ne
 date: 2026-07-23
 phase: The median-advantage + typed-refusal steer increment (review wf_6f89fe6f-35a)
 modules: [src/ui/copy.ts, src/intake/solveDispatch.ts, src/engine/solver/candidates.ts]
-tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice, per-person, each-member, whose-end, lifespans, line-plan-window, reason, lineAbsences, plan-copy-rule, undefined-referent, never-met, leave-out-words, loan-drawer, all-retired, review-fix, fix-gate, fallback, medicare-extras, w-withhold]
+tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice, per-person, each-member, whose-end, lifespans, line-plan-window, reason, lineAbsences, plan-copy-rule, undefined-referent, never-met, leave-out-words, loan-drawer, all-retired, review-fix, fix-gate, fallback, medicare-extras, w-withhold, own-figure, what-the-tool-did, hasnt-added, docblock-rule, same-commit, asked-twice, entered-premium]
 ---
 
 ## Problem
@@ -161,3 +161,18 @@ What it adds: the condition on a fix is a predicate with an extension like any o
 figure or sentence claims (here: "the run will charge this"), find the code that decides that claim, and gate on that
 or on a route where it is proven, never on the state the finding happened to be in. A fix made after a review is new
 code no reviewer has read; this one was caught only because round 2 read it.
+
+## Extended (2026-12-10, b9-59's entered-premium line, `be5e80fd` then `77243895`): a rule written in one docblock binds the same commit's other new strings
+
+The W fork's docblock in `be5e80fd` set the rule: "“Usually”, never “are not in it”: the tool cannot see what the
+household put in its own figure." The next slot in the same commit, the line under the count list that names a premium
+entered on Goals, said: "The $1,100 a month under “Health care before Medicare” is not in this figure. … If you pay it
+today, add it to this figure too." For a household that pays that premium today and had already typed it into its
+figure, the first sentence is false, and the line then asked for the premium a second time (the review's fidelity seat).
+`77243895` says what the tool did: "The tool hasn’t added the $1,100 a month ($13,200 a year) under … to this figure",
+and "If you pay it today, this figure should hold it."
+
+What it adds: the line's extension includes every household whose own figure already holds the cost, so a sentence
+about a figure the household owns can state only what the tool did ("hasn't added"), never what the figure contains.
+And when a commit writes such a rule in one docblock, grep the commit's other new strings for the claim it bans: here
+the author broke the rule one slot below where they wrote it.

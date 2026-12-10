@@ -103,5 +103,15 @@ describe('the W withhold: Profile → Family to an answer (council wf_4e81f0de-8
     expect(missingRequiredFacts(owed)).toEqual([W_FACT])
     expect(medicareExtrasView(owed), '[test setup] no run, so no view').toBeNull()
     expect([extrasValue(owed, 0), extrasValue(owed, 1)]).toEqual(before)
+
+    // Round 2: an all-retired household with no accounts and no other income builds a run that prices no Medicare at
+    // all. With its spending owed the card must not name a figure that run will never charge.
+    const bare = { ...start, enteredAccounts: [], incomeStreams: [] }
+    expect(medicareExtrasView(bare), '[test setup] nothing owed, and the run prices no Medicare').toBeNull()
+    expect(missingRequiredFacts(bare), '[test setup] nothing owed').toEqual([])
+    const { annualSpendingReal: _s, ...bareOwed } = bare
+    expect(missingRequiredFacts(bareOwed).length, '[test setup] the spending is owed').toBeGreaterThan(0)
+    expect(extrasValue(bareOwed, 0)).toBe(copy.profileNotAnswered)
+    expect(extrasValue(bare, 0)).toBe(copy.profileNotAnswered)
   })
 })

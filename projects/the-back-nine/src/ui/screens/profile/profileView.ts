@@ -643,10 +643,12 @@ const perMonth = (v: number | undefined): string => (v === undefined ? copy.prof
 
 /** One person's Medicare extras, from the run's own read (`medicareExtrasView`: an affirmed zero reads "$0 a month", an
  *  entered figure exactly, and the tool's own figure says it is the tool's), else the stored answer exactly. A chosen
- *  "use the tool's figure" is an answer, so while no run can be built for a fact still owed (the working-year cost, a
- *  premium) it reads as the tool's figure, the one the run will charge (`resolveMedicareExtrasMonthly`, the builder's own
- *  resolver), never "Not answered yet" (the W withhold's review, 2026-12-09). Only there: a draft with nothing owed and
- *  no view builds a run that prices no Medicare at all, where the card must not name a figure nothing charges. */
+ *  "use the tool's figure" is an answer, so on the date route, while no run can be built for a fact still owed (the
+ *  working-year cost), it reads as the tool's figure, the one the run will charge (`resolveMedicareExtrasMonthly`, the
+ *  builder's own resolver), never "Not answered yet" (the W withhold's review, 2026-12-09). Only there, where every run
+ *  that can build prices the extras (a date needs savings to test, so the overlay always opens, with its health arm on).
+ *  An all-retired household with no accounts, no premium and no other income builds a run that prices no Medicare at
+ *  all, with a fact owed or not, and the card must not name a figure nothing will charge (round 2 of that review). */
 export function extrasValue(d: ScenarioDraft, i: 0 | 1): string {
   const view = medicareExtrasView(d)
   if (view !== null) {
@@ -657,7 +659,7 @@ export function extrasValue(d: ScenarioDraft, i: 0 | 1): string {
   const e = d.medicareExtrasByPerson?.[i]
   if (e?.kind === 'none') return perMonth(0)
   if (e?.kind === 'entered') return perMonth(e.monthly)
-  const typical = e?.kind === 'typical' && missingRequiredFacts(d).length > 0 ? resolveMedicareExtrasMonthly(d)[i] : undefined
+  const typical = e?.kind === 'typical' && isDateRoute(d) && missingRequiredFacts(d).length > 0 ? resolveMedicareExtrasMonthly(d)[i] : undefined
   return typical !== undefined ? slots.workbenchFactExtrasToolFigure(formatMoney(typical)) : copy.profileNotAnswered
 }
 

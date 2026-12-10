@@ -454,6 +454,17 @@ describe('memoryModel — state-adaptive routing (D1/D2)', () => {
     datePending[0]!(inputFailureWire('late'))
     await first
     expect(model.getSnapshot().answer.kind, 'the late run is out-epoched').toBe('inputs-incomplete')
+
+    // The fact given again: this model has never shown an answer, so its first run reads `pending` ("working it out"),
+    // never the incomplete face over a draft that owes nothing.
+    buildable = true
+    const second = model.recompute()
+    await Promise.resolve()
+    expect(model.getSnapshot().answer.kind).toBe('pending')
+    expect(model.getSnapshot().refiguring).toBe(false)
+    datePending[1]!(inputFailureWire('first'))
+    await second
+    expect(model.getSnapshot().answer.kind).toBe('date')
   })
 })
 

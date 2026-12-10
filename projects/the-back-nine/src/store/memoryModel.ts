@@ -287,8 +287,8 @@ export type ModelAnswer =
       readonly draft: ScenarioDraft
       readonly inputKey: string
     } // date route (incl. its defined input-failure)
-  // U12 (the F9 demotion, council 2026-07-08): a required fact stopped being validly
-  // present AFTER an answer had resolved (`missingRequiredFacts` — the one authority; the
+  // U12 (the F9 demotion, council 2026-07-08): a required fact is not validly present
+  // when a recompute is asked, before or after a first answer (`missingRequiredFacts` — the one authority; the
   // builders return null on it). Deliberately TIER-LESS: this is not an answer, and the
   // vertical-fit gate's data-answer-tier="final" wait must never satisfy on it (Result's
   // tier mirror narrows on headline|date only). answerView routes it to the fallback
@@ -392,7 +392,7 @@ export interface MemoryModelSnapshot {
 // params at all; otherwise the engine-shaped input, and the engine's R19 gate
 // remains the decider for everything dispatched. See the module header for why
 // builder-null (not an engine sentinel) carries intake-domain incompleteness,
-// and recompute() for the post-first-resolve `inputs-incomplete` demotion.
+// and recompute() for the `inputs-incomplete` demotion.
 // ---------------------------------------------------------------------------
 
 export interface ParamsBuilders {
@@ -435,7 +435,7 @@ export interface MemoryModel {
   /** Dispatch the state-appropriate engine run for the current draft: the
    *  date-search when ≥1 person's ASKED work status is 'working'; the spine
    *  headline when all are 'retired' (status drives routing — never inferred
-   *  from salary). No-op (→ idle) below minimum-viable input. A draft whose built
+   *  from salary). A required fact owed commits `inputs-incomplete`, no run. A draft whose built
    *  input is the shown answer's own, at a tier no higher than the shown one, never
    *  reaches the engine: it settles from the shown answer at once (W9-R7, KTD3).
    *
@@ -911,8 +911,12 @@ export function createMemoryModel(deps: MemoryModelDeps): MemoryModel {
       void deps.client.engine.setLatestEpoch(epoch).catch(() => {})
       // `pending` exists only in the pre-first-resolve window; once anything has committed we hold
       // the last answer visible (no re-blank). The flag rises here when this run's inputs are not the
-      // shown answer's (KTD4) — one notify covers both moves, and none when neither moved.
-      const wasIdle = answer.kind === 'idle'
+      // shown answer's (KTD4) — one notify covers both moves, and none when neither moved. A model that
+      // has never resolved and stands at `inputs-incomplete` (a plan opened with a fact owed, the fact
+      // now given) is in that window too: its first run shows `pending`, never "the table needs the
+      // same facts" over a draft that owes none. After a first answer, a demoted model keeps
+      // `inputs-incomplete` with the flag up while its repair run computes, as before.
+      const wasIdle = answer.kind === 'idle' || (answer.kind === 'inputs-incomplete' && !everResolved)
       if (wasIdle) answer = { kind: 'pending' }
       if (refreshRefiguring() || wasIdle) notify()
 

@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **315 open items** (441 entries, 126 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **319 open items** (446 entries, 127 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -4774,9 +4774,13 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
 - **Prescription.** A per-sale answer, asked only where R15 flags it: "paid" drops that sale's tax and keeps the sale on the list the two-year rule reads. An optional item field written only when answered, judged under `docs/architecture.md` §7.3; absent, every run byte-identical. The flag's words go for an answered sale.
 - ⚑ NEGATIVE: never delete the sale, or advise it: its tax may still be owed, and the two-year rule reads it (both rosy).
 
-### Money coming in beyond what the household spends is thrown away — a Social Security or pension check that arrives while one of you still works never reaches savings
+### ✅ CLOSED 2026-12-10 — Money coming in beyond what the household spends is thrown away — a Social Security or pension check that arrives while one of you still works never reaches savings
 
 `M` · **pilot** (measure) → **council** (the remedy, built with the pay-versus-spending check) · **briggsy** (the question's words) · filed 2026-10-21 (b9-7) by the D7 audit (`wf_f54446ec-1a9`, the inputs and copy sweeps' skeptics)
+
+**✅ CLOSED 2026-12-10 (b9-70, the first slice of build 2's U12) on its working-year half. The retired-year half is the next entry, and the working-year ends the credit leaves open are the four after it.** Build 2 (the surplus question, `docs/plans/features/working-year-surplus-build-spec.md`; live 2026-11-05 with schema version 5) built the council's shape. Where year 0 of the money picture prints $1 or more left over, the household is asked whether all of it goes into savings or investments, is spent or kept as cash, or some of it or not sure: nothing pre-checked, an absent answer kept absent, never required. Only "All of it", on a fresh W with a known picture, reaches the engine (`LEFT_OVER_CARRIES`, `src/intake/workingYearLeftOverState.ts`), as `accumulation.workingYearLeftOverSavedReal`. Each clamped working year then credits the smallest of the year's cash, that cash on the printed grain, year 0's printed Left over on the same path and the stored figure, while everyone is alive (`workingYearCredit`, `src/engine/moneyGrain.ts`). It joins the taxable account at year end at full basis, beside the year's savings-funded draws and never netted against them. A run that carries no figure is byte-identical to the run before the credit. So under W a benefit or pension paid in a working year counts against what the year costs, and what is left is saved where the household says it saves it. The words this entry's bullets quote below (`copy.workingLedgerLeftOverNote`, K9) are deleted (the plan's R14), and the architecture row it cites was corrected the same day.
+- **Not yet filed, and owed by the rest of U12's register pass** (TODO's START HERE holds each until then): the rosy halves inside the cap (K5 in a year-0 claim year; K2, K3, K4 and K7 inside the figure), the same-year-draw residual (either way), and every finding the U11 walks filed "for U12". U11's measurement record (`b9-build2-surplus\`) is not on this laptop (searched 2026-12-10) or in the backup: the figures TODO quotes with their seeds are what is left, and anything else is unmeasured until run again.
+
 
 - **The gap (read).** `cashTermsForYear` sets the year's draw to `clamped ? 0 : Math.max(0, spending − earned − sel.gross − ss)` (`src/engine/simulate.ts:754-766`). Nothing in the engine credits income above spending back to savings.
   - Working year (the §7 clamp): the draw is 0 whatever comes in, so a claimed Social Security (SS) benefit and every pension, rental or annuity paid that year vanish, a retired spouse's pension included. The benefit's tax is still charged, because `ss` is deliberately left in the tax math (`simulate.ts:730-731`).
@@ -4792,6 +4796,56 @@ notes on `recommendationView.ts` and `RecommendationSurface.tsx`. The editor is 
   - **Prescription (1), half measured.** The pay-check entry's ⚑ MEASURED bullet (2026-10-21) gives the tightest working-year margin, with everyone alive, of the seven date seeds it lists (`atceiling` was measured but is not listed; `datesolo` was refused before any run; `dateshort`, short in every working year, and `datecoststale` came later), measured against each seed's spending before W existed and without the entered investment income: all in year 0, from `datenc` $1,645 up to `dateborder` / `datesplit` $70,290. Later years, survivor paths and retired years are unmeasured, and so is the date move a credit would make.
   - **This entry's earnings-test precondition (its NEGATIVE) is met under W.** The check reads Social Security as paid (R11's one `ss`), so the cash a credit would save already leaves out any benefit the test holds back. A run without W applies no test, so build 2's credit must read the check's own cash, which only a run with W composes.
 - ⚑ NEGATIVE: a surplus and a shortfall net, never stack (the §7 double-count lesson). Never restore the gross-pay subtraction. Never credit a benefit claimed before full retirement age while working until the earnings test withholds its share; that would save cash Social Security holds back (the rosy direction). Never key the clamp on a value. An income-absent run stays byte-identical (reduce-to-spine).
+
+### A retired year's income above spending is dropped — a pension or Social Security check bigger than the year's spending never reaches savings
+
+`M` · **pilot** (measure) → **council** (the remedy) · filed 2026-12-10 (b9-70) by build 2's U12, split out of the CLOSED *Money coming in beyond what the household spends is thrown away…* above (its retired-year half; the plan's Scope Boundaries)
+
+- **The gap (read).** In a year nobody works, `cashTermsForYear` sets the draw to `Math.max(0, spending − earned − sel.gross − ss)` (`src/engine/simulate.ts`, the `net` line): income above spending stops at the floor of 0 and is never credited to savings, while the overlay still funds that income's tax from savings. Build 2's credit runs only in a clamped working year under W, so it never reaches this. Unlike that credit, this floor sits on the spine and under the solver, so a fix moves the retired route's answer and the recommendation.
+- **Direction.** Gloomy: balances read low in every year the fixed income exceeds spending. Reach: retirees whose pensions, annuities, rent and Social Security together exceed what they spend, most often late in the plan or after a spending line ends. Unmeasured.
+- **D7.** Use it: every figure is entered. Whether a household saves or spends the difference is asked, never assumed (rule 2; build 2's question is the precedent, and its "saved" answer was given about a working year only).
+- **Prescription.** (1) Measure, per retired seed and year, income against spending plus the tax savings fund, and name each seed with a surplus year and its size. (2) `/council` the remedy: the same question asked of a retired year, or one answer covering both, and where the money lands. (3) Build it as its own pricing family: it changes the spine.
+- ⚑ NEGATIVE (carried from the origin entry, binding): a surplus and a shortfall net, never stack. Never restore the gross-pay subtraction. Never key the clamp on a value. An income-absent run stays byte-identical (reduce-to-spine). Never count a working-year "All of it" as an answer about retired years. No surface says which way a credit moves the date or the count until it is measured (the plan's R16).
+
+### A later working year's left over above the first year's is dropped — a Social Security claim inside the working years lifts later years' cash, and the credit stops at year 0's figure
+
+`M` · **council** (does one answer consent to each printed row) → **pilot** · D7 build item · filed 2026-12-10 (b9-70) by build 2's U12 (the plan's Scope Boundaries)
+
+- **The gap (built on purpose).** The household answers "All of it" against year 0's printed Left over, and the credit in every later working year is capped at that figure and at the figure stored with the answer (`workingYearCredit`, `src/engine/moneyGrain.ts`; the plan's R8). A later year that leaves more (a benefit claimed while still working is the measured case) has the excess dropped. The question's own line says so ("adds at most" the year-0 figure).
+- **Direction.** Gloomy. The plan's measure (its Scope Boundaries): on 9 of 10 seeds carrying W, a Social Security claim inside the working window lifts later cash $7,000 to $46,000 a year above year 0's figure.
+- **D7.** Use it: the later rows are already worked out and printed in the money picture.
+- **Prescription.** The plan's lead candidate is a cap per printed row in place of the year-0 cap. It needs two things first: a `/council` re-ruling that one "All of it" consents to each later row's figure, and either a claim-year rule or the birth-month ask (*Ages are whole years from the birth year alone — the birth month isn't asked*), because a later row's figure in a claim year can count months of benefit the household does not get (K5).
+- ⚑ NEGATIVE: never lift the cap without that re-ruling: the answer was given against one figure. A surplus and a shortfall still net, never stack.
+
+### A working year's left over after a death is never saved — the credit is 0 in every year someone has died
+
+`S`–`M` · **pilot** (measure) → **council** (the rule) · D7 build item · filed 2026-12-10 (b9-70) by build 2's U12 (the plan's Scope Boundaries)
+
+- **The gap (built on purpose).** `workingYearCredit` returns 0 unless everyone in the household is alive in that year (the plan's R8). A survivor who keeps working and has money left over saves none of it in the run.
+- **Direction.** Gloomy, on death paths inside the working years only. Unmeasured.
+- **D7.** Use it or ask: the survivor's year is already worked out (the pay check runs it on the survivor's W), but the "All of it" answer was given for the couple's first year.
+- **Prescription.** (1) Measure the reach: the path-years with a death inside the working window and a positive bottom line, per seed. (2) `/council`: whether the couple's answer carries to the survivor, and against which figure.
+- ⚑ NEGATIVE: never credit a survivor's year on the couple's stored figure without that ruling.
+
+### A household short in its first working year is never asked about a later left over — the question shows only where year 0 prints $1 or more
+
+`S`–`M` · **pilot** · D7 build item · filed 2026-12-10 (b9-70) by build 2's U12 (the plan's Scope Boundaries; the seed `datelateleftover` is its witness)
+
+- **The gap (built on purpose).** The left-over question shows only where the money picture's year 0 prints at least $1 left over (the plan's R5), and every credit is capped at year 0's figure. A household whose first working year is short and whose later years leave money over (a claim, a deposit that ends) is never asked, so nothing is ever credited.
+- **Direction.** Gloomy. Unmeasured beyond the witness seed.
+- **D7.** Ask: the later rows are worked out and shown; the household was never asked what happens to them.
+- **Prescription.** Ask at the first later row that prints a left over, naming that year. It rides the entry above (*A later working year's left over above the first year's is dropped…*): the same council ruling decides which figure a later answer is given against.
+- ⚑ NEGATIVE: never ask about a row the page does not print; never pre-check a reply.
+
+### A household that saves part of a working year's left over has none of it counted — "Some of it, or not sure" adds nothing
+
+`S`–`M` · **pilot** · D7 build item · filed 2026-12-10 (b9-70) by build 2's U12 (the plan's Scope Boundaries; every U11 walk and every seat asked for it, filed for U12 as (t))
+
+- **The gap (built on purpose).** The question has three replies. A household that saves some of its left over can only answer "Some of it, or not sure", and that reply carries no figure to the engine (the plan's R2 and R7). The stopgap line says so ("adds none of it for now").
+- **Direction.** Gloomy for the household that saves part. Unmeasured.
+- **D7.** Ask: the amount is the one number missing.
+- **Prescription.** An amount under "Some of it" (how much of it goes in each year), stored with the answer, the credit the smallest of the four terms and that amount. Nothing pre-filled, an absent answer kept absent, and the moved and stale lines read the amount where they read the stored figure today.
+- ⚑ NEGATIVE: never guess a share. Never let an amount above the printed left over through.
 
 ### A widowed spouse's survivor benefit always starts at the earliest age allowed and stays reduced for life — waiting for a bigger one is never tested
 

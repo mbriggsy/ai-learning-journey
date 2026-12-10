@@ -14,10 +14,11 @@
  * A RETIRED household sees one chart, this year's deposits (plan RC17), and a line saying why. The portfolio-return
  * chart waits for return dollars as a ledger field (plan section 6).
  *
- * NO W, NO PAY CHECK (insight 178): a working row carries `workingYear` only when the household gave what a working year
- * costs. Without it the run draws nothing from savings in a working year, as if pay covered every cost, so the share of
- * pay and the left over have no honest figure: they say "not asked yet" with the door to the Pre-retirement living
- * expenses drawer (absent on a read-only tab), never an empty or zeroed chart.
+ * THE PAY CHECK'S ROWS: a working row carries `workingYear` only in a year the run checks pay against what a working year
+ * costs (W). Every date answer's run carries W (on the date route W is a missing fact until it carries, council
+ * wf_4e81f0de-84e, 2026-12-09, which retired RC17's "not asked yet" arm and its door), so a working row without it is a
+ * year no worker is alive in (`simulate.ts`'s clamp needs a living worker): no pay to share, nothing left over. The share
+ * and left-over charts read the rows that carry it.
  *
  * NOTHING DEPOSITED: where the working years put in nothing, the per-year chart says so in words, and where the household's
  * own deposits come to nothing, the share chart does too, never an all-$0 picture (milestone 4's review, X5; RC16's rule
@@ -28,7 +29,7 @@
 import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { KindBar } from '@viz/charts/kindBarsOptions'
 import type { YearSource } from '@viz/charts/incomeSourcesOptions'
-import type { LedgerBalances, LedgerYearRow } from '@shared/model'
+import type { LedgerBalances, LedgerWorkingYear, LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
 import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import { formatTableDollars, tableFigure } from '../../workbench/yearTableChrome'
@@ -60,16 +61,12 @@ interface Menu {
 
 export type SavingsView =
   | (Menu & { readonly kind: 'words'; readonly words: string; readonly metrics: readonly string[]; readonly notes: readonly string[] })
-  /** Not asked yet: what a working year costs. The door opens the Pre-retirement living expenses drawer (writable tabs). */
-  | (Menu & { readonly kind: 'unasked'; readonly words: string; readonly door?: string; readonly notes: readonly string[] })
   | (Menu & {
       readonly kind: 'bars'
       readonly title: string
       readonly bars: readonly KindBar[]
       readonly ticks: readonly { readonly dollars: number; readonly label: string }[]
       readonly metrics: readonly string[]
-      /** Present where the household's own share waits on W (the door's words). */
-      readonly door?: string
       readonly notes: readonly string[]
       readonly updating: boolean
     })
@@ -109,6 +106,9 @@ export function shownSavingsChart(asked: SavingsChart, menu: readonly SavingsMen
   return menu.find((m) => m.id === `${kind}:compared`)?.id ?? menu[0]!.id
 }
 
+/** A working row that carries the pay check's lines (the header). */
+type PaidRow = LedgerYearRow & { readonly workingYear: LedgerWorkingYear }
+
 const depositsOf = (r: LedgerYearRow): number => r.contribution.taxable + r.contribution.pretax + r.contribution.roth + r.contribution.hsa
 
 export function savingsView(input: AnalysisInput & { readonly chart: SavingsChart; readonly working: boolean }): SavingsView {
@@ -123,7 +123,6 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const side = gate.sides.find((s) => s.id === sideId) ?? gate.sides.at(-1)!
   const title = charts.find((c) => c.id === chart)!.label
   const tail = futureNotes(input, [side])
-  const door = input.readOnly ? {} : { door: copy.stalenessWUnansweredCta }
   // A run whose money runs out in its first year deposits nothing (that row forfeits its deposits) and has no working
   // year to show: every chart says why, never a calm "nothing goes in".
   if (side.rows[0]?.ranOut === true) return { ...menu, kind: 'words', words: ranOutNote([side], steady, null)!, metrics: [], notes: tail }
@@ -142,8 +141,6 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
       w !== undefined && w.pay > 0 && pay !== null
         ? [slots.savOwnShare(formatDeltaDollar(w.ownDeposits), pctWords(w.ownDeposits / w.pay), `${pay.approx ? '~' : ''}$${formatTableDollars(w.pay)}`)]
         : []
-    // A working year with no pay check (no W): the household's own share waits on the figure, said with its door.
-    const unasked = input.working && w === undefined && row.payByPerson.some((p) => p > 0)
     return {
       ...menu,
       kind: 'bars',
@@ -158,8 +155,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
         point: slots.taxStratBarPoint(k.name, formatDeltaDollar(row.contribution[k.id])),
       })),
       ticks: buildYTicks(lattice, mmAxisFormatterFor(lattice.ceiling)),
-      metrics: [slots.savThisYear(formatDeltaDollar(total), year), ...own, ...(unasked ? [copy.savOwnUnasked] : [])],
-      ...(unasked ? door : {}),
+      metrics: [slots.savThisYear(formatDeltaDollar(total), year), ...own],
       notes: [copy.savMatchNote, ...retiredNote, ...tail],
       updating: gate.updating,
     }
@@ -199,30 +195,35 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
     }
   }
 
-  // The pay check's two charts need every working row's `workingYear` (insight 178).
-  if (rows.some((r) => r.workingYear === undefined)) return { ...menu, kind: 'unasked', words: copy.savWUnasked, ...door, notes: tail }
+  // The pay check's two charts read the working rows that carry it (the header: every one, in a year a worker is alive).
+  const paid = rows.filter((r): r is PaidRow => r.workingYear !== undefined)
+  const paidFirst = paid[0]
+  const paidLast = paid.at(-1)
+  if (paidFirst === undefined || paidLast === undefined) return { ...menu, kind: 'words', words: slots.savNoWorkingYears(steady), metrics: [], notes: tail }
+  const paidFrom = yearOf(side.meta, paidFirst)
+  const paidThrough = yearOf(side.meta, paidLast)
 
   if (kind === 'share') {
-    const pts = rows.flatMap((r) => (r.workingYear!.pay > 0 ? [{ year: yearOf(side.meta, r), value: (r.workingYear!.ownDeposits / r.workingYear!.pay) * 100 }] : []))
+    const pts = paid.flatMap((r) => (r.workingYear.pay > 0 ? [{ year: yearOf(side.meta, r), value: (r.workingYear.ownDeposits / r.workingYear.pay) * 100 }] : []))
     // From 1.5: a 0.5 step, whose one-decimal labels print exactly (a 0.25 step printed 0.25 as "0.3%").
     const lattice = niceLattice(Math.max(1.5, ...pts.map((p) => p.value)))
-    const own = rows.reduce((s, r) => s + r.workingYear!.ownDeposits, 0)
-    const pay = rows.reduce((s, r) => s + r.workingYear!.pay, 0)
+    const own = paid.reduce((s, r) => s + r.workingYear.ownDeposits, 0)
+    const pay = paid.reduce((s, r) => s + r.workingYear.pay, 0)
     // None of the pay goes in as the household's own deposits: the words, never "about 0.0% of your pay" (X5).
-    if (formatDeltaDollar(own) === '0') return { ...menu, kind: 'words', words: slots.savNoOwnDeposits(from, through, steady), metrics: [], notes: [...outNotes, ...tail] }
+    if (formatDeltaDollar(own) === '0') return { ...menu, kind: 'words', words: slots.savNoOwnDeposits(paidFrom, paidThrough, steady), metrics: [], notes: [...outNotes, ...tail] }
     return {
       ...base,
       sources: [{ id: 'share', name: copy.savShareName, colorIndex: 0, pattern: 'solid', points: pts }],
       ticks: buildYTicks(lattice, (n) => slots.analysisPercent(String(Math.round(n * 10) / 10))).map((t) => ({ value: t.dollars, label: t.label })),
       percent: true,
-      metrics: [slots.savShare(pctWords(pay > 0 ? own / pay : 0), from, through, steady)],
+      metrics: [slots.savShare(pctWords(pay > 0 ? own / pay : 0), paidFrom, paidThrough, steady)],
       notes: [...outNotes, ...tail],
     }
   }
 
   // Left over: money in less money out; a short year below the line, cross-hatched (it draws from savings).
-  const left = rows.map((r) => ({ year: yearOf(side.meta, r), value: Math.max(0, r.workingYear!.leftOver) }))
-  const short = rows.map((r) => ({ year: yearOf(side.meta, r), value: -Math.max(0, r.workingYear!.shortfall) }))
+  const left = paid.map((r) => ({ year: yearOf(side.meta, r), value: Math.max(0, r.workingYear.leftOver) }))
+  const short = paid.map((r) => ({ year: yearOf(side.meta, r), value: -Math.max(0, r.workingYear.shortfall) }))
   const up = Math.max(0, ...left.map((p) => p.value))
   const down = Math.max(0, ...short.map((p) => -p.value))
   const lattice = niceLattice(Math.max(1_000, up, down))
@@ -236,22 +237,22 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   }
   // The left over and the short years stated apart, never netted: the engine credits only a year with money left
   // (`workingYearCredit`), so a net would set a kept figure beside a smaller "in all" and under-state what was drawn.
-  const leftSum = rows.reduce((s, r) => s + Math.max(0, r.workingYear!.leftOver), 0)
+  const leftSum = paid.reduce((s, r) => s + Math.max(0, r.workingYear.leftOver), 0)
   const leftFig = formatDeltaDollar(leftSum)
-  const shortFig = formatDeltaDollar(rows.reduce((s, r) => s + Math.max(0, r.workingYear!.shortfall), 0))
+  const shortFig = formatDeltaDollar(paid.reduce((s, r) => s + Math.max(0, r.workingYear.shortfall), 0))
   // What the run keeps of a left over (`leftOverCredit`, landed in taxable; each year's at most its cash): said, so a
   // left over is never read as saved, credited to the side whose chart this is (X3), and, where the rest prints as $0,
   // "all of it" rather than a rest that isn't there (O5).
-  const kept = rows.reduce((s, r) => s + r.leftOverCredit, 0)
+  const kept = paid.reduce((s, r) => s + r.leftOverCredit, 0)
   const keptLine =
     kept <= 0
       ? copy.savLeftOverNoneKept
       : formatDeltaDollar(leftSum - kept) === '0'
         ? slots.savLeftOverAllKept(side.title)
         : slots.savLeftOverKept(side.mid, formatDeltaDollar(kept))
-  const leftLines = leftFig === '0' ? [] : [slots.savLeftOver(leftFig, from, through, steady), keptLine]
-  const shortLines = shortFig === '0' ? [] : [slots.savShortDrawn(shortFig, from, through, steady)]
-  const lines = leftLines.length + shortLines.length === 0 ? [slots.savEven(from, through, steady)] : [...leftLines, ...shortLines]
+  const leftLines = leftFig === '0' ? [] : [slots.savLeftOver(leftFig, paidFrom, paidThrough, steady), keptLine]
+  const shortLines = shortFig === '0' ? [] : [slots.savShortDrawn(shortFig, paidFrom, paidThrough, steady)]
+  const lines = leftLines.length + shortLines.length === 0 ? [slots.savEven(paidFrom, paidThrough, steady)] : [...leftLines, ...shortLines]
   return {
     ...base,
     sources: [

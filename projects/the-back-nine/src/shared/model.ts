@@ -3204,8 +3204,8 @@ export interface CurrentScenario {
    *  copy refuses (§7.3's rule (a)). Optional still: a version-3 plan saved before W shipped has none,
    *  and a current copy opens it with W unanswered (the register's shape-keyed W ask). Absent ⇒ no working-year
    *  check, and every run is byte-identical to a build without it (R18). The intake REQUIRES it on
-   *  the date route through the W step's gate, never through `missingRequiredFacts` (KTD3: the
-   *  codec keeps it optional). Its figure is ANNUAL real dollars on both kinds; `entryPeriod` is a
+   *  the date route: a missing fact until it carries, and the W step's gate (council wf_4e81f0de-84e);
+   *  the codec still keeps it optional. Its figure is ANNUAL real dollars on both kinds; `entryPeriod` is a
    *  display unit only (the `spendEntryPeriod` precedent). TOP-LEVEL so the R7 registry compile
    *  gate reaches it (the `medicareExtrasByPerson` reasoning). */
   readonly workingYearCost?: WorkingYearCostV3

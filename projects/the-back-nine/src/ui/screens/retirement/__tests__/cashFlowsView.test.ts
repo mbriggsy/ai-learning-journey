@@ -646,13 +646,12 @@ describe('cashFlowsView — the paired view keeps the pay check’s taxes (the m
     expect(v.footnotes).toEqual(expect.arrayContaining([copy.workbenchPayCheckNoteFederalState]))
   })
 
-  it('the paired notes ride beside their columns too: the match with a put-in, Required (with no "the row says so": paired rows carry no such sentence), the no-spending note with a blank working year', () => {
-    const blank = ROWS.map((r, k) => (k === 0 ? ({ ...r, spending: undefined } as LedgerYearRow) : r))
-    const v = cashFlowsView(input({ offers, pick: 'paired', plan: ready(retired(ROWS)), other: ready(retired(blank)), otherName: 'Work to 63', pairedColumns: ['spending', 'put-in-pretax', 'required', 'income-tax', 'end-total'] }))
+  it('the paired notes ride beside their columns too: the match with a put-in, Required (with no "the row says so": paired rows carry no such sentence)', () => {
+    const v = cashFlowsView(input({ offers, pick: 'paired', plan: ready(retired(ROWS)), other: ready(retired(ROWS)), otherName: 'Work to 63', pairedColumns: ['spending', 'put-in-pretax', 'required', 'income-tax', 'end-total'] }))
     expect(leafIds(tableOf(v).columns)).toEqual(expect.arrayContaining(['spending', 'put-in-pretax', 'required']))
-    expect(v.footnotes).toEqual([copy.workbenchApproxNote, copy.workbenchMatchNote, copy.workbenchRequiredPairedNote, copy.workbenchNoSpendingNote, copy.cashFlowsPairedNote])
+    expect(v.footnotes).toEqual([copy.workbenchApproxNote, copy.workbenchMatchNote, copy.workbenchRequiredPairedNote, copy.cashFlowsPairedNote])
     expect(v.footnotes).not.toContain(copy.workbenchRequiredNote)
-    // Every spending figure given: no blank-year note.
+    // No put-in and no Required column: neither note.
     const given = cashFlowsView(input({ offers, pick: 'paired', plan: ready(retired(ROWS)), other: ready(retired(ROWS)), otherName: 'Work to 63', pairedColumns: ['spending', 'income-tax', 'end-total'] }))
     expect(given.footnotes).toEqual([copy.workbenchApproxNote, copy.cashFlowsPairedNote])
   })

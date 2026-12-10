@@ -465,13 +465,6 @@ describe('mapsView — the parts of a year', () => {
     }
   })
 
-  it('a working year with no W gets the "not asked yet" words, never a map', () => {
-    const r0 = dip.rows[0]!
-    const { spending: _drop, workingYear: _w, ...rest } = r0
-    const v = at({ ...dip, rows: [rest as LedgerYearRow] }, null)
-    expect(v.body).toEqual({ kind: 'words', tone: 'status', words: copy.mapsWorkingCostUnasked })
-  })
-
   it('read-only: Maps writes nothing, so a read-only view is the same view, with no action in it', () => {
     const v = at(dip, 3, { readOnly: true })
     expect(v).toEqual(at(dip, 3, { readOnly: false }))

@@ -292,6 +292,8 @@ const FACT_STEPS: Readonly<Record<string, readonly SetupStepId[]>> = {
   // A home sale (gap 5's U10) lives on Income too (R1).
   oneTimeSaleYearLabel: ['income'],
   spendLabel: ['expenses'],
+  // W on the date route (council wf_4e81f0de-84e): the Expenses step's Pre-retirement living expenses card asks it.
+  profileWorkingCostName: ['expenses'],
   enrolledPremiumLabel: ['goals'],
   slcspLabel: ['goals'],
   employerCoverageLegend: ['goals'],

@@ -172,12 +172,15 @@ describe('each line follows its value', () => {
     expect(workingCostValueLine(STALE)).not.toBe(workingCostValueLine(SAVED))
   })
 
-  it('the working-year tax row reads the run’s arm: the pay check’s paragraph where the run carries W, today’s row without', () => {
+  it('the working-year tax row reads the run’s arm: the pay check’s paragraph on the date route, W given or owed (no answer shows without it, council wf_4e81f0de-84e); today’s row all retired', () => {
     const withW = row(SAVED, 'working-year-tax').lines
     const { workingYearCost: _w, ...noW } = SAVED
-    const without = row(noW as ScenarioDraft, 'working-year-tax').lines
+    const owed = row(noW as ScenarioDraft, 'working-year-tax').lines
     expect(withW[0]).toBe(copy.assumptionWorkingYearCheckValue)
-    expect(without[0]).toBe(copy.assumptionWorkingYearTaxValue)
+    expect(owed[0], 'never “this answer looks better than it really is” beside an answer that waits').toBe(copy.assumptionWorkingYearCheckValue)
+    expect(owed.join(' ')).not.toContain('if it falls short, this answer looks better than it really is')
+    expect(copy.assumptionWorkingYearTaxValue, '[test setup] the words the arm keeps away').toContain('if it falls short, this answer looks better than it really is')
+    expect(row(RETIRED, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearTaxValue)
   })
 
   it('the market row prints the live moments (never re-typed) and the standing floor line', () => {
@@ -365,11 +368,10 @@ describe('interest and dividends (the yearly yield build’s U5, R17)', () => {
     )
   })
 
-  it('the working-year row names the yield in what savings can still create, in both arms (with W and without)', () => {
-    const { workingYearCost: _w, ...noW } = SAVED
+  it('the working-year row names the yield in what savings can still create, in both arms (the pay check’s, and today’s all retired)', () => {
     const item = 'like a Roth conversion, a required withdrawal, the interest and dividends a brokerage account pays, or money taken out for Medicare costs.'
     expect(row(SAVED, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearCheckValue)
-    expect(row(noW as ScenarioDraft, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearTaxValue)
+    expect(row(RETIRED, 'working-year-tax').lines[0]).toBe(copy.assumptionWorkingYearTaxValue)
     expect(copy.assumptionWorkingYearCheckValue).toContain(item)
     expect(copy.assumptionWorkingYearTaxValue).toContain(item)
   })

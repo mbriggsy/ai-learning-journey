@@ -41,8 +41,9 @@
  *
  * THE YEARS WITH NO MAP. The year the money runs out (`ranOut`) records what it asked for, not what was paid, and its
  * unmet need has no field: it gets words, never a map that balances on money nobody had (insights 175, 176), and every
- * other year of that run says the money runs out, and when. A working year with no W (`spending` absent, insight 178)
- * cannot say where its pay goes: it gets the "not asked yet" words.
+ * other year of that run says the money runs out, and when. (A working year's `spending` is absent only in a run with no
+ * W, which no plan shows since W became a missing fact on the date route, council wf_4e81f0de-84e: its "not asked yet"
+ * words left then.)
  *
  * Read-only: Maps has no action to withhold (`readOnly` is taken, as every composer takes it, and changes nothing).
  */
@@ -369,7 +370,6 @@ export function mapsView(input: MapsInput): MapsView {
   const words = (tone: 'status' | 'alert', text: string): MapsView => ({ ...base, body: { kind: 'words', tone, words: text }, notes: [], yearNotes })
   // Calm words (a status, never an alert): the run's own lines already say when the money runs out.
   if (r.ranOut) return words('status', slots.mapsRanOut(chosen.year))
-  if (r.spending === undefined) return words('status', copy.mapsWorkingCostUnasked)
 
   const ins = printed(inSpecs(meta), r)
   const outs = printed(outSpecs(meta), r)

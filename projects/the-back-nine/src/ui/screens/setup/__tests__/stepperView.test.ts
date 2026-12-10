@@ -208,6 +208,13 @@ describe('a step’s ✓ only where none of its own facts is missing (the look a
     expect(factSteps('classifierLegend')).toEqual(['savings', 'net-worth'])
   })
 
+  it('W owed on the date route takes only Expenses’ ✓, where its card asks it (council wf_4e81f0de-84e)', () => {
+    const { workingYearCost: _w, ...noW } = DEV_SEEDS.date
+    expect(missingRequiredFacts(noW), '[test setup] W is the one fact owed').toEqual([{ labelKey: 'profileWorkingCostName' }])
+    expect(SETUP_STEPS.filter((s) => stepOwesFacts(noW, s))).toEqual(['expenses'])
+    expect(SETUP_STEPS.filter((s) => stepOwesFacts(DEV_SEEDS.date, s)), 'given: no step owes').toEqual([])
+  })
+
   it('a fact no entry can fix takes no step’s ✓ (its step is done; the box says what the tool cannot price)', () => {
     expect(missingRequiredFacts(DEV_SEEDS.datesolo).every((m) => m.kind === 'unrepresentable')).toBe(true)
     expect(SETUP_STEPS.filter((s) => stepOwesFacts(DEV_SEEDS.datesolo, s))).toEqual([])

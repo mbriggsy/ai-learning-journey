@@ -19,7 +19,6 @@ import { currentEpochDay } from '../../scenarioFromDraft'
 import { epochDayToCalendarYear } from '@store/staleness'
 import { councilBudgetHousehold } from '@intake/__tests__/typedBelowWitnesses'
 import { workingYearCostStaleLine } from '@intake/workingYearLeftOver'
-import { loansBesideSpending } from '@intake/loanSchedule'
 import { buildSpineParams, healthcarePriced, isDateRoute, missingRequiredFacts, spineMedicarePriced } from '@intake/intakeMap'
 import type { MemoryModelSnapshot, ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 
@@ -645,66 +644,6 @@ describe('U11 walk 6’s R1 — the typed-below line through Result', () => {
 // the live draft already moved to B, must equal the hero settled at A — and settled at B it must differ (the
 // control: the edit really moves what the hero says, so the equality is not vacuous). One arm guards every hero
 // describer at once: the standing slot, the moved left over, the typed-below line, the state, Medicare and extras notes.
-// THE W GAP (Act 6 · RC13b): a person moved to "still working" after the walk puts the household on the date route with no
-// W, and a W-absent run takes nothing from savings in a working year (pay covering every cost). No figured page may read
-// as settled then: the standing slot says so, its door the W drawer, whose Save is the W step's gate.
-describe('the W gap: a date answer with no figure for a working year (RC13b)', () => {
-  const { workingYearCost: _w, workingYearLeftOver: _l, ...noW } = DEV_SEEDS.date
-  const gap: ScenarioDraft = noW
-
-  it('the slot says the working years are figured as if pay covers every cost, its door opens the W drawer', async () => {
-    expect(isDateRoute(gap) && gap.workingYearCost === undefined, '[test setup] a working household with no W').toBe(true)
-    plantDateHero()
-    appModel.update(() => gap)
-    render(<StaleHarness />)
-    expect(line()?.textContent).toBe(`${copy.stalenessWUnansweredNote} ${copy.stalenessWUnansweredCta}`)
-    fireEvent.click(screen.getByRole('button', { name: copy.stalenessWUnansweredCta }))
-    await waitFor(() => expect(wDrawerOpened()).toBe(true))
-  })
-
-  it('a READ-ONLY tab states it with no door; a W given leaves no such line', () => {
-    plantDateHero()
-    appModel.update(() => gap)
-    render(<StaleHarness readOnly />)
-    expect(line()?.textContent).toBe(copy.stalenessWUnansweredNote)
-    expect(screen.queryByRole('button', { name: copy.stalenessWUnansweredCta })).toBeNull()
-    cleanup()
-    appModel.update(() => DEV_SEEDS.date)
-    render(<StaleHarness />)
-    expect(document.body.textContent).not.toContain(copy.stalenessWUnansweredNote)
-  })
-
-  it('with a loan charged in the working years, the line names the loan payments and an early payoff (b9-56); a loan ended before the plan starts adds nothing', () => {
-    // A run without W charges a loan in no working year (`simulate.ts`: only through the pay check), its lump included.
-    const { workingYearCost: _lw, workingYearLeftOver: _ll, ...loanNoW } = DEV_SEEDS.dateloan
-    plantDateHero()
-    appModel.update(() => loanNoW)
-    render(<StaleHarness readOnly />)
-    expect(line()?.textContent).toBe(`${copy.stalenessWUnansweredNote} ${copy.stalenessWUnansweredLoans}`)
-    expect(copy.stalenessWUnansweredLoans).toBe('That includes your loan payments in those working years, and any early payoff that falls in them.')
-    cleanup()
-    // A car loan read two years before the plan starts, paid off early the year before it: nothing left to charge.
-    const car = DEV_SEEDS.dateloan.loans![0]!
-    const ended: ScenarioDraft = { ...loanNoW, loans: [{ ...car, balanceYear: loanNoW.startCalendarYear - 2, payoffYear: loanNoW.startCalendarYear - 1 }] }
-    plantDateHero()
-    appModel.update(() => ended)
-    render(<StaleHarness readOnly />)
-    expect(line()?.textContent).toBe(copy.stalenessWUnansweredNote)
-  })
-
-  it('a loan whose last payment falls in the plan’s first year still charges a working year, so the line names it (the boundary)', () => {
-    // $3,000 at 6%, $579.98 a month read January of the plan's first year: 6 payments, all in that year (year 0).
-    const { workingYearCost: _bw, workingYearLeftOver: _bl, ...loanNoW } = DEV_SEEDS.dateloan
-    const car = DEV_SEEDS.dateloan.loans![0]!
-    const lastInYear0: ScenarioDraft = { ...loanNoW, loans: [{ ...car, balance: 3_000, balanceYear: loanNoW.startCalendarYear, balanceMonth: 1 }] }
-    expect(loansBesideSpending(lastInYear0.loans)?.lastYear, '[test setup] its last charge is in year 0').toBe(loanNoW.startCalendarYear)
-    plantDateHero()
-    appModel.update(() => lastInYear0)
-    render(<StaleHarness readOnly />)
-    expect(line()?.textContent).toBe(`${copy.stalenessWUnansweredNote} ${copy.stalenessWUnansweredLoans}`)
-  })
-})
-
 describe('W9-R7 (KTD5): the hero reads the ANSWERED draft whole', () => {
   // The hero's DESCRIBING text: the actions row can seat inside the hero's lead, and its doors are controls, which
   // rightly follow the live draft (a spouse turned 60 brings the Healthcare door at once), so it is left out.

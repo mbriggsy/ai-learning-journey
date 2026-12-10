@@ -1047,7 +1047,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     homeSaleStateAll: slots.homeSaleStateAll('Pennsylvania'),
     homeSaleStateNoIncomeTax: slots.homeSaleStateNoIncomeTax('Florida'),
     homeSaleHousingLine: slots.homeSaleHousingLine(2030, true),
-    homeSaleKeptHelpLoans: slots.homeSaleKeptHelpLoans(['Mortgage', 'Car loan'], ['Mortgage'], 2030, true),
+    homeSaleKeptHelpLoans: slots.homeSaleKeptHelpLoans(['Mortgage', 'Car loan'], ['Mortgage'], 2030),
     homeSaleLoanRunsPast: slots.homeSaleLoanRunsPast('Mortgage', 2030),
     homeSaleFlagOpenBefore: slots.homeSaleFlagOpenBefore(2028),
     homeSaleFlagOpenInYear: slots.homeSaleFlagOpenInYear(2028),
@@ -1628,11 +1628,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ].join(' '),
     cmpTaxStartsAfter: slots.cmpTaxStartsAfter(2030, '2028 and 2029, when work has stopped in new what-if but not yet in your plan'),
     cmpTaxConversionBefore: slots.cmpTaxConversionBefore(2030, '2028 and 2029, when work has stopped in new what-if but not yet in your plan', false),
-    cmpTaxWorkingCounted: [
-      ...(['counted', 'in-w', 'maybe-in-w'] as const).map((s) => slots.cmpTaxWorkingCounted('2026 through 2029', true, s)),
-      slots.cmpTaxWorkingCounted('2026', false, 'counted'),
-    ].join(' '),
-    cmpTaxUnpriced: (['ss', 'deposits', 'both', 'pay'] as const).map((w, i) => slots.cmpTaxUnpriced(w, '2028 through 2034', i % 2 === 0)).join(' '),
+    cmpTaxWorkingCounted: (['counted', 'in-w', 'maybe-in-w'] as const).map((s) => slots.cmpTaxWorkingCounted('2026 through 2029', s)).join(' '),
     cmpTaxOneWorkingSavings: slots.cmpTaxOneWorkingSavings('your plan', '6,900', '2030', true),
     cmpOneRanOut: slots.cmpOneRanOut('Your plan', 'age 90', '2051', false),
     cmpSteadyMiddle: [slots.cmpSteadyMiddle(2058, '1,470,000', 'more'), slots.cmpSteadyMiddle(2058, '980,000', 'less'), slots.cmpSteadyMiddle(2058, '0', 'less')].join(' '),
@@ -3149,7 +3145,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
   // 2026-09-08 — THE rec* SCOPE CANARY. copyGuard's scopes are prefix ALLOWLISTS, so a NEW `rec*` key
   // lands in NEITHER scope silently — the hole that left the RecommendationViz aria sentence outside
   // require-hedge until it was renamed `recDeltaVizAria`. `/^rec(?!over)/` is the net: a bare `/^rec/`
-  // would sweep the 16 `recovery*`/`recover*` intake keys (copy.ts:1018-1031, :1080-1097), which are correctly
+  // would sweep the 16 `recovery*`/`recover*` intake keys (copy.ts:1021-1034, :1083-1100), which are correctly
   // unscoped. The two allowlists are SPLIT because the surfaces differ: an unscoped FLAT key rides only
   // the three universal gates (the `entries` loops at the top of this file — superlative and free-numeral
   // are verdict-scoped); an unscoped SLOT rides the four voice gates (survival-claim included) + catastrophe (the SLOT_RENDER loop

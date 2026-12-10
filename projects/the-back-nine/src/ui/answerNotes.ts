@@ -23,7 +23,6 @@ import {
   pricedStateForRun,
   spineMedicarePriced,
 } from '@intake/intakeMap'
-import { loansBesideSpending } from '@intake/loanSchedule'
 import {
   workingYearCostStaleDoor,
   workingYearCostStaleLine,
@@ -40,12 +39,12 @@ import { composeMedicareExtrasTypicalNote, showMedicarePricedNote } from './heal
 import { plainNote, withoutDoor, type NoteParts } from './noteParts'
 import { composeVerdictMedicareResidual, composeVerdictStateNote } from './stateTaxDisclosure'
 
-/** The standing answer line's causes (`payCheckNote`): W never given on the date route (Act 6 · RC13b: a person moved to
- *  "still working" after the walk, which asks W last; it can share the slot with nothing below, each of which needs a
- *  W); W stale, split by the act its door names; a fresh TYPED W below today's quote (U11 walk 6's R1,
- *  `workingYearCostTypedBelowLine`: it can never share the slot with W stale, which needs a stale W, and it carries a
- *  moved left over's figures as its clause); and the moved left over. */
-export type StandingNoteCause = 'w-unanswered' | 'w-stale-update' | 'w-stale-confirm-or-change' | 'w-typed-below' | 'left-over-moved'
+/** The standing answer line's causes (`payCheckNote`): W stale, split by the act its door names; a fresh TYPED W below
+ *  today's quote (U11 walk 6's R1, `workingYearCostTypedBelowLine`: it can never share the slot with W stale, which needs
+ *  a stale W, and it carries a moved left over's figures as its clause); and the moved left over. (W never given has no
+ *  line: on the date route it is a missing fact, so no answer shows without it — council wf_4e81f0de-84e, 2026-12-09,
+ *  which retired RC13b's `w-unanswered` line.) */
+export type StandingNoteCause = 'w-stale-update' | 'w-stale-confirm-or-change' | 'w-typed-below' | 'left-over-moved'
 
 /** W stale's cause for each act (`workingYearQuote.workingYearCostAct`, council `wf_7fa86902-35c`), exhaustive: the
  *  Result picks the cause with the helper, never a free door label. */
@@ -180,26 +179,11 @@ export function composeAnswerNotes(snapshot: MemoryModelSnapshot, session: Answe
   // door, so a read-only tab is never told buttons to press (`withoutDoor`).
   const standingNote = (cause: StandingNoteCause, parts: NoteParts, seat: AssumptionLandingSeat): StandingNote =>
     readOnly ? { cause, parts: withoutDoor(parts) } : { cause, parts, seat }
-  // THE W GAP (RC13b): an answer on the date route with no W at all takes nothing from savings in a working year, as if pay
-  // covered every cost (`simulate.ts`: a W-absent run is the pre-check run, its working years clamped to no withdrawal),
-  // so it can read better than it is. W is never a missing fact (KTD3: that would hold every working household's
-  // provisional answer through the walk), so after the walk this line says so on every figured page, its door the W
-  // drawer, whose Save asks for the figure (the W step's gate). Off the answered draft, as every standing cause.
-  const wUnanswered = answeredDraft !== null && isDateRoute(answeredDraft) && answeredDraft.workingYearCost === undefined
-  // A loan that charges from the plan's first year on (a working year here) is charged in no working year by such a run,
-  // its early payoff's lump included (`simulate.ts` charges a loan in a working year only through the pay check), so the
-  // line names it: the stopgap the register's Tier 0 W entry carries while its build is open (b9-56, 2026-12-09).
-  const wLoans = wUnanswered ? loansBesideSpending(answeredDraft.loans) : null
-  const wLoansInWork =
-    wLoans !== null &&
-    (wLoans.lastYear === null || answeredDraft?.startCalendarYear === undefined || wLoans.lastYear >= answeredDraft.startCalendarYear)
-  const standing = wUnanswered
-    ? standingNote(
-        'w-unanswered',
-        plainNote(wLoansInWork ? `${copy.stalenessWUnansweredNote} ${copy.stalenessWUnansweredLoans}` : copy.stalenessWUnansweredNote),
-        'working-year-cost',
-      )
-    : payCheckStaleText !== null && payCheckStaleDoor !== null
+  // No line for a W never given: on the date route a W that does not carry is a missing fact (`missingRequiredFacts`), so
+  // every date answer's draft carries W and the pages name the fact where the answer would be (council wf_4e81f0de-84e,
+  // 2026-12-09, which retired RC13b's `w-unanswered` line and its loans clause).
+  const standing =
+    payCheckStaleText !== null && payCheckStaleDoor !== null
       ? standingNote(W_STALE_CAUSE[payCheckStaleDoor.act], { ...payCheckStaleText, door: payCheckStaleDoor.result }, 'working-year-cost')
       : typedBelowLine !== null
         ? standingNote('w-typed-below', typedBelowLine, 'working-year-cost')

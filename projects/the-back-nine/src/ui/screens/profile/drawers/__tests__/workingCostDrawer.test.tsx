@@ -856,6 +856,18 @@ describe('the money picture (R16, KTD12)', () => {
     }
   })
 
+  it('W owed, absent or a typed $0, draws no picture at all, never a calm line that would only name W back at the question above it (council wf_4e81f0de-84e)', () => {
+    openAll(dateNoW())
+    expect(document.querySelector('[data-money-picture]'), 'absent').toBeNull()
+    expect(screen.queryByText(copy.workingLedgerUnknownLead)).toBeNull()
+    cleanup()
+    const { dialog } = openAll({ ...dateNoW(), workingYearCost: { kind: 'entered', amountReal: 0, entryPeriod: 'month', stateTaxReading: 'unpriced' } })
+    expect(dialog.querySelector('[data-money-picture]'), 'a typed $0').toBeNull()
+    expect(screen.queryByText(copy.workingLedgerUnknownLead)).toBeNull()
+    // The face still asks: the quote's fork is on screen, so the drawer works while W is owed.
+    expect(fork()).toBeInTheDocument()
+  })
+
   it('an unbuildable household (`datesolo`) reads one calm line naming why: no list, no zeros; and its Save still passes', () => {
     const { dialog, onClose } = openAll(DEV_SEEDS.datesolo)
     const picture = dialog.querySelector<HTMLElement>('[data-money-picture]')!

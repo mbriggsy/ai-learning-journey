@@ -282,23 +282,24 @@ export interface HomeSaleReadBackLines {
  * with a loan on the plan the help says not to take it off the kept figure and to set its early payoff year to the sale
  * year if it is on this home; and each loan still charging after the sale year (its walk's last charge, `loanSchedule`'s
  * `lastChargeYear`, later, or never) is named under the fields. Once the year is known, only those loans are told to set
- * the payoff year (round 2); until then, every loan. A plan with no loan reads today's words exactly.
+ * the payoff year (round 2); until then, every loan. A plan with no loan reads today's words exactly. The help always
+ * says the payoff is paid out of savings: it describes the answer the plan will show, and every such answer charges the
+ * lump (on the date route a run without the working-year cost, which charged a working year's lump nowhere, no longer
+ * shows: council wf_4e81f0de-84e, 2026-12-09; this drawer opens while that cost is still owed, so its words are about
+ * the run that will show once it is given).
  */
 export function homeSaleLoanWords(d: ScenarioDraft, year: number | undefined): Pick<HomeSaleReadBackLines, 'keptHelp' | 'loans'> {
   const loans = d.loans ?? []
   if (loans.length === 0) return { keptHelp: copy.homeSaleKeptHelp, loans: [] }
   const names = loans.map((l) => l.name)
-  // A date-route plan with no working-year cost charges a working year's payoff lump nowhere (the register's Tier 0 W
-  // entry), so there the help never says the payoff is paid out of savings.
-  const fromSavings = !(isDateRoute(d) && d.workingYearCost === undefined)
-  if (year === undefined) return { keptHelp: slots.homeSaleKeptHelpLoans(names, names, null, fromSavings), loans: [] }
+  if (year === undefined) return { keptHelp: slots.homeSaleKeptHelpLoans(names, names, null), loans: [] }
   const runsPast = loans.filter((l) => {
     const end = loanSchedule(l, l.balanceYear, l.balanceYear).lastChargeYear
     return end === null || end > year
   })
   const runsPastNames = runsPast.map((l) => l.name)
   return {
-    keptHelp: slots.homeSaleKeptHelpLoans(names, runsPastNames, year, fromSavings),
+    keptHelp: slots.homeSaleKeptHelpLoans(names, runsPastNames, year),
     loans: runsPastNames.map((name) => slots.homeSaleLoanRunsPast(name, year)),
   }
 }

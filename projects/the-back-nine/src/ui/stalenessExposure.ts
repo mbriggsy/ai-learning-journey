@@ -38,8 +38,8 @@
  * before being caught (two reviewers, 2026-07-25): `overlayBuilt` and `medicare` do NOT currently
  * disagree on any reachable household. There is no "accounts but no marketplace quote pair"
  * witness — the pair is a REQUIRED fact for any household with a pre-65 member
- * (`intakeMap.ts:295-301`), and an all-65+ household takes the Medicare-only branch, which sets
- * `healthcareEnabled: true` with no quote pair at all (`intakeMap.ts:874`). So for every draft this
+ * (`intakeMap.ts:305-311`), and an all-65+ household takes the Medicare-only branch, which sets
+ * `healthcareEnabled: true` with no quote pair at all (`intakeMap.ts:884`). So for every draft this
  * function actually evaluates (the missing-facts arm has already returned), an overlay exists IFF
  * healthcare is on. **The two predicates are perfectly correlated today.**
  *
@@ -128,7 +128,7 @@ const read = (priced: boolean): ExposureRead => (priced ? 'priced' : 'unpriced')
  * silent stale on the more consequential clock. That is precisely the trade the paragraph above
  * says was rejected, and precisely insight 103's shape (a rule written to kill an over-alarm must
  * be checked in the SILENCING direction). `acaPricedForRun` already exists and is exported
- * (`intakeMap.ts:1339`) — the predicate was never the missing piece.
+ * (`intakeMap.ts:1349`) — the predicate was never the missing piece.
  *
  * THE ACTUAL FIX — AND ONE OF ITS TWO ARMS IS ALSO A TRAP (corrected 2026-08-02, the second time
  * this comment's own prescription has had to be withdrawn).
@@ -153,13 +153,13 @@ const read = (priced: boolean): ExposureRead => (priced ? 'priced' : 'unpriced')
  * NO RUN AT ALL (`missingRequiredFacts` non-empty ⇒ every builder returns null): `'unknown'` on
  * every family, NOT `'unpriced'`. Silence has to be EARNED by a proof that the run priced
  * nothing; an unbuildable draft proves nothing either way, so its clocks land in the nameless
- * aggregate. Unreachable from a real vault (a saved scenario is save-ready by construction) —
- * this is the fail-safe direction for the cross-build case where an older vault lacks a fact a
- * newer build requires.
+ * aggregate. REACHABLE from a real vault: save readiness is the codec's round trip, which keeps
+ * optional what `missingRequiredFacts` requires (working-year investment income, and W on the date
+ * route since council wf_4e81f0de-84e; a version-3 plan saved before W shipped holds none).
  *
  * RESIDUAL, NAMED: the state-tax clock has only a named arm (no aggregate sentence names a
  * state, and `'unknown'` would not say WHICH profile to compare), so an unbuildable draft leaves
- * it silent rather than aggregated. Same unreachability; called out rather than hidden.
+ * it silent rather than aggregated: a priced state's rate change at such an unlock is never told.
  */
 export function exposureForDraft(d: ScenarioDraft): StalenessExposure {
   if (missingRequiredFacts(d).length > 0) {

@@ -23,8 +23,7 @@ const BALANCES_YEAR = 2026
  * Analysis's Comparisons, Savings and Retirement Details (Act 6 · RC17): each series equals its row fields; the year the
  * money ran out draws a hatched band and no dollar figure; every window a total covers is chosen and said (insight 175:
  * a run that ran out early beside one that did not); the one-path metrics name their market; Savings for an all-retired
- * household offers one chart; a working household with no W says "not asked yet" (insight 178); a read-only view carries
- * no write action. The retired rows are the engine's own steady run of the `retired` seed, never hand-typed; the working
+ * household offers one chart; a read-only view carries no write action. The retired rows are the engine's own steady run of the `retired` seed, never hand-typed; the working
  * rows are those rows given pay checks, so every figure still reads the fields under test.
  */
 
@@ -61,10 +60,12 @@ function ranOutAt(rows: readonly LedgerYearRow[], k: number): LedgerYearRow[] {
   return rows.slice(0, k + 1).map((r, i) => (i === k ? { ...r, ranOut: true, end: zero } : r))
 }
 
-/** The retired rows given a pay check in their first three years: a working household stopping in START + 3. */
+/** The retired rows given a pay check in their first three years: a working household stopping in START + 3. Every
+ *  working row carries its pay check (`workingYear`), as every date answer's run does (W is a missing fact on the date
+ *  route until it carries). */
 const STOP_T = 3
 const WORKING_META: TableMeta = { ...RETIRED.meta, route: 'dated', stopYear: START + STOP_T, stopFrom: 'answer' }
-function withPay(withW: boolean): LedgerYearRow[] {
+function withPay(): LedgerYearRow[] {
   return RETIRED.rows.map((r) => {
     if (r.t >= STOP_T) return r
     const contribution = { taxable: 5_000 + r.t * 100, pretax: 20_000, roth: 7_000, hsa: 4_000 }
@@ -79,7 +80,7 @@ function withPay(withW: boolean): LedgerYearRow[] {
       leftOver: r.t === 1 ? -6_000 : 9_000,
       shortfall: r.t === 1 ? 6_000 : 0,
     }
-    return { ...r, payByPerson: [150_000, 0], contribution, ...(withW ? { workingYear: w } : {}) }
+    return { ...r, payByPerson: [150_000, 0], contribution, workingYear: w }
   })
 }
 
@@ -181,8 +182,8 @@ describe('Comparisons', () => {
     // START + 5 and pays $1,000 more in each retired year. Over every row the what-if pays LESS; START + 3 and + 4 hold a
     // working year on one side beside a retired year on the other, so the window starts after them, at START + 5.
     const later: TableMeta = { ...WORKING_META, stopYear: START + 5, stopFrom: 'lever' }
-    const planRows = withPay(true).map((r) => (r.t < STOP_T ? { ...r, taxPaid: r.taxPaid + 50_000 } : r))
-    const leverRows = withPay(true).map((r) => (r.t >= 5 ? { ...r, taxPaid: r.taxPaid + 1_000 } : r))
+    const planRows = withPay().map((r) => (r.t < STOP_T ? { ...r, taxPaid: r.taxPaid + 50_000 } : r))
+    const leverRows = withPay().map((r) => (r.t >= 5 ? { ...r, taxPaid: r.taxPaid + 1_000 } : r))
     const v = cmp('tax', { compared: side('compared', ready(planRows, WORKING_META)), alternative: side('alternative', ready(leverRows, later)) })
     if (v.kind !== 'pair') throw new Error(v.kind)
     const all = (rows: readonly LedgerYearRow[]) => rows.reduce((s, r) => s + r.taxPaid, 0)
@@ -216,7 +217,7 @@ describe('Comparisons', () => {
     // Both stop in START + 3. The what-if pays $2,000 more savings tax in every working year and $500 more in every
     // retired year, and its START pay check carries $1,500 less income tax (it puts more into pre-tax that year): with W
     // given, every year counts, START's figure with its pay check's tax in it.
-    const plan = withPay(true)
+    const plan = withPay()
     const more = plan.map((r) => ({ ...r, taxPaid: r.taxPaid + (r.t < STOP_T ? 2_000 : 500) }))
     const deposits = more.map((r) =>
       r.t === 0 && r.workingYear !== undefined
@@ -229,7 +230,7 @@ describe('Comparisons', () => {
     const d = 2_000 * STOP_T + 500 * (RETIRED.rows.length - STOP_T) - 1_500
     expect(v.metric).toBe(slots.cmpTaxMore('new what-if', formatDeltaDollar(d), 'more', START, last, 'your plan', true))
     expect(WORKING_META.stateTaxReading, '[test setup] the retired seed names no state').toBe('unpriced')
-    expect(v.notes).toContain(slots.cmpTaxWorkingCounted(`${START} through ${START + 2}`, true, 'maybe-in-w'))
+    expect(v.notes).toContain(slots.cmpTaxWorkingCounted(`${START} through ${START + 2}`, 'maybe-in-w'))
     expect(v.notes).toContain(copy.cmpPayTaxShown)
     // The state's tax on pay, by the run's state reading (round 3's P3): PA's sits in W, so the line says it is left out;
     // NC's is in the pay check's income tax, so the line says nothing of it. The total is the same either way.
@@ -238,44 +239,14 @@ describe('Comparisons', () => {
       const s = cmp('tax', { compared: side('compared', ready(plan, meta)), alternative: side('alternative', ready(deposits, meta)) })
       if (s.kind !== 'pair') throw new Error(`${reading}: ${s.kind}`)
       expect(s.metric, reading).toBe(v.metric)
-      expect(s.notes, reading).toContain(slots.cmpTaxWorkingCounted(`${START} through ${START + 2}`, true, stateOnPay))
+      expect(s.notes, reading).toContain(slots.cmpTaxWorkingCounted(`${START} through ${START + 2}`, stateOnPay))
     }
-    expect(slots.cmpTaxWorkingCounted('2026', true, 'in-w')).toContain('neither is your state’s tax on pay')
-    expect(slots.cmpTaxWorkingCounted('2026', true, 'counted')).not.toContain('state')
+    expect(slots.cmpTaxWorkingCounted('2026', 'in-w')).toContain('neither is your state’s tax on pay')
+    expect(slots.cmpTaxWorkingCounted('2026', 'counted')).not.toContain('state')
     expect(v.notes.some((n) => n.startsWith('The total starts in')), 'no year left out').toBe(false)
     // Both lines draw the figure the total counts: a working year's taxPaid plus its pay check's income tax.
     expect(v.series[1]!.points[0]).toEqual({ year: START, value: plan[0]!.taxPaid + 20_000 })
     expect(v.series[0]!.points[0]).toEqual({ year: START, value: deposits[0]!.taxPaid + 18_500 })
-    // No W: the same pay check counts on taxPaid alone, said so with the premise that would price the tax on pay.
-    const planNoW = withPay(false)
-    const moreNoW = planNoW.map((r) => ({ ...r, taxPaid: r.taxPaid + (r.t < STOP_T ? 2_000 : 500) }))
-    const same = cmp('tax', { compared: side('compared', ready(planNoW, WORKING_META)), alternative: side('alternative', ready(moreNoW, WORKING_META)) })
-    if (same.kind !== 'pair') throw new Error(same.kind)
-    expect(same.metric).toBe(slots.cmpTaxMore('new what-if', formatDeltaDollar(d + 1_500), 'more', START, last, 'your plan', true))
-    expect(same.notes).toContain(slots.cmpTaxWorkingCounted(`${START} through ${START + 2}`, false, 'maybe-in-w'))
-    expect(same.notes).toContain(copy.cmpPayTaxUnasked)
-    // No W and an employer match that differs (milestone 4's review, round 3): the match lands in pre-tax savings but
-    // never in the pay that is taxed, so the pay check, and its tax, stay the same on both, and the total stands, exact.
-    // Each working year taxes $130,000 of the $150,000 pay (a $20,000 own deferral) on both sides.
-    const taxedPay = (rows: readonly LedgerYearRow[]) => rows.map((r) => (r.t < STOP_T ? { ...r, payTaxableByPerson: [130_000, 0] } : r))
-    const planTaxed = taxedPay(planNoW)
-    const matchNoW = taxedPay(moreNoW).map((r) => (r.t === 0 ? { ...r, contribution: { ...r.contribution, pretax: r.contribution.pretax + 5_000 } } : r))
-    const match = cmp('tax', { compared: side('compared', ready(planTaxed, WORKING_META)), alternative: side('alternative', ready(matchNoW, WORKING_META)) })
-    if (match.kind !== 'pair') throw new Error(`a match-only difference prints no total: ${match.kind}`)
-    expect(match.metric).toBe(same.metric)
-    expect(match.notes).toContain(slots.cmpTaxWorkingCounted(`${START} through ${START + 2}`, false, 'maybe-in-w'))
-    // No W and a pay check that differs (the household's own pre-tax deferral, then Social Security too): the tax that
-    // difference makes sits on pay, which nothing prices, so words, never a total.
-    const depNoW = matchNoW.map((r) => (r.t === 0 ? { ...r, payTaxableByPerson: [125_000, 0] } : r))
-    expect(cmp('tax', { compared: side('compared', ready(planTaxed, WORKING_META)), alternative: side('alternative', ready(depNoW, WORKING_META)) })).toMatchObject({
-      kind: 'words',
-      words: `${slots.cmpTaxUnpriced('deposits', `${START}`, true)} ${copy.cmpPayTaxUnasked}`,
-    })
-    const ssNoW = depNoW.map((r) => (r.t < STOP_T ? { ...r, socialSecurity: r.socialSecurity + 16_800 } : r))
-    expect(cmp('tax', { compared: side('compared', ready(planTaxed, WORKING_META)), alternative: side('alternative', ready(ssNoW, WORKING_META)) })).toMatchObject({
-      kind: 'words',
-      words: `${slots.cmpTaxUnpriced('both', `${START} through ${START + 2}`, true)} ${copy.cmpPayTaxUnasked}`,
-    })
   })
 
   it('income tax: a Roth conversion in a year cut off before the window prints no total, unless both sides’ figures match in it', () => {
@@ -285,12 +256,12 @@ describe('Comparisons', () => {
     const conv = (rows: readonly LedgerYearRow[], tax: number) => rows.map((r) => (r.t === 0 ? { ...r, conversion: 30_000, taxPaid: r.taxPaid + tax } : r))
     const leftOut = `${START + 3} and ${START + 4}, when work has stopped in your plan but not yet in new what-if`
     // The same conversion paying the same tax on both: leaving it out hides no difference, so the total stands.
-    const cut = cmp('tax', { compared: side('compared', ready(conv(withPay(true), 4_000), WORKING_META)), alternative: side('alternative', ready(conv(withPay(true), 4_000), later)) })
+    const cut = cmp('tax', { compared: side('compared', ready(conv(withPay(), 4_000), WORKING_META)), alternative: side('alternative', ready(conv(withPay(), 4_000), later)) })
     if (cut.kind !== 'pair') throw new Error(cut.kind)
     expect(cut.metric.startsWith(`From ${START + 5} through `)).toBe(true)
     expect(cut.notes).toContain(slots.cmpTaxStartsAfter(START + 5, leftOut))
     // On the what-if alone: no total, and the words say why (X1, rule 2).
-    expect(cmp('tax', { compared: side('compared', ready(withPay(true), WORKING_META)), alternative: side('alternative', ready(conv(withPay(true), 4_000), later)) })).toMatchObject({
+    expect(cmp('tax', { compared: side('compared', ready(withPay(), WORKING_META)), alternative: side('alternative', ready(conv(withPay(), 4_000), later)) })).toMatchObject({
       kind: 'words',
       words: slots.cmpTaxConversionBefore(START + 5, leftOut, true),
     })
@@ -302,13 +273,11 @@ describe('Comparisons', () => {
       if (v.kind !== 'pair') throw new Error(v.kind)
       return v.notes
     }
-    expect(one(withPay(true))).toContain(copy.cmpPayTaxShown)
-    // No W: no row carries a pay check, so Cash Flows draws no column for it.
-    expect(one(withPay(false))).toContain(copy.cmpPayTaxUnasked)
-    // W given, but the pay checks carry no income tax: the column isn't drawn either.
-    const noTax = withPay(true).map((r) => (r.workingYear !== undefined ? { ...r, workingYear: { ...r.workingYear, taxOnOutsideIncome: 0 } } : r))
+    expect(one(withPay())).toContain(copy.cmpPayTaxShown)
+    // The pay checks carry no income tax: the column isn't drawn, and the pointer says none shows.
+    const noTax = withPay().map((r) => (r.workingYear !== undefined ? { ...r, workingYear: { ...r.workingYear, taxOnOutsideIncome: 0 } } : r))
     expect(one(noTax)).toContain(copy.cmpPayTaxNone)
-    for (const notes of [one(withPay(false)), one(noTax)]) expect(notes).not.toContain(copy.cmpPayTaxShown)
+    expect(one(noTax)).not.toContain(copy.cmpPayTaxShown)
   })
 
   it('income tax with no year whose tax compares: words, never a total, with the ran-out note', () => {
@@ -399,7 +368,7 @@ describe('Comparisons', () => {
   it('the rough market is named in every metric and its words replace the steady line', () => {
     // A working household (the all-retired route's third chart is the entered balance, the same in every market).
     for (const chart of ['assets', 'tax', 'at-retirement'] as const) {
-      const v = cmp(chart, { future: 'rough', compared: side('compared', ready(withPay(true), WORKING_META)) })
+      const v = cmp(chart, { future: 'rough', compared: side('compared', ready(withPay(), WORKING_META)) })
       if (v.kind === 'words') throw new Error('words')
       expect(v.metric, chart).toContain('in the rough market')
       expect(v.notes, chart).toContain('ROUGH WHAT')
@@ -620,7 +589,7 @@ describe('Savings', () => {
   })
 
   it('a working household: this year’s bars are row one’s deposits by kind; each year’s are the working rows’ fields; the share and the left over read the pay check', () => {
-    const rows = withPay(true)
+    const rows = withPay()
     const o = { compared: side('compared', ready(rows, WORKING_META)) }
     const now = sav('this-year:compared', true, o)
     if (now.kind !== 'bars') throw new Error(now.kind)
@@ -629,7 +598,6 @@ describe('Savings', () => {
     // Flows prints it.
     expect(now.metrics[0]).toBe(slots.savThisYear(formatDeltaDollar(36_000), START))
     expect(now.metrics[1]).toBe(slots.savOwnShare(formatDeltaDollar(30_000), '20', '$150,000'))
-    expect(now.door).toBeUndefined()
     const per = sav('per-year:compared', true, o)
     if (per.kind !== 'years') throw new Error(per.kind)
     expect(per.sources.find((s) => s.id === 'taxable')!.points).toEqual([0, 1, 2].map((t) => ({ year: START + t, value: 5_000 + t * 100 })))
@@ -664,19 +632,8 @@ describe('Savings', () => {
     expect(left.ticks.some((t) => t.value < 0), 'a short year runs below the zero line').toBe(true)
   })
 
-  it('no W on a working household: the share and the left over say "not asked yet" with the drawer’s door, never a zeroed chart', () => {
-    const o = { compared: side('compared', ready(withPay(false), WORKING_META)) }
-    for (const chart of ['share:compared', 'left-over:compared'] as const) {
-      expect(sav(chart, true, o)).toMatchObject({ kind: 'unasked', words: copy.savWUnasked, door: copy.stalenessWUnansweredCta })
-    }
-    const now = sav('this-year:compared', true, o)
-    if (now.kind !== 'bars') throw new Error(now.kind)
-    expect(now.metrics).toContain(copy.savOwnUnasked)
-    expect(now.door).toBe(copy.stalenessWUnansweredCta)
-  })
-
   it('a run whose money runs out in its first year: every Savings chart says so, never a calm "nothing goes in"', () => {
-    const o = { compared: side('compared', ready(ranOutAt(withPay(true), 0), WORKING_META)) }
+    const o = { compared: side('compared', ready(ranOutAt(withPay(), 0), WORKING_META)) }
     const words = slots.analysisRanOut([{ name: 'your plan', year: START }], true, null)
     for (const chart of ['this-year:compared', 'per-year:compared', 'share:compared', 'left-over:compared'] as const) {
       expect(sav(chart, true, o), chart).toMatchObject({ kind: 'words', words })
@@ -685,7 +642,7 @@ describe('Savings', () => {
   })
 
   it('a read-only view carries no write action on any tab or chart', () => {
-    const o = { readOnly: true, compared: side('compared', ready(withPay(false), WORKING_META)), alternative: side('alternative', ready(withPay(false), WORKING_META)) }
+    const o = { readOnly: true, compared: side('compared', ready(withPay(), WORKING_META)), alternative: side('alternative', ready(withPay(), WORKING_META)) }
     for (const chart of ['this-year:compared', 'per-year:compared', 'share:compared', 'left-over:alternative'] as const) {
       expect('door' in sav(chart, true, o), chart).toBe(false)
     }
@@ -871,7 +828,7 @@ describe('the real witnesses (milestone 4’s review)', () => {
     expect(d, '[test setup] across every year both pay, the what-if pays more').toBeGreaterThan(20_000)
     expect(v.metric).toBe(slots.cmpTaxMore('new what-if', formatDeltaDollar(d), 'more', start, through, 'your plan', false))
     expect(plan.meta.stateTaxReading, '[test setup] `date` names no state').toBe('unpriced')
-    expect(v.notes).toContain(slots.cmpTaxWorkingCounted(`${start} through ${stop - 1}`, true, 'maybe-in-w'))
+    expect(v.notes).toContain(slots.cmpTaxWorkingCounted(`${start} through ${stop - 1}`, 'maybe-in-w'))
     for (const s of v.series) expect(s.points[0]!.year).toBe(start)
     // Retirement Details keeps its retired window, and says both sides' earlier years are left out, conversions
     // included, pointing at Cash Flows' paired form (your plan compared, the what-if beside it) (R2F2).
@@ -945,49 +902,9 @@ describe('the real witnesses (milestone 4’s review)', () => {
         const d = charged(whatIf.rows[future], start, through) - charged(plan.rows[future], start, through)
         expect(Math.sign(d), `[test setup] ${label}, ${future}: the engine's own direction`).toBe(dir === 'more' ? 1 : -1)
         expect(v.metric, `${label}, ${future}`).toBe(slots.cmpTaxMore('new what-if', formatDeltaDollar(Math.abs(d)), dir, start, through, 'your plan', future === 'steady'))
-        expect(v.notes, `${label}, ${future}`).toContain(slots.cmpTaxWorkingCounted(slots.analysisYears(Array.from({ length: plan.meta.stopYear! - start }, (_, i) => start + i)), true, 'maybe-in-w'))
+        expect(v.notes, `${label}, ${future}`).toContain(slots.cmpTaxWorkingCounted(slots.analysisYears(Array.from({ length: plan.meta.stopYear! - start }, (_, i) => start + i)), 'maybe-in-w'))
       }
     }
-  })
-
-  it('R2F1 · `date` with no W + Sam claims at 62: the pay checks differ in Social Security and nothing prices the tax on pay, so words, never a total', () => {
-    const { workingYearCost: _w, ...noW } = DEV_SEEDS.date as ScenarioDraft & { workingYearCost?: unknown }
-    void _w
-    const draft = noW as ScenarioDraft
-    const plan = realRuns(draft, 9)
-    const whatIf = realRuns(draft, 9, [{ kind: 'claim-age', personIndex: 1, claimAge: 62 } as unknown as WhatIfLeverV6])
-    const start = plan.meta.startCalendarYear
-    expect(plan.rows.steady.some((r) => r.workingYear !== undefined), '[test setup] no row carries a pay check').toBe(false)
-    const differ = plan.rows.steady
-      .filter((r) => start + r.t < plan.meta.stopYear! && Math.abs(r.socialSecurity - whatIf.rows.steady[r.t]!.socialSecurity) > 0.5)
-      .map((r) => start + r.t)
-    expect(differ.length, '[test setup] Social Security differs in working years').toBeGreaterThan(0)
-    expect(comparisonsView({ ...realInput('steady', plan, whatIf), chart: 'tax' })).toMatchObject({
-      kind: 'words',
-      words: `${slots.cmpTaxUnpriced('ss', slots.analysisYears(differ), true)} ${copy.cmpPayTaxUnasked}`,
-    })
-  })
-
-  it('round 3 · `date` with no W + a bigger employer match: the match never reaches the pay that is taxed, so the pay checks are the same and the exact total prints', () => {
-    const { workingYearCost: _w, ...noW } = DEV_SEEDS.date as ScenarioDraft & { workingYearCost?: unknown }
-    void _w
-    const draft = noW as ScenarioDraft
-    const plan = realRuns(draft, 9)
-    const whatIf = realRuns(draft, 9, [{ kind: 'deposits', accountId: 'acct-0-401k', annualContribution: 20_000, employerMatchAnnual: 16_000 } as unknown as WhatIfLeverV6])
-    const start = plan.meta.startCalendarYear
-    const stop = plan.meta.stopYear!
-    const working = (rows: readonly LedgerYearRow[]) => rows.filter((r) => start + r.t < stop)
-    const [P, W] = [working(plan.rows.steady), working(whatIf.rows.steady)]
-    expect(P.length, '[test setup] working years').toBeGreaterThan(0)
-    expect(W.map((r) => r.contribution.pretax), '[test setup] the match lands in pre-tax savings').not.toEqual(P.map((r) => r.contribution.pretax))
-    expect(W.map((r) => r.payTaxableByPerson), 'the premise: the engine taxes the same pay on both').toEqual(P.map((r) => r.payTaxableByPerson))
-    const v = comparisonsView({ ...realInput('steady', plan, whatIf), chart: 'tax' })
-    if (v.kind !== 'pair') throw new Error(`a match-only what-if prints no total: ${v.kind}`)
-    const through = Math.min(...[plan.rows.steady, whatIf.rows.steady].map((rows) => start + rows.filter((r) => !r.ranOut).at(-1)!.t))
-    const d = taxThrough(whatIf.rows.steady, whatIf.meta, start, through) - taxThrough(plan.rows.steady, plan.meta, start, through)
-    expect(Math.abs(d), '[test setup] the match moves the income tax').toBeGreaterThan(1_000)
-    expect(v.metric).toBe(slots.cmpTaxMore('new what-if', formatDeltaDollar(Math.abs(d)), d > 0 ? 'more' : 'less', start, through, 'your plan', true))
-    expect(v.notes).toContain(slots.cmpTaxWorkingCounted(slots.analysisYears(P.map((r) => start + r.t)), false, 'maybe-in-w'))
   })
 
   it('O3 · `date` + a what-if stopping now and spending $250,000 a year: each side has retired years but none in common, said so with the ran-out note', () => {

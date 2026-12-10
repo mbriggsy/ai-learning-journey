@@ -21,7 +21,7 @@ import type { CatchUpAccountKind } from '@engine/constants/contributions'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from '@intake/moneyFormat'
 import { kindLabel } from '@intake/accountKinds'
-import { anyPre65OrUnknown, anyRetiredPre65WhileAnotherWorks, blendOf, isDateRoute, medicareExtrasView, workingYearLeftOverShownState, workingYearLedgerForRun } from '@intake/intakeMap'
+import { anyPre65OrUnknown, anyRetiredPre65WhileAnotherWorks, blendOf, carriesWorkingYearCost, isDateRoute, medicareExtrasView, workingYearLeftOverShownState, workingYearLedgerForRun } from '@intake/intakeMap'
 import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intake/steps'
 import { workingCostValueLine } from '@intake/assumptionLines'
 import { workingYearCostStaleNote, workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
@@ -608,7 +608,8 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
     },
   ]
   // A working household's Pre-retirement living expenses (RightCapital's card, critique 11): W, and the left-over answer
-  // read by its shown state. An absent W says so in the panel row's own words (the run checks no working year until then).
+  // read by its shown state. An absent W says so in Settings' W row's own words (on the date route the answer waits for
+  // it: a missing fact).
   if (isDateRoute(d)) {
     cards.push({
       id: 'working-cost',
@@ -649,7 +650,9 @@ export function extrasValue(d: ScenarioDraft, i: 0 | 1): string {
  *  its picture too (`WorkingCostDrawer.tsx`'s `MoneyPicture`). */
 function moneyPictureCard(d: ScenarioDraft): CardView {
   const base = { id: 'money-picture', kind: copy.profileKindMoneyPicture, icon: 'money-picture', name: copy.profileMoneyPictureName, target: { kind: 'working-cost' } } as const
-  if (d.workingYearCost === undefined) return { ...base, rows: [], note: copy.profileMoneyPictureNoW }
+  // No W that rides (absent, or a typed $0: the carriage rule, as the W drawer's picture reads it): on the date route it is
+  // a missing fact, and the card says where to give it.
+  if (!carriesWorkingYearCost(d)) return { ...base, rows: [], note: copy.profileMoneyPictureNoW }
   if (workingYearCostStaleness(d) !== null) return { ...base, rows: [], note: workingYearCostStaleNote(d) ?? workingCostValueLine(d) }
   const ledger = workingYearLedgerForRun(d)
   if (ledger === 'unknown') return { ...base, rows: [], note: ledgerUnknownLines(d).join(' ') }

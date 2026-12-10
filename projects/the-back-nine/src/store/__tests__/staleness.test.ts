@@ -271,12 +271,12 @@ describe('deriveStaleness — the tax clock', () => {
   it('is EXPOSURE-GATED on the overlay existing, NOT on healthcare — a run with a tax overlay and no healthcare still fires (the clock reads its OWN bit)', () => {
     // THE REPLACED CLAIM (U17 §S4's F-pass): this arm used to assert the federal clock takes NO
     // exposure gate, on the premise "a household without an overlay reaches no verdict to be
-    // stale about". That premise is FALSE — `buildParams` (intakeMap.ts:898-914) returns a full
+    // stale about". That premise is FALSE — `buildParams` (intakeMap.ts:908-924) returns a full
     // params object for the $0-portfolio/no-overlay household and it gets a real verdict. A test
     // that pins a defect is the defect's second copy, so it is rewritten, not relaxed.
     //
     // What survives is the half that WAS true and still matters: `taxEnabled: true` is hardcoded
-    // on every built overlay (intakeMap.ts:841), so the gate must be `overlayBuilt` — a clock
+    // on every built overlay (intakeMap.ts:851), so the gate must be `overlayBuilt` — a clock
     // wired to `medicare` instead would silence a real federal rulebook move for this household.
     const s = freshSave()
     const basisMoved = { ...s, taxVintageDetail: { ...s.taxVintageDetail!, legalBasis: 'TCJA (pre-OBBBA)' } }
@@ -287,7 +287,7 @@ describe('deriveStaleness — the tax clock', () => {
 
   it('is SILENT for the DEGENERATE household — no overlay ⇒ `taxEnabled` never set ⇒ consumedConstants skips the whole `tax.` family ⇒ their recompute is byte-identical under any vintage', () => {
     // The population: save-ready, $0 accounts, Social-Security-only income ⇒ `buildOverlay`'s
-    // early return (intakeMap.ts:759-765). Reachable — `stalenessExposure.test.ts` builds exactly
+    // early return (intakeMap.ts:769-775). Reachable — `stalenessExposure.test.ts` builds exactly
     // this draft and proves `missingRequiredFacts` is empty for it.
     const s = freshSave()
     const basisMoved = { ...s, taxVintageDetail: { ...s.taxVintageDetail!, legalBasis: 'TCJA (pre-OBBBA)' } }
@@ -743,7 +743,7 @@ describe('deriveStaleness — the date clocks', () => {
     // The population: 66/retired holding everything + 62/working holding nothing. They ARE on
     // the date route, and `dateSearch.ts:264` DOES force `accumulation` onto every candidate —
     // but it fills it from the BASE overlay's streams, and `contributionStreamsFor` returns `{}`
-    // for a non-working owner (intakeMap.ts:612-615). Their candidates sweep with empty streams and
+    // for a non-working owner (intakeMap.ts:622-625). Their candidates sweep with empty streams and
     // read no limit. Same fixture, same moved stamp, ONE differing read (insight 029).
     const s = freshDateSave()
     const bumped = {
@@ -927,7 +927,7 @@ describe('deriveStaleness — the working-years clock (the pay check\'s U13)', (
     }
   })
 
-  it('through the REAL exposure: a W-present plan saved under the older stamp names the clock; the same plan without W never does (U13\'s two scenarios)', () => {
+  it('through the REAL exposure: a W-present plan saved under the older stamp names the clock; the same plan with W owed builds no run, so the clock lands in the nameless aggregate, never named (U13\'s two scenarios; council wf_4e81f0de-84e)', () => {
     const withW = savedWithWorkingYearsStamp(DATE_WITH_W, OLDER_WORKING_YEARS_STAMP)
     const named = deriveStaleness(withW, TODAY, exposureForDraft(DATE_WITH_W), {
       costStale: isWorkingYearCostStale(DATE_WITH_W),
@@ -935,14 +935,17 @@ describe('deriveStaleness — the working-years clock (the pay check\'s U13)', (
     })
     expect(named.workingYear).toEqual({ vintageMoved: true, costStale: false, leftOverStale: false })
     expect(named.rulesMoved).toBe(true)
+    // W owed: a missing fact on the date route, so no run is built and the read proves nothing either way (never `unpriced`).
     const withoutW = savedWithWorkingYearsStamp(DATE_NO_W, OLDER_WORKING_YEARS_STAMP)
-    const silent = deriveStaleness(withoutW, TODAY, exposureForDraft(DATE_NO_W), {
+    const exposure = exposureForDraft(DATE_NO_W)
+    expect(exposure.workingYearCost, '[test setup] no run to read').toBe('unknown')
+    const owed = deriveStaleness(withoutW, TODAY, exposure, {
       costStale: isWorkingYearCostStale(DATE_NO_W),
       leftOverStale: false,
     })
-    expect(silent.workingYear).toEqual({ vintageMoved: false, costStale: false, leftOverStale: false })
-    expect(silent.unattributed.clocks).not.toContain('workingYears')
-    expect(silent.rulesMoved).toBe(false)
+    expect(owed.workingYear).toEqual({ vintageMoved: false, costStale: false, leftOverStale: false })
+    expect(owed.unattributed.clocks).toContain('workingYears')
+    expect(owed.rulesMoved).toBe(false)
   })
 })
 

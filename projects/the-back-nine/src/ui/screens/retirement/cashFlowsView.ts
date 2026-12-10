@@ -642,7 +642,7 @@ function aboutLines(meta: TableMeta, future: TableView, input: CashFlowsInput, s
 
 /** The notes under one run's table, each only where the column it explains is shown (the Accounts tables and the drills
  *  show other columns than the year table `composeYearTable` notes for). */
-function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, rows: readonly LedgerYearRow[], deposits: boolean, showsTotal: boolean): string[] {
+function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, deposits: boolean, showsTotal: boolean): string[] {
   const shown = new Set(leavesOf(columns).map((l) => l.id))
   const putIn = deposits || [...shown].some((id) => id.startsWith('put-in-'))
   return [
@@ -656,7 +656,6 @@ function singleFootnotes(columns: readonly CfNode[], meta: TableMeta, rows: read
     ...([...shown].some((id) => id === 'one-time-kept' || id === 'one-time-taxable' || /^other-inflows(-\d+)?$/.test(id)) ? [oneTimeWords(meta).note] : []),
     ...(shown.has('home-sale-taxed') ? [copy.cashFlowsHomeSaleTaxedNote] : []),
     ...(shown.has('loan-payments') ? [meta.loanPaidOffEarly === true ? `${copy.cashFlowsLoanNote} ${copy.cashFlowsLoanPaidOffEarlyNote}` : copy.cashFlowsLoanNote] : []),
-    ...(shown.has('spending') && rows.some((r) => r.spending === undefined) ? [copy.workbenchNoSpendingNote] : []),
     ...(showsTotal ? [copy.cashFlowsEndTotalNote] : []),
   ]
 }
@@ -792,7 +791,6 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       kept.has('tax-on-pay') || kept.has('payroll')
         ? [...new Set([...payCheckNotes(planMeta.stateTaxReading), ...payCheckNotes(other.meta.stateTaxReading)])]
         : []
-    const blankSpending = [...input.plan.rows, ...other.rows].some((r) => r.spending === undefined)
     const footnotes = [
       copy.workbenchApproxNote,
       ...([...kept].some((id) => id.startsWith('put-in-')) ? [copy.workbenchMatchNote] : []),
@@ -802,7 +800,6 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       // The one-time what-if's Other inflows column (its KTD7): the note under one run's table, named by the plan's kinds,
       // as the column's header is.
       ...(kept.has('other-inflows') ? [oneTimeWords(planMeta).pairedNote] : []),
-      ...(kept.has('spending') && blankSpending ? [copy.workbenchNoSpendingNote] : []),
       copy.cashFlowsPairedNote,
     ]
     return {
@@ -896,7 +893,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     stopgaps,
     yearNotes,
     tableNotes: leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : [],
-    footnotes: singleFootnotes(columns, meta, rows, tab === 'accounts' && input.accounts === 'deposits', showsTotal),
+    footnotes: singleFootnotes(columns, meta, tab === 'accounts' && input.accounts === 'deposits', showsTotal),
     sourceKey: composed.sourceKey,
     csv: run.updating ? null : cashFlowsCsv(columns, tableRows),
     csvName: nameFor(validDrill),

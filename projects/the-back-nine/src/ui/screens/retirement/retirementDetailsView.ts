@@ -386,6 +386,6 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
     ticks: dollarTicks(Math.max(0, ...tops)),
     percent: false,
     metrics: [slots.rdSpending(formatDeltaDollar(total), from, through, steady), short.line],
-    notes: [spendNote(rows), ...(rows.some((r) => r.spending === undefined) ? [copy.workbenchNoSpendingNote] : []), ...tail],
+    notes: [spendNote(rows), ...tail],
   }
 }

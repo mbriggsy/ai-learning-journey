@@ -17,11 +17,11 @@
  *   working year `taxPaid` is only what savings' own income adds ON TOP OF PAY (the tax on pay rides the pay check, and
  *   a state's tax on pay sits inside W); in a retired year it is the tax on the year's Social Security, other income,
  *   withdrawals and any Roth conversion together. So two sides' years compare (`taxYears`, milestone 4's review, X1 and
- *   round 2's R2F1) where both are retired (each figure `taxPaid`), or both work: with W given, each figure is
+ *   round 2's R2F1) where both are retired (each figure `taxPaid`), or both work: each figure is
  *   `taxPaid + workingYear.taxOnOutsideIncome`, what the run itself charges as income tax (a claim age or a deposit moves
- *   its own tax into the pay check's part); with no W, `taxPaid` on the same pay check only, and a pay check that differs
- *   (Social Security, deposits) prints words, never a total, since the tax that difference makes sits on pay, which
- *   nothing prices. A year where work has stopped in one side but not the other can't be compared. The total and both
+ *   its own tax into the pay check's part). Every date answer's run carries W (council wf_4e81f0de-84e retired the no-W
+ *   arms: a total on taxPaid alone over the same pay check, and words where the pay checks differed). A year where work
+ *   has stopped in one side but not the other can't be compared. The total and both
  *   lines run over ONE unbroken window of the same per-year figure, the comparable years after the last year that can't
  *   be (a gap in the window would draw a line across years it never counted); the window is named, and a note says which
  *   years before it can't be compared and why. A Roth conversion before the window prints no total at all (a total
@@ -308,15 +308,6 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
 
   // Two sides: the years whose income tax compares (`taxYears`), as one unbroken window after the last year that doesn't.
   const years = taxYears(alt!, cmp)
-  // Both still work with no W, on different pay checks (a claim age or a deposit): the tax that difference makes sits on
-  // pay, which nothing prices, so no total anywhere (round 2, R2F1 rule c), with the premise that would price it.
-  const unpriced = years.filter((y) => y.unpriced !== undefined)
-  if (unpriced.length > 0) {
-    const ss = unpriced.some((y) => y.unpriced!.ss)
-    const deposits = unpriced.some((y) => y.unpriced!.deposits)
-    const what = ss && deposits ? 'both' : ss ? 'ss' : deposits ? 'deposits' : 'pay'
-    return { ...menu, kind: 'words', words: [slots.cmpTaxUnpriced(what, slots.analysisYears(unpriced.map((y) => y.year)), steady), copy.cmpPayTaxUnasked].join(' ') }
-  }
   let lastLeft = -1
   years.forEach((y, i) => {
     if (y.left !== undefined) lastLeft = i
@@ -363,8 +354,6 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     formatDeltaDollar,
   )
   const countedWorking = counted.filter((y) => y.working)
-  // W is the household's, so every counted working year is priced or none is.
-  const priced = countedWorking.every((y) => y.priced)
   // Where the pay check's income tax leaves the state's tax on pay out, the line says so (both sides carry the plan's
   // state; were they ever to differ, the reading that leaves more out speaks).
   const stateOnPay = (['in-w', 'maybe-in-w', 'counted'] as const).find((s) => sides.some((x) => STATE_ON_PAY[x.meta.stateTaxReading] === s))!
@@ -382,7 +371,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     notes: [
       ...(out !== undefined ? [out] : []),
       ...(left.length > 0 ? [slots.cmpTaxStartsAfter(from, leftOut)] : []),
-      ...(countedWorking.length > 0 ? [slots.cmpTaxWorkingCounted(slots.analysisYears(countedWorking.map((y) => y.year)), priced, stateOnPay), pointer] : []),
+      ...(countedWorking.length > 0 ? [slots.cmpTaxWorkingCounted(slots.analysisYears(countedWorking.map((y) => y.year)), stateOnPay), pointer] : []),
       ...tail,
     ],
     updating: gate.updating,
@@ -449,16 +438,13 @@ export interface TaxYear {
   readonly b: LedgerYearRow
   readonly fa: number
   readonly fb: number
+  /** Both work: the figure holds the pay check's income tax. */
   readonly working: boolean
-  /** Both work and what a working year costs is given: the figure holds the pay check's income tax. */
-  readonly priced: boolean
   /** Work has stopped in one side but not the other: left out, and which side (`a` or `b`) still works. */
   readonly left?: 'a' | 'b'
-  /** Both work with no W, on different pay checks: what differs. The chart prints words, never a total. */
-  readonly unpriced?: { readonly ss: boolean; readonly deposits: boolean }
 }
 
-/** Whether a priced working year's line holds the state's tax on pay, by the run's state reading (the same reading
+/** Whether a working year's line holds the state's tax on pay, by the run's state reading (the same reading
  *  Cash Flows' pay-check notes key on, `yearTableChrome.ts`'s `PAY_CHECK_NOTES`): NC's is in `taxOnOutsideIncome`, a
  *  state with no income tax has none, PA's sits in W (`taxOverlay.ts`'s `stateTaxOnOutsideIncome` prices PA on the
  *  income other than pay only), and an unpriced state's, if it taxes pay, belongs in W too. Exhaustive (insight 147). */
@@ -471,13 +457,13 @@ const STATE_ON_PAY: Readonly<Record<WorkingYearStateTaxReading, 'counted' | 'in-
 
 /** Every calendar year both sides paid (never a money-ran-out row), in order, each with its figure (milestone 4's review,
  *  X1; round 2, R2F1). A retired year's `taxPaid` is the tax on all the year's income. A working year's `taxPaid` is only
- *  what savings add on top of pay; the pay check's own income tax rides `workingYear.taxOnOutsideIncome`, priced only
- *  where W is given. So:
+ *  what savings add on top of pay; the pay check's own income tax rides `workingYear.taxOnOutsideIncome`. So:
  *  - both retired: the figure is `taxPaid`;
- *  - both work, W given: `taxPaid + taxOnOutsideIncome`, what the run itself charges as income tax that year (a claim age
- *    or a deposit moves its own tax into the pay check's part, so leaving that part out flipped the direction);
- *  - both work, no W: `taxPaid`, counted only on the same pay check (the tax on pay is then the same on both); any other
- *    difference is `unpriced`: its tax sits on pay, which nothing prices;
+ *  - both work: `taxPaid + taxOnOutsideIncome`, what the run itself charges as income tax that year (a claim age or a
+ *    deposit moves its own tax into the pay check's part, so leaving that part out flipped the direction). Every date
+ *    answer's run carries W, so a working row carries its pay check; one without it is a year no worker is alive in
+ *    (`simulate.ts`'s clamp needs a living worker), unclamped, so its `taxPaid` is already the year's whole income tax and
+ *    its pay check's part is $0 (council wf_4e81f0de-84e retired the no-W arms here);
  *  - work stopped in one only: left out (a working year's figure beside a retired one's measures different things).
  *  A Roth conversion never moves the pay check: its tax is in `taxPaid`, so it never sets a year apart. */
 export function taxYears(a: ReadySide, b: ReadySide): TaxYear[] {
@@ -490,47 +476,18 @@ export function taxYears(a: ReadySide, b: ReadySide): TaxYear[] {
     if (rb === undefined) continue
     const aWorks = ra.t < firstRetiredT(a.meta)
     const bWorks = rb.t < firstRetiredT(b.meta)
-    const wa = ra.workingYear
-    const wb = rb.workingYear
-    if (aWorks !== bWorks) out.push({ year, a: ra, b: rb, fa: 0, fb: 0, working: false, priced: false, left: aWorks ? 'a' : 'b' })
-    else if (!aWorks) out.push({ year, a: ra, b: rb, fa: paid(ra), fb: paid(rb), working: false, priced: false })
-    else if (wa !== undefined && wb !== undefined)
-      out.push({ year, a: ra, b: rb, fa: paid(ra) + Math.max(0, wa.taxOnOutsideIncome), fb: paid(rb) + Math.max(0, wb.taxOnOutsideIncome), working: true, priced: true })
-    else if (wa === undefined && wb === undefined && samePayCheck(ra, rb)) out.push({ year, a: ra, b: rb, fa: paid(ra), fb: paid(rb), working: true, priced: false })
-    else out.push({ year, a: ra, b: rb, fa: paid(ra), fb: paid(rb), working: true, priced: false, unpriced: payCheckDiffers(ra, rb) })
+    const onPay = (r: LedgerYearRow) => Math.max(0, r.workingYear?.taxOnOutsideIncome ?? 0)
+    if (aWorks !== bWorks) out.push({ year, a: ra, b: rb, fa: 0, fb: 0, working: false, left: aWorks ? 'a' : 'b' })
+    else if (!aWorks) out.push({ year, a: ra, b: rb, fa: paid(ra), fb: paid(rb), working: false })
+    else out.push({ year, a: ra, b: rb, fa: paid(ra) + onPay(ra), fb: paid(rb) + onPay(rb), working: true })
   }
   return out
 }
 
-const close = (x: number, y: number) => Math.abs(x - y) <= 0.5
-const sameList = (xs: readonly number[], ys: readonly number[]) => xs.length === ys.length && xs.every((x, i) => close(x, ys[i]!))
-/** Each person's own pre-tax deferral: pay less the pay that is taxed. */
-const deferrals = (r: LedgerYearRow): number[] => r.payByPerson.map((p, i) => p - (r.payTaxableByPerson[i] ?? 0))
-
-/** What differs between two working rows' pay checks: Social Security, and the deposits that move the tax on pay, the
- *  household's own pre-tax deferral. Anything else (pay, other income, filing) reads as the pay check itself. */
-function payCheckDiffers(a: LedgerYearRow, b: LedgerYearRow): { readonly ss: boolean; readonly deposits: boolean } {
-  return { ss: !close(a.socialSecurity, b.socialSecurity), deposits: !sameList(deferrals(a), deferrals(b)) }
-}
-
-/** Two working rows with no W on the same pay check: the same pay and taxable pay per person, the same Social Security
- *  and other income, the same filing. Then the tax on pay, which nothing prices, is the same on both. Deposits count
- *  only through the taxable pay they leave: an employer's match, a Roth or taxable deposit, or an HSA deposit (the
- *  working-year base never subtracts one, the register's HSA entry) differ in the account totals (`contribution`) but
- *  never in the pay that is taxed, so they leave the pay check, and its tax, the same (milestone 4's review, round 3:
- *  judged by the account totals, a match lever withheld an exact total). */
-function samePayCheck(a: LedgerYearRow, b: LedgerYearRow): boolean {
-  if (a.filing !== b.filing || !close(a.socialSecurity, b.socialSecurity)) return false
-  if (!sameList(a.payByPerson, b.payByPerson) || !sameList(a.payTaxableByPerson, b.payTaxableByPerson)) return false
-  if (!sameList(a.otherIncomeByPerson.map((o) => o.gross), b.otherIncomeByPerson.map((o) => o.gross))) return false
-  return sameList(a.otherIncomeByPerson.map((o) => o.taxable), b.otherIncomeByPerson.map((o) => o.taxable))
-}
-
 /** Where the tax on pay shows, by Cash Flows' own test for drawing its "Pay check's income tax" column (a row whose
- *  `workingYear.taxOnOutsideIncome` prints as a figure, `tableFigure`): shown there; not asked yet where no row carries
- *  a pay check (no W, insight 178); none where the pay checks carry no income tax (A4). */
+ *  `workingYear.taxOnOutsideIncome` prints as a figure, `tableFigure`): shown there, else none (A4). (Its "once you give
+ *  what a working year costs" arm left with council wf_4e81f0de-84e: every date answer's run carries W.) */
 function payTaxPointer(sides: readonly ReadySide[]): string {
   const rows = sides.flatMap((s) => s.rows)
-  if (rows.some((r) => tableFigure(r.workingYear?.taxOnOutsideIncome, { sign: '', entered: false, t: r.t }) !== null)) return copy.cmpPayTaxShown
-  return rows.some((r) => r.workingYear !== undefined) ? copy.cmpPayTaxNone : copy.cmpPayTaxUnasked
+  return rows.some((r) => tableFigure(r.workingYear?.taxOnOutsideIncome, { sign: '', entered: false, t: r.t }) !== null) ? copy.cmpPayTaxShown : copy.cmpPayTaxNone
 }

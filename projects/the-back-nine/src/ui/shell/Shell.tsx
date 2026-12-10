@@ -1210,7 +1210,7 @@ export default function Shell({
       return (caveat) => <RetirementDetailsPanel view={view} onChart={setRdChart} caveat={caveat} {...future} />
     }
     const view = savingsView({ ...runsInput, chart: savChart, working: committedAnswer?.kind === 'date' })
-    return (caveat) => <SavingsPanel view={view} onChart={setSavChart} onOpenWorkingCost={() => openDrawer({ kind: 'working-cost' }, null)} caveat={caveat} {...future} />
+    return (caveat) => <SavingsPanel view={view} onChart={setSavChart} caveat={caveat} {...future} />
   })()
 
   // ── Tax → Tax Strategies (RC8): the folder tab, the held picks, the re-pick door, Comparison's and Details' picks ──
@@ -1819,7 +1819,7 @@ export default function Shell({
   const staleBannerFor = (inPanel: boolean) => (
     <StaleBannerStack
       lines={staleLines}
-      // The pay check's standing line (W stale, typed below, the left over moved, W unanswered) opens the Pre-retirement
+      // The pay check's standing line (W stale, typed below, the left over moved) opens the Pre-retirement
       // living expenses drawer over this page (plan 4.0's disclosure map): both its seats' questions live there.
       onOpenSeat={() => openDrawer({ kind: 'working-cost' }, null)}
       {...(onReview !== undefined && !readOnly ? { onReconfirm: onReview } : {})}

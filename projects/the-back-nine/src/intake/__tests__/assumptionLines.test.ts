@@ -7,8 +7,10 @@ import { missingRequiredFacts } from '../intakeMap'
 import { confirmedWorkingYearCost } from '../workingYearQuote'
 
 // The pay check's U9: which arm the working-year methodology row renders. The BUILT run decides
-// (`workingYearCostForRun`, insight 132); where no run can be built, the build's own carriage rule
-// stands in — `buildDateInput` lands W exactly when a date-route draft holds an answer.
+// (`workingYearCostForRun`, insight 132); where no run can be built, the arm of the run that WILL show stands in: on the
+// date route every run that can show carries W (W is a missing fact there until it carries, council wf_4e81f0de-84e), so
+// the pay check's arm, never today's row, whose "this answer looks better than it really is" describes a date answer no
+// plan shows any more.
 describe('methodologyArmFor — the working-year row’s arm (U9, KTD22)', () => {
   const withW = (d: ScenarioDraft): ScenarioDraft => {
     const w = confirmedWorkingYearCost(d)
@@ -18,30 +20,31 @@ describe('methodologyArmFor — the working-year row’s arm (U9, KTD22)', () =>
   /** `date` with no W answer at all — every date seed carries W since U10, so the W-free twin is built here. */
   const { workingYearCost: _seedW, ...dateNoW } = DEV_SEEDS.date
 
-  it('a date-route run carrying W reads the pay check’s arm; the same draft without W reads today’s row', () => {
+  it('a date-route run carrying W reads the pay check’s arm; the same draft with W owed shows no answer, and reads the arm of the one that will', () => {
     expect(methodologyArmFor(withW(dateNoW))).toBe('workingCost')
-    expect(methodologyArmFor(dateNoW)).toBe('default')
+    expect(missingRequiredFacts(dateNoW), '[test setup] W is owed').toEqual([{ labelKey: 'profileWorkingCostName' }])
+    expect(methodologyArmFor(dateNoW)).toBe('workingCost')
   })
 
   it('an all-retired draft never reads the pay check’s arm, even holding a stored W (the spine never carries it)', () => {
     const retired = DEV_SEEDS.retired
+    expect(methodologyArmFor(retired)).toBe('default')
     expect(methodologyArmFor({ ...retired, workingYearCost: { kind: 'entered', amountReal: 60_000, entryPeriod: 'year', stateTaxReading: 'unpriced' } })).toBe('default')
   })
 
-  it('an unbuildable date-route draft reads the arm its build would carry: W held ⇒ the pay check’s arm, none ⇒ today’s', () => {
+  it('an unbuildable date-route draft reads the pay check’s arm whatever W holds: absent, a figure, or a typed $0', () => {
     const unbuildable: ScenarioDraft = { ...dateNoW, annualSpendingReal: undefined }
     expect(missingRequiredFacts(unbuildable).length, 'the fixture really is unbuildable').toBeGreaterThan(0)
-    expect(methodologyArmFor(unbuildable)).toBe('default')
+    expect(methodologyArmFor(unbuildable)).toBe('workingCost')
     expect(
       methodologyArmFor({ ...unbuildable, workingYearCost: { kind: 'entered', amountReal: 84_000, entryPeriod: 'year', stateTaxReading: 'unpriced' } }),
     ).toBe('workingCost')
-  })
-
-  it('the fallback carries only what a build would: an entered $0 reads today’s row, and so does an unbuildable all-retired draft holding W', () => {
-    const unbuildable: ScenarioDraft = { ...dateNoW, annualSpendingReal: undefined }
     expect(
       methodologyArmFor({ ...unbuildable, workingYearCost: { kind: 'entered', amountReal: 0, entryPeriod: 'month', stateTaxReading: 'unpriced' } }),
-    ).toBe('default')
+    ).toBe('workingCost')
+  })
+
+  it('an unbuildable all-retired draft holding W reads today’s row', () => {
     const retiredUnbuildable: ScenarioDraft = {
       ...DEV_SEEDS.retired,
       annualSpendingReal: undefined,

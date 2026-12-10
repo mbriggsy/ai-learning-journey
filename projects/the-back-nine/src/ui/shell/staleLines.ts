@@ -27,8 +27,6 @@ import type { NoteParts } from '../noteParts'
  *  reverse, and its door is the act's own. The typed-below line has no digit-free lead (its first sentence names the
  *  answer and both figures itself), so `null`. */
 export const STANDING_DOOR_COPY: Readonly<Record<StandingNoteCause, { readonly lead: CopyKey | null; readonly cta: CopyKey }>> = {
-  // W never given (RC13b): the line is its own whole sentence, its door the act of giving it.
-  'w-unanswered': { lead: null, cta: 'stalenessWUnansweredCta' },
   'w-stale-update': { lead: 'stalenessPayCheckNote', cta: WORKING_COST_ACT_COPY.update.resultDoor },
   'w-stale-confirm-or-change': { lead: 'stalenessPayCheckNote', cta: WORKING_COST_ACT_COPY.confirmOrChange.resultDoor },
   'w-typed-below': { lead: null, cta: WORKING_COST_ACT_COPY.update.resultDoor },

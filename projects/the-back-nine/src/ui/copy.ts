@@ -727,7 +727,10 @@ export const copy = {
   assumptionWorkingCostName: 'What a year costs while you’re working',
   // Build 2's seat below the W row. Its name only: nothing above its radios reads the answer (R6).
   assumptionWorkingCostLeftOverName: 'Money left over in a working year',
-  assumptionWorkingCostUnanswered: 'Not answered yet — the working years aren’t checked until it is.',
+  // W unanswered: on the date route it is a missing fact, so no answer shows until it is given (council wf_4e81f0de-84e,
+  // 2026-12-09). Says what the figure is, beside a label that may name it otherwise ("A working year"), and that the
+  // answer waits. PILOT-DRAFTED, shipped flagged for Briggsy's read.
+  assumptionWorkingCostUnanswered: 'Not given yet: what a year costs while either of you still works. Your answer waits for it.',
   // --- the provisional answer strip (D1 — surfaces and sharpens during entry;
   //     D2 builds the full state-adaptive surface over U6/U7) ---
   answerIncomplete: 'Your answer takes shape as you go.',
@@ -1475,7 +1478,7 @@ export const copy = {
     'That figure doesn’t count what you’d pay for drug and supplement plans — you answered about nothing for them, so the lines below add none.',
   // ⚠️ "the benchmark premium itself" WAS IN BOTH LISTS AND WAS FALSE — struck 2026-08-03.
   // The benchmark (SLCSP) is not merely counted, it is the ANCHOR of the whole credit:
-  // `intakeMap.ts:866` builds `slcsp` into the overlay params, `taxOverlay.ts:338` calls it "the
+  // `intakeMap.ts:876` builds `slcsp` into the overlay params, `taxOverlay.ts:338` calls it "the
   // §36B PTC basis", and `slidingScalePtc` (healthOverlay.ts:277-287) computes
   // `max(0, slcsp − applicable% × MAGI)` FROM it. Telling the reader the tool ignores the one
   // figure the discount is calculated from is the same false-negation shape O16 fixed on the Roth
@@ -1484,7 +1487,7 @@ export const copy = {
   // STRUCK, NOT REPLACED WITH AN AFFIRMATION, and that is deliberate. The O16 house pattern is
   // affirm-with-residual, but these two strings are gated on `statePriced` ALONE
   // (`stateTaxDisclosure.ts:203`) — they carry no ACA-priced axis, so the identical sentence also
-  // ships to a Medicare-only household (`intakeMap.ts:871-874`) that has no benchmark at all.
+  // ships to a Medicare-only household (`intakeMap.ts:881-884`) that has no benchmark at all.
   // "The benchmark is already in these numbers" would be a NEW false claim for that population.
   // Affirming here needs the three-state gate the Roth strings have; until then, silence is true.
   //
@@ -1805,8 +1808,8 @@ export const copy = {
   assumptionYieldName: 'Interest and dividends',
   // THE PAY CHECK'S ARM of the same row (U9, R17; `docs/plans/features/working-year-pay-check-build-spec.md`).
   // It renders INSTEAD of `assumptionWorkingYearTaxValue` for a household whose run carries W (the arm is
-  // the BUILT run's, `intakeMap.workingYearCostForRun` — insight 132); a household without W keeps the
-  // paragraph above verbatim (KTD22). One whole paragraph, never a split of the old key (insight 086): its
+  // the BUILT run's, `intakeMap.workingYearCostForRun` — insight 132), and on the date route while W is still owed (no
+  // answer shows then, council wf_4e81f0de-84e); an all-retired household keeps the paragraph above verbatim (KTD22). One whole paragraph, never a split of the old key (insight 086): its
   // first two sentences are rewritten (the check now runs on the household's own figure, and a short year is
   // drawn from savings), its last two carry over word for word. The Readings and Omissions paragraphs render
   // unchanged after it (the surtax got no key of its own here; since the surtax build's U3 it is charged, and the Tax
@@ -2883,7 +2886,6 @@ export const copy = {
   // pointers says where the tax on pay shows, gated on Cash Flows' own test for drawing that column (A4).
   cmpTaxWorkingNote: 'This chart starts when work stops.',
   cmpPayTaxShown: 'Cash Flows’ “Pay check’s income tax” column shows the income tax on pay by itself.',
-  cmpPayTaxUnasked: 'The income tax on pay shows once you give what a working year costs.',
   cmpPayTaxNone: 'Cash Flows shows no income tax on pay in the working years.',
   rdChartIncomeComparison: 'Income comparison',
   rdChartSpendingComparison: 'Spending comparison',
@@ -2920,9 +2922,6 @@ export const copy = {
   savShortName: 'Short, drawn from savings',
   savLeftOverNote: 'A working year that runs short draws the difference from your savings.',
   savLeftOverNoneKept: 'Your plan counts none of it as saved: it isn’t added to your accounts.',
-  savWUnasked:
-    'Not asked yet: what a year costs while either of you still works. Until you give that figure, each working year is figured as if your pay covers every cost, so nothing here can show what’s left over.',
-  savOwnUnasked: 'How much of this is your own money, beside your pay, shows once you give what a working year costs.',
   // --- Act 6 · RC18, the Display drawer's choices as the charts read them (`displaySettings.ts`) ---
   // A time axis on the calendar year ("Show years instead of ages").
   chartAxisYear: 'Year',
@@ -3089,7 +3088,6 @@ export const copy = {
   // "Required" sits in Pre-tax moves beside Put in and To Roth, but it is not a move of its own (the U7 review's W7).
   workbenchRequiredNote:
     'Required is the least that must come out of pre-tax savings in a year. It’s paid through what’s taken out, not on top of it; any part the year doesn’t need moves to taxable, and the row says so.',
-  workbenchNoSpendingNote: 'A working year whose cost you haven’t given shows no spending.',
   // The paired table's Required note: its rows carry no per-year sentence for the part that moved, so no "the row says so".
   workbenchRequiredPairedNote:
     'Required is the least that must come out of pre-tax savings in a year. It’s paid through what’s taken out, not on top of it; any part the year doesn’t need moves to taxable.',
@@ -3264,8 +3262,6 @@ export const copy = {
   mapsEmployerNote:
     'Into savings is your own money put away. Any deposits from your employer go straight into the accounts and aren’t your cash, so the map leaves them out; the Accounts tab’s Additions to accounts shows each account’s whole deposit.',
   mapsRmdOff: 'The part of the required withdrawal that moved to taxable stays inside your savings, so it isn’t on the map.',
-  mapsWorkingCostUnasked:
-    'Not asked yet: what a year costs while either of you still works. Until you give that figure, the tool can’t say where this year’s pay goes, so there’s no map for it.',
   // A Sankey narrower than the laptop tier can't print its names beside its flows without them meeting (the RC20 review
   // measured collisions at 820 and 900 px): below it the same figures show as tiles.
   mapsPhoneTiles: 'On a narrower window the map shows as tiles: the same figures as the flow.',
@@ -4084,17 +4080,6 @@ export const copy = {
   profileMedicareIncomeHeading: 'Income Medicare looks back at',
   // The Health care before Medicare drawer's coverage part.
   profileHealthCoverageHeading: 'While one of you still works',
-  // THE W GAP (RC13b): a household on the date route with no figure for a working year (a person moved to "still working"
-  // after the walk, which asks it last). The run then takes nothing from savings in a working year, as if pay covered every
-  // cost, so the answer can read better than it is: said on every figured page, its door opening the Pre-retirement living
-  // expenses drawer, where Save asks for the figure.
-  stalenessWUnansweredNote:
-    'Your answer doesn’t count what a year costs while either of you still works yet: until you give that figure, each working year is figured as if your pay covers every cost, so the answer can read better than it really is.',
-  // With a loan that charges in those years: the run charges its payments, and any early payoff's lump, in no working
-  // year (`simulate.ts` charges a loan in a working year only through the pay check, which needs that figure), so the
-  // note names them (the stopgap the register's Tier 0 W entry carries while its build is open; b9-56, 2026-12-09).
-  stalenessWUnansweredLoans: 'That includes your loan payments in those working years, and any early payoff that falls in them.',
-  stalenessWUnansweredCta: 'Give the figure',
   // --- The first-run stepper (Act 6 · RC14; `src/ui/screens/setup/`; ref 2.3, `rc-shell/dataentry-03.png` to `-09.png`):
   // "Start a new plan" asks the two first names, then six steps of Profile's cards. The cards and their drawers keep
   // their own words (above); these are the stepper's frame, each step's head and its one sentence. ---
@@ -5011,9 +4996,9 @@ export const slots = {
   /** Gap 4's U13 (R12's loan half): after a track note that quotes figures (a working year's, the spending, the budget's
    *  two levels), the loan payments that come on top of every one of them, through their last year, in the verdict's own
    *  words (`verdictLoans`). True of the run where it rides: with W, a loan is charged beside W in a working year and in
-   *  both the essentials and the full need in a retired one (KTD8). With no W the run charges a loan in no working year,
-   *  so `answerView.ts` passes the loans only where one still charges at or after the crowned stop's calendar year (the
-   *  W banner names the working years' gap; b9-56, 2026-12-09). The notes that quote no figure take none. `lastYear` as
+   *  both the essentials and the full need in a retired one (KTD8), and every date answer carries W (on the date route it
+   *  is a missing fact until it does: council wf_4e81f0de-84e, 2026-12-09, which retired b9-56's narrower arm for a run
+   *  without it). The notes that quote no figure take none. `lastYear` as
    *  `verdictLoans`'. */
   bandLoansOnTop: (lastYear: number | null): string => `Your loan payments come on top of these figures${lastYear === null ? '' : ` through ${lastYear}`}.`,
   /** Gap 4's U13 (R12, KTD10): where the household gives its spending (the one figure's help, the budget's worksheet),
@@ -6116,11 +6101,11 @@ export const slots = {
    *  must not take it off as well, or the payoff counts twice. `names` is every loan (never take it off); `payoffNames`
    *  the loans told to set their early payoff year to the sale year: every loan until the drawer has a year (`year`
    *  null), then only those still charging after it (round 2: a loan that ends at or before the sale gets only the
-   *  "Don't take off" part). `fromSavings` false on a date-route plan with no working-year cost, where a working year's
-   *  payoff lump is charged nowhere (the register's Tier 0 W entry), so the help never says how it's paid; otherwise the
-   *  lump is drawn from savings before the sale's year-end credit (the register's Tier 1 sale-paid loan entry). No loan:
+   *  "Don't take off" part). The lump is drawn from savings before the sale's year-end credit (the register's Tier 1
+   *  sale-paid loan entry), on every plan whose answer can show (b9-56's no-savings arm, for a date-route run with no
+   *  working-year cost, left when that cost became a missing fact: council wf_4e81f0de-84e, 2026-12-09). No loan:
    *  `homeSaleKeptHelp`, unchanged. Names via the list joiner. */
-  homeSaleKeptHelpLoans: (names: readonly string[], payoffNames: readonly string[], year: number | null, fromSavings: boolean): string => {
+  homeSaleKeptHelpLoans: (names: readonly string[], payoffNames: readonly string[], year: number | null): string => {
     const quoted = (ns: readonly string[]): string => andList(ns.map((n) => `“${n}”`))
     const head = `What’s left after buying the next home, before any income tax on the sale. Don’t take off ${quoted(names)}, entered on Net Worth`
     const tail = 'Take off any other loan on it. $0 if nothing is left.'
@@ -6129,8 +6114,7 @@ export const slots = {
       payoffNames.length === names.length
         ? names.length > 1 ? 'one of them is' : 'it’s'
         : payoffNames.length > 1 ? `one of ${quoted(payoffNames)} is` : `${quoted(payoffNames)} is`
-    const paid = fromSavings ? ', and it’s paid once, out of your savings that year, before the sale’s money arrives at the year’s end' : ''
-    return `${head}: if ${who} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}${paid}. ${tail}`
+    return `${head}: if ${who} on this home, set its early payoff year there to ${year === null ? 'the year it closes' : year}, and it’s paid once, out of your savings that year, before the sale’s money arrives at the year’s end. ${tail}`
   },
   /** The sale drawer's read-back for a loan whose last payment comes after the sale year (b9-56, the loan half's review). */
   homeSaleLoanRunsPast: (name: string, year: number): string =>
@@ -6581,7 +6565,7 @@ export const slots = {
    *  start year is a known fact read from the reader's own saved plan, and hedging it ("about 2025")
    *  would manufacture uncertainty the tool does not have. `leverRoth*` keeps it on the three
    *  universal gates (no false certainty, no advice verb, no survival claim), which is the correct scope for a
-   *  statement of the reader's own history. `copyGuard.test.ts:2942` pins this same prefix trap for
+   *  statement of the reader's own history. `copyGuard.test.ts:2938` pins this same prefix trap for
    *  `assumptionRothName` — the escape is known, and taken on purpose rather than by accident. */
   leverRothAlreadyApplied: (startYear: number): string =>
     `This conversion is already part of your plan and started in ${startYear}. That’s why it can’t be added again from here — taking it back out is still available below.`,
@@ -8657,29 +8641,22 @@ export const slots = {
   /** A Roth conversion before the window: a total over the window alone would leave its tax out, so none is printed. */
   cmpTaxConversionBefore: (from: number, leftOut: string, steady: boolean): string =>
     `In the ${steady ? 'steady' : 'rough'} market the two compare on income tax only from ${from}, after ${leftOut}, and a Roth conversion falls before then. So no total is shown: it would leave out that conversion’s tax.`,
-  /** Working years counted beside each other: what their lines hold (round 2, R2F1). `priced`: what a working year costs
-   *  is given, so a year's figure is the pay check's income tax (`workingYear.taxOnOutsideIncome`) plus what savings add
-   *  (`taxPaid`); otherwise it is `taxPaid` alone, counted only on the same pay check. `stateOnPay` (priced only, the
-   *  run's state reading as Cash Flows' pay-check notes read it, `comparisonsView`'s `STATE_ON_PAY`): `counted` where the
-   *  pay check's income tax holds the state's tax on pay (NC) or there is none; `in-w` for PA, whose tax on pay the
-   *  household puts in W, so the pay check's line leaves it out (`taxOverlay.ts`'s `stateTaxOnOutsideIncome`); `maybe-in-w`
-   *  where the tool doesn't price the state (milestone 4's review, round 3's P3). `years` arrives as `analysisYears`
-   *  prints it. */
-  cmpTaxWorkingCounted: (years: string, priced: boolean, stateOnPay: 'counted' | 'in-w' | 'maybe-in-w'): string =>
-    priced
-      ? `In ${years}, before work stops in either plan, each line shows the pay check’s income tax plus the income tax savings add. ${
-          {
-            counted: 'Payroll tax is never in it.',
-            'in-w': 'Payroll tax is never in it, and neither is your state’s tax on pay: that belongs in your figure for a working year.',
-            'maybe-in-w': 'Payroll tax is never in it, nor any state tax on pay: if your state taxes pay, that belongs in your figure for a working year.',
-          }[stateOnPay]
-        }`
-      : `In ${years}, before work stops in either plan, each line shows only the income tax savings add on top of pay. The pay check is the same on both, so its tax doesn’t change the difference.`,
-  /** Both still work, what a working year costs isn't given, and the pay checks differ (a claim age or a deposit): the
-   *  tax that difference makes sits on pay, which nothing prices, so words, never a total (round 2, R2F1). `years`
-   *  arrives as `analysisYears` prints it. */
-  cmpTaxUnpriced: (what: 'ss' | 'deposits' | 'both' | 'pay', years: string, steady: boolean): string =>
-    `In the ${steady ? 'steady' : 'rough'} market the two differ in ${{ ss: 'Social Security', deposits: 'deposits', both: 'Social Security and deposits', pay: 'their pay check' }[what]} in ${years}, before work stops in either plan. The tool doesn’t work out the income tax on pay in those years, so no total is shown: it would leave out what that difference does to the tax.`,
+  /** Working years counted beside each other: what their lines hold (round 2, R2F1): a year's figure is the pay check's
+   *  income tax (`workingYear.taxOnOutsideIncome`) plus what savings add (`taxPaid`). Every date answer's run carries W
+   *  (council wf_4e81f0de-84e retired the arm for a run without it, `taxPaid` alone on the same pay check, and the words for
+   *  pay checks that differed). `stateOnPay` (the run's state reading as Cash Flows' pay-check notes read it,
+   *  `comparisonsView`'s `STATE_ON_PAY`): `counted` where the pay check's income tax holds the state's tax on pay (NC) or
+   *  there is none; `in-w` for PA, whose tax on pay the household puts in W, so the pay check's line leaves it out
+   *  (`taxOverlay.ts`'s `stateTaxOnOutsideIncome`); `maybe-in-w` where the tool doesn't price the state (milestone 4's
+   *  review, round 3's P3). `years` arrives as `analysisYears` prints it. */
+  cmpTaxWorkingCounted: (years: string, stateOnPay: 'counted' | 'in-w' | 'maybe-in-w'): string =>
+    `In ${years}, before work stops in either plan, each line shows the pay check’s income tax plus the income tax savings add. ${
+      {
+        counted: 'Payroll tax is never in it.',
+        'in-w': 'Payroll tax is never in it, and neither is your state’s tax on pay: that belongs in your figure for a working year.',
+        'maybe-in-w': 'Payroll tax is never in it, nor any state tax on pay: if your state taxes pay, that belongs in your figure for a working year.',
+      }[stateOnPay]
+    }`,
   /** Your plan alone: the income tax its savings add in its working years, which its total (the years after work) leaves
    *  out. */
   cmpTaxOneWorkingSavings: (a: string, fig: string, years: string, steady: boolean): string =>

@@ -3,26 +3,28 @@
 import { copy, slots } from '@ui/copy'
 import type { MethodologyArm } from '@ui/assumptionRegistry'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { carriesWorkingYearCost, isDateRoute, workingYearCostFigure, workingYearCostForRun } from './intakeMap'
+import { isDateRoute, workingYearCostFigure, workingYearCostForRun } from './intakeMap'
 import { formatMoney } from './moneyFormat'
 import { workingYearCostStaleness, workingYearQuote } from './workingYearQuote'
 
 /** Which arm the working-year row renders for a draft (the pay check's U9). The BUILT run decides
  *  (insight 132): `'priced'` — the run carries W — reads the pay check's arm, `'unpriced'` today's
- *  row (KTD22). Where no run can be built (`'unknown'`) there is no run to read, so it falls back to
- *  what the build WOULD carry: `buildDateInput` lands W exactly when a date-route draft holds an
- *  answer above $0 (`carriesWorkingYearCost`, the one carriage rule), so such a draft reads the pay
- *  check's arm and any other reads today's. */
+ *  row (KTD22). Where no run can be built (`'unknown'`) there is no run to read, so it reads the arm of
+ *  the run that WILL show: on the date route every run that can show carries W (W is a missing fact there
+ *  until it carries, council wf_4e81f0de-84e), so the pay check's arm, never today's row, whose "this answer
+ *  looks better than it really is" describes a date answer no plan can show any more; off the date route,
+ *  today's row. */
 export function methodologyArmFor(d: ScenarioDraft): MethodologyArm {
   const read = workingYearCostForRun(d)
   if (read === 'priced') return 'workingCost'
   if (read === 'unpriced') return 'default'
-  return isDateRoute(d) && carriesWorkingYearCost(d) ? 'workingCost' : 'default'
+  return isDateRoute(d) ? 'workingCost' : 'default'
 }
 
-/** The W answer's one value line: unanswered, stale, confirmed (from the spending or the budget), kept, or the
- *  household's own figure. ONE home, read by the panel's W row and the workbench's facts page (Act 5, U8), so
- *  the two never word the same answer two ways. */
+/** The W answer's one value line: unanswered (on the date route the answer waits for it: a missing fact), stale,
+ *  confirmed (from the spending or the budget), kept, or the household's own figure. ONE home, read by Settings' W row
+ *  and Profile's Pre-retirement living expenses card (and Goals' money picture card over a stale W), so none words the
+ *  same answer two ways. */
 export function workingCostValueLine(d: ScenarioDraft): string {
   const w = d.workingYearCost
   if (w === undefined) return copy.assumptionWorkingCostUnanswered

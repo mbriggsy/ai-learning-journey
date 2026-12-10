@@ -270,6 +270,16 @@ export function missingRequiredFacts(d: ScenarioDraft): readonly MissingFact[] {
     if (s === undefined || !(s > 0)) out.push({ labelKey: 'spendLabel' })
   }
 
+  // W, what a year costs while someone still works (council wf_4e81f0de-84e, 2026-12-09: "withhold"). On the date route
+  // a run without it draws nothing from savings in a working year, as if pay covered every cost, so it can show a date
+  // years early or one the run with W never finds. So it is asked, never noted around (D7): one household fact, named by
+  // its card's own title, entered on the Pre-retirement living expenses card. Keyed on the ONE carriage rule
+  // (`carriesWorkingYearCost`, the rule `buildDateInput` lands W by), never on presence alone: a typed $0 never rides, so
+  // it is still owed. A STALE W is not missing: the engine keeps using the last figure the household gave (R4), the
+  // stale standing line says so, and the `working-cost-unanswered` gate asks on the drawer's Save. The codec keeps W
+  // optional, so a plan can be saved while it is owed.
+  if (dateRoute && !carriesWorkingYearCost(d)) out.push({ labelKey: 'profileWorkingCostName' })
+
   // The date needs a POSITIVE portfolio to test (the engine rejects a $0 start
   // with the accumulation construct present — simulate.ts §C2); a $0-balance
   // account would pass a presence check yet every candidate would reject → an
@@ -1666,13 +1676,16 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: number): Dat
     // The pay check (KTD2): W and the employer's HSA share ride as top-level `DateSearchInput` keys
     // — NEVER on `params.overlay.accumulation`, which `buildCandidateParams` drops and rebuilds per
     // candidate. They ride TOGETHER under W alone (`validateParams` refuses the stream without W), so
-    // a draft without W builds byte-identically to before (R18). A stale W still rides: the engine
+    // a draft without W would build byte-identically to before (R18). Since 2026-12-09 no such draft
+    // reaches here: a W that does not carry is a missing fact on the date route, so `buildParams`
+    // above returns null first; the presence-keyed spread stays as the type guard and the engine's
+    // byte-identity contract (council wf_4e81f0de-84e). A stale W still rides: the engine
     // keeps using the last figure the household gave (R4) — but build 2's saved left over does NOT
     // ride under a stale W (R7; `buildDateInput` adds it only in the saved shown states). A W of $0
     // never rides: the W step writes a typed 0 into the draft so `working-cost-zero` can hold Continue
     // on it (Phase B ruling 17), and that transient 0 must never run as a free working year (rosy) —
-    // the run reads as it did before W was answered. The codec refuses a persisted 0, so no saved plan
-    // holds one.
+    // it is a missing fact like an absent W, so no run is built. The codec refuses a persisted 0, so no
+    // saved plan holds one.
     ...(d.workingYearCost !== undefined && carriesWorkingYearCost(d)
       ? {
           workingYearCostReal: workingYearCostFigure(d.workingYearCost),
@@ -1685,8 +1698,8 @@ function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: number): Dat
 }
 
 /** Does this draft's W ride into a date run? Present AND above $0 — the ONE carriage rule
- *  `buildDateInput` lands W by, exported so a surface that must say what the build WOULD carry where
- *  no run can be built (the methodology row's arm) reads the same rule, never a re-derivation. */
+ *  `buildDateInput` lands W by. `missingRequiredFacts` names W on the date route exactly where this is false, and
+ *  the W drawer's money picture draws only where it is true, so neither re-derives it. */
 export function carriesWorkingYearCost(d: ScenarioDraft): boolean {
   return d.workingYearCost !== undefined && workingYearCostFigure(d.workingYearCost) > 0
 }

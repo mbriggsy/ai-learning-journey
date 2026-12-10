@@ -25,7 +25,7 @@ import {
   workingYearTaxForRun,
 } from '../intakeMap'
 import { contributionCeilingFor, contributionCeilingInYear } from '../sanity'
-import { confirmedWorkingYearCost, isWorkingYearCostStale } from '../workingYearQuote'
+import { confirmedWorkingYearCost, isWorkingYearCostStale, writeConfirmedWorkingYearCost } from '../workingYearQuote'
 import { validateParams } from '@engine/simulate'
 import { buildCandidateParams, DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, workingYearTaxReach } from '@engine/dateSearch'
 import { workingYearLedger } from '@engine/workingYearLedger'
@@ -113,9 +113,11 @@ const completeSpineDraft = (): ScenarioDraft =>
     },
   })
 
-/** A COMPLETE mixed (date-route) draft (58 working / 60 retired). */
+/** A COMPLETE mixed (date-route) draft (58 working / 60 retired). W answered through the production writer, the W
+ *  face's "Yes" on its quote (no budget, so the quote is the $84,000 spending): on the date route W is a required fact
+ *  (council wf_4e81f0de-84e), so a draft without it is not complete. */
 const completeDateDraft = (): ScenarioDraft =>
-  base({
+  writeConfirmedWorkingYearCost(base({
     people: [workingPerson(), retiredPerson({ name: 'S', birthYear: 1966, currentAge: 60, retirementAge: 58 })],
     enteredAccounts: [
       { ownerIndex: 0, kind: '401k', ticker: 'VTI', valueToday: 900_000, annualContribution: 20_000, employerMatchAnnual: 8_000 },
@@ -130,7 +132,7 @@ const completeDateDraft = (): ScenarioDraft =>
       // never complete before; the fact simply had no name. The `false` arm is pinned below.
       employerPlanCoversRetiredMember: true,
     },
-  })
+  }))
 
 describe('the render-anchor coupling (missing-facts empty ⇒ validateParams accepts)', () => {
   it('spine route: a complete draft builds ACCEPTED params', () => {
@@ -168,6 +170,35 @@ describe('the render-anchor coupling (missing-facts empty ⇒ validateParams acc
     }
     // The release sibling: a validly-present spend is not flagged and builds accepted params.
     expect(missingRequiredFacts(d).some((m) => m.labelKey === 'spendLabel')).toBe(false)
+  })
+
+  it('date route: W is required NOT-VALIDLY-PRESENT (council wf_4e81f0de-84e) — absent or a typed $0 is NAMED, by its card’s own title, and nothing builds', () => {
+    const d = completeDateDraft()
+    expect(d.workingYearCost, '[test setup] the complete draft holds W').toMatchObject({ kind: 'confirmed', quotedReal: 84_000 })
+    const { workingYearCost: _w, ...absent } = d
+    const zero: ScenarioDraft = { ...d, workingYearCost: { kind: 'entered', amountReal: 0, entryPeriod: 'month', stateTaxReading: 'unpriced' } }
+    for (const [label, broken] of [['absent', absent], ['a typed $0', zero]] as const) {
+      // One household fact (no person, the "still needed" kind), the only one: it alone withholds the answer.
+      expect(missingRequiredFacts(broken), label).toEqual([{ labelKey: 'profileWorkingCostName' }])
+      expect(buildDateInput(broken), `${label}: no date input`).toBeNull()
+      expect(buildControlPreviewParams(broken, 4), `${label}: no preview either`).toBeNull()
+    }
+    expect(copy.profileWorkingCostName, 'the name the still-needed line prints is the card’s and the drawer’s title').toBe('Pre-retirement living expenses')
+  })
+
+  it('date route: a STALE W is not missing — it rides the run (R4), the stale line and the W gate ask for it', () => {
+    // Confirmed at $80,000; the draft quotes its $84,000 spending, so the answer no longer matches its quote.
+    const stale: ScenarioDraft = { ...completeDateDraft(), workingYearCost: { kind: 'confirmed', quotedReal: 80_000, stateTaxReading: 'unpriced' } }
+    expect(isWorkingYearCostStale(stale), '[test setup] stale').toBe(true)
+    expect(missingRequiredFacts(stale)).toEqual([])
+    expect(buildDateInput(stale)!.workingYearCostReal).toBe(80_000)
+  })
+
+  it('spine route: W is never asked — an all-retired draft with no W is complete, and one holding a typed $0 too', () => {
+    const d = completeSpineDraft()
+    expect(d.workingYearCost).toBeUndefined()
+    expect(missingRequiredFacts(d)).toEqual([])
+    expect(missingRequiredFacts({ ...d, workingYearCost: { kind: 'entered', amountReal: 0, entryPeriod: 'year', stateTaxReading: 'unpriced' } })).toEqual([])
   })
 
   it('spine route: a STALE contribution on a RETIRED owner keeps the coupling (D1 review C1)', () => {
@@ -1254,14 +1285,18 @@ describe('the pay check’s W on the date input (U7: KTD2 and KTD6’s intake ha
     expect(1_000 - employer[9]!, 'non-vacuous: the trim is real cents by year 9').toBeGreaterThan(5)
   })
 
-  it('W changes NOTHING inside the built params — the contribution streams are byte-identical with and without it', () => {
+  it('W changes NOTHING inside the built params — two different W figures build byte-identical params and contribution streams', () => {
+    // Every draft here holds the complete draft's confirmed $84,000; the household's own $90,000 is the second figure. W
+    // rides the input's top level only (KTD2), so the params the engine reads are the same bits either way (R18's intake half).
     for (const d of [hsaEmployerDraft(), hsaTrimmedDraft(), completeDateDraft()]) {
-      const without = buildDateInput(d)!
-      const withW = buildDateInput({ ...d, workingYearCost: ENTERED_W })!
-      expect(withW.params.overlay!.accumulation!.contributionsByPerson).toEqual(
-        without.params.overlay!.accumulation!.contributionsByPerson,
+      const confirmed = buildDateInput(d)!
+      const entered = buildDateInput({ ...d, workingYearCost: ENTERED_W })!
+      expect(confirmed.workingYearCostReal, '[test setup] two different figures').toBe(84_000)
+      expect(entered.workingYearCostReal).toBe(90_000)
+      expect(entered.params.overlay!.accumulation!.contributionsByPerson).toEqual(
+        confirmed.params.overlay!.accumulation!.contributionsByPerson,
       )
-      expect(withW.params).toEqual(without.params)
+      expect(entered.params).toEqual(confirmed.params)
     }
   })
 
@@ -1280,10 +1315,9 @@ describe('the pay check’s W on the date input (U7: KTD2 and KTD6’s intake ha
     expect(compared, 'non-vacuous').toBeGreaterThan(100)
   })
 
-  it('W and the stream ride ONLY when W is present — absent, neither key exists', () => {
-    const absent = buildDateInput(completeDateDraft())!
-    expect('workingYearCostReal' in absent).toBe(false)
-    expect('employerHsaByPerson' in absent).toBe(false)
+  it('W and the stream ride TOGETHER, under W — absent, no input is built at all (W is a missing fact on the date route)', () => {
+    const { workingYearCost: _w, ...noW } = completeDateDraft()
+    expect(buildDateInput(noW)).toBeNull()
     const entered = buildDateInput({ ...completeDateDraft(), workingYearCost: ENTERED_W })!
     expect(entered.workingYearCostReal).toBe(90_000)
     const confirmed = buildDateInput({
@@ -1295,17 +1329,14 @@ describe('the pay check’s W on the date input (U7: KTD2 and KTD6’s intake ha
     expect(confirmed.employerHsaByPerson).toEqual([new Array<number>(62).fill(0), []])
   })
 
-  it('an entered $0 never rides — the run reads exactly as before W was answered (rulings 17 and 22: the ONE carriage rule)', () => {
-    // The walk writes a typed $0 into the draft so its own zero rule can hold Continue; the engine
-    // accepts W = 0, so the carriage rule's "above $0" is the only thing between that 0 and a run.
+  it('an entered $0 never rides — it is owed like an absent W, so no run is built (rulings 17 and 22: the ONE carriage rule)', () => {
+    // The W face writes a typed $0 into the buffer so its own zero rule can hold Save; the engine accepts W = 0, so the
+    // carriage rule's "above $0" keys both the missing fact and the input's spread, and that 0 never runs as a free year.
     const zero: WorkingYearCostV3 = { kind: 'entered', amountReal: 0, entryPeriod: 'month', stateTaxReading: 'unpriced' }
     const d: ScenarioDraft = { ...completeDateDraft(), workingYearCost: zero }
-    const input = buildDateInput(d)!
-    expect(input, 'the draft is buildable').not.toBeNull()
-    expect('workingYearCostReal' in input).toBe(false)
-    expect('employerHsaByPerson' in input).toBe(false)
-    expect(input).toEqual(buildDateInput(completeDateDraft()))
-    expect(workingYearCostForRun(d)).toBe('unpriced')
+    expect(missingRequiredFacts(d)).toEqual([{ labelKey: 'profileWorkingCostName' }])
+    expect(buildDateInput(d)).toBeNull()
+    expect(workingYearCostForRun(d), 'no run to read').toBe('unknown')
   })
 
   it('a STALE W still rides — the engine keeps using the last figure the household gave (R4)', () => {
@@ -1427,14 +1458,14 @@ describe('build 2’s saved left over rides the date input only in the two saved
     expect('workingYearLeftOverSavedReal' in buildDateInput(keptRisen)!).toBe(false)
   })
 
-  it('W absent, or a typed $0 W: no picture, so "saved" reads not asked and the input equals the build without it', () => {
+  it('W absent, or a typed $0 W: no picture, so "saved" reads not asked, and no input is built (W is owed)', () => {
     const noW = answered(withoutW(DEV_SEEDS.date), SAVED_16985)
     expect(workingYearLeftOverShownState(noW)).toBe('not-asked')
-    expect(buildDateInput(noW)).toEqual(buildDateInput(withoutW(DEV_SEEDS.date)))
+    expect(buildDateInput(noW)).toBeNull()
     const zero: WorkingYearCostV3 = { kind: 'entered', amountReal: 0, entryPeriod: 'year', stateTaxReading: 'unpriced' }
     const typedZero = answered({ ...DEV_SEEDS.date, workingYearCost: zero }, SAVED_16985)
     expect(workingYearLeftOverShownState(typedZero)).toBe('not-asked')
-    expect(buildDateInput(typedZero)).toEqual(buildDateInput(withoutW(DEV_SEEDS.date)))
+    expect(buildDateInput(typedZero)).toBeNull()
   })
 
   it('a year 0 that runs short, or a later-only left over, is never asked: "saved" there carries nothing (R5)', () => {
@@ -1469,9 +1500,9 @@ describe('build 2’s saved left over rides the date input only in the two saved
 })
 
 describe('workingYearCostForRun — does THIS run carry W? (U9, U13)', () => {
-  it('a W-present date draft reads priced; the same draft without W reads unpriced', () => {
+  it('a W-present date draft reads priced; the same draft without W builds no run and reads unknown, never a silent unpriced', () => {
     expect(workingYearCostForRun(withMintedW(DEV_SEEDS.date))).toBe('priced')
-    expect(workingYearCostForRun(withoutW(DEV_SEEDS.date))).toBe('unpriced')
+    expect(workingYearCostForRun(withoutW(DEV_SEEDS.date))).toBe('unknown')
   })
 
   it('an unbuildable draft reads unknown, W or not', () => {
@@ -1501,11 +1532,12 @@ describe('the reach walk under W (U5’s moved arm, KTD15)', () => {
     expect(workingYearTaxForRun(d), 'its catch would turn a throw into unknown').toBe('priced')
   })
 
-  it('non-vacuous: a household the floor never reaches reads unpriced without W and priced with it — the W branch answers', () => {
-    // Both still working at 45 and 47 (the floor's unreached household, stalenessExposure.test.ts).
+  it('non-vacuous: a household the floor never reaches walks unpriced without W and reads priced with it — the W branch answers', () => {
+    // Both still working at 45 and 47 (the floor's unreached household, stalenessExposure.test.ts). Without W the app builds
+    // no run (W is owed), so the floor's own walk reads the W-carrying input with W taken out (R18: the same params).
     const base = DEV_SEEDS.date
     const { retirementAge: _samRetired, ...sam } = base.people[1]!
-    const young: ScenarioDraft = withoutW({
+    const young: ScenarioDraft = withMintedW({
       ...base,
       people: [
         { ...base.people[0]!, birthYear: 1981, currentAge: 45 },
@@ -1513,8 +1545,10 @@ describe('the reach walk under W (U5’s moved arm, KTD15)', () => {
       ],
     })
     expect(missingRequiredFacts(young), 'buildable').toEqual([])
-    expect(workingYearTaxForRun(young)).toBe('unpriced')
-    expect(workingYearTaxForRun(withMintedW(young))).toBe('priced')
+    const { workingYearCostReal: _w, employerHsaByPerson: _e, ...walkedWithoutW } = buildDateInput(young)!
+    expect(workingYearTaxReach(walkedWithoutW)).toBe('unpriced')
+    expect(workingYearTaxForRun(young)).toBe('priced')
+    expect(workingYearTaxForRun(withoutW(young)), 'W owed: no run, so undecidable').toBe('unknown')
   })
 })
 
@@ -1609,7 +1643,7 @@ describe('the money picture’s draft events (U6b; KTD12 as built A7)', () => {
 
 describe('workingYearLedgerForRun — the money picture’s intake read (U6b; KTD12)', () => {
   it('no W, or no run to build, reads unknown', () => {
-    expect(workingYearLedgerForRun(withoutW(DEV_SEEDS.date)), 'W absent').toBe('unknown')
+    expect(workingYearLedgerForRun(withoutW(DEV_SEEDS.date)), 'W absent (owed: no run)').toBe('unknown')
     const solo = withMintedW(DEV_SEEDS.datesolo)
     expect(missingRequiredFacts(solo).length, 'datesolo is unbuildable').toBeGreaterThan(0)
     expect(workingYearLedgerForRun(solo)).toBe('unknown')

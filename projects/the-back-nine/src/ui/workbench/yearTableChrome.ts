@@ -467,7 +467,6 @@ export function composeYearTable(input: {
     ...(anyPutIn ? [copy.workbenchMatchNote] : []),
     ...(has('pay-check') ? payCheckNotes(meta.stateTaxReading) : []),
     ...(requiredShows ? [copy.workbenchRequiredNote] : []),
-    ...(rows.some((r) => r.spending === undefined) ? [copy.workbenchNoSpendingNote] : []),
   ]
   return { columns, rows: tableRows, notes: footNotes, sourceKey: sourceKey(meta, columns, rows), ageLabels: meta.people.map((p) => p.label) }
 }

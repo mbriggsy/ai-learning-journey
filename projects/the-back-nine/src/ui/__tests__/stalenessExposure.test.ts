@@ -19,8 +19,10 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { exposureForDraft } from '../stalenessExposure'
 import { DEV_SEEDS } from '../devSeeds'
+import { workingYearTaxReach } from '@engine/dateSearch'
 import {
   blendTableReadForRun,
+  buildDateInput,
   contributionsPricedForRun,
   dateBaseAcaPriced,
   isDateRoute,
@@ -380,14 +382,23 @@ describe('exposureForDraft — the working-year tax floor’s reach (ledger v12)
     const { workingYearCost: _w, ...rest } = d
     return rest
   }
+  /** U4's subject, the run without W, walked by the engine's own reach predicate. The app no longer builds it (W is a
+   *  missing fact on the date route, council wf_4e81f0de-84e, so `buildDateInput` returns null without W): it is the
+   *  seed's own input with W and the keys that ride only with it taken out, the engine's byte-identical W-absent input
+   *  (R18), so the floor's per-year walk is still measured, never only the W branch (H-D25). */
+  const reachWithoutW = (d: ScenarioDraft) => {
+    const { workingYearCostReal: _w, employerHsaByPerson: _e, workingYearLeftOverSavedReal: _l, ...input } = buildDateInput(d)!
+    return workingYearTaxReach(input)
+  }
 
   it('every date seed U4 measured as MOVED reads `priced` — and those eight, with the W-keyed witnesses, ARE the buildable date-route seeds (a new one must be measured before it can join)', () => {
     for (const k of MEASURED_MOVED) {
       // The W check would answer before the walk on the shipped seed, so the twin is U4's own subject.
       expect(DEV_SEEDS[k].workingYearCost, `${k} carries W (U10) — the twin is what strips it`).toBeDefined()
-      const u4Subject = withoutW(DEV_SEEDS[k])
-      expect(missingRequiredFacts(u4Subject), `${k} without W is buildable`).toEqual([])
-      expect(exposureForDraft(u4Subject).workingYearTax, `${k} without W — U4 measured it MOVED`).toBe('priced')
+      expect(reachWithoutW(DEV_SEEDS[k]), `${k} without W — U4 measured it MOVED`).toBe('priced')
+      // Through the app, the twin owes W, builds no run and reads `unknown`: never a silent `unpriced`.
+      expect(missingRequiredFacts(withoutW(DEV_SEEDS[k])), `${k} without W owes W`).toEqual([{ labelKey: 'profileWorkingCostName' }])
+      expect(exposureForDraft(withoutW(DEV_SEEDS[k])).workingYearTax, `${k} without W`).toBe('unknown')
     }
     for (const k of [...MEASURED_MOVED, ...W_KEYED]) {
       expect(isDateRoute(DEV_SEEDS[k]), `${k} is a date-route seed`).toBe(true)
@@ -426,12 +437,12 @@ describe('exposureForDraft — the working-year tax floor’s reach (ledger v12)
     }
   })
 
-  it('an UNREACHED date-route household reads `unpriced` (both still working, 45 + 47, nothing in a clamped year for the floor to price), and the same household with a working-year conversion reads `priced`', () => {
+  it('an UNREACHED date-route household: the floor’s own walk reads `unpriced` (both still working, 45 + 47, nothing in a clamped year for the floor to price), and `priced` with a working-year conversion', () => {
     // `date` made young and two-earner: no Social Security for 20 years (a survivor's needs 60), no RMD
     // age, Medicare onset 18+ years out, no conversion — B > 0 in every clamped year, P = 0 in all of them.
-    // W stripped: `date` carries W since U10, and a construct carrying W reads `priced` through KTD15's
-    // branch whenever anyone still works — this arm measures the FLOOR's own reach, so it runs W-free.
-    const { workingYearCost: _w, ...base } = DEV_SEEDS.date
+    // The floor's own reach is walked on the run without W (`reachWithoutW`): a construct carrying W reads `priced`
+    // through KTD15's branch whenever anyone still works, which is what the app's seam reads for every date answer now.
+    const base = DEV_SEEDS.date
     // A still-working person carries no retirement age (the save gate refuses one) — Sam's is dropped.
     const { retirementAge: _samRetired, ...sam } = base.people[1]!
     const young: ScenarioDraft = {
@@ -443,11 +454,12 @@ describe('exposureForDraft — the working-year tax floor’s reach (ledger v12)
     }
     expect(isDateRoute(young)).toBe(true)
     expect(missingRequiredFacts(young), 'buildable').toEqual([])
-    expect(exposureForDraft(young).workingYearTax).toBe('unpriced')
+    expect(reachWithoutW(young)).toBe('unpriced')
+    expect(exposureForDraft(young).workingYearTax, 'the app’s seam: W carried, a worker, so KTD15’s branch').toBe('priced')
     // The moved control: a conversion starting in the build year sits inside every Y ≥ 1 working window.
     const converting: ScenarioDraft = { ...young, rothConversion: { annualAmountReal: 20_000, startYearOffset: 0, years: 2 } }
     expect(missingRequiredFacts(converting), 'buildable').toEqual([])
-    expect(exposureForDraft(converting).workingYearTax).toBe('priced')
+    expect(reachWithoutW(converting)).toBe('priced')
   })
 })
 
@@ -461,11 +473,11 @@ describe('exposureForDraft — the pay check’s W (the working-years clock’s 
    *  state ⇒ the 'unpriced' reading (KTD5, KTD18). */
   const W: WorkingYearCostV3 = { kind: 'confirmed', quotedReal: 84_000, stateTaxReading: 'unpriced' }
 
-  it('a date-route draft that answered W reads `priced`; the same draft without W reads `unpriced` (a proof, not a default)', () => {
+  it('a date-route draft that answered W reads `priced`; the same draft with W owed builds no run and reads `unknown` (never a silent `unpriced`)', () => {
     expect(isDateRoute(dateNoW)).toBe(true)
-    expect(missingRequiredFacts(dateNoW), 'buildable').toEqual([])
+    expect(missingRequiredFacts(dateNoW), 'W is owed (council wf_4e81f0de-84e)').toEqual([{ labelKey: 'profileWorkingCostName' }])
     expect(exposureForDraft({ ...dateNoW, workingYearCost: W }).workingYearCost).toBe('priced')
-    expect(exposureForDraft(dateNoW).workingYearCost).toBe('unpriced')
+    expect(exposureForDraft(dateNoW).workingYearCost).toBe('unknown')
     // An entered answer is W too — the read keys on presence, never on the kind.
     const entered: WorkingYearCostV3 = { kind: 'entered', amountReal: 90_000, entryPeriod: 'year', stateTaxReading: 'unpriced' }
     expect(exposureForDraft({ ...dateNoW, workingYearCost: entered }).workingYearCost).toBe('priced')

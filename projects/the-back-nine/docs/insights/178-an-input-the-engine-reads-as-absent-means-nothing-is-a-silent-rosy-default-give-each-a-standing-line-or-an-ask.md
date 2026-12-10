@@ -3,7 +3,7 @@ title: An input the engine reads as "absent means nothing needed" is a silent ro
 date: 2026-11-26
 phase: Act 6, the RightCapital clone (RC13b, b9-2, 2026-11-25)
 modules: [src/engine/simulate.ts, src/ui/answerNotes.ts, src/ui/shell/staleLines.ts, src/intake/intakeMap.ts]
-tags: [absent-input, default, rosy-direction, calm-but-wrong, D7, standing-line, missing-facts, W, working-year-cost, provisional-answer, presence-keyed, ask-or-say]
+tags: [absent-input, default, rosy-direction, calm-but-wrong, D7, standing-line, missing-facts, W, working-year-cost, provisional-answer, presence-keyed, ask-or-say, stopgap-outlived-its-reason, withhold, still-needed, deleted-surface, negative-reopened, measure-the-covered-route, profile-family]
 ---
 
 ## Problem
@@ -39,3 +39,30 @@ prints a figure. D7's rule (use it, ask for it, or say nobody can know it) has n
 - A new surface that prints an answer (a page, a drawer, a chart): it inherits the standing lines only if it reads the
   same composer ([[170]]: a condition carried to one new reader skips the others).
 - [[142]]: the same rule from the other side, a disclosure written instead of using a number the household gave.
+
+## Extended (2026-12-09, council `wf_4e81f0de-84e`, ⟦W-SHA⟧): the standing line was a stopgap whose reason had already left, and the measurement showed what it was covering
+
+> **Out of date since this extension:** the Root Cause's "W could not join the missing facts" and the Fix's standing
+> line. W is now a still-needed fact on the date route, and the `w-unanswered` line is gone.
+
+The standing line was allowed only because "the answer must show first": the walk drew a provisional answer before the
+W step. Act 6's RC14 (`c43d7a50`) deleted the walk the day before this insight was written. The first-run stepper shows
+no answer and its Complete already runs W's gate, so nothing still needed the answer to show first. The line stayed for
+two weeks as the remedy, and the council's NEGATIVE "never make W a missing fact" stayed with it, each citing a surface
+that no longer existed. The one route left into a shown run with no W was Profile → Family (a retired person switched
+to working), which reached any household.
+
+b9-57 measured what the line was standing over, through the app's own date search: on `mortgage`, one person back at
+work on $30,000, the answer with no W read "8 years, 87.1%" and the run with W found no date in the window; with a 2029
+payoff, "4 years, 93.3%" against no date. "Can read better than it really is" does not size "a date where there is
+none" ([[162]]). The council ruled the Key Insight's first arm: ask it before an answer shows. W joins
+`missingRequiredFacts` where it does not carry (`carriesWorkingYearCost`), and the line and its arms are deleted.
+
+What it adds:
+- The second arm (a standing line where the answer must show first) holds only while something still forces the answer
+  to show first. When the surface that forced it is deleted, every standing line that leaned on it goes back to an ask.
+  Sweep them in the unit that deletes the surface ([[018]]: a NEGATIVE's reason is a premise too).
+- A standing line's direction word is not a measurement. Before a line like this ships as more than a one-session
+  stopgap, run the route it covers with and without the input, on a household where the input bites (here: pay below
+  the working-year cost, a plan that is not already on track). The seeds all read the same or worse without W, so the
+  rosy case showed only on a household built for the route.

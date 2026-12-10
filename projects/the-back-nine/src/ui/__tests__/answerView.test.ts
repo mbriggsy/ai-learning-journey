@@ -704,17 +704,12 @@ describe('selectElevatedAnswer — the spending levels with a repeat in the firs
     expect(bandTrackNote({ band: band('lifestyle'), loans, workingYearFigure: w, refiguring: true })?.endsWith(`2055. ${copy.answerRefiguringCaption}`)).toBe(true)
   })
 
-  // b9-56 (the loan half's review): a run with no working-year figure charges a loan in no working year, so the sentence
-  // rides only where a loan still charges at or after the crowned stop's calendar year; with W it always rides.
-  it('with no working-year figure the loan sentence rides only where a loan charges at or after the stop’s year; with one, always', () => {
-    const { workingYearCost: _w, workingYearLeftOver: _l, ...noW } = DEV_SEEDS.dateloan
+  // The run charges a loan beside the working-year figure through its last year, and every date answer's draft carries that
+  // figure (council wf_4e81f0de-84e: W is a missing fact on the date route until it does), so the sentence rides at every
+  // stop. (b9-56's narrower arm, for a run with no working-year figure, left with that run.)
+  it('the loan sentence rides at every stop, the car loan ended or not: the run charges it beside W in each working year', () => {
     const last = DEV_SEEDS.dateloan.loans![0]!.balanceYear + 4 // the car's last payment, December of Y + 4
-    expect(noW.startCalendarYear, '[test setup] the loan is read in the build year').toBe(DEV_SEEDS.dateloan.loans![0]!.balanceYear)
     const at = (offset: number) => datesAnswer(confirmedAt(offset), dateBandTo(40, offset))
-    expect(levelsOf(noW, at(6)).loans, 'stop in Y + 6: the car ended in Y + 4, charged in no year of this run').toBeUndefined()
-    expect(levelsOf(noW, at(5)).loans, 'stop in Y + 5: ended the year before').toBeUndefined()
-    expect(levelsOf(noW, at(4)).loans, 'stop in Y + 4: its last year is a retired year').toEqual({ lastYear: last })
-    expect(levelsOf(noW, at(2)).loans).toEqual({ lastYear: last })
-    expect(levelsOf(DEV_SEEDS.dateloan, at(6)).loans, 'with W the run charges it beside W').toEqual({ lastYear: last })
+    for (const offset of [2, 4, 5, 6]) expect(levelsOf(DEV_SEEDS.dateloan, at(offset)).loans, `stop in Y + ${offset}`).toEqual({ lastYear: last })
   })
 })

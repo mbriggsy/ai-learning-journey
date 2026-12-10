@@ -209,14 +209,15 @@ export interface MethodologyDisclosure {
   readonly id: 'market' | 'longevity' | 'survivor-ss' | 'outlive-order' | 'conversion-tax' | 'working-year-tax'
   readonly seat: AssumptionSeat
   readonly nameKey: CopyKey
-  /** The row's lines — for `working-year-tax`, the arm of a household whose run carries no W. */
+  /** The row's lines — for `working-year-tax`, the arm of an all-retired household (its run carries no W). */
   readonly lineKeys: readonly CopyKey[]
   /** The pay check's arm (U9, R17): the lines a household whose run carries W reads INSTEAD of
    *  `lineKeys`. Present only on `working-year-tax`; read only through {@link methodologyLines}. */
   readonly workingCostLineKeys?: readonly CopyKey[]
 }
 
-/** Which arm a methodology row renders: `'workingCost'` iff THIS run carries the pay check's W. */
+/** Which arm a methodology row renders: `'workingCost'` where THIS run carries the pay check's W, or no run is built on the
+ *  date route (the run that will show carries it: `methodologyArmFor`). */
 export type MethodologyArm = 'default' | 'workingCost'
 
 /** K7 — where a working year's state tax on pay comes from — by the W answer's state reading. ONE key

@@ -352,7 +352,7 @@ describe('composeReentry — the read-back', () => {
   // The pay check's two re-entry lines — U13's clock (a NAMED rules line) and KTD21's stale answer
   // (worth a look, never a rules line) — end to end: real draft → real exposure + real stale
   // predicate → report → rendered sentence.
-  it('the pay check: the working-years clock renders its own named line, once, and only for a run that carries W', () => {
+  it('the pay check: the working-years clock renders its own named line, once, and only for a run that carries W; with W owed, the one nameless line', () => {
     const s = withOlderWorkingYearsStamp(savedDraft(DATE_WITH_W))
     const report = deriveStaleness(s, TODAY, exposureForDraft(DATE_WITH_W), {
       costStale: isWorkingYearCostStale(DATE_WITH_W),
@@ -360,14 +360,15 @@ describe('composeReentry — the read-back', () => {
     })
     expect(report.rulesMoved).toBe(true)
     expect(composeReentry(s, report, NO_SENTENCES).noteLines).toEqual([copy.stalenessWorkingYears])
-    // The same stamp on the same household WITHOUT W: its run reads the table nowhere — no line.
+    // The same stamp on the same household with W OWED (council wf_4e81f0de-84e: a missing fact on the date route): no run
+    // is built, so the clock can be neither named nor silenced, and the nameless line says what can't be told from here.
     const noW = withOlderWorkingYearsStamp(savedDraft(DATE_NO_W))
-    const silent = deriveStaleness(noW, TODAY, exposureForDraft(DATE_NO_W), {
+    const owed = deriveStaleness(noW, TODAY, exposureForDraft(DATE_NO_W), {
       costStale: isWorkingYearCostStale(DATE_NO_W),
       leftOverStale: false,
     })
-    expect(composeReentry(noW, silent, NO_SENTENCES).noteLines).toEqual([])
-    expect(silent.anyStale).toBe(false)
+    expect(composeReentry(noW, owed, NO_SENTENCES).noteLines).toEqual([copy.stalenessReferenceTables])
+    expect(owed.rulesMoved).toBe(false)
   })
 
   it('the pay check: a plan saved stale on its W answer renders its stale line ONCE, with rulesMoved false (never the rules register)', () => {
@@ -957,25 +958,6 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
     const s = savedOnDay(typeof key === 'string' ? scenarioFor(key) : key, savedAt)
     return composeReentry(s, deriveStaleness(s, TODAY, exposure, { costStale: false, leftOverStale: false }, THROUGH_V13), NO_SENTENCES).noteLines
   }
-  /** `date` made young and two-earner (45 + 47) — nothing in any clamped year for the floor to price. A
-   *  still-working person carries no retirement age (the save gate refuses one), so Sam's is dropped. W is
-   *  stripped: `date` carries W since U10, and a W-carrying construct reads reached through KTD15's branch
-   *  whenever anyone works — these arms measure the FLOOR's own reach. */
-  const { retirementAge: _samRetired, ...sam } = DEV_SEEDS.date.people[1]!
-  const { workingYearCost: _w, ...dateNoW } = DEV_SEEDS.date
-  const youngDraft: ScenarioDraft = {
-    ...dateNoW,
-    people: [
-      { ...DEV_SEEDS.date.people[0]!, birthYear: 1981, currentAge: 45 },
-      { ...sam, birthYear: 1979, currentAge: 47, workStatus: 'working' as const, earnedIncomeReal: 60_000 },
-    ],
-  }
-  const youngScenario = (): CurrentScenario => {
-    const r = scenarioFromDraft(youngDraft)
-    if (!r.ready) throw new Error('the unreached date-route draft must be save-ready')
-    return r.scenario
-  }
-
   it('premise: v12 is the working-year floor row (tax + NC state tax, gated on the working-years reach), and the day before it crosses v12 and v13 only (v13: tax alone, no reach)', () => {
     expect({ families: V12.families, states: V12.states, reach: V12.reach }).toEqual({
       families: ['tax', 'stateTax'],
@@ -1013,14 +995,10 @@ describe('composeReentry — the working-year tax floor (ledger v12)', () => {
     expect(linesFor('nc', ncExposure, DAY_BEFORE)).toEqual([TAX_LINE])
   })
 
-  it('an UNREACHABLE date-route vault crossing v12 gets no v12 line — only v13’s "your taxes"', () => {
-    const exposure = exposureForDraft(youngDraft)
-    expect(exposure.workingYearTax, 'premise: unreached').toBe('unpriced')
-    expect(linesFor(youngScenario(), exposure, DAY_BEFORE)).toEqual([TAX_LINE])
-  })
-
-  it('THE SHIP DAY: an unreached vault saved ON v12’s day hears only v13’s tax line; a reached NC one adds the nameless line (its state tax)', () => {
-    expect(linesFor(youngScenario(), exposureForDraft(youngDraft), V12.sinceEpochDay)).toEqual([TAX_LINE])
+  // No date-route plan is unreached any more: every one that builds carries W (council wf_4e81f0de-84e: W is a missing fact
+  // on the date route until it does), and KTD15 reads a W-carrying run with a worker as reached. The unreached arm is the
+  // retired vaults' above; the floor's own walk on a run without W is `stalenessExposure.test.ts`'s.
+  it('THE SHIP DAY: a reached NC vault saved ON v12’s day adds the nameless line (its state tax) to v13’s tax line', () => {
     const datenc = exposureForDraft(DEV_SEEDS.datenc)
     expect(datenc.workingYearTax).toBe('priced')
     expect(linesFor('datenc', datenc, V12.sinceEpochDay)).toEqual([TAX_LINE, copy.stalenessPricingHedged])

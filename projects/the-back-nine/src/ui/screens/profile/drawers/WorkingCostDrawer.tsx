@@ -62,6 +62,7 @@ import { LEFT_OVER_FACE } from '@intake/workingYearLeftOverState'
 import { LEFT_OVER_LINE, LEFT_OVER_OPTIONS, leftOverCheck, leftOverFigureLine, movedWords } from '@intake/leftOverFace'
 import { ledgerPicture, ledgerUnknownLines, type LedgerGroup } from '@intake/workingYearLedgerRows'
 import {
+  carriesWorkingYearCost,
   workingYearCostFigure,
   workingYearLeftOverDepositsLive,
   workingYearLeftOverLive,
@@ -381,12 +382,14 @@ export function LedgerPicture({ picture }: { readonly picture: ReturnType<typeof
   )
 }
 
-/** The money picture of the shown draft: its groups, the one calm line where none can be drawn, nothing while W is
- *  absent or stale (the panel's own rule: the picture reads a W the household stands by). */
+/** The money picture of the shown draft: its groups, the one calm line where none can be drawn, nothing while W does not
+ *  carry (absent or a typed $0: on the date route that W is still a missing fact, which the picture's calm line would
+ *  only echo back at the question above it) or is stale (the panel's own rule: the picture reads a W the household
+ *  stands by). The carriage rule is `buildDateInput`'s own (`carriesWorkingYearCost`). */
 function MoneyPicture({ shown, aged }: { readonly shown: ScenarioDraft; readonly aged: boolean }) {
-  const w = shown.workingYearCost
+  const carries = useMemo(() => carriesWorkingYearCost(shown), [shown])
   const stale = useMemo(() => workingYearCostStaleness(shown) !== null, [shown])
-  const ledger = useMemo(() => (w !== undefined && !stale ? workingYearLedgerForRun(shown) : null), [shown, w, stale])
+  const ledger = useMemo(() => (carries && !stale ? workingYearLedgerForRun(shown) : null), [shown, carries, stale])
   const picture = useMemo(() => (ledger !== null && ledger !== 'unknown' ? ledgerPicture(ledger, shown, aged) : null), [ledger, shown, aged])
   if (ledger === null) return null
   return (

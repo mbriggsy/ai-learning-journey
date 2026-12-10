@@ -26,13 +26,13 @@
  * session, and a fresh IntakeFlow mount starts `touched` empty (see
  * {@link SanityProvenance}).
  *
- * ONE RECORDED EXCEPTION to (1): `working-cost-unanswered`, the pay check's W
- * gate (`docs/plans/features/working-year-pay-check-build-spec.md` KTD3), fires
- * on an ABSENT input. On the date route W is GATED, never missing: it never joins
- * `missingRequiredFacts` (a missing fact would hold every working household's
- * provisional answer until the last question), so the W step asks for it here,
- * on its own path, listed only in that step's fields. Every other rule still
- * never fires on absence.
+ * ONE RECORDED EXCEPTION to (1): `working-cost-unanswered`, the pay check's W gate (KTD3), fires on an ABSENT
+ * (or stale) W: the W drawer's Save and the stepper's Expenses step ask for W through it, on its own path, listed
+ * only in that step's fields. W is ALSO a missing fact on the date route wherever it does not carry (council
+ * wf_4e81f0de-84e, 2026-12-09; the walk's provisional answer, which that would have held, left at RC14): the
+ * missing fact withholds the answer while W is owed, and this gate refuses a Save, the only one of the two that
+ * catches a STALE W (it still rides the run, so it is never missing). Every other rule still never fires on
+ * absence.
  *
  * VALIDATION TIMING is the flow's job (blur / attempt-to-advance, never per
  * keystroke; clear on re-edit) — these predicates are timing-free.
@@ -611,9 +611,9 @@ const RULES: readonly SanityRule[] = [
   // ── The pay check's W — what a year costs while someone still works (KTD3, KTD17). Appended last
   //    so every earlier `sanity.ts:NN` citation holds. ──
   {
-    // KTD3 — the header's ONE recorded exception: it fires on an ABSENT W. On the date route W is
-    // gated, never missing (R2: the codec keeps it optional, and it never joins `missingRequiredFacts`),
-    // so the W step asks for it through this rule on its own path, listed ONLY in that step's fields.
+    // KTD3 — the header's ONE recorded exception: it fires on an ABSENT W (the codec keeps W optional, R2;
+    // on the date route a W that does not carry is also a missing fact, the header), so the W step asks
+    // for it through this rule on its own path, listed ONLY in that step's fields.
     // The panel commits W on `WORKING_COST_FIELD` and `validateField` filters by field, so this gate
     // never reaches the panel (KTD3: the panel never touches `.answer`). It fires while W is absent or
     // STALE (R4): the walk cannot complete on an answer that no longer matches the quote or the state

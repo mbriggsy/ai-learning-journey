@@ -2,8 +2,7 @@
  * src/ui/screens/retirement/Savings.tsx: Retirement → Analysis → Savings, the panel (plan RC17; ref 2.11). Draws
  * `savingsView.ts`'s view inside the shared frame (`AnalysisRunsFrame.tsx`): this year's deposits as one bar per kind of
  * account (Balance Sheet's look and its sideways phone rule), the working years' deposits, share of pay or left over as
- * columns, or the "not asked yet" words with the Pre-retirement living expenses door. The charts ride Highcharts' lazy
- * chunk.
+ * columns, or the view's words where a chart has nothing honest to draw. The charts ride Highcharts' lazy chunk.
  */
 import { lazy, type ReactNode } from 'react'
 import { useWide } from '../../kit'
@@ -25,7 +24,6 @@ export function SavingsPanel({
   future,
   onFuture,
   caveat,
-  onOpenWorkingCost,
 }: {
   readonly view: SavingsView
   readonly onChart: (c: SavingsChart) => void
@@ -33,12 +31,9 @@ export function SavingsPanel({
   readonly onFuture: (f: AnalysisFuture) => void
   /** The page's one R13 caveat (`Analysis.tsx`), carried under the chart by the frame. */
   readonly caveat: ReactNode
-  /** The Pre-retirement living expenses drawer (the door's words come from the view, only on a writable tab). */
-  readonly onOpenWorkingCost: () => void
 }) {
   const wide = useWide()
   const height = wide ? RUNS_CHART_HEIGHT : RUNS_PHONE_HEIGHT
-  const door = view.kind === 'unasked' || view.kind === 'bars' ? view.door : undefined
   const body =
     view.kind === 'bars' ? (
       <ChartSeat title={view.title}>
@@ -70,8 +65,7 @@ export function SavingsPanel({
       onFuture={onFuture}
       caveat={caveat}
       body={body}
-      {...(view.kind === 'words' || view.kind === 'unasked' ? { words: view.words } : {})}
-      {...(door !== undefined ? { door: { label: door, onOpen: onOpenWorkingCost } } : {})}
+      {...(view.kind === 'words' ? { words: view.words } : {})}
       metrics={view.kind === 'bars' || view.kind === 'years' || view.kind === 'words' ? view.metrics : []}
       notes={view.notes}
       updating={view.kind === 'bars' || view.kind === 'years' ? view.updating : false}

@@ -753,6 +753,8 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   custodian figure, December 31 balance $420,000, left to Sam), then Tax → "Leave more behind": a winner in ~30 s, the
   stacks under Comparison → Withdrawals. Click the drawer's labels, not the hidden radios, and type each money box with
   a real keystroke and blur (a script's `fill` without a blur never commits it).
+- **(b9-65, 12-10) A press on a page's ACTION ITEMS handle scrolls the document, and `settleLayout` scrolls it back.** Since `f4a266db4` the kit's `bringTrayIntoView` brings an opened tray up under its handle on every page with one (Stress Test, Probability, Health Care, Social Security, Balance Sheet's details), and the handle pressed shut returns the page (`returnFromTray`). `settleLayout` (`e2e/reviewSurface.ts`) pins the page to the top, so an arm that reads WHERE the press landed must not call it between the press and the read (the first tray-landing arm was red for that alone: the handle read 669 where it had landed at 8), and an arm that reads a first-frame bound with a tray open should call it first, as every arm did before. In the Playwright browser a click on a handle below the fold scrolls to it before the press, so on the phone `scrollY` is not 0 at the press.
+- **(b9-65, 12-10) Stress Test's page stands 41 px taller than his 1440×731 window** (its scroll height is 772 on `health`): the first frame holds down to the handle, and the panel's foot runs past it. Anything that grows the page and shrinks it again leaves the window up to 41 px down unless it puts it back.
 
 ## The mutation harness
 

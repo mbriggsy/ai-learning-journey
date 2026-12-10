@@ -757,13 +757,13 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     // A tenth with money left names it on the metric's grain, and a few thousand dollars never reads "less than ~$0".
     const withLow = (p10: number) => metricOf(at({ planFan: fanOf(BY_YEAR.map((y) => (y.yearsFromNow === LAST.t + 1 ? { ...y, p10 } : y))) }))
     expect(withLow(193_000)).toBe(`${bareMetric} 1 in 10 of your plan’s many futures hold less than ~$190,000 in ${START + LAST.t}.`)
-    expect(withLow(3_000)).toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, '10,000', false)}`)
+    expect(withLow(3_000)).toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, '10,000', null)}`)
     // Where the fan's low end that year does not sit under the steady path, neither "floor" nor the low line.
     expect(withLow(own), 'low end at the steady path: no low line').toBe(bareMetric)
     expect(steadyNote(at({ planFan: fanOf(BY_YEAR.map((y) => (y.yearsFromNow === LAST.t + 1 ? { ...y, p10: own } : y))) })), 'low end at the steady path').toMatch(/ Neither is a forecast\.$/)
   })
 
-  it('the low end says some have run out where the run’s futures hold a run-out by that year, on the Confidence tab’s clock (a run-out in sim-year d is at $0 at k = d + 1)', () => {
+  it('the low end is followed by the whole plan’s run-out share, in the Confidence tab’s own words, wherever any future runs out', () => {
     const metricOf = (v: ReturnType<typeof comparisonsView>) => (v.kind === 'words' ? undefined : v.metric)
     const bareMetric = metricOf(at({ planFan: null }))!
     const lowFan = (depletionYears?: readonly number[]): PlanFan => ({
@@ -773,14 +773,23 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     const plain = `${bareMetric} 1 in 10 of your plan’s many futures hold less than ~$190,000 in ${START + LAST.t}.`
     // `healthnc`'s case (b9-42's second fresh read): the header's "9 of 10 futures your plan covers" beside a tenth that
     // "still has $190k"; 87 of its 2,000 futures have run out by 2058.
-    expect(metricOf(at({ planFan: lowFan([NEVER_DEPLETED, LAST.t, NEVER_DEPLETED]) })), 'a run-out in the line’s own year counts').toBe(
-      `${bareMetric} 1 in 10 of your plan’s many futures hold less than ~$190,000 in ${START + LAST.t}; some have run out.`,
-    )
-    expect(metricOf(at({ planFan: lowFan([NEVER_DEPLETED, LAST.t + 1]) })), 'a run-out the year after does not').toBe(plain)
+    // One of three futures: about 33 in 100, over every future the run made (the never-depleted ones included).
+    expect(metricOf(at({ planFan: lowFan([NEVER_DEPLETED, LAST.t, NEVER_DEPLETED]) })), 'a run-out by the line’s own year counts').toBe(`${plain} Over the whole plan, about 33 in 100 futures run out of money.`)
+    // `healthnc`'s own shares: 87 of 2,000 have run out by 2058 and 36 more run out after it. The sentence gives the whole
+    // plan's 123 (about 6 in 100, the number the header rounds to "9 of 10"), never the 87 by that year (about 4 in 100:
+    // a fresh reader took it for the household's odds, the rosy side).
+    const of2000 = (byThen: number, later = 0): readonly number[] => Array.from({ length: 2000 }, (_, i) => (i < byThen ? LAST.t : i < byThen + later ? LAST.t + 3 : NEVER_DEPLETED))
+    expect(metricOf(at({ planFan: lowFan(of2000(87, 36)) }))).toBe(`${plain} Over the whole plan, about 6 in 100 futures run out of money.`)
+    // A run-out after the line's year counts too: the share is the whole plan's.
+    expect(metricOf(at({ planFan: lowFan([NEVER_DEPLETED, LAST.t + 1]) })), 'a run-out the year after counts').toBe(`${plain} Over the whole plan, about 50 in 100 futures run out of money.`)
+    // The edges, worded as Confidence words them: 9 of 2,000 rounds under 1 (`surpluswidest`'s case), never "about 0".
+    expect(metricOf(at({ planFan: lowFan(of2000(9)) }))).toBe(`${plain} Over the whole plan, fewer than 1 in 100 futures run out of money.`)
+    expect(metricOf(at({ planFan: lowFan(of2000(1995)) }))).toBe(`${plain} Over the whole plan, more than 99 in 100 futures run out of money.`)
+    expect(slots.cmpSteadyLow(2058, '190,000', { words: copy.confidenceShareEvery, plural: false })).toBe('1 in 10 of your plan’s many futures hold less than ~$190,000 in 2058. Over the whole plan, every future runs out of money.')
     expect(metricOf(at({ planFan: lowFan([NEVER_DEPLETED, NEVER_DEPLETED]) })), 'none run out').toBe(plain)
     expect(metricOf(at({ planFan: lowFan() })), 'no run-out years (the date route’s band)').toBe(plain)
     // The `$0` tenth already says none is left: the clause never doubles it.
-    expect(metricOf(at({ planFan: { ...fanOf(BY_YEAR), depletionYears: [0] } }))).toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, null, false)}`)
+    expect(metricOf(at({ planFan: { ...fanOf(BY_YEAR), depletionYears: [0] } }))).toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, null, null)}`)
   })
 
   it('no line: another answer’s fan, no fan, a side that is not your plan, the rough market, the other two charts, and the other two tabs', () => {
@@ -810,7 +819,7 @@ describe('the steady path beside the many futures (steadyBesideMiddle)', () => {
     expect(metricOf(below), 'the rosy arm rides the metric').toBe(`${bareMetric} ${slots.cmpSteadyMiddle(START + LAST.t, formatDeltaDollar(own - 100_000), 'less')}`)
     expect(steadyNote(below), 'and leaves the caption bare').toBe(copy.analysisSteadyWhat)
     expect(metricOf(at({ planFan: fanOf(oneYear(0)) }))).toBe(`${bareMetric} ${slots.cmpSteadyMiddle(START + LAST.t, '0', 'less')}`)
-    expect(metricOf(at({})), 'the cautious arm adds only its low end to the metric').toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, null, false)}`)
+    expect(metricOf(at({})), 'the cautious arm adds only its low end to the metric').toBe(`${bareMetric} ${slots.cmpSteadyLow(START + LAST.t, null, null)}`)
     expect(slots.cmpSteadyMiddle(2059, '1,810,000', 'less')).toBe(
       'The middle of your plan’s many futures holds less in 2059, ~$1,810,000 (half above it, half below), as spending after a market drop takes a bigger bite.',
     )

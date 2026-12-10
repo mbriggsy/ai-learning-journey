@@ -1167,7 +1167,7 @@ export default function Shell({
       // A hand-built answer may carry no distribution, or a band with no fan (Shell.test.tsx's date twins): absent, never a throw.
       const dist = committedAnswer.result.distribution
       const byYear = dist?.bandFan?.byYear
-      // The same run's run-out years ride with its fan (Comparisons' "some have run out"); the date band carries none.
+      // The same run's run-out years ride with its fan (Comparisons' "Over the whole plan, about 6 in 100 futures run out of money."); the date band carries none.
       return byYear === undefined ? null : { answerKey: answerKey(committedAnswer), byYear, ...(dist.depletionYears !== undefined ? { depletionYears: dist.depletionYears } : {}) }
     }
     const byYear = committedAnswer.outcome.kind === 'dates' ? committedAnswer.outcome.band?.fan?.byYear : undefined

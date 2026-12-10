@@ -8730,17 +8730,24 @@ export const slots = {
    *  10" alone would understate it, `retired`'s case). Its population is the middle line's (the fan's futures with
    *  someone living that year). "Nothing left invested", never "no money left": the chart is invested assets, and Social
    *  Security still pays (b9-42's second fresh read took "no money left" for ruin).
-   *  `ranOut`, computed (some of the run's futures have run out by that year, the Confidence tab's own count): "some have
-   *  run out" closes the tenth. The header's "9 of 10 futures your plan covers" is lifetime coverage rounded to tenths
-   *  (`healthnc` 93.85%), so a reader takes 1 in 10 for the futures that run out and asked why that tenth "still has
-   *  $190k" (b9-42's second fresh read); by 2058, 87 of its 2,000 futures have run out, inside that tenth's "less than".
-   *  An event, provable from the run's run-out years; never "down to nothing" (a $0 among the futures still living that
-   *  year, which the page cannot see) and never the count: "about 4 in 100 have run out by then" ran a fourth line past
-   *  his window on `healthnc` (handle 734.9 of 731; this form leaves 58 px on the line). */
-  cmpSteadyLow: (year: number, fig: string | null, ranOut: boolean): string =>
+   *  `whole`, computed (the share of the run's futures that run out over the WHOLE plan, in the Confidence tab's own
+   *  words, `runOutShare`; null where none does): the sentence after the tenth, the same one Confidence prints. The
+   *  header's "9 of 10 futures your plan covers" is lifetime coverage rounded to tenths (`healthnc` 93.85%), so a reader
+   *  takes 1 in 10 for the futures that run out and asked why that tenth "still has $190k" (b9-42's second fresh read).
+   *  Never "down to nothing" on the tenth (a $0 among the futures still living that year, which the page cannot see).
+   *  ITS HISTORY (b9-43, then b9-63): the tenth first closed "; some have run out" (87 of `healthnc`'s 2,000 by 2058),
+   *  and a fresh reader asked "what are our actual odds of running out? 'Some' never tells us". The count by that year,
+   *  "; about 4 in 100 have run out by then", was built and failed its own fresh read on the rosy side: the reader took
+   *  4 in 100 for the household's odds over the header's 9 of 10 ("only a 4 in 100 chance we run dry"), when about 6 in
+   *  100 run out over the whole plan, half of them after 2055. So the count is the whole plan's, the number the header
+   *  rounds, and never a by-year count beside the bold figure.
+   *  ITS ROOM: a fourth metric line (24 px) put the handle at 734.9 of his 731 on `healthnc`; the key-metric column's
+   *  paragraph gaps went 8 px to 6 px at his window (`AnalysisRunsFrame`), measured in the live page first: 726.9 on the
+   *  tightest seeds. */
+  cmpSteadyLow: (year: number, fig: string | null, whole: { readonly words: string; readonly plural: boolean } | null): string =>
     fig === null
       ? `At least 1 in 10 of your plan’s many futures have nothing left invested in ${year}.`
-      : `1 in 10 of your plan’s many futures hold less than ~$${fig} in ${year}${ranOut ? '; some have run out' : ''}.`,
+      : `1 in 10 of your plan’s many futures hold less than ~$${fig} in ${year}.${whole === null ? '' : ` Over the whole plan, ${whole.words} ${whole.plural ? 'run' : 'runs'} out of money.`}`,
   /** The steady caption with the `more` middle line inside it: the forecast disclaimer closes both, since after "Never a
    *  forecast." the many futures' figure read as the forecast (b9-37's re-readers). The `less` line rides the metric, so
    *  the caption there stays `copy.analysisSteadyWhat`. `notFloor`, computed (the fan's low end that year sits under the

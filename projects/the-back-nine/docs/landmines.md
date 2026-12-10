@@ -471,7 +471,7 @@ tests
   to Snapshot mid-wait**; alone and at two workers all eleven passed. If CI reds there, read the run before suspecting
   the page.
 - (b9-48 and b9-49, 12-09) **e2e is outside `pnpm typecheck`, so a field or copy key a unit adds or deletes fails there only at run time.** `stressFactsOnPage` (`e2e/rc-screens.spec.ts`) fills `StressPlanFacts` by hand (U5's `pricedState` compiles silently missing if left out), and an arm reading a deleted copy key (`copy.stressStopgap`, U6) reads `undefined`. Grep `e2e/` for every field and key the unit touches before its fit run.
-- **(b9-37, 12-08; b9-42) `healthnc`'s Comparisons sits about 21 px inside his window.** The assets chart's notes column
+- **(b9-37, 12-08; b9-42; b9-63, 12-10) `healthnc`'s Comparisons sits 4.1 px inside his window (726.9 of 731), with `homesale`, `surpluswidest` and `surpluswidestrelief`. Since b9-63 the bold metric is four lines there (the whole plan's run-out share after the tenth), paid for by the key-metric column's gaps going 8 px to 6 px at his window (`AnalysisRunsFrame`): that rung is spent, so the next line needs room of its own. What follows is the frame's history.** The assets chart's notes column
   sets the panel's height there (b9-42: the handle at 710.25 of 731 on Windows after two sibling notes were shortened and
   the bold metric gained the low-end line; the caveat under the chart is unaffected). Since b9-43 one RC17 arm reads it
   (`?seed=healthnc: the tightest spine Comparisons frame…`, handle 710.9 with "; some have run out" closing the metric),

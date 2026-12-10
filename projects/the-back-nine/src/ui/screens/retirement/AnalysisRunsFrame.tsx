@@ -88,7 +88,9 @@ export function AnalysisRunsFrame<Id extends string>({ tab, charts, chart, onCha
             <div className="min-w-0 laptop:col-start-1 laptop:row-start-1" data-analysis-body="">
               {body}
             </div>
-            <div className="flex flex-col gap-2 text-left laptop:col-start-2 laptop:row-span-2 laptop:row-start-1 laptop:self-center" data-metrics="">
+            {/* The paragraphs' gap is 6 px at his window, 8 px elsewhere: the 8 px that buys Comparisons' bold metric its
+                fourth line, the whole plan's run-out share (`slots.cmpSteadyLow`; 726.9 of 731 on the ten tightest seeds, b9-63). */}
+            <div className="flex flex-col gap-2 text-left laptop:col-start-2 laptop:row-span-2 laptop:row-start-1 laptop:self-center compact:gap-1.5" data-metrics="">
               {metrics.map((m) => (
                 <p key={m} className="text-body text-stone-900" data-analysis-metric="">
                   {m}

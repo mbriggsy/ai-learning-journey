@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **315 open items** (440 entries, 125 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **316 open items** (441 entries, 125 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -7369,6 +7369,14 @@ re-clear it from this list.
 - ⚑ NEGATIVE: stress choices stay session-only (RC11's ruling, kept by this plan): never save the tray's sizes with the plan, so a reopened plan never shows bars sized by a past session.
 
 ## Tier 4 — hygiene (no user-visible wrong answer)
+
+### CI's browser install fails outright when apt's lists lose the packages, with every package file already on disk — four tries over seven and a half minutes did not outlast it
+
+`S` · **pilot** · filed 2026-12-10 (b9-67), read off run 48585804390 · **Tier 4** (a red on a commit whose code is fine; it was a docs-only commit, so no reading was lost)
+
+- **The reading.** `01421e9ed`'s quick job (run 48585804390): the kept-packages step restored 207 files ("apt package files: 207 restored from the last run"), then all four tries failed between 15:56:29 and 16:04:01 UTC on 2026-12-10 with "Unable to locate package" for the browsers' system packages (exit 100, "playwright install failed four times"). The next push's quick job, minutes later, was green. So the flake can outlast the four tries, and the files apt could not locate sat in `~/.cache/b9-apt-debs` the whole time: the install fails on the mirror's package LISTS, which `apt-get update` reads fresh on every run.
+- **Prescription.** In `scripts/ci-install-browsers.sh`, when a try fails and kept files were restored, install from the files and skip the lists: hand apt the kept `.deb` files themselves (or `dpkg -i` them), then install the browsers with no `--with-deps`. Which form installs with the lists gone is not known yet: prove the branch once on CI with a scratch run that empties apt's lists before the step, since the flake cannot be summoned. Keep the four tries for a cold key, where no file is kept. The CI-gate completeness test (`scripts/__tests__/ci-gate-completeness.test.ts`) allows only pnpm run steps, so the change stays inside the script.
+- ⚑ NEGATIVE: never lengthen the waits again as the fix (the 12-09 flake lasted about 18 minutes, and a job that waits that long on every strike is the slow install back); never lower a job limit (the closed entry below).
 
 ### ✅ CLOSED 2026-12-10 — CI's browser install swings from 5 to 28 minutes on healthy runs — the job limits catch a hang, not the flake
 

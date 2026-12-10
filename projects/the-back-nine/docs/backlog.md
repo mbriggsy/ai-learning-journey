@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **316 open items** (441 entries, 125 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **315 open items** (441 entries, 126 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -7377,7 +7377,15 @@ re-clear it from this list.
 
 ## Tier 4 — hygiene (no user-visible wrong answer)
 
-### CI's browser install fails outright when apt's lists lose the packages, with every package file already on disk — four tries over seven and a half minutes did not outlast it
+### ✅ CLOSED 2026-12-10 — CI's browser install fails outright when apt's lists lose the packages, with every package file already on disk — four tries over seven and a half minutes did not outlast it
+
+**✅ CLOSED 2026-12-10 (b9-68): the install has a second way in, proved on a scratch run with apt's lists emptied.**
+
+- **Built** (`scripts/ci-install-browsers.sh`, inside the script as prescribed). After the first failed try, where kept package files were restored, it installs those files with `dpkg -i --skip-same-version --refuse-downgrade` (dpkg reads no list), then the browsers alone (`playwright install`, no `--with-deps`), then LAUNCHES each browser asked for. The launch is the judge, never dpkg's exit code: a kept file older than what the image now carries is refused and the newer one already there serves. If a browser does not launch, the four tries go on as before. A cold key has no kept files and keeps the four tries.
+- **Proved** (run 48598928202, the quick job on a scratch branch that carried the script and one more line emptying apt's sources and lists before the install; the branch is deleted and was never merged). The kept-files step restored 207 files, apt failed with the flake's own words ("E: Unable to locate package fonts-unifont" and the rest), dpkg ended with 1 (two kept files refused and their dependents left unconfigured), "chromium launches on the kept package files", "webkit launches on the kept package files", and the CSP gate then ran 22 passed and 1 skipped, the WebKit arms among them. The whole install step took 24 seconds.
+- **Residuals.** Proved on the quick job's key (chromium and WebKit, 207 files). The four suite jobs keep 27 files for chromium alone and take the same branch, with the same launch as its judge; no scratch run was made on their key. A kept set too old for the image fails the launch and falls back to the tries, which the flake can still outlast.
+- ⚑ NEGATIVE (kept): never lengthen the waits again as the fix; never lower a job limit; never take dpkg's exit code as the answer (it ended with 1 on the run that proved the branch).
+- **The filed entry, as it stood:**
 
 `S` · **pilot** · filed 2026-12-10 (b9-67), read off run 48585804390 · **Tier 4** (a red on a commit whose code is fine; it was a docs-only commit, so no reading was lost)
 

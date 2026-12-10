@@ -83,7 +83,7 @@ jobs:
       # ubuntu. WebKit is installed for the @cross-browser vault arms ONLY — playwright.config.ts's
       # second project greps for that tag, so CSP enforcement itself is still proven in Chromium alone,
       # and firefox is still untested.
-      # Up to three tries: apt sometimes finds none of the packages for a few minutes (the script says when).
+      # Up to four tries: apt sometimes finds none of the packages for a few minutes (the script says when).
       # The system packages apt downloads for the browsers, kept between runs: the install script copies this
       # folder into apt's own before it installs and back out after, so a slow package mirror (27 of one 28-minute
       # install, 2026-12-09) is met only when the package set changes. A new lockfile starts a fresh folder.

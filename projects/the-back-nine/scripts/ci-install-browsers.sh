@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# Install Playwright's browsers and their system packages, trying up to three times, and keep the
+# Install Playwright's browsers and their system packages, trying up to four times, and keep the
 # downloaded package files between runs.
 #
-# Why three tries: `playwright install --with-deps` runs apt, and on GitHub's runners apt sometimes finds
+# Why four tries: `playwright install --with-deps` runs apt, and on GitHub's runners apt sometimes finds
 # none of the browser's packages for a few minutes ("E: Unable to locate package fonts-unifont" and the rest,
 # exit 100), then works. Seen on three jobs across two runs on 2026-12-09 and on the second fit third of run
 # 48508313720 on 2026-12-10, each time while a sibling job installed fine in the same minutes; a rerun went
-# green every time. A failed try ends in seconds, so three tries cost under two minutes.
+# green every time. A failed try ends in seconds. Three tries 30 seconds apart were not enough: run
+# 48563554060's chart-text job failed all three inside 65 seconds (2026-12-10, 14:05 UTC). So the waits now
+# grow, 30 seconds, then 2 minutes, then 5: a flake has about seven and a half minutes to clear, and a job
+# that fails all four has spent that long, well inside every job's limit.
 #
 # Why the kept package files: a SLOW install is apt's package mirror, never the browser download. Run
 # 48377155709's step took 28 minutes, 27 min 44 s of it apt fetching 177 MB from azure.archive.ubuntu.com at
@@ -36,7 +39,8 @@ if [ -d "$APT_ARCHIVES" ] && command -v sudo > /dev/null; then
   fi
 fi
 
-for attempt in 1 2 3; do
+WAITS=(30 120 300)
+for attempt in 1 2 3 4; do
   if pnpm exec playwright install --with-deps "$@"; then
     if [ -d "$APT_ARCHIVES" ]; then
       mkdir -p "$B9_APT_DEBS"
@@ -47,10 +51,11 @@ for attempt in 1 2 3; do
     fi
     exit 0
   fi
-  if [ "$attempt" -lt 3 ]; then
-    echo "::warning::playwright install failed (try $attempt of 3); trying again in 30 seconds"
-    sleep 30
+  if [ "$attempt" -lt 4 ]; then
+    wait="${WAITS[$((attempt - 1))]}"
+    echo "::warning::playwright install failed (try $attempt of 4); trying again in $wait seconds"
+    sleep "$wait"
   fi
 done
-echo "::error::playwright install failed three times"
+echo "::error::playwright install failed four times"
 exit 1

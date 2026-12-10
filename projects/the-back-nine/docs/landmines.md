@@ -1604,6 +1604,8 @@ refusal witness), so `gotoSeedFinal` times out on it — anchor on `main.result`
 
 ## UI and product
 
+- **(b9-65, moved from its close by b9-66) Higher taxes' line on Stress Test reads the plan's first-year tax off the answer's steady rows** (`firstYearTaxOf`): a fix that moves the first year's spending moves that figure, and its unit pins (`health` $5,377) with it.
+
 - **(b9-64, 12-10) A person's `pia` in the draft is a YEAR's benefit.** The intake asks the monthly statement figure and
   stores it times 12; Profile and the re-entry gate print `pia / 12`. A line that quotes it divides by 12 (Stress Test's
   Social Security line first printed "$28,000 a month").

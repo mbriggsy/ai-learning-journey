@@ -113,7 +113,7 @@
  *
  * WHAT THE WITHDRAWN HEURISTIC WOULD HAVE SHIPPED — a SILENT STALE, built while fixing an
  * over-alarm. It bucketed `irmaa-freeze` to the aggregate because `irmaaTopTierFrozenThrough`
- * has no engine reader. But `irmaa.value` IS engine-read (simulate.ts:1709; solveAnchor.ts:267,231;
+ * has no engine reader. But `irmaa.value` IS engine-read (simulate.ts:1710; solveAnchor.ts:267,231;
  * taxOverlay.ts:2861; healthOverlay.ts:694 — `boundPartBPricingSchedule`, where the tier ladder's Part D
  * add-ons feed `buildPartBPricingSchedule`), and
  * `consumedConstants.ts:134` puts the ENTIRE `health.` family in the consumed set on

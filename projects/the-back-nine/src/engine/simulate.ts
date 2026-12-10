@@ -929,7 +929,8 @@ function typedStickyAtYearZero(budget: CompiledBudget): number {
  *  - the employer's HSA dollar (`employerHsaByPerson[i][t]`), only where that person's HSA deposit was
  *    actually made this year — past their Medicare onset the deposit is zeroed and its employer share
  *    with it, so nothing is subtracted (an employer share of a zeroed deposit would read own deposits
- *    low: the rosy direction).
+ *    low: a short year's draw reads small, the rosy direction, and a saved left over's credit reads
+ *    large by up to the same dollars).
  * Floored at 0 per person. Whole-dollar streams compose exactly. PURE, draw-free (CRN-safe).
  */
 export function ownDepositsForYear(

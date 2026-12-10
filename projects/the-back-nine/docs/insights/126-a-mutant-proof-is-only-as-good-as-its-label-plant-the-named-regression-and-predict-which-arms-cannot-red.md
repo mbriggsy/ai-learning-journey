@@ -3,7 +3,7 @@ title: A mutant proof is only as good as its LABEL — the recorded "tier-keyed 
 date: 2026-09-10
 phase: Post-Act-4 (the gap to a friend betting real money) — the council build's adversarial review
 modules: [e2e/vertical-fit.spec.ts, src/ui/styles/app.css, docs/council-log.md, TODO.md]
-tags: [mutant-proof, mutation-testing, planted-fail, arm-topology, oracle-lens, record-truth, adversarial-review, gate-by-exit-code, equivalent-mutant, aimed-fuzz, kill-line, spy-leak, restoreAllMocks, afterEach, input-device, hit-testing, prediction-correction, shared-constant, derived-constant, kill-set-larger-than-predicted, landed-check, prefix-anchor, crlf-anchor, vitest-json-timeout, STACK_TRACE_ERROR, discriminates-by-claim, predictor-gaps, spelling-variants, range-syntax, borrowed-size-reading, witness-placement, delta-band, consistency-check, which-mutants-stay-green, geometric-check, partial-reversal, whole-base-file-plant, line-boxes, getClientRects, flex-item, Range]
+tags: [mutant-proof, mutation-testing, planted-fail, arm-topology, oracle-lens, record-truth, adversarial-review, gate-by-exit-code, equivalent-mutant, aimed-fuzz, kill-line, spy-leak, restoreAllMocks, afterEach, input-device, hit-testing, prediction-correction, shared-constant, derived-constant, kill-set-larger-than-predicted, landed-check, prefix-anchor, crlf-anchor, vitest-json-timeout, STACK_TRACE_ERROR, discriminates-by-claim, predictor-gaps, spelling-variants, range-syntax, borrowed-size-reading, witness-placement, delta-band, consistency-check, which-mutants-stay-green, geometric-check, partial-reversal, whole-base-file-plant, line-boxes, getClientRects, flex-item, Range, red-margin, hair-red, sub-pixel, frame-bound, line-count, expected-from-constant, tautological-text-check, pa-arm]
 ---
 
 ## Problem
@@ -149,3 +149,18 @@ item's `getClientRects()` returns one box however many lines its text wraps to; 
 What it adds: the named regression is the base file whole, checked out from the commit before the fix, never a hand
 reversal of the part you think matters. A partial plant can red for the wrong reason and hide a measure that reads
 nothing.
+
+## Extended (2026-12-10, b9-63, the adversary's finding 1 on `91c12d723`): a plant that reds by a hair proves only that the check can fail today, on this machine
+
+The new `pa` arm on Comparisons (`e2e/rc-screens.spec.ts`, "b9-63") was planted red once with the old Pennsylvania
+aside put back. Its only catch was the frame bound, missed by 0.2 px (731.2 of 731); the same words had read 730.6
+earlier that day. Its text check could not fail on any wording: it built the expected clause from
+`copy.verdictResidualStatePA`, the very constant the plant changed. The review's adversary flagged it: another
+machine's text metrics could lose 0.2 px and pass the old words. The arm now counts the clause's drawn lines (the
+distinct tops of a `Range`'s client rects, three at most) before it reads the frame, so the old words red as a whole
+fourth line and the red names its cause.
+
+What it adds: read the margin of every planted red, not only its colour. A red by a fraction of a pixel, a cent or a
+float step proves the check can fail on this machine today; on CI's metrics, or after the next unrelated edit, it may
+not. Assert the cause in its own unit (lines, not pixels). And check that a text assertion's expected value is not
+built from what the plant changes: an expected string read from the copy constant passes every wording.

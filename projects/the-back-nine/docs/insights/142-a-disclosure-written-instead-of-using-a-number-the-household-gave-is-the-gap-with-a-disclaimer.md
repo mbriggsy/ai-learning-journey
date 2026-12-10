@@ -3,7 +3,7 @@ title: "A disclosure written INSTEAD of using a number the household already gav
 date: 2026-10-21
 phase: D7 — the off-course discussion and the audit
 modules: [src/ui/copy.ts, src/intake/AssumptionPanel.tsx, src/engine/simulate.ts, src/intake/intakeMap.ts, docs/product.md]
-tags: [D7, disclosure, calm-but-wrong, omissions, product-direction, plain-words, audit, intake, cardinal-rule, figure-less-stopgap, read-the-caller]
+tags: [D7, disclosure, calm-but-wrong, omissions, product-direction, plain-words, audit, intake, cardinal-rule, figure-less-stopgap, read-the-caller, cant-be-known, nobody-can-know, middle-future, fan, stop-year, stopYearSavings, market-drop-at-retirement, stress-test]
 ---
 
 ## Problem
@@ -52,3 +52,17 @@ The re-entry gate said "Markets and paychecks move" over a static, figure-less w
 `composeReentry` (`reentryChrome.ts`) took no draft — while its caller (`IntakeApp.tsx`) held the hydrated draft one
 line above. The figure-less stopgap was a seam's signature, not a missing input (b9-7). Before writing a sentence
 that works around a figure, read the CALLER: the number is often one argument away.
+
+## Extended (2026-12-10, b9-64, the adversary's P2 on `6e2c4793a`): before writing "nobody can know", look for the figure the answer already drew
+
+Stress Test's "Market drop at retirement" line was first sized on the plan's opening stocks, under "Nobody can know what
+your stocks will be worth that year." On a plan still adding to its savings that read low, and it matched the Market
+drop now row's dollars: on `dip`, $194,000 against the $241,000 the answer's own middle future gives. The answer already
+held that figure, its fan's middle future at the stop year (`stopYearSavings` in `src/ui/workbench/stressRun.ts`, which
+reads `outcome.band.fan.byYear`). The line now reads "In the middle future your stocks are worth about $1,207,000 that
+year, in today’s dollars. A 20% drop takes about $241,000, …". The can't-be-known form stays only where the answer drew
+no fan at the stop year.
+
+What it adds: D7's third arm is for what no run holds. A future year's balance cannot be known as a fact, but the
+answer has already drawn its middle future. Before writing "nobody can know X", check whether the answer the page reads
+already carries X's middle (a fan, a band, a year row). Like the draft above, it is often one read away.

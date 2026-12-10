@@ -3,7 +3,7 @@ title: "A copy swap on a fold-law frame is a LAYOUT change only the failing-metr
 date: 2026-07-19
 phase: Act 4 (solver & recommendation)
 modules: []
-tags: [copy-edit, fold-law, frame-law, vertical-fit, layout-change, ci-only-red, ubuntu-metrics, wrap-class, r13-caveat, shortest-referent, whitespace-surgery, qualifier, re-quote, second-sentence, in-clause, form-not-cut, first-year, repeat, verdict-clause, plan-drift, surpluswidestrelief, column, seam-1088, narrowest-column, live-dom-swap, measure-candidates, way-back, nowrap, selector-coverage, tray, prescribed-words, shortest-wording-first, full-last-line, general-referent, instruction-keeps-names, loan-words]
+tags: [copy-edit, fold-law, frame-law, vertical-fit, layout-change, ci-only-red, ubuntu-metrics, wrap-class, r13-caveat, shortest-referent, whitespace-surgery, qualifier, re-quote, second-sentence, in-clause, form-not-cut, first-year, repeat, verdict-clause, plan-drift, surpluswidestrelief, column, seam-1088, narrowest-column, live-dom-swap, measure-candidates, way-back, nowrap, selector-coverage, tray, prescribed-words, shortest-wording-first, full-last-line, general-referent, instruction-keeps-names, loan-words, character-count, last-line-slack, break-point, pennsylvania-aside, verdictResidualStatePA, comparisons, notes-column, ship-for-slack]
 ---
 
 # 097 — A copy swap on a fold-law frame is a LAYOUT change only the failing-metrics environment can see — and the shortest true referent is the cure, not whitespace surgery
@@ -112,3 +112,21 @@ What it adds: Rule 2's ladder has a cheap bottom rung. Before arguing wordings, 
 page. If it overflows, every longer one does, and what is left is form. And when a name costs a line, a claim can take
 the general referent ("your loan payments"), but an instruction keeps the names, because the household has to act on
 them.
+
+## Extended (2026-12-10, b9-63, `91c12d723`): characters cut do not predict lines, and the wording ships for its slack, not for fitting first
+
+On Retirement → Analysis → Comparisons at 1440×731, Pennsylvania's state clause ran four lines in the 502 px notes
+column and put the ACTION ITEMS handle at 731.2 of 731 on seven seeds. The register prescribed a shorter aside, "usually
+small, since Pennsylvania leaves most retirement income untaxed" (71 characters against the old 79), and it still ran
+four lines. Wordings were swapped into the live page before any edit. Four others ran three lines with 9 px left on the
+last (493 of 502): "…since most retirement income is untaxed there" is 60 characters, and "…since the state leaves…"
+is 68. The one shipped, "usually small, as most retirement income is untaxed there" (57 characters,
+`verdictResidualStatePA` in `src/ui/copy.ts`), runs three lines with 73 px left on the last: 731.2 → 710.9 on all seven.
+The register entry (*Comparisons' ACTION ITEMS handle sits below his 1440×731 window…*) lists the four as a NEGATIVE,
+too close to trust on ubuntu's metrics.
+
+What it adds: Rule 1's "wrap class, not character count", measured. Three characters between 60 and 57 moved the last
+line's room by 64 px, and eight between 68 and 60 moved it not at all, because only a moved break changes the last line.
+So read each candidate's last line in the live page, and when several fit, ship the one with the most room on it, since
+ubuntu breaks lines differently from the laptop (Rule 3). The first wording to fit is not the answer. A register's
+prescribed words are one candidate among the rest ([[105]]).

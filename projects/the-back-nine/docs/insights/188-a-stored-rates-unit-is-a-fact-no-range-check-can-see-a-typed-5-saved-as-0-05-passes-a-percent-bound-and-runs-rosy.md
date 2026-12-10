@@ -3,7 +3,7 @@ title: A stored rate's unit is a fact no range check can see — gap 4's draft p
 date: 2026-11-27
 phase: The RightCapital mandate, gap 4 (spending lines that repeat or change at their own rate): the plan's deepening, the saved-data reader (b9-13, before the plan's first commit `b3a68293`)
 modules: [src/shared/spendingBounds.ts, src/shared/model.ts, src/intake/moneyFormat.ts, src/shared/scenarioCodec.ts, src/budget/budgetModel.ts, src/ui/screens/profile/drawers/__tests__/livingLineRepeatRate.test.tsx]
-tags: [units, percent-vs-fraction, rate, growthRate, interestRate, growthPct, parsePercent, PercentInput, colaPct, range-check-blind, codec, spendingBounds, single-bounds-module, docblock, end-to-end-test, rosy-direction, calm-but-wrong, plan-deepening, loan, sentinel, zero-means-same, rounding, snap, nan-staging, lineChangeOf]
+tags: [units, percent-vs-fraction, rate, growthRate, interestRate, growthPct, parsePercent, PercentInput, colaPct, range-check-blind, codec, spendingBounds, single-bounds-module, docblock, end-to-end-test, rosy-direction, calm-but-wrong, plan-deepening, loan, sentinel, zero-means-same, rounding, snap, nan-staging, lineChangeOf, period, monthly-vs-yearly, times-12, pia, social-security, statement-figure, field-name, app-print, print-on-seeds-first, stress-test, sizeBase]
 ---
 
 ## Problem
@@ -64,3 +64,20 @@ validator refuses in words ("Type how much it goes up each year…"), while a ra
 
 What it adds: a unit is one meaning a range check cannot see, and a sentinel is another. Before snapping, rounding or
 defaulting a field, check whether the value it could land on stands for a different choice.
+
+## Extended (2026-12-10, b9-64, `6e2c4793a`): a stored dollar figure's period is a unit too, and a new line takes it from the app's own print, never the field's name
+
+Stress Test's Social Security size line (`sizeBase` in `src/ui/screens/retirement/stressView.ts`) first printed
+"$28,000 and $22,000 a month" on `health`. A person's `pia` in the draft is a year's benefit: the intake asks the
+monthly statement figure and stores it times 12, and the field's docblock in `src/shared/model.ts` says so ("Annual real
+Primary Insurance Amount … stored ×12 from the monthly entry"). The line read the field as its name suggests, a monthly
+statement figure. A scratch test that printed every new line on six seeds showed it before any expected string was
+written; unit strings written from the same reading would have pinned the wrong unit. The line now divides by 12, as
+Profile and the re-entry gate print the figure (`p.pia / 12`), and `StressBases.statementFigures` in
+`src/intake/stress.ts` says "AS STORED: a year's benefit". On `health` it reads "Your statement figures at full
+retirement age, $2,333 and $1,833 a month, become about $1,867 and $1,467."
+
+What it adds: a dollar figure has a period, and like a rate's unit no range check sees it. Here the docblock already
+said "annual" and the writer still went by the name. Before quoting a stored figure, find where the app already prints
+it to the household and take the unit from that print. And print a new line on real seeds before writing any expected
+string: a test written from the same reading pins the same mistake.

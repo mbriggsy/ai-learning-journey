@@ -3,7 +3,7 @@ title: A coarse count can make every comparison bar equal, and an equal chart re
 date: 2026-11-25
 phase: Act 6 (RC11 Stress Test, b9-11; tightened in milestone 2's review, a883c5e4)
 modules: [src/ui/screens/retirement/stressView.ts, src/ui/ringReading.ts, src/engine/confidence.ts, src/ui/copy.ts, e2e/rc-screens.spec.ts]
-tags: [stress-test, x-of-10, coarse-count, quantization, equal-bars, looks-broken, did-it-run, none-moves, stressNoneMoves, no-number, failed-bar, indeterminate, on-track-band, comparison-chart, e2e-witness, combined, compounding, costs-nothing, equal-count, falling-aggregate, bin-width, widest-bin, size-bound, xOfTenClamp, BANDS, stressSameCount, stressCombinedLowerAfterSame, caddie-walk, homesale]
+tags: [stress-test, x-of-10, coarse-count, quantization, equal-bars, looks-broken, did-it-run, none-moves, stressNoneMoves, no-number, failed-bar, indeterminate, on-track-band, comparison-chart, e2e-witness, combined, compounding, costs-nothing, equal-count, falling-aggregate, bin-width, widest-bin, size-bound, xOfTenClamp, BANDS, stressSameCount, stressCombinedLowerAfterSame, caddie-walk, homesale, rounding-grain, before-after-pair, print-alike, rise-as-none, risePair, higher-taxes, buckets, parse-check, reassurance, other-half, true-by-logic, rarer, less-likely, stressCombinedHowLikely, all-at-once]
 ---
 
 ## Problem
@@ -83,3 +83,38 @@ cost" unless the page says each one still costs something and that they compound
 the app's own calls. And any size written beside a coarse count must hold across the widest bin that count can mean:
 read the bin's edges off the code (`BANDS` and `xOfTenClamp`) before writing a bound, and where the bin is wider than
 the bound, say the direction without a size.
+
+## Extended (2026-12-10, b9-65, the adversary's finding 1 on `f4a266db4`): a before-and-after pair rounded by its size can print a rise as none
+
+Higher taxes' line in the Action Items tray prints the plan's first-year tax and that tax raised by the slider's size.
+The first build rounded both figures on the pair's own humane grain. On `buckets` ($458 of tax) it read "about $500 …
+20% higher makes that about $500" at every size, and a $12,600 tax at 5% read "$13,000 … $13,000": the same figure
+twice, a rise that reads as none. The unit strings pinned `health`'s figure alone, and the e2e read the line's shape with
+`[\d,]+` for each figure, so nothing could see two equal figures. `risePair` (`src/ui/screens/retirement/stressView.ts`)
+now takes the coarsest of $1, $10, $100 and $1,000 that is at most half the rise, never coarser than the pair's block:
+$460 and $550; $12,600 and $13,200. A test in `stressView.test.ts` holds the two printed figures unlike on every taxed
+retired seed, and on taxes from $100 to $60,000 in $37 steps, at every size. Its own first draft parsed the figures with
+`[\d,]+`, which took "550," off the sentence, so "500" against "500," would have passed; it now parses
+`\d+(?:,\d{3})*`.
+
+What it adds: an equal print hides a real move, as equal counts do above. A pair whose point is the difference is
+rounded by the difference, never by its size: a grain at most half the rise keeps the two apart. The check is that the
+two never print alike across the whole range of inputs, not only on the seeds at hand. And when a test parses printed
+figures, print what it parsed once before trusting it.
+
+## Extended (2026-12-10, b9-65, (d)'s two fresh reads on `f4a266db4`): a reassurance true by logic still needs its other half, and a word the page's main quantity cannot claim
+
+Where Combined reads below Baseline, the page adds one note on how likely "all at once" is
+(`slots.stressCombinedHowLikely`). No run holds the odds of the stresses arriving together, so the note can only be
+true by logic. The first draft, "All at once is less likely than any one of these alone.", was true, and the hunter held
+it. Beside a row of odds the spouse first read "less likely" as lower odds of the money lasting. "These" pointed at
+nothing in its own note. "Alone" (this one and none of the others) turned the logic into a guess. And a comfort with
+nothing after it read as "9 of 10 unless the near-impossible happens", when a few stresses together is the real case
+and the page draws no bar for it. Shipped: "All seven together is rarer than any one, but a few can pile up." The
+rewrite's fresh spouse took "rarer" as about the stresses happening, and said "two or three together is a real
+possibility this page doesn't size". That gap was filed (the register's *Stress Test's whole-file review leftovers…*,
+item (i)) and built next (insight 206's 2026-12-10 extension).
+
+What it adds: a reassurance true by logic is read as a claim about the reader's odds unless it also says what the page
+does not show; give it its other half ("but a few can pile up"). And on a page whose main quantity is odds, pick a word
+that quantity cannot claim: "less likely" is read as the odds the page counts, "rarer" as the events.

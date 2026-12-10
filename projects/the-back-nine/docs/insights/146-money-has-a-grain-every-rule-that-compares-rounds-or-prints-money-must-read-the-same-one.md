@@ -56,6 +56,8 @@ a raw float dollar; a normalization applied inside one function of a family.
 - [[012]] — a ceil quantized against an integer cliff is a no-op; the same grain question at a cliff.
 - [[129]] — read the integer grid at the producer seam; the grain of a spoken year.
 - `confidence.ts`'s headline quantization (`CLAUDE.md`) — a grain chosen before a band edge, for statistics.
+- [[174]]'s 2026-12-10 extension — a before-and-after pair printed on its size's grain read a 20% rise as none
+  ("about $500 … about $500"); a pair is rounded by its difference (`risePair`).
 
 ## Extended (2026-11-23): round fixtures hide a grain, a stored figure sets the other side's grain, and differences and silent comparisons read one too
 

@@ -3,7 +3,7 @@ title: An input the engine reads as "absent means nothing needed" is a silent ro
 date: 2026-11-26
 phase: Act 6, the RightCapital clone (RC13b, b9-2, 2026-11-25)
 modules: [src/engine/simulate.ts, src/ui/answerNotes.ts, src/ui/shell/staleLines.ts, src/intake/intakeMap.ts]
-tags: [absent-input, default, rosy-direction, calm-but-wrong, D7, standing-line, missing-facts, W, working-year-cost, provisional-answer, presence-keyed, ask-or-say, stopgap-outlived-its-reason, withhold, still-needed, deleted-surface, negative-reopened, measure-the-covered-route, profile-family, prescription-seed, witness-seed, live-channel, non-measurement, statebill, datesplit, datesaved, unpriced-state, state-tax-bill]
+tags: [absent-input, default, rosy-direction, calm-but-wrong, D7, standing-line, missing-facts, W, working-year-cost, provisional-answer, presence-keyed, ask-or-say, stopgap-outlived-its-reason, withhold, still-needed, deleted-surface, negative-reopened, measure-the-covered-route, profile-family, prescription-seed, witness-seed, live-channel, non-measurement, statebill, datesplit, datesaved, unpriced-state, state-tax-bill, also-applies-to-worklist, file-the-day-written, out-of-pocket, oopMedicalAnnual, budget, blank-card, budgetOopOwed, help-change, blank-meaning, ruling-premise, B3]
 ---
 
 ## Problem
@@ -82,3 +82,22 @@ What it adds: the extension above says to run a covered route on a household whe
 names a seed has made that choice already, and it can be wrong. Before running it, list the channels the changed input
 reaches (for W: a year that runs short, a saved left over) and check that the named seed has one of them live; where
 none is, pick one that does. A flat result on a seed with no live channel is no measurement, not a "no move".
+
+## Extended (2026-12-10, b9-66, `133af94dc`): an "Also applies to" line is a worklist, and a help that says where a cost goes changes what its blank means
+
+This insight's own list above named "the out-of-pocket medical figure" on 2026-11-26, and no register entry was filed.
+The Caddie walk on Stress Test found it two weeks later (panel `wf_475acfc5-0ea`, filed Tier 0): a budget household
+that leaves the out-of-pocket card blank runs with no out-of-pocket medical in any year. Measured through the app's own
+calls before the build: on `dip` the date read 5 years out with the card blank, 6 with $4,000 typed and 7 with $8,000;
+`budget` read 85.9% blank against 70.1% with its own $6,000; 10 of the 14 budget seeds carried no figure. The gap had
+also widened. `208930021` changed the budget's help to send these costs off the lines (the compile adds the card's
+figure on top of them), which turned a blank from "probably in a line" into "nowhere". Council `wf_7eb3303c-7f3`'s B3
+(2026-10-08, "the figure stays optional") still rested on the old help. `133af94dc` makes the blank card a still-needed
+fact under a budget (`budgetOopOwed` in `src/budget/budgetToSpending.ts`, read by `missingRequiredFacts`), takes a typed
+$0 as an answer, and narrows B3 to households with no budget.
+
+What it adds: an "Also applies to" list names gaps nobody has measured. File each line as a register entry the day it
+is written, or it waits for someone to trip on it. And a help change that tells the household where a cost goes changes
+what that cost's blank field means: in the same commit, re-read every ruling that rested on the old meaning and every
+reader of the blank ([[160]]'s 2026-12-10 extension is the same move for the sentences that quote a figure, [[212]]'s
+for the code that reads the blank).

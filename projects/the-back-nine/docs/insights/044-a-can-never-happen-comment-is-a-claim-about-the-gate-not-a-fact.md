@@ -3,7 +3,7 @@ title: A "this can never happen" comment is a claim about a gate, not a fact —
 date: 2026-06-27
 phase: Act 2 · U7 (confidence-statement surface)
 modules: [src/viz/bandData.ts, src/engine/simulate.ts]
-tags: [comments, invariants, fail-loud, degenerate-input, validator-boundary, producer-seam, false-guarantee, ultramode-review, docblock-reason, stated-reason, measured-claim, derivation-comment, pass-cap, GROSS_UP_MAX_PASSES, STRESS_RANGES, longer-life, life-table-cap, scan, probe]
+tags: [comments, invariants, fail-loud, degenerate-input, validator-boundary, producer-seam, false-guarantee, ultramode-review, docblock-reason, stated-reason, measured-claim, derivation-comment, pass-cap, GROSS_UP_MAX_PASSES, STRESS_RANGES, longer-life, life-table-cap, scan, probe, claim-word, always, floor-claim, usually, every-seed, seed-sweep, fill-to-a-line, healthline, raisedTax, higher-taxes]
 ---
 
 ## Problem
@@ -75,3 +75,20 @@ then said otherwise. Both were corrected before their unit's commit.
 What it adds: a reason is a figure in words. "Most lives reach the cap", "nothing needed more than N" and "this never
 binds" each have a number behind them, and the number is measured before the sentence is written, the same as a
 "can never happen" is traced to its gate.
+
+## Extended (2026-12-10, b9-65, the adversary's finding 2 on `f4a266db4`): "never", "always" and "a floor" are claims about every plan, so sweep every seed before writing one
+
+Stress Test's higher-taxes line prints the plan's first-year tax and that tax times the stress's factor. Its first tail
+said the real bill runs "a bit more", and the draft's docblocks called the raised figure a floor, after three seeds
+(`health`, `retired`, `nc`) had come out above it. Through the run a higher-taxes bar makes, the retired seeds came out
+0% to 4.3% above it at 20% (`health` $6,527 against $6,453, `nc` $9,592 against $9,227), and one came out under:
+`healthline`, 0.1% under, whose fill to an income line gives up a conversion dollar for each extra dollar taken out.
+The line now says "usually a little more once the extra is paid from savings", `raisedTax`'s docblock in
+`src/intake/stress.ts` names `healthline`, and a test in `stressView.test.ts` pins `healthline` under the figure and
+`health`, `retired`, `nc` and `borderline` at or above it, at every size.
+
+What it adds: a claim word on the screen or in a docblock ("never", "always", "a floor", "at least") is a claim about
+every plan that reaches the code, and three seeds that agree are three cases. Sweep every seed that reaches the code
+before writing the word, and look first at plans that steer by a line or a limit (a fill to an income line, a cap, a
+rail): there the next dollar can move the other way. Where one plan breaks the claim, the word is "usually", and a test
+pins that plan on its side.

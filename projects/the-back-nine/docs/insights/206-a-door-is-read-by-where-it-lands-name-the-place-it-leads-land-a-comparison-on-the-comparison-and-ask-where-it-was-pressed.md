@@ -3,7 +3,7 @@ title: A door is read by where it lands — "Try current law in the action items
 date: 2026-12-08
 phase: The what-if rules line's door (b9-cloud-29 `918dc07`; b9-cloud-30 `22ce42a`, `2fb9062`)
 modules: [src/ui/shell/Shell.tsx, src/ui/copy.ts, src/ui/screens/retirement/probabilityView.ts, e2e/rc-screens.spec.ts]
-tags: [door, landing, door-words, promise, result-not-run, comparison, control-not-result, first-frame, tray, action-items, current-law, subsidy-rules, bigger-discount, ask, stay-here, unkept-work, phone-sheet, caddie, healthnc, tryCurrentLaw, misattributed-figure, calm-but-wrong]
+tags: [door, landing, door-words, promise, result-not-run, comparison, control-not-result, first-frame, tray, action-items, current-law, subsidy-rules, bigger-discount, ask, stay-here, unkept-work, phone-sheet, caddie, healthnc, tryCurrentLaw, misattributed-figure, calm-but-wrong, pointer, pointer-verb, starting-state, leave-a-few-on, edit-list, after-the-action, mildest-outcome, stress-test, combined, stressSomeOff, stressCombinedHowLikely]
 ---
 
 ## Problem
@@ -58,3 +58,24 @@ question the press raises comes before the move, on the page where it was presse
 - [[160]]: a line's meaning is set by what renders beside it. For a door's words, the landing is what renders beside them.
 - Every cross-page door in the shell (Health Care's pointers, the tray's notes): read the frame it lands on at REAL and
   PHONE, with the press's own words beside it.
+- [[174]]'s 2026-12-10 extension on the how-likely note: "a few can pile up" named a case the page drew no bar for. The
+  extension below is the pointer that sends the reader to size it.
+
+## Extended (2026-12-10, b9-67, `1ef1c2996`): a door that sends the reader to DO something is read twice more, at the control as it opens and on the page their action leaves
+
+Stress Test draws one stress or all of them, and its how-likely note said "a few can pile up" with no way to size a few
+(the register's *Stress Test's whole-file review leftovers…*, item (i)). The tray's Edit already picks which stresses
+Combined runs. The first pointer, "Choose a few to test together under Action items → Edit.", was true. A fresh spouse
+went looking for boxes to tick, in a list that opens with all seven ticked. "Leave a few on", the drawer's own "left
+on", let the next fresh reader predict the landing: everything on, turn all but two or three off. Then the false-pass
+hunter read the page after the pointer is followed. A mild pair whose bars and Combined all print Baseline's count drops
+the how-likely note (it shows only where Combined reads below Baseline) and leaves a row of 9s: "a few don't pile up for
+us", one pick standing in for 21 pairs on `health`. The fix was a note for that state (`slots.stressSomeOff`): "Five
+stresses are turned off under Action items → Edit. A different few can read lower." The second fresh spouse said that
+line was why they would test another few. The how-likely note now ends "Action items → Edit: leave a few on to test them
+together." (`slots.stressCombinedHowLikely`).
+
+What it adds: a pointer's verb takes the control's starting state ("choose" fits an empty list, "leave on" a full one).
+And a door that sends the reader to DO something has two more landings to read: the control as it opens, and the page
+their action leaves behind. Read that page in its mildest outcome, where one calm result can stand in for every choice
+they did not make, and give that state its own line.

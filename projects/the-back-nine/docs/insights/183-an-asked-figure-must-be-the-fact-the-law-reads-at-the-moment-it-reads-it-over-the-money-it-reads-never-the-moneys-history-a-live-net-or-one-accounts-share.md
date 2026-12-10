@@ -58,6 +58,8 @@ proves nothing about the base.
   ([[101]]: refusal copy must describe the predicate's whole extension).
 - [[167]]: store an edit in the frame of the thing it edits. The same frame trap, on time and on scope.
 - [[146]]: money has a grain. Another way two figures that look comparable are not.
+- [[188]]'s 2026-12-10 extension: the Social Security statement figure is asked a month and stored as a year's benefit
+  (`pia`), and a new line quoted the stored figure as a month's.
 
 ## Extended (2026-11-27, b9-2, gap 5's plan check): with lifespans sampled, money tied to one person is a per-path fact
 

@@ -86,6 +86,10 @@ re-point every consumer *and* re-check every note that described the old shape. 
 insight 017 at build altitude — 017 found the same law inside a doc-review fold (even confirmed
 prescriptions need source-verification before folding), this one inside a filed queue entry.
 
+Insight 097's 2026-12-10 extension is the same law for words prescribed to fit a frame: the register's shorter
+Pennsylvania aside still ran four lines on Comparisons, so prescribed words are measured in the live page like any
+other candidate.
+
 ## Extended (2026-10-29, Phase B, b9-1) — a register entry's PREMISE is checked before its size is measured
 
 The Tier 1 premium entry assumed a marketplace spouse beside a worker — a household the intake refuses outright

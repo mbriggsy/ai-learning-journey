@@ -3,7 +3,7 @@ title: A copy line's meaning is set by what its state renders beside it — a fi
 date: 2026-11-23
 phase: Build 2 (the surplus question) — U11's Caddie walks 4 to 9, and b9-10's 2026-09-27 price re-pin
 modules: [src/ui/copy.ts, src/ui/FuckOffDate.tsx, src/intake/workingYearLeftOver.ts, src/intake/WorkingYearLeftOverQuestion.tsx]
-tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence, leave-out, reason-sentence, cross-surface, quoted-figure, paid-directly, own-plan, working-year-fork, same-commit]
+tags: [copy-contract, co-rendered, same-state, sibling-line, label, contrast, joiner, rider, read-top-to-bottom, caddie, cold-read, calm-but-wrong, part-d, working-years, full-budget, fix-sentence, least-true-state, runner-up-note, tie-break, break-even, lifetime-total, refuter-wording, survival-claims, copyguard, lint-gap, whole-file-review, act-6, catastrophe-lexicon, mortality, death-year, survivor-line, engine-terms, household-terms, year-shift, home-sale, borrowed-phrase, direction, late-landing, additive-not-replace, gated-sentence, leave-out, reason-sentence, cross-surface, quoted-figure, paid-directly, own-plan, working-year-fork, same-commit, cold-read-bundle, one-household-per-bundle, cross-household, screenshots, spouse-seat, oopHelp, oopHelpKeyFor, workingCostEnteredPremiumLater]
 ---
 
 ## Problem
@@ -193,3 +193,18 @@ yourself."
 about a different figure. When a build adds a leave-out on one surface, find each surface that quotes that figure and
 re-derive its reasons in the same commit. Here the two lines sat in different drawers, so reading one state top to
 bottom could not find the clash; the link is the figure, not the screen.
+
+## Extended (2026-12-10, b9-66, the fresh spouse seat on `133af94dc`): a contradiction across two households is the bundle's, not the app's
+
+The build's cold read handed one fresh seat five screenshots from three households: a retired couple on a budget, a
+working couple and a retired couple with no budget. Asked for the most misleading sentence, it named a contradiction
+between two of them: the retired help's "Premiums are added on top by the tool" (`copy.oopHelp`) against the working
+couple's W drawer, "It adds that premium only once the last of you stops working"
+(`slots.workingCostEnteredPremiumLater`). Each is right for its own household, and no household sees both: a working
+household reads its own twin of the help (`oopHelpKeyFor`). The seat's real findings were inside single screens, and the
+three that were this build's were built.
+
+What it adds: this insight's law runs both ways. A line's meaning is set by the state it renders in, and a bundle that
+puts two households' screens side by side builds a state no household sees. Give a cold reader one household per
+bundle, or say on each screen whose it is; and before acting on a contradiction a reader finds across screens, check
+that one household can see both lines.

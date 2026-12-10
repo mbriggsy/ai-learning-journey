@@ -3,7 +3,7 @@ title: A spec quoted as a prefix hides its deciding clause — the engine-stress
 date: 2026-12-08
 phase: The RightCapital mandate, map item 8's engine half (the engine-stresses plan's check, b9-44; `80311f93` cut, `ca837ddc` fixed)
 modules: [docs/plans/features/engine-stresses-build-spec.md, src/engine/simulate.ts, src/engine/decumulation.ts]
-tags: [spec, quote, truncated-quote, prefix, deciding-clause, outside-definition, primary-source, rightcapital, help-page, stress-test, market-drop, one-year-after, calm-but-wrong, milder, plan-review, blind-readers, ce-doc-review, curl, whole-sentence, table-cell, nominal-vs-real, price-frame, units, translate-units, real-dollar-engine, nominal-zero, shockYearStockReturn, KTD3, market-drop-year]
+tags: [spec, quote, truncated-quote, prefix, deciding-clause, outside-definition, primary-source, rightcapital, help-page, stress-test, market-drop, one-year-after, calm-but-wrong, milder, plan-review, blind-readers, ce-doc-review, curl, whole-sentence, table-cell, nominal-vs-real, price-frame, units, translate-units, real-dollar-engine, nominal-zero, shockYearStockReturn, KTD3, market-drop-year, on-screen-frame, after-inflation, neighbour-frame, earn-nothing-more, keep-up-with-prices, sizeBase, caddie]
 ---
 
 ## Problem
@@ -77,3 +77,17 @@ A zero, a rate or a cap in an outside definition is in that tool's frame (dollar
 inflation figure). Before building it, write down which frame the source states it in and which frame the engine
 computes in, and convert at the seam, with the conversion's inputs (here the market's inflation figure and the run's
 shift) taken from the same place every other reader takes them.
+
+## Extended (2026-12-10, b9-64, Caddie panel `wf_475acfc5-0ea`): a return said on screen takes the frame of the rows beside it
+
+Stress Test's drop lines first said a drop takes its dollars "and stocks earn nothing more that year". That is true in
+that year's dollars, the frame the drop year's return is set in (`shockYearStockReturn`, above). The rows beside it in
+the tray quote returns after inflation (Lower returns: "Your plan has stocks averaging about 5% a year after
+inflation"). Read in their frame, "nothing more" is a zero return after inflation: a milder shock than the run's, which
+also loses the year's inflation. The walk's hunter found it and both refuters upheld it, one through the engine. The
+line now ends "and stocks earn nothing more that year, not even enough to keep up with prices." (`sizeBase` in
+`src/ui/screens/retirement/stressView.ts`; `stockDropDollars`' docblock in `src/intake/stress.ts` says why).
+
+What it adds: the frame conversion the extension above asks of the engine also binds the sentence. A reader puts a
+stated return in the frame of the returns next to it. When a line states one in another frame, say which side of
+inflation it is on, in words that need no conversion ("not even enough to keep up with prices").

@@ -3,7 +3,7 @@ title: A new input that every reader must take is threaded as a REQUIRED argumen
 date: 2026-12-09
 phase: The RightCapital mandate, map item 8 (the engine-stresses plan's U6, b9-49, `123929ab`; the plan's whole-file review, b9-51, `2a4fcc10`)
 modules: [src/engine/priceIndex.ts, src/engine/taxCore.ts, src/engine/stateTax.ts, src/engine/payrollTax.ts, src/engine/healthOverlay.ts, src/engine/taxOverlay.ts, src/engine/magiLandscape.ts, src/engine/workingYearLedger.ts, src/engine/validation/__tests__/acaProbeInertness.test.ts]
-tags: [required-argument, optional-argument, default-zero, typecheck-worklist, bottom-up, leaf-first, context-type, codemod, typescript-compiler-api, test-call-sites, literal-zero, plan-readers, price-shift, priceShift, inflationShift, taxRateFactor, rateFactor, census-test, source-text-pin, acaProbeInertness, e2e-outside-typecheck, rosy, stress-test, thread-a-parameter, staleness-exposure, priceFramedSpendingForRun, loan, deflator, trend-edition, predicate-reader]
+tags: [required-argument, optional-argument, default-zero, typecheck-worklist, bottom-up, leaf-first, context-type, codemod, typescript-compiler-api, test-call-sites, literal-zero, plan-readers, price-shift, priceShift, inflationShift, taxRateFactor, rateFactor, census-test, source-text-pin, acaProbeInertness, e2e-outside-typecheck, rosy, stress-test, thread-a-parameter, staleness-exposure, priceFramedSpendingForRun, loan, deflator, trend-edition, predicate-reader, blank-meaning, nullish-default, one-predicate, budgetOopOwed, no-run-fallback, workingYearQuote, extrasValue, out-of-pocket]
 ---
 
 ## Problem
@@ -86,3 +86,21 @@ What it adds: a required argument lists the readers that compute with the input.
 depends on that table" is a reader the compiler cannot list. When a new figure is divided by a shared path, find the
 path's other readers, then every exposure that dates a run by that path (`src/ui/stalenessExposure.ts`), and add the new
 figure to each.
+
+## Extended (2026-12-10, b9-66, the adversary's two P2 on `133af94dc`): when a blank changes meaning, every reader that defaults it is a reader to move
+
+`133af94dc` made a budget household's blank out-of-pocket card a fact the answer waits for (insight 178's 2026-12-10
+extension). The review's adversary found three faces still reading the blank as $0 while the run refused it. The
+working-year question quoted the budget's lines alone and offered "Yes" at that quote (`workingYearQuote` in
+`src/intake/workingYearQuote.ts` reads `oopMedicalAnnual ?? 0`). The budget worksheet said "Your answer uses about …"
+over no answer. And Goals and Settings showed "Not answered yet" for Medicare extras over a chosen "use the tool's
+figure", because no run could be built to read it from. The unit suite (about 7,700 tests) caught none of them. Each now
+reads one predicate, `budgetOopOwed` (`src/budget/budgetToSpending.ts`): `missingRequiredFacts`, the worksheet
+(`src/intake/budgetForm.ts`), the quote's note (`medicalOwedQuoteNote` in `src/intake/workingCostFace.ts`) and the
+extras card's value (`extrasValue` in `src/ui/screens/profile/profileView.ts`, which reads the extras off the run the
+household gets once the card is answered).
+
+What it adds: a required argument lists the code that computes with a new input, but `?? 0` and `=== undefined` compile
+whatever the blank means, so a change of meaning has readers no compiler lists. When a blank changes meaning, grep every
+`?? 0`, every `=== undefined` and every "no run" fallback that reads the field or the run built from it, and give the
+new meaning ONE predicate that each of them reads, so the next reader finds the meaning by name.

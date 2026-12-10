@@ -3,7 +3,7 @@ title: A correction to a rosy figure rides at that figure's level, and its why i
 date: 2026-12-08
 phase: The middle line (b9-37, `ab5aa34`; Caddie panel `wf_e9aad64f-0cb`)
 modules: [src/ui/copy.ts, src/ui/screens/retirement/comparisonsView.ts]
-tags: [two-shares, rounded-header, run-out-count, runOutCounts, healthnc, correction, placement, rosy, cautious, metric, bold-figure, grey-note, fold, phone, middle-line, steady-path, many-futures, fan-median, why, mechanism, cause-split, measure-first, volatility-drag, lognormal-median, mix-variance, rebound, cmpSteadyMiddle, steadyBesideMiddle, comparisons, caddie, cold-read, dip, healthnc, date, skimmer, careful-reader, guard-placement, low-end, p10, at-least, zero-percentile, nothing-left-invested, sibling-notes, orphan-line, cmpSteadyLow]
+tags: [two-shares, rounded-header, run-out-count, runOutCounts, healthnc, correction, placement, rosy, cautious, metric, bold-figure, grey-note, fold, phone, middle-line, steady-path, many-futures, fan-median, why, mechanism, cause-split, measure-first, volatility-drag, lognormal-median, mix-variance, rebound, cmpSteadyMiddle, steadyBesideMiddle, comparisons, caddie, cold-read, dip, healthnc, date, skimmer, careful-reader, guard-placement, low-end, p10, at-least, zero-percentile, nothing-left-invested, sibling-notes, orphan-line, cmpSteadyLow, asked-quantity, nearest-quantity, whole-plan-share, by-year-count, runOutShare, odds-question, understated-odds]
 ---
 
 ## Problem
@@ -99,3 +99,24 @@ balances…*, its count residual).
 **What it adds:** two shares on one screen are read as one quantity, so where they count different futures (lifetime
 against one year's living), a bridge phrase from the run's own data says so. Never bridge with a claim the page can't
 prove.
+
+> **Out of date (corrected 2026-12-10):** the count by the line's year ("about 4 in 100") was built, and its fresh read
+> took it for the household's odds. The line now gives the whole plan's share; the next section has the case.
+
+## Extended (2026-12-10, b9-63, `c7d611bcc`): answer the reader's question with the quantity they asked about, never the nearest one on hand
+
+A cold reader had asked of the low line, "what are our actual odds of running out? 'Some' never tells us." The first
+build answered with the count nearest to hand, the futures run out by the line's own year: "…hold less than ~$190,000 in
+2058; about 4 in 100 have run out by then." Its fresh read came back MISREAD RISK on the rosy side. On `healthnc` the
+reader took 4 in 100 for the household's odds over the header's 9 of 10 ("only a 4 in 100 chance we run dry"), when 123
+of the run's 2,000 futures run out over the whole plan (about 6 in 100), 36 of them after 2058. That form never
+shipped. What shipped is Confidence's own whole-plan sentence after the tenth (`slots.cmpSteadyLow`'s `whole`): "Over
+the whole plan, about 6 in 100 futures run out of money." A second fresh seat came back SMALL ITCH, and the number it
+would repeat was the true one. The register entry (*Three "middle" end balances…*) keeps the by-the-year count as a
+NEGATIVE.
+
+What it adds: a reader who asks "what are our odds?" takes the next number on the page as the answer to that question.
+A count by one year is a different quantity from the plan's odds, and beside the bold figure it reads as them,
+understated. Answer with the quantity the question names, even when a nearer count is already computed, and put any
+number that sits at the bold figure's level through a fresh read before it ships: the misreading happens in the reader,
+where no test looks.

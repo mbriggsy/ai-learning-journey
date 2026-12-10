@@ -96,6 +96,13 @@ describe('stressView — the bars', () => {
     const refused = barsOf(view(headline(8), [['social-security', { kind: 'refused', refusal: { kind: 'futures-differ', field: 'paths' } }]]))
     expect(refused.bars[1]).toMatchObject({ count: '', height: null })
     expect(refused.notes).toContain(slots.stressBarWithheld(copy.stressSocialSecurity))
+    // Only that refusal means the futures differed: any other, and a withheld base, say the stress was not run.
+    for (const run of [{ kind: 'refused', refusal: { kind: 'no-seed' } }, { kind: 'withheld' }] as const) {
+      const notRun = barsOf(view(headline(8), [['social-security', run]]))
+      expect(notRun.bars[1]).toMatchObject({ count: '', height: null })
+      expect(notRun.notes).toContain(slots.stressBarNotRun(copy.stressSocialSecurity))
+      expect(notRun.notes.some((n) => n.includes('same futures'))).toBe(false)
+    }
   })
 
   it('under the chart, every stress the plan cannot run by name in one line (the tray says why), then the state clause; no stopgap line (U6, R12)', () => {
@@ -436,7 +443,7 @@ describe('stressView — the bars', () => {
     const point = (id: StressBarId) => v.bars.find((b) => b.id === id)!.point
     expect(point('social-security')).toBe(slots.stressBarPoint(copy.stressSocialSecurity, barDetail('social-security', START_SETTINGS), copy.stressBarErrorWhy))
     expect(point('out-of-pocket')).toMatch(new RegExp(`: ${copy.stressBarErrorWhy}$`))
-    expect(point('lower-returns')).toMatch(new RegExp(`: ${copy.stressBarWithheldWhy}$`))
+    expect(point('lower-returns')).toMatch(new RegExp(`: ${copy.stressBarNotRunWhy}$`))
     for (const id of ['social-security', 'out-of-pocket', 'lower-returns'] as const) expect(point(id)).not.toMatch(/working out|yet/i)
     // Only a bar still in flight with no count to hold is "working out".
     expect(point('combined')).toMatch(new RegExp(`: ${copy.stressRunsWaiting}$`))
@@ -452,10 +459,12 @@ describe('stressView — the bars', () => {
   })
 
   it('R11: no failure’s words offer Refresh or waiting (each repeats for the same request)', () => {
-    for (const words of [slots.stressBarError('Social Security'), slots.stressBarWithheld('Combined')]) {
+    for (const words of [slots.stressBarError('Social Security'), slots.stressBarWithheld('Combined'), slots.stressBarNotRun('Combined')]) {
       expect(words).not.toMatch(/refresh|again|yet|just now|wait/i)
       expect(words).toMatch(/shows no count\.$/)
     }
+    // A failed run names no cause: one arm holds an engine failure, a reading with no number and a stopped worker.
+    expect(slots.stressBarError('Social Security')).not.toMatch(/futures/)
   })
 
   it('while the answer is worked out again the old bars stay under the re-figuring line', () => {

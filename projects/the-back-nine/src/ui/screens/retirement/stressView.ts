@@ -137,7 +137,7 @@ export function offerWords(refusal: StressRefusal): string {
     case 'stops-this-year':
       return slots.stressRefusedStopsFirstYear(barName('drop-at-retirement'), barName('drop-now'))
     case 'size-outside-range':
-      return slots.stressBarWithheld(barName(refusal.id))
+      return slots.stressBarNotRun(barName(refusal.id))
   }
 }
 
@@ -279,8 +279,11 @@ export function stressView(input: StressViewInput): StressPageView {
       why.push(slots.stressBarError(name))
       failed = copy.stressBarErrorWhy
     } else {
-      why.push(slots.stressBarWithheld(name))
-      failed = copy.stressBarWithheldWhy
+      // Only the runner's `futures-differ` means the futures differed; every other refusal and a withheld base say
+      // only that the stress was not run (insight 101: a refusal's words hold for every case that routes to them).
+      const futuresDiffer = run.kind === 'refused' && run.refusal.kind === 'futures-differ'
+      why.push(futuresDiffer ? slots.stressBarWithheld(name) : slots.stressBarNotRun(name))
+      failed = futuresDiffer ? copy.stressBarWithheldWhy : copy.stressBarNotRunWhy
     }
     // A reading with no number (the engine refused the run: indeterminate) is a failed run (R11): no column, and its
     // words in the notes, since Highcharts draws no label on a null column.

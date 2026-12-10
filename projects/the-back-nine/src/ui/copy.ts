@@ -3822,8 +3822,11 @@ export const copy = {
   stressRunsWaiting: 'Working out each stress on your plan’s futures…',
   /** A failed bar's why, without its name: the note's sentence after the name (`stressBarError`) and the bar's spoken count
    *  (the whole-file review: a failed bar was voiced as "Working out…" or "Not enough to read yet", a promise R11 bans). */
-  stressBarErrorWhy: 'this stress couldn’t be worked out on your plan’s futures, so it shows no count',
+  stressBarErrorWhy: 'this stress couldn’t be worked out, so it shows no count',
+  /** The runner's one refusal that means it (`futures-differ`): the two runs would not share futures. */
   stressBarWithheldWhy: 'this stress couldn’t run on the same futures as your plan, so it shows no count',
+  /** Every other refusal and every withheld base: true of each, naming no cause the page cannot know. */
+  stressBarNotRunWhy: 'this stress couldn’t be run on your plan, so it shows no count',
   stressRefusedNoBenefit: 'Social Security: nobody in your plan has a Social Security benefit, so there is nothing to lower.',
   /** A BLANK out-of-pocket card, which only a plan with no budget can show bars over (under a budget the answer waits for
    *  the figure: `missingRequiredFacts`). There the spending figure is asked all in, medical included, so every bar
@@ -8569,9 +8572,12 @@ export const slots = {
   stressReadsAt: (caption: string): string => `Every bar reads your odds ${caption}, the stop year your plan’s answer uses.`,
   stressReadsAtNoDate: (caption: string): string => `Your answer found no date in its window, so every bar reads your odds ${caption}, the window’s last year.`,
   /** A run that failed or that the engine refused (the engine-stresses plan's R11): every such failure repeats for the same
-   *  request (the engine is pure), so these words never offer Refresh or waiting. */
+   *  request (the engine is pure), so these words never offer Refresh or waiting. A failed run's words name no cause: the
+   *  same arm holds an engine failure, a reading with no number and a stopped engine worker, which fails every bar at once
+   *  (the whole-file review leftovers' (e): "on your plan's futures" blamed the plan for it). */
   stressBarError: (name: string): string => `${name}: ${copy.stressBarErrorWhy}.`,
   stressBarWithheld: (name: string): string => `${name}: ${copy.stressBarWithheldWhy}.`,
+  stressBarNotRun: (name: string): string => `${name}: ${copy.stressBarNotRunWhy}.`,
   /** R9's grouped line: the bars that print Baseline's count, by name (never a bar with no number), and that each can still
    *  lower the odds inside it, with no size (round 2 of the whole-file review: "don't move your plan's count by a whole
    *  step" read as "by less than a step", and the spine's "9 of 10" runs 85% to 97%, so `homesale`'s Social Security at 30%

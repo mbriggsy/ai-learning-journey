@@ -25,157 +25,22 @@ about markets, lifespans and future law. A gap is a build item, never a note wri
 in words he reads without a PhD, and show the household how we got to the answer, in their own numbers. The queue below is
 ranked under that rule.
 
-▶ **START HERE (2026-12-10, b9-70; ultracode is the default):** First read CI by run id (the close block's check line). **ON THE CLOCK:** the ACA **cliff partial** (on or after 2026-12-12) and the weekly `engine:identity` with the test-count retype (Mon 12-14): the *Dated* table. Then: (1) **the rest of build 2's U12** (item 1 below, its "Then U12" bullet: what is done, what is owed, in order). A docs unit: open with `/brief build 2's register pass`. (2) Build 2's whole-file review, with an adversary and every finding verified, then `/distill`. (3) `/distill` when the list passes 10 (it holds 6). **Words never wait on Briggsy**: ship them, `/council` on a real fork.
+▶ **START HERE (2026-12-10, b9-70; ultracode is the default):** First read CI by run id (the close block's check line). **ON THE CLOCK:** the ACA **cliff partial** (on or after 2026-12-12) and the weekly `engine:identity` with the test-count retype (Mon 12-14): the *Dated* table. Then: (1) **build 2's whole-file review**, with an adversary and every finding verified, then `/distill` (item 1 below; build 2's U12 is done). (2) `/distill` when the list passes 10 (it holds 6). **Words never wait on Briggsy**: ship them, `/council` on a real fork.
 U10's Caddie card stays HARD-FLAG (each hold filed Tier 0). Stress Test's 2026-12-10 card's one hold is built (its ⚑ note in the cold-read log), read by one adversary and one fresh seat, not walked: the next Stress Test walk reads it, and the first walk that opens a tray reads its footer and Refresh's landing (b9-69, `5f54324e1`: not walked). The register-wide tier sweep's readings (the
 register header's sweep paragraph) bind the next tier sweep. Next, in order:
-1. **Build 2, the surplus question.** Its plan, `docs/plans/features/working-year-surplus-build-spec.md`, is checked as a whole; its
-   Key Decisions are council `wf_1b5d9962-73c`'s.
-   **Filed by b9-1's walks 3 to 5 for U12 (the card's new hold (q) is a Tier 0 candidate; the rest go in as their seats rated
-   them):** (q) **the re-entry gate attests to balances only:** it names paychecks ("Markets and paychecks move") but shows no pay,
-   no W and no left-over answer, so "Still about right" never puts what the date leans on in front of the couple; measure a pay
-   cut entered after a save against the gate, then show pay and W on it. (r) the moved note on the gate and the Result: no cause
-   (the raise) and no year, its "so" reads backwards, "Look at that answer" means the reply on a page where "answer" is the
-   result, and the gate's "Either choice below leads to where you can change it" has an unclear "it". (s) the provisional strip
-   never moves on a reply tap under "WITH WHAT YOU’VE ENTERED SO FAR" (it shows the uncredited date, so not rosy; a live
-   recompute per tap is the bargaining tick back-nine-design bans: a copy-only fix, e.g. "counts once you continue"). (t) the
-   how-much ask: every walk, every seat (D7's build; the stopgap shipped is the unanswered line's "adds none of it for now").
-   (u) the investment-income line gives no reason it "isn’t counted as coming in", and `date` carries $30,000 of it with no
-   taxable account. (v) "Medicare starts for Sam, paid from savings" carries no dollars beside a rising left over. (w) door 4's
-   "Lifetime health costs … around ~$296,800" leaves out working-year premiums and hedges twice. (x) the landing's "State income
-   tax isn’t priced yet" names no remedy (pick a state) and never meets the working years. (y) the check paragraph sits above
-   the legend, so it names replies before the reader meets them, and in the seat it reads as describing the checked answer
-   (the hint slot in `SegmentedControl`). (z) the moved methodology row names neither figure, and the left-over row sits under
-   the tax heading. (aa) the ROSE line's middle branch states a share of the left over, not the statement total it implies
-   ($36,985 on `datesavedmoved`): pass the deposits to `workingLedgerLeftOverRoseLine` and say it.
-   **Filed by KTD7's review for U12 (each into the register with its prescription):** (g) **a lost tap above the seat:** the W
-   question between the held picture and the seat draws live, so a seat press whose blur commits a W below the out-of-pocket
-   medical figure (its below-medical note) or a refused figure (its error) mounts a line above the seat; the press is lost,
-   never misdirected (the write re-checks R5's gate). Prescription: draw `WorkingCostQuestion`'s below-medical note from
-   `WorkingYearRows`' held `shown` and hold its figure errors until the hold lets go, gated by an e2e coordinate tap (type a W below
-   medical, tap "Spent"); the Medicare-extras fork below the W row had the same exposure before build 2. Walk 5's
-   typed-below note (`workingYearCostTypedBelowNote`) joins it. It reads the LIVE quote, so a seat press that blurs the
-   panel's spending field can mount it above the seat (found by review `wf_c037b423-7f0`'s hosts lens, P2). Draw it off
-   the held face too. (h) **the two-build
-   writer race:** a version-4 tab claiming the writer seat in the ~150 ms window could re-save over a version-5 answer and drop
-   it (the register's note covers version 3 only). (i) **R16's ban is narrow:** `hawkBan`'s "later" pattern matches only
-   "comes|moves|lands|pushes … later"; "makes the date later" passes. (j) **the W arm's leans for "saved":** K1–K15 were derived
-   through the short year; once U11 measures the credit's reach, re-derive each for "saved" and qualify any that can run the
-   other way (the plan's Risks row already treats K2–K5 and K7 as rosy through the credit). (k) Out-of-lane sentences U12 now
-   owns too: `docs/architecture.md`'s invariants row "never contributes surplus back", §5's W row (a second presence key,
-   `workingYearLeftOverSavedReal`), §7.4 (the credit's four sites); `docs/product.md` R35 (the question in the money-picture step);
-   `docs/glossary.md`'s W entry and `src/store/db.ts:14-15` (the version-5 bump needed no migration either); `src/engine/simulate.ts`'s
-   "would read own deposits low: the rosy direction" (true through the short year only, R15).
-   **Filed by b9-6's Caddie walk for U12 (the card's HOLDS (a)–(e) go in as Tier 0 candidates, measured through the engine
-   before any copy is argued):** (m) **"savings" means three things:** a
-   bank savings account fits both "All of it" (then grown at market returns) and "Spent, or kept as cash"; decide where bank
-   cash belongs (a framing call: the council, then the labels; its ruling is also Act 5's OQ2, so put that plan's KTD26
-   in front of the council: see Act 5 below). (n) **"Spent" contradicts W:** it says a working year costs W
-   plus the left over ($100,985 on `date`) and nothing questions the $84,000; a check that offers to revisit W. (o) **the
-   unpriced state-tax note** ("it belongs in your figure for a working year, below") reads as "already in W", so in a state
-   that taxes pay the left over is too high.
-      At every commit that changes `src/engine` or `intakeMap` code: its `engine identity: predicts …` line; the run
-   itself is weekly (CLAUDE.md's Test cadence). Then the build units in the plan's order, each opened with `/brief <that unit's topic>`:
-   - **U5's forward obligations:** (e) **U12's
-     register pass** closes *Keeping a stale yes turns it into an entered figure…* with `d4227774`, recording the unit-tap
-     carry and the residual: the stamp's VALUE is read by nothing (x8, the door stamping off the render-captured draft,
-     survives every test) — pin it the day anything reads it.
-   - Phase C: U11, then U12.
-
-     ▶ NEXT: **START HERE**. Walk 9's card is the newest in `docs/caddie/cold-read-log.md`.
-     The line's plans: the walk-9 form spec `docs/plans/features/typed-below-walk9-form-build-spec.md`, the rebuild `docs/plans/features/typed-below-whole-window-rebuild-spec.md`, the survivor path
-     `docs/plans/features/typed-below-survivor-path-build-spec.md`, the rider `docs/plans/features/typed-below-tax-rider-build-spec.md`;
-     the register's Tier 0 retype entry carries the council's NEGATIVE on the round review's x_t metric.
-     **Filed by the walk-5 round's review for U12** (`wf_c037b423-7f0`; the record is `u11-walk5\ROUND.md` § "The
-     round review"; each finding goes into the register with its prescription):
-     - (bh)'s "Because that $16,985 depends on your $X figure" names the HELD figure, which need not be the one the
-       answer was given at (a "Yes" at $80,000 after a fall, then a rise) (low). It is true in substance — a fresh W
-       credits min(stored, year 0 at the held W) — and never rosy. Decide it with (al).
-     - The composer's one-year branches (`laterShortWords`, `firstShortWords` in `src/intake/workingYearLeftOver.ts`)
-       reach no witness; only their slots are pinned (low, pre-existing). Pin each with a draft whose run is one year.
-     **Filed by walk 4 for U12** (the rest of its findings are the fix round's): (bg) moved into the register's
-     *W's stale line's rider names only the tax on taking the shortfall out…* (the tax rider build's U5), its one home; (al)'s rise arm RAISED to high (the dated figure does not explain a change the page never names: name the
-     income begun since the answer, or today's left over at the held figure, $26,985 on `datesavedrisenlater`); (r) gains
-     the N9 refuter's candidate "Balances still about right" and the count (all four cold looks split between the gate's
-     buttons). Re-found, no change: (ax) (now the Tier 0 gate entry's), (q), (aw)(a), (l), the Tier 0 PA scope entry ((ak);
-     `intake:kept`'s "already counted" beside "should hold"), the register's *On a stale W the W row hides its money
-     picture*.
-     **Filed by (ae) for U12:** (al) **W's stale clause where the spending did NOT rise** (it fell, or only the state
-     moved) still names the stored figure alone (`workingYearCostStaleLine`'s non-rose arm, `src/intake/workingYearLeftOver.ts`):
-     where pay ALSO fell since the answer, a check there can add less (min(stored, year 0 at the checked W)), a moved left
-     over hidden behind the stale W since "waiting on W" outranks "saved, moved". Prescription: decide the check's figure
-     for those arms (the quote for a fallen yes; the held figure for a state-only move) and name min(stored, that year 0)
-     as (ae) does, with its own witness (`datesavedstale` with a pay cut); the over-read is the sin side (a check promises
-     more than it adds).
-     **Filed by walk 1 for U12** (each into the register with its prescription): (ag) **a panel edit on a date household
-     re-runs behind the sheet with no sign of it** — the panel's reading line never speaks for a date household
-     (`memoryModel.ts`'s `lastDisplayed` is spine-only), nothing says "working it out", and the quick pass's answer shows
-     behind the sheet with no provisional mark (`answerView.ts`'s docblock assumes a final answer; `commitAssumptionEdit`
-     commits a provisional tier first); chair-verified in source, medium, new; (ah) door 1's "Your answer uses about $90,000
-     a year" names no years (low; "once you've both stopped working"); (ai) the waiting seat names neither the stored "All of
-     it" nor its $16,985 and never says the answer comes back (re-found, b9-6's; low); (aj) "you chose to save" → "left over
-     from your pay that you chose to save" (low, gloomy: read as the 401(k) deposits); (ak) append to the Tier 0 *On the date
-     route the North Carolina / Pennsylvania clause says "your state income tax" with no scope…* the walk's re-find (the
-     hunter, refuter at high) and, to the PA-wage-tax entries, the state-move Keep door with no dollar figure (PA's 3.07% on
-     $150,000 is about $4,605 a year; D7's stopgap missing its number).
-     **Filed by walk 2 for U12** (each into the register with its prescription): (ap) **the risen line's density** (medium;
-     the refuter: the density claim survives, the order and fold claims die): five to seven sentences, seven to ten dollar
-     mentions, two "so"-chained multi-figure sentences; the cure is form, one fact per dollar sentence (rule 5), never a cut
-     (rule 24, D7) — split "At $90,000 a year, your first working year has $10,985 left over, so checking your figure at…"
-     at its "so", the same in the run sentences, then re-walk. (aq) **`whole`'s "adds at most the $16,985 a year you chose
-     to save"** names the household's choice as the cap, though they chose all of it and the cap is R8's, the figure
-     answered with: "…adds at most $16,985 a year, the figure you answered with" (low); and `firstNone`'s "nothing left over
-     … the $16,985 a year left over from your pay" in one sentence (low). (ar) **the kept state-only sentence**
-     (`slots.workingCostStaleStateKept`, `src/ui/copy.ts`; its said-yes twin `workingCostStaleStateConfirmed` the same) names
-     no state — Pennsylvania appears nowhere on branch C's step — drops the "’s" its both-causes twin carries ("which state
-     income tax"), and gives no direction (medium; refuter-narrowed): name the state from `retirementState` ("You kept
-     $84,000 a year before you picked Pennsylvania, so it may not hold Pennsylvania's income tax on your pay.") and a
-     conditional lean ("If it doesn't, this answer can look better than it really is."), the dollar figure riding (ak)'s
-     build; and the W help's "your spending figure leaves state income tax out" asserts what the couple's own entry holds —
-     give the true reason ("it's taken from pay, so it isn't part of what you spend") (low). Appends: (al) gains its RISE arm
-     (medium: `datesavedrisenlater`'s alimony arrived after the answer, so the stored $16,985 sits below today's $26,985 at
-     the held $84,000 and the page's figures don't add up; a fix that dates the figure says "when you answered", never "at
-     $84,000", false there); (ai) rises to medium (four readers: the landing's "that you chose to save" has no details home
-     while the seat waits); (ag) gains walk 2's sighting (a unit tap that converts, engine input unchanged, still showed the
-     quick pass's band, "$6k and $6.8M" for "$31k and $7.1M", behind the sheet); the Tier 0 *The gate's working-year lines
-     can't say whether a change touches this household…* "two yeses for two figures" bullet gains walk 2's re-find ("Yes" on
-     the state-only block sets the $78,000 spending figure); the Tier 0 *The tool asks only where you'll live in
-     retirement…* gains the kept and said-yes state sentences as sites (low).
-     **Filed by walk 3 for U12** (each into the register with its prescription; (as)–(av) and (aw)(b) are fixed in
-     `98b5ad17`): (aw)(a) **"If you’re still working from 2029 through 2032" under "No fuck-off date within the next 10
-     years"** read as the app doubting the plan (three readers; refuter: low). Chair: the "if" is TRUE in general — the
-     same arm (`laterShort`, `src/intake/workingYearLeftOver.ts`) fires where the answer crowns a date before the run, and
-     those years are then not working years — so a fix keeps the condition there: drop it only where the Result reads no
-     date (the composer would need the crowned date it does not read today; decide with the money picture's own "If
-     you’re still working in …" rows, which share the wording). (ax) **A framing question for Frame B's council
-     (`wf_fc80029e-d93`), not a copy fix:** the either-way sentence names no direction at the one figure the page names,
-     though at $90,000 checking moves `datesavedrisen`'s answer up (U11: a date 9 years out against none). The refuter's
-     draft, "At $90,000, checking your figure makes this answer better. A figure your pay doesn’t cover in some working
-     year can move it the other way." (no threshold, no "worse"). For: E16, E18 and E20 predict "say which", and the
-     cold look said "it leaves me hanging right before I'm asked to click". Against: an upside named at the page's own
-     figure invites confirming it untouched, where door 5 lists premiums and wage tax that may belong in it. If adopted,
-     keep (av)'s words beside it. (ay) **A question: year 0 is named "2026" while today is 2026-11-09** — the money picture
-     and the line both label year 0 by its calendar year, and readers asked "2026 is nearly over?". Open the lines first:
-     does the run treat year 0 as the twelve months from now or as calendar 2026, and what does the money picture's year
-     0 say about it? (R5's open question; low until measured.) Appends: (al) — the dated "When you answered" closes its
-     rise arm's comprehension half (the reader no longer subtracts an undated figure); the moved left over hidden behind
-     the stale W stays open. (ap) — the form cure is applied in `98b5ad17`; walk 4 judges it. Re-found, no change: (ah),
-     (ai) (door 5's waiting seat), (l) (the figure pinned to spending while the W help lists premiums), (q) and (r) (the
-     gate's buttons attest balances; "Either choice below…" points right of the paragraph at REAL).
-     **Then U12** (the plan's ten steps). **Done (b9-70):** the live docs (README, architecture, the glossary, `docs/product.md`,
-     the accumulation decision record) and steps 1, 4, 5 and 6 (the origin entry closed; five Tier 1 entries and two Tier 0
-     entries filed, each named in the closed origin entry's ✅ block). **Owed, in order:**
-     (i) the roadmap's You-Are-Here row for build 2 and its trace (`docs/roadmap.md`; the pay-check row is the model; the unit
-     shas come from `git log --grep` on the plan's unit names), and (k) below's two source comments (`src/store/db.ts`, the
-     version-5 bump; `src/engine/simulate.ts`, "would read own deposits low"), then `pnpm doc:reanchor HEAD --apply` once;
-     (ii) the plan's steps 2, 3 and 7 to 10 (`docs/plans/features/working-year-surplus-build-spec.md`, U12's Approach);
-     (iii) every finding this item lists "for U12", each into the register with its prescription (read the register for
-     its title first), then cut from this file; (iv) the plan's verification grep ("never contributes surplus back",
-     "isn't added to savings yet", "never saved"). **U11's figures as this file kept them** (the record folder is gone:
-     the close block's landmine (a); both Tier 0 entries quote them whole; never interpret one, re-measure it):
-     K5 at Tier 0 — the year-0 share NOT EXERCISED (unmeasured, never $0), its nearest shapes 76.9% (date65 2027) to more than the whole figure (datelateleftover 2030, $19,172 of $13,277), and the register's K5 bullet corrected (datelateleftover's 2030 turns short with the claim age reached Sep–Dec; K5 reaches 25 more claim years than date65's and datenc's 2027); the claims at 62 paid whole in their first year (dip, plant:datearrived; 20 CFR 404.311(a)(2)) filed as their own residual; the same-year-draw residual at Tier 0 as either-way (rosy 0.10% of gloomy over the 11 HEAD-carried keys, 0.088% over all 13; break-evens date65 −10.06%, datenc −13.46%, the date family −21.54% to −23.16%; worst rosy $1,952.44); K2–K4 and K7 inside the figure with what U11 did and did not measure; the stale-W reach (the two pairs); the crown moves for the docs only (R16: no surface says which way).
-   After the build: the whole-file review, with an adversary and every finding verified; then `/distill`. The record folder
-   (`b9-build2-surplus\`: the brief, the research dossiers, U11's measurements and probes) is not on this laptop or in the
-   backup (searched 2026-12-10); the plan and this file are what is left.
+1. **Build 2, the surplus question: its whole-file review, then `/distill`.** The build is done through U12. Its plan is
+   `docs/plans/features/working-year-surplus-build-spec.md`, and the roadmap's *Working-year left over* row carries every
+   unit's sha. U12's register pass landed 2026-12-10 (b9-70, b9-71): every finding the reviews and the U11 walks had filed
+   here "for U12" is in the register, under its own title or on the entry that already held it. The findings Act 6 removed
+   or a later fix round closed were cut, and the pass's last commit message names each.
+   - **Owed:** the whole-file review, with an adversary and every finding verified; then `/distill`.
+   - **Read the code as it is today, not as the plan drew it.** Act 6 moved every build 2 surface: the question, its money
+     picture and the left-over question are in `src/ui/screens/profile/drawers/WorkingCostDrawer.tsx`, the out-of-date
+     lines ride the shell's banner (`src/ui/shell/staleLines.ts`) and the re-entry gate (`src/ui/ReEntry.tsx`), and the
+     plan's `WorkingYearRows`, the panel and the Result are gone.
+   - The record folder (`b9-build2-surplus\`: the brief, the research dossiers, U11's measurements and probes) is not on
+     this laptop or in the backup (searched 2026-12-10). What U11 measured survives only as the notes quoted whole in the
+     two Tier 0 entries U12 filed. Treat each figure as a lead to re-measure.
 2. **Then Act 5, the workbench, with the yield build inside it.** His go, 2026-11-11 (`docs/plans/5-workbench-plan.md`,
    Key Decisions); since 2026-11-22 its units are built in the map's order. It builds or touches *An inherited IRA has no
    account kind…*, *The taxable account's yield never reaches a year's tax base…*, *Money the household says is in cash is
@@ -189,8 +54,9 @@ register header's sweep paragraph) bind the next tier sweep. Next, in order:
      settle them in the plan when gap 3 opens, from each finding's `verdict.fix`. The run record
      (`wf_058ffbec-d5f.json`) is not on this laptop (searched 2026-11-23), so only `f32f8ea2`'s one-line summaries are
      left: trace each against the code. Two were never traced: c3-coherence-2, c3-reach-3.
-   - **OQ2 rides build 2's (m) above** ("savings" means three things: where bank cash belongs). Build 2's U12 only files
-     (m), so nothing in build 2 calls that council: ask for it before U10's bank kind (gap 11), with KTD26 in front of
+   - **OQ2 rides the register's Tier 0** *"All of it goes into savings or investments" fits a bank account, and so does
+     "Spent, or kept as cash"…* (where bank cash belongs). Build 2's U12 only filed it, so nothing in build 2 calls
+     that council: ask for it before U10's bank kind (gap 11), with KTD26 in front of
      it, since its ruling can move KTD26's fold, not only the labels. How bank cash grows stays the cash entry's own
      council (KTD26).
    - **Build 2's close gates only U24's second step** (the door and the first promotion for real use), which lands before

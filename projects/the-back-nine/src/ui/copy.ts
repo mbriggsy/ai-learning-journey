@@ -2156,7 +2156,7 @@ export const copy = {
   // into the walk (`IntakeApp` `onUpdate`), whose W step will not complete on a stale answer. The door sentence
   // is a slot in the draft's act since U11 walk 5's (bj) (`slots.workingCostStaleGateDoorUpdate` / `…Confirm`).
   // The moved left-over line's own door sentence (build 2's R12), unchanged words under their own key since the W
-  // line's door took the act's: its "it" and "below" are the register's (r), open for U12.
+  // line's door took the act's: its "it" and "below" are the register's *The moved left-over note gives no year…*.
   stalenessLeftOverGateDoor: 'Either choice below leads to where you can change it.',
   // The ROSY-side warning, said after a risen stale sentence (`workingYearLeftOver.workingYearCostStaleNote`)
   // when the household's spending now comes to MORE than the figure it said yes to, or kept (build 2's KTD10)

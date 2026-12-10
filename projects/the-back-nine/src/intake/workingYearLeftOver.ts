@@ -580,8 +580,8 @@ function checkWords(c: WorkingYearCheckAtQuote, f: TailFigures, lead: string): C
  *    (`quotedReal`), never the live print (KTD7's review, `wf_1b3d4a9f-f3f`): the live print is read on the stale W,
  *    and once a raise lifts it above the stored figure it would name money no checked W can credit — R8 caps every
  *    credit at the stored figure. (Where pay FELL since the answer as well, a check there can add less than the
- *    stored figure: a moved left over hidden behind the stale W, since "waiting on W" outranks "saved, moved". Filed
- *    for U12's register pass as the U11 walk's (al).) */
+ *    stored figure: a moved left over hidden behind the stale W, since "waiting on W" outranks "saved, moved". The
+ *    register's *W's out-of-date line names only the stored left over where the spending did not rise…*.) */
 export function workingYearCostStaleLine(d: ScenarioDraft): WorkingYearCostStaleLine | null {
   const plain = workingYearCostStaleNote(d)
   if (plain === null) return null

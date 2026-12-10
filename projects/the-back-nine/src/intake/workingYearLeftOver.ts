@@ -141,21 +141,15 @@ function movedFigures(m: WorkingYearLeftOverMoved): readonly [string, string, st
 }
 
 // ── W'S STALE WORDS (R12; the U11 Caddie walk's (ae), council `wf_fc80029e-d93`, 7/10, Frame B; their SHAPE from
-//    council `wf_7fa86902-35c`, 7/10, U11 walk 4). ONE composer for all four surfaces: the W step's note and the
-//    panel's W row print the NOTE, the Result's standing line and the re-entry gate print the LINE, and the line
+//    council `wf_7fa86902-35c`, 7/10, U11 walk 4). ONE composer for all four surfaces: the working-cost drawer's W
+//    face and Profile → Expenses print the NOTE; the answer notes (which the shell's stale banner draws) and the
+//    re-entry gate print the LINE, and the line
 //    always begins with the note (pinned), and is silent where the run reads no W (`runReadsNoW`). No threshold figure and no "worse" anywhere (the two vetoed frames). For
 //    a "saved" answer waiting on W the line runs in a fixed order per arm: the note, a direction lead, "This answer
 //    now:" and what this answer does with the stored figure today, "If a working year costs $X:" and what updating
 //    to it does — returned as PARTS since U11 walk 5's (bi), so the hosts draw the labels as structure — then,
 //    beside each host's door only, what that host says there (`workingYearCostStaleDoor`). ──
 
-/** The stored figure of a "saved" answer whose W stale line carries R12's clause — the shown state "waiting on
- *  W" (`LEFT_OVER_W_CLAUSE`) — or `null`. The ONE predicate the "saved" lean and the clause both ride, so the
- *  two can never split (insight 081). Under "not asked" a "saved" answer reads as an absent one: nothing is
- *  carried at either figure, and the spending-alone lean is true there by mechanism (`heldYesBelowQuote`'s
- *  docblock). Read on the draft the surface draws: in both W-stale shown states the left-over seat draws no
- *  radios and the write refuses (`LEFT_OVER_FACE`), so the answer read here cannot change under a press —
- *  the R6 / KTD11 amendment at (ae). */
 /** The run is PROVEN to read no W: a W left on an all-retired draft, which the spine never carries
  *  (`workingYearCostForRun`'s `'unpriced'`; Family's switch to Retired keeps W). W's stale LINE, its door and the
  *  typed-below line are silent there: each says what "this answer" does with a working year, and that run counts none.
@@ -166,6 +160,13 @@ function runReadsNoW(d: ScenarioDraft): boolean {
   return workingYearCostForRun(d) === 'unpriced'
 }
 
+/** The stored figure of a "saved" answer whose W stale line carries R12's clause — the shown state "waiting on
+ *  W" (`LEFT_OVER_W_CLAUSE`) — or `null`. The ONE predicate the "saved" lean and the clause both ride, so the
+ *  two can never split (insight 081). Under "not asked" a "saved" answer reads as an absent one: nothing is
+ *  carried at either figure, and the spending-alone lean is true there by mechanism (`heldYesBelowQuote`'s
+ *  docblock). Read on the draft the surface draws: in both W-stale shown states the left-over seat draws no
+ *  radios and the write refuses (`LEFT_OVER_FACE`), so the answer read here cannot change under a press —
+ *  the R6 / KTD11 amendment at (ae). */
 function savedWaitingOnW(d: ScenarioDraft): number | null {
   const answer = d.workingYearLeftOver
   // The answer first: a draft that is not "saved" never composes the money picture here.

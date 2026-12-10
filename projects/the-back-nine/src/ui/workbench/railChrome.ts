@@ -342,7 +342,8 @@ export type ApplyState =
   /** The what-if is not yet worked out on the answer it would be applied to: Apply waits. */
   | { readonly kind: 'waiting' }
   /** Apply is open. `leftOverNote` when applying it leaves the plan's working-year figure needing a fresh yes, so the
-   *  left-over credit the comparison carried stops until it is confirmed (the plan's U15, the adversary's L3).
+   *  left-over credit the comparison carried stops until it is confirmed (the plan's U15, the adversary's L3), or when
+   *  applying it starts a credit the comparison never carried (`leftOverNoteFor`).
    *  `deleteNote` while the bundle leaves a one-time item out (the one-time what-if plan's R7): Apply deletes it, as the
    *  Income page's Delete does. `moveNote` while it moves one (U5's card): Apply writes the item's new year. All can stand at
    *  once; the tray shows each beside Apply. Only the left-over note says something still true after the press, so only
@@ -364,9 +365,10 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   const moved = movedItems(draft, bundle)
   const rules = bundle.find((l) => l.kind === 'aca-subsidy')
   const rulesMove = rules?.kind === 'aca-subsidy' && rules.enhanced !== (draft.enhancedSubsidies === true) ? rules.enhanced : undefined
+  const leftOver = leftOverNoteFor(draft, bundle, balancesYear)
   return {
     kind: 'open',
-    ...(leftOverNoteFor(draft, bundle, balancesYear) ? { leftOverNote: copy.workbenchRailApplyLeftOver } : {}),
+    ...(leftOver !== null ? { leftOverNote: copy[LEFT_OVER_APPLY_NOTE[leftOver]] } : {}),
     ...(deleted.length > 0 ? { deleteNote: slots.trayOneTimeApplyDeletes(deleted) } : {}),
     ...(moved.length > 0 ? { moveNote: slots.trayOneTimeApplyMoves(moved) } : {}),
     ...(rulesMove === undefined ? {} : { rulesNote: rulesMove ? copy.trayApplyRulesBigger : copy.trayApplyRulesCurrent }),
@@ -390,14 +392,32 @@ function leftOutNames(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]): r
   return (draft.oneTimeInflows ?? []).filter((item) => out.has(item.id)).map((item) => item.name)
 }
 
-/** Does applying this bundle turn the plan's confirmed working-year figure stale while the plan carries a left-over
- *  credit? Read through the producers the answer reads (`workingYearLeftOverShownState`), on the copy Apply would
- *  write: the plan carries the credit, and the copy waits on W. */
-export function leftOverNoteFor(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number): boolean {
-  if (!bundle.some((l) => l.kind === 'spending')) return false
-  if (!LEFT_OVER_CARRIES[workingYearLeftOverShownState(draft)]) return false
+/** Which way Apply changes what the plan does with a working year's left over, against what the comparison showed (a
+ *  what-if carries the PLAN's credit, U14, so the two differ exactly where Apply moves the plan's own carriage):
+ *  · `stops` — the plan carries a credit and a spending lever leaves the applied plan waiting on W: the comparison
+ *    counted the credit, the applied answer counts none until the figure is confirmed.
+ *  · `starts` — the plan carries none and the applied plan carries one, under any lever (a stored "All of it" whose
+ *    question was hidden, or whose W was out of date, until this bundle): the comparison counted none, the applied
+ *    answer counts it. Measured at $118,895 to $152,865 of credit over the working years with no words on screen (build
+ *    2's whole-file review, round 2).
+ *  Read through the producers the answer reads (`workingYearLeftOverShownState`), on the copy Apply would write. Where
+ *  the plan carries and the copy reads "not asked" or "moved", the credit's own cap already makes the comparison what
+ *  Apply gives, so no note. */
+export type LeftOverApplyNote = 'stops' | 'starts'
+export function leftOverNoteFor(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number): LeftOverApplyNote | null {
   const applied = applyBundle(draft, bundle, balancesYear)
-  return applied.ok && workingYearLeftOverShownState(applied.draft) === 'waiting-on-w'
+  if (!applied.ok) return null
+  const after = workingYearLeftOverShownState(applied.draft)
+  if (LEFT_OVER_CARRIES[workingYearLeftOverShownState(draft)]) {
+    return bundle.some((l) => l.kind === 'spending') && after === 'waiting-on-w' ? 'stops' : null
+  }
+  return LEFT_OVER_CARRIES[after] ? 'starts' : null
+}
+/** Each direction's sentence (exhaustive, insight 147). Both hold before the press and after it: the note rides Apply's
+ *  own words once the write lands (`useWhatIf.apply`). */
+const LEFT_OVER_APPLY_NOTE: Readonly<Record<LeftOverApplyNote, CopyKey>> = {
+  stops: 'workbenchRailApplyLeftOver',
+  starts: 'workbenchRailApplyLeftOverStarts',
 }
 
 // ---------------------------------------------------------------------------

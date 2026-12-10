@@ -260,7 +260,7 @@ describe('the left-over note — a spending what-if on a plan with a confirmed w
   })
 
   it('Apply’s words say the working-year cost must be confirmed again; after the write the plan waits on W, never a silent re-confirm', () => {
-    expect(leftOverNoteFor(draft, [spend], BALANCES_YEAR)).toBe(true)
+    expect(leftOverNoteFor(draft, [spend], BALANCES_YEAR)).toBe('stops')
     expect(applyState(draft, [spend], BALANCES_YEAR, true)).toEqual({ kind: 'open', leftOverNote: copy.workbenchRailApplyLeftOver })
     const applied = applyBundle(draft, [spend], BALANCES_YEAR)
     if (!applied.ok) throw new Error('[test setup] the spending lever applies')
@@ -269,8 +269,8 @@ describe('the left-over note — a spending what-if on a plan with a confirmed w
   })
 
   it('deposits and the regime move no working-year quote: no note', () => {
-    expect(leftOverNoteFor(draft, [{ kind: 'aca-subsidy', enhanced: true }], BALANCES_YEAR)).toBe(false)
-    expect(leftOverNoteFor(DEV_SEEDS.dip, [spend], BALANCES_YEAR)).toBe(workingYearLeftOverShownState(DEV_SEEDS.dip) === 'saved')
+    expect(leftOverNoteFor(draft, [{ kind: 'aca-subsidy', enhanced: true }], BALANCES_YEAR)).toBeNull()
+    expect(leftOverNoteFor(DEV_SEEDS.dip, [spend], BALANCES_YEAR)).toBe(workingYearLeftOverShownState(DEV_SEEDS.dip) === 'saved' ? 'stops' : null)
   })
 })
 

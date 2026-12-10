@@ -28,8 +28,9 @@
  */
 import { workingYearBottomLine } from '@engine/moneyGrain'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
-import type { LedgerYearRow, AccountKind, WorkingYearStateTaxReading } from '@shared/model'
+import type { LedgerYearRow, AccountKind, WorkingYearLeftOverKind, WorkingYearStateTaxReading } from '@shared/model'
 import type { SourceAccount } from '@intake/intakeMap'
+import type { LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { kindLabel } from '@intake/accountKinds'
 import { copy, slots, type CopyKey } from '../copy'
 import type { TableMeta, TablePerson, TableView } from './tableRun'
@@ -280,26 +281,46 @@ function keptLines(spec: ColumnSpec, rows: readonly LedgerYearRow[]): LineSpec[]
   return spec.lines.filter((l) => moving.includes(l) || balances.includes(l))
 }
 
-/** Why a working year's left over, everyone alive, is credited nothing: build 2's shown state for the answer's draft
- *  AND the answer stored on that same draft, in this order (build 2's whole-file review, round 1, A3 + correctness #1).
- *  The state alone was wrong twice: "waiting on W" is decided before the answer is read (R3's order, which feeds the
- *  carriage, the face and the write's gate and so is never reordered), so it hid a "Spent" or "Not sure" answer behind
- *  a cause that updating W would not change; and under a saved answer a zero credit does NOT always mean this path's
- *  first working year had no left over: a year the money runs out composes a credit and then forfeits it
- *  (`taxOverlay.ts`'s run-out breaks write `leftOverCredit: 0`). The run-out reason sits after the answer's own reasons:
- *  an answer that carries nothing had nothing to forfeit, so the answer is the cause. */
-function noCreditReason(meta: TableMeta, r: LedgerYearRow): (amount: string) => string {
-  const state = meta.leftOverState
-  const answer = meta.leftOverAnswer
-  if (state === 'not-asked') return slots.workbenchRowNotKeptUnsaid
-  if (answer === 'spent' || answer === 'not-sure') return slots.workbenchRowNotKeptNoCredit
-  if (answer === undefined) return slots.workbenchRowNotKeptUnsaid
-  // A stored "All of it" from here.
-  if (state === 'waiting-on-w') return slots.workbenchRowNotKeptWaiting
-  if (state === 'saved' || state === 'saved-moved') return r.ranOut ? slots.workbenchRowNotKeptRanOut : slots.workbenchRowNotKeptAboveFirstYear
-  // Unreachable: a stored "All of it" never reads absent, spent or not sure (`leftOverShownState`). The reason that
-  // claims no cause the household could act on is the safe one.
-  return slots.workbenchRowNotKeptUnsaid
+type NoCreditReason = (amount: string) => string
+type StoredReply = WorkingYearLeftOverKind | 'unanswered'
+
+/** "Waiting on W" is decided before the stored answer is read (R3's order, which feeds the carriage, the face and the
+ *  write's gate and so is never reordered), so it is the one shown state that hides the answer: the reason reads it
+ *  here. A "Spent" or "Not sure" household is told its answer is the cause, never a wait that updating W would not end
+ *  (build 2's whole-file review, round 1, A3). Exhaustive over the reply, so a fourth reply fails to compile here. */
+const WAITING_NO_CREDIT: Readonly<Record<StoredReply, NoCreditReason>> = {
+  unanswered: slots.workbenchRowNotKeptUnsaid,
+  spent: slots.workbenchRowNotKeptNoCredit,
+  'not-sure': slots.workbenchRowNotKeptNoCredit,
+  saved: slots.workbenchRowNotKeptWaiting,
+}
+
+/** Under a carried answer a zero credit does NOT always mean this path's first working year had no left over: a year
+ *  the money runs out composes a credit and then forfeits it (`taxOverlay.ts`'s run-out breaks write
+ *  `leftOverCredit: 0`; round 1, correctness #1). */
+const carriedNoCredit = (r: LedgerYearRow): NoCreditReason => (r.ranOut ? slots.workbenchRowNotKeptRanOut : slots.workbenchRowNotKeptAboveFirstYear)
+
+/** Why a working year's left over, everyone alive, is credited nothing, by build 2's shown state for the draft whose
+ *  credit the run carries (exhaustive, insight 147: an eighth state fails to compile here, as R3 asks). Every state but
+ *  "waiting on W" already fixes the stored answer (`leftOverShownState`), and "not asked" ignores it on purpose, so only
+ *  that one arm reads the reply. Round 1 wrote this as an ordered chain with a last return for pairs no producer emits;
+ *  round 2 put the Record back, so there is no such line and a mismatched hand-built pair reads its state's arm. */
+const NO_CREDIT: Readonly<Record<LeftOverShownState, (stored: StoredReply, r: LedgerYearRow) => NoCreditReason>> = {
+  'not-asked': () => slots.workbenchRowNotKeptUnsaid,
+  'waiting-on-w': (stored) => WAITING_NO_CREDIT[stored],
+  absent: () => slots.workbenchRowNotKeptUnsaid,
+  spent: () => slots.workbenchRowNotKeptNoCredit,
+  'not-sure': () => slots.workbenchRowNotKeptNoCredit,
+  saved: (_stored, r) => carriedNoCredit(r),
+  'saved-moved': (_stored, r) => carriedNoCredit(r),
+}
+
+/** The reason for a zero-credit working year. A what-if whose own draft reads another state than the plan's, on a
+ *  stored "All of it" the plan does not carry, says the plan keeps none: the state's own reason would state a fact
+ *  about the plan's draft that this table's rows contradict (`TableMeta.leftOverPlanKeepsNone`, round 2). */
+function noCreditReason(meta: TableMeta, r: LedgerYearRow): NoCreditReason {
+  if (meta.leftOverPlanKeepsNone === true) return slots.workbenchRowNotKeptPlanKeepsNone
+  return NO_CREDIT[meta.leftOverState](meta.leftOverAnswer ?? 'unanswered', r)
 }
 
 /** A row's sentences, in reading order. */

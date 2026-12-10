@@ -1804,9 +1804,9 @@ export function workingYearDraftEvents(d: ScenarioDraft, horizonYears: number): 
 const workingYearLedgerMemo = new WeakMap<ScenarioDraft, WorkingYearLedger | 'unknown'>()
 
 /** The working-year money picture of THIS draft (the pay check's U6b; KTD12) — the main-thread read
- *  (Departures item 4): the W step's picture and the assumption panel's W row must render from the
+ *  (Departures item 4): the working-cost drawer's picture and Profile → Expenses must render from the
  *  draft before, or without, any sweep, and a W edit must redraw without one. Called by the
- *  money-picture step, the panel's W row and left-over seat, and — since build 2 — by `buildDateInput`
+ *  working-cost drawer, Profile → Expenses, the left-over composers and — since build 2 — by `buildDateInput`
  *  on a draft whose left-over answer is "saved" (the carriage must know the picture is known, obligation
  *  (a)); memoized on the draft reference, so each draft composes it once.
  *

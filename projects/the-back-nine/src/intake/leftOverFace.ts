@@ -1,6 +1,6 @@
 /**
- * Build 2's left-over question, its pure words (`WorkingYearLeftOverQuestion.tsx`'s, moved out unchanged by Act 6 · RC13b
- * so the walk's money-picture step and the Profile → Expenses Pre-retirement living expenses drawer read one rule): the
+ * Build 2's left-over question, its pure words (`WorkingYearLeftOverQuestion.tsx`'s, moved out unchanged by Act 6 · RC13b;
+ * its one reader is the Profile → Expenses Pre-retirement living expenses drawer, `WorkingCostDrawer.tsx`): the
  * three replies, the year-0 figure line, the check sentence, and the one line in dollars below the group (R6), by shown
  * state.
  */

@@ -21,6 +21,7 @@ import { requiredSeats, type AssumptionSeat } from '../../../assumptionRegistry'
 import { formatBracketPercent } from '../../../money'
 import { DEFAULT_HEIR_BRACKET } from '../../tax/strategiesView'
 import { SETTINGS_TABS, settingsRows, settingsView, type SettingsRow, type SettingsTab } from '../settingsView'
+import { leftOverValue } from '../../profile/profileView'
 
 /** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
 const BALANCES_YEAR = 2026
@@ -217,6 +218,40 @@ describe('the doors: each editable row opens its one home', () => {
     const waiting = byState('waiting-on-w')
     expect(waiting, '[test setup] a dev seed waits on W').toBeDefined()
     expect(row(waiting!, 'working-year-left-over').door).toMatchObject({ label: copy.settingsWorkingCostDoor })
+  })
+
+  // Build 2's whole-file review, round 2: "waiting on W" is decided before the stored answer (R3's order), so these three
+  // reads told a "Spent" or "Not sure" household "Until you update your figure…, no money left over is added": a wait an
+  // update never ends, with the answer it gave hidden. The sentences are typed by hand.
+  it('while W is out of date a stored “Spent” or “Not sure” reads its own line on the left-over row, the pay-check row and Profile; “saved” and no answer keep the wait', () => {
+    const waiting = Object.values(DEV_SEEDS).find((d) => workingYearLeftOverShownState(d) === 'waiting-on-w')!
+    const spent: ScenarioDraft = { ...waiting, workingYearLeftOver: { kind: 'spent' } }
+    const notSure: ScenarioDraft = { ...waiting, workingYearLeftOver: { kind: 'not-sure' } }
+    const saved: ScenarioDraft = { ...waiting, workingYearLeftOver: { kind: 'saved', quotedReal: 16985 } }
+    const absent: ScenarioDraft = (() => {
+      const { workingYearLeftOver: _l, ...rest } = waiting
+      return rest as ScenarioDraft
+    })()
+    for (const d of [spent, notSure, saved, absent]) expect(workingYearLeftOverShownState(d), '[test setup] W stays out of date').toBe('waiting-on-w')
+    const SPENT = 'You said it’s spent or kept as cash, so no working year’s left over is added to your savings.'
+    const NOT_SURE = 'You weren’t sure, or save only some of it. The tool doesn’t ask how much yet, so no working year’s left over is added to your savings.'
+    const waits = /^(Until you (update|confirm or change) your figure for a working year|Your figure for a working year needs an update)/
+    expect(row(spent, 'working-year-left-over').lines).toEqual([SPENT])
+    expect(row(notSure, 'working-year-left-over').lines).toEqual([NOT_SURE])
+    expect(row(spent, 'working-year-tax').lines).toContain(SPENT)
+    expect(row(notSure, 'working-year-tax').lines).toContain(NOT_SURE)
+    for (const d of [spent, notSure]) for (const line of row(d, 'working-year-tax').lines) expect(line).not.toMatch(waits)
+    for (const d of [saved, absent]) {
+      expect(row(d, 'working-year-left-over').lines).toHaveLength(1)
+      expect(row(d, 'working-year-left-over').lines[0]).toMatch(waits)
+      expect(row(d, 'working-year-tax').lines.some((line) => waits.test(line))).toBe(true)
+    }
+    // The door is the state's, not the words': W's own question still comes first.
+    expect(row(spent, 'working-year-left-over').door).toMatchObject({ label: copy.settingsWorkingCostDoor })
+    expect(leftOverValue(spent)).toBe('Spent, or kept as cash')
+    expect(leftOverValue(notSure)).toBe('Some of it, or not sure')
+    expect(leftOverValue(saved)).toMatch(waits)
+    expect(leftOverValue(absent)).toMatch(waits)
   })
 
   it('the heirs’ bracket: never on the date route (Tax Strategies ranks nothing there); unchosen, it says the figure is the tool’s starting one', () => {

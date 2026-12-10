@@ -1222,8 +1222,8 @@ describe('the left-over question (build 2’s U7; R5, R6, KTD8)', () => {
 })
 
 /** The typed-below runs (the rebuild's KTD6). The drawer is the SHEET host: the W face above it carries the typed-below
- *  note, so the seat opens on the bare lean and names the answer "This" (`TypedBelowSeatHost`), where the walk's step
- *  opened on the counts sentence and "Your answer". The figures are the walk's hand derivation, unchanged. */
+ *  note, so the seat opens on the bare lean and names the answer "Your" (`TYPED_BELOW_NOUN`); the walk's step opened on
+ *  the counts sentence. The figures are the walk's hand derivation, unchanged. */
 describe('the left-over question — a typed figure below the spending (the rebuild’s KTD6)', () => {
   const RIDER = 'except for any difference between the two answers in income tax and Medicare’s income surcharge'
   const GLOSS = ', the extra Medicare premium you pay when your income two years before was high'

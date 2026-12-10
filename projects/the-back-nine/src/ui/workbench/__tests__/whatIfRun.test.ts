@@ -38,6 +38,7 @@ import {
   buildTableBase,
   carriedWorkingYearLeftOver,
   workingYearLeftOverLive,
+  workingYearLeftOverShownState,
 } from '@intake/intakeMap'
 import { applyBundle } from '@intake/whatIf'
 import { homeSaleFormFrom, oneTimeInflowFormFrom } from '@intake/oneTimeInflow'
@@ -58,6 +59,8 @@ import type {
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../devSeeds'
 import { answerKey, tableRunFor } from '../tableRun'
+import { composeYearTable } from '../yearTableChrome'
+import { applyState } from '../railChrome'
 import {
   copyRunFor,
   createWhatIfSlot,
@@ -411,12 +414,105 @@ describe('whatIfRunFor — the left-over rule: the plan’s own credit, never on
     const run = runOf(whatIfRunFor(answer, SEED, bundle, BALANCES_YEAR))
     expect(run.many.params.overlay?.accumulation?.workingYearLeftOverSavedReal).toBe(carried)
     expect(run.meta.leftOverSaved).toBe(carried)
+    // The what-if's meta speaks for the PLAN's draft, whose credit the run carries (the copy reads 'waiting-on-w').
+    expect(run.meta.leftOverState).toBe('saved')
     // Field by field against the copy built with the plan's figure: only the budget fields moved from the plan.
     expect(diffPaths(planParams(answer), run.many.params).sort()).toEqual(['annualSpendingReal', 'budget.scalableEssentials'])
     // The planted re-judgment (the copy's own build) differs on exactly the credit.
     const rejudged = buildTableBase(copy.draft, (answer as Extract<ModelAnswer, { kind: 'date' }>).outcome)
     if (rejudged.kind !== 'run') throw new Error('[test setup]')
     expect(diffPaths(rejudged.params, run.many.params)).toEqual(['overlay.accumulation.workingYearLeftOverSavedReal'])
+  })
+
+  // Build 2's whole-file review, round 2 (three seats reproduced it, a verifier re-ran it). A stored "All of it" the PLAN
+  // does not carry (its question hidden, or its W out of date) and a what-if whose own draft would: the run carries
+  // nothing (the plan's credit, U14), and the plan's reason sat beside rows that showed the opposite, with no word
+  // beside Apply that the applied plan then keeps the money. The sentences are typed by hand.
+  describe('a stored “All of it” the plan does not carry, on a what-if whose own draft reads another state', () => {
+    const datesaved = DEV_SEEDS.datesaved
+    const withBrokerage: ScenarioDraft = {
+      ...datesaved,
+      enteredAccounts: [
+        ...datesaved.enteredAccounts,
+        { id: 'acct-0-brokerage', ownerIndex: 0, kind: 'brokerage', ticker: 'VTI', valueToday: 60_000, basis: 45_000, annualContribution: 17_500 },
+      ],
+    }
+    const payCut: ScenarioDraft = { ...datesaved, people: [{ ...datesaved.people[0], earnedIncomeReal: 125_000 }, datesaved.people[1]] }
+    const deposit = (accountId: string, annualContribution: number): WhatIfLeverV6 => ({ kind: 'deposits', accountId, annualContribution })
+    const spendTotal = (annualSpendingReal: number): WhatIfLeverV6 => ({ kind: 'spending', op: 'total', annualSpendingReal })
+    const firstRowNotes = (plan: ScenarioDraft, bundle: WhatIfLeverV6[]) => {
+      const run = runOf(whatIfRunFor(dated(plan, 9), SEED, bundle, BALANCES_YEAR))
+      const view = run.views.steady
+      if (view.kind !== 'run') throw new Error('[test setup] the steady view runs')
+      const out = simulate(view.request.params, view.request.seed, view.request.options)
+      if (out.indeterminate || out.infeasible) throw new Error('[test setup] the run fails')
+      const rows = out.distribution.ledgerRows ?? []
+      return { meta: run.meta, row: rows[0]!, notes: composeYearTable({ rows, meta: run.meta, view: 'steady' }).rows[0]!.notes }
+    }
+    const applyNote = (plan: ScenarioDraft, bundle: WhatIfLeverV6[]) => {
+      const s = applyState(plan, bundle, BALANCES_YEAR, true)
+      if (s.kind !== 'open') throw new Error('[test setup] Apply is open')
+      return s.leftOverNote
+    }
+    const PLAN_KEEPS_NONE = ' was left over from pay. A what-if keeps a left over only where your plan keeps one, and your plan keeps none right now, so the tool doesn’t keep this. The same each year through 2030.'
+    const STARTS =
+      'This comparison counts none of the left over from pay as saved. Once this is applied, your answer does count it, because you said all of it is saved, so your answer can differ from this comparison.'
+
+    it('the plan’s question is hidden (year 0 short after a deposit) and the what-if takes the deposit out: the row names the plan, and Apply says the answer then counts it', () => {
+      expect(workingYearLeftOverShownState(withBrokerage), '[test setup]').toBe('not-asked')
+      expect(withBrokerage.workingYearLeftOver, '[test setup] the answer stays stored').toEqual({ kind: 'saved', quotedReal: 16_985 })
+      const bundle = [deposit('acct-0-brokerage', 0)]
+      const applied = applyBundle(withBrokerage, bundle, BALANCES_YEAR)
+      if (!applied.ok) throw new Error('[test setup] refused')
+      expect(workingYearLeftOverShownState(applied.draft), '[test setup] applied, the plan carries').toBe('saved')
+      const { meta, row, notes } = firstRowNotes(withBrokerage, bundle)
+      expect(meta).toMatchObject({ leftOverState: 'not-asked', leftOverAnswer: 'saved', leftOverPlanKeepsNone: true })
+      expect(row.leftOverCredit, 'the comparison credits nothing').toBe(0)
+      expect(notes[0]).toBe(`~$16,985${PLAN_KEEPS_NONE}`)
+      expect(applyNote(withBrokerage, bundle)).toBe(STARTS)
+    })
+
+    it('the plan’s W is out of date and the what-if puts spending back to the figure it was confirmed at: the same row reason, the same note', () => {
+      const stale = DEV_SEEDS.datesavedstale
+      expect(workingYearLeftOverShownState(stale), '[test setup]').toBe('waiting-on-w')
+      const bundle = [spendTotal(84_000)]
+      const { meta, notes } = firstRowNotes(stale, bundle)
+      expect(meta).toMatchObject({ leftOverState: 'waiting-on-w', leftOverAnswer: 'saved', leftOverPlanKeepsNone: true })
+      expect(notes[0]).toBe(`~$16,985${PLAN_KEEPS_NONE}`)
+      expect(applyNote(stale, bundle)).toBe(STARTS)
+    })
+
+    it('two levers that leave the what-if waiting on W over a plan whose question is hidden: the row names the plan, and Apply (which then keeps none either) says nothing', () => {
+      expect(workingYearLeftOverShownState(payCut), '[test setup]').toBe('not-asked')
+      const bundle = [deposit('acct-0-401k', 0), spendTotal(80_000)]
+      const applied = applyBundle(payCut, bundle, BALANCES_YEAR)
+      if (!applied.ok) throw new Error('[test setup] refused')
+      expect(workingYearLeftOverShownState(applied.draft), '[test setup]').toBe('waiting-on-w')
+      const { meta, notes } = firstRowNotes(payCut, bundle)
+      expect(meta.leftOverPlanKeepsNone).toBe(true)
+      expect(notes[0]).toMatch(/your plan keeps none right now/)
+      expect(applyNote(payCut, bundle)).toBeUndefined()
+    })
+
+    it('where the two drafts read the same state the plan’s own reason stands, and the plan’s own table never carries the key', () => {
+      const stale = DEV_SEEDS.datesavedstale
+      // A lever that moves no working-year quote: the copy waits on W exactly as the plan does.
+      const same = firstRowNotes(stale, [{ kind: 'aca-subsidy', enhanced: stale.enhancedSubsidies !== true }])
+      expect(same.meta.leftOverState).toBe('waiting-on-w')
+      expect('leftOverPlanKeepsNone' in same.meta).toBe(false)
+      expect(same.notes[0]).toBe(
+        '~$16,985 was left over from pay. The tool doesn’t keep any left over while your figure for a working year is out of date. The same each year through 2030.',
+      )
+      for (const plan of [withBrokerage, stale, payCut, datesaved]) {
+        const own = tableRunFor(dated(plan, 9))
+        if (own.kind !== 'run') throw new Error('[test setup] the plan’s table runs')
+        expect('leftOverPlanKeepsNone' in own.meta).toBe(false)
+      }
+      // A plan that carries its credit never gains it either, whatever the copy reads (the control: today’s note).
+      const carrying = firstRowNotes(datesaved, [spendTotal(78_000)])
+      expect('leftOverPlanKeepsNone' in carrying.meta).toBe(false)
+      expect(applyNote(datesaved, [spendTotal(78_000)])).toMatch(/^Applying this moves your spending/)
+    })
   })
 })
 

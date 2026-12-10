@@ -5,7 +5,7 @@ import { simulate } from '@engine/simulate'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { DEV_SEEDS } from '../../devSeeds'
 import { copy, slots } from '../../copy'
-import type { LedgerYearRow } from '@shared/model'
+import type { LedgerYearRow, OneTimeHomeSale } from '@shared/model'
 import type { ModelAnswer } from '@store/memoryModel'
 import type { SourceAccount } from '@intake/intakeMap'
 
@@ -365,6 +365,24 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     }
   })
 
+  it('a what-if’s row whose meta says the plan keeps none names the plan, whatever the plan’s state; a year after a death keeps the death’s reason', () => {
+    // Round 2: `tableRequestsOn` sets the flag only for a what-if's copy (whatIfRun.test.ts drives the real producer).
+    const flagged = (leftOverState: TableMeta['leftOverState'], over: Partial<LedgerYearRow> = {}) =>
+      composeYearTable({
+        rows: [distinctRow(0, { incomeNotKept: 3_000, leftOverCredit: 0, ...over })],
+        meta: { ...META, leftOverState, leftOverAnswer: 'saved', leftOverPlanKeepsNone: true },
+        view: 'steady',
+      }).rows[0]!.notes
+    const words =
+      '~$3,000 was left over from pay. A what-if keeps a left over only where your plan keeps one, and your plan keeps none right now, so the tool doesn’t keep this.'
+    expect(flagged('not-asked')).toEqual([words])
+    expect(flagged('waiting-on-w')).toEqual([words])
+    // After a death the death is the cause on any table: the flag never outranks it.
+    const afterDeath = flagged('not-asked', { alive: [false, true] })
+    expect(afterDeath).toContain(slots.workbenchRowNotKeptAfterDeath('3,000'))
+    expect(afterDeath).not.toContain(words)
+  })
+
   it('the first year after a death names the survivor and the pre-tax money that is theirs now', () => {
     const notes = notesFor({ alive: [false, true], rolledOver: true, incomeNotKept: 9_400 }, distinctRow(0))
     expect(notes).toEqual([
@@ -496,6 +514,59 @@ describe('the table on a real run (the engine’s own rows through the composer)
     const afterWork = table.rows.findIndex((_, k) => rows[k]!.workingYear === undefined)
     expect(afterWork).toBeGreaterThan(0)
     expect(table.rows[afterWork]!.cells[spending]![0]?.approx).toBe(true)
+  })
+
+  it('a saved answer’s run-out year, off a real run, says the run-out reason in its own words', () => {
+    // Build 2's whole-file review, round 2 (T2): the "says why" test above types every sentence through `slots` over a
+    // hand-built META. This one pins, off the engine's own rows, (1) the run-out reason on a real forfeited credit,
+    // (2) the meta's stored answer as the real producer (`tableRunFor`) writes it, and (3) the sentence's words.
+    // `datesaved` with every balance cut to a hundredth, plus a main-home sale in year 2 that keeps $0: the tax on
+    // its gain drains savings in a working year with money left over, so the composed credit is forfeited.
+    const seed = DEV_SEEDS.datesaved
+    const sale: OneTimeHomeSale = {
+      id: 'sale-home',
+      kind: 'homeSale',
+      name: 'Selling the house',
+      year: seed.startCalendarYear + 2,
+      amountReal: 0,
+      soldForReal: 1_400_000,
+      paidDollars: 150_000,
+      mainHome: true,
+    }
+    const draft = {
+      ...seed,
+      enteredAccounts: seed.enteredAccounts.map((a) => ({ ...a, valueToday: Math.round(a.valueToday / 100) })),
+      oneTimeInflows: [sale],
+    }
+    // The sale drains savings at every offset, so no date clears: both tracks are no-date, and the table runs at the
+    // window top.
+    const run = tableRunFor({
+      kind: 'date',
+      tier: 'final',
+      draft,
+      outcome: {
+        kind: 'dates',
+        tier: 'final',
+        windowTopYears: DATE_OFFSET_WINDOW_TOP,
+        seed: 1,
+        floor: { kind: 'no-date-in-window' },
+        lifestyle: { kind: 'no-date-in-window' },
+      },
+      inputKey: 'k',
+    } as unknown as ModelAnswer)
+    if (run.kind !== 'run') throw new Error('[test setup] no table run')
+    expect(run.meta.leftOverState).toBe('saved')
+    expect(run.meta.leftOverAnswer).toBe('saved')
+    const ask = run.views.steady
+    if (ask.kind !== 'run') throw new Error('[test setup] the steady view refused')
+    const out = simulate(ask.request.params, ask.request.seed, ask.request.options)
+    if (out.indeterminate || out.infeasible) throw new Error('[test setup] the steady run failed')
+    const rows = out.distribution.ledgerRows ?? []
+    expect(rows[2]!.ranOut, 'the premise: year 2 runs out').toBe(true)
+    expect(composeYearTable({ rows, meta: run.meta, view: 'steady' }).rows[2]!.notes).toEqual([
+      '~$16,985 was left over from pay. In a year the money runs out, the tool keeps none of the left over.',
+      'The money runs out this year in this future.',
+    ])
   })
 
   it('a figure prints on the engine’s grain: the cent snap, then whole dollars', () => {

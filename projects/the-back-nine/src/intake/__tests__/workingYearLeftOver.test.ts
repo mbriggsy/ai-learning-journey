@@ -293,6 +293,15 @@ describe('workingYearCostStaleNote and workingYearCostStaleLine — W’s stale 
     }
   })
 
+  it('fail-safe: where the run CAN’T be priced yet (a fact missing), the line and its door still speak (build 2’s whole-file review, round 2, S1)', () => {
+    // Only a run PROVEN to read no W silences them; an unknown reading keeps them. Reachable through the real intake:
+    // delete every account on Net Worth (no last-account guard).
+    const d: ScenarioDraft = { ...DEV_SEEDS.datesavedstale, enteredAccounts: [] }
+    expect(workingYearCostForRun(d), 'the premise: the run’s reading is unknown').toBe('unknown')
+    expect(workingYearCostStaleLine(d)).not.toBeNull()
+    expect(workingYearCostStaleDoor(d)).not.toBeNull()
+  })
+
   it('under a stale W with no "saved" answer the line is the note, exactly — unanswered, spent, not sure; where the spending fell no lean rides', () => {
     const d = DEV_SEEDS.datecoststale
     for (const answer of [undefined, { kind: 'spent' }, { kind: 'not-sure' }] as const) {

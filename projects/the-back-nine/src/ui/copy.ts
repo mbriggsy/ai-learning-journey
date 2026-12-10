@@ -716,9 +716,8 @@ export const copy = {
   workingLedgerLeftOverWaitingUpdateNone:
     'Your figure for a working year needs an update, above. No money left over is added to your savings. Updating your figure to what your spending figures come to, or more, won’t change that, because at that cost your first working year has nothing left over.',
   // The typed-below line's lead over two or more runs (the walk-8 form council's words, `wf_98d8bc0e-e0a`): "each answer",
-  // since every run states both. The seat (in the sheet and on the money-picture step) draws it wherever it has two or
+  // since every run states both. The seat (in the working-cost drawer, the `sheet` host) draws it wherever it has two or
   // more runs; the Result and the gate only under the survivor scope, below (where they drew no lead before, none now).
-  // ⚑ The lead's words are Briggsy's to close on walk 9's card.
   workingLedgerLeftOverSpansLead: 'What each answer adds to your savings in each working year:',
   // …and its survivor-scoped twin, on every host (the survivor-path build's KTD7; council `wf_dfb7949b-4a7`): where the
   // engine can draw a working year with one of you dead and the other still working, the runs are the all-alive
@@ -3486,6 +3485,12 @@ export const copy = {
   // plan's note asked only that the answer differs from the comparison.
   workbenchRailApplyLeftOver:
     'Applying this moves your spending, so your figure for a working year stays as you gave it and needs confirming again. Until you confirm it, your answer counts none of the left over from pay as saved, so it can differ from this comparison.',
+  // The other direction (build 2's whole-file review, round 2): the plan counts none today though "All of it" is stored
+  // (its question was hidden, or its working-year figure was out of date), a what-if carries only the PLAN's credit
+  // (U14), and this bundle leaves an applied plan that does count it. "Differ", never which way (R16). True beside
+  // Apply and after the press, where it rides Apply's own words.
+  workbenchRailApplyLeftOverStarts:
+    'This comparison counts none of the left over from pay as saved. Once this is applied, your answer does count it, because you said all of it is saved, so your answer can differ from this comparison.',
   workbenchRailApplyReadOnly: 'This tab can try changes but not apply them.',
   // The saved recommendation's row (R22).
   workbenchRailRecLeave: 'Back to my own changes',
@@ -4927,8 +4932,9 @@ export interface TypedBelowSurvivorFrame {
   readonly names: 'none' | 'answers'
 }
 /** How the typed-below line's lean is said, by host (the walk-9 form council's call (2): its own slot, built from
- *  {@link SPAN_QUOTE}): `your` on the gate and the walk's step; `this` on the answer page; `bare` in the details sheet, which
- *  has no counts sentence and whose W row's note above already says the "can look better" half. */
+ *  {@link SPAN_QUOTE}): `your` on the gate; `this` on the answer's notes (`answerNotes.ts`, the `result` host); `bare` in
+ *  the working-cost drawer (the `sheet` host), which has no counts sentence and whose W face's note above already says
+ *  the "can look better" half. */
 export type TypedBelowLeanForm = 'your' | 'this' | 'bare'
 const LEAN_TAIL: Readonly<Record<TypedBelowLeanForm, string>> = {
   your: ', so your answer can look better than it really is',
@@ -7616,6 +7622,12 @@ export const slots = {
   // review, round 1, correctness #1). The row's own `workbenchRowRanOut` line follows it.
   workbenchRowNotKeptRanOut: (amount: string): string =>
     `~$${amount} was left over from pay. In a year the money runs out, the tool keeps none of the left over.`,
+  // A what-if's row, where the plan carries no left over though "All of it" is stored, and the what-if's own draft reads
+  // another state than the plan's (`TableMeta.leftOverPlanKeepsNone`): a what-if carries the PLAN's credit (U14), so the
+  // plan is the cause. The plan's own reason ("your first working year has none", "your figure is out of date") would
+  // sit beside rows that show the opposite (build 2's whole-file review, round 2).
+  workbenchRowNotKeptPlanKeepsNone: (amount: string): string =>
+    `~$${amount} was left over from pay. A what-if keeps a left over only where your plan keeps one, and your plan keeps none right now, so the tool doesn’t keep this.`,
   workbenchRowSurvivor: (mid: string, you: boolean): string =>
     you ? 'From this year, you are on your own.' : `From this year, ${mid} is on their own.`,
   workbenchRowRolledOver: (fromPossessive: string, toPronoun: string): string =>

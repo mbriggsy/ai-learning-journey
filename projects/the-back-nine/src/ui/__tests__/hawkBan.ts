@@ -67,6 +67,15 @@ export const LEFT_OVER_LEAN_BAN: readonly HawkBanPattern[] = [
     re: /\b(comes|moves|lands|pushes)\b[^.]*\blater\b/i,
     mustCatch: ['Your date comes later.', 'It moves your date a year later.', 'It pushes the date later.'],
   },
+  // Build 2's whole-file review, round 2, T3: the pattern above misses the base forms ("can come later"). A second
+  // pattern, not a replacement, because the one above also reaches past four words and past a comma. Bounded to four
+  // words between, so "what your spending figures come to also counts the shortfall of each later working year"
+  // (`assumptionWorkingYearCheckLeftOverWaitingUpdateLaterShort`) stays clear.
+  {
+    word: 'a later date (base forms)',
+    re: /\b(come|move|land|push)(e?s)?\s+(?:\S+\s+){0,4}later\b/i,
+    mustCatch: ['Your date can come later.', 'It could land a year later.', 'That would push the date later.'],
+  },
   // Build 2's whole-file review, round 1, F3: the Apply note shipped "so it can read lower than this comparison", a
   // direction none of the patterns above named; its old clause is the first sample, so the pattern can never lose it.
   {
@@ -77,5 +86,12 @@ export const LEFT_OVER_LEAN_BAN: readonly HawkBanPattern[] = [
       'The answer reads higher than before.',
       'Reading it this way, the figure is lower.',
     ],
+  },
+  // Round 2, T3: R16 bans the direction, not one verb. Left-over strings only: the shared HAWK_BAN would red four
+  // legitimate pay-check strings ("higher pay", "higher earners", the stale line's "lower" counts).
+  {
+    word: 'lower / higher / sooner',
+    re: /\b(lower|higher|sooner)\b/i,
+    mustCatch: ['Until you confirm it, so it can look lower.', 'With the left over, it can come out higher.', 'With the left over, you could stop sooner.'],
   },
 ]

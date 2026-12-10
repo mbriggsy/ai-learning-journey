@@ -1399,6 +1399,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     workbenchRowNotKeptAboveFirstYear: slots.workbenchRowNotKeptAboveFirstYear('2,000'),
     workbenchRowNotKeptAfterDeath: slots.workbenchRowNotKeptAfterDeath('9,400'),
     workbenchRowNotKeptRanOut: slots.workbenchRowNotKeptRanOut('16,985'),
+    workbenchRowNotKeptPlanKeepsNone: slots.workbenchRowNotKeptPlanKeepsNone('16,985'),
     workbenchRowSurvivor: slots.workbenchRowSurvivor('Alex', false),
     workbenchRowRolledOver: slots.workbenchRowRolledOver('Sam’s', 'yours'),
     workbenchRoughSteadyFrom: slots.workbenchRoughSteadyFrom(1995),
@@ -2523,6 +2524,11 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     const names = LEFT_OVER_STRINGS().map(([n]) => n)
     for (const k of TYPED_BELOW_SPAN_SLOTS) expect(names, `${k} joins the R16 list`).toContain(k)
     expect(names, 'the seat’s runs lead joins by prefix').toContain('workingLedgerLeftOverSpansLead')
+    // One member per family the old prefix selector missed (round 2's T1): putting the selector back reds these.
+    // The last joins only by its text.
+    for (const k of ['workbenchRailApplyLeftOver', 'workbenchRowNotKeptRanOut', 'savLeftOverNoneKept', 'cashFlowsColNotKept', 'workingCostStaleNoGuess'] as const) {
+      expect(names, `${k} joins the R16 list`).toContain(k)
+    }
     for (const k of ['workingCostTypedBelowCounts', 'workingCostTypedBelowCountsBudget', 'workingCostTypedBelowAdds', 'workingCostTypedBelowLean'] as const) {
       expect(names, `${k} stays out (the W lean, not a left-over lean)`).not.toContain(k)
     }
@@ -2648,8 +2654,8 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
    *  ("In a working year with only one of you alive, that year’s costs …", the walk-9 form council's call (4)), the
    *  closing paragraph after the runs' list on two or more runs and the paragraph's last sentences on one. */
   const SURVIVOR_PART = 'In a working year with only one of you alive, that year’s costs '
-  /** How many readings {@link TYPED_BELOW_COMPOSED} takes of each household (six until the walk's step host left: build
-   *  2's whole-file review, round 1, M2). */
+  /** How many readings {@link TYPED_BELOW_COMPOSED} takes of each household (seven until the walk's step host left: build
+   *  2's whole-file review, round 1, M2; six since). */
   const READINGS = 6
   /** Every composed typed-below line over {@link TYPED_BELOW_SWEPT}, as a reader sees it (`notePartsText`, the survivor
    *  part included): the Result and the gate each holding the moved clause and with it hosted elsewhere (one order on both,
@@ -2697,7 +2703,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     // this line's alone — and it catches the form it retires.
     expect(slots.workingLedgerLaterYear(2029), 'the ledger keeps its condition').toMatch(RETIRED_ON_THE_TYPED_BELOW_LINE[0]!)
     expect('If you’re still working in 2029 through 2032', 'the plant').toMatch(RETIRED_ON_THE_TYPED_BELOW_LINE[0]!)
-    // The sweep reads the survivor part: every reading of every gate-on household carries its condition (seven a
+    // The sweep reads the survivor part: every reading of every gate-on household carries its condition (six a
     // household), and no reading of a gate-off household does; both forms' costs sentences are among them.
     const gateOff = (name: string): boolean => TYPED_BELOW_GATE_OFF.some((k) => name.startsWith(`${k} (`))
     const withSurvivor = composed.filter(([, text]) => text.includes(SURVIVOR_PART))

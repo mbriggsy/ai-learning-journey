@@ -58,6 +58,24 @@ export function leftOverShownState(f: LeftOverFacts): LeftOverShownState {
   return FIGURELESS_STATE[a.kind]
 }
 
+/** The state whose WORDS a surface reads where it says why nothing is added (the methodology line, Settings' left-over
+ *  row, Profile's value). R3 decides "waiting on W" before the stored answer, which is right for behaviour (the
+ *  carriage, the face, the write's gate) and wrong for a sentence: "Until you update your figure…, no money left over
+ *  is added" promises a household that answered "Spent" or "Not sure" money an update never brings, and hides the
+ *  answer it gave. So under "waiting on W" a stored figureless reply reads its own state's words. A "saved" reply and
+ *  no reply keep the waiting words, true for both: the update is their next step (the question is not drawn until W
+ *  is current). Every other state reads its own (build 2's whole-file review, round 2; the year table's no-credit
+ *  reason makes the same split, `yearTableChrome.ts`). Exhaustive over the reply (insight 147). */
+const WAITING_WORDS_STATE: Readonly<Record<WorkingYearLeftOverKind | 'unanswered', LeftOverShownState>> = {
+  unanswered: 'waiting-on-w',
+  saved: 'waiting-on-w',
+  spent: 'spent',
+  'not-sure': 'not-sure',
+}
+export function leftOverWordsState(shown: LeftOverShownState, stored: WorkingYearLeftOverKind | undefined): LeftOverShownState {
+  return shown === 'waiting-on-w' ? WAITING_WORDS_STATE[stored ?? 'unanswered'] : shown
+}
+
 /** Which states carry the stored figure into the engine (R7, and the Phase A review's obligation (a)):
  *  the two saved states only — a fresh W, a KNOWN picture, a printed year-0 Left over of $1 or more. The
  *  engine caps every credit at the run's OWN year-0 print, so a figure carried under an unknown picture

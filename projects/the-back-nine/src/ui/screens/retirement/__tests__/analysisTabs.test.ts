@@ -983,6 +983,8 @@ describe('the real witnesses (milestone 4’s review)', () => {
     }
     expect(lines('alternative').join(' '), 'the what-if’s chart never names your plan').not.toContain('Your plan')
     expect(lines('alternative')).toContain(slots.savLeftOverNoneKept('New what-if'))
+    // The words, typed by hand (round 2's T4): every other expectation reads them through the slot under test.
+    expect(lines('alternative')).toContain('New what-if counts none of it as saved: it isn’t added to your accounts.')
     expect(lines('compared')).toContain(slots.savLeftOverKept('your plan', formatDeltaDollar(sum(plan, (x) => x.leftOverCredit))))
   })
 

@@ -17,7 +17,7 @@
  */
 import { buildTableBase, workingYearLeftOverShownState, type AccountSources, type TableBase } from '@intake/intakeMap'
 import { workingYearStateTaxReading } from '@intake/workingYearQuote'
-import type { LeftOverShownState } from '@intake/workingYearLeftOverState'
+import { LEFT_OVER_CARRIES, type LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { steadyFuture } from '@engine/simulate'
 import { roughFuture } from '@engine/reference/roughSequence'
 import { sampleDeathYearOffset, survivalToYear } from '@engine/longevity'
@@ -95,6 +95,14 @@ export interface TableMeta {
    *  alone hides it under "waiting on W" (R3's order), so a row's reason reads both (build 2's whole-file review,
    *  round 1, A3). */
   readonly leftOverAnswer?: WorkingYearLeftOverKind
+  /** A what-if's rows only, and only where the plan's reason would be false beside them: the stored answer is "All of
+   *  it", the plan carries no credit (so this run carries none: a what-if carries the PLAN's credit, U14), and the
+   *  what-if's own draft reads a different shown state than the plan's. `leftOverState` and `leftOverAnswer` describe the
+   *  plan, and their reasons state facts about the plan's draft ("your first working year has none", "your figure is
+   *  out of date") that this table's own rows contradict, so a row says the plan keeps none instead (build 2's
+   *  whole-file review, round 2; three seats reproduced it). Absent on the plan's own table and wherever the two drafts
+   *  read the same state, where the plan's reason is true of both. */
+  readonly leftOverPlanKeepsNone?: true
   /** The saved left over this run carries (its own params; absent where nothing is carried): the stored half of the
    *  credit's cap, so a row can name the cap that binds. */
   readonly leftOverSaved?: number
@@ -301,7 +309,9 @@ export function tableRunFor(answer: ModelAnswer): TableRun {
  * `draft` is the one the base was compiled from (the plan's answer draft, or a what-if's copy); `leftOverDraft` is the
  * draft whose left-over credit the run carries (a what-if carries the PLAN's credit, so it passes the plan's draft):
  * the meta's shown state and stored answer are both read off it, so the two can never come from different drafts
- * (build 2's whole-file review, round 1, A3).
+ * (build 2's whole-file review, round 1, A3). Where the two drafts are different objects (a what-if's copy) and read
+ * different shown states under a stored "All of it" the plan does not carry, the meta says so
+ * (`leftOverPlanKeepsNone`, round 2): the plan's table passes one draft twice, so its meta never gains the key.
  */
 export function tableRequestsOn(
   draft: ScenarioDraft,
@@ -321,6 +331,10 @@ export function tableRequestsOn(
   const state = params.overlay?.retirementState
   const saved = accumulation?.workingYearLeftOverSavedReal
   const answerKind: WorkingYearLeftOverKind | undefined = leftOverDraft.workingYearLeftOver?.kind
+  const leftOverState = workingYearLeftOverShownState(leftOverDraft)
+  // The copy's own state is read only where it can matter: a different draft, a stored "All of it", a plan carrying none.
+  const planKeepsNone =
+    draft !== leftOverDraft && answerKind === 'saved' && !LEFT_OVER_CARRIES[leftOverState] && workingYearLeftOverShownState(draft) !== leftOverState
   // The params list is built from the draft's items in their order (`buildOverlay`), so the names line up with it.
   const roth = draft.rothConversion
   const oneTime = params.overlay?.oneTimeInflows !== undefined ? (draft.oneTimeInflows ?? []).map((item) => ({ name: item.name, kind: item.kind })) : undefined
@@ -343,8 +357,9 @@ export function tableRequestsOn(
       ...(base.stopOffsetYears !== undefined ? { stopYear: draft.startCalendarYear + base.stopOffsetYears, stopFrom: base.stopFrom ?? 'answer' } : {}),
       stateTaxReading: workingYearStateTaxReading(draft),
       statePriced: state !== undefined && isPricedState(state),
-      leftOverState: workingYearLeftOverShownState(leftOverDraft),
+      leftOverState,
       ...(answerKind !== undefined ? { leftOverAnswer: answerKind } : {}),
+      ...(planKeepsNone ? { leftOverPlanKeepsNone: true as const } : {}),
       ...(saved !== undefined ? { leftOverSaved: saved } : {}),
       ...(oneTime !== undefined ? { oneTime } : {}),
       ...(params.loanPaymentsReal !== undefined && (draft.loans ?? []).some((l) => l.payoffYear !== undefined) ? { loanPaidOffEarly: true as const } : {}),

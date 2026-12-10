@@ -32,7 +32,7 @@ import { methodologyArmFor, workingCostValueLine } from '@intake/assumptionLines
 import { draftPretaxTotal, healthcarePriced, isDateRoute, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { formatMoney, formatPercent } from '@intake/moneyFormat'
 import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
-import { LEFT_OVER_FACE } from '@intake/workingYearLeftOverState'
+import { LEFT_OVER_FACE, leftOverWordsState, type LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { workingYearStateTaxReading } from '@intake/workingYearQuote'
 import { composeMedicareExtrasTypicalNote } from '../../healthSheetChrome'
 import { medicareExtrasDisclosureView } from '@intake/intakeMap'
@@ -141,12 +141,16 @@ function settingsOneTimeValue(item: OneTimeInflow): string {
   }
 }
 
+/** The shown state whose words a left-over line reads on this page (`leftOverWordsState`): while the figure for a working
+ *  year is out of date, a stored "Spent" or "Not sure" reads its own line, never the "Until you update…" wait. */
+const leftOverWords = (d: ScenarioDraft): LeftOverShownState => leftOverWordsState(workingYearLeftOverShownState(d), d.workingYearLeftOver?.kind)
+
 function disclosureRow(d: ScenarioDraft, id: MethodologyDisclosure['id'], values: readonly string[] = []): SettingsRow {
   const m = disclosure(id)
   const keys =
     m.workingCostLineKeys === undefined
       ? m.lineKeys
-      : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), workingYearLeftOverShownState(d), workingYearLeftOverWaitingWords(d))
+      : methodologyLines(m, methodologyArmFor(d), workingYearStateTaxReading(d), leftOverWords(d), workingYearLeftOverWaitingWords(d))
   return { seat: m.seat, name: copy[m.nameKey], values, lines: keys.map((k) => copy[k]) }
 }
 
@@ -273,7 +277,7 @@ export function settingsRows(
         seat: 'working-year-left-over',
         name: copy.assumptionWorkingCostLeftOverName,
         values: [],
-        lines: [copy[leftOverLineKey(shownState, workingYearLeftOverWaitingWords(d))]],
+        lines: [copy[leftOverLineKey(leftOverWords(d), workingYearLeftOverWaitingWords(d))]],
         // The door's verb follows the state: unanswered, answer it; answered, change it; waiting on W, the drawer opens
         // on W's own question first (the W row's words).
         ...door(true, {

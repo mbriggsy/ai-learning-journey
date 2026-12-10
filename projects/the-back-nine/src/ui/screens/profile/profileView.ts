@@ -38,7 +38,7 @@ import { budgetTierSplitAtZero, governedSpendNotes, intakeStepIds } from '@intak
 import { workingCostValueLine } from '@intake/assumptionLines'
 import { workingYearCostStaleNote, workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { workingYearCostStaleness } from '@intake/workingYearQuote'
-import type { LeftOverShownState } from '@intake/workingYearLeftOverState'
+import { leftOverWordsState, type LeftOverShownState } from '@intake/workingYearLeftOverState'
 import { laterLines } from '@intake/workingYearLines'
 import { laterRow, ledgerUnknownLines } from '@intake/workingYearLedgerRows'
 import { formatPercent } from '@intake/moneyFormat'
@@ -572,7 +572,9 @@ export function spendingValue(d: ScenarioDraft): string {
 /** The left-over answer's words by build 2's SHOWN state (`workingYearLeftOverShownState`, the one read the question and
  *  the panel's methodology row use), never by the stored reply alone: a "saved" reply carries nothing while the figure
  *  for a working year is out of date, or where the question isn't asked (the U8 review's F1, moved here from the facts
- *  page). The states whose meaning is not the reply read the methodology row's own line (`leftOverLineKey`). */
+ *  page). The states whose meaning is not the reply read the methodology row's own line (`leftOverLineKey`). Read by
+ *  the WORDS state (`leftOverWordsState`): while the figure is out of date a stored "Spent" or "Not sure" still shows as
+ *  the reply it is, never as a wait an update would not end. */
 const LEFT_OVER_VALUE: Readonly<Record<LeftOverShownState, (d: ScenarioDraft) => string>> = {
   'not-asked': (d) => copy[leftOverLineKey('not-asked', workingYearLeftOverWaitingWords(d))],
   'waiting-on-w': (d) => copy[leftOverLineKey('waiting-on-w', workingYearLeftOverWaitingWords(d))],
@@ -583,7 +585,8 @@ const LEFT_OVER_VALUE: Readonly<Record<LeftOverShownState, (d: ScenarioDraft) =>
   spent: () => copy.workingLedgerLeftOverSpent,
   'not-sure': () => copy.workingLedgerLeftOverNotSure,
 }
-export const leftOverValue = (d: ScenarioDraft): string => LEFT_OVER_VALUE[workingYearLeftOverShownState(d)](d)
+export const leftOverValue = (d: ScenarioDraft): string =>
+  LEFT_OVER_VALUE[leftOverWordsState(workingYearLeftOverShownState(d), d.workingYearLeftOver?.kind)](d)
 
 export function expensesView(d: ScenarioDraft): CardsPageView {
   const governs = budgetGoverns(d.budget)

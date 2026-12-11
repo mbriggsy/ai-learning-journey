@@ -42,6 +42,13 @@ entered elsewhere in RightCapital and are not moved by a strategy.
   The trigger is "zero or negative": the product's own settings form says so on its checkbox, and so does the overview
   page. The Guardrails page and the blog say only "negative"; the form is the product, so it wins. No page says the
   skipped raise is ever made up later, and Guyton and Klinger's own rule never makes it up.
+- **Whose age, and what the rule is for.** The settings form's own text, above its boxes, says "We will use the
+  client's age for reference", and describes the strategy as letting retirement spending "fluctuate with market
+  performance" (read from the form on 2026-12-10).
+- **The chart against the rule.** In RightCapital's own Guardrails chart (its Retirement Details tab, read the same
+  day) the first years' rate bars sit at or under the lower guardrail and the expense steps up twice in the first
+  five years. So the starting rate it works out is not the first year's own withdrawal rate; the page says only
+  "from that year's cash outflows".
 - **Settings:** the checkbox; the age, the trigger share and the size of the cut; the same three for the raise; the
   starting rate (calculated, or typed).
 

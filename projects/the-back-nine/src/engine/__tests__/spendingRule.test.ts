@@ -622,7 +622,8 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
     expect(s.m).toBeCloseTo(0.95 * 0.9, 12)
   })
 
-  it('a raise is never held back: a covered year under the lower rail still raises', () => {
+  it('the gate never holds a raise back: a covered watched year still raises, and so does a landing year the raise itself makes draw', () => {
+    // CLAIM at the raised 1.1: −40,000 + 48,000 = +8,000, a draw, so R5s (below) does not stop it either.
     for (const [terms, nextTerms] of [[COVERED, DRAWS], [DRAWS, CLAIM], [COVERED, CLAIM]] as const) {
       const s = started()
       expect(play(s, 1, 60_000, { terms, nextTerms }).events).toBe(RULE_EVENT.raise)
@@ -759,10 +760,127 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
     }
     // Next year's net is −40,000: covered at 1, but at 1.125 it is −40,000 + 60,000 = +20,000, a draw the skip lowers.
     expect(after(DRAWS, -40_000)).toEqual({ events: RULE_EVENT.raise | RULE_EVENT.skip, m: 1.125 * SKIP })
-    // −70,000 + 60,000 = −10,000: still covered after the raise, so the skip is held back. The raise stands.
-    expect(after(DRAWS, -70_000)).toEqual({ events: RULE_EVENT.raise | RULE_EVENT.skipWithheld, m: 1.125 })
+    // −70,000 + 60,000 = −10,000: still covered at the raised multiplier, so the raise does not happen (R5s) and the
+    // skip, tested at the 1 the year is left with, is held back.
+    expect(after(DRAWS, -70_000)).toEqual({ events: RULE_EVENT.skipWithheld, m: 1 })
     // Income covers the WATCHED year: the skip is held back whatever next year holds. The raise stands.
     expect(after(COVERED, 300_000)).toEqual({ events: RULE_EVENT.raise | RULE_EVENT.skipWithheld, m: 1.125 })
+  })
+
+  describe('a raise into a year income covers stops at the plan (R5s; the third rails’ council, 2026-12-11)', () => {
+    // Figures exact in binary: a raise of 12.5% on 480,000 of living spending adds 60,000 from m = 1. The watched year
+    // draws (+30,000) and its 60,000 of watched dollars sit at 3.0%, under the lower rail (3.2%).
+    const rule = { ...GUARDRAILS, raiseSize: 0.125 }
+    const raiseFrom = (m: number, nextTerms: SpendingRuleYearTerms | undefined, over: Partial<RuleSettleYear> = {}, r: SpendingRule = rule): { events: number; m: number } => {
+      const s = started(r)
+      s.m = m
+      const { events } = play(s, 1, 60_000, { terms: DRAWS, nextTerms, ...over }, r)
+      return { events, m: s.m }
+    }
+
+    it('from the plan: the landing year still covered at the raised multiplier (−70,000 + 60,000), so no raise and no flag', () => {
+      expect(raiseFrom(1, at(-70_000))).toEqual({ events: 0, m: 1 })
+      expect(raiseFrom(1, at(-60_000))).toEqual({ events: 0, m: 1 }) // exactly 0 at the raised multiplier is covered
+    })
+
+    it('from the plan: the raise itself makes the landing year draw (−59,999 + 60,000), so it is whole', () => {
+      expect(raiseFrom(1, at(-59_999))).toEqual({ events: RULE_EVENT.raise, m: 1.125 })
+      expect(raiseFrom(1, DRAWS)).toEqual({ events: RULE_EVENT.raise, m: 1.125 })
+    })
+
+    it('from above the plan it does not happen, and the multiplier is never pulled down to 1', () => {
+      // 1.25 raised is 1.40625: −300,000 + 0.40625 × 480,000 = −105,000, covered.
+      expect(raiseFrom(1.25, at(-300_000))).toEqual({ events: 0, m: 1.25 })
+    })
+
+    it('from under the plan it goes up to the plan at most: 15/16 would reach 1.0546875 and stops at 1', () => {
+      expect(raiseFrom(0.9375, at(-70_000))).toEqual({ events: RULE_EVENT.raise, m: 1 })
+    })
+
+    it('from under the plan a raise that stays under it is whole: 0.75 reaches 0.84375', () => {
+      expect(raiseFrom(0.75, at(-70_000))).toEqual({ events: RULE_EVENT.raise, m: 0.84375 })
+    })
+
+    it('"covered" is read at the FULL raised multiplier, not at the plan: 15/16 with a landing net of −20,000 is whole', () => {
+      // At 1: −20,000, covered. At 1.0546875: −20,000 + 26,250 = +6,250, a draw. The raise is not stopped.
+      expect(raiseFrom(0.9375, at(-20_000))).toEqual({ events: RULE_EVENT.raise, m: 1.0546875 })
+    })
+
+    it('the last year has no landing year: the raise is whole', () => {
+      expect(raiseFrom(1, undefined)).toEqual({ events: RULE_EVENT.raise, m: 1.125 })
+    })
+
+    it('a skip the same year is tested at the multiplier the stop leaves', () => {
+      const skipRule = { ...rule, skipInflationAfterLoss: true }
+      // From 31/32 the watched year draws (30,000 − 15,000), so only the landing year can hold the skip back. The raise
+      // would reach 1.08984375, where the landing year is still covered (−70,000 + 43,125), so it stops at 1; at 1 the
+      // landing year is covered, and the skip is held back.
+      expect(raiseFrom(0.96875, at(-70_000), { skipFactor: 31 / 32 }, skipRule)).toEqual({ events: RULE_EVENT.raise | RULE_EVENT.skipWithheld, m: 1 })
+      // A whole raise to 1.125 into a year that then draws (−40,000 + 60,000): the skip is taken.
+      expect(raiseFrom(1, at(-40_000), { skipFactor: 31 / 32 }, skipRule)).toEqual({ events: RULE_EVENT.raise | RULE_EVENT.skip, m: 1.125 * (31 / 32) })
+    })
+
+    it('the start year, with a typed rate that puts it under its lower rail, is stopped the same way', () => {
+      // A typed 6% on a start year at 4% (80,000 on 2,000,000): the level line is 6%, the centre 6%, the lower rail 4.8%.
+      const typed = { ...rule, startingRate: 0.06 }
+      const y0 = { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, terms: DRAWS }
+      const stopped = newRuleState()
+      expect(year(stopped, typed, FACTS, { ...y0, nextTerms: at(-70_000) }).events).toBe(0)
+      expect(stopped.m).toBe(1)
+      const whole = newRuleState()
+      expect(year(whole, typed, FACTS, { ...y0, nextTerms: DRAWS }).events).toBe(RULE_EVENT.raise)
+      expect(whole.m).toBe(1.125)
+    })
+
+    it('a year stopped at the essentials is raised from the level it took, and that raise is stopped at the plan too', () => {
+      // The watched year has only 24,000 cuttable: it opens at 0.9, takes 0.95 (1 − 24,000 ÷ 480,000) and is held. The
+      // raise from 0.95 would reach 1.06875; the landing year (−70,000 + 33,000) is still covered there, so it stops at 1.
+      const watched: SpendingRuleYearTerms = { netUnclamped: 30_000, living: 480_000, cuttable: 24_000 }
+      const s = started(rule)
+      s.m = 0.9
+      expect(play(s, 1, 60_000, { terms: watched, nextTerms: at(-70_000) }, rule).events).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.raise)
+      expect(s.m).toBe(1)
+    })
+
+    it('build check B3: no raise leaves the multiplier above 1 going into a landing year that multiplier covers', () => {
+      let raises = 0
+      for (const m of [0.5, 0.75, 0.9, 0.9375, 0.99, 1, 1.0625, 1.125, 1.5]) {
+        for (const net of [-400_000, -120_000, -70_000, -60_000, -59_999, -26_250, -20_000, -1, 0, 1, 30_000]) {
+          const next = at(net)
+          const out = raiseFrom(m, next)
+          if ((out.events & RULE_EVENT.raise) !== 0) {
+            raises++
+            expect(out.m > 1 && ruleYearCovered(next, out.m), `m ${m}, landing net ${net}`).toBe(false)
+            expect(out.m).toBeGreaterThan(m)
+          } else expect(out.m).toBe(m)
+        }
+      }
+      expect(raises).toBeGreaterThan(40)
+    })
+  })
+
+  it('at RightCapital’s defaults the cut is the smaller move only when the year’s price rate is a ninth (11.11%) or more: that branch, which no dev seed reaches', () => {
+    // A 10% cut takes 480,000 × 0.1 = 48,000. A skip after a 12.5% price rise is a factor of 1 ÷ 1.125 = 8/9, which takes
+    // 480,000 ÷ 9 = 53,333.33: the larger move. The watched year draws (+30,000) and sits past the upper rail.
+    const rule = { ...GUARDRAILS, skipInflationAfterLoss: true }
+    const skipFactor = ruleSkipFactor(rule, -0.2, -0.111, 0.125)
+    expect(skipFactor).toBe(1 / 1.125)
+    const both = (landingNet: number): { events: number; m: number } => {
+      const s = started(rule)
+      const { events } = play(s, 1, 100_000, { terms: DRAWS, nextTerms: at(landingNet), skipFactor }, rule)
+      return { events, m: s.m }
+    }
+    // 40,000 − 48,000 < 0: the cut alone brings the draw to nothing, so it is taken and the larger skip held back.
+    expect(both(40_000)).toEqual({ events: RULE_EVENT.cut | RULE_EVENT.skipWithheld, m: 0.9 })
+    // 50,000 − 48,000 still draws; 50,000 − 53,333 does not: the skip alone is taken, the cut held back.
+    expect(both(50_000)).toEqual({ events: RULE_EVENT.cutWithheld | RULE_EVENT.skip, m: 1 / 1.125 })
+    // 60,000: neither alone is enough, so both are taken.
+    expect(both(60_000)).toEqual({ events: RULE_EVENT.cut | RULE_EVENT.skip, m: 0.9 * (1 / 1.125) })
+    // The line is 0.9 ≥ 1 ÷ (1 + rate), so a rate of 1/9. At an 11% price rise the skip (1 ÷ 1.11, taking 47,568) is
+    // the smaller again: it is taken alone where it is enough.
+    const small = ruleSkipFactor(rule, -0.2, -0.0991, 0.11)!
+    const s = started(rule)
+    expect(play(s, 1, 100_000, { terms: DRAWS, nextTerms: at(40_000), skipFactor: small }, rule).events).toBe(RULE_EVENT.cutWithheld | RULE_EVENT.skip)
   })
 
   it('Floor and Ceiling is untouched: a covered year gives the same multipliers and the same flags as one that draws', () => {

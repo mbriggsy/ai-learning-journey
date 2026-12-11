@@ -44,7 +44,8 @@ import {
 export const RULE_EVENT = {
   /** Guardrails: the rate ran past the upper rail; next year's `m` took the cut. */
   cut: 1,
-  /** Guardrails: the rate ran under the lower rail; next year's `m` took the raise. */
+  /** Guardrails: the rate ran under the lower rail and next year's `m` went up: by the whole raise, or only as far as 1
+   *  where the landing year stays covered (R5s). A raise stopped whole (from 1 or above) moves nothing and is not flagged. */
   raise: 2,
   /** Guardrails: the year's inflation raise is skipped; next year's `m` took the skip. */
   skip: 4,
@@ -261,13 +262,15 @@ const finiteTerms = (terms: SpendingRuleYearTerms): boolean =>
  *     starting rate from its rate, the scale so the year sits on its centre; it fires nothing and `m` carries.
  *  3. Any other year with rails: a rate more than `(1 + cut trigger) × centre` cuts, under the cut's age; a rate
  *     less than `(1 − raise trigger) × min(centre, starting rate)` raises, under the raise's age. Both strict, and
- *     each fires every year again (R5m).
+ *     each fires every year again (R5m). A raise into a year income covers stops at the plan (R5s).
  *  4. A skip multiplies `m` too (R5j), rails or none.
  * R5n's gate (the council, 2026-12-11): a cut or a skip fires only where both the watched year and the landing year
  * draw from savings for living spending ({@link ruleYearCovered}). The watched year is read at the multiplier step 1
  * left; the landing year at the multiplier it would open with WITHOUT the cut or skip being tested, a raise this year
- * included. Held back, each is flagged and `m` does not move. A raise is never held back. So a claim, a death or any
- * plan event in either year can only hold a cut or a skip back, never fire one. With a cut and a skip both due, each is
+ * included. Held back, each is flagged and `m` does not move. So a claim, a death or any plan event in either year can
+ * only hold a cut or a skip back, never fire one. A raise is not gated this way; it has its own stop (R5s, the third
+ * rails' council): where the landing year is covered at the full raised multiplier, the raise stops at 1, so from 1
+ * or above it does not happen and from below it goes no higher than the plan. With a cut and a skip both due, each is
  * taken only if it still lowers the landing year's draw with the other in place: the smaller of the two alone if that
  * already brings the draw to nothing, else the larger alone if that does, else both (the pilot's reading, b9-78, where
  * the ruling's one test and its stand line 1 part; the plan's R5n).
@@ -366,7 +369,7 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
 }
 
 /** Guardrails' two rail tests for one year; returns the cut, raise or no-rails flag (0 when a rate sits between its
- *  rails or past its test's age). A raise is taken here. A cut is only DUE: the settle's R5n gate takes it or holds it
+ *  rails or past its test's age, or when R5s holds a raise back whole). A raise is taken here. A cut is only DUE: the settle's R5n gate takes it or holds it
  *  back, so this never moves `m` for a cut. */
 function guardrailsRails(
   state: RuleState,
@@ -397,7 +400,18 @@ function guardrailsRails(
   const age = ruleRailAge(facts, y.t)
   if (age < rule.cutBeforeAge && rate > upper) return RULE_EVENT.cut
   if (age < rule.raiseBeforeAge && rate < lower) {
-    state.m *= 1 + rule.raiseSize
+    const raised = state.m * (1 + rule.raiseSize)
+    // R5s (the third rails' council, 2026-12-11): a raise whose landing year income still covers at the full raised
+    // multiplier stops at the plan. From under 1 it goes up to 1 at most; from 1 or over it does not happen (no flag:
+    // nothing moved); `m` is never pulled down. Such a raise would be spending above the plan paid for by income the
+    // engine drops, the mirror of a cut that buys nothing.
+    if (y.nextTerms !== undefined && ruleYearCovered(y.nextTerms, raised)) {
+      const capped = Math.max(state.m, Math.min(raised, 1))
+      if (capped === state.m) return 0
+      state.m = capped
+      return RULE_EVENT.raise
+    }
+    state.m = raised
     return RULE_EVENT.raise
   }
   return 0

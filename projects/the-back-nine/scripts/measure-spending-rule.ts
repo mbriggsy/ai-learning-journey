@@ -1169,7 +1169,7 @@ const FC_SINCE_YEARS = 11
 type Arm = 'built' | 'r5g-before' | 'letter' | 'ratio' | 'r5m' | 'rem4' | 'rem5' | 'rem45'
 const ARMS: readonly Arm[] = ['built', 'r5g-before', 'letter', 'ratio', 'r5m', 'rem4', 'rem5', 'rem45']
 const ARM_LABEL: Record<Arm, string> = {
-  built: 'arm 1, the rebuilt rule as committed (no plant)',
+  built: 'arm 1, the rebuilt rule as committed (no plant; since the third ruling’s build it carries remedy 5, the plan’s R5s)',
   'r5g-before': 'arm 2, the rebuilt rule with R5g as before the ruling (the first person’s age throughout)',
   letter: 'arm 3, the letter (a level centre at the starting rate, no first-death restart, no gate, the first person’s age)',
   ratio: 'arm 4, the living-ratio test (Q4’s pre-registered remedy) on the rebuilt rule',
@@ -1730,7 +1730,9 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
   let heldBack = false
   const fired = new Map<number, 1 | 2>()
   const REM4 = ARM === 'rem4' || ARM === 'rem45'
-  const REM5 = ARM === 'rem5' || ARM === 'rem45'
+  // Remedy 5 is the engine's own since the third rails' ruling was built (the plan's R5s), so every arm planted on that
+  // tree carries it; the letter arm, which has no covered-year test at all, would have to plant it out.
+  const REM5 = ARM !== 'letter'
   let restoredAny = false
   let raiseHeldAny = false
   let fcStrictAny = false

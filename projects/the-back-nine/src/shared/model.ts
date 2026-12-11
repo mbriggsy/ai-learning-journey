@@ -1247,7 +1247,10 @@ export interface LedgerRuleYear {
    *  in a year with no rails (KTD4's named causes), in a first-death year that comes after the start year (which fires
    *  nothing) and in the year the money runs out. A first death in the start year itself anchors the rule, so its rails
    *  are tested and recorded, and with a typed starting rate it can fire. The ages are not applied here: past the cut's or
-   *  the raise's age a rate can cross a rail and fire nothing, which {@link events} shows. */
+   *  the raise's age a rate can cross a rail and fire nothing, which {@link events} shows. Nor is a crossing under the
+   *  age always an event: a cut the covered-year gate holds back carries its held-back flag, and a raise stopped whole
+   *  at the plan (R5s: its landing year stays covered) carries NO flag, so a rate under `lower` with no raise flag is
+   *  not an error and must never be read as "raised". */
   readonly rails?: { readonly upper: number; readonly lower: number }
   /** Floor and Ceiling: the year's two bounds, in dollars of living spending: (1 − the lower share) and (1 + the upper
    *  share) times the year's living spending as entered (R2, R5e). PRESENT from the rule's start year on, in every year

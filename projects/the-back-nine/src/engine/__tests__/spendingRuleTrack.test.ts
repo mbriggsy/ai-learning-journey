@@ -198,21 +198,41 @@ describe('a rule-track row’s spending and income not kept are the rule pass’
     expect(rule[3]!.ruleYear!.events).toBe(1 | 8)
   })
 
-  it('income not kept reads the rule’s spending (income $76,000, with nothing taxable)', () => {
+  it('the give-back (R5t): a Guardrails cut past the year’s draw is recorded only down to what income pays (income $76,000, with nothing taxable)', () => {
     // The plan draws 80,000 − 76,000 = $4,000 a year. Year 1 opens at 996,000 × 1.038018 = 1,033,866 (on the steady
     // path); the crash takes year 2's savings to (1,033,866 − 4,000) × 0.65888 = 678,560 against a steady
-    // 1,029,866 × 1.038018 = 1,069,020: 4,000 ÷ 678,560 = 0.59% is past 1.2 × (4,000 ÷ 1,069,020) = 0.45%, a cut, so
-    // year 3 takes $72,000 against $76,000 of income: the loop draws nothing and $4,000 of income is not kept. As
-    // entered the same year spends $80,000 and keeps all its income.
+    // 1,029,866 × 1.038018 = 1,069,020: 4,000 ÷ 678,560 = 0.59% is past 1.2 × (4,000 ÷ 1,069,020) = 0.45%, a cut. Year 3
+    // draws $4,000 without it, so R5n lets it land. The multiplier asks 80,000 × 0.9 = $72,000 against $76,000 of
+    // income: the loop draws nothing, and the cut is recorded as −$4,000 (its draw), never −$8,000. So the row spends
+    // $76,000 and all its income is kept, where before the give-back it read $72,000 with $4,000 of income dropped. As
+    // entered the same year spends $80,000.
     const { full, rule } = tracks(handPlan(40_000, 76_000))
     expect(rule[2]!.ruleYear!.events).toBe(1)
-    expect(rule[3]!.spending).toBe(CUT_ONCE)
-    expect(rule[3]!.incomeNotKept).toBe(4_000)
+    expect(rule[3]!.spending).toBe(76_000)
+    expect(rule[3]!.ruleYear!.livingTaken).toBe(76_000)
+    expect(rule[3]!.ruleYear!.livingEntered).toBe(80_000)
+    expect(rule[3]!.incomeNotKept).toBe(0)
     expect(rule[3]!.draw.roth).toBe(0)
     expect(full[3]!.spending).toBe(80_000)
     expect(full[3]!.incomeNotKept).toBe(0)
-    // Every year: the loop drew the rule's spending less the income, where that is above 0.
-    for (const r of rule) expect(r.draw.roth, `t=${r.t}`).toBeCloseTo(Math.max(0, r.spending! - 76_000), 6)
+    // Every year: the loop drew the recorded spending less the income, exactly, and no income is dropped under the rule.
+    for (const r of rule) {
+      expect(r.draw.roth, `t=${r.t}`).toBeCloseTo(Math.max(0, r.spending! - 76_000), 6)
+      expect(r.incomeNotKept, `t=${r.t}`).toBe(0)
+    }
+  })
+
+  it('income not kept reads the rule’s spending: Floor and Ceiling takes no give-back, so its cut under the income is dropped income', () => {
+    // The same plan and income under Floor and Ceiling. Year 2 opens at 678,560 against a steady 1,069,020: the
+    // multiplier 0.635 is held at 1 − 15% = 0.85, so the year spends 80,000 × 0.85 = $68,000 against $76,000 of income.
+    // The loop draws nothing, and 76,000 − 68,000 = $8,000 of income is not kept (as entered: $80,000 spent, none dropped).
+    const { full, rule } = tracks({ ...handPlan(40_000, 76_000), spendingRule: { ...FLOOR_AND_CEILING, holdFigureReal: 40_000 } })
+    expect(rule[2]!.spending).toBeCloseTo(68_000, 6)
+    expect(rule[2]!.ruleYear!.livingTaken).toBeCloseTo(68_000, 6)
+    expect(rule[2]!.incomeNotKept).toBeCloseTo(8_000, 6)
+    expect(rule[2]!.draw.roth).toBe(0)
+    expect(full[2]!.spending).toBe(80_000)
+    expect(full[2]!.incomeNotKept).toBe(0)
   })
 
   it('the rails a Guardrails row carries, the bounds a Floor and Ceiling row carries, and none on the year the money runs out', () => {

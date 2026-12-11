@@ -76,6 +76,7 @@
  *  - `--costs=<arm-1 files>;<letter-arm files>`: the letter arm's costs beside the rebuilt rule, from the files alone.
  */
 import { writeFileSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { premiumsOf, startTotal, withdrawn } from '@ui/screens/retirement/analysisRuns'
@@ -1366,6 +1367,84 @@ interface H3Tally {
   proofBad: number
   examples: string[]
 }
+/**
+ * R5t, the give-back (the fourth rails' council, 2026-12-11, Q4). `R5T` says whether the tree records a Guardrails cut
+ * only down to what income alone pays (the engine as committed) or records `ruleDelta` itself (`--no-r5t`: the
+ * give-back planted out of `ruleRecordedDelta`). The walk's replay follows it, so its terms proof and gate proof are
+ * also the plant's landing proof.
+ */
+let R5T = true
+/** `--g1`: gather R5t's two build checks on every Guardrails future (G1's digests, G2's count). */
+let G1_ON = false
+/** G1 and G2 for one seed and setting. G1 compares two such readings, one from each tree (`--g1-print=<with>;<without>`). */
+interface G12Reading {
+  /** The tree this was read on carries the give-back. */
+  readonly r5t: boolean
+  /** Per future read, in order, a digest of the MONEY: every field of every rule-track row except the four the record
+   *  alone moves (the row's spending, its income not kept, the living spending taken and the at-essentials flag), then
+   *  the multiplier each rule year opened with, as the walk replayed it. */
+  readonly money: string[]
+  /** Per future read, a digest of those four record fields alone. */
+  readonly record: string[]
+  /** The many-futures run on the tax loop: its whole result less the record's fields of the rule's reading, and those. */
+  manyMoney?: string
+  manyRecord?: string
+  /** The same run with the tax overlay taken off the params (the spine loop), or why it could not run. */
+  spineMoney?: string
+  spineRecord?: string
+  spineRefused?: string
+  /** Rule years (from the start year, the run-out year included) whose multiplier asked for less than the plan. */
+  cutYears: number
+  /** G2: of those, years whose living spending taken is under the plan by more than the year's draw as entered. */
+  g2Fail: number
+  g2Example?: string
+  /** Years the give-back's formula differs from `ruleDelta` (counted on both trees), their futures and their dollars. */
+  gaveBackYears: number
+  gaveBackFutures: number
+  gaveBackDollars: number
+  /** Years the row's living spending is under the plan by more than a cent; of those, years with more than a cent of
+   *  income not kept, and those dollars. */
+  underPlanYears: number
+  underPlanNotKeptYears: number
+  underPlanNotKeptDollars: number
+  /** Settled years whose multiplier asked for less than the cuttable dollars allow, and those the row flags as held. */
+  heldAskedYears: number
+  heldFlagYears: number
+  /** Rule years income covers at the plan (a need of 0 or less before the hold), and of those the years whose
+   *  multiplier asked for less than the plan: the years the give-back records no cut at all. Absent from a reading
+   *  written before the counter. */
+  coveredAtPlanYears?: number
+  coveredAtPlanCutYears?: number
+}
+const newG12 = (): G12Reading => ({ r5t: R5T, money: [], record: [], coveredAtPlanYears: 0, coveredAtPlanCutYears: 0, cutYears: 0, g2Fail: 0, gaveBackYears: 0, gaveBackFutures: 0, gaveBackDollars: 0, underPlanYears: 0, underPlanNotKeptYears: 0, underPlanNotKeptDollars: 0, heldAskedYears: 0, heldFlagYears: 0 })
+/** A value as text with every number exact (JSON's shortest round-trip form; a negative zero kept apart), hashed. */
+const g1Digest = (v: unknown): string =>
+  createHash('sha256')
+    .update(JSON.stringify(v, (_k, x: unknown) => (typeof x === 'number' && Object.is(x, -0) ? '-0' : x)))
+    .digest('hex')
+    .slice(0, 16)
+/** One rule-track row, split into the money and the four fields the record alone moves. */
+function g1SplitRow(row: LedgerYearRow): { readonly money: unknown; readonly record: unknown } {
+  const { spending, incomeNotKept, ruleYear, ...rest } = row
+  if (ruleYear === undefined) return { money: rest, record: { spending, incomeNotKept } }
+  const { livingTaken, events, ...ry } = ruleYear
+  const held = RULE_EVENT.heldAtEssentials
+  return { money: { ...rest, ruleYear: { ...ry, events: events & ~held } }, record: { spending, incomeNotKept, livingTaken, held: (events & held) !== 0 } }
+}
+/** The rule's reading's fields that read the recorded spending (R5t moves them; G1 leaves them out of the money). */
+const G1_RECORD_KEYS = ['lowestRatio', 'lowestRatioYear', 'lowestRuleLiving', 'lowestPlanLiving', 'cuts', 'cutsAfterDeath', 'yearsAtEssentials', 'medianRatioByYear', 'survivorMedianRatioByYear'] as const
+/** A many-futures run, split the same way: the whole result with the rule's record fields taken out, and those fields. */
+function g1SplitRun(dist: Distribution, read: SpendingRuleRead): { readonly money: string; readonly record: string } {
+  const { rule: _rule, ...rest } = dist
+  const moneyRead: Record<string, unknown> = { ...read }
+  const record: Record<string, unknown> = {}
+  for (const k of G1_RECORD_KEYS) {
+    record[k] = read[k]
+    delete moneyRead[k]
+  }
+  return { money: g1Digest({ ...rest, rule: moneyRead }), record: g1Digest(record) }
+}
+
 /** Where the walk leaves a future's fired events for the H1 pass (set by `measureU4Seed` around each walk). */
 let H1_SINK: H1Event[] | undefined
 /** `--h1`: run the step-removal count (the tree must carry the planted switch; a run without it stops at its first proof). */
@@ -1610,6 +1689,8 @@ interface U4RowsReading {
   gateChecked?: number
   gateMismatch?: number
   gateExample?: string
+  /** R5t's two build checks (`--g1`; the fourth rails' council, Q4), Guardrails only. */
+  g12?: G12Reading
   /** The rows' own counts of the two observation flags (never "the rule fired"). */
   cutWithheldFlags?: number
   skipWithheldFlags?: number
@@ -2049,6 +2130,10 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
   let rrNoRails: Cause | 'none' = 'none'
   let rrMaxReading = -1
   const watch = ctx.p === 12 && guard ? { p: 12, d: d ?? null, resetScale: null as number | null, events: [] as number[] } : undefined
+  /** R5t's build checks (`--g1`, Guardrails): the reading, the multiplier each rule year opened with, any give-back. */
+  const g12 = G1_ON && guard ? (acc.g12 ??= newG12()) : undefined
+  const mSeq: number[] = []
+  let gaveBackAny = false
   for (const r of rows) {
     const t = r.t
     if (r.ranOut) ranOutAt = t
@@ -2080,19 +2165,53 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
     const ratio = L !== undefined && taken !== undefined && L > 0 ? taken / L : undefined
     const held = has(ry.events, RULE_EVENT.heldAtEssentials)
     const mOpen = guard ? mCarried : mFc
+    const tm = terms[t]
+    const yc = cash[t]
+    // The dollars the multiplier moves, and the dollars the row records (R5t, worked here by hand from the terms, never
+    // through the engine's function): on the Guardrails pass a cut only down to what income alone pays. `giveBack` is
+    // the formula's figure on either tree; the tree's own record is `recDelta`.
+    const rawDelta = tm !== undefined ? ruleDelta(mOpen, tm) : 0
+    const giveBack = guard && tm !== undefined && rawDelta < 0 ? Math.max(rawDelta, Math.min(0, 0 - tm.netUnclamped)) : rawDelta
+    const recDelta = R5T ? giveBack : rawDelta
+    mSeq.push(mOpen)
     // The run-out year never settles, so its row carries no hold flag even where its spending stood at the essentials:
-    // it is left out of the check.
-    if (ratio !== undefined && !held && !r.ranOut) {
+    // it is left out of the check. So is a year the give-back moved the record in: its ratio is not the multiplier's
+    // (the terms proof below holds that year's living spending to the bit against the replayed multiplier instead).
+    if (ratio !== undefined && !held && !r.ranOut && recDelta === rawDelta) {
       acc.mChecked++
       acc.mMaxGap = Math.max(acc.mMaxGap, Math.abs(ratio - mOpen) / mOpen)
+    }
+    if (g12 !== undefined && tm !== undefined && L !== undefined && taken !== undefined) {
+      if (tm.netUnclamped <= 0) {
+        g12.coveredAtPlanYears = (g12.coveredAtPlanYears ?? 0) + 1
+        if (rawDelta < 0) g12.coveredAtPlanCutYears = (g12.coveredAtPlanCutYears ?? 0) + 1
+      }
+      if (rawDelta < 0) {
+        g12.cutYears++
+        // G2, on the row's own figure: the living spending taken is never under the plan by more than the year's draw.
+        if (!(taken >= tm.living + (0 - Math.max(0, tm.netUnclamped)))) {
+          g12.g2Fail++
+          g12.g2Example ??= `${ctx.key}, future ${ctx.p}, year ${t}: living spending taken ${taken} against ${tm.living} as entered, a need of ${tm.netUnclamped} before the hold at 0; the multiplier ${mOpen} asks ${rawDelta}`
+        }
+      }
+      if (giveBack !== rawDelta) {
+        g12.gaveBackYears++
+        g12.gaveBackDollars += giveBack - rawDelta
+        gaveBackAny = true
+      }
+      if (taken < L - 0.01) {
+        g12.underPlanYears++
+        if (r.incomeNotKept > 0.01) {
+          g12.underPlanNotKeptYears++
+          g12.underPlanNotKeptDollars += r.incomeNotKept
+        }
+      }
     }
     // The re-run's terms proof: the year's terms and cash from `cashTermsForYear`, against the row, each to the bit. The
     // row's spending is the year's spending plus the rule's delta and its income not kept is the year's income past that
     // spending (`ledgerYearRow`); the living spending taken is L plus the delta (`rulePassNet`).
-    const tm = terms[t]
-    const yc = cash[t]
     if (tm !== undefined && yc !== undefined && L !== undefined && taken !== undefined) {
-      const delta = ruleDelta(mOpen, tm)
+      const delta = recDelta
       const spendWant = yc.spendingReal + delta
       const notKeptWant = Math.max(0, yc.nonPortfolio - spendWant)
       acc.termsChecked = (acc.termsChecked ?? 0) + 1
@@ -2202,6 +2321,13 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
       // to the one taken, 1 − X ÷ L (R5l), read from the terms, never from the row's flag (the flag is checked below).
       const heldPred = tm.living > 0 && (mOpen - 1) * tm.living < -tm.cuttable
       const mHeld = heldPred ? 1 - tm.cuttable / tm.living : mOpen
+      // The row's at-essentials FLAG reads the recorded spending (R5t): set only where the recorded cut stood at the
+      // cuttable dollars. The hold's write above stays the multiplier's own.
+      const heldFlagPred = heldPred && recDelta <= 0 - tm.cuttable
+      if (g12 !== undefined) {
+        if (heldPred) g12.heldAskedYears++
+        if (held) g12.heldFlagYears++
+      }
       // R5n's gate, the watched year's half, at the multiplier after the hold.
       const watchedCovered = ruleYearCovered(tm, mHeld)
       // Q1's line 4: a covered watched year, the multiplier under 1, savings at or above the steady path it opened with.
@@ -2386,9 +2512,9 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
       if (takeSkip) m *= skipFactor
       // THE GATE PROOF: every replayed flag against the row's.
       acc.gateChecked = (acc.gateChecked ?? 0) + 1
-      if (!(heldPred === held && raisePred === raise && cutDue === (cut || cutWithheld) && takeCut === cut && skipDue === (skip || skipWithheld) && takeSkip === skip)) {
+      if (!(heldFlagPred === held && raisePred === raise && cutDue === (cut || cutWithheld) && takeCut === cut && skipDue === (skip || skipWithheld) && takeSkip === skip)) {
         acc.gateMismatch = (acc.gateMismatch ?? 0) + 1
-        acc.gateExample ??= `${ctx.key}, future ${ctx.p}, year ${t}: replay held ${heldPred}, raise ${raisePred}, cut due ${cutDue} taken ${takeCut}, skip due ${skipDue} taken ${takeSkip}; the row's flags ${ev}`
+        acc.gateExample ??= `${ctx.key}, future ${ctx.p}, year ${t}: replay held ${heldFlagPred}, raise ${raisePred}, cut due ${cutDue} taken ${takeCut}, skip due ${skipDue} taken ${takeSkip}; the row's flags ${ev}`
       }
       // H1's events: a cut the row shows taken; a raise from at or above the plan that is not a level-cap release.
       if (H1_SINK !== undefined) {
@@ -2564,6 +2690,12 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
     prevW = W
     prevD = D
     smid = (smid - D) * ctx.steadyGrowth + C
+  }
+  if (g12 !== undefined) {
+    const split = rows.map(g1SplitRow)
+    g12.money.push(g1Digest([split.map((x) => x.money), mSeq]))
+    g12.record.push(g1Digest(split.map((x) => x.record)))
+    if (gaveBackAny) g12.gaveBackFutures++
   }
   acc.cutEvents += cutEvents
   acc.raiseEvents += raiseEvents
@@ -2922,6 +3054,31 @@ function measureU4Seed(run: SeedRun, kinds: readonly RuleKind[], limit: number |
   }
   if (kinds.includes('FC')) {
     accs.FC!.fcBySince = fcRatios.map((xs, k) => ({ k, median: xs.length === 0 ? Number.NaN : quantile(sorted(xs), 0.5), futures: xs.length }))
+  }
+
+  // G1's two many-futures readings (`--g1`, Guardrails): the run on the tax loop, and the same run on the spine loop
+  // (the tax overlay taken off the params), each split into the money and the record's fields.
+  if (G1_ON) {
+    for (const kind of kinds) {
+      const g12 = accs[kind]?.g12
+      if (g12 === undefined) continue
+      const tax = g1SplitRun(many[kind]!.dist, many[kind]!.read)
+      g12.manyMoney = tax.money
+      g12.manyRecord = tax.record
+      try {
+        const { overlay: _overlay, ...bare } = ruleOn(run, kind)
+        const out = simulate(bare, seed)
+        if (out.indeterminate || out.infeasible) g12.spineRefused = out.reason
+        else if (out.distribution.rule === undefined || 'unread' in out.distribution.rule) g12.spineRefused = 'the rule’s reading is unread on the spine'
+        else {
+          const spine = g1SplitRun(out.distribution, out.distribution.rule)
+          g12.spineMoney = spine.money
+          g12.spineRecord = spine.record
+        }
+      } catch (e) {
+        g12.spineRefused = e instanceof Error ? e.message : String(e)
+      }
+    }
   }
 
   const steady: Partial<Record<RuleKind, SteadyLane>> = {}
@@ -4534,12 +4691,118 @@ function printH1Readings(readings: readonly U4SeedReading[]): void {
   table(['The plan event switched off', 'Event', 'Tested', 'Of those, the kind in force at the anchor', 'Do not fire without the dollars (as worded)', 'Of those: the kind in force at the anchor', 'Of those: a raise the level line alone stops', 'Of those: no rails without the dollars', 'Of those: none of the three', 'Never counted: the money runs out that year without them'], tot)
 }
 
+/**
+ * R5t's two build checks (the fourth rails' council, Q4), from two sets of `--u4 --g1` reading files: the tree with the
+ * give-back, and the same tree with it planted out (`--no-r5t`). G1: every future's money digest, the many-futures run
+ * on the tax loop and the same run on the spine loop are equal across the two. G2: on the tree with the give-back, no
+ * year's living spending is under the plan by more than its draw. Each side's own proofs (the terms to the bit, every
+ * flag replayed) are printed beside them: they say each replay matched its tree.
+ */
+function printG1(withR: readonly U4SeedReading[], withoutR: readonly U4SeedReading[]): void {
+  console.log('## R5t, the give-back: G1 and G2\n')
+  const rows: string[][] = []
+  const rows2: string[][] = []
+  let g1Bad = 0
+  let g2Bad = 0
+  let proofsBad = 0
+  let vacuous = 0
+  const tot = { futures: 0, moneyEqual: 0, recordMoved: 0, cutYears: 0, gaveBackYears: 0, gaveBackDollars: 0, spineRan: 0, cells: 0 }
+  for (const a of withR) {
+    const b = withoutR.find((x) => x.key === a.key)
+    if (b === undefined) throw new Error(`${a.key}: no reading in the second set`)
+    for (const k of GK) {
+      const wa = a.rules[k]?.rows
+      const wb = b.rules[k]?.rows
+      const ga = wa?.g12
+      const gb = wb?.g12
+      if (wa === undefined || wb === undefined || ga === undefined || gb === undefined) throw new Error(`${a.key}, ${k}: a reading with no G1 block (run with --g1)`)
+      if (!ga.r5t || gb.r5t) throw new Error(`${a.key}, ${k}: the first set must be read on the tree with the give-back and the second with it planted out (--no-r5t)`)
+      if (ga.money.length !== gb.money.length) throw new Error(`${a.key}, ${k}: the two sets read different numbers of futures`)
+      const n = ga.money.length
+      let moneyEqual = 0
+      let recordMoved = 0
+      let firstOff = -1
+      for (let i = 0; i < n; i++) {
+        if (ga.money[i] === gb.money[i]) moneyEqual++
+        else if (firstOff < 0) firstOff = i
+        if (ga.record[i] !== gb.record[i]) recordMoved++
+      }
+      const manyEqual = ga.manyMoney !== undefined && ga.manyMoney === gb.manyMoney
+      const spineRan = ga.spineMoney !== undefined && gb.spineMoney !== undefined
+      const spineEqual = spineRan && ga.spineMoney === gb.spineMoney
+      const proofOf = (w: U4RowsReading): boolean => (w.termsExactMismatch ?? 0) === 0 && (w.termsMissing ?? 0) === 0 && (w.gateMismatch ?? 0) === 0 && w.railsMismatch === 0 && w.depletionAgree === w.futuresRead
+      const proofs = proofOf(wa) && proofOf(wb)
+      const g1 = moneyEqual === n && manyEqual && (!spineRan || spineEqual)
+      if (!g1) g1Bad++
+      if (ga.g2Fail > 0) g2Bad++
+      if (!proofs) proofsBad++
+      if (ga.gaveBackYears === 0) vacuous++
+      tot.cells++
+      tot.futures += n
+      tot.moneyEqual += moneyEqual
+      tot.recordMoved += recordMoved
+      tot.cutYears += ga.cutYears
+      tot.gaveBackYears += ga.gaveBackYears
+      tot.gaveBackDollars += ga.gaveBackDollars
+      if (spineRan) tot.spineRan++
+      rows.push([
+        sn(a),
+        k === 'G' ? 'skip on' : 'skip off',
+        n0(n),
+        `${n0(moneyEqual)}${firstOff >= 0 ? ` (first differing: future ${firstOff})` : ''}`,
+        manyEqual ? 'equal' : 'DIFFERS',
+        spineRan ? (spineEqual ? 'equal' : 'DIFFERS') : `not run: ${ga.spineRefused ?? gb.spineRefused ?? 'no reading'}`,
+        n0(recordMoved),
+        `${ga.manyRecord !== gb.manyRecord ? 'moved' : 'same'}; ${spineRan ? (ga.spineRecord !== gb.spineRecord ? 'moved' : 'same') : dash}`,
+        `${n0(wa.termsChecked ?? 0)} / ${n0(wa.termsExactMismatch ?? 0)}; ${n0(wb.termsChecked ?? 0)} / ${n0(wb.termsExactMismatch ?? 0)}`,
+        `${n0(wa.gateChecked ?? 0)} / ${n0(wa.gateMismatch ?? 0)}; ${n0(wb.gateChecked ?? 0)} / ${n0(wb.gateMismatch ?? 0)}`,
+        g1 && proofs ? 'holds' : 'FAILS',
+      ])
+      rows2.push([
+        sn(a),
+        k === 'G' ? 'skip on' : 'skip off',
+        n0(ga.cutYears),
+        `${n0(ga.g2Fail)}; ${n0(gb.g2Fail)}`,
+        `${n0(ga.gaveBackYears)}; ${n0(gb.gaveBackYears)}`,
+        ga.coveredAtPlanYears === undefined ? dash : `${n0(ga.coveredAtPlanYears)} / ${n0(ga.coveredAtPlanCutYears ?? 0)}`,
+        `${n0(ga.gaveBackFutures)}`,
+        `$${n0(ga.gaveBackDollars)}`,
+        `${n0(ga.underPlanYears)}; ${n0(gb.underPlanYears)}`,
+        `${n0(ga.underPlanNotKeptYears)} ($${n0(ga.underPlanNotKeptDollars)}); ${n0(gb.underPlanNotKeptYears)} ($${n0(gb.underPlanNotKeptDollars)})`,
+        `${n0(ga.heldAskedYears)} / ${n0(ga.heldFlagYears)}; ${n0(gb.heldAskedYears)} / ${n0(gb.heldFlagYears)}`,
+        ga.g2Fail === 0 ? 'holds' : 'FAILS',
+      ])
+      if (ga.g2Example !== undefined) console.log(`G2's first failing year: ${ga.g2Example}\n`)
+    }
+  }
+  console.log('G1. A digest per future covers every field of every rule-track row except the four the record alone moves (spending, income not kept, living spending taken, the at-essentials flag), then the multiplier each rule year opened with. "With; without" pairs read the tree with the give-back first.\n')
+  table(
+    ['Seed', 'Setting', 'Futures read', 'Futures whose money is equal to the bit', 'The many-futures run, tax loop', 'The many-futures run, spine loop', 'Futures whose record moved', 'The reading’s record fields: tax loop; spine', 'Terms proof, rows / off (with; without)', 'Flags replayed, years / off (with; without)', 'G1'],
+    rows,
+  )
+  console.log('\nG2 and what the give-back moved. "With; without" as above.\n')
+  table(
+    ['Seed', 'Setting', 'Years the multiplier asked for less than the plan', 'Of those, recorded deeper than the year’s draw (with; without)', 'Years the give-back’s formula bites (with; without)', 'Years income covers the plan whole / of those with the multiplier under the plan (with)', 'Futures with one', 'Dollars given back', 'Years under the plan (with; without)', 'Of those, with income not kept (with; without)', 'Years the multiplier asked past the cuttable dollars / flagged at the essentials (with; without)', 'G2'],
+    rows2,
+  )
+  console.log(`\nTotals: ${n0(tot.cells)} seed-and-setting pairs, ${n0(tot.futures)} futures; money equal in ${n0(tot.moneyEqual)}; the record moved in ${n0(tot.recordMoved)}; ${n0(tot.cutYears)} years asked for less than the plan, the give-back bit in ${n0(tot.gaveBackYears)} of them and gave back $${n0(tot.gaveBackDollars)}; the spine loop ran on ${n0(tot.spineRan)} pairs.`)
+  console.log(`\nG1 ${g1Bad === 0 && proofsBad === 0 ? 'HOLDS' : 'FAILS'} (${n0(g1Bad)} pairs with money that differs, ${n0(proofsBad)} with a proof off). G2 ${g2Bad === 0 ? 'HOLDS' : 'FAILS'} (${n0(g2Bad)} pairs with a year recorded deeper than its draw). The give-back never bit on ${n0(vacuous)} of ${n0(tot.cells)} pairs, where G1 is read on equal records.`)
+}
+
 async function u4Main(arg: (flag: string) => string | undefined): Promise<void> {
   const kinds = (arg('rules')?.split(',') ?? [...RULE_KINDS]) as RuleKind[]
   for (const k of kinds) if (!RULE_KINDS.includes(k)) throw new Error(`unknown rule ${k} (G, G0 or FC)`)
   H1_ON = process.argv.includes('--h1')
   H3_ON = process.argv.includes('--h3')
   H2_ON = arg('h2-out') !== undefined
+  R5T = !process.argv.includes('--no-r5t')
+  G1_ON = process.argv.includes('--g1')
+  const g1From = arg('g1-print')
+  if (g1From !== undefined) {
+    const [a, b] = g1From.split(';')
+    printG1(loadU4(a!), loadU4(b!))
+    return
+  }
   const h1From = arg('h1-print')
   if (h1From !== undefined) {
     printH1(loadU4(h1From))
@@ -4643,7 +4906,7 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
 
 async function main(): Promise<void> {
   const arg = (flag: string) => process.argv.find((a) => a.startsWith(`--${flag}=`))?.slice(flag.length + 3)
-  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q4-like=') || a.startsWith('--rem4b=') || a.startsWith('--h1-print=') || a.startsWith('--h3-print=') || a.startsWith('--h2=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
+  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q4-like=') || a.startsWith('--rem4b=') || a.startsWith('--h1-print=') || a.startsWith('--h3-print=') || a.startsWith('--g1-print=') || a.startsWith('--h2=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
     await u4Main(arg)
     return
   }

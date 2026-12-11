@@ -1238,7 +1238,9 @@ export interface LedgerRuleYear {
   readonly watchedRate: number
   /** The year's living spending under the rule, and as entered (real $). PRESENT in every year the run draws for (from
    *  the rule's start year on, and in a retired-or-unclamped year before it, where the two are equal); absent in a
-   *  working year the run holds to salary, which has no living spending to move. */
+   *  working year the run holds to salary, which has no living spending to move. On the Guardrails pass a cut is
+   *  recorded only down to what income alone pays that year, up to the plan (R5t): in a year income covers, the
+   *  spending taken stays above the multiplier's share of the plan, and the row's draw is 0 either way. */
   readonly livingTaken?: number
   readonly livingEntered?: number
   /** Guardrails: the two rails the year's watched rate was tested against (each a rate, a fraction like the rate):
@@ -1385,7 +1387,8 @@ export interface SpendingRuleRead {
   readonly lowestRatioYear: readonly number[]
   readonly lowestRuleLiving: readonly number[]
   readonly lowestPlanLiving: readonly number[]
-  /** Per future: Guardrails' cuts that changed the next year's spending. */
+  /** Per future: Guardrails' cuts that changed the next year's recorded spending (R5t: a cut that leaves the year
+   *  paid by income, as the rule with no cut would have, changes none). */
   readonly cuts: readonly number[]
   /** Per future: Guardrails' cuts the essentials stopped whole (no spending changed). */
   readonly cutsStoppedWhole: readonly number[]

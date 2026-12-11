@@ -365,6 +365,44 @@ describe('Guardrails: U1’s rail sequence through both loops, with the quiet fi
     const r = rothLoop(2_000_000, RETURNS.slice(0, 2).concat(0), [80_000, 80_000, 0], { pass: p })
     checkClaim(p, r.depletionYear, r.terminalReal)
   })
+
+  // The give-back (R5t; the fourth rails' council, 2026-12-11). The same first two years, with income of 75,000 from
+  // year 2: the plan draws 80,000 − 75,000 = 5,000 there, so year 1's cut is NOT held back (the landing year draws).
+  //   year 1: 1,600,000, draws 80,000 (5.0% > 4.8%: a cut, m → 0.9)
+  //   year 2: 2,000,000. The multiplier asks 80,000 × 0.9 = 72,000, under the 75,000 of income: the year draws 0, and
+  //           the cut is recorded as −5,000 (its draw), never −8,000. Living spending reads 75,000, a ratio of 0.9375.
+  //           Its rate, 0, is under the lower rail: a raise (the last year, so nothing lands).
+  // The money: the year draws nothing and earns nothing, so the future ends on 2,000,000, the figure −8,000 gives too.
+  const givePass = () =>
+    passOf(RULE, [...yearTerms(2, 80_000, 80_000), { netUnclamped: 5_000, living: 80_000, cuttable: 80_000 }], {
+      dollars: [80_000, 80_000, 5_000],
+      credits: fill(3, 80_000),
+    })
+  const checkGive = (p: RulePass, depletionYear: number, terminal: number) => {
+    expect(p.tally.events).toEqual([0, RULE_EVENT.cut, RULE_EVENT.raise])
+    expect(p.tally.ruleLiving).toEqual([80_000, 80_000, 75_000])
+    expect(p.tally.planLiving).toEqual([80_000, 80_000, 80_000])
+    expect(p.tally.delta).toEqual([0, 0, -5_000])
+    expect(p.tally.ratio).toEqual([1, 1, 0.9375])
+    // The cut is counted where it landed: it changed the recorded spending (75,000 where no cut records 80,000).
+    expect([p.tally.cuts, p.tally.cutsStoppedWhole, p.tally.yearsAtEssentials]).toEqual([1, 0, 0])
+    // The multiplier is the rule's own, untouched by the record: 0.9, then the raise.
+    expect(p.state.m).toBeCloseTo(0.9 * 1.1, 15)
+    expect(depletionYear).toBe(NEVER_DEPLETED)
+    expect(terminal).toBeCloseTo(2_000_000, 4)
+  }
+
+  it('the give-back: a cut past the year’s draw is recorded down to what income pays, through runDecumulation', () => {
+    const p = givePass()
+    const r = spineLoop(2_000_000, RETURNS.slice(0, 2).concat(0), [80_000, 80_000, 5_000], { pass: p })
+    checkGive(p, r.depletionYear, r.terminalReal)
+  })
+
+  it('the give-back, through runTaxAwareDecumulation (all Roth, no Medicare)', () => {
+    const p = givePass()
+    const r = rothLoop(2_000_000, RETURNS.slice(0, 2).concat(0), [80_000, 80_000, 5_000], { pass: p })
+    checkGive(p, r.depletionYear, r.terminalReal)
+  })
 })
 
 describe('at the loop: the entered record is an observation, and a rule that moves nothing is the entered pass', () => {
@@ -812,6 +850,48 @@ describe('a Guardrails cut is counted in the year it lands (KTD7)', () => {
     expect(s.tally.events[1]).toBe(RULE_EVENT.skipWithheld)
     expect(s.tally.skips).toBe(1)
     expect(s.state.m).toBeCloseTo(1 / 1.03, 15)
+  })
+
+  it('a cut the give-back absorbs whole is neither a counted cut nor one the essentials stopped (R5t)', () => {
+    // Prices rise 25% in year 1, so the skip's factor is 1 ÷ 1.25 = 0.8 against the cut's 0.9: the cut is the smaller
+    // move (R5j). Year 2 has income of 75,000 against 80,000 of living spending: a draw of 5,000 at the plan.
+    //  - With the cut in the rule: the cut alone (0.9 asks 72,000) already leaves year 2 paid by income, so the cut is
+    //    taken alone and the skip held back. Year 2 records max(−8,000, −5,000) = −5,000.
+    //  - With no cut in the rule: the skip alone (0.8 asks 64,000) does the same and is taken. Year 2 records
+    //    max(−16,000, −5,000) = −5,000.
+    // The recorded spending is 75,000 either way, so the cut changed none and is not counted; and the two multipliers
+    // ask for different dollars (−8,000 and −16,000), so the essentials did not stop it. Before the give-back it read
+    // 72,000 against 64,000 and counted as a cut.
+    const skipRule = { ...GUARDRAILS, skipInflationAfterLoss: true }
+    const landing: SpendingRuleYearTerms = { netUnclamped: 5_000, living: 80_000, cuttable: 80_000 }
+    const p = passOf(skipRule, [...yearTerms(2, 80_000, 80_000), landing], { dollars: [80_000, 80_000, 5_000], credits: fill(3, 80_000) }, {
+      skip: { zeroNominalReal: -0.2, priceRates: fill(3, 0.25) },
+    })
+    rulePassNet(p, 0, 2_000_000, 80_000)
+    rulePassSettle(p, 0, 80_000, 0)
+    rulePassNet(p, 1, 1_600_000, 80_000)
+    rulePassSettle(p, 1, 80_000, -0.3) // 5% > 4.8%: a cut is due; the return is under the line: the skip is due too
+    expect(p.tally.events[1]).toBe(RULE_EVENT.cut | RULE_EVENT.skipWithheld)
+    expect(p.state.m).toBeCloseTo(0.9, 15)
+    expect(p.tally.pendingCutWithout).toBeCloseTo(0.8, 15)
+    expect(rulePassNet(p, 2, 2_000_000, 5_000)).toBe(0)
+    expect(p.tally.delta[2]).toBe(-5_000)
+    expect(p.tally.ruleLiving[2]).toBe(75_000)
+    expect([p.tally.cuts, p.tally.cutsStoppedWhole]).toEqual([0, 0])
+  })
+
+  it('a rule year whose terms are not finite numbers throws (the pass’s catch voids the reading), each of the three', () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      for (const field of ['netUnclamped', 'living', 'cuttable'] as const) {
+        const p = passOf(RULE, [{ netUnclamped: 80_000, living: 80_000, cuttable: 80_000, [field]: bad }], { dollars: [80_000], credits: [80_000] })
+        expect(() => rulePassNet(p, 0, 2_000_000, 80_000), `${field} = ${bad}`).toThrow(/terms are not finite numbers/)
+      }
+    }
+    // Before the start year the terms are not read, so nothing throws there (the year is the loop's own).
+    const early = passOf(RULE, [{ netUnclamped: Number.NaN, living: 80_000, cuttable: 0 }, ...yearTerms(1, 80_000, 80_000)], { dollars: fill(2, 80_000), credits: fill(2, 80_000) }, {
+      facts: { ...FACTS, startYear: 1 },
+    })
+    expect(rulePassNet(early, 0, 2_000_000, 12_345)).toBe(12_345)
   })
 
   it('a year inside the horizon with no terms after the start is a defect, never read as "nothing lands"', () => {

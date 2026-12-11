@@ -8745,3 +8745,135 @@ Years under the plan, and of those the years with income not kept and their doll
 ### If G1 fails
 
 A future whose money digest differs is traced to its first differing row and field. If the cause is a money figure that legitimately reads the recorded spending, the ruling's fallback applies: no R5t. If the cause is a defect in the build or in this method, it is fixed and both runs are taken again.
+
+## R5t, the give-back: G1 and G2, measured (2026-12-11, b9-82)
+
+**G1 holds and G2 holds. R5t is built.** Not yet read by an independent verifier: the ruling's one verifier reads it with the final form.
+
+### What ran
+
+- The tree with the give-back: `src/engine/spendingRule.ts` sha256 `50d9fb9e…`, `simulate.ts` `f2c1b1f1…`, `taxOverlay.ts` `eaa63b69…` (the last unchanged from `0d1b0ba6a`). Then the same tree with `ruleRecordedDelta`'s one return planted to `delta` (`cfba992b…`), run with `--no-r5t`, and restored by hash to `50d9fb9e…` before any gate.
+- All 20 seeds, skip on and off: 40 seed-and-setting pairs, 248,000 futures, each run alone on the rule's ledger track on both trees. **A correction to the method above:** the 14 retired seeds read 2,000 futures each and the 6 still-working seeds 16,000 each (the date search's own count), not 2,000 each.
+- The "with" side was read twice (the script gained one counter between the readings; no engine file changed). The second reading's digests equal the first's on all 40 pairs, and the tables below are the second's.
+
+### G1: the money is equal to the bit
+
+- **The tax loop, future by future:** 248,000 of 248,000 futures carry the same money digest on both trees (every field of every row but the four the record moves, and the multiplier each rule year opened with).
+- **The many-futures run on the tax loop:** equal on 40 of 40 pairs.
+- **The spine loop:** equal on the 20 skip-off pairs. The 20 skip-on pairs cannot run there: the engine refuses a skip without the tax overlay ("its size is the price index's rate for the year, which reads the plan's build year"). So no household can run the skip on the spine loop, and G1's "both loops" is read on the skip-off setting there.
+- **Each replay matched its tree.** The terms proof (each row's living spending taken, spending, Social Security and income not kept against the replayed terms and multiplier, to the bit) reads 0 rows off on both trees, on every pair; so does the replay of every settle's flags. On the planted tree the two proofs are the plant's landing proof.
+- **The presence check.** The record moved in 6,088 futures: the give-back's formula differs from `ruleDelta` in 53,153 of the 2,055,209 years whose multiplier asked for less than the plan, the same years on both trees, and gives back $56,417,436 over them. On 18 of the 40 pairs it never bit (`retired` and `surpluswidestrelief` with the skip off, and `borderline`, `offtracktypical`, `failing`, `budget`, `dip`, `datesplit`, `daterepeat` and `datefixed` on both settings); there G1 is read on equal records and proves nothing by itself.
+- **One branch of the formula never ran on a seed.** In 679,168 rule years income covers the plan whole (a need of 0 or less: `surpluswidestrelief` and `datefixed`), and in none of them was the multiplier under the plan. So every one of the 53,153 years is the other branch: a year that draws, with a cut deeper than its draw. The branch that records no cut at all is pinned only by the unit tests (`spendingRule.test.ts`, by hand and over a grid; the cut held back in a claim year, `spendingRulePass.test.ts`).
+
+### G2: no cut is recorded deeper than the year's draw
+
+0 years off on the tree with the give-back, on every pair. The same count on the planted tree reads 53,153 years (the years the formula bites), so the count can fail.
+
+### What the give-back moved (reported, clearing nothing)
+
+- **Income not kept in a year under the plan:** 0 years on the tree with the give-back, on every pair; 53,153 years and $56,417,436 without it. The dollars given back are exactly the income the cut years dropped.
+- **Years under the plan:** the same on both trees, on every pair (each year the give-back touched still spends less than the plan, since every one of them draws as entered).
+- **The at-essentials flag:** set in fewer years on five pairs (`health` skip on 85 of 86, `healthline` skip on 86 of 88, `surplus` skip off 0 of 1, `date` skip on 3,565 of 3,628 and skip off 511 of 782): years the multiplier asked past the cuttable dollars while income paid the year above the essentials. The hold's write in those years is the same on both trees (the money digest carries the multiplier).
+- **The reading's record fields** (the lowest ratio and its dollars, the cut count, years at the essentials, the two median tracks) moved on 19 pairs on the tax loop and on 4 of the 20 spine pairs (`health`, `healthss`, `healthline`, `surplus`).
+
+### The pilot's reading (not verified)
+
+The give-back is money-neutral on every future measured, as the ruling's algebra says, on both loops. It bites where a plan's income pays part of the spending and a cut goes past the draw: `healthss` (10,390 of its 36,382 years under the plan with the skip on, 10,186 of 24,110 with it off), `surplus`, `date65` and `date` most. It never met a year income covers whole, because the multiplier was never under the plan in one. The ruling's re-reads that the final form moves again (line 4, the 1-in-10 deepest year, futures at the essentials) are left for the measurement session on the final form.
+
+### The tables
+
+G1. A digest per future covers every field of every rule-track row except the four the record alone moves (spending, income not kept, living spending taken, the at-essentials flag), then the multiplier each rule year opened with. "With; without" pairs read the tree with the give-back first.
+
+| Seed | Setting | Futures read | Futures whose money is equal to the bit | The many-futures run, tax loop | The many-futures run, spine loop | Futures whose record moved | The reading’s record fields: tax loop; spine | Terms proof, rows / off (with; without) | Flags replayed, years / off (with; without) | G1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `retired` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 13 | moved; — | 53,474 / 0; 53,474 / 0 | 53,456 / 0; 53,456 / 0 | holds |
+| `retired` | skip off | 2,000 | 2,000 | equal | equal | 0 | same; same | 53,247 / 0; 53,247 / 0 | 53,157 / 0; 53,157 / 0 | holds |
+| `borderline` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 46,529 / 0; 46,529 / 0 | 46,328 / 0; 46,328 / 0 | holds |
+| `borderline` | skip off | 2,000 | 2,000 | equal | equal | 0 | same; same | 45,325 / 0; 45,325 / 0 | 44,878 / 0; 44,878 / 0 | holds |
+| `offtracktypical` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 42,066 / 0; 42,066 / 0 | 40,654 / 0; 40,654 / 0 | holds |
+| `offtracktypical` | skip off | 2,000 | 2,000 | equal | equal | 0 | same; same | 40,119 / 0; 40,119 / 0 | 38,577 / 0; 38,577 / 0 | holds |
+| `failing` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 2,000 / 0; 2,000 / 0 | 0 / 0; 0 / 0 | holds |
+| `failing` | skip off | 2,000 | 2,000 | equal | equal | 0 | same; same | 2,000 / 0; 2,000 / 0 | 0 / 0; 0 / 0 | holds |
+| `budget` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 46,438 / 0; 46,438 / 0 | 46,227 / 0; 46,227 / 0 | holds |
+| `budget` | skip off | 2,000 | 2,000 | equal | equal | 0 | same; same | 45,593 / 0; 45,593 / 0 | 45,185 / 0; 45,185 / 0 | holds |
+| `surpluswidestrelief` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 3 | moved; — | 53,468 / 0; 53,468 / 0 | 53,453 / 0; 53,453 / 0 | holds |
+| `surpluswidestrelief` | skip off | 2,000 | 2,000 | equal | equal | 0 | same; same | 53,315 / 0; 53,315 / 0 | 53,249 / 0; 53,249 / 0 | holds |
+| `health` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 38 | moved; — | 64,665 / 0; 64,665 / 0 | 64,663 / 0; 64,663 / 0 | holds |
+| `health` | skip off | 2,000 | 2,000 | equal | equal | 27 | moved; moved | 64,637 / 0; 64,637 / 0 | 64,628 / 0; 64,628 / 0 | holds |
+| `healthss` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 970 | moved; — | 60,620 / 0; 60,620 / 0 | 60,620 / 0; 60,620 / 0 | holds |
+| `healthss` | skip off | 2,000 | 2,000 | equal | equal | 938 | moved; moved | 60,620 / 0; 60,620 / 0 | 60,620 / 0; 60,620 / 0 | holds |
+| `healthgap` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 85 | moved; — | 94,032 / 0; 94,032 / 0 | 93,726 / 0; 93,726 / 0 | holds |
+| `healthgap` | skip off | 2,000 | 2,000 | equal | equal | 48 | same; same | 91,375 / 0; 91,375 / 0 | 90,797 / 0; 90,797 / 0 | holds |
+| `healthline` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 48 | moved; — | 64,669 / 0; 64,669 / 0 | 64,667 / 0; 64,667 / 0 | holds |
+| `healthline` | skip off | 2,000 | 2,000 | equal | equal | 31 | moved; moved | 64,641 / 0; 64,641 / 0 | 64,634 / 0; 64,634 / 0 | holds |
+| `surplus` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 613 | moved; — | 53,539 / 0; 53,539 / 0 | 53,539 / 0; 53,539 / 0 | holds |
+| `surplus` | skip off | 2,000 | 2,000 | equal | equal | 503 | moved; moved | 53,539 / 0; 53,539 / 0 | 53,539 / 0; 53,539 / 0 | holds |
+| `inherited` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 25 | moved; — | 53,539 / 0; 53,539 / 0 | 53,539 / 0; 53,539 / 0 | holds |
+| `inherited` | skip off | 2,000 | 2,000 | equal | equal | 4 | moved; same | 53,538 / 0; 53,538 / 0 | 53,537 / 0; 53,537 / 0 | holds |
+| `mortgage` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 1 | same; — | 48,025 / 0; 48,025 / 0 | 47,058 / 0; 47,058 / 0 | holds |
+| `mortgage` | skip off | 2,000 | 2,000 | equal | equal | 1 | same; same | 46,270 / 0; 46,270 / 0 | 45,133 / 0; 45,133 / 0 | holds |
+| `homesale` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 13 | moved; — | 53,530 / 0; 53,530 / 0 | 53,528 / 0; 53,528 / 0 | holds |
+| `homesale` | skip off | 2,000 | 2,000 | equal | equal | 1 | moved; same | 53,508 / 0; 53,508 / 0 | 53,499 / 0; 53,499 / 0 | holds |
+| `date` | skip on | 16,000 | 16,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 569 | moved; — | 385,462 / 0; 385,462 / 0 | 384,747 / 0; 384,747 / 0 | holds |
+| `date` | skip off | 16,000 | 16,000 | equal | equal | 269 | moved; same | 383,377 / 0; 383,377 / 0 | 382,337 / 0; 382,337 / 0 | holds |
+| `date65` | skip on | 16,000 | 16,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 1,272 | moved; — | 429,502 / 0; 429,502 / 0 | 429,456 / 0; 429,456 / 0 | holds |
+| `date65` | skip off | 16,000 | 16,000 | equal | equal | 616 | moved; same | 429,117 / 0; 429,117 / 0 | 428,956 / 0; 428,956 / 0 | holds |
+| `dip` | skip on | 16,000 | 16,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 464,011 / 0; 464,011 / 0 | 462,162 / 0; 462,162 / 0 | holds |
+| `dip` | skip off | 16,000 | 16,000 | equal | equal | 0 | same; same | 462,926 / 0; 462,926 / 0 | 460,969 / 0; 460,969 / 0 | holds |
+| `datesplit` | skip on | 16,000 | 16,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 389,742 / 0; 389,742 / 0 | 388,636 / 0; 388,636 / 0 | holds |
+| `datesplit` | skip off | 16,000 | 16,000 | equal | equal | 0 | same; same | 387,379 / 0; 387,379 / 0 | 385,885 / 0; 385,885 / 0 | holds |
+| `daterepeat` | skip on | 16,000 | 16,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 431,452 / 0; 431,452 / 0 | 429,460 / 0; 429,460 / 0 | holds |
+| `daterepeat` | skip off | 16,000 | 16,000 | equal | equal | 0 | same; same | 430,587 / 0; 430,587 / 0 | 428,507 / 0; 428,507 / 0 | holds |
+| `datefixed` | skip on | 16,000 | 16,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 556,481 / 0; 556,481 / 0 | 555,791 / 0; 555,791 / 0 | holds |
+| `datefixed` | skip off | 16,000 | 16,000 | equal | equal | 0 | same; same | 556,088 / 0; 556,088 / 0 | 555,357 / 0; 555,357 / 0 | holds |
+
+
+G2 and what the give-back moved. "With; without" as above.
+
+| Seed | Setting | Years the multiplier asked for less than the plan | Of those, recorded deeper than the year’s draw (with; without) | Years the give-back’s formula bites (with; without) | Years income covers the plan whole / of those with the multiplier under the plan (with) | Futures with one | Dollars given back | Years under the plan (with; without) | Of those, with income not kept (with; without) | Years the multiplier asked past the cuttable dollars / flagged at the essentials (with; without) | G2 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `retired` | skip on | 31,288 | 0; 62 | 62; 62 | 0 / 0 | 13 | $65,658 | 31,288; 31,288 | 0 ($0); 62 ($65,658) | 9 / 9; 9 / 9 | holds |
+| `retired` | skip off | 20,551 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 20,551; 20,551 | 0 ($0); 0 ($0) | 0 / 0; 0 / 0 | holds |
+| `borderline` | skip on | 36,706 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 36,706; 36,706 | 0 ($0); 0 ($0) | 4 / 4; 4 / 4 | holds |
+| `borderline` | skip off | 14,180 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 14,180; 14,180 | 0 ($0); 0 ($0) | 0 / 0; 0 / 0 | holds |
+| `offtracktypical` | skip on | 24,860 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 24,860; 24,860 | 0 ($0); 0 ($0) | 11 / 11; 11 / 11 | holds |
+| `offtracktypical` | skip off | 13,525 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 13,525; 13,525 | 0 ($0); 0 ($0) | 1 / 1; 1 / 1 | holds |
+| `failing` | skip on | 0 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 0; 0 | 0 ($0); 0 ($0) | 0 / 0; 0 / 0 | holds |
+| `failing` | skip off | 0 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 0; 0 | 0 ($0); 0 ($0) | 0 / 0; 0 / 0 | holds |
+| `budget` | skip on | 36,309 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 36,309; 36,309 | 0 ($0); 0 ($0) | 539 / 539; 539 / 539 | holds |
+| `budget` | skip off | 14,304 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 14,304; 14,304 | 0 ($0); 0 ($0) | 105 / 105; 105 / 105 | holds |
+| `surpluswidestrelief` | skip on | 14,575 | 0; 26 | 26; 26 | 31,841 / 0 | 3 | $71,179 | 14,575; 14,575 | 0 ($0); 26 ($71,179) | 0 / 0; 0 / 0 | holds |
+| `surpluswidestrelief` | skip off | 2,763 | 0; 0 | 0; 0 | 31,841 / 0 | 0 | $0 | 2,763; 2,763 | 0 ($0); 0 ($0) | 0 / 0; 0 / 0 | holds |
+| `health` | skip on | 35,222 | 0; 174 | 174; 174 | 0 / 0 | 38 | $124,108 | 35,222; 35,222 | 0 ($0); 174 ($124,108) | 86 / 85; 86 / 86 | holds |
+| `health` | skip off | 24,628 | 0; 96 | 96; 96 | 0 / 0 | 27 | $239,435 | 24,628; 24,628 | 0 ($0); 96 ($239,435) | 4 / 4; 4 / 4 | holds |
+| `healthss` | skip on | 36,382 | 0; 10,390 | 10,390; 10,390 | 0 / 0 | 970 | $4,080,139 | 36,382; 36,382 | 0 ($0); 10,390 ($4,080,139) | 0 / 0; 0 / 0 | holds |
+| `healthss` | skip off | 24,110 | 0; 10,186 | 10,186; 10,186 | 0 / 0 | 938 | $4,473,999 | 24,110; 24,110 | 0 ($0); 10,186 ($4,473,999) | 0 / 0; 0 / 0 | holds |
+| `healthgap` | skip on | 53,271 | 0; 504 | 504; 504 | 0 / 0 | 85 | $1,102,036 | 53,271; 53,271 | 0 ($0); 504 ($1,102,036) | 1,595 / 1,595; 1,595 / 1,595 | holds |
+| `healthgap` | skip off | 39,738 | 0; 292 | 292; 292 | 0 / 0 | 48 | $801,498 | 39,738; 39,738 | 0 ($0); 292 ($801,498) | 338 / 338; 338 / 338 | holds |
+| `healthline` | skip on | 35,384 | 0; 198 | 198; 198 | 0 / 0 | 48 | $203,271 | 35,384; 35,384 | 0 ($0); 198 ($203,271) | 88 / 86; 88 / 88 | holds |
+| `healthline` | skip off | 24,662 | 0; 124 | 124; 124 | 0 / 0 | 31 | $305,228 | 24,662; 24,662 | 0 ($0); 124 ($305,228) | 4 / 4; 4 / 4 | holds |
+| `surplus` | skip on | 30,447 | 0; 5,778 | 5,778; 5,778 | 0 / 0 | 613 | $7,984,123 | 30,447; 30,447 | 0 ($0); 5,778 ($7,984,123) | 0 / 0; 0 / 0 | holds |
+| `surplus` | skip off | 20,296 | 0; 4,621 | 4,621; 4,621 | 0 / 0 | 503 | $7,340,531 | 20,296; 20,296 | 0 ($0); 4,621 ($7,340,531) | 1 / 0; 1 / 1 | holds |
+| `inherited` | skip on | 31,569 | 0; 119 | 119; 119 | 0 / 0 | 25 | $95,720 | 31,569; 31,569 | 0 ($0); 119 ($95,720) | 10 / 10; 10 / 10 | holds |
+| `inherited` | skip off | 19,988 | 0; 21 | 21; 21 | 0 / 0 | 4 | $67,496 | 19,988; 19,988 | 0 ($0); 21 ($67,496) | 0 / 0; 0 / 0 | holds |
+| `mortgage` | skip on | 26,825 | 0; 2 | 2; 2 | 0 / 0 | 1 | $12,867 | 26,825; 26,825 | 0 ($0); 2 ($12,867) | 48 / 48; 48 / 48 | holds |
+| `mortgage` | skip off | 16,004 | 0; 2 | 2; 2 | 0 / 0 | 1 | $5,648 | 16,004; 16,004 | 0 ($0); 2 ($5,648) | 16 / 16; 16 / 16 | holds |
+| `homesale` | skip on | 31,920 | 0; 75 | 75; 75 | 0 / 0 | 13 | $74,482 | 31,920; 31,920 | 0 ($0); 75 ($74,482) | 4 / 4; 4 / 4 | holds |
+| `homesale` | skip off | 19,407 | 0; 16 | 16; 16 | 0 / 0 | 1 | $53,375 | 19,407; 19,407 | 0 ($0); 16 ($53,375) | 0 / 0; 0 / 0 | holds |
+| `date` | skip on | 237,637 | 0; 3,662 | 3,662; 3,662 | 0 / 0 | 569 | $1,814,220 | 237,637; 237,637 | 0 ($0); 3,662 ($1,814,220) | 3,628 / 3,565; 3,628 / 3,628 | holds |
+| `date` | skip off | 184,513 | 0; 2,036 | 2,036; 2,036 | 0 / 0 | 269 | $3,256,786 | 184,513; 184,513 | 0 ($0); 2,036 ($3,256,786) | 782 / 511; 782 / 782 | holds |
+| `date65` | skip on | 245,265 | 0; 9,452 | 9,452; 9,452 | 0 / 0 | 1,272 | $8,698,023 | 245,265; 245,265 | 0 ($0); 9,452 ($8,698,023) | 1,744 / 1,744; 1,744 / 1,744 | holds |
+| `date65` | skip off | 202,985 | 0; 5,317 | 5,317; 5,317 | 0 / 0 | 616 | $15,547,614 | 202,985; 202,985 | 0 ($0); 5,317 ($15,547,614) | 165 / 165; 165 / 165 | holds |
+| `dip` | skip on | 25,626 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 25,626; 25,626 | 0 ($0); 0 ($0) | 136,325 / 136,325; 136,325 / 136,325 | holds |
+| `dip` | skip off | 6,481 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 6,481; 6,481 | 0 ($0); 0 ($0) | 82,251 / 82,251; 82,251 / 82,251 | holds |
+| `datesplit` | skip on | 260,603 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 260,603; 260,603 | 0 ($0); 0 ($0) | 11,484 / 11,484; 11,484 / 11,484 | holds |
+| `datesplit` | skip off | 150,635 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 150,635; 150,635 | 0 ($0); 0 ($0) | 2,853 / 2,853; 2,853 / 2,853 | holds |
+| `daterepeat` | skip on | 24,370 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 24,370; 24,370 | 0 ($0); 0 ($0) | 122,954 / 122,954; 122,954 / 122,954 | holds |
+| `daterepeat` | skip off | 6,320 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 6,320; 6,320 | 0 ($0); 0 ($0) | 69,618 / 69,618; 69,618 / 69,618 | holds |
+| `datefixed` | skip on | 25,475 | 0; 0 | 0; 0 | 307,839 / 0 | 0 | $0 | 25,475; 25,475 | 0 ($0); 0 ($0) | 52,218 / 52,218; 52,218 / 52,218 | holds |
+| `datefixed` | skip off | 6,385 | 0; 0 | 0; 0 | 307,647 / 0 | 0 | $0 | 6,385; 6,385 | 0 ($0); 0 ($0) | 25,486 / 25,486; 25,486 / 25,486 | holds |
+
+
+Totals: 40 seed-and-setting pairs, 248,000 futures; money equal in 248,000; the record moved in 6,088; 2,055,209 years asked for less than the plan, the give-back bit in 53,153 of them and gave back $56,417,436; the spine loop ran on 20 pairs.
+
+G1 HOLDS (0 pairs with money that differs, 0 with a proof off). G2 HOLDS (0 pairs with a year recorded deeper than its draw). The give-back never bit on 18 of 40 pairs, where G1 is read on equal records.

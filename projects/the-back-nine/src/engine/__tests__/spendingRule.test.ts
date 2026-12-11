@@ -20,6 +20,7 @@ import {
   ruleDelta,
   ruleLivingRatio,
   ruleRailAge,
+  ruleRecordedDelta,
   ruleSkipFactor,
   ruleYearCovered,
   settleRuleYear,
@@ -978,6 +979,103 @@ describe('a year stopped at the essentials (R5l, R7)', () => {
     const T = terms(80_000, 0)
     expect(ruleDelta(0.9, T)).toBe(0)
     expect(ruleDelta(1.1, T)).toBeCloseTo(8_000, 6)
+  })
+})
+
+describe('the give-back: a Guardrails cut is recorded only down to what income alone pays (R5t; the fourth rails’ council, 2026-12-11, Q4)', () => {
+  /** $80,000 of living spending, `cuttable` of it cuttable, and a need of `net` before its hold at 0 (the spending less
+   *  the year's income). A multiplier of 0.75 asks for (0.75 − 1) × 80,000 = −$20,000, an exact figure. */
+  const at = (net: number, cuttable = 80_000): SpendingRuleYearTerms => ({ netUnclamped: net, living: 80_000, cuttable })
+
+  it('by hand: the cut is recorded as deep as the year’s draw and no deeper; a year income covers at the plan records none', () => {
+    // No income: the year draws 80,000 and the whole −20,000 lowers the draw.
+    expect(ruleRecordedDelta(GUARDRAILS, 0.75, at(80_000))).toBe(-20_000)
+    // Income of 60,000: the year draws 20,000, exactly the cut.
+    expect(ruleRecordedDelta(GUARDRAILS, 0.75, at(20_000))).toBe(-20_000)
+    // Income of 68,000: the year draws 12,000. The cut lowers the draw by 12,000 and no more, so 68,000 is spent.
+    expect(ruleRecordedDelta(GUARDRAILS, 0.75, at(12_000))).toBe(-12_000)
+    // Income of 80,000 (the plan exactly), and income of 90,000: the year draws nothing, so no cut is recorded.
+    expect(Object.is(ruleRecordedDelta(GUARDRAILS, 0.75, at(0)), 0)).toBe(true)
+    expect(Object.is(ruleRecordedDelta(GUARDRAILS, 0.75, at(-10_000)), 0)).toBe(true)
+    // The cuttable dollars still bound the cut first: 5,000 cuttable, a draw of 3,000 → −3,000; a draw of 80,000 → −5,000.
+    expect(ruleRecordedDelta(GUARDRAILS, 0.75, at(3_000, 5_000))).toBe(-3_000)
+    expect(ruleRecordedDelta(GUARDRAILS, 0.75, at(80_000, 5_000))).toBe(-5_000)
+  })
+
+  it('a raise, a year at the plan, a year with no living spending and every Floor and Ceiling year read ruleDelta as it is', () => {
+    for (const net of [80_000, 12_000, 0, -10_000]) {
+      expect(ruleRecordedDelta(GUARDRAILS, 1.25, at(net))).toBe(20_000)
+      expect(Object.is(ruleRecordedDelta(GUARDRAILS, 1, at(net)), 0)).toBe(true)
+      expect(Object.is(ruleRecordedDelta(GUARDRAILS, 0.75, { netUnclamped: net, living: 0, cuttable: 0 }), 0)).toBe(true)
+      // Floor and Ceiling takes no give-back (not ruled): −20,000 whatever the income.
+      expect(ruleRecordedDelta(FLOOR_AND_CEILING, 0.75, at(net))).toBe(-20_000)
+    }
+  })
+
+  it('G2 and the money, over a grid: no recorded cut is deeper than the year’s draw, and the year’s net is the same number either way', () => {
+    let gaveBack = 0
+    for (const m of [0, 0.5, 0.75, 0.9, 0.99, 1, 1.1, 1.5]) {
+      for (const living of [0, 1, 60_000, 80_000.37]) {
+        for (const share of [0, 0.0625, 0.5, 1]) {
+          for (const net of [-50_000, -0.01, 0, 0.01, 3_000, 7_999.99, 8_000, 20_000, 80_000, 500_000]) {
+            const t: SpendingRuleYearTerms = { netUnclamped: net, living, cuttable: living * share }
+            const delta = ruleDelta(m, t)
+            const recorded = ruleRecordedDelta(GUARDRAILS, m, t)
+            const label = `m ${m}, L ${living}, X ${t.cuttable}, net ${net}`
+            // The net the loop takes, with the recorded figure in the built one's place: the same number, to the bit.
+            expect(Object.is(Math.max(0, net + recorded), Math.max(0, net + delta)), label).toBe(true)
+            expect(recorded, label).toBeGreaterThanOrEqual(delta)
+            if (delta < 0) {
+              expect(recorded, label).toBeLessThanOrEqual(0)
+              expect(recorded, label).toBeGreaterThanOrEqual(-Math.max(0, net)) // G2
+              expect(Object.is(recorded, -0), label).toBe(false)
+              if (recorded !== delta) gaveBack++
+            } else expect(Object.is(recorded, delta), label).toBe(true)
+          }
+        }
+      }
+    }
+    // The grid reaches the give-back (a cut deeper than the draw), so the lines above are not read on equal figures alone.
+    expect(gaveBack).toBeGreaterThan(50)
+  })
+
+  it('the at-essentials flag reads the recorded spending; the multiplier the hold writes is the same to the bit', () => {
+    // $80,000 of living spending with $5,000 of extras. Year 1's cut (100,000 on 2,000,000 = 5%, past 4.8%) lands in
+    // year 2, which runs at 0.9: the multiplier asks −8,000 and the cuttable dollars stop it at −5,000.
+    //  - With no income (a draw of 80,000) the year spends 75,000, the essentials: the flag is set.
+    //  - With income of 77,000 (a draw of 3,000) the cut is recorded as −3,000: the year spends 77,000, above the
+    //    essentials, so the flag is NOT set. The hold's write is the money's and does not move: 1 − 5,000 ÷ 80,000 =
+    //    0.9375 in both, then year 2's raise (a rate of 0 is under the lower rail): 0.9375 × 1.1.
+    const run = (year2Net: number) => {
+      const s = newRuleState()
+      const T = at(80_000, 5_000)
+      const y2Terms = at(year2Net, 5_000)
+      const common = { opening: 2_000_000, enteredDollars: 80_000, enteredCredits: 80_000 }
+      year(s, GUARDRAILS, FACTS, { ...common, t: 0, ruleDollars: 80_000, terms: T, nextTerms: T })
+      const y1 = year(s, GUARDRAILS, FACTS, { ...common, t: 1, ruleDollars: 100_000, terms: T, nextTerms: y2Terms })
+      const y2 = year(s, GUARDRAILS, FACTS, { ...common, t: 2, ruleDollars: 0, terms: y2Terms, nextTerms: T })
+      return { s, y1, y2, recorded: ruleRecordedDelta(GUARDRAILS, y2.m, y2Terms) }
+    }
+    const draws = run(80_000)
+    const covered = run(3_000)
+    expect(has(draws.y1.events, RULE_EVENT.cut) && has(covered.y1.events, RULE_EVENT.cut)).toBe(true)
+    expect(draws.y2.m).toBeCloseTo(0.9, 15)
+    expect(draws.recorded).toBe(-5_000)
+    expect(covered.recorded).toBe(-3_000)
+    expect(draws.y2.events).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.raise)
+    expect(covered.y2.events).toBe(RULE_EVENT.raise)
+    expect(draws.s.m).toBeCloseTo(0.9375 * 1.1, 15)
+    expect(Object.is(covered.s.m, draws.s.m)).toBe(true)
+    // Floor and Ceiling's flag is the multiplier's own, income or none (it takes no give-back).
+    const fc = (net: number): number => {
+      const s = newRuleState()
+      const T = at(net, 5_000)
+      year(s, FLOOR_AND_CEILING, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000, terms: T })
+      // Year 1 opens at 1,600,000 against a steady 2,000,000: 0.8, held at 0.85, which asks −12,000 against 5,000 cuttable.
+      return year(s, FLOOR_AND_CEILING, FACTS, { t: 1, opening: 1_600_000, ruleDollars: 75_000, enteredDollars: 80_000, enteredCredits: 80_000, terms: T }).events
+    }
+    expect(fc(80_000)).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.atLowerBound)
+    expect(fc(3_000)).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.atLowerBound)
   })
 })
 

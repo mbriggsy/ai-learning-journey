@@ -49,7 +49,8 @@ export const RULE_EVENT = {
   raise: 2,
   /** Guardrails: the year's inflation raise is skipped; next year's `m` took the skip. */
   skip: 4,
-  /** The year's spending stood at the essentials: `m` asked for less than the cuttable dollars allow. */
+  /** The year's recorded spending stood at the essentials: `m` asked for less than the cuttable dollars allow, and on
+   *  the Guardrails pass the give-back did not keep the recorded cut above them (R5t). */
   heldAtEssentials: 8,
   /** Guardrails: the year had no rails (see {@link NoRailsCause}); no cut and no raise could fire. */
   noRails: 16,
@@ -148,11 +149,41 @@ export function ruleDelta(m: number, terms: SpendingRuleYearTerms): number {
   return Math.max(0 - terms.cuttable, (m - 1) * terms.living)
 }
 
-/** The year's living spending under the rule over its living spending as entered (R13). A year with no living
+/** A year's living spending, moved by `delta` dollars, over its living spending as entered. A year with no living
  *  spending counts as 1. */
+const livingRatioAt = (delta: number, terms: SpendingRuleYearTerms): number =>
+  terms.living > 0 ? (terms.living + delta) / terms.living : 1
+
+/** The year's living spending at multiplier `m` over its living spending as entered (R13), before the give-back
+ *  ({@link ruleRecordedDelta}). A year with no living spending counts as 1. */
 export function ruleLivingRatio(m: number, terms: SpendingRuleYearTerms): number {
-  if (!(terms.living > 0)) return 1
-  return (terms.living + ruleDelta(m, terms)) / terms.living
+  return livingRatioAt(ruleDelta(m, terms), terms)
+}
+
+/**
+ * R5t, the give-back (the fourth rails' council, 2026-12-11, Q4): the dollars the year's spending is RECORDED as moving
+ * by. On the Guardrails pass a cut is recorded only down to what income alone pays that year, up to the plan:
+ *
+ *     recorded = max(delta, min(0, −netUnclamped))   where delta = ruleDelta(m) is under 0
+ *
+ * A year income already covers at the plan (`netUnclamped ≤ 0`) records no cut. A year that draws records the cut only
+ * as deep as its draw. The part of a cut past that lowers no draw (the year's net is held at 0 either way), so it would
+ * only be income the engine drops; the record spends that income instead. A raise, a year with no cut and every Floor
+ * and Ceiling year read {@link ruleDelta} as it is.
+ *
+ * THE MONEY NEVER READS THIS. The year's net is `max(0, netUnclamped + ruleDelta)`, which is the same number with the
+ * recorded figure in its place; the rails, R5n's gate and R5s's cap read `m` and {@link ruleDelta}. What reads it is the
+ * record: the year's living spending and its ratio, the ledger row's spending and income not kept, the cut count's
+ * comparison and the at-essentials flag. A stopgap while the engine drops retired income above spending (the
+ * register's income-not-kept entry): that build re-reads R5n, R5s and R5t together.
+ *
+ * `0 − netUnclamped`, never `−netUnclamped`: a need of exactly 0 records a plain 0. The caller has checked the terms
+ * are finite.
+ */
+export function ruleRecordedDelta(rule: SpendingRule, m: number, terms: SpendingRuleYearTerms): number {
+  const delta = ruleDelta(m, terms)
+  if (rule.style !== 'guardrails' || !(delta < 0)) return delta
+  return Math.max(delta, Math.min(0, 0 - terms.netUnclamped))
 }
 
 /** Did the year's spending stand at the essentials: did `m` ask for less than the cuttable dollars allow? */
@@ -256,7 +287,9 @@ const finiteTerms = (terms: SpendingRuleYearTerms): boolean =>
  * flags (0 before the start year, and in a year that opened with no savings, which settles nothing: R5o).
  *
  * Guardrails, in order (KTD4):
- *  1. A year that stood at the essentials sets `m` to the multiplier actually taken, `1 − X ÷ L` (R5l).
+ *  1. A year whose `m` asked for less than the cuttable dollars allow sets `m` to the multiplier actually taken,
+ *     `1 − X ÷ L` (R5l). Its at-essentials FLAG reads the recorded spending (R5t): it is set only where the give-back
+ *     left the recorded cut at the cuttable dollars.
  *  2. The start year sets the starting rate and the centre's scale (R5r). The first death, when it comes after the
  *     start year, starts the rule again from that year (R5f): the steady savings from its opening savings, the
  *     starting rate from its rate, the scale so the year sits on its centre; it fires nothing and `m` carries.
@@ -293,8 +326,12 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
   if (!(y.opening > 0)) return 0
 
   let events = 0
+  // `held` is the multiplier's own fact (it asked for less than the cuttable dollars allow), and step 1's write below
+  // reads it. The FLAG reads the year's recorded spending (R5t): where the give-back kept the recorded cut above the
+  // cuttable dollars, the year's spending did not stand at the essentials. Floor and Ceiling records `ruleDelta`
+  // itself, so its flag is `held`.
   const held = heldAtEssentials(state.m, y.terms)
-  if (held) events |= RULE_EVENT.heldAtEssentials
+  if (held && ruleRecordedDelta(rule, state.m, y.terms) <= 0 - y.terms.cuttable) events |= RULE_EVENT.heldAtEssentials
 
   if (rule.style === 'floor-and-ceiling') {
     if (state.bound < 0) events |= RULE_EVENT.atLowerBound
@@ -588,13 +625,15 @@ export interface RuleSkipFrame {
 export interface RuleFutureTally {
   /** The opening savings the year's rule read (KTD9's figure, after any market drop). */
   readonly opening: number[]
-  /** The year's living spending under the rule over its living spending as entered ({@link ruleLivingRatio}). */
+  /** The year's living spending under the rule, as recorded, over its living spending as entered. */
   readonly ratio: number[]
-  /** The year's living spending under the rule, and as entered ({@link RULE_NO_VALUE} in a year with no terms). */
+  /** The year's living spending under the rule, as recorded, and as entered ({@link RULE_NO_VALUE} in a year with no
+   *  terms). */
   readonly ruleLiving: number[]
   readonly planLiving: number[]
-  /** The dollars the rule moved the year's spending by ({@link ruleDelta}; 0 before the start year): the very figure the
-   *  year's net was formed with, so the ledger's rule track joins the year's spending as the loop took it (KTD8). */
+  /** The dollars the rule moved the year's spending by, as recorded ({@link ruleRecordedDelta}; 0 before the start
+   *  year). The year's net with this figure is the net the loop took (R5t), so the ledger's rule track joins the year's
+   *  spending to its draw (KTD8); on a Guardrails cut income covers it is smaller than {@link ruleDelta}'s. */
   readonly delta: number[]
   /** The year's {@link RULE_EVENT} flags from its settle (0 in a year that never settled). */
   readonly events: number[]
@@ -663,9 +702,11 @@ const AFTER_DEATH_YEARS = 3
  * CALL 1 in a loop: year `t`'s net on the rule's pass, formed after the year's market drop and before the first reader
  * of the net (KTD2). `opening` is the year's opening savings (KTD9's figure); `literalNet` is the loop's literal read
  * of the year's net, returned untouched before the start year. From the start year on the net is
- * `max(0, netUnclamped + ruleDelta(m, terms))` (KTD3). Records the year in the tally, and counts the cut the last
- * settle fired, if any, in this year, the one it lands in. The entered pass's inherited exit for the year leaves the
- * steady-market savings at the open (`openRuleYear`).
+ * `max(0, netUnclamped + ruleDelta(m, terms))` (KTD3). Records the year in the tally at the recorded figure (R5t,
+ * {@link ruleRecordedDelta}), and counts the cut the last settle fired, if any, in this year, the one it lands in: a
+ * cut is counted when the recorded spending differs from what the rule with no cut would have recorded. The entered
+ * pass's inherited exit for the year leaves the steady-market savings at the open (`openRuleYear`). Terms that are
+ * not finite numbers throw.
  */
 export function rulePassNet(pass: RulePass, t: number, opening: number, literalNet: number): number {
   const { rule, facts, state, tally } = pass
@@ -688,20 +729,28 @@ export function rulePassNet(pass: RulePass, t: number, opening: number, literalN
   if (terms === undefined) {
     throw new Error('[spendingRule] rulePassNet: a rule year with no terms — a defect (from the start year no one is working, so every year carries them, R5a)')
   }
+  if (!finiteTerms(terms)) {
+    throw new Error(`[spendingRule] rulePassNet: year ${t}'s terms are not finite numbers (its need before the hold at 0, its living spending or its cuttable dollars)`)
+  }
+  // The money reads `delta`; the record reads `recorded` (R5t: on the Guardrails pass a cut is recorded only down to
+  // what income alone pays). The two give the same net, so the return below is the built one.
   const delta = ruleDelta(m, terms)
-  tally.ratio[t] = ruleLivingRatio(m, terms)
-  tally.ruleLiving[t] = terms.living + delta
+  const recorded = ruleRecordedDelta(rule, m, terms)
+  tally.ratio[t] = livingRatioAt(recorded, terms)
+  tally.ruleLiving[t] = terms.living + recorded
   tally.planLiving[t] = terms.living
-  tally.delta[t] = delta
+  tally.delta[t] = recorded
   const without = tally.pendingCutWithout
   if (without !== undefined) {
     tally.pendingCutWithout = undefined
-    if (delta !== ruleDelta(without, terms)) {
+    if (recorded !== ruleRecordedDelta(rule, without, terms)) {
       tally.cuts++
       const d = facts.firstDeathYear
       if (d !== undefined && t >= d && t <= d + AFTER_DEATH_YEARS) tally.cutsAfterDeath++
-    } else if (rule.style === 'guardrails' && rule.cutSize > 0 && terms.living > 0) {
-      // A cut that asked for less, on a year with living spending, and moved nothing: the essentials stopped it whole.
+    } else if (delta === ruleDelta(without, terms) && rule.style === 'guardrails' && rule.cutSize > 0 && terms.living > 0) {
+      // A cut that asked for less, on a year with living spending, and took the same dollars as no cut would have: the
+      // essentials stopped it whole. (A cut the give-back absorbs, the two multipliers taking different dollars that
+      // income pays either way, is neither: it changed no recorded spending and the essentials did not stop it.)
       tally.cutsStoppedWhole++
     }
   }

@@ -3079,7 +3079,8 @@ export function simulate(
         } else {
           foldRuleFuture(ruleRun.bins, p, pass, horizon, out.depletionYear)
           // The rule's track (KTD8): each row the rule's pass recorded joins its year's cash, its spending the rule's
-          // (the entered spending plus the very dollars the year's net was formed with), only once the pass has read.
+          // (the entered spending plus the dollars the pass recorded the rule as moving it by; R5t: a Guardrails cut
+          // only down to what income alone pays, which forms the same net), only once the pass has read.
           if (ledgerRule && ledgerRows && ledgerLoopRows) {
             for (const row of ledgerLoopRows) {
               const yearCash = ledgerCash[row.t]

@@ -30,6 +30,11 @@ live outside the repo, in
 with one folder per lane: `rc-shell/`, `rc-analysis/`, `rc-cashflow-tax/`, `diy/`, `advisor/`. File names below are
 relative to that folder. Open them with the Read tool, which shows images.
 
+> **Not on this laptop (checked 2026-12-10).** That folder did not survive the move back to the Dell: the project's
+> record directory holds no `b9-ui-research` folder. The descriptions below still stand. A unit that needs a screen
+> pulls it again from RightCapital's own help pages, as gap 9 did (`docs/research/rightcapital-spending-strategies.md`
+> lists its pages).
+
 ---
 
 ## 0. The short version

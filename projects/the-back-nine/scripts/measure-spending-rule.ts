@@ -55,6 +55,12 @@
  * flags against the replay, then counts the ruling's stand lines from the terms and the replayed multiplier, never from
  * the gate's own flags. The arm the tree carries is named, so the replay matches it:
  *  - `--rem4b=<the restore arm's files>;<arm-1 files>`: the re-registered restore's own counts and the lines it is read on.
+ *  - `--u4 --h1` then `--h1-print=<files>`: the third ruling's line H1, the step-removal count (each fired cut, and each
+ *    raise from at or above the plan, tested again on the same future run with one kind of plan event switched off from
+ *    that year on). It needs the planted switch on the tree (the record's "H1's method"); without it the run stops.
+ *  - `--u4 --arm=<built|cushion|rem4b|rem4b-cushion> --h2-out=<file>` then `--h2=<one arm's event files>;<the other's>;<a reading file for the futures>`:
+ *    line H2, the survivor-year cuts, raises and restores that fire under one restart and not the other, by future and year.
+ *  - `--u4 --arm=rem4b --h3` then `--h3-print=<files>`: line H3, each restore replayed with every later return the steady one.
  *  - `--arm=built|r5g-before|letter|ratio|r5m|rem4|rem5|rem45|rem4b` (default `built`): the rebuilt rule as committed, or one
  *    of the ruling's planted arms (each a planted edit on the working tree, measured then restored; the replay follows
  *    the plant, so the gate proof is also the plant's landing proof). `rem4`, `rem5` and `rem45` are the council's two
@@ -1167,8 +1173,8 @@ const FC_SINCE_YEARS = 11
 
 /** The re-run's arms (the ruling's "The re-run, in one list"). The script never plants anything: `--arm` names what the
  *  tree carries, and the walk's replay follows it, so a replay that reproduces every row's flags proves the plant. */
-type Arm = 'built' | 'r5g-before' | 'letter' | 'ratio' | 'r5m' | 'rem4' | 'rem5' | 'rem45' | 'rem4b'
-const ARMS: readonly Arm[] = ['built', 'r5g-before', 'letter', 'ratio', 'r5m', 'rem4', 'rem5', 'rem45', 'rem4b']
+type Arm = 'built' | 'r5g-before' | 'letter' | 'ratio' | 'r5m' | 'rem4' | 'rem5' | 'rem45' | 'rem4b' | 'cushion' | 'rem4b-cushion'
+const ARMS: readonly Arm[] = ['built', 'r5g-before', 'letter', 'ratio', 'r5m', 'rem4', 'rem5', 'rem45', 'rem4b', 'cushion', 'rem4b-cushion']
 const ARM_LABEL: Record<Arm, string> = {
   built: 'arm 1, the rebuilt rule as committed (no plant; since the third ruling’s build it carries remedy 5, the plan’s R5s)',
   'r5g-before': 'arm 2, the rebuilt rule with R5g as before the ruling (the first person’s age throughout)',
@@ -1178,6 +1184,8 @@ const ARM_LABEL: Record<Arm, string> = {
   rem4: 'remedy 4 on the rebuilt rule (a covered watched year with m under 1 and savings at or above the steady path sets m back to 1)',
   rem5: 'remedy 5 on the rebuilt rule (a raise whose landing year stays covered stops at m = 1)',
   rem45: 'remedies 4 and 5 together on the rebuilt rule',
+  cushion: 'the cushion-keeping restart (H2’s other arm: at the first death the steady-market savings are not reset, and the centre’s scale moves by the death year’s change in the rule’s dollars over the entered dollars), on the rule as built with R5s',
+  'rem4b-cushion': 'the re-registered restore and the cushion-keeping restart together, on the rule as built with R5s',
   rem4b: 'the restore as the third rails’ council re-registered it (never in the first-death year; savings at or above the steady path times the larger of 1 and one over the centre’s scale; m = max(m after the rails, 1)), on the rule as built with R5s',
 }
 let ARM: Arm = 'built'
@@ -1226,6 +1234,224 @@ type RaiseSkipKey = 'taken' | 'heldWatched' | 'heldLanding' | 'heldBoth' | 'neit
 interface WhichPair {
   cut: number
   skip: number
+}
+
+// ---- H1 (the third rails' ruling): the step-removal count. The method is the record's "H1's method" section. ----
+/** The ruling's three kinds of plan event. */
+const H1_KINDS = ['ss', 'medicare', 'rmd'] as const
+type H1Kind = (typeof H1_KINDS)[number]
+const H1_LABEL: Record<H1Kind, string> = { ss: 'Social Security', medicare: 'Medicare at 65', rmd: 'required withdrawals' }
+/** The Q4 kind that is each H1 kind's own start year. */
+const H1_OWN_YEAR: Record<H1Kind, KindKey> = { ss: 'claim', medicare: 'age65', rmd: 'firstRmd' }
+/** The planted switch's global (`src/engine/simulate.ts`, `src/engine/taxOverlay.ts`; never committed). */
+const H1_GLOBAL = globalThis as { __h1?: { kind: H1Kind; from: number; add?: number } }
+const H1_SINCE = ['0', '1 to 5', '6 on'] as const
+type H1Since = (typeof H1_SINCE)[number]
+const h1Since = (k: number): H1Since => (k <= 0 ? '0' : k <= 5 ? '1 to 5' : '6 on')
+type H1Split = 'lt' | 'eq' | 'gt'
+/** A fired event the walk hands the H1 pass: a cut the row shows taken, or a raise from at or above the plan that is
+ *  not a level-cap release. */
+interface H1Event {
+  readonly t: number
+  readonly what: 'cut' | 'raise'
+  readonly split: H1Split
+  readonly skip: boolean
+  readonly afterRestart: boolean
+  readonly survivor: boolean
+  readonly kinds: readonly KindKey[]
+}
+interface H1Pair {
+  cut: number
+  raise: number
+}
+const h1Pair = (): H1Pair => ({ cut: 0, raise: 0 })
+/** One kind's counts on one rule. `tested` is the fired events in a year the kind is in force; `alone` those that do
+ *  not fire with the kind switched off (a switched-off year with no rails included, and counted apart in `noRails`);
+ *  `ranOut` the switched-off years in which the money ran out (never counted in `alone`). */
+interface H1Tally {
+  tested: H1Pair
+  alone: H1Pair
+  aloneByYear: { cut: number[]; raise: number[] }
+  testedBySplit: Record<H1Split, H1Pair>
+  aloneBySplit: Record<H1Split, H1Pair>
+  aloneWithSkip: H1Pair
+  testedWithSkip: H1Pair
+  aloneAfterRestart: H1Pair
+  testedAfterRestart: H1Pair
+  aloneSurvivor: H1Pair
+  testedSurvivor: H1Pair
+  ownYear: { tested: H1Pair; alone: H1Pair }
+  since: Record<H1Since, { tested: H1Pair; alone: H1Pair }>
+  noRails: H1Pair
+  ranOut: H1Pair
+  /** Of `alone.raise`: raises that, without the dollars, the level line alone stops (the rate is still under the
+   *  centre's own lower rail, and at or over RightCapital's level line). */
+  aloneLevelOnly: number
+  /** PROOF: switched-off runs whose year opened with the real run's savings and living spending to the bit and whose
+   *  switched-off figure was gone from the row (every run, or the script stops). */
+  runs: number
+  examples: string[]
+}
+const newH1Tally = (maxH: number): H1Tally => ({
+  tested: h1Pair(),
+  alone: h1Pair(),
+  aloneByYear: { cut: new Array<number>(maxH).fill(0), raise: new Array<number>(maxH).fill(0) },
+  testedBySplit: { lt: h1Pair(), eq: h1Pair(), gt: h1Pair() },
+  aloneBySplit: { lt: h1Pair(), eq: h1Pair(), gt: h1Pair() },
+  aloneWithSkip: h1Pair(),
+  testedWithSkip: h1Pair(),
+  aloneAfterRestart: h1Pair(),
+  testedAfterRestart: h1Pair(),
+  aloneSurvivor: h1Pair(),
+  testedSurvivor: h1Pair(),
+  ownYear: { tested: h1Pair(), alone: h1Pair() },
+  since: { '0': { tested: h1Pair(), alone: h1Pair() }, '1 to 5': { tested: h1Pair(), alone: h1Pair() }, '6 on': { tested: h1Pair(), alone: h1Pair() } },
+  noRails: h1Pair(),
+  ranOut: h1Pair(),
+  aloneLevelOnly: 0,
+  runs: 0,
+  examples: [],
+})
+/** H2 and H3: one settled Guardrails year as the walk saw it (the rows' own cut and raise flags; the replay's restore). */
+interface WalkYear {
+  readonly t: number
+  readonly cut: boolean
+  readonly raise: boolean
+  readonly restored: boolean
+  readonly moved: boolean
+  readonly atScale: boolean
+  readonly survivorYear: boolean
+}
+let WALK_SINK: WalkYear[] | undefined
+/** `--h2-out=<file>`: every cut, raise and restore in a survivor year (the first-death year on), by future and year, and
+ *  each year's futures in a settled survivor year, for the two-arm comparison (`--h2=<built arm's files>;<other arm's>`). */
+interface H2Out {
+  events: [number, number, number][]
+  pop: number[]
+}
+const H2_OUT: Record<string, Partial<Record<RuleKind, H2Out>>> = {}
+let H2_ON = false
+/** `--h3` (on the restore arm's tree): each restore replayed with every later return the steady one. */
+let H3_ON = false
+interface H3Tally {
+  restores: number
+  withCut: number
+  moved: number
+  movedWithCut: number
+  atScale: number
+  atScaleWithCut: number
+  /** Of the replays, those in which a later restore fired, and those in which a raise fired before any cut or restore. */
+  laterRestore: number
+  raiseFirst: number
+  /** PROOF: replays whose restore year opened as the real one did with the same flags, and the replay walks' own
+   *  proof failures (rails, flags, terms), summed: 0 or the figures are not the rule's. */
+  replays: number
+  proofBad: number
+  examples: string[]
+}
+/** Where the walk leaves a future's fired events for the H1 pass (set by `measureU4Seed` around each walk). */
+let H1_SINK: H1Event[] | undefined
+/** `--h1`: run the step-removal count (the tree must carry the planted switch; a run without it stops at its first proof). */
+let H1_ON = false
+
+/**
+ * H1 for one future on one rule: each fired event, with each kind in force that year switched off from that year on
+ * (one `simulate` run each, the planted switch read from {@link H1_GLOBAL}), and the rails read again on that run's own
+ * row. Stops on any proof failing: the switched-off year must open as the real one did, the switched-off figure must be
+ * gone, and the real row must itself read "fires" under the same reading.
+ */
+function h1Future(
+  tallies: Record<H1Kind, H1Tally>,
+  events: readonly H1Event[],
+  ruleParams: SimulationParams,
+  future: NamedFuture,
+  rows: readonly LedgerYearRow[],
+  entered: ReadonlyMap<number, LedgerYearRow>,
+  where: string,
+): void {
+  if (events.length === 0) return
+  const byT = new Map(rows.map((r) => [r.t, r]))
+  const medOf = (r: LedgerYearRow): number => r.premiums.medicare + r.premiums.medicareExtras
+  const first = (hit: (r: LedgerYearRow) => boolean, from: Iterable<LedgerYearRow>): number => {
+    for (const r of from) if (hit(r)) return r.t
+    return -1
+  }
+  const firstT: Record<H1Kind, number> = {
+    ss: first((r) => r.socialSecurity > 0, rows),
+    medicare: first((r) => medOf(r) > 0, rows),
+    rmd: first((r) => r.rmd > 0, rows),
+  }
+  // The pre-65 premium that ended: the entered plan's ACA premium after its credit in the last year before its first
+  // Medicare bill (0 where there is no such year or none was priced).
+  const firstMedEntered = first((r) => medOf(r) > 0, entered.values())
+  const pre65 = firstMedEntered > 0 ? (entered.get(firstMedEntered - 1)?.premiums.acaNet ?? 0) : 0
+  const fires = (r: LedgerYearRow, what: 'cut' | 'raise'): boolean | undefined => {
+    const ry = r.ruleYear
+    if (ry === undefined || ry.rails === undefined) return undefined
+    return what === 'cut' ? ry.watchedRate > ry.rails.upper : ry.watchedRate < ry.rails.lower
+  }
+  for (const ev of events) {
+    const real = byT.get(ev.t)
+    if (real === undefined || real.ruleYear === undefined) throw new Error(`${where}: H1 has an event in year ${ev.t} with no rule row`)
+    if (fires(real, ev.what) !== true) throw new Error(`${where}: H1's reading of the real row disagrees with its own ${ev.what} flag (year ${ev.t})`)
+    const S = ledgerRowOpeningSavings(real)
+    for (const kind of H1_KINDS) {
+      const inForce = kind === 'ss' ? real.socialSecurity > 0 : kind === 'medicare' ? medOf(real) > 0 : real.rmd > 0
+      if (!inForce) continue
+      const add = kind === 'medicare' ? Math.max(0, pre65 - (entered.get(ev.t)?.premiums.acaNet ?? 0)) : 0
+      let off: LedgerYearRow | undefined
+      H1_GLOBAL.__h1 = kind === 'medicare' ? { kind, from: ev.t, add } : { kind, from: ev.t }
+      try {
+        off = ruleRowsOf(ruleParams, future, `${where}, H1 ${kind} off from year ${ev.t}`).rows.find((r) => r.t === ev.t)
+      } finally {
+        delete H1_GLOBAL.__h1
+      }
+      if (off === undefined || off.ruleYear === undefined) throw new Error(`${where}: the ${kind}-off run has no rule row for year ${ev.t}`)
+      const gone = kind === 'ss' ? off.socialSecurity === 0 : kind === 'rmd' ? off.rmd === 0 : off.premiums.medicare === 0 && Math.abs(off.premiums.medicareExtras - add) <= 1e-9 * Math.max(1, add)
+      if (!gone) throw new Error(`${where}: the ${kind}-off run still carries the figure in year ${ev.t} (is the planted switch on the tree?): Social Security ${off.socialSecurity}, required withdrawal ${off.rmd}, Medicare ${off.premiums.medicare} + ${off.premiums.medicareExtras} (the pre-65 figure ${add})`)
+      if (ledgerRowOpeningSavings(off) !== S || off.ruleYear.livingTaken !== real.ruleYear.livingTaken || off.ruleYear.livingEntered !== real.ruleYear.livingEntered) {
+        throw new Error(`${where}: the ${kind}-off run's year ${ev.t} does not open as the real one did (savings ${ledgerRowOpeningSavings(off)} against ${S})`)
+      }
+      const tl = tallies[kind]
+      const w = ev.what
+      tl.runs++
+      const ownYear = ev.kinds.includes(H1_OWN_YEAR[kind])
+      const since = h1Since(ev.t - firstT[kind])
+      tl.tested[w]++
+      tl.testedBySplit[ev.split][w]++
+      if (ev.skip) tl.testedWithSkip[w]++
+      if (ev.afterRestart) tl.testedAfterRestart[w]++
+      if (ev.survivor) tl.testedSurvivor[w]++
+      if (ownYear) tl.ownYear.tested[w]++
+      tl.since[since].tested[w]++
+      if (off.ranOut) {
+        tl.ranOut[w]++
+        continue
+      }
+      const still = fires(off, w)
+      if (still === true) continue
+      if (still === undefined) tl.noRails[w]++
+      // The centre's own lower rail is the upper rail times (1 − the raise trigger) ÷ (1 + the cut trigger).
+      const offRails = off.ruleYear.rails
+      if (w === 'raise' && offRails !== undefined && off.ruleYear.watchedRate < (offRails.upper * (1 - RC.lowerShare)) / (1 + RC.upperShare)) tl.aloneLevelOnly++
+      tl.alone[w]++
+      tl.aloneByYear[w][ev.t]!++
+      tl.aloneBySplit[ev.split][w]++
+      if (ev.skip) tl.aloneWithSkip[w]++
+      if (ev.afterRestart) tl.aloneAfterRestart[w]++
+      if (ev.survivor) tl.aloneSurvivor[w]++
+      if (ownYear) tl.ownYear.alone[w]++
+      tl.since[since].alone[w]++
+      if (tl.examples.filter((x) => x.startsWith(w)).length < 3) {
+        const e = entered.get(ev.t)
+        const rr = real.ruleYear
+        const or = off.ruleYear
+        tl.examples.push(
+          `${w}: ${where}, year ${ev.t} (${ev.kinds.join(', ')}; the multiplier opened ${ev.split === 'eq' ? 'at' : ev.split === 'lt' ? 'under' : 'over'} 1): savings ${S}; with the dollars the rule pass drew ${ledgerRowWatchedDollars(real)}${e === undefined ? '' : ` (the entered pass ${ledgerRowWatchedDollars(e)})`}, rate ${rr.watchedRate} against rails ${rr.rails?.lower}..${rr.rails?.upper}; without them it drew ${ledgerRowWatchedDollars(off)}, rate ${or.watchedRate} against ${or.rails === undefined ? 'no rails' : `${or.rails.lower}..${or.rails.upper}`}; Social Security ${real.socialSecurity}, required withdrawal ${real.rmd}, Medicare ${medOf(real)}${kind === 'medicare' ? `, the pre-65 premium charged in its place ${add}` : ''}`,
+        )
+      }
+    }
+  }
 }
 
 interface ClassTally {
@@ -1444,6 +1670,10 @@ interface U4RowsReading {
   reread?: { total: number; withheld: number; noRails: Record<Cause, number>; allUnder: number; maxReadings: number[]; enteredBeforeAge: number; crossedAfterAge: number }
   /** Future 12's settle flags by year, its first-death year and its restart scale (Q1's line 7 on `surpluswidestrelief`). */
   watch?: { p: number; d: number | null; resetScale: number | null; events: number[] }
+  /** H1 (`--h1`, on the tree carrying the planted switch): each kind's step-removal count. */
+  h1?: Record<H1Kind, H1Tally>
+  /** H3 (`--h3`, on the restore arm's tree): cuts in a steady-market replay after a restore. */
+  h3?: H3Tally
 }
 
 interface U4RuleReading {
@@ -1754,7 +1984,11 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
   // tree carries it; the letter arm, which has no covered-year test at all, would have to plant it out.
   const REM5 = ARM !== 'letter'
   let restoredAny = false
-  const REM4B = ARM === 'rem4b'
+  const REM4B = ARM === 'rem4b' || ARM === 'rem4b-cushion'
+  const CUSHION = ARM === 'cushion' || ARM === 'rem4b-cushion'
+  /** The last settled year's two dollar figures (the cushion-keeping restart reads the year before the death). */
+  let prevW = 0
+  let prevD = 0
   let restoredAtScaleAny = false
   /** The year before restored: 0 no, 1 at a centre scale of 1, 2 at another scale. */
   let restoredLast = 0
@@ -1956,10 +2190,12 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
         levelCentre = ARM === 'letter' ? rate : undefined
         tested = true
       } else if (t === d && ARM !== 'letter') {
-        smid = S
+        if (!CUSHION) smid = S
         startingRate = rate
         levelCentre = undefined
-        centreScale = ARM === 'ratio' ? ruleLivingRatio(mHeld, tm) : W > 0 && D > 0 ? W / D : 1
+        if (CUSHION) {
+          if (W > 0 && D > 0 && prevW > 0 && prevD > 0) centreScale = (centreScale * (W / D)) / (prevW / prevD)
+        } else centreScale = ARM === 'ratio' ? ruleLivingRatio(mHeld, tm) : W > 0 && D > 0 ? W / D : 1
         acc.resets++
         if (centreScale < 0.5) acc.resetsScaleUnderHalf++
         if (centreScale < 0.1) acc.resetsScaleUnderTenth++
@@ -2100,6 +2336,12 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
         acc.gateMismatch = (acc.gateMismatch ?? 0) + 1
         acc.gateExample ??= `${ctx.key}, future ${ctx.p}, year ${t}: replay held ${heldPred}, raise ${raisePred}, cut due ${cutDue} taken ${takeCut}, skip due ${skipDue} taken ${takeSkip}; the row's flags ${ev}`
       }
+      // H1's events: a cut the row shows taken; a raise from at or above the plan that is not a level-cap release.
+      if (H1_SINK !== undefined) {
+        const base1 = { t, split: splitOf(mOpen) as H1Split, skip, afterRestart: resetYear >= 0 && t > resetYear, survivor: d !== undefined && t > d, kinds: yearKinds(t) } as const
+        if (cut) H1_SINK.push({ ...base1, what: 'cut' })
+        if (raise && mHeld >= 1 - M_TOL && !prevHeldBack) H1_SINK.push({ ...base1, what: 'raise' })
+      }
       // Q1's stand line 1, on the events the rows show taken, from the terms and the replayed multiplier.
       const s1 = acc.s1
       if (s1 !== undefined) {
@@ -2222,6 +2464,7 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
       // year undone or trimmed to 1. Its test is the gate's watched half (after the hold) and the steady-market savings
       // the year opened with, before a first-death restart resets them; `mHeld < 1` exactly, as the plant reads it.
       let restoredNow = false
+      let restoreMovedNow = false
       if (REM4 && watchedCovered && mHeld < 1 && S >= smidOpen) {
         restoredNow = true
         restoredAny = true
@@ -2245,6 +2488,7 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
         if (m < 1) {
           m = 1
           acc.restoreMoved = (acc.restoreMoved ?? 0) + 1
+          restoreMovedNow = true
         }
         restoredLast = 1
         if (centreScale !== 1) {
@@ -2260,8 +2504,11 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
         if (acc.raiseHeldWholeByYear !== undefined) acc.raiseHeldWholeByYear[t]!++
       }
       if (raiseTrimmed) acc.raiseTrimmed = (acc.raiseTrimmed ?? 0) + 1
+      if (WALK_SINK !== undefined) WALK_SINK.push({ t, cut, raise, restored: restoredNow, moved: restoreMovedNow, atScale: restoredNow && centreScale !== 1, survivorYear: d !== undefined && t >= d })
       mCarried = m
     }
+    prevW = W
+    prevD = D
     smid = (smid - D) * ctx.steadyGrowth + C
   }
   acc.cutEvents += cutEvents
@@ -2575,7 +2822,33 @@ function measureU4Seed(run: SeedRun, kinds: readonly RuleKind[], limit: number |
       acc.futuresRead++
       if (one.depletionYears[0] === m.read.depletionYears[p]) acc.depletionAgree++
       if (TALLY_KEYS.every((key) => Object.is(one[key][0], m.read[key][p]))) acc.tallyAgree++
-      walkRuleFuture(acc, kind, ctx, rows, fcRatios)
+      const h1Events: H1Event[] | undefined = H1_ON && RC_SETTINGS[kind].style === 'guardrails' ? [] : undefined
+      const walkYears: WalkYear[] | undefined = (H2_ON || H3_ON) && RC_SETTINGS[kind].style === 'guardrails' ? [] : undefined
+      H1_SINK = h1Events
+      WALK_SINK = walkYears
+      try {
+        walkRuleFuture(acc, kind, ctx, rows, fcRatios)
+      } finally {
+        H1_SINK = undefined
+        WALK_SINK = undefined
+      }
+      if (walkYears !== undefined && H2_ON) {
+        const out = ((H2_OUT[run.key] ??= {})[kind] ??= { events: [], pop: new Array<number>(params.maxHorizonYears).fill(0) })
+        for (const y of walkYears) {
+          if (!y.survivorYear) continue
+          out.pop[y.t]!++
+          const bits = (y.cut ? 1 : 0) | (y.raise ? 2 : 0) | (y.restored ? 4 : 0)
+          if (bits !== 0) out.events.push([p, y.t, bits])
+        }
+      }
+      if (walkYears !== undefined && H3_ON) {
+        acc.h3 ??= { restores: 0, withCut: 0, moved: 0, movedWithCut: 0, atScale: 0, atScaleWithCut: 0, laterRestore: 0, raiseFirst: 0, replays: 0, proofBad: 0, examples: [] }
+        h3Future(acc.h3, walkYears, run, kind, future, rows, ctx)
+      }
+      if (h1Events !== undefined) {
+        acc.h1 ??= { ss: newH1Tally(params.maxHorizonYears), medicare: newH1Tally(params.maxHorizonYears), rmd: newH1Tally(params.maxHorizonYears) }
+        h1Future(acc.h1, h1Events, ruleOn(run, kind), future, rows, E, `${run.key}, ${kind}, future ${p}`)
+      }
       // The rows' own events against the engine's tallies for this future.
       let raises = 0
       let skips = 0
@@ -3847,9 +4120,231 @@ function printRem4b(arm: readonly U4SeedReading[], built: readonly U4SeedReading
   ])
 }
 
+/**
+ * H3 for one future on one rule (the restore arm's tree): each restore's future is run again with its own returns up to
+ * and including the restore's year and the steady future's from the next year on, and that run is walked whole (the same
+ * replay and proofs as the real one). Counted: a cut fired in any later year before the next restore.
+ */
+function h3Future(tl: H3Tally, years: readonly WalkYear[], run: SeedRun, kind: RuleKind, future: NamedFuture, rows: readonly LedgerYearRow[], ctx: FutureCtx): void {
+  const restores = years.filter((y) => y.restored)
+  if (restores.length === 0) return
+  const { params } = run
+  const steady = steadyFuture(params)
+  const byT = new Map(rows.map((r) => [r.t, r]))
+  for (const rs of restores) {
+    const f2: NamedFuture = {
+      stockZ: future.stockZ.map((z, u) => (u <= rs.t ? z : steady.stockZ[u]!)),
+      bondZ: future.bondZ.map((z, u) => (u <= rs.t ? z : steady.bondZ[u]!)),
+      longevityU: future.longevityU,
+    }
+    const what = `${run.key}, ${kind}, future ${ctx.p}, the steady-market replay after the restore in year ${rs.t}`
+    const E2 = new Map(enteredRowsOf(params, f2, what).map((r) => [r.t, r]))
+    const rows2 = ruleRowsOf(ruleOn(run, kind), f2, what).rows
+    const enteredOut = [...E2.values()].find((r) => r.ranOut)
+    const facts2 = ruleFutureFacts(params.people, ctx.offsets as Parameters<typeof ruleFutureFacts>[1], ctx.deaths as number[], ctx.horizon, enteredOut === undefined ? NEVER_DEPLETED : enteredOut.t)
+    const acc2 = newRowsReading(params.maxHorizonYears, false)
+    const years2: WalkYear[] = []
+    WALK_SINK = years2
+    try {
+      walkRuleFuture(acc2, kind, { ...ctx, facts: facts2, entered: E2, ret: returnsOf(params, f2, ctx.horizon) }, rows2, [])
+    } finally {
+      WALK_SINK = undefined
+    }
+    tl.replays++
+    const real = byT.get(rs.t)
+    const again = rows2.find((r) => r.t === rs.t)
+    const at2 = years2.find((y) => y.t === rs.t)
+    const opensAlike = real !== undefined && again !== undefined && ledgerRowOpeningSavings(real) === ledgerRowOpeningSavings(again) && real.ruleYear?.events === again.ruleYear?.events && at2?.restored === true
+    tl.proofBad += (opensAlike ? 0 : 1) + (acc2.gateMismatch ?? 0) + acc2.railsMismatch + (acc2.termsExactMismatch ?? 0)
+    const later = years2.filter((y) => y.t > rs.t)
+    const nextRestore = later.find((y) => y.restored)?.t ?? Number.POSITIVE_INFINITY
+    const firstCut = later.find((y) => y.cut && y.t < nextRestore)
+    const firstRaise = later.find((y) => y.raise && y.t < nextRestore)
+    tl.restores++
+    if (rs.moved) tl.moved++
+    if (rs.atScale) tl.atScale++
+    if (Number.isFinite(nextRestore)) tl.laterRestore++
+    if (firstRaise !== undefined && (firstCut === undefined || firstRaise.t < firstCut.t)) tl.raiseFirst++
+    if (firstCut !== undefined) {
+      tl.withCut++
+      if (rs.moved) tl.movedWithCut++
+      if (rs.atScale) tl.atScaleWithCut++
+      if (tl.examples.length < 4) {
+        const c = rows2.find((r) => r.t === firstCut.t)
+        tl.examples.push(`${what}: a cut fired in year ${firstCut.t} (${firstCut.t - rs.t} years on${rs.atScale ? '; the restore was at a centre scale other than 1' : ''}${rs.moved ? '' : '; the restore did not move the multiplier'}): that year's rate ${c?.ruleYear?.watchedRate} against rails ${c?.ruleYear?.rails?.lower}..${c?.ruleYear?.rails?.upper}, savings ${c === undefined ? '' : ledgerRowOpeningSavings(c)}, living spending taken ${c?.ruleYear?.livingTaken} of ${c?.ruleYear?.livingEntered} entered`)
+      }
+    }
+  }
+}
+
+/** H3's table (`--h3-print=<the restore arm's files, written with --h3>`). */
+function printH3(readings: readonly U4SeedReading[]): void {
+  console.log('#### H3: cuts in a steady-market replay after a restore\n')
+  const rows: string[][] = []
+  let restores = 0
+  let withCut = 0
+  let atScale = 0
+  let atScaleWithCut = 0
+  let bad = 0
+  const fails: string[] = []
+  for (const r of readings) {
+    for (const k of GK) {
+      const h = r.rules[k]?.rows?.h3
+      if (h === undefined || h.restores === 0) continue
+      restores += h.restores
+      withCut += h.withCut
+      atScale += h.atScale
+      atScaleWithCut += h.atScaleWithCut
+      bad += h.proofBad
+      if (h.withCut / h.restores >= PER_100) fails.push(`${sn(r)} (${KIND_LABEL[k]}): ${n0(h.withCut)} of ${n0(h.restores)} (${pct(h.withCut / h.restores, 2)})`)
+      rows.push([sn(r), KIND_LABEL[k], n0(h.restores), `${n0(h.withCut)} (${pct(h.withCut / h.restores, 2)})`, `${n0(h.movedWithCut)} of ${n0(h.moved)}`, `${n0(h.atScaleWithCut)} of ${n0(h.atScale)}`, n0(h.laterRestore), n0(h.raiseFirst), `${n0(h.replays)}; ${n0(h.proofBad)}`])
+    }
+  }
+  table(['Seed', 'Rule', 'Restores replayed', 'A cut fired in a later year before the next restore', 'Of the restores that moved the multiplier', 'Of the restores at a centre scale other than 1', 'Replays with a later restore', 'Replays where a raise fired before any cut', 'Replays; proof failures (the restore year not opening alike, or the replay walk’s rails, flags or terms)'], rows)
+  console.log(`- **H3 (cuts in a steady-market replay after a restore, under 1 in 100 restores): ${restores > 0 && withCut / restores < PER_100 && fails.length === 0 ? 'holds' : restores === 0 ? 'no restore to replay' : 'FAILS'}.** Over every seed and setting: ${n0(withCut)} of ${n0(restores)} restores (${restores > 0 ? pct(withCut / restores, 2) : dash}); at a centre scale other than 1: ${n0(atScaleWithCut)} of ${n0(atScale)}. Proof failures: ${n0(bad)}.${fails.length > 0 ? ` At or over the line on its own: ${fails.join('; ')}.` : ''}\n`)
+  for (const r of readings) for (const k of GK) for (const x of r.rules[k]?.rows?.h3?.examples ?? []) console.log(`- ${x}`)
+  console.log('')
+}
+
+/** H2's table (`--h2=<the built restart's event files>;<the cushion-keeping restart's>`, each written with `--h2-out`):
+ *  by future and year, the survivor-year cuts, raises and restores that fire under the first arm and not under the second. */
+function printH2(aFiles: string, bFiles: string, futuresBySeed: ReadonlyMap<string, number>): void {
+  const load = (files: string): Record<string, Partial<Record<RuleKind, H2Out>>> => Object.assign({}, ...files.split(',').map((f) => JSON.parse(readFileSync(f, 'utf8')) as Record<string, Partial<Record<RuleKind, H2Out>>>))
+  const A = load(aFiles)
+  const B = load(bFiles)
+  const WHAT = [['cuts', 1], ['raises', 2], ['restores', 4]] as const
+  console.log('#### H2: survivor-year events the death itself causes (fired under the restart as built, not under the cushion-keeping restart, same future and year)\n')
+  const rows: string[][] = []
+  const fails: string[] = []
+  for (const key of Object.keys(A)) {
+    for (const k of GK) {
+      const a = A[key]?.[k]
+      const bb = B[key]?.[k]
+      if (a === undefined || bb === undefined) continue
+      const keyOf = (e: readonly [number, number, number]) => `${e[0]}:${e[1]}`
+      const mapA = new Map(a.events.map((e) => [keyOf(e), e[2]]))
+      const mapB = new Map(bb.events.map((e) => [keyOf(e), e[2]]))
+      const cells: string[] = []
+      for (const [name, bit] of WHAT) {
+        const onlyA = new Array<number>(a.pop.length).fill(0)
+        let nA = 0
+        let nB = 0
+        let onlyATotal = 0
+        let onlyBTotal = 0
+        for (const e of a.events) {
+          if ((e[2] & bit) === 0) continue
+          nA++
+          if (((mapB.get(keyOf(e)) ?? 0) & bit) === 0) {
+            onlyA[e[1]]!++
+            onlyATotal++
+          }
+        }
+        for (const e of bb.events) {
+          if ((e[2] & bit) === 0) continue
+          nB++
+          if (((mapA.get(keyOf(e)) ?? 0) & bit) === 0) onlyBTotal++
+        }
+        let worstT = -1
+        let worstShare = 0
+        for (let t = 0; t < onlyA.length; t++) {
+          const pop = a.pop[t] ?? 0
+          if (pop > 0 && onlyA[t]! / pop > worstShare) {
+            worstShare = onlyA[t]! / pop
+            worstT = t
+          }
+        }
+        const worst = worstT < 0 ? 'none' : `year ${worstT}: ${n0(onlyA[worstT]!)} of the ${n0(a.pop[worstT]!)} futures in a survivor year then (${pct(worstShare, 2)}; ${pct(onlyA[worstT]! / (futuresBySeed.get(key) ?? Number.NaN), 2)} of all)`
+        if (worstShare >= PER_100) fails.push(`\`${key}\` (${KIND_LABEL[k]}, ${name}): ${worst}`)
+        cells.push(`${n0(nA)} / ${n0(nB)}; ${n0(onlyATotal)} / ${n0(onlyBTotal)}; ${worst}`)
+      }
+      rows.push([`\`${key}\``, KIND_LABEL[k], ...cells])
+    }
+  }
+  table(['Seed', 'Rule', ...WHAT.map(([name]) => `Survivor-year ${name}: as built / cushion-keeping; fired under one and not the other (built only / cushion only); the worst year of "built only"`)], rows)
+  console.log(`- **H2 (cuts, raises and restores the death itself causes, each under 1 in 100 of the futures in a survivor year, every year): ${fails.length === 0 ? 'holds' : 'FAILS'}.**${fails.length > 0 ? ` At or over the line: ${fails.join('; ')}.` : ' No year on any seed or setting reaches the line.'}\n`)
+}
+
+/** H1's tables (`--h1-print=<files written by --u4 --h1>`): each kind's step-removal count on each seed and setting, and
+ *  the line's mechanical verdict. */
+function printH1(readings: readonly U4SeedReading[]): void {
+  const pair = (a: H1Pair, b: H1Pair, w: 'cut' | 'raise'): string => `${n0(a[w])} of ${n0(b[w])}`
+  const fails: Record<H1Kind, string[]> = { ss: [], medicare: [], rmd: [] }
+  let worstShare = 0
+  let worstWhere = 'none'
+  for (const w of ['cut', 'raise'] as const) {
+    console.log(`#### H1: ${w === 'cut' ? 'cuts' : 'raises from at or above the plan (level-cap releases left out)'} that a plan event's own dollars alone fire\n`)
+    const rows: string[][] = []
+    for (const r of readings) {
+      for (const k of GK) {
+        const acc = r.rules[k]?.rows
+        const h1 = acc?.h1
+        if (acc === undefined || h1 === undefined) continue
+        for (const kind of H1_KINDS) {
+          const tl = h1[kind]
+          if (tl.tested[w] === 0) continue
+          const worst = worstYear(tl.aloneByYear[w], acc.ruleYearsByYear, futuresOf(r, k))
+          const share = worst.most?.ofAll ?? 0
+          if (share > worstShare) {
+            worstShare = share
+            worstWhere = `${sn(r)}, ${KIND_LABEL[k]}, ${H1_LABEL[kind]}, ${w === 'cut' ? 'cuts' : 'raises'}: ${worstCell(r, worst)}`
+          }
+          if (share >= PER_100) fails[kind].push(`${sn(r)} (${KIND_LABEL[k]}, ${w === 'cut' ? 'cuts' : 'raises'}): ${worstCell(r, worst)}`)
+          rows.push([
+            sn(r),
+            KIND_LABEL[k],
+            H1_LABEL[kind],
+            n0(tl.tested[w]),
+            `${n0(tl.alone[w])}${tl.tested[w] > 0 ? ` (${pct(tl.alone[w] / tl.tested[w], 2)})` : ''}`,
+            worstCell(r, worst),
+            `${pair(tl.aloneBySplit.lt, tl.testedBySplit.lt, w)}; ${pair(tl.aloneBySplit.eq, tl.testedBySplit.eq, w)}; ${pair(tl.aloneBySplit.gt, tl.testedBySplit.gt, w)}`,
+            pair(tl.ownYear.alone, tl.ownYear.tested, w),
+            H1_SINCE.map((s) => pair(tl.since[s].alone, tl.since[s].tested, w)).join('; '),
+            pair(tl.aloneWithSkip, tl.testedWithSkip, w),
+            `${pair(tl.aloneAfterRestart, tl.testedAfterRestart, w)}; ${pair(tl.aloneSurvivor, tl.testedSurvivor, w)}`,
+            `${n0(tl.noRails[w])}; ${n0(tl.ranOut[w])}`,
+            w === 'raise' ? n0(tl.aloneLevelOnly) : dash,
+          ])
+        }
+      }
+    }
+    table(
+      ['Seed', 'Rule', 'The plan event switched off', 'Fired in a year it is in force (tested)', 'Of those, do not fire without its dollars', 'The worst year', 'By the multiplier the year opened with: under 1; at 1; over 1', 'In the event’s own start year', 'By years since its first year: 0; 1 to 5; 6 on', 'With a skip taken the same year', 'After a first-death restart; in a survivor year', 'Of the "do not fire": no rails without the dollars; and, never counted there, the money runs out that year without them', 'Of the "do not fire" raises: stopped without the dollars by the level line alone (the rate still under the centre’s own lower rail)'],
+      rows,
+    )
+  }
+  let runs = 0
+  for (const r of readings) for (const k of GK) for (const kind of H1_KINDS) runs += r.rules[k]?.rows?.h1?.[kind].runs ?? 0
+  console.log(`Switched-off runs, each proven to open its year as the real run did with the switched-off figure gone: ${n0(runs)}.\n`)
+  console.log(`- **H1 (in every year, the futures with a cut, or with a raise from at or above the plan that is not a level-cap release, that one kind of plan event's own dollars alone fire: under 1 in 100 of the seed's futures): ${H1_KINDS.every((kind) => fails[kind].length === 0) ? 'holds' : 'FAILS'}.** The worst year anywhere: ${worstWhere}.`)
+  for (const kind of H1_KINDS) console.log(`  - ${H1_LABEL[kind]}: ${fails[kind].length === 0 ? 'under the line on every seed and setting.' : `at or over the line on ${fails[kind].join('; ')}.`}`)
+  console.log('')
+  console.log('#### H1: worked rows (up to three a kind, event and seed), to read against the engine\n')
+  for (const r of readings) for (const k of GK) for (const kind of H1_KINDS) for (const x of r.rules[k]?.rows?.h1?.[kind].examples ?? []) console.log(`- ${H1_LABEL[kind]} switched off; ${x}`)
+  console.log('')
+}
+
 async function u4Main(arg: (flag: string) => string | undefined): Promise<void> {
   const kinds = (arg('rules')?.split(',') ?? [...RULE_KINDS]) as RuleKind[]
   for (const k of kinds) if (!RULE_KINDS.includes(k)) throw new Error(`unknown rule ${k} (G, G0 or FC)`)
+  H1_ON = process.argv.includes('--h1')
+  H3_ON = process.argv.includes('--h3')
+  H2_ON = arg('h2-out') !== undefined
+  const h1From = arg('h1-print')
+  if (h1From !== undefined) {
+    printH1(loadU4(h1From))
+    return
+  }
+  const h3From = arg('h3-print')
+  if (h3From !== undefined) {
+    printH3(loadU4(h3From))
+    return
+  }
+  const h2 = arg('h2')
+  if (h2 !== undefined) {
+    const [a, bFiles, readingFiles] = h2.split(';')
+    printH2(a!, bFiles!, new Map(loadU4(readingFiles!).map((r) => [r.key, r.futures])))
+    return
+  }
   const armArg = arg('arm')
   if (armArg !== undefined) {
     if (!ARMS.includes(armArg as Arm)) throw new Error(`unknown arm ${armArg} (${ARMS.join(', ')})`)
@@ -3928,6 +4423,8 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
     readings.push(measureU4Seed(run, kinds, limit, commit))
     console.error(`[u4] ${run.key} ${kinds.join(',')}: ${((Date.now() - t0) / 1000).toFixed(1)} s`)
   }
+  const h2Out = arg('h2-out')
+  if (h2Out !== undefined) writeFileSync(h2Out, JSON.stringify(H2_OUT))
   const json = arg('json')
   if (json !== undefined) writeFileSync(json, JSON.stringify(readings))
   else printU4(readings)
@@ -3935,7 +4432,7 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
 
 async function main(): Promise<void> {
   const arg = (flag: string) => process.argv.find((a) => a.startsWith(`--${flag}=`))?.slice(flag.length + 3)
-  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q4-like=') || a.startsWith('--rem4b=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
+  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q4-like=') || a.startsWith('--rem4b=') || a.startsWith('--h1-print=') || a.startsWith('--h3-print=') || a.startsWith('--h2=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
     await u4Main(arg)
     return
   }

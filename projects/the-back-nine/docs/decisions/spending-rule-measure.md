@@ -6501,6 +6501,8 @@ Remedy 4 fires in a watched year covered at the multiplier after the hold, with 
 
 ## Q4's reopen line, counted like for like (2026-12-11, b9-79)
 
+> **Read by the third rails' council the same day (`docs/decisions/spending-rule-council-third.md`), which ruled that this count clears no row.** The counts below stand as printed. What does not stand is any reading of "at or under 2 times its open neighbours" as cleared: a neighbour is one year after a step that persists, so it carries the same shifted test, and the ratio cancels the breach it was meant to catch (the table's own figures: `datefixed`'s first-required-withdrawal cuts at m < 1 read 0.94 times neighbours that cut in 71.17% of open years, against 30.51% for open ordinary years). All 47 rows stay open until the ruling's line H1 reads. The text below is left as first written.
+
 The reading of the re-run (`docs/decisions/spending-rule-rerun-reading.md`, Q4) found that the ruling's Q4 line holds each kind of plan-event year against every ordinary year, and that the ordinary pool mixes in years where the event cannot fire. The verifier traced two rows and cleared both, and re-tested none of the 47 rows where the multiplier is not 1. This section counts the same line a second way, on arm 1 (the rebuilt rule as committed, no plant), so the next council has a like-for-like figure for every row. Figures, plain words, no ruling. Every seed with no budget holds the script's own 60% of its spending figure.
 
 ### What ran

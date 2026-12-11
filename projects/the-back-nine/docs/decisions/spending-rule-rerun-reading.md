@@ -9,6 +9,10 @@
 > as the verifier's. No household can reach the rule.
 >
 > Every no-budget seed holds 60% of its spending: the measuring script's own figure, not a household's.
+>
+> **Ruled the same day** by the third rails' council (`wf_34779c0b-22a`; `docs/decisions/spending-rule-council-third.md`).
+> This file is left as the council read it, but for one note under Q4: the council overruled the pilot's reading of the
+> like-for-like count.
 
 ## In one paragraph
 
@@ -160,6 +164,12 @@ half: at most 3.53% (`date65`), against the line of 4.4%. No bound is needed, as
   benign in direction. The two rows that are not benign are the cuts under the plan, in years where, by the amended
   R5p, a planned step's neutrality is no longer exact (neither row is traced). The stronger one (3.10 times) is 130
   cuts on one seed; the other sits at the line (2.04). The line still fails as a line.
+- **Overruled by the third council (the Honesty Hawk's veto, conceded by every seat).** The count stands; the pilot's
+  reading of it does not. A neighbour is one year after a step that persists (a claim, Medicare at 65, required
+  withdrawals), so it carries the same shifted test and the ratio cancels the breach it was meant to catch: on
+  `datefixed`, first-required-withdrawal cuts read 0.94 times neighbours that themselves cut in 71.17% of open years,
+  against 30.51% for open ordinary years. No ratio clears a row. All 47 stay open until the ruling's line H1 (the plan
+  event's own dollars taken out of the year, and the rails tested again) reads.
 
 ### Q5, R5g: the survivor's age after the first death. FAILS as worded; like for like it is about 1.6 times.
 

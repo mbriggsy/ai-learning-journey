@@ -1259,11 +1259,11 @@ export interface LedgerRuleYear {
    *  never settles).
    *
    *  "The rule did not fire" is NEVER `events === 0`. Guardrails fired in a year only when it carries the cut, raise or
-   *  skip bit (`RULE_FIRED`); reset (the first death), noRails and heldAtEssentials are observations of the year, so a
-   *  quiet steady future still carries the reset bit in its first-death year. Floor and Ceiling has no firing event: it
-   *  moves spending between its bounds with no flag at all, so whether it moved a year's spending reads from
-   *  {@link livingTaken} against {@link livingEntered} at a cent's tolerance, never exact equality (savings over steady
-   *  savings can round a year that moved nothing to 65,599.99999999997 against 65,600). */
+   *  skip bit (`RULE_FIRED`); reset (the first death), noRails, heldAtEssentials and a cut or skip held back (cutWithheld,
+   *  skipWithheld: R5n) are observations, so a quiet steady future still carries the reset bit in its first-death year.
+   *  Floor and Ceiling has no firing event: it moves spending between its bounds with no flag at all, so whether it moved
+   *  a year's spending reads from {@link livingTaken} against {@link livingEntered} at a cent's tolerance, never exact
+   *  equality (savings over steady savings can round a year that moved nothing to 65,599.99999999997 against 65,600). */
   readonly events: number
 }
 
@@ -1305,9 +1305,9 @@ export interface LedgerYearRow extends LedgerLoopRow {
  *  insight 188), and the params carry every number: the engine reads no default (KTD1). */
 export interface GuardrailsSettings {
   readonly style: 'guardrails'
-  /** A cut can fire only in a year the first person's age is under this (R5g). */
+  /** A cut can fire only in a year the age is under this: the first person's, or the survivor's once the first has died (R5g). */
   readonly cutBeforeAge: number
-  /** A raise can fire only in a year the first person's age is under this (R5g). */
+  /** A raise can fire only in a year the same age is under this (R5g). */
   readonly raiseBeforeAge: number
   /** How far above its rail's centre the year's watched rate must run to fire a cut (0.2: more than 20% above). */
   readonly cutTriggerShare: number
@@ -1395,7 +1395,7 @@ export interface SpendingRuleRead {
   readonly yearsAtUpperBound: readonly number[]
   /** Per future: years the rule's living spending ran above the plan's. */
   readonly yearsAbovePlan: readonly number[]
-  /** Per future: of `cuts`, those landing in the three years after the first death (R13's fact 4). */
+  /** Per future: of `cuts`, those landing in the first-death year or the three years after it (R13's fact 4). */
   readonly cutsAfterDeath: readonly number[]
   /** Per year: the median ratio over the futures with someone living that year, and how many those are. A future
    *  that has run out stays in it at the ratio the rule was asking when the money ran out. {@link RULE_NO_VALUE}
@@ -1439,7 +1439,7 @@ export interface SpendingRuleFacts {
   readonly deepest: { readonly ratio: number; readonly year: number; readonly ruleLiving: number; readonly planLiving: number } | undefined
   /** FACT 3: futures that still run out under the rule. */
   readonly runOuts: number
-  /** FACT 4, Guardrails: futures with a cut landing in the three years after the first death. Never inside
+  /** FACT 4, Guardrails: futures with a cut landing in the first-death year or the three years after it. Never inside
    *  {@link cutFutures}' count of cuts. */
   readonly afterDeathCutFutures: number | undefined
   /** FACT 4, Floor and Ceiling: the survivor years' spending against the plan, read at fact 1's year over the

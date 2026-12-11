@@ -235,7 +235,7 @@ describe('the degenerate golden: a rule that can move nothing reads the entered 
 // ===========================================================================
 const START = 2026
 /** A retired household, the first person 65 in year 0, no death in the run, lasting as entered. */
-const FACTS: RuleFutureFacts = { startYear: 0, firstDeathYear: undefined, firstPersonAge: 65, ranOutAsEnteredYear: undefined }
+const FACTS: RuleFutureFacts = { startYear: 0, firstDeathYear: undefined, firstPersonAge: 65, survivorAge: undefined, ranOutAsEnteredYear: undefined }
 const fill = (n: number, x: number): number[] => new Array<number>(n).fill(x)
 const yearTerms = (n: number, living: number, cuttable: number): SpendingRuleYearTerms[] =>
   fill(n, 0).map(() => ({ netUnclamped: living, living, cuttable }))
@@ -331,6 +331,39 @@ describe('Guardrails: U1’s rail sequence through both loops, with the quiet fi
     const p = pass()
     rothLoop(2_000_000, RETURNS, fill(5, 80_000), { pass: p })
     check(p)
+  })
+
+  // The same first two years, with a claim starting in year 2 (R5n; the council, 2026-12-11): income of 90,000 against
+  // 80,000 of living spending, so year 2's net before its hold at 0 is −10,000 and the year draws nothing.
+  //   year 1: 1,600,000, draws 80,000 (5.0% > 4.8%: a cut is due, and it is held back: it lands in a covered year)
+  //   year 2: 2,000,000, draws 0; living spending stays 80,000 (as built it read 72,000, with 8,000 more income unused)
+  const claimPass = () =>
+    passOf(RULE, [...yearTerms(2, 80_000, 80_000), { netUnclamped: -10_000, living: 80_000, cuttable: 80_000 }], {
+      dollars: [80_000, 80_000, 0],
+      credits: fill(3, 80_000),
+    })
+  const checkClaim = (p: RulePass, depletionYear: number, terminal: number) => {
+    expect(p.tally.events).toEqual([0, RULE_EVENT.cutWithheld, RULE_EVENT.noRails])
+    ;[2_000_000, 1_600_000, 2_000_000].forEach((x, t) => expect(p.tally.opening[t]).toBeCloseTo(x, 4))
+    expect(p.tally.ruleLiving).toEqual([80_000, 80_000, 80_000])
+    expect(p.tally.ratio).toEqual([1, 1, 1])
+    expect(p.tally.pendingCutWithout).toBeUndefined()
+    expect([p.tally.cuts, p.tally.cutsStoppedWhole, p.tally.raises, p.tally.skips]).toEqual([0, 0, 0, 0])
+    expect(p.state.m).toBe(1)
+    expect(depletionYear).toBe(NEVER_DEPLETED)
+    expect(terminal).toBeCloseTo(2_000_000, 4) // year 2 draws nothing and earns nothing
+  }
+
+  it('a cut landing in a claim year is held back, through runDecumulation', () => {
+    const p = claimPass()
+    const r = spineLoop(2_000_000, RETURNS.slice(0, 2).concat(0), [80_000, 80_000, 0], { pass: p })
+    checkClaim(p, r.depletionYear, r.terminalReal)
+  })
+
+  it('a cut landing in a claim year is held back, through runTaxAwareDecumulation (all Roth, no Medicare)', () => {
+    const p = claimPass()
+    const r = rothLoop(2_000_000, RETURNS.slice(0, 2).concat(0), [80_000, 80_000, 0], { pass: p })
+    checkClaim(p, r.depletionYear, r.terminalReal)
   })
 })
 
@@ -719,21 +752,72 @@ describe('a Guardrails cut is counted in the year it lands (KTD7)', () => {
     expect([p.tally.cuts, p.tally.cutsStoppedWhole, p.tally.yearsAtEssentials]).toEqual([1, 1, 1])
   })
 
-  it('a cut landing in the three years after the first death is also counted apart; one landing in the death year is not', () => {
-    // First death in year 2 (the survivor's first year). Year 1's cut lands in year 2: an ordinary cut. Year 2 is the
-    // reset (the rule's 72,000 on 2,000,000 = 3.6% becomes the starting rate, the scale 72,000 ÷ 80,000 = 0.9, so the
-    // centre is 0.9 × 80,000 ÷ 2,000,000 = 3.6% and the upper rail 4.32%). Year 3's 72,000 on 1,440,000 = 5% cuts; it
-    // lands in year 4, inside years 3 to 5.
+  it('a cut landing in the first-death year or the three years after it is also counted apart; one landing before is not', () => {
+    // First death in year 2 (the survivor's first year). Year 1's cut lands in year 2, the death year: counted apart
+    // too (the council, 2026-12-11: fired at d − 1, it shrinks the restart's scale). Year 2 is the reset (the rule's
+    // 72,000 on 2,000,000 = 3.6% becomes the starting rate, the scale 72,000 ÷ 80,000 = 0.9, so the centre is
+    // 0.9 × 80,000 ÷ 2,000,000 = 3.6% and the upper rail 4.32%). Year 3's 72,000 on 1,440,000 = 5% cuts; it lands in
+    // year 4, inside years 2 to 5.
     const p = passOf(RULE, yearTerms(5, 80_000, 80_000), { dollars: fill(5, 80_000), credits: fill(5, 80_000) }, { facts: { ...FACTS, firstDeathYear: 2 } })
     play(p, 0, 2_000_000, 80_000)
     play(p, 1, 1_600_000, 80_000)
     play(p, 2, 2_000_000, CUT_ONCE)
     expect(p.tally.events[2]).toBe(RULE_EVENT.reset)
-    expect([p.tally.cuts, p.tally.cutsAfterDeath]).toEqual([1, 0])
+    expect([p.tally.cuts, p.tally.cutsAfterDeath]).toEqual([1, 1])
     play(p, 3, 1_440_000, CUT_ONCE)
     expect(p.tally.events[3]).toBe(RULE_EVENT.cut)
     rulePassNet(p, 4, 1_440_000, 80_000) // 0.81 × 80,000 = 64,800 against 72,000 without the cut
-    expect([p.tally.cuts, p.tally.cutsAfterDeath]).toEqual([2, 1])
+    expect([p.tally.cuts, p.tally.cutsAfterDeath]).toEqual([2, 2])
+    // The same cut one year earlier in the future's life lands in year 2 with the death in year 3: before the window.
+    const q = passOf(RULE, yearTerms(4, 80_000, 80_000), { dollars: fill(4, 80_000), credits: fill(4, 80_000) }, { facts: { ...FACTS, firstDeathYear: 3 } })
+    play(q, 0, 2_000_000, 80_000)
+    play(q, 1, 1_600_000, 80_000)
+    rulePassNet(q, 2, 2_000_000, 80_000)
+    expect([q.tally.cuts, q.tally.cutsAfterDeath]).toEqual([1, 0])
+    // A window that runs four years: a cut landing in year d + 3 is inside it, one landing in d + 4 is not.
+    for (const [d, inside] of [[1, 1], [0, 0]] as const) {
+      const w = passOf(RULE, yearTerms(6, 80_000, 80_000), { dollars: fill(6, 80_000), credits: fill(6, 80_000) }, { facts: { ...FACTS, startYear: 2, firstDeathYear: d } })
+      for (const t of [0, 1]) {
+        rulePassNet(w, t, 2_000_000, 80_000)
+        rulePassSettle(w, t, 80_000, 0)
+      }
+      play(w, 2, 2_000_000, 80_000) // the start year, after the death: one anchoring
+      play(w, 3, 1_600_000, 80_000) // 5% > 4.8%: a cut, landing in year 4
+      rulePassNet(w, 4, 2_000_000, 80_000)
+      expect([w.tally.cuts, w.tally.cutsAfterDeath]).toEqual([1, inside])
+    }
+  })
+
+  it('the settle is handed next year’s terms: a cut that would land in a covered year is held back, and none is pending', () => {
+    // Years 0 and 1 draw 80,000 for living; in year 2 income covers it (a net of −10,000 before the hold).
+    const covered: SpendingRuleYearTerms = { netUnclamped: -10_000, living: 80_000, cuttable: 80_000 }
+    const p = passOf(RULE, [...yearTerms(2, 80_000, 80_000), covered], { dollars: fill(3, 80_000), credits: fill(3, 80_000) })
+    play(p, 0, 2_000_000, 80_000)
+    play(p, 1, 1_600_000, 80_000) // 5% > 4.8%
+    expect(p.tally.events[1]).toBe(RULE_EVENT.cutWithheld)
+    expect(p.tally.pendingCutWithout).toBeUndefined()
+    expect(p.state.m).toBe(1)
+    expect(rulePassNet(p, 2, 2_000_000, 0)).toBe(0) // max(0, −10,000 + 0)
+    expect([p.tally.cuts, p.tally.cutsStoppedWhole]).toEqual([0, 0])
+    // The skip reads the same terms: a loss year before the covered one skips nothing.
+    const skipRule = { ...GUARDRAILS, skipInflationAfterLoss: true }
+    const s = passOf(skipRule, [...yearTerms(2, 80_000, 80_000), covered], { dollars: fill(3, 80_000), credits: fill(3, 80_000) }, {
+      skip: { zeroNominalReal: 0, priceRates: [0.03, 0.03, 0.03] },
+    })
+    rulePassNet(s, 0, 2_000_000, 80_000)
+    rulePassSettle(s, 0, 80_000, -0.1) // a loss, and year 1 draws: the skip is taken
+    expect(s.tally.events[0]).toBe(RULE_EVENT.skip)
+    rulePassNet(s, 1, 2_000_000, 80_000)
+    rulePassSettle(s, 1, 80_000, -0.1) // a loss, and year 2 is covered: held back
+    expect(s.tally.events[1]).toBe(RULE_EVENT.skipWithheld)
+    expect(s.tally.skips).toBe(1)
+    expect(s.state.m).toBeCloseTo(1 / 1.03, 15)
+  })
+
+  it('a year inside the horizon with no terms after the start is a defect, never read as "nothing lands"', () => {
+    const p = passOf(RULE, [...yearTerms(1, 80_000, 80_000), undefined, ...yearTerms(1, 80_000, 80_000)], { dollars: fill(3, 80_000), credits: fill(3, 80_000) })
+    rulePassNet(p, 0, 2_000_000, 80_000)
+    expect(() => rulePassSettle(p, 0, 80_000, 0)).toThrow(/year 1 has no terms/)
   })
 
   it('before the start year the net is the loop’s own and nothing settles; the skip reads its own year’s price rate', () => {
@@ -941,8 +1025,20 @@ describe('a future’s opening facts (ruleFutureFacts, KTD4), by hand', () => {
     expect(ruleFutureFacts([person(70)], [off(0)], [9], 9, NEVER_DEPLETED).firstDeathYear).toBeUndefined()
   })
 
+  it('the survivor’s age is the second person’s only when the first person is the one who died first (R5g)', () => {
+    // The first person (61) dies in year 12, the second (66) lives on: the rails read 66 + t from year 12.
+    expect(ruleFutureFacts(couple, [off(0), off(0)], [12, 20], 20, NEVER_DEPLETED).survivorAge).toBe(66)
+    // The second person dies first: the first person's clock goes on.
+    const secondFirst = ruleFutureFacts(couple, [off(0), off(0)], [20, 12], 20, NEVER_DEPLETED)
+    expect([secondFirst.firstDeathYear, secondFirst.survivorAge]).toEqual([12, undefined])
+    // No death that leaves a survivor inside the run, both in one year, and one person: none.
+    expect(ruleFutureFacts(couple, [off(0), off(0)], [20, 26], 20, NEVER_DEPLETED).survivorAge).toBeUndefined()
+    expect(ruleFutureFacts(couple, [off(0), off(0)], [15, 15], 15, NEVER_DEPLETED).survivorAge).toBeUndefined()
+    expect(ruleFutureFacts([person(70)], [off(0)], [9], 9, NEVER_DEPLETED).survivorAge).toBeUndefined()
+  })
+
   it('the first person’s age is read whether or not they are living, and the entered run-out year is carried', () => {
-    // The first person (61) dies in year 1; the age stays theirs.
+    // The first person (61) dies in year 1; the age stays theirs (fact 1's ages read it; only the rails read the survivor's).
     const facts = ruleFutureFacts(couple, [off(0), off(0)], [1, 20], 20, 14)
     expect(facts.firstPersonAge).toBe(61)
     expect(facts.ranOutAsEnteredYear).toBe(14)

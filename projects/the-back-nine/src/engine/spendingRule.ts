@@ -22,6 +22,8 @@
  * THE ENTERED DOLLARS ARE THE ENTERED PASS'S, never this pass's own. On the rule's own dollars a cut would cancel
  * out of the test (rate over centre becomes steady savings over savings) and repeat every year down to the
  * essentials. On entered dollars a cut lowers the rate against its centre, which brings it back between the rails.
+ * That holds only where a cut lowers a draw, so a cut or a skip is held back where income already covers the year it
+ * was watched in or the year it would land in (R5n's gate, {@link settleRuleYear}).
  *
  * PURE: no clock, no entropy, no draw. A non-finite input throws; the rule's pass catches it and marks the whole
  * reading unread (KTD6), since a not-a-number would otherwise pass every rail test in silence (insight 010).
@@ -56,11 +58,16 @@ export const RULE_EVENT = {
   atLowerBound: 64,
   /** Floor and Ceiling: the year's `m` stood at its upper bound. */
   atUpperBound: 128,
+  /** Guardrails: the rate ran past the upper rail under the cut's age, and the cut was held back: income covers the
+   *  watched year, or the landing year without the cut ({@link ruleYearCovered}). The cut did not move `m`. */
+  cutWithheld: 256,
+  /** Guardrails: the year's return called for the skip, and it was held back for the same reason. */
+  skipWithheld: 512,
 } as const
 
 /** The flags that mean a Guardrails rule FIRED in a year (moved next year's spending): a cut, a raise or a skip. The
- *  others (reset, no rails, held at the essentials, a bound) are observations of the year; Floor and Ceiling has no
- *  firing event at all (`LedgerRuleYear.events`). */
+ *  others (reset, no rails, held at the essentials, a bound, a cut or a skip held back) are observations of the year;
+ *  Floor and Ceiling has no firing event at all (`LedgerRuleYear.events`). */
 export const RULE_FIRED = RULE_EVENT.cut | RULE_EVENT.raise | RULE_EVENT.skip
 
 /** Why a Guardrails year had no rails (KTD4). Each is a named, counted case, never a silent fallback. */
@@ -74,6 +81,10 @@ export interface RuleFutureFacts {
   readonly firstDeathYear: number | undefined
   /** R5g: the first person's age in sim year 0, living or not; their age in year `t` is this plus `t`. */
   readonly firstPersonAge: number
+  /** R5g (the council, 2026-12-11): the second person's age in sim year 0 when the FIRST person is the one who died at
+   *  `firstDeathYear`, else `undefined` (one person, no death in the run, or the second person died first). From that
+   *  year on the two rail tests read the living person's age ({@link ruleRailAge}); nothing else reads it. */
+  readonly survivorAge: number | undefined
   /** The year this future runs out as entered, or `undefined` when it lasts. From it on there are no rails. */
   readonly ranOutAsEnteredYear: number | undefined
 }
@@ -148,6 +159,26 @@ const heldAtEssentials = (m: number, terms: SpendingRuleYearTerms): boolean =>
   terms.living > 0 && (m - 1) * terms.living < -terms.cuttable
 
 /**
+ * Does income cover the year's spending at multiplier `m`, on the rule's own pass: `netUnclamped + ruleDelta(m) ≤ 0`
+ * (the council, 2026-12-11, `docs/decisions/spending-rule-council-reopen.md`, Q1; the plan's R5n)? Such a year's net
+ * is already held at 0, so a lower `m` cannot lower its draw: a cut there buys nothing and only throws more income
+ * away. The caller has checked the terms are finite (a not-a-number would read as "not covered" in silence).
+ */
+export function ruleYearCovered(terms: SpendingRuleYearTerms, m: number): boolean {
+  return terms.netUnclamped + ruleDelta(m, terms) <= 0
+}
+
+/**
+ * R5g: the age Guardrails' two rail tests read in year `t`. The first person's, living or not, until the first death;
+ * from that year on, when the first person is the one who died, the living person's (the council, 2026-12-11, Q5).
+ * Only the rails read it: fact 1's ages stay the first person's ({@link reduceRuleFacts}).
+ */
+export function ruleRailAge(facts: RuleFutureFacts, t: number): number {
+  const survivor = facts.survivorAge !== undefined && facts.firstDeathYear !== undefined && t >= facts.firstDeathYear
+  return (survivor ? facts.survivorAge : facts.firstPersonAge) + t
+}
+
+/**
  * CALL 1, before year `t` runs: the year's multiplier. `opening` is the year's opening savings on the rule's pass
  * (KTD9's figure, after any market drop).
  *
@@ -207,10 +238,17 @@ export interface RuleSettleYear {
   readonly steadyGrowth: number
   /** The year's terms, the ones its `m` was applied to. */
   readonly terms: SpendingRuleYearTerms
+  /** Next year's terms, the year a cut or a skip fired here lands in; `undefined` in the future's last year, where
+   *  nothing lands. Guardrails reads them for one thing: whether income covers that year ({@link ruleYearCovered}). */
+  readonly nextTerms: SpendingRuleYearTerms | undefined
   /** Guardrails' skip (KTD5): the factor next year's `m` takes, from {@link ruleSkipFactor}; `undefined` when the
    *  year's return does not skip the raise. */
   readonly skipFactor: number | undefined
 }
+
+/** A year's three terms are all finite numbers (the settle's own check: `NaN <= 0` would decide a cut in silence). */
+const finiteTerms = (terms: SpendingRuleYearTerms): boolean =>
+  Number.isFinite(terms.netUnclamped) && Number.isFinite(terms.living) && Number.isFinite(terms.cuttable)
 
 /**
  * CALL 2, after year `t` has run: what the year's rate does to next year. Returns the year's {@link RULE_EVENT}
@@ -225,6 +263,14 @@ export interface RuleSettleYear {
  *     less than `(1 − raise trigger) × min(centre, starting rate)` raises, under the raise's age. Both strict, and
  *     each fires every year again (R5m).
  *  4. A skip multiplies `m` too (R5j), rails or none.
+ * R5n's gate (the council, 2026-12-11): a cut or a skip fires only where both the watched year and the landing year
+ * draw from savings for living spending ({@link ruleYearCovered}). The watched year is read at the multiplier step 1
+ * left; the landing year at the multiplier it would open with WITHOUT the cut or skip being tested, a raise this year
+ * included. Held back, each is flagged and `m` does not move. A raise is never held back. So a claim, a death or any
+ * plan event in either year can only hold a cut or a skip back, never fire one. With a cut and a skip both due, each is
+ * taken only if it still lowers the landing year's draw with the other in place: the smaller of the two alone if that
+ * already brings the draw to nothing, else the larger alone if that does, else both (the pilot's reading, b9-78, where
+ * the ruling's one test and its stand line 1 part; the plan's R5n).
  * Both rules then step the steady-market savings on the entered pass's dollars and credits.
  */
 export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: RuleFutureFacts, y: RuleSettleYear): number {
@@ -235,9 +281,11 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
     !Number.isFinite(y.enteredDollars) ||
     !Number.isFinite(y.enteredCredits) ||
     !Number.isFinite(y.steadyGrowth) ||
-    !Number.isFinite(state.m)
+    !Number.isFinite(state.m) ||
+    !finiteTerms(y.terms) ||
+    (y.nextTerms !== undefined && !finiteTerms(y.nextTerms))
   ) {
-    throw new Error('[spendingRule] settleRuleYear: a non-finite figure reached the rule (savings, dollars, credits, growth or the multiplier)')
+    throw new Error('[spendingRule] settleRuleYear: a non-finite figure reached the rule (savings, dollars, credits, growth, the multiplier, or this year’s or next year’s terms)')
   }
   if (!(y.opening > 0)) return 0
 
@@ -250,7 +298,11 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
     else if (state.bound > 0) events |= RULE_EVENT.atUpperBound
   } else {
     if (held) state.m = 1 - y.terms.cuttable / y.terms.living
+    // R5n's gate, the watched year's half, on the multiplier as it stands here: after the reset above, before the
+    // rails and before the skip.
+    const watchedCovered = ruleYearCovered(y.terms, state.m)
     const rate = watchedRate(y.ruleDollars, y.opening)
+    let rails = 0
     if (!state.anchored) {
       state.anchored = true
       if (rule.startingRate === 'calculated') {
@@ -261,7 +313,7 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
         if (rate > 0) state.centreScale = rule.startingRate / rate
         else state.levelCentre = rule.startingRate
       }
-      events |= guardrailsRails(state, rule, facts, y, rate)
+      rails = guardrailsRails(state, rule, facts, y, rate)
     } else if (y.t === facts.firstDeathYear) {
       state.steadySavings = y.opening
       state.startingRate = rate
@@ -269,12 +321,43 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
       state.centreScale = y.ruleDollars > 0 && y.enteredDollars > 0 ? y.ruleDollars / y.enteredDollars : 1
       events |= RULE_EVENT.reset
     } else {
-      events |= guardrailsRails(state, rule, facts, y, rate)
+      rails = guardrailsRails(state, rule, facts, y, rate)
     }
-    if (y.skipFactor !== undefined) {
-      if (!Number.isFinite(y.skipFactor)) throw new Error('[spendingRule] settleRuleYear: the skip factor is not a finite number')
-      state.m *= y.skipFactor
-      events |= RULE_EVENT.skip
+    // A raise has been taken by now; a cut is only DUE, and the gate below decides it together with the skip.
+    const cutDue = (rails & RULE_EVENT.cut) !== 0
+    events |= rails & ~RULE_EVENT.cut
+    const skipFactor = y.skipFactor
+    if (skipFactor !== undefined && !Number.isFinite(skipFactor)) throw new Error('[spendingRule] settleRuleYear: the skip factor is not a finite number')
+    if (cutDue || skipFactor !== undefined) {
+      const cutFactor = 1 - rule.cutSize
+      // The landing year's half: is next year covered at multiplier `m`? The last year has no landing year.
+      const nextTerms = y.nextTerms
+      const landingCovered = (m: number): boolean => nextTerms !== undefined && ruleYearCovered(nextTerms, m)
+      const base = state.m
+      let takeCut = cutDue
+      let takeSkip = skipFactor !== undefined
+      if (watchedCovered || landingCovered(base)) {
+        takeCut = false
+        takeSkip = false
+      } else if (cutDue && skipFactor !== undefined) {
+        // Both due, and next year draws without them. Take the least that brings that draw to nothing.
+        const cutIsSmaller = cutFactor >= skipFactor
+        if (landingCovered(base * Math.max(cutFactor, skipFactor))) {
+          takeCut = cutIsSmaller
+          takeSkip = !cutIsSmaller
+        } else if (landingCovered(base * Math.min(cutFactor, skipFactor))) {
+          takeCut = !cutIsSmaller
+          takeSkip = cutIsSmaller
+        }
+      }
+      if (cutDue) {
+        if (takeCut) state.m *= cutFactor
+        events |= takeCut ? RULE_EVENT.cut : RULE_EVENT.cutWithheld
+      }
+      if (skipFactor !== undefined) {
+        if (takeSkip) state.m *= skipFactor
+        events |= takeSkip ? RULE_EVENT.skip : RULE_EVENT.skipWithheld
+      }
     }
   }
 
@@ -283,7 +366,8 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
 }
 
 /** Guardrails' two rail tests for one year; returns the cut, raise or no-rails flag (0 when a rate sits between its
- *  rails or past its test's age). */
+ *  rails or past its test's age). A raise is taken here. A cut is only DUE: the settle's R5n gate takes it or holds it
+ *  back, so this never moves `m` for a cut. */
 function guardrailsRails(
   state: RuleState,
   rule: Extract<SpendingRule, { style: 'guardrails' }>,
@@ -310,11 +394,8 @@ function guardrailsRails(
   state.railsYear = y.t
   state.railUpper = upper
   state.railLower = lower
-  const age = facts.firstPersonAge + y.t
-  if (age < rule.cutBeforeAge && rate > upper) {
-    state.m *= 1 - rule.cutSize
-    return RULE_EVENT.cut
-  }
+  const age = ruleRailAge(facts, y.t)
+  if (age < rule.cutBeforeAge && rate > upper) return RULE_EVENT.cut
   if (age < rule.raiseBeforeAge && rate < lower) {
     state.m *= 1 + rule.raiseSize
     return RULE_EVENT.raise
@@ -507,7 +588,7 @@ export interface RuleFutureTally {
    *  year it lands (the cut is counted there). */
   pendingCutWithout: number | undefined
   /** Cuts that changed the spending of the year they landed in; cuts the essentials stopped whole; of the first,
-   *  those landing in the three years after the first death. */
+   *  those landing in the first-death year or the three years after it. */
   cuts: number
   cutsStoppedWhole: number
   cutsAfterDeath: number
@@ -560,7 +641,8 @@ export type RuleLoop =
   | { readonly record: RuleEnteredRecord; readonly pass?: never }
   | { readonly pass: RulePass; readonly record?: never }
 
-/** The years after the first death a cut that lands is counted apart (R13's fact 4): `d + 1` to `d + 3`. */
+/** The years a cut that lands is counted apart (R13's fact 4): the first-death year `d` itself and the three after it,
+ *  `d` to `d + 3`. A cut landing in `d` was fired at `d − 1` and shrinks the restart's scale (the council, 2026-12-11). */
 const AFTER_DEATH_YEARS = 3
 
 /**
@@ -603,7 +685,7 @@ export function rulePassNet(pass: RulePass, t: number, opening: number, literalN
     if (delta !== ruleDelta(without, terms)) {
       tally.cuts++
       const d = facts.firstDeathYear
-      if (d !== undefined && t > d && t <= d + AFTER_DEATH_YEARS) tally.cutsAfterDeath++
+      if (d !== undefined && t >= d && t <= d + AFTER_DEATH_YEARS) tally.cutsAfterDeath++
     } else if (rule.style === 'guardrails' && rule.cutSize > 0 && terms.living > 0) {
       // A cut that asked for less, on a year with living spending, and moved nothing: the essentials stopped it whole.
       tally.cutsStoppedWhole++
@@ -633,9 +715,10 @@ export function ruleYearReturn(
 /**
  * CALL 2 in a loop: settle funded year `t` on the rule's pass (KTD2). `ruleDollars` is the year's watched dollars on
  * this pass (KTD9; on the spine, its net withdrawal), `realReturn` the year's return ({@link ruleYearReturn}). Reads
- * the year's opening from the tally and the entered pass's dollars and credits from its record, sizes the skip, and
- * counts the settle's flags. A cut is held as the multiplier the next year would have had without it (the same
- * settle run on a copy of the state with the cut's size at 0, so the figure is exact), and counted when it lands.
+ * the year's opening from the tally, the entered pass's dollars and credits from its record and next year's terms from
+ * the pass, sizes the skip, and counts the settle's flags. A cut is held as the multiplier the next year would have had
+ * with no cut in the rule (the same settle run on a copy of the state with the cut's size at 0, so the figure is exact;
+ * where the cut held a skip back, that settle takes the skip), and counted when it lands.
  */
 export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, realReturn: number | undefined): void {
   const { rule, facts, state, tally } = pass
@@ -655,7 +738,12 @@ export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, r
     }
     skipFactor = ruleSkipFactor(rule, realReturn, pass.skip.zeroNominalReal, priceRate)
   }
-  const y: RuleSettleYear = { t, opening, ruleDollars, enteredDollars, enteredCredits, steadyGrowth: pass.steadyGrowth, terms, skipFactor }
+  // The landing year's terms (R5n's gate). The terms cover the future's own horizon, so only its last year has none.
+  const nextTerms = pass.terms[t + 1]
+  if (nextTerms === undefined && t + 1 < pass.terms.length) {
+    throw new Error(`[spendingRule] rulePassSettle: year ${t + 1} has no terms — a defect (from the start year on every year carries them, R5a)`)
+  }
+  const y: RuleSettleYear = { t, opening, ruleDollars, enteredDollars, enteredCredits, steadyGrowth: pass.steadyGrowth, terms, nextTerms, skipFactor }
   const before: RuleState | undefined = rule.style === 'guardrails' && rule.cutSize > 0 ? { ...state } : undefined
   const events = settleRuleYear(state, rule, facts, y)
   tally.events[t] = events

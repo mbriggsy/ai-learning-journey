@@ -47,6 +47,8 @@ composes the new helper with the unchanged `survivorBenefitAnnual`, so insight-0
 hand-derived goldens (DND/012) pin it: the realization at each boundary, the integration dollar
 ($19,587.60 vs the buggy $22,490.40), the nonzero-excess START/END gates, and the own-wins selection.
 
+> **Out of date (corrected 2026-12-11):** the seam no longer sits in `src/engine/simulate.ts` (the `modules:` line above). The call that realizes the deceased's claim age lives in `src/engine/benefitYear.ts`, where the deceased's `BenefitPerson` is built; the helper itself is still `realizedClaimAgeAtDeath` in `src/engine/socialSecurityBenefit.ts`.
+
 ## Key Insight
 
 **A pure unit's input contract assumes its inputs are already realized; realizing a PLANNED input that

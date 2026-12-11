@@ -19,7 +19,9 @@ import {
   reduceRuleFacts,
   ruleDelta,
   ruleLivingRatio,
+  ruleRailAge,
   ruleSkipFactor,
+  ruleYearCovered,
   settleRuleYear,
   type RuleFutureFacts,
   type RuleSettleYear,
@@ -45,21 +47,23 @@ const GUARDRAILS: Extract<SpendingRule, { style: 'guardrails' }> = {
 const FLOOR_AND_CEILING: SpendingRule = { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 }
 
 /** A retired couple, the first person 65 in year 0, no death in the run, the plan lasting as entered. */
-const FACTS: RuleFutureFacts = { startYear: 0, firstDeathYear: undefined, firstPersonAge: 65, ranOutAsEnteredYear: undefined }
+const FACTS: RuleFutureFacts = { startYear: 0, firstDeathYear: undefined, firstPersonAge: 65, survivorAge: undefined, ranOutAsEnteredYear: undefined }
 
 const terms = (living: number, cuttable: number): SpendingRuleYearTerms => ({ netUnclamped: living, living, cuttable })
 /** $80,000 of living spending, all of it cuttable. */
 const T80 = terms(80_000, 80_000)
 
-/** One hand year: open it at `opening`, then settle it. Returns the multiplier the year ran at and its events. */
+/** One hand year: open it at `opening`, then settle it. Returns the multiplier the year ran at and its events. Next
+ *  year's terms are this year's unless the test names them (`undefined` for a future's last year). */
+type Defaulted = 'skipFactor' | 'terms' | 'nextTerms' | 'steadyGrowth' | 'enteredCredits'
 function year(
   state: RuleState,
   rule: SpendingRule,
   facts: RuleFutureFacts,
-  y: Omit<RuleSettleYear, 'skipFactor' | 'terms' | 'steadyGrowth' | 'enteredCredits'> & Partial<Pick<RuleSettleYear, 'skipFactor' | 'terms' | 'steadyGrowth' | 'enteredCredits'>>,
+  y: Omit<RuleSettleYear, Defaulted> & Partial<Pick<RuleSettleYear, Defaulted>>,
 ): { m: number; events: number } {
   const m = openRuleYear(state, rule, facts, y.t, y.opening)
-  const events = settleRuleYear(state, rule, facts, { skipFactor: undefined, terms: T80, steadyGrowth: 1, enteredCredits: 0, ...y })
+  const events = settleRuleYear(state, rule, facts, { skipFactor: undefined, terms: T80, nextTerms: y.terms ?? T80, steadyGrowth: 1, enteredCredits: 0, ...y })
   return { m, events }
 }
 
@@ -69,9 +73,20 @@ describe('what counts as the rule firing (RULE_FIRED)', () => {
   it('is exactly the cut, raise and skip bits: 1 + 2 + 4 = 7, and none of the year’s observations', () => {
     expect(RULE_FIRED).toBe(1 | 2 | 4)
     expect(RULE_FIRED).toBe(RULE_EVENT.cut | RULE_EVENT.raise | RULE_EVENT.skip)
-    for (const observation of [RULE_EVENT.heldAtEssentials, RULE_EVENT.noRails, RULE_EVENT.reset, RULE_EVENT.atLowerBound, RULE_EVENT.atUpperBound]) {
-      expect(RULE_FIRED & observation).toBe(0)
-    }
+    const observations = [
+      RULE_EVENT.heldAtEssentials,
+      RULE_EVENT.noRails,
+      RULE_EVENT.reset,
+      RULE_EVENT.atLowerBound,
+      RULE_EVENT.atUpperBound,
+      RULE_EVENT.cutWithheld,
+      RULE_EVENT.skipWithheld,
+    ]
+    for (const observation of observations) expect(RULE_FIRED & observation).toBe(0)
+    // Every flag is the three firing bits or one of the observations above, and each is its own bit.
+    const all = Object.values(RULE_EVENT)
+    expect(all.length).toBe(3 + observations.length)
+    expect(all.reduce((a, b) => a | b, 0)).toBe(2 ** all.length - 1)
   })
 })
 
@@ -494,6 +509,329 @@ describe('years with no rails, and the zero cases (KTD4, R5n, R5o)', () => {
     expect(() => year(s, GUARDRAILS, FACTS, { t: 1, opening: 1_920_000, ruleDollars: Number.NaN, enteredDollars: 80_000 })).toThrow(/non-finite/)
     expect(() => year(start(), GUARDRAILS, FACTS, { t: 1, opening: 1_920_000, ruleDollars: 80_000, enteredDollars: Number.NaN })).toThrow(/non-finite/)
     expect(() => openRuleYear(start(), GUARDRAILS, FACTS, 1, Number.NaN)).toThrow(/finite/)
+  })
+
+  it('a not-a-number in this year’s or next year’s terms throws too: `NaN <= 0` would decide a cut in silence', () => {
+    const y = { t: 1, opening: 1_920_000, ruleDollars: 80_000, enteredDollars: 80_000 }
+    const bad: SpendingRuleYearTerms[] = [
+      { netUnclamped: Number.NaN, living: 80_000, cuttable: 80_000 },
+      { netUnclamped: 80_000, living: Number.NaN, cuttable: 80_000 },
+      { netUnclamped: 80_000, living: 80_000, cuttable: Number.POSITIVE_INFINITY },
+    ]
+    for (const t of bad) {
+      expect(() => year(start(), GUARDRAILS, FACTS, { ...y, terms: t, nextTerms: T80 })).toThrow(/non-finite/)
+      expect(() => year(start(), GUARDRAILS, FACTS, { ...y, terms: T80, nextTerms: t })).toThrow(/non-finite/)
+    }
+    // The same figures, finite: nothing throws (and a last year has no next terms to check).
+    expect(() => year(start(), GUARDRAILS, FACTS, { ...y, terms: T80, nextTerms: undefined })).not.toThrow()
+  })
+})
+
+describe('a cut or a skip fires only where it can lower a draw (R5n; the council, 2026-12-11, Q1)', () => {
+  // The council's worked household: living spending 480,000, of it 360,000 cuttable, no loans.
+  //   income 450,000 → the year's net before its hold at 0 is 480,000 − 450,000 = +30,000 (savings pay for living)
+  //   income 520,000 → 480,000 − 520,000 = −40,000 (income covers it: the net is held at 0)
+  //   income 500,000 → 480,000 − 500,000 = −20,000 (covered)
+  const at = (netUnclamped: number): SpendingRuleYearTerms => ({ netUnclamped, living: 480_000, cuttable: 360_000 })
+  const DRAWS = at(30_000)
+  const CLAIM = at(-40_000)
+  const COVERED = at(-20_000)
+  /** The rail harness: 80,000 a year as entered on 2,000,000 (a centre of 4%, rails at 4.8% and 3.2%), so a year whose
+   *  watched dollars are 100,000 sits at 5.0%, past the upper rail, and one at 60,000 sits at 3.0%, under the lower.
+   *  The watched dollars are the premiums and tax a covered year still draws; the terms carry the living spending. */
+  const play = (s: RuleState, t: number, ruleDollars: number, over: Partial<RuleSettleYear>, rule: SpendingRule = GUARDRAILS, facts: RuleFutureFacts = FACTS) =>
+    year(s, rule, facts, { t, opening: 2_000_000, ruleDollars, enteredDollars: 80_000, enteredCredits: 80_000, ...over })
+  const started = (rule: SpendingRule = GUARDRAILS, facts: RuleFutureFacts = FACTS): RuleState => {
+    const s = newRuleState()
+    play(s, 0, 80_000, { terms: DRAWS, nextTerms: DRAWS }, rule, facts)
+    return s
+  }
+
+  it('the test itself: income covers a year when its net before the hold, with the multiplier’s dollars, is 0 or less', () => {
+    expect(ruleYearCovered(at(30_000), 1)).toBe(false) // +30,000 + 0
+    expect(ruleYearCovered(at(-40_000), 1)).toBe(true) // −40,000 + 0
+    expect(ruleYearCovered(at(0), 1)).toBe(true) // exactly 0: the draw for living is already nothing
+    expect(ruleYearCovered(at(1), 1)).toBe(false)
+    // A multiplier under 1 takes its dollars off first: (0.875 − 1) × 480,000 = −60,000 exactly.
+    expect(ruleYearCovered(at(60_000), 0.875)).toBe(true) // 60,000 − 60,000 = 0
+    expect(ruleYearCovered(at(60_001), 0.875)).toBe(false)
+    // ...but never more than the cuttable dollars: with 20,000 cuttable, 60,000 − 20,000 = +40,000.
+    expect(ruleYearCovered({ netUnclamped: 60_000, living: 480_000, cuttable: 20_000 }, 0.875)).toBe(false)
+    // A raise adds its dollars: −40,000 + 0.125 × 480,000 = +20,000.
+    expect(ruleYearCovered(at(-40_000), 1.125)).toBe(false)
+    // No living spending: nothing for a multiplier to move, so the sign of the net decides.
+    expect(ruleYearCovered({ netUnclamped: -5, living: 0, cuttable: 0 }, 0.5)).toBe(true)
+    expect(ruleYearCovered({ netUnclamped: 5, living: 0, cuttable: 0 }, 0.5)).toBe(false)
+  })
+
+  it('case A: a claim starts in the landing year, so the cut is held back; taken, it would have moved $0', () => {
+    const s = started()
+    const y1 = play(s, 1, 100_000, { terms: DRAWS, nextTerms: CLAIM })
+    expect(y1.events).toBe(RULE_EVENT.cutWithheld)
+    expect(s.m).toBe(1)
+    // What the cut would have bought in the claim year: (0.9 − 1) × 480,000 = −48,000, so the living draw is
+    // max(0, −40,000 − 48,000) = 0 against max(0, −40,000) = 0 without it. $0, and 48,000 more income thrown away.
+    expect(Math.max(0, CLAIM.netUnclamped + ruleDelta(0.9, CLAIM))).toBe(0)
+    expect(Math.max(0, CLAIM.netUnclamped + ruleDelta(1, CLAIM))).toBe(0)
+  })
+
+  it('case B: no claim, both years draw, so the rails run as built and the cut lowers the living draw by $30,000', () => {
+    const s = started()
+    const y1 = play(s, 1, 100_000, { terms: DRAWS, nextTerms: DRAWS })
+    expect(y1.events).toBe(RULE_EVENT.cut)
+    expect(s.m).toBe(0.9)
+    // The landing year: max(0, 30,000 − 48,000) = 0 where it was 30,000.
+    expect(Math.max(0, DRAWS.netUnclamped + ruleDelta(s.m, DRAWS))).toBe(0)
+    expect(Math.max(0, DRAWS.netUnclamped + ruleDelta(1, DRAWS))).toBe(30_000)
+  })
+
+  it('case C: income covers the watched year, so no cut whatever the landing year holds', () => {
+    for (const next of [DRAWS, CLAIM, undefined]) {
+      const s = started()
+      expect(play(s, 1, 100_000, { terms: COVERED, nextTerms: next }).events).toBe(RULE_EVENT.cutWithheld)
+      expect(s.m).toBe(1)
+    }
+  })
+
+  it('a future’s last year has no landing year: only the watched year is tested', () => {
+    const s = started()
+    expect(play(s, 1, 100_000, { terms: DRAWS, nextTerms: undefined }).events).toBe(RULE_EVENT.cut)
+  })
+
+  it('a cut that has already taken the living draw to 0 does not repeat (what U4’s measurement found repeating every year)', () => {
+    // Year 1 cuts: m 0.9. Year 2 opens at 0.9: 30,000 − 48,000 = −18,000, so income covers it and its draw for living
+    // is 0. Its rate is still past the rail (premiums and tax), and as built it cut again, to 0.81, then 0.729...
+    const s = started()
+    play(s, 1, 100_000, { terms: DRAWS, nextTerms: DRAWS })
+    for (const t of [2, 3, 4]) {
+      expect(play(s, t, 100_000, { terms: DRAWS, nextTerms: DRAWS }).events).toBe(RULE_EVENT.cutWithheld)
+      expect(s.m).toBe(0.9)
+    }
+  })
+
+  it('the gate reads the multiplier after a year at the essentials is set back to the level taken', () => {
+    // The watched year: 480,000 living, only 24,000 cuttable (5%), a net of +30,000. It opens at 0.9, which asks
+    // −48,000 and takes −24,000: held, so m is set to 1 − 24,000 ÷ 480,000 = 0.95, and 30,000 − 24,000 = +6,000 draws.
+    // The landing year has 360,000 cuttable and the same net. At 0.95: 30,000 − 24,000 = +6,000, not covered, so the
+    // cut fires. Read at the 0.9 the year opened with it would look covered (30,000 − 48,000) and hold the cut back.
+    const watched: SpendingRuleYearTerms = { netUnclamped: 30_000, living: 480_000, cuttable: 24_000 }
+    const s = started()
+    s.m = 0.9
+    const y1 = play(s, 1, 100_000, { terms: watched, nextTerms: DRAWS })
+    expect(y1.events).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.cut)
+    expect(s.m).toBeCloseTo(0.95 * 0.9, 12)
+  })
+
+  it('a raise is never held back: a covered year under the lower rail still raises', () => {
+    for (const [terms, nextTerms] of [[COVERED, DRAWS], [DRAWS, CLAIM], [COVERED, CLAIM]] as const) {
+      const s = started()
+      expect(play(s, 1, 60_000, { terms, nextTerms }).events).toBe(RULE_EVENT.raise)
+      expect(s.m).toBe(1.1)
+    }
+  })
+
+  it('past the cut’s age no cut is due, so none is flagged as held back', () => {
+    const s = started()
+    expect(play(s, 15, 100_000, { terms: COVERED, nextTerms: CLAIM }).events).toBe(0) // the first person is 80
+  })
+
+  it('the skip is held back the same way, and taken when both years draw', () => {
+    const rule = { ...GUARDRAILS, skipInflationAfterLoss: true }
+    for (const [terms, nextTerms] of [[COVERED, DRAWS], [DRAWS, CLAIM]] as const) {
+      const s = started(rule)
+      expect(play(s, 1, 80_000, { terms, nextTerms, skipFactor: 0.5 }, rule).events).toBe(RULE_EVENT.skipWithheld)
+      expect(s.m).toBe(1)
+    }
+    const s = started(rule)
+    expect(play(s, 1, 80_000, { terms: DRAWS, nextTerms: DRAWS, skipFactor: 0.5 }, rule).events).toBe(RULE_EVENT.skip)
+    expect(s.m).toBe(0.5)
+    // A cut and a skip both due in a covered year: both flagged, neither taken.
+    const both = started(rule)
+    expect(play(both, 1, 100_000, { terms: COVERED, nextTerms: DRAWS, skipFactor: 0.5 }, rule).events).toBe(RULE_EVENT.cutWithheld | RULE_EVENT.skipWithheld)
+    expect(both.m).toBe(1)
+  })
+
+  it('the first-death year, where only the skip can act: held back when covered, taken when not', () => {
+    const rule = { ...GUARDRAILS, skipInflationAfterLoss: true }
+    const facts: RuleFutureFacts = { ...FACTS, firstDeathYear: 1 }
+    const held = started(rule, facts)
+    expect(play(held, 1, 80_000, { terms: DRAWS, nextTerms: CLAIM, skipFactor: 0.5 }, rule, facts).events).toBe(RULE_EVENT.reset | RULE_EVENT.skipWithheld)
+    expect(held.m).toBe(1)
+    const taken = started(rule, facts)
+    expect(play(taken, 1, 80_000, { terms: DRAWS, nextTerms: DRAWS, skipFactor: 0.5 }, rule, facts).events).toBe(RULE_EVENT.reset | RULE_EVENT.skip)
+    expect(taken.m).toBe(0.5)
+  })
+
+  it('a no-rails year in a covered year holds its skip back too', () => {
+    const rule = { ...GUARDRAILS, skipInflationAfterLoss: true }
+    const s = started(rule)
+    const y1 = play(s, 1, 0, { enteredDollars: 0, enteredCredits: 0, terms: COVERED, nextTerms: COVERED, skipFactor: 0.5 }, rule)
+    expect(y1.events).toBe(RULE_EVENT.noRails | RULE_EVENT.skipWithheld)
+    expect(s.m).toBe(1)
+  })
+
+  it('the start year is gated too: a typed rate puts it past its rail, and a covered start year holds the cut and the skip back', () => {
+    // A typed 3% on a start year at 4% (80,000 on 2,000,000): the centre is 3%, the upper rail 3.6%, so year 0 is past it.
+    const typed = { ...GUARDRAILS, startingRate: 0.03, skipInflationAfterLoss: true }
+    const y0 = { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, skipFactor: 0.5 }
+    const held = newRuleState()
+    expect(year(held, typed, FACTS, { ...y0, terms: COVERED, nextTerms: DRAWS }).events).toBe(RULE_EVENT.cutWithheld | RULE_EVENT.skipWithheld)
+    expect(held.m).toBe(1)
+    // The same start year drawing for living, next year far from covered (a net of 300,000): both are taken.
+    const taken = newRuleState()
+    expect(year(taken, typed, FACTS, { ...y0, terms: at(300_000), nextTerms: at(300_000) }).events).toBe(RULE_EVENT.cut | RULE_EVENT.skip)
+    expect(taken.m).toBe(0.9 * 0.5)
+  })
+
+  describe('a cut and a skip due in one year: each is taken only if it still lowers next year’s draw with the other in place', () => {
+    // Figures exact in binary. A cut of 12.5% takes 480,000 × 0.125 = 60,000; a skip factor of 31/32 takes
+    // 480,000 ÷ 32 = 15,000. The watched year draws (+30,000); the landing year's net before its hold varies.
+    const rule = { ...GUARDRAILS, cutSize: 0.125, raiseSize: 0.125, skipInflationAfterLoss: true }
+    const SKIP = 31 / 32
+    const both = (landingNet: number, r: SpendingRule = rule, skipFactor = SKIP): { events: number; m: number } => {
+      const s = started(r)
+      const { events } = play(s, 1, 100_000, { terms: DRAWS, nextTerms: at(landingNet), skipFactor }, r)
+      return { events, m: s.m }
+    }
+
+    it('next year already covered without either: both held back', () => {
+      expect(both(0)).toEqual({ events: RULE_EVENT.cutWithheld | RULE_EVENT.skipWithheld, m: 1 })
+    })
+
+    it('the skip alone brings next year’s draw to nothing (10,000 − 15,000): the skip is taken and the cut held back', () => {
+      // Taking the cut too would move 60,000 more of spending and $0 of draw.
+      expect(both(10_000)).toEqual({ events: RULE_EVENT.cutWithheld | RULE_EVENT.skip, m: SKIP })
+      expect(both(15_000)).toEqual({ events: RULE_EVENT.cutWithheld | RULE_EVENT.skip, m: SKIP }) // exactly 0 is covered
+    })
+
+    it('only the cut alone does (40,000 − 15,000 still draws; 40,000 − 60,000 does not): the cut is taken and the skip held back', () => {
+      expect(both(40_000)).toEqual({ events: RULE_EVENT.cut | RULE_EVENT.skipWithheld, m: 0.875 })
+      expect(both(15_001)).toEqual({ events: RULE_EVENT.cut | RULE_EVENT.skipWithheld, m: 0.875 })
+      expect(both(60_000)).toEqual({ events: RULE_EVENT.cut | RULE_EVENT.skipWithheld, m: 0.875 })
+    })
+
+    it('neither alone does (70,000 − 60,000 still draws): both are taken, as RightCapital’s rule reads', () => {
+      expect(both(70_000)).toEqual({ events: RULE_EVENT.cut | RULE_EVENT.skip, m: 0.875 * SKIP })
+      expect(both(60_001)).toEqual({ events: RULE_EVENT.cut | RULE_EVENT.skip, m: 0.875 * SKIP })
+      expect(both(300_000)).toEqual({ events: RULE_EVENT.cut | RULE_EVENT.skip, m: 0.875 * SKIP })
+    })
+
+    it('"the smaller" is by size, not by name: a 3.125% cut beside a skip of 12.5%', () => {
+      const small = { ...rule, cutSize: 1 / 32 }
+      // The cut alone covers 10,000: the cut is taken, the skip held back.
+      expect(both(10_000, small, 0.875)).toEqual({ events: RULE_EVENT.cut | RULE_EVENT.skipWithheld, m: SKIP })
+      // Only the skip alone covers 40,000: the skip is taken, the cut held back.
+      expect(both(40_000, small, 0.875)).toEqual({ events: RULE_EVENT.cutWithheld | RULE_EVENT.skip, m: 0.875 })
+      expect(both(70_000, small, 0.875)).toEqual({ events: RULE_EVENT.cut | RULE_EVENT.skip, m: SKIP * 0.875 })
+    })
+
+    it('the last year has no landing year: both are taken', () => {
+      const s = started(rule)
+      expect(play(s, 1, 100_000, { terms: DRAWS, nextTerms: undefined, skipFactor: SKIP }, rule).events).toBe(RULE_EVENT.cut | RULE_EVENT.skip)
+    })
+
+    it('the year the build’s review found on `surplus`: either alone covers next year, and as first built both were taken', () => {
+      // Next year: a net of 6,000 on 60,000 of living spending, 24,000 cuttable; the year opens at 0.9032.
+      //   with neither: 6,000 − 0.0968 × 60,000 = 6,000 − 5,808 = +192 (draws)
+      //   the skip alone (× 0.9766): m 0.88207, 6,000 − 7,076 < 0; the cut alone (× 0.9): m 0.81288, 6,000 − 11,227 < 0
+      // The skip is the smaller, so it is taken and the cut held back: living spending 0.88206512 × 60,000 = 52,923.91,
+      // where both together gave 0.793858608 × 60,000 = 47,631.52 for the same $0 draw.
+      const skipRule = { ...GUARDRAILS, skipInflationAfterLoss: true }
+      const next: SpendingRuleYearTerms = { netUnclamped: 6_000, living: 60_000, cuttable: 24_000 }
+      const s = started(skipRule)
+      s.m = 0.9032
+      const y = play(s, 1, 100_000, { terms: { netUnclamped: 30_000, living: 60_000, cuttable: 24_000 }, nextTerms: next, skipFactor: 0.9766 }, skipRule)
+      expect(y.events).toBe(RULE_EVENT.cutWithheld | RULE_EVENT.skip)
+      expect(s.m).toBeCloseTo(0.9032 * 0.9766, 12)
+      expect(60_000 + ruleDelta(s.m, next)).toBeCloseTo(52_923.91, 2)
+      expect(60_000 + ruleDelta(0.9032 * 0.9 * 0.9766, next)).toBeCloseTo(47_631.52, 2)
+    })
+  })
+
+  it('a skip after a raise is tested at the raised multiplier: taken when the raised year draws, held back when it does not', () => {
+    // A 12.5% raise on 480,000 adds 60,000; the skip factor 31/32. The watched year draws (+30,000) and sits under the lower rail.
+    const rule = { ...GUARDRAILS, raiseSize: 0.125, skipInflationAfterLoss: true }
+    const SKIP = 31 / 32
+    const after = (terms: SpendingRuleYearTerms, landingNet: number): { events: number; m: number } => {
+      const s = started(rule)
+      const { events } = play(s, 1, 60_000, { terms, nextTerms: at(landingNet), skipFactor: SKIP }, rule)
+      return { events, m: s.m }
+    }
+    // Next year's net is −40,000: covered at 1, but at 1.125 it is −40,000 + 60,000 = +20,000, a draw the skip lowers.
+    expect(after(DRAWS, -40_000)).toEqual({ events: RULE_EVENT.raise | RULE_EVENT.skip, m: 1.125 * SKIP })
+    // −70,000 + 60,000 = −10,000: still covered after the raise, so the skip is held back. The raise stands.
+    expect(after(DRAWS, -70_000)).toEqual({ events: RULE_EVENT.raise | RULE_EVENT.skipWithheld, m: 1.125 })
+    // Income covers the WATCHED year: the skip is held back whatever next year holds. The raise stands.
+    expect(after(COVERED, 300_000)).toEqual({ events: RULE_EVENT.raise | RULE_EVENT.skipWithheld, m: 1.125 })
+  })
+
+  it('Floor and Ceiling is untouched: a covered year gives the same multipliers and the same flags as one that draws', () => {
+    // 480,000 living with 360,000 cuttable: year 2's 0.9 (720,000 ÷ 800,000) and year 3's lower bound, 0.85, are both reachable.
+    const run = (terms: SpendingRuleYearTerms): { m: number; events: number }[] => {
+      const s = newRuleState()
+      return ([[0, 1_000_000], [1, 900_000], [2, 720_000], [3, 500_000]] as const).map(([t, opening]) =>
+        year(s, FLOOR_AND_CEILING, FACTS, { t, opening, ruleDollars: 100_000, enteredDollars: 100_000, terms, nextTerms: terms }),
+      )
+    }
+    expect(run(COVERED)).toEqual(run(DRAWS))
+    expect(run(COVERED).map((y) => y.m)).toEqual([1, 1, 0.9, 0.85])
+    expect(run(COVERED)[3]!.events).toBe(RULE_EVENT.atLowerBound)
+  })
+})
+
+describe('whose age the rails read after the first death (R5g; the council, 2026-12-11, Q5)', () => {
+  // The council's couple: the first person 70, the second 49, the first dying in year 8 (the survivor's first year).
+  const flipped: RuleFutureFacts = { ...FACTS, firstPersonAge: 70, survivorAge: 49, firstDeathYear: 8 }
+
+  it('the first person’s age while they live; the living person’s from the death year on', () => {
+    expect(ruleRailAge(flipped, 7)).toBe(77)
+    expect(ruleRailAge(flipped, 8)).toBe(57) // 49 + 8
+    expect(ruleRailAge(flipped, 12)).toBe(61) // 82 as built
+    // The second person died first, one person, or no death in the run: the first person's age throughout.
+    const unchanged: RuleFutureFacts = { ...FACTS, firstPersonAge: 70, survivorAge: undefined, firstDeathYear: 8 }
+    expect(ruleRailAge(unchanged, 12)).toBe(82)
+    expect(ruleRailAge({ ...FACTS, firstPersonAge: 70 }, 12)).toBe(82)
+  })
+
+  it('year 12: the survivor is 61, so the rails run and a rate past the upper rail cuts; with the first person living it would not', () => {
+    const run = (facts: RuleFutureFacts): { events: number; m: number } => {
+      const s = newRuleState()
+      const play = (t: number, ruleDollars: number) =>
+        year(s, GUARDRAILS, facts, { t, opening: 2_000_000, ruleDollars, enteredDollars: 80_000, enteredCredits: 80_000 })
+      play(0, 80_000)
+      expect(has(play(8, 80_000).events, RULE_EVENT.reset)).toBe(true) // 4% on a centre of 4%: the restart's scale is 1
+      const y12 = play(12, 100_000) // 5.0% > 4.8%
+      return { events: y12.events, m: s.m }
+    }
+    expect(run(flipped)).toEqual({ events: RULE_EVENT.cut, m: 0.9 })
+    // The second person died first: the first person is 82 in year 12, past the cut's age of 80.
+    expect(run({ ...flipped, survivorAge: undefined })).toEqual({ events: 0, m: 1 })
+  })
+
+  it('an older survivor ends the cuts sooner: the first person 60, the survivor 75, the death in year 3', () => {
+    const facts: RuleFutureFacts = { ...FACTS, firstPersonAge: 60, survivorAge: 75, firstDeathYear: 3 }
+    const s = newRuleState()
+    const play = (t: number, ruleDollars: number) =>
+      year(s, GUARDRAILS, facts, { t, opening: 2_000_000, ruleDollars, enteredDollars: 80_000, enteredCredits: 80_000 })
+    play(0, 80_000)
+    play(3, 80_000)
+    expect(play(4, 100_000).events).toBe(RULE_EVENT.cut) // the survivor is 79
+    expect(play(5, 100_000).events).toBe(0) // 80: no cut, where the first person's clock would read 65
+  })
+
+  it('a death in or before the start year: the anchoring year already reads the living person’s age', () => {
+    // A typed rate of 3% on a start year at 4%: the centre is 3%, the upper rail 3.6%, so the start year itself is past it.
+    const typed = { ...GUARDRAILS, startingRate: 0.03 }
+    // The death in year 1 or in the start year itself (year 3): the first person would be 88, the survivor is 63.
+    for (const firstDeathYear of [1, 3]) {
+      const young: RuleFutureFacts = { ...FACTS, startYear: 3, firstDeathYear, firstPersonAge: 85, survivorAge: 60 }
+      const s = newRuleState()
+      expect(year(s, typed, young, { t: 3, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000 }).events).toBe(RULE_EVENT.cut)
+      // The other way round: the first person would be 63, the survivor is 88, past the cut's age.
+      const old: RuleFutureFacts = { ...young, firstPersonAge: 60, survivorAge: 85 }
+      const u = newRuleState()
+      expect(year(u, typed, old, { t: 3, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000 }).events).toBe(0)
+    }
   })
 })
 

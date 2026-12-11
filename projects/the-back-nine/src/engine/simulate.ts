@@ -3277,7 +3277,9 @@ function ruleRunFor(params: SimulationParams, rule: SpendingRule): RuleRun {
  * (year 0 for a household already retired; R5a; the horizon itself when someone works to the end); the engine's
  * first-death year, the survivor's first year (`undefined` when no death leaves a survivor inside the run: one person,
  * both in one year, or a death at or past the window's end); the first person's age in sim year 0, living or not (R5g);
- * and the year the future runs out as entered (`undefined` when it lasts).
+ * the second person's age in sim year 0 when the first person is the one who died at that first death (R5g as the
+ * council flipped it on 2026-12-11: the rails then read the living person's age), `undefined` otherwise; and the year
+ * the future runs out as entered (`undefined` when it lasts).
  */
 export function ruleFutureFacts(
   people: readonly PersonInputs[],
@@ -3299,10 +3301,14 @@ export function ruleFutureFacts(
   for (const d of deathOffsets) if (d < firstDeath) firstDeath = d
   const first = people[0]
   if (first === undefined) throw new Error('[simulate] a spending rule with no first person — unreachable: validateParams refuses a run with no people')
+  const firstDeathYear = people.length > 1 && firstDeath < horizon ? firstDeath : undefined
+  const second = people[1]
+  const firstPersonDiedFirst = (deathOffsets[0] ?? Number.POSITIVE_INFINITY) < (deathOffsets[1] ?? Number.POSITIVE_INFINITY)
   return {
     startYear,
-    firstDeathYear: people.length > 1 && firstDeath < horizon ? firstDeath : undefined,
+    firstDeathYear,
     firstPersonAge: first.currentAge,
+    survivorAge: firstDeathYear !== undefined && second !== undefined && firstPersonDiedFirst ? second.currentAge : undefined,
     ranOutAsEnteredYear: enteredDepletionYear === NEVER_DEPLETED ? undefined : enteredDepletionYear,
   }
 }

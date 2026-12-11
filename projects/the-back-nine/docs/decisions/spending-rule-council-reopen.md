@@ -5,7 +5,16 @@
 > It answers the five questions U4's measurement raised (`docs/decisions/spending-rule-measure.md` §7 to §13) under the
 > plan's stop conditions 6 and 3 (`docs/plans/features/reacting-spending-build-spec.md`, Open Questions). This file is
 > the builder's source for the change and for what the next measurement must show: every stand line and every reopen
-> condition is here in the chair's own words. The line numbers it cites are the code's at `a8cf41c81`.
+> condition is here in the chair's own words. The line numbers it cites are the code's at `a8cf41c81`, but for one:
+> fact 4's line under "Also ruled" is a path-and-line citation the doc gate keeps live, so it points at the line as built
+> (the ruling was built on 2026-12-11, b9-78; the chair wrote 606).
+>
+> **One reading the build added (the pilot's, b9-78; the plan's R5n carries it).** Q1 tests the gate once, at the
+> multiplier before the rails and the skip. With a cut and a skip due in one year, either alone can cover the landing
+> year, and the one test then takes both, so one buys $0: the very count stand line 1 calls a build defect. As built,
+> each is tested with the other in place (the smaller alone if that is enough, else the larger alone, else both), and a
+> skip after a raise is tested at the raised multiplier. Stand line 1's "multiplier without the cut" is therefore the
+> landing multiplier with that one event taken out and everything else as it happened.
 
 ---
 
@@ -253,7 +262,7 @@ healthgap's cut futures from 888 to 1,249, untraced. Its test is the stand line 
 
 ## Also ruled (small, in the same change)
 
-- Fact 4's window counts a cut that lands in the death year: `t >= d` in place of `t > d` at `spendingRule.ts:606`.
+- Fact 4's window counts a cut that lands in the death year: `t >= d` in place of `t > d` at `spendingRule.ts:688`.
   Such a cut, fired at d−1, shrinks A.
 - The script counts each event by the year it was fired and by the year it lands.
 - R5n's text becomes: "A year whose living spending income covers, on the rule's own pass, in the watched year or in the

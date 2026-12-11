@@ -8712,3 +8712,36 @@ The five questions of the section "H1 to H3: the verifier's findings…" stand, 
 4. **The restore's form.** It reads opening savings and cannot see the year's own loss; that is the cause of every reading-(a) cut on both arms. A form that reads the year's closing savings is not registered or measured. The arm makes the restore matter more (2,956 restores against 1,249).
 5. **H3's reading.** Reading (a) fails on one seed and setting on each arm; reading (b) reads 0 on both.
 6. **New: the hold's reset (R5l).** A year with nothing cuttable sets the multiplier to 1 and forgets every earlier cut, on both arms. On `dip` and `datefixed` a budget window does this to about two futures in three in one year, and about 7.5% of futures then take a cut that would not be due at the year before's share. No line counts it and no remedy is registered.
+
+## R5t, the give-back: G1 and G2, the method (2026-12-11, b9-82)
+
+Written before either run. The fourth rails' ruling (`docs/decisions/spending-rule-council-fourth.md`, Q4) builds the give-back first, with two build checks. This is how each is read; the builder's readings of the ruling's text are in that file ("R5t's readings, written by the builder").
+
+### What is compared
+
+Two trees, the same in every byte but one line:
+
+- **With the give-back:** the tree as built for R5t. `ruleRecordedDelta` in `src/engine/spendingRule.ts` returns `max(delta, min(0, 0 − nu))` where `delta` is under 0 on the Guardrails pass.
+- **Without it:** the same tree with that one return planted to `delta` (the plant restored by hash before any gate runs). This takes out all of R5t at once: the recorded dollars, the cut count's comparison and the at-essentials flag all read that function. The script is told with `--no-r5t`, so its replay records `ruleDelta` itself.
+
+All 20 seeds, skip on and off, 2,000 futures each (the still-working seeds at the stops the earlier runs read: `date` 9, `date65` 0, `dip` 5, `datesplit` 9, `daterepeat` 7, `datefixed` 0), through `--u4 --g1 --rules=G,G0`.
+
+### G1 (equal to the bit, both loops)
+
+- **The tax loop, future by future.** Each future is run alone on the rule's ledger track. Its digest is a SHA-256 over every field of every row (every balance, draw, tax and premium figure, the watched rate, the rails, the run-out flag, and every event flag) except the four fields the record alone moves: the row's spending, its income not kept, the living spending taken, and the at-essentials flag. The digest then takes the multiplier each rule year opened with, as the walk replays it. Numbers are written in their shortest exact form and a negative zero is kept apart, so two digests are equal only if every figure is equal to the bit. G1 on this loop: every future's digest is equal across the two trees.
+- **The multiplier is in the digest by replay, and the replay is proven on each tree.** The walk rebuilds each year's terms from `cashTermsForYear` and holds them against the row to the bit (the row's living spending taken must equal the entered figure plus the recorded dollars at the replayed multiplier), and it replays every flag of the settle against the row's. Both proofs must read 0 off on both trees; on the planted tree they are also the plant's landing proof. The check of the ratio against the multiplier leaves out the years the give-back moved the record, where the ratio is no longer the multiplier's; the terms proof covers those years to the bit.
+- **The many-futures run, tax loop.** The whole result of the 2,000-future run with the rule on (the entered pass's figures and the rule's reading: run-out years, the lasting share, raises, skips, cuts stopped whole, years above the plan, the per-year living counts), less the reading's fields that read the recorded spending (the lowest ratio and its year and two dollar figures, the cut count and its after-death part, years at the essentials, the two median-ratio tracks). Equal digests.
+- **The spine loop.** The same many-futures run with the tax overlay taken off the params, which sends it down `runDecumulation`. The same split and the same test. A seed the engine refuses without its overlay is listed as not run, with the reason. The spine has no year rows, so its multiplier is covered by its flags' counts (raises, skips) and its run-out years.
+- **The presence check (insight 029).** G1 is read on equal figures wherever the give-back never bit. So beside it: the futures whose record digest moved, the years the give-back's formula differs from `ruleDelta` (counted on both trees, which must agree), and the dollars given back. A pair with none is named as such.
+
+### G2 (no recorded cut deeper than the year's draw)
+
+On the tree with the give-back, in every Guardrails rule year whose multiplier asked for less than the plan (the run-out year included): the row's living spending taken is at least the living spending as entered less the larger of 0 and the year's need before its hold at 0, compared exactly on the row's own figure. The line is 0 years off. The same count on the planted tree is printed beside it, where it is expected to be above 0: that is the evidence the count can fail.
+
+### Reported, clearing nothing
+
+Years under the plan, and of those the years with income not kept and their dollars, on both trees; the years the multiplier asked past the cuttable dollars against the years flagged at the essentials, on both trees. The ruling's other re-reads (line 4, the 1-in-10 deepest year, futures at the essentials) are read in the measurement session on the final form, since the final form changes each of them again.
+
+### If G1 fails
+
+A future whose money digest differs is traced to its first differing row and field. If the cause is a money figure that legitimately reads the recorded spending, the ruling's fallback applies: no R5t. If the cause is a defect in the build or in this method, it is fixed and both runs are taken again.

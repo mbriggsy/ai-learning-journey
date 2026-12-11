@@ -53,6 +53,26 @@ RightCapital reads the client's age; and R5t, which spends a covered year's inco
 - **Step 2 reads `m`, not the living ratio.** With the hold's write gone the two differ in a held year: the year's
   spending stands at the essentials while `m` stays where a cut left it, bounded by step 4.
 
+### R5t's readings, written by the builder (b9-82) before the build
+
+- **The at-essentials flag is the one event flag G1 lets differ.** Q4 names it as a reader of the recorded figure, and
+  G1 says every event flag is equal with and without R5t; both cannot hold for that one flag. The reading: with R5t
+  the flag is set only where the year's RECORDED living spending stood at the essentials (the multiplier asked for
+  less than the cuttable dollars allow, and the give-back did not lift the recorded cut above them). G1 compares
+  every other flag (cut, raise, skip, the two held-back flags, no rails, the reset, the two bounds) to the bit. The
+  count of years at the essentials follows the flag, which is what Q4's "futures at the essentials, re-read" expects.
+- **The hold's write keeps reading the multiplier until the final form deletes it.** The settle's
+  `if (held) state.m = 1 - X/L` is money, so under R5t it still reads "the multiplier asked for less than the cuttable
+  dollars allow", never the recorded figure. Only the flag moves.
+- **A cut the give-back absorbs whole is neither counted as a cut nor as stopped by the essentials.** With the
+  recorded figure on both sides of the cut count's comparison, a cut can leave the recorded spending where the rule
+  with no cut would have left it while the two multipliers differ (the cut alone and the skip alone both leave the
+  landing year paid by income; it needs a year's inflation of a ninth or more, R5j). "Stopped whole by the
+  essentials" stays what it was: the two multipliers take the same dollars before the give-back.
+- **The recorded figure is formed as `max(delta, min(0, 0 - nu))`**, with `0 - nu` in place of `-nu`, so a year whose
+  need is exactly 0 records a plain 0 and never a negative zero (the same care `ruleDelta` takes).
+- **Floor and Ceiling is untouched** (Q4's last line): on its pass every figure is `ruleDelta`'s, as built.
+
 ---
 
 ## The chair's ruling (whole)

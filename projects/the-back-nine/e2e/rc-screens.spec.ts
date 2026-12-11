@@ -2618,16 +2618,24 @@ for (const size of [
 test.describe(`RC6 · Cash Flows: the rows landing move no tap target (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
-  // Ported from the old table's switch walk (insight 035): the page is opened BEFORE the final answer's table runs land
-  // (every message to the engine worker held 400 ms from the first load), and an in-page recorder logs the future
-  // select's page-relative box on every frame on the settled answer, from its first paint until thirty frames after the
-  // rows land. The presses are the top bar's and the sub-nav's, at the page's top, so no scroll moves a rect the walk compares.
+  // Ported from the old table's switch walk (insight 035): the page is opened BEFORE the final answer's table runs land,
+  // and an in-page recorder logs the future select's page-relative box on every frame on the settled answer, from its
+  // first paint until thirty frames after the rows land. The presses are the top bar's and the sub-nav's, at the page's
+  // top, so no scroll moves a rect the walk compares.
+  // The shell asks for the table's runs as soon as the final answer lands, whichever page shows, so a fixed delay on the
+  // worker's messages was a race the walk lost on a slow runner (CI, 2026-12-11, twice: the rows were in the first frame
+  // sampled, so the walk compared nothing). Every message posted once the final answer is on the page is HELD instead,
+  // and let go only after the recorder has the select on five frames with no rows.
   test('?seed=tablewidest: the future select stays put from its first paint through the rows landing', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS * 2 + 60_000)
     await page.addInitScript(() => {
       const send = Worker.prototype.postMessage
+      const hold = { released: false, queue: [] as (() => void)[] }
+      ;(window as unknown as { __cfHold: typeof hold }).__cfHold = hold
       Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
-        setTimeout(() => Reflect.apply(send, this, args), 400)
+        const post = () => Reflect.apply(send, this, args)
+        if (!hold.released && document.querySelector('main.result[data-answer-tier="final"]') !== null) hold.queue.push(post)
+        else post()
       } as typeof send
     })
     await page.goto('/?seed=tablewidest')
@@ -2654,6 +2662,20 @@ test.describe(`RC6 · Cash Flows: the rows landing move no tap target (${REAL.wi
     // The nav at the page's top: its presses scroll nothing the walk compares.
     await showPage(page, CASH_FLOWS)
     await expect(page.locator('main.result[data-shell-screen="cash-flows"]')).toBeAttached()
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __cfWalk: { table: boolean }[] }).__cfWalk.filter((f) => !f.table).length), {
+        message: 'the select never painted while the table’s runs were held',
+        timeout: FINAL_TIER_MS,
+      })
+      .toBeGreaterThanOrEqual(5)
+    const held = await page.evaluate(() => {
+      const hold = (window as unknown as { __cfHold: { released: boolean; queue: (() => void)[] } }).__cfHold
+      hold.released = true
+      const n = hold.queue.length
+      for (const post of hold.queue.splice(0)) post()
+      return n
+    })
+    expect(held, 'no worker message was held: the table’s runs were not what the page was waiting on').toBeGreaterThan(0)
     await expect(cfFrame(page), 'the table never landed').toBeVisible({ timeout: FINAL_TIER_MS })
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { __cfWalk: { table: boolean }[] }).__cfWalk.filter((f) => f.table).length), { timeout: FINAL_TIER_MS })

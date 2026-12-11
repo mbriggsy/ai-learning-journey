@@ -463,8 +463,6 @@ tests
 
 ## The fit gate and e2e
 
-- **(b9-76, 12-11) `e2e/rc-screens.spec.ts`, "RC6 · Cash Flows: the rows landing move no tap target", `?seed=tablewidest`, failed once on CI and passed on a re-run of the same commit** (`42a47ad26`, run 48710361886, `verify-fit-2`): "the select painted before the rows landed: otherwise the walk compares nothing", with `beforeRows=0` (the table was already in the first sampled frame, though the arm delays every worker message by 400 ms). The commit changed no UI. One sighting: on a second, give the arm a wait for the select's first paint before it starts sampling.
-
 - **(b9-62, 12-10) The whole fit harness on this laptop: 276 tests in 13.1 minutes at the config's 30% workers, and under
   that load two `dip` computing-window arms (`RC4 ported · the computing window`, both sizes) timed out on "the seed never
   settled"**; alone they pass. Read a red there as load first. A run with `-g` for one family is 2 to 3 minutes (the fan

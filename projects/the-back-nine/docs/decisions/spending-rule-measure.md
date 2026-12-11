@@ -1,7 +1,7 @@
 ---
 title: Spending that reacts to the markets — what the plan as entered shows, measured before any rule code exists
 doc-type: decision
-status: U12 measured (2026-12-10); the rails' question goes to the council with this record; U4's tables join it later
+status: U12 measured (2026-12-10); the rails' council ruled on this record the same day (wf_f98b61fa-4b1, the plan's R5p, R5r and KTD4); U4's tables join it later
 created: 2026-12-10
 derives-from: [docs/plans/features/reacting-spending-build-spec.md, docs/research/rightcapital-spending-strategies.md]
 sources: [scripts/measure-spending-rule.ts, src/engine/simulate.ts, src/engine/sequencing.ts, src/engine/priceIndex.ts, src/ui/screens/retirement/analysisRuns.ts, src/intake/intakeMap.ts, src/engine/dateSearch.ts]
@@ -99,8 +99,9 @@ tenth of the year's spending to the dollars withdrawn; indicative in both direct
 **4. The other starting rate (R5r) starts any plan with income under its lower rail.** With the starting rate read as
 the start year's whole outflow over savings, before income, every future of `borderline`, `budget`,
 `surpluswidestrelief`, `healthss` and `dip` raises first, in the start year itself, and 99.9% of `date`'s. This is
-the shape RightCapital's own chart shows. On `retired` the two starting rates are the same figure (no income in the
-start year), so nothing changes: 99.9% raise first.
+the shape RightCapital's own chart shows. On `retired` the two starting rates read close but not the same: 98.0% of
+futures raise first under the start year's own rate and 99.9% under the whole outflow (the two tables below; corrected
+2026-12-10 on the rails' council's finding: this sentence said "the same figure").
 
 **5. What the watched rate counts (R5d) moves the split where premiums or a conversion are large.**
 - Premiums left out of the rate: `retired` does not move (1,960 raises, 31 cuts). `healthss` flips from 83.4% cutting
@@ -142,6 +143,12 @@ itself runs in the steady future.
   plan as entered crosses rails that are centred the other two ways.
 - **The same holds for Floor and Ceiling:** on a plan that draws its savings down, the middle future reaches the
   lower bound 2 to 9 years in, as entered, on a middle market or not.
+
+**What the council ruled on this record (2026-12-10, `wf_f98b61fa-4b1`, 7.5 of 10; `docs/council-log.md`).** Neither
+(a) nor (b), and (c) only as built per future: each rule is centred on the future's own plan as entered on a steady
+market (its entered dollars over the savings §4's replay gives, carried as running state), and a raise must also pass
+RightCapital's level test. The plan's R5p, R5r and KTD4 carry it. U4 measures what that centre fires, and judges four
+named results that reopen the ruling (the plan's U4, step 4).
 
 ## §4 — How a crossing's cause is assigned, and what the verifier changed
 

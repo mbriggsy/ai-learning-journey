@@ -262,7 +262,7 @@ healthgap's cut futures from 888 to 1,249, untraced. Its test is the stand line 
 
 ## Also ruled (small, in the same change)
 
-- Fact 4's window counts a cut that lands in the death year: `t >= d` in place of `t > d` at `spendingRule.ts:749`.
+- Fact 4's window counts a cut that lands in the death year: `t >= d` in place of `t > d` at `spendingRule.ts:844`.
   Such a cut, fired at d−1, shrinks A.
 - The script counts each event by the year it was fired and by the year it lands.
 - R5n's text becomes: "A year whose living spending income covers, on the rule's own pass, in the watched year or in the

@@ -7,27 +7,49 @@
  * {@link settleRuleYear} after it (what the year's rate does to next year). {@link ruleDelta} turns `m` into the
  * dollars the year's spending moves by.
  *
- * WHAT A RULE REACTS TO (the rails' council, `wf_f98b61fa-4b1`; the plan's R5p, R5r, KTD4). Both rules are centred
- * on the future's own plan as entered on a steady market. `steadySavings` is what this future would hold had every
- * return since the rule's start been the steady one, on the dollars it draws as entered:
+ * WHAT A RULE REACTS TO (the plan's R5p, R5r, KTD4; Guardrails' test is the fourth rails' council's final form,
+ * `docs/decisions/spending-rule-council-fourth.md`). Both rules read the future's savings against its own plan as
+ * entered on a steady market. `steadySavings` is what this future would hold had every return since the rule's start
+ * been the steady one, on the dollars it draws as entered:
  *
  *     steadySavings ← (steadySavings − enteredDollars) × steadyGrowth + enteredCredits
  *
- * Guardrails' centre in a year is `scale × enteredDollars ÷ steadySavings`. A claim starting, Medicare at 65, a
- * conversion's tax, required withdrawals, a budget window, the planned drawdown and a death move the year's rate
- * and its centre together, so none of them fires a cut or a raise; only markets that carry savings away from the
- * steady path do. A raise must also sit below RightCapital's level line (the starting rate), so this rule never
- * raises where RightCapital's would not.
+ * Guardrails tests one figure a year, and no dollar of that year is in it:
  *
- * THE ENTERED DOLLARS ARE THE ENTERED PASS'S, never this pass's own. On the rule's own dollars a cut would cancel
- * out of the test (rate over centre becomes steady savings over savings) and repeat every year down to the
- * essentials. On entered dollars a cut lowers the rate against its centre, which brings it back between the rails.
- * That holds only where a cut lowers a draw, so a cut or a skip is held back where income already covers the year it
- * was watched in or the year it would land in (R5n's gate, {@link settleRuleYear}).
+ *     x = m × steadySavings ÷ savings ÷ scale
+ *
+ * the rule's own multiplier, times the steady-market savings, over the year's opening savings, over the centre's
+ * scale. A cut is due when `x` is over 1 plus the cut trigger. A raise is due when `x` is under 1 less the raise
+ * trigger AND the year's watched rate is under RightCapital's level line (that share of the starting rate), so this
+ * rule never raises where RightCapital's would not. So a claim starting, Medicare at 65, a required withdrawal, a
+ * budget window, a loan's last payment or a death fires no cut and no raise in the year it happens; the one exception
+ * is the year an inherited balance leaves, which moves the steady path. The plan still reaches the test in three ways
+ * (R5p states each, measured): over later years, once the markets have set savings off the steady path, dollars the
+ * plan draws alike from both change how far off it reads; a raise's level line reads the year's dollars; and a first
+ * death restarts the rule. Never read the test as "only the markets fire it".
+ *
+ * A CUT LOWERS `x` BY EXACTLY ITS OWN SIZE, so it never cancels out of the test, and it repeats only while savings
+ * stay behind the trigger. A cut buys something only where it lowers a draw, so a cut or a skip is held back where
+ * income already covers the year it was watched in or the year it would land in (R5n's gate, {@link settleRuleYear}).
+ * THE ENTERED DOLLARS ARE THE ENTERED PASS'S, never this pass's own, and they only step the steady-market savings.
+ *
+ * THE LABEL LAW (the same council, step 5). A cut, a raise or a skip is flagged as one only where the recorded living
+ * spending of the year it lands in moved its way; a due event that moved no recorded cent is flagged held back.
+ *
+ * GUARDRAILS COMPARES MONEY AT THE CENT (`toCents`, the engine's one printed grain). Is a year covered, did the
+ * landing year's recorded spending fall or rise, did a cut change what its landing year recorded, did the year stand at
+ * the essentials: each is read at the cent (a difference is snapped whole, never each side). The multiplier's dollars
+ * are a float product:
+ * `(0.9 − 1) × 60,000` is −5,999.999999999999, so on raw floats a year that draws exactly $6,000 at the plan read as
+ * still drawing after a 10% cut, R5n's gate let a second cut through, and the label law called it a cut (the final
+ * form's review: 294 of 19,946 flagged cuts on `surplus` and its two sister seeds at 400 futures, their deepest year
+ * 0.81 of the plan where it is 0.90). The MONEY is never snapped: the year's net and every recorded figure stay the
+ * float figures. Floor and Ceiling compares nothing this way and is untouched.
  *
  * PURE: no clock, no entropy, no draw. A non-finite input throws; the rule's pass catches it and marks the whole
  * reading unread (KTD6), since a not-a-number would otherwise pass every rail test in silence (insight 010).
  */
+import { toCents } from '@engine/moneyGrain'
 import { watchedRate } from '@engine/sequencing'
 import {
   NEVER_DEPLETED,
@@ -40,17 +62,27 @@ import {
   type SpendingRuleYearTerms,
 } from '@shared/model'
 
-/** What a settled year did, as bit flags (a year can carry several). */
+/**
+ * What a settled year did, as bit flags (a year can carry several).
+ *
+ * THE LABEL LAW for Guardrails' three moves. Each due cut, raise or skip is flagged by what it did to the RECORDED
+ * living spending of the year it lands in ({@link ruleRecordedDelta} on that year's terms, at the multiplier before
+ * the move and after it, each at the cent): `cut` or `skip` only where that spending fell, `raise` only where it rose,
+ * and otherwise the matching held-back flag. A future's last year has no landing year, so every move due there is flagged held back.
+ */
 export const RULE_EVENT = {
-  /** Guardrails: the rate ran past the upper rail; next year's `m` took the cut. */
+  /** Guardrails: a cut was due (`x` over 1 plus the cut trigger, under the cut's age) and the landing year's recorded
+   *  spending fell. */
   cut: 1,
-  /** Guardrails: the rate ran under the lower rail and next year's `m` went up: by the whole raise, or only as far as 1
-   *  where the landing year stays covered (R5s). A raise stopped whole (from 1 or above) moves nothing and is not flagged. */
+  /** Guardrails: a raise was due (`x` under 1 less the raise trigger and the watched rate under the level line, under
+   *  the raise's age) and the landing year's recorded spending rose. */
   raise: 2,
-  /** Guardrails: the year's inflation raise is skipped; next year's `m` took the skip. */
+  /** Guardrails: the year's return called for the skipped inflation raise and the landing year's recorded spending
+   *  fell. */
   skip: 4,
-  /** The year's recorded spending stood at the essentials: `m` asked for less than the cuttable dollars allow, and on
-   *  the Guardrails pass the give-back did not keep the recorded cut above them (R5t). */
+  /** The year's recorded spending stood at the essentials. Floor and Ceiling: `m` asked for less than the cuttable
+   *  dollars allow. Guardrails: a cut was asked (`m` under 1), `m` is at or under the year's essentials share, and the
+   *  give-back did not keep the recorded cut above the cuttable dollars (R5t). */
   heldAtEssentials: 8,
   /** Guardrails: the year had no rails (see {@link NoRailsCause}); no cut and no raise could fire. */
   noRails: 16,
@@ -60,20 +92,31 @@ export const RULE_EVENT = {
   atLowerBound: 64,
   /** Floor and Ceiling: the year's `m` stood at its upper bound. */
   atUpperBound: 128,
-  /** Guardrails: the rate ran past the upper rail under the cut's age, and the cut was held back: income covers the
-   *  watched year, or the landing year without the cut ({@link ruleYearCovered}). The cut did not move `m`. */
+  /** Guardrails: a cut was due and lowered no recorded spending in the landing year. R5n's gate held it back (income
+   *  covers the watched year, or the landing year without the cut: {@link ruleYearCovered}), or the landing year's
+   *  essentials share stopped it whole, or the landing year has no living spending, or the cut's size is 0; in each of
+   *  these `m` did not move (past a float step).
+   *  Or the year is the future's last, where the cut moves `m` and nothing reads it. */
   cutWithheld: 256,
-  /** Guardrails: the year's return called for the skip, and it was held back for the same reason. */
+  /** Guardrails: the year's return called for the skip, and it lowered no recorded spending in the landing year, for
+   *  the same reasons (or its factor is 1: a year with no inflation). */
   skipWithheld: 512,
+  /** Guardrails: a raise was due and raised no recorded spending in the landing year. `m` moved where the landing
+   *  year's essentials share sits above it (the plan holds spending above the multiplier, so the raise shows only when
+   *  spending moves), where the give-back already records what income pays, where the landing year has no living
+   *  spending, and in the future's last year. `m` did not move where R5s stopped the raise whole at the plan, or the
+   *  raise's size is 0. */
+  raiseWithheld: 1024,
 } as const
 
-/** The flags that mean a Guardrails rule FIRED in a year (moved next year's spending): a cut, a raise or a skip. The
- *  others (reset, no rails, held at the essentials, a bound, a cut or a skip held back) are observations of the year;
- *  Floor and Ceiling has no firing event at all (`LedgerRuleYear.events`). */
+/** The flags that mean a Guardrails rule FIRED in a year (moved next year's recorded spending): a cut, a raise or a
+ *  skip. The others (reset, no rails, held at the essentials, a bound, a cut, a skip or a raise held back) are
+ *  observations of the year; Floor and Ceiling has no firing event at all (`LedgerRuleYear.events`). */
 export const RULE_FIRED = RULE_EVENT.cut | RULE_EVENT.raise | RULE_EVENT.skip
 
-/** Why a Guardrails year had no rails (KTD4). Each is a named, counted case, never a silent fallback. */
-export type NoRailsCause = 'none' | 'ran-out-as-entered' | 'no-entered-dollars' | 'no-steady-savings' | 'no-centre'
+/** Why a Guardrails year had no rails (KTD4). Each is a named, counted case, never a silent fallback. `no-reading`:
+ *  the test's figure `x` is not a finite number above 0. */
+export type NoRailsCause = 'none' | 'ran-out-as-entered' | 'no-entered-dollars' | 'no-steady-savings' | 'no-reading'
 
 /** What a future tells the rule before its first year (KTD4's opening facts). */
 export interface RuleFutureFacts {
@@ -104,22 +147,23 @@ export interface RuleState {
   startOpening: number
   /** The steady-market savings at the current year's opening (KTD4's `Smid`). */
   steadySavings: number
-  /** Guardrails' `A`: 1 for a calculated rate, the typed rate over the future's own start-year rate for a typed
-   *  one, the rule's dollars over the entered dollars after a death. */
+  /** Guardrails' `A`, the scale `x` is read over: 1 for a calculated rate; the typed rate over the future's own
+   *  start-year rate for a typed one (1 where that own rate is 0: the typed rate is then the level line only); the
+   *  multiplier as it stood at a first death (R5f), before any skip that year takes, so the survivor's next test reads
+   *  their own savings against the steady path from that year. */
   centreScale: number
-  /** A typed rate held level: set only where the future's own start-year rate is 0, cleared at a death. */
-  levelCentre: number | undefined
   /** Guardrails' `s`, RightCapital's level line: the own start-year rate or the typed one, set again at a death. */
   startingRate: number
   /** Floor and Ceiling: where the current year's `m` stood against its bounds (−1 lower, 1 upper, 0 between). */
   bound: -1 | 0 | 1
   /** The last no-rails year's cause, for the caller that counts them. */
   lastNoRails: NoRailsCause
-  /** Guardrails: the last year whose rate met its rails (−1 before any), and those two rails (rates), as the settle
-   *  tested them. An observation the ledger's rule track reads (KTD8, {@link ruleLedgerYear}); no rule figure reads it. */
-  railsYear: number
-  railUpper: number
-  railLower: number
+  /** Guardrails: the last year the test was read (−1 before any), its figure `x` and the level line (a rate) as the
+   *  settle read them. An observation the ledger's rule track reads (KTD8, {@link ruleLedgerYear}); no rule figure reads
+   *  it back. */
+  testYear: number
+  testX: number
+  testLevelLine: number
 }
 
 export const newRuleState = (): RuleState => ({
@@ -129,13 +173,12 @@ export const newRuleState = (): RuleState => ({
   startOpening: 0,
   steadySavings: 0,
   centreScale: 1,
-  levelCentre: undefined,
   startingRate: 0,
   bound: 0,
   lastNoRails: 'none',
-  railsYear: -1,
-  railUpper: 0,
-  railLower: 0,
+  testYear: -1,
+  testX: 0,
+  testLevelLine: 0,
 })
 
 /**
@@ -186,18 +229,42 @@ export function ruleRecordedDelta(rule: SpendingRule, m: number, terms: Spending
   return Math.max(delta, Math.min(0, 0 - terms.netUnclamped))
 }
 
-/** Did the year's spending stand at the essentials: did `m` ask for less than the cuttable dollars allow? */
+/** Floor and Ceiling: did the year's spending stand at the essentials, that is, did `m` ask for less than the cuttable
+ *  dollars allow? */
 const heldAtEssentials = (m: number, terms: SpendingRuleYearTerms): boolean =>
   terms.living > 0 && (m - 1) * terms.living < -terms.cuttable
 
 /**
- * Does income cover the year's spending at multiplier `m`, on the rule's own pass: `netUnclamped + ruleDelta(m) ≤ 0`
- * (the council, 2026-12-11, `docs/decisions/spending-rule-council-reopen.md`, Q1; the plan's R5n)? Such a year's net
- * is already held at 0, so a lower `m` cannot lower its draw: a cut there buys nothing and only throws more income
- * away. The caller has checked the terms are finite (a not-a-number would read as "not covered" in silence).
+ * A year's essentials share, `F = 1 − X ÷ L`: the lowest multiplier that still moves a dollar of it. The landing-floor
+ * bound reads it. The caller has checked `terms.living > 0`.
+ */
+const essentialsShare = (terms: SpendingRuleYearTerms): number => 1 - terms.cuttable / terms.living
+
+/**
+ * Guardrails: did the year's RECORDED spending stand at the essentials? Three things together, each at the cent: a cut
+ * was asked (the multiplier's dollars, `(m − 1) × L`, are under 0; without this a year with nothing cuttable would read
+ * "at the essentials" at the plan itself); it asked for the cuttable dollars or more; and the give-back did not lift the
+ * recorded cut above the cuttable dollars (R5t: `min(0, −netUnclamped) ≤ −X`, the recorded figure's own bound). Read
+ * on dollars, never on the multiplier against the share, so a multiplier a bounded cut left at a year's floor reads as
+ * at the floor whichever float step it landed on.
+ */
+const guardrailsAtEssentials = (m: number, terms: SpendingRuleYearTerms): boolean => {
+  if (!(terms.living > 0)) return false
+  const asked = toCents((m - 1) * terms.living)
+  const cuttable = toCents(0 - terms.cuttable)
+  return asked < 0 && asked <= cuttable && toCents(Math.min(0, 0 - terms.netUnclamped)) <= cuttable
+}
+
+/**
+ * Does income cover the year's spending at multiplier `m`, on the rule's own pass: is `netUnclamped + ruleDelta(m)`,
+ * at the cent, 0 or less (the council, 2026-12-11, `docs/decisions/spending-rule-council-reopen.md`, Q1; the plan's
+ * R5n)? Such a year draws nothing a cut could lower: a cut there buys nothing and only throws more income away. AT THE
+ * CENT, because the multiplier's dollars are a float product, and a year that draws exactly its cut's dollars would
+ * otherwise read as still drawing a ten-trillionth of a cent and take another cut (the header's note). The caller has
+ * checked the terms are finite (a not-a-number would read as "not covered" in silence).
  */
 export function ruleYearCovered(terms: SpendingRuleYearTerms, m: number): boolean {
-  return terms.netUnclamped + ruleDelta(m, terms) <= 0
+  return toCents(terms.netUnclamped + ruleDelta(m, terms)) <= 0
 }
 
 /**
@@ -228,7 +295,7 @@ export function ruleRailAge(facts: RuleFutureFacts, t: number): number {
  * `enteredExit` is the inherited balance leaving the run this year as entered (an account left to someone else whose
  * heir has died): a plan event, never the markets. The opening savings already leave it out (KTD9), so in every year
  * after the start year the steady-market savings lose it too, here at the year's open, before the year's multiplier
- * and before the settle reads the centre. The start year's steady savings are its opening savings, which exclude it
+ * and before the settle reads its test. The start year's steady savings are its opening savings, which exclude it
  * already. Absent (or 0) it subtracts nothing.
  */
 export function openRuleYear(state: RuleState, rule: SpendingRule, facts: RuleFutureFacts, t: number, opening: number, enteredExit = 0): number {
@@ -262,7 +329,8 @@ export interface RuleSettleYear {
   readonly opening: number
   /** The rule pass's own watched dollars this year (KTD9). */
   readonly ruleDollars: number
-  /** The ENTERED pass's watched dollars in this future and year: the centre's dollars. */
+  /** The ENTERED pass's watched dollars in this future and year. They step the steady-market savings, and a year
+   *  with none has no rails; Guardrails' `x` reads none of them. */
   readonly enteredDollars: number
   /** The entered pass's year-end credits (deposits, a left-over credit, one-time money). */
   readonly enteredCredits: number
@@ -283,30 +351,38 @@ const finiteTerms = (terms: SpendingRuleYearTerms): boolean =>
   Number.isFinite(terms.netUnclamped) && Number.isFinite(terms.living) && Number.isFinite(terms.cuttable)
 
 /**
- * CALL 2, after year `t` has run: what the year's rate does to next year. Returns the year's {@link RULE_EVENT}
- * flags (0 before the start year, and in a year that opened with no savings, which settles nothing: R5o).
+ * CALL 2, after year `t` has run: what the year does to next year. Returns the year's {@link RULE_EVENT} flags (0
+ * before the start year, and in a year that opened with no savings, which settles nothing: R5o).
  *
- * Guardrails, in order (KTD4):
- *  1. A year whose `m` asked for less than the cuttable dollars allow sets `m` to the multiplier actually taken,
- *     `1 − X ÷ L` (R5l). Its at-essentials FLAG reads the recorded spending (R5t): it is set only where the give-back
- *     left the recorded cut at the cuttable dollars.
- *  2. The start year sets the starting rate and the centre's scale (R5r). The first death, when it comes after the
- *     start year, starts the rule again from that year (R5f): the steady savings from its opening savings, the
- *     starting rate from its rate, the scale so the year sits on its centre; it fires nothing and `m` carries.
- *  3. Any other year with rails: a rate more than `(1 + cut trigger) × centre` cuts, under the cut's age; a rate
- *     less than `(1 − raise trigger) × min(centre, starting rate)` raises, under the raise's age. Both strict, and
- *     each fires every year again (R5m). A raise into a year income covers stops at the plan (R5s).
- *  4. A skip multiplies `m` too (R5j), rails or none.
- * R5n's gate (the council, 2026-12-11): a cut or a skip fires only where both the watched year and the landing year
- * draw from savings for living spending ({@link ruleYearCovered}). The watched year is read at the multiplier step 1
- * left; the landing year at the multiplier it would open with WITHOUT the cut or skip being tested, a raise this year
+ * Guardrails, in order (KTD4; the fourth rails' council's final form, 2026-12-11):
+ *  1. Nothing writes `m` but a taken cut, raise or skip. A year whose spending stood at the essentials is only flagged
+ *     (R5l): a budget window, or a year with nothing cuttable, leaves `m` as it was, so earlier cuts are remembered
+ *     when the window closes.
+ *  2. The start year sets the starting rate and the scale (R5r). The first death, when it comes after the start year,
+ *     starts the rule again from that year (R5f): the steady savings from its opening savings, the starting rate from
+ *     its rate, the scale from `m` as it stands; it fires no cut and no raise, and `m` carries.
+ *  3. Any other year with rails reads `x = m × steadySavings ÷ savings ÷ scale` ({@link guardrailsDue}). A cut is DUE
+ *     at `x` over 1 plus the cut trigger, under the cut's age. A raise is DUE at `x` under 1 less the raise trigger with
+ *     the watched rate under that share of the starting rate, under the raise's age. Both strict, and each is due again
+ *     every year it still holds (R5m).
+ *  4. A due raise multiplies `m`; into a year income covers it stops at the plan (R5s).
+ *  5. R5n's gate decides a due cut and a due skip together (below). One that is taken sets
+ *     `m ← max(m × its factor, min(m, F))`, `F` the LANDING year's essentials share: a cut or a skip never takes `m`
+ *     under the essentials share of the year it lands in from at or above it, and never moves an `m` already under it.
+ *     A landing year with no living spending leaves `m` as it was. A future's last year has no landing year and no
+ *     bound (nothing reads `m` again). A skip multiplies `m` this way too (R5j), rails or none.
+ *  6. THE LABEL LAW: each due move is flagged by the landing year's recorded spending (see {@link RULE_EVENT}).
+ * R5n's gate (the council, 2026-12-11): a cut or a skip is taken only where both the watched year and the landing year
+ * draw from savings for living spending ({@link ruleYearCovered}). The watched year is read at the multiplier it ran
+ * on; the landing year at the multiplier it would open with WITHOUT the cut or skip being tested, a raise this year
  * included. Held back, each is flagged and `m` does not move. So a claim, a death or any plan event in either year can
  * only hold a cut or a skip back, never fire one. A raise is not gated this way; it has its own stop (R5s, the third
  * rails' council): where the landing year is covered at the full raised multiplier, the raise stops at 1, so from 1
  * or above it does not happen and from below it goes no higher than the plan. With a cut and a skip both due, each is
  * taken only if it still lowers the landing year's draw with the other in place: the smaller of the two alone if that
  * already brings the draw to nothing, else the larger alone if that does, else both (the pilot's reading, b9-78, where
- * the ruling's one test and its stand line 1 part; the plan's R5n).
+ * the ruling's one test and its stand line 1 part; the plan's R5n). The gate reads `ruleDelta`, which holds a
+ * multiplier under a year's essentials share at that share, so it answers the same before the bound and after it.
  * Both rules then step the steady-market savings on the entered pass's dollars and credits.
  */
 export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: RuleFutureFacts, y: RuleSettleYear): number {
@@ -326,52 +402,70 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
   if (!(y.opening > 0)) return 0
 
   let events = 0
-  // `held` is the multiplier's own fact (it asked for less than the cuttable dollars allow), and step 1's write below
-  // reads it. The FLAG reads the year's recorded spending (R5t): where the give-back kept the recorded cut above the
-  // cuttable dollars, the year's spending did not stand at the essentials. Floor and Ceiling records `ruleDelta`
-  // itself, so its flag is `held`.
-  const held = heldAtEssentials(state.m, y.terms)
-  if (held && ruleRecordedDelta(rule, state.m, y.terms) <= 0 - y.terms.cuttable) events |= RULE_EVENT.heldAtEssentials
-
   if (rule.style === 'floor-and-ceiling') {
+    // Floor and Ceiling records `ruleDelta` itself, so its flag is the multiplier's own fact.
+    if (heldAtEssentials(state.m, y.terms)) events |= RULE_EVENT.heldAtEssentials
     if (state.bound < 0) events |= RULE_EVENT.atLowerBound
     else if (state.bound > 0) events |= RULE_EVENT.atUpperBound
   } else {
-    if (held) state.m = 1 - y.terms.cuttable / y.terms.living
-    // R5n's gate, the watched year's half, on the multiplier as it stands here: after the reset above, before the
-    // rails and before the skip.
+    // An observation only: nothing below reads it, and the year's multiplier is left as it was (R5l).
+    if (guardrailsAtEssentials(state.m, y.terms)) events |= RULE_EVENT.heldAtEssentials
+    // R5n's gate, the watched year's half, at the multiplier the year ran on: before a raise and before the skip.
     const watchedCovered = ruleYearCovered(y.terms, state.m)
     const rate = watchedRate(y.ruleDollars, y.opening)
-    let rails = 0
+    // The landing year's terms; the future's last year has none.
+    const nextTerms = y.nextTerms
+    // The label law's reading: how far the landing year's RECORDED spending (after the give-back, R5t) rose from the
+    // multiplier before a move to the one after it, in cents. The DIFFERENCE is snapped, never each side: two records
+    // most of a cent apart can sit on one cent, and a cut the gate let through (its landing year draws a cent, on the
+    // same snap) would then lower a real fraction of a cent with no flag. With no landing year nothing can rise or fall.
+    const landingRise = (before: number, after: number): number =>
+      nextTerms === undefined ? 0 : toCents(ruleRecordedDelta(rule, after, nextTerms) - ruleRecordedDelta(rule, before, nextTerms))
+    const landingFell = (before: number, after: number): boolean => landingRise(before, after) < 0
+    const landingRose = (before: number, after: number): boolean => landingRise(before, after) > 0
+
+    let due = 0
     if (!state.anchored) {
       state.anchored = true
       if (rule.startingRate === 'calculated') {
         state.startingRate = rate
         state.centreScale = 1
       } else {
+        // The typed rate over the future's own start-year rate. Where that own rate is 0 the scale stays 1, and the
+        // typed rate is the level line only.
         state.startingRate = rule.startingRate
-        if (rate > 0) state.centreScale = rule.startingRate / rate
-        else state.levelCentre = rule.startingRate
+        state.centreScale = rate > 0 ? rule.startingRate / rate : 1
       }
-      rails = guardrailsRails(state, rule, facts, y, rate)
+      due = guardrailsDue(state, rule, facts, y, rate)
     } else if (y.t === facts.firstDeathYear) {
+      // The restart (R5f). `m` carries; the scale takes it, so the survivor's next test reads their savings against
+      // the steady path from here, whatever was cut or raised before.
       state.steadySavings = y.opening
       state.startingRate = rate
-      state.levelCentre = undefined
-      state.centreScale = y.ruleDollars > 0 && y.enteredDollars > 0 ? y.ruleDollars / y.enteredDollars : 1
+      state.centreScale = state.m
       events |= RULE_EVENT.reset
     } else {
-      rails = guardrailsRails(state, rule, facts, y, rate)
+      due = guardrailsDue(state, rule, facts, y, rate)
     }
-    // A raise has been taken by now; a cut is only DUE, and the gate below decides it together with the skip.
-    const cutDue = (rails & RULE_EVENT.cut) !== 0
-    events |= rails & ~RULE_EVENT.cut
+    events |= due & RULE_EVENT.noRails
+
+    if ((due & RULE_EVENT.raise) !== 0) {
+      const before = state.m
+      const raised = before * (1 + rule.raiseSize)
+      // R5s (the third rails' council, 2026-12-11): a raise whose landing year income still covers at the full raised
+      // multiplier stops at the plan. From under 1 it goes up to 1 at most; from 1 or over it does not happen; `m` is
+      // never pulled down. Such a raise would be spending above the plan paid for by income the engine drops, the
+      // mirror of a cut that buys nothing.
+      state.m = nextTerms !== undefined && ruleYearCovered(nextTerms, raised) ? Math.max(before, Math.min(raised, 1)) : raised
+      events |= landingRose(before, state.m) ? RULE_EVENT.raise : RULE_EVENT.raiseWithheld
+    }
+
+    const cutDue = (due & RULE_EVENT.cut) !== 0
     const skipFactor = y.skipFactor
     if (skipFactor !== undefined && !Number.isFinite(skipFactor)) throw new Error('[spendingRule] settleRuleYear: the skip factor is not a finite number')
     if (cutDue || skipFactor !== undefined) {
       const cutFactor = 1 - rule.cutSize
       // The landing year's half: is next year covered at multiplier `m`? The last year has no landing year.
-      const nextTerms = y.nextTerms
       const landingCovered = (m: number): boolean => nextTerms !== undefined && ruleYearCovered(nextTerms, m)
       const base = state.m
       let takeCut = cutDue
@@ -390,13 +484,22 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
           takeSkip = cutIsSmaller
         }
       }
+      // Step 5's bound: a taken cut or skip stops at the landing year's essentials share, and never moves a
+      // multiplier already under it. Bounding after each factor gives the same multiplier as bounding their product.
+      const lowered = (m: number, factor: number): number => {
+        if (nextTerms === undefined) return m * factor
+        if (!(nextTerms.living > 0)) return m
+        return Math.max(m * factor, Math.min(m, essentialsShare(nextTerms)))
+      }
       if (cutDue) {
-        if (takeCut) state.m *= cutFactor
-        events |= takeCut ? RULE_EVENT.cut : RULE_EVENT.cutWithheld
+        const before = state.m
+        if (takeCut) state.m = lowered(before, cutFactor)
+        events |= landingFell(before, state.m) ? RULE_EVENT.cut : RULE_EVENT.cutWithheld
       }
       if (skipFactor !== undefined) {
-        if (takeSkip) state.m *= skipFactor
-        events |= takeSkip ? RULE_EVENT.skip : RULE_EVENT.skipWithheld
+        const before = state.m
+        if (takeSkip) state.m = lowered(before, skipFactor)
+        events |= landingFell(before, state.m) ? RULE_EVENT.skip : RULE_EVENT.skipWithheld
       }
     }
   }
@@ -405,10 +508,13 @@ export function settleRuleYear(state: RuleState, rule: SpendingRule, facts: Rule
   return events
 }
 
-/** Guardrails' two rail tests for one year; returns the cut, raise or no-rails flag (0 when a rate sits between its
- *  rails or past its test's age, or when R5s holds a raise back whole). A raise is taken here. A cut is only DUE: the settle's R5n gate takes it or holds it
- *  back, so this never moves `m` for a cut. */
-function guardrailsRails(
+/**
+ * Guardrails' test for one year: reads `x = m × steadySavings ÷ savings ÷ scale` (in that order of operations) and
+ * returns the no-rails flag, or which move is DUE as its flag's bit (`cut` or `raise`), or 0 when `x` sits between its
+ * two lines, a raise fails the level line, or the year is past the move's age. It moves nothing: the settle takes a
+ * due move, bounds it and labels it. The year's reading is kept on the state for the ledger's rule track.
+ */
+function guardrailsDue(
   state: RuleState,
   rule: Extract<SpendingRule, { style: 'guardrails' }>,
   facts: RuleFutureFacts,
@@ -416,41 +522,27 @@ function guardrailsRails(
   rate: number,
 ): number {
   let cause: NoRailsCause = 'none'
-  let centre = 0
+  let x = 0
   if (facts.ranOutAsEnteredYear !== undefined && y.t >= facts.ranOutAsEnteredYear) cause = 'ran-out-as-entered'
   else if (!(y.enteredDollars > 0)) cause = 'no-entered-dollars'
   else if (!(state.steadySavings > 0)) cause = 'no-steady-savings'
   else {
-    centre = state.levelCentre !== undefined ? state.levelCentre : (state.centreScale * y.enteredDollars) / state.steadySavings
-    if (!(Number.isFinite(centre) && centre > 0)) cause = 'no-centre'
+    x = (state.m * state.steadySavings) / y.opening / state.centreScale
+    if (!(Number.isFinite(x) && x > 0)) cause = 'no-reading'
   }
   if (cause !== 'none') {
     state.lastNoRails = cause
     return RULE_EVENT.noRails
   }
-  const upper = (1 + rule.cutTriggerShare) * centre
-  const lower = (1 - rule.raiseTriggerShare) * Math.min(centre, state.startingRate)
-  // The year's two rails, kept for the ledger's rule track (an observation; nothing below reads them back).
-  state.railsYear = y.t
-  state.railUpper = upper
-  state.railLower = lower
+  // RightCapital's level line, as a rate: a raise must also find the year's watched rate under it.
+  const levelLine = (1 - rule.raiseTriggerShare) * state.startingRate
+  // The year's reading, kept for the ledger's rule track (an observation; nothing below reads it back).
+  state.testYear = y.t
+  state.testX = x
+  state.testLevelLine = levelLine
   const age = ruleRailAge(facts, y.t)
-  if (age < rule.cutBeforeAge && rate > upper) return RULE_EVENT.cut
-  if (age < rule.raiseBeforeAge && rate < lower) {
-    const raised = state.m * (1 + rule.raiseSize)
-    // R5s (the third rails' council, 2026-12-11): a raise whose landing year income still covers at the full raised
-    // multiplier stops at the plan. From under 1 it goes up to 1 at most; from 1 or over it does not happen (no flag:
-    // nothing moved); `m` is never pulled down. Such a raise would be spending above the plan paid for by income the
-    // engine drops, the mirror of a cut that buys nothing.
-    if (y.nextTerms !== undefined && ruleYearCovered(y.nextTerms, raised)) {
-      const capped = Math.max(state.m, Math.min(raised, 1))
-      if (capped === state.m) return 0
-      state.m = capped
-      return RULE_EVENT.raise
-    }
-    state.m = raised
-    return RULE_EVENT.raise
-  }
+  if (age < rule.cutBeforeAge && x > 1 + rule.cutTriggerShare) return RULE_EVENT.cut
+  if (age < rule.raiseBeforeAge && x < 1 - rule.raiseTriggerShare && rate < levelLine) return RULE_EVENT.raise
   return 0
 }
 
@@ -640,8 +732,10 @@ export interface RuleFutureTally {
   /** Guardrails: the multiplier next year would have had without the cut the last settle fired, held until the
    *  year it lands (the cut is counted there). */
   pendingCutWithout: number | undefined
-  /** Cuts that changed the spending of the year they landed in; cuts the essentials stopped whole; of the first,
-   *  those landing in the first-death year or the three years after it. */
+  /** Flagged cuts, by what the landing year recorded against the rule with no cut in it: `cuts` changed it;
+   *  `cutsStoppedWhole` took the same dollars either way (the skip alone already reaches the essentials: a cut the
+   *  landing year's essentials share stops whole is flagged held back and reaches neither count); `cutsAfterDeath` are
+   *  those of `cuts` landing in the first-death year or the three years after it. */
   cuts: number
   cutsStoppedWhole: number
   cutsAfterDeath: number
@@ -704,7 +798,7 @@ const AFTER_DEATH_YEARS = 3
  * of the year's net, returned untouched before the start year. From the start year on the net is
  * `max(0, netUnclamped + ruleDelta(m, terms))` (KTD3). Records the year in the tally at the recorded figure (R5t,
  * {@link ruleRecordedDelta}), and counts the cut the last settle fired, if any, in this year, the one it lands in: a
- * cut is counted when the recorded spending differs from what the rule with no cut would have recorded. The entered
+ * cut is counted when the recorded spending differs, at the cent, from what the rule with no cut would have recorded. The entered
  * pass's inherited exit for the year leaves the steady-market savings at the open (`openRuleYear`). Terms that are
  * not finite numbers throw.
  */
@@ -743,14 +837,17 @@ export function rulePassNet(pass: RulePass, t: number, opening: number, literalN
   const without = tally.pendingCutWithout
   if (without !== undefined) {
     tally.pendingCutWithout = undefined
-    if (recorded !== ruleRecordedDelta(rule, without, terms)) {
+    // Both comparisons on the difference at the cent, as the label law reads its pair.
+    if (toCents(recorded - ruleRecordedDelta(rule, without, terms)) !== 0) {
       tally.cuts++
       const d = facts.firstDeathYear
       if (d !== undefined && t >= d && t <= d + AFTER_DEATH_YEARS) tally.cutsAfterDeath++
-    } else if (delta === ruleDelta(without, terms) && rule.style === 'guardrails' && rule.cutSize > 0 && terms.living > 0) {
-      // A cut that asked for less, on a year with living spending, and took the same dollars as no cut would have: the
-      // essentials stopped it whole. (A cut the give-back absorbs, the two multipliers taking different dollars that
-      // income pays either way, is neither: it changed no recorded spending and the essentials did not stop it.)
+    } else if (toCents(delta - ruleDelta(without, terms)) === 0 && rule.style === 'guardrails' && rule.cutSize > 0 && terms.living > 0) {
+      // A flagged cut, on a year with living spending, that took the same dollars as the rule with no cut would have:
+      // the essentials stopped it whole against that rule (its skip alone reaches them). (A cut the give-back absorbs,
+      // the two multipliers taking different dollars that income pays either way, is neither: it changed no recorded
+      // spending and the essentials did not stop it. A cut the landing year's essentials share stops whole never gets
+      // here: the settle flags it held back.)
       tally.cutsStoppedWhole++
     }
   }
@@ -779,9 +876,9 @@ export function ruleYearReturn(
  * CALL 2 in a loop: settle funded year `t` on the rule's pass (KTD2). `ruleDollars` is the year's watched dollars on
  * this pass (KTD9; on the spine, its net withdrawal), `realReturn` the year's return ({@link ruleYearReturn}). Reads
  * the year's opening from the tally, the entered pass's dollars and credits from its record and next year's terms from
- * the pass, sizes the skip, and counts the settle's flags. A cut is held as the multiplier the next year would have had
- * with no cut in the rule (the same settle run on a copy of the state with the cut's size at 0, so the figure is exact;
- * where the cut held a skip back, that settle takes the skip), and counted when it lands.
+ * the pass, sizes the skip, and counts the settle's flags. A flagged cut is held as the multiplier the next year would
+ * have had with no cut in the rule (the same settle run on a copy of the state with the cut's size at 0, so the figure
+ * is exact; where the cut held a skip back, that settle takes the skip), and counted when it lands.
  */
 export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, realReturn: number | undefined): void {
   const { rule, facts, state, tally } = pass
@@ -811,13 +908,13 @@ export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, r
   const events = settleRuleYear(state, rule, facts, y)
   tally.events[t] = events
   if ((events & RULE_EVENT.cut) !== 0) {
-    if (before !== undefined && rule.style === 'guardrails') {
-      settleRuleYear(before, { ...rule, cutSize: 0 }, facts, y)
-      tally.pendingCutWithout = before.m
-    } else {
-      // A cut of size 0 moves nothing, so the year it lands is the year it would have been.
-      tally.pendingCutWithout = state.m
+    // A flagged cut lowered the landing year's recorded spending (the label law), so the rule is Guardrails with a cut
+    // size above 0: a cut of size 0 moves nothing and is flagged held back.
+    if (before === undefined || rule.style !== 'guardrails') {
+      throw new Error(`[spendingRule] rulePassSettle: year ${t} carries a cut flag on a rule that cannot cut — a defect`)
     }
+    settleRuleYear(before, { ...rule, cutSize: 0 }, facts, y)
+    tally.pendingCutWithout = before.m
   }
   if ((events & RULE_EVENT.raise) !== 0) tally.raises++
   if ((events & RULE_EVENT.skip) !== 0) tally.skips++
@@ -833,8 +930,9 @@ export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, r
  *
  * `ruleDollars` is the loop's own watched dollars for the year (KTD9), and the opening savings are the figure the loop
  * handed {@link rulePassNet}, so `watchedRate` here is the very rate the settle read, and equals the row readers'
- * function over the row's own fields exactly (R29). The living spending pair, the events and the rails come from the
- * pass's own record of the year; Floor and Ceiling's two bounds are its shares of the year's living spending as entered.
+ * function over the row's own fields exactly (R29). The living spending pair, the events and Guardrails' test (`x`, its
+ * two lines and the level line, in a year the test was read) come from the pass's own record of the year; Floor and
+ * Ceiling's two bounds are its shares of the year's living spending as entered.
  */
 export function ruleLedgerYear(pass: RulePass, t: number, ruleDollars: number): LedgerRuleYear {
   const { rule, facts, state, tally } = pass
@@ -851,7 +949,9 @@ export function ruleLedgerYear(pass: RulePass, t: number, ruleDollars: number): 
   return {
     watchedRate: watchedRate(ruleDollars, opening),
     ...(living ? { livingTaken: taken, livingEntered: entered } : {}),
-    ...(rule.style === 'guardrails' && state.railsYear === t ? { rails: { upper: state.railUpper, lower: state.railLower } } : {}),
+    ...(rule.style === 'guardrails' && state.testYear === t
+      ? { test: { x: state.testX, cutLine: 1 + rule.cutTriggerShare, raiseLine: 1 - rule.raiseTriggerShare, levelLine: state.testLevelLine } }
+      : {}),
     ...(bounds !== undefined ? { bounds } : {}),
     events: tally.events[t] ?? 0,
   }

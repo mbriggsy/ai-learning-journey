@@ -162,14 +162,15 @@ describe('a rule-track row’s spending and income not kept are the rule pass’
   }
 
   it('a cut year and a raise year (hold figure $40,000): $72,000, $64,800, then $71,280, each what the loop drew', () => {
-    // The steady path drains $80,000 a year at 1.038018: 1,000,000; 954,976; 908,241; 859,729; 809,373; 757,104.
+    // The steady path drains $80,000 a year at 1.038018: 1,000,000; 954,976; 908,241; 859,729; 809,373; 757,102.
     // The savings: year 1 opens at 920,000 × 1.038018 = 954,976 (on the path), and the crash leaves year 2 at
-    // 874,976 × 0.65888 = 576,507. Year 2's rate 80,000 ÷ 576,507 = 13.88% is past 1.2 × (80,000 ÷ 908,241) = 10.57%: a
-    // cut, landing in year 3 at 80,000 × 0.9 = $72,000. Year 3 opens at 496,507 × 1.038018 = 515,383: 72,000 ÷ 515,383 =
-    // 13.97% is past 1.2 × (80,000 ÷ 859,729) = 11.17% again (R5m): year 4 takes 72,000 × 0.9 = $64,800. Two rises:
-    // year 4 opens at (515,383 − 72,000) × 1.63531 = 725,071 (8.94%, between 11.86% and 0.8 × min(9.88%, the starting
-    // 8%) = 6.40%), year 5 at (725,071 − 64,800) × 1.63531 = 1,079,750: 64,800 ÷ 1,079,750 = 6.00% is under 6.40%, a
-    // raise, landing in year 6 at 64,800 × 1.1 = $71,280.
+    // 874,976 × 0.65888 = 576,507. Year 2's x = 908,241 ÷ 576,507 = 1.575 is past 1.2: a cut (the hold leaves a share of
+    // 1 − 40,000 ÷ 80,000 = 0.5, which bounds nothing), landing in year 3 at 80,000 × 0.9 = $72,000. Year 3 opens at
+    // 496,507 × 1.038018 = 515,383: x = 0.9 × 859,729 ÷ 515,383 = 1.501, past 1.2 again (R5m): year 4 takes
+    // 72,000 × 0.9 = $64,800. Two rises: year 4 opens at (515,383 − 72,000) × 1.63531 = 725,071 (x = 0.81 × 809,373 ÷
+    // 725,071 = 0.904, quiet), year 5 at (725,071 − 64,800) × 1.63531 = 1,079,750: x = 0.81 × 757,102 ÷ 1,079,750 = 0.568,
+    // under 0.8, and its rate 64,800 ÷ 1,079,750 = 6.00% is under the level line 0.8 × the starting 8% = 6.40%: a raise,
+    // landing in year 6 at 64,800 × 1.1 = $71,280.
     const { full, rule } = tracks(handPlan(40_000))
     const ev = rule.map((r) => r.ruleYear!.events)
     expect([ev[2], ev[3], ev[4], ev[5]]).toEqual([1, 1, 0, 2]) // cut, cut, nothing, raise (RULE_EVENT's bits)
@@ -188,21 +189,27 @@ describe('a rule-track row’s spending and income not kept are the rule pass’
     })
   })
 
-  it('a held year (hold figure $76,000): the cut asks $72,000 and stops at $76,000', () => {
-    // The same years to year 2's cut. The hold leaves 80,000 − 76,000 = $4,000 to cut, so year 3 asks 72,000 and takes
-    // $76,000, the year held at the essentials (its events carry the hold, 8, beside year 3's own second cut, 1).
+  it('a held year (hold figure $76,000): the cut stops at the landing year’s essentials, $76,000, and the next one is held back there', () => {
+    // The same years to year 2's cut. The hold leaves 80,000 − 76,000 = $4,000 to cut, a share of 1 − 4,000 ÷ 80,000 =
+    // 0.95, so year 2's cut gives max(0.9, min(1, 0.95)) = 0.95 and year 3 spends $76,000, at the essentials (8). Year 3
+    // opens at the same 515,383 (year 2 drew 80,000 either way): x = 0.95 × 859,729 ÷ 515,383 = 1.585, past 1.2, so a
+    // second cut is due, and max(0.855, min(0.95, 0.95)) moves nothing: held back (256). As built the year read a cut
+    // (1) beside the hold.
     const { rule } = tracks(handPlan(76_000))
+    expect(rule[2]!.ruleYear!.events).toBe(1)
     expect(rule[3]!.spending).toBe(76_000)
     expect(rule[3]!.ruleYear!.livingTaken).toBe(76_000)
     expect(rule[3]!.draw.roth).toBe(76_000)
-    expect(rule[3]!.ruleYear!.events).toBe(1 | 8)
+    expect(rule[3]!.ruleYear!.events).toBe(8 | 256)
+    // Year 4 runs at 0.95 too: the held-back cut moved no dollar.
+    expect(rule[4]!.spending).toBe(76_000)
   })
 
   it('the give-back (R5t): a Guardrails cut past the year’s draw is recorded only down to what income pays (income $76,000, with nothing taxable)', () => {
     // The plan draws 80,000 − 76,000 = $4,000 a year. Year 1 opens at 996,000 × 1.038018 = 1,033,866 (on the steady
     // path); the crash takes year 2's savings to (1,033,866 − 4,000) × 0.65888 = 678,560 against a steady
-    // 1,029,866 × 1.038018 = 1,069,020: 4,000 ÷ 678,560 = 0.59% is past 1.2 × (4,000 ÷ 1,069,020) = 0.45%, a cut. Year 3
-    // draws $4,000 without it, so R5n lets it land. The multiplier asks 80,000 × 0.9 = $72,000 against $76,000 of
+    // 1,029,866 × 1.038018 = 1,069,020: x = 1,069,020 ÷ 678,560 = 1.575, past 1.2, a cut. Year 3 draws $4,000 without it,
+    // so R5n lets it land (the share 0.5 bounds nothing: m 0.9), and its recorded spending falls by that $4,000. The multiplier asks 80,000 × 0.9 = $72,000 against $76,000 of
     // income: the loop draws nothing, and the cut is recorded as −$4,000 (its draw), never −$8,000. So the row spends
     // $76,000 and all its income is kept, where before the give-back it read $72,000 with $4,000 of income dropped. As
     // entered the same year spends $80,000.
@@ -235,33 +242,63 @@ describe('a rule-track row’s spending and income not kept are the rule pass’
     expect(full[2]!.incomeNotKept).toBe(0)
   })
 
-  it('the rails a Guardrails row carries, the bounds a Floor and Ceiling row carries, and none on the year the money runs out', () => {
-    // Guardrails (hold $40,000), the same years as the cut test. Year 0 sits on its centre, 80,000 ÷ 1,000,000 = 8%:
-    // the upper rail 1.2 × 8% = 9.6%, the lower 0.8 × min(8%, the starting 8%) = 6.4%. Year 2's centre is
-    // 80,000 ÷ 908,241 = 8.808%: the upper rail 10.570%, the lower still 0.8 × 8% = 6.4% (the starting rate is the smaller).
+  it('the test a Guardrails row carries (x, its two lines and the level line), the bounds a Floor and Ceiling row carries, and none on the year the money runs out', () => {
+    // Guardrails (hold $40,000), the same years as the cut test. The lines are 1 + 0.2 = 1.2 and 1 − 0.2 = 0.8; the level
+    // line is 0.8 × the starting rate, 80,000 ÷ 1,000,000 = 8%: 6.4%. Year 0 reads x = 1,000,000 ÷ 1,000,000 = 1. Year 2
+    // reads x = 908,241 ÷ 576,507 = 1.5754 (the cut), year 3 x = 0.9 × 859,729 ÷ 515,383 = 1.5013, year 5
+    // x = 0.81 × 757,102 ÷ 1,079,750 = 0.5680 (the raise).
     const g = tracks(handPlan(40_000)).rule
-    expect(g[0]!.ruleYear!.rails!.upper).toBeCloseTo(0.096, 12)
-    expect(g[0]!.ruleYear!.rails!.lower).toBeCloseTo(0.064, 12)
-    expect(g[2]!.ruleYear!.rails!.upper).toBeCloseTo(0.1057, 4)
-    expect(g[2]!.ruleYear!.rails!.lower).toBeCloseTo(0.064, 12)
+    for (const r of g) {
+      expect(r.ruleYear!.test, `t=${r.t}: every year here is read (it draws as entered, and no one dies)`).toBeDefined()
+      expect(r.ruleYear!.test!.cutLine, `t=${r.t}`).toBe(1.2)
+      expect(r.ruleYear!.test!.raiseLine, `t=${r.t}`).toBe(0.8)
+      expect(r.ruleYear!.test!.levelLine, `t=${r.t}`).toBeCloseTo(0.064, 12)
+    }
+    expect(g[0]!.ruleYear!.test!.x).toBe(1)
+    expect(g[2]!.ruleYear!.test!.x).toBeCloseTo(1.5754, 4)
+    expect(g[3]!.ruleYear!.test!.x).toBeCloseTo(1.5013, 4)
+    expect(g[5]!.ruleYear!.test!.x).toBeCloseTo(0.568, 3)
+    // x is no function of the year's watched rate: years 2 and 3 read rates of 13.9% and 14.0% and x of 1.575 and 1.501.
+    expect(g[3]!.ruleYear!.watchedRate).toBeGreaterThan(g[2]!.ruleYear!.watchedRate)
+    expect(g[3]!.ruleYear!.test!.x).toBeLessThan(g[2]!.ruleYear!.test!.x)
     expect(g.every((r) => !('bounds' in r.ruleYear!))).toBe(true)
     // Floor and Ceiling's bounds are its shares of the year's living spending as entered: 0.85 × 80,000 = $68,000 and
-    // 1.2 × 80,000 = $96,000, every year; a Floor and Ceiling row carries no rails.
+    // 1.2 × 80,000 = $96,000, every year; a Floor and Ceiling row carries no test.
     const fc = tracks({ ...handPlan(40_000), spendingRule: { ...FLOOR_AND_CEILING, holdFigureReal: 40_000 } }).rule
     for (const r of fc) {
       expect(r.ruleYear!.bounds!.lower, `t=${r.t}`).toBeCloseTo(68_000, 6)
       expect(r.ruleYear!.bounds!.upper, `t=${r.t}`).toBeCloseTo(96_000, 6)
-      expect('rails' in r.ruleYear!).toBe(false)
+      expect('test' in r.ruleYear!).toBe(false)
     }
     // $250,000 at $80,000 a year runs out in the fourth year (the crash takes it there faster): that row never settled,
-    // so it carries no rails and its events read 0. Its rate is what the accounts could still pay over the year's opening
+    // so it carries no test and its events read 0. Its rate is what the accounts could still pay over the year's opening
     // savings (the draws are capped at what is there, so at most about 1), not the rate the year needed.
     const out = tracks({ ...handPlan(40_000), initialPortfolio: 250_000, overlay: { ...handPlan(40_000).overlay!, buckets: { taxable: 0, pretax: 0, roth: 250_000 } } }).rule
     const last = out.at(-1)!
     expect(last.ranOut, '[test setup] the money runs out').toBe(true)
-    expect('rails' in last.ruleYear!).toBe(false)
+    expect('test' in last.ruleYear!).toBe(false)
+    expect(out.slice(0, -1).every((r) => r.ruleYear!.test !== undefined)).toBe(true)
     expect(last.ruleYear!.events).toBe(0)
     expect(Number.isFinite(last.ruleYear!.watchedRate)).toBe(true)
+  })
+
+  it('a Guardrails row carries its test exactly in a year the test was read: never in a no-rails year, a first-death year after the start, or the year the money runs out', () => {
+    // `inherited` is a retired couple (the rule starts in year 0); with both inherited IRAs left to someone else and the
+    // first person dying in year 2 (longevity draws 0.98 and 0.02), year 2 is the survivor's first year: the restart,
+    // which fires no cut and no raise and reads no test. Every other year is read unless it has no rails (16) or is the
+    // year the money runs out (never settled).
+    const base = seed('inherited', 1)
+    const p = withRule({ ...base, overlay: { ...base.overlay!, inheritedIras: base.overlay!.inheritedIras!.map((l) => ({ ...l, leftTo: 'someone-else' as const })) } }, GUARDRAILS)
+    const rows = ruleRows(p, roughFuture(p, [0.98, 0.02]))
+    const death = rows.find((r) => r.t === 2)!
+    expect(death.ruleYear!.events & 32, '[test setup] year 2 is the restart (32)').toBe(32)
+    expect('test' in death.ruleYear!).toBe(false)
+    for (const r of rows) {
+      const events = r.ruleYear!.events
+      const unread = (events & 16) !== 0 || (r.t > 0 && (events & 32) !== 0) || r.ranOut === true
+      expect('test' in r.ruleYear!, `t=${r.t}`).toBe(!unread)
+    }
+    expect(rows.filter((r) => 'test' in r.ruleYear!).length).toBeGreaterThan(5)
   })
 })
 

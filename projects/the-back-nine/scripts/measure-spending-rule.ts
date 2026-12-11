@@ -99,6 +99,7 @@ import {
   type Distribution,
   type FloorCeilingSettings,
   type GuardrailsSettings,
+  type LedgerRuleYear,
   type LedgerYearRow,
   type NamedFuture,
   type SimulationParams,
@@ -107,6 +108,27 @@ import {
   type SpendingRuleRead,
   type SpendingRuleYearTerms,
 } from '@shared/model'
+
+/**
+ * THE WALK'S REPLAY PREDATES THE FINAL FORM. Every walk below replays the Guardrails settle as BUILT through R5t
+ * (`ea9833ad9`): the watched rate against two rails round a centre, with the hold's write. The tree now carries the
+ * fourth rails' council's final form (`docs/decisions/spending-rule-council-fourth.md`): `x` against its two lines,
+ * no hold write, the landing-floor bound and the label law, and its rule-track rows carry `test` where they carried
+ * `rails`. So a row's rails are read through this one function, which refuses a final-form row by name: a replay of
+ * the built test over final-form rows would print mismatches that read like engine defects. Write the final-form arm
+ * of the replay (the nearest is the `RATIO` branch, which reads the living ratio after the hold) before any walk is
+ * read as a proof again. `--g1-print` and the other modes that read saved files never get here.
+ */
+type BuiltRails = { readonly upper: number; readonly lower: number }
+function builtRails(ry: LedgerRuleYear | undefined): BuiltRails | undefined {
+  if (ry === undefined) return undefined
+  if (ry.test !== undefined) {
+    throw new Error(
+      'measure-spending-rule: this walk replays the rule as built through R5t (the rate against two rails, the hold\u2019s write), and the tree carries the final form (x against its lines). Write the replay\u2019s final-form arm first (TODO item 1, the measurement session).',
+    )
+  }
+  return (ry as LedgerRuleYear & { readonly rails?: BuiltRails }).rails
+}
 
 /** RightCapital's defaults (`docs/research/rightcapital-spending-strategies.md`: Guardrails' cut and raise each before
  *  age 80, each at a rate more than 20% past the starting rate, each 10%; Floor and Ceiling 15% below and 20% above).
@@ -1489,8 +1511,8 @@ function h1Future(
   const raiseLine = 1 - RC.lowerShare
   const fires = (r: LedgerYearRow, ev: H1Event): boolean | undefined => {
     const ry = r.ruleYear
-    if (ry === undefined || ry.rails === undefined) return undefined
-    if (!ratio) return ev.what === 'cut' ? ry.watchedRate > ry.rails.upper : ry.watchedRate < ry.rails.lower
+    if (ry === undefined || builtRails(ry) === undefined) return undefined
+    if (!ratio) return ev.what === 'cut' ? ry.watchedRate > builtRails(ry)!.upper : ry.watchedRate < builtRails(ry)!.lower
     if (ev.x === undefined) throw new Error(`${where}: an H1 event on the living-ratio arm with no test figure (year ${ev.t})`)
     return ev.what === 'cut' ? ev.x > cutLine : ev.x < raiseLine && ry.watchedRate < raiseLine * ev.startingRate
   }
@@ -1549,7 +1571,7 @@ function h1Future(
       if (still === undefined) tl.noRails[w]++
       // The centre's own lower rail is the upper rail times (1 − the raise trigger) ÷ (1 + the cut trigger). On the
       // living-ratio arm the raise's own half is `x` under its line, which the switch cannot move.
-      const offRails = off.ruleYear.rails
+      const offRails = builtRails(off.ruleYear)
       const levelOnly = w === 'raise' && offRails !== undefined && (ratio ? ev.x !== undefined && ev.x < raiseLine : off.ruleYear.watchedRate < (offRails.upper * (1 - RC.lowerShare)) / (1 + RC.upperShare))
       if (levelOnly) tl.aloneLevelOnly++
       tl.alone[w]++
@@ -1567,7 +1589,7 @@ function h1Future(
         const rr = real.ruleYear
         const or = off.ruleYear
         tl.examples.push(
-          `${w}: ${where}, year ${ev.t} (${ev.kinds.join(', ')}; the multiplier opened ${ev.split === 'eq' ? 'at' : ev.split === 'lt' ? 'under' : 'over'} 1${atAnchor ? '; the kind was in force in the anchor year' : ''}${ev.x === undefined ? '' : `; the living-ratio figure ${ev.x}, the starting rate ${ev.startingRate}`}): savings ${S}; with the dollars the rule pass drew ${ledgerRowWatchedDollars(real)}${e === undefined ? '' : ` (the entered pass ${ledgerRowWatchedDollars(e)})`}, rate ${rr.watchedRate} against rails ${rr.rails?.lower}..${rr.rails?.upper}; without them it drew ${ledgerRowWatchedDollars(off)}, rate ${or.watchedRate} against ${or.rails === undefined ? 'no rails' : `${or.rails.lower}..${or.rails.upper}`}; Social Security ${real.socialSecurity}, required withdrawal ${real.rmd}, Medicare ${medOf(real)}${kind === 'medicare' ? `, the pre-65 premium charged in its place ${add}` : ''}`,
+          `${w}: ${where}, year ${ev.t} (${ev.kinds.join(', ')}; the multiplier opened ${ev.split === 'eq' ? 'at' : ev.split === 'lt' ? 'under' : 'over'} 1${atAnchor ? '; the kind was in force in the anchor year' : ''}${ev.x === undefined ? '' : `; the living-ratio figure ${ev.x}, the starting rate ${ev.startingRate}`}): savings ${S}; with the dollars the rule pass drew ${ledgerRowWatchedDollars(real)}${e === undefined ? '' : ` (the entered pass ${ledgerRowWatchedDollars(e)})`}, rate ${rr.watchedRate} against rails ${builtRails(rr)?.lower}..${builtRails(rr)?.upper}; without them it drew ${ledgerRowWatchedDollars(off)}, rate ${or.watchedRate} against ${builtRails(or) === undefined ? 'no rails' : `${builtRails(or)!.lower}..${builtRails(or)!.upper}`}; Social Security ${real.socialSecurity}, required withdrawal ${real.rmd}, Medicare ${medOf(real)}${kind === 'medicare' ? `, the pre-65 premium charged in its place ${add}` : ''}`,
         )
       }
     }
@@ -2399,7 +2421,7 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
           acc.noRails[cause]++
           if (cause === 'ran-out-as-entered') railsGone = true
           if (cause === 'no-steady-savings') noSteady = true
-          if (!rowNoRails || ry.rails !== undefined) acc.railsMismatch++
+          if (!rowNoRails || builtRails(ry) !== undefined) acc.railsMismatch++
           if (age < settings.cutBeforeAge && rrNoRails === 'none') rrNoRails = cause
         } else {
           railsRead = true
@@ -2452,10 +2474,10 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
               m = raised
             }
           }
-          if (rowNoRails || ry.rails === undefined) acc.railsMismatch++
+          if (rowNoRails || builtRails(ry) === undefined) acc.railsMismatch++
           else {
             acc.railsChecked++
-            acc.railsMaxGap = Math.max(acc.railsMaxGap, Math.abs(upper - ry.rails.upper) / upper, lower > 0 ? Math.abs(lower - ry.rails.lower) / lower : Math.abs(ry.rails.lower))
+            acc.railsMaxGap = Math.max(acc.railsMaxGap, Math.abs(upper - builtRails(ry)!.upper) / upper, lower > 0 ? Math.abs(lower - builtRails(ry)!.lower) / lower : Math.abs(builtRails(ry)!.lower))
           }
           // The ruling's m = 1 premise, checked in every identical-passes year with rails.
           if (Math.abs(mOpen - 1) <= M_TOL && scaleOpen === 1 && levelCentre === undefined && e !== undefined && S === ledgerRowOpeningSavings(e)) {
@@ -2474,7 +2496,7 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
             acc.badRaiseEvents++
           }
         }
-      } else if (rowNoRails || ry.rails !== undefined) acc.railsMismatch++
+      } else if (rowNoRails || builtRails(ry) !== undefined) acc.railsMismatch++
       // 3: the skip is due on the year's own return (KTD5's trigger), sized by the year's price rate.
       const priceRate = ctx.priceRates[t]
       if (priceRate === undefined) throw new Error(`no price rate for year ${t}`)
@@ -2610,7 +2632,7 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
             if (k === 'ordinary') continue
             const tag = `${k} ${cut ? 'cut' : 'raise'}`
             if (acc.examplesEq.filter((x) => x.startsWith(tag)).length < 2) {
-              acc.examplesEq.push(`${tag}: ${ctx.key}, future ${ctx.p}, year ${t} (kinds ${ksT.join(', ')}): m opened ${mOpen}; the two passes identical so far ${identical ? 'yes' : 'no'}; the rule pass's dollars ${W}, the entered pass's ${D}; opening savings ${S} (entered ${e === undefined ? 'none' : ledgerRowOpeningSavings(e)}), steady-market savings ${smid}; rate ${rate}; rails ${ry.rails === undefined ? 'none' : `${ry.rails.lower}..${ry.rails.upper}`}; starting rate ${startingRate}; the year before held back by the level line ${prevHeldBack}`)
+              acc.examplesEq.push(`${tag}: ${ctx.key}, future ${ctx.p}, year ${t} (kinds ${ksT.join(', ')}): m opened ${mOpen}; the two passes identical so far ${identical ? 'yes' : 'no'}; the rule pass's dollars ${W}, the entered pass's ${D}; opening savings ${S} (entered ${e === undefined ? 'none' : ledgerRowOpeningSavings(e)}), steady-market savings ${smid}; rate ${rate}; rails ${builtRails(ry) === undefined ? 'none' : `${builtRails(ry)!.lower}..${builtRails(ry)!.upper}`}; starting rate ${startingRate}; the year before held back by the level line ${prevHeldBack}`)
             }
           }
         }
@@ -3522,7 +3544,7 @@ function printProbe(runs: readonly SeedRun[], kinds: readonly RuleKind[], tilt: 
           const ry = r.ruleYear
           if (ry === undefined) continue
           console.log(
-            `t=${r.t} age=${run.params.people[0]!.currentAge + r.t} ev=${letters(ry.events)} taken=${ry.livingTaken?.toFixed(2) ?? '-'} entered=${ry.livingEntered?.toFixed(2) ?? '-'} rate=${ry.watchedRate.toFixed(6)} rails=${ry.rails === undefined ? '-' : `${ry.rails.lower.toFixed(6)}..${ry.rails.upper.toFixed(6)}`} open=${ledgerRowOpeningSavings(r).toFixed(0)}${r.ranOut ? ' RAN OUT' : ''}`,
+            `t=${r.t} age=${run.params.people[0]!.currentAge + r.t} ev=${letters(ry.events)} taken=${ry.livingTaken?.toFixed(2) ?? '-'} entered=${ry.livingEntered?.toFixed(2) ?? '-'} rate=${ry.watchedRate.toFixed(6)} rails=${builtRails(ry) === undefined ? '-' : `${builtRails(ry)!.lower.toFixed(6)}..${builtRails(ry)!.upper.toFixed(6)}`} open=${ledgerRowOpeningSavings(r).toFixed(0)}${r.ranOut ? ' RAN OUT' : ''}`,
           )
         }
       }
@@ -4390,7 +4412,7 @@ function h3Future(tlWritten: H3Tally, tlSteadyYear: H3Tally, years: readonly Wal
       if (rs.atScale) tl.atScaleWithCut++
       if (tl.examples.length < 4) {
         const c = rows2.find((r) => r.t === firstCut.t)
-        tl.examples.push(`${what}: a cut fired in year ${firstCut.t} (${firstCut.t - rs.t} years on${rs.atScale ? '; the restore was at a centre scale other than 1' : ''}${rs.moved ? '' : '; the restore did not move the multiplier'}): that year's rate ${c?.ruleYear?.watchedRate} against rails ${c?.ruleYear?.rails?.lower}..${c?.ruleYear?.rails?.upper}, savings ${c === undefined ? '' : ledgerRowOpeningSavings(c)}, living spending taken ${c?.ruleYear?.livingTaken} of ${c?.ruleYear?.livingEntered} entered`)
+        tl.examples.push(`${what}: a cut fired in year ${firstCut.t} (${firstCut.t - rs.t} years on${rs.atScale ? '; the restore was at a centre scale other than 1' : ''}${rs.moved ? '' : '; the restore did not move the multiplier'}): that year's rate ${c?.ruleYear?.watchedRate} against rails ${builtRails(c?.ruleYear)?.lower}..${builtRails(c?.ruleYear)?.upper}, savings ${c === undefined ? '' : ledgerRowOpeningSavings(c)}, living spending taken ${c?.ruleYear?.livingTaken} of ${c?.ruleYear?.livingEntered} entered`)
       }
     }
   }

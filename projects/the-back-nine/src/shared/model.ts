@@ -1243,17 +1243,21 @@ export interface LedgerRuleYear {
    *  spending taken stays above the multiplier's share of the plan, and the row's draw is 0 either way. */
   readonly livingTaken?: number
   readonly livingEntered?: number
-  /** Guardrails: the two rails the year's watched rate was tested against (each a rate, a fraction like the rate):
-   *  `upper` is (1 + the cut trigger) × the year's centre and `lower` is (1 − the raise trigger) × the smaller of the
-   *  centre and the starting rate (KTD4). PRESENT only in a year whose rate met its rails; absent before the start year,
-   *  in a year with no rails (KTD4's named causes), in a first-death year that comes after the start year (which fires
-   *  nothing) and in the year the money runs out. A first death in the start year itself anchors the rule, so its rails
-   *  are tested and recorded, and with a typed starting rate it can fire. The ages are not applied here: past the cut's or
-   *  the raise's age a rate can cross a rail and fire nothing, which {@link events} shows. Nor is a crossing under the
-   *  age always an event: a cut the covered-year gate holds back carries its held-back flag, and a raise stopped whole
-   *  at the plan (R5s: its landing year stays covered) carries NO flag, so a rate under `lower` with no raise flag is
-   *  not an error and must never be read as "raised". */
-  readonly rails?: { readonly upper: number; readonly lower: number }
+  /** Guardrails: the year's test, as the settle read it (KTD4; the fourth rails' council's final form). `x` is the rule's
+   *  multiplier, times the savings a steady market would have left the plan as entered, over the year's opening savings,
+   *  over the centre's scale: with a calculated starting rate, 1 on the steady path at the plan and above 1 with savings
+   *  behind it (a typed rate reads the future's own start-year rate over the typed one there). No dollar of the year is
+   *  in it, so it is NOT a function of {@link watchedRate}. `cutLine` is 1 + the cut trigger: a cut is due at `x` over
+   *  it. `raiseLine` is 1 − the raise trigger, and `levelLine` is that share of the starting rate (a rate, a fraction
+   *  like {@link watchedRate}): a raise is due at `x` under `raiseLine` with the watched rate under `levelLine`.
+   *  PRESENT only in a year the test was read; absent before the start year, in a year with no rails (KTD4's named
+   *  causes), in a first-death year that comes after the start year (which fires no cut and no raise) and in the year
+   *  the money runs out. A first death in the start year itself anchors the rule, so its test is read and recorded, and
+   *  with a typed starting rate it can fire. The ages are not applied here: past the cut's or the raise's age `x` can
+   *  cross a line and nothing is due, which {@link events} shows. Nor is a crossing under the age always a move: a due
+   *  cut, skip or raise that moved no recorded spending in the year it lands in carries its held-back flag, so `x` past
+   *  a line with no cut or raise flag is not an error and must never be read as "cut" or "raised". */
+  readonly test?: { readonly x: number; readonly cutLine: number; readonly raiseLine: number; readonly levelLine: number }
   /** Floor and Ceiling: the year's two bounds, in dollars of living spending: (1 − the lower share) and (1 + the upper
    *  share) times the year's living spending as entered (R2, R5e). PRESENT from the rule's start year on, in every year
    *  with living spending; the essentials can stop a cut above the lower bound (R7), which {@link events} shows. */
@@ -1264,8 +1268,10 @@ export interface LedgerRuleYear {
    *  never settles).
    *
    *  "The rule did not fire" is NEVER `events === 0`. Guardrails fired in a year only when it carries the cut, raise or
-   *  skip bit (`RULE_FIRED`); reset (the first death), noRails, heldAtEssentials and a cut or skip held back (cutWithheld,
-   *  skipWithheld: R5n) are observations, so a quiet steady future still carries the reset bit in its first-death year.
+   *  skip bit (`RULE_FIRED`), and each of those says the recorded spending of the year it lands in moved its way (the
+   *  label law). Reset (the first death), noRails, heldAtEssentials and a cut, a skip or a raise held back (cutWithheld,
+   *  skipWithheld, raiseWithheld: due, and no recorded dollar moved) are observations, so a quiet steady future still
+   *  carries the reset bit in its first-death year.
    *  Floor and Ceiling has no firing event: it moves spending between its bounds with no flag at all, so whether it moved
    *  a year's spending reads from {@link livingTaken} against {@link livingEntered} at a cent's tolerance, never exact
    *  equality (savings over steady savings can round a year that moved nothing to 65,599.99999999997 against 65,600). */
@@ -1314,9 +1320,11 @@ export interface GuardrailsSettings {
   readonly cutBeforeAge: number
   /** A raise can fire only in a year the same age is under this (R5g). */
   readonly raiseBeforeAge: number
-  /** How far above its rail's centre the year's watched rate must run to fire a cut (0.2: more than 20% above). */
+  /** How far over 1 the rule's test figure `x` must run for a cut to be due (0.2: `x` over 1.2, which with a calculated
+   *  starting rate is savings a sixth or more behind the steady path at the plan; `LedgerRuleYear.test`). */
   readonly cutTriggerShare: number
-  /** How far below its rail's centre the year's watched rate must run to fire a raise. */
+  /** How far under 1 `x` must run for a raise to be due (0.2: `x` under 0.8). The year's watched rate must also be
+   *  under that share of the starting rate (RightCapital's level line). */
   readonly raiseTriggerShare: number
   /** The cut's size, as a share of living spending (0.1 cuts 10%). 0 turns the cut off. */
   readonly cutSize: number
@@ -1390,7 +1398,9 @@ export interface SpendingRuleRead {
   /** Per future: Guardrails' cuts that changed the next year's recorded spending (R5t: a cut that leaves the year
    *  paid by income, as the rule with no cut would have, changes none). */
   readonly cuts: readonly number[]
-  /** Per future: Guardrails' cuts the essentials stopped whole (no spending changed). */
+  /** Per future: Guardrails' flagged cuts that took the same dollars in the landing year as the rule with no cut would
+   *  have (its skip alone reaches the essentials). A cut the landing year's essentials share stops whole is flagged
+   *  held back and is not counted here. */
   readonly cutsStoppedWhole: readonly number[]
   readonly raises: readonly number[]
   readonly skips: readonly number[]

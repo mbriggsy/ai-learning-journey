@@ -1,10 +1,13 @@
 /**
  * Map gap 9's U1: the spending rule's module (`src/engine/spendingRule.ts`;
- * `docs/plans/features/reacting-spending-build-spec.md`, KTD3, KTD4, KTD7; the rails' council `wf_f98b61fa-4b1`).
+ * `docs/plans/features/reacting-spending-build-spec.md`, KTD3, KTD4, KTD7; Guardrails' settle is the fourth rails'
+ * council's final form, `docs/decisions/spending-rule-council-fourth.md`).
  *
  * The rule here is plain arithmetic over numbers handed in: no engine run, no market. Each test plays a future's
  * years by hand: open the year (the multiplier), then settle it (the rate, the entered pass's dollars and credits,
- * the steady growth factor).
+ * the steady growth factor). Guardrails' test is `x = m × steady ÷ S ÷ scale`: most fixtures draw and credit the same
+ * dollars as entered at a growth factor of 1, so the steady path stays where the start year put it, and each year's
+ * `x` is set by the year's opening savings S against it.
  *
  * ORACLES (DND 012, the plan's R27): RightCapital's own worked figures for Floor and Ceiling, and arithmetic worked
  * by hand in each test's comment. Dollar results are compared to a millionth of a dollar: a multiplier such as 0.9
@@ -82,6 +85,7 @@ describe('what counts as the rule firing (RULE_FIRED)', () => {
       RULE_EVENT.atUpperBound,
       RULE_EVENT.cutWithheld,
       RULE_EVENT.skipWithheld,
+      RULE_EVENT.raiseWithheld,
     ]
     for (const observation of observations) expect(RULE_FIRED & observation).toBe(0)
     // Every flag is the three firing bits or one of the observations above, and each is its own bit.
@@ -194,71 +198,101 @@ describe('Floor and Ceiling (R2, KTD4)', () => {
   })
 })
 
-describe('Guardrails on a level centre (R1, KTD4)', () => {
-  /** $80,000 on $2,000,000: 4%. Each year draws 80,000 as entered and credits 80,000 at a growth factor of 1, so
-   *  the steady-market savings stay at 2,000,000, the centre at 4% and the rails at 4.8% and 3.2%. */
+describe('Guardrails on a level steady path (R1, KTD4; the final form’s test, x = m × steady ÷ S ÷ scale)', () => {
+  /** $80,000 on $2,000,000: a starting rate of 4%, so RightCapital's level line is 0.8 × 4% = 3.2%. Each year draws
+   *  80,000 as entered and credits 80,000 at a growth factor of 1, so the steady-market savings stay at 2,000,000 and
+   *  x = m × 2,000,000 ÷ S (the scale 1): a cut is due over 1.2, a raise under 0.8 with the rate under 3.2%. The year
+   *  opens at 2,000,000 unless `over` names its opening. */
   const level = (s: RuleState, t: number, ruleDollars: number, over: Partial<RuleSettleYear> = {}, facts: RuleFutureFacts = FACTS) =>
     year(s, GUARDRAILS, facts, { t, opening: 2_000_000, ruleDollars, enteredDollars: 80_000, enteredCredits: 80_000, ...over })
 
-  it('the hand sequence: a year at 5.0% makes the next year $72,000, a later year at 3.0% makes the next $79,200', () => {
+  it('the hand sequence: a year a fifth behind the steady path makes the next year $72,000, a later year well ahead of it makes the next $79,200', () => {
     const s = newRuleState()
-    expect(level(s, 0, 80_000)).toEqual({ m: 1, events: 0 }) // the start year sits on its centre: 4% against 4%
+    expect(level(s, 0, 80_000)).toEqual({ m: 1, events: 0 }) // the start year: x = 2,000,000 ÷ 2,000,000 = 1
     expect(s.startingRate).toBe(0.04)
-    // 100,000 ÷ 2,000,000 = 5.0% > 4.8% → cut 10%.
-    expect(has(level(s, 1, 100_000).events, RULE_EVENT.cut)).toBe(true)
-    const y2 = level(s, 2, 80_000) // 4.0%: between the rails
+    // Savings of 1,600,000: x = 2,000,000 ÷ 1,600,000 = 1.25 > 1.2 → cut 10% (the landing year's 80,000 is all cuttable,
+    // its essentials share 0, so max(0.9, min(1, 0)) = 0.9).
+    expect(level(s, 1, 80_000, { opening: 1_600_000 }).events).toBe(RULE_EVENT.cut)
+    const y2 = level(s, 2, CUT_ONCE) // x = 0.9: between 0.8 and 1.2
     expect(80_000 + ruleDelta(y2.m, T80)).toBeCloseTo(CUT_ONCE, 6)
     expect(y2.events).toBe(0)
-    // 60,000 ÷ 2,000,000 = 3.0% < 3.2% → raise 10%: 72,000 × 1.1 = 79,200.
-    expect(has(level(s, 3, 60_000).events, RULE_EVENT.raise)).toBe(true)
-    const y4 = level(s, 4, 80_000)
+    // Savings of 2,400,000: x = 0.9 × 2,000,000 ÷ 2,400,000 = 0.75 < 0.8, and the rate 72,000 ÷ 2,400,000 = 3.0% < 3.2%
+    // → raise 10%: 72,000 × 1.1 = 79,200.
+    expect(level(s, 3, CUT_ONCE, { opening: 2_400_000 }).events).toBe(RULE_EVENT.raise)
+    const y4 = level(s, 4, 79_200)
     expect(80_000 + ruleDelta(y4.m, T80)).toBeCloseTo(79_200, 6)
   })
 
-  it('two years running past the upper rail compound: $80,000, then $72,000, then $64,800', () => {
+  it('two years running with savings past the trigger compound: $80,000, then $72,000, then $64,800', () => {
     const s = newRuleState()
     level(s, 0, 80_000)
-    level(s, 1, 100_000)
-    const y2 = level(s, 2, 100_000)
+    level(s, 1, 80_000, { opening: 1_600_000 }) // x = 1.25: a cut, m 0.9
+    // A cut lowers x by its own size, so a second needs savings further behind: x = 0.9 × 2,000,000 ÷ 1,400,000 = 1.286.
+    const y2 = level(s, 2, CUT_ONCE, { opening: 1_400_000 })
     expect(80_000 + ruleDelta(y2.m, T80)).toBeCloseTo(CUT_ONCE, 6)
-    const y3 = level(s, 3, 80_000)
+    expect(y2.events).toBe(RULE_EVENT.cut)
+    const y3 = level(s, 3, 64_800)
     expect(80_000 + ruleDelta(y3.m, T80)).toBeCloseTo(64_800, 6)
   })
 
-  it('a rate exactly on a rail fires nothing (strictly more than, strictly less than)', () => {
-    // Figures that are exact in binary, so "exactly on the rail" is exact: a centre of 62,500 ÷ 2,000,000 = 3.125%
-    // with 25% triggers puts the rails at 3.90625% (78,125 a year) and 2.34375% (46,875 a year).
+  it('x exactly on a line fires nothing (strictly more than, strictly less than), and so does a rate exactly on the level line', () => {
+    // Figures exact in binary. 25% triggers put the lines at 1.25 and 0.75. The plan draws and credits 187,500 a year on a
+    // steady path of 3,000,000, so x = m × 3,000,000 ÷ S; the start year's rate 187,500 ÷ 3,000,000 = 6.25% puts the
+    // level line at 0.75 × 6.25% = 4.6875%.
     const rule = { ...GUARDRAILS, cutTriggerShare: 0.25, raiseTriggerShare: 0.25 }
-    const play = (s: RuleState, t: number, ruleDollars: number) =>
-      year(s, rule, FACTS, { t, opening: 2_000_000, ruleDollars, enteredDollars: 62_500, enteredCredits: 62_500 })
-    const s = newRuleState()
-    play(s, 0, 62_500)
-    expect(play(s, 1, 78_125).events).toBe(0)
-    expect(play(s, 2, 46_875).events).toBe(0)
-    expect(has(play(s, 3, 78_126).events, RULE_EVENT.cut)).toBe(true)
-    expect(has(play(s, 4, 46_874).events, RULE_EVENT.raise)).toBe(true)
+    const play = (s: RuleState, t: number, opening: number, ruleDollars: number) =>
+      year(s, rule, FACTS, { t, opening, ruleDollars, enteredDollars: 187_500, enteredCredits: 187_500 })
+    const started = (): RuleState => {
+      const s = newRuleState()
+      play(s, 0, 3_000_000, 187_500)
+      return s
+    }
+    const s = started()
+    expect(play(s, 1, 2_400_000, 187_500).events).toBe(0) // x = 3,000,000 ÷ 2,400,000 = 1.25 exactly
+    expect(play(s, 2, 4_000_000, 100_000).events).toBe(0) // x = 0.75 exactly (its rate 2.5% is under the level line)
+    expect(play(started(), 1, 2_399_999, 187_500).events).toBe(RULE_EVENT.cut) // x a hair over 1.25
+    expect(play(started(), 1, 4_000_001, 100_000).events).toBe(RULE_EVENT.raise) // x a hair under 0.75
+    // x = 3,000,000 ÷ 4,000,064 is under 0.75, and 187,503 ÷ 4,000,064 is 4.6875% exactly (4,000,064 × 3 ÷ 64 = 187,503).
+    expect(play(started(), 1, 4_000_064, 187_503).events).toBe(0)
+    expect(play(started(), 1, 4_000_064, 187_502).events).toBe(RULE_EVENT.raise)
   })
 
-  it('each test stops at its own age, read in the year the rate was watched', () => {
-    // The cut's age 80 and the raise's 75; the first person is 65 in year 0, so 75 in year 10 and 80 in year 15.
+  it('each test stops at its own age, read in the year the test was read', () => {
+    // The cut's age 80 and the raise's 75; the first person is 65 in year 0, so 74 in year 9, 75 in year 10, 80 in year 15.
     const rule = { ...GUARDRAILS, raiseBeforeAge: 75 }
-    const play = (s: RuleState, t: number, ruleDollars: number) =>
-      year(s, rule, FACTS, { t, opening: 2_000_000, ruleDollars, enteredDollars: 80_000, enteredCredits: 80_000 })
+    const play = (s: RuleState, t: number, opening: number, ruleDollars: number) =>
+      year(s, rule, FACTS, { t, opening, ruleDollars, enteredDollars: 80_000, enteredCredits: 80_000 })
     const s = newRuleState()
-    play(s, 0, 80_000)
-    expect(has(play(s, 9, 60_000).events, RULE_EVENT.raise)).toBe(true) // 74: a raise still fires
-    expect(play(s, 10, 60_000).events).toBe(0) // 75: under the lower rail, no raise
-    expect(has(play(s, 10, 100_000).events, RULE_EVENT.cut)).toBe(true) // 75: a cut still fires
-    expect(play(s, 15, 100_000).events).toBe(0) // 80: neither
+    play(s, 0, 2_000_000, 80_000)
+    // 74: x = 2,000,000 ÷ 2,600,000 = 0.77, the rate 60,000 ÷ 2,600,000 = 2.3%: a raise still fires, m 1.1.
+    expect(play(s, 9, 2_600_000, 60_000).events).toBe(RULE_EVENT.raise)
+    // 75: x = 1.1 × 2,000,000 ÷ 3,000,000 = 0.73, the rate 2.0%: under both lines, and no raise.
+    expect(play(s, 10, 3_000_000, 60_000).events).toBe(0)
+    // 75: x = 1.1 × 2,000,000 ÷ 1,600,000 = 1.375: a cut still fires, m 0.99.
+    expect(play(s, 10, 1_600_000, 80_000).events).toBe(RULE_EVENT.cut)
+    // 80: x = 0.99 × 2,000,000 ÷ 1,600,000 = 1.2375, past the line, and neither.
+    expect(play(s, 15, 1_600_000, 80_000).events).toBe(0)
+    expect(s.m).toBeCloseTo(0.99, 12)
   })
 
-  it('a cut or a raise of size 0 fires and leaves the multiplier exactly 1', () => {
+  it('a cut, a raise or a skip of size 0 is due, moves nothing, and is flagged held back (the label law)', () => {
     const rule = { ...GUARDRAILS, cutSize: 0, raiseSize: 0 }
     const s = newRuleState()
     year(s, rule, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 })
-    const y1 = year(s, rule, FACTS, { t: 1, opening: 2_000_000, ruleDollars: 100_000, enteredDollars: 80_000, enteredCredits: 80_000 })
-    expect(has(y1.events, RULE_EVENT.cut)).toBe(true)
+    // x = 1.25: a cut is due; its factor is 1, so max(1, min(1, 0)) = 1 and the landing year's spending does not fall.
+    const y1 = year(s, rule, FACTS, { t: 1, opening: 1_600_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 })
+    expect(y1.events).toBe(RULE_EVENT.cutWithheld)
     expect(s.m).toBe(1)
+    // x = 0.77 and the rate 2.3%: a raise is due; 1 × 1 = 1, so nothing rises.
+    const y2 = year(s, rule, FACTS, { t: 2, opening: 2_600_000, ruleDollars: 60_000, enteredDollars: 80_000, enteredCredits: 80_000 })
+    expect(y2.events).toBe(RULE_EVENT.raiseWithheld)
+    expect(s.m).toBe(1)
+    // A skip's factor is 1 in a year with no inflation: due, nothing falls, held back.
+    const skipRule = { ...GUARDRAILS, skipInflationAfterLoss: true }
+    const k = newRuleState()
+    year(k, skipRule, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 })
+    expect(year(k, skipRule, FACTS, { t: 1, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000, skipFactor: 1 }).events).toBe(RULE_EVENT.skipWithheld)
+    expect(k.m).toBe(1)
   })
 
   it('before the start year the rule does nothing, and the start year is the first one it opens', () => {
@@ -272,133 +306,177 @@ describe('Guardrails on a level centre (R1, KTD4)', () => {
   })
 })
 
-describe('the centre moves with the plan, never the rails’ test (the rails’ council; R5p, R5r)', () => {
+describe('no dollar of the year is in the test (R5p, R5r; the fourth rails’ council’s final form, step 2)', () => {
   it('a claim starting on a steady market fires nothing, where a level rail would have raised', () => {
-    // $80,000 on $2,000,000 (4%), no credits, a growth factor of 1: the steady path opens the next year at
-    // 1,920,000. A claim starts: the entered dollars fall to 40,000. On a steady market the rule's savings are the
-    // steady path's, so its rate is 40,000 ÷ 1,920,000 = 2.08%, and its centre is the same 2.08%.
-    // RightCapital's level lower rail is 0.8 × 4% = 3.2%, which 2.08% is under: its rule raises here.
+    // $80,000 on $2,000,000 (4%), no credits, a growth factor of 1: the steady path opens the next year at 1,920,000. A
+    // claim starts: the entered dollars fall to 40,000. On a steady market the rule's savings are the steady path's, so
+    // x = 1 × 1,920,000 ÷ 1,920,000 = 1 whatever the year draws. RightCapital's rate, 40,000 ÷ 1,920,000 = 2.08%, is
+    // under its level lower rail of 0.8 × 4% = 3.2%: its rule raises here.
     const s = newRuleState()
     year(s, GUARDRAILS, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000 })
     expect(s.steadySavings).toBe(1_920_000)
     const y1 = year(s, GUARDRAILS, FACTS, { t: 1, opening: 1_920_000, ruleDollars: 40_000, enteredDollars: 40_000 })
     expect(y1).toEqual({ m: 1, events: 0 })
+    expect(s.testX).toBe(1)
     expect(40_000 / 1_920_000).toBeLessThan(0.8 * 0.04)
   })
 
-  it('a planned step up fires no cut: premiums arriving take the rate and its centre up together', () => {
+  it('a planned step up fires no cut: premiums arriving are not in the test', () => {
     // From the same start, the entered dollars rise to 110,000 (premiums at 65): 110,000 ÷ 1,920,000 = 5.73%, over
-    // the level upper rail of 4.8%, and exactly on its own centre.
+    // RightCapital's level upper rail of 4.8%. x is still 1,920,000 ÷ 1,920,000 = 1.
     const s = newRuleState()
     year(s, GUARDRAILS, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000 })
     const y1 = year(s, GUARDRAILS, FACTS, { t: 1, opening: 1_920_000, ruleDollars: 110_000, enteredDollars: 110_000 })
     expect(y1).toEqual({ m: 1, events: 0 })
+    expect(s.testX).toBe(1)
     expect(110_000 / 1_920_000).toBeGreaterThan(1.2 * 0.04)
   })
 
   it('markets that leave savings behind the steady path cut, and the cut is measured from that path', () => {
-    // Same plan, the dollars level at 80,000. Steady path at year 1: 1,920,000 (centre 4.1667%, upper rail 5.0%).
-    // Savings of 1,610,000: 80,000 ÷ 1,610,000 = 4.97%, just under the rail: nothing.
-    // Savings of 1,590,000: 80,000 ÷ 1,590,000 = 5.03%, just over: a cut. (The crossing is at 1,920,000 ÷ 1.2 = 1,600,000.)
+    // Same plan, the dollars level at 80,000. The steady path at year 1: 1,920,000.
+    // Savings of 1,610,000: x = 1,920,000 ÷ 1,610,000 = 1.193, just under 1.2: nothing.
+    // Savings of 1,590,000: x = 1,920,000 ÷ 1,590,000 = 1.208, just over: a cut. (The crossing is at 1,920,000 ÷ 1.2 = 1,600,000.)
     const under = newRuleState()
     year(under, GUARDRAILS, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000 })
     expect(year(under, GUARDRAILS, FACTS, { t: 1, opening: 1_610_000, ruleDollars: 80_000, enteredDollars: 80_000 }).events).toBe(0)
     const over = newRuleState()
     year(over, GUARDRAILS, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000 })
-    expect(has(year(over, GUARDRAILS, FACTS, { t: 1, opening: 1_590_000, ruleDollars: 80_000, enteredDollars: 80_000 }).events, RULE_EVENT.cut)).toBe(true)
+    expect(year(over, GUARDRAILS, FACTS, { t: 1, opening: 1_590_000, ruleDollars: 80_000, enteredDollars: 80_000 }).events).toBe(RULE_EVENT.cut)
   })
 
-  it('the centre reads the ENTERED dollars: after a cut the rule’s lower dollars bring its rate back between the rails', () => {
-    // Year 1 cuts (savings 1,590,000 against a steady 1,920,000). Year 2: the steady path is 1,840,000 and the
-    // entered dollars are still 80,000, so the centre is 4.348% and the upper rail 5.217%. The rule now draws
-    // 72,000. With savings still 17.4% behind (1,520,000), its rate is 72,000 ÷ 1,520,000 = 4.74%: no second cut.
-    // On the rule's OWN dollars the centre would be 72,000 ÷ 1,840,000 = 3.91% and the rail 4.70%: a cut every year.
+  it('a cut lowers x by exactly its own size: savings still behind after one cut, but not past the trigger, fire no second cut (KTD4)', () => {
+    // Year 1 cuts (x = 1,920,000 ÷ 1,590,000 = 1.208). Year 2: the steady path is 1,840,000 and savings 1,520,000, still
+    // 17.4% behind. With the cut x = 0.9 × 1,840,000 ÷ 1,520,000 = 1.089: no second cut. Without it, 1.211 would cut again.
     const s = newRuleState()
     year(s, GUARDRAILS, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000 })
     year(s, GUARDRAILS, FACTS, { t: 1, opening: 1_590_000, ruleDollars: 80_000, enteredDollars: 80_000 })
     expect(s.steadySavings).toBe(1_840_000)
     const y2 = year(s, GUARDRAILS, FACTS, { t: 2, opening: 1_520_000, ruleDollars: CUT_ONCE, enteredDollars: 80_000 })
     expect(y2.events).toBe(0)
-    expect(CUT_ONCE / 1_520_000).toBeGreaterThan(1.2 * (CUT_ONCE / 1_840_000))
+    expect(s.testX).toBeCloseTo((0.9 * 1_840_000) / 1_520_000, 12)
+    expect(1_840_000 / 1_520_000).toBeGreaterThan(1.2)
   })
 
-  it('the raise’s cap: savings far ahead of a draining steady path do not raise while the rate sits above the level line', () => {
-    // A starting rate of 5%: $50,000 on $1,000,000. Later the entered dollars are 50,000 over steady savings of
-    // 645,000 (a centre of 7.75%), and the rule draws 50,000 from 810,000: 6.17%.
-    // Under 0.8 × 7.75% = 6.20%, so a bare centre would raise. Not under 0.8 × 5% = 4%, so no raise fires.
-    // Under 1.2 × 7.75% = 9.30%, so no cut either. (RightCapital's letter cuts here: 6.17% > 1.2 × 5% = 6%.)
+  it('the raise’s cap: savings ahead of a draining steady path do not raise while the rate sits above the level line', () => {
+    // A starting rate of 5%: $50,000 on $1,000,000, so the level line is 0.8 × 5% = 4%. Later the steady path is 645,000
+    // and savings 810,000: x = 645,000 ÷ 810,000 = 0.796, under 0.8. The rate 50,000 ÷ 810,000 = 6.17% is not under 4%,
+    // so no raise fires; x is under 1.2, so no cut either. (RightCapital's letter cuts here: 6.17% > 1.2 × 5% = 6%.)
     const s = newRuleState()
     year(s, GUARDRAILS, FACTS, { t: 0, opening: 1_000_000, ruleDollars: 50_000, enteredDollars: 50_000 })
     s.steadySavings = 645_000 // the steady path ten years on, set by hand
     const y = year(s, GUARDRAILS, FACTS, { t: 10, opening: 810_000, ruleDollars: 50_000, enteredDollars: 50_000 })
     expect(y.events).toBe(0)
-    expect(50_000 / 810_000).toBeLessThan(0.8 * (50_000 / 645_000))
-    // The same savings against a level steady path DO raise: 50,000 ÷ 1,300,000 = 3.85%, under both lines.
+    expect(645_000 / 810_000).toBeLessThan(0.8)
+    expect(50_000 / 810_000).toBeGreaterThan(0.8 * 0.05)
+    // Savings ahead of a level steady path, the rate under the line, DO raise: x = 1,000,000 ÷ 1,300,000 = 0.77 and
+    // 50,000 ÷ 1,300,000 = 3.85% < 4%.
     const t = newRuleState()
     year(t, GUARDRAILS, FACTS, { t: 0, opening: 1_000_000, ruleDollars: 50_000, enteredDollars: 50_000, enteredCredits: 50_000 })
-    expect(has(year(t, GUARDRAILS, FACTS, { t: 1, opening: 1_300_000, ruleDollars: 50_000, enteredDollars: 50_000, enteredCredits: 50_000 }).events, RULE_EVENT.raise)).toBe(true)
+    expect(year(t, GUARDRAILS, FACTS, { t: 1, opening: 1_300_000, ruleDollars: 50_000, enteredDollars: 50_000, enteredCredits: 50_000 }).events).toBe(RULE_EVENT.raise)
   })
 
-  it('a typed rate scales the centre by typed over own, so the start year can sit off it', () => {
-    // Own start-year rate 4%; typed 6% → the centre is 6% in the start year and the lower rail 4.8%: 4% is under it.
+  it('a typed rate sets the scale to typed over own, so the start year can sit off its line', () => {
+    // Own start-year rate 4%; typed 6% → the scale is 1.5 and the start year reads x = 1 ÷ 1.5 = 0.667, under 0.8; the
+    // level line is 0.8 × 6% = 4.8%, and 4% is under it: a raise.
     const typed = { ...GUARDRAILS, startingRate: 0.06 }
     const s = newRuleState()
     const y0 = year(s, typed, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 })
-    expect(has(y0.events, RULE_EVENT.raise)).toBe(true)
+    expect(y0.events).toBe(RULE_EVENT.raise)
     expect(s.centreScale).toBeCloseTo(1.5, 12)
     expect(s.startingRate).toBe(0.06)
-    // Typed 4%, equal to the own rate: a scale of 1 and nothing fires.
+    // Typed 4%, equal to the own rate: a scale of 1, x = 1, and nothing fires.
     const same = newRuleState()
     expect(year(same, { ...GUARDRAILS, startingRate: 0.04 }, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 }).events).toBe(0)
   })
 
-  it('a typed rate over an own start-year rate of 0 stays level, with no not-a-number', () => {
-    // The start year draws nothing (income covers it). The typed 4% is the centre, level: a later 5% year cuts.
+  it('the typed-rate pin (witness 9): where the own start-year rate is 0 the scale stays 1 and the typed rate is the level line only', () => {
+    // The start year draws nothing as entered (income covers it): no rails and an own rate of 0, so the scale stays 1 and
+    // the typed 4% sets only the level line, 0.8 × 4% = 3.2%. From year 1 the plan draws 100,000 and credits it back, so
+    // the steady path stays at 2,000,000 and x = m × 2,000,000 ÷ S.
     const typed = { ...GUARDRAILS, startingRate: 0.04 }
     const s = newRuleState()
-    const y0 = year(s, typed, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 0, enteredDollars: 0 })
-    expect(has(y0.events, RULE_EVENT.noRails)).toBe(true) // the start year itself drew nothing
-    expect(s.levelCentre).toBe(0.04)
-    expect(Number.isFinite(s.centreScale)).toBe(true)
-    const y1 = year(s, typed, FACTS, { t: 1, opening: 2_000_000, ruleDollars: 100_000, enteredDollars: 100_000 })
-    expect(has(y1.events, RULE_EVENT.cut)).toBe(true)
+    const play = (t: number, opening: number, ruleDollars: number, entered = 100_000) =>
+      year(s, typed, FACTS, { t, opening, ruleDollars, enteredDollars: entered, enteredCredits: entered })
+    expect(play(0, 2_000_000, 0, 0).events).toBe(RULE_EVENT.noRails)
+    expect(s.centreScale).toBe(1)
+    expect(s.startingRate).toBe(0.04)
+    // A 5% year on the steady path: x = 1, nothing. (As built the typed 4% was a level centre, and 5% past 4.8% cut.)
+    expect(play(1, 2_000_000, 100_000).events).toBe(0)
+    expect(s.testX).toBe(1)
+    expect(s.testLevelLine).toBeCloseTo(0.032, 15)
+    // A fifth behind: x = 1.25, a cut, m 0.9.
+    expect(play(2, 1_600_000, 100_000).events).toBe(RULE_EVENT.cut)
+    // Far ahead, x = 0.9 × 2,000,000 ÷ 4,000,000 = 0.45: a rate of 140,000 ÷ 4,000,000 = 3.5% is over the typed level
+    // line, so no raise; 120,000 ÷ 4,000,000 = 3.0% is under it: a raise, m 0.99.
+    expect(play(3, 4_000_000, 140_000).events).toBe(0)
+    expect(play(4, 4_000_000, 120_000).events).toBe(RULE_EVENT.raise)
+    expect(s.m).toBeCloseTo(0.99, 12)
+    expect([s.m, s.steadySavings, s.centreScale, s.startingRate, s.testX].every(Number.isFinite)).toBe(true)
+  })
+
+  it('the year’s dollars reach a cut not at all, and a raise only through the level line (B-H1, by hand)', () => {
+    // One state, one year, the year's dollars switched: the rule's own watched dollars and the entered pass's, together
+    // and apart. Savings 1,600,000 on a steady 2,000,000 (x = 1.25): a cut is due every way. On the steady path (x = 1)
+    // nothing is due every way, where the built test (the rule's rate over a centre of the entered dollars) cut at
+    // 120,000 against 80,000 (6% over 1.2 × 4%) and at 80,000 against 40,000 (4% over 1.2 × 2%), and raised at 40,000
+    // against 80,000 (2% under 0.8 × 4%).
+    const cutYear = (opening: number, ruleDollars: number, enteredDollars: number): number => {
+      const s = newRuleState()
+      year(s, GUARDRAILS, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 })
+      return year(s, GUARDRAILS, FACTS, { t: 1, opening, ruleDollars, enteredDollars, enteredCredits: 80_000 }).events
+    }
+    for (const [rule, entered] of [[80_000, 80_000], [40_000, 40_000], [40_000, 80_000], [120_000, 80_000], [80_000, 40_000]] as const) {
+      expect(cutYear(1_600_000, rule, entered), `behind, ${rule} against ${entered}`).toBe(RULE_EVENT.cut)
+      expect(cutYear(2_000_000, rule, entered), `on the path, ${rule} against ${entered}`).toBe(0)
+    }
+    // Savings 2,600,000 (x = 0.77): watching 80,000 (3.08%, under 3.2%) raises; watching 100,000 (3.85%) does not. That
+    // is a level-line release, the one way the year's dollars reach a raise.
+    const raiseYear = (dollars: number): number => {
+      const s = newRuleState()
+      year(s, GUARDRAILS, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 })
+      return year(s, GUARDRAILS, FACTS, { t: 1, opening: 2_600_000, ruleDollars: dollars, enteredDollars: dollars, enteredCredits: 80_000 }).events
+    }
+    expect(raiseYear(80_000)).toBe(RULE_EVENT.raise)
+    expect(raiseYear(100_000)).toBe(0)
   })
 })
 
 describe('the first death starts the rule again (R5f)', () => {
   const facts: RuleFutureFacts = { ...FACTS, firstDeathYear: 2 }
 
-  it('the death year fires nothing whatever its rate, the multiplier carries, and the next centre is the survivor’s', () => {
+  it('the death year fires nothing, the multiplier carries, the scale takes it, and the survivor’s next year reads 1 on their own steady path (R5f: A := m)', () => {
     const s = newRuleState()
     year(s, GUARDRAILS, facts, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000 })
-    // Year 1: savings 1,500,000 against a steady 1,920,000: 5.33% > 5.0% → cut.
-    expect(has(year(s, GUARDRAILS, facts, { t: 1, opening: 1_500_000, ruleDollars: 80_000, enteredDollars: 80_000 }).events, RULE_EVENT.cut)).toBe(true)
+    // Year 1: savings 1,500,000 against a steady 1,920,000: x = 1.28 > 1.2 → cut, m 0.9.
+    expect(year(s, GUARDRAILS, facts, { t: 1, opening: 1_500_000, ruleDollars: 80_000, enteredDollars: 80_000 }).events).toBe(RULE_EVENT.cut)
     expect(s.steadySavings).toBe(1_840_000)
     // Year 2, the survivor's first: entered dollars 77,000, the rule draws 70,000 from 1,400,000 = 5.0%.
-    // Against the old centre (77,000 ÷ 1,840,000 = 4.18%, rail 5.02%)... and against any centre: nothing fires.
     const y2 = year(s, GUARDRAILS, facts, { t: 2, opening: 1_400_000, ruleDollars: 70_000, enteredDollars: 77_000 })
     expect(y2.m).toBeCloseTo(0.9, 12)
-    expect(has(y2.events, RULE_EVENT.reset)).toBe(true)
-    expect(has(y2.events, RULE_EVENT.cut | RULE_EVENT.raise)).toBe(false)
-    expect(s.m).toBeCloseTo(0.9, 12) // the same on both sides of the death
+    expect(y2.events).toBe(RULE_EVENT.reset)
+    expect(Object.is(s.m, y2.m)).toBe(true) // the same on both sides of the death, to the bit
+    expect(Object.is(s.centreScale, s.m)).toBe(true) // the scale is the multiplier as it stood
     expect(s.startingRate).toBe(70_000 / 1_400_000)
     // The steady path starts again at the survivor's opening savings: (1,400,000 − 77,000) × 1 = 1,323,000.
     expect(s.steadySavings).toBe(1_323_000)
-    // Year 3: centre = (70,000 ÷ 77,000) × 77,000 ÷ 1,323,000 = 70,000 ÷ 1,323,000 = 5.29%. A steady year for the
-    // survivor (savings on the path, the rule's 70,000 against the entered 77,000) sits on it: nothing.
+    // Year 3, savings on the survivor's steady path: x = 0.9 × 1,323,000 ÷ 1,323,000 ÷ 0.9 = 1. Nothing.
     const y3 = year(s, GUARDRAILS, facts, { t: 3, opening: 1_323_000, ruleDollars: 70_000, enteredDollars: 77_000 })
     expect(y3.events).toBe(0)
-    expect((s.centreScale * 77_000) / 1_323_000).toBeCloseTo(70_000 / 1_323_000, 12)
+    expect(s.testYear).toBe(3)
+    expect(s.testX).toBeCloseTo(1, 12)
   })
 
-  it('a death year that would have cut under the old centre still fires nothing', () => {
-    const s = newRuleState()
-    year(s, GUARDRAILS, facts, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000 })
-    year(s, GUARDRAILS, facts, { t: 1, opening: 1_920_000, ruleDollars: 80_000, enteredDollars: 80_000 })
-    // 120,000 ÷ 1,840,000 = 6.5% against a centre of 80,000 ÷ 1,840,000 = 4.35%: far past the rail in any other year.
-    const y2 = year(s, GUARDRAILS, facts, { t: 2, opening: 1_840_000, ruleDollars: 120_000, enteredDollars: 80_000 })
-    expect(has(y2.events, RULE_EVENT.cut)).toBe(false)
-    expect(s.m).toBe(1)
+  it('a death year that would cut in any other year fires nothing', () => {
+    const run = (f: RuleFutureFacts): { events: number; m: number } => {
+      const s = newRuleState()
+      year(s, GUARDRAILS, f, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000 })
+      year(s, GUARDRAILS, f, { t: 1, opening: 1_920_000, ruleDollars: 80_000, enteredDollars: 80_000 }) // on the path: x = 1
+      // Savings 1,400,000 against a steady 1,840,000: x = 1.314, past 1.2.
+      const y2 = year(s, GUARDRAILS, f, { t: 2, opening: 1_400_000, ruleDollars: 120_000, enteredDollars: 80_000 })
+      return { events: y2.events, m: s.m }
+    }
+    expect(run(facts)).toEqual({ events: RULE_EVENT.reset, m: 1 })
+    expect(run(FACTS)).toEqual({ events: RULE_EVENT.cut, m: 0.9 }) // the same year with no death
   })
 
   it('a death in or before the start year is the start itself: one anchoring, no second reset', () => {
@@ -411,16 +489,18 @@ describe('the first death starts the rule again (R5f)', () => {
     expect(year(t, GUARDRAILS, same, { t: 3, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000 })).toEqual({ m: 1, events: 0 })
   })
 
-  it('a death year that draws nothing as entered sets the scale to 1 and no starting rate to raise under', () => {
+  it('a death year that draws nothing as entered: the scale is still the multiplier, and a starting rate of 0 leaves no level line to raise under', () => {
     const s = newRuleState()
     year(s, GUARDRAILS, facts, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000 })
-    year(s, GUARDRAILS, facts, { t: 1, opening: 1_920_000, ruleDollars: 80_000, enteredDollars: 80_000 })
+    year(s, GUARDRAILS, facts, { t: 1, opening: 1_500_000, ruleDollars: 80_000, enteredDollars: 80_000 }) // x = 1.28: a cut, m 0.9
     year(s, GUARDRAILS, facts, { t: 2, opening: 1_840_000, ruleDollars: 0, enteredDollars: 0 })
-    expect(s.centreScale).toBe(1)
+    expect(s.centreScale).toBe(0.9) // as built a death year with no dollars set it to 1
     expect(s.startingRate).toBe(0)
-    // Year 3: a tiny rate, far under the centre, raises nothing: a raise must sit under 0.8 × min(centre, 0) = 0.
-    const y3 = year(s, GUARDRAILS, facts, { t: 3, opening: 1_840_000, ruleDollars: 10_000, enteredDollars: 80_000 })
-    expect(has(y3.events, RULE_EVENT.raise)).toBe(false)
+    // Year 3: the steady path is still 1,840,000 (the death year drew nothing). Savings of 2,500,000 read
+    // x = 0.9 × 1,840,000 ÷ 2,500,000 ÷ 0.9 = 0.736, under 0.8, but the level line is 0.8 × 0 = 0 and no rate is under it.
+    const y3 = year(s, GUARDRAILS, facts, { t: 3, opening: 2_500_000, ruleDollars: 10_000, enteredDollars: 80_000 })
+    expect(s.testX).toBeCloseTo(0.736, 12)
+    expect(y3.events).toBe(0)
   })
 
   it('Floor and Ceiling has no reset at a death', () => {
@@ -448,8 +528,9 @@ describe('years with no rails, and the zero cases (KTD4, R5n, R5o)', () => {
     expect(has(y1.events, RULE_EVENT.noRails)).toBe(true)
     expect(has(y1.events, RULE_EVENT.raise)).toBe(false) // a rate of 0 would be under any lower rail
     expect(s.lastNoRails).toBe('no-entered-dollars')
-    // Year 2: the steady path is still 1,920,000; 100,000 from 1,500,000 = 6.7% against a centre of 5.2%: a cut.
-    expect(has(year(s, GUARDRAILS, FACTS, { t: 2, opening: 1_500_000, ruleDollars: 100_000, enteredDollars: 100_000 }).events, RULE_EVENT.cut)).toBe(true)
+    // Year 2: the steady path is still 1,920,000 (year 1 drew nothing as entered); savings of 1,500,000 read
+    // x = 1,920,000 ÷ 1,500,000 = 1.28: a cut.
+    expect(year(s, GUARDRAILS, FACTS, { t: 2, opening: 1_500_000, ruleDollars: 100_000, enteredDollars: 100_000 }).events).toBe(RULE_EVENT.cut)
   })
 
   it('steady-market savings of 0 or less: no rails, named', () => {
@@ -474,12 +555,21 @@ describe('years with no rails, and the zero cases (KTD4, R5n, R5o)', () => {
     expect(s.lastNoRails).toBe('ran-out-as-entered')
   })
 
-  it('a centre of 0 (a scale of 0) is no rails, never a cut on every dollar', () => {
-    const s = start()
-    s.centreScale = 0
-    const y1 = year(s, GUARDRAILS, FACTS, { t: 1, opening: 1_920_000, ruleDollars: 80_000, enteredDollars: 80_000 })
-    expect(has(y1.events, RULE_EVENT.noRails)).toBe(true)
-    expect(s.lastNoRails).toBe('no-centre')
+  it('an x that is not a finite number above 0 is no rails, named `no-reading`, never a cut on every dollar', () => {
+    // A scale of 0 reads x = 1,920,000 ÷ 1,920,000 ÷ 0 = infinity; a scale that is not a number reads not a number; a
+    // multiplier of 0 reads x = 0. (A year whose 80,000 is all cuttable has an essentials share of 0, so a multiplier of 0
+    // sits at it: that year is flagged at the essentials too.)
+    for (const [field, value, events] of [
+      ['centreScale', 0, RULE_EVENT.noRails],
+      ['centreScale', Number.NaN, RULE_EVENT.noRails],
+      ['m', 0, RULE_EVENT.noRails | RULE_EVENT.heldAtEssentials],
+    ] as const) {
+      const s = start()
+      s[field] = value
+      const y1 = year(s, GUARDRAILS, FACTS, { t: 1, opening: 1_920_000, ruleDollars: 80_000, enteredDollars: 80_000 })
+      expect(y1.events, `${field} ${value}`).toBe(events)
+      expect(s.lastNoRails, `${field} ${value}`).toBe('no-reading')
+    }
   })
 
   it('a no-rails year still takes a skip', () => {
@@ -537,11 +627,15 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
   const DRAWS = at(30_000)
   const CLAIM = at(-40_000)
   const COVERED = at(-20_000)
-  /** The rail harness: 80,000 a year as entered on 2,000,000 (a centre of 4%, rails at 4.8% and 3.2%), so a year whose
-   *  watched dollars are 100,000 sits at 5.0%, past the upper rail, and one at 60,000 sits at 3.0%, under the lower.
-   *  The watched dollars are the premiums and tax a covered year still draws; the terms carry the living spending. */
+  /** The test's harness: 80,000 a year drawn and credited as entered on a start of 2,000,000, so the steady path stays at
+   *  2,000,000, x = m × 2,000,000 ÷ S, and the level line is 0.8 × 4% = 3.2%. A year opens at 2,000,000 (x = m) unless
+   *  `over` names an opening: {@link BEHIND} (x = 2m, so a cut is due for any m over 0.6) or {@link AHEAD} (x = m ÷ 2,
+   *  under 0.8 for any m under 1.6, where 60,000 of watched dollars sit at 1.5%, under the level line). The watched
+   *  dollars are the premiums and tax a covered year still draws; the terms carry the living spending. */
   const play = (s: RuleState, t: number, ruleDollars: number, over: Partial<RuleSettleYear>, rule: SpendingRule = GUARDRAILS, facts: RuleFutureFacts = FACTS) =>
     year(s, rule, facts, { t, opening: 2_000_000, ruleDollars, enteredDollars: 80_000, enteredCredits: 80_000, ...over })
+  const BEHIND = { opening: 1_000_000 }
+  const AHEAD = { opening: 4_000_000 }
   const started = (rule: SpendingRule = GUARDRAILS, facts: RuleFutureFacts = FACTS): RuleState => {
     const s = newRuleState()
     play(s, 0, 80_000, { terms: DRAWS, nextTerms: DRAWS }, rule, facts)
@@ -567,7 +661,7 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
 
   it('case A: a claim starts in the landing year, so the cut is held back; taken, it would have moved $0', () => {
     const s = started()
-    const y1 = play(s, 1, 100_000, { terms: DRAWS, nextTerms: CLAIM })
+    const y1 = play(s, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: CLAIM })
     expect(y1.events).toBe(RULE_EVENT.cutWithheld)
     expect(s.m).toBe(1)
     // What the cut would have bought in the claim year: (0.9 − 1) × 480,000 = −48,000, so the living draw is
@@ -578,7 +672,10 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
 
   it('case B: no claim, both years draw, so the rails run as built and the cut lowers the living draw by $30,000', () => {
     const s = started()
-    const y1 = play(s, 1, 100_000, { terms: DRAWS, nextTerms: DRAWS })
+    const y1 = play(s, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: DRAWS })
+    // The landing year's share is 1 − 360,000 ÷ 480,000 = 0.25, so max(0.9, min(1, 0.25)) = 0.9. Its recorded spending
+    // falls by max(−48,000, −30,000) = 30,000 (the give-back: the cut is recorded as deep as the year's draw), so the cut
+    // is flagged.
     expect(y1.events).toBe(RULE_EVENT.cut)
     expect(s.m).toBe(0.9)
     // The landing year: max(0, 30,000 − 48,000) = 0 where it was 30,000.
@@ -589,52 +686,61 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
   it('case C: income covers the watched year, so no cut whatever the landing year holds', () => {
     for (const next of [DRAWS, CLAIM, undefined]) {
       const s = started()
-      expect(play(s, 1, 100_000, { terms: COVERED, nextTerms: next }).events).toBe(RULE_EVENT.cutWithheld)
+      expect(play(s, 1, 100_000, { ...BEHIND, terms: COVERED, nextTerms: next }).events).toBe(RULE_EVENT.cutWithheld)
       expect(s.m).toBe(1)
     }
   })
 
-  it('a future’s last year has no landing year: only the watched year is tested', () => {
+  it('a future’s last year has no landing year: the due cut moves the multiplier with no bound, and nothing lands, so it is flagged held back', () => {
     const s = started()
-    expect(play(s, 1, 100_000, { terms: DRAWS, nextTerms: undefined }).events).toBe(RULE_EVENT.cut)
+    expect(play(s, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: undefined }).events).toBe(RULE_EVENT.cutWithheld)
+    expect(s.m).toBe(0.9) // 1 × 0.9: step 4 with no landing floor to bound it, read by nothing after
   })
 
   it('a cut that has already taken the living draw to 0 does not repeat (what U4’s measurement found repeating every year)', () => {
     // Year 1 cuts: m 0.9. Year 2 opens at 0.9: 30,000 − 48,000 = −18,000, so income covers it and its draw for living
-    // is 0. Its rate is still past the rail (premiums and tax), and as built it cut again, to 0.81, then 0.729...
+    // is 0. Its savings are still far behind (x = 1.8), and as built it cut again, to 0.81, then 0.729...
     const s = started()
-    play(s, 1, 100_000, { terms: DRAWS, nextTerms: DRAWS })
+    play(s, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: DRAWS })
     for (const t of [2, 3, 4]) {
-      expect(play(s, t, 100_000, { terms: DRAWS, nextTerms: DRAWS }).events).toBe(RULE_EVENT.cutWithheld)
+      expect(play(s, t, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: DRAWS }).events).toBe(RULE_EVENT.cutWithheld)
       expect(s.m).toBe(0.9)
     }
   })
 
-  it('the gate reads the multiplier after a year at the essentials is set back to the level taken', () => {
-    // The watched year: 480,000 living, only 24,000 cuttable (5%), a net of +30,000. It opens at 0.9, which asks
-    // −48,000 and takes −24,000: held, so m is set to 1 − 24,000 ÷ 480,000 = 0.95, and 30,000 − 24,000 = +6,000 draws.
-    // The landing year has 360,000 cuttable and the same net. At 0.95: 30,000 − 24,000 = +6,000, not covered, so the
-    // cut fires. Read at the 0.9 the year opened with it would look covered (30,000 − 48,000) and hold the cut back.
+  it('no hold write: a year at the essentials leaves the multiplier as it ran, and the gate reads the landing year there (R5l)', () => {
+    // The watched year: 480,000 living, only 24,000 cuttable (its share 0.95), a net of +30,000. It runs at 0.9, which
+    // asks −48,000 and takes −24,000: at the essentials, so the year is flagged, and 30,000 − 24,000 = +6,000 still draws.
+    // Nothing writes m back to 0.95 (as built the hold did). The landing year has 360,000 cuttable and the same net: at
+    // 0.9 it is 30,000 − 48,000 = −18,000, covered, so the cut is held back and m stays 0.9.
     const watched: SpendingRuleYearTerms = { netUnclamped: 30_000, living: 480_000, cuttable: 24_000 }
     const s = started()
     s.m = 0.9
-    const y1 = play(s, 1, 100_000, { terms: watched, nextTerms: DRAWS })
-    expect(y1.events).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.cut)
-    expect(s.m).toBeCloseTo(0.95 * 0.9, 12)
+    const y1 = play(s, 1, 100_000, { ...BEHIND, terms: watched, nextTerms: DRAWS })
+    expect(y1.events).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.cutWithheld)
+    expect(s.m).toBe(0.9)
+    // A landing year that still draws at 0.9 (a net of 60,000: 60,000 − 48,000 = +12,000) takes the cut from 0.9, never
+    // from 0.95: max(0.81, min(0.9, 0.25)) = 0.81, and its recorded spending falls from −48,000 to max(−91,200, −60,000).
+    const t = started()
+    t.m = 0.9
+    const y2 = play(t, 1, 100_000, { ...BEHIND, terms: watched, nextTerms: at(60_000) })
+    expect(y2.events).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.cut)
+    expect(t.m).toBe(0.9 * 0.9)
   })
 
   it('the gate never holds a raise back: a covered watched year still raises, and so does a landing year the raise itself makes draw', () => {
-    // CLAIM at the raised 1.1: −40,000 + 48,000 = +8,000, a draw, so R5s (below) does not stop it either.
+    // CLAIM at the raised 1.1: −40,000 + 48,000 = +8,000, a draw, so R5s (below) does not stop it either, and the landing
+    // year's recorded spending rises by 48,000.
     for (const [terms, nextTerms] of [[COVERED, DRAWS], [DRAWS, CLAIM], [COVERED, CLAIM]] as const) {
       const s = started()
-      expect(play(s, 1, 60_000, { terms, nextTerms }).events).toBe(RULE_EVENT.raise)
+      expect(play(s, 1, 60_000, { ...AHEAD, terms, nextTerms }).events).toBe(RULE_EVENT.raise)
       expect(s.m).toBe(1.1)
     }
   })
 
   it('past the cut’s age no cut is due, so none is flagged as held back', () => {
     const s = started()
-    expect(play(s, 15, 100_000, { terms: COVERED, nextTerms: CLAIM }).events).toBe(0) // the first person is 80
+    expect(play(s, 15, 100_000, { ...BEHIND, terms: COVERED, nextTerms: CLAIM }).events).toBe(0) // the first person is 80
   })
 
   it('the skip is held back the same way, and taken when both years draw', () => {
@@ -649,7 +755,7 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
     expect(s.m).toBe(0.5)
     // A cut and a skip both due in a covered year: both flagged, neither taken.
     const both = started(rule)
-    expect(play(both, 1, 100_000, { terms: COVERED, nextTerms: DRAWS, skipFactor: 0.5 }, rule).events).toBe(RULE_EVENT.cutWithheld | RULE_EVENT.skipWithheld)
+    expect(play(both, 1, 100_000, { ...BEHIND, terms: COVERED, nextTerms: DRAWS, skipFactor: 0.5 }, rule).events).toBe(RULE_EVENT.cutWithheld | RULE_EVENT.skipWithheld)
     expect(both.m).toBe(1)
   })
 
@@ -673,7 +779,8 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
   })
 
   it('the start year is gated too: a typed rate puts it past its rail, and a covered start year holds the cut and the skip back', () => {
-    // A typed 3% on a start year at 4% (80,000 on 2,000,000): the centre is 3%, the upper rail 3.6%, so year 0 is past it.
+    // A typed 3% on a start year at 4% (80,000 on 2,000,000): the scale is 0.75, so year 0 reads x = 1 ÷ 0.75 = 1.333,
+    // past 1.2. Taken, the cut gives max(0.9, min(1, 0.25)) = 0.9 and the skip then max(0.45, min(0.9, 0.25)) = 0.45.
     const typed = { ...GUARDRAILS, startingRate: 0.03, skipInflationAfterLoss: true }
     const y0 = { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, skipFactor: 0.5 }
     const held = newRuleState()
@@ -687,12 +794,14 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
 
   describe('a cut and a skip due in one year: each is taken only if it still lowers next year’s draw with the other in place', () => {
     // Figures exact in binary. A cut of 12.5% takes 480,000 × 0.125 = 60,000; a skip factor of 31/32 takes
-    // 480,000 ÷ 32 = 15,000. The watched year draws (+30,000); the landing year's net before its hold varies.
+    // 480,000 ÷ 32 = 15,000. The watched year draws (+30,000) and its savings are far behind (x = 2); the landing year's
+    // net before its hold varies, and its essentials share, 0.25, bounds nothing here. Each move taken lowers the landing
+    // year's recorded spending (as deep as its draw, R5t), so each is flagged; each held back moves nothing.
     const rule = { ...GUARDRAILS, cutSize: 0.125, raiseSize: 0.125, skipInflationAfterLoss: true }
     const SKIP = 31 / 32
     const both = (landingNet: number, r: SpendingRule = rule, skipFactor = SKIP): { events: number; m: number } => {
       const s = started(r)
-      const { events } = play(s, 1, 100_000, { terms: DRAWS, nextTerms: at(landingNet), skipFactor }, r)
+      const { events } = play(s, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: at(landingNet), skipFactor }, r)
       return { events, m: s.m }
     }
 
@@ -727,9 +836,10 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
       expect(both(70_000, small, 0.875)).toEqual({ events: RULE_EVENT.cut | RULE_EVENT.skip, m: SKIP * 0.875 })
     })
 
-    it('the last year has no landing year: both are taken', () => {
+    it('the last year has no landing year: both move the multiplier, with no bound, and both are flagged held back', () => {
       const s = started(rule)
-      expect(play(s, 1, 100_000, { terms: DRAWS, nextTerms: undefined, skipFactor: SKIP }, rule).events).toBe(RULE_EVENT.cut | RULE_EVENT.skip)
+      expect(play(s, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: undefined, skipFactor: SKIP }, rule).events).toBe(RULE_EVENT.cutWithheld | RULE_EVENT.skipWithheld)
+      expect(s.m).toBe(0.875 * SKIP)
     })
 
     it('the year the build’s review found on `surplus`: either alone covers next year, and as first built both were taken', () => {
@@ -740,9 +850,11 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
       // where both together gave 0.793858608 × 60,000 = 47,631.52 for the same $0 draw.
       const skipRule = { ...GUARDRAILS, skipInflationAfterLoss: true }
       const next: SpendingRuleYearTerms = { netUnclamped: 6_000, living: 60_000, cuttable: 24_000 }
+      // (The landing year's share, 1 − 24,000 ÷ 60,000 = 0.6, bounds nothing: max(0.88207, min(0.9032, 0.6)). Its recorded
+      // spending falls from max(−5,808, −6,000) = −5,808 to max(−7,076, −6,000) = −6,000, so the skip is flagged.)
       const s = started(skipRule)
       s.m = 0.9032
-      const y = play(s, 1, 100_000, { terms: { netUnclamped: 30_000, living: 60_000, cuttable: 24_000 }, nextTerms: next, skipFactor: 0.9766 }, skipRule)
+      const y = play(s, 1, 100_000, { ...BEHIND, terms: { netUnclamped: 30_000, living: 60_000, cuttable: 24_000 }, nextTerms: next, skipFactor: 0.9766 }, skipRule)
       expect(y.events).toBe(RULE_EVENT.cutWithheld | RULE_EVENT.skip)
       expect(s.m).toBeCloseTo(0.9032 * 0.9766, 12)
       expect(60_000 + ruleDelta(s.m, next)).toBeCloseTo(52_923.91, 2)
@@ -751,37 +863,40 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
   })
 
   it('a skip after a raise is tested at the raised multiplier: taken when the raised year draws, held back when it does not', () => {
-    // A 12.5% raise on 480,000 adds 60,000; the skip factor 31/32. The watched year draws (+30,000) and sits under the lower rail.
+    // A 12.5% raise on 480,000 adds 60,000; the skip factor 31/32. The watched year draws (+30,000) and its savings are
+    // far ahead (x = 0.5, the rate 1.5%).
     const rule = { ...GUARDRAILS, raiseSize: 0.125, skipInflationAfterLoss: true }
     const SKIP = 31 / 32
     const after = (terms: SpendingRuleYearTerms, landingNet: number): { events: number; m: number } => {
       const s = started(rule)
-      const { events } = play(s, 1, 60_000, { terms, nextTerms: at(landingNet), skipFactor: SKIP }, rule)
+      const { events } = play(s, 1, 60_000, { ...AHEAD, terms, nextTerms: at(landingNet), skipFactor: SKIP }, rule)
       return { events, m: s.m }
     }
     // Next year's net is −40,000: covered at 1, but at 1.125 it is −40,000 + 60,000 = +20,000, a draw the skip lowers.
+    // The raise lifts the landing year's recorded spending by 60,000; the skip lowers it to +43,125.
     expect(after(DRAWS, -40_000)).toEqual({ events: RULE_EVENT.raise | RULE_EVENT.skip, m: 1.125 * SKIP })
-    // −70,000 + 60,000 = −10,000: still covered at the raised multiplier, so the raise does not happen (R5s) and the
-    // skip, tested at the 1 the year is left with, is held back.
-    expect(after(DRAWS, -70_000)).toEqual({ events: RULE_EVENT.skipWithheld, m: 1 })
+    // −70,000 + 60,000 = −10,000: still covered at the raised multiplier, so R5s stops the raise whole (it is due, and
+    // flagged held back: no recorded dollar rose), and the skip, tested at the 1 the year is left with, is held back.
+    expect(after(DRAWS, -70_000)).toEqual({ events: RULE_EVENT.raiseWithheld | RULE_EVENT.skipWithheld, m: 1 })
     // Income covers the WATCHED year: the skip is held back whatever next year holds. The raise stands.
     expect(after(COVERED, 300_000)).toEqual({ events: RULE_EVENT.raise | RULE_EVENT.skipWithheld, m: 1.125 })
   })
 
   describe('a raise into a year income covers stops at the plan (R5s; the third rails’ council, 2026-12-11)', () => {
     // Figures exact in binary: a raise of 12.5% on 480,000 of living spending adds 60,000 from m = 1. The watched year
-    // draws (+30,000) and its 60,000 of watched dollars sit at 3.0%, under the lower rail (3.2%).
+    // draws (+30,000) and its savings are far ahead (x = m ÷ 2); its 60,000 of watched dollars sit at 1.5%, under the
+    // level line (3.2%). Every raise here is due; its flag says whether the landing year's recorded spending rose.
     const rule = { ...GUARDRAILS, raiseSize: 0.125 }
     const raiseFrom = (m: number, nextTerms: SpendingRuleYearTerms | undefined, over: Partial<RuleSettleYear> = {}, r: SpendingRule = rule): { events: number; m: number } => {
       const s = started(r)
       s.m = m
-      const { events } = play(s, 1, 60_000, { terms: DRAWS, nextTerms, ...over }, r)
+      const { events } = play(s, 1, 60_000, { ...AHEAD, terms: DRAWS, nextTerms, ...over }, r)
       return { events, m: s.m }
     }
 
-    it('from the plan: the landing year still covered at the raised multiplier (−70,000 + 60,000), so no raise and no flag', () => {
-      expect(raiseFrom(1, at(-70_000))).toEqual({ events: 0, m: 1 })
-      expect(raiseFrom(1, at(-60_000))).toEqual({ events: 0, m: 1 }) // exactly 0 at the raised multiplier is covered
+    it('from the plan: the landing year still covered at the raised multiplier (−70,000 + 60,000), so the raise stops whole and is flagged held back', () => {
+      expect(raiseFrom(1, at(-70_000))).toEqual({ events: RULE_EVENT.raiseWithheld, m: 1 })
+      expect(raiseFrom(1, at(-60_000))).toEqual({ events: RULE_EVENT.raiseWithheld, m: 1 }) // exactly 0 at the raised multiplier is covered
     })
 
     it('from the plan: the raise itself makes the landing year draw (−59,999 + 60,000), so it is whole', () => {
@@ -789,86 +904,104 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
       expect(raiseFrom(1, DRAWS)).toEqual({ events: RULE_EVENT.raise, m: 1.125 })
     })
 
-    it('from above the plan it does not happen, and the multiplier is never pulled down to 1', () => {
+    it('from above the plan it does not happen, the multiplier is never pulled down to 1, and it is flagged held back', () => {
       // 1.25 raised is 1.40625: −300,000 + 0.40625 × 480,000 = −105,000, covered.
-      expect(raiseFrom(1.25, at(-300_000))).toEqual({ events: 0, m: 1.25 })
+      expect(raiseFrom(1.25, at(-300_000))).toEqual({ events: RULE_EVENT.raiseWithheld, m: 1.25 })
     })
 
-    it('from under the plan it goes up to the plan at most: 15/16 would reach 1.0546875 and stops at 1', () => {
-      expect(raiseFrom(0.9375, at(-70_000))).toEqual({ events: RULE_EVENT.raise, m: 1 })
+    it('from under the plan it goes up to the plan at most: 15/16 would reach 1.0546875 and stops at 1, and no recorded dollar rises', () => {
+      // The landing year (a net of −70,000) is paid by income at 15/16 too: its recorded cut is max(−30,000, min(0, 70,000))
+      // = 0 at 15/16 and 0 at 1. The multiplier moves; the recorded spending does not: held back.
+      expect(raiseFrom(0.9375, at(-70_000))).toEqual({ events: RULE_EVENT.raiseWithheld, m: 1 })
     })
 
-    it('from under the plan a raise that stays under it is whole: 0.75 reaches 0.84375', () => {
-      expect(raiseFrom(0.75, at(-70_000))).toEqual({ events: RULE_EVENT.raise, m: 0.84375 })
+    it('from under the plan a raise that stays under it is whole: 0.75 reaches 0.84375, and no recorded dollar rises', () => {
+      // At 0.75 and at 0.84375 the landing year's recorded cut is 0 (income pays it): the raise is flagged held back.
+      expect(raiseFrom(0.75, at(-70_000))).toEqual({ events: RULE_EVENT.raiseWithheld, m: 0.84375 })
     })
 
     it('"covered" is read at the FULL raised multiplier, not at the plan: 15/16 with a landing net of −20,000 is whole', () => {
-      // At 1: −20,000, covered. At 1.0546875: −20,000 + 26,250 = +6,250, a draw. The raise is not stopped.
+      // At 1: −20,000, covered. At 1.0546875: −20,000 + 26,250 = +6,250, a draw. The raise is not stopped, and the landing
+      // year's recorded spending rises from 0 (at 15/16 income pays it) to +26,250.
       expect(raiseFrom(0.9375, at(-20_000))).toEqual({ events: RULE_EVENT.raise, m: 1.0546875 })
     })
 
-    it('the last year has no landing year: the raise is whole', () => {
-      expect(raiseFrom(1, undefined)).toEqual({ events: RULE_EVENT.raise, m: 1.125 })
+    it('the last year has no landing year: the raise is whole, and nothing lands, so it is flagged held back', () => {
+      expect(raiseFrom(1, undefined)).toEqual({ events: RULE_EVENT.raiseWithheld, m: 1.125 })
     })
 
     it('a skip the same year is tested at the multiplier the stop leaves', () => {
       const skipRule = { ...rule, skipInflationAfterLoss: true }
       // From 31/32 the watched year draws (30,000 − 15,000), so only the landing year can hold the skip back. The raise
-      // would reach 1.08984375, where the landing year is still covered (−70,000 + 43,125), so it stops at 1; at 1 the
-      // landing year is covered, and the skip is held back.
-      expect(raiseFrom(0.96875, at(-70_000), { skipFactor: 31 / 32 }, skipRule)).toEqual({ events: RULE_EVENT.raise | RULE_EVENT.skipWithheld, m: 1 })
+      // would reach 1.08984375, where the landing year is still covered (−70,000 + 43,125), so it stops at 1, and the
+      // landing year records 0 at 31/32 and at 1: held back. At 1 the landing year is covered, and the skip is held back.
+      expect(raiseFrom(0.96875, at(-70_000), { skipFactor: 31 / 32 }, skipRule)).toEqual({ events: RULE_EVENT.raiseWithheld | RULE_EVENT.skipWithheld, m: 1 })
       // A whole raise to 1.125 into a year that then draws (−40,000 + 60,000): the skip is taken.
       expect(raiseFrom(1, at(-40_000), { skipFactor: 31 / 32 }, skipRule)).toEqual({ events: RULE_EVENT.raise | RULE_EVENT.skip, m: 1.125 * (31 / 32) })
     })
 
     it('the start year, with a typed rate that puts it under its lower rail, is stopped the same way', () => {
-      // A typed 6% on a start year at 4% (80,000 on 2,000,000): the level line is 6%, the centre 6%, the lower rail 4.8%.
+      // A typed 6% on a start year at 4% (80,000 on 2,000,000): the scale 1.5, so x = 0.667, and the level line
+      // 0.8 × 6% = 4.8%, which 4% is under.
       const typed = { ...rule, startingRate: 0.06 }
       const y0 = { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, terms: DRAWS }
       const stopped = newRuleState()
-      expect(year(stopped, typed, FACTS, { ...y0, nextTerms: at(-70_000) }).events).toBe(0)
+      expect(year(stopped, typed, FACTS, { ...y0, nextTerms: at(-70_000) }).events).toBe(RULE_EVENT.raiseWithheld)
       expect(stopped.m).toBe(1)
       const whole = newRuleState()
       expect(year(whole, typed, FACTS, { ...y0, nextTerms: DRAWS }).events).toBe(RULE_EVENT.raise)
       expect(whole.m).toBe(1.125)
     })
 
-    it('a year stopped at the essentials is raised from the level it took, and that raise is stopped at the plan too', () => {
-      // The watched year has only 24,000 cuttable: it opens at 0.9, takes 0.95 (1 − 24,000 ÷ 480,000) and is held. The
-      // raise from 0.95 would reach 1.06875; the landing year (−70,000 + 33,000) is still covered there, so it stops at 1.
+    it('a year at the essentials is raised from the multiplier it ran at (no hold write), and the raise is stopped at the plan', () => {
+      // The watched year has only 24,000 cuttable (its share 0.95): it runs at 0.9 and is flagged at the essentials; m stays
+      // 0.9 (as built the hold wrote 0.95). The raise from 0.9 reaches 1.0125, where the landing year (−70,000 + 6,000) is
+      // still covered, so it stops at 1. The landing year records 0 at 0.9 and at 1 (income pays it): held back.
       const watched: SpendingRuleYearTerms = { netUnclamped: 30_000, living: 480_000, cuttable: 24_000 }
       const s = started(rule)
       s.m = 0.9
-      expect(play(s, 1, 60_000, { terms: watched, nextTerms: at(-70_000) }, rule).events).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.raise)
+      expect(play(s, 1, 60_000, { ...AHEAD, terms: watched, nextTerms: at(-70_000) }, rule).events).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.raiseWithheld)
       expect(s.m).toBe(1)
     })
 
-    it('build check B3: no raise leaves the multiplier above 1 going into a landing year that multiplier covers', () => {
-      let raises = 0
+    it('build check B3, and the label law on raises: no raise leaves the multiplier above 1 going into a landing year that multiplier covers, and each is flagged a raise exactly where the landing year’s recorded spending rose', () => {
+      const counts = { raised: 0, heldMoved: 0, heldStill: 0 }
       for (const m of [0.5, 0.75, 0.9, 0.9375, 0.99, 1, 1.0625, 1.125, 1.5]) {
         for (const net of [-400_000, -120_000, -70_000, -60_000, -59_999, -26_250, -20_000, -1, 0, 1, 30_000]) {
           const next = at(net)
           const out = raiseFrom(m, next)
-          if ((out.events & RULE_EVENT.raise) !== 0) {
-            raises++
-            expect(out.m > 1 && ruleYearCovered(next, out.m), `m ${m}, landing net ${net}`).toBe(false)
-            expect(out.m).toBeGreaterThan(m)
-          } else expect(out.m).toBe(m)
+          const label = `m ${m}, landing net ${net}`
+          // Every raise here is due: exactly one of its two flags.
+          expect(out.events & (RULE_EVENT.raise | RULE_EVENT.raiseWithheld), label).not.toBe(0)
+          expect(out.events & RULE_EVENT.raise && out.events & RULE_EVENT.raiseWithheld, label).toBe(0)
+          // B3 on every raise that moved m (one stopped whole leaves m where it already stood), and a raise never lowers m.
+          if (out.m !== m) expect(out.m > 1 && ruleYearCovered(next, out.m), label).toBe(false)
+          expect(out.m, label).toBeGreaterThanOrEqual(m)
+          // LB: a raise flag exactly where the landing year's recorded spending rose (R5t's figure, pinned by hand below).
+          const rose = ruleRecordedDelta(rule, out.m, next) > ruleRecordedDelta(rule, m, next)
+          expect(has(out.events, RULE_EVENT.raise), label).toBe(rose)
+          if (rose) counts.raised++
+          else if (out.m > m) counts.heldMoved++
+          else counts.heldStill++
         }
       }
-      expect(raises).toBeGreaterThan(40)
+      // Each kind is on the grid: m 1 into a net of 30,000 rises; 15/16 into −70,000 moves m and no dollar; 1 into −70,000
+      // moves nothing.
+      expect(counts.raised).toBeGreaterThan(0)
+      expect(counts.heldMoved).toBeGreaterThan(0)
+      expect(counts.heldStill).toBeGreaterThan(0)
     })
   })
 
   it('at RightCapital’s defaults the cut is the smaller move only when the year’s price rate is a ninth (11.11%) or more: that branch, which no dev seed reaches', () => {
     // A 10% cut takes 480,000 × 0.1 = 48,000. A skip after a 12.5% price rise is a factor of 1 ÷ 1.125 = 8/9, which takes
-    // 480,000 ÷ 9 = 53,333.33: the larger move. The watched year draws (+30,000) and sits past the upper rail.
+    // 480,000 ÷ 9 = 53,333.33: the larger move. The watched year draws (+30,000) and its savings are far behind (x = 2).
     const rule = { ...GUARDRAILS, skipInflationAfterLoss: true }
     const skipFactor = ruleSkipFactor(rule, -0.2, -0.111, 0.125)
     expect(skipFactor).toBe(1 / 1.125)
     const both = (landingNet: number): { events: number; m: number } => {
       const s = started(rule)
-      const { events } = play(s, 1, 100_000, { terms: DRAWS, nextTerms: at(landingNet), skipFactor }, rule)
+      const { events } = play(s, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: at(landingNet), skipFactor }, rule)
       return { events, m: s.m }
     }
     // 40,000 − 48,000 < 0: the cut alone brings the draw to nothing, so it is taken and the larger skip held back.
@@ -881,7 +1014,7 @@ describe('a cut or a skip fires only where it can lower a draw (R5n; the council
     // the smaller again: it is taken alone where it is enough.
     const small = ruleSkipFactor(rule, -0.2, -0.0991, 0.11)!
     const s = started(rule)
-    expect(play(s, 1, 100_000, { terms: DRAWS, nextTerms: at(40_000), skipFactor: small }, rule).events).toBe(RULE_EVENT.cutWithheld | RULE_EVENT.skip)
+    expect(play(s, 1, 100_000, { ...BEHIND, terms: DRAWS, nextTerms: at(40_000), skipFactor: small }, rule).events).toBe(RULE_EVENT.cutWithheld | RULE_EVENT.skip)
   })
 
   it('Floor and Ceiling is untouched: a covered year gives the same multipliers and the same flags as one that draws', () => {
@@ -912,14 +1045,14 @@ describe('whose age the rails read after the first death (R5g; the council, 2026
     expect(ruleRailAge({ ...FACTS, firstPersonAge: 70 }, 12)).toBe(82)
   })
 
-  it('year 12: the survivor is 61, so the rails run and a rate past the upper rail cuts; with the first person living it would not', () => {
+  it('year 12: the survivor is 61, so the test runs and savings a fifth behind cut; with the first person living it would not', () => {
     const run = (facts: RuleFutureFacts): { events: number; m: number } => {
       const s = newRuleState()
-      const play = (t: number, ruleDollars: number) =>
-        year(s, GUARDRAILS, facts, { t, opening: 2_000_000, ruleDollars, enteredDollars: 80_000, enteredCredits: 80_000 })
-      play(0, 80_000)
-      expect(has(play(8, 80_000).events, RULE_EVENT.reset)).toBe(true) // 4% on a centre of 4%: the restart's scale is 1
-      const y12 = play(12, 100_000) // 5.0% > 4.8%
+      const play = (t: number, opening: number) =>
+        year(s, GUARDRAILS, facts, { t, opening, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 })
+      play(0, 2_000_000)
+      expect(play(8, 2_000_000).events).toBe(RULE_EVENT.reset) // the restart: the steady path 2,000,000, the scale m = 1
+      const y12 = play(12, 1_600_000) // x = 2,000,000 ÷ 1,600,000 = 1.25 > 1.2
       return { events: y12.events, m: s.m }
     }
     expect(run(flipped)).toEqual({ events: RULE_EVENT.cut, m: 0.9 })
@@ -928,18 +1061,22 @@ describe('whose age the rails read after the first death (R5g; the council, 2026
   })
 
   it('an older survivor ends the cuts sooner: the first person 60, the survivor 75, the death in year 3', () => {
-    const facts: RuleFutureFacts = { ...FACTS, firstPersonAge: 60, survivorAge: 75, firstDeathYear: 3 }
-    const s = newRuleState()
-    const play = (t: number, ruleDollars: number) =>
-      year(s, GUARDRAILS, facts, { t, opening: 2_000_000, ruleDollars, enteredDollars: 80_000, enteredCredits: 80_000 })
-    play(0, 80_000)
-    play(3, 80_000)
-    expect(play(4, 100_000).events).toBe(RULE_EVENT.cut) // the survivor is 79
-    expect(play(5, 100_000).events).toBe(0) // 80: no cut, where the first person's clock would read 65
+    const run = (survivorAge: number | undefined): number[] => {
+      const facts: RuleFutureFacts = { ...FACTS, firstPersonAge: 60, survivorAge, firstDeathYear: 3 }
+      const s = newRuleState()
+      const play = (t: number, opening: number) =>
+        year(s, GUARDRAILS, facts, { t, opening, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 })
+      play(0, 2_000_000)
+      play(3, 2_000_000) // the restart: the steady path 2,000,000, the scale 1
+      // Year 4: x = 2,000,000 ÷ 1,600,000 = 1.25, a cut, m 0.9. Year 5: x = 0.9 × 2,000,000 ÷ 1,000,000 = 1.8.
+      return [play(4, 1_600_000).events, play(5, 1_000_000).events]
+    }
+    expect(run(75)).toEqual([RULE_EVENT.cut, 0]) // the survivor is 79, then 80: no cut
+    expect(run(undefined)).toEqual([RULE_EVENT.cut, RULE_EVENT.cut]) // the first person's clock reads 64, then 65
   })
 
   it('a death in or before the start year: the anchoring year already reads the living person’s age', () => {
-    // A typed rate of 3% on a start year at 4%: the centre is 3%, the upper rail 3.6%, so the start year itself is past it.
+    // A typed rate of 3% on a start year at 4%: the scale is 0.75, so the start year itself reads x = 1.333, past 1.2.
     const typed = { ...GUARDRAILS, startingRate: 0.03 }
     // The death in year 1 or in the start year itself (year 3): the first person would be 88, the survivor is 63.
     for (const firstDeathYear of [1, 3]) {
@@ -955,24 +1092,44 @@ describe('whose age the rails read after the first death (R5g; the council, 2026
 })
 
 describe('a year stopped at the essentials (R5l, R7)', () => {
-  it('leaves the multiplier at the level taken, so a later raise starts from the essentials', () => {
-    // $80,000 of living spending with $5,000 of extras. Two cuts ask for 0.81 × 80,000 = 64,800; the essentials
-    // hold at 75,000, a taken multiplier of 1 − 5,000 ÷ 80,000 = 0.9375.
+  it('recovery from the floor (witness 3): a cut stops at the landing year’s essentials share, a second is held back there, and the first raise lifts spending at once', () => {
+    // $80,000 of living spending with $5,000 of extras every year: the essentials share is 1 − 5,000 ÷ 80,000 = 0.9375.
+    // The steady path stays at 2,000,000 (80,000 drawn and credited), so x = m × 2,000,000 ÷ S.
     const T = terms(80_000, 5_000)
-    const play = (s: RuleState, t: number, ruleDollars: number) =>
-      year(s, GUARDRAILS, FACTS, { t, opening: 2_000_000, ruleDollars, enteredDollars: 80_000, enteredCredits: 80_000, terms: T })
+    const play = (s: RuleState, t: number, opening: number, ruleDollars: number) =>
+      year(s, GUARDRAILS, FACTS, { t, opening, ruleDollars, enteredDollars: 80_000, enteredCredits: 80_000, terms: T })
     const s = newRuleState()
-    play(s, 0, 80_000)
-    play(s, 1, 100_000) // cut → 0.9
-    const y2 = play(s, 2, 100_000) // ran at 0.9: asks for −8,000, takes −5,000; and cuts again
+    play(s, 0, 2_000_000, 80_000)
+    // From 1, x = 1.25: a cut, max(0.9, min(1, 0.9375)) = 0.9375. The landing year spends 75,000 where it spent 80,000.
+    expect(play(s, 1, 1_600_000, 80_000).events).toBe(RULE_EVENT.cut)
+    expect(Object.is(s.m, 1 - 5_000 / 80_000)).toBe(true) // the floor itself, to the bit
+    // Year 2 runs at the floor (75,000) and is flagged at the essentials. x = 0.9375 × 2,000,000 ÷ 1,400,000 = 1.34: a
+    // second cut is due and taken by the gate, and max(0.84375, min(0.9375, 0.9375)) = 0.9375 moves nothing: held back.
+    const y2 = play(s, 2, 1_400_000, 75_000)
     expect(80_000 + ruleDelta(y2.m, T)).toBe(75_000)
-    expect(has(y2.events, RULE_EVENT.heldAtEssentials)).toBe(true)
-    // The settle first set m to 0.9375, then cut it: 0.9375 × 0.9 = 0.84375 (never 0.81).
-    expect(s.m).toBeCloseTo(0.84375, 12)
-    // Year 3 is held again and its rate is under the lower rail: m returns to 0.9375, then the raise: 1.03125.
-    const y3 = play(s, 3, 60_000)
-    expect(has(y3.events, RULE_EVENT.heldAtEssentials | RULE_EVENT.raise)).toBe(true)
-    expect(s.m).toBeCloseTo(0.9375 * 1.1, 12)
+    expect(y2.events).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.cutWithheld)
+    expect(s.m).toBe(0.9375) // never 0.84375: under a floor that does not move, cuts never take m below it
+    // Year 3, far ahead: x = 0.9375 × 2,000,000 ÷ 2,600,000 = 0.72 and the rate 60,000 ÷ 2,600,000 = 2.3%. A raise:
+    // 0.9375 × 1.1 = 1.03125, and the landing year spends 82,500 (its recorded spending rises from 75,000).
+    const y3 = play(s, 3, 2_600_000, 60_000)
+    expect(y3.events).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.raise)
+    expect(s.m).toBeCloseTo(1.03125, 12)
+    expect(80_000 + ruleDelta(s.m, T)).toBeCloseTo(82_500, 6)
+  })
+
+  it('the flag at the floor reads the same bits as the bound (witness 3’s reading), on a share that is not exact in binary', () => {
+    // $60,000 with $7,000 cuttable: the share 1 − 7,000 ÷ 60,000 = 0.8833…, no exact binary number. A 20% cut from 1
+    // (x = 1.25) is bounded: max(0.8, min(1, the share)) is the share itself.
+    const T = terms(60_000, 7_000)
+    const rule = { ...GUARDRAILS, cutSize: 0.2 }
+    const s = newRuleState()
+    const play = (t: number, opening: number) =>
+      year(s, rule, FACTS, { t, opening, ruleDollars: 60_000, enteredDollars: 60_000, enteredCredits: 60_000, terms: T })
+    play(0, 2_000_000)
+    expect(play(1, 1_600_000).events).toBe(RULE_EVENT.cut)
+    expect(Object.is(s.m, 1 - 7_000 / 60_000)).toBe(true)
+    // The next year runs there (x = 0.883: quiet), and the flag, reading the share by the same expression, sees it.
+    expect(play(2, 2_000_000).events).toBe(RULE_EVENT.heldAtEssentials)
   })
 
   it('a hold figure above the year’s spending: a cut changes nothing, a raise still adds, nothing is refused', () => {
@@ -1039,27 +1196,30 @@ describe('the give-back: a Guardrails cut is recorded only down to what income a
     expect(gaveBack).toBeGreaterThan(50)
   })
 
-  it('the at-essentials flag reads the recorded spending; the multiplier the hold writes is the same to the bit', () => {
-    // $80,000 of living spending with $5,000 of extras. Year 1's cut (100,000 on 2,000,000 = 5%, past 4.8%) lands in
-    // year 2, which runs at 0.9: the multiplier asks −8,000 and the cuttable dollars stop it at −5,000.
+  it('the at-essentials flag reads the recorded spending; the multiplier is the same to the bit with the give-back or without it (no hold write)', () => {
+    // $80,000 of living spending with $5,000 of extras (the share 0.9375). Year 1's cut (x = 2,000,000 ÷ 1,600,000 = 1.25)
+    // lands in year 2 at max(0.9, min(1, 0.9375)) = 0.9375: the multiplier asks exactly the 5,000 cuttable.
     //  - With no income (a draw of 80,000) the year spends 75,000, the essentials: the flag is set.
     //  - With income of 77,000 (a draw of 3,000) the cut is recorded as −3,000: the year spends 77,000, above the
-    //    essentials, so the flag is NOT set. The hold's write is the money's and does not move: 1 − 5,000 ÷ 80,000 =
-    //    0.9375 in both, then year 2's raise (a rate of 0 is under the lower rail): 0.9375 × 1.1.
+    //    essentials, so the flag is NOT set. The landing year's recorded spending fell in both (0 to −5,000, 0 to
+    //    −3,000), so year 1 is a cut in both. Year 2 is far ahead (x = 0.9375 × 2,000,000 ÷ 2,600,000 = 0.72, its rate 0,
+    //    under the level line): a raise, 0.9375 × 1.1, in both.
     const run = (year2Net: number) => {
       const s = newRuleState()
       const T = at(80_000, 5_000)
       const y2Terms = at(year2Net, 5_000)
-      const common = { opening: 2_000_000, enteredDollars: 80_000, enteredCredits: 80_000 }
-      year(s, GUARDRAILS, FACTS, { ...common, t: 0, ruleDollars: 80_000, terms: T, nextTerms: T })
-      const y1 = year(s, GUARDRAILS, FACTS, { ...common, t: 1, ruleDollars: 100_000, terms: T, nextTerms: y2Terms })
-      const y2 = year(s, GUARDRAILS, FACTS, { ...common, t: 2, ruleDollars: 0, terms: y2Terms, nextTerms: T })
+      const common = { enteredDollars: 80_000, enteredCredits: 80_000 }
+      year(s, GUARDRAILS, FACTS, { ...common, t: 0, opening: 2_000_000, ruleDollars: 80_000, terms: T, nextTerms: T })
+      const y1 = year(s, GUARDRAILS, FACTS, { ...common, t: 1, opening: 1_600_000, ruleDollars: 80_000, terms: T, nextTerms: y2Terms })
+      const y2 = year(s, GUARDRAILS, FACTS, { ...common, t: 2, opening: 2_600_000, ruleDollars: 0, terms: y2Terms, nextTerms: T })
       return { s, y1, y2, recorded: ruleRecordedDelta(GUARDRAILS, y2.m, y2Terms) }
     }
     const draws = run(80_000)
     const covered = run(3_000)
-    expect(has(draws.y1.events, RULE_EVENT.cut) && has(covered.y1.events, RULE_EVENT.cut)).toBe(true)
-    expect(draws.y2.m).toBeCloseTo(0.9, 15)
+    expect(draws.y1.events).toBe(RULE_EVENT.cut)
+    expect(covered.y1.events).toBe(RULE_EVENT.cut)
+    expect(draws.y2.m).toBe(0.9375)
+    expect(Object.is(covered.y2.m, draws.y2.m)).toBe(true)
     expect(draws.recorded).toBe(-5_000)
     expect(covered.recorded).toBe(-3_000)
     expect(draws.y2.events).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.raise)
@@ -1076,6 +1236,326 @@ describe('the give-back: a Guardrails cut is recorded only down to what income a
     }
     expect(fc(80_000)).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.atLowerBound)
     expect(fc(3_000)).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.atLowerBound)
+  })
+})
+
+/** A future started at 2,000,000 that draws and credits 80,000 a year as entered, so its steady path stays at 2,000,000
+ *  and x = m × 2,000,000 ÷ S; its starting rate is 4%, the level line 3.2%. The multiplier is then set by hand. */
+function startedAt(m: number, rule: SpendingRule = GUARDRAILS, facts: RuleFutureFacts = FACTS): RuleState {
+  const s = newRuleState()
+  year(s, rule, facts, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000 })
+  s.m = m
+  return s
+}
+/** Settle year `t` of such a future at savings `opening`, on this year's and the landing year's terms; its events. */
+function settleAt(
+  s: RuleState,
+  t: number,
+  opening: number,
+  thisYear: SpendingRuleYearTerms,
+  landing: SpendingRuleYearTerms | undefined,
+  over: Partial<RuleSettleYear> = {},
+  rule: SpendingRule = GUARDRAILS,
+  facts: RuleFutureFacts = FACTS,
+): number {
+  return year(s, rule, facts, { t, opening, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000, terms: thisYear, nextTerms: landing, ...over }).events
+}
+
+describe('the final form’s witnesses, by hand (the fourth rails’ council, Q6; the builder’s nine, b9-82)', () => {
+  // Witness 1 (`dip`, future 24) is a measurement, not a hand fixture. Witness 3 is the R5l describe's first test, and
+  // witness 9 (the typed-rate pin) sits with the typed-rate tests above.
+
+  it('2, a long held stretch: 30% behind fires nothing, 40% behind is due every year and held back, and the year before the window closes cuts to 0.729', () => {
+    // The window: 36,000 of living spending with nothing cuttable (its share 1). The multiplier goes in at 0.81, the scale 1.
+    const W = terms(36_000, 0)
+    // 30% behind (S 1,400,000): x = 0.81 × 2,000,000 ÷ 1,400,000 = 1.157, under 1.2: no cut is due in any year. Each year
+    // runs at the essentials (the plan's 36,000; nothing can be cut), and m stays 0.81.
+    const quiet = startedAt(0.81)
+    for (const t of [1, 2, 3]) expect(settleAt(quiet, t, 1_400_000, W, W)).toBe(RULE_EVENT.heldAtEssentials)
+    expect(quiet.m).toBe(0.81)
+    // 40% behind (S 1,200,000): x = 0.81 ÷ 0.6 = 1.35 every year. Both years draw (36,000 with nothing to cut), so the
+    // gate takes the cut, and max(0.729, min(0.81, 1)) = 0.81 moves nothing: each year held back, no cut flag with no
+    // dollar behind it, and the multiplier never runs down inside the window.
+    const held = startedAt(0.81)
+    for (const t of [1, 2, 3]) {
+      expect(settleAt(held, t, 1_200_000, W, W)).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.cutWithheld)
+      expect(held.m).toBe(0.81)
+    }
+    // The year before the window closes: the landing year is 80,000, all of it cuttable (its share 0). The same due cut
+    // gives max(0.729, min(0.81, 0)) = 0.729, flagged a cut: the landing year falls from 0.81 to 0.729 of the plan.
+    expect(settleAt(held, 4, 1_200_000, W, T80)).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.cut)
+    expect(held.m).toBe(0.81 * 0.9)
+    expect(80_000 + ruleDelta(held.m, T80)).toBeCloseTo(58_320, 6)
+  })
+
+  it('4, a window that lowers the floor: a due cut at this year’s floor goes below it, into the landing year’s, flagged a cut', () => {
+    // This year: 80,000 with 5,000 cuttable (share 0.9375), m at it. The landing year: 80,000 with 40,000 cuttable (share
+    // 0.5). x = 0.9375 × 2,000,000 ÷ 1,500,000 = 1.25: a cut, max(0.84375, min(0.9375, 0.5)) = 0.84375.
+    const s = startedAt(0.9375)
+    const landing = terms(80_000, 40_000)
+    expect(settleAt(s, 1, 1_500_000, terms(80_000, 5_000), landing)).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.cut)
+    expect(s.m).toBe(0.9375 * 0.9)
+    // The landing year spends 0.84375 of its plan (67,500) where 0.9375 would have (75,000).
+    expect(80_000 + ruleDelta(s.m, landing)).toBe(67_500)
+    expect(80_000 + ruleDelta(0.9375, landing)).toBe(75_000)
+  })
+
+  it('5, a window that raises the floor: a due cut moves nothing, spending stands at the plan, and a raise inside it moves the multiplier and no dollar', () => {
+    const outside = terms(80_000, 40_000) // share 0.5
+    const window = terms(80_000, 0) // share 1
+    // m 0.7. x = 0.7 × 2,000,000 ÷ 1,000,000 = 1.4: a cut is due into the window, and max(0.63, min(0.7, 1)) = 0.7.
+    const s = startedAt(0.7)
+    expect(settleAt(s, 1, 1_000_000, outside, window)).toBe(RULE_EVENT.cutWithheld)
+    expect(s.m).toBe(0.7)
+    // Inside the window spending stands at the plan (nothing to cut) while m stays 0.7: flagged at the essentials. A
+    // raise there (x = 0.7, the rate 60,000 ÷ 2,000,000 = 3%, under 3.2%): 0.7 × 1.1 = 0.77, and the landing year, still
+    // the window, records 80,000 at 0.7 and at 0.77. The raise is flagged held back.
+    expect(80_000 + ruleDelta(0.7, window)).toBe(80_000)
+    expect(settleAt(s, 2, 2_000_000, window, window, { ruleDollars: 60_000 })).toBe(RULE_EVENT.heldAtEssentials | RULE_EVENT.raiseWithheld)
+    expect(s.m).toBe(0.7 * 1.1)
+    // When the floor returns to 0.5 the year spends 0.77 of its plan: 61,600.
+    expect(80_000 + ruleDelta(s.m, outside)).toBeCloseTo(61_600, 6)
+  })
+
+  it('6, a landing year with no living spending: a due cut or skip leaves the multiplier as it was, a due raise multiplies it, and each is flagged held back', () => {
+    // The landing year draws 20,000 (a loan, say) with no living spending, so the gate lets a cut or a skip through.
+    const NONE: SpendingRuleYearTerms = { netUnclamped: 20_000, living: 0, cuttable: 0 }
+    const skipRule = { ...GUARDRAILS, skipInflationAfterLoss: true }
+    // x = 1.25 and a skip of 0.5, both due: m is left as it was (KTD4's L = 0 precedent).
+    const cut = startedAt(1, skipRule)
+    expect(settleAt(cut, 1, 1_600_000, T80, NONE, { skipFactor: 0.5 }, skipRule)).toBe(RULE_EVENT.cutWithheld | RULE_EVENT.skipWithheld)
+    expect(cut.m).toBe(1)
+    // x = 2,000,000 ÷ 2,600,000 = 0.77, the rate 2.3%: a raise. R5s does not stop it (the landing year still draws 20,000
+    // at 1.1), so m is 1.1, and no recorded spending rises.
+    const raise = startedAt(1)
+    expect(settleAt(raise, 1, 2_600_000, T80, NONE, { ruleDollars: 60_000 })).toBe(RULE_EVENT.raiseWithheld)
+    expect(raise.m).toBe(1.1)
+    // In the year with no living spending itself, x reads no L: the test runs as in any year with entered dollars. x =
+    // 1.25, landing in a year of 80,000: a cut.
+    const watched = startedAt(1)
+    expect(settleAt(watched, 1, 1_600_000, NONE, T80)).toBe(RULE_EVENT.cut)
+    expect(watched.m).toBe(0.9)
+  })
+
+  it('7, a cut and a skip both due at and just above the floor: held back at it and under it, and the bound’s order does not matter', () => {
+    // 80,000 with 5,000 cuttable both years (share 0.9375); the cut's factor 0.9, the skip's 0.97; S 1,400,000, so
+    // x = m × 1.43, past 1.2 for every m here. Both years draw, and neither move alone brings the landing year's draw to
+    // nothing, so R5n's gate takes both (as built), cut first.
+    const T = terms(80_000, 5_000)
+    const skipRule = { ...GUARDRAILS, skipInflationAfterLoss: true }
+    const both = (m: number): { events: number; m: number } => {
+      const s = startedAt(m, skipRule)
+      const events = settleAt(s, 1, 1_400_000, T, T, { skipFactor: 0.97 }, skipRule)
+      return { events, m: s.m }
+    }
+    // At the floor and under it: max(m × 0.9, min(m, 0.9375)) = m, then max(m × 0.97, min(m, 0.9375)) = m. Both held back.
+    const atOrUnder = RULE_EVENT.heldAtEssentials | RULE_EVENT.cutWithheld | RULE_EVENT.skipWithheld
+    expect(both(0.9375)).toEqual({ events: atOrUnder, m: 0.9375 })
+    expect(both(0.9)).toEqual({ events: atOrUnder, m: 0.9 })
+    // Just above it (0.95): the cut gives max(0.855, 0.9375) = 0.9375 and lowers the landing year from 76,000 to 75,000:
+    // flagged. The skip then gives max(0.909375, 0.9375) = 0.9375 and moves nothing: held back.
+    expect(both(0.95)).toEqual({ events: RULE_EVENT.cut | RULE_EVENT.skipWithheld, m: 0.9375 })
+    // Every order of bounding lands on the same floor: the product bounded once, max(0.95 × 0.9 × 0.97 = 0.829, 0.9375);
+    // the skip first, max(0.9215, 0.9375), then the cut, max(0.84375, 0.9375).
+    expect(Math.max(0.95 * 0.9 * 0.97, Math.min(0.95, 0.9375))).toBe(0.9375)
+    expect(Math.max(Math.max(0.95 * 0.97, Math.min(0.95, 0.9375)) * 0.9, 0.9375)).toBe(0.9375)
+  })
+
+  it('8, a first death in a held year: the reset, no cut and no raise, m 0.7 carries into the scale, and the next year reads x = 1 on the survivor’s path', () => {
+    const facts: RuleFutureFacts = { ...FACTS, firstDeathYear: 2 }
+    const skipRule = { ...GUARDRAILS, skipInflationAfterLoss: true }
+    const T = terms(80_000, 5_000) // share 0.9375; m 0.7 sits under it
+    const s = startedAt(0.7, skipRule, facts)
+    settleAt(s, 1, 2_000_000, T, T, {}, skipRule, facts) // x = 0.7, the rate 4%: over the level line, so no raise
+    // Year 2, the death, far behind the path: in any other year x = 0.7 × 2,000,000 ÷ 1,000,000 = 1.4 would make a cut
+    // due. A skip due that year is decided as built: the gate takes it, and max(0.679, min(0.7, 0.9375)) = 0.7 moves
+    // nothing, so it is held back.
+    expect(settleAt(s, 2, 1_000_000, T, T, { skipFactor: 0.97, ruleDollars: 50_000 }, skipRule, facts)).toBe(
+      RULE_EVENT.reset | RULE_EVENT.heldAtEssentials | RULE_EVENT.skipWithheld,
+    )
+    expect(s.m).toBe(0.7)
+    expect(s.centreScale).toBe(0.7)
+    expect(s.startingRate).toBe(0.05) // 50,000 ÷ 1,000,000
+    // The steady path restarts at 1,000,000 and steps (1,000,000 − 80,000) × 1 + 80,000 = 1,000,000.
+    expect(s.steadySavings).toBe(1_000_000)
+    // Year 3 on it: x = 0.7 × 1,000,000 ÷ 1,000,000 ÷ 0.7 = 1, whatever the floor. Nothing is due; the year still runs at
+    // the essentials.
+    expect(settleAt(s, 3, 1_000_000, T, T, {}, skipRule, facts)).toBe(RULE_EVENT.heldAtEssentials)
+    expect(s.testX).toBeCloseTo(1, 12)
+    expect(s.m).toBe(0.7)
+  })
+})
+
+describe('the at-essentials flag (Guardrails: a cut asked, at or under the year’s share, and the give-back not above the cuttable dollars)', () => {
+  /** A quiet year: savings on the steady path (x = m, between 0.8 and 1.2 for every m here) and a rate of 4%, over the
+   *  level line, so no move is due and the year's events are the flag alone; the multiplier is left as it was. */
+  const flag = (m: number, thisYear: SpendingRuleYearTerms): boolean => {
+    const s = startedAt(m)
+    const events = settleAt(s, 1, 2_000_000, thisYear, T80)
+    expect(events & ~RULE_EVENT.heldAtEssentials, `m ${m}`).toBe(0)
+    expect(s.m, `m ${m}`).toBe(m)
+    return has(events, RULE_EVENT.heldAtEssentials)
+  }
+
+  it('nothing cuttable: not at the plan itself (m 1), and at the essentials under it (m 0.9)', () => {
+    expect(flag(1, terms(80_000, 0))).toBe(false)
+    expect(flag(0.9, terms(80_000, 0))).toBe(true)
+  })
+
+  it('a year with no living spending is never at the essentials', () => {
+    expect(flag(0.9, { netUnclamped: 20_000, living: 0, cuttable: 0 })).toBe(false)
+  })
+
+  it('the share (80,000 with 5,000 cuttable: 0.9375): just above it not flagged, at it and under it flagged', () => {
+    expect(flag(0.95, terms(80_000, 5_000))).toBe(false)
+    expect(flag(0.9375, terms(80_000, 5_000))).toBe(true)
+    expect(flag(0.9, terms(80_000, 5_000))).toBe(true)
+  })
+
+  it('the give-back: a draw under the cuttable dollars records the cut above them (not flagged); a draw of exactly them does not', () => {
+    // m 0.9 asks −8,000 against 5,000 cuttable. A draw of 4,999 records max(−5,000, −4,999) = −4,999: spending 75,001,
+    // above the essentials. A draw of 5,000 records −5,000: the essentials.
+    expect(flag(0.9, { netUnclamped: 4_999, living: 80_000, cuttable: 5_000 })).toBe(false)
+    expect(flag(0.9, { netUnclamped: 5_000, living: 80_000, cuttable: 5_000 })).toBe(true)
+    // A year income covers with nothing cuttable records no cut either way: the plan is the essentials, flagged under 1.
+    expect(flag(0.9, { netUnclamped: -10_000, living: 80_000, cuttable: 0 })).toBe(true)
+  })
+
+  it('Floor and Ceiling keeps its strict test: a multiplier exactly at the share is not flagged', () => {
+    // 1,875,000 ÷ 2,000,000 = 0.9375, between its bounds: (0.9375 − 1) × 80,000 = −5,000 is not under −5,000.
+    const T = terms(80_000, 5_000)
+    const s = newRuleState()
+    year(s, FLOOR_AND_CEILING, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000, terms: T })
+    const y1 = year(s, FLOOR_AND_CEILING, FACTS, { t: 1, opening: 1_875_000, ruleDollars: 80_000, enteredDollars: 80_000, enteredCredits: 80_000, terms: T })
+    expect(y1).toEqual({ m: 0.9375, events: 0 })
+  })
+})
+
+describe('Guardrails compares money at the cent (the final form’s review, b9-83)', () => {
+  // $60,000 of living spending, $24,000 of it cuttable, and income that covers all but $6,000 of it. After one 10% cut
+  // the year draws 6,000 − 6,000 = $0 on paper. In floats the cut's dollars are a product, and they come up short.
+  const SIX: SpendingRuleYearTerms = { netUnclamped: 6_000, living: 60_000, cuttable: 24_000 }
+
+  it('the float step itself: a 10% cut of $60,000 is not −$6,000 to the bit, and the covered test does not read that', () => {
+    expect((0.9 - 1) * 60_000).not.toBe(-6_000)
+    expect(SIX.netUnclamped + ruleDelta(0.9, SIX)).toBeGreaterThan(0) // a ten-trillionth of a cent of "draw"
+    expect(ruleYearCovered(SIX, 0.9)).toBe(true)
+    // A year that draws one cent is not covered; one that draws under half a cent is.
+    expect(ruleYearCovered({ ...SIX, netUnclamped: 6_000.01 }, 0.9)).toBe(false)
+    expect(ruleYearCovered({ ...SIX, netUnclamped: 6_000.004 }, 0.9)).toBe(true)
+  })
+
+  it('a second cut that would lower no draw is held back: the multiplier stays 0.9 (as first built it went to 0.81, flagged a cut)', () => {
+    // Savings at half the steady path: x = 0.9 × 2,000,000 ÷ 1,000,000 = 1.8, so a cut is due. The watched year draws
+    // nothing at 0.9, so R5n's gate holds the cut back.
+    const s = startedAt(0.9)
+    expect(settleAt(s, 1, 1_000_000, SIX, SIX)).toBe(RULE_EVENT.cutWithheld)
+    expect(s.m).toBe(0.9)
+  })
+
+  it('one cent of draw is a draw: the cut is taken, bounded by nothing here, and flagged a cut for the cent it lowers', () => {
+    // Both years draw a cent at 0.9 (6,000.01 − 6,000). The cut takes m to 0.81 (the landing share is 0.6). The landing
+    // year's recorded cut goes from −6,000.00 to −6,000.01, the whole of its draw (the give-back): one cent lower.
+    const CENT: SpendingRuleYearTerms = { ...SIX, netUnclamped: 6_000.01 }
+    const s = startedAt(0.9)
+    expect(settleAt(s, 1, 1_000_000, CENT, CENT)).toBe(RULE_EVENT.cut)
+    expect(s.m).toBe(0.9 * 0.9)
+  })
+
+  it('the gate and the label read one line: a cut let through on six tenths of a cent of draw is flagged a cut, never taken with no flag', () => {
+    // The landing year needs 100.0149 before the hold at 0, and the multiplier asks −100.0091 of its 60,000: it draws
+    // $0.0058, which is a cent on the snap, so the gate lets the cut through (the watched year draws 30,000). The cut
+    // takes m to nine tenths of itself, and the landing year's record goes from −100.0091 to −100.0149, the whole of its
+    // draw. Each record snaps to −10,001 cents, so comparing the two snapped sides would call the cut held back while
+    // the multiplier fell 10%; the difference, −$0.0058, snaps to a cent: a cut.
+    const landing: SpendingRuleYearTerms = { netUnclamped: 100.0149, living: 60_000, cuttable: 24_000 }
+    const watched: SpendingRuleYearTerms = { netUnclamped: 30_000, living: 60_000, cuttable: 24_000 }
+    const m = 1 - 100.0091 / 60_000
+    expect(ruleYearCovered(landing, m)).toBe(false)
+    const s = startedAt(m)
+    // x = m × 2,000,000 ÷ 1,300,000 = 1.54, past 1.2.
+    expect(settleAt(s, 1, 1_300_000, watched, landing)).toBe(RULE_EVENT.cut)
+    expect(s.m).toBe(m * 0.9)
+  })
+
+  it('the at-essentials flag reads dollars, so a multiplier a float step or two above a year’s share is still at the essentials', () => {
+    // 80,000 with 20,000 cuttable: the share is 0.75. Two float steps above it asks −19,999.99999999998.
+    const T = terms(80_000, 20_000)
+    const above = 0.7500000000000002
+    expect(above).toBeGreaterThan(0.75)
+    const s = startedAt(above)
+    expect(settleAt(s, 1, 2_000_000, T, T80)).toBe(RULE_EVENT.heldAtEssentials)
+    // And a multiplier a float step under 1 has asked for no cent: never "at the essentials" with nothing cuttable.
+    const q = startedAt(0.9999999999999999)
+    expect(settleAt(q, 1, 2_000_000, terms(80_000, 0), T80)).toBe(0)
+  })
+})
+
+describe('build checks B6, B7 and LB over a grid (the fourth rails’ council, Q6)', () => {
+  const skipRule = { ...GUARDRAILS, skipInflationAfterLoss: true }
+  const MS = [0.5, 0.7, 0.9, 0.9375, 0.95, 1, 1.1]
+  /** Landing years of 80,000 with all, half, 5,000 and none of it cuttable: shares 0, 0.5, 0.9375 and 1. */
+  const LANDINGS = [terms(80_000, 80_000), terms(80_000, 40_000), terms(80_000, 5_000), terms(80_000, 0)]
+  const step = (m: number, f: number, share: number): number => Math.max(m * f, Math.min(m, share))
+
+  it('B7 and LB on a due cut and a due skip: from at or above the landing share m never ends under it; from under it m does not move; each move is flagged by whether the landing year’s recorded spending fell', () => {
+    const counts = { fell: 0, held: 0 }
+    for (const m of MS) {
+      for (const landing of LANDINGS) {
+        for (const skipFactor of [undefined, 0.5, 0.97]) {
+          const label = `m ${m}, X ${landing.cuttable}, skip ${skipFactor}`
+          // Savings at a quarter of the steady path (x = 4m, past 1.2): a cut is due. The watched year (80,000, all
+          // cuttable) and the landing year both draw at every m here, and no single move brings the landing year's draw
+          // to nothing, so the gate takes each due move, cut first.
+          const s = startedAt(m, skipRule)
+          const events = settleAt(s, 1, 500_000, T80, landing, { skipFactor }, skipRule)
+          const share = 1 - landing.cuttable / landing.living
+          // Step 4 by hand, the cut then the skip.
+          const afterCut = step(m, 0.9, share)
+          const want = skipFactor === undefined ? afterCut : step(afterCut, skipFactor, share)
+          expect(s.m, label).toBe(want)
+          // B7.
+          if (m >= share) expect(s.m, label).toBeGreaterThanOrEqual(share)
+          else expect(s.m, label).toBe(m)
+          // Each due move carries exactly one of its two flags; no raise bit.
+          expect(has(events, RULE_EVENT.cut) !== has(events, RULE_EVENT.cutWithheld), label).toBe(true)
+          expect(has(events, RULE_EVENT.skip) || has(events, RULE_EVENT.skipWithheld), label).toBe(skipFactor !== undefined)
+          expect(has(events, RULE_EVENT.skip) && has(events, RULE_EVENT.skipWithheld), label).toBe(false)
+          expect(has(events, RULE_EVENT.raise | RULE_EVENT.raiseWithheld), label).toBe(false)
+          // LB: the cut flag says the cut's own step lowered the landing year's recorded spending; the skip's, its step.
+          const rec = (x: number): number => ruleRecordedDelta(skipRule, x, landing)
+          expect(has(events, RULE_EVENT.cut), label).toBe(rec(afterCut) < rec(m))
+          if (skipFactor !== undefined) expect(has(events, RULE_EVENT.skip), label).toBe(rec(want) < rec(afterCut))
+          if (has(events, RULE_EVENT.cut | RULE_EVENT.skip)) counts.fell++
+          else counts.held++
+        }
+      }
+    }
+    // Both sides are on the grid: 1 into a share of 0 falls; 0.9 into a share of 0.9375 cannot.
+    expect(counts.fell).toBeGreaterThan(0)
+    expect(counts.held).toBeGreaterThan(0)
+  })
+
+  it('B6: a settle with no move due leaves the multiplier to the bit, and so does a first death', () => {
+    const facts: RuleFutureFacts = { ...FACTS, firstDeathYear: 1 }
+    for (const m of MS) {
+      for (const thisYear of [T80, ...LANDINGS, { netUnclamped: -10_000, living: 80_000, cuttable: 5_000 }]) {
+        for (const landing of [T80, ...LANDINGS]) {
+          const label = `m ${m}, X ${thisYear.cuttable}, landing X ${landing.cuttable}`
+          // A quiet year: savings at m × 2,000,000, so x = m × 2,000,000 ÷ (m × 2,000,000) = 1, between both lines.
+          const q = startedAt(m)
+          const quiet = settleAt(q, 1, m * 2_000_000, thisYear, landing)
+          expect(Object.is(q.m, m), label).toBe(true)
+          expect(quiet & ~RULE_EVENT.heldAtEssentials, label).toBe(0)
+          // A first death far behind the path (x would be 4m): the reset alone, whatever is held, and m carries.
+          const d = startedAt(m, GUARDRAILS, facts)
+          const death = settleAt(d, 1, 500_000, thisYear, landing, {}, GUARDRAILS, facts)
+          expect(Object.is(d.m, m), label).toBe(true)
+          expect(death & ~(RULE_EVENT.reset | RULE_EVENT.heldAtEssentials), label).toBe(0)
+          expect(has(death, RULE_EVENT.reset), label).toBe(true)
+        }
+      }
+    }
   })
 })
 

@@ -143,9 +143,17 @@ const heldAtEssentials = (m: number, terms: SpendingRuleYearTerms): boolean =>
  *     m = min(S ÷ steadySavings, max(1, S ÷ S_start)), held between 1 − lower and 1 + upper
  *
  * Savings behind the steady path lower spending; savings ahead of it raise spending only as far as RightCapital's
- * own formula (S ÷ S_start) would. With no steady savings or no start savings to divide by, `m` holds.
+ * own formula (S ÷ S_start) would. With no steady savings or no start savings to divide by, `m` holds; after the
+ * future has run out as entered (a year past `ranOutAsEnteredYear`) the steady path has no entered dollars to follow,
+ * so `m` holds there too, its bound as last set.
+ *
+ * `enteredExit` is the inherited balance leaving the run this year as entered (an account left to someone else whose
+ * heir has died): a plan event, never the markets. The opening savings already leave it out (KTD9), so in every year
+ * after the start year the steady-market savings lose it too, here at the year's open, before the year's multiplier
+ * and before the settle reads the centre. The start year's steady savings are its opening savings, which exclude it
+ * already. Absent (or 0) it subtracts nothing.
  */
-export function openRuleYear(state: RuleState, rule: SpendingRule, facts: RuleFutureFacts, t: number, opening: number): number {
+export function openRuleYear(state: RuleState, rule: SpendingRule, facts: RuleFutureFacts, t: number, opening: number, enteredExit = 0): number {
   if (t < facts.startYear) return 1
   if (!Number.isFinite(opening)) throw new Error('[spendingRule] openRuleYear: the opening savings are not a finite number')
   if (!state.started) {
@@ -156,7 +164,10 @@ export function openRuleYear(state: RuleState, rule: SpendingRule, facts: RuleFu
     state.bound = 0
     return 1
   }
-  if (rule.style === 'floor-and-ceiling' && state.steadySavings > 0 && state.startOpening > 0) {
+  if (!Number.isFinite(enteredExit)) throw new Error('[spendingRule] openRuleYear: the entered inherited exit is not a finite number')
+  if (enteredExit !== 0) state.steadySavings -= enteredExit
+  const ranOutAsEntered = facts.ranOutAsEnteredYear !== undefined && t > facts.ranOutAsEnteredYear
+  if (rule.style === 'floor-and-ceiling' && !ranOutAsEntered && state.steadySavings > 0 && state.startOpening > 0) {
     const raw = Math.min(opening / state.steadySavings, Math.max(1, opening / state.startOpening))
     const lower = 1 - rule.lowerShare
     const upper = 1 + rule.upperShare
@@ -447,5 +458,403 @@ export function reduceRuleFacts(
     survivorDrift,
     lostFutures: lost,
     lostFuturesAbovePlan: lostAbove,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The rule's pass through a year loop (U2; KTD2, KTD4 to KTD7). Both loops (`runDecumulation` and
+// `runTaxAwareDecumulation`) call the same two helpers, the way they share `stockDropAt` / `droppedState`, so the
+// order of a rule year can't drift between the spine and the overlay.
+// ---------------------------------------------------------------------------
+
+/**
+ * What the ENTERED pass records for the rule's pass (KTD4, KTD6): each year's watched dollars (KTD9's function over
+ * that pass's own locals; on the spine, the year's net withdrawal) and its year-end credits (deposits, a left-over
+ * credit, one-time money: what `stepYear` credits). An observation: the entered pass writes it and never reads it,
+ * and it exists only when a rule is present. The caller sizes both arrays to the future's horizon, filled with 0, so
+ * a year the entered pass never reached (after it ran out) reads as drawing and crediting nothing. The run-out year
+ * itself records the dollars the year tried to draw and no credit (a year that runs out credits nothing).
+ */
+export interface RuleEnteredRecord {
+  readonly dollars: number[]
+  readonly credits: number[]
+  /** The inherited balance leaving the run each year as entered: the figure the entered pass's own opening savings
+   *  leave out (0 on the spine, and in any year nothing leaves). The steady-market savings lose it at the year's open. */
+  readonly exits: number[]
+}
+
+/** The skip's two inflation figures (KTD5), each the one the engine already uses for its job: the real return a
+ *  nominal zero comes to (`shockYearStockReturn`'s line) triggers it, and the year's rate on the price index sizes it.
+ *  Present only when the rule is Guardrails with the skip on. */
+export interface RuleSkipFrame {
+  readonly zeroNominalReal: number
+  /** Index `t`: sim year `t`'s rate on the price index (the step from its calendar year into the next, less 1). */
+  readonly priceRates: readonly number[]
+}
+
+/** One future's record of its rule pass, written by {@link rulePassNet} and {@link rulePassSettle} and read once the
+ *  pass is done ({@link foldRuleFuture}). Every per-year array is indexed by `t` and holds one entry per year the
+ *  loop opened, the run-out year included. */
+export interface RuleFutureTally {
+  /** The opening savings the year's rule read (KTD9's figure, after any market drop). */
+  readonly opening: number[]
+  /** The year's living spending under the rule over its living spending as entered ({@link ruleLivingRatio}). */
+  readonly ratio: number[]
+  /** The year's living spending under the rule, and as entered ({@link RULE_NO_VALUE} in a year with no terms). */
+  readonly ruleLiving: number[]
+  readonly planLiving: number[]
+  /** The year's {@link RULE_EVENT} flags from its settle (0 in a year that never settled). */
+  readonly events: number[]
+  /** Guardrails: the multiplier next year would have had without the cut the last settle fired, held until the
+   *  year it lands (the cut is counted there). */
+  pendingCutWithout: number | undefined
+  /** Cuts that changed the spending of the year they landed in; cuts the essentials stopped whole; of the first,
+   *  those landing in the three years after the first death. */
+  cuts: number
+  cutsStoppedWhole: number
+  cutsAfterDeath: number
+  /** The settle's flags, counted. */
+  raises: number
+  skips: number
+  yearsAtEssentials: number
+  yearsAtLowerBound: number
+  yearsAtUpperBound: number
+}
+
+export const newRuleFutureTally = (): RuleFutureTally => ({
+  opening: [],
+  ratio: [],
+  ruleLiving: [],
+  planLiving: [],
+  events: [],
+  pendingCutWithout: undefined,
+  cuts: 0,
+  cutsStoppedWhole: 0,
+  cutsAfterDeath: 0,
+  raises: 0,
+  skips: 0,
+  yearsAtEssentials: 0,
+  yearsAtLowerBound: 0,
+  yearsAtUpperBound: 0,
+})
+
+/** One future's rule pass, as a year loop runs it (KTD2): the rule, the future's opening facts, the year terms the
+ *  cash call gave, the entered pass's record, the steady growth factor, the skip's frame, and the state and tally the
+ *  two calls change. */
+export interface RulePass {
+  readonly rule: SpendingRule
+  readonly facts: RuleFutureFacts
+  /** Index `t`: the year's terms from `cashTermsForYear` (`undefined` in a clamped working year, which falls before
+   *  the start year). */
+  readonly terms: readonly (SpendingRuleYearTerms | undefined)[]
+  readonly entered: { readonly dollars: readonly number[]; readonly credits: readonly number[]; readonly exits: readonly number[] }
+  /** `steadyGrowthFactor(params)`, handed in, never re-derived. */
+  readonly steadyGrowth: number
+  readonly skip: RuleSkipFrame | undefined
+  readonly state: RuleState
+  readonly tally: RuleFutureTally
+}
+
+/** What a year loop is handed for a rule (both loops alike): the entered pass's record to write, or the rule's pass
+ *  to run. Absent, no rule code runs in the loop. */
+export type RuleLoop =
+  | { readonly record: RuleEnteredRecord; readonly pass?: never }
+  | { readonly pass: RulePass; readonly record?: never }
+
+/** The years after the first death a cut that lands is counted apart (R13's fact 4): `d + 1` to `d + 3`. */
+const AFTER_DEATH_YEARS = 3
+
+/**
+ * CALL 1 in a loop: year `t`'s net on the rule's pass, formed after the year's market drop and before the first reader
+ * of the net (KTD2). `opening` is the year's opening savings (KTD9's figure); `literalNet` is the loop's literal read
+ * of the year's net, returned untouched before the start year. From the start year on the net is
+ * `max(0, netUnclamped + ruleDelta(m, terms))` (KTD3). Records the year in the tally, and counts the cut the last
+ * settle fired, if any, in this year, the one it lands in. The entered pass's inherited exit for the year leaves the
+ * steady-market savings at the open (`openRuleYear`).
+ */
+export function rulePassNet(pass: RulePass, t: number, opening: number, literalNet: number): number {
+  const { rule, facts, state, tally } = pass
+  const terms = pass.terms[t]
+  const enteredExit = pass.entered.exits[t]
+  if (enteredExit === undefined) {
+    throw new Error(`[spendingRule] rulePassNet: the entered record has no exit for year ${t} — a defect (the record covers the horizon)`)
+  }
+  const m = openRuleYear(state, rule, facts, t, opening, enteredExit)
+  tally.opening[t] = opening
+  tally.events[t] = 0
+  if (t < facts.startYear) {
+    // Before the start the rule does nothing (R5a): the year is the plan's own.
+    tally.ratio[t] = 1
+    tally.ruleLiving[t] = terms === undefined ? RULE_NO_VALUE : terms.living
+    tally.planLiving[t] = terms === undefined ? RULE_NO_VALUE : terms.living
+    return literalNet
+  }
+  if (terms === undefined) {
+    throw new Error('[spendingRule] rulePassNet: a rule year with no terms — a defect (from the start year no one is working, so every year carries them, R5a)')
+  }
+  const delta = ruleDelta(m, terms)
+  tally.ratio[t] = ruleLivingRatio(m, terms)
+  tally.ruleLiving[t] = terms.living + delta
+  tally.planLiving[t] = terms.living
+  const without = tally.pendingCutWithout
+  if (without !== undefined) {
+    tally.pendingCutWithout = undefined
+    if (delta !== ruleDelta(without, terms)) {
+      tally.cuts++
+      const d = facts.firstDeathYear
+      if (d !== undefined && t > d && t <= d + AFTER_DEATH_YEARS) tally.cutsAfterDeath++
+    } else if (rule.style === 'guardrails' && rule.cutSize > 0 && terms.living > 0) {
+      // A cut that asked for less, on a year with living spending, and moved nothing: the essentials stopped it whole.
+      tally.cutsStoppedWhole++
+    }
+  }
+  return Math.max(0, terms.netUnclamped + delta)
+}
+
+/**
+ * The year's blended real return for the skip (KTD5), on the rule's path only: the year's stock and bond returns at
+ * the target weight (`stepYear` rebalances to it before the returns land). In a year a market drop lands (R5h) it is
+ * the drop compounded with the year's growth: `dropRatio` is the year's total after the drop over its total before;
+ * `undefined` there (a total of 0 before the drop) gives no return and no skip.
+ */
+export function ruleYearReturn(
+  stockWeight: number,
+  realStock: number,
+  realBond: number,
+  shockYear: boolean,
+  dropRatio: number | undefined,
+): number | undefined {
+  const growth = stockWeight * (1 + realStock) + (1 - stockWeight) * (1 + realBond)
+  if (!shockYear) return growth - 1
+  return dropRatio === undefined ? undefined : dropRatio * growth - 1
+}
+
+/**
+ * CALL 2 in a loop: settle funded year `t` on the rule's pass (KTD2). `ruleDollars` is the year's watched dollars on
+ * this pass (KTD9; on the spine, its net withdrawal), `realReturn` the year's return ({@link ruleYearReturn}). Reads
+ * the year's opening from the tally and the entered pass's dollars and credits from its record, sizes the skip, and
+ * counts the settle's flags. A cut is held as the multiplier the next year would have had without it (the same
+ * settle run on a copy of the state with the cut's size at 0, so the figure is exact), and counted when it lands.
+ */
+export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, realReturn: number | undefined): void {
+  const { rule, facts, state, tally } = pass
+  if (t < facts.startYear) return
+  const terms = pass.terms[t]
+  const opening = tally.opening[t]
+  const enteredDollars = pass.entered.dollars[t]
+  const enteredCredits = pass.entered.credits[t]
+  if (terms === undefined || opening === undefined || enteredDollars === undefined || enteredCredits === undefined) {
+    throw new Error(`[spendingRule] rulePassSettle: year ${t} has no terms, no opening or no entered record — a defect (the loop opens a year before settling it, and the record covers the horizon)`)
+  }
+  let skipFactor: number | undefined
+  if (rule.style === 'guardrails' && rule.skipInflationAfterLoss) {
+    const priceRate = pass.skip?.priceRates[t]
+    if (pass.skip === undefined || priceRate === undefined) {
+      throw new Error(`[spendingRule] rulePassSettle: the skip needs the year’s two inflation figures (year ${t}) — a defect`)
+    }
+    skipFactor = ruleSkipFactor(rule, realReturn, pass.skip.zeroNominalReal, priceRate)
+  }
+  const y: RuleSettleYear = { t, opening, ruleDollars, enteredDollars, enteredCredits, steadyGrowth: pass.steadyGrowth, terms, skipFactor }
+  const before: RuleState | undefined = rule.style === 'guardrails' && rule.cutSize > 0 ? { ...state } : undefined
+  const events = settleRuleYear(state, rule, facts, y)
+  tally.events[t] = events
+  if ((events & RULE_EVENT.cut) !== 0) {
+    if (before !== undefined && rule.style === 'guardrails') {
+      settleRuleYear(before, { ...rule, cutSize: 0 }, facts, y)
+      tally.pendingCutWithout = before.m
+    } else {
+      // A cut of size 0 moves nothing, so the year it lands is the year it would have been.
+      tally.pendingCutWithout = state.m
+    }
+  }
+  if ((events & RULE_EVENT.raise) !== 0) tally.raises++
+  if ((events & RULE_EVENT.skip) !== 0) tally.skips++
+  if ((events & RULE_EVENT.heldAtEssentials) !== 0) tally.yearsAtEssentials++
+  if ((events & RULE_EVENT.atLowerBound) !== 0) tally.yearsAtLowerBound++
+  if ((events & RULE_EVENT.atUpperBound) !== 0) tally.yearsAtUpperBound++
+}
+
+// ---------------------------------------------------------------------------
+// The reading, gathered future by future (KTD7). Per future, one set of numbers; per year, the ratios of the futures
+// with someone living (and of those in a survivor year), reduced to a median once every future is in.
+// ---------------------------------------------------------------------------
+
+/** The rule's reading while the futures come in. */
+export interface RuleReadingBins {
+  readonly depletionYears: DepletionYear[]
+  survivors: number
+  readonly lowestRatio: number[]
+  readonly lowestRatioYear: number[]
+  readonly lowestRuleLiving: number[]
+  readonly lowestPlanLiving: number[]
+  readonly cuts: number[]
+  readonly cutsStoppedWhole: number[]
+  readonly raises: number[]
+  readonly skips: number[]
+  readonly yearsAtEssentials: number[]
+  readonly yearsAtLowerBound: number[]
+  readonly yearsAtUpperBound: number[]
+  readonly yearsAbovePlan: number[]
+  readonly cutsAfterDeath: number[]
+  /** Year-major: index `t` holds the ratio of every future with someone living in year `t`. */
+  readonly ratiosByYear: number[][]
+  /** Year-major: the same over the futures in a survivor year. */
+  readonly survivorRatiosByYear: number[][]
+}
+
+export function newRuleReadingBins(paths: number, maxHorizonYears: number): RuleReadingBins {
+  const perFuture = (): number[] => new Array<number>(paths)
+  return {
+    depletionYears: new Array<DepletionYear>(paths),
+    survivors: 0,
+    lowestRatio: perFuture(),
+    lowestRatioYear: perFuture(),
+    lowestRuleLiving: perFuture(),
+    lowestPlanLiving: perFuture(),
+    cuts: perFuture(),
+    cutsStoppedWhole: perFuture(),
+    raises: perFuture(),
+    skips: perFuture(),
+    yearsAtEssentials: perFuture(),
+    yearsAtLowerBound: perFuture(),
+    yearsAtUpperBound: perFuture(),
+    yearsAbovePlan: perFuture(),
+    cutsAfterDeath: perFuture(),
+    ratiosByYear: Array.from({ length: maxHorizonYears }, (): number[] => []),
+    survivorRatiosByYear: Array.from({ length: maxHorizonYears }, (): number[] => []),
+  }
+}
+
+function setCounts(bins: RuleReadingBins, p: number, tally: Pick<RuleFutureTally, 'cuts' | 'cutsStoppedWhole' | 'raises' | 'skips' | 'yearsAtEssentials' | 'yearsAtLowerBound' | 'yearsAtUpperBound' | 'cutsAfterDeath'>, yearsAbovePlan: number): void {
+  bins.cuts[p] = tally.cuts
+  bins.cutsStoppedWhole[p] = tally.cutsStoppedWhole
+  bins.raises[p] = tally.raises
+  bins.skips[p] = tally.skips
+  bins.yearsAtEssentials[p] = tally.yearsAtEssentials
+  bins.yearsAtLowerBound[p] = tally.yearsAtLowerBound
+  bins.yearsAtUpperBound[p] = tally.yearsAtUpperBound
+  bins.yearsAbovePlan[p] = yearsAbovePlan
+  bins.cutsAfterDeath[p] = tally.cutsAfterDeath
+}
+
+const NO_EVENTS = {
+  cuts: 0,
+  cutsStoppedWhole: 0,
+  raises: 0,
+  skips: 0,
+  yearsAtEssentials: 0,
+  yearsAtLowerBound: 0,
+  yearsAtUpperBound: 0,
+  cutsAfterDeath: 0,
+} as const
+
+/** A future that never ran a year (its horizon is 0): it lasts, the rule never started in it, and it joins no year. */
+export function foldRuleFutureUnrun(bins: RuleReadingBins, p: number): void {
+  bins.depletionYears[p] = NEVER_DEPLETED
+  bins.survivors++
+  bins.lowestRatio[p] = RULE_NO_VALUE
+  bins.lowestRatioYear[p] = RULE_NO_VALUE
+  bins.lowestRuleLiving[p] = RULE_NO_VALUE
+  bins.lowestPlanLiving[p] = RULE_NO_VALUE
+  setCounts(bins, p, NO_EVENTS, 0)
+}
+
+/**
+ * Fold one future's finished rule pass into the reading. `horizon` is the future's own (its years with someone
+ * living are `[0, horizon)`), `depletionYear` the year the rule pass ran out or {@link NEVER_DEPLETED}. Throws on a
+ * tally that does not cover the years the loop ran, or a figure that is not finite: the caller treats either as the
+ * pass failing (KTD6).
+ *
+ *  - The lowest ratio is read from the start year up to the year the future ran out (the first year it is reached,
+ *    with its two dollar figures); a future the rule never started in reads {@link RULE_NO_VALUE} in all four.
+ *  - A year after the money ran out keeps the ratio the rule was asking in the year it ran out, so the futures cut
+ *    deepest are never dropped from a year's median (R13's fact 1).
+ */
+export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<RulePass, 'facts' | 'tally'>, horizon: number, depletionYear: DepletionYear): void {
+  const { facts, tally } = pass
+  const ran = tally.ratio.length
+  const expected = depletionYear === NEVER_DEPLETED ? horizon : depletionYear + 1
+  if (ran !== expected || ran === 0) {
+    throw new Error(`[spendingRule] foldRuleFuture: the tally holds ${ran} years where the pass ran ${expected} — a defect`)
+  }
+  bins.depletionYears[p] = depletionYear
+  if (depletionYear === NEVER_DEPLETED) bins.survivors++
+
+  let above = 0
+  for (let t = 0; t < ran; t++) {
+    const r = tally.ratio[t]
+    if (r === undefined || !Number.isFinite(r)) throw new Error(`[spendingRule] foldRuleFuture: year ${t}'s ratio is not a finite number`)
+    if (r > 1) above++
+  }
+
+  if (facts.startYear < ran) {
+    let low = facts.startYear
+    for (let t = facts.startYear + 1; t < ran; t++) if (tally.ratio[t]! < tally.ratio[low]!) low = t
+    const ruleLiving = tally.ruleLiving[low]
+    const planLiving = tally.planLiving[low]
+    if (ruleLiving === undefined || planLiving === undefined || !Number.isFinite(ruleLiving) || !Number.isFinite(planLiving)) {
+      throw new Error(`[spendingRule] foldRuleFuture: year ${low}'s living spending is not a finite number`)
+    }
+    bins.lowestRatio[p] = tally.ratio[low]!
+    bins.lowestRatioYear[p] = low
+    bins.lowestRuleLiving[p] = ruleLiving
+    bins.lowestPlanLiving[p] = planLiving
+  } else {
+    bins.lowestRatio[p] = RULE_NO_VALUE
+    bins.lowestRatioYear[p] = RULE_NO_VALUE
+    bins.lowestRuleLiving[p] = RULE_NO_VALUE
+    bins.lowestPlanLiving[p] = RULE_NO_VALUE
+  }
+  setCounts(bins, p, tally, above)
+
+  const last = tally.ratio[ran - 1]!
+  const survivorFrom = facts.firstDeathYear
+  for (let t = 0; t < horizon && t < bins.ratiosByYear.length; t++) {
+    const r = t < ran ? tally.ratio[t]! : last
+    bins.ratiosByYear[t]!.push(r)
+    if (survivorFrom !== undefined && t >= survivorFrom) bins.survivorRatiosByYear[t]!.push(r)
+  }
+}
+
+/** The reading, once every future is in: each year's median over its population, by `median` (the caller's
+ *  percentile on an ascending array, the fan's own), {@link RULE_NO_VALUE} where the population is empty. */
+export function finishRuleReading(
+  bins: RuleReadingBins,
+  style: SpendingRule['style'],
+  paths: number,
+  median: (sortedAscending: readonly number[]) => number,
+): SpendingRuleRead {
+  const reduce = (byYear: number[][]): { readonly medians: number[]; readonly counts: number[] } => {
+    const medians: number[] = []
+    const counts: number[] = []
+    for (const xs of byYear) {
+      counts.push(xs.length)
+      medians.push(xs.length === 0 ? RULE_NO_VALUE : median(xs.sort((a, b) => a - b)))
+    }
+    return { medians, counts }
+  }
+  const living = reduce(bins.ratiosByYear)
+  const survivor = reduce(bins.survivorRatiosByYear)
+  return {
+    style,
+    survivalFraction: paths > 0 ? bins.survivors / paths : 0,
+    depletionYears: bins.depletionYears,
+    lowestRatio: bins.lowestRatio,
+    lowestRatioYear: bins.lowestRatioYear,
+    lowestRuleLiving: bins.lowestRuleLiving,
+    lowestPlanLiving: bins.lowestPlanLiving,
+    cuts: bins.cuts,
+    cutsStoppedWhole: bins.cutsStoppedWhole,
+    raises: bins.raises,
+    skips: bins.skips,
+    yearsAtEssentials: bins.yearsAtEssentials,
+    yearsAtLowerBound: bins.yearsAtLowerBound,
+    yearsAtUpperBound: bins.yearsAtUpperBound,
+    yearsAbovePlan: bins.yearsAbovePlan,
+    cutsAfterDeath: bins.cutsAfterDeath,
+    medianRatioByYear: living.medians,
+    livingCountByYear: living.counts,
+    survivorMedianRatioByYear: survivor.medians,
+    survivorCountByYear: survivor.counts,
   }
 }

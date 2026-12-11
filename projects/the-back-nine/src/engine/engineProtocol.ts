@@ -16,8 +16,8 @@ import { summarize } from '@engine/confidence'
 import { runDateSearch as sweepDateSearch, type DateSearchInput } from '@engine/dateSearch'
 import { runTwoArm } from '@engine/roth'
 import { solveSpend } from '@engine/spendSolve'
-import type { DateSearchTier, NamedFuture, SimulationParams, TwoArmControl } from '@shared/model'
-import type { DateSearchWire, EngineWire, SolveArmWire, SolveWire, SpendSolveWire, TwoArmWire } from '@engine/engineWire'
+import type { DateSearchTier, NamedFuture, SimulationParams, SpendingRuleReading, TwoArmControl } from '@shared/model'
+import type { DateSearchWire, EngineWire, SolveArmWire, SolveWire, SpendingRuleWire, SpendSolveWire, TwoArmWire } from '@engine/engineWire'
 import { solveWithMint, solveWithMintSteps, type SolvePayload, type SolveRequest } from '@engine/solver/solveEntry'
 import type { SolveArm } from '@engine/solver/solve'
 import { evaluateCall, runEvalAsync, type EvalCall } from '@engine/validation/evalSteps'
@@ -36,6 +36,60 @@ export interface RunOptions {
   readonly namedFuture?: NamedFuture
   readonly ledgerRows?: boolean
   readonly ledgerTrack?: 'full' | 'floor'
+}
+
+/** PACK a spending rule's reading (map gap 9, KTD7) field by field: each array as a typed-array buffer (the unpack is
+ *  `ruleFromWire`), the unread shape as its three plain fields. */
+export function ruleToWire(reading: SpendingRuleReading): SpendingRuleWire {
+  if ('unread' in reading) return { unread: true, style: reading.style, reason: reading.reason }
+  return {
+    style: reading.style,
+    survivalFraction: reading.survivalFraction,
+    depletionYears: Int32Array.from(reading.depletionYears),
+    lowestRatio: Float64Array.from(reading.lowestRatio),
+    lowestRatioYear: Int32Array.from(reading.lowestRatioYear),
+    lowestRuleLiving: Float64Array.from(reading.lowestRuleLiving),
+    lowestPlanLiving: Float64Array.from(reading.lowestPlanLiving),
+    cuts: Int32Array.from(reading.cuts),
+    cutsStoppedWhole: Int32Array.from(reading.cutsStoppedWhole),
+    raises: Int32Array.from(reading.raises),
+    skips: Int32Array.from(reading.skips),
+    yearsAtEssentials: Int32Array.from(reading.yearsAtEssentials),
+    yearsAtLowerBound: Int32Array.from(reading.yearsAtLowerBound),
+    yearsAtUpperBound: Int32Array.from(reading.yearsAtUpperBound),
+    yearsAbovePlan: Int32Array.from(reading.yearsAbovePlan),
+    cutsAfterDeath: Int32Array.from(reading.cutsAfterDeath),
+    medianRatioByYear: Float64Array.from(reading.medianRatioByYear),
+    livingCountByYear: Int32Array.from(reading.livingCountByYear),
+    survivorMedianRatioByYear: Float64Array.from(reading.survivorMedianRatioByYear),
+    survivorCountByYear: Int32Array.from(reading.survivorCountByYear),
+  }
+}
+
+/** The rule reading's transferable buffers, enumerated by hand (never `Object.values`: a non-buffer field added later
+ *  must not silently join a transfer). None for the unread shape. */
+export function ruleWireBuffers(rule: SpendingRuleWire): ArrayBufferLike[] {
+  if ('unread' in rule) return []
+  return [
+    rule.depletionYears.buffer,
+    rule.lowestRatio.buffer,
+    rule.lowestRatioYear.buffer,
+    rule.lowestRuleLiving.buffer,
+    rule.lowestPlanLiving.buffer,
+    rule.cuts.buffer,
+    rule.cutsStoppedWhole.buffer,
+    rule.raises.buffer,
+    rule.skips.buffer,
+    rule.yearsAtEssentials.buffer,
+    rule.yearsAtLowerBound.buffer,
+    rule.yearsAtUpperBound.buffer,
+    rule.yearsAbovePlan.buffer,
+    rule.cutsAfterDeath.buffer,
+    rule.medianRatioByYear.buffer,
+    rule.livingCountByYear.buffer,
+    rule.survivorMedianRatioByYear.buffer,
+    rule.survivorCountByYear.buffer,
+  ]
 }
 
 /**
@@ -104,6 +158,9 @@ export function runEngine(params: SimulationParams, seed: number, options?: RunO
           }
         : {}),
       ...(result.floorReading ? { floorReading: result.floorReading } : {}),
+      // Map gap 9 — the spending rule's reading (param-driven presence), packed field by field; its buffers join the
+      // enumerated transfer list in `run` below.
+      ...(result.distribution.rule ? { rule: ruleToWire(result.distribution.rule) } : {}),
     }
   } catch (e) {
     return { kind: 'calm-error', reason: e instanceof Error ? e.message : 'engine error' }
@@ -457,6 +514,8 @@ export const engineApi = {
       // P3·U9 — the floor track's paths-length depletion buffer joins the enumerated list
       // (its sibling fields — the fraction, the floorReading — stay structured clone).
       if (wire.floor) buffers.push(wire.floor.depletionYears.buffer)
+      // Map gap 9 — the rule reading's buffers, enumerated by hand (none for its unread shape).
+      if (wire.rule) buffers.push(...ruleWireBuffers(wire.rule))
       return Comlink.transfer(wire, buffers)
     }
     return wire

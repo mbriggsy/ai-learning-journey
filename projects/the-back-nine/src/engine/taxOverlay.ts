@@ -86,7 +86,18 @@
  * PURE: no entropy/clock/environment (the engine-purity lint covers `src/engine/**`).
  */
 import { droppedState, stepYear, stockDropAt, totalValue, type DecumulationResult, type PortfolioState } from '@engine/decumulation'
-import { allocateWithdrawal, generalDrawableTotal, portfolioTotal, type AccountBuckets, type BucketWithdrawals, type GeneralBucketKey } from '@engine/sequencing'
+import {
+  allocateWithdrawal,
+  generalDrawableTotal,
+  ledgerRowInheritedSpent,
+  openingSavings,
+  portfolioTotal,
+  watchedDollars,
+  type AccountBuckets,
+  type BucketWithdrawals,
+  type GeneralBucketKey,
+} from '@engine/sequencing'
+import { rulePassNet, rulePassSettle, ruleYearReturn, type RuleLoop } from '@engine/spendingRule'
 import {
   inheritedLastYear,
   inheritedMinimum,
@@ -527,6 +538,12 @@ export interface TaxYearInputs {
    *  year's context, {@link OverlayYearContext.priceShift}) and by the taxable basis' yearly price step. ABSENT ⇒ every
    *  reader is handed 0, which leaves each price level's bits as they were: byte-identical. */
   readonly inflationShift?: number
+  /** Map gap 9 (the reacting-spending plan's KTD2, KTD6; `simulate` spreads it into ONE call, never into the inputs the
+   *  passes share): `record` makes this the ENTERED pass, which writes each year's watched dollars and year-end credits
+   *  for the rule's pass (an observation it never reads); `pass` makes this the RULE'S pass, whose year net is formed
+   *  after the year's market drop and before the first reader of the net, and whose funded year is settled after the
+   *  growth. ABSENT ⇒ no rule code runs: every reader keeps the literal `netWithdrawals[t]`. */
+  readonly spendingRule?: RuleLoop
   /** PROBE-ONLY — the pay check's observation hook ({@link WorkingYearProbe}); never set by product code. */
   readonly _workingYearProbe?: WorkingYearProbe
   // --- U6/U7 band fan: an OPTIONAL output sink (not an input). ABSENT ⇒ no observation, the
@@ -2650,7 +2667,11 @@ export function runTaxAwareDecumulation(
     balancesOut,
     healthOut,
     ledgerOut,
+    spendingRule: ruleLoop,
   } = taxInputs
+  // Map gap 9 (KTD2, KTD6): the entered pass's record to write, or the rule's pass to run; each absent without a rule.
+  const ruleRecord = ruleLoop?.record
+  const rulePass = ruleLoop?.pass
 
   // Healthcare requires tax (U3 · M3 Slice 4): the ACA PTC keys off ACA-MAGI, which this engine
   // derives ONLY from the tax gross-up's converged components — so pricing ACA with tax OFF is
@@ -3130,9 +3151,11 @@ export function runTaxAwareDecumulation(
   for (let t = 0; t < horizon; t++) {
     const rs = realStockReturns[t]
     const rb = realBondReturns[t]
-    const net = netWithdrawals[t]
+    // The literal read of the year's net (map gap 9's KTD2): the year's net below IS this value unless the run is a
+    // spending rule's pass, which forms its own after the year's market drop.
+    const netAsGiven = netWithdrawals[t]
     // Aligned-length contract: a missing entry is the end of data, not a 0 year.
-    if (rs === undefined || rb === undefined || net === undefined) break
+    if (rs === undefined || rb === undefined || netAsGiven === undefined) break
 
     // C2: this year's contribution inflow (auxiliary stream — a missing entry is a $0 year).
     // Each per-person channel collapses once here; every downstream read is a plain local, and
@@ -3304,6 +3327,18 @@ export function runTaxAwareDecumulation(
       ledgers !== undefined && alive !== null && household !== undefined
         ? inheritedYearTerms(ledgers, alive, household.startCalendarYear + t, t, dropRatio)
         : undefined
+    // Map gap 9 (KTD2): the year's net. Formed HERE, after the market drop and the inherited ledgers' year (each figured
+    // on what the account holds once the drop lands) and before its first reader (the HSA's funding need below); the
+    // other two readers (the funding net, the tax-off gross) read it too. Without the rule's pass it IS the literal
+    // read. The rule's opening savings are KTD9's figure: the total at the year's top (each inherited ledger at its
+    // top) less a balance leaving the run this year, in the order a ledger row's reader adds them.
+    const net =
+      rulePass === undefined
+        ? netAsGiven
+        : rulePassNet(rulePass, t, openingSavings(portfolioTotal(buckets, inheritedThisYear?.top), inheritedThisYear?.exit), netAsGiven)
+    // The entered pass records the year's inherited exit, the figure its own opening savings leave out (KTD9), so the
+    // rule's steady path loses the same plan event (0 in a year nothing leaves, and in a run with no inherited ledger).
+    if (ruleRecord !== undefined) ruleRecord.exits[t] = inheritedThisYear === undefined ? 0 : inheritedThisYear.exit
     // Gap 5's U2 (KTD1, KTD12): the year's one-time money, each item by its calendar year, on a path still living in
     // it (the loop ends at the last death). Composed here, folded at year end (KTD3's one local below); nothing in
     // the year's tax, draw or MAGI reads it. Absent ⇒ undefined, and every year-end site reads build 2's credit alone.
@@ -4066,6 +4101,23 @@ export function runTaxAwareDecumulation(
         ? inheritedSplitThisYear.alloc
         : allocateWithdrawal(drawPool, grossWithdrawal, policy, bracketFillCeiling, customOrder)
     const drawn = alloc.taxable + alloc.pretax + alloc.roth
+    // Map gap 9 (KTD9, R5d): the year's WATCHED DOLLARS, what the accounts paid toward the year (the three draws, the
+    // HSA's spend, each inherited IRA's spent part), through the same functions and in the same order a ledger row's
+    // reader uses (`ledgerRowWatchedDollars`). Worked out only on a pass a rule rides: the entered pass records them for
+    // the rule's centre, the rule's pass settles its year on them. 0 (never read) otherwise.
+    const ruleWatched =
+      ruleLoop === undefined
+        ? 0
+        : watchedDollars(
+            alloc.taxable,
+            alloc.pretax,
+            alloc.roth,
+            hsaSpendThisYear,
+            ledgers !== undefined && inheritedThisYear !== undefined && inheritedSplitThisYear !== undefined
+              ? ledgerRowInheritedSpent({ inherited: inheritedRowEntries(ledgers, inheritedThisYear, inheritedSplitThisYear) })
+              : undefined,
+          )
+    if (ruleRecord !== undefined) ruleRecord.dollars[t] = ruleWatched
     // The pay check's probe-only draw observation (KTD20's pre-59½ count reads it): a checked year's
     // shortfall, its funded need, the converged gross, what the pre-tax bucket paid and what the HSA paid.
     if (checkShortfallThisYear !== undefined) {
@@ -4212,6 +4264,17 @@ export function runTaxAwareDecumulation(
       depletionYear = t
       recordLedgerRow?.(true)
       break
+    }
+
+    // Map gap 9 (KTD4, KTD2): a funded year. The entered pass records its year-end credits (what `stepYear` credited:
+    // deposits, the left-over credit, one-time money; the same expression), and the rule's pass settles its year on
+    // its own watched dollars and the year's return (a drop year's through the drop, R5h).
+    if (ruleRecord !== undefined) {
+      ruleRecord.credits[t] = yearEndTaxableCash > 0 ? contributionTotal + yearEndTaxableCash : contributionTotal
+    }
+    if (rulePass !== undefined) {
+      const shockYear = stockShocks !== undefined && stockDropAt(stockShocks, t) !== undefined
+      rulePassSettle(rulePass, t, ruleWatched, ruleYearReturn(stockWeight, rs, rb, shockYear, dropRatio))
     }
 
     // ACA net premium accrues ONLY for a year the portfolio actually funded — AFTER the depletion check,

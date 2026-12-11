@@ -7,7 +7,23 @@
  * a future main-thread import can never silently drag the engine across the worker line.
  */
 import type { SpendSolveOutcome } from '@engine/spendSolve'
-import type { BandFan, DateSearchOutcome, Distribution, DollarAdjustment, Headline, HealthReadout, LedgerYearRow, SimulationResult, SurvivorConditioned, SurvivorReading, TwoArmOutcome } from '@shared/model'
+import type {
+  BandFan,
+  DateSearchOutcome,
+  Distribution,
+  DollarAdjustment,
+  Headline,
+  HealthReadout,
+  LedgerYearRow,
+  SimulationResult,
+  SpendingRule,
+  SpendingRuleRead,
+  SpendingRuleReading,
+  SpendingRuleUnread,
+  SurvivorConditioned,
+  SurvivorReading,
+  TwoArmOutcome,
+} from '@shared/model'
 // TYPE-ONLY (erased at compile — no runtime edge, so the MC engine + the solver stay OUT of the main
 // bundle). The solve payload's value model lives with the
 // solver (solve.ts / solveEntry.ts); this module owns only the WIRE variant + the main-thread unpack.
@@ -30,6 +46,64 @@ export interface TaxAwareWire {
   readonly lifetimeMedicareCostReal: Float64Array
   /** The Act 5 plan's U12 — the inherited IRAs' horizon-end balance, present iff the run carried them. */
   readonly terminalInheritedReal?: Float64Array
+}
+
+/** A spending rule's reading in WIRE form (map gap 9, the reacting-spending plan's KTD7): every per-future and per-year
+ *  array as a transferable typed-array buffer, each field named by hand (a field added to the value model must be added
+ *  here, in `ruleToWire` and in {@link ruleFromWire}, or the round-trip test reds). Years, counts and run-out years are
+ *  Int32 (whole numbers, the −1 "no value" and never-depleted sentinels included); ratios and dollars are Float64. */
+export interface SpendingRuleReadWire {
+  readonly style: SpendingRule['style']
+  readonly survivalFraction: number
+  readonly depletionYears: Int32Array
+  readonly lowestRatio: Float64Array
+  readonly lowestRatioYear: Int32Array
+  readonly lowestRuleLiving: Float64Array
+  readonly lowestPlanLiving: Float64Array
+  readonly cuts: Int32Array
+  readonly cutsStoppedWhole: Int32Array
+  readonly raises: Int32Array
+  readonly skips: Int32Array
+  readonly yearsAtEssentials: Int32Array
+  readonly yearsAtLowerBound: Int32Array
+  readonly yearsAtUpperBound: Int32Array
+  readonly yearsAbovePlan: Int32Array
+  readonly cutsAfterDeath: Int32Array
+  readonly medianRatioByYear: Float64Array
+  readonly livingCountByYear: Int32Array
+  readonly survivorMedianRatioByYear: Float64Array
+  readonly survivorCountByYear: Int32Array
+}
+
+/** The rule's reading on the wire: read (buffers), or unread (three plain fields, by clone). */
+export type SpendingRuleWire = SpendingRuleReadWire | SpendingRuleUnread
+
+/** UNPACK a rule reading (typed arrays → plain number[], field by field); the unread shape crosses verbatim. */
+export function ruleFromWire(wire: SpendingRuleWire): SpendingRuleReading {
+  if ('unread' in wire) return { unread: true, style: wire.style, reason: wire.reason }
+  const read: SpendingRuleRead = {
+    style: wire.style,
+    survivalFraction: wire.survivalFraction,
+    depletionYears: Array.from(wire.depletionYears),
+    lowestRatio: Array.from(wire.lowestRatio),
+    lowestRatioYear: Array.from(wire.lowestRatioYear),
+    lowestRuleLiving: Array.from(wire.lowestRuleLiving),
+    lowestPlanLiving: Array.from(wire.lowestPlanLiving),
+    cuts: Array.from(wire.cuts),
+    cutsStoppedWhole: Array.from(wire.cutsStoppedWhole),
+    raises: Array.from(wire.raises),
+    skips: Array.from(wire.skips),
+    yearsAtEssentials: Array.from(wire.yearsAtEssentials),
+    yearsAtLowerBound: Array.from(wire.yearsAtLowerBound),
+    yearsAtUpperBound: Array.from(wire.yearsAtUpperBound),
+    yearsAbovePlan: Array.from(wire.yearsAbovePlan),
+    cutsAfterDeath: Array.from(wire.cutsAfterDeath),
+    medianRatioByYear: Array.from(wire.medianRatioByYear),
+    livingCountByYear: Array.from(wire.livingCountByYear),
+    survivorMedianRatioByYear: Array.from(wire.survivorMedianRatioByYear),
+    survivorCountByYear: Array.from(wire.survivorCountByYear),
+  }
+  return read
 }
 
 /** A resolved result in WIRE form: the big arrays as transferable typed-array buffers,
@@ -80,6 +154,9 @@ export interface ResolvedWire {
    *  iff `floor` is — the model's stated iff, preserved across the wire. Compact clone,
    *  NEVER the transfer list; carried verbatim, never re-derived main-thread. */
   readonly floorReading?: Headline
+  /** Map gap 9 — the spending rule's reading in wire form. Present iff the run carried a rule (the value model's
+   *  presence key); its read shape's buffers join the enumerated transfer list, its unread shape is plain clone. */
+  readonly rule?: SpendingRuleWire
 }
 
 /** The worker's return contract — a resolved reading, the typed per-candidate INFEASIBLE
@@ -149,6 +226,8 @@ export function fromWire(wire: EngineWire): EngineResult {
               },
             }
           : {}),
+        // Map gap 9 — the rule's reading widens back field by field (its unread shape verbatim), presence-keyed.
+        ...(wire.rule ? { rule: ruleFromWire(wire.rule) } : {}),
       },
       headline: wire.headline,
       dollar: wire.dollar,

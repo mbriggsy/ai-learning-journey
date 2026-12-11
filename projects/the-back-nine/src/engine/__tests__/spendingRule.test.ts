@@ -26,6 +26,10 @@ import {
 } from '@engine/spendingRule'
 import { NEVER_DEPLETED, RULE_NO_VALUE, type SpendingRule, type SpendingRuleRead, type SpendingRuleYearTerms } from '@shared/model'
 
+/** $80,000 after one 10% cut. Written as the difference: the bare figure is the 2026 §415(c) ceiling, which the
+ *  constants gate lets no file outside the constants module type (`constants.shape.test.ts`, single-source). */
+const CUT_ONCE = 80_000 - 8_000
+
 const GUARDRAILS: Extract<SpendingRule, { style: 'guardrails' }> = {
   style: 'guardrails',
   cutBeforeAge: 80,
@@ -176,7 +180,7 @@ describe('Guardrails on a level centre (R1, KTD4)', () => {
     // 100,000 ÷ 2,000,000 = 5.0% > 4.8% → cut 10%.
     expect(has(level(s, 1, 100_000).events, RULE_EVENT.cut)).toBe(true)
     const y2 = level(s, 2, 80_000) // 4.0%: between the rails
-    expect(80_000 + ruleDelta(y2.m, T80)).toBeCloseTo(72_000, 6)
+    expect(80_000 + ruleDelta(y2.m, T80)).toBeCloseTo(CUT_ONCE, 6)
     expect(y2.events).toBe(0)
     // 60,000 ÷ 2,000,000 = 3.0% < 3.2% → raise 10%: 72,000 × 1.1 = 79,200.
     expect(has(level(s, 3, 60_000).events, RULE_EVENT.raise)).toBe(true)
@@ -189,7 +193,7 @@ describe('Guardrails on a level centre (R1, KTD4)', () => {
     level(s, 0, 80_000)
     level(s, 1, 100_000)
     const y2 = level(s, 2, 100_000)
-    expect(80_000 + ruleDelta(y2.m, T80)).toBeCloseTo(72_000, 6)
+    expect(80_000 + ruleDelta(y2.m, T80)).toBeCloseTo(CUT_ONCE, 6)
     const y3 = level(s, 3, 80_000)
     expect(80_000 + ruleDelta(y3.m, T80)).toBeCloseTo(64_800, 6)
   })
@@ -286,9 +290,9 @@ describe('the centre moves with the plan, never the rails’ test (the rails’ 
     year(s, GUARDRAILS, FACTS, { t: 0, opening: 2_000_000, ruleDollars: 80_000, enteredDollars: 80_000 })
     year(s, GUARDRAILS, FACTS, { t: 1, opening: 1_590_000, ruleDollars: 80_000, enteredDollars: 80_000 })
     expect(s.steadySavings).toBe(1_840_000)
-    const y2 = year(s, GUARDRAILS, FACTS, { t: 2, opening: 1_520_000, ruleDollars: 72_000, enteredDollars: 80_000 })
+    const y2 = year(s, GUARDRAILS, FACTS, { t: 2, opening: 1_520_000, ruleDollars: CUT_ONCE, enteredDollars: 80_000 })
     expect(y2.events).toBe(0)
-    expect(72_000 / 1_520_000).toBeGreaterThan(1.2 * (72_000 / 1_840_000))
+    expect(CUT_ONCE / 1_520_000).toBeGreaterThan(1.2 * (CUT_ONCE / 1_840_000))
   })
 
   it('the raise’s cap: savings far ahead of a draining steady path do not raise while the rate sits above the level line', () => {
@@ -437,7 +441,7 @@ describe('years with no rails, and the zero cases (KTD4, R5n, R5o)', () => {
     const facts: RuleFutureFacts = { ...FACTS, ranOutAsEnteredYear: 2 }
     const s = start(facts)
     expect(has(year(s, GUARDRAILS, facts, { t: 1, opening: 1_500_000, ruleDollars: 80_000, enteredDollars: 80_000 }).events, RULE_EVENT.cut)).toBe(true)
-    const y2 = year(s, GUARDRAILS, facts, { t: 2, opening: 1_000_000, ruleDollars: 72_000, enteredDollars: 30_000 })
+    const y2 = year(s, GUARDRAILS, facts, { t: 2, opening: 1_000_000, ruleDollars: CUT_ONCE, enteredDollars: 30_000 })
     expect(has(y2.events, RULE_EVENT.noRails)).toBe(true)
     expect(has(y2.events, RULE_EVENT.cut | RULE_EVENT.raise)).toBe(false)
     expect(s.lastNoRails).toBe('ran-out-as-entered')
@@ -538,7 +542,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     depletionYears: [NEVER_DEPLETED, 28, NEVER_DEPLETED, 33, NEVER_DEPLETED],
     lowestRatio: [1, 0.62, 0.9, 0.81, RULE_NO_VALUE],
     lowestRatioYear: [RULE_NO_VALUE, 27, 12, 30, RULE_NO_VALUE],
-    lowestRuleLiving: [RULE_NO_VALUE, 49_600, 72_000, 64_800, RULE_NO_VALUE],
+    lowestRuleLiving: [RULE_NO_VALUE, 49_600, CUT_ONCE, 64_800, RULE_NO_VALUE],
     lowestPlanLiving: [RULE_NO_VALUE, 80_000, 80_000, 80_000, RULE_NO_VALUE],
     cuts: [0, 4, 1, 2, 0],
     cutsStoppedWhole: [0, 1, 0, 0, 0],

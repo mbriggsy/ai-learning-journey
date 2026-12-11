@@ -39,7 +39,20 @@ import { householdBenefits, type BenefitPerson } from '@engine/socialSecurityBen
 import { bothAliveYearBenefit, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
 import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR } from '@engine/engineDomain'
 import { workingYearBottomLine } from '@engine/moneyGrain'
-import { priceShiftFor, type PriceShift } from '@engine/priceIndex'
+import { framePriceStep, priceShiftFor, type PriceShift } from '@engine/priceIndex'
+import {
+  finishRuleReading,
+  foldRuleFuture,
+  foldRuleFutureUnrun,
+  newRuleFutureTally,
+  newRuleReadingBins,
+  newRuleState,
+  type RuleEnteredRecord,
+  type RuleFutureFacts,
+  type RulePass,
+  type RuleReadingBins,
+  type RuleSkipFrame,
+} from '@engine/spendingRule'
 import { carriesHomeSale, homeSaleYear } from '@engine/homeSale'
 import { irmaa } from '@engine/constants'
 import { isPricedState, earliestPricedRateYear } from '@engine/constants/stateTax'
@@ -70,6 +83,7 @@ import {
   type NamedFuture,
   type PersonInputs,
   type SimulationParams,
+  type SpendingRule,
   type SpendingRuleYearTerms,
   type StockShock,
   type SurvivorConditioned,
@@ -1928,6 +1942,64 @@ export function validateParams(params: SimulationParams): string | null {
         return `loanPaymentsReal[${t}] invalid (the series must cover every sim year of the horizon, each entry a finite dollar ≥ 0)`
     }
   }
+  const ruleRefusal = spendingRuleRefusal(params)
+  if (ruleRefusal !== null) return ruleRefusal
+  return null
+}
+
+/**
+ * Map gap 9's spending rule (the reacting-spending plan's R28): refused here ONLY where the engine cannot compute it,
+ * each by name, finiteness first (insight 010: a NaN setting would pass every rail test in silence). What a household
+ * may choose (each setting's range, a hold figure above the spending) is refused where it chooses, never here: a
+ * what-if may lower the spending under a saved hold figure, and that run must still read (KTD3 clamps it).
+ *  - a style outside the two, or a setting that is not a finite number (the skip box not true or false);
+ *  - a negative share, size or typed starting rate;
+ *  - the skip with a market inflation figure at or below −100% (its trigger, `1 ÷ (1 + i) − 1`, divides by it), or
+ *    on a run with no overlay (its size is the price index's rate for the year's calendar year, and only the overlay
+ *    carries the plan's build year);
+ *  - a plan with no budget and no hold figure (nothing says what a cut may take: `cashTermsForYear` would throw);
+ *  - a hold figure or held medical that is not a finite dollar ≥ 0;
+ *  - the test-only plant (`_spendingRulePlant`) in any other shape.
+ */
+function spendingRuleRefusal(params: SimulationParams): string | null {
+  const plant: unknown = params._spendingRulePlant
+  if (plant !== undefined) {
+    const pl = plant as { readonly pathIndex?: unknown; readonly fault?: unknown }
+    if (plant === null || typeof plant !== 'object' || !Number.isInteger(pl.pathIndex) || (pl.pathIndex as number) < 0 || (pl.fault !== 'throw' && pl.fault !== 'non-finite'))
+      return '_spendingRulePlant invalid (test-only: a whole future index and a fault of throw or non-finite)'
+  }
+  const rule: unknown = params.spendingRule
+  if (rule === undefined) return null
+  if (rule === null || typeof rule !== 'object') return 'spendingRule must be an object'
+  const r = rule as Record<string, unknown>
+  const finite = (key: string): boolean => typeof r[key] === 'number' && Number.isFinite(r[key])
+  const shares: readonly string[] =
+    r.style === 'guardrails'
+      ? ['cutTriggerShare', 'raiseTriggerShare', 'cutSize', 'raiseSize']
+      : r.style === 'floor-and-ceiling'
+        ? ['lowerShare', 'upperShare']
+        : []
+  if (shares.length === 0) return 'spendingRule style unsupported (guardrails or floor-and-ceiling)'
+  const numbers = r.style === 'guardrails' ? ['cutBeforeAge', 'raiseBeforeAge', ...shares] : shares
+  for (const key of numbers) if (!finite(key)) return `spendingRule ${key} must be a finite number`
+  for (const key of shares) if ((r[key] as number) < 0) return `spendingRule ${key} must not be negative`
+  if (r.style === 'guardrails') {
+    if (r.skipInflationAfterLoss !== true && r.skipInflationAfterLoss !== false) return 'spendingRule skipInflationAfterLoss must be true or false'
+    if (r.startingRate !== 'calculated') {
+      if (!finite('startingRate')) return 'spendingRule startingRate must be "calculated" or a finite number'
+      if ((r.startingRate as number) < 0) return 'spendingRule startingRate must not be negative'
+    }
+    if (r.skipInflationAfterLoss === true) {
+      const inflation = params.market.inflation.mean
+      if (!Number.isFinite(inflation) || inflation <= -1) return 'spendingRule skip needs a finite market inflation figure above −100%'
+      if (params.overlay === undefined) return 'spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year)'
+    }
+  }
+  const dollar = (x: unknown): boolean => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= ENGINE_MAX_DOLLAR
+  if (r.holdFigureReal !== undefined && !dollar(r.holdFigureReal)) return 'spendingRule holdFigureReal must be a finite dollar ≥ 0'
+  if (r.heldMedicalReal !== undefined && !dollar(r.heldMedicalReal)) return 'spendingRule heldMedicalReal must be a finite dollar ≥ 0'
+  if (params.budget === undefined && r.holdFigureReal === undefined)
+    return 'spendingRule on a plan with no budget needs its hold figure (holdFigureReal): without it nothing says what a cut may take'
   return null
 }
 
@@ -2226,6 +2298,13 @@ export function survivorIncomeStepDownMonthlyReal(
  * compute — the byte-identity guard is the degenerate-identity golden, not an opt-out diff.
  * `options.bandFanTrack` picks which pass feeds the fan ('full' default; 'floor' only for the
  * date route's floor-crowned band re-run).
+ *
+ * Map gap 9 — `params.spendingRule` (PARAM-driven, like the budget): when a spending rule rides, a
+ * THIRD pass per path runs the rule on the same draws, deaths and tax inputs (the reacting-spending
+ * plan's KTD6), after the entered and essentials passes and their seams, with its own catch and
+ * finite check, emitting `distribution.rule`. The entered pass records its watched dollars,
+ * year-end credits and inherited exits for the rule's centre and never reads them; a failure voids only the rule's
+ * reading (unread, with its reason), never the entered answer or the candidate.
  */
 export function simulate(
   params: SimulationParams,
@@ -2388,6 +2467,13 @@ export function simulate(
   const floorDepletionYears: DepletionYear[] | undefined = params.budget ? new Array(paths) : undefined
   let floorSurvivors = 0
 
+  // Map gap 9 (the reacting-spending plan's KTD6, KTD7): the spending rule's pass, a third pass per future on the SAME
+  // draws, deaths and tax inputs, allocated iff the run carries `spendingRule` (presence-keyed: without it nothing
+  // below is built and no rule code runs). Its reading is the only thing it can fail: the first failure in any future
+  // voids the whole reading (`unread`), the pass stops for the remaining futures, and the entered answer stands.
+  const ruleRun: RuleRun | undefined = params.spendingRule !== undefined ? ruleRunFor(params, params.spendingRule) : undefined
+  const rulePlant = params._spendingRulePlant
+
   // U6/U7 band fan (opt-in): year-major living-cohort balance bins + per-year household-existence
   // count, allocated ONLY when requested (the single headline run). Index t = END of sim-year t
   // (yearsFromNow t+1); the today anchor is added at reduction. A run WITHOUT the option allocates
@@ -2493,6 +2579,8 @@ export function simulate(
         floorDepletionYears[p] = NEVER_DEPLETED
         floorSurvivors++
       }
+      // The rule's pass never ran either: the future lasts, the rule never started, and it joins no year (KTD7).
+      if (ruleRun !== undefined && ruleRun.unread === undefined) foldRuleFutureUnrun(ruleRun.bins, p)
       if (taxAware && overlay) {
         // A zero-length horizon never ran the overlay: the path's "horizon-end" state IS the
         // initial state — no tax paid, the entered buckets/basis verbatim.
@@ -2551,6 +2639,8 @@ export function simulate(
         ? earningsTestSchedule({ people, offsets, deathOffsets, higherClaimOffset, horizonYears: horizon })
         : undefined
     const workingYearCheck: WorkingYearCheckTerms[] = []
+    // Map gap 9 (KTD3): the rule's year terms, collected only on a future the rule's pass will run.
+    const ruleTerms: (SpendingRuleYearTerms | undefined)[] | undefined = ruleRun !== undefined && ruleRun.unread === undefined ? [] : undefined
     for (let t = 0; t < horizon; t++) {
       const zs = sRow?.[t]
       const zbRaw = bRow?.[t]
@@ -2577,6 +2667,7 @@ export function simulate(
       }
       withdrawals.push(cash.net)
       if (withdrawalsFloor) withdrawalsFloor.push(cash.netFloor)
+      if (ruleTerms) ruleTerms.push(cash.spendingRuleTerms)
       if (overlay) {
         ssBenefits.push(cash.ss)
         // R40 — record this year's KTD-9 taxable split for the overlay (presence-keyed on
@@ -2641,6 +2732,19 @@ export function simulate(
     const healthSink: HealthYearSink | undefined = wantHealth
       ? { acaNetPremium: [], medicareBase: [], irmaaSurcharge: [], medicareExtras: [], medicareEnrolled: [], acaMagi: [], irmaaMagi: [], ssBenefit: [], investmentIncome: [], agi: [], taxFreeInterest: [], taxPaid: [], conversion: [], acaCliffState: [], acaCopayHelp: [] }
       : undefined
+    // Map gap 9 (KTD4, KTD6): the ENTERED pass's record for the rule's centre (each year's watched dollars, year-end
+    // credits and inherited exit), one entry per year of this future, 0 until the entered pass writes it; allocated only when the
+    // rule's pass runs on this future. The entered pass writes it and never reads it. `runRulePass` is the rule's pass,
+    // set by the branch below once the entered and essentials passes have passed every check.
+    const enteredRecord: RuleEnteredRecord | undefined =
+      ruleTerms !== undefined
+        ? {
+            dollars: new Array<number>(withdrawals.length).fill(0),
+            credits: new Array<number>(withdrawals.length).fill(0),
+            exits: new Array<number>(withdrawals.length).fill(0),
+          }
+        : undefined
+    let runRulePass: ((pass: RulePass) => RulePassOutcome) | undefined
     let res: DecumulationResult
     let floorRes: DecumulationResult | undefined
     if (overlay) {
@@ -2754,6 +2858,8 @@ export function simulate(
             ...(fullSink ? { balancesOut: fullSink } : {}),
             ...(healthSink ? { healthOut: healthSink } : {}),
             ...(fullLedger ? { ledgerOut: fullLedger } : {}),
+            // Map gap 9 (KTD6): the record rides THIS call only (never `taxInputs`, so the essentials pass writes none).
+            ...(enteredRecord ? { spendingRule: { record: enteredRecord } } : {}),
           },
           params.drawdownOrder,
         )
@@ -2855,12 +2961,46 @@ export function simulate(
           taxAware.terminalInheritedReal[p] = taxRes.finalInherited
         }
       }
+      // Map gap 9 (KTD6): the rule's pass on the SAME draws, deaths and tax inputs, its own inputs spread into its own
+      // call only (never `taxInputs`, which would make the entered pass react). It carries neither the working-year
+      // probe nor any of the full pass's sinks.
+      if (enteredRecord !== undefined) {
+        const { _workingYearProbe: _probeNotCarried, ...ruleTaxInputs } = taxInputs
+        runRulePass = (pass) => {
+          const ruleRes = runTaxAwareDecumulation(
+            overlay.buckets,
+            realStock,
+            realBond,
+            withdrawals,
+            params.stockWeight,
+            params.drawdownPolicy,
+            overlayConfig,
+            { ...ruleTaxInputs, spendingRule: { pass } },
+            params.drawdownOrder,
+          )
+          return {
+            depletionYear: ruleRes.depletionYear,
+            figures: [ruleRes.terminalReal, ruleRes.totalTaxPaidReal, ruleRes.totalNetPremiumReal, ruleRes.totalMedicareCostReal],
+          }
+        }
+      }
     } else {
       const initial: PortfolioState = {
         stock: params.stockWeight * params.initialPortfolio,
         bond: (1 - params.stockWeight) * params.initialPortfolio,
       }
-      res = runDecumulation(initial, realStock, realBond, withdrawals, params.stockWeight, undefined, fullSink, stockShocks)
+      res = runDecumulation(
+        initial,
+        realStock,
+        realBond,
+        withdrawals,
+        params.stockWeight,
+        undefined,
+        fullSink,
+        stockShocks,
+        // Map gap 9 (KTD6): the entered pass's record, on this call only (absent without a rule).
+        enteredRecord ? { record: enteredRecord } : undefined,
+      )
       // P3·U9 — the spine floor pass (the validation twin of the overlay's): same initial
       // state and returns, the essentials-only withdrawals. Pure + draw-free ⇒ CRN holds.
       if (withdrawalsFloor) {
@@ -2887,6 +3027,13 @@ export function simulate(
           pathIndex: p,
         }
       }
+      // Map gap 9 (KTD6): the spine's rule pass, on the same initial state and returns.
+      if (enteredRecord !== undefined) {
+        runRulePass = (pass) => {
+          const ruleRes = runDecumulation(initial, realStock, realBond, withdrawals, params.stockWeight, undefined, undefined, stockShocks, { pass })
+          return { depletionYear: ruleRes.depletionYear, figures: [ruleRes.terminalReal] }
+        }
+      }
     }
     terminalValuesReal[p] = res.terminalReal
     depletionYears[p] = res.depletionYear
@@ -2894,6 +3041,36 @@ export function simulate(
     if (floorDepletionYears && floorRes !== undefined) {
       floorDepletionYears[p] = floorRes.depletionYear
       if (floorRes.depletionYear === NEVER_DEPLETED) floorSurvivors++
+    }
+
+    // Map gap 9 (KTD6): the rule's pass, after the entered and essentials passes and after every seam that marks the
+    // run infeasible, with its own catch and its own finite check. The first failure in any future voids the whole
+    // reading, never a part of it; the pass stops for the futures after it; the entered answer above stands.
+    if (ruleRun !== undefined && runRulePass !== undefined && ruleTerms !== undefined && enteredRecord !== undefined) {
+      const pass: RulePass = {
+        rule: ruleRun.rule,
+        facts: ruleFutureFacts(people, offsets, deathOffsets, horizon, res.depletionYear),
+        terms: ruleTerms,
+        entered: enteredRecord,
+        steadyGrowth: ruleRun.steadyGrowth,
+        skip: ruleRun.skip,
+        state: newRuleState(),
+        tally: newRuleFutureTally(),
+      }
+      const plant = rulePlant !== undefined && rulePlant.pathIndex === p ? rulePlant.fault : undefined
+      try {
+        const out = runRulePass(pass)
+        if (plant === 'throw') throw new Error('a fault planted in the rule’s pass (test-only `_spendingRulePlant`)')
+        // The test-only plant poisons the terminal the check reads, so the check itself is what a test watches.
+        const figures = plant === 'non-finite' ? out.figures.map((x, i) => (i === 0 ? Number.NaN : x)) : out.figures
+        if (!figures.every((x) => Number.isFinite(x))) {
+          ruleRun.unread = `the rule’s pass reached a non-finite value (float overflow) in future ${p}`
+        } else {
+          foldRuleFuture(ruleRun.bins, p, pass, horizon, out.depletionYear)
+        }
+      } catch (e) {
+        ruleRun.unread = `the rule’s pass failed in future ${p}: ${e instanceof Error ? e.message : String(e)}`
+      }
     }
 
     // U6/U7 band fan fold: this path's household EXISTS for years [0, horizon) (horizon =
@@ -3016,6 +3193,92 @@ export function simulate(
             },
           }
         : {}),
+      // Map gap 9 (KTD7): the rule's reading rides iff the run carried a rule (param-driven, a genuine third pass),
+      // each year's median reduced the way the fan's bands are; or the whole reading unread, with its reason (R16).
+      ...(ruleRun !== undefined
+        ? {
+            rule:
+              ruleRun.unread !== undefined
+                ? { unread: true as const, style: ruleRun.rule.style, reason: ruleRun.unread }
+                : finishRuleReading(ruleRun.bins, ruleRun.rule.style, paths, (sorted) => bandPercentile(sorted, 0.5)),
+          }
+        : {}),
     },
+  }
+}
+
+/** Map gap 9: what one `simulate` call holds for a spending rule's pass (the reacting-spending plan's KTD6, KTD7). */
+interface RuleRun {
+  readonly rule: SpendingRule
+  readonly bins: RuleReadingBins
+  /** `steadyGrowthFactor(params)`, once: the centre's growth (KTD4). */
+  readonly steadyGrowth: number
+  readonly skip: RuleSkipFrame | undefined
+  /** Why the reading is void, once any future's pass has failed; `undefined` while it holds. */
+  unread: string | undefined
+}
+
+/** What one future's rule pass hands back to its catch: its run-out year, and the figures its finite check reads (the
+ *  terminal first; on the overlay also the lifetime tax, net premium and Medicare cost, the entered pass's seam's). */
+interface RulePassOutcome {
+  readonly depletionYear: DepletionYear
+  readonly figures: readonly number[]
+}
+
+/**
+ * The run's rule setup (KTD4, KTD5), built once before the futures: the reading's bins, the steady growth factor read
+ * through its one function, and, when the rule skips, the skip's two inflation figures, each the one the engine
+ * already uses for its job. The trigger is the real return a nominal zero comes to, through `shockYearStockReturn`
+ * (the market's inflation figure plus the run's shift); the size is each sim year's rate on the price index, the step
+ * from its calendar year into the next in the plan's build-year frame (`framePriceStep`, the run's price shift), the
+ * figure that turns a loan's fixed dollars into today's.
+ */
+function ruleRunFor(params: SimulationParams, rule: SpendingRule): RuleRun {
+  let skip: RuleSkipFrame | undefined
+  if (rule.style === 'guardrails' && rule.skipInflationAfterLoss) {
+    const overlay = params.overlay
+    if (overlay === undefined) throw new Error('[simulate] the spending rule’s skip needs the tax overlay — unreachable: validateParams refuses it')
+    const priceShift = priceShiftOfRun(params)
+    const start = overlay.startCalendarYear
+    skip = {
+      zeroNominalReal: shockYearStockReturn(params.market.inflation.mean, params.inflationShift),
+      priceRates: Array.from({ length: params.maxHorizonYears }, (_, t) => framePriceStep(start, start + t, priceShift) - 1),
+    }
+  }
+  return { rule, bins: newRuleReadingBins(params.paths, params.maxHorizonYears), steadyGrowth: steadyGrowthFactor(params), skip, unread: undefined }
+}
+
+/**
+ * One future's opening facts for the rule (KTD4): its start year, the first sim year no living person is still working
+ * (year 0 for a household already retired; R5a; the horizon itself when someone works to the end); the engine's
+ * first-death year, the survivor's first year (`undefined` when no death leaves a survivor inside the run: one person,
+ * both in one year, or a death at or past the window's end); the first person's age in sim year 0, living or not (R5g);
+ * and the year the future runs out as entered (`undefined` when it lasts).
+ */
+export function ruleFutureFacts(
+  people: readonly PersonInputs[],
+  offsets: readonly PersonOffsets[],
+  deathOffsets: readonly number[],
+  horizon: number,
+  enteredDepletionYear: DepletionYear,
+): RuleFutureFacts {
+  let startYear = 0
+  for (; startYear < horizon; startYear++) {
+    let working = false
+    for (let i = 0; i < offsets.length; i++) {
+      const o = offsets[i]
+      if (o !== undefined && startYear < (deathOffsets[i] ?? 0) && startYear < o.retire) working = true
+    }
+    if (!working) break
+  }
+  let firstDeath = Number.POSITIVE_INFINITY
+  for (const d of deathOffsets) if (d < firstDeath) firstDeath = d
+  const first = people[0]
+  if (first === undefined) throw new Error('[simulate] a spending rule with no first person — unreachable: validateParams refuses a run with no people')
+  return {
+    startYear,
+    firstDeathYear: people.length > 1 && firstDeath < horizon ? firstDeath : undefined,
+    firstPersonAge: first.currentAge,
+    ranOutAsEnteredYear: enteredDepletionYear === NEVER_DEPLETED ? undefined : enteredDepletionYear,
   }
 }

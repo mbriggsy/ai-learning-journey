@@ -1497,6 +1497,12 @@ export interface SimulationParams {
    *  PRESENCE-KEYED: ABSENT ⇒ no rule code runs (byte-identical to every earlier run). Intake writes no key at all
    *  when the household chose no style: never `undefined`, never a neutral object. */
   readonly spendingRule?: SpendingRule
+  /** TEST-ONLY (the engine's underscore-hook idiom): plant a fault in one future's spending-rule pass, a throw or a
+   *  non-finite value, so a test can watch the pass's own catch and finite check void the rule's reading while the
+   *  entered answer stands (the reacting-spending plan's KTD6, U2). Read by `simulate` alone and only when the run
+   *  carries {@link spendingRule}; never written by product code (a consumer pin in
+   *  `src/engine/__tests__/spendingRulePass.test.ts` holds the line). */
+  readonly _spendingRulePlant?: { readonly pathIndex: number; readonly fault: 'throw' | 'non-finite' }
   /** Which bucket-drawdown policy funds each year's net withdrawal. Inert on a
    *  single pool (the spine), meaningful once U2 splits the portfolio into buckets. */
   readonly drawdownPolicy: DrawdownPolicy
@@ -1692,7 +1698,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4182`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4234`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted
@@ -1957,6 +1963,12 @@ export interface Distribution {
    *  byte-identity pattern does NOT apply (a genuine second compute, param-driven,
    *  not caller-opt-in). */
   readonly floor?: FloorTrack
+  /** A spending rule's reading (map gap 9; the reacting-spending plan's KTD6, KTD7): the rule's own pass on the run's
+   *  own futures (the same draws, lifespans and tax inputs), or {@link SpendingRuleUnread} when that pass failed in any
+   *  future (the entered answer above stands either way). PRESENT iff the run carried
+   *  {@link SimulationParams.spendingRule}: param-driven, a genuine third pass like {@link floor}, never an
+   *  observation. */
+  readonly rule?: SpendingRuleReading
   /** The year-by-year table's ledger rows (workbench plan U3), present only when a named-future run
    *  asked for them (`simulate`'s `ledgerRows` option); the pass its `ledgerTrack` named (full
    *  spending by default, or the essentials floor). */

@@ -13,6 +13,8 @@
  * Pure: no entropy/clock/environment. Returns flow in as arguments (the normals are
  * generated once, in a dimension-only order, by simulate.ts).
  */
+import { openingSavings } from '@engine/sequencing'
+import { rulePassNet, rulePassSettle, ruleYearReturn, type RuleLoop } from '@engine/spendingRule'
 import { NEVER_DEPLETED, type DepletionYear, type StockShock } from '@shared/model'
 
 /** Per-asset REAL balances carried year-to-year. In P1 the "portfolio" is a single
@@ -153,6 +155,12 @@ export interface DecumulationResult {
  * `stockShocks` (the engine-stresses plan's KTD3, appended LAST for the same reason): each shock year opens with
  * {@link droppedState} before its `stepYear`. The caller has already set that year's stock return to a nominal 0 (part 2). ABSENT ⇒
  * no drop code runs: the pre-U3 path verbatim.
+ *
+ * `rule` (map gap 9, the reacting-spending plan's KTD2, appended LAST for the same reason): `record` makes this the
+ * ENTERED pass that writes each year's net withdrawal (the spine's watched dollars) and year-end credit for the rule's
+ * pass, an observation it never reads; `pass` makes this the RULE'S pass, whose year net is formed after the drop and
+ * before `stepYear` reads it (`rulePassNet`), and whose funded year is settled after the growth (`rulePassSettle`).
+ * ABSENT ⇒ no rule code runs: the year's net is the literal read, the pre-U2 path verbatim.
  */
 export function runDecumulation(
   initial: PortfolioState,
@@ -163,10 +171,13 @@ export function runDecumulation(
   contributions?: readonly number[],
   balancesOut?: number[],
   stockShocks?: readonly StockShock[],
+  rule?: RuleLoop,
 ): DecumulationResult {
   let state = initial
   let depletionYear: DepletionYear = NEVER_DEPLETED
   const horizon = netWithdrawals.length
+  const rulePass = rule?.pass
+  const ruleRecord = rule?.record
 
   for (let t = 0; t < horizon; t++) {
     const rs = realStockReturns[t]
@@ -175,11 +186,18 @@ export function runDecumulation(
     // Aligned-length contract: a missing entry is the end of data, not a 0 year.
     if (rs === undefined || rb === undefined || w === undefined) break
 
+    // The rule's pass reads the year's return through the drop (KTD5, R5h), so it keeps the total before it.
+    const totalBeforeDrop = rulePass !== undefined ? totalValue(state) : 0
     if (stockShocks !== undefined) {
       const drop = stockDropAt(stockShocks, t)
       if (drop !== undefined) state = droppedState(state, drop)
     }
-    const step = stepYear(state, rs, rb, w, stockWeight, contributions?.[t] ?? 0)
+    // Map gap 9 (KTD2): the rule's pass forms its own net here, after the drop and before `stepYear` reads it; without
+    // one the net IS the literal read.
+    const ruleOpening = rulePass !== undefined ? openingSavings(totalValue(state), undefined) : 0
+    const net = rulePass === undefined ? w : rulePassNet(rulePass, t, ruleOpening, w)
+    if (ruleRecord !== undefined) ruleRecord.dollars[t] = w
+    const step = stepYear(state, rs, rb, net, stockWeight, contributions?.[t] ?? 0)
     state = step.state
     // Band fan (U6/U7): observe the post-step total — $0 exactly on the depletion year. Pure
     // observation; never perturbs the result (the reduce-to-spine fan byte-identity guard).
@@ -187,6 +205,12 @@ export function runDecumulation(
     if (step.depleted) {
       depletionYear = t
       break
+    }
+    if (ruleRecord !== undefined) ruleRecord.credits[t] = contributions?.[t] ?? 0
+    if (rulePass !== undefined) {
+      const shockYear = stockShocks !== undefined && stockDropAt(stockShocks, t) !== undefined
+      const dropRatio = totalBeforeDrop > 0 ? ruleOpening / totalBeforeDrop : undefined
+      rulePassSettle(rulePass, t, net, ruleYearReturn(stockWeight, rs, rb, shockYear, dropRatio))
     }
   }
 

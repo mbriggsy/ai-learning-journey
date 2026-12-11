@@ -210,4 +210,8 @@ raise from 1 or above, and never pulls the multiplier down.
    plan events. Arm 5 (a rail fires once per crossing) is measured as one way to slow the raises.
 3. **Q4 and R5g's yardstick.** Whether to re-state "a single kind of plan-event year over 2 times an ordinary year"
    like for like before judging it, and whether the m not 1 rows then still fail.
-4. **Not for the council:** line 1, lines 2, 3 and 7, and Q2 stand. The both-years gate stays.
+4. **The build's one added reading, to ratify or overrule.** Where a cut and a skip are due in one year, each is taken
+   only if it still lowers the landing year's draw with the other in place: the smaller alone, else the larger alone,
+   else both; and a skip after a raise is tested at the raised multiplier (the ruling's header; the plan's R5n). On
+   `surplus` at 1,000 futures the ruling's one test had taken a cut that bought $0 in 7 futures and a skip in 47.
+5. **Not for the council:** line 1, lines 2, 3 and 7, and Q2 stand. The both-years gate stays.

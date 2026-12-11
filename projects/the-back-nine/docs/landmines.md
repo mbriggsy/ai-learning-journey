@@ -764,6 +764,8 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 
 ## The mutation harness
 
+- **(b9-79, 12-11) A planted-fault loop restores in a `finally`, and on Windows runs with `PYTHONUTF8=1`.** A Python loop that planted each fault in `src/engine/spendingRule.ts`, ran vitest and printed the red tests died on its first print (`UnicodeEncodeError`: cp1252 against vitest's box characters) with fault 1 still in the engine file. Save the built file aside before the first plant, restore inside `finally`, and compare the file with the saved copy after the last fault. Never `git checkout` to undo one (the entry below).
+
 - **(b9-6, 11-09) The mutant runner, the suite, the sweep and `verify:fit` must run in sequence**, never side by side: a
   live plant is imported by any of the others (`chain.ps1` in `u11-walk4\` runs the first three in order, pinned).
 - **(b9-6) Every copy shares the live tree's vitest results cache through its `node_modules` junction** (keys are

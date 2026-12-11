@@ -7305,3 +7305,45 @@ Also from the verifier: the sentence "while the rule has not moved spending no p
 3. **H2 and the restart.** The death itself moves cuts and raises past the line under either restart measured, and the cushion-keeping one costs `healthgap` a count. No remedy is registered.
 4. **The restore's form.** It reads opening savings and cannot see the year's own loss. A form that reads the year's closing savings is not registered or measured.
 5. **H3's reading:** whether the restore year's own return belongs to the replay.
+
+## The living-ratio arm on the rule as built, under H1 and H3: the methods (2026-12-11, b9-81)
+
+Written before any of it ran. The arm is the one remedy on file for H1, and it has never been run on the tree with R5s, under H1 or with the restore. Each reading below is the pilot's and the next verifier's to attack. All 20 seeds, the skip on and off, the same futures as every run above.
+
+### The arm
+
+- **The edit**, planted on `src/engine/spendingRule.ts` at `0d3caf86c` (sha256 `d9b1aa0d…`) and never committed: the three edits of the second ruling's arm 4 (§15's row), on the rule as built. With `r` the year's living spending under the rule over its living spending as entered, at the multiplier after a hold at the essentials, and `x = r × Smid ÷ S ÷ A`: a cut is due when `x` is over 1 plus the cut trigger; a raise when `x` is under 1 less the raise trigger and the watched rate is under (1 less the raise trigger) times the starting rate; and at the first death the centre's scale is set to `r`, where the rule as built sets it to the rule's dollars over the entered dollars. Everything else is the rule as built: R5n's gate, R5s (a raise into a year income covers stops at the plan), the ages, the years with no rails and their causes, the skip, the restart's steady-market savings and starting rate.
+- **Its ordinary tables:** `--u4 --arm=ratio --rules=G,G0` on the two seed lists; then the second ruling's lines on it (`--rerun-print`), the arm against the rule as built (`--vs`), and H4 and H5 (the lasting count against the plan as entered; no "of 10" count falls), read by the same code that read them on the restore.
+- **Seen to land:** the script's replay follows the arm, so its proof rows (the rails rebuilt, every settle flag replayed) are the plant's landing proof, as on every arm above.
+
+### H1 on the arm
+
+- **The plant** is the arm's three edits and the H1 switch's one edit in `src/engine/spendingRule.ts` (one merged spec for that file), with the switch's edits in `src/engine/simulate.ts` and `src/engine/taxOverlay.ts` as before. Each file is copied aside with its hash and copied back with the hash proven equal.
+- **What is tested** is what H1 tested on the rule as built: every cut the rows show taken, and every raise fired with the multiplier after the hold at or above 1 where the level line had not held a raise back the year before (on this arm: `x` was under its line and only the level line stopped the raise). Each is tested with each kind in force that year switched off in that year only.
+- **The test on the switched-off year is the arm's own.** A cut "fires without the dollars" when the switched-off year has rails and `x` is over its line. A raise, when it has rails, `x` is under its line, and the switched-off run's rate is under (1 less the raise trigger) times the starting rate. `x` is the walk's own figure for the real year. It is the switched-off year's figure too, because the proofs hold that year's opening savings and its living spending taken and entered to the bit, and `Smid` and `A` are set before the year runs.
+- **So two things are true by construction, and the run is their build check.** No cut can stop firing unless the switched-off year has no rails or runs out of money, since no dollar figure of the tested year is in the cut's test. And every raise that stops firing is stopped by the level line alone (or by a year with no rails). A count other than that is a defect in the plant or the script, not a finding about the rule.
+- **A second reading must agree, or the run stops.** The planted engine's own flags on the switched-off row: a cut is due there when the row carries the cut flag or the cut-held-back flag; a raise fired there when it carries the raise flag (the raise's stop at the plan reads the next year, which the switch does not touch, at a multiplier the proofs hold equal).
+- **The proofs** are H1's: each switched-off year opens as the real one did, the switched-off figure is gone from the row, and the real row reads "fires" under the same reading. With the switch unset, the run's ordinary readings must equal the arm's own ordinary run field for field.
+
+### Three readings added to H1's tables, for the rule as built and for the arm
+
+The verifier asked for them (the section above, findings 2, 3 and 7). H1 is run again on the rule as built so that both tables come from the script.
+
+- **A kind already in force when the rule anchored, set apart.** For each future, the anchor year is the first settled rule year (the year the starting rate was first set). An event is "at the anchor" for a kind when that kind was in force in that year's row: Social Security paid, a Medicare bill charged, a required withdrawal taken. This is the verifier's test, with one difference: its anchor was the first year with rails, and the script's is the year the rule anchored, which can be earlier where that year had no rails.
+- **Level-line raises, set apart.** A raise that does not fire without the dollars while the switched-off rate is still under the centre's own lower rail (on the arm: while `x` is still under its line).
+- **A switched-off year with no rails, counted with the run-outs** and not as "does not fire".
+- **The verdict is printed under each:** as H1 was worded; with each of the three alone; and with all three. In every year, for each kind, under 1 in 100 of the seed's futures.
+- **Two checks on the re-run of the rule as built.** Its as-worded counts must equal the b9-80 reading files cell for cell. And its pair counts under the first two readings are held against the verifier's own (Social Security cuts 21 to 15 and raises 36 to 22, Medicare cuts 29 to 8 and raises 32 to 14, required withdrawals 16 and 21 unchanged, with kinds at the anchor set apart; Social Security raises 36 to 0 and Medicare's 32 to 22 with level-line raises set apart). A difference is reported with its cause, and the anchor's definition is the first place to look.
+
+### H3 on the restore, on the arm and on the rule as built, under both readings
+
+- **The arms.** The re-registered restore planted on the rule as built (`--arm=rem4b`, as measured above), and the same restore planted on the living-ratio arm (`--arm=ratio-rem4b`: the arm's three edits and the restore's two, one spec). The restore's test reads the centre's scale in force, which on the living-ratio arm after a first death is `r` at that death.
+- **Reading (a), the method as written before H3 first ran:** each restore's future is run again with its own returns up to and including the restore's year and the steady future's from the next year on.
+- **Reading (b), the verifier's:** the restore year's own return is the steady one too. The restore reads the year's opening figures, so it still fires in the replay; the proof for (b) holds the restore year's opening savings and its restore, and holds its flags apart from the skip's two, which read the year's return.
+- **The count and the line** are H3's for both: a restore counts when a cut fires in a later year before the next restore; under 1 in 100 restores; restores at a centre scale other than 1 counted apart.
+- **Also printed for the restore on the arm:** its own counts against the arm without it (restores, years left under the plan, cuts the year after a restore), and H4 and H5.
+
+### What this does not run
+
+- H2 on the arm. The cushion-keeping restart was written for the built restart's scale and has no registered form on the arm.
+- A switch held off for more than the tested year. On the arm the tested year's dollars are out of the cut's test, but the dollars of earlier years still set how far savings sit from the steady path once the rule has moved spending. No line on file counts that, and this run does not.

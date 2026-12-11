@@ -6636,3 +6636,81 @@ Events in the open years of a kind against R.5a’s events for it: 0 cells diffe
 - **Those against the open ordinary years (m = 1 identical) (10 rows): FAILS.**  Fails on: health Guardrails, a living person turning 65, raises, m = 1, identical: 3.63×; health Guardrails, skip off, a claim starting, raises, m = 1, identical: 2.87×; healthss Guardrails, a living person turning 65, raises, m = 1, identical: 2.29×; healthgap Guardrails, a living person turning 65, raises, m = 1, identical: 4.17×; healthgap Guardrails, skip off, a claim starting, raises, m = 1, identical: 2.79×; healthline Guardrails, skip off, a claim starting, raises, m = 1, identical: 2.31×; dip Guardrails, a living person turning 65, raises, m = 1, identical: 2.79×; datefixed Guardrails, a claim starting, raises, m = 1, identical: 3.55×; datefixed Guardrails, skip off, a claim starting, raises, m = 1, identical: 3.08×; datefixed Guardrails, skip off, a survivor year, raises, m = 1, identical: 2.05×.
 
 Of the 47 rows over the line as worded (m ≠ 1): 9 are still over 2× against their open neighbours, 35 are at or under 2×, 0 have open neighbours that fired none, and 3 are survivor-year rows, which have no open neighbour. Of the 11 m = 1 rows: 5 still over, 6 at or under, 0 with none fired, 0 survivor-year rows.
+
+## After the third ruling: the rule as built, and the restore as re-registered (2026-12-11, b9-79)
+
+The third rails' council (`docs/decisions/spending-rule-council-third.md`) had the raise's stop at the plan built (the plan's R5s, `0d3caf86c`) and re-registered the restore in a new form, to be measured as an arm before it is built. This section holds two measurements, both on all 20 seeds with the skip on and off, the same futures as every run above. Figures, plain words, no ruling. Not checked by an independent verifier. Every seed with no budget holds the script's own 60% of its spending figure.
+
+### The rule as built equals the remedy 5 arm measured above
+
+`--u4 --arm=built --rules=G,G0` on the tree at `0d3caf86c` (no plant), the 14 retired seeds and the six still-working seeds with the same `--offsets`. Every field of every reading equals the planted remedy 5 arm's files from "The two pre-registered remedies, measured", on all 20 seeds and both settings (a comparison of the JSON files, 0 differences). So that section's "Remedy 5" tables and verdicts are the built rule's, figure for figure, and they are the "as built" side of everything below.
+
+### The restore as re-registered (`--arm=rem4b`)
+
+- **The edit, planted on the tree at `0d3caf86c` and never committed** (`src/engine/spendingRule.ts`, sha256 `d9b1aa0d…` before the plant and after the restore; planted `899d4f…`; `git diff --stat -- src` empty after): the multiplier after the hold and the steady-market savings the year opened with are kept, and as the last statement of the Guardrails settle, `if (y.t !== facts.firstDeathYear && watchedCovered && mHeld < 1 && y.opening >= steadySavingsOpen * Math.max(1, 1 / state.centreScale)) state.m = Math.max(state.m, 1)`.
+- **Seen to land:** on `healthss`, Guardrails, the first 300 futures, the arm's proof disagreed with the unplanted tree (442 of 9,087 rule rows not equal to the replay to the bit) and agreed with every row of the planted one.
+- **The commands:** `--u4 --arm=rem4b --rules=G,G0` on the two seed lists, then `--rem4b=<the arm's files>;<the built rule's files>` for the table below and `--rerun-print=<the arm's files>` for its proof rows and the second ruling's lines.
+- **The proofs.** All 40 proof rows read whole: run-out years and the thirteen tallies equal the many-futures run's; the rails rebuilt with a largest gap of 0 (6,380,869 rows); the multiplier replayed to within 2.0e-16 (6,232,800 rows); the year terms equal every rule row to the bit (6,770,445 rows); and the replayed settle, the restore included, gives every row's flags in every settled year (6,745,154 years, none differs). Build check B2 is this proof: the replay sets the multiplier to at least 1 in every year the restore's test names, and every row's living spending taken over entered is held against it.
+
+**What it does.**
+- It fires on `healthss` in 461 years over 416 futures (skip off 444 over 421), on `surplus` in 157 over 155 (skip off 106 over 106), on `date65` 52 (skip off 8), `date` 15 (1), `healthgap` 4 and `inherited` 1, and nowhere else. In 208 of `healthss`'s years (skip off 257) and 6 of `surplus`'s (skip off 10) a raise fired the same year and was kept.
+- At a centre scale other than 1: 14 restores in 14 futures on `healthss` (skip off 2 in 2) and 2 in 2 on `surplus`. None elsewhere.
+- Line 4's years it leaves with no restore, which the old form would have restored: `healthss` 46 (skip off 24), `surplus` 43 (skip off 8). None of them is a first-death year, so each is the savings test (`S ≥ Smid × max(1, 1/A)`) holding the restore back.
+- Cuts fired in the year after a restore: 3 on `healthss` under each setting, none after a restore at a scale other than 1, and none on any other seed.
+- **H4 holds and H5 holds:** no lasting count and no "of 10" count moves on any seed under either setting. `offtracktypical` and `mortgage` with the skip off stay at 22.90% and 43.15%.
+- Lines 1, 2, 3, 5 and 7 and Q2's two lines hold as under the rule as built. Line 4 as the second ruling worded it still counts the restore's own firing year (`healthss`: 34 futures in year 10, skip off 37 in year 6, every one with a raise the same year); the third ruling retired that wording for B2.
+- **The survivor-year row is back.** R5g's survivor line as the second ruling worded it lists `healthss`, skip off, survivor-year cuts at m < 1: 2.79 times an ordinary year (154 in 7,208), beside the three rows the rule as built has. It is the row the old restore added (2.80 times, 154 events), and the third ruling's dissent flips on whether it traces to restores after a restart. Not traced here. What this run does show: on that seed and setting only 2 restores fired at a centre scale other than 1, and 3 cuts fired in the year after any restore. A restore after a restart whose scale is exactly 1 is not counted apart, and a ratio against the ordinary pool clears and condemns nothing (the third ruling), so the row's cause is open.
+
+**Not measured here, and owed before the restore can be built or refused:** H3 (cuts in a steady-market replay after a restore), H2 (the built restart against the cushion-keeping one, restores included), H1, the trace of the row above, and an independent verifier's attack on this section's method.
+
+### The table
+
+#### The restore as re-registered, against the rule as built (engine at 0d3caf86c+restore)
+
+| Seed | Rule | Lasting (of 10): as built / with the restore | The plan as entered lasts | Restores: years; futures; the worst year | Of those years, m moved (it was under 1 after the rails) | A raise fired the same year (kept) | At a centre scale other than 1: years; futures | Line 4’s years with no restore (of them in the first-death year) | Cuts fired the year after a restore (after one at a scale other than 1) | Futures with a year above the plan: as built / with the restore |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 99.10% (9) / 99.10% (9) | 88.05% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 1,230 / 1,230 |
+| `retired` | Guardrails, skip off | 95.50% (9) / 95.50% (9) | 88.05% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 921 / 921 |
+| `borderline` | Guardrails | 89.95% (9) / 89.95% (9) | 68.15% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 314 / 314 |
+| `borderline` | Guardrails, skip off | 77.65% (8) / 77.65% (8) | 68.15% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 240 / 240 |
+| `offtracktypical` | Guardrails | 29.40% (3) / 29.40% (3) | 28.00% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 963 / 963 |
+| `offtracktypical` | Guardrails, skip off | 22.90% (2) / 22.90% (2) | 28.00% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 772 / 772 |
+| `failing` | Guardrails | 0.00% (0) / 0.00% (0) | 0.00% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 0 / 0 |
+| `failing` | Guardrails, skip off | 0.00% (0) / 0.00% (0) | 0.00% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 0 / 0 |
+| `budget` | Guardrails | 89.45% (9) / 89.45% (9) | 70.10% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 340 / 340 |
+| `budget` | Guardrails, skip off | 79.60% (8) / 79.60% (8) | 70.10% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 272 / 272 |
+| `surpluswidestrelief` | Guardrails | 99.25% (9) / 99.25% (9) | 95.25% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 159 / 159 |
+| `surpluswidestrelief` | Guardrails, skip off | 96.70% (9) / 96.70% (9) | 95.25% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 122 / 122 |
+| `health` | Guardrails | 99.90% (9) / 99.90% (9) | 94.50% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 1,290 / 1,290 |
+| `health` | Guardrails, skip off | 99.55% (9) / 99.55% (9) | 94.50% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 1,115 / 1,115 |
+| `healthss` | Guardrails | 100.00% (9) / 100.00% (9) | 100.00% | 461; 416 (20.8%); year 10 (first person 72): 34 futures, 1.70% of all (1.72% of the 1,979 with a rule year then) | 285 | 208 | 14; 14 | 46 (0) | 3 (0) | 1,376 / 1,352 |
+| `healthss` | Guardrails, skip off | 100.00% (9) / 100.00% (9) | 100.00% | 444; 421 (21.1%); year 6 (first person 68): 37 futures, 1.85% of all (1.85% of the 1,998 with a rule year then) | 444 | 257 | 2; 2 | 24 (0) | 3 (0) | 993 / 964 |
+| `healthgap` | Guardrails | 84.70% (9) / 84.70% (9) | 58.15% | 4; 4 (0.2%); year 27 (first person 88): 3 futures, 0.15% of all (0.15% of the 1,982 with a rule year then) | 4 | 0 | 0; 0 | 0 (0) | 0 (0) | 1,295 / 1,295 |
+| `healthgap` | Guardrails, skip off | 71.10% (7) / 71.10% (7) | 58.15% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 1,182 / 1,182 |
+| `healthline` | Guardrails | 99.90% (9) / 99.90% (9) | 94.90% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 1,282 / 1,282 |
+| `healthline` | Guardrails, skip off | 99.65% (9) / 99.65% (9) | 94.90% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 1,114 / 1,114 |
+| `surplus` | Guardrails | 100.00% (9) / 100.00% (9) | 100.00% | 157; 155 (7.8%); year 16 (first person 82): 16 futures, 0.80% of all (0.87% of the 1,835 with a rule year then); the highest share of a year’s own futures: year 19, 16 of 1,679 (0.95%) | 157 | 6 | 2; 2 | 43 (0) | 0 (0) | 1,463 / 1,463 |
+| `surplus` | Guardrails, skip off | 100.00% (9) / 100.00% (9) | 100.00% | 106; 106 (5.3%); year 13 (first person 79): 14 futures, 0.70% of all (0.73% of the 1,923 with a rule year then) | 106 | 10 | 0; 0 | 8 (0) | 0 (0) | 915 / 916 |
+| `inherited` | Guardrails | 100.00% (9) / 100.00% (9) | 98.90% | 1; 1 (0.1%); year 26 (first person 92): 1 futures, 0.05% of all (0.09% of the 1,078 with a rule year then) | 1 | 0 | 0; 0 | 0 (0) | 0 (0) | 1,175 / 1,175 |
+| `inherited` | Guardrails, skip off | 99.95% (9) / 99.95% (9) | 98.90% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 940 / 940 |
+| `mortgage` | Guardrails | 51.65% (5) / 51.65% (5) | 47.40% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 1,109 / 1,109 |
+| `mortgage` | Guardrails, skip off | 43.15% (4) / 43.15% (4) | 47.40% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 919 / 919 |
+| `homesale` | Guardrails | 99.90% (9) / 99.90% (9) | 97.25% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 1,217 / 1,217 |
+| `homesale` | Guardrails, skip off | 99.55% (9) / 99.55% (9) | 97.25% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 926 / 926 |
+| `date` | Guardrails | 95.53% (9) / 95.53% (9) | 86.99% | 15; 15 (0.1%); year 29 (first person 87): 3 futures, 0.02% of all (0.03% of the 11,282 with a rule year then); the highest share of a year’s own futures: year 34, 3 of 7,013 (0.04%) | 15 | 0 | 0; 0 | 0 (0) | 0 (0) | 8,457 / 8,457 |
+| `date` | Guardrails, skip off | 93.50% (9) / 93.50% (9) | 86.99% | 1; 1 (0.0%); year 26 (first person 84): 1 futures, 0.01% of all (0.01% of the 13,056 with a rule year then) | 1 | 0 | 0; 0 | 0 (0) | 0 (0) | 7,553 / 7,553 |
+| `date65` | Guardrails | 99.71% (9) / 99.71% (9) | 92.29% | 52; 52 (0.3%); year 27 (first person 93): 10 futures, 0.06% of all (0.13% of the 7,740 with a rule year then) | 52 | 0 | 0; 0 | 0 (0) | 0 (0) | 10,197 / 10,197 |
+| `date65` | Guardrails, skip off | 98.99% (9) / 98.99% (9) | 92.29% | 8; 8 (0.1%); year 21 (first person 87): 2 futures, 0.01% of all (0.02% of the 12,582 with a rule year then); the highest share of a year’s own futures: year 23, 2 of 11,197 (0.02%) | 8 | 0 | 0; 0 | 0 (0) | 0 (0) | 9,142 / 9,142 |
+| `dip` | Guardrails | 88.44% (9) / 88.44% (9) | 88.65% (short; excepted) | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 9,950 / 9,950 |
+| `dip` | Guardrails, skip off | 87.77% (9) / 87.77% (9) | 88.65% (short; excepted) | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 9,822 / 9,822 |
+| `datesplit` | Guardrails | 93.09% (9) / 93.09% (9) | 85.31% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 6,201 / 6,201 |
+| `datesplit` | Guardrails, skip off | 90.66% (9) / 90.66% (9) | 85.31% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 5,274 / 5,274 |
+| `daterepeat` | Guardrails | 87.55% (9) / 87.55% (9) | 88.08% (short; excepted) | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 9,733 / 9,733 |
+| `daterepeat` | Guardrails, skip off | 87.00% (9) / 87.00% (9) | 88.08% (short; excepted) | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 9,615 / 9,615 |
+| `datefixed` | Guardrails | 95.69% (9) / 95.69% (9) | 95.19% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 10,065 / 10,065 |
+| `datefixed` | Guardrails, skip off | 95.43% (9) / 95.43% (9) | 95.19% | 0; 0 (0.0%); none | 0 | 0 | 0; 0 | 0 (0) | 0 (0) | 9,981 / 9,981 |
+
+Build check B2 (a year the restore’s test names never closes with m under 1) is read from the proof table: the replay sets the multiplier to at least 1 in every such year, and "Multiplier replayed" holds every row’s living spending taken over entered against it.
+
+- **H4 (skip on: lasting at or above the plan as entered on every seed but `dip` and `daterepeat`; skip off: `offtracktypical` at or above 22.90%, `mortgage` at or above 43.15%, every other seed but those two at or above as entered) (0 rows): holds.** None on any seed, either setting.
+- **H5 (no "of 10" count under the rule as built falls) (0 rows): holds.** None on any seed, either setting.

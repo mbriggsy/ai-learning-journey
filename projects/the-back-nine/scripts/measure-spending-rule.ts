@@ -54,7 +54,8 @@
  * at the rails' age, the raise, R5n's gate on the watched and the landing year, the cut, the skip) and holds every row's
  * flags against the replay, then counts the ruling's stand lines from the terms and the replayed multiplier, never from
  * the gate's own flags. The arm the tree carries is named, so the replay matches it:
- *  - `--arm=built|r5g-before|letter|ratio|r5m|rem4|rem5|rem45` (default `built`): the rebuilt rule as committed, or one
+ *  - `--rem4b=<the restore arm's files>;<arm-1 files>`: the re-registered restore's own counts and the lines it is read on.
+ *  - `--arm=built|r5g-before|letter|ratio|r5m|rem4|rem5|rem45|rem4b` (default `built`): the rebuilt rule as committed, or one
  *    of the ruling's planted arms (each a planted edit on the working tree, measured then restored; the replay follows
  *    the plant, so the gate proof is also the plant's landing proof). `rem4`, `rem5` and `rem45` are the council's two
  *    pre-registered remedies (Q1, for lines 4 and 5), alone and together, with the readings the pilot settled.
@@ -1166,8 +1167,8 @@ const FC_SINCE_YEARS = 11
 
 /** The re-run's arms (the ruling's "The re-run, in one list"). The script never plants anything: `--arm` names what the
  *  tree carries, and the walk's replay follows it, so a replay that reproduces every row's flags proves the plant. */
-type Arm = 'built' | 'r5g-before' | 'letter' | 'ratio' | 'r5m' | 'rem4' | 'rem5' | 'rem45'
-const ARMS: readonly Arm[] = ['built', 'r5g-before', 'letter', 'ratio', 'r5m', 'rem4', 'rem5', 'rem45']
+type Arm = 'built' | 'r5g-before' | 'letter' | 'ratio' | 'r5m' | 'rem4' | 'rem5' | 'rem45' | 'rem4b'
+const ARMS: readonly Arm[] = ['built', 'r5g-before', 'letter', 'ratio', 'r5m', 'rem4', 'rem5', 'rem45', 'rem4b']
 const ARM_LABEL: Record<Arm, string> = {
   built: 'arm 1, the rebuilt rule as committed (no plant; since the third ruling’s build it carries remedy 5, the plan’s R5s)',
   'r5g-before': 'arm 2, the rebuilt rule with R5g as before the ruling (the first person’s age throughout)',
@@ -1177,6 +1178,7 @@ const ARM_LABEL: Record<Arm, string> = {
   rem4: 'remedy 4 on the rebuilt rule (a covered watched year with m under 1 and savings at or above the steady path sets m back to 1)',
   rem5: 'remedy 5 on the rebuilt rule (a raise whose landing year stays covered stops at m = 1)',
   rem45: 'remedies 4 and 5 together on the rebuilt rule',
+  rem4b: 'the restore as the third rails’ council re-registered it (never in the first-death year; savings at or above the steady path times the larger of 1 and one over the centre’s scale; m = max(m after the rails, 1)), on the rule as built with R5s',
 }
 let ARM: Arm = 'built'
 /** The age the rails read in year `u` under the arm: R5g as built, or the first person's (arms 2 and 3). */
@@ -1388,6 +1390,18 @@ interface U4RowsReading {
    *  those years, the ones where a raise had fired the same year (undone or trimmed to 1); and line 4's years the remedy
    *  did not set back to 1 (by construction 0 under it). */
   restoreByYear?: number[]
+  /** The re-registered restore (`--arm=rem4b`): the restores that moved m (the multiplier after the rails was under 1;
+   *  the others followed a raise that had already reached 1 or more); those fired with a centre scale other than 1, and
+   *  the futures with one; cuts fired in the year after a restore, and of those the ones after a restore at a scale
+   *  other than 1; and line 4's years in the first-death year (where this restore never fires). Build check B2 (a year
+   *  its test names never closes with m under 1) is the multiplier proof: the replay sets m to at least 1 there, and
+   *  every row's living spending taken over entered is held against the replayed multiplier. */
+  restoreMoved?: number
+  restoreAtScale?: number
+  restoreAtScaleFutures?: number
+  cutAfterRestore?: number
+  cutAfterRestoreAtScale?: number
+  stuckInDeathYear?: number
   restoreFutures?: number
   restoreWithRaise?: number
   stuckNotRestored?: number
@@ -1632,6 +1646,12 @@ function newRowsReading(maxH: number, limited: boolean): U4RowsReading {
     landedEvents: { cut: 0, raise: 0, skip: 0 },
     fcCovered: { yearsStrict: 0, yearsLoose: 0, futuresStrict: 0, futuresLoose: 0 },
     restoreByYear: byYear(),
+    restoreMoved: 0,
+    restoreAtScale: 0,
+    restoreAtScaleFutures: 0,
+    cutAfterRestore: 0,
+    cutAfterRestoreAtScale: 0,
+    stuckInDeathYear: 0,
     restoreFutures: 0,
     restoreWithRaise: 0,
     stuckNotRestored: 0,
@@ -1734,6 +1754,10 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
   // tree carries it; the letter arm, which has no covered-year test at all, would have to plant it out.
   const REM5 = ARM !== 'letter'
   let restoredAny = false
+  const REM4B = ARM === 'rem4b'
+  let restoredAtScaleAny = false
+  /** The year before restored: 0 no, 1 at a centre scale of 1, 2 at another scale. */
+  let restoredLast = 0
   let raiseHeldAny = false
   let fcStrictAny = false
   let fcLooseAny = false
@@ -2205,6 +2229,31 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
         if (raise) acc.restoreWithRaise = (acc.restoreWithRaise ?? 0) + 1
         m = 1
       }
+      // The restore as the third rails' council re-registered it (`--arm=rem4b`): never in the first-death year; the
+      // savings at or above the steady-market savings the year opened with times the larger of 1 and one over the
+      // centre's scale in force; and m = max(m after the rails, 1), so a raise is never trimmed.
+      if (cut && restoredLast !== 0) {
+        acc.cutAfterRestore = (acc.cutAfterRestore ?? 0) + 1
+        if (restoredLast === 2) acc.cutAfterRestoreAtScale = (acc.cutAfterRestoreAtScale ?? 0) + 1
+      }
+      restoredLast = 0
+      if (REM4B && t !== d && watchedCovered && mHeld < 1 && S >= smidOpen * Math.max(1, 1 / centreScale)) {
+        restoredNow = true
+        restoredAny = true
+        if (acc.restoreByYear !== undefined) acc.restoreByYear[t]!++
+        if (raise) acc.restoreWithRaise = (acc.restoreWithRaise ?? 0) + 1
+        if (m < 1) {
+          m = 1
+          acc.restoreMoved = (acc.restoreMoved ?? 0) + 1
+        }
+        restoredLast = 1
+        if (centreScale !== 1) {
+          restoredLast = 2
+          restoredAtScaleAny = true
+          acc.restoreAtScale = (acc.restoreAtScale ?? 0) + 1
+        }
+      }
+      if (stuckThisYear && !restoredNow && t === d) acc.stuckInDeathYear = (acc.stuckInDeathYear ?? 0) + 1
       if (stuckThisYear && !restoredNow) acc.stuckNotRestored = (acc.stuckNotRestored ?? 0) + 1
       if (raiseHeldWhole) {
         raiseHeldAny = true
@@ -2252,6 +2301,7 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
     }
     if (watch !== undefined) acc.watch = watch
     if (restoredAny) acc.restoreFutures = (acc.restoreFutures ?? 0) + 1
+    if (restoredAtScaleAny) acc.restoreAtScaleFutures = (acc.restoreAtScaleFutures ?? 0) + 1
     if (raiseHeldAny) acc.raiseHeldFutures = (acc.raiseHeldFutures ?? 0) + 1
   } else if (acc.fcCovered !== undefined) {
     if (fcStrictAny) acc.fcCovered.futuresStrict++
@@ -3752,6 +3802,51 @@ function printQ4Like(readings: readonly U4SeedReading[]): void {
   console.log(`Of the ${n0(worded.length)} rows over the line as worded (m ≠ 1): ${n0(wordedThen.over)} are still over 2× against their open neighbours, ${n0(wordedThen.under)} are at or under 2×, ${n0(wordedThen.none)} have open neighbours that fired none, and ${n0(wordedThen.survivor)} are survivor-year rows, which have no open neighbour. Of the ${n0(wordedDefect.length)} m = 1 rows: ${n0(defectThen.over)} still over, ${n0(defectThen.under)} at or under, ${n0(defectThen.none)} with none fired, ${n0(defectThen.survivor)} survivor-year rows.\n`)
 }
 
+/** The re-registered restore (`--arm=rem4b`) against the rule as built: its own counts, build check B2, and the two
+ *  harm lines that need no new replay (H4, the lasting count against the plan as entered; H5, no "of 10" count falls). */
+function printRem4b(arm: readonly U4SeedReading[], built: readonly U4SeedReading[]): void {
+  console.log(`#### The restore as re-registered, against the rule as built (engine at ${[...new Set(arm.map((r) => r.commit))].join(', ')})\n`)
+  const sum = (xs: readonly number[] | undefined) => (xs ?? []).reduce((a, x) => a + x, 0)
+  const rows: string[][] = []
+  const h4: string[] = []
+  const h5: string[] = []
+  const RATCHET: Record<string, number> = { offtracktypical: 0.229, mortgage: 0.4315 }
+  for (const r of arm) {
+    const b = built.find((x) => x.key === r.key)
+    for (const k of GK) {
+      const u = r.rules[k]
+      const w = u?.rows
+      const ub = b?.rules[k]
+      if (u === undefined || w === undefined || ub === undefined) continue
+      const f = futuresOf(r, k)
+      const tag = `${r.key} ${KIND_LABEL[k]}`
+      if (ofTen(u.ruleSurvival) < ofTen(ub.ruleSurvival)) h5.push(`${tag}: ${ofTen(ub.ruleSurvival)} to ${ofTen(u.ruleSurvival)}`)
+      const excepted = r.key === 'dip' || r.key === 'daterepeat'
+      const floor = k === 'G0' && RATCHET[r.key] !== undefined ? RATCHET[r.key]! : u.enteredSurvival
+      const short = u.ruleSurvival < floor - 1e-12
+      if (short && !excepted) h4.push(`${tag}: ${pct(u.ruleSurvival, 2)} against ${pct(floor, 2)}`)
+      rows.push([
+        sn(r), KIND_LABEL[k],
+        `${pct(ub.ruleSurvival, 2)} (${ofTen(ub.ruleSurvival)}) / ${pct(u.ruleSurvival, 2)} (${ofTen(u.ruleSurvival)})`,
+        `${pct(u.enteredSurvival, 2)}${short ? (excepted ? ' (short; excepted)' : ' **short**') : ''}`,
+        `${n0(sum(w.restoreByYear))}; ${share(w.restoreFutures ?? 0, f)}; ${worstCell(r, worstYear(w.restoreByYear, w.ruleYearsByYear, f))}`,
+        n0(w.restoreMoved ?? 0), n0(w.restoreWithRaise ?? 0),
+        `${n0(w.restoreAtScale ?? 0)}; ${n0(w.restoreAtScaleFutures ?? 0)}`,
+        `${n0(w.stuckNotRestored ?? 0)} (${n0(w.stuckInDeathYear ?? 0)})`,
+        `${n0(w.cutAfterRestore ?? 0)} (${n0(w.cutAfterRestoreAtScale ?? 0)})`,
+        `${n0(ub.many.futuresAbovePlan)} / ${n0(u.many.futuresAbovePlan)}`,
+      ])
+    }
+  }
+  table(['Seed', 'Rule', 'Lasting (of 10): as built / with the restore', 'The plan as entered lasts', 'Restores: years; futures; the worst year', 'Of those years, m moved (it was under 1 after the rails)', 'A raise fired the same year (kept)', 'At a centre scale other than 1: years; futures', 'Line 4’s years with no restore (of them in the first-death year)', 'Cuts fired the year after a restore (after one at a scale other than 1)', 'Futures with a year above the plan: as built / with the restore'], rows)
+  const v = (line: string, fails: readonly string[]): Verdict => ({ line: `${line} (${n0(fails.length)} rows)`, holds: fails.length === 0, worst: fails.length === 0 ? 'None on any seed, either setting.' : '', fails: [...fails] })
+  console.log('Build check B2 (a year the restore’s test names never closes with m under 1) is read from the proof table: the replay sets the multiplier to at least 1 in every such year, and "Multiplier replayed" holds every row’s living spending taken over entered against it.\n')
+  printVerdicts([
+    v('H4 (skip on: lasting at or above the plan as entered on every seed but `dip` and `daterepeat`; skip off: `offtracktypical` at or above 22.90%, `mortgage` at or above 43.15%, every other seed but those two at or above as entered)', h4),
+    v('H5 (no "of 10" count under the rule as built falls)', h5),
+  ])
+}
+
 async function u4Main(arg: (flag: string) => string | undefined): Promise<void> {
   const kinds = (arg('rules')?.split(',') ?? [...RULE_KINDS]) as RuleKind[]
   for (const k of kinds) if (!RULE_KINDS.includes(k)) throw new Error(`unknown rule ${k} (G, G0 or FC)`)
@@ -3768,6 +3863,12 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
   const rerunFrom = arg('rerun-print')
   if (rerunFrom !== undefined) {
     printRerun(loadU4(rerunFrom))
+    return
+  }
+  const rem4b = arg('rem4b')
+  if (rem4b !== undefined) {
+    const [a, b] = rem4b.split(';')
+    printRem4b(loadU4(a!), loadU4(b!))
     return
   }
   const q4Like = arg('q4-like')
@@ -3834,7 +3935,7 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
 
 async function main(): Promise<void> {
   const arg = (flag: string) => process.argv.find((a) => a.startsWith(`--${flag}=`))?.slice(flag.length + 3)
-  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q4-like=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
+  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q4-like=') || a.startsWith('--rem4b=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
     await u4Main(arg)
     return
   }

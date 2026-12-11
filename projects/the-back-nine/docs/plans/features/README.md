@@ -45,6 +45,7 @@ and have drifted — open every cited line before acting on it.
 | [one-time-money-in-build-spec.md](one-time-money-in-build-spec.md) | One-time money in: an inheritance, a gift, a home sale (gap 5) |
 | [one-time-what-if-build-spec.md](one-time-what-if-build-spec.md) | The Action Items switch for one-time money |
 | [pay-less-tax-all-in-build-spec.md](pay-less-tax-all-in-build-spec.md) | Build spec: pay-less-tax ranks on ALL-IN COST |
+| [reacting-spending-build-spec.md](reacting-spending-build-spec.md) | Spending that reacts to the markets (gap 9) |
 | [record-card-seat-build-spec.md](record-card-seat-build-spec.md) | The record card's seat |
 | [schema-v4-old-copy-refusal-build-spec.md](schema-v4-old-copy-refusal-build-spec.md) | Schema version 4: an older copy refuses a current save |
 | [spending-line-repeat-and-rate-build-spec.md](spending-line-repeat-and-rate-build-spec.md) | Spending lines that repeat or grow at their own rate, and loans that end (gap 4) |

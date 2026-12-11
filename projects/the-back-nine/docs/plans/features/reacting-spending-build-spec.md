@@ -26,10 +26,12 @@ execution: code
 - **Stop conditions:**
   1. A hand fixture disagrees with the engine. Fix the engine or the derivation; never re-pin to the engine's number.
   2. A run with no style chosen moves any existing key (a failing byte-identity test, or the weekly identity run moving a key no commit predicted).
-  3. U12 or U4 measures one of B9's readings (R5) pushing the rule's odds up by more than the rule row discloses, or U12 finds a seed where more than 1 future in 10 first crosses a rail in a year whose cause is not the markets (R5p). Stop before the next unit and take that reading to `/council`.
+  3. A reading of B9's (R5) is the rosy one, or the plan's own events drive a rule. Take it to `/council` before the next unit starts (U5's rule seeds and U6 wait on U4's judgment). Three tripwires:
+     - U4 flips a reading to its alternative and the rule's printed count (on the headline's coarse grid) falls on any dev seed: B9's reading is the higher one.
+     - Guardrails: more than 1 future in 10 on any seed crosses a rail in a year the markets did not cause (R5p). U12 judges it on first crossings with the skip off; U4 judges it again on every crossing through the rule.
+     - Floor and Ceiling: on any seed the steady future's savings fall under the lower bound's share of their start-year level (U12), so the plan alone, with no bad market, puts spending at the bound.
   4. A unit would change the relief line's words or count, the headline's key, the date's key or the solver's ranking.
   5. U7's seat measurement finds no seat that keeps the rule's count and its facts in the first frame at 1440×731, on either route. Take the seat to `/council`.
-  6. U4's timings break one of the two budgets in the Risks table's cost row. Fix the cost before U5.
 
 ---
 
@@ -49,10 +51,10 @@ The register's relief-line entry asked for the same construct from the other sid
 
 **The two rules**
 
-- R1. **Guardrails** follows RightCapital's definition as restated in `docs/research/rightcapital-spending-strategies.md` (*Guardrails*): a starting withdrawal rate, a cut when the year's rate runs a set share above it, a raise when it runs a set share below, both only before a set age, and an optional skipped inflation raise after a year whose return was zero or negative. Defaults are RightCapital's: age 80; 20% above cuts 10%; 20% below raises 10%; the skip on; the starting rate calculated.
+- R1. **Guardrails** follows RightCapital's definition as restated in `docs/research/rightcapital-spending-strategies.md` (*Guardrails*): a starting withdrawal rate, a cut when the year's rate runs a set share above it, a raise when it runs a set share below, each only before its own set age, and an optional skipped inflation raise after a year whose return was zero or negative. Defaults are RightCapital's: before age 80, 20% above cuts 10%; before age 80, 20% below raises 10%; the skip on; the starting rate calculated.
 - R2. **Floor and Ceiling** follows the same document (*Floor and Ceiling*): the starting year's living spending over that year's opening savings is held as a rate, each later year's living spending is that rate times the year's opening savings, and it is held between a lower and an upper bound set from the plan's own spending (R5e says which year's). Defaults are RightCapital's: 15% below, 20% above. On a plan with level spending, RightCapital's worked example holds to the dollar ($70,000 on $2,000,000; openings of $2,100,000, $1,650,000 and $2,500,000 give $73,500, $59,500 and $84,000).
 - R3. A style is off unless the household chooses one. A plan with no style runs exactly as it does today, byte for byte.
-- R4. Every setting is the household's to edit: Guardrails' age, both trigger shares, both step sizes, the skip box, and the starting rate (calculated or typed); Floor and Ceiling's two shares. Each setting has one allowed range, named once (KTD12).
+- R4. Every setting is the household's to edit: Guardrails' two ages (the cut's and the raise's, as RightCapital's form has them), both trigger shares, both step sizes, the skip box, and the starting rate (calculated or typed); Floor and Ceiling's two shares. Each setting has one allowed range, named once (KTD12).
 - R5. Where RightCapital's pages are silent, B9 reads the rule as below. Each row is recorded as B9's reading in the methodology seat (R24). U12 measures what the plan as entered can show about each, U4 measures the rest through the rule, and no fixture pins a row before its measurement (KTD15).
 
 | ID | The question RightCapital leaves open | B9's reading | Source |
@@ -61,56 +63,58 @@ The register's relief-line entry asked for the same construct from the other sid
 | R5b | Is the calculated starting rate one figure for the plan, or one per future? | One per future, from that future's own start year | council |
 | R5c | Is a skipped raise ever made up? | Never | council |
 | R5d | What does the watched rate count? | Dollars leaving savings to fund the year (spending, tax and health premiums, after income) over the year's opening savings (KTD9). A conversion's amount and a required withdrawal moved to the brokerage account never count. The tax a conversion causes does | council; premiums and a conversion's tax counted are the pilot's |
-| R5e | How does the rule meet a plan whose spending changes by year? | As a multiplier on that same year's living spending as entered, so budget windows survive. Floor and Ceiling's bounds are therefore 85% and 120% of that year's entered spending, where RightCapital's are level from the first year. On a level plan the two are the same | council; the bounds' consequence is named by the pilot |
-| R5f | What happens to Guardrails at the first death? | The starting rate, typed or calculated, is set again from the survivor's first year. That year fires no cut and no raise; the skip still can | council |
-| R5g | Whose age is "age 80"? | The first person's (RightCapital's form: "the client's age"), counted from their birth year whether or not they are living. The test reads the age in the year the rate was watched | RightCapital's form; "living or not" is the pilot's |
+| R5e | How does the rule meet a plan whose spending changes by year? | As a multiplier on that same year's living spending as entered, so budget windows survive. Floor and Ceiling's bounds are therefore 85% and 120% of that year's living spending as entered, where RightCapital's are level from the first year. On a level plan the two are the same | council; the bounds' consequence is named by the pilot |
+| R5f | What happens to Guardrails at the first death? | The starting rate, typed or calculated, is set again from the survivor's first year: that year's watched rate under the rule's own spending. That year fires no cut and no raise; the skip still can. The multiplier carries through the death unchanged, so earlier cuts, raises and skips are never undone | council; the multiplier carrying through is the pilot's |
+| R5g | Whose age is "age 80"? | The first person's (RightCapital's form: "the client's age"), for both ages, counted from their birth year whether or not they are living. Each test reads the age in the year the rate was watched | RightCapital's form; "living or not" is the pilot's |
 | R5h | What is "the previous year's return" in a stress year with a market drop? | The drop counts as that year's return. No screen reaches this in this build (Stress Test runs without the rule, R23); it is pinned at the engine only | council |
 | R5i | Zero or negative in which dollars? | Before inflation, as RightCapital's form means it. In B9's today's-dollar engine that is a real return at or below `1/(1 + i) − 1`, where `i` is the run's expected inflation | the council's frame rule; KTD5 |
 | R5j | What if a skip lands in the same year as a cut or a raise? | Both apply | pilot |
 | R5k | Does Floor and Ceiling change at a death? | No reset. The death year moves nothing by itself, but a survivor who draws more runs savings down faster, so later years' spending falls with them. U4 measures the survivor years | pilot |
-| R5l | After a cut is stopped at essentials (R7), does the rule keep counting down? | No. The multiplier never goes below the spending actually taken, so a later raise starts from the essentials level | council (its architect seat: "state = spend taken") |
+| R5l | After a year is stopped at essentials (R7), by a cut, a skip or both, does the rule keep counting down? | No. The multiplier never goes below the spending actually taken, so a later raise starts from the essentials level | council (its architect seat: "state = spend taken") |
 | R5m | Do cuts and raises repeat? | Yes. Every year the rate sits past a rail fires again, so cuts compound and raises have no cap, as RightCapital's rule reads | pilot, the literal reading |
-| R5n | What if the starting rate is zero (income covers the whole start year)? | That future has no rails: no cut and no raise fires in it, and the skip still can. A typed rate of 0 is refused in the drawer | pilot |
+| R5n | What if the starting rate is zero (income covers the whole start year)? | Until its starting rate is set again at the first death (R5f), that future has no rails: no cut and no raise fires, and the skip still can. A zero rate set at the death removes the rails from then on. A typed rate of 0 is refused in the drawer | pilot |
 | R5o | What happens once savings are gone? | The rule stops reacting. The future has run out and is counted so (R13, fact 3) | pilot |
-| R5p | The rate also moves for reasons that are not the markets: a Social Security claim starting, a budget window ending, a conversion's tax, premiums changing at 65, income above spending. Do those fire the rule? | Yes, as RightCapital's rate counts every withdrawal. U12 counts first crossings by cause on the dev seeds (stop condition 3) | pilot |
+| R5p | The rate also moves for reasons that are not the markets: a Social Security claim starting, a budget window ending, a repeat line charged, a loan's last payment, a conversion's tax, premiums changing at 65, required withdrawals starting, income above spending. Floor and Ceiling's savings fall the same way under a planned drawdown. Do those move the rule? | Yes, as RightCapital's rate counts every withdrawal. U12 and U4 count crossings by cause on the dev seeds (stop condition 3) | pilot |
 | R5q | What happens to a typed starting rate when the plan is edited? | It stays as typed until the household changes it | pilot |
 
 **Which dollars move**
 
-- R6. A rule moves living spending only. Loan payments, entered out-of-pocket medical, health premiums and tax are never moved by a cut or a raise.
+- R6. A rule moves living spending only. Loan payments, entered out-of-pocket medical, health premiums and tax are never moved by a cut or a raise. One exception is said plainly wherever the rule is described (R8's question, R24): on a plan with no budget, a premium or a tax the household folded into its one spending figure cannot be told apart from living spending, so a raise raises it too; the hold figure keeps a cut off it.
 - R7. A rule never asks for less than the household's essentials. With a budget, those are the lines marked essential. A cut that would go below them stops at them.
-- R8. A plan with no budget is asked one question, how much has to hold, shown only once a style is picked. The question says what the figure must cover: whatever of the spending figure is not the household's to cut (its out-of-pocket medical, and any premium or tax that figure already holds). A blank means not answered, never $0 and never the spending figure. The drawer saves no rule without an answer, and a missing answer never withholds the plan-as-entered answer.
+- R8. A plan with no budget is asked one question, how much has to hold, shown only once a style is picked. The question says what the figure must cover: whatever of the spending figure is not the household's to cut (its out-of-pocket medical, and any premium or tax that figure already holds). It is asked in the period the spending figure is entered in (a month or a year), and its label names that period. A blank means not answered, never $0 and never the spending figure. The drawer saves no rule without an answer, and a missing answer never withholds the plan-as-entered answer.
 - R9. The words say the rule never asks the household to spend below its essentials. No string promises spending cannot fall below them: a future that runs out still runs out.
 
 **The answer**
 
 - R10. The headline count, the date route's date and the solver's ranking stay on the plan as entered. No solver run carries the rule.
-- R11. When a style is chosen, the rule's reading is its own labelled row on Retirement → Analysis → Probability, the first row of the headline's row block: the rule named from the reading's own recorded style, its own count, its own caption. It fades with the headline while a run is in flight, and its seat is reserved while the chosen style or the last-read style is a rule. While a rule row shows, the headline names itself as the plan as entered.
-- R12. On the date route the rule's date shows beside the entered date, each named, with R13's facts read at the rule's date. Each state has words: the rule's date earlier, the same (said, never collapsed into one date), later, not found in the window while the entered date is, found while the entered date is not, and provisional.
-- R13. The rule's row carries four facts from the same run, kept apart, each naming the futures it counts. The words are written only after U4 has measured each fact on the dev seeds.
-  1. **The drift.** The typical future's living spending under the rule against the plan, at one named late age: the median over the futures with someone living that year. The row names the age and whose it is.
-  2. **The cuts.** Guardrails: how many futures took at least one cut, at the plan's own cut size, outside fact 4's window. Floor and Ceiling: how many futures spent at the lower bound in some year. Both: the 1-in-10 deepest year, as the rule's spending against that same year's plan, over all futures, both dollar figures shown. Depth is what the rule asks for, read up to the year a future runs out.
+- R11. When a style is chosen, the rule's reading is its own labelled row on Retirement → Analysis → Probability, the first row of the headline's row block: the rule named from the reading's own recorded style, its own count, its own caption. It fades with the headline while a run is in flight, and its seat is reserved while the chosen style or the last-read style is a rule. Whenever the plan holds a style, the lead sentence that heads all five Analysis tabs names its count as the plan as entered, without the rule (R23).
+- R12. On the date route the rule's date shows inside Probability's own panel, under the entered date and never in the lead shared by the five tabs, each date named, with R13's facts read at the rule's date. Each state has words: the rule's date earlier, the same (said, never collapsed into one date), later, not found in the window while the entered date is, found while the entered date is not, neither found, and provisional. A what-if's side shows no rule count on this route (it runs at one stop, not a sweep).
+- R13. The rule's row carries four facts from the same run, kept apart, each naming the futures it counts. Every figure is living spending under the rule against that year's living spending as entered; loans, medical, premiums and tax are in neither side, so they cannot thin a cut. The words are written only after U4 has measured each fact on the dev seeds.
+  1. **The drift.** The typical future's living spending under the rule against the plan, at one named late age: the median over the futures with someone living that year. A future that has run out stays in it at what the rule was asking when the money ran out, so the futures cut deepest are not dropped. The row names the age and whose it is.
+  2. **The cuts.** Guardrails: how many futures had their spending cut at least once, at the plan's own cut size, outside fact 4's window; a cut the essentials stopped whole changed no spending and is not counted here. Floor and Ceiling: how many futures spent at the lower bound in some year. Both: the 1-in-10 deepest year, as the rule's spending against that same year's plan, over all futures, both dollar figures shown. Depth is what the rule asks for, read up to the year a future runs out.
   3. **The run-outs.** How many futures still run out, counted on their own.
-  4. **After a death.** Guardrails: cuts in the three years after the first death, counted apart and never inside fact 2's count. Floor and Ceiling has no cut event: its fact is the survivor years' spending against the plan.
-- R14. Copy never says "safer" and never prints "about 0 of 10" (a count of none uses the wording the run-out share already uses). Where the rule's count is lower than the plan's, the row says the raises cost odds; if U4 finds the futures the rule lost took no raise, those words go to `/council` instead.
+  4. **After a death.** Guardrails: cuts that land in the three years after the first death, counted apart and never inside fact 2's count. Floor and Ceiling has no cut event: its fact is the survivor years' spending against the plan.
+- R14. Copy never says "safer" and never prints "about 0 of 10" (a count of none uses the wording the run-out share already uses). Where the rule's count is lower than the plan's, the row says so. It adds that the raises cost odds only when this run's own lost futures spent above the plan (a Guardrails raise, or a Floor and Ceiling year above the plan); otherwise it names no cause.
 - R15. The relief line, its words and its count are untouched, and the essentials pass never runs under a rule.
-- R16. A rule that cannot be read leaves the plan-as-entered answer standing and shows the rule's reading as unread, with its reason. Two causes: a failure inside the rule's pass, and a chosen style the run could not build (a what-if copy with no budget and no hold figure).
+- R16. A rule that cannot be read leaves the plan-as-entered answer standing and shows the rule's reading as unread, with its reason. Two causes: a failure inside the rule's pass, and a chosen style the run could not build (a what-if copy with no budget and no hold figure). A rule chart whose one-future run failed shows the same unread words, never "the rule did not fire".
 
 **Choosing a style**
 
 - R17. The Living expenses drawer offers the style (keeps pace with inflation, Guardrails, Floor and Ceiling), the chosen style's settings as a fieldset with a legend and labelled inputs, and R8's question. The Expenses page's Living card names the chosen style. First-run setup opens the same drawer and shows the same section, with keeps pace with inflation chosen.
-- R18. The Action Items tray gains a Retirement Spending select: keeps pace with inflation and the two rules, each rule at its defaults unless the plan already holds that rule's settings. A what-if that changes the style shows each side's rule reading (a side with no rule shows none), and a style-only change never reads as "both read X of 10". Apply replaces the plan's style with the what-if's.
+- R18. The Action Items tray gains a Retirement Spending select: keeps pace with inflation and the two rules, each rule at its defaults unless the plan already holds that rule's settings. A what-if that changes the style shows each side's rule reading (a side with no rule shows none), and a style-only change never reads as the two sides being the same, on any tab that compares them (KTD16). Apply replaces the plan's style with the what-if's.
 - R19. The chosen style and its settings are saved with the plan and with a kept what-if. The hold figure is a fact of the plan, saved beside the spending figure.
 
 **The charts**
 
 - R20. With Guardrails chosen, Retirement Details offers a Guardrails chart: each year's watched rate as bars with the upper and lower rails, beside the year's living spending with the plan as entered drawn over it.
 - R21. With Floor and Ceiling chosen, Retirement Details offers a Floor and Ceiling chart: each year's living spending with the lower and upper bounds drawn over it, and the total living spending over the plan. No line is labelled with the bare word "floor", which in B9 means the essentials.
-- R22. Every line has its own dash pattern and a worded label, a cut and a raise year each carry a shape, the chart's text description names the cut, raise and skip years, and a future in which the rule never fired says so in words. Colour is never the only signal.
+- R22. Every line has its own dash pattern and a worded label. A cut year and a raise year each carry a triangle, and a skip year carries its own different mark (the skip is the rule's commonest event, and a future with only skips must not look like one where nothing happened). The chart's text description names the cut, raise and skip years, and a future in which the rule never fired says so in words. Colour is never the only signal.
 
 **The other screens**
 
-- R23. The Snapshot's ring card, Stress Test, the Social Security comparison, Tax Strategies, the Cash Flows year table and Retirement Details' existing withdrawal-rate chart stay on the plan as entered. When a style is chosen each says so in one line that names the rule, says its figures are the plan as entered without it, claims no direction, and says where the rule's own reading is. Why each stays: ranking claim ages or strategies under a rule rewards the one that forces more cuts (the Honesty Hawk's veto reaches both); a count under a rule may not show without its four facts, which do not fit under each Stress Test bar or on the ring card; and a table may not pair the rule's spending with the plan's balances (insight 056).
+- R23. Every surface that shows a figure from a run, other than the rule's own row and charts, stays on the plan as entered. When the plan, or a side the surface draws, holds a style, it says so in one line that names the rule, says its figures are the plan as entered without it, and says where the rule's own reading is. It claims no direction, with one exception: where the headline's own run reads the rule's count lower than the plan's, the line says the rule's reading is lower.
+  - The surfaces, at the least: the lead sentence shared by the five Analysis tabs (which covers Confidence, Comparisons, Savings and Retirement Details' other charts); the Odds by stop year chart's notes; the Snapshot's ring card; Stress Test; the Social Security comparison; Tax Strategies; Cash Flows (the year table and Maps); Health Care's lifetime cost; and Probability's Recommended half (KTD10). U9 finds the rest from the code: every reader of the headline's result or of a table lane.
+  - Why each stays: ranking claim ages or strategies under a rule rewards the one that forces more cuts (the Honesty Hawk's veto reaches the solver's pick wherever it shows); a count under a rule may not show without its four facts, which do not fit under each Stress Test bar or on the ring card; and a table may not pair the rule's spending with the plan's balances (insight 056).
 - R24. The methodology screen gains a seat for the spending rules, shown when the plan holds a style: what each rule does, and each of R5's readings named as B9's.
 
 **Engine honesty**
@@ -139,6 +143,8 @@ The register's relief-line entry asked for the same construct from the other sid
 - Considered and not built: a rule-pass retry or recovery mode beyond R16's unread reading. Evidence that would change it: a rule pass failing on a dev seed.
 - Considered and not built: a cheaper rule pass that runs only near the entered date, or in a second narrower sweep. The date route's own law says an offset that was not run voids "earliest", so the rule's date would stop being the true first stop on the rule's curve.
 - Considered and not built: the rule as a run option beside the params, so each caller opts in. One owner of "the plan as entered" (KTD10) does the same job with one test.
+- Considered and not built: stripping the rule from any what-if that holds a claim-age, conversion or withdrawal-order lever. A household's own what-if shows each side's rule row with its four facts, so a side that wins by more cuts shows those cuts; and such a strip would hide the rule on a what-if that also changes the style. Only the solver's own pick is stripped (KTD10).
+- Considered and not built: a browser timing protocol and a stop condition on the rule pass's run time. The app has no time limit, a slow pass is never a wrong answer, and the one hard limit (the fit gate's wait) is read by CI on the rule seed itself.
 
 #### Deferred to Follow-Up Work
 
@@ -149,6 +155,8 @@ Each is filed in `docs/backlog.md` by U10.
 - The rule's reading under each Stress Test bar, in the Social Security comparison and on the Winner card. With it: Stress Test's out-of-pocket stress raising the hold figure by the dollars it raises the spending, and R5h reached from a screen.
 - A re-key of the headline, the date and the solver's ranking to the rule. This is Briggsy's D1 call; the council row's dissent says what would flip it.
 - A one-person dev seed: every seed is a couple today, so no rule seed can show a single household.
+- The year-by-year views on the rule's track for a side that holds a style: Cash Flows' year table and the Analysis tabs' charts. The rule-track rows carry the rule pass's own balances (KTD8), so nothing would pair the rule's spending with the plan's balances; until it is built, R23's line on those screens is a stopgap (D7).
+- A what-if side's rule reading on the date route (R12).
 
 ### Sources
 
@@ -168,12 +176,12 @@ Each is filed in `docs/backlog.md` by U10.
 - KTD2. **One module, `src/engine/spendingRule.ts`, owns the rule, and each loop calls it at two points.** Each loop keeps its literal read of `netWithdrawals[t]`, which is also its end-of-data guard and sits before the year's market drop. The rule's net for the year is formed after the drop and before the first reader of the net (`stepYear` in `runDecumulation`, `src/engine/decumulation.ts`; the funding need in `runTaxAwareDecumulation`, `src/engine/taxOverlay.ts`, which reads the net in three places), as a choice whose no-rule arm is the literal value untouched (the pattern `simulate` already uses where the essentials vector is chosen). After the year settles, each loop hands the module the year's watched rate and return, which set next year's state. The helper pattern is `stockDropAt` / `droppedState`. New arguments are appended after `stockShocks`, never inserted.
 - KTD3. **The rule's year is the as-entered year plus a delta, and the engine clamps where a household could not have been refused.** `cashTermsForYear` (`src/engine/simulate.ts`) runs before the loops, so the rule's pass gets per-year vectors from it, added as extra locals beside the untouched expressions: the net before its clamp at 0, the year's living spending `L`, and the dollars a cut may take `X`.
   - `L` is the year's spending captured before the loan is added, less the held medical: `min(M, S)` in every year a medical figure `M` is entered. Under a budget the compiled budget folds medical into its fixed part and has no field for it, so intake writes the figure onto the rule (a test holds it equal to what the budget folds in). Rejected: a medical field on the compiled budget, which would move every budget seed's inputs digest.
-  - `X` under a budget is the year's extras, rated extras included. Without one it is the spending less the larger of the hold figure and the medical, the hold figure first clamped to the year's spending and stepped down in a survivor year by `budgetlessSurvivorSpending`. `X` is floored at 0 and never above `L`. The engine never refuses a hold figure above the spending (R28); the precedent is the medical figure above the spending, which the composition clamps.
+  - `X` under a budget is the year's extras, rated extras included. Without one it is the spending less the larger of the held figure and the medical. The held figure is the hold figure stepped down in a survivor year the way the spending is (`budgetlessSurvivorSpending`, the medical held whole), and only then clamped to the year's spending; clamping first would step it twice. `X` is floored at 0 and never above `L`. The engine never refuses a hold figure above the spending (R28); the precedent is the medical figure above the spending, which the composition clamps.
   - With multiplier `m`, the rule's spending is the entered spending plus `max(−X, (m − 1) × L)`, and the rule's net is the pre-clamp net plus that delta, clamped at 0. A multiplier of exactly 1 adds an exact 0.
   - Rejected: scaling the assembled withdrawal vector, which is already netted against income and clamped.
 - KTD4. **Both rules are a multiplier `m` on `L` with per-future state.**
   - The module's opening facts for a future: its start year (R5a), its first death, the first person's age by year (R5g), and the start year's opening savings.
-  - Guardrails: `m` starts at 1 in the start year. After each settled year whose age is under the limit, a rate more than the upper share above the starting rate multiplies next year's `m` by one minus the cut, and a rate more than the lower share below multiplies it by one plus the raise; strictly more than on both, every year again (R5m). When a cut was stopped at essentials, `m` is floored at the year's taken multiplier, `1 − X/L` (R5l). A starting rate of zero means no rails (R5n). A year whose opening savings are zero settles nothing (R5o).
+  - Guardrails: `m` starts at 1 in the start year. Each settle runs in this order. First, if the settled year was stopped at essentials for any cause, `m` is set to that year's taken multiplier, `1 − X/L` (R5l). Then a rate more than the upper share above the starting rate, in a year whose age is under the cut's age, multiplies `m` by one minus the cut; a rate more than the lower share below, under the raise's age, multiplies it by one plus the raise; strictly more than on both, every year again (R5m). Then a skip multiplies it (KTD5). At the first death only the starting rate is set again, and `m` carries through (R5f). A starting rate of zero means no rails (R5n). A year whose opening savings are zero settles nothing (R5o).
   - Floor and Ceiling: `m` is the year's opening savings over the start year's opening savings, held between one minus the lower share and one plus the upper share. This is RightCapital's rate times savings on a level plan, written so the start year's `m` is exactly 1.
   - "Opening savings" is KTD9's one figure.
 - KTD5. **The skip reads a nominal return in a real-dollar engine through one named inflation figure.** The engine's returns are real and it holds no per-future inflation. Neither loop keeps the year's blended return today, so the rule's pass derives it from the year's stock and bond returns and the target weight, on the rule's path only; in a `stockShocks` year the opening drop is folded in by a stated formula that is safe when the balance before the drop is zero (R5h). The skip fires when that real return is at or below `1/(1 + i) − 1`, with `i` the run's `market.inflation.mean` plus any `inflationShift`, read through the helper `shockYearRealStock` already uses and never re-derived. A skip multiplies `m` by `1/(1 + i)`. Rejected: triggering on a real return at or below zero, which would fire whenever the nominal return is under about 3%, far more often than RightCapital's rule; U12 measures the size of that difference.
@@ -182,44 +190,46 @@ Each is filed in `docs/backlog.md` by U10.
   - The first failure in any future voids the whole rule reading, never a part of it, and the rule's pass stops for the remaining futures.
   - The result carries the rule as unread with a reason, in a shape that crosses the wire, and the entered answer stands (R16).
   - On the date route an unread candidate voids only the rule's date.
+  - The rule lane's one-future run (KTD8) fails the same way: it returns no rule-track rows, and the chart shows R16's unread words. "The rule did not fire" prints only from rule-track rows whose events are present and empty.
   - Rejected: the `FloorTrack` failure shape, where one catch makes the whole candidate infeasible.
 - KTD7. **The result is `Distribution.rule`, appended after `floor` and absent without a rule.** It carries:
   - the rule pass's survival fraction and per-future depletion years;
-  - one set of numbers per future: the lowest ratio of the rule's spending to the entered spending with its year and that year's two dollar figures, and counts of cuts, raises, skips, years held at essentials, years at each bound, and cuts inside the after-death window;
-  - per year, the median ratio of the rule's spending to the entered spending over the futures with someone living, and that count, reduced inside the engine the way the fan's bands are. The result holds no per-future-per-year array.
+  - every ratio and dollar figure on living spending: the rule's living spending (`L` plus the year's delta) over that year's `L` (R13);
+  - one set of numbers per future: the lowest ratio with its year and that year's two dollar figures, and counts of cuts that changed spending, cuts stopped whole at essentials, raises, skips, years held at essentials, years at each bound, years spent above the plan, and cuts that land inside the after-death window;
+  - per year, the median ratio over the futures with someone living, and that count, and the same pair over the futures in a survivor year (Floor and Ceiling's fact 4), each reduced inside the engine the way the fan's bands are. A future that has run out keeps the ratio the rule was asking when it ran out. The result holds no per-future-per-year array.
   - "No value" is a numeric sentinel, never `NaN` or `Infinity`.
   - One pure function in `src/engine/spendingRule.ts` reduces this to R13's facts. Probability's row and the date sweep both call it, so each date candidate keeps the rule's survival and its reduced facts, and the rule's date reads its own candidate's facts (R12).
   - U4 may trim or add a field before any screen reads one. The wire (`src/engine/engineProtocol.ts`, `engineWire.ts`) enumerates each field by hand. The `horizon <= 0` branch fills the rule's arrays as it fills the floor's.
-- KTD8. **The ledger gains a `'rule'` track whose rows carry what the rule did.** `ledgerTrack` becomes `'full' | 'floor' | 'rule'`. A rule-track row carries, as keys present only on that track: the spending taken, the spending as entered, the watched rate, the year's bounds (the two rails, or the two bounds in dollars) and the year's events. Today a row's spending, and its income-not-kept figure, are joined after the loop from the as-entered cash terms; on the rule track both read the rule's spending. The table lanes (`src/ui/workbench/tableRun.ts`) gain a rule lane read only by R20 and R21's charts, so no surface pairs rule rows with plan-as-entered figures (insight 056). The ledger refuses a market-drop run today; the rule lane inherits that.
+- KTD8. **The ledger gains a `'rule'` track whose rows carry what the rule did.** `ledgerTrack` becomes `'full' | 'floor' | 'rule'`. A rule-track row carries, as keys present only on that track: the living spending taken, the living spending as entered, the watched rate, the year's bounds (the two rails, or the two bounds in dollars) and the year's events. Today a row's spending, and its income-not-kept figure, are joined after the loop from the as-entered cash terms; on the rule track both read the rule's spending. The table lanes (`src/ui/workbench/tableRun.ts`) gain a rule lane read only by R20 and R21's charts, so no surface pairs rule rows with plan-as-entered figures (insight 056). The ledger refuses a market-drop run today; the rule lane inherits that.
 - KTD9. **The watched rate and the opening savings are each one function over plain numbers, beside `ledgerRowStartTotal` in `src/engine/sequencing.ts`.** That file is already imported by the screens, so the layer rule holds.
   - Opening savings: the year's total after any market drop, less an inherited balance that leaves the run that year, the HSA included. Today the chart subtracts the leaving balance and the loop's own total does not; one figure serves both rules, both loops and every chart.
   - The watched rate: the dollars drawn from the three account kinds, the HSA's spending and an inherited IRA's spent part, over the opening savings. On the overlay-free spine it is the year's net withdrawal over the opening savings.
   - The loops call the functions with their own locals and the row readers call them with the row's fields, in the same order of arithmetic, so a test can hold every rule-track row's rate exactly equal to the function over that row (R29).
   - Three screens read a withdrawal rate today (`src/ui/screens/retirement/analysisRuns.ts`, `retirementDetailsView.ts`, `src/ui/screens/dashboard/snapshotView.ts`); all three move to the shared functions. Their figures do not change: the ledger refuses a market-drop run, so "after any drop" is "before" for every chart.
-- KTD10. **One intake function owns "the plan as entered", and a run carries the rule only where its reading is shown.**
-  - Carried: the headline run, every date candidate, the tray's Probability what-ifs (kept ones included) and the rule lane's table run.
-  - Stripped: the solve (`buildSolveRequest`, `src/intake/solveDispatch.ts`, whose base every fingerprint is built from, so `solverRunFingerprint` and `SOLVER_CODE_VERSION` do not move and choosing a style never marks a saved recommendation out of date); the spend solve, stripped inside `solveSpend` (`src/engine/spendSolve.ts`) because the identity recorder calls it directly; Stress Test's copies; the Social Security comparison; Tax Strategies' what-if slots; calibration's without-conversions run; the copay count; the conversion counter; the health line's plan run; the date sweep's band re-run; and every table lane but the rule's. `copyRunFor` (`src/ui/workbench/whatIfRun.ts`) and the conversion counter's request strip by default, and only the tray's Probability slot asks to keep the rule.
+- KTD10. **One function owns "the plan as entered", and a run carries the rule only where its reading is shown.** The function lives in `src/shared`, beside `SimulationParams`, because the engine's `solveSpend` must call it and the engine may import only the shared layer.
+  - Carried: the headline run, every date candidate, the tray's what-if, a kept what-if shown on either side of Probability, and a carried side's rule lane.
+  - Stripped: the solve (`buildSolveRequest`, `src/intake/solveDispatch.ts`, whose base every fingerprint is built from, so `solverRunFingerprint` and `SOLVER_CODE_VERSION` do not move and choosing a style never marks a saved recommendation out of date); the spend solve, stripped inside `solveSpend` (`src/engine/spendSolve.ts`) because the identity recorder calls it directly; Stress Test's copies; the Social Security comparison; Tax Strategies' what-if slots; calibration's without-conversions run; the copay count; the conversion counter; the health line's plan run; the date sweep's band re-run; every table lane but the rule's; and Probability's Recommended half, which is the solver's own pick (R23's reason; it shows R23's line in place of a rule row). `copyRunFor` (`src/ui/workbench/whatIfRun.ts`) and the conversion counter's request strip by default; the tray's what-if slot, and the compare slot while it shows a kept what-if, ask to keep the rule.
   - The Roth two-arm preview has no caller in the app today and is not touched.
   - One cross-builder test lists each run and whether it carries the rule (the yield profile's test in `src/intake/__tests__/taxableYield.test.ts` is the pattern).
   - Date candidates keep the key, so each candidate's one call yields the rule's survival beside the entered one, and the rule's date is the stop that clears the same bar on the rule's curve. `passesPerCandidate` (`src/engine/dateSearchProfile.ts`) becomes `1 | 2 | 3`; nothing but two test pins reads it.
 - KTD11. **The saved plan takes one schema step for the style, the hold figure and the tray lever together.** `draft` gains the style (its tag and every setting) and, apart from it, the hold figure as a fact of the plan (R19); the what-if lever kind lands in the same step, from the current version to the next (14 to 15 if this lands before the early-withdrawal plan, which words its own step the same way).
   - The loans step `86c96e0bf` is the template; the floor is raised in its own later commit, and the old-copy refusal is proven on the step's parent (insights 150, 151).
   - The lever carries the whole style record with a none choice, the Roth lever's shape (insight 167). It never carries the hold figure.
-  - The style stores an age, never a calendar year.
+  - The style stores two ages (the cut's and the raise's), never a calendar year.
   - The hold figure is kept when the style returns to keeps pace with inflation, and dropped by the drawer when the plan takes a budget. The codec checks its own range only and never refuses it against the spending or beside a budget: a legal edit elsewhere must never make a plan unsaveable. Intake ignores it under a budget.
 - KTD12. **The defaults and the allowed ranges each live once, outside the engine's constants.** The defaults are a cited record in `src/intake/spendingRuleDefaults.ts`, read by the drawer, the tray and the dev seeds and never by the engine; `STRESS_RANGES` in `src/intake/stress.ts` is the pattern, and a test pins each value to its key and its citation. The ranges are appended to `src/shared/spendingBounds.ts`, which already holds the loans' and the lines' bounds. This departs from the council's words ("the constants table") and keeps their purpose, one cited home never retyped: `docs/architecture.md` §8 already sends figures the household sees outside the constants module, and a key inside it must be consumed by a run, which a prefill never is.
-- KTD13. **The hold figure is asked in the spending figure's own frame.** It includes out-of-pocket medical and excludes loans, as the spending figure does. The Living drawer's Save refuses a figure above the spending or below the entered medical, by the field. A later edit elsewhere that crosses either line (the Medical drawer, a tray lever) is not refused: the engine clamps (KTD3) and `validateDraft` (`src/intake/sanity.ts`) carries a note, never a block, as it does today for medical above spending.
+- KTD13. **The hold figure is asked in the spending figure's own frame.** It includes out-of-pocket medical and excludes loans, as the spending figure does. It is typed and shown in the period the spending figure is typed in, with that period in its label, and stored as a yearly figure as the spending is; a monthly figure read as yearly would hold a twelfth of what the household meant, and both refusals compare in the one unit. The Living drawer's Save refuses a figure above the spending or below the entered medical, by the field. A later edit elsewhere that crosses either line (the Medical drawer, a tray lever) is not refused: the engine clamps (KTD3) and `validateDraft` (`src/intake/sanity.ts`) carries a note, never a block, as it does today for medical above spending.
 - KTD14. **A missing hold figure is refused where the household chooses, never as a missing fact.** It never joins `missingRequiredFacts` (which would withhold the entered answer, R8). One predicate, in the style of `budgetOopOwed`, is the only reader of "is the hold figure answered"; no code reads it as `?? 0` or `?? spending` (insight 212).
   - The drawer's Save refuses a style without it.
   - On a plan with no budget and no hold figure the tray's select offers no rule and its notes line points at the Living expenses drawer (the withdrawal-order row's `offered` list is the pattern; the kit has no disabled option).
   - A copy that holds a style but cannot build one (a what-if that removed the budget from a plan with no hold figure) runs with no rule, and its row shows R16's unread state with that reason.
 - KTD15. **Measure what the plan as entered can show first, build the engine second, measure the rule third, and write the readings' fixtures and every word last.**
-  - U12 opens the build and changes no behaviour: it reads each future's year rows from the entered run, which already runs the tax loop. Until a future's first rule event the rule's pass equals the entered pass, and the skip reads only the year's return, so the skip's frequency, the drift from skips alone, each future's first rail crossing and its cause, and R5b, R5d, R5g, R5i and R5p's sizes are exact today.
+  - U12 opens the build and changes no behaviour: it reads each future's year rows from the entered run, which already runs the tax loop. Until a future's first rule event the rule's pass equals the entered pass, and a skip is itself a rule event that fires in most futures before any rail is crossed. So two things are exact today: what reads only the year's return (the skip's frequency, the drift from skips alone, R5i's size), and each future's first rail crossing with the skip off (with R5d's and R5p's sizes on it). Crossings with the skip on are U4's.
   - U1 to U3 build the construct with no caller a household can reach. They write only fixtures that pin RightCapital's own words or plain arithmetic.
-  - U4 measures what needs the rule's feedback (the rule's count, the depth, cuts and raises after the first event, each reading's push on the odds, the run time), then writes the fixtures that pin a row of R5. A reading found rosy stops the build (stop condition 3).
+  - U4 measures what needs the rule's feedback (the rule's count, the depth, every crossing at the defaults, each reading's push on the odds), then writes the fixtures that pin a row of R5, and judges stop condition 3 last, on a measurement taken with those fixtures passing.
   - Every string, seat and chart waits on U4.
   - This replaces the draft's order (engine first, one measurement after), which contradicted the request and the council: both asked for a measurement that changes no behaviour before any fixture.
-- KTD16. **A style-only what-if replaces the "both read" line.** Where two rings print the same count and their styles differ, the difference line in `src/ui/screens/retirement/probabilityView.ts` gives way to a line pointing at the rule rows that exist (one when a side has no rule), the `floorUnread` precedent in `src/ui/workbench/railChrome.ts`.
+- KTD16. **A style-only what-if replaces the "both read" line.** Where two rings print the same count and their styles differ, the difference line in `src/ui/screens/retirement/probabilityView.ts` gives way to a line pointing at the rule rows that exist (one when a side has no rule), the `floorUnread` precedent in `src/ui/workbench/railChrome.ts`. The same holds on every tab that compares the two sides from table lanes, which carry no rule: where the sides differ only in style, the sentences that say they hold about the same (`cmpMoreAt` and `cmpAtRetirementSame` in `src/ui/copy.ts`) give way to a line saying the sides differ only in a spending rule these charts do not run, pointing at Probability's rule rows and the rule's chart. On the date route, where a what-if side shows no rule count (R12), the line says the rule is read for the plan's own date above.
 
 ### High-Level Technical Design
 
@@ -240,12 +250,16 @@ flowchart TB
   C --> G[the loop's year: tax, premiums, draws, growth]
   F --> G
   G --> H[call 2: the year's watched rate and return]
-  H --> R{first death this year?}
-  R -->|yes, Guardrails| R1[starting rate set again, no cut or raise]
-  R -->|no| I{Guardrails: under the age, rate past a rail?}
-  I -->|above the upper| J[next m times 1 - cut, floored at the taken multiplier]
+  H --> H2[Guardrails: if the year was stopped at essentials, m = the taken multiplier first]
+  H2 --> R{first death this year?}
+  R -->|yes| R1[starting rate set again, m kept, no cut or raise]
+  R -->|no| I{rate past a rail, under that rail's age?}
+  I -->|above the upper| J[next m times 1 - cut]
   I -->|below the lower| K[next m times 1 + raise]
-  H --> L{Guardrails, skip on, nominal return at or below zero?}
+  I -->|neither| L{skip on, nominal return at or below zero?}
+  R1 --> L
+  J --> L
+  K --> L
   L -->|yes| M[next m times 1 over 1 + i]
   H --> N[ledger row and per-future observations]
 ```
@@ -267,9 +281,11 @@ flowchart TB
 
 These are the pilot's bets, not confirmed by Briggsy or ruled by the council. Each is small, reversible, and named where it lands.
 
-- The pilot's rows of R5 (R5d's premiums and conversion tax, R5e's bounds, R5g's "living or not", R5j, R5k, R5m to R5q).
+- The pilot's rows of R5 (R5d's premiums and conversion tax, R5e's bounds, R5f's multiplier carrying through, R5g's "living or not", R5j, R5k, R5m to R5q).
 - The rule's row lives on Probability only, and the Snapshot's ring card carries R23's line (the council's row sits "under the hero", which is Probability's).
 - Stress Test, the Social Security comparison and Tax Strategies stay on the plan as entered (R23): the council did not rule on those screens, and the reasons are R23's.
+- A household's own what-if carries the rule whatever levers it holds, and only the solver's Recommended pick is stripped (KTD10; the Scope Boundaries say why).
+- A cut is counted in the year it lands, so fact 4's window is the three spending years after the death year.
 - The hold figure is a fact of the plan, not part of the style (KTD11), so the tray can offer a rule on a plan with no budget once the figure is answered.
 - The defaults live in intake, not in the engine's constants (KTD12).
 - Fact 4's window is three years after the first death, which reaches the Medicare surcharge's two-year look-back; U4 reports cuts by years since the death so the window is checked.
@@ -281,10 +297,10 @@ These are the pilot's bets, not confirmed by Briggsy or ruled by the council. Ea
 | Risk | Mitigation |
 |---|---|
 | A new argument or local changes the bytes of a run with no rule | KTD2 and KTD3's absent-path rules; U2's tests compare the entered and essentials passes with a rule present against the same passes without one, vector by vector; stop condition 2 |
-| The rule row and four facts do not fit Probability's first frame, which has less than one line to spare on its tightest seed (about 22 px against a 24 px line) | U7 opens by measuring candidate seats on a rule seed at 1440×731 on Windows and on CI before any words; stop condition 5 |
-| The date route's intro has no row block, so the rule's date and its facts need a new seat, and a fourth intro line pushes every Analysis tab's chart handle past the window | U7 measures the date seeds with the rule's date and facts planted, and names the tabs it re-measures; stop condition 5 |
-| The rule's pass is one more full run of the year loop for every future: about 1.5 times a budget plan's run and about twice a plan without one, on the headline, every date candidate and every tray what-if. The app has no time limit, but the fit gate waits 150 s for a final answer (its slowest date seed takes about 104 s on CI today) | Two budgets, judged in U4 before U5 (stop condition 6). **Cost per pass:** a styled 16,000-future candidate's median is at most 1.6 times the unstyled one with a budget and 2.1 times without; past that the pass costs more than a pass, and that is fixed first. **The fit gate:** the still-working rule seed, styled, costs no more per candidate than the slowest date seed costs unstyled (about 2.1 s); past that, the seed takes a cheaper base household or its arms get their own wait (insight 121), never a longer wait for every arm. Accepted and recorded in U4's record: the slowest date seed's sweep going from about 29 s to about 42 s in the app, and a tray what-if on a styled plan going from about 2 s to about 3.2 s |
-| Plan events that are not the markets fire Guardrails, and fact 2 counts them as cuts the markets caused | R5p; U12 counts first crossings by cause; stop condition 3 sends a material share to `/council` before the engine is built |
+| The rule row and four facts do not fit Probability's first frame, which has less than one line to spare on its tightest seed (about 22 px against a 24 px line). The tallest state is the household's own landing: the Recommended pick beside the plan | U7 opens by measuring candidate seats in three states on each route at 1440×731, on Windows and on CI, before any words; stop condition 5 |
+| The date route has no row block, so the rule's date and its facts need a new seat inside Probability's panel | U7 measures Probability's frame on the date seeds with the rule's date and facts planted; the lead shared by the five tabs gains no line; stop condition 5 |
+| The rule's pass is one more full run of the year loop for every future: about 1.5 times a budget plan's run and about twice a plan without one, on the headline, every date candidate and every what-if that carries it. The app has no time limit; the fit gate waits 150 s for a final answer, and its slowest date seed takes about 104 s on CI today | Accepted: a slow pass is never a wrong answer. U4's script records one styled and one unstyled 16,000-future candidate's time and their ratio, on a budget date seed and the no-budget date seed; a ratio well past 1.6 with a budget or 2.1 without means the pass costs more than a pass, and that is looked at before U5's seeds. The still-working rule seed is built on the cheapest date seed's household, and its own first CI fit run judges the wait; if it is too slow it takes its own wait (insight 121), never a longer wait for every arm |
+| Plan events that are not the markets move a rule, and fact 2 counts them as cuts the markets caused | R5p; U12 and U4 count crossings by cause, by a stated rule; stop condition 3 sends a material share to `/council` |
 | The skipped raise erodes spending in the typical future far more than a reader expects | U12 measures it from the entered run; R13's first fact exists to show it; the drawer's skip box is the household's to uncheck (R4) |
 | A cut lowers income enough to change a marketplace discount or a Medicare surcharge, so a rule future fails that the entered one survives | No law says the rule's count is the higher one (R14); U4 lists every seed where it is lower, and whether its lost futures took a raise |
 | A steady future fires no rule, so a chart shows nothing happening | R22's words say so; U12 records which futures fire |
@@ -292,7 +308,7 @@ These are the pilot's bets, not confirmed by Briggsy or ruled by the council. Ea
 
 ### Sequencing
 
-U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no caller a household can reach), then U4 (the rule's measurement and the readings' fixtures). U5 (the saved plan and intake) may start beside U4 but writes no string that cites a measured figure. U6, then U7; U8 and U9 wait on U4 and U5. U10 and U11 close. Unit numbers are identities, not the order.
+U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no caller a household can reach), then U4 (the rule's measurement and the readings' fixtures). U5 (the saved plan and intake) may start beside U4, but its rule seeds wait for U4's judgment of stop condition 3, and it writes no string that cites a measured figure. U6, then U7; U8 and U9 wait on U4 and U5. U10 and U11 close. Unit numbers are identities, not the order.
 
 ---
 
@@ -326,13 +342,12 @@ U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no ca
      - how often the year's nominal return is zero or less, per future (the skip's frequency), and the same test on the real return (KTD5's rejected reading, with its size);
      - the typical future's spending against the plan at ages 80, 85 and 90 from skips alone;
      - whether the steady future and each rough future would fire a skip or cross a rail;
-     - each future's first rail crossing at the defaults, by direction and by cause: a market year, the first death, a claim starting, a budget window ending, a conversion's tax, premiums changing, income above spending (R5p);
-     - the same crossings with premiums left out of the rate (R5d) and with the second person's age as the limit (R5g);
-     - the spread of per-future starting rates against the steady future's (R5b), and the share of futures whose starting rate is zero (R5n);
-     - the jump in the rate in the survivor's first three years, by year since the death;
-     - the share of each budget seed's spending a cut can reach, and each no-budget seed's at a hold figure of the entered medical and of 80% of the spending;
-     - the largest multiple a run of raises could reach before the age limit in a future whose rate stays under the lower rail (R5m).
-  4. The record judges stop condition 3 in writing, and names the late age fact 1 will use.
+     - with the skip off (where the entered run is exact): each future's first rail crossing at the defaults, by direction and by cause, and the same with premiums left out of the rate and with RightCapital's literal rate, a required withdrawal moved to the brokerage account and a conversion's amount counted (R5d);
+     - with the skip on: only each future's first rule event of either kind, and the share of futures where it is a skip;
+     - the share of futures whose starting rate is zero (R5n);
+     - for Floor and Ceiling: the steady future's opening savings over its start-year savings, by year (stop condition 3's third tripwire).
+  4. A crossing's cause is assigned by one rule. It is the markets' when the rate would still cross with that year's withdrawn dollars swapped for the year before's. Otherwise it goes to the first change the row shows from the row before, in this order: a first death, a claim starting, the spending stepping (a window ending, a repeat line, a loan ending), a conversion, premiums changing, required withdrawals starting, income above spending; and to "another plan event" when none shows. The record also prints how many crossing years show both a market move and a plan event.
+  5. The record judges stop condition 3's second and third tripwires in writing, and names the late age fact 1 will use.
 - **Patterns to follow:** `scripts/measure-one-future.ts` and its record `docs/decisions/workbench-one-future.md`.
 - **Test scenarios:** Test expectation: none -- the script changes no behavior; its record is the deliverable.
 - **Verification:** the record holds each table with the commit it was run at and the method's proof for every seed; stop condition 3 is judged in the record; `pnpm verify:doc-stats` passes. The commit carries no identity line (no `src` change).
@@ -344,7 +359,7 @@ U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no ca
 - **Dependencies:** U12.
 - **Files:** `src/engine/spendingRule.ts` (new), `src/engine/simulate.ts` (`cashTermsForYear`), `src/shared/model.ts` (the rule's types and `SimulationParams.spendingRule`, with the hold figure and the held medical), `src/engine/sequencing.ts` (the opening-savings and watched-rate functions, KTD9), `src/engine/__tests__/spendingRule.test.ts` (new). Kept green, none of which pins the shape of what `cashTermsForYear` returns: `budgetTwoTrack.test.ts`, `loanPayments.test.ts`, `ratedBudgetLine.test.ts`, `survivorMedicalLean.test.ts`, `survivorSpendingBasis.test.ts` and the `simulate` tests under `src/engine/__tests__/`.
 - **Approach:**
-  1. Type the rule on the shared model: a style tag, Guardrails' settings (the age, two trigger shares, two step sizes, the skip flag, the starting rate as calculated or a number), Floor and Ceiling's two shares, and the two figures of KTD1. Shares are stored as fractions (insight 188).
+  1. Type the rule on the shared model: a style tag, Guardrails' settings (two ages, two trigger shares, two step sizes, the skip flag, the starting rate as calculated or a number), Floor and Ceiling's two shares, and the two figures of KTD1. Shares are stored as fractions (insight 188).
   2. Write the module as a state machine per future: the opening facts, the multiplier for a year, the settle step, and the reduction to R13's facts (KTD4, KTD5, KTD7). It reads no clock and no entropy.
   3. Add KTD3's observation vectors to `cashTermsForYear`'s return, as extra locals beside the untouched expressions, with `L` captured before the loan is added.
   4. Add KTD9's two functions over plain numbers.
@@ -357,9 +372,11 @@ U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no ca
   - Essentials hold: living spending of $80,000 with $5,000 of extras under a 10% cut asks for $75,000, and the year's event says it was held at essentials.
   - A raise leaves fixed dollars alone: with $12,000 of loans and $4,000 of medical beside $80,000 of living spending, a 10% raise adds $8,000, on a budget fixture (the medical from the rule's own figure) and on a no-budget fixture.
   - A hold figure above the year's spending: the cuttable dollars are 0, a cut changes nothing, a raise still adds, and nothing is refused.
+  - A no-budget survivor year: spending $100,000, hold figure $80,000, medical $10,000, survivor ratio 0.6. The spending steps to $64,000 and the hold figure to $52,000 (each is the medical plus 0.6 of the rest), so $12,000 can be cut; stepping after the clamp would wrongly give $21,600.
   - A multiplier of exactly 1 gives a delta that is exactly 0, with the cuttable dollars at 0 and above 0.
   - The opening savings in a year an inherited balance leaves the run excludes that balance, and the watched rate over plain numbers equals the existing row functions on a hand row.
-  - The reduction to R13's facts against a small hand-built result, for each rule: the median ratio by year, the cut count outside the window, the deepest year's two figures, the run-outs, the after-death count.
+  - The reduction to R13's facts against a small hand-built result. Both rules: the median ratio by year with a run-out future kept in it, the deepest year's two figures, the run-outs, and whether the lost futures spent above the plan (R14). Guardrails: the count of futures whose spending was cut outside the window, and the after-death count. Floor and Ceiling: the count of futures at the lower bound, and the survivor years' ratio.
+  - Every ratio is on living spending: with a $24,000 loan and $10,000 of medical beside $80,000 of living spending, a 20% cut reads 0.80, not 0.86.
   - The new observation vectors on a budget fixture and a no-budget fixture, each in a both-alive year and a survivor year, against hand values; every field `cashTermsForYear` returned before is unchanged.
 - **Verification:** the new test file passes; typecheck and lint pass; the commit says `engine identity: predicts none`.
 
@@ -394,12 +411,12 @@ U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no ca
 - **Goal:** a year-by-year row can show what the rule did, the date route yields the rule's date with its facts, and no run that must stay as entered carries the rule.
 - **Requirements:** R10, R12, R23, R26, R29.
 - **Dependencies:** U2.
-- **Files:** `src/engine/simulate.ts` and `src/engine/taxOverlay.ts` (the ledger's rows), `src/shared/model.ts` (the row's rule-track keys), `src/engine/engineProtocol.ts`, `src/engine/dateSearch.ts`, `src/engine/dateSearchProfile.ts`, `src/engine/spendSolve.ts`, `src/intake/solveDispatch.ts`, the as-entered function's home in `src/intake`, `src/ui/workbench/whatIfRun.ts` (`copyRunFor`), `src/ui/workbench/stressRun.ts`, `src/ui/healthSheetChrome.ts` (the conversion counter's request), `src/ui/screens/retirement/analysisRuns.ts`, `src/ui/screens/retirement/retirementDetailsView.ts`, `src/ui/screens/dashboard/snapshotView.ts`. Tests: `ledgerRows`, `dateSearch`, `budgetTwoTrack` and `worker` (the two `passesPerCandidate` pins keep their values), `src/ui/__tests__/solveDispatch.test.ts`, `spendSolveSeedGate`, `analysisTabs`, `inheritedRowTotals`, `inheritedScreens`, `snapshotView`, `stressRun`. `src/intake/stress.ts` does not change.
+- **Files:** `src/engine/simulate.ts` and `src/engine/taxOverlay.ts` (the ledger's rows), `src/shared/model.ts` (the row's rule-track keys), `src/engine/engineProtocol.ts`, `src/engine/dateSearch.ts`, `src/engine/dateSearchProfile.ts`, `src/engine/spendSolve.ts`, `src/intake/solveDispatch.ts`, the as-entered function in `src/shared` (KTD10), `src/ui/workbench/whatIfRun.ts` (`copyRunFor`), `src/ui/workbench/stressRun.ts`, `src/ui/healthSheetChrome.ts` (the conversion counter's request), `src/ui/screens/retirement/analysisRuns.ts`, `src/ui/screens/retirement/retirementDetailsView.ts`, `src/ui/screens/dashboard/snapshotView.ts`. Tests: `ledgerRows`, `dateSearch`, `budgetTwoTrack` and `worker` (the two `passesPerCandidate` pins keep their values), `src/ui/__tests__/solveDispatch.test.ts`, `spendSolveSeedGate`, `analysisTabs`, `inheritedRowTotals`, `inheritedScreens`, `snapshotView`, `stressRun`. `src/intake/stress.ts` does not change.
 - **Approach:**
   1. Add the `'rule'` ledger track and its keys (KTD8).
   2. Point the three screens that read a withdrawal rate at U1's functions (KTD9).
   3. Give each date candidate the rule's survival and its reduced facts, and the date outcome the rule's date, present only with a rule; an unread candidate voids only the rule's date (KTD6, KTD7, KTD10).
-  4. Write the one function that returns the plan as entered's params, and strip through it in every run KTD10 lists.
+  4. Write the one function that returns the plan as entered's params, and strip through it in every run KTD10 lists. No draft can hold a style until U5, so here the strips are proven on hand-built params; the tests of each draft-built run are U5's.
 - **Patterns to follow:** `ledgerTrack: 'floor'` end to end (`simulate`, `engineProtocol.ts`, `tableRun.ts`); the essentials date on the date route.
 - **Test scenarios:**
   - On a rule-track run every row's `watchedRate` equals the shared function over that row's own fields exactly, on a budget fixture, a no-budget fixture, one with an HSA and one where an inherited balance leaves the run mid-plan.
@@ -409,9 +426,9 @@ U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no ca
   - The rule's date is the stop whose rule curve clears the bar: on a hand fixture where the rule's cuts rescue one more stop, the rule's date is one year earlier than the entered date, and its facts are that candidate's.
   - A candidate whose rule reading is unread leaves the entered date standing and the rule's date unread.
   - `passesPerCandidate` reads 1 with no budget and no rule, 2 with one of them, 3 with both.
-  - `buildSolveRequest` on params with a rule returns a request with none, and its fingerprint equals the same plan's without the rule.
+  - The as-entered function on hand-built params with a rule returns params with no `spendingRule` key and every other key untouched, and returns params without one as they came.
   - `solveSpend` given params with a rule and a hold figure above its lowest probe returns the answer it returns without the rule.
-  - A stress copy, the Social Security comparison's copies and the conversion counter's request carry no rule; a copy that asks to keep it does.
+  - The date sweep's band re-run carries no rule when its candidates do.
 - **Verification:** the tests pass; typecheck and lint pass; the commit says `engine identity: predicts none`, and names any call it changes in `scripts/engine-sweep/record.ts`.
 
 ### U4. The rule's measurement, and the readings' fixtures
@@ -423,29 +440,35 @@ U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no ca
 - **Approach:**
   1. The script adds a rule to each dev seed's params and runs `simulate`, at each rule's defaults, and prints:
      - each seed's entered count beside the rule's, every seed where the rule's is lower listed with whether its lost futures took a raise (R14);
-     - how often a cut and a raise fire per future after the first event, and how often a cut is stopped at essentials;
+     - how often a cut and a raise fire per future, and how often a cut is stopped at essentials;
+     - every rail crossing at the defaults, skip on, by direction and by cause under U12's rule; and for Floor and Ceiling, the futures at the lower bound by whether the year's planned outflow or income moved (R5p);
      - the typical future's spending against the plan by year, with the skip on and off, beside U12's skips-alone figures;
      - the deepest year's two dollar figures at the 1-in-10 future, over all futures and over the futures that last;
      - Guardrails' cuts by years since the first death, and Floor and Ceiling's survivor-year spending against the plan (R5k, fact 4's window);
-     - which way each reading pushes the rule's count, by flipping it in a scratch copy of the module that is never committed: R5b (one starting rate for the plan), R5c (a skip made up at the next good year), R5f (no reset at a death), R5g (the second person's age), R5j (a skip and a cut never both), R5l (the multiplier keeps falling under the hold), R5m (one cut per crossing).
-  2. The timings, by the workbench plan's what-if method (a production build, real Chrome, the laptop unpinned, five warm runs and one cold, styled and unstyled alternating in one session): one 16,000-future candidate for the slowest date seed, the still-working rule seed's household and the no-budget date seed with a style and a hold figure; each one's provisional and final sweep; the retired headline. The record judges both budgets of the Risks table (stop condition 6).
-  3. The record judges stop condition 3.
-  4. Last, the fixtures that pin a row of R5, each worked by hand in its comment:
+     - which way each reading pushes the rule's count, by flipping it in a scratch copy of the module that is never committed: R5b (one starting rate for the plan), R5c (a skip made up at the next good year), R5d (RightCapital's literal rate; and, apart, premiums and a conversion's tax left out), R5e (the multiplier and the bounds on the start year's spending, on a seed with a budget window), R5f (no reset at a death), R5g (the second person's age), R5j (a skip and a cut never both), R5l (the multiplier keeps falling under the hold), R5m (one cut per crossing).
+  2. One timing line: a styled and an unstyled 16,000-future candidate's time and their ratio, on a budget date seed and on the no-budget date seed (the Risks table's cost row).
+  3. The fixtures that pin a row of R5, each worked by hand in its comment:
      - the skip's size and frame: with `i` at 3%, a year whose nominal return is exactly zero makes the next year's $80,000 into $77,669.90, and a year a hair above zero does not;
      - a skip and a cut in one year multiply ($80,000 × 0.9 / 1.03), and a skip and a raise;
-     - the age: a rate watched in the year the first person turns 80, and after, fires nothing, and the skip still fires;
+     - a skip followed by a good year leaves the raise unmade (R5c);
+     - the ages: with the cut's age at 80 and the raise's at 75, in the year the first person turns 75 a rate past the upper rail fires a cut and a rate under the lower rail fires nothing; at 80 neither fires, and the skip still does;
      - before the start year the rule is inert, and a worker who dies before retiring makes the start year and the reset year the same year;
      - the starting rate is each future's own;
-     - the first death: the starting rate, typed and calculated, is set again from that year, that year fires nothing, and a cut in the next three years is counted in the after-death window;
+     - what the rate counts: a conversion's amount and a required withdrawal moved to the brokerage account stay outside it, and the conversion's tax inside (R5d);
+     - a budget-window year: the multiplier, and Floor and Ceiling's two bounds, follow that year's living spending as entered (R5e);
+     - two years running past the upper rail compound: $80,000, then $72,000, then $64,800 (R5m);
+     - a Social Security claim starting takes the rate under the lower rail and fires a raise (R5p);
+     - the first death: the starting rate, typed and calculated, is set again from that year's rate under the rule's own spending, the multiplier's value is the same on both sides of that year, that year fires nothing, and a cut that lands in the next three years is counted in the after-death window;
      - Floor and Ceiling at a death: no reset;
-     - a cut stopped at essentials leaves the multiplier at the taken level, and the next raise starts there;
-     - a starting rate of zero fires no cut and no raise; opening savings of zero settle nothing;
+     - a year stopped at essentials, by a cut and by skips alone, leaves the multiplier at the taken level, and a raise or a skip in the next settle starts there;
+     - a starting rate of zero fires no cut and no raise until a death sets a positive one; opening savings of zero settle nothing;
      - a `stockShocks` year fires the skip in the following year, through `simulate` directly;
      - through both loops: the age year and a death year, with the quiet fields in each (insight 014).
-- **Execution note:** a fixture that disagrees with the engine is stop condition 1; if the engine was wrong, the measurement is run again before its figures are used.
+  4. Last, with those fixtures passing, the record judges stop condition 3's three tripwires on a measurement taken at that commit.
+- **Execution note:** a fixture that disagrees with the engine is stop condition 1; if the engine was wrong, the measurement is run again before its figures are used or judged.
 - **Patterns to follow:** `scripts/measure-one-future.ts` and its record; `docs/plans/5-workbench-plan.md`'s what-if timing method.
-- **Test scenarios:** the fixtures of step 4.
-- **Verification:** the record holds every table with the commit it was run at; each of R13's four facts has a measured example on at least one budget seed and one no-budget seed, for each rule; stop conditions 3 and 6 are judged in the record; the new fixtures pass; the commit that changes engine code says `engine identity: predicts none`.
+- **Test scenarios:** the fixtures of step 3.
+- **Verification:** the record holds every table with the commit it was run at; each of R13's four facts has a measured example on at least one budget seed and one no-budget seed, for each rule; stop condition 3 is judged in the record; the new fixtures pass; the commit that changes engine code says `engine identity: predicts none`.
 
 ### U5. The saved style, the hold figure, the defaults and the params
 
@@ -458,8 +481,8 @@ U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no ca
   2. The defaults record and its test (KTD12).
   3. `intakeMap` spreads `spendingRule` only when a style is chosen and, on a plan with no budget, only when the hold figure is answered; under a budget it writes the held medical onto the rule (KTD1, KTD3, KTD14). A style that cannot build carries its reason to the row (R16).
   4. The hold figure's predicate and `validateDraft`'s two notes (KTD13, KTD14).
-  5. Rule seeds for the dev list: a retired budget couple on Guardrails, a retired couple with no budget on Floor and Ceiling with a hold figure, and a still-working budget couple on Guardrails, built on the cheapest date seed's household (the Risks table's fit-gate budget).
-  6. The cross-builder test's rows: which runs carry the rule, for a plan that holds a style (KTD10).
+  5. Rule seeds for the dev list, after U4's judgment: a retired budget couple on Guardrails, built on the household of the seed that is tightest on Probability's first frame today and holding a saved recommendation as the seeds that land on the Recommended pick do (U7 measures that landing); a retired couple with no budget on Floor and Ceiling with a hold figure; and a still-working budget couple on Guardrails, built on the cheapest date seed's household (the Risks table's cost row).
+  6. The cross-builder test's rows, for a plan that holds a style (KTD10): each draft-built run, and whether it carries the rule.
 - **Patterns to follow:** the loans step `86c96e0bf` and its floor commit `1dd1b5b7d`; `STRESS_RANGES` in `src/intake/stress.ts`; the line plan's presence-keyed spread in `intakeMap.ts`; `budgetOopOwed` in `src/budget/budgetToSpending.ts`; the Roth lever in `src/intake/whatIf.ts` and `src/shared/model.ts`.
 - **Test scenarios:**
   - A plan with no style builds params with no `spendingRule` key, and every existing seed's params are unchanged key for key.
@@ -470,7 +493,8 @@ U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no ca
   - The codec round-trips each style and the hold figure; a setting outside its range is refused; a hold figure above the spending is not.
   - The old-copy proof, run on the step's parent: a copy at the old version refuses a save that carries a new field.
   - The tray lever applies a style to a copy and a none choice removes it; a kept what-if round-trips it; a spending lever that puts a copy's spending under the hold figure still builds a rule.
-  - The cross-builder test: present on the headline, date candidates, the tray's Probability what-ifs and the rule lane; absent on every run KTD10 strips.
+  - The cross-builder test: present on the headline, date candidates, the tray's what-if and a kept what-if in the compare slot; absent on `buildSolveRequest`'s request (whose fingerprint equals the same plan's without the style), the stress copy, the Social Security comparison's copies, the conversion counter's request, the Recommended pick's run and every other run KTD10 strips. (The rule lane's row is U8's.)
+  - A typed starting rate survives an edit to the spending figure (R5q).
   - The defaults' test pins each value to its key and its citation.
 - **Verification:** the tests pass; typecheck and lint pass. The schema commit and the floor commit carry no identity line unless they change `intakeMap` code; the `intakeMap` commit says `engine identity: predicts none; the three rule seeds are new keys, not compared`.
 
@@ -482,13 +506,14 @@ U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no ca
 - **Files:** `src/ui/screens/profile/drawers/ExpensesDrawers.tsx`, `src/ui/screens/profile/drawers/expensesFields.ts`, `src/ui/screens/profile/profileView.ts` (the Expenses page's Living card), `src/ui/screens/retirement/ActionItemsTray.tsx`, `src/ui/screens/retirement/trayView.ts`, `src/ui/workbench/railChrome.ts` (the select's offers), `src/ui/copy.ts`, their test files, `e2e/rc-screens.spec.ts` (the arms that read the Living drawer, the setup step that opens it, and the tray's rows), `e2e/csp.spec.ts`.
 - **Approach:**
   1. Load `back-nine-design`, `emil-design-eng` and `web-design-guidelines` first.
-  2. The drawer: a choice group for the style under the spending fields; the chosen style's fieldset, its legend the rule's sentence and each input labelled with its whole clause, the age clause naming the person and reading back when that person is already past the age; the hold question for a plan with no budget. Fields revealed by a choice follow the drawer's existing reveal (the approach choice's), focus included. Switching styles in an open drawer keeps the other style's edits until the drawer closes.
+  2. The drawer: a choice group for the style under the spending fields; the chosen style's fieldset, its legend the rule's sentence and each input labelled with its whole clause, each age clause naming the person and reading back when that person is already past the age; the hold question for a plan with no budget, in the spending figure's period (KTD13). The starting rate is a choice of two: worked out in each future from its first year with no one working, or the household's own rate, whose box is blank until chosen and whose help line says the rate is set again when one of you is on your own (R5f). For a household already retired, the first choice quotes the rate from this year's own figures. Fields revealed by a choice follow the drawer's existing reveal (the approach choice's), focus included. Switching styles in an open drawer keeps the other style's edits until the drawer closes.
   3. The Living card's value names the style.
   4. The tray's select (R18), with KTD14's offers and notes line.
 - **Patterns to follow:** the `form.approach` choice group and its conditional fields in `ExpensesDrawers.tsx`; the withdrawal-order row's `offered` list and notes line in `trayView.ts`; the kit's fieldset, number and percent inputs.
 - **Test scenarios:**
   - Choosing Guardrails shows its fieldset with RightCapital's defaults; changing a value and saving writes it to the draft.
   - On a plan with no budget, Save with a blank hold figure, one above the spending or one below the entered medical is refused with the reason by the field; with a budget the question does not appear.
+  - A hold figure typed beside a monthly spending figure is saved as twelve times it, and one typed beside a yearly figure as typed; the label names the period.
   - A typed starting rate of 0, and each setting outside its range, is refused by its field.
   - Choosing keeps pace with inflation removes the style from the draft and keeps the hold figure.
   - Each input has an accessible name that reads as its clause, and the fieldset's legend is announced.
@@ -502,24 +527,27 @@ U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no ca
 - **Goal:** the rule's reading sits beside the headline with its measured facts, on both routes.
 - **Requirements:** R9, R11, R12, R13, R14, R16, R18.
 - **Dependencies:** U4, U5, U6.
-- **Files:** `src/ui/screens/retirement/probabilityView.ts`, `src/ui/screens/retirement/Probability.tsx`, `src/ui/workbench/whatIfRun.ts` (`HeadlineExtras`, which carries the rule's reading to the page), `src/ui/ringReading.ts`, `src/ui/workbench/pinnedLines.ts`, `src/ui/workbench/railChrome.ts`, the date route's intro (`src/ui/dateHero.ts`, `src/ui/dateSplit.ts`, `src/ui/answerView.ts`), `src/ui/shell/Shell.tsx` (the announcer), `src/ui/copy.ts`, `src/ui/__tests__/copyGuard.test.ts`, their test files, `e2e/rc-screens.spec.ts`.
+- **Files:** `src/ui/screens/retirement/probabilityView.ts`, `src/ui/screens/retirement/Probability.tsx`, `src/ui/workbench/whatIfRun.ts` (`HeadlineExtras`, which carries the rule's reading to the page), `src/ui/ringReading.ts`, `src/ui/workbench/pinnedLines.ts`, `src/ui/workbench/railChrome.ts`, the date route's intro (`src/ui/dateHero.ts`, `src/ui/dateSplit.ts`, `src/ui/answerView.ts`), `src/ui/shell/Shell.tsx` (the announcer), `src/ui/screens/retirement/comparisonsView.ts` and `retirementDetailsView.ts` (KTD16's line where the two sides differ only in style), `src/ui/copy.ts`, `src/ui/__tests__/copyGuard.test.ts`, their test files, `e2e/rc-screens.spec.ts`.
 - **Approach:**
-  1. Measure the seat first, before any words: plant the widest plausible row and facts on each rule seed and read the first frame at 1440×731 on Windows and on CI. On the retired route the candidates are the facts inside the row block, in the shared notes under both halves, or in the key-figure column. The date route has no row block today, so its candidates are a new seat for the rule's date and facts under the intro. Record the readings and the choice in `docs/decisions/spending-rule-measure.md`.
+  1. Measure the seat first, before any words: plant the widest plausible row and facts and read the first frame at 1440×731 on Windows and on CI, in three states on each route: the rule seed that lands on the Recommended pick beside the plan (the Recommended half carrying R23's line, the plan's half the row); a landed style-only what-if (one side's row, and both sides' rows on two different rules); and the tightest existing seed with a style planted. On the retired route the candidates are the facts inside the row block, in the shared notes under both halves, or in the key-figure column. The date route has no row block today, so its candidates are a new seat inside Probability's own panel, under the entered date. Record the readings and the choice in `docs/decisions/spending-rule-measure.md`.
   2. The facts come from U1's reduction; each fact's label names the futures it counts (insights 141, 176).
-  3. On the retired route the row is the first of the headline's row block, so it fades with it, and the headline's caption names the plan as entered while it shows.
-  4. On the date route the rule's date and its candidate's facts take the measured seat, with R12's states. The essentials date line's text has three callers today (`probabilityView.ts`, `ringReading.ts`, `pinnedLines.ts`, the last feeding Cash Flows, the failure page and five pages' fallback words); the plan says for each whether the rule's date joins it: Probability yes, the other two no.
-  5. One polite announcement when the rule's reading lands, from the Shell's status region, which sits outside the busy veil. The row's id joins what the headline is described by.
-  6. The unread state, both causes (R16), and the style-only what-if's line with each side's rows (KTD16, R18).
-  7. The words, from U12's and U4's figures: R13's four facts per rule, R14's rules, and "on your own by" for a cut that follows a death, never the word death in a survivor key (`docs/landmines.md`, the survivor keys' lexicon).
+  3. On the retired route the row is the first of the headline's row block, so it fades with it. The two halves' rows are paired by their kind (the rule's, the survivor's, the essentials'), not by their position, so a rule row on one side only does not unpair the notes the halves share today; and the rule's four facts move under both halves only as one unit, when both sides print all four alike.
+  4. The lead sentence shared by the five Analysis tabs names its count as the plan as entered whenever the plan holds a style (R11); the ring's own caption stays as it is.
+  5. On the date route the rule's date and its candidate's facts take the measured seat, with R12's states. The essentials date line's text has three callers today (`probabilityView.ts`, `ringReading.ts`, `pinnedLines.ts`, the last feeding Cash Flows, the failure page and five pages' fallback words); the rule's date joins none of them, since the first builds the shared lead.
+  6. One polite announcement when the rule's reading lands, from the Shell's status region, which sits outside the busy veil. The row's id joins what the headline is described by.
+  7. The unread state, both causes (R16), and the style-only what-if's line with each side's rows, on Probability and on each tab that compares the two sides (KTD16, R18).
+  8. The words, from U12's and U4's figures: R13's four facts per rule, R14's rules, and "on your own by" for a cut that follows a death, never the word death in a survivor key (`docs/landmines.md`, the survivor keys' lexicon).
 - **Patterns to follow:** the essentials relief line end to end (`src/ui/twoTier.ts`, its caption, its gates); `floorUnread` in `railChrome.ts`; the spend figure's one announcement in `Shell.tsx`.
 - **Test scenarios:**
   - The row renders each fact from a small hand-built reading, for each rule, and its name comes from the reading's own style.
-  - A rule whose count is lower than the plan's prints the raises-cost-odds sentence, and no template prints "safer" or a count of zero as "about 0".
+  - A rule whose count is lower than the plan's says so; it adds the raises-cost-odds sentence only when the reading's lost futures spent above the plan; and no template prints "safer" or a count of zero as "about 0".
+  - A rule row on one side only leaves the survivor and essentials rows' shared notes paired as they are today; two sides on different rules keep each side's four facts under its own count.
+  - With a style chosen the shared lead names the plan as entered on each of the five tabs, and reads as today without one.
   - The row is in the faded block while a run is in flight, its seat holds while a style is chosen and no reading has landed, and it holds while the last-read style is a rule and a new run is in flight.
   - A plan with no style renders no row, reserves nothing, and the headline's caption is today's.
   - Each unread cause renders its reason and leaves the headline as it was.
-  - A style-only what-if with equal counts shows KTD16's line, never "both read"; none to a rule, a rule to none and one rule to the other each show the rows that exist.
-  - The date route prints both dates, each named, with the rule's facts, in each of R12's states; a plan with no style prints none.
+  - A style-only what-if with equal counts shows KTD16's line, never "both read"; none to a rule, a rule to none and one rule to the other each show the rows that exist; and no tab that compares the two sides prints that they hold about the same.
+  - The date route prints both dates, each named, with the rule's facts, in each of R12's states, inside Probability's panel and on no other tab; a what-if side there shows no rule count and KTD16's date-route line; a plan with no style prints none.
   - One announcement on landing, none on a re-render.
   - `copyGuard` samples for every new slot.
 - **Verification:** the tests pass; the fit arms that read Probability and the date route's intro pass on Windows (`-g`, alone) and on CI, the fade arm on the retired rule seed (an arm that watches the engine work computes every time); each rule seed's row is seen in a real browser at laptop and phone sizes.
@@ -529,34 +557,41 @@ U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no ca
 - **Goal:** each rule's chart shows, year by year in one chosen future, what the rule did.
 - **Requirements:** R20, R21, R22, R29.
 - **Dependencies:** U4, U5.
-- **Files:** `src/ui/workbench/tableRun.ts` (the rule lane), `src/ui/workbench/whatIfRun.ts` and `src/ui/shell/Shell.tsx` (the lane's run, and the side's style carried to the chart menu), `src/ui/screens/retirement/retirementDetailsView.ts`, `src/ui/screens/retirement/RetirementDetails.tsx`, `src/ui/screens/retirement/analysisRuns.ts`, `src/viz/charts/` (two options builders), `src/viz/palette.ts` (`RC_PAIRS`), `src/viz/__tests__/colorblind.test.tsx`, `src/ui/copy.ts`, their test files, `e2e/rc-screens.spec.ts` (Retirement Details' chart arms, laptop and phone), `e2e/csp.spec.ts`.
+- **Files:** `src/ui/workbench/tableRun.ts` (the rule lane), `src/ui/workbench/whatIfRun.ts` and `src/ui/shell/Shell.tsx` (the lane's run, and the side's style carried to the chart menu), `src/ui/screens/retirement/retirementDetailsView.ts`, `src/ui/screens/retirement/RetirementDetails.tsx`, `src/ui/screens/retirement/Comparisons.tsx` (the chart seat's loading box), `src/ui/screens/retirement/analysisRuns.ts`, `src/viz/charts/` (two options builders), `src/viz/palette.ts` (`RC_PAIRS`), `src/viz/__tests__/colorblind.test.tsx`, `src/ui/copy.ts`, their test files, `e2e/rc-screens.spec.ts` (Retirement Details' chart arms, laptop and phone), `e2e/csp.spec.ts`.
 - **Approach:**
   1. Load `dataviz`, `back-nine-design`, `emil-design-eng` and `web-design-guidelines` first.
   2. The rule lane runs the chosen future on the `'rule'` ledger track. The chart menu is built before the rows land and a side carries no style today, so the side's style rides with it from the Shell; the menu offers a rule's chart only when that side's style is that rule.
   3. Guardrails: the watched-rate bars with the two rails from the row's own fields, beside the living spending as an area. The dashed plan-as-entered line over it is B9's addition to RightCapital's chart (the council's call); it takes its own hue, since spending is already the solid one. Floor and Ceiling: the living spending with the two bounds, labelled as living spending's bounds in today's dollars, and the total at the right.
   4. The rails stop at the age, mid-plot: follow the chart whose lines stop mid-plot with no end label, and seat each rail's worded label where the marks audit passes.
-  5. A cut and a raise year each carry a shape; a skip is the gap to the dashed line and carries no mark. The chart's text description names the cut, raise and skip years, and a future in which nothing fired says so.
-  6. The charts animate, or not, as the menu's other charts do.
+  5. A cut and a raise year each carry a triangle, and a skip year its own different mark, each named in the legend with its own `RC_PAIRS` row. The chart's text description names the cut, raise and skip years, and a future in which nothing fired says so, read only from rule-track rows whose events are present and empty; a lane whose rule pass failed shows R16's unread words (KTD6).
+  6. The plan-as-entered line, the rails and the bounds are drawn with animation off, so a change of future never moves the reference the drift is read against; the rule's own series follow the menu's other charts.
+  7. The chart's seat reserves the chart's real height while its code loads (its fallback is a fixed, shorter box today), so a cold load does not push the key figures down.
 - **Patterns to follow:** `yearBarsOptions` in `src/viz/charts/incomeSourcesOptions.ts` (the existing rate chart, which takes no line today); `src/viz/charts/healthPartsOptions.ts` (columns with lines that stop mid-plot); the `RC_PAIRS` rows and the colour-blind probe; Retirement Details' chart arms in `e2e/rc-screens.spec.ts`.
 - **Test scenarios:**
   - On a rule-lane fixture with a cut, a raise and a held year, the view model's series equal the rows' own fields (no figure re-derived in the UI).
   - The rails end at the age; the bounds run every year.
-  - A future with no event yields the nothing-fired sentence and no marks; the description names each cut, raise and skip year.
+  - A future with no event yields the nothing-fired sentence and no marks; the description names each cut, raise and skip year; a future with only skips shows its skip marks.
+  - A planted throw in the lane's rule pass shows the unread words and never the nothing-fired sentence.
   - The chart menu lists a rule's chart only with that style chosen, on each side of a two-sided view by that side's own style.
+  - The cross-builder test gains the rule lane's row: present on a carried side's rule lane, absent on every other lane.
   - The chart arms at phone and at his window: every required word present, visible and unclipped, every mark inside the frame, no label over a mark.
   - Each new pairing has its row in `RC_PAIRS` and passes the colour-blind probe.
-- **Verification:** the tests pass; Retirement Details' chart arms pass on Windows (`-g`, alone) and on CI; both charts are seen in a real browser at laptop and phone sizes on a rule seed, in a steady and a rough future. A commit that changes the table requests' meta names `table.meta` in its identity line.
+- **Verification:** the tests pass; Retirement Details' chart arms pass on Windows (`-g`, alone) and on CI; both charts are seen in a real browser at laptop and phone sizes on a rule seed, in a steady and a rough future. Anything added to the table requests' meta is absent with no style (R26), so no existing key's `table.meta` moves and the commit says `engine identity: predicts none`; a change that cannot stay absent is stop condition 2.
 
 ### U9. The other screens' lines and the methodology seat
 
 - **Goal:** every screen that stays on the plan as entered says so when a style is chosen, and the method is written down.
 - **Requirements:** R23, R24.
 - **Dependencies:** U4, U5.
-- **Files:** `src/ui/screens/dashboard/snapshotView.ts`, `src/ui/screens/retirement/stressView.ts`, `src/ui/screens/retirement/socialSecurityView.ts`, `src/ui/screens/tax/strategiesView.ts`, `src/ui/screens/retirement/cashFlowsView.ts`, `src/ui/screens/retirement/retirementDetailsView.ts` (the existing withdrawal-rate chart's note), `src/ui/screens/settings/settingsView.ts`, `src/ui/assumptionRegistry.ts` (the seat and its disclosures), `src/ui/copy.ts`, their test files.
-- **Approach:** one line per screen, shown only with a style chosen, in the notes slot each screen already has, saying what R23 lists; the methodology seat, shown only when the plan holds a style, states both rules and names each of R5's readings as B9's.
+- **Files:** `src/ui/screens/dashboard/snapshotView.ts`, `src/ui/screens/retirement/stressView.ts`, `src/ui/screens/retirement/socialSecurityView.ts`, `src/ui/screens/tax/strategiesView.ts`, `src/ui/screens/retirement/cashFlowsView.ts`, `src/ui/screens/retirement/healthCareView.ts`, `src/ui/screens/retirement/probabilityView.ts` (the Recommended half and the Odds by stop year chart's notes; the shared lead is U7's), `src/ui/screens/settings/settingsView.ts`, `src/ui/assumptionRegistry.ts` (the seat and its disclosures), `src/ui/copy.ts`, their test files.
+- **Approach:**
+  1. List every reader of the headline's result and of a table lane; each is the rule's own row or chart, is covered by the shared lead, or carries R23's line.
+  2. One line per surface, shown when the plan or a side the surface draws holds a style, in the notes slot each already has, saying what R23 lists.
+  3. The methodology seat, shown only when the plan holds a style, states both rules, names each of R5's readings as B9's, and says R6's exception.
 - **Patterns to follow:** each screen's existing state clause in its notes slot; the one-time-money methodology seat, shown only when the plan holds an item.
 - **Test scenarios:**
-  - Each of the six surfaces shows its line with a style chosen and nothing without; each line names the rule and where its reading is, and none claims a direction.
+  - Each surface of R23's list shows its line with a style chosen and nothing without; each line names the rule and where its reading is.
+  - No line claims a direction, except the ring card's when the rule's count is lower than the plan's.
   - The methodology seat lists every R5 row and is absent on a plan with no style.
 - **Verification:** the tests pass; the fit arms that read each changed slot pass on Windows (`-g`, alone).
 
@@ -603,11 +638,11 @@ No unit runs `engine:identity` per commit, retypes a test count, or runs the who
 
 - Every requirement R1 to R29 is met by a unit whose tests pass on CI.
 - A plan with no style is byte-identical to today: the Monday identity run after U5 reads IDENTICAL on every existing key.
-- `docs/decisions/spending-rule-measure.md` holds U12's and U4's tables, both judged stop conditions, the timings against both budgets and U7's seat readings, and every figure in a string traces to it.
+- `docs/decisions/spending-rule-measure.md` holds U12's and U4's tables, stop condition 3's judgments, the recorded time ratios and U7's seat readings, and every figure in a string traces to it.
 - Every row of R5 is pinned by a hand fixture written after its measurement.
 - Each of the drawer, the tray's select, the rule row on both routes and both charts has been seen working in a real browser at laptop and phone sizes.
 - The Caddie card for the changed surfaces is in the cold-read log.
-- The docs U10 names are true, and the register holds the five deferred items and the rider.
+- The docs U10 names are true, and the register holds the seven deferred items and the rider.
 - No code from an abandoned approach is left in the tree, the scratch copy of U4's flips included.
 - The whole-file review and `/distill` have run, each leaving its commit.
 

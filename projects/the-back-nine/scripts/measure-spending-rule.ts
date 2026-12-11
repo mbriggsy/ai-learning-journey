@@ -47,6 +47,22 @@
  *    the search found earlier in the same session).
  *  - `--limit=<n>`: read only the first n futures one at a time (a quick check; never a figure for the record).
  * The U4 command: `pnpm exec tsx --tsconfig ./tsconfig.json scripts/measure-spending-rule.ts --u4 --seeds=retired`.
+ *
+ * THE RE-RUN on the council's second ruling as built (`docs/decisions/spending-rule-council-reopen.md`, 2026-12-11): the
+ * same `--u4` walk, which since the ruling's build also rebuilds each year's terms through `cashTermsForYear` itself
+ * (proven to the bit against every row), replays the whole Guardrails settle in the engine's order (the hold, the rails
+ * at the rails' age, the raise, R5n's gate on the watched and the landing year, the cut, the skip) and holds every row's
+ * flags against the replay, then counts the ruling's stand lines from the terms and the replayed multiplier, never from
+ * the gate's own flags. The arm the tree carries is named, so the replay matches it:
+ *  - `--arm=built|r5g-before|letter|ratio|r5m` (default `built`): the rebuilt rule as committed, or one of the ruling's
+ *    planted arms (each a planted edit on the working tree, measured then restored; the replay follows the plant, so the
+ *    gate proof is also the plant's landing proof).
+ *  - `--rerun-print=<file>,<file>`: the re-run's tables for one arm (stand lines with their mechanical verdicts, the
+ *    reports, Q2's restart lines, Q4's single kinds by the year fired and by the year landed, the run-out re-read).
+ *  - `--q3=<arm-1 files>;<letter-arm files>`: Q3's run-out ages over the rebuilt rule's run-outs with no cut first.
+ *  - `--vs=<arm-1 files>;<other arm's files>`: one arm against the rebuilt rule (the counts, Q1's line 2, the survivor
+ *    years' single kinds, fact 4 and the deepest year).
+ *  - `--probe --futures=12,345`: the probe on those futures of the run's own draws, beside the steady and rough ones.
  */
 import { writeFileSync, readFileSync } from 'node:fs'
 import { DEV_SEEDS } from '@ui/devSeeds'
@@ -54,8 +70,9 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { premiumsOf, startTotal, withdrawn } from '@ui/screens/retirement/analysisRuns'
 import { buildDateInput, buildSpineParams } from '@intake/intakeMap'
 import { DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, buildCandidateParams, runDateSearch } from '@engine/dateSearch'
-import { buildDraws, personOffsetsFor, priceShiftOfRun, ruleFutureFacts, simulate, steadyFuture, steadyGrowthFactor, type SimOutput } from '@engine/simulate'
-import { RULE_EVENT, reduceRuleFacts, type RuleFutureFacts } from '@engine/spendingRule'
+import { buildDraws, cashTermsForYear, personOffsetsFor, priceShiftOfRun, ruleFutureFacts, shockYearStockReturn, simulate, steadyFuture, steadyGrowthFactor, type SimOutput } from '@engine/simulate'
+import { RULE_EVENT, reduceRuleFacts, ruleDelta, ruleLivingRatio, ruleRailAge, ruleYearCovered, type RuleFutureFacts } from '@engine/spendingRule'
+import { earningsTestSchedule } from '@engine/earningsTest'
 import { ledgerRowOpeningSavings, ledgerRowWatchedDollars, watchedRate } from '@engine/sequencing'
 import { quantizeSurvival, xOfTenClamp } from '@engine/confidence'
 import { roughFuture } from '@engine/reference/roughSequence'
@@ -76,6 +93,7 @@ import {
   type SpendingRule,
   type SpendingRuleFacts,
   type SpendingRuleRead,
+  type SpendingRuleYearTerms,
 } from '@shared/model'
 
 /** RightCapital's defaults (`docs/research/rightcapital-spending-strategies.md`: Guardrails' cut and raise each before
@@ -1142,6 +1160,65 @@ const CAUSE_LABEL: Record<Cause, string> = {
 const TALLY_KEYS = ['cuts', 'cutsStoppedWhole', 'raises', 'skips', 'yearsAtEssentials', 'yearsAtLowerBound', 'yearsAtUpperBound', 'yearsAbovePlan', 'cutsAfterDeath', 'lowestRatio', 'lowestRatioYear', 'lowestRuleLiving', 'lowestPlanLiving'] as const
 const FC_SINCE_YEARS = 11
 
+/** The re-run's arms (the ruling's "The re-run, in one list"). The script never plants anything: `--arm` names what the
+ *  tree carries, and the walk's replay follows it, so a replay that reproduces every row's flags proves the plant. */
+type Arm = 'built' | 'r5g-before' | 'letter' | 'ratio' | 'r5m'
+const ARMS: readonly Arm[] = ['built', 'r5g-before', 'letter', 'ratio', 'r5m']
+const ARM_LABEL: Record<Arm, string> = {
+  built: 'arm 1, the rebuilt rule as committed (no plant)',
+  'r5g-before': 'arm 2, the rebuilt rule with R5g as before the ruling (the first person’s age throughout)',
+  letter: 'arm 3, the letter (a level centre at the starting rate, no first-death restart, no gate, the first person’s age)',
+  ratio: 'arm 4, the living-ratio test (Q4’s pre-registered remedy) on the rebuilt rule',
+  r5m: 'arm 5, R5m once per crossing on the rebuilt rule',
+}
+let ARM: Arm = 'built'
+/** The age the rails read in year `u` under the arm: R5g as built, or the first person's (arms 2 and 3). */
+const railAgeOf = (facts: RuleFutureFacts, u: number): number => (ARM === 'r5g-before' || ARM === 'letter' ? facts.firstPersonAge + u : ruleRailAge(facts, u))
+
+/** Q4's kinds of year (the ruling's list) and the ordinary year (none of them). A year can be several kinds. */
+const KINDS = ['claim', 'age65', 'firstRmd', 'death', 'survivor', 'ordinary'] as const
+type KindKey = (typeof KINDS)[number]
+const KIND_YEAR_LABEL: Record<KindKey, string> = {
+  claim: 'a claim starting',
+  age65: 'a living person turning 65',
+  firstRmd: 'the first required withdrawal',
+  death: 'the first-death year',
+  survivor: 'a survivor year',
+  ordinary: 'an ordinary year',
+}
+/** The multiplier at the year's start, split three ways; "= 1" is within a trillionth of 1 (products of 0.9, 1.1 and a
+ *  skip's factor do not come back to 1 by chance; a hold with nothing cuttable does, exactly). */
+const SPLITS = ['eq', 'lt', 'gt', 'eqA', 'eqP'] as const
+type Split = (typeof SPLITS)[number]
+/** `eqA` is the part of `eq` whose centre's scale is still exactly 1 (no first-death restart has scaled it). `eqP` is the
+ *  part of `eqA` whose opening savings also equal the entered pass's to the bit: the ruling's premise "at m = 1, with no
+ *  restart, the passes are identical", where the rate over its centre is the steady-market savings over the savings. A
+ *  year can open at exactly m = 1 after the passes have parted (a hold with nothing cuttable sets m back to 1), so `eqA`
+ *  alone does not carry that premise. Absent from a reading file written before it was added. */
+const SPLIT_LABEL: Record<Split, string> = { eq: 'm = 1', lt: 'm < 1', gt: 'm > 1', eqA: 'm = 1, no restart scale', eqP: 'm = 1, the two passes identical so far' }
+const M_TOL = 1e-12
+const splitOf = (m: number): Exclude<Split, 'eqA'> => (Math.abs(m - 1) <= M_TOL ? 'eq' : m < 1 ? 'lt' : 'gt')
+interface KT {
+  years: number
+  cuts: number
+  raises: number
+  /** Of the raises, those the level cap held back the year before. */
+  released: number
+}
+type KindTable = Record<KindKey, Record<Split, KT>>
+/** A split's tally, or zeros where a reading file written before that split has none. */
+const ktOf = (row: Record<Split, KT>, s: Split): KT => (row[s] as KT | undefined) ?? { years: 0, cuts: 0, raises: 0, released: 0 }
+const newKindTable = (): KindTable =>
+  Object.fromEntries(KINDS.map((k) => [k, Object.fromEntries(SPLITS.map((s) => [s, { years: 0, cuts: 0, raises: 0, released: 0 }]))])) as KindTable
+type HalfKey = 'watched' | 'landing' | 'both' | 'other'
+const newHalves = (): Record<HalfKey, number> => ({ watched: 0, landing: 0, both: 0, other: 0 })
+type BothKey = 'heldWatched' | 'heldLanding' | 'heldBoth' | 'smallerAlone' | 'largerAlone' | 'both' | 'neither'
+type RaiseSkipKey = 'taken' | 'heldWatched' | 'heldLanding' | 'heldBoth' | 'neither'
+interface WhichPair {
+  cut: number
+  skip: number
+}
+
 interface ClassTally {
   years: number
   cuts: number
@@ -1240,6 +1317,81 @@ interface U4RowsReading {
   resets: number
   resetsScaleUnderHalf: number
   resetsScaleUnderTenth: number
+
+  // ---- The re-run (the council's second ruling as built). Absent from a U4 reading file written before it. ----
+  /** PROOF: rule-track rows (from the start year) whose year terms, rebuilt by `cashTermsForYear` on the run's own
+   *  arguments, were held against the row: L equal to the row's living spending as entered, L + ruleDelta(the replayed
+   *  multiplier) equal to the living spending taken, the year's spending plus that delta equal to the row's spending, the
+   *  year's Social Security and its income not kept equal to the row's, each to the bit. Rows that differ, their
+   *  largest relative gap, and rule rows with no terms or no living pair. */
+  termsChecked?: number
+  termsExactMismatch?: number
+  termsMaxGap?: number
+  termsMissing?: number
+  termsExample?: string
+  /** PROOF (Guardrails): settled years whose whole settle the walk replayed (the hold, the rails, the raise, the cut and
+   *  the skip each due or not, the gate's take or hold-back), and those where any replayed flag differs from the row's. */
+  gateChecked?: number
+  gateMismatch?: number
+  gateExample?: string
+  /** The rows' own counts of the two observation flags (never "the rule fired"). */
+  cutWithheldFlags?: number
+  skipWithheldFlags?: number
+  /** Q1's stand line 1, from the terms and the replayed multiplier (the gate's flags are not read): every cut and skip
+   *  the rows show TAKEN; of them, those fired from a watched year covered at the multiplier after the hold; those with a
+   *  landing year; of those, those whose landing year is covered at the multiplier it opened with (loose), and covered
+   *  also at that multiplier with this one event's factor taken out, everything else as it happened (strict: the count
+   *  the ruling calls a build defect). */
+  s1?: { taken: WhichPair; watched: WhichPair; landed: WhichPair; loose: WhichPair; strict: WhichPair; futuresWatched: number; futuresStrict: number; examples: string[] }
+  /** The cuts and skips held back, by the replay's reason: the watched year covered, the landing year covered at the
+   *  multiplier without them, both, or (with a cut and a skip both due) the landing year covered with the other in place. */
+  withheld?: { cut: Record<HalfKey, number>; skip: Record<HalfKey, number> }
+  /** By sim year: futures whose cut was held back while the watched year was NOT covered (the landing half alone did
+   *  it, the dissent's "what would flip it"); and, of all such cuts, those held back with the skip in place. */
+  landingAloneCutByYear?: number[]
+  landingAloneCutWithSkip?: number
+  /** Years with a cut and a skip both due, by what the settle did; and years with a raise and a skip both due. */
+  bothDue?: Record<BothKey, number>
+  bothDueSmallerIsSkip?: number
+  raiseSkip?: Record<RaiseSkipKey, number>
+  /** Q1's line 4 by sim year: futures in a watched year covered at the multiplier after the hold, that multiplier under
+   *  1, and opening savings at or above the steady-market savings the year opened with. */
+  stuckByYear?: number[]
+  /** Q1's line 5 by sim year: raises whose landing year is covered at the raised multiplier, the multiplier after the
+   *  hold already at or over 1. */
+  coveredRaiseByYear?: number[]
+  /** Worked examples of lines 4 and 5 (up to three each), with the terms and the multipliers, to read row by row. */
+  examples45?: string[]
+  /** Worked examples of a cut or a raise fired at m = 1 with no restart scale in a year of a named kind (Q4's m = 1
+   *  split), up to two per kind and event: the year's two dollar figures, savings, steady-market savings, rate and rails. */
+  examplesEq?: string[]
+  /** CHECK of the ruling's m = 1 premise: tested years with rails in the identical-passes split (m = 1, scale 1, opening
+   *  savings equal to the entered pass's), and those where the rule pass's dollars differ from the entered pass's or the
+   *  rate over its centre differs from the steady-market savings over the savings by more than a trillionth. */
+  eqPChecked?: number
+  eqPOff?: number
+  /** Q2's first line by sim year: result (i)'s cuts in a year after a first-death restart. */
+  badCutAfterRestartByYear?: number[]
+  /** Futures with three or more yearly swaps (a cut one year and a raise the next, or a raise then a cut). */
+  swapFutures3?: number
+  /** Q4: settled years with a landing year, by kind and by the multiplier at the year's start, with the events fired
+   *  in them; by the kind of the year fired, by the kind of the year landed in, and the neighbouring years of each kind
+   *  (a year next to one of that kind and not itself of it, read by the year fired). */
+  kinds?: { fired: KindTable; landing: KindTable; neighbour: KindTable }
+  /** Cuts by the year they were fired, counted from the first-death year, with the settled years then. */
+  firedBySince?: Record<SinceBin, { cuts: number; years: number }>
+  /** Events with a year after them to land in. */
+  landedEvents?: { cut: number; raise: number; skip: number }
+  /** Floor and Ceiling spending under the plan in a year income covers at the plan (netUnclamped ≤ 0: the reduction
+   *  buys nothing), and in a year covered at its own multiplier; and the futures with such a year. */
+  fcCovered?: { yearsStrict: number; yearsLoose: number; futuresStrict: number; futuresLoose: number }
+  /** The run-outs with no cut fired, re-read row by row over the years whose rails' age is under the cut's age: a cut
+   *  due and held back by the gate; else a year with no rails (by cause); else every such year had rails and its rate
+   *  stayed at or under the upper rail. The highest reading against the upper rail before the cut's age in each, those
+   *  whose entered run-out came before the cut's age, and those whose rate crossed the upper rail at or after it. */
+  reread?: { total: number; withheld: number; noRails: Record<Cause, number>; allUnder: number; maxReadings: number[]; enteredBeforeAge: number; crossedAfterAge: number }
+  /** Future 12's settle flags by year, its first-death year and its restart scale (Q1's line 7 on `surpluswidestrelief`). */
+  watch?: { p: number; d: number | null; resetScale: number | null; events: number[] }
 }
 
 interface U4RuleReading {
@@ -1290,6 +1442,10 @@ interface U4RuleReading {
    *  cut that changed spending, and those never below the plan in any year (Floor and Ceiling's form). */
   readonly runOuts: { readonly all: number; readonly noCutEvent: number; readonly noChangingCut: number; readonly neverBelowPlan: number }
   readonly rows: U4RowsReading | undefined
+  /** The re-run, Guardrails only: each future's run-out year under the rule, and its cut events that landed (cuts that
+   *  changed spending plus cuts the essentials stopped whole), for Q3's population and its run-out ages. */
+  readonly depletion?: readonly number[]
+  readonly cutsAny?: readonly number[]
 }
 
 interface SteadyLane {
@@ -1305,6 +1461,9 @@ interface SteadyLane {
   readonly atLower: number
   readonly atUpper: number
   readonly noRails: number
+  /** The two observation flags on the steady lane (the re-run; absent in an older file). */
+  readonly cutWithheld?: number
+  readonly skipWithheld?: number
   readonly resetYear: number | null
   /** F8: the steady-market savings rebuilt from the entered rows against the rule pass's own opening savings, in every
    *  year from the start to the first death: the largest relative gap, over this many years. */
@@ -1339,6 +1498,11 @@ interface U4SeedReading {
   readonly rules: Partial<Record<RuleKind, U4RuleReading>>
   readonly seconds: number
   readonly commit: string
+  /** The re-run: the arm the tree carried, the people in the plan, and each future's last year's first-person age (a
+   *  future that lasts counts there in Q3). Absent in an older file. */
+  readonly arm?: Arm
+  readonly people?: number
+  readonly lastAge?: readonly number[]
 }
 
 /** The share of living spending a cut may take in the first year everyone is retired (k = 0 of the budget's own clock,
@@ -1401,6 +1565,30 @@ function newRowsReading(maxH: number, limited: boolean): U4RowsReading {
     resets: 0,
     resetsScaleUnderHalf: 0,
     resetsScaleUnderTenth: 0,
+    termsChecked: 0,
+    termsExactMismatch: 0,
+    termsMaxGap: 0,
+    termsMissing: 0,
+    gateChecked: 0,
+    gateMismatch: 0,
+    cutWithheldFlags: 0,
+    skipWithheldFlags: 0,
+    s1: { taken: { cut: 0, skip: 0 }, watched: { cut: 0, skip: 0 }, landed: { cut: 0, skip: 0 }, loose: { cut: 0, skip: 0 }, strict: { cut: 0, skip: 0 }, futuresWatched: 0, futuresStrict: 0, examples: [] },
+    withheld: { cut: newHalves(), skip: newHalves() },
+    landingAloneCutByYear: byYear(),
+    landingAloneCutWithSkip: 0,
+    bothDue: { heldWatched: 0, heldLanding: 0, heldBoth: 0, smallerAlone: 0, largerAlone: 0, both: 0, neither: 0 },
+    bothDueSmallerIsSkip: 0,
+    raiseSkip: { taken: 0, heldWatched: 0, heldLanding: 0, heldBoth: 0, neither: 0 },
+    stuckByYear: byYear(),
+    coveredRaiseByYear: byYear(),
+    badCutAfterRestartByYear: byYear(),
+    swapFutures3: 0,
+    kinds: { fired: newKindTable(), landing: newKindTable(), neighbour: newKindTable() },
+    firedBySince: Object.fromEntries(SINCE_BINS.map((b) => [b, { cuts: 0, years: 0 }])) as Record<SinceBin, { cuts: number; years: number }>,
+    landedEvents: { cut: 0, raise: 0, skip: 0 },
+    fcCovered: { yearsStrict: 0, yearsLoose: 0, futuresStrict: 0, futuresLoose: 0 },
+    reread: { total: 0, withheld: 0, noRails: Object.fromEntries(CAUSES.map((c) => [c, 0])) as Record<Cause, number>, allUnder: 0, maxReadings: [], enteredBeforeAge: 0, crossedAfterAge: 0 },
   }
 }
 
@@ -1414,15 +1602,37 @@ interface FutureCtx {
   readonly offsets: readonly { readonly claim: number }[]
   readonly steadyGrowth: number
   readonly priceRates: readonly number[]
+  /** The re-run: the seed, the future's index, its horizon, each year's terms and cash from `cashTermsForYear` (on the
+   *  rule's params, with the run's own offsets, deaths and claim offset), the year's blended real return rebuilt from the
+   *  scores (`returnsOf`), and the real return a nominal zero comes to (the skip's trigger, `shockYearStockReturn`). */
+  readonly key: string
+  readonly p: number
+  readonly horizon: number
+  readonly terms: readonly (SpendingRuleYearTerms | undefined)[]
+  readonly cash: readonly YearCashTerms[]
+  readonly ret: readonly number[]
+  readonly zeroNominalReal: number
+}
+/** One year's cash, from the same `cashTermsForYear` call as its terms: what the row's spending, Social Security and
+ *  income not kept are formed from (`simulate.ts`, `ledgerYearRow`). */
+interface YearCashTerms {
+  readonly spendingReal: number
+  readonly ss: number
+  readonly nonPortfolio: number
 }
 
 /**
  * One future's rule-track rows, walked year by year beside its entered rows. The steady-market savings, the centre and
  * the multiplier are rebuilt here the way `src/engine/spendingRule.ts` keeps them (KTD4), in the same order of
  * arithmetic, and each is held against the row's own figure (the proof fields). The rows' own flags give the events.
+ *
+ * The re-run: the year's terms are `cashTermsForYear`'s own (the ctx), held to the bit against each row; the Guardrails
+ * settle is replayed whole in `settleRuleYear`'s order, under the arm the tree carries (`--arm`), and every row's flags
+ * are held against the replay (the gate proof). The stand lines are then counted from the terms and the replayed
+ * multiplier, on the events the rows show taken.
  */
 function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows: readonly LedgerYearRow[], fcRatios: number[][]): void {
-  const { facts, entered, params } = ctx
+  const { facts, entered, params, terms, cash } = ctx
   const settings = RC_SETTINGS[kind]
   const guard = settings.style === 'guardrails'
   const sy = facts.startYear
@@ -1435,14 +1645,28 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
       break
     }
   }
+  /** Q4's kinds a year belongs to (the ordinary year when none). */
+  const yearKinds = (u: number): KindKey[] => {
+    const ks: KindKey[] = []
+    if (params.people.some((_, i) => ctx.offsets[i]?.claim === u && u < (ctx.deaths[i] ?? 0))) ks.push('claim')
+    if (params.people.some((pp, i) => pp.currentAge + u === 65 && u < (ctx.deaths[i] ?? 0))) ks.push('age65')
+    if (u === firstRmdT) ks.push('firstRmd')
+    if (d !== undefined && u === d) ks.push('death')
+    if (d !== undefined && u > d) ks.push('survivor')
+    if (ks.length === 0) ks.push('ordinary')
+    return ks
+  }
   let started = false
   let anchored = false
   let smid = 0
   let s0 = 0
   let centreScale = 1
   let startingRate = 0
+  let levelCentre: number | undefined
   let mCarried = 1
   let mFc = 1
+  let side = 0
+  let resetYear = -1
   let cutEvents = 0
   let raiseEvents = 0
   let pastCutAge = false
@@ -1454,6 +1678,15 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
   let cutIntoNotKept = false
   let lowerAny = false
   let heldBack = false
+  const fired = new Map<number, 1 | 2>()
+  let fcStrictAny = false
+  let fcLooseAny = false
+  let s1WatchedAny = false
+  let s1StrictAny = false
+  let rrWithheld = false
+  let rrNoRails: Cause | 'none' = 'none'
+  let rrMaxReading = -1
+  const watch = ctx.p === 12 && guard ? { p: 12, d: d ?? null, resetScale: null as number | null, events: [] as number[] } : undefined
   for (const r of rows) {
     const t = r.t
     if (r.ranOut) ranOutAt = t
@@ -1491,6 +1724,24 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
       acc.mChecked++
       acc.mMaxGap = Math.max(acc.mMaxGap, Math.abs(ratio - mOpen) / mOpen)
     }
+    // The re-run's terms proof: the year's terms and cash from `cashTermsForYear`, against the row, each to the bit. The
+    // row's spending is the year's spending plus the rule's delta and its income not kept is the year's income past that
+    // spending (`ledgerYearRow`); the living spending taken is L plus the delta (`rulePassNet`).
+    const tm = terms[t]
+    const yc = cash[t]
+    if (tm !== undefined && yc !== undefined && L !== undefined && taken !== undefined) {
+      const delta = ruleDelta(mOpen, tm)
+      const spendWant = yc.spendingReal + delta
+      const notKeptWant = Math.max(0, yc.nonPortfolio - spendWant)
+      acc.termsChecked = (acc.termsChecked ?? 0) + 1
+      if (!(L === tm.living && taken === tm.living + delta && r.spending === spendWant && r.socialSecurity === yc.ss && r.incomeNotKept === notKeptWant)) {
+        acc.termsExactMismatch = (acc.termsExactMismatch ?? 0) + 1
+        const rel = (a: number | undefined, b: number): number => (a === undefined ? 1 : Math.abs(a - b) / Math.max(1, Math.abs(b)))
+        const gap = Math.max(rel(L, tm.living), rel(taken, tm.living + delta), rel(r.spending, spendWant), rel(r.socialSecurity, yc.ss), rel(r.incomeNotKept, notKeptWant))
+        acc.termsMaxGap = Math.max(acc.termsMaxGap ?? 0, Number.isFinite(gap) ? gap : 1)
+        acc.termsExample ??= `${ctx.key}, future ${ctx.p}, year ${t}: L ${L} / ${tm.living}; taken ${taken} / ${tm.living + delta}; spending ${r.spending} / ${spendWant}; Social Security ${r.socialSecurity} / ${yc.ss}; income not kept ${r.incomeNotKept} / ${notKeptWant}`
+      }
+    } else acc.termsMissing = (acc.termsMissing ?? 0) + 1
     if (settings.style === 'floor-and-ceiling' && d !== undefined && t >= d && t - d < FC_SINCE_YEARS && ratio !== undefined) fcRatios[t - d]!.push(ratio)
     // A year that could take a cut landing from last year's settle.
     const prev = byT.get(t - 1)
@@ -1498,6 +1749,8 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
     if (r.ranOut) break // the run-out year never settles
     if (!(S > 0)) continue // a year opened with no savings settles nothing, and its steady savings do not step
     acc.ruleYearsByYear[t]!++
+    if (guard && d !== undefined && acc.firedBySince !== undefined) acc.firedBySince[sinceBin(t - d)].years++
+    if (watch !== undefined) watch.events[t] = ry.events
     if (held) {
       acc.heldYears++
       heldAny = true
@@ -1513,6 +1766,18 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
     const cut = has(ev, RULE_EVENT.cut)
     const raise = has(ev, RULE_EVENT.raise)
     const skip = has(ev, RULE_EVENT.skip)
+    const cutWithheld = has(ev, RULE_EVENT.cutWithheld)
+    const skipWithheld = has(ev, RULE_EVENT.skipWithheld)
+    if (cutWithheld) acc.cutWithheldFlags = (acc.cutWithheldFlags ?? 0) + 1
+    if (skipWithheld) acc.skipWithheldFlags = (acc.skipWithheldFlags ?? 0) + 1
+    if (cut) fired.set(t, 1)
+    else if (raise) fired.set(t, 2)
+    if (byT.has(t + 1) && acc.landedEvents !== undefined) {
+      if (cut) acc.landedEvents.cut++
+      if (raise) acc.landedEvents.raise++
+      if (skip) acc.landedEvents.skip++
+    }
+    if (cut && d !== undefined && acc.firedBySince !== undefined) acc.firedBySince[sinceBin(t - d)].cuts++
     const below = taken !== undefined && L !== undefined && taken < L - 0.01
     const above = taken !== undefined && L !== undefined && taken > L + 0.01
     // The year's classes (reopen result ii).
@@ -1558,26 +1823,61 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
     if (settings.style === 'floor-and-ceiling') {
       if (below && S >= smid) acc.fcBelowAheadByYear[t]!++
       if (above && S <= smid) acc.fcAboveBehindByYear[t]!++
+      // Under the plan in a year income covers at the plan (the reduction buys nothing), or at its own multiplier.
+      if (below && tm !== undefined && acc.fcCovered !== undefined) {
+        if (ruleYearCovered(tm, 1)) {
+          acc.fcCovered.yearsStrict++
+          fcStrictAny = true
+        }
+        if (ruleYearCovered(tm, mFc)) {
+          acc.fcCovered.yearsLoose++
+          fcLooseAny = true
+        }
+      }
     } else {
-      // The settle (settleRuleYear): a hold at the essentials sets the multiplier to the one taken (R5l), then the
-      // start anchors, a later first death starts the rule again, or the year's rails are tested.
-      const mTest = held && ratio !== undefined ? ratio : mCarried
+      if (tm === undefined) throw new Error(`${ctx.key}, future ${ctx.p}: a settled rule year with no terms (t=${t})`)
+      // The settle, replayed in `settleRuleYear`'s order from the terms. 1: a year at the essentials sets the multiplier
+      // to the one taken, 1 − X ÷ L (R5l), read from the terms, never from the row's flag (the flag is checked below).
+      const heldPred = tm.living > 0 && (mOpen - 1) * tm.living < -tm.cuttable
+      const mHeld = heldPred ? 1 - tm.cuttable / tm.living : mOpen
+      // R5n's gate, the watched year's half, at the multiplier after the hold.
+      const watchedCovered = ruleYearCovered(tm, mHeld)
+      // Q1's line 4: a covered watched year, the multiplier under 1, savings at or above the steady path it opened with.
+      if (watchedCovered && mHeld < 1 - M_TOL && S >= smid && acc.stuckByYear !== undefined) {
+        acc.stuckByYear[t]!++
+        acc.examples45 ??= []
+        if (acc.examples45.filter((x) => x.startsWith('line 4')).length < 3) {
+          acc.examples45.push(`line 4: ${ctx.key}, future ${ctx.p}, year ${t}: net ${tm.netUnclamped}, L ${tm.living}, X ${tm.cuttable}; m opened ${mOpen}, after the hold ${mHeld}; net + delta ${tm.netUnclamped + ruleDelta(mHeld, tm)}; opening savings ${S}, steady-market savings ${smid}`)
+        }
+      }
+      // 2: the start anchors, a later first death starts the rule again (not in the letter arm), or the rails are tested.
       let tested = false
+      const prevHeldBack = heldBack
+      const scaleOpen = centreScale
       heldBack = false
+      let m = mHeld
+      let cutDue = false
+      let raisePred = false
       if (!anchored) {
         anchored = true
         startingRate = rate
         centreScale = 1
+        levelCentre = ARM === 'letter' ? rate : undefined
         tested = true
-      } else if (t === d) {
+      } else if (t === d && ARM !== 'letter') {
         smid = S
         startingRate = rate
-        centreScale = W > 0 && D > 0 ? W / D : 1
+        levelCentre = undefined
+        centreScale = ARM === 'ratio' ? ruleLivingRatio(mHeld, tm) : W > 0 && D > 0 ? W / D : 1
         acc.resets++
         if (centreScale < 0.5) acc.resetsScaleUnderHalf++
         if (centreScale < 0.1) acc.resetsScaleUnderTenth++
+        resetYear = t
+        side = 0
+        if (watch !== undefined) watch.resetScale = centreScale
       } else tested = true
       const rowNoRails = has(ev, RULE_EVENT.noRails)
+      const age = railAgeOf(facts, t)
       if (tested) {
         acc.testedYears++
         let cause: Cause | 'none' = 'none'
@@ -1586,7 +1886,7 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
         else if (!(D > 0)) cause = 'no-entered-dollars'
         else if (!(smid > 0)) cause = 'no-steady-savings'
         else {
-          centre = (centreScale * D) / smid
+          centre = levelCentre !== undefined ? levelCentre : (centreScale * D) / smid
           if (!(Number.isFinite(centre) && centre > 0)) cause = 'no-centre'
         }
         if (cause !== 'none') {
@@ -1594,30 +1894,201 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
           if (cause === 'ran-out-as-entered') railsGone = true
           if (cause === 'no-steady-savings') noSteady = true
           if (!rowNoRails || ry.rails !== undefined) acc.railsMismatch++
+          if (age < settings.cutBeforeAge && rrNoRails === 'none') rrNoRails = cause
         } else {
           const upper = (1 + settings.cutTriggerShare) * centre
           const lower = (1 - settings.raiseTriggerShare) * Math.min(centre, startingRate)
-          if (rate > upper && facts.firstPersonAge + t >= settings.cutBeforeAge) pastCutAge = true
-          // Only RightCapital's level line stopped a raise this year: the rate sat under the centre's lower rail.
-          heldBack = facts.firstPersonAge + t < settings.raiseBeforeAge && !(rate < lower) && rate < (1 - settings.raiseTriggerShare) * centre
+          // The rails' two tests: the rate against its rails, or (arm 4) the living ratio over the scale against 1.
+          let pastUpper: boolean
+          let pastLower: boolean
+          let reading: number
+          if (ARM === 'ratio') {
+            const x = (ruleLivingRatio(mHeld, tm) * smid) / S / centreScale
+            pastUpper = x > 1 + settings.cutTriggerShare
+            pastLower = x < 1 - settings.raiseTriggerShare && rate < (1 - settings.raiseTriggerShare) * startingRate
+            reading = x / (1 + settings.cutTriggerShare)
+            heldBack = age < settings.raiseBeforeAge && !pastLower && x < 1 - settings.raiseTriggerShare
+          } else {
+            pastUpper = rate > upper
+            pastLower = rate < lower
+            reading = rate / upper
+            // Only RightCapital's level line stopped a raise this year: the rate sat under the centre's lower rail.
+            heldBack = age < settings.raiseBeforeAge && !pastLower && rate < (1 - settings.raiseTriggerShare) * centre
+          }
+          if (pastUpper && age >= settings.cutBeforeAge) pastCutAge = true
+          if (age < settings.cutBeforeAge) rrMaxReading = Math.max(rrMaxReading, reading)
+          // Arm 5: a rail fires again only after a year back between them (the side persists through a no-rails year
+          // and clears at a first-death restart).
+          if (ARM === 'r5m') {
+            const before = side
+            side = pastUpper ? 1 : pastLower ? -1 : 0
+            if (before === 1) pastUpper = false
+            if (before === -1) pastLower = false
+          }
+          if (age < settings.cutBeforeAge && pastUpper) cutDue = true
+          else if (age < settings.raiseBeforeAge && pastLower) {
+            raisePred = true
+            m *= 1 + settings.raiseSize
+          }
           if (rowNoRails || ry.rails === undefined) acc.railsMismatch++
           else {
             acc.railsChecked++
             acc.railsMaxGap = Math.max(acc.railsMaxGap, Math.abs(upper - ry.rails.upper) / upper, lower > 0 ? Math.abs(lower - ry.rails.lower) / lower : Math.abs(ry.rails.lower))
           }
-          if (cut && mTest <= 1 + 1e-12 && S >= smid) {
+          // The ruling's m = 1 premise, checked in every identical-passes year with rails.
+          if (Math.abs(mOpen - 1) <= M_TOL && scaleOpen === 1 && levelCentre === undefined && e !== undefined && S === ledgerRowOpeningSavings(e)) {
+            acc.eqPChecked = (acc.eqPChecked ?? 0) + 1
+            if (W !== D || Math.abs(rate / centre / (smid / S) - 1) > 1e-12) acc.eqPOff = (acc.eqPOff ?? 0) + 1
+          }
+          // Reopen result (i) (Q1's line 2): the rows' cut with the multiplier after the hold at or under 1, savings at
+          // or above the steady path; Q2 counts those after a first-death restart apart.
+          if (cut && mHeld <= 1 + M_TOL && S >= smid) {
             acc.badCutByYear[t]!++
             acc.badCutEvents++
+            if (resetYear >= 0 && t > resetYear && acc.badCutAfterRestartByYear !== undefined) acc.badCutAfterRestartByYear[t]!++
           }
-          if (raise && mTest >= 1 - 1e-12 && S <= smid) {
+          if (raise && mHeld >= 1 - M_TOL && S <= smid) {
             acc.badRaiseByYear[t]!++
             acc.badRaiseEvents++
           }
         }
       } else if (rowNoRails || ry.rails !== undefined) acc.railsMismatch++
+      // 3: the skip is due on the year's own return (KTD5's trigger), sized by the year's price rate.
       const priceRate = ctx.priceRates[t]
-      if (skip && priceRate === undefined) throw new Error(`no price rate for year ${t}`)
-      mCarried = mTest * (cut ? 1 - settings.cutSize : 1) * (raise ? 1 + settings.raiseSize : 1) * (skip ? 1 / (1 + priceRate!) : 1)
+      if (priceRate === undefined) throw new Error(`no price rate for year ${t}`)
+      const yearReturn = ctx.ret[t]
+      const skipDue = settings.skipInflationAfterLoss && yearReturn !== undefined && yearReturn <= ctx.zeroNominalReal
+      const skipFactor = 1 / (1 + priceRate)
+      const cutFactor = 1 - settings.cutSize
+      // 4: R5n's gate (not in the letter arm): the watched year at the multiplier after the hold; the landing year at the
+      // multiplier after any raise; with both due, the smaller alone if it covers the landing year, else the larger
+      // alone, else both.
+      const nextTm = t + 1 < ctx.horizon ? terms[t + 1] : undefined
+      const landingCovered = (mm: number): boolean => nextTm !== undefined && ruleYearCovered(nextTm, mm)
+      const base = m
+      let takeCut = cutDue
+      let takeSkip = skipDue
+      let half: HalfKey | 'none' = 'none'
+      if (ARM !== 'letter' && (cutDue || skipDue)) {
+        const landingAtBase = landingCovered(base)
+        if (watchedCovered || landingAtBase) {
+          takeCut = false
+          takeSkip = false
+          half = watchedCovered && landingAtBase ? 'both' : watchedCovered ? 'watched' : 'landing'
+        } else if (cutDue && skipDue) {
+          const cutIsSmaller = cutFactor >= skipFactor
+          if (landingCovered(base * Math.max(cutFactor, skipFactor))) {
+            takeCut = cutIsSmaller
+            takeSkip = !cutIsSmaller
+          } else if (landingCovered(base * Math.min(cutFactor, skipFactor))) {
+            takeCut = !cutIsSmaller
+            takeSkip = cutIsSmaller
+          }
+        }
+      }
+      if (takeCut) m *= cutFactor
+      if (takeSkip) m *= skipFactor
+      // THE GATE PROOF: every replayed flag against the row's.
+      acc.gateChecked = (acc.gateChecked ?? 0) + 1
+      if (!(heldPred === held && raisePred === raise && cutDue === (cut || cutWithheld) && takeCut === cut && skipDue === (skip || skipWithheld) && takeSkip === skip)) {
+        acc.gateMismatch = (acc.gateMismatch ?? 0) + 1
+        acc.gateExample ??= `${ctx.key}, future ${ctx.p}, year ${t}: replay held ${heldPred}, raise ${raisePred}, cut due ${cutDue} taken ${takeCut}, skip due ${skipDue} taken ${takeSkip}; the row's flags ${ev}`
+      }
+      // Q1's stand line 1, on the events the rows show taken, from the terms and the replayed multiplier.
+      const s1 = acc.s1
+      if (s1 !== undefined) {
+        for (const which of ['cut', 'skip'] as const) {
+          if (!(which === 'cut' ? cut : skip)) continue
+          s1.taken[which]++
+          const without = which === 'cut' ? (skip ? base * skipFactor : base) : cut ? base * cutFactor : base
+          const ex = (what: string) =>
+            `${ctx.key}, future ${ctx.p}, ${which} fired in year ${t} (${what}): watched year net ${tm.netUnclamped}, L ${tm.living}, X ${tm.cuttable}; landing year ${nextTm === undefined ? 'none' : `net ${nextTm.netUnclamped}, L ${nextTm.living}, X ${nextTm.cuttable}`}; m opened ${mOpen}, after the hold ${mHeld}, after any raise ${base}, the landing year opened with ${m}, without this event ${without}`
+          if (watchedCovered) {
+            s1.watched[which]++
+            s1WatchedAny = true
+            if (s1.examples.length < 6) s1.examples.push(ex('watched year covered'))
+          }
+          if (nextTm !== undefined) {
+            s1.landed[which]++
+            const loose = ruleYearCovered(nextTm, m)
+            if (loose) s1.loose[which]++
+            if (loose && ruleYearCovered(nextTm, without)) {
+              s1.strict[which]++
+              s1StrictAny = true
+              if (s1.examples.length < 6) s1.examples.push(ex('landing year covered with and without it'))
+            }
+          }
+        }
+      }
+      // The withheld cuts and skips, by the replay's reason; the landing half alone (the watched year not covered).
+      const halfKey: HalfKey = half === 'none' ? 'other' : half
+      if (acc.withheld !== undefined) {
+        if (cutDue && !takeCut) acc.withheld.cut[halfKey]++
+        if (skipDue && !takeSkip) acc.withheld.skip[halfKey]++
+      }
+      if (cutDue && !takeCut) {
+        rrWithheld = true
+        if (!watchedCovered && acc.landingAloneCutByYear !== undefined) {
+          acc.landingAloneCutByYear[t]!++
+          if (half === 'none') acc.landingAloneCutWithSkip = (acc.landingAloneCutWithSkip ?? 0) + 1
+        }
+      }
+      if (cutDue && skipDue && acc.bothDue !== undefined) {
+        const smallerIsSkip = skipFactor > cutFactor
+        if (smallerIsSkip) acc.bothDueSmallerIsSkip = (acc.bothDueSmallerIsSkip ?? 0) + 1
+        const smallerTaken = smallerIsSkip ? takeSkip : takeCut
+        const largerTaken = smallerIsSkip ? takeCut : takeSkip
+        const o: BothKey =
+          half === 'watched' ? 'heldWatched' : half === 'landing' ? 'heldLanding' : half === 'both' ? 'heldBoth' : takeCut && takeSkip ? 'both' : smallerTaken ? 'smallerAlone' : largerTaken ? 'largerAlone' : 'neither'
+        acc.bothDue[o]++
+      }
+      if (raisePred && skipDue && acc.raiseSkip !== undefined) {
+        const o: RaiseSkipKey = half === 'watched' ? 'heldWatched' : half === 'landing' ? 'heldLanding' : half === 'both' ? 'heldBoth' : takeSkip ? 'taken' : 'neither'
+        acc.raiseSkip[o]++
+      }
+      // Q1's line 5: a raise (the row's) whose landing year is still covered at the raised multiplier, from at or over 1.
+      if (raise && mHeld >= 1 - M_TOL && landingCovered(base) && acc.coveredRaiseByYear !== undefined) {
+        acc.coveredRaiseByYear[t]!++
+        acc.examples45 ??= []
+        if (nextTm !== undefined && acc.examples45.filter((x) => x.startsWith('line 5')).length < 3) {
+          acc.examples45.push(`line 5: ${ctx.key}, future ${ctx.p}, raise fired in year ${t}: watched net ${tm.netUnclamped}, L ${tm.living}; landing year net ${nextTm.netUnclamped}, L ${nextTm.living}, X ${nextTm.cuttable}; m after the hold ${mHeld}, raised ${base}, the landing year opened with ${m}; landing net + delta at the raised m ${nextTm.netUnclamped + ruleDelta(base, nextTm)}`)
+        }
+      }
+      // Q4: years with a landing year, by kind and the multiplier at the year's start; by the year fired, by the year
+      // landed in, and the neighbours (read by the year fired). Raises the level cap held back the year before are
+      // counted apart as well as in.
+      if (t + 1 < ctx.horizon && acc.kinds !== undefined) {
+        const sp = splitOf(mOpen)
+        const noScale = sp === 'eq' && scaleOpen === 1 && levelCentre === undefined
+        const identical = noScale && e !== undefined && S === ledgerRowOpeningSavings(e)
+        const sps: Split[] = identical ? [sp, 'eqA', 'eqP'] : noScale ? [sp, 'eqA'] : [sp]
+        const released = raise && prevHeldBack
+        const add = (row: Record<Split, KT>) => {
+          for (const s of sps) {
+            const k = row[s]
+            k.years++
+            if (cut) k.cuts++
+            if (raise) k.raises++
+            if (released) k.released++
+          }
+        }
+        const ksT = yearKinds(t)
+        for (const k of ksT) add(acc.kinds.fired[k])
+        if (sps.includes('eqA') && (cut || raise)) {
+          acc.examplesEq ??= []
+          for (const k of ksT) {
+            if (k === 'ordinary') continue
+            const tag = `${k} ${cut ? 'cut' : 'raise'}`
+            if (acc.examplesEq.filter((x) => x.startsWith(tag)).length < 2) {
+              acc.examplesEq.push(`${tag}: ${ctx.key}, future ${ctx.p}, year ${t} (kinds ${ksT.join(', ')}): m opened ${mOpen}; the two passes identical so far ${identical ? 'yes' : 'no'}; the rule pass's dollars ${W}, the entered pass's ${D}; opening savings ${S} (entered ${e === undefined ? 'none' : ledgerRowOpeningSavings(e)}), steady-market savings ${smid}; rate ${rate}; rails ${ry.rails === undefined ? 'none' : `${ry.rails.lower}..${ry.rails.upper}`}; starting rate ${startingRate}; the year before held back by the level line ${prevHeldBack}`)
+            }
+          }
+        }
+        for (const k of yearKinds(t + 1)) add(acc.kinds.landing[k])
+        const nb = new Set<KindKey>([...(t - 1 >= sy ? yearKinds(t - 1) : []), ...yearKinds(t + 1)])
+        for (const k of nb) if (k !== 'ordinary' && !ksT.includes(k)) add(acc.kinds.neighbour[k])
+      }
+      mCarried = m
     }
     smid = (smid - D) * ctx.steadyGrowth + C
   }
@@ -1634,6 +2105,32 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
     else if (noSteady) acc.runOutNoCut.noSteady++
     else acc.runOutNoCut.neverAbove++
     acc.runOutNoCutAges.push(facts.firstPersonAge + ranOutAt)
+    const rr = acc.reread
+    if (rr !== undefined) {
+      rr.total++
+      if (rrWithheld) rr.withheld++
+      else if (rrNoRails !== 'none') rr.noRails[rrNoRails]++
+      else rr.allUnder++
+      if (rrMaxReading >= 0) rr.maxReadings.push(rrMaxReading)
+      if (facts.ranOutAsEnteredYear !== undefined && railAgeOf(facts, facts.ranOutAsEnteredYear) < settings.cutBeforeAge) rr.enteredBeforeAge++
+      if (pastCutAge) rr.crossedAfterAge++
+    }
+  }
+  if (guard) {
+    let swaps = 0
+    for (const [t, k] of fired) {
+      const k2 = fired.get(t + 1)
+      if (k2 !== undefined && k2 !== k) swaps++
+    }
+    if (swaps >= 3) acc.swapFutures3 = (acc.swapFutures3 ?? 0) + 1
+    if (acc.s1 !== undefined) {
+      if (s1WatchedAny) acc.s1.futuresWatched++
+      if (s1StrictAny) acc.s1.futuresStrict++
+    }
+    if (watch !== undefined) acc.watch = watch
+  } else if (acc.fcCovered !== undefined) {
+    if (fcStrictAny) acc.fcCovered.futuresStrict++
+    if (fcLooseAny) acc.fcCovered.futuresLoose++
   }
 }
 
@@ -1721,6 +2218,9 @@ function manyReading(kind: RuleKind, run: SeedRun, dist: Distribution, read: Spe
     deepestLasting: deepestOf(lasting),
     runOuts,
     rows,
+    ...(read.style === 'guardrails'
+      ? { depletion: [...read.depletionYears], cutsAny: read.cuts.map((c, i) => c + (read.cutsStoppedWhole[i] ?? 0)) }
+      : {}),
   }
 }
 
@@ -1743,10 +2243,14 @@ function steadyLane(run: SeedRun, kind: RuleKind, steadyGrowth: number): SteadyL
   let atLower = 0
   let atUpper = 0
   let noRails = 0
+  let cutWithheld = 0
+  let skipWithheld = 0
   let resetYear: number | null = null
   for (const r of rows) {
     const ry = r.ruleYear
     if (ry === undefined) continue
+    if (has(ry.events, RULE_EVENT.cutWithheld)) cutWithheld++
+    if (has(ry.events, RULE_EVENT.skipWithheld)) skipWithheld++
     if (has(ry.events, RULE_EVENT.cut)) cuts++
     if (has(ry.events, RULE_EVENT.raise)) raises++
     if (has(ry.events, RULE_EVENT.skip)) skips++
@@ -1794,6 +2298,8 @@ function steadyLane(run: SeedRun, kind: RuleKind, steadyGrowth: number): SteadyL
     atLower,
     atUpper,
     noRails,
+    cutWithheld,
+    skipWithheld,
     resetYear,
     smidGap,
     smidYears,
@@ -1806,8 +2312,15 @@ function measureU4Seed(run: SeedRun, kinds: readonly RuleKind[], limit: number |
   if (params.overlay?.taxEnabled !== true) throw new Error(`${run.key}: the run carries no tax overlay, so it has no year rows`)
   const plain = resolvedRun(simulate(params, seed), `${run.key}: the seed's own run`)
   const facts12 = factsOf(params)
-  const { offsets } = personOffsetsFor(params.people)
+  const { offsets, higherClaimOffset } = personOffsetsFor(params.people)
   const steadyGrowth = steadyGrowthFactor(params)
+  // The re-run's year terms come from `cashTermsForYear` on the rule's params (every rule here carries the same two
+  // figures, so the terms are the same under each); the skip's trigger is the engine's own (`ruleRunFor`).
+  if (params.stockShocks !== undefined) throw new Error(`${run.key}: a run with market drops; the skip's replay reads the year's return without them`)
+  const termsParams = ruleOn(run, kinds[0] ?? 'G')
+  const zeroNominalReal = shockYearStockReturn(params.market.inflation.mean, params.inflationShift)
+  const workingYearCost = params.overlay.accumulation?.workingYearCostReal
+  const lastAge: number[] = []
   const draws = buildDraws(seed, params.paths, params.maxHorizonYears, params.people.length)
   const startCal = params.overlay.startCalendarYear
   const priceShift = priceShiftOfRun(params)
@@ -1867,7 +2380,19 @@ function measureU4Seed(run: SeedRun, kinds: readonly RuleKind[], limit: number |
     }
     for (const a of tiltAcc) if (sy + a.k < horizon) a.living++
 
-    const ctx: FutureCtx = { facts, deaths, entered: E, params, offsets, steadyGrowth, priceRates }
+    lastAge.push(params.people[0]!.currentAge + horizon - 1)
+    const schedule = workingYearCost !== undefined ? earningsTestSchedule({ people: params.people, offsets, deathOffsets: deaths, higherClaimOffset, horizonYears: horizon }) : undefined
+    const termsArr: (SpendingRuleYearTerms | undefined)[] = []
+    const cashArr: YearCashTerms[] = []
+    for (let t = 0; t < horizon; t++) {
+      const c = cashTermsForYear(t, termsParams, offsets, deaths, higherClaimOffset, schedule)
+      termsArr.push(c.spendingRuleTerms)
+      cashArr.push({ spendingReal: c.spendingReal, ss: c.ss, nonPortfolio: c.nonPortfolioIncomeReal })
+    }
+    const ctx: FutureCtx = {
+      facts, deaths, entered: E, params, offsets, steadyGrowth, priceRates,
+      key: run.key, p, horizon, terms: termsArr, cash: cashArr, ret: returnsOf(params, future, horizon), zeroNominalReal,
+    }
     for (const kind of kinds) {
       const acc = accs[kind]!
       const m = many[kind]!
@@ -1927,6 +2452,9 @@ function measureU4Seed(run: SeedRun, kinds: readonly RuleKind[], limit: number |
     rules,
     seconds: (Date.now() - t0) / 1000,
     commit,
+    arm: ARM,
+    people: params.people.length,
+    lastAge,
   }
 }
 
@@ -2212,7 +2740,7 @@ function printU4(readings: readonly U4SeedReading[]): void {
 
   console.log('## U4.12 After the first death\n')
   console.log(
-    'Guardrails: cuts by the year they land, counted from the first-death year (year 0 is the first-death year, the survivor’s first; fact 4’s window is years 1 to 3), with the future-years a cut could have landed in and the rate. Only futures with a first death inside the run. Floor and Ceiling: the median of living spending taken over entered, k years from the first-death year, over the futures with a row that year; then fact 4 as `reduceRuleFacts` reads it.\n',
+    'Guardrails: cuts by the year they land, counted from the first-death year (year 0 is the first-death year, the survivor’s first; fact 4’s window was years 1 to 3 at `a8cf41c81`, and is years 0 to 3 since the council’s second ruling was built), with the future-years a cut could have landed in and the rate. Only futures with a first death inside the run. Floor and Ceiling: the median of living spending taken over entered, k years from the first-death year, over the futures with a row that year; then fact 4 as `reduceRuleFacts` reads it.\n',
   )
   table(
     ['Seed', 'Rule', ...SINCE_BINS.map((b) => (b === 'before' ? 'Before the death' : `Year ${b}`)), 'Fact 4: futures with a cut in years 1 to 3'],
@@ -2300,16 +2828,25 @@ function printCounts(runs: readonly SeedRun[], kinds: readonly RuleKind[], typed
   )
 }
 
-function printProbe(runs: readonly SeedRun[], kinds: readonly RuleKind[], tilt: boolean): void {
+function printProbe(runs: readonly SeedRun[], kinds: readonly RuleKind[], tilt: boolean, picks: readonly number[]): void {
+  // The flags' letters: c cut, r raise, s skip (the three that fire); W a cut held back, K a skip held back (R5n's gate,
+  // never "the rule fired"); h held at the essentials, n no rails, R the first-death restart, L and U Floor and Ceiling's
+  // bounds.
   const letters = (ev: number) =>
-    [[RULE_EVENT.cut, 'c'], [RULE_EVENT.raise, 'r'], [RULE_EVENT.skip, 's'], [RULE_EVENT.heldAtEssentials, 'h'], [RULE_EVENT.noRails, 'n'], [RULE_EVENT.reset, 'R'], [RULE_EVENT.atLowerBound, 'L'], [RULE_EVENT.atUpperBound, 'U']]
+    [[RULE_EVENT.cut, 'c'], [RULE_EVENT.raise, 'r'], [RULE_EVENT.skip, 's'], [RULE_EVENT.cutWithheld, 'W'], [RULE_EVENT.skipWithheld, 'K'], [RULE_EVENT.heldAtEssentials, 'h'], [RULE_EVENT.noRails, 'n'], [RULE_EVENT.reset, 'R'], [RULE_EVENT.atLowerBound, 'L'], [RULE_EVENT.atUpperBound, 'U']]
       .filter(([bit]) => has(ev, bit as number))
       .map(([, l]) => l)
       .join('') || '-'
+  console.log('Flags: c cut, r raise, s skip (fired); W cut held back, K skip held back; h held at the essentials, n no rails, R first-death restart, L/U Floor and Ceiling at a bound.\n')
   for (const run of runs) {
+    const draws = picks.length > 0 ? buildDraws(run.seed, run.params.paths, run.params.maxHorizonYears, run.params.people.length) : undefined
     for (const kind of kinds) {
       const rough = roughFuture(run.params)
-      const futures: (readonly [string, NamedFuture])[] = [['steady', steadyFuture(run.params)], ...(rough.ok ? [['rough', rough.future] as const] : [])]
+      const futures: (readonly [string, NamedFuture])[] = [
+        ['steady', steadyFuture(run.params)],
+        ...(rough.ok ? [['rough', rough.future] as const] : []),
+        ...picks.map((p) => [`future ${p}`, { stockZ: draws!.stockZ[p]!, bondZ: draws!.bondZ[p]!, longevityU: draws!.longevityU[p]! }] as const),
+      ]
       for (const [label, f] of futures) {
         const holder = globalThis as Record<string, unknown>
         if (tilt) holder[TILT_GLOBAL] = blendMiddleGrowth(run.params).blend
@@ -2358,20 +2895,546 @@ function printTiming(runs: readonly SeedRun[], pairs: number): void {
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// The re-run: printing (the council's second ruling as built)
+// ---------------------------------------------------------------------------------------------
+
+/** One or more `--json` files, merged by seed (a seed split across files by rule is joined), in the default order. */
+function loadU4(files: string): U4SeedReading[] {
+  const merged = new Map<string, U4SeedReading>()
+  for (const file of files.split(',')) {
+    for (const r of JSON.parse(readFileSync(file, 'utf8')) as U4SeedReading[]) {
+      const prev = merged.get(r.key)
+      merged.set(r.key, prev === undefined ? r : { ...prev, steady: { ...prev.steady, ...r.steady }, rules: { ...prev.rules, ...r.rules }, seconds: prev.seconds + r.seconds })
+    }
+  }
+  const order = [...DEFAULT_SEEDS] as string[]
+  return [...merged.values()].sort((x, y) => order.indexOf(x.key) - order.indexOf(y.key))
+}
+
+const GK = ['G', 'G0'] as const
+const PER_100 = 0.01
+interface WorstYear {
+  readonly year: number
+  readonly count: number
+  readonly ofAll: number
+  readonly pop: number
+  readonly ofPop: number
+}
+/** The sim year with the most futures counted (its share of all the seed's futures and of the futures with a settled
+ *  rule year then), and apart the year with the highest share of its own population. */
+function worstYear(by: readonly number[] | undefined, pop: readonly number[], futures: number): { most: WorstYear | undefined; ofPop: WorstYear | undefined } {
+  if (by === undefined) return { most: undefined, ofPop: undefined }
+  const at = (t: number): WorstYear => ({ year: t, count: by[t]!, ofAll: by[t]! / futures, pop: pop[t] ?? 0, ofPop: (pop[t] ?? 0) > 0 ? by[t]! / pop[t]! : 0 })
+  let most = -1
+  let share = -1
+  for (let t = 0; t < by.length; t++) {
+    if (!(by[t]! > 0)) continue
+    if (most < 0 || by[t]! > by[most]!) most = t
+    if (share < 0 || at(t).ofPop > at(share).ofPop) share = t
+  }
+  return { most: most < 0 ? undefined : at(most), ofPop: share < 0 ? undefined : at(share) }
+}
+const worstCell = (r: U4SeedReading, w: { most: WorstYear | undefined; ofPop: WorstYear | undefined }, unit = 'futures'): string => {
+  if (w.most === undefined) return 'none'
+  const m = w.most
+  const own = w.ofPop!
+  const ownPart = own.year === m.year ? '' : `; the highest share of a year’s own futures: year ${own.year}, ${n0(own.count)} of ${n0(own.pop)} (${pct(own.ofPop, 2)})`
+  return `year ${m.year} (first person ${r.age0 + m.year}): ${n0(m.count)} ${unit}, ${pct(m.ofAll, 2)} of all (${pct(m.ofPop, 2)} of the ${n0(m.pop)} with a rule year then)${ownPart}`
+}
+const futuresOf = (r: U4SeedReading, k: RuleKind) => r.rules[k]?.rows?.futuresRead ?? r.futures
+
+/** A stand line's mechanical verdict: holds or fails, the worst case and where. */
+interface Verdict {
+  readonly line: string
+  readonly holds: boolean
+  readonly worst: string
+  readonly fails: readonly string[]
+}
+function printVerdicts(verdicts: readonly Verdict[]): void {
+  for (const v of verdicts) {
+    console.log(`- **${v.line}: ${v.holds ? 'holds' : 'FAILS'}.** ${v.worst}${v.fails.length > 0 ? ` Fails on: ${v.fails.join('; ')}.` : ''}`)
+  }
+  console.log('')
+}
+
+/** The record's own U4.2 rows (the rule at `a8cf41c81`), read from the record so no figure is typed twice. */
+function recordU42(): Map<string, string[]> {
+  const out = new Map<string, string[]>()
+  let text: string
+  try {
+    text = readFileSync('docs/decisions/spending-rule-measure.md', 'utf8')
+  } catch {
+    return out
+  }
+  const lines = text.split(/\r?\n/)
+  const at = lines.findIndex((l) => l.startsWith('### U4.2 '))
+  if (at < 0) return out
+  for (let i = at + 1; i < lines.length && !lines[i]!.startsWith('### '); i++) {
+    const l = lines[i]!
+    const m = /^\| `([a-z0-9]+)` \|/.exec(l)
+    if (m !== null) out.set(m[1]!, l.split(' | ').map((c) => c.replace(/^\| |\s*\|$/g, '')))
+  }
+  return out
+}
+
+function printRerun(readings: readonly U4SeedReading[]): void {
+  const arms = [...new Set(readings.map((r) => r.arm ?? 'built'))]
+  const commits = [...new Set(readings.map((r) => r.commit))].join(', ')
+  console.log(`# The re-run: ${arms.map((a) => ARM_LABEL[a]).join('; ')} (engine at ${commits})\n`)
+  const rerunRows = (r: U4SeedReading, k: RuleKind) => r.rules[k]?.rows
+
+  // ---- The proof ----
+  console.log('## R.1 The method’s proof on the re-run\n')
+  console.log(
+    'Every proof column should read all of its rows or futures, or a gap at float noise; anything else means the rebuild is not the engine’s and the tables after it are not used. "Year terms" holds `cashTermsForYear`’s terms and cash for each rule-track row against the row to the bit: L, L plus the rule’s delta at the replayed multiplier (the living spending taken), the year’s spending plus that delta (the row’s spending), Social Security and income not kept. "Settle replayed" re-runs each settled Guardrails year from the terms and the replayed multiplier (the hold, the rails at the rails’ age, the raise, the cut and the skip each due or not, R5n’s gate) and holds every flag against the row’s, the two held-back flags included.\n',
+  )
+  table(
+    ['Seed', 'Rule', 'Futures read', 'Run-out year = the many-futures run’s', 'Thirteen tallies = the many-futures run’s', 'Events on the rows = the engine’s tallies', 'Rails rebuilt: rows, largest gap, disagreements', 'Multiplier replayed: rows, largest gap', 'Year terms: rows, not equal to the bit, largest gap, rows with no terms', 'Settle replayed: years, any flag different', 'Entered pass unchanged', 'Deepest year = reduceRuleFacts’'],
+    readings.flatMap((r) =>
+      kindsOf(r).map((k) => {
+        const u = r.rules[k]!
+        const w = u.rows
+        if (w === undefined) return [sn(r), KIND_LABEL[k], 'none', dash, dash, dash, dash, dash, dash, dash, u.enteredIdentical ? 'yes' : '**NO**', u.deepestAgrees ? 'yes' : '**NO**']
+        return [
+          sn(r), KIND_LABEL[k], `${n0(w.futuresRead)}${w.limited ? ' (LIMITED)' : ''}`, `${n0(w.depletionAgree)} of ${n0(w.futuresRead)}`, `${n0(w.tallyAgree)} of ${n0(w.futuresRead)}`, `${n0(w.rowsTallyAgree)} of ${n0(w.futuresRead)}`,
+          k === 'FC' ? dash : `${n0(w.railsChecked)}, ${sci(w.railsMaxGap)}, ${n0(w.railsMismatch)}`, `${n0(w.mChecked)}, ${sci(w.mMaxGap)}`,
+          w.termsChecked === undefined ? 'not read' : `${n0(w.termsChecked)}, ${n0(w.termsExactMismatch ?? 0)}, ${sci(w.termsMaxGap ?? 0)}, ${n0(w.termsMissing ?? 0)}`,
+          k === 'FC' ? dash : w.gateChecked === undefined ? 'not read' : `${n0(w.gateChecked)}, ${n0(w.gateMismatch ?? 0)}`,
+          u.enteredIdentical ? 'yes' : '**NO**', u.deepestAgrees ? 'yes' : '**NO**',
+        ]
+      }),
+    ),
+  )
+  const firstTermsEx = readings.flatMap((r) => kindsOf(r).map((k) => rerunRows(r, k)?.termsExample)).find((x) => x !== undefined)
+  const firstGateEx = readings.flatMap((r) => kindsOf(r).map((k) => rerunRows(r, k)?.gateExample)).find((x) => x !== undefined)
+  if (firstTermsEx !== undefined) console.log(`First terms row not equal to the bit: ${firstTermsEx}\n`)
+  if (firstGateEx !== undefined) console.log(`First settle that differs from the replay: ${firstGateEx}\n`)
+
+  // ---- Q1's stand lines ----
+  console.log('## R.2 Q1’s stand lines, each with its mechanical verdict\n')
+  console.log(
+    'Line 1 is counted from the terms and the replayed multiplier, on the cuts and skips the rows show taken; the held-back flags are not read. "Watched" counts those fired from a watched year covered at the multiplier after the hold (`netUnclamped + ruleDelta(m) ≤ 0`). "Strict" counts those whose landing year is covered at the multiplier it opened with AND at that multiplier with this one event’s factor taken out (everything else as it happened): the event bought nothing. "Loose" is the first half alone (the landing year covered with the event in place; such an event did lower the draw, to nothing), reported only. Lines 2, 4 and 5 are judged on the share of all the seed’s futures in the worst year (the ruling’s "1 in 100 futures in every year"); the share of the year’s own futures (those with a settled rule year then) is given beside, and named when it alone is 1% or more.\n',
+  )
+  const lineRows: string[][] = []
+  const v1: string[] = []
+  const v2: string[] = []
+  const v2own: string[] = []
+  const v3: string[] = []
+  const v4: string[] = []
+  const v5: string[] = []
+  const v6: string[] = []
+  let w2: { r: U4SeedReading; k: RuleKind; w: WorstYear } | undefined
+  let w4: typeof w2
+  let w5: typeof w2
+  const keepWorst = (cur: typeof w2, r: U4SeedReading, k: RuleKind, w: WorstYear | undefined) => (w !== undefined && (cur === undefined || w.ofAll > cur.w.ofAll) ? { r, k, w } : cur)
+  for (const r of readings) {
+    for (const k of GK) {
+      const u = r.rules[k]
+      const w = u?.rows
+      if (u === undefined || w === undefined) continue
+      const futures = futuresOf(r, k)
+      const s1 = w.s1
+      const line1 = s1 === undefined ? 'not read' : `${n0(s1.watched.cut)} cuts, ${n0(s1.watched.skip)} skips watched; ${n0(s1.strict.cut)} cuts, ${n0(s1.strict.skip)} skips strict (of ${n0(s1.landed.cut)} cuts and ${n0(s1.landed.skip)} skips landed); loose ${n0(s1.loose.cut)} / ${n0(s1.loose.skip)}`
+      if (s1 !== undefined && s1.watched.cut + s1.watched.skip + s1.strict.cut + s1.strict.skip > 0) v1.push(`${r.key} ${KIND_LABEL[k]}: ${line1}`)
+      const b2 = worstYear(w.badCutByYear, w.ruleYearsByYear, futures)
+      if (b2.most !== undefined && b2.most.ofAll >= PER_100) v2.push(`${r.key} ${KIND_LABEL[k]} year ${b2.most.year}, ${n0(b2.most.count)} futures (${pct(b2.most.ofAll, 2)})`)
+      if (b2.ofPop !== undefined && b2.ofPop.ofPop >= PER_100 && !(b2.most !== undefined && b2.most.ofAll >= PER_100)) v2own.push(`${r.key} ${KIND_LABEL[k]} year ${b2.ofPop.year}, ${n0(b2.ofPop.count)} of ${n0(b2.ofPop.pop)} (${pct(b2.ofPop.ofPop, 2)})`)
+      w2 = keepWorst(w2, r, k, b2.most)
+      const s = r.steady[k]
+      const fires = s === undefined ? undefined : s.cuts + s.raises + s.skips + s.moved
+      if (fires === undefined || fires > 0) v3.push(`${r.key} ${KIND_LABEL[k]}: ${s === undefined ? 'not read' : `${s.cuts} cuts, ${s.raises} raises, ${s.skips} skips, ${s.moved} years moved`}`)
+      const b4 = worstYear(w.stuckByYear, w.ruleYearsByYear, futures)
+      if (b4.most !== undefined && b4.most.ofAll >= PER_100) v4.push(`${r.key} ${KIND_LABEL[k]} year ${b4.most.year}, ${n0(b4.most.count)} futures (${pct(b4.most.ofAll, 2)})`)
+      w4 = keepWorst(w4, r, k, b4.most)
+      const b5 = worstYear(w.coveredRaiseByYear, w.ruleYearsByYear, futures)
+      if (b5.most !== undefined && b5.most.ofAll >= PER_100) v5.push(`${r.key} ${KIND_LABEL[k]} year ${b5.most.year}, ${n0(b5.most.count)} futures (${pct(b5.most.ofAll, 2)})`)
+      w5 = keepWorst(w5, r, k, b5.most)
+      const exempt = r.key === 'dip' || r.key === 'daterepeat'
+      const lower = u.ruleSurvival < u.enteredSurvival
+      if (lower && !exempt) v6.push(`${r.key} ${KIND_LABEL[k]}: ${pct(u.ruleSurvival, 2)} against ${pct(u.enteredSurvival, 2)} entered`)
+      lineRows.push([
+        sn(r), KIND_LABEL[k], line1, worstCell(r, b2), fires === undefined ? 'not read' : fires === 0 ? 'nothing' : `**${fires}**`, worstCell(r, b4), worstCell(r, b5),
+        `${pct(u.ruleSurvival, 2)} against ${pct(u.enteredSurvival, 2)} entered${lower ? (exempt ? ' (lower; the line exempts this seed)' : ' **lower**') : ''}`,
+      ])
+    }
+  }
+  table(['Seed', 'Rule', 'Line 1: taken cuts and skips fired from a covered watched year; landing year covered with and without the event (strict); loose', 'Line 2, result (i): cuts with m ≤ 1 and savings at or above the steady path, the worst year', 'Line 3: the steady lane’s cuts, raises, skips and years moved', 'Line 4: futures stuck under the plan (a covered watched year, m < 1, savings at or above the steady path), the worst year', 'Line 5: covered-year raises (landing year covered at the raised m, m ≥ 1 before it), the worst year', 'Line 6: lasting under the rule against entered'], lineRows)
+  const w12 = readings.find((r) => r.key === 'surpluswidestrelief')
+  const v7: string[] = []
+  const l7cells: string[] = []
+  if (w12 !== undefined) {
+    for (const k of GK) {
+      const wt = w12.rules[k]?.rows?.watch
+      if (wt === undefined) {
+        v7.push(`${KIND_LABEL[k]}: future 12 not read`)
+        continue
+      }
+      const yrs = [2, 3, 4, 5].map((t) => ({ t, ev: wt.events[t] ?? 0 }))
+      const fired = yrs.filter((y) => has(y.ev, RULE_EVENT.cut) || has(y.ev, RULE_EVENT.skip))
+      const exact = wt.resetScale === 1
+      l7cells.push(`${KIND_LABEL[k]}: years 2 to 5 flags ${yrs.map((y) => `${y.t}:${y.ev}`).join(', ')}; first-death year ${wt.d ?? 'none'}; restart scale ${wt.resetScale === null ? 'no restart' : wt.resetScale}`)
+      if (fired.length > 0 || !exact) v7.push(`${KIND_LABEL[k]}: ${fired.length} of years 2 to 5 cut or skip; restart scale ${wt.resetScale}`)
+    }
+  }
+  console.log(`Line 7, \`surpluswidestrelief\`’s future 12 (flags are the settle’s bits: 1 cut, 2 raise, 4 skip, 8 held at the essentials, 16 no rails, 32 restart, 256 cut held back, 512 skip held back): ${l7cells.join(' | ') || 'not read'}\n`)
+  const wtxt = (x: typeof w2) => (x === undefined ? 'No such year on any seed.' : `The worst is \`${x.r.key}\`, ${KIND_LABEL[x.k]}, year ${x.w.year} (first person ${x.r.age0 + x.w.year}): ${n0(x.w.count)} futures, ${pct(x.w.ofAll, 2)} of ${n0(futuresOf(x.r, x.k))}.`)
+  console.log('### The mechanical verdicts\n')
+  printVerdicts([
+    { line: 'Line 1 (zero taken cuts and skips in a covered landing year, by the strict test, and zero fired from a covered watched year)', holds: v1.length === 0, worst: v1.length === 0 ? 'Every count is 0 on every seed, both skip settings.' : `${v1.length} seed-and-setting rows carry a count.`, fails: v1 },
+    { line: 'Line 2 (result (i) under 1 in 100 futures in every year)', holds: v2.length === 0, worst: `Judged on the share of all futures. ${wtxt(w2)}${v2own.length > 0 ? ` On the share of a year’s own futures alone, 1% or more on: ${v2own.join('; ')}.` : ''}`, fails: v2 },
+    { line: 'Line 3 (the steady lane fires nothing)', holds: v3.length === 0, worst: v3.length === 0 ? 'No cut, raise or skip and no year moved, on every seed and both settings.' : '', fails: v3 },
+    { line: 'Line 4 (futures stuck under the plan under 1 in 100 in every year)', holds: v4.length === 0, worst: wtxt(w4), fails: v4 },
+    { line: 'Line 5 (covered-year raises under 1 in 100 in every year)', holds: v5.length === 0, worst: wtxt(w5), fails: v5 },
+    { line: 'Line 6 (Guardrails lasting at or above the plan as entered, except `dip` and `daterepeat`)', holds: v6.length === 0, worst: v6.length === 0 ? 'At or above on every other seed, both settings.' : '', fails: v6 },
+    { line: 'Line 7 (`surpluswidestrelief` future 12: no cut and no skip in years 2 to 5, restart scale exactly 1)', holds: w12 !== undefined && v7.length === 0, worst: l7cells.join(' | '), fails: v7 },
+  ])
+  const ex45 = readings.flatMap((r) => GK.flatMap((k) => (rerunRows(r, k)?.examples45 ?? []).map((x) => `${KIND_LABEL[k]}: ${x}`)))
+  if (ex45.length > 0) console.log(`Worked examples of lines 4 and 5 (up to three of each per seed and setting; "net" is the year’s netUnclamped, "delta" ruleDelta at the multiplier named):\n${ex45.map((x) => `- ${x}`).join('\n')}\n`)
+
+  // ---- Q1's reports ----
+  console.log('## R.3 Q1’s reports (no line on them)\n')
+  console.log('### Each seed’s 1-in-10 deepest year, and its middle at the first person’s 90\n')
+  console.log('The deepest year is `reduceRuleFacts`’ own (each future’s lowest year of living spending under the rule against that year’s plan, the futures ranked, the tenth taken). The middle at 90 is `Distribution.rule`’s median of that ratio over the futures with someone living when the first person would be 90.\n')
+  const deepCell = (d: Deepest | undefined, age0: number) => (d === undefined ? 'none' : `${pct(d.ratio)} at age ${age0 + d.year}: $${n0(d.ruleLiving)} against $${n0(d.planLiving)}`)
+  table(
+    ['Seed', 'Rule', 'The 1-in-10 deepest year (all futures)', 'Middle at 90 (futures)'],
+    readings.flatMap((r) =>
+      kindsOf(r).map((k) => {
+        const u = r.rules[k]!
+        const y = 90 - r.age0
+        return [sn(r), KIND_LABEL[k], deepCell(u.facts.deepest, r.age0), y < 0 || y >= u.medianRatioByYear.length ? dash : ratioCell(u.medianRatioByYear[y]!, u.livingCountByYear[y] ?? 0)]
+      }),
+    ),
+  )
+  console.log('### The "of 10" counts, and the lasting count against U4 as built\n')
+  console.log('The count is the share of futures that last and the "of 10" the app would print from it. "U4 as built" is the record’s own U4.2 row (the rule at `a8cf41c81`), read from the record, never retyped.\n')
+  const u42 = recordU42()
+  table(
+    ['Seed', 'Futures', 'Entered (of 10)', ...RULE_KINDS.map((k) => `${KIND_LABEL[k]} (of 10)`), 'U4 as built: Guardrails / skip off / Floor and Ceiling'],
+    readings.map((r) => {
+      const old = u42.get(r.key)
+      return [
+        sn(r), n0(r.futures), `${pct(r.enteredSurvival, 2)} (${ofTen(r.enteredSurvival)})`,
+        ...RULE_KINDS.map((k) => {
+          const u = r.rules[k]
+          return u === undefined ? dash : `${pct(u.ruleSurvival, 2)} (${ofTen(u.ruleSurvival)})${u.ruleSurvival < u.enteredSurvival ? ' lower' : ''}`
+        }),
+        old === undefined ? 'not in the record' : `${old[3]} / ${old[4]} / ${old[5]}`,
+      ]
+    }),
+  )
+  console.log('### The cuts and skips held back, by which half held them\n')
+  console.log('By the replay’s reason for each one held back: the watched year covered at the multiplier after the hold, the landing year covered at the multiplier it would open with without the cut and the skip (a raise this year included), both, or (with a cut and a skip both due and neither half covered) the landing year covered with the other in place. "Flags" is the rows’ own count of the held-back flag, which the gate proof matches year by year. The last two columns are the dissent’s test ("what would flip it"): futures per year whose cut the landing half alone held back (the watched year was not covered), the worst year against 1 in 1,000 of all the seed’s futures, and of all such cuts those held back with the skip in place.\n')
+  table(
+    ['Seed', 'Rule', 'Cuts held back (flags): watched / landing / both / with the skip in place', 'Skips held back (flags): watched / landing / both / with the cut in place', 'Cuts held back by the landing half alone: the worst year', 'Under 1 in 1,000 in every year', 'Of them, with the skip in place (events)'],
+    readings.flatMap((r) =>
+      GK.filter((k) => rerunRows(r, k)?.withheld !== undefined).map((k) => {
+        const w = rerunRows(r, k)!
+        const h = w.withheld!
+        const lw = worstYear(w.landingAloneCutByYear, w.ruleYearsByYear, futuresOf(r, k))
+        return [
+          sn(r), KIND_LABEL[k], `${n0(w.cutWithheldFlags ?? 0)}: ${n0(h.cut.watched)} / ${n0(h.cut.landing)} / ${n0(h.cut.both)} / ${n0(h.cut.other)}`,
+          `${n0(w.skipWithheldFlags ?? 0)}: ${n0(h.skip.watched)} / ${n0(h.skip.landing)} / ${n0(h.skip.both)} / ${n0(h.skip.other)}`,
+          worstCell(r, lw), lw.most === undefined || lw.most.ofAll < 0.001 ? 'yes' : '**no**', n0(w.landingAloneCutWithSkip ?? 0),
+        ]
+      }),
+    ),
+  )
+  console.log('### Years with a cut and a skip both due, and years with a raise and a skip both due (the skip on)\n')
+  console.log('What the settle did, read from the replay (which the gate proof holds to every row). "Smaller" is the event whose factor leaves more spending; the last cut-and-skip column says in how many of those years it was the skip.\n')
+  table(
+    ['Seed', 'Cut and skip both due (years)', 'Both held back: the watched year / the landing year / both', 'The smaller alone', 'The larger alone', 'Both taken', 'Neither, otherwise', 'The smaller was the skip (years)', 'Raise and skip both due (years)', 'Skip taken', 'Skip held back: the watched year / the landing year at the raised multiplier / both'],
+    readings.filter((r) => rerunRows(r, 'G')?.bothDue !== undefined).map((r) => {
+      const w = rerunRows(r, 'G')!
+      const b = w.bothDue!
+      const rs = w.raiseSkip!
+      const bothYears = b.heldWatched + b.heldLanding + b.heldBoth + b.smallerAlone + b.largerAlone + b.both + b.neither
+      const rsYears = rs.taken + rs.heldWatched + rs.heldLanding + rs.heldBoth + rs.neither
+      return [sn(r), n0(bothYears), `${n0(b.heldWatched)} / ${n0(b.heldLanding)} / ${n0(b.heldBoth)}`, n0(b.smallerAlone), n0(b.largerAlone), n0(b.both), n0(b.neither), n0(w.bothDueSmallerIsSkip ?? 0), n0(rsYears), n0(rs.taken), `${n0(rs.heldWatched)} / ${n0(rs.heldLanding)} / ${n0(rs.heldBoth)}`]
+    }),
+  )
+  console.log('### Cuts and skips that land in a covered year (strict and loose), yearly swaps, and Floor and Ceiling in covered years\n')
+  console.log('"Strict" is line 1’s landing count (the landing year covered with the event and without it); "loose" covers it with the event in place only; "income not kept" is U4’s own loose test (the landing year’s row keeps less income than it receives, by more than a cent). A swap is a cut one year and a raise the next, or a raise then a cut. Floor and Ceiling: years under the plan while income covers the year at the plan (the reduction buys nothing), and while it covers the year at the rule’s own multiplier.\n')
+  table(
+    ['Seed', 'Rule', 'Cuts landed: strict; loose; income not kept (U4’s test)', 'Futures with a strict cut', 'Skips landed: strict; loose', 'Futures with three or more yearly swaps', 'Floor and Ceiling: years under the plan, covered at the plan; covered at its own m (futures)'],
+    readings.flatMap((r) =>
+      kindsOf(r).map((k) => {
+        const w = rerunRows(r, k)
+        if (w === undefined) return [sn(r), KIND_LABEL[k], dash, dash, dash, dash, dash]
+        if (k === 'FC') {
+          const f = w.fcCovered
+          return [sn(r), KIND_LABEL[k], dash, dash, dash, dash, f === undefined ? 'not read' : `${n0(f.yearsStrict)} (${n0(f.futuresStrict)}); ${n0(f.yearsLoose)} (${n0(f.futuresLoose)})`]
+        }
+        const s1 = w.s1
+        return [
+          sn(r), KIND_LABEL[k], s1 === undefined ? 'not read' : `${n0(s1.landed.cut)}: ${n0(s1.strict.cut)}; ${n0(s1.loose.cut)}; ${n0(w.cutsIntoIncomeNotKept)}`, s1 === undefined ? dash : share(s1.futuresStrict, w.futuresRead),
+          s1 === undefined ? dash : `${n0(s1.landed.skip)}: ${n0(s1.strict.skip)}; ${n0(s1.loose.skip)}`, share(w.swapFutures3 ?? 0, w.futuresRead), dash,
+        ]
+      }),
+    ),
+  )
+  const examples = readings.flatMap((r) => GK.flatMap((k) => rerunRows(r, k)?.s1?.examples ?? []))
+  if (examples.length > 0) console.log(`Line 1’s worked examples (up to six per seed and setting):\n${examples.map((x) => `- ${x}`).join('\n')}\n`)
+
+  // ---- Events by the year fired and the year landed; fact 4 ----
+  console.log('### Each event by the year it was fired and the year it lands; cuts around the first death\n')
+  console.log('An event fired in year t moves year t + 1. "Landed" counts those with a year t + 1 in the future to move. Around the first death, cuts by the year they land (fact 4’s window is now the first-death year and the three after it, years 0 to 3, `t ≥ d`) and by the year they were fired, each with the future-years it could fall in.\n')
+  table(
+    ['Seed', 'Rule', 'Cuts fired / landed', 'Raises fired / landed', 'Skips fired / landed'],
+    readings.flatMap((r) =>
+      GK.filter((k) => rerunRows(r, k)?.landedEvents !== undefined).map((k) => {
+        const w = rerunRows(r, k)!
+        const l = w.landedEvents!
+        return [sn(r), KIND_LABEL[k], `${n0(w.cutEvents)} / ${n0(l.cut)}`, `${n0(w.raiseEvents)} / ${n0(l.raise)}`, `${n0(w.skipEvents)} / ${n0(l.skip)}`]
+      }),
+    ),
+  )
+  const sinceCell = (c: { cuts: number; years: number } | undefined) => (c === undefined || c.years === 0 ? dash : `${n0(c.cuts)} in ${n0(c.years)} (${pct(c.cuts / c.years, 2)})`)
+  table(
+    ['Seed', 'Rule', 'By', ...SINCE_BINS.map((b) => (b === 'before' ? 'Before the death' : `Year ${b}`)), 'Fact 4: futures with a cut landing in years 0 to 3'],
+    readings.flatMap((r) =>
+      GK.filter((k) => rerunRows(r, k)?.firedBySince !== undefined).flatMap((k) => {
+        const u = r.rules[k]!
+        const w = u.rows!
+        return [
+          [sn(r), KIND_LABEL[k], 'landing year', ...SINCE_BINS.map((b) => sinceCell(w.cutsBySince[b])), share(u.facts.afterDeathCutFutures ?? 0, u.futures)],
+          [sn(r), KIND_LABEL[k], 'year fired', ...SINCE_BINS.map((b) => sinceCell(w.firedBySince![b])), dash],
+        ]
+      }),
+    ),
+  )
+  console.log('### The steady lane (any cut, raise, skip or spending move here is an engine defect)\n')
+  table(
+    ['Seed', 'Rule', 'As entered', 'Under the rule', 'Cuts', 'Raises', 'Skips', 'Years moved', 'Cuts held back (flags)', 'Skips held back (flags)', 'Restart year'],
+    readings.flatMap((r) =>
+      RULE_KINDS.filter((k) => r.steady[k] !== undefined).map((k) => {
+        const s = r.steady[k]!
+        return [sn(r), KIND_LABEL[k], s.enteredLasts ? 'lasts' : 'runs out', s.ruleLasts ? 'lasts' : 'runs out', n0(s.cuts), n0(s.raises), n0(s.skips), n0(s.moved), s.cutWithheld === undefined ? dash : n0(s.cutWithheld), s.skipWithheld === undefined ? dash : n0(s.skipWithheld), s.resetYear === null ? 'none' : `year ${s.resetYear}`]
+      }),
+    ),
+  )
+
+  // ---- Q2 ----
+  console.log('## R.4 Q2’s two restart lines\n')
+  console.log('First-death restarts after the start year, the share whose scale (the rule’s dollars over the entered dollars that year) is under one half, against the line of 4.4%; and result (i)’s cuts in a year after a restart, counted apart, the worst year against 1 in 100 of all futures.\n')
+  const q2a: string[] = []
+  const q2b: string[] = []
+  table(
+    ['Seed', 'Rule', 'Restarts', 'Scale under one half (share of restarts)', 'Under one tenth', 'At or under 4.4%', 'Result (i)’s cuts after a restart: the worst year', 'Under 1 in 100 in every year'],
+    readings.flatMap((r) =>
+      GK.filter((k) => rerunRows(r, k) !== undefined).map((k) => {
+        const w = rerunRows(r, k)!
+        const sh = w.resets === 0 ? 0 : w.resetsScaleUnderHalf / w.resets
+        const okA = sh <= 0.044
+        const bw = worstYear(w.badCutAfterRestartByYear, w.ruleYearsByYear, futuresOf(r, k))
+        const okB = bw.most === undefined || bw.most.ofAll < PER_100
+        if (!okA) q2a.push(`${r.key} ${KIND_LABEL[k]}: ${share(w.resetsScaleUnderHalf, w.resets)}`)
+        if (!okB) q2b.push(`${r.key} ${KIND_LABEL[k]} year ${bw.most!.year}: ${n0(bw.most!.count)} futures (${pct(bw.most!.ofAll, 2)})`)
+        return [sn(r), KIND_LABEL[k], n0(w.resets), share(w.resetsScaleUnderHalf, w.resets), share(w.resetsScaleUnderTenth, w.resets), okA ? 'yes' : '**no**', worstCell(r, bw), okB ? 'yes' : '**no**']
+      }),
+    ),
+  )
+  printVerdicts([
+    { line: 'Q2, first line (result (i)’s cuts after a first-death restart under 1 in 100 futures in every year)', holds: q2b.length === 0, worst: '', fails: q2b },
+    { line: 'Q2, second line (restarts scaling under one half at or under 4.4% of restarts)', holds: q2a.length === 0, worst: '', fails: q2a },
+  ])
+
+  // ---- Q4 ----
+  /** The seed, setting, kind and event of every m = 1 row over 2× with 50 or more events, by the year fired: the rows the
+   *  ruling calls a defect to trace, whose worked examples are printed. */
+  const defectTags = new Set<string>()
+  for (const attr of ['fired', 'landing'] as const) {
+    console.log(`## R.5${attr === 'fired' ? 'a' : 'b'} Q4: single kinds of year, by the year ${attr === 'fired' ? 'fired' : 'landed in'}\n`)
+    console.log(
+      attr === 'fired'
+        ? 'Each settled rule year with a year after it to land in is filed under the kinds it is (a claim starting, a living person turning 65, the first required withdrawal, the first-death year, a survivor year; an ordinary year is none of them) and under the multiplier it opened with (m = 1 within a trillionth, m < 1, m > 1). Two parts of m = 1 are given apart: the years whose centre’s scale is still exactly 1 (no first-death restart has scaled it), and of those the years whose opening savings equal the entered pass’s to the bit (the two passes identical so far: the ruling’s own premise for m = 1, where the rate over its centre is the steady-market savings over the savings; a year can open at exactly m = 1 after the passes have parted, when a hold with nothing cuttable sets m back to 1). A cell is the events fired in such years per future-year, with the events and the future-years, and the rate over the ordinary year’s in the same split. Raises the level cap held back the year before (cap releases) are left out of the raise rate and given apart. "Neighbours" is the rate in the years next to a year of that kind and not of it, by the year fired. A row is marked where a kind with at least 50 events in an m ≠ 1 split reads over 2 times the ordinary rate in that split (the ruling’s reopen line), and where a kind reads over 2 times in any of the three m = 1 columns (the ruling’s "defect to trace"), its event count named.\n'
+        : 'The same, with each event filed under the kind of the year it LANDS in (the year after the one that fired it) and the multiplier of the year that fired it; the years counted are the firing years, so "a claim starting" here means the year before a claim starts.\n',
+    )
+    const rows: string[][] = []
+    const flags: string[] = []
+    const defects: string[] = []
+    for (const r of readings) {
+      for (const k of GK) {
+        const kt = rerunRows(r, k)?.kinds
+        if (kt === undefined) continue
+        const tab = kt[attr]
+        for (const kind of KINDS) {
+          for (const dir of ['cut', 'raise'] as const) {
+            const events = (x: KT) => (dir === 'cut' ? x.cuts : x.raises - x.released)
+            const rate = (x: KT) => (x.years === 0 ? Number.NaN : events(x) / x.years)
+            if (SPLITS.every((s) => ktOf(tab[kind], s).years === 0)) continue
+            const cells = SPLITS.map((s) => {
+              const x = ktOf(tab[kind], s)
+              if (x.years === 0) return dash
+              const o = rate(ktOf(tab.ordinary, s))
+              const ratio = kind === 'ordinary' || !(o > 0) ? Number.NaN : rate(x) / o
+              const atOne = s === 'eq' || s === 'eqA' || s === 'eqP'
+              const mark = Number.isFinite(ratio) && ratio > 2 && (atOne || events(x) >= 50)
+              if (mark) {
+                const txt = `${r.key} ${KIND_LABEL[k]}, ${KIND_YEAR_LABEL[kind]}, ${dir}s, ${SPLIT_LABEL[s]}: ${pct(rate(x), 2)} (${n0(events(x))} in ${n0(x.years)}), ${ratio.toFixed(2)}× the ordinary ${pct(o, 2)}${atOne ? (events(x) >= 50 ? ' (50 or more events)' : ' (under 50 events)') : ''}`
+                if (atOne) defects.push(txt)
+                if (atOne && attr === 'fired' && events(x) >= 50) defectTags.add(`${r.key}|${k}|${kind} ${dir}`)
+                else flags.push(txt)
+              }
+              return `${pct(rate(x), 2)} (${n0(events(x))} in ${n0(x.years)})${Number.isFinite(ratio) ? ` ${ratio.toFixed(2)}×` : ''}${mark ? ' **over 2×**' : ''}`
+            })
+            const nb = attr === 'fired' && kind !== 'ordinary' ? SPLITS.map((s) => {
+              const x = ktOf(kt.neighbour[kind], s)
+              return x.years === 0 ? dash : `${pct(rate(x), 2)} (${n0(events(x))} in ${n0(x.years)})`
+            }).join('; ') : dash
+            const rel = dir === 'raise' ? SPLITS.map((s) => n0(ktOf(tab[kind], s).released)).join(' / ') : dash
+            rows.push([sn(r), KIND_LABEL[k], KIND_YEAR_LABEL[kind], `${dir}s`, ...cells, nb, rel])
+          }
+        }
+      }
+    }
+    table(['Seed', 'Rule', 'Kind of year', 'Event', `${SPLIT_LABEL.eq}: rate (events in future-years) × ordinary`, SPLIT_LABEL.lt, SPLIT_LABEL.gt, `Of m = 1, ${SPLIT_LABEL.eqA.slice(7)}`, `Of those, ${SPLIT_LABEL.eqP.slice(7)}`, 'Neighbours, in the same five splits', 'Cap releases set apart, in the same five splits'], rows)
+    printVerdicts([
+      { line: `Q4’s reopen line, by the year ${attr === 'fired' ? 'fired' : 'landed in'} (a kind with at least 50 events in an m ≠ 1 split over 2× the ordinary rate)`, holds: flags.length === 0, worst: flags.length === 0 ? 'No such kind on any seed, either setting.' : '', fails: flags },
+      { line: `Over 2× in the m = 1 split, by the year ${attr === 'fired' ? 'fired' : 'landed in'} (a defect to trace)`, holds: defects.length === 0, worst: defects.length === 0 ? 'None.' : '', fails: defects },
+    ])
+  }
+
+  const eqChecked = readings.reduce((s, r) => s + GK.reduce((s2, k) => s2 + (rerunRows(r, k)?.eqPChecked ?? 0), 0), 0)
+  const eqOff = readings.reduce((s, r) => s + GK.reduce((s2, k) => s2 + (rerunRows(r, k)?.eqPOff ?? 0), 0), 0)
+  if (eqChecked > 0) console.log(`The ruling’s m = 1 premise, checked: in ${n0(eqChecked)} tested years with rails in the identical-passes split (every seed, both settings), the rule pass’s dollars differ from the entered pass’s, or the rate over its centre differs from the steady-market savings over the savings by more than a trillionth, in ${n0(eqOff)}.\n`)
+  const exEq = readings.flatMap((r) => GK.flatMap((k) => (rerunRows(r, k)?.examplesEq ?? []).filter((x) => defectTags.has(`${r.key}|${k}|${x.slice(0, x.indexOf(':'))}`)).map((x) => `${KIND_LABEL[k]}: ${x}`)))
+  if (exEq.length > 0) console.log(`Worked examples for the m = 1 rows over 2× with 50 or more events, by the year fired (the first two such events of each kind of year and event, per seed and setting; a cut or a raise fired at m = 1 with no restart scale, which may or may not be a year where the two passes are identical so far):\n${exEq.map((x) => `- ${x}`).join('\n')}\n`)
+
+  // ---- Run-outs re-read ----
+  console.log('## R.6 The run-outs with no cut fired, re-read row by row (Q3’s population and its causes)\n')
+  console.log('The futures that run out under the rule with no cut fired (the rows’ count, which equals the tallies’ count of run-outs with no cut first). Each is filed by what its rows show in the years whose rails’ age is under the cut’s age (80), first match wins: a cut was due and the gate held it back; else a year had no rails (by cause); else every such year had rails and its rate stayed at or under the upper rail. Then the highest reading against the upper rail in those years (the rate over the upper rail; in arm 4, the living-ratio test over its line), the futures whose entered run-out came before the cut’s age, those whose rate crossed the upper rail at or after the cut’s age, and the first person’s age at the run-out under the rule.\n')
+  table(
+    ['Seed', 'Rule', 'Run-outs with no cut fired', 'A cut held back by the gate', 'No rails before the age: run out as entered / steady savings gone / other', 'Neither (rails in every tested year before the age, rate at or under the upper rail; vacuous where no year was tested)', 'Futures with a tested year with rails before the age', 'Highest reading before the age: middle (lowest to highest)', 'Entered run-out before the cut’s age', 'Crossed the upper rail at or after the age', 'Age at the run-out: middle (youngest to oldest)'],
+    readings.flatMap((r) =>
+      GK.filter((k) => rerunRows(r, k)?.reread !== undefined).map((k) => {
+        const w = rerunRows(r, k)!
+        const rr = w.reread!
+        const mr = sorted(rr.maxReadings)
+        const ages = sorted(w.runOutNoCutAges)
+        return [
+          sn(r), KIND_LABEL[k], n0(rr.total), share(rr.withheld, rr.total), `${n0(rr.noRails['ran-out-as-entered'])} / ${n0(rr.noRails['no-steady-savings'])} / ${n0(rr.noRails['no-entered-dollars'] + rr.noRails['no-centre'])}`, share(rr.allUnder, rr.total), n0(mr.length),
+          mr.length === 0 ? dash : `${quantile(mr, 0.5).toFixed(2)} (${mr[0]!.toFixed(2)} to ${mr.at(-1)!.toFixed(2)})`, n0(rr.enteredBeforeAge), n0(rr.crossedAfterAge), ages.length === 0 ? dash : `${quantile(ages, 0.5)} (${ages[0]} to ${ages.at(-1)})`,
+        ]
+      }),
+    ),
+  )
+  console.log(`Seconds per seed: ${readings.map((r) => `${r.key} ${r.seconds.toFixed(0)}`).join(', ')}\n`)
+}
+
+/** The conventional median: the middle value, or the mean of the two middle values. */
+const median2 = (xs: readonly number[]): number => {
+  const s = sorted(xs)
+  if (s.length === 0) return Number.NaN
+  const h = Math.floor(s.length / 2)
+  return s.length % 2 === 1 ? s[h]! : (s[h - 1]! + s[h]!) / 2
+}
+
+/** Q3: over the futures that run out with no cut first under the rebuilt rule, their median run-out age under it and
+ *  under the letter arm (a future that lasts counts at its horizon's last age, the first person's). */
+function printQ3(arm1: readonly U4SeedReading[], letter: readonly U4SeedReading[]): void {
+  console.log('## Q3: run-outs that took no cut first, the rebuilt rule against the letter arm\n')
+  console.log('The population is each seed’s futures that run out under the rebuilt rule with no cut first (no cut that changed spending and none the essentials stopped whole, the tallies’ count). Each such future’s run-out age (the first person’s age in the year the money runs out) is read under the rebuilt rule and, for the same future, under the letter arm; a future that lasts under the letter counts at the first person’s age in its last year with someone living. The median is the middle value, or the mean of the two middle values. The dissent wins on `borderline` or `budget` where the letter’s median is at least 2 years later; `retired` is reported only.\n')
+  const rows: string[][] = []
+  const wins: string[] = []
+  for (const r1 of arm1) {
+    const r3 = letter.find((x) => x.key === r1.key)
+    if (r3 === undefined) continue
+    for (const k of GK) {
+      const a = r1.rules[k]
+      const b = r3.rules[k]
+      if (a?.depletion === undefined || a.cutsAny === undefined || b?.depletion === undefined || r1.lastAge === undefined) continue
+      const pop: number[] = []
+      for (let i = 0; i < a.depletion.length; i++) if (a.depletion[i] !== NEVER_DEPLETED && a.cutsAny[i] === 0) pop.push(i)
+      const ageA = pop.map((i) => r1.age0 + a.depletion![i]!)
+      const ageB = pop.map((i) => (b.depletion![i] === NEVER_DEPLETED ? r1.lastAge![i]! : r1.age0 + b.depletion![i]!))
+      const lasts = pop.filter((i) => b.depletion![i] === NEVER_DEPLETED).length
+      const outB = pop.map((i, j) => ({ out: b.depletion![i] !== NEVER_DEPLETED, j }))
+      const later = outB.filter((x) => x.out && ageB[x.j]! > ageA[x.j]!).length
+      const same = outB.filter((x) => x.out && ageB[x.j]! === ageA[x.j]!).length
+      const earlier = outB.filter((x) => x.out && ageB[x.j]! < ageA[x.j]!).length
+      const mA = median2(ageA)
+      const mB = median2(ageB)
+      const gap = mB - mA
+      const judged = r1.key === 'borderline' || r1.key === 'budget'
+      if (judged && gap >= 2) wins.push(`${r1.key} ${KIND_LABEL[k]}: ${gap.toFixed(1)} years`)
+      rows.push([sn(r1), KIND_LABEL[k], n0(pop.length), Number.isFinite(mA) ? mA.toFixed(1) : dash, Number.isFinite(mB) ? mB.toFixed(1) : dash, Number.isFinite(gap) ? gap.toFixed(1) : dash, judged ? (gap >= 2 ? '**2 or more**' : 'under 2') : 'reported only', `${n0(lasts)}; ${n0(later)}; ${n0(same)}; ${n0(earlier)}`, `${pct(a.ruleSurvival, 2)} / ${pct(b.ruleSurvival, 2)}`])
+    }
+  }
+  table(['Seed', 'Rule', 'Population (run out with no cut first, rebuilt rule)', 'Median run-out age, rebuilt rule', 'The same futures, letter arm', 'Gap (letter − rebuilt)', 'Against 2 years', 'The same futures under the letter: last; run out at a later age; at the same age; at an earlier age', 'Lasting, all futures: rebuilt / letter'], rows)
+  console.log(
+    wins.length === 0
+      ? '- **Q3’s line: the dissent does not win.** The letter’s median is under 2 years later on `borderline` and on `budget`, both settings.\n'
+      : `- **Q3’s line: the dissent wins** (the letter’s median at least 2 years later) on: ${wins.join('; ')}.\n`,
+  )
+}
+
+/** One arm against the rebuilt rule: the counts, Q1's line 2, the survivor years' single kind (Q4's line), fact 4 and
+ *  the deepest year (R5g's stand line reads arm 1 against arm 2 here). */
+function printVs(arm1: readonly U4SeedReading[], other: readonly U4SeedReading[]): void {
+  const label = ARM_LABEL[other[0]?.arm ?? 'built']
+  console.log(`## The rebuilt rule (arm 1) against ${label}\n`)
+  const rows: string[][] = []
+  for (const r1 of arm1) {
+    const r2 = other.find((x) => x.key === r1.key)
+    if (r2 === undefined) continue
+    for (const k of GK) {
+      const a = r1.rules[k]
+      const b = r2.rules[k]
+      if (a === undefined || b === undefined) continue
+      const l2 = (x: U4SeedReading, u: U4RuleReading) => {
+        const w = worstYear(u.rows?.badCutByYear, u.rows?.ruleYearsByYear ?? [], futuresOf(x, k)).most
+        return w === undefined ? 'none' : `year ${w.year}: ${n0(w.count)} (${pct(w.ofAll, 2)})${w.ofAll >= PER_100 ? ' **1% or more**' : ''}`
+      }
+      const surv = (u: U4RuleReading) => {
+        const kt = u.rows?.kinds?.fired
+        if (kt === undefined) return dash
+        return (['cut', 'raise'] as const).map((dir) => SPLITS.map((s) => {
+          const x = ktOf(kt.survivor, s)
+          const o = ktOf(kt.ordinary, s)
+          const ev = (y: KT) => (dir === 'cut' ? y.cuts : y.raises - y.released)
+          if (x.years === 0 || o.years === 0 || ev(o) === 0) return `${dir}s ${SPLIT_LABEL[s]}: ${x.years === 0 ? dash : `${n0(ev(x))} in ${n0(x.years)}`}`
+          const ratio = ev(x) / x.years / (ev(o) / o.years)
+          return `${dir}s ${SPLIT_LABEL[s]}: ${ratio.toFixed(2)}× (${n0(ev(x))})${ratio > 2 && (s === 'eq' || s === 'eqA' || s === 'eqP' || ev(x) >= 50) ? ' **over 2×**' : ''}`
+        }).join(', ')).join('; ')
+      }
+      const deep = (x: U4SeedReading, u: U4RuleReading) => (u.facts.deepest === undefined ? 'none' : `${pct(u.facts.deepest.ratio)} at ${x.age0 + u.facts.deepest.year}`)
+      const cnt = (u: U4RuleReading) => `${pct(u.ruleSurvival, 2)} (${ofTen(u.ruleSurvival)}); cuts ${n0(u.many.futuresWithCut)} futures, raises ${n0(u.many.futuresWithRaise)}`
+      rows.push([sn(r1), KIND_LABEL[k], `${cnt(a)} / ${cnt(b)}`, `${l2(r1, a)} / ${l2(r2, b)}`, `arm 1: ${surv(a)}. This arm: ${surv(b)}`, `${share(a.facts.afterDeathCutFutures ?? 0, a.futures)} / ${share(b.facts.afterDeathCutFutures ?? 0, b.futures)}`, `${deep(r1, a)} / ${deep(r2, b)}`])
+    }
+  }
+  table(['Seed', 'Rule', 'Lasting (of 10); futures with a cut, with a raise: arm 1 / this arm', 'Q1 line 2, result (i), the worst year: arm 1 / this arm', 'Survivor years against ordinary, by the year fired, each split (× and events)', 'Fact 4: futures with a cut landing in years 0 to 3: arm 1 / this arm', 'The 1-in-10 deepest year: arm 1 / this arm'], rows)
+}
+
 async function u4Main(arg: (flag: string) => string | undefined): Promise<void> {
   const kinds = (arg('rules')?.split(',') ?? [...RULE_KINDS]) as RuleKind[]
   for (const k of kinds) if (!RULE_KINDS.includes(k)) throw new Error(`unknown rule ${k} (G, G0 or FC)`)
+  const armArg = arg('arm')
+  if (armArg !== undefined) {
+    if (!ARMS.includes(armArg as Arm)) throw new Error(`unknown arm ${armArg} (${ARMS.join(', ')})`)
+    ARM = armArg as Arm
+  }
   const printFrom = arg('u4-print')
   if (printFrom !== undefined) {
-    const merged = new Map<string, U4SeedReading>()
-    for (const file of printFrom.split(',')) {
-      for (const r of JSON.parse(readFileSync(file, 'utf8')) as U4SeedReading[]) {
-        const prev = merged.get(r.key)
-        merged.set(r.key, prev === undefined ? r : { ...prev, steady: { ...prev.steady, ...r.steady }, rules: { ...prev.rules, ...r.rules }, seconds: prev.seconds + r.seconds })
-      }
-    }
-    const order = [...DEFAULT_SEEDS] as string[]
-    printU4([...merged.values()].sort((x, y) => order.indexOf(x.key) - order.indexOf(y.key)))
+    printU4(loadU4(printFrom))
+    return
+  }
+  const rerunFrom = arg('rerun-print')
+  if (rerunFrom !== undefined) {
+    printRerun(loadU4(rerunFrom))
+    return
+  }
+  const q3 = arg('q3')
+  if (q3 !== undefined) {
+    const [a, b] = q3.split(';')
+    printQ3(loadU4(a!), loadU4(b!))
+    return
+  }
+  const vs = arg('vs')
+  if (vs !== undefined) {
+    const [a, b] = vs.split(';')
+    printVs(loadU4(a!), loadU4(b!))
     return
   }
   const keys = arg('seeds')?.split(',') ?? [...DEFAULT_SEEDS]
@@ -2398,7 +3461,7 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
     return
   }
   if (process.argv.includes('--probe')) {
-    printProbe(runs, kinds, process.argv.includes('--tilt'))
+    printProbe(runs, kinds, process.argv.includes('--tilt'), (arg('futures')?.split(',') ?? []).map(Number))
     return
   }
   const commit = arg('commit') ?? 'unrecorded'
@@ -2415,7 +3478,7 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
 
 async function main(): Promise<void> {
   const arg = (flag: string) => process.argv.find((a) => a.startsWith(`--${flag}=`))?.slice(flag.length + 3)
-  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a === '--counts' || a === '--probe' || a === '--timing')) {
+  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
     await u4Main(arg)
     return
   }

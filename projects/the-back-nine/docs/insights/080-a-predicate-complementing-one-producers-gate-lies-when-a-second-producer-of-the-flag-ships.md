@@ -8,7 +8,7 @@ tags: [predicate, proxy, disclosure, honesty, producer, complement, docstring, r
 
 ## Problem
 
-`medicareUnpriced` (retired 2026-07-10 by this insight's fix; the scar is healthSheetChrome.ts:1073) keyed the "Medicare's own costs aren't
+`medicareUnpriced` (retired 2026-07-10 by this insight's fix; the scar is healthSheetChrome.ts:1076) keyed the "Medicare's own costs aren't
 priced into these numbers yet… would pull the picture down some, never up" disclosure off
 AGES (every member a known 65+). On the date route that statement is FALSE today: a
 still-working all-65+ household sees the note over numbers Medicare already moved. It
@@ -21,7 +21,7 @@ builder caught it.
 The predicate was written as the exact complement of the INTAKE gate (`healthcarePriced`
 needs a pre-65 member), and at write time that was the truth: the intake was the only
 producer of `healthcareEnabled`, so age-complement ≡ pricing-complement — on the spine.
-But `dateSearch.ts:263` is a SECOND producer: `buildCandidateParams` forces
+But `dateSearch.ts:266` is a SECOND producer: `buildCandidateParams` forces
 `healthcareEnabled: true` on every date candidate ("a silently healthcare-blind date is
 never an open path", :158-159). The moment a second producer sets the underlying flag by
 its own rule, "complement of producer #1's gate" stops being "complement of the decision."

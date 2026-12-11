@@ -1216,6 +1216,55 @@ export interface LedgerLoopRow {
   readonly earlyPretaxDraw: boolean
   /** The money ran out in this year (the run's last row). */
   readonly ranOut: boolean
+  /** Map gap 9 (the reacting-spending plan's KTD8): what the spending rule did in the year ({@link LedgerRuleYear}).
+   *  PRESENT only on a row of the rule's track (`simulate`'s `ledgerTrack: 'rule'`), on every row of it; a full-track or
+   *  floor-track row carries no such key, with a rule on the run or without one. */
+  readonly ruleYear?: LedgerRuleYear
+}
+
+/**
+ * One year of a spending rule's pass, on a row of the rule's track (map gap 9; the reacting-spending plan's KTD8), read
+ * only by the rule's own charts (R20, R21; never beside a plan-as-entered figure, insight 056). The row's money columns
+ * around it are the rule pass's own: its balances, draws and tax, and its `spending` and `incomeNotKept` read the rule's
+ * spending. Every dollar figure here is LIVING spending (loans, the entered out-of-pocket medical, premiums and tax are in
+ * neither side, R6).
+ */
+export interface LedgerRuleYear {
+  /** The year's watched rate on the rule's pass (KTD9): the rate the rule's settle read, worked out by the loop from its
+   *  own figures in the order the row readers use, so it equals `watchedRate(ledgerRowWatchedDollars(row),
+   *  ledgerRowOpeningSavings(row))` exactly (R29). In the year the money runs out it is what the accounts could still pay
+   *  over the opening savings (the draws are capped at what is there, so at most about 1, lower with an HSA), not the
+   *  rate the year needed. */
+  readonly watchedRate: number
+  /** The year's living spending under the rule, and as entered (real $). PRESENT in every year the run draws for (from
+   *  the rule's start year on, and in a retired-or-unclamped year before it, where the two are equal); absent in a
+   *  working year the run holds to salary, which has no living spending to move. */
+  readonly livingTaken?: number
+  readonly livingEntered?: number
+  /** Guardrails: the two rails the year's watched rate was tested against (each a rate, a fraction like the rate):
+   *  `upper` is (1 + the cut trigger) × the year's centre and `lower` is (1 − the raise trigger) × the smaller of the
+   *  centre and the starting rate (KTD4). PRESENT only in a year whose rate met its rails; absent before the start year,
+   *  in a year with no rails (KTD4's named causes), in a first-death year that comes after the start year (which fires
+   *  nothing) and in the year the money runs out. A first death in the start year itself anchors the rule, so its rails
+   *  are tested and recorded, and with a typed starting rate it can fire. The ages are not applied here: past the cut's or
+   *  the raise's age a rate can cross a rail and fire nothing, which {@link events} shows. */
+  readonly rails?: { readonly upper: number; readonly lower: number }
+  /** Floor and Ceiling: the year's two bounds, in dollars of living spending: (1 − the lower share) and (1 + the upper
+   *  share) times the year's living spending as entered (R2, R5e). PRESENT from the rule's start year on, in every year
+   *  with living spending; the essentials can stop a cut above the lower bound (R7), which {@link events} shows. */
+  readonly bounds?: { readonly lower: number; readonly upper: number }
+  /** The year's settle, as `RULE_EVENT` bit flags (`src/engine/spendingRule.ts`), 0 for none, PRESENT on every rule-track
+   *  row. A cut, a raise or a skip flagged here moves NEXT year's spending; a hold at the essentials and a year at a bound
+   *  describe this year's. 0 before the start year, in a year with no savings, and in the year the money runs out (which
+   *  never settles).
+   *
+   *  "The rule did not fire" is NEVER `events === 0`. Guardrails fired in a year only when it carries the cut, raise or
+   *  skip bit (`RULE_FIRED`); reset (the first death), noRails and heldAtEssentials are observations of the year, so a
+   *  quiet steady future still carries the reset bit in its first-death year. Floor and Ceiling has no firing event: it
+   *  moves spending between its bounds with no flag at all, so whether it moved a year's spending reads from
+   *  {@link livingTaken} against {@link livingEntered} at a cent's tolerance, never exact equality (savings over steady
+   *  savings can round a year that moved nothing to 65,599.99999999997 against 65,600). */
+  readonly events: number
 }
 
 /** One year of the year-by-year table: the loop's row plus the year's cash, from `simulate`'s own cash
@@ -1366,6 +1415,41 @@ export interface SpendingRuleUnread {
 }
 
 export type SpendingRuleReading = SpendingRuleRead | SpendingRuleUnread
+
+/** R13's four facts and R14's cause, as counts and figures, reduced from one {@link SpendingRuleRead} by the one reducing
+ *  function (`reduceRuleFacts`, `src/engine/spendingRule.ts`; KTD7). Here in the leaf layer because a date candidate's
+ *  facts cross the worker wire on the date outcome ({@link DateRuleOutcome}). The words are U7's; nothing here is
+ *  rounded. */
+export interface SpendingRuleFacts {
+  readonly style: SpendingRule['style']
+  /** How many futures the reading holds. */
+  readonly futures: number
+  /** FACT 1, the drift: the typical future's living spending under the rule against the plan, at the latest of the
+   *  first person's 90, 85 and 80 at which at least half the futures still have someone living. `living` is how
+   *  many futures the median is over. `undefined` when no such age falls inside the run. */
+  readonly drift: { readonly age: number; readonly year: number; readonly ratio: number; readonly living: number } | undefined
+  /** FACT 2, the cuts. Guardrails: futures whose spending was cut at least once outside fact 4's window.
+   *  Floor and Ceiling: futures that spent at the rule's limit in some year, the lower bound or the essentials. */
+  readonly cutFutures: number
+  /** Floor and Ceiling only: of {@link cutFutures}, how many met each limit (a future can meet both). */
+  readonly atLowerBoundFutures: number | undefined
+  readonly atEssentialsFutures: number | undefined
+  /** FACT 2's depth: the 1-in-10 deepest year over ALL futures, as the rule's living spending against that same
+   *  year's plan, both dollar figures. `undefined` when that future's rule never asked for less than the plan. */
+  readonly deepest: { readonly ratio: number; readonly year: number; readonly ruleLiving: number; readonly planLiving: number } | undefined
+  /** FACT 3: futures that still run out under the rule. */
+  readonly runOuts: number
+  /** FACT 4, Guardrails: futures with a cut landing in the three years after the first death. Never inside
+   *  {@link cutFutures}' count of cuts. */
+  readonly afterDeathCutFutures: number | undefined
+  /** FACT 4, Floor and Ceiling: the survivor years' spending against the plan, read at fact 1's year over the
+   *  futures in a survivor year then. `undefined` with no such future or no fact 1 year. */
+  readonly survivorDrift: { readonly ratio: number; readonly futures: number } | undefined
+  /** R14: futures that run out under the rule and last as entered, and how many of those spent above the plan in
+   *  some year (a Guardrails raise, or a Floor and Ceiling year above the plan). */
+  readonly lostFutures: number
+  readonly lostFuturesAbovePlan: number
+}
 
 // ---------------------------------------------------------------------------
 // Engine parameters (the injected, pure input to `simulate`).
@@ -1536,6 +1620,21 @@ export interface SimulationParams {
   readonly overlay?: OverlayParams
 }
 
+/**
+ * THE PLAN AS ENTERED (map gap 9; the reacting-spending plan's KTD10): `params` with no {@link SimulationParams.spendingRule}
+ * key, every other key untouched; params that carry no such key come back as they came (the same object, so a run that
+ * never held a rule is byte for byte what it was). The one owner of "the plan as entered": every run that must stay on the
+ * plan as entered goes through it (the solve's base, the spend solve's probes, the date sweep's band re-run, a copy's
+ * runs by default, the conversion counter), so `solverRunFingerprint`, `SOLVER_CODE_VERSION`, the headline's key and the
+ * solver's ranking never see a rule. It lives here, beside the params, because the engine's `solveSpend` calls it and the
+ * engine imports only this layer. A key set to `undefined` is removed too: the weekly identity tool digests keys (KTD1).
+ */
+export function planAsEntered(params: SimulationParams): SimulationParams {
+  if (!('spendingRule' in params)) return params
+  const { spendingRule: _rule, ...asEntered } = params
+  return asEntered
+}
+
 // ---------------------------------------------------------------------------
 // Engine result (the contract the worker boundary, confidence.ts, and viz read).
 // ---------------------------------------------------------------------------
@@ -1698,7 +1797,7 @@ export interface TaxAwareDistribution {
    *  concentrates in the pre-65 ACA years and may barely move the portfolio median. */
   readonly lifetimeNetPremiumReal: readonly number[]
   /** Σ Medicare cost actually paid across the path's funded years (real $; base Part B + IRMAA +
-   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4234`; P3·U11), an
+   *  the Part D / Medigap / MA extras, per enrolled person — `taxOverlay.ts:4237`; P3·U11), an
    *  addend of the pay-less-tax all-in cost. Same accrual rule as its siblings. */
   readonly lifetimeMedicareCostReal: readonly number[]
   /** The inherited IRAs' summed balance at the path's horizon end (real $; the Act 5 plan's U12) — counted
@@ -1971,7 +2070,8 @@ export interface Distribution {
   readonly rule?: SpendingRuleReading
   /** The year-by-year table's ledger rows (workbench plan U3), present only when a named-future run
    *  asked for them (`simulate`'s `ledgerRows` option); the pass its `ledgerTrack` named (full
-   *  spending by default, or the essentials floor). */
+   *  spending by default, the essentials floor, or a spending rule's own pass, map gap 9's KTD8). A rule-track run
+   *  whose rule pass could not be read carries no rows (its `rule` is unread, KTD6). */
   readonly ledgerRows?: readonly LedgerYearRow[]
 }
 
@@ -2312,9 +2412,39 @@ export type DateSearchOutcome =
        *  (nothing to project). The fan is `candidates[crownedOffset]`'s at THIS run's seed —
        *  CRN-identical to the fan-OFF sweep reading that crowned the date. See {@link DateBand}. */
       readonly band?: DateBand
+      /** Map gap 9: the spending rule's date, a second reading beside the entered date ({@link DateRuleOutcome}).
+       *  PRESENT iff the searched params carried {@link SimulationParams.spendingRule}; absent on every other run, so
+       *  the outcome of a plan with no style is byte for byte what it was. `floor`, `lifestyle` and `band` never read it. */
+      readonly rule?: DateRuleOutcome
     }
   | { readonly kind: 'input-failure'; readonly reason: string }
   | { readonly kind: 'cancelled' }
+
+/**
+ * The spending rule's date on the date route (map gap 9; the reacting-spending plan's R12, KTD6, KTD7, KTD10): every
+ * date candidate carries the rule, so each candidate's one engine call yields the rule pass's survival beside the
+ * entered one, and the rule's date is the stop that clears the SAME bar on the rule's curve, by the same rule
+ * (`decideTrack`: the quantized one-sided lower bound, the longest clearing suffix). It is a second reading beside the
+ * entered date and never replaces or feeds it: the entered date, its key, the band and the solver read only the entered
+ * pass.
+ *
+ * `read`: `track` is the rule's curve decided, its `curve` dense on the offset axis like the entered tracks'. `facts` is
+ * every candidate's own four facts, `facts[y]` offset `y`'s (the same dense axis, one per curve entry), each reduced by the
+ * one reducing function from that candidate's own rule pass and its own entered run-out years, so the rule's date reads
+ * its own candidate's facts, never the base run's or a neighbour's.
+ *
+ * `unread`: some candidate's rule pass could not be read (KTD6). An unread offset voids "earliest" on the rule's curve as
+ * an unevaluated one does on the entered curve, so the whole rule date is unread, naming the first such candidate. The
+ * entered date stands.
+ */
+export type DateRuleOutcome =
+  | {
+      readonly kind: 'read'
+      readonly style: SpendingRule['style']
+      readonly track: DateTrackOutcome
+      readonly facts: readonly SpendingRuleFacts[]
+    }
+  | { readonly kind: 'unread'; readonly style: SpendingRule['style']; readonly reason: string }
 
 // ---------------------------------------------------------------------------
 // The working-year money picture (the pay check's KTD12 — `docs/plans/features/working-year-pay-check-build-spec.md`

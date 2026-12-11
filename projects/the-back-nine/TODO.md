@@ -25,13 +25,13 @@ about markets, lifespans and future law. A gap is a build item, never a note wri
 in words he reads without a PhD, and show the household how we got to the answer, in their own numbers. The queue below is
 ranked under that rule.
 
-▶ **START HERE (2026-12-11, b9-76; ultracode is the default):** First read CI by run id (the close block's check line). **ON THE CLOCK:** the ACA **cliff partial** falls due on 2026-12-12 and comes before other work from that day; the weekly `engine:identity` with the test-count retype is Mon 12-14 (with the one-run strip its *Dated* row names): the *Dated* table. Then: (1) **gap 9's build** (item 1 below). The rails' council has ruled, and U1 and U2 are built. Next is U3, opened with `/brief`; then U4 (the rule's measurement, the readings' fixtures, and the ruling's four reopen results judged by name), then U5 to U10, each opened with `/brief`; then U11, the whole-file review with an adversary and every finding verified, and `/distill`. **Words never wait on Briggsy**: ship them, `/council` on a real fork.
+▶ **START HERE (2026-12-11, b9-76; ultracode is the default):** First read CI by run id (the close block's check line). **ON THE CLOCK:** the ACA **cliff partial** falls due on 2026-12-12 and comes before other work from that day; the weekly `engine:identity` with the test-count retype is Mon 12-14 (with the one-run strip its *Dated* row names): the *Dated* table. Then: (1) **gap 9's build** (item 1 below). The rails' council has ruled, and U1, U2 and U3 are built. Next is U4 (the rule's measurement, the readings' fixtures, and the ruling's four reopen results judged by name), opened with `/brief`; then U5 to U10, each opened with `/brief`; then U11, the whole-file review with an adversary and every finding verified, and `/distill`. **Words never wait on Briggsy**: ship them, `/council` on a real fork.
 U10's Caddie card stays HARD-FLAG (each hold filed Tier 0). Stress Test's 2026-12-10 card's one hold is built (its ⚑ note in the cold-read log), read by one adversary and one fresh seat, not walked: the next Stress Test walk reads it, and the first walk that opens a tray reads its footer and Refresh's landing (b9-69, `5f54324e1`: not walked). The tray's Apply notes and a what-if's "your plan keeps none" row reason (b9-72, `26d4ae7c4`, `197f9bbfa`) were read by verifiers on real runs and by CI's fit gate, not walked: the same tray walk reads them. The register-wide tier sweep's readings (the
 register header's sweep paragraph) bind the next tier sweep. Next, in order:
-1. **Gap 9 of the map: spending that reacts to the markets** (Guardrails, and Floor and Ceiling). The plan is `docs/plans/features/reacting-spending-build-spec.md`, planned, deepened, checked and read, written to the council's two rulings (`docs/council-log.md`, the 2026-12-10 rows: the construct `wf_1ab54062-e39`, the rails `wf_f98b61fa-4b1`) from RightCapital's own rules (`docs/research/rightcapital-spending-strategies.md`). Built so far, with no caller a household can reach: U12 (the first measurement, `7c56c00c0`), U1 (the rule's module, `42a47ad26`) and U2 (the rule's pass through both year loops and `Distribution.rule`, `7de7d0a1b`).
+1. **Gap 9 of the map: spending that reacts to the markets** (Guardrails, and Floor and Ceiling). The plan is `docs/plans/features/reacting-spending-build-spec.md`, planned, deepened, checked and read, written to the council's two rulings (`docs/council-log.md`, the 2026-12-10 rows: the construct `wf_1ab54062-e39`, the rails `wf_f98b61fa-4b1`) from RightCapital's own rules (`docs/research/rightcapital-spending-strategies.md`). Built so far, with no caller a household can reach: U12 (the first measurement, `7c56c00c0`), U1 (the rule's module, `42a47ad26`), U2 (the rule's pass through both year loops and `Distribution.rule`, `7de7d0a1b`) and U3 (the ledger's rule track, the rule's date on the date route, and `planAsEntered`, the one owner of the plan as entered; the commit titled "gap 9's U3").
    - **The rails' ruling** (7.5 of 10, executed): both rules are centred on each future's own plan as entered on a steady market, no plan event fires either, and a raise must also pass RightCapital's level test (the plan's R5p, R5r, KTD4). U4 judges four named results that reopen it (the plan's stop condition 6). ⚑ In the council log for Briggsy's review, built now: it departs from two of RightCapital's own formulas.
-   - **Next: U3** (the rule's ledger track, the date route's third curve, and the one owner of "the plan as entered"), opened with `/brief`. Then U4, whose fixtures and measurement also carry what U2's review left unpinned (the plan's *Minor faults*, its U4 bullet); U5's intake hands a run with no tax overlay no rule (the same section's U5 bullet).
-   - **How U2 was built** (insight 157, and it is the way to build U3, the same size and kind): a builder in its own window, from a brief carrying every settled decision and a list of what not to touch; the orchestrator re-runs every gate with its own hands; a reviewer is given the code and the plan, never the builder's report. The reviewer's steady-market probe found the one real defect.
+   - **Next: U4** (the rule's measurement, the readings' fixtures, and the ruling's four reopen results judged by name), opened with `/brief`. Its fixtures and measurement also carry what U2's and U3's reviews left unpinned (the plan's *Minor faults*, its two U4 bullets: the skip's frame, a market-drop year, the degenerate rule's dollars, a hold at the essentials decided by float rounding, a death in the start year under a typed rate). U5 adds the one ask to keep the rule on a copy and hands a run with no tax overlay no rule (the same section's U5 bullets); U7 and U8 read the rule's date and the rule-track row as built (its U7 bullet, KTD8).
+   - **How U2 and U3 were built** (insight 157; the way to build a unit of that size and kind): a builder in its own window, from a brief carrying every settled decision and a list of what not to touch; the orchestrator re-runs every gate with its own hands; a reviewer is given the code and the plan, never the builder's report. The reviewer's steady-market probe found the one real defect.
    - **The record behind the plan** is outside the repo, not backed up: `C:\Users\brigg\.claude\projects\C--Users-brigg-ai-learning-journey-projects-the-back-nine\b9-73-gap9-plan\` (both councils' verdicts whole, the rails' as `council-rails-wf_f98b61fa-4b1.md` with every seat's opening and rebuttal; the request, four research dossiers, RightCapital's six screens in `rc-screens\`, the deepening's five reports, the check's six results and its resolved review, the three readers' results). A figure a unit cites goes in the repo.
    - It is engine work through U5: every commit that changes `src/engine` or `intakeMap` code carries its `engine identity: predicts …` line, the rule is presence-keyed (a plan with no style is byte-identical), and no market draw is added. The relief line, its words and its count are not this build's.
 2. **U24's second step, his real plan's home** (`docs/plans/5-workbench-plan.md`, Sequencing item 5): the door and the first promotion for real use. Build 2's close was its one gate, and it lands before his first real save, which is not before 2027-01-01 (Briggsy, 2026-11-20). Confirm against the plan whether its first step has landed before starting the second.
@@ -302,7 +302,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    (`oracleToken.ts:48`), its humane string (`recommendationView.ts:370-371`) and the whole *held* card
    still ship and are tested; only the **live trigger** is gone, so a new arm is an addition, not a build.
    Correction (b) is **confirmed exact**: `mintOracleToken` has one live call site (`solveEntry.ts:237`),
-   reached only via `engineApi.runSolve`; `engineApi.run` (`engineProtocol.ts:493` — headline/confidence)
+   reached only via `engineApi.runSolve`; `engineApi.run` (`engineProtocol.ts:494` — headline/confidence)
    and `runDateSearch` (`:458` — the date) mint **no token**.
    ⚑ **The no-income-tax premise is FALSE for 5 of the 8, and it adds 7, not 8** — the register entry
    *Unpriced states — a confident winner computed with zero state income tax* carries the state-by-state negative.
@@ -314,12 +314,12 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    `tsc` until written) · `recommendationView.ts:350-354` · the intake picker **4 → 11 vertical arms**
    against `verify:fit`. Engine cost is genuinely near-zero (`stateTax.ts:163` structural early return).
    ⚑ **The filed "every saved vault decodes Corrupt" blocker is FALSE — do not act on it, and do NOT loosen
-   the compile tie.** `_V3FieldsCover` (`model.ts:4095-4097`) covers only `keyof CurrentScenario`;
+   the compile tie.** `_V3FieldsCover` (`model.ts:4225-4227`) covers only `keyof CurrentScenario`;
    `checkStateTaxVintageV3` (`scenarioCodec.ts:1145-1150`) is hand-written and compels no `needString`. Safe
    because `scenarioCodec.ts:1397-1398` gates `retirementState` via `needVocab(STATE_ROSTER)`, so no
    pre-widening vault can *be* a household in a newly-priced state. The prescribed remedy — loosening
    `stateTax.ts:429-433` — would **re-open the exact hole that tie was minted to close** (`:424-428`).
-   ⚑ **His call, sharpened:** does the refusal reach the **headline + date** (`engineProtocol.ts:493`/`:543`)
+   ⚑ **His call, sharpened:** does the refusal reach the **headline + date** (`engineProtocol.ts:494`/`:544`)
    or stop at the strategy? Gating only `solve()` leaves a state-blind first answer for everyone off the
    roster; gating all three blanks the product's magic moment for **~86% of US households**. Widening to the
    no-tax seven moves coverage ~14% → ~27%, of which **Texas alone is two-thirds** — so *which of your
@@ -331,12 +331,12 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    state-tax disclosure already renders on both first-answer surfaces (`composeVerdictMedicareResidual`,
    `stateTaxDisclosure.ts:45` → `ConfidenceStatement.tsx line 537 at 95c715e19` + `FuckOffDate.tsx line 385 at 95c715e19`; off-roster arm
    `copy.ts:1545` "State income tax isn't priced yet…"). ✅ **The GATE gap this block named is CLOSED
-   2026-09-11 (Card 4):** the residual still rides `medicarePricedNote` (`healthSheetChrome.ts:1093-1098` —
+   2026-09-11 (Card 4):** the residual still rides `medicarePricedNote` (`healthSheetChrome.ts:1096-1101` —
    Medicare-priced AND no health door), but the clause no longer depends on it — `composeVerdictStateNote`
    (`stateTaxDisclosure.ts:87`, home #6) renders it STANDALONE (`.cs-state-note`) on both routes wherever the
    residual is withheld, so EVERY verdict — pre-65 and health-door included, the fuck-off-date audience —
    reads exactly one state clause, priced or unpriced; scope the roster fork against disclosure-everywhere,
-   never against a silent pre-65 cohort. A THIRD token-less lane exists: `runTwoArm` (`engineProtocol.ts:549`, the U10 control
+   never against a silent pre-65 cohort. A THIRD token-less lane exists: `runTwoArm` (`engineProtocol.ts:550`, the U10 control
    preview), gated by copy only. Anchors: `stateStep` `questions.tsx line 594 at 7933cf12e`, `fields: []` at `line 601 at 7933cf12e`, the
    retired twin `:593`.
 
@@ -376,12 +376,12 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      and the fit gate's panel arm (`vertical-fit.spec.ts line 2524-2553 at 95c715e19`) asserts only that the dialog box fits
      **and** `scrollHeight > clientHeight` — content growth makes the second assertion *more* true.
      ⚑ **The drafted HSA sentence would have DENIED the very forfeit it discloses — do not ship "stays
-     put" / "simply sits."** The balance is not parked, it is **destroyed**: `taxOverlay.ts:4219-4220` sets
-     `buckets = EMPTY_BUCKETS` (hsa: 0) → `simulate.ts:2950` `terminalHsaReal = 0` →
+     put" / "simply sits."** The balance is not parked, it is **destroyed**: `taxOverlay.ts:4222-4223` sets
+     `buckets = EMPTY_BUCKETS` (hsa: 0) → `simulate.ts:2960` `terminalHsaReal = 0` →
      `objectiveHeadline.ts:65` bequest contribution **$0**. On the exact path the sentence names, the HSA
      adds nothing to the leave-more dollar the reader sees. **The sentence must say the balance is DROPPED.**
      ⚑ **Sweep BOTH stale comments in the same commit** — `healthOverlay.ts:1015-1018` (which says
-     fix-or-it-re-rots) **and** `taxOverlay.ts:4202-4204`, which still calls post-65 HSA-as-ordinary-income
+     fix-or-it-re-rots) **and** `taxOverlay.ts:4205-4207`, which still calls post-65 HSA-as-ordinary-income
      *"a DISCLOSED non-feature, the survivor-SS class"* — the same false claim, in the file that **owns** the
      mechanism.
      ⚑ **The genuine ruling here is scope, not wording** (tone is Caddie-chair under the batched-oracle law):
@@ -389,13 +389,13 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      (rendered `RecommendationSurface.tsx line 541-549 at b69c28483`) and `controlHealthOmissionsNote` carries it on the
      Healthcare sheet. So: ship the section with only the two genuinely-homeless items (HSA forfeit + LTC),
      or make the panel section NIIT's canonical home and prune the other two — the repo's own
-     one-honest-home-per-fact law (`healthSheetChrome.ts:1088`) forbids a silent third.
+     one-honest-home-per-fact law (`healthSheetChrome.ts:1091`) forbids a silent third.
      ⚑ **2026-09-04 re-anchor (drifted AGAIN, +62/+101 in a month) + four traps the build must clear.** The
      panel is `src/intake/AssumptionPanel.tsx` — section a opens `:681` / closes `:849`, section b `:852` /
      `:851`, footer `:857`, the disclosures map `:533-565`; the `assumption*` prefix law is
      `copy.ts:1618-1629` (keys `:1631-1869`); the panel fit arm is `vertical-fit.spec.ts line 2524-2553 at 95c715e19`;
      `sheetShell.css line 34-35 at 7933cf12e`/`line 94 at 7933cf12e`; the overlays are `src/engine/healthOverlay.ts:1014-1018` and
-     `src/engine/taxOverlay.ts:4201-4204` (there is no `overlays/` dir). NIIT's two homes confirmed
+     `src/engine/taxOverlay.ts:4204-4207` (there is no `overlays/` dir). NIIT's two homes confirmed
      (`recommendationView.ts line 103 at b1c27fe43` unconditional; `copy.ts:1472-1473`) — the scope fork is self-resolving:
      HSA + LTC only. TRAP 1 — `Row` REQUIRES a `seat` from the CLOSED 22-member `AssumptionSeat` union
      (`AssumptionPanel.tsx` (line 150 at `87e3c8070`; deleted by Act 6 · RC18), `assumptionRegistry.ts:41-59`): a leaves-out row is a hand-rolled
@@ -403,7 +403,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      TRAP 2 — a heading literally "What this leaves out" that names two items is ITSELF a completeness claim
      the constants falsify (`health.ts:73/:112/:120/:135/:337` declare four more OUT-but-disclosed facts) —
      scope the heading or name them. TRAP 3 — the HSA sentence must be true across ALL THREE zeroing
-     branches (`taxOverlay.ts:4213-4227`, `:4259-4267`, `:4434-4464`): on each, EVERY bucket is zeroed
+     branches (`taxOverlay.ts:4216-4230`, `:4262-4270`, `:4437-4467`): on each, EVERY bucket is zeroed
      because the path DEPLETED, so a bequest-framed sentence ("dropped from what's left to your heirs")
      names a state the engine cannot reach; the honest harm is that the plan is COUNTED AS HAVING RUN OUT
      while HSA dollars remain unspent (understated survival), because HSA outflow is qualified-medical-only
@@ -415,7 +415,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
      section ships — rewrite the whole `:900-909`). Caddie walk before "shipped".
 
    ⚑ **CLOSED AS PHANTOM — the date-route ACA clock does NOT over-alarm.** The date route simulates all 11
-   offsets (`dateSearch.ts:663/450/457`) and candidate Y=0 carries the base ACA stream **ungated**
+   offsets (`dateSearch.ts:672/450/457`) and candidate Y=0 carries the base ACA stream **ungated**
    (`healthcareStreams.ts:181` → `windowStart = 0`, so the window gate is a pass-through). So
    `exposure.aca === 'priced'` *proves* the ACA tables were consumed — the clock is load-bearing, not
    spurious. ✅ **THE TRAP IS DELETED 2026-08-02.** `stalenessExposure.ts` no longer prescribes
@@ -476,19 +476,19 @@ schedule the July pass, or the first thing that tells you is a blocked build.
    swept 2026-09-04.
 
 9. **A modest-pre-tax household is refused a withdrawal-order answer the engine could compute.**
-    `solveDispatch.ts:102` returns `'no-pretax'` when no *conversion* candidate survives — but a
+    `solveDispatch.ts:105` returns `'no-pretax'` when no *conversion* candidate survives — but a
     conversion-free candidate survives for **every entry in `SEARCHED_POLICIES`** (`candidates.ts:726-732`),
     and `solve.ts:650-655` already implements that exact partition for the trend-blocked case.
     ⚑ **DOWN-RANKED — the filed fix is UNSHIPPABLE as written.** `solveEntry.ts:188-195` mint-fails the
     roster *before* `solve()` runs, and `rankingStability.ts:253-265` knows only a conversion-**amount**
     perturbation. So dispatching the sequencing-only field would surface `mint-failed{roster}` **live** —
-    the exact state `solveDispatch.ts:91` forbids in its own comment. Making it real needs a second
+    the exact state `solveDispatch.ts:94` forbids in its own comment. Making it real needs a second
     validation law (a sequencing perturbation) under every shipped recommendation, which is a one-way door
     on what "validated" means.
     ⚑⚑ **The "cheap copy fix" is itself a TRAP (found 2026-08-02)** — the register entry *Modest pre-tax
     household refused a withdrawal-order answer the engine could compute* carries the negative.
     **Briggsy's words, or ship the engine half first.**
-    ⚑ **2026-09-04 anchors:** the described arm is `solveDispatch.ts:102` (`:89` is the separate no-tax-overlay
+    ⚑ **2026-09-04 anchors:** the described arm is `solveDispatch.ts:105` (`:92` is the separate no-tax-overlay
     arm; `~:79` was mis-pointed at filing — the file is untouched since 2026-08-14); the refusal string is
     `copy.ts:2339-2340` with its three-rewrite comment `:2316-2338` (`line 2041-2045 at b69c28483` now holds an unrelated
     save-refusal block).
@@ -539,7 +539,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     `rothPlanRanked` hardcoded the plural "Those years are counted from…" after a correctly-singular "for 1 year" —
     live for any at/past-RMD household on an aged vault (the 1-year clamp, `solveAnchor.ts:308-309`) — and no test
     covered `years: 1, passed: true`. (b) THE LADDER is register `L` · **pilot**, and the v2→v3 ALGORITHM IS
-    PRESCRIBED: `model.ts:2622-2624` mints synthetic entered accounts from the old aggregates "so the ladder
+    PRESCRIBED: `model.ts:2752-2754` mints synthetic entered accounts from the old aggregates "so the ladder
     stays total"; the write primitive exists (`db.ts:232 rewriteModel`, pinned `db.test.ts:180`); today's
     ladder is decode-and-return with NO migrate step (`scenarioCodec.ts:1820-1827`, the v1/v2 arms), and a v1 vault survives
     every store seam on real IndexedDB (`e2e/vaultHarness.ts:24-25`) to die only at `IntakeApp.tsx:825`.
@@ -618,9 +618,9 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     riders, the open copy obligations, the deferred richer market draw, and the `dateinvert` (c) mint —
     its own session, a size-L parameter hunt.
     ⚑ **2026-09-04:** two bullets were half-dead and are closed — the `partBTrendVintage` "no exposure gate"
-    clause was swept in `staleness.ts:850-853` but still lived verbatim at `model.ts:4035` (swept), and
+    clause was swept in `staleness.ts:850-853` but still lived verbatim at `model.ts:4165` (swept), and
     Plan 4's "the record carries `seedA`/`seedB`" (`plans/4-recommendation.md:283`) had outlived its own
-    "kill BEFORE S5 mints" deadline — the shipped `SavedRecommendationV3` (`model.ts:3442-3464`) has no seed
+    "kill BEFORE S5 mints" deadline — the shipped `SavedRecommendationV3` (`model.ts:3572-3594`) has no seed
     field (struck in the plan). ⚑ (b)'s SOURCE twin outlived that close — `heldOutSeed.ts:13-14` still said
     the U17 record stores the seed — and was swept 2026-09-25 (the register bullet is closed with it).
     ✅ **NC's RETIRED CERTIFICATION CHECKPOINT — SWEPT 2026-08-14.** Six shipped surfaces (not the
@@ -663,7 +663,7 @@ schedule the July pass, or the first thing that tells you is a blocked build.
     flag) and BOTH candidate fixes cost something — "mint through `update()`" turns a deferred false-arm
     into an immediate one; an eager mint in `createMemoryModel` breaks the WRITTEN contract #1b (mint at the
     FIRST ENGINE RUN, `plans/2-first-answer.md:57`) with no test that would catch it. His ruling, framed as
-    those two arms. Two half-swept false comments closed 2026-09-04: `model.ts:4035` and
+    those two arms. Two half-swept false comments closed 2026-09-04: `model.ts:4165` and
     `plans/4-recommendation.md:283`.
 
 ---

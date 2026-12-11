@@ -21,7 +21,7 @@
  * WINDOWS (insight 175): two runs can end in different years (a run whose money runs out stops there). Each figure picks
  * its years here and its sentence names them; nothing sums each run to its own end.
  */
-import { ledgerRowEndTotal, ledgerRowInheritedSpent, ledgerRowStartTotal } from '@engine/sequencing'
+import { ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRowWatchedDollars } from '@engine/sequencing'
 import type { BandFanYear, LedgerYearRow } from '@shared/model'
 import type { TableMeta } from '../../workbench/tableRun'
 import { copy, slots } from '../../copy'
@@ -145,23 +145,18 @@ export function firstRetiredT(meta: TableMeta): number {
 
 /** A row's year-end invested total: the engine's own (`ledgerRowEndTotal`, the four buckets plus each inherited IRA). */
 export const endTotal = (r: LedgerYearRow): number => ledgerRowEndTotal(r)
-/** A row's opening invested total (`ledgerRowStartTotal`), less any inherited balance leaving at the year's top (an
- *  account left to someone else, the year after its heir's death): never the household's that year, so a rate over it
- *  would read low (gap 3's review, round 3). The engine's helper keeps it, for the reconciliation the tests read. */
-export const startTotal = (r: LedgerYearRow): number => {
-  const start = ledgerRowStartTotal(r)
-  return r.inherited === undefined ? start : start - r.inherited.reduce((s, e) => s + e.leftTheRun, 0)
-}
+/** A row's opening savings: the engine's ONE figure (`ledgerRowOpeningSavings`, map gap 9's KTD9, R29), the opening
+ *  invested total less any inherited balance leaving at the year's top (an account left to someone else, the year after
+ *  its heir's death): never the household's that year, so a rate over it would read low (gap 3's review, round 3). The
+ *  spending rules divide by the same figure, so a screen's rate and a rule's are one statistic. */
+export const startTotal = (r: LedgerYearRow): number => ledgerRowOpeningSavings(r)
 
-/** What a year takes from the accounts toward its need: the three draws, the HSA's spend and each inherited IRA's
- *  spent part (what it paid out less what moved to taxable). Never a conversion, never a required withdrawal moved to
- *  taxable (both move money between accounts), and never an inherited balance that left the run at the heir's death.
- *  Retirement Details divides it by {@link startTotal}, which counts the inherited ledgers, so it must count their
- *  spending too (the Act 5 plan's U12). */
-export const withdrawn = (r: LedgerYearRow): number => {
-  const general = r.draw.taxable + r.draw.pretax + r.draw.roth + r.hsaSpend
-  return r.inherited === undefined ? general : general + ledgerRowInheritedSpent(r)
-}
+/** What a year takes from the accounts toward its need: the engine's ONE figure (`ledgerRowWatchedDollars`, KTD9), the
+ *  three draws, the HSA's spend and each inherited IRA's spent part (what it paid out less what moved to taxable). Never
+ *  a conversion, never a required withdrawal moved to taxable (both move money between accounts), and never an inherited
+ *  balance that left the run at the heir's death. Retirement Details divides it by {@link startTotal}, which counts the
+ *  inherited ledgers, so it counts their spending too (the Act 5 plan's U12). */
+export const withdrawn = (r: LedgerYearRow): number => ledgerRowWatchedDollars(r)
 
 /** The year's health premiums: the marketplace premium after its credit, the Medicare bill (its surcharge already in it,
  *  `irmaaSurcharge` is part of `medicare`) and the entered extras. */

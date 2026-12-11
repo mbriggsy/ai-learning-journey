@@ -31,7 +31,7 @@
  *
  * READ-ONLY: no door here writes; the view carries no write action.
  */
-import { ledgerRowInheritedSpent } from '@engine/sequencing'
+import { ledgerRowInheritedSpent, watchedRate } from '@engine/sequencing'
 import { buildYTicks, niceLattice, type DollarLattice } from '@viz/bandData'
 import type { DonutPart } from '@viz/charts/donutOptions'
 import type { GroupedBarSeries } from '@viz/charts/groupedBarsOptions'
@@ -337,7 +337,8 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
   if (kind === 'rate') {
     const pts = rows.flatMap((r) => {
       const open = startTotal(r)
-      return open > 0 ? [{ year: yearOf(side.meta, r), value: (withdrawn(r) / open) * 100 }] : []
+      // The engine's one watched rate (KTD9, R29), the rate a spending rule reads; a year with no savings has no point.
+      return open > 0 ? [{ year: yearOf(side.meta, r), value: watchedRate(withdrawn(r), open) * 100 }] : []
     })
     const max = Math.max(0, ...pts.map((p) => p.value))
     // From 1.5: a 0.5 step, whose one-decimal labels print exactly (a 0.25 step printed 0.25 as "0.3%").

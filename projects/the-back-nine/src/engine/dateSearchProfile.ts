@@ -12,6 +12,7 @@
  * overlay passes per candidate (the floor track). The RATIO stays ≈ (window+1) — the
  * baseline single simulate doubles identically — but the absolute per-candidate cost is
  * ~2×, surfaced explicitly as `passesPerCandidate` (test-pinned; never a silent drift).
+ * Map gap 9 adds a spending rule's own pass the same way (KTD10): up to THREE per candidate.
  *
  * TWO budgets ride this gate (§3c two-tier): the provisional-refire interactive budget at
  * the headline 2,000 paths and the final-crown on-demand budget at the pinned 16,000 (the
@@ -31,7 +32,7 @@ import {
   runDateSearch,
   type DateSearchInput,
 } from '@engine/dateSearch'
-import type { DateSearchTier } from '@shared/model'
+import type { DateSearchTier, SimulationParams } from '@shared/model'
 
 /** One measured profile: the single-candidate baseline, the full-sweep cost, and their
  *  ratio (the linearity check), plus the outcome kind so a rejected/cancelled profile can
@@ -46,9 +47,10 @@ export interface DateSearchProfile {
   readonly ratioVsSingle: number
   /** The candidate count the window implies (window top + 1). */
   readonly candidateCount: number
-  /** Decumulation+overlay passes per candidate: 2 when the input carries a budget (the
-   *  P3·U9 floor track — an explicit rebaseline, never a silent 2× drift), else 1. */
-  readonly passesPerCandidate: 1 | 2
+  /** Decumulation+overlay passes per candidate ({@link candidatePasses}): one for the plan as entered, one more for a
+   *  budget's essentials (the P3·U9 floor track — an explicit rebaseline, never a silent 2× drift), one more for a
+   *  spending rule's own pass (map gap 9, KTD6 and KTD10: every date candidate carries the rule). */
+  readonly passesPerCandidate: 1 | 2 | 3
   /** The sweep's outcome kind — a profile of a rejected input measures validation, not
    *  compute, and must say so. */
   readonly outcomeKind: 'dates' | 'input-failure' | 'cancelled'
@@ -104,7 +106,15 @@ export async function profileDateSearch(
     // budget check must then use a bigger fixture, not trust a vacuous ratio).
     ratioVsSingle: singleSimulateMs > 0 ? sweepMs / singleSimulateMs : Number.POSITIVE_INFINITY,
     candidateCount: DATE_OFFSET_WINDOW_TOP + 1,
-    passesPerCandidate: input.params.budget !== undefined ? 2 : 1,
+    passesPerCandidate: candidatePasses(input.params),
     outcomeKind: outcome.kind,
   }
+}
+
+/** How many decumulation passes one date candidate runs (each pass is a whole run of the year loop over every future):
+ *  the plan as entered; plus a budget's essentials pass (P3·U9); plus a spending rule's own pass (map gap 9, KTD6). Each
+ *  is param-keyed in `simulate`, and a candidate keeps both keys (`buildCandidateParams` spreads the params). */
+export function candidatePasses(params: Pick<SimulationParams, 'budget' | 'spendingRule'>): 1 | 2 | 3 {
+  const extra = (params.budget !== undefined ? 1 : 0) + (params.spendingRule !== undefined ? 1 : 0)
+  return extra === 2 ? 3 : extra === 1 ? 2 : 1
 }

@@ -24,12 +24,15 @@
  *
  * CRN: every candidate differs from the headline's params ONLY in `annualSpendingReal`; the draw
  * schedule is a pure function of (seed, paths, horizon, people), so every probe sees byte-identical
- * futures. PURE: deterministic in (params, seed) — no clock/entropy/environment; async ONLY for the
- * injected cooperative-cancellation seam (`shouldContinue`, the dateSearch shape).
+ * futures. A spending rule (map gap 9) is stripped before the first probe (`planAsEntered`): the rule
+ * runs its own pass and moves no figure of the plan as entered, so the probes read what they read
+ * without it, at no rule pass's cost. PURE: deterministic in (params, seed) — no
+ * clock/entropy/environment; async ONLY for the injected cooperative-cancellation seam
+ * (`shouldContinue`, the dateSearch shape).
  */
 import { simulate } from '@engine/simulate'
 import { summarize, SPEND_SOLVE_STEP } from '@engine/confidence'
-import type { OutcomeState, SimulationParams } from '@shared/model'
+import { planAsEntered, type OutcomeState, type SimulationParams } from '@shared/model'
 
 /** The ROOM search's ceiling as a multiple of the entered spend — a household that still reads
  *  `room` at 3× what it entered is `unbracketed` (the clause stays figure-less; "more than 3× your
@@ -103,10 +106,14 @@ const floorToGrid = (monthly: number): number => Math.floor(monthly / SPEND_SOLV
 /** Solve for the grid edge the engine reads as `room` (+ survivor on track) at F and not at F + one
  *  step, both run — the highest such spend under the pre-scan's monotonicity check (see the header). */
 export async function solveSpend(
-  params: SimulationParams,
+  handed: SimulationParams,
   seed: number,
   opts: SpendSolveOptions = {},
 ): Promise<SpendSolveOutcome> {
+  // The plan as entered (map gap 9, KTD10): the magnitude clause sizes the headline's own reading, which never runs a
+  // spending rule. Stripped HERE, not by the caller, because the weekly identity recorder calls this directly. With no
+  // rule it is the params object handed in.
+  const params = planAsEntered(handed)
   if (params.budget !== undefined) return { kind: 'unsized', reason: 'budget-governed', probes: 0 }
   const shouldContinue = opts.shouldContinue ?? (() => Promise.resolve(true))
   const entered = params.annualSpendingReal / 12

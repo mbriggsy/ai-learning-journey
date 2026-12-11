@@ -31,7 +31,9 @@ import {
   NEVER_DEPLETED,
   RULE_NO_VALUE,
   type DepletionYear,
+  type LedgerRuleYear,
   type SpendingRule,
+  type SpendingRuleFacts,
   type SpendingRuleRead,
   type SpendingRuleYearTerms,
 } from '@shared/model'
@@ -55,6 +57,11 @@ export const RULE_EVENT = {
   /** Floor and Ceiling: the year's `m` stood at its upper bound. */
   atUpperBound: 128,
 } as const
+
+/** The flags that mean a Guardrails rule FIRED in a year (moved next year's spending): a cut, a raise or a skip. The
+ *  others (reset, no rails, held at the essentials, a bound) are observations of the year; Floor and Ceiling has no
+ *  firing event at all (`LedgerRuleYear.events`). */
+export const RULE_FIRED = RULE_EVENT.cut | RULE_EVENT.raise | RULE_EVENT.skip
 
 /** Why a Guardrails year had no rails (KTD4). Each is a named, counted case, never a silent fallback. */
 export type NoRailsCause = 'none' | 'ran-out-as-entered' | 'no-entered-dollars' | 'no-steady-savings' | 'no-centre'
@@ -95,6 +102,11 @@ export interface RuleState {
   bound: -1 | 0 | 1
   /** The last no-rails year's cause, for the caller that counts them. */
   lastNoRails: NoRailsCause
+  /** Guardrails: the last year whose rate met its rails (−1 before any), and those two rails (rates), as the settle
+   *  tested them. An observation the ledger's rule track reads (KTD8, {@link ruleLedgerYear}); no rule figure reads it. */
+  railsYear: number
+  railUpper: number
+  railLower: number
 }
 
 export const newRuleState = (): RuleState => ({
@@ -108,6 +120,9 @@ export const newRuleState = (): RuleState => ({
   startingRate: 0,
   bound: 0,
   lastNoRails: 'none',
+  railsYear: -1,
+  railUpper: 0,
+  railLower: 0,
 })
 
 /**
@@ -289,12 +304,18 @@ function guardrailsRails(
     state.lastNoRails = cause
     return RULE_EVENT.noRails
   }
+  const upper = (1 + rule.cutTriggerShare) * centre
+  const lower = (1 - rule.raiseTriggerShare) * Math.min(centre, state.startingRate)
+  // The year's two rails, kept for the ledger's rule track (an observation; nothing below reads them back).
+  state.railsYear = y.t
+  state.railUpper = upper
+  state.railLower = lower
   const age = facts.firstPersonAge + y.t
-  if (age < rule.cutBeforeAge && rate > (1 + rule.cutTriggerShare) * centre) {
+  if (age < rule.cutBeforeAge && rate > upper) {
     state.m *= 1 - rule.cutSize
     return RULE_EVENT.cut
   }
-  if (age < rule.raiseBeforeAge && rate < (1 - rule.raiseTriggerShare) * Math.min(centre, state.startingRate)) {
+  if (age < rule.raiseBeforeAge && rate < lower) {
     state.m *= 1 + rule.raiseSize
     return RULE_EVENT.raise
   }
@@ -329,37 +350,9 @@ export function ruleSkipFactor(
 /** The ages fact 1 may be read at, latest first (R13). */
 const DRIFT_AGES = [90, 85, 80] as const
 
-/** R13's four facts and R14's cause, as counts and figures. The words are U7's; nothing here is rounded. */
-export interface SpendingRuleFacts {
-  readonly style: SpendingRule['style']
-  /** How many futures the reading holds. */
-  readonly futures: number
-  /** FACT 1, the drift: the typical future's living spending under the rule against the plan, at the latest of the
-   *  first person's 90, 85 and 80 at which at least half the futures still have someone living. `living` is how
-   *  many futures the median is over. `undefined` when no such age falls inside the run. */
-  readonly drift: { readonly age: number; readonly year: number; readonly ratio: number; readonly living: number } | undefined
-  /** FACT 2, the cuts. Guardrails: futures whose spending was cut at least once outside fact 4's window.
-   *  Floor and Ceiling: futures that spent at the rule's limit in some year, the lower bound or the essentials. */
-  readonly cutFutures: number
-  /** Floor and Ceiling only: of {@link cutFutures}, how many met each limit (a future can meet both). */
-  readonly atLowerBoundFutures: number | undefined
-  readonly atEssentialsFutures: number | undefined
-  /** FACT 2's depth: the 1-in-10 deepest year over ALL futures, as the rule's living spending against that same
-   *  year's plan, both dollar figures. `undefined` when that future's rule never asked for less than the plan. */
-  readonly deepest: { readonly ratio: number; readonly year: number; readonly ruleLiving: number; readonly planLiving: number } | undefined
-  /** FACT 3: futures that still run out under the rule. */
-  readonly runOuts: number
-  /** FACT 4, Guardrails: futures with a cut landing in the three years after the first death. Never inside
-   *  {@link cutFutures}' count of cuts. */
-  readonly afterDeathCutFutures: number | undefined
-  /** FACT 4, Floor and Ceiling: the survivor years' spending against the plan, read at fact 1's year over the
-   *  futures in a survivor year then. `undefined` with no such future or no fact 1 year. */
-  readonly survivorDrift: { readonly ratio: number; readonly futures: number } | undefined
-  /** R14: futures that run out under the rule and last as entered, and how many of those spent above the plan in
-   *  some year (a Guardrails raise, or a Floor and Ceiling year above the plan). */
-  readonly lostFutures: number
-  readonly lostFuturesAbovePlan: number
-}
+/** R13's four facts and R14's cause ({@link reduceRuleFacts}'s result). Typed in the leaf layer, since a date candidate's
+ *  facts cross the worker wire on the date outcome; re-exported here, beside the one function that makes them. */
+export type { SpendingRuleFacts } from '@shared/model'
 
 /**
  * Reduce a rule's reading to R13's facts. `firstPersonAge` is the first person's age in sim year 0 (R5g), and
@@ -473,7 +466,9 @@ export function reduceRuleFacts(
  * credit, one-time money: what `stepYear` credits). An observation: the entered pass writes it and never reads it,
  * and it exists only when a rule is present. The caller sizes both arrays to the future's horizon, filled with 0, so
  * a year the entered pass never reached (after it ran out) reads as drawing and crediting nothing. The run-out year
- * itself records the dollars the year tried to draw and no credit (a year that runs out credits nothing).
+ * itself records no credit (a year that runs out credits nothing), and its dollars are, on the spine, the dollars the
+ * year tried to draw (its net), and on the tax loop the capped draws (what the accounts could still pay: the
+ * allocation stops at what is there).
  */
 export interface RuleEnteredRecord {
   readonly dollars: number[]
@@ -503,6 +498,9 @@ export interface RuleFutureTally {
   /** The year's living spending under the rule, and as entered ({@link RULE_NO_VALUE} in a year with no terms). */
   readonly ruleLiving: number[]
   readonly planLiving: number[]
+  /** The dollars the rule moved the year's spending by ({@link ruleDelta}; 0 before the start year): the very figure the
+   *  year's net was formed with, so the ledger's rule track joins the year's spending as the loop took it (KTD8). */
+  readonly delta: number[]
   /** The year's {@link RULE_EVENT} flags from its settle (0 in a year that never settled). */
   readonly events: number[]
   /** Guardrails: the multiplier next year would have had without the cut the last settle fired, held until the
@@ -526,6 +524,7 @@ export const newRuleFutureTally = (): RuleFutureTally => ({
   ratio: [],
   ruleLiving: [],
   planLiving: [],
+  delta: [],
   events: [],
   pendingCutWithout: undefined,
   cuts: 0,
@@ -587,6 +586,7 @@ export function rulePassNet(pass: RulePass, t: number, opening: number, literalN
     tally.ratio[t] = 1
     tally.ruleLiving[t] = terms === undefined ? RULE_NO_VALUE : terms.living
     tally.planLiving[t] = terms === undefined ? RULE_NO_VALUE : terms.living
+    tally.delta[t] = 0
     return literalNet
   }
   if (terms === undefined) {
@@ -596,6 +596,7 @@ export function rulePassNet(pass: RulePass, t: number, opening: number, literalN
   tally.ratio[t] = ruleLivingRatio(m, terms)
   tally.ruleLiving[t] = terms.living + delta
   tally.planLiving[t] = terms.living
+  tally.delta[t] = delta
   const without = tally.pendingCutWithout
   if (without !== undefined) {
     tally.pendingCutWithout = undefined
@@ -672,6 +673,37 @@ export function rulePassSettle(pass: RulePass, t: number, ruleDollars: number, r
   if ((events & RULE_EVENT.heldAtEssentials) !== 0) tally.yearsAtEssentials++
   if ((events & RULE_EVENT.atLowerBound) !== 0) tally.yearsAtLowerBound++
   if ((events & RULE_EVENT.atUpperBound) !== 0) tally.yearsAtUpperBound++
+}
+
+/**
+ * The ledger's rule track (KTD8): what the rule did in year `t`, for the row the tax loop records on the rule's pass
+ * (`ledgerOut` beside `spendingRule: { pass }`). Called when the row is recorded: at the year's end once it has settled,
+ * or at the year the money runs out (which never settles).
+ *
+ * `ruleDollars` is the loop's own watched dollars for the year (KTD9), and the opening savings are the figure the loop
+ * handed {@link rulePassNet}, so `watchedRate` here is the very rate the settle read, and equals the row readers'
+ * function over the row's own fields exactly (R29). The living spending pair, the events and the rails come from the
+ * pass's own record of the year; Floor and Ceiling's two bounds are its shares of the year's living spending as entered.
+ */
+export function ruleLedgerYear(pass: RulePass, t: number, ruleDollars: number): LedgerRuleYear {
+  const { rule, facts, state, tally } = pass
+  const opening = tally.opening[t]
+  if (opening === undefined) throw new Error(`[spendingRule] ruleLedgerYear: year ${t} was never opened on the rule's pass — a defect`)
+  const taken = tally.ruleLiving[t]
+  const entered = tally.planLiving[t]
+  const living = taken !== undefined && entered !== undefined && taken !== RULE_NO_VALUE && entered !== RULE_NO_VALUE
+  const terms = pass.terms[t]
+  const bounds =
+    rule.style === 'floor-and-ceiling' && t >= facts.startYear && terms !== undefined && terms.living > 0
+      ? { lower: (1 - rule.lowerShare) * terms.living, upper: (1 + rule.upperShare) * terms.living }
+      : undefined
+  return {
+    watchedRate: watchedRate(ruleDollars, opening),
+    ...(living ? { livingTaken: taken, livingEntered: entered } : {}),
+    ...(rule.style === 'guardrails' && state.railsYear === t ? { rails: { upper: state.railUpper, lower: state.railLower } } : {}),
+    ...(bounds !== undefined ? { bounds } : {}),
+    events: tally.events[t] ?? 0,
+  }
 }
 
 // ---------------------------------------------------------------------------

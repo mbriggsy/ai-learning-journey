@@ -31,6 +31,7 @@ import type { SavedRecommendationStatus } from '@store/savedRecommendation'
 import type { BandFan, LedgerYearRow, SavedRecommendationV3 } from '@shared/model'
 import type { XAnnotation } from '@viz/bandData'
 import type { FanLabels } from '@viz/charts/fanOptions'
+import { watchedRate } from '@engine/sequencing'
 import {
   isDateRoute,
   missingRequiredFacts,
@@ -211,8 +212,9 @@ export function steadyStats(rows: readonly LedgerYearRow[], meta: Pick<TableMeta
   let ratePercent: number | null = null
   if (first !== undefined) {
     // Both parts count each inherited IRA (the Act 5 plan's U12): its spent part in the draws, its balance in the start.
+    // The engine's one watched rate (map gap 9's KTD9, R29); no savings to divide by is no rate, never 0%.
     const start = startTotal(first)
-    ratePercent = start > 0 ? (withdrawn(first) / start) * 100 : null
+    ratePercent = start > 0 ? watchedRate(withdrawn(first), start) * 100 : null
   }
   // Where the run runs out, the total stops the year before: the label names that cut (insight 175; round 3 of
   // milestone 4's review).

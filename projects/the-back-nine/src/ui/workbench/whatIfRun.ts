@@ -48,6 +48,7 @@ import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
 import {
   canonicalIdentityToken,
   isDepleted,
+  planAsEntered,
   type DateOffsetReading,
   type DateSearchOutcome,
   type Headline,
@@ -365,7 +366,11 @@ export function copyRunFor<R extends { readonly kind: string }>(
     return { kind: 'withheld', key: `${aKey}|withheld:${built.reason}|${bundleKey}`, bundleKey, reason: built.reason }
   }
   // The copy's params edit (KTD1 of the engine-stresses plan), before KTD11's check and every request below.
-  const base = applied.editParams === undefined ? built : { ...built, params: applied.editParams(built.params) }
+  const edited = applied.editParams === undefined ? built : { ...built, params: applied.editParams(built.params) }
+  // Map gap 9 (KTD10): a copy's runs are the plan as entered by default, its many-futures run and its table lanes alike,
+  // after the edit (so no writer's edit can carry a rule in). U5 threads the one ask to keep the rule (the tray's what-if
+  // slot, and the compare slot while it shows a kept what-if). With no rule the base is the one built, unchanged.
+  const base = 'spendingRule' in edited.params ? { ...edited, params: planAsEntered(edited.params) } : edited
   const plan = planReading(answer, planBase)
   if (plan === null) return { kind: 'withheld', key: `${aKey}|withheld:no-date-answer|${bundleKey}`, bundleKey, reason: 'no-date-answer' }
   const differ = futuresDiffer(planBase.params, plan.seed, base.params, liveSeed)
@@ -376,7 +381,7 @@ export function copyRunFor<R extends { readonly kind: string }>(
     ? undefined
     : answer.kind === 'headline'
       ? { kind: 'known', plan: lifetimeHealthMedianReal(answer.result.distribution?.taxAware) }
-      : { kind: 'run', planRun: { params: planBase.params, seed: plan.seed } }
+      : { kind: 'run', planRun: { params: planAsEntered(planBase.params), seed: plan.seed } }
   return {
     kind: 'run',
     key,

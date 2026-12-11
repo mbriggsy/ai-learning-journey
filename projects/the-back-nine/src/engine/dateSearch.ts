@@ -47,16 +47,19 @@ import { rmdStartAgeForBirthYear } from '@engine/rmd'
 import { inheritedLastYear } from '@engine/inheritedRmd'
 import { BANDS, quantizeSurvival, summarize } from '@engine/confidence'
 import { buildHealthcareStreams, type EnteredHealthSchedules } from '@engine/healthcareStreams'
-import { conversionRequested } from '@shared/model'
+import { reduceRuleFacts } from '@engine/spendingRule'
+import { conversionRequested, planAsEntered } from '@shared/model'
 import type {
   DateBand,
   DateOffsetReading,
+  DateRuleOutcome,
   DateSearchOutcome,
   DateSearchTier,
   DateTrackOutcome,
   OverlayParams,
   PersonContributionStreams,
   SimulationParams,
+  SpendingRuleFacts,
 } from '@shared/model'
 
 /**
@@ -597,6 +600,12 @@ export function decideTrack(curve: readonly OffsetSurvival[], paths: number): Da
  * decide step below). The degenerate single-total-spend budget keeps ONE aliased track
  * object, so both dates coincide (R27; rendered as one) and every pre-U9 run stays
  * byte-identical — test-pinned. The behavioral mixed cases are U9's tests (insight 014).
+ *
+ * THE RULE'S CURVE (map gap 9; the reacting-spending plan's R12, KTD6, KTD7, KTD10): an input carrying a spending rule
+ * keeps it on every candidate, so each candidate's one call also yields the rule pass's survival and, reduced by the one
+ * reducing function, its own four facts. The rule's date is that curve through the SAME `decideTrack`, published as
+ * `rule` beside the two tracks; an unread candidate voids only it. Neither track, the band nor anything a caller ranks
+ * reads it, and the band re-run carries no rule.
  */
 export async function runDateSearch(
   input: DateSearchInput,
@@ -682,6 +691,14 @@ export async function runDateSearch(
   // candidate simulate runs the floor pass internally and emits `distribution.floor`, so
   // the floor curve costs no extra candidate runs (only the per-candidate second pass).
   const hasBudget = input.params.budget !== undefined
+  // Map gap 9 (R12; KTD6, KTD7, KTD10): a spending rule rides every candidate (`buildCandidateParams` spreads the params),
+  // so each candidate's one call yields the rule pass's survival beside the entered one; the rule's curve and each
+  // candidate's own facts are gathered here, and nothing below that decides the entered date reads them.
+  const rule = input.params.spendingRule
+  const firstPersonAge = input.params.people[0]!.currentAge
+  const curveRule: OffsetSurvival[] = []
+  const factsRule: SpendingRuleFacts[] = []
+  let ruleUnread: string | undefined
   const shouldContinue = opts.shouldContinue ?? (() => Promise.resolve(true))
   const curve: OffsetSurvival[] = []
   const curveFloor: OffsetSurvival[] = []
@@ -719,6 +736,20 @@ export async function runDateSearch(
         throw new Error(`[dateSearch] internal: candidate Y=${y} carried a budget but emitted no floor track`)
       }
       curveFloor.push({ offsetYears: y, survivalFraction: fl.survivalFraction })
+    }
+    if (rule !== undefined) {
+      const reading = out.distribution.rule
+      // The engine's rule reading is param-driven: a ruled candidate with none is a defect (the floor's own guard).
+      if (reading === undefined) throw new Error(`[dateSearch] internal: candidate Y=${y} carried a spending rule but emitted no rule reading`)
+      if ('unread' in reading) {
+        // KTD6: an unread offset voids "earliest" on the rule's curve as an unevaluated one does on the entered curve. The
+        // first reason is kept; the entered date stands, and the sweep goes on for it.
+        ruleUnread ??= `candidate Y=${y}: ${reading.reason}`
+      } else if (ruleUnread === undefined) {
+        curveRule.push({ offsetYears: y, survivalFraction: reading.survivalFraction })
+        // KTD7: the candidate's OWN facts, from its own rule pass and its own entered run-out years.
+        factsRule.push(reduceRuleFacts(reading, firstPersonAge, out.distribution.depletionYears))
+      }
     }
   }
 
@@ -794,7 +825,9 @@ export async function runDateSearch(
     // run): a newer/locked request arriving after the last sweep candidate must preempt it, exactly
     // as the sweep loop gates every candidate (the module's "async ONLY for cancellation" contract).
     if (!(await shouldContinue())) return { kind: 'cancelled' }
-    const crownedParams = candidates[crownedOffset]!
+    // On the plan as entered (map gap 9, KTD10): the band draws the entered date's own futures, so it runs no rule pass
+    // (the entered pass is the same with or without one, so the band is the very distribution behind the date either way).
+    const crownedParams = planAsEntered(candidates[crownedOffset]!)
     // ONE branch, read from the ONE decision. The fan observes the floor pass iff the band is
     // floor-keyed; anything else re-creates the mixed pairing Q3 correctly forbade.
     const crownedOut = simulate(crownedParams, seed, {
@@ -817,6 +850,15 @@ export async function runDateSearch(
     }
   }
 
+  // Map gap 9 (R12, KTD7): the rule's date, the stop that clears the same bar on the rule's curve by the same rule, beside
+  // the entered date and never feeding it. Present only when the params carried a rule.
+  const ruleDate: DateRuleOutcome | undefined =
+    rule === undefined
+      ? undefined
+      : ruleUnread !== undefined
+        ? { kind: 'unread', style: rule.style, reason: ruleUnread }
+        : { kind: 'read', style: rule.style, track: decideTrack(curveRule, paths), facts: factsRule }
+
   return {
     kind: 'dates',
     floor,
@@ -825,5 +867,6 @@ export async function runDateSearch(
     windowTopYears: DATE_OFFSET_WINDOW_TOP,
     seed,
     ...(band !== undefined ? { band } : {}),
+    ...(ruleDate !== undefined ? { rule: ruleDate } : {}),
   }
 }

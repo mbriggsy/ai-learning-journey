@@ -28,7 +28,7 @@
  * council condition Q1).
  */
 import type { FilingStatus, HealthReadout, HealthReadoutYear, CurrentScenario, RothConversionPlan, SimulationParams } from '@shared/model'
-import { conversionRequested, isRothLinePlan, MARKETPLACE_LIMIT_LINE } from '@shared/model'
+import { conversionRequested, isRothLinePlan, MARKETPLACE_LIMIT_LINE, planAsEntered } from '@shared/model'
 import { conversionLineName, lineAbsentRuns, lineYears, linePlanOf, type CommittedPlanRows } from './rothLinePlan'
 import {
   cliffMagiFor,
@@ -389,9 +389,10 @@ export function conversionCounterYears(
 }
 
 /** The second run ({@link ConversionCounter}): the committed answer's own params (`buildSpineParams` of its own draft, the
- *  builder the headline run used) with every marketplace year's conversion taken out ({@link conversionCounterYears}), and
- *  nothing else, on the answer's own seed, observing the health readout alone. Null where none is owed, or where the draft
- *  no longer builds a spine run with a conversion in each of those years. */
+ *  builder the headline run used) as entered, with no spending rule (`planAsEntered`, map gap 9's KTD10), and with every
+ *  marketplace year's conversion taken out ({@link conversionCounterYears}), and nothing else, on the answer's own seed,
+ *  observing the health readout alone. Null where none is owed, or where the draft no longer builds a spine run with a
+ *  conversion in each of those years. */
 export function conversionCounterRequest(
   draft: Parameters<typeof buildSpineParams>[0],
   readout: HealthReadout | undefined,
@@ -406,7 +407,9 @@ export function conversionCounterRequest(
   const years = conversionCounterYears(readout, draft.enhancedSubsidies, draft.startCalendarYear)
   if (years === null || years.length === 0) return null
   const params = buildSpineParams(draft)
-  const stripped = params === null ? null : withoutConversionYears(params, years)
+  // On the plan as entered (map gap 9, KTD10): the counter prices the plan's own conversions, never under a spending
+  // rule. With no rule it is the same params object.
+  const stripped = params === null ? null : withoutConversionYears(planAsEntered(params), years)
   return stripped === null ? null : { params: stripped, seed, options: { healthReadout: true } }
 }
 

@@ -97,7 +97,7 @@ import {
   type BucketWithdrawals,
   type GeneralBucketKey,
 } from '@engine/sequencing'
-import { rulePassNet, rulePassSettle, ruleYearReturn, type RuleLoop } from '@engine/spendingRule'
+import { ruleLedgerYear, rulePassNet, rulePassSettle, ruleYearReturn, type RuleLoop } from '@engine/spendingRule'
 import {
   inheritedLastYear,
   inheritedMinimum,
@@ -4190,6 +4190,9 @@ export function runTaxAwareDecumulation(
               ...(ledgerWorkingYear ? { workingYear: ledgerWorkingYear } : {}),
               earlyPretaxDraw,
               ranOut,
+              // Map gap 9 (KTD8): on the rule's pass only (the rule's track), what the rule did in the year, its rate from
+              // this loop's own watched dollars and opening savings. The entered and essentials passes write no key.
+              ...(rulePass !== undefined ? { ruleYear: ruleLedgerYear(rulePass, t, ruleWatched) } : {}),
             })
           }
         : undefined

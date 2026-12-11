@@ -13,6 +13,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   RULE_EVENT,
+  RULE_FIRED,
   newRuleState,
   openRuleYear,
   reduceRuleFacts,
@@ -63,6 +64,16 @@ function year(
 }
 
 const has = (events: number, flag: number): boolean => (events & flag) !== 0
+
+describe('what counts as the rule firing (RULE_FIRED)', () => {
+  it('is exactly the cut, raise and skip bits: 1 + 2 + 4 = 7, and none of the year’s observations', () => {
+    expect(RULE_FIRED).toBe(1 | 2 | 4)
+    expect(RULE_FIRED).toBe(RULE_EVENT.cut | RULE_EVENT.raise | RULE_EVENT.skip)
+    for (const observation of [RULE_EVENT.heldAtEssentials, RULE_EVENT.noRails, RULE_EVENT.reset, RULE_EVENT.atLowerBound, RULE_EVENT.atUpperBound]) {
+      expect(RULE_FIRED & observation).toBe(0)
+    }
+  })
+})
 
 describe('the dollars a multiplier moves (KTD3)', () => {
   it('a cut stops at the cuttable dollars, a raise has no cap, and exactly 1 moves an exact 0', () => {

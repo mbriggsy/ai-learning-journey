@@ -35,7 +35,8 @@ export interface RunOptions {
   readonly healthReadout?: boolean
   readonly namedFuture?: NamedFuture
   readonly ledgerRows?: boolean
-  readonly ledgerTrack?: 'full' | 'floor'
+  /** The pass the rows record (`simulate`'s option): 'rule' is a spending rule's own pass (map gap 9, KTD8). */
+  readonly ledgerTrack?: 'full' | 'floor' | 'rule'
 }
 
 /** PACK a spending rule's reading (map gap 9, KTD7) field by field: each array as a typed-array buffer (the unpack is

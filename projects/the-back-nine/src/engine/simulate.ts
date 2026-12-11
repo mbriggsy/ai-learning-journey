@@ -912,13 +912,13 @@ interface LedgerYearCash {
 
 /**
  * One year of the year-by-year table: the loop's row joined, by its `t`, to that year's cash from the call
- * that set the year's net (insight 081). Spending is the recorded pass's (the floor's essentials on the
- * floor pass); a clamped working year shows what it costs (W) where the household gave it. Income not
+ * that set the year's net (insight 081). Spending is the recorded pass's, `trackSpend` (the floor's essentials on the
+ * floor pass; on a spending rule's pass, the entered spending plus the dollars the rule moved it by, map gap 9's KTD8);
+ * a clamped working year shows what it costs (W) where the household gave it. Income not
  * kept (R13): a retired year's income past its spending, or a working year's left over past its credit,
  * both on the printed grain where the credit is (insight 146).
  */
-function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, floorPass: boolean): LedgerYearRow {
-  const trackSpend = floorPass ? cash.spendFloor : cash.spendFull
+function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, trackSpend: number): LedgerYearRow {
   // A clamped year spends W_t, plus its loan line where the check charged one (gap 4's U12, KTD8: the row's `spending`
   // holds the loan in every year, so the year's money in and out still balance against the check's left over).
   const wy = row.workingYear
@@ -2346,8 +2346,11 @@ export function simulate(
     readonly ledgerRows?: boolean
     /** Which pass the ledger rows record (workbench plan KTD9): the full-spending pass (default) or
      *  the essentials-floor pass. 'floor' needs the budget construct, and is refused by name without
-     *  one: a table that says it shows essentials-only spending must be the floor pass. */
-    readonly ledgerTrack?: 'full' | 'floor'
+     *  one: a table that says it shows essentials-only spending must be the floor pass.
+     *  'rule' (map gap 9, the reacting-spending plan's KTD8): the spending rule's own pass, its rows carrying what the
+     *  rule did (`LedgerYearRow.ruleYear`) and their spending the rule's; it needs `spendingRule`, refused by name
+     *  without one. A rule pass that cannot be read leaves the run with no rows (KTD6). */
+    readonly ledgerTrack?: 'full' | 'floor' | 'rule'
     /** PROBE-ONLY (the pay check's observation hook, KTD7 / KTD20 — `taxOverlay`'s
      *  {@link WorkingYearProbe}): forwarded into EVERY tax-aware pass of every path (both tracks of a
      *  budget run), so a test or a measurement script can watch each clamped year's floor preparation,
@@ -2403,13 +2406,19 @@ export function simulate(
   if (wantLedger && ledgerFloor && params.budget === undefined) {
     return { indeterminate: true, reason: "ledgerTrack 'floor' needs the budget construct" }
   }
+  // Map gap 9 (KTD8): the rule's track records the rule's own pass, so it needs a rule to run one.
+  const ledgerRule = options?.ledgerTrack === 'rule'
+  if (wantLedger && ledgerRule && params.spendingRule === undefined) {
+    return { indeterminate: true, reason: "ledgerTrack 'rule' needs a spending rule (spendingRule)" }
+  }
   // The loop records its rows into `ledgerLoopRows`; each joins its year's cash (`ledgerCash`, from the
   // call that set the year's net) into `ledgerRows` once the pass returns. One path, so one of each.
   const ledgerRows: LedgerYearRow[] | undefined = wantLedger ? [] : undefined
   const ledgerLoopRows: LedgerLoopRow[] | undefined = wantLedger ? [] : undefined
   const ledgerCash: LedgerYearCash[] = []
-  const fullLedger = ledgerFloor ? undefined : ledgerLoopRows
+  const fullLedger = ledgerFloor || ledgerRule ? undefined : ledgerLoopRows
   const floorLedger = ledgerFloor ? ledgerLoopRows : undefined
+  const ruleLedger = ledgerRule ? ledgerLoopRows : undefined
   const draws =
     injected ??
     (named !== undefined
@@ -2900,12 +2909,13 @@ export function simulate(
       }
       res = taxRes
       floorRes = floorTaxRes
-      // The year-by-year table (U3): each loop row joins its own year's cash, by `t`.
-      if (ledgerRows && ledgerLoopRows) {
+      // The year-by-year table (U3): each loop row joins its own year's cash, by `t`. The rule's track joins after the
+      // rule's pass below, on that pass's own spending.
+      if (ledgerRows && ledgerLoopRows && !ledgerRule) {
         for (const row of ledgerLoopRows) {
           const yearCash = ledgerCash[row.t]
           if (yearCash === undefined) throw new Error(`[simulate] the ledger row for year ${row.t} has no cash record — a defect`)
-          ledgerRows.push(ledgerYearRow(row, yearCash, ledgerFloor))
+          ledgerRows.push(ledgerYearRow(row, yearCash, ledgerFloor ? yearCash.spendFloor : yearCash.spendFull))
         }
       }
       // The per-path FINITENESS SEAM (M6 review — the consequence half of the two-layer
@@ -2975,7 +2985,8 @@ export function simulate(
             params.stockWeight,
             params.drawdownPolicy,
             overlayConfig,
-            { ...ruleTaxInputs, spendingRule: { pass } },
+            // The rule's track (KTD8): the ledger sink rides THIS pass only when the run asked for the rule's rows.
+            { ...ruleTaxInputs, spendingRule: { pass }, ...(ruleLedger ? { ledgerOut: ruleLedger } : {}) },
             params.drawdownOrder,
           )
           return {
@@ -3067,6 +3078,18 @@ export function simulate(
           ruleRun.unread = `the rule’s pass reached a non-finite value (float overflow) in future ${p}`
         } else {
           foldRuleFuture(ruleRun.bins, p, pass, horizon, out.depletionYear)
+          // The rule's track (KTD8): each row the rule's pass recorded joins its year's cash, its spending the rule's
+          // (the entered spending plus the very dollars the year's net was formed with), only once the pass has read.
+          if (ledgerRule && ledgerRows && ledgerLoopRows) {
+            for (const row of ledgerLoopRows) {
+              const yearCash = ledgerCash[row.t]
+              const delta = pass.tally.delta[row.t]
+              if (yearCash === undefined || delta === undefined) {
+                throw new Error(`[simulate] the rule track's row for year ${row.t} has no cash record or no spending change — a defect`)
+              }
+              ledgerRows.push(ledgerYearRow(row, yearCash, yearCash.spendFull + delta))
+            }
+          }
         }
       } catch (e) {
         ruleRun.unread = `the rule’s pass failed in future ${p}: ${e instanceof Error ? e.message : String(e)}`
@@ -3181,8 +3204,9 @@ export function simulate(
       ...(healthAgg ? { healthReadout: buildHealthReadout(healthAgg, paths) } : {}),
       // The survivor-conditioned surface rides iff opted in AND ≥1 survivor phase occurred (U7 e1).
       ...(survivorConditioned ? { survivorConditioned } : {}),
-      // The year-by-year table's ledger rows ride iff a named-future run asked (U3; observed).
-      ...(ledgerRows ? { ledgerRows } : {}),
+      // The year-by-year table's ledger rows ride iff a named-future run asked (U3; observed). The rule's track carries
+      // none when the rule's pass could not be read (KTD6: its chart shows the unread words, never a partial table).
+      ...(ledgerRows && !(ledgerRule && ruleRun?.unread !== undefined) ? { ledgerRows } : {}),
       // P3·U9 — the essentials-floor track rides iff the budget construct did (param-driven,
       // a genuine second pass; see the FloorTrack contract in model.ts).
       ...(floorDepletionYears

@@ -1,0 +1,530 @@
+/**
+ * Map gap 9's U3 (`docs/plans/features/reacting-spending-build-spec.md`, KTD6 to KTD10, R10, R12, R23, R26, R29): the rule's
+ * ledger track, the date route's third curve, and the engine's own runs that stay on the plan as entered (the spend
+ * solve, the date sweep's band re-run).
+ *
+ * ORACLES (DND 012, R27): arithmetic worked by hand in each test's comment, the row readers' own functions (R29: the
+ * rate on a rule-track row is the loop's, and must equal the readers' function over the row's own fields exactly), and
+ * the plan's identities (a rule present leaves every entered figure as it was, compared field by field, never on a
+ * total; insight 093). Each identity is paired with a witness that the rule's own reading moved on that fixture.
+ *
+ * `simulate` is wrapped in a pass-through spy so a test can read every request a sweep or a solve made (the band
+ * re-run's and every probe's params); the spy changes no result.
+ */
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@engine/simulate', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@engine/simulate')>()
+  return { ...real, simulate: vi.fn(real.simulate) }
+})
+
+import { simulate, type SimOutput } from '@engine/simulate'
+import { buildCandidateParams, DATE_SEARCH_PATHS, decideTrack, runDateSearch, type DateSearchInput } from '@engine/dateSearch'
+import { candidatePasses, profileDateSearch } from '@engine/dateSearchProfile'
+import { reduceRuleFacts } from '@engine/spendingRule'
+import { solveSpend, SPEND_SOLVE_PRESCAN } from '@engine/spendSolve'
+import { SPEND_SOLVE_STEP } from '@engine/confidence'
+import { validationMarket } from '@engine/reference/methodology'
+import { buildSpineParams } from '@intake/intakeMap'
+import { DEV_SEEDS } from '@ui/devSeeds'
+import { NEVER_DEPLETED, type DateSearchOutcome, type Distribution, type OverlayParams, type PersonInputs, type SimulationParams, type SpendingRule } from '@shared/model'
+
+const spy = vi.mocked(simulate)
+beforeEach(() => {
+  spy.mockClear()
+})
+
+/** $80,000 after one 10% cut. Written as the difference: the bare figure is the 2026 §415(c) ceiling, which the
+ *  constants gate lets no file outside the constants module type (`constants.shape.test.ts`, single-source). */
+const CUT_ONCE = 80_000 - 8_000
+
+/** RightCapital's Guardrails defaults (R1), the skip on. */
+const GUARDRAILS: Extract<SpendingRule, { style: 'guardrails' }> = {
+  style: 'guardrails',
+  cutBeforeAge: 80,
+  raiseBeforeAge: 80,
+  cutTriggerShare: 0.2,
+  raiseTriggerShare: 0.2,
+  cutSize: 0.1,
+  raiseSize: 0.1,
+  skipInflationAfterLoss: true,
+  startingRate: 'calculated',
+}
+
+const dist = (o: SimOutput): Distribution => {
+  if (o.indeterminate || o.infeasible) throw new Error(`[test] expected a resolved run: ${o.reason}`)
+  return o.distribution
+}
+/** A dev seed through the app's own builder, at fewer futures. */
+function seed(key: keyof typeof DEV_SEEDS, paths: number): SimulationParams {
+  const p = buildSpineParams(DEV_SEEDS[key])
+  if (p === null || p === undefined) throw new Error(`[test] the ${String(key)} seed builds no params`)
+  return { ...p, paths }
+}
+/** A plan with no budget holds 60% of its spending (R8's hold figure); a budget's essential lines are its own. */
+const withRule = (p: SimulationParams, rule: SpendingRule): SimulationParams => ({
+  ...p,
+  spendingRule: p.budget === undefined ? { ...rule, holdFigureReal: 0.6 * p.annualSpendingReal } : rule,
+})
+
+// ===========================================================================
+// THE RULE'S LEDGER TRACK (KTD8, KTD9, R29)
+// ===========================================================================
+
+/** A market that moves: each year's stock score in turn (a fall, a rise, a fall…), bonds steady. */
+const ROUGH_Z = [-1.5, -1, 0.5, 2, -0.5, 1, -2, 1.5, 0, -1, 2, 0.5]
+const roughFuture = (p: SimulationParams, longevityU?: readonly number[]) => ({
+  stockZ: Array.from({ length: p.maxHorizonYears }, (_, t) => ROUGH_Z[t % ROUGH_Z.length]!),
+  bondZ: new Array<number>(p.maxHorizonYears).fill(0),
+  longevityU: longevityU ?? p.people.map(() => 0.5),
+})
+const FLOOR_AND_CEILING: SpendingRule = { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 }
+const ruleRows = (p: SimulationParams, future = roughFuture(p)) => {
+  const rows = dist(simulate(p, 7, { namedFuture: future, ledgerRows: true, ledgerTrack: 'rule' })).ledgerRows
+  if (rows === undefined) throw new Error('[test] the rule track returned no rows')
+  return rows
+}
+
+describe('every rule-track row’s watched rate is the readers’ one function over that row’s own fields, exactly (R29)', () => {
+  // `inherited` with both inherited IRAs left to someone else, the first person (their heir) dying in year 2: both leave
+  // the run that year (spendingRulePass.test.ts' exit fixture), so the opening savings leave them out in that row.
+  const exitSeed = (): SimulationParams => {
+    const base = seed('inherited', 1)
+    return { ...base, overlay: { ...base.overlay!, inheritedIras: base.overlay!.inheritedIras!.map((l) => ({ ...l, leftTo: 'someone-else' as const })) } }
+  }
+  for (const [label, params, longevityU, witness] of [
+    ['`budget` (a budget)', () => seed('budget', 1), undefined, () => true],
+    ['`retired` (no budget: a hold figure)', () => seed('retired', 1), undefined, () => true],
+    ['`inherited` (an HSA and two inherited IRAs)', () => seed('inherited', 1), undefined, (rows: readonly { hsaSpend: number }[]) => rows.some((r) => r.hsaSpend > 0)],
+    [
+      '`inherited` with both IRAs leaving the run in year 2',
+      exitSeed,
+      [0.98, 0.02],
+      (rows: readonly { inherited?: readonly { leftTheRun: number }[] }[]) => rows.some((r) => (r.inherited ?? []).some((e) => e.leftTheRun > 0)),
+    ],
+  ] as const) {
+    for (const rule of [GUARDRAILS, FLOOR_AND_CEILING]) {
+      it(`${label}, ${rule.style}`, async () => {
+        const { ledgerRowOpeningSavings, ledgerRowWatchedDollars, watchedRate } = await import('@engine/sequencing')
+        const p = withRule(params(), rule)
+        const rows = ruleRows(p, roughFuture(p, longevityU))
+        expect(rows.length).toBeGreaterThan(10)
+        expect(witness(rows as never), '[test setup] the fixture holds what its label names').toBe(true)
+        for (const r of rows) {
+          expect(r.ruleYear, `t=${r.t}`).toBeDefined()
+          expect(Object.is(r.ruleYear!.watchedRate, watchedRate(ledgerRowWatchedDollars(r), ledgerRowOpeningSavings(r))), `t=${r.t}`).toBe(true)
+        }
+        // The witness that the rule did something here (a rate equal to a function over its own row would be vacuous
+        // on a rule that never moved): some year's living spending under the rule is not the plan's.
+        expect(rows.some((r) => r.ruleYear!.livingTaken !== r.ruleYear!.livingEntered)).toBe(true)
+      })
+    }
+  }
+})
+
+describe('a rule-track row’s spending and income not kept are the rule pass’s own (KTD8), in a cut year, a raise year and a held year', () => {
+  /**
+   * One retired person, 70, all in Roth (no tax, no required withdrawal, no premium), spending $80,000 with no budget, 100%
+   * stocks, a 12-year window with no death. The market (stock mean 5%, spread 16%): the log-normal's σ² = ln(1 + (0.16 ÷
+   * 1.05)²) = 0.022955 and μ = ln 1.05 − σ²/2 = 0.037312, so a score of 0 grows e^μ = 1.038018 (the steady factor), −3 grows
+   * e^(μ − 3σ) = 0.65888 and +3 grows 1.63531. The scores: 0, −3, 0, +3, +3, then 0.
+   */
+  const H = 12
+  const person: PersonInputs = { sex: 'male', currentAge: 70, birthYear: 1956, retirementAge: 65, earnedIncomeReal: 0, pia: 0, socialSecurityClaimAge: 70 }
+  const handPlan = (hold: number, income?: number): SimulationParams => ({
+    initialPortfolio: 1_000_000,
+    annualSpendingReal: 80_000,
+    stockWeight: 1,
+    people: [person],
+    survivorSpendingRatio: 0.75,
+    drawdownPolicy: 'proportional',
+    market: { stock: { mean: 0.05, stdDev: 0.16 }, bond: { mean: 0.02, stdDev: 0.06 }, inflation: { mean: 0.03, stdDev: 0 }, stockBondCorrelation: 0, space: 'simple', returnsAreReal: true },
+    paths: 1,
+    maxHorizonYears: H,
+    longevityMode: 'fixed-horizon',
+    overlay: {
+      taxEnabled: true,
+      rmdEnabled: false,
+      startCalendarYear: 2026,
+      buckets: { taxable: 0, pretax: 0, roth: 1_000_000 },
+      filing: 'single',
+      // Income with no taxable part: it pays toward the year and moves no tax.
+      ...(income !== undefined ? { income: { incomeByPerson: [{ grossFull: new Array<number>(H).fill(income), taxableFull: new Array<number>(H).fill(0) }] } } : {}),
+    },
+    // The ages past every year here; the skip off, so only the rails move spending.
+    spendingRule: { ...GUARDRAILS, cutBeforeAge: 90, raiseBeforeAge: 90, skipInflationAfterLoss: false, holdFigureReal: hold },
+  })
+  const scores = [0, -3, 0, 3, 3, 0, 0, 0, 0, 0, 0, 0]
+  const tracks = (p: SimulationParams) => {
+    const future = { stockZ: scores, bondZ: new Array<number>(H).fill(0), longevityU: [0.5] }
+    const of = (ledgerTrack: 'full' | 'rule') => dist(simulate(p, 1, { namedFuture: future, ledgerRows: true, ledgerTrack })).ledgerRows!
+    return { full: of('full'), rule: of('rule') }
+  }
+
+  it('a cut year and a raise year (hold figure $40,000): $72,000, $64,800, then $71,280, each what the loop drew', () => {
+    // The steady path drains $80,000 a year at 1.038018: 1,000,000; 954,976; 908,241; 859,729; 809,373; 757,104.
+    // The savings: year 1 opens at 920,000 × 1.038018 = 954,976 (on the path), and the crash leaves year 2 at
+    // 874,976 × 0.65888 = 576,507. Year 2's rate 80,000 ÷ 576,507 = 13.88% is past 1.2 × (80,000 ÷ 908,241) = 10.57%: a
+    // cut, landing in year 3 at 80,000 × 0.9 = $72,000. Year 3 opens at 496,507 × 1.038018 = 515,383: 72,000 ÷ 515,383 =
+    // 13.97% is past 1.2 × (80,000 ÷ 859,729) = 11.17% again (R5m): year 4 takes 72,000 × 0.9 = $64,800. Two rises:
+    // year 4 opens at (515,383 − 72,000) × 1.63531 = 725,071 (8.94%, between 11.86% and 0.8 × min(9.88%, the starting
+    // 8%) = 6.40%), year 5 at (725,071 − 64,800) × 1.63531 = 1,079,750: 64,800 ÷ 1,079,750 = 6.00% is under 6.40%, a
+    // raise, landing in year 6 at 64,800 × 1.1 = $71,280.
+    const { full, rule } = tracks(handPlan(40_000))
+    const ev = rule.map((r) => r.ruleYear!.events)
+    expect([ev[2], ev[3], ev[4], ev[5]]).toEqual([1, 1, 0, 2]) // cut, cut, nothing, raise (RULE_EVENT's bits)
+    const want = [80_000, 80_000, 80_000, CUT_ONCE, 64_800, 64_800, 71_280, 71_280]
+    want.forEach((dollars, t) => {
+      const r = rule[t]!
+      expect(r.spending!, `t=${t}`).toBeCloseTo(dollars, 6)
+      expect(r.ruleYear!.livingTaken!, `t=${t}`).toBeCloseTo(dollars, 6)
+      expect(r.ruleYear!.livingEntered, `t=${t}`).toBe(80_000)
+      // The loop's own figure: with no income and no tax, the year drew exactly the spending it took.
+      expect(r.draw.roth, `t=${t}`).toBe(r.spending)
+      expect(r.incomeNotKept, `t=${t}`).toBe(0)
+      // The plan as entered beside it, unmoved.
+      expect(full[t]!.spending).toBe(80_000)
+      expect('ruleYear' in full[t]!).toBe(false)
+    })
+  })
+
+  it('a held year (hold figure $76,000): the cut asks $72,000 and stops at $76,000', () => {
+    // The same years to year 2's cut. The hold leaves 80,000 − 76,000 = $4,000 to cut, so year 3 asks 72,000 and takes
+    // $76,000, the year held at the essentials (its events carry the hold, 8, beside year 3's own second cut, 1).
+    const { rule } = tracks(handPlan(76_000))
+    expect(rule[3]!.spending).toBe(76_000)
+    expect(rule[3]!.ruleYear!.livingTaken).toBe(76_000)
+    expect(rule[3]!.draw.roth).toBe(76_000)
+    expect(rule[3]!.ruleYear!.events).toBe(1 | 8)
+  })
+
+  it('income not kept reads the rule’s spending (income $76,000, with nothing taxable)', () => {
+    // The plan draws 80,000 − 76,000 = $4,000 a year. Year 1 opens at 996,000 × 1.038018 = 1,033,866 (on the steady
+    // path); the crash takes year 2's savings to (1,033,866 − 4,000) × 0.65888 = 678,560 against a steady
+    // 1,029,866 × 1.038018 = 1,069,020: 4,000 ÷ 678,560 = 0.59% is past 1.2 × (4,000 ÷ 1,069,020) = 0.45%, a cut, so
+    // year 3 takes $72,000 against $76,000 of income: the loop draws nothing and $4,000 of income is not kept. As
+    // entered the same year spends $80,000 and keeps all its income.
+    const { full, rule } = tracks(handPlan(40_000, 76_000))
+    expect(rule[2]!.ruleYear!.events).toBe(1)
+    expect(rule[3]!.spending).toBe(CUT_ONCE)
+    expect(rule[3]!.incomeNotKept).toBe(4_000)
+    expect(rule[3]!.draw.roth).toBe(0)
+    expect(full[3]!.spending).toBe(80_000)
+    expect(full[3]!.incomeNotKept).toBe(0)
+    // Every year: the loop drew the rule's spending less the income, where that is above 0.
+    for (const r of rule) expect(r.draw.roth, `t=${r.t}`).toBeCloseTo(Math.max(0, r.spending! - 76_000), 6)
+  })
+
+  it('the rails a Guardrails row carries, the bounds a Floor and Ceiling row carries, and none on the year the money runs out', () => {
+    // Guardrails (hold $40,000), the same years as the cut test. Year 0 sits on its centre, 80,000 ÷ 1,000,000 = 8%:
+    // the upper rail 1.2 × 8% = 9.6%, the lower 0.8 × min(8%, the starting 8%) = 6.4%. Year 2's centre is
+    // 80,000 ÷ 908,241 = 8.808%: the upper rail 10.570%, the lower still 0.8 × 8% = 6.4% (the starting rate is the smaller).
+    const g = tracks(handPlan(40_000)).rule
+    expect(g[0]!.ruleYear!.rails!.upper).toBeCloseTo(0.096, 12)
+    expect(g[0]!.ruleYear!.rails!.lower).toBeCloseTo(0.064, 12)
+    expect(g[2]!.ruleYear!.rails!.upper).toBeCloseTo(0.1057, 4)
+    expect(g[2]!.ruleYear!.rails!.lower).toBeCloseTo(0.064, 12)
+    expect(g.every((r) => !('bounds' in r.ruleYear!))).toBe(true)
+    // Floor and Ceiling's bounds are its shares of the year's living spending as entered: 0.85 × 80,000 = $68,000 and
+    // 1.2 × 80,000 = $96,000, every year; a Floor and Ceiling row carries no rails.
+    const fc = tracks({ ...handPlan(40_000), spendingRule: { ...FLOOR_AND_CEILING, holdFigureReal: 40_000 } }).rule
+    for (const r of fc) {
+      expect(r.ruleYear!.bounds!.lower, `t=${r.t}`).toBeCloseTo(68_000, 6)
+      expect(r.ruleYear!.bounds!.upper, `t=${r.t}`).toBeCloseTo(96_000, 6)
+      expect('rails' in r.ruleYear!).toBe(false)
+    }
+    // $250,000 at $80,000 a year runs out in the fourth year (the crash takes it there faster): that row never settled,
+    // so it carries no rails and its events read 0. Its rate is what the accounts could still pay over the year's opening
+    // savings (the draws are capped at what is there, so at most about 1), not the rate the year needed.
+    const out = tracks({ ...handPlan(40_000), initialPortfolio: 250_000, overlay: { ...handPlan(40_000).overlay!, buckets: { taxable: 0, pretax: 0, roth: 250_000 } } }).rule
+    const last = out.at(-1)!
+    expect(last.ranOut, '[test setup] the money runs out').toBe(true)
+    expect('rails' in last.ruleYear!).toBe(false)
+    expect(last.ruleYear!.events).toBe(0)
+    expect(Number.isFinite(last.ruleYear!.watchedRate)).toBe(true)
+  })
+})
+
+describe('a full-track or floor-track row has no rule key, with a rule on the run or without one; the rule track needs a rule', () => {
+  it('`budget`, the full and the essentials tracks, Guardrails on and off', () => {
+    const base = seed('budget', 1)
+    for (const p of [base, withRule(base, GUARDRAILS)]) {
+      for (const ledgerTrack of ['full', 'floor'] as const) {
+        const rows = dist(simulate(p, 7, { namedFuture: roughFuture(p), ledgerRows: true, ledgerTrack })).ledgerRows!
+        expect(rows.length).toBeGreaterThan(10)
+        for (const r of rows) expect('ruleYear' in r, `${ledgerTrack} t=${r.t}`).toBe(false)
+      }
+    }
+  })
+
+  it('the rule track is refused by name on a run with no rule', () => {
+    const p = seed('retired', 1)
+    const out = simulate(p, 7, { namedFuture: roughFuture(p), ledgerRows: true, ledgerTrack: 'rule' })
+    expect(out.indeterminate && out.reason).toMatch(/'rule' needs a spending rule/)
+  })
+})
+
+describe('a rule-track run whose rule pass cannot be read returns no rows, the rule unread, the entered answer standing (KTD6)', () => {
+  for (const fault of ['throw', 'non-finite'] as const) {
+    it(`a planted ${fault}`, () => {
+      const p = withRule(seed('retired', 1), GUARDRAILS)
+      const future = roughFuture(p)
+      const clean = dist(simulate(p, 7, { namedFuture: future, ledgerRows: true, ledgerTrack: 'rule' }))
+      const failed = dist(simulate({ ...p, _spendingRulePlant: { pathIndex: 0, fault } }, 7, { namedFuture: future, ledgerRows: true, ledgerTrack: 'rule' }))
+      expect(clean.ledgerRows?.length, '[test setup] the clean run has rows').toBeGreaterThan(10)
+      expect('ledgerRows' in failed).toBe(false)
+      expect(failed.rule !== undefined && 'unread' in failed.rule).toBe(true)
+      expect(failed.survivalFraction).toBe(clean.survivalFraction)
+      expect(failed.depletionYears).toEqual(clean.depletionYears)
+      expect(failed.terminalValuesReal).toEqual(clean.terminalValuesReal)
+    })
+  }
+})
+
+describe('the rule track’s rows cross the wire unchanged', () => {
+  it('by structured clone, as the other tracks’ rows do', async () => {
+    const { runEngine, fromWire } = await import('@engine/engineProtocol')
+    const p = withRule(seed('retired', 1), FLOOR_AND_CEILING)
+    const options = { namedFuture: roughFuture(p), ledgerRows: true, ledgerTrack: 'rule' } as const
+    const back = fromWire(structuredClone(runEngine(p, 7, options)))
+    if (!back.ok) throw new Error(back.reason)
+    expect(back.result.distribution.ledgerRows).toStrictEqual(dist(simulate(p, 7, options)).ledgerRows)
+    expect(back.result.distribution.ledgerRows!.every((r) => r.ruleYear !== undefined)).toBe(true)
+  })
+})
+
+// ===========================================================================
+// THE PASS COUNT (KTD10): one pass for the plan, one for the essentials, one for the rule
+// ===========================================================================
+describe('a date candidate’s passes: 1 with no budget and no rule, 2 with one of them, 3 with both', () => {
+  it('all four combinations', () => {
+    const plain = seed('retired', 10)
+    const budgeted = seed('budget', 10)
+    expect(plain.budget, '[test setup] retired carries no budget').toBeUndefined()
+    expect(budgeted.budget, '[test setup] budget carries one').toBeDefined()
+    expect(candidatePasses(plain)).toBe(1)
+    expect(candidatePasses(budgeted)).toBe(2)
+    expect(candidatePasses(withRule(plain, GUARDRAILS))).toBe(2)
+    expect(candidatePasses(withRule(budgeted, GUARDRAILS))).toBe(3)
+  })
+
+  it('the compute profile reads it: a rule alone is 2 (the old budget-only reading said 1), a rule beside a budget 3', async () => {
+    // An all-retired household: the profile runs its one baseline candidate, the sweep refuses at once (the offset axis
+    // is undefined), and the profile still reports the passes its params run (a sweep's worth of time saved).
+    for (const [key, want] of [['retired', 2], ['budget', 3]] as const) {
+      const profile = await profileDateSearch({ params: withRule(seed(key, 200), GUARDRAILS) }, DATE_SEED, 'provisional', () => performance.now())
+      expect(profile.outcomeKind, `${key}: the sweep refuses an all-retired household`).toBe('input-failure')
+      expect(profile.passesPerCandidate, key).toBe(want)
+    }
+  }, 120_000)
+})
+
+// ===========================================================================
+// THE SPEND SOLVE STRIPS INSIDE ITSELF (KTD10): the identity recorder calls it directly, so no caller can do it for it
+// ===========================================================================
+describe('the spend solve runs the plan as entered, whatever its caller hands it', () => {
+  it('a rule with a hold figure above the solve’s lowest probe: no probe carries the rule, and the answer is the one without it', async () => {
+    // `retired` at $10,000 a month reads trim (spendSolveSeedGate.test.ts' TRIM arm), so the solve probes down the trim
+    // ladder; its lowest point is 0.25 × $10,000 = $2,500 a month, floored to the $50 grid (still $2,500), $30,000 a year.
+    // A hold figure of 90% of $120,000, $108,000, sits above that probe's whole spending (R28: never refused).
+    const draft = { ...DEV_SEEDS.retired, annualSpendingReal: 10_000 * 12, spendEntryPeriod: 'month' as const }
+    const params = { ...buildSpineParams(draft)!, paths: 300 }
+    const lowest = Math.floor((10_000 * Math.min(...SPEND_SOLVE_PRESCAN.trim)) / SPEND_SOLVE_STEP) * SPEND_SOLVE_STEP * 12
+    const rule: SpendingRule = { ...GUARDRAILS, holdFigureReal: 0.9 * params.annualSpendingReal }
+    expect(rule.holdFigureReal!).toBeGreaterThan(lowest)
+    const plain = await solveSpend(params, draft.seed!)
+    spy.mockClear()
+    const ruled = await solveSpend({ ...params, spendingRule: rule }, draft.seed!)
+    expect(plain.kind, '[test setup] the solve sizes a trim').toBe('sized')
+    expect(ruled).toEqual(plain)
+    // Every probe the ruled solve made (its lowest one among them) ran the plan as entered.
+    expect(spy.mock.calls.length).toBeGreaterThan(SPEND_SOLVE_PRESCAN.trim.length)
+    const probed = spy.mock.calls.map(([p]) => p.annualSpendingReal)
+    expect(probed).toContain(lowest)
+    for (const [p] of spy.mock.calls) expect('spendingRule' in p).toBe(false)
+  })
+})
+
+// ===========================================================================
+// THE DATE ROUTE (R10, R12; KTD6, KTD7, KTD10)
+// ===========================================================================
+
+/** The date suite's different-age working couple (55 and 58, retiring at 60 and 63), on a 20-year window so a sweep is
+ *  cheap: a million in pre-tax, contributions while working, the healthcare streams every candidate gates. */
+const A55: PersonInputs = { sex: 'male', currentAge: 55, birthYear: 1971, retirementAge: 60, earnedIncomeReal: 90_000, pia: 0, socialSecurityClaimAge: 70 }
+const B58: PersonInputs = { sex: 'female', currentAge: 58, birthYear: 1968, retirementAge: 63, earnedIncomeReal: 70_000, pia: 0, socialSecurityClaimAge: 70 }
+const DATE_OVERLAY: OverlayParams = {
+  taxEnabled: true,
+  rmdEnabled: false,
+  startCalendarYear: 2026,
+  buckets: { taxable: 0, pretax: 1_000_000, roth: 0 },
+  filing: 'mfj',
+  healthcareEnabled: true,
+  enrolledPremium: Array.from({ length: 12 }, (_, t) => 10_000 + 100 * t),
+  slcsp: Array.from({ length: 12 }, (_, t) => 9_000 + 100 * t),
+  oopMedical: Array.from({ length: 12 }, (_, t) => 500 + 10 * t),
+  accumulation: {
+    contributionsByPerson: [{ pretax: Array.from({ length: 12 }, () => 20_000) }, { pretax: Array.from({ length: 12 }, () => 15_000) }],
+  },
+}
+const dateInput = (spending: number, rule?: SpendingRule, people: readonly PersonInputs[] = [A55, B58]): DateSearchInput => ({
+  params: {
+    initialPortfolio: 1_000_000,
+    annualSpendingReal: spending,
+    stockWeight: 0.6,
+    people,
+    survivorSpendingRatio: 0.75,
+    drawdownPolicy: 'pre-tax-first',
+    market: validationMarket.value,
+    paths: 2_000,
+    maxHorizonYears: 20,
+    longevityMode: 'fixed-horizon',
+    overlay: DATE_OVERLAY,
+    ...(rule !== undefined ? { spendingRule: rule } : {}),
+  },
+  workingYearIrmaaMagiByPerson: [90_000, 70_000],
+})
+const DATE_SEED = 20261211
+/** The spending at which the rule's cuts rescue exactly one more stop (found by sweeping $50,000, $60,000 and $70,000:
+ *  at $60,000 the rule's date is three years earlier, at $70,000 two). */
+const DATE_SPENDING = 50_000
+const DATE_RULE: SpendingRule = { ...GUARDRAILS, holdFigureReal: 0.6 * DATE_SPENDING }
+const read = (d: Distribution) => {
+  if (d.rule === undefined || 'unread' in d.rule) throw new Error('[test] the run carries no read rule reading')
+  return d.rule
+}
+
+describe('the date route with a rule: the entered date is untouched, and the band re-run runs the plan as entered', () => {
+  let plain: Extract<DateSearchOutcome, { kind: 'dates' }>
+  let ruled: Extract<DateSearchOutcome, { kind: 'dates' }>
+  let calls: Parameters<typeof simulate>[]
+  beforeAll(async () => {
+    const a = await runDateSearch(dateInput(DATE_SPENDING), DATE_SEED, { tier: 'provisional' })
+    spy.mockClear()
+    const b = await runDateSearch(dateInput(DATE_SPENDING, DATE_RULE), DATE_SEED, { tier: 'provisional' })
+    calls = spy.mock.calls.map((c) => [...c] as Parameters<typeof simulate>)
+    if (a.kind !== 'dates' || b.kind !== 'dates') throw new Error(`[test setup] the sweep did not resolve: ${a.kind}, ${b.kind}`)
+    plain = a
+    ruled = b
+  }, 300_000)
+
+  it('every entered field (both tracks, every candidate’s reading, the band) is the run without the rule, and only `rule` is added', () => {
+    const { rule, ...rest } = ruled
+    expect(rest).toStrictEqual(plain)
+    expect('rule' in plain).toBe(false)
+    // The witness: the rule's own curve moved somewhere on this fixture.
+    expect(rule?.kind).toBe('read')
+    if (rule?.kind !== 'read') return
+    expect(rule.track.curve.some((c, y) => c.survivalFraction !== plain.lifestyle.curve[y]!.survivalFraction)).toBe(true)
+  })
+
+  it('the band re-run carries no rule while every sweep candidate does', () => {
+    expect(ruled.band, '[test setup] a date is crowned, so the band re-run happened').toBeDefined()
+    const band = calls.filter(([, , o]) => o?.bandFan === true)
+    const sweep = calls.filter(([, , o]) => o === undefined)
+    expect(band).toHaveLength(1)
+    expect(sweep).toHaveLength(11)
+    expect('spendingRule' in band[0]![0]).toBe(false)
+    for (const [p] of sweep) expect(p.spendingRule).toEqual(DATE_RULE)
+  })
+
+  it('the rule’s date is the stop whose rule curve clears the bar (here one year before the entered date), with that candidate’s own facts', () => {
+    const paths = DATE_SEARCH_PATHS.provisional
+    // The bar (§3c): a stop clears when p − 1.645 × √(p(1 − p) ÷ 2,000), quantized, reaches 0.85. As entered, year 0
+    // reads p = 0.850 (its haircut 1.645 × √(0.85 × 0.15 ÷ 2,000) = 0.013 leaves 0.837, under the bar) and every later
+    // stop clears: the entered date is year 1. Under the rule year 0 reads 0.990 (a haircut of 0.004 leaves 0.986): the
+    // rule's cuts rescue that stop, so the rule's date is year 0.
+    const haircut = (p: number) => p - 1.645 * Math.sqrt((p * (1 - p)) / paths)
+    expect(plain.lifestyle.kind === 'confirmed-date' && plain.lifestyle.offsetYears).toBe(1)
+    const rule = ruled.rule
+    if (rule?.kind !== 'read') throw new Error('[test] the rule date is not read')
+    expect(rule.style).toBe('guardrails')
+    expect(rule.track.kind === 'confirmed-date' && rule.track.offsetYears).toBe(0)
+    expect(haircut(plain.lifestyle.curve[0]!.survivalFraction)).toBeLessThan(0.85)
+    expect(haircut(rule.track.curve[0]!.survivalFraction)).toBeGreaterThan(0.86)
+    // The date is the rule's own curve through the same rule: decided again from that curve, it is the same outcome.
+    expect(rule.track).toEqual(decideTrack(rule.track.curve, paths))
+    expect(rule.facts).toHaveLength(rule.track.curve.length)
+    // Three candidates run again on their own (the rule's date, the entered date and a middle stop): each one's rule
+    // survival is its curve entry, and its facts are reduced from its own reading and its own entered run-outs, never
+    // the base run's or a neighbour's.
+    for (const y of [0, 1, 7]) {
+      const d = dist(simulate(buildCandidateParams(dateInput(DATE_SPENDING, DATE_RULE), y, paths), DATE_SEED))
+      const r = read(d)
+      expect(rule.track.curve[y]!.survivalFraction, `Y=${y}`).toBe(r.survivalFraction)
+      expect(rule.facts[y], `Y=${y}`).toEqual(reduceRuleFacts(r, A55.currentAge, d.depletionYears))
+    }
+    // The facts differ from candidate to candidate, so "its own" is not vacuous.
+    expect(new Set(rule.facts.map((f) => JSON.stringify(f))).size).toBeGreaterThan(1)
+  }, 300_000)
+
+  it('an unread candidate voids only the rule’s date (KTD6): faults planted in candidates Y=3 and Y=6 leave every entered field standing, and the reason names the first', async () => {
+    const real = spy.getMockImplementation()!
+    let call = 0
+    // The sweep runs candidates Y = 0 to 10 in order, so its fourth call is Y = 3's and its seventh Y = 6's. Two faults,
+    // so a reason overwritten by the later candidate (`=` where the sweep keeps the first, `??=`) is told apart.
+    spy.mockImplementation((p, s, o) => {
+      const at = call++
+      return real(at === 3 || at === 6 ? { ...p, _spendingRulePlant: { pathIndex: 0, fault: 'throw' } } : p, s, o)
+    })
+    let voided: DateSearchOutcome
+    try {
+      voided = await runDateSearch(dateInput(DATE_SPENDING, DATE_RULE), DATE_SEED, { tier: 'provisional' })
+    } finally {
+      spy.mockImplementation(real)
+    }
+    if (voided.kind !== 'dates') throw new Error('[test setup] the sweep did not resolve')
+    const { rule, ...rest } = voided
+    expect(rest).toStrictEqual(plain)
+    expect(rule?.kind).toBe('unread')
+    if (rule?.kind !== 'unread') return
+    expect(rule.style).toBe('guardrails')
+    expect(rule.reason).toMatch(/^candidate Y=3: /)
+  }, 300_000)
+})
+
+describe('a date candidate’s facts are reduced with the first person’s age and the candidate’s own ENTERED run-outs (KTD7, R13, R14)', () => {
+  // The shared fixture above cannot tell those two arguments apart: no drift age falls inside its 20-year window for
+  // either person, and no future runs out under the rule that lasts as entered. This one can. The first person is 62
+  // (retiring at 65), the second 55 (retiring at 60), on the same 20-year window with no deaths (a fixed horizon), and a
+  // rule that only raises, by half, whenever the rate runs 1% under its rails (no cut, no skip), so some futures the plan
+  // as entered carries through run out under the rule.
+  //  - Fact 1's age: the first person is 80 in year 80 − 62 = 18, inside the window (85 and 90 fall in years 23 and 28,
+  //    past it), and with no deaths every one of the 2,000 futures has someone living then: the drift is read at age 80,
+  //    year 18. Read with the second person's 55, age 80 falls in year 25, past the window: no drift at all.
+  //  - R14's lost futures: a future lost to the rule runs out under it and lasts as entered, so they are counted by
+  //    pairing the rule's run-out years with the ENTERED pass's; paired with the rule's own run-out years there are none.
+  const A62: PersonInputs = { ...A55, currentAge: 62, birthYear: 1964, retirementAge: 65 }
+  const B55: PersonInputs = { ...B58, currentAge: 55, birthYear: 1971, retirementAge: 60 }
+  const RAISE: SpendingRule = { ...GUARDRAILS, raiseSize: 0.5, raiseTriggerShare: 0.01, cutSize: 0, skipInflationAfterLoss: false, holdFigureReal: 30_000 }
+  const input = dateInput(DATE_SPENDING, RAISE, [A62, B55])
+
+  it('candidates Y=0, 1 and 4, each run again on its own: the facts the sweep kept are its own, and neither swap reproduces them', async () => {
+    const paths = DATE_SEARCH_PATHS.provisional
+    const out = await runDateSearch(input, DATE_SEED, { tier: 'provisional' })
+    if (out.kind !== 'dates' || out.rule?.kind !== 'read') throw new Error('[test setup] the sweep resolves with a read rule date')
+    // The fixture's shape (no figure here is the test's point): the raises cost a stop, the rule's date after the entered.
+    expect(out.lifestyle.kind === 'confirmed-date' && out.lifestyle.offsetYears).toBe(1)
+    expect(out.rule.track.kind === 'confirmed-date' && out.rule.track.offsetYears).toBe(2)
+    for (const y of [0, 1, 4]) {
+      const d = dist(simulate(buildCandidateParams(input, y, paths), DATE_SEED))
+      const r = read(d)
+      const own = reduceRuleFacts(r, A62.currentAge, d.depletionYears)
+      expect(out.rule.facts[y], `Y=${y}`).toEqual(own)
+      expect(own.drift?.age, `Y=${y}`).toBe(80)
+      expect(own.drift?.year, `Y=${y}`).toBe(18)
+      // The lost futures, paired by hand: run out under the rule, never as entered.
+      let lost = 0
+      for (let i = 0; i < r.depletionYears.length; i++) if (r.depletionYears[i] !== NEVER_DEPLETED && d.depletionYears[i] === NEVER_DEPLETED) lost++
+      expect(lost, `Y=${y}`).toBeGreaterThan(0)
+      expect(own.lostFutures, `Y=${y}`).toBe(lost)
+      // Each wrong argument reads other facts: the second person's age (no drift), and the rule's own run-outs (no lost futures).
+      const youngerAge = reduceRuleFacts(r, B55.currentAge, d.depletionYears)
+      const ownRunOuts = reduceRuleFacts(r, A62.currentAge, r.depletionYears)
+      expect(youngerAge.drift, `Y=${y}`).toBeUndefined()
+      expect(ownRunOuts.lostFutures, `Y=${y}`).toBe(0)
+      expect(out.rule.facts[y], `Y=${y}`).not.toEqual(youngerAge)
+      expect(out.rule.facts[y], `Y=${y}`).not.toEqual(ownRunOuts)
+    }
+  }, 300_000)
+})

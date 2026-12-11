@@ -61,6 +61,7 @@ import type { SolveRequest } from '@engine/solver/solveEntry'
 import type { SolverRunRanking } from '@engine/validation/solverRunFingerprint'
 import { enumerateSolveCandidates } from '@engine/solver/solveAnchor'
 import { solverAssumedHeirBracket, solverMinBPaths } from '@engine/constants'
+import { planAsEntered } from '@shared/model'
 import { buildSpineParams } from './intakeMap'
 
 /**
@@ -78,8 +79,10 @@ export function buildSolveRequest(draft: ScenarioDraft, todayEpochDay: number): 
   const spine = buildSpineParams(draft)
   if (spine === null) return 'spine-unready' // missing facts / date route (v1: the all-retired route)
 
-  // Full precision (S5 deferred): the seed-A search AND the grade B-family run at `solverMinBPaths`.
-  const base = { ...spine, paths: solverMinBPaths.value }
+  // Full precision (S5 deferred): the seed-A search AND the grade B-family run at `solverMinBPaths`. On the plan as
+  // entered (map gap 9, KTD10, R10): the solver never ranks under a spending rule, and every fingerprint is built from
+  // this base, so choosing a style never marks a saved recommendation out of date. With no rule it is the same object.
+  const base = { ...planAsEntered(spine), paths: solverMinBPaths.value }
 
   // `draft.rothConversion` rides along so the injected user baseline is the household's WHOLE current
   // strategy — their withdrawal order AND their standing conversion. Passing only the order (through

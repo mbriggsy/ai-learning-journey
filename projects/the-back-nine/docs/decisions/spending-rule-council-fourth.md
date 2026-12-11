@@ -74,6 +74,97 @@ RightCapital reads the client's age; and R5t, which spends a covered year's inco
   need is exactly 0 records a plain 0 and never a negative zero (the same care `ruleDelta` takes).
 - **Floor and Ceiling is untouched** (Q4's last line): on its pass every figure is `ruleDelta`'s, as built.
 
+### The final form's nine witnesses, run through the seven steps by the builder (b9-82) before any of it is built
+
+Each witness is worked by hand through the chair's steps (insight 164). Where a step's text does not decide the case,
+the reading is written here and marked **Reading**; each is the pilot's, for the ruling's one verifier to attack.
+Terms: `F = 1 − X ÷ L` is a year's essentials share (its floor); `cf` and `sf` are the cut's and the skip's factors.
+
+1. **`dip`, Guardrails, future 24, year 9** (the rule-track rows as built, `--probe --seeds=dip --offsets=dip:5
+   --futures=24`). Years 6, 7 and 8 each skip the inflation raise (a factor of 0.968992 each), so the multiplier
+   enters year 9 at 0.938946 × 0.968992 = 0.9098. Year 9 opens a budget window: living spending falls from $78,000 to
+   $36,000 with nothing cuttable, so its floor is 1. As built the hold writes the multiplier back to 1 and the year
+   cuts (rate 1.386% past its upper rail 1.322%); years 16 to 22 then carry "cut" and "held" together every year with
+   no dollar moving. The final form's path through year 8 is taken to be the same: as built only skips fire there,
+   and on the rows' figures `x` reads 0.81 in year 6, `0.87 × D ÷ W` in year 7 and `0.84 × D ÷ W` in year 8. That is
+   between its two lines (0.8 and 1.2) as long as the entered pass's watched dollars are not under the rule pass's
+   by more than 5%, nor over them by more than a third; the rule's pass spends less in both years. The measurement
+   confirms or corrects this. In year 9: step 1 writes
+   nothing, so `m` stays 0.9098; step 2 reads `x = 0.9098 × Smid ÷ S` (the scale is 1), and the built rails say
+   `Smid ÷ S = 1.2584 × D ÷ W` that year, so `x = 1.145 × D ÷ W`. A cut is due only if the entered pass's watched
+   dollars run 4.8% over the rule pass's in a year both spend the same $36,000; the measurement reads the exact
+   figure. If one is due and taken, step 4 gives `max(0.9098 × 0.9, min(0.9098, 1)) = 0.9098`: unchanged, flagged
+   held back. Either way the three skips are still in the multiplier when the window closes.
+2. **A long held stretch** (a window with nothing cuttable, the multiplier 0.81 going in, the scale 1). Savings 30%
+   behind the steady path read `x = 0.81 ÷ 0.7 = 1.157`: no cut is due in any year of the window. Savings 40%
+   behind read `x = 0.81 ÷ 0.6 = 1.35`: a cut is due every year, the gate lets it through where the year draws,
+   and step 4 gives `max(0.729, min(0.81, 1)) = 0.81` every year: no move, each flagged held back. The multiplier
+   never runs down inside the window, and no year carries a cut flag with no dollar behind it. In the year before
+   the window closes (the landing year's floor 0), the same due cut gives `max(0.729, min(0.81, 0)) = 0.729` and is
+   flagged a cut: the landing year's spending falls from 0.81 to 0.729 of the plan.
+3. **Recovery from the floor** ($80,000 with $5,000 cuttable, a floor of 0.9375). From 1, a cut gives
+   `max(0.9, 0.9375) = 0.9375`, flagged a cut ($80,000 to $75,000). A second gives
+   `max(0.84375, min(0.9375, 0.9375)) = 0.9375`: no move, held back. So under a floor that does not move, cuts never
+   take the multiplier below it, and the first raise lifts spending at once (0.9375 × 1.1 = 1.03125, $82,500), as
+   it does as built. A multiplier sits under a year's floor only where the floor rose after the cut (witness 5).
+   - **Reading (the flag at the floor).** After a bounded cut the multiplier IS the landing year's floor, to the bit.
+     The at-essentials flag then compares the multiplier with the year's floor formed by the same expression
+     (`m <= 1 − X ÷ L`), so such a year is flagged held every time. The built test (`(m − 1) × L < −X`) reads
+     float noise there (the plan's minor faults (d) and (e)).
+4. **A window that lowers the floor** (0.9375 this year, 0.5 in the landing year; the multiplier at 0.9375). A due
+   cut gives `max(0.84375, min(0.9375, 0.5)) = 0.84375`, flagged a cut: the landing year spends 0.84375 of its plan
+   where 0.9375 would have.
+5. **A window that raises the floor** (0.5 this year, 1 in the landing year; the multiplier at 0.7). A due cut gives
+   `max(0.63, min(0.7, 1)) = 0.7`: no move, held back. Inside the window spending stands at the plan while the
+   multiplier stays 0.7; when the floor returns to 0.5 the year spends 0.7 of its plan. A raise inside the window
+   (0.7 to 0.77) moves the multiplier and no dollar.
+   - **Reading (a raise that moves no dollar).** The label law says such a raise is "flagged held back". No flag
+     says that today, so the build adds one, `raiseWithheld`: a raise that was due and did not raise the landing
+     year's recorded spending. It covers a raise under a floor (the multiplier moves) and R5s's raise stopped whole
+     at the plan (the multiplier does not), which as built carries no flag at all.
+6. **A year with no living spending** (the landing year's `L` is 0). A due cut or skip leaves the multiplier as it
+   was (the chair's text) and is flagged held back. A due raise multiplies it (step 4 has no exception for a raise)
+   and is flagged `raiseWithheld`: no recorded spending rose. In the watched year itself `x` reads no `L`, so the
+   rails are tested as in any year with entered dollars.
+7. **A cut and a skip both due at the floor.** At or under the landing floor: `max(m × cf × sf, min(m, F)) = m`, both
+   held back. Just above it (the multiplier 0.95, the floor 0.9375, `cf` 0.9, `sf` 0.97): together
+   `max(0.829, 0.9375) = 0.9375`. The result does not depend on the order: bounding after each factor gives the same
+   multiplier as bounding the product.
+   - **Reading (which of the two carries the flag).** In the settle's own order, the cut and then the skip: each is
+     flagged by whether the multiplier moved at its step. Here the cut moves it to 0.9375 and is flagged a cut; the
+     skip moves nothing and is flagged held back. R5n's choice between the two (which of them is taken at all, by
+     the covered test) runs first and is unchanged.
+8. **A first death in a held year** (the restart kept; the multiplier 0.7 under a floor of 0.9375). Step 6 sets the
+   steady-market savings to the year's savings, the starting rate to the year's watched rate and the scale to 0.7,
+   and flags the reset; no cut and no raise fires, and the multiplier stays 0.7. The next year reads
+   `x = 0.7 × Smid ÷ S ÷ 0.7`: the survivor starts on the centre whatever the floor. A skip due that year is decided
+   as built (the chair leaves the skip unchanged).
+9. **The typed starting rate where the future's own start-year rate is 0.** The scale stays 1 and the typed rate
+   is the level line only: `x = m × Smid ÷ S`, and a raise also needs the watched rate under (1 less the raise
+   trigger) times the typed rate. Where the own rate is above 0 the scale is the typed rate over it, as built.
+   - **Reading (the level centre is gone).** `x` has no centre, so the state's `levelCentre` is read by nothing in
+     the final form. The build deletes it, and step 6's "levelCentre cleared" has nothing to clear.
+
+**Three more readings the witnesses forced.**
+
+- **A future's last year** (the first item under "Noticed by the pilot"). There is no landing year, so nothing can
+  rise or fall: a due cut, skip or raise is flagged held back, and the multiplier follows step 4 with no bound
+  (nothing reads it again). As built a last-year cut carries the cut flag and is never counted.
+- **What a rule-track row carries in place of its two rails.** The row's `rails` are two rates the watched rate was
+  tested against (KTD8), and `x` is not a function of the watched rate, so they cannot be kept. The row carries the
+  test as it is read: `x`, its two lines (1 plus the cut trigger, 1 less the raise trigger) and the level line as a
+  rate ((1 less the raise trigger) times the starting rate), present in the years the rails are tested. The
+  measuring script's rails proof becomes a proof of `x` against the replay.
+- **The no-rails cause "no centre"** becomes "`x` is not a finite number above 0". The other three causes stand as
+  built (the chair: "the no-rails causes are unchanged"), so a year the entered plan draws nothing still has no
+  rails, though `D` now only steps the steady-market savings.
+
+**What the witnesses did not break.** Steps 1 to 7 give one answer on every witness once the readings above are
+taken. B6 (the multiplier moves only by a taken cut, raise or skip, or by step 4's bound) and B7 (no taken cut or
+skip leaves it under the landing floor from at or above it) hold on each by the arithmetic shown. The count of
+record for a cut stays the tally's comparison (R5t): the cut flag now says the landing year's recorded spending
+fell, and the tally says it fell against the rule with no cut in it.
+
 ---
 
 ## The chair's ruling (whole)

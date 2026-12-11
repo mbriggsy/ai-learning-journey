@@ -3,7 +3,7 @@ title: A sizable build goes to a fresh builder's window; the orchestrator's wind
 date: 2026-11-23
 phase: Build 2's walk-9 spec (b9-2, 2026-11-20) and the workbench's U7 review fixes (b9-1, 2026-11-23)
 modules: [docs/plans/, src/ui/workbench/]
-tags: [context-window, builder-agent, orchestrator, delegation, review-fixes, verify-dont-trust, window-budget, handoff, parallel-forks, file-ownership, fork-brief, caddie, panel, chair, split-by-kind, triage, fix-round, holds-rule, hard-flag, own-unit, register, pre-existing, session-budget, probe-files, git-status, refuter, engine-unit, line-by-line, identity-run, truncated-report, idle-notice]
+tags: [context-window, builder-agent, orchestrator, delegation, review-fixes, verify-dont-trust, window-budget, handoff, parallel-forks, file-ownership, fork-brief, caddie, panel, chair, split-by-kind, triage, fix-round, holds-rule, hard-flag, own-unit, register, pre-existing, session-budget, probe-files, git-status, refuter, engine-unit, line-by-line, identity-run, truncated-report, idle-notice, plan-step, two-sessions, draft-handoff, unanchored-probe, real-engine-probe, zero-volatility, kind-of-year]
 ---
 
 ## Problem
@@ -102,3 +102,36 @@ What it adds:
 - The builder's last report arrived cut off in the idle notice. The tail of a report is where a builder lists what it
   did not run or measure, so ask for the rest by message before starting the review ([[177]]: a message wakes an idle
   seat).
+
+## Extended (2026-12-11, gap 9's plan, b9-73 and b9-74): the plan step's two halves each fill a session
+
+The split by window holds for planning too. b9-73 opened gap 9 with a `/brief`, RightCapital's own pages, a full
+council and the plan skill's research, and reached the 50% no-fan-out line as the first draft was written: about 12% at
+the start, 31% after the brief, the pages and the council, 41% after the plan skill's rule files and four research
+gists, 50.6% after the draft (506 lines, `4189a08e0`). The deepening, the check and the three blind readers are all
+fan-outs, so they moved to b9-74 with the dossiers in a record folder. b9-74 did that whole second half, every fault
+fixed, from its start to about 53% (31% after the deepening was written in, 40% two-thirds through the check's fixes,
+50% during the readers' fixes; `1e3ec25ed`, `230ceb3d4`, `2f282abe8`). These window figures are the sessions' own
+reads, recorded in TODO's distill list.
+
+What it adds: a plan for a new construct is two sessions of work with nothing else in them. The first settles the
+construct (brief, primary source, council) and writes the draft; the second deepens, checks and reads it. Plan the
+handoff between them at the draft, with the dossiers written down, rather than discovering it at 50%.
+
+## Extended (2026-12-11, gap 9's U2, U3 and second rails ruling): the unanchored reviewer's best tool is the real engine on a case the plan never ran
+
+Three times in one build, a reviewer given the code and the plan or ruling (never the builder's report) found what
+every hand fixture and planted fault had passed, and each time by running the engine, not by reading:
+
+- **U2 (`7de7d0a1b`):** both markets' spread set to 0 on the `inherited` seed. A ratio other than 1 on a steady market
+  is a plan event firing the rule, and Floor and Ceiling sat ten years at its lower bound. The ruling's formula had no
+  term for an inherited IRA leaving the run ([[164]]'s 2026-12-11 extension has the case).
+- **U3 (`a8cf41c81`, `wf_598ca53d-b5b`):** three seats ran 582 rule-track runs on a steady market across 97 seed
+  variants, found no code defect, and found three of the new row type's doc comments false by probing each kind of
+  year ([[044]]'s 2026-12-11 extension).
+- **The second rails ruling (`03967452b`):** the reviewer wrapped `rulePassSettle` in a probe and ran `surplus` at 1,000
+  futures: with a cut and a skip due in one year, one of them bought $0 ([[164]]'s 2026-12-11 extension).
+
+What it adds: give the unanchored seat the engine and a job, not only the diff. Its question is "which household or
+which kind of year has this code never been run on?", and its answer is a probe run, kept as a test when it finds
+something.

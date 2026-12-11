@@ -3,7 +3,7 @@ title: The tests a change reaches are the ones a search finds, not the ones you 
 date: 2026-11-23
 phase: The RightCapital mandate, gap 1 (the workbench's year-by-year table, U7)
 modules: [src/ui/workbench/, src/ui/devSeeds.ts, src/ui/__tests__/, scripts/__tests__/breakpoint-mirrors.test.ts]
-tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape]
+tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, whole-tree-scan, constants-gate, distinctive-value, new-literal, new-file, 415c, tree-as-text]
 ---
 
 ## Problem
@@ -176,3 +176,16 @@ same search before its push (every test file under the screens, Calibration, the
 and it caught nothing only because it was run. **What it adds:** choose the reached tests by grepping for every file
 that imports a changed file, never by the feature's name; and when a test builds an answer by hand, read its missing
 parts as a shape the production code meets too, not as a fixture to patch.
+
+## Extended (2026-12-11, gap 9's U1, b9-76): a commit that adds a file or a literal reaches every test that reads the source tree as text
+
+U1's hand fixtures (`42a47ad26`) typed `72_000`, the dollars left after one 10% cut of $80,000. The constants gate
+(`src/engine/constants/__tests__/constants.shape.test.ts`, "no distinctive value appears in any src file outside the
+constants module") holds that figure as the 2026 section 415(c) ceiling and reads every file under `src`, tests
+included. The pre-commit run was the test files the change reaches, and a new file's own literals are reached by no
+import, so CI's unit job went red an hour later. The fix (`7de7d0a1b`) kept the gate whole: the figure is written as
+`80_000 - 8_000`, the arithmetic it is.
+
+What it adds: the tests a change reaches include every test that reads the tree as text: the constants gate,
+`copyGuard`, the import-cycle and partition tests. When a commit adds a file or a new number, run those as well as the
+files its imports reach.

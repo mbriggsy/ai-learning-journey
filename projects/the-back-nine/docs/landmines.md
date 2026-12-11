@@ -1127,6 +1127,8 @@ is a guess a verifier must check, never a fact
   hunter priced it from the $1,100 after-work reference quote. Check the seed's own fields before a refuter carries a figure.
 - **(b9-5, 11-09) Seats that write their reports to files never truncate** (walk 4: 16 seats, none lost; walk 5: 17, none
   lost): each brief names its output file, asks for a reply of 80 words or fewer, and the chair reads the files.
+  (Since b9-7, 11-13, the harness refuses a plain Agent subagent's report file; for those seats see "Claude Code,
+  workflows and sessions": send the report by `SendMessage` in parts.)
 - **(moved from TODO's distill list, b9-3, 11-23) Probe cold seats only after their first answers lock**: walk 3 sent its
   four questions to the first looks and the spouse by follow-up message, after each had written an unprimed read
   (`docs/caddie/cold-read-log.md`, walk 3's card), so what they noticed alone stayed apart from what the questions
@@ -1215,7 +1217,7 @@ chair; chair from a digest script, never the raw result, and expect the window t
 
 - **(b9-77, 12-11) The editor's diagnostics lag the tree.** For minutes after a review seat deleted its probe files (`zz-probe-*`, `zz-verify-*`) the session kept receiving their type errors, and one test file showed an error the project's own `tsc` does not raise (the language server runs a newer TypeScript). `git status --short -uall` says what is in the tree and `pnpm typecheck` says what compiles; never chase a diagnostic on a file `git status` does not list.
 
-- **(b9-75 and b9-76, 12-10/11) A helper's long report arrives cut off in its idle notice.** Ask a seat for its findings in its reply (the harness refuses report files from subagents), cap the length in the brief, and ask for the rest by `SendMessage` naming the sentence it stopped at: the seat keeps its context and answers in one turn. b9-76's builder report was cut mid-section and came whole on one ask.
+- **(b9-75 and b9-76, 12-10/11; corrected b9-77) A helper's long report arrives cut off in its idle notice, and a report file is no way round it.** b9-74's step landmine said "tell every seat to write its report to a file" (the `ultramode-code-review` skill's Notes still say so for plain Agent seats): b9-75's verifier was told to, the harness refused ("the harness refuses report files from subagents"), and the reply that carried the report instead was cut after its first section. Brief each seat to SEND its findings to the lead by `SendMessage` in parts of about 50 lines and end its turn with one line: a sent message arrives whole, a final turn is cut (b9-77's teammates). If one is cut anyway, ask for the rest by `SendMessage` naming the sentence it stopped at: the seat keeps its context and answers in one turn (b9-76's builder report came whole on one ask). Insight 214 has the case.
 
 - **(b9-cloud-30, 12-08) Claude Code's Bash safety check refuses a heredoc that holds backticks and `${…}` template
   strings** as a possible removal it cannot parse (a python edit of `copy.ts` slots twice). Write the edit script to the

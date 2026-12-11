@@ -42,6 +42,7 @@ reach table whose rows are the feature's own nouns.
 - Every ledger row's `reach` qualifier and every "unscored / no seed moves" claim in a commit or register entry.
 - The D7 builds that move a working year's base (the pay check, the yield model, NIIT): each re-touches IRMAA's look-back.
 - [[096]] — a fail-closed serialization is only as closed as its argument list; this is the same enumeration over consumers.
+- [[214]] (2026-12-11): naming which channel caused a crossing needs a counterfactual base and a sufficiency test per channel, each measured by its own dollar effect in the crossing's direction.
 
 ## Extended (2026-10-31) — a prediction is a claim about REACH before SIZE; enumerate the changed function's domain
 

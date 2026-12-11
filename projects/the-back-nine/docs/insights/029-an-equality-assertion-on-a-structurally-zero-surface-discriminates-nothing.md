@@ -3,7 +3,7 @@ title: An equality assertion on a structurally-zero surface discriminates nothin
 date: 2026-06-10
 phase: P1·U3·M6 (the per-path taxAware collection + boundary review)
 modules: [src/engine/simulate.ts, src/engine/__tests__/simulate.test.ts]
-tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion, zero-band, tax-charged, bracket, home-sale, R6, run-out-year, presence-twin, resolved-frame, fixture-title, case-name, right-pick, probabilityView, rules-gate, kept-what-if]
+tags: [mutation-survival, vacuous-assertion, presence-companion, test-design, taxAware, collection-wiring, identity-assertion, probe-argument, re-pin-vacuity, rounding-order-witness, exactly-one-side, equality-arm-term, parent-assertion, zero-band, tax-charged, bracket, home-sale, R6, run-out-year, presence-twin, resolved-frame, fixture-title, case-name, right-pick, probabilityView, rules-gate, kept-what-if, wrong-argument, candidates-own, date-route, floor, clamp, ruleDelta, cuttable, design-the-mutant, mutant-first]
 ---
 
 ## Problem
@@ -112,3 +112,28 @@ green. The case now picks a kept what-if (`kept:q`), and that deletion, planted 
 **What it adds.** A fixture's title names the frame it means; the view decides the frame it gets. Inside each case,
 assert the resolved state the title claims (here the right half's title), or name the case by what it builds. It is the
 A6 rule above one level up: check what the code resolved, not what the test handed it.
+
+## Extended (2026-12-11, gap 9's U3 and the second rails ruling, b9-77 and b9-78): a test that the right argument was used needs a fixture where the wrong one gives a different answer, and a floor can make them equal
+
+Two cases from the same build:
+
+- **"The candidate's own" passed with the wrong argument** (`a8cf41c81`, the U3 review's B-1). U3's date-route test
+  asserted that each date candidate's facts equal the reducing function over that candidate's own reading. It stayed
+  green with the rule's own run-outs or the second person's age handed in, because its fixture had no drift age inside
+  its 20-year run and no lost future on any of the sweep's 11 candidates. The verifier ran all 11 before saying so. The
+  fix is a second sweep (`spendingRuleTrack.test.ts`, a first person of 62, a second of 55, a rule that only raises)
+  chosen so each wrong argument moves a figure: read with the second person's age there is no drift at all, and read
+  with the rule's own run-outs there are no lost futures. The test asserts both, and each wrong argument was planted
+  and seen red.
+- **A floor made the two multipliers give the same dollars** (b9-78, `03967452b`). The pilot's new test "the gate reads
+  the multiplier after a year at the essentials is set back to the level taken" first used the same terms for the
+  watched year and the landing year. `ruleDelta` floors at the cuttable dollars, and with $24,000 cuttable the
+  multiplier before the reset (0.9) and after it (0.95) both take −$24,000, so the test passed under either order. It
+  was caught while WRITING the planted fault for it ("what edit would this test fail on?"), before any run. The landing
+  year now has $360,000 cuttable, so the two multipliers part: 30,000 − 48,000 against 30,000 − 24,000.
+
+What it adds: the 2026-11-23 rule ("a witness goes blind when its two sides stop differing") applies to every argument a
+test says was the right one. Name each wrong argument the code could have used and check that the fixture gives it a
+different answer; a floor, a clamp, a cap or an empty window (no drift age, no lost future) can make them equal.
+Writing the planted fault while writing the test is itself the check: if no edit you can name turns it red, it tests
+nothing.

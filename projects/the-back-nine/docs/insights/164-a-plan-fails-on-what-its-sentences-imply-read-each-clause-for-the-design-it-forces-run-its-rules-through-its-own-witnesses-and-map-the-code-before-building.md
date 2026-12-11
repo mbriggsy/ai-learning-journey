@@ -3,7 +3,7 @@ title: A checked plan still fails on what its sentences imply, not what they lis
 date: 2026-11-23
 phase: Build 2, the surplus question (the working-year credit and its typed-below and survivor follow-ups, 2026-10-31 to 2026-11-16)
 modules: [docs/plans/features/, src/intake/intakeMap.ts]
-tags: [plan-check, plan-reading, verification-clause, witness-table, referent, grain, ruling-letter, precedence, measurement-by-construction, mappers, plan-vs-code, recursion, figure-free-twin, writer-fates, blind-readers, cross-section, number-contradiction, cost-gate, whole-plan-read, full-depth-review, adversary, KTD14, trial-cap]
+tags: [plan-check, plan-reading, verification-clause, witness-table, referent, grain, ruling-letter, precedence, measurement-by-construction, mappers, plan-vs-code, recursion, figure-free-twin, writer-fates, blind-readers, cross-section, number-contradiction, cost-gate, whole-plan-read, full-depth-review, adversary, KTD14, trial-cap, stop-condition, tripwire, closed-form-first, flagship-seed, by-construction, ruling-formula, missing-term, zero-volatility, steady-market, ruling-reason, feedback, no-purchase, reopen-line, stand-line, acceptance-line, mechanism-vs-acceptance, event-combination, cut-and-skip, guardrails, floor-and-ceiling, inherited-ira]
 ---
 
 ## Problem
@@ -84,6 +84,62 @@ own search: KTD14 capped a line year at 4 trials, while the System-Wide Impact s
 bisection needs about 17. All three blind readers found it and graded it as blocking. Each number read fine in its own
 section, and each review lens read its own slice. KTD14 now records the trials and gates on the project's existing
 limits (insight 033's 2026-12-07 extension), and the cost line reads "about 17 where it falls back to bisection".
+
+## Extended (2026-12-11, gap 9's plan, b9-74): a stop condition is a prediction about the measurement, so work it on the flagship seed before it lands
+
+Gap 9's check (`230ceb3d4`) had an adversary ask for tripwires on plan events firing the rule, and the pilot wrote
+three into stop condition 3: a flipped reading lowers the printed count; more than 1 future in 10 crosses a rail for a
+cause that is not the markets; the steady future alone reaches Floor and Ceiling's lower bound. All three blind readers
+then showed, by arithmetic on `retired`, that the condition would halt the build at its first unit (`2f282abe8`). Both
+people retire before they claim Social Security at 67, so Guardrails raises about four times running when the claims
+start, in nearly every future; and Floor and Ceiling reaches its lower bound in any plan that draws savings down. Two
+tripwires fired by construction on behaviour the plan's own fixtures pinned as intended, and the third would have sent
+council-ruled readings back to the council. The check's reviewers had read the condition's earlier wording, and none
+ran the numbers. The fix: the stop is only a flip of one of the pilot's own readings that changes the "of 10" count,
+and the rails' question became one planned council, framed in the plan's Open Questions with a recommended answer.
+
+What it adds: the Key Insight's "could this measurement have come out any other way?" applies to a stop condition
+before it is written, and most of all to a guard added during a check, which no one re-reads at the depth of the
+original plan. Work each tripwire's closed form on the flagship seed (who claims when, what the plan draws), and set it
+beside the plan's own fixtures: a tripwire that fires on behaviour a fixture pins as intended is a contradiction, not a
+guard.
+
+## Extended (2026-12-11, gap 9's rails, U2 to the second ruling's build, b9-76 to b9-78): a ruling's formula, its reason and its mechanism each broke on a case the ruling never ran
+
+Gap 9's two rails rulings were followed to the letter by the council's seats, the plan, the builders and their planted
+faults. Each part of a ruling then broke on a household its worked examples did not hold:
+
+- **The formula left out a term its own definition names** (`wf_f98b61fa-4b1`, found in U2's review, fixed in
+  `7de7d0a1b`). The council defined the steady-market savings as "what this future would hold" and wrote
+  `Smid ← (Smid − D) × G + C`. An inherited IRA leaving the run comes out of the rule's own savings and is in neither
+  `D` nor `C`, so on a steady market Floor and Ceiling read 1, 1, 0.85, 0.85, … and sat ten years at its lower bound:
+  the exact harm the ruling forbids. The unanchored reviewer set both markets' spread to 0 on the `inherited` seed and
+  read the ratio by year; that probe is now a test in `src/engine/__tests__/spendingRulePass.test.ts`.
+- **The reason was a claim about feedback that fails where the lever has no purchase** (measured in `c1e086fcb`,
+  reopened and ruled again in `wf_0d0cd43e-d31`). The ruling centred each rule on the entered dollars because "a cut
+  brings the rate back between the rails". Where income covers living spending, the draw is only premiums and tax, a
+  cut lowers nothing, and it fires again every year (the record's worked future: a cut each year from year 2 to 5, living
+  spending down to 64% of the plan). The restart at the first death, which scales by a ratio of two draws, then fell to
+  0.04. The ruling's own numeric reopen line (cuts with savings at or above the steady path, over 1 in 100 futures in any
+  year) tripped on the first measurement at 2.45% on `surpluswidestrelief`.
+- **The mechanism and the acceptance line disagreed on a combination the worked cases never held** (the second
+  ruling's Q1, built in `03967452b`). The ruling gave both a mechanism ("let m be `state.m` after step 1's held reset,
+  before the rails and before the skip", one gate test) and a stand line ("zero landed cuts and zero landed skips in a
+  covered landing year … any count here is a build defect to fix"). The build followed the mechanism, and hand fixtures
+  from the ruling's cases A, B and C passed with every planted fault red. The reviewer ran the real engine on `surplus`
+  at 1,000 futures: when a cut and a skip are due in one year, either alone can bring next year's living draw to
+  nothing, and the one test took both, so one bought $0 (a cut in 7 futures, a skip in 47); and a skip after a raise was
+  held back though it would have lowered a draw (10). Each worked case had one event in the year, so no fixture built
+  from them could reach two. As built, each event is tested with the other in place (the smaller alone, else the larger
+  alone, else both), the landing year is read at the multiplier a raise this year leaves, and the departure is named in
+  the decision record's header and the plan's R5n.
+
+What it adds: a ruling has three parts, and each is run before the build on the case most likely to break it. Run the
+formula through every plan event the app models at zero volatility (any move on a steady market is a plan event firing
+the rule). Run the reason on a household where the quantity it controls cannot move. Run the acceptance line over every
+combination of the mechanism's events, one at a time and together; where the letter of the mechanism fails the
+acceptance line, the acceptance line wins and the departure is written where the next reader sees it. And keep
+measurable reopen lines in every ruling: here they, not the reviewers, caught the second break.
 
 **What it adds:** a cap asserted in one section and an estimate of the same quantity in another are a contradiction no
 section-by-section check can see. At a plan check, list every number that bounds one quantity (a cap, an estimate, an

@@ -3,7 +3,7 @@ title: A spec quoted as a prefix hides its deciding clause — the engine-stress
 date: 2026-12-08
 phase: The RightCapital mandate, map item 8's engine half (the engine-stresses plan's check, b9-44; `80311f93` cut, `ca837ddc` fixed)
 modules: [docs/plans/features/engine-stresses-build-spec.md, src/engine/simulate.ts, src/engine/decumulation.ts]
-tags: [spec, quote, truncated-quote, prefix, deciding-clause, outside-definition, primary-source, rightcapital, help-page, stress-test, market-drop, one-year-after, calm-but-wrong, milder, plan-review, blind-readers, ce-doc-review, curl, whole-sentence, table-cell, nominal-vs-real, price-frame, units, translate-units, real-dollar-engine, nominal-zero, shockYearStockReturn, KTD3, market-drop-year, on-screen-frame, after-inflation, neighbour-frame, earn-nothing-more, keep-up-with-prices, sizeBase, caddie]
+tags: [spec, quote, truncated-quote, prefix, deciding-clause, outside-definition, primary-source, rightcapital, help-page, stress-test, market-drop, one-year-after, calm-but-wrong, milder, plan-review, blind-readers, ce-doc-review, curl, whole-sentence, table-cell, nominal-vs-real, price-frame, units, translate-units, real-dollar-engine, nominal-zero, shockYearStockReturn, KTD3, market-drop-year, on-screen-frame, after-inflation, neighbour-frame, earn-nothing-more, keep-up-with-prices, sizeBase, caddie, screenshot, chart-picture, restatement, research-doc, record-folder, guardrails, starting-rate, R5r]
 ---
 
 ## Problem
@@ -91,3 +91,16 @@ line now ends "and stocks earn nothing more that year, not even enough to keep u
 What it adds: the frame conversion the extension above asks of the engine also binds the sentence. A reader puts a
 stated return in the frame of the returns next to it. When a line states one in another frame, say which side of
 inflation it is on, in words that need no conversion ("not even enough to keep up with prices").
+
+## Extended (2026-12-11, gap 9's plan readers, b9-74, `2f282abe8`): a primary source's picture can carry a fact its written restatement dropped
+
+`docs/research/rightcapital-spending-strategies.md` restated RightCapital's Guardrails pages in words, and gap 9's plan
+assumed the "calculated" starting rate was the first year's own rate. The rules reader opened RightCapital's own chart
+screenshot: its first years' bars sit under the lower rail and spending steps up twice, so the starting rate is some
+other figure (now the plan's open row R5r, sent to the rails' council). The settings form's "We will use the client's
+age for reference" was likewise only in a screenshot, though the plan quoted it. Both screenshots sat in a record
+folder outside the repo. The fix wrote the chart and the form's words into the research doc in the same commit.
+
+What it adds: a restatement in words is a cut quote too, and a chart is the part words drop first. When a rule is
+restated from pages that include charts or form screenshots, give one reader the pictures, and write any fact a plan
+cites from a picture into the repo's research doc in the commit that cites it.

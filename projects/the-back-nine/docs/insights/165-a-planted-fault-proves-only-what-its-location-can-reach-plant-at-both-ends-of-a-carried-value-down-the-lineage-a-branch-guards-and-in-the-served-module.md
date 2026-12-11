@@ -83,6 +83,7 @@ blind. If it cannot, the mutant is equivalent there; pin the rule in the layer t
 - Any branch guarded by `<= 0` or an equality on floats: find the dust that reaches it, never a hand-typed edge.
 - Any e2e arm whose claim rests on a builder's "discriminates by" column (insight 126's 2026-11-23 extension).
 - Insight 126 (predict the kill set first) and insight 149 (the race the served-module plant proved the arm catches).
+- [[029]]'s 2026-12-11 extension: write the planted fault while writing the test; asking what edit would turn it red caught a floor that made the test's two inputs equal before any run.
 
 ## Extended (2026-12-07, gap 6's U9 second hold): a plant at the seam a prescription names moved nothing, so digest the output before reading a number
 

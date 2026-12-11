@@ -3,7 +3,7 @@ title: An integration seam must realize a planned input the stochastic timeline 
 date: 2026-06-14
 phase: P2 (SS benefit sub-engine — integration seam review, post-wiring)
 modules: [src/engine/simulate.ts, src/engine/socialSecurityBenefit.ts]
-tags: [integration-seam, calm-but-wrong-optimistic, survivor-floor, claim-age, coverage-gap, holistic-review, mutation-survival, DND-012]
+tags: [integration-seam, calm-but-wrong-optimistic, survivor-floor, claim-age, coverage-gap, holistic-review, mutation-survival, DND-012, reference-path, per-future, plan-wide, steady-future, widow, death-before-claim, council-question, rails-centre]
 ---
 
 ## Problem
@@ -77,3 +77,18 @@ equality on a structurally-zero surface discriminates nothing).
 - Reviewing a "wire it in" commit: read the seam against the WHOLE pure contract it consumes, and ask
   for every input "can the simulation make this false before it's used?" — the planned-vs-realized
   fracture is invisible in the diff and invisible to fixtures that only test the realized-as-planned case.
+
+## Extended (2026-12-11, gap 9's rails council, b9-76, `wf_f98b61fa-4b1`): a reference path the engine compares a future against is that future's own, never one plan-wide path
+
+The rails' council was asked where Guardrails' rails should be centred. The pilot's recommended choice (c) said "the
+rate the plan itself runs in the steady future": one path for the whole plan. Three seats built it as an
+everyone-alive steady path. The red team broke it with a widow: a spouse who dies before their own claim, or before 65,
+never has that claim or that premium, but the shared path steps on both anyway, so the survivor reads as off course and
+is cut year after year under the markets' name. All three seats conceded, and the ruling (`e4a9ee73c`) became a replay
+of each future's own entered dollars on a steady market, which follows that future's own deaths, claims and filing.
+
+What it adds: the first death is a per-path event, so any reference the engine measures a future against (a steady
+path, a typical path, a centre) is built per future, or it carries the dead spouse's planned claim and premium into the
+survivor's years, the same fault this insight's survivor base had. When a question for the council names a reference
+("the steady future", "the typical path"), say in the question whether it is per future or plan-wide, and try the
+answer on a death before a claim.

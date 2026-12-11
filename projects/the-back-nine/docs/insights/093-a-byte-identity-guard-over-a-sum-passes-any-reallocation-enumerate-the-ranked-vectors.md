@@ -54,6 +54,7 @@ regression (the perturbation going inert) green-light the other.
 - Golden-fixture comparisons that assert a headline statistic instead of the distribution.
 - Cache-invalidation tests ("changing X doesn't change Y") — always pair with "changing X
   changes X's own output."
+- [[029]]'s 2026-12-11 extension: a test that a function was handed the right argument needs a fixture where each wrong argument gives a different answer (gap 9's date-route facts).
 
 ## Extended (2026-10-29, A7) — the producer-omission oracle: pin the converse of what a producer reports
 

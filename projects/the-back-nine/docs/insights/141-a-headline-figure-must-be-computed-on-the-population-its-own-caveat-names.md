@@ -46,6 +46,7 @@ to it.
 - Probability-plus-magnitude pairs anywhere ("~2 of 10 futures, up to $X") — both halves on the same filter.
 - Council and Caddie briefs: an elder reasons from the brief's headline, so a mis-filtered brief poisons every seat.
 - [[135]] — write the prediction down before measuring; this is the same discipline one step later, at the summary.
+- [[214]] (2026-12-11): a cause label printed beside a count is a claim about that count's population, and a verifier's matching counts do not clear it; and [[164]]'s 2026-12-11 extension: a ruling's stated reason is run on the household where the lever it relies on has no purchase.
 
 ## Extended (2026-11-23): the population includes the caveat's direction, the count's unit, every gate before the engine, and the window
 

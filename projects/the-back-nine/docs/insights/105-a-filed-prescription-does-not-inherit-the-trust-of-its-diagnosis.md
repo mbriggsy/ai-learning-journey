@@ -3,7 +3,7 @@ title: A filed prescription does not inherit the trust of its diagnosis — audi
 date: 2026-07-27
 phase: U17 — the S5 residue sweep (the pre-work before S6)
 modules: [TODO.md, src/ui/styles/recommendation.css, src/ui/__tests__/recommendationSaveGesture.test.tsx, src/ui/devSeeds.ts, .claude/workflows/caddie.js]
-tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry, twin-face, same-facts, compileBudget, budget-leave-out, out-of-pocket-medical, oopHelpKeyFor, setup-order, omission-comment, counted-twice, replaced-screen, act-6, for-u12, stale-findings, walk-findings, register-pass, read-only-seats, cut-not-filed, plan-index]
+tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry, twin-face, same-facts, compileBudget, budget-leave-out, out-of-pocket-medical, oopHelpKeyFor, setup-order, omission-comment, counted-twice, replaced-screen, act-6, for-u12, stale-findings, walk-findings, register-pass, read-only-seats, cut-not-filed, plan-index, impossibility-claim, research-summary, cannot-be-done, requested-step, measurement-first, KTD15]
 ---
 
 ## Problem
@@ -226,3 +226,20 @@ What it adds: when the screen a finding was found on is replaced, its diagnosis 
 prescription (the 2026-10-29 extension's point, at the scale of a whole UI). Before filing a batch of findings that
 outlived a rebuild, check each against today's tree and today's register: does its screen still exist, did a later round
 fix it, does an entry already hold it, and do its drafted words break a rule written since.
+
+## Extended (2026-12-11, gap 9's plan, b9-73 and b9-74): "that step cannot be done" in a research summary is a claim about the code, and it may not cancel a requested step unread
+
+The council on gap 9 (`wf_1ab54062-e39`) and the plan request (in `4189a08e0`'s message) both asked for a measurement
+before any fixture. b9-73's first draft built the engine first instead (its KTD15), because a research summary said a
+measurement before the rule existed "cannot run the tax loop", where every budget seed lives. The session even filed a
+lesson that the request's wider reading "would have forced a throwaway replay". b9-74's deepening helper opened
+`simulate` and found the opposite: the entered run already runs the tax loop, and it can be read one future at a time
+today (`buildDraws` is exported, a named future takes one path, ledger rows can be asked for). So the skip's
+frequency, the drift from skips alone and each first rail crossing with the skip off were exact with no engine change.
+KTD15 was reversed (`1e3ec25ed`: a new U12, the measurement, opens the build), and the filed lesson was wrong on its
+facts.
+
+What it adds: the Key Insight's "impossible for WHICH fixture?" also binds a research summary written for a plan. An
+impossibility that would drop or reorder a step someone asked for is checked against the source before the plan leans
+on it: open the function the summary says cannot do it, and look for the route (an exported helper, an option, a
+one-path mode) that would. A helper's "cannot" is a report, the same as a builder's "all green" ([[157]]).

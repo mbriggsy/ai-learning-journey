@@ -3,7 +3,7 @@ title: A "this can never happen" comment is a claim about a gate, not a fact —
 date: 2026-06-27
 phase: Act 2 · U7 (confidence-statement surface)
 modules: [src/viz/bandData.ts, src/engine/simulate.ts]
-tags: [comments, invariants, fail-loud, degenerate-input, validator-boundary, producer-seam, false-guarantee, ultramode-review, docblock-reason, stated-reason, measured-claim, derivation-comment, pass-cap, GROSS_UP_MAX_PASSES, STRESS_RANGES, longer-life, life-table-cap, scan, probe, claim-word, always, floor-claim, usually, every-seed, seed-sweep, fill-to-a-line, healthline, raisedTax, higher-taxes]
+tags: [comments, invariants, fail-loud, degenerate-input, validator-boundary, producer-seam, false-guarantee, ultramode-review, docblock-reason, stated-reason, measured-claim, derivation-comment, pass-cap, GROSS_UP_MAX_PASSES, STRESS_RANGES, longer-life, life-table-cap, scan, probe, claim-word, always, floor-claim, usually, every-seed, seed-sweep, fill-to-a-line, healthline, raisedTax, higher-taxes, doc-comment-contract, row-type, wire-type, LedgerRuleYear, RULE_FIRED, kind-of-year, next-unit]
 ---
 
 ## Problem
@@ -92,3 +92,20 @@ every plan that reaches the code, and three seeds that agree are three cases. Sw
 before writing the word, and look first at plans that steer by a line or a limit (a fill to an income line, a cap, a
 rail): there the next dollar can move the other way. Where one plan breaks the claim, the word is "usually", and a test
 pins that plan on its side.
+
+## Extended (2026-12-11, gap 9's U3 review, b9-77, `a8cf41c81`, `wf_598ca53d-b5b`): a doc comment on a new row or wire type is a contract the next unit builds on
+
+U3's builder wrote the docs of `LedgerRuleYear`, the rule's yearly ledger row, with every gate green. Three independent
+seats, given the code and the plan, ran the engine on each kind of year and found three of those docs false. "The rule
+did not fire" was documented as `events === 0`, wrong both ways: a quiet Guardrails couple carries the reset bit at the
+first death, and Floor and Ceiling moves spending with no flag at all. The run-out year's rate was documented as the
+rate the year tried to draw at, and it is the capped draws. The rails were documented as absent in the first-death
+year, and they are recorded when that death is the rule's start year. No code was wrong. The chart unit (U8) would have
+built on the first doc and drawn "the rule never fired" over a chart of cuts. The docs, KTD6 and U8's step now give
+the real test, built on `RULE_FIRED`.
+
+What it adds: on a type that a later unit reads, each doc sentence is a claim about every kind of year the engine can
+produce, and the next unit will build on it without re-reading the code. Give one review seat the whole job of
+checking each sentence against each kind of year (a quiet year, the first-death year, the start year, the run-out year,
+each rule), by running the engine, not by reading. A doc on a decision should name the field that carries the decision
+([[132]]), never a test on raw inputs that only looks like it.

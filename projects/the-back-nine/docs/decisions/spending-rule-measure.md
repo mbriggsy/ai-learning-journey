@@ -8877,3 +8877,115 @@ G2 and what the give-back moved. "With; without" as above.
 Totals: 40 seed-and-setting pairs, 248,000 futures; money equal in 248,000; the record moved in 6,088; 2,055,209 years asked for less than the plan, the give-back bit in 53,153 of them and gave back $56,417,436; the spine loop ran on 20 pairs.
 
 G1 HOLDS (0 pairs with money that differs, 0 with a proof off). G2 HOLDS (0 pairs with a year recorded deeper than its draw). The give-back never bit on 18 of 40 pairs, where G1 is read on equal records.
+
+## The final form, measured: the method of the first run (2026-12-11, b9-84)
+
+Written before any figure of the run is read. The rule is the fourth rails' ruling's final form as built in
+`20fd4370d` (`docs/decisions/spending-rule-council-fourth.md`: the chair's seven steps, and the builders' twenty
+readings). Every reading below that the ruling's words do not decide is the pilot's, for the one verifier to attack.
+
+**What runs.** `scripts/measure-spending-rule.ts --u4 --g1 --rules=G,G0,FC` under the script's default arm, `final`.
+G is Guardrails at RightCapital's defaults, G0 the same with the skip off, FC Floor and Ceiling. The 14 retired
+seeds are read at 2,000 futures each; the 6 still-working seeds at 16,000 each, at the stops the date search found
+(`date` 9, `date65` 0, `dip` 5, `datesplit` 9, `daterepeat` 7, `datefixed` 0). So a count is over 2,000 futures on a
+retired seed and 16,000 on a still-working one, and never "each seed alike". The tables print with
+`--final-print=<files>[;<base files>]`.
+
+**The walk's second writing of the rule.** The engine exposes neither the steady-market savings nor the multiplier,
+so the script rebuilds both from each future's rows, in the engine's order, and holds the rebuild against every row.
+The script's final-form arm was written from the ruling, and its money reads (`finDelta`, `finRecorded`,
+`finCovered`, `finAtEssentials`) are written out in the script, not called from the engine. The one engine function
+they share is `toCents`, the cent grain. Per settled Guardrails year, in order:
+
+1. Nothing writes the multiplier before the test. The at-essentials flag is read in dollars at the cent.
+2. The start year sets the starting rate and a scale of 1. A first death after the start year sets the steady-market
+   savings to the year's savings, the starting rate to the year's rate and the scale to the multiplier as carried in.
+3. Any other year reads `x = m × Smid ÷ S ÷ A`, left to right, unless the year has no rails (run out as entered, no
+   entered dollars, no steady-market savings, or `x` not a finite number above 0).
+4. A due raise multiplies the multiplier, stopped at the plan where income covers the landing year at the full raise.
+5. R5n's gate decides a due cut and a due skip. A taken one sets `m ← max(m × f, min(m, F))` on the landing year's
+   share; a landing year with no living spending leaves `m` alone; the last year has no bound.
+6. Each due move is flagged by the landing year's recorded spending at the multiplier before and after its own step,
+   the difference snapped to the cent.
+
+**The proofs**, each read on every future of every seed and setting, and each must read 0 off:
+
+- the run-out year and all 13 tallies of each one-future run equal the many-futures run's;
+- every tested year's `x`, its two lines and its level line equal the row's own to the bit, and the row and the replay
+  agree on whether the year was tested;
+- every year's living spending taken, spending, Social Security and income not kept equal the terms and the
+  replayed multiplier's recorded figure to the bit;
+- every settled year's whole flag word (eleven bits) equals the replay's.
+
+Two planted engine faults were run against these proofs before the run, on 300 futures, each restored by saved copy
+and hash (`spendingRule.ts` back at sha256 `4209e38b`): the covered-year test put back on raw floats stops the walk
+on `surplus` at the first cut the cent grain forbids (future 40, year 13), and the landing-floor bound taken out
+turns the test's proof red on `retired` (12 and 6 years).
+
+What the proofs cannot see: a multiplier that is wrong only in years where nothing reads it. A year with no living
+spending, or one held at its essentials, records the same dollars for a range of multipliers; the multiplier is
+pinned again by the next tested year's `x`.
+
+**The build checks, each read from this run** (0 where it holds):
+
+- **Line 1** (as it stands since the second ruling): no flagged cut or skip in a watched year income covers, or
+  into a landing year income covers with it and without it. Read on the rows' flags, from the terms and the replayed
+  multiplier.
+- **B3**: no raise from at or over the plan leaves the multiplier over 1 going into a landing year income covers.
+- **B6**: the multiplier moves only by a taken cut, raise or skip, or by step 5's bound. It is carried by the proofs
+  (the replay writes the multiplier nowhere else, and every row agrees with it). It is also read from the rows alone:
+  over neighbouring years whose living spending is the multiplier's own figure in both (living spending above 0, not
+  at the essentials, no give-back), a move of more than a billionth with no cut, raise, skip or held-back raise
+  flagged on the earlier row is a failure. Reach: the rows-alone reading sees only such clean pairs.
+- **B7**: no taken cut or skip leaves the multiplier under the landing year's essentials share from at or above it.
+  Read on the replay's multipliers, so it is as good as the proofs.
+- **B8** and **B-H1's cut half** are read from the test's proof and need no count of their own: the row's `x` equals
+  a figure worked from the multiplier, the steady-market savings, the opening savings and the scale alone. No living
+  spending, cuttable dollar, entered dollar or rule dollar of the tested year is in it, so setting the year's `L` and
+  `X` to the year before's, or taking a kind's dollars out of that year, changes no cut-due flag. Reach, stated
+  beside the 0: the entered dollars still decide whether the year has rails at all (a year whose entered dollars
+  are 0 has none), and the label law reads the LANDING year's `L` and `X` by design. A raise's second test is the
+  level line, which reads the year's rate; a kind's dollars change a raise only through it. The count of such
+  releases needs a run with the kind switched off, and is read with H1p (its own method, before its run).
+- **LB**, the label law in both directions: carried by the flag proof. It is also read from the landing row: in a
+  year with exactly one move due and a row after it, the landing row's own recorded spending is compared, at the
+  cent, with the record at the multiplier the year ran on. A cut or skip flag needs a fall, a raise flag a rise, and
+  a held-back flag neither.
+- **B-death**: a first-death restart year carries no cut and no raise, fired or held back, read on the rows; that the
+  multiplier carries through it is the proofs'.
+- **G2** again: in every year the multiplier asks a cut, the living spending taken is not under the plan by more
+  than the year's draw. (G1 again needs the give-back planted out: its own run.)
+
+**Four more the build owes** (TODO, b9-83's close):
+
+- **(i)** every flagged cut, skip and raise whose recorded change in its landing year, as a raw float difference,
+  is under half a cent (0 expected since the cent grain) or under one cent, and the smallest of all.
+- **(iii)** H5 reads against the rule as built, whose saved readings count cuts the cent grain removed on `surplus`
+  with the skip off. A fall in cuts there is that fix. Any cut count quoted for `surplus` is re-derived here.
+- **(iv)** years income covers at the plan, and of them the years the multiplier asks a cut (R5t's branch that records
+  no cut at all: 0 of 679,168 on the rule as built). Witness 1's path (`dip`, future 24) is read with `--probe`.
+- (ii), Floor and Ceiling's figures against `cd7cc91f7`, is its own run on a frozen copy of that commit.
+
+**The harm lines read from this run.**
+
+- **H4**: with the skip on, the rule's lasting share is at or above the plan as entered on every seed, with no
+  exception for `dip` or `daterepeat`. With the skip off, `offtracktypical` at or above 22.90%, `mortgage` at or above
+  43.15%, every other seed at or above as entered.
+- **H5**: no "of 10" count falls against the rule as built. The base is the saved readings of the rule as built
+  (`b9-80-h123\b-retired.json` and `b-work.json`, read at `0d3caf86c`, before R5t; R5t moved no money, G1). The "of
+  10" is the script's `ofTen`.
+- **T-L's seeds and settings** are listed by the same print: every one whose lasting share is below the base's.
+
+**Reported, clearing nothing:** each move due and what became of it (flagged; held by the gate, by which half; taken
+in the last year; into a year with no living spending; stopped whole or part-way by the landing year's essentials
+share; moved the multiplier with no cent of fall), the counted cuts, raises and skips beside the base's, the
+1-in-10 deepest year, futures at the essentials, line 4 (a covered watched year, the multiplier under 1, savings at
+or above the steady path), years under the plan and the income not kept in them, and years opened with the
+multiplier under the year's own essentials share.
+
+**Written before the run, as predictions.** Every proof and build check reads 0. `surplus` with the skip off counts
+fewer cuts than the rule as built. No flagged move is under half a cent. No prediction is made for H4 or H5.
+
+**Not in this run, each with its method written before it runs:** G1 with the give-back planted out; Floor and
+Ceiling against `cd7cc91f7`; B-R5g; arm NR and the two-way table; H1p and the releases; T-L; and the trace of the
+`surplus` cut counts the build's review left open.

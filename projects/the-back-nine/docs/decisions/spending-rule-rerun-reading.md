@@ -18,7 +18,7 @@ rails go back to council a third time. But the failures are of three different k
 about each kind apart: (a) two small ones the ruling pre-registered remedies for (lines 4 and 5; both remedies are
 measured below); (b) three that are RightCapital's own rule doing what it says (raises spend savings, and nothing cuts
 after 80: line 6, Q3 and R5g); (c) two whose yardstick the verifier showed is not like for like (Q4 and R5g's
-"times an ordinary year").
+"times an ordinary year"; Q4 has since been counted like for like, and 9 of its 47 rows still fail).
 
 ## The verifier's check
 
@@ -141,6 +141,25 @@ half: at most 3.53% (`date65`), against the line of 4.4%. No bound is needed, as
   here clears them. The council should be given a like-for-like yardstick before it weighs this line: the same kind of
   year against neighbours on the same side of each age, with gated years out of the pool. The living-ratio arm (Q4's
   pre-registered remedy, arm 4) is measured and fails lines 4, 5 and 6 and this line too.
+- **The like-for-like count (added 2026-12-11, b9-79; the record's "Q4's reopen line, counted like for like"; the
+  script's own count, with its proofs there, not checked by an independent verifier and no row traced).** Both sides
+  are only the years open to the event: the rule read rails, not the start year, the rails' age under 80, and for a
+  cut R5n's gate would let one through. The yardstick is the open years next to a year of that kind in the same
+  future. Of the 47 rows, **35 read at or under 2 times** (0.88 to 1.94; as worded 2.01 to 10.51), **9 are still
+  over** (2.04 to 3.10, on six seeds), and 3 are survivor-year rows, which have no such neighbour. The 9:
+  - six are raises with spending under the plan, back toward it: a claim starting on `health` and `healthline` (2.06
+    to 2.31 times, both settings) and a person turning 65 on `dip` (2.38; skip off 2.86);
+  - two are cuts with spending already under the plan, skip on only: `surplus` at the first required withdrawal (3.10
+    times: 130 cuts in 668 open years against 86 in 1,369; 13.25 as worded) and `date65` at a claim starting (2.04:
+    2,363 in 14,087 against 800 in 9,714);
+  - one is cuts with spending above the plan: `datefixed` at a claim starting (2.08; skip off 1.74).
+  In the m = 1 column where the two passes are identical, 6 rows read over 2 times their neighbours (2.07 to 2.65),
+  all raises at a person turning 65 or a claim starting, and no cuts. There the checked premise leaves a plan event
+  one path to the rule, the level line on raises, which the amended R5p allows (a deduction, not a trace).
+- The pilot's reading of the count: most of Q4's failure was the yardstick, and what is left is small and mostly
+  benign in direction. The two rows that are not benign are the cuts under the plan, in years where, by the amended
+  R5p, a planned step's neutrality is no longer exact (neither row is traced). The stronger one (3.10 times) is 130
+  cuts on one seed; the other sits at the line (2.04). The line still fails as a line.
 
 ### Q5, R5g: the survivor's age after the first death. FAILS as worded; like for like it is about 1.6 times.
 
@@ -209,7 +228,9 @@ raise from 1 or above, and never pulls the multiplier down.
    letter does the reverse. Both costs are measured. The ruling forbids the letter by itself and a reset on a list of
    plan events. Arm 5 (a rail fires once per crossing) is measured as one way to slow the raises.
 3. **Q4 and R5g's yardstick.** Whether to re-state "a single kind of plan-event year over 2 times an ordinary year"
-   like for like before judging it, and whether the m not 1 rows then still fail.
+   like for like. Counted that way (Q4 above), 9 of the 47 rows still fail and 35 do not; the council is asked what
+   the 9 reopen, the two cuts under the plan above all, and what yardstick the survivor years get, since a survivor
+   year has no neighbour of another kind (the verifier's matched reading on `healthgap`, skip off, is about 1.6 times).
 4. **The build's one added reading, to ratify or overrule.** Where a cut and a skip are due in one year, each is taken
    only if it still lowers the landing year's draw with the other in place: the smaller alone, else the larger alone,
    else both; and a skip after a raise is tested at the raised multiplier (the ruling's header; the plan's R5n). On

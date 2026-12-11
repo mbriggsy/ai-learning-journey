@@ -60,6 +60,8 @@
  *    pre-registered remedies (Q1, for lines 4 and 5), alone and together, with the readings the pilot settled.
  *  - `--rerun-print=<file>,<file>`: the re-run's tables for one arm (stand lines with their mechanical verdicts, the
  *    reports, Q2's restart lines, Q4's single kinds by the year fired and by the year landed, the run-out re-read).
+ *  - `--q4-like=<arm-1 files>`: Q4's reopen line counted like for like (each kind of year against its open neighbouring
+ *    years), printed from `--u4 --arm=built` reading files written since 2026-12-11.
  *  - `--q3=<arm-1 files>;<letter-arm files>`: Q3's run-out ages over the rebuilt rule's run-outs with no cut first.
  *  - `--vs=<arm-1 files>;<other arm's files>`: one arm against the rebuilt rule (the counts, Q1's line 2, the survivor
  *    years' single kinds, fact 4 and the deepest year).
@@ -1408,6 +1410,12 @@ interface U4RowsReading {
    *  in them; by the kind of the year fired, by the kind of the year landed in, and the neighbouring years of each kind
    *  (a year next to one of that kind and not itself of it, read by the year fired). */
   kinds?: { fired: KindTable; landing: KindTable; neighbour: KindTable }
+  /** Q4 like for like (2026-12-11, by the year fired): the same tallies over only the years OPEN to the event, for a cut
+   *  and for a raise apart. A year is open to a cut when the rule read rails that year, it is not the year the rule
+   *  anchors (the start year, whose rate is its centre by construction), the rails' age is under the cut's age and R5n's
+   *  gate would let a cut through were one due; open to a raise on the first three alone, at the raise's age. `own` files each open year under its kinds (the ordinary year too); `neighbour` files an
+   *  open year next to a year of a kind, and not itself of it, under that kind. */
+  likeKinds?: Record<'cut' | 'raise', { own: KindTable; neighbour: KindTable }>
   /** Cuts by the year they were fired, counted from the first-death year, with the settled years then. */
   firedBySince?: Record<SinceBin, { cuts: number; years: number }>
   /** Events with a year after them to land in. */
@@ -1619,6 +1627,7 @@ function newRowsReading(maxH: number, limited: boolean): U4RowsReading {
     badCutAfterRestartByYear: byYear(),
     swapFutures3: 0,
     kinds: { fired: newKindTable(), landing: newKindTable(), neighbour: newKindTable() },
+    likeKinds: { cut: { own: newKindTable(), neighbour: newKindTable() }, raise: { own: newKindTable(), neighbour: newKindTable() } },
     firedBySince: Object.fromEntries(SINCE_BINS.map((b) => [b, { cuts: 0, years: 0 }])) as Record<SinceBin, { cuts: number; years: number }>,
     landedEvents: { cut: 0, raise: 0, skip: 0 },
     fcCovered: { yearsStrict: 0, yearsLoose: 0, futuresStrict: 0, futuresLoose: 0 },
@@ -1909,8 +1918,13 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
       let raisePred = false
       let raiseHeldWhole = false
       let raiseTrimmed = false
+      /** The rule read rails this year (a tested year with a centre): the only years a cut or a raise can fire in. */
+      let railsRead = false
+      /** The year the rule anchors (the start year): its rate is its centre by construction, so nothing can fire. */
+      let anchorYear = false
       if (!anchored) {
         anchored = true
+        anchorYear = true
         startingRate = rate
         centreScale = 1
         levelCentre = ARM === 'letter' ? rate : undefined
@@ -1947,6 +1961,7 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
           if (!rowNoRails || ry.rails !== undefined) acc.railsMismatch++
           if (age < settings.cutBeforeAge && rrNoRails === 'none') rrNoRails = cause
         } else {
+          railsRead = true
           const upper = (1 + settings.cutTriggerShare) * centre
           const lower = (1 - settings.raiseTriggerShare) * Math.min(centre, startingRate)
           // The rails' two tests: the rate against its rails, or (arm 4) the living ratio over the scale against 1.
@@ -2154,6 +2169,28 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
         for (const k of yearKinds(t + 1)) add(acc.kinds.landing[k])
         const nb = new Set<KindKey>([...(t - 1 >= sy ? yearKinds(t - 1) : []), ...yearKinds(t + 1)])
         for (const k of nb) if (k !== 'ordinary' && !ksT.includes(k)) add(acc.kinds.neighbour[k])
+        // Q4 like for like: the same filing over only the years open to the event. A cut is let through by R5n's gate
+        // exactly as the settle above takes one that is due (the two covered halves, then the both-due choice).
+        let cutPasses = true
+        if (ARM !== 'letter') {
+          if (watchedCovered || landingCovered(base)) cutPasses = false
+          else if (skipDue) {
+            const cutIsSmaller = cutFactor >= skipFactor
+            if (landingCovered(base * Math.max(cutFactor, skipFactor))) cutPasses = cutIsSmaller
+            else if (landingCovered(base * Math.min(cutFactor, skipFactor))) cutPasses = !cutIsSmaller
+          }
+        }
+        const cutOpen = railsRead && !anchorYear && age < settings.cutBeforeAge && cutPasses
+        const raiseOpen = railsRead && !anchorYear && age < settings.raiseBeforeAge
+        if (cutDue && cutPasses !== takeCut) throw new Error(`${ctx.key}, future ${ctx.p}, year ${t}: the like-for-like gate reads ${cutPasses} where the settle took ${takeCut}`)
+        if ((cut && !cutOpen) || (raise && !raiseOpen)) throw new Error(`${ctx.key}, future ${ctx.p}, year ${t}: an event fired in a year the like-for-like count calls closed to it (cut ${cut}/${cutOpen}, raise ${raise}/${raiseOpen})`)
+        if (acc.likeKinds !== undefined) {
+          for (const [open, lk] of [[cutOpen, acc.likeKinds.cut], [raiseOpen, acc.likeKinds.raise]] as const) {
+            if (!open) continue
+            for (const k of ksT) add(lk.own[k])
+            for (const k of nb) if (k !== 'ordinary' && !ksT.includes(k)) add(lk.neighbour[k])
+          }
+        }
       }
       // Remedy 4 (R4-a to R4-c), the last step of the settle: m returns to 1 as the year's result, a raise fired this
       // year undone or trimmed to 1. Its test is the gate's watched half (after the hold) and the steady-market savings
@@ -3621,6 +3658,98 @@ function printCosts(arm1: readonly U4SeedReading[], letter: readonly U4SeedReadi
   )
 }
 
+/** Q4's reopen line counted a second way, like for like (2026-12-11), by the year fired. The ruling's line holds each
+ *  kind of plan-event year against every ordinary year in the same multiplier split; that pool mixes in years where the
+ *  event cannot fire. Here both sides are only the years OPEN to the event (`likeKinds`), and the yardstick is the open
+ *  years next to a year of that kind. Prints the rows either count marks, never the whole table. */
+function printQ4Like(readings: readonly U4SeedReading[]): void {
+  const commits = [...new Set(readings.map((r) => r.commit))].join(', ')
+  console.log(`#### Q4 like for like: each kind of year against its open neighbouring years (arm 1, engine at ${commits})\n`)
+  console.log(
+    'By the year fired, on the same settled Guardrails years with a year after them to land in as R.5a. A year is **open to a cut** when the rule read rails that year, it is not the start year (where the rule anchors, so the rate is its centre and nothing can fire), the rails’ age (R5g) is under the cut’s age and R5n’s gate would let a cut through were one due (neither the watched year nor the landing year covered, and the both-due choice not holding it back). A year is **open to a raise** when the rule read rails, it is not the start year and the rails’ age is under the raise’s age. Every cut and every raise fired sits in a year open to it (the script stops if one does not), so the event counts are R.5a’s and only the years counted change. "Open neighbours" are the open years next to a year of that kind and not themselves of it, in the same future; "open ordinary" is the ordinary years that are open. Each year is filed under the multiplier it opened with, as in R.5a, and cap releases are left out of the raise rate as there. A row is printed where a kind has at least 50 events in the split and reads over 2 times: the ordinary rate as the ruling words it, or the open neighbours’ rate, or the open ordinary years’ rate; or where it has 50 events and its open neighbours fired none. A survivor year has no open neighbour (the only year of another kind next to one is the first-death year, where the rule starts again and reads no rails), so it is held against the open ordinary years alone, which still differ from it in how the multiplier got above 1. "m = 1, identical" is R.5a’s last column (the ruling’s "defect to trace" split).\n',
+  )
+  const LS = ['lt', 'gt', 'eqP'] as const
+  const LS_LABEL: Record<(typeof LS)[number], string> = { lt: 'm < 1', gt: 'm > 1', eqP: 'm = 1, identical' }
+  const rows: string[][] = []
+  const worded: string[] = []
+  const wordedDefect: string[] = []
+  const overNb: string[] = []
+  const noNb: string[] = []
+  const overOrd: string[] = []
+  const wordedThen = { over: 0, under: 0, none: 0, survivor: 0 }
+  const defectThen = { over: 0, under: 0, none: 0, survivor: 0 }
+  let eventGaps = 0
+  for (const r of readings) {
+    for (const k of GK) {
+      const w = r.rules[k]?.rows
+      const kt = w?.kinds
+      const lk = w?.likeKinds
+      if (kt === undefined || lk === undefined) continue
+      for (const kind of KINDS) {
+        if (kind === 'ordinary') continue
+        for (const dir of ['cut', 'raise'] as const) {
+          const events = (x: KT) => (dir === 'cut' ? x.cuts : x.raises - x.released)
+          const rate = (x: KT) => (x.years === 0 ? Number.NaN : events(x) / x.years)
+          const cell = (x: KT) => (x.years === 0 ? dash : `${pct(rate(x), 2)} (${n0(events(x))} in ${n0(x.years)})`)
+          for (const s of LS) {
+            const asWorded = ktOf(kt.fired[kind], s)
+            const ordinary = ktOf(kt.fired.ordinary, s)
+            const own = ktOf(lk[dir].own[kind], s)
+            const nb = ktOf(lk[dir].neighbour[kind], s)
+            const ordOpen = ktOf(lk[dir].own.ordinary, s)
+            if (events(own) !== events(asWorded)) eventGaps++
+            if (events(asWorded) < 50) continue
+            const over = (a: KT, b: KT): number => (rate(b) > 0 ? rate(a) / rate(b) : Number.NaN)
+            const wRatio = over(asWorded, ordinary)
+            const nRatio = over(own, nb)
+            const oRatio = over(own, ordOpen)
+            const isWorded = wRatio > 2
+            const isNb = nRatio > 2
+            // A survivor year's only neighbour of another kind is the first-death year, which reads no rails: it has no
+            // open neighbour by construction, so the neighbour yardstick says nothing about it either way.
+            const hasNb = kind !== 'survivor'
+            const isNone = hasNb && !(rate(nb) > 0)
+            const isOrd = oRatio > 2
+            if (!(isWorded || isNb || isNone || isOrd)) continue
+            const tag = `${r.key} ${KIND_LABEL[k]}, ${KIND_YEAR_LABEL[kind]}, ${dir}s, ${LS_LABEL[s]}`
+            const x = (v: number) => (Number.isFinite(v) ? `${v.toFixed(2)}×` : dash)
+            const then = s === 'eqP' ? defectThen : wordedThen
+            if (isWorded) {
+              ;(s === 'eqP' ? wordedDefect : worded).push(`${tag}: ${x(wRatio)}`)
+              if (!hasNb) then.survivor++
+              else if (isNone) then.none++
+              else if (isNb) then.over++
+              else then.under++
+            }
+            if (isNb) overNb.push(`${tag}: ${x(nRatio)} (${n0(events(own))} in ${n0(own.years)} against ${n0(events(nb))} in ${n0(nb.years)})`)
+            if (isNone) noNb.push(`${tag}: ${n0(events(own))} in ${n0(own.years)} against ${n0(events(nb))} in ${n0(nb.years)}`)
+            if (isOrd) overOrd.push(`${tag}: ${x(oRatio)}`)
+            rows.push([sn(r), KIND_LABEL[k], KIND_YEAR_LABEL[kind], `${dir}s`, LS_LABEL[s], cell(asWorded), `${x(wRatio)}${isWorded ? ' **over 2×**' : ''}`, cell(own), hasNb ? cell(nb) : 'no open neighbour', !hasNb ? dash : isNone ? 'none fired' : `${x(nRatio)}${isNb ? ' **over 2×**' : ''}`, cell(ordOpen), `${x(oRatio)}${isOrd ? ' **over 2×**' : ''}`])
+          }
+        }
+      }
+    }
+  }
+  table(['Seed', 'Rule', 'Kind of year', 'Event', 'Split', 'As the ruling words it: rate (events in years)', '× every ordinary year', 'Open years of that kind', 'Open neighbours', '× open neighbours', 'Open ordinary years', '× open ordinary'], rows)
+  console.log(`Events in the open years of a kind against R.5a’s events for it: ${n0(eventGaps)} cells differ (every kind, event and split on every seed and setting).\n`)
+  const survivor = (xs: readonly string[]) => xs.filter((x) => x.includes(', a survivor year, '))
+  const notEq = (xs: readonly string[]) => xs.filter((x) => !x.endsWith(LS_LABEL.eqP) && !x.includes(`${LS_LABEL.eqP}:`))
+  const eq = (xs: readonly string[]) => xs.filter((x) => x.includes(`${LS_LABEL.eqP}:`))
+  const verdict = (line: string, fails: readonly string[]): Verdict => ({ line: `${line} (${n0(fails.length)} rows)`, holds: fails.length === 0, worst: fails.length === 0 ? 'No such row on any seed, either setting.' : '', fails: [...fails] })
+  printVerdicts([
+    verdict('Q4’s reopen line as the ruling words it, by the year fired (at least 50 events in an m ≠ 1 split, over 2× every ordinary year)', worded),
+    verdict('The same line like for like (at least 50 events in an m ≠ 1 split, over 2× the open neighbours)', notEq(overNb)),
+    verdict('A kind with at least 50 events in an m ≠ 1 split whose open neighbours fired none (no rate to hold it against)', notEq(noNb)),
+    verdict('The same line against the open ordinary years (at least 50 events in an m ≠ 1 split, over 2×)', notEq(overOrd)),
+    verdict('R5g’s survivor line against the open ordinary years, its only yardstick here (m ≠ 1; a survivor year has no open neighbour)', survivor(notEq(overOrd))),
+    verdict('The m = 1 identical-passes rows over 2× every ordinary year with 50 or more events (the ruling’s "defect to trace")', wordedDefect),
+    verdict('Those like for like (over 2× the open neighbours, m = 1 identical)', eq(overNb)),
+    verdict('Those whose open neighbours fired none (m = 1 identical)', eq(noNb)),
+    verdict('Those against the open ordinary years (m = 1 identical)', eq(overOrd)),
+  ])
+  console.log(`Of the ${n0(worded.length)} rows over the line as worded (m ≠ 1): ${n0(wordedThen.over)} are still over 2× against their open neighbours, ${n0(wordedThen.under)} are at or under 2×, ${n0(wordedThen.none)} have open neighbours that fired none, and ${n0(wordedThen.survivor)} are survivor-year rows, which have no open neighbour. Of the ${n0(wordedDefect.length)} m = 1 rows: ${n0(defectThen.over)} still over, ${n0(defectThen.under)} at or under, ${n0(defectThen.none)} with none fired, ${n0(defectThen.survivor)} survivor-year rows.\n`)
+}
+
 async function u4Main(arg: (flag: string) => string | undefined): Promise<void> {
   const kinds = (arg('rules')?.split(',') ?? [...RULE_KINDS]) as RuleKind[]
   for (const k of kinds) if (!RULE_KINDS.includes(k)) throw new Error(`unknown rule ${k} (G, G0 or FC)`)
@@ -3637,6 +3766,11 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
   const rerunFrom = arg('rerun-print')
   if (rerunFrom !== undefined) {
     printRerun(loadU4(rerunFrom))
+    return
+  }
+  const q4Like = arg('q4-like')
+  if (q4Like !== undefined) {
+    printQ4Like(loadU4(q4Like))
     return
   }
   const q3 = arg('q3')
@@ -3698,7 +3832,7 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
 
 async function main(): Promise<void> {
   const arg = (flag: string) => process.argv.find((a) => a.startsWith(`--${flag}=`))?.slice(flag.length + 3)
-  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
+  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q4-like=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
     await u4Main(arg)
     return
   }

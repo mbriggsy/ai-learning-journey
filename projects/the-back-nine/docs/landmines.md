@@ -335,6 +335,8 @@ even when one exists; the plain `/` route is the Unlock check.
 
 ## The unit test suite
 
+- **(b9-76, 12-11) The constants gate reads every file under `src`, tests included, and a hand fixture can type one of its figures by accident.** `src/engine/constants/__tests__/constants.shape.test.ts` ("no distinctive value appears in any src file outside the constants module") fails on a bare `72_000` anywhere (the 2026 §415(c) ceiling), as on each figure in its `DISTINCTIVE` list. Run that file before a commit that adds a `src` file or a dollar literal; it is not among "the tests the change reaches" by import. Do not take the figure off the list: write the fixture's figure as the arithmetic it is (`80_000 - 8_000`), as `spendingRule.test.ts` does. A comma form in a comment ("72,000") does not match.
+
 - **(b9-66, 12-10) A budget household in a seed or a test needs its out-of-pocket card answered, or it builds no run.** Under a governing budget a blank `health.oopMedicalAnnual` is a still-needed fact (`budgetOopOwed`, `missingRequiredFacts`), so `buildSpineParams` and `buildDateInput` return null and every composer over them returns nothing: the first run of the change failed nine tests in four files that way, each a budget built on a seed with a blank card (a line helper returning `undefined`, "expected 'not-asked' to be 'waiting-on-w'"). Give the draft an answered figure: `0` runs exactly as the blank used to (`ANSWERED_NO_OOP` in `src/ui/devSeeds.ts`; `answeredOop` in `src/intake/__tests__/typedBelowWitnesses.ts`). A draft that turns a budget ON over a seed with no budget needs it too.
 
 - **(b9-cloud-27, 12-07) The constants gate reads comments too: a derivation comment that TYPES a canonical figure reds CI.**
@@ -460,6 +462,8 @@ tests
   (b9-35) is the same trap from the `useSlotRun` side. To find which run: log `params.paths` in `engineRunLane` and run the file whole.
 
 ## The fit gate and e2e
+
+- **(b9-76, 12-11) `e2e/rc-screens.spec.ts`, "RC6 · Cash Flows: the rows landing move no tap target", `?seed=tablewidest`, failed once on CI and passed on a re-run of the same commit** (`42a47ad26`, run 48710361886, `verify-fit-2`): "the select painted before the rows landed: otherwise the walk compares nothing", with `beforeRows=0` (the table was already in the first sampled frame, though the arm delays every worker message by 400 ms). The commit changed no UI. One sighting: on a second, give the arm a wait for the select's first paint before it starts sampling.
 
 - **(b9-62, 12-10) The whole fit harness on this laptop: 276 tests in 13.1 minutes at the config's 30% workers, and under
   that load two `dip` computing-window arms (`RC4 ported · the computing window`, both sizes) timed out on "the seed never
@@ -795,6 +799,8 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
   is overwritten; docs are safe.
 
 ## Citations and the doc gates
+
+- **(b9-76, 12-11) A row `list-missed.mjs` maps is not a row that was right before the change.** The helper's `paths` map now names `taxOverlay.ts`, `simulate.ts`, `model.ts`, `decumulation.ts`, `engineProtocol.ts`, `engineWire.ts` and `sequencing.ts` (its copy before that edit is `list-missed.before-b9-76.mjs` beside it). Of the 18 bare continuations it mapped and `apply-missed.mjs` moved on 12-11, two in `docs/architecture.md` pointed at the wrong lines before the change, and the move kept them wrong by the same shift. Read a moved row's target line before the commit, and fix a wrong one by content.
 
 - **(b9-66, 12-10) `list-missed.mjs` prints `:?` for every cited file missing from its `paths` map, and a filter that drops `:?` rows hides the changed files it never knew.** Its map holds three files, and `apply-missed.mjs` beside it holds its own copy of the map: add each file the commit changed (and `backlog.md` when the register grew) to BOTH before reading the rows. On this commit `devSeeds.ts` and `backlog.md` were missing, and four live bare citations sat among 28 `:?` rows, 21 of them one untouched file's.
 
@@ -1204,6 +1210,8 @@ chair; chair from a digest script, never the raw result, and expect the window t
 - **(2026-09-13 evening)** the council-log's table header repeats per section — anchor an insert on the FIRST DATA ROW, never the header
 
 ## Claude Code, workflows and sessions
+
+- **(b9-75 and b9-76, 12-10/11) A helper's long report arrives cut off in its idle notice.** Ask a seat for its findings in its reply (the harness refuses report files from subagents), cap the length in the brief, and ask for the rest by `SendMessage` naming the sentence it stopped at: the seat keeps its context and answers in one turn. b9-76's builder report was cut mid-section and came whole on one ask.
 
 - **(b9-cloud-30, 12-08) Claude Code's Bash safety check refuses a heredoc that holds backticks and `${…}` template
   strings** as a possible removal it cannot parse (a python edit of `copy.ts` slots twice). Write the edit script to the

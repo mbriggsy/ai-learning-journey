@@ -800,6 +800,8 @@ said squeaky clears `temp/` UNCONDITIONALLY; its step 4 now deletes only the clo
 
 ## Citations and the doc gates
 
+- **(b9-77, 12-11) `pnpm doc:reanchor HEAD --apply` also rewrites line citations inside `src` comments** (25 edits in 15 source and test files on `a8cf41c81`). They are comment-only, but they land after a typecheck taken before the apply, and they belong in the commit: run `pnpm typecheck` and `pnpm lint` after the apply, and check each such file's diff is citation numbers alone.
+
 - **(b9-76, 12-11) A row `list-missed.mjs` maps is not a row that was right before the change.** The helper's `paths` map now names `taxOverlay.ts`, `simulate.ts`, `model.ts`, `decumulation.ts`, `engineProtocol.ts`, `engineWire.ts` and `sequencing.ts` (its copy before that edit is `list-missed.before-b9-76.mjs` beside it). Of the 18 bare continuations it mapped and `apply-missed.mjs` moved on 12-11, two in `docs/architecture.md` pointed at the wrong lines before the change, and the move kept them wrong by the same shift. Read a moved row's target line before the commit, and fix a wrong one by content.
 
 - **(b9-66, 12-10) `list-missed.mjs` prints `:?` for every cited file missing from its `paths` map, and a filter that drops `:?` rows hides the changed files it never knew.** Its map holds three files, and `apply-missed.mjs` beside it holds its own copy of the map: add each file the commit changed (and `backlog.md` when the register grew) to BOTH before reading the rows. On this commit `devSeeds.ts` and `backlog.md` were missing, and four live bare citations sat among 28 `:?` rows, 21 of them one untouched file's.
@@ -1210,6 +1212,8 @@ chair; chair from a digest script, never the raw result, and expect the window t
 - **(2026-09-13 evening)** the council-log's table header repeats per section — anchor an insert on the FIRST DATA ROW, never the header
 
 ## Claude Code, workflows and sessions
+
+- **(b9-77, 12-11) The editor's diagnostics lag the tree.** For minutes after a review seat deleted its probe files (`zz-probe-*`, `zz-verify-*`) the session kept receiving their type errors, and one test file showed an error the project's own `tsc` does not raise (the language server runs a newer TypeScript). `git status --short -uall` says what is in the tree and `pnpm typecheck` says what compiles; never chase a diagnostic on a file `git status` does not list.
 
 - **(b9-75 and b9-76, 12-10/11) A helper's long report arrives cut off in its idle notice.** Ask a seat for its findings in its reply (the harness refuses report files from subagents), cap the length in the brief, and ask for the rest by `SendMessage` naming the sentence it stopped at: the seat keeps its context and answers in one turn. b9-76's builder report was cut mid-section and came whole on one ask.
 

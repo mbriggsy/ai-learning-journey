@@ -85,6 +85,43 @@ export const ledgerRowEndTotal = (r: Pick<LedgerLoopRow, 'end' | 'inherited'>): 
 export const ledgerRowInheritedSpent = (r: Pick<LedgerLoopRow, 'inherited'>): number =>
   (r.inherited ?? []).reduce((s, e) => s + (e.taken - e.movedToTaxable), 0)
 
+/** A year's OPENING SAVINGS (map gap 9, the reacting-spending plan's KTD9; R29): the year's invested total, the HSA
+ *  and every inherited ledger included, after any market drop, less an inherited balance that leaves the run that year
+ *  (an account left to someone else: never the household's that year, so a rate over it would read low). The one
+ *  figure a withdrawal rate divides by, for both spending rules, both loops and every chart. With nothing leaving it
+ *  is the total itself (never `− 0`). */
+export const openingSavings = (total: number, inheritedLeaving: number | undefined): number =>
+  inheritedLeaving === undefined ? total : total - inheritedLeaving
+
+/** The WATCHED DOLLARS of a year (KTD9, the plan's R5d): what the accounts paid toward the year — the three draws, the
+ *  HSA's spending and each inherited IRA's spent part. Never a conversion, never a required withdrawal moved to the
+ *  brokerage account (both move money between accounts), never an inherited balance that left the run. */
+export const watchedDollars = (
+  taxable: number,
+  pretax: number,
+  roth: number,
+  hsaSpend: number,
+  inheritedSpent: number | undefined,
+): number => {
+  const general = taxable + pretax + roth + hsaSpend
+  return inheritedSpent === undefined ? general : general + inheritedSpent
+}
+
+/** The WATCHED RATE (KTD9, R29): the year's watched dollars over its opening savings, a fraction (0.04 is 4%). On the
+ *  overlay-free spine the dollars are the year's net withdrawal. With no savings to divide by it is 0, never a
+ *  not-a-number: a caller that must tell "no rate" from "a rate of 0" reads the opening savings itself. */
+export const watchedRate = (dollars: number, opening: number): number => (opening > 0 ? dollars / opening : 0)
+
+/** A sink row's opening savings: {@link openingSavings} over {@link ledgerRowStartTotal} and the row's leaving
+ *  inherited balances, summed in ledger order. */
+export const ledgerRowOpeningSavings = (r: Pick<LedgerLoopRow, 'start' | 'inherited'>): number =>
+  openingSavings(ledgerRowStartTotal(r), r.inherited?.reduce((s, e) => s + e.leftTheRun, 0))
+
+/** A sink row's watched dollars: {@link watchedDollars} over the row's own draws, HSA spend and
+ *  {@link ledgerRowInheritedSpent}. */
+export const ledgerRowWatchedDollars = (r: Pick<LedgerLoopRow, 'draw' | 'hsaSpend' | 'inherited'>): number =>
+  watchedDollars(r.draw.taxable, r.draw.pretax, r.draw.roth, r.hsaSpend, r.inherited === undefined ? undefined : ledgerRowInheritedSpent(r))
+
 /** The GENERAL-drawable total (taxable + pretax + roth) — what a year's spending withdrawal can
  *  actually be funded from. The `hsa` bucket is excluded: it pays only the qualified-medical cap
  *  (U3 · M5), never general spending. */

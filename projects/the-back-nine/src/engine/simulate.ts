@@ -70,6 +70,7 @@ import {
   type NamedFuture,
   type PersonInputs,
   type SimulationParams,
+  type SpendingRuleYearTerms,
   type StockShock,
   type SurvivorConditioned,
   type SurvivorSpendingBasis,
@@ -600,6 +601,11 @@ export function cashTermsForYear(
   /** The pay check (KTD6): the clamped year's terms the overlay composes into the shortfall — present
    *  in exactly the years `workingYearOutside` is, and only when W is. `undefined` otherwise. */
   readonly workingYearCheck: WorkingYearCheckTerms | undefined
+  /** Map gap 9 (the reacting-spending plan's KTD3): what the year hands a spending rule — its need before the hold at
+   *  0, its living spending and the dollars a cut may take. Present only when the run carries `spendingRule`, and
+   *  never in a clamped working year (a living worker puts the year before the rule's start, R5a). Pure observation:
+   *  each figure is worked out beside the expressions above, which it never feeds. */
+  readonly spendingRuleTerms: SpendingRuleYearTerms | undefined
 } {
   // W keys the check AND the earnings test (KTD1): a W-present caller holds the path's schedule, and
   // a schedule on a W-absent run is a wiring fault — either mismatch fails loud (burned/062).
@@ -633,6 +639,11 @@ export function cashTermsForYear(
   // out-of-window 0. The anchor reads PLANNED retirement offsets (windows are calendar-
   // planned; only the ratio is path-realized), so the expansion is deterministic + CRN-safe.
   const budget = params.budget
+  // Map gap 9 (KTD3): a spending rule's year terms, worked out only when the run carries a rule, in locals of their
+  // own beside the spend below. Under a budget the cuttable dollars are the year's extras (the survivor share and
+  // any line at its own rate applied), captured where the budget's three terms are in scope.
+  const spendingRule = params.spendingRule
+  let ruleExtras = 0
   let spending: number
   let essentialsSpending: number
   if (budget !== undefined) {
@@ -656,6 +667,7 @@ export function cashTermsForYear(
     }
     essentialsSpending = sticky + r * scalableEssentials
     spending = essentialsSpending + r * discretionary
+    if (spendingRule !== undefined) ruleExtras = r * discretionary
   } else {
     spending = allAlive
       ? params.annualSpendingReal
@@ -665,6 +677,32 @@ export function cashTermsForYear(
           params.survivorOopMedicalReal,
         )
     essentialsSpending = spending
+  }
+  // The rule's living spending L and cuttable dollars X (KTD3), read HERE, before the loan joins the spend: a loan is
+  // in neither (R6). The entered out-of-pocket medical is left out of L, held to the year's spending: the budget
+  // folds it into its fixed part and has no field for it, so the rule carries it (`heldMedicalReal`); without a
+  // budget it is the survivor lean's own figure.
+  let ruleLiving = 0
+  let ruleCuttable = 0
+  if (spendingRule !== undefined) {
+    const medical = budget !== undefined ? spendingRule.heldMedicalReal : params.survivorOopMedicalReal
+    const m = medical === undefined ? 0 : Math.min(medical, spending)
+    ruleLiving = spending - m
+    if (budget !== undefined) {
+      ruleCuttable = Math.min(ruleExtras, ruleLiving)
+    } else {
+      const hold = spendingRule.holdFigureReal
+      if (hold === undefined) {
+        throw new Error(
+          '[simulate] cashTermsForYear: a spending rule on a plan with no budget needs its hold figure (holdFigureReal): without it there is no telling what a cut may take',
+        )
+      }
+      // The hold figure steps down in a survivor year the way the spending does (the medical held whole), and only
+      // THEN is held to the year's spending: holding first would step it twice. A figure above the spending is never
+      // refused (R28): it leaves nothing to cut.
+      const stepped = allAlive ? hold : budgetlessSurvivorSpending(hold, params.survivorSpendingRatio, params.survivorOopMedicalReal)
+      ruleCuttable = Math.max(0, spending - Math.max(Math.min(stepped, spending), m))
+    }
   }
 
   if (incomeOut) {
@@ -834,6 +872,12 @@ export function cashTermsForYear(
     loanReal,
     workingYearOutside,
     workingYearCheck,
+    // The rule's year terms (KTD3). `netUnclamped` is the expression `net` holds at 0, written again here so the
+    // line above stays as it was.
+    spendingRuleTerms:
+      spendingRule !== undefined && !clamped
+        ? { netUnclamped: spending - earned - sel.gross - ss, living: ruleLiving, cuttable: ruleCuttable }
+        : undefined,
   }
 }
 

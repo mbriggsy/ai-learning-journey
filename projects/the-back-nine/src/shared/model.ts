@@ -1248,6 +1248,126 @@ export interface LedgerYearRow extends LedgerLoopRow {
 }
 
 // ---------------------------------------------------------------------------
+// A spending rule that reacts to the markets (map gap 9: Guardrails, and Floor and Ceiling;
+// `docs/plans/features/reacting-spending-build-spec.md`).
+// ---------------------------------------------------------------------------
+
+/** Guardrails' settings (the plan's R1, R4; RightCapital's form). Every share and size is a FRACTION (0.2 is 20%;
+ *  insight 188), and the params carry every number: the engine reads no default (KTD1). */
+export interface GuardrailsSettings {
+  readonly style: 'guardrails'
+  /** A cut can fire only in a year the first person's age is under this (R5g). */
+  readonly cutBeforeAge: number
+  /** A raise can fire only in a year the first person's age is under this (R5g). */
+  readonly raiseBeforeAge: number
+  /** How far above its rail's centre the year's watched rate must run to fire a cut (0.2: more than 20% above). */
+  readonly cutTriggerShare: number
+  /** How far below its rail's centre the year's watched rate must run to fire a raise. */
+  readonly raiseTriggerShare: number
+  /** The cut's size, as a share of living spending (0.1 cuts 10%). 0 turns the cut off. */
+  readonly cutSize: number
+  /** The raise's size. 0 turns the raise off. */
+  readonly raiseSize: number
+  /** Skip the year's inflation raise after a year whose return, before inflation, was zero or less (R5i, KTD5). */
+  readonly skipInflationAfterLoss: boolean
+  /** The starting withdrawal rate: worked out by the run (R5r), or the household's own typed fraction. */
+  readonly startingRate: 'calculated' | number
+}
+
+/** Floor and Ceiling's settings (R2, R4): how far under and over the plan's own living spending the rule may go,
+ *  each a FRACTION (0.15 is 15% below). */
+export interface FloorCeilingSettings {
+  readonly style: 'floor-and-ceiling'
+  readonly lowerShare: number
+  readonly upperShare: number
+}
+
+/** The spending rule a run carries (KTD1): one style's settings, and the two figures the engine cannot find
+ *  elsewhere, each present only where it applies. */
+export type SpendingRule = (GuardrailsSettings | FloorCeilingSettings) & {
+  /** A plan with NO budget: how much of the one spending figure has to hold (R8), a yearly figure in real dollars.
+   *  A cut never takes the year's spending below it. Stepped down in a survivor year the way the spending is, then
+   *  held to the year's spending (KTD3), so a figure above the spending is never refused here (R28). Never written
+   *  beside a budget, whose own essential lines are the figure. */
+  readonly holdFigureReal?: number
+  /** A plan WITH a budget: the entered out-of-pocket medical (real dollars a year), which the compiled budget folds
+   *  into its fixed part and has no field for (KTD3). The rule leaves it out of living spending, so no cut or raise
+   *  moves it. Without a budget the same figure is {@link SimulationParams.survivorOopMedicalReal}. */
+  readonly heldMedicalReal?: number
+}
+
+/** What one year hands a spending rule (KTD3), from the same call that set the year's net (`cashTermsForYear`):
+ *  the plan as entered, in the pieces a rule moves. With a rule's multiplier `m`, the year's spending under the
+ *  rule is the entered spending plus `max(−cuttable, (m − 1) × living)`, and its net is `netUnclamped` plus that
+ *  same amount, held at 0. */
+export interface SpendingRuleYearTerms {
+  /** The year's portfolio-funded need before it is held at 0: spending (loans included) less every income. */
+  readonly netUnclamped: number
+  /** L: the year's living spending as entered. Loans and the entered out-of-pocket medical are in neither it nor
+   *  any figure a rule moves (R6). */
+  readonly living: number
+  /** X: the dollars a cut may take. Under a budget, the year's extras; without one, the spending above the larger
+   *  of the hold figure and the medical. Never below 0, never above `living`. */
+  readonly cuttable: number
+}
+
+/** "No value" in a spending rule's reading: a numeric sentinel, never `NaN` or `Infinity` (it crosses the wire and
+ *  is saved; KTD7). No ratio, year or dollar figure a rule reads is ever negative. */
+export const RULE_NO_VALUE = -1
+
+/** A spending rule's reading from its own pass on the run's futures (the reacting-spending plan's KTD7): what the
+ *  rule's row, its four facts (R13) and the rule's date are reduced from. Every ratio and dollar figure is LIVING
+ *  spending under the rule against that year's living spending as entered; loans, medical, premiums and tax are in
+ *  neither side. It holds no per-future-per-year array. */
+export interface SpendingRuleRead {
+  readonly style: SpendingRule['style']
+  /** Fraction of futures whose savings lasted under the rule. Continuous, pre-quantization. */
+  readonly survivalFraction: number
+  /** Per future: the year the money ran out under the rule, or {@link NEVER_DEPLETED}. Aligned with the entered
+   *  pass's `depletionYears`. */
+  readonly depletionYears: readonly DepletionYear[]
+  /** Per future: the lowest ratio the rule asked for in any year up to the year the future ran out, with that
+   *  year and its two dollar figures. A future the rule never took below the plan reads 1; one the rule never
+   *  started in reads {@link RULE_NO_VALUE} in all four. */
+  readonly lowestRatio: readonly number[]
+  readonly lowestRatioYear: readonly number[]
+  readonly lowestRuleLiving: readonly number[]
+  readonly lowestPlanLiving: readonly number[]
+  /** Per future: Guardrails' cuts that changed the next year's spending. */
+  readonly cuts: readonly number[]
+  /** Per future: Guardrails' cuts the essentials stopped whole (no spending changed). */
+  readonly cutsStoppedWhole: readonly number[]
+  readonly raises: readonly number[]
+  readonly skips: readonly number[]
+  /** Per future: years the rule's spending stood at the essentials (a cut, a skip or a bound stopped there). */
+  readonly yearsAtEssentials: readonly number[]
+  /** Per future: Floor and Ceiling's years at its lower and at its upper bound. */
+  readonly yearsAtLowerBound: readonly number[]
+  readonly yearsAtUpperBound: readonly number[]
+  /** Per future: years the rule's living spending ran above the plan's. */
+  readonly yearsAbovePlan: readonly number[]
+  /** Per future: of `cuts`, those landing in the three years after the first death (R13's fact 4). */
+  readonly cutsAfterDeath: readonly number[]
+  /** Per year: the median ratio over the futures with someone living that year, and how many those are. A future
+   *  that has run out stays in it at the ratio the rule was asking when the money ran out. {@link RULE_NO_VALUE}
+   *  where no future has anyone living. */
+  readonly medianRatioByYear: readonly number[]
+  readonly livingCountByYear: readonly number[]
+  /** Per year: the same pair over the futures in a survivor year (Floor and Ceiling's fact 4). */
+  readonly survivorMedianRatioByYear: readonly number[]
+  readonly survivorCountByYear: readonly number[]
+}
+
+/** A rule's reading that could not be read (R16): the plan-as-entered answer stands, and the row says why. */
+export interface SpendingRuleUnread {
+  readonly unread: true
+  readonly style: SpendingRule['style']
+  readonly reason: string
+}
+
+export type SpendingRuleReading = SpendingRuleRead | SpendingRuleUnread
+
+// ---------------------------------------------------------------------------
 // Engine parameters (the injected, pure input to `simulate`).
 // ---------------------------------------------------------------------------
 
@@ -1370,6 +1490,13 @@ export interface SimulationParams {
    *  list, writes no key. When present it covers every sim year of the horizon, each entry finite ≥ 0 within the dollar
    *  domain (`validateParams`; 0 in a year nothing is owed). */
   readonly loanPaymentsReal?: readonly number[]
+  /** A spending rule that reacts to the markets (map gap 9; `docs/plans/features/reacting-spending-build-spec.md`,
+   *  KTD1): Guardrails, or Floor and Ceiling, with every setting on it. The rule moves living spending only, as its
+   *  own pass on the run's own futures; the plan as entered still runs, and stays the headline.
+   *
+   *  PRESENCE-KEYED: ABSENT ⇒ no rule code runs (byte-identical to every earlier run). Intake writes no key at all
+   *  when the household chose no style: never `undefined`, never a neutral object. */
+  readonly spendingRule?: SpendingRule
   /** Which bucket-drawdown policy funds each year's net withdrawal. Inert on a
    *  single pool (the spine), meaningful once U2 splits the portfolio into buckets. */
   readonly drawdownPolicy: DrawdownPolicy

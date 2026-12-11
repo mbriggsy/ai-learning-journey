@@ -5091,3 +5091,161 @@ Every proof column should read all of its rows or futures, or a gap at float noi
 | `daterepeat` | Guardrails, skip off | 87.00% (9); cuts 9,172 futures, raises 9,703 / 87.48% (9); cuts 8,359 futures, raises 9,695 | year 11: 5 (0.03%) / none | arm 1: cuts m = 1: 0.33× (2,033), cuts m < 1: 0.94× (5,912), cuts m > 1: 0.38× (1,499), cuts m = 1, no restart scale: 0.44× (1,462), cuts m = 1, the two passes identical so far: 0.38× (1,024); raises m = 1: 0.18× (870), raises m < 1: 0.21× (18), raises m > 1: 0.17× (1,935), raises m = 1, no restart scale: 0.25× (675), raises m = 1, the two passes identical so far: 0.21× (504). This arm: cuts m = 1: 0.43× (2,060), cuts m < 1: 0.31× (57), cuts m > 1: 0.45× (1,134), cuts m = 1, no restart scale: 0.56× (1,470), cuts m = 1, the two passes identical so far: —; raises m = 1: 0.22× (878), raises m < 1: 0.30× (21), raises m > 1: 0.17× (634), raises m = 1, no restart scale: 0.32× (679), raises m = 1, the two passes identical so far: — | 883 (5.5%) / 767 (4.8%) | 90.0% at 66 / 90.0% at 67 |
 | `datefixed` | Guardrails | 95.69% (9); cuts 6,811 futures, raises 10,829 / 95.66% (9); cuts 5,092 futures, raises 10,826 | none / none | arm 1: cuts m = 1: 182.85× (91) **over 2×**, cuts m < 1: 1.07× (6,138), cuts m > 1: 1.06× (1,624), cuts m = 1, no restart scale: 251.10× (56) **over 2×**, cuts m = 1, the two passes identical so far: 64.01× (6) **over 2×**; raises m = 1: 0.69× (1,021), raises m < 1: 0.02× (7), raises m > 1: 0.16× (2,933), raises m = 1, no restart scale: 1.01× (670), raises m = 1, the two passes identical so far: 0.53× (70). This arm: cuts m = 1: 159.82× (97) **over 2×**, cuts m < 1: 0.44× (1,739), cuts m > 1: 2.55× (1,136) **over 2×**, cuts m = 1, no restart scale: 218.20× (53) **over 2×**, cuts m = 1, the two passes identical so far: —; raises m = 1: 0.58× (1,038), raises m < 1: 0.02× (7), raises m > 1: 0.36× (1,348), raises m = 1, no restart scale: 0.93× (670), raises m = 1, the two passes identical so far: — | 627 (3.9%) / 484 (3.0%) | 84.5% at 60 / 84.5% at 60 |
 | `datefixed` | Guardrails, skip off | 95.43% (9); cuts 10,141 futures, raises 10,758 / 95.40% (9); cuts 8,610 futures, raises 10,751 | none / none | arm 1: cuts m = 1: 0.92× (1,695), cuts m < 1: 1.81× (4,587), cuts m > 1: 0.57× (2,359), cuts m = 1, no restart scale: 1.05× (1,285), cuts m = 1, the two passes identical so far: 0.58× (655); raises m = 1: 0.57× (1,134), raises m < 1: 0.18× (17), raises m > 1: 0.15× (2,658), raises m = 1, no restart scale: 0.67× (889), raises m = 1, the two passes identical so far: 0.52× (485). This arm: cuts m = 1: 0.86× (1,734), cuts m < 1: 0.00× (0), cuts m > 1: 0.84× (1,714), cuts m = 1, no restart scale: 0.97× (1,270), cuts m = 1, the two passes identical so far: —; raises m = 1: 0.53× (1,150), raises m < 1: 0.56× (24), raises m > 1: 0.26× (1,216), raises m = 1, no restart scale: 0.63× (893), raises m = 1, the two passes identical so far: — | 875 (5.5%) / 760 (4.8%) | 90.0% at 59 / 90.0% at 59 |
+
+## The letter arm's costs
+
+The ruling's Q3 sends a win for the dissent back to council "with both costs measured: the letter fires on plan events, and its raise to about 146%". This section reads those costs from the re-run's own reading files, with no new run: the letter arm (arm 3, §15) on the five seeds it ran on (`retired`, `borderline`, `budget`, and the still-working `date65` and `datesplit` at their entered stops, 0 and 9 years), Guardrails with the skip on and off, beside the rebuilt rule (arm 1, its third run) on the same futures. The engine is the tree at `03967452b`; the letter arm was the planted edit of §15, since restored. The table comes from `pnpm exec tsx --tsconfig ./tsconfig.json scripts/measure-spending-rule.ts --costs=<arm-1 files>;<letter-arm file>`. Every seed with no budget holds the script's own 60% of its spending figure.
+
+Raw figures, plain words, no judgment.
+
+**What the reading files cannot give without running the letter arm again.**
+- The 1-in-10 highest and lowest living spending at each age. The files keep only `Distribution.rule`'s median for each year, not the spread of each future's ratio, so only the median is tabled below.
+- Each future's FIRST raise and FIRST cut, the kind of year it falls in (or the year after one), and whether a first raise would also cross on a steady market. The U4 walk does not keep a future's first event, and the steady-market crossing test is U12's, run on the entered pass only. In its place the files give every cut and raise by the kind of year it fired in (below): every event, not only the first, and by the year fired only, not the year after.
+- The highest multiplier each future reached. The files give the median by age and the raises per future.
+
+Each of these needs the planted letter arm run again with the script keeping those figures; that run was not made.
+
+### The counts
+
+The share of futures that last, and the "of 10" the app would print from it. A lost future runs out under the rule and lasts as entered; a rescued one is the other way round.
+
+| Seed | Rule | Futures | As entered: lasting (of 10) | Rebuilt rule: lasting (of 10); lost / rescued | Letter: lasting (of 10); lost / rescued |
+|---|---|---|---|---|---|
+| `retired` | Guardrails | 2,000 | 88.05% (9) | 99.10% (9); 9 / 230 | 61.10% (6); 574 / 35 |
+| `retired` | Guardrails, skip off | 2,000 | 88.05% (9) | 95.50% (9); 35 / 184 | 51.95% (5); 746 / 24 |
+| `borderline` | Guardrails | 2,000 | 68.15% (7) | 89.95% (9); 1 / 437 | 98.45% (9); 0 / 606 |
+| `borderline` | Guardrails, skip off | 2,000 | 68.15% (7) | 77.65% (8); 19 / 209 | 94.25% (9); 6 / 528 |
+| `budget` | Guardrails | 2,000 | 70.10% (7) | 89.45% (9); 0 / 387 | 94.50% (9); 0 / 488 |
+| `budget` | Guardrails, skip off | 2,000 | 70.10% (7) | 79.60% (8); 17 / 207 | 92.15% (9); 5 / 446 |
+| `date65` | Guardrails | 16,000 | 92.29% (9) | 99.71% (9); 10 / 1,198 | 88.73% (9); 1,182 / 613 |
+| `date65` | Guardrails, skip off | 16,000 | 92.29% (9) | 98.99% (9); 50 / 1,123 | 80.44% (8); 2,266 / 370 |
+| `datesplit` | Guardrails | 16,000 | 85.31% (9) | 93.09% (9); 13 / 1,257 | 95.13% (9); 5 / 1,575 |
+| `datesplit` | Guardrails, skip off | 16,000 | 85.31% (9) | 90.66% (9); 83 / 939 | 94.17% (9); 32 / 1,450 |
+
+### The typical future’s living spending against the plan, by the first person’s age
+
+`Distribution.rule`’s median, over the futures with someone living that year, of living spending under the rule over that year’s living spending as entered; a future that has run out stays in at what the rule was asking when the money ran out. The plan as entered is 100% by definition. The futures counted are the same in both arms (the same lifespans).
+
+| Seed | Rule | Age 70: rebuilt / letter (futures) | Age 75: rebuilt / letter (futures) | Age 80: rebuilt / letter (futures) | Age 85: rebuilt / letter (futures) | Age 90: rebuilt / letter (futures) |
+|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 96.9% / 129.0% (1,995) | 97.0% / 133.2% (1,973) | 97.7% / 114.1% (1,896) | 93.9% / 109.6% (1,679) | 91.0% / 105.9% (1,316) |
+| `retired` | Guardrails, skip off | 100.0% / 133.1% (1,995) | 100.0% / 133.1% (1,973) | 99.0% / 108.9% (1,896) | 99.0% / 108.9% (1,679) | 99.0% / 108.9% (1,316) |
+| `borderline` | Guardrails | 100.0% / 100.0% (1,999) | 93.9% / 91.0% (1,974) | 91.0% / 83.8% (1,871) | 87.4% / 80.6% (1,621) | 84.7% / 78.1% (1,157) |
+| `borderline` | Guardrails, skip off | 100.0% / 100.0% (1,999) | 100.0% / 90.0% (1,974) | 100.0% / 81.0% (1,871) | 100.0% / 81.0% (1,621) | 100.0% / 81.0% (1,157) |
+| `budget` | Guardrails | 100.0% / 96.9% (1,999) | 93.9% / 91.0% (1,974) | 91.0% / 81.9% (1,871) | 87.4% / 80.0% (1,621) | 84.7% / 76.9% (1,157) |
+| `budget` | Guardrails, skip off | 100.0% / 100.0% (1,999) | 100.0% / 90.0% (1,974) | 100.0% / 81.0% (1,871) | 100.0% / 81.0% (1,621) | 100.0% / 81.0% (1,157) |
+| `date65` | Guardrails | 96.9% / 129.0% (15,957) | 97.0% / 146.5% (15,768) | 95.3% / 139.7% (15,128) | 91.7% / 133.8% (13,658) | 88.2% / 127.8% (10,419) |
+| `date65` | Guardrails, skip off | 100.0% / 133.1% (15,957) | 99.0% / 146.4% (15,768) | 98.0% / 143.5% (15,128) | 98.0% / 143.5% (13,658) | 98.0% / 143.5% (10,419) |
+| `datesplit` | Guardrails | 97.7% / 97.7% (15,919) | 95.4% / 94.4% (15,591) | 91.0% / 85.8% (14,815) | 88.8% / 83.0% (13,003) | 85.9% / 80.0% (9,516) |
+| `datesplit` | Guardrails, skip off | 100.0% / 100.0% (15,919) | 100.0% / 99.0% (15,591) | 99.0% / 89.1% (14,815) | 99.0% / 89.1% (13,003) | 99.0% / 89.1% (9,516) |
+
+### Every cut and raise by the kind of year it fired in
+
+U4.6’s classes, read the same way in both arms: every settled rule year of every future, filed under each kind it is (a claim starting, either living person turning 65, the first required withdrawal, the first-death year, a survivor year; "any of the first four"; an ordinary year is none of them). A cell is the events fired in such years per future-year, and that rate over the ordinary year’s. These are every event, not only a future’s first.
+
+| Seed | Rule | Kind of year | Future-years: rebuilt / letter | Cut rate (× ordinary): rebuilt / letter | Raise rate (× ordinary): rebuilt / letter |
+|---|---|---|---|---|---|
+| `retired` | Guardrails | a claim starting (either person) | 3,930 / 3,930 | 0.66% (0.86×) / 0.00% (0.00×) | 4.94% (0.54×) / 98.32% (6.24×) |
+| `retired` | Guardrails | either living person turning 65 | 2,000 / 2,000 | 0.00% (0.00×) / 0.00% (0.00×) | 0.00% (0.00×) / 0.00% (0.00×) |
+| `retired` | Guardrails | the first required withdrawal | 1,967 / 1,967 | 0.97% (1.25×) / 16.73% (2.56×) | 14.95% (1.64×) / 4.22% (0.27×) |
+| `retired` | Guardrails | the first-death year | 1,945 / 1,782 | 0.00% (0.00×) / 3.14% (0.48×) | 0.00% (0.00×) / 15.71% (1.00×) |
+| `retired` | Guardrails | a survivor year (after the first-death year) | 19,676 / 16,046 | 0.44% (0.57×) / 3.79% (0.58×) | 0.69% (0.08×) / 3.78% (0.24×) |
+| `retired` | Guardrails | any of the first four | 9,766 / 9,603 | 0.46% (0.60×) / 3.97% (0.61×) | 5.00% (0.55×) / 43.52% (2.76×) |
+| `retired` | Guardrails | an ordinary year (none of the above) | 24,482 / 23,994 | 0.77% / 6.54% | 9.13% / 15.76% |
+| `retired` | Guardrails, skip off | a claim starting (either person) | 3,930 / 3,930 | 5.37% (1.22×) / 0.00% (0.00×) | 4.48% (0.64×) / 95.62% (7.06×) |
+| `retired` | Guardrails, skip off | either living person turning 65 | 2,000 / 2,000 | 0.00% (0.00×) / 0.00% (0.00×) | 0.00% (0.00×) / 0.00% (0.00×) |
+| `retired` | Guardrails, skip off | the first required withdrawal | 1,967 / 1,967 | 6.76% (1.54×) / 27.45% (2.41×) | 11.85% (1.69×) / 2.90% (0.21×) |
+| `retired` | Guardrails, skip off | the first-death year | 1,934 / 1,710 | 0.00% (0.00×) / 5.38% (0.47×) | 0.00% (0.00×) / 14.80% (1.09×) |
+| `retired` | Guardrails, skip off | a survivor year (after the first-death year) | 19,401 / 14,849 | 1.45% (0.33×) / 6.49% (0.57×) | 0.57% (0.08×) / 3.44% (0.25×) |
+| `retired` | Guardrails, skip off | any of the first four | 9,755 / 9,531 | 3.53% (0.80×) / 6.58% (0.58×) | 4.19% (0.60×) / 42.18% (3.11×) |
+| `retired` | Guardrails, skip off | an ordinary year (none of the above) | 24,469 / 23,536 | 4.40% / 11.41% | 7.01% / 13.55% |
+| `borderline` | Guardrails | a claim starting (either person) | 0 / 0 | — / — | — / — |
+| `borderline` | Guardrails | either living person turning 65 | 0 / 0 | — / — | — / — |
+| `borderline` | Guardrails | the first required withdrawal | 1,992 / 1,992 | 2.26% (2.77×) / 8.99% (1.56×) | 2.31% (1.73×) / 3.71% (2.13×) |
+| `borderline` | Guardrails | the first-death year | 1,919 / 1,943 | 0.00% (0.00×) / 0.26% (0.04×) | 0.00% (0.00×) / 5.51% (3.15×) |
+| `borderline` | Guardrails | a survivor year (after the first-death year) | 17,172 / 17,898 | 0.33% (0.40×) / 1.08% (0.19×) | 0.30% (0.22×) / 1.17% (0.67×) |
+| `borderline` | Guardrails | any of the first four | 3,816 / 3,840 | 1.18% (1.45×) / 4.79% (0.83×) | 1.21% (0.90×) / 4.35% (2.49×) |
+| `borderline` | Guardrails | an ordinary year (none of the above) | 25,517 / 25,590 | 0.82% / 5.76% | 1.34% / 1.75% |
+| `borderline` | Guardrails, skip off | a claim starting (either person) | 0 / 0 | — / — | — / — |
+| `borderline` | Guardrails, skip off | either living person turning 65 | 0 / 0 | — / — | — / — |
+| `borderline` | Guardrails, skip off | the first required withdrawal | 1,992 / 1,992 | 6.38% (1.68×) / 17.07% (1.58×) | 1.51% (1.41×) / 2.96% (1.98×) |
+| `borderline` | Guardrails, skip off | the first-death year | 1,859 / 1,935 | 0.00% (0.00×) / 1.29% (0.12×) | 0.00% (0.00×) / 5.12% (3.41×) |
+| `borderline` | Guardrails, skip off | a survivor year (after the first-death year) | 15,952 / 17,621 | 1.00% (0.26×) / 2.24% (0.21×) | 0.29% (0.28×) / 0.93% (0.62×) |
+| `borderline` | Guardrails, skip off | any of the first four | 3,756 / 3,832 | 3.38% (0.89×) / 9.42% (0.87×) | 0.80% (0.75×) / 3.73% (2.49×) |
+| `borderline` | Guardrails, skip off | an ordinary year (none of the above) | 25,347 / 25,555 | 3.80% / 10.77% | 1.07% / 1.50% |
+| `budget` | Guardrails | a claim starting (either person) | 0 / 0 | — / — | — / — |
+| `budget` | Guardrails | either living person turning 65 | 0 / 0 | — / — | — / — |
+| `budget` | Guardrails | the first required withdrawal | 1,992 / 1,992 | 2.41% (2.66×) / 13.00% (2.41×) | 1.96% (1.29×) / 2.26% (1.23×) |
+| `budget` | Guardrails | the first-death year | 1,932 / 1,943 | 0.00% (0.00×) / 23.42% (4.35×) | 0.00% (0.00×) / 0.05% (0.03×) |
+| `budget` | Guardrails | a survivor year (after the first-death year) | 16,992 / 17,503 | 0.49% (0.54×) / 5.06% (0.94×) | 0.29% (0.19×) / 0.26% (0.14×) |
+| `budget` | Guardrails | any of the first four | 3,829 / 3,840 | 1.25% (1.38×) / 17.01% (3.16×) | 1.02% (0.67×) / 1.17% (0.64×) |
+| `budget` | Guardrails | an ordinary year (none of the above) | 25,583 / 25,597 | 0.91% / 5.39% | 1.51% / 1.83% |
+| `budget` | Guardrails, skip off | a claim starting (either person) | 0 / 0 | — / — | — / — |
+| `budget` | Guardrails, skip off | either living person turning 65 | 0 / 0 | — / — | — / — |
+| `budget` | Guardrails, skip off | the first required withdrawal | 1,992 / 1,992 | 6.43% (1.68×) / 21.39% (2.15×) | 1.20% (0.97×) / 1.41% (0.91×) |
+| `budget` | Guardrails, skip off | the first-death year | 1,912 / 1,938 | 0.00% (0.00×) / 25.28% (2.54×) | 0.00% (0.00×) / 0.05% (0.03×) |
+| `budget` | Guardrails, skip off | a survivor year (after the first-death year) | 16,048 / 17,344 | 1.21% (0.32×) / 6.34% (0.64×) | 0.31% (0.25×) / 0.21% (0.14×) |
+| `budget` | Guardrails, skip off | any of the first four | 3,809 / 3,835 | 3.36% (0.88×) / 22.11% (2.22×) | 0.63% (0.51×) / 0.73% (0.47×) |
+| `budget` | Guardrails, skip off | an ordinary year (none of the above) | 25,505 / 25,581 | 3.83% / 9.96% | 1.24% / 1.55% |
+| `date65` | Guardrails | a claim starting (either person) | 31,450 / 31,450 | 7.66% (1.98×) / 0.01% (0.00×) | 12.07% (0.84×) / 93.81% (3.43×) |
+| `date65` | Guardrails | either living person turning 65 | 16,000 / 16,000 | 0.00% (0.00×) / 0.00% (0.00×) | 0.00% (0.00×) / 0.00% (0.00×) |
+| `date65` | Guardrails | the first required withdrawal | 15,714 / 15,714 | 8.34% (2.16×) / 11.58% (2.37×) | 20.28% (1.41×) / 25.89% (0.95×) |
+| `date65` | Guardrails | the first-death year | 15,514 / 15,225 | 0.00% (0.00×) / 1.84% (0.38×) | 0.00% (0.00×) / 24.24% (0.89×) |
+| `date65` | Guardrails | a survivor year (after the first-death year) | 161,109 / 152,246 | 2.01% (0.52×) / 2.17% (0.44×) | 2.01% (0.14×) / 7.85% (0.29×) |
+| `date65` | Guardrails | any of the first four | 78,071 / 77,782 | 4.77% (1.23×) / 2.68% (0.55×) | 8.94% (0.62×) / 47.30% (1.73×) |
+| `date65` | Guardrails | an ordinary year (none of the above) | 194,109 / 193,314 | 3.87% / 4.89% | 14.37% / 27.31% |
+| `date65` | Guardrails, skip off | a claim starting (either person) | 31,450 / 31,450 | 14.71% (1.71×) / 0.03% (0.00×) | 11.67% (0.91×) / 90.16% (3.79×) |
+| `date65` | Guardrails, skip off | either living person turning 65 | 16,000 / 16,000 | 0.00% (0.00×) / 0.00% (0.00×) | 0.00% (0.00×) / 0.00% (0.00×) |
+| `date65` | Guardrails, skip off | the first required withdrawal | 15,714 / 15,714 | 14.78% (1.71×) / 19.75% (2.27×) | 18.51% (1.45×) / 21.77% (0.92×) |
+| `date65` | Guardrails, skip off | the first-death year | 15,510 / 14,895 | 0.00% (0.00×) / 3.12% (0.36×) | 0.00% (0.00×) / 22.24% (0.93×) |
+| `date65` | Guardrails, skip off | a survivor year (after the first-death year) | 160,618 / 145,336 | 3.24% (0.38×) / 3.66% (0.42×) | 1.87% (0.15×) / 7.12% (0.30×) |
+| `date65` | Guardrails, skip off | any of the first four | 78,067 / 77,452 | 8.90% (1.03×) / 4.59% (0.53×) | 8.43% (0.66×) / 44.72% (1.88×) |
+| `date65` | Guardrails, skip off | an ordinary year (none of the above) | 194,104 / 192,204 | 8.62% / 8.70% | 12.76% / 23.79% |
+| `datesplit` | Guardrails | a claim starting (either person) | 15,720 / 15,720 | 0.00% (0.00×) / 0.00% (0.00×) | 0.00% (0.00×) / 0.00% (0.00×) |
+| `datesplit` | Guardrails | either living person turning 65 | 0 / 0 | — / — | — / — |
+| `datesplit` | Guardrails | the first required withdrawal | 15,624 / 15,625 | 5.65% (2.12×) / 20.47% (4.29×) | 2.43% (0.49×) / 2.54% (0.48×) |
+| `datesplit` | Guardrails | the first-death year | 14,801 / 14,890 | 0.00% (0.00×) / 22.54% (4.72×) | 0.00% (0.00×) / 0.27% (0.05×) |
+| `datesplit` | Guardrails | a survivor year (after the first-death year) | 154,681 / 157,002 | 1.78% (0.67×) / 7.08% (1.48×) | 1.06% (0.22×) / 0.88% (0.17×) |
+| `datesplit` | Guardrails | any of the first four | 45,182 / 45,272 | 1.95% (0.73×) / 13.46% (2.82×) | 0.84% (0.17×) / 0.95% (0.18×) |
+| `datesplit` | Guardrails | an ordinary year (none of the above) | 192,774 / 193,154 | 2.67% / 4.77% | 4.93% / 5.28% |
+| `datesplit` | Guardrails, skip off | a claim starting (either person) | 15,720 / 15,720 | 0.00% (0.00×) / 0.00% (0.00×) | 0.00% (0.00×) / 0.00% (0.00×) |
+| `datesplit` | Guardrails, skip off | either living person turning 65 | 0 / 0 | — / — | — / — |
+| `datesplit` | Guardrails, skip off | the first required withdrawal | 15,624 / 15,625 | 9.25% (1.60×) / 27.28% (3.19×) | 2.07% (0.48×) / 2.21% (0.47×) |
+| `datesplit` | Guardrails, skip off | the first-death year | 14,721 / 14,866 | 0.00% (0.00×) / 24.47% (2.87×) | 0.00% (0.00×) / 0.27% (0.06×) |
+| `datesplit` | Guardrails, skip off | a survivor year (after the first-death year) | 152,296 / 156,187 | 2.65% (0.46×) / 8.23% (0.96×) | 0.98% (0.23×) / 0.80% (0.17×) |
+| `datesplit` | Guardrails, skip off | any of the first four | 45,102 / 45,248 | 3.20% (0.55×) / 16.37% (1.92×) | 0.72% (0.17×) / 0.84% (0.18×) |
+| `datesplit` | Guardrails, skip off | an ordinary year (none of the above) | 192,488 / 193,089 | 5.80% / 8.54% | 4.32% / 4.68% |
+
+### Raises and cuts per future
+
+From `Distribution.rule`’s per-future tallies: a raise and a cut count in the year they land, a cut only if it changed spending. "A year above the plan" is any year whose living spending under the rule is above the plan.
+
+| Seed | Rule | Futures with a raise; raises per future, middle (1 in 10 most): rebuilt | The same: letter | Futures with a year above the plan: rebuilt / letter | Futures with a cut; cuts per future, middle (1 in 10 most): rebuilt | The same: letter |
+|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 1,440 (72.0%); 1 (3) | 2,000 (100.0%); 4 (6) | 1,230 (61.5%) / 1,999 (100.0%) | 289 (14.4%); 0 (1) | 1,362 (68.1%); 1 (3) |
+| `retired` | Guardrails, skip off | 1,201 (60.1%); 1 (3) | 2,000 (100.0%); 4 (6) | 921 (46.1%) / 1,999 (100.0%) | 1,164 (58.2%); 1 (2) | 1,650 (82.5%); 2 (4) |
+| `borderline` | Guardrails | 318 (15.9%); 0 (1) | 560 (28.0%); 0 (1) | 314 (15.7%) / 402 (20.1%) | 284 (14.2%); 0 (1) | 1,269 (63.4%); 1 (2) |
+| `borderline` | Guardrails, skip off | 259 (13.0%); 0 (1) | 477 (23.8%); 0 (1) | 240 (12.0%) / 305 (15.3%) | 851 (42.5%); 0 (2) | 1,627 (81.3%); 2 (3) |
+| `budget` | Guardrails | 345 (17.3%); 0 (1) | 411 (20.5%); 0 (1) | 340 (17.0%) / 316 (15.8%) | 313 (15.7%); 0 (1) | 1,381 (69.0%); 1 (2) |
+| `budget` | Guardrails, skip off | 291 (14.5%); 0 (1) | 344 (17.2%); 0 (1) | 272 (13.6%) / 256 (12.8%) | 854 (42.7%); 0 (2) | 1,669 (83.5%); 2 (3) |
+| `date65` | Guardrails | 13,127 (82.0%); 2 (6) | 15,996 (100.0%); 6 (10) | 10,197 (63.7%) / 15,982 (99.9%) | 9,096 (56.9%); 1 (2) | 7,798 (48.7%); 0 (3) |
+| `date65` | Guardrails, skip off | 12,441 (77.8%); 2 (5) | 15,990 (99.9%); 5 (9) | 9,142 (57.1%) / 15,971 (99.8%) | 12,383 (77.4%); 2 (4) | 10,257 (64.1%); 1 (4) |
+| `datesplit` | Guardrails | 6,760 (42.3%); 0 (2) | 7,094 (44.3%); 0 (2) | 6,201 (38.8%) / 6,019 (37.6%) | 5,466 (34.2%); 0 (2) | 10,306 (64.4%); 1 (4) |
+| `datesplit` | Guardrails, skip off | 6,096 (38.1%); 0 (2) | 6,442 (40.3%); 0 (2) | 5,274 (33.0%) / 5,111 (31.9%) | 8,589 (53.7%); 1 (3) | 12,418 (77.6%); 2 (5) |
+
+### The deepest year at the 1-in-10 future
+
+Each future’s lowest year of living spending under the rule against that year’s plan, up to the year it runs out; the futures ranked and the tenth taken (`reduceRuleFacts`’ own over all futures; the script’s over the futures that last). "none" means that future’s rule never asked for less than the plan.
+
+| Seed | Rule | All futures: rebuilt | All futures: letter | Futures that last: rebuilt (how many) | Futures that last: letter (how many) |
+|---|---|---|---|---|---|
+| `retired` | Guardrails | 75.1% at age 82: $43,908 against $58,500 | 81.8% at age 89: $47,854 against $58,500 | 75.1% at age 92: $43,943 against $58,500 (1,982) | 84.2% at age 84: $49,252 against $58,500 (1,222) |
+| `retired` | Guardrails, skip off | 81.0% at age 74: $47,385 against $58,500 | 87.3% at age 78: $68,115 against $78,000 | 81.0% at age 80: $47,385 against $58,500 (1,910) | 87.3% at age 79: $51,086 against $58,500 (1,039) |
+| `borderline` | Guardrails | 73.3% at age 83: $39,375 against $53,700 | 64.1% at age 103: $34,419 against $53,700 | 75.1% at age 84: $40,305 against $53,700 (1,799) | 64.4% at age 98: $34,594 against $53,700 (1,969) |
+| `borderline` | Guardrails, skip off | 81.0% at age 78: $57,996 against $71,600 | 72.9% at age 76: $52,196 against $71,600 | 81.0% at age 79: $43,497 against $53,700 (1,553) | 72.9% at age 80: $52,196 against $71,600 (1,885) |
+| `budget` | Guardrails | 73.8% at age 84: $38,000 against $51,500 | 69.8% at age 79: $41,600 against $59,600 | 75.1% at age 99: $38,654 against $51,500 (1,789) | 70.8% at age 80: $42,216 against $59,600 (1,890) |
+| `budget` | Guardrails, skip off | 81.0% at age 80: $41,715 against $51,500 | 72.9% at age 80: $43,448 against $59,600 | 81.0% at age 77: $41,715 against $51,500 (1,592) | 72.9% at age 74: $43,448 against $59,600 (1,843) |
+| `date65` | Guardrails | 65.5% at age 92: $38,291 against $58,500 | 81.7% at age 96: $47,767 against $58,500 | 65.5% at age 77: $51,074 against $78,000 (15,954) | 83.1% at age 85: $48,623 against $58,500 (14,197) |
+| `date65` | Guardrails, skip off | 72.2% at age 79: $42,220 against $58,500 | 88.2% at age 91: $51,602 against $58,500 | 72.2% at age 75: $56,293 against $78,000 (15,839) | 88.2% at age 76: $68,803 against $78,000 (12,870) |
+| `datesplit` | Guardrails | 73.7% at age 91: $42,000 against $57,000 | 71.9% at age 78: $47,482 against $66,000 | 73.7% at age 76: $42,000 against $57,000 (14,894) | 71.9% at age 74: $47,482 against $66,000 (15,220) |
+| `datesplit` | Guardrails, skip off | 73.7% at age 77: $42,000 against $57,000 | 72.9% at age 78: $48,114 against $66,000 | 80.2% at age 80: $52,925 against $66,000 (14,506) | 72.9% at age 74: $48,114 against $66,000 (15,068) |

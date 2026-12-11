@@ -63,6 +63,7 @@
  *  - `--vs=<arm-1 files>;<other arm's files>`: one arm against the rebuilt rule (the counts, Q1's line 2, the survivor
  *    years' single kinds, fact 4 and the deepest year).
  *  - `--probe --futures=12,345`: the probe on those futures of the run's own draws, beside the steady and rough ones.
+ *  - `--costs=<arm-1 files>;<letter-arm files>`: the letter arm's costs beside the rebuilt rule, from the files alone.
  */
 import { writeFileSync, readFileSync } from 'node:fs'
 import { DEV_SEEDS } from '@ui/devSeeds'
@@ -3407,6 +3408,78 @@ function printVs(arm1: readonly U4SeedReading[], other: readonly U4SeedReading[]
   table(['Seed', 'Rule', 'Lasting (of 10); futures with a cut, with a raise: arm 1 / this arm', 'Q1 line 2, result (i), the worst year: arm 1 / this arm', 'Survivor years against ordinary, by the year fired, each split (× and events)', 'Fact 4: futures with a cut landing in years 0 to 3: arm 1 / this arm', 'The 1-in-10 deepest year: arm 1 / this arm'], rows)
 }
 
+/** The letter arm's costs beside the rebuilt rule, on the seeds the letter ran on, read from the two arms' reading files
+ *  alone (no run): the counts, the typical future's living spending against the plan by age, the events by the kind of
+ *  year they fired in, the raises and cuts per future, and the deepest year. */
+function printCosts(arm1: readonly U4SeedReading[], letter: readonly U4SeedReading[]): void {
+  const pairs = letter.flatMap((r3) => {
+    const r1 = arm1.find((x) => x.key === r3.key)
+    return r1 === undefined ? [] : GK.filter((k) => r1.rules[k] !== undefined && r3.rules[k] !== undefined).map((k) => ({ r1, r3, k, a: r1.rules[k]!, b: r3.rules[k]! }))
+  })
+  const cnt = (s: number) => `${pct(s, 2)} (${ofTen(s)})`
+  console.log('#### The counts\n')
+  console.log('The share of futures that last, and the "of 10" the app would print from it. A lost future runs out under the rule and lasts as entered; a rescued one is the other way round.\n')
+  table(
+    ['Seed', 'Rule', 'Futures', 'As entered: lasting (of 10)', 'Rebuilt rule: lasting (of 10); lost / rescued', 'Letter: lasting (of 10); lost / rescued'],
+    pairs.map(({ r1, k, a, b }) => [sn(r1), KIND_LABEL[k], n0(a.futures), cnt(a.enteredSurvival), `${cnt(a.ruleSurvival)}; ${n0(a.facts.lostFutures)} / ${n0(a.rescued)}`, `${cnt(b.ruleSurvival)}; ${n0(b.facts.lostFutures)} / ${n0(b.rescued)}`]),
+  )
+  console.log('#### The typical future’s living spending against the plan, by the first person’s age\n')
+  console.log('`Distribution.rule`’s median, over the futures with someone living that year, of living spending under the rule over that year’s living spending as entered; a future that has run out stays in at what the rule was asking when the money ran out. The plan as entered is 100% by definition. The futures counted are the same in both arms (the same lifespans).\n')
+  const AGES = [70, 75, 80, 85, 90] as const
+  const at = (r: U4SeedReading, u: U4RuleReading, age: number) => {
+    const y = age - r.age0
+    return y < 0 || y >= u.medianRatioByYear.length ? undefined : { ratio: u.medianRatioByYear[y]!, living: u.livingCountByYear[y] ?? 0 }
+  }
+  table(
+    ['Seed', 'Rule', ...AGES.map((age) => `Age ${age}: rebuilt / letter (futures)`)],
+    pairs.map(({ r1, r3, k, a, b }) => [
+      sn(r1), KIND_LABEL[k],
+      ...AGES.map((age) => {
+        const x = at(r1, a, age)
+        const z = at(r3, b, age)
+        if (x === undefined || z === undefined || x.living === 0) return dash
+        const p = (v: number) => (v === RULE_NO_VALUE ? dash : pct(v))
+        return `${p(x.ratio)} / ${p(z.ratio)} (${n0(x.living)})`
+      }),
+    ]),
+  )
+  console.log('#### Every cut and raise by the kind of year it fired in\n')
+  console.log('U4.6’s classes, read the same way in both arms: every settled rule year of every future, filed under each kind it is (a claim starting, either living person turning 65, the first required withdrawal, the first-death year, a survivor year; "any of the first four"; an ordinary year is none of them). A cell is the events fired in such years per future-year, and that rate over the ordinary year’s. These are every event, not only a future’s first.\n')
+  const rate = (c: ClassTally, n: number) => (c.years === 0 ? Number.NaN : n / c.years)
+  const rows: string[][] = []
+  for (const { r1, k, a, b } of pairs) {
+    const ca = a.rows?.classes
+    const cb = b.rows?.classes
+    if (ca === undefined || cb === undefined) continue
+    for (const c of CLASSES) {
+      const cell = (cls: Record<ClassKey, ClassTally>, pick: (t: ClassTally) => number) => {
+        const t = cls[c]
+        if (t.years === 0) return dash
+        const x = rate(t, pick(t))
+        const o = rate(cls.ordinary, pick(cls.ordinary))
+        return `${pct(x, 2)}${c === 'ordinary' || !(o > 0) ? '' : ` (${(x / o).toFixed(2)}×)`}`
+      }
+      rows.push([sn(r1), KIND_LABEL[k], CLASS_LABEL[c], `${n0(ca[c].years)} / ${n0(cb[c].years)}`, `${cell(ca, (t) => t.cuts)} / ${cell(cb, (t) => t.cuts)}`, `${cell(ca, (t) => t.raises)} / ${cell(cb, (t) => t.raises)}`])
+    }
+  }
+  table(['Seed', 'Rule', 'Kind of year', 'Future-years: rebuilt / letter', 'Cut rate (× ordinary): rebuilt / letter', 'Raise rate (× ordinary): rebuilt / letter'], rows)
+  console.log('#### Raises and cuts per future\n')
+  console.log('From `Distribution.rule`’s per-future tallies: a raise and a cut count in the year they land, a cut only if it changed spending. "A year above the plan" is any year whose living spending under the rule is above the plan.\n')
+  const tal = (u: U4RuleReading) => `${share(u.many.futuresWithRaise, u.futures)}; ${u.many.raisesMedian} (${u.many.raisesP90})`
+  const cut = (u: U4RuleReading) => `${share(u.many.futuresWithCut, u.futures)}; ${u.many.cutsMedian} (${u.many.cutsP90})`
+  table(
+    ['Seed', 'Rule', 'Futures with a raise; raises per future, middle (1 in 10 most): rebuilt', 'The same: letter', 'Futures with a year above the plan: rebuilt / letter', 'Futures with a cut; cuts per future, middle (1 in 10 most): rebuilt', 'The same: letter'],
+    pairs.map(({ r1, k, a, b }) => [sn(r1), KIND_LABEL[k], tal(a), tal(b), `${share(a.many.futuresAbovePlan, a.futures)} / ${share(b.many.futuresAbovePlan, b.futures)}`, cut(a), cut(b)]),
+  )
+  console.log('#### The deepest year at the 1-in-10 future\n')
+  console.log('Each future’s lowest year of living spending under the rule against that year’s plan, up to the year it runs out; the futures ranked and the tenth taken (`reduceRuleFacts`’ own over all futures; the script’s over the futures that last). "none" means that future’s rule never asked for less than the plan.\n')
+  const deep = (d: Deepest | undefined, age0: number) => (d === undefined ? 'none' : `${pct(d.ratio)} at age ${age0 + d.year}: $${n0(d.ruleLiving)} against $${n0(d.planLiving)}`)
+  table(
+    ['Seed', 'Rule', 'All futures: rebuilt', 'All futures: letter', 'Futures that last: rebuilt (how many)', 'Futures that last: letter (how many)'],
+    pairs.map(({ r1, r3, k, a, b }) => [sn(r1), KIND_LABEL[k], deep(a.facts.deepest, r1.age0), deep(b.facts.deepest, r3.age0), `${deep(a.deepestLasting, r1.age0)} (${n0(a.lastingFutures)})`, `${deep(b.deepestLasting, r3.age0)} (${n0(b.lastingFutures)})`]),
+  )
+}
+
 async function u4Main(arg: (flag: string) => string | undefined): Promise<void> {
   const kinds = (arg('rules')?.split(',') ?? [...RULE_KINDS]) as RuleKind[]
   for (const k of kinds) if (!RULE_KINDS.includes(k)) throw new Error(`unknown rule ${k} (G, G0 or FC)`)
@@ -3435,6 +3508,12 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
   if (vs !== undefined) {
     const [a, b] = vs.split(';')
     printVs(loadU4(a!), loadU4(b!))
+    return
+  }
+  const costs = arg('costs')
+  if (costs !== undefined) {
+    const [a, b] = costs.split(';')
+    printCosts(loadU4(a!), loadU4(b!))
     return
   }
   const keys = arg('seeds')?.split(',') ?? [...DEFAULT_SEEDS]
@@ -3478,7 +3557,7 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
 
 async function main(): Promise<void> {
   const arg = (flag: string) => process.argv.find((a) => a.startsWith(`--${flag}=`))?.slice(flag.length + 3)
-  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
+  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
     await u4Main(arg)
     return
   }

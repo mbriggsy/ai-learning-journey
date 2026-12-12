@@ -554,7 +554,12 @@ CSS gives it (the viewBox scaling that once forced every word into HTML does not
   default decision (plan section 4.0): a single-chart page holds one frame from the top bar down to the ACTION ITEMS
   handle with the tray closed, the R13 caveat inside it; a page of cards, a table or a form scrolls, and its first frame
   holds its title, its intro and its first row. On a landed what-if the frame binds to the caveat and the handle may sit
-  just below it, never at the cost of a line (content over layout). Each screen's own decision is in its plan unit and
+  just below it, never at the cost of a line (content over layout). **With a spending style, Probability's frame binds
+  to the lead, each rule row with its figure, the key-metric column and the caveat closing it; the facts follow by
+  scroll and the handle may sit below, never at the cost of a line** (gap 9's U7, councils `wf_5caeedc6-ba0` and
+  `wf_22a9236a-e6a`; written once CI held the caveat on both routes, 2026-12-12). On the date route the rule's row is
+  the rule's date block under "Stopping then", and on a plan whose answer carries the Medicare-priced notes those notes
+  sit under the halves, inside the frame. Each screen's own decision is in its plan unit and
   its arms in `rc-screens.spec.ts` (the roadmap's Vertical-fit row lists them unit by unit). While the StaleBanner holds
   lines a page may scroll, its order and reach asserted.
 - **Every other tier promises ORDER and REACH**: the phone (390×844 at DPR 3), the 68rem floor (`FLOOR`, where

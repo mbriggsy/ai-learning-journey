@@ -714,6 +714,10 @@ title, intro and first content row, with order and reachability asserted at the 
 2026-11-24, b9-3 (Briggsy pre-approved all changes))* On a landed what-if the frame binds to the R13 caveat, and the
 ACTION ITEMS handle may sit just below it (budget's landed state, where the survivor step-down line under the survivor
 row puts it 27 px down), never at the cost of a line. *(pilot amendment, 2026-11-24, b9-7: content over layout)*
+With a spending style, Probability's frame binds to the lead, each rule row with its figure (on the date route, the
+rule's date block), the key-metric column and the caveat closing it; the facts follow by scroll and the handle may sit
+below, never at the cost of a line. *(pilot amendment, 2026-12-12, b9-92: gap 9's U7, written once CI held the caveat
+on both routes; `docs/architecture.md` §12)*
 
 **The R13 disclaimer** (the shipped law: "the disclaimer above all must fit", exactly one mount visible, order graphs
 then caveat then doors; `docs/architecture.md` §12). Every figured page carries one mount, the kit's caveat line

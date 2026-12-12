@@ -1453,6 +1453,11 @@ describe('the spending style row (map gap 9, the reacting-spending plan’s U6; 
     const r = styleRow(trayView(input(retired, { pending: [kept] })))
     expect(choicesOf(r).map((c) => c.value)).toEqual(['none', 'guardrails'])
     expect(r.notes).toEqual([copy.trayStyleNeedsHold])
+    // …and Apply stays shut on it with its own reason, run or not: applying it would save a style that builds no rule.
+    for (const pendingDiffers of [false, true]) {
+      expect(trayApply({ draft: retired, balancesYear: BALANCES_YEAR, committed: [kept], pendingDiffers, current: !pendingDiffers, readOnly: false })).toEqual({ kind: 'shut', words: copy.workbenchRailApplyWithheldStyle })
+    }
+    expect(trayApply({ draft: { ...retired, holdFigureReal: 0 }, balancesYear: BALANCES_YEAR, committed: [kept], pendingDiffers: false, current: true, readOnly: false })).toEqual({ kind: 'open' })
   })
 
   it('hiding the row drops its lever (the Edit drawer’s Save)', () => {

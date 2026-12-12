@@ -22,7 +22,8 @@ import {
 import type { TableMeta, TablePerson } from '../tableRun'
 import type { WhatIfReading } from '../whatIfRun'
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
-import { workingYearLeftOverShownState } from '@intake/intakeMap'
+import { spendingRuleBuildForRun, workingYearLeftOverShownState } from '@intake/intakeMap'
+import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { totalAcrossBuckets } from '@engine/sequencing'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
@@ -244,6 +245,62 @@ describe('applyState — Apply is withheld for a stop year and the mix, with wor
     expect(applyState(draft, [aca], BALANCES_YEAR, true).kind).toBe('open')
     expect(applyState(draft, [aca], BALANCES_YEAR, false).kind).toBe('waiting')
     expect(applyState(draft, [], BALANCES_YEAR, true).kind).toBe('empty')
+  })
+})
+
+describe('applyState — Apply is withheld for a spending style it would write that builds no rule (gap 9’s KTD14)', () => {
+  const plan = DEV_SEEDS.retired
+  const guardrails: WhatIfLeverV6 = { kind: 'spending-style', choice: { kind: 'rule', rule: guardrailsAtDefaults() } }
+  const floorCeiling: WhatIfLeverV6 = { kind: 'spending-style', choice: { kind: 'rule', rule: floorCeilingAtDefaults() } }
+  const none: WhatIfLeverV6 = { kind: 'spending-style', choice: { kind: 'none' } }
+  const aca: WhatIfLeverV6 = { kind: 'aca-subsidy', enhanced: true }
+  const withheld = { kind: 'withheld', words: copy.workbenchRailApplyWithheldStyle }
+
+  it('[test setup] the plan has no budget, no hold figure and no style, and the copy the bundle makes builds no rule for want of the figure', () => {
+    expect(plan.budget).toBeUndefined()
+    expect(plan.holdFigureReal).toBeUndefined()
+    expect(plan.spendingStyle).toBeUndefined()
+    const applied = applyBundle(plan, [guardrails], BALANCES_YEAR)
+    expect(applied.ok).toBe(true)
+    if (applied.ok) expect(spendingRuleBuildForRun(applied.draft)).toEqual({ kind: 'unbuilt', style: 'guardrails', reason: 'hold-figure-unanswered' })
+  })
+
+  it('a kept what-if’s rule on that plan: withheld with its own words, either rule, worked out or not, alone or beside another lever', () => {
+    for (const rule of [guardrails, floorCeiling]) {
+      expect(applyState(plan, [rule], BALANCES_YEAR, true)).toEqual(withheld)
+      expect(applyState(plan, [rule], BALANCES_YEAR, false)).toEqual(withheld)
+      expect(applyState(plan, [aca, rule], BALANCES_YEAR, true)).toEqual(withheld)
+    }
+    // The words name the missing answer as the tray's notes line does, where it is asked, and the way back.
+    expect(copy.workbenchRailApplyWithheldStyle).toContain('how much of your spending has to hold')
+    expect(copy.workbenchRailApplyWithheldStyle).toContain('Living expenses, under Profile → Expenses')
+    expect(copy.workbenchRailApplyWithheldStyle).toContain('the rest applies exactly as compared')
+    // The what-if runs with no rule, so the stop year's and the mix's "can be tried here" would be false.
+    expect(copy.workbenchRailApplyWithheldStyle).not.toContain('can be tried here')
+  })
+
+  it('open where the rule builds: the hold figure answered (a typed $0 is an answer), or a budget', () => {
+    expect(applyState({ ...plan, holdFigureReal: 30_000 }, [guardrails], BALANCES_YEAR, true).kind).toBe('open')
+    expect(applyState({ ...plan, holdFigureReal: 0 }, [floorCeiling], BALANCES_YEAR, true).kind).toBe('open')
+    expect(DEV_SEEDS.budget.budget).toBeDefined()
+    expect(applyState(DEV_SEEDS.budget, [guardrails], BALANCES_YEAR, true).kind).toBe('open')
+  })
+
+  it('a plan that already holds such a style is made no worse: another lever applies, and so does the lever that takes the style out', () => {
+    const stuck: ScenarioDraft = { ...plan, spendingStyle: guardrailsAtDefaults() }
+    expect(spendingRuleBuildForRun(stuck)).toEqual({ kind: 'unbuilt', style: 'guardrails', reason: 'hold-figure-unanswered' })
+    expect(applyState(stuck, [aca], BALANCES_YEAR, true).kind).toBe('open')
+    expect(applyState(stuck, [none], BALANCES_YEAR, true).kind).toBe('open')
+    expect(applyState(plan, [none], BALANCES_YEAR, true).kind).toBe('open')
+  })
+
+  it('a what-if cannot take the budget from a plan that holds a style: a total over the budget and a bundle that removes every line are each refused by name', () => {
+    const styled = DEV_SEEDS.budgetguardrails
+    expect(styled.spendingStyle?.style).toBe('guardrails')
+    expect(styled.holdFigureReal).toBeUndefined()
+    expect(applyBundle(styled, [{ kind: 'spending', op: 'total', annualSpendingReal: 60_000 }], BALANCES_YEAR)).toEqual({ ok: false, refusal: { kind: 'spending-total-on-budget' } })
+    const removeAll = styled.budget!.map((l): WhatIfLeverV6 => ({ kind: 'spending', op: 'remove', lineId: l.id! }))
+    expect(applyBundle(styled, removeAll, BALANCES_YEAR)).toEqual({ ok: false, refusal: { kind: 'budget-dropped' } })
   })
 })
 

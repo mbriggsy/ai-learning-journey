@@ -3493,6 +3493,12 @@ export const copy = {
     'Apply waits: this what-if holds a mix, which can be tried here but not applied. Put the mix back to the plan and the rest applies exactly as compared.',
   workbenchRailApplyWithheldBoth:
     'Apply waits: this what-if holds a stop year and a mix, which can be tried here but not applied. Put both back to the plan and the rest applies exactly as compared.',
+  // A kept what-if's rule on a plan with no budget and no hold figure (`applyState`; map gap 9's KTD14): the what-if
+  // runs with no rule, so "can be tried here" would be false. It names the missing answer in the tray's own words
+  // (`trayStyleNeedsHold`), where it is asked, and the way back. Its own line, never that notes line again: the style's
+  // row already prints it in the same tray.
+  workbenchRailApplyWithheldStyle:
+    'Apply waits: this what-if holds a spending style that can’t run on your plan yet, because your plan doesn’t say how much of your spending has to hold. Pick the style in Living expenses, under Profile → Expenses, which asks that. Or put the spending style back to the plan and the rest applies exactly as compared.',
   // "Differ", never which way (build 2's whole-file review, round 1, F3): R16 bans naming the credit's direction, and the
   // plan's note asked only that the answer differs from the comparison.
   workbenchRailApplyLeftOver:

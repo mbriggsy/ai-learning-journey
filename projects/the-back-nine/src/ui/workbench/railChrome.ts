@@ -28,6 +28,7 @@ import {
   isWorkingOwner,
   KIND_TO_BUCKET,
   oneTimeYearRange,
+  spendingRuleBuildForRun,
   workingYearLeftOverShownState,
   type KindBucket,
 } from '@intake/intakeMap'
@@ -350,8 +351,8 @@ export function kindsOf(bundle: readonly WhatIfLeverV6[]): readonly WhatIfLeverK
 
 export type ApplyState =
   | { readonly kind: 'empty' }
-  /** A stop year or the mix is in the bundle (KTD15, the plan's U15): the words say why and that taking those out
-   *  lets the rest apply exactly as compared. */
+  /** A stop year or the mix is in the bundle (KTD15, the plan's U15), or a spending style Apply would write that builds
+   *  no rule ({@link applyState}): the words say why and that taking those out lets the rest apply exactly as compared. */
   | { readonly kind: 'withheld'; readonly words: string }
   /** The what-if is not yet worked out on the answer it would be applied to: Apply waits. */
   | { readonly kind: 'waiting' }
@@ -374,6 +375,19 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   const mix = bundle.some((l) => l.kind === 'mix')
   if (stop || mix) {
     return { kind: 'withheld', words: stop && mix ? copy.workbenchRailApplyWithheldBoth : stop ? copy.workbenchRailApplyWithheldStop : copy.workbenchRailApplyWithheldMix }
+  }
+  // A STYLE APPLY WOULD WRITE THAT BUILDS NO RULE (map gap 9, the reacting-spending plan's KTD14; its Minor faults, "U7,
+  // from U6's build"). One way in: a kept what-if that holds a rule, reopened on a plan with no budget and no hold figure
+  // (the tray offers no rule there, but always shows what a bundle already holds). Its run carries no rule, and Apply
+  // would leave the plan holding a style the Living drawer itself refuses to save. Held only where the bundle itself sets
+  // the rule: a plan that already holds such a style is made no worse by another lever. The reason is the run's own, read
+  // on the copy Apply would write (`spendingRuleBuildForRun`, the call `buildParams` spreads the rule from), never a
+  // second reading of the draft (insight 081). A what-if cannot take the budget away from a plan that holds a style:
+  // `applyBundle` refuses a total typed over a budget and a bundle that removes every line, each by name.
+  if (bundle.some((l) => l.kind === 'spending-style' && l.choice.kind === 'rule')) {
+    const applied = applyBundle(draft, bundle, balancesYear)
+    const build = applied.ok ? spendingRuleBuildForRun(applied.draft) : undefined
+    if (build?.kind === 'unbuilt' && build.reason === 'hold-figure-unanswered') return { kind: 'withheld', words: copy.workbenchRailApplyWithheldStyle }
   }
   if (!current) return { kind: 'waiting' }
   const deleted = leftOutNames(draft, bundle)

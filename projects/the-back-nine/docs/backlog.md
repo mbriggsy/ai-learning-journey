@@ -1902,6 +1902,15 @@ the real engine), the slot's `copyGuard` samples. Re-walked in Chromium at REAL 
   `copy.staleRulesWhatIf`). If retroactive, say that 2026 is included.
 - The rules line already tells the household that "Under current law, health cover can cost more than shown", which
   covers 2026's figure too; it does not say from which year the what-if counts.
+- **The 2026-12-12 cliff partial's reading (b9-88; the record's `retroactivity` and `pendingExtension` heads).** Nothing
+  is enacted: the funding bill both chambers agreed to on 12-11 (H.R. 1520) has no premium-credit text, and the Record
+  for 12-08 to 12-10 shows only statements asking to bring the credits back. The bills on file still split: H.R. 1834
+  and H.R. 10730 would reach 2026 (tax years after 2025-12-31), S. 5496 would start in 2027, and none has moved. All of
+  them die at noon 2027-01-03, so from then a 2026 restoration needs a new bill in the next Congress. The fork this
+  Prescription waits on is therefore still open, and enactment did not settle it. **Next read: the January full pass**
+  (about 2027-01-06), which reads what the new Congress files. Before building, also check what the 2027-01-01 year roll
+  (`COVERAGE_YEAR`, the *Dated* table) does to a plan's first year: if no plan can start in 2026 after the roll, this
+  entry's gap closes with it and only the what-if's start-year words remain.
 
 ### ✅ CLOSED 2026-12-07 — The step card's room covers the one-enrollee years, where the Marketplace cliff binds, not the Medicare step — "By those Medicare years … roughly ~$186,700 under it" reads as 2030–31 conversion room while the younger spouse's Marketplace cliff allows ~$38,500 there
 

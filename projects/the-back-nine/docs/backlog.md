@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **335 open items** (463 entries, 128 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **336 open items** (464 entries, 128 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -6993,6 +6993,13 @@ re-clear it from this list.
 
 - **The gap (read, not measured).** `minmax(min-content, 1fr)` (`src/ui/kit/Tray.tsx`) lets the names column grow to its longest word; `overflow-wrap: break-word` does not lower min-content, so a budget line label of about 25 letters with no space would push the left group past its half at 1088 px (into the right group, or clipped by the panel). Ordinary trays read fine. `min(min-content, 14rem)` is not valid CSS (a math function takes no intrinsic keyword).
 - **Prescription.** Measure first with a 30-letter unbroken label at 1088. If it spills, cap the name's own box (`max-width` on the name element limits its min-content contribution) and let `break-word` break it inside the cap; rerun the seam arm.
+
+### At 1088 px wide Probability's "Edit" wraps under the right picker and drops that ring about 48 px below the left one
+
+`XS` · **pilot** · filed 2026-12-12 (b9-94) from gap 9's U7 Caddie pre-walk (two seats; `temp/caddie/b9-94-u7/seed-datencguardrails/real/12-probability-1088`)
+
+- **The gap (seen, on one seed).** At the laptop seam the right half's picker and its "Edit" button no longer fit one row, "Edit" wraps to its own line, and the right ring sits about 48 px lower than the left, so the two rings and their notes no longer line up. Seen on `datencguardrails` (a styled date plan); not checked on an unstyled plan or on the retired route, where the halves are the same width, so it is probably older than U7. His window is 1440, where the row fits.
+- **Prescription.** Measure the two rings' tops at 1088 on `date` and `retired` first. If they differ, keep the picker row one line at the seam (let the picker shrink, or seat "Edit" so both halves' rows are one height), and add the rings' tops to the seam arm.
 
 ### A member born before 1943 who claims Social Security past full retirement age throws the run instead of refusing it calmly
 

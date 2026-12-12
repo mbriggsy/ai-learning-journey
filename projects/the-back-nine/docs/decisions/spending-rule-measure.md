@@ -10813,7 +10813,10 @@ settles. Every figure in this section is the verifier's unless it says otherwise
    That multiplies `x` by the multiplier at the death, so with the multiplier above 1 every turn is toward a cut, and
    "the changed call is the built test's" follows from that, not from independent evidence. The rule as built
    restarts too, with its own scale (the rule's dollars over the entered dollars at the death: 1.0856 to 1.5481 on
-   these 12). So the pilot's "the restart forgetting a cushion … where the built test … would have cut" is a wrong
+   these 12). *Corrected 2026-12-11 (b9-86), read from the saved dumps (`b9-85-tl\built-*.json`): that range is the
+   nine of class 4b. Over all 12 the rule as built's restart scale runs 0.8092 to 1.5481; the three of class 4a sit
+   under 1 (`date65` skip off 12814 at 0.8092, `daterepeat` 13257 at 0.9189, `date` 13619 at 0.9646), and 12814's
+   0.8092 against the final form's 0.9 is what turns its call (1.1671 × 0.9 ÷ 0.8092 = 1.2981).* So the pilot's "the restart forgetting a cushion … where the built test … would have cut" is a wrong
    label: both rules forget, and what parts them after a death is finding 4's factor.
    - *The same two tests with the rule as built's own restart scale in the restart's place.* Test A: on the gate's
      rows the three the measured section named do not turn (`date65` skip off 387: `x` 1.1660; `daterepeat` skip off
@@ -11098,6 +11101,36 @@ By the ruling's three branches, on the gate's 750 futures:
     in both directions. The red team's dissent on the restart stays recorded.
 - **So T-L is not yet passed or failed.** Every branch but the last is read; the build is not called done before the
   council's answer.
+- **Ruled 2026-12-11 (b9-86; the council `wf_82244ca7-bba`, 21 agents, full, no abstentions, 7 of 10, executed; its
+  row in `docs/council-log.md`).** The pilot's lead reading did not survive.
+  - **The verdict: a defect by the letter, with no lawful fix, stated and registered. Never "passed".** The ruling's
+    defect list names "the restart's scale". Every fix is closed: arm NR fails H4 and H5, the cushion-keeping restart
+    is withdrawn, and a bound on the scale was refused by the second ruling. So "fixed" takes the form the ruling
+    gave a failed H1p: the build stands, R5p states the failure, and the register carries it on an open build.
+  - **The replacement:** the rule as built's own restart scale leads (T-L reverts to the rule as built's own
+    decision; the scale before the death is a state neither rule has), so the count is 1 of 750, `date65` skip off
+    12814: a cut left untaken, and the money runs out in year 37. Both counts print (1, and 3 against the scale
+    before the death), and the no-restart comparison prints as not run. It is not to be run: it cannot change the
+    remedy.
+  - **What broke the lead reading** (the red team, conceded by two seats): the ruling's chair wrote step 6 and the
+    defect list in one text, so the list was not written before the scale was known; "the scale is a term of `x`"
+    proves too much, since the hold write is a write to a term of `x` too and heads the same list; and 12814 is an
+    untaken cut, outside the design branch's "takes".
+  - **The Honesty Hawk's veto fired twice and is honoured:** on passing T-L with sentence (3) unchanged, and on
+    closing the branch as a "stated fact" at all. Sentence (3) named only what the restart sets aside. It now says
+    what the restart keeps: spending as it stands at the death becomes the survivor's new starting level.
+  - **The dissent, kept** (the architect and the craftsman, after rebuttal): a stated fact, because 12814's turn
+    comes from the same leverage factor (the verifier's finding 4) that separates the futures already read as the
+    design, and a register line that needs this count to read 0 has no design that could pass it. It flips the
+    label if the ruling's text shows the defect list names only drift from the ruled arithmetic, or if Briggsy
+    rules that a cause traced to that factor is "the test's stated arithmetic" for every T-L kind.
+  - **Built in the commit that wrote this:** R5p's sentence (3) and the lines block in the plan; the second
+    acceptance line and its NEGATIVE on the register's *A rail that reads the market gap in dollars*; the council
+    log's row; the correction to the verifier's range above; and a fixture with the multiplier above 1 at the death
+    (`spendingRule.test.ts`), since every earlier restart fixture had it under 1 and a quiet `min(m, 1)` would have
+    passed them unseen. No engine file changes.
+  - **Not ruled:** "an untaken move is the design" (the 41 or 42, and kind 3's 4) stays the pilot's reading.
+- **T-L is closed in that form, and the build is called done.** U4's step 3 is next.
 
 ### What the judging leaves owed
 

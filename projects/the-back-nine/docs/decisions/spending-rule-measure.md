@@ -10865,10 +10865,131 @@ the two halves the ruling's two texts part on (finding 6).
 - The kind-4 futures behind the columns: `date65` skip off 387 and `daterepeat` skip off 9100 (nothing against a cut)
   and `daterepeat` skip off 1527 (a raise against nothing) sit in the third row on the left and in the first two on
   the right; `date65` skip off 12814 (nothing against a cut) sits in the second row on the left and the third on the
-  right. The right-hand column is the pilot's sum from the verifier's figures; its own sentence on this table reads
-  one row differently, and the question is with it.
+  right. The right-hand column is the pilot's sum from the verifier's figures. Asked, the verifier confirmed it,
+  and withdrew its first note on this table, which had one row empty.
 - The 558 compounded paths, by their first decision's kind: the test 489 (3 of them with the rule as built's hold
   write in the decision year's settle); the multipliers already differed 50; the same move due, taken differently 18
   (the hold write by counterfactual in all 18); after a restart whose scale is not 1, 1.
 - On the other rows' 211 (clearing nothing): under the rule as built's own restart scale, test A turns on 3 of the 7
   kind-4 futures and test B lasts on 4.
+
+
+## The final form's measurement: the verifier's findings on the rest (2026-12-11, b9-85)
+
+The same one verifier, after T-L: the b9-84 harm lines and arms, R5t's G1 and G2 with the final form's proofs and
+build checks, and the builders' readings in the ruling file. Its own code throughout: its own reader over the saved
+files; its own many-futures runs on `dip`, `daterepeat`, `healthgap`, `offtracktypical`, `mortgage` and `retired` in
+three trees (the final form, its own arm NR, the frozen rule as built); every future of `surplus`, `healthgap`, `dip`
+and `date65` read one at a time through its own hook (72,000 futures a tree); and its own toggles for arm NR, R5g
+before the ruling, no R5t, and the restart's scale taken after the death year's skip. Every figure here is the
+verifier's. Nothing is judged.
+
+### What reproduced
+
+- **Identity.** Its many-futures run-out lists equal the saved lists future for future on 12 seed-and-setting rows in
+  all three trees; its one-future run-outs are 0 off on 52,000 runs.
+- **H4.** The final form under its line on `dip` (87.71% and 86.98% against 88.65%) and `daterepeat` (86.97% and
+  86.02% against 88.08%), from the files and from its own runs; every other row at or over its line.
+- **H5 against the rule as built.** No "of 10" count falls on the 40 rows. Its base (the rule as built's readings
+  taken before R5t) holds: a many-futures run on the frozen `cd7cc91f7`, with R5t in, gives the saved run-out lists to
+  the bit on 12 rows.
+- **Arm NR.** H4 on the arm (`dip` 87.53% and 86.75%, `daterepeat` 86.78% and 85.87%) and H5 against the final form
+  falling on exactly the four rows named (`offtracktypical` skip off 3 to 2; `healthgap` 9 to 8 and, skip off, 8 to
+  7; `mortgage` 6 to 5), from its own toggle as well. H5 alone fails the arm, so "the restart stays" follows from the
+  ruling's words whatever is made of H4's budget-window failure.
+- **B-R5g.** 6,393 futures with a first differing due move, 0 exceptions, from the event files; and 0 exceptions on
+  its own runs with its own toggle (`retired` 26 and 40, `healthgap` 1,006 and 1,050).
+- **The two-way table.** 54,858 futures differ; cuts 6,491 with the restart only and 15,218 without; raises 5,375 and
+  27,774; every cell equal on its own NR and final runs of `retired` and `healthgap`.
+- **H1p.** Every cell of the direction table, the failing-row counts (38 of 40, 12 of 40, 13 of 18, 2 of 2) and the
+  four worst years, from the event files with its own counter.
+- **G1, on the final form and on the rule as built (b9-82's first).** With and without R5t, 0 of 72,000 futures
+  differ on each tree, on a digest of every row field but the ones the record alone moves, its hook's opening
+  savings, watched dollars and multiplier into and out of every settle, and the run-out year. The give-back bit in
+  thousands of years on `surplus`, `healthgap` and `date65` and in none on `dip`.
+- **G2, B3, B6, B7, line 1, LB.** All 0 off. B6 is held on the engine's own multiplier: its re-writing of the final
+  form's settle gives the handed-on multiplier to the bit in 1,952,440 settled years. Line 1 reads 0 on every
+  flagged cut-or-skip year (`surplus` skip off 1,340 and `healthgap` skip off 6,009 equal the record's cells).
+- **Flagged moves under a cent: 0**, and the smallest per row equal the record's (`healthgap` $3.86 and $20.03,
+  `surplus` $43.98 and $567.30).
+- **The builders' readings.** For each, the code as built does what the reading says.
+
+### The findings, each with what it changes
+
+1. **H5 could not have failed on any row whose lasting share fell.** The "of 10" count stops at 9, so any share at
+   84.5% or more reads 9, and all 15 such rows read 9 on both rules (the nearest to a fall is `daterepeat` skip off
+   at 86.02%). **What it changes:** "H5 holds" is true and, on the rows T-L exists for, could not have been
+   otherwise. That is the ruling's choice of line; the record says it here, beside the verdict.
+2. **`datefixed`'s Medicare year 8 under H1p is the switch taking the other side's rails away (a method flaw, and a
+   wrong label on "raises only with the bill").** With Medicare switched off the way `--off=medicare` does it, that
+   household pays no health premium at all from 65. Income covers the rest, so the entered pass's watched dollars
+   fall to $0 from year 8 and the switched-off side has no rails (`no-entered-dollars`) in every later year. Future
+   0, read both ways: $12,170 as entered with the bill against $0 without; a raise (`x` 0.719) against no rails and
+   no test. `x` is the same on both sides that year, so the raise would fire on both if the switched-off side were
+   tested. All 3,749 and 3,689 of `datefixed`'s year-8 first differences have a no-rails side, and so have 15,899 of
+   Medicare's 36,665 counted first differences (Social Security 1,328, required withdrawals 0, the loan 3).
+   **What it changes:** H1p still fails for Medicare (`health`, `healthline` and `healthgap` fail with no no-rails
+   side), so the verdict stands. Its worst year and its direction table are not what R5p may state as measured:
+   without `datefixed` the worst Medicare year is `healthline` skip off year 16, 52 of 1,958 (2.66%). The cause is
+   the build's reading that keeps "no entered dollars" as a no-rails cause (finding 9), together with the switch.
+3. **Why the give-back bites in 144,148 years on the final form against 53,153 on the rule as built: the test's own
+   arithmetic.** Every bite year on both trees has the multiplier under 0.81 (0.66 to 0.68 at the middle), and the
+   terms are the same in both trees, so a bite differs only by the multiplier. The final form spends more years that
+   deep (`retired` 10,169 against 4,784; `date65` 132,728 against 95,439) and takes more cuts from under the plan
+   (`retired` 1,008 against 230; `date65` 18,723 against 10,937): `x` falls only by a cut's own size, so cuts repeat
+   from under the plan. The hold write is ruled out on `retired` (the multiplier never asks past the cuttable
+   dollars there). Not traced: why bites per deep year are also 2.7 to 13 times higher on the final form.
+4. **One printed denominator does not reproduce.** The two-way table's "230,207 futures have a first death in a rule
+   year": it gets 238,166 (a death at or after the start), 228,339 (also not after the run-out year) or 227,517
+   (before the run-out year). No cell reads the figure and it clears nothing; which definition was meant is not
+   settled.
+5. **B-death's second half is checked by nothing in the record, and is false where a death year takes a skip.** The
+   ruling's B-death is "fires no cut and no raise, and the multiplier carries"; B6 says "a death never changes the
+   multiplier". The count the record carries (no cut and no raise in a restart year) reproduces at 0. But the
+   multiplier moves in 555 of 1,947 restart years on `surplus`, 552 of 1,959 on `healthgap`, 2,456 of 14,669 on `dip`
+   and 5,465 of 15,512 on `date65`, each with the skip on, and in none with it off: a skip is decided in a death year
+   as in any other (R5j, the builders' readings). **What it changes:** the B-death row reads "no cut and no raise: 0;
+   the multiplier carries but for a skip taken that year". Whether a skip at a death meets "the multiplier carries"
+   is the judge's reading.
+6. **Three things the checks cannot see.** G2 holds by R5t's own algebra once a row is wired to the formula, so it
+   tests the wiring. B-R5g is 0 by construction once the flip touches only the age read, so it catches a leak of the
+   flip and nothing more. LB was read by the verifier, and by the record's landing rows, only on years with one move
+   due: a year with a cut and a skip both due is covered only by the script's own replay.
+7. **H1p counts some decisions that are not the test's.** A future whose first difference is a skip alone drops out
+   (the loan 330 of 2,257 differing futures; Social Security 10,378), which the ruling's "first differing decision"
+   allows. And where the same move was due on both sides and taken or recorded on one side only (R5n's gate, R5s or
+   the label law), the plan's dollars reached the decision but not through `x`: at most Social Security 8,292 of
+   79,526 counted, Medicare 539, required withdrawals 59, the loan 55. The loan's "every future" denominator is right
+   in every counted year, and the record's note that its shares are understated has no ground the verifier could find.
+8. **Not run again:** the four `surplus` trees (four plants); the spine loop's G1 and the many-futures tax-loop
+   digest; the seeds no default run reaches (a death in or before the start year, a landing year with no living
+   spending or nothing cuttable, a one-person household), which only hand fixtures cover.
+
+### The builders' readings where the chair's words allow another that changes a count
+
+9. **"No entered dollars" kept as a no-rails cause** (the chair: "no-rails causes are unchanged from the build").
+   That cause existed because the old centre divided by the entered dollars; `x` divides by nothing of the year's.
+   Under the other reading the switched-off `datefixed` plan would be tested like the plan, with the same `x`. It is
+   what makes finding 2. T-L has no no-rails kind, so T-L does not move.
+10. **Which seeds carry a kind that raises the draw (H1p).** The loan on `mortgage` was switched; no budget window's
+    step-up was. The chair's "at least one kind" is met. Read as every seed that carries either kind, the window
+    step-up on `dip`, `daterepeat`, `datefixed`, `datesplit` and `budget` would be added, and the kinds R5p states
+    could grow. H1p already fails, so the verdict stands.
+11. **One flag for two facts.** "Raise held back" marks both a raise that moved the multiplier and lifted no recorded
+    spending and a raise R5s stopped whole. The measurements read a fired raise from the flag; read as the move of
+    the multiplier, some of finding 7's same-move differences would drop out of H1p. Its verdict does not change.
+12. **The restart's scale is the multiplier before the death year's skip.** The chair's "A := m … and m carries"
+    allows the multiplier after that skip as well. With the scale taken after the skip: `healthgap` 86.60% to 86.65%
+    (12 run-out years move), `date65` 2 futures, `daterepeat` 1; every skip-off row and `surplus`, `retired` and
+    `health` unchanged; no "of 10" moves. It is also why finding 5's half is false.
+13. **Which of a cut and a skip carries the flag** where both are due near a floor: the settle's order (raise, cut,
+    skip) decides, and the cut count reads the cut flag. Small, and not measured.
+14. **Money compared at the cent**, where the chair said the gate is unchanged from the build: the departure the
+    builder flagged and the pilot measured (`surplus` skip off 1,340 cuts at the cent against 1,836 on raw floats).
+    The cent snap rounds an exact half cent down, so a half-cent draw reads as covered; no count met that edge.
+
+The other readings follow from the chair's words with no count at stake: the last year has no bound; step 2 reads the
+multiplier; the at-essentials flag reads the record, in dollars at the cent; a cut the give-back absorbs whole is
+neither a cut nor stopped whole; a landing year with no living spending leaves a cut or a skip unmoved; Floor and
+Ceiling is untouched; `x` is read left to right; a typed starting rate fires at the plan (so R5p's "on a steady market
+at the plan, nothing fires" needs "with a calculated starting rate").

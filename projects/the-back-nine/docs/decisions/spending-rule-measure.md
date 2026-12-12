@@ -11358,3 +11358,112 @@ the readings that live in `src/engine/spendingRule.ts` (sha256 `4209e38b…`); t
   market's figure). With them: Floor and Ceiling under R5e's two flips, and U2's fault (c), the degenerate rule
   compared on the rule pass's own terminal and tax dollars. R5l is no longer a reading to flip: the hold's write is
   withdrawn by ruling. R5h, R5k, R5o and R5q are not flipped, as before.
+
+## U4's step 4 on the final form: the flips inside the rule's module, measured (2026-12-11, b9-86)
+
+The chain ran on the tree of `b971085b4` in 43 minutes: the committed tree, R5b by `--typed-steady`, then seven
+plants one at a time. After every plant `src/engine/spendingRule.ts` was back at sha256 `4209e38b…` and
+`git diff --stat -- src` read empty. No second party has checked this section.
+
+**The method's two checks hold.** The committed tree's counts are the reading of record's: `retired` lasts in 97.85%
+of futures and 94.45% with the skip off, with 717 futures cut and 1,104 cuts; `dip` in 87.71% and 86.98%. The
+no-restart flip gives arm NR's shares (`healthgap` 80.05% and 67.50%, `mortgage` 52.55%, `offtracktypical` 29.50%)
+and arm NR's four "of 10" falls.
+
+**Which flips move an "of 10" count** (40 seed-and-setting rows; the last column is how many rows' whole reading
+moved at all):
+
+| Reading flipped | Whose reading it is | "Of 10" counts that move | Rows whose reading moved |
+|---|---|---|---|
+| R5b: one starting rate for the plan | council | none | 8 |
+| R5c: a skipped raise made up | council | `borderline` 9 to 8, `budget` 9 to 8, `healthgap` 9 to 8, `mortgage` 6 to 5 | 19 |
+| R5f: no restart at the first death | council (arm NR, now measured twice) | `offtracktypical` skip off 3 to 2; `healthgap` 9 to 8, and skip off 8 to 7; `mortgage` 6 to 5 | 38 |
+| R5f: the multiplier back to 1 at the first death | council (the carry, confirmed 2026-12-11) | `healthgap` 9 to 8, and skip off 8 to 7 | 38 |
+| R5g: the first person's age throughout | council (its flip is final) | `healthgap` 9 to 8, and skip off 8 to 7 | 30 |
+| R5j: a cut or a raise due that year wins over the skip | the pilot's, ratified by the third rails' council | none | 19 |
+| R5m: a rail fires once per crossing | council | `offtracktypical` 3 to 4; `healthgap` skip off 8 to 7; `mortgage` 6 to 7 | 38 |
+| R5n: a year that draws nothing as entered is tested like any other | the pilot's | none | 0 |
+
+**How each plant was seen to land** (the committed tree, then the flip):
+
+- R5b: the typed rate printed per seed (`retired` 8.047%, `date` 2.776%, `dip` 9.548%). `retired` does not move (its
+  start year is the same in every future); `date` lasts in 96.54%, then 99.19%; `dip` in 87.71%, then 90.24%.
+- R5c: `retired`'s lasting falls 97.85% to 94.80% and its cuts rise 1,104 to 2,037 (spending given back is cut
+  again); `healthgap` falls 86.60% to 75.00%.
+- R5f, no restart: the shares above, equal to arm NR's.
+- R5f, the multiplier back to 1: `healthgap` falls 86.60% to 78.50% and `budget` 91.30% to 85.40%; `retired`'s cuts
+  go 1,104 to 1,129.
+- R5g, the first person's age: `healthgap` (the second person 21 years younger) loses cuts, 3,375 to 1,951, and
+  raises, 7,302 to 5,456, and lasts in 83.10% where it lasted in 86.60%; `borderline`'s lasting does not move.
+- R5j: the skips counted fall (`retired` 14,783 to 13,410; `date65` 128,275 to 107,024), and lasting moves by
+  under 1 point on every row (the most: `mortgage`, down 0.95).
+- R5m: the repeats go. `retired`: cuts 1,104 to 882 on 687 futures, raises 3,329 to 1,747, lasting 97.85% to 99.75%.
+- **R5n's entered-dollars half moved nothing, on any row, and is not seen to land by this method's own test.** The
+  plant's anchor was replaced once and the file's hash changed. The cause: on the committed tree no settled rule
+  year on any seed has "no entered dollars" as its no-rails cause (the reading of record's count by cause over all
+  40 rows: ran out as entered 137,065 years, no steady-market savings 15,305, no entered dollars 0). The branch is
+  never the one that decides on a dev seed as entered. It decides only where a plan's draws are switched off, which
+  is how H1p's first Medicare reading met it.
+
+**Stop condition 3, on these flips: not met.** The one reading here that is the pilot's own, R5n's entered-dollars
+half, moves no "of 10" count, and no year on any dev seed reaches it. It stays a reading on file (the register's
+*A rail that reads the market gap in dollars*, its riders). The other seven are councils' rulings; their columns are
+the methodology seat's "which way it pushes" (R24) and reopen nothing.
+
+**Against §9's first-form table**, for the reader of both: R5c still costs a count on `borderline`, `budget`,
+`healthgap` and `mortgage` (and no longer on `offtracktypical`); R5f's no restart, which moved none on the first
+form, now moves four; the multiplier back to 1 moves `healthgap` where it moved `budget`; R5g's first-person age now
+costs `healthgap` a count where the flip the other way gained it one; R5m still gains `offtracktypical` and
+`mortgage` a count, and now costs `healthgap` one with the skip off.
+
+**The table.** Each cell is the change in the share of futures that last under the rule, in points, against the
+committed tree; a changed "of 10" is in bold; "no move" means the whole reading's fingerprint is the committed tree's.
+
+| Seed | Rule | As committed: lasting (of 10) | R5b: one starting rate for the plan (the steady future’s), typed | R5c: a skipped raise made up in the next year that skips nothing | R5f: no restart at the first death | R5f: the multiplier back to 1 at the first death | R5g: the first person’s age throughout | R5j: a cut or a raise due that year wins over the skip | R5m: a rail fires once per crossing | R5n: a year that draws nothing as entered is tested like any other |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 97.85% (9) | no move | −3.05 | −0.35 | −0.45 | 0 | −0.55 | +1.90 | no move |
+| `retired` | Guardrails, skip off | 94.45% (9) | no move | no move | −0.50 | −0.20 | −0.15 | no move | +0.15 | no move |
+| `borderline` | Guardrails | 93.70% (9) | no move | −10.65 **9 to 8 of 10** | +0.25 | −6.60 | 0 | −0.10 | −0.75 | no move |
+| `borderline` | Guardrails, skip off | 83.15% (8) | no move | no move | +0.30 | −5.30 | 0 | no move | −5.70 | no move |
+| `offtracktypical` | Guardrails | 33.35% (3) | no move | −7.05 | −3.85 | −1.70 | −0.10 | −0.30 | +5.75 **3 to 4 of 10** | no move |
+| `offtracktypical` | Guardrails, skip off | 26.15% (3) | no move | no move | −2.20 **3 to 2 of 10** | −0.50 | −0.20 | no move | 0 | no move |
+| `failing` | Guardrails | 0.00% (0) | no move | no move | no move | no move | no move | no move | no move | no move |
+| `failing` | Guardrails, skip off | 0.00% (0) | no move | no move | no move | no move | no move | no move | no move | no move |
+| `budget` | Guardrails | 91.30% (9) | no move | −8.70 **9 to 8 of 10** | +0.15 | −5.90 | 0 | −0.30 | −0.15 | no move |
+| `budget` | Guardrails, skip off | 82.15% (8) | no move | no move | +0.50 | −3.60 | 0 | no move | −3.40 | no move |
+| `surpluswidestrelief` | Guardrails | 99.40% (9) | no move | −1.90 | +0.35 | 0 | 0 | 0 | 0 | no move |
+| `surpluswidestrelief` | Guardrails, skip off | 97.25% (9) | no move | no move | +1.65 | 0 | −0.15 | no move | −0.30 | no move |
+| `health` | Guardrails | 99.85% (9) | no move | −0.40 | 0 | −0.10 | 0 | 0 | +0.15 | no move |
+| `health` | Guardrails, skip off | 99.45% (9) | no move | no move | −0.05 | −0.35 | −0.05 | no move | −1.10 | no move |
+| `healthss` | Guardrails | 100.00% (9) | no move | 0 | 0 | 0 | no move | 0 | 0 | no move |
+| `healthss` | Guardrails, skip off | 100.00% (9) | no move | no move | 0 | 0 | no move | no move | 0 | no move |
+| `healthgap` | Guardrails | 86.60% (9) | no move | −11.60 **9 to 8 of 10** | −6.55 **9 to 8 of 10** | −8.10 **9 to 8 of 10** | −3.50 **9 to 8 of 10** | −0.85 | +1.45 | no move |
+| `healthgap` | Guardrails, skip off | 74.70% (8) | no move | no move | −7.20 **8 to 7 of 10** | −4.85 **8 to 7 of 10** | −7.10 **8 to 7 of 10** | no move | −6.85 **8 to 7 of 10** | no move |
+| `healthline` | Guardrails | 99.90% (9) | no move | −0.40 | 0 | −0.15 | 0 | −0.05 | +0.10 | no move |
+| `healthline` | Guardrails, skip off | 99.55% (9) | no move | no move | −0.05 | −0.35 | −0.05 | no move | −1.20 | no move |
+| `surplus` | Guardrails | 100.00% (9) | no move | 0 | 0 | 0 | 0 | 0 | 0 | no move |
+| `surplus` | Guardrails, skip off | 100.00% (9) | no move | no move | 0 | 0 | 0 | no move | 0 | no move |
+| `inherited` | Guardrails | 100.00% (9) | no move | −0.10 | 0 | −0.05 | 0 | −0.05 | 0 | no move |
+| `inherited` | Guardrails, skip off | 99.85% (9) | no move | no move | −0.05 | +0.05 | 0 | no move | +0.10 | no move |
+| `mortgage` | Guardrails | 56.75% (6) | no move | −10.05 **6 to 5 of 10** | −4.20 **6 to 5 of 10** | −2.00 | −0.10 | −0.95 | +10.15 **6 to 7 of 10** | no move |
+| `mortgage` | Guardrails, skip off | 47.50% (5) | no move | no move | −2.80 | −0.15 | −0.15 | no move | +0.50 | no move |
+| `homesale` | Guardrails | 99.80% (9) | no move | −0.65 | −0.05 | +0.05 | 0 | 0 | +0.20 | no move |
+| `homesale` | Guardrails, skip off | 98.95% (9) | no move | no move | 0 | +0.15 | 0 | no move | +0.50 | no move |
+| `date` | Guardrails | 96.54% (9) | +2.65 | −1.63 | +0.05 | −2.15 | +0.02 | −0.19 | −1.19 | no move |
+| `date` | Guardrails, skip off | 94.76% (9) | +3.92 | no move | +0.13 | −1.94 | +0.05 | no move | −3.85 | no move |
+| `date65` | Guardrails | 99.64% (9) | no move | −0.68 | −0.02 | −0.93 | −0.02 | −0.08 | +0.10 | no move |
+| `date65` | Guardrails, skip off | 98.85% (9) | no move | no move | −0.01 | −1.10 | −0.02 | no move | −2.22 | no move |
+| `dip` | Guardrails | 87.71% (9) | +2.53 | −0.55 | −0.18 | +0.50 | no move | −0.14 | +1.29 | no move |
+| `dip` | Guardrails, skip off | 86.98% (9) | +2.67 | no move | −0.23 | +0.70 | no move | no move | +1.25 | no move |
+| `datesplit` | Guardrails | 93.79% (9) | +3.07 | −2.06 | +0.05 | −1.75 | 0 | −0.08 | −0.35 | no move |
+| `datesplit` | Guardrails, skip off | 91.55% (9) | +4.38 | no move | +0.11 | −1.61 | +0.02 | no move | −2.06 | no move |
+| `daterepeat` | Guardrails | 86.97% (9) | +2.55 | −0.76 | −0.19 | +0.42 | no move | −0.17 | +1.27 | no move |
+| `daterepeat` | Guardrails, skip off | 86.02% (9) | +3.03 | no move | −0.15 | +0.82 | no move | no move | +1.45 | no move |
+| `datefixed` | Guardrails | 95.70% (9) | no move | −0.17 | 0 | 0 | no move | −0.07 | −0.03 | no move |
+| `datefixed` | Guardrails, skip off | 95.39% (9) | no move | no move | +0.04 | +0.02 | no move | no move | 0 | no move |
+
+**Still owed for step 4** (the method section's last bullet): the loops' flips (R5d's two, R5e's two with Floor and
+Ceiling, R5g's second-person age, R5i), each needing a plant in `simulate.ts` or `taxOverlay.ts` written against the
+final form; U2's fault (c); the year each seed's steady future reaches Floor and Ceiling's limit; then one judgment
+of stop condition 3 over the whole set. The specs, the chain, each count's printed table and the table's assembler
+are in `b9-86-flips\` (outside the repo, not backed up); every figure a later unit needs is in this section.

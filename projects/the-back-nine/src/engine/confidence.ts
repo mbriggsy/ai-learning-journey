@@ -28,9 +28,11 @@ import {
   type OutcomeState,
   type SimulationParams,
   type SimulationResult,
+  type SpendingRuleSummary,
   type SurvivorReading,
 } from '@shared/model'
 import type { SimOutput } from '@engine/simulate'
+import { reduceRuleFacts } from '@engine/spendingRule'
 
 /** Coarse quantization grid for the survival statistic — 1% is ~13 orders of
  *  magnitude above last-ULP noise, so it absorbs cross-engine transcendental drift
@@ -193,6 +195,33 @@ function buildFloorReading(distribution: Distribution): Headline | undefined {
   }
 }
 
+/** The spending rule's reading as a screen shows it (map gap 9; R11, R13, R14, R16; {@link SpendingRuleSummary}): the
+ *  joint {@link buildHeadline} grammar applied to the RULE pass's fraction, so the rule's row speaks the same
+ *  vocabulary ("X of 10", the ceiling's words) as the headline, with R13's facts reduced by the one reducing function
+ *  from this run's own rule pass, its own entered run-out years and its own first person's age (the age the rule's pass
+ *  itself reads, `simulate.ts`). Reported, never ranked: the headline, the dollar and the solver stay on the plan as
+ *  entered. Undefined with no rule (presence-keyed); an unread reading passes through with its reason. The identical
+ *  quantize → band → 9-cap pipeline; `already-failing` keys to the rule pass's OWN run-out years, as the essentials
+ *  reading's does to its own. */
+function buildRuleSummary(distribution: Distribution, params: SimulationParams): SpendingRuleSummary | undefined {
+  const rule = distribution.rule
+  if (rule === undefined) return undefined
+  if ('unread' in rule) return { kind: 'unread', style: rule.style, reason: rule.reason }
+  const first = params.people[0]
+  if (first === undefined) throw new Error('[confidence] a spending rule’s reading with no first person: unreachable, validateParams refuses a run with no people')
+  const quantized = quantizeSurvival(rule.survivalFraction)
+  return {
+    kind: 'read',
+    style: rule.style,
+    headline: {
+      xOfTen: { value: xOfTenClamp(quantized), marginToEdge: marginToXOfTenEdge(quantized) },
+      outcomeState: selectOutcomeState(quantized, rule.depletionYears),
+      stateMarginToEdge: marginToStateEdge(quantized),
+    },
+    facts: reduceRuleFacts(rule, first.currentAge, distribution.depletionYears),
+  }
+}
+
 function buildDollar(distribution: Distribution, params: SimulationParams, state: OutcomeState): DollarAdjustment {
   const sortedTerminal = [...distribution.terminalValuesReal].sort((a, b) => a - b)
   const p10 = percentile(sortedTerminal, 0.1) // conservative (bad-futures) terminal
@@ -269,12 +298,15 @@ export function summarize(
   const survivorReading = buildSurvivorReading(distribution)
   // The floor reading rides iff the run carried a budget (P3·U9, presence-keyed).
   const floorReading = buildFloorReading(distribution)
+  // The rule's reading rides iff the run carried a spending rule (map gap 9, presence-keyed: no key without one).
+  const ruleSummary = buildRuleSummary(distribution, params)
   return {
     distribution,
     headline,
     dollar,
     ...(survivorReading ? { survivorReading } : {}),
     ...(floorReading ? { floorReading } : {}),
+    ...(ruleSummary ? { ruleSummary } : {}),
     seed,
   }
 }

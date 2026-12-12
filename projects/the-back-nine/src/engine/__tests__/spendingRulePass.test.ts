@@ -14,6 +14,7 @@ import { runDecumulation, type DecumulationResult } from '@engine/decumulation'
 import { bandPercentile, buildDraws, ruleFutureFacts, simulate, validateParams, type PersonOffsets, type SimOutput } from '@engine/simulate'
 import { runTaxAwareDecumulation, type Household } from '@engine/taxOverlay'
 import { fromWire, runEngine, ruleWireBuffers } from '@engine/engineProtocol'
+import { summarize } from '@engine/confidence'
 import {
   RULE_EVENT,
   finishRuleReading,
@@ -22,6 +23,7 @@ import {
   newRuleFutureTally,
   newRuleReadingBins,
   newRuleState,
+  reduceRuleFacts,
   ruleLedgerYear,
   rulePassNet,
   rulePassSettle,
@@ -1404,6 +1406,71 @@ describe('the wire carries Distribution.rule field by field, its unread shape in
     const plain = fromWire(runEngine(seed('retired', 60), 21))
     if (!plain.ok) throw new Error('[test] the wire did not resolve')
     expect('rule' in plain.result.distribution).toBe(false)
+  })
+})
+
+describe('summarize tags the rule’s reading for the screens (`ruleSummary`: its count and R13’s facts), presence-keyed', () => {
+  const p = withRule(seed('retired', 60), GUARDRAILS)
+  const out = simulate(p, 21)
+  if (out.indeterminate || out.infeasible) throw new Error('[test] expected a resolved run')
+  const direct = out.distribution
+  const reading = read(direct.rule)
+  /** The same run with the rule pass's lasting share replaced by a hand figure: the entered pass's own share stays. */
+  const withShare = (share: number) => ({ ...out, distribution: { ...direct, rule: { ...reading, survivalFraction: share } } })
+
+  it('the count is the headline’s pipeline on the RULE pass’s share, never the entered pass’s (band edges by hand: 65%, 85%, 98%)', () => {
+    // 62% lasts under the rule: 6 of 10, under the 65% edge, so off-track; the money runs out late, never "already failing".
+    const low = summarize(withShare(0.62), p, 21)
+    if (low.ruleSummary?.kind !== 'read') throw new Error('[test] expected a read summary')
+    expect(low.ruleSummary.style).toBe('guardrails')
+    expect(low.ruleSummary.headline.xOfTen.value).toBe(6)
+    expect(low.ruleSummary.headline.outcomeState).toBe('off-track')
+    // 98.6% rounds to 99% on the 1% grid: at or past the 98% edge, so the ceiling's state, its count held at 9.
+    const high = summarize(withShare(0.986), p, 21)
+    if (high.ruleSummary?.kind !== 'read') throw new Error('[test] expected a read summary')
+    expect(high.ruleSummary.headline.xOfTen.value).toBe(9)
+    expect(high.ruleSummary.headline.outcomeState).toBe('over-funded')
+    // 84.4% rounds to 84%: one grid step under the 85% edge, so borderline at 8 of 10.
+    const mid = summarize(withShare(0.844), p, 21)
+    if (mid.ruleSummary?.kind !== 'read') throw new Error('[test] expected a read summary')
+    expect(mid.ruleSummary.headline.xOfTen.value).toBe(8)
+    expect(mid.ruleSummary.headline.outcomeState).toBe('borderline')
+    // The entered headline never moved with the rule's share.
+    expect(low.headline).toEqual(high.headline)
+    expect(low.headline).toEqual(summarize(out, p, 21).headline)
+  })
+
+  it('the facts are the one reducing function’s, on this run’s own rule pass, entered run-out years and first person’s age', () => {
+    const s = summarize(out, p, 21)
+    if (s.ruleSummary?.kind !== 'read') throw new Error('[test] expected a read summary')
+    expect(s.ruleSummary.facts).toEqual(reduceRuleFacts(reading, p.people[0]!.currentAge, direct.depletionYears))
+    // The age matters to the facts (the drift's age is the first person's), so a second person's age would not do.
+    expect(s.ruleSummary.facts.futures).toBe(60)
+    expect(s.ruleSummary.facts.drift?.year).toBe((s.ruleSummary.facts.drift?.age ?? 0) - p.people[0]!.currentAge)
+  })
+
+  it('an unread reading passes through with its style and reason; a run with no rule carries no `ruleSummary` key; both cross the wire as built', () => {
+    const planted = { ...p, _spendingRulePlant: { pathIndex: 0, fault: 'throw' as const } }
+    const unreadOut = simulate(planted, 21)
+    if (unreadOut.indeterminate || unreadOut.infeasible) throw new Error('[test] expected a resolved run')
+    const unreadRule = unreadOut.distribution.rule
+    if (unreadRule === undefined || !('unread' in unreadRule)) throw new Error('[test] expected an unread rule')
+    expect(summarize(unreadOut, planted, 21).ruleSummary).toEqual({ kind: 'unread', style: 'guardrails', reason: unreadRule.reason })
+    const unreadWired = fromWire(runEngine(planted, 21))
+    if (!unreadWired.ok) throw new Error('[test] the wire did not resolve')
+    expect(unreadWired.result.ruleSummary).toEqual({ kind: 'unread', style: 'guardrails', reason: unreadRule.reason })
+
+    const wired = fromWire(runEngine(p, 21))
+    if (!wired.ok) throw new Error('[test] the wire did not resolve')
+    expect(wired.result.ruleSummary).toEqual(summarize(out, p, 21).ruleSummary)
+
+    const bare = seed('retired', 60)
+    const bareOut = simulate(bare, 21)
+    if (bareOut.indeterminate || bareOut.infeasible) throw new Error('[test] expected a resolved run')
+    expect('ruleSummary' in summarize(bareOut, bare, 21)).toBe(false)
+    const bareWired = fromWire(runEngine(bare, 21))
+    if (!bareWired.ok) throw new Error('[test] the wire did not resolve')
+    expect('ruleSummary' in bareWired.result).toBe(false)
   })
 })
 

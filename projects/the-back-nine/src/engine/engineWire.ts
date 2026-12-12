@@ -19,6 +19,7 @@ import type {
   SpendingRule,
   SpendingRuleRead,
   SpendingRuleReading,
+  SpendingRuleSummary,
   SpendingRuleUnread,
   SurvivorConditioned,
   SurvivorReading,
@@ -157,6 +158,10 @@ export interface ResolvedWire {
   /** Map gap 9 — the spending rule's reading in wire form. Present iff the run carried a rule (the value model's
    *  presence key); its read shape's buffers join the enumerated transfer list, its unread shape is plain clone. */
   readonly rule?: SpendingRuleWire
+  /** Map gap 9 — the engine-tagged rule reading a screen shows (its count in the headline's grammar and R13's facts,
+   *  or the unread reason). Present iff `rule` is. Compact clone, NEVER the transfer list; carried verbatim, never
+   *  re-derived main-thread. */
+  readonly ruleSummary?: SpendingRuleSummary
 }
 
 /** The worker's return contract — a resolved reading, the typed per-candidate INFEASIBLE
@@ -236,6 +241,8 @@ export function fromWire(wire: EngineWire): EngineResult {
       ...(wire.survivorReading ? { survivorReading: wire.survivorReading } : {}),
       // P3·U9 — the floor verdict, verbatim (summarize built it worker-side; insight 045).
       ...(wire.floorReading ? { floorReading: wire.floorReading } : {}),
+      // Map gap 9 — the rule's reading for the screens, verbatim (summarize built it worker-side).
+      ...(wire.ruleSummary ? { ruleSummary: wire.ruleSummary } : {}),
       seed: wire.seed,
     },
   }

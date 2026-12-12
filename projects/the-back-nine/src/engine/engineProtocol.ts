@@ -162,6 +162,8 @@ export function runEngine(params: SimulationParams, seed: number, options?: RunO
       // Map gap 9 — the spending rule's reading (param-driven presence), packed field by field; its buffers join the
       // enumerated transfer list in `run` below.
       ...(result.distribution.rule ? { rule: ruleToWire(result.distribution.rule) } : {}),
+      // …and the rule's reading as a screen shows it (its count and R13's facts), by clone beside the floor verdict.
+      ...(result.ruleSummary ? { ruleSummary: result.ruleSummary } : {}),
     }
   } catch (e) {
     return { kind: 'calm-error', reason: e instanceof Error ? e.message : 'engine error' }

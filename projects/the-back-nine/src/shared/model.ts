@@ -1468,6 +1468,16 @@ export interface SpendingRuleFacts {
   readonly lostFuturesAbovePlan: number
 }
 
+/** A spending rule's reading as a screen shows it (map gap 9; R11, R13, R14, R16): the rule pass's own count in the
+ *  headline's grammar with R13's facts, or the unread reading with its reason. Tagged once, engine-side, by `summarize`
+ *  (`src/engine/confidence.ts`) from the run's own params, as the essentials reading is ({@link SimulationResult.floorReading}),
+ *  so no screen re-derives a band edge, the count's clamp or the first person's age. `headline` runs the joint headline's
+ *  quantize, band and 9-cap pipeline on the RULE pass's survival, its `already-failing` keyed to the rule pass's own
+ *  run-out years. Nothing in `facts` is rounded: the words are the screen's. */
+export type SpendingRuleSummary =
+  | { readonly kind: 'read'; readonly style: SpendingRule['style']; readonly headline: Headline; readonly facts: SpendingRuleFacts }
+  | { readonly kind: 'unread'; readonly style: SpendingRule['style']; readonly reason: string }
+
 // ---------------------------------------------------------------------------
 // Engine parameters (the injected, pure input to `simulate`).
 // ---------------------------------------------------------------------------
@@ -2107,6 +2117,10 @@ export interface SimulationResult {
    *  A PARALLEL reading; the full-track headline never rounds from it. Engine-tagged so no UI
    *  layer ever re-derives a threshold (the U7/D2 honesty contract). */
   readonly floorReading?: Headline
+  /** The spending rule's reading as a screen shows it (map gap 9; {@link SpendingRuleSummary}). PRESENT iff
+   *  `distribution.rule` is (the run carried a spending rule), so a plan with no style carries no such key. A PARALLEL
+   *  reading: the headline, the dollar and every other reading above stay the plan as entered. */
+  readonly ruleSummary?: SpendingRuleSummary
   /** The seed this result was produced under (round-trips through U4 persistence
    *  bit-identically, so a reopened plan reproduces the identical headline). */
   readonly seed: number

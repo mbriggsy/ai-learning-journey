@@ -334,7 +334,7 @@ to a single commit.
   lockup rather than folded into that label; scrub stays pointer-only sugar.
 - The surface renders no percentile of its own: the survival context is source-bound BY REFERENCE
   to the spine's rendered confidence object (Q1), which is where the `displayTenth`/`xOfTenClamp`
-  convention lives (`confidence.ts:71`, `gradeCalibration.ts:122`). Nothing is re-typed.
+  convention lives (`confidence.ts:73`, `gradeCalibration.ts:122`). Nothing is re-typed.
 - **`assertObjectiveMatchesHeadline(payload)`** (`src/engine/solver/objectiveHeadline.ts:179`): a
   PURE exported guard the render path AND a unit test both call — the statistic that RANKED
   (seed-A tier2) ≡ the statistic DISPLAYED (seed-B headline) — with PLANTED-MISMATCH arms proving

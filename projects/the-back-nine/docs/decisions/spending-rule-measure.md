@@ -11551,3 +11551,238 @@ count one engine.
   **Expected, from the rule's form:** none on a steady future that lasts as entered, because there the savings are
   the steady-market savings (F8) and the multiplier is 1. A steady future at a bound is a defect to trace before
   anything else is judged.
+
+## U4's step 4 on the final form: the loops' flips, U2's fault (c) and Floor and Ceiling's limit year, measured (2026-12-12, b9-87)
+
+The chain ran on the tree of `e02e6cfed` in 17 minutes: the committed tree with all three rules, seven plants one at a
+time (each probed, then counted), the limit probe, and the degenerate rule under the hook. After every plant the three
+engine files were back at their start hashes (`4209e38b…`, `f2c1b1f1…`, `eaa63b69…`) and `git diff --stat -- src` read
+empty. No second party has checked this section.
+
+**The method's check holds.** All 40 Guardrails rows of this base count carry the fingerprints the module's base count
+printed, so the two halves of step 4 count one engine and one set of futures.
+
+**Which flips move an "of 10" count** (60 seed-and-rule rows; a flip is counted only under the rules that can read it):
+
+| Reading flipped | Whose reading it is | "Of 10" counts that move | Rows whose reading moved |
+|---|---|---|---|
+| R5d: RightCapital's literal rate | council | `healthgap` 9 to 8, and skip off 8 to 7 | 38 of 40 |
+| R5d: premiums and a conversion's tax left out of the rate | the pilot's | none | 38 of 40 |
+| R5e: the start year's living spending, level | council | 25 rows on 9 seeds, every one down: Guardrails `borderline` 9 to 8, `offtracktypical` 3 to 2, `budget` 9 to 8, `healthgap` 9 to 7, `mortgage` 6 to 4, `dip` 9 to 7, `daterepeat` 9 to 4, `datefixed` 9 to 4; skip off `retired` 9 to 8, `borderline` 8 to 6, `offtracktypical` 3 to 1, `budget` 8 to 7, `healthgap` 8 to 5, `mortgage` 5 to 3, `dip` 9 to 6, `daterepeat` 9 to 4, `datefixed` 9 to 4; Floor and Ceiling `borderline` 8 to 6, `offtracktypical` 3 to 2, `budget` 8 to 7, `healthgap` 7 to 5, `mortgage` 5 to 4, `dip` 9 to 5, `daterepeat` 9 to 3, `datefixed` 9 to 1 | 57 of 60 |
+| R5e: the start year's living spending and cuttable dollars only | council | `offtracktypical` 3 to 4; `borderline` skip off 8 to 9; `mortgage` Floor and Ceiling 5 to 6 | 57 of 60 |
+| R5e: the bounds alone, the start year's dollars (Floor and Ceiling) | the pilot's (the bounds' consequence) | `borderline` 8 to 7, `offtracktypical` 3 to 2, `healthgap` 7 to 6, `dip` 9 to 5, `daterepeat` 9 to 4, `datefixed` 9 to 2 | 19 of 20 |
+| R5g: the second person's age throughout | RightCapital's form, and the council | none | 30 of 40 |
+| R5i: the skip sized by the market's inflation figure | council | none | 19 of 40 |
+
+**How each plant was seen to land** (the committed tree, then the flip):
+
+- R5d, the literal rate: on `health`'s steady future the row's rate rises in the four conversion years (year 0: 5.2604%
+  to 6.2860% on $1,950,000 of opening savings, the $20,000 conversion) and in the later years a required withdrawal is
+  moved, 23 of 33 rows in all; the level line rises with the start year's rate, 4.2083% to 5.0288%; no event changes.
+- R5d, premiums out: `health`'s steady rate falls in all 33 years (year 0: 5.2604% to 4.1224%), the level line with it
+  (to 3.2979%), and no event changes.
+- R5e, level: on `dip`'s steady future the entered living spending reads $78,000 from year 9, where the plan's is
+  $36,000; Floor and Ceiling then cuts on a steady market (year 10: $74,348.66).
+- R5e, living spending and cuttable dollars only: the same rows read $78,000, and the year's rate is the plan's own
+  (year 9: 1.6864%), since the need is as entered.
+- R5e, the bounds alone: `dip`'s steady future spends $66,300 in year 9, flagged at the lower bound, where the plan's
+  figure is $36,000 (85% of $78,000 is $66,300).
+- R5g, the second person's age: `healthss` (both people 62) does not move at all, on either setting. `healthgap` counts
+  more cuts (3,375 to 3,824) and more raises (7,302 to 8,633); `borderline`, whose second person is two years older,
+  counts fewer of both (817 to 725; 479 to 397).
+- R5i, the market's figure: on `retired`'s rough future the first skip's landing year reads $75,728.16 ($78,000 over
+  1.03) where it read $75,581.40 ($78,000 over 1.032); all 20 skip-off rows read "no move".
+
+**What the flips show.**
+
+- *R5d.* As the method said, an R5d flip reaches Guardrails only through the starting rate and the level line. The
+  literal rate costs `healthgap` a count on both settings (86.60% to 83.90%; 74.70% to 71.80%): its start year
+  converts, so its level line sits higher for life and more raises pass it (7,302 to 7,767 raises), and spending raised
+  on a conversion's size is spending the plan cannot carry. It is the largest move by far; every other row moves by
+  0.26 points or less. Leaving premiums and a conversion's tax out moves no count; the most it moves a row is
+  `offtracktypical`, down 1.95 points, and `healthgap` moves up 0.60.
+- *R5e.* Reading the start year's living spending in every year is the costliest flip measured in either half: every
+  row that moves a count moves it down, by as much as 81.85 points (`datefixed` under Floor and Ceiling, 95.94% to
+  14.09%). A plan whose budget steps down would be held at its first year's spending for life. Sizing only the
+  multiplier's dollars on the start year (the need as entered) moves three counts up, by under 6 points.
+- *R5e's bounds alone.* With the multiplier on each year's own spending and RightCapital's level bounds, a year the
+  household budgeted under 85% of its first year is forced up to that floor: `dip` spends $66,300 where its plan says
+  $36,000, on a steady market, and lasts in 52.24% of futures where it lasted in 89.57%; `daterepeat` 88.86% to 35.16%;
+  `datefixed` 95.94% to 18.17%. A plan with no budget moves too (`retired` down 7.65 points, `borderline` 8 to 7 of
+  10), because a survivor's spending steps to 75% of the couple's as entered and the level floor holds it at 85%.
+- *R5g.* The second person's age throughout moves no count now. On the first form it gained `healthgap` one.
+- *R5i.* Sizing the skip by the market's 3% moves no count now (the most: `mortgage` up 2.05 points, `healthgap` up
+  2.00). On the first form it gained `healthgap` one.
+
+**Stop condition 3, over the whole set: met on one reading, R5e's bounds.** Three readings are the pilot's own:
+
+- R5n's entered-dollars half: no row moves, and no dev seed reaches it (the module's flips, above).
+- R5d's premiums and a conversion's tax counted: flipped, no count moves on any of the 40 rows. Not met.
+- R5e's bounds: flipped alone, Floor and Ceiling's count moves on six seeds. **Met.** It goes to `/council` before
+  U5's rule seeds and U6, with this section as its measurement. The verdict is in the section that follows this one.
+
+Every other flip, in both halves, is a council's ruling or RightCapital's own words: its column is the methodology
+seat's "which way it pushes" (R24) and reopens nothing. The rails' ruling's four reopen results, which the plan's step
+4 also names, were replaced by the third and fourth rulings' harm lines; those are judged in "The final form: each
+line, judged by the ruling's words", above.
+
+**Each reading's push, for the methodology seat (R24).** The direction the rule's count moves when B9's reading is
+replaced by the other one, from this table and the module's:
+
+- R5b (one starting rate for the plan): up on the still-working seeds whose start year differs by future, by 2.5 to
+  4.4 points; no count moves.
+- R5c (a skipped raise made up): down, as far as 11.60 points; four counts fall.
+- R5d (RightCapital's literal rate): down on a plan that converts in its start year (`healthgap`, two counts);
+  within 0.26 points elsewhere.
+- R5d (premiums and a conversion's tax left out): within 2 points either way; no count moves.
+- R5e (the start year's spending for life): down, as far as 81.85 points; 25 counts fall.
+- R5e (level bounds under Floor and Ceiling): down, as far as 77.77 points; six counts fall.
+- R5f (no restart at a first death): down by up to 7.20 points on the seeds that run out often; four counts fall.
+- R5f (the multiplier back to 1 at a first death): down by up to 8.10 points; two counts fall.
+- R5g (the first person's age throughout): down on `healthgap` (two counts); the second person's age throughout: no
+  count moves.
+- R5i (the skip sized by the market's figure): up, by 2.05 points at most; no count moves.
+- R5j (a cut or a raise wins over the skip): down by under 1 point; no count moves.
+- R5m (a rail fires once per crossing): mixed; two counts rise and one falls.
+- R5n (a year that draws nothing as entered tested like any other): nothing moves.
+
+**U2's fault (c): the degenerate rule equals the plan as entered on the loop's own result.** The hook counted every
+future of every run. Under both degenerate rules, on all five seeds, 0 of 10,000 futures differ on any of the twelve
+figures, bit for bit. The witness rows show the hook sees a difference when there is one (Guardrails at the defaults:
+1,992 to 2,000 of 2,000 futures off). `inherited` is the seed that spends from an HSA ($45,622 a future on average)
+and ends with an inherited balance; `health` and `healthgap` carry the largest premiums. The fault is closed.
+
+| Seed | Rule | Futures compared | Futures with any figure off | Largest difference | The first one off | As entered, a future’s average: HSA spending | Premiums and Medicare | Tax | Final inherited balance |
+|---|---|---|---|---|---|---|---|---|---|
+| `inherited` | Guardrails with a cut of 0, a raise of 0 and the skip off | 2,000 | 0 | 0 | — | $45,622 | $206,852 | $261,763 | $1,655 |
+| `inherited` | Floor and Ceiling with both shares at 0 | 2,000 | 0 | 0 | — | $45,622 | $206,852 | $261,763 | $1,655 |
+| `inherited` | The witness: Guardrails at the defaults | 2,000 | 1,997 | 6.462e+6 | future 0: the terminal 2704417.65249785 on the rule pass against 2333895.19630209 as entered | $45,622 | $206,852 | $261,763 | $1,655 |
+| `health` | Guardrails with a cut of 0, a raise of 0 and the skip off | 2,000 | 0 | 0 | — | $0 | $380,439 | $254,958 | $0 |
+| `health` | Floor and Ceiling with both shares at 0 | 2,000 | 0 | 0 | — | $0 | $380,439 | $254,958 | $0 |
+| `health` | The witness: Guardrails at the defaults | 2,000 | 2,000 | 8.351e+6 | future 0: the terminal 1775296.9532228587 on the rule pass against 2074433.582496236 as entered | $0 | $380,439 | $254,958 | $0 |
+| `healthgap` | Guardrails with a cut of 0, a raise of 0 and the skip off | 2,000 | 0 | 0 | — | $0 | $528,223 | $366,445 | $0 |
+| `healthgap` | Floor and Ceiling with both shares at 0 | 2,000 | 0 | 0 | — | $0 | $528,223 | $366,445 | $0 |
+| `healthgap` | The witness: Guardrails at the defaults | 2,000 | 2,000 | 2.921e+7 | future 0: the terminal 815689.431553834 on the rule pass against 1219573.0277482234 as entered | $0 | $528,223 | $366,445 | $0 |
+| `budget` | Guardrails with a cut of 0, a raise of 0 and the skip off | 2,000 | 0 | 0 | — | $0 | $214,371 | $80,998 | $0 |
+| `budget` | Floor and Ceiling with both shares at 0 | 2,000 | 0 | 0 | — | $0 | $214,371 | $80,998 | $0 |
+| `budget` | The witness: Guardrails at the defaults | 2,000 | 1,992 | 2.022e+6 | future 0: the terminal 465870.0962831287 on the rule pass against 272974.3228232801 as entered | $0 | $214,371 | $80,998 | $0 |
+| `retired` | Guardrails with a cut of 0, a raise of 0 and the skip off | 2,000 | 0 | 0 | — | $0 | $192,752 | $176,698 | $0 |
+| `retired` | Floor and Ceiling with both shares at 0 | 2,000 | 0 | 0 | — | $0 | $192,752 | $176,698 | $0 |
+| `retired` | The witness: Guardrails at the defaults | 2,000 | 1,997 | 5.713e+6 | future 0: the terminal 1056905.2777253082 on the rule pass against 694905.4568190447 as entered | $0 | $192,752 | $176,698 | $0 |
+
+**The year each seed's steady future reaches Floor and Ceiling's limit: none does.** On all 20 seeds the steady
+future's living spending is the plan's in every year (100.00%), at neither bound, as the rule's form says it must be.
+Four steady futures run out as entered (`failing` in year 0, `offtracktypical` in year 18, `mortgage` in year 23,
+`healthgap` in year 48); the rule moves nothing in them either. The rough future's columns are beside it for scale.
+
+| Seed | Steady future: first year at the lower bound / at the upper bound | Steady: living spending against the plan, lowest to highest year | Steady: rule years read; runs out | Rough future: first year at the lower bound / at the upper bound | Rough: years at the lower / upper bound of its rule years | Rough: runs out |
+|---|---|---|---|---|---|---|
+| `retired` | never / never | 100.00% to 100.00% | 27; lasts | year 5 (age 71) / never | 21 / 0 of 27 | lasts |
+| `borderline` | never / never | 100.00% to 100.00% | 24; lasts | year 5 (age 73) / never | 15 / 0 of 23 | year 22 (age 90) |
+| `offtracktypical` | never / never | 100.00% to 100.00% | 19; year 18 (age 84) | year 5 (age 71) / never | 10 / 0 of 17 | year 16 (age 82) |
+| `failing` | never / never | 100.00% to 100.00% | 1; year 0 (age 72) | never / never | 0 / 0 of 1 | year 0 (age 72) |
+| `budget` | never / never | 100.00% to 100.00% | 24; lasts | year 5 (age 73) / never | 17 / 0 of 24 | year 23 (age 91) |
+| `surpluswidestrelief` | never / never | 100.00% to 100.00% | 27; lasts | year 4 (age 70) / never | 23 / 0 of 27 | lasts |
+| `health` | never / never | 100.00% to 100.00% | 33; lasts | year 4 (age 65) / never | 29 / 0 of 33 | lasts |
+| `healthss` | never / never | 100.00% to 100.00% | 31; lasts | year 4 (age 66) / never | 26 / 0 of 31 | lasts |
+| `healthgap` | never / never | 100.00% to 100.00% | 49; year 48 (age 109) | year 4 (age 65) / never | 29 / 0 of 34 | year 33 (age 94) |
+| `healthline` | never / never | 100.00% to 100.00% | 33; lasts | year 4 (age 65) / never | 29 / 0 of 33 | lasts |
+| `surplus` | never / never | 100.00% to 100.00% | 27; lasts | year 4 (age 70) / never | 22 / 0 of 27 | lasts |
+| `inherited` | never / never | 100.00% to 100.00% | 27; lasts | year 4 (age 70) / never | 22 / 0 of 27 | lasts |
+| `mortgage` | never / never | 100.00% to 100.00% | 24; year 23 (age 89) | year 5 (age 71) / never | 13 / 0 of 20 | year 19 (age 85) |
+| `homesale` | never / never | 100.00% to 100.00% | 27; lasts | year 8 (age 74) / never | 19 / 0 of 27 | lasts |
+| `date` | never / never | 100.00% to 100.00% | 34; lasts | year 16 (age 74) / never | 1 / 0 of 34 | lasts |
+| `date65` | never / never | 100.00% to 100.00% | 27; lasts | year 4 (age 70) / never | 23 / 0 of 27 | lasts |
+| `dip` | never / never | 100.00% to 100.00% | 36; lasts | year 8 (age 65) / never | 28 / 0 of 36 | lasts |
+| `datesplit` | never / never | 100.00% to 100.00% | 34; lasts | year 16 (age 74) / never | 1 / 0 of 34 | lasts |
+| `daterepeat` | never / never | 100.00% to 100.00% | 36; lasts | year 8 (age 65) / never | 28 / 0 of 36 | lasts |
+| `datefixed` | never / never | 100.00% to 100.00% | 36; lasts | year 4 (age 61) / never | 32 / 0 of 36 | lasts |
+
+**One defect the limit probe found, fixed in `9142d05ac`.** On three steady futures Floor and Ceiling flagged years
+"held at the essentials" with spending at the plan to the cent: `dip` 15 years, `datefixed` 28, `daterepeat` 1, each a
+year with nothing cuttable. The cause: on a steady market the multiplier is the year's savings over the steady-market
+savings, which can land one float step under 1, and the flag compared raw floats, so a cut of a hundred-billionth of a
+cent "asked for more than the essentials allow". The flag now compares at the cent, as Guardrails' does
+(`heldAtEssentials` in `src/engine/spendingRule.ts`, now sha256 `517dee02…`; a red-first fixture in
+`spendingRule.test.ts`). Seen after the fix: 0 steady years flagged where 44 were, the rough futures' 84 flagged years
+unchanged, and all 20 seeds' Floor and Ceiling many-futures readings carry the fingerprints of the base count above.
+So no count, no flip and no cell of this section's table moves; the table of this section was read before the fix.
+Only an exactly steady future could meet the float step, and no many-futures run holds one.
+
+**Against §9's first-form table**, for the reader of both: R5d's literal rate, which moved no count on the first
+form, now moves `healthgap`'s two; R5d's premiums out still moves none; R5e's level reading still costs the most (it
+moved 16 counts then, 25 now, with the skip-off rows counted); R5e's living-and-cuttable reading moved `healthgap` 8
+to 9 and `mortgage` 5 to 6 under Floor and Ceiling then, and moves `offtracktypical`, `borderline` skip off and
+`mortgage` under Floor and Ceiling now; R5g's second-person age and R5i's market figure each moved `healthgap` 8 to 9
+then and move nothing now.
+
+**The table.** Each cell is the change in the share of futures that last under the rule, in points, against the
+committed tree; a changed "of 10" is in bold; "no move" means the whole reading's fingerprint is the committed
+tree's; a dash means the flip was not counted under that rule (that rule cannot read it).
+
+| Seed | Rule | As committed: lasting (of 10) | R5d: RightCapital’s literal rate (a conversion’s amount and a required withdrawal moved to the brokerage account counted) | R5d: premiums and a conversion’s tax left out of the rate | R5e: the start year’s living spending, level (the year’s need moves with it) | R5e: the start year’s living spending and cuttable dollars only (the year’s need as entered) | R5e: the bounds alone, the start year’s dollars (Floor and Ceiling) | R5g: the second person’s age throughout | R5i: the skip sized by the market’s inflation figure |
+|---|---|---|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 97.85% (9) | 0 | 0 | −8.75 | −0.55 | — | −0.20 | +0.25 |
+| `retired` | Guardrails, skip off | 94.45% (9) | +0.05 | 0 | −12.70 **9 to 8 of 10** | −0.90 | — | +0.25 | no move |
+| `retired` | Floor and Ceiling | 97.80% (9) | — | — | −10.10 | +0.60 | −7.65 | — | — |
+| `borderline` | Guardrails | 93.70% (9) | +0.10 | −0.15 | −17.40 **9 to 8 of 10** | +2.65 | — | −0.45 | +1.40 |
+| `borderline` | Guardrails, skip off | 83.15% (8) | +0.15 | −0.30 | −18.75 **8 to 6 of 10** | +1.85 **8 to 9 of 10** | — | −2.20 | no move |
+| `borderline` | Floor and Ceiling | 77.65% (8) | — | — | −18.10 **8 to 6 of 10** | +1.15 | −11.40 **8 to 7 of 10** | — | — |
+| `offtracktypical` | Guardrails | 33.35% (3) | 0 | −1.95 | −15.75 **3 to 2 of 10** | +5.75 **3 to 4 of 10** | — | +0.05 | +0.90 |
+| `offtracktypical` | Guardrails, skip off | 26.15% (3) | 0 | −0.90 | −11.95 **3 to 1 of 10** | +3.15 | — | 0 | no move |
+| `offtracktypical` | Floor and Ceiling | 31.35% (3) | — | — | −13.40 **3 to 2 of 10** | +0.25 | −7.25 **3 to 2 of 10** | — | — |
+| `failing` | Guardrails | 0.00% (0) | no move | no move | no move | no move | — | no move | no move |
+| `failing` | Guardrails, skip off | 0.00% (0) | no move | no move | no move | no move | — | no move | no move |
+| `failing` | Floor and Ceiling | 0.00% (0) | — | — | no move | no move | no move | — | — |
+| `budget` | Guardrails | 91.30% (9) | +0.05 | −0.05 | −7.30 **9 to 8 of 10** | +2.35 | — | −0.30 | +0.55 |
+| `budget` | Guardrails, skip off | 82.15% (8) | +0.20 | +0.05 | −8.00 **8 to 7 of 10** | +1.45 | — | −1.20 | no move |
+| `budget` | Floor and Ceiling | 80.40% (8) | — | — | −9.00 **8 to 7 of 10** | +0.50 | −3.60 | — | — |
+| `surpluswidestrelief` | Guardrails | 99.40% (9) | 0 | 0 | −7.75 | +0.15 | — | 0 | +0.15 |
+| `surpluswidestrelief` | Guardrails, skip off | 97.25% (9) | +0.05 | 0 | −10.55 | −0.15 | — | +0.10 | no move |
+| `surpluswidestrelief` | Floor and Ceiling | 99.50% (9) | — | — | −11.35 | 0 | −7.65 | — | — |
+| `health` | Guardrails | 99.85% (9) | 0 | +0.05 | −0.80 | −0.05 | — | −0.05 | +0.05 |
+| `health` | Guardrails, skip off | 99.45% (9) | 0 | +0.05 | −2.05 | −0.20 | — | +0.05 | no move |
+| `health` | Floor and Ceiling | 98.55% (9) | — | — | −2.75 | +0.35 | −2.50 | — | — |
+| `healthss` | Guardrails | 100.00% (9) | 0 | 0 | 0 | 0 | — | no move | 0 |
+| `healthss` | Guardrails, skip off | 100.00% (9) | 0 | 0 | 0 | 0 | — | no move | no move |
+| `healthss` | Floor and Ceiling | 100.00% (9) | — | — | 0 | 0 | 0 | — | — |
+| `healthgap` | Guardrails | 86.60% (9) | −2.70 **9 to 8 of 10** | +0.60 | −19.05 **9 to 7 of 10** | +4.30 | — | +1.00 | +2.00 |
+| `healthgap` | Guardrails, skip off | 74.70% (8) | −2.90 **8 to 7 of 10** | +0.60 | −20.40 **8 to 5 of 10** | +4.00 | — | +3.65 | no move |
+| `healthgap` | Floor and Ceiling | 69.10% (7) | — | — | −17.20 **7 to 5 of 10** | +1.80 | −9.20 **7 to 6 of 10** | — | — |
+| `healthline` | Guardrails | 99.90% (9) | 0 | 0 | −0.60 | −0.05 | — | 0 | 0 |
+| `healthline` | Guardrails, skip off | 99.55% (9) | −0.05 | 0 | −1.75 | −0.20 | — | −0.05 | no move |
+| `healthline` | Floor and Ceiling | 98.55% (9) | — | — | −2.50 | +0.35 | −2.25 | — | — |
+| `surplus` | Guardrails | 100.00% (9) | 0 | 0 | 0 | 0 | — | 0 | 0 |
+| `surplus` | Guardrails, skip off | 100.00% (9) | 0 | 0 | 0 | 0 | — | 0 | no move |
+| `surplus` | Floor and Ceiling | 100.00% (9) | — | — | 0 | 0 | 0 | — | — |
+| `inherited` | Guardrails | 100.00% (9) | 0 | 0 | −0.20 | −0.05 | — | 0 | 0 |
+| `inherited` | Guardrails, skip off | 99.85% (9) | 0 | 0 | −0.30 | −0.05 | — | −0.05 | no move |
+| `inherited` | Floor and Ceiling | 99.95% (9) | — | — | −0.70 | 0 | −0.70 | — | — |
+| `mortgage` | Guardrails | 56.75% (6) | 0 | −0.70 | −20.30 **6 to 4 of 10** | +5.25 | — | −0.50 | +2.05 |
+| `mortgage` | Guardrails, skip off | 47.50% (5) | 0 | −0.65 | −17.55 **5 to 3 of 10** | +2.30 | — | +0.05 | no move |
+| `mortgage` | Floor and Ceiling | 54.30% (5) | — | — | −16.90 **5 to 4 of 10** | +0.80 **5 to 6 of 10** | −9.20 | — | — |
+| `homesale` | Guardrails | 99.80% (9) | 0 | 0 | −0.95 | −0.05 | — | 0 | +0.05 |
+| `homesale` | Guardrails, skip off | 98.95% (9) | 0 | 0 | −3.15 | −0.50 | — | −0.05 | no move |
+| `homesale` | Floor and Ceiling | 99.75% (9) | — | — | −2.65 | +0.10 | −2.15 | — | — |
+| `date` | Guardrails | 96.54% (9) | +0.11 | −0.02 | −3.79 | +0.97 | — | −0.23 | +0.33 |
+| `date` | Guardrails, skip off | 94.76% (9) | +0.26 | +0.05 | −4.55 | +0.61 | — | −0.49 | no move |
+| `date` | Floor and Ceiling | 91.79% (9) | — | — | −4.59 | +0.57 | −3.61 | — | — |
+| `date65` | Guardrails | 99.64% (9) | 0 | 0 | −1.85 | +0.04 | — | +0.03 | +0.08 |
+| `date65` | Guardrails, skip off | 98.85% (9) | +0.01 | 0 | −3.02 | −0.11 | — | +0.16 | no move |
+| `date65` | Floor and Ceiling | 97.52% (9) | — | — | −4.11 | +0.56 | −3.76 | — | — |
+| `dip` | Guardrails | 87.71% (9) | 0 | +0.15 | −20.55 **9 to 7 of 10** | +3.83 | — | no move | +0.11 |
+| `dip` | Guardrails, skip off | 86.98% (9) | +0.01 | +0.16 | −24.24 **9 to 6 of 10** | +2.44 | — | no move | no move |
+| `dip` | Floor and Ceiling | 89.57% (9) | — | — | −40.25 **9 to 5 of 10** | +5.29 | −37.33 **9 to 5 of 10** | — | — |
+| `datesplit` | Guardrails | 93.79% (9) | +0.08 | −0.07 | −2.13 | +0.83 | — | −0.03 | +0.48 |
+| `datesplit` | Guardrails, skip off | 91.55% (9) | +0.14 | −0.06 | −2.87 | +0.58 | — | −0.24 | no move |
+| `datesplit` | Floor and Ceiling | 90.41% (9) | — | — | −2.97 | +0.31 | −1.75 | — | — |
+| `daterepeat` | Guardrails | 86.97% (9) | 0 | +0.04 | −49.41 **9 to 4 of 10** | +1.52 | — | no move | +0.12 |
+| `daterepeat` | Guardrails, skip off | 86.02% (9) | 0 | +0.06 | −50.83 **9 to 4 of 10** | −0.04 | — | no move | no move |
+| `daterepeat` | Floor and Ceiling | 88.86% (9) | — | — | −57.50 **9 to 3 of 10** | +5.13 | −53.70 **9 to 4 of 10** | — | — |
+| `datefixed` | Guardrails | 95.70% (9) | +0.01 | 0 | −51.45 **9 to 4 of 10** | +0.43 | — | no move | −0.01 |
+| `datefixed` | Guardrails, skip off | 95.39% (9) | +0.03 | 0 | −58.91 **9 to 4 of 10** | −0.26 | — | no move | no move |
+| `datefixed` | Floor and Ceiling | 95.94% (9) | — | — | −81.85 **9 to 1 of 10** | +1.02 | −77.77 **9 to 2 of 10** | — | — |
+
+The specs (`mkspecs.mjs`), the chain (`chain.sh`), each count's and probe's printed output and the three assemblers
+(`table.mjs`, `limits.mjs`, `emit.mjs`) are in `b9-87-loops\` (outside the repo, not backed up); every figure a later
+unit needs is in this section.

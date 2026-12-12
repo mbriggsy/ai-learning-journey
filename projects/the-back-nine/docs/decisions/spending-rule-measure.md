@@ -10730,3 +10730,145 @@ Test B's landing proofs (fc59c0d10+hook): replays read 12 of 12; the year after 
 Kind 4 on the gate's rows: 5 futures. 4b (the call turns on the scale): 3; of them the first stage's revert is sufficient and test B lasts 3, sufficient and test B runs out 0, compounded and test B lasts 0, compounded and test B runs out 0. 4a (the same call): 2; in the same order 0, 1, 0, 1.
 Kind 4 on the other rows: 7 futures. 4b (the call turns on the scale): 6; of them the first stage's revert is sufficient and test B lasts 4, sufficient and test B runs out 0, compounded and test B lasts 2, compounded and test B runs out 0. 4a (the same call): 1; in the same order 0, 1, 0, 0.
 
+
+## T-L: the verifier's findings, the reading corrected, and what goes to the judge (2026-12-11, b9-85)
+
+One independent verifier read T-L first, then the rest of the measurement (its other parts get their own section).
+It was given the ruling and the record, never the pilot's account, and was told to attack the method and the labels.
+It wrote its own code: its own population, its own hook planted at a different place (round the settle in
+`rulePassSettle`, writing at the end of a settle where the pilot's writes at the next year's open), its own controls
+(the last 25 of each kind on a row, where the pilot's are the first 25), and its own re-writing of both rules'
+settles. Every figure in this section is the verifier's unless it says otherwise. Nothing is judged.
+
+### What reproduced
+
+- **Every count.** The population (750 and 211, row by row; the reverse 1,708), every kind, every kind-6 pair, every
+  cell by seed and rule, the raw-value table, kinds 3 and 5 against the hold write's condition, kind 4's two tests,
+  and the six sufficient futures that spend less in the first differing year.
+- **Every verdict.** Its own 961 replays, 16 raw-value replays and 12 scale replays agree with the pilot's on every
+  future's run-out year (0 of 989 disagree).
+- **The hook.** The pilot's multiplier, scale and steady-market savings equal the verifier's to the bit on the 1,003
+  futures the two sets share (0 off over 31,165 years on the final form and 33,498 on the rule as built). The
+  multiplier at each year's open equals the one the settle before handed on (0 gaps), so a write at the open and a
+  write at the settle's end are the same write.
+- **Reading 1's ground.** In all 961 the rule dollars are equal to the bit in every year before the first differing
+  one, and the opening savings in every year through the decision year. So comparing at the cent hides nothing here.
+- **Reading 2's value.** For kind 6 it re-ran the final form's settle of the decision year with only its test's call
+  swapped for the built test's: that gives the dollars the rule as built hands the next year in all 877 kind-6
+  futures (673 and 204), and the multiplier to the bit in 859. So for kind 6 the revert is one decision, the call.
+  In 15 of the 16 futures whose raw and written values differ, the written value is what the final form's own
+  landing-floor bound gives when it takes the built test's cut (`max(0.99, min(1.10, 1))` is 1): a stronger ground
+  than the one the method gave, on the same number.
+- **The worked future**, in every figure but one (below).
+
+### The findings, each with what it changes
+
+1. **Kind 3's revert undoes more than one decision (a method flaw).** In 27 of the 54, at least one more settle
+   between the first year the multipliers differ and the decision year also moved the two multipliers differently, so
+   writing the rule as built's multiplier undoes them all. It touches 2 of kind 3's 4 sufficient futures
+   (`daterepeat` skip off 7518 and 12981). **What it changes:** for kind 3, "the one revert is sufficient" reads "the
+   whole gap between the two multipliers, reverted at the first differing year, is sufficient"; kind 3's 4 and 50 are
+   that.
+2. **Kinds 3 and 5 are the hold's write alone in 47 of the 72, not in all (a wrong label, the pilot's).** The second
+   stage read a condition (did the hold's write fire in that settle); the verifier tested the cause, re-running the
+   rule as built's settle without its hold write. Kind 5: that gives the final form's dollars in all 18. Kind 3, at
+   the settle before the multipliers first differ: the hold write alone 29; the hold write together with another
+   difference 10 (the final form's landing-floor bound 3, the two tests' calls 7); the final form's landing-floor
+   bound alone 13 (the multiplier already sat under the landing year's essentials share, so the final form held the
+   cut or skip back and the rule as built, with no bound, took it); the two tests' calls alone 2. **What it
+   changes:** kind 3's four sufficient futures are the hold write alone 2 (`daterepeat` 3956 and 4755), the hold
+   write with a cut the built test called 1 (`daterepeat` skip off 12981) and the test 1 (`daterepeat` skip off
+   7518), where the measured section's table said "the hold's write as built 3".
+3. **Kind 6 is the test in 874 of its 877.** The swap of the call alone reproduces the other rule's dollars in every
+   one; none turns on R5n's gate, the bound, R5s, a skip, a level-line release or a restart. The level line cannot
+   part the two rules (the starting rate is equal at the decision year in all 961). In 3 (`daterepeat` 2886, 4214
+   and 12189) the rule as built's multiplier for the next year came from its hold write in the decision year's
+   settle, not from its test; all 3 are compounded paths, so no verdict moves.
+4. **The mechanism the pilot's reading lacked.** The two tests differ by one factor: the built test's ratio over `x`
+   is the rule's dollars over the entered dollars, divided by the multiplier (both scales 1). Where income pays part
+   of the spending, a move above the plan weighs more on the built test's rate than on `x` (living spending over
+   entered dollars: 2.2 at the middle of the gate's raise-against-nothing futures). In all 585 raise-against-nothing
+   and all 61 nothing-against-a-cut futures that factor is above 1 and the multiplier is above the plan; in all 20
+   nothing-against-a-raise and all 6 cut-against-nothing it is below 1 and the multiplier below the plan. So the pair
+   follows the sign of the multiplier less 1 in every kind-6 future, and 173 of the 184 sufficient ones start above
+   the plan. **What it changes:** the pilot's "a lower multiplier reads as further under the raise line" is true of
+   the worked future and its 20 kin, and wrong as the heading of the loss: 582 of the 585 start above the plan. This
+   is the raise side of the departure the ruling flags on the cut side only ("cuts more often and deeper … where
+   income pays part of the spending").
+5. **Kind 4's two tests turn on the scale they put in the restart's place (a method flaw).** The pilot's tests put
+   the scale before the death (1) there and kept the restarted steady-market savings: a state neither rule ever has.
+   That multiplies `x` by the multiplier at the death, so with the multiplier above 1 every turn is toward a cut, and
+   "the changed call is the built test's" follows from that, not from independent evidence. The rule as built
+   restarts too, with its own scale (the rule's dollars over the entered dollars at the death: 1.0856 to 1.5481 on
+   these 12). So the pilot's "the restart forgetting a cushion … where the built test … would have cut" is a wrong
+   label: both rules forget, and what parts them after a death is finding 4's factor.
+   - *The same two tests with the rule as built's own restart scale in the restart's place.* Test A: on the gate's
+     rows the three the measured section named do not turn (`date65` skip off 387: `x` 1.1660; `daterepeat` skip off
+     1527: 0.7383; 9100: 1.0856), and `date65` skip off 12814 turns to a cut (1.1671 to 1.2981). On the other rows
+     `healthgap` skip off 939, 1130 and 1923 turn; `healthgap` 1905, skip off 389 and 1470, and `date` 13619 do not.
+     Test B (its own 12 replays, the landing checked): 387, 1527 and 9100 run out in the final form's own years (32,
+     27, 32) and 12814 lasts; on the other rows 389, 939, 1130 and 1923 last and 1905, 1470 and 13619 run out.
+   - *The pilot's check:* test A's twelve figures recomputed from the saved dumps (`x` times the final form's scale
+     over the rule as built's at the decision year) equal the verifier's. Its test B replays were not run again by
+     the pilot.
+   - **What it changes:** "3 of the gate's 750 land on the restart's scale by both tests" holds only under the
+     replacement 1. Against the rule as built's own restart the gate's one such future is `date65` skip off 12814
+     (nothing against a cut, its revert sufficient, the scale's write undone alone lasting). The ruling's words do
+     not fix the replacement, so both go to the judge. Arm NR's state as a third replacement was not run.
+6. **The two texts of the ruling part on the untaken moves.** The operative T-L text reads "a market-fired cut, raise
+   or skip that the final form's test **takes** by its stated arithmetic", then "anything else"; only the short form
+   ("a cause other than the test's own arithmetic is a defect") covers a move the test leaves untaken. The untaken
+   moves have the same cause as the taken ones (finding 4; 36 of the 40 from above the plan), so "the test's
+   arithmetic" is true of them. Whether an untaken move is the design is the judge's reading; the pilot's "filed
+   with it" picked the short form, and printing the halves apart is what the words support.
+7. **One slip in the worked future.** "Over 1.20 from age 80 on" is false at ages 91 and 92 (`x` 1.0588 and 1.1845,
+   after the restart at 90); both are past the cut's age, so nothing moves. Unstated there: the rule as built itself
+   cut in year 13 (at 79, from 1.089 to 0.980). The final form's three raises read `x` 0.7753, 0.7838 and 0.7587; the
+   replay from 0.99 reads 0.8673 and 0.8039 in years 7 and 8 and raises once, in year 10, at 0.7034.
+8. **What the record's own proofs could not see.** The run-out check reads the engine's reading, not the hook. The
+   dollars check holds the multiplier only where the year is not at its essentials. Nothing in the record held the
+   hook's scale or steady-market savings, which kind 4 reads. The "years before the write equal the unwritten run"
+   proof shows only that the engine repeats itself. The verifier's independent hook closes all of it (the first
+   list above): `x` rebuilt from its own multiplier, steady savings and scale equals the row's own `x` to the bit in
+   every tested year.
+
+Not checked by the verifier on T-L: arm NR's state as a kind-4 replacement; the later decisions of a compounded path;
+whether "market-fired" is true of the raises beyond the ruling's own parenthesis, which defines it by the arithmetic.
+
+### The pilot's reading, corrected
+
+- Most of the loss starts where the final form's test, reading `x`, calls a raise from above the plan that the built
+  test did not call (582 of the 585 raise-against-nothing futures start above the plan). The built test read the
+  year's rate, on which spending above the plan weighs more wherever income pays part of the spending; `x` reads the
+  multiplier itself. The same factor makes the final form's test leave a cut untaken from above the plan (61).
+- From below the plan the factor runs the other way: the final form's test cuts, or leaves a raise untaken, where
+  the built test did not (26). The worked future is one of these.
+- On the two budget-window plans, 72 first decisions carry a difference in the multiplier itself: the rule as
+  built's hold write alone in 47, the final form's landing-floor bound alone in 13, the test's call alone in 2, and
+  the hold write with one of the others in 10. 68 of the 72 are compounded paths.
+- After a first death both rules restart. Whether "the restart's scale" is the cause of a kind-4 decision depends on
+  what is put in its place (finding 5).
+- A compounded path's later decisions are not traced.
+
+### For the judge, restated (counts only)
+
+The gate's 192 futures whose revert is sufficient, under each reading of kind 4's replacement. The first two rows are
+the two halves the ruling's two texts part on (finding 6).
+
+| Where it falls | With the scale before the death in the restart's place (the pilot's tests) | With the rule as built's own restart scale (the verifier's) |
+|---|---|---|
+| A cut or a raise the final form's test took by `x` against its lines and the level line | 144 | 145 |
+| A cut or a raise that test left untaken by the same arithmetic, where the built test took one | 41 | 42 |
+| The decision turns on the restart's scale, and that write undone alone lasts | 3 | 1 |
+| Kind 3, the whole multiplier gap reverted: the hold write alone 2; with a cut the built test called 1; the test 1 | 4 | 4 |
+
+- The kind-4 futures behind the columns: `date65` skip off 387 and `daterepeat` skip off 9100 (nothing against a cut)
+  and `daterepeat` skip off 1527 (a raise against nothing) sit in the third row on the left and in the first two on
+  the right; `date65` skip off 12814 (nothing against a cut) sits in the second row on the left and the third on the
+  right. The right-hand column is the pilot's sum from the verifier's figures; its own sentence on this table reads
+  one row differently, and the question is with it.
+- The 558 compounded paths, by their first decision's kind: the test 489 (3 of them with the rule as built's hold
+  write in the decision year's settle); the multipliers already differed 50; the same move due, taken differently 18
+  (the hold write by counterfactual in all 18); after a restart whose scale is not 1, 1.
+- On the other rows' 211 (clearing nothing): under the rule as built's own restart scale, test A turns on 3 of the 7
+  kind-4 futures and test B lasts on 4.

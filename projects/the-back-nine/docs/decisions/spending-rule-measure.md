@@ -11467,3 +11467,87 @@ Ceiling, R5g's second-person age, R5i), each needing a plant in `simulate.ts` or
 final form; U2's fault (c); the year each seed's steady future reaches Floor and Ceiling's limit; then one judgment
 of stop condition 3 over the whole set. The specs, the chain, each count's printed table and the table's assembler
 are in `b9-86-flips\` (outside the repo, not backed up); every figure a later unit needs is in this section.
+
+## U4's step 4 on the final form: the loops' flips, U2's fault (c) and Floor and Ceiling's limit year, the method (2026-12-12, b9-87)
+
+Written before the runs. This is the rest of step 4: the readings whose plants sit in the two year loops, then the two
+measurements the plan's step 4 also names. The engine is the one the module's flips ran on: at `eb91f0fc1`,
+`git diff --stat b971085b4 HEAD -- src scripts` is empty, with `src/engine/spendingRule.ts` at sha256 `4209e38b…`,
+`src/engine/simulate.ts` at `f2c1b1f1…` and `src/engine/taxOverlay.ts` at `eaa63b69…`. So the two halves of step 4
+count one engine.
+
+- **The count.** As for the module's flips: `--counts` on the 20 seeds at their own stops (the many-futures run alone,
+  each seed's own draws), once on the tree as committed and once per flip. The committed tree is counted again here
+  with `--rules=G,G0,FC`, since Floor and Ceiling needs its own base. **A check on the method:** that count's 40
+  Guardrails rows must carry the fingerprints the module's base count printed, row for row.
+- **The plants.** One file per plant, made and undone by saved copy and hash (`b9-82-r5t\plant.mjs`), the three engine
+  files' hashes read after every restore and `git diff --stat -- src` empty before the first plant and after each.
+  Each plant was typechecked before this section was written (planted, `pnpm typecheck` 0, restored; no count and no
+  probe taken). The specs (`mkspecs.mjs` writes them) and the chain are in `b9-87-loops\`, outside the repo and not
+  backed up.
+- **The flips**, each with where it sits and how it is seen to land. The landing rows are `--probe`'s (a named
+  future's rule rows), taken on the committed tree first and again under each plant.
+  - **R5d, RightCapital's literal rate** (`taxOverlay.ts`, where the loop hands the rule its dollars). The rate the
+    rule's pass reads counts a conversion's amount and a required withdrawal moved to the brokerage account (each
+    person's pre-tax excess by the loop's own formula, and an inherited account's paced cash beyond the year's gross).
+    *Lands when:* on `health`'s steady future the row's rate rises in each conversion year by the conversion over the
+    opening savings, and no event changes (a steady future's test figure is 1).
+  - **R5d, premiums and a conversion's tax left out** (the same place). The rate takes the watched dollars less the
+    year's premiums (the marketplace's net premium, Medicare with its surcharge, the drug and supplement plans) and
+    less the tax a conversion causes (the year's tax less the tax the same year settles to with no conversion), never
+    under 0. *Lands when:* `health`'s steady rate falls in every year that carries a premium, and no event changes.
+  - **R5e, the start year's living spending, level** (`simulate.ts`, on the rule pass's year terms, after the entered
+    pass has run). From the year after the start year, each year's living spending and cuttable dollars are the start
+    year's, and the year's need moves with them, so the rule's pass spends the start year's living spending. Counted
+    with `--rules=G,G0,FC`. *Lands when:* on `dip`'s steady future, from the year its budget window ends, the entered
+    living spending reads the start year's figure.
+  - **R5e, the start year's living spending and cuttable dollars only** (the same place, the year's need left as
+    entered). The multiplier's dollars are sized on the start year. `--rules=G,G0,FC`. *Lands when:* `dip`'s rows read
+    the start year's figure as living spending from the same year.
+  - **R5e, the bounds alone** (`spendingRule.ts`; Floor and Ceiling only, `--rules=FC`). Added here, in no earlier
+    method: the multiplier still rides each year's own living spending as entered, and the two bounds are the start
+    year's dollars (85% and 120% of the start year's living spending), as RightCapital's are. The two flips above
+    move the multiplier's base and the bounds together; this one moves only the part of R5e whose Source column is
+    the pilot's ("the bounds' consequence is named by the pilot"). *Lands when:* on `dip`'s steady future, in the
+    first year after the budget window, living spending reads 85% of the start year's figure at the lower bound,
+    where the plan's own figure is lower.
+  - **R5g, the second person's age throughout** (`simulate.ts`, the future's opening facts). *Lands when:* `healthss`,
+    whose two people are the same age, does not move at all (its fingerprint is the committed tree's); `healthgap`,
+    whose second person is 21 years younger, counts more cuts and more raises (its rails stay open 21 years longer).
+  - **R5i, the skip sized by the market's inflation figure** (`simulate.ts`, the skip's frame): the figure the skip's
+    trigger already reads, in place of the year's rate on the price index. *Lands when:* on `retired`'s rough future
+    the first taken skip's landing year reads the plan's living spending over 1.03 where it read it over that year's
+    index rate (3.2% through 2035); and every skip-off row reads "no move".
+- **R5d: which of the three things the flip moves.** Under the final form the watched rate reaches Guardrails in
+  three places: the entered pass's dollars, which step the steady-market savings (and say whether a year has entered
+  dollars at all); the starting rate; and the year's rate read against the level line. Both R5d plants move the last
+  two and leave the first. The entered record keeps the dollars that left savings, because the steady-market savings
+  are a path of savings: a conversion's amount stays in savings, and stepping the path on it would break F8 (on the
+  steady future the path would no longer be the loop's own opening savings). So an R5d flip can change which raises
+  pass the level line, and nothing else directly: Guardrails' cut reads no rate.
+- **Not counted under Floor and Ceiling:** R5d, R5g and R5i. That rule reads no rate and no age and has no skip.
+- **Not flipped, as before:** R5h (no screen reaches it), R5k (Floor and Ceiling at a death), R5o and R5q. Nothing in
+  the counts can move on a reading that is not flipped, so none of them can meet stop condition 3 here.
+- **What is read.** Each seed's lasting share against the committed tree's, in points, and every changed "of 10".
+- **Stop condition 3** asks about a reading that is the pilot's own. In the whole set that is three: R5n's
+  entered-dollars half (measured above: no row moves, no dev seed reaches it), R5d's premiums and conversion's tax
+  counted (flipped by "premiums and a conversion's tax left out") and R5e's bounds (flipped by "the bounds alone").
+  A changed "of 10" on either of the last two goes to `/council` before U5's rule seeds and U6. The other flips are
+  councils' rulings or RightCapital's own words; their columns are the methodology seat's "which way it pushes"
+  (R24) and reopen nothing.
+- **U2's fault (c).** A rule that can move nothing (Guardrails with a cut of 0, a raise of 0 and the skip off; Floor
+  and Ceiling with both shares at 0) is compared with the plan as entered on the loop's own result, future by future
+  and bit for bit: the terminal, the lifetime tax, net premium and Medicare cost, the HSA's spending, each final
+  balance, the final basis, the final inherited balance and the run-out year. The loop's result reaches no output, so
+  the comparison is a planted hook in `simulate.ts` (it changes no behaviour and is never committed) that fills a
+  sink the script's new `--u2c` mode sets and prints. Seeds: `inherited` (an HSA and two inherited IRAs), `health`
+  and `healthgap` (premiums before 65 and a conversion), `budget` and `retired`. **Expected:** 0 futures off on every
+  seed and both rules; any future off is stop condition 1. **How the hook is seen to work:** it must count every
+  future of the run, and the third row of each seed, Guardrails at the defaults, must show futures off. The table's
+  last columns (a future's average HSA spending, premiums, tax and final inherited balance as entered) show each
+  seed carries the dollars it was picked for.
+- **The year each seed's steady future reaches Floor and Ceiling's limit.** `--probe --rules=FC` on the 20 seeds, the
+  committed tree: the steady future's first year flagged at either bound, and the rough future's beside it.
+  **Expected, from the rule's form:** none on a steady future that lasts as entered, because there the savings are
+  the steady-market savings (F8) and the multiplier is 1. A steady future at a bound is a defect to trace before
+  anything else is judged.

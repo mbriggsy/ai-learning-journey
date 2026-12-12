@@ -4042,6 +4042,65 @@ function printProbe(runs: readonly SeedRun[], kinds: readonly RuleKind[], tilt: 
   }
 }
 
+const U2C_GLOBAL = '__u2c'
+/** What the planted hook fills (U2's fault (c)): the futures compared, the futures with any figure off, the largest
+ *  difference, the first one off in words, and the entered pass's own sums that show the seed carries the dollars. */
+interface U2cSink {
+  futures: number
+  off: number
+  maxAbs: number
+  first: string | undefined
+  hsaSpend: number
+  premiums: number
+  tax: number
+  inherited: number
+}
+
+/**
+ * U2's fault (c) (the plan's *Minor faults*): a rule that can move nothing, compared with the plan as entered on the
+ * loop's own result (the terminal, the lifetime tax, premiums and Medicare cost, the HSA's spending, each final balance,
+ * the basis and the run-out year), future by future and bit for bit. The comparison itself is a planted hook in
+ * `simulate.ts`, never committed (the record names it): it fills a sink this function sets on `globalThis`. Without
+ * the hook no future is compared, and this throws. The third row of each seed is the witness: Guardrails at the
+ * defaults, whose pass must differ.
+ */
+function printU2c(runs: readonly SeedRun[]): void {
+  const flat = (run: SeedRun, kind: 'G' | 'FC'): SimulationParams => {
+    const p = ruleOn(run, kind)
+    const rule = p.spendingRule
+    if (rule === undefined) throw new Error(`${run.key}: no rule on the params`)
+    return { ...p, spendingRule: rule.style === 'guardrails' ? { ...rule, cutSize: 0, raiseSize: 0, skipInflationAfterLoss: false } : { ...rule, lowerShare: 0, upperShare: 0 } }
+  }
+  const out: string[][] = []
+  for (const run of runs) {
+    const arms: (readonly [string, SimulationParams])[] = [
+      ['Guardrails with a cut of 0, a raise of 0 and the skip off', flat(run, 'G')],
+      ['Floor and Ceiling with both shares at 0', flat(run, 'FC')],
+      ['The witness: Guardrails at the defaults', ruleOn(run, 'G')],
+    ]
+    for (const [label, params] of arms) {
+      const sink: U2cSink = { futures: 0, off: 0, maxAbs: 0, first: undefined, hsaSpend: 0, premiums: 0, tax: 0, inherited: 0 }
+      const holder = globalThis as Record<string, unknown>
+      holder[U2C_GLOBAL] = sink
+      try {
+        ruleRead(resolvedRun(simulate(params, run.seed), `${run.key}, ${label}`), `${run.key}, ${label}`)
+      } finally {
+        delete holder[U2C_GLOBAL]
+      }
+      if (sink.futures !== params.paths) throw new Error(`${run.key}, ${label}: the hook compared ${sink.futures} of ${params.paths} futures (is the hook planted?)`)
+      out.push([
+        `\`${run.key}\``, label, n0(sink.futures), n0(sink.off), sink.off === 0 ? '0' : sink.maxAbs.toExponential(3), sink.first ?? dash,
+        `$${n0(sink.hsaSpend / sink.futures)}`, `$${n0(sink.premiums / sink.futures)}`, `$${n0(sink.tax / sink.futures)}`, `$${n0(sink.inherited / sink.futures)}`,
+      ])
+      console.error(`  u2c: ${run.key}, ${label}: ${sink.off} of ${sink.futures} off`)
+    }
+  }
+  table(
+    ['Seed', 'Rule', 'Futures compared', 'Futures with any figure off', 'Largest difference', 'The first one off', 'As entered, a future’s average: HSA spending', 'Premiums and Medicare', 'Tax', 'Final inherited balance'],
+    out,
+  )
+}
+
 function printTiming(runs: readonly SeedRun[], pairs: number): void {
   for (const run of runs) {
     const styled = ruleOn(run, 'G')
@@ -6436,6 +6495,10 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
     printTiming(runs, Number(arg('pairs') ?? '4'))
     return
   }
+  if (process.argv.includes('--u2c')) {
+    printU2c(runs)
+    return
+  }
   if (process.argv.includes('--counts')) {
     // `--paths=<n>`: the many-futures run at another count of futures. The draws are a function of the count, so this
     // is another set of futures, never the first n of the seed's own run. `--counts` alone takes it.
@@ -6466,7 +6529,7 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
 
 async function main(): Promise<void> {
   const arg = (flag: string) => process.argv.find((a) => a.startsWith(`--${flag}=`))?.slice(flag.length + 3)
-  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q4-like=') || a.startsWith('--rem4b=') || a.startsWith('--h1-print=') || a.startsWith('--h3-print=') || a.startsWith('--g1-print=') || a.startsWith('--final-print=') || a.startsWith('--ev-compare=') || a.startsWith('--tl-lists=') || a.startsWith('--tl-print=') || a === '--tl-plant-spec' || a.startsWith('--h2=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
+  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q4-like=') || a.startsWith('--rem4b=') || a.startsWith('--h1-print=') || a.startsWith('--h3-print=') || a.startsWith('--g1-print=') || a.startsWith('--final-print=') || a.startsWith('--ev-compare=') || a.startsWith('--tl-lists=') || a.startsWith('--tl-print=') || a === '--tl-plant-spec' || a.startsWith('--h2=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing' || a === '--u2c')) {
     await u4Main(arg)
     return
   }

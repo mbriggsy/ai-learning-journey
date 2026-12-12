@@ -10993,3 +10993,110 @@ multiplier; the at-essentials flag reads the record, in dollars at the cent; a c
 neither a cut nor stopped whole; a landing year with no living spending leaves a cut or a skip unmoved; Floor and
 Ceiling is untouched; `x` is read left to right; a typed starting rate fires at the plan (so R5p's "on a steady market
 at the plan, nothing fires" needs "with a calculated starting rate").
+
+
+## The final form: each line, judged by the ruling's words (2026-12-11, b9-85)
+
+After the one verifier (the two sections above). Each verdict is read off the ruling's own words and fallbacks
+(`docs/decisions/spending-rule-council-fourth.md`, the chair's ruling). Where two of its texts part, the pilot's
+reading is named as a reading, and the one where the pilot is not sure goes to `/council`. No engine file changes by
+this section.
+
+### The build checks ("reads 0")
+
+| Line | The figure | Verdict |
+|---|---|---|
+| Line 1 (no flagged cut or skip into or out of a covered year) | 0 on 248,000 futures; 0 on the verifier's four seeds | **Holds** |
+| B3 (no raise from at or over the plan into a year still covered) | 0; 0 | **Holds** |
+| B6 (the multiplier moves only by a taken cut, raise or skip, or the bound) | 0 on the script's replay; the verifier's own settle gives the engine's multiplier to the bit in 1,952,440 years | **Holds** |
+| B7 (no taken cut or skip leaves the multiplier under the landing floor from at or above it) | 0; 0 | **Holds** |
+| B8 and B-H1's cut half | 0 by the test's proof (6,374,031 tested years whose `x` holds no dollar of the year) | **Holds** |
+| B-H1's raise half | The same proof: with `x` unmoved, a raise-due flag can change in the tested year only through the level line, which is a level-line release by the ruling's own definition | **Holds**, by construction. The one-year count of releases (reported, never a line) is not read; the lasting-switch releases are (H1p's tables) |
+| LB (the label law, both directions) | 0 on 1,965,212 years with one move due; a year with a cut and a skip both due is held only by the script's replay | **Holds** |
+| B-death (the first-death year fires no cut and no raise, and the multiplier carries) | No cut and no raise: 0 on 225,755 restart years. The multiplier moves where the year takes a skip (the verifier: 555 of 1,947 restart years on `surplus`, 552 of 1,959 on `healthgap`, 2,456 of 14,669 on `dip`, 5,465 of 15,512 on `date65`, skip on; 0 with it off) | **Holds, as the pilot reads it.** The restart resets the steady savings, the level line and the scale and does not touch the multiplier; a skip is the year's return, decided in a death year as in any year (step 3: "the skip … unchanged from the build"; B6's own first sentence lets a skip move the multiplier in any settle). The row reads: "no cut and no raise: 0; the multiplier carries but for a skip the year's return takes" |
+| B-R5g | 6,393 first differing due moves, 0 exceptions; the verifier's own toggle 0 | **Holds** |
+| G1 (money equal to the bit with and without R5t, both loops) | 0 of 248,000 on the tax loop's one-future digests and the many-futures runs; the spine loop on the 20 rows it runs; the verifier 0 of 72,000 a tree on both the final form and the rule as built | **Holds** |
+| G2 (no recorded cut deeper than its draw) | 0 | **Holds** |
+| The typed-rate fixture; the inherited-exit fixture | In the tests (`spendingRule.test.ts`, "the typed-rate pin (witness 9)"; `spendingRulePass.test.ts`, "the year an inherited balance leaves moves the steady path, and nothing fires") | **Pinned** |
+
+### The harm lines and the arm
+
+- **H4 fails**, on `dip` (87.71% and, skip off, 86.98%, against 88.65% as entered) and `daterepeat` (86.97% and
+  86.02% against 88.08%), with no exception for either, as ruled. Neither fallback's condition is met as written:
+  Fallback 1 asks that the line fail with the memory arm and hold without it, and the test without the memory arm is
+  short there too (87.66% and 86.91%; 86.89% and 85.97%); Fallback 2 hangs on Fallback 1. The ruling's own next step
+  is "a fall below the plan as entered goes to T-L", and T-L traced both plans' futures (258 on `dip`, 269 on
+  `daterepeat`).
+- **H5 holds**: no "of 10" count falls against the rule as built on any of the 40 rows. Said beside it, from the
+  verifier: on the 15 rows whose lasting share fell the count reads 9 on both rules, and it could not have read
+  otherwise at those shares.
+- **Arm NR fails both its lines** (H4 on the same two plans; H5 on four rows: `offtracktypical` skip off 3 to 2,
+  `healthgap` 9 to 8 and 8 to 7, `mortgage` 6 to 5). **The restart stays**, and R5p's sentence (3) stays the
+  restart's. The dissent's flip needs all three of its conditions; its second (no restart lasts at least as long)
+  fails: the arm's lasting share is below the restart's on 18 of the 40 rows.
+- **H1p fails for every kind** (rows with a year at or over 1 in 100: Social Security 38 of 40, required withdrawals
+  12 of 40, Medicare 13 of 18, the loan 2 of 2). By the ruling **the build stands**; R5p and the row state each
+  failing kind, its direction and its worst year; and the register files "a rail that reads the market gap in
+  dollars" as an open build with H1p as its acceptance line.
+  - **Owed before R5p's Medicare sentence is written:** Medicare's worst year and direction as printed are the
+    switch taking the other side's rails away (the verifier's finding 2). They are counted again with every first
+    difference that has a no-rails side left out and said apart. The other kinds carry few such sides (Social
+    Security 1,328, the loan 3, required withdrawals 0) and are counted the same way.
+  - **For R5p's words:** some counted differences are the same move due on both sides and taken on one (the
+    verifier's finding 7), so "the plan's dollars change how far off it reads" is not the whole of how they reach a
+    decision; the gate, R5s and the label law read the year's dollars too.
+
+### T-L, the done-gate
+
+By the ruling's three branches, on the gate's 750 futures:
+
+- **558 are compounded paths**, counted, each with its first decision's kind named (the test 489; the multipliers
+  already differed 50; the same move due, taken differently 18; after a restart whose scale is not 1, 1). The ruling
+  asks no more of them.
+- **144 (or 145) are a cut or a raise the final form's test took by its stated arithmetic: the design.** By the
+  ruling it is a stated fact of the rule: the row states lasting and the 1-in-10 deepest year per plan, and it is
+  flagged in Briggsy's digest. What is stated, from the verifier's finding 4: where income pays part of the
+  spending, the final form's test raises again from above the plan, and leaves a cut untaken there, where the built
+  test's rate would not have; the ruling's flagged departure names the cut side only.
+- **41 (or 42) are a move that test left untaken by the same arithmetic.** The operative text says "takes"; the
+  verdict's text says "any cause other than the test's own arithmetic is a defect". **The pilot's reading: the
+  design.** The cause is the test's arithmetic by the verifier's own swap of the call (it alone reproduces the other
+  rule's dollars in every such future), none of the mechanisms on the ruling's defect list is in them, and the only
+  "fix" of an untaken cut would be another test, which is the choice the council ruled.
+- **Kind 3's 4 (the whole multiplier gap reverted): the pilot's reading: the design.** Two are the rule as built's
+  hold write alone, one is that write with a cut the built test called, one is the test. The final form makes no
+  hold write (B6 reads 0), and that it makes none is the ruling's own step 1. "A hold write" on the ruling's defect
+  list is read as one the final form makes. The verifier's flaw stands beside the count: in 2 of the 4 more than one
+  decision was reverted.
+- **The restart's scale: 3 futures, or 1. Open, and it goes to `/council`.** With the scale before the death in the
+  restart's place the decision turns on the restart's scale in 3 (`date65` skip off 387; `daterepeat` skip off 1527
+  and 9100); with the rule as built's own restart scale, in 1 (`date65` skip off 12814). "The restart's scale" is on
+  the ruling's defect list by name ("fixed before the build is called done"). The same ruling keeps the restart by
+  arm NR's lines, states its scale in step 6, has R5p's sentence (3) say what it forgets, and in the verdict's text
+  calls only a cause other than the test's own arithmetic a defect, where the scale is a term of `x`. The texts part
+  and the pilot is not sure which governs, so this one is not judged here.
+  - **The question for the council:** does a T-L future whose first differing decision turns on the ruled restart's
+    scale (`A := m`, behaving as step 6 states it) fire T-L's defect branch, and against which replacement is "turns
+    on" read (the scale before the death, the rule as built's own restart scale, or arm NR's state, which was not
+    run)? If it does, what is "fixed" where the same ruling keeps the restart?
+  - **The pilot's lead reading, for the council to break:** it is a stated fact of the rule, not a defect. The scale
+    as built is the scale as ruled; the comparison T-L makes is against the rule as built, so its own restart scale
+    is the replacement (1 future of 750); and R5p's sentence (3) already says the restart sets the earlier gap aside
+    in both directions. The red team's dissent on the restart stays recorded.
+- **So T-L is not yet passed or failed.** Every branch but the last is read; the build is not called done before the
+  council's answer.
+
+### What the judging leaves owed
+
+1. `/council` on T-L's last branch (the question above), then its verdict built.
+2. H1p counted again without the no-rails sides, for every kind; then R5p's measured sentences and the row's lasting
+   and deepest-year facts written into the plan's rows (R5p never says the rule is neutral or that only the markets
+   fire it; it names the raise side of the leverage departure with the cut side).
+3. The register entry "a rail that reads the market gap in dollars" (an open build; H1p its acceptance line).
+4. Two record lines to settle: the two-way table's "230,207 futures have a first death in a rule year" (the verifier
+   gets 238,166, 228,339 or 227,517 by three definitions), and the note that the loan's shares are understated
+   (the verifier finds no ground for it).
+5. Briggsy's digest gains, for his after-the-fact read: the raise side of the leverage departure; that on the two
+   budget-window plans the rule lasts in slightly fewer futures than the plan with no rule (H4); and the restart's
+   count once the council has read it.
+6. Then U4's step 3 fixtures, as ordered.

@@ -7,7 +7,18 @@ import { applyBundle } from '@intake/whatIf'
 import { createLaneGroup, type EngineRunRequest } from '@store/runLanes'
 import { rawDisplayed, type MemoryModelSnapshot, type ModelAnswer, type ScenarioDraft } from '@store/memoryModel'
 import type { SavedRecommendationStatus } from '@store/savedRecommendation'
-import { isDepleted, type DateOffsetReading, type DateSearchOutcome, type DateTrackOutcome, type Headline, type SavedRecommendationV3, type SimulationResult } from '@shared/model'
+import {
+  isDepleted,
+  type DateOffsetReading,
+  type DateSearchOutcome,
+  type DateTrackOutcome,
+  type Headline,
+  type SavedRecommendationV3,
+  type SimulationResult,
+  type SpendingRuleFacts,
+  type SpendingRuleSummary,
+} from '@shared/model'
+import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { BAR_RUNG } from '@viz/curveMarks'
 import { niceLattice } from '@viz/bandData'
 import { composeAnswerNotes } from '../../../answerNotes'
@@ -596,8 +607,10 @@ describe('Odds by stop year carries the answer’s notes (it has no key-metric c
 })
 
 describe('The rows’ second lines: said once when both halves carry the same ones', () => {
+  // The rows pair by their kind (gap 9's U7), so each planted row carries one: the survivor's, then the essentials'.
+  const KINDS = ['survivor', 'essentials'] as const
   const half = (side: 'alternative' | 'compared', notes: readonly string[][]): HalfView =>
-    ({ side, title: side, ring: { kind: 'empty', caption: '' }, loading: false, rows: notes.map((n, i) => ({ text: `row ${i}`, notes: n })) }) as unknown as HalfView
+    ({ side, title: side, ring: { kind: 'empty', caption: '' }, loading: false, rows: notes.map((n, i) => ({ kind: KINDS[i], text: `row ${i}`, notes: n })) }) as unknown as HalfView
   it('the same lines on both halves: one shared list, the halves keep their rows’ headlines only', () => {
     const s = shareRowNotes(half('alternative', [['a'], ['b']]), half('compared', [['a'], ['b']]))
     expect(s.sharedNotes).toEqual(['a', 'b'])
@@ -1033,4 +1046,350 @@ describe('The loans in the spending clause (gap 4’s U13)', () => {
       expect(plain).not.toContain('loan payments')
     })
   }
+})
+
+// ── Gap 9's U7: the spending rule's row, its four facts, the lead and the caveat's seat (the retired route) ────────────
+// docs/plans/features/reacting-spending-build-spec.md, U7's test scenarios; the seat as ruled (council wf_5caeedc6-ba0);
+// the review's H1 to H11 and S1 to S8. Every new sentence's expected words are TYPED BY HAND here (a copy plant is only
+// killed by hand-typed words): the readings are small hand-built ones, and their figures are worked in the comments.
+describe('Gap 9’s U7: the spending rule on Probability (the retired route)', () => {
+  /** `retired`'s couple (Alex and Sam, no budget, B9's 75%), on a style, with a hold figure so a style builds. */
+  const styled = (style: 'guardrails' | 'floor-and-ceiling'): ScenarioDraft => ({
+    ...RETIRED,
+    spendingStyle: style === 'guardrails' ? guardrailsAtDefaults() : floorCeilingAtDefaults(),
+    holdFigureReal: 0.6 * RETIRED.annualSpendingReal!,
+  })
+  // Guardrails, as `budgetguardrails` reads it (rounded): 1,157 of 2,000 futures living at Alex's 90 (57.85 → about 58 in
+  // 100), the typical one at 84.7% (85%); 499 with a cut (24.95 → about 25); the 1-in-10 low year at 72.9% (73%) with
+  // $43,464 against $59,600 (a $100 grain: $43,500 and $59,600); 174 run out (8.7 → about 9); 47 cut just after one of
+  // them is on their own (2.35 → about 2).
+  const G_FACTS: SpendingRuleFacts = {
+    style: 'guardrails',
+    futures: 2000,
+    drift: { age: 90, year: 22, ratio: 0.847, living: 1157 },
+    cutFutures: 499,
+    atLowerBoundFutures: undefined,
+    atEssentialsFutures: undefined,
+    deepest: { ratio: 0.7293, year: 27, ruleLiving: 43_464, planLiving: 59_600 },
+    runOuts: 174,
+    afterDeathCutFutures: 47,
+    survivorDrift: undefined,
+    lostFutures: 0,
+    lostFuturesAbovePlan: 0,
+  }
+  // Floor and Ceiling, as `floorceiling` reads it: 1,316 living at 90 (65.8 → about 66) at 100%; 1,125 at the lower limit
+  // and none held at the essentials (56.25 → about 56); the low year at 85%, $66,300 against $78,000 (a $100 grain: as
+  // they are); 44 run out (2.2 → about 2); 986 with one of them on their own (49.3 → about 49) at 100%, the limit $49,725
+  // against $58,500 and $78,000 (plan figures, exact to the dollar).
+  const FC_FACTS: SpendingRuleFacts = {
+    style: 'floor-and-ceiling',
+    futures: 2000,
+    drift: { age: 90, year: 24, ratio: 1, living: 1316 },
+    cutFutures: 1125,
+    atLowerBoundFutures: 1125,
+    atEssentialsFutures: 0,
+    deepest: { ratio: 0.85, year: 4, ruleLiving: 66_300, planLiving: 78_000 },
+    runOuts: 44,
+    afterDeathCutFutures: undefined,
+    survivorDrift: { ratio: 1, futures: 986, limit: { lowerLimit: 49_725, survivorPlan: 58_500, couplePlan: 78_000 } },
+    lostFutures: 1,
+    lostFuturesAbovePlan: 1,
+  }
+  const read = (facts: SpendingRuleFacts, h: Headline): SpendingRuleSummary => ({ kind: 'read', style: facts.style, headline: h, facts })
+  const runWith = (plan: Headline, rule?: SpendingRuleSummary): SimulationResult => ({ ...RETIRED_RUN, headline: plan, ...(rule !== undefined ? { ruleSummary: rule } : {}) })
+  const view = (draft: ScenarioDraft, result: SimulationResult, over: Partial<ProbabilityInput> = {}) =>
+    reads(probabilityView(input(snap(draft, headlineAnswer(draft, result)), { balancesYear: BALANCES_YEAR, ...over })))
+  const ruleRow = (h: HalfView) => h.rows.find((r) => r.kind === 'rule')
+  const REACTS = 'It reacts to the markets, and it can’t repair a plan that runs out on a steady market.'
+  const POINTER = 'The four facts below include one for when one of you is on your own.'
+  const G_DRIFT_PLAN = 'With Guardrails, the typical future spends 85% of what your plan spends when Alex is 90.'
+  const G_LOW_PLAN = 'With Guardrails, 1 in 10 futures have a year’s spending at 73% of what your plan spends, or less: about $43,500 a year instead of about $59,600.'
+  const FC_LOW = (self: string) =>
+    `With Floor and Ceiling, 1 in 10 futures have a year’s spending at 85% of what ${self} spends, or less: about $66,300 a year instead of about $78,000.`
+
+  const G_PLAN = styled('guardrails')
+  const FC_PLAN = styled('floor-and-ceiling')
+  const gView = view(G_PLAN, runWith(headline(7, 'borderline'), read(G_FACTS, headline(9))))
+  const fcView = view(FC_PLAN, runWith(headline(9), read(FC_FACTS, headline(9, 'over-funded'))))
+
+  it('Guardrails: the row first in each half, named from the reading’s own style, its count, and ONE price figure (fact 1’s drift), the caption said once and naming the rule', () => {
+    for (const side of ['alternative', 'compared'] as const) {
+      const rows = gView.halves[side].rows
+      expect(rows[0]!.kind, `${side}: the rule’s row leads the block`).toBe('rule')
+      expect(rows[0]!.text).toBe('With Guardrails: 9 of 10')
+      expect(rows[0]!.notes, `${side}: the caption is shared, not repeated`).toEqual([])
+    }
+    expect(gView.sharedRule?.caption).toBe(`${G_DRIFT_PLAN} ${REACTS} ${POINTER}`)
+    expect(gView.sharedRule?.id).toBe('probability-rule-caption-shared')
+    // The reserve holds the caption it shows, so the landing moves nothing.
+    expect(Math.max(...gView.sharedRule!.reserve.map((r) => r.length))).toBeGreaterThanOrEqual(gView.sharedRule!.caption.length)
+  })
+
+  it('Guardrails: the four facts, whole and open, one group for your plan (both halves read it), each label naming its futures', () => {
+    expect(gView.facts).toHaveLength(1)
+    const g = gView.facts![0]!
+    expect(g.side).toBe('both')
+    expect(g.heading).toBe('Your plan, with Guardrails: 9 of 10')
+    expect(g.intro).toBe('Guardrails never asks you to spend less than the part of your spending that has to hold, but a future can still run out of money.')
+    expect(g.facts).toEqual([
+      {
+        label: 'Typical spending, later in life',
+        text: 'When Alex is 90, the typical future spends 85% of what your plan spends that year. That reads the futures with one of you still living then (about 58 in 100 futures), and a future that has run out counts at what it last spent.',
+      },
+      {
+        label: 'Futures with one of its cuts',
+        text: `About 25 in 100 futures have at least one of its cuts, not counting cuts in the year one of you is left on your own or the three years after (below). Years it skips the raise for inflation are not counted here; they show in the typical spending above. ${G_LOW_PLAN}`,
+      },
+      { label: 'Futures that still run out', text: 'About 9 in 100 futures still run out of money with Guardrails.' },
+      {
+        label: 'Cuts just after one of you is on your own',
+        text: 'About 2 in 100 futures have a cut in the year one of you is left on your own or in the three years after. These are counted here, not in the cuts above. After one of you is left on your own, it can also cut on a steady market, where spending had risen above what your plan spends.',
+      },
+    ])
+  })
+
+  it('Floor and Ceiling: the price figure is always the 1-in-10 low year ($100 grain), and fact 4 prints the household’s three plan figures exact, with the 75% named as B9’s default, never “64%”', () => {
+    expect(ruleRow(fcView.halves.compared)?.text).toBe('With Floor and Ceiling: better than 9 in 10')
+    expect(fcView.sharedRule?.caption).toBe(`${FC_LOW('your plan')} ${REACTS} ${POINTER}`)
+    const g = fcView.facts![0]!
+    expect(g.heading).toBe('Your plan, with Floor and Ceiling: better than 9 in 10')
+    expect(g.facts.map((f) => f.label)).toEqual(['Typical spending, later in life', 'Futures at its lowest spending', 'Futures that still run out', 'Once one of you is on your own'])
+    expect(g.facts[0]!.text).toBe(
+      'When Alex is 90, the typical future spends 100% of what your plan spends that year. That reads the futures with one of you still living then (about 66 in 100 futures), and a future that has run out counts at what it last spent.',
+    )
+    expect(g.facts[1]!.text).toBe(`About 56 in 100 futures have a year at its lower limit. ${FC_LOW('your plan')}`)
+    expect(g.facts[2]!.text).toBe('About 2 in 100 futures still run out of money with Floor and Ceiling.')
+    expect(g.facts[3]!.text).toBe(
+      'When Alex is 90, the typical future with one of you on your own spends 100% of what your plan has for one person that year. That reads the futures with one of you on your own then (about 49 in 100 futures). The lowest it can take living spending then, for one of you on your own, is $49,725 a year, where your plan has $58,500 for one of you and $78,000 for the two of you. When one of you is on your own, your plan has the costs that step down fall to 75% of what the two of you spend on them. 75% is B9’s starting figure; you can change it in Living expenses, under Profile → Expenses.',
+    )
+    expect(JSON.stringify(fcView)).not.toContain('64%')
+  })
+
+  it('Floor and Ceiling’s fact 2 names which limit: the essentials alone, or both', () => {
+    const ess = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, atLowerBoundFutures: 0, atEssentialsFutures: 1125 }, headline(9))))
+    expect(ess.facts![0]!.facts[1]!.text.startsWith('About 56 in 100 futures have a year held at the part of your spending that has to hold, before its lower limit.')).toBe(true)
+    const both = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, atLowerBoundFutures: 1000, atEssentialsFutures: 200 }, headline(9))))
+    expect(both.facts![0]!.facts[1]!.text.startsWith('About 56 in 100 futures have a year at its lowest: about 50 in 100 futures at its lower limit, and about 10 in 100 futures held at the part of your spending that has to hold (a future can meet both).')).toBe(true)
+  })
+
+  it('a lower count says so, adds the raises clause only where this run’s own lost futures spent above it, and carries no figure', () => {
+    const lowerRaises = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, lostFutures: 40, lostFuturesAbovePlan: 3 }, headline(5, 'borderline'))))
+    expect(lowerRaises.sharedRule?.caption).toBe(
+      `With Guardrails, the count is lower than your plan reads without it: some futures that last without it run out after it raised spending above what your plan spends. ${REACTS} ${POINTER}`,
+    )
+    const lowerNoCause = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, lostFutures: 40, lostFuturesAbovePlan: 0 }, headline(5, 'borderline'))))
+    expect(lowerNoCause.sharedRule?.caption).toBe(`With Guardrails, the count is lower than your plan reads without it. ${REACTS} ${POINTER}`)
+    for (const v of [lowerRaises, lowerNoCause]) expect(v.sharedRule?.caption, 'no figure beside a lower count').not.toMatch(/\$|%/)
+    // The lead says the rule's reading is lower (R23's one exception).
+    expect(lowerRaises.intro.lead).toBe('On the line: 7 of 10 futures your plan as entered covers, without Guardrails; with it, the count is lower.')
+  })
+
+  it('neither figure below the plan: the caption says so plainly; a drift that rounds to 100% is no price, so the 1-in-10 low year leads (H5)', () => {
+    const v = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, drift: { ...G_FACTS.drift!, ratio: 1.02 }, deepest: undefined }, headline(9))))
+    expect(v.sharedRule?.caption).toBe(`With Guardrails, at least 9 in 10 futures never spend below what your plan spends in any year. ${REACTS} ${POINTER}`)
+    const near = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, drift: { ...G_FACTS.drift!, ratio: 0.996 } }, headline(9))))
+    expect(near.sharedRule?.caption).toBe(`${G_LOW_PLAN} ${REACTS} ${POINTER}`)
+    // At 99% the drift still prints.
+    const ninetyNine = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, drift: { ...G_FACTS.drift!, ratio: 0.99 } }, headline(9))))
+    expect(ninetyNine.sharedRule?.caption.startsWith('With Guardrails, the typical future spends 99% of what your plan spends when Alex is 90.')).toBe(true)
+  })
+
+  it('no “safer”, no “about 0”, no word for the death itself: a count of none reads as Confidence’s share words', () => {
+    const none = view(G_PLAN, runWith(headline(7, 'borderline'), read({ ...G_FACTS, runOuts: 0, afterDeathCutFutures: 0, cutFutures: 0 }, headline(9))))
+    const g = none.facts![0]!
+    expect(g.facts[2]!.text).toBe('Fewer than 1 in 100 futures still run out of money with Guardrails.')
+    expect(g.facts[3]!.text.startsWith('Fewer than 1 in 100 futures have a cut in the year one of you is left on your own')).toBe(true)
+    for (const v of [gView, fcView, none]) {
+      const all = JSON.stringify(v)
+      expect(all).not.toMatch(/\bsafer\b/i)
+      expect(all).not.toMatch(/about 0\b/)
+      expect(all).not.toMatch(/you should/i)
+      // The rule's own words (its rows, its caption, its facts and the lead) keep the survivor lexicon: the page's
+      // existing bars label ("when the second of you dies") is not theirs.
+      const ruleWords = JSON.stringify([v.halves.alternative.rows.filter((r) => r.kind === 'rule'), v.halves.compared.rows.filter((r) => r.kind === 'rule'), v.sharedRule, v.facts, v.intro])
+      expect(ruleWords).not.toMatch(/\b(death|dies|died|widow)\b/i)
+    }
+  })
+
+  it('the lead (R11, R23): with a style it names the plan as entered without the rule; the "where" clause in two forms (H10, H11); with none it reads as before', () => {
+    expect(gView.intro.lead).toBe('On the line: 7 of 10 futures your plan as entered covers, without Guardrails.')
+    expect(gView.intro.leadReserve).toBe('On the line: 7 of 10 futures your plan as entered covers, without Guardrails; with it, the count is lower.')
+    expect(gView.intro.where).toEqual({
+      here: 'Your plan’s reading with Guardrails is the first row under your plan’s ring.',
+      elsewhere: 'Your plan’s reading with Guardrails is on the Probability tab.',
+    })
+    expect(fcView.intro.lead).toBe('On track: 9 of 10 futures your plan as entered covers, without Floor and Ceiling.')
+    const plain = view(RETIRED, runWith(headline(7, 'borderline')))
+    expect(plain.intro.lead).toBe('On the line: 7 of 10 futures your plan covers.')
+    expect(plain.intro.leadReserve).toBeUndefined()
+    expect(plain.intro.where).toBeUndefined()
+  })
+
+  it('no style: no row, no facts, nothing reserved, nothing to speak, the caveat at the panel’s foot', () => {
+    const plain = view(RETIRED, RETIRED_RUN)
+    for (const side of ['alternative', 'compared'] as const) expect(ruleRow(plain.halves[side])).toBeUndefined()
+    expect(plain.facts).toBeUndefined()
+    expect(plain.sharedRule).toBeUndefined()
+    expect(plain.ruleSpoken).toEqual({})
+    expect(plain.caveatSeat).toBe('foot')
+    expect(gView.caveatSeat).toBe('metrics')
+    expect(fcView.caveatSeat).toBe('metrics')
+  })
+
+  it('the date route shows nothing new for a styled plan (its seat is at council)', () => {
+    const styledDip: ScenarioDraft = { ...DIP, spendingStyle: guardrailsAtDefaults() }
+    const v = reads(probabilityView(input(snap(styledDip, dateAnswer(styledDip, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' })))))
+    expect(v.facts).toBeUndefined()
+    expect(v.caveatSeat).toBe('foot')
+    expect(v.intro.where).toBeUndefined()
+    for (const side of ['alternative', 'compared'] as const) expect(ruleRow(v.halves[side])).toBeUndefined()
+  })
+
+  it('unread (R16), a failure inside the rule’s pass: its words, no figure, the headline as it was', () => {
+    const v = view(G_PLAN, runWith(headline(7, 'borderline'), { kind: 'unread', style: 'guardrails', reason: '[engine] the rule’s pass failed' }))
+    expect(ruleRow(v.halves.compared)!.text).toBe('With Guardrails: not worked out')
+    expect(v.sharedRule?.caption).toBe('Guardrails isn’t worked out in this run. The ring shows your plan as entered, without it.')
+    expect(ringCentre(v.halves.compared)).toBe(slots.xOfTen(7))
+    expect(v.facts![0]!.heading).toBe('Your plan, with Guardrails: not worked out')
+    expect(v.facts![0]!.facts).toEqual([])
+    expect(JSON.stringify(v)).not.toContain('[engine]')
+  })
+
+  it('unread (R16), a style the run could not build: a plan with no budget and no hold figure says what is missing and where it is asked', () => {
+    const { holdFigureReal: _h, ...noHold } = G_PLAN
+    const v = view(noHold as ScenarioDraft, RETIRED_RUN)
+    expect(ruleRow(v.halves.compared)?.text).toBe('With Guardrails: not worked out')
+    expect(v.sharedRule?.caption).toBe(
+      'Guardrails isn’t worked out: with no budget, it needs to know how much of your spending has to hold, and that isn’t answered yet. Living expenses asks it, under Profile → Expenses. The ring shows your plan as entered, without it.',
+    )
+  })
+
+  const planPair = (result: SimulationResult): WhatIfReading => ({ kind: 'headline', headline: result.headline })
+  const styleLever = (style: 'none' | 'guardrails' | 'floor-and-ceiling') =>
+    ({ kind: 'spending-style', choice: style === 'none' ? { kind: 'none' } : { kind: 'rule', rule: style === 'guardrails' ? guardrailsAtDefaults() : floorCeilingAtDefaults() } }) as unknown as ProbabilityInput['whatIf']['bundle'][number]
+  const TOTAL = { kind: 'spending', op: 'total', annualSpendingReal: 80_000 } as unknown as ProbabilityInput['whatIf']['bundle'][number]
+  const ACA = { kind: 'aca-subsidy', enhanced: true } as unknown as ProbabilityInput['whatIf']['bundle'][number]
+  const G_RUN = runWith(headline(7, 'borderline'), read(G_FACTS, headline(9)))
+  const G_READING = planPair(G_RUN)
+
+  it('H1: a what-if half’s sentences name that side (“this what-if”), never your plan; its own lower count, beside a plan that reads lower still', () => {
+    // The plan reads 7 of 10; the what-if (a spending total, Guardrails) reads 9 of 10 as entered and 8 of 10 with the rule:
+    // lower than ITSELF as entered, higher than your plan.
+    const extras = { ...headlineExtras(G_RUN), rule: read({ ...G_FACTS, lostFutures: 30, lostFuturesAbovePlan: 3 }, headline(8)) }
+    const own: WhatIfReading = { kind: 'headline', headline: headline(9) }
+    const v = view(G_PLAN, G_RUN, { whatIf: { pick: 'new', bundle: [TOTAL, styleLever('guardrails')], view: readyView(own, G_READING, extras) } })
+    expect(ruleRow(v.halves.alternative)?.text).toBe('With Guardrails: 8 of 10')
+    expect(ruleRow(v.halves.alternative)!.notes).toEqual([
+      `With Guardrails, the count is lower than this what-if reads without it: some futures that last without it run out after it raised spending above what this what-if spends. ${REACTS} ${POINTER}`,
+    ])
+    // Your plan's half keeps its own words.
+    expect(ruleRow(v.halves.compared)!.notes).toEqual([`${G_DRIFT_PLAN} ${REACTS} ${POINTER}`])
+    const alt = v.facts!.find((g) => g.side === 'alternative')!
+    expect(alt.facts[0]!.text).toBe(
+      'When Alex is 90, the typical future spends 85% of what this what-if spends that year. That reads the futures with one of you still living then (about 58 in 100 futures), and a future that has run out counts at what it last spent.',
+    )
+    expect(alt.facts[1]!.text.endsWith('With Guardrails, 1 in 10 futures have a year’s spending at 73% of what this what-if spends, or less: about $43,500 a year instead of about $59,600.')).toBe(true)
+    expect(alt.facts[3]!.text.endsWith('where spending had risen above what this what-if spends.')).toBe(true)
+    // Every word the what-if half SHOWS (its reserves rightly hold your plan's forms too, for the plan held in flight).
+    const shown = [ruleRow(v.halves.alternative)!.text, ...ruleRow(v.halves.alternative)!.notes, alt.heading, alt.intro ?? '', ...alt.facts.map((f) => f.text)]
+    expect(shown.join(' ')).not.toContain('your plan')
+  })
+
+  it('a rule row on one side only (a style-only what-if to keeps pace): the survivor notes stay paired and shared; KTD16’s line names the reading that exists, never “Both read”', () => {
+    const { rule: _r, ...noRule } = headlineExtras(G_RUN)
+    const v = view(G_PLAN, G_RUN, { whatIf: { pick: 'new', bundle: [styleLever('none')], view: readyView(G_READING, G_READING, noRule) } })
+    expect(ruleRow(v.halves.alternative), 'the keeps-pace side has no rule row').toBeUndefined()
+    expect(ruleRow(v.halves.compared)?.text).toBe('With Guardrails: 9 of 10')
+    // Not both your plan: the caption stays in its half (H6).
+    expect(v.sharedRule).toBeUndefined()
+    expect(ruleRow(v.halves.compared)!.notes).toEqual([`${G_DRIFT_PLAN} ${REACTS} ${POINTER}`])
+    const sr = RETIRED_RUN.survivorReading!
+    expect(v.sharedNotes).toContain(spendingBasisLine(sr.spendingBasis))
+    expect(v.halves.alternative.rows.map((r) => r.kind)).toEqual(v.halves.compared.rows.filter((r) => r.kind !== 'rule').map((r) => r.kind))
+    expect(v.metrics.difference).toBe('These differ only in how spending reacts to the markets. The reading with Guardrails is the first row under Your plan.')
+    expect(v.metrics.differenceReserve.length).toBeGreaterThanOrEqual(v.metrics.difference!.length)
+    expect(v.facts?.map((g) => [g.side, g.heading])).toEqual([['compared', 'Your plan, with Guardrails: 9 of 10']])
+  })
+
+  it('two rules, one per side: each side its own row, its own figure naming its own side and its own facts; KTD16’s two-rule line; each side’s own words to speak', () => {
+    const fcExtras = { ...headlineExtras(G_RUN), rule: read(FC_FACTS, headline(9, 'over-funded')) }
+    const v = view(G_PLAN, G_RUN, { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: readyView(G_READING, G_READING, fcExtras) } })
+    expect(ruleRow(v.halves.alternative)?.text).toBe('With Floor and Ceiling: better than 9 in 10')
+    expect(ruleRow(v.halves.compared)?.text).toBe('With Guardrails: 9 of 10')
+    expect(v.sharedRule).toBeUndefined()
+    expect(ruleRow(v.halves.alternative)!.notes).toEqual([`${FC_LOW('this what-if')} ${REACTS} ${POINTER}`])
+    expect(ruleRow(v.halves.compared)!.notes).toEqual([`${G_DRIFT_PLAN} ${REACTS} ${POINTER}`])
+    expect(v.facts?.map((g) => [g.side, g.heading])).toEqual([
+      ['alternative', 'New what-if, with Floor and Ceiling: better than 9 in 10'],
+      ['compared', 'Your plan, with Guardrails: 9 of 10'],
+    ])
+    expect(v.metrics.difference).toBe('These differ only in how spending reacts to the markets. Each side’s reading with its rule is the first row under its ring.')
+    expect(v.ruleSpoken).toEqual({
+      alternative: `New what-if: With Floor and Ceiling: better than 9 in 10. ${FC_LOW('this what-if')}`,
+      compared: `Your plan: With Guardrails: 9 of 10. ${G_DRIFT_PLAN}`,
+    })
+  })
+
+  it('H10: the style-only line counts a side only when its rule is read; with none read it says so and points at the row', () => {
+    const unread: SpendingRuleSummary = { kind: 'unread', style: 'floor-and-ceiling', reason: 'x' }
+    const planUnread = runWith(headline(7, 'borderline'), { kind: 'unread', style: 'guardrails', reason: 'x' })
+    const none = view(G_PLAN, planUnread, { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: readyView(G_READING, G_READING, { ...headlineExtras(planUnread), rule: unread }) } })
+    expect(none.metrics.difference).toBe('These differ only in how spending reacts to the markets. The reading with Floor and Ceiling under New what-if is not worked out; its row says why.')
+    const one = view(G_PLAN, planUnread, { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: readyView(G_READING, G_READING, { ...headlineExtras(planUnread), rule: read(FC_FACTS, headline(9)) }) } })
+    expect(one.metrics.difference).toBe('These differ only in how spending reacts to the markets. The reading with Floor and Ceiling is the first row under New what-if.')
+  })
+
+  it('H2: the style-only test compares the other levers as a set, in any order', () => {
+    const KEPT = { id: 'k', name: 'Kept', levers: [ACA, TOTAL] } as unknown as NonNullable<ScenarioDraft['keptWhatIfs']>[number]
+    const draft: ScenarioDraft = { ...G_PLAN, keptWhatIfs: [KEPT] }
+    const fcExtras = { ...headlineExtras(G_RUN), rule: read(FC_FACTS, headline(9)) }
+    for (const [left, right] of [
+      [[TOTAL, ACA, styleLever('floor-and-ceiling')], [ACA, TOTAL]],
+      [[ACA, styleLever('floor-and-ceiling'), TOTAL], [TOTAL, ACA]],
+    ] as const) {
+      const kept = { ...KEPT, levers: right } as typeof KEPT
+      const v = view({ ...draft, keptWhatIfs: [kept] }, G_RUN, {
+        whatIf: { pick: 'new', bundle: left, view: readyView(G_READING, G_READING, fcExtras) },
+        compared: { pick: 'kept:k', bundle: right, view: readyView(G_READING, G_READING, headlineExtras(G_RUN)) },
+      })
+      expect(v.metrics.difference, JSON.stringify(left.map((l) => l.kind))).toBe('These differ only in how spending reacts to the markets. Each side’s reading with its rule is the first row under its ring.')
+    }
+  })
+
+  it('S8: the empty left side beside a kept what-if is named “Your plan” in its facts and its words', () => {
+    const KEPT = { id: 'k', name: 'Spend more', levers: [TOTAL] } as unknown as NonNullable<ScenarioDraft['keptWhatIfs']>[number]
+    const v = view({ ...G_PLAN, keptWhatIfs: [KEPT] }, G_RUN, {
+      compared: { pick: 'kept:k', bundle: [TOTAL], view: readyView(G_READING, G_READING, headlineExtras(G_RUN)) },
+    })
+    expect(v.facts?.map((g) => g.heading)).toEqual(['Your plan, with Guardrails: 9 of 10', 'Spend more, with Guardrails: 9 of 10'])
+    expect(v.ruleSpoken.alternative?.startsWith('Your plan: With Guardrails: 9 of 10.')).toBe(true)
+  })
+
+  it('a run in flight: the landed rule row stays, faded with its facts; its seat holds BOTH rules (S2); with nothing landed the row says it is loading and its facts do not fade (S6); its side has nothing to speak', () => {
+    const v = view(G_PLAN, G_RUN, { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: null, landed: { tag: 'new', kind: 'plan' } } })
+    const alt = v.halves.alternative
+    expect(alt.loading).toBe(true)
+    expect(ruleRow(alt)?.text).toBe('With Guardrails: 9 of 10')
+    for (const row of ['With Floor and Ceiling: better than 9 in 10', 'With Guardrails: better than 9 in 10']) expect(ruleRow(alt)!.rule!.textReserve).toContain(row)
+    expect(v.facts?.find((g) => g.side === 'alternative')?.loading).toBe(true)
+    expect(v.facts?.find((g) => g.side === 'alternative')?.reserve).toHaveLength(2)
+    expect(v.ruleSpoken.alternative, 'in flight: nothing to speak yet').toBeNull()
+    expect(typeof v.ruleSpoken.compared).toBe('string')
+    // Nothing landed in this pick: the seat holds, the row saying it is loading; the half and its facts unfaded alike.
+    const fresh = view(RETIRED, RETIRED_RUN, { whatIf: { pick: 'new', bundle: [styleLever('guardrails')], view: null } })
+    expect(ruleRow(fresh.halves.alternative)?.text).toBe('With Guardrails: Loading…')
+    expect(ruleRow(fresh.halves.alternative)?.rule?.state).toBe('pending')
+    expect(fresh.facts?.find((g) => g.side === 'alternative')?.loading).toBe(fresh.halves.alternative.loading)
+    expect(fresh.caveatSeat, 'the style is known from the bundle: the caveat moves from the first frame').toBe('metrics')
+    expect(fresh.ruleSpoken).toEqual({ alternative: null })
+  })
+
+  it('the real `floorceiling` run (the engine’s own reading): its row, its figure and fact 4’s exact dollars', () => {
+    const draft = DEV_SEEDS.floorceiling
+    const v = view(draft, realRun(draft))
+    expect(ruleRow(v.halves.compared)!.text.startsWith('With Floor and Ceiling: ')).toBe(true)
+    expect(v.sharedRule?.caption).toMatch(/^With Floor and Ceiling, 1 in 10 futures have a year’s spending at \d+% of what your plan spends, or less: about \$[\d,]+00 a year instead of about \$[\d,]+00\./)
+    expect(v.facts![0]!.facts[3]!.text).toContain('is $49,725 a year, where your plan has $58,500 for one of you and $78,000 for the two of you.')
+    expect(v.caveatSeat).toBe('metrics')
+  })
 })

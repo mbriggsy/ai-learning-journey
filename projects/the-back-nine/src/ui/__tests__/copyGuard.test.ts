@@ -1547,6 +1547,43 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     subsidyRegimeCostEven: slots.subsidyRegimeCostEven('270,000'),
     subsidyRegimeCostDeltaWith: slots.subsidyRegimeCostDeltaWith('Old rules', '320,000', '330,000'),
     probabilityKeptChanged: slots.probabilityKeptChanged('Move to Florida'),
+    probabilityRuleRow: slots.probabilityRuleRow('Guardrails', '9 of 10'),
+    probabilityRuleRowPending: slots.probabilityRuleRowPending('Floor and Ceiling'),
+    probabilityRuleRowUnread: slots.probabilityRuleRowUnread('Guardrails'),
+    probabilityRuleWhen: slots.probabilityRuleWhen('Alex', 90),
+    probabilityRuleWhose: slots.probabilityRuleWhose('Alex'),
+    probabilityRuleDrift: slots.probabilityRuleDrift('Guardrails', '85%', 'your plan', 'when Alex is 90'),
+    probabilityRuleDeepest: slots.probabilityRuleDeepest('Floor and Ceiling', '73%', 'this what-if', '43,500', '59,600'),
+    probabilityRuleNeverBelow: slots.probabilityRuleNeverBelow('Guardrails', 'your plan'),
+    probabilityRuleLowerNoCause: slots.probabilityRuleLowerNoCause('Guardrails', 'this what-if'),
+    probabilityRuleLowerRaises: slots.probabilityRuleLowerRaises('Floor and Ceiling', 'your plan'),
+    probabilityRulePercent: slots.probabilityRulePercent(85),
+    probabilityRuleUnreadFailed: slots.probabilityRuleUnreadFailed('Guardrails'),
+    probabilityRuleUnreadHold: slots.probabilityRuleUnreadHold('Guardrails'),
+    probabilityRuleUnreadNoSavings: slots.probabilityRuleUnreadNoSavings('Floor and Ceiling'),
+    probabilityRuleUnreadRing: slots.probabilityRuleUnreadRing('this what-if'),
+    probabilityLeadAsEntered: slots.probabilityLeadAsEntered('On track', '9 of 10', 'Floor and Ceiling'),
+    probabilityLeadAsEnteredLower: slots.probabilityLeadAsEnteredLower('On the line', '7 of 10', 'Guardrails'),
+    probabilityRuleWhere: slots.probabilityRuleWhere('Guardrails'),
+    probabilityRuleWhereHere: slots.probabilityRuleWhereHere('Floor and Ceiling'),
+    probabilityRuleFactsHeading: slots.probabilityRuleFactsHeading('Your plan', 'Guardrails', '9 of 10'),
+    probabilityRuleFactsHeadingUnread: slots.probabilityRuleFactsHeadingUnread('New what-if', 'Floor and Ceiling'),
+    probabilityRuleNeverAsks: slots.probabilityRuleNeverAsks('Guardrails', 'your essentials'),
+    probabilityRuleFactDrift: slots.probabilityRuleFactDrift('when Alex is 90', '85%', 'your plan', 'about 58 in 100 futures', true),
+    probabilityRuleFactDriftNone: slots.probabilityRuleFactDriftNone('Alex’s', true),
+    probabilityRuleFactCuts: slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true),
+    probabilityRuleFactLimit: slots.probabilityRuleFactLimit('about 56 in 100 futures', true, 'lower', 'your essentials'),
+    probabilityRuleFactLimitBoth: slots.probabilityRuleFactLimitBoth('about 56 in 100 futures', true, 'about 50 in 100 futures', 'about 9 in 100 futures', 'your essentials'),
+    probabilityRuleFactRunOuts: slots.probabilityRuleFactRunOuts('about 9 in 100 futures', true, 'Guardrails'),
+    probabilityRuleFactSurvivorCuts: slots.probabilityRuleFactSurvivorCuts('about 2 in 100 futures', true),
+    probabilityRuleFactSurvivorSteady: slots.probabilityRuleFactSurvivorSteady('your plan'),
+    probabilityRuleFactSurvivorDrift: slots.probabilityRuleFactSurvivorDrift('when Alex is 90', '100%', 'your plan', 'about 49 in 100 futures'),
+    probabilityRuleFactSurvivorNone: slots.probabilityRuleFactSurvivorNone('when Alex is 90'),
+    probabilityRuleFactSurvivorLimit: slots.probabilityRuleFactSurvivorLimit('49,725', '58,500', '78,000', 'your plan'),
+    probabilityRuleFactSurvivorShare: slots.probabilityRuleFactSurvivorShare('75%', '75%', true, 'your plan'),
+    probabilityRuleStyleOnlyOne: slots.probabilityRuleStyleOnlyOne('Guardrails', 'Your plan'),
+    probabilityRuleStyleOnlyNone: slots.probabilityRuleStyleOnlyNone('Floor and Ceiling', 'New what-if'),
+    probabilityRuleSpoken: slots.probabilityRuleSpoken('New what-if', 'With Floor and Ceiling: better than 9 in 10', 'With Floor and Ceiling, 1 in 10 futures have a year’s spending at 85% of what this what-if spends that year, or less.'),
     planListCopyName: slots.planListCopyName('Move to Florida', 2),
     planListNameLong: slots.planListNameLong(60),
     planListKeepAlready: slots.planListKeepAlready('Move to Florida'),
@@ -2004,6 +2041,16 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
       // mortality net (not just survivor): the already-failing rethink clause is catastrophe-gated too.
       if (isMortalityKey(name)) gates.push('catastrophe')
       expect(lintCopy(rendered, gates), `${name}: "${rendered}"`).toEqual([])
+    }
+  })
+
+  it('gap 9’s U7: the rule’s age words, both branches (a named first person and none), hold the voice and read as typed', () => {
+    expect(slots.probabilityRuleWhose('Alex')).toBe('Alex’s')
+    expect(slots.probabilityRuleWhose('')).toBe('your')
+    expect(slots.probabilityRuleWhen('Alex', 90)).toBe('when Alex is 90')
+    expect(slots.probabilityRuleWhen('', 85)).toBe('when you are 85')
+    for (const rendered of [slots.probabilityRuleWhose(''), slots.probabilityRuleWhen('', 85), slots.probabilityRuleFactDriftNone(slots.probabilityRuleWhose(''), false)]) {
+      expect(lintCopy(rendered, ['false-certainty', 'advice-verb', 'superlative', 'survival-claim']), rendered).toEqual([])
     }
   })
 

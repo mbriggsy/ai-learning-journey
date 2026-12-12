@@ -864,9 +864,10 @@ export default function Shell({
             ...(recordCard !== undefined ? { record: recordCard } : {}),
             chart,
             sameScale: display.sameScale,
+            balancesYear: balancesAsOf,
           })
         : null,
-    [analysisTab, snapshot, wallCalendarYear, readOnly, retryAnswer, notes, whatIf.mode, whatIf.source, whatIf.shown, whatIf.view, whatIf.landed, whatIf.changedFromKept, whatIf.pending, whatIf.own, newName, rightPick, rightBundle, right.view, right.landed, recordCard, chart, display.sameScale],
+    [analysisTab, snapshot, wallCalendarYear, readOnly, retryAnswer, notes, whatIf.mode, whatIf.source, whatIf.shown, whatIf.view, whatIf.landed, whatIf.changedFromKept, whatIf.pending, whatIf.own, newName, rightPick, rightBundle, right.view, right.landed, recordCard, chart, display.sameScale, balancesAsOf],
   )
   // Probability's spend figure, spoken once as it lands (the register's *Probability's spend figure lands with no word to
   // a screen reader…*): the clause swaps from its lead alone to the sized figure 4.7–23 s after the page draws, and the
@@ -880,6 +881,20 @@ export default function Shell({
     prevSpendState.current = spendState
     if (screen === 'probability' && prev === 'pending' && spendState === 'sized' && spendLine !== undefined) announcer.announce(spendLine)
   }, [spendState, spendLine, screen, announcer])
+  // The spending rule's reading, spoken once as it lands (gap 9's U7, R11): per side, only the side whose OWN reading went
+  // from in flight (null) to landed (its row and its caption's first sentence), on the Probability tab; never a reading
+  // already there on arrival, never the other side's, never again on a re-render. The plan's own reading lands with the
+  // answer, whose lead (naming the plan as entered, without the rule) the announcer above already speaks.
+  const altRuleSpoken = prob?.kind === 'reading' ? prob.ruleSpoken.alternative : undefined
+  const cmpRuleSpoken = prob?.kind === 'reading' ? prob.ruleSpoken.compared : undefined
+  const prevRuleSpoken = useRef({ alternative: altRuleSpoken, compared: cmpRuleSpoken })
+  useEffect(() => {
+    const prev = prevRuleSpoken.current
+    prevRuleSpoken.current = { alternative: altRuleSpoken, compared: cmpRuleSpoken }
+    if (screen !== 'probability') return
+    const landed = [prev.alternative === null ? altRuleSpoken : undefined, prev.compared === null ? cmpRuleSpoken : undefined].filter((w): w is string => typeof w === 'string')
+    if (landed.length > 0) announcer.announce(landed.join(' '))
+  }, [altRuleSpoken, cmpRuleSpoken, screen, announcer])
   // ── Retirement → Analysis → Confidence (RC7): the plan's fan full size and, retired, the run-out share ──────────────
   const conf = useMemo(
     () => (screen === 'confidence' ? confidenceView({ snapshot, notes, onRetry: retryAnswer, readOnly, timeAxis: display.timeAxis }) : null),

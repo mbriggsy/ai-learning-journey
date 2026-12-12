@@ -13,14 +13,14 @@
  * The balance bar and the odds chart ride Highcharts' lazy chunk (Snapshot's rule): jsdom and the shell's other pages
  * never evaluate it.
  */
-import { lazy, Suspense, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ArrowUpRight, SquarePen } from 'lucide-react'
 import { Button, ChartTitle, LoadingVeil, Ring, Select } from '../../kit'
 import { verdictDescribedBy } from '../../disclaimerId'
 import { copy, slots } from '../../copy'
 import { MissingFactLines } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
-import type { BarsView, HalfView, LeftPick, ProbabilityChart, ProbabilityView, RightPick } from './probabilityView'
+import type { BarsView, HalfView, LeftPick, ProbabilityChart, ProbabilityView, ReadingRow, RightPick, RuleFactsGroup } from './probabilityView'
 import { ChartBoundary } from '../ChartBoundary'
 
 const BalanceBar = lazy(() => import('@viz/charts/BalanceBar').then((m) => ({ default: m.BalanceBar })))
@@ -40,6 +40,9 @@ export interface ProbabilityPanelProps {
   readonly onChart: (chart: ProbabilityChart) => void
   /** The door the record note's words name (the Tax Strategies page). */
   readonly strategies: { readonly href: string; readonly onOpen: () => void }
+  /** The page's one R13 caveat, handed in where it closes the key-metric column (`view.caveatSeat === 'metrics'`, gap 9's
+   *  U7); absent, it sits at the panel's foot (`Analysis.tsx`). */
+  readonly caveat?: ReactNode
 }
 
 function Bar({ bars, half }: { readonly bars: BarsView | undefined; readonly half: HalfView }) {
@@ -73,8 +76,98 @@ function Bar({ bars, half }: { readonly bars: BarsView | undefined; readonly hal
   )
 }
 
-function Half({ half, bars, header }: { readonly half: HalfView; readonly bars: BarsView | undefined; readonly header: React.ReactNode }) {
+/** A line that holds its widest forms hidden in the same cell, so a new form (a count landing, a caption changing
+ *  state) never moves what sits below it. */
+function Reserved({ text, reserve, className, id, ...rest }: { readonly text: string; readonly reserve: readonly string[]; readonly className: string; readonly id?: string } & Record<`data-${string}`, string>) {
+  return (
+    <p className={`grid ${className}`} {...(id !== undefined ? { id } : {})} {...rest}>
+      <span className="col-start-1 row-start-1">{text}</span>
+      {reserve.map((r) => (
+        <span key={r} aria-hidden="true" className="invisible col-start-1 row-start-1">
+          {r}
+        </span>
+      ))}
+    </p>
+  )
+}
+
+/** One row of the half's block. Rows are keyed by their kind (gap 9's U7), never by their text: a count change must not
+ *  remount the row. The rule's row carries its id (the ring is described by it) and holds its reserve. */
+function Row({ row, captionShared }: { readonly row: ReadingRow; readonly captionShared: boolean }) {
+  if (row.rule === undefined) {
+    return (
+      <div className="flex flex-col gap-0.5" data-reading-row="" data-row-kind={row.kind}>
+        <p className="text-body text-stone-900">{row.text}</p>
+        {row.notes.map((n) => (
+          <p key={n} className="text-label text-stone-600">
+            {n}
+          </p>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div id={row.rule.id} className="flex flex-col gap-0.5" data-reading-row="" data-row-kind="rule" data-rule-row={row.rule.state}>
+      <Reserved text={row.text} reserve={row.rule.textReserve} className="text-body text-stone-900" />
+      {captionShared ? null : <Reserved text={row.notes[0] ?? ''} reserve={row.rule.captionReserve} className="text-label text-stone-600" data-rule-caption="" />}
+    </div>
+  )
+}
+
+/** One side's four facts (gap 9's U7): a section headed by the side, the rule and the count, the facts as a description
+ *  list, fading with the row while its run is in flight, its widest forms held hidden under it. */
+function FactsGroup({ group }: { readonly group: RuleFactsGroup }) {
+  const id = `probability-rule-facts-${group.side}`
+  const place = group.side === 'both' ? 'wide:col-span-2' : group.side === 'alternative' ? 'wide:col-start-1' : 'wide:col-start-2'
+  return (
+    <section
+      aria-labelledby={id}
+      {...(group.loading ? { 'aria-busy': true } : {})}
+      className={`grid text-left transition-opacity duration-200 ease-settle ${place} ${group.loading ? 'opacity-40' : ''}`}
+      data-rule-facts-group={group.side}
+    >
+      <div className="col-start-1 row-start-1 flex flex-col gap-2">
+        {/* An h2: the retired route's panel draws no other heading under the page's h1. */}
+        <h2 id={id} className="text-body font-semibold text-stone-900">
+          {group.heading}
+        </h2>
+        {group.intro !== undefined ? <p className="text-label text-stone-600">{group.intro}</p> : null}
+        {group.words !== undefined ? <p className="text-label text-stone-600">{group.words}</p> : null}
+        {group.facts.length > 0 ? (
+          <dl className="flex flex-col gap-2">
+            {group.facts.map((f) => (
+              <div key={f.label} className="flex flex-col gap-0.5" data-rule-fact="">
+                <dt className="text-label font-semibold text-stone-900">{f.label}</dt>
+                <dd className="text-label text-stone-600">{f.text}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </div>
+      {group.reserve.map((r) => (
+        <div key={r.heading} aria-hidden="true" className="invisible col-start-1 row-start-1 flex flex-col gap-2">
+          <p className="text-body font-semibold">{r.heading}</p>
+          <p className="text-label">{r.intro}</p>
+          {r.facts.map((f) => (
+            <div key={f.label} className="flex flex-col gap-0.5">
+              <p className="text-label font-semibold">{f.label}</p>
+              <p className="text-label">{f.text}</p>
+            </div>
+          ))}
+        </div>
+      ))}
+    </section>
+  )
+}
+
+function Half({ half, bars, header, sharedCaptionId }: { readonly half: HalfView; readonly bars: BarsView | undefined; readonly header: React.ReactNode; readonly sharedCaptionId: string | undefined }) {
   const ring = half.ring
+  const captionShared = sharedCaptionId !== undefined
+  // The rule's row joins what the half's count is described by (R11), with the shared caption (its figure) where the
+  // caption is said once under both halves; on your plan's side, before the caveat.
+  const ruleId = half.rows.find((r) => r.kind === 'rule')?.rule?.id
+  const ruleIds = ruleId === undefined ? undefined : captionShared ? `${ruleId} ${sharedCaptionId}` : ruleId
+  const describedBy = half.side === 'compared' ? verdictDescribedBy(ruleIds) : ruleIds
   return (
     <section className="flex min-w-0 flex-col items-center gap-3 text-center compact:gap-2" data-half={half.side} aria-label={half.title}>
       <div className="flex min-h-12 w-full items-end justify-center compact:min-h-10">{header}</div>
@@ -83,7 +176,7 @@ function Half({ half, bars, header }: { readonly half: HalfView; readonly bars: 
           <div
             role="group"
             aria-label={half.title}
-            {...(half.side === 'compared' ? { 'aria-describedby': verdictDescribedBy() } : {})}
+            {...(describedBy !== undefined ? { 'aria-describedby': describedBy } : {})}
             className="flex flex-col items-center gap-2"
             data-ring-half={half.side}
           >
@@ -112,14 +205,7 @@ function Half({ half, bars, header }: { readonly half: HalfView; readonly bars: 
         // A run in flight fades them with the ring (ref 2.7's refresh state): the numbers stay put until the new reading.
         <div className={half.loading ? 'flex flex-col gap-1 opacity-40 transition-opacity duration-200 ease-settle' : 'flex flex-col gap-1 transition-opacity duration-200 ease-settle'}>
           {half.rows.map((row) => (
-            <div key={row.text} className="flex flex-col gap-0.5" data-reading-row="">
-              <p className="text-body text-stone-900">{row.text}</p>
-              {row.notes.map((n) => (
-                <p key={n} className="text-label text-stone-600">
-                  {n}
-                </p>
-              ))}
-            </div>
+            <Row key={row.kind} row={row} captionShared={captionShared} />
           ))}
         </div>
       ) : null}
@@ -142,9 +228,22 @@ type CaptionSeat = 'halves' | 'metrics'
  * never drawn with the caption in the wrong seat; below the laptop seam the columns stack and it stays with the halves.
  * Layout only: the words, and their place in the reading order straight after the halves, never change.
  */
-function useCaptionSeat(grid: RefObject<HTMLDivElement | null>, left: RefObject<HTMLDivElement | null>, right: RefObject<HTMLDivElement | null>, caption: RefObject<HTMLParagraphElement | null>): CaptionSeat {
+function useCaptionSeat(
+  grid: RefObject<HTMLDivElement | null>,
+  left: RefObject<HTMLDivElement | null>,
+  right: RefObject<HTMLDivElement | null>,
+  caption: RefObject<HTMLParagraphElement | null>,
+  pinned: boolean,
+): CaptionSeat {
   const [seat, setSeat] = useState<CaptionSeat>('halves')
   useLayoutEffect(() => {
+    // A styled plan or side (gap 9's U7, measured by plant): the caption stays under the halves. In the key-metric
+    // column it draws after the caveat that closes the column there, and ran the column past his window. The facts
+    // block sits outside the measured left column, so it never enters this arithmetic.
+    if (pinned) {
+      if (seat !== 'halves') setSeat('halves')
+      return
+    }
     const g = grid.current
     const l = left.current
     const r = right.current
@@ -190,7 +289,19 @@ function BarsCaption({ view, captionRef, className }: { readonly view: ReadingVi
   return null
 }
 
-function Metrics({ view, seat, captionRef, metricsRef }: { readonly view: ReadingView; readonly seat: CaptionSeat; readonly captionRef: RefObject<HTMLParagraphElement | null>; readonly metricsRef: RefObject<HTMLDivElement | null> }) {
+function Metrics({
+  view,
+  seat,
+  captionRef,
+  metricsRef,
+  caveat,
+}: {
+  readonly view: ReadingView
+  readonly seat: CaptionSeat
+  readonly captionRef: RefObject<HTMLParagraphElement | null>
+  readonly metricsRef: RefObject<HTMLDivElement | null>
+  readonly caveat?: ReactNode
+}) {
   const m = view.metrics
   const [first, ...rest] = m.lines
   return (
@@ -242,6 +353,9 @@ function Metrics({ view, seat, captionRef, metricsRef }: { readonly view: Readin
           {n}
         </p>
       ))}
+      {/* A styled plan or side (gap 9's U7, the ruled seat): the R13 caveat closes the column, as on Confidence, inside
+          the first frame at his window, where the panel's foot under the open facts is not. */}
+      {caveat !== undefined ? <div className="mt-3 compact:mt-1">{caveat}</div> : null}
     </div>
   )
 }
@@ -264,7 +378,7 @@ function OpenLink({ door, words }: { readonly door: { readonly href: string; rea
 }
 
 /** The panel's body for a reading. */
-export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList, onChart, strategies }: ProbabilityPanelProps) {
+export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList, onChart, strategies, caveat }: ProbabilityPanelProps) {
   const { alternative, compared } = view.halves
   const picker = (
     <Select<LeftPick>
@@ -303,7 +417,7 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
   const leftRef = useRef<HTMLDivElement>(null)
   const metricsRef = useRef<HTMLDivElement>(null)
   const captionRef = useRef<HTMLParagraphElement>(null)
-  const seat = useCaptionSeat(gridRef, leftRef, metricsRef, captionRef)
+  const seat = useCaptionSeat(gridRef, leftRef, metricsRef, captionRef, view.caveatSeat === 'metrics')
   return (
     <div className="flex flex-col gap-4 compact:gap-3" data-probability={view.route}>
       {view.charts.length > 1 ? (
@@ -333,24 +447,39 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
         </div>
       ) : (
         <div ref={gridRef} className="flex flex-col gap-8 laptop:grid laptop:grid-cols-[3fr_2fr] laptop:items-start">
-          <div ref={leftRef} className="flex flex-col gap-3 compact:gap-2">
-            <div className="grid grid-cols-1 gap-8 wide:grid-cols-2">
-              <Half half={alternative} bars={view.bars} header={picker} />
-              <Half half={compared} bars={view.bars} header={comparedPicker} />
+          <div className="flex flex-col gap-6 compact:gap-4">
+            <div ref={leftRef} className="flex flex-col gap-3 compact:gap-2">
+              <div className="grid grid-cols-1 gap-8 wide:grid-cols-2">
+                <Half half={alternative} bars={view.bars} header={picker} sharedCaptionId={view.sharedRule?.id} />
+                <Half half={compared} bars={view.bars} header={comparedPicker} sharedCaptionId={view.sharedRule?.id} />
+              </div>
+              {view.sharedNotes !== undefined || view.sharedRule !== undefined ? (
+                <div className="flex flex-col gap-0.5 text-center" data-shared-notes="">
+                  {/* The rule rows' caption, said once where both halves print the same one, first under them. */}
+                  {view.sharedRule !== undefined ? (
+                    <Reserved id={view.sharedRule.id} text={view.sharedRule.caption} reserve={view.sharedRule.reserve} className="text-label text-stone-600" data-rule-caption="" />
+                  ) : null}
+                  {(view.sharedNotes ?? []).map((n) => (
+                    <p key={n} className="text-label text-stone-600">
+                      {n}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
+              {/* What the bars hold, under the halves they label (while every second line is said once there). */}
+              {seat === 'halves' ? <BarsCaption view={view} captionRef={captionRef} className="text-center text-label text-stone-600" /> : null}
             </div>
-            {view.sharedNotes !== undefined ? (
-              <div className="flex flex-col gap-0.5 text-center" data-shared-notes="">
-                {view.sharedNotes.map((n) => (
-                  <p key={n} className="text-label text-stone-600">
-                    {n}
-                  </p>
+            {/* The rule's four facts, open, the left column's last block (gap 9's U7): outside the measured column, so the
+                bars' caption seat never counts them; on the phone they read after the caption and before the metrics. */}
+            {view.facts !== undefined ? (
+              <div className="grid grid-cols-1 gap-8 wide:grid-cols-2" data-rule-facts="">
+                {view.facts.map((g) => (
+                  <FactsGroup key={g.side} group={g} />
                 ))}
               </div>
             ) : null}
-            {/* What the bars hold, under the halves they label (while every second line is said once there). */}
-            {seat === 'halves' ? <BarsCaption view={view} captionRef={captionRef} className="text-center text-label text-stone-600" /> : null}
           </div>
-          <Metrics view={view} seat={seat} captionRef={captionRef} metricsRef={metricsRef} />
+          <Metrics view={view} seat={seat} captionRef={captionRef} metricsRef={metricsRef} {...(caveat !== undefined ? { caveat } : {})} />
         </div>
       )}
       {view.recordNote !== undefined ? (

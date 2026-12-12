@@ -585,6 +585,247 @@ test.describe(`RC4 · Probability on the phone (${PHONE.width}×${PHONE.height} 
   })
 })
 
+// ── Gap 9's U7 · the spending rule on Probability, the retired route (`docs/plans/features/reacting-spending-build-spec.md`,
+// U7, "The seat as ruled"; council wf_5caeedc6-ba0; the review's S3). On the two styled seeds (`floorceiling`: no budget,
+// Floor and Ceiling; `budgetguardrails`: a budget, Guardrails) at his window: no scroll at load; the lead's BOX one line
+// tall (its hidden reserve sets the box); each half's rule row and every rule caption (the figure) and the R13 caveat,
+// which closes the key-metric column, at or inside 731; exactly one caveat; the four facts after the rows in reading
+// order and reachable by scroll; the ACTION ITEMS handle may follow (reachable). Two landings through the tray, each read
+// in flight and landed: a style-only what-if (`floorceiling`, Guardrails picked), where the rule rows, their captions,
+// the difference cell, the caveat, the facts block and the handle all hold still, and the cell reads KTD16's line; and a
+// non-style what-if over a styled plan (`budgetguardrails`, one extra line lowered), where each half keeps its own caption
+// from the press of Refresh on, the rule rows, captions, difference cell and caveat hold still, and every row and caption
+// ends at or inside 731. Each landing is waited on by the row's read state and the half no longer fading, never by words
+// the hidden reserve also holds. On the phone: ring, row, notes, the bars' caption, the facts, the key-metric lines, the
+// caveat, the handle. The arms on plans with no style (RC4 above) stay as they are.
+const RULE_SEEDS = ['floorceiling', 'budgetguardrails'] as const
+
+/** Probability on a seed, its spend figure landed (nothing busy) and the page pinned to its top. */
+async function enterStyledProbability(page: Page, seed: string): Promise<void> {
+  await enterProbability(page, seed)
+  await expect(page.locator('main.result [aria-busy="true"]'), `${seed}: the spend figure never landed`).toHaveCount(0, { timeout: 90_000 })
+  await page.waitForTimeout(400)
+  await settleLayout(page)
+}
+
+/** Where the rule's seat stands in the DOCUMENT (so a scroll between reads moves nothing): each rule row's and caption's
+ *  bottom, the difference cell, the caveat, the facts block and the handle. */
+const ruleSeat = (page: Page) =>
+  page.evaluate(() => {
+    const doc = (el: Element) => {
+      const r = el.getBoundingClientRect()
+      return { top: Math.round((r.top + window.scrollY) * 10) / 10, bottom: Math.round((r.bottom + window.scrollY) * 10) / 10 }
+    }
+    return {
+      rows: [...document.querySelectorAll('[data-rule-row]')].map((e) => doc(e).bottom),
+      captions: [...document.querySelectorAll('[data-rule-caption]')].map((e) => doc(e).bottom),
+      difference: doc(document.querySelector('[data-difference]')!).bottom,
+      caveat: doc(document.querySelector('main.result [data-caveat]')!).bottom,
+      facts: doc(document.querySelector('[data-rule-facts]')!),
+      handleTop: doc(document.querySelector('[aria-controls="b9-action-items"]')!).top,
+    }
+  })
+
+/** The left half's rule reading landed: its row reads (`data-rule-row="read"`), its shown words (the first cell, never the
+ *  hidden reserve) start as given, and the half has stopped fading. */
+async function awaitLeftRuleLanded(page: Page, startsWith: string): Promise<void> {
+  await page.waitForFunction(
+    (start) => {
+      const row = document.getElementById('probability-rule-alternative')
+      const shown = row?.querySelector(':scope > p > span:first-child')?.textContent ?? ''
+      return row?.getAttribute('data-rule-row') === 'read' && shown.startsWith(start) && document.querySelector('[data-half="alternative"] .opacity-40') === null
+    },
+    startsWith,
+    { timeout: 180_000 },
+  )
+  await page.waitForTimeout(400)
+}
+
+/** After a landing, with the page at its top: every rule row, every rule caption, every reading row and the caveat inside
+ *  the first frame. */
+async function assertRuleFrameAfterLanding(page: Page, who: string): Promise<void> {
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(150)
+  const f = await page.evaluate(() => ({
+    rows: [...document.querySelectorAll('[data-half] [data-reading-row]')].map((e) => `${e.getAttribute('data-row-kind')} ${e.getBoundingClientRect().bottom.toFixed(1)}`),
+    captions: [...document.querySelectorAll('[data-rule-caption]')].map((e) => e.getBoundingClientRect().bottom),
+    caveat: document.querySelector('main.result [data-caveat]')!.getBoundingClientRect().bottom,
+  }))
+  console.log(`[u7-after-landing] ${who}: ${JSON.stringify(f)}`)
+  for (const c of f.captions) expect(c, `${who}: a rule caption inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
+  for (const r of f.rows) expect(Number(r.split(' ')[1]), `${who}: the ${r.split(' ')[0]} row inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
+  expect(f.caveat, `${who}: the caveat inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
+}
+
+test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
+  for (const seed of RULE_SEEDS) {
+    test(`?seed=${seed}: the lead's box one line; each rule row, its caption and the caveat closing the key-metric column inside the first frame; one caveat; the facts follow in reading order; the handle may follow`, async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 120_000)
+      await enterStyledProbability(page, seed)
+      await assertOneVisibleCaveat(page, REAL.height)
+      const frame = await page.evaluate(() => {
+        const lead = document.querySelector('[data-intro-lead]')!
+        const rows = [...document.querySelectorAll('[data-rule-row]')]
+        const captions = [...document.querySelectorAll('[data-rule-caption]')]
+        const facts = document.querySelector('[data-rule-facts]')!
+        const caveat = document.querySelector('main.result [data-caveat]')!
+        const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+        return {
+          scrollY: window.scrollY,
+          leadBox: lead.getBoundingClientRect().height,
+          leadLine: parseFloat(getComputedStyle(lead).lineHeight),
+          leadBottom: lead.getBoundingClientRect().bottom,
+          rows: rows.map((r) => ({ state: r.getAttribute('data-rule-row'), bottom: r.getBoundingClientRect().bottom })),
+          captions: captions.map((c) => c.getBoundingClientRect().bottom),
+          caveat: caveat.getBoundingClientRect().bottom,
+          caveatInMetrics: caveat.closest('[data-metrics]') !== null,
+          factsTop: facts.getBoundingClientRect().top,
+          factsBottom: facts.getBoundingClientRect().bottom,
+          handle: document.querySelector('[aria-controls="b9-action-items"]')!.getBoundingClientRect().bottom,
+          order: rows.every((r) => follows(r, facts)) && captions.every((c) => follows(c, facts)),
+          groups: document.querySelectorAll('[data-rule-facts-group] h2 + p, [data-rule-facts-group] dl').length,
+        }
+      })
+      console.log(`[u7-frame] ${seed}: ${JSON.stringify(frame)}`)
+      expect(frame.scrollY, `${seed}: no scroll at load`).toBe(0)
+      expect(frame.leadBox, `${seed}: the lead's box is one line (${frame.leadLine} px) tall`).toBeLessThanOrEqual(frame.leadLine * 1.5)
+      expect(frame.rows.length, `${seed}: a rule row in each half`).toBe(2)
+      for (const r of frame.rows) {
+        expect(r.state, `${seed}: the rule's reading landed`).toBe('read')
+        expect(r.bottom, `${seed}: the rule row inside the first frame`).toBeLessThanOrEqual(REAL.height)
+      }
+      expect(frame.captions.length, `${seed}: the caption is drawn`).toBeGreaterThan(0)
+      for (const c of frame.captions) expect(c, `${seed}: the rule's caption, with its figure, inside the first frame`).toBeLessThanOrEqual(REAL.height)
+      expect(frame.caveatInMetrics, `${seed}: the caveat closes the key-metric column`).toBe(true)
+      expect(frame.caveat, `${seed}: the caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
+      expect(frame.order, `${seed}: the facts follow the rows and their caption in reading order`).toBe(true)
+      expect(frame.groups, `${seed}: the facts group draws its words`).toBeGreaterThan(0)
+      await noSidewaysScroll(page, `${seed} REAL Probability, styled`)
+      // The facts and the handle are reachable by scroll (the document alone; the handle may sit below the frame).
+      const heading = page.locator('[data-rule-facts-group] h2').first()
+      await heading.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 100))
+      await expect(heading).toBeInViewport()
+      await trayHandle(page).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 200))
+      await expect(trayHandle(page), `${seed}: the handle reachable below`).toBeInViewport()
+    })
+  }
+
+  test('?seed=floorceiling: a style-only what-if (Guardrails beside the plan’s Floor and Ceiling) lands without moving the rule rows, their captions, the difference cell, the caveat, the facts or the handle; KTD16’s line, never "Both read"', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 240_000)
+    await liveEngine(page) // the arm watches the what-if's run in flight
+    await enterStyledProbability(page, 'floorceiling')
+    await trayHandle(page).click()
+    await expect(tray(page), 'the tray never opened').toBeVisible()
+    const row = tray(page).locator('[data-tray-row="spending-style"]')
+    await row.scrollIntoViewIfNeeded()
+    await row.getByRole('combobox', { name: copy.trayStyleTitle }).click()
+    await page.getByRole('option', { name: copy.spendStyleGuardrails, exact: true }).click()
+    await tray(page).getByRole('button', { name: copy.trayRefresh }).first().click()
+    const inFlight = await ruleSeat(page)
+    await awaitLeftRuleLanded(page, slots.probabilityRuleRow(copy.spendStyleGuardrails, ''))
+    const landed = await ruleSeat(page)
+    console.log(`[u7-landing style-only] in flight ${JSON.stringify(inFlight)}, landed ${JSON.stringify(landed)}`)
+    expect(landed.rows, 'the rule rows moved at the landing').toEqual(inFlight.rows)
+    expect(landed.captions, 'the rule captions moved at the landing').toEqual(inFlight.captions)
+    for (const k of ['difference', 'caveat', 'handleTop'] as const) expect(Math.abs(landed[k] - inFlight[k]), `${k} moved at the landing`).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(landed.facts.top - inFlight.facts.top), 'the facts block’s top moved').toBeLessThanOrEqual(0.5)
+    expect(Math.abs(landed.facts.bottom - inFlight.facts.bottom), 'the facts block’s bottom moved').toBeLessThanOrEqual(0.5)
+    await expect(page.locator('[data-difference] > span').first()).toHaveText(copy.probabilityRuleStyleOnlyBoth)
+    await expect(page.locator('[data-rule-facts-group="alternative"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPickNew, copy.spendStyleGuardrails, slots.xOfTenAtCeiling()))
+    await expect(page.locator('[data-rule-facts-group="compared"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPlanTitle, copy.spendStyleFloorCeiling, slots.xOfTenAtCeiling()))
+    await assertRuleFrameAfterLanding(page, 'floorceiling style-only')
+  })
+
+  test('?seed=budgetguardrails: a non-style what-if over the styled plan (an extra line lowered) keeps each half’s own caption from Refresh on; the rule rows, captions, difference cell and caveat hold still at the landing; every row and caption inside the frame', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 240_000)
+    await liveEngine(page)
+    await enterStyledProbability(page, 'budgetguardrails')
+    await trayHandle(page).click()
+    await expect(tray(page), 'the tray never opened').toBeVisible()
+    const box = tray(page).getByLabel('See the kids, dollars a year', { exact: true })
+    await box.scrollIntoViewIfNeeded()
+    const was = Number((await box.inputValue()).replace(/[^0-9]/g, ''))
+    expect(was, '[test setup] the extra line reads').toBeGreaterThan(4_000)
+    await box.fill(String(was - 4_000))
+    await box.press('Enter')
+    await tray(page).getByRole('button', { name: copy.trayRefresh }).first().click()
+    const inFlight = await ruleSeat(page)
+    expect(inFlight.captions.length, 'from Refresh on, each half carries its own caption').toBe(2)
+    await expect(page.locator('#probability-rule-caption-shared'), 'no shared caption once a what-if is on the left').toHaveCount(0)
+    await awaitLeftRuleLanded(page, slots.probabilityRuleRow(copy.spendStyleGuardrails, ''))
+    const landed = await ruleSeat(page)
+    console.log(`[u7-landing non-style] in flight ${JSON.stringify(inFlight)}, landed ${JSON.stringify(landed)}`)
+    expect(landed.rows, 'the rule rows moved at the landing').toEqual(inFlight.rows)
+    expect(landed.captions, 'the rule captions moved at the landing').toEqual(inFlight.captions)
+    for (const k of ['difference', 'caveat'] as const) expect(Math.abs(landed[k] - inFlight[k]), `${k} moved at the landing`).toBeLessThanOrEqual(0.5)
+    // The what-if's own caption names its own side.
+    await expect(page.locator('#probability-rule-alternative [data-rule-caption] > span').first()).toContainText(copy.probabilityRuleSelfWhatIf)
+    await assertRuleFrameAfterLanding(page, 'budgetguardrails non-style')
+  })
+
+  // The pilot's S9 ruling: past the phone tier the "where" clause and the re-figuring line share ONE seat on the values-note
+  // row, so a re-figure starting changes neither the row's height nor the panel's top (measured before the ruling: both
+  // on the row wrapped the tabs under it, +36.3 px at his window). A REAL re-figure, not a plant: `?preview=refiguring`
+  // holds every run after the first final, and one engine-input edit through Settings (`editThroughSettings`) raises the
+  // flag over the old answer, as the held re-figuring arms below do.
+  test('?seed=floorceiling: a re-figure starting moves neither the folder-tab row nor the panel; the re-figuring line takes the where clause’s seat', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await page.goto('/?preview=refiguring&seed=floorceiling')
+    await expect(page.locator(SETTLED_RESULT), 'floorceiling: the preview never settled').toBeAttached({ timeout: FINAL_TIER_MS })
+    await toProbability(page, 'floorceiling')
+    const where = page.locator('[data-intro-where]')
+    await expect(where, 'settled: the where clause is on the row').toBeVisible()
+    await expect(page.locator('[data-intro-eyebrow]').filter({ visible: true }), 'settled: no re-figuring line').toHaveCount(0)
+    const read = () =>
+      page.evaluate(() => {
+        const row = document.querySelector('[role="tablist"]')!.parentElement!
+        return { row: row.getBoundingClientRect().height, panelTop: document.querySelector('[role="tabpanel"]')!.getBoundingClientRect().top + window.scrollY }
+      })
+    const settled = await read()
+    await editThroughSettings(page, 'retirement')
+    await expect(page.locator('main.result[data-answer-refiguring]'), 'the edit raised no re-figuring flag').toBeAttached({ timeout: 30_000 })
+    await settleLayout(page)
+    const refiguring = await read()
+    console.log(`[u7-s9] settled ${JSON.stringify(settled)}, re-figuring ${JSON.stringify(refiguring)}`)
+    await expectStillHeld(page)
+    const line = page.locator('[data-intro-eyebrow]').filter({ visible: true })
+    await expect(line, 'the re-figuring line shows, on the row').toHaveCount(1)
+    await expect(line).toHaveText(copy.answerRefiguringVerdict)
+    await expect(where, 'the where clause yields its seat while the re-figure runs').toBeHidden()
+    expect(Math.abs(refiguring.row - settled.row), 'the folder-tab row’s height moved').toBeLessThanOrEqual(0.5)
+    expect(Math.abs(refiguring.panelTop - settled.panelTop), 'the panel’s top moved').toBeLessThanOrEqual(0.5)
+  })
+})
+
+test.describe(`Gap 9's U7 · the spending rule on Probability on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
+  test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
+  for (const seed of RULE_SEEDS) {
+    test(`?seed=${seed}: ring, row, notes, the bars' caption, the facts, the key-metric lines, the caveat, the handle, in that order; one caveat, reachable; no sideways scroll`, async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 120_000)
+      await enterStyledProbability(page, seed)
+      const order = await page.evaluate(() => {
+        const top = (s: string) => document.querySelector(s)!.getBoundingClientRect().top + window.scrollY
+        return [
+          top('[data-ring-half="alternative"]'),
+          top('#probability-rule-alternative'),
+          top('[data-shared-notes]'),
+          top('[data-bar-label]'),
+          top('[data-rule-facts]'),
+          top('[data-metrics]'),
+          top('main.result [data-caveat]'),
+          top('main.result [aria-controls="b9-action-items"]'),
+        ]
+      })
+      console.log(`[u7-phone] ${seed}: ${JSON.stringify(order.map((n) => Math.round(n)))}`)
+      for (let i = 1; i < order.length; i++) expect(order[i]!, `${seed} PHONE: item ${i} follows item ${i - 1}`).toBeGreaterThan(order[i - 1]!)
+      await assertCaveatReachable(page, `${seed} PHONE Probability, styled`)
+      await assertOneVisibleCaveat(page, null)
+      await noSidewaysScroll(page, `${seed} PHONE Probability, styled`)
+    })
+  }
+})
+
 test.describe(`RC4 · Probability at a 20 px browser default (${REAL.width}×${REAL.height})`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
   for (const seed of ['retired', 'dip'] as const) {

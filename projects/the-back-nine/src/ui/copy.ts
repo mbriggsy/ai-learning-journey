@@ -2967,6 +2967,43 @@ export const copy = {
     'Each side’s savings when the second of you dies, or at the plan’s last year if that comes first, in the middle future, in today’s dollars.',
   probabilityTodaysDollars: 'Today’s dollars',
   probabilityOpenStrategies: 'Open the Tax Strategies page',
+  // --- Gap 9's U7, the spending rule's row and its four facts on Probability (the retired route;
+  // docs/plans/features/reacting-spending-build-spec.md, R9, R11, R13, R14, R16, KTD16; the seat ruled by council
+  // wf_5caeedc6-ba0, docs/decisions/spending-rule-council-u7-seat.md). The templated forms are `slots.probabilityRule*`.
+  // The rule's word law (the rails' councils): it reacts to the markets, and the reference is "a steady market", never
+  // "the typical future"; it never says every cut is the markets'. R9: it never ASKS for less than the essentials, and no
+  // string promises spending cannot fall below them. No "safer" and no "about 0" (R14). Every sentence that compares the
+  // rule with spending "as entered" names THIS SIDE's own run (`probabilityRuleSelfPlan` on your plan's own reading,
+  // `probabilityRuleSelfWhatIf` on a what-if side): on this page "Your plan" is the right half's title, with its own count. ---
+  /** Every caption that carries a reading, after the sentence that names the rule (the rails' council's two clauses). */
+  probabilityRuleReacts: 'It reacts to the markets, and it can’t repair a plan that runs out on a steady market.',
+  /** Where the four facts are, naming the after-a-death fact in the survivor lexicon ("on your own"). */
+  probabilityRuleFactsBelowCouple: 'The four facts below include one for when one of you is on your own.',
+  probabilityRuleFactsBelowSingle: 'Its facts are below.',
+  /** The side a rule sentence compares with: your plan's own reading, or a what-if's own run as entered. */
+  probabilityRuleSelfPlan: 'your plan',
+  probabilityRuleSelfWhatIf: 'this what-if',
+  /** R16's hold cause, its middle sentence: where the missing answer is asked. */
+  probabilityRuleUnreadHoldWhere: 'Living expenses asks it, under Profile → Expenses.',
+  /** The essentials the rule never asks below (R9), by the plan's frame: a budget's essential lines, or the hold figure. */
+  probabilityRuleEssentialsBudget: 'your essentials',
+  probabilityRuleEssentialsHold: 'the part of your spending that has to hold',
+  /** A share of the plan that rounds to 100% while it sits below or above it (insight 174: a size beside a count must
+   *  hold across its bin; "100%" beside a figure the row calls below the plan reads as a contradiction). */
+  probabilityRuleJustUnder: 'just under 100%',
+  probabilityRuleJustOver: 'just over 100%',
+  /** The four facts' labels (R13: each names the futures it counts; the sentence beside it says how many). Fact 2 counts
+   *  the rule's own cut step only (a skipped inflation raise is not a cut there); fact 4 counts the cuts landing in the
+   *  year one of you is left on your own or the three after, and later ones sit in fact 2. */
+  probabilityRuleFactDriftLabel: 'Typical spending, later in life',
+  probabilityRuleFactCutsLabel: 'Futures with one of its cuts',
+  probabilityRuleFactLimitLabel: 'Futures at its lowest spending',
+  probabilityRuleFactRunOutsLabel: 'Futures that still run out',
+  probabilityRuleFactSurvivorCutsLabel: 'Cuts just after one of you is on your own',
+  probabilityRuleFactSurvivorLabel: 'Once one of you is on your own',
+  /** KTD16: a style-only what-if whose two rings print one count (they always do: both read their runs as entered), each
+   *  side's rule read. "Reading", never "count": a row can read "not worked out". */
+  probabilityRuleStyleOnlyBoth: 'These differ only in how spending reacts to the markets. Each side’s reading with its rule is the first row under its ring.',
   // --- Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs (`comparisonsView.ts`,
   // `savingsView.ts`, `retirementDetailsView.ts`, over `analysisRuns.ts`). Each reads one named future's ledger rows of
   // the two sides Probability shows; every metric names its market (plan 4.0: a one-path picture is never the odds). ---
@@ -8042,6 +8079,109 @@ export const slots = {
     `Lifetime health premiums could run about the same either way: ~$${costFormatted}.`,
   /** A reopened kept what-if after an edit: its name, marked as not kept (the half's title and the picker's choice). */
   probabilityKeptChanged: (name: string): string => `${name} (changed, not kept)`,
+  // --- Gap 9's U7, the spending rule's row and facts (the flat forms and their laws sit beside `probabilityRuleReacts`).
+  // `self` is the side's own run as entered: `copy.probabilityRuleSelfPlan` or `copy.probabilityRuleSelfWhatIf`. ---
+  /** The rule's row: its name from the reading's own style, its count through the X-of-10 slots (R11). */
+  probabilityRuleRow: (rule: string, count: string): string => `With ${rule}: ${count}`,
+  /** The row while its run is in flight with no reading to keep (its seat held, R11). */
+  probabilityRuleRowPending: (rule: string): string => `With ${rule}: Loading…`,
+  /** The row unread (R16): no count, never a figure. */
+  probabilityRuleRowUnread: (rule: string): string => `With ${rule}: not worked out`,
+  /** Fact 1's age, named and whose (R13): the first person's, or "you" on a plan with no name. */
+  probabilityRuleWhen: (name: string, age: number): string => (name === '' ? `when you are ${age}` : `when ${name} is ${age}`),
+  /** Whose ages a fact names, in the possessive. */
+  probabilityRuleWhose: (name: string): string => (name === '' ? 'your' : `${name}’s`),
+  /** The ONE price figure, fact 1's form (the veto's figure, Guardrails only, where the drift prints below 100%). Each
+   *  caption's first sentence names the rule, so it reads alone under both halves. */
+  probabilityRuleDrift: (rule: string, share: string, self: string, when: string): string => `With ${rule}, the typical future spends ${share} of what ${self} spends ${when}.`,
+  /** The ONE price figure, the 1-in-10 low year (both dollar figures on a $100 grain; the pair is that future's own
+   *  lowest year). Also fact 2's tail. */
+  probabilityRuleDeepest: (rule: string, share: string, self: string, ruleDollars: string, planDollars: string): string =>
+    `With ${rule}, 1 in 10 futures have a year’s spending at ${share} of what ${self} spends, or less: about $${ruleDollars} a year instead of about $${planDollars}.`,
+  /** The not-lower caption where neither fact 1's drift nor the 1-in-10 low year sits below the side's own spending (the
+   *  ruling's "say plainly", never an invented figure): the 1-in-10 future never went below it, so at least 9 in 10 did not. */
+  probabilityRuleNeverBelow: (rule: string, self: string): string => `With ${rule}, at least 9 in 10 futures never spend below what ${self} spends in any year.`,
+  /** R14, the lower count naming no cause (this run's lost futures never spent above the side's own spending). */
+  probabilityRuleLowerNoCause: (rule: string, self: string): string => `With ${rule}, the count is lower than ${self} reads without it.`,
+  /** R14, the lower count where this run's own lost futures spent above it (a Guardrails raise, a Floor and Ceiling year
+   *  above it): the raises cost odds, said as what happened, never as "the raises cost odds". */
+  probabilityRuleLowerRaises: (rule: string, self: string): string =>
+    `With ${rule}, the count is lower than ${self} reads without it: some futures that last without it run out after it raised spending above what ${self} spends.`,
+  /** A share of the plan as a whole percent. */
+  probabilityRulePercent: (n: number): string => `${n}%`,
+  /** R16, a failure inside the rule's pass (its engine reason is never printed): the first sentence. */
+  probabilityRuleUnreadFailed: (rule: string): string => `${rule} isn’t worked out in this run.`,
+  /** R16, a style the run could not build, no budget and a blank hold figure: the first sentence. */
+  probabilityRuleUnreadHold: (rule: string): string =>
+    `${rule} isn’t worked out: with no budget, it needs to know how much of your spending has to hold, and that isn’t answered yet.`,
+  /** R16, a style the run could not build, no savings (no tax overlay): the first sentence. */
+  probabilityRuleUnreadNoSavings: (rule: string): string => `${rule} isn’t worked out: this plan has no savings for it to work on.`,
+  /** R16's last sentence, every cause: the ring stands as entered. */
+  probabilityRuleUnreadRing: (self: string): string => `The ring shows ${self} as entered, without it.`,
+  /** The shared lead (R11, R23), where the plan holds a style: its count is the plan as entered, without the rule. */
+  probabilityLeadAsEntered: (word: string, reading: string, rule: string): string => `${word}: ${reading} futures your plan as entered covers, without ${rule}.`,
+  /** The same, where the headline's own run reads the rule's count lower (R23's one exception). */
+  probabilityLeadAsEnteredLower: (word: string, reading: string, rule: string): string =>
+    `${word}: ${reading} futures your plan as entered covers, without ${rule}; with it, the count is lower.`,
+  /** R23's "where the rule's own reading is" clause, on the values-note row beside the folder tabs (measured: the merged
+   *  lead wrapped to two lines, the ruling's first fallback). "Reading", one form for read and unread. On Probability
+   *  itself it points at the row ({@link probabilityRuleWhereHere}). */
+  probabilityRuleWhere: (rule: string): string => `Your plan’s reading with ${rule} is on the Probability tab.`,
+  probabilityRuleWhereHere: (rule: string): string => `Your plan’s reading with ${rule} is the first row under your plan’s ring.`,
+  /** One side's facts group's heading: the side, the rule, the count. */
+  probabilityRuleFactsHeading: (side: string, rule: string, count: string): string => `${side}, with ${rule}: ${count}`,
+  probabilityRuleFactsHeadingUnread: (side: string, rule: string): string => `${side}, with ${rule}: not worked out`,
+  /** R9, opening each facts group. */
+  probabilityRuleNeverAsks: (rule: string, essentials: string): string => `${rule} never asks you to spend less than ${essentials}, but a future can still run out of money.`,
+  /** Fact 1 (R13): the median over the futures with someone living at the named age; a run-out future counts at what it
+   *  last spent (the reduction's own rule). */
+  probabilityRuleFactDrift: (when: string, share: string, self: string, futures: string, couple: boolean): string =>
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${share} of what ${self} spends that year. That reads the futures with ${couple ? 'one of you' : 'you'} still living then (${futures}), and a future that has run out counts at what it last spent.`,
+  probabilityRuleFactDriftNone: (whose: string, couple: boolean): string =>
+    `Not read: this run has no year at ${whose} 80, 85 or 90 in which at least half the futures still have ${couple ? 'one of you' : 'you'} living.`,
+  /** Fact 2, Guardrails: futures with one of the rule's own cuts, outside fact 4's window (a couple only has that window);
+   *  a skipped inflation raise is not one of its cuts (it shows in fact 1's drift). */
+  probabilityRuleFactCuts: (futures: string, plural: boolean, couple: boolean): string =>
+    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} at least one of its cuts${couple ? ', not counting cuts in the year one of you is left on your own or the three years after (below)' : ''}. Years it skips the raise for inflation are not counted here; they show in the typical spending above.`,
+  /** Fact 2, Floor and Ceiling: futures that spent at the rule's limit in some year, and which limit (R13). */
+  probabilityRuleFactLimit: (futures: string, plural: boolean, which: 'lower' | 'essentials', essentials: string): string =>
+    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} a year ${which === 'lower' ? 'at its lower limit' : `held at ${essentials}, before its lower limit`}.`,
+  probabilityRuleFactLimitBoth: (futures: string, plural: boolean, atLower: string, atEssentials: string, essentials: string): string =>
+    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} a year at its lowest: ${atLower} at its lower limit, and ${atEssentials} held at ${essentials} (a future can meet both).`,
+  /** Fact 3. */
+  probabilityRuleFactRunOuts: (futures: string, plural: boolean, rule: string): string =>
+    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} still ${plural ? 'run' : 'runs'} out of money with ${rule}.`,
+  /** Fact 4, Guardrails: cuts landing in the year one of you is left on your own or the three after (the council,
+   *  2026-12-11), counted apart. The survivor lexicon: never a word for the death itself. */
+  probabilityRuleFactSurvivorCuts: (futures: string, plural: boolean): string =>
+    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} a cut in the year one of you is left on your own or in the three years after. These are counted here, not in the cuts above.`,
+  /** Fact 4, Guardrails, a couple (the plan's U7 step 8): after a first death with spending above the plan, the rule can
+   *  cut on a steady market, so "it reacts to the markets" never reads as every cut being the markets'. */
+  probabilityRuleFactSurvivorSteady: (self: string): string =>
+    `After one of you is left on your own, it can also cut on a steady market, where spending had risen above what ${self} spends.`,
+  /** Fact 4, Floor and Ceiling: the survivor years' typical spending against the side's own, with how many futures. */
+  probabilityRuleFactSurvivorDrift: (when: string, share: string, self: string, futures: string): string =>
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future with one of you on your own spends ${share} of what ${self} has for one person that year. That reads the futures with one of you on your own then (${futures}).`,
+  probabilityRuleFactSurvivorNone: (when: string): string => `Not read: no future in this run has one of you on your own ${when}.`,
+  /** Fact 4's three dollar figures (the Honesty Hawk's condition on R5e's bounds): plan figures, exact to the dollar (a
+   *  rounded limit could print above itself, the calm direction), never a fixed share of the couple's spending. */
+  probabilityRuleFactSurvivorLimit: (lowest: string, alone: string, both: string, self: string): string =>
+    `The lowest it can take living spending then, for one of you on your own, is $${lowest} a year, where ${self} has $${alone} for one of you and $${both} for the two of you.`,
+  /** The survivor share named as B9's default for the costs that step down, and only as that (never the survivor's share
+   *  of the couple's spending, which a budget moves). `isDefault`: the plan holds B9's figure. */
+  probabilityRuleFactSurvivorShare: (share: string, defaultShare: string, isDefault: boolean, self: string): string =>
+    isDefault
+      ? `When one of you is on your own, ${self} has the costs that step down fall to ${share} of what the two of you spend on them. ${share} is B9’s starting figure; you can change it in Living expenses, under Profile → Expenses.`
+      : `When one of you is on your own, ${self} has the costs that step down fall to ${share} of what the two of you spend on them. B9 starts it at ${defaultShare}; you can change it in Living expenses, under Profile → Expenses.`,
+  /** KTD16 with one side's rule read: where its reading is. */
+  probabilityRuleStyleOnlyOne: (rule: string, side: string): string =>
+    `These differ only in how spending reacts to the markets. The reading with ${rule} is the first row under ${side}.`,
+  /** KTD16 with no side's rule read: it says so and points at the row. */
+  probabilityRuleStyleOnlyNone: (rule: string, side: string): string =>
+    `These differ only in how spending reacts to the markets. The reading with ${rule} under ${side} is not worked out; its row says why.`,
+  /** The one polite announcement when a side's rule reading lands (the Shell's status region): the side, the row, then
+   *  its caption's first sentence (the price figure, R14's lower clause or the unread reason). */
+  probabilityRuleSpoken: (side: string, row: string, first: string): string => `${side}: ${row}. ${first}`,
   /** The plan list (RC5): a copy's name, numbered past the first copy. */
   planListCopyName: (name: string, n: number): string => (n <= 1 ? `Copy of ${name}` : `Copy of ${name} (${n})`),
   planListNameLong: (max: number): string => `That name is too long: up to ${max} letters.`,

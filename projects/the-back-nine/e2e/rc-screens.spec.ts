@@ -836,7 +836,9 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     // caption leads with its own rule's measured cut count (Floor and Ceiling's pinned form is its count and depth at once).
     const difference = (await page.locator('[data-difference] > span').first().textContent()) ?? ''
     expect(difference.startsWith(`${copy.probabilityRuleStyleOnlyBoth} `), `the difference cell opens with KTD16’s line, got “${difference}”`).toBe(true)
-    expect(difference, 'then both rules’ typical spending, one sentence').toMatch(/the typical future spends \d+% of what its side spends with Guardrails, and \d+% with Floor and Ceiling\.$/)
+    expect(difference, 'then both rules’ typical spending, one sentence, then its direction (pass 3)').toMatch(
+      /the typical future spends \d+% of what its side spends with Guardrails, and \d+% with Floor and Ceiling\. A future that has run out counts at what it last spent, so each true share can only be lower\.$/,
+    )
     const leftCaption = (await page.locator('#probability-rule-alternative [data-rule-caption] > span').first().textContent()) ?? ''
     const rightCaption = (await page.locator('#probability-rule-compared [data-rule-caption] > span').first().textContent()) ?? ''
     expect(leftCaption, 'Guardrails: its measured cut count, then its worst 1 in 10').toMatch(/^With Guardrails, about \d+ in 100 futures have at least one of its cuts\. In the worst 1 in 10 futures, /)

@@ -1555,11 +1555,19 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleDrift: slots.probabilityRuleDrift('Guardrails', '85%', 'your plan', 'when Alex is 90'),
     probabilityRuleDeepest: slots.probabilityRuleDeepest('Floor and Ceiling', '73%', 'this what-if', '43,500', '59,600'),
     probabilityRuleNeverBelow: slots.probabilityRuleNeverBelow('Guardrails', 'your plan'),
-    probabilityRulePinned: [
-      slots.probabilityRulePinned('Floor and Ceiling', 'lower', 'about 56 in 100 futures', true, '85%', 'your plan', ['66,300', '78,000'], ['49,725', '58,500'], false, false, true),
-      slots.probabilityRulePinned('Guardrails', 'essentials', 'about 13 in 100 futures', true, '70%', 'this what-if', ['46,000', '66,000'], ['42,000', '57,000'], true, true, true),
-      slots.probabilityRulePinned('Floor and Ceiling', 'lower', 'about 50 in 100 futures', true, '85%', 'your plan', ['66,300', '78,000'], null, false, false, false),
+    probabilityRuleDeepestTie: [
+      slots.probabilityRuleDeepestTie('Guardrails', 'about 17 in 100 futures', true, '73%', 'your plan', '56,900', '78,000'),
+      slots.probabilityRuleDeepestTie(null, 'about 17 in 100 futures', true, '73%', 'this what-if', '42,000', '57,500', true, true),
     ].join(' '),
+    probabilityRulePinned: [
+      slots.probabilityRulePinned('Floor and Ceiling', 'about 56 in 100 futures', true, { kind: 'lower', share: '85%', self: 'your plan', couple: ['66,300', '78,000'], alone: ['49,725', '58,500'], twoPeople: true }, false),
+      slots.probabilityRulePinned('Guardrails', 'about 26 in 100 futures', true, { kind: 'essentials', cut: false, essentials: 'your essentials', couple: ['46,000', '66,000'], alone: ['42,000', '57,000'], twoPeople: true }, true),
+      slots.probabilityRulePinned('Floor and Ceiling', 'about 50 in 100 futures', true, { kind: 'lower', share: '85%', self: 'your plan', couple: ['66,300', '78,000'], alone: null, twoPeople: false }, false),
+      slots.probabilityRulePinned('Floor and Ceiling', 'about 56 in 100 futures', true, { kind: 'mixed', share: '85%', essentials: 'your essentials', coupleAt: 'lower', couple: ['42,160', '49,600'], alone: ['38,000', '44,000'] }, true),
+      slots.probabilityRulePinned(null, 'about 22 in 100 futures', true, { kind: 'moving-essentials', essentials: 'your essentials' }, false),
+      slots.probabilityRulePinned('Floor and Ceiling', 'about 56 in 100 futures', true, { kind: 'moving-either', share: '85%', self: 'this what-if', essentials: 'the part of your spending that has to hold' }, true),
+    ].join(' '),
+    probabilityRuleLimitMoves: [slots.probabilityRuleLimitMoves('your essentials', true), slots.probabilityRuleLimitMoves(null, true)].join(' '),
     probabilityRulePairCuts: [
       slots.probabilityRulePairCuts('Guardrails', 'about 25 in 100 futures', true, 'guardrails'),
       slots.probabilityRulePairCuts('Floor and Ceiling', 'about 56 in 100 futures', true, 'floor-and-ceiling'),

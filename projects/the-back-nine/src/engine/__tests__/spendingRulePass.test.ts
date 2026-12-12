@@ -36,6 +36,7 @@ import {
 import { medicareCostTrend } from '@engine/constants'
 import { decisionSurfaceIdentical } from '@engine/validation/rankingStability'
 import { compileBudget } from '@budget/budgetToSpending'
+import { isSurvivorSticky } from '@budget/budgetModel'
 import { buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import {
@@ -1397,7 +1398,7 @@ describe('the wire carries Distribution.rule field by field, its unread shape in
     // Packed as typed arrays, its 21 buffers distinct (each joins the transfer list).
     expect(wire.rule.depletionYears).toBeInstanceOf(Int32Array)
     expect(wire.rule.lowestRatio).toBeInstanceOf(Float64Array)
-    expect(new Set(ruleWireBuffers(wire.rule)).size).toBe(27)
+    expect(new Set(ruleWireBuffers(wire.rule)).size).toBe(28)
     const back = fromWire(wire)
     if (!back.ok) throw new Error('[test] the wire did not resolve')
     expect(back.result.distribution.rule).toEqual(direct.rule)
@@ -1749,18 +1750,21 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     // Future 3: a horizon of 0.
     foldRuleFutureUnrun(bins, 3)
 
+    // Six plan figures, each its own value, so a swap between any two inside `finishRuleReading` reds (the review's M2).
     const plan = {
       survivorPlanLivingByYear: fill(6, 60_000),
-      survivorLowerLimitByYear: fill(6, RULE_NO_VALUE),
+      survivorLowerLimitByYear: fill(6, 51_000),
       couplePlanLivingByYear: fill(6, 80_000),
-      coupleLowerLimitByYear: fill(6, RULE_NO_VALUE),
+      coupleLowerLimitByYear: fill(6, 68_000),
       coupleEssentialsByYear: fill(6, 48_000),
       survivorEssentialsByYear: fill(6, 36_000),
     }
     const r = finishRuleReading(bins, 'guardrails', 4, (sorted) => bandPercentile(sorted, 0.5), plan)
-    // Fact 4's plan figures ride through as handed; a set that does not cover the run's six years, or holds a
-    // not-a-number, is refused.
-    expect([r.survivorPlanLivingByYear, r.survivorLowerLimitByYear, r.couplePlanLivingByYear]).toEqual([plan.survivorPlanLivingByYear, plan.survivorLowerLimitByYear, plan.couplePlanLivingByYear])
+    // Every plan figure rides through as handed, each to its own field; a set that does not cover the run's six years, or
+    // holds a not-a-number, is refused.
+    for (const k of Object.keys(plan) as (keyof typeof plan)[]) expect(r[k], k).toEqual(plan[k])
+    // No future's years stood on a limit (each spends $72,000 or more of $80,000 with $48,000 of essentials, or never ran).
+    expect(r.yearOnLimit).toEqual([0, 0, 0, 0])
     expect(() => finishRuleReading(newRuleReadingBins(4, 6), 'guardrails', 4, (s) => bandPercentile(s, 0.5), { ...plan, couplePlanLivingByYear: fill(5, 80_000) })).toThrow(/do not cover/)
     expect(() => finishRuleReading(newRuleReadingBins(4, 6), 'guardrails', 4, (s) => bandPercentile(s, 0.5), { ...plan, survivorLowerLimitByYear: [...fill(5, 1), Number.NaN] })).toThrow(/do not cover/)
     expect(r.survivalFraction).toBe(0.75) // futures 0, 2 and 3 last
@@ -1807,6 +1811,101 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect(bins.lowestAtLimit).toEqual([RULE_LIMIT.lower, RULE_LIMIT.essentials, RULE_LIMIT.none, RULE_LIMIT.essentials, RULE_LIMIT.essentials, RULE_LIMIT.none])
     expect(bins.lowestAlone).toEqual([0, 0, 1, 0, 0, 1])
     expect(bins.ranOutPastCutAge).toEqual([0, 0, 0, 1, 0, 0])
+    expect(bins.yearOnLimit).toEqual([1, 1, 0, 1, 1, 0])
+  })
+
+  it('pass 3: a year on a limit is ANY year from the start, not the lowest one (the review’s blocker 1); the boundaries the review named', () => {
+    const bins = newRuleReadingBins(4, 6)
+    // Guardrails, a couple then one of them on their own. Years 0 to 2: $80,000 with $24,000 cuttable (essentials $56,000,
+    // 70%); the couple's years are cut to $57,600 (72%), above their essentials. Years 3 and 4: one person's $60,000 with
+    // $15,000 cuttable (essentials $45,000, 75%), and the multiplier carried leaves it AT those essentials. Its lowest year
+    // is year 1 (72%, on no limit), so a count by lowest year leaves it out; it has a year on the one-person essentials.
+    const couple = { netUnclamped: 50_000, living: 80_000, cuttable: 24_000 }
+    const alone = { netUnclamped: 40_000, living: 60_000, cuttable: 15_000 }
+    foldRuleFuture(
+      bins,
+      0,
+      { rule: GUARDRAILS, terms: [couple, couple, couple, alone, alone], facts: { ...FACTS, firstDeathYear: 3 }, tally: tallyOf([1, 0.72, 0.72, 0.75, 0.75], [80_000, 57_600, 57_600, 45_000, 45_000], [80_000, 80_000, 80_000, 60_000, 60_000]) },
+      5,
+      NEVER_DEPLETED,
+    )
+    // The same future with the one-person years above their essentials ($46,000): no year on a limit.
+    foldRuleFuture(
+      bins,
+      1,
+      { rule: GUARDRAILS, terms: [couple, couple, couple, alone, alone], facts: { ...FACTS, firstDeathYear: 3 }, tally: tallyOf([1, 0.72, 0.72, 0.766, 0.766], [80_000, 57_600, 57_600, 46_000, 46_000], [80_000, 80_000, 80_000, 60_000, 60_000]) },
+      5,
+      NEVER_DEPLETED,
+    )
+    // `limitSpentAt`'s equal-dollars branch: $12,000 cuttable is exactly 15% of $80,000, so Floor and Ceiling's lower limit
+    // and the essentials are both $68,000; a year spending that reads as the LOWER limit (checked first).
+    const even = { netUnclamped: 50_000, living: 80_000, cuttable: 12_000 }
+    foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: [even, even, even], facts: FACTS, tally: tallyOf([1, 0.85, 1], [80_000, 68_000, 80_000], fill(3, 80_000)) }, 3, NEVER_DEPLETED)
+    // `ranOutPastCutAge`'s `>=`: the first person 78 in year 0 runs out in year 2, at exactly 80, the cut's age: past it.
+    foldRuleFuture(bins, 3, { rule: GUARDRAILS, terms: [couple, couple, couple], facts: { ...FACTS, firstPersonAge: 78 }, tally: tallyOf([1, 0.9, 0.9], [80_000, 80_000 - 8_000, 80_000 - 8_000], fill(3, 80_000)) }, 5, 2)
+    expect(bins.lowestAtLimit.slice(0, 3)).toEqual([RULE_LIMIT.none, RULE_LIMIT.none, RULE_LIMIT.lower])
+    expect(bins.yearOnLimit).toEqual([1, 0, 1, 0])
+    expect(bins.ranOutPastCutAge).toEqual([0, 0, 0, 1])
+  })
+
+  it('pass 3 on real runs: each new fact recounts from the reading’s own per-future arrays; a future whose lowest year is on a limit always has a year on one, and on `budgetguardrails` some futures have one with their lowest year off it; the pick’s representative sits in the tie', () => {
+    const b = seed('budgetguardrails', 2000)
+    const runs = [
+      ['budgetguardrails', b, DEV_SEEDS.budgetguardrails.seed!],
+      ['budgetguardrails on Floor and Ceiling', { ...b, spendingRule: { ...FLOOR_AND_CEILING, heldMedicalReal: b.spendingRule?.heldMedicalReal } }, DEV_SEEDS.budgetguardrails.seed!],
+      ['`retired` on Guardrails, the skip off', withRule(seed('retired', 2000), { ...GUARDRAILS, skipInflationAfterLoss: false }), DEV_SEEDS.retired.seed!],
+    ] as const
+    for (const [label, p, s] of runs) {
+      const d = dist(simulate(p, s))
+      const r = read(d.rule)
+      const f = reduceRuleFacts(r, p.people[0]!.currentAge, d.depletionYears)
+      expect(f.yearOnLimitFutures, label).toBe(r.yearOnLimit.filter((x) => x === 1).length)
+      r.lowestAtLimit.forEach((c, i) => {
+        if (c === RULE_LIMIT.lower || c === RULE_LIMIT.essentials) expect(r.yearOnLimit[i], `${label}: future ${i}`).toBe(1)
+      })
+      if (r.style === 'guardrails') {
+        expect(f.anyCutFutures, label).toBe(r.cuts.filter((c) => c > 0).length)
+        expect(f.anyCutFutures!, label).toBeGreaterThanOrEqual(f.cutFutures)
+      }
+      const deep = f.deepest
+      if (deep !== undefined) expect(Math.abs(deep.ruleLiving / deep.planLiving - deep.ratio), `${label}: the representative is tied with the pick`).toBeLessThan(1e-9)
+    }
+    // The blocker's own case on a real run: futures with a year on a limit whose lowest year is on none.
+    const g = read(dist(simulate(b, DEV_SEEDS.budgetguardrails.seed!)).rule)
+    expect(g.yearOnLimit.filter((x, i) => x === 1 && g.lowestAtLimit[i] === RULE_LIMIT.none).length).toBeGreaterThan(0)
+  })
+
+  it('the review’s M2: a real run’s essentials by year, each base, against the budget’s own lines (and Floor and Ceiling’s lowest)', () => {
+    // `budgetguardrails`: `budget`'s couple at B9's 75%, on a style (so its out-of-pocket medical is held apart from living
+    // spending, KTD3). Hand arithmetic over its own lines, never the engine's cash function: the lines held whole once one
+    // is on their own (`isSurvivorSticky`) stay; the rest step down by the survivor share.
+    const draft = DEV_SEEDS.budgetguardrails
+    const lines = draft.budget ?? []
+    expect(lines.every((l) => (l.startYear ?? 0) === 0 && l.endYear === undefined && l.growthRate === undefined), '[test setup] a level budget').toBe(true)
+    const r = draft.survivorSpendingRatio
+    const sum = (f: (l: (typeof lines)[number]) => boolean) => lines.filter(f).reduce((s, l) => s + l.annualAmountReal, 0)
+    const ess = (l: (typeof lines)[number]) => l.tier === 'essentials'
+    const together = { living: sum(() => true), essentials: sum(ess) }
+    const alone = {
+      living: sum(isSurvivorSticky) + r * sum((l) => !isSurvivorSticky(l)),
+      essentials: sum((l) => ess(l) && isSurvivorSticky(l)) + r * sum((l) => ess(l) && !isSurvivorSticky(l)),
+    }
+    // The app's own params (its rule carries the held medical); Floor and Ceiling swaps only the style's settings in.
+    const p = seed('budgetguardrails', 20)
+    const g = read(dist(simulate(p, 7)).rule)
+    const fc = read(dist(simulate({ ...p, spendingRule: { ...FLOOR_AND_CEILING, heldMedicalReal: p.spendingRule?.heldMedicalReal } }, 7)).rule)
+    expect(p.spendingRule?.heldMedicalReal, '[test setup] the medical held apart').toBe(draft.health.oopMedicalAnnual)
+    const years = g.couplePlanLivingByYear.flatMap((x, t) => (x === RULE_NO_VALUE ? [] : [t]))
+    expect(years.length, '[test setup] the run has years with terms').toBeGreaterThan(10)
+    for (const t of years) {
+      expect(g.couplePlanLivingByYear[t], `year ${t}`).toBeCloseTo(together.living, 6)
+      expect(g.coupleEssentialsByYear[t], `year ${t}`).toBeCloseTo(together.essentials, 6)
+      expect(g.survivorPlanLivingByYear[t], `year ${t}`).toBeCloseTo(alone.living, 6)
+      expect(g.survivorEssentialsByYear[t], `year ${t}: one person's essentials, never their whole living spending`).toBeCloseTo(alone.essentials, 6)
+      // Floor and Ceiling's lowest: 85% of the living spending where that stands above the essentials.
+      expect(fc.coupleLowerLimitByYear[t], `year ${t}`).toBeCloseTo(Math.max(together.essentials, 0.85 * together.living), 6)
+      expect(fc.survivorLowerLimitByYear[t], `year ${t}`).toBeCloseTo(Math.max(alone.essentials, 0.85 * alone.living), 6)
+    }
   })
 
   it('a tally that does not cover the years the pass ran, or a figure that is not finite, throws (the pass’s catch voids the reading)', () => {

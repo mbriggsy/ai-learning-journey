@@ -856,18 +856,19 @@ export default function Shell({
               bundle: whatIf.shown,
               view: whatIf.view,
               landed: whatIf.landed,
+              heldRules: whatIf.heldRules,
               changed: whatIf.changedFromKept,
               newName,
               pendingDiffers: whatIf.mode !== 'recommendation' && canonicalIdentityToken(whatIf.pending) !== canonicalIdentityToken(whatIf.own),
             },
-            compared: { pick: rightPick, bundle: rightBundle, view: right.view, landed: right.landed },
+            compared: { pick: rightPick, bundle: rightBundle, view: right.view, landed: right.landed, heldRules: right.heldRules },
             ...(recordCard !== undefined ? { record: recordCard } : {}),
             chart,
             sameScale: display.sameScale,
             balancesYear: balancesAsOf,
           })
         : null,
-    [analysisTab, snapshot, wallCalendarYear, readOnly, retryAnswer, notes, whatIf.mode, whatIf.source, whatIf.shown, whatIf.view, whatIf.landed, whatIf.changedFromKept, whatIf.pending, whatIf.own, newName, rightPick, rightBundle, right.view, right.landed, recordCard, chart, display.sameScale, balancesAsOf],
+    [analysisTab, snapshot, wallCalendarYear, readOnly, retryAnswer, notes, whatIf.mode, whatIf.source, whatIf.shown, whatIf.view, whatIf.landed, whatIf.heldRules, whatIf.changedFromKept, whatIf.pending, whatIf.own, newName, rightPick, rightBundle, right.view, right.landed, right.heldRules, recordCard, chart, display.sameScale, balancesAsOf],
   )
   // Probability's spend figure, spoken once as it lands (the register's *Probability's spend figure lands with no word to
   // a screen reader…*): the clause swaps from its lead alone to the sized figure 4.7–23 s after the page draws, and the

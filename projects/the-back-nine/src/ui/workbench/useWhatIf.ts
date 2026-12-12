@@ -24,7 +24,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { applyBundle } from '@intake/whatIf'
 import type { MemoryModel, MemoryModelSnapshot, ModelAnswer } from '@store/memoryModel'
-import { canonicalIdentityToken, type KeptWhatIfV6, type SavedRecommendationV3, type WhatIfLeverV6 } from '@shared/model'
+import { canonicalIdentityToken, type KeptWhatIfV6, type SavedRecommendationV3, type SpendingRuleFacts, type WhatIfLeverV6 } from '@shared/model'
 import { copy } from '../copy'
 import { recomputeAfterEdit } from '../recompute'
 import { answerKey } from './tableRun'
@@ -60,6 +60,10 @@ export interface SlotRun {
   readonly slot: WhatIfSlot
   readonly view: WhatIfSlotView | null
   readonly landed: LandedFigure | null
+  /** Every spending rule reading that landed under the current `tag` (gap 9's U7, pass 3): Probability's rule reserve
+   *  reads their figures, so a reading held in flight from an older bundle of the same pick, a digit wider than the new
+   *  bundle's, never leaves the box a line taller than its reserve is after the next landing. Only grows within a pick. */
+  readonly heldRules: readonly SpendingRuleFacts[]
 }
 
 export function useSlotRun({
@@ -113,7 +117,15 @@ export function useSlotRun({
   const keyOf = (f: LandedFigure | null) => (f === null ? '' : f.kind === 'plan' ? `${f.tag}|plan` : `${f.tag}|${f.key}`)
   if (nowLanded !== null && keyOf(nowLanded) !== keyOf(landed)) setLanded(nowLanded)
   const shownLanded = (nowLanded ?? landed)?.tag === tag ? (nowLanded ?? landed) : null
-  return { slot, view, landed: shownLanded }
+  // Every rule reading landed under this tag (derived during render, as `landed` is): a new tag starts it empty, and a
+  // reading landing on a key not yet seen adds its facts.
+  const [held, setHeld] = useState<{ readonly tag: string; readonly keys: readonly string[]; readonly rules: readonly SpendingRuleFacts[] }>({ tag, keys: [], rules: [] })
+  if (held.tag !== tag) setHeld({ tag, keys: [], rules: [] })
+  else if (nowLanded?.kind === 'reading' && !held.keys.includes(nowLanded.key)) {
+    const rule = nowLanded.pair.extras?.rule
+    setHeld({ tag, keys: [...held.keys, nowLanded.key], rules: rule?.kind === 'read' ? [...held.rules, rule.facts] : held.rules })
+  }
+  return { slot, view, landed: shownLanded, heldRules: held.tag === tag ? held.rules : [] }
 }
 
 export interface WhatIf {
@@ -138,6 +150,8 @@ export interface WhatIf {
   readonly view: WhatIfSlotView | null
   /** The newest figure the left half showed in the current pick (held under "Loading…" while a run is in flight). */
   readonly landed: LandedFigure | null
+  /** Every rule reading the left half landed in the current pick ({@link SlotRun.heldRules}). */
+  readonly heldRules: readonly SpendingRuleFacts[]
   /** Where the working bundle came from: a new what-if, or a kept one reopened (RC5). */
   readonly source: LeftSource
   /** The reopened kept what-if was edited: it is unkept until Keep replaces it. */
@@ -202,7 +216,7 @@ export function useWhatIf({
   // The household's own what-if (new or a reopened kept one) keeps the spending rule: its rule reading is shown beside it
   // (KTD10). The Recommended pick is the solver's own pick, ranked on the plan as entered, and shows no rule (R23).
   const keepRule = effectiveMode !== 'recommendation'
-  const { slot, view, landed } = useSlotRun({ snapshot, ...(lanes !== undefined ? { lanes } : {}), shown, tag, balancesYear, keepRule })
+  const { slot, view, landed, heldRules } = useSlotRun({ snapshot, ...(lanes !== undefined ? { lanes } : {}), shown, tag, balancesYear, keepRule })
 
   const setLever = useCallback((target: string, lever: WhatIfLeverV6 | null) => {
     const next = withLever(pendingRef.current, target, lever)
@@ -312,6 +326,7 @@ export function useWhatIf({
     shownKey,
     view,
     landed,
+    heldRules,
     source,
     changedFromKept,
     held,

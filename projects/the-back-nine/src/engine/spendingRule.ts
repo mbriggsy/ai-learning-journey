@@ -55,7 +55,7 @@ import {
   NEVER_DEPLETED,
   RULE_LIMIT, RULE_NO_VALUE, RULE_RATIO_TOLERANCE,
   type DepletionYear,
-  type LedgerRuleYear,
+  type LedgerRuleYear, type RuleLimitBase,
   type SpendingRule,
   type SpendingRuleFacts,
   type SpendingRuleRead,
@@ -610,16 +610,20 @@ export function reduceRuleFacts(
   }
 
   let cutFutures = 0
+  let anyCut = 0
   let atLower = 0
   let atEssentials = 0
   let afterDeath = 0
+  let onLimit = 0
   let runOuts = 0
   let lost = 0
   let lostAbove = 0
   let pastCutAge = 0
   for (let i = 0; i < futures; i++) {
+    if (read.yearOnLimit[i] === 1) onLimit++
     if (guardrails) {
       if ((read.cuts[i] ?? 0) - (read.cutsAfterDeath[i] ?? 0) > 0) cutFutures++
+      if ((read.cuts[i] ?? 0) > 0) anyCut++
       if ((read.cutsAfterDeath[i] ?? 0) > 0) afterDeath++
     } else {
       const lower = (read.yearsAtLowerBound[i] ?? 0) > 0
@@ -655,24 +659,19 @@ export function reduceRuleFacts(
       // The council's item 3a: every future at or below the picked level, within the tolerance (a tie at a limit splits
       // by a float step), over all futures (the population the count's words name, insight 141).
       let futuresAtOrBelow = 0
-      let futuresBelow = 0
-      for (let i = 0; i < futures; i++) {
-        const r = ratioOf(i)
-        if (r <= level + RULE_RATIO_TOLERANCE) futuresAtOrBelow++
-        if (r < level - RULE_RATIO_TOLERANCE) futuresBelow++
-      }
-      const code = read.lowestAtLimit[pick]
+      for (let i = 0; i < futures; i++) if (ratioOf(i) <= level + RULE_RATIO_TOLERANCE) futuresAtOrBelow++
+      const rep = tieRepresentative(read, level, pick)
+      const code = read.lowestAtLimit[rep]
       const atLimit = code === RULE_LIMIT.lower ? 'lower' : code === RULE_LIMIT.essentials ? 'essentials' : 'none'
       deepest = {
         ratio: level,
-        year: read.lowestRatioYear[pick] ?? RULE_NO_VALUE,
-        ruleLiving: read.lowestRuleLiving[pick] ?? RULE_NO_VALUE,
-        planLiving: read.lowestPlanLiving[pick] ?? RULE_NO_VALUE,
+        year: read.lowestRatioYear[rep] ?? RULE_NO_VALUE,
+        ruleLiving: read.lowestRuleLiving[rep] ?? RULE_NO_VALUE,
+        planLiving: read.lowestPlanLiving[rep] ?? RULE_NO_VALUE,
         futuresAtOrBelow,
-        futuresBelow,
         atLimit,
-        alone: atLimit === 'none' ? read.lowestAlone[pick] === 1 : undefined,
-        limit: atLimit === 'none' ? undefined : limitOnBasis(read, atLimit),
+        alone: atLimit === 'none' ? read.lowestAlone[rep] === 1 : undefined,
+        limit: atLimit === 'none' ? undefined : levelLimit(read),
       }
     }
   }
@@ -695,8 +694,10 @@ export function reduceRuleFacts(
     futures,
     drift,
     cutFutures,
+    anyCutFutures: guardrails ? anyCut : undefined,
     atLowerBoundFutures: guardrails ? undefined : atLower,
     atEssentialsFutures: guardrails ? undefined : atEssentials,
+    yearOnLimitFutures: onLimit,
     deepest,
     runOuts,
     runOutsPastCutAge: guardrails ? pastCutAge : undefined,
@@ -707,23 +708,57 @@ export function reduceRuleFacts(
   }
 }
 
-/** The council's item 3c: a limit's dollars and the plan's living spending on ONE fixed basis, the first year of the
- *  run's window the rule has terms in with everyone living (the first year it acts as entered), in each of the household's
- *  bases. Never the picked future's own year: inside a tie at a limit the sort's index picks that future (attack 3). The
- *  one-person pair is `undefined` for a household of one or where the year has no figure; the whole is `undefined` where
- *  the couple's has none. */
-function limitOnBasis(read: SpendingRuleRead, atLimit: 'lower' | 'essentials'): NonNullable<SpendingRuleFacts['deepest']>['limit'] {
-  const basis = read.couplePlanLivingByYear.findIndex((x) => x !== RULE_NO_VALUE)
-  if (basis < 0) return undefined
-  const couplePlan = read.couplePlanLivingByYear[basis] ?? RULE_NO_VALUE
-  const coupleLimit = (atLimit === 'lower' ? read.coupleLowerLimitByYear : read.coupleEssentialsByYear)[basis] ?? RULE_NO_VALUE
-  if (couplePlan === RULE_NO_VALUE || coupleLimit === RULE_NO_VALUE) return undefined
-  const alonePlan = read.survivorPlanLivingByYear[basis] ?? RULE_NO_VALUE
-  const aloneLimit = (atLimit === 'lower' ? read.survivorLowerLimitByYear : read.survivorEssentialsByYear)[basis] ?? RULE_NO_VALUE
-  return {
-    couple: { limit: coupleLimit, plan: couplePlan },
-    alone: alonePlan === RULE_NO_VALUE || aloneLimit === RULE_NO_VALUE ? undefined : { limit: aloneLimit, plan: alonePlan },
+/** Pass 3 (the review's blocker 4, attack 3 off a limit): the future whose lowest year stands for the pick's level, taken
+ *  by content, never by the sort's index. Among the futures whose lowest ratio is within the tolerance of `level` (the
+ *  pick among them): the base most of their low years fall in (one person's only where those outnumber the couple's),
+ *  then the earliest low year in that base, then the lowest future index. */
+function tieRepresentative(read: SpendingRuleRead, level: number, pick: number): number {
+  const tied: number[] = []
+  for (let i = 0; i < read.lowestRatio.length; i++) {
+    const r = read.lowestRatio[i] ?? RULE_NO_VALUE
+    if (r !== RULE_NO_VALUE && (read.lowestRatioYear[i] ?? RULE_NO_VALUE) !== RULE_NO_VALUE && Math.abs(r - level) <= RULE_RATIO_TOLERANCE) tied.push(i)
   }
+  const aloneCount = tied.filter((i) => read.lowestAlone[i] === 1).length
+  const alone = aloneCount > tied.length - aloneCount
+  let rep = -1
+  for (const i of tied) {
+    if ((read.lowestAlone[i] === 1) !== alone) continue
+    if (rep < 0 || read.lowestRatioYear[i]! < read.lowestRatioYear[rep]!) rep = i
+  }
+  return rep < 0 ? pick : rep
+}
+
+/** Pass 3 (the review's blocker 2): what binds in each of the household's bases, where it is the same in every year the
+ *  rule has terms for that base ({@link RuleLimitBase}); `undefined` (no dollars) where any present base's kind, limit
+ *  or plan differs at the cent between two such years, or where no base has anything cuttable. */
+function levelLimit(read: SpendingRuleRead): NonNullable<SpendingRuleFacts['deepest']>['limit'] {
+  const fc = read.style === 'floor-and-ceiling'
+  const couple = levelBase(read.couplePlanLivingByYear, fc ? read.coupleLowerLimitByYear : undefined, read.coupleEssentialsByYear)
+  const alone = levelBase(read.survivorPlanLivingByYear, fc ? read.survivorLowerLimitByYear : undefined, read.survivorEssentialsByYear)
+  if (couple === null || alone === null || (couple === undefined && alone === undefined)) return undefined
+  return { couple, alone }
+}
+
+/** One base's binding limit across its years: the base's figure where every year with terms reads the same kind, limit and
+ *  plan at the cent; `undefined` where the base has no year with terms (a household of one's one-person base) or nothing
+ *  cuttable; `null` where two years differ (or a year with a plan figure lacks its essentials: a defect read as "no one
+ *  figure", never a guess). `lowest` is Floor and Ceiling's lowest living spending by year (`undefined` for Guardrails,
+ *  which has only the essentials). */
+function levelBase(plan: readonly number[], lowest: readonly number[] | undefined, essentials: readonly number[]): RuleLimitBase | undefined | null {
+  let first: RuleLimitBase | undefined
+  for (let t = 0; t < plan.length; t++) {
+    const L = plan[t] ?? RULE_NO_VALUE
+    if (L === RULE_NO_VALUE) continue
+    const E = essentials[t] ?? RULE_NO_VALUE
+    const low = lowest === undefined ? E : (lowest[t] ?? RULE_NO_VALUE)
+    if (E === RULE_NO_VALUE || low === RULE_NO_VALUE) return null
+    const kind = lowest !== undefined && toCents(low - E) > 0 ? 'lower' : 'essentials'
+    const limit = kind === 'lower' ? low : E
+    if (first === undefined) first = { kind, limit, plan: L, ratio: limit / L }
+    else if (kind !== first.kind || toCents(limit - first.limit) !== 0 || toCents(L - first.plan) !== 0) return null
+  }
+  if (first === undefined || !(toCents(first.plan - first.limit) > 0)) return undefined
+  return first
 }
 
 // ---------------------------------------------------------------------------
@@ -1020,6 +1055,7 @@ export interface RuleReadingBins {
   readonly lowestPlanLiving: number[]
   readonly lowestAtLimit: number[]
   readonly lowestAlone: number[]
+  readonly yearOnLimit: number[]
   readonly ranOutPastCutAge: number[]
   readonly cuts: number[]
   readonly cutsStoppedWhole: number[]
@@ -1047,6 +1083,7 @@ export function newRuleReadingBins(paths: number, maxHorizonYears: number): Rule
     lowestPlanLiving: perFuture(),
     lowestAtLimit: perFuture(),
     lowestAlone: perFuture(),
+    yearOnLimit: perFuture(),
     ranOutPastCutAge: perFuture(),
     cuts: perFuture(),
     cutsStoppedWhole: perFuture(),
@@ -1095,6 +1132,7 @@ export function foldRuleFutureUnrun(bins: RuleReadingBins, p: number): void {
   bins.lowestPlanLiving[p] = RULE_NO_VALUE
   bins.lowestAtLimit[p] = RULE_NO_VALUE
   bins.lowestAlone[p] = RULE_NO_VALUE
+  bins.yearOnLimit[p] = 0
   bins.ranOutPastCutAge[p] = 0
   setCounts(bins, p, NO_EVENTS, 0)
 }
@@ -1113,6 +1151,7 @@ export function foldRuleFutureUnrun(bins: RuleReadingBins, p: number): void {
  *    recorded living spending against the year's terms at the cent (Floor and Ceiling's lower limit first, then the
  *    essentials, else neither), never from a bound event; whether that year had one person living (in or after the
  *    first-death year); and, for Guardrails, whether the future ran out at or past the cut's age by the rail's own age.
+ *  - Pass 3: whether ANY year from the start year up to the run-out stood on a limit, by the same cent-read.
  */
 export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<RulePass, 'rule' | 'facts' | 'terms' | 'tally'>, horizon: number, depletionYear: DepletionYear): void {
   const { rule, facts, tally } = pass
@@ -1145,6 +1184,14 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
     bins.lowestPlanLiving[p] = planLiving
     bins.lowestAtLimit[p] = limitSpentAt(rule, pass.terms[low], ruleLiving)
     bins.lowestAlone[p] = facts.firstDeathYear !== undefined && low >= facts.firstDeathYear ? 1 : 0
+    // Pass 3: any year on a limit, by the same cent-read on what the year spent, not the lowest year alone.
+    let onLimit = 0
+    for (let t = facts.startYear; t < ran && onLimit === 0; t++) {
+      const spent = tally.ruleLiving[t]
+      if (spent === undefined || !Number.isFinite(spent)) throw new Error(`[spendingRule] foldRuleFuture: year ${t}'s living spending is not a finite number`)
+      if (limitSpentAt(rule, pass.terms[t], spent) !== RULE_LIMIT.none) onLimit = 1
+    }
+    bins.yearOnLimit[p] = onLimit
   } else {
     bins.lowestRatio[p] = RULE_NO_VALUE
     bins.lowestRatioYear[p] = RULE_NO_VALUE
@@ -1152,6 +1199,7 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
     bins.lowestPlanLiving[p] = RULE_NO_VALUE
     bins.lowestAtLimit[p] = RULE_NO_VALUE
     bins.lowestAlone[p] = RULE_NO_VALUE
+    bins.yearOnLimit[p] = 0
   }
   bins.ranOutPastCutAge[p] =
     rule.style === 'guardrails' && depletionYear !== NEVER_DEPLETED && ruleRailAge(facts, depletionYear) >= rule.cutBeforeAge ? 1 : 0
@@ -1245,6 +1293,7 @@ export function finishRuleReading(
     lowestPlanLiving: bins.lowestPlanLiving,
     lowestAtLimit: bins.lowestAtLimit,
     lowestAlone: bins.lowestAlone,
+    yearOnLimit: bins.yearOnLimit,
     ranOutPastCutAge: bins.ranOutPastCutAge,
     cuts: bins.cuts,
     cutsStoppedWhole: bins.cutsStoppedWhole,

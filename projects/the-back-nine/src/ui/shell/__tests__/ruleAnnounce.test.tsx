@@ -51,9 +51,12 @@ const RULE: SpendingRuleSummary = {
     futures: 2000,
     drift: { age: 90, year: 22, ratio: 0.85, living: 1200 },
     cutFutures: 500,
+    // Every future with a cut, the after-death window included (pass 3): the pair caption's count.
+    anyCutFutures: 540,
     atLowerBoundFutures: undefined,
     atEssentialsFutures: undefined,
-    deepest: { ratio: 0.73, year: 27, ruleLiving: 43_000, planLiving: 60_000, futuresAtOrBelow: 200, futuresBelow: 199, atLimit: 'none', alone: false, limit: undefined },
+    yearOnLimitFutures: 0,
+    deepest: { ratio: 0.73, year: 27, ruleLiving: 43_000, planLiving: 60_000, futuresAtOrBelow: 200, atLimit: 'none', alone: false, limit: undefined },
     runOuts: 170,
     runOutsPastCutAge: 170,
     afterDeathCutFutures: 50,
@@ -92,18 +95,19 @@ const PLAN_RULE: SpendingRuleSummary = {
     futures: 2000,
     drift: { age: 90, year: 24, ratio: 1, living: 1300 },
     cutFutures: 1100,
+    anyCutFutures: undefined,
     atLowerBoundFutures: 1100,
     atEssentialsFutures: 0,
+    yearOnLimitFutures: 1125,
     deepest: {
       ratio: 0.85,
       year: 4,
       ruleLiving: 66_300,
       planLiving: 78_000,
       futuresAtOrBelow: 1125,
-      futuresBelow: 0,
       atLimit: 'lower',
       alone: undefined,
-      limit: { couple: { limit: 66_300, plan: 78_000 }, alone: { limit: 49_725, plan: 58_500 } },
+      limit: { couple: { kind: 'lower', limit: 66_300, plan: 78_000, ratio: 0.85 }, alone: { kind: 'lower', limit: 49_725, plan: 58_500, ratio: 0.85 } },
     },
     runOuts: 40,
     runOutsPastCutAge: undefined,
@@ -192,10 +196,10 @@ describe('Gap 9’s U7: the rule reading’s one announcement', () => {
       for (const l of [right.steady, right.rough]) for (const w of l.waiting.splice(0)) w.resolve(noRows())
     })
     // The kept what-if's own words: its side, its row, then its caption's price figure (naming its own side, never "your
-    // plan"). Your plan holds Floor and Ceiling, so the pair law gives Guardrails its measured cut count and its worst 1 in
-    // 10 (the caption council's item 7).
+    // plan"). Your plan holds Floor and Ceiling, so the pair law gives Guardrails its measured cut count (every future with a
+    // cut, 540 of 2,000: about 27 in 100, pass 3) and its worst 1 in 10 (the caption council's item 7).
     const words =
-      'With rails: With Guardrails: 9 of 10. With Guardrails, about 25 in 100 futures have at least one of its cuts. In the worst 1 in 10 futures, a year’s spending is 73% of what this what-if spends, or less: about $43,000 a year instead of about $60,000.'
+      'With rails: With Guardrails: 9 of 10. With Guardrails, about 27 in 100 futures have at least one of its cuts. In the worst 1 in 10 futures, a year’s spending is 73% of what this what-if spends, or less: about $43,000 a year instead of about $60,000.'
     await waitFor(() => expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toContain(words))
     expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('With Guardrails: 9 of 10')
     // A re-render over the same reading speaks nothing more.

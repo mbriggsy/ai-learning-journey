@@ -4402,6 +4402,26 @@ export const copy = {
 
 export type CopyKey = keyof typeof copy
 
+/** One base's figures in the pinned caption ({@link slots.probabilityRulePinned}): the limit, then the plan's living
+ *  spending, each exact to the dollar. */
+export type RuleLimitPair = readonly [string, string]
+
+/**
+ * What the pinned caption names (gap 9's U7, pass 3; the engine's `deepest.limit`): where every present base binds at
+ * the same limit, that limit with each base's dollars (`couple` / `alone` null where that base is absent; `twoPeople`
+ * names a lone base for a couple); where the two bases bind at different limits, each with its own; where no one year's
+ * dollars are true of the sentence (a budget whose lines change over the years), the limit in words only. `share`: Floor
+ * and Ceiling's lower limit as a percent of the side's spending. `essentials`: the plan's own word for them. Guardrails'
+ * essentials read "a year at" them, never "cut to": a skipped raise for inflation, which fact 2 says is not one of its
+ * cuts, can bring a year there with no cut at all (29 of 370 such futures on `budgetguardrails`, measured in pass 3).
+ */
+export type RulePinnedForm =
+  | { readonly kind: 'lower'; readonly share: string; readonly self: string; readonly couple: RuleLimitPair | null; readonly alone: RuleLimitPair | null; readonly twoPeople: boolean }
+  | { readonly kind: 'essentials'; readonly cut: boolean; readonly essentials: string; readonly couple: RuleLimitPair | null; readonly alone: RuleLimitPair | null; readonly twoPeople: boolean }
+  | { readonly kind: 'mixed'; readonly share: string; readonly essentials: string; readonly coupleAt: 'lower' | 'essentials'; readonly couple: RuleLimitPair; readonly alone: RuleLimitPair }
+  | { readonly kind: 'moving-essentials'; readonly essentials: string }
+  | { readonly kind: 'moving-either'; readonly share: string | null; readonly self: string; readonly essentials: string }
+
 /**
  * THE ACT W's stale line names (council `wf_7fa86902-35c`, U11 walk 4's (az) and (ba)): what the household does to
  * the held figure, named by the exits the W row REALLY offers this draft (`workingYearQuote.workingYearCostAct`,
@@ -8136,42 +8156,57 @@ export const slots = {
    *  Also fact 2's tail. */
   probabilityRuleDeepest: (rule: string, share: string, self: string, ruleDollars: string, planDollars: string, alone = false, medical = false): string =>
     `With ${rule}, 1 in 10 futures have a year’s spending${medical ? ', not counting medical,' : ''} at ${share} of what ${self} spends${alone ? ' for one of you' : ''}, or less: about $${ruleDollars} a year instead of about $${planDollars}.`,
+  /** The 1-in-10 low year OFF a limit where its level is a tie (pass 3, the review's blocker 4): the futures at or below
+   *  that level (`futures`, Confidence's share words) are not about 1 in 10, so the measured count stands in place of
+   *  "1 in 10". The share is true of every tied future, whatever its base; the dollar pair is one representative's (the
+   *  engine's, by content), so where that year is one person's it says so beside the DOLLARS. `rule` null: the pair law's
+   *  second sentence, after its count, which never opens with "With <rule>," again. */
+  probabilityRuleDeepestTie: (rule: string | null, futures: string, plural: boolean, share: string, self: string, ruleDollars: string, planDollars: string, alone = false, medical = false): string =>
+    `${rule === null ? `${futures.charAt(0).toUpperCase()}${futures.slice(1)}` : `With ${rule}, ${futures}`} ${plural ? 'have' : 'has'} a year’s spending${medical ? ', not counting medical,' : ''} at ${share} of what ${self} spends, or less: about $${ruleDollars} a year instead of about $${planDollars}${alone ? ' for one of you' : ''}.`,
   /** The price figure where the 1-in-10 low year sits ON a limit (the caption council's item 2, which AMENDS the seat
-   *  council's item 2, "never a count of futures"): never "1 in 10" and never "or less" there. The engine's own count of
-   *  futures at or below that level (`futures`, Confidence's share words), the level named as the limit it is, and the
-   *  limit's dollars against the plan's on one fixed basis in each of the household's bases (`couple`, `alone`: limit then
-   *  plan, exact to the dollar; `alone` null for a household of one, or where the year has no figure). `lower`: Floor and
-   *  Ceiling's lower limit, which no year goes under. `essentials`: the year's essentials, where `further` says some
-   *  futures were cut further (a one-person year or a line that ends moves the essentials' share). `medical` as above. */
-  probabilityRulePinned: (
-    rule: string,
-    kind: 'lower' | 'essentials',
-    futures: string,
-    plural: boolean,
-    share: string,
-    self: string,
-    couple: readonly [string, string],
-    alone: readonly [string, string] | null,
-    further: boolean,
-    medical: boolean,
-    twoPeople: boolean,
-  ): string => {
-    const subject = `With ${rule}, ${futures} ${plural ? 'have' : 'has'} a year cut`
+   *  council's item 2, "never a count of futures"; pass 3): never "1 in 10", never "or less" and never "or further" (no
+   *  year is cut below a limit). `futures` is the engine's count of futures with ANY year on a limit (Confidence's share
+   *  words), the population "have a year cut to" names, in either base. `form` ({@link RulePinnedForm}) says what binds in
+   *  each base and its dollars, or the limit in words where its dollars move with the year. `rule` null: the pair law's
+   *  second sentence, after the count of its cuts (never "With <rule>," again). `medical`: the plan holds out-of-pocket
+   *  medical above $0, which every figure here leaves out, so the base is named where a figure prints. */
+  probabilityRulePinned: (rule: string | null, futures: string, plural: boolean, form: RulePinnedForm, medical: boolean): string => {
+    const has = plural ? 'have' : 'has'
+    const subject = rule === null ? `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${has} a year` : `With ${rule}, ${futures} ${has} a year`
     const med = medical ? ', not counting medical' : ''
-    const level = `${share} of what ${self} spends`
-    const bases =
-      alone !== null
-        ? `$${couple[0]} instead of $${couple[1]} for the two of you, $${alone[0]} instead of $${alone[1]} for one of you`
-        : twoPeople
-          ? `$${couple[0]} instead of $${couple[1]} for the two of you`
-          : `$${couple[0]} a year instead of $${couple[1]}`
-    return kind === 'lower'
-      ? `${subject} to its lower limit, ${level}${med}: ${bases}.`
-      : `${subject} to ${level}${further ? ' or further' : ''}${med}, at your essentials: ${bases}.`
+    const pair = (p: RuleLimitPair) => `$${p[0]} instead of $${p[1]}`
+    const bases = (couple: RuleLimitPair | null, alone: RuleLimitPair | null, twoPeople: boolean): string => {
+      if (couple !== null && alone !== null) return `${pair(couple)} for the two of you, ${pair(alone)} for one of you`
+      const one = (couple ?? alone)!
+      if (!twoPeople) return `$${one[0]} a year instead of $${one[1]}`
+      return `${pair(one)} ${couple !== null ? 'for the two of you' : 'for one of you'}`
+    }
+    switch (form.kind) {
+      case 'lower':
+        return `${subject} cut to its lower limit, ${form.share} of what ${form.self} spends${med}: ${bases(form.couple, form.alone, form.twoPeople)}.`
+      case 'essentials':
+        return `${subject} ${form.cut ? 'cut to' : 'at'} ${form.essentials}${med}: ${bases(form.couple, form.alone, form.twoPeople)}.`
+      case 'mixed': {
+        const lower = (who: string, p: RuleLimitPair) => `to its lower limit, ${form.share}, for ${who} (${pair(p)})`
+        const ess = (who: string, p: RuleLimitPair) => `to ${form.essentials} for ${who} (${pair(p)})`
+        const couple = form.coupleAt === 'lower' ? lower('the two of you', form.couple) : ess('the two of you', form.couple)
+        const alone = form.coupleAt === 'lower' ? ess('one of you', form.alone) : lower('one of you', form.alone)
+        return `${subject} cut as far as it can cut${med}: ${couple}; ${alone}.`
+      }
+      case 'moving-essentials':
+        return `${subject} at ${form.essentials}.`
+      case 'moving-either':
+        return `${subject} cut as far as it can cut: to its lower limit${form.share !== null ? `, ${form.share} of what ${form.self} spends that year${med},` : ''} or to ${form.essentials}, whichever is higher.`
+    }
   },
+  /** Fact 2 after a pinned sentence that prints no dollars (pass 3): why, in one sentence. `essentials`: the plan's own word
+   *  for them, the limit Guardrails just named (`plural`: its verb agrees); null for Floor and Ceiling's two limits. */
+  probabilityRuleLimitMoves: (essentials: string | null, plural: boolean): string =>
+    `In dollars ${essentials ?? 'these limits'} ${essentials === null || plural ? 'change' : 'changes'} from year to year, so no one figure is printed.`,
   /** The pair law (the caption council's item 7): where the two halves hold two DIFFERENT rules, each caption leads with a
-   *  MEASURED count of its own rule's cuts (Guardrails: futures with one of its cuts; Floor and Ceiling off a limit: futures
-   *  with a year at its lowest), never a rank written as a count. */
+   *  MEASURED count of its own rule's cuts (Guardrails: futures with one of its cuts, every cut counted, the after-death
+   *  window included, pass 3; Floor and Ceiling off a limit: futures with a year at its lowest), never a rank written as a
+   *  count. */
   probabilityRulePairCuts: (rule: string, futures: string, plural: boolean, style: 'guardrails' | 'floor-and-ceiling'): string =>
     `With ${rule}, ${futures} ${plural ? 'have' : 'has'} ${style === 'guardrails' ? 'at least one of its cuts' : 'a year at its lowest spending'}.`,
   /** The pair's depth, after its count: the worst 1 in 10 futures' low year in percentile words (off a limit only; on a
@@ -8179,9 +8214,11 @@ export const slots = {
   probabilityRulePairWorst: (share: string, self: string, ruleDollars: string, planDollars: string, alone = false, medical = false): string =>
     `In the worst 1 in 10 futures, a year’s spending${medical ? ', not counting medical,' : ''} is ${share} of what ${self} spends${alone ? ' for one of you' : ''}, or less: about $${ruleDollars} a year instead of about $${planDollars}.`,
   /** The pair law's difference-cell sentence (item 7): both rules' typical spending at fact 1's age, in one sentence where
-   *  subtracting the two is correct (each a share of its own side's spending). */
+   *  subtracting the two is correct (each a share of its own side's spending), then its direction (pass 3, the review's
+   *  M3): a run-out future counts at what it last spent (fact 1's own caveat), so each share can only sit above the true
+   *  one; the two sides run out at different rates, so neither share is a floor to read the other against. */
   probabilityRuleDriftPair: (when: string, ruleA: string, shareA: string, ruleB: string, shareB: string): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${shareA} of what its side spends with ${ruleA}, and ${shareB} with ${ruleB}.`,
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${shareA} of what its side spends with ${ruleA}, and ${shareB} with ${ruleB}. A future that has run out counts at what it last spent, so each true share can only be lower.`,
   /** Guardrails' stop (the second rails council, "what the row must carry"): its cuts and raises stop at the ages the
    *  household set, read on the first person's age until that person is gone, then on the one left (`ruleRailAge`); the
    *  skipped raise for inflation goes on at any age. `second` null for a household of one; `skip` false where the

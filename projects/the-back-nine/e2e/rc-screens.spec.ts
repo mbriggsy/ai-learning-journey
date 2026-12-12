@@ -826,6 +826,190 @@ test.describe(`Gap 9's U7 · the spending rule on Probability on the phone (${PH
   }
 })
 
+// ── Gap 9's U7, the DATE route (the date-seat council, wf_22a9236a-e6a, its item 6; the build spec's U7, "The date route
+// where the key-metric column binds") ──────────────────────────────────────────────────────────────────────────────────
+// On a styled date plan the rule's date line and its caption (the one price figure) are ONE block straight under
+// "Stopping then"; the R13 caveat closes the key-metric column; on a styled plan whose answer carries the Medicare-priced
+// notes (`datencguardrails`, the household whose column binds) those notes move to the shared-notes row under the halves.
+// At his window: no scroll at load; the halves, the block with its figure, the moved notes and the caveat at or inside
+// 731, asserted outright; exactly one caveat, the column's last child; the facts reachable after it, headed with the
+// date; the folder tabs' row and the lead each one line; a landed what-if (the stop year two years later) moves neither
+// the block nor the caveat; the handle may follow. `dateguardrails` (no Medicare notes): the block, its figure and the
+// caveat inside 731. On the phone: the reading order, nothing sideways, the block and the facts reachable. Plans with no
+// style (RC4's arms) are unchanged.
+const MEDICARE_AFFIRMATION = 'are already counted in this answer, on top of your spending'
+/** The states whose caption carries the one price figure (R12, the veto's condition). */
+const FIGURED_STATES = ['sooner', 'same', 'only-with']
+
+/** A styled date seed's Probability, its FINAL answer landed (the block untagged) and nothing busy. */
+async function enterStyledDateProbability(page: Page, seed: string): Promise<void> {
+  await enterProbability(page, seed)
+  await expect(page.locator('[data-rule-date]'), `${seed}: the rule’s date block never drew`).toHaveCount(1)
+  await expect(page.locator('[data-rule-date-provisional]'), `${seed}: the rule’s date is still the provisional tier`).toHaveCount(0, { timeout: FINAL_TIER_MS })
+  await expect(page.locator('main.result [aria-busy="true"]'), `${seed}: something is still busy`).toHaveCount(0, { timeout: 90_000 })
+  await page.waitForTimeout(400)
+  await settleLayout(page)
+}
+
+/** The date route's frame at his window, read in the window (the page at its top). */
+const dateRuleFrame = (page: Page) =>
+  page.evaluate(() => {
+    const bottom = (el: Element | null) => (el === null ? NaN : Math.round(el.getBoundingClientRect().bottom * 10) / 10)
+    const block = document.querySelector('[data-rule-date]')!
+    const caveat = document.querySelector('main.result [data-caveat]')!
+    const metrics = document.querySelector('[data-metrics]')!
+    const lead = document.querySelector('[data-intro-lead]')!
+    const tablist = document.querySelector('[role="tablist"]')!
+    const halves = [...document.querySelectorAll('[data-half]')]
+    return {
+      scrollY: window.scrollY,
+      state: block.getAttribute('data-rule-date'),
+      caption: block.querySelector('[data-rule-date-caption]')?.textContent ?? '',
+      halves: Math.max(...halves.map((h) => h.getBoundingClientRect().bottom)),
+      block: bottom(block),
+      caption_: bottom(block.querySelector('[data-rule-date-caption]')),
+      blockAfterFirstLine: metrics.children[0]?.nextElementSibling === block,
+      notes: bottom(document.querySelector('[data-shared-notes]')),
+      movedNotes: document.querySelectorAll('[data-shared-notes] [data-moved-note]').length,
+      metricsText: metrics.textContent ?? '',
+      caveat: bottom(caveat),
+      caveatLast: metrics.lastElementChild?.contains(caveat) === true,
+      factsTop: document.querySelector('[data-rule-facts]')?.getBoundingClientRect().top ?? NaN,
+      handle: bottom(document.querySelector('[aria-controls="b9-action-items"]')),
+      leadBox: lead.getBoundingClientRect().height,
+      leadLine: parseFloat(getComputedStyle(lead).lineHeight),
+      tabRow: tablist.parentElement!.getBoundingClientRect().height,
+      tabList: tablist.getBoundingClientRect().height,
+      where: document.querySelector('[data-intro-where]')?.textContent ?? null,
+    }
+  })
+
+/** The block's and the caveat's place in the DOCUMENT (so a scroll between reads moves nothing). */
+const dateRuleSeat = (page: Page) =>
+  page.evaluate(() => {
+    const doc = (el: Element) => {
+      const r = el.getBoundingClientRect()
+      return { top: Math.round((r.top + window.scrollY) * 10) / 10, bottom: Math.round((r.bottom + window.scrollY) * 10) / 10 }
+    }
+    return { block: doc(document.querySelector('[data-rule-date]')!), caveat: doc(document.querySelector('main.result [data-caveat]')!) }
+  })
+
+test.describe(`Gap 9's U7 · the spending rule's date on Probability at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
+
+  test('?seed=datencguardrails: the halves, the block with its figure, the moved Medicare notes and the caveat inside the first frame; one caveat, the column’s last; the facts after, headed with the date; the tabs’ row and the lead one line; a landed what-if moves neither the block nor the caveat', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 300_000)
+    await enterStyledDateProbability(page, 'datencguardrails')
+    await assertOneVisibleCaveat(page, REAL.height)
+    const f = await dateRuleFrame(page)
+    console.log(`[u7-date-frame] datencguardrails: ${JSON.stringify({ ...f, metricsText: undefined })}`)
+    expect(f.scrollY, 'no scroll at load').toBe(0)
+    expect(FIGURED_STATES, `the block’s state (${f.state}) carries the price figure on this seed`).toContain(f.state)
+    expect(f.caption, 'the caption carries the one price figure').toMatch(/\d+%|\$[\d,]+/)
+    expect(f.caption.endsWith(copy.probabilityRuleDateFactsUnderCouple), 'the caption says the four facts are under the rings').toBe(true)
+    expect(f.blockAfterFirstLine, 'the block sits straight under “Stopping then”').toBe(true)
+    expect(f.halves, 'the halves inside the first frame').toBeLessThanOrEqual(REAL.height)
+    expect(f.block, 'the rule’s block, its figure with it, inside the first frame').toBeLessThanOrEqual(REAL.height)
+    expect(f.caption_, 'the caption (the figure) inside the first frame').toBeLessThanOrEqual(REAL.height)
+    expect(f.movedNotes, 'the affirmation, the residual and its appendix moved under the halves').toBeGreaterThanOrEqual(2)
+    expect(f.metricsText, 'the Medicare notes are no longer in the key-metric column').not.toContain(MEDICARE_AFFIRMATION)
+    expect(f.notes, 'the moved notes inside the first frame').toBeLessThanOrEqual(REAL.height)
+    expect(f.caveat, 'the caveat inside the first frame').toBeLessThanOrEqual(REAL.height)
+    expect(f.caveatLast, 'the caveat closes the key-metric column').toBe(true)
+    expect(f.factsTop, 'the facts start at or below the moved notes’ end').toBeGreaterThanOrEqual(f.notes - 0.5)
+    expect(f.leadBox, `the lead’s box is one line (${f.leadLine} px) tall`).toBeLessThanOrEqual(f.leadLine * 1.5)
+    expect(f.where, 'the where clause rides the values-note row').toBe(slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', copy.probabilityRuleDateAtStopping))
+    expect(f.tabRow - f.tabList, 'the folder tabs’ row keeps the tabs’ own height (the clause does not wrap them)').toBeLessThanOrEqual(0.5)
+    await noSidewaysScroll(page, 'datencguardrails REAL Probability, styled')
+    // The facts, after the caveat in the frame, reached by scroll and headed with the rule's date.
+    const heading = page.locator('[data-rule-facts-group] h2').first()
+    await expect(heading).toHaveText(slots.probabilityRuleDateFactsHeading(copy.spendStyleGuardrails, SEED_BUILD_YEAR))
+    await heading.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 100))
+    await expect(heading).toBeInViewport()
+    await trayHandle(page).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 200))
+    await expect(trayHandle(page), 'the handle reachable below').toBeInViewport()
+    // A landed what-if: the stop year two years later, refreshed. The block and the caveat hold still.
+    await page.evaluate(() => window.scrollTo(0, 0))
+    const before = await dateRuleSeat(page)
+    await trayHandle(page).click()
+    await expect(tray(page), 'the tray never opened').toBeVisible()
+    const stop = tray(page).locator('[data-tray-row="stop-year"] input[inputmode="numeric"]')
+    const year = Number(await stop.inputValue())
+    await stop.fill(String(year + 2))
+    await stop.press('Enter')
+    await tray(page).locator('[data-tray-refresh]').click()
+    await expect(page.locator('[data-half="alternative"]'), 'the left ring names its own stop year').toContainText(String(year + 2), { timeout: 180_000 })
+    await expect(page.locator('main.result [aria-busy="true"]'), 'the stop-year run never landed').toHaveCount(0, { timeout: 180_000 })
+    await page.waitForTimeout(400)
+    await settleLayout(page)
+    const after = await dateRuleSeat(page)
+    console.log(`[u7-date-landing] datencguardrails before ${JSON.stringify(before)}, after ${JSON.stringify(after)}`)
+    // After the landing, with the page at its top: the halves and the moved notes still inside the first frame.
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForTimeout(150)
+    const landed = await dateRuleFrame(page)
+    console.log(`[u7-date-landed-frame] datencguardrails: ${JSON.stringify({ ...landed, metricsText: undefined })}`)
+    expect(landed.halves, 'the halves inside the first frame after the landing').toBeLessThanOrEqual(REAL.height)
+    expect(landed.notes, 'the moved notes inside the first frame after the landing').toBeLessThanOrEqual(REAL.height)
+    for (const k of ['block', 'caveat'] as const) {
+      expect(Math.abs(after[k].top - before[k].top), `the ${k}’s top moved at the landing`).toBeLessThanOrEqual(0.5)
+      expect(Math.abs(after[k].bottom - before[k].bottom), `the ${k}’s bottom moved at the landing`).toBeLessThanOrEqual(0.5)
+    }
+    await expect(page.locator('[data-half="alternative"] [data-reading-row]'), 'a what-if side shows no rule reading on this route').toHaveCount(0)
+  })
+
+  test('?seed=dateguardrails: the block (with its figure where its state carries one) and the caveat closing the key-metric column inside the first frame; one caveat; the Medicare notes stay where they were (none to move)', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await enterStyledDateProbability(page, 'dateguardrails')
+    await assertOneVisibleCaveat(page, REAL.height)
+    const f = await dateRuleFrame(page)
+    console.log(`[u7-date-frame] dateguardrails: ${JSON.stringify({ ...f, metricsText: undefined })}`)
+    expect(f.scrollY, 'no scroll at load').toBe(0)
+    if (FIGURED_STATES.includes(f.state ?? '')) expect(f.caption, `the caption carries the one price figure (${f.state})`).toMatch(/\d+%|\$[\d,]+/)
+    else expect(f.caption, `no figure beside a ${f.state} date`).not.toMatch(/\d+%|\$[\d,]+/)
+    expect(f.blockAfterFirstLine, 'the block sits straight under the first line').toBe(true)
+    expect(f.block, 'the rule’s block inside the first frame').toBeLessThanOrEqual(REAL.height)
+    expect(f.caption_, 'its caption inside the first frame').toBeLessThanOrEqual(REAL.height)
+    expect(f.caveat, 'the caveat inside the first frame').toBeLessThanOrEqual(REAL.height)
+    expect(f.caveatLast, 'the caveat closes the key-metric column').toBe(true)
+    expect(f.movedNotes, 'no Medicare notes to move on this seed').toBe(0)
+    expect(f.leadBox, `the lead’s box is one line (${f.leadLine} px) tall`).toBeLessThanOrEqual(f.leadLine * 1.5)
+    expect(f.tabRow - f.tabList, 'the folder tabs’ row keeps the tabs’ own height').toBeLessThanOrEqual(0.5)
+    await noSidewaysScroll(page, 'dateguardrails REAL Probability, styled')
+  })
+})
+
+test.describe(`Gap 9's U7 · the spending rule's date on Probability on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
+  test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
+  test('?seed=datencguardrails: the rings, the moved notes, the facts, the key-metric column with the block under its first line, the caveat, the handle, in that order; the block and the facts reachable; one caveat; no sideways scroll', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await enterStyledDateProbability(page, 'datencguardrails')
+    const order = await page.evaluate(() => {
+      const top = (s: string) => document.querySelector(s)!.getBoundingClientRect().top + window.scrollY
+      return [
+        top('[data-ring-half="alternative"]'),
+        top('[data-ring-half="compared"]'),
+        top('[data-shared-notes]'),
+        top('[data-rule-facts]'),
+        top('[data-metrics]'),
+        top('[data-rule-date]'),
+        top('main.result [data-caveat]'),
+        top('main.result [aria-controls="b9-action-items"]'),
+      ]
+    })
+    console.log(`[u7-date-phone] datencguardrails: ${JSON.stringify(order.map((n) => Math.round(n)))}`)
+    for (let i = 1; i < order.length; i++) expect(order[i]!, `datencguardrails PHONE: item ${i} follows item ${i - 1}`).toBeGreaterThan(order[i - 1]!)
+    for (const sel of ['[data-rule-date]', '[data-rule-facts-group] h2']) {
+      const el = page.locator(sel).first()
+      await el.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 100))
+      await expect(el, `${sel} reachable`).toBeInViewport()
+    }
+    await assertCaveatReachable(page, 'datencguardrails PHONE Probability, styled')
+    await assertOneVisibleCaveat(page, null)
+    await noSidewaysScroll(page, 'datencguardrails PHONE Probability, styled')
+  })
+})
+
 test.describe(`RC4 · Probability at a 20 px browser default (${REAL.width}×${REAL.height})`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
   for (const seed of ['retired', 'dip'] as const) {

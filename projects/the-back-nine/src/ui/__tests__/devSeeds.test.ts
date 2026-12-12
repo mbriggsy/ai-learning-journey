@@ -2161,7 +2161,7 @@ describe('the arrived aged plant (the first live route to the hero\'s dateInYear
     ).toBeLessThan(depth)
     // NOT an incidental observation: the floor crowning at 0 is exactly why this plant lights ONE
     // arrived arm and not two. `floorLineText` short-circuits offset 0 BEFORE the three-way split
-    // (dateHero.ts:66, mirroring heroLead's free-today precedence), so `dateFloorCoveredPast`
+    // (dateHero.ts:84, mirroring heroLead's free-today precedence), so `dateFloorCoveredPast`
     // cannot fire here — its live route is and remains `?vault=datestale`. Arm 3 proves the
     // consequence on the renderer rather than leaving it as a comment.
     expect(out.floor.offsetYears, 'the floor crowns at 0 — the plain covered line, never the Past arm').toBe(0)
@@ -2412,7 +2412,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     expect(carrying).toEqual(keys.filter((k) => isDateRoute(DEV_SEEDS[k])).sort())
     // Named, so a seed that falls off the date route cannot take its W with it unseen.
     expect(carrying).toEqual([
-      'atceiling', 'date', 'date65', 'dateborder', 'datecoststale', 'datefixed', 'dateguardrails', 'dateinherit', 'datelateleftover', 'dateloan', 'datemixed', 'datenc', 'daterepeat', 'daterising', 'datesaved',
+      'atceiling', 'date', 'date65', 'dateborder', 'datecoststale', 'datefixed', 'dateguardrails', 'dateinherit', 'datelateleftover', 'dateloan', 'datemixed', 'datenc', 'datencguardrails', 'daterepeat', 'daterising', 'datesaved',
       'datesavedfourbuckets', 'datesavedmoved', 'datesavedrisen', 'datesavedrisenlater', 'datesavedrisenshort', 'datesavedstale', 'datesavedtyped',
       'datesavedtypedcrowned', 'datesavedtypedmoved', 'datesavedtypednearline', 'datesavedtypedpension', 'datesavedtypedsticky', 'dateshort',
       'datesolo',
@@ -2542,8 +2542,8 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     // household and the all-sticky one), the year-by-year table's widest household (the workbench's U7), gap 4's
     // repeat witness (`daterepeat`, U3), its two rated-line witnesses (`datefixed`, `daterising`, U4), gap 5's
     // one-time money witness (`dateinherit`, U3), gap 4's working-year loan witness (`dateloan`, U12: its year-0 loan
-    // line is in the sum above) and gap 9's still-working rule seed (`dateguardrails`, U5) included.
-    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(32)
+    // line is in the sum above) and gap 9's still-working rule seeds (`dateguardrails`, U5; `datencguardrails`, U7) included.
+    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(33)
   })
 
   // The whole-window rebuild's every-year field (KTD1) on two witnesses the typed-below line reads. A (`datesavedtyped`):
@@ -2606,7 +2606,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       swept++
     }
     // `dateloan` (gap 4's U12) among them: its year-0 cash is after the loan line, so the credit never counts the lender's money.
-    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty-two above)').toBe(32)
+    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty-three above)').toBe(33)
   })
 
   // Build 2's U9 (KTD14): the three saved witnesses, each minted through the shipped write. Every figure typed by
@@ -3108,12 +3108,13 @@ describe('the seeds carry literal stable ids (schema version 6)', () => {
  * plan as entered, so it must equal the base's (R10): the mechanism, checked beside the literal pinned as found.
  */
 describe('map gap 9’s rule seeds (U5 step 5): each its base household with a style, engine-accepted, carrying its rule', () => {
-  const BASE = { budgetguardrails: 'budget', floorceiling: 'retired', dateguardrails: 'datesplit' } as const
+  const BASE = { budgetguardrails: 'budget', floorceiling: 'retired', dateguardrails: 'datesplit', datencguardrails: 'datenc' } as const
   type RuleSeed = keyof typeof BASE
   const STYLE: Record<RuleSeed, ScenarioDraft['spendingStyle']> = {
     budgetguardrails: guardrailsAtDefaults(),
     floorceiling: floorCeilingAtDefaults(),
     dateguardrails: guardrailsAtDefaults(),
+    datencguardrails: guardrailsAtDefaults(),
   }
   /** Saved and opened as the vault does, so the style and the hold figure are proven to ride the codec. */
   const reopen = (d: ScenarioDraft): ScenarioDraft => {
@@ -3126,11 +3127,13 @@ describe('map gap 9’s rule seeds (U5 step 5): each its base household with a s
     if (!opened.ok) throw new Error(opened.detail)
     return opened.draft
   }
+  /** The seeds with no budget: each holds a hold figure of 60% of its base's spending (KTD13). */
+  const NO_BUDGET: readonly RuleSeed[] = ['floorceiling', 'datencguardrails']
   /** The rule each builds, from the spec (KTD1, KTD3), never from the builder. */
   const ruleOf = (key: RuleSeed): SpendingRule => {
     const d = DEV_SEEDS[key]
-    return key === 'floorceiling'
-      ? { ...STYLE[key]!, holdFigureReal: 0.6 * DEV_SEEDS.retired.annualSpendingReal! }
+    return NO_BUDGET.includes(key)
+      ? { ...STYLE[key]!, holdFigureReal: 0.6 * DEV_SEEDS[BASE[key]].annualSpendingReal! }
       : { ...STYLE[key]!, heldMedicalReal: d.health.oopMedicalAnnual! }
   }
 
@@ -3141,12 +3144,12 @@ describe('map gap 9’s rule seeds (U5 step 5): each its base household with a s
       expect(seed.spendingStyle, `${key}: the defaults record’s style`).toEqual(STYLE[key])
       const { spendingStyle: _s, holdFigureReal: hold, ...rest } = seed
       expect(rest, `${key}: every other field is ${BASE[key]}’s, its W included (minted on its own draft, which the style does not move)`).toEqual(base)
-      expect(hold, `${key}: a hold figure only on the plan with no budget`).toBe(key === 'floorceiling' ? 0.6 * base.annualSpendingReal! : undefined)
+      expect(hold, `${key}: a hold figure only on a plan with no budget`).toBe(NO_BUDGET.includes(key) ? 0.6 * base.annualSpendingReal! : undefined)
     }
     // The age the style adds: the cut's and the raise's age are read against the first person, under 80 at the start.
     for (const key of Object.keys(BASE) as RuleSeed[]) expect(DEV_SEEDS[key].people[0]!.currentAge!, key).toBeLessThan(80)
-    // The no-budget seed's hold figure sits above its medical and at or under its spending (KTD13's two notes stay quiet).
-    expect(holdFigureNotes(DEV_SEEDS.floorceiling)).toEqual([])
+    // The no-budget seeds' hold figures sit above their medical and at or under their spending (KTD13's two notes stay quiet).
+    for (const key of NO_BUDGET) expect(holdFigureNotes(DEV_SEEDS[key]), key).toEqual([])
   })
 
   for (const key of ['budgetguardrails', 'floorceiling'] as const) {
@@ -3185,6 +3188,30 @@ describe('map gap 9’s rule seeds (U5 step 5): each its base household with a s
     expect(out.lifestyle, 'the entered lifestyle date is datesplit’s').toEqual(base.lifestyle)
     expect(out.floor, 'the essentials date is datesplit’s').toEqual(base.floor)
     expect(`${out.lifestyle.kind}@${'offsetYears' in out.lifestyle ? out.lifestyle.offsetYears : '-'}`, 'pinned as found: datesplit’s provisional crown').toBe('window-edge-unconfirmed@10')
+  }, 240_000)
+
+  it("'datencguardrails' is ENGINE-ACCEPTED on the date route with no budget: every candidate carries the rule with its hold figure, the rule’s date is read with each candidate’s own facts, and the entered dates are datenc’s (R10, R12)", async () => {
+    const draft = reopen(DEV_SEEDS.datencguardrails)
+    expect(isDateRoute(draft)).toBe(true)
+    const input = buildDateInput(draft)
+    if (input === null) throw new Error('datencguardrails: buildDateInput')
+    for (let y = 0; y <= DATE_OFFSET_WINDOW_TOP; y++) {
+      const c = buildCandidateParams(input, y, DATE_SEARCH_PATHS.provisional)
+      expect(c.spendingRule, `candidate ${y}: the rule and its hold figure`).toEqual(ruleOf('datencguardrails'))
+      expect(validateParams(c), `candidate ${y}: the engine accepts it`).toBeNull()
+    }
+    const out = await runDateSearch(input, draft.seed!, { tier: 'provisional' })
+    if (out.kind !== 'dates') throw new Error(`datencguardrails: a dates outcome, got ${out.kind}`)
+    if (out.rule?.kind !== 'read') throw new Error(`datencguardrails: the rule’s date is read, got ${out.rule?.kind}`)
+    expect(out.rule.facts, 'one candidate’s facts per offset').toHaveLength(DATE_OFFSET_WINDOW_TOP + 1)
+    const base = await runDateSearch(buildDateInput(DEV_SEEDS.datenc)!, DEV_SEEDS.datenc.seed!, { tier: 'provisional' })
+    if (base.kind !== 'dates') throw new Error('[test setup] datenc dates')
+    expect(out.lifestyle, 'the entered lifestyle date is datenc’s').toEqual(base.lifestyle)
+    expect(out.floor, 'the essentials date is datenc’s').toEqual(base.floor)
+    // Pinned as found (b9-92, 2026-12-12; the final tier reads the same): both crown today, so the block reads "the same".
+    const at = (t: { kind: string; offsetYears?: number }) => `${t.kind}@${t.offsetYears ?? '-'}`
+    expect(at(out.lifestyle)).toBe('confirmed-date@0')
+    expect(at(out.rule.track)).toBe('confirmed-date@0')
   }, 240_000)
 
   it("'recbudgetguardrails' holds a record that still holds, and its fingerprint is recbudget’s: choosing a style never marks a saved recommendation out of date (KTD10)", () => {

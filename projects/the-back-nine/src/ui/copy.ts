@@ -3004,6 +3004,33 @@ export const copy = {
   /** KTD16: a style-only what-if whose two rings print one count (they always do: both read their runs as entered), each
    *  side's rule read. "Reading", never "count": a row can read "not worked out". */
   probabilityRuleStyleOnlyBoth: 'These differ only in how spending reacts to the markets. Each side’s reading with its rule is the first row under its ring.',
+  // --- Gap 9's U7, the DATE route (R12, R16, R23, KTD16; the seat ruled by council wf_22a9236a-e6a,
+  // docs/decisions/spending-rule-council-u7-date-seat.md): the rule's date beside the entered date, in one block under
+  // "Stopping then". Each date is named the way the date lead names one (`datePhrase`, `dateHero.ts`); every line names
+  // the rule and your plan; the templated forms are `slots.probabilityRuleDate*`. ---
+  /** A date at the plan's own start, inside a sentence (the date lead's "today"). */
+  probabilityRuleDateToday: 'today',
+  /** The provisional tier's tag on the rule's date line (the answer is the fast first pass; its final follows). */
+  probabilityRuleDateProvisional: 'Not final yet.',
+  /** Where the rule's date sits, for the "where" clause and KTD16's line: under the entered date's odds line, under the
+   *  no-date line, on this tab (a no-date plan with no year left to read; and the short place for the unread and neither
+   *  forms), on the Probability tab (the other four tabs), or under the chart (Odds by stop year, which draws no
+   *  "Stopping then"). */
+  probabilityRuleDateAtStopping: 'under “Stopping then”',
+  probabilityRuleDateAtNearest: 'under “The nearest any year came”',
+  probabilityRuleDateAtTop: 'on this tab',
+  probabilityRuleDateAtTab: 'on the Probability tab',
+  probabilityRuleDateAtChart: 'under the chart',
+  /** The rule's date at the window's edge (its track `window-edge-unconfirmed`): no later year was looked at, so nothing
+   *  confirms the date holds (the entered date's own tell, `dateWindowEdgeNote`, in the block's words). */
+  probabilityRuleDateEdge: 'That date is the last year this math looks at, so the math can’t confirm it holds.',
+  /** The rings view's pointer to the four facts (on the phone and by ear the facts come before the key-metric column, so
+   *  "below" would be false there; Odds by stop year keeps "below", where they do follow). */
+  probabilityRuleDateFactsUnderCouple: 'The four facts under the rings include one for when one of you is on your own.',
+  probabilityRuleDateFactsUnderSingle: 'Its facts are under the rings.',
+  /** KTD16 on the date route where your plan holds no style and a what-if adds one: a what-if runs at one stop year, so
+   *  its rule has no reading (R12). "Reading" words, never "count". */
+  probabilityRuleDateWhatIfStyleOnly: 'Both rings read spending as entered. While you’re still working, a spending rule is read only on your plan, not on a what-if.',
   // --- Act 6 · RC17, Analysis's Comparisons, Savings and Retirement Details tabs (`comparisonsView.ts`,
   // `savingsView.ts`, `retirementDetailsView.ts`, over `analysisRuns.ts`). Each reads one named future's ledger rows of
   // the two sides Probability shows; every metric names its market (plan 4.0: a one-path picture is never the odds). ---
@@ -8182,6 +8209,70 @@ export const slots = {
   /** The one polite announcement when a side's rule reading lands (the Shell's status region): the side, the row, then
    *  its caption's first sentence (the price figure, R14's lower clause or the unread reason). */
   probabilityRuleSpoken: (side: string, row: string, first: string): string => `${side}: ${row}. ${first}`,
+  // --- Gap 9's U7, the date route's templated forms (the flat forms and their laws sit beside `probabilityRuleDateToday`). ---
+  /** A date named inside a sentence (`datePhrase`): the calendar year alone, and with how far off it is. */
+  probabilityRuleDateAround: (year: number): string => `around ${year}`,
+  probabilityRuleDateFull: (year: number, yearsOut: number): string => `around ${year} (${yearsOut === 1 ? 'about a year out' : `about ${yearsOut} years out`})`,
+  probabilityRuleDateNow: (year: number): string => `around ${year} (about now)`,
+  probabilityRuleDatePast: (year: number): string => `around ${year} (already come and gone)`,
+  /** With no plan clock: the plan's own count. */
+  probabilityRuleDateYearsOut: (n: number): string => (n === 1 ? 'about a year out' : `about ${n} years out`),
+  /** R12's states, each naming both dates (the rule's in full, the entered one as the lead names it). */
+  /** `years` 0: no count (an aged plan with a date at today, where the offsets' gap is not the gap from today). */
+  probabilityRuleDateSooner: (rule: string, ruleDate: string, entered: string, years: number): string =>
+    `With ${rule}, your plan’s date is ${ruleDate}: ${years === 0 ? '' : years === 1 ? 'a year ' : `${years} years `}sooner than ${entered} without it.`,
+  probabilityRuleDateSame: (rule: string, ruleDate: string): string => `With ${rule}, your plan’s date is the same as without it: ${ruleDate}.`,
+  probabilityRuleDateLater: (rule: string, ruleDate: string, entered: string, years: number): string =>
+    `With ${rule}, your plan’s date is ${ruleDate}: ${years === 0 ? '' : years === 1 ? 'a year ' : `${years} years `}later than ${entered} without it.`,
+  probabilityRuleDateNoneWith: (rule: string, windowYears: number, entered: string): string =>
+    `With ${rule}, your plan has no date within the next ${windowYears} years; without it, its date is ${entered}.`,
+  probabilityRuleDateOnlyWith: (rule: string, ruleDate: string, windowYears: number): string =>
+    `With ${rule}, your plan’s date is ${ruleDate}; without it, your plan has no date within the next ${windowYears} years.`,
+  probabilityRuleDateNeither: (rule: string, windowYears: number): string => `With ${rule}, your plan has no date within the next ${windowYears} years, and none without it either.`,
+  /** R16 on the date route: the line; the caption carries the retired route's per-cause words. */
+  probabilityRuleDateUnread: (rule: string): string => `With ${rule}, your plan’s date: not worked out.`,
+  /** R14's manner where the rule's date is later or not found: no figure, and the raises named only where this run's own
+   *  lost futures (at the date without the rule) spent above the plan. "Don't clear as soon" holds for both states. */
+  probabilityRuleDateLaterRaises: (rule: string): string =>
+    `With ${rule}, your plan’s odds take longer to get as good: some futures that last without it run out after it raised spending above what your plan spends.`,
+  probabilityRuleDateLaterNoCause: (rule: string): string => `With ${rule}, your plan’s odds take longer to get as good.`,
+  /** The same where the rule's date is not found within the window (read at the window's last candidate). */
+  probabilityRuleDateNoneRaises: (rule: string, windowYears: number): string =>
+    `With ${rule}, your plan’s odds don’t get as good within those ${windowYears} years: some futures that last without it run out after it raised spending above what your plan spends.`,
+  probabilityRuleDateNoneNoCause: (rule: string, windowYears: number): string => `With ${rule}, your plan’s odds don’t get as good within those ${windowYears} years.`,
+  /** Where the rule's date is not found: its four facts have no candidate to be read at (the caption's tail and the facts
+   *  block's sentence). */
+  probabilityRuleDateNoFacts: (rule: string): string => `The four facts for ${rule} need a stop year, and with it your plan has none.`,
+  /** The block's name for assistive tech (a group, described by the R13 caveat). */
+  probabilityRuleDateGroup: (rule: string): string => `Your plan’s date with ${rule}`,
+  /** The facts block's heading: the rule and its date. */
+  probabilityRuleDateFactsHeading: (rule: string, year: number): string => `Stopping at your plan’s date with ${rule}: ${year}`,
+  probabilityRuleDateFactsHeadingNone: (rule: string, windowYears: number): string => `Your plan, with ${rule}: no date within the next ${windowYears} years`,
+  /** R23's "where" clause on the values-note row (no longer than the retired route's own, 83 characters at the longer rule
+   *  name: a longer clause wraps the folder tabs). `later` and `none` disclose the direction: the date as entered is the
+   *  sooner one. `at`: one of the `probabilityRuleDateAt*` places. */
+  probabilityRuleDateWhere: (rule: string, kind: 'date' | 'later' | 'none' | 'neither' | 'unread', at: string): string =>
+    kind === 'date'
+      ? `Your plan’s date with ${rule} is ${at}.`
+      : kind === 'later'
+        ? `With ${rule}, your plan’s date is later (${at}).`
+        : kind === 'none'
+          ? `With ${rule}, your plan has no date this soon (${at}).`
+          : kind === 'neither'
+            ? `With ${rule}, your plan has no date either (${at}).`
+            : `Your plan’s date with ${rule} isn’t worked out (${at}).`,
+  /** KTD16 on the date route where your plan holds a style (whatever the what-if's): both rings read spending as entered,
+   *  and the rule is read for your plan alone (`at`: where its block sits). */
+  probabilityRuleDateStyleOnlyPlan: (at: string): string => `Both rings read spending as entered. While you’re still working, only your plan’s spending rule is read, ${at}.`,
+  /** The date lead that heads all five tabs, where the plan holds a style (R11, R23): the date lead, then that it is your
+   *  plan as entered, without the rule. A lead that closes on a period keeps it at the end. */
+  probabilityDateLeadAsEntered: (lead: string, rule: string): string => {
+    // A lead that already says "with what you’ve entered so far" takes only "without <rule>" (never "entered" twice).
+    if (lead.endsWith(ENTERED_SO_FAR_TAIL)) return `${lead.slice(0, -1)}, without ${rule}.`
+    const closed = lead.endsWith('.')
+    return `${closed ? lead.slice(0, -1) : lead}, on your plan as entered, without ${rule}${closed ? '.' : ''}`
+  },
+
   /** The plan list (RC5): a copy's name, numbered past the first copy. */
   planListCopyName: (name: string, n: number): string => (n <= 1 ? `Copy of ${name}` : `Copy of ${name} (${n})`),
   planListNameLong: (max: number): string => `That name is too long: up to ${max} letters.`,

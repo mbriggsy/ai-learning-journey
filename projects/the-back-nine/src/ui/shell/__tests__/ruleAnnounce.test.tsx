@@ -207,3 +207,56 @@ describe('Gap 9’s U7: the rule reading’s one announcement', () => {
     expect(rec.spoken.filter(isRuleWords), `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([])
   })
 })
+
+/**
+ * The DATE route (gap 9's U7): your plan's rule date lands with the answer's final tier, and in that one commit the
+ * Shell's lead effect and its rule effect both write the one polite region; the second write replaces the first
+ * (`createAnnouncer` sets the region's text). So the rule's words carry the page's own lead (with its "without
+ * <rule>"): whatever the region last holds, the listener hears the lead, the rule's date and its price.
+ */
+describe('Gap 9’s U7, the date route: the final landing’s one announcement carries the lead', () => {
+  const DATE_PLAN: ScenarioDraft = { ...DEV_SEEDS.datencguardrails, seed: SEED }
+  const curve = Array.from({ length: 11 }, (_, y) => ({ offsetYears: y, survivalFraction: 0.95, quantizedLowerBound: 0.95, clears: true }))
+  const confirmedAt = (k: number) => ({ kind: 'confirmed-date', offsetYears: k, grade: { quantizedLowerBound: 0.95, survivalFraction: 0.95, marginAboveBar: 0.1 }, nonMonotoneOffsets: [], curve })
+  const facts = Array.from({ length: 11 }, () => ({ ...RULE.facts }))
+  const dated = (k: number, tier: 'provisional' | 'final'): ModelAnswer =>
+    ({
+      kind: 'date',
+      tier,
+      draft: DATE_PLAN,
+      inputKey: `d-${tier}`,
+      outcome: {
+        kind: 'dates',
+        tier,
+        floor: confirmedAt(k),
+        lifestyle: confirmedAt(k),
+        windowTopYears: 10,
+        seed: SEED,
+        band: { offsetYears: k, track: 'lifestyle', fan: { byYear: [] }, outcomeState: 'on-track' },
+        rule: { kind: 'read', style: 'guardrails', track: confirmedAt(k), facts },
+      },
+    }) as unknown as ModelAnswer
+
+  it('the provisional answer speaks no rule words; at the final landing the lead and the rule both write in one commit, and the words left in the region are the lead, the rule’s date and its price', async () => {
+    act(() => appModel.update(() => DATE_PLAN))
+    const lanes = { many: heldLane(), steady: heldLane(), rough: heldLane() }
+    const lanesOf = (s: typeof lanes): WhatIfSlotLanes => ({ many: s.many.lane, steady: s.steady.lane, rough: s.rough.lane })
+    const table = heldLane()
+    const element = (answer: ModelAnswer) => <Room answer={answer} left={lanesOf(lanes)} right={lanesOf(lanes)} table={{ steady: table.lane, rough: table.lane }} />
+    const view = render(element(dated(1, 'provisional')))
+    await waitFor(() => expect(document.querySelector('[data-rule-date]')).not.toBeNull())
+    expect(document.querySelector('[data-rule-date-provisional]'), 'the provisional tier is tagged').not.toBeNull()
+    const rec = armRecorder()
+    // The final lands at a different date than the provisional pass read: the lead changes in the same commit.
+    view.rerender(element(dated(0, 'final')))
+    await waitFor(() => expect(document.querySelector('[data-rule-date-provisional]')).toBeNull())
+    await new Promise((r) => setTimeout(r, 50))
+    rec.stop()
+    const words =
+      'Your fuck-off date is today, by this math, on your plan as entered, without Guardrails. With Guardrails, your plan’s date is the same as without it: today. With Guardrails, the typical future spends 85% of what your plan spends when Alex is 90.'
+    // Two writes in ONE commit (the lead's, then the rule's): the recorder reads the region once the commit is done, so both
+    // records read the second write's text. The lead's own words are never left in the region alone, which is why the
+    // rule's words carry the lead; the listener hears them once, whole.
+    expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([words, words])
+  })
+})

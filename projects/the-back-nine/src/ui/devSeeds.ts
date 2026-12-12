@@ -2277,6 +2277,12 @@ const dipKept: ScenarioDraft = {
  *   no lifestyle date, `datesplit` 68.5 s, `daterepeat` 75.0 s, the other six 80 to 88 s (`dip` 82.6 s). This seed's own
  *   final search, twice each beside `datesplit`'s: 107.8 and 107.7 s against 69.1 and 69.6 s (1.55 times). The rule
  *   holds its entered medical.
+ * - `datencguardrails` (gap 9's U7, the date route; the date-seat council's arm, wf_22a9236a-e6a): `datenc`'s all-65+
+ *   still-working North Carolina couple on Guardrails, the styled household whose key-metric column binds (its answer
+ *   carries the Medicare-priced notes, which move under the halves on a styled date plan). It has no budget, so it holds a
+ *   hold figure of 60% of its spending, as `floorceiling` does (KTD13: above its medical, which it does not enter, and
+ *   under its spending, so neither of the hold figure's notes fires). `datenc` crowns at today, so the rule's date can
+ *   only be the same or later.
  */
 const budgetGuardrails: ScenarioDraft = { ...retiredBudget, spendingStyle: guardrailsAtDefaults() }
 const floorCeilingRetired: ScenarioDraft = {
@@ -2285,6 +2291,11 @@ const floorCeilingRetired: ScenarioDraft = {
   holdFigureReal: 0.6 * (retiredOnTrack.annualSpendingReal ?? 0),
 }
 const dateGuardrails: ScenarioDraft = { ...dateSplitSeed, spendingStyle: guardrailsAtDefaults() }
+const dateNcGuardrails: ScenarioDraft = {
+  ...dateNcSeed,
+  spendingStyle: guardrailsAtDefaults(),
+  holdFigureReal: 0.6 * (dateNcSeed.annualSpendingReal ?? 0),
+}
 
 /** The seed registry — `?seed=<key>` selects one. */
 export const DEV_SEEDS = {
@@ -2382,6 +2393,8 @@ export const DEV_SEEDS = {
   budgetguardrails: budgetGuardrails,
   floorceiling: floorCeilingRetired,
   dateguardrails: withConfirmedW(dateGuardrails),
+  // Gap 9's U7, the date route: `datenc` on Guardrails, the styled household whose key-metric column binds.
+  datencguardrails: withConfirmedW(dateNcGuardrails),
 } satisfies Record<string, ScenarioDraft>
 
 export type DevSeedKey = keyof typeof DEV_SEEDS
@@ -2669,7 +2682,7 @@ const ARRIVED_SAVED_DAYS_AGO = 30
  * arrived household: born 1963, planned at 57 to stop at offset 5, and that year is now behind them.
  *
  * ⚠️ THIS PLANT LIGHTS **ONE** ARRIVED ARM, NOT TWO. The floor crowns at 0, and `floorLineText`
- * (`dateHero.ts:66`) SHORT-CIRCUITS offset 0 to the plain `dateFloorCovered` line BEFORE the
+ * (`dateHero.ts:84`) SHORT-CIRCUITS offset 0 to the plain `dateFloorCovered` line BEFORE the
  * three-way split — mirroring `heroLead`'s free-today precedence, deliberately ("covered from the
  * plan's own start ⇒ still covered now"). So `dateFloorCoveredPast` does NOT fire here; its live
  * route is and remains `?vault=datestale`, whose floor crown sits strictly inside its window. (An
@@ -3048,7 +3061,7 @@ export function doctorYearlyReturnRecord(s: CurrentScenario, todayEpochDay: numb
  *  the two corrections this note's first draft got wrong (it ages `birthYear` alongside
  *  `startCalendarYear` to hold the `currentAge === startCalendarYear − birthYear` model invariant,
  *  and it lights ONE arrived arm rather than two, because a floor crown of 0 short-circuits past
- *  the three-way split at `dateHero.ts:66`). The base must be STATELESS: `datenc` rejects at
+ *  the three-way split at `dateHero.ts:84`). The base must be STATELESS: `datenc` rejects at
  *  any depth ≥1 with "startCalendarYear precedes the priced state rate schedule"
  *  (`simulate.ts:1515-1518`), which is the real bound the S6 spec's `earliestPricedRateYear` probe
  *  was reaching for — and that probe is VACUOUS on a stateless base (the gate is `isPricedState`-

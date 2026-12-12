@@ -883,8 +883,11 @@ export default function Shell({
   }, [spendState, spendLine, screen, announcer])
   // The spending rule's reading, spoken once as it lands (gap 9's U7, R11): per side, only the side whose OWN reading went
   // from in flight (null) to landed (its row and its caption's first sentence), on the Probability tab; never a reading
-  // already there on arrival, never the other side's, never again on a re-render. The plan's own reading lands with the
-  // answer, whose lead (naming the plan as entered, without the rule) the announcer above already speaks.
+  // already there on arrival, never the other side's, never again on a re-render. On the retired route the plan's own
+  // reading lands with the answer, whose pinned lead the announcer above speaks (that lead does not name the rule). On the
+  // date route the plan's rule date lands with the final tier, in the same commit as the lead's announcement, and this
+  // write replaces that one (`createAnnouncer` sets the region's text), so its words carry the page's lead themselves
+  // (`probabilityView`'s `dateSpoken`).
   const altRuleSpoken = prob?.kind === 'reading' ? prob.ruleSpoken.alternative : undefined
   const cmpRuleSpoken = prob?.kind === 'reading' ? prob.ruleSpoken.compared : undefined
   const prevRuleSpoken = useRef({ alternative: altRuleSpoken, compared: cmpRuleSpoken })

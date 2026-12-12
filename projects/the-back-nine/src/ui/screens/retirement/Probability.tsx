@@ -20,7 +20,7 @@ import { verdictDescribedBy } from '../../disclaimerId'
 import { copy, slots } from '../../copy'
 import { MissingFactLines } from '../MissingFactLines'
 import type { DrawerTarget } from '../profile/profileView'
-import type { BarsView, HalfView, LeftPick, ProbabilityChart, ProbabilityView, ReadingRow, RightPick, RuleFactsGroup } from './probabilityView'
+import type { BarsView, HalfView, LeftPick, ProbabilityChart, ProbabilityView, ReadingRow, RightPick, RuleDateView, RuleFactsGroup } from './probabilityView'
 import { ChartBoundary } from '../ChartBoundary'
 
 const BalanceBar = lazy(() => import('@viz/charts/BalanceBar').then((m) => ({ default: m.BalanceBar })))
@@ -160,12 +160,80 @@ function FactsGroup({ group }: { readonly group: RuleFactsGroup }) {
   )
 }
 
-function Half({ half, bars, header, sharedCaptionId }: { readonly half: HalfView; readonly bars: BarsView | undefined; readonly header: React.ReactNode; readonly sharedCaptionId: string | undefined }) {
+/** Your plan's rule date (gap 9's U7, the date route): its date line and its caption, with the one price figure, as ONE
+ *  element, so the figure is never seated apart from its date. Described by the R13 caveat, as the plan ring is. ONE
+ *  grid cell holds the pair: the visible line and caption, stacked, and in the same cell one hidden stack holding the
+ *  provisional tag's form (the current line tagged, and the current caption), so the tag's going at the final landing
+ *  moves nothing while the date and its price sit together (`RuleDateView`'s reserve note has why it holds no more). */
+function RuleDateBlock({ rule }: { readonly rule: RuleDateView }) {
+  return (
+    <div
+      id={rule.id}
+      role="group"
+      aria-label={rule.label}
+      aria-describedby={verdictDescribedBy()}
+      className="grid text-left"
+      data-rule-date={rule.state}
+      {...(rule.provisional ? { 'data-rule-date-provisional': '' } : {})}
+    >
+      <div className="col-start-1 row-start-1 flex flex-col gap-0.5">
+        <p className="text-body text-stone-900" data-rule-date-line="">
+          {rule.line}
+        </p>
+        <p className="text-label text-stone-600" data-rule-date-caption="">
+          {rule.caption}
+        </p>
+      </div>
+      <div aria-hidden="true" className="invisible col-start-1 row-start-1 flex flex-col gap-0.5">
+        <p className="grid text-body">
+          {rule.lineReserve.map((r) => (
+            <span key={r} className="col-start-1 row-start-1">
+              {r}
+            </span>
+          ))}
+        </p>
+        <p className="grid text-label">
+          {rule.captionReserve.map((r) => (
+            <span key={r} className="col-start-1 row-start-1">
+              {r}
+            </span>
+          ))}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** The four facts block (the left column's last block on the rings view; after the notes on Odds by stop year). */
+function FactsBlock({ groups }: { readonly groups: readonly RuleFactsGroup[] }) {
+  return (
+    <div className="grid grid-cols-1 gap-8 wide:grid-cols-2" data-rule-facts="">
+      {groups.map((g) => (
+        <FactsGroup key={g.side} group={g} />
+      ))}
+    </div>
+  )
+}
+
+function Half({
+  half,
+  bars,
+  header,
+  sharedCaptionId,
+  ruleDateId,
+}: {
+  readonly half: HalfView
+  readonly bars: BarsView | undefined
+  readonly header: React.ReactNode
+  readonly sharedCaptionId: string | undefined
+  /** The date route: your plan's rule date block, which describes the compared ring where that ring is your plan's. */
+  readonly ruleDateId?: string
+}) {
   const ring = half.ring
   const captionShared = sharedCaptionId !== undefined
   // The rule's row joins what the half's count is described by (R11), with the shared caption (its figure) where the
   // caption is said once under both halves; on your plan's side, before the caveat.
-  const ruleId = half.rows.find((r) => r.kind === 'rule')?.rule?.id
+  const ruleId = half.rows.find((r) => r.kind === 'rule')?.rule?.id ?? (half.side === 'compared' ? ruleDateId : undefined)
   const ruleIds = ruleId === undefined ? undefined : captionShared ? `${ruleId} ${sharedCaptionId}` : ruleId
   const describedBy = half.side === 'compared' ? verdictDescribedBy(ruleIds) : ruleIds
   return (
@@ -325,6 +393,8 @@ function Metrics({
           </p>
         )
       ) : null}
+      {/* Your plan's rule date (gap 9's U7, the date route): straight under "Stopping then", one element. */}
+      {view.ruleDate !== undefined ? <RuleDateBlock rule={view.ruleDate} /> : null}
       {/* The difference line's cell holds its longest form hidden, so a reading landing moves nothing below it. */}
       <p className="grid text-body font-semibold text-stone-900" data-difference="">
         <span className="col-start-1 row-start-1">{m.difference ?? ''}</span>
@@ -439,6 +509,9 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
               </Suspense>
             </ChartBoundary>
           </div>
+          {/* Your plan's rule date (gap 9's U7): this view has no key-metric column, so the block sits under the chart,
+              before its notes (the date-seat council's item 4). */}
+          {view.ruleDate !== undefined ? <RuleDateBlock rule={view.ruleDate} /> : null}
           {view.odds.notes.map((n) => (
             <p key={n} className="text-label text-stone-600">
               {n}
@@ -451,9 +524,15 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
             <div ref={leftRef} className="flex flex-col gap-3 compact:gap-2">
               <div className="grid grid-cols-1 gap-8 wide:grid-cols-2">
                 <Half half={alternative} bars={view.bars} header={picker} sharedCaptionId={view.sharedRule?.id} />
-                <Half half={compared} bars={view.bars} header={comparedPicker} sharedCaptionId={view.sharedRule?.id} />
+                <Half
+                  half={compared}
+                  bars={view.bars}
+                  header={comparedPicker}
+                  sharedCaptionId={view.sharedRule?.id}
+                  {...(view.ruleDate?.describesCompared === true ? { ruleDateId: view.ruleDate.id } : {})}
+                />
               </div>
-              {view.sharedNotes !== undefined || view.sharedRule !== undefined ? (
+              {view.sharedNotes !== undefined || view.sharedRule !== undefined || view.movedNotes !== undefined ? (
                 <div className="flex flex-col gap-0.5 text-center" data-shared-notes="">
                   {/* The rule rows' caption, said once where both halves print the same one, first under them. */}
                   {view.sharedRule !== undefined ? (
@@ -464,6 +543,13 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
                       {n}
                     </p>
                   ))}
+                  {/* A styled date plan's Medicare notes (the date-seat council's item 2): the affirmation, then the residual
+                      and its extras appendix, both halves' household facts, after the notes the halves share. */}
+                  {(view.movedNotes ?? []).map((n) => (
+                    <p key={n} className="text-left text-label text-stone-600" data-moved-note="">
+                      {n}
+                    </p>
+                  ))}
                 </div>
               ) : null}
               {/* What the bars hold, under the halves they label (while every second line is said once there). */}
@@ -471,13 +557,7 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
             </div>
             {/* The rule's four facts, open, the left column's last block (gap 9's U7): outside the measured column, so the
                 bars' caption seat never counts them; on the phone they read after the caption and before the metrics. */}
-            {view.facts !== undefined ? (
-              <div className="grid grid-cols-1 gap-8 wide:grid-cols-2" data-rule-facts="">
-                {view.facts.map((g) => (
-                  <FactsGroup key={g.side} group={g} />
-                ))}
-              </div>
-            ) : null}
+            {view.facts !== undefined ? <FactsBlock groups={view.facts} /> : null}
           </div>
           <Metrics view={view} seat={seat} captionRef={captionRef} metricsRef={metricsRef} {...(caveat !== undefined ? { caveat } : {})} />
         </div>
@@ -497,6 +577,8 @@ export function ProbabilityPanel({ view, onPick, onPickCompared, onOpenPlanList,
             </p>
           ))
         : null}
+      {/* The rule's four facts on Odds by stop year (gap 9's U7): after the notes, so the block's "facts below" holds. */}
+      {view.chart === 'odds' && view.facts !== undefined ? <FactsBlock groups={view.facts} /> : null}
     </div>
   )
 }

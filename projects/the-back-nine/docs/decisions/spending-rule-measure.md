@@ -9923,3 +9923,165 @@ pilot's, for the verifier.
 - **Predicted:** H1p fails for `ss`, `rmd` and `loan` on most seeds (the smoke run read 2% to 9% in its worst years),
   because a kind's dollars change how far savings sit off the steady path within a few years. No prediction for
   `medicare`.
+
+## H1p and the releases on the final form, measured (2026-12-11, b9-84)
+
+Nothing is judged here; the verifier reads this first. Five runs at `400744827` on the seeds' own populations: the
+plan as it stands, and the plan with one kind switched off (`ss`, `rmd` and `medicare` on every seed that has the
+kind; `loan` on `mortgage`). Every run's walk holds its proofs on every row (0 off), so each switched-off plan is a
+plan the script's second writing of the rule also reproduces. No engine file was planted.
+
+**H1p reads over 1 in 100 for every kind.** By the ruling the build stands, and R5p and the row state each failing
+kind, its direction and its worst year.
+
+| Kind | Rows read (seed and setting) | Rows with a year at or over 1 in 100 | The worst year, of the futures with the kind in force then |
+|---|---|---|---|
+| Social Security (every benefit off; over-counts one claim) | 40 | 38 (all but `failing`, which fires nothing) | `offtracktypical`, skip off, year 7: 141 of 1,982 (7.11%): cuts 29 only with the benefit, 94 only without; raises 18 only with |
+| Required withdrawals | 40 | 12 | `date65`, skip on, year 13: 277 of 15,309 (1.81%): cuts 42 with, 60 without; raises 124 with, 51 without |
+| Medicare at 65 (9 seeds have a person who turns 65 in the run) | 18 | 13 | `datefixed`, skip on, year 8: 3,749 of 16,000 (23.43%): cuts 162 only with the bill; raises 3,587 only with it |
+| A loan's payments (`mortgage`; every future is the denominator) | 2 | 2 | skip off, year 9: 126 of 1,973 (6.39%): cuts 46 with, 15 without; raises 53 with, 12 without |
+
+**Direction, over every row read** (each future counted once, in its first differing year):
+
+| Kind | Futures read | Whose fired moves differ | A cut only with the kind; only without | A raise that is not a level-line release, only with; only without | A level-line release, only with; only without | A skip alone |
+|---|---|---|---|---|---|---|
+| Social Security | 248,000 | 156,512 | 9,411; 31,293 | 11,936; 26,891 | 57,154; 9,454 | 10,378 |
+| Required withdrawals | 248,000 | 32,876 | 637; 1,015 | 2,148; 711 | 0; 28,359 | 6 |
+| Medicare at 65 | 176,000 | 58,606 | 6,856; 3,627 | 22,696; 3,487 | 9,938; 11,519 | 484 |
+| A loan's payments | 4,000 | 2,257 | 666; 144 | 765; 126 | 52; 174 | 330 |
+
+What the table says and does not say. Without Social Security the plan draws more, so cuts and raises fire mostly
+on the side without it, and the benefit's own releases are the largest single group (57,154 raises fire with the
+benefit where the level line held them back without it). Required withdrawals fire few moves of their own: 28,359
+of their 32,876 differing futures are raises the level line holds back with the withdrawal and releases without
+it. `datefixed`'s Medicare year is far the worst and is not traced: 3,587 raises fire in year 8 only with the bill,
+and why is not read here. No cause is assigned to any count in this section.
+
+Rows under 1 in 100 in every year: `failing` for every kind; for required withdrawals 28 of the 40 rows; for
+Medicare `healthss` (both settings), `date` with the skip on and `datesplit` (both). Each kind's table by seed and
+setting follows.
+
+
+#### H1p, the kind `ss` switched off from its first year to the horizon: each future's first differing fired cut, raise or skip
+
+| Seed | Rule | Futures | Whose fired moves differ | First difference a cut: only with the kind; only without it | First difference a raise that is not a level-line release: only with (from under the plan, from at or above it); only without | First difference a level-line release: only with; only without | First difference a skip alone | Years at or over 1 in 100 | The worst year (of the futures with the kind in force then) |
+|---|---|---|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 2,000 | 1,867 | 37; 494 | 127 (125 from under the plan, 2 from at or above it); 0 (0, 0) | 959; 3 | 247 | 11 | year 6: 95 of 1,989 (4.78%): cuts 1 with, 81 without; raises 13 with, 0 without |
+| `retired` | Guardrails, skip off | 2,000 | 1,622 | 79; 606 | 96 (78 from under the plan, 18 from at or above it); 0 (0, 0) | 838; 3 | 0 | 11 | year 7: 111 of 1,982 (5.60%): cuts 6 with, 88 without; raises 17 with, 0 without |
+| `borderline` | Guardrails | 2,000 | 1,726 | 29; 444 | 16 (16 from under the plan, 0 from at or above it); 0 (0, 0) | 303; 3 | 931 | 8 | year 6: 90 of 1,980 (4.55%): cuts 1 with, 87 without; raises 2 with, 0 without |
+| `borderline` | Guardrails, skip off | 2,000 | 908 | 116; 550 | 5 (5 from under the plan, 0 from at or above it); 0 (0, 0) | 234; 3 | 0 | 9 | year 7: 108 of 1,974 (5.47%): cuts 8 with, 100 without; raises 0 with, 0 without |
+| `offtracktypical` | Guardrails | 2,000 | 1,917 | 56; 454 | 111 (111 from under the plan, 0 from at or above it); 0 (0, 0) | 875; 1 | 420 | 9 | year 7: 123 of 1,982 (6.21%): cuts 14 with, 92 without; raises 17 with, 0 without |
+| `offtracktypical` | Guardrails, skip off | 2,000 | 1,578 | 209; 549 | 79 (63 from under the plan, 16 from at or above it); 0 (0, 0) | 740; 1 | 0 | 11 | year 7: 141 of 1,982 (7.11%): cuts 29 with, 94 without; raises 18 with, 0 without |
+| `failing` | Guardrails | 2,000 | 0 | 0; 0 | 0 (0 from under the plan, 0 from at or above it); 0 (0, 0) | 0; 0 | 0 | 0 | — |
+| `failing` | Guardrails, skip off | 2,000 | 0 | 0; 0 | 0 (0 from under the plan, 0 from at or above it); 0 (0, 0) | 0; 0 | 0 | 0 | — |
+| `budget` | Guardrails | 2,000 | 1,713 | 30; 441 | 17 (17 from under the plan, 0 from at or above it); 0 (0, 0) | 327; 1 | 897 | 8 | year 6: 87 of 1,980 (4.39%): cuts 0 with, 85 without; raises 2 with, 0 without |
+| `budget` | Guardrails, skip off | 2,000 | 915 | 91; 553 | 7 (7 from under the plan, 0 from at or above it); 0 (0, 0) | 263; 1 | 0 | 10 | year 7: 101 of 1,974 (5.12%): cuts 4 with, 97 without; raises 0 with, 0 without |
+| `surpluswidestrelief` | Guardrails | 2,000 | 764 | 2; 18 | 2 (2 from under the plan, 0 from at or above it); 641 (1, 640) | 55; 9 | 37 | 8 | year 3: 110 of 1,997 (5.51%): cuts 0 with, 0 without; raises 0 with, 110 without |
+| `surpluswidestrelief` | Guardrails, skip off | 2,000 | 702 | 3; 16 | 2 (2 from under the plan, 0 from at or above it); 641 (1, 640) | 32; 8 | 0 | 8 | year 3: 110 of 1,997 (5.51%): cuts 0 with, 0 without; raises 0 with, 110 without |
+| `health` | Guardrails | 2,000 | 1,771 | 8; 309 | 124 (124 from under the plan, 0 from at or above it); 0 (0, 0) | 1,215; 30 | 85 | 11 | year 11: 56 of 1,992 (2.81%): cuts 1 with, 41 without; raises 14 with, 0 without |
+| `health` | Guardrails, skip off | 2,000 | 1,626 | 29; 427 | 108 (107 from under the plan, 1 from at or above it); 0 (0, 0) | 1,034; 28 | 0 | 12 | year 12: 71 of 1,988 (3.57%): cuts 7 with, 54 without; raises 10 with, 0 without |
+| `healthss` | Guardrails | 2,000 | 1,735 | 14; 288 | 25 (23 from under the plan, 2 from at or above it); 52 (0, 52) | 409; 393 | 554 | 8 | year 5: 55 of 1,999 (2.75%): cuts 0 with, 42 without; raises 3 with, 10 without |
+| `healthss` | Guardrails, skip off | 2,000 | 1,483 | 43; 627 | 32 (28 from under the plan, 4 from at or above it); 59 (0, 59) | 296; 426 | 0 | 16 | year 5: 90 of 1,999 (4.50%): cuts 1 with, 80 without; raises 1 with, 8 without |
+| `healthgap` | Guardrails | 2,000 | 1,906 | 17; 268 | 135 (133 from under the plan, 2 from at or above it); 0 (0, 0) | 1,346; 2 | 138 | 10 | year 12: 45 of 1,754 (2.57%): cuts 0 with, 33 without; raises 12 with, 0 without |
+| `healthgap` | Guardrails, skip off | 2,000 | 1,739 | 69; 367 | 127 (123 from under the plan, 4 from at or above it); 0 (0, 0) | 1,174; 2 | 0 | 11 | year 15: 49 of 1,622 (3.02%): cuts 3 with, 35 without; raises 11 with, 0 without |
+| `healthline` | Guardrails | 2,000 | 1,785 | 6; 310 | 117 (117 from under the plan, 0 from at or above it); 0 (0, 0) | 1,248; 25 | 79 | 11 | year 11: 53 of 1,992 (2.66%): cuts 0 with, 40 without; raises 13 with, 0 without |
+| `healthline` | Guardrails, skip off | 2,000 | 1,667 | 20; 436 | 95 (95 from under the plan, 0 from at or above it); 0 (0, 0) | 1,089; 27 | 0 | 12 | year 12: 71 of 1,988 (3.57%): cuts 3 with, 57 without; raises 11 with, 0 without |
+| `surplus` | Guardrails | 2,000 | 1,449 | 13; 208 | 21 (21 from under the plan, 0 from at or above it); 12 (0, 12) | 668; 36 | 491 | 6 | year 8: 39 of 1,977 (1.97%): cuts 3 with, 32 without; raises 1 with, 3 without |
+| `surplus` | Guardrails, skip off | 2,000 | 1,234 | 39; 559 | 25 (19 from under the plan, 6 from at or above it); 7 (0, 7) | 570; 34 | 0 | 12 | year 5: 89 of 1,994 (4.46%): cuts 2 with, 85 without; raises 1 with, 1 without |
+| `inherited` | Guardrails | 2,000 | 1,540 | 7; 344 | 87 (87 from under the plan, 0 from at or above it); 4 (3, 1) | 963; 34 | 101 | 11 | year 7: 55 of 1,982 (2.77%): cuts 1 with, 43 without; raises 11 with, 0 without |
+| `inherited` | Guardrails, skip off | 2,000 | 1,441 | 24; 445 | 77 (70 from under the plan, 7 from at or above it); 2 (1, 1) | 861; 32 | 0 | 10 | year 6: 71 of 1,989 (3.57%): cuts 3 with, 65 without; raises 3 with, 0 without |
+| `mortgage` | Guardrails | 2,000 | 1,923 | 42; 513 | 175 (174 from under the plan, 1 from at or above it); 0 (0, 0) | 903; 0 | 290 | 11 | year 7: 114 of 1,982 (5.75%): cuts 6 with, 88 without; raises 20 with, 0 without |
+| `mortgage` | Guardrails, skip off | 2,000 | 1,677 | 185; 578 | 125 (75 from under the plan, 50 from at or above it); 0 (0, 0) | 789; 0 | 0 | 11 | year 7: 125 of 1,982 (6.31%): cuts 16 with, 90 without; raises 19 with, 0 without |
+| `homesale` | Guardrails | 2,000 | 1,711 | 22; 349 | 134 (134 from under the plan, 0 from at or above it); 22 (9, 13) | 930; 17 | 237 | 10 | year 11: 66 of 1,956 (3.37%): cuts 0 with, 41 without; raises 21 with, 4 without |
+| `homesale` | Guardrails, skip off | 2,000 | 1,458 | 57; 463 | 109 (93 from under the plan, 16 from at or above it); 17 (5, 12) | 795; 17 | 0 | 11 | year 9: 82 of 1,973 (4.16%): cuts 7 with, 59 without; raises 15 with, 1 without |
+| `date` | Guardrails | 16,000 | 11,574 | 581; 2,577 | 834 (823 from under the plan, 11 from at or above it); 81 (8, 73) | 4,526; 2,070 | 905 | 10 | year 15: 599 of 15,729 (3.81%): cuts 67 with, 398 without; raises 110 with, 24 without |
+| `date` | Guardrails, skip off | 16,000 | 10,363 | 906; 2,625 | 799 (765 from under the plan, 34 from at or above it); 59 (1, 58) | 3,955; 2,019 | 0 | 10 | year 15: 607 of 15,727 (3.86%): cuts 97 with, 400 without; raises 95 with, 15 without |
+| `date65` | Guardrails | 16,000 | 14,385 | 271; 3,360 | 970 (968 from under the plan, 2 from at or above it); 1 (0, 1) | 8,197; 485 | 1,101 | 10 | year 5: 708 of 15,936 (4.44%): cuts 19 with, 575 without; raises 114 with, 0 without |
+| `date65` | Guardrails, skip off | 16,000 | 13,789 | 435; 4,402 | 949 (906 from under the plan, 43 from at or above it); 2 (0, 2) | 7,535; 466 | 0 | 11 | year 6: 914 of 15,910 (5.74%): cuts 42 with, 746 without; raises 126 with, 0 without |
+| `dip` | Guardrails | 16,000 | 7,976 | 649; 175 | 1,172 (912 from under the plan, 260 from at or above it); 3,910 (423, 3,487) | 1,415; 600 | 55 | 15 | year 13: 526 of 15,888 (3.31%): cuts 55 with, 3 without; raises 74 with, 394 without |
+| `dip` | Guardrails, skip off | 16,000 | 7,606 | 849; 174 | 1,136 (435 from under the plan, 701 from at or above it); 3,501 (94, 3,407) | 1,386; 561 | 0 | 14 | year 13: 557 of 15,871 (3.51%): cuts 97 with, 0 without; raises 68 with, 392 without |
+| `datesplit` | Guardrails | 16,000 | 11,161 | 250; 2,831 | 384 (380 from under the plan, 4 from at or above it); 8 (0, 8) | 4,921; 615 | 2,152 | 10 | year 14: 455 of 15,833 (2.87%): cuts 19 with, 409 without; raises 26 with, 1 without |
+| `datesplit` | Guardrails, skip off | 16,000 | 8,833 | 541; 3,170 | 324 (291 from under the plan, 33 from at or above it); 10 (0, 10) | 4,171; 617 | 0 | 10 | year 15: 526 of 15,766 (3.34%): cuts 43 with, 440 without; raises 40 with, 3 without |
+| `daterepeat` | Guardrails | 16,000 | 6,682 | 760; 178 | 1,162 (901 from under the plan, 261 from at or above it); 3,489 (97, 3,392) | 662; 310 | 121 | 13 | year 13: 579 of 15,897 (3.64%): cuts 63 with, 3 without; raises 76 with, 437 without |
+| `daterepeat` | Guardrails, skip off | 16,000 | 6,380 | 947; 192 | 997 (388 from under the plan, 609 from at or above it); 3,349 (12, 3,337) | 605; 292 | 0 | 14 | year 15: 564 of 15,804 (3.57%): cuts 114 with, 5 without; raises 76 with, 369 without |
+| `datefixed` | Guardrails | 16,000 | 9,529 | 726; 482 | 549 (366 from under the plan, 183 from at or above it); 5,709 (1,074, 4,635) | 402; 124 | 1,537 | 13 | year 11: 858 of 15,986 (5.37%): cuts 133 with, 37 without; raises 10 with, 678 without |
+| `datefixed` | Guardrails, skip off | 16,000 | 8,377 | 1,249; 511 | 682 (185 from under the plan, 497 from at or above it); 5,315 (227, 5,088) | 463; 159 | 0 | 15 | year 10: 733 of 15,993 (4.58%): cuts 168 with, 1 without; raises 35 with, 529 without |
+
+
+#### H1p, the kind `rmd` switched off from its first year to the horizon: each future's first differing fired cut, raise or skip
+
+| Seed | Rule | Futures | Whose fired moves differ | First difference a cut: only with the kind; only without it | First difference a raise that is not a level-line release: only with (from under the plan, from at or above it); only without | First difference a level-line release: only with; only without | First difference a skip alone | Years at or over 1 in 100 | The worst year (of the futures with the kind in force then) |
+|---|---|---|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 2,000 | 229 | 10; 12 | 40 (0 from under the plan, 40 from at or above it); 35 (29, 6) | 0; 132 | 0 | 3 | year 13: 34 of 1,923 (1.77%): cuts 3 with, 8 without; raises 11 with, 12 without |
+| `retired` | Guardrails, skip off | 2,000 | 193 | 11; 23 | 39 (0 from under the plan, 39 from at or above it); 21 (21, 0) | 0; 99 | 0 | 3 | year 13: 33 of 1,923 (1.72%): cuts 3 with, 10 without; raises 10 with, 10 without |
+| `borderline` | Guardrails | 2,000 | 91 | 0; 0 | 0 (0 from under the plan, 0 from at or above it); 0 (0, 0) | 0; 91 | 0 | 0 | — |
+| `borderline` | Guardrails, skip off | 2,000 | 55 | 0; 0 | 0 (0 from under the plan, 0 from at or above it); 0 (0, 0) | 0; 55 | 0 | 0 | — |
+| `offtracktypical` | Guardrails | 2,000 | 2 | 0; 0 | 0 (0 from under the plan, 0 from at or above it); 0 (0, 0) | 0; 2 | 0 | 0 | — |
+| `offtracktypical` | Guardrails, skip off | 2,000 | 0 | 0; 0 | 0 (0 from under the plan, 0 from at or above it); 0 (0, 0) | 0; 0 | 0 | 0 | — |
+| `failing` | Guardrails | 2,000 | 0 | 0; 0 | 0 (0 from under the plan, 0 from at or above it); 0 (0, 0) | 0; 0 | 0 | 0 | — |
+| `failing` | Guardrails, skip off | 2,000 | 0 | 0; 0 | 0 (0 from under the plan, 0 from at or above it); 0 (0, 0) | 0; 0 | 0 | 0 | — |
+| `budget` | Guardrails | 2,000 | 203 | 0; 0 | 0 (0 from under the plan, 0 from at or above it); 0 (0, 0) | 0; 203 | 0 | 0 | — |
+| `budget` | Guardrails, skip off | 2,000 | 136 | 0; 0 | 0 (0 from under the plan, 0 from at or above it); 0 (0, 0) | 0; 136 | 0 | 0 | — |
+| `surpluswidestrelief` | Guardrails | 2,000 | 187 | 1; 0 | 0 (0 from under the plan, 0 from at or above it); 2 (2, 0) | 0; 183 | 1 | 0 | year 13: 2 of 1,923 (0.10%): cuts 0 with, 0 without; raises 0 with, 2 without |
+| `surpluswidestrelief` | Guardrails, skip off | 2,000 | 169 | 2; 1 | 0 (0 from under the plan, 0 from at or above it); 6 (6, 0) | 0; 160 | 0 | 0 | year 14: 4 of 1,896 (0.21%): cuts 1 with, 1 without; raises 0 with, 2 without |
+| `health` | Guardrails | 2,000 | 219 | 9; 2 | 25 (0 from under the plan, 25 from at or above it); 6 (6, 0) | 0; 177 | 0 | 0 | year 17: 14 of 1,947 (0.72%): cuts 3 with, 1 without; raises 6 with, 4 without |
+| `health` | Guardrails, skip off | 2,000 | 194 | 8; 9 | 29 (0 from under the plan, 29 from at or above it); 10 (10, 0) | 0; 138 | 0 | 1 | year 18: 23 of 1,935 (1.19%): cuts 3 with, 4 without; raises 11 with, 5 without |
+| `healthss` | Guardrails | 2,000 | 655 | 2; 0 | 0 (0 from under the plan, 0 from at or above it); 1 (1, 0) | 0; 652 | 0 | 0 | year 14: 2 of 1,946 (0.10%): cuts 2 with, 0 without; raises 0 with, 0 without |
+| `healthss` | Guardrails, skip off | 2,000 | 558 | 0; 0 | 0 (0 from under the plan, 0 from at or above it); 1 (1, 0) | 0; 557 | 0 | 0 | year 16: 1 of 1,908 (0.05%): cuts 0 with, 0 without; raises 0 with, 1 without |
+| `healthgap` | Guardrails | 2,000 | 157 | 2; 20 | 6 (0 from under the plan, 6 from at or above it); 1 (1, 0) | 0; 128 | 0 | 0 | year 39: 10 of 1,564 (0.64%): cuts 0 with, 8 without; raises 1 with, 1 without |
+| `healthgap` | Guardrails, skip off | 2,000 | 115 | 2; 45 | 3 (0 from under the plan, 3 from at or above it); 0 (0, 0) | 0; 65 | 0 | 1 | year 39: 24 of 1,493 (1.61%): cuts 0 with, 23 without; raises 1 with, 0 without |
+| `healthline` | Guardrails | 2,000 | 217 | 8; 2 | 22 (0 from under the plan, 22 from at or above it); 5 (5, 0) | 0; 180 | 0 | 0 | year 17: 12 of 1,947 (0.62%): cuts 2 with, 0 without; raises 9 with, 1 without |
+| `healthline` | Guardrails, skip off | 2,000 | 197 | 10; 15 | 23 (0 from under the plan, 23 from at or above it); 7 (7, 0) | 0; 142 | 0 | 1 | year 18: 25 of 1,935 (1.29%): cuts 5 with, 6 without; raises 10 with, 4 without |
+| `surplus` | Guardrails | 2,000 | 250 | 4; 2 | 47 (1 from under the plan, 46 from at or above it); 3 (3, 0) | 0; 194 | 0 | 1 | year 12: 24 of 1,943 (1.24%): cuts 2 with, 1 without; raises 21 with, 0 without |
+| `surplus` | Guardrails, skip off | 2,000 | 225 | 6; 7 | 37 (1 from under the plan, 36 from at or above it); 0 (0, 0) | 0; 175 | 0 | 1 | year 13: 22 of 1,923 (1.14%): cuts 1 with, 5 without; raises 16 with, 0 without |
+| `inherited` | Guardrails | 2,000 | 197 | 12; 1 | 23 (0 from under the plan, 23 from at or above it); 13 (13, 0) | 0; 148 | 0 | 0 | year 13: 17 of 1,923 (0.88%): cuts 1 with, 0 without; raises 11 with, 5 without |
+| `inherited` | Guardrails, skip off | 2,000 | 175 | 13; 2 | 26 (0 from under the plan, 26 from at or above it); 8 (8, 0) | 0; 126 | 0 | 1 | year 13: 21 of 1,923 (1.09%): cuts 6 with, 1 without; raises 9 with, 5 without |
+| `mortgage` | Guardrails | 2,000 | 2 | 0; 1 | 0 (0 from under the plan, 0 from at or above it); 0 (0, 0) | 0; 1 | 0 | 0 | year 13: 1 of 1,923 (0.05%): cuts 0 with, 1 without; raises 0 with, 0 without |
+| `mortgage` | Guardrails, skip off | 2,000 | 1 | 0; 0 | 0 (0 from under the plan, 0 from at or above it); 0 (0, 0) | 0; 1 | 0 | 0 | — |
+| `homesale` | Guardrails | 2,000 | 186 | 9; 4 | 33 (0 from under the plan, 33 from at or above it); 18 (18, 0) | 0; 122 | 0 | 1 | year 13: 23 of 1,923 (1.20%): cuts 2 with, 1 without; raises 13 with, 7 without |
+| `homesale` | Guardrails, skip off | 2,000 | 176 | 16; 13 | 34 (0 from under the plan, 34 from at or above it); 17 (17, 0) | 0; 96 | 0 | 2 | year 12: 28 of 1,943 (1.44%): cuts 6 with, 4 without; raises 13 with, 5 without |
+| `date` | Guardrails | 16,000 | 4,896 | 88; 29 | 0 (0 from under the plan, 0 from at or above it); 95 (95, 0) | 0; 4,684 | 0 | 0 | year 21: 79 of 14,917 (0.53%): cuts 24 with, 11 without; raises 0 with, 44 without |
+| `date` | Guardrails, skip off | 16,000 | 4,473 | 91; 52 | 0 (0 from under the plan, 0 from at or above it); 74 (74, 0) | 0; 4,256 | 0 | 0 | year 21: 73 of 14,901 (0.49%): cuts 29 with, 19 without; raises 0 with, 25 without |
+| `date65` | Guardrails | 16,000 | 2,632 | 112; 139 | 320 (2 from under the plan, 318 from at or above it); 144 (141, 3) | 0; 1,915 | 2 | 2 | year 13: 277 of 15,309 (1.81%): cuts 42 with, 60 without; raises 124 with, 51 without |
+| `date65` | Guardrails, skip off | 16,000 | 2,417 | 101; 178 | 314 (5 from under the plan, 309 from at or above it); 107 (107, 0) | 0; 1,717 | 0 | 2 | year 13: 274 of 15,309 (1.79%): cuts 34 with, 68 without; raises 120 with, 52 without |
+| `dip` | Guardrails | 16,000 | 1,301 | 1; 72 | 183 (1 from under the plan, 182 from at or above it); 9 (9, 0) | 0; 1,036 | 0 | 0 | year 22: 103 of 14,612 (0.70%): cuts 0 with, 33 without; raises 66 with, 4 without |
+| `dip` | Guardrails, skip off | 16,000 | 1,219 | 1; 78 | 164 (0 from under the plan, 164 from at or above it); 18 (18, 0) | 0; 958 | 0 | 0 | year 22: 101 of 14,578 (0.69%): cuts 0 with, 32 without; raises 61 with, 8 without |
+| `datesplit` | Guardrails | 16,000 | 4,175 | 58; 8 | 0 (0 from under the plan, 0 from at or above it); 43 (43, 0) | 0; 4,063 | 3 | 0 | year 20: 39 of 15,212 (0.26%): cuts 21 with, 3 without; raises 0 with, 15 without |
+| `datesplit` | Guardrails, skip off | 16,000 | 3,382 | 54; 21 | 0 (0 from under the plan, 0 from at or above it); 33 (33, 0) | 0; 3,274 | 0 | 0 | year 21: 40 of 15,023 (0.27%): cuts 14 with, 6 without; raises 0 with, 20 without |
+| `daterepeat` | Guardrails | 16,000 | 949 | 1; 49 | 176 (1 from under the plan, 175 from at or above it); 17 (17, 0) | 0; 706 | 0 | 0 | year 21: 94 of 14,967 (0.63%): cuts 1 with, 21 without; raises 67 with, 5 without |
+| `daterepeat` | Guardrails, skip off | 16,000 | 927 | 1; 56 | 176 (0 from under the plan, 176 from at or above it); 14 (14, 0) | 0; 680 | 0 | 0 | year 22: 84 of 14,554 (0.58%): cuts 0 with, 22 without; raises 62 with, 0 without |
+| `datefixed` | Guardrails | 16,000 | 866 | 3; 80 | 215 (0 from under the plan, 215 from at or above it); 2 (2, 0) | 0; 566 | 0 | 0 | year 22: 105 of 15,026 (0.70%): cuts 1 with, 34 without; raises 70 with, 0 without |
+| `datefixed` | Guardrails, skip off | 16,000 | 850 | 1; 94 | 213 (0 from under the plan, 213 from at or above it); 1 (0, 1) | 0; 541 | 0 | 0 | year 22: 118 of 15,007 (0.79%): cuts 1 with, 42 without; raises 75 with, 0 without |
+
+
+#### H1p, the kind `medicare` switched off from its first year to the horizon: each future's first differing fired cut, raise or skip
+
+| Seed | Rule | Futures | Whose fired moves differ | First difference a cut: only with the kind; only without it | First difference a raise that is not a level-line release: only with (from under the plan, from at or above it); only without | First difference a level-line release: only with; only without | First difference a skip alone | Years at or over 1 in 100 | The worst year (of the futures with the kind in force then) |
+|---|---|---|---|---|---|---|---|---|---|
+| `health` | Guardrails | 2,000 | 774 | 105; 16 | 203 (9 from under the plan, 194 from at or above it); 69 (69, 0) | 25; 356 | 0 | 10 | year 16: 46 of 1,958 (2.35%): cuts 10 with, 2 without; raises 21 with, 13 without |
+| `health` | Guardrails, skip off | 2,000 | 755 | 133; 49 | 165 (0 from under the plan, 165 from at or above it); 81 (79, 2) | 26; 301 | 0 | 10 | year 16: 50 of 1,958 (2.55%): cuts 10 with, 7 without; raises 17 with, 16 without |
+| `healthss` | Guardrails | 2,000 | 720 | 6; 6 | 38 (4 from under the plan, 34 from at or above it); 16 (14, 2) | 32; 622 | 0 | 0 | year 11: 13 of 1,975 (0.66%): cuts 0 with, 0 without; raises 10 with, 3 without |
+| `healthss` | Guardrails, skip off | 2,000 | 705 | 12; 17 | 37 (0 from under the plan, 37 from at or above it); 20 (18, 2) | 35; 584 | 0 | 0 | year 10: 9 of 1,979 (0.45%): cuts 1 with, 2 without; raises 5 with, 1 without |
+| `healthgap` | Guardrails | 2,000 | 1,412 | 187; 52 | 86 (22 from under the plan, 64 from at or above it); 154 (140, 14) | 7; 876 | 50 | 11 | year 12: 34 of 1,754 (1.94%): cuts 8 with, 2 without; raises 13 with, 11 without |
+| `healthgap` | Guardrails, skip off | 2,000 | 1,355 | 294; 80 | 85 (15 from under the plan, 70 from at or above it); 154 (137, 17) | 4; 738 | 0 | 17 | year 13: 41 of 1,714 (2.39%): cuts 18 with, 3 without; raises 9 with, 11 without |
+| `healthline` | Guardrails | 2,000 | 675 | 105; 21 | 206 (12 from under the plan, 194 from at or above it); 79 (79, 0) | 28; 236 | 0 | 11 | year 16: 49 of 1,958 (2.50%): cuts 11 with, 1 without; raises 24 with, 13 without |
+| `healthline` | Guardrails, skip off | 2,000 | 683 | 138; 45 | 193 (2 from under the plan, 191 from at or above it); 86 (83, 3) | 30; 191 | 0 | 11 | year 16: 52 of 1,958 (2.66%): cuts 9 with, 8 without; raises 20 with, 15 without |
+| `date` | Guardrails | 16,000 | 5,393 | 662; 204 | 39 (16 from under the plan, 23 from at or above it); 315 (310, 5) | 2,737; 1,310 | 126 | 0 | year 14: 145 of 15,803 (0.92%): cuts 106 with, 13 without; raises 6 with, 20 without |
+| `date` | Guardrails, skip off | 16,000 | 5,077 | 789; 232 | 25 (2 from under the plan, 23 from at or above it); 302 (291, 11) | 2,595; 1,134 | 0 | 1 | year 15: 174 of 15,727 (1.11%): cuts 121 with, 22 without; raises 5 with, 26 without |
+| `dip` | Guardrails | 16,000 | 4,235 | 47; 701 | 2,299 (44 from under the plan, 2,255 from at or above it); 525 (388, 137) | 455; 187 | 21 | 12 | year 17: 348 of 15,579 (2.23%): cuts 5 with, 71 without; raises 211 with, 61 without |
+| `dip` | Guardrails, skip off | 16,000 | 4,010 | 53; 799 | 2,132 (18 from under the plan, 2,114 from at or above it); 449 (185, 264) | 408; 169 | 0 | 12 | year 18: 330 of 15,433 (2.14%): cuts 4 with, 82 without; raises 193 with, 51 without |
+| `datesplit` | Guardrails | 16,000 | 4,936 | 740; 81 | 14 (10 from under the plan, 4 from at or above it); 176 (176, 0) | 1,297; 2,408 | 220 | 0 | year 16: 128 of 15,687 (0.82%): cuts 98 with, 8 without; raises 2 with, 20 without |
+| `datesplit` | Guardrails, skip off | 16,000 | 4,488 | 916; 115 | 10 (1 from under the plan, 9 from at or above it); 147 (143, 4) | 1,152; 2,148 | 0 | 0 | year 20: 146 of 15,209 (0.96%): cuts 93 with, 28 without; raises 0 with, 25 without |
+| `daterepeat` | Guardrails | 16,000 | 3,336 | 82; 522 | 1,965 (48 from under the plan, 1,917 from at or above it); 431 (319, 112) | 194; 102 | 40 | 10 | year 18: 320 of 15,490 (2.07%): cuts 7 with, 74 without; raises 190 with, 49 without |
+| `daterepeat` | Guardrails, skip off | 16,000 | 3,236 | 81; 647 | 1,818 (11 from under the plan, 1,807 from at or above it); 399 (181, 218) | 192; 100 | 0 | 10 | year 18: 276 of 15,474 (1.78%): cuts 3 with, 61 without; raises 171 with, 41 without |
+| `datefixed` | Guardrails | 16,000 | 8,161 | 767; 13 | 6,924 (678 from under the plan, 6,246 from at or above it); 39 (28, 11) | 366; 25 | 27 | 6 | year 8: 3,749 of 16,000 (23.43%): cuts 162 with, 0 without; raises 3,587 with, 0 without |
+| `datefixed` | Guardrails, skip off | 16,000 | 8,655 | 1,739; 27 | 6,457 (528 from under the plan, 5,929 from at or above it); 45 (12, 33) | 355; 32 | 0 | 6 | year 8: 3,689 of 16,000 (23.06%): cuts 472 with, 0 without; raises 3,217 with, 0 without |
+
+
+#### H1p, the kind `loan` switched off from its first year to the horizon: each future's first differing fired cut, raise or skip
+
+| Seed | Rule | Futures | Whose fired moves differ | First difference a cut: only with the kind; only without it | First difference a raise that is not a level-line release: only with (from under the plan, from at or above it); only without | First difference a level-line release: only with; only without | First difference a skip alone | Years at or over 1 in 100 | The worst year (of the futures with the kind in force then) |
+|---|---|---|---|---|---|---|---|---|---|
+| `mortgage` | Guardrails | 2,000 | 1,271 | 273; 45 | 447 (101 from under the plan, 346 from at or above it); 60 (57, 3) | 31; 85 | 330 | 11 | year 9: 108 of 1,973 (5.47%): cuts 18 with, 6 without; raises 72 with, 12 without |
+| `mortgage` | Guardrails, skip off | 2,000 | 986 | 393; 99 | 318 (11 from under the plan, 307 from at or above it); 66 (54, 12) | 21; 89 | 0 | 11 | year 9: 126 of 1,973 (6.39%): cuts 46 with, 15 without; raises 53 with, 12 without |
+

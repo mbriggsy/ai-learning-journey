@@ -9767,3 +9767,121 @@ walk must hold its own proofs (the replay follows the arm).
   survivor year then. A fired cut or raise is the flag, so on the final form it is a move that changed the landing
   year's recorded spending.
 - Predicted: B-R5g reads 0 exceptions. No prediction for the table.
+
+## B-R5g and the two-way table on the final form, measured (2026-12-11, b9-84)
+
+Nothing is judged here; the verifier reads these first. Three trees were read at `187cfc1f2` on the 20 seeds under
+both settings, each with its futures' events written out: the final form as committed, arm NR, and R5g as before
+its flip. Each tree's walk holds its own proofs on all 40 rows (0 off), so each plant landed and the replay followed
+it. `src/engine/spendingRule.ts` is back at sha256 `4209e38b`.
+
+**B-R5g reads 0.** Between the flip and no flip, 6,393 of the 248,000 futures have a year whose due cut or due raise
+differs. In every one, the first such year is at or after the first death, in a future where the first person died
+first, with exactly one of the two ages under that rail's age (6,393 of 6,393). No first difference is anything but
+a due cut or a due raise.
+
+**The two-way table** (reported; it clears nothing). 230,207 futures have a first death in a rule year. In 54,858
+of them the restart and arm NR differ in a survivor year's fired cut or raise. In that first differing year:
+
+| | With the restart only | Without the restart only |
+|---|---|---|
+| Cuts | 6,491 | 15,218 |
+| Raises | 5,375 | 27,774 |
+
+So the restart removes more cuts and many more raises than it adds, in each future's first differing year: it
+forgets a shortfall and it forgets a cushion, the cushion more often. The worst years sit soon after early deaths,
+where few futures are in a survivor year (`healthgap`, the skip on: raises without the restart only in 8 of the 30
+futures in a survivor year at year 5; `retired` and `mortgage`: 20 of 149 at year 3). Per seed and setting, with each
+count's worst year:
+
+| Seed | Rule | Futures | With a first death in a rule year | Whose survivor years differ | Cuts with the restart only: all; the worst year (of the futures in a survivor year then) | Cuts without the restart only | Raises with the restart only | Raises without the restart only |
+|---|---|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 2,000 | 1,941 | 538 | 47; year 7: 6 of 342 (1.75%) | 107; year 3: 6 of 149 (4.03%) | 2; year 5: 1 of 253 (0.40%) | 382; year 3: 20 of 149 (13.42%) |
+| `retired` | Guardrails, skip off | 2,000 | 1,925 | 550 | 61; year 3: 4 of 149 (2.68%) | 183; year 5: 14 of 253 (5.53%) | 3; year 5: 1 of 253 (0.40%) | 303; year 3: 16 of 149 (10.74%) |
+| `borderline` | Guardrails | 2,000 | 1,932 | 249 | 29; year 5: 4 of 269 (1.49%) | 69; year 2: 6 of 103 (5.83%) | 8; year 3: 1 of 156 (0.64%) | 143; year 2: 9 of 103 (8.74%) |
+| `borderline` | Guardrails, skip off | 2,000 | 1,886 | 286 | 45; year 8: 10 of 469 (2.13%) | 125; year 2: 9 of 103 (8.74%) | 12; year 3: 1 of 156 (0.64%) | 104; year 2: 9 of 103 (8.74%) |
+| `offtracktypical` | Guardrails | 2,000 | 1,410 | 456 | 58; year 11: 9 of 579 (1.55%) | 110; year 3: 6 of 149 (4.03%) | 0; — | 288; year 3: 21 of 149 (14.09%) |
+| `offtracktypical` | Guardrails, skip off | 2,000 | 1,316 | 483 | 81; year 3: 4 of 149 (2.68%) | 185; year 6: 19 of 299 (6.35%) | 0; — | 217; year 3: 16 of 149 (10.74%) |
+| `failing` | Guardrails | 2,000 | 0 | 0 | 0; — | 0; — | 0; — | 0; — |
+| `failing` | Guardrails, skip off | 2,000 | 0 | 0 | 0; — | 0; — | 0; — | 0; — |
+| `budget` | Guardrails | 2,000 | 1,936 | 153 | 43; year 5: 7 of 269 (2.60%) | 71; year 2: 7 of 103 (6.80%) | 29; year 3: 3 of 156 (1.92%) | 10; year 6: 3 of 347 (0.86%) |
+| `budget` | Guardrails, skip off | 2,000 | 1,924 | 220 | 60; year 4: 6 of 212 (2.83%) | 118; year 2: 9 of 103 (8.74%) | 32; year 3: 3 of 156 (1.92%) | 10; year 6: 3 of 347 (0.86%) |
+| `surpluswidestrelief` | Guardrails | 2,000 | 1,947 | 393 | 63; year 7: 7 of 342 (2.05%) | 247; year 7: 25 of 342 (7.31%) | 83; year 6: 15 of 299 (5.02%) | 0; — |
+| `surpluswidestrelief` | Guardrails, skip off | 2,000 | 1,947 | 414 | 100; year 3: 5 of 149 (3.36%) | 259; year 6: 22 of 299 (7.36%) | 55; year 6: 10 of 299 (3.34%) | 0; — |
+| `health` | Guardrails | 2,000 | 1,948 | 602 | 50; year 10: 4 of 260 (1.54%) | 108; year 7: 7 of 109 (6.42%) | 15; year 11: 5 of 314 (1.59%) | 429; year 7: 18 of 109 (16.51%) |
+| `health` | Guardrails, skip off | 2,000 | 1,948 | 618 | 74; year 12: 9 of 362 (2.49%) | 179; year 5: 4 of 35 (11.43%) | 11; year 8: 2 of 158 (1.27%) | 354; year 5: 5 of 35 (14.29%) |
+| `healthss` | Guardrails | 2,000 | 1,931 | 408 | 39; year 14: 13 of 528 (2.46%) | 205; year 8: 16 of 218 (7.34%) | 3; year 10: 1 of 318 (0.31%) | 161; year 6: 14 of 126 (11.11%) |
+| `healthss` | Guardrails, skip off | 2,000 | 1,931 | 432 | 53; year 9: 5 of 265 (1.89%) | 248; year 4: 5 of 43 (11.63%) | 3; year 9: 1 of 265 (0.38%) | 128; year 4: 5 of 43 (11.63%) |
+| `healthgap` | Guardrails | 2,000 | 1,959 | 1,375 | 222; year 22: 15 of 775 (1.94%) | 198; year 5: 3 of 30 (10.00%) | 80; year 20: 25 of 638 (3.92%) | 875; year 5: 8 of 30 (26.67%) |
+| `healthgap` | Guardrails, skip off | 2,000 | 1,931 | 1,362 | 302; year 8: 3 of 118 (2.54%) | 359; year 5: 5 of 30 (16.67%) | 75; year 20: 23 of 638 (3.61%) | 626; year 5: 8 of 30 (26.67%) |
+| `healthline` | Guardrails | 2,000 | 1,948 | 607 | 50; year 10: 4 of 260 (1.54%) | 108; year 7: 7 of 109 (6.42%) | 18; year 11: 7 of 314 (2.23%) | 431; year 7: 20 of 109 (18.35%) |
+| `healthline` | Guardrails, skip off | 2,000 | 1,948 | 616 | 72; year 12: 8 of 362 (2.21%) | 169; year 5: 4 of 35 (11.43%) | 13; year 7: 2 of 109 (1.83%) | 362; year 5: 5 of 35 (14.29%) |
+| `surplus` | Guardrails | 2,000 | 1,947 | 535 | 45; year 9: 8 of 471 (1.70%) | 150; year 6: 14 of 299 (4.68%) | 21; year 6: 4 of 299 (1.34%) | 319; year 3: 17 of 149 (11.41%) |
+| `surplus` | Guardrails, skip off | 2,000 | 1,947 | 567 | 63; year 3: 4 of 149 (2.68%) | 220; year 6: 19 of 299 (6.35%) | 12; year 2: 1 of 98 (1.02%) | 272; year 2: 10 of 98 (10.20%) |
+| `inherited` | Guardrails | 2,000 | 1,947 | 526 | 48; year 9: 8 of 471 (1.70%) | 113; year 3: 6 of 149 (4.03%) | 19; year 6: 5 of 299 (1.67%) | 346; year 3: 19 of 149 (12.75%) |
+| `inherited` | Guardrails, skip off | 2,000 | 1,947 | 546 | 62; year 3: 4 of 149 (2.68%) | 178; year 5: 14 of 253 (5.53%) | 14; year 6: 4 of 299 (1.34%) | 292; year 2: 10 of 98 (10.20%) |
+| `mortgage` | Guardrails | 2,000 | 1,718 | 547 | 54; year 5: 4 of 253 (1.58%) | 119; year 3: 6 of 149 (4.03%) | 0; — | 374; year 3: 20 of 149 (13.42%) |
+| `mortgage` | Guardrails, skip off | 2,000 | 1,650 | 552 | 63; year 3: 4 of 149 (2.68%) | 188; year 6: 19 of 299 (6.35%) | 1; year 10: 1 of 527 (0.19%) | 300; year 3: 16 of 149 (10.74%) |
+| `homesale` | Guardrails | 2,000 | 1,946 | 510 | 49; year 8: 6 of 412 (1.46%) | 91; year 3: 6 of 149 (4.03%) | 19; year 8: 5 of 412 (1.21%) | 351; year 3: 20 of 149 (13.42%) |
+| `homesale` | Guardrails, skip off | 2,000 | 1,943 | 536 | 71; year 3: 4 of 149 (2.68%) | 165; year 2: 5 of 98 (5.10%) | 19; year 5: 3 of 253 (1.19%) | 281; year 3: 16 of 149 (10.74%) |
+| `date` | Guardrails | 16,000 | 15,428 | 3,323 | 487; year 16: 55 of 4,078 (1.35%) | 1,191; year 11: 97 of 2,001 (4.85%) | 172; year 14: 24 of 3,204 (0.75%) | 1,473; year 12: 138 of 2,391 (5.77%) |
+| `date` | Guardrails, skip off | 16,000 | 15,355 | 3,378 | 535; year 17: 65 of 4,503 (1.44%) | 1,411; year 11: 119 of 2,001 (5.95%) | 165; year 12: 15 of 2,391 (0.63%) | 1,267; year 12: 135 of 2,391 (5.65%) |
+| `date65` | Guardrails | 16,000 | 15,512 | 5,192 | 475; year 6: 47 of 2,463 (1.91%) | 1,642; year 1: 43 of 401 (10.72%) | 167; year 2: 9 of 773 (1.16%) | 2,908; year 3: 131 of 1,164 (11.25%) |
+| `date65` | Guardrails, skip off | 16,000 | 15,498 | 5,176 | 485; year 2: 19 of 773 (2.46%) | 2,008; year 1: 57 of 401 (14.21%) | 157; year 2: 11 of 773 (1.42%) | 2,526; year 3: 122 of 1,164 (10.48%) |
+| `dip` | Guardrails | 16,000 | 14,669 | 3,142 | 212; year 15: 24 of 2,674 (0.90%) | 262; year 16: 28 of 3,049 (0.92%) | 522; year 16: 68 of 3,049 (2.23%) | 2,146; year 9: 112 of 389 (28.79%) |
+| `dip` | Guardrails, skip off | 16,000 | 14,619 | 3,102 | 227; year 12: 15 of 1,506 (1.00%) | 386; year 16: 39 of 3,042 (1.28%) | 532; year 14: 52 of 2,271 (2.29%) | 1,957; year 9: 103 of 388 (26.55%) |
+| `datesplit` | Guardrails | 16,000 | 15,454 | 1,903 | 570; year 18: 86 of 4,664 (1.84%) | 763; year 12: 79 of 2,126 (3.72%) | 432; year 15: 65 of 3,340 (1.95%) | 138; year 15: 32 of 3,340 (0.96%) |
+| `datesplit` | Guardrails, skip off | 16,000 | 15,379 | 2,269 | 667; year 18: 90 of 4,663 (1.93%) | 1,079; year 12: 112 of 2,126 (5.27%) | 394; year 15: 57 of 3,340 (1.71%) | 129; year 15: 29 of 3,340 (0.87%) |
+| `daterepeat` | Guardrails | 16,000 | 14,622 | 3,113 | 214; year 13: 19 of 1,892 (1.00%) | 283; year 9: 47 of 389 (12.08%) | 410; year 16: 64 of 3,067 (2.09%) | 2,206; year 9: 66 of 389 (16.97%) |
+| `daterepeat` | Guardrails, skip off | 16,000 | 14,579 | 3,040 | 230; year 14: 19 of 2,281 (0.83%) | 405; year 9: 62 of 389 (15.94%) | 413; year 16: 63 of 3,065 (2.06%) | 1,992; year 9: 63 of 389 (16.20%) |
+| `datefixed` | Guardrails | 16,000 | 15,180 | 3,694 | 229; year 12: 16 of 1,514 (1.06%) | 825; year 9: 15 of 389 (3.86%) | 696; year 13: 49 of 1,895 (2.59%) | 1,944; year 9: 88 of 389 (22.62%) |
+| `datefixed` | Guardrails, skip off | 16,000 | 15,159 | 3,445 | 256; year 13: 21 of 1,895 (1.11%) | 691; year 9: 13 of 389 (3.34%) | 768; year 16: 81 of 3,086 (2.62%) | 1,730; year 9: 79 of 389 (20.31%) |
+
+
+B-R5g, per seed and setting:
+
+| Seed | Rule | Futures | With a first death in a rule year | Whose due cuts or raises differ | Differing due moves in a year where exactly one of the two ages is under that rail’s age | Exceptions | First differences that are neither |
+|---|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 2,000 | 1,941 | 26 | 26 | 0 | 0 |
+| `retired` | Guardrails, skip off | 2,000 | 1,925 | 40 | 40 | 0 | 0 |
+| `borderline` | Guardrails | 2,000 | 1,932 | 25 | 25 | 0 | 0 |
+| `borderline` | Guardrails, skip off | 2,000 | 1,886 | 37 | 37 | 0 | 0 |
+| `offtracktypical` | Guardrails | 2,000 | 1,410 | 28 | 28 | 0 | 0 |
+| `offtracktypical` | Guardrails, skip off | 2,000 | 1,316 | 56 | 56 | 0 | 0 |
+| `failing` | Guardrails | 2,000 | 0 | 0 | 0 | 0 | 0 |
+| `failing` | Guardrails, skip off | 2,000 | 0 | 0 | 0 | 0 | 0 |
+| `budget` | Guardrails | 2,000 | 1,936 | 29 | 29 | 0 | 0 |
+| `budget` | Guardrails, skip off | 2,000 | 1,924 | 41 | 41 | 0 | 0 |
+| `surpluswidestrelief` | Guardrails | 2,000 | 1,947 | 29 | 29 | 0 | 0 |
+| `surpluswidestrelief` | Guardrails, skip off | 2,000 | 1,947 | 42 | 42 | 0 | 0 |
+| `health` | Guardrails | 2,000 | 1,948 | 71 | 71 | 0 | 0 |
+| `health` | Guardrails, skip off | 2,000 | 1,948 | 98 | 98 | 0 | 0 |
+| `healthss` | Guardrails | 2,000 | 1,931 | 0 | 0 | 0 | 0 |
+| `healthss` | Guardrails, skip off | 2,000 | 1,931 | 0 | 0 | 0 | 0 |
+| `healthgap` | Guardrails | 2,000 | 1,959 | 1,006 | 1,006 | 0 | 0 |
+| `healthgap` | Guardrails, skip off | 2,000 | 1,931 | 1,050 | 1,050 | 0 | 0 |
+| `healthline` | Guardrails | 2,000 | 1,948 | 72 | 72 | 0 | 0 |
+| `healthline` | Guardrails, skip off | 2,000 | 1,948 | 95 | 95 | 0 | 0 |
+| `surplus` | Guardrails | 2,000 | 1,947 | 20 | 20 | 0 | 0 |
+| `surplus` | Guardrails, skip off | 2,000 | 1,947 | 35 | 35 | 0 | 0 |
+| `inherited` | Guardrails | 2,000 | 1,947 | 34 | 34 | 0 | 0 |
+| `inherited` | Guardrails, skip off | 2,000 | 1,947 | 46 | 46 | 0 | 0 |
+| `mortgage` | Guardrails | 2,000 | 1,718 | 31 | 31 | 0 | 0 |
+| `mortgage` | Guardrails, skip off | 2,000 | 1,650 | 50 | 50 | 0 | 0 |
+| `homesale` | Guardrails | 2,000 | 1,946 | 43 | 43 | 0 | 0 |
+| `homesale` | Guardrails, skip off | 2,000 | 1,943 | 49 | 49 | 0 | 0 |
+| `date` | Guardrails | 16,000 | 15,428 | 575 | 575 | 0 | 0 |
+| `date` | Guardrails, skip off | 16,000 | 15,355 | 627 | 627 | 0 | 0 |
+| `date65` | Guardrails | 16,000 | 15,512 | 761 | 761 | 0 | 0 |
+| `date65` | Guardrails, skip off | 16,000 | 15,498 | 879 | 879 | 0 | 0 |
+| `dip` | Guardrails | 16,000 | 14,669 | 0 | 0 | 0 | 0 |
+| `dip` | Guardrails, skip off | 16,000 | 14,619 | 0 | 0 | 0 | 0 |
+| `datesplit` | Guardrails | 16,000 | 15,454 | 225 | 225 | 0 | 0 |
+| `datesplit` | Guardrails, skip off | 16,000 | 15,379 | 273 | 273 | 0 | 0 |
+| `daterepeat` | Guardrails | 16,000 | 14,622 | 0 | 0 | 0 | 0 |
+| `daterepeat` | Guardrails, skip off | 16,000 | 14,579 | 0 | 0 | 0 | 0 |
+| `datefixed` | Guardrails | 16,000 | 15,180 | 0 | 0 | 0 | 0 |
+| `datefixed` | Guardrails, skip off | 16,000 | 15,159 | 0 | 0 | 0 | 0 |
+
+- **B-R5g: holds.** 0 exceptions on every seed, each setting.
+

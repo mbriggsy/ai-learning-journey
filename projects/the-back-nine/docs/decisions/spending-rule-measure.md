@@ -10085,3 +10085,113 @@ setting follows.
 | `mortgage` | Guardrails | 2,000 | 1,271 | 273; 45 | 447 (101 from under the plan, 346 from at or above it); 60 (57, 3) | 31; 85 | 330 | 11 | year 9: 108 of 1,973 (5.47%): cuts 18 with, 6 without; raises 72 with, 12 without |
 | `mortgage` | Guardrails, skip off | 2,000 | 986 | 393; 99 | 318 (11 from under the plan, 307 from at or above it); 66 (54, 12) | 21; 89 | 0 | 11 | year 9: 126 of 1,973 (6.39%): cuts 46 with, 15 without; raises 53 with, 12 without |
 
+
+## T-L, the done-gate: the method (2026-12-11, b9-85)
+
+Written before the tool and before any run. The ruling's text is `docs/decisions/spending-rule-council-fourth.md`,
+"T-L, the done-gate". Every reading below that the ruling's words do not decide is the pilot's, for the one verifier
+to attack. Nothing here is judged.
+
+**The two rules.** The rule as built is the frozen copy of `cd7cc91f7` (`b9-84-measure\frozen-cd7cc91f7`, a
+`git archive` with a `node_modules` junction; its `spendingRule.ts` is `ea9833ad9`'s, sha256 `50d9fb9e`). The final
+form is the tree as committed (`spendingRule.ts` sha256 `4209e38b`). Between the two commits no engine file changed
+but `spendingRule.ts` and the row's type in `model.ts` (`git diff --stat cd7cc91f7 HEAD -- src`), so on one future the
+two differ only in what the rule does.
+
+**The population.** From the saved readings (`final2-*.json` against `b9-80-h123\b-*.json`, each rule's `depletion`
+list): the futures that last on the rule as built and run out on the final form. The gate's population is the
+ruling's: the 750 on the 15 seed-and-setting rows whose lasting share fell. The other 211 such futures, on 11 rows
+whose lasting share did not fall (`offtracktypical` 20 and 17, `budget` skip off 1, `healthgap` 15 and 18, `mortgage`
+54 and 47, `date` 15 and 15, `datesplit` skip off 7, `datefixed` skip on 2), are traced the same way and printed
+apart. They clear nothing, and a kind found among them is filed like any other. **Controls:** on every row, up to 25
+futures that run out on both rules and up to 25 that last on both are run too, so each side's identity check sees
+both outcomes (a population picked for "lasts as built" would pass a check that could only ever read "lasts").
+
+**What is run, and the hook.** Each future is run alone on its own returns and lifespans (`buildDraws`, then
+`simulate` with one named future on the rule's ledger track: the script's own `ruleRowsOf`), once in each tree, by
+one version of the script copied into the frozen copy. Neither tree's rows carry the multiplier, and the two rules'
+flags mean different things (as built a cut flag says the multiplier moved; on the final form it says the landing
+year's record fell). So the trace reads the engine itself through one planted edit, the same text in both trees, at
+two lines of `rulePassNet` that are identical in both:
+
+- *It observes.* Per year: the multiplier the year opened with, the rule's dollars on the year's spending
+  (`ruleDelta`), the year's net (the need from savings after those dollars, held at 0), the year's three terms, the
+  scale and the steady-market savings at the open; and the future's start year and first-death year.
+- *It can write once.* Told a year and a value, it sets the multiplier at that year's open. Nothing between a year's
+  settle and the next year's open reads the multiplier, so this is the multiplier the earlier year hands on.
+
+The plant goes in by `b9-82-r5t\plant.mjs` and comes out by saved copy and hash in each tree; no gate runs while it is
+in. **Its proofs (each must read 0 off):** with nothing written, every future's run-out year equals the saved
+reading's, in both trees, controls included; every year's rule dollars from the hook give the row's own living
+spending taken (the hook reads the year the row records); and a replay's years before its written year equal the
+unwritten run's to the bit.
+
+**Reading 1: which decision is the first differing one.** A future's money depends on the rule only through each
+year's rule dollars: the year's terms are the plan's, the same under both rules. So the two rules spend alike, and
+hold the same savings, until the first year their rule dollars differ. That year is `u`: the first year the two
+rules' dollars on spending differ at the cent (the engine's own grain). The decision that owns it is the settle of
+the year before, `s = u − 1`: it handed year `u` its multiplier. The first differing decision is the final form's
+settle of year `s`, read beside the rule as built's settle of the same year.
+- The comparison is on dollars, never on the multipliers: under a year's essentials share two different multipliers
+  take the same dollars (the rule as built carries a cut past the share for one year, then its hold writes it back).
+- Printed beside it: the first year the multipliers themselves differ by more than a float step, where that is
+  earlier than `u` (the two rules already carried different multipliers into year `s`); and the first year the nets
+  differ, where that is later than `u` (a year income covers).
+- A future with no year of differing dollars is counted on its own line. None is expected.
+
+**Reading 2: what "reverted alone" writes.** The replay is the final form on the same future, with year `u` opened at
+the multiplier the rule as built gave it. Nothing else is touched: the final form's steady-market savings, scale and
+level line stay its own, and from year `u`'s settle on every decision is the final form's.
+- Why the rule as built's value, and not "the decision undone": the differing decision is often a move the final form
+  did not take (the built test cut, the final form's did not). Undoing a move not taken has one meaning, to take the
+  one the rule as built took.
+- The value written is the rule as built's multiplier for year `u` as its own next settle leaves it: where that
+  multiplier asks for less than year `u`'s cuttable dollars allow, the essentials share of year `u` (the hold's write
+  the rule as built makes at that settle). The raw value would hand the final form, which has no hold write, a cut
+  deeper than the rule as built ever kept, and so revert more than one decision. Year `u`'s dollars are the same
+  either way. Where the two values differ the raw one is replayed too and both verdicts are printed.
+- **The landing proof, per future:** the replay's multiplier at year `u` is the value written, and its dollars on
+  year `u` equal the rule as built's to the bit.
+
+**Reading 3: sufficient.** The replayed future lasts. Then that one decision alone is sufficient. If it runs out, the
+future is a compounded path, and its first decision's kind is named; the replay's run-out year is printed beside the
+final form's.
+
+**Reading 4: the decision's kind.** A kind is a label, and each is a claim for the verifier to attack row by row.
+Read at year `s` on both rules: the row's flags; the final form's `x`, its two lines, the watched rate and the level
+line; the rule as built's rate and two rails; each rule's multiplier into the year and out of it; each rule's scale;
+and where `s` sits against the first death. The first that applies:
+
+1. *The death year.* `s` is the future's first-death year.
+2. *No rails.* The final form's year `s` carries the no-rails flag.
+3. *The multipliers already differed.* The two rules carried different multipliers into year `s` (by more than a
+   float step) and spent alike until `u`. Its origin is printed: the first year they differed, and both rules' flags
+   in the settle before it. This is the rule as built's hold write, which the final form no longer makes, or the final
+   form's landing-floor bound.
+4. *After a restart whose scale is not 1.* `s` is after the first death, and either rule's scale there is not
+   exactly 1.
+5. *The same move due, taken differently.* A tested year on both rules, with a cut due on both or on neither and a
+   raise due on both or on neither, and different multipliers handed on (R5n's gate at the cent, R5s, the bound).
+6. *The test.* Otherwise: the final form's test and the built test called different moves in a year both tested, from
+   the same multiplier. Split by the pair: what the final form's test called (a cut by `x` over its line, a raise by
+   `x` under its line with the rate under the level line, or nothing) against what the built test called.
+
+**Reading 5: the filing, in the ruling's words.** For a future whose one reverted decision is sufficient:
+- Kind 6 is "a market-fired cut, raise or skip that the final form's test takes by its stated arithmetic". The
+  pilot's reading, where the words leave a choice: a move the final form's test leaves untaken by that same
+  arithmetic (`x` inside its two lines, or the rate at or over the level line), where the built test took one, is
+  filed with it. The ruling's short form reads "a cause other than the test's own arithmetic is a defect", and a move
+  not due is that arithmetic too. The two halves are counted apart so the judge can part them.
+- Kinds 1, 2, 4 and 5 are each on the ruling's other list or beside it ("the restart's scale, a no-rails path, … or
+  a death-year event"). Each is counted, and before any is filed every sufficient future in it is printed row by row
+  and read. Kind 4 says only that the restart's scale could be in the decision, not that it is: if any sufficient
+  future lands there, a second replay settles it, with its method written before its run.
+- Kind 3 is printed with both readings of "a hold write": by the list's bare words it is on the defect side; by the
+  ruling's step 2 the final form makes no hold write, and what differs is the rule as built's. The count goes to the
+  judge with both.
+- "A flag with no dollar" and "an R5t coupling" cannot be a first differing decision as read here: reading 1 compares
+  dollars, and R5t moves no money (G1). Said so no reader looks for their rows.
+A compounded path is counted under its first decision's kind, by the same list.
+
+**Not run:** every later differing decision of a compounded path (the ruling asks for the first); the reverse trace
+(the 1,708 futures that last on the final form and not on the rule as built).

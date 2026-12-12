@@ -697,11 +697,11 @@ describe('R5e: a budget window with dollars to cut follows that year’s living 
   // of 40,000 in years 1 and 2, all cuttable; the entered plan draws and credits each year's figure, so the steady path
   // and the start year's savings are both 2,000,000.
   //   year 0: 2,000,000: m = min(1, max(1, 1)) = 1, spends 80,000                           → 1,920,000 × 1,600,000 ÷ 1,920,000
-  //   year 1: 1,600,000: m = min(0.8, max(1, 0.8)) = 0.8, held at 0.85: 0.85 × 40,000 = 34,000 (bounds level from the
-  //           start year would cut the start year's 0.15 × 80,000 = 12,000: 28,000)        → 1,566,000 × 2,500,000 ÷ 1,566,000
-  //   year 2: 2,500,000: m = min(1.25, max(1, 1.25)) = 1.25, held at 1.2: 1.2 × 40,000 = 48,000 (level: 40,000 + 16,000 =
-  //           56,000)                                                                        → 2,452,000 × 2,000,000 ÷ 2,452,000
+  //   year 1: 1,600,000: m = min(0.8, max(1, 0.8)) = 0.8, held at 0.85: 0.85 × 40,000 = 34,000     → 1,566,000 × 2,500,000 ÷ 1,566,000
+  //   year 2: 2,500,000: m = min(1.25, max(1, 1.25)) = 1.25, held at 1.2: 1.2 × 40,000 = 48,000    → 2,452,000 × 2,000,000 ÷ 2,452,000
   //   year 3: 2,000,000: m = 1, spends 80,000, the last year                                 → 1,920,000
+  // Limits held level from the start year, 68,000 and 96,000, would lift both window years to 68,000, above the plan's
+  // 40,000 (the council, 2026-12-12: `docs/decisions/spending-rule-council-r5e-bounds.md`).
   // The ledger's bounds (KTD8) say the same: 68,000 and 96,000 in years 0 and 3, 34,000 and 48,000 in the window.
   const FC_TERMS = [T, W, W, T]
   const FC_DOLLARS = FC_TERMS.map((x) => x.netUnclamped)

@@ -11619,7 +11619,8 @@ printed, so the two halves of step 4 count one engine and one set of futures.
 - R5n's entered-dollars half: no row moves, and no dev seed reaches it (the module's flips, above).
 - R5d's premiums and a conversion's tax counted: flipped, no count moves on any of the 40 rows. Not met.
 - R5e's bounds: flipped alone, Floor and Ceiling's count moves on six seeds. **Met.** It goes to `/council` before
-  U5's rule seeds and U6, with this section as its measurement. The verdict is in the section that follows this one.
+  U5's rule seeds and U6, with this section as its measurement. The verdict is in the section that follows this one
+  ("R5e's bounds: the council's verdict").
 
 Every other flip, in both halves, is a council's ruling or RightCapital's own words: its column is the methodology
 seat's "which way it pushes" (R24) and reopens nothing. The rails' ruling's four reopen results, which the plan's step
@@ -11786,3 +11787,35 @@ tree's; a dash means the flip was not counted under that rule (that rule cannot 
 The specs (`mkspecs.mjs`), the chain (`chain.sh`), each count's and probe's printed output and the three assemblers
 (`table.mjs`, `limits.mjs`, `emit.mjs`) are in `b9-87-loops\` (outside the repo, not backed up); every figure a later
 unit needs is in this section.
+
+## R5e's bounds: the council's verdict (2026-12-12, b9-87)
+
+Stop condition 3 sent R5e's bounds to `/council` (`wf_726df344-d3d`: 15 agents, the six core seats with a rebuttal
+round, the red team and the chair; no abstentions; 8 of 10; executed). The ruling whole, with the red team's attacks
+and each seat before and after them, is `docs/decisions/spending-rule-council-r5e-bounds.md`.
+
+- **The verdict.** B9's reading stands: Floor and Ceiling's two limits are 85% and 120% of each year's living
+  spending as entered. No engine change. RightCapital's level limits are rejected (the Honesty Hawk's veto and the
+  Advocate's both fired against them), and so is every form between the two, because none has been run.
+- **Its grounds** are rulings this record did not make. Limits held level make a budget window's end, or a
+  survivor's step down, move spending on a steady market (`dip`'s $66,300 against its plan's $36,000, above), which
+  the rails' ruling's first clause forbids of both rules; R5k and D7 say the same of a death and of the household's
+  own figures; and this section's method had named "a steady future at a bound" a defect before the run. The lower
+  count level limits produce comes from the rule spending more than the plan, never from caution.
+- **One figure the council read differently, and both readings are right.** The summary table's "19 of 20" counts
+  rows whose reading moved at all. By the share of futures that last, level limits lower it on 17 seeds, leave it
+  unchanged on 3 (`failing`, `healthss`, `surplus`) and raise it on none; six counts fall. The methodology seat's
+  words use 17, 3 and none.
+- **What the red team left open, and where it now lives.** Under B9's reading a survivor in a bad market can be cut
+  to 85% of the survivor's plan, which at the default 75% is about 64% of what the couple spends (0.85 × 0.75;
+  arithmetic, not a run). The 75% is B9's default, not a figure the household typed. The veto's condition answers
+  it: R13's fact 4 shows the survivor's lower limit against both bases and names the 75% as editable (the plan's R13,
+  owed by U7, which measures the figure before its words).
+- **Built with the verdict** (one commit, docs and comments only): R5e's Source column and its "never build" line,
+  R2's "by no larger share than", R13's fact 4, R24's pointer to the seat's words and their bans, the plan's step 4
+  "As built" block, the Floor and Ceiling fixture's comment in `spendingRulePass.test.ts` (it had described another
+  form as "level"; its assertions are unchanged), and the council log's row, flagged for Briggsy's after-the-fact
+  read.
+- **Still unchecked.** No second party has re-derived this section's counts; the council's seats read them here and
+  the chair re-counted the Floor and Ceiling column. Whether RightCapital steps spending down at a death is
+  unsourced. U11's review reads both.

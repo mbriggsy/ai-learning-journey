@@ -290,8 +290,8 @@ export function ruleRailAge(facts: RuleFutureFacts, t: number): number {
  *
  *     m = min(S ÷ steadySavings, max(1, S ÷ S_start)), held between 1 − lower and 1 + upper
  *
- * Savings behind the steady path lower spending; savings ahead of it raise spending only as far as RightCapital's
- * own formula (S ÷ S_start) would. With no steady savings or no start savings to divide by, `m` holds; after the
+ * Savings behind the steady path lower spending; savings ahead of it raise spending by no larger share than
+ * RightCapital's own formula (S ÷ S_start) would. With no steady savings or no start savings to divide by, `m` holds; after the
  * future has run out as entered (a year past `ranOutAsEnteredYear`) the steady path has no entered dollars to follow,
  * so `m` holds there too, its bound as last set.
  *

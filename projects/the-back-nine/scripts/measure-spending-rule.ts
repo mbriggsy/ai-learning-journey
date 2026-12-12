@@ -1478,16 +1478,27 @@ const g1Digest = (v: unknown): string =>
     .update(JSON.stringify(v, (_k, x: unknown) => (typeof x === 'number' && Object.is(x, -0) ? '-0' : x)))
     .digest('hex')
     .slice(0, 16)
-/** One rule-track row, split into the money and the four fields the record alone moves. */
+/**
+ * One rule-track row, split into the money and the fields the record alone moves. On the final form the label law
+ * reads the recorded spending (the chair's step 5: "after R5t"), so which of a due raise's two flags a year carries
+ * (`raise` where the landing year's recorded spending rose, `raiseWithheld` where it did not) is the record's: the
+ * money keeps one bit, "a raise was due", and the record keeps which. A due cut's and a due skip's flags stay in the
+ * money whole: the gate lets one through only into a year that draws, where the record is the multiplier's own figure
+ * with the give-back or without it, so G1 holds them equal to the bit (the pilot's reading, b9-84).
+ */
 function g1SplitRow(row: LedgerYearRow): { readonly money: unknown; readonly record: unknown } {
   const { spending, incomeNotKept, ruleYear, ...rest } = row
   if (ruleYear === undefined) return { money: rest, record: { spending, incomeNotKept } }
   const { livingTaken, events, ...ry } = ruleYear
   const held = RULE_EVENT.heldAtEssentials
-  return { money: { ...rest, ruleYear: { ...ry, events: events & ~held } }, record: { spending, incomeNotKept, livingTaken, held: (events & held) !== 0 } }
+  const raiseBits = RULE_EVENT.raise | RULE_EVENT.raiseWithheld
+  const raiseDue = (events & raiseBits) !== 0
+  const moneyEvents = (events & ~held & ~raiseBits) | (raiseDue ? RULE_EVENT.raiseWithheld : 0)
+  return { money: { ...rest, ruleYear: { ...ry, events: moneyEvents } }, record: { spending, incomeNotKept, livingTaken, held: (events & held) !== 0, raised: (events & RULE_EVENT.raise) !== 0 } }
 }
-/** The rule's reading's fields that read the recorded spending (R5t moves them; G1 leaves them out of the money). */
-const G1_RECORD_KEYS = ['lowestRatio', 'lowestRatioYear', 'lowestRuleLiving', 'lowestPlanLiving', 'cuts', 'cutsAfterDeath', 'yearsAtEssentials', 'medianRatioByYear', 'survivorMedianRatioByYear'] as const
+/** The rule's reading's fields that read the recorded spending (R5t moves them; G1 leaves them out of the money). On
+ *  the final form the raise count reads it too (the label law). */
+const G1_RECORD_KEYS = ['lowestRatio', 'lowestRatioYear', 'lowestRuleLiving', 'lowestPlanLiving', 'cuts', 'cutsAfterDeath', 'raises', 'yearsAtEssentials', 'medianRatioByYear', 'survivorMedianRatioByYear'] as const
 /** A many-futures run, split the same way: the whole result with the rule's record fields taken out, and those fields. */
 function g1SplitRun(dist: Distribution, read: SpendingRuleRead): { readonly money: string; readonly record: string } {
   const { rule: _rule, ...rest } = dist
@@ -2404,7 +2415,19 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
           fin.underPlanNotKeptDollars += r.incomeNotKept
         }
       }
-      if (tm.living > 0 && recDelta === rawDelta && (rawDelta >= 0 || rawDelta > 0 - tm.cuttable)) cleanRatio = taken / tm.living
+      // "Clean", from the row and the terms alone: the recorded move is a raise; or a cut strictly above the essentials
+      // in a year that still draws (so neither the floor nor the give-back set the figure); or the plan itself in a
+      // year with something cuttable that draws. A year with nothing cuttable records the plan at ANY multiplier under
+      // 1, so it is never clean (the first writing of this test called it clean and misread every budget window).
+      const recMove = taken - tm.living
+      if (
+        tm.living > 0 &&
+        (recMove > 0.005 ||
+          (recMove < -0.005 && recMove > 0.005 - tm.cuttable && tm.netUnclamped + recMove > 0.005) ||
+          (Math.abs(recMove) <= 0.005 && tm.cuttable > 0.005 && tm.netUnclamped > 0.005))
+      ) {
+        cleanRatio = taken / tm.living
+      }
       if (prevClean !== undefined && cleanRatio !== undefined && prevClean.t === t - 1) {
         fin.b6Checked++
         const movers = RULE_EVENT.cut | RULE_EVENT.raise | RULE_EVENT.skip | RULE_EVENT.raiseWithheld
@@ -2533,8 +2556,9 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
       const mHeld = heldPred && !FINAL ? 1 - tm.cuttable / tm.living : mOpen
       // The row's at-essentials FLAG reads the recorded spending (R5t): set only where the recorded cut stood at the
       // cuttable dollars. The hold's write above stays the multiplier's own. On the final form the flag is read in
-      // dollars at the cent (the as-built reading 1); with the give-back planted out its third test has nothing to read.
-      const heldFlagPred = FINAL ? (R5T ? finAtEssentials(mOpen, tm) : tm.living > 0 && toCents((mOpen - 1) * tm.living) < 0 && toCents((mOpen - 1) * tm.living) <= toCents(0 - tm.cuttable)) : heldPred && recDelta <= 0 - tm.cuttable
+      // dollars at the cent (the as-built reading 1). The `--no-r5t` plant edits `ruleRecordedDelta` alone, so the flag's
+      // own three tests read the same on both trees.
+      const heldFlagPred = FINAL ? finAtEssentials(mOpen, tm) : heldPred && recDelta <= 0 - tm.cuttable
       if (g12 !== undefined) {
         if (heldPred) g12.heldAskedYears++
         if (held) g12.heldFlagYears++
@@ -5475,7 +5499,11 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
     return
   }
   if (process.argv.includes('--counts')) {
-    printCounts(runs, kinds, process.argv.includes('--typed-steady'), process.argv.includes('--tilt'))
+    // `--paths=<n>`: the many-futures run at another count of futures. The draws are a function of the count, so this
+    // is another set of futures, never the first n of the seed's own run. `--counts` alone takes it.
+    const pathsArg = arg('paths')
+    const counted = pathsArg === undefined ? runs : runs.map((r) => ({ ...r, params: { ...r.params, paths: Number(pathsArg) } }))
+    printCounts(counted, kinds, process.argv.includes('--typed-steady'), process.argv.includes('--tilt'))
     return
   }
   if (process.argv.includes('--probe')) {

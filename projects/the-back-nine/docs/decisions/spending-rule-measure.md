@@ -8989,3 +8989,56 @@ fewer cuts than the rule as built. No flagged move is under half a cent. No pred
 **Not in this run, each with its method written before it runs:** G1 with the give-back planted out; Floor and
 Ceiling against `cd7cc91f7`; B-R5g; arm NR and the two-way table; H1p and the releases; T-L; and the trace of the
 `surplus` cut counts the build's review left open.
+
+## The final form, measured: the method of the second run, G1 again and the `surplus` cut counts (2026-12-11, b9-84)
+
+Written after the first run was read and before either run below.
+
+**One instrument corrected.** B6's reading "from the rows alone" called a pair of years clean when the later year
+has nothing cuttable. Such a year records the plan at any multiplier under 1, so its living ratio is 1 whatever the
+multiplier is, and the first run counted 42,524 such pairs as failures on `dip`, `daterepeat` and `datefixed` (every
+example a year whose ratio read exactly 1 after a year under it, in a budget window). The test is rewritten: a year is
+clean only where its recorded move is a raise, or a cut strictly above its essentials in a year that still draws, or
+the plan itself in a year with something cuttable that draws. The first run's other figures do not read this test.
+The run below is the whole reading again with the corrected test (`final2`); it is the reading of record, and it must
+reproduce every other figure of the first run.
+
+**G1 on the final form.** The tree as committed against the same tree with the give-back planted out
+(`b9-82-r5t\spec-no-r5t.json`: `ruleRecordedDelta` returns `ruleDelta` itself; restored by saved copy and hash), both
+read with `--u4 --g1 --rules=G,G0` on the same 20 seeds, then `--g1-print`. One reading had to be settled first, the
+pilot's:
+
+- On the final form the label law reads the recorded spending "after R5t" (the chair's step 5). So which of a due
+  raise's two flags a year carries, `raise` or `raiseWithheld`, is itself a reading of the record: with the give-back
+  a raise into a year already recorded at what income pays raises no recorded dollar, and without it the same raise
+  does. G1 as the ruling wrote it ("every ... event flag ... equal to the bit") cannot hold for that pair of flags,
+  as it could not for the at-essentials flag (b9-82's reading). So G1's money digest keeps one bit, "a raise was
+  due", and the record side keeps which flag; the many-futures raise count joins the record's fields.
+- A due cut's and a due skip's flags stay in the money digest whole. The gate lets a cut or a skip through only into
+  a landing year that draws at the multiplier before it, and there the record is the multiplier's own figure with the
+  give-back or without it. G1 holds them equal to the bit; if they differ, G1 fails.
+
+G1 then reads: every future's money digest (every rule-track row field but the record's, and the replayed
+multiplier each rule year opened with), the many-futures run on the tax loop, and the same run on the spine loop
+(read with the skip off: the spine refuses a Guardrails skip without the tax overlay). Each side's own proofs print
+beside it. Predicted: G1 holds; the record moves in some futures, the raise flags among them.
+
+**The `surplus` cut counts** (the build's review left 14 cuts untraced: 352 on the tree as first built, 267 in its
+own replay with the sub-cent cuts held back, 253 on the fixed tree, each on `surplus`, skip off, 400 futures; its
+probes were deleted, so none of the three is a kept record). Re-derived here by planted edits on
+`src/engine/spendingRule.ts`, each restored by saved copy and hash, and read with `--counts --rules=G0
+--seeds=surplus`, at `--paths=400` (a run of 400 futures on the seed's own seed) and at the seed's own 2,000:
+
+- **T0**: the tree as committed.
+- **Traw**: every Guardrails money comparison back on raw floats (the covered-year test, the label law's rise, the
+  cut count's two comparisons): the tree as first built, for a cut count.
+- **Thold**: Traw, and a taken cut whose landing year's recorded spending does not fall by a cent is undone (the
+  multiplier put back): "only the sub-cent cuts held back".
+- **Twatched**: T0 with the gate's WATCHED half alone on raw floats.
+
+The reading, written before the runs. Holding back the sub-cent cuts is not the whole fix: the gate's watched half
+also reads the cent now, so a cut watched in a year that draws a ten-trillionth of a cent and landing in a year that
+really draws is held back on the fixed tree (income covers the watched year) and was a real cut before. Predicted:
+at 400 futures Traw, Thold and T0 read 352, 267 and 253 if the review's population was this one; and Twatched reads
+Thold's count, which would make the watched half sufficient for the 14. If Twatched reads otherwise, the trace is
+not closed and says so.

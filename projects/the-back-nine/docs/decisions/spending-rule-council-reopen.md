@@ -262,13 +262,13 @@ healthgap's cut futures from 888 to 1,249, untraced. Its test is the stand line 
 
 ## Also ruled (small, in the same change)
 
-- Fact 4's window counts a cut that lands in the death year: `t >= d` in place of `t > d` at `spendingRule.ts:844`.
+- Fact 4's window counts a cut that lands in the death year: `t >= d` in place of `t > d` at `spendingRule.ts:850`.
   Such a cut, fired at d−1, shrinks A.
 - The script counts each event by the year it was fired and by the year it lands.
 - R5n's text becomes: "A year whose living spending income covers, on the rule's own pass, in the watched year or in the
   landing year, fires no cut and no skip. Its raise rail stays. The entered-dollars no-rails causes stay as built."
   Source: the council, 2026-12-11.
-- Named and not ruled: B9 drops surplus retired income as "income not kept" (`simulate.ts:917-933`). That is the deeper
+- Named and not ruled: B9 drops surplus retired income as "income not kept" (`simulate.ts:920-936`). That is the deeper
   reason a covered-year cut buys nothing. Fixing it would move every plan with surplus income. The pilot checks the
   register for it.
 - Inherited caveat: every no-budget seed's hold is the script's 60%, not a household figure.

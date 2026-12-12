@@ -47,11 +47,13 @@ import {
   newRuleFutureTally,
   newRuleReadingBins,
   newRuleState,
+  ruleLowerLimitLiving,
   type RuleEnteredRecord,
   type RuleFutureFacts,
   type RulePass,
   type RuleReadingBins,
   type RuleSkipFrame,
+  type RuleSurvivorPlan,
 } from '@engine/spendingRule'
 import { carriesHomeSale, homeSaleYear } from '@engine/homeSale'
 import { irmaa } from '@engine/constants'
@@ -63,6 +65,7 @@ import {
   INHERITED_LEFT_TO,
   INHERITED_PACE_KINDS,
   NEVER_DEPLETED,
+  RULE_NO_VALUE,
   conversionEntryWellFormed,
   isRetirementState,
   type AccumulationParams,
@@ -1065,6 +1068,54 @@ export function survivorSpendingBasis(
     }
   }
   return { survivorMonthlyReal: survivorAnnual / 12, coupleMonthlyReal: coupleAnnual / 12, steady }
+}
+
+/**
+ * Fact 4's plan figures for a spending rule's reading (map gap 9; the council on R5e's bounds, 2026-12-12), by year:
+ * the living spending as entered with one person living, Floor and Ceiling's lowest living spending in that year, and
+ * the living spending as entered with everyone living. Each is {@link cashTermsForYear}'s own rule terms for the year
+ * ({@link survivorSpendingBasis}'s way: no second home of the spend's composition), on a timeline with one person gone
+ * from year 0 and on one with nobody gone. The spend reads only how many are living, never which; the rule's terms
+ * exist only in a year with no living worker, which does read who is gone, so each person is tried as the one gone
+ * and the first timeline that hands the year its terms is read. {@link RULE_NO_VALUE} where no timeline does, where
+ * the year has no living spending, and (the first two) for a household of one.
+ *
+ * PURE and draw-free: called once in `simulate`'s post-loop reduction, so nothing a future ran reads it. `schedule`
+ * is the no-death timeline's, as {@link survivorSpendingBasis} takes it: only `living` and `cuttable` are read, and
+ * neither reads Social Security.
+ */
+export function ruleSurvivorPlanByYear(
+  params: SimulationParams,
+  rule: SpendingRule,
+  offsets: readonly PersonOffsets[],
+  higherClaimOffset: number,
+  horizonYears: number,
+  schedule?: EarningsTestSchedule,
+): RuleSurvivorPlan {
+  const never = horizonYears + 1
+  const everyoneAlive = offsets.map(() => never)
+  const survivorPlanLivingByYear: number[] = []
+  const survivorLowerLimitByYear: number[] = []
+  const couplePlanLivingByYear: number[] = []
+  for (let t = 0; t < horizonYears; t++) {
+    const together = cashTermsForYear(t, params, offsets, everyoneAlive, higherClaimOffset, schedule).spendingRuleTerms
+    couplePlanLivingByYear.push(together !== undefined && together.living > 0 ? together.living : RULE_NO_VALUE)
+    let alone: SpendingRuleYearTerms | undefined
+    if (offsets.length > 1) {
+      for (let gone = 0; gone < offsets.length && alone === undefined; gone++) {
+        const oneGone = offsets.map((_, i) => (i === gone ? 0 : never))
+        alone = cashTermsForYear(t, params, offsets, oneGone, higherClaimOffset, schedule).spendingRuleTerms
+      }
+    }
+    if (alone !== undefined && alone.living > 0) {
+      survivorPlanLivingByYear.push(alone.living)
+      survivorLowerLimitByYear.push(ruleLowerLimitLiving(rule, alone))
+    } else {
+      survivorPlanLivingByYear.push(RULE_NO_VALUE)
+      survivorLowerLimitByYear.push(RULE_NO_VALUE)
+    }
+  }
+  return { survivorPlanLivingByYear, survivorLowerLimitByYear, couplePlanLivingByYear }
 }
 
 /**
@@ -3235,7 +3286,22 @@ export function simulate(
             rule:
               ruleRun.unread !== undefined
                 ? { unread: true as const, style: ruleRun.rule.style, reason: ruleRun.unread }
-                : finishRuleReading(ruleRun.bins, ruleRun.rule.style, paths, (sorted) => bandPercentile(sorted, 0.5)),
+                : finishRuleReading(
+                    ruleRun.bins,
+                    ruleRun.rule.style,
+                    paths,
+                    (sorted) => bandPercentile(sorted, 0.5),
+                    ruleSurvivorPlanByYear(
+                      params,
+                      ruleRun.rule,
+                      offsets,
+                      higherClaimOffset,
+                      maxHorizon,
+                      workingYearCost !== undefined
+                        ? earningsTestSchedule({ people, offsets, deathOffsets: people.map(() => maxHorizon), higherClaimOffset, horizonYears: maxHorizon })
+                        : undefined,
+                    ),
+                  ),
           }
         : {}),
     },

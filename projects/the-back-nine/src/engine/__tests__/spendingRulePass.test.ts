@@ -1211,10 +1211,14 @@ describe('one person on drawn lifespans: the death ends the run, and the reading
         expect(xs).toHaveLength(one.paths)
         expect(xs.every((x) => Number.isFinite(x))).toBe(true)
       }
-      for (const xs of [r.medianRatioByYear, r.livingCountByYear, r.survivorMedianRatioByYear, r.survivorCountByYear]) {
+      for (const xs of [r.medianRatioByYear, r.livingCountByYear, r.survivorMedianRatioByYear, r.survivorCountByYear, r.survivorPlanLivingByYear, r.survivorLowerLimitByYear, r.couplePlanLivingByYear]) {
         expect(xs).toHaveLength(one.maxHorizonYears)
         expect(xs.every((x) => Number.isFinite(x))).toBe(true)
       }
+      // A household of one has no survivor year to plan for; its own living spending is there every year.
+      expect(r.survivorPlanLivingByYear).toEqual(fill(one.maxHorizonYears, RULE_NO_VALUE))
+      expect(r.survivorLowerLimitByYear).toEqual(fill(one.maxHorizonYears, RULE_NO_VALUE))
+      expect(r.couplePlanLivingByYear.every((x) => x > 0)).toBe(true)
       expect(Number.isFinite(r.survivalFraction)).toBe(true)
       // Every future lives its first year; the count never rises; and deaths end futures inside the window.
       expect(r.livingCountByYear[0]).toBe(one.paths)
@@ -1389,10 +1393,10 @@ describe('the wire carries Distribution.rule field by field, its unread shape in
     read(direct.rule) // a real read, so every field is compared below
     const wire = runEngine(p, 21)
     if (wire.kind !== 'resolved' || wire.rule === undefined || 'unread' in wire.rule) throw new Error('[test] expected a resolved wire with a read rule')
-    // Packed as typed arrays, its 18 buffers distinct (each joins the transfer list).
+    // Packed as typed arrays, its 21 buffers distinct (each joins the transfer list).
     expect(wire.rule.depletionYears).toBeInstanceOf(Int32Array)
     expect(wire.rule.lowestRatio).toBeInstanceOf(Float64Array)
-    expect(new Set(ruleWireBuffers(wire.rule)).size).toBe(18)
+    expect(new Set(ruleWireBuffers(wire.rule)).size).toBe(21)
     const back = fromWire(wire)
     if (!back.ok) throw new Error('[test] the wire did not resolve')
     expect(back.result.distribution.rule).toEqual(direct.rule)
@@ -1741,7 +1745,13 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     // Future 3: a horizon of 0.
     foldRuleFutureUnrun(bins, 3)
 
-    const r = finishRuleReading(bins, 'guardrails', 4, (sorted) => bandPercentile(sorted, 0.5))
+    const plan = { survivorPlanLivingByYear: fill(6, 60_000), survivorLowerLimitByYear: fill(6, RULE_NO_VALUE), couplePlanLivingByYear: fill(6, 80_000) }
+    const r = finishRuleReading(bins, 'guardrails', 4, (sorted) => bandPercentile(sorted, 0.5), plan)
+    // Fact 4's plan figures ride through as handed; a set that does not cover the run's six years, or holds a
+    // not-a-number, is refused.
+    expect([r.survivorPlanLivingByYear, r.survivorLowerLimitByYear, r.couplePlanLivingByYear]).toEqual([plan.survivorPlanLivingByYear, plan.survivorLowerLimitByYear, plan.couplePlanLivingByYear])
+    expect(() => finishRuleReading(newRuleReadingBins(4, 6), 'guardrails', 4, (s) => bandPercentile(s, 0.5), { ...plan, couplePlanLivingByYear: fill(5, 80_000) })).toThrow(/do not cover/)
+    expect(() => finishRuleReading(newRuleReadingBins(4, 6), 'guardrails', 4, (s) => bandPercentile(s, 0.5), { ...plan, survivorLowerLimitByYear: [...fill(5, 1), Number.NaN] })).toThrow(/do not cover/)
     expect(r.survivalFraction).toBe(0.75) // futures 0, 2 and 3 last
     expect(r.depletionYears).toEqual([NEVER_DEPLETED, 3, NEVER_DEPLETED, NEVER_DEPLETED])
     expect(r.lowestRatio).toEqual([0.9, 0.8, RULE_NO_VALUE, RULE_NO_VALUE])

@@ -1422,6 +1422,16 @@ export interface SpendingRuleRead {
   /** Per year: the same pair over the futures in a survivor year (Floor and Ceiling's fact 4). */
   readonly survivorMedianRatioByYear: readonly number[]
   readonly survivorCountByYear: readonly number[]
+  /** Per year, three PLAN figures (fact 4's dollars; the council on R5e's bounds, 2026-12-12): the year's living
+   *  spending as entered with one person living, Floor and Ceiling's lowest living spending in that same year (its
+   *  lower bound, or the essentials where they stop the cut sooner), and the year's living spending as entered with
+   *  everyone living. Not medians over futures: a year's spending as entered reads only how many are living, so each
+   *  is one number a year, read off the engine's own cash function. {@link RULE_NO_VALUE} where the year hands the
+   *  rule no terms or no living spending; in every year of the first two for a household of one; and in every year
+   *  of the limit under Guardrails, which has none. */
+  readonly survivorPlanLivingByYear: readonly number[]
+  readonly survivorLowerLimitByYear: readonly number[]
+  readonly couplePlanLivingByYear: readonly number[]
 }
 
 /** A rule's reading that could not be read (R16): the plan-as-entered answer stands, and the row says why. */
@@ -1460,8 +1470,17 @@ export interface SpendingRuleFacts {
    *  {@link cutFutures}' count of cuts. */
   readonly afterDeathCutFutures: number | undefined
   /** FACT 4, Floor and Ceiling: the survivor years' spending against the plan, read at fact 1's year over the
-   *  futures in a survivor year then. `undefined` with no such future or no fact 1 year. */
-  readonly survivorDrift: { readonly ratio: number; readonly futures: number } | undefined
+   *  futures in a survivor year then. `undefined` with no such future or no fact 1 year. `limit` is that year's three
+   *  plan figures in dollars (the council on R5e's bounds, 2026-12-12): the lowest the rule can take a survivor's
+   *  living spending, against what the plan has the survivor spending and what it has the couple spending.
+   *  `undefined` where the reading holds any of the three as no value. */
+  readonly survivorDrift:
+    | {
+        readonly ratio: number
+        readonly futures: number
+        readonly limit: { readonly lowerLimit: number; readonly survivorPlan: number; readonly couplePlan: number } | undefined
+      }
+    | undefined
   /** R14: futures that run out under the rule and last as entered, and how many of those spent above the plan in
    *  some year (a Guardrails raise, or a Floor and Ceiling year above the plan). */
   readonly lostFutures: number

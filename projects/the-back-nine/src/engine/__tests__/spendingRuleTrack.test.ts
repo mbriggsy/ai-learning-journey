@@ -122,6 +122,41 @@ describe('every rule-track row’s watched rate is the readers’ one function o
   }
 })
 
+describe('fact 4’s plan figures are a real future’s own rows: the reading’s three per-year arrays against the rule track', () => {
+  // A couple under Floor and Ceiling on a market that moves, the first person dying early and the second living on.
+  // Every row's living spending as entered is the reading's figure for that year: the couple's while both live, the
+  // survivor's from the first death on. And no survivor row's living spending under the rule stands under the limit.
+  for (const key of ['budget', 'retired'] as const) {
+    it(`\`${key}\`${key === 'budget' ? ' (a budget: the essentials can stop a cut)' : ' (no budget: a hold figure)'}`, () => {
+      const p = withRule(seed(key, 1), FLOOR_AND_CEILING)
+      if (p.spendingRule?.style !== 'floor-and-ceiling') throw new Error('[test] expected Floor and Ceiling')
+      const d = dist(simulate(p, 7, { namedFuture: roughFuture(p, [0.98, 0.02]), ledgerRows: true, ledgerTrack: 'rule' }))
+      const rows = d.ledgerRows
+      if (rows === undefined) throw new Error('[test] the rule track returned no rows')
+      const r = read(d)
+      const together = rows.filter((row) => row.alive.every(Boolean) && row.ruleYear?.livingEntered !== undefined)
+      const alone = rows.filter((row) => !row.alive.every(Boolean) && row.ruleYear?.livingEntered !== undefined)
+      expect(together.length, '[test setup] some years with both living').toBeGreaterThan(0)
+      expect(alone.length, '[test setup] some survivor years').toBeGreaterThan(5)
+      for (const row of together) expect(r.couplePlanLivingByYear[row.t], `t=${row.t}`).toBe(row.ruleYear!.livingEntered)
+      for (const row of alone) {
+        expect(r.survivorPlanLivingByYear[row.t], `t=${row.t}`).toBe(row.ruleYear!.livingEntered)
+        const limit = r.survivorLowerLimitByYear[row.t]!
+        // The limit is the lower bound's dollars, or more where the essentials stop the cut sooner; never under it.
+        expect(limit, `t=${row.t}`).toBeGreaterThanOrEqual(row.ruleYear!.bounds!.lower - 1e-6)
+        expect(limit, `t=${row.t}`).toBeLessThanOrEqual(row.ruleYear!.livingEntered!)
+        expect(row.ruleYear!.livingTaken!, `t=${row.t}`).toBeGreaterThanOrEqual(limit - 1e-6)
+      }
+      // The witnesses: the survivor's plan is under the couple's in a year the reading holds both, and the rule took
+      // some survivor year all the way to its limit (so "never under it" is not a bound nothing reaches).
+      const t = alone[0]!.t
+      expect(r.survivorPlanLivingByYear[t]!).toBeLessThan(r.couplePlanLivingByYear[t]!)
+      expect(r.couplePlanLivingByYear[t]!).toBeGreaterThan(0)
+      expect(alone.some((row) => Math.abs(row.ruleYear!.livingTaken! - r.survivorLowerLimitByYear[row.t]!) < 0.005), 'a survivor year at the limit').toBe(true)
+    })
+  }
+})
+
 describe('a rule-track row’s spending and income not kept are the rule pass’s own (KTD8), in a cut year, a raise year and a held year', () => {
   /**
    * One retired person, 70, all in Roth (no tax, no required withdrawal, no premium), spending $80,000 with no budget, 100%

@@ -12310,3 +12310,45 @@ seed's own run.
 with `SEAT=left` for the alternative date seat; the dev server is b9-89's `serve.mjs` on port 5197), `results\` (one
 file a state), the two run logs and `shots\` (each state's first frame and whole page at the widest words). The
 council's whole output and the ruling file's builder are in `b9-90-u7-seat-council\`.
+
+## Fact 4's dollars, measured (2026-12-12, b9-91)
+
+The council on R5e's bounds left one figure as arithmetic, not a run: under B9's reading a survivor can be cut to 85%
+of the survivor's plan, "about 64%" of what the couple spends (0.85 x 0.75). It is true only of a plan with no budget.
+With a budget the fixed costs do not step down at a death, so the survivor's plan is a larger share of the couple's and
+the limit with it. The row's words therefore use the household's own three dollar figures, never a fixed "64%".
+
+### The method
+
+Each seed's run is built through the app's own call (`buildSpineParams`), with Floor and Ceiling at its defaults (15%
+and 20%; a plan with no budget holds 60% of its spending) where the seed carries no style of its own; 2,000 futures,
+seed 21. The figures are `reduceRuleFacts`' `survivorDrift.limit` at fact 1's year (the first person's 90 on every
+seed here): the lowest the rule can take a survivor's living spending, what the plan has the survivor spending, and
+what it has the couple spending. All three are plan figures, the same on every future and every seed of the draw.
+
+| Seed | Budget | Lower limit | Survivor's plan | Couple's plan | Limit over survivor's | Limit over couple's | Survivor's over couple's |
+|---|---|---|---|---|---|---|---|
+| `floorceiling` | no | $49,725 | $58,500 | $78,000 | 85.0% | 63.7% | 75.0% |
+| `retired` | no | $49,725 | $58,500 | $78,000 | 85.0% | 63.7% | 75.0% |
+| `patypical` | no | $49,725 | $58,500 | $78,000 | 85.0% | 63.7% | 75.0% |
+| `surplus` | no | $38,250 | $45,000 | $60,000 | 85.0% | 63.7% | 75.0% |
+| `health` | no | $47,175 | $55,500 | $74,000 | 85.0% | 63.7% | 75.0% |
+| `surpluswidestrelief` | yes | $331,500 | $390,000 | $480,000 | 85.0% | 69.1% | 81.3% |
+| `budget` | yes | $48,875 | $57,500 | $65,600 | 85.0% | 74.5% | 87.7% |
+
+### What the readings bind
+
+1. **"About 64%" is right with no budget and wrong with one.** 63.7% on the five seeds with no budget; 69.1% and 74.5%
+   on the two with one. No row, caption or methodology line prints "64%" as a figure of the rule.
+2. **The limit is the lower bound on every seed here** (85.0% of the survivor's plan): on none do the essentials stop
+   the cut sooner at that year. The figure the engine hands over is the lower of the two reaches either way.
+3. **"75%" is the share of the costs that step down, never the survivor's share of the couple's spending**: that
+   share reads 75.0% only with no budget and no entered medical (81.3% and 87.7% on the budget seeds).
+4. **The typical survivor year sits at the plan** (the survivor years' median ratio is 100.0% on six seeds and 110.3%
+   on `surplus`), so the limit is what the rule can do, never what it typically does. The words keep the two apart.
+
+### What was not measured
+
+A household with entered out-of-pocket medical and no budget (the medical is held whole, so its limit over the
+couple's spending sits above 63.7%). A survivor share other than the default. A date seed's candidates. `dip` builds
+no run through `buildSpineParams` alone (a still-working household) and was skipped.

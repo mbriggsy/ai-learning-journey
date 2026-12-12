@@ -64,6 +64,9 @@ export function ruleToWire(reading: SpendingRuleReading): SpendingRuleWire {
     livingCountByYear: Int32Array.from(reading.livingCountByYear),
     survivorMedianRatioByYear: Float64Array.from(reading.survivorMedianRatioByYear),
     survivorCountByYear: Int32Array.from(reading.survivorCountByYear),
+    survivorPlanLivingByYear: Float64Array.from(reading.survivorPlanLivingByYear),
+    survivorLowerLimitByYear: Float64Array.from(reading.survivorLowerLimitByYear),
+    couplePlanLivingByYear: Float64Array.from(reading.couplePlanLivingByYear),
   }
 }
 
@@ -90,6 +93,9 @@ export function ruleWireBuffers(rule: SpendingRuleWire): ArrayBufferLike[] {
     rule.livingCountByYear.buffer,
     rule.survivorMedianRatioByYear.buffer,
     rule.survivorCountByYear.buffer,
+    rule.survivorPlanLivingByYear.buffer,
+    rule.survivorLowerLimitByYear.buffer,
+    rule.couplePlanLivingByYear.buffer,
   ]
 }
 

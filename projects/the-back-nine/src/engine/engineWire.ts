@@ -74,6 +74,9 @@ export interface SpendingRuleReadWire {
   readonly livingCountByYear: Int32Array
   readonly survivorMedianRatioByYear: Float64Array
   readonly survivorCountByYear: Int32Array
+  readonly survivorPlanLivingByYear: Float64Array
+  readonly survivorLowerLimitByYear: Float64Array
+  readonly couplePlanLivingByYear: Float64Array
 }
 
 /** The rule's reading on the wire: read (buffers), or unread (three plain fields, by clone). */
@@ -103,6 +106,9 @@ export function ruleFromWire(wire: SpendingRuleWire): SpendingRuleReading {
     livingCountByYear: Array.from(wire.livingCountByYear),
     survivorMedianRatioByYear: Array.from(wire.survivorMedianRatioByYear),
     survivorCountByYear: Array.from(wire.survivorCountByYear),
+    survivorPlanLivingByYear: Array.from(wire.survivorPlanLivingByYear),
+    survivorLowerLimitByYear: Array.from(wire.survivorLowerLimitByYear),
+    couplePlanLivingByYear: Array.from(wire.couplePlanLivingByYear),
   }
   return read
 }

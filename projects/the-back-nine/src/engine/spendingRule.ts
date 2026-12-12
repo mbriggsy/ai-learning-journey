@@ -662,7 +662,13 @@ export function reduceRuleFacts(
   if (!guardrails && drift !== undefined) {
     const n = read.survivorCountByYear[drift.year] ?? 0
     const ratio = read.survivorMedianRatioByYear[drift.year] ?? RULE_NO_VALUE
-    if (n > 0 && ratio !== RULE_NO_VALUE) survivorDrift = { ratio, futures: n }
+    if (n > 0 && ratio !== RULE_NO_VALUE) {
+      const lowerLimit = read.survivorLowerLimitByYear[drift.year] ?? RULE_NO_VALUE
+      const survivorPlan = read.survivorPlanLivingByYear[drift.year] ?? RULE_NO_VALUE
+      const couplePlan = read.couplePlanLivingByYear[drift.year] ?? RULE_NO_VALUE
+      const whole = lowerLimit !== RULE_NO_VALUE && survivorPlan !== RULE_NO_VALUE && couplePlan !== RULE_NO_VALUE
+      survivorDrift = { ratio, futures: n, limit: whole ? { lowerLimit, survivorPlan, couplePlan } : undefined }
+    }
   }
 
   return {
@@ -1102,14 +1108,41 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
   }
 }
 
+/** Fact 4's plan figures by year ({@link SpendingRuleRead}'s last three arrays), as the run's caller reads them off
+ *  its cash function: one entry per year of the run's window, {@link RULE_NO_VALUE} where a figure does not exist. */
+export interface RuleSurvivorPlan {
+  readonly survivorPlanLivingByYear: readonly number[]
+  readonly survivorLowerLimitByYear: readonly number[]
+  readonly couplePlanLivingByYear: readonly number[]
+}
+
+/**
+ * Floor and Ceiling: the lowest a year's living spending can stand under the rule, in dollars. The multiplier never
+ * goes under `1 − lowerShare` ({@link openRuleYear}'s clamp), so this is the year's living spending as entered moved
+ * by {@link ruleDelta} at that multiplier: the lower bound's dollars, or the essentials where the cuttable dollars run
+ * out first. {@link RULE_NO_VALUE} for Guardrails (it has no such limit) and for a year with no living spending.
+ */
+export function ruleLowerLimitLiving(rule: SpendingRule, terms: SpendingRuleYearTerms): number {
+  if (rule.style !== 'floor-and-ceiling' || !(terms.living > 0)) return RULE_NO_VALUE
+  return terms.living + ruleDelta(1 - rule.lowerShare, terms)
+}
+
 /** The reading, once every future is in: each year's median over its population, by `median` (the caller's
- *  percentile on an ascending array, the fan's own), {@link RULE_NO_VALUE} where the population is empty. */
+ *  percentile on an ascending array, the fan's own), {@link RULE_NO_VALUE} where the population is empty.
+ *  `survivorPlan` is fact 4's plan figures, which no future's tally holds (the couple's spending in a year one of
+ *  them has died is the plan's, never a future's). */
 export function finishRuleReading(
   bins: RuleReadingBins,
   style: SpendingRule['style'],
   paths: number,
   median: (sortedAscending: readonly number[]) => number,
+  survivorPlan: RuleSurvivorPlan,
 ): SpendingRuleRead {
+  for (const xs of [survivorPlan.survivorPlanLivingByYear, survivorPlan.survivorLowerLimitByYear, survivorPlan.couplePlanLivingByYear]) {
+    if (xs.length !== bins.ratiosByYear.length || !xs.every((x) => Number.isFinite(x))) {
+      throw new Error('[spendingRule] finishRuleReading: the survivor plan figures do not cover the run’s years with finite numbers — a defect')
+    }
+  }
   const reduce = (byYear: number[][]): { readonly medians: number[]; readonly counts: number[] } => {
     const medians: number[] = []
     const counts: number[] = []
@@ -1142,5 +1175,8 @@ export function finishRuleReading(
     livingCountByYear: living.counts,
     survivorMedianRatioByYear: survivor.medians,
     survivorCountByYear: survivor.counts,
+    survivorPlanLivingByYear: survivorPlan.survivorPlanLivingByYear,
+    survivorLowerLimitByYear: survivorPlan.survivorLowerLimitByYear,
+    couplePlanLivingByYear: survivorPlan.couplePlanLivingByYear,
   }
 }

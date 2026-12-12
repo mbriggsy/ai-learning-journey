@@ -9192,6 +9192,69 @@ export const slots = {
     `${a} and ${b} both run out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
   cmpOneRanOut: (a: string, ages: string, when: string, steady: boolean): string =>
     `${a} runs out of money at ${ages} (${when}), in the ${steady ? 'steady' : 'rough'} market.`,
+  /** KTD16 on the tabs that compare the two sides from table lanes (Comparisons, Retirement Details; gap 9's U7): the two
+   *  differ only in their spending style (`StyleOnlyPair`, Probability's own pair test). No table lane carries a spending
+   *  rule, so the two sides are one run drawn twice, and "hold about the same", "pay about the same", "spend about the
+   *  same" would each report a finding no chart ran (R18: a style-only change never reads as the two sides being the
+   *  same). This line stands in their place: the pair named, why nothing differs HERE (insight 174: an equal chart reads
+   *  as broken), then where the rule is read.
+   *  WHY (`why`): on a chart of years (`charts`) the reason is the charts' own, they draw both with spending as entered.
+   *  On the chart of what each side holds as retirement begins that reason would be FALSE (the review's F1): a spending
+   *  rule does nothing before the first year no one works (R5a), so those bars match with the rule too, and the line
+   *  says so with the figure (`begin`; `today` on the all-retired route, where the bar is the balance as entered; `gone`
+   *  where both run out before retirement begins).
+   *  WHERE (`where`), in Probability's own words for the place (insight 206: a pointer names where it lands, and only
+   *  what is there): each side's row, the one row, the row that says why none is worked out, or that it is still being
+   *  worked out (these tabs can draw before a rule's reading lands: a reading in flight is never called "not worked
+   *  out"); nothing at all where no side shows a rule row (`unshown`). On the date route no what-if is read with a rule
+   *  (R12), said as that scope and never as a reading your plan has: then R23's own clause for the other tabs (`where`,
+   *  which says whether your plan's date with the rule is found, later, missing or not worked out), or, where your plan
+   *  holds no style, that only a rule your plan itself holds is read.
+   *  `a` opens the sentence as its picker shows it; `b` is the other side's name inside one. */
+  analysisStyleOnly: (
+    a: string,
+    b: string,
+    where:
+      | { readonly kind: 'both' }
+      | { readonly kind: 'one'; readonly rule: string; readonly side: string }
+      | { readonly kind: 'unread'; readonly rule: string; readonly side: string }
+      | { readonly kind: 'pending' }
+      | { readonly kind: 'unshown' }
+      | { readonly kind: 'date-plan'; readonly where: string }
+      | { readonly kind: 'date-what-if' },
+    why:
+      | { readonly kind: 'charts' }
+      | { readonly kind: 'today'; readonly fig: string }
+      | { readonly kind: 'begin'; readonly fig: string; readonly steady: boolean }
+      | { readonly kind: 'gone'; readonly year: number; readonly steady: boolean } = { kind: 'charts' },
+  ): string => {
+    const market = (steady: boolean): string => `in the ${steady ? 'steady' : 'rough'} market`
+    const reason =
+      why.kind === 'charts'
+        ? 'These charts draw both with spending as entered, so no difference shows here.'
+        : why.kind === 'today'
+          ? `That changes nothing you hold today: both begin with $${why.fig} invested.`
+          : why.kind === 'begin'
+            ? `A spending rule changes nothing until work stops, so both begin retirement with ~$${why.fig} invested, ${market(why.steady)}.`
+            : `A spending rule changes nothing until work stops, and both run out of money in ${why.year}, before their first year with no pay, ${market(why.steady)}.`
+    const head = `${a} and ${b} differ only in how spending reacts to the markets. ${reason}`
+    switch (where.kind) {
+      case 'both':
+        return `${head} Each side’s reading with its rule is on the Probability tab, the first row under its ring.`
+      case 'one':
+        return `${head} The reading with ${where.rule} is on the Probability tab, the first row under ${where.side}.`
+      case 'unread':
+        return `${head} On the Probability tab, the reading with ${where.rule} under ${where.side} is not worked out; its row says why.`
+      case 'pending':
+        return `${head} The reading with the spending rule is still being worked out, on the Probability tab.`
+      case 'unshown':
+        return head
+      case 'date-plan':
+        return `${head} While you’re still working, no what-if is read with a spending rule. ${where.where}`
+      case 'date-what-if':
+        return `${head} While you’re still working, no what-if is read with a spending rule: only a rule your plan itself holds is.`
+    }
+  },
   /** The steady path beside the many futures (the register's *Three "middle" end balances for one plan…*), on Comparisons'
    *  assets chart, the one chart that prints the steady path's end figure: `more` joins `analysisSteadyWhat`'s paragraph
    *  (the cautious direction: the one path runs low), `less` joins the metric itself (the rosy direction: the one path's

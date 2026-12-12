@@ -36,6 +36,12 @@
  *   the all-retired route row one's opening is the balance the household entered: the chart is "Invested assets today",
  *   its figures exact with no "~" and no market (X4). A side whose money runs out says so in the notes (O2).
  *
+ * A STYLE-ONLY PAIR (KTD16, gap 9's U7): the two sides differ only in their spending style (`AnalysisInput.styleOnly`,
+ * Probability's own pair test). No table lane carries a spending rule, so both lines are one run, and wherever a metric
+ * would say the two hold or pay about the same, `styleOnlyLine` says instead that these charts draw both with spending as
+ * entered, and where the rule is read. On the third chart the reason is its own: a spending rule changes nothing before
+ * work stops, so both begin with the one figure. A comparison that does differ keeps its own sentence.
+ *
  * WITH NO WHAT-IF OPEN beside your plan there is one side: your plan alone, and a line saying how to set something
  * beside it (never a second line copied from the first). The net worth chart is left out: B9 holds no home or other
  * property, so a net worth would be the invested assets less any loans, poorer than the household is (the loans are
@@ -65,6 +71,7 @@ import {
   ranOutNote,
   retiredPaidRows,
   startTotal,
+  styleOnlyLine,
   survivorIn,
   workingPaidRows,
   yearOf,
@@ -178,17 +185,28 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     })
     const gone = shown.find((x) => x.o.row === undefined)
     const metric = (() => {
-      if (gone !== undefined) return slots.cmpAtRetirementGone(gone.s.title, endOf(gone.s).year, steady)
+      if (gone !== undefined) {
+        // A style-only pair, both gone in one year: KTD16's line. A spending rule does nothing before work stops (R5a), so
+        // both run out then with the rule too, and the line says that, never that these charts leave the rule out.
+        const bothGone = shown.every((x) => x.o.row === undefined && endOf(x.s).year === endOf(gone.s).year)
+        return styleOnlyLine(input, alt, cmp, bothGone, { kind: 'gone', year: endOf(gone.s).year, steady }) ?? slots.cmpAtRetirementGone(gone.s.title, endOf(gone.s).year, steady)
+      }
       if (spine) {
         if (single) return slots.cmpTodayOne(cmp.title, formatEnteredDollar(shown[0]!.o.value))
         const d = direction(shown[0]!.o.value, shown[1]!.o.value, formatEnteredDollar)
-        return d.dir === 'same' ? slots.cmpTodaySame(formatEnteredDollar(shown[1]!.o.value)) : slots.cmpTodayMore(alt!.title, d.fig, d.dir, cmp.mid)
+        return d.dir === 'same'
+          ? (styleOnlyLine(input, alt, cmp, true, { kind: 'today', fig: formatEnteredDollar(shown[1]!.o.value) }) ?? slots.cmpTodaySame(formatEnteredDollar(shown[1]!.o.value)))
+          : slots.cmpTodayMore(alt!.title, d.fig, d.dir, cmp.mid)
       }
       if (single) return slots.cmpAtRetirementOne(cmp.title, formatDeltaDollar(shown[0]!.o.value), steady)
       const a = shown[0]!.o.value
       const b = shown[1]!.o.value
       const d = direction(a, b, formatDeltaDollar)
-      return d.dir === 'same' ? slots.cmpAtRetirementSame(formatDeltaDollar(b), steady) : slots.cmpAtRetirement(alt!.title, d.fig, d.dir, cmp.mid, steady)
+      return d.dir === 'same'
+        ? // The bars are each side's opening as retirement begins, which a spending rule cannot have moved: the line's
+          // reason here is that, with the figure, never "these charts draw both with spending as entered" (false here).
+          (styleOnlyLine(input, alt, cmp, true, { kind: 'begin', fig: formatDeltaDollar(b), steady }) ?? slots.cmpAtRetirementSame(formatDeltaDollar(b), steady))
+        : slots.cmpAtRetirement(alt!.title, d.fig, d.dir, cmp.mid, steady)
     })()
     // A side whose money runs out says so (O2): its bar is real money, so the bar stays, and the note says the rest. The
     // bars draw one day, not years, so the note stops at the run-out (never "the years shown stop there").
@@ -249,8 +267,13 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
         : slots.cmpOneAt(cmp.title, formatDeltaDollar(at(cmp)), ages, when, steady)
       : (() => {
           // Both run out by that year: neither holds anything, so never "about the same invested".
-          if (endOf(alt!).ranOut && endOf(cmp).ranOut && endOf(alt!).year === year && endOf(cmp).year === year) return slots.cmpBothRanOut(alt!.title, cmp.mid, ages, when, steady)
+          const bothOut = endOf(alt!).ranOut && endOf(cmp).ranOut && endOf(alt!).year === year && endOf(cmp).year === year
           const d = direction(at(alt!), at(cmp), formatDeltaDollar)
+          // A style-only pair (KTD16): the lines are one run drawn twice, so never "about the same" (nor "both run out":
+          // the ran-out note below names both), but why nothing differs here and where the rule is read.
+          const styled = styleOnlyLine(input, alt, cmp, bothOut || d.dir === 'same')
+          if (styled !== null) return styled
+          if (bothOut) return slots.cmpBothRanOut(alt!.title, cmp.mid, ages, when, steady)
           return slots.cmpMoreAt(alt!.title, d.fig, d.dir, ages, when, cmp.mid, steady)
         })()
     const out = aloneRanOut ? undefined : ranOutNote(sides, steady, year)
@@ -374,7 +397,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     series: series as unknown as readonly [PairSeries, PairSeries],
     lattice,
     axisDollar: mmAxisFormatterFor(lattice.ceiling),
-    metric: slots.cmpTaxMore(alt!.mid, d.fig, d.dir, from, through, cmp.mid, steady),
+    metric: styleOnlyLine(input, alt, cmp, d.dir === 'same') ?? slots.cmpTaxMore(alt!.mid, d.fig, d.dir, from, through, cmp.mid, steady),
     notes: [
       ...(out !== undefined ? [out] : []),
       ...(left.length > 0 ? [slots.cmpTaxStartsAfter(from, leftOut)] : []),

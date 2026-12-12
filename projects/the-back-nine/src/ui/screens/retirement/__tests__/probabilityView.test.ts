@@ -1308,6 +1308,8 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(v.sharedNotes).toContain(spendingBasisLine(sr.spendingBasis))
     expect(v.halves.alternative.rows.map((r) => r.kind)).toEqual(v.halves.compared.rows.filter((r) => r.kind !== 'rule').map((r) => r.kind))
     expect(v.metrics.difference).toBe('These differ only in how spending reacts to the markets. The reading with Guardrails is the first row under Your plan.')
+    // The same pair, as the fact the comparing tabs word (`AnalysisInput.styleOnly`).
+    expect(v.styleOnly).toEqual({ kind: 'one', rule: 'Guardrails', side: 'Your plan' })
     expect(v.metrics.differenceReserve.length).toBeGreaterThanOrEqual(v.metrics.difference!.length)
     expect(v.facts?.map((g) => [g.side, g.heading])).toEqual([['compared', 'Your plan, with Guardrails: 9 of 10']])
   })
@@ -1325,6 +1327,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       ['compared', 'Your plan, with Guardrails: 9 of 10'],
     ])
     expect(v.metrics.difference).toBe('These differ only in how spending reacts to the markets. Each side’s reading with its rule is the first row under its ring.')
+    expect(v.styleOnly).toEqual({ kind: 'both' })
     expect(v.ruleSpoken).toEqual({
       alternative: `New what-if: With Floor and Ceiling: better than 9 in 10. ${FC_LOW('this what-if')}`,
       compared: `Your plan: With Guardrails: 9 of 10. ${G_DRIFT_PLAN}`,
@@ -1336,8 +1339,10 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const planUnread = runWith(headline(7, 'borderline'), { kind: 'unread', style: 'guardrails', reason: 'x' })
     const none = view(G_PLAN, planUnread, { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: readyView(G_READING, G_READING, { ...headlineExtras(planUnread), rule: unread }) } })
     expect(none.metrics.difference).toBe('These differ only in how spending reacts to the markets. The reading with Floor and Ceiling under New what-if is not worked out; its row says why.')
+    expect(none.styleOnly).toEqual({ kind: 'unread', rule: 'Floor and Ceiling', side: 'New what-if' })
     const one = view(G_PLAN, planUnread, { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: readyView(G_READING, G_READING, { ...headlineExtras(planUnread), rule: read(FC_FACTS, headline(9)) }) } })
     expect(one.metrics.difference).toBe('These differ only in how spending reacts to the markets. The reading with Floor and Ceiling is the first row under New what-if.')
+    expect(one.styleOnly).toEqual({ kind: 'one', rule: 'Floor and Ceiling', side: 'New what-if' })
   })
 
   it('H2: the style-only test compares the other levers as a set, in any order', () => {
@@ -1375,6 +1380,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(v.facts?.find((g) => g.side === 'alternative')?.loading).toBe(true)
     expect(v.facts?.find((g) => g.side === 'alternative')?.reserve).toHaveLength(2)
     expect(v.ruleSpoken.alternative, 'in flight: nothing to speak yet').toBeNull()
+    expect(v.styleOnly, 'a landed reading held under a new run in flight: still in flight for the comparing tabs').toEqual({ kind: 'pending' })
     expect(typeof v.ruleSpoken.compared).toBe('string')
     // Nothing landed in this pick: the seat holds, the row saying it is loading; the half and its facts unfaded alike.
     const fresh = view(RETIRED, RETIRED_RUN, { whatIf: { pick: 'new', bundle: [styleLever('guardrails')], view: null } })
@@ -1383,6 +1389,17 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(fresh.facts?.find((g) => g.side === 'alternative')?.loading).toBe(fresh.halves.alternative.loading)
     expect(fresh.caveatSeat, 'the style is known from the bundle: the caveat moves from the first frame').toBe('metrics')
     expect(fresh.ruleSpoken).toEqual({ alternative: null })
+    // The comparing tabs can draw before this reading lands: the pair they are handed says it is in flight, never that
+    // it is "not worked out" (the difference cell itself prints nothing until both sides have landed).
+    expect(fresh.styleOnly).toEqual({ kind: 'pending' })
+    expect(fresh.metrics.difference).toBeNull()
+    // The what-if's own run failed, so neither side shows a rule row: still a style-only pair for the comparing tabs
+    // (R18 holds there too), with no reading claimed (`unshown`), never nothing at all.
+    const failed: WhatIfSlotView = { kind: 'shown', many: { kind: 'error' }, steady: { kind: 'loading' }, rough: { kind: 'loading' }, planHealth: { kind: 'loading' } }
+    const errored = view(RETIRED, RETIRED_RUN, { whatIf: { pick: 'new', bundle: [styleLever('guardrails')], view: failed } })
+    expect(ruleRow(errored.halves.alternative), '[test setup] no rule row on the failed side').toBeUndefined()
+    expect(ruleRow(errored.halves.compared), '[test setup] nor on your plan, which holds no style').toBeUndefined()
+    expect(errored.styleOnly).toEqual({ kind: 'unshown' })
   })
 
   it('the real `floorceiling` run (the engine’s own reading): its row, its figure and fact 4’s exact dollars', () => {
@@ -1739,6 +1756,8 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     const v = dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), { whatIf: { pick: 'new', bundle: [styleLever('floor-and-ceiling')], view: readyView(planOf(5), planOf(5)) } })
     expect(v.halves.alternative.rows).toEqual([])
     expect(v.metrics.difference).toBe(STYLED_LINE)
+    expect(v.styleOnly, 'the pair, for the comparing tabs: the scope, then R23’s own clause for the other tabs').toEqual({ kind: 'date-plan', where: v.intro.where!.elsewhere })
+    expect(v.intro.where!.elsewhere).toBe('Your plan’s date with Guardrails is on the Probability tab.')
     expect(v.metrics.differenceReserve).toBe(STYLED_LINE)
     expect(v.metrics.difference).not.toMatch(/\bcount\b/)
     // Turning the plan's rule off on the what-if side: the same line.
@@ -1750,11 +1769,13 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     const added = dateView(DIP, HERO, undefined, { whatIf: { pick: 'new', bundle: [styleLever('guardrails')], view: readyView(planOf(5), planOf(5)) } })
     expect(added.metrics.difference).toBe('Both rings read spending as entered. While you’re still working, a spending rule is read only on your plan, not on a what-if.')
     expect(added.metrics.differenceReserve).toBe(added.metrics.difference)
+    expect(added.styleOnly).toEqual({ kind: 'date-what-if' })
     expect(added.ruleDate, 'a what-if side carries no rule date').toBeUndefined()
     expect(added.ruleSpoken).toEqual({})
     // A non-style what-if over the styled plan: the plain difference line, as before.
     const spend = dateView(G_DIP, HERO, ruleRead(confirmed(DIP_CURVE, 3)), { whatIf: { pick: 'new', bundle: SPEND_LEVER, view: readyView(planOf(5), planOf(5)) } })
     expect(spend.metrics.difference).toBe(slots.workbenchRailEven(dateOddsText(DIP_CURVE[5]!.quantizedLowerBound)))
+    expect(spend.styleOnly, 'a pair that differs in another lever is no style-only pair').toBeUndefined()
   })
 
   it('Odds by stop year carries the same block and its facts; there the pointer says the facts are below (they follow)', () => {

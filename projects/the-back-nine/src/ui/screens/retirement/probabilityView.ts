@@ -304,6 +304,23 @@ export interface OddsChartView {
   }
 }
 
+/** A style-only pair (KTD16), by where the spending rule is read on Probability. The retired route: both sides' rule rows
+ *  read (`both`), one side's (`one`: the rule and the side it sits under), or none (`unread`: the row that says why);
+ *  and `pending` while a side's rule reading is still in flight (the tabs can draw before it lands; the difference cell
+ *  cannot, so it never words this one), and `unshown` where neither side shows a rule row at all (a styled side's run
+ *  failed): the tabs then claim no reading anywhere. The date route, where no what-if side shows a rule reading (R12):
+ *  your plan holds a style (`date-plan`, with R23's own clause for the other tabs, which says whether its date with the
+ *  rule is found, later, missing or not worked out), or your plan holds none and the what-if's rule has no reading
+ *  (`date-what-if`). */
+export type StyleOnlyPair =
+  | { readonly kind: 'both' }
+  | { readonly kind: 'one'; readonly rule: string; readonly side: string }
+  | { readonly kind: 'unread'; readonly rule: string; readonly side: string }
+  | { readonly kind: 'pending' }
+  | { readonly kind: 'unshown' }
+  | { readonly kind: 'date-plan'; readonly where: string }
+  | { readonly kind: 'date-what-if' }
+
 export type ProbabilityView =
   | {
       readonly kind: 'reading'
@@ -344,6 +361,10 @@ export type ProbabilityView =
        *  that side's rule reading is in flight, its row and its caption's first sentence once landed, absent where the side
        *  shows no rule. Per side, so a landing never re-speaks the other side's reading (the review's H8). */
       readonly ruleSpoken: { readonly alternative?: string | null; readonly compared?: string | null }
+      /** KTD16's pair: the two sides differ only in their spending style (the one pair test, made here), with where the
+       *  rule is read. The difference cell words it; so do Comparisons and Retirement Details, whose table lanes carry no
+       *  rule (`AnalysisInput.styleOnly`). Absent on every other pair. */
+      readonly styleOnly?: StyleOnlyPair
       readonly bars?: BarsView
       /** The retired route with every median at $0 (half or more of the futures use their savings up first): the words
        *  in the bars' place, never a silently missing picture. */
@@ -1322,16 +1343,43 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // while you are still working.
   const dateStyleOnlyLine = ruleDate !== null ? slots.probabilityRuleDateStyleOnlyPlan(ANCHOR_WORDS[ruleAnchor]) : copy.probabilityRuleDateWhatIfStyleOnly
   // A side counts only where its rule is read; with none read, the line says the reading is not worked out (H10).
-  const styleOnlyLineFor = (a: RuleSide | null, c: RuleSide | null): string | null => {
-    if (!styleOnly) return null
-    if (ruleRead(a) && ruleRead(c)) return copy.probabilityRuleStyleOnlyBoth
-    if (ruleRead(a)) return slots.probabilityRuleStyleOnlyOne(RULE_NAME[styleOfSource(a.src)], altRuleName)
-    if (ruleRead(c)) return slots.probabilityRuleStyleOnlyOne(RULE_NAME[styleOfSource(c.src)], rightName)
-    if (a !== null) return slots.probabilityRuleStyleOnlyNone(RULE_NAME[styleOfSource(a.src)], altRuleName)
-    if (c !== null) return slots.probabilityRuleStyleOnlyNone(RULE_NAME[styleOfSource(c.src)], rightName)
+  // The pair as a fact (`StyleOnlyPair`), worded here for the difference cell and by the tabs that compare the two sides
+  // from table lanes (`slots.analysisStyleOnly`): one pair test, one reading of where the rule is read.
+  const styleOnlyPairFor = (a: RuleSide | null, c: RuleSide | null): StyleOnlyPair | null => {
+    if (ruleRead(a) && ruleRead(c)) return { kind: 'both' }
+    if (ruleRead(a)) return { kind: 'one', rule: RULE_NAME[styleOfSource(a.src)], side: altRuleName }
+    if (ruleRead(c)) return { kind: 'one', rule: RULE_NAME[styleOfSource(c.src)], side: rightName }
+    if (a !== null) return { kind: 'unread', rule: RULE_NAME[styleOfSource(a.src)], side: altRuleName }
+    if (c !== null) return { kind: 'unread', rule: RULE_NAME[styleOfSource(c.src)], side: rightName }
     return null
   }
-  const styleOnlyLine = !styleOnly ? null : retired ? styleOnlyLineFor(altRule, cmpRule) : dateStyleOnlyLine
+  const readPair: StyleOnlyPair | null = !styleOnly
+    ? null
+    : retired
+      ? styleOnlyPairFor(altRule, cmpRule)
+      : ruleDate !== null
+        ? { kind: 'date-plan', where: ruleDateWhere(RULE_NAME[ruleDate.style], ruleDate.words, ruleAnchor, chart).elsewhere }
+        : { kind: 'date-what-if' }
+  const styleOnlyLine =
+    readPair === null
+      ? null
+      : readPair.kind === 'both'
+        ? copy.probabilityRuleStyleOnlyBoth
+        : readPair.kind === 'one'
+          ? slots.probabilityRuleStyleOnlyOne(readPair.rule, readPair.side)
+          : readPair.kind === 'unread'
+            ? slots.probabilityRuleStyleOnlyNone(readPair.rule, readPair.side)
+            : dateStyleOnlyLine
+  // What the tabs are handed. The difference cell prints only once both sides' readings have landed; the tabs print as
+  // soon as their own table rows are ready, which can be while a side's rule reading is still in flight. A reading in
+  // flight is never called "not worked out" there (`pending`). And a style-only pair with no rule row on either side (a
+  // styled side's run failed) still reaches them (`unshown`): R18 holds there too, with no reading claimed.
+  const ruleInFlight = (r: RuleSide | null): boolean => r !== null && (r.loading || r.src.kind === 'pending')
+  const styleOnlyPair: StyleOnlyPair | null = !styleOnly
+    ? null
+    : retired && (ruleInFlight(altRule) || ruleInFlight(cmpRule))
+      ? { kind: 'pending' }
+      : (readPair ?? { kind: 'unshown' })
 
   // ── The difference line: the two PRINTED counts, and nothing else (insight 099) ──
   // A side's printed reading: the plan's own for an empty bundle, the run's once it lands current, else none yet.
@@ -1618,6 +1666,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
     ...(movedNotes !== undefined ? { movedNotes } : {}),
     caveatSeat,
     ruleSpoken,
+    ...(styleOnlyPair !== null ? { styleOnly: styleOnlyPair } : {}),
     ...(bars !== undefined ? { bars } : {}),
     ...(answer.kind === 'headline' && bars === undefined && compared.barMedian !== undefined ? { barsNone: copy.probabilityBarNone } : {}),
     metrics: {

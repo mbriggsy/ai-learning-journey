@@ -1778,6 +1778,22 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     cmpBothRanOut: slots.cmpBothRanOut('New what-if', 'your plan', 'Sam’s age 83', '2044, Alex’s age 85 on the chart', true),
     cmpAtRetirement: slots.cmpAtRetirement('New what-if', '80,000', 'more', 'your plan', true),
     cmpAtRetirementSame: slots.cmpAtRetirementSame('1,200,000', true),
+    analysisStyleOnly: [
+      ...(
+        [
+          { kind: 'both' },
+          { kind: 'one', rule: 'Guardrails', side: 'New what-if' },
+          { kind: 'unread', rule: 'Floor and Ceiling', side: 'Your plan' },
+          { kind: 'pending' },
+          { kind: 'unshown' },
+          { kind: 'date-plan', where: slots.probabilityRuleDateWhere('Guardrails', 'unread', 'on the Probability tab') },
+          { kind: 'date-what-if' },
+        ] as const
+      ).map((w) => slots.analysisStyleOnly('New what-if', 'your plan', w)),
+      slots.analysisStyleOnly('New what-if', 'your plan', { kind: 'both' }, { kind: 'today', fig: '1,118,400' }),
+      slots.analysisStyleOnly('New what-if', 'your plan', { kind: 'date-what-if' }, { kind: 'begin', fig: '1,200,000', steady: true }),
+      slots.analysisStyleOnly('New what-if', 'your plan', { kind: 'date-what-if' }, { kind: 'gone', year: 2029, steady: false }),
+    ].join(' '),
     cmpAtRetirementOne: slots.cmpAtRetirementOne('Your plan', '1,200,000', true),
     cmpAtRetirementGone: slots.cmpAtRetirementGone('New what-if', 2029, true),
     cmpTodayOne: slots.cmpTodayOne('Your plan', '1,118,400'),

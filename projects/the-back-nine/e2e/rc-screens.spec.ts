@@ -657,6 +657,52 @@ async function assertRuleFrameAfterLanding(page: Page, who: string): Promise<voi
   expect(f.caveat, `${who}: the caveat inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
 }
 
+/** KTD16 on the tabs that compare the two sides from table lanes (R18), with a style-only what-if landed: each of
+ *  Comparisons' charts of years and Retirement Details' two comparisons opens its metric with the line (the charts'
+ *  reason: they draw both with spending as entered); the chart of what each side begins with gives its own reason
+ *  instead (a spending rule changes nothing by then), with the same pointer; both sides are drawn, and no metric says
+ *  the two hold, pay or spend about the same; the caveat inside the first frame (a landed what-if: the handle may
+ *  follow, plan 4.0's amendment). The tray is shut first. */
+async function assertStyleOnlyTabs(page: Page, seed: string, where: Parameters<typeof slots.analysisStyleOnly>[2], route: 'retired' | 'date'): Promise<void> {
+  const sides = [copy.probabilityPickNew, copy.probabilityPlanTitle.toLowerCase()] as const
+  const line = slots.analysisStyleOnly(...sides, where)
+  // The same pointer after the starting chart's own reason: the line's words past any reason (the figure is the page's).
+  const begins = slots.analysisStyleOnly(...sides, where, route === 'retired' ? { kind: 'today', fig: '0' } : { kind: 'begin', fig: '0', steady: true })
+  const [opens, closes] = begins.split(route === 'retired' ? '$0' : '~$0') as [string, string]
+  if ((await tray(page).count()) > 0) {
+    await trayHandle(page).click()
+    await expect(tray(page)).toHaveCount(0)
+  }
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const read = async (who: string): Promise<void> => {
+    const metric = (await rc17Metrics(page)).join(' ')
+    const box = await page.evaluate(() => {
+      const m = document.querySelector('[data-analysis-metric]')!.getBoundingClientRect()
+      return { top: m.top, bottom: m.bottom, width: m.width }
+    })
+    console.log(`[u7-style-only-tabs] ${who}: metric ${JSON.stringify(box)}`)
+    if (who.endsWith(' begins')) {
+      expect(metric.startsWith(opens) && metric.endsWith(closes), `${who}: KTD16’s line with the starting chart’s own reason and its figure, got “${metric}”`).toBe(true)
+      expect(metric, `${who}: never the charts’ reason here (the bars match with the rule too)`).not.toContain('These charts draw both')
+    } else expect(metric.startsWith(line), `${who}: the metric opens with KTD16’s line, got “${metric}”`).toBe(true)
+    expect(metric, `${who}: never that the two hold the same`).not.toMatch(/about the same|nothing that differs/)
+    await assertRc17Frame(page, who, { handleMayFollow: true })
+    await assertOneVisibleCaveat(page, REAL.height)
+  }
+  await toAnalysisTab(page, seed, RC17_TABS[0])
+  await expect(page.locator('[data-chart="cmp-pair"] .highcharts-series'), `${seed}: two sides drawn`).toHaveCount(2)
+  await read(`${seed} style-only assets`)
+  await pickRc17Chart(page, copy.cmpChartTax)
+  await read(`${seed} style-only ${copy.cmpChartTax}`)
+  await pickRc17Chart(page, route === 'retired' ? copy.cmpChartToday : copy.cmpChartAtRetirement)
+  await read(`${seed} style-only begins`)
+  await toAnalysisTab(page, seed, RC17_TABS[2])
+  for (const chart of [copy.rdChartIncomeComparison, copy.rdChartSpendingComparison]) {
+    await pickRc17Chart(page, chart)
+    await read(`${seed} style-only ${chart}`)
+  }
+}
+
 test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr, compact mode)`, () => {
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
   for (const seed of RULE_SEEDS) {
@@ -711,8 +757,8 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     })
   }
 
-  test('?seed=floorceiling: a style-only what-if (Guardrails beside the plan’s Floor and Ceiling) lands without moving the rule rows, their captions, the difference cell, the caveat, the facts or the handle; KTD16’s line, never "Both read"', async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 240_000)
+  test('?seed=floorceiling: a style-only what-if (Guardrails beside the plan’s Floor and Ceiling) lands without moving the rule rows, their captions, the difference cell, the caveat, the facts or the handle; KTD16’s line, never "Both read"; and on Comparisons and Retirement Details KTD16’s line, never "about the same"', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 420_000)
     await liveEngine(page) // the arm watches the what-if's run in flight
     await enterStyledProbability(page, 'floorceiling')
     await trayHandle(page).click()
@@ -735,6 +781,8 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     await expect(page.locator('[data-rule-facts-group="alternative"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPickNew, copy.spendStyleGuardrails, slots.xOfTenAtCeiling()))
     await expect(page.locator('[data-rule-facts-group="compared"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPlanTitle, copy.spendStyleFloorCeiling, slots.xOfTenAtCeiling()))
     await assertRuleFrameAfterLanding(page, 'floorceiling style-only')
+    // The tabs that compare the two sides from table lanes, which carry no rule: both sides are one run drawn twice.
+    await assertStyleOnlyTabs(page, 'floorceiling', { kind: 'both' }, 'retired')
   })
 
   test('?seed=budgetguardrails: a non-style what-if over the styled plan (an extra line lowered) keeps each half’s own caption from Refresh on; the rule rows, captions, difference cell and caveat hold still at the landing; every row and caption inside the frame', async ({ page }) => {
@@ -958,8 +1006,8 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     await expect(page.locator('[data-half="alternative"] [data-reading-row]'), 'a what-if side shows no rule reading on this route').toHaveCount(0)
   })
 
-  test('?seed=dateguardrails: the block (with its figure where its state carries one) and the caveat closing the key-metric column inside the first frame; one caveat; the Medicare notes stay where they were (none to move)', async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 120_000)
+  test('?seed=dateguardrails: the block (with its figure where its state carries one) and the caveat closing the key-metric column inside the first frame; one caveat; the Medicare notes stay where they were (none to move); a style-only what-if (keeps pace with inflation) reads KTD16’s date-route line on Probability, Comparisons and Retirement Details', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 420_000)
     await enterStyledDateProbability(page, 'dateguardrails')
     await assertOneVisibleCaveat(page, REAL.height)
     const f = await dateRuleFrame(page)
@@ -976,6 +1024,20 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect(f.leadBox, `the lead’s box is one line (${f.leadLine} px) tall`).toBeLessThanOrEqual(f.leadLine * 1.5)
     expect(f.tabRow - f.tabList, 'the folder tabs’ row keeps the tabs’ own height').toBeLessThanOrEqual(0.5)
     await noSidewaysScroll(page, 'dateguardrails REAL Probability, styled')
+    // KTD16 on this route: the what-if turns the plan's rule off. A what-if side shows no rule reading here (R12), so
+    // the difference cell and the comparing tabs say only your plan's rule is read.
+    await trayHandle(page).click()
+    await expect(tray(page), 'the tray never opened').toBeVisible()
+    const row = tray(page).locator('[data-tray-row="spending-style"]')
+    await row.scrollIntoViewIfNeeded()
+    await row.getByRole('combobox', { name: copy.trayStyleTitle }).click()
+    await page.getByRole('option', { name: copy.spendStyleNone, exact: true }).click()
+    await tray(page).getByRole('button', { name: copy.trayRefresh }).first().click()
+    await expect(page.locator('[data-difference] > span').first(), 'the style-only what-if never landed').toContainText('only your plan’s spending rule is read', { timeout: 180_000 })
+    await expect(page.locator('main.result [aria-busy="true"]'), 'something is still busy').toHaveCount(0, { timeout: 180_000 })
+    const where = await page.locator('[data-intro-where]').innerText()
+    expect(where, 'R23’s clause on this seed, as the other tabs print it').toBe(slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', copy.probabilityRuleDateAtStopping))
+    await assertStyleOnlyTabs(page, 'dateguardrails', { kind: 'date-plan', where: slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', copy.probabilityRuleDateAtTab) }, 'date')
   })
 })
 

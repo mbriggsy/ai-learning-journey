@@ -51,6 +51,7 @@ const input = (o: Partial<AnalysisInput> = {}): AnalysisInput => ({
   roughWhat: 'ROUGH WHAT',
   readOnly: false,
   planFan: null,
+  styleOnly: null,
   ...o,
 })
 
@@ -1025,5 +1026,138 @@ describe('the two sides (the shell’s mapping, `analysisSides`)', () => {
       expect(s.alternative, rightPick).toEqual({ id: 'alternative', title: 'Your plan', mid: 'your plan', rows: PLAN, plan: true })
       expect(s.compared, rightPick).toEqual({ id: 'compared', title: rightTitle, mid, rows: RIGHT })
     }
+  })
+})
+
+/**
+ * KTD16 on the tabs that compare the two sides from table lanes (gap 9's U7; R18: a style-only change never reads as the
+ * two sides being the same on any tab that compares them). No table lane carries a spending rule, so a style-only pair is
+ * one run drawn twice: the same rows on both sides, as here. `styleOnly` is Probability's own pair (its tests pin it).
+ */
+describe('a style-only pair on the comparing tabs (KTD16)', () => {
+  const BOTH = { kind: 'both' } as const
+  const PAIR = 'New what-if and your plan differ only in how spending reacts to the markets.'
+  const HEAD = `${PAIR} These charts draw both with spending as entered, so no difference shows here.`
+  const POINTER = 'Each side’s reading with its rule is on the Probability tab, the first row under its ring.'
+  const LINE = `${HEAD} ${POINTER}`
+  const DATE_WHERE = 'Your plan’s date with Guardrails is on the Probability tab.'
+  const DATE_PLAN = { kind: 'date-plan', where: DATE_WHERE } as const
+  const SAME = /about the same|nothing that differs/i
+  const twin = (meta: TableMeta = RETIRED.meta, rows: readonly LedgerYearRow[] = RETIRED.rows): Partial<AnalysisInput> => ({
+    compared: side('compared', ready(rows, meta)),
+    alternative: side('alternative', ready(rows, meta)),
+  })
+  const cmp = (chart: ComparisonsChart, o: Partial<AnalysisInput>) => comparisonsView({ ...input(o), chart })
+  const rd = (chart: RetirementDetailsChart, o: Partial<AnalysisInput>) => retirementDetailsView({ ...input(o), chart })
+  const wordsOf = (v: ReturnType<typeof comparisonsView> | ReturnType<typeof retirementDetailsView>): string =>
+    v.kind === 'words' ? v.words : [...('metric' in v ? [v.metric] : v.metrics), ...v.notes].join(' ')
+  const metricOf = (v: ReturnType<typeof comparisonsView> | ReturnType<typeof retirementDetailsView>): string => {
+    if (!('metric' in v)) throw new Error(v.kind)
+    return v.metric
+  }
+
+  it('the line by hand, for each place the rule is read: both rows, the one row, the row that says why none is, a reading still in flight, no row at all, and on the date route your plan’s own clause or no rule on a what-if', () => {
+    const of = (w: Parameters<typeof slots.analysisStyleOnly>[2]) => slots.analysisStyleOnly('New what-if', 'your plan', w)
+    expect(of(BOTH)).toBe(LINE)
+    expect(of({ kind: 'one', rule: 'Guardrails', side: 'New what-if' })).toBe(`${HEAD} The reading with Guardrails is on the Probability tab, the first row under New what-if.`)
+    expect(of({ kind: 'unread', rule: 'Floor and Ceiling', side: 'Your plan' })).toBe(`${HEAD} On the Probability tab, the reading with Floor and Ceiling under Your plan is not worked out; its row says why.`)
+    expect(of({ kind: 'pending' })).toBe(`${HEAD} The reading with the spending rule is still being worked out, on the Probability tab.`)
+    // No side shows a rule row (a styled side's run failed): the line claims no reading anywhere.
+    expect(of({ kind: 'unshown' })).toBe(HEAD)
+    // The date route: the scope (no what-if is read with a rule), then R23's own clause, whatever it says of your plan's date.
+    expect(of(DATE_PLAN)).toBe(`${HEAD} While you’re still working, no what-if is read with a spending rule. ${DATE_WHERE}`)
+    const unread = slots.probabilityRuleDateWhere('Guardrails', 'unread', copy.probabilityRuleDateAtTab)
+    expect(of({ kind: 'date-plan', where: unread }), 'an unread date is never called read').toBe(
+      `${HEAD} While you’re still working, no what-if is read with a spending rule. Your plan’s date with Guardrails isn’t worked out (on the Probability tab).`,
+    )
+    expect(of({ kind: 'date-what-if' }), 'never that your plan holds a rule').toBe(`${HEAD} While you’re still working, no what-if is read with a spending rule: only a rule your plan itself holds is.`)
+  })
+
+  it('Comparisons’ charts of years, both routes: the metric is the line, and no word on the page says the two hold or pay the same', () => {
+    for (const [route, meta, pair] of [['all-retired', RETIRED.meta, BOTH], ['working', WORKING_META, DATE_PLAN]] as const) {
+      const rows = route === 'working' ? withPay() : RETIRED.rows
+      for (const chart of ['assets', 'tax'] as const) {
+        // [test setup] the same pair with no style-only fact keeps today's "same" sentence: the swap is what is under test.
+        expect(wordsOf(cmp(chart, twin(meta, rows))), `[test setup] ${route} ${chart}`).toMatch(SAME)
+        const v = cmp(chart, { ...twin(meta, rows), styleOnly: pair })
+        expect(metricOf(v), `${route} ${chart}`).toBe(slots.analysisStyleOnly('New what-if', 'your plan', pair))
+        expect(wordsOf(v), `${route} ${chart}`).not.toMatch(SAME)
+      }
+    }
+  })
+
+  it('the chart of what each side begins with: the reason is the rule’s own (it changes nothing before work stops), with the figure, never that these charts leave the rule out (the bars match with the rule too)', () => {
+    // The all-retired route: today's balance, as entered.
+    const opening = formatEnteredDollar(startTotal(RETIRED.rows[0]!))
+    expect(metricOf(cmp('at-retirement', twin())), '[test setup] today’s sentence').toBe(slots.cmpTodaySame(opening))
+    const today = cmp('at-retirement', { ...twin(), styleOnly: BOTH })
+    expect(metricOf(today)).toBe(`${PAIR} That changes nothing you hold today: both begin with $${opening} invested. ${POINTER}`)
+    // The working route: each side's opening as its first year with no pay begins.
+    const begin = formatDeltaDollar(startTotal(RETIRED.rows[STOP_T]!))
+    expect(metricOf(cmp('at-retirement', twin(WORKING_META, withPay()))), '[test setup] today’s sentence').toBe(slots.cmpAtRetirementSame(begin, true))
+    const working = cmp('at-retirement', { ...twin(WORKING_META, withPay()), styleOnly: DATE_PLAN })
+    expect(metricOf(working)).toBe(
+      `${PAIR} A spending rule changes nothing until work stops, so both begin retirement with ~$${begin} invested, in the steady market. While you’re still working, no what-if is read with a spending rule. ${DATE_WHERE}`,
+    )
+    for (const v of [today, working]) {
+      expect(wordsOf(v)).not.toMatch(SAME)
+      expect(wordsOf(v), 'never the charts’ reason on this chart').not.toContain('These charts draw both')
+    }
+    // Both run out of money before retirement begins, in one year: the rule never acted on either, said so, both named.
+    const out = ranOutAt(withPay(), 1)
+    expect(metricOf(cmp('at-retirement', twin(WORKING_META, out))), '[test setup] today’s sentence names one side').toBe(slots.cmpAtRetirementGone('New what-if', START + 1, true))
+    const gone = cmp('at-retirement', { ...twin(WORKING_META, out), styleOnly: { kind: 'date-what-if' } })
+    expect(metricOf(gone)).toBe(
+      `${PAIR} A spending rule changes nothing until work stops, and both run out of money in ${START + 1}, before their first year with no pay, in the steady market. While you’re still working, no what-if is read with a spending rule: only a rule your plan itself holds is.`,
+    )
+  })
+
+  it('both sides run out in one year: the line, never "both run out" as a finding; the ran-out note still names both and the years counted', () => {
+    const out = ranOutAt(RETIRED.rows, 6)
+    const v = cmp('assets', { ...twin(RETIRED.meta, out), styleOnly: { kind: 'one', rule: 'Guardrails', side: 'New what-if' } })
+    expect(metricOf(v)).toBe(`${HEAD} The reading with Guardrails is on the Probability tab, the first row under New what-if.`)
+    expect(v.kind !== 'words' && v.notes).toContain(slots.analysisRanOut([{ name: 'new what-if', year: START + 6 }, { name: 'your plan', year: START + 6 }], true, START + 6))
+  })
+
+  it('a comparison that does differ keeps its own sentence: the line never hides a real difference', () => {
+    const more = RETIRED.rows.map((r) => ({ ...r, end: { ...r.end, taxable: r.end.taxable + 50_000 } }))
+    const v = cmp('assets', { compared: side('compared', ready(RETIRED.rows)), alternative: side('alternative', ready(more)), styleOnly: BOTH })
+    expect(metricOf(v)).toContain('has ~$50,000 more invested')
+    // And with one side there is no pair: your plan alone reads as it always does.
+    const one = cmp('assets', { styleOnly: BOTH })
+    expect(metricOf(one)).not.toContain('differ only')
+  })
+
+  it('the steady path’s rosy correction still joins the metric, after the line (insight 208: at the figure’s own level)', () => {
+    const spine = buildSpineParams(DEV_SEEDS.retired)!
+    const fan = simulate(spine, DEV_SEEDS.retired.seed!, { bandFan: true })
+    if (fan.indeterminate || fan.infeasible || fan.distribution.bandFan === undefined) throw new Error('no fan')
+    const last = RETIRED.rows.at(-1)!
+    const own = endTotal(last)
+    const byYear = fan.distribution.bandFan.byYear.map((y) => (y.yearsFromNow === last.t + 1 ? { ...y, p50: own - 100_000, cohortFraction: 0.8 } : y))
+    const v = cmp('assets', {
+      compared: { ...side('compared', ready(RETIRED.rows)), plan: true },
+      alternative: side('alternative', ready(RETIRED.rows)),
+      planFan: { answerKey: 'k1', byYear },
+      styleOnly: BOTH,
+    })
+    expect(metricOf(v)).toBe(`${LINE} ${slots.cmpSteadyMiddle(START + last.t, formatDeltaDollar(own - 100_000), 'less')}`)
+  })
+
+  it('Retirement Details’ two comparisons, both routes: the metric is the line, never the two equal shares in a sentence nor "spend about the same"', () => {
+    for (const [route, meta, pair] of [['all-retired', RETIRED.meta, { kind: 'unshown' }], ['working', WORKING_META, { kind: 'date-what-if' }]] as const) {
+      const rows = route === 'working' ? withPay() : RETIRED.rows
+      for (const chart of ['income-comparison', 'spending-comparison'] as const) {
+        const plain = metricOf(rd(chart, twin(meta, rows)))
+        expect(plain, `[test setup] ${route} ${chart}: today’s sentence`).not.toContain('differ only')
+        const v = rd(chart, { ...twin(meta, rows), styleOnly: pair })
+        expect(metricOf(v), `${route} ${chart}`).toBe(slots.analysisStyleOnly('New what-if', 'your plan', pair))
+        expect(wordsOf(v), `${route} ${chart}`).not.toMatch(SAME)
+        expect(wordsOf(v), `${route} ${chart}`).not.toContain(plain)
+      }
+    }
+    // A side's own chart is no comparison: untouched.
+    const own = rd('spending:alternative', { ...twin(), styleOnly: BOTH })
+    expect(wordsOf(own)).not.toContain('differ only')
   })
 })

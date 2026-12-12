@@ -22,6 +22,10 @@
  *   R2F2), so "spends less in all" never reads as a saving those years paid for; it points at Cash Flows' "Your plan
  *   beside the what-if" only where that form shows these two runs (your plan compared, a what-if beside it).
  *
+ * A STYLE-ONLY PAIR (KTD16, gap 9's U7; `AnalysisInput.styleOnly`): no table lane carries a spending rule, so the two
+ * sides are one run, and where a comparison's metric would print two equal shares or "spend about the same",
+ * `styleOnlyLine` says instead that these charts draw both with spending as entered, and where the rule is read.
+ *
  * THE YEAR THE MONEY RAN OUT draws no column (its row is what the year asked for): a cross-hatched band over it with
  * "Money ran out this year" and no dollar figure, the rows ending there, both said in the key-metric column.
  *
@@ -57,6 +61,7 @@ import {
   retiredPaidRows,
   sharedRetiredWindow,
   startTotal,
+  styleOnlyLine,
   withdrawn,
   yearOf,
   type AnalysisInput,
@@ -281,7 +286,10 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
           pattern: p.pattern,
           shares: sums.map((x) => slots.analysisPercent(pctWords(x.total > 0 ? x.parts[i]! / x.total : 0))),
         })).filter((_, i) => sums.some((x) => x.parts[i]! > 0)),
-        metric: slots.rdIncomeComparison(alt.mid, pctWords(sums[0]!.share ?? 0), cmp.mid, pctWords(sums[1]!.share ?? 0), window.from, window.through, steady),
+        // A style-only pair whose two shares print alike (KTD16): one run drawn twice, so the line that says so.
+        metric:
+          styleOnlyLine(input, alt, cmp, pctWords(sums[0]!.share ?? 0) === pctWords(sums[1]!.share ?? 0)) ??
+          slots.rdIncomeComparison(alt.mid, pctWords(sums[0]!.share ?? 0), cmp.mid, pctWords(sums[1]!.share ?? 0), window.from, window.through, steady),
         notes: [windowNote, ...outNotes, ...(sides.some((s) => inWindow(s).some((r) => r.incomeNotKept > 0)) ? [copy.rdNotKeptShares] : []), ...tail],
         updating: gate.updating,
       }
@@ -315,7 +323,7 @@ export function retirementDetailsView(input: AnalysisInput & { readonly chart: R
       })),
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
-      metric: slots.rdSpendingComparison(alt.mid, d.fig, d.dir, cmp.mid, window.from, window.through, steady),
+      metric: styleOnlyLine(input, alt, cmp, d.dir === 'same') ?? slots.rdSpendingComparison(alt.mid, d.fig, d.dir, cmp.mid, window.from, window.through, steady),
       notes: [windowNote, ...outNotes, spendNote(sides.flatMap(inWindow)), ...beforeNotes, ...tail],
       updating: gate.updating,
     }

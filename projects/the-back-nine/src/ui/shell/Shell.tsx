@@ -1235,6 +1235,8 @@ export default function Shell({
       roughWhat: slots.workbenchRoughWhat(years.start, years.end, ROUGH_WINDOW_YEARS),
       readOnly,
       planFan: planLane.kind === 'ready' ? (planFans.find((f) => f.answerKey === planLane.answerKey) ?? null) : null,
+      // KTD16: Probability's own pair test, for the tabs whose table lanes carry no spending rule.
+      styleOnly: prob.styleOnly ?? null,
     }
   }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans])
   // The panel takes the page's one R13 caveat from Analysis, which owns it (`Analysis.tsx`'s `runs`).

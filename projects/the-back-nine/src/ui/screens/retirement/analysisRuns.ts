@@ -27,6 +27,7 @@ import type { TableMeta } from '../../workbench/tableRun'
 import { copy, slots } from '../../copy'
 import type { TimeAxis } from '../../displaySettings'
 import type { RunRows } from './cashFlowsView'
+import type { StyleOnlyPair } from './probabilityView'
 
 export type AnalysisFuture = 'steady' | 'rough'
 export type SideId = 'alternative' | 'compared'
@@ -85,6 +86,25 @@ export interface AnalysisInput {
   /** Your plan's fan (`PlanFan`), or null where its answer carried none (the no-date route, a run with no positive
    *  year). Comparisons' assets chart reads it for the steady path's middle line (`steadyBesideMiddle`). */
   readonly planFan: PlanFan | null
+  /** KTD16 (gap 9's U7): the two sides differ only in their spending style, by Probability's own pair test
+   *  (`ProbabilityView.styleOnly`, never a second definition), with where the rule is read there; null on every other
+   *  pair and with one side. No table lane carries a rule, so such a pair is one run drawn twice: where a comparison
+   *  would print that the sides hold, pay or spend about the same, `styleOnlyLine` stands in its place. */
+  readonly styleOnly: StyleOnlyPair | null
+}
+
+/** KTD16's line for a comparison that came out even on a style-only pair, else null (the comparison's own sentence
+ *  stands: a real difference is never hidden). Its sides are named the way the sentence it replaces names them. `why`:
+ *  the reason nothing differs on this chart (the charts draw both with spending as entered, unless the caller's chart
+ *  draws a day the rule could not have moved: `slots.analysisStyleOnly`). */
+export function styleOnlyLine(
+  input: Pick<AnalysisInput, 'styleOnly'>,
+  alt: ReadySide | undefined,
+  cmp: ReadySide,
+  even: boolean,
+  why?: Parameters<typeof slots.analysisStyleOnly>[3],
+): string | null {
+  return input.styleOnly === null || alt === undefined || !even ? null : slots.analysisStyleOnly(alt.title, cmp.mid, input.styleOnly, why)
 }
 
 export type SidesGate =

@@ -12183,3 +12183,130 @@ the widest words and the lead line, each candidate on its tightest state: `retir
 `retired-C3-surpluswidestrelief-one-rule-widest.png`, `retired-row-only-A1-recommended-widest.png`,
 `date-D1-datenc-widest.png`, `date-D2-datemixed-widest.png` and `date-D3-datemixed-widest.png`; every state,
 candidate, rule and size is in `shots\all\`.
+
+## U7's seat as ruled, measured by plant (2026-12-12, b9-90)
+
+The council's form (`docs/decisions/spending-rule-council-u7-seat.md`) holds the R13 caveat inside the first frame at
+1440 by 731 on every retired state planted, at every word length: the least room is 39.1 px (`surpluswidestrelief`,
+the widest words, a two-line lead). It holds on two of the three date states (46.4 and 50.7 px with the widest words).
+On `datenc`, whose key-metric column already binds, the caveat lands 55.3 px (shortest words) to 119.9 px (widest)
+past the frame: the ruling's reconvene condition is met there, as the chair predicted. Three more readings bind the
+build: the widest merged lead wraps to two lines; the bars' caption must stay under the halves on a styled plan; and
+with a two-line lead a half's own row and caption at half width end 0.8 px past the frame on two states. Every figure
+is a Windows reading; no plant ran on CI.
+
+### The method
+
+b9-89's harness, unchanged (its driving, its plant and restore functions and its frame reader; "The method" in the
+section above), with three additions for the ruled form. The caveat is moved into a wrapper with Confidence's own
+classes (`mt-3 compact:mt-1`) as the key-metric column's last child, before the bars' caption is re-seated, so the
+caption's arithmetic sees it. The rule's row is planted in each half that holds a rule, with its caption carrying the
+ruled figure (where both halves read the plan the caption is said once in the shared notes, as `shareRowNotes` does).
+The four facts are appended as the left column's last block after the caption is re-seated, so that arithmetic never
+sees them (the ruling). The retired lead is replaced by the merged lead; the date route keeps its date lead and takes
+R23's line under it (+24.3 px), since a date sentence has no count to merge into. Each page was read before any
+plant, after each plant and after the last restore; the restore read equal to the before to 0.1 px on all ten loads.
+One frame was looked at (`A1-FC-frame.png`): the caveat closes the key-metric column, the rows and the lead draw as
+planted.
+
+The planted captions (plants that size the seat, never the row's words). W, the widest not-lower form: the word-law
+clause, the figure with both dollars, the after-a-death pointer and where the facts are ("It reacts to the markets,
+and can’t repair a plan that runs out on a steady market. At Christopher Hartwell’s 90 the typical future spends 81%
+of your plan under it: $390,700 a year against $480,000. Cuts once one of you is on your own are counted apart: all
+four facts are below."; Floor and Ceiling's carries the 1-in-10 low year, "$408,000 against $480,000", and the 64%).
+L, the lower form: R14's clause, the word-law clause, the pointer, no figure. S, the shortest: "It reacts to the
+markets; it can’t fix a plan that falls short on a steady market. At 90 the typical future spends 81% of your plan.
+The four facts are below." The merged lead: W "…futures your plan as entered covers, without <rule>; the rule’s own
+reading, which is lower, is on Probability under Your plan."; S "…covers, without <rule>; its reading is on
+Probability." The date line: W "With <rule>, around 2033, two years sooner than your plan as entered reaches around
+2035."; S "With <rule>: around 2037.".
+
+### The retired route (1440 by 731 at scale 2, Windows)
+
+Each cell is the bottom edge in px. "Caveat" is the caveat's own bottom, with its room to 731 in brackets. "Column"
+is the key-metric column's end, which is past the caveat only where the bars' caption sits in that column (it draws
+after the caveat there). The caveat is 40.6 px tall at the column's 504.8 px, as at the panel's 1,294 px (two
+one-line paragraphs). The states are the section above's.
+
+| State | Rule | Words | Lead | Halves | Caveat | Column | Bars' caption |
+|---|---|---|---|---|---|---|---|
+| A1, A2, B2 | none | the caveat moved alone | 1 line | 529.0 | 620.6 (+110.4) | 620.6 | halves |
+| A1 | Guardrails | W, L | 2 lines | 687.5 | 647.6 (+83.4) | 696.2 | key-metric |
+| A1 | Floor and Ceiling | W | 2 lines | 711.5 | 647.6 (+83.4) | 696.2 | key-metric |
+| A1 | Floor and Ceiling | L | 2 lines | **731.8** | 647.6 (+83.4) | 696.2 | key-metric |
+| A1 | either | S | 1 line | 619.9 | 620.6 (+110.4) | 669.2 | key-metric |
+| A2 | Guardrails | W, L | 2 lines | 584.0 | 647.6 (+83.4) | 696.2 | key-metric |
+| A2 | Floor and Ceiling | W, L | 2 lines | 608.0 | 647.6 (+83.4) | 696.2 | key-metric |
+| A2 | either | S | 1 line | 557.0 | 620.6 (+110.4) | 669.2 | key-metric |
+| A3 | none | the caveat moved alone | 1 line | 501.0 | 551.7 (+179.3) | 600.3 | key-metric |
+| A3 | Floor and Ceiling | W, L | 2 lines | 580.0 | 578.7 (+152.3) | 627.3 | key-metric |
+| A3 | Guardrails | W, L | 2 lines | 556.0 | 578.7 (+152.3) | 627.3 | key-metric |
+| A3 | either | S | 1 line | 529.0 | 551.7 (+179.3) | 600.3 | key-metric |
+| B2 | Guardrails beside Floor and Ceiling | W | 2 lines | 711.5 | 647.6 (+83.4) | 696.2 | key-metric |
+| B2 | the same | L | 2 lines | **731.8** | 647.6 (+83.4) | 696.2 | key-metric |
+| B2 | the same | S | 1 line | 619.9 | 620.6 (+110.4) | 669.2 | key-metric |
+| C (`surpluswidestrelief`) | none | the caveat moved alone | 1 line | 529.0 | 664.9 (+66.1) | 664.9 | halves |
+| C | Guardrails | W, L | 2 lines | 584.0 | 691.9 (+39.1) | **740.5** | key-metric |
+| C | Floor and Ceiling | W, L | 2 lines | 608.0 | 691.9 (+39.1) | **740.5** | key-metric |
+| C | either | S | 1 line | 557.0 | 664.9 (+66.1) | 713.5 | key-metric |
+| `patypical` | none | the caveat moved alone | 1 line | 501.0 | 640.9 (+90.1) | 640.9 | halves |
+| `patypical` | Guardrails | W, L | 2 lines | 556.0 | 667.9 (+63.1) | 667.9 | halves |
+| `patypical` | Floor and Ceiling | W, L | 2 lines | 580.0 | 667.9 (+63.1) | 716.5 | key-metric |
+| `patypical` | either | S | 1 line | 529.0 | 640.9 (+90.1) | 640.9 | halves |
+
+With the facts open below, the page is 893 to 1,302 px tall and the ACTION ITEMS handle sits below the frame on every
+state (826.3 px at the least): every styled retired state scrolls, as the ruling says it will.
+
+### The date route (1440 by 731 at scale 2, Windows)
+
+The rule's date line and its caption sit in the key-metric column under "Stopping then" (the ruling's seat), the
+caveat closing that column; R23's line under the date lead is in every planted row. The lower form reads as the
+widest in every cell.
+
+| State | Words | Halves | Caveat | Bars' caption |
+|---|---|---|---|---|
+| DA (`dateguardrails`) | the caveat moved alone | 582.5 | 515.1 (+215.9) | halves |
+| DA | W, L | 606.8 | 684.6 (+46.4) | halves |
+| DA | S | 606.8 | 620.0 (+111.0) | halves |
+| DC (`datemixed`) | the caveat moved alone | 631.1 | 510.8 (+220.2) | halves |
+| DC | W, L | 655.4 | 680.3 (+50.7) | halves |
+| DC | S | 655.4 | 615.7 (+115.3) | halves |
+| DC2 (`datenc`) | the caveat moved alone | 558.2 | 681.5 (+49.5) | halves |
+| DC2 | W, L | 582.5 | **850.9 (-119.9)** | halves |
+| DC2 | S | 582.5 | **786.3 (-55.3)** | halves |
+| DC2, the date line and caption under the halves instead | W, L, S | 582.5 | 705.8 (+25.3) | halves |
+
+The last row is one alternative, planted once: the rule's date line and its caption at the left column's width under
+the halves (the section above's D2 seat), the caveat still closing the key-metric column. It keeps the caveat inside
+by 25.3 px, a line and a quarter, so ubuntu could flip it; where its own planted lines end was not read.
+
+### What the readings bind
+
+1. **The caveat's move works on the retired route.** Inside on every state and word set planted; the least room is
+   39.1 px, on `surpluswidestrelief` with a two-line lead (66.1 px with a one-line lead).
+2. **On a styled plan the bars' caption stays under the halves.** Where the hook seats it in the key-metric column it
+   draws after the caveat, and the column then ends at 740.5 px on `surpluswidestrelief` (9.5 px past) and 716.5 px on
+   `patypical`. The left column no longer binds once the facts follow it, so the caption costs the frame nothing
+   there, and the key-metric column ends at the caveat.
+3. **The widest merged lead wraps to two lines** on every retired state (about 27 px); the short merge holds one. With
+   two lines, a half's own row and lower-form caption at half width end at 731.8 px on A1 (Floor and Ceiling) and on
+   B2, 0.8 px past. So the ruling's first fallback applies: the "where" clause leaves the lead for the values-note row
+   beside the folder tabs. The lead with "lower" and without "where" was not planted.
+4. **The date route fails where the key-metric column already binds.** `datenc` is 55.3 to 119.9 px past; `date65` has
+   the same column balance (the sweep above) and was not planted. This is the ruling's reconvene condition: a caveat
+   out of the frame is Briggsy's call, and the alternative row above is evidence for that council, never a choice
+   made here.
+
+### What was not measured
+
+Ubuntu (no plant ran on CI; the 25.3 px and 39.1 px rooms are the ones it could move). The 1088 seam and the phone.
+The facts block's height through in-flight, landed and unread. `date65`. The lead with "lower" and without "where".
+Where the alternative seat's own lines end on `datenc`. The figures in the planted words are the record's, not each
+seed's own run.
+
+### Where the scripts and shots are
+
+`b9-90-u7-ruled\` beside `b9-89-u7-seat\` (outside the repo, not backed up): `ruled.mjs` (`node ruled.mjs <state…>`,
+with `SEAT=left` for the alternative date seat; the dev server is b9-89's `serve.mjs` on port 5197), `results\` (one
+file a state), the two run logs and `shots\` (each state's first frame and whole page at the widest words). The
+council's whole output and the ruling file's builder are in `b9-90-u7-seat-council\`.

@@ -11316,3 +11316,45 @@ Over every row read (2 rows, 4,000 futures): fired moves differ in 2,257; a cut 
 
 - **H1p, `loan` (under 1 in 100 in every year, every seed and setting): FAILS.**  Fails on: mortgage Guardrails: 11 years at or over 1 in 100; the worst year 9: 108 of 1,973 (5.47%): cuts 18 with, 6 without; raises 72 with, 12 without; mortgage Guardrails, skip off: 11 years at or over 1 in 100; the worst year 9: 126 of 1,973 (6.39%): cuts 46 with, 15 without; raises 53 with, 12 without.
 
+
+## U4's step 4 on the final form: the flips inside the rule's module, the method (2026-12-11, b9-86)
+
+Written before the runs. The plan's step 4 judges stop condition 3 "on a measurement taken at that commit": each of
+R5's readings flipped one at a time on the rule as it now stands, with step 3's fixtures passing (`b971085b4`). §9's
+table was measured on the first form, and its plants are gone with the laptop that held them. This section covers
+the readings that live in `src/engine/spendingRule.ts` (sha256 `4209e38b…`); the loops' flips are named at the end.
+
+- **The count.** `--counts --rules=G,G0` on the 20 seeds at their own stops (the many-futures run alone: 2,000 or
+  16,000 futures, each seed's own draws), once on the tree as committed and once per flip. Each flip is a planted edit
+  on the working tree, made and undone by saved copy and hash (`b9-82-r5t\plant.mjs`), with `git diff --stat -- src`
+  empty before the first plant and after every restore. The specs and the chain are in `b9-86-flips\` (outside the
+  repo, not backed up).
+- **The flips.**
+  - R5b, one starting rate for the plan: no plant; `--typed-steady` types the steady future's start-year rate.
+  - R5c, a skipped raise made up: what each taken skip took off the multiplier is kept, and the first settle with no
+    skip due gives all of it back.
+  - R5f, no restart at a first death: arm NR's plant (the restart's branch never taken).
+  - R5f, the multiplier back to 1 at a first death (so the scale it takes is 1).
+  - R5g, the first person's age throughout: the plant B-R5g used.
+  - R5j, a cut or a raise wins over the skip: no skip in a year a cut or a raise is due.
+  - R5m, once per crossing: a cut (or a raise) is not due in a year when the same move was due the year before.
+  - R5n's entered-dollars half: a year that draws nothing as entered is tested like any other (the builders' reading
+    the verifier listed as its 9).
+- **How a plant is seen to land.** Its counts' fingerprint of the whole rule reading differs from the committed
+  tree's on at least one seed, and one count named here moves for the plant's own reason: R5c, lasting falls or the
+  raise counts' dollars rise on a seed that skips; R5f's carry, the cuts counted change on a couple seed; R5j, the
+  skips counted fall; R5m, the cuts counted per future with a cut fall; R5n's half, a seed with covered years
+  (`surplus`, `healthss`) moves.
+- **Two checks on the method itself.** The committed tree's counts must give the final form's lasting shares as the
+  reading of record printed them (`retired` 97.85% and 94.45%; `dip` 87.71% and 86.98%). The no-restart flip must
+  give arm NR's (`healthgap` 80.05% and 67.50%; `mortgage` 52.55%).
+- **What is read.** Each seed's lasting share against the committed tree's, in points, and every changed "of 10".
+- **Stop condition 3** asks about a reading that is the pilot's own. Of these, that is R5n's entered-dollars half.
+  R5j's both-due reading was ratified by the third rails' council; the rest are councils' rulings, flipped here for
+  the methodology seat's "which way it pushes" (R24), not to reopen them.
+- **Not flipped here, and owed:** the loops' readings, whose plants sit in `simulate.ts` and `taxOverlay.ts`: R5d
+  (RightCapital's literal rate; premiums and a conversion's tax left out), R5e (the start year's living spending,
+  with and without the year's need), R5g (the second person's age throughout) and R5i (the skip sized by the
+  market's figure). With them: Floor and Ceiling under R5e's two flips, and U2's fault (c), the degenerate rule
+  compared on the rule pass's own terminal and tax dollars. R5l is no longer a reading to flip: the hold's write is
+  withdrawn by ruling. R5h, R5k, R5o and R5q are not flipped, as before.

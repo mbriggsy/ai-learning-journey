@@ -606,15 +606,22 @@ describe('whatIfRunFor — keys and waiting states', () => {
 
   it('the ask to keep the rule (map gap 9’s KTD10): a run that carries one keys apart from the same bundle stripped, and a plan with no style keys as it always did', () => {
     const x: WhatIfLeverV6 = { kind: 'withdrawal-order', policy: 'pre-tax-first' }
-    // A style on `dip` (a budget): the copy builds a rule. The Recommended pick and a household's own what-if can hold the
-    // same bundle on one slot (the left side), so a stripped run's late result must never render as the kept run's.
-    const styled = dated({ ...dip, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } }, 5)
+    // A style on the retired budget seed: the copy builds a rule. The Recommended pick and a household's own what-if can
+    // hold the same bundle on one slot (the left side), so a stripped run's late result must never render as the kept run's.
+    const style = { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } as const
+    const styled = spine({ ...DEV_SEEDS.budget, spendingStyle: style })
     const kept = runOf(whatIfRunFor(styled, SEED, [x], BALANCES_YEAR, true))
     const stripped = runOf(whatIfRunFor(styled, SEED, [x], BALANCES_YEAR, false))
     expect('spendingRule' in kept.many.params, '[test setup] the kept run carries the rule').toBe(true)
     expect('spendingRule' in stripped.many.params).toBe(false)
     expect(kept.key).toBe(`${stripped.key}|rule`)
     expect(kept.bundleKey, 'one bundle: the slot’s view still reads it as the shown bundle').toBe(stripped.bundleKey)
+    // The date route (gap 9's U7, R12): no what-if side shows a rule reading there, so the one core strips the pass whatever
+    // the caller asks, and the key is the stripped one (a style on `dip`, a budget, whose candidates do carry the rule).
+    const styledDate = dated({ ...dip, spendingStyle: style }, 5)
+    const askedToKeep = runOf(whatIfRunFor(styledDate, SEED, [x], BALANCES_YEAR, true))
+    expect('spendingRule' in askedToKeep.many.params, 'a date-route copy never keeps the rule').toBe(false)
+    expect(whatIfRunFor(styledDate, SEED, [x], BALANCES_YEAR, true)).toEqual(whatIfRunFor(styledDate, SEED, [x], BALANCES_YEAR, false))
     // No style: the ask changes nothing, the key included.
     const plain = dated(dip, 5)
     expect(whatIfRunFor(plain, SEED, [x], BALANCES_YEAR, true)).toEqual(whatIfRunFor(plain, SEED, [x], BALANCES_YEAR, false))

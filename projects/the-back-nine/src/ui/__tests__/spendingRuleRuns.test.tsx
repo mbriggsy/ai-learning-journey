@@ -2,8 +2,9 @@
 /**
  * THE CROSS-BUILDER TEST (map gap 9, `docs/plans/features/reacting-spending-build-spec.md`, KTD10, R10, R23; U5 step 7):
  * for a plan that HOLDS a spending style, each run the app builds from the draft, and whether it carries the rule. A run
- * carries it only where its reading is shown: the headline, every date candidate, the tray's what-if and a kept what-if
- * on Probability's compare side. Every other run is the plan as entered: the solve (whose fingerprint must EQUAL the same
+ * carries it only where its reading is shown: the headline, every date candidate, and on the retired route the tray's
+ * what-if and a kept what-if on Probability's compare side (on the date route a what-if side shows no rule reading, R12, so
+ * its run is stripped whatever its caller asks). Every other run is the plan as entered: the solve (whose fingerprint must EQUAL the same
  * plan's without the style, so choosing a style never marks a saved recommendation out of date), Stress Test's copies,
  * the Social Security comparison, Tax Strategies' slots, Cash Flows' own slot, the rows-only reader (the copay gate,
  * calibration's run without conversions), the copay count, the conversion counter, the health line's plan run, every
@@ -300,13 +301,14 @@ const ROWS: readonly Row[] = [
       return sideRequests(right).many
     },
   },
+  // ── The plan as entered ──
   {
-    run: 'a what-if’s many-futures run on the date route, kept (the tray’s builder)',
-    carries: true,
-    rule: RULE_OF(WORKING_BUDGET),
+    // Gap 9's U7 (R12): no what-if side shows a rule reading on the date route, so the one core strips the pass there
+    // whatever the caller asks.
+    run: 'a what-if’s many-futures run on the date route, even asked to keep the rule (the tray’s builder)',
+    carries: false,
     requests: async () => [runOf(whatIfRunFor(dated(WORKING_BUDGET, 5), SEED, [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], BALANCES_YEAR, true)).many.params],
   },
-  // ── The plan as entered ──
   {
     run: 'the solve (buildSolveRequest): its whole request, and a fingerprint equal to the same plan’s without the style',
     carries: false,

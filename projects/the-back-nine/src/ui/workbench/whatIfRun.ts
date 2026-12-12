@@ -44,7 +44,9 @@
  * THE SPENDING RULE (map gap 9, the reacting-spending plan's KTD10): a copy's runs are the plan as entered unless its
  * caller asks to keep the rule. The ask is a REQUIRED argument at every builder ({@link copyRunFor}, {@link whatIfRunFor},
  * {@link WhatIfAsk}, `useSlotRun`), so a new caller states its choice and typecheck lists every one (insight 212). Only
- * the tray's own what-if and a kept what-if on Probability's compare side keep it; the Recommended pick, Stress Test, the
+ * the tray's own what-if and a kept what-if on Probability's compare side keep it, and only on the retired route (on the
+ * date route the one core strips it whatever the caller asks: no what-if side shows a rule reading there, R12); the
+ * Recommended pick, Stress Test, the
  * Social Security comparison, Tax Strategies, the rows-only and copay readers and Cash Flows' own slot strip. Kept, the rule
  * rides the many-futures run alone: the two table lanes strip in {@link tableRequestsOn} and the health line's plan run is
  * the plan as entered, so no row pairs the rule's spending with the plan's balances (insight 056). A run that carries a
@@ -413,8 +415,12 @@ export function copyRunFor<R extends { readonly kind: string }>(
   // Map gap 9 (KTD10): a copy's many-futures run is the plan as entered unless the caller asks to keep the rule, decided
   // after the edit (so no stress's edit can carry a rule in). The table lanes strip in `tableRequestsOn` either way. With no
   // rule the base is the one built, unchanged, and the key is the key it always was.
-  const carries = keepRule && 'spendingRule' in edited.params
-  const base = 'spendingRule' in edited.params && !keepRule ? { ...edited, params: planAsEntered(edited.params) } : edited
+  // On the date route no copy keeps it (gap 9's U7, R12): a what-if side there shows no rule reading (it runs at one stop
+  // year, never the sweep the rule's date is read from), so a kept rule pass cost search time and nothing read it. Decided
+  // here, in the one core, so the tray's run, a kept what-if's and Apply's key check all agree.
+  const keep = keepRule && answer.kind !== 'date'
+  const carries = keep && 'spendingRule' in edited.params
+  const base = 'spendingRule' in edited.params && !keep ? { ...edited, params: planAsEntered(edited.params) } : edited
   const runKey = carries ? `${key}|rule` : key
   const plan = planReading(answer, planBase)
   if (plan === null) return { kind: 'withheld', key: `${aKey}|withheld:no-date-answer|${bundleKey}`, bundleKey, reason: 'no-date-answer' }

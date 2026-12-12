@@ -213,6 +213,14 @@ export interface ReadoutLine {
   readonly muted: boolean
 }
 
+/** The essential lines' total in the first year (each essentials line on at year 0 with a real dollar figure): the
+ *  readout's "Essentials about $X", and the floor gap 9's U7 quotes beside a spending rule (`probabilityView.ts`, R9),
+ *  one sum for both. The LINES only: the out-of-pocket medical the budget carries on top of them is not in it (the
+ *  readout names it on its own line; the rule never cuts it). */
+export function essentialLinesAtYearZero(items: readonly BudgetLine[]): number {
+  return items.reduce((sum, it) => (it.tier === 'essentials' && isActiveAt(it, 0) && Number.isFinite(it.annualAmountReal) ? sum + it.annualAmountReal : sum), 0)
+}
+
 /**
  * THE RECONCILIATION READOUT (build-gate 1): the lines-target NETS the injected OOP medical — target = max(0, S − M) —
  * with the "carried automatically" disclosure (carried-medical BEFORE the lines-target: total → what's carried → what's
@@ -246,7 +254,7 @@ export function budgetReadout(draft: ScenarioDraft, items: readonly BudgetLine[]
   }
   const valued = (it: BudgetLine) => isActiveAt(it, 0) && Number.isFinite(it.annualAmountReal)
   const running = items.reduce((sum, it) => (valued(it) ? sum + it.annualAmountReal : sum), 0)
-  const essentialsAt0 = items.reduce((sum, it) => (it.tier === 'essentials' && valued(it) ? sum + it.annualAmountReal : sum), 0)
+  const essentialsAt0 = essentialLinesAtYearZero(items)
   if (items.some((it) => Number.isFinite(it.annualAmountReal))) {
     const total = repeatNote === null ? slots.budgetRunningTotal : slots.budgetRunningTotalFirstYear
     const split = repeatNote === null ? slots.budgetTierSplit : slots.budgetTierSplitFirstYear

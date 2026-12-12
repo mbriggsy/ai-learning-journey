@@ -623,6 +623,31 @@ const ruleSeat = (page: Page) =>
       caveat: doc(document.querySelector('main.result [data-caveat]')!).bottom,
       facts: doc(document.querySelector('[data-rule-facts]')!),
       handleTop: doc(document.querySelector('[aria-controls="b9-action-items"]')!).top,
+      // What sits above the facts block in the left column: each half, its reading rows (kind and height, each note's
+      // height), the shared-notes row and the bars' caption.
+      above: {
+        halves: [...document.querySelectorAll('[data-half]')].map((hf) => ({
+          side: hf.getAttribute('data-half'),
+          height: Math.round(hf.getBoundingClientRect().height * 10) / 10,
+          rows: [...hf.querySelectorAll('[data-reading-row]')].map((r) => `${r.getAttribute('data-row-kind')} ${Math.round(r.getBoundingClientRect().height * 10) / 10}`),
+        })),
+        shared: Math.round((document.querySelector('[data-shared-notes]')?.getBoundingClientRect().height ?? 0) * 10) / 10,
+        sharedLines: [...document.querySelectorAll('[data-shared-notes] > *')].map((e) => (e.textContent ?? '').slice(0, 40)),
+        barLabel: Math.round((document.querySelector('[data-bar-label]')?.getBoundingClientRect().height ?? 0) * 10) / 10,
+      },
+      // Each facts group's shown stack and each hidden reserve stack, and, inside the shown stack, each part's height
+      // (heading, R9's line, each fact): which one outgrew its reserve when a block moves at a landing.
+      groups: [...document.querySelectorAll('[data-rule-facts-group]')].map((g) => {
+        const [shown, ...reserves] = [...g.children]
+        const h = (el: Element) => Math.round(el.getBoundingClientRect().height * 10) / 10
+        return {
+          side: g.getAttribute('data-rule-facts-group'),
+          group: h(g),
+          shown: shown === undefined ? 0 : h(shown),
+          parts: shown === undefined ? [] : [...shown.querySelectorAll('h2, :scope > p, dd')].map(h),
+          reserves: reserves.map(h),
+        }
+      }),
     }
   })
 
@@ -807,6 +832,9 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     expect(landed.rows, 'the rule rows moved at the landing').toEqual(inFlight.rows)
     expect(landed.captions, 'the rule captions moved at the landing').toEqual(inFlight.captions)
     for (const k of ['difference', 'caveat'] as const) expect(Math.abs(landed[k] - inFlight[k]), `${k} moved at the landing`).toBeLessThanOrEqual(0.5)
+    // Each facts group holds its height at the landing (its hidden reserves hold every form its words can take).
+    expect(landed.groups.map((g) => g.side), 'the same facts groups after the landing').toEqual(inFlight.groups.map((g) => g.side))
+    landed.groups.forEach((g, i) => expect(Math.abs(g.group - inFlight.groups[i]!.group), `the ${g.side} facts group’s height moved at the landing`).toBeLessThanOrEqual(0.5))
     // The what-if's own caption names its own side.
     await expect(page.locator('#probability-rule-alternative [data-rule-caption] > span').first()).toContainText(copy.probabilityRuleSelfWhatIf)
     await assertRuleFrameAfterLanding(page, 'budgetguardrails non-style')
@@ -1024,8 +1052,9 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     expect(f.leadBox, `the lead’s box is one line (${f.leadLine} px) tall`).toBeLessThanOrEqual(f.leadLine * 1.5)
     expect(f.tabRow - f.tabList, 'the folder tabs’ row keeps the tabs’ own height').toBeLessThanOrEqual(0.5)
     await noSidewaysScroll(page, 'dateguardrails REAL Probability, styled')
-    // KTD16 on this route: the what-if turns the plan's rule off. A what-if side shows no rule reading here (R12), so
-    // the difference cell and the comparing tabs say only your plan's rule is read.
+    // KTD16 on this route: the what-if turns the plan's rule off. A what-if side shows no rule reading here (R12); this
+    // one holds no rule at all, so the difference cell and the comparing tabs say both read spending as entered and where
+    // your plan's date with the rule is, with no sentence about a what-if's rule.
     await trayHandle(page).click()
     await expect(tray(page), 'the tray never opened').toBeVisible()
     const row = tray(page).locator('[data-tray-row="spending-style"]')
@@ -1033,11 +1062,14 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
     await row.getByRole('combobox', { name: copy.trayStyleTitle }).click()
     await page.getByRole('option', { name: copy.spendStyleNone, exact: true }).click()
     await tray(page).getByRole('button', { name: copy.trayRefresh }).first().click()
-    await expect(page.locator('[data-difference] > span').first(), 'the style-only what-if never landed').toContainText('only your plan’s spending rule is read', { timeout: 180_000 })
+    await expect(page.locator('[data-difference] > span').first(), 'the style-only what-if never landed').toHaveText(
+      slots.probabilityRuleDateStyleOnlyPlan(false, slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', copy.probabilityRuleDateAtStopping)),
+      { timeout: 180_000 },
+    )
     await expect(page.locator('main.result [aria-busy="true"]'), 'something is still busy').toHaveCount(0, { timeout: 180_000 })
     const where = await page.locator('[data-intro-where]').innerText()
     expect(where, 'R23’s clause on this seed, as the other tabs print it').toBe(slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', copy.probabilityRuleDateAtStopping))
-    await assertStyleOnlyTabs(page, 'dateguardrails', { kind: 'date-plan', where: slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', copy.probabilityRuleDateAtTab) }, 'date')
+    await assertStyleOnlyTabs(page, 'dateguardrails', { kind: 'date-plan', where: slots.probabilityRuleDateWhere(copy.spendStyleGuardrails, 'date', copy.probabilityRuleDateAtTab), whatIfRule: false }, 'date')
   })
 })
 

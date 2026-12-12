@@ -2988,6 +2988,14 @@ export const copy = {
   /** The essentials the rule never asks below (R9), by the plan's frame: a budget's essential lines, or the hold figure. */
   probabilityRuleEssentialsBudget: 'your essentials',
   probabilityRuleEssentialsHold: 'the part of your spending that has to hold',
+  /** The hold figure's part past the out-of-pocket medical, where R9's line quotes its figure on a plan with medical: the
+   *  hold covers the medical too (the hold figure is never below it, KTD13), and the four facts count living spending with
+   *  the medical left out, so the quoted floor is the hold less the medical. */
+  probabilityRuleEssentialsHoldPastMedical: 'the part of your spending that has to hold, not counting your out-of-pocket medical',
+  /** KTD16's pointer to the left half when its bundle is empty beside a kept what-if: that half reads your plan under a
+   *  picker that names the new what-if, so no picker on the page reads "Your plan" (insight 206: a pointer names what is
+   *  there). */
+  probabilityRuleSideAsPlan: 'the ring that reads your plan',
   /** A share of the plan that rounds to 100% while it sits below or above it (insight 174: a size beside a count must
    *  hold across its bin; "100%" beside a figure the row calls below the plan reads as a contradiction). */
   probabilityRuleJustUnder: 'just under 100%',
@@ -8145,11 +8153,14 @@ export const slots = {
   probabilityRuleUnreadNoSavings: (rule: string): string => `${rule} isn’t worked out: this plan has no savings for it to work on.`,
   /** R16's last sentence, every cause: the ring stands as entered. */
   probabilityRuleUnreadRing: (self: string): string => `The ring shows ${self} as entered, without it.`,
-  /** The shared lead (R11, R23), where the plan holds a style: its count is the plan as entered, without the rule. */
-  probabilityLeadAsEntered: (word: string, reading: string, rule: string): string => `${word}: ${reading} futures your plan as entered covers, without ${rule}.`,
+  /** The shared lead (R11, R23), where the plan holds a style: its count is your plan with spending as entered, without
+   *  the rule. It says WHAT is as entered, in the page's own lexicon ("spending as entered", the rings' and the bars'
+   *  words): "your plan as entered" fought "without" for five cold readers, since the rule is itself part of the plan as
+   *  entered. */
+  probabilityLeadAsEntered: (word: string, reading: string, rule: string): string => `${word}: ${reading} futures your plan covers with spending as entered, without ${rule}.`,
   /** The same, where the headline's own run reads the rule's count lower (R23's one exception). */
   probabilityLeadAsEnteredLower: (word: string, reading: string, rule: string): string =>
-    `${word}: ${reading} futures your plan as entered covers, without ${rule}; with it, the count is lower.`,
+    `${word}: ${reading} futures your plan covers with spending as entered, without ${rule}; with it, the count is lower.`,
   /** R23's "where the rule's own reading is" clause, on the values-note row beside the folder tabs (measured: the merged
    *  lead wrapped to two lines, the ruling's first fallback). "Reading", one form for read and unread. On Probability
    *  itself it points at the row ({@link probabilityRuleWhereHere}). */
@@ -8158,12 +8169,25 @@ export const slots = {
   /** One side's facts group's heading: the side, the rule, the count. */
   probabilityRuleFactsHeading: (side: string, rule: string, count: string): string => `${side}, with ${rule}: ${count}`,
   probabilityRuleFactsHeadingUnread: (side: string, rule: string): string => `${side}, with ${rule}: not worked out`,
-  /** R9, opening each facts group. */
+  /** R9, opening each facts group, where the floor has no one figure to quote (a ramped budget, a hold figure not
+   *  answered: {@link probabilityRuleNeverAsksFigure} has the rest). */
   probabilityRuleNeverAsks: (rule: string, essentials: string): string => `${rule} never asks you to spend less than ${essentials}, but a future can still run out of money.`,
+  /** R9 with the household's own floor in today's dollars, on the four facts' own basis: LIVING spending, the out-of-pocket
+   *  medical in neither side (the rule's base leaves it out, `simulate.ts`'s `ruleLiving`). The floor is a budget's
+   *  essential lines in the first year (the Living expenses drawer's own essentials total, `essentialLinesAtYearZero`), or
+   *  the hold figure less any out-of-pocket medical, exact to the dollar. `medical`: where the plan has out-of-pocket
+   *  medical above $0, its yearly figure, said apart as on top of the floor and never cut (the rule holds it whole), so a
+   *  low year two lines later never reads as a broken promise. `alone`: a couple whose floor steps down once one of them is
+   *  on their own (the engine steps the hold by the survivor share, the medical held whole; a budget's essential lines that
+   *  are not held whole step down the same way), said in words: no one-person figure is quoted, since none exists outside
+   *  the engine's own year loop. */
+  probabilityRuleNeverAsksFigure: (rule: string, essentials: string, dollars: string, alone: boolean, medical: string | null): string =>
+    `${rule} never asks you to spend less than ${essentials}: $${dollars} a year in today’s dollars${alone ? ' while you are both living, and less once one of you is on your own, as the rest of your spending is' : ''}.${medical !== null ? ` Your out-of-pocket medical ($${medical} a year) is on top of that, and ${rule} never cuts it.` : ''} A future can still run out of money.`,
   /** Fact 1 (R13): the median over the futures with someone living at the named age; a run-out future counts at what it
-   *  last spent (the reduction's own rule). */
+   *  last spent (the reduction's own rule), which is more than it spends once its money is gone, so the share it prints
+   *  can only sit above the true one (said, so no reader takes it for a floor). */
   probabilityRuleFactDrift: (when: string, share: string, self: string, futures: string, couple: boolean): string =>
-    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${share} of what ${self} spends that year. That reads the futures with ${couple ? 'one of you' : 'you'} still living then (${futures}), and a future that has run out counts at what it last spent.`,
+    `${when.charAt(0).toUpperCase()}${when.slice(1)}, the typical future spends ${share} of what ${self} spends that year. That reads the futures with ${couple ? 'one of you' : 'you'} still living then (${futures}), and a future that has run out counts at what it last spent. Once its money is gone it spends less than that, so the true share can only be lower.`,
   probabilityRuleFactDriftNone: (whose: string, couple: boolean): string =>
     `Not read: this run has no year at ${whose} 80, 85 or 90 in which at least half the futures still have ${couple ? 'one of you' : 'you'} living.`,
   /** Fact 2, Guardrails: futures with one of the rule's own cuts, outside fact 4's window (a couple only has that window);
@@ -8261,16 +8285,35 @@ export const slots = {
           : kind === 'neither'
             ? `With ${rule}, your plan has no date either (${at}).`
             : `Your plan’s date with ${rule} isn’t worked out (${at}).`,
-  /** KTD16 on the date route where your plan holds a style (whatever the what-if's): both rings read spending as entered,
-   *  and the rule is read for your plan alone (`at`: where its block sits). */
-  probabilityRuleDateStyleOnlyPlan: (at: string): string => `Both rings read spending as entered. While you’re still working, only your plan’s spending rule is read, ${at}.`,
-  /** The date lead that heads all five tabs, where the plan holds a style (R11, R23): the date lead, then that it is your
-   *  plan as entered, without the rule. A lead that closes on a period keeps it at the end. */
+  /** KTD16 on the date route where your plan holds a style: both rings read spending as entered; where a what-if side
+   *  holds a rule (`whatIfRule`), that no what-if is read with one while you are still working (R12), and never where no
+   *  what-if holds one (the sentence would be about nothing); then R23's own clause for this tab (`where`, which says
+   *  whether your plan's date with the rule is found, later, missing or not worked out, and where it sits), so the cell
+   *  never says a rule "is read" where the block under it says its date is later, missing or not worked out. */
+  probabilityRuleDateStyleOnlyPlan: (whatIfRule: boolean, where: string): string =>
+    `Both rings read spending as entered.${whatIfRule ? ' While you’re still working, no what-if is read with a spending rule.' : ''} ${where}`,
+  /** The date route's key-metric odds line where your plan holds a style (gap 9's U7): the entered date's odds, read
+   *  without the rule, said so, since the rule's date block sits under it and a reader binds the line to the block's date.
+   *  It keeps its opening words, "Stopping then" (the "where" clause quotes them: `probabilityRuleDateAtStopping`). */
+  probabilityDateOddsWithout: (odds: string, rule: string): string => `Stopping then, without ${rule}: ${odds}.`,
+  /** The tradeoff line beside it (R28) on a styled plan: the date it counts from named the way the block names it
+   *  (`datePhrase`'s short form), and that it is without the rule. */
+  dateTradeoffWithout: (rule: string, yearsSooner: number, entered: string, oddsText: string): string =>
+    yearsSooner === 1
+      ? `Without ${rule}, about a year sooner than ${entered}, the odds are nearer ${oddsText}.`
+      : `Without ${rule}, about ${yearsSooner} years sooner than ${entered}, the odds are nearer ${oddsText}.`,
+  /** The bars' scope where any side shown holds a spending style (gap 9's U7): both bars read each side's run with
+   *  spending as entered, never a rule's pass. `rule` null where the two sides hold different rules. */
+  probabilityBarAsEntered: (rule: string | null): string =>
+    rule === null ? 'The bars are drawn with spending as entered, without either side’s spending rule.' : `The bars are drawn with spending as entered, without ${rule}.`,
+  /** The date lead that heads all five tabs, where the plan holds a style (R11, R23): the date lead, then that it reads
+   *  spending as entered, without the rule (the retired lead's lexicon). A lead that closes on a period keeps it at the
+   *  end. */
   probabilityDateLeadAsEntered: (lead: string, rule: string): string => {
     // A lead that already says "with what you’ve entered so far" takes only "without <rule>" (never "entered" twice).
     if (lead.endsWith(ENTERED_SO_FAR_TAIL)) return `${lead.slice(0, -1)}, without ${rule}.`
     const closed = lead.endsWith('.')
-    return `${closed ? lead.slice(0, -1) : lead}, on your plan as entered, without ${rule}${closed ? '.' : ''}`
+    return `${closed ? lead.slice(0, -1) : lead}, with spending as entered, without ${rule}${closed ? '.' : ''}`
   },
 
   /** The plan list (RC5): a copy's name, numbered past the first copy. */
@@ -9207,9 +9250,10 @@ export const slots = {
    *  what is there): each side's row, the one row, the row that says why none is worked out, or that it is still being
    *  worked out (these tabs can draw before a rule's reading lands: a reading in flight is never called "not worked
    *  out"); nothing at all where no side shows a rule row (`unshown`). On the date route no what-if is read with a rule
-   *  (R12), said as that scope and never as a reading your plan has: then R23's own clause for the other tabs (`where`,
-   *  which says whether your plan's date with the rule is found, later, missing or not worked out), or, where your plan
-   *  holds no style, that only a rule your plan itself holds is read.
+   *  (R12), said as that scope and never as a reading your plan has, and only where a what-if side holds a rule
+   *  (`whatIfRule`; with none it would be about nothing): then R23's own clause for the other tabs (`where`, which says
+   *  whether your plan's date with the rule is found, later, missing or not worked out), or, where your plan holds no
+   *  style, that only a rule your plan itself holds is read.
    *  `a` opens the sentence as its picker shows it; `b` is the other side's name inside one. */
   analysisStyleOnly: (
     a: string,
@@ -9220,7 +9264,7 @@ export const slots = {
       | { readonly kind: 'unread'; readonly rule: string; readonly side: string }
       | { readonly kind: 'pending' }
       | { readonly kind: 'unshown' }
-      | { readonly kind: 'date-plan'; readonly where: string }
+      | { readonly kind: 'date-plan'; readonly where: string; readonly whatIfRule: boolean }
       | { readonly kind: 'date-what-if' },
     why:
       | { readonly kind: 'charts' }
@@ -9250,7 +9294,7 @@ export const slots = {
       case 'unshown':
         return head
       case 'date-plan':
-        return `${head} While you’re still working, no what-if is read with a spending rule. ${where.where}`
+        return where.whatIfRule ? `${head} While you’re still working, no what-if is read with a spending rule. ${where.where}` : `${head} ${where.where}`
       case 'date-what-if':
         return `${head} While you’re still working, no what-if is read with a spending rule: only a rule your plan itself holds is.`
     }

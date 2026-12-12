@@ -1178,7 +1178,8 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
     )
   } else {
     // No what-if is read with a rule while work continues: the difference cell's date-route line is the landing.
-    const opens = slots.probabilityRuleDateStyleOnlyPlan('\u0000').split('\u0000')[0]!
+    // Its opening sentence, the same whether or not a what-if side holds a rule.
+    const opens = slots.probabilityRuleDateStyleOnlyPlan(false, '\u0000').split('\u0000')[0]!.trim()
     await expect(page.locator('[data-difference] > span').first(), `${key}: the style-only what-if never landed`).toContainText(opens, { timeout: 180_000 })
   }
   await expect(busy, `${key}: the what-if left a part of the page busy`).toHaveCount(0, { timeout: 180_000 })

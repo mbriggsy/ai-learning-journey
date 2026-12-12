@@ -1041,7 +1041,7 @@ describe('a style-only pair on the comparing tabs (KTD16)', () => {
   const POINTER = 'Each side’s reading with its rule is on the Probability tab, the first row under its ring.'
   const LINE = `${HEAD} ${POINTER}`
   const DATE_WHERE = 'Your plan’s date with Guardrails is on the Probability tab.'
-  const DATE_PLAN = { kind: 'date-plan', where: DATE_WHERE } as const
+  const DATE_PLAN = { kind: 'date-plan', where: DATE_WHERE, whatIfRule: true } as const
   const SAME = /about the same|nothing that differs/i
   const twin = (meta: TableMeta = RETIRED.meta, rows: readonly LedgerYearRow[] = RETIRED.rows): Partial<AnalysisInput> => ({
     compared: side('compared', ready(rows, meta)),
@@ -1067,9 +1067,12 @@ describe('a style-only pair on the comparing tabs (KTD16)', () => {
     // The date route: the scope (no what-if is read with a rule), then R23's own clause, whatever it says of your plan's date.
     expect(of(DATE_PLAN)).toBe(`${HEAD} While you’re still working, no what-if is read with a spending rule. ${DATE_WHERE}`)
     const unread = slots.probabilityRuleDateWhere('Guardrails', 'unread', copy.probabilityRuleDateAtTab)
-    expect(of({ kind: 'date-plan', where: unread }), 'an unread date is never called read').toBe(
+    expect(of({ kind: 'date-plan', where: unread, whatIfRule: true }), 'an unread date is never called read').toBe(
       `${HEAD} While you’re still working, no what-if is read with a spending rule. Your plan’s date with Guardrails isn’t worked out (on the Probability tab).`,
     )
+    // No what-if side holds a rule (the what-if keeps pace with inflation): the scope sentence would be about nothing, so
+    // the line goes straight from the reason to the where-clause.
+    expect(of({ kind: 'date-plan', where: DATE_WHERE, whatIfRule: false }), 'no rule on a what-if: no sentence about one').toBe(`${HEAD} ${DATE_WHERE}`)
     expect(of({ kind: 'date-what-if' }), 'never that your plan holds a rule').toBe(`${HEAD} While you’re still working, no what-if is read with a spending rule: only a rule your plan itself holds is.`)
   })
 

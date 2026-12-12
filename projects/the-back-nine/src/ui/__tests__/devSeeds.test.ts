@@ -40,7 +40,9 @@ import {
 import { floorLineText, heroLead } from '../dateHero'
 import { planClockAnchor } from '../bandAnnotations'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { CURRENT_SCHEMA_VERSION, type CurrentScenario, type SimulationParams } from '@shared/model'
+import { CURRENT_SCHEMA_VERSION, type CurrentScenario, type SimulationParams, type SpendingRule } from '@shared/model'
+import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
+import { holdFigureNotes } from '@intake/spendingStyle'
 import { decodeScenario, encodeScenario } from '@shared/scenarioCodec'
 import { SOLVER_CODE_VERSION } from '@engine/solver/solverCodeVersion'
 import { solverRunFingerprint } from '@engine/validation/solverRunFingerprint'
@@ -2410,7 +2412,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     expect(carrying).toEqual(keys.filter((k) => isDateRoute(DEV_SEEDS[k])).sort())
     // Named, so a seed that falls off the date route cannot take its W with it unseen.
     expect(carrying).toEqual([
-      'atceiling', 'date', 'date65', 'dateborder', 'datecoststale', 'datefixed', 'dateinherit', 'datelateleftover', 'dateloan', 'datemixed', 'datenc', 'daterepeat', 'daterising', 'datesaved',
+      'atceiling', 'date', 'date65', 'dateborder', 'datecoststale', 'datefixed', 'dateguardrails', 'dateinherit', 'datelateleftover', 'dateloan', 'datemixed', 'datenc', 'daterepeat', 'daterising', 'datesaved',
       'datesavedfourbuckets', 'datesavedmoved', 'datesavedrisen', 'datesavedrisenlater', 'datesavedrisenshort', 'datesavedstale', 'datesavedtyped',
       'datesavedtypedcrowned', 'datesavedtypedmoved', 'datesavedtypednearline', 'datesavedtypedpension', 'datesavedtypedsticky', 'dateshort',
       'datesolo',
@@ -2429,7 +2431,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
   it('every aged plant built through its OWN doctor reads not stale — its W rides the save untouched', () => {
     const plants = Object.entries(AGED_PLANTS)
     expect(plants.map(([k]) => k).sort()).toEqual([
-      'datearrived', 'datestale', 'rec', 'recbudget', 'recold', 'recpa', 'stale', 'statestale', 'wyclock',
+      'datearrived', 'datestale', 'rec', 'recbudget', 'recbudgetguardrails', 'recold', 'recpa', 'stale', 'statestale', 'wyclock',
       'yearfailing', 'yearfailingentered', 'yearfailingwidest', 'yearofftrack', 'yearpa', 'yearpafailing', 'yearpafailingone',
       'yearpaofftrackone', 'yearpaone', 'yearparec', 'yearparecone', 'yearpasurplus', 'yearrec', 'yearsurplus', 'yearsurpluswidest',
     ])
@@ -2539,9 +2541,9 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     // rebuild's two (the pension household and the crowned one), the tax rider's two walk-8 twins (the near-line
     // household and the all-sticky one), the year-by-year table's widest household (the workbench's U7), gap 4's
     // repeat witness (`daterepeat`, U3), its two rated-line witnesses (`datefixed`, `daterising`, U4), gap 5's
-    // one-time money witness (`dateinherit`, U3) and gap 4's working-year loan witness (`dateloan`, U12: its year-0 loan
-    // line is in the sum above) included.
-    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(31)
+    // one-time money witness (`dateinherit`, U3), gap 4's working-year loan witness (`dateloan`, U12: its year-0 loan
+    // line is in the sum above) and gap 9's still-working rule seed (`dateguardrails`, U5) included.
+    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(32)
   })
 
   // The whole-window rebuild's every-year field (KTD1) on two witnesses the typed-below line reads. A (`datesavedtyped`):
@@ -2604,7 +2606,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       swept++
     }
     // `dateloan` (gap 4's U12) among them: its year-0 cash is after the loan line, so the credit never counts the lender's money.
-    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty-one above)').toBe(31)
+    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty-two above)').toBe(32)
   })
 
   // Build 2's U9 (KTD14): the three saved witnesses, each minted through the shipped write. Every figure typed by
@@ -3095,5 +3097,123 @@ describe('the seeds carry literal stable ids (schema version 6)', () => {
     if (!reopened.ok) throw new Error(reopened.detail)
     expect(reopened.draft.enteredAccounts.map((a) => a.id), key).toEqual(d.enteredAccounts.map((a) => a.id))
     expect((reopened.draft.budget ?? []).map((l) => l.id), key).toEqual((d.budget ?? []).map((l) => l.id))
+  })
+})
+
+/**
+ * MAP GAP 9'S RULE SEEDS (`docs/plans/features/reacting-spending-build-spec.md`, U5 step 5; the seeds' block in
+ * `devSeeds.ts`). Each is driven the vault's way (save, codec, open), then built, validated and run to a real outcome
+ * (insight 085's engine-acceptance pin), and its built params carry the rule with every default setting and the right
+ * held figure: the hold figure on the no-budget seed, the entered medical on the budget seeds (KTD3). The outcome is the
+ * plan as entered, so it must equal the base's (R10): the mechanism, checked beside the literal pinned as found.
+ */
+describe('map gap 9’s rule seeds (U5 step 5): each its base household with a style, engine-accepted, carrying its rule', () => {
+  const BASE = { budgetguardrails: 'budget', floorceiling: 'retired', dateguardrails: 'datesplit' } as const
+  type RuleSeed = keyof typeof BASE
+  const STYLE: Record<RuleSeed, ScenarioDraft['spendingStyle']> = {
+    budgetguardrails: guardrailsAtDefaults(),
+    floorceiling: floorCeilingAtDefaults(),
+    dateguardrails: guardrailsAtDefaults(),
+  }
+  /** Saved and opened as the vault does, so the style and the hold figure are proven to ride the codec. */
+  const reopen = (d: ScenarioDraft): ScenarioDraft => {
+    const saved = scenarioFromDraft(d)
+    if (!saved.ready) throw new Error(`[test setup] not save-ready: ${saved.detail}`)
+    const round = decodeScenario(encodeScenario(saved.scenario))
+    if (!round.ok) throw new Error('[test setup] the codec refused the save')
+    if (round.scenario.schemaVersion !== CURRENT_SCHEMA_VERSION) throw new Error('[test setup] not the current schema')
+    const opened = draftFromScenario(round.scenario)
+    if (!opened.ok) throw new Error(opened.detail)
+    return opened.draft
+  }
+  /** The rule each builds, from the spec (KTD1, KTD3), never from the builder. */
+  const ruleOf = (key: RuleSeed): SpendingRule => {
+    const d = DEV_SEEDS[key]
+    return key === 'floorceiling'
+      ? { ...STYLE[key]!, holdFigureReal: 0.6 * DEV_SEEDS.retired.annualSpendingReal! }
+      : { ...STYLE[key]!, heldMedicalReal: d.health.oopMedicalAnnual! }
+  }
+
+  it('each is its base seed with the defaults record’s style, a hold figure only where there is no budget, and nothing else changed', () => {
+    for (const key of Object.keys(BASE) as RuleSeed[]) {
+      const seed = DEV_SEEDS[key]
+      const base = DEV_SEEDS[BASE[key]]
+      expect(seed.spendingStyle, `${key}: the defaults record’s style`).toEqual(STYLE[key])
+      const { spendingStyle: _s, holdFigureReal: hold, ...rest } = seed
+      expect(rest, `${key}: every other field is ${BASE[key]}’s, its W included (minted on its own draft, which the style does not move)`).toEqual(base)
+      expect(hold, `${key}: a hold figure only on the plan with no budget`).toBe(key === 'floorceiling' ? 0.6 * base.annualSpendingReal! : undefined)
+    }
+    // The age the style adds: the cut's and the raise's age are read against the first person, under 80 at the start.
+    for (const key of Object.keys(BASE) as RuleSeed[]) expect(DEV_SEEDS[key].people[0]!.currentAge!, key).toBeLessThan(80)
+    // The no-budget seed's hold figure sits above its medical and at or under its spending (KTD13's two notes stay quiet).
+    expect(holdFigureNotes(DEV_SEEDS.floorceiling)).toEqual([])
+  })
+
+  for (const key of ['budgetguardrails', 'floorceiling'] as const) {
+    it(`'${key}' is ENGINE-ACCEPTED on the spine: its rule rides the save, its run reads the rule, and its count is ${BASE[key]}’s (insight 085, R10)`, () => {
+      const draft = reopen(DEV_SEEDS[key])
+      const params = buildSpineParams(draft)
+      if (params === null) throw new Error(`${key}: not a spine household`)
+      expect(params.spendingRule, `${key}: the rule, every default setting and its held figure`).toEqual(ruleOf(key))
+      expect(validateParams(params), `${key}: the engine accepts it`).toBeNull()
+      const wire = runEngine(params, draft.seed!)
+      if (wire.kind !== 'resolved') throw new Error(`${key}: a resolved run, never the R19 indeterminate: ${wire.kind}`)
+      expect(wire.rule !== undefined && !('unread' in wire.rule), `${key}: the rule’s reading is read, not unread`).toBe(true)
+      const base = runEngine(buildSpineParams(DEV_SEEDS[BASE[key]])!, DEV_SEEDS[BASE[key]].seed!)
+      if (base.kind !== 'resolved') throw new Error(`[test setup] ${BASE[key]} resolves`)
+      expect(wire.headline, `${key}: the headline is the plan as entered, ${BASE[key]}’s own`).toEqual(base.headline)
+      const AS_FOUND: Record<typeof key, string> = { budgetguardrails: 'borderline', floorceiling: 'on-track' }
+      expect(wire.headline.outcomeState).toBe(AS_FOUND[key])
+    }, 60_000)
+  }
+
+  it("'dateguardrails' is ENGINE-ACCEPTED on the date route: every candidate carries its rule, the search reads the rule’s date, and the entered dates are datesplit’s (R10, R12)", async () => {
+    const draft = reopen(DEV_SEEDS.dateguardrails)
+    expect(isDateRoute(draft)).toBe(true)
+    const input = buildDateInput(draft)
+    if (input === null) throw new Error('dateguardrails: buildDateInput')
+    for (let y = 0; y <= DATE_OFFSET_WINDOW_TOP; y++) {
+      const c = buildCandidateParams(input, y, DATE_SEARCH_PATHS.provisional)
+      expect(c.spendingRule, `candidate ${y}: the rule and its held medical`).toEqual(ruleOf('dateguardrails'))
+      expect(validateParams(c), `candidate ${y}: the engine accepts it`).toBeNull()
+    }
+    const out = await runDateSearch(input, draft.seed!, { tier: 'provisional' })
+    if (out.kind !== 'dates') throw new Error(`dateguardrails: a dates outcome, got ${out.kind}`)
+    expect(out.rule?.kind, 'the rule’s date is read').toBe('read')
+    const base = await runDateSearch(buildDateInput(DEV_SEEDS.datesplit)!, DEV_SEEDS.datesplit.seed!, { tier: 'provisional' })
+    if (base.kind !== 'dates') throw new Error('[test setup] datesplit dates')
+    expect(out.lifestyle, 'the entered lifestyle date is datesplit’s').toEqual(base.lifestyle)
+    expect(out.floor, 'the essentials date is datesplit’s').toEqual(base.floor)
+    expect(`${out.lifestyle.kind}@${'offsetYears' in out.lifestyle ? out.lifestyle.offsetYears : '-'}`, 'pinned as found: datesplit’s provisional crown').toBe('window-edge-unconfirmed@10')
+  }, 240_000)
+
+  it("'recbudgetguardrails' holds a record that still holds, and its fingerprint is recbudget’s: choosing a style never marks a saved recommendation out of date (KTD10)", () => {
+    expect(AGED_PLANTS.recbudgetguardrails).toEqual({ base: 'budgetguardrails', doctor: doctorRecordHolds })
+    const plant = (key: 'recbudgetguardrails' | 'recbudget') => {
+      const entry = AGED_PLANTS[key]!
+      const built = scenarioFromDraft(DEV_SEEDS[entry.base])
+      if (!built.ready) throw new Error(`[test setup] ${entry.base} must be save-ready`)
+      const save: CurrentScenario = { ...built.scenario, savedAt: Math.max(built.scenario.savedAt ?? FIRST_UNAMBIGUOUS_SAVE_DAY, FIRST_UNAMBIGUOUS_SAVE_DAY) }
+      const round = decodeScenario(encodeScenario(entry.doctor(save, GATE_DAY)))
+      if (!round.ok) throw new Error(`${key}: the codec refused the plant`)
+      expect(round.droppedAtoms, `${key}: no atom dropped`).toEqual([])
+      if (round.scenario.schemaVersion !== CURRENT_SCHEMA_VERSION) throw new Error(`${key}: not the current schema`)
+      const opened = draftFromScenario(round.scenario)
+      if (!opened.ok) throw new Error(opened.detail)
+      return { scenario: round.scenario, draft: opened.draft }
+    }
+    const styled = plant('recbudgetguardrails')
+    const plain = plant('recbudget')
+    expect(styled.draft.spendingStyle, 'the style rides the plant').toEqual(guardrailsAtDefaults())
+    const record = styled.scenario.savedRecommendation
+    if (record === undefined) throw new Error('recbudgetguardrails carries no record')
+    const request = buildSolveRequest(styled.draft, GATE_DAY)
+    if (typeof request === 'string') throw new Error(`recbudgetguardrails: no solve run builds (${request})`)
+    const freshFingerprint = solverRunFingerprint(request.base, request.candidates, request.ranking, { seedA: request.seedA, tieTolerance: request.tieTolerance })
+    expect(record.fingerprint, 'the record names this household’s run').toBe(freshFingerprint)
+    expect(record.fingerprint, 'and it is the unstyled household’s').toBe(plain.scenario.savedRecommendation!.fingerprint)
+    const status = deriveSavedRecommendationStatus({ record, scenario: styled.scenario, freshFingerprint, todayEpochDay: GATE_DAY, exposure: exposureForDraft(styled.draft) })
+    expect(status.causes).toEqual([])
+    expect(status.current).toBe(true)
   })
 })

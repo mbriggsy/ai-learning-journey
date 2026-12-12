@@ -39,9 +39,16 @@ const CHANGED: GuardrailsStyleV15 = {
 const NO_BUDGET = DEV_SEEDS.retired
 const BUDGET = DEV_SEEDS.budget
 
+/** U5 step 5's rule seeds, the only seeds that hold a style (their own pins are `devSeeds.test.ts`' rule-seed block). */
+const RULE_SEEDS: readonly string[] = ['budgetguardrails', 'floorceiling', 'dateguardrails']
+
 describe('every existing dev seed builds exactly what it built before (R3, R26; the plan’s first test scenario)', () => {
-  const keys = Object.keys(DEV_SEEDS) as (keyof typeof DEV_SEEDS)[]
-  it('no seed holds a style or a hold figure, and no seed’s params carry a `spendingRule` key', () => {
+  const keys = (Object.keys(DEV_SEEDS) as (keyof typeof DEV_SEEDS)[]).filter((k) => !RULE_SEEDS.includes(k))
+  it('the seeds left out of this sweep are exactly the rule seeds, and each holds a style', () => {
+    const styled = (Object.keys(DEV_SEEDS) as (keyof typeof DEV_SEEDS)[]).filter((k) => DEV_SEEDS[k].spendingStyle !== undefined)
+    expect(styled.sort()).toEqual([...RULE_SEEDS].sort())
+  })
+  it('no other seed holds a style or a hold figure, and no other seed’s params carry a `spendingRule` key', () => {
     let builtCount = 0
     for (const key of keys) {
       const d: ScenarioDraft = DEV_SEEDS[key]

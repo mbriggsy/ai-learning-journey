@@ -46,6 +46,7 @@ import { buildSolveRequest } from '@intake/solveDispatch'
 import { confirmedWorkingYearCost, writeEnteredWorkingYearCost } from '@intake/workingYearQuote'
 import { workingYearLeftOverLive } from '@intake/intakeMap'
 import { writeWorkingYearLeftOver } from '@intake/workingYearLeftOver'
+import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { mintSavedRecommendation } from '@store/savedRecommendationMint'
 import { deriveSavedRecommendationStatus } from '@store/savedRecommendation'
 import { decodeScenario, encodeScenario, validateSavedRecommendation } from '@shared/scenarioCodec'
@@ -2253,6 +2254,38 @@ const dipKept: ScenarioDraft = {
   ],
 }
 
+/**
+ * Map gap 9's rule seeds (`docs/plans/features/reacting-spending-build-spec.md`, U5 step 5): three households holding a
+ * spending style, each built from the defaults record (`guardrailsAtDefaults()` / `floorCeilingAtDefaults()`, KTD12),
+ * never a typed setting. Each spreads its base seed and changes nothing else, so every field whose meaning depends on age
+ * (the people's ages and birth years, the ages they stop working and claim) is the base's own and still true of it
+ * (insight 085's extension); the one age the style adds is the defaults' 80 for the cut and the raise, read against the
+ * first person, who is under 80 at the start in all three. U7 measures Probability's frame on them before any of its
+ * words (the plan's Assumptions: the one-frame law is not assumed to hold on a rule seed).
+ *
+ * - `budgetguardrails`: `budget`'s itemized retired couple on Guardrails. `budget` is the seed tightest on Probability's
+ *   first frame (`e2e/rc-screens.spec.ts`, "on `budget`, the tightest seed"). The rule holds the entered out-of-pocket
+ *   medical (`heldMedicalReal`, KTD3). `?vault=recbudgetguardrails` ({@link AGED_PLANTS}) is the same household with a
+ *   saved recommendation that holds, as `recbudget` is `budget`'s, so Probability lands on the Recommended pick: the
+ *   record's fingerprint is minted over the styled draft, and it equals `recbudget`'s (the solve is the plan as entered).
+ * - `floorceiling`: `retired`'s couple, no budget, on Floor and Ceiling, with a hold figure of 60% of its spending (the
+ *   figure U4's measurement held every no-budget seed to, `scripts/measure-spending-rule.ts`' `HOLD_SHARE`). It has no
+ *   out-of-pocket medical figure, so the hold figure is above it (KTD13).
+ * - `dateguardrails`: `datesplit`'s working couple, with a budget, on Guardrails: the cheapest date seed with a budget whose
+ *   entered dates are found in the window (the plan's Risks table, its cost row). Measured b9-88, 2026-12-12, each budget
+ *   date seed's final date search once in node, one sitting: `datesavedtypedsticky` 52.5 s and `datemixed` 56.7 s find
+ *   no lifestyle date, `datesplit` 68.5 s, `daterepeat` 75.0 s, the other six 80 to 88 s (`dip` 82.6 s). This seed's own
+ *   final search, twice each beside `datesplit`'s: 107.8 and 107.7 s against 69.1 and 69.6 s (1.55 times). The rule
+ *   holds its entered medical.
+ */
+const budgetGuardrails: ScenarioDraft = { ...retiredBudget, spendingStyle: guardrailsAtDefaults() }
+const floorCeilingRetired: ScenarioDraft = {
+  ...retiredOnTrack,
+  spendingStyle: floorCeilingAtDefaults(),
+  holdFigureReal: 0.6 * (retiredOnTrack.annualSpendingReal ?? 0),
+}
+const dateGuardrails: ScenarioDraft = { ...dateSplitSeed, spendingStyle: guardrailsAtDefaults() }
+
 /** The seed registry — `?seed=<key>` selects one. */
 export const DEV_SEEDS = {
   retired: retiredOnTrack,
@@ -2345,6 +2378,10 @@ export const DEV_SEEDS = {
   mortgage: mortgageSeed,
   // Gap 4's U12: `dip`'s working couple paying a joint car loan ($30,000 at 6%, $579.98 a month) through 2030.
   dateloan: withConfirmedW(dateLoanSeed),
+  // Map gap 9's U5: the rule seeds (the block above `budgetGuardrails`).
+  budgetguardrails: budgetGuardrails,
+  floorceiling: floorCeilingRetired,
+  dateguardrails: withConfirmedW(dateGuardrails),
 } satisfies Record<string, ScenarioDraft>
 
 export type DevSeedKey = keyof typeof DEV_SEEDS
@@ -3135,6 +3172,9 @@ export const AGED_PLANTS: Readonly<Partial<Record<string, AgedPlant>>> = {
   // other record plant sits on a household with no budget, so no frame showed the relief line, the survivor fold behind
   // it and the record card together; this one does. Its first readings are the seat plan's variant describe's.
   recbudget: { base: 'budget', doctor: doctorRecordHolds },
+  // Map gap 9's U5: `recbudget` on Guardrails (the rule seeds' block above `budgetGuardrails`), for U7's measurement of
+  // the household's own landing, the Recommended pick beside the plan.
+  recbudgetguardrails: { base: 'budgetguardrails', doctor: doctorRecordHolds },
 }
 
 async function runPlantDevVault(key: string): Promise<PlantResult> {

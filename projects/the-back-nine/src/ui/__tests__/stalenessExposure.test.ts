@@ -377,6 +377,8 @@ describe('exposureForDraft — the working-year tax floor’s reach (ledger v12)
     'dateinherit',
     // Gap 4's U12: `dip`'s household paying a joint car loan through 2030, read through the W branch.
     'dateloan',
+    // Gap 9's U5: `datesplit`'s household on Guardrails, read through the W branch (a spending rule moves no tax reach).
+    'dateguardrails',
   ] as const
   const withoutW = (d: ScenarioDraft): ScenarioDraft => {
     const { workingYearCost: _w, ...rest } = d

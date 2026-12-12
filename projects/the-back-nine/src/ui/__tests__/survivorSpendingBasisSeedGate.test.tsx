@@ -78,6 +78,7 @@ const PLANTS = {
   yearparecone: ['paone', doctorYearlyReturnRecord],
   yearpafailingone: ['pafailingone', doctorYearlyReturn],
   recbudget: ['budget', doctorRecordHolds],
+  recbudgetguardrails: ['budgetguardrails', doctorRecordHolds],
 } as const satisfies Record<string, readonly [DevSeedKey, (s: CurrentScenario, today: number) => CurrentScenario]>
 
 const plantDraft = (key: keyof typeof PLANTS): ScenarioDraft => {
@@ -112,7 +113,9 @@ const ROWS: readonly {
   // what-ifs, which are never an engine input, so its row is `retired`'s. `inherited` (the Act 5 plan's U13) is `buckets`
   // with an HSA and two inherited IRAs: accounts are never a spending input, so its row is `buckets`' too. `homesale` (gap
   // 5's U10) is `nc` with a home sale, which is money in and its tax, never a spending input, so its row is `nc`'s.
-  ...(['retired', 'retiredkept', 'buckets', 'inherited', 'steer', 'nc', 'homesale', 'pa', 'patypical', 'fl', 'elsewhere'] as const).map((key) => ({
+  // `floorceiling` (gap 9's U5) is `retired` on Floor and Ceiling: the card reads the plan as entered (R10), so its row is
+  // `retired`'s.
+  ...(['retired', 'retiredkept', 'floorceiling', 'buckets', 'inherited', 'steer', 'nc', 'homesale', 'pa', 'patypical', 'fl', 'elsewhere'] as const).map((key) => ({
     key,
     draft: () => DEV_SEEDS[key],
     annual: { survivor: 58_500, couple: 78_000 },
@@ -170,6 +173,8 @@ const ROWS: readonly {
   // transportation 4,800), discretionary 18,000: 33,200 + 0.75 × 14,400 + 0.75 × 18,000 = 33,200 + 10,800 + 13,500 =
   // 57,500 → $4,791.67 → "4,790"; couple 65,600 → $5,466.67 → "5,470" (a share of 87.7 %, not 75 %).
   { key: 'budget', draft: () => DEV_SEEDS.budget, annual: { survivor: 57_500, couple: 65_600 }, rendered: line('4,790', '5,470') },
+  // `budgetguardrails` (gap 9's U5): `budget` on Guardrails; the card reads the plan as entered (R10), so `budget`'s row.
+  { key: 'budgetguardrails', draft: () => DEV_SEEDS.budgetguardrails, annual: { survivor: 57_500, couple: 65_600 }, rendered: line('4,790', '5,470') },
   // The health seeds — S $78,000 with M $4,000 held whole: 4,000 + 0.75 × 74,000 = 59,500 → $4,958.33 → "4,960".
   // `healthline` (gap 6's U7) is `health` with a line plan: no spending input moves.
   ...(['health', 'healthnc', 'healthgap', 'healthline'] as const).map((key) => ({
@@ -240,6 +245,8 @@ const ROWS: readonly {
   // The record card's seat plan's U11: `recbudget`'s doctor adds a goal and a record, never a spending input, so it keeps
   // `budget`'s itemized basis (the row derived above: 57,500 → "4,790"; 65,600 → "5,470").
   { key: 'vault:recbudget', draft: () => plantDraft('recbudget'), annual: { survivor: 57_500, couple: 65_600 }, rendered: line('4,790', '5,470') },
+  // Gap 9's U5: the same doctor over `budgetguardrails`, `budget`'s basis again.
+  { key: 'vault:recbudgetguardrails', draft: () => plantDraft('recbudgetguardrails'), annual: { survivor: 57_500, couple: 65_600 }, rendered: line('4,790', '5,470') },
 ]
 
 const spineParams = (d: ScenarioDraft, key: string): SimulationParams => {
@@ -265,7 +272,7 @@ describe('the survivor card’s spending-basis line on every household that rend
   it('the census: the rows are exactly the spine dev seeds and the spine vault plants — a new one of either must add its row', () => {
     const spineSeeds = (Object.keys(DEV_SEEDS) as DevSeedKey[]).filter((k) => buildSpineParams(DEV_SEEDS[k]) !== null)
     expect(ROWS.filter((r) => !r.key.startsWith('vault:')).map((r) => r.key).sort()).toEqual([...spineSeeds].sort())
-    expect(spineSeeds).toHaveLength(35)
+    expect(spineSeeds).toHaveLength(37)
     // Every registered plant over a spine base renders the card, so each needs a row, doctored as the
     // registry doctors it: read off `AGED_PLANTS`, never re-typed, so a new spine plant reds here.
     const spinePlants = Object.entries(AGED_PLANTS).filter(([, p]) => p !== undefined && spineSeeds.includes(p.base))

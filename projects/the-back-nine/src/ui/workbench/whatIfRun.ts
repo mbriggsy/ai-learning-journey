@@ -65,6 +65,7 @@ import {
   type LedgerYearRow,
   type SimulationParams,
   type SimulationResult,
+  type SpendingRuleSummary,
   type SurvivorReading,
   type TaxAwareDistribution,
   type WhatIfLeverKind,
@@ -292,6 +293,10 @@ export interface HeadlineExtras {
   readonly floorReading?: Headline
   /** The median of `distribution.terminalValuesReal`, in today's dollars; absent on an empty sample. */
   readonly terminalMedianReal?: number
+  /** The run's spending rule as a screen shows it (map gap 9, the reacting-spending plan's U7; R11, R13, R16): the rule
+   *  pass's own count and R13's facts, or the unread reading with its reason, as `summarize` tagged them engine-side
+   *  (`SimulationResult.ruleSummary`), passed through and never re-derived. Absent where the run carried no rule. */
+  readonly rule?: SpendingRuleSummary
 }
 
 /** The middle of a sample (the mean of the two middle values on an even count); undefined on an empty one. */
@@ -319,6 +324,7 @@ export function headlineExtras(result: SimulationResult): HeadlineExtras {
     ...(result.survivorReading !== undefined ? { survivorReading: result.survivorReading } : {}),
     ...(result.floorReading !== undefined ? { floorReading: result.floorReading } : {}),
     ...(median !== undefined ? { terminalMedianReal: median } : {}),
+    ...(result.ruleSummary !== undefined ? { rule: result.ruleSummary } : {}),
   }
 }
 

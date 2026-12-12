@@ -329,6 +329,19 @@ describe('Probability, the retired route (`retired`, a real engine run)', () => 
   })
 })
 
+describe('the page’s extras carry a run’s spending rule as the engine tagged it (gap 9’s U7)', () => {
+  it('a rule seed’s real run: the rule’s own count and facts, passed through; a plan with no style carries no `rule` key', () => {
+    const run = realRun(DEV_SEEDS.floorceiling)
+    const rule = headlineExtras(run).rule
+    expect(run.ruleSummary).toBeDefined()
+    expect(rule).toBe(run.ruleSummary)
+    if (rule?.kind !== 'read') throw new Error('[test] the Floor and Ceiling seed’s rule reads')
+    expect(rule.style).toBe('floor-and-ceiling')
+    expect(rule.facts.futures).toBe(run.distribution.depletionYears.length)
+    expect('rule' in headlineExtras(RETIRED_RUN)).toBe(false)
+  })
+})
+
 describe('Probability, the working route (hand-built curves on `dip`)', () => {
   const answer = dateAnswer(DIP, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' })
   const s = snap(DIP, answer)

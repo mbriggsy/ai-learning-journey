@@ -5,19 +5,49 @@
  * out-of-pocket step's re-reconciling write), and the map from a sanity rule's field to the drawer's own field. A builder
  * writes only what the form changed from its seed (`familyFields.ts`'s header), so a Save with nothing changed moves
  * nothing. The W drawer's half is `workingCostFields.ts`.
+ *
+ * The Living drawer's spending style (the reacting-spending plan's U6): the style, each rule's staged settings and the
+ * hold figure ride the same form. Their refusals are this drawer's own (`styleRecordFrom`, `withStyle`), never a
+ * `validateDraft` rule (KTD13, insight 203), and they ride WITH the built draft so the walk's checks still run on the
+ * rest of the edit (`saveEdit`).
  */
 import type { FieldPath } from '@intake/sanity'
 import { budgetApplyFor } from '@intake/budgetForm'
+import { formatMoney, formatPercent, snapPercentToShown } from '@intake/moneyFormat'
+import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
+import { holdFigureAnswered, holdFigureNotes } from '@intake/spendingStyle'
 import { writeOopMedical, writeSpendEntered, writeSpendPeriod } from '@intake/steps'
 import { bufferMoved } from '@intake/unsavedBuffer'
 import { withBudgetItems, withoutBudget } from '@intake/whatIf'
 import { budgetGoverns, validateBudgetItems } from '@budget/budgetModel'
-import type { BudgetLineItem, SpendEntryPeriod } from '@shared/model'
+import type { BudgetLineItem, FloorCeilingStyleV15, GuardrailsStyleV15, SpendEntryPeriod, SpendingStyleKind, SpendingStyleV15 } from '@shared/model'
+import {
+  lowerShareInRange,
+  RULE_AGE_MAX,
+  RULE_AGE_MIN,
+  RULE_LOWER_SHARE_MAX,
+  RULE_UPPER_SHARE_MAX,
+  ruleAgeInRange,
+  STARTING_RATE_ABOVE,
+  STARTING_RATE_MAX,
+  STEP_SIZE_MAX,
+  STEP_SIZE_MIN,
+  stepSizeInRange,
+  TRIGGER_SHARE_MAX,
+  TRIGGER_SHARE_MIN,
+  triggerShareInRange,
+  typedStartingRateInRange,
+  upperShareInRange,
+} from '@shared/spendingBounds'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { copy } from '../../../copy'
+import { copy, slots } from '../../../copy'
 import type { FieldErrors } from './drawerSave'
 
-type Built<K extends string> = { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<K> }
+/** A builder's outcome: the edited draft (with refusals of its own beside it where some field refused but the walk's
+ *  checks should still read the rest, `saveEdit`), or refusals alone. */
+type Built<K extends string> =
+  | { readonly ok: true; readonly draft: ScenarioDraft; readonly fields?: FieldErrors<K> }
+  | { readonly ok: false; readonly fields: FieldErrors<K> }
 
 // ── Living expenses: one figure (the spend step's raw face) or a budget line by line (its builder), and the survivor's
 //    share (the panel's survivor row; the plan puts it with the spending, RC13) ───────────────────────────────────────
@@ -34,19 +64,220 @@ export interface LivingForm {
   readonly lines: readonly BudgetLineItem[]
   /** The survivor's share, a fraction (0.75 is 75%). */
   readonly survivor: number | undefined
+  /** The spending style on screen (the reacting-spending plan's U6, R17): `none` is "keeps pace with inflation", the
+   *  plan with no `spendingStyle` key (R3). */
+  readonly style: StyleChoice
+  /** Guardrails' settings as staged. Kept while another style is on screen, so switching styles in an open drawer
+   *  keeps these edits until the drawer closes (the plan's U6). */
+  readonly guardrails: GuardrailsEdit
+  /** Floor and Ceiling's settings as staged, kept the same way. */
+  readonly floorCeiling: FloorCeilingEdit
+  /** The hold figure IN THE UNIT ON SCREEN, the spending figure's own (KTD13: the stored yearly figure ÷ 12 by the
+   *  month); `undefined` is blank, which is NOT ANSWERED, never $0 (KTD14). */
+  readonly hold: number | undefined
 }
 
-export type LivingField = 'amount' | 'lines' | 'survivor'
+/** The style choice on screen: none (keeps pace with inflation) or one of the two rules. */
+export type StyleChoice = 'none' | SpendingStyleKind
+
+/** Guardrails as the drawer stages it: every share and size a FRACTION, the unit the kit's percent box commits (a typed
+ *  20 is 0.2; insight 188), NaN for a box left blank (refused by its own field, never a silent default). The starting
+ *  rate is a choice of two, and the typed rate is kept apart from it so a press on "worked out" and back keeps it. */
+export interface GuardrailsEdit {
+  readonly cutBeforeAge: number
+  readonly raiseBeforeAge: number
+  readonly cutTriggerShare: number
+  readonly raiseTriggerShare: number
+  readonly cutSize: number
+  readonly raiseSize: number
+  readonly skipInflationAfterLoss: boolean
+  readonly start: 'calculated' | 'typed'
+  /** The household's own starting rate, a fraction; NaN while blank (blank until chosen, the plan's U6). */
+  readonly typedRate: number
+}
+
+/** Floor and Ceiling as the drawer stages it: fractions, NaN for a blank box. */
+export interface FloorCeilingEdit {
+  readonly lowerShare: number
+  readonly upperShare: number
+}
+
+/** Guardrails' settings fields, each its own refusal slot. */
+export type GuardrailsField = 'cutBeforeAge' | 'raiseBeforeAge' | 'cutTriggerShare' | 'raiseTriggerShare' | 'cutSize' | 'raiseSize' | 'typedRate'
+export type FloorCeilingField = 'lowerShare' | 'upperShare'
+
+export type LivingField = 'amount' | 'lines' | 'survivor' | 'style' | GuardrailsField | FloorCeilingField | 'hold'
+
+function guardrailsEditFrom(saved: GuardrailsStyleV15): GuardrailsEdit {
+  return {
+    cutBeforeAge: saved.cutBeforeAge,
+    raiseBeforeAge: saved.raiseBeforeAge,
+    cutTriggerShare: saved.cutTriggerShare,
+    raiseTriggerShare: saved.raiseTriggerShare,
+    cutSize: saved.cutSize,
+    raiseSize: saved.raiseSize,
+    skipInflationAfterLoss: saved.skipInflationAfterLoss,
+    start: saved.startingRate === 'calculated' ? 'calculated' : 'typed',
+    typedRate: saved.startingRate === 'calculated' ? Number.NaN : saved.startingRate,
+  }
+}
+
+const floorCeilingEditFrom = (saved: FloorCeilingStyleV15): FloorCeilingEdit => ({ lowerShare: saved.lowerShare, upperShare: saved.upperShare })
+
+/** The unit the spending figure is typed in, which the hold figure is typed in too (KTD13). A plan that never stored one
+ *  shows its figure as yearly (`livingFormFrom`'s `entered`), so the hold figure reads the same way. */
+const shownPeriod = (period: SpendEntryPeriod | undefined): SpendEntryPeriod => (period === 'month' ? 'month' : 'year')
 
 export function livingFormFrom(d: ScenarioDraft): LivingForm {
   const annual = d.annualSpendingReal
+  const saved = d.spendingStyle
+  const hold = d.holdFigureReal
   return {
     approach: budgetGoverns(d.budget) ? 'budget' : 'one',
     entered: annual === undefined ? undefined : d.spendEntryPeriod === 'month' ? annual / 12 : annual,
     period: d.spendEntryPeriod,
     lines: d.budget ?? [],
     survivor: d.survivorSpendingRatio,
+    style: saved?.style ?? 'none',
+    // Each style starts at the plan's own settings where the plan holds it, else at RightCapital's defaults (KTD12: the
+    // one cited record, never a literal here).
+    guardrails: guardrailsEditFrom(saved?.style === 'guardrails' ? saved : guardrailsAtDefaults()),
+    floorCeiling: floorCeilingEditFrom(saved?.style === 'floor-and-ceiling' ? saved : floorCeilingAtDefaults()),
+    hold: holdFigureAnswered(hold) ? (shownPeriod(d.spendEntryPeriod) === 'month' ? hold / 12 : hold) : undefined,
   }
+}
+
+/** A percent box's commit, staged at the grain the box shows (gap 4's leftover (e)): a figure the box can show saves as
+ *  shown, and a positive figure under the grain is NaN, never 0. A 0 here is a choice of its own (a step size of 0 turns
+ *  that half of the rule off; a lower or upper share of 0 pins the limit to the plan), so a typed 0.001% must never land
+ *  on it unseen (insight 188's extension). A blank box is NaN too: its field's own words refuse it. */
+export function stagedShare(fraction: number | undefined): number {
+  if (fraction === undefined) return Number.NaN
+  const shown = snapPercentToShown(fraction)
+  return shown === 0 && fraction > 0 ? Number.NaN : shown
+}
+
+/** An age box's commit: the whole number typed, NaN while blank. */
+export const stagedAge = (age: number | undefined): number => age ?? Number.NaN
+
+const pct = (fraction: number): string => formatPercent(fraction)
+const shareWords = (min: number, max: number): string => slots.errSpendStyleShare(pct(min), pct(max))
+
+/**
+ * THE STYLE'S RECORD, OR ITS REFUSALS BY FIELD (R4, KTD12). Every range is the one in `src/shared/spendingBounds.ts`; a
+ * blank box (NaN) fails the finiteness check first and is refused by the same words. Only the chosen style's fields are
+ * read: the other style's staged edits are kept for a switch back and never refuse a Save. These refusals live here, at
+ * the drawer, and never in `validateDraft` (insight 203, KTD13: a rule there would refuse every drawer's Save).
+ */
+export function styleRecordFrom(form: Pick<LivingForm, 'style' | 'guardrails' | 'floorCeiling'>):
+  | { readonly ok: true; readonly style: SpendingStyleV15 | undefined }
+  | { readonly ok: false; readonly fields: FieldErrors<GuardrailsField | FloorCeilingField> } {
+  if (form.style === 'none') return { ok: true, style: undefined }
+  const fields: Partial<Record<GuardrailsField | FloorCeilingField, string>> = {}
+  const within = (v: number, inRange: (x: number) => boolean) => Number.isFinite(v) && inRange(v)
+  if (form.style === 'floor-and-ceiling') {
+    const f = form.floorCeiling
+    if (!within(f.lowerShare, lowerShareInRange)) fields.lowerShare = shareWords(0, RULE_LOWER_SHARE_MAX.value)
+    if (!within(f.upperShare, upperShareInRange)) fields.upperShare = shareWords(0, RULE_UPPER_SHARE_MAX.value)
+    if (Object.keys(fields).length > 0) return { ok: false, fields }
+    return { ok: true, style: { style: 'floor-and-ceiling', lowerShare: f.lowerShare, upperShare: f.upperShare } }
+  }
+  const g = form.guardrails
+  const ageWords = slots.errSpendStyleAge(RULE_AGE_MIN.value, RULE_AGE_MAX.value)
+  if (!within(g.cutBeforeAge, ruleAgeInRange)) fields.cutBeforeAge = ageWords
+  if (!within(g.raiseBeforeAge, ruleAgeInRange)) fields.raiseBeforeAge = ageWords
+  const triggerWords = shareWords(TRIGGER_SHARE_MIN.value, TRIGGER_SHARE_MAX.value)
+  if (!within(g.cutTriggerShare, triggerShareInRange)) fields.cutTriggerShare = triggerWords
+  if (!within(g.raiseTriggerShare, triggerShareInRange)) fields.raiseTriggerShare = triggerWords
+  const sizeWords = shareWords(STEP_SIZE_MIN.value, STEP_SIZE_MAX.value)
+  if (!within(g.cutSize, stepSizeInRange)) fields.cutSize = sizeWords
+  if (!within(g.raiseSize, stepSizeInRange)) fields.raiseSize = sizeWords
+  // A typed rate of 0 means no rails (R5n), so it is refused here, where the household chooses (R28, insight 203).
+  if (g.start === 'typed' && !within(g.typedRate, typedStartingRateInRange)) {
+    fields.typedRate = slots.errSpendStyleStartRate(pct(STARTING_RATE_ABOVE.value), pct(STARTING_RATE_MAX.value))
+  }
+  if (Object.keys(fields).length > 0) return { ok: false, fields }
+  return {
+    ok: true,
+    style: {
+      style: 'guardrails',
+      cutBeforeAge: g.cutBeforeAge,
+      raiseBeforeAge: g.raiseBeforeAge,
+      cutTriggerShare: g.cutTriggerShare,
+      raiseTriggerShare: g.raiseTriggerShare,
+      cutSize: g.cutSize,
+      raiseSize: g.raiseSize,
+      skipInflationAfterLoss: g.skipInflationAfterLoss,
+      startingRate: g.start === 'calculated' ? 'calculated' : g.typedRate,
+    },
+  }
+}
+
+/** Whether the hold question shows (R8): only on a plan with no budget (the face on screen), and only once a style is
+ *  picked. With a budget the essential lines are the figure, so the question never appears. */
+export const holdAsked = (form: Pick<LivingForm, 'approach' | 'style'>): boolean => form.approach === 'one' && form.style !== 'none'
+
+/**
+ * The words for a hold figure that sits above the spending or below the entered out-of-pocket medical on `d`, in the
+ * period the spending is typed in, or undefined where it crosses neither line. The lines are `holdFigureNotes`' (KTD13).
+ * Two callers, one set of words: the drawer's Save, on the plan as the edit would leave it, and the drawer at open, on
+ * the plan as saved, where a later edit elsewhere (the Medical drawer, a tray lever) crossed a line this drawer would
+ * have refused. That edit was never refused (KTD13), so this is where the household first sees it, by the field.
+ */
+export function holdCrossingWords(d: ScenarioDraft): string | undefined {
+  const [note] = holdFigureNotes(d)
+  if (note === undefined) return undefined
+  const period = shownPeriod(d.spendEntryPeriod)
+  return note.kind === 'above-spending'
+    ? slots.errSpendStyleHoldAbove(formatMoney(period === 'month' ? note.spendingReal / 12 : note.spendingReal), period)
+    : slots.errSpendStyleHoldBelow(formatMoney(note.medicalReal), period === 'month' ? formatMoney(note.medicalReal / 12) : null)
+}
+
+/**
+ * The style's and the hold figure's writes, after the spending figure's (`next` already carries the spending as it will
+ * be saved, so both hold refusals compare against the figure on screen, in yearly dollars, the one unit: insight 188).
+ *  - A plan that TAKES a budget in this drawer keeps its style and loses its hold figure (KTD11: under a budget the
+ *    essential lines are the figure).
+ *  - Keeps pace with inflation removes the style and KEEPS the hold figure (a fact of the plan, KTD11).
+ *  - A style on a plan with no budget needs its hold figure answered, no higher than the spending and no lower than the
+ *    entered out-of-pocket medical, each refused by the field (KTD13, KTD14), strictly, as `holdFigureNotes` reads.
+ */
+function withStyle(next: ScenarioDraft, seed: LivingForm, form: LivingForm): { readonly draft: ScenarioDraft; readonly fields: FieldErrors<LivingField> } {
+  let d = next
+  if (form.approach === 'budget' && seed.approach === 'one' && d.holdFigureReal !== undefined) {
+    const { holdFigureReal: _dropped, ...rest } = d
+    d = rest
+  }
+  const record = styleRecordFrom(form)
+  const fields: Partial<Record<LivingField, string>> = record.ok ? {} : { ...record.fields }
+  let yearlyHold: number | undefined
+  const holdMoved = form.hold !== seed.hold || form.period !== seed.period
+  if (holdAsked(form)) {
+    const period = shownPeriod(d.spendEntryPeriod)
+    if (form.hold === undefined) fields.hold = copy.errSpendStyleHoldBlank
+    else {
+      yearlyHold = holdMoved || !holdFigureAnswered(d.holdFigureReal) ? (period === 'month' ? form.hold * 12 : form.hold) : d.holdFigureReal
+      // The two lines are `holdFigureNotes`' own (the one reader of "above the spending" and "below the medical"), read
+      // on the plan as this Save would leave it. Only a style's presence matters to that reader, so a style whose own
+      // settings refused stands in at its defaults: the hold figure's refusal shows beside theirs.
+      const styled = record.ok && record.style !== undefined ? record.style : guardrailsAtDefaults()
+      const crossed = holdCrossingWords({ ...d, spendingStyle: styled, holdFigureReal: yearlyHold })
+      if (crossed !== undefined) fields.hold = crossed
+    }
+  }
+  // Refused: the draft as the rest of the edit leaves it (the spending, the budget), so the walk's checks still read it.
+  if (!record.ok || Object.keys(fields).length > 0) return { draft: d, fields }
+  if (record.style === undefined) {
+    if (d.spendingStyle !== undefined) {
+      const { spendingStyle: _dropped, ...rest } = d
+      d = rest
+    }
+  } else if (form.style !== seed.style || bufferMoved(form.style === 'guardrails' ? form.guardrails : form.floorCeiling, form.style === 'guardrails' ? seed.guardrails : seed.floorCeiling)) {
+    // Only the chosen style's settings count: an edit staged on the other style, then left, writes nothing.
+    d = { ...d, spendingStyle: record.style }
+  }
+  if (yearlyHold !== undefined && yearlyHold !== d.holdFigureReal) d = { ...d, holdFigureReal: yearlyHold }
+  return { draft: d, fields: {} }
 }
 
 /** The worksheet's Apply (`budgetApplyFor`: nothing staged over no budget says so; nothing staged over a governing budget
@@ -73,11 +304,15 @@ export function buildLiving(d: ScenarioDraft, seed: LivingForm, form: LivingForm
     if (form.period !== undefined && form.period !== seed.period) next = writeSpendPeriod(next, form.period)
     if (form.entered !== seed.entered) next = writeSpendEntered(next, form.entered)
   }
+  const styled = withStyle(next, seed, form)
+  next = styled.draft
   if (form.survivor !== seed.survivor) {
-    if (form.survivor === undefined) return { ok: false, fields: { survivor: copy.errSurvivorRatioBlank } }
+    if (form.survivor === undefined) return { ok: false, fields: { ...styled.fields, survivor: copy.errSurvivorRatioBlank } }
     next = { ...next, survivorSpendingRatio: form.survivor }
   }
-  return { ok: true, draft: next }
+  // The style's and the hold figure's refusals ride WITH the draft, so the walk's checks still run on the rest of the
+  // edit (the spending figure's unit, say) and every refusal shows at once (`saveEdit`); such a Save never commits.
+  return Object.keys(styled.fields).length > 0 ? { ok: true, draft: next, fields: styled.fields } : { ok: true, draft: next }
 }
 
 /** The rules this drawer owns: the spending figure's (a $0 spend, an unconfirmed period) and the survivor's share. */

@@ -114,10 +114,11 @@ export const DRAFT_FACTS: Record<keyof ScenarioDraft, FactDisposition> = {
   oneTimeInflows: { kind: 'nested', record: 'inflow' },
   // Loans (gap 4's U14, schema version 14): each loan's fields are walked by their own flat record.
   loans: { kind: 'nested', record: 'loan' },
-  // The spending style and the hold figure (the reacting-spending plan's U5 saved them). Until its U6 builds their section
-  // in the Living expenses drawer (and turns each to `shown('living')`), no drawer asks them.
-  spendingStyle: notAFact('No drawer asks it yet: the reacting-spending plan’s U6 builds its section in the Living expenses drawer.'),
-  holdFigureReal: notAFact('No drawer asks it yet: the reacting-spending plan’s U6 builds its question in the Living expenses drawer.'),
+  // The spending style and its settings, and the hold figure (the reacting-spending plan's U5 saved them, U6 asks them):
+  // Expenses → Living expenses, under the spending. The hold question shows on a plan with no budget once a style is
+  // picked (R8).
+  spendingStyle: shown('living'),
+  holdFigureReal: shown('living'),
 }
 
 export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {

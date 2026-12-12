@@ -4223,6 +4223,43 @@ export const copy = {
   profileLivingApproachBudget: 'A budget, line by line',
   profileLivingBudgetHeading: 'Your budget',
   profileLivingSurvivorHeading: 'If one of you is on your own',
+  // The Living expenses drawer's spending style (map gap 9, the reacting-spending plan's U6; R4, R8, R9, R17; RightCapital's
+  // Retirement Expense strategy select, its words never copied). "Withdrawal rate" is said in plain words: the share of
+  // your savings you draw in a year. R9: a cut never ASKS for less than the essentials; no line promises spending can't
+  // fall below them. The age clauses, the starting rate's first choice, the hold question and the refusals carry a figure
+  // and live in `slots`.
+  profileRowSpendStyle: 'Spending style',
+  spendStyleLegend: 'How your spending moves with the markets',
+  spendStyleHelp:
+    'Keeping pace with inflation means the same spending in today’s dollars, whatever the markets do. Guardrails and Floor and Ceiling let your spending move down or up after bad and good years.',
+  spendStyleNone: 'Keeps pace with inflation',
+  spendStyleGuardrails: 'Guardrails',
+  spendStyleFloorCeiling: 'Floor and Ceiling',
+  spendStyleGuardrailsLegend: 'Guardrails: a cut when your savings fall behind where a steady market would have left them, a raise when they get ahead',
+  spendStyleGuardrailsHelp: 'Each year B9 compares your savings with where a steady market would have left them, and checks the cut and the raise below.',
+  spendStyleEssentialsBudget: 'A cut never asks you to spend less than the lines you marked essential.',
+  spendStyleEssentialsHold: 'A cut never asks you to spend less than the amount you say has to hold, below.',
+  spendStyleCutLegend: 'The cut',
+  spendStyleRaiseLegend: 'The raise',
+  spendStyleCutTriggerLabel: 'A cut comes when a steady market would have left your savings this much higher',
+  spendStyleRaiseTriggerLabel: 'A raise comes when a steady market would have left your savings this much lower',
+  spendStyleRaiseTriggerHelp:
+    'A raise also waits until the share of your savings you draw in a year is that same percent below where it started.',
+  spendStyleCutSizeLabel: 'Each cut lowers your spending by',
+  spendStyleRaiseSizeLabel: 'Each raise lifts your spending by',
+  spendStyleSkipLabel: 'Skip the next year’s raise for inflation after a year your investments earn nothing or lose money',
+  spendStyleSkipHelp: 'A skipped raise is never made up later.',
+  spendStyleStartLegend: 'Where the rule starts: the share of your savings you draw in a year',
+  spendStyleStartWorkedOut: 'Worked out in each future from its first year with no one working',
+  spendStyleStartOwn: 'A share you choose',
+  spendStyleStartOwnLabel: 'The share of your savings drawn in a year that the rule starts from',
+  spendStyleStartOwnHelp: 'If one of you is later on your own, the rule starts again from that year’s own share.',
+  spendStyleFloorCeilingLegend: 'Floor and Ceiling: your spending follows your savings, between a lower and an upper limit',
+  spendStyleFloorCeilingHelp:
+    'Each year your spending moves with how your savings compare with where a steady market would have left them, kept within the two limits below.',
+  spendStyleLowerLabel: 'Your spending can go this far below the plan’s spending for that year',
+  spendStyleUpperLabel: 'Your spending can go this far above the plan’s spending for that year',
+  errSpendStyleHoldBlank: 'Still need how much has to hold. A spending style isn’t saved without it.',
   profileBudgetRemove: 'Remove',
   // The Pre-retirement living expenses drawer's two parts below W (the money picture's own words do the rest).
   profileWorkingPictureHeading: 'Your first working year, and the years that change',
@@ -8787,6 +8824,42 @@ export const slots = {
   profileLeftOverIn: (year: number): string => `Left over in ${year}`,
   profileShortIn: (year: number): string => `Short in ${year}`,
   profileBudgetLineOf: (n: number): string => `Budget line ${n}`,
+  // The Living expenses drawer's spending style (the reacting-spending plan's U6): the figures and names its words carry.
+  /** An age clause names the person whose age the rule reads (R5g: the first person's). `you`: the first person has no
+   *  name entered, so the clause speaks to "you". */
+  spendStyleCutAgeLabel: (name: string, you: boolean): string => (you ? 'A cut can come only before you turn' : `A cut can come only before ${name} turns`),
+  spendStyleRaiseAgeLabel: (name: string, you: boolean): string => (you ? 'A raise can come only before you turn' : `A raise can come only before ${name} turns`),
+  /** Whose ages the two boxes read (R5g): the first person's, or the second's once the second is on their own. */
+  spendStyleAgesWhose: (pronoun: string, otherMid: string, otherPossessive: string): string =>
+    `The ages are ${pronoun}, or ${otherPossessive} if ${otherMid} is later on their own.`,
+  /** The age clause read back where the first person is already at the age or past it ("only before … turns" can no
+   *  longer happen): that half never comes while they are alive, and the second person's age is read if they are later
+   *  on their own (R5g). */
+  spendStyleAgePast: (name: string, you: boolean, age: number, otherMid: string, otherPossessive: string): string =>
+    you
+      ? `You are already ${age}, so this never comes while you are alive. If ${otherMid} is later on their own, ${otherPossessive} age is the one read.`
+      : `${name} is already ${age}, so this never comes while ${name} is alive. If ${otherMid} is later on their own, ${otherPossessive} age is the one read.`,
+  /** The starting rate's first choice for a household already retired: this year's own share, from the plan's own run
+   *  (the Snapshot ring's figure, `steadyStats`), or no figure while that run has not landed. */
+  spendStyleStartThisYear: (percent: string | null): string =>
+    percent === null ? 'Worked out from this year’s own figures' : `Worked out from this year’s own figures: about ${percent}% of your savings`,
+  /** The hold question's label, in the period the spending figure is typed in (KTD13). */
+  spendStyleHoldLabel: (period: 'month' | 'year'): string => `How much of your spending has to hold, each ${period}`,
+  /** What the hold figure must cover (R8), with the entered out-of-pocket medical quoted (yearly, as entered; by the
+   *  month too where the spending is typed by the month), and what a raise does to a premium or tax inside the figure
+   *  (R6's one exception, said plainly). */
+  spendStyleHoldHelp: (medicalYear: string | null, medicalMonth: string | null): string => {
+    const medical = medicalYear === null ? 'any out-of-pocket medical' : `your out-of-pocket medical, $${medicalYear} a year${medicalMonth === null ? '' : ` ($${medicalMonth} a month)`}`
+    return `This is the part of your spending that isn’t yours to cut: ${medical}, and any health premium or tax your spending figure already holds. A raise lifts a premium or tax inside your figure too. A blank isn’t $0: a style isn’t saved without this figure.`
+  },
+  errSpendStyleHoldAbove: (spending: string, period: 'month' | 'year'): string =>
+    `That’s more than your spending, $${spending} a ${period}. What has to hold can be all of it, but no more.`,
+  errSpendStyleHoldBelow: (medicalYear: string, medicalMonth: string | null): string =>
+    `That’s less than your out-of-pocket medical, $${medicalYear} a year${medicalMonth === null ? '' : ` ($${medicalMonth} a month)`}, which is part of what has to hold.`,
+  errSpendStyleAge: (min: number, max: number): string => `Type a whole age from ${min} to ${max}.`,
+  errSpendStyleShare: (min: string, max: string): string => `Type a share from ${min}% to ${max}%.`,
+  errSpendStyleStartRate: (above: string, max: string): string =>
+    `Type a share above ${above}% and up to ${max}%. At ${above}% the rule would have nothing to start from.`,
   // Act 6 · RC15, Profile → Blueprint.
   bpAge: (age: number): string => `Age ${age}`,
   bpAgeOf: (label: string, age: number): string => `${label} ${age}`,

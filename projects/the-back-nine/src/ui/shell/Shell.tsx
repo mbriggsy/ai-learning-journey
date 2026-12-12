@@ -153,7 +153,7 @@ import { isProfileScreen, ProfilePages } from '../screens/profile/ProfilePages'
 import { yieldEstimateFlags } from '../yieldEstimateFlag'
 import { liveDoor, useDrawerHost } from '../screens/profile/drawerHost'
 import { expensesView, goalsView, type DrawerTarget } from '../screens/profile/profileView'
-import { snapshotView, type SteadyRows } from '../screens/dashboard/snapshotView'
+import { snapshotView, steadyStats, type SteadyRows } from '../screens/dashboard/snapshotView'
 import { Analysis } from '../screens/retirement/Analysis'
 import { analysisSides, type AnalysisFuture, type AnalysisInput, type PlanFan } from '../screens/retirement/analysisRuns'
 import { ComparisonsPanel } from '../screens/retirement/Comparisons'
@@ -744,6 +744,15 @@ export default function Shell({
     if (r === undefined || r.key !== runKey) return { kind: 'waiting' }
     return r.kind === 'error' ? { kind: 'error' } : { kind: 'rows', rows: r.rows, meta: r.meta }
   }, [run, runKey, results.steady])
+  // This year's share of savings drawn, for the Living drawer's Guardrails starting rate (the reacting-spending plan's
+  // U6): the Snapshot ring's own figure (`steadyStats`, the engine's one watched rate), taken only on the all-retired
+  // route, where the first retired year is this year. The steady rows are the plan as entered (the table lanes strip a
+  // rule, KTD10), and the rule's start year moves nothing (its multiplier opens at 1), so this is the rate it starts from.
+  const startRateNow = useMemo((): number | undefined => {
+    if (steady.kind !== 'rows' || steady.meta.route !== 'spine') return undefined
+    const percent = steadyStats(steady.rows, steady.meta).ratePercent
+    return percent === null ? undefined : percent / 100
+  }, [steady])
   const retryAnswer = useCallback(() => void model.recompute('final'), [model])
   const todayEpochDay = useMemo(() => currentEpochDay(), [])
   const snap = useMemo(
@@ -2074,6 +2083,7 @@ export default function Shell({
               {...(screen === 'profile-blueprint' ? { answerBanner: staleBannerFor(true) } : {})}
               {...(shownAsk !== undefined ? { leaveAsk: shownAsk } : {})}
               onDrawerOpen={setProfileDrawerOpen}
+              {...(startRateNow !== undefined ? { startRateNow } : {})}
             />
           </>
         ) : settingsPage !== null ? (
@@ -2106,7 +2116,13 @@ export default function Shell({
           </>
         ) : null}
         <DisplayDrawer open={displayOpen} settings={display} onSave={setDisplay} onClose={() => setDisplayOpen(false)} />
-        {drawers.render({ model, readOnly, ...(shownAsk !== undefined ? { leaveAsk: shownAsk } : {}), ...(balancesYear !== undefined ? { balancesYear } : {}) })}
+        {drawers.render({
+          model,
+          readOnly,
+          ...(shownAsk !== undefined ? { leaveAsk: shownAsk } : {}),
+          ...(balancesYear !== undefined ? { balancesYear } : {}),
+          ...(startRateNow !== undefined ? { startRateNow } : {}),
+        })}
       </main>
     </>
   )

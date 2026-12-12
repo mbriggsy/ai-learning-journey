@@ -13,7 +13,7 @@
  * READ-ONLY (plan 4.0): a view-only tab's view carries no Add menu, and its drawers open with no Save or Delete
  * (`readOnly` on the view, which the drawers read).
  */
-import type { AccountKind, EnteredAccount, IncomeStream, IncomeType, OneTimeInflow, OneTimeInflowKind, RetirementState, TickerClassification } from '@shared/model'
+import type { AccountKind, EnteredAccount, IncomeStream, IncomeType, OneTimeInflow, OneTimeInflowKind, RetirementState, SpendingStyleKind, TickerClassification } from '@shared/model'
 import { budgetGoverns, repeatsOnAtYearZero } from '@budget/budgetModel'
 import { budgetOopOwed } from '@budget/budgetToSpending'
 import { firstYearRepeatNote } from '@intake/budgetForm'
@@ -588,6 +588,13 @@ const LEFT_OVER_VALUE: Readonly<Record<LeftOverShownState, (d: ScenarioDraft) =>
 export const leftOverValue = (d: ScenarioDraft): string =>
   LEFT_OVER_VALUE[leftOverWordsState(workingYearLeftOverShownState(d), d.workingYearLeftOver?.kind)](d)
 
+/** Each spending style's name, the Living drawer's own choice words (the reacting-spending plan's U6). */
+const SPEND_STYLE_NAME: Readonly<Record<'none' | SpendingStyleKind, string>> = {
+  none: copy.spendStyleNone,
+  guardrails: copy.spendStyleGuardrails,
+  'floor-and-ceiling': copy.spendStyleFloorCeiling,
+}
+
 export function expensesView(d: ScenarioDraft): CardsPageView {
   const governs = budgetGoverns(d.budget)
   const split = governs ? budgetTierSplitAtZero(d.budget) : null
@@ -608,6 +615,9 @@ export function expensesView(d: ScenarioDraft): CardsPageView {
       name: copy.profileLivingName,
       rows: [
         { label: governs ? copy.profileRowBudget : copy.profileRowSpending, value: spendingValue(d) },
+        // The spending style the plan holds, by name (the reacting-spending plan's U6, R17): keeps pace with inflation where
+        // the plan holds none (R3).
+        { label: copy.profileRowSpendStyle, value: SPEND_STYLE_NAME[d.spendingStyle?.style ?? 'none'] },
         { label: copy.profileRowSurvivor, value: slots.workbenchFactPercent(formatPercent(d.survivorSpendingRatio)) },
       ],
       ...(livingNote.length > 0 ? { note: livingNote.join(' ') } : {}),

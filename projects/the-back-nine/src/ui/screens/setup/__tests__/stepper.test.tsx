@@ -526,3 +526,23 @@ describe('a re-walk of a saved plan reads the balances’ year handed down (gap 
     expect(within(dialog()).getByRole('group', { name: slots.oneTimeArrivedLegend(item.year) })).toBeInTheDocument()
   })
 })
+
+describe('the Expenses step opens the same Living drawer, its spending style section included (the reacting-spending plan’s U6, R17)', () => {
+  it('a fresh plan’s Living drawer shows the style choice with keeps pace with inflation chosen, and its Save writes no style', async () => {
+    const model = freshModel()
+    mount(model)
+    for (let i = 0; i < 4; i += 1) next()
+    expect(title()).toBe(setupTitle('expenses'))
+    expect(card('living'), 'the Living card names the style').toHaveTextContent(copy.spendStyleNone)
+    await open('living')
+    const style = within(dialog()).getByRole('group', { name: copy.spendStyleLegend })
+    expect(within(style).getByRole('radio', { name: copy.spendStyleNone })).toBeChecked()
+    expect(within(style).getByRole('radio', { name: copy.spendStyleGuardrails })).not.toBeChecked()
+    expect(within(style).getByRole('radio', { name: copy.spendStyleFloorCeiling })).not.toBeChecked()
+    type(copy.spendLabel, '80,000')
+    radio(copy.periodYear)
+    await save()
+    expect('spendingStyle' in model.getSnapshot().draft).toBe(false)
+    expect('holdFigureReal' in model.getSnapshot().draft).toBe(false)
+  })
+})

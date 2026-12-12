@@ -7,6 +7,7 @@ import { medicareExtrasTypical } from '@engine/constants/health'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { BudgetLineItem } from '@shared/model'
 import { computedAskedFigure } from '@intake/inheritedIra'
+import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { DEV_SEEDS } from '../../devSeeds'
 
 const base = DEV_SEEDS.date
@@ -179,6 +180,10 @@ export const FULL: ScenarioDraft = {
   },
   annualSpendingReal: 96_000,
   spendEntryPeriod: 'month',
+  // A spending style and its hold figure (schema version 15): with no budget, the Living drawer asks the hold figure only
+  // once a style is picked, so the field walk needs both to see it.
+  spendingStyle: guardrailsAtDefaults(),
+  holdFigureReal: 60_000,
   medicareExtrasByPerson: [{ kind: 'entered', monthly: 300 }, { kind: 'typical', adoptionVintage: medicareExtrasTypical.value.vintage }],
   retirementState: 'NC',
   drawdownPolicy: 'custom',
@@ -209,9 +214,12 @@ export const BUDGET: readonly BudgetLineItem[] = [
   { id: 'line-travel', category: 'travel', label: 'See the kids', annualAmountReal: 15_000, tier: 'discretionary', startYear: 2, endYear: 9 },
 ]
 
-/** The same household with a budget governing: the spending total follows the budget (and its period is inert). */
+/** The same household with a budget governing: the spending total follows the budget (and its period is inert). It holds
+ *  no spending style and no hold figure: the field walk reads both on FULL, and the budget tests that switch this plan
+ *  to one figure read the spending's own checks, not the hold question a style would add. */
+const { holdFigureReal: _noHold, spendingStyle: _noStyle, ...FULL_KEEPS_PACE } = FULL
 export const GOVERNED: ScenarioDraft = {
-  ...FULL,
+  ...FULL_KEEPS_PACE,
   budget: BUDGET,
   annualSpendingReal: budgetYearZeroFullTotal(BUDGET, FULL.health.oopMedicalAnnual),
 }

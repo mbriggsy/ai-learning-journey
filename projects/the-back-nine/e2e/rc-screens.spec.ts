@@ -4926,6 +4926,139 @@ for (const size of RC12_SIZES) {
   })
 }
 
+// ── Gap 9's U6 · the Living drawer's spending style (the reacting-spending plan's U6, the drawer half): Guardrails chosen
+// (`budgetguardrails`: its fieldset, every box at RightCapital's default and named by its clause, the starting rate's
+// first choice quoting this year's own share from the shell's run, the household's own rate taking focus, no hold
+// question under a budget), Floor and Ceiling chosen (`floorceiling`: its two shares and the hold question in the
+// month), and the hold question on a plan with no budget with a style just chosen (`retired`: a blank and a figure above
+// the spending refused by the field). At his window and on the phone: the drawer fits at open; with the section drawn
+// its body scrolls nothing sideways, Save stays in the window, every box, choice and line sits inside the section and
+// no word breaks across two lines (each read through a Range: insight 180).
+async function styleSectionLayout(section: Locator): Promise<{ outside: string[]; splits: string[]; bodySideways: number; footerBottom: number; vh: number }> {
+  return section.evaluate((root) => {
+    const box = root.getBoundingClientRect()
+    const outside: string[] = []
+    // What a person reads or types in: the radios are drawn by their labels (`[data-choice]`, their own inputs are
+    // screen-reader-only), the text boxes, the checkbox's label, every legend and paragraph.
+    for (const sel of ['[data-choice]', 'input[type="text"]', 'label', 'legend', 'p', 'fieldset']) {
+      for (const el of root.querySelectorAll(sel)) {
+        const b = el.getBoundingClientRect()
+        if (b.width === 0 && b.height === 0) continue
+        if ((el as HTMLElement).classList.contains('sr-only')) continue
+        if (b.left < box.left - 0.5 || b.right > box.right + 0.5) {
+          outside.push(`${sel} "${(el.textContent ?? '').slice(0, 40)}" ${Math.round(b.left)}–${Math.round(b.right)} in ${Math.round(box.left)}–${Math.round(box.right)}`)
+        }
+      }
+    }
+    const splits: string[] = []
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
+      if ((n.parentElement?.closest('.sr-only') ?? null) !== null) continue
+      for (const m of (n.textContent ?? '').matchAll(/[^\s-]+/g)) {
+        const range = document.createRange()
+        range.setStart(n, m.index!)
+        range.setEnd(n, m.index! + m[0].length)
+        const tops = new Set([...range.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top)))
+        if (tops.size > 1) splits.push(m[0])
+      }
+    }
+    const dlg = root.closest('[role="dialog"]')!
+    const body = dlg.querySelector('[data-profile-drawer-body]')!.parentElement!
+    return { outside, splits, bodySideways: body.scrollWidth - body.clientWidth, footerBottom: dlg.querySelector('footer')!.getBoundingClientRect().bottom, vh: window.innerHeight }
+  })
+}
+
+async function assertStyleSectionLaid(page: Page, section: Locator, who: string): Promise<void> {
+  await section.scrollIntoViewIfNeeded()
+  await settleLayout(page)
+  const r = await styleSectionLayout(section)
+  expect(r.outside, `${who}: a box, choice or line outside the style section`).toEqual([])
+  expect(r.splits, `${who}: words broken across two lines`).toEqual([])
+  expect(r.bodySideways, `${who}: the drawer's body scrolls sideways`).toBeLessThanOrEqual(0)
+  expect(r.footerBottom, `${who}: Save and Cancel inside the window`).toBeLessThanOrEqual(r.vh + 0.5)
+  await noSidewaysScroll(page, who)
+}
+
+/** Open the Living expenses drawer from its Expenses card, the card first read for the style it names. */
+async function openLivingStyle(page: Page, seed: string, cardStyle: string, who: string, phone: boolean): Promise<Locator> {
+  await gotoSeedFinal(page, seed)
+  await expect(page.locator(SETTLED_RESULT)).toBeAttached({ timeout: FINAL_TIER_MS })
+  await toProfile(page, RC13B_PAGES.expenses, phone)
+  const card = page.locator('main.result [data-profile-card="living"]')
+  await expect(card, `${who}: the Living card names the style`).toContainText(cardStyle)
+  await card.click()
+  await assertDrawerFits(page, who, phone)
+  return page.getByRole('dialog', { name: copy.profileKindLiving })
+}
+
+for (const size of RC12_SIZES) {
+  test.describe(`Gap 9 · U6 · the Living drawer's spending style ${size.title}`, () => {
+    test.use(size.use)
+
+    test('?seed=budgetguardrails: Guardrails chosen, every box at its default and named by its clause, this year’s share quoted, the own rate taking focus, no hold question under a budget; the section laid out whole', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 90_000)
+      const who = `budgetguardrails U6 ${size.phone ? 'phone' : 'window'}`
+      const dialog = await openLivingStyle(page, 'budgetguardrails', copy.spendStyleGuardrails, who, size.phone)
+      await expect(dialog.getByRole('radio', { name: copy.spendStyleGuardrails })).toBeChecked()
+      const rule = dialog.getByRole('group', { name: copy.spendStyleGuardrailsLegend })
+      await expect(rule).toBeVisible()
+      await expect(rule.getByRole('textbox', { name: slots.spendStyleCutAgeLabel('Alex', false) })).toHaveValue('80')
+      await expect(rule.getByRole('textbox', { name: slots.spendStyleRaiseAgeLabel('Alex', false) })).toHaveValue('80')
+      await expect(rule.getByRole('textbox', { name: copy.spendStyleCutTriggerLabel })).toHaveValue('20')
+      await expect(rule.getByRole('textbox', { name: copy.spendStyleRaiseTriggerLabel })).toHaveValue('20')
+      await expect(rule.getByRole('textbox', { name: copy.spendStyleCutSizeLabel })).toHaveValue('10')
+      await expect(rule.getByRole('textbox', { name: copy.spendStyleRaiseSizeLabel })).toHaveValue('10')
+      await expect(rule.getByRole('checkbox', { name: copy.spendStyleSkipLabel })).toBeChecked()
+      // The first choice quotes this year's own share, handed down from the shell's steady rows (the Snapshot ring's figure).
+      await expect(rule.getByRole('radio', { name: /^Worked out from this year’s own figures: about \d+\.\d% of your savings$/ })).toBeChecked()
+      await expect(dialog.getByRole('textbox', { name: slots.spendStyleHoldLabel('year') }), `${who}: no hold question under a budget`).toHaveCount(0)
+      await expect(dialog.getByRole('textbox', { name: slots.spendStyleHoldLabel('month') })).toHaveCount(0)
+      const ownChoice = rule.locator('[data-choice-group="guardrails-start"] label[data-choice="typed"]')
+      await ownChoice.scrollIntoViewIfNeeded()
+      await ownChoice.click()
+      const own = rule.getByRole('textbox', { name: copy.spendStyleStartOwnLabel })
+      await expect(own, `${who}: the own rate takes focus, blank until typed`).toBeFocused()
+      await expect(own).toHaveValue('')
+      await assertStyleSectionLaid(page, dialog.locator('[data-spend-style]'), who)
+    })
+
+    test('?seed=floorceiling: Floor and Ceiling chosen, its two shares, the hold question in the month the spending is typed in; the section laid out whole', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 90_000)
+      const who = `floorceiling U6 ${size.phone ? 'phone' : 'window'}`
+      const dialog = await openLivingStyle(page, 'floorceiling', copy.spendStyleFloorCeiling, who, size.phone)
+      await expect(dialog.getByRole('radio', { name: copy.spendStyleFloorCeiling })).toBeChecked()
+      const fc = dialog.getByRole('group', { name: copy.spendStyleFloorCeilingLegend })
+      await expect(fc.getByRole('textbox', { name: copy.spendStyleLowerLabel })).toHaveValue('15')
+      await expect(fc.getByRole('textbox', { name: copy.spendStyleUpperLabel })).toHaveValue('20')
+      // $46,800 a year, typed by the month as the spending is.
+      await expect(dialog.getByRole('textbox', { name: slots.spendStyleHoldLabel('month') })).toHaveValue('3,900')
+      await assertStyleSectionLaid(page, dialog.locator('[data-spend-style]'), who)
+    })
+
+    test('?seed=retired, Guardrails just chosen: the hold question shows; a blank and a figure above the spending are refused by the field; the section laid out whole with a refusal showing', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 90_000)
+      const who = `retired U6 ${size.phone ? 'phone' : 'window'}`
+      const dialog = await openLivingStyle(page, 'retired', copy.spendStyleNone, who, size.phone)
+      await expect(dialog.getByRole('radio', { name: copy.spendStyleNone })).toBeChecked()
+      const guardrails = dialog.locator('[data-choice-group="living-style"] label[data-choice="guardrails"]')
+      await guardrails.scrollIntoViewIfNeeded()
+      await guardrails.click()
+      const hold = dialog.getByRole('textbox', { name: slots.spendStyleHoldLabel('month') })
+      await expect(hold).toHaveValue('')
+      await dialog.getByRole('button', { name: copy.profileDrawerSave }).click()
+      await expect(page.getByRole('dialog'), `${who}: a blank hold figure keeps the drawer open`).toHaveCount(1)
+      await expect(hold).toHaveAttribute('aria-invalid', 'true')
+      await expect(dialog.locator('[data-spend-style-hold] [role="alert"]')).toHaveText(copy.errSpendStyleHoldBlank)
+      await hold.click()
+      await hold.fill('7,000')
+      await hold.press('Tab')
+      await dialog.getByRole('button', { name: copy.profileDrawerSave }).click()
+      await expect(dialog.locator('[data-spend-style-hold] [role="alert"]')).toHaveText(slots.errSpendStyleHoldAbove('6,500', 'month'))
+      await assertStyleSectionLaid(page, dialog.locator('[data-spend-style]'), who)
+    })
+  })
+}
+
 // ── Gap 5's U4 · an inheritance or gift on Income (b9-5, 2026-11-28): the drawer with every line it can draw on a plan
 // never saved (the year set to the plan's first year, so R17's question shows; one person's, so the still-comes question
 // shows; the read-back with its heir clause; the estimate line), and the Income page with two items after a second is
@@ -5988,6 +6121,25 @@ for (const size of RC12_SIZES) {
       await expect(page.locator('[data-profile-card="person-0"]'), 'focus back on the card').toBeFocused()
       await expect(page.locator('[data-setup-nav]')).not.toHaveAttribute('inert', '')
       await expect(setupHeading(page), 'no step change happened').toHaveText(SETUP_TITLE.family)
+    })
+
+    test('the Expenses step’s Living card opens the same drawer with its spending style section, keeps pace with inflation chosen (gap 9’s U6, R17); the section laid out whole', async ({ page }) => {
+      test.setTimeout(120_000)
+      await startFreshPlan(page, size.phone)
+      for (const t of [SETUP_TITLE.income, SETUP_TITLE.savings, SETUP_TITLE.netWorth, SETUP_TITLE.expenses]) {
+        await pressNext(page)
+        await expect(setupHeading(page)).toHaveText(t)
+      }
+      const card = page.locator('[data-profile-card="living"]')
+      await expect(card, 'the Living card names the style').toContainText(copy.spendStyleNone)
+      await card.click()
+      await assertDrawerFits(page, 'setup Living drawer', size.phone)
+      const dialog = page.getByRole('dialog', { name: copy.profileKindLiving })
+      const style = dialog.getByRole('group', { name: copy.spendStyleLegend })
+      await expect(style.getByRole('radio', { name: copy.spendStyleNone })).toBeChecked()
+      await expect(style.getByRole('radio', { name: copy.spendStyleGuardrails })).not.toBeChecked()
+      await expect(style.getByRole('radio', { name: copy.spendStyleFloorCeiling })).not.toBeChecked()
+      await assertStyleSectionLaid(page, dialog.locator('[data-spend-style]'), `setup Living ${size.phone ? 'phone' : 'window'}`)
     })
 
     test('Next over a working household with no W refuses: the step stays, and the W drawer opens with the gate’s message at its field', async ({ page }) => {

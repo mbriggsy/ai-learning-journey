@@ -17,6 +17,8 @@
  * With a loan entered on Net Worth, both faces name it and say to leave its payments out (gap 4's U13, R12, KTD10):
  * under the one figure's help, and under the worksheet's intro. The worksheet also lists what to leave out of its lines,
  * the same facts as the one figure's help (`budgetLeaveOutFor`: a line for a cost the run adds on top counts it twice).
+ * Under the spending, the spending style (the reacting-spending plan's U6, `SpendStyleSection.tsx`): keeps pace with
+ * inflation, Guardrails or Floor and Ceiling, the chosen rule's settings, and on a plan with no budget the hold question.
  * The survivor's share closes the drawer. Removing a line a kept what-if names leaves that what-if refusing by name
  * (`applyBundle`'s `line-gone`, never re-aimed at another line, R21).
  *
@@ -49,13 +51,14 @@ import { OOP_MEDICAL_TYPICAL_HOUSEHOLD } from '@intake/referenceData'
 import { Button, ChoiceGroup, DrawerFields, MoneyInput, PercentInput, Select, TextInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { ProfileIcon } from '../profileIcons'
-import { buildLiving, buildMedical, livingFormFrom, medicalFormFrom, ownLivingField, ownMedicalField, type LivingApproach, type LivingField, type LivingForm, type MedicalField, type MedicalForm } from './expensesFields'
+import { buildLiving, buildMedical, holdCrossingWords, livingFormFrom, medicalFormFrom, ownLivingField, ownMedicalField, type LivingApproach, type LivingField, type LivingForm, type MedicalField, type MedicalForm } from './expensesFields'
 import { openCheck, saveEdit, type SpendPeriodSetup } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { useSetupPeriod } from './setupPeriod'
 import { Fact } from './Fact'
 import { HelpList } from './HelpList'
 import { ProfileDrawer } from './ProfileDrawer'
+import { SpendStyleSection } from './SpendStyleSection'
 import { useDrawerEdit } from './useDrawerBuffer'
 
 const APPROACH_ITEMS = [
@@ -268,7 +271,7 @@ function LineRow({
   )
 }
 
-export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus, checkAtOpen }: DrawerBodyProps) {
+export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClosed, finalFocus, checkAtOpen, startRateNow }: DrawerBodyProps) {
   const draft = model.getSnapshot().draft
   const [seed] = useState<LivingForm>(() => livingFormFrom(draft))
   // Act 6 · RC14: inside the first-run stepper the spending period's provenance is the stepper's, and its unit counts as
@@ -287,7 +290,13 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
     setup === null
       ? { periodConfirmed: figureCleared, spendPeriodAnswered: unitTapped || approach === 'budget' }
       : { periodConfirmed: setup.periodConfirmed && figureCleared, spendPeriodAnswered: setup.spendPeriodAnswered || unitTapped || approach === 'budget' }
-  const [initial] = useState(() => (checkAtOpen === true ? openCheck(draft, ownLivingField, undefined, periodNow(seed.approach)) : undefined))
+  const [initial] = useState(() => {
+    const atOpen = checkAtOpen === true ? openCheck(draft, ownLivingField, undefined, periodNow(seed.approach)) : undefined
+    // A hold figure a later edit elsewhere left above the spending or below the medical (KTD13: that edit is never
+    // refused) is said here at open, by its field, in the words this drawer's Save refuses it with.
+    const crossed = holdCrossingWords(draft)
+    return crossed === undefined ? atOpen : { fields: { ...atOpen?.fields, hold: crossed }, elsewhere: atOpen?.elsewhere ?? [] }
+  })
   const edit = useDrawerEdit<LivingForm, LivingField>(seed, open, initial)
   const { form, check, set } = edit
   // A line's errors show once it was edited, or after a Save the worksheet refused (silent while typing, checked on leave).
@@ -346,8 +355,10 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
         onValueChange={(approach) => {
           set('lines', { approach })
           // The amount's refusal belongs to the face that drew it: the worksheet never shows "tap Each month…" (milestone
-          // 3's review, round 2). The next Save checks again.
+          // 3's review, round 2). The next Save checks again. So does the hold figure's: the question is the one-figure
+          // face's alone (R8), so its refusal goes with the face that drew it.
           set('amount', {})
+          set('hold', {})
         }}
         {...(seed.approach === 'budget' && form.approach === 'one' ? { description: backToSingleHint } : {})}
       />
@@ -456,6 +467,14 @@ export function LivingDrawer({ model, open, readOnly, leaveAsk, onClose, onClose
           </section>
         </Fact>
       )}
+      <SpendStyleSection
+        draft={draft}
+        form={form}
+        fields={check.fields}
+        readOnly={readOnly}
+        set={set}
+        {...(startRateNow !== undefined ? { startRateNow } : {})}
+      />
       <Fact stamp="survivorSpendingRatio">
         <section className="flex flex-col gap-2 border-t border-stone-300 pt-6">
           <h3 className="text-body font-medium text-stone-900">{copy.profileLivingSurvivorHeading}</h3>

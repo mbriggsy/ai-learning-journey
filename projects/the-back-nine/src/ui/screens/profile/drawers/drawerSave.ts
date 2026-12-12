@@ -155,10 +155,15 @@ export function commitEdit(model: MemoryModel, before: ScenarioDraft, after: Sce
 }
 
 /** Check, then commit on pass: the whole Save. `build` makes the edited draft from the store's current one, or the
- *  drawer's own refusals (an entry form's decision tree: a missing kind, a split that isn't 100%). */
+ *  drawer's own refusals (an entry form's decision tree: a missing kind, a split that isn't 100%). A build may also hand
+ *  back a draft WITH refusals of its own (`fields`: the Living drawer's spending style and hold figure, the
+ *  reacting-spending plan's U6), so the walk's checks still run on the rest of the edit and every refusal shows at once,
+ *  each by its field; such a Save never commits. */
 export function saveEdit<K extends string>(
   model: MemoryModel,
-  build: (draft: ScenarioDraft) => { readonly ok: true; readonly draft: ScenarioDraft } | { readonly ok: false; readonly fields: FieldErrors<K> },
+  build: (
+    draft: ScenarioDraft,
+  ) => { readonly ok: true; readonly draft: ScenarioDraft; readonly fields?: FieldErrors<K> } | { readonly ok: false; readonly fields: FieldErrors<K> },
   own: (field: FieldPath) => K | null,
   adjust?: TouchedAdjust,
   period?: SpendPeriodSetup,
@@ -166,7 +171,8 @@ export function saveEdit<K extends string>(
   const before = model.getSnapshot().draft
   const built = build(before)
   if (!built.ok) return { saved: false, check: { fields: built.fields, elsewhere: [] } }
-  const check = checkEdit(before, built.draft, own, adjust, period)
+  const walked = checkEdit(before, built.draft, own, adjust, period)
+  const check = built.fields === undefined ? walked : { fields: { ...walked.fields, ...built.fields }, elsewhere: walked.elsewhere }
   if (refused(check)) return { saved: false, check }
   return { saved: true, moved: commitEdit(model, before, built.draft) }
 }

@@ -139,6 +139,8 @@ export interface DrawerHost {
     readonly leaveAsk?: DrawerLeaveAsk
     /** The balances' year frame (`DrawerBodyProps.balancesYear`). */
     readonly balancesYear?: BalancesYear
+    /** This year's share of savings drawn (`DrawerBodyProps.startRateNow`). */
+    readonly startRateNow?: number
   }) => React.ReactNode
 }
 
@@ -179,7 +181,7 @@ export function useDrawerHost(fallback: () => HTMLElement | null): DrawerHost {
     close,
     isOpen,
     selected: isOpen ? drawer.card : null,
-    render: ({ model, readOnly, leaveAsk, balancesYear }) =>
+    render: ({ model, readOnly, leaveAsk, balancesYear, startRateNow }) =>
       drawer === null ? null : (
         <DrawerFor
           key={drawer.seq}
@@ -193,6 +195,7 @@ export function useDrawerHost(fallback: () => HTMLElement | null): DrawerHost {
           finalFocus={finalFocus}
           {...(drawer.checkAtOpen ? { checkAtOpen: true } : {})}
           {...(balancesYear !== undefined ? { balancesYear } : {})}
+          {...(startRateNow !== undefined ? { startRateNow } : {})}
         />
       ),
   }

@@ -53,11 +53,13 @@ export interface ProfilePagesProps {
   readonly leaveAsk?: DrawerLeaveAsk
   /** Told whether a drawer is open (the shell then asks its Back ask inside it, never on the page beneath). */
   readonly onDrawerOpen: (open: boolean) => void
+  /** This year's share of savings drawn, for the Living drawer (`DrawerBodyProps.startRateNow`). */
+  readonly startRateNow?: number
 }
 
 const NO_HIDDEN: Readonly<Record<BlueprintTab, readonly string[]>> = { 'net-worth': [], goals: [], ise: [] }
 
-export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedBalancesYear, balancesYear, caveat, answer, refiguring, anchor, answerBanner, leaveAsk, onDrawerOpen }: ProfilePagesProps) {
+export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedBalancesYear, balancesYear, caveat, answer, refiguring, anchor, answerBanner, leaveAsk, onDrawerOpen, startRateNow }: ProfilePagesProps) {
   const heading = useCallback(() => headingRef.current, [headingRef])
   const host = useDrawerHost(heading)
   const drawerOpen = host.isOpen
@@ -110,7 +112,13 @@ export function ProfilePages({ screen, draft, model, readOnly, headingRef, agedB
       ) : view !== null ? (
         <CardsPage screen={screen} title={title} headingRef={headingRef} view={view} selected={host.selected} onOpen={host.open} />
       ) : null}
-      {host.render({ model, readOnly, ...(leaveAsk !== undefined ? { leaveAsk } : {}), ...(balancesYear !== undefined ? { balancesYear } : {}) })}
+      {host.render({
+        model,
+        readOnly,
+        ...(leaveAsk !== undefined ? { leaveAsk } : {}),
+        ...(balancesYear !== undefined ? { balancesYear } : {}),
+        ...(startRateNow !== undefined ? { startRateNow } : {}),
+      })}
     </>
   )
 }

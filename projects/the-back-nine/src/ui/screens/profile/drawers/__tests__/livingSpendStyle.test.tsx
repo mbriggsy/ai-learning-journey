@@ -1,0 +1,299 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest'
+import '@testing-library/jest-dom/vitest'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
+import type { BudgetLineItem } from '@shared/model'
+import type { MemoryModel, ScenarioDraft } from '@store/memoryModel'
+import { DEV_SEEDS } from '../../../../devSeeds'
+import { copy, slots } from '../../../../copy'
+import { profileStore } from '../../__tests__/profileStore'
+import { expensesView } from '../../profileView'
+import { DrawerFor } from '../../drawerHost'
+import { saveEdit } from '../drawerSave'
+import { buildLiving, livingFormFrom, ownLivingField } from '../expensesFields'
+
+/**
+ * The Living expenses drawer's spending style (map gap 9, the reacting-spending plan's U6 test scenarios, the drawer
+ * half), on the real store: the choice and each rule's settings, every box by its clause; each refusal by its field,
+ * with nothing refused reaching the store (KTD13, KTD14, insight 203: the drawer refuses, never `validateDraft`); the
+ * units end to end, from the typed text to the saved draft (insight 188: a typed 15 is 0.15; a hold figure typed by the
+ * month is saved as twelve times it); keeps pace with inflation and a budget taken in the drawer (KTD11); and the
+ * Living card naming the style (R17).
+ */
+afterEach(cleanup)
+
+const BUDGET = DEV_SEEDS.budget // retired, a governing budget, $6,000 of out-of-pocket medical, no style
+const RETIRED = DEV_SEEDS.retired // retired, one figure typed by the month ($6,500), no budget, no style
+
+function openLiving(model: MemoryModel, extra: { readonly startRateNow?: number } = {}) {
+  render(<DrawerFor target={{ kind: 'living' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} {...extra} />)
+  return screen.getByRole('dialog', { name: copy.profileKindLiving })
+}
+function type(box: HTMLElement, text: string) {
+  act(() => box.focus())
+  fireEvent.change(box, { target: { value: text } })
+  act(() => box.blur())
+}
+const pick = (scope: HTMLElement, label: string) => act(() => fireEvent.click(within(scope).getByRole('radio', { name: label })))
+const save = (dialog: HTMLElement) => act(() => fireEvent.click(within(dialog).getByRole('button', { name: copy.profileDrawerSave })))
+const box = (scope: HTMLElement, name: string) => within(scope).getByRole('textbox', { name })
+/** The refusal words a box is described by (its `aria-describedby` alert), so "by the field" is read off the box. */
+function refusalOf(field: HTMLElement): string | null {
+  expect(field).toHaveAttribute('aria-invalid', 'true')
+  const ids = (field.getAttribute('aria-describedby') ?? '').split(' ')
+  const alert = ids.map((id) => document.getElementById(id)).find((el) => el?.getAttribute('role') === 'alert')
+  return alert?.textContent ?? null
+}
+const withMedical = (d: ScenarioDraft, oop: number): ScenarioDraft => ({ ...d, health: { ...d.health, oopMedicalAnnual: oop } })
+
+describe('choosing Guardrails', () => {
+  it('shows its fieldset, its legend announced, every box named by its whole clause and at RightCapital’s defaults; a changed size saves as the fraction typed', () => {
+    const { model, recompute } = profileStore(BUDGET)
+    const dialog = openLiving(model)
+    expect(within(dialog).getByRole('radio', { name: copy.spendStyleNone }), 'a plan with no style keeps pace with inflation').toBeChecked()
+    expect(within(dialog).queryByRole('group', { name: copy.spendStyleGuardrailsLegend }), 'no settings before a style is picked').toBeNull()
+    pick(dialog, copy.spendStyleGuardrails)
+    const rule = within(dialog).getByRole('group', { name: copy.spendStyleGuardrailsLegend })
+    const d = guardrailsAtDefaults()
+    expect(box(rule, slots.spendStyleCutAgeLabel('Alex', false))).toHaveValue(String(d.cutBeforeAge))
+    expect(box(rule, slots.spendStyleRaiseAgeLabel('Alex', false))).toHaveValue(String(d.raiseBeforeAge))
+    expect(box(rule, copy.spendStyleCutTriggerLabel)).toHaveValue('20')
+    expect(box(rule, copy.spendStyleRaiseTriggerLabel)).toHaveValue('20')
+    expect(box(rule, copy.spendStyleCutSizeLabel)).toHaveValue('10')
+    expect(box(rule, copy.spendStyleRaiseSizeLabel)).toHaveValue('10')
+    expect(within(rule).getByRole('checkbox', { name: copy.spendStyleSkipLabel })).toBeChecked()
+    expect(within(rule).getByRole('group', { name: copy.spendStyleStartLegend })).toBeInTheDocument()
+    expect(within(rule).getByRole('radio', { name: slots.spendStyleStartThisYear(null) }), 'calculated by default').toBeChecked()
+    expect(within(rule).getByRole('group', { name: copy.spendStyleCutLegend })).toBeInTheDocument()
+    expect(within(rule).getByRole('group', { name: copy.spendStyleRaiseLegend })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('textbox', { name: slots.spendStyleHoldLabel('year') }), 'with a budget the hold question does not appear').toBeNull()
+    expect(within(dialog).queryByRole('textbox', { name: slots.spendStyleHoldLabel('month') })).toBeNull()
+    type(box(rule, copy.spendStyleCutSizeLabel), '15')
+    act(() => fireEvent.click(within(rule).getByRole('checkbox', { name: copy.spendStyleSkipLabel })))
+    save(dialog)
+    expect(model.getSnapshot().draft.spendingStyle).toEqual({ ...d, cutSize: 0.15, skipInflationAfterLoss: false })
+    expect(recompute).toHaveBeenCalledTimes(1)
+  })
+
+  it('the household’s own starting rate: the box is blank until chosen and takes focus; blank and 0 are refused by the box; a typed 4.5 saves as 0.045', () => {
+    const { model, recompute } = profileStore(BUDGET)
+    const before = model.getSnapshot().draft
+    const dialog = openLiving(model)
+    pick(dialog, copy.spendStyleGuardrails)
+    pick(dialog, copy.spendStyleStartOwn)
+    const own = box(dialog, copy.spendStyleStartOwnLabel)
+    expect(own, 'the choice moves focus into its box').toHaveFocus()
+    expect(own).toHaveValue('')
+    expect(within(dialog).getByText(copy.spendStyleStartOwnHelp), 'the help line says the rate is set again on one’s own (R5f)').toBeInTheDocument()
+    expect(own).not.toHaveAttribute('aria-invalid')
+    const words = slots.errSpendStyleStartRate('0', '20')
+    save(dialog)
+    expect(refusalOf(own)).toContain(words)
+    type(own, '0')
+    save(dialog)
+    expect(refusalOf(own), 'a typed 0 means no rails (R5n), refused where it is chosen').toContain(words)
+    type(own, '20.5')
+    save(dialog)
+    expect(refusalOf(own)).toContain(words)
+    expect(model.getSnapshot().draft, 'nothing refused reaches the store').toBe(before)
+    expect(recompute).not.toHaveBeenCalled()
+    type(own, '4.5')
+    save(dialog)
+    expect(model.getSnapshot().draft.spendingStyle).toEqual({ ...guardrailsAtDefaults(), startingRate: 0.045 })
+  })
+
+  it('each setting outside its range is refused by its own box, in the bounds’ own figures', () => {
+    const { model, recompute } = profileStore(BUDGET)
+    const before = model.getSnapshot().draft
+    const dialog = openLiving(model)
+    pick(dialog, copy.spendStyleGuardrails)
+    const cases: readonly [string, string, string][] = [
+      [slots.spendStyleCutAgeLabel('Alex', false), '49', slots.errSpendStyleAge(50, 120)],
+      [slots.spendStyleRaiseAgeLabel('Alex', false), '121', slots.errSpendStyleAge(50, 120)],
+      [copy.spendStyleCutTriggerLabel, '0', slots.errSpendStyleShare('1', '100')],
+      [copy.spendStyleRaiseTriggerLabel, '101', slots.errSpendStyleShare('1', '100')],
+      [copy.spendStyleCutSizeLabel, '51', slots.errSpendStyleShare('0', '50')],
+      [copy.spendStyleRaiseSizeLabel, '0.001', slots.errSpendStyleShare('0', '50')],
+    ]
+    for (const [label, text] of cases) type(box(dialog, label), text)
+    save(dialog)
+    for (const [label, text, words] of cases) expect(refusalOf(box(dialog, label)), `${label} at ${text}`).toBe(words)
+    expect(model.getSnapshot().draft).toBe(before)
+    expect(recompute).not.toHaveBeenCalled()
+    // Floor and Ceiling's two shares, the same way.
+    pick(dialog, copy.spendStyleFloorCeiling)
+    const fc = within(dialog).getByRole('group', { name: copy.spendStyleFloorCeilingLegend })
+    type(box(fc, copy.spendStyleLowerLabel), '101')
+    type(box(fc, copy.spendStyleUpperLabel), '201')
+    save(dialog)
+    expect(refusalOf(box(fc, copy.spendStyleLowerLabel))).toBe(slots.errSpendStyleShare('0', '100'))
+    expect(refusalOf(box(fc, copy.spendStyleUpperLabel))).toBe(slots.errSpendStyleShare('0', '200'))
+    expect(model.getSnapshot().draft).toBe(before)
+  })
+
+  it('switching styles in an open drawer keeps the other style’s edits; Floor and Ceiling saves its two shares as fractions', () => {
+    const { model } = profileStore(BUDGET)
+    const dialog = openLiving(model)
+    pick(dialog, copy.spendStyleGuardrails)
+    type(box(dialog, copy.spendStyleCutSizeLabel), '12')
+    pick(dialog, copy.spendStyleFloorCeiling)
+    expect(within(dialog).queryByRole('group', { name: copy.spendStyleGuardrailsLegend })).toBeNull()
+    type(box(dialog, copy.spendStyleLowerLabel), '25')
+    pick(dialog, copy.spendStyleGuardrails)
+    expect(box(dialog, copy.spendStyleCutSizeLabel), 'Guardrails’ edit kept').toHaveValue('12')
+    pick(dialog, copy.spendStyleFloorCeiling)
+    expect(box(dialog, copy.spendStyleLowerLabel), 'Floor and Ceiling’s edit kept').toHaveValue('25')
+    save(dialog)
+    expect(model.getSnapshot().draft.spendingStyle).toEqual({ ...floorCeilingAtDefaults(), lowerShare: 0.25 })
+  })
+
+  it('an age clause reads back when the first person is already past it, naming both people (R5g)', () => {
+    const { model } = profileStore(BUDGET)
+    const dialog = openLiving(model)
+    pick(dialog, copy.spendStyleGuardrails)
+    const cut = box(dialog, slots.spendStyleCutAgeLabel('Alex', false))
+    expect(cut, '[test setup] Alex is 68, under 80: no read-back').not.toHaveAccessibleDescription()
+    type(cut, '60')
+    expect(cut).toHaveAccessibleDescription('Alex is already 68, so this never comes while Alex is alive. If Sam is later on their own, Sam’s age is the one read.')
+    expect(box(dialog, slots.spendStyleRaiseAgeLabel('Alex', false))).not.toHaveAccessibleDescription()
+  })
+
+  it('a household already retired: the first choice quotes this year’s own share, the figure the Snapshot ring prints; a working household’s does not', () => {
+    const { model } = profileStore(BUDGET)
+    const dialog = openLiving(model, { startRateNow: 0.0412 })
+    pick(dialog, copy.spendStyleGuardrails)
+    expect(within(dialog).getByRole('radio', { name: slots.spendStyleStartThisYear('4.1') })).toBeChecked()
+    cleanup()
+    const working = profileStore(DEV_SEEDS.date)
+    const d2 = openLiving(working.model)
+    pick(d2, copy.spendStyleGuardrails)
+    expect(within(d2).getByRole('radio', { name: copy.spendStyleStartWorkedOut })).toBeChecked()
+  })
+})
+
+describe('the hold question (R8, KTD13, KTD14)', () => {
+  it('shows only on a plan with no budget once a style is picked, its label naming the month the spending is typed in', () => {
+    const { model } = profileStore(RETIRED)
+    const dialog = openLiving(model)
+    expect(within(dialog).queryByRole('textbox', { name: slots.spendStyleHoldLabel('month') }), 'not before a style is picked').toBeNull()
+    pick(dialog, copy.spendStyleFloorCeiling)
+    const hold = box(dialog, slots.spendStyleHoldLabel('month'))
+    expect(hold).toHaveValue('')
+    expect(hold).toHaveAccessibleDescription(slots.spendStyleHoldHelp(null, null))
+  })
+
+  it('Save refuses a blank figure, one above the spending and one below the entered medical, each by the field; nothing reaches the store', () => {
+    const { model, recompute } = profileStore(withMedical(RETIRED, 6_000))
+    const before = model.getSnapshot().draft
+    const dialog = openLiving(model)
+    pick(dialog, copy.spendStyleGuardrails)
+    const hold = box(dialog, slots.spendStyleHoldLabel('month'))
+    save(dialog)
+    expect(refusalOf(hold), 'a blank is not answered, never $0').toBe(copy.errSpendStyleHoldBlank)
+    type(hold, '6,600') // the spending is $6,500 a month
+    save(dialog)
+    // Read as the household reads it: both figures in their own period, with the dollar sign.
+    expect(refusalOf(hold)).toBe('That’s more than your spending, $6,500 a month. What has to hold can be all of it, but no more.')
+    type(hold, '400') // $4,800 a year, under the $6,000 of medical
+    save(dialog)
+    expect(refusalOf(hold)).toBe('That’s less than your out-of-pocket medical, $6,000 a year ($500 a month), which is part of what has to hold.')
+    expect(model.getSnapshot().draft).toBe(before)
+    expect(recompute).not.toHaveBeenCalled()
+    // The edge holds: a figure equal to the whole spending (strict, as `holdFigureNotes` reads).
+    type(hold, '6,500')
+    save(dialog)
+    expect(model.getSnapshot().draft.holdFigureReal).toBe(78_000)
+  })
+
+  it('a figure a later edit elsewhere left across a line is said at open, by the field, before any Save (KTD13)', () => {
+    // The Medical drawer raised the medical above a saved hold figure: that edit is never refused, so this drawer says it.
+    const crossed: ScenarioDraft = { ...withMedical(RETIRED, 30_000), spendingStyle: guardrailsAtDefaults(), holdFigureReal: 24_000 }
+    const { model } = profileStore(crossed)
+    const dialog = openLiving(model)
+    const hold = box(dialog, slots.spendStyleHoldLabel('month'))
+    expect(hold).toHaveValue('2,000')
+    expect(refusalOf(hold)).toBe('That’s less than your out-of-pocket medical, $30,000 a year ($2,500 a month), which is part of what has to hold.')
+    cleanup()
+    // A plan whose figures cross neither line opens with nothing said.
+    const fine = profileStore({ ...withMedical(RETIRED, 6_000), spendingStyle: guardrailsAtDefaults(), holdFigureReal: 24_000 })
+    expect(box(openLiving(fine.model), slots.spendStyleHoldLabel('month'))).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('an edit staged on the style not chosen writes nothing', () => {
+    const { model, recompute } = profileStore(DEV_SEEDS.floorceiling)
+    const before = model.getSnapshot().draft
+    const dialog = openLiving(model)
+    pick(dialog, copy.spendStyleGuardrails)
+    type(box(dialog, copy.spendStyleCutSizeLabel), '15')
+    pick(dialog, copy.spendStyleFloorCeiling)
+    save(dialog)
+    expect(model.getSnapshot().draft).toBe(before)
+    expect(recompute).not.toHaveBeenCalled()
+  })
+
+  it('typed beside a monthly spending figure it is saved as twelve times it; beside a yearly one, as typed', () => {
+    const monthly = profileStore(RETIRED)
+    let dialog = openLiving(monthly.model)
+    pick(dialog, copy.spendStyleGuardrails)
+    type(box(dialog, slots.spendStyleHoldLabel('month')), '3,000')
+    save(dialog)
+    expect(monthly.model.getSnapshot().draft.holdFigureReal).toBe(36_000)
+    cleanup()
+    const yearly = profileStore({ ...RETIRED, spendEntryPeriod: 'year' })
+    dialog = openLiving(yearly.model)
+    pick(dialog, copy.spendStyleGuardrails)
+    type(box(dialog, slots.spendStyleHoldLabel('year')), '36,000')
+    save(dialog)
+    expect(yearly.model.getSnapshot().draft.holdFigureReal).toBe(36_000)
+    // Reopened, the saved yearly figure shows in the month again.
+    cleanup()
+    dialog = openLiving(monthly.model)
+    expect(box(dialog, slots.spendStyleHoldLabel('month'))).toHaveValue('3,000')
+  })
+})
+
+describe('keeps pace with inflation, and a budget taken in the drawer (KTD11)', () => {
+  it('choosing keeps pace with inflation removes the style and keeps the hold figure', () => {
+    const seed = DEV_SEEDS.floorceiling
+    expect(seed.spendingStyle?.style, '[test setup] Floor and Ceiling with a hold figure').toBe('floor-and-ceiling')
+    const { model } = profileStore(seed)
+    const dialog = openLiving(model)
+    pick(dialog, copy.spendStyleNone)
+    expect(within(dialog).queryByRole('textbox', { name: slots.spendStyleHoldLabel('month') }), 'the question leaves with the style').toBeNull()
+    save(dialog)
+    const after = model.getSnapshot().draft
+    expect('spendingStyle' in after).toBe(false)
+    expect(after.holdFigureReal).toBe(seed.holdFigureReal)
+  })
+
+  it('a plan that takes a budget here keeps its style and loses its hold figure', () => {
+    const seed = DEV_SEEDS.floorceiling
+    const { model } = profileStore(seed)
+    const form = livingFormFrom(seed)
+    const line: BudgetLineItem = { id: 'line-new', category: 'food', label: 'Groceries', annualAmountReal: 40_000, tier: 'essentials', startYear: 0 }
+    const res = saveEdit(model, (d) => buildLiving(d, form, { ...form, approach: 'budget', lines: [line] }), ownLivingField)
+    expect(res.saved).toBe(true)
+    const after = model.getSnapshot().draft
+    expect(after.spendingStyle).toEqual(seed.spendingStyle)
+    expect('holdFigureReal' in after).toBe(false)
+  })
+
+  it('a Save with nothing changed writes nothing over a plan that holds a style', () => {
+    const { model, recompute } = profileStore(DEV_SEEDS.floorceiling)
+    const before = model.getSnapshot().draft
+    const dialog = openLiving(model)
+    save(dialog)
+    expect(model.getSnapshot().draft).toBe(before)
+    expect(recompute).not.toHaveBeenCalled()
+  })
+})
+
+describe('the Living card names the style (R17)', () => {
+  it('keeps pace with inflation where the plan holds none, and each rule by name', () => {
+    const value = (d: ScenarioDraft) => expensesView(d).cards.find((c) => c.id === 'living')!.rows.find((r) => r.label === copy.profileRowSpendStyle)?.value
+    expect(value(RETIRED)).toBe(copy.spendStyleNone)
+    expect(value(DEV_SEEDS.floorceiling)).toBe(copy.spendStyleFloorCeiling)
+    expect(value(DEV_SEEDS.budgetguardrails)).toBe(copy.spendStyleGuardrails)
+  })
+})

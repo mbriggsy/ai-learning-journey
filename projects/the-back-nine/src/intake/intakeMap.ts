@@ -74,6 +74,7 @@ import { compileIncomeStreams } from './otherIncome'
 import { inheritedFactsProblems, inheritedLedgerParams, isInheritedAccount, type InheritedAccount } from './inheritedIra'
 import { oneTimeInflowParams, oneTimeInflowProblems, type OneTimeYearRange } from './oneTimeInflow'
 import { taxableYieldProfile } from './taxableYield'
+import { spendingRuleBuild, type SpendingRuleBuild } from './spendingStyle'
 // One way only (build 2's KTD2): `workingYearQuote` imports nothing from this module, and the shown-state
 // leaf imports no intake module, so neither edge closes a loop.
 import { isWorkingYearCostStale, workingYearCostFigure } from './workingYearQuote'
@@ -930,6 +931,7 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
   const stockWeight = householdStockWeight(d)
   const portfolio = d.enteredAccounts.reduce((s, a) => s + a.valueToday, 0)
   const overlay = buildOverlay(d, horizonYears, priceShift)
+  const ruleBuild = spendingRuleBuild(d, overlay)
   return {
     initialPortfolio: portfolio,
     annualSpendingReal: d.annualSpendingReal!,
@@ -988,6 +990,11 @@ function buildParams(d: ScenarioDraft, priceShift: PriceShift): SimulationParams
     // Gap 4's U6 (KTD2, KTD3, KTD8): the loans' real charges by sim year, PRESENCE-KEYED (no key for a plan with none
     // or an empty list, so every such run is the earlier run bit for bit).
     ...(d.loans !== undefined && d.loans.length > 0 ? { loanPaymentsReal: loanPaymentsRealFor(d.loans, d.startCalendarYear, horizonYears, priceShift) } : {}),
+    // Map gap 9's U5 (KTD1, KTD3, KTD14): the spending rule, PRESENCE-KEYED (no key for a plan with no style, or a style
+    // that cannot build, so every such run is the earlier run bit for bit). Every downstream builder spreads these params
+    // (date candidates included, KTD10); the strips that drop it live in `planAsEntered` (`@shared/model`). A style that
+    // cannot build carries its reason through `spendingRuleBuildForRun`, never through the params.
+    ...(ruleBuild.kind === 'rule' ? { spendingRule: ruleBuild.rule } : {}),
   }
 }
 
@@ -1220,6 +1227,16 @@ function builtRunParams(d: ScenarioDraft): SimulationParams | null {
  *  breaking. This reads the flag it is actually about. */
 export function overlayBuiltForRun(d: ScenarioDraft): boolean {
   return builtRunParams(d)?.overlay !== undefined
+}
+
+/** What THIS draft's saved style builds for its run (map gap 9's U5, R16, KTD14): the same {@link spendingRuleBuild}
+ *  call `buildParams` spreads `spendingRule` from, on the run's own built overlay, so a style the run could not build
+ *  carries its reason here (the rule's row shows it as unread, U7) and the params carry no rule. `undefined` when the
+ *  draft builds no run at all (a missing fact): there is no rule reading to be unread. Route-unioned through
+ *  `builtRunParams`; a what-if copy reads the copy's own draft. */
+export function spendingRuleBuildForRun(d: ScenarioDraft): SpendingRuleBuild | undefined {
+  const params = builtRunParams(d)
+  return params === null ? undefined : spendingRuleBuild(d, params.overlay)
 }
 
 /** "Does THIS run price a contribution stream?" — the accumulation construct on the run's own

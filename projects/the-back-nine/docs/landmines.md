@@ -1086,6 +1086,19 @@ is a guess a verifier must check, never a fact
 
 ## Caddie walks and fleets
 
+- **(b9-94, 12-12) The spending-rule walk: the date seeds run alone, and a panel's findings are capped per target.**
+  `CADDIE_EXTRAS_ONLY=1` on `floorceiling`, `budgetguardrails` and `budget` took 30 s for six walks; `dateguardrails` and
+  `datencguardrails` need `--workers=1` and `CADDIE_FINAL_MS=480000` (this harness reads no answer cache, and a styled date
+  seed's final answer can pass the default 150 s), 8.6 minutes for four. The style-only pair is a state behind a choice:
+  `walkSpendingRule` drives the tray and proves the line present before each capture. Each lens returns at most five
+  findings a target, so three targets (6, 9 and 14 states) were needed to hold what it found: 122 agents, 14.1M subagent
+  tokens, 25 minutes. Move the pointer off a chart before a capture (a hovered bar drew its tooltip over another row).
+- **(b9-94, 12-12) A council that sits while a builder edits the files it cites records line numbers from a moving tree.**
+  The caption council's seats read `probabilityView.ts` and `copy.ts` mid-edit, so its ruling file's citations matched no one
+  commit. `pnpm doc:reanchor` does not touch an untracked doc (stage the new ruling file first), flags a citation inside a
+  changed hunk for hand review, and `verify:doc-stats` reds on the one that lands on a blank line: fix that one by hand and
+  say in the file's head that the numbers were read from a moving tree. Better: let the council finish before a builder
+  starts in the same files.
 - **(b9-64, 12-10) A `CADDIE_PAGES` walk has no `landing` state, and one combined bundle keeps the panel to one target.**
   The panel's `firstState` defaults to `landing`, so name the first page state in its args. Copy the states into one
   target's `real/` and `phone/` folders, numbered in user order (`01-health-page`, `02-health-tray-open`, …): the panel

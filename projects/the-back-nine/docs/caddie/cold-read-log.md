@@ -60,6 +60,8 @@ one-way doors, framing-level forks, or genuine pilot doubt — reason logged) ·
 
 **disposition:** HARD-FLAG — HELD FOR THE ORACLE on the rule row's price figure: ruled, in build, and not cleared until the ruled caption is reviewed and the Caddie re-reads states 01, 03 and 04 of the retired target and 02 of the date target (the ruling's own condition). Pass 1's seven fixes are built and pushed (`d90c4f168`), read by the unit strings and the fit arms, not yet re-walked.
 
+**⚑ 2026-12-12 (b9-94, the same day): the ruled caption is built (`e987eba1f`) and the hold stays.** One blind reviewer ran the built sentences through the real engine and found four ways they still read rosier than true: both bases' dollars under one count taken at the couple's level (`dateguardrails`: "about 12 in 100" where 22 in 100 futures sit on a printed floor); a ramped budget's first-year essentials printed under "its lower limit, 85%"; the pair's Guardrails count leaving out futures cut only just after one is left alone (34 printed, 36 true); and a tie off a limit, where "1 in 10 … or less" printed over 16 in 100 with the inflation skip off. Each is prescribed as pass 3 (`TODO.md`, gap 9's "Next" bullet). The hold closes on pass 3, its own blind review, and the Caddie's re-read of the four states.
+
 **evidence:** `temp/caddie/b9-94-u7` (`panel-retired-probability`, `panel-date-probability`, `panel-comparing-tabs`; real and phone); panel `wf_788ce0fe-6a9`; council `wf_f7042199-3a9`; corpus rules 1, 2, 6, 8, 14, 23, 36, 37, 38; the walker `walkSpendingRule` in `e2e/caddie-walk.spec.ts`; the panel's digest and both whole outputs outside the repo under `b9-94-u7-walk\`.
 
 ---

@@ -44,7 +44,7 @@
  * still drawing after a 10% cut, R5n's gate let a second cut through, and the label law called it a cut (the final
  * form's review: 294 of 19,946 flagged cuts on `surplus` and its two sister seeds at 400 futures, their deepest year
  * 0.81 of the plan where it is 0.90). The MONEY is never snapped: the year's net and every recorded figure stay the
- * float figures. Floor and Ceiling compares nothing this way and is untouched.
+ * float figures. Floor and Ceiling reads one thing at the cent, its at-essentials flag (`heldAtEssentials`).
  *
  * PURE: no clock, no entropy, no draw. A non-finite input throws; the rule's pass catches it and marks the whole
  * reading unread (KTD6), since a not-a-number would otherwise pass every rail test in silence (insight 010).
@@ -230,9 +230,12 @@ export function ruleRecordedDelta(rule: SpendingRule, m: number, terms: Spending
 }
 
 /** Floor and Ceiling: did the year's spending stand at the essentials, that is, did `m` ask for less than the cuttable
- *  dollars allow? */
+ *  dollars allow? Read at the cent. On a steady market `m` is the year's savings over the steady-market savings, which
+ *  can land one float step under 1; on raw floats a year with nothing cuttable then read "held" with its spending at
+ *  the plan to the cent (the b9-87 limit probe: 28 steady years on `datefixed`). Only the flag reads this; the money
+ *  is `ruleDelta`, never snapped. */
 const heldAtEssentials = (m: number, terms: SpendingRuleYearTerms): boolean =>
-  terms.living > 0 && (m - 1) * terms.living < -terms.cuttable
+  terms.living > 0 && toCents((m - 1) * terms.living) < toCents(0 - terms.cuttable)
 
 /**
  * A year's essentials share, `F = 1 − X ÷ L`: the lowest multiplier that still moves a dollar of it. The landing-floor

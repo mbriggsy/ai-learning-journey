@@ -155,6 +155,31 @@ describe('Floor and Ceiling (R2, KTD4)', () => {
     expect(has(y1.events, RULE_EVENT.heldAtEssentials)).toBe(true)
   })
 
+  it('the at-essentials flag reads dollars at the cent: with nothing cuttable, savings a float step under the steady path are not "held"', () => {
+    // A year with nothing cuttable (an essentials-only budget year): $36,000, all of it held. The plan draws 36,000
+    // and credits 36,000 at a growth factor of 1, so the steady-market savings stay at 1,000,000.
+    const T = terms(36_000, 0)
+    const flagAt = (opening: number): { m: number; events: number } => {
+      const s = newRuleState()
+      const play = (t: number, o: number) =>
+        year(s, FLOOR_AND_CEILING, FACTS, { t, opening: o, ruleDollars: 36_000, enteredDollars: 36_000, enteredCredits: 36_000, terms: T })
+      play(0, 1_000_000)
+      return play(1, opening)
+    }
+    // One float step under the steady path: m is under 1 by about 2e-16, which asks for 36,000 × −2e-16, under a
+    // hundred-billionth of a cent. Spending is the plan's to the cent: not held. (A steady named future sits here in
+    // every year the division lands a step low: the b9-87 limit probe read 28 such years on `datefixed`.)
+    const step = flagAt(1_000_000 * (1 - Number.EPSILON))
+    expect(step.m).toBeLessThan(1)
+    expect(step.events).toBe(0)
+    // 999,999.90 against 1,000,000 is 0.9999999: it asks for 36,000 × −0.0000001 = −$0.0036, no cent: not held.
+    expect(flagAt(999_999.9).events).toBe(0)
+    // 999,999.70 is 0.9999997: it asks for −$0.0108, one cent, with nothing to take it from: held.
+    expect(flagAt(999_999.7).events).toBe(RULE_EVENT.heldAtEssentials)
+    // 999,000 is 0.999: it asks for −$36: held.
+    expect(flagAt(999_000).events).toBe(RULE_EVENT.heldAtEssentials)
+  })
+
   it('reads savings against the steady path: a planned drawdown does not cut, and no raise RightCapital would not make', () => {
     // The plan draws 100,000 a year with no credits at a growth factor of 1: the steady path runs
     // 1,000,000 → 900,000 → 800,000 → 700,000.

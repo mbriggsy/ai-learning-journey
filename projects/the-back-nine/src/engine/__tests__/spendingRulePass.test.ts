@@ -22,6 +22,7 @@ import {
   newRuleFutureTally,
   newRuleReadingBins,
   newRuleState,
+  ruleLedgerYear,
   rulePassNet,
   rulePassSettle,
   ruleYearReturn,
@@ -30,6 +31,7 @@ import {
   type RuleFutureTally,
   type RulePass,
 } from '@engine/spendingRule'
+import { medicareCostTrend } from '@engine/constants'
 import { decisionSurfaceIdentical } from '@engine/validation/rankingStability'
 import { compileBudget } from '@budget/budgetToSpending'
 import { buildSpineParams } from '@intake/intakeMap'
@@ -263,6 +265,11 @@ const spineLoop = (total: number, returns: readonly number[], w: readonly number
 const ROTH_ONLY: Household = { startCalendarYear: START, filing: 'single', owner: { birthYear: START - 65 } }
 const rothLoop = (total: number, returns: readonly number[], w: readonly number[], rule?: LoopRule) =>
   runTaxAwareDecumulation({ taxable: 0, pretax: 0, roth: total }, returns, returns, w, 0.5, 'proportional', { taxEnabled: true, rmdEnabled: false, household: ROTH_ONLY }, rule ? { spendingRule: rule } : {})
+/** Both loops, for a fixture that must read the same through each. */
+const loops = [
+  ['runDecumulation', spineLoop],
+  ['runTaxAwareDecumulation (all Roth, no Medicare)', rothLoop],
+] as const
 
 describe('Floor and Ceiling: RightCapital’s worked example through both loops (R2, R27)', () => {
   // $70,000 on $2,000,000. The entered plan draws 70,000 and credits 70,000 each year at a steady growth of 1, so the
@@ -412,10 +419,6 @@ describe('Guardrails: U1’s rail sequence through both loops, with the quiet fi
 
 describe('the final form through both loops (the fourth rails’ council): no hold write, the landing floor, no dollar of the year in the test, the inherited exit', () => {
   const RULE = { ...GUARDRAILS, skipInflationAfterLoss: false }
-  const loops = [
-    ['runDecumulation', spineLoop],
-    ['runTaxAwareDecumulation (all Roth, no Medicare)', rothLoop],
-  ] as const
 
   // No hold write: a budget window with nothing cuttable leaves the multiplier as it was, and the earlier cut is back when
   // it closes. 80,000 of living spending, all of it cuttable, except years 3 and 4: a window of 36,000 with nothing
@@ -510,6 +513,304 @@ describe('the final form through both loops (the fourth rails’ council): no ho
   }
 })
 
+// ===========================================================================
+// THROUGH BOTH LOOPS: THE AGE YEAR AND A DEATH YEAR, WITH THE QUIET FIELDS IN EACH (U4 step 3; insight 014)
+// ===========================================================================
+/** Every count a future's tally keeps, so a fixture asserts the quiet ones at 0 as well. */
+const countsOf = (p: RulePass) => ({
+  cuts: p.tally.cuts,
+  stopped: p.tally.cutsStoppedWhole,
+  afterDeath: p.tally.cutsAfterDeath,
+  raises: p.tally.raises,
+  skips: p.tally.skips,
+  held: p.tally.yearsAtEssentials,
+})
+const NO_COUNTS = { cuts: 0, stopped: 0, afterDeath: 0, raises: 0, skips: 0, held: 0 }
+/** The skip's line at a market inflation of 3%: the real return a nominal 0 comes to, 1 ÷ 1.03 − 1 = −2.913%. */
+const LINE_AT_3 = 1 / 1.03 - 1
+
+describe('the rails’ two ages and a first death, through both loops, with the quiet fields in each year (R1, R5f, R5g)', () => {
+  // The plan's bullet, in the final form: "a rate past the upper rail" is savings behind the steady path past the
+  // trigger, and "under the lower rail" is savings ahead of it with the year's rate under the level line. The cut's age
+  // is 80 and the raise's 75; each test reads the age in the year it is read. 80,000 of living spending, all cuttable.
+  const AGE_RULE = { ...GUARDRAILS, cutBeforeAge: 80, raiseBeforeAge: 75 }
+
+  // THE CUT'S AGE. The skip on (the market's line −2.913%, prices 3% a year). The steady market grows 25% a year and the
+  // markets earn 0, so savings fall behind the steady path on the same draws; the entered plan draws 80,000 a year and
+  // credits nothing.
+  //   year 0: 2,000,000, draws 80,000 (x = 1: the start; a return of 0 is above the line)        → 1,920,000
+  //           steady (2,000,000 − 80,000) × 1.25 = 2,400,000
+  //   year 1: 1,920,000, draws 80,000. x = 2,400,000 ÷ 1,920,000 = 1.25 > 1.2; the return −10% is under the line
+  //                                                                                              → 1,840,000 × 0.9 = 1,656,000
+  //           steady (2,400,000 − 80,000) × 1.25 = 2,900,000
+  //     the first person 79 (under 80): a cut and the skip, both taken (neither alone leaves year 2 paid by income):
+  //       m = 0.9 × (1 ÷ 1.03) = 0.873786; year 2 spends 72,000 ÷ 1.03 = 69,902.91             → 1,586,097.09
+  //     the first person 80 (at the cut's age): no cut; the skip alone, m = 1 ÷ 1.03; year 2 spends 77,669.90
+  //                                                                                              → 1,578,330.10
+  //   year 2, the last: a return of 0, no skip. x = 0.873786 × 2,900,000 ÷ 1,656,000 = 1.530 at 80 (0.970874 × 1.7512 =
+  //     1.700 at 81): no cut is due, so not even the held-back flag a cut due in a future's last year carries.
+  for (const [name, loop] of loops) {
+    it(`the cut’s age: at 79 savings past the trigger cut, at 80 they do not and the skip still does, through ${name}`, () => {
+      const run = (firstPersonAge: number) => {
+        const p = passOf(AGE_RULE, yearTerms(3, 80_000, 80_000), { dollars: fill(3, 80_000), credits: fill(3, 0) }, {
+          facts: { ...FACTS, firstPersonAge },
+          steadyGrowth: 1.25,
+          skip: { zeroNominalReal: LINE_AT_3, priceRates: fill(3, 0.03) },
+        })
+        const r = loop(2_000_000, [0, -0.1, 0], fill(3, 80_000), { pass: p })
+        ;[2_000_000, 1_920_000, 1_656_000].forEach((x, t) => expect(p.tally.opening[t], `t=${t}`).toBeCloseTo(x, 4))
+        expect(r.depletionYear).toBe(NEVER_DEPLETED)
+        return { p, r }
+      }
+      const under = run(78)
+      expect(under.p.tally.events).toEqual([0, RULE_EVENT.cut | RULE_EVENT.skip, 0])
+      ;[80_000, 80_000, CUT_ONCE / 1.03].forEach((x, t) => expect(under.p.tally.ruleLiving[t], `t=${t}`).toBeCloseTo(x, 4))
+      expect(under.p.state.m).toBeCloseTo(0.9 / 1.03, 15)
+      expect(countsOf(under.p)).toEqual({ ...NO_COUNTS, cuts: 1, skips: 1 })
+      expect(under.r.terminalReal).toBeCloseTo(1_656_000 - CUT_ONCE / 1.03, 4)
+
+      const at = run(79)
+      expect(at.p.tally.events).toEqual([0, RULE_EVENT.skip, 0])
+      ;[80_000, 80_000, 80_000 / 1.03].forEach((x, t) => expect(at.p.tally.ruleLiving[t], `t=${t}`).toBeCloseTo(x, 4))
+      expect(at.p.state.m).toBeCloseTo(1 / 1.03, 15)
+      expect(countsOf(at.p)).toEqual({ ...NO_COUNTS, skips: 1 })
+      expect(at.r.terminalReal).toBeCloseTo(1_656_000 - 80_000 / 1.03, 4)
+    })
+  }
+
+  // THE RAISE'S AGE. The skip off; a steady growth of 1; nothing credited.
+  //   year 0: 2,000,000, draws 80,000 (x = 1; the starting rate 4%, so the level line 0.8 × 4% = 3.2%)
+  //                                                                       → 1,920,000 × 2,560,000 ÷ 1,920,000; steady 1,920,000
+  //   year 1: 2,560,000. x = 1,920,000 ÷ 2,560,000 = 0.75 < 0.8, and 80,000 ÷ 2,560,000 = 3.125% < 3.2% → 2,480,000; steady 1,840,000
+  //     the first person 74 (under 75): a raise, m → 1.1; year 2 spends 88,000                    → 2,392,000
+  //     the first person 75 (at the raise's age): nothing; year 2 spends 80,000                   → 2,400,000
+  //   year 2, the last: x = 1.1 × 1,840,000 ÷ 2,480,000 = 0.816, quiet. At m = 1, x = 0.742 is under 0.8 but the rate
+  //     80,000 ÷ 2,480,000 = 3.226% is not under 3.2% (and the age is 76): nothing.
+  for (const [name, loop] of loops) {
+    it(`the raise’s age: at 74 savings past the trigger raise, at 75 they do not, through ${name}`, () => {
+      const run = (firstPersonAge: number) => {
+        const p = passOf({ ...AGE_RULE, skipInflationAfterLoss: false }, yearTerms(3, 80_000, 80_000), { dollars: fill(3, 80_000), credits: fill(3, 0) }, {
+          facts: { ...FACTS, firstPersonAge },
+        })
+        const r = loop(2_000_000, [2_560_000 / 1_920_000 - 1, 0, 0], fill(3, 80_000), { pass: p })
+        ;[2_000_000, 2_560_000, 2_480_000].forEach((x, t) => expect(p.tally.opening[t], `t=${t}`).toBeCloseTo(x, 4))
+        expect(r.depletionYear).toBe(NEVER_DEPLETED)
+        return { p, r }
+      }
+      const under = run(73)
+      expect(under.p.tally.events).toEqual([0, RULE_EVENT.raise, 0])
+      ;[80_000, 80_000, 88_000].forEach((x, t) => expect(under.p.tally.ruleLiving[t], `t=${t}`).toBeCloseTo(x, 4))
+      expect(under.p.state.m).toBeCloseTo(1.1, 15)
+      expect(countsOf(under.p)).toEqual({ ...NO_COUNTS, raises: 1 })
+      expect(under.r.terminalReal).toBeCloseTo(2_392_000, 4)
+
+      const at = run(74)
+      expect(at.p.tally.events).toEqual([0, 0, 0])
+      expect(at.p.tally.ruleLiving).toEqual(fill(3, 80_000))
+      expect(at.p.state.m).toBe(1)
+      expect(countsOf(at.p)).toEqual(NO_COUNTS)
+      expect(at.r.terminalReal).toBeCloseTo(2_400_000, 4)
+    })
+  }
+
+  // A FIRST DEATH INSIDE THE RUN (R5f): year 1 is the survivor's first year, with savings past a trigger in it. The skip
+  // off. The multiplier is 1 at the death, so the restart's scale is 1 under every reading of it.
+  //   behind (the steady market 25% a year, the markets 0 in year 0 and 25% after):
+  //     year 0: 2,000,000 → 1,920,000; steady 2,400,000.
+  //     year 1, the death: x would read 2,400,000 ÷ 1,920,000 = 1.25, a cut. The restart sets the steady path to
+  //       1,920,000 and the starting rate to 80,000 ÷ 1,920,000 = 4.1667%, and fires nothing → 1,840,000 × 1.25 = 2,300,000;
+  //       steady (1,920,000 − 80,000) × 1.25 = 2,300,000.
+  //     year 2: x = 2,300,000 ÷ 2,300,000 = 1, quiet (with no restart the steady path would be (2,400,000 − 80,000) × 1.25
+  //       = 2,900,000, and x = 1.26 a cut)                                    → 2,220,000 × 1.25 = 2,775,000; steady 2,775,000
+  //     year 3, the last: x = 1                                                                            → 2,695,000
+  //   ahead (the markets 33.3% in year 0 and 0 after, a steady growth of 1):
+  //     year 0: 2,000,000 → 1,920,000 × 2,560,000 ÷ 1,920,000; steady 1,920,000.
+  //     year 1, the death: x would read 0.75 with the rate 3.125% under 3.2%, a raise. The restart sets the steady path
+  //       to 2,560,000 and the starting rate to 80,000 ÷ 2,560,000 = 3.125%, and fires nothing     → 2,480,000; steady 2,480,000
+  //     year 2: x = 1 → 2,400,000. Year 3, the last: x = 1                                         → 2,320,000
+  // Each year spends 80,000: the multiplier is 1 on both sides of the death.
+  for (const [market, returns, steadyGrowth, openings, terminal, startingRate, without] of [
+    ['behind', [0, 0.25, 0.25, 0], 1.25, [2_000_000, 1_920_000, 2_300_000, 2_775_000], 2_695_000, 80_000 / 1_920_000, RULE_EVENT.cut],
+    ['ahead', [2_560_000 / 1_920_000 - 1, 0, 0, 0], 1, [2_000_000, 2_560_000, 2_480_000, 2_400_000], 2_320_000, 80_000 / 2_560_000, RULE_EVENT.raise],
+  ] as const) {
+    for (const [name, loop] of loops) {
+      it(`a death year with savings ${market} the steady path fires nothing and sets the rule again from its own year, through ${name}`, () => {
+        const pass = (firstDeathYear: number | undefined) =>
+          passOf({ ...GUARDRAILS, skipInflationAfterLoss: false }, yearTerms(4, 80_000, 80_000), { dollars: fill(4, 80_000), credits: fill(4, 0) }, {
+            facts: { ...FACTS, firstDeathYear },
+            steadyGrowth,
+          })
+        const p = pass(1)
+        const r = loop(2_000_000, returns, fill(4, 80_000), { pass: p })
+        expect(p.tally.events).toEqual([0, RULE_EVENT.reset, 0, 0])
+        openings.forEach((x, t) => expect(p.tally.opening[t], `t=${t}`).toBeCloseTo(x, 4))
+        expect(p.tally.ruleLiving).toEqual(fill(4, 80_000))
+        expect(countsOf(p)).toEqual(NO_COUNTS)
+        expect(p.state.m).toBe(1)
+        expect(p.state.centreScale).toBe(1)
+        expect(p.state.startingRate).toBeCloseTo(startingRate, 12)
+        expect(r.terminalReal).toBeCloseTo(terminal, 4)
+        expect(r.depletionYear).toBe(NEVER_DEPLETED)
+        // The witness: with no death the same year's savings fire the move the restart held back.
+        const q = pass(undefined)
+        loop(2_000_000, returns, fill(4, 80_000), { pass: q })
+        expect(q.tally.events[1]).toBe(without)
+      })
+    }
+  }
+})
+
+describe('R5e: a budget window with dollars to cut follows that year’s living spending, through both loops', () => {
+  // GUARDRAILS. 80,000 of living spending, all cuttable, but in years 3 and 4: a window of 40,000, all of it cuttable.
+  // The entered plan draws and credits each year's figure, so the steady path stays at 2,000,000. Year 1's cut takes m
+  // to 0.9, a multiplier on each year's own living spending (R5e): the window years spend 0.9 × 40,000 = 36,000, a cut
+  // of 4,000, never 40,000 − 0.1 × 80,000 = 32,000 (the start year's dollars cut).
+  //   year 0: 2,000,000, draws 80,000 (x = 1)                                  → 1,920,000 × 1,600,000 ÷ 1,920,000
+  //   year 1: 1,600,000, draws 80,000 (x = 1.25: a cut, m → 0.9)                → 1,520,000 × 2,000,000 ÷ 1,520,000
+  //   year 2: 2,000,000, draws 72,000 (x = 0.9: quiet)                          → 1,928,000 × 2,000,000 ÷ 1,928,000
+  //   year 3: 2,000,000, draws 36,000 (x = 0.9: quiet; 4,000 cut of 40,000 cuttable: not at the essentials)
+  //                                                                              → 1,964,000 × 2,000,000 ÷ 1,964,000
+  //   year 4: the same
+  //   year 5: 2,000,000, draws 72,000 (the window closes)                       → 1,928,000 × 2,000,000 ÷ 1,928,000
+  //   year 6: 2,000,000, draws 72,000, the last year                            → 1,928,000
+  const T = { netUnclamped: 80_000, living: 80_000, cuttable: 80_000 }
+  const W = { netUnclamped: 40_000, living: 40_000, cuttable: 40_000 }
+  const TERMS = [T, T, T, W, W, T, T]
+  const DOLLARS = TERMS.map((x) => x.netUnclamped)
+  const RETURNS = [1_600_000 / 1_920_000, 2_000_000 / 1_520_000, 2_000_000 / 1_928_000, 2_000_000 / 1_964_000, 2_000_000 / 1_964_000, 2_000_000 / 1_928_000, 1].map((g) => g - 1)
+  for (const [name, loop] of loops) {
+    it(`Guardrails: a multiplier of 0.9 carried into a window year of 40,000 spends 36,000 (never 32,000), through ${name}`, () => {
+      const p = passOf({ ...GUARDRAILS, skipInflationAfterLoss: false }, TERMS, { dollars: DOLLARS, credits: DOLLARS })
+      const r = loop(2_000_000, RETURNS, DOLLARS, { pass: p })
+      expect(p.tally.events).toEqual([0, RULE_EVENT.cut, 0, 0, 0, 0, 0])
+      ;[80_000, 80_000, CUT_ONCE, 36_000, 36_000, CUT_ONCE, CUT_ONCE].forEach((x, t) => expect(p.tally.ruleLiving[t], `t=${t}`).toBeCloseTo(x, 4))
+      ;[0, 0, -8_000, -4_000, -4_000, -8_000, -8_000].forEach((x, t) => expect(p.tally.delta[t], `t=${t}`).toBeCloseTo(x, 4))
+      ;[1, 1, 0.9, 0.9, 0.9, 0.9, 0.9].forEach((x, t) => expect(p.tally.ratio[t], `t=${t}`).toBeCloseTo(x, 12))
+      expect(p.state.m).toBe(0.9)
+      expect(countsOf(p)).toEqual({ ...NO_COUNTS, cuts: 1 })
+      expect(r.depletionYear).toBe(NEVER_DEPLETED)
+      expect(r.terminalReal).toBeCloseTo(1_928_000, 4)
+    })
+  }
+
+  // FLOOR AND CEILING: its bounds are 85% and 120% of each year's own living spending. 80,000 in years 0 and 3, a window
+  // of 40,000 in years 1 and 2, all cuttable; the entered plan draws and credits each year's figure, so the steady path
+  // and the start year's savings are both 2,000,000.
+  //   year 0: 2,000,000: m = min(1, max(1, 1)) = 1, spends 80,000                           → 1,920,000 × 1,600,000 ÷ 1,920,000
+  //   year 1: 1,600,000: m = min(0.8, max(1, 0.8)) = 0.8, held at 0.85: 0.85 × 40,000 = 34,000 (bounds level from the
+  //           start year would cut the start year's 0.15 × 80,000 = 12,000: 28,000)        → 1,566,000 × 2,500,000 ÷ 1,566,000
+  //   year 2: 2,500,000: m = min(1.25, max(1, 1.25)) = 1.25, held at 1.2: 1.2 × 40,000 = 48,000 (level: 40,000 + 16,000 =
+  //           56,000)                                                                        → 2,452,000 × 2,000,000 ÷ 2,452,000
+  //   year 3: 2,000,000: m = 1, spends 80,000, the last year                                 → 1,920,000
+  // The ledger's bounds (KTD8) say the same: 68,000 and 96,000 in years 0 and 3, 34,000 and 48,000 in the window.
+  const FC_TERMS = [T, W, W, T]
+  const FC_DOLLARS = FC_TERMS.map((x) => x.netUnclamped)
+  const FC_RETURNS = [1_600_000 / 1_920_000, 2_500_000 / 1_566_000, 2_000_000 / 2_452_000, 1].map((g) => g - 1)
+  for (const [name, loop] of loops) {
+    it(`Floor and Ceiling: a window year's two bounds are 85% and 120% of its own 40,000, through ${name}`, () => {
+      const p = passOf(FLOOR_AND_CEILING, FC_TERMS, { dollars: FC_DOLLARS, credits: FC_DOLLARS })
+      const r = loop(2_000_000, FC_RETURNS, FC_DOLLARS, { pass: p })
+      expect(p.tally.events).toEqual([0, RULE_EVENT.atLowerBound, RULE_EVENT.atUpperBound, 0])
+      ;[2_000_000, 1_600_000, 2_500_000, 2_000_000].forEach((x, t) => expect(p.tally.opening[t], `t=${t}`).toBeCloseTo(x, 4))
+      ;[80_000, 34_000, 48_000, 80_000].forEach((x, t) => expect(p.tally.ruleLiving[t], `t=${t}`).toBeCloseTo(x, 4))
+      ;[
+        [68_000, 96_000],
+        [34_000, 48_000],
+        [34_000, 48_000],
+        [68_000, 96_000],
+      ].forEach(([lower, upper], t) => {
+        const bounds = ruleLedgerYear(p, t, p.tally.ruleLiving[t]!).bounds
+        expect(bounds?.lower, `t=${t}`).toBeCloseTo(lower!, 6)
+        expect(bounds?.upper, `t=${t}`).toBeCloseTo(upper!, 6)
+      })
+      expect([p.tally.yearsAtLowerBound, p.tally.yearsAtUpperBound, p.tally.yearsAtEssentials]).toEqual([1, 1, 0])
+      expect(r.depletionYear).toBe(NEVER_DEPLETED)
+      expect(r.terminalReal).toBeCloseTo(1_920_000, 4)
+    })
+  }
+})
+
+describe('the cases no measurement run reaches, through both loops', () => {
+  const RULE = { ...GUARDRAILS, skipInflationAfterLoss: false }
+  const T80: SpendingRuleYearTerms = { netUnclamped: 80_000, living: 80_000, cuttable: 80_000 }
+
+  // (a) A first death in or before the start year (R5a, R5f): one person works to year 2 and the other dies then (or a
+  // year earlier), so year 2 is both the start year and the survivor's first year (or follows the death). Before it the
+  // loop draws its own 10,000 a year and the rule does nothing; the markets earn 0; the starting rate is calculated.
+  //   openings 2,000,000; 1,990,000; 1,980,000 (the start: the steady path 1,980,000, the starting rate
+  //   80,000 ÷ 1,980,000 = 4.04%); 1,900,000; 1,820,000. x = 1 in every rule year (1,980,000 ÷ 1,980,000, 1,900,000 ÷
+  //   1,900,000, 1,820,000 ÷ 1,820,000). The start year anchors once: no reset flag, and nothing fires.
+  // The witness: with the death in year 3, a year after the start, year 3 restarts (the reset flag) and sets the
+  // starting rate again, to 80,000 ÷ 1,900,000.
+  const W_EARLY = [10_000, 10_000, 80_000, 80_000, 80_000]
+  for (const [name, loop] of loops) {
+    it(`(a) a death in or before the start year: the start year anchors once and fires nothing, through ${name}`, () => {
+      const run = (firstDeathYear: number) => {
+        const p = passOf(RULE, [undefined, undefined, T80, T80, T80], { dollars: W_EARLY, credits: fill(5, 0) }, { facts: { ...FACTS, startYear: 2, firstDeathYear } })
+        const r = loop(2_000_000, fill(5, 0), W_EARLY, { pass: p })
+        ;[2_000_000, 1_990_000, 1_980_000, 1_900_000, 1_820_000].forEach((x, t) => expect(p.tally.opening[t], `t=${t}`).toBeCloseTo(x, 4))
+        expect(r.terminalReal).toBeCloseTo(1_740_000, 4)
+        return p
+      }
+      for (const d of [2, 1]) {
+        const p = run(d)
+        expect(p.tally.events, `death in year ${d}`).toEqual(fill(5, 0))
+        expect(p.tally.ruleLiving, `death in year ${d}`).toEqual([RULE_NO_VALUE, RULE_NO_VALUE, 80_000, 80_000, 80_000])
+        expect(p.state.startingRate, `death in year ${d}`).toBeCloseTo(80_000 / 1_980_000, 12)
+        expect([p.state.m, p.state.centreScale], `death in year ${d}`).toEqual([1, 1])
+        expect(countsOf(p), `death in year ${d}`).toEqual(NO_COUNTS)
+      }
+      const later = run(3)
+      expect(later.tally.events).toEqual([0, 0, 0, RULE_EVENT.reset, 0])
+      expect(later.state.startingRate).toBeCloseTo(80_000 / 1_900_000, 12)
+    })
+  }
+
+  // (b) and (c): a due cut or skip whose landing year has no living spending (the medical at or above the spending:
+  // L = 0) or nothing to cut (X = 0). It leaves m where it was, is flagged held back, and the landing year spends the
+  // plan (KTD4 step 4: "a landing year with no living spending leaves m as it was"; the essentials share 1 − 0 ÷ L = 1
+  // stops it whole). 80,000 of living spending, all cuttable, but in year 2.
+  //   the cut: year 0 2,000,000 → 1,920,000 × 1,600,000 ÷ 1,920,000; year 1 1,600,000 against the steady 2,000,000
+  //     (dollars credited back): x = 1.25, a cut is due → 2,000,000. Year 2: x = 1 → 1,920,000. Year 3: the steady path
+  //     2,000,000, x = 1.04: quiet.
+  //   the skip (the market's line −2.913%, prices 3%; a steady growth of 1, nothing credited): year 0 earns 0
+  //     → 1,920,000; year 1 loses 10%, under the line: the skip is due, and x = 1,920,000 ÷ 1,920,000 = 1, no cut
+  //     → 1,656,000. Year 2: steady 1,840,000, x = 1.11 → 1,576,000. Year 3: steady 1,760,000, x = 1.12: quiet.
+  const NO_LIVING: SpendingRuleYearTerms = { netUnclamped: 80_000, living: 0, cuttable: 0 }
+  const NOTHING_CUTTABLE: SpendingRuleYearTerms = { netUnclamped: 80_000, living: 80_000, cuttable: 0 }
+  for (const [kind, landing] of [
+    ['(b) no living spending', NO_LIVING],
+    ['(c) nothing to cut', NOTHING_CUTTABLE],
+  ] as const) {
+    for (const [name, loop] of loops) {
+      it(`${kind} in the landing year: a due cut is held back, spending at the plan, through ${name}`, () => {
+        const p = passOf(RULE, [T80, T80, landing, T80], { dollars: fill(4, 80_000), credits: fill(4, 80_000) })
+        const r = loop(2_000_000, [1_600_000 / 1_920_000 - 1, 2_000_000 / 1_520_000 - 1, 0, 0], fill(4, 80_000), { pass: p })
+        expect(p.tally.events).toEqual([0, RULE_EVENT.cutWithheld, 0, 0])
+        ;[2_000_000, 1_600_000, 2_000_000, 1_920_000].forEach((x, t) => expect(p.tally.opening[t], `t=${t}`).toBeCloseTo(x, 4))
+        expect(p.tally.ruleLiving).toEqual([80_000, 80_000, landing.living, 80_000])
+        expect(p.tally.pendingCutWithout).toBeUndefined()
+        expect(p.state.m).toBe(1)
+        expect(countsOf(p)).toEqual(NO_COUNTS)
+        expect(r.terminalReal).toBeCloseTo(1_840_000, 4)
+      })
+
+      it(`${kind} in the landing year: a due skip is held back, spending at the plan, through ${name}`, () => {
+        const p = passOf(GUARDRAILS, [T80, T80, landing, T80], { dollars: fill(4, 80_000), credits: fill(4, 0) }, {
+          skip: { zeroNominalReal: LINE_AT_3, priceRates: fill(4, 0.03) },
+        })
+        const r = loop(2_000_000, [0, -0.1, 0, 0], fill(4, 80_000), { pass: p })
+        expect(p.tally.events).toEqual([0, RULE_EVENT.skipWithheld, 0, 0])
+        ;[2_000_000, 1_920_000, 1_656_000, 1_576_000].forEach((x, t) => expect(p.tally.opening[t], `t=${t}`).toBeCloseTo(x, 4))
+        expect(p.tally.ruleLiving).toEqual([80_000, 80_000, landing.living, 80_000])
+        expect(p.state.m).toBe(1)
+        expect(countsOf(p)).toEqual(NO_COUNTS)
+        expect(r.terminalReal).toBeCloseTo(1_496_000, 4)
+      })
+    }
+  }
+})
+
 describe('at the loop: the entered record is an observation, and a rule that moves nothing is the entered pass', () => {
   // A taxed household (pre-tax first, a required withdrawal, a taxable basis) through a crash in year 1, so the gross-up,
   // the allocation and the bucket re-derivation all carry real dollars.
@@ -555,6 +856,70 @@ describe('at the loop: the entered record is an observation, and a rule that mov
   })
 })
 
+describe('R5d: what the watched dollars count, through the tax loop', () => {
+  // The entered pass's record IS the dollars D that step the steady path (KTD4), and the rule's own watched dollars set
+  // the starting rate (R5r). Both are the year's draws (`taxOverlay.ts` reads `alloc`): money moved inside the savings
+  // never counts. A conversion moves pre-tax to Roth and a required withdrawal's excess moves pre-tax to the brokerage
+  // account; neither leaves the savings. The tax a conversion causes does leave them, so it counts.
+  const fresh = (n: number): RuleEnteredRecord => ({ dollars: fill(n, 0), credits: fill(n, 0), exits: fill(n, 0) })
+
+  it('a conversion: its amount stays out of D and its tax is in it, in the record and in the starting rate', () => {
+    // One person, 60 (no age-65 addition, no senior bonus, no required withdrawal), single; $26,100 in pre-tax and
+    // $1,000,000 in Roth; $40,000 a year; the markets earn 0; two years.
+    //  - No conversion: the 40,000 is drawn across the two accounts by balance, 40,000 × 26,100 ÷ 1,026,100 = 1,017.44 of
+    //    it from pre-tax, under the 2026 single deduction of $16,100 (Rev. Proc. 2025-32 §4.14(1)): no tax. D = 40,000 in
+    //    each year.
+    //  - Year 0 converts all 26,100: 26,100 − 16,100 = 10,000 taxed at 10% (the first single bracket runs to $12,400) is
+    //    $1,000, paid from Roth (pre-tax is empty), so there is no tax on the tax: D = 41,000, never 40,000 + 26,100 =
+    //    67,100. Year 1 has no conversion and no pre-tax: D = 40,000. Roth ends at 1,026,100 − 41,000 − 40,000 = 945,100.
+    // The rule's pass on the converted plan (nothing fires: year 1's x is 985,100 ÷ 985,100 = 1) anchors on its own year
+    // 0: the starting rate is 41,000 ÷ 1,026,100 = 3.996%, the opening savings the whole 1,026,100 (the conversion moves
+    // money inside them).
+    const HH: Household = { startCalendarYear: START, filing: 'single', owner: { birthYear: START - 60 } }
+    const run = (conversions: readonly number[], rule: NonNullable<LoopRule>) =>
+      runTaxAwareDecumulation({ taxable: 0, pretax: 26_100, roth: 1_000_000 }, fill(2, 0), fill(2, 0), fill(2, 40_000), 0.5, 'proportional', { taxEnabled: true, rmdEnabled: false, household: HH }, {
+        conversions,
+        spendingRule: rule,
+      })
+    const plain = fresh(2)
+    run([], { record: plain })
+    ;[40_000, 40_000].forEach((x, t) => expect(plain.dollars[t], `t=${t}`).toBeCloseTo(x, 6))
+    const converted = fresh(2)
+    const res = run([26_100], { record: converted })
+    ;[41_000, 40_000].forEach((x, t) => expect(converted.dollars[t], `t=${t}`).toBeCloseTo(x, 6))
+    expect(converted.credits).toEqual([0, 0])
+    // The witness that the conversion ran: pre-tax is empty and Roth holds what is left of both.
+    expect(res.finalBuckets.pretax).toBe(0)
+    expect(res.finalBuckets.roth).toBeCloseTo(945_100, 6)
+    // The starting rate the rule's own pass sets reads the same dollars.
+    const p = passOf({ ...GUARDRAILS, skipInflationAfterLoss: false }, yearTerms(2, 40_000, 20_000), converted)
+    run([26_100], { pass: p })
+    expect(p.tally.opening[0]).toBe(1_026_100)
+    expect(p.state.startingRate).toBeCloseTo(41_000 / 1_026_100, 12)
+    expect(p.tally.events).toEqual([0, 0])
+  })
+
+  it('a required withdrawal larger than the year’s need, moved to the brokerage account, leaves D at the need', () => {
+    // One person, 80 (born 1946, so required withdrawals began at 70½), single; $101,000 in pre-tax and $500,000 in Roth;
+    // $2,000 a year, pre-tax first; the markets earn 0; two years.
+    //   year 0: the required withdrawal is 101,000 ÷ 20.2 (the Uniform Lifetime Table at 80) = $5,000. The year's need,
+    //     2,000, comes from pre-tax; the other 3,000 moves to the brokerage account. The 5,000 is under the deduction
+    //     (16,100, the age-65 addition 2,050, the senior bonus 6,000): no tax. D = 2,000, never 5,000.
+    //   year 1: pre-tax holds 101,000 − 5,000 = 96,000, so the withdrawal is 96,000 ÷ 19.4 (at 81) = 4,948.45: D = 2,000
+    //     again, and 4,948.45 − 2,000 = 2,948.45 more moves. The brokerage account ends at 3,000 + 2,948.45 = 5,948.45.
+    // Neither move is a year-end credit either: the record's credits are 0.
+    const HH: Household = { startCalendarYear: START, filing: 'single', owner: { birthYear: START - 80 } }
+    const record = fresh(2)
+    const res = runTaxAwareDecumulation({ taxable: 0, pretax: 101_000, roth: 500_000 }, fill(2, 0), fill(2, 0), fill(2, 2_000), 0.5, 'pre-tax-first', { taxEnabled: true, rmdEnabled: true, household: HH }, {
+      spendingRule: { record },
+    })
+    ;[2_000, 2_000].forEach((x, t) => expect(record.dollars[t], `t=${t}`).toBeCloseTo(x, 6))
+    expect(record.credits).toEqual([0, 0])
+    expect(res.finalBuckets.taxable).toBeCloseTo(3_000 + 96_000 / 19.4 - 2_000, 6)
+    expect(res.totalTaxPaidReal).toBe(0)
+  })
+})
+
 describe('no draw is consumed (R25)', () => {
   it('the rule’s pass reads the run’s draws, frozen, leaves them as they were, and the run on its own draws is the same', () => {
     const base = spineCouple({ paths: 60 })
@@ -573,9 +938,38 @@ describe('no draw is consumed (R25)', () => {
   })
 })
 
+/** A market that earns exactly 0 real in every year, both legs (so the steady growth is 1), with no inflation figure. */
+const ZERO_MARKET: MarketAssumptions = {
+  stock: { mean: 0, stdDev: 0 },
+  bond: { mean: 0, stdDev: 0 },
+  inflation: { mean: 0, stdDev: 0 },
+  stockBondCorrelation: 0,
+  space: 'simple',
+  returnsAreReal: true,
+}
+/** The tax loop on `plan`'s $1,000,000, all of it in Roth with no Medicare priced: no tax, so the spine's arithmetic. */
+const ROTH_OVERLAY = { taxEnabled: true, rmdEnabled: false, startCalendarYear: START, buckets: { taxable: 0, pretax: 0, roth: 1_000_000 }, filing: 'single' } as OverlayParams
+/** One person, 65, retired; $1,000,000 at 50/50 on `ZERO_MARKET`, $40,000 a year, a hold figure of $20,000, six years, a
+ *  40% stock drop at the opening of year 2, and Guardrails with the skip off. Two futures, both alike (no spread). */
+const plan = (over: Partial<SimulationParams> = {}): SimulationParams => ({
+  initialPortfolio: 1_000_000,
+  annualSpendingReal: 40_000,
+  stockWeight: 0.5,
+  people: [retiree({ currentAge: 65, birthYear: START - 65, retirementAge: 65 })],
+  survivorSpendingRatio: 0.75,
+  drawdownPolicy: 'proportional',
+  market: ZERO_MARKET,
+  paths: 2,
+  maxHorizonYears: 6,
+  longevityMode: 'fixed-horizon',
+  stockShocks: [{ year: 2, drop: 0.4 }],
+  spendingRule: { ...GUARDRAILS, skipInflationAfterLoss: false, holdFigureReal: 20_000 },
+  ...over,
+})
+
 describe('the steady path steps on the ENTERED pass’s dollars, and the essentials pass never writes them (KTD4, KTD6)', () => {
   // One person, 65, retired; $1,000,000 at 50/50 on a market that earns exactly 0 (so the steady growth is 1), $40,000
-  // a year, a hold figure of $20,000 (20,000 cuttable), six years, and a 40% stock drop at the opening of year 2.
+  // a year, a hold figure of $20,000 (20,000 cuttable), six years, and a 40% stock drop at the opening of year 2 (`plan`).
   //   year 0: 1,000,000, draws 40,000 (x = 1: the start); steady → 960,000
   //   year 1:   960,000, draws 40,000 (x = 960,000 ÷ 960,000 = 1); steady → 920,000
   //   year 2: 460,000 × 0.6 + 460,000 = 736,000, draws 40,000 (x = 920,000 ÷ 736,000 = 1.25 > 1.2: a cut; the landing
@@ -586,30 +980,6 @@ describe('the steady path steps on the ENTERED pass’s dollars, and the essenti
   // The steady path steps on the entered pass's 40,000. (On the rule's own 36,000 it would sit higher by 4,000 a year
   // from year 3 and x lower, so no extra cut: these years cannot tell the two apart. The budget arms below can tell the
   // essentials pass apart.)
-  const ZERO_MARKET: MarketAssumptions = {
-    stock: { mean: 0, stdDev: 0 },
-    bond: { mean: 0, stdDev: 0 },
-    inflation: { mean: 0, stdDev: 0 },
-    stockBondCorrelation: 0,
-    space: 'simple',
-    returnsAreReal: true,
-  }
-  const ROTH_OVERLAY = { taxEnabled: true, rmdEnabled: false, startCalendarYear: START, buckets: { taxable: 0, pretax: 0, roth: 1_000_000 }, filing: 'single' } as OverlayParams
-  const plan = (over: Partial<SimulationParams> = {}): SimulationParams => ({
-    initialPortfolio: 1_000_000,
-    annualSpendingReal: 40_000,
-    stockWeight: 0.5,
-    people: [retiree({ currentAge: 65, birthYear: START - 65, retirementAge: 65 })],
-    survivorSpendingRatio: 0.75,
-    drawdownPolicy: 'proportional',
-    market: ZERO_MARKET,
-    paths: 2,
-    maxHorizonYears: 6,
-    longevityMode: 'fixed-horizon',
-    stockShocks: [{ year: 2, drop: 0.4 }],
-    spendingRule: { ...GUARDRAILS, skipInflationAfterLoss: false, holdFigureReal: 20_000 },
-    ...over,
-  })
 
   // The same plan with a budget in place of the hold figure: $20,000 of essentials and $20,000 of extras (the extras are
   // what a cut may take, the same 20,000). Its essentials pass draws 20,000 a year; were that pass to write the record,
@@ -648,6 +1018,214 @@ describe('the steady path steps on the ENTERED pass’s dollars, and the essenti
       }
       ;[1, 1, 1, 0.9, 0.9, 0.9].forEach((x, t) => expect(r.medianRatioByYear[t]).toBeCloseTo(x, 12))
       expect(r.livingCountByYear).toEqual([2, 2, 2, 2, 2, 2])
+    })
+  }
+})
+
+describe('the skip through simulate: a market drop fires it into the following year, and its frame as simulate builds it (R5h, R5i, KTD5)', () => {
+  /** The price index's two rates (`medicareCostTrend`, the 2026 Trustees Report: Table II.D1's near-term CPI-W average,
+   *  3.2% a year through the printed table's last year, 2035; Table III.B12's ultimate, 2.4% after it). Sim year t's
+   *  skip is the step from calendar 2026 + t into the next: 3.2% for t = 0 to 8, 2.4% from t = 9. */
+  const { cpiNearTermAvg: NEAR, cpiUltimate: ULTIMATE } = medicareCostTrend.value
+  const SKIP_RULE = { ...GUARDRAILS, holdFigureReal: 20_000 }
+  /** `ZERO_MARKET` with the market's inflation at 3%: the skip's line is 1 ÷ 1.03 − 1 = −2.913%, under an ordinary 0. */
+  const AT_3: MarketAssumptions = { ...ZERO_MARKET, inflation: { mean: 0.03, stdDev: 0 } }
+
+  // A STOCK DROP. `plan` on the tax loop (all Roth, no tax) with the skip on and the market's inflation at 3%. A drop opens
+  // year 2, and that year's stocks earn a nominal 0, a real 1 ÷ 1.03 − 1 (the stress's own return, `shockYearStockReturn`).
+  //   year 0: 1,000,000 → 960,000; year 1 → 920,000 (460,000 in each half). Every ordinary return is 0, above the line.
+  //   year 2: a 4% drop leaves 441,600 + 460,000 = 901,600, 0.98 of the total. x = 920,000 ÷ 901,600 = 1.02, quiet. The
+  //     year's return is the drop compounded with the year's growth: 0.98 × (0.5 ÷ 1.03 + 0.5) − 1 = 0.98 × 0.985437 − 1
+  //     = −3.427%, under the line: the skip. (The drop alone, −2%, and the growth alone, −1.456%, are each above it.)
+  //     Its size is year 2's step on the price index, calendar 2028 into 2029, 3.2%: from year 3 on the year spends
+  //     40,000 ÷ 1.032 = $38,759.69.                            → 861,600: 430,800 ÷ 1.03 + 430,800 = 849,052.43
+  //   year 3: x = 0.968992 × 880,000 ÷ 849,052.43 = 1.004      → 849,052.43 − 38,759.69 = 810,292.74
+  //   year 4: x = 0.968992 × 840,000 ÷ 810,292.74 = 1.005      → 771,533.05
+  //   year 5: x = 0.968992 × 800,000 ÷ 771,533.05 = 1.005, the last                                 → 732,773.36
+  //   One skip, nothing else.
+  // A 2% drop leaves 0.99: 0.99 × 0.985437 − 1 = −2.442%, above the line: nothing.
+  const SKIPPED = 40_000 / (1 + NEAR)
+  it('the tax loop through simulate: a 4% drop in year 2 skips the raise into year 3 (the drop compounded with the growth); a 2% drop does not', () => {
+    const run = (drop: number) => read(dist(simulate(plan({ market: AT_3, overlay: ROTH_OVERLAY, spendingRule: SKIP_RULE, stockShocks: [{ year: 2, drop }] }), 4)).rule)
+    const fired = run(0.04)
+    expect(fired.skips).toEqual([1, 1])
+    expect({ cuts: fired.cuts, raises: fired.raises, held: fired.yearsAtEssentials }).toEqual({ cuts: [0, 0], raises: [0, 0], held: [0, 0] })
+    ;[1, 1, 1, 1 / (1 + NEAR), 1 / (1 + NEAR), 1 / (1 + NEAR)].forEach((x, t) => expect(fired.medianRatioByYear[t], `t=${t}`).toBeCloseTo(x, 12))
+    expect(fired.lowestRatioYear).toEqual([3, 3])
+    fired.lowestRuleLiving.forEach((x) => expect(x).toBeCloseTo(SKIPPED, 6))
+    expect(fired.depletionYears).toEqual([NEVER_DEPLETED, NEVER_DEPLETED])
+    const quiet = run(0.02)
+    expect(quiet.skips).toEqual([0, 0])
+    expect(quiet.medianRatioByYear).toEqual(fill(6, 1))
+  })
+
+  it('the spine, its pass built by hand (simulate refuses the skip without the tax overlay): the same drop, the same skip', () => {
+    // The same years by hand through `runDecumulation`: the drop handed to the loop, year 2's stock return set to a
+    // nominal 0 at 3% as simulate sets it, and the frame typed: the market's line 1 ÷ 1.03 − 1 and the index's 3.2%.
+    const RS = [0, 0, 1 / 1.03 - 1, 0, 0, 0]
+    const run = (drop: number) => {
+      const p = passOf(GUARDRAILS, yearTerms(6, 40_000, 20_000), { dollars: fill(6, 40_000), credits: fill(6, 0) }, {
+        skip: { zeroNominalReal: LINE_AT_3, priceRates: fill(6, NEAR) },
+      })
+      const r = runDecumulation({ stock: 500_000, bond: 500_000 }, RS, fill(6, 0), fill(6, 40_000), 0.5, undefined, undefined, [{ year: 2, drop }], { pass: p })
+      return { p, r }
+    }
+    const { p, r } = run(0.04)
+    expect(p.tally.events).toEqual([0, 0, RULE_EVENT.skip, 0, 0, 0])
+    const y3 = 430_800 / 1.03 + 430_800
+    ;[1_000_000, 960_000, 901_600, y3, y3 - SKIPPED, y3 - 2 * SKIPPED].forEach((x, t) => expect(p.tally.opening[t], `t=${t}`).toBeCloseTo(x, 4))
+    ;[40_000, 40_000, 40_000, SKIPPED, SKIPPED, SKIPPED].forEach((x, t) => expect(p.tally.ruleLiving[t], `t=${t}`).toBeCloseTo(x, 6))
+    expect(countsOf(p)).toEqual({ ...NO_COUNTS, skips: 1 })
+    expect(r.terminalReal).toBeCloseTo(y3 - 3 * SKIPPED, 4)
+    expect(run(0.02).p.tally.events).toEqual(fill(6, 0))
+  })
+
+  // THE FRAME. (1) The market's inflation 0 and the markets earning exactly 0 real: every year's return is exactly a
+  // nominal 0, on the line 1 ÷ (1 + 0) − 1 = 0, so every year skips. Each skip's size is its own year's step on the price
+  // index, never the market's 0%: 3.2% for sim years 0 to 8, 2.4% for year 9. Over 11 years the multiplier is 1 ÷ 1.032^t
+  // through year 9, and 1 ÷ (1.032^9 × 1.024) in year 10:
+  //   year 1: 1 ÷ 1.032 = 0.968992; year 9: 1 ÷ 1.327753 = 0.753152; year 10: 1 ÷ (1.327753 × 1.024) = 0.735500.
+  //   Ten skips land (year 10's has no year to land in). Nothing else fires: x falls under 0.8 from year 7 (year 9:
+  //   0.753152 × 640,000 ÷ 681,566 = 0.707), but the year's rate stays above the level line 0.8 × 4% = 3.2% (year 9:
+  //   30,126 ÷ 681,566 = 4.42%), and the essentials share 0.5 is never reached.
+  // A market a hair above 0 (1e-9 a year, both legs) skips nothing.
+  it('through simulate, a year whose nominal return is exactly 0 skips at the index’s rate for that year, and a year a hair above 0 does not', () => {
+    const run = (mean: number) =>
+      read(
+        dist(
+          simulate(
+            plan({
+              market: { ...ZERO_MARKET, stock: { mean, stdDev: 0 }, bond: { mean, stdDev: 0 } },
+              stockShocks: undefined,
+              maxHorizonYears: 11,
+              overlay: ROTH_OVERLAY,
+              spendingRule: SKIP_RULE,
+            }),
+            4,
+          ),
+        ).rule,
+      )
+    const exact = run(0)
+    let m = 1
+    for (let t = 0; t < 11; t++) {
+      expect(exact.medianRatioByYear[t], `t=${t}`).toBeCloseTo(m, 12)
+      m /= 1 + (t <= 8 ? NEAR : ULTIMATE)
+    }
+    expect(exact.medianRatioByYear[9]).toBeCloseTo(1 / (1 + NEAR) ** 9, 12)
+    expect(exact.medianRatioByYear[10]).toBeCloseTo(1 / ((1 + NEAR) ** 9 * (1 + ULTIMATE)), 12)
+    expect(exact.skips).toEqual([10, 10])
+    expect({ cuts: exact.cuts, raises: exact.raises, held: exact.yearsAtEssentials }).toEqual({ cuts: [0, 0], raises: [0, 0], held: [0, 0] })
+    const hair = run(1e-9)
+    expect(hair.skips).toEqual([0, 0])
+    expect(hair.medianRatioByYear).toEqual(fill(11, 1))
+  })
+
+  // (2) The trigger reads the market's figure and the size the index's. The market's inflation 3%, everything in stocks:
+  // a drop of 0 in year 2 leaves the total as it was and sets that year's return to exactly a nominal 0 at 3%,
+  // 1 ÷ 1.03 − 1 = −2.913%, on the line. It skips, where a trigger read at the index's 3.2% (1 ÷ 1.032 − 1 = −3.101%)
+  // would not. The size is the index's 3.2%, never the market's 3%: from year 3 the year spends 40,000 ÷ 1.032 =
+  // $38,759.69, never 40,000 ÷ 1.03 = $38,834.95.
+  //   year 0: 1,000,000 → 960,000; year 1 → 920,000; year 2: x = 1 → 880,000 ÷ 1.03 = 854,368.93; year 3: x = 0.968992 ×
+  //   880,000 ÷ 854,368.93 = 0.998, and every other return is 0: one skip, nothing else.
+  it('through simulate, the trigger reads the market’s inflation and the size the index’s rate', () => {
+    const r = read(dist(simulate(plan({ market: AT_3, stockWeight: 1, overlay: ROTH_OVERLAY, spendingRule: SKIP_RULE, stockShocks: [{ year: 2, drop: 0 }] }), 4)).rule)
+    expect(r.skips).toEqual([1, 1])
+    ;[1, 1, 1, 1 / (1 + NEAR), 1 / (1 + NEAR), 1 / (1 + NEAR)].forEach((x, t) => expect(r.medianRatioByYear[t], `t=${t}`).toBeCloseTo(x, 12))
+    r.lowestRuleLiving.forEach((x) => expect(x).toBeCloseTo(SKIPPED, 6))
+    expect({ cuts: r.cuts, raises: r.raises }).toEqual({ cuts: [0, 0], raises: [0, 0] })
+  })
+
+  // The plan's two round figures, where the index's rate is the one typed (a pass built by hand, through both loops):
+  // $80,000 on a year whose return is exactly the market's line at 3% becomes 80,000 ÷ 1.03 = $77,669.90 at an index
+  // rate of 3%, and 80,000 ÷ 1.024 = $78,125.00 at 2.4%. A return a hair above the 3% line skips nothing at either rate,
+  // though at 2.4% it sits under the line a 2.4% trigger would read (1 ÷ 1.024 − 1 = −2.344%): the trigger reads the
+  // market's figure. (Year 1's x is 1,920,000 ÷ 1,864,077.67 = 1.03, quiet, and its return of 0 skips nothing.)
+  for (const [name, loop] of loops) {
+    for (const [rate, spent] of [
+      [0.03, 80_000 / 1.03],
+      [0.024, 78_125],
+    ] as const) {
+      it(`a return exactly on the 3% line skips at the typed ${rate * 100}% (${spent.toFixed(2)}), and a hair above does not, through ${name}`, () => {
+        const run = (r0: number) => {
+          const p = passOf(GUARDRAILS, yearTerms(2, 80_000, 80_000), { dollars: fill(2, 80_000), credits: fill(2, 0) }, {
+            skip: { zeroNominalReal: LINE_AT_3, priceRates: fill(2, rate) },
+          })
+          loop(2_000_000, [r0, 0], fill(2, 80_000), { pass: p })
+          return p
+        }
+        const on = run(LINE_AT_3)
+        expect(on.tally.events).toEqual([RULE_EVENT.skip, 0])
+        expect(on.tally.ruleLiving[1]).toBeCloseTo(spent, 6)
+        const above = run(LINE_AT_3 + 1e-9)
+        expect(above.tally.events).toEqual([0, 0])
+        expect(above.tally.ruleLiving).toEqual([80_000, 80_000])
+      })
+    }
+  }
+})
+
+describe('F2: a market drop sized by hand either side of the cut trigger, through simulate on both loops', () => {
+  // `plan` (the skip off): year 2 opens against the steady 920,000 with 460,000 in each half, so a cut is due where
+  // x = 920,000 ÷ S is over 1.2, that is S under 766,666.67: a stock drop of more than a third.
+  //   a 33.4% drop: 460,000 × 0.666 + 460,000 = 766,360; x = 1.20048, a cut in year 2 landing in year 3 (m 0.9; the
+  //     essentials share 0.5 bounds nothing). After it: year 3 726,360 against 880,000 (x = 0.9 × 1.2115 = 1.090), year 4
+  //     690,360 against 840,000 (1.095), year 5 654,360 against 800,000 (1.100): quiet.
+  //   a 33.3% drop: 766,820; x = 1.19976, quiet. The gap then widens on the same draws (R5p's first way): year 3 opens
+  //     726,820 against 880,000, x = 1.21075, a cut landing in year 4; year 4 686,820 (x = 0.9 × 840,000 ÷ 686,820 =
+  //     1.101), year 5 650,820 (1.106): quiet.
+  for (const [label, over] of [
+    ['the spine', {}],
+    ['the tax loop (all Roth, no Medicare)', { overlay: ROTH_OVERLAY }],
+  ] as const) {
+    it(`${label}: a 33.4% drop cuts in the crossing year, a 33.3% drop does not (its cut comes a year later)`, () => {
+      const run = (drop: number) => read(dist(simulate(plan({ ...over, stockShocks: [{ year: 2, drop }] }), 4)).rule)
+      const past = run(0.334)
+      ;[1, 1, 1, 0.9, 0.9, 0.9].forEach((x, t) => expect(past.medianRatioByYear[t], `t=${t}`).toBeCloseTo(x, 12))
+      expect({ cuts: past.cuts, year: past.lowestRatioYear }).toEqual({ cuts: [1, 1], year: [3, 3] })
+      const short = run(0.333)
+      ;[1, 1, 1, 1, 0.9, 0.9].forEach((x, t) => expect(short.medianRatioByYear[t], `t=${t}`).toBeCloseTo(x, 12))
+      expect({ cuts: short.cuts, year: short.lowestRatioYear }).toEqual({ cuts: [1, 1], year: [4, 4] })
+    })
+  }
+})
+
+describe('one person on drawn lifespans: the death ends the run, and the reading is read and finite (KTD6, KTD7)', () => {
+  // One person, 70, on sampled lifespans: each future ends in its own death year (at least a year out), so a year's
+  // population is the futures still living and no future has a survivor year. The reading is read, every figure is a
+  // finite number (the no-value sentinel is one), the living count starts at every future and never rises, and no
+  // survivor year and no after-death cut is counted.
+  const one = spineCouple({ people: [retiree({})], paths: 200 })
+  const ROTH_700 = { taxEnabled: true, rmdEnabled: false, startCalendarYear: START, buckets: { taxable: 0, pretax: 0, roth: 700 }, filing: 'single' } as OverlayParams
+  for (const [label, params] of [
+    ['the spine, Guardrails with the skip off', withRule(one, { ...GUARDRAILS, skipInflationAfterLoss: false })],
+    ['the tax loop (all Roth), Guardrails with the skip on', withRule({ ...one, overlay: ROTH_700 }, GUARDRAILS)],
+    ['the spine, Floor and Ceiling', withRule(one, FLOOR_AND_CEILING)],
+  ] as const) {
+    it(label, () => {
+      const d = dist(simulate(params, 13))
+      const r = read(d.rule)
+      const perFuture = [r.depletionYears, r.lowestRatio, r.lowestRatioYear, r.lowestRuleLiving, r.lowestPlanLiving, r.cuts, r.cutsStoppedWhole, r.raises, r.skips, r.yearsAtEssentials, r.yearsAtLowerBound, r.yearsAtUpperBound, r.yearsAbovePlan, r.cutsAfterDeath]
+      for (const xs of perFuture) {
+        expect(xs).toHaveLength(one.paths)
+        expect(xs.every((x) => Number.isFinite(x))).toBe(true)
+      }
+      for (const xs of [r.medianRatioByYear, r.livingCountByYear, r.survivorMedianRatioByYear, r.survivorCountByYear]) {
+        expect(xs).toHaveLength(one.maxHorizonYears)
+        expect(xs.every((x) => Number.isFinite(x))).toBe(true)
+      }
+      expect(Number.isFinite(r.survivalFraction)).toBe(true)
+      // Every future lives its first year; the count never rises; and deaths end futures inside the window.
+      expect(r.livingCountByYear[0]).toBe(one.paths)
+      r.livingCountByYear.forEach((n, t) => {
+        if (t > 0) expect(n, `t=${t}`).toBeLessThanOrEqual(r.livingCountByYear[t - 1]!)
+        expect(r.medianRatioByYear[t] === RULE_NO_VALUE, `t=${t}`).toBe(n === 0)
+      })
+      expect(r.livingCountByYear.at(-1)!).toBeLessThan(one.paths)
+      expect(r.survivorCountByYear).toEqual(fill(one.maxHorizonYears, 0))
+      expect(r.survivorMedianRatioByYear).toEqual(fill(one.maxHorizonYears, RULE_NO_VALUE))
+      expect(r.cutsAfterDeath).toEqual(fill(one.paths, 0))
+      // Presence: the rule moved spending on these futures.
+      expect(sum(r.cuts) + sum(r.raises) + sum(r.skips) + sum(r.yearsAtLowerBound) + sum(r.yearsAtUpperBound)).toBeGreaterThan(0)
     })
   }
 })
@@ -953,7 +1531,7 @@ describe('a Guardrails cut is counted in the year it lands (KTD7)', () => {
         rulePassSettle(w, t, 80_000, 0)
       }
       play(w, 2, 2_000_000, 80_000) // the start year, after the death: one anchoring
-      play(w, 3, 1_600_000, 80_000) // 5% > 4.8%: a cut, landing in year 4
+      play(w, 3, 1_600_000, 80_000) // x = 2,000,000 ÷ 1,600,000 = 1.25 > 1.2: a cut, landing in year 4
       rulePassNet(w, 4, 2_000_000, 80_000)
       expect([w.tally.cuts, w.tally.cutsAfterDeath]).toEqual([1, inside])
     }
@@ -964,7 +1542,7 @@ describe('a Guardrails cut is counted in the year it lands (KTD7)', () => {
     const covered: SpendingRuleYearTerms = { netUnclamped: -10_000, living: 80_000, cuttable: 80_000 }
     const p = passOf(RULE, [...yearTerms(2, 80_000, 80_000), covered], { dollars: fill(3, 80_000), credits: fill(3, 80_000) })
     play(p, 0, 2_000_000, 80_000)
-    play(p, 1, 1_600_000, 80_000) // 5% > 4.8%
+    play(p, 1, 1_600_000, 80_000) // x = 2,000,000 ÷ 1,600,000 = 1.25 > 1.2: a cut is due
     expect(p.tally.events[1]).toBe(RULE_EVENT.cutWithheld)
     expect(p.tally.pendingCutWithout).toBeUndefined()
     expect(p.state.m).toBe(1)
@@ -1003,7 +1581,7 @@ describe('a Guardrails cut is counted in the year it lands (KTD7)', () => {
     rulePassNet(p, 0, 2_000_000, 80_000)
     rulePassSettle(p, 0, 80_000, 0)
     rulePassNet(p, 1, 1_600_000, 80_000)
-    rulePassSettle(p, 1, 80_000, -0.3) // 5% > 4.8%: a cut is due; the return is under the line: the skip is due too
+    rulePassSettle(p, 1, 80_000, -0.3) // x = 2,000,000 ÷ 1,600,000 = 1.25 > 1.2: a cut is due; the return is under the line: the skip is due too
     expect(p.tally.events[1]).toBe(RULE_EVENT.cut | RULE_EVENT.skipWithheld)
     expect(p.state.m).toBeCloseTo(0.9, 15)
     expect(p.tally.pendingCutWithout).toBeCloseTo(0.8, 15)

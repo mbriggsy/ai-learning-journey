@@ -1271,7 +1271,8 @@ export interface LedgerRuleYear {
    *  skip bit (`RULE_FIRED`), and each of those says the recorded spending of the year it lands in moved its way (the
    *  label law). Reset (the first death), noRails, heldAtEssentials and a cut, a skip or a raise held back (cutWithheld,
    *  skipWithheld, raiseWithheld: due, and no recorded dollar moved) are observations, so a quiet steady future still
-   *  carries the reset bit in its first-death year.
+   *  carries the reset bit in its first-death year (where that year comes after the start year; a death in or before
+   *  the start year is the start itself and carries none).
    *  Floor and Ceiling has no firing event: it moves spending between its bounds with no flag at all, so whether it moved
    *  a year's spending reads from {@link livingTaken} against {@link livingEntered} at a cent's tolerance, never exact
    *  equality (savings over steady savings can round a year that moved nothing to 65,599.99999999997 against 65,600). */

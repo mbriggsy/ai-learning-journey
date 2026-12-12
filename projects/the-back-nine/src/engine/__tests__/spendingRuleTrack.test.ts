@@ -302,6 +302,95 @@ describe('a rule-track row’s spending and income not kept are the rule pass’
   })
 })
 
+/** Every year earns the steady return: both legs' scores 0, so each leg grows by its own middle return, the figure the
+ *  steady growth factor blends. The lifespan scores are the test's own (0.5 each unless named), never the engine's. */
+const steadyMarket = (p: SimulationParams, longevityU?: readonly number[]) => ({
+  stockZ: new Array<number>(p.maxHorizonYears).fill(0),
+  bondZ: new Array<number>(p.maxHorizonYears).fill(0),
+  longevityU: longevityU ?? p.people.map(() => 0.5),
+})
+/** RULE_EVENT's cut, raise and skip bits (RULE_FIRED), and its reset bit. */
+const FIRED = 1 | 2 | 4
+const RESET = 32
+
+describe('F8: on a steady market the steady-market savings are the loop’s own opening savings in every year before the first death', () => {
+  // Every year earns the steady return, the starting rate is calculated and nothing fires, so the multiplier and the
+  // scale stay 1 and a row's x = 1 × steady-market savings ÷ opening savings ÷ 1 is the ratio of the two (KTD4): F8 holds
+  // where x reads 1 to 1e-9 in every year read before the first death (the row carrying the reset flag). A year with no
+  // rails reads no test and is passed over. Each row's living spending is the plan's to the bit (m = 1 adds an exact 0).
+  for (const key of ['retired', 'budget', 'mortgage', 'health', 'inherited'] as const) {
+    it(`\`${key}\``, () => {
+      const p = withRule(seed(key, 1), GUARDRAILS)
+      const rows = ruleRows(p, steadyMarket(p))
+      const death = rows.findIndex((r) => r.t > 0 && (r.ruleYear!.events & RESET) !== 0)
+      const before = death === -1 ? rows : rows.slice(0, death)
+      let tested = 0
+      for (const r of before) {
+        expect(r.ruleYear!.events & FIRED, `t=${r.t}`).toBe(0)
+        expect(r.ruleYear!.livingTaken, `t=${r.t}`).toBe(r.ruleYear!.livingEntered)
+        const test = r.ruleYear!.test
+        if (test === undefined) continue
+        tested++
+        expect(Math.abs(test.x - 1), `t=${r.t}: x = ${test.x}`).toBeLessThanOrEqual(1e-9)
+      }
+      expect(tested, '[test setup] years read before the first death').toBeGreaterThan(5)
+    })
+  }
+})
+
+describe('a widow whose spouse dies before her own claim and before 65: nothing fires for ten steady years and more', () => {
+  // A retired couple on a steady market (every year earns the steady return): he is 66, she is 61. $1,000,000 in pre-tax
+  // (so her draws are taxed), $60,000 a year, 75% of it after a death, $36,000 held. He dies in year 1 (a lifespan score
+  // of 0.999999: his next birthday's survival is under it), and she lives past the 12-year window (0.001). Her own
+  // benefit (a PIA of $24,000) starts at her claim at 63, in year 2; she turns 65 in year 4, which adds the §63(f)
+  // amount to her deduction. Each of the three moves the year's draw; none moves the test. On the steady market the
+  // steady-market savings are the savings (F8), so x = 1 in every year read, and the restart in year 1 sets the steady
+  // path to that year's opening savings, where it already is. With x = 1 no cut (over 1.2) and no raise (under 0.8) is
+  // due in any year; the multiplier stays 1 throughout, so the restart's scale is 1 under any reading.
+  const he: PersonInputs = { sex: 'male', currentAge: 66, birthYear: 1960, retirementAge: 60, earnedIncomeReal: 0, pia: 0, socialSecurityClaimAge: 67 }
+  const she: PersonInputs = { sex: 'female', currentAge: 61, birthYear: 1965, retirementAge: 60, earnedIncomeReal: 0, pia: 24_000, socialSecurityClaimAge: 63 }
+  const H = 12
+  const widow: SimulationParams = {
+    initialPortfolio: 1_000_000,
+    annualSpendingReal: 60_000,
+    stockWeight: 0.6,
+    people: [he, she],
+    survivorSpendingRatio: 0.75,
+    drawdownPolicy: 'proportional',
+    market: { stock: { mean: 0.05, stdDev: 0.16 }, bond: { mean: 0.02, stdDev: 0.06 }, inflation: { mean: 0.03, stdDev: 0 }, stockBondCorrelation: 0, space: 'simple', returnsAreReal: true },
+    paths: 1,
+    maxHorizonYears: H,
+    longevityMode: 'sampled',
+    overlay: { taxEnabled: true, rmdEnabled: false, startCalendarYear: 2026, buckets: { taxable: 0, pretax: 1_000_000, roth: 0 }, filing: 'mfj' },
+    spendingRule: { ...GUARDRAILS, holdFigureReal: 36_000 },
+  }
+
+  it('the death (year 1), her claim (year 2) and her 65th year (year 4) each move the draw, and no year fires', async () => {
+    const { ledgerRowWatchedDollars } = await import('@engine/sequencing')
+    const rows = ruleRows(widow, steadyMarket(widow, [0.999999, 0.001]))
+    expect(rows.map((r) => r.t), '[test setup] she lives through the window').toEqual(Array.from({ length: H }, (_, t) => t))
+    // The quiet fields, year by year: the restart's flag in year 1 alone, the plan's living spending taken, x = 1.
+    expect(rows.map((r) => r.ruleYear!.events)).toEqual([0, RESET, ...new Array<number>(H - 2).fill(0)])
+    for (const r of rows) {
+      expect(r.ruleYear!.livingTaken, `t=${r.t}`).toBe(r.ruleYear!.livingEntered)
+      if (r.t === 1) {
+        expect('test' in r.ruleYear!, 't=1: the restart reads no test').toBe(false)
+        continue
+      }
+      expect(Math.abs(r.ruleYear!.test!.x - 1), `t=${r.t}: x = ${r.ruleYear!.test!.x}`).toBeLessThanOrEqual(1e-9)
+    }
+    // The witnesses that each plan event happened where the comment says: the survivor's spending from year 1
+    // (60,000 × 0.75 = 45,000), her benefit from year 2, and a smaller tax in her 65th year than the year before.
+    expect(rows.map((r) => r.ruleYear!.livingEntered)).toEqual([60_000, ...new Array<number>(H - 1).fill(45_000)])
+    expect(rows.map((r) => r.socialSecurity > 0)).toEqual([false, false, ...new Array<boolean>(H - 2).fill(true)])
+    expect(rows[4]!.taxPaid).toBeLessThan(rows[3]!.taxPaid)
+    const dollars = rows.map((r) => ledgerRowWatchedDollars(r))
+    expect(dollars[1]!).toBeLessThan(dollars[0]!)
+    expect(dollars[2]!).toBeLessThan(dollars[1]!)
+    expect(dollars[4]!).toBeLessThan(dollars[3]!)
+  })
+})
+
 describe('a full-track or floor-track row has no rule key, with a rule on the run or without one; the rule track needs a rule', () => {
   it('`budget`, the full and the essentials tracks, Guardrails on and off', () => {
     const base = seed('budget', 1)

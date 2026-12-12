@@ -10195,3 +10195,50 @@ A compounded path is counted under its first decision's kind, by the same list.
 
 **Not run:** every later differing decision of a compounded path (the ruling asks for the first); the reverse trace
 (the 1,708 futures that last on the final form and not on the rule as built).
+
+
+## T-L, the done-gate: the second stage's method (2026-12-11, b9-85)
+
+Written after the first stage's counts and rows were read (they are in the measured section below) and before any
+figure of this stage. The first stage's method asked for it: kind 4 has futures whose one revert is sufficient (4 on
+the gate's rows, 5 on the others), so the restart's scale gets its own test. Two labels are also added, each computed
+for every future, because the rows showed what kinds 3 and 5 are made of.
+
+**Kind 4, test A: is the restart's scale in the decision?** At year `s` the final form read
+`x = m × steady savings ÷ savings ÷ scale`, with the scale the restart set (`m` as it stood at the first death). The
+same test is read once more with one input replaced: the scale as it stood before the death (the hook's figure at the
+death year's open; 1 under a calculated starting rate), so `x` becomes `x × the restart's scale ÷ the scale before`.
+Everything else is the year's own: the multiplier, the steady-market savings (restarted, as ruled), the savings, the
+two lines, the rate and the level line, the rail ages.
+- *4a:* the test calls the same move either way. The restart's scale is not in the decision, and the future is filed
+  with kind 6 by what the two tests called.
+- *4b:* the call changes. The decision turns on the restart's scale. Printed with it: whether the changed call is the
+  one the built test made.
+
+**Kind 4, test B: is the scale's write alone sufficient?** Every kind-4 future is replayed on the final form with the
+restart's one write of the scale undone and nothing else touched: the year after the first death opens with the scale
+as it stood before the death. The steady-market savings and the level line still restart as ruled, and every decision
+is the final form's. If the future then lasts, the scale's write alone is sufficient for its loss.
+- The hook takes a second write for this (the scale, at one named year's open); with it unused the hook is the first
+  stage's, and every first-stage run is made again under the one final script and hook, so one writer makes every
+  file read below.
+- **Its landing proof:** the replay's scale at that year's open is the value written, and every year through the
+  death year equals the unwritten run to the bit.
+- This is the scale alone. The restart as a whole taken out is arm NR, which the ruling decided on its own lines (H4
+  and H5, both failed); it is not run again here.
+
+**For the judge:** a kind-4 future is "the restart's scale" by the ruling's list where test A reads 4b. Test B says
+whether that write alone loses the future. Both are printed for every kind-4 future, with its first-stage verdict.
+
+**Kind 5's label (added on reading the rows).** In the rows read, both rules took the same raise from the same
+multiplier and handed on different ones, because the rule as built's settle first wrote the multiplier up to the
+year's essentials share (its hold's write) and then raised from there. Counted for every kind-5 future: does the rule
+as built's multiplier into year `s` ask for less than year `s`'s cuttable dollars allow (the condition of its hold's
+write, read from the hook's own figures)? A kind-5 future where it does not is printed as unexplained.
+
+**Kind 3's origin (added on reading the rows).** For every kind-3 future, the settle before the first year the
+multipliers differ is read the same way: the rule as built's hold wrote there (the same condition, in that year), or
+it did not. One where it did not is printed as unexplained.
+
+**The proofs gain one count:** how many years the hook's dollars were held against their row (so a 0 off is read
+against a number, not against nothing).

@@ -9042,3 +9042,22 @@ really draws is held back on the fixed tree (income covers the watched year) and
 at 400 futures Traw, Thold and T0 read 352, 267 and 253 if the review's population was this one; and Twatched reads
 Thold's count, which would make the watched half sufficient for the 14. If Twatched reads otherwise, the trace is
 not closed and says so.
+
+## Arm NR, no restart on the final form: the method (2026-12-11, b9-84)
+
+Written before the run. The ruling (Q3): at the first death nothing resets; the steady-market savings, the starting
+rate and the scale carry, and the test is read as in any year. The restart is REMOVED if H4 holds on the arm and no
+"of 10" count falls against the final form with the restart, on any seed or setting; otherwise it stays.
+
+- **The plant**: one edit to `settleRuleYear` in `src/engine/spendingRule.ts`, the restart's branch made unreachable
+  (`b9-84-measure\spec-nr.json`), restored by saved copy and hash. R5g's flip is untouched: the rail ages still read
+  the living person's age after a first death.
+- **The run**: `--u4 --arm=final-nr --rules=G,G0` on the same 20 seeds and populations. The walk's replay follows the
+  arm (no restart, the first-death year tested like any other), so its three proofs are the plant's landing proof.
+- **The lines**: H4 as in the first run; H5 against the final form's second reading (`final2`).
+- **Not in this run**: the two-way table (each future's first differing survivor year, cuts and raises with the
+  restart and without it, in both directions). It needs each future's events from both trees side by side, which the
+  script does not write yet.
+- No prediction is made for the arm's own lasting shares. One is made for the verdict: H4 failed on `dip` and
+  `daterepeat` in budget-window years well before any death, so it is expected to fail on the arm too, and the
+  restart then stays by the ruling's words.

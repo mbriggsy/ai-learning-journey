@@ -974,9 +974,24 @@ const MEDICARE_AFFIRMATION = 'are already counted in this answer, on top of your
 /** The states whose caption carries the one price figure (R12, the veto's condition). */
 const FIGURED_STATES = ['sooner', 'same', 'only-with']
 
-/** A styled date seed's Probability, its FINAL answer landed (the block untagged) and nothing busy. */
+/** How long a STYLED date seed's first final answer may take. Its search runs the rule's own pass at each stop year on
+ *  top of the plan's, and `FINAL_TIER_MS` was sized for a plan with no style: on CI's slower runners `dateguardrails`
+ *  missed it on both attempts, the retry beside cached pages only (suite runs 49022028861 and 49030297226, 2026-12-12:
+ *  the provisional answer drawn, no error, the final still being worked out at 150 s; `datencguardrails`' whole arm took
+ *  113 s on that runner against about 80 s on the green run before). Twice the unstyled budget, for this helper's wait
+ *  alone: every other seed keeps `FINAL_TIER_MS`, and each test here sets its own timeout above this. */
+const STYLED_DATE_FINAL_MS = 2 * FINAL_TIER_MS
+
+/** A styled date seed's Probability, its FINAL answer landed (the block untagged) and nothing busy. The landing time is
+ *  logged, so each CI run's log carries the measure this budget is sized from (a few seconds means the answer was read
+ *  from the harness's cache, a sibling arm having worked it out). */
 async function enterStyledDateProbability(page: Page, seed: string): Promise<void> {
-  await enterProbability(page, seed)
+  const opened = Date.now()
+  await page.goto(`/?seed=${seed}`)
+  await expect(page.locator(SETTLED_RESULT), `${seed}: the styled date search’s final answer never landed`).toBeAttached({ timeout: STYLED_DATE_FINAL_MS })
+  console.log(`[u7-date-final] ${seed}: the final answer landed ${Math.round((Date.now() - opened) / 1000)} s after the page opened`)
+  await settleLayout(page)
+  await toProbability(page, seed)
   await expect(page.locator('[data-rule-date]'), `${seed}: the rule’s date block never drew`).toHaveCount(1)
   await expect(page.locator('[data-rule-date-provisional]'), `${seed}: the rule’s date is still the provisional tier`).toHaveCount(0, { timeout: FINAL_TIER_MS })
   await expect(page.locator('main.result [aria-busy="true"]'), `${seed}: something is still busy`).toHaveCount(0, { timeout: 90_000 })
@@ -1031,7 +1046,7 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
   test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
 
   test('?seed=datencguardrails: the halves, the block with its figure, the moved Medicare notes and the caveat inside the first frame; one caveat, the column’s last; the facts after, headed with the date; the tabs’ row and the lead one line; a landed what-if moves neither the block nor the caveat', async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 300_000)
+    test.setTimeout(STYLED_DATE_FINAL_MS + 300_000)
     await enterStyledDateProbability(page, 'datencguardrails')
     await assertOneVisibleCaveat(page, REAL.height)
     const f = await dateRuleFrame(page)
@@ -1092,7 +1107,7 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
   })
 
   test('?seed=dateguardrails: the block (with its figure where its state carries one) and the caveat closing the key-metric column inside the first frame; one caveat; the Medicare notes stay where they were (none to move); a style-only what-if (keeps pace with inflation) reads KTD16’s date-route line on Probability, Comparisons and Retirement Details', async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 420_000)
+    test.setTimeout(STYLED_DATE_FINAL_MS + 420_000)
     await enterStyledDateProbability(page, 'dateguardrails')
     await assertOneVisibleCaveat(page, REAL.height)
     const f = await dateRuleFrame(page)
@@ -1133,7 +1148,7 @@ test.describe(`Gap 9's U7 · the spending rule's date on Probability at his wind
 test.describe(`Gap 9's U7 · the spending rule's date on Probability on the phone (${PHONE.width}×${PHONE.height} @ ${PHONE_DPR}dpr)`, () => {
   test.use({ viewport: PHONE, deviceScaleFactor: PHONE_DPR, isMobile: true, hasTouch: true })
   test('?seed=datencguardrails: the rings, the moved notes, the facts, the key-metric column with the block under its first line, the caveat, the handle, in that order; the block and the facts reachable; one caveat; no sideways scroll', async ({ page }) => {
-    test.setTimeout(FINAL_TIER_MS + 120_000)
+    test.setTimeout(STYLED_DATE_FINAL_MS + 120_000)
     await enterStyledDateProbability(page, 'datencguardrails')
     const order = await page.evaluate(() => {
       const top = (s: string) => document.querySelector(s)!.getBoundingClientRect().top + window.scrollY

@@ -12352,3 +12352,116 @@ what it has the couple spending. All three are plan figures, the same on every f
 A household with entered out-of-pocket medical and no budget (the medical is held whole, so its limit over the
 couple's spending sits above 63.7%). A survivor share other than the default. A date seed's candidates. `dip` builds
 no run through `buildSpineParams` alone (a still-working household) and was skipped.
+
+## U7's date route: the Medicare notes' move, measured by plant (2026-12-12, b9-92)
+
+The light council's branch (`docs/decisions/spending-rule-council-u7-date-seat.md`: the ruled seat stays and the
+Medicare-priced notes move under the halves) was planted on `datenc` and `date65`. As the plant was specified, with
+R23's line under the date lead, it fails: the caveat and the rule's block hold with room to spare, and the moved notes
+end 5.6 px past the frame on both seeds, at every word length. The ruling's ladder was then planted rung by rung. The
+whitespace rung alone leaves the notes 1.6 px past. The R23 rung (R23's words off the intro: merged into the date
+lead, or on the values-note row) brings the notes 18.7 px inside, and 22.7 px with the whitespace rung as well. Both
+seats for R23's words keep their row's height. A landed what-if moved nothing. Every figure is a Windows reading; no
+plant ran on CI.
+
+### The method
+
+b9-90's harness and words (the section "U7's seat as ruled, measured by plant"), in a new script, `notes.mjs`. Three
+things differ. (1) The rule's date line and its caption are planted as ONE element, a reading row's own stack (2 px
+between the two), straight after "Stopping then"; b9-90 planted them as two lines of the column, 8 px apart. (2) The
+Medicare notes move: the affirmation and the two footnotes (the residual, the extras appendix) are the page's own
+nodes, lifted out of the key-metric column into a centred row under the halves at the left column's width (757.2 px),
+in that order, and put back at restore. (3) Each pass plants four variants: R23's line under the date lead or off the
+intro, each at the column gaps as built (8 px) and at the whitespace rung's (4 px between the left column's blocks
+and between the key-metric column's lines, the caveat wrapper's top margin at 0). Each seed was loaded twice. Each
+load read the plan alone, then landed one what-if from the tray (the stop year two years later on one load; spending
+raised from $78,000 to $86,000 on the other), let it settle and read again. The restore read equal to the before to
+0.1 px on all eight passes. One frame was looked at (`NC-plan-r23off-gap2-FC-W-frame.png`): the block sits under
+"Stopping then", the caveat closes that column, the three notes sit centred under the halves, and the facts' heading
+starts at the frame's foot.
+
+A first run is not used. Its plant cloned a label from elsewhere on the page once the notes had left the column, so
+the block and the intro line each carried 8 px of stray margin (its log is kept as
+`run-NC-stop.first-contaminated.log`). The script now types the column's own classes.
+
+### Before any plant (the two seeds as main draws them, no style)
+
+| Seed | Halves | Key-metric column | Caveat | Handle |
+|---|---|---|---|---|
+| `datenc` | 558.2 | 628.9 | 681.5 (+49.5) | 724.1 |
+| `date65` | 558.2 | 608.6 | 661.2 (+69.8) | 703.8 |
+
+The notes are what makes the column bind. On `datenc` they take 11 lines at the column's 504.8 px (the affirmation 3,
+the residual 5, the extras appendix 3: 223.3 px). Under the halves at 757.2 px they take 7 (2, 3 and 2: 142.1 px),
+not the chair's "about 110 px". With the notes and the caveat moved and no rule words planted, the notes end at
+712.3 px (18.7 px inside) and the caveat at 434.2 px.
+
+### The ruled branch and each rung (1440 by 731 at scale 2, Windows)
+
+Each cell is a bottom edge in px, with its room to 731 in brackets. The readings are the same on `datenc` and
+`date65`, for Guardrails and for Floor and Ceiling, on the plan alone and with either what-if landed (to 0.1 px in
+every cell). The lower form reads as the widest.
+
+| R23's words | Column gaps | Words | Halves | Moved notes end | The rule's block | Caveat |
+|---|---|---|---|---|---|---|
+| a line under the date lead (as specified) | as built | W, L | 582.5 | **736.6 (-5.6)** | 357.9 to 489.1 | 597.7 (+133.3) |
+| the same | as built | S | 582.5 | **736.6 (-5.6)** | 357.9 to 424.5 | 533.1 (+197.9) |
+| the same | the whitespace rung | W, L | 582.5 | **732.6 (-1.6)** | 353.9 to 485.1 | 581.7 (+149.3) |
+| the same | the whitespace rung | S | 582.5 | **732.6 (-1.6)** | 353.9 to 420.5 | 517.1 (+213.9) |
+| off the intro (the R23 rung) | as built | W, L | 558.2 | 712.3 (+18.7) | 333.6 to 464.8 | 573.4 (+157.6) |
+| the same | as built | S | 558.2 | 712.3 (+18.7) | 333.6 to 400.2 | 508.8 (+222.2) |
+| off the intro | the whitespace rung | W, L | 558.2 | 708.3 (+22.7) | 329.6 to 460.8 | 557.4 (+173.6) |
+| the same | the whitespace rung | S | 558.2 | 708.3 (+22.7) | 329.6 to 396.2 | 492.8 (+238.2) |
+
+The block is 131.2 px tall at the widest words (the date line on two lines, the caption on four) and 66.6 px at the
+shortest (one and two). With the facts open below, the page is 954 to 1,068 px tall and the ACTION ITEMS handle sits
+below the frame in every row (888.1 px at the least).
+
+### The R23 rung's two seats: does each row keep its height?
+
+**Merged into the date lead.** Each of the date lead's forms (`copy.ts`: today; the count of years with its calendar
+year; the two "penciled" forms; no date in the window) was planted with the tail ", on your plan as entered, without
+Floor and Ceiling": 93 to 138 characters. Every one holds one line, and the panel's body does not move.
+
+**On the values-note row beside the folder tabs** (the retired route's seat for its "where" clause, in
+`Analysis.tsx`'s own wrapper):
+
+| The clause | Characters | Drawn width | The tabs and the body |
+|---|---|---|---|
+| "Your date with Floor and Ceiling is under “Stopping then”." | 58 | 358 px | unmoved |
+| "Your plan’s reading with Floor and Ceiling is the first row under your plan’s ring." (the retired route's own) | 83 | 488 px | unmoved |
+| "This date is your plan as entered, without Floor and Ceiling; the date with it is under “Stopping then”." | 104 | 625 px | **the tabs wrap: +36.3 px** |
+
+### How near each moved note is to one more line
+
+Each line's drawn width at the row's 757.2 px. The affirmation: 681.6 and 651.7. The residual: 755.3, 756.7 and 477.9
+on `datenc`; 723.5, 731.6 and 386.1 on `date65`. The extras appendix: 697.2 and 385.4. The last line of every note
+has at least 105 px spare, so a font that draws a few px wider does not add a line.
+
+### What the readings bind
+
+1. **As specified, the branch fails on the moved notes, by 5.6 px, on both seeds.** The caveat and the block hold (the
+   caveat by 133.3 px at the least). The chair's "left column near 695" was arithmetic, as the ruling said; the notes
+   take 142.1 px there. What crosses the frame is a note, never the figure, as the ruling foresaw.
+2. **The whitespace rung alone does not recover it** (1.6 px past).
+3. **The R23 rung does.** With R23's words off the intro the notes end 18.7 px inside, the block 266.2 px inside and
+   the caveat 157.6 px inside, at the widest words. The lead takes the tail on one line at every form, and the
+   values-note row keeps its height for a clause up to the retired route's own (488 px); a 625 px clause wraps the
+   tabs. So the date route takes the retired route's two seats: the lead says "as entered, without <rule>", and a
+   short "where" clause rides the values-note row.
+4. **A landing moves nothing**: the block and the caveat read the same before and after either what-if, to 0.1 px.
+5. **The whitespace rung stays in reserve** (4 px more) for a CI red: the key-metric column has 157.6 px spare, so
+   tightening it buys nothing today.
+
+### What was not measured
+
+Ubuntu (the 18.7 px is the room it could move). The 1088 seam and the phone. A styled binding seed's own run: the
+plant sits on the two unstyled seeds, and `datencguardrails` does not exist yet. The Odds by stop year view's seat.
+The facts block's height through in-flight, landed and unread. A what-if that changes a half's line count (neither
+landed one did). The figures in the planted words are the record's, not each seed's own run.
+
+### Where the scripts and shots are
+
+`b9-92-u7-date-notes\` beside `b9-90-u7-ruled\` (outside the repo, not backed up): `notes.mjs` (`node notes.mjs NC
+D65`, `WHATIF=stop`, `spend` or `none`; the dev server is b9-89's `serve.mjs` on port 5197), `results\` (one file a
+seed and what-if), the run logs (`run-stop.log`, `run-spend.log`) and `shots\`.

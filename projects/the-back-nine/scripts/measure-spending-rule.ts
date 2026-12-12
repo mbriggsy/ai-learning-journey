@@ -5593,10 +5593,16 @@ function printH1p(aFiles: string, bFiles: string, kind: OffKind): void {
   const B = load(bFiles)
   const forceBit = kind === 'ss' ? EV_BIT.ssInForce : kind === 'medicare' ? EV_BIT.medicareInForce : kind === 'rmd' ? EV_BIT.rmdInForce : 0
   const FIRED = RULE_EVENT.cut | RULE_EVENT.raise | RULE_EVENT.skip
+  // `--ev-drop-no-rails` (the verifier's finding, b9-85): a first difference where either side's year has no rails is
+  // left out and counted apart. Switching a kind off can leave a plan drawing nothing as entered, and a year with no
+  // entered dollars has no rails, so its side cannot be tested: the difference is the switch's, not a decision's.
+  const dropNoRails = process.argv.includes('--ev-drop-no-rails')
   const order = [...DEFAULT_SEEDS] as string[]
   const rows: string[][] = []
   const fails: string[] = []
   const maxT = 130
+  const sum = { futures: 0, differ: 0, cutA: 0, cutB: 0, raiseA: 0, raiseB: 0, relA: 0, relB: 0, skipFirst: 0, noRails: 0, rowsRead: 0, rowsFailing: 0 }
+  let worstAll: { readonly share: number; readonly cell: string; readonly where: string } | undefined
   for (const key of Object.keys(B).sort((x, y) => order.indexOf(x) - order.indexOf(y))) {
     for (const k of GK) {
       const fa = A[key]?.[k]
@@ -5609,6 +5615,7 @@ function printH1p(aFiles: string, bFiles: string, kind: OffKind): void {
       const rel = { a: 0, b: 0, underA: 0, underB: 0, overA: 0, overB: 0 }
       let differ = 0
       let skipFirst = 0
+      let noRailsFirst = 0
       for (let i = 0; i < fa.length; i++) {
         const a = fa[i]!
         const b = fb[i]!
@@ -5626,6 +5633,10 @@ function printH1p(aFiles: string, bFiles: string, kind: OffKind): void {
           const cb = code(b, j, nb)
           if ((ca & FIRED) === (cb & FIRED)) continue
           differ++
+          if (dropNoRails && ((ca | cb) & RULE_EVENT.noRails) !== 0) {
+            noRailsFirst++
+            break
+          }
           const t = sy + j
           let counted = false
           const cutA = (ca & RULE_EVENT.cut) !== 0 && (cb & RULE_EVENT.cut) === 0
@@ -5661,16 +5672,30 @@ function printH1p(aFiles: string, bFiles: string, kind: OffKind): void {
       }
       const worstCellH = worst < 0 ? dash : `year ${worst}: ${n0(by.all[worst]!)} of ${n0(denom[worst]!)} (${pct(by.all[worst]! / denom[worst]!, 2)}): cuts ${n0(by.cutA[worst]!)} with, ${n0(by.cutB[worst]!)} without; raises ${n0(by.raiseA[worst]!)} with, ${n0(by.raiseB[worst]!)} without`
       if (failYears > 0) fails.push(`${key} ${KIND_LABEL[k]}: ${n0(failYears)} years at or over 1 in 100; the worst ${worstCellH}`)
+      sum.futures += fa.length
+      sum.differ += differ
+      sum.cutA += tot(by.cutA)
+      sum.cutB += tot(by.cutB)
+      sum.raiseA += tot(by.raiseA)
+      sum.raiseB += tot(by.raiseB)
+      sum.relA += rel.a
+      sum.relB += rel.b
+      sum.skipFirst += skipFirst
+      sum.noRails += noRailsFirst
+      sum.rowsRead++
+      if (failYears > 0) sum.rowsFailing++
+      if (worst >= 0 && (worstAll === undefined || by.all[worst]! / denom[worst]! > worstAll.share)) worstAll = { share: by.all[worst]! / denom[worst]!, cell: worstCellH, where: `\`${key}\`, ${KIND_LABEL[k]}` }
       rows.push([
         `\`${key}\``, KIND_LABEL[k], n0(fa.length), n0(differ),
         `${n0(tot(by.cutA))}; ${n0(tot(by.cutB))}`,
         `${n0(tot(by.raiseA))} (${n0(rel.underA)} from under the plan, ${n0(rel.overA)} from at or above it); ${n0(tot(by.raiseB))} (${n0(rel.underB)}, ${n0(rel.overB)})`,
-        `${n0(rel.a)}; ${n0(rel.b)}`, n0(skipFirst), n0(failYears), worstCellH,
+        `${n0(rel.a)}; ${n0(rel.b)}`, n0(skipFirst), ...(dropNoRails ? [n0(noRailsFirst)] : []), n0(failYears), worstCellH,
       ])
     }
   }
-  console.log(`#### H1p, the kind \`${kind}\` switched off from its first year to the horizon: each future's first differing fired cut, raise or skip\n`)
-  table(['Seed', 'Rule', 'Futures', 'Whose fired moves differ', 'First difference a cut: only with the kind; only without it', 'First difference a raise that is not a level-line release: only with (from under the plan, from at or above it); only without', 'First difference a level-line release: only with; only without', 'First difference a skip alone', 'Years at or over 1 in 100', 'The worst year (of the futures with the kind in force then)'], rows)
+  console.log(`#### H1p, the kind \`${kind}\` switched off from its first year to the horizon: each future's first differing fired cut, raise or skip${dropNoRails ? ' (a first difference with a no-rails side left out and counted apart)' : ''}\n`)
+  table(['Seed', 'Rule', 'Futures', 'Whose fired moves differ', 'First difference a cut: only with the kind; only without it', 'First difference a raise that is not a level-line release: only with (from under the plan, from at or above it); only without', 'First difference a level-line release: only with; only without', 'First difference a skip alone', ...(dropNoRails ? ['First difference with a no-rails side (left out)'] : []), 'Years at or over 1 in 100', 'The worst year (of the futures with the kind in force then)'], rows)
+  console.log(`Over every row read (${n0(sum.rowsRead)} rows, ${n0(sum.futures)} futures): fired moves differ in ${n0(sum.differ)}; a cut only with the kind ${n0(sum.cutA)}, only without ${n0(sum.cutB)}; a raise that is not a level-line release only with ${n0(sum.raiseA)}, only without ${n0(sum.raiseB)}; a level-line release only with ${n0(sum.relA)}, only without ${n0(sum.relB)}; a skip alone ${n0(sum.skipFirst)}${dropNoRails ? `; a no-rails side, left out ${n0(sum.noRails)}` : ''}. Rows with a year at or over 1 in 100: ${n0(sum.rowsFailing)}. The worst year: ${worstAll === undefined ? dash : `${worstAll.where}, ${worstAll.cell}`}.\n`)
   printVerdicts([{ line: `H1p, \`${kind}\` (under 1 in 100 in every year, every seed and setting)`, holds: fails.length === 0, worst: fails.length === 0 ? 'Under 1 in 100 in every year on every seed read.' : '', fails }])
 }
 

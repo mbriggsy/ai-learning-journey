@@ -114,6 +114,11 @@ Walk shapes:
 - `calibration:<key>` — Tax → Tax Strategies → Calibration on either route: the chart it opens on and
   each other chart its switcher offers (`calibration-<chart>`), then the Medicare chart three years on
   (`calibration-medicare-later`); `charts.json` lists what was offered.
+- The spending-rule seeds' extras (`floorceiling`, `budgetguardrails`, `budget`, `dateguardrails`,
+  `datencguardrails`, each with `CADDIE_EXTRAS_ONLY=1`): a styled plan's Probability on both routes, and the
+  style-only pair driven through the tray onto Comparisons and Retirement Details, in states numbered in
+  user order. Walk the two date seeds alone with `--workers=1` and `CADDIE_FINAL_MS=480000`: this harness
+  reads no answer cache, and a styled date seed's final answer can run past the default 150 s.
 - `CADDIE_SOLVE_MS` widens a `solve:` walk's lockup on a slow box (a 4-core cloud box runs a
   full-precision solve past the default 300 s; CI budgets the same solve 1,500 s).
 - Retired at RC21 with the surfaces they drove: `intake:fork`, `paycheck`, `leftover`, `kept`,

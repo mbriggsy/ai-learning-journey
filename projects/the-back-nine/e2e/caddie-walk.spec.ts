@@ -43,7 +43,9 @@ import { conversionLineChoice } from '../src/ui/rothLinePlan'
  *    gift; `nc` and `health`: the tray's Roth row holding a set amount, with its notes; `healthline`: the line plan's
  *    Health Care card, Settings' echo, and the tray's line states, KTD12's refusal among them; `healthnc`, `healthss` and
  *    `retired`: Health Care's Medicare step card, and on `healthnc` the card again once the tray's bigger marketplace
- *    discount is applied, then on `healthnc` and `healthss` the tray's Roth row with its notes and the discount line);
+ *    discount is applied, then on `healthnc` and `healthss` the tray's Roth row with its notes and the discount line;
+ *    `floorceiling`, `budgetguardrails`, `budget`, `dateguardrails` and `datencguardrails`: a spending style on
+ *    Probability on both routes and the style-only pair on Comparisons and Retirement Details, `walkSpendingRule`);
  *    then, where the home's StaleBanner carries a standing line with a door, that door's drawer
  *    (`door-<slug>`), the shell's one home for a "this answer may be out of date" fix. `CADDIE_EXTRAS_ONLY=1` walks a
  *    seed's extras alone (a pre-walk of one new surface); `CADDIE_PAGES=<screen>,…` walks only those pages, each shut
@@ -129,6 +131,16 @@ const CROP_TARGETS = [
   // card above it sets the frame its years are read in).
   { name: 'step-card', selector: 'main.result [data-health-fact-card="step"]' },
   { name: 'step-group', selector: 'main.result [data-health-note-group]:has([data-health-fact-card="step"])' },
+  // Gap 9's U7: the spending rule on Probability (the key-metric column with the rule's date block and the caveat, the
+  // what-if's half with its rule row, the shared notes, the difference cell, the facts) and the comparing tabs' metric.
+  { name: 'metrics', selector: 'main.result [data-metrics]' },
+  { name: 'rule-date', selector: 'main.result [data-rule-date]' },
+  { name: 'half-alternative', selector: 'main.result [data-half="alternative"]' },
+  { name: 'half-compared', selector: 'main.result [data-half="compared"]' },
+  { name: 'shared-notes', selector: 'main.result [data-shared-notes]' },
+  { name: 'difference', selector: 'main.result [data-difference]' },
+  { name: 'rule-facts', selector: 'main.result [data-rule-facts]' },
+  { name: 'analysis-metric', selector: 'main.result [data-analysis-metric]' },
 ] as const
 
 /** The Chrome-native colour-vision arms (CDP emulation — the same transform DevTools applies). */
@@ -1015,8 +1027,213 @@ async function walkStepCard(page: Page, outDir: string, billSentence: boolean, e
   await expect(ask).toHaveCount(0)
 }
 
+/** How long a seed's first FINAL answer may take. A styled date seed's final search runs past `FINAL_TIER_MS` on a slow
+ *  day (`datencguardrails`: 222 s in node, b9-93), and this harness reads no answer cache, so `CADDIE_FINAL_MS` widens it. */
+const SEED_FINAL_MS = Number(process.env.CADDIE_FINAL_MS ?? FINAL_TIER_MS)
+
+/** Gap 9's U7 (the reacting-spending plan): what a spending-rule walk captures past a seed's pages. */
+interface SpendingRuleWalk {
+  readonly route: 'retired' | 'date'
+  /** The plan itself holds a style: Probability is captured first, as the plan opens (`10-probability`). */
+  readonly styled: boolean
+  /** The tray's Retirement spending choice that makes a style-only pair (a state behind a choice: it exists only on a
+   *  plan with a budget or a hold figure, `docs/landmines.md`, the fit gate's b9-93 entry). Absent: no what-if is run. */
+  readonly pick?: string
+  /** The comparing tabs the pair is walked through: every chart KTD16's line stands on, or the assets chart and the
+   *  chart of what each side begins with alone. */
+  readonly tabs?: 'all' | 'brief'
+  /** Date route: the provisional tier's block first (`05-probability-provisional`), with what the final landing moves
+   *  written to `final-landing.json`. */
+  readonly provisional?: boolean
+  /** Date route: Odds by stop year (`11-probability-odds`), where the block sits under the chart. */
+  readonly odds?: boolean
+  /** His laptop only: both Probability charts again at the 1088 px seam (`12-…-1088`, `13-…-1088`). */
+  readonly seam?: boolean
+}
+
+/** The laptop seam where the tray's column groups and Probability's two columns first sit side by side (insight 180). */
+const SEAM_1088 = { width: 1088, height: REAL.height } as const
+
+/**
+ * Gap 9's U7: a styled plan's Probability on either route, and KTD16's style-only line on Probability, Comparisons and
+ * Retirement Details. States are numbered in user order, so a panel bundle copies them as they stand. The style-only
+ * pair is driven through the tray (the Retirement spending select, then Refresh) and proved present before any capture:
+ * the rule's own row landed on the left (retired), or the difference cell's date-route line (working), and on each
+ * comparing tab the metric opening with the line's own first sentence.
+ */
+async function walkSpendingRule(page: Page, outDir: string, key: string, w: SpendingRuleWalk): Promise<void> {
+  const phone = (page.viewportSize()?.width ?? 0) < 768
+  const handle = page.getByRole('button', { name: copy.trayHandle, exact: true })
+  const tray = page.locator('#b9-action-items')
+  const busy = page.locator('main.result [aria-busy="true"]')
+  const block = page.locator('[data-rule-date]')
+  const provisional = page.locator('[data-rule-date-provisional]')
+  /** Where the block, the caveat, the facts and the handle stand in the DOCUMENT, with the block's words. */
+  const seat = () =>
+    page.evaluate(() => {
+      const doc = (sel: string) => {
+        const el = document.querySelector(sel)
+        if (el === null) return null
+        const r = el.getBoundingClientRect()
+        return { top: Math.round((r.top + window.scrollY) * 10) / 10, bottom: Math.round((r.bottom + window.scrollY) * 10) / 10 }
+      }
+      return {
+        block: doc('[data-rule-date]'),
+        caveat: doc('main.result [data-caveat]'),
+        facts: doc('[data-rule-facts]'),
+        handle: doc('[aria-controls="b9-action-items"]'),
+        words: document.querySelector('[data-rule-date]')?.textContent ?? '',
+      }
+    })
+
+  if (w.provisional === true) {
+    // A fresh load, read before its final answer lands: the block says "Not final yet." and holds room for that tag alone.
+    await page.goto(`/?seed=${key}`)
+    await expect(page.locator('main.result'), `?seed=${key}: no first answer`).toBeAttached({ timeout: SEED_FINAL_MS })
+    await page.evaluate((h) => {
+      window.location.hash = h
+    }, hashOf('probability'))
+    await expect(page.locator('main.result[data-shell-screen="probability"]'), 'Probability never drew').toBeAttached({ timeout: 30_000 })
+    await expect(block, `${key}: the rule’s date block never drew`).toHaveCount(1, { timeout: 60_000 })
+    if ((await provisional.count()) > 0) {
+      const before = await seat()
+      await captureState(page, path.join(outDir, '05-probability-provisional'))
+      const heldThroughCapture = (await provisional.count()) > 0
+      await expect(page.locator(SETTLED_RESULT), `${key}: the final answer never landed`).toBeAttached({ timeout: SEED_FINAL_MS })
+      await expect(provisional, `${key}: the rule’s date is still provisional`).toHaveCount(0, { timeout: SEED_FINAL_MS })
+      await expect(busy).toHaveCount(0, { timeout: PAGE_RUNS_MS })
+      await page.waitForTimeout(600)
+      await settleLayout(page)
+      fs.writeFileSync(path.join(outDir, 'final-landing.json'), JSON.stringify({ heldThroughCapture, before, after: await seat() }, null, 2))
+    } else console.log(`[caddie] ${key}: the final answer landed before Probability drew; no provisional state captured`)
+  }
+
+  await showPage(page, hashOf('probability'), 'probability')
+  if (w.styled) {
+    if (w.route === 'date') {
+      await expect(block, `${key}: the rule’s date block never drew`).toHaveCount(1)
+      await expect(provisional, `${key}: the rule’s date is still provisional`).toHaveCount(0, { timeout: SEED_FINAL_MS })
+    } else {
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const rows = [...document.querySelectorAll('[data-rule-row]')]
+              return rows.length > 0 && rows.every((r) => r.getAttribute('data-rule-row') === 'read')
+            }),
+          { message: `${key}: a rule row never read`, timeout: PAGE_RUNS_MS },
+        )
+        .toBe(true)
+    }
+    await page.waitForTimeout(400)
+    await captureState(page, path.join(outDir, '10-probability'))
+  }
+
+  if (w.odds === true) {
+    const pickChart = async (from: string, to: string) => {
+      await page.locator('main.result').getByRole('button', { name: from }).click()
+      await page.getByRole('menuitemradio', { name: to }).click({ timeout: 15_000 })
+      if (to === copy.probabilityChartOdds) await expect(page.locator('[data-chart="odds"] .highcharts-series-group'), 'the odds chart never drew').toBeAttached({ timeout: 30_000 })
+      else await expect(page.locator('[data-ring-half="compared"]'), 'the rings never drew').toBeVisible({ timeout: 30_000 })
+      await page.waitForTimeout(800)
+    }
+    await pickChart(copy.probabilityChartRings, copy.probabilityChartOdds)
+    await captureState(page, path.join(outDir, '11-probability-odds'))
+    if (w.seam === true && !phone) {
+      await page.setViewportSize(SEAM_1088)
+      await page.waitForTimeout(800)
+      await captureState(page, path.join(outDir, '13-probability-odds-1088'))
+      await pickChart(copy.probabilityChartOdds, copy.probabilityChartRings)
+      await captureState(page, path.join(outDir, '12-probability-1088'))
+      await page.setViewportSize(REAL)
+      await page.waitForTimeout(800)
+    } else await pickChart(copy.probabilityChartOdds, copy.probabilityChartRings)
+  }
+
+  if (w.pick === undefined) return
+  const pick = w.pick
+  await handle.click()
+  await expect(tray, 'the tray never opened').toBeVisible({ timeout: 30_000 })
+  const row = tray.locator('[data-tray-row="spending-style"]')
+  await expect(row, `${key}: the tray draws no Retirement spending row`).toBeVisible({ timeout: 30_000 })
+  await row.scrollIntoViewIfNeeded()
+  await row.getByRole('combobox', { name: copy.trayStyleTitle }).click()
+  // A plan with neither a budget nor a hold figure is offered no rule: fail here, never at the walk's whole timeout.
+  await page.getByRole('option', { name: pick, exact: true }).click({ timeout: 15_000 })
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await tray.locator('[data-tray-refresh]').click()
+  // On the phone a Refresh that ran shuts the sheet onto the page.
+  if (phone) await expect(tray, 'Refresh never shut the sheet').toHaveCount(0, { timeout: 10_000 })
+  if (w.route === 'retired') {
+    // The what-if's own rule row landed: it reads (never the pending form, which opens with the same words), its shown
+    // words name the picked rule, and the half has stopped fading.
+    await page.waitForFunction(
+      (start) => {
+        const r = document.getElementById('probability-rule-alternative')
+        const shown = r?.querySelector(':scope > p > span:first-child')?.textContent ?? ''
+        return r?.getAttribute('data-rule-row') === 'read' && shown.startsWith(start) && document.querySelector('[data-half="alternative"] .opacity-40') === null
+      },
+      slots.probabilityRuleRow(pick, ''),
+      { timeout: 180_000 },
+    )
+  } else {
+    // No what-if is read with a rule while work continues: the difference cell's date-route line is the landing.
+    const opens = slots.probabilityRuleDateStyleOnlyPlan('\u0000').split('\u0000')[0]!
+    await expect(page.locator('[data-difference] > span').first(), `${key}: the style-only what-if never landed`).toContainText(opens, { timeout: 180_000 })
+  }
+  await expect(busy, `${key}: the what-if left a part of the page busy`).toHaveCount(0, { timeout: 180_000 })
+  await page.waitForTimeout(600)
+  if (phone) {
+    await handle.click()
+    await expect(tray, 'the tray never reopened').toBeVisible({ timeout: 30_000 })
+  }
+  await row.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
+  await captureState(page, path.join(outDir, '20-tray-style-only'))
+  if (phone) await page.keyboard.press('Escape')
+  else await handle.click()
+  await expect(tray, 'the tray never shut').toHaveCount(0, { timeout: 10_000 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(600)
+  await captureState(page, path.join(outDir, '21-probability-style-only'))
+
+  // The comparing tabs. The line's first sentence opens the metric on each chart, or the walk is not on a style-only pair.
+  const lineOpens = slots.analysisStyleOnly(copy.probabilityPickNew, copy.probabilityPlanTitle.toLowerCase(), { kind: 'unshown' }).split('. ')[0]!
+  const chart = async (label: string, state: string) => {
+    const menu = page.locator('[data-analysis-panel] h2 button')
+    if (!(await menu.innerText()).includes(label)) {
+      await menu.click()
+      await page.getByRole('menuitemradio', { name: label, exact: true }).click({ timeout: 15_000 })
+    }
+    await expect(page.locator('[data-analysis-body] .highcharts-series-group, [data-analysis-words]').first(), `${label}: neither a chart nor its words`).toBeAttached({ timeout: 90_000 })
+    await expect(page.locator('[data-analysis-panel] [aria-busy="true"]'), `${label}: the runs never settled`).toHaveCount(0, { timeout: 90_000 })
+    await expect(page.locator('[data-analysis-words]', { hasText: copy.analysisRunsWaiting }), `${label}: still working out the plans`).toHaveCount(0, { timeout: 90_000 })
+    await expect(page.locator('[data-analysis-metric]').first(), `${key} ${label}: the metric never opened with the style-only line`).toContainText(lineOpens, { timeout: 30_000 })
+    await page.waitForTimeout(500)
+    await captureState(page, path.join(outDir, state))
+  }
+  await showPage(page, hashOf('comparisons'), 'comparisons')
+  await chart(copy.cmpChartAssets, '30-comparisons-assets')
+  if (w.tabs === 'all') await chart(copy.cmpChartTax, '31-comparisons-tax')
+  await chart(w.route === 'retired' ? copy.cmpChartToday : copy.cmpChartAtRetirement, '32-comparisons-begins')
+  if (w.tabs !== 'all') return
+  await showPage(page, hashOf('retirement-details'), 'retirement-details')
+  await chart(copy.rdChartIncomeComparison, '40-details-income')
+  await chart(copy.rdChartSpendingComparison, '41-details-spending')
+}
+
 /** A seed's own extra states, walked after its pages (drawers, drills and tabs a page walk never opens). */
 const SEED_EXTRAS: Readonly<Record<string, (page: Page, outDir: string) => Promise<void>>> = {
+  // Gap 9's U7: the styled plans' Probability on both routes, and the style-only pair on the comparing tabs. The retired
+  // route: Floor and Ceiling beside a Guardrails what-if (both sides hold a rule), a budget on Guardrails as it opens,
+  // and a plan with no style beside a Guardrails what-if (the one-row form). The date route: a Guardrails plan beside a
+  // what-if that keeps pace with inflation, and the household whose Medicare notes move under the halves.
+  floorceiling: (page, outDir) => walkSpendingRule(page, outDir, 'floorceiling', { route: 'retired', styled: true, pick: copy.spendStyleGuardrails, tabs: 'all' }),
+  budgetguardrails: (page, outDir) => walkSpendingRule(page, outDir, 'budgetguardrails', { route: 'retired', styled: true }),
+  budget: (page, outDir) => walkSpendingRule(page, outDir, 'budget', { route: 'retired', styled: false, pick: copy.spendStyleGuardrails, tabs: 'brief' }),
+  dateguardrails: (page, outDir) =>
+    walkSpendingRule(page, outDir, 'dateguardrails', { route: 'date', styled: true, provisional: true, odds: true, pick: copy.spendStyleNone, tabs: 'all' }),
+  datencguardrails: (page, outDir) => walkSpendingRule(page, outDir, 'datencguardrails', { route: 'date', styled: true, odds: true, seam: true }),
   homesale: async (page, outDir) => {
     await walkHomeSale(page, outDir)
     // The one-time what-if plan's U5: the tray's "One-time money" row on the sale.
@@ -1091,7 +1308,9 @@ async function walkSeed(page: Page, key: string, outDir: string): Promise<void> 
   if (EXTRAS_ONLY && SEED_EXTRAS[key] === undefined) throw new Error(`CADDIE_EXTRAS_ONLY=1, but seed:${key} has no SEED_EXTRAS row`)
   const unknown = (PAGES_ONLY ?? []).filter((s) => !ROUTE_ROWS.some((r) => r.screen === s))
   if (unknown.length > 0) throw new Error(`CADDIE_PAGES names no shell screen: ${unknown.join(', ')}`)
-  await gotoSeedFinal(page, key)
+  await page.goto(`/?seed=${key}`)
+  await expect(page.locator(SETTLED_RESULT), `?seed=${key}: the final answer never landed`).toBeAttached({ timeout: SEED_FINAL_MS })
+  await settleLayout(page)
   await expect(page.locator('main.result[data-shell-screen="snapshot"]'), `?seed=${key}: the answer never landed on the home`).toBeAttached()
   if (PAGES_ONLY !== undefined) {
     for (const row of ROUTE_ROWS) {

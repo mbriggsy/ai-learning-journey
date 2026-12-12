@@ -1949,11 +1949,17 @@ export function validateParams(params: SimulationParams): string | null {
 
 /**
  * Map gap 9's spending rule (the reacting-spending plan's R28): refused here ONLY where the engine cannot compute it,
- * each by name, finiteness first (insight 010: a NaN setting would pass every rail test in silence). What a household
+ * or computes a rule that silently does something other than the rule (the three quiet breaks below), each by name,
+ * finiteness first (insight 010: a NaN setting would pass every rail test in silence). What a household
  * may choose (each setting's range, a hold figure above the spending) is refused where it chooses, never here: a
  * what-if may lower the spending under a saved hold figure, and that run must still read (KTD3 clamps it).
  *  - a style outside the two, or a setting that is not a finite number (the skip box not true or false);
  *  - a negative share, size or typed starting rate;
+ *  - three Guardrails settings that compute but break the rule quietly (the plan's *Minor faults*, the b9-83 review
+ *    and U2's review (g)): a trigger share of 0 (`x` of 0.9999999999999998 on a steady market raises), a cut size
+ *    above 1 (a negative multiplier for a year) and a typed starting rate of 0 (the test's scale is 0, so `x` is not a
+ *    number and every year reads no rails). The codec and the drawer refuse each first (KTD12's ranges); this is the
+ *    engine's own line for a run built by any other road;
  *  - the skip with a market inflation figure at or below −100% (its trigger, `1 ÷ (1 + i) − 1`, divides by it), or
  *    on a run with no overlay (its size is the price index's rate for the year's calendar year, and only the overlay
  *    carries the plan's build year);
@@ -1984,10 +1990,14 @@ function spendingRuleRefusal(params: SimulationParams): string | null {
   for (const key of numbers) if (!finite(key)) return `spendingRule ${key} must be a finite number`
   for (const key of shares) if ((r[key] as number) < 0) return `spendingRule ${key} must not be negative`
   if (r.style === 'guardrails') {
+    for (const key of ['cutTriggerShare', 'raiseTriggerShare'])
+      if (r[key] === 0) return `spendingRule ${key} must be above 0 (a trigger of 0 fires on float noise in a steady year)`
+    if ((r.cutSize as number) > 1) return 'spendingRule cutSize must be at most 1 (a cut above the whole of living spending makes the multiplier negative)'
     if (r.skipInflationAfterLoss !== true && r.skipInflationAfterLoss !== false) return 'spendingRule skipInflationAfterLoss must be true or false'
     if (r.startingRate !== 'calculated') {
       if (!finite('startingRate')) return 'spendingRule startingRate must be "calculated" or a finite number'
       if ((r.startingRate as number) < 0) return 'spendingRule startingRate must not be negative'
+      if (r.startingRate === 0) return 'spendingRule startingRate must be above 0 when typed (a typed 0 makes the test’s scale 0, so no year has rails and the rule never fires)'
     }
     if (r.skipInflationAfterLoss === true) {
       const inflation = params.market.inflation.mean

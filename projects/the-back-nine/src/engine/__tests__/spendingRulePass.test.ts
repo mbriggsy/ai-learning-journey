@@ -1301,6 +1301,12 @@ describe('validateParams: a rule the engine cannot compute is refused by name; a
     ['a negative step size', { ...noSkip, cutSize: -0.1 }, {}, 'spendingRule cutSize must not be negative'],
     ['a negative Floor and Ceiling share', { ...FLOOR_AND_CEILING, lowerShare: -0.01, holdFigureReal: 30 }, {}, 'spendingRule lowerShare must not be negative'],
     ['a negative typed starting rate', { ...noSkip, startingRate: -0.01 }, {}, 'spendingRule startingRate must not be negative'],
+    // The three quiet breaks (the plan's *Minor faults*: the b9-83 review, U2's review (g)); each computes, and each runs
+    // something other than the rule.
+    ['a cut trigger of 0 (fires on float noise)', { ...noSkip, cutTriggerShare: 0 }, {}, 'spendingRule cutTriggerShare must be above 0 (a trigger of 0 fires on float noise in a steady year)'],
+    ['a raise trigger of 0 (fires on float noise)', { ...noSkip, raiseTriggerShare: 0 }, {}, 'spendingRule raiseTriggerShare must be above 0 (a trigger of 0 fires on float noise in a steady year)'],
+    ['a cut size above 1 (a negative multiplier)', { ...noSkip, cutSize: 1.01 }, {}, 'spendingRule cutSize must be at most 1 (a cut above the whole of living spending makes the multiplier negative)'],
+    ['a typed starting rate of 0 (no year has rails)', { ...noSkip, startingRate: 0 }, {}, 'spendingRule startingRate must be above 0 when typed (a typed 0 makes the test’s scale 0, so no year has rails and the rule never fires)'],
     ['the skip with inflation at −100%', skip, { overlay: ON_OVERLAY, market: market(-1) }, 'spendingRule skip needs a finite market inflation figure above −100%'],
     ['the skip with an inflation figure that is not a number', skip, { overlay: ON_OVERLAY, market: market(Number.NaN) }, 'spendingRule skip needs a finite market inflation figure above −100%'],
     ['the skip with no overlay (no build year for the price index)', skip, {}, 'spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year)'],
@@ -1332,10 +1338,13 @@ describe('validateParams: a rule the engine cannot compute is refused by name; a
     expect(plant({ pathIndex: 0, fault: 'non-finite' })).toBeNull()
   })
 
-  it('NOT refused: a hold figure above the spending (the engine clamps it), a typed rate of 0, any range a household may choose', () => {
+  it('NOT refused: a hold figure above the spending (the engine clamps it), any range a household may choose, and the edges of the three quiet breaks', () => {
     expect(check({ ...noSkip, holdFigureReal: 1_000 })).toBeNull()
-    expect(check({ ...noSkip, startingRate: 0 })).toBeNull()
     expect(check({ ...noSkip, cutSize: 0.9, raiseSize: 3, cutTriggerShare: 5, cutBeforeAge: 200 })).toBeNull()
+    // A cut of exactly the whole of living spending (multiplier 0, never negative), a step size of 0 (that half off, on
+    // purpose), the smallest positive trigger and typed rate: each computes the rule as written.
+    expect(check({ ...noSkip, cutSize: 1, raiseSize: 0 })).toBeNull()
+    expect(check({ ...noSkip, cutTriggerShare: 1e-9, raiseTriggerShare: 1e-9, startingRate: 1e-9 })).toBeNull()
     // And the run with a hold figure above its spending reads: nothing is cuttable, so no cut moves spending.
     const r = read(dist(simulate({ ...spineCouple({ paths: 50 }), spendingRule: { ...noSkip, holdFigureReal: 1_000 } }, 6)).rule)
     expect(sum(r.cuts)).toBe(0)

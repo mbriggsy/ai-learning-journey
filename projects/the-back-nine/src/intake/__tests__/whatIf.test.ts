@@ -25,6 +25,7 @@ import type {
   OneTimeHomeSale,
   OneTimeInflow,
   RothConversionPlan,
+  SpendingStyleV15,
   WhatIfLeverV6,
 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -291,6 +292,59 @@ describe('applyBundle — each arm moves only its own fields', () => {
       ok: false,
       refusal: { kind: 'claim-age-in-the-past', personIndex: 0, claimAge: 63 },
     })
+  })
+})
+
+describe('the style lever: a rule on the copy, or the explicit none, never the hold figure (the reacting-spending plan’s U5, KTD11, KTD14)', () => {
+  const guardrails: SpendingStyleV15 = {
+    style: 'guardrails',
+    cutBeforeAge: 78,
+    raiseBeforeAge: 82,
+    cutTriggerShare: 0.25,
+    raiseTriggerShare: 0.15,
+    cutSize: 0.08,
+    raiseSize: 0.12,
+    skipInflationAfterLoss: false,
+    startingRate: 0.045,
+  }
+  const floorCeiling: SpendingStyleV15 = { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 }
+  const rule = (r: SpendingStyleV15): WhatIfLeverV6 => ({ kind: 'spending-style', choice: { kind: 'rule', rule: r } })
+  const none: WhatIfLeverV6 = { kind: 'spending-style', choice: { kind: 'none' } }
+
+  it('a rule sets the one key, every setting as the lever holds it, on a plan with no style, on one with another style, and beside a hold figure it leaves alone', () => {
+    // No style and no hold figure, no budget: the lever applies (a copy that cannot build a rule is intake's to read).
+    const { budget: _budget, ...bare } = date
+    expect('holdFigureReal' in bare || 'spendingStyle' in bare, '[test setup] a plan with neither').toBe(false)
+    const onBare = applied(bare as ScenarioDraft, [rule(guardrails)])
+    expect(movedKeys(bare as ScenarioDraft, onBare.draft)).toEqual(['spendingStyle'])
+    expect(onBare.draft.spendingStyle).toEqual(guardrails)
+    // Another style on the plan, and a hold figure: the style is replaced whole, the figure stays as the plan has it.
+    const held: ScenarioDraft = { ...dip, spendingStyle: guardrails, holdFigureReal: 30_000 }
+    const swapped = applied(held, [rule(floorCeiling)])
+    expect(movedKeys(held, swapped.draft)).toEqual(['spendingStyle'])
+    expect(swapped.draft.spendingStyle).toEqual(floorCeiling)
+    expect(swapped.draft.holdFigureReal).toBe(30_000)
+  })
+
+  it('the none strips the key and keeps the hold figure (a fact of the plan, KTD11); on a plan with no style it changes nothing', () => {
+    const held: ScenarioDraft = { ...dip, spendingStyle: floorCeiling, holdFigureReal: 30_000 }
+    const out = applied(held, [none])
+    expect('spendingStyle' in out.draft).toBe(false)
+    expect(movedKeys(held, out.draft)).toEqual(['spendingStyle'])
+    expect(out.draft.holdFigureReal).toBe(30_000)
+    expect(movedKeys(dip, applied(dip, [none]).draft)).toEqual([])
+  })
+
+  it('beside a spending lever that puts the spending under the hold figure, both apply (the figure is never refused against the spending, R28)', () => {
+    const held: ScenarioDraft = { ...date, budget: undefined, holdFigureReal: 50_000 }
+    const out = applied(held, [rule(floorCeiling), { kind: 'spending', op: 'total', annualSpendingReal: 40_000 }])
+    expect(out.draft.annualSpendingReal).toBe(40_000)
+    expect(out.draft.holdFigureReal).toBe(50_000)
+    expect(out.draft.spendingStyle).toEqual(floorCeiling)
+  })
+
+  it('two style levers in one bundle are refused (one per plan)', () => {
+    expect(applyBundle(dip, [rule(guardrails), none], BALANCES_YEAR)).toEqual({ ok: false, refusal: { kind: 'duplicate-target', lever: 'spending-style', target: 'household' } })
   })
 })
 
@@ -658,9 +712,15 @@ describe('applyBundle never writes the plan’s draft', () => {
       { kind: 'withdrawal-order', policy: 'pre-tax-first' },
       { kind: 'claim-age', personIndex: 0, claimAge: 66 },
       { kind: 'aca-subsidy', enhanced: true },
+      { kind: 'spending-style', choice: { kind: 'rule', rule: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } } },
     ], BALANCES_YEAR)
     expect(out.ok).toBe(true)
     expect(canonicalIdentityToken(plan)).toBe(before)
+    // The none's strip on a plan that holds a style.
+    const styled = frozen(structuredClone({ ...dip, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } } as ScenarioDraft))
+    const styledBefore = canonicalIdentityToken(styled)
+    expect(applyBundle(styled, [{ kind: 'spending-style', choice: { kind: 'none' } }], BALANCES_YEAR).ok).toBe(true)
+    expect(canonicalIdentityToken(styled)).toBe(styledBefore)
   })
 })
 

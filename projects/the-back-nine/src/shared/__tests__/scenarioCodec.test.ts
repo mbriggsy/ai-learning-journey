@@ -54,10 +54,13 @@ import {
   INHERITED_PACE_KINDS,
   ONE_TIME_INFLOW_KINDS,
   LOAN_OWNERS,
+  SPENDING_STYLE_KINDS,
+  SPENDING_STYLE_CHOICE_KINDS,
   type EnteredAccount,
   type LoanRecord,
   type RothConversionLinePlan,
   type SavedRecommendationV3,
+  type SpendingStyleV15,
   type Scenario,
   type ScenarioV2,
   type CurrentScenario,
@@ -67,6 +70,7 @@ import {
   type YieldFormV12,
 } from '../model'
 import { decodeScenario, encodeScenario, MAX_REAL_DOLLAR } from '../scenarioCodec'
+import { parsePercent } from '@intake/moneyFormat'
 
 type Obj = Record<string, unknown>
 
@@ -373,6 +377,33 @@ const CAR_LOAN: LoanRecord = {
 }
 const WITH_V14: CurrentScenario = { ...WITH_V13, loans: [MORTGAGE, CAR_LOAN] }
 
+/** Schema version 15 (the reacting-spending plan's U5, KTD11): Guardrails on the plan with every setting moved off
+ *  RightCapital's defaults and a typed starting rate, a hold figure beside the plan's budget (the codec never refuses it
+ *  there), and two kept what-ifs, one trying Floor and Ceiling and one the explicit none. Made up; the codec judges only
+ *  the shapes. */
+const GUARDRAILS: SpendingStyleV15 = {
+  style: 'guardrails',
+  cutBeforeAge: 78,
+  raiseBeforeAge: 82,
+  cutTriggerShare: 0.25,
+  raiseTriggerShare: 0.15,
+  cutSize: 0.08,
+  raiseSize: 0.12,
+  skipInflationAfterLoss: false,
+  startingRate: 0.045,
+}
+const FLOOR_CEILING: SpendingStyleV15 = { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 }
+const WITH_V15: CurrentScenario = {
+  ...WITH_V14,
+  spendingStyle: GUARDRAILS,
+  holdFigureReal: 30_000,
+  keptWhatIfs: [
+    ...WITH_V14.keptWhatIfs!,
+    { id: 'wi-floor-ceiling', name: 'Floor and Ceiling', levers: [{ kind: 'spending-style', choice: { kind: 'rule', rule: FLOOR_CEILING } }] },
+    { id: 'wi-keep-pace', name: 'Keep pace', levers: [{ kind: 'spending-style', choice: { kind: 'none' } }, { kind: 'aca-subsidy', enhanced: true }] },
+  ],
+}
+
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
 function mutated(base: Scenario | ScenarioV2 | CurrentScenario, mutate: (obj: Obj) => void): Uint8Array {
   const obj = JSON.parse(new TextDecoder().decode(encodeScenario(base))) as Obj
@@ -554,9 +585,9 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect({ ...decoded.scenario, schemaVersion: 4 }).toEqual(onDisk)
   })
 
-  it('the maximal version-4 plan holds every top-level field this build knows except those a later version added (the version-5 answer, the version-6 kept what-ifs, the version-9 one-time money, the version-14 loans), and every account kind but the version-7 one — a sample of the surface a version-4 build could write, never the §7.3 rule', () => {
+  it('the maximal version-4 plan holds every top-level field this build knows except those a later version added (the version-5 answer, the version-6 kept what-ifs, the version-9 one-time money, the version-14 loans, the version-15 spending style and hold figure), and every account kind but the version-7 one — a sample of the surface a version-4 build could write, never the §7.3 rule', () => {
     const onDisk = JSON.parse(new TextDecoder().decode(frozenBytes('scenario-v4-maximal.json'))) as Obj
-    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans']
+    const laterFields: readonly string[] = ['workingYearLeftOver', 'keptWhatIfs', 'oneTimeInflows', 'loans', 'spendingStyle', 'holdFigureReal']
     expect(Object.keys(onDisk).sort()).toEqual(SCENARIO_V3_FIELDS.filter((k) => !laterFields.includes(k)).sort())
     const arms = (onDisk.incomeStreams as Obj[]).map((x) => `${String(x.type)}${x.type === 'annuity' ? (x.qualified === true ? '-q' : '-nq') : ''}`)
     expect(arms.sort(), 'every income-stream arm').toEqual(['alimony', 'annuity-nq', 'annuity-q', 'other', 'pension', 'rental'])
@@ -677,13 +708,72 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
 
   // The schema-v14 bump's own literal (gap 4's U14). Under a reverted constant (13) every save fails its round trip and
   // the floor test reds on its own message once the follow-up commit raises FLOOR to 14.
-  it('THE ABSOLUTE PIN AT 14: a plan labeled with the literal 14 decodes as version 14 (the schema-v14 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+  it('THE ABSOLUTE PIN AT 14: a plan labeled with the literal 14 decodes as the current version — a version-14 save opens in this build and in every later one (the schema-v14 bump’s typed literal; it stays)', () => {
     const decoded = decodeScenario(asVersion(WITH_V14, 14))
     expect(decoded.ok, 'a version-14 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(14)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
+    // The WHOLE decoded plan against its fixture (insight 151's 2026-11-29 extension): the 14 → 15 step writes nothing.
     expect(decoded.scenario, 'every step from 14 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V14)
+  })
+
+  // The schema-v15 bump's own literal (the reacting-spending plan's U5). Under a reverted constant (14) every save fails
+  // its round trip and the floor test reds on its own message once the follow-up commit raises FLOOR to 15.
+  it('THE ABSOLUTE PIN AT 15: a plan labeled with the literal 15 decodes as version 15 (the schema-v15 bump’s one typed literal here — every derived pin moves with the constant, so a reverted constant reds this pin)', () => {
+    const decoded = decodeScenario(asVersion(WITH_V15, 15))
+    expect(decoded.ok, 'a version-15 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(15)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario, 'every step from 15 up writes nothing into the plan: it comes through field for field').toEqual(WITH_V15)
+  })
+
+  it('a plan whose DISK label is 3 to 14 and that carries the spending style or the hold figure, or 6 to 14 and that carries a style lever, is refused as a writer bug naming the field — its version-15 twin opens, so the version clause alone refuses it (insight 152)', () => {
+    const named = (label: number, field: string) => ({
+      ok: false,
+      reason: 'corrupt',
+      detail: `${field}: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+    })
+    // On the current fixture, which carries no field of versions 5 to 14, so at every label only the 14 → 15 step can
+    // refuse: each field alone, each style, and a hold figure with no style (a fact of the plan on its own, KTD11).
+    const alone: ReadonlyArray<readonly [string, CurrentScenario]> = [
+      ['scenario.spendingStyle', { ...CURRENT, spendingStyle: GUARDRAILS }],
+      ['scenario.spendingStyle', { ...CURRENT, spendingStyle: FLOOR_CEILING }],
+      ['scenario.holdFigureReal', { ...CURRENT, holdFigureReal: 30_000 }],
+      ['scenario.holdFigureReal', { ...CURRENT, holdFigureReal: 0 }],
+    ]
+    for (const [field, plan] of alone) {
+      expect(decodeScenario(asVersion(plan, 15)).ok, `${field}: the version-15 twin opens`).toBe(true)
+      for (const label of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) expect(decodeScenario(asVersion(plan, label)), `${field}, labeled ${label}`).toEqual(named(label, field))
+    }
+    // A kept what-if's style lever (each choice), after another kind's lever, so the path names its own place. Kept
+    // what-ifs are version 6's own (the 5 → 6 step refuses them at labels 3 to 5 first), and this plan holds no field of
+    // versions 7 to 14.
+    for (const choice of [{ kind: 'rule', rule: FLOOR_CEILING }, { kind: 'none' }] as const) {
+      const plan: CurrentScenario = {
+        ...CURRENT,
+        keptWhatIfs: [
+          { id: 'wi-plain', name: 'Plain', levers: [{ kind: 'aca-subsidy', enhanced: true }] },
+          { id: 'wi-style', name: 'Style', levers: [{ kind: 'aca-subsidy', enhanced: true }, { kind: 'spending-style', choice }] },
+        ],
+      }
+      expect(decodeScenario(asVersion(plan, 15)).ok, `the version-15 twin opens (${choice.kind})`).toBe(true)
+      for (const label of [6, 7, 8, 9, 10, 11, 12, 13, 14]) {
+        expect(decodeScenario(asVersion(plan, label)), `${choice.kind}, labeled ${label}`).toEqual(named(label, 'keptWhatIfs[1].levers[1].kind'))
+      }
+    }
+  })
+
+  it('a version-14 plan with no style, no hold figure and no style lever loads as version 15 and saves as version 15, its bytes unchanged but the label (nothing is written for a plan that has neither field, R3)', () => {
+    const atFourteen = new TextDecoder().decode(asVersion(WITH_V14, 14))
+    expect(atFourteen.startsWith('{"schemaVersion":14,'), '[test setup] the label-14 bytes').toBe(true)
+    const decoded = decodeScenario(new TextEncoder().encode(atFourteen))
+    expect(decoded.ok).toBe(true)
+    if (!decoded.ok) return
+    const saved = new TextDecoder().decode(encodeScenario(decoded.scenario))
+    expect((JSON.parse(saved) as Obj).schemaVersion).toBe(15)
+    expect(saved).toBe(`{"schemaVersion":15,${atFourteen.slice('{"schemaVersion":14,'.length)}`)
   })
 
   it('a plan whose DISK label is 3 to 12 and that carries a line plan in any of the Roth plan’s three homes is refused as a writer bug naming the home — its version-13 twin opens, so the version clause alone refuses it (insight 152)', () => {
@@ -749,12 +839,12 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     }
   })
 
-  it('a version-13 plan with no loans loads as version 14 and saves as version 14 (the next save’s bytes carry the new label)', () => {
+  it('a version-13 plan with no loans loads as the current version and saves with the current label (14 at the schema-v14 bump; the next save’s bytes carry the newest label)', () => {
     const decoded = decodeScenario(asVersion(WITH_V13, 13))
     expect(decoded.ok).toBe(true)
     if (!decoded.ok) return
     const saved = JSON.parse(new TextDecoder().decode(encodeScenario(decoded.scenario))) as Obj
-    expect(saved.schemaVersion).toBe(14)
+    expect(saved.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
   })
 
   it('a plan whose DISK label is 3 to 11 and that carries a brokerage account’s 1099 figures is refused as a writer bug naming the field — its version-12 twin opens, so the version clause alone refuses it (insight 152)', () => {
@@ -928,7 +1018,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] decodeScenario is in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {4}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -1002,7 +1092,9 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     TICKER_CLASSIFICATION_CHOICES: ['stocks', 'bonds', 'cash'],
     // `one-time-inflow` joins at the schema-v11 bump (the one-time what-if build's U3), with its own op vocabulary below,
     // both recorded in the bump's own commit (§7.3 rule (b)).
-    WHAT_IF_LEVER_KINDS: ['stop-year', 'spending', 'deposits', 'mix', 'roth', 'withdrawal-order', 'claim-age', 'aca-subsidy', 'inherited-pace', 'one-time-inflow'],
+    // `spending-style` joins at the schema-v15 bump (the reacting-spending plan's U5), with the two vocabularies below, all
+    // recorded in the bump's own commit (§7.3 rule (b)).
+    WHAT_IF_LEVER_KINDS: ['stop-year', 'spending', 'deposits', 'mix', 'roth', 'withdrawal-order', 'claim-age', 'aca-subsidy', 'inherited-pace', 'one-time-inflow', 'spending-style'],
     WHAT_IF_SPENDING_OPS: ['add', 'replace', 'remove', 'total'],
     WHAT_IF_ONE_TIME_OPS: ['leave-out', 'move'],
     WORK_STATUSES: ['working', 'retired'],
@@ -1021,6 +1113,10 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     ONE_TIME_INFLOW_KINDS: ['gift', 'homeSale'],
     // The schema-v14 bump's new vocabulary (gap 4's U14, a loan's owner), recorded in the bump's own commit (§7.3 rule (b)).
     LOAN_OWNERS: ['first', 'second', 'both'],
+    // The schema-v15 bump's two new vocabularies (the reacting-spending plan's U5: a saved style's tag, and a style
+    // lever's choice), recorded in the bump's own commit (§7.3 rule (b)).
+    SPENDING_STYLE_KINDS: ['guardrails', 'floor-and-ceiling'],
+    SPENDING_STYLE_CHOICE_KINDS: ['none', 'rule'],
   }
   /** The one vocabulary the codec spells inline (the ticker classification's `kind`), as it spells it. */
   const RECORDED_INLINE_VOCABULARY = "['simple', 'exact']"
@@ -1071,8 +1167,10 @@ describe('the schema surface — docs/architecture.md §7.3 rules (b) and (c), h
     INHERITED_PACE_KINDS,
     ONE_TIME_INFLOW_KINDS,
     LOAN_OWNERS,
+    SPENDING_STYLE_KINDS,
+    SPENDING_STYLE_CHOICE_KINDS,
   }
-  const why = (what: string): string =>
+  const why =(what: string): string =>
     `${what} changed while CURRENT_SCHEMA_VERSION is ${CURRENT_SCHEMA_VERSION}: an older copy would ` +
     'refuse the new value (§7.3 rule (b)) or drop the new key on save (rule (c)). Bump the version under ' +
     'docs/architecture.md §7.3, or update this record with a one-line reason no older copy is harmed. ' +
@@ -2090,8 +2188,8 @@ describe('the current shape — the v3 field set (U8, the first v3 writer), writ
 
   it('a NON-Corrupt throw from INSIDE a validator ESCAPES decodeScenario — a programming defect is never laundered into a calm dropped atom', () => {
     // THE TWO RE-THROWS THIS COVERS, and they CHAIN, so one arm holds both:
-    //   `scenarioCodec.ts:1636`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
-    //   `scenarioCodec.ts:2015`  `throw e`                              (decodeScenario's outer catch)
+    //   `scenarioCodec.ts:1729`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
+    //   `scenarioCodec.ts:2142`  `throw e`                              (decodeScenario's outer catch)
     // Both were UNEXERCISED. They were filed as "correct-by-inspection but SEAM-LESS" on the
     // reasoning that decodeScenario builds its input from `JSON.parse` — data properties only,
     // no getters — and that no validator here recurses or calls a method on an unchecked value.
@@ -2859,7 +2957,7 @@ describe('schema version 13 — the Roth plan’s line arm in its three homes (g
   // AE4. The old build's own side (a version-12 codec meets 13 at its header, before any arm, and shows the calm
   // "saved by a newer version" face) was run on the version-12 build itself before this bump (insight 150); this build's
   // side is that every line save is labelled 13, read raw with the typed literal (insight 151).
-  it('AE4: a line plan saves labelled 13 or later in each home (the current label: 14 since the schema-v14 bump), the plan as written and no amount beside the line, so a version-12 copy refuses it at its header as saved by a newer version', () => {
+  it('AE4: a line plan saves labelled 13 or later in each home (the current label: 15 since the schema-v15 bump), the plan as written and no amount beside the line, so a version-12 copy refuses it at its header as saved by a newer version', () => {
     for (const { name, at, alone } of homes) {
       const raw = JSON.parse(textOf(encodeScenario(alone))) as Obj
       expect(raw.schemaVersion, name).toBe(CURRENT_SCHEMA_VERSION)
@@ -3003,9 +3101,149 @@ describe('schema version 14 — the loans list (gap 4’s U14, KTD7, KTD9)', () 
   })
 })
 
+describe('schema version 15 — the spending style, the hold figure and the style lever (the reacting-spending plan’s U5, KTD11, KTD12)', () => {
+  const textOf = (bytes: Uint8Array): string => new TextDecoder().decode(bytes)
+  const corrupt = (detail: string) => ({ ok: false, reason: 'corrupt', detail })
+  const CALCULATED: SpendingStyleV15 = { ...GUARDRAILS, startingRate: 'calculated' }
+
+  // Every branch the two fields join (insight 197): neither, a style with no hold figure (each style, each starting rate),
+  // a hold figure with no style, and both; on a plan with no budget and on one with a budget.
+  it('round trip: each style and the hold figure come back field for field, on every branch, with and without a budget', () => {
+    const { budget: _budget, ...noBudget } = WITH_V15
+    const plans: ReadonlyArray<readonly [string, CurrentScenario]> = [
+      ['neither (the plan keeps pace)', CURRENT],
+      ['Guardrails, a typed rate, no hold figure, no budget', { ...CURRENT, spendingStyle: GUARDRAILS }],
+      ['Guardrails, a calculated rate, no hold figure', { ...CURRENT, spendingStyle: CALCULATED }],
+      ['Floor and Ceiling, no hold figure', { ...CURRENT, spendingStyle: FLOOR_CEILING }],
+      ['a hold figure, no style (kept when the style goes back to keeping pace)', { ...CURRENT, holdFigureReal: 30_000 }],
+      ['Floor and Ceiling and a hold figure, no budget', { ...CURRENT, spendingStyle: FLOOR_CEILING, holdFigureReal: 30_000 }],
+      ['both beside a budget', WITH_V15],
+      ['both, the budget taken away', noBudget as CurrentScenario],
+    ]
+    for (const [name, plan] of plans) expect(decodeScenario(encodeScenario(plan)), name).toEqual({ ok: true, scenario: plan, droppedAtoms: [] })
+  })
+
+  it('a plan with neither field writes neither key (R3: nothing is written for a plan that has none)', () => {
+    const raw = JSON.parse(textOf(encodeScenario(CURRENT))) as Obj
+    expect('spendingStyle' in raw).toBe(false)
+    expect('holdFigureReal' in raw).toBe(false)
+  })
+
+  it('the hold figure is checked against its own range only: above the spending figure, beside a budget and at $0 it opens (KTD11: a legal edit elsewhere never makes a plan unsaveable)', () => {
+    for (const holdFigureReal of [CURRENT.annualSpendingReal + 1, CURRENT.annualSpendingReal * 3, 0, MAX_REAL_DOLLAR]) {
+      expect(decodeScenario(encodeScenario({ ...CURRENT, spendingStyle: FLOOR_CEILING, holdFigureReal })).ok, `no budget, ${holdFigureReal}`).toBe(true)
+      expect(decodeScenario(encodeScenario({ ...WITH_V15, holdFigureReal })).ok, `beside a budget, ${holdFigureReal}`).toBe(true)
+    }
+  })
+
+  it('each range opens at both ends, as the percent box makes each typed end (insight 188: the stored unit is the fraction)', () => {
+    const typed = (text: string): number => parsePercent(text)!
+    const edges: ReadonlyArray<readonly [string, SpendingStyleV15]> = [
+      ['the ages at 50', { ...GUARDRAILS, cutBeforeAge: 50, raiseBeforeAge: 50 }],
+      ['the ages at 120', { ...GUARDRAILS, cutBeforeAge: 120, raiseBeforeAge: 120 }],
+      ['the triggers at 1%', { ...GUARDRAILS, cutTriggerShare: typed('1'), raiseTriggerShare: typed('1') }],
+      ['the triggers at 100%', { ...GUARDRAILS, cutTriggerShare: typed('100'), raiseTriggerShare: typed('100') }],
+      ['the sizes at 0% (that half off, on purpose)', { ...GUARDRAILS, cutSize: typed('0'), raiseSize: typed('0') }],
+      ['the sizes at 50%', { ...GUARDRAILS, cutSize: typed('50'), raiseSize: typed('50') }],
+      ['a typed rate at 20%', { ...GUARDRAILS, startingRate: typed('20') }],
+      ['a typed rate at 0.01%', { ...GUARDRAILS, startingRate: typed('0.01') }],
+      ['the shares at 0%', { style: 'floor-and-ceiling', lowerShare: typed('0'), upperShare: typed('0') }],
+      ['the lower at 100%, the upper at 200%', { style: 'floor-and-ceiling', lowerShare: typed('100'), upperShare: typed('200') }],
+    ]
+    for (const [name, spendingStyle] of edges) {
+      expect(decodeScenario(encodeScenario({ ...CURRENT, spendingStyle })), name).toEqual({ ok: true, scenario: { ...CURRENT, spendingStyle }, droppedAtoms: [] })
+    }
+  })
+
+  // Each fault on the plan's own style, from one that opens as it stands (insight 152).
+  const at = 'scenario.spendingStyle'
+  const faults: ReadonlyArray<readonly [string, SpendingStyleV15, (s: Obj) => void, string]> = [
+    ['a tag outside the vocabulary', GUARDRAILS, (s) => { s.style = 'spending-smile' }, `${at}.style: expected one of [${SPENDING_STYLE_KINDS.join(', ')}]`],
+    ['a cut age of 49', GUARDRAILS, (s) => { s.cutBeforeAge = 49 }, `${at}.cutBeforeAge: expected an age in [50, 120]`],
+    ['a raise age of 121', GUARDRAILS, (s) => { s.raiseBeforeAge = 121 }, `${at}.raiseBeforeAge: expected an age in [50, 120]`],
+    ['a fractional age', GUARDRAILS, (s) => { s.cutBeforeAge = 79.5 }, `${at}.cutBeforeAge: expected an integer`],
+    ['a calendar year for an age (never a year, KTD11)', GUARDRAILS, (s) => { s.raiseBeforeAge = 2046 }, `${at}.raiseBeforeAge: expected an age in [50, 120]`],
+    ['a trigger of 0 (fires on float noise)', GUARDRAILS, (s) => { s.cutTriggerShare = 0 }, `${at}.cutTriggerShare: expected a fraction in [0.01, 1]`],
+    ['a trigger past 100%', GUARDRAILS, (s) => { s.raiseTriggerShare = 1.01 }, `${at}.raiseTriggerShare: expected a fraction in [0.01, 1]`],
+    ['a trigger typed as a whole percent', GUARDRAILS, (s) => { s.cutTriggerShare = 20 }, `${at}.cutTriggerShare: expected a fraction in [0.01, 1]`],
+    ['a null trigger', GUARDRAILS, (s) => { s.raiseTriggerShare = null }, `${at}.raiseTriggerShare: expected a finite number`],
+    ['a cut past half', GUARDRAILS, (s) => { s.cutSize = 0.51 }, `${at}.cutSize: expected a fraction in [0, 0.5]`],
+    ['a negative raise', GUARDRAILS, (s) => { s.raiseSize = -0.1 }, `${at}.raiseSize: expected a fraction in [0, 0.5]`],
+    ['a missing skip box', GUARDRAILS, (s) => { delete s.skipInflationAfterLoss }, `${at}.skipInflationAfterLoss: expected a boolean`],
+    ['a typed rate of 0 (no rails, R5n)', GUARDRAILS, (s) => { s.startingRate = 0 }, `${at}.startingRate: expected 'calculated' or a typed rate above 0 and at most 0.2`],
+    ['a typed rate past 20%', GUARDRAILS, (s) => { s.startingRate = 0.2001 }, `${at}.startingRate: expected 'calculated' or a typed rate above 0 and at most 0.2`],
+    ['a typed rate as a whole percent', GUARDRAILS, (s) => { s.startingRate = 4 }, `${at}.startingRate: expected 'calculated' or a typed rate above 0 and at most 0.2`],
+    ['another word for the rate', GUARDRAILS, (s) => { s.startingRate = 'auto' }, `${at}.startingRate: expected 'calculated' or a typed rate above 0 and at most 0.2`],
+    ['a missing rate', GUARDRAILS, (s) => { delete s.startingRate }, `${at}.startingRate: expected 'calculated' or a typed rate above 0 and at most 0.2`],
+    ['a missing setting (the codec fills nothing in, KTD1)', GUARDRAILS, (s) => { delete s.cutSize }, `${at}.cutSize: expected a finite number`],
+    ['a Floor and Ceiling share on Guardrails', GUARDRAILS, (s) => { s.lowerShare = 0.15 }, `${at}.lowerShare: a Floor and Ceiling setting on a Guardrails style (writer bug)`],
+    ['a lower share past 100%', FLOOR_CEILING, (s) => { s.lowerShare = 1.01 }, `${at}.lowerShare: expected a fraction in [0, 1]`],
+    ['an upper share past 200%', FLOOR_CEILING, (s) => { s.upperShare = 2.01 }, `${at}.upperShare: expected a fraction in [0, 2]`],
+    ['a negative upper share', FLOOR_CEILING, (s) => { s.upperShare = -0.2 }, `${at}.upperShare: expected a fraction in [0, 2]`],
+    ['a missing lower share', FLOOR_CEILING, (s) => { delete s.lowerShare }, `${at}.lowerShare: expected a finite number`],
+    ['a Guardrails setting on Floor and Ceiling', FLOOR_CEILING, (s) => { s.cutSize = 0.1 }, `${at}.cutSize: a Guardrails setting on a Floor and Ceiling style (writer bug)`],
+  ]
+
+  it.each(faults)('the plan’s own style is refused, naming the field: %s', (_name, style, fault, detail) => {
+    const plan: CurrentScenario = { ...CURRENT, spendingStyle: style }
+    expect(decodeScenario(encodeScenario(plan)).ok, '[insight 152] the plan opens as it stands').toBe(true)
+    expect(decodeScenario(mutated(plan, (o) => fault(o.spendingStyle as Obj)))).toEqual(corrupt(detail))
+  })
+
+  it('a style that is not an object is refused', () => {
+    expect(decodeScenario(mutated(CURRENT, (o) => { o.spendingStyle = 'guardrails' }))).toEqual(corrupt(`${at}: expected an object`))
+  })
+
+  it('a hold figure that is negative, null, a string or over the dollar ceiling is refused, naming the field', () => {
+    const cases: ReadonlyArray<readonly [unknown, string]> = [
+      [-1, 'scenario.holdFigureReal: expected a non-negative real-$ amount (corruption)'],
+      [null, 'scenario.holdFigureReal: expected a finite number'],
+      ['30000', 'scenario.holdFigureReal: expected a finite number'],
+      [MAX_REAL_DOLLAR * 2, `scenario.holdFigureReal: exceeds the ${MAX_REAL_DOLLAR} real-$ computable-domain ceiling (corruption)`],
+    ]
+    for (const [value, detail] of cases) expect(decodeScenario(mutated(CURRENT, (o) => { o.holdFigureReal = value })), String(value)).toEqual(corrupt(detail))
+  })
+
+  // The lever: WITH_V15's first new kept what-if holds Floor and Ceiling; the next, the none beside another kind.
+  const STYLE_AT = WITH_V14.keptWhatIfs!.length
+  const leverPath = `keptWhatIfs[${STYLE_AT}].levers[0]`
+  const editStyleLever = (edit: (lever: Obj) => void): Uint8Array =>
+    mutated(WITH_V15, (o) => { edit(((o.keptWhatIfs as Obj[])[STYLE_AT]!.levers as Obj[])[0]!) })
+
+  it('[test setup] the style levers sit where the faults below name them', () => {
+    expect(WITH_V15.keptWhatIfs![STYLE_AT]!.levers[0]).toEqual({ kind: 'spending-style', choice: { kind: 'rule', rule: FLOOR_CEILING } })
+    expect(WITH_V15.keptWhatIfs![STYLE_AT + 1]!.levers[0]).toEqual({ kind: 'spending-style', choice: { kind: 'none' } })
+  })
+
+  it('the style lever is refused, naming the field: a rule out of range, an unknown choice, a none carrying a rule, a rule missing, the hold figure on the lever', () => {
+    expect(decodeScenario(editStyleLever((l) => { (l.choice as Obj).rule = { ...FLOOR_CEILING, upperShare: 3 } }))).toEqual(
+      corrupt(`${leverPath}.choice.rule.upperShare: expected a fraction in [0, 2]`),
+    )
+    expect(decodeScenario(editStyleLever((l) => { (l.choice as Obj).kind = 'smile' }))).toEqual(
+      corrupt(`${leverPath}.choice.kind: expected one of [${SPENDING_STYLE_CHOICE_KINDS.join(', ')}]`),
+    )
+    expect(decodeScenario(editStyleLever((l) => { l.choice = { kind: 'none', rule: FLOOR_CEILING } }))).toEqual(
+      corrupt(`${leverPath}.choice.rule: only meaningful when kind is 'rule' (writer bug)`),
+    )
+    expect(decodeScenario(editStyleLever((l) => { l.choice = { kind: 'rule' } }))).toEqual(corrupt(`${leverPath}.choice.rule: expected an object`))
+    expect(decodeScenario(editStyleLever((l) => { delete l.choice }))).toEqual(corrupt(`${leverPath}.choice: expected an object`))
+    expect(decodeScenario(editStyleLever((l) => { l.holdFigureReal = 30_000 }))).toEqual(
+      corrupt(`${leverPath}.holdFigureReal: a style lever never carries the hold figure, a fact of the plan (writer bug)`),
+    )
+  })
+
+  it('one style lever per kept what-if: a second is refused, whatever it chooses', () => {
+    expect(decodeScenario(encodeScenario(WITH_V15)).ok, '[test setup] the plan opens as it stands').toBe(true)
+    for (const choice of [{ kind: 'none' }, { kind: 'rule', rule: GUARDRAILS }]) {
+      const twice = mutated(WITH_V15, (o) => { ((o.keptWhatIfs as Obj[])[STYLE_AT]!.levers as Obj[]).push({ kind: 'spending-style', choice }) })
+      expect(decodeScenario(twice), choice.kind).toEqual(corrupt(`keptWhatIfs[${STYLE_AT}].levers[1]: a second spending-style lever on the same target (one lever per kind and target)`))
+    }
+  })
+})
+
 describe('schema version 6 — ids, the kept what-ifs and the record’s Roth plan (the workbench plan’s U9, KTD16, KTD18)', () => {
-  it('a plan holding every lever kind (the version-7 pace lever and the version-11 one-time lever included), every spending op, both Roth choices and both one-time ops round-trips byte for byte, nothing dropped', () => {
-    const levers = WITH_V11.keptWhatIfs!.flatMap((k) => k.levers)
+  it('a plan holding every lever kind (the version-7 pace lever, the version-11 one-time lever and the version-15 style lever included), every spending op, both Roth choices, both one-time ops and both style choices round-trips byte for byte, nothing dropped', () => {
+    const levers = WITH_V15.keptWhatIfs!.flatMap((k) => k.levers)
     expect([...new Set(levers.map((l) => l.kind))].sort(), '[non-vacuity] every lever kind is held').toEqual([...WHAT_IF_LEVER_KINDS].sort())
     const ops = new Set(levers.flatMap((l) => (l.kind === 'spending' ? [l.op] : [])))
     expect([...ops].sort(), '[non-vacuity] every spending op is held').toEqual([...WHAT_IF_SPENDING_OPS].sort())
@@ -3013,9 +3251,11 @@ describe('schema version 6 — ids, the kept what-ifs and the record’s Roth pl
     expect([...choices].sort(), '[non-vacuity] both Roth choices are held').toEqual([...ROTH_CONVERSION_CHOICE_KINDS].sort())
     const oneTimeOps = new Set(levers.flatMap((l) => (l.kind === 'one-time-inflow' ? [l.op] : [])))
     expect([...oneTimeOps].sort(), '[non-vacuity] both one-time ops are held').toEqual([...WHAT_IF_ONE_TIME_OPS].sort())
-    const bytes = encodeScenario(WITH_V11)
+    const styleChoices = new Set(levers.flatMap((l) => (l.kind === 'spending-style' ? [l.choice.kind] : [])))
+    expect([...styleChoices].sort(), '[non-vacuity] both style choices are held').toEqual([...SPENDING_STYLE_CHOICE_KINDS].sort())
+    const bytes = encodeScenario(WITH_V15)
     const decoded = decodeScenario(bytes)
-    expect(decoded).toEqual({ ok: true, scenario: WITH_V11, droppedAtoms: [] })
+    expect(decoded).toEqual({ ok: true, scenario: WITH_V15, droppedAtoms: [] })
     if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
   })
 

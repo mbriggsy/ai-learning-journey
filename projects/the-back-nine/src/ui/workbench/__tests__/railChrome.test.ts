@@ -594,6 +594,13 @@ describe('the paired form — an inherited IRA’s own columns (U17)', () => {
     expect(leverTarget({ kind: 'one-time-inflow', itemId: 'gift-a', op: 'leave-out' })).toBe('one-time-inflow:gift-a')
     expect(leverTarget({ kind: 'one-time-inflow', itemId: 'gift-a', op: 'move', year: 2030 })).toBe('one-time-inflow:gift-a')
     expect(leverTarget({ kind: 'one-time-inflow', itemId: 'gift-b', op: 'leave-out' })).toBe('one-time-inflow:gift-b')
+    // One per plan, whatever it chooses, so the none replaces a rule (the reacting-spending plan's U5).
+    expect(leverTarget({ kind: 'spending-style', choice: { kind: 'none' } })).toBe('spending-style')
+    expect(leverTarget({ kind: 'spending-style', choice: { kind: 'rule', rule: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } } })).toBe('spending-style')
+  })
+
+  it('a style lever pairs no column of its own (the year table stays on the plan as entered, KTD10): income tax and the year’s end total', () => {
+    expect(pairedColumnsFor([{ kind: 'spending-style', choice: { kind: 'none' } }], DEV_SEEDS.dip)).toEqual(['income-tax', 'end-total'])
   })
 
   it('a one-time lever pairs the Other inflows column (U4), after Social Security, with income tax and the year’s end total', () => {

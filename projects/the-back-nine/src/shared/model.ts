@@ -3282,11 +3282,79 @@ export interface LoanRecord {
   readonly payoffYear?: number
 }
 
+// ---------------------------------------------------------------------------
+// Schema version 15 — the saved spending style (map gap 9, the reacting-spending plan
+// `docs/plans/features/reacting-spending-build-spec.md`, KTD11 and KTD12, U5). Every vocabulary below binds from the
+// first real save (§7.3's newer reader's half: never lose a value).
+// ---------------------------------------------------------------------------
+
+/** The two spending styles a plan can hold (R1, R2): the tags of {@link GuardrailsSettings} and
+ *  {@link FloorCeilingSettings}, spelled as the engine's rule spells them. "Keeps pace with inflation" is not a value
+ *  here: on the plan it is the field's ABSENCE (R3), and in a style lever the explicit none. */
+export const SPENDING_STYLE_KINDS = ['guardrails', 'floor-and-ceiling'] as const
+export type SpendingStyleKind = (typeof SPENDING_STYLE_KINDS)[number]
+
+/** Guardrails as the plan saves it (R1, R4): the tag and every setting, so the engine never reads a default (KTD1).
+ *  Every share, size and rate is a FRACTION (0.2 is 20%), the unit `parsePercent` (`src/intake/moneyFormat.ts`) makes
+ *  (insight 188); each range lives once, in `src/shared/spendingBounds.ts` (KTD12). */
+export interface GuardrailsStyleV15 {
+  readonly style: 'guardrails'
+  /** The age a cut can fire before: a whole number of years, 50 to 120 (R4: two ages, the cut's and the raise's, as
+   *  RightCapital's form has them; never a calendar year, KTD11). */
+  readonly cutBeforeAge: number
+  /** The age a raise can fire before: a whole number of years, 50 to 120. */
+  readonly raiseBeforeAge: number
+  /** How far above the plan the rule's test must run for a cut, a fraction, 0.01 to 1. */
+  readonly cutTriggerShare: number
+  /** How far below the plan the rule's test must run for a raise, a fraction, 0.01 to 1. */
+  readonly raiseTriggerShare: number
+  /** The cut's size, a fraction of living spending, 0 to 0.5. 0 turns the cut off. */
+  readonly cutSize: number
+  /** The raise's size, a fraction of living spending, 0 to 0.5. 0 turns the raise off. */
+  readonly raiseSize: number
+  /** The skip box: no inflation raise after a year whose return, before inflation, was zero or less. */
+  readonly skipInflationAfterLoss: boolean
+  /** The starting rate: `'calculated'` (worked out by each future, R5r), or the household's typed rate, a fraction above
+   *  0 and at most 0.2 (0 means no rails, R5n, so it is never a rate to type). A typed rate stays as typed until the
+   *  household changes it (R5q). */
+  readonly startingRate: 'calculated' | number
+}
+
+/** Floor and Ceiling as the plan saves it (R2, R4): how far below and above each year's planned living spending the rule
+ *  may go, each a FRACTION (0.15 is 15% below): the lower share 0 to 1, the upper 0 to 2 (`spendingBounds.ts`). */
+export interface FloorCeilingStyleV15 {
+  readonly style: 'floor-and-ceiling'
+  readonly lowerShare: number
+  readonly upperShare: number
+}
+
+/** The plan's spending style (schema version 15), on `CurrentScenario.spendingStyle` and in a style lever. */
+export type SpendingStyleV15 = GuardrailsStyleV15 | FloorCeilingStyleV15
+
+// Compile-time, both ways: a saved style IS one of the engine's rule settings (so intake hands it on as saved, never
+// filling a setting from a default, KTD1), and every setting the engine's rule takes is saved (a setting the engine
+// gains later fails here until the schema decides how a saved plan carries it).
+type _StyleIsRuleSettings = SpendingStyleV15 extends GuardrailsSettings | FloorCeilingSettings ? true : never
+type _RuleSettingsSaved = [keyof GuardrailsSettings] extends [keyof GuardrailsStyleV15]
+  ? [keyof FloorCeilingSettings] extends [keyof FloorCeilingStyleV15]
+    ? true
+    : never
+  : never
+const _styleTiedToRule: _StyleIsRuleSettings & _RuleSettingsSaved = true
+void _styleTiedToRule
+
+/** A style choice in a what-if (the Roth lever's shape, insight 167): a rule with every setting, or the explicit none,
+ *  "keeps pace with inflation" (a real answer, never the absence of one). It never carries the hold figure, a fact of
+ *  the plan (R19, KTD11). */
+export const SPENDING_STYLE_CHOICE_KINDS = ['none', 'rule'] as const
+export type SpendingStyleChoiceKind = (typeof SPENDING_STYLE_CHOICE_KINDS)[number]
+export type SpendingStyleChoiceV15 = { readonly kind: 'none' } | { readonly kind: 'rule'; readonly rule: SpendingStyleV15 }
+
 /**
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13 and 13 → 14), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14 and 14 → 15), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -3297,15 +3365,16 @@ export interface LoanRecord {
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 14
+export const CURRENT_SCHEMA_VERSION = 15
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 13 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 14 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
  *  11; a brokerage account's 1099 figures and the yield table's stamp at 12; the Roth plan's line arm
- *  at 13; the loans list at 14 — and relabel at decode).
+ *  at 13; the loans list at 14; the spending style, the hold figure and the style lever kind at 15 — and relabel at
+ *  decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {
@@ -3536,6 +3605,23 @@ export interface CurrentScenario {
    *  treats as absent (KTD9). A USER FACT carried through `...draft` at Save, never seeded or re-stamped. TOP-LEVEL, so
    *  the R7 registry and the facts registry each place it by compile. */
   readonly loans?: readonly LoanRecord[]
+  /** How the plan's living spending reacts to the markets (schema version 15; the reacting-spending plan's R3, R4, R19,
+   *  KTD11): Guardrails or Floor and Ceiling, with every setting ({@link SpendingStyleV15}). OPTIONAL, and ABSENT means
+   *  "keeps pace with inflation" (R3): a plan that never chose a rule writes no key, so its bytes are today's but the
+   *  label. A USER FACT carried through `...draft` at Save, never seeded or re-stamped. The codec checks each setting
+   *  against its one range (`src/shared/spendingBounds.ts`, KTD12). TOP-LEVEL, so the R7 registry and the facts registry
+   *  each place it by compile. */
+  readonly spendingStyle?: SpendingStyleV15
+  /** The hold figure (schema version 15; R8, R19, KTD11, KTD13): how much of the one spending figure has to hold, so no
+   *  cut takes the spending below it. Yearly REAL dollars, as {@link annualSpendingReal} is (the Living drawer asks it in
+   *  the spending figure's own period, {@link spendEntryPeriod}, and stores it yearly), out-of-pocket medical in and loans
+   *  out, as the spending figure has them. A FACT OF THE PLAN, apart from the style: kept when the style goes back to
+   *  keeping pace with inflation, dropped by the drawer when the plan takes a budget, and ignored by intake under one.
+   *  OPTIONAL, and ABSENT means NOT ANSWERED: never $0 and never the spending figure, and no code reads it as `?? 0` or
+   *  `?? spending` (KTD14; one predicate is the only reader of "answered"). The codec checks its own range only (finite,
+   *  $0 or more, under the dollar ceiling), never against the spending or beside a budget (KTD11: a legal edit elsewhere
+   *  must never make a plan unsaveable). TOP-LEVEL, beside the spending figure in both registries. */
+  readonly holdFigureReal?: number
   /** Act-4 · U17 — the SAVED RECOMMENDATION record (the spec's Q5 payload). ADDITIVE-OPTIONAL
    *  within schemaVersion 3 (the chosenGoal/rothConversion/savedAt tolerant-reader precedent —
    *  a pre-U17 vault lacks the field and decodes unchanged; NO schemaVersion bump). ABSENCE IS
@@ -3616,7 +3702,7 @@ export interface SavedRecommendationV3 {
    *  2026-09-03 edit-time kill the pending arm does too; produced by the private `fingerprintOf` at
    *  `:698`) — the identity of the run this record actually describes — and NEVER from a fresh
    *  recompute taken at save time. The trichotomy's `freshFingerprint` is the OTHER operand,
-   *  `MemoryModel.currentDraftFingerprint()` (`memoryModel.ts:727`): what the draft WOULD solve
+   *  `MemoryModel.currentDraftFingerprint()` (`memoryModel.ts:733`): what the draft WOULD solve
    *  now. The two are equal at the mint and diverge afterwards, and that divergence IS the mechanism
    *  — so minting from the fresh side instead would stamp the record with inputs the recommendation
    *  was never computed against, which on a stale draft is a calm-but-wrong memory rather than a
@@ -3892,8 +3978,9 @@ export type RothConversionChoiceV6 =
   | { readonly kind: 'none' }
   | { readonly kind: 'plan'; readonly plan: RothConversionPlan }
 
-/** The ten lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
- *  version 7, U13; `one-time-inflow` at version 11, the one-time what-if build's U3): the choices still open. A CLOSED vocabulary — every home that chooses by kind
+/** The eleven lever kinds a kept what-if can hold (KTD15, KTD16; `inherited-pace` joined at schema
+ *  version 7, U13; `one-time-inflow` at version 11, the one-time what-if build's U3; `spending-style` at version 15, the
+ *  reacting-spending plan's U5): the choices still open. A CLOSED vocabulary — every home that chooses by kind
  *  is an exhaustive `Record<WhatIfLeverKind, …>` (insight 147), so a kind added later fails to
  *  compile in each one. */
 export const WHAT_IF_LEVER_KINDS = [
@@ -3907,6 +3994,7 @@ export const WHAT_IF_LEVER_KINDS = [
   'aca-subsidy',
   'inherited-pace',
   'one-time-inflow',
+  'spending-style',
 ] as const
 export type WhatIfLeverKind = (typeof WHAT_IF_LEVER_KINDS)[number]
 
@@ -3958,6 +4046,9 @@ export type WhatIfWithdrawalOrderV6 =
  *    `itemId` (never its place in the list, insight 167), leave it out, or move it to `year`, a CALENDAR year (the
  *    frame the item's own `year` uses). A leave-out carries no year (the codec refuses one; absence never carries a
  *    meaning, DND 009). The apply arm refuses by name what may count money twice or leave a gain untaxed (KTD4).
+ *  - `spending-style` (schema version 15, the reacting-spending plan's KTD11): the plan's spending style, a rule with
+ *    every setting or the explicit none ({@link SpendingStyleChoiceV15}), the Roth lever's shape. One per plan. It never
+ *    carries the hold figure, a fact of the plan the copy keeps as the plan has it (R19).
  */
 export interface WhatIfLeverFieldsV6 {
   readonly 'stop-year': { readonly calendarYear: number }
@@ -3980,6 +4071,7 @@ export interface WhatIfLeverFieldsV6 {
   readonly 'one-time-inflow':
     | { readonly itemId: string; readonly op: 'leave-out' }
     | { readonly itemId: string; readonly op: 'move'; readonly year: number }
+  readonly 'spending-style': { readonly choice: SpendingStyleChoiceV15 }
 }
 
 // Compile-time: the table's keys ARE the kind vocabulary (both directions) — a kind added to the array
@@ -4239,6 +4331,8 @@ export const SCENARIO_V3_FIELDS = [
   'keptWhatIfs',
   'oneTimeInflows',
   'loans',
+  'spendingStyle',
+  'holdFigureReal',
   'savedRecommendation',
 ] as const
 

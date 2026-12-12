@@ -618,11 +618,14 @@ describe('whatIfRunFor — keys and waiting states', () => {
       'aca-subsidy': { kind: 'aca-subsidy', enhanced: true },
       'inherited-pace': { kind: 'inherited-pace', accountId: 'acct-inherited', pace: { kind: 'even' } },
       'one-time-inflow': { kind: 'one-time-inflow', itemId: 'gift-1', op: 'leave-out' },
+      'spending-style': { kind: 'spending-style', choice: { kind: 'rule', rule: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } } },
     }
-    // The one kind that reads the balances' year (U3's one `true`); every other key stays byte for byte.
+    // The one kind that reads the balances' year (U3's), and the one that reads the committed draft (the reacting-spending
+    // plan's U5, its own test below); every other key stays byte for byte.
     const readsClock = (l: WhatIfLeverV6) => l.kind === 'one-time-inflow'
+    const readsDraft = (l: WhatIfLeverV6) => l.kind === 'spending-style'
     const levers = Object.values(sample)
-    const quiet = levers.filter((l) => !readsClock(l))
+    const quiet = levers.filter((l) => !readsClock(l) && !readsDraft(l))
     const bundles: (readonly WhatIfLeverV6[])[] = [[], ...quiet.map((l) => [l]), quiet]
     // A plan whose one-time list differs under the same answer key (the store's same-input settle swaps the draft).
     const gift = { id: 'gift-1', kind: 'gift', name: 'Aunt Jo’s estate', year: dip.startCalendarYear + 4, amountReal: 250_000 } as const
@@ -645,6 +648,28 @@ describe('whatIfRunFor — keys and waiting states', () => {
       // The run's own key agrees with the slot's (both read the same answer): the slot's current-view compare holds.
       expect(whatIfRunFor(settled, SEED, bundle, 2026).bundleKey).toBe(whatIfBundleKey(bundle, 2026, settled))
     }
+  })
+
+  it('the bundle key, the style lever (the reacting-spending plan’s U5): a hold figure the plan’s own run never reads moves the key under the same answer key, a style alone ignores the balances’ year, and a pending answer keys as the bare token', () => {
+    const answer = dated(dip, 5)
+    const style: WhatIfLeverV6 = { kind: 'spending-style', choice: { kind: 'rule', rule: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } } }
+    const none: WhatIfLeverV6 = { kind: 'spending-style', choice: { kind: 'none' } }
+    // The plan keeps pace with inflation, so its built inputs carry no rule and no hold figure: an edit to the figure settles
+    // under the same answer key (the store's same-input settle swaps the draft), yet the style's copy builds on it.
+    const held = { ...(answer as object), draft: { ...dip, holdFigureReal: 40_000 } } as unknown as ModelAnswer
+    if (held.kind !== 'date' || answer.kind !== 'date') throw new Error('[test setup] two date answers')
+    expect(answerKey(held), '[test setup] the settled answer keeps its key').toBe(answerKey(answer))
+    for (const bundle of [[style], [none], [style, { kind: 'aca-subsidy', enhanced: true } as WhatIfLeverV6]]) {
+      const k = whatIfBundleKey(bundle, 2026, answer)
+      expect(k.startsWith(`${canonicalIdentityToken(bundle)}|draft:`), 'the token, then the draft').toBe(true)
+      expect(whatIfBundleKey(bundle, 2026, held), 'a hold figure the plan’s run never reads re-asks').not.toBe(k)
+      expect(whatIfBundleKey(bundle, 2027, answer), 'the balances’ year is not the style’s to read').toBe(k)
+      expect(whatIfBundleKey(bundle, 2026, { kind: 'pending' } as ModelAnswer), 'no committed draft, no draft part').toBe(canonicalIdentityToken(bundle))
+      expect(whatIfRunFor(held, SEED, bundle, 2026).bundleKey).toBe(whatIfBundleKey(bundle, 2026, held))
+    }
+    // Beside a one-time lever, both parts ride, the clock's first.
+    const both: readonly WhatIfLeverV6[] = [style, { kind: 'one-time-inflow', itemId: 'gift-1', op: 'leave-out' }]
+    expect(whatIfBundleKey(both, 2026, answer)).toMatch(/\|balances:2026\|items:.*\|draft:/)
   })
 
   it('no final answer waits; an error answer and an incomplete one say so', () => {

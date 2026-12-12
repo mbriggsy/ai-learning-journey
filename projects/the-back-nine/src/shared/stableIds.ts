@@ -45,6 +45,8 @@ const LEVER_IDS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLeverV
   // The item's id, never `[]` (which compiles too): once the item is deleted, a drawer must still never mint its id
   // for a new item, or a kept lever would quietly point at the new one (the one-time what-if plan's KTD8).
   'one-time-inflow': (l) => [l.itemId],
+  // The plan's style is one per plan and names no account, line or item (the reacting-spending plan's KTD11).
+  'spending-style': () => [],
 }
 
 /** Every id the plan holds or names: each account's, line's and one-time item's, each kept what-if's own,

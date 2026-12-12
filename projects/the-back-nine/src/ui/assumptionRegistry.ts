@@ -115,6 +115,9 @@ export const DRAFT_DISPOSITIONS: Record<keyof ScenarioDraft, AssumptionDispositi
   oneTimeInflows: { kind: 'profile', why: 'Inheritances, gifts and home sales the household expects once: Profile → Income.' },
   // Gap 4's U14 saves the loans; U7 built their drawer on Net Worth.
   loans: { kind: 'profile', why: 'Mortgages and other fixed-payment loans: Profile → Net Worth.' },
+  // The reacting-spending plan's U5 saves both; its U6 builds their section in the Living expenses drawer.
+  spendingStyle: { kind: 'profile', why: 'How spending reacts to the markets, and each of its settings: Profile → Expenses → Living expenses.' },
+  holdFigureReal: { kind: 'profile', why: 'How much of the spending figure has to hold under a spending style: Profile → Expenses → Living expenses.' },
   tickerClassifications: {
     kind: 'internal',
     why: 'Rides the accounts: a per-ticker classification is edited where its account is edited (its Profile drawer), never as a free-floating row.',

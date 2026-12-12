@@ -38,13 +38,14 @@
  * and a save moves that year with no change to the draft. So a what-if asks with the year beside its bundle
  * ({@link WhatIfAsk}), and its bundle key is {@link whatIfBundleKey}: the bundle's identity, plus the year and the plan's
  * own one-time list only where a lever in it reads them ({@link READS_BEYOND_ANSWER_KEY}), so a re-save, or an Income-page
- * answer the plan's own run never reads, re-asks that bundle, and every other slot's key stays byte for byte.
+ * answer the plan's own run never reads, re-asks that bundle, and every other slot's key stays byte for byte. A spending
+ * style lever's key carries the committed draft's identity the same way (its copy reads the plan's hold figure).
  */
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
 import { buildTableBase, carriedWorkingYearLeftOver, type TableBase } from '@intake/intakeMap'
 import { DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
 import { engineRunLane, type EngineRunRequest, type Lane, type LaneResult } from '@store/runLanes'
-import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
+import { draftIdentityKey, type ModelAnswer, type ScenarioDraft } from '@store/memoryModel'
 import {
   canonicalIdentityToken,
   isDepleted,
@@ -128,13 +129,21 @@ export type PlanHealth =
   | { readonly kind: 'known'; readonly plan: number | undefined }
   | { readonly kind: 'run'; readonly planRun: EngineRunRequest }
 
-/** Which lever kinds read, inside `applyBundle`, what the committed answer's key does not carry (exhaustive over the kinds,
- *  insight 147: a kind added to `WHAT_IF_LEVER_KINDS` fails to compile here until its row says): the balances' year,
- *  which a save moves with no change to the draft, and the plan's own one-time list, whose answers the arm reads where
- *  the plan's own run may not. A sale answered as the main home within two years of another main-home sale is still
- *  taxed, so the plan's built inputs stay the same and the store settles on them under the same answer key (its
- *  same-input settle, `src/store/memoryModel.ts`), yet the arm now refuses a move it ran (R13). */
-const READS_BEYOND_ANSWER_KEY: { readonly [K in WhatIfLeverKind]: boolean } = {
+/** Which lever kinds' copies read what the committed answer's key does not carry (exhaustive over the kinds, insight 147:
+ *  a kind added to `WHAT_IF_LEVER_KINDS` fails to compile here until its row says), and what:
+ *  - `'balances-and-items'`: the balances' year, which a save moves with no change to the draft, and the plan's own
+ *    one-time list, whose answers the arm reads where the plan's own run may not. A sale answered as the main home within
+ *    two years of another main-home sale is still taxed, so the plan's built inputs stay the same and the store settles
+ *    on them under the same answer key (its same-input settle, `src/store/memoryModel.ts`), yet the arm now refuses a
+ *    move it ran (R13).
+ *  - `'draft'`: the whole committed draft (insight 096's class; `stressRun.ts`' higher-inflation key is the precedent).
+ *    The style lever's writer reads nothing itself, but the copy it makes builds a rule from draft facts the plan's own
+ *    built inputs need not carry: a plan that keeps pace with inflation builds no rule (KTD1), so its hold figure moves
+ *    nothing in the answer's key, and the store settles an edit to it under the same key. The style's copy would then
+ *    read a rule built on the old figure, or none where the figure was blank (the reacting-spending plan's U5). The whole
+ *    draft, not that one figure, so a fact the rule's build reads later cannot be left out by omission.
+ *  - `false`: the copy reads only what the answer's key already carries. */
+const READS_BEYOND_ANSWER_KEY: { readonly [K in WhatIfLeverKind]: false | 'balances-and-items' | 'draft' } = {
   'stop-year': false,
   spending: false,
   deposits: false,
@@ -146,21 +155,37 @@ const READS_BEYOND_ANSWER_KEY: { readonly [K in WhatIfLeverKind]: boolean } = {
   'inherited-pace': false,
   // R15's rule and R17's question, against the balances' year; and the plan's own list, which the arm's checks read
   // (a closed sale, a main-home answer, the other main-home sale's name) (the one-time what-if plan's KTD4).
-  'one-time-inflow': true,
+  'one-time-inflow': 'balances-and-items',
+  // The copy's rule reads the plan's hold figure, which a plan with no style carries in no built input (the header).
+  'spending-style': 'draft',
+}
+
+/** The committed draft's identity token, once per draft object (a slot reads the key every render). */
+const draftTokens = new WeakMap<object, string>()
+const draftToken = (draft: ScenarioDraft): string => {
+  const known = draftTokens.get(draft)
+  if (known !== undefined) return known
+  const t = draftIdentityKey(draft)
+  draftTokens.set(draft, t)
+  return t
 }
 
 /**
  * A what-if run's bundle key: the bundle's identity token, plus, only when a lever in the bundle reads them (the header),
- * the balances' year and the identity of the committed answer's one-time list, the draft the copy is made from. The one
- * key of a slot's run: `whatIfRunFor`'s, `useSlotRun`'s ask and current-view compare, Apply's `isCurrent`; both ends read
- * the same answer, so they agree. A bundle identity shared across slots (`useWhatIf`'s `shownKey`, the Shell's Cash Flows
- * share test, the tray's edits) stays the plain token: a shared view is current by the slot's own compare.
+ * the balances' year and the identity of the committed answer's one-time list, and the committed draft's identity, the
+ * draft the copy is made from. The one key of a slot's run: `whatIfRunFor`'s, `useSlotRun`'s ask and current-view
+ * compare, Apply's `isCurrent`; both ends read the same answer, so they agree. A bundle identity shared across slots
+ * (`useWhatIf`'s `shownKey`, the Shell's Cash Flows share test, the tray's edits) stays the plain token: a shared view is
+ * current by the slot's own compare.
  */
 export function whatIfBundleKey(bundle: readonly WhatIfLeverV6[], balancesYear: number, answer: ModelAnswer): string {
   const token = canonicalIdentityToken(bundle)
-  if (!bundle.some((l) => READS_BEYOND_ANSWER_KEY[l.kind])) return token
-  const items = answer.kind === 'headline' || answer.kind === 'date' ? (answer.draft.oneTimeInflows ?? []) : []
-  return `${token}|balances:${balancesYear}|items:${canonicalIdentityToken(items)}`
+  const reads = new Set(bundle.map((l) => READS_BEYOND_ANSWER_KEY[l.kind]))
+  const committed = answer.kind === 'headline' || answer.kind === 'date' ? answer.draft : undefined
+  let key = token
+  if (reads.has('balances-and-items')) key += `|balances:${balancesYear}|items:${canonicalIdentityToken(committed?.oneTimeInflows ?? [])}`
+  if (reads.has('draft') && committed !== undefined) key += `|draft:${draftToken(committed)}`
+  return key
 }
 
 /** Does a bundle try the subsidy rules (the one lever the health line serves)? */

@@ -205,6 +205,12 @@ export interface ScenarioDraft
       // seeded and never re-stamped (its read month and year are the loan drawer's to stamp, when a balance changes),
       // and never held as an empty list: deleting the last loan removes the key, so a plan with none writes nothing.
       | 'loans'
+      // The spending style and the hold figure (schema version 15; the reacting-spending plan's KTD11; ABSENT = keeps
+      // pace with inflation, and not answered). USER FACTS carried via `...draft` at Save, never seeded and never
+      // re-stamped. The hold figure is a fact of the plan apart from the style: kept when the style goes back to keeping
+      // pace, and never read as `?? 0` (KTD14).
+      | 'spendingStyle'
+      | 'holdFigureReal'
       // Act-4 · U17 — the saved-recommendation record (additive-optional; ABSENT = never saved
       // one). A USER FACT carried via `...draft` at Save (the chosenGoal/retirementState
       // precedent), MINTED ONCE by the S5 save gesture and NEVER re-stamped: putting it in

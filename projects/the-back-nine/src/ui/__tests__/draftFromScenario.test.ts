@@ -299,6 +299,56 @@ describe('draftFromScenario — the loans list round-trips (schema version 14, g
   })
 })
 
+describe('draftFromScenario — the spending style and the hold figure round-trip (schema version 15, the reacting-spending plan’s U5)', () => {
+  const guardrails = {
+    style: 'guardrails',
+    cutBeforeAge: 80,
+    raiseBeforeAge: 80,
+    cutTriggerShare: 0.2,
+    raiseTriggerShare: 0.2,
+    cutSize: 0.1,
+    raiseSize: 0.1,
+    skipInflationAfterLoss: true,
+    startingRate: 0.04,
+  } as const
+  const floorCeiling = { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } as const
+  const kept = { id: 'kept-style', name: 'Floor and Ceiling', levers: [{ kind: 'spending-style', choice: { kind: 'rule', rule: floorCeiling } }] } as const
+
+  it('the style (each tag), the hold figure, either alone, and a kept style lever survive scenario → draft → scenario', () => {
+    for (const extra of [
+      { spendingStyle: guardrails, holdFigureReal: 30_000 },
+      { spendingStyle: floorCeiling },
+      { holdFigureReal: 30_000 },
+      { keptWhatIfs: [kept] },
+    ]) {
+      const plan = { ...retiredV3(), ...extra } as CurrentScenario
+      const hydrated = draftFromScenario(plan)
+      expect(hydrated.ok).toBe(true)
+      if (!hydrated.ok) return
+      const reencoded = scenarioFromDraft(hydrated.draft)
+      expect(reencoded.ready, Object.keys(extra).join(', ')).toBe(true)
+      if (reencoded.ready) expect(reencoded.scenario, Object.keys(extra).join(', ')).toEqual(plan)
+    }
+  })
+
+  it('a plan with neither writes neither key; a draft whose style is taken off saves the hold figure alone (kept, KTD11)', () => {
+    const plain = scenarioFromDraft(DEV_SEEDS.retired)
+    expect(plain.ready).toBe(true)
+    if (!plain.ready) return
+    expect(Object.hasOwn(plain.scenario, 'spendingStyle')).toBe(false)
+    expect(Object.hasOwn(plain.scenario, 'holdFigureReal')).toBe(false)
+    const hydrated = draftFromScenario({ ...retiredV3(), spendingStyle: floorCeiling, holdFigureReal: 30_000 })
+    expect(hydrated.ok).toBe(true)
+    if (!hydrated.ok) return
+    const { spendingStyle: _off, ...keepsPace } = hydrated.draft
+    const saved = scenarioFromDraft(keepsPace)
+    expect(saved.ready).toBe(true)
+    if (!saved.ready) return
+    expect(Object.hasOwn(saved.scenario, 'spendingStyle')).toBe(false)
+    expect(saved.scenario.holdFigureReal).toBe(30_000)
+  })
+})
+
 describe('scenarioFromDraft — the healthcare vintage stamp (P3-U11, write-time truth)', () => {
   it('every save carries the CURRENT build vintage stamp', () => {
     const r = scenarioFromDraft(DEV_SEEDS.retired)

@@ -1,9 +1,10 @@
 /**
  * Range bounds for a budget line's two schema-version-8 answers (gap 4's plan,
  * `docs/plans/features/spending-line-repeat-and-rate-build-spec.md`, KTD4 and KTD5): how often the line repeats
- * (`everyYears`) and how its dollars change (`growthRate`); and, at schema version 14, a loan's interest rate (KTD7, at the
- * end of this file). Every gate reads them here and never re-types them (insight 020; the `incomeBounds.ts` pattern): the
- * restore codec, the budget validator, the Living drawer and the loan drawer.
+ * (`everyYears`) and how its dollars change (`growthRate`); at schema version 14, a loan's interest rate (KTD7); and, at
+ * schema version 15, each setting of a saved spending style (the reacting-spending plan's KTD12, at the end of this file).
+ * Every gate reads them here and never re-types them (insight 020; the `incomeBounds.ts` pattern): the restore codec, the
+ * budget validator, the Living drawer and the loan drawer.
  *
  * WHICH SIDE EACH BOUND GUARDS (insights 046 and 050). A rate compiles to a fixed, seedless factor that moves every
  * path the same way, so the confidence fan cannot see a wrong one: the range gate is the only defense. On SPENDING the
@@ -83,3 +84,91 @@ export const INTEREST_RATE_MAX: CitedBound = {
 /** A loan's yearly interest rate within [INTEREST_RATE_MIN, INTEREST_RATE_MAX], inclusive at both ends. The caller
  *  checks finiteness FIRST (insights 008 and 010). */
 export const interestRateInRange = (v: number): boolean => v >= INTEREST_RATE_MIN.value && v <= INTEREST_RATE_MAX.value
+
+// ── A saved spending style's settings (schema version 15; the reacting-spending plan's KTD12) ─────────────────────────
+// Every share, size and rate is a FRACTION, the unit `parsePercent` makes (insight 188), and each bound is written as the
+// literal `parsePercent` makes from the typed end, so a typed 20 clears the inclusive `<= 0.2`. WHICH SIDE EACH BOUND
+// GUARDS: none guards a rosy side. They are plausibility limits that catch a slip of the keys; a setting that cuts more
+// is what the rule's four facts show (R13), so no bound stands between a household and a harsher rule. The codec, the
+// Living drawer and the tray read them here (the drawer and the tray from U6 on).
+
+/** The youngest age a Guardrails cut or raise may be set to fire before. Whole years. */
+export const RULE_AGE_MIN: CitedBound = {
+  value: 50,
+  citation: 'The reacting-spending plan, KTD12: under 50 no household this tool is built for is retired, so a younger age is a slip.',
+}
+
+/** The oldest age a Guardrails cut or raise may be set to fire before. Whole years. */
+export const RULE_AGE_MAX: CitedBound = {
+  value: 120,
+  citation: 'The reacting-spending plan, KTD12: past every lifespan the engine draws, so 120 means "always".',
+}
+
+/** The least trigger share, a fraction: 1%. Written as the literal `0.01` so `parsePercent('1') === 0.01` exactly. */
+export const TRIGGER_SHARE_MIN: CitedBound = {
+  value: 0.01,
+  citation: 'The reacting-spending plan, KTD12: a trigger of 0% would fire on any move at all, float noise included (the b9-83 review).',
+}
+
+/** The greatest trigger share, a fraction: 100%. */
+export const TRIGGER_SHARE_MAX: CitedBound = {
+  value: 1,
+  citation: 'The reacting-spending plan, KTD12: past 100% the lower rail is below zero.',
+}
+
+/** The least cut or raise size: 0, which turns that half of the rule off (allowed on purpose). */
+export const STEP_SIZE_MIN: CitedBound = {
+  value: 0,
+  citation: 'The reacting-spending plan, KTD12: a size of 0% turns that half of the rule off, on purpose.',
+}
+
+/** The greatest cut or raise size, a fraction: 50%. Written as the literal `0.5` so `parsePercent('50') === 0.5`. */
+export const STEP_SIZE_MAX: CitedBound = {
+  value: 0.5,
+  citation: 'The reacting-spending plan, KTD12: a step past half of living spending is a typed slip.',
+}
+
+/** A typed starting rate must be ABOVE this (exclusive): 0 means no rails (R5n), which is not a rate to type. */
+export const STARTING_RATE_ABOVE: CitedBound = {
+  value: 0,
+  citation: 'The reacting-spending plan, KTD12 and R5n: a rate of 0 means no rails, so it is refused, never typed.',
+}
+
+/** The greatest typed starting rate, a fraction: 20%. Written as the literal `0.2` so `parsePercent('20') === 0.2`. */
+export const STARTING_RATE_MAX: CitedBound = {
+  value: 0.2,
+  citation: 'The reacting-spending plan, KTD12: past 20% the savings last five years.',
+}
+
+/** The greatest Floor and Ceiling lower share, a fraction: 100% below the plan (its least, 0, is never below it). */
+export const RULE_LOWER_SHARE_MAX: CitedBound = {
+  value: 1,
+  citation: 'The reacting-spending plan, KTD12: 100% below the plan leaves only the essentials as the limit; 0% is never below the plan.',
+}
+
+/** The greatest Floor and Ceiling upper share, a fraction: 200% above the plan (its least, 0, is never above it). Written
+ *  as the literal `2` so `parsePercent('200') === 2`. */
+export const RULE_UPPER_SHARE_MAX: CitedBound = {
+  value: 2,
+  citation: 'The reacting-spending plan, KTD12: past three times the plan is a typed slip; 0% is never above the plan.',
+}
+
+/** A Guardrails age: a whole number of years within [RULE_AGE_MIN, RULE_AGE_MAX]. False for a fraction, a NaN or an
+ *  infinity. */
+export const ruleAgeInRange = (v: number): boolean => Number.isInteger(v) && v >= RULE_AGE_MIN.value && v <= RULE_AGE_MAX.value
+
+/** A trigger share within [TRIGGER_SHARE_MIN, TRIGGER_SHARE_MAX]. The caller checks finiteness FIRST (insights 008, 010). */
+export const triggerShareInRange = (v: number): boolean => v >= TRIGGER_SHARE_MIN.value && v <= TRIGGER_SHARE_MAX.value
+
+/** A cut or raise size within [STEP_SIZE_MIN, STEP_SIZE_MAX]. The caller checks finiteness FIRST. */
+export const stepSizeInRange = (v: number): boolean => v >= STEP_SIZE_MIN.value && v <= STEP_SIZE_MAX.value
+
+/** A typed starting rate within (STARTING_RATE_ABOVE, STARTING_RATE_MAX]: above 0, at most 0.2. The caller checks
+ *  finiteness FIRST. */
+export const typedStartingRateInRange = (v: number): boolean => v > STARTING_RATE_ABOVE.value && v <= STARTING_RATE_MAX.value
+
+/** A Floor and Ceiling lower share within [0, RULE_LOWER_SHARE_MAX]. The caller checks finiteness FIRST. */
+export const lowerShareInRange = (v: number): boolean => v >= 0 && v <= RULE_LOWER_SHARE_MAX.value
+
+/** A Floor and Ceiling upper share within [0, RULE_UPPER_SHARE_MAX]. The caller checks finiteness FIRST. */
+export const upperShareInRange = (v: number): boolean => v >= 0 && v <= RULE_UPPER_SHARE_MAX.value

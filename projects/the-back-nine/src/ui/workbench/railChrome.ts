@@ -285,6 +285,8 @@ const LEVER_TARGET: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   'aca-subsidy': () => 'aca-subsidy',
   'inherited-pace': (l) => `inherited-pace:${l.accountId}`,
   'one-time-inflow': (l) => `one-time-inflow:${l.itemId}`,
+  // One per plan, as `applyBundle`'s target (the reacting-spending plan's KTD11); U6's tray row reads it.
+  'spending-style': () => 'spending-style',
 }
 
 /** A lever's target inside a bundle (the rail holds at most one lever per target, as `applyBundle` requires). */
@@ -637,6 +639,10 @@ const KIND_COLUMNS: { readonly [K in WhatIfLeverKind]: (lever: Extract<WhatIfLev
   'inherited-pace': (l) => [`inherited-required:${l.accountId}`, `inherited-taken:${l.accountId}`],
   // The year's one-time money in (the one-time what-if plan's U4); income tax and the year's end total ride every set.
   'one-time-inflow': () => ['other-inflows'],
+  // None of its own: the year table's lanes stay on the plan as entered for every side (the reacting-spending plan's KTD10
+  // and R23; the rule's own year-by-year view is a deferred build), so a spending column would show no change the style
+  // makes. Income tax and the year's end total ride every set.
+  'spending-style': () => [],
 }
 
 /** The paired column set for a bundle: the union of its kinds' own columns, then income tax and the year's end total,

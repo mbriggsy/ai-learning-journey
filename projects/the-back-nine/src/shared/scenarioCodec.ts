@@ -12,7 +12,7 @@
  * SEMANTICS (ranges, sums, age ordering) and remains in the path of every decoded
  * scenario before an answer renders — the codec never re-implements a domain rule,
  * so the two gates cannot disagree. It moves no field, and it changes the parsed object in
- * exactly two ways: it relabels a version-3, -4, -5, -6, -7, -8, -9, -10, -11, -12 or -13 plan (the steps below), and it deletes a
+ * exactly two ways: it relabels a version-3, -4, -5, -6, -7, -8, -9, -10, -11, -12, -13 or -14 plan (the steps below), and it deletes a
  * savedRecommendation that fails its checks — the one tolerated atom, reported on
  * `droppedAtoms` (the bottom of `checkV3Fields`, and the 5 → 6 step). Anything else it returns is the disk's.
  *
@@ -70,8 +70,12 @@
  *   · 13 → 14 (gap 4's U14: the loans list, `loans`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 13
  *     and that carries the list (a writer bug, named), then relabels to its LITERAL successor, 14, and reads version 13
  *     forever.
+ *   · 14 → 15 (gap 9's U5: the spending style, `spendingStyle`; the hold figure, `holdFigureReal`; and the
+ *     `spending-style` lever kind in a kept what-if), LABEL ONLY: it refuses first a plan whose disk label is 3 to 14 and
+ *     that carries either field, or 6 to 14 and that carries the lever kind (a writer bug, named; labels 3 to 5 meet the
+ *     5 → 6 step's kept-what-ifs refusal first), then relabels to its LITERAL successor, 15, and reads version 14 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
- *     field GENERATION, which versions 4 to 14 carry, plus the fields versions 5 to 14 added).
+ *     field GENERATION, which versions 4 to 15 carry, plus the fields versions 5 to 15 added).
  * A non-integer version, or one below 1, is corruption, not a branch.
  *
  * TOLERANT READER: unknown extra fields pass through untouched — the additive-within-
@@ -113,9 +117,12 @@ import {
   INHERITED_PACE_KINDS,
   ONE_TIME_INFLOW_KINDS,
   LOAN_OWNERS,
+  SPENDING_STYLE_KINDS,
+  SPENDING_STYLE_CHOICE_KINDS,
   CURRENT_SCHEMA_VERSION,
   YIELD_FORM_MIN_DECEMBER_BALANCE,
   type OneTimeInflowKind,
+  type SpendingStyleKind,
   type AnyScenario,
   type Scenario,
   type ScenarioV2,
@@ -132,9 +139,25 @@ import {
   GROWTH_RATE_MIN,
   INTEREST_RATE_MAX,
   INTEREST_RATE_MIN,
+  RULE_AGE_MAX,
+  RULE_AGE_MIN,
+  RULE_LOWER_SHARE_MAX,
+  RULE_UPPER_SHARE_MAX,
+  STARTING_RATE_ABOVE,
+  STARTING_RATE_MAX,
+  STEP_SIZE_MAX,
+  STEP_SIZE_MIN,
+  TRIGGER_SHARE_MAX,
+  TRIGGER_SHARE_MIN,
   everyYearsInRange,
   growthRateInRange,
   interestRateInRange,
+  lowerShareInRange,
+  ruleAgeInRange,
+  stepSizeInRange,
+  triggerShareInRange,
+  typedStartingRateInRange,
+  upperShareInRange,
 } from './spendingBounds'
 
 /**
@@ -737,6 +760,63 @@ function checkLoanV14(v: unknown, peopleCount: number, path: string): string {
   return id
 }
 
+/** Each style's own settings (the extras biconditional idiom: the other style's are refused, a writer bug). */
+const GUARDRAILS_FIELDS = ['cutBeforeAge', 'raiseBeforeAge', 'cutTriggerShare', 'raiseTriggerShare', 'cutSize', 'raiseSize', 'skipInflationAfterLoss', 'startingRate'] as const
+const FLOOR_CEILING_FIELDS = ['lowerShare', 'upperShare'] as const
+
+/** A fraction in its one range: finite FIRST (a NaN passes every relational compare, insights 008/010), then the
+ *  predicate from `spendingBounds.ts`, never a compare typed here (insight 020). */
+function needFractionIn(o: Obj, field: string, path: string, inRange: (v: number) => boolean, min: number, max: number): void {
+  needFinite(o, field, path)
+  if (!inRange(o[field] as number)) throw new Corrupt(`${path}.${field}: expected a fraction in [${min}, ${max}]`)
+}
+
+/** Each style's arm: every setting present, each in its one range (the reacting-spending plan's KTD12), so the engine
+ *  reads no default (KTD1) and the codec fills nothing in. */
+const SPENDING_STYLE_ARMS: Record<SpendingStyleKind, (v: Obj, path: string) => void> = {
+  guardrails: (v, p) => {
+    for (const field of ['cutBeforeAge', 'raiseBeforeAge'] as const) {
+      needInteger(v, field, p)
+      if (!ruleAgeInRange(v[field] as number)) throw new Corrupt(`${p}.${field}: expected an age in [${RULE_AGE_MIN.value}, ${RULE_AGE_MAX.value}]`)
+    }
+    for (const field of ['cutTriggerShare', 'raiseTriggerShare'] as const) {
+      needFractionIn(v, field, p, triggerShareInRange, TRIGGER_SHARE_MIN.value, TRIGGER_SHARE_MAX.value)
+    }
+    for (const field of ['cutSize', 'raiseSize'] as const) needFractionIn(v, field, p, stepSizeInRange, STEP_SIZE_MIN.value, STEP_SIZE_MAX.value)
+    needBoolean(v, 'skipInflationAfterLoss', p)
+    const rate = v.startingRate
+    if (rate !== 'calculated' && !(isFiniteNumber(rate) && typedStartingRateInRange(rate))) {
+      throw new Corrupt(`${p}.startingRate: expected 'calculated' or a typed rate above ${STARTING_RATE_ABOVE.value} and at most ${STARTING_RATE_MAX.value}`)
+    }
+    refuseFields(v, FLOOR_CEILING_FIELDS, p, 'a Floor and Ceiling setting on a Guardrails style')
+  },
+  'floor-and-ceiling': (v, p) => {
+    needFractionIn(v, 'lowerShare', p, lowerShareInRange, 0, RULE_LOWER_SHARE_MAX.value)
+    needFractionIn(v, 'upperShare', p, upperShareInRange, 0, RULE_UPPER_SHARE_MAX.value)
+    refuseFields(v, GUARDRAILS_FIELDS, p, 'a Guardrails setting on a Floor and Ceiling style')
+  },
+}
+
+/** A saved spending style ({@link SpendingStyleV15}, schema version 15; the reacting-spending plan's KTD11, KTD12): the
+ *  tag in its vocabulary, then that style's arm. Read on the plan's own `spendingStyle` and inside a style lever. §7.3,
+ *  from an older copy's side: (a) yes from U5's intake step on — a version-14 copy runs the plan with no rule, an answer
+ *  the household did not choose; (c) no — a version-14 copy carries an unknown top-level key through `...draft`; so the
+ *  bump, and its step's refusal. */
+function checkSpendingStyleV15(v: unknown, path: string): void {
+  needObject(v, path)
+  needVocab(v, 'style', SPENDING_STYLE_KINDS, path)
+  SPENDING_STYLE_ARMS[v.style as SpendingStyleKind](v, path)
+}
+
+/** A style choice ({@link SpendingStyleChoiceV15}): a rule, checked whole, or `none`, which carries no rule (both
+ *  directions, the Roth choice's idiom). */
+function checkSpendingStyleChoiceV15(v: unknown, path: string): void {
+  needObject(v, path)
+  needVocab(v, 'kind', SPENDING_STYLE_CHOICE_KINDS, path)
+  if (v.kind === 'rule') checkSpendingStyleV15(v.rule, `${path}.rule`)
+  else refuseFields(v, ['rule'], path, "only meaningful when kind is 'rule'")
+}
+
 /** An inherited IRA's pace ({@link InheritedPace}): the kind in its vocabulary, and a chosen last year (an integer)
  *  exactly on `even-to-year`, both directions. Read by the account's facts and by the pace lever. */
 function checkInheritedPaceV7(v: unknown, path: string): void {
@@ -1068,6 +1148,13 @@ const LEVER_ARMS: Record<WhatIfLeverKind, LeverArm> = {
     needVocab(v, 'op', WHAT_IF_ONE_TIME_OPS, p)
     ONE_TIME_OP_ARMS[v.op as WhatIfOneTimeOp](v, p)
     return `item:${itemId}`
+  },
+  // Schema version 15 (the reacting-spending plan's KTD11): the plan's style, a rule checked as the plan's own is, or the
+  // explicit none. One per plan. Never the hold figure, a fact of the plan (R19): a lever carrying it is a writer bug.
+  'spending-style': (v, p) => {
+    checkSpendingStyleChoiceV15(v.choice, `${p}.choice`)
+    refuseFields(v, ['holdFigureReal'], p, 'a style lever never carries the hold figure, a fact of the plan')
+    return 'household'
   },
 }
 
@@ -1590,6 +1677,12 @@ function checkV3Fields(o: Obj): string[] {
       ids.add(id)
     })
   }
+  // The spending style and the hold figure (schema version 15; the reacting-spending plan's KTD11), each optional and
+  // ABSENT meaning keeps pace with inflation and not answered. The style's settings each in their one range; the hold
+  // figure in its OWN range only (finite, $0 or more, under the dollar ceiling), never against the spending figure or
+  // beside a budget: a legal edit elsewhere (the spending lowered, a budget taken) must never make a plan unsaveable.
+  if (o.spendingStyle !== undefined) checkSpendingStyleV15(o.spendingStyle, 'scenario.spendingStyle')
+  if (o.holdFigureReal !== undefined) needDollar(o, 'holdFigureReal', 'scenario')
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // Act-4 · U17 — the saved-recommendation record: THE FIRST AND ONLY TOLERATED DROP IN THIS
   // CODEC, a DELIBERATE, spec-named divergence from the file's loud-over-silent discipline
@@ -1783,6 +1876,22 @@ function versionThirteenFieldIn(o: Obj): string | undefined {
  *  13 → 14 step BEFORE any field is checked; the list arm judges its shape afterwards. */
 function versionFourteenFieldIn(o: Obj): string | undefined {
   return o.loans !== undefined ? 'scenario.loans' : undefined
+}
+
+/** The path of the first field only version 15 writes (the spending style, the hold figure, or a `spending-style` lever
+ *  in a kept what-if) — `undefined` when the plan carries none. Read by the 14 → 15 step BEFORE any field is checked, so
+ *  every access is guarded (the 10 → 11 probe's kept-lever scan); the arms judge the shapes afterwards. */
+function versionFifteenFieldIn(o: Obj): string | undefined {
+  if (o.spendingStyle !== undefined) return 'scenario.spendingStyle'
+  if (o.holdFigureReal !== undefined) return 'scenario.holdFigureReal'
+  if (!Array.isArray(o.keptWhatIfs)) return undefined
+  for (let k = 0; k < o.keptWhatIfs.length; k++) {
+    const kept = o.keptWhatIfs[k]
+    if (!isObj(kept) || !Array.isArray(kept.levers)) continue
+    const j = kept.levers.findIndex((l) => isObj(l) && l.kind === 'spending-style')
+    if (j !== -1) return `keptWhatIfs[${k}].levers[${j}].kind`
+  }
+  return undefined
 }
 
 /**
@@ -2005,6 +2114,24 @@ export function decodeScenario(bytes: Uint8Array): ScenarioDecode {
       }
       parsed.schemaVersion = 14
       version = 14
+    }
+    // 14 → 15, LABEL ONLY (gap 9's U5, the reacting-spending plan's KTD11): version 15 adds two optional top-level fields,
+    // the spending style (`spendingStyle`) and the hold figure (`holdFigureReal`), and one lever KIND a kept what-if can
+    // hold, `spending-style`, so a version-14 plan is a version-15 plan holding none, and the step writes nothing into
+    // it. Before the relabel, a plan whose DISK label is 3 to 14 and that carries either field, or 6 to 14 and that
+    // carries the kind, is refused: no build writing those labels writes them, and a copy at those labels would run the
+    // plan with no rule (§7.3's rule (a)) and refuse the kind (rule (b)), so such a plan is a writer bug, named. (Kept
+    // what-ifs at labels 3 to 5 meet the 5 → 6 step's refusal first.) The LITERAL successor again, never
+    // `CURRENT_SCHEMA_VERSION` (the 3 → 4 note above). Read forever.
+    if (version === 14) {
+      const newer = versionFifteenFieldIn(parsed)
+      if (newer !== undefined) {
+        throw new Corrupt(
+          `${newer}: a plan saved as version ${onDisk} cannot carry it — no build that writes version ${onDisk} writes it (writer bug)`,
+        )
+      }
+      parsed.schemaVersion = 15
+      version = 15
     }
     if (version === CURRENT_SCHEMA_VERSION) {
       const droppedAtoms = [...stepDrops, ...checkV3Fields(parsed)]

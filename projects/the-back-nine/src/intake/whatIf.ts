@@ -41,6 +41,11 @@
  *    balances' year the caller hands over (R15's one rule and one clock): an item gone; a closed sale; a sale whose
  *    closing R17 would ask about, or a move of a gift R15 flags at its own year; a main-home sale while the plan carries
  *    another; a sale moved earlier; a year outside the plan's years; a gift moved into a year R15 flags.
+ *  - spending style (schema version 15, the reacting-spending plan's KTD11): the shared writer below
+ *    ({@link withSpendingStyle}) puts the lever's rule on the copy, every setting as the lever holds it, or strips the
+ *    key for the explicit none. The hold figure is never written: it is a fact of the plan, kept on the copy as the plan
+ *    has it (R19). Nothing is refused here: a copy holding a style it cannot build (no budget and no hold figure) is
+ *    intake's to read, never the lever's (KTD14).
  * A lever whose line or account is gone is refused by name, never re-targeted (R21). A bundle holding two levers of one
  * kind on one target is refused (the codec refuses it in a kept what-if; a live bundle is checked here).
  */
@@ -57,6 +62,7 @@ import type {
   OneTimeInflowKind,
   ConversionLine,
   RothConversionPlan,
+  SpendingStyleV15,
   WhatIfLeverKind,
   WhatIfLeverV6,
 } from '@shared/model'
@@ -102,6 +108,15 @@ export function withDrawdownPolicy(
 export function withRothConversion(d: ScenarioDraft, plan: RothConversionPlan | undefined): ScenarioDraft {
   if (plan !== undefined) return { ...d, rothConversion: plan }
   const { rothConversion: _plan, ...rest } = d
+  return rest
+}
+
+/** The spending style (schema version 15, the reacting-spending plan's KTD11): set it whole, or strip the KEY (absence ≡
+ *  keeps pace with inflation, R3; never an undefined-valued slot a JSON write would null, DND/009). Exactly one key moves:
+ *  the hold figure is a fact of the plan and stays as it is, kept when the style goes back to keeping pace (KTD11). */
+export function withSpendingStyle(d: ScenarioDraft, style: SpendingStyleV15 | undefined): ScenarioDraft {
+  if (style !== undefined) return { ...d, spendingStyle: style }
+  const { spendingStyle: _style, ...rest } = d
   return rest
 }
 
@@ -238,6 +253,7 @@ const TARGET: { readonly [K in WhatIfLeverKind]: (lever: LeverOf<K>) => string }
   'aca-subsidy': () => 'household',
   'inherited-pace': (l) => `account:${l.accountId}`,
   'one-time-inflow': (l) => `item:${l.itemId}`,
+  'spending-style': () => 'household',
 }
 
 /** The first calendar year a one-time item may move to (the one-time what-if plan's KTD5): the first year R15's rule
@@ -475,6 +491,11 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
     }
     // A new item at the same index with the same id, in a new list: the copy starts from the plan's own draft object.
     w.draft = withOneTimeInflows(w.draft, list.map((x, i) => (i === at ? { ...item, year: l.year } : x)))
+    return null
+  },
+  // Schema version 15 (the reacting-spending plan's KTD11): the lever's rule on the copy, or the key stripped for none.
+  'spending-style': (w, l) => {
+    w.draft = withSpendingStyle(w.draft, l.choice.kind === 'rule' ? l.choice.rule : undefined)
     return null
   },
 }

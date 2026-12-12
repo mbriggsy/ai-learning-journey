@@ -9061,3 +9061,686 @@ rate and the scale carry, and the test is read as in any year. The restart is RE
 - No prediction is made for the arm's own lasting shares. One is made for the verdict: H4 failed on `dip` and
   `daterepeat` in budget-window years well before any death, so it is expected to fail on the arm too, and the
   restart then stays by the ruling's words.
+
+## The final form, measured: the first runs (2026-12-11, b9-84)
+
+**No line is judged here.** The ruling's order puts one independent verifier between these figures and any verdict.
+What follows is what ran, what each line read, and what is still owed. Every figure is from the reading files in
+`b9-84-measure\` (outside the repo, not backed up), so the figures a later unit needs are written out here.
+
+### What ran
+
+| Run | Tree | What it is |
+|---|---|---|
+| `final` | `8c329871b` | The first reading: G, G0 and FC on 20 seeds. Its B6 reading from the rows was wrong (the method section above); nothing else in it changed in the second. |
+| `final2` | `c061dbd03` | **The reading of record**: G and G0 on 20 seeds, with the corrected B6 test and G1's split. It reproduces the first run on all 20 seeds, in every figure but B6's and G1's. |
+| `nor5t` | `c061dbd03` with the give-back planted out | G1's other side. |
+| `nr` | `3d550b31f` with the restart planted out | Arm NR. |
+| Floor and Ceiling | the tree, and a frozen `git archive` of `cd7cc91f7` | `--counts --rules=FC` on 20 seeds, both trees. |
+| `surplus` | four trees | `--counts --rules=G0 --seeds=surplus` at 400 and at 2,000 futures. |
+
+No engine file changed in this session. `src/engine/spendingRule.ts` read sha256 `4209e38b` before the first run and
+after every plant's restore (`simulate.ts` `f2c1b1f1`, `taxOverlay.ts` `eaa63b69`). Each run took 6 to 9 minutes on
+the Dell with both seed lists side by side.
+
+**The population.** 14 retired seeds at 2,000 futures and 6 still-working seeds at 16,000, each under two settings
+(the skip on, the skip off): 40 seed-and-setting rows, 248,000 future readings, 6,751,892 settled rule years.
+
+### The proofs (0 off anywhere)
+
+| Proof | Checked | Off |
+|---|---|---|
+| Each one-future run's run-out year and 13 tallies equal the many-futures run's | 248,000 futures | 0 |
+| The test: the row's `x`, two lines and level line equal the replay's to the bit, and both agree the year was tested | 6,374,031 tested years | 0 |
+| The year's living spending taken, spending, Social Security and income not kept equal the terms and the replayed multiplier's recorded figure to the bit | 6,776,436 years | 0 |
+| The year's whole flag word equals the replay's | 6,751,892 settled years | 0 |
+
+The first run read Floor and Ceiling on the same seeds as well: its run-out years, tallies and terms agree on every
+future (20 more rows, 0 off).
+
+### The build checks
+
+| Line | What was counted | Reads |
+|---|---|---|
+| Line 1 | 263,005 flagged cuts and 770,013 flagged skips: in a watched year income covers; into a landing year income covers with it and without it | 0; 0 |
+| B3 | Raises from at or over the plan into a landing year still covered at the raised multiplier | 0 |
+| B6 | By the proofs; and from the rows alone, 4,702,095 neighbouring clean pairs: the multiplier moved with no move flagged | 0 |
+| B7 | 1,552,137 taken cuts and skips into a year with living spending: left under its essentials share from at or above it | 0 |
+| B8 and B-H1's cut half | By the test's proof: 6,374,031 tested years whose `x` equals a figure with no `L`, `X`, entered dollar or rule dollar of the year in it | 0 off |
+| LB | By the flag proof; and on the landing row, 1,965,212 years with one move due and a row after: the flag and the landing record disagree | 0 |
+| B-death | 225,755 restart years: with a cut or a raise, fired or held back | 0 |
+| G2 | 2,057,927 years the multiplier asks a cut: recorded deeper than the year's draw | 0 |
+| G1 | 248,000 futures, the give-back in and planted out: money that differs | 0 |
+
+Reach, beside the zeros. B6's rows-alone reading sees only pairs of years whose spending is the multiplier's own
+figure; B7 is read on the replay's multipliers; B8 and B-H1's cut half say nothing about a raise (the level line
+reads the year's rate) or about whether a year has rails (a year with no entered dollars has none). B-H1's raise half
+and the count of releases are not read yet. B-R5g is not read yet.
+
+**G1 and G2 on the final form.** Money is equal to the bit in all 248,000 futures, the many-futures run on the tax
+loop is equal on all 40 rows, and the spine loop on the 20 it runs (the skip off). The record moved in 15,606
+futures. The give-back bit in 144,148 of the 2,057,927 years that asked a cut and gave back $250,411,577; it never
+bit on 16 of the 40 rows, where G1 compares equal records. On the rule as built it bit in 53,153 years: the final
+form's count is higher, and why is not traced here. The pilot's reading (a due raise's flag is the record's) is the
+method section's; with it every other flag is equal to the bit.
+
+**Floor and Ceiling against `cd7cc91f7`.** On all 20 seeds every printed figure of the many-futures reading (lasting,
+futures and years at the lower bound, futures above the plan, fact 1, the deepest year, the lost futures) and the
+fingerprint of the whole rule reading are the same on the two trees. The build touched one rule.
+
+### The four the build owed
+
+**(i) Flagged moves under a cent.** Of 1,530,697 flagged cuts, skips and raises, none changed its landing year's
+record by under half a cent, and none by under one cent. The smallest is $2.90 (`health` and `healthline`, a skip).
+
+**(iv) R5t's branch that records no cut at all still runs on no seed.** Of 679,189 years income covers at the plan,
+the multiplier asks a cut in 0. Hand fixtures stay its only cover.
+
+**(iii) The `surplus` cut counts, re-derived, and the 14 the build's review left untraced.** Counted cuts on
+`surplus` with the skip off, on four trees (the method section above names each):
+
+| Tree | 400 futures: futures with a cut; cuts; deepest 1-in-10 year | 2,000 futures: the same |
+|---|---|---|
+| T0, as committed | 209; 253; 90.00% | 1,064; 1,340; 90.00% |
+| Traw, every Guardrails money comparison on raw floats | 209; 352; 81.00% | 1,064; 1,836; 81.00% |
+| Thold, Traw with each sub-cent cut undone | 209; 267; 90.00% | 1,064; 1,433; 89.10% |
+| Twatched, T0 with the gate's watched half alone on raw floats | 209; 267; 90.00% | 1,064; 1,433; 89.10% |
+
+The review's three figures reproduce at 400 futures: 352, 267 and 253. Thold and Twatched give the same whole reading
+at both populations (one fingerprint each: `121e0075` at 400 futures, `686901c9` at 2,000). So the 14 cuts (93 at
+2,000 futures) are one thing: a cut watched in a year that draws a ten-trillionth of a cent and landing in a year
+that really draws. On raw floats the watched year read as drawing and the cut was real. At the cent income covers
+that watched year, so R5n's gate holds the cut back. The cent grain did two things on this seed, and both follow
+from the as-built reading 9: it stopped the cuts that bought nothing (352 to 267), and it made the gate's watched
+half read "covered" where the year draws nothing on paper (267 to 253). The second is a change in what the gate
+holds back, not only in what is flagged. For H5's and T-L's reading of this seed: the rule as built's saved reading
+counts 2,086 cuts on `surplus` with the skip off (1,182 of 2,000 futures) against the final form's 1,340 (1,064
+futures). Of that fall, 1,836 to 1,340 is the cent grain on the final form itself. The rest, 2,086 to 1,836, is the
+two rules differing with the built rule's own float step inside it, and is not separated here.
+
+**Witness 1's exact path** (`dip`, future 24, the skip on; `probe-dip24.txt`). The builder's hand reading had three
+skips in the multiplier going into year 9. Measured: years 6 and 7 skip (0.938946 after the second); year 8's skip is
+due and held back, because its landing year opens the budget window with nothing cuttable, and the landing-floor
+bound stops it whole. So two skips are remembered, not three. Year 9 reads `x` = 1.1815, under the 1.2 line: no cut is
+due. Years 9 and 10 are flagged at the essentials and spend the plan. Year 11's raise is flagged a raise (year 12
+spends $37,182 against $36,000). Year 15's cut takes spending from 1.0835 of the plan to the plan and stops there,
+at the landing year's share. Years 16 to 22 each carry a cut held back (`x` from 1.22 to 2.01) and no cut flag, with
+spending at the plan every year: the stretch the built rule flagged "cut" and "held" together with no dollar moving.
+
+### Every due move, and what became of it (all 40 rows together)
+
+| Move | Due | Flagged (the landing year's record moved) | Held by R5n's gate | Stopped whole by the landing year's essentials share | Taken in the last year | Other |
+|---|---|---|---|---|---|---|
+| Cut | 785,791 | 263,005 (22,939 of them stopped part-way at the share) | 217,240 | 302,834 | 2,712 | 0 into a year with no living spending; 0 that moved the multiplier with no cent of fall |
+| Skip | 1,134,554 | 770,013 | 111,639 | 216,285 | 36,617 | 0; 0 |
+| Raise | 525,145 | 497,679 | — | — | 1,179 moved the multiplier with nothing to land in | 12,727 stopped whole at the plan (R5s); 13,560 moved the multiplier and raised no recorded cent (under a floor, or into a year recorded at what income pays) |
+
+746,393 years opened with the multiplier under the year's own essentials share (a remembered cut under a floor), on
+`budget`, `dip`, `datesplit`, `daterepeat` and `datefixed`; every one is flagged at the essentials. The as-built
+reading 3's claim holds on every seed: a cut or a skip the gate lets through into a year with living spending
+either moves no multiplier or lowers the record by a cent or more.
+
+### The harm lines read so far
+
+**H5 holds.** No "of 10" count falls against the rule as built on any seed, either setting.
+
+**H4 fails on `dip` and `daterepeat`, under both settings.** Every other seed is at or above its line.
+
+| Seed | The plan as entered | The rule as built (skip on; off) | The living-ratio arm with the hold (`b9-81-arm4\ratio-work.json`) | The final form |
+|---|---|---|---|---|
+| `dip` | 88.65% | 88.44%; 87.77% | 87.66%; 86.91% | 87.71%; 86.98% |
+| `daterepeat` | 88.08% | 87.55%; 87.00% | 86.89%; 85.97% | 86.97%; 86.02% |
+
+The ruling sends a fall below the plan as entered to T-L. For the fallbacks' wording, the table's third column is
+the test without the memory arm (steps 1, 4 and 5): it is short too, by slightly more.
+
+**T-L's population.** The final form's lasting share is below the rule as built's on 15 seed-and-setting rows. On
+them, the futures that last on the rule as built and not on the final form number 750:
+
+| Seed | Skip on | Skip off |
+|---|---|---|
+| `retired` | 34 | 57 |
+| `health` | 1 | 7 |
+| `healthline` | (not below) | 5 |
+| `inherited` | (not below) | 2 |
+| `homesale` | 2 | 13 |
+| `date65` | 20 | 71 |
+| `dip` | 121 | 137 |
+| `daterepeat` | 107 | 162 |
+| `datefixed` | (not below) | 11 |
+
+Across all 40 rows 961 futures last on the rule as built and not on the final form, and 1,708 the other way. None
+is traced yet.
+
+### Arm NR, no restart on the final form
+
+The plant landed: on the arm every proof reads 0 off on all 40 rows (the replay follows the arm, the first-death
+year tested like any other). Under it 227,517 first-death years were tested, and a cut or a raise was due in 39,553
+of them.
+
+- **H4 on the arm fails** on the same two seeds: `dip` 87.53% and 86.75% against 88.65%; `daterepeat` 86.78% and
+  85.87% against 88.08%.
+- **H5 against the final form with the restart fails on 4 rows**: `offtracktypical` with the skip off, 3 of 10 to 2;
+  `healthgap`, 9 to 8, and with the skip off 8 to 7; `mortgage`, 6 to 5.
+- The arm's lasting share is below the restart's on 18 of the 40 rows and above it on 11. The largest falls:
+  `healthgap` 86.60% to 80.05% (131 of 2,000 futures) and, skip off, 74.70% to 67.50% (144); `offtracktypical` 33.35%
+  to 29.50% (77); `mortgage` 56.75% to 52.55% (84).
+
+Both of the ruling's conditions for removing the restart fail, so by its words the restart stays. The two-way table
+that replaces H2 is not read yet.
+
+### Still owed, each with its method before its run
+
+- **B-R5g** (the flip against no flip: every survivor event in a future's first differing year falls where exactly
+  one of the two ages is under that rail's age), and **the two-way table** on every couple seed (arm NR's reading
+  files are kept). Both need each future's events written out per year from two trees.
+- **H1p**, each kind switched off from its first year to the horizon through the engine's own settings, with a kind
+  that raises the draw, counted both ways; and with it **the releases** and B-H1's raise half.
+- **T-L**: the 750 futures above, each traced to its first differing decision with a sufficiency replay.
+- **One independent verifier** over all of it, R5t's first G1 and G2 and the builders' twenty readings included. This
+  section adds readings of the pilot's own for it to attack: G1's split of a due raise's flag; H5's base read before
+  R5t; the rows-alone B6 test as corrected; "under a cent" read on the raw float difference; and the four `surplus`
+  trees as the right decomposition of the cent grain.
+
+### The printed tables
+
+The second reading (`final2`) against the rule as built's saved readings:
+
+#### the final form as committed (the fourth rails’ ruling: x against its two lines, no hold write, the landing-floor bound, the label law, money compared at the cent) (engine at c061dbd03)
+
+##### The proofs: the walk’s second writing of the rule against every engine row
+
+| Seed | Rule | Futures read one at a time (of the run’s) | Run-out year equals the many-futures run’s / futures | All 13 tallies equal / futures | Events counted from the rows equal the tallies / futures | The test: years whose x, two lines and level line equal the row’s to the bit; years that differ; the largest relative gap in x | The terms and the recorded spending: years checked; not equal to the bit; years with no terms | Every flag: years checked; years whose flag word differs | The multiplier against the living ratio: rows; the largest relative gap |
+|---|---|---|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 49,837; 0; 0 | 53,367; 0; 0 | 53,324; 0 | 51,307; 2.0e-16 |
+| `retired` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 49,561; 0; 0 | 53,089; 0; 0 | 52,978; 0 | 51,501; 1.7e-16 |
+| `borderline` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 40,554; 0; 0 | 46,873; 0; 0 | 46,747; 0 | 46,074; 2.0e-16 |
+| `borderline` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 40,422; 0; 0 | 45,863; 0; 0 | 45,526; 0 | 44,898; 1.5e-16 |
+| `offtracktypical` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 33,786; 0; 0 | 43,291; 0; 0 | 41,958; 0 | 40,990; 1.8e-16 |
+| `offtracktypical` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 33,293; 0; 0 | 41,297; 0; 0 | 39,820; 0 | 38,688; 1.7e-16 |
+| `failing` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 0; 0; 0 | 2,000; 0; 0 | 0; 0 | 0; 0 |
+| `failing` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 0; 0; 0 | 2,000; 0; 0 | 0; 0 | 0; 0 |
+| `budget` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 41,297; 0; 0 | 46,619; 0; 0 | 46,445; 0 | 42,991; 2.0e-16 |
+| `budget` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 41,181; 0; 0 | 45,891; 0; 0 | 45,534; 0 | 42,806; 1.7e-16 |
+| `surpluswidestrelief` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 50,895; 0; 0 | 53,478; 0; 0 | 53,466; 0 | 53,122; 1.5e-16 |
+| `surpluswidestrelief` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 50,885; 0; 0 | 53,340; 0; 0 | 53,285; 0 | 53,164; 1.5e-16 |
+| `health` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 61,899; 0; 0 | 64,659; 0; 0 | 64,656; 0 | 61,601; 2.2e-16 |
+| `health` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 61,860; 0; 0 | 64,631; 0; 0 | 64,620; 0 | 62,874; 1.9e-16 |
+| `healthss` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 58,689; 0; 0 | 60,620; 0; 0 | 60,620; 0 | 48,101; 2.0e-16 |
+| `healthss` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 58,689; 0; 0 | 60,620; 0; 0 | 60,620; 0 | 49,396; 1.7e-16 |
+| `healthgap` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 78,161; 0; 0 | 94,268; 0; 0 | 94,000; 0 | 86,312; 2.2e-16 |
+| `healthgap` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 77,081; 0; 0 | 91,977; 0; 0 | 91,471; 0 | 86,341; 1.9e-16 |
+| `healthline` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 61,927; 0; 0 | 64,660; 0; 0 | 64,658; 0 | 61,538; 2.2e-16 |
+| `healthline` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 61,903; 0; 0 | 64,645; 0; 0 | 64,636; 0 | 62,820; 1.9e-16 |
+| `surplus` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 51,584; 0; 0 | 53,539; 0; 0 | 53,539; 0 | 44,773; 2.0e-16 |
+| `surplus` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 51,584; 0; 0 | 53,539; 0; 0 | 53,539; 0 | 52,948; 1.5e-16 |
+| `inherited` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 51,497; 0; 0 | 53,539; 0; 0 | 53,539; 0 | 51,173; 2.2e-16 |
+| `inherited` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 51,485; 0; 0 | 53,530; 0; 0 | 53,527; 0 | 51,858; 1.7e-16 |
+| `mortgage` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 39,775; 0; 0 | 48,808; 0; 0 | 47,943; 0 | 46,544; 2.0e-16 |
+| `mortgage` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 39,168; 0; 0 | 47,039; 0; 0 | 45,989; 0 | 44,583; 1.7e-16 |
+| `homesale` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 51,268; 0; 0 | 53,514; 0; 0 | 53,510; 0 | 52,004; 2.0e-16 |
+| `homesale` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 51,209; 0; 0 | 53,472; 0; 0 | 53,451; 0 | 52,395; 1.7e-16 |
+| `date` | Guardrails | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 355,828; 0; 0 | 386,761; 0; 0 | 386,207; 0 | 346,576; 2.2e-16 |
+| `date` | Guardrails, skip off | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 355,299; 0; 0 | 384,822; 0; 0 | 383,984; 0 | 351,623; 2.1e-16 |
+| `date65` | Guardrails | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 404,626; 0; 0 | 429,482; 0; 0 | 429,424; 0 | 381,570; 2.2e-16 |
+| `date65` | Guardrails, skip off | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 404,211; 0; 0 | 429,016; 0; 0 | 428,832; 0 | 393,701; 2.1e-16 |
+| `dip` | Guardrails | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 444,373; 0; 0 | 463,097; 0; 0 | 461,130; 0 | 310,206; 2.2e-16 |
+| `dip` | Guardrails, skip off | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 443,661; 0; 0 | 461,810; 0; 0 | 459,726; 0 | 380,166; 2.2e-16 |
+| `datesplit` | Guardrails | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 362,392; 0; 0 | 390,496; 0; 0 | 389,502; 0 | 342,921; 2.1e-16 |
+| `datesplit` | Guardrails, skip off | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 361,979; 0; 0 | 388,357; 0; 0 | 387,005; 0 | 351,078; 1.9e-16 |
+| `daterepeat` | Guardrails | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 412,173; 0; 0 | 430,502; 0; 0 | 428,417; 0 | 291,147; 2.2e-16 |
+| `daterepeat` | Guardrails, skip off | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 411,371; 0; 0 | 429,316; 0; 0 | 427,080; 0 | 356,017; 2.1e-16 |
+| `datefixed` | Guardrails | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 539,348; 0; 0 | 556,513; 0; 0 | 555,825; 0 | 377,755; 2.2e-16 |
+| `datefixed` | Guardrails, skip off | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 539,280; 0; 0 | 556,096; 0; 0 | 555,359; 0 | 461,305; 2.2e-16 |
+
+- **The proofs (40 rows): holds.** Every row agrees on every seed, each setting.
+
+##### The build checks the walk reads (each is 0 where it holds)
+
+| Seed | Rule | Line 1: flagged cuts and skips; of them with the watched year covered; with the landing year covered with and without it | B3: raises from at or over the plan into a landing year still covered at the raised multiplier | B6 from the rows: neighbouring clean pairs; the multiplier moved with no move flagged | B7: taken cuts and skips into a year with living spending; left under its essentials share from at or above it | LB from the landing row: years with one move due and a row after; the flag and the landing record disagree | B-death: restart years; with a cut or a raise, fired or held back | G2: years the multiplier asks a cut; recorded deeper than the draw | Flagged moves; under half a cent; under one cent; the smallest | Years income covers at the plan; of them the multiplier asks a cut |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 1,105 and 14,783; 0; 0 | 0 | 49,163; 0 | 15,982; 0 | 17,115; 0 | 1,941; 0 | 31,571; 0 | 19,217; 0; 0; $10.9563 | 0; 0 |
+| `retired` | Guardrails, skip off | 2,373 and 0; 0; 0 | 0 | 49,479; 0 | 2,376; 0 | 5,286; 0 | 1,925; 0 | 19,505; 0 | 5,096; 0; 0; $2293.3800 | 0; 0 |
+| `borderline` | Guardrails | 817 and 12,863; 0; 0 | 0 | 44,187; 0 | 13,881; 0 | 13,642; 0 | 1,932; 0 | 37,055; 0 | 14,159; 0; 0; $10.0573 | 0; 0 |
+| `borderline` | Guardrails, skip off | 1,737 and 0; 0; 0 | 0 | 43,228; 0 | 1,763; 0 | 2,125; 0 | 1,886; 0 | 14,708; 0 | 2,099; 0; 0; $3012.5700 | 0; 0 |
+| `offtracktypical` | Guardrails | 1,355 and 12,108; 0; 0 | 0 | 40,255; 0 | 13,806; 0 | 13,899; 0 | 1,410; 0 | 26,487; 0 | 15,858; 0; 0; $20.3875 | 0; 0 |
+| `offtracktypical` | Guardrails, skip off | 2,743 and 0; 0; 0 | 0 | 38,094; 0 | 2,788; 0 | 4,717; 0 | 1,316; 0 | 14,848; 0 | 4,672; 0; 0; $3789.7335 | 0; 0 |
+| `failing` | Guardrails | 0 and 0; 0; 0 | 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0; 0; — | 0; 0 |
+| `failing` | Guardrails, skip off | 0 and 0; 0; 0 | 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0; 0; — | 0; 0 |
+| `budget` | Guardrails | 783 and 12,040; 0; 0 | 0 | 41,069; 0 | 13,956; 0 | 13,651; 0 | 1,936; 0 | 36,488; 0 | 13,336; 0; 0; $42.6135 | 0; 0 |
+| `budget` | Guardrails, skip off | 1,669 and 0; 0; 0 | 0 | 41,097; 0 | 1,837; 0 | 2,238; 0 | 1,924; 0 | 14,552; 0 | 2,070; 0; 0; $1540.9396 | 0; 0 |
+| `surpluswidestrelief` | Guardrails | 180 and 5,718; 0; 0 | 0 | 19,340; 0 | 5,898; 0 | 18,035; 0 | 1,947; 0 | 14,654; 0 | 6,106; 0; 0; $575.5628 | 31,841; 0 |
+| `surpluswidestrelief` | Guardrails, skip off | 378 and 0; 0; 0 | 0 | 19,427; 0 | 378; 0 | 6,802; 0 | 1,947; 0 | 2,745; 0 | 542; 0; 0; $1466.9000 | 31,841; 0 |
+| `health` | Guardrails | 1,782 and 17,726; 0; 0 | 0 | 59,443; 0 | 19,879; 0 | 21,787; 0 | 1,948; 0 | 35,050; 0 | 25,098; 0; 0; $2.8975 | 0; 0 |
+| `health` | Guardrails, skip off | 3,313 and 0; 0; 0 | 0 | 60,733; 0 | 3,325; 0 | 8,330; 0 | 1,948; 0 | 24,337; 0 | 7,933; 0; 0; $20.0283 | 0; 0 |
+| `healthss` | Guardrails | 579 and 13,799; 0; 0 | 0 | 45,029; 0 | 14,378; 0 | 20,308; 0 | 1,931; 0 | 36,536; 0 | 17,284; 0; 0; $12.5797 | 0; 0 |
+| `healthss` | Guardrails, skip off | 1,502 and 0; 0; 0 | 0 | 46,476; 0 | 1,502; 0 | 7,242; 0 | 1,931; 0 | 23,535; 0 | 3,880; 0; 0; $1130.9500 | 0; 0 |
+| `healthgap` | Guardrails | 3,385 and 25,364; 0; 0 | 0 | 84,399; 0 | 31,388; 0 | 32,156; 0 | 1,959; 0 | 53,707; 0 | 36,051; 0; 0; $3.8633 | 0; 0 |
+| `healthgap` | Guardrails, skip off | 6,009 and 0; 0; 0 | 0 | 84,728; 0 | 6,664; 0 | 12,424; 0 | 1,931; 0 | 40,528; 0 | 11,769; 0; 0; $20.0283 | 0; 0 |
+| `healthline` | Guardrails | 1,788 and 17,722; 0; 0 | 0 | 59,366; 0 | 19,872; 0 | 21,791; 0 | 1,948; 0 | 35,321; 0 | 25,038; 0; 0; $2.8975 | 0; 0 |
+| `healthline` | Guardrails, skip off | 3,313 and 0; 0; 0 | 0 | 60,672; 0 | 3,327; 0 | 8,273; 0 | 1,948; 0 | 24,439; 0 | 7,852; 0; 0; $20.0283 | 0; 0 |
+| `surplus` | Guardrails | 657 and 12,779; 0; 0 | 0 | 41,966; 0 | 13,436; 0 | 17,472; 0 | 1,947; 0 | 32,431; 0 | 16,303; 0; 0; $43.9835 | 0; 0 |
+| `surplus` | Guardrails, skip off | 1,340 and 0; 0; 0 | 0 | 41,668; 0 | 1,340; 0 | 5,933; 0 | 1,947; 0 | 19,111; 0 | 3,744; 0; 0; $567.3000 | 0; 0 |
+| `inherited` | Guardrails | 1,158 and 14,744; 0; 0 | 0 | 48,967; 0 | 16,027; 0 | 17,215; 0 | 1,947; 0 | 31,938; 0 | 19,125; 0; 0; $10.9563 | 0; 0 |
+| `inherited` | Guardrails, skip off | 2,336 and 0; 0; 0 | 0 | 49,721; 0 | 2,340; 0 | 5,287; 0 | 1,947; 0 | 19,288; 0 | 5,044; 0; 0; $2293.3800 | 0; 0 |
+| `mortgage` | Guardrails | 1,346 and 13,645; 0; 0 | 0 | 45,349; 0 | 15,504; 0 | 15,939; 0 | 1,718; 0 | 28,182; 0 | 18,541; 0; 0; $10.9563 | 0; 0 |
+| `mortgage` | Guardrails, skip off | 2,651 and 0; 0; 0 | 0 | 43,575; 0 | 2,759; 0 | 5,591; 0 | 1,650; 0 | 16,936; 0 | 5,483; 0; 0; $2898.0315 | 0; 0 |
+| `homesale` | Guardrails | 956 and 14,984; 0; 0 | 0 | 49,855; 0 | 16,013; 0 | 16,961; 0 | 1,946; 0 | 32,246; 0 | 19,071; 0; 0; $10.9563 | 0; 0 |
+| `homesale` | Guardrails, skip off | 2,148 and 0; 0; 0 | 0 | 50,313; 0 | 2,151; 0 | 4,747; 0 | 1,943; 0 | 18,832; 0 | 4,651; 0; 0; $2293.3800 | 0; 0 |
+| `date` | Guardrails | 23,159 and 116,776; 0; 0 | 0 | 329,939; 0 | 148,182; 0 | 145,697; 0 | 14,187; 0 | 238,762; 0 | 163,599; 0; 0; $16.7897 | 0; 0 |
+| `date` | Guardrails, skip off | 30,953 and 0; 0; 0 | 0 | 336,148; 0 | 31,661; 0 | 56,015; 0 | 14,114; 0 | 182,068; 0 | 52,108; 0; 0; $2016.0632 | 0; 0 |
+| `date65` | Guardrails | 22,477 and 128,275; 0; 0 | 0 | 361,691; 0 | 155,640; 0 | 168,065; 0 | 15,512; 0 | 246,546; 0 | 192,861; 0; 0; $10.9563 | 0; 0 |
+| `date65` | Guardrails, skip off | 33,829 and 0; 0; 0 | 0 | 374,795; 0 | 34,490; 0 | 80,507; 0 | 15,498; 0 | 198,921; 0 | 71,500; 0; 0; $1173.1417 | 0; 0 |
+| `dip` | Guardrails | 10,266 and 77,674; 0; 0 | 0 | 213,085; 0 | 234,140; 0 | 194,026; 0 | 14,669; 0 | 25,627; 0 | 134,567; 0; 0; $10.8087 | 0; 0 |
+| `dip` | Guardrails, skip off | 14,459 and 0; 0; 0 | 0 | 218,147; 0 | 86,304; 0 | 129,885; 0 | 14,619; 0 | 6,481; 0 | 56,092; 0; 0; $1282.6139 | 0; 0 |
+| `datesplit` | Guardrails | 11,586 and 102,953; 0; 0 | 0 | 327,290; 0 | 132,508; 0 | 127,301; 0 | 14,469; 0 | 262,417; 0 | 126,494; 0; 0; $10.0218 | 0; 0 |
+| `datesplit` | Guardrails, skip off | 18,305 and 0; 0; 0 | 0 | 335,966; 0 | 21,873; 0 | 32,188; 0 | 14,394; 0 | 149,516; 0 | 28,620; 0; 0; $1632.8600 | 0; 0 |
+| `daterepeat` | Guardrails | 9,076 and 71,702; 0; 0 | 0 | 197,256; 0 | 209,966; 0 | 176,719; 0 | 14,622; 0 | 24,394; 0 | 121,324; 0; 0; $10.8087 | 0; 0 |
+| `daterepeat` | Guardrails, skip off | 12,656 and 0; 0; 0 | 0 | 202,434; 0 | 71,868; 0 | 110,341; 0 | 14,579; 0 | 6,305; 0 | 49,260; 0; 0; $1474.8498 | 0; 0 |
+| `datefixed` | Guardrails | 11,225 and 84,358; 0; 0 | 0 | 281,898; 0 | 146,184; 0 | 242,511; 0 | 15,180; 0 | 25,475; 0 | 154,127; 0; 0; $7.7037 | 307,862; 0 |
+| `datefixed` | Guardrails, skip off | 17,611 and 0; 0; 0 | 0 | 265,847; 0 | 36,751; 0 | 182,991; 0 | 15,159; 0 | 6,385; 0 | 70,123; 0; 0; $576.3810 | 307,645; 0 |
+
+- **Line 1 (no flagged cut or skip in a covered watched year, or into a landing year covered with and without it): holds.** 0 on every seed, each setting.
+- **B3 (no raise leaves the multiplier over 1 going into a covered landing year): holds.** 0 on every seed, each setting.
+- **B6 (the multiplier moves only by a taken cut, raise or skip, or by the bound), as far as the rows alone show it: holds.** 0 on every seed, each setting.
+- **B7 (no taken cut or skip leaves the multiplier under the landing year’s essentials share from at or above it): holds.** 0 on every seed, each setting.
+- **LB (the label law, both directions), on the landing rows: holds.** 0 on every seed, each setting.
+- **B-death (the restart year fires no cut and no raise): holds.** 0 on every seed, each setting.
+- **G2 (no Guardrails year records a cut deeper than its draw): holds.** 0 on every seed, each setting.
+- **No flagged move changed its landing year’s record by under half a cent: holds.** 0 on every seed, each setting.
+
+##### Every due move, by what became of it (future-years)
+
+| Seed | Rule | Cuts due: flagged; held by the gate (watched year covered, landing year, both, the both-due choice); taken in the last year; into no living spending; stopped whole by the landing year’s essentials share; moved the multiplier with no cent of fall | Skips due, the same | Raises due | Settled years: the multiplier under 1, at 1, over 1 | Years opened with the multiplier under the year’s own essentials share; futures with one; of those years flagged at the essentials |
+|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 1,328: flagged 1,105; gate 8, 0, 195, 5; last year 12; no living spending 0; stopped whole 3; moved, no fall 0 (stopped part-way 7; flagged, not taken 0) | 15,997: flagged 14,783; gate 54, 0, 465, 20; last year 584; no living spending 0; stopped whole 91; moved, no fall 0 (stopped part-way 38; flagged, not taken 0) | 3,332: flagged 3,329; stopped whole at the plan 0; moved, no rise 3 (last year 3); trimmed to the plan 0 | 53,324: 31,568, 5,572, 16,184 | 0; 0; 0 |
+| `retired` | Guardrails, skip off | 2,573: flagged 2,373; gate 6, 0, 181, 0; last year 10; no living spending 0; stopped whole 3; moved, no fall 0 (stopped part-way 12; flagged, not taken 0) | — | 2,725: flagged 2,723; stopped whole at the plan 0; moved, no rise 2 (last year 2); trimmed to the plan 0 | 52,978: 19,493, 17,045, 16,440 | 0; 0; 0 |
+| `borderline` | Guardrails | 837: flagged 817; gate 0, 0, 0, 0; last year 3; no living spending 0; stopped whole 17; moved, no fall 0 (stopped part-way 20; flagged, not taken 0) | 13,624: flagged 12,863; gate 0, 0, 0, 0; last year 577; no living spending 0; stopped whole 184; moved, no fall 0 (stopped part-way 51; flagged, not taken 0) | 482: flagged 479; stopped whole at the plan 0; moved, no rise 3 (last year 3); trimmed to the plan 0 | 46,747: 36,929, 6,344, 3,474 | 0; 0; 0 |
+| `borderline` | Guardrails, skip off | 1,771: flagged 1,737; gate 0, 0, 0, 0; last year 8; no living spending 0; stopped whole 26; moved, no fall 0 (stopped part-way 45; flagged, not taken 0) | — | 364: flagged 362; stopped whole at the plan 0; moved, no rise 2 (last year 2); trimmed to the plan 0 | 45,526: 14,570, 26,857, 4,099 | 0; 0; 0 |
+| `offtracktypical` | Guardrails | 1,386: flagged 1,355; gate 0, 0, 0, 0; last year 11; no living spending 0; stopped whole 20; moved, no fall 0 (stopped part-way 49; flagged, not taken 0) | 12,626: flagged 12,108; gate 0, 0, 0, 0; last year 195; no living spending 0; stopped whole 323; moved, no fall 0 (stopped part-way 57; flagged, not taken 0) | 2,396: flagged 2,395; stopped whole at the plan 0; moved, no rise 1 (last year 1); trimmed to the plan 0 | 41,958: 25,537, 5,537, 10,884 | 0; 0; 0 |
+| `offtracktypical` | Guardrails, skip off | 2,802: flagged 2,743; gate 0, 0, 0, 0; last year 14; no living spending 0; stopped whole 45; moved, no fall 0 (stopped part-way 103; flagged, not taken 0) | — | 1,930: flagged 1,929; stopped whole at the plan 0; moved, no rise 1 (last year 1); trimmed to the plan 0 | 39,820: 14,089, 16,082, 9,649 | 0; 0; 0 |
+| `failing` | Guardrails | 0: flagged 0; gate 0, 0, 0, 0; last year 0; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 0: flagged 0; gate 0, 0, 0, 0; last year 0; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 0: flagged 0; stopped whole at the plan 0; moved, no rise 0 (last year 0); trimmed to the plan 0 | 0: 0, 0, 0 | 0; 0; 0 |
+| `failing` | Guardrails, skip off | 0: flagged 0; gate 0, 0, 0, 0; last year 0; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | — | 0: flagged 0; stopped whole at the plan 0; moved, no rise 0 (last year 0); trimmed to the plan 0 | 0: 0, 0, 0 | 0; 0; 0 |
+| `budget` | Guardrails | 964: flagged 783; gate 0, 0, 0, 0; last year 2; no living spending 0; stopped whole 179; moved, no fall 0 (stopped part-way 94; flagged, not taken 0) | 13,557: flagged 12,040; gate 0, 0, 0, 0; last year 563; no living spending 0; stopped whole 954; moved, no fall 0 (stopped part-way 219; flagged, not taken 0) | 515: flagged 513; stopped whole at the plan 0; moved, no rise 2 (last year 2); trimmed to the plan 0 | 46,445: 36,314, 6,283, 3,848 | 1,312; 192; 1,312 |
+| `budget` | Guardrails, skip off | 1,845: flagged 1,669; gate 0, 0, 0, 0; last year 8; no living spending 0; stopped whole 168; moved, no fall 0 (stopped part-way 135; flagged, not taken 0) | — | 403: flagged 401; stopped whole at the plan 0; moved, no rise 2 (last year 2); trimmed to the plan 0 | 45,534: 14,377, 26,541, 4,616 | 1,490; 190; 1,490 |
+| `surpluswidestrelief` | Guardrails | 4,379: flagged 180; gate 173, 0, 4,016, 1; last year 9; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 16,032: flagged 5,718; gate 621, 0, 9,127, 2; last year 564; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 2,284: flagged 208; stopped whole at the plan 2,074; moved, no rise 2 (last year 1); trimmed to the plan 0 | 53,466: 14,642, 37,264, 1,560 | 0; 0; 0 |
+| `surpluswidestrelief` | Guardrails, skip off | 4,577: flagged 378; gate 173, 0, 4,014, 0; last year 12; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | — | 2,238: flagged 164; stopped whole at the plan 2,074; moved, no rise 0 (last year 0); trimmed to the plan 0 | 53,285: 2,739, 49,057, 1,489 | 0; 0; 0 |
+| `health` | Guardrails | 2,192: flagged 1,782; gate 16, 9, 348, 8; last year 6; no living spending 0; stopped whole 23; moved, no fall 0 (stopped part-way 41; flagged, not taken 0) | 19,227: flagged 17,726; gate 59, 7, 486, 15; last year 586; no living spending 0; stopped whole 348; moved, no fall 0 (stopped part-way 112; flagged, not taken 0) | 5,597: flagged 5,590; stopped whole at the plan 0; moved, no rise 7 (last year 7); trimmed to the plan 0 | 64,656: 35,050, 5,905, 23,701 | 0; 0; 0 |
+| `health` | Guardrails, skip off | 3,716: flagged 3,313; gate 18, 10, 357, 0; last year 6; no living spending 0; stopped whole 12; moved, no fall 0 (stopped part-way 14; flagged, not taken 0) | — | 4,624: flagged 4,620; stopped whole at the plan 0; moved, no rise 4 (last year 4); trimmed to the plan 0 | 64,620: 24,337, 16,254, 24,029 | 0; 0; 0 |
+| `healthss` | Guardrails | 3,845: flagged 579; gate 143, 0, 3,051, 65; last year 7; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 18,161: flagged 13,799; gate 372, 0, 3,393, 53; last year 544; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 2,908: flagged 2,906; stopped whole at the plan 0; moved, no rise 2 (last year 1); trimmed to the plan 0 | 60,620: 36,536, 5,824, 18,260 | 0; 0; 0 |
+| `healthss` | Guardrails, skip off | 4,881: flagged 1,502; gate 148, 0, 3,218, 0; last year 13; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | — | 2,379: flagged 2,378; stopped whole at the plan 0; moved, no rise 1 (last year 1); trimmed to the plan 0 | 60,620: 23,535, 17,526, 19,559 | 0; 0; 0 |
+| `healthgap` | Guardrails | 4,047: flagged 3,385; gate 0, 0, 0, 0; last year 11; no living spending 0; stopped whole 651; moved, no fall 0 (stopped part-way 190; flagged, not taken 0) | 28,108: flagged 25,364; gate 40, 40, 168, 0; last year 508; no living spending 0; stopped whole 1,988; moved, no fall 0 (stopped part-way 216; flagged, not taken 0) | 7,316: flagged 7,302; stopped whole at the plan 0; moved, no rise 14 (last year 14); trimmed to the plan 0 | 94,000: 53,489, 5,600, 34,911 | 0; 0; 0 |
+| `healthgap` | Guardrails, skip off | 6,692: flagged 6,009; gate 0, 0, 0, 0; last year 28; no living spending 0; stopped whole 655; moved, no fall 0 (stopped part-way 226; flagged, not taken 0) | — | 5,771: flagged 5,760; stopped whole at the plan 0; moved, no rise 11 (last year 11); trimmed to the plan 0 | 91,471: 40,202, 16,156, 35,113 | 0; 0; 0 |
+| `healthline` | Guardrails | 2,223: flagged 1,788; gate 19, 11, 362, 9; last year 6; no living spending 0; stopped whole 28; moved, no fall 0 (stopped part-way 40; flagged, not taken 0) | 19,228: flagged 17,722; gate 64, 8, 496, 18; last year 586; no living spending 0; stopped whole 334; moved, no fall 0 (stopped part-way 123; flagged, not taken 0) | 5,534: flagged 5,528; stopped whole at the plan 0; moved, no rise 6 (last year 6); trimmed to the plan 0 | 64,658: 35,321, 5,889, 23,448 | 0; 0; 0 |
+| `healthline` | Guardrails, skip off | 3,740: flagged 3,313; gate 19, 11, 377, 0; last year 6; no living spending 0; stopped whole 14; moved, no fall 0 (stopped part-way 15; flagged, not taken 0) | — | 4,543: flagged 4,539; stopped whole at the plan 0; moved, no rise 4 (last year 4); trimmed to the plan 0 | 64,636: 24,439, 16,394, 23,803 | 0; 0; 0 |
+| `surplus` | Guardrails | 2,329: flagged 657; gate 76, 0, 1,546, 41; last year 9; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 16,058: flagged 12,779; gate 255, 0, 2,367, 82; last year 575; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 2,869: flagged 2,867; stopped whole at the plan 0; moved, no rise 2 (last year 2); trimmed to the plan 0 | 53,539: 32,431, 5,607, 15,501 | 0; 0; 0 |
+| `surplus` | Guardrails, skip off | 3,540: flagged 1,340; gate 96, 0, 2,093, 0; last year 11; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 3; flagged, not taken 0) | — | 2,406: flagged 2,404; stopped whole at the plan 0; moved, no rise 2 (last year 2); trimmed to the plan 0 | 53,539: 19,111, 17,616, 16,812 | 0; 0; 0 |
+| `inherited` | Guardrails | 1,467: flagged 1,158; gate 9, 0, 275, 9; last year 10; no living spending 0; stopped whole 6; moved, no fall 0 (stopped part-way 8; flagged, not taken 0) | 16,058: flagged 14,744; gate 58, 0, 516, 27; last year 594; no living spending 0; stopped whole 119; moved, no fall 0 (stopped part-way 50; flagged, not taken 0) | 3,228: flagged 3,223; stopped whole at the plan 0; moved, no rise 5 (last year 5); trimmed to the plan 0 | 53,539: 31,938, 5,585, 16,016 | 0; 0; 0 |
+| `inherited` | Guardrails, skip off | 2,589: flagged 2,336; gate 7, 0, 232, 0; last year 10; no living spending 0; stopped whole 4; moved, no fall 0 (stopped part-way 16; flagged, not taken 0) | — | 2,712: flagged 2,708; stopped whole at the plan 0; moved, no rise 4 (last year 4); trimmed to the plan 0 | 53,527: 19,288, 17,109, 17,130 | 0; 0; 0 |
+| `mortgage` | Guardrails | 1,421: flagged 1,346; gate 0, 0, 0, 0; last year 7; no living spending 0; stopped whole 68; moved, no fall 0 (stopped part-way 62; flagged, not taken 0) | 14,439: flagged 13,645; gate 2, 1, 2, 0; last year 344; no living spending 0; stopped whole 445; moved, no fall 0 (stopped part-way 80; flagged, not taken 0) | 3,551: flagged 3,550; stopped whole at the plan 0; moved, no rise 1 (last year 1); trimmed to the plan 0 | 47,943: 27,671, 5,547, 14,725 | 0; 0; 0 |
+| `mortgage` | Guardrails, skip off | 2,772: flagged 2,651; gate 0, 0, 0, 0; last year 13; no living spending 0; stopped whole 108; moved, no fall 0 (stopped part-way 109; flagged, not taken 0) | — | 2,833: flagged 2,832; stopped whole at the plan 0; moved, no rise 1 (last year 1); trimmed to the plan 0 | 45,989: 16,476, 15,994, 13,519 | 0; 0; 0 |
+| `homesale` | Guardrails | 1,070: flagged 956; gate 6, 0, 97, 3; last year 6; no living spending 0; stopped whole 2; moved, no fall 0 (stopped part-way 6; flagged, not taken 0) | 16,044: flagged 14,984; gate 43, 0, 332, 21; last year 593; no living spending 0; stopped whole 71; moved, no fall 0 (stopped part-way 37; flagged, not taken 0) | 3,133: flagged 3,131; stopped whole at the plan 0; moved, no rise 2 (last year 2); trimmed to the plan 0 | 53,510: 32,246, 5,667, 15,597 | 0; 0; 0 |
+| `homesale` | Guardrails, skip off | 2,254: flagged 2,148; gate 5, 0, 88, 0; last year 10; no living spending 0; stopped whole 3; moved, no fall 0 (stopped part-way 10; flagged, not taken 0) | — | 2,505: flagged 2,503; stopped whole at the plan 0; moved, no rise 2 (last year 2); trimmed to the plan 0 | 53,451: 18,830, 18,239, 16,382 | 0; 0; 0 |
+| `date` | Guardrails | 27,997: flagged 23,159; gate 242, 0, 3,509, 80; last year 166; no living spending 0; stopped whole 841; moved, no fall 0 (stopped part-way 1,786; flagged, not taken 0) | 135,879: flagged 116,776; gate 747, 0, 5,118, 489; last year 5,343; no living spending 0; stopped whole 7,406; moved, no fall 0 (stopped part-way 1,116; flagged, not taken 0) | 23,770: flagged 23,664; stopped whole at the plan 0; moved, no rise 106 (last year 106); trimmed to the plan 0 | 386,207: 238,263, 37,175, 110,769 | 0; 0; 0 |
+| `date` | Guardrails, skip off | 35,063: flagged 30,953; gate 203, 0, 2,998, 0; last year 201; no living spending 0; stopped whole 708; moved, no fall 0 (stopped part-way 2,274; flagged, not taken 0) | — | 21,250: flagged 21,155; stopped whole at the plan 0; moved, no rise 95 (last year 95); trimmed to the plan 0 | 383,984: 181,508, 84,296, 118,180 | 0; 0; 0 |
+| `date65` | Guardrails | 33,610: flagged 22,477; gate 510, 0, 9,385, 312; last year 128; no living spending 0; stopped whole 798; moved, no fall 0 (stopped part-way 436; flagged, not taken 0) | 151,239: flagged 128,275; gate 1,412, 0, 11,075, 767; last year 5,620; no living spending 0; stopped whole 4,090; moved, no fall 0 (stopped part-way 1,018; flagged, not taken 0) | 42,176: flagged 42,109; stopped whole at the plan 0; moved, no rise 67 (last year 61); trimmed to the plan 0 | 429,424: 246,515, 36,515, 146,394 | 0; 0; 0 |
+| `date65` | Guardrails, skip off | 43,004: flagged 33,829; gate 436, 0, 7,917, 0; last year 161; no living spending 0; stopped whole 661; moved, no fall 0 (stopped part-way 515; flagged, not taken 0) | — | 37,726: flagged 37,671; stopped whole at the plan 0; moved, no rise 55 (last year 55); trimmed to the plan 0 | 428,832: 198,857, 74,815, 155,160 | 0; 0; 0 |
+| `dip` | Guardrails | 77,806: flagged 10,266; gate 0, 0, 0, 0; last year 264; no living spending 0; stopped whole 67,276; moved, no fall 0 (stopped part-way 2,057; flagged, not taken 0) | 161,608: flagged 77,674; gate 0, 0, 0, 0; last year 5,010; no living spending 0; stopped whole 78,924; moved, no fall 0 (stopped part-way 2,506; flagged, not taken 0) | 48,363: flagged 46,627; stopped whole at the plan 0; moved, no rise 1,736 (last year 113); trimmed to the plan 0 | 461,130: 176,550, 111,759, 172,821 | 150,924; 10,075; 150,924 |
+| `dip` | Guardrails, skip off | 86,576: flagged 14,459; gate 0, 0, 0, 0; last year 272; no living spending 0; stopped whole 71,845; moved, no fall 0 (stopped part-way 2,855; flagged, not taken 0) | — | 43,673: flagged 41,633; stopped whole at the plan 0; moved, no rise 2,040 (last year 92); trimmed to the plan 0 | 459,726: 86,040, 196,150, 177,536 | 79,560; 4,271; 79,560 |
+| `datesplit` | Guardrails | 15,465: flagged 11,586; gate 0, 0, 0, 0; last year 94; no living spending 0; stopped whole 3,785; moved, no fall 0 (stopped part-way 1,845; flagged, not taken 0) | 121,746: flagged 102,953; gate 0, 0, 0, 0; last year 4,609; no living spending 0; stopped whole 14,184; moved, no fall 0 (stopped part-way 1,802; flagged, not taken 0) | 12,004: flagged 11,955; stopped whole at the plan 0; moved, no rise 49 (last year 49); trimmed to the plan 0 | 389,502: 261,441, 43,821, 84,240 | 16,713; 2,144; 16,713 |
+| `datesplit` | Guardrails, skip off | 21,999: flagged 18,305; gate 0, 0, 0, 0; last year 126; no living spending 0; stopped whole 3,568; moved, no fall 0 (stopped part-way 2,028; flagged, not taken 0) | — | 10,361: flagged 10,315; stopped whole at the plan 0; moved, no rise 46 (last year 46); trimmed to the plan 0 | 387,005: 148,662, 146,402, 91,941 | 15,937; 1,956; 15,937 |
+| `daterepeat` | Guardrails | 65,014: flagged 9,076; gate 0, 0, 0, 0; last year 274; no living spending 0; stopped whole 55,664; moved, no fall 0 (stopped part-way 2,103; flagged, not taken 0) | 150,188: flagged 71,702; gate 0, 0, 0, 0; last year 4,962; no living spending 0; stopped whole 73,524; moved, no fall 0 (stopped part-way 2,321; flagged, not taken 0) | 42,189: flagged 40,546; stopped whole at the plan 0; moved, no rise 1,643 (last year 104); trimmed to the plan 0 | 428,417: 161,660, 107,547, 159,210 | 137,270; 9,503; 137,270 |
+| `daterepeat` | Guardrails, skip off | 72,154: flagged 12,656; gate 0, 0, 0, 0; last year 286; no living spending 0; stopped whole 59,212; moved, no fall 0 (stopped part-way 2,784; flagged, not taken 0) | — | 38,569: flagged 36,604; stopped whole at the plan 0; moved, no rise 1,965 (last year 96); trimmed to the plan 0 | 427,080: 77,365, 185,787, 163,928 | 71,063; 4,132; 71,063 |
+| `datefixed` | Guardrails | 112,240: flagged 11,225; gate 2,851, 4,735, 75,743, 145; last year 240; no living spending 0; stopped whole 17,301; moved, no fall 0 (stopped part-way 984; flagged, not taken 0) | 194,735: flagged 84,358; gate 5,447, 4,448, 62,560, 362; last year 4,260; no living spending 0; stopped whole 33,300; moved, no fall 0 (stopped part-way 1,476; flagged, not taken 0) | 66,691: flagged 58,544; stopped whole at the plan 4,313; moved, no rise 3,834 (last year 141); trimmed to the plan 1,707 | 555,825: 203,545, 108,294, 243,986 | 178,070; 10,727; 178,070 |
+| `datefixed` | Guardrails, skip off | 123,623: flagged 17,611; gate 2,926, 5,259, 78,435, 0; last year 252; no living spending 0; stopped whole 19,140; moved, no fall 0 (stopped part-way 2,067; flagged, not taken 0) | — | 59,795: flagged 52,512; stopped whole at the plan 4,266; moved, no rise 3,017 (last year 137); trimmed to the plan 437 | 555,359: 100,439, 226,959, 227,961 | 94,054; 4,266; 94,054 |
+
+##### The reported figures (they clear nothing)
+
+| Seed | Rule | The plan as entered lasts (of 10) | Lasting under the rule (of 10) (the base / this arm) | Futures with a counted cut; cuts (the base / this arm) | Futures with a raise; raises (the base / this arm) | Skips (the base / this arm) | The deepest year at the 1-in-10 future (the base / this arm) | Futures with a year at the essentials (the base / this arm) | Line 4 (a covered watched year, the multiplier under 1, savings at or above the steady path): years; the worst year | Years under the plan; of them with income not kept; those dollars | Futures with a year above the plan (the base / this arm) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 88.05% (9) | 99.10% (9) / 97.85% (9) | 289; 310 / 717; 1,104 | 1,440; 2,855 / 1,226; 3,329 | 16,015 / 14,783 | 75.06% / 67.03% | 3 / 45 | 147; year 20 (first person 86): 16 futures, 0.80% of all (0.98% of the 1,626 with a rule year then); the highest share of a year’s own futures: year 21, 16 of 1,556 (1.03%) | 31,571; 0; $0 | 1,230 / 1,038 |
+| `retired` | Guardrails, skip off | 88.05% (9) | 95.50% (9) / 94.45% (9) | 1,164; 1,666 / 1,115; 2,373 | 1,201; 2,232 / 1,090; 2,723 | — | 81.00% / 72.90% | 0 / 12 | 63; year 20 (first person 86): 9 futures, 0.45% of all (0.55% of the 1,626 with a rule year then); the highest share of a year’s own futures: year 21, 9 of 1,556 (0.58%) | 19,505; 0; $0 | 921 / 922 |
+| `borderline` | Guardrails | 68.15% (7) | 89.95% (9) / 93.70% (9) | 284; 304 / 527; 817 | 318; 434 / 360; 479 | 13,485 / 12,863 | 73.32% / 68.10% | 3 / 69 | 0; none | 37,055; 0; $0 | 314 / 315 |
+| `borderline` | Guardrails, skip off | 68.15% (7) | 77.65% (8) / 83.15% (8) | 851; 1,234 / 850; 1,737 | 259; 344 / 276; 362 | — | 81.00% / 72.90% | 0 / 45 | 0; none | 14,708; 0; $0 | 240 / 239 |
+| `offtracktypical` | Guardrails | 28.00% (3) | 29.40% (3) / 33.35% (3) | 577; 719 / 752; 1,351 | 1,071; 2,131 / 1,109; 2,395 | 12,229 / 12,108 | 72.73% / 64.95% | 5 / 102 | 0; none | 26,487; 0; $0 | 963 / 927 |
+| `offtracktypical` | Guardrails, skip off | 28.00% (3) | 22.90% (2) / 26.15% (3) | 1,147; 2,094 / 1,139; 2,743 | 879; 1,668 / 929; 1,929 | — | 72.90% / 65.61% | 1 / 103 | 0; none | 14,848; 0; $0 | 772 / 776 |
+| `failing` | Guardrails | 0.00% (0) | 0.00% (0) / 0.00% (0) | 0; 0 / 0; 0 | 0; 0 / 0; 0 | 0 / 0 | — / — | 0 / 0 | 0; none | 0; 0; $0 | 0 / 0 |
+| `failing` | Guardrails, skip off | 0.00% (0) | 0.00% (0) / 0.00% (0) | 0; 0 / 0; 0 | 0; 0 / 0; 0 | — | — / — | 0 / 0 | 0; none | 0; 0; $0 | 0 / 0 |
+| `budget` | Guardrails | 70.10% (7) | 89.45% (9) / 91.30% (9) | 313; 348 / 534; 775 | 345; 472 / 382; 513 | 13,485 / 12,040 | 73.79% / 72.93% | 217 / 368 | 0; none | 36,488; 0; $0 | 340 / 342 |
+| `budget` | Guardrails, skip off | 70.10% (7) | 79.60% (8) / 82.15% (8) | 854; 1,269 / 850; 1,669 | 291; 388 / 303; 401 | — | 81.00% / 72.90% | 83 / 233 | 0; none | 14,552; 0; $0 | 272 / 271 |
+| `surpluswidestrelief` | Guardrails | 95.25% (9) | 99.25% (9) / 99.40% (9) | 36; 36 / 125; 180 | 182; 199 / 183; 208 | 6,388 / 5,718 | 85.40% / 84.05% | 0 / 0 | 90; year 25 (first person 91): 8 futures, 0.40% of all (0.67% of the 1,194 with a rule year then); the highest share of a year’s own futures: year 29, 7 of 710 (0.99%) | 14,654; 0; $0 | 159 / 157 |
+| `surpluswidestrelief` | Guardrails, skip off | 95.25% (9) | 96.70% (9) / 97.25% (9) | 214; 240 / 214; 378 | 148; 162 / 146; 164 | — | 99.00% / 99.00% | 0 / 0 | 23; year 19 (first person 85): 3 futures, 0.15% of all (0.18% of the 1,677 with a rule year then); the highest share of a year’s own futures: year 20, 3 of 1,623 (0.18%) | 2,745; 0; $0 | 122 / 122 |
+| `health` | Guardrails | 94.50% (9) | 99.90% (9) / 99.85% (9) | 803; 1,232 / 920; 1,782 | 1,738; 5,326 / 1,514; 5,590 | 19,173 / 17,726 | 66.69% / 59.75% | 36 / 150 | 31; year 27 (first person 88): 6 futures, 0.30% of all (0.39% of the 1,528 with a rule year then); the highest share of a year’s own futures: year 41, 1 of 197 (0.51%) | 35,050; 0; $0 | 1,290 / 1,218 |
+| `health` | Guardrails, skip off | 94.50% (9) | 99.55% (9) / 99.45% (9) | 1,291; 2,781 / 1,257; 3,313 | 1,522; 4,233 / 1,361; 4,620 | — | 72.90% / 64.95% | 1 / 14 | 23; year 26 (first person 87): 3 futures, 0.15% of all (0.19% of the 1,599 with a rule year then); the highest share of a year’s own futures: year 27, 3 of 1,528 (0.20%) | 24,337; 0; $0 | 1,115 / 1,106 |
+| `healthss` | Guardrails | 100.00% (9) | 100.00% (9) / 100.00% (9) | 328; 369 / 498; 579 | 1,404; 2,707 / 1,258; 2,906 | 15,035 / 13,799 | 78.92% / 77.49% | 0 / 0 | 2,011; year 9 (first person 71): 114 futures, 5.70% of all (5.74% of the 1,986 with a rule year then); the highest share of a year’s own futures: year 47, 1 of 13 (7.69%) | 36,536; 0; $0 | 1,376 / 1,194 |
+| `healthss` | Guardrails, skip off | 100.00% (9) | 100.00% (9) / 100.00% (9) | 1,228; 1,577 / 1,170; 1,502 | 1,201; 2,182 / 1,121; 2,378 | — | 89.10% / 90.00% | 0 / 0 | 1,547; year 9 (first person 71): 80 futures, 4.00% of all (4.03% of the 1,986 with a rule year then) | 23,535; 0; $0 | 993 / 973 |
+| `healthgap` | Guardrails | 58.15% (6) | 84.70% (9) / 86.60% (9) | 1,249; 2,797 / 1,297; 3,375 | 1,617; 7,236 / 1,618; 7,302 | 27,834 / 25,364 | 57.84% / 57.84% | 291 / 382 | 96; year 29 (first person 90): 12 futures, 0.60% of all (0.62% of the 1,946 with a rule year then) | 53,707; 0; $0 | 1,295 / 1,284 |
+| `healthgap` | Guardrails, skip off | 58.15% (6) | 71.10% (7) / 74.70% (8) | 1,620; 5,316 / 1,630; 6,009 | 1,445; 5,678 / 1,471; 5,760 | — | 59.05% / 57.84% | 108 / 222 | 33; year 27 (first person 88): 5 futures, 0.25% of all (0.25% of the 1,981 with a rule year then) | 40,528; 0; $0 | 1,182 / 1,181 |
+| `healthline` | Guardrails | 94.90% (9) | 99.90% (9) / 99.90% (9) | 807; 1,327 / 914; 1,788 | 1,749; 5,398 / 1,510; 5,528 | 19,158 / 17,722 | 66.18% / 59.37% | 43 / 158 | 32; year 27 (first person 88): 6 futures, 0.30% of all (0.39% of the 1,528 with a rule year then); the highest share of a year’s own futures: year 41, 1 of 197 (0.51%) | 35,321; 0; $0 | 1,282 / 1,207 |
+| `healthline` | Guardrails, skip off | 94.90% (9) | 99.65% (9) / 99.55% (9) | 1,279; 2,813 / 1,250; 3,313 | 1,530; 4,240 / 1,348; 4,539 | — | 72.90% / 64.95% | 1 / 15 | 24; year 27 (first person 88): 4 futures, 0.20% of all (0.26% of the 1,528 with a rule year then) | 24,439; 0; $0 | 1,114 / 1,102 |
+| `surplus` | Guardrails | 100.00% (9) | 100.00% (9) / 100.00% (9) | 540; 710 / 564; 657 | 1,553; 3,319 / 1,081; 2,867 | 14,272 / 12,779 | 78.30% / 76.47% | 0 / 0 | 1,254; year 19 (first person 85): 92 futures, 4.60% of all (5.48% of the 1,679 with a rule year then) | 32,431; 0; $0 | 1,463 / 996 |
+| `surplus` | Guardrails, skip off | 100.00% (9) | 100.00% (9) / 100.00% (9) | 1,182; 2,086 / 1,064; 1,340 | 1,401; 2,996 / 974; 2,404 | — | 81.00% / 90.00% | 1 / 0 | 1,255; year 19 (first person 85): 75 futures, 3.75% of all (4.47% of the 1,679 with a rule year then) | 19,111; 0; $0 | 915 / 905 |
+| `inherited` | Guardrails | 98.90% (9) | 100.00% (9) / 100.00% (9) | 437; 510 / 722; 1,157 | 1,460; 2,995 / 1,185; 3,223 | 16,017 / 14,744 | 73.30% / 65.99% | 3 / 58 | 129; year 21 (first person 87): 12 futures, 0.60% of all (0.77% of the 1,556 with a rule year then); the highest share of a year’s own futures: year 31, 5 of 484 (1.03%) | 31,938; 0; $0 | 1,175 / 1,018 |
+| `inherited` | Guardrails, skip off | 98.90% (9) | 99.95% (9) / 99.85% (9) | 1,181; 1,840 / 1,081; 2,336 | 1,247; 2,421 / 1,071; 2,708 | — | 81.00% / 72.90% | 0 / 16 | 65; year 21 (first person 87): 7 futures, 0.35% of all (0.45% of the 1,556 with a rule year then); the highest share of a year’s own futures: year 31, 3 of 484 (0.62%) | 19,288; 0; $0 | 940 / 930 |
+| `mortgage` | Guardrails | 47.40% (5) | 51.65% (5) / 56.75% (6) | 581; 752 / 752; 1,342 | 1,322; 3,271 / 1,259; 3,550 | 14,173 / 13,645 | 71.41% / 63.43% | 17 / 136 | 9; year 31 (first person 97): 2 futures, 0.10% of all (1.36% of the 147 with a rule year then); the highest share of a year’s own futures: year 36, 1 of 35 (2.86%) | 28,182; 0; $0 | 1,109 / 1,054 |
+| `mortgage` | Guardrails, skip off | 47.40% (5) | 43.15% (4) / 47.50% (5) | 1,135; 2,078 / 1,123; 2,651 | 1,107; 2,522 / 1,091; 2,832 | — | 72.90% / 65.61% | 12 / 109 | 7; year 30 (first person 96): 1 futures, 0.05% of all (0.78% of the 128 with a rule year then); the highest share of a year’s own futures: year 36, 1 of 19 (5.26%) | 16,936; 0; $0 | 919 / 924 |
+| `homesale` | Guardrails | 97.25% (9) | 99.90% (9) / 99.80% (9) | 465; 552 / 642; 955 | 1,548; 3,043 / 1,236; 3,131 | 16,028 / 14,984 | 74.68% / 67.76% | 2 / 43 | 79; year 21 (first person 87): 10 futures, 0.50% of all (0.64% of the 1,556 with a rule year then) | 32,246; 0; $0 | 1,217 / 1,043 |
+| `homesale` | Guardrails, skip off | 97.25% (9) | 99.55% (9) / 98.95% (9) | 1,120; 1,764 / 1,066; 2,148 | 1,281; 2,347 / 1,067; 2,503 | — | 81.00% / 72.90% | 0 / 10 | 50; year 18 (first person 84): 5 futures, 0.25% of all (0.29% of the 1,742 with a rule year then); the highest share of a year’s own futures: year 31, 2 of 480 (0.42%) | 18,832; 0; $0 | 926 / 913 |
+| `date` | Guardrails | 86.99% (9) | 95.53% (9) / 96.54% (9) | 8,994; 15,984 / 9,590; 23,149 | 10,581; 22,575 / 10,240; 23,664 | 134,002 / 116,776 | 61.78% / 60.00% | 1,048 / 2,661 | 736; year 29 (first person 87): 72 futures, 0.45% of all (0.63% of the 11,365 with a rule year then); the highest share of a year’s own futures: year 30, 72 of 10,667 (0.67%) | 238,762; 0; $0 | 8,457 / 8,083 |
+| `date` | Guardrails, skip off | 86.99% (9) | 93.50% (9) / 94.76% (9) | 11,143; 25,559 / 10,771; 30,953 | 9,994; 20,510 / 9,636; 21,155 | — | 72.17% / 60.00% | 544 / 2,016 | 401; year 27 (first person 85): 40 futures, 0.25% of all (0.32% of the 12,584 with a rule year then); the highest share of a year’s own futures: year 30, 40 of 10,556 (0.38%) | 182,068; 0; $0 | 7,553 / 7,471 |
+| `date65` | Guardrails | 92.29% (9) | 99.71% (9) / 99.64% (9) | 9,096; 13,911 / 10,402; 22,437 | 13,127; 38,015 / 11,695; 42,109 | 147,694 / 128,275 | 65.46% / 60.35% | 511 / 1,448 | 1,842; year 20 (first person 86): 161 futures, 1.01% of all (1.22% of the 13,149 with a rule year then); the highest share of a year’s own futures: year 23, 139 of 11,198 (1.24%) | 246,546; 0; $0 | 10,197 / 9,282 |
+| `date65` | Guardrails, skip off | 92.29% (9) | 98.99% (9) / 98.85% (9) | 12,383; 28,101 / 11,946; 33,829 | 12,441; 34,246 / 11,127; 37,671 | — | 72.17% / 65.61% | 119 / 515 | 1,165; year 19 (first person 85): 111 futures, 0.69% of all (0.81% of the 13,658 with a rule year then); the highest share of a year’s own futures: year 23, 92 of 11,197 (0.82%) | 198,921; 0; $0 | 9,142 / 8,900 |
+| `dip` | Guardrails | 88.65% (9) **short** | 88.44% (9) / 87.71% (9) | 7,304; 9,708 / 6,905; 10,062 | 10,051; 37,949 / 10,096; 46,627 | 161,961 / 77,674 | 84.51% / 84.51% | 13,163 / 10,075 | 0; none | 25,627; 0; $0 | 9,950 / 10,023 |
+| `dip` | Guardrails, skip off | 88.65% (9) **short** | 87.77% (9) / 86.98% (9) | 9,342; 14,011 / 8,905; 14,459 | 9,881; 35,024 / 9,615; 41,633 | — | 90.00% / 90.00% | 11,569 / 4,271 | 0; none | 6,481; 0; $0 | 9,822 / 9,615 |
+| `datesplit` | Guardrails | 85.31% (9) | 93.09% (9) / 93.79% (9) | 5,466; 8,014 / 6,567; 11,519 | 6,760; 11,411 / 6,991; 11,955 | 121,484 / 102,953 | 73.68% / 69.70% | 3,024 / 4,113 | 0; none | 262,417; 0; $0 | 6,201 / 6,049 |
+| `datesplit` | Guardrails, skip off | 85.31% (9) | 90.66% (9) / 91.55% (9) | 8,589; 16,076 / 8,412; 18,305 | 6,096; 10,026 / 6,210; 10,315 | — | 73.68% / 72.90% | 1,613 / 2,811 | 0; none | 149,516; 0; $0 | 5,274 / 5,258 |
+| `daterepeat` | Guardrails | 88.08% (9) **short** | 87.55% (9) / 86.97% (9) | 6,637; 7,994 / 6,632; 8,909 | 9,807; 33,479 / 9,900; 40,546 | 150,566 / 71,702 | 85.17% / 84.51% | 13,080 / 9,503 | 0; none | 24,394; 0; $0 | 9,733 / 9,839 |
+| `daterepeat` | Guardrails, skip off | 88.08% (9) **short** | 87.00% (9) / 86.02% (9) | 9,172; 12,609 / 8,451; 12,656 | 9,703; 31,677 / 9,455; 36,604 | — | 90.00% / 90.00% | 11,533 / 4,132 | 0; none | 6,305; 0; $0 | 9,615 / 9,444 |
+| `datefixed` | Guardrails | 95.19% (9) | 95.69% (9) / 95.70% (9) | 6,765; 8,810 / 7,232; 11,157 | 10,087; 52,649 / 9,896; 58,544 | 123,048 / 84,358 | 84.51% / 84.51% | 12,941 / 10,727 | 15,323; year 7 (first person 64): 1,559 futures, 9.74% of all (9.74% of the 16,000 with a rule year then); the highest share of a year’s own futures: year 47, 70 of 548 (12.77%) | 25,475; 0; $0 | 10,065 / 9,857 |
+| `datefixed` | Guardrails, skip off | 95.19% (9) | 95.43% (9) / 95.39% (9) | 10,066; 15,754 / 9,799; 17,611 | 10,005; 48,183 / 9,680; 52,512 | — | 90.00% / 90.00% | 9,796 / 4,266 | 8,299; year 7 (first person 64): 617 futures, 3.86% of all (3.86% of the 16,000 with a rule year then); the highest share of a year’s own futures: year 49, 25 of 281 (8.90%) | 6,385; 0; $0 | 9,981 / 9,680 |
+
+- **H4 (skip on: lasting at or above the plan as entered on every seed, no exception; skip off: `offtracktypical` at or above 22.90%, `mortgage` at or above 43.15%, every other seed at or above as entered) (4 rows): FAILS.**  Fails on: dip Guardrails: 87.71% against 88.65%; dip Guardrails, skip off: 86.98% against 88.65%; daterepeat Guardrails: 86.97% against 88.08%; daterepeat Guardrails, skip off: 86.02% against 88.08%.
+- **H5 (no "of 10" count falls against the base) (0 rows): holds.** None on any seed, either setting.
+
+Lasting share below the base (T-L's seeds and settings where the base is the rule as built): retired Guardrails: 99.10% to 97.85% (25 futures of 2,000); retired Guardrails, skip off: 95.50% to 94.45% (21 futures of 2,000); health Guardrails: 99.90% to 99.85% (1 futures of 2,000); health Guardrails, skip off: 99.55% to 99.45% (2 futures of 2,000); healthline Guardrails, skip off: 99.65% to 99.55% (2 futures of 2,000); inherited Guardrails, skip off: 99.95% to 99.85% (2 futures of 2,000); homesale Guardrails: 99.90% to 99.80% (2 futures of 2,000); homesale Guardrails, skip off: 99.55% to 98.95% (12 futures of 2,000); date65 Guardrails: 99.71% to 99.64% (12 futures of 16,000); date65 Guardrails, skip off: 98.99% to 98.85% (23 futures of 16,000); dip Guardrails: 88.44% to 87.71% (118 futures of 16,000); dip Guardrails, skip off: 87.77% to 86.98% (127 futures of 16,000); daterepeat Guardrails: 87.55% to 86.97% (93 futures of 16,000); daterepeat Guardrails, skip off: 87.00% to 86.02% (156 futures of 16,000); datefixed Guardrails, skip off: 95.43% to 95.39% (6 futures of 16,000).
+
+
+G1 and G2 on the final form (the tree as committed; the give-back planted out):
+
+
+G1. A digest per future covers every field of every rule-track row except the four the record alone moves (spending, income not kept, living spending taken, the at-essentials flag), then the multiplier each rule year opened with. "With; without" pairs read the tree with the give-back first.
+
+| Seed | Setting | Futures read | Futures whose money is equal to the bit | The many-futures run, tax loop | The many-futures run, spine loop | Futures whose record moved | The reading’s record fields: tax loop; spine | Terms proof, rows / off (with; without) | Flags replayed, years / off (with; without) | G1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `retired` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 188 | moved; — | 53,367 / 0; 53,367 / 0 | 53,324 / 0; 53,324 / 0 | holds |
+| `retired` | skip off | 2,000 | 2,000 | equal | equal | 137 | moved; moved | 53,089 / 0; 53,089 / 0 | 52,978 / 0; 52,978 / 0 | holds |
+| `borderline` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 46,873 / 0; 46,873 / 0 | 46,747 / 0; 46,747 / 0 | holds |
+| `borderline` | skip off | 2,000 | 2,000 | equal | equal | 0 | same; same | 45,863 / 0; 45,863 / 0 | 45,526 / 0; 45,526 / 0 | holds |
+| `offtracktypical` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 43,291 / 0; 43,291 / 0 | 41,958 / 0; 41,958 / 0 | holds |
+| `offtracktypical` | skip off | 2,000 | 2,000 | equal | equal | 0 | same; same | 41,297 / 0; 41,297 / 0 | 39,820 / 0; 39,820 / 0 | holds |
+| `failing` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 2,000 / 0; 2,000 / 0 | 0 / 0; 0 / 0 | holds |
+| `failing` | skip off | 2,000 | 2,000 | equal | equal | 0 | same; same | 2,000 / 0; 2,000 / 0 | 0 / 0; 0 / 0 | holds |
+| `budget` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 46,619 / 0; 46,619 / 0 | 46,445 / 0; 46,445 / 0 | holds |
+| `budget` | skip off | 2,000 | 2,000 | equal | equal | 0 | same; same | 45,891 / 0; 45,891 / 0 | 45,534 / 0; 45,534 / 0 | holds |
+| `surpluswidestrelief` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 35 | moved; — | 53,478 / 0; 53,478 / 0 | 53,466 / 0; 53,466 / 0 | holds |
+| `surpluswidestrelief` | skip off | 2,000 | 2,000 | equal | equal | 14 | moved; same | 53,340 / 0; 53,340 / 0 | 53,285 / 0; 53,285 / 0 | holds |
+| `health` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 182 | moved; — | 64,659 / 0; 64,659 / 0 | 64,656 / 0; 64,656 / 0 | holds |
+| `health` | skip off | 2,000 | 2,000 | equal | equal | 155 | moved; moved | 64,631 / 0; 64,631 / 0 | 64,620 / 0; 64,620 / 0 | holds |
+| `healthss` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 1,073 | moved; — | 60,620 / 0; 60,620 / 0 | 60,620 / 0; 60,620 / 0 | holds |
+| `healthss` | skip off | 2,000 | 2,000 | equal | equal | 945 | moved; moved | 60,620 / 0; 60,620 / 0 | 60,620 / 0; 60,620 / 0 | holds |
+| `healthgap` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 118 | moved; — | 94,268 / 0; 94,268 / 0 | 94,000 / 0; 94,000 / 0 | holds |
+| `healthgap` | skip off | 2,000 | 2,000 | equal | equal | 71 | same; same | 91,977 / 0; 91,977 / 0 | 91,471 / 0; 91,471 / 0 | holds |
+| `healthline` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 191 | moved; — | 64,660 / 0; 64,660 / 0 | 64,658 / 0; 64,658 / 0 | holds |
+| `healthline` | skip off | 2,000 | 2,000 | equal | equal | 161 | moved; moved | 64,645 / 0; 64,645 / 0 | 64,636 / 0; 64,636 / 0 | holds |
+| `surplus` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 823 | moved; — | 53,539 / 0; 53,539 / 0 | 53,539 / 0; 53,539 / 0 | holds |
+| `surplus` | skip off | 2,000 | 2,000 | equal | equal | 61 | moved; moved | 53,539 / 0; 53,539 / 0 | 53,539 / 0; 53,539 / 0 | holds |
+| `inherited` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 212 | moved; — | 53,539 / 0; 53,539 / 0 | 53,539 / 0; 53,539 / 0 | holds |
+| `inherited` | skip off | 2,000 | 2,000 | equal | equal | 145 | moved; moved | 53,530 / 0; 53,530 / 0 | 53,527 / 0; 53,527 / 0 | holds |
+| `mortgage` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 7 | same; — | 48,808 / 0; 48,808 / 0 | 47,943 / 0; 47,943 / 0 | holds |
+| `mortgage` | skip off | 2,000 | 2,000 | equal | equal | 5 | same; same | 47,039 / 0; 47,039 / 0 | 45,989 / 0; 45,989 / 0 | holds |
+| `homesale` | skip on | 2,000 | 2,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 155 | moved; — | 53,514 / 0; 53,514 / 0 | 53,510 / 0; 53,510 / 0 | holds |
+| `homesale` | skip off | 2,000 | 2,000 | equal | equal | 106 | moved; moved | 53,472 / 0; 53,472 / 0 | 53,451 / 0; 53,451 / 0 | holds |
+| `date` | skip on | 16,000 | 16,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 2,121 | moved; — | 386,761 / 0; 386,761 / 0 | 386,207 / 0; 386,207 / 0 | holds |
+| `date` | skip off | 16,000 | 16,000 | equal | equal | 1,686 | moved; moved | 384,822 / 0; 384,822 / 0 | 383,984 / 0; 383,984 / 0 | holds |
+| `date65` | skip on | 16,000 | 16,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 3,878 | moved; — | 429,482 / 0; 429,482 / 0 | 429,424 / 0; 429,424 / 0 | holds |
+| `date65` | skip off | 16,000 | 16,000 | equal | equal | 3,137 | moved; moved | 429,016 / 0; 429,016 / 0 | 428,832 / 0; 428,832 / 0 | holds |
+| `dip` | skip on | 16,000 | 16,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 463,097 / 0; 463,097 / 0 | 461,130 / 0; 461,130 / 0 | holds |
+| `dip` | skip off | 16,000 | 16,000 | equal | equal | 0 | same; same | 461,810 / 0; 461,810 / 0 | 459,726 / 0; 459,726 / 0 | holds |
+| `datesplit` | skip on | 16,000 | 16,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 390,496 / 0; 390,496 / 0 | 389,502 / 0; 389,502 / 0 | holds |
+| `datesplit` | skip off | 16,000 | 16,000 | equal | equal | 0 | same; same | 388,357 / 0; 388,357 / 0 | 387,005 / 0; 387,005 / 0 | holds |
+| `daterepeat` | skip on | 16,000 | 16,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 430,502 / 0; 430,502 / 0 | 428,417 / 0; 428,417 / 0 | holds |
+| `daterepeat` | skip off | 16,000 | 16,000 | equal | equal | 0 | same; same | 429,316 / 0; 429,316 / 0 | 427,080 / 0; 427,080 / 0 | holds |
+| `datefixed` | skip on | 16,000 | 16,000 | equal | not run: spendingRule skip needs the tax overlay (its size is the price index’s rate for the year, which reads the plan’s build year) | 0 | same; — | 556,513 / 0; 556,513 / 0 | 555,825 / 0; 555,825 / 0 | holds |
+| `datefixed` | skip off | 16,000 | 16,000 | equal | equal | 0 | same; same | 556,096 / 0; 556,096 / 0 | 555,359 / 0; 555,359 / 0 | holds |
+
+
+G2 and what the give-back moved. "With; without" as above.
+
+| Seed | Setting | Years the multiplier asked for less than the plan | Of those, recorded deeper than the year’s draw (with; without) | Years the give-back’s formula bites (with; without) | Years income covers the plan whole / of those with the multiplier under the plan (with) | Futures with one | Dollars given back | Years under the plan (with; without) | Of those, with income not kept (with; without) | Years the multiplier asked past the cuttable dollars / flagged at the essentials (with; without) | G2 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `retired` | skip on | 31,571 | 0; 1,729 | 1,729; 1,729 | 0 / 0 | 188 | $2,390,291 | 31,571; 31,571 | 0 ($0); 1,729 ($2,390,291) | 0 / 288; 0 / 288 | holds |
+| `retired` | skip off | 19,505 | 0; 1,364 | 1,364; 1,364 | 0 / 0 | 137 | $3,863,467 | 19,505; 19,505 | 0 ($0); 1,364 ($3,863,467) | 0 / 113; 0 / 113 | holds |
+| `borderline` | skip on | 37,055 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 37,055; 37,055 | 0 ($0); 0 ($0) | 0 / 673; 0 / 673 | holds |
+| `borderline` | skip off | 14,708 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 14,708; 14,708 | 0 ($0); 0 ($0) | 0 / 628; 0 / 628 | holds |
+| `offtracktypical` | skip on | 26,487 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 26,487; 26,487 | 0 ($0); 0 ($0) | 0 / 968; 0 / 968 | holds |
+| `offtracktypical` | skip off | 14,848 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 14,848; 14,848 | 0 ($0); 0 ($0) | 0 / 1,132; 0 / 1,132 | holds |
+| `failing` | skip on | 0 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 0; 0 | 0 ($0); 0 ($0) | 0 / 0; 0 / 0 | holds |
+| `failing` | skip off | 0 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 0; 0 | 0 ($0); 0 ($0) | 0 / 0; 0 / 0 | holds |
+| `budget` | skip on | 36,488 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 36,488; 36,488 | 0 ($0); 0 ($0) | 1,312 / 3,454; 1,312 / 3,454 | holds |
+| `budget` | skip off | 14,552 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 14,552; 14,552 | 0 ($0); 0 ($0) | 1,490 / 2,728; 1,490 / 2,728 | holds |
+| `surpluswidestrelief` | skip on | 14,654 | 0; 344 | 344; 344 | 31,841 / 0 | 35 | $2,429,728 | 14,654; 14,654 | 0 ($0); 344 ($2,429,728) | 0 / 0; 0 / 0 | holds |
+| `surpluswidestrelief` | skip off | 2,745 | 0; 121 | 121; 121 | 31,841 / 0 | 14 | $2,943,370 | 2,745; 2,745 | 0 ($0); 121 ($2,943,370) | 0 / 0; 0 / 0 | holds |
+| `health` | skip on | 35,050 | 0; 1,735 | 1,735; 1,735 | 0 / 0 | 182 | $2,946,591 | 35,050; 35,050 | 0 ($0); 1,735 ($2,946,591) | 0 / 1,320; 0 / 1,320 | holds |
+| `health` | skip off | 24,337 | 0; 1,586 | 1,586; 1,586 | 0 / 0 | 155 | $3,677,723 | 24,337; 24,337 | 0 ($0); 1,586 ($3,677,723) | 0 / 160; 0 / 160 | holds |
+| `healthss` | skip on | 36,536 | 0; 12,519 | 12,519; 12,519 | 0 / 0 | 1,073 | $8,400,814 | 36,536; 36,536 | 0 ($0); 12,519 ($8,400,814) | 0 / 0; 0 / 0 | holds |
+| `healthss` | skip off | 23,535 | 0; 11,224 | 11,224; 11,224 | 0 / 0 | 945 | $4,825,017 | 23,535; 23,535 | 0 ($0); 11,224 ($4,825,017) | 0 / 0; 0 / 0 | holds |
+| `healthgap` | skip on | 53,707 | 0; 714 | 714; 714 | 0 / 0 | 118 | $1,542,565 | 53,707; 53,707 | 0 ($0); 714 ($1,542,565) | 0 / 6,978; 0 / 6,978 | holds |
+| `healthgap` | skip off | 40,528 | 0; 427 | 427; 427 | 0 / 0 | 71 | $1,267,666 | 40,528; 40,528 | 0 ($0); 427 ($1,267,666) | 0 / 4,707; 0 / 4,707 | holds |
+| `healthline` | skip on | 35,321 | 0; 1,789 | 1,789; 1,789 | 0 / 0 | 191 | $3,065,131 | 35,321; 35,321 | 0 ($0); 1,789 ($3,065,131) | 0 / 1,331; 0 / 1,331 | holds |
+| `healthline` | skip off | 24,439 | 0; 1,635 | 1,635; 1,635 | 0 / 0 | 161 | $3,789,742 | 24,439; 24,439 | 0 ($0); 1,635 ($3,789,742) | 0 / 181; 0 / 181 | holds |
+| `surplus` | skip on | 32,431 | 0; 8,766 | 8,766; 8,766 | 0 / 0 | 823 | $18,342,452 | 32,431; 32,431 | 0 ($0); 8,766 ($18,342,452) | 0 / 0; 0 / 0 | holds |
+| `surplus` | skip off | 19,111 | 0; 591 | 591; 591 | 0 / 0 | 61 | $385,872 | 19,111; 19,111 | 0 ($0); 591 ($385,872) | 0 / 0; 0 / 0 | holds |
+| `inherited` | skip on | 31,938 | 0; 1,952 | 1,952; 1,952 | 0 / 0 | 212 | $2,596,264 | 31,938; 31,938 | 0 ($0); 1,952 ($2,596,264) | 0 / 414; 0 / 414 | holds |
+| `inherited` | skip off | 19,288 | 0; 1,499 | 1,499; 1,499 | 0 / 0 | 145 | $4,244,734 | 19,288; 19,288 | 0 ($0); 1,499 ($4,244,734) | 0 / 170; 0 / 170 | holds |
+| `mortgage` | skip on | 28,182 | 0; 24 | 24; 24 | 0 / 0 | 7 | $106,626 | 28,182; 28,182 | 0 ($0); 24 ($106,626) | 0 / 1,375; 0 / 1,375 | holds |
+| `mortgage` | skip off | 16,936 | 0; 14 | 14; 14 | 0 / 0 | 5 | $52,666 | 16,936; 16,936 | 0 ($0); 14 ($52,666) | 0 / 1,393; 0 / 1,393 | holds |
+| `homesale` | skip on | 32,246 | 0; 1,267 | 1,267; 1,267 | 0 / 0 | 155 | $1,682,610 | 32,246; 32,246 | 0 ($0); 1,267 ($1,682,610) | 0 / 239; 0 / 239 | holds |
+| `homesale` | skip off | 18,832 | 0; 964 | 964; 964 | 0 / 0 | 106 | $2,733,276 | 18,832; 18,832 | 0 ($0); 964 ($2,733,276) | 0 / 92; 0 / 92 | holds |
+| `date` | skip on | 238,762 | 0; 16,451 | 16,451; 16,451 | 0 / 0 | 2,121 | $19,335,446 | 238,762; 238,762 | 0 ($0); 16,451 ($19,335,446) | 0 / 23,197; 0 / 23,197 | holds |
+| `date` | skip off | 182,068 | 0; 13,400 | 13,400; 13,400 | 0 / 0 | 1,686 | $21,434,640 | 182,068; 182,068 | 0 ($0); 13,400 ($21,434,640) | 0 / 18,984; 0 / 18,984 | holds |
+| `date65` | skip on | 246,546 | 0; 35,258 | 35,258; 35,258 | 0 / 0 | 3,878 | $55,346,175 | 246,546; 246,546 | 0 ($0); 35,258 ($55,346,175) | 0 / 12,598; 0 / 12,598 | holds |
+| `date65` | skip off | 198,921 | 0; 28,775 | 28,775; 28,775 | 0 / 0 | 3,137 | $83,008,711 | 198,921; 198,921 | 0 ($0); 28,775 ($83,008,711) | 0 / 6,358; 0 / 6,358 | holds |
+| `dip` | skip on | 25,627 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 25,627; 25,627 | 0 ($0); 0 ($0) | 150,924 / 150,924; 150,924 / 150,924 | holds |
+| `dip` | skip off | 6,481 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 6,481; 6,481 | 0 ($0); 0 ($0) | 79,560 / 79,560; 79,560 / 79,560 | holds |
+| `datesplit` | skip on | 262,417 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 262,417; 262,417 | 0 ($0); 0 ($0) | 16,713 / 46,581; 16,713 / 46,581 | holds |
+| `datesplit` | skip off | 149,516 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 149,516; 149,516 | 0 ($0); 0 ($0) | 15,937 / 35,927; 15,937 / 35,927 | holds |
+| `daterepeat` | skip on | 24,394 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 24,394; 24,394 | 0 ($0); 0 ($0) | 137,270 / 137,270; 137,270 / 137,270 | holds |
+| `daterepeat` | skip off | 6,305 | 0; 0 | 0; 0 | 0 / 0 | 0 | $0 | 6,305; 6,305 | 0 ($0); 0 ($0) | 71,063 / 71,063; 71,063 / 71,063 | holds |
+| `datefixed` | skip on | 25,475 | 0; 0 | 0; 0 | 307,862 / 0 | 0 | $0 | 25,475; 25,475 | 0 ($0); 0 ($0) | 178,070 / 178,070; 178,070 / 178,070 | holds |
+| `datefixed` | skip off | 6,385 | 0; 0 | 0; 0 | 307,645 / 0 | 0 | $0 | 6,385; 6,385 | 0 ($0); 0 ($0) | 94,054 / 94,054; 94,054 / 94,054 | holds |
+
+
+Totals: 40 seed-and-setting pairs, 248,000 futures; money equal in 248,000; the record moved in 15,606; 2,057,927 years asked for less than the plan, the give-back bit in 144,148 of them and gave back $250,411,577; the spine loop ran on 20 pairs.
+
+G1 HOLDS (0 pairs with money that differs, 0 with a proof off). G2 HOLDS (0 pairs with a year recorded deeper than its draw). The give-back never bit on 16 of 40 pairs, where G1 is read on equal records.
+
+Arm NR against the final form's second reading (the base is the final form with the restart):
+
+#### arm NR, the final form with no restart at a first death (a planted edit: the steady-market savings, the starting rate and the scale carry, and the test is read as in any year) (engine at 3d550b31f+nr)
+
+##### The proofs: the walk’s second writing of the rule against every engine row
+
+| Seed | Rule | Futures read one at a time (of the run’s) | Run-out year equals the many-futures run’s / futures | All 13 tallies equal / futures | Events counted from the rows equal the tallies / futures | The test: years whose x, two lines and level line equal the row’s to the bit; years that differ; the largest relative gap in x | The terms and the recorded spending: years checked; not equal to the bit; years with no terms | Every flag: years checked; years whose flag word differs | The multiplier against the living ratio: rows; the largest relative gap |
+|---|---|---|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 51,404; 0; 0 | 53,350; 0; 0 | 53,300; 0 | 51,072; 2.0e-16 |
+| `retired` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 51,129; 0; 0 | 53,050; 0; 0 | 52,929; 0 | 51,106; 1.7e-16 |
+| `borderline` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 41,023; 0; 0 | 46,881; 0; 0 | 46,760; 0 | 45,956; 2.0e-16 |
+| `borderline` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 40,980; 0; 0 | 45,908; 0; 0 | 45,577; 0 | 44,821; 1.5e-16 |
+| `offtracktypical` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 33,722; 0; 0 | 42,746; 0; 0 | 41,336; 0 | 40,270; 1.9e-16 |
+| `offtracktypical` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 33,451; 0; 0 | 40,999; 0; 0 | 39,478; 0 | 38,145; 1.7e-16 |
+| `failing` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 0; 0; 0 | 2,000; 0; 0 | 0; 0 | 0; 0 |
+| `failing` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 0; 0; 0 | 2,000; 0; 0 | 0; 0 | 0; 0 |
+| `budget` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 42,147; 0; 0 | 46,630; 0; 0 | 46,459; 0 | 42,815; 2.0e-16 |
+| `budget` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 42,101; 0; 0 | 45,953; 0; 0 | 45,606; 0 | 42,576; 1.7e-16 |
+| `surpluswidestrelief` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 52,683; 0; 0 | 53,522; 0; 0 | 53,517; 0 | 52,441; 1.5e-16 |
+| `surpluswidestrelief` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 52,666; 0; 0 | 53,450; 0; 0 | 53,428; 0 | 52,983; 1.5e-16 |
+| `health` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 63,626; 0; 0 | 64,659; 0; 0 | 64,656; 0 | 61,508; 2.2e-16 |
+| `health` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 63,589; 0; 0 | 64,630; 0; 0 | 64,618; 0 | 62,278; 1.9e-16 |
+| `healthss` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 60,613; 0; 0 | 60,620; 0; 0 | 60,620; 0 | 47,140; 2.0e-16 |
+| `healthss` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 60,613; 0; 0 | 60,620; 0; 0 | 60,620; 0 | 48,327; 1.7e-16 |
+| `healthgap` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 73,543; 0; 0 | 93,806; 0; 0 | 93,407; 0 | 85,313; 2.2e-16 |
+| `healthgap` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 73,218; 0; 0 | 91,498; 0; 0 | 90,848; 0 | 84,737; 1.9e-16 |
+| `healthline` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 63,659; 0; 0 | 64,660; 0; 0 | 64,658; 0 | 61,425; 2.2e-16 |
+| `healthline` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 63,635; 0; 0 | 64,644; 0; 0 | 64,634; 0 | 62,201; 1.9e-16 |
+| `surplus` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 53,504; 0; 0 | 53,539; 0; 0 | 53,539; 0 | 44,407; 2.2e-16 |
+| `surplus` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 53,504; 0; 0 | 53,539; 0; 0 | 53,539; 0 | 52,562; 1.5e-16 |
+| `inherited` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 53,431; 0; 0 | 53,539; 0; 0 | 53,539; 0 | 50,920; 2.2e-16 |
+| `inherited` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 53,418; 0; 0 | 53,530; 0; 0 | 53,526; 0 | 51,469; 1.7e-16 |
+| `mortgage` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 39,962; 0; 0 | 48,333; 0; 0 | 47,384; 0 | 45,830; 2.0e-16 |
+| `mortgage` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 39,589; 0; 0 | 46,763; 0; 0 | 45,657; 0 | 43,981; 1.7e-16 |
+| `homesale` | Guardrails | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 53,095; 0; 0 | 53,510; 0; 0 | 53,505; 0 | 51,852; 2.0e-16 |
+| `homesale` | Guardrails, skip off | 2,000 of 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 2,000 / 2,000 | 53,041; 0; 0 | 53,471; 0; 0 | 53,450; 0 | 52,160; 1.7e-16 |
+| `date` | Guardrails | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 366,342; 0; 0 | 386,777; 0; 0 | 386,231; 0 | 343,892; 2.2e-16 |
+| `date` | Guardrails, skip off | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 365,960; 0; 0 | 385,014; 0; 0 | 384,197; 0 | 347,859; 2.1e-16 |
+| `date65` | Guardrails | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 417,897; 0; 0 | 429,468; 0; 0 | 429,408; 0 | 376,365; 2.2e-16 |
+| `date65` | Guardrails, skip off | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 417,493; 0; 0 | 429,046; 0; 0 | 428,861; 0 | 385,523; 2.1e-16 |
+| `dip` | Guardrails | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 457,887; 0; 0 | 462,861; 0; 0 | 460,866; 0 | 309,387; 2.2e-16 |
+| `dip` | Guardrails, skip off | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 457,264; 0; 0 | 461,580; 0; 0 | 459,460; 0 | 380,109; 2.2e-16 |
+| `datesplit` | Guardrails | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 373,425; 0; 0 | 390,569; 0; 0 | 389,584; 0 | 340,551; 2.1e-16 |
+| `datesplit` | Guardrails, skip off | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 373,207; 0; 0 | 388,572; 0; 0 | 387,238; 0 | 347,477; 1.9e-16 |
+| `daterepeat` | Guardrails | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 425,773; 0; 0 | 430,156; 0; 0 | 428,041; 0 | 291,965; 2.2e-16 |
+| `daterepeat` | Guardrails, skip off | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 425,032; 0; 0 | 428,996; 0; 0 | 426,735; 0 | 355,370; 2.1e-16 |
+| `datefixed` | Guardrails | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 553,664; 0; 0 | 556,514; 0; 0 | 555,826; 0 | 373,305; 2.2e-16 |
+| `datefixed` | Guardrails, skip off | 16,000 of 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 16,000 / 16,000 | 553,633; 0; 0 | 556,109; 0; 0 | 555,377; 0 | 460,183; 2.2e-16 |
+
+- **The proofs (40 rows): holds.** Every row agrees on every seed, each setting.
+
+##### The build checks the walk reads (each is 0 where it holds)
+
+| Seed | Rule | Line 1: flagged cuts and skips; of them with the watched year covered; with the landing year covered with and without it | B3: raises from at or over the plan into a landing year still covered at the raised multiplier | B6 from the rows: neighbouring clean pairs; the multiplier moved with no move flagged | B7: taken cuts and skips into a year with living spending; left under its essentials share from at or above it | LB from the landing row: years with one move due and a row after; the flag and the landing record disagree | B-death: restart years; with a cut or a raise, fired or held back | G2: years the multiplier asks a cut; recorded deeper than the draw | Flagged moves; under half a cent; under one cent; the smallest | Years income covers at the plan; of them the multiplier asks a cut |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 1,167 and 14,726; 0; 0 | 0 | 48,936; 0 | 16,059; 0 | 17,524; 0 | 0; 0 | 29,540; 0 | 20,114; 0; 0; $10.9563 | 0; 0 |
+| `retired` | Guardrails, skip off | 2,502 and 0; 0; 0 | 0 | 49,096; 0 | 2,535; 0 | 6,145; 0 | 0; 0 | 19,347; 0 | 5,925; 0; 0; $2293.3800 | 0; 0 |
+| `borderline` | Guardrails | 848 and 12,840; 0; 0 | 0 | 44,064; 0 | 13,917; 0 | 13,691; 0 | 0; 0 | 36,274; 0 | 14,350; 0; 0; $10.0573 | 0; 0 |
+| `borderline` | Guardrails, skip off | 1,807 and 0; 0; 0 | 0 | 43,145; 0 | 1,837; 0 | 2,329; 0 | 0; 0 | 14,992; 0 | 2,299; 0; 0; $3012.5700 | 0; 0 |
+| `offtracktypical` | Guardrails | 1,396 and 11,937; 0; 0 | 0 | 39,600; 0 | 13,715; 0 | 13,995; 0 | 0; 0 | 24,514; 0 | 16,335; 0; 0; $20.3875 | 0; 0 |
+| `offtracktypical` | Guardrails, skip off | 2,864 and 0; 0; 0 | 0 | 37,573; 0 | 2,926; 0 | 5,308; 0 | 0; 0 | 14,711; 0 | 5,246; 0; 0; $3789.7335 | 0; 0 |
+| `failing` | Guardrails | 0 and 0; 0; 0 | 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0; 0; — | 0; 0 |
+| `failing` | Guardrails, skip off | 0 and 0; 0; 0 | 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0; 0; — | 0; 0 |
+| `budget` | Guardrails | 800 and 11,977; 0; 0 | 0 | 40,891; 0 | 14,025; 0 | 13,659; 0 | 0; 0 | 36,655; 0 | 13,263; 0; 0; $56.6959 | 0; 0 |
+| `budget` | Guardrails, skip off | 1,712 and 0; 0; 0 | 0 | 40,850; 0 | 1,938; 0 | 2,311; 0 | 0; 0 | 14,826; 0 | 2,085; 0; 0; $1540.9396 | 0; 0 |
+| `surpluswidestrelief` | Guardrails | 472 and 5,536; 0; 0 | 0 | 18,658; 0 | 6,008; 0 | 18,147; 0 | 0; 0 | 15,755; 0 | 6,076; 0; 0; $575.5628 | 31,841; 0 |
+| `surpluswidestrelief` | Guardrails, skip off | 616 and 0; 0; 0 | 0 | 19,217; 0 | 616; 0 | 6,974; 0 | 0; 0 | 4,478; 0 | 684; 0; 0; $1466.9000 | 31,841; 0 |
+| `health` | Guardrails | 1,799 and 17,677; 0; 0 | 0 | 59,346; 0 | 20,060; 0 | 22,335; 0 | 0; 0 | 33,405; 0 | 26,177; 0; 0; $2.8975 | 0; 0 |
+| `health` | Guardrails, skip off | 3,393 and 0; 0; 0 | 0 | 60,137; 0 | 3,569; 0 | 9,454; 0 | 0; 0 | 23,657; 0 | 8,893; 0; 0; $20.0283 | 0; 0 |
+| `healthss` | Guardrails | 801 and 13,488; 0; 0 | 0 | 44,061; 0 | 14,289; 0 | 20,558; 0 | 0; 0 | 35,686; 0 | 17,444; 0; 0; $12.5797 | 0; 0 |
+| `healthss` | Guardrails, skip off | 1,772 and 0; 0; 0 | 0 | 45,400; 0 | 1,772; 0 | 7,860; 0 | 0; 0 | 23,476; 0 | 4,346; 0; 0; $963.6445 | 0; 0 |
+| `healthgap` | Guardrails | 2,623 and 25,027; 0; 0 | 0 | 83,506; 0 | 30,549; 0 | 32,429; 0 | 0; 0 | 46,999; 0 | 36,760; 0; 0; $3.8633 | 0; 0 |
+| `healthgap` | Guardrails, skip off | 5,167 and 0; 0; 0 | 0 | 83,240; 0 | 5,955; 0 | 12,913; 0 | 0; 0 | 36,760; 0 | 12,125; 0; 0; $20.0283 | 0; 0 |
+| `healthline` | Guardrails | 1,805 and 17,659; 0; 0 | 0 | 59,251; 0 | 20,053; 0 | 22,344; 0 | 0; 0 | 33,688; 0 | 26,098; 0; 0; $2.8975 | 0; 0 |
+| `healthline` | Guardrails, skip off | 3,392 and 0; 0; 0 | 0 | 60,053; 0 | 3,575; 0 | 9,414; 0 | 0; 0 | 23,739; 0 | 8,824; 0; 0; $344.4731 | 0; 0 |
+| `surplus` | Guardrails | 786 and 12,683; 0; 0 | 0 | 41,600; 0 | 13,469; 0 | 17,804; 0 | 0; 0 | 30,684; 0 | 17,055; 0; 0; $9.3644 | 0; 0 |
+| `surplus` | Guardrails, skip off | 1,547 and 0; 0; 0 | 0 | 41,281; 0 | 1,547; 0 | 6,775; 0 | 0; 0 | 19,060; 0 | 4,537; 0; 0; $567.3000 | 0; 0 |
+| `inherited` | Guardrails | 1,214 and 14,677; 0; 0 | 0 | 48,714; 0 | 16,114; 0 | 17,539; 0 | 0; 0 | 30,162; 0 | 19,871; 0; 0; $10.9563 | 0; 0 |
+| `inherited` | Guardrails, skip off | 2,459 and 0; 0; 0 | 0 | 49,334; 0 | 2,499; 0 | 6,074; 0 | 0; 0 | 19,285; 0 | 5,795; 0; 0; $2293.3800 | 0; 0 |
+| `mortgage` | Guardrails | 1,401 and 13,491; 0; 0 | 0 | 44,706; 0 | 15,468; 0 | 16,172; 0 | 0; 0 | 25,900; 0 | 19,307; 0; 0; $10.9563 | 0; 0 |
+| `mortgage` | Guardrails, skip off | 2,784 and 0; 0; 0 | 0 | 43,007; 0 | 2,925; 0 | 6,420; 0 | 0; 0 | 16,794; 0 | 6,279; 0; 0; $2898.0315 | 0; 0 |
+| `homesale` | Guardrails | 979 and 14,944; 0; 0 | 0 | 49,705; 0 | 16,045; 0 | 17,251; 0 | 0; 0 | 30,587; 0 | 19,752; 0; 0; $10.9563 | 0; 0 |
+| `homesale` | Guardrails, skip off | 2,242 and 0; 0; 0 | 0 | 50,080; 0 | 2,262; 0 | 5,392; 0 | 0; 0 | 18,712; 0 | 5,279; 0; 0; $2293.3800 | 0; 0 |
+| `date` | Guardrails | 23,683 and 115,798; 0; 0 | 0 | 327,206; 0 | 149,691; 0 | 146,652; 0 | 0; 0 | 232,864; 0 | 165,367; 0; 0; $16.7897 | 0; 0 |
+| `date` | Guardrails, skip off | 31,767 and 0; 0; 0 | 0 | 332,307; 0 | 33,481; 0 | 59,657; 0 | 0; 0 | 180,081; 0 | 54,744; 0; 0; $2016.0632 | 0; 0 |
+| `date65` | Guardrails | 23,490 and 126,329; 0; 0 | 0 | 356,435; 0 | 157,882; 0 | 171,131; 0 | 0; 0 | 235,147; 0 | 199,848; 0; 0; $10.9563 | 0; 0 |
+| `date65` | Guardrails, skip off | 35,219 and 0; 0; 0 | 0 | 366,546; 0 | 37,396; 0 | 90,268; 0 | 0; 0 | 193,283; 0 | 79,745; 0; 0; $1173.1417 | 0; 0 |
+| `dip` | Guardrails | 10,048 and 78,986; 0; 0 | 0 | 217,201; 0 | 240,543; 0 | 197,373; 0 | 0; 0 | 25,627; 0 | 140,691; 0; 0; $10.8087 | 0; 0 |
+| `dip` | Guardrails, skip off | 14,317 and 0; 0; 0 | 0 | 219,128; 0 | 93,710; 0 | 141,509; 0 | 0; 0 | 6,481; 0 | 60,288; 0; 0; $1282.6139 | 0; 0 |
+| `datesplit` | Guardrails | 11,680 and 102,157; 0; 0 | 0 | 324,898; 0 | 133,786; 0 | 127,573; 0 | 0; 0 | 264,092; 0 | 125,290; 0; 0; $10.0218 | 0; 0 |
+| `datesplit` | Guardrails, skip off | 18,597 and 0; 0; 0 | 0 | 332,302; 0 | 23,475; 0 | 33,315; 0 | 0; 0 | 149,495; 0 | 28,437; 0; 0; $1632.8600 | 0; 0 |
+| `daterepeat` | Guardrails | 9,008 and 73,645; 0; 0 | 0 | 203,043; 0 | 215,110; 0 | 179,675; 0 | 0; 0 | 24,378; 0 | 128,171; 0; 0; $14.2135 | 0; 0 |
+| `daterepeat` | Guardrails, skip off | 12,706 and 0; 0; 0 | 0 | 205,639; 0 | 78,038; 0 | 120,781; 0 | 0; 0 | 6,350; 0 | 53,641; 0; 0; $1474.8498 | 0; 0 |
+| `datefixed` | Guardrails | 11,375 and 82,914; 0; 0 | 0 | 278,330; 0 | 155,002; 0 | 246,069; 0 | 0; 0 | 25,475; 0 | 155,863; 0; 0; $6.0877 | 307,862; 0 |
+| `datefixed` | Guardrails, skip off | 17,492 and 0; 0; 0 | 0 | 260,053; 0 | 46,228; 0 | 194,689; 0 | 0; 0 | 6,385; 0 | 72,492; 0; 0; $342.5451 | 307,650; 0 |
+
+- **Line 1 (no flagged cut or skip in a covered watched year, or into a landing year covered with and without it): holds.** 0 on every seed, each setting.
+- **B3 (no raise leaves the multiplier over 1 going into a covered landing year): holds.** 0 on every seed, each setting.
+- **B6 (the multiplier moves only by a taken cut, raise or skip, or by the bound), as far as the rows alone show it: holds.** 0 on every seed, each setting.
+- **B7 (no taken cut or skip leaves the multiplier under the landing year’s essentials share from at or above it): holds.** 0 on every seed, each setting.
+- **LB (the label law, both directions), on the landing rows: holds.** 0 on every seed, each setting.
+- **B-death (the restart year fires no cut and no raise): holds.** 0 on every seed, each setting.
+- **G2 (no Guardrails year records a cut deeper than its draw): holds.** 0 on every seed, each setting.
+- **No flagged move changed its landing year’s record by under half a cent: holds.** 0 on every seed, each setting.
+
+##### Every due move, by what became of it (future-years)
+
+| Seed | Rule | Cuts due: flagged; held by the gate (watched year covered, landing year, both, the both-due choice); taken in the last year; into no living spending; stopped whole by the landing year’s essentials share; moved the multiplier with no cent of fall | Skips due, the same | Raises due | Settled years: the multiplier under 1, at 1, over 1 | Years opened with the multiplier under the year’s own essentials share; futures with one; of those years flagged at the essentials |
+|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 1,408: flagged 1,167; gate 8, 0, 195, 5; last year 7; no living spending 0; stopped whole 26; moved, no fall 0 (stopped part-way 17; flagged, not taken 0) | 15,987: flagged 14,726; gate 54, 0, 465, 20; last year 582; no living spending 0; stopped whole 140; moved, no fall 0 (stopped part-way 40; flagged, not taken 0) | 4,236: flagged 4,221; stopped whole at the plan 0; moved, no rise 15 (last year 15); trimmed to the plan 0 | 53,300: 29,537, 5,517, 18,246 | 0; 0; 0 |
+| `retired` | Guardrails, skip off | 2,736: flagged 2,502; gate 6, 0, 181, 0; last year 14; no living spending 0; stopped whole 33; moved, no fall 0 (stopped part-way 37; flagged, not taken 0) | — | 3,432: flagged 3,423; stopped whole at the plan 0; moved, no rise 9 (last year 9); trimmed to the plan 0 | 52,929: 19,335, 15,468, 18,126 | 0; 0; 0 |
+| `borderline` | Guardrails | 870: flagged 848; gate 0, 0, 0, 0; last year 2; no living spending 0; stopped whole 20; moved, no fall 0 (stopped part-way 24; flagged, not taken 0) | 13,627: flagged 12,840; gate 0, 0, 0, 0; last year 578; no living spending 0; stopped whole 209; moved, no fall 0 (stopped part-way 62; flagged, not taken 0) | 670: flagged 662; stopped whole at the plan 0; moved, no rise 8 (last year 8); trimmed to the plan 0 | 46,760: 36,153, 6,290, 4,317 | 0; 0; 0 |
+| `borderline` | Guardrails, skip off | 1,845: flagged 1,807; gate 0, 0, 0, 0; last year 8; no living spending 0; stopped whole 30; moved, no fall 0 (stopped part-way 57; flagged, not taken 0) | — | 495: flagged 492; stopped whole at the plan 0; moved, no rise 3 (last year 3); trimmed to the plan 0 | 45,577: 14,861, 25,880, 4,836 | 0; 0; 0 |
+| `offtracktypical` | Guardrails | 1,436: flagged 1,396; gate 0, 0, 0, 0; last year 9; no living spending 0; stopped whole 31; moved, no fall 0 (stopped part-way 59; flagged, not taken 0) | 12,461: flagged 11,937; gate 0, 0, 0, 0; last year 173; no living spending 0; stopped whole 351; moved, no fall 0 (stopped part-way 65; flagged, not taken 0) | 3,009: flagged 3,002; stopped whole at the plan 0; moved, no rise 7 (last year 7); trimmed to the plan 0 | 41,336: 23,577, 5,467, 12,292 | 0; 0; 0 |
+| `offtracktypical` | Guardrails, skip off | 2,946: flagged 2,864; gate 0, 0, 0, 0; last year 20; no living spending 0; stopped whole 62; moved, no fall 0 (stopped part-way 132; flagged, not taken 0) | — | 2,390: flagged 2,382; stopped whole at the plan 0; moved, no rise 8 (last year 8); trimmed to the plan 0 | 39,478: 13,958, 14,680, 10,840 | 0; 0; 0 |
+| `failing` | Guardrails | 0: flagged 0; gate 0, 0, 0, 0; last year 0; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 0: flagged 0; gate 0, 0, 0, 0; last year 0; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 0: flagged 0; stopped whole at the plan 0; moved, no rise 0 (last year 0); trimmed to the plan 0 | 0: 0, 0, 0 | 0; 0; 0 |
+| `failing` | Guardrails, skip off | 0: flagged 0; gate 0, 0, 0, 0; last year 0; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | — | 0: flagged 0; stopped whole at the plan 0; moved, no rise 0 (last year 0); trimmed to the plan 0 | 0: 0, 0, 0 | 0; 0; 0 |
+| `budget` | Guardrails | 1,033: flagged 800; gate 0, 0, 0, 0; last year 4; no living spending 0; stopped whole 229; moved, no fall 0 (stopped part-way 105; flagged, not taken 0) | 13,562: flagged 11,977; gate 0, 0, 0, 0; last year 566; no living spending 0; stopped whole 1,019; moved, no fall 0 (stopped part-way 215; flagged, not taken 0) | 486: flagged 486; stopped whole at the plan 0; moved, no rise 0 (last year 0); trimmed to the plan 0 | 46,459: 36,484, 6,287, 3,688 | 1,312; 192; 1,312 |
+| `budget` | Guardrails, skip off | 1,946: flagged 1,712; gate 0, 0, 0, 0; last year 8; no living spending 0; stopped whole 226; moved, no fall 0 (stopped part-way 156; flagged, not taken 0) | — | 373: flagged 373; stopped whole at the plan 0; moved, no rise 0 (last year 0); trimmed to the plan 0 | 45,606: 14,653, 26,467, 4,486 | 1,490; 190; 1,490 |
+| `surpluswidestrelief` | Guardrails | 4,729: flagged 472; gate 175, 0, 4,071, 1; last year 10; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 16,051: flagged 5,536; gate 639, 0, 9,312, 17; last year 547; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 2,142: flagged 68; stopped whole at the plan 2,074; moved, no rise 0 (last year 0); trimmed to the plan 0 | 53,517: 15,750, 36,931, 836 | 0; 0; 0 |
+| `surpluswidestrelief` | Guardrails, skip off | 4,848: flagged 616; gate 173, 0, 4,044, 0; last year 15; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | — | 2,142: flagged 68; stopped whole at the plan 2,074; moved, no rise 0 (last year 0); trimmed to the plan 0 | 53,428: 4,477, 47,828, 1,123 | 0; 0; 0 |
+| `health` | Guardrails | 2,376: flagged 1,799; gate 16, 9, 348, 8; last year 9; no living spending 0; stopped whole 187; moved, no fall 0 (stopped part-way 64; flagged, not taken 0) | 19,227: flagged 17,677; gate 59, 7, 486, 15; last year 586; no living spending 0; stopped whole 397; moved, no fall 0 (stopped part-way 86; flagged, not taken 0) | 6,731: flagged 6,701; stopped whole at the plan 0; moved, no rise 30 (last year 30); trimmed to the plan 0 | 64,656: 33,405, 5,898, 25,353 | 0; 0; 0 |
+| `health` | Guardrails, skip off | 3,966: flagged 3,393; gate 18, 10, 357, 0; last year 12; no living spending 0; stopped whole 176; moved, no fall 0 (stopped part-way 56; flagged, not taken 0) | — | 5,528: flagged 5,500; stopped whole at the plan 0; moved, no rise 28 (last year 28); trimmed to the plan 0 | 64,618: 23,657, 15,729, 25,232 | 0; 0; 0 |
+| `healthss` | Guardrails | 4,213: flagged 801; gate 144, 0, 3,188, 69; last year 11; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 18,161: flagged 13,488; gate 392, 0, 3,687, 69; last year 525; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 3,163: flagged 3,155; stopped whole at the plan 0; moved, no rise 8 (last year 7); trimmed to the plan 0 | 60,620: 35,686, 5,812, 19,122 | 0; 0; 0 |
+| `healthss` | Guardrails, skip off | 5,310: flagged 1,772; gate 152, 0, 3,370, 0; last year 16; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | — | 2,578: flagged 2,574; stopped whole at the plan 0; moved, no rise 4 (last year 4); trimmed to the plan 0 | 60,620: 23,476, 16,949, 20,195 | 0; 0; 0 |
+| `healthgap` | Guardrails | 3,386: flagged 2,623; gate 0, 0, 0, 0; last year 12; no living spending 0; stopped whole 751; moved, no fall 0 (stopped part-way 208; flagged, not taken 0) | 27,898: flagged 25,027; gate 40, 40, 168, 0; last year 475; no living spending 0; stopped whole 2,148; moved, no fall 0 (stopped part-way 197; flagged, not taken 0) | 9,149: flagged 9,110; stopped whole at the plan 0; moved, no rise 39 (last year 39); trimmed to the plan 0 | 93,407: 46,769, 5,599, 41,039 | 0; 0; 0 |
+| `healthgap` | Guardrails, skip off | 5,968: flagged 5,167; gate 0, 0, 0, 0; last year 13; no living spending 0; stopped whole 788; moved, no fall 0 (stopped part-way 263; flagged, not taken 0) | — | 6,982: flagged 6,958; stopped whole at the plan 0; moved, no rise 24 (last year 24); trimmed to the plan 0 | 90,848: 36,447, 15,423, 38,978 | 0; 0; 0 |
+| `healthline` | Guardrails | 2,407: flagged 1,805; gate 19, 11, 362, 9; last year 9; no living spending 0; stopped whole 192; moved, no fall 0 (stopped part-way 65; flagged, not taken 0) | 19,228: flagged 17,659; gate 64, 8, 496, 18; last year 586; no living spending 0; stopped whole 397; moved, no fall 0 (stopped part-way 93; flagged, not taken 0) | 6,664: flagged 6,634; stopped whole at the plan 0; moved, no rise 30 (last year 30); trimmed to the plan 0 | 64,658: 33,688, 5,882, 25,088 | 0; 0; 0 |
+| `healthline` | Guardrails, skip off | 3,995: flagged 3,392; gate 19, 11, 377, 0; last year 13; no living spending 0; stopped whole 183; moved, no fall 0 (stopped part-way 58; flagged, not taken 0) | — | 5,462: flagged 5,432; stopped whole at the plan 0; moved, no rise 30 (last year 30); trimmed to the plan 0 | 64,634: 23,739, 15,827, 25,068 | 0; 0; 0 |
+| `surplus` | Guardrails | 2,502: flagged 786; gate 79, 0, 1,585, 42; last year 10; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 16,058: flagged 12,683; gate 267, 0, 2,454, 91; last year 563; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 0; flagged, not taken 0) | 3,599: flagged 3,586; stopped whole at the plan 0; moved, no rise 13 (last year 13); trimmed to the plan 0 | 53,539: 30,684, 5,557, 17,298 | 0; 0; 0 |
+| `surplus` | Guardrails, skip off | 3,804: flagged 1,547; gate 98, 0, 2,142, 0; last year 17; no living spending 0; stopped whole 0; moved, no fall 0 (stopped part-way 2; flagged, not taken 0) | — | 3,001: flagged 2,990; stopped whole at the plan 0; moved, no rise 11 (last year 11); trimmed to the plan 0 | 53,539: 19,060, 16,137, 18,342 | 0; 0; 0 |
+| `inherited` | Guardrails | 1,553: flagged 1,214; gate 9, 0, 275, 9; last year 9; no living spending 0; stopped whole 37; moved, no fall 0 (stopped part-way 23; flagged, not taken 0) | 16,058: flagged 14,677; gate 58, 0, 516, 27; last year 594; no living spending 0; stopped whole 186; moved, no fall 0 (stopped part-way 53; flagged, not taken 0) | 3,995: flagged 3,980; stopped whole at the plan 0; moved, no rise 15 (last year 15); trimmed to the plan 0 | 53,539: 30,162, 5,529, 17,848 | 0; 0; 0 |
+| `inherited` | Guardrails, skip off | 2,756: flagged 2,459; gate 7, 0, 232, 0; last year 18; no living spending 0; stopped whole 40; moved, no fall 0 (stopped part-way 44; flagged, not taken 0) | — | 3,345: flagged 3,336; stopped whole at the plan 0; moved, no rise 9 (last year 9); trimmed to the plan 0 | 53,526: 19,285, 15,744, 18,497 | 0; 0; 0 |
+| `mortgage` | Guardrails | 1,503: flagged 1,401; gate 0, 0, 0, 0; last year 9; no living spending 0; stopped whole 93; moved, no fall 0 (stopped part-way 81; flagged, not taken 0) | 14,295: flagged 13,491; gate 2, 1, 2, 0; last year 316; no living spending 0; stopped whole 483; moved, no fall 0 (stopped part-way 79; flagged, not taken 0) | 4,429: flagged 4,415; stopped whole at the plan 0; moved, no rise 14 (last year 14); trimmed to the plan 0 | 47,384: 25,384, 5,480, 16,520 | 0; 0; 0 |
+| `mortgage` | Guardrails, skip off | 2,945: flagged 2,784; gate 0, 0, 0, 0; last year 20; no living spending 0; stopped whole 141; moved, no fall 0 (stopped part-way 142; flagged, not taken 0) | — | 3,506: flagged 3,495; stopped whole at the plan 0; moved, no rise 11 (last year 11); trimmed to the plan 0 | 45,657: 16,319, 14,405, 14,933 | 0; 0; 0 |
+| `homesale` | Guardrails | 1,107: flagged 979; gate 6, 0, 97, 3; last year 9; no living spending 0; stopped whole 13; moved, no fall 0 (stopped part-way 10; flagged, not taken 0) | 16,042: flagged 14,944; gate 43, 0, 332, 21; last year 593; no living spending 0; stopped whole 109; moved, no fall 0 (stopped part-way 37; flagged, not taken 0) | 3,842: flagged 3,829; stopped whole at the plan 0; moved, no rise 13 (last year 13); trimmed to the plan 0 | 53,505: 30,587, 5,621, 17,297 | 0; 0; 0 |
+| `homesale` | Guardrails, skip off | 2,370: flagged 2,242; gate 5, 0, 88, 0; last year 15; no living spending 0; stopped whole 20; moved, no fall 0 (stopped part-way 25; flagged, not taken 0) | — | 3,048: flagged 3,037; stopped whole at the plan 0; moved, no rise 11 (last year 11); trimmed to the plan 0 | 53,450: 18,711, 16,992, 17,747 | 0; 0; 0 |
+| `date` | Guardrails | 29,546: flagged 23,683; gate 242, 0, 3,509, 80; last year 206; no living spending 0; stopped whole 1,826; moved, no fall 0 (stopped part-way 2,045; flagged, not taken 0) | 135,882: flagged 115,798; gate 747, 0, 5,118, 489; last year 5,346; no living spending 0; stopped whole 8,384; moved, no fall 0 (stopped part-way 1,060; flagged, not taken 0) | 26,030: flagged 25,886; stopped whole at the plan 0; moved, no rise 144 (last year 144); trimmed to the plan 0 | 386,231: 232,381, 36,952, 116,898 | 0; 0; 0 |
+| `date` | Guardrails, skip off | 36,921: flagged 31,767; gate 203, 0, 2,998, 0; last year 239; no living spending 0; stopped whole 1,714; moved, no fall 0 (stopped part-way 2,596; flagged, not taken 0) | — | 23,102: flagged 22,977; stopped whole at the plan 0; moved, no rise 125 (last year 125); trimmed to the plan 0 | 384,197: 179,557, 81,581, 123,059 | 0; 0; 0 |
+| `date65` | Guardrails | 35,898: flagged 23,490; gate 510, 0, 9,385, 312; last year 168; no living spending 0; stopped whole 2,033; moved, no fall 0 (stopped part-way 936; flagged, not taken 0) | 151,234: flagged 126,329; gate 1,412, 0, 11,075, 767; last year 5,621; no living spending 0; stopped whole 6,030; moved, no fall 0 (stopped part-way 845; flagged, not taken 0) | 50,291: flagged 50,029; stopped whole at the plan 0; moved, no rise 262 (last year 256); trimmed to the plan 0 | 429,408: 235,118, 36,278, 158,012 | 0; 0; 0 |
+| `date65` | Guardrails, skip off | 45,972: flagged 35,219; gate 436, 0, 7,917, 0; last year 223; no living spending 0; stopped whole 2,177; moved, no fall 0 (stopped part-way 1,162; flagged, not taken 0) | — | 44,745: flagged 44,526; stopped whole at the plan 0; moved, no rise 219 (last year 219); trimmed to the plan 0 | 428,861: 193,226, 71,838, 163,797 | 0; 0; 0 |
+| `dip` | Guardrails | 84,451: flagged 10,048; gate 0, 0, 0, 0; last year 409; no living spending 0; stopped whole 73,994; moved, no fall 0 (stopped part-way 1,946; flagged, not taken 0) | 161,501: flagged 78,986; gate 0, 0, 0, 0; last year 5,000; no living spending 0; stopped whole 77,515; moved, no fall 0 (stopped part-way 2,243; flagged, not taken 0) | 53,394: flagged 51,657; stopped whole at the plan 0; moved, no rise 1,737 (last year 216); trimmed to the plan 0 | 460,866: 177,105, 106,917, 176,844 | 151,479; 10,075; 151,479 |
+| `dip` | Guardrails, skip off | 94,157: flagged 14,317; gate 0, 0, 0, 0; last year 447; no living spending 0; stopped whole 79,393; moved, no fall 0 (stopped part-way 2,733; flagged, not taken 0) | — | 47,987: flagged 45,971; stopped whole at the plan 0; moved, no rise 2,016 (last year 188); trimmed to the plan 0 | 459,460: 85,831, 195,237, 178,392 | 79,351; 4,271; 79,351 |
+| `datesplit` | Guardrails | 16,747: flagged 11,680; gate 0, 0, 0, 0; last year 121; no living spending 0; stopped whole 4,946; moved, no fall 0 (stopped part-way 1,969; flagged, not taken 0) | 121,769: flagged 102,157; gate 0, 0, 0, 0; last year 4,609; no living spending 0; stopped whole 15,003; moved, no fall 0 (stopped part-way 1,822; flagged, not taken 0) | 11,486: flagged 11,453; stopped whole at the plan 0; moved, no rise 33 (last year 33); trimmed to the plan 0 | 389,584: 263,126, 43,886, 82,572 | 16,791; 2,144; 16,791 |
+| `datesplit` | Guardrails, skip off | 23,647: flagged 18,597; gate 0, 0, 0, 0; last year 172; no living spending 0; stopped whole 4,878; moved, no fall 0 (stopped part-way 2,313; flagged, not taken 0) | — | 9,866: flagged 9,840; stopped whole at the plan 0; moved, no rise 26 (last year 26); trimmed to the plan 0 | 387,238: 148,655, 148,445, 90,138 | 16,019; 1,956; 16,019 |
+| `daterepeat` | Guardrails | 70,399: flagged 9,008; gate 0, 0, 0, 0; last year 376; no living spending 0; stopped whole 61,015; moved, no fall 0 (stopped part-way 2,029; flagged, not taken 0) | 150,032: flagged 73,645; gate 0, 0, 0, 0; last year 4,945; no living spending 0; stopped whole 71,442; moved, no fall 0 (stopped part-way 2,102; flagged, not taken 0) | 47,214: flagged 45,518; stopped whole at the plan 0; moved, no rise 1,696 (last year 219); trimmed to the plan 0 | 428,041: 160,450, 102,539, 165,052 | 136,076; 9,472; 136,076 |
+| `daterepeat` | Guardrails, skip off | 78,449: flagged 12,706; gate 0, 0, 0, 0; last year 411; no living spending 0; stopped whole 65,332; moved, no fall 0 (stopped part-way 2,722; flagged, not taken 0) | — | 42,944: flagged 40,935; stopped whole at the plan 0; moved, no rise 2,009 (last year 201); trimmed to the plan 0 | 426,735: 77,712, 181,820, 167,203 | 71,365; 4,176; 71,365 |
+| `datefixed` | Guardrails | 121,251: flagged 11,375; gate 2,851, 4,735, 75,743, 145; last year 424; no living spending 0; stopped whole 25,978; moved, no fall 0 (stopped part-way 1,262; flagged, not taken 0) | 194,735: flagged 82,914; gate 5,442, 4,466, 62,551, 362; last year 4,265; no living spending 0; stopped whole 34,735; moved, no fall 0 (stopped part-way 1,016; flagged, not taken 0) | 69,568: flagged 61,574; stopped whole at the plan 4,313; moved, no rise 3,681 (last year 199); trimmed to the plan 1,707 | 555,826: 207,996, 107,774, 240,056 | 182,521; 10,727; 182,521 |
+| `datefixed` | Guardrails, skip off | 133,305: flagged 17,492; gate 2,926, 5,259, 78,435, 0; last year 457; no living spending 0; stopped whole 28,736; moved, no fall 0 (stopped part-way 2,104; flagged, not taken 0) | — | 62,052: flagged 55,000; stopped whole at the plan 4,266; moved, no rise 2,786 (last year 173); trimmed to the plan 437 | 555,377: 101,579, 232,066, 221,732 | 95,194; 4,266; 95,194 |
+
+##### The reported figures (they clear nothing)
+
+| Seed | Rule | The plan as entered lasts (of 10) | Lasting under the rule (of 10) (the base / this arm) | Futures with a counted cut; cuts (the base / this arm) | Futures with a raise; raises (the base / this arm) | Skips (the base / this arm) | The deepest year at the 1-in-10 future (the base / this arm) | Futures with a year at the essentials (the base / this arm) | Line 4 (a covered watched year, the multiplier under 1, savings at or above the steady path): years; the worst year | Years under the plan; of them with income not kept; those dollars | Futures with a year above the plan (the base / this arm) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `retired` | Guardrails | 88.05% (9) | 97.85% (9) / 97.50% (9) | 717; 1,104 / 726; 1,167 | 1,226; 3,329 / 1,389; 4,221 | 14,783 / 14,726 | 67.03% / 66.54% | 45 / 57 | 147; year 20 (first person 86): 16 futures, 0.80% of all (0.98% of the 1,626 with a rule year then); the highest share of a year’s own futures: year 21, 16 of 1,556 (1.03%) | 29,540; 0; $0 | 1,038 / 1,159 |
+| `retired` | Guardrails, skip off | 88.05% (9) | 94.45% (9) / 93.95% (9) | 1,115; 2,373 / 1,126; 2,502 | 1,090; 2,723 / 1,240; 3,423 | — | 72.90% / 72.17% | 12 / 37 | 63; year 20 (first person 86): 9 futures, 0.45% of all (0.55% of the 1,626 with a rule year then); the highest share of a year’s own futures: year 21, 9 of 1,556 (0.58%) | 19,347; 0; $0 | 922 / 1,041 |
+| `borderline` | Guardrails | 68.15% (7) | 93.70% (9) / 93.95% (9) | 527; 817 / 522; 847 | 360; 479 / 450; 662 | 12,863 / 12,840 | 68.10% / 67.55% | 69 / 84 | 0; none | 36,274; 0; $0 | 315 / 393 |
+| `borderline` | Guardrails, skip off | 68.15% (7) | 83.15% (8) / 83.45% (8) | 850; 1,737 / 858; 1,807 | 276; 362 / 336; 492 | — | 72.90% / 72.90% | 45 / 57 | 0; none | 14,992; 0; $0 | 239 / 290 |
+| `offtracktypical` | Guardrails | 28.00% (3) | 33.35% (3) / 29.50% (3) | 752; 1,351 / 753; 1,393 | 1,109; 2,395 / 1,275; 3,002 | 12,108 / 11,937 | 64.95% / 64.27% | 102 / 119 | 0; none | 24,514; 0; $0 | 927 / 1,045 |
+| `offtracktypical` | Guardrails, skip off | 28.00% (3) | 26.15% (3) / 23.95% (2) | 1,139; 2,743 / 1,128; 2,864 | 929; 1,929 / 1,070; 2,382 | — | 65.61% / 65.61% | 103 / 132 | 0; none | 14,711; 0; $0 | 776 / 885 |
+| `failing` | Guardrails | 0.00% (0) | 0.00% (0) / 0.00% (0) | 0; 0 / 0; 0 | 0; 0 / 0; 0 | 0 / 0 | — / — | 0 / 0 | 0; none | 0; 0; $0 | 0 / 0 |
+| `failing` | Guardrails, skip off | 0.00% (0) | 0.00% (0) / 0.00% (0) | 0; 0 / 0; 0 | 0; 0 / 0; 0 | — | — / — | 0 / 0 | 0; none | 0; 0; $0 | 0 / 0 |
+| `budget` | Guardrails | 70.10% (7) | 91.30% (9) / 91.45% (9) | 534; 775 / 532; 793 | 382; 513 / 354; 486 | 12,040 / 11,977 | 72.93% / 72.93% | 368 / 375 | 0; none | 36,655; 0; $0 | 342 / 316 |
+| `budget` | Guardrails, skip off | 70.10% (7) | 82.15% (8) / 82.65% (8) | 850; 1,669 / 857; 1,712 | 303; 401 / 276; 373 | — | 72.90% / 72.90% | 233 / 254 | 0; none | 14,826; 0; $0 | 271 / 251 |
+| `surpluswidestrelief` | Guardrails | 95.25% (9) | 99.40% (9) / 99.75% (9) | 125; 180 / 283; 472 | 183; 208 / 68; 68 | 5,718 / 5,536 | 84.05% / 78.89% | 0 / 0 | 376; year 25 (first person 91): 25 futures, 1.25% of all (2.09% of the 1,197 with a rule year then); the highest share of a year’s own futures: year 42, 1 of 16 (6.25%) | 15,755; 0; $0 | 157 / 68 |
+| `surpluswidestrelief` | Guardrails, skip off | 95.25% (9) | 97.25% (9) / 98.90% (9) | 214; 378 / 324; 616 | 146; 164 / 68; 68 | — | 99.00% / 90.00% | 0 / 0 | 48; year 20 (first person 86): 4 futures, 0.20% of all (0.25% of the 1,626 with a rule year then); the highest share of a year’s own futures: year 35, 1 of 224 (0.45%) | 4,478; 0; $0 | 122 / 68 |
+| `health` | Guardrails | 94.50% (9) | 99.85% (9) / 99.85% (9) | 920; 1,782 / 897; 1,797 | 1,514; 5,590 / 1,589; 6,701 | 17,726 / 17,677 | 59.75% / 59.86% | 150 / 147 | 31; year 27 (first person 88): 6 futures, 0.30% of all (0.39% of the 1,528 with a rule year then); the highest share of a year’s own futures: year 41, 1 of 197 (0.51%) | 33,405; 0; $0 | 1,218 / 1,286 |
+| `health` | Guardrails, skip off | 94.50% (9) | 99.45% (9) / 99.40% (9) | 1,257; 3,313 / 1,239; 3,393 | 1,361; 4,620 / 1,440; 5,500 | — | 64.95% / 62.16% | 14 / 56 | 23; year 26 (first person 87): 3 futures, 0.15% of all (0.19% of the 1,599 with a rule year then); the highest share of a year’s own futures: year 27, 3 of 1,528 (0.20%) | 23,657; 0; $0 | 1,106 / 1,181 |
+| `healthss` | Guardrails | 100.00% (9) | 100.00% (9) / 100.00% (9) | 498; 579 / 568; 801 | 1,258; 2,906 / 1,296; 3,155 | 13,799 / 13,488 | 77.49% / 74.90% | 0 / 0 | 2,003; year 9 (first person 71): 114 futures, 5.70% of all (5.74% of the 1,986 with a rule year then); the highest share of a year’s own futures: year 47, 2 of 13 (15.38%) | 35,686; 0; $0 | 1,194 / 1,225 |
+| `healthss` | Guardrails, skip off | 100.00% (9) | 100.00% (9) / 100.00% (9) | 1,170; 1,502 / 1,163; 1,772 | 1,121; 2,378 / 1,155; 2,574 | — | 90.00% / 81.00% | 0 / 0 | 1,596; year 9 (first person 71): 80 futures, 4.00% of all (4.03% of the 1,986 with a rule year then); the highest share of a year’s own futures: year 47, 1 of 13 (7.69%) | 23,476; 0; $0 | 973 / 1,005 |
+| `healthgap` | Guardrails | 58.15% (6) | 86.60% (9) / 80.05% (8) | 1,297; 3,375 / 1,038; 2,613 | 1,618; 7,302 / 1,679; 9,110 | 25,364 / 25,027 | 57.84% / 57.84% | 382 / 387 | 96; year 29 (first person 90): 12 futures, 0.60% of all (0.62% of the 1,946 with a rule year then) | 46,999; 0; $0 | 1,284 / 1,401 |
+| `healthgap` | Guardrails, skip off | 58.15% (6) | 74.70% (8) / 67.50% (7) | 1,630; 6,009 / 1,406; 5,167 | 1,471; 5,760 / 1,568; 6,958 | — | 57.84% / 57.84% | 222 / 262 | 33; year 27 (first person 88): 5 futures, 0.25% of all (0.25% of the 1,981 with a rule year then) | 36,760; 0; $0 | 1,181 / 1,305 |
+| `healthline` | Guardrails | 94.90% (9) | 99.90% (9) / 99.90% (9) | 914; 1,788 / 892; 1,801 | 1,510; 5,528 / 1,581; 6,634 | 17,722 / 17,659 | 59.37% / 59.53% | 158 / 154 | 32; year 27 (first person 88): 6 futures, 0.30% of all (0.39% of the 1,528 with a rule year then); the highest share of a year’s own futures: year 41, 1 of 197 (0.51%) | 33,688; 0; $0 | 1,207 / 1,276 |
+| `healthline` | Guardrails, skip off | 94.90% (9) | 99.55% (9) / 99.50% (9) | 1,250; 3,313 / 1,229; 3,392 | 1,348; 4,539 / 1,428; 5,432 | — | 64.95% / 62.16% | 15 / 58 | 24; year 27 (first person 88): 4 futures, 0.20% of all (0.26% of the 1,528 with a rule year then) | 23,739; 0; $0 | 1,102 / 1,177 |
+| `surplus` | Guardrails | 100.00% (9) | 100.00% (9) / 100.00% (9) | 564; 657 / 600; 786 | 1,081; 2,867 / 1,216; 3,586 | 12,779 / 12,683 | 76.47% / 75.26% | 0 / 0 | 1,262; year 19 (first person 85): 92 futures, 4.60% of all (5.48% of the 1,679 with a rule year then) | 30,684; 0; $0 | 996 / 1,098 |
+| `surplus` | Guardrails, skip off | 100.00% (9) | 100.00% (9) / 100.00% (9) | 1,064; 1,340 / 1,078; 1,547 | 974; 2,404 / 1,107; 2,990 | — | 90.00% / 81.00% | 0 / 0 | 1,263; year 19 (first person 85): 74 futures, 3.70% of all (4.41% of the 1,679 with a rule year then) | 19,060; 0; $0 | 905 / 1,012 |
+| `inherited` | Guardrails | 98.90% (9) | 100.00% (9) / 100.00% (9) | 722; 1,157 / 732; 1,213 | 1,185; 3,223 / 1,305; 3,980 | 14,744 / 14,677 | 65.99% / 65.63% | 58 / 76 | 129; year 21 (first person 87): 12 futures, 0.60% of all (0.77% of the 1,556 with a rule year then); the highest share of a year’s own futures: year 31, 5 of 484 (1.03%) | 30,162; 0; $0 | 1,018 / 1,110 |
+| `inherited` | Guardrails, skip off | 98.90% (9) | 99.85% (9) / 99.80% (9) | 1,081; 2,336 / 1,096; 2,459 | 1,071; 2,708 / 1,192; 3,336 | — | 72.90% / 69.23% | 16 / 44 | 65; year 21 (first person 87): 7 futures, 0.35% of all (0.45% of the 1,556 with a rule year then); the highest share of a year’s own futures: year 31, 3 of 484 (0.62%) | 19,285; 0; $0 | 930 / 1,022 |
+| `mortgage` | Guardrails | 47.40% (5) | 56.75% (6) / 52.55% (5) | 752; 1,342 / 756; 1,395 | 1,259; 3,550 / 1,440; 4,415 | 13,645 / 13,491 | 63.43% / 62.42% | 136 / 157 | 9; year 31 (first person 97): 2 futures, 0.10% of all (1.80% of the 111 with a rule year then); the highest share of a year’s own futures: year 36, 1 of 24 (4.17%) | 25,900; 0; $0 | 1,054 / 1,179 |
+| `mortgage` | Guardrails, skip off | 47.40% (5) | 47.50% (5) / 44.70% (5) | 1,123; 2,651 / 1,120; 2,784 | 1,091; 2,832 / 1,258; 3,495 | — | 65.61% / 65.61% | 109 / 142 | 7; year 30 (first person 96): 1 futures, 0.05% of all (1.03% of the 97 with a rule year then); the highest share of a year’s own futures: year 36, 1 of 14 (7.14%) | 16,794; 0; $0 | 924 / 1,047 |
+| `homesale` | Guardrails | 97.25% (9) | 99.80% (9) / 99.75% (9) | 642; 955 / 648; 979 | 1,236; 3,131 / 1,356; 3,829 | 14,984 / 14,944 | 67.76% / 67.73% | 43 / 47 | 79; year 21 (first person 87): 10 futures, 0.50% of all (0.64% of the 1,556 with a rule year then) | 30,587; 0; $0 | 1,043 / 1,140 |
+| `homesale` | Guardrails, skip off | 97.25% (9) | 98.95% (9) / 98.95% (9) | 1,066; 2,148 / 1,078; 2,242 | 1,067; 2,503 / 1,186; 3,037 | — | 72.90% / 72.90% | 10 / 25 | 50; year 18 (first person 84): 5 futures, 0.25% of all (0.29% of the 1,742 with a rule year then); the highest share of a year’s own futures: year 31, 2 of 480 (0.42%) | 18,712; 0; $0 | 913 / 1,008 |
+| `date` | Guardrails | 86.99% (9) | 96.54% (9) / 96.59% (9) | 9,590; 23,149 / 9,435; 23,645 | 10,240; 23,664 / 10,615; 25,886 | 116,776 / 115,798 | 60.00% / 60.00% | 2,661 / 2,850 | 736; year 29 (first person 87): 72 futures, 0.45% of all (0.63% of the 11,366 with a rule year then); the highest share of a year’s own futures: year 30, 72 of 10,671 (0.67%) | 232,864; 0; $0 | 8,083 / 8,334 |
+| `date` | Guardrails, skip off | 86.99% (9) | 94.76% (9) / 94.89% (9) | 10,771; 30,953 / 10,625; 31,767 | 9,636; 21,155 / 9,967; 22,977 | — | 60.00% / 60.00% | 2,016 / 2,332 | 401; year 27 (first person 85): 40 futures, 0.25% of all (0.32% of the 12,593 with a rule year then); the highest share of a year’s own futures: year 30, 40 of 10,572 (0.38%) | 180,081; 0; $0 | 7,471 / 7,695 |
+| `date65` | Guardrails | 92.29% (9) | 99.64% (9) / 99.63% (9) | 10,402; 22,437 / 10,299; 23,428 | 11,695; 42,109 / 12,153; 50,029 | 128,275 / 126,329 | 60.35% / 60.00% | 1,448 / 1,756 | 1,842; year 20 (first person 86): 161 futures, 1.01% of all (1.22% of the 13,149 with a rule year then); the highest share of a year’s own futures: year 23, 139 of 11,198 (1.24%) | 235,147; 0; $0 | 9,282 / 9,787 |
+| `date65` | Guardrails, skip off | 92.29% (9) | 98.85% (9) / 98.84% (9) | 11,946; 33,829 / 11,887; 35,219 | 11,127; 37,671 / 11,599; 44,526 | — | 65.61% / 65.61% | 515 / 1,159 | 1,165; year 19 (first person 85): 111 futures, 0.69% of all (0.81% of the 13,658 with a rule year then); the highest share of a year’s own futures: year 23, 92 of 11,197 (0.82%) | 193,283; 0; $0 | 8,900 / 9,407 |
+| `dip` | Guardrails | 88.65% (9) **short** | 87.71% (9) / 87.53% (9) | 6,905; 10,062 / 6,734; 9,851 | 10,096; 46,627 / 10,031; 51,657 | 77,674 / 78,986 | 84.51% / 84.51% | 10,075 / 10,075 | 0; none | 25,627; 0; $0 | 10,023 / 9,971 |
+| `dip` | Guardrails, skip off | 88.65% (9) **short** | 86.98% (9) / 86.75% (9) | 8,905; 14,459 / 8,718; 14,317 | 9,615; 41,633 / 9,525; 45,971 | — | 90.00% / 90.00% | 4,271 / 4,271 | 0; none | 6,481; 0; $0 | 9,615 / 9,525 |
+| `datesplit` | Guardrails | 85.31% (9) | 93.79% (9) / 93.84% (9) | 6,567; 11,519 / 6,466; 11,590 | 6,991; 11,955 / 6,667; 11,453 | 102,953 / 102,157 | 69.70% / 69.70% | 4,113 / 4,266 | 0; none | 264,092; 0; $0 | 6,049 / 5,798 |
+| `datesplit` | Guardrails, skip off | 85.31% (9) | 91.55% (9) / 91.66% (9) | 8,412; 18,305 / 8,276; 18,597 | 6,210; 10,315 / 5,877; 9,840 | — | 72.90% / 72.90% | 2,811 / 3,096 | 0; none | 149,495; 0; $0 | 5,258 / 5,013 |
+| `daterepeat` | Guardrails | 88.08% (9) **short** | 86.97% (9) / 86.78% (9) | 6,632; 8,909 / 6,562; 8,848 | 9,900; 40,546 / 10,018; 45,518 | 71,702 / 73,645 | 84.51% / 84.51% | 9,503 / 9,472 | 0; none | 24,378; 0; $0 | 9,839 / 9,957 |
+| `daterepeat` | Guardrails, skip off | 88.08% (9) **short** | 86.02% (9) / 85.87% (9) | 8,451; 12,656 / 8,414; 12,706 | 9,455; 36,604 / 9,565; 40,935 | — | 90.00% / 90.00% | 4,132 / 4,176 | 0; none | 6,350; 0; $0 | 9,444 / 9,555 |
+| `datefixed` | Guardrails | 95.19% (9) | 95.70% (9) / 95.70% (9) | 7,232; 11,157 / 7,231; 11,250 | 9,896; 58,544 / 9,548; 61,574 | 84,358 / 82,914 | 84.51% / 84.51% | 10,727 / 10,727 | 12,819; year 7 (first person 64): 1,559 futures, 9.74% of all (9.74% of the 16,000 with a rule year then) | 25,475; 0; $0 | 9,857 / 9,530 |
+| `datefixed` | Guardrails, skip off | 95.19% (9) | 95.39% (9) / 95.43% (9) | 9,799; 17,611 / 9,613; 17,492 | 9,680; 52,512 / 9,317; 55,000 | — | 90.00% / 90.00% | 4,266 / 4,266 | 6,768; year 7 (first person 64): 617 futures, 3.86% of all (3.86% of the 16,000 with a rule year then); the highest share of a year’s own futures: year 51, 8 of 118 (6.78%) | 6,385; 0; $0 | 9,680 / 9,317 |
+
+- **H4 (skip on: lasting at or above the plan as entered on every seed, no exception; skip off: `offtracktypical` at or above 22.90%, `mortgage` at or above 43.15%, every other seed at or above as entered) (4 rows): FAILS.**  Fails on: dip Guardrails: 87.53% against 88.65%; dip Guardrails, skip off: 86.75% against 88.65%; daterepeat Guardrails: 86.78% against 88.08%; daterepeat Guardrails, skip off: 85.87% against 88.08%.
+- **H5 (no "of 10" count falls against the base) (4 rows): FAILS.**  Fails on: offtracktypical Guardrails, skip off: 3 to 2; healthgap Guardrails: 9 to 8; healthgap Guardrails, skip off: 8 to 7; mortgage Guardrails: 6 to 5.
+
+Lasting share below the base (T-L's seeds and settings where the base is the rule as built): retired Guardrails: 97.85% to 97.50% (7 futures of 2,000); retired Guardrails, skip off: 94.45% to 93.95% (10 futures of 2,000); offtracktypical Guardrails: 33.35% to 29.50% (77 futures of 2,000); offtracktypical Guardrails, skip off: 26.15% to 23.95% (44 futures of 2,000); health Guardrails, skip off: 99.45% to 99.40% (1 futures of 2,000); healthgap Guardrails: 86.60% to 80.05% (131 futures of 2,000); healthgap Guardrails, skip off: 74.70% to 67.50% (144 futures of 2,000); healthline Guardrails, skip off: 99.55% to 99.50% (1 futures of 2,000); inherited Guardrails, skip off: 99.85% to 99.80% (1 futures of 2,000); mortgage Guardrails: 56.75% to 52.55% (84 futures of 2,000); mortgage Guardrails, skip off: 47.50% to 44.70% (56 futures of 2,000); homesale Guardrails: 99.80% to 99.75% (1 futures of 2,000); date65 Guardrails: 99.64% to 99.63% (2 futures of 16,000); date65 Guardrails, skip off: 98.85% to 98.84% (1 futures of 16,000); dip Guardrails: 87.71% to 87.53% (28 futures of 16,000); dip Guardrails, skip off: 86.98% to 86.75% (36 futures of 16,000); daterepeat Guardrails: 86.97% to 86.78% (30 futures of 16,000); daterepeat Guardrails, skip off: 86.02% to 85.87% (25 futures of 16,000).
+

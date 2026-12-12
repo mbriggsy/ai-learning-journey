@@ -5674,6 +5674,588 @@ function printH1p(aFiles: string, bFiles: string, kind: OffKind): void {
   printVerdicts([{ line: `H1p, \`${kind}\` (under 1 in 100 in every year, every seed and setting)`, holds: fails.length === 0, worst: fails.length === 0 ? 'Under 1 in 100 in every year on every seed read.' : '', fails }])
 }
 
+// =============================================================================================
+// T-L, the done-gate (the fourth rails' ruling; the record's "T-L, the done-gate: the method", b9-85)
+// =============================================================================================
+
+/**
+ * T-L traces every future that lasts on the rule as built and runs out on the final form to its first differing
+ * decision, and replays the future with that one decision reverted (the record's method holds every reading). Its
+ * modes, in the order they run:
+ *  - `--tl-plant-spec`: prints the planted hook ({@link TL_PLANT}) as the spec `plant.mjs` takes.
+ *  - `--tl-lists=<final reading files>;<built reading files> --tl-out=<spec>`: the population and the controls, from
+ *    the saved readings' run-out lists.
+ *  - `--u4 --tl-spec=<spec> --tl-out=<dump> [--commit=<label>]`: each listed future run alone on the rule's ledger
+ *    track and read through THE PLANTED HOOK (the run stops if the hook is not in the tree). One version of this
+ *    script is copied into the frozen copy of the rule as built, so one writer makes both dumps.
+ *  - `--tl-print=<final dump>;<built dump>[;<replay dump>[;<raw replay dump>[;<scale replay dump>]]]
+ *    --tl-readings=<final files>;<built files> [--tl-out=<replay spec>] [--tl-out-raw=<raw replay spec>]
+ *    [--tl-out-scale=<scale replay spec>]`: the proofs, each future's first differing decision and its kind, the replay
+ *    lists, and (given the replays) the sufficiency tables and the second stage's (kinds 3 and 5 against the rule as
+ *    built's hold write; kind 4's two tests of the restart's scale). A dump may be several files, comma-joined.
+ */
+const TL_PLANT: readonly { readonly anchor: string; readonly replacement: string }[] = [
+  {
+    anchor: '  const m = openRuleYear(state, rule, facts, t, opening, enteredExit)\n',
+    replacement:
+      '  const tl = (globalThis as { __TL?: { set?: { year: number; m: number }; setScale?: { year: number; scale: number }; facts?: unknown; m: number[]; delta: number[]; net: number[]; netU: number[]; living: number[]; cuttable: number[]; scale: number[]; steady: number[] } }).__TL // PLANT (T-L): the hook\n' +
+      '  if (tl !== undefined && tl.set !== undefined && tl.set.year === t) state.m = tl.set.m // PLANT (T-L): the one write\n' +
+      '  if (tl !== undefined && tl.setScale !== undefined && tl.setScale.year === t) state.centreScale = tl.setScale.scale // PLANT (T-L): the second stage’s one write\n' +
+      '  const m = openRuleYear(state, rule, facts, t, opening, enteredExit)\n' +
+      '  if (tl !== undefined) {\n    tl.facts = facts\n    tl.m[t] = m\n    tl.scale[t] = state.centreScale\n    tl.steady[t] = state.steadySavings\n  }\n',
+  },
+  {
+    anchor: '  return Math.max(0, terms.netUnclamped + delta)\n',
+    replacement:
+      '  if (tl !== undefined) {\n    tl.delta[t] = delta\n    tl.net[t] = Math.max(0, terms.netUnclamped + delta)\n    tl.netU[t] = terms.netUnclamped\n    tl.living[t] = terms.living\n    tl.cuttable[t] = terms.cuttable\n  }\n' +
+      '  return Math.max(0, terms.netUnclamped + delta)\n',
+  },
+]
+
+/** How many futures of each control kind a row carries (run out on both rules; last on both). */
+const TL_CONTROLS = 25
+
+/** What the planted hook fills for one future. `set`, when given, is a sufficiency replay's one write (the multiplier a
+ *  year opens with); `setScale` the second stage's (the scale a year opens with). */
+interface TlHook {
+  set?: { readonly year: number; readonly m: number }
+  setScale?: { readonly year: number; readonly scale: number }
+  facts?: RuleFutureFacts
+  m: number[]
+  delta: number[]
+  net: number[]
+  netU: number[]
+  living: number[]
+  cuttable: number[]
+  scale: number[]
+  steady: number[]
+}
+/** A year's hook figures as a dump holds them: a year the hook never filled reads `null` once written as JSON. */
+type TlSeries = readonly (number | null)[]
+/** The rule-track row of either tree (the final form's carries `test`, the rule as built's `rails`). */
+interface TlRuleYear {
+  readonly watchedRate: number
+  readonly livingTaken?: number
+  readonly livingEntered?: number
+  readonly events: number
+  readonly test?: { readonly x: number; readonly cutLine: number; readonly raiseLine: number; readonly levelLine: number }
+  readonly rails?: { readonly upper: number; readonly lower: number }
+}
+interface TlFuture {
+  readonly p: number
+  /** The run-out year (−1 where the money lasts). */
+  readonly dep: number
+  readonly set?: { readonly year: number; readonly m: number }
+  readonly setScale?: { readonly year: number; readonly scale: number }
+  readonly facts: RuleFutureFacts
+  readonly h: { readonly m: TlSeries; readonly delta: TlSeries; readonly net: TlSeries; readonly netU: TlSeries; readonly living: TlSeries; readonly cuttable: TlSeries; readonly scale: TlSeries; readonly steady: TlSeries }
+  readonly rows: readonly { readonly t: number; readonly opening: number; readonly ranOut: boolean; readonly ry?: TlRuleYear }[]
+}
+/** A future alone; a future with one write of the multiplier `[p, year, m]`; or with one write of the scale. */
+type TlItem = number | readonly [number, number, number] | readonly [number, number, number, 'scale']
+type TlSpec = Record<string, Partial<Record<(typeof GK)[number], TlItem[]>>>
+interface TlDump {
+  readonly tree: string
+  readonly plantedRule: string
+  readonly rows: Record<string, Partial<Record<(typeof GK)[number], TlFuture[]>>>
+}
+
+/** The dump: every listed future of every listed row, run alone and read through the hook. */
+function tlDump(runs: readonly SeedRun[], spec: TlSpec, tree: string): TlDump {
+  const g = globalThis as { __TL?: TlHook }
+  const out: TlDump = { tree, plantedRule: createHash('sha256').update(readFileSync('src/engine/spendingRule.ts')).digest('hex').slice(0, 8), rows: {} }
+  for (const run of runs) {
+    const { params, seed } = run
+    const draws = buildDraws(seed, params.paths, params.maxHorizonYears, params.people.length)
+    for (const kind of GK) {
+      const list = spec[run.key]?.[kind]
+      if (list === undefined) continue
+      const t0 = Date.now()
+      const ruleParams = ruleOn(run, kind)
+      const futures: TlFuture[] = []
+      for (const item of list) {
+        const [p, setYear, setValue, what] = typeof item === 'number' ? [item, undefined, undefined, undefined] : item
+        const future: NamedFuture = { stockZ: draws.stockZ[p]!, bondZ: draws.bondZ[p]!, longevityU: draws.longevityU[p]! }
+        const hook: TlHook = { m: [], delta: [], net: [], netU: [], living: [], cuttable: [], scale: [], steady: [] }
+        if (setYear !== undefined && setValue !== undefined) {
+          if (what === 'scale') hook.setScale = { year: setYear, scale: setValue }
+          else hook.set = { year: setYear, m: setValue }
+        }
+        g.__TL = hook
+        let res: ReturnType<typeof ruleRowsOf>
+        try {
+          res = ruleRowsOf(ruleParams, future, `${run.key}, ${kind}, future ${p}`)
+        } finally {
+          g.__TL = undefined
+        }
+        if (hook.facts === undefined) throw new Error(`${run.key}, ${kind}, future ${p}: the T-L hook filled nothing. It is a planted edit (--tl-plant-spec prints it); plant it before a dump`)
+        const dep = res.read.depletionYears[0]
+        futures.push({
+          p,
+          dep: dep === undefined || dep === NEVER_DEPLETED ? -1 : dep,
+          ...(hook.set !== undefined ? { set: hook.set } : {}),
+          ...(hook.setScale !== undefined ? { setScale: hook.setScale } : {}),
+          facts: hook.facts,
+          h: { m: hook.m, delta: hook.delta, net: hook.net, netU: hook.netU, living: hook.living, cuttable: hook.cuttable, scale: hook.scale, steady: hook.steady },
+          rows: res.rows.map((r) => ({ t: r.t, opening: ledgerRowOpeningSavings(r), ranOut: r.ranOut, ...(r.ruleYear !== undefined ? { ry: r.ruleYear as TlRuleYear } : {}) })),
+        })
+      }
+      ;(out.rows[run.key] ??= {})[kind] = futures
+      console.error(`[tl] ${run.key} ${kind}: ${futures.length} futures, ${((Date.now() - t0) / 1000).toFixed(1)} s`)
+    }
+  }
+  return out
+}
+
+/** A row's three lists from the two saved readings, and whether it is one of the gate's rows (its lasting share fell). */
+function tlRowLists(finalDep: readonly number[], builtDep: readonly number[]): { lost: number[]; outBoth: number[]; lastBoth: number[]; gate: boolean } {
+  if (finalDep.length !== builtDep.length) throw new Error('the two readings hold different numbers of futures')
+  const lost: number[] = []
+  const outBoth: number[] = []
+  const lastBoth: number[] = []
+  let lastF = 0
+  let lastB = 0
+  finalDep.forEach((f, i) => {
+    const b = builtDep[i]!
+    if (f === NEVER_DEPLETED) lastF++
+    if (b === NEVER_DEPLETED) lastB++
+    if (b === NEVER_DEPLETED && f !== NEVER_DEPLETED) lost.push(i)
+    else if (b !== NEVER_DEPLETED && f !== NEVER_DEPLETED && outBoth.length < TL_CONTROLS) outBoth.push(i)
+    else if (b === NEVER_DEPLETED && f === NEVER_DEPLETED && lastBoth.length < TL_CONTROLS) lastBoth.push(i)
+  })
+  return { lost, outBoth, lastBoth, gate: lastF < lastB }
+}
+
+function tlSavedPairs(finalFiles: string, builtFiles: string): { key: string; kind: (typeof GK)[number]; finalDep: readonly number[]; builtDep: readonly number[] }[] {
+  const built = new Map(loadU4(builtFiles).map((r) => [r.key, r]))
+  const out: { key: string; kind: (typeof GK)[number]; finalDep: readonly number[]; builtDep: readonly number[] }[] = []
+  for (const f of loadU4(finalFiles)) {
+    for (const kind of GK) {
+      const finalDep = f.rules[kind]?.depletion
+      const builtDep = built.get(f.key)?.rules[kind]?.depletion
+      if (finalDep === undefined || builtDep === undefined) throw new Error(`${f.key}, ${kind}: a saved reading carries no run-out list`)
+      out.push({ key: f.key, kind, finalDep, builtDep })
+    }
+  }
+  return out
+}
+
+/** `--tl-lists`: the spec of every row with a future that lasts as built and runs out on the final form. */
+function tlLists(finalFiles: string, builtFiles: string): TlSpec {
+  const spec: TlSpec = {}
+  const rows: string[][] = []
+  let gate = 0
+  let apart = 0
+  for (const { key, kind, finalDep, builtDep } of tlSavedPairs(finalFiles, builtFiles)) {
+    const l = tlRowLists(finalDep, builtDep)
+    if (l.lost.length === 0) continue
+    ;(spec[key] ??= {})[kind] = [...l.lost, ...l.outBoth, ...l.lastBoth]
+    if (l.gate) gate += l.lost.length
+    else apart += l.lost.length
+    rows.push([`\`${key}\``, KIND_LABEL[kind], l.gate ? 'yes' : 'no', n0(l.lost.length), `${l.outBoth.length}; ${l.lastBoth.length}`])
+  }
+  console.log('#### T-L: the futures traced, from the saved readings\n')
+  table(['Seed', 'Rule', 'A gate row (its lasting share fell)', 'Last as built, run out on the final form', 'Controls: run out on both; last on both'], rows)
+  console.log(`On the gate's rows: ${n0(gate)}. On the other rows: ${n0(apart)}.\n`)
+  return spec
+}
+
+type TlKind = 'death' | 'noRails' | 'noRailsBuilt' | 'carried' | 'restart' | 'sameDue' | 'test' | 'none'
+const TL_KINDS: readonly TlKind[] = ['death', 'noRails', 'noRailsBuilt', 'carried', 'restart', 'sameDue', 'test', 'none']
+const TL_KIND_LABEL: Record<TlKind, string> = {
+  death: '1. The death year',
+  noRails: '2. No rails on the final form',
+  noRailsBuilt: '2b. No rails on the rule as built only',
+  carried: '3. The multipliers already differed',
+  restart: '4. After a restart whose scale is not 1',
+  sameDue: '5. The same move due, taken differently',
+  test: '6. The test',
+  none: 'No year of differing dollars',
+}
+const TL_FLAG_NAMES: readonly (readonly [number, string])[] = [
+  [RULE_EVENT.cut, 'cut'],
+  [RULE_EVENT.raise, 'raise'],
+  [RULE_EVENT.skip, 'skip'],
+  [RULE_EVENT.heldAtEssentials, 'at the essentials'],
+  [RULE_EVENT.noRails, 'no rails'],
+  [RULE_EVENT.reset, 'restart'],
+  [RULE_EVENT.cutWithheld, 'cut held back'],
+  [RULE_EVENT.skipWithheld, 'skip held back'],
+  [RULE_EVENT.raiseWithheld, 'raise held back'],
+]
+const tlFlags = (events: number): string => {
+  const names = TL_FLAG_NAMES.filter(([bit]) => has(events, bit)).map(([, n]) => n)
+  return names.length === 0 ? 'none' : names.join(' + ')
+}
+const tlNum = (a: TlSeries, t: number): number => a[t] ?? 0
+const tlRy = (f: TlFuture, t: number, where: string): TlRuleYear => {
+  const ry = f.rows.find((r) => r.t === t)?.ry
+  if (ry === undefined) throw new Error(`${where}: no rule-track row for year ${t}`)
+  return ry
+}
+
+interface TlTrace {
+  readonly key: string
+  readonly kind: (typeof GK)[number]
+  readonly gate: boolean
+  readonly p: number
+  /** The final form's run-out year. */
+  readonly depF: number
+  /** The first year the two rules' dollars on spending differ at the cent (−1: none); `s = u − 1` owns it. */
+  readonly u: number
+  /** The first year the multipliers differ by more than a float step, and the first year the nets differ at the cent. */
+  readonly uM: number
+  readonly uNet: number
+  readonly tlKind: TlKind
+  /** What each test called at year `s`: `a cut`, `a raise` or `nothing`. */
+  readonly calledF: string
+  readonly calledB: string
+  /** The final form's flags against its own `x`, lines and level line at year `s` disagree (a proof; 0 expected). */
+  readonly flagsOffX: boolean
+  /** The final form's dollars on year `u` are above the rule as built's (it spends more there). */
+  readonly more: boolean
+  /** The value a replay writes (the rule as built's multiplier for year `u` after its own hold's write), and raw. */
+  readonly write: number
+  readonly raw: number
+  readonly afterDeath: boolean
+  /** The rule as built's hold wrote in its settle of year `s` (its multiplier into the year asked for less than the
+   *  year's cuttable dollars allow), and, for kind 3, in the settle before the first year the multipliers differ. */
+  readonly holdAtS: boolean
+  readonly holdAtOrigin: boolean
+  /** Kind 4 only (the second stage). The first-death year, the scale before it, the final form's `x` at year `s`
+   *  read with that scale in the restart's place, what the test then calls, and whether that differs (test A's 4b). */
+  readonly scale?: { readonly death: number; readonly before: number; readonly at: number; readonly x: number; readonly xWithout: number; readonly calledWithout: string; readonly turns: boolean }
+  readonly line: string
+}
+
+/** One future's first differing decision (the record's readings 1, 2 and 4). */
+function tlTrace(key: string, kind: (typeof GK)[number], gate: boolean, F: TlFuture, B: TlFuture, termsOff: { n: number }): TlTrace {
+  const where = `${key}, ${kind}, future ${F.p}`
+  const start = F.facts.startYear
+  if (B.facts.startYear !== start || B.facts.firstDeathYear !== F.facts.firstDeathYear) throw new Error(`${where}: the two trees disagree on the start year or the first-death year`)
+  const years = Math.min(F.h.m.length, B.h.m.length)
+  let u = -1
+  let uM = -1
+  let uNet = -1
+  for (let t = start; t < years; t++) {
+    if (!Object.is(tlNum(F.h.netU, t), tlNum(B.h.netU, t)) || !Object.is(tlNum(F.h.living, t), tlNum(B.h.living, t)) || !Object.is(tlNum(F.h.cuttable, t), tlNum(B.h.cuttable, t))) termsOff.n++
+    if (uM < 0 && Math.abs(tlNum(F.h.m, t) - tlNum(B.h.m, t)) > M_TOL) uM = t
+    if (uNet < 0 && toCents(tlNum(F.h.net, t) - tlNum(B.h.net, t)) !== 0) uNet = t
+    if (u < 0 && toCents(tlNum(F.h.delta, t) - tlNum(B.h.delta, t)) !== 0) u = t
+  }
+  const base = { key, kind, gate, p: F.p, depF: F.dep, u, uM, uNet }
+  if (u < 0) return { ...base, tlKind: 'none', calledF: '', calledB: '', flagsOffX: false, more: false, write: 0, raw: 0, afterDeath: false, holdAtS: false, holdAtOrigin: false, line: `${where}: no year of differing dollars` }
+  const s = u - 1
+  if (s < start) throw new Error(`${where}: the dollars differ in the start year itself`)
+  const ryF = tlRy(F, s, `${where} (final form)`)
+  const ryB = tlRy(B, s, `${where} (as built)`)
+  const evF = ryF.events
+  const evB = ryB.events
+  const death = F.facts.firstDeathYear
+  const afterDeath = death !== undefined && s > death
+  const g = RC_GUARDRAILS
+  const age = ruleRailAge(F.facts, s)
+  const cutF = has(evF, RULE_EVENT.cut | RULE_EVENT.cutWithheld)
+  const raiseF = has(evF, RULE_EVENT.raise | RULE_EVENT.raiseWithheld)
+  const cutB = has(evB, RULE_EVENT.cut | RULE_EVENT.cutWithheld)
+  // The rule as built flags a raise only where it moved the multiplier; one R5s stopped whole carries no flag, so a
+  // raise the built test called is read from its own rate and lower rail.
+  const raiseB = has(evB, RULE_EVENT.raise) || (ryB.rails !== undefined && !cutB && age < g.raiseBeforeAge && ryB.watchedRate < ryB.rails.lower)
+  const called = (cut: boolean, raise: boolean): string => (cut ? 'a cut' : raise ? 'a raise' : 'nothing')
+  /** What the final form's test calls at year `s` on a given `x`, the year's own lines, rate and ages. */
+  const callAt = (x: number, test: NonNullable<TlRuleYear['test']>): { cut: boolean; raise: boolean } => {
+    const cut = age < g.cutBeforeAge && x > test.cutLine
+    return { cut, raise: !cut && age < g.raiseBeforeAge && x < test.raiseLine && ryF.watchedRate < test.levelLine }
+  }
+  let flagsOffX = false
+  if (ryF.test !== undefined) {
+    const own = callAt(ryF.test.x, ryF.test)
+    flagsOffX = own.cut !== cutF || own.raise !== raiseF
+  } else if (cutF || raiseF) flagsOffX = true
+  /** The rule as built's hold writes in its settle of year `t`: its multiplier into the year asks for less than the
+   *  year's cuttable dollars allow (`heldAtEssentials` as built, on the hook's own figures). */
+  const builtHoldWrote = (t: number): boolean => tlNum(B.h.living, t) > 0 && (tlNum(B.h.m, t) - 1) * tlNum(B.h.living, t) < -tlNum(B.h.cuttable, t)
+  const mFs = tlNum(F.h.m, s)
+  const mBs = tlNum(B.h.m, s)
+  const tlKind: TlKind =
+    s === death ? 'death'
+    : has(evF, RULE_EVENT.noRails) ? 'noRails'
+    : has(evB, RULE_EVENT.noRails) ? 'noRailsBuilt'
+    : Math.abs(mFs - mBs) > M_TOL ? 'carried'
+    : afterDeath && (tlNum(F.h.scale, s) !== 1 || tlNum(B.h.scale, s) !== 1) ? 'restart'
+    : cutF === cutB && raiseF === raiseB ? 'sameDue'
+    : 'test'
+  const raw = tlNum(B.h.m, u)
+  const L = tlNum(B.h.living, u)
+  const X = tlNum(B.h.cuttable, u)
+  const write = L > 0 && (raw - 1) * L < -X ? 1 - X / L : raw
+  const money = (x: number) => x.toFixed(2)
+  const origin = tlKind === 'carried' ? `; the multipliers first differ in year ${uM} (the settle before it: final ${tlFlags(tlRy(F, uM - 1, where).events)}, as built ${tlFlags(tlRy(B, uM - 1, where).events)})` : ''
+  const line =
+    `${where}: start ${start}, first death ${death ?? 'none'}, decision year ${s}, runs out in ${F.dep} on the final form. ` +
+    `Final form: flags ${tlFlags(evF)}; m ${mFs.toFixed(6)} to ${tlNum(F.h.m, u).toFixed(6)}; ` +
+    (ryF.test !== undefined ? `x ${ryF.test.x.toFixed(4)} against ${ryF.test.cutLine.toFixed(2)} and ${ryF.test.raiseLine.toFixed(2)}; rate ${pct(ryF.watchedRate, 2)} against the level line ${pct(ryF.test.levelLine, 2)}; ` : 'no test read; ') +
+    `scale ${tlNum(F.h.scale, s).toFixed(6)}. As built: flags ${tlFlags(evB)}; m ${mBs.toFixed(6)} to ${raw.toFixed(6)}; ` +
+    (ryB.rails !== undefined ? `rate ${pct(ryB.watchedRate, 2)} against rails ${pct(ryB.rails.lower, 2)} and ${pct(ryB.rails.upper, 2)}; ` : 'no rails read; ') +
+    `scale ${tlNum(B.h.scale, s).toFixed(6)}. Year ${u}'s dollars on spending: final ${money(tlNum(F.h.delta, u))}, as built ${money(tlNum(B.h.delta, u))} (living as entered ${money(L)}); the replay writes ${write.toFixed(6)}${origin}`
+  let scale: TlTrace['scale']
+  if (tlKind === 'restart') {
+    if (death === undefined || ryF.test === undefined) throw new Error(`${where}: a kind-4 decision with no first death or no test read`)
+    const before = tlNum(F.h.scale, death)
+    const at = tlNum(F.h.scale, s)
+    const xWithout = (ryF.test.x * at) / before
+    const without = callAt(xWithout, ryF.test)
+    scale = { death, before, at, x: ryF.test.x, xWithout, calledWithout: called(without.cut, without.raise), turns: without.cut !== cutF || without.raise !== raiseF }
+  }
+  return { ...base, tlKind, calledF: called(cutF, raiseF), calledB: called(cutB, raiseB), flagsOffX, more: tlNum(F.h.delta, u) > tlNum(B.h.delta, u), write, raw, afterDeath, holdAtS: builtHoldWrote(s), holdAtOrigin: tlKind === 'carried' && builtHoldWrote(uM - 1), ...(scale !== undefined ? { scale } : {}), line }
+}
+
+/** `--tl-print`: the proofs, the traces and (given the replays) the sufficiency tables; returns the two replay specs. */
+function tlPrint(files: string, readings: string): { spec: TlSpec; rawSpec: TlSpec; scaleSpec: TlSpec } {
+  const [fFile, bFile, rFile, rawFile, scaleFile] = files.split(';')
+  const [finalFiles, builtFiles] = readings.split(';')
+  if (fFile === undefined || bFile === undefined || finalFiles === undefined || builtFiles === undefined) throw new Error('--tl-print=<final dump>;<built dump>[;<replay dump>[;<raw replay dump>]] needs --tl-readings=<final files>;<built files>')
+  // A dump may come as several files (one per seed list, comma-joined); their rows are merged, rule by rule.
+  const load = (f: string): TlDump => {
+    const parts = f.split(',').map((file) => JSON.parse(readFileSync(file, 'utf8')) as TlDump)
+    const rows: TlDump['rows'] = {}
+    for (const part of parts) for (const [key, byKind] of Object.entries(part.rows)) rows[key] = { ...rows[key], ...byKind }
+    return { tree: [...new Set(parts.map((x) => x.tree))].join(', '), plantedRule: [...new Set(parts.map((x) => x.plantedRule))].join(', '), rows }
+  }
+  const F = load(fFile)
+  const B = load(bFile)
+  const R = rFile === undefined ? undefined : load(rFile)
+  const RAW = rawFile === undefined ? undefined : load(rawFile)
+  const SCALE = scaleFile === undefined ? undefined : load(scaleFile)
+  const byP = (d: TlDump | undefined, key: string, kind: (typeof GK)[number]): Map<number, TlFuture> => new Map((d?.rows[key]?.[kind] ?? []).map((f) => [f.p, f]))
+
+  /** The hook's dollars against the row's own living spending taken: the year's recorded figure (R5t) rebuilt from them. */
+  let hookYears = 0
+  const hookOffRow = (f: TlFuture): number => {
+    let off = 0
+    for (const r of f.rows) {
+      const taken = r.ry?.livingTaken
+      const living = f.h.living[r.t]
+      const delta = f.h.delta[r.t]
+      const netU = f.h.netU[r.t]
+      if (taken === undefined || living === null || living === undefined || delta === null || delta === undefined || netU === null || netU === undefined) continue
+      hookYears++
+      const recorded = delta < 0 ? Math.max(delta, Math.min(0, 0 - netU)) : delta
+      if (!Object.is(taken, living + recorded)) off++
+    }
+    return off
+  }
+
+  const traces: TlTrace[] = []
+  const proofRows: string[][] = []
+  const spec: TlSpec = {}
+  const rawSpec: TlSpec = {}
+  const scaleSpec: TlSpec = {}
+  const termsOff = { n: 0 }
+  let depOff = 0
+  let hookOff = 0
+  for (const { key, kind, finalDep, builtDep } of tlSavedPairs(finalFiles, builtFiles)) {
+    const l = tlRowLists(finalDep, builtDep)
+    if (l.lost.length === 0) continue
+    const fs = byP(F, key, kind)
+    const bs = byP(B, key, kind)
+    let offF = 0
+    let offB = 0
+    let hookF = 0
+    let hookB = 0
+    for (const p of [...l.lost, ...l.outBoth, ...l.lastBoth]) {
+      const f = fs.get(p)
+      const b = bs.get(p)
+      if (f === undefined || b === undefined) throw new Error(`${key}, ${kind}: future ${p} is missing from a dump`)
+      if (f.set !== undefined || b.set !== undefined) throw new Error(`${key}, ${kind}: future ${p}'s dump carries a write; the first two files are the unwritten runs`)
+      if (f.dep !== finalDep[p]) offF++
+      if (b.dep !== builtDep[p]) offB++
+      hookF += hookOffRow(f)
+      hookB += hookOffRow(b)
+    }
+    for (const p of l.lost) {
+      const t = tlTrace(key, kind, l.gate, fs.get(p)!, bs.get(p)!, termsOff)
+      traces.push(t)
+      if (t.u >= 0) {
+        ;((spec[key] ??= {})[kind] ??= []).push([p, t.u, t.write])
+        if (!Object.is(t.raw, t.write)) ((rawSpec[key] ??= {})[kind] ??= []).push([p, t.u, t.raw])
+        if (t.scale !== undefined) ((scaleSpec[key] ??= {})[kind] ??= []).push([p, t.scale.death + 1, t.scale.before, 'scale'])
+      }
+    }
+    depOff += offF + offB
+    hookOff += hookF + hookB
+    proofRows.push([`\`${key}\``, KIND_LABEL[kind], l.gate ? 'yes' : 'no', n0(l.lost.length), `${l.outBoth.length}; ${l.lastBoth.length}`, `${offF}; ${offB}`, `${hookF}; ${hookB}`])
+  }
+
+  console.log(`#### T-L: the proofs of the two unwritten runs (the final form: ${F.tree}; the rule as built: ${B.tree})\n`)
+  table(['Seed', 'Rule', 'A gate row', 'Traced futures', 'Controls: run out on both; last on both', 'Run-out years off the saved reading: final; as built', 'Years whose hook dollars miss the row’s living spending taken: final; as built'], proofRows)
+  const flagsOff = traces.filter((t) => t.flagsOffX).length
+  console.log(`Run-out years off: ${depOff}. Hook years off their row: ${hookOff} of ${n0(hookYears)} held. Years where the two trees' terms differ: ${termsOff.n}. Decisions whose final-form flags disagree with the row's own x, lines and level line: ${flagsOff}.\n`)
+
+  // The replays: each future's verdict and its landing proofs.
+  type Verdict = { readonly lasts: boolean; readonly dep: number }
+  const verdictOf = (d: TlDump | undefined, t: TlTrace, want: number, off: { landed: number; dollars: number; prefix: number; missing: number }): Verdict | undefined => {
+    if (d === undefined) return undefined
+    const r = byP(d, t.key, t.kind).get(t.p)
+    const f = byP(F, t.key, t.kind).get(t.p)!
+    const b = byP(B, t.key, t.kind).get(t.p)!
+    if (r === undefined) {
+      off.missing++
+      return undefined
+    }
+    if (r.set === undefined || r.set.year !== t.u || !Object.is(r.set.m, want) || !Object.is(tlNum(r.h.m, t.u), want)) off.landed++
+    if (!Object.is(tlNum(r.h.delta, t.u), tlNum(b.h.delta, t.u))) off.dollars++
+    for (let y = 0; y < t.u; y++) {
+      if (!Object.is(tlNum(r.h.m, y), tlNum(f.h.m, y)) || !Object.is(tlNum(r.h.delta, y), tlNum(f.h.delta, y)) || !Object.is(tlNum(r.h.net, y), tlNum(f.h.net, y))) {
+        off.prefix++
+        break
+      }
+    }
+    return { lasts: r.dep === NEVER_DEPLETED, dep: r.dep }
+  }
+  const offR = { landed: 0, dollars: 0, prefix: 0, missing: 0 }
+  const offRaw = { landed: 0, dollars: 0, prefix: 0, missing: 0 }
+  const traced = traces.filter((t) => t.u >= 0)
+  const verdicts = new Map<TlTrace, Verdict | undefined>(traced.map((t) => [t, verdictOf(R, t, t.write, offR)]))
+  const rawDiffer = traced.filter((t) => !Object.is(t.raw, t.write))
+  const rawVerdicts = new Map<TlTrace, Verdict | undefined>(rawDiffer.map((t) => [t, verdictOf(RAW, t, t.raw, offRaw)]))
+  if (R !== undefined) {
+    console.log(`#### T-L: the replays' landing proofs (${R.tree})\n`)
+    console.log(`Replays read: ${n0(traced.length - offR.missing)} of ${n0(traced.length)}. The written year does not open at the written value: ${offR.landed}. Its dollars differ from the rule as built's by a bit: ${offR.dollars}. A year before it differs from the unwritten run by a bit: ${offR.prefix}.`)
+    if (RAW !== undefined) console.log(`The raw-value replays (${n0(rawDiffer.length)} futures whose two values differ): read ${n0(rawDiffer.length - offRaw.missing)}; landing off ${offRaw.landed}; dollars off ${offRaw.dollars}; an earlier year off ${offRaw.prefix}.`)
+    console.log('')
+  }
+
+  const suff = (ts: readonly TlTrace[]): string => {
+    if (R === undefined) return dash
+    const v = ts.map((t) => verdicts.get(t)).filter((x): x is Verdict => x !== undefined)
+    return `${n0(v.filter((x) => x.lasts).length)}; ${n0(v.filter((x) => !x.lasts).length)}`
+  }
+  const kindTable = (title: string, ts: readonly TlTrace[]): void => {
+    console.log(`#### ${title}\n`)
+    table(
+      ['The first differing decision’s kind', 'Futures', 'The final form spends more in the first differing year; less', 'After a first death', 'The multipliers differ before the dollars do', 'The nets first differ in a later year', 'The one revert is sufficient; a compounded path'],
+      TL_KINDS.map((k) => {
+        const of = ts.filter((t) => t.tlKind === k)
+        return [TL_KIND_LABEL[k], n0(of.length), k === 'none' ? dash : `${n0(of.filter((t) => t.more).length)}; ${n0(of.filter((t) => !t.more).length)}`, n0(of.filter((t) => t.afterDeath).length), n0(of.filter((t) => t.uM >= 0 && t.uM < t.u).length), n0(of.filter((t) => t.uNet !== t.u).length), k === 'none' ? dash : suff(of)]
+      }).concat([['All', n0(ts.length), `${n0(ts.filter((t) => t.u >= 0 && t.more).length)}; ${n0(ts.filter((t) => t.u >= 0 && !t.more).length)}`, n0(ts.filter((t) => t.afterDeath).length), n0(ts.filter((t) => t.uM >= 0 && t.uM < t.u).length), n0(ts.filter((t) => t.u >= 0 && t.uNet !== t.u).length), suff(ts.filter((t) => t.u >= 0))]]),
+    )
+  }
+  const pairTable = (title: string, ts: readonly TlTrace[]): void => {
+    const of = ts.filter((t) => t.tlKind === 'test')
+    const pairs = [...new Set(of.map((t) => `${t.calledF}|${t.calledB}`))].sort()
+    console.log(`#### ${title}\n`)
+    table(
+      ['The final form’s test called', 'The built test called', 'Futures', 'The final form spends more in the first differing year; less', 'After a first death (both scales 1)', 'The one revert is sufficient; a compounded path'],
+      pairs.map((pair) => {
+        const [cf, cb] = pair.split('|')
+        const sub = of.filter((t) => t.calledF === cf && t.calledB === cb)
+        return [cf!, cb!, n0(sub.length), `${n0(sub.filter((t) => t.more).length)}; ${n0(sub.filter((t) => !t.more).length)}`, n0(sub.filter((t) => t.afterDeath).length), suff(sub)]
+      }),
+    )
+  }
+  const gateTs = traces.filter((t) => t.gate)
+  const apartTs = traces.filter((t) => !t.gate)
+  kindTable(`T-L, the gate's rows: ${n0(gateTs.length)} futures by their first differing decision`, gateTs)
+  pairTable("T-L, the gate's rows: kind 6, the test, by what each test called", gateTs)
+  kindTable(`T-L, the other rows (traced the same way, clearing nothing): ${n0(apartTs.length)} futures`, apartTs)
+  pairTable('T-L, the other rows: kind 6, the test, by what each test called', apartTs)
+
+  console.log('#### T-L by seed and rule: futures of each kind (with the replays: sufficient; compounded)\n')
+  const rowKeys = [...new Set(traces.map((t) => `${t.key}|${t.kind}`))]
+  table(
+    ['Seed', 'Rule', 'A gate row', 'Futures', ...TL_KINDS.map((k) => TL_KIND_LABEL[k])],
+    rowKeys.map((rk) => {
+      const [key, kind] = rk.split('|') as [string, (typeof GK)[number]]
+      const of = traces.filter((t) => t.key === key && t.kind === kind)
+      return [`\`${key}\``, KIND_LABEL[kind], of[0]!.gate ? 'yes' : 'no', n0(of.length), ...TL_KINDS.map((k) => {
+        const sub = of.filter((t) => t.tlKind === k)
+        return sub.length === 0 ? '0' : R === undefined || k === 'none' ? n0(sub.length) : `${n0(sub.length)} (${suff(sub)})`
+      })]
+    }),
+  )
+
+  if (R !== undefined && rawDiffer.length > 0) {
+    console.log('#### T-L: the futures whose raw value differs from the written one (the rule as built’s multiplier sat under the year’s essentials share)\n')
+    const cell = (a: boolean | undefined, b: boolean | undefined): number => rawDiffer.filter((t) => verdicts.get(t)?.lasts === a && rawVerdicts.get(t)?.lasts === b).length
+    table(
+      ['Futures', 'Sufficient under both values', 'Under the written value only', 'Under the raw value only', 'Under neither'],
+      [[n0(rawDiffer.length), RAW === undefined ? dash : n0(cell(true, true)), RAW === undefined ? dash : n0(cell(true, false)), RAW === undefined ? dash : n0(cell(false, true)), RAW === undefined ? dash : n0(cell(false, false))]],
+    )
+  }
+
+  // Row by row: every future outside kind 6, and up to three of each kind-6 pair on each side of the verdict.
+  console.log('#### T-L, row by row: every future whose first differing decision is not kind 6, and up to three of each kind-6 pair and verdict\n')
+  const seen = new Map<string, number>()
+  for (const t of traces) {
+    const v = verdicts.get(t)
+    const verdict = t.u < 0 ? '' : v === undefined ? ' [not replayed]' : v.lasts ? ' [the replay lasts: sufficient]' : ` [the replay runs out in ${v.dep}: a compounded path]`
+    if (t.tlKind === 'test') {
+      const k = `${t.gate}|${t.calledF}|${t.calledB}|${v?.lasts}`
+      const n = seen.get(k) ?? 0
+      if (n >= 3) continue
+      seen.set(k, n + 1)
+    }
+    console.log(`- ${t.gate ? '' : '(not a gate row) '}${TL_KIND_LABEL[t.tlKind]}. ${t.line}.${verdict}`)
+  }
+  console.log('')
+
+  // The second stage: kinds 3 and 5 by the rule as built's hold write, and kind 4's two tests.
+  for (const [title, ts] of [["the gate's rows", gateTs], ['the other rows', apartTs]] as const) {
+    const k3 = ts.filter((t) => t.tlKind === 'carried')
+    const k5 = ts.filter((t) => t.tlKind === 'sameDue')
+    console.log(`#### T-L, ${title}: kinds 3 and 5 against the rule as built's hold write\n`)
+    table(
+      ['Kind', 'Futures', 'The rule as built’s hold wrote in the settle read; it did not', 'Of those where it wrote: sufficient; compounded', 'Of those where it did not: sufficient; compounded'],
+      [
+        [TL_KIND_LABEL.carried + ' (the settle before the multipliers first differ)', n0(k3.length), `${n0(k3.filter((t) => t.holdAtOrigin).length)}; ${n0(k3.filter((t) => !t.holdAtOrigin).length)}`, suff(k3.filter((t) => t.holdAtOrigin)), suff(k3.filter((t) => !t.holdAtOrigin))],
+        [TL_KIND_LABEL.sameDue + ' (the settle of the decision year)', n0(k5.length), `${n0(k5.filter((t) => t.holdAtS).length)}; ${n0(k5.filter((t) => !t.holdAtS).length)}`, suff(k5.filter((t) => t.holdAtS)), suff(k5.filter((t) => !t.holdAtS))],
+      ],
+    )
+    for (const t of [...k3.filter((x) => !x.holdAtOrigin), ...k5.filter((x) => !x.holdAtS)]) console.log(`- Not the hold's write: ${TL_KIND_LABEL[t.tlKind]}. ${t.line}.`)
+    console.log('')
+  }
+
+  const k4 = traces.filter((t) => t.scale !== undefined)
+  const offScale = { landed: 0, prefix: 0, missing: 0 }
+  const scaleVerdicts = new Map<TlTrace, Verdict | undefined>(
+    k4.map((t) => {
+      if (SCALE === undefined) return [t, undefined]
+      const r = byP(SCALE, t.key, t.kind).get(t.p)
+      const f = byP(F, t.key, t.kind).get(t.p)!
+      const sc = t.scale!
+      if (r === undefined) {
+        offScale.missing++
+        return [t, undefined]
+      }
+      if (r.setScale === undefined || r.setScale.year !== sc.death + 1 || !Object.is(r.setScale.scale, sc.before) || !Object.is(tlNum(r.h.scale, sc.death + 1), sc.before) || r.set !== undefined) offScale.landed++
+      for (let y = 0; y <= sc.death; y++) {
+        if (!Object.is(tlNum(r.h.m, y), tlNum(f.h.m, y)) || !Object.is(tlNum(r.h.delta, y), tlNum(f.h.delta, y)) || !Object.is(tlNum(r.h.net, y), tlNum(f.h.net, y)) || !Object.is(tlNum(r.h.scale, y), tlNum(f.h.scale, y))) {
+          offScale.prefix++
+          break
+        }
+      }
+      return [t, { lasts: r.dep === NEVER_DEPLETED, dep: r.dep }]
+    }),
+  )
+  console.log('#### T-L, kind 4: the restart’s scale read out of the decision (test A) and its write undone alone (test B)\n')
+  if (SCALE !== undefined) console.log(`Test B's landing proofs (${SCALE.tree}): replays read ${n0(k4.length - offScale.missing)} of ${n0(k4.length)}; the year after the death does not open at the scale written: ${offScale.landed}; a year through the death year differs from the unwritten run by a bit: ${offScale.prefix}.\n`)
+  const yesNo = (v: Verdict | undefined): string => (v === undefined ? dash : v.lasts ? 'lasts' : `runs out in ${v.dep}`)
+  table(
+    ['Seed', 'Rule', 'Future', 'A gate row', 'First death; decision year', 'The scale before the death; the restart’s', 'The final form’s test called; the built test', 'x as read; with the scale before the death', 'Test A: the call with that scale', 'Test A', 'The first stage’s replay (the decision reverted)', 'Test B: the scale’s write undone alone', 'The final form runs out in'],
+    k4.map((t) => {
+      const sc = t.scale!
+      return [`\`${t.key}\``, KIND_LABEL[t.kind], String(t.p), t.gate ? 'yes' : 'no', `${sc.death}; ${t.u - 1}`, `${sc.before.toFixed(6)}; ${sc.at.toFixed(6)}`, `${t.calledF}; ${t.calledB}`, `${sc.x.toFixed(4)}; ${sc.xWithout.toFixed(4)}`, sc.calledWithout, sc.turns ? `4b: the call turns on the scale${sc.calledWithout === t.calledB ? ' (to the built test’s call)' : ''}` : '4a: the same call', yesNo(verdicts.get(t)), yesNo(scaleVerdicts.get(t)), String(t.depF)]
+    }),
+  )
+  for (const [title, ts] of [["the gate's rows", k4.filter((t) => t.gate)], ['the other rows', k4.filter((t) => !t.gate)]] as const) {
+    const count = (turns: boolean, first: boolean, b: boolean): number => ts.filter((t) => t.scale!.turns === turns && verdicts.get(t)?.lasts === first && scaleVerdicts.get(t)?.lasts === b).length
+    console.log(`Kind 4 on ${title}: ${n0(ts.length)} futures. 4b (the call turns on the scale): ${n0(ts.filter((t) => t.scale!.turns).length)}; of them the first stage's revert is sufficient and test B lasts ${count(true, true, true)}, sufficient and test B runs out ${count(true, true, false)}, compounded and test B lasts ${count(true, false, true)}, compounded and test B runs out ${count(true, false, false)}. 4a (the same call): ${n0(ts.filter((t) => !t.scale!.turns).length)}; in the same order ${count(false, true, true)}, ${count(false, true, false)}, ${count(false, false, true)}, ${count(false, false, false)}.`)
+  }
+  console.log('')
+  return { spec, rawSpec, scaleSpec }
+}
+
 async function u4Main(arg: (flag: string) => string | undefined): Promise<void> {
   const kinds = (arg('rules')?.split(',') ?? [...RULE_KINDS]) as RuleKind[]
   for (const k of kinds) if (!RULE_KINDS.includes(k)) throw new Error(`unknown rule ${k} (G, G0 or FC)`)
@@ -5681,6 +6263,29 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
   H3_ON = process.argv.includes('--h3')
   H2_ON = arg('h2-out') !== undefined
   EV_ON = arg('ev-out') !== undefined
+  if (process.argv.includes('--tl-plant-spec')) {
+    console.log(JSON.stringify(TL_PLANT, null, 1))
+    return
+  }
+  const tlListsArg = arg('tl-lists')
+  if (tlListsArg !== undefined) {
+    const [a, b] = tlListsArg.split(';')
+    const spec = tlLists(a!, b!)
+    const out = arg('tl-out')
+    if (out !== undefined) writeFileSync(out, JSON.stringify(spec))
+    return
+  }
+  const tlPrintArg = arg('tl-print')
+  if (tlPrintArg !== undefined) {
+    const { spec, rawSpec, scaleSpec } = tlPrint(tlPrintArg, arg('tl-readings') ?? '')
+    const out = arg('tl-out')
+    if (out !== undefined) writeFileSync(out, JSON.stringify(spec))
+    const outRaw = arg('tl-out-raw')
+    if (outRaw !== undefined) writeFileSync(outRaw, JSON.stringify(rawSpec))
+    const outScale = arg('tl-out-scale')
+    if (outScale !== undefined) writeFileSync(outScale, JSON.stringify(scaleSpec))
+    return
+  }
   const evCompare = arg('ev-compare')
   if (evCompare !== undefined) {
     const [a, b2] = evCompare.split(';')
@@ -5795,6 +6400,13 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
     if (run.route.startsWith('still working, stops')) console.error(`  ${key}: the date search read ${run.route} (${((Date.now() - t0) / 1000).toFixed(0)} s)`)
     runs.push(run)
   }
+  const tlSpecFile = arg('tl-spec')
+  if (tlSpecFile !== undefined) {
+    const out = arg('tl-out')
+    if (out === undefined) throw new Error('--tl-spec needs --tl-out=<dump file>')
+    writeFileSync(out, JSON.stringify(tlDump(runs, JSON.parse(readFileSync(tlSpecFile, 'utf8')) as TlSpec, arg('commit') ?? 'unrecorded')))
+    return
+  }
   if (process.argv.includes('--timing')) {
     printTiming(runs, Number(arg('pairs') ?? '4'))
     return
@@ -5829,7 +6441,7 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
 
 async function main(): Promise<void> {
   const arg = (flag: string) => process.argv.find((a) => a.startsWith(`--${flag}=`))?.slice(flag.length + 3)
-  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q4-like=') || a.startsWith('--rem4b=') || a.startsWith('--h1-print=') || a.startsWith('--h3-print=') || a.startsWith('--g1-print=') || a.startsWith('--final-print=') || a.startsWith('--ev-compare=') || a.startsWith('--h2=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
+  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q4-like=') || a.startsWith('--rem4b=') || a.startsWith('--h1-print=') || a.startsWith('--h3-print=') || a.startsWith('--g1-print=') || a.startsWith('--final-print=') || a.startsWith('--ev-compare=') || a.startsWith('--tl-lists=') || a.startsWith('--tl-print=') || a === '--tl-plant-spec' || a.startsWith('--h2=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
     await u4Main(arg)
     return
   }

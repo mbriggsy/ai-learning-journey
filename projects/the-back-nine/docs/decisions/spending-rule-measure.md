@@ -11819,3 +11819,367 @@ and each seat before and after them, is `docs/decisions/spending-rule-council-r5
 - **Still unchecked.** No second party has re-derived this section's counts; the council's seats read them here and
   the chair re-counted the Floor and Ceiling column. Whether RightCapital steps spending down at a death is
   unsourced. U11's review reads both.
+
+## U7's seat: where the rule's row and its four facts sit, measured (2026-12-12, b9-89)
+
+No candidate keeps the rule's row and its four facts in Probability's first frame at 1440 by 731 on any state of the
+retired route, at either word length, with or without the shared lead's line; across all 21 retired seeds swept, one
+cell fits, and only without the lead line (`health`, C3, the shortest words, 13.6 px of room). On the budget seeds
+even R11's row alone, with no facts, puts the ACTION ITEMS handle past the frame. On the date route the seat under "Stopping then" (D1) fits only with the
+shortest words and no shared-lead line, on four seeds (two of them only with Guardrails' shorter words), each with under
+one line of room; with the lead line no date state holds. The plan's stop condition 5 is met: the seat goes to
+`/council` as a change of form or of the frame law, not a pick among these seats. Every figure here is a Windows
+reading. No plant ran on CI, because a CI reading needs a committed arm and this measurement changed nothing in the
+repo. Ubuntu cannot change the retired answer on the route's states: its metrics move a frame by about one line
+(insight 097), and the least overflow there of any build that carries the facts is 59.3 px, nearly three lines (C3,
+the shortest words, the lead line, `floorceiling`). One swept seed comes closer, `health` at 10.7 px past with the
+same form; ubuntu could flip that one, and one seed that fits would not make a seat. Ubuntu does decide the date
+route's four fits.
+
+### The method
+
+- **What and how.** A Playwright script outside the repo edited Probability's live page. Each plant is a clone of the
+  page's own reading row, body line and label line, so it wears the real classes and font; each was removed after its
+  reading. A page edit does not re-run `useCaptionSeat` (`Probability.tsx`), so the bars' caption was re-seated after
+  each plant by that hook's own arithmetic, repeated until it stopped moving. It moved in 44 of 220 retired plants,
+  always out of the key-metric column under C3.
+- **Before and after, in one page load** (insight 192). Each page was read before any plant, after each plant and
+  after the last restore. The restore read equal to the before to 0.1 px on all 15 state loads and all 30 sweep loads.
+- **The seeds.** Retired: `?vault=recbudgetguardrails` (state a, lands on Recommended); `budgetguardrails` and
+  `floorceiling` (the rule seeds' own landing, both halves reading the plan); `budgetguardrails` with the tray's
+  Retirement spending picker set to "Keeps pace with inflation" (B1, one side holds a rule) and to "Floor and Ceiling"
+  (B2, two rules), each run with Refresh; `surpluswidestrelief` (state c, the tightest of 21 retired seeds swept).
+  Date: `dateguardrails` (its landing, and the tray set to Floor and Ceiling), `datemixed` (the tightest of 9 date
+  seeds swept) and `datenc` (the opposite column balance). Every swept seed also got every candidate planted on its
+  landing.
+- **Settled.** `SETTLED_RESULT` (the final tier, not re-figuring); then Retirement, Analysis by the nav; the plan's ring
+  and bar drawn; no `aria-busy` left in `main.result` (the spend clause, a side's run); 800 ms; then `settleLayout`.
+  The page clock was pinned to `GATE_DAY` at UTC noon, as the gate's `test` pins it. The dev server ran on its own
+  dependency cache, so the shared one was never touched.
+- **What was read.** The four bottoms the RC4 and U15 arms hold: the halves (the lowest `[data-half]`), the key-metric
+  column (`[data-metrics]`), the R13 caveat and the ACTION ITEMS handle. At the 1088 seam and on the phone (390 by 844
+  at scale 3): words broken across lines inside a plant, sideways overflow, and planted text over any other text. Each
+  of those three checks was planted red once and read clean after the restore.
+
+The candidates and the common lines:
+
+- **Retired.** row: R11's row alone (name and count as a body line, its caption as a label line), no facts. C1: the
+  four facts inside the half's row block, under the row. C2: the facts in the shared notes under both halves (with two
+  different rules, each side's group there, led by its side's name). C3: the facts in the key-metric column after the
+  difference line (one group per side, led by its side's name when two show). Where both halves read the plan, the
+  row line is in each half and the caption is shared, as `shareRowNotes` does.
+- **Date.** D1: the rule's date line and its facts in the key-metric column, directly under "Stopping then: …". D2: a
+  two-column pair of dates (as entered, with the rule) under the halves at the left column's width, the facts below
+  it. D3: the date line and the facts inside the plan's half, under its ring.
+- **The common lines.** none: only the state's own lines (R23's line in the Recommended half; KTD16's line in the
+  difference cell). +lead (L): the shared lead reworded ("…futures your plan as entered covers, without Floor and
+  Ceiling.") with R23's one line under it; it heads all five tabs, so every styled state carries it. S is the shortest
+  words, W the widest. Where a state leaves a side's rule free (the plan's own style on a landing), each cell is the
+  worse of the two rules.
+
+### The retired route (1440 by 731 at scale 2, Windows)
+
+Each cell is the bottom edge in px, then the room to 731 in px; a negative room in bold is past 731. In lines: the
+halves' last line is 24 px; the key-metric column's, the caveat's and the handle's are 20.3 px. B1 reads the same as
+A1 to 0.1 px in every row, so its rows are left out.
+
+Before the plant (the same page load):
+
+| State | Seed | Halves | Key-metric | Caveat | Handle |
+|---|---|---|---|---|---|
+| A1 | `vault:recbudgetguardrails` | 529.0 (+202.0) | 616.6 (+114.4) | 674.8 (+56.2) | 717.4 (+13.6) |
+| A2 | `budgetguardrails` | 529.0 (+202.0) | 616.6 (+114.4) | 674.8 (+56.2) | 717.4 (+13.6) |
+| A3 | `floorceiling` | 501.0 (+230.0) | 547.7 (+183.3) | 624.5 (+106.5) | 667.1 (+63.9) |
+| B1, B2 | `budgetguardrails`, the tray's run landed | as A2 | | | |
+| C | `surpluswidestrelief` | 529.0 (+202.0) | 660.9 (+70.1) | 713.5 (+17.5) | **756.1 (-25.1)** |
+
+After the plant:
+
+| State | Cand. | Halves S+L | Key-metric S+L | Caveat S+L | Handle S+L | Caveat W+L | Handle W+L | Caveat S | Handle S |
+|---|---|---|---|---|---|---|---|---|---|
+| A1 | none | 577.6 (+153.4) | 640.9 (+90.1) | 723.4 (+7.6) | **766.0 (-35.0)** | **743.7 (-12.7)** | **786.3 (-55.3)** | 699.1 (+31.9) | **741.7 (-10.7)** |
+| A1 | row | 623.9 (+107.1) | 640.9 (+90.1) | **769.7 (-38.7)** | **812.3 (-81.3)** | **834.3 (-103.3)** | **876.9 (-145.9)** | **745.4 (-14.4)** | **788.0 (-57.0)** |
+| A1 | C1 | **794.3 (-63.3)** | 640.9 (+90.1) | **940.0 (-209.0)** | **982.7 (-251.7)** | **1126.4 (-395.4)** | **1169.1 (-438.1)** | **915.8 (-184.8)** | **958.4 (-227.4)** |
+| A1 | C2 | 623.9 (+107.1) | 640.9 (+90.1) | **879.2 (-148.2)** | **921.8 (-190.8)** | **1004.6 (-273.6)** | **1047.3 (-316.3)** | **854.9 (-123.9)** | **897.5 (-166.5)** |
+| A1 | C3 | 623.9 (+107.1) | **766.3 (-35.3)** | **818.9 (-87.9)** | **861.6 (-130.6)** | **900.1 (-169.1)** | **942.8 (-211.8)** | **794.6 (-63.6)** | **837.3 (-106.3)** |
+| A2 | none | 553.3 (+177.7) | 640.9 (+90.1) | 699.1 (+31.9) | **741.7 (-10.7)** | 699.1 (+31.9) | **741.7 (-10.7)** | 674.8 (+56.2) | 717.4 (+13.6) |
+| A2 | row | 581.3 (+149.7) | 640.9 (+90.1) | **749.4 (-18.4)** | **792.0 (-61.0)** | **793.7 (-62.7)** | **836.3 (-105.3)** | 725.1 (+5.9) | **767.7 (-36.7)** |
+| A2 | C1 | **794.3 (-63.3)** | 640.9 (+90.1) | **940.0 (-209.0)** | **982.7 (-251.7)** | **1126.4 (-395.4)** | **1169.1 (-438.1)** | **915.8 (-184.8)** | **958.4 (-227.4)** |
+| A2 | C2 | 581.3 (+149.7) | 640.9 (+90.1) | **858.9 (-127.9)** | **901.5 (-170.5)** | **964.0 (-233.0)** | **1006.7 (-275.7)** | **834.6 (-103.6)** | **877.2 (-146.2)** |
+| A2 | C3 | 581.3 (+149.7) | **746.0 (-15.0)** | **798.6 (-67.6)** | **841.3 (-110.3)** | **900.1 (-169.1)** | **942.8 (-211.8)** | **774.3 (-43.3)** | **817.0 (-86.0)** |
+| A3 | none | 525.3 (+205.7) | 572.0 (+159.0) | 648.8 (+82.2) | 691.4 (+39.6) | 648.8 (+82.2) | 691.4 (+39.6) | 624.5 (+106.5) | 667.1 (+63.9) |
+| A3 | row | 553.3 (+177.7) | 572.0 (+159.0) | 699.1 (+31.9) | **741.7 (-10.7)** | **743.4 (-12.4)** | **786.0 (-55.0)** | 674.8 (+56.2) | 717.4 (+13.6) |
+| A3 | C1 | **766.3 (-35.3)** | 572.0 (+159.0) | **889.8 (-158.8)** | **932.4 (-201.4)** | **1076.1 (-345.1)** | **1118.8 (-387.8)** | **865.5 (-134.5)** | **908.1 (-177.1)** |
+| A3 | C2 | 553.3 (+177.7) | 572.0 (+159.0) | **808.6 (-77.6)** | **851.2 (-120.2)** | **913.8 (-182.8)** | **956.4 (-225.4)** | **784.3 (-53.3)** | **826.9 (-95.9)** |
+| A3 | C3 | 553.3 (+177.7) | 677.2 (+53.8) | **747.7 (-16.7)** | **790.3 (-59.3)** | **831.2 (-100.2)** | **873.9 (-142.9)** | 723.4 (+7.6) | **766.0 (-35.0)** |
+| B2 | none | 553.3 (+177.7) | 640.9 (+90.1) | 699.1 (+31.9) | **741.7 (-10.7)** | 699.1 (+31.9) | **741.7 (-10.7)** | 674.8 (+56.2) | 717.4 (+13.6) |
+| B2 | row | 623.9 (+107.1) | 640.9 (+90.1) | **769.7 (-38.7)** | **812.3 (-81.3)** | **834.3 (-103.3)** | **876.9 (-145.9)** | **745.4 (-14.4)** | **788.0 (-57.0)** |
+| B2 | C1 | **794.3 (-63.3)** | 640.9 (+90.1) | **940.0 (-209.0)** | **982.7 (-251.7)** | **1126.4 (-395.4)** | **1169.1 (-438.1)** | **915.8 (-184.8)** | **958.4 (-227.4)** |
+| B2 | C2 | 623.9 (+107.1) | 640.9 (+90.1) | **968.3 (-237.3)** | **1011.0 (-280.0)** | **1154.7 (-423.7)** | **1197.4 (-466.4)** | **944.0 (-213.0)** | **986.7 (-255.7)** |
+| B2 | C3 | 623.9 (+107.1) | **920.1 (-189.1)** | **972.7 (-241.7)** | **1015.4 (-284.4)** | **1155.4 (-424.4)** | **1198.0 (-467.0)** | **948.4 (-217.4)** | **991.1 (-260.1)** |
+| C | none | 553.3 (+177.7) | 685.2 (+45.8) | **737.8 (-6.8)** | **780.4 (-49.4)** | **737.8 (-6.8)** | **780.4 (-49.4)** | 713.5 (+17.5) | **756.1 (-25.1)** |
+| C | row | 581.3 (+149.7) | 685.2 (+45.8) | **749.4 (-18.4)** | **792.0 (-61.0)** | **793.7 (-62.7)** | **836.3 (-105.3)** | 725.1 (+5.9) | **767.7 (-36.7)** |
+| C | C1 | **794.3 (-63.3)** | 685.2 (+45.8) | **940.0 (-209.0)** | **982.7 (-251.7)** | **1126.4 (-395.4)** | **1169.1 (-438.1)** | **915.8 (-184.8)** | **958.4 (-227.4)** |
+| C | C2 | 581.3 (+149.7) | 685.2 (+45.8) | **858.9 (-127.9)** | **901.5 (-170.5)** | **964.0 (-233.0)** | **1006.7 (-275.7)** | **834.6 (-103.6)** | **877.2 (-146.2)** |
+| C | C3 | 581.3 (+149.7) | **790.3 (-59.3)** | **842.9 (-111.9)** | **885.6 (-154.6)** | **944.4 (-213.4)** | **987.1 (-256.1)** | **818.6 (-87.6)** | **861.3 (-130.3)** |
+
+On C the handle was past before the plant, so only the caveat bound is held there (insight 192). In every retired state
+the planted count line itself sits inside the frame, at 525.3 px (Guardrails' row) or 549.3 px (Floor and Ceiling's,
+two lines); what passes 731 is everything below it.
+
+### The date route (1440 by 731 at scale 2, Windows)
+
+The same cells. DA is `dateguardrails`' landing. DB is the same seed with the tray set to Floor and Ceiling and run
+(it landed and read "Both read about 9 of 10 odds."; KTD16's date line was planted in that cell); it reads the same
+as DA to 0.1 px in every row, so its rows are left out. DC is `datemixed`, the tightest date seed. DC2 is `datenc`,
+whose key-metric column binds.
+
+Before the plant (the same page load):
+
+| State | Seed | Halves | Key-metric | Caveat | Handle |
+|---|---|---|---|---|---|
+| DA, DB | `dateguardrails` | 582.5 (+148.5) | 462.5 (+268.5) | 635.1 (+95.9) | 677.7 (+53.3) |
+| DC | `datemixed` | 631.1 (+99.9) | 458.2 (+272.8) | 683.7 (+47.3) | 726.3 (+4.7) |
+| DC2 | `datenc` | 558.2 (+172.8) | 628.9 (+102.1) | 681.5 (+49.5) | 724.1 (+6.9) |
+
+After the plant:
+
+| State | Cand. | Halves S+L | Key-metric S+L | Caveat S+L | Handle S+L | Caveat W+L | Handle W+L | Caveat S | Handle S |
+|---|---|---|---|---|---|---|---|---|---|
+| DA | none | 606.8 (+124.2) | 486.8 (+244.2) | 659.4 (+71.6) | 702.0 (+29.0) | 659.4 (+71.6) | 702.0 (+29.0) | 635.1 (+95.9) | 677.7 (+53.3) |
+| DA | row | 606.8 (+124.2) | 518.8 (+212.2) | 659.4 (+71.6) | 702.0 (+29.0) | 659.4 (+71.6) | 702.0 (+29.0) | 635.1 (+95.9) | 677.7 (+53.3) |
+| DA | D1 | 606.8 (+124.2) | 672.6 (+58.4) | 725.2 (+5.8) | **767.8 (-36.8)** | **850.6 (-119.6)** | **893.3 (-162.3)** | 700.9 (+30.1) | **743.5 (-12.5)** |
+| DA | D2 | 606.8 (+124.2) | 486.8 (+244.2) | **800.9 (-69.9)** | **843.5 (-112.5)** | **861.8 (-130.8)** | **904.4 (-173.4)** | **776.6 (-45.6)** | **819.2 (-88.2)** |
+| DA | D3 | **809.2 (-78.2)** | 486.8 (+244.2) | **861.8 (-130.8)** | **904.4 (-173.4)** | **1031.5 (-300.5)** | **1074.2 (-343.2)** | **837.5 (-106.5)** | **880.1 (-149.1)** |
+| DC | none | 655.4 (+75.6) | 482.5 (+248.5) | 708.0 (+23.0) | **750.6 (-19.6)** | 708.0 (+23.0) | **750.6 (-19.6)** | 683.7 (+47.3) | 726.3 (+4.7) |
+| DC | row | 655.4 (+75.6) | 514.5 (+216.5) | 708.0 (+23.0) | **750.6 (-19.6)** | 708.0 (+23.0) | **750.6 (-19.6)** | 683.7 (+47.3) | 726.3 (+4.7) |
+| DC | D1 | 655.4 (+75.6) | 668.3 (+62.7) | 720.9 (+10.1) | **763.5 (-32.5)** | **846.3 (-115.3)** | **889.0 (-158.0)** | 696.6 (+34.4) | **739.2 (-8.2)** |
+| DC | D2 | 655.4 (+75.6) | 482.5 (+248.5) | **849.5 (-118.5)** | **892.1 (-161.1)** | **910.3 (-179.3)** | **953.0 (-222.0)** | **825.2 (-94.2)** | **867.8 (-136.8)** |
+| DC | D3 | **857.8 (-126.8)** | 482.5 (+248.5) | **910.3 (-179.3)** | **953.0 (-222.0)** | **1080.1 (-349.1)** | **1122.8 (-391.8)** | **886.0 (-155.0)** | **928.7 (-197.7)** |
+| DC2 | none | 582.5 (+148.5) | 653.2 (+77.8) | 705.8 (+25.3) | **748.4 (-17.4)** | 705.8 (+25.3) | **748.4 (-17.4)** | 681.5 (+49.5) | 724.1 (+6.9) |
+| DC2 | row | 582.5 (+148.5) | 685.2 (+45.8) | **737.8 (-6.8)** | **780.4 (-49.4)** | **761.8 (-30.8)** | **804.4 (-73.4)** | 713.5 (+17.5) | **756.1 (-25.1)** |
+| DC2 | D1 | 582.5 (+148.5) | **838.9 (-107.9)** | **891.5 (-160.5)** | **934.2 (-203.2)** | **1017.0 (-286.0)** | **1059.7 (-328.7)** | **867.2 (-136.2)** | **909.9 (-178.9)** |
+| DC2 | D2 | 582.5 (+148.5) | 653.2 (+77.8) | **776.6 (-45.6)** | **819.2 (-88.2)** | **837.5 (-106.5)** | **880.1 (-149.1)** | **752.3 (-21.3)** | **794.9 (-63.9)** |
+| DC2 | D3 | **784.9 (-53.9)** | 653.2 (+77.8) | **837.5 (-106.5)** | **880.1 (-149.1)** | **1007.2 (-276.2)** | **1049.9 (-318.9)** | **813.2 (-82.2)** | **855.8 (-124.8)** |
+
+D1 with the shortest words and no lead line, by rule (the table shows the worse rule): `dateguardrails` 723.2 px
+(+7.8) with Guardrails and 743.5 (-12.5) with Floor and Ceiling; `datemixed` 726.3 (+4.7, no growth) with Guardrails
+and 739.2 (-8.2) with Floor and Ceiling. Every planted D1 word stays inside 731 in every state (the last ends at
+709.5 px, the widest words on `datemixed`); what passes is the caveat and the handle below them. The date line itself
+sits between about 382 and 454 px.
+
+At the 1088 seam (A1 with C2 and C3, B2 with C1 and C3, DA with D1 and D2; 40 plants) and on the phone (the same; 40
+plants) no word broke, nothing scrolled sideways and no planted line overlapped another. The phone's cost is reading
+order, not fit: under C3 and D1 the facts come after the whole left column, far below their row.
+
+### Every seed's landing, each candidate planted
+
+Each cell is the handle's bottom / the caveat's bottom in px; bold is past 731; each cell is the worse rule. Seeds on
+one row read the same in every cell.
+
+| Seed | Before | none S+L | row S | row S+L | C1 S+L | C2 S+L | C3 S | C3 S+L | C2 W+L | C3 W+L |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `retired`, `fl`, `elsewhere`, `floorceiling` | 667.1/624.5 | 691.4/648.8 | 717.4/674.8 | **741.7**/699.1 | **932.4/889.8** | **851.2/808.6** | **766.0**/723.4 | **790.3/747.7** | **956.4/913.8** | **873.9/831.2** |
+| `nc`, `pa` | 667.1/624.5 | 691.4/648.8 | 717.4/674.8 | **741.7**/699.1 | **932.4/889.8** | **851.2/808.6** | **768.4**/725.8 | **792.7/750.0** | **956.4/913.8** | **894.2/851.5** |
+| `healthnc` | 667.1/624.5 | 691.4/648.8 | 717.4/674.8 | **741.7**/699.1 | **932.4/889.8** | **851.2/808.6** | **755.5**/712.9 | **779.8/737.2** | **956.4/913.8** | **834.6/792.0** |
+| `healthgap` | 667.1/624.5 | 691.4/648.8 | 717.4/674.8 | **741.7**/699.1 | **932.4/889.8** | **851.2/808.6** | **731.5**/688.9 | **755.8**/713.2 | **956.4/913.8** | **834.6/792.0** |
+| `health` | 667.1/624.5 | 691.4/648.8 | 717.4/674.8 | **741.7**/699.1 | **932.4/889.8** | **851.2/808.6** | 717.4/674.8 | **741.7**/699.1 | **956.4/913.8** | **834.6/792.0** |
+| `surplus`, `inherited` | 690.9/648.3 | 715.2/672.6 | 717.4/674.8 | **741.7**/699.1 | **932.4/889.8** | **851.2/808.6** | **796.1/753.5** | **820.4/777.8** | **956.4/913.8** | **921.9/879.2** |
+| `mortgage` | 673.1/630.5 | 697.4/654.8 | 695.1/652.5 | 719.4/676.8 | **910.1/867.5** | **828.9/786.3** | **796.1/753.5** | **820.4/777.8** | **934.1/891.5** | **921.9/879.2** |
+| `budget`, `budgetguardrails` | 717.4/674.8 | **741.7**/699.1 | **767.7**/725.1 | **792.0/749.4** | **982.7/940.0** | **901.5/858.9** | **817.0/774.3** | **841.3/798.6** | **1006.7/964.0** | **942.8/900.1** |
+| `patypical` | 715.7/673.1 | **740.0**/697.4 | **732.1**/689.5 | **756.4**/713.8 | **932.4/889.8** | **851.2/808.6** | **837.3/794.6** | **861.6/818.9** | **956.4/913.8** | **963.1/920.4** |
+| `homesale` | 715.7/673.1 | **740.0**/697.4 | 717.4/674.8 | **741.7**/699.1 | **932.4/889.8** | **851.2/808.6** | **816.4/773.8** | **840.7/798.0** | **956.4/913.8** | **942.2/899.5** |
+| `offtracktypical` | 695.4/652.8 | 719.7/677.1 | **735.8**/693.2 | **760.1**/717.5 | **932.4/889.8** | **851.2/808.6** | **841.0/798.3** | **865.3/822.6** | **956.4/913.8** | **966.8/924.1** |
+| `paofftrackone`, `pafailingtypical` | 707.5/664.9 | **731.8**/689.2 | **745.7**/703.1 | **770.0**/727.4 | **932.4/889.8** | **851.2/808.6** | **861.3/818.6** | **885.6/842.9** | **956.4/913.8** | **987.1/944.4** |
+| `surpluswidest` | **731.5**/688.9 | **755.8**/713.2 | **766.0**/723.4 | **790.3/747.7** | **932.4/889.8** | **851.2/808.6** | **885.3/842.6** | **909.6/866.9** | **956.4/913.8** | **1011.1/968.4** |
+| `surpluswidestrelief` | **756.1**/713.5 | **780.4/737.8** | **767.7**/725.1 | **792.0/749.4** | **982.7/940.0** | **901.5/858.9** | **861.3/818.6** | **885.6/842.9** | **1006.7/964.0** | **987.1/944.4** |
+
+| Seed | Before | none S+L | row S | D1 S | D1 S+L | D2 S | D2 S+L | D3 S+L | D1 W+L | D2 W+L |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `dip` | 702.0/659.4 | 726.3/683.7 | 702.0/659.4 | **739.5**/696.9 | **763.8**/721.2 | **843.5/800.9** | **867.8/825.2** | **928.7/886.0** | **889.3/846.6** | **928.7/886.0** |
+| `datenc` | 724.1/681.5 | **748.4**/705.8 | **756.1**/713.5 | **909.9/867.2** | **934.2/891.5** | **794.9/752.3** | **819.2/776.6** | **880.1/837.5** | **1059.7/1017.0** | **880.1/837.5** |
+| `date65` | 703.8/661.2 | 728.1/685.5 | **735.8**/693.2 | **889.6/846.9** | **913.9/871.2** | **794.9/752.3** | **819.2/776.6** | **880.1/837.5** | **1039.4/996.7** | **880.1/837.5** |
+| `datemixed` | 726.3/683.7 | **750.6**/708.0 | 726.3/683.7 | **739.2**/696.6 | **763.5**/720.9 | **867.8/825.2** | **892.1/849.5** | **953.0/910.3** | **889.0/846.3** | **953.0/910.3** |
+| `datesplit`, `daterepeat`, `dateloan` | 677.7/635.1 | 702.0/659.4 | 677.7/635.1 | **743.5**/700.9 | **767.8**/725.2 | **819.2/776.6** | **843.5/800.9** | **904.4/861.8** | **893.3/850.6** | **904.4/861.8** |
+| `datefixed` | 677.7/635.1 | 702.0/659.4 | 677.7/635.1 | 715.2/672.6 | **739.5**/696.9 | **819.2/776.6** | **843.5/800.9** | **904.4/861.8** | **865.0/822.3** | **904.4/861.8** |
+| `date` | 653.4/610.8 | 677.7/635.1 | 653.4/610.8 | 719.2/676.6 | **743.5**/700.9 | **794.9/752.3** | **819.2/776.6** | **880.1/837.5** | **869.0/826.3** | **880.1/837.5** |
+
+The only cells inside 731 with any facts planted are C3 S on `health` (717.4) and D1 S on `datefixed` (715.2) and
+`date` (719.2), all three without the lead line and each with under one line of room.
+
+### The planted words: plants that size the seat, not the row's words
+
+These were written to size the seat, and U7's step 8 writes the row's words. The widest set takes the widest name in
+the seeds (Christopher Hartwell, 20 characters), a six-figure dollar pair from `surpluswidestrelief`'s 1-in-10 year
+(U4.11 above), the ceiling's count words ("better than 9 in 10"), "fewer than 1 in 10" for a count of none (R14),
+R14's lower-count and raises-cost clauses, and Floor and Ceiling's fact 4 with the Honesty Hawk's two bases and the
+75%. The shortest set is the shortest true wording found, on the same widest household. Each line is a label line
+(20.3 px) but the row's name and count, a body line (24 px).
+
+- **Guardrails, widest.** Row: "Spending with Guardrails: better than 9 in 10". Caption: "Lower than your plan as
+  entered: the rule’s raises cost these odds, since the futures it lost had spent above your plan. It reacts to the
+  markets, and can’t repair a plan that runs out on a steady market." Fact 1: "At Christopher Hartwell’s 90, the
+  typical future with one of you living spends 81% of your plan: $390,700 a year against $480,000 (over 1,316 of
+  2,000 futures)." Fact 2: "Cut at least once, by 10% a cut, in about 4 of 10 futures (cuts on your own by year 4 are
+  counted below); in the 1-in-10 future cut deepest, one year falls to 33%: $156,400 against $480,000." Fact 3: "Money
+  still runs out in fewer than 1 in 10 futures under the rule, counted on their own, apart from the cuts above."
+  Fact 4: "Once one of you is on your own, cuts landing in that first year or the 3 after it come in about 1 of 10
+  futures, counted apart from those above; with spending above your plan then, a cut can come even on a steady
+  market."
+- **Guardrails, shortest.** Row: "Guardrails: 9 of 10". Caption: "It reacts to the markets; it can’t fix a plan that
+  falls short on a steady market." Fact 1: "At Christopher Hartwell’s 90, the typical future spends 81% of your
+  plan." Fact 2: "Cut in about 4 of 10 futures; the 1-in-10 worst year is 33% ($156,400 of $480,000)." Fact 3: "Still
+  runs out in fewer than 1 in 10 futures." Fact 4: "On your own by year 4: cut in about 1 of 10 futures."
+- **Floor and Ceiling, widest.** Row: "Spending with Floor and Ceiling: better than 9 in 10" (two lines at a half's
+  width, where Guardrails' row is one). Caption: "Lower than your plan as entered: the rule’s years above your plan
+  cost these odds, since the futures it lost had spent above it. It reacts to the markets, and can’t repair a plan
+  that runs out on a steady market." Fact 1: "At Christopher Hartwell’s 90, the typical future with one of you living
+  spends 114% of your plan: $547,200 a year against $480,000 (over 1,246 of 2,000 futures)." Fact 2: "In about 9 of 10
+  futures some year is held at the rule’s lower limit, 85% of that year’s plan (or at your essentials where they come
+  first); in the 1-in-10 future held lowest, one year falls to 85%: $408,000 against $480,000." Fact 3: "Money still
+  runs out in fewer than 1 in 10 futures under the rule, counted on their own, apart from the years held low above."
+  Fact 4: "On your own, a year can be held as low as $306,000: 85% of the survivor’s plan of $360,000, and 64% of the
+  $480,000 you spend together. The survivor’s plan is 75% of yours, B9’s default, which you can change."
+- **Floor and Ceiling, shortest.** Row: "Floor and Ceiling: 9 of 10". Caption: Guardrails' shortest. Fact 1: "At
+  Christopher Hartwell’s 90, the typical future spends 114% of your plan." Fact 2: "At the lower limit in about 9 of
+  10 futures; the 1-in-10 low year: 85% ($408,000 of $480,000)." Fact 3: "Still runs out in fewer than 1 in 10
+  futures." Fact 4: "On your own, as low as $306,000: 85% of the survivor’s plan ($360,000), 64% of what you spend
+  together; the 75% is B9’s default, yours to change."
+- **The common lines (widest, then shortest).** R23's line in the Recommended half: "Recommended runs your plan as
+  entered, without <rule>; the rule’s own reading is under Your plan." / "Without <rule>; its reading is under Your
+  plan." The shared lead (one line either way): "…futures your plan as entered covers, without <rule>." / "…futures
+  your plan as entered covers." R23's line under the lead: "The figures on these five tabs are your plan as entered,
+  without <rule>; the rule’s own reading, which is lower, is on Probability under Your plan." / "These figures leave
+  out <rule>; its reading is on Probability." KTD16's retired line: "Both rings read the plan as entered: the two sides
+  differ only in their spending rule, read in each side’s rule row below." / "Only the spending rule differs: see the
+  rule rows." KTD16's date line: "This side runs without a rule count: the spending rule is read for your plan’s own
+  date, in the rule’s line under it." / "The rule is read for your plan’s own date." R12's date line (its widest state,
+  not found while the entered date is): "With <rule>, no date is found in the window, while your plan as entered
+  reaches around 2035." / "With <rule>: around 2037." D2's pair: "Your plan as entered: around 2035" and "With <rule>:
+  none in the window" / "As entered: 2035" and "<rule>: 2037". A group's lead-in away from its own half: "<Your plan
+  or New what-if>, with <rule>: …" / "<rule>: …".
+
+### The fixed costs, the ranking per route, and what C3 must win back
+
+No seat has a line of room on any state, so this ranks overflows, read on Windows; ubuntu's metrics rescue none of the
+retired ones.
+
+The fixed costs every candidate pays; on the budget seeds (13.6 px of handle room today) these alone break the frame:
+
+- R23's line under the shared lead: +24.3 px on every state of both routes. The reworded lead itself stays one line
+  (0 px). The lead line alone puts the handle past on 8 of 21 retired seeds (`budget` and `budgetguardrails` 741.7,
+  `patypical` and `homesale` 740.0, `surpluswidest` 755.8, `paofftrackone` and `pafailingtypical` 731.8, and
+  `surpluswidestrelief`, already past, to 780.4) and on `datenc` (748.4) and `datemixed` (750.6).
+- R23's line in the Recommended half: +24.3 px shortest, +44.6 px widest (two lines at a half's width); alone it puts
+  A1's handle at 741.7 or 762.0.
+- R11's row alone, no facts: +70.6 px shortest and +135.2 px widest where the row is on one side (its caption in the
+  half); +50.3 and +94.6 px where both halves carry it (the caption shared).
+- KTD16's line: 0 px on both routes; it fits today's two-line difference reserve at both lengths.
+
+The retired route:
+
+1. **C3, the facts in the key-metric column after the difference line.** The least overflow on every single-rule
+   state: the handle at 861.6 / 942.8 px on A1 (shortest with the lead / widest with the lead), 841.3 / 942.8 on A2,
+   790.3 / 873.9 on A3 and 885.6 / 987.1 on C. It is the least-bad seat on 16 of 21 seeds. What decides it: on those
+   seeds the key-metric column is the shorter column (`budget` 616.6 px against the left column's 622.2; `retired`
+   547.7 against 571.9; `health` 465.9 against 571.9), and at 504.8 px wide against a half's 362.6 it wraps the facts
+   least; the bars' caption then moves back under the halves, by the hook's own rule. Where it loses: on B2 (two
+   rules) it stacks two groups in one column, 1015.4 / 1198.0, the worst of the three, +154 px shortest and +255 px
+   widest over one group; on the five seeds whose key-metric column already binds (`patypical`, `surpluswidest`,
+   `paofftrackone`, `offtracktypical`, `pafailingtypical`) C2 beats it by 10 to 58 px; and on the phone its facts
+   land after the whole left column, far from their row (nothing breaks; reading order is the cost).
+2. **C2, the shared notes under both halves (757 px wide).** On A1, A2 and A3 the left column already binds, so it
+   costs 60.2 to 60.9 px more than C3 with the shortest words and the lead (A1 921.8 against 861.6) and 63.9 to 104.5
+   px more with the widest; on C, whose key-metric column is already tall, 15.9 and 19.6 px. It reads 851.2 on every
+   seed of the `retired` family. Its pure two-rule form is 1011.0 / 1197.4 on B2; the plan's step 3 sends unlike facts
+   back into their halves, which is C1.
+3. **C1, inside each half's row block (362.6 px wide).** The worst on every single-rule state: 97.1 to 142.1 px over
+   C3 with the shortest words and the lead, 182.0 to 244.9 px with the widest (A1 982.7 / 1169.1). It is the best only
+   on B2, 982.7 / 1169.1 against C2's 1011.0 and C3's 1015.4, because the two sides' facts run side by side.
+
+A seat chosen per household by measured room, C3 or C2, the way `useCaptionSeat` places the bars' caption, would be
+the least-bad on every seed but B2; with the lead line it still holds none (the best is `health`, 741.7).
+
+What C3 must win back to hold the handle on the Recommended landing (A1): 130.6 px with the shortest words to 211.8
+px with the widest; under section 4.0's landed-what-if rule (the caveat in the frame, the handle reachable), 87.9 to
+169.1 px. On the roomiest retired rule seed (A3): 59.3 to 142.9 px for the handle, or 16.7 to 100.2 px for the caveat.
+
+The date route:
+
+1. **D1, the key-metric column under "Stopping then: …".** On 7 of 9 date seeds that column has 120 to 173 px of
+   slack under the left column. The handle at 767.8 / 893.3 on DA and 763.5 / 889.0 on DC (shortest with the lead /
+   widest with the lead). With the shortest words and no lead line it fits on `dateguardrails` (Guardrails, 723.2),
+   `datemixed` (Guardrails, 726.3), `datefixed` (715.2) and `date` (719.2), each with under one line of room, so
+   ubuntu decides them. The caveat holds with the shortest words and the lead on DA (+5.8) and DC (+10.1), never with
+   the widest.
+2. **D2, the pair of dates under the halves.** It wins only where the key-metric column binds, on `datenc` and
+   `date65` (819.2 against D1's 934.2); elsewhere it costs 76 to 129 px more than D1.
+3. **D3, inside the plan's half.** The worst everywhere: +137 px over D1 on DA (904.4 against 767.8).
+
+As on the retired route, a choice per household between D1 and D2 would be the least-bad on all 9 date seeds; with
+the lead line none holds the handle.
+
+### What the reserve must stack (for C3 and D1)
+
+The widest rows with the lead line in the tables above are the reserve-sized seat: what the page carries from a
+style's first frame (insight 065).
+
+- **The row in the half** (R11; held while the chosen or the last-read style is a rule): both rules' names, since the
+  chosen style can change while a run is in flight (Floor and Ceiling's widest row runs two lines at a half's width,
+  24 px over Guardrails'); the widest count words, "better than 9 in 10"; R16's unread state with each of its two
+  reasons; and the caption's forms (lower with the raises clause, lower naming no cause, not lower, and the clause
+  that the rule cannot repair a plan that runs out on a steady market).
+- **The facts block (C3):** each fact's widest form under each rule (Floor and Ceiling's fact 4, with its two dollar
+  bases and the 75%, is the longest single line, and its fact 2 names the limit); a count of none; six-figure dollar
+  pairs; the 20-character name; and the unread state in place of the four facts. One group or two: each side's
+  style is known from its bundle before its run lands, so the reserve can be exact per state; reserving two groups
+  always would charge every one-rule state 153.8 px (the shortest words) to 255.3 px (the widest), the key-metric
+  column's growth from A1's one group to B2's two.
+- **The bars' caption** leaves the key-metric column when the facts land there. The reserve must be in place before
+  the hook measures, or the caption moves at the landing.
+- **The shared lead's line:** its "which is lower" clause depends on the run (R23's one exception), so it reserves
+  that form, or the landing moves the whole page by up to a line.
+- **KTD16's line** joins the difference cell's reserve; it fits inside it today.
+- **D1 on the date route:** R12's date line in each of its states (earlier, the same, later, not found while the
+  entered date is, found while the entered date is not, neither, provisional; the widest measured runs two lines at
+  504.8 px); the four facts at the rule's date; the provisional tag; and the unread state. There is no second group,
+  since a what-if side shows no rule count on this route.
+
+### Already past the frame before any plant
+
+- `surpluswidestrelief`: the handle at 756.1 px, 25.1 px (1.2 lines) past; the caveat at 713.5, 17.5 px inside. It is
+  in the register (*Seen on the clone's Probability page (b9-16…*, 766.0 px on 2026-11-27). It is not one of RC4's
+  frame seeds.
+- `surpluswidest`: the handle at 731.5 px, 0.5 px past; the caveat at 688.9, inside. It is not one of RC4's frame
+  seeds, so no arm holds it.
+- Under one line of handle room today (inside, so ubuntu could flip them): `datemixed` 4.7 px and `datenc` 6.9 px
+  (both RC4 frame seeds); `budget`, `budgetguardrails` and `recbudgetguardrails` 13.6 px; `patypical` and `homesale`
+  15.3 px.
+
+### What was not measured, and why
+
+- **Ubuntu.** No plant ran on CI: that needs a committed arm, and this measurement changed nothing in the repo. It
+  cannot change the retired answer; it decides the date route's four fits, each under one line.
+- **The real readings.** The page carries no rule reading yet, so the facts' figures are this record's (U4.10, U4.11,
+  U4.12 and the final form's table), not each seed's own run. The final words are U7's step 8.
+- **Forms not planted on their own:** R16's unread words, R12's provisional tag and its date states other than the
+  widest, R14's caption that names no cause, and the fade while a run is in flight (opacity only, no height). Their
+  widest neighbours bound them.
+- **A Recommended landing on a Floor and Ceiling plan.** No `?vault=` plant holds one; only `recbudgetguardrails` does.
+  Floor and Ceiling's words were planted on that Guardrails seed, so A1 covers both rules' words.
+- **Sizes.** The seam and the phone were read only for A1 (C2, C3), B2 (C1, C3) and DA (D1, D2). The 1280 by 800
+  tier, his full 1440 by 900 screen and a 20 px root font were not read.
+- **The caption's reseat** is the hook's arithmetic, repeated until stable, not the hook itself.
+
+### Where the scripts and shots are
+
+The scripts, every reading (`results\`) and every shot are in `b9-89-u7-seat\` (outside the repo, not backed up);
+every figure a later unit needs is in this section. `serve.mjs` starts the dev server on port 5197 with the project's
+own config and its own dependency cache. Three commands re-run it from that folder: `node measure.mjs state <A1, A2,
+A3, B1, B2, C, DA, DB, DC or DC2> [REAL, SEAM or PHONE] [cands=C2,C3]`; `node measure.mjs plantsweep <headline or
+date> <seeds…>`; and `node summarize.mjs > tables.md` (rooms in px and in lines). The shots, at the laptop window with
+the widest words and the lead line, each candidate on its tightest state: `retired-C1-B2-two-rules-widest.png`,
+`retired-C2-B2-two-rules-widest.png`, `retired-C3-B2-two-rules-widest.png`,
+`retired-C3-surpluswidestrelief-one-rule-widest.png`, `retired-row-only-A1-recommended-widest.png`,
+`date-D1-datenc-widest.png`, `date-D2-datemixed-widest.png` and `date-D3-datemixed-widest.png`; every state,
+candidate, rule and size is in `shots\all\`.

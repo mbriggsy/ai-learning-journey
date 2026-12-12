@@ -690,6 +690,12 @@ U12 (the first measurement, no code changed), then U1, U2, U3 (the engine, no ca
   - One announcement on landing, none on a re-render.
   - `copyGuard` samples for every new slot.
 - **Verification:** the tests pass; the fit arms that read Probability and the date route's intro pass on Windows (`-g`, alone) and on CI, the fade arm on the retired rule seed (an arm that watches the engine work computes every time); each rule seed's row is seen in a real browser at laptop and phone sizes.
+- **Step 1 as measured (b9-89, 2026-12-12): stop condition 5 is met, and the seat goes to `/council` before any other step of U7.** The record is the last section of `docs/decisions/spending-rule-measure.md`, "U7's seat: where the rule's row and its four facts sit, measured".
+  - **Retired route.** No candidate (the facts under the row, in the shared notes, or in the key-figure column) keeps the row and its facts in the first frame at 1440×731 on any of the plan's states, with the shortest words or the widest. The least overflow of a build that carries the facts is 59.3 px. The key-figure column is the least-bad seat on 16 of 21 seeds.
+  - **Date route.** The seat in the key-figure column under "Stopping then" fits only with the shortest words and no shared-lead line, on four seeds, each with under one line of room, so ubuntu's metrics decide it and no plant has run on CI.
+  - **The fixed costs come before any seat.** R23's one line under the shared lead costs 24.3 px on every state and alone puts the ACTION ITEMS handle past the frame on 8 of 21 retired seeds and 2 of 9 date seeds. R11's row alone, with no facts, costs 50.3 to 135.2 px and overflows the handle on the budget seeds. KTD16's line costs nothing.
+  - **So the council's question is a change of form or of the frame law, not a pick among the three seats:** what the first frame at his window must hold once a plan has a style (the rule's count; its four facts; R23's line), and where the rest goes. The record's ranking, its fixed costs and "what the reserve must stack" are the council's evidence. Every planted word in the record is a plant that sizes the seat; step 8 still writes the row's words.
+  - **Not measured:** ubuntu; the 1280×800 tier, 1440×900 and the 20 px root font; R16's unread words and R12's other date states on their own. The scripts and shots are in `b9-89-u7-seat\`, outside the repo and not backed up.
 
 ### U8. Retirement Details' two charts
 

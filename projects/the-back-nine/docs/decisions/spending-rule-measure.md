@@ -9744,3 +9744,26 @@ Arm NR against the final form's second reading (the base is the final form with 
 
 Lasting share below the base (T-L's seeds and settings where the base is the rule as built): retired Guardrails: 97.85% to 97.50% (7 futures of 2,000); retired Guardrails, skip off: 94.45% to 93.95% (10 futures of 2,000); offtracktypical Guardrails: 33.35% to 29.50% (77 futures of 2,000); offtracktypical Guardrails, skip off: 26.15% to 23.95% (44 futures of 2,000); health Guardrails, skip off: 99.45% to 99.40% (1 futures of 2,000); healthgap Guardrails: 86.60% to 80.05% (131 futures of 2,000); healthgap Guardrails, skip off: 74.70% to 67.50% (144 futures of 2,000); healthline Guardrails, skip off: 99.55% to 99.50% (1 futures of 2,000); inherited Guardrails, skip off: 99.85% to 99.80% (1 futures of 2,000); mortgage Guardrails: 56.75% to 52.55% (84 futures of 2,000); mortgage Guardrails, skip off: 47.50% to 44.70% (56 futures of 2,000); homesale Guardrails: 99.80% to 99.75% (1 futures of 2,000); date65 Guardrails: 99.64% to 99.63% (2 futures of 16,000); date65 Guardrails, skip off: 98.85% to 98.84% (1 futures of 16,000); dip Guardrails: 87.71% to 87.53% (28 futures of 16,000); dip Guardrails, skip off: 86.98% to 86.75% (36 futures of 16,000); daterepeat Guardrails: 86.97% to 86.78% (30 futures of 16,000); daterepeat Guardrails, skip off: 86.02% to 85.87% (25 futures of 16,000).
 
+
+## B-R5g and the two-way table on the final form: the method (2026-12-11, b9-84)
+
+Written before the runs. Both lines compare two trees future by future on the same draws, so the script now writes
+each Guardrails future's settled years out as one code a year (`--ev-out`: the row's flag word and four bits of its
+test) and reads two such sets side by side (`--ev-compare`). Until a future's first differing cut or raise the two
+trees are on the same dollar path, so only that first differing year is read (the b9-80 verifier's finding 4).
+Three trees are read with `--u4 --rules=G,G0 --ev-out` on the 20 seeds: the final form as committed; arm NR
+(`spec-nr.json`, as above); and R5g as before its flip (`spec-r5g-before.json`: `ruleRailAge` returns the first
+person's age throughout; `--arm=final-r5g-before`). Each plant is restored by saved copy and hash, and each tree's
+walk must hold its own proofs (the replay follows the arm).
+
+- **B-R5g** (a build check, 0): in each future's first year whose due cut or due raise differs between the flip and
+  no flip, exactly one of the two ages (the first person's and the survivor's) is under that rail's age, in a year
+  at or after the first death, in a future where the first person is the one who died. A differing due move
+  anywhere else is an exception. "Due" is the cut flag or the cut-held-back flag (the same for a raise), so a label
+  cannot hide one. A first difference that is neither a due cut nor a due raise is counted apart and must be 0.
+- **The two-way table** (reported and verified, clearing nothing): on every seed, in each future's first survivor
+  year (from the first-death year on) whose fired cuts or raises differ between the restart and arm NR, the cuts and
+  raises that fire with the restart only and without it only, with each count's worst year over the futures in a
+  survivor year then. A fired cut or raise is the flag, so on the final form it is a move that changed the landing
+  year's recorded spending.
+- Predicted: B-R5g reads 0 exceptions. No prediction for the table.

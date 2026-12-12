@@ -1225,10 +1225,11 @@ const FC_SINCE_YEARS = 11
 
 /** The re-run's arms (the ruling's "The re-run, in one list"). The script never plants anything: `--arm` names what the
  *  tree carries, and the walk's replay follows it, so a replay that reproduces every row's flags proves the plant. */
-type Arm = 'final' | 'final-nr' | 'built' | 'r5g-before' | 'letter' | 'ratio' | 'r5m' | 'rem4' | 'rem5' | 'rem45' | 'rem4b' | 'cushion' | 'rem4b-cushion' | 'ratio-rem4b' | 'ratio-keep'
-const ARMS: readonly Arm[] = ['final', 'final-nr', 'built', 'r5g-before', 'letter', 'ratio', 'r5m', 'rem4', 'rem5', 'rem45', 'rem4b', 'cushion', 'rem4b-cushion', 'ratio-rem4b', 'ratio-keep']
+type Arm = 'final' | 'final-nr' | 'final-r5g-before' | 'built' | 'r5g-before' | 'letter' | 'ratio' | 'r5m' | 'rem4' | 'rem5' | 'rem45' | 'rem4b' | 'cushion' | 'rem4b-cushion' | 'ratio-rem4b' | 'ratio-keep'
+const ARMS: readonly Arm[] = ['final', 'final-nr', 'final-r5g-before', 'built', 'r5g-before', 'letter', 'ratio', 'r5m', 'rem4', 'rem5', 'rem45', 'rem4b', 'cushion', 'rem4b-cushion', 'ratio-rem4b', 'ratio-keep']
 const ARM_LABEL: Record<Arm, string> = {
   final: 'the final form as committed (the fourth rails’ ruling: x against its two lines, no hold write, the landing-floor bound, the label law, money compared at the cent)',
+  'final-r5g-before': 'the final form with R5g as before its flip (a planted edit: the rail ages read the first person’s age throughout)',
   'final-nr': 'arm NR, the final form with no restart at a first death (a planted edit: the steady-market savings, the starting rate and the scale carry, and the test is read as in any year)',
   built: 'arm 1, the rebuilt rule as committed (no plant; since the third ruling’s build it carries remedy 5, the plan’s R5s)',
   'r5g-before': 'arm 2, the rebuilt rule with R5g as before the ruling (the first person’s age throughout)',
@@ -1246,11 +1247,11 @@ const ARM_LABEL: Record<Arm, string> = {
 }
 let ARM: Arm = 'final'
 /** The tree carries the final form (as committed, or with arm NR planted). */
-const finalArm = (): boolean => ARM === 'final' || ARM === 'final-nr'
+const finalArm = (): boolean => ARM === 'final' || ARM === 'final-nr' || ARM === 'final-r5g-before'
 /** The tree carries the living-ratio test (arm 4), with or without the restore. */
 const ratioArm = (): boolean => ARM === 'ratio' || ARM === 'ratio-rem4b' || ARM === 'ratio-keep'
 /** The age the rails read in year `u` under the arm: R5g as built, or the first person's (arms 2 and 3). */
-const railAgeOf = (facts: RuleFutureFacts, u: number): number => (ARM === 'r5g-before' || ARM === 'letter' ? facts.firstPersonAge + u : ruleRailAge(facts, u))
+const railAgeOf = (facts: RuleFutureFacts, u: number): number => (ARM === 'r5g-before' || ARM === 'letter' || ARM === 'final-r5g-before' ? facts.firstPersonAge + u : ruleRailAge(facts, u))
 
 /** Q4's kinds of year (the ruling's list) and the ordinary year (none of them). A year can be several kinds. */
 const KINDS = ['claim', 'age65', 'firstRmd', 'death', 'survivor', 'ordinary'] as const
@@ -1510,6 +1511,20 @@ function g1SplitRun(dist: Distribution, read: SpendingRuleRead): { readonly mone
   }
   return { money: g1Digest({ ...rest, rule: moneyRead }), record: g1Digest(record) }
 }
+
+/**
+ * `--ev-out=<file>`: each Guardrails future's settled years written out as one code a year, so two trees can be read
+ * side by side (`--ev-compare`). Per future: the start year, the first-death year (−1 for none), the first person's age
+ * in year 0, the survivor's age in year 0 when the first person is the one who died (else −1), the run-out year under
+ * the rule (−1 where the money lasts), then one code per year from the start year: the row's flag word, plus four bits
+ * of the test as the row carries it; −1 for a year that opened with no savings and settled nothing.
+ */
+let EV_SINK: number[] | undefined
+let EV_ON = false
+type EvFile = Record<string, Partial<Record<RuleKind, number[][]>>>
+const EV_OUT: EvFile = {}
+const EV_BIT = { underRaiseLine: 2048, underLevelLine: 4096, overCutLine: 8192, tested: 16384 } as const
+const EV_HEAD = 5
 
 /** Where the walk leaves a future's fired events for the H1 pass (set by `measureU4Seed` around each walk). */
 let H1_SINK: H1Event[] | undefined
@@ -2459,7 +2474,11 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
     const prev = byT.get(t - 1)
     if (guard && d !== undefined && t > sy && prev !== undefined && !prev.ranOut && ledgerRowOpeningSavings(prev) > 0) acc.cutsBySince[sinceBin(t - d)].years++
     if (r.ranOut) break // the run-out year never settles
-    if (!(S > 0)) continue // a year opened with no savings settles nothing, and its steady savings do not step
+    if (!(S > 0)) {
+      // A year opened with no savings settles nothing, and its steady savings do not step.
+      if (guard) EV_SINK?.push(-1)
+      continue
+    }
     acc.ruleYearsByYear[t]!++
     if (guard && d !== undefined && acc.firedBySince !== undefined) acc.firedBySince[sinceBin(t - d)].years++
     if (watch !== undefined) watch.events[t] = ry.events
@@ -3131,6 +3150,10 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
       if (WALK_SINK !== undefined) WALK_SINK.push({ t, cut, raise, restored: restoredNow, moved: restoreMovedNow, atScale: restoredNow && centreScale !== 1, survivorYear: d !== undefined && t >= d })
       mCarried = m
       if (cleanRatio !== undefined) prevClean = { ratio: cleanRatio, ev, t }
+      if (EV_SINK !== undefined) {
+        const tst = ry.test
+        EV_SINK.push(ev | (tst === undefined ? 0 : EV_BIT.tested | (tst.x < tst.raiseLine ? EV_BIT.underRaiseLine : 0) | (ry.watchedRate < tst.levelLine ? EV_BIT.underLevelLine : 0) | (tst.x > tst.cutLine ? EV_BIT.overCutLine : 0)))
+      }
     }
     prevW = W
     prevD = D
@@ -3458,11 +3481,18 @@ function measureU4Seed(run: SeedRun, kinds: readonly RuleKind[], limit: number |
       const walkYears: WalkYear[] | undefined = (H2_ON || H3_ON) && RC_SETTINGS[kind].style === 'guardrails' ? [] : undefined
       H1_SINK = h1Events
       WALK_SINK = walkYears
+      const evCodes: number[] | undefined = EV_ON && RC_SETTINGS[kind].style === 'guardrails' ? [] : undefined
+      EV_SINK = evCodes
       try {
         walkRuleFuture(acc, kind, ctx, rows, fcRatios)
       } finally {
         H1_SINK = undefined
         WALK_SINK = undefined
+        EV_SINK = undefined
+      }
+      if (evCodes !== undefined) {
+        const dep = m.read.depletionYears[p]
+        ;((EV_OUT[run.key] ??= {})[kind] ??= []).push([facts.startYear, facts.firstDeathYear ?? -1, facts.firstPersonAge, facts.survivorAge ?? -1, dep === NEVER_DEPLETED || dep === undefined ? -1 : dep, ...evCodes])
       }
       if (walkYears !== undefined && H2_ON) {
         const out = ((H2_OUT[run.key] ??= {})[kind] ??= { events: [], pop: new Array<number>(params.maxHorizonYears).fill(0) })
@@ -5399,12 +5429,131 @@ function printFinal(readings: readonly U4SeedReading[], base: readonly U4SeedRea
   if (base !== undefined) console.log(`Lasting share below the base (T-L's seeds and settings where the base is the rule as built): ${fell.length === 0 ? 'none' : fell.join('; ')}.\n`)
 }
 
+/**
+ * Two trees' events side by side (`--ev-compare=<first tree's --ev-out files>;<second tree's> --ev-mode=…`), future by
+ * future on the same draws. Until a future's first differing cut or raise the two trees are on the same dollar path,
+ * so only that first differing year is read (the b9-80 verifier's lower reading).
+ *  - `twoway` (the first tree is the final form with the restart, the second arm NR): in each future's first survivor
+ *    year whose fired cuts or raises differ, the cuts and raises that fire with the restart only and without it only.
+ *  - `r5g` (the first tree carries R5g's flip, the second the first person's age throughout): B-R5g. In each future's
+ *    first year whose due cut or due raise differs, exactly one of the two ages must be under that rail's age.
+ */
+function printEv(aFiles: string, bFiles: string, mode: 'r5g' | 'twoway'): void {
+  const load = (files: string): EvFile => {
+    const out: EvFile = {}
+    for (const f of files.split(',')) for (const [key, v] of Object.entries(JSON.parse(readFileSync(f, 'utf8')) as EvFile)) out[key] = { ...out[key], ...v }
+    return out
+  }
+  const A = load(aFiles)
+  const B = load(bFiles)
+  const CUTS = RULE_EVENT.cut | RULE_EVENT.cutWithheld
+  const RAISES = RULE_EVENT.raise | RULE_EVENT.raiseWithheld
+  const order = [...DEFAULT_SEEDS] as string[]
+  const rows: string[][] = []
+  const fails: string[] = []
+  for (const key of Object.keys(A).sort((x, y) => order.indexOf(x) - order.indexOf(y))) {
+    for (const k of GK) {
+      const fa = A[key]?.[k]
+      const fb = B[key]?.[k]
+      if (fa === undefined || fb === undefined) continue
+      if (fa.length !== fb.length) throw new Error(`${key}, ${k}: the two sets hold different numbers of futures`)
+      const maxT = 130
+      const pop = new Array<number>(maxT).fill(0)
+      const by = { cutA: new Array<number>(maxT).fill(0), cutB: new Array<number>(maxT).fill(0), raiseA: new Array<number>(maxT).fill(0), raiseB: new Array<number>(maxT).fill(0) }
+      let withDeath = 0
+      let differ = 0
+      let ok = 0
+      let exceptions = 0
+      let other = 0
+      let example = ''
+      for (let i = 0; i < fa.length; i++) {
+        const a = fa[i]!
+        const b = fb[i]!
+        const [sy, d, a1, a2] = a as [number, number, number, number]
+        if (b[0] !== sy || b[1] !== d || b[2] !== a1 || b[3] !== a2) throw new Error(`${key}, ${k}, future ${i}: the two sets disagree on the future's facts`)
+        const na = a.length - EV_HEAD
+        const nb = b.length - EV_HEAD
+        const code = (x: readonly number[], j: number, n: number): number => (j < n ? Math.max(0, x[EV_HEAD + j]!) : 0)
+        const from = mode === 'twoway' ? Math.max(0, d - sy) : 0
+        if (d >= 0 && d - sy < na) {
+          withDeath++
+          for (let j = Math.max(0, d - sy); j < na; j++) pop[sy + j]!++
+        }
+        if (mode === 'twoway' && d < 0) continue
+        let first = -1
+        for (let j = from; j < Math.max(na, nb); j++) {
+          const ca = code(a, j, na)
+          const cb = code(b, j, nb)
+          const same = mode === 'twoway' ? (ca & (RULE_EVENT.cut | RULE_EVENT.raise)) === (cb & (RULE_EVENT.cut | RULE_EVENT.raise)) : (ca & CUTS) !== 0 === ((cb & CUTS) !== 0) && (ca & RAISES) !== 0 === ((cb & RAISES) !== 0)
+          if (!same) {
+            first = j
+            break
+          }
+        }
+        if (first < 0) continue
+        differ++
+        const t = sy + first
+        const ca = code(a, first, na)
+        const cb = code(b, first, nb)
+        if (mode === 'twoway') {
+          if ((ca & RULE_EVENT.cut) !== 0 && (cb & RULE_EVENT.cut) === 0) by.cutA[t]!++
+          if ((cb & RULE_EVENT.cut) !== 0 && (ca & RULE_EVENT.cut) === 0) by.cutB[t]!++
+          if ((ca & RULE_EVENT.raise) !== 0 && (cb & RULE_EVENT.raise) === 0) by.raiseA[t]!++
+          if ((cb & RULE_EVENT.raise) !== 0 && (ca & RULE_EVENT.raise) === 0) by.raiseB[t]!++
+        } else {
+          const cutDiff = (ca & CUTS) !== 0 !== ((cb & CUTS) !== 0)
+          const raiseDiff = (ca & RAISES) !== 0 !== ((cb & RAISES) !== 0)
+          const oneUnder = (age: number): boolean => a2 >= 0 && d >= 0 && t >= d && a1 + t < age !== a2 + t < age
+          for (const [diff, age] of [[cutDiff, RC.cutAge], [raiseDiff, RC.raiseAge]] as const) {
+            if (!diff) continue
+            if (oneUnder(age)) ok++
+            else {
+              exceptions++
+              if (example === '') example = `future ${i}, year ${t}: first death ${d}, ages ${a1 + t} and ${a2 < 0 ? 'none' : a2 + t}, codes ${ca} and ${cb}`
+            }
+          }
+          if (!cutDiff && !raiseDiff) other++
+        }
+      }
+      const tot = (xs: readonly number[]) => xs.reduce((s, x) => s + x, 0)
+      const worst = (xs: readonly number[]): string => {
+        let best = -1
+        for (let t = 0; t < maxT; t++) if (pop[t]! > 0 && xs[t]! > 0 && (best < 0 || xs[t]! / pop[t]! > xs[best]! / pop[best]!)) best = t
+        return best < 0 ? dash : `year ${best}: ${n0(xs[best]!)} of ${n0(pop[best]!)} (${pct(xs[best]! / pop[best]!, 2)})`
+      }
+      if (mode === 'twoway') {
+        rows.push([`\`${key}\``, KIND_LABEL[k], n0(fa.length), n0(withDeath), n0(differ), `${n0(tot(by.cutA))}; ${worst(by.cutA)}`, `${n0(tot(by.cutB))}; ${worst(by.cutB)}`, `${n0(tot(by.raiseA))}; ${worst(by.raiseA)}`, `${n0(tot(by.raiseB))}; ${worst(by.raiseB)}`])
+      } else {
+        if (exceptions > 0 || other > 0) fails.push(`${key} ${KIND_LABEL[k]}: ${n0(exceptions)} exceptions, ${n0(other)} first differences that are neither a due cut nor a due raise${example === '' ? '' : ` (${example})`}`)
+        rows.push([`\`${key}\``, KIND_LABEL[k], n0(fa.length), n0(withDeath), n0(differ), n0(ok), n0(exceptions), n0(other)])
+      }
+    }
+  }
+  if (mode === 'twoway') {
+    console.log('#### The two-way table: the final form with the restart against arm NR, in each future’s first survivor year whose fired cuts or raises differ\n')
+    table(['Seed', 'Rule', 'Futures', 'With a first death in a rule year', 'Whose survivor years differ', 'Cuts with the restart only: all; the worst year (of the futures in a survivor year then)', 'Cuts without the restart only', 'Raises with the restart only', 'Raises without the restart only'], rows)
+  } else {
+    console.log('#### B-R5g: R5g’s flip against the first person’s age throughout, in each future’s first year whose due cut or due raise differs\n')
+    table(['Seed', 'Rule', 'Futures', 'With a first death in a rule year', 'Whose due cuts or raises differ', 'Differing due moves in a year where exactly one of the two ages is under that rail’s age', 'Exceptions', 'First differences that are neither'], rows)
+    printVerdicts([{ line: 'B-R5g', holds: fails.length === 0, worst: fails.length === 0 ? '0 exceptions on every seed, each setting.' : '', fails }])
+  }
+}
+
 async function u4Main(arg: (flag: string) => string | undefined): Promise<void> {
   const kinds = (arg('rules')?.split(',') ?? [...RULE_KINDS]) as RuleKind[]
   for (const k of kinds) if (!RULE_KINDS.includes(k)) throw new Error(`unknown rule ${k} (G, G0 or FC)`)
   H1_ON = process.argv.includes('--h1')
   H3_ON = process.argv.includes('--h3')
   H2_ON = arg('h2-out') !== undefined
+  EV_ON = arg('ev-out') !== undefined
+  const evCompare = arg('ev-compare')
+  if (evCompare !== undefined) {
+    const [a, b2] = evCompare.split(';')
+    const mode = arg('ev-mode')
+    if (mode !== 'r5g' && mode !== 'twoway') throw new Error('--ev-compare needs --ev-mode=r5g or --ev-mode=twoway')
+    printEv(a!, b2!, mode)
+    return
+  }
   R5T = !process.argv.includes('--no-r5t')
   G1_ON = process.argv.includes('--g1')
   const g1From = arg('g1-print')
@@ -5519,6 +5668,8 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
   }
   const h2Out = arg('h2-out')
   if (h2Out !== undefined) writeFileSync(h2Out, JSON.stringify(H2_OUT))
+  const evOutFile = arg('ev-out')
+  if (evOutFile !== undefined) writeFileSync(evOutFile, JSON.stringify(EV_OUT))
   const json = arg('json')
   if (json !== undefined) writeFileSync(json, JSON.stringify(readings))
   else printU4(readings)
@@ -5526,7 +5677,7 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
 
 async function main(): Promise<void> {
   const arg = (flag: string) => process.argv.find((a) => a.startsWith(`--${flag}=`))?.slice(flag.length + 3)
-  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q4-like=') || a.startsWith('--rem4b=') || a.startsWith('--h1-print=') || a.startsWith('--h3-print=') || a.startsWith('--g1-print=') || a.startsWith('--final-print=') || a.startsWith('--h2=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
+  if (process.argv.some((a) => a === '--u4' || a.startsWith('--u4-print=') || a.startsWith('--rerun-print=') || a.startsWith('--q4-like=') || a.startsWith('--rem4b=') || a.startsWith('--h1-print=') || a.startsWith('--h3-print=') || a.startsWith('--g1-print=') || a.startsWith('--final-print=') || a.startsWith('--ev-compare=') || a.startsWith('--h2=') || a.startsWith('--q3=') || a.startsWith('--vs=') || a.startsWith('--costs=') || a === '--counts' || a === '--probe' || a === '--timing')) {
     await u4Main(arg)
     return
   }

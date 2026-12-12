@@ -1214,6 +1214,7 @@ chair; chair from a digest script, never the raw result, and expect the window t
 - **(2026-09-26)** a council's draft copy is a floor, not the words — his read cut its duration phrase; offer the lean form, then take his ruling and record the evidence honestly (the "how long?" was the pilot's question, not his).
 - **(2026-09-13 late)** a dead session's Workflow verdict lives in `~/.claude/projects/<proj>/<session>/tasks/<task>.output` (the `result` field) and its script under `workflows/scripts/` — recover from there, never re-run the council
 - **(2026-09-13 evening)** the council-log's table header repeats per section — anchor an insert on the FIRST DATA ROW, never the header
+- **(b9-86, 12-11) A full council seats the three UI specialists on an issue with no UI in it when its words match the workflow's pattern.** `wf_82244ca7-bba` was a reading of a ruling's text against measured counts, and the design engineer, the motion designer and the accessibility auditor sat anyway: 21 agents and 2.33M helper tokens against the usual 15 agents. Their seats voted and nothing went wrong, but on an engine or ruling question pass `openers` with the six core ids so the roster is the one meant.
 
 ## Claude Code, workflows and sessions
 
@@ -1449,6 +1450,8 @@ chair; chair from a digest script, never the raw result, and expect the window t
   `[U17 record return] … 1440x731` lines U4's tree printed, and round 1 of the frames-outside review wrote "U4 printed
   no REAL reading of an asserting arm" from it. Grep the CI run's own log (`gh run view <id> --log`) before claiming
   what a run did or did not print; save a new extract with every tag the spec prints.
+- **(b9-86, 12-11) `--ev-compare`'s column "With a first death in a rule year" counts more than restart years.** The measuring script (`scripts/measure-spending-rule.ts`) counts a future whose first death falls before the last year it writes (`d − sy < na`), which lets in a death in the start year and one before it. On the final form: 230,207 by the column, 225,755 with a restart year (a death after the start year, B-death's own count), 1,762 in the start year, 2,690 before it (`date`, `datesplit`). No cell of the two-way table reads the column, and the two trees are equal code for code on the futures with no restart. Quote 225,755 for "futures with a restart year", never the column's total.
+- **(b9-86, 12-11) A flip's chain plants one file and counts the base first.** `b9-86-flips\chain.sh <flip>…` (outside the repo) plants `src/engine/spendingRule.ts` alone, and counts the committed tree and R5b before any flip (about 5 minutes each with both seed lists side by side). A plant in another file needs its own file and save folder in the chain; `b9-82-r5t\plant.mjs` saves by file name, so a flip that touches several files plants and restores each by its own call. A chain killed from outside is restored by hand (`plant.mjs restore <file> <save folder>`, then the file's sha256 against the chain log's start line). `b9-85-tl\all.sh` (T-L's chain) also copies the day's script over the frozen copy's: after an outside kill, copy `save-frozen\measure-spending-rule.ts.orig` back too.
 
 ## Engine and tax math
 

@@ -9885,3 +9885,41 @@ B-R5g, per seed and setting:
 
 - **B-R5g: holds.** 0 exceptions on every seed, each setting.
 
+
+## H1p and the releases on the final form: the method (2026-12-11, b9-84)
+
+Written before the runs (a smoke run on two seeds at 300 futures proved the tooling and is no figure). The ruling
+(Q2): each kind switched off from its first year to the horizon, in both passes, on the same seeded draws, through
+the engine's own settings; the count is, per year, the futures whose first differing Guardrails decision is a cut,
+or a raise that is not a level-line release, in either direction; the denominator is the futures with the kind in
+force that year; the line is under 1 in 100 in every year, for every kind, seed and setting. If it fails the build
+stands, and R5p and the row state each failing kind, its direction and its worst year. The readings below are the
+pilot's, for the verifier.
+
+- **The switches** (`--off=<kind>`; each a change to the seed's own params before the rule goes on, no planted edit,
+  so the entered pass and the rule's pass both run without the kind):
+  - `ss`: every person's benefit figure set to 0. It takes out both people's benefits and the survivor's, so it
+    over-counts one claim's step (the ruling's label).
+  - `medicare`: Medicare never starts for each person under 65 at the start; a person already 65 keeps their bill. A
+    seed where nobody turns 65 in the run is left out.
+  - `rmd`: required withdrawals off.
+  - `loan`, the kind that raises the draw: the draft's loans removed and the run built again, on `mortgage` (the one
+    default seed with a loan). A budget window's step-up is not switched here.
+- **A decision** is a fired cut, raise or skip: the row's flag, which on the final form means the landing year's
+  recorded spending moved. Each future is read at the FIRST year its fired moves differ between the plan and the plan
+  without the kind; until then the two runs' rules have made the same moves, though not on the same dollars (the
+  kind's dollars differ from its first year).
+- **Counted in that year:** a cut on one side only; a raise on one side only that is not a level-line release. A
+  raise is a **level-line release** where the other side's `x` is under the raise line too and its rate is not under
+  the level line: only the level line stopped it there. A first difference that is a skip alone is counted apart.
+- **The denominator** of a year: the plan's futures with the kind in force then. `ss`: a benefit paid that year.
+  `medicare`: a living person who was under 65 at the start and is 65 or over. `rmd`: the year of the first required
+  withdrawal or later. `loan`: every future with a settled rule year (the loan's own years are not read, so its
+  shares are understated).
+- **The releases** (reported, never a line): raises that fire on one side only, split three ways: level-line
+  releases, and the rest from under the plan and from at or above it.
+- **The runs**: `--u4 --rules=G,G0 --ev-out`, the plan as it stands and once per kind, on the 20 seeds at their own
+  populations; each run's walk must hold its proofs. Then `--ev-compare --ev-mode=h1p --ev-kind=<kind>`.
+- **Predicted:** H1p fails for `ss`, `rmd` and `loan` on most seeds (the smoke run read 2% to 9% in its worst years),
+  because a kind's dollars change how far savings sit off the steady path within a few years. No prediction for
+  `medicare`.

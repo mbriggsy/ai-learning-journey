@@ -190,9 +190,38 @@ interface SeedRun {
 const dated = (t: DateTrackOutcome): t is Extract<DateTrackOutcome, { offsetYears: number }> =>
   t.kind === 'confirmed-date' || t.kind === 'window-edge-unconfirmed'
 
+/**
+ * H1p's switch (`--off=<kind>`, the fourth rails' ruling, Q2): one kind of plan event taken out of the plan from its
+ * first year to the horizon, through the engine's own settings, before the rule goes on, so both passes run without
+ * it on the seed's own draws. `ss`: every person's benefit set to 0. `medicare`: Medicare never starts for each person
+ * under 65 at the start (the people already 65 keep their bill). `rmd`: required withdrawals off. `loan`: the draft's
+ * loans removed and the run built again (a kind that RAISES the draw).
+ */
+type OffKind = 'ss' | 'medicare' | 'rmd' | 'loan'
+let OFF: OffKind | undefined
+function switchedOff(run: SeedRun): SeedRun | string {
+  const p = run.params
+  if (OFF === undefined || OFF === 'loan') return run
+  if (OFF === 'ss') {
+    if (!p.people.some((x) => x.pia > 0)) return 'no person has a benefit'
+    return { ...run, params: { ...p, people: p.people.map((x) => ({ ...x, pia: 0 })) } }
+  }
+  if (p.overlay === undefined) return 'the run carries no tax overlay'
+  if (OFF === 'rmd') {
+    if (!p.overlay.rmdEnabled) return 'required withdrawals are already off'
+    return { ...run, params: { ...p, overlay: { ...p.overlay, rmdEnabled: false } } }
+  }
+  const turning = p.people.map((x) => x.currentAge < 65)
+  if (!turning.some(Boolean)) return 'nobody turns 65 in the run'
+  const onset = p.overlay.medicareOnsetSimYear ?? p.people.map((x) => 65 - x.currentAge)
+  return { ...run, params: { ...p, overlay: { ...p.overlay, medicareOnsetSimYear: onset.map((v, i) => (turning[i] ? p.maxHorizonYears : v)) } } }
+}
+
 async function seedRunOf(key: string, scanOnly: boolean, givenOffset?: number): Promise<SeedRun | string> {
-  const d = DEV_SEEDS[key as keyof typeof DEV_SEEDS] as (typeof DEV_SEEDS)[keyof typeof DEV_SEEDS] | undefined
-  if (d === undefined) return 'no such seed'
+  const d0 = DEV_SEEDS[key as keyof typeof DEV_SEEDS] as (typeof DEV_SEEDS)[keyof typeof DEV_SEEDS] | undefined
+  if (d0 === undefined) return 'no such seed'
+  if (OFF === 'loan' && (d0.loans ?? []).length === 0) return 'the draft has no loan'
+  const d = OFF === 'loan' ? ({ ...d0, loans: [] } as typeof d0) : d0
   const seed = d.seed
   if (seed === undefined) return 'the seed carries no random seed'
   const spine = buildSpineParams(d)
@@ -1523,7 +1552,7 @@ let EV_SINK: number[] | undefined
 let EV_ON = false
 type EvFile = Record<string, Partial<Record<RuleKind, number[][]>>>
 const EV_OUT: EvFile = {}
-const EV_BIT = { underRaiseLine: 2048, underLevelLine: 4096, overCutLine: 8192, tested: 16384 } as const
+const EV_BIT = { underRaiseLine: 2048, underLevelLine: 4096, overCutLine: 8192, tested: 16384, ssInForce: 32768, rmdInForce: 65536, medicareInForce: 131072, underPlan: 262144 } as const
 const EV_HEAD = 5
 
 /** Where the walk leaves a future's fired events for the H1 pass (set by `measureU4Seed` around each walk). */
@@ -3152,7 +3181,14 @@ function walkRuleFuture(acc: U4RowsReading, kind: RuleKind, ctx: FutureCtx, rows
       if (cleanRatio !== undefined) prevClean = { ratio: cleanRatio, ev, t }
       if (EV_SINK !== undefined) {
         const tst = ry.test
-        EV_SINK.push(ev | (tst === undefined ? 0 : EV_BIT.tested | (tst.x < tst.raiseLine ? EV_BIT.underRaiseLine : 0) | (ry.watchedRate < tst.levelLine ? EV_BIT.underLevelLine : 0) | (tst.x > tst.cutLine ? EV_BIT.overCutLine : 0)))
+        // The kind-in-force bits (H1p's denominators): a benefit paid this year; a required withdrawal this year or
+        // before; a living person who was under 65 at the start and is 65 or over now. And the multiplier under the plan.
+        const inForce =
+          ((r.socialSecurity ?? 0) > 0 ? EV_BIT.ssInForce : 0) |
+          (firstRmdT >= 0 && t >= firstRmdT ? EV_BIT.rmdInForce : 0) |
+          (params.people.some((pp, i) => pp.currentAge < 65 && pp.currentAge + t >= 65 && t < (ctx.deaths[i] ?? 0)) ? EV_BIT.medicareInForce : 0) |
+          (mOpen < 1 - M_TOL ? EV_BIT.underPlan : 0)
+        EV_SINK.push(ev | inForce | (tst === undefined ? 0 : EV_BIT.tested | (tst.x < tst.raiseLine ? EV_BIT.underRaiseLine : 0) | (ry.watchedRate < tst.levelLine ? EV_BIT.underLevelLine : 0) | (tst.x > tst.cutLine ? EV_BIT.overCutLine : 0)))
       }
     }
     prevW = W
@@ -5539,6 +5575,105 @@ function printEv(aFiles: string, bFiles: string, mode: 'r5g' | 'twoway'): void {
   }
 }
 
+/**
+ * H1p (`--ev-compare=<the plan's --ev-out files>;<the same with one kind switched off> --ev-mode=h1p --ev-kind=…`). Per
+ * future, the first year whose fired cut, raise or skip differs between the plan and the plan without the kind. Counted
+ * in that year: a cut that fires on one side only, and a raise that fires on one side only and is not a level-line
+ * release (the other side's `x` is under the raise line too and its rate is not under the level line). The year's
+ * denominator is the futures with the kind in force that year on the plan (for a loan, every future with a settled rule
+ * year: the loan's own years are not read). The line: the four counts together under 1 in 100 in every year.
+ */
+function printH1p(aFiles: string, bFiles: string, kind: OffKind): void {
+  const load = (files: string): EvFile => {
+    const out: EvFile = {}
+    for (const f of files.split(',')) for (const [key, v] of Object.entries(JSON.parse(readFileSync(f, 'utf8')) as EvFile)) out[key] = { ...out[key], ...v }
+    return out
+  }
+  const A = load(aFiles)
+  const B = load(bFiles)
+  const forceBit = kind === 'ss' ? EV_BIT.ssInForce : kind === 'medicare' ? EV_BIT.medicareInForce : kind === 'rmd' ? EV_BIT.rmdInForce : 0
+  const FIRED = RULE_EVENT.cut | RULE_EVENT.raise | RULE_EVENT.skip
+  const order = [...DEFAULT_SEEDS] as string[]
+  const rows: string[][] = []
+  const fails: string[] = []
+  const maxT = 130
+  for (const key of Object.keys(B).sort((x, y) => order.indexOf(x) - order.indexOf(y))) {
+    for (const k of GK) {
+      const fa = A[key]?.[k]
+      const fb = B[key]?.[k]
+      if (fa === undefined || fb === undefined) continue
+      if (fa.length !== fb.length) throw new Error(`${key}, ${k}: the two sets hold different numbers of futures`)
+      const zero = (): number[] => new Array<number>(maxT).fill(0)
+      const denom = zero()
+      const by = { cutA: zero(), cutB: zero(), raiseA: zero(), raiseB: zero(), all: zero() }
+      const rel = { a: 0, b: 0, underA: 0, underB: 0, overA: 0, overB: 0 }
+      let differ = 0
+      let skipFirst = 0
+      for (let i = 0; i < fa.length; i++) {
+        const a = fa[i]!
+        const b = fb[i]!
+        const sy = a[0]!
+        if (b[0] !== sy || b[1] !== a[1]) throw new Error(`${key}, ${k}, future ${i}: the two sets disagree on the future's start year or first death`)
+        const na = a.length - EV_HEAD
+        const nb = b.length - EV_HEAD
+        const code = (x: readonly number[], j: number, n: number): number => (j < n ? Math.max(0, x[EV_HEAD + j]!) : 0)
+        for (let j = 0; j < na; j++) {
+          const c = a[EV_HEAD + j]!
+          if (c >= 0 && (forceBit === 0 || (c & forceBit) !== 0)) denom[sy + j]!++
+        }
+        for (let j = 0; j < Math.max(na, nb); j++) {
+          const ca = code(a, j, na)
+          const cb = code(b, j, nb)
+          if ((ca & FIRED) === (cb & FIRED)) continue
+          differ++
+          const t = sy + j
+          let counted = false
+          const cutA = (ca & RULE_EVENT.cut) !== 0 && (cb & RULE_EVENT.cut) === 0
+          const cutB = (cb & RULE_EVENT.cut) !== 0 && (ca & RULE_EVENT.cut) === 0
+          if (cutA) by.cutA[t]!++
+          if (cutB) by.cutB[t]!++
+          if (cutA || cutB) counted = true
+          const raise = (mine: number, other: number, side: 'a' | 'b'): void => {
+            if ((mine & RULE_EVENT.raise) === 0 || (other & RULE_EVENT.raise) !== 0) return
+            const release = (other & EV_BIT.tested) !== 0 && (other & EV_BIT.underRaiseLine) !== 0 && (other & EV_BIT.underLevelLine) === 0
+            if (release) rel[side]++
+            else {
+              if ((mine & EV_BIT.underPlan) !== 0) rel[side === 'a' ? 'underA' : 'underB']++
+              else rel[side === 'a' ? 'overA' : 'overB']++
+              by[side === 'a' ? 'raiseA' : 'raiseB'][t]!++
+              counted = true
+            }
+          }
+          raise(ca, cb, 'a')
+          raise(cb, ca, 'b')
+          if (counted) by.all[t]!++
+          else if (!cutA && !cutB && ((ca ^ cb) & RULE_EVENT.raise) === 0) skipFirst++
+          break
+        }
+      }
+      const tot = (xs: readonly number[]) => xs.reduce((s, x) => s + x, 0)
+      let worst = -1
+      let failYears = 0
+      for (let t = 0; t < maxT; t++) {
+        if (denom[t]! === 0 || by.all[t]! === 0) continue
+        if (by.all[t]! / denom[t]! >= 0.01) failYears++
+        if (worst < 0 || by.all[t]! / denom[t]! > by.all[worst]! / denom[worst]!) worst = t
+      }
+      const worstCellH = worst < 0 ? dash : `year ${worst}: ${n0(by.all[worst]!)} of ${n0(denom[worst]!)} (${pct(by.all[worst]! / denom[worst]!, 2)}): cuts ${n0(by.cutA[worst]!)} with, ${n0(by.cutB[worst]!)} without; raises ${n0(by.raiseA[worst]!)} with, ${n0(by.raiseB[worst]!)} without`
+      if (failYears > 0) fails.push(`${key} ${KIND_LABEL[k]}: ${n0(failYears)} years at or over 1 in 100; the worst ${worstCellH}`)
+      rows.push([
+        `\`${key}\``, KIND_LABEL[k], n0(fa.length), n0(differ),
+        `${n0(tot(by.cutA))}; ${n0(tot(by.cutB))}`,
+        `${n0(tot(by.raiseA))} (${n0(rel.underA)} from under the plan, ${n0(rel.overA)} from at or above it); ${n0(tot(by.raiseB))} (${n0(rel.underB)}, ${n0(rel.overB)})`,
+        `${n0(rel.a)}; ${n0(rel.b)}`, n0(skipFirst), n0(failYears), worstCellH,
+      ])
+    }
+  }
+  console.log(`#### H1p, the kind \`${kind}\` switched off from its first year to the horizon: each future's first differing fired cut, raise or skip\n`)
+  table(['Seed', 'Rule', 'Futures', 'Whose fired moves differ', 'First difference a cut: only with the kind; only without it', 'First difference a raise that is not a level-line release: only with (from under the plan, from at or above it); only without', 'First difference a level-line release: only with; only without', 'First difference a skip alone', 'Years at or over 1 in 100', 'The worst year (of the futures with the kind in force then)'], rows)
+  printVerdicts([{ line: `H1p, \`${kind}\` (under 1 in 100 in every year, every seed and setting)`, holds: fails.length === 0, worst: fails.length === 0 ? 'Under 1 in 100 in every year on every seed read.' : '', fails }])
+}
+
 async function u4Main(arg: (flag: string) => string | undefined): Promise<void> {
   const kinds = (arg('rules')?.split(',') ?? [...RULE_KINDS]) as RuleKind[]
   for (const k of kinds) if (!RULE_KINDS.includes(k)) throw new Error(`unknown rule ${k} (G, G0 or FC)`)
@@ -5550,9 +5685,20 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
   if (evCompare !== undefined) {
     const [a, b2] = evCompare.split(';')
     const mode = arg('ev-mode')
-    if (mode !== 'r5g' && mode !== 'twoway') throw new Error('--ev-compare needs --ev-mode=r5g or --ev-mode=twoway')
+    if (mode === 'h1p') {
+      const kind = arg('ev-kind')
+      if (kind !== 'ss' && kind !== 'medicare' && kind !== 'rmd' && kind !== 'loan') throw new Error('--ev-mode=h1p needs --ev-kind=ss, medicare, rmd or loan')
+      printH1p(a!, b2!, kind)
+      return
+    }
+    if (mode !== 'r5g' && mode !== 'twoway') throw new Error('--ev-compare needs --ev-mode=r5g, twoway or h1p')
     printEv(a!, b2!, mode)
     return
+  }
+  const offArg = arg('off')
+  if (offArg !== undefined) {
+    if (offArg !== 'ss' && offArg !== 'medicare' && offArg !== 'rmd' && offArg !== 'loan') throw new Error(`unknown --off=${offArg} (ss, medicare, rmd or loan)`)
+    OFF = offArg
   }
   R5T = !process.argv.includes('--no-r5t')
   G1_ON = process.argv.includes('--g1')
@@ -5638,8 +5784,14 @@ async function u4Main(arg: (flag: string) => string | undefined): Promise<void> 
   const runs: SeedRun[] = []
   for (const key of keys) {
     const t0 = Date.now()
-    const run = await seedRunOf(key, false, offsets.get(key))
-    if (typeof run === 'string') throw new Error(`${key}: ${run}`)
+    const built = await seedRunOf(key, false, offsets.get(key))
+    const run = typeof built === 'string' ? built : switchedOff(built)
+    if (typeof run === 'string') {
+      // With a kind switched off, a seed that has none of it is left out and said; otherwise an unbuilt seed stops the run.
+      if (OFF === undefined) throw new Error(`${key}: ${run}`)
+      console.error(`  ${key}: left out of --off=${OFF} (${run})`)
+      continue
+    }
     if (run.route.startsWith('still working, stops')) console.error(`  ${key}: the date search read ${run.route} (${((Date.now() - t0) / 1000).toFixed(0)} s)`)
     runs.push(run)
   }

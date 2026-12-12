@@ -9780,8 +9780,20 @@ differs. In every one, the first such year is at or after the first death, in a 
 first, with exactly one of the two ages under that rail's age (6,393 of 6,393). No first difference is anything but
 a due cut or a due raise.
 
-**The two-way table** (reported; it clears nothing). 230,207 futures have a first death in a rule year. In 54,858
-of them the restart and arm NR differ in a survivor year's fired cut or raise. In that first differing year:
+**The two-way table** (reported; it clears nothing). 225,755 futures have a restart year: a first death after the
+start year and before the run-out year on the final form. In 54,858 of them the restart and arm NR differ in a
+survivor year's fired cut or raise. In that first differing year:
+
+*Corrected 2026-12-11 (b9-86), re-derived from `b9-84-measure\ev-final-*-ev.json`.* This line read "230,207 futures
+have a first death in a rule year", and the verifier could not reproduce it. The script's column counts a future
+whose first death falls before the last year it writes (`d − sy < na`), which lets three groups in: 225,755 with the
+death after the start year (the restart years B-death counts), 1,762 with the death in the start year (the rule
+starts on the survivor, so there is no restart), and 2,690 with the death before the start year (`date` and
+`datesplit`, 723 and 622 under each setting). The verifier's 227,517 is the first two together; its 228,339 and
+238,166 drop the run-out bound in part and whole. In the 4,452 futures of the last two groups the two trees' written
+years are equal code for code, so no cell of the table moves, and the 54,858 all sit in the 225,755. The column
+headed "With a first death in a rule year" below is the script's count (230,207 over the 40 rows); the worst years'
+denominators count a future from its first survivor year, so they are right as headed.
 
 | | With the restart only | Without the restart only |
 |---|---|---|
@@ -9914,8 +9926,9 @@ pilot's, for the verifier.
   the level line: only the level line stopped it there. A first difference that is a skip alone is counted apart.
 - **The denominator** of a year: the plan's futures with the kind in force then. `ss`: a benefit paid that year.
   `medicare`: a living person who was under 65 at the start and is 65 or over. `rmd`: the year of the first required
-  withdrawal or later. `loan`: every future with a settled rule year (the loan's own years are not read, so its
-  shares are understated).
+  withdrawal or later. `loan`: every future with a settled rule year (the loan's own years are not read).
+  *Struck 2026-12-11 (b9-86): "so its shares are understated". The verifier found no ground for it: the loan's
+  denominator is every living future in every counted year.*
 - **The releases** (reported, never a line): raises that fire on one side only, split three ways: level-line
   releases, and the rest from under the plan and from at or above it.
 - **The runs**: `--u4 --rules=G,G0 --ev-out`, the plan as it stands and once per kind, on the 20 seeds at their own

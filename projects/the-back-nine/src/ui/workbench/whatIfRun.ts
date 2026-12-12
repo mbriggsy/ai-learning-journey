@@ -40,6 +40,15 @@
  * own one-time list only where a lever in it reads them ({@link READS_BEYOND_ANSWER_KEY}), so a re-save, or an Income-page
  * answer the plan's own run never reads, re-asks that bundle, and every other slot's key stays byte for byte. A spending
  * style lever's key carries the committed draft's identity the same way (its copy reads the plan's hold figure).
+ *
+ * THE SPENDING RULE (map gap 9, the reacting-spending plan's KTD10): a copy's runs are the plan as entered unless its
+ * caller asks to keep the rule. The ask is a REQUIRED argument at every builder ({@link copyRunFor}, {@link whatIfRunFor},
+ * {@link WhatIfAsk}, `useSlotRun`), so a new caller states its choice and typecheck lists every one (insight 212). Only
+ * the tray's own what-if and a kept what-if on Probability's compare side keep it; the Recommended pick, Stress Test, the
+ * Social Security comparison, Tax Strategies, the rows-only and copay readers and Cash Flows' own slot strip. Kept, the rule
+ * rides the many-futures run alone: the two table lanes strip in {@link tableRequestsOn} and the health line's plan run is
+ * the plan as entered, so no row pairs the rule's spending with the plan's balances (insight 056). A run that carries a
+ * rule adds `|rule` to its key, so a stripped run's late result on the same bundle never renders as the kept run's.
  */
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
 import { buildTableBase, carriedWorkingYearLeftOver, type TableBase } from '@intake/intakeMap'
@@ -343,17 +352,19 @@ export function planRunOffset(answer: ModelAnswer): number | undefined {
 }
 
 /** The request builder for one what-if slot: its bundle applied to the copy (`applyBundle`, on the balances' year),
- *  through the one core, keyed by {@link whatIfBundleKey}. */
-export function whatIfRunFor(answer: ModelAnswer, liveSeed: number | undefined, bundle: readonly WhatIfLeverV6[], balancesYear: number): WhatIfRun {
+ *  through the one core, keyed by {@link whatIfBundleKey}. `keepRule`: the caller's choice whether the many-futures run
+ *  keeps the copy's spending rule (the header's THE SPENDING RULE). */
+export function whatIfRunFor(answer: ModelAnswer, liveSeed: number | undefined, bundle: readonly WhatIfLeverV6[], balancesYear: number, keepRule: boolean): WhatIfRun {
   // The plan's own offset on the date route: a line plan's check (gap 6's KTD12) reads the run the copy compiles at.
-  return copyRunFor(answer, liveSeed, whatIfBundleKey(bundle, balancesYear, answer), (draft, planOffsetYears) => applyBundle(draft, bundle, balancesYear, planOffsetYears), triesSubsidyRules(bundle))
+  return copyRunFor(answer, liveSeed, whatIfBundleKey(bundle, balancesYear, answer), (draft, planOffsetYears) => applyBundle(draft, bundle, balancesYear, planOffsetYears), triesSubsidyRules(bundle), keepRule)
 }
 
 /**
  * THE ONE CORE every slot's requests come from (the what-if's bundle, RC11's stresses): the committed FINAL answer's draft
  * copied by `makeCopy`, compiled by the plan's own table base on the plan's futures, the plan's reading off the committed
  * answer (no run), KTD11's check, and the key (`bundleKey` names the copy; the answer's key joins it). `health` asks for
- * the health line's plan side (the what-if's subsidy-rules bundle only).
+ * the health line's plan side (the what-if's subsidy-rules bundle only). `keepRule` asks the many-futures run to keep the
+ * copy's spending rule; false, every run is the plan as entered (the header's THE SPENDING RULE).
  */
 export function copyRunFor<R extends { readonly kind: string }>(
   answer: ModelAnswer,
@@ -364,6 +375,7 @@ export function copyRunFor<R extends { readonly kind: string }>(
    *  the plan as compiled (the market drops read its stock share; the engine-stresses plan's KTD7). Never written. */
   makeCopy: (draft: ScenarioDraft, planOffsetYears: number | undefined, planParams: SimulationParams) => DraftCopy<R>,
   health: boolean,
+  keepRule: boolean,
 ): CopyRun<R> {
   type Run = CopyRun<R>
   if (answer.kind === 'compute-error') return { kind: 'answer-error', key: `answer-error|${bundleKey}`, bundleKey }
@@ -392,10 +404,12 @@ export function copyRunFor<R extends { readonly kind: string }>(
   }
   // The copy's params edit (KTD1 of the engine-stresses plan), before KTD11's check and every request below.
   const edited = applied.editParams === undefined ? built : { ...built, params: applied.editParams(built.params) }
-  // Map gap 9 (KTD10): a copy's runs are the plan as entered by default, its many-futures run and its table lanes alike,
-  // after the edit (so no writer's edit can carry a rule in). U5 threads the one ask to keep the rule (the tray's what-if
-  // slot, and the compare slot while it shows a kept what-if). With no rule the base is the one built, unchanged.
-  const base = 'spendingRule' in edited.params ? { ...edited, params: planAsEntered(edited.params) } : edited
+  // Map gap 9 (KTD10): a copy's many-futures run is the plan as entered unless the caller asks to keep the rule, decided
+  // after the edit (so no stress's edit can carry a rule in). The table lanes strip in `tableRequestsOn` either way. With no
+  // rule the base is the one built, unchanged, and the key is the key it always was.
+  const carries = keepRule && 'spendingRule' in edited.params
+  const base = 'spendingRule' in edited.params && !keepRule ? { ...edited, params: planAsEntered(edited.params) } : edited
+  const runKey = carries ? `${key}|rule` : key
   const plan = planReading(answer, planBase)
   if (plan === null) return { kind: 'withheld', key: `${aKey}|withheld:no-date-answer|${bundleKey}`, bundleKey, reason: 'no-date-answer' }
   const differ = futuresDiffer(planBase.params, plan.seed, base.params, liveSeed)
@@ -409,7 +423,7 @@ export function copyRunFor<R extends { readonly kind: string }>(
       : { kind: 'run', planRun: { params: planAsEntered(planBase.params), seed: plan.seed } }
   return {
     kind: 'run',
-    key,
+    key: runKey,
     answerKey: aKey,
     bundleKey,
     track: base.track,
@@ -501,6 +515,9 @@ export interface CopySlot<A, R> {
 export interface WhatIfAsk {
   readonly bundle: readonly WhatIfLeverV6[]
   readonly balancesYear: number
+  /** Whether the many-futures run keeps the copy's spending rule (the header's THE SPENDING RULE); required, so every
+   *  asker states it. */
+  readonly keepRule: boolean
 }
 
 export type WhatIfSlot = CopySlot<WhatIfAsk, WhatIfRefusal>
@@ -509,7 +526,7 @@ export type WhatIfSlot = CopySlot<WhatIfAsk, WhatIfRefusal>
 export function createWhatIfSlot(
   lanes: WhatIfSlotLanes = { many: engineRunLane(), steady: engineRunLane(), rough: engineRunLane(), plan: engineRunLane() },
 ): WhatIfSlot {
-  return createCopySlot(lanes, (answer, liveSeed, a: WhatIfAsk) => whatIfRunFor(answer, liveSeed, a.bundle, a.balancesYear))
+  return createCopySlot(lanes, (answer, liveSeed, a: WhatIfAsk) => whatIfRunFor(answer, liveSeed, a.bundle, a.balancesYear, a.keepRule))
 }
 
 /** One slot over the one core: `build` turns the ask into its state ({@link copyRunFor} under it), the lanes are made by

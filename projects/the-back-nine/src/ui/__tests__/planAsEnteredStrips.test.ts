@@ -133,12 +133,12 @@ describe('the solve strips the rule from its base, so no fingerprint and no rank
   })
 })
 
-describe('a copy’s runs strip the rule by default (copyRunFor; U5 adds the ask to keep it for the tray and the compare slot)', () => {
+describe('a copy’s runs strip the rule unless asked to keep it (copyRunFor; the asks to keep are read on real styled drafts in spendingRuleRuns.test.ts)', () => {
   it('the spine: the many-futures run and both table lanes, from params with a rule, carry none, and equal the run without one', () => {
     const answer = spine(DEV_SEEDS.retired)
-    const plain = runOf(whatIfRunFor(answer, SEED, [], BALANCES_YEAR))
+    const plain = runOf(whatIfRunFor(answer, SEED, [], BALANCES_YEAR, false))
     plant.on = true
-    const ruled = runOf(whatIfRunFor(answer, SEED, [], BALANCES_YEAR))
+    const ruled = runOf(whatIfRunFor(answer, SEED, [], BALANCES_YEAR, false))
     expectHanded()
     const reqs = requestsOf(ruled)
     expect(reqs).toHaveLength(3)
@@ -150,7 +150,7 @@ describe('a copy’s runs strip the rule by default (copyRunFor; U5 adds the ask
     const ACA: WhatIfLeverV6 = { kind: 'aca-subsidy', enhanced: true }
     const answer = dated(DEV_SEEDS.dip, 5)
     plant.on = true
-    const ruled = runOf(whatIfRunFor(answer, SEED, [ACA], BALANCES_YEAR))
+    const ruled = runOf(whatIfRunFor(answer, SEED, [ACA], BALANCES_YEAR, false))
     expectHanded()
     expect(ruled.health?.kind, '[test setup] a working household’s health line asks for the plan’s own run').toBe('run')
     for (const p of requestsOf(ruled)) expect(hasRule(p)).toBe(false)
@@ -164,7 +164,7 @@ describe('a copy’s runs strip the rule by default (copyRunFor; U5 adds the ask
       copyRunFor(spine(DEV_SEEDS.retired), SEED, 'k', (draft) => ({ ok: true, draft, editParams: (p: SimulationParams) => {
         edits++
         return { ...p, spendingRule: RULE }
-      } }), false),
+      } }), false, false),
     )
     expect(edits, '[test setup] the edit that adds the rule ran').toBeGreaterThan(0)
     for (const p of requestsOf(ruled)) expect(hasRule(p)).toBe(false)

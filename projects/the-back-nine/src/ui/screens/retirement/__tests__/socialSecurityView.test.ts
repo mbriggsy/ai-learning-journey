@@ -62,7 +62,7 @@ const withClaims = (d: ScenarioDraft, ages: readonly (number | null)[]): Scenari
 })
 
 function steadyRows(answer: ModelAnswer, bundle: readonly WhatIfLeverV6[]): { rows: readonly LedgerYearRow[]; meta: TableMeta } {
-  const run = bundle.length === 0 ? tableRunFor(answer) : whatIfRunFor(answer, 1, bundle, BALANCES_YEAR)
+  const run = bundle.length === 0 ? tableRunFor(answer) : whatIfRunFor(answer, 1, bundle, BALANCES_YEAR, false)
   if (run.kind !== 'run' || run.views.steady.kind !== 'run') throw new Error(`no steady run: ${run.kind}`)
   const { params, seed, options } = run.views.steady.request
   const out = simulate(params, seed, options)

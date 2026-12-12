@@ -323,7 +323,8 @@ function useBundleRows(
   const bundleKey = bundle === null ? null : whatIfBundleKey(bundle, balancesYear, answer)
   // Built only when the answer, the seed or the bundle moves: the copy's table base is the plan's whole build.
   const run = useMemo(
-    () => (bundle === null ? null : whatIfRunFor(answer, seed, bundle, balancesYear)),
+    // The rule stripped: these readers take rows alone, and every table lane is the plan as entered (map gap 9's KTD10).
+    () => (bundle === null ? null : whatIfRunFor(answer, seed, bundle, balancesYear, false)),
     // `bundleKey` stands for the bundle: its content, never the array a render made.
     [answer, seed, bundleKey, balancesYear],
   )
@@ -375,7 +376,8 @@ function useCopayShare(answer: ModelAnswer, seed: number | undefined, bundle: re
   const lane = useMemo(() => engineRunLane(), [])
   const bundleKey = bundle === null ? null : whatIfBundleKey(bundle, balancesYear, answer)
   const run = useMemo(
-    () => (bundle === null ? null : whatIfRunFor(answer, seed, bundle, balancesYear)),
+    // The rule stripped: the copay count is the plan as entered's (map gap 9's KTD10).
+    () => (bundle === null ? null : whatIfRunFor(answer, seed, bundle, balancesYear, false)),
     // `bundleKey` stands for the bundle: its content, never the array a render made.
     [answer, seed, bundleKey, balancesYear],
   )
@@ -685,7 +687,9 @@ export default function Shell({
   // A pick that can no longer be made (a deleted kept what-if, a record no longer current) reads your plan.
   const rightPick: RightPick = rightPickState === 'recommended' ? (rightRec !== null ? 'recommended' : 'plan') : rightKept !== undefined ? rightPickState : 'plan'
   const rightBundle = useMemo((): readonly WhatIfLeverV6[] => (rightPick === 'recommended' && rightRec !== null ? rightRec : (rightKept?.levers ?? [])), [rightPick, rightRec, rightKept])
-  const right = useSlotRun({ snapshot, ...(compareLanes !== undefined ? { lanes: compareLanes } : {}), shown: rightBundle, tag: rightPick, balancesYear: balancesAsOf })
+  // The compare side keeps the spending rule only while it shows a kept what-if, the household's own (map gap 9's KTD10);
+  // the Recommended pick is the solver's own pick, ranked on the plan as entered (R23), and your plan runs nothing.
+  const right = useSlotRun({ snapshot, ...(compareLanes !== undefined ? { lanes: compareLanes } : {}), shown: rightBundle, tag: rightPick, balancesYear: balancesAsOf, keepRule: keptIdOf(rightPick) !== undefined })
   // ── The plan list drawer (RC5): open or shut (declared with the sheets above: a page change shuts it), the typed name
   // box (kept here, so a close or a page move drops nothing) and what its last write said.
   const [nameBox, setNameBox] = useState<NameBox | null>(null)
@@ -913,7 +917,8 @@ export default function Shell({
   // A run already made on Analysis is read from its slot (the left half's, or the right's); only a pick neither side
   // shows runs on the page's own slot, and only while the page shows.
   const cfShares = cfBundle.length === 0 ? null : cfKey === whatIf.shownKey ? whatIf.view : cfKey === canonicalIdentityToken(rightBundle) ? right.view : undefined
-  const cfOwn = useSlotRun({ snapshot, shown: screen === 'cash-flows' && cfShares === undefined ? cfBundle : [], tag: 'cash-flows', balancesYear: balancesAsOf })
+  // The rule stripped: Cash Flows reads this slot's rows alone, and its year table stays on the plan as entered (KTD10).
+  const cfOwn = useSlotRun({ snapshot, shown: screen === 'cash-flows' && cfShares === undefined ? cfBundle : [], tag: 'cash-flows', balancesYear: balancesAsOf, keepRule: false })
   const cfView = useMemo(() => {
     if (screen !== 'cash-flows') return null
     const startCalendarYear = cfAnswer?.draft.startCalendarYear ?? snapshot.draft.startCalendarYear
@@ -1024,7 +1029,8 @@ export default function Shell({
 
   const planMeta = useMemo(() => {
     if (!trayTab) return undefined
-    const r = whatIfRunFor(snapshot.answer, snapshot.draft.seed, [] as readonly WhatIfLeverV6[], balancesAsOf)
+    // The meta alone is read, and it is the same either way; stripped, as every run that shows no rule reading (KTD10).
+    const r = whatIfRunFor(snapshot.answer, snapshot.draft.seed, [] as readonly WhatIfLeverV6[], balancesAsOf, false)
     return r.kind === 'run' ? r.meta : undefined
   }, [trayTab, snapshot.answer, snapshot.draft.seed, balancesAsOf])
   const offers = useMemo(
@@ -1278,8 +1284,9 @@ export default function Shell({
   const taxGate = strat !== null && strat.kind === 'solve' ? taxRunsGate(strat, taxPayload) : null
   const taxRuns = onTaxScreen && (taxTab === 'comparison' || taxTab === 'details') && committedAnswer !== null && taxGate?.kind === 'run'
   const bundles = useMemo(() => (taxPayload !== null && committedAnswer !== null ? taxBundles(taxPayload, committedAnswer.draft) : null), [taxPayload, committedAnswer])
-  const taxWinnerRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner', balancesYear: balancesAsOf })
-  const taxBaselineRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null && bundles.baseline !== 'plan' ? bundles.baseline : NO_LEVERS, tag: 'tax-baseline', balancesYear: balancesAsOf })
+  // The rule stripped on both: Tax Strategies shows the solver's pick, ranked on the plan as entered (R23, KTD10).
+  const taxWinnerRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null ? bundles.winner : NO_LEVERS, tag: 'tax-winner', balancesYear: balancesAsOf, keepRule: false })
+  const taxBaselineRun = useSlotRun({ snapshot, shown: taxRuns && bundles !== null && bundles.baseline !== 'plan' ? bundles.baseline : NO_LEVERS, tag: 'tax-baseline', balancesYear: balancesAsOf, keepRule: false })
   const taxCaveat = <Caveat lines={CASH_FLOWS_CAVEAT} />
   // THE PAGE WORDS of a figured page with no table (Social Security, Health Care, Stress Test, Calibration) where it has
   // no answer to read, never Cash Flows' table words: a failed answer points to Analysis's Try again; a plan missing facts (or with
@@ -1439,9 +1446,10 @@ export default function Shell({
   const claimsAnswer = committedAnswer !== null && committedAnswer.tier === 'final' ? committedAnswer : null
   const claimChoices = useMemo(() => (onClaims && claimsAnswer !== null ? claimStrategies(claimsAnswer.draft) : null), [onClaims, claimsAnswer])
   const claimOthers = claimChoices?.kind === 'choices' ? claimChoices.strategies.filter((st) => st.id !== 'plan') : []
-  const claimRun0 = useSlotRun({ snapshot, shown: claimOthers[0]?.bundle ?? NO_LEVERS, tag: 'claims-0', balancesYear: balancesAsOf })
-  const claimRun1 = useSlotRun({ snapshot, shown: claimOthers[1]?.bundle ?? NO_LEVERS, tag: 'claims-1', balancesYear: balancesAsOf })
-  const claimRun2 = useSlotRun({ snapshot, shown: claimOthers[2]?.bundle ?? NO_LEVERS, tag: 'claims-2', balancesYear: balancesAsOf })
+  // The rule stripped on every claim strategy: ranking claim ages under a rule rewards the one that forces more cuts (R23).
+  const claimRun0 = useSlotRun({ snapshot, shown: claimOthers[0]?.bundle ?? NO_LEVERS, tag: 'claims-0', balancesYear: balancesAsOf, keepRule: false })
+  const claimRun1 = useSlotRun({ snapshot, shown: claimOthers[1]?.bundle ?? NO_LEVERS, tag: 'claims-1', balancesYear: balancesAsOf, keepRule: false })
+  const claimRun2 = useSlotRun({ snapshot, shown: claimOthers[2]?.bundle ?? NO_LEVERS, tag: 'claims-2', balancesYear: balancesAsOf, keepRule: false })
   const claimsPage = useMemo((): SocialSecurityPage | null => {
     if (!onClaims) return null
     if (claimsAnswer === null || claimChoices === null) return { kind: 'words', ...noAnswerWords(copy.claimsWaiting) }

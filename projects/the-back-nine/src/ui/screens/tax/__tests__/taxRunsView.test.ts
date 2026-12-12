@@ -82,10 +82,10 @@ describe('the two runs’ bundles', () => {
     const p = leaveMoreRec()
     const b = taxBundles(p, { ...RETIRED, drawdownPolicy: 'taxable-first' })
     for (const bundle of [b.winner, b.baseline === 'plan' ? [] : b.baseline]) {
-      const run = whatIfRunFor(answer, 1, bundle, BALANCES_YEAR)
+      const run = whatIfRunFor(answer, 1, bundle, BALANCES_YEAR, false)
       expect(run.kind, 'on the plan’s own futures').toBe('run')
     }
-    expect(whatIfRunFor(answer, 2, b.winner, BALANCES_YEAR)).toMatchObject({ kind: 'refused', refusal: { kind: 'futures-differ' } })
+    expect(whatIfRunFor(answer, 2, b.winner, BALANCES_YEAR, false)).toMatchObject({ kind: 'refused', refusal: { kind: 'futures-differ' } })
   })
 })
 

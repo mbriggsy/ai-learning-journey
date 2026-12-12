@@ -68,6 +68,7 @@ export function useSlotRun({
   shown,
   tag,
   balancesYear,
+  keepRule,
 }: {
   readonly snapshot: MemoryModelSnapshot
   readonly lanes?: WhatIfSlotLanes
@@ -76,6 +77,9 @@ export function useSlotRun({
   /** The year the balances on screen are as of, asked with the bundle (`applyBundle`'s clock); the run's key reads it
    *  through `whatIfBundleKey`. */
   readonly balancesYear: number
+  /** Whether this side's many-futures run keeps the copy's spending rule (map gap 9's KTD10; `whatIfRun.ts`' header, THE
+   *  SPENDING RULE). Required: every side states its choice. */
+  readonly keepRule: boolean
 }): SlotRun {
   const [slot] = useState(() => createWhatIfSlot(lanes))
   const slotSnapshot = useSyncExternalStore(slot.subscribe, slot.getSnapshot)
@@ -89,11 +93,12 @@ export function useSlotRun({
   // back while a run for another was in flight is asked again (its key moved twice), so the slot settles on what is
   // shown (insight 159: the skip keys on "never moved", never on equal endpoints).
   useEffect(() => {
-    if (shown.length > 0) slot.ask(snapshot.answer, seed, { bundle: shown, balancesYear })
+    if (shown.length > 0) slot.ask(snapshot.answer, seed, { bundle: shown, balancesYear, keepRule })
     // Keyed on the answer's key, the seed and the run's bundle key: `snapshot.answer`, `shown` and `balancesYear` are
     // that key's values (the year and the answer's one-time list move the key only where a lever reads them, and no other
-    // lever's run reads them).
-  }, [aKey, seed, runKey, slot])
+    // lever's run reads them). And on the rule's ask: the left side flips it with the Recommended pick, whose bundle can
+    // equal a household's own.
+  }, [aKey, seed, runKey, slot, keepRule])
   const view = shown.length > 0 && slotSnapshot.run.bundleKey === runKey ? whatIfSlotView(slotSnapshot) : null
   // The newest figure this side showed under its tag (derived during render: the plan's own for an empty bundle, or the
   // reading that landed current on the slot's own key).
@@ -194,7 +199,10 @@ export function useWhatIf({
   const answerRef = useRef(snapshot.answer)
   answerRef.current = snapshot.answer
   const tag = effectiveMode === 'recommendation' ? 'recommendation' : source.kind === 'kept' ? `kept:${source.id}` : 'new'
-  const { slot, view, landed } = useSlotRun({ snapshot, ...(lanes !== undefined ? { lanes } : {}), shown, tag, balancesYear })
+  // The household's own what-if (new or a reopened kept one) keeps the spending rule: its rule reading is shown beside it
+  // (KTD10). The Recommended pick is the solver's own pick, ranked on the plan as entered, and shows no rule (R23).
+  const keepRule = effectiveMode !== 'recommendation'
+  const { slot, view, landed } = useSlotRun({ snapshot, ...(lanes !== undefined ? { lanes } : {}), shown, tag, balancesYear, keepRule })
 
   const setLever = useCallback((target: string, lever: WhatIfLeverV6 | null) => {
     const next = withLever(pendingRef.current, target, lever)
@@ -214,7 +222,8 @@ export function useWhatIf({
     // household's own mode sends exactly one ask. The mode is the one SHOWN: a recommendation pick whose record can no
     // longer run (gone stale) shows the household's own, and its Refresh asks like any other.
     const inRec = modeRef.current === 'recommendation' && recBundle !== null
-    if (same && next.length > 0 && !inRec) slot.ask(answerRef.current, model.getSnapshot().draft.seed, { bundle: next, balancesYear })
+    // The household's own mode only (`!inRec`), so the rule is kept, as the effect's ask keeps it.
+    if (same && next.length > 0 && !inRec) slot.ask(answerRef.current, model.getSnapshot().draft.seed, { bundle: next, balancesYear, keepRule: true })
   }, [model, slot, recBundle, balancesYear])
   const reset = useCallback(() => {
     ownRef.current = []
@@ -238,7 +247,8 @@ export function useWhatIf({
     const bundle = inRec ? recBundle : ownRef.current
     const answer = answerRef.current
     if (answer.kind !== 'headline' && answer.kind !== 'date') return not(copy.workbenchRailApplyWaiting)
-    const state = applyState(answer.draft, bundle, balancesYear, isCurrent(slot.getSnapshot(), whatIfRunFor(answer, now.draft.seed, bundle, balancesYear).key, now.refiguring))
+    // The key the slot asked under: the rule kept in the household's own mode, stripped on the Recommended pick (above).
+    const state = applyState(answer.draft, bundle, balancesYear, isCurrent(slot.getSnapshot(), whatIfRunFor(answer, now.draft.seed, bundle, balancesYear, !inRec).key, now.refiguring))
     if (state.kind === 'empty') return not(copy.workbenchRailApplyEmpty)
     if (state.kind === 'withheld') return not(state.words)
     if (state.kind === 'waiting') return not(copy.workbenchRailApplyWaiting)

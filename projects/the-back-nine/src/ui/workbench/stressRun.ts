@@ -103,6 +103,8 @@ export function stressRunFor(answer: ModelAnswer, liveSeed: number | undefined, 
       return ask.kind === 'one' ? applyStress(draft, ask.choice, facts) : applyStresses(draft, ask.choices, facts)
     },
     false,
+    // The plan as entered: a count under a rule may not show without its four facts, which no bar has room for (R23).
+    false,
   )
 }
 

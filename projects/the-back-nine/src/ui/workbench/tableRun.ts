@@ -25,7 +25,7 @@ import { isPricedState } from '@engine/constants/stateTax'
 import type { EngineRunRequest } from '@store/runLanes'
 import type { ModelAnswer } from '@store/memoryModel'
 import { kindLabel } from '@intake/accountKinds'
-import { isRothLinePlan, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
+import { isRothLinePlan, planAsEntered, type AccountKind, type ConversionLine, type EnteredAccount, type NamedFuture, type OneTimeInflowKind, type WorkingYearLeftOverKind, type WorkingYearStateTaxReading } from '@shared/model'
 import { lineYearAbsences, type LineAbsence } from '@intake/conversionLines'
 import type { ScenarioDraft } from '@store/memoryModel'
 import type { LongevityPerson } from '@engine/longevity'
@@ -318,7 +318,10 @@ export function tableRequestsOn(
   base: Extract<TableBase, { kind: 'run' }>,
   leftOverDraft: ScenarioDraft,
 ): { readonly meta: TableMeta; readonly views: Readonly<Record<TableView, ViewRequest>> } {
-  const params = { ...base.params, paths: 1 }
+  // Map gap 9 (the reacting-spending plan's KTD10): every lane here is the plan as entered, the plan's own table and a
+  // copy's alike, so no row pairs a spending rule's spending with the plan's balances (insight 056). The rule's own lane
+  // is U8's. With no rule the params are the base's, as before.
+  const params = { ...planAsEntered(base.params), paths: 1 }
   const steady = steadyFuture(params)
   const rough = roughFuture(params)
   const options = (namedFuture: NamedFuture) => ({

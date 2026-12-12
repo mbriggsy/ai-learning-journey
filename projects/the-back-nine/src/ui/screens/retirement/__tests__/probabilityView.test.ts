@@ -788,7 +788,7 @@ describe('The subsidy-rules health line (the register’s Tier 0 line RC10 lost)
   }
   const settled = async (bundle: ProbabilityInput['whatIf']['bundle']): Promise<WhatIfSlotView> => {
     const slot = createWhatIfSlot(engineLanes())
-    slot.ask(answer, HEALTH.seed, { bundle: bundle, balancesYear: BALANCES_YEAR })
+    slot.ask(answer, HEALTH.seed, { bundle: bundle, balancesYear: BALANCES_YEAR, keepRule: false })
     for (let i = 0; i < 20; i++) await new Promise<void>((r) => setTimeout(r, 0))
     return whatIfSlotView(slot.getSnapshot())
   }

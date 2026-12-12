@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { simulate } from '@engine/simulate'
 import { DATE_OFFSET_WINDOW_TOP, DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
 import { workingYearLeftOverShownState } from '@intake/intakeMap'
+import { guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import type { EngineRunRequest, LaneResult } from '@store/runLanes'
 import { engineClient } from '@store/engineClient'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
@@ -822,6 +823,57 @@ describe('the Roth row’s fill to a line: Apply and the announced refusal (gap 
     // Announced, never a held choice: no waiting mark for Refresh to stop on.
     expect(alert).not.toHaveAttribute('data-tray-waiting')
     expect(tray().querySelector('[data-tray-refusal]'), 'said once').toBeNull()
+  })
+})
+
+describe('the spending style row (map gap 9, the reacting-spending plan’s U6; R18, KTD14)', () => {
+  const styleRow = () => tray().querySelector('[data-tray-row="spending-style"]') as HTMLElement
+  const picker = () => within(tray()).getByRole('combobox', { name: copy.trayStyleTitle })
+
+  it('budget: Guardrails picked runs the what-if on the rule at its defaults, and Apply writes it to the plan', async () => {
+    const user = userEvent.setup()
+    expect(DEV_SEEDS.budget.spendingStyle, 'the premise: the plan keeps pace').toBeUndefined()
+    const l = openTray(DEV_SEEDS.budget)
+    expect(picker()).toHaveTextContent(copy.spendStyleNone)
+    await user.click(picker())
+    // Each choice found by its style's name alone; a rule's settings line is its description, never its name (insight 209).
+    expect(await screen.findByRole('option', { name: copy.spendStyleNone })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: copy.spendStyleFloorCeiling })).toHaveAccessibleDescription(copy.trayStyleUsualSettings)
+    await user.click(screen.getByRole('option', { name: copy.spendStyleGuardrails }))
+    await waitFor(() => expect(picker()).toHaveAttribute('data-changed'))
+    expect(picker()).toHaveTextContent(copy.spendStyleGuardrails)
+    fireEvent.click(refresh())
+    expect(l.many.request).toHaveBeenCalledTimes(1)
+    expect(l.many.request.mock.calls[0]![0].params.spendingRule, 'the tray’s what-if keeps the rule (KTD10)').toMatchObject(guardrailsAtDefaults())
+    await l.settleWhatIf()
+    expect(applyButton()).toHaveAttribute('aria-disabled', 'false')
+    fireEvent.click(applyButton())
+    expect(draftNow().spendingStyle).toEqual(guardrailsAtDefaults())
+    expect(within(tray()).getByText(copy.workbenchRailApplyDone)).toBeInTheDocument()
+  })
+
+  it('budgetguardrails: keeps pace with inflation runs the copy with no rule, and Apply takes the style off the plan', async () => {
+    const user = userEvent.setup()
+    const l = openTray(DEV_SEEDS.budgetguardrails)
+    expect(picker()).toHaveTextContent(copy.spendStyleGuardrails)
+    await user.click(picker())
+    expect(await screen.findByRole('option', { name: copy.spendStyleGuardrails })).toHaveAccessibleDescription(copy.trayStylePlanSettings)
+    await user.click(screen.getByRole('option', { name: copy.spendStyleNone }))
+    await waitFor(() => expect(picker()).toHaveAttribute('data-changed'))
+    fireEvent.click(refresh())
+    expect('spendingRule' in l.many.request.mock.calls[0]![0].params, 'the none choice builds no rule').toBe(false)
+    await l.settleWhatIf()
+    fireEvent.click(applyButton())
+    expect('spendingStyle' in draftNow(), 'Apply strips the key (R3)').toBe(false)
+  })
+
+  it('retired (no budget, no hold figure): only keeps pace with inflation is offered, and the row says where the figure is asked', async () => {
+    const user = userEvent.setup()
+    openTray(DEV_SEEDS.retired)
+    expect(within(styleRow()).getByText(copy.trayStyleNeedsHold)).toBeInTheDocument()
+    await user.click(picker())
+    expect(await screen.findByRole('option', { name: copy.spendStyleNone })).toBeInTheDocument()
+    expect(screen.getAllByRole('option')).toHaveLength(1)
   })
 })
 

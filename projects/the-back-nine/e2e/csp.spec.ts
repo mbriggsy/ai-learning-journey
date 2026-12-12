@@ -566,14 +566,17 @@ test.describe('CSP — real browser enforcement', () => {
     await expect(row, 'focus back on the account row').toBeFocused()
     expect(await page.evaluate(() => document.querySelectorAll('style').length), 'a Profile page injected a <style> element').toBe(0)
 
-    // Profile → Expenses (RC13b, in place of the facts page and its step sheets): the Living expenses drawer, its
-    // "How you give your spending" choice (the kit's native ChoiceGroup) moved to the budget, so the worksheet draws,
-    // then closed with its changes dropped through the drawer's own ask.
+    // Profile → Expenses (RC13b, in place of the facts page and its step sheets): the Living expenses drawer, its spending
+    // style moved to Guardrails (gap 9's U6: the rule's fieldset and its revealed fields draw), then its "How you give your
+    // spending" choice (the kit's native ChoiceGroup) moved to the budget, so the worksheet draws, then closed with its
+    // changes dropped through the drawer's own ask.
     await page.getByRole('navigation', { name: copy.shellPagesLabel }).getByRole('link', { name: copy.shellPageExpenses, exact: true }).click()
     await expect(page.locator('main.result[data-shell-screen="profile-expenses"]'), 'Expenses never showed').toBeAttached()
     await page.locator('[data-profile-card="living"]').click()
     const living = page.getByRole('dialog', { name: copy.profileKindLiving })
     await expect(living, 'the Living expenses drawer never opened').toBeVisible()
+    await living.locator('[data-choice-group="living-style"] label[data-choice="guardrails"]').click()
+    await expect(living.locator('[data-spend-style-settings="guardrails"]'), 'the Guardrails settings never drew').toBeVisible()
     await living.locator('[data-choice-group="living-approach"] label[data-choice="budget"]').click()
     await expect(living.locator('[data-budget-worksheet]'), 'the worksheet never drew').toBeVisible()
     await living.getByRole('button', { name: copy.profileDrawerCancel, exact: true }).click()
@@ -601,6 +604,11 @@ test.describe('CSP — real browser enforcement', () => {
       .poll(async () => ((await page.locator('[data-difference] span').first().textContent()) ?? '').trim(), { message: 'the what-if’s difference line never spoke', timeout: 60_000 })
       .not.toMatch(new RegExp(`^$|^${copy.probabilityNoChanges.slice(0, 20)}`))
     await expect(page.locator('[data-half="alternative"] [aria-busy="true"]'), 'the what-if’s run never settled').toHaveCount(0, { timeout: 60_000 })
+    // The spending style's picker (gap 9's U6, a portaled Base UI select) opened and closed.
+    await tray.getByRole('combobox', { name: copy.trayStyleTitle }).click()
+    await expect(page.getByRole('listbox'), 'the spending style picker never opened').toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('listbox')).toHaveCount(0)
     await tray.getByRole('button', { name: copy.trayEdit, exact: true }).click()
     const edit = page.getByRole('dialog', { name: copy.trayEditTitle })
     await expect(edit, 'the Edit drawer never opened').toBeVisible()

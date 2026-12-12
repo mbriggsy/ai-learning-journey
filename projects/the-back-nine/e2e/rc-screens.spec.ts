@@ -1149,6 +1149,56 @@ for (const size of ONE_TIME_SIZES) {
   })
 }
 
+// ── Gap 9's U6 · the spending style row (`docs/plans/features/reacting-spending-build-spec.md`, U6; R18, KTD14): at his
+// window, at the 1088 seam (the tray's shared grid, where one row's widest control sets every row's floor: insight 180)
+// and on the phone. On `budgetguardrails` (the plan holds Guardrails) the row compares the plan's style and its picker
+// offers all three, each found by its style's name with its settings as the description (insight 209); Floor and
+// Ceiling picked marks the row changed. On `retired` (no budget, no hold figure) the picker offers keeps pace alone and
+// the row's line says where the figure is asked. Each state: every word of the tray whole (read through a Range), no
+// control past its column, no sideways scroll, and every control takes a tap at its centre.
+for (const size of ONE_TIME_SIZES) {
+  test.describe(`Gap 9's U6 · the spending style row at ${size.name} (${size.viewport.width}×${size.viewport.height} @ ${size.dpr}dpr)`, () => {
+    test.use({ viewport: size.viewport, deviceScaleFactor: size.dpr, ...(size.phone ? { isMobile: true, hasTouch: true } : {}) })
+    test('?seed=budgetguardrails: the plan’s Guardrails compared, all three offered by name, Floor and Ceiling picked: every word whole, every control takes a tap', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 90_000)
+      const who = `budgetguardrails ${size.name}`
+      await openTrayOn(page, 'budgetguardrails')
+      const row = tray(page).locator('[data-tray-row="spending-style"]')
+      await row.scrollIntoViewIfNeeded()
+      const picker = row.getByRole('combobox', { name: copy.trayStyleTitle })
+      await expect(row, `${who}: the row compares the plan’s style`).toContainText(copy.spendStyleGuardrails)
+      await expect(picker).toHaveText(copy.spendStyleGuardrails)
+      await assertTrayWhole(page, `${who}, the plan’s style`, size.phone)
+      await picker.click()
+      await expect(page.getByRole('option'), `${who}: all three styles offered`).toHaveCount(3)
+      await expect(page.getByRole('option', { name: copy.spendStyleGuardrails, exact: true })).toHaveAccessibleDescription(copy.trayStylePlanSettings)
+      const fc = page.getByRole('option', { name: copy.spendStyleFloorCeiling, exact: true })
+      await expect(fc).toHaveAccessibleDescription(copy.trayStyleUsualSettings)
+      await fc.click()
+      await expect(picker).toHaveText(copy.spendStyleFloorCeiling)
+      await expect(picker, `${who}: the row is marked changed`).toHaveAttribute('data-changed', 'true')
+      await assertTrayWhole(page, `${who}, Floor and Ceiling picked`, size.phone)
+      await assertSheetTapsReach(tray(page), who, 4)
+    })
+
+    test('?seed=retired: no budget and no hold figure, so keeps pace alone is offered and the row says where the figure is asked: every word whole', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 90_000)
+      const who = `retired ${size.name}`
+      await openTrayOn(page, 'retired')
+      const row = tray(page).locator('[data-tray-row="spending-style"]')
+      await row.scrollIntoViewIfNeeded()
+      await expect(row, `${who}: the row’s line names where the figure is asked`).toContainText(copy.trayStyleNeedsHold)
+      await assertTrayWhole(page, `${who}, no rule offered`, size.phone)
+      await row.getByRole('combobox', { name: copy.trayStyleTitle }).click()
+      await expect(page.getByRole('option', { name: copy.spendStyleNone, exact: true })).toBeVisible()
+      await expect(page.getByRole('option'), `${who}: no rule offered`).toHaveCount(1)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('listbox')).toHaveCount(0)
+      await assertSheetTapsReach(tray(page), who, 2)
+    })
+  })
+}
+
 // ── The top bar's names and Analysis's tabs past the phone tier (b9-12, 2026-11-27; the register's Tier 2 *At the 1088 px
 // laptop seam the top bar's household names break inside a word…*). With two 20-letter names the names' column shrank to
 // nothing at 768 (every word broken, the bar 771 px tall) and to 41 px at the seam; and Analysis's tabs, end-justified in a

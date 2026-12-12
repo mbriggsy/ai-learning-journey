@@ -38,6 +38,8 @@ import { inheritedLastYear } from '@engine/inheritedRmd'
 import { LEFT_OVER_CARRIES } from '@intake/workingYearLeftOverState'
 import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { lineDisplayName } from '@intake/budgetLines'
+import { budgetGoverns } from '@budget/budgetModel'
+import { holdFigureAnswered } from '@intake/spendingStyle'
 import { kindLabel } from '@intake/accountKinds'
 import { formatMoney } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -51,6 +53,7 @@ import type {
   OneTimeInflowKind,
   RothConversionPlan,
   SavedRecommendationV3,
+  SpendingStyleV15,
   WhatIfBudgetLineV6,
   WhatIfLeverKind,
   WhatIfLeverV6,
@@ -199,6 +202,13 @@ export interface RailOffers {
   readonly aca?: { readonly planEnhanced: boolean }
   /** Each inherited IRA's pace (U17), in the entered order. */
   readonly paces: readonly PaceOffer[]
+  /** The spending style (map gap 9, the reacting-spending plan's U6, R18, KTD14): the plan's own (absent: keeps pace with
+   *  inflation), and whether the two rules are offered. A rule builds under a budget, or with no budget once the hold figure
+   *  is answered (`spendingRuleBuild`'s own two tests, read through the ONE predicate `holdFigureAnswered`); on a plan with
+   *  neither the tray offers no rule and its notes line says where the figure is asked (KTD14: refused where the household
+   *  chooses, never in the engine, insight 203). The plan's own style is offered whatever this says (the withdrawal-order
+   *  row's rule: the row always shows what the plan holds). */
+  readonly style: { readonly plan: SpendingStyleV15 | undefined; readonly rulesOffered: boolean }
 }
 
 /** The answer's own door rule for the Roth plan (no hollow door): it rides the joint return, and needs pre-tax money to
@@ -265,6 +275,7 @@ export function railOffers(draft: ScenarioDraft, planStopYear: number | undefine
     claims,
     ...(healthcarePriced(draft) ? { aca: { planEnhanced: draft.enhancedSubsidies === true } } : {}),
     paces: paceOffers(draft),
+    style: { plan: draft.spendingStyle, rulesOffered: budgetGoverns(draft.budget) || holdFigureAnswered(draft.holdFigureReal) },
   }
 }
 

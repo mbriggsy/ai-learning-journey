@@ -3088,6 +3088,18 @@ export const copy = {
   trayPaceChosen: 'Even amounts, ending in a year you pick',
   trayPaceYear: 'Last year',
   trayPaceNote: 'Each year takes at least what the law requires, and the law’s last year takes whatever is left.',
+  // The spending style (map gap 9, the reacting-spending plan's U6, R18, KTD14; RightCapital's "Retirement Spending" row).
+  // The choices are the drawer's own three names (`spendStyleNone`, `spendStyleGuardrails`, `spendStyleFloorCeiling`);
+  // each rule's second line, in the list alone (insight 209), says which settings picking it runs. The notes line of a
+  // plan that offers no rule names where the hold figure is asked: the Living expenses drawer asks it only once a rule is
+  // picked there (R8), so it says so. No word says a style helps or costs, or that spending can't fall below the
+  // essentials (R9).
+  trayStyleTitle: 'Retirement spending',
+  trayStylePlanSettings: 'With your plan’s settings',
+  trayStyleUsualSettings: 'With the usual settings',
+  trayStyleOwnSettings: 'With this what-if’s own settings',
+  trayStyleNeedsHold:
+    'Guardrails and Floor and Ceiling need to know how much of your spending has to hold. Living expenses asks it, under Profile → Expenses, once you pick one of them there.',
   // One-time money (the one-time what-if plan's U4, KTD7; RightCapital's "Existing asset sales"). The pilot's drafts,
   // shipped flagged for Briggsy's read. No word says leaving an item out or moving it helps or costs (R4).
   traySectionOneTime: 'One-time money',

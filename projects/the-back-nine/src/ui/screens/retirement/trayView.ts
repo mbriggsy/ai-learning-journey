@@ -11,8 +11,9 @@
  * deposit is lowered below the plan's, D7), Expenses (the one-figure total, or one row per budget line: amount and kind,
  * taken out; a line added only in this what-if wears the green dot with a "+" and words); right, Strategies (Social
  * Security, one indented row per person not yet claimed; the withdrawal order; each inherited IRA's pace, one indented
- * row per account (U17); Roth conversions: none, or amount, start and years; how the savings are invested; the
- * marketplace subsidy rules).
+ * row per account (U17); Roth conversions: none, or amount, start and years; how the savings are invested; the spending
+ * style, RightCapital's "Retirement Spending" row after its allocation and strategy rows (gap 9's U6); the marketplace
+ * subsidy rules).
  *
  * PENDING UNTIL REFRESH: the tray edits a PENDING bundle; the left half runs the COMMITTED one (`useWhatIf`). Every commit
  * function here maps a typed value to the lever it means, or to `null` when the value is the plan's own (no lever that
@@ -28,8 +29,9 @@ import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionL
 import { rothPlanMissingField, rothPlanWindowMissingField } from '@intake/rothPlan'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { isMedicareLine, isRothLinePlan, MARKETPLACE_LIMIT_LINE, sameRothConversionPlan } from '@shared/model'
-import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
+import type { BudgetLineItem, ConversionLine, BudgetTier, DrawdownOrderKey, DrawdownPolicy, InheritedPace, RothConversionLinePlan, RothConversionPlan, SpendingStyleV15, WhatIfBudgetLineV6, WhatIfLeverKind, WhatIfLeverV6 } from '@shared/model'
 import { canonicalIdentityToken } from '@shared/model'
+import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { copy, slots, type LineAbsentRun } from '../../copy'
 import { rothPlanStartFor, type BandPlanClockAnchor } from '../../bandAnnotations'
 import { showMedicarePricedNote, yearSpanWords } from '../../healthSheetChrome'
@@ -84,6 +86,9 @@ export type TrayControl =
     }
   | { readonly kind: 'mix'; readonly held: { readonly stock: number; readonly bond: number; readonly cash: number } | undefined }
   | { readonly kind: 'aca'; readonly plan: boolean; readonly value: boolean }
+  /** The spending style (map gap 9's U6, R18, KTD14): the plan's own, the choice shown (the held lever's, else the
+   *  plan's), and the choices the picker offers, each a style's name with, for a rule, which settings picking it runs. */
+  | { readonly kind: 'style'; readonly plan: SpendingStyleV15 | undefined; readonly value: StyleChoice; readonly choices: readonly { readonly value: StyleChoice; readonly label: string; readonly detail?: string }[] }
   /** An inherited IRA's pace (U17): the rule shown (the held lever's, else the plan's). */
   | { readonly kind: 'pace'; readonly offer: PaceOffer; readonly value: InheritedPace }
   /** An inheritance, gift or home sale (the one-time what-if plan's KTD7): the choices the row draws (the offer's open
@@ -118,6 +123,9 @@ export interface TrayRowView {
 
 /** A one-time row's three choices: the plan's own year, leave it out, or another year. */
 export type OneTimeChoice = 'planned' | 'out' | 'moved'
+
+/** The spending style row's three choices: keeps pace with inflation (no style), or one of the two rules. */
+export type StyleChoice = 'none' | SpendingStyleV15['style']
 
 export interface TraySectionView {
   readonly id: 'goals' | 'savings' | 'expenses' | 'strategies' | 'one-time'
@@ -701,6 +709,36 @@ export function trayView(input: TrayInput): TrayView {
       control: { kind: 'mix', held: lever?.kind === 'mix' ? { stock: lever.stockPct, bond: lever.bondPct, cash: lever.cashPct } : undefined },
     })
   }
+  // The spending style (gap 9's U6, R18, KTD14): after the allocation row, as RightCapital's "Inflation Adjusted ▾" sits
+  // after its "Current allocation ▾" and "Current strategy ▾" (ref 2.8; `docs/research/rightcapital-spending-strategies.md`).
+  strategyItems.push({ id: 'spending-style', label: copy.trayStyleTitle })
+  if (shows('spending-style')) {
+    const { plan, rulesOffered } = offers.style
+    const lever = find(pending, 'spending-style')
+    const held = lever?.kind === 'spending-style' ? (lever.choice.kind === 'rule' ? lever.choice.rule : 'none') : undefined
+    const planChoice: StyleChoice = plan?.style ?? 'none'
+    const value: StyleChoice = held === undefined ? planChoice : held === 'none' ? 'none' : held.style
+    // A rule is offered where it builds (KTD14), and the plan's own and the held lever's always are, so the row shows what
+    // each column holds with its way back (the withdrawal-order row's `offered` rule; the kit has no disabled option).
+    const offered = STYLE_CHOICES.filter((c) => c === 'none' || rulesOffered || c === planChoice || c === value)
+    strategies.push({
+      id: 'spending-style',
+      lever: 'spending-style',
+      label: copy.trayStyleTitle,
+      compared: copy[STYLE_NAME[planChoice]],
+      changed: held !== undefined,
+      notes: offered.length < STYLE_CHOICES.length ? [copy.trayStyleNeedsHold] : [],
+      control: {
+        kind: 'style',
+        plan,
+        value,
+        choices: offered.map((c) => {
+          if (c === 'none') return { value: c, label: copy[STYLE_NAME[c]] }
+          return { value: c, label: copy[STYLE_NAME[c]], detail: copy[styleSettingsWords(styleRuleFor(c, plan, held === 'none' ? undefined : held), plan)] }
+        }),
+      },
+    })
+  }
   if (offers.aca !== undefined) {
     const plan = offers.aca.planEnhanced
     strategyItems.push({ id: 'aca-subsidy', label: copy.workbenchRailAcaTitle })
@@ -975,6 +1013,35 @@ export function paceCommit(
   }
   const same = pace.kind === offer.plan.kind && (pace.kind !== 'even-to-year' || (offer.plan.kind === 'even-to-year' && offer.plan.lastYear === pace.lastYear))
   return { kind: 'lever', lever: same ? null : { kind: 'inherited-pace', accountId: offer.accountId, pace } }
+}
+
+/** The spending style row's choices, in the drawer's order, by the names the drawer and the Living card say. */
+const STYLE_CHOICES: readonly StyleChoice[] = ['none', 'guardrails', 'floor-and-ceiling']
+const STYLE_NAME = { none: 'spendStyleNone', guardrails: 'spendStyleGuardrails', 'floor-and-ceiling': 'spendStyleFloorCeiling' } as const satisfies Record<StyleChoice, keyof typeof copy>
+
+/** A rule's record for a choice: the held lever's where it holds that rule, else the plan's where the plan holds it, else
+ *  the rule at its defaults (KTD12's one cited record, never a literal; R18: "each rule at its defaults unless the plan
+ *  already holds that rule's settings"). */
+function styleRuleFor(choice: SpendingStyleV15['style'], plan: SpendingStyleV15 | undefined, held: SpendingStyleV15 | undefined): SpendingStyleV15 {
+  if (held?.style === choice) return held
+  if (plan?.style === choice) return plan
+  return choice === 'guardrails' ? guardrailsAtDefaults() : floorCeilingAtDefaults()
+}
+
+/** Which settings a rule's record holds, said under its choice: the plan's own, the defaults, or (a kept what-if's) its own. */
+function styleSettingsWords(rule: SpendingStyleV15, plan: SpendingStyleV15 | undefined): 'trayStylePlanSettings' | 'trayStyleUsualSettings' | 'trayStyleOwnSettings' {
+  const same = (a: SpendingStyleV15) => canonicalIdentityToken(a) === canonicalIdentityToken(rule)
+  if (plan !== undefined && same(plan)) return 'trayStylePlanSettings'
+  return same(rule.style === 'guardrails' ? guardrailsAtDefaults() : floorCeilingAtDefaults()) ? 'trayStyleUsualSettings' : 'trayStyleOwnSettings'
+}
+
+/** The spending style picked (R18): the plan's own style is no lever (the what-if is the plan again on this row); keeps
+ *  pace with inflation on a plan that holds a rule is the none choice; a rule the plan doesn't hold is that rule at its
+ *  defaults. Apply then replaces the plan's style with the lever's (`applyBundle`'s writer, `withSpendingStyle`). */
+export function styleCommit(plan: SpendingStyleV15 | undefined, choice: StyleChoice): WhatIfLeverV6 | null {
+  if (choice === (plan?.style ?? 'none')) return null
+  if (choice === 'none') return { kind: 'spending-style', choice: { kind: 'none' } }
+  return { kind: 'spending-style', choice: { kind: 'rule', rule: styleRuleFor(choice, plan, undefined) } }
 }
 
 /** The marketplace subsidy rules. */

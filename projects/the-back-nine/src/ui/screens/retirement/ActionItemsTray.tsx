@@ -50,6 +50,7 @@ import {
   rothFieldsFor,
   rothModeFor,
   stopCommit,
+  styleCommit,
   totalCommit,
   trayApply,
   trayView,
@@ -58,6 +59,7 @@ import {
   type OneTimeChoice,
   type RothFields,
   type RothMode,
+  type StyleChoice,
   type TrayRowView,
 } from './trayView'
 import type { CopayHelp } from '../../stateTaxDisclosure'
@@ -120,6 +122,10 @@ const PACE_BOX = 'w-full max-w-52'
 /** The Roth row's line picker (gap 6's U7): its cell's room up to 18rem, never under the picker's own floor; a Medicare
  *  line's choice is the longest ("The fourth Medicare surcharge line (above it, …)") and wraps inside it. */
 const LINE_BOX = 'w-full max-w-72'
+/** The spending style picker (gap 9's U6): its cell's room up to 15rem, never under the picker's own floor, so its
+ *  longest choice ("Keeps pace with inflation") sits on one line at his window and wraps inside the box at the 1088 seam
+ *  instead of widening the shared control column for every row (insight 180's 2026-11-27 extension). */
+const STYLE_BOX = 'w-full max-w-60'
 /** The tray's short slider (ref 2.8's is about 140 px at RightCapital's wider tray; the row's name needs the room). */
 const SLIDER = 'w-24'
 
@@ -716,6 +722,29 @@ function Row({ row, set, draft, anchor, wallCalendarYear, pending, awaiting, onA
       return <PaceRows row={row} offer={c.offer} value={c.value} set={set} common={common} back={back} start={draft.startCalendarYear} anchor={anchor} wallCalendarYear={wallCalendarYear} />
     case 'one-time':
       return <OneTimeRows row={row} control={c} set={set} common={common} back={back} />
+    case 'style':
+      // The spending style (gap 9's U6, R18): a rule the plan can't build yet is left out of the list (KTD14; the kit has
+      // no disabled option) and the row's notes line says where its figure is asked. Its shown choice wraps, never cut.
+      return (
+        <TrayRow
+          back={back(() => set('spending-style', null))}
+          {...common}
+          {...withNotes(notes())}
+          control={
+            <>
+              <Select<StyleChoice>
+                label={row.label}
+                hideLabel
+                items={c.choices}
+                value={c.value}
+                changed={row.changed}
+                onValueChange={(v) => set('spending-style', styleCommit(c.plan, v))}
+                className={STYLE_BOX}
+              />
+            </>
+          }
+        />
+      )
     case 'aca':
       return (
         <TrayRow

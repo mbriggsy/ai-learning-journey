@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import type { ConversionLine, LedgerLoopRow, OneTimeInflow, RothConversionLinePlan, WhatIfLeverV6 } from '@shared/model'
 import { applyBundle } from '@intake/whatIf'
+import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { copy, slots } from '../../../copy'
@@ -53,6 +54,7 @@ import {
   discountEndsWords,
   rothNotes,
   stopCommit,
+  styleCommit,
   totalCommit,
   trayApply,
   trayView,
@@ -1383,5 +1385,87 @@ describe('one-time money (the one-time what-if plan’s U4, KTD5 and KTD7)', () 
       kind: 'open',
       words: `${copy.workbenchRailApplyLeftOver} ${slots.trayOneTimeApplyDeletes(['Aunt Jo’s estate'])}`,
     })
+  })
+})
+
+describe('the spending style row (map gap 9, the reacting-spending plan’s U6; R18, KTD14)', () => {
+  const styleRow = (v: ReturnType<typeof trayView>) => row(v, 'spending-style')!
+  const choicesOf = (r: TrayRowView) => (r.control.kind === 'style' ? r.control.choices : [])
+  const styled = DEV_SEEDS.budgetguardrails
+  const plain = DEV_SEEDS.budget
+
+  it('sits in Strategies after the allocation row, compares the plan’s own style by the drawer’s names, and is in the Edit drawer’s list', () => {
+    const v = trayView(input(styled))
+    const ids = v.right.find((s) => s.id === 'strategies')!.rows.map((r) => r.id)
+    expect(ids.indexOf('spending-style'), 'right after the allocation row').toBe(ids.indexOf('mix') + 1)
+    expect(styleRow(v)).toMatchObject({ label: copy.trayStyleTitle, compared: copy.spendStyleGuardrails, changed: false, notes: [] })
+    expect(styleRow(trayView(input(plain))).compared).toBe(copy.spendStyleNone)
+    expect(styleRow(trayView(input(DEV_SEEDS.floorceiling))).compared).toBe(copy.spendStyleFloorCeiling)
+    expect(v.editSections.find((s) => s.title === copy.traySectionStrategies)!.items).toContainEqual({ id: 'spending-style', label: copy.trayStyleTitle })
+  })
+
+  it('a rule the plan doesn’t hold is that rule at its defaults; the plan’s own style is no lever; keeps pace on a plan with a rule is the none choice', () => {
+    expect(styleCommit(plain.spendingStyle, 'guardrails')).toEqual({ kind: 'spending-style', choice: { kind: 'rule', rule: guardrailsAtDefaults() } })
+    expect(styleCommit(plain.spendingStyle, 'floor-and-ceiling')).toEqual({ kind: 'spending-style', choice: { kind: 'rule', rule: floorCeilingAtDefaults() } })
+    expect(styleCommit(plain.spendingStyle, 'none'), 'keeps pace on a plan that keeps pace: the plan again').toBeNull()
+    // A plan holding Guardrails at settings of its own: picking Guardrails is the plan again, so the what-if runs the plan's
+    // own settings, never the defaults.
+    const own = { ...guardrailsAtDefaults(), cutSize: 0.05 }
+    expect(styleCommit(own, 'guardrails')).toBeNull()
+    expect(styleCommit(own, 'none')).toEqual({ kind: 'spending-style', choice: { kind: 'none' } })
+    expect(styleCommit(own, 'floor-and-ceiling')).toEqual({ kind: 'spending-style', choice: { kind: 'rule', rule: floorCeilingAtDefaults() } })
+  })
+
+  it('each rule’s second line says which settings picking it runs: the plan’s own, the usual ones, or a kept what-if’s own', () => {
+    const own = { ...guardrailsAtDefaults(), cutSize: 0.05 }
+    const plan = { ...plain, spendingStyle: own }
+    expect(choicesOf(styleRow(trayView(input(plan))))).toEqual([
+      { value: 'none', label: copy.spendStyleNone },
+      { value: 'guardrails', label: copy.spendStyleGuardrails, detail: copy.trayStylePlanSettings },
+      { value: 'floor-and-ceiling', label: copy.spendStyleFloorCeiling, detail: copy.trayStyleUsualSettings },
+    ])
+    // A kept what-if holding Floor and Ceiling at its own shares says so under that choice.
+    const kept: WhatIfLeverV6 = { kind: 'spending-style', choice: { kind: 'rule', rule: { ...floorCeilingAtDefaults(), upperShare: 0.3 } } }
+    const v = trayView(input(plan, { pending: [kept] }))
+    expect(choicesOf(styleRow(v))[2]).toEqual({ value: 'floor-and-ceiling', label: copy.spendStyleFloorCeiling, detail: copy.trayStyleOwnSettings })
+    expect(styleRow(v)).toMatchObject({ changed: true, control: { value: 'floor-and-ceiling' } })
+  })
+
+  it('a held lever is the row’s changed value: a rule, or keeps pace over a plan’s rule', () => {
+    const rule = styleCommit(plain.spendingStyle, 'guardrails')!
+    expect(styleRow(trayView(input(plain, { pending: [rule] })))).toMatchObject({ changed: true, compared: copy.spendStyleNone, control: { kind: 'style', value: 'guardrails' } })
+    const none = styleCommit(styled.spendingStyle, 'none')!
+    expect(styleRow(trayView(input(styled, { pending: [none] })))).toMatchObject({ changed: true, compared: copy.spendStyleGuardrails, control: { kind: 'style', value: 'none' } })
+  })
+
+  it('KTD14: a plan with no budget and no hold figure offers no rule, and the notes line says where the figure is asked; one with it, or with a budget, offers both', () => {
+    expect(retired.budget === undefined && retired.holdFigureReal === undefined, 'the premise: no budget, no hold figure').toBe(true)
+    const bare = styleRow(trayView(input(retired)))
+    expect(choicesOf(bare).map((c) => c.value)).toEqual(['none'])
+    expect(bare.notes).toEqual([copy.trayStyleNeedsHold])
+    for (const d of [DEV_SEEDS.floorceiling, plain, { ...retired, holdFigureReal: 0 }]) {
+      const r = styleRow(trayView(input(d)))
+      expect(choicesOf(r).map((c) => c.value)).toEqual(['none', 'guardrails', 'floor-and-ceiling'])
+      expect(r.notes).toEqual([])
+    }
+    // A kept what-if holding a rule on such a plan still shows what it holds, with its way back.
+    const kept = styleCommit(undefined, 'guardrails')!
+    const r = styleRow(trayView(input(retired, { pending: [kept] })))
+    expect(choicesOf(r).map((c) => c.value)).toEqual(['none', 'guardrails'])
+    expect(r.notes).toEqual([copy.trayStyleNeedsHold])
+  })
+
+  it('hiding the row drops its lever (the Edit drawer’s Save)', () => {
+    const rule = styleCommit(plain.spendingStyle, 'guardrails')!
+    expect(withoutHidden([rule], new Set(['spending-style']))).toEqual([])
+    expect(row(trayView(input(plain, { hidden: new Set(['spending-style']) })), 'spending-style')).toBeUndefined()
+  })
+
+  it('Apply replaces the plan’s style with the lever’s, and never touches the hold figure', () => {
+    const fc = applyBundle(DEV_SEEDS.floorceiling, [styleCommit(DEV_SEEDS.floorceiling.spendingStyle, 'guardrails')!], BALANCES_YEAR)
+    expect(fc.ok && fc.draft.spendingStyle).toEqual(guardrailsAtDefaults())
+    expect(fc.ok && fc.draft.holdFigureReal).toBe(DEV_SEEDS.floorceiling.holdFigureReal)
+    const none = applyBundle(styled, [styleCommit(styled.spendingStyle, 'none')!], BALANCES_YEAR)
+    expect(none.ok && 'spendingStyle' in none.draft).toBe(false)
   })
 })

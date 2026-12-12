@@ -1135,6 +1135,9 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
       await page.getByRole('menuitemradio', { name: to }).click({ timeout: 15_000 })
       if (to === copy.probabilityChartOdds) await expect(page.locator('[data-chart="odds"] .highcharts-series-group'), 'the odds chart never drew').toBeAttached({ timeout: 30_000 })
       else await expect(page.locator('[data-ring-half="compared"]'), 'the rings never drew').toBeVisible({ timeout: 30_000 })
+      // Off the chart before the capture: the pointer left over a bar after the menu pick drew its tooltip over another
+      // row (the U7 walk's 1088 and odds states).
+      await page.mouse.move(1, 1)
       await page.waitForTimeout(800)
     }
     await pickChart(copy.probabilityChartRings, copy.probabilityChartOdds)
@@ -1210,6 +1213,8 @@ async function walkSpendingRule(page: Page, outDir: string, key: string, w: Spen
     await expect(page.locator('[data-analysis-panel] [aria-busy="true"]'), `${label}: the runs never settled`).toHaveCount(0, { timeout: 90_000 })
     await expect(page.locator('[data-analysis-words]', { hasText: copy.analysisRunsWaiting }), `${label}: still working out the plans`).toHaveCount(0, { timeout: 90_000 })
     await expect(page.locator('[data-analysis-metric]').first(), `${key} ${label}: the metric never opened with the style-only line`).toContainText(lineOpens, { timeout: 30_000 })
+    // Off the chart before the capture (a hovered series draws its tooltip over the rows).
+    await page.mouse.move(1, 1)
     await page.waitForTimeout(500)
     await captureState(page, path.join(outDir, state))
   }

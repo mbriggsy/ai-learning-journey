@@ -1097,9 +1097,17 @@ export function ruleSurvivorPlanByYear(
   const survivorPlanLivingByYear: number[] = []
   const survivorLowerLimitByYear: number[] = []
   const couplePlanLivingByYear: number[] = []
+  const coupleLowerLimitByYear: number[] = []
+  const coupleEssentialsByYear: number[] = []
+  const survivorEssentialsByYear: number[] = []
   for (let t = 0; t < horizonYears; t++) {
     const together = cashTermsForYear(t, params, offsets, everyoneAlive, higherClaimOffset, schedule).spendingRuleTerms
-    couplePlanLivingByYear.push(together !== undefined && together.living > 0 ? together.living : RULE_NO_VALUE)
+    const togetherLiving = together !== undefined && together.living > 0
+    couplePlanLivingByYear.push(togetherLiving ? together.living : RULE_NO_VALUE)
+    // The caption council's basis figures (item 3c): the couple's lowest under Floor and Ceiling, and each base's
+    // essentials (the living spending less what the rule may cut).
+    coupleLowerLimitByYear.push(togetherLiving ? ruleLowerLimitLiving(rule, together) : RULE_NO_VALUE)
+    coupleEssentialsByYear.push(togetherLiving ? together.living - together.cuttable : RULE_NO_VALUE)
     let alone: SpendingRuleYearTerms | undefined
     if (offsets.length > 1) {
       for (let gone = 0; gone < offsets.length && alone === undefined; gone++) {
@@ -1110,12 +1118,14 @@ export function ruleSurvivorPlanByYear(
     if (alone !== undefined && alone.living > 0) {
       survivorPlanLivingByYear.push(alone.living)
       survivorLowerLimitByYear.push(ruleLowerLimitLiving(rule, alone))
+      survivorEssentialsByYear.push(alone.living - alone.cuttable)
     } else {
       survivorPlanLivingByYear.push(RULE_NO_VALUE)
       survivorLowerLimitByYear.push(RULE_NO_VALUE)
+      survivorEssentialsByYear.push(RULE_NO_VALUE)
     }
   }
-  return { survivorPlanLivingByYear, survivorLowerLimitByYear, couplePlanLivingByYear }
+  return { survivorPlanLivingByYear, survivorLowerLimitByYear, couplePlanLivingByYear, coupleLowerLimitByYear, coupleEssentialsByYear, survivorEssentialsByYear }
 }
 
 /**

@@ -61,6 +61,9 @@ export interface SpendingRuleReadWire {
   readonly lowestRatioYear: Int32Array
   readonly lowestRuleLiving: Float64Array
   readonly lowestPlanLiving: Float64Array
+  readonly lowestAtLimit: Int32Array
+  readonly lowestAlone: Int32Array
+  readonly ranOutPastCutAge: Int32Array
   readonly cuts: Int32Array
   readonly cutsStoppedWhole: Int32Array
   readonly raises: Int32Array
@@ -77,6 +80,9 @@ export interface SpendingRuleReadWire {
   readonly survivorPlanLivingByYear: Float64Array
   readonly survivorLowerLimitByYear: Float64Array
   readonly couplePlanLivingByYear: Float64Array
+  readonly coupleLowerLimitByYear: Float64Array
+  readonly coupleEssentialsByYear: Float64Array
+  readonly survivorEssentialsByYear: Float64Array
 }
 
 /** The rule's reading on the wire: read (buffers), or unread (three plain fields, by clone). */
@@ -93,6 +99,9 @@ export function ruleFromWire(wire: SpendingRuleWire): SpendingRuleReading {
     lowestRatioYear: Array.from(wire.lowestRatioYear),
     lowestRuleLiving: Array.from(wire.lowestRuleLiving),
     lowestPlanLiving: Array.from(wire.lowestPlanLiving),
+    lowestAtLimit: Array.from(wire.lowestAtLimit),
+    lowestAlone: Array.from(wire.lowestAlone),
+    ranOutPastCutAge: Array.from(wire.ranOutPastCutAge),
     cuts: Array.from(wire.cuts),
     cutsStoppedWhole: Array.from(wire.cutsStoppedWhole),
     raises: Array.from(wire.raises),
@@ -109,6 +118,9 @@ export function ruleFromWire(wire: SpendingRuleWire): SpendingRuleReading {
     survivorPlanLivingByYear: Array.from(wire.survivorPlanLivingByYear),
     survivorLowerLimitByYear: Array.from(wire.survivorLowerLimitByYear),
     couplePlanLivingByYear: Array.from(wire.couplePlanLivingByYear),
+    coupleLowerLimitByYear: Array.from(wire.coupleLowerLimitByYear),
+    coupleEssentialsByYear: Array.from(wire.coupleEssentialsByYear),
+    survivorEssentialsByYear: Array.from(wire.survivorEssentialsByYear),
   }
   return read
 }

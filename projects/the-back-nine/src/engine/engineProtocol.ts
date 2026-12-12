@@ -51,6 +51,9 @@ export function ruleToWire(reading: SpendingRuleReading): SpendingRuleWire {
     lowestRatioYear: Int32Array.from(reading.lowestRatioYear),
     lowestRuleLiving: Float64Array.from(reading.lowestRuleLiving),
     lowestPlanLiving: Float64Array.from(reading.lowestPlanLiving),
+    lowestAtLimit: Int32Array.from(reading.lowestAtLimit),
+    lowestAlone: Int32Array.from(reading.lowestAlone),
+    ranOutPastCutAge: Int32Array.from(reading.ranOutPastCutAge),
     cuts: Int32Array.from(reading.cuts),
     cutsStoppedWhole: Int32Array.from(reading.cutsStoppedWhole),
     raises: Int32Array.from(reading.raises),
@@ -67,6 +70,9 @@ export function ruleToWire(reading: SpendingRuleReading): SpendingRuleWire {
     survivorPlanLivingByYear: Float64Array.from(reading.survivorPlanLivingByYear),
     survivorLowerLimitByYear: Float64Array.from(reading.survivorLowerLimitByYear),
     couplePlanLivingByYear: Float64Array.from(reading.couplePlanLivingByYear),
+    coupleLowerLimitByYear: Float64Array.from(reading.coupleLowerLimitByYear),
+    coupleEssentialsByYear: Float64Array.from(reading.coupleEssentialsByYear),
+    survivorEssentialsByYear: Float64Array.from(reading.survivorEssentialsByYear),
   }
 }
 
@@ -80,6 +86,9 @@ export function ruleWireBuffers(rule: SpendingRuleWire): ArrayBufferLike[] {
     rule.lowestRatioYear.buffer,
     rule.lowestRuleLiving.buffer,
     rule.lowestPlanLiving.buffer,
+    rule.lowestAtLimit.buffer,
+    rule.lowestAlone.buffer,
+    rule.ranOutPastCutAge.buffer,
     rule.cuts.buffer,
     rule.cutsStoppedWhole.buffer,
     rule.raises.buffer,
@@ -96,6 +105,9 @@ export function ruleWireBuffers(rule: SpendingRuleWire): ArrayBufferLike[] {
     rule.survivorPlanLivingByYear.buffer,
     rule.survivorLowerLimitByYear.buffer,
     rule.couplePlanLivingByYear.buffer,
+    rule.coupleLowerLimitByYear.buffer,
+    rule.coupleEssentialsByYear.buffer,
+    rule.survivorEssentialsByYear.buffer,
   ]
 }
 

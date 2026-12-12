@@ -144,8 +144,11 @@ function FactsGroup({ group }: { readonly group: RuleFactsGroup }) {
           </dl>
         ) : null}
       </div>
+      {/* The reserve holds the group's height through a landing past the phone tier only. Once the halves stack (below
+          `wide`) the tray's sheet shuts on Refresh and the reader is at the rings, so nothing they watch moves when a facts
+          group grows; held room there was about 100 px of white after each group (the U7 walk's phone crop). */}
       {group.reserve.map((r) => (
-        <div key={r.heading} aria-hidden="true" className="invisible col-start-1 row-start-1 flex flex-col gap-2">
+        <div key={r.heading} aria-hidden="true" className="invisible col-start-1 row-start-1 hidden flex-col gap-2 wide:flex" data-rule-facts-reserve="">
           <p className="text-body font-semibold">{r.heading}</p>
           <p className="text-label">{r.intro}</p>
           {r.facts.map((f) => (

@@ -40,6 +40,7 @@ import { buildSpineParams } from '@intake/intakeMap'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import {
   NEVER_DEPLETED,
+  RULE_LIMIT,
   RULE_NO_VALUE,
   type Distribution,
   type MarketAssumptions,
@@ -1396,7 +1397,7 @@ describe('the wire carries Distribution.rule field by field, its unread shape in
     // Packed as typed arrays, its 21 buffers distinct (each joins the transfer list).
     expect(wire.rule.depletionYears).toBeInstanceOf(Int32Array)
     expect(wire.rule.lowestRatio).toBeInstanceOf(Float64Array)
-    expect(new Set(ruleWireBuffers(wire.rule)).size).toBe(21)
+    expect(new Set(ruleWireBuffers(wire.rule)).size).toBe(27)
     const back = fromWire(wire)
     if (!back.ok) throw new Error('[test] the wire did not resolve')
     expect(back.result.distribution.rule).toEqual(direct.rule)
@@ -1727,25 +1728,35 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     ...counts,
   })
 
+  /** Each year's terms: $80,000 of living spending, $32,000 of it cuttable (essentials $48,000), drawing $50,000. */
+  const TERMS = (n: number): SpendingRuleYearTerms[] => Array.from({ length: n }, () => ({ netUnclamped: 50_000, living: 80_000, cuttable: 32_000 }))
+
   it('the lowest year from the start, the ratio carried after the money runs out, the survivor years, and the medians', () => {
     const bins = newRuleReadingBins(4, 6)
     // Future 0: retired, lasts its 5 years, first death in year 4. Lowest 0.9, first reached in year 1 (72,000 of 80,000).
     foldRuleFuture(
       bins,
       0,
-      { facts: { ...FACTS, firstDeathYear: 4 }, tally: tallyOf([1, 0.9, 0.9, 1.1, 1], [80_000, CUT_ONCE, CUT_ONCE, 88_000, 80_000], fill(5, 80_000), { cuts: 1, raises: 1 }) },
+      { rule: GUARDRAILS, terms: TERMS(5), facts: { ...FACTS, firstDeathYear: 4 }, tally: tallyOf([1, 0.9, 0.9, 1.1, 1], [80_000, CUT_ONCE, CUT_ONCE, 88_000, 80_000], fill(5, 80_000), { cuts: 1, raises: 1 }) },
       5,
       NEVER_DEPLETED,
     )
     // Future 1: starts in year 2, runs out in year 3 (four years run), lives to year 4, first death in year 3.
     // Lowest from the start: 0.8 in year 3 (64,000 of 80,000). Year 4 keeps the 0.8 it was asking when it ran out.
-    foldRuleFuture(bins, 1, { facts: { ...FACTS, startYear: 2, firstDeathYear: 3 }, tally: tallyOf([1, 1, 0.95, 0.8], [0, 0, 76_000, 64_000], [0, 0, 80_000, 80_000], { skips: 2 }) }, 5, 3)
+    foldRuleFuture(bins, 1, { rule: GUARDRAILS, terms: TERMS(4), facts: { ...FACTS, startYear: 2, firstDeathYear: 3 }, tally: tallyOf([1, 1, 0.95, 0.8], [0, 0, 76_000, 64_000], [0, 0, 80_000, 80_000], { skips: 2 }) }, 5, 3)
     // Future 2: someone works through its whole run (the start year is its horizon): the rule never started.
-    foldRuleFuture(bins, 2, { facts: { ...FACTS, startYear: 5 }, tally: tallyOf(fill(5, 1), fill(5, RULE_NO_VALUE), fill(5, RULE_NO_VALUE)) }, 5, NEVER_DEPLETED)
+    foldRuleFuture(bins, 2, { rule: GUARDRAILS, terms: TERMS(5), facts: { ...FACTS, startYear: 5 }, tally: tallyOf(fill(5, 1), fill(5, RULE_NO_VALUE), fill(5, RULE_NO_VALUE)) }, 5, NEVER_DEPLETED)
     // Future 3: a horizon of 0.
     foldRuleFutureUnrun(bins, 3)
 
-    const plan = { survivorPlanLivingByYear: fill(6, 60_000), survivorLowerLimitByYear: fill(6, RULE_NO_VALUE), couplePlanLivingByYear: fill(6, 80_000) }
+    const plan = {
+      survivorPlanLivingByYear: fill(6, 60_000),
+      survivorLowerLimitByYear: fill(6, RULE_NO_VALUE),
+      couplePlanLivingByYear: fill(6, 80_000),
+      coupleLowerLimitByYear: fill(6, RULE_NO_VALUE),
+      coupleEssentialsByYear: fill(6, 48_000),
+      survivorEssentialsByYear: fill(6, 36_000),
+    }
     const r = finishRuleReading(bins, 'guardrails', 4, (sorted) => bandPercentile(sorted, 0.5), plan)
     // Fact 4's plan figures ride through as handed; a set that does not cover the run's six years, or holds a
     // not-a-number, is refused.
@@ -1774,10 +1785,31 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     expect([r.survivorMedianRatioByYear[0], r.survivorMedianRatioByYear[5]]).toEqual([RULE_NO_VALUE, RULE_NO_VALUE])
   })
 
+  it('the caption council’s per-future flags: what the lowest year SPENT against the limits (the essentials held above a bound read as the essentials), one person living, and Guardrails’ run-out past the cut’s age', () => {
+    const bins = newRuleReadingBins(6, 6)
+    const terms = (living: number, cuttable: number, n = 5): SpendingRuleYearTerms[] => Array.from({ length: n }, () => ({ netUnclamped: 50_000, living, cuttable }))
+    // Floor and Ceiling at 0.15: year 2 spends $68,000 of $80,000 with $32,000 cuttable, the lower limit itself.
+    foldRuleFuture(bins, 0, { rule: FLOOR_AND_CEILING, terms: terms(80_000, 32_000), facts: FACTS, tally: tallyOf([1, 0.9, 0.85, 1, 1], [80_000, 72_000, 68_000, 80_000, 80_000], fill(5, 80_000)) }, 5, NEVER_DEPLETED)
+    // The bound fires (the multiplier asks for 85%) but only $8,000 is cuttable, so the year SPENDS $72,000, 90%: the
+    // essentials, never "at its lower limit" (the council's attack 4).
+    foldRuleFuture(bins, 1, { rule: FLOOR_AND_CEILING, terms: terms(80_000, 8_000), facts: FACTS, tally: tallyOf([1, 0.9, 1, 1, 1], [80_000, 72_000, 80_000, 80_000, 80_000], fill(5, 80_000)) }, 5, NEVER_DEPLETED)
+    // A cut to $76,000 (95%): neither limit; the low year (3) falls after the first death (year 2): one person living.
+    foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: terms(80_000, 32_000), facts: { ...FACTS, firstDeathYear: 2 }, tally: tallyOf([1, 1, 1, 0.95, 1], [80_000, 80_000, 80_000, 76_000, 80_000], fill(5, 80_000)) }, 5, NEVER_DEPLETED)
+    // Guardrails at its essentials ($48,000 of $80,000), first person 78: it runs out in year 3, at 81, past the cut's age.
+    foldRuleFuture(bins, 3, { rule: GUARDRAILS, terms: terms(80_000, 32_000, 4), facts: { ...FACTS, firstPersonAge: 78 }, tally: tallyOf([1, 0.6, 0.6, 0.6], [80_000, 48_000, 48_000, 48_000], fill(4, 80_000)) }, 5, 3)
+    // The same, running out in year 1, at 79: before it.
+    foldRuleFuture(bins, 4, { rule: GUARDRAILS, terms: terms(80_000, 32_000, 2), facts: { ...FACTS, firstPersonAge: 78 }, tally: tallyOf([1, 0.6], [80_000, 48_000], fill(2, 80_000)) }, 5, 1)
+    // The first person (78) is gone in year 1; the survivor is 70, so in year 3 the rail reads 73: before the cut's age.
+    foldRuleFuture(bins, 5, { rule: GUARDRAILS, terms: terms(80_000, 32_000, 4), facts: { ...FACTS, firstPersonAge: 78, firstDeathYear: 1, survivorAge: 70 }, tally: tallyOf([1, 0.9, 0.9, 0.9], [80_000, 72_000, 72_000, 72_000], fill(4, 80_000)) }, 5, 3)
+    expect(bins.lowestAtLimit).toEqual([RULE_LIMIT.lower, RULE_LIMIT.essentials, RULE_LIMIT.none, RULE_LIMIT.essentials, RULE_LIMIT.essentials, RULE_LIMIT.none])
+    expect(bins.lowestAlone).toEqual([0, 0, 1, 0, 0, 1])
+    expect(bins.ranOutPastCutAge).toEqual([0, 0, 0, 1, 0, 0])
+  })
+
   it('a tally that does not cover the years the pass ran, or a figure that is not finite, throws (the pass’s catch voids the reading)', () => {
     const bins = newRuleReadingBins(1, 5)
-    expect(() => foldRuleFuture(bins, 0, { facts: FACTS, tally: tallyOf([1, 1], [1, 1], [1, 1]) }, 5, NEVER_DEPLETED)).toThrow(/a defect/)
-    expect(() => foldRuleFuture(bins, 0, { facts: FACTS, tally: tallyOf([1, Number.NaN], [1, 1], [1, 1]) }, 2, NEVER_DEPLETED)).toThrow(/not a finite number/)
+    expect(() => foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: TERMS(5), facts: FACTS, tally: tallyOf([1, 1], [1, 1], [1, 1]) }, 5, NEVER_DEPLETED)).toThrow(/a defect/)
+    expect(() => foldRuleFuture(bins, 0, { rule: GUARDRAILS, terms: TERMS(2), facts: FACTS, tally: tallyOf([1, Number.NaN], [1, 1], [1, 1]) }, 2, NEVER_DEPLETED)).toThrow(/not a finite number/)
   })
 })
 

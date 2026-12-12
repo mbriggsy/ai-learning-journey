@@ -53,8 +53,9 @@ const RULE: SpendingRuleSummary = {
     cutFutures: 500,
     atLowerBoundFutures: undefined,
     atEssentialsFutures: undefined,
-    deepest: { ratio: 0.73, year: 27, ruleLiving: 43_000, planLiving: 60_000 },
+    deepest: { ratio: 0.73, year: 27, ruleLiving: 43_000, planLiving: 60_000, futuresAtOrBelow: 200, futuresBelow: 199, atLimit: 'none', alone: false, limit: undefined },
     runOuts: 170,
+    runOutsPastCutAge: 170,
     afterDeathCutFutures: 50,
     survivorDrift: undefined,
     lostFutures: 0,
@@ -93,8 +94,19 @@ const PLAN_RULE: SpendingRuleSummary = {
     cutFutures: 1100,
     atLowerBoundFutures: 1100,
     atEssentialsFutures: 0,
-    deepest: { ratio: 0.85, year: 4, ruleLiving: 66_300, planLiving: 78_000 },
+    deepest: {
+      ratio: 0.85,
+      year: 4,
+      ruleLiving: 66_300,
+      planLiving: 78_000,
+      futuresAtOrBelow: 1125,
+      futuresBelow: 0,
+      atLimit: 'lower',
+      alone: undefined,
+      limit: { couple: { limit: 66_300, plan: 78_000 }, alone: { limit: 49_725, plan: 58_500 } },
+    },
     runOuts: 40,
+    runOutsPastCutAge: undefined,
     afterDeathCutFutures: undefined,
     survivorDrift: undefined,
     lostFutures: 0,
@@ -179,9 +191,11 @@ describe('Gap 9’s U7: the rule reading’s one announcement', () => {
       for (const w of right.many.waiting.splice(0)) w.resolve(landedWithRule(w.req))
       for (const l of [right.steady, right.rough]) for (const w of l.waiting.splice(0)) w.resolve(noRows())
     })
-    // The kept what-if's own words: its side, its row, then its caption's first sentence (its price figure, naming its
-    // own side, never "your plan").
-    const words = 'With rails: With Guardrails: 9 of 10. With Guardrails, the typical future spends 85% of what this what-if spends when Alex is 90.'
+    // The kept what-if's own words: its side, its row, then its caption's price figure (naming its own side, never "your
+    // plan"). Your plan holds Floor and Ceiling, so the pair law gives Guardrails its measured cut count and its worst 1 in
+    // 10 (the caption council's item 7).
+    const words =
+      'With rails: With Guardrails: 9 of 10. With Guardrails, about 25 in 100 futures have at least one of its cuts. In the worst 1 in 10 futures, a year’s spending is 73% of what this what-if spends, or less: about $43,000 a year instead of about $60,000.'
     await waitFor(() => expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toContain(words))
     expect(document.querySelector('#probability-rule-compared > p > span')).toHaveTextContent('With Guardrails: 9 of 10')
     // A re-render over the same reading speaks nothing more.

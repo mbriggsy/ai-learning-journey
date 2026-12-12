@@ -623,6 +623,13 @@ const ruleSeat = (page: Page) =>
       caveat: doc(document.querySelector('main.result [data-caveat]')!).bottom,
       facts: doc(document.querySelector('[data-rule-facts]')!),
       handleTop: doc(document.querySelector('[aria-controls="b9-action-items"]')!).top,
+      // The survivor and essentials rows under the rule caption: their tops, and the first under each half's caption (it
+      // sits under a caption whose box holds; a row below it may move by RC4b's line-by-line note sharing, which stays).
+      readingTops: [...document.querySelectorAll('[data-half] [data-reading-row]')].filter((e) => e.getAttribute('data-row-kind') !== 'rule').map((e) => doc(e).top),
+      underCaption: [...document.querySelectorAll('[data-half]')].flatMap((h) => {
+        const first = [...h.querySelectorAll('[data-reading-row]')].find((e) => e.getAttribute('data-row-kind') !== 'rule')
+        return first === undefined ? [] : [doc(first).top]
+      }),
       // What sits above the facts block in the left column: each half, its reading rows (kind and height, each note's
       // height), the shared-notes row and the bars' caption.
       above: {
@@ -666,8 +673,12 @@ async function awaitLeftRuleLanded(page: Page, startsWith: string): Promise<void
   await page.waitForTimeout(400)
 }
 
-/** After a landing, with the page at its top: every rule row, every rule caption, every reading row and the caveat inside
- *  the first frame. */
+/** After a landing, with the page at its top, the frame law (the U7 seat council's item 10, as amended: the frame binds
+ *  the lead, each rule row with its figure, the key-metric column and the caveat closing it; what follows comes by scroll):
+ *  every rule row, every rule caption and the caveat inside the first frame. The survivor and essentials rows under the
+ *  caption were never bound by that law (b9-91's arm held them inside only because they fitted): at a LANDED what-if they
+ *  may follow the frame as the handle may, so their bottoms are logged and each is asserted reachable by document scroll;
+ *  the landing arms assert they did not move. Never a word cut for this (the pilot's pass-2b ruling). */
 async function assertRuleFrameAfterLanding(page: Page, who: string): Promise<void> {
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.waitForTimeout(150)
@@ -678,8 +689,18 @@ async function assertRuleFrameAfterLanding(page: Page, who: string): Promise<voi
   }))
   console.log(`[u7-after-landing] ${who}: ${JSON.stringify(f)}`)
   for (const c of f.captions) expect(c, `${who}: a rule caption inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
-  for (const r of f.rows) expect(Number(r.split(' ')[1]), `${who}: the ${r.split(' ')[0]} row inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
+  for (const r of f.rows.filter((x) => x.startsWith('rule '))) expect(Number(r.split(' ')[1]), `${who}: the rule row inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
   expect(f.caveat, `${who}: the caveat inside the first frame after the landing`).toBeLessThanOrEqual(REAL.height)
+  const past = f.rows.filter((x) => !x.startsWith('rule ') && Number(x.split(' ')[1]) > REAL.height)
+  if (past.length > 0) console.log(`[u7-after-landing] ${who}: rows that follow the frame (px past ${REAL.height}): ${JSON.stringify(past.map((x) => `${x.split(' ')[0]} +${(Number(x.split(' ')[1]) - REAL.height).toFixed(1)}`))}`)
+  // The rows that may follow the frame are reachable by document scroll.
+  const following = page.locator('[data-half] [data-reading-row]:not([data-row-kind="rule"])')
+  for (let i = 0; i < (await following.count()); i++) {
+    const row = following.nth(i)
+    await row.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 100))
+    await expect(row, `${who}: a survivor or essentials row reachable by scroll`).toBeInViewport()
+  }
+  await page.evaluate(() => window.scrollTo(0, 0))
 }
 
 /** KTD16 on the tabs that compare the two sides from table lanes (R18), with a style-only what-if landed: each of
@@ -772,6 +793,13 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
       expect(frame.caveat, `${seed}: the caveat inside the first frame`).toBeLessThanOrEqual(REAL.height)
       expect(frame.order, `${seed}: the facts follow the rows and their caption in reading order`).toBe(true)
       expect(frame.groups, `${seed}: the facts group draws its words`).toBeGreaterThan(0)
+      if (seed === 'floorceiling') {
+        // The caption council's item 2: a pick ON its lower limit prints the engine's count at that limit and both bases'
+        // dollars, never "1 in 10" and never "or less".
+        const caption = (await page.locator('[data-rule-caption] > span').first().textContent()) ?? ''
+        expect(caption, 'floorceiling: the pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have a year cut to its lower limit, 85% of what your plan spends: \$[\d,]+ instead of \$[\d,]+ for the two of you, \$[\d,]+ instead of \$[\d,]+ for one of you\./)
+        expect(caption).not.toMatch(/1 in 10|or less/)
+      }
       await noSidewaysScroll(page, `${seed} REAL Probability, styled`)
       // The facts and the handle are reachable by scroll (the document alone; the handle may sit below the frame).
       const heading = page.locator('[data-rule-facts-group] h2').first()
@@ -800,9 +828,20 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     expect(landed.rows, 'the rule rows moved at the landing').toEqual(inFlight.rows)
     expect(landed.captions, 'the rule captions moved at the landing').toEqual(inFlight.captions)
     for (const k of ['difference', 'caveat', 'handleTop'] as const) expect(Math.abs(landed[k] - inFlight[k]), `${k} moved at the landing`).toBeLessThanOrEqual(0.5)
+    expect(landed.underCaption.length, 'the same rows under the captions after the landing').toBe(inFlight.underCaption.length)
+    landed.underCaption.forEach((t, i) => expect(Math.abs(t - inFlight.underCaption[i]!), 'the row under a rule caption moved at the landing').toBeLessThanOrEqual(0.5))
     expect(Math.abs(landed.facts.top - inFlight.facts.top), 'the facts block’s top moved').toBeLessThanOrEqual(0.5)
     expect(Math.abs(landed.facts.bottom - inFlight.facts.bottom), 'the facts block’s bottom moved').toBeLessThanOrEqual(0.5)
-    await expect(page.locator('[data-difference] > span').first()).toHaveText(copy.probabilityRuleStyleOnlyBoth)
+    // The pair law (the caption council's item 7): KTD16's line, then both rules' typical spending in one sentence; each
+    // caption leads with its own rule's measured cut count (Floor and Ceiling's pinned form is its count and depth at once).
+    const difference = (await page.locator('[data-difference] > span').first().textContent()) ?? ''
+    expect(difference.startsWith(`${copy.probabilityRuleStyleOnlyBoth} `), `the difference cell opens with KTD16’s line, got “${difference}”`).toBe(true)
+    expect(difference, 'then both rules’ typical spending, one sentence').toMatch(/the typical future spends \d+% of what its side spends with Guardrails, and \d+% with Floor and Ceiling\.$/)
+    const leftCaption = (await page.locator('#probability-rule-alternative [data-rule-caption] > span').first().textContent()) ?? ''
+    const rightCaption = (await page.locator('#probability-rule-compared [data-rule-caption] > span').first().textContent()) ?? ''
+    expect(leftCaption, 'Guardrails: its measured cut count, then its worst 1 in 10').toMatch(/^With Guardrails, about \d+ in 100 futures have at least one of its cuts\. In the worst 1 in 10 futures, /)
+    expect(rightCaption, 'Floor and Ceiling: its pinned form').toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have a year cut to its lower limit, /)
+    for (const c of [leftCaption, rightCaption]) expect(c, 'never a rank written as a count').not.toMatch(/about 10 in 100|typical future/)
     await expect(page.locator('[data-rule-facts-group="alternative"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPickNew, copy.spendStyleGuardrails, slots.xOfTenAtCeiling()))
     await expect(page.locator('[data-rule-facts-group="compared"] h2')).toHaveText(slots.probabilityRuleFactsHeading(copy.probabilityPlanTitle, copy.spendStyleFloorCeiling, slots.xOfTenAtCeiling()))
     await assertRuleFrameAfterLanding(page, 'floorceiling style-only')
@@ -832,6 +871,8 @@ test.describe(`Gap 9's U7 · the spending rule on Probability at his window (${R
     expect(landed.rows, 'the rule rows moved at the landing').toEqual(inFlight.rows)
     expect(landed.captions, 'the rule captions moved at the landing').toEqual(inFlight.captions)
     for (const k of ['difference', 'caveat'] as const) expect(Math.abs(landed[k] - inFlight[k]), `${k} moved at the landing`).toBeLessThanOrEqual(0.5)
+    expect(landed.underCaption.length, 'the same rows under the captions after the landing').toBe(inFlight.underCaption.length)
+    landed.underCaption.forEach((t, i) => expect(Math.abs(t - inFlight.underCaption[i]!), 'the row under a rule caption moved at the landing').toBeLessThanOrEqual(0.5))
     // Each facts group holds its height at the landing (its hidden reserves hold every form its words can take).
     expect(landed.groups.map((g) => g.side), 'the same facts groups after the landing').toEqual(inFlight.groups.map((g) => g.side))
     landed.groups.forEach((g, i) => expect(Math.abs(g.group - inFlight.groups[i]!.group), `the ${g.side} facts group’s height moved at the landing`).toBeLessThanOrEqual(0.5))
@@ -895,6 +936,22 @@ test.describe(`Gap 9's U7 · the spending rule on Probability on the phone (${PH
       })
       console.log(`[u7-phone] ${seed}: ${JSON.stringify(order.map((n) => Math.round(n)))}`)
       for (let i = 1; i < order.length; i++) expect(order[i]!, `${seed} PHONE: item ${i} follows item ${i - 1}`).toBeGreaterThan(order[i - 1]!)
+      // At the phone tier the facts groups hold no reserve (the halves stack; the sheet shuts on Refresh): each group is
+      // as tall as its shown words, and the gap between groups is the block's own spacing, never held white.
+      const facts = await page.evaluate(() => {
+        const block = document.querySelector('[data-rule-facts]')!
+        const groups = [...block.querySelectorAll(':scope > [data-rule-facts-group]')]
+        const gap = parseFloat(getComputedStyle(block).rowGap)
+        return {
+          gap,
+          groups: groups.map((g) => ({ group: g.getBoundingClientRect().height, shown: g.firstElementChild!.getBoundingClientRect().height, top: g.getBoundingClientRect().top, bottom: g.getBoundingClientRect().bottom })),
+        }
+      })
+      console.log(`[u7-phone-facts] ${seed}: ${JSON.stringify(facts)}`)
+      for (const g of facts.groups) expect(g.group - g.shown, `${seed} PHONE: a facts group holds no reserve below its words`).toBeLessThanOrEqual(0.5)
+      for (let i = 1; i < facts.groups.length; i++) {
+        expect(facts.groups[i]!.top - facts.groups[i - 1]!.bottom, `${seed} PHONE: no gap past the block's own spacing`).toBeLessThanOrEqual(facts.gap + 0.5)
+      }
       await assertCaveatReachable(page, `${seed} PHONE Probability, styled`)
       await assertOneVisibleCaveat(page, null)
       await noSidewaysScroll(page, `${seed} PHONE Probability, styled`)

@@ -1,6 +1,6 @@
 # The Back Nine — Open Backlog
 
-> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **338 open items** (466 entries, 128 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
+> The complete open register *(this header is GATED — `pnpm verify:doc-stats` reds when its numbers disagree with the body below or when any other doc re-types the count)*: **339 open items** (467 entries, 128 closed and kept as records; two entries are half-closed and counted open — the runner-up, and the unwitnessable household whose mechanism shipped while its sentence stays open) consolidated
 > from **136 raw obligations** (a source audit of the shipped code + a salvage sweep of the 246 KB
 > `TODO.md` archive it replaced). Every raw obligation is accounted for — the `ids` on each entry are its
 > provenance.
@@ -7680,6 +7680,15 @@ re-clear it from this list.
 - ⚑ NEGATIVE: stress choices stay session-only (RC11's ruling, kept by this plan): never save the tray's sizes with the plan, so a reopened plan never shows bars sized by a past session.
 
 ## Tier 4 — hygiene (no user-visible wrong answer)
+
+### On the Guardrails pair, the cut, raise and skipped-raise marks jump to place on a change of future while the bars and the area glide
+
+`S` · **pilot** · filed 2026-12-13 (b9-98) from the probe U8's builder ran with motion on (samples at 62, 128, 183 and 614 ms; `b9-97-u8\`, outside the repo), reported after b9-97's close.
+
+- **The gap (rendered, motion on).** On Retirement Details' Guardrails pair a change of future morphs the bars and the area over 250 ms (Briggsy's ruling of 2026-12-13, the glide stays: `docs/council-log.md`, its top row). The marks, one scatter series per kind (`src/viz/charts/ruleChartsOptions.ts`), are placed at once, so over a bar that is shrinking a mark can sit inside the bar for under a quarter of a second. The final picture is right and the lines hold still. Under reduced motion nothing glides, so nothing shows.
+- **Direction.** None: no figure, word or final picture is wrong. It is polish on motion he ruled to keep.
+- **Prescription.** Settle it in gap 9's U10 or in U11's fix round, with motion on in a real browser (the fit harness pins the clock, so no arm reads the glide): either the marks fade out as the glide starts and back in as it ends, or they stay as they are. The pilot's reading: a mark never slides from one year to another, since a cut in one future's year 5 is not the other future's cut in year 9.
+- ⚑ NEGATIVE: never remove the glide to fix it (ruled).
 
 ### ✅ CLOSED 2026-12-10 — CI's browser install fails outright when apt's lists lose the packages, with every package file already on disk — four tries over seven and a half minutes did not outlast it
 

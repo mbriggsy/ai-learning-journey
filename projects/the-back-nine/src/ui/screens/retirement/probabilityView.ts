@@ -69,7 +69,7 @@ import { niceLattice, type DollarLattice } from '@viz/bandData'
 import type { OddsSeries } from '@viz/charts/oddsByStopYearOptions'
 import type { AnswerNotes } from '../../answerNotes'
 import { selectElevatedAnswer } from '../../answerView'
-import { copy, slots, type RuleLimitPair, type RulePinnedForm, type VerdictRules } from '../../copy'
+import { copy, slots, type RuleLimitFigures, type RulePinnedForm, type VerdictRules } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { dateOddsText } from '../../dateOdds'
 import { datePhrase, floorLineText, heroLead } from '../../dateHero'
@@ -571,56 +571,66 @@ const onLimit = (d: NonNullable<SpendingRuleFacts['deepest']>): boolean => d.atL
  *  174's pair rule); the base named where the plan holds medical. A true percentile ("1 in 10 … or less", "for one of
  *  you" inside the level where the engine flagged the year as one person's) wherever the futures at or below its level
  *  read as the nearest rank does; where a tie makes them read otherwise (pass 3, the review's blocker 4), their measured
- *  count in its place, with "for one of you" beside the representative's dollars. `pair`: the pair law's depth sentence,
- *  after its count (never "With <rule>," again). */
+ *  count in its place, with whose the representative's dollars are beside them (for a couple, the two of you's as well as
+ *  one of you's: pass 3b, the six-lens review's sentences S4). `pair`: the pair law's depth sentence, after its count
+ *  (never "With <rule>," again). */
 function offLimitWords(rule: string, self: string, d: NonNullable<SpendingRuleFacts['deepest']>, futures: number, ctx: RuleWordsContext, pair: boolean): string {
   const grained = [hundredDollars(d.ruleLiving), hundredDollars(d.planLiving)] as const
   const dollars = grained[0] === grained[1] ? [formatEnteredDollar(Math.round(d.ruleLiving)), formatEnteredDollar(Math.round(d.planLiving))] : grained
   const alone = d.alone === true
   const atOrBelow = futuresOf(d.futuresAtOrBelow, futures)
   if (atOrBelow.words !== futuresOf(Math.ceil(futures / 10), futures).words) {
-    return slots.probabilityRuleDeepestTie(pair ? null : rule, atOrBelow.words, atOrBelow.plural, shareOfPlan(d.ratio), self, dollars[0], dollars[1], alone, ctx.medical)
+    const base = !ctx.couple ? null : alone ? 'alone' : 'couple'
+    return slots.probabilityRuleDeepestTie(pair ? null : rule, atOrBelow.words, atOrBelow.plural, shareOfPlan(d.ratio), self, dollars[0], dollars[1], base, ctx.medical)
   }
   return pair
     ? slots.probabilityRulePairWorst(shareOfPlan(d.ratio), self, dollars[0], dollars[1], alone, ctx.medical)
     : slots.probabilityRuleDeepest(rule, shareOfPlan(d.ratio), self, dollars[0], dollars[1], alone, ctx.medical)
 }
 
-/** What the pinned sentence names, from the engine's `deepest.limit` (pass 3, the review's blocker 2): each base's binding
- *  limit and its dollars where one figure holds for every year; the limit in words where it does not (Floor and Ceiling's
- *  percent only where the low year itself is at its lower limit, from `deepest.ratio`). The screen divides nothing. */
+/** A base's figures as the pinned sentence prints them, each exact to the dollar. */
+const figuresOf = (b: RuleLimitBase | undefined): RuleLimitFigures | null =>
+  b === undefined ? null : { limitLow: exactDollars(b.limitLow), limitHigh: exactDollars(b.limitHigh), planLow: exactDollars(b.planLow), planHigh: exactDollars(b.planHigh) }
+
+/** What the pinned sentence names, from the engine's `deepest.limit` (passes 3 and 3b): the limit (Floor and Ceiling's lower
+ *  limit where it binds in every year of every base, the essentials where they do, else both, "whichever is higher"), its
+ *  percent from the engine's `lowerRatio` wherever the lower limit binds anywhere, and each base's figures, never
+ *  withheld because something moves (the six-lens review's S1, F1, F2, F5). The screen divides nothing. */
 function pinnedFormOf(style: SpendingStyleKind, d: NonNullable<SpendingRuleFacts['deepest']>, self: string, ctx: RuleWordsContext): RulePinnedForm {
   const lim = d.limit
-  if (lim === undefined) {
-    return style === 'guardrails'
-      ? { kind: 'moving-essentials', essentials: ctx.essentials }
-      : { kind: 'moving-either', share: d.atLimit === 'lower' ? shareOfPlan(d.ratio) : null, self, essentials: ctx.essentials }
-  }
-  const pairOf = (b: RuleLimitBase | undefined): RuleLimitPair | null => (b === undefined ? null : [exactDollars(b.limit), exactDollars(b.plan)])
-  const { couple, alone } = lim
-  if (couple !== undefined && alone !== undefined && couple.kind !== alone.kind) {
-    const lower = couple.kind === 'lower' ? couple : alone
-    return { kind: 'mixed', share: shareOfPlan(lower.ratio), essentials: ctx.essentials, coupleAt: couple.kind, couple: pairOf(couple)!, alone: pairOf(alone)! }
-  }
-  const any = (couple ?? alone)!
-  return any.kind === 'lower'
-    ? { kind: 'lower', share: shareOfPlan(any.ratio), self, couple: pairOf(couple), alone: pairOf(alone), twoPeople: ctx.couple }
-    : { kind: 'essentials', cut: style === 'floor-and-ceiling', essentials: ctx.essentials, couple: pairOf(couple), alone: pairOf(alone), twoPeople: ctx.couple }
+  const couple = figuresOf(lim?.couple)
+  const alone = figuresOf(lim?.alone)
+  const present = [lim?.couple, lim?.alone].filter((b): b is RuleLimitBase => b !== undefined)
+  const thatYear = [couple, alone].some((f) => f !== null && f.planLow !== f.planHigh)
+  const share = lim?.lowerRatio === undefined ? null : shareOfPlan(lim.lowerRatio)
+  const kinds = new Set(present.map((b) => b.kind))
+  const lead: RulePinnedForm['lead'] =
+    style === 'guardrails'
+      ? { kind: 'essentials', cut: false, essentials: ctx.essentials }
+      : kinds.size === 1 && kinds.has('lower') && share !== null
+        ? { kind: 'lower', share, self, thatYear }
+        : kinds.size === 1 && kinds.has('essentials')
+          ? { kind: 'essentials', cut: true, essentials: ctx.essentials }
+          : { kind: 'either', share, self, essentials: ctx.essentials, thatYear }
+  return { lead, couple, alone, twoPeople: ctx.couple }
 }
 
-/** The low year ON a limit (the caption council's item 2, amending the seat council's item 2; pass 3): the engine's count
- *  of futures with ANY year on a limit (the population "have a year cut to" names, in either base), what binds in each
- *  base with its own dollars (or in words where no one year's dollars are true). Never "1 in 10", "or less" or "or
- *  further". `rule` null: the pair law's second sentence. */
+/** Some base's limit prints as a range: its dollars move with the year. */
+const formRanged = (f: RulePinnedForm): boolean => [f.couple, f.alone].some((b) => b !== null && b.limitLow !== b.limitHigh)
+
+/** The low year ON a limit (the caption council's item 2, amending the seat council's item 2; passes 3 and 3b): the
+ *  engine's count of futures with ANY year on a limit (the population "have a year cut to" names, in either base), the
+ *  limit it names, and each base's dollars. Never "1 in 10", "or less" or "or further". `rule` null: the pair law's second
+ *  sentence. */
 function pinnedWords(rule: string | null, self: string, d: NonNullable<SpendingRuleFacts['deepest']>, facts: SpendingRuleFacts, ctx: RuleWordsContext): string {
   const share = futuresOf(facts.yearOnLimitFutures, facts.futures)
   return slots.probabilityRulePinned(rule, share.words, share.plural, pinnedFormOf(facts.style, d, self, ctx), ctx.medical)
 }
 
-/** Fact 2's sentence after a pinned form that prints no dollars: why none is printed (pass 3). Floor and Ceiling names
- *  both its limits; Guardrails the plan's own word for its essentials. */
-const limitMovesOf = (style: SpendingStyleKind, ctx: RuleWordsContext): string =>
-  style === 'guardrails' ? slots.probabilityRuleLimitMoves(ctx.essentials, ctx.essentialsPlural) : slots.probabilityRuleLimitMoves(null, true)
+/** Fact 2's sentence after a pinned form whose limit's dollars move with the year (pass 3b): named for the limit the form
+ *  names. Never where only the plan moves. */
+const limitMovesOf = (f: RulePinnedForm, ctx: RuleWordsContext): string =>
+  slots.probabilityRuleLimitMoves(f.lead.kind === 'essentials' ? 'essentials' : f.lead.kind === 'lower' ? 'lower' : 'both', ctx.essentials, ctx.essentialsPlural)
 
 /** The low year's sentence: pinned on a limit, else off one. Fact 2's tail and the caption's figure. */
 function lowWords(rule: string, self: string, d: NonNullable<SpendingRuleFacts['deepest']>, facts: SpendingRuleFacts, ctx: RuleWordsContext): string {
@@ -639,7 +649,9 @@ function priceFigure(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: stri
   const d = facts.deepest
   if (ctx.pair) {
     if (facts.style === 'floor-and-ceiling' && d !== undefined && onLimit(d)) return pinnedWords(name, self, d, facts, ctx)
-    const cut = futuresOf(facts.style === 'guardrails' ? (facts.anyCutFutures ?? facts.cutFutures) : facts.cutFutures, facts.futures)
+    // Floor and Ceiling's "a year at its lowest spending": the futures that SPENT at one of its limits (pass 3b), never
+    // its bound events.
+    const cut = futuresOf(facts.style === 'guardrails' ? (facts.anyCutFutures ?? facts.cutFutures) : facts.yearOnLimitFutures, facts.futures)
     const lead = slots.probabilityRulePairCuts(name, cut.words, cut.plural, facts.style)
     if (d === undefined) return `${lead} ${slots.probabilityRuleNeverBelow(name, self)}`
     return `${lead} ${onLimit(d) ? pinnedWords(null, self, d, facts, ctx) : offLimitWords(name, self, d, facts.futures, ctx, true)}`
@@ -742,12 +754,19 @@ const unreadCauses = (ctx: RuleWordsContext): UnreadCause[] => ['failed', ...(ct
  * THE RESERVE'S WIDTHS (the pilot's pass-2b ruling): the reserve holds every form that can truly print for THIS side, at
  * the width its own figures can reach, never a fixed $999,999. Read off the side's own drafts before any run lands:
  *  - `styles`: a side fixed on your plan's reading (the right half on your plan, an empty left half) shows your plan's
- *    rule only; any other side keeps both rules (the review's S2: a reading of another style can be held in flight, and
- *    its seat must not narrow at the landing).
+ *    rule only; any other side holds each rule that can show on it (pass 3b, in place of the review's S2 law of both
+ *    rules always): your plan's (its reading can show there, the empty bundle's or held in flight), the side's own copy's
+ *    (its run pending in flight included), the reading it shows, and every reading its pick has landed (`heldRules`), so a
+ *    style changed in flight is held from the press and stays held through the landing.
  *  - `exact` and `grain`: the widest plan dollar figure the side can print, as nines of the same digit count as its
  *    largest planned living spending (`plannedLivingCeiling`), or of any figure its shown reading already carries.
- *  - `lowerShare`: Floor and Ceiling's lower limit as a percent, two digits at most where every draft holding the rule sets
- *    a lower share of half a percent or more; else "just under 100%".
+ *  - `lowerShare`: Floor and Ceiling's lower limit as a percent, two digits where every draft holding the rule and every
+ *    reading shown or held prints it in two (a share of 99.5% or more prints "just under 100%"); else that.
+ *  - `moves`: a limit's dollars or the plan's can move with the year on this side (a draft's budget whose lines start,
+ *    end, repeat or grow, or a reading shown or held whose figures move), so the range forms are held; else the forms with
+ *    one figure each.
+ *  - `either`: Floor and Ceiling's two bases can bind at different limits (a draft with a budget, or a reading shown or
+ *    held where they do); a plan with no budget gives both bases the same essentials share, so one limit binds in both.
  * Counts keep their widest words ("more than 99 in 100 futures" can print: every future can reach a limit). The essentials
  * print no percent since pass 3, so no width reads their share.
  */
@@ -756,10 +775,17 @@ export interface ReserveWidths {
   readonly exact: string
   readonly grain: string
   readonly lowerShare: string
+  readonly moves: boolean
+  readonly either: boolean
 }
 
 /** The widths nothing in the drafts narrows (a side with no draft to read). */
-const WIDE_WIDTHS: ReserveWidths = { styles: ALL_STYLES, exact: WIDE_EXACT, grain: WIDE_DOLLARS, lowerShare: copy.probabilityRuleJustUnder }
+const WIDE_WIDTHS: ReserveWidths = { styles: ALL_STYLES, exact: WIDE_EXACT, grain: WIDE_DOLLARS, lowerShare: copy.probabilityRuleJustUnder, moves: true, either: true }
+
+/** A share of the plan prints as two digits (`shareOfPlan`), never "just under 100%" (from 99.5%) or "100%". The nudge
+ *  sends a float a hair under 99.5 to the wide words, never the narrow ones (the review's reserves S1: 0.995 printed
+ *  "just under 100%" where the reserve held "99%"). */
+const twoDigitShare = (ratio: number): boolean => Math.round(ratio * 100 + 1e-6) <= 99
 
 /** The largest yearly living spending a draft can plan, in today's dollars, or null where it has no ceiling to read (a
  *  budget line that changes at its own rate grows in today's dollars without a bound the draft states). Living spending
@@ -784,52 +810,73 @@ const digitsOf = (v: number): number => String(Math.max(0, Math.round(v))).lengt
 function widthsOf(drafts: readonly ScenarioDraft[], styles: readonly SpendingStyleKind[], shown: readonly SpendingRuleFacts[]): ReserveWidths {
   if (drafts.length === 0) return { ...WIDE_WIDTHS, styles }
   const ceilings = drafts.map(plannedLivingCeiling)
-  const shownDollars = shown.flatMap((f) => {
-    const d = f.deepest
-    const base = (b: RuleLimitBase | undefined): number[] => (b === undefined ? [] : [b.plan, b.limit])
-    return d === undefined ? [] : [d.planLiving, d.ruleLiving, ...base(d.limit?.couple), ...base(d.limit?.alone)]
-  })
+  const bases = shown.flatMap((f) => [f.deepest?.limit?.couple, f.deepest?.limit?.alone].filter((b): b is RuleLimitBase => b !== undefined))
+  const shownDollars = [
+    ...shown.flatMap((f) => (f.deepest === undefined ? [] : [f.deepest.planLiving, f.deepest.ruleLiving])),
+    ...bases.flatMap((b) => [b.planHigh, b.limitHigh]),
+  ]
   const dollars = ceilings.some((c) => c === null) ? null : Math.max(0, ...(ceilings as number[]), ...shownDollars)
   const fc = drafts.flatMap((d) => (d.spendingStyle?.style === 'floor-and-ceiling' ? [d.spendingStyle.lowerShare] : []))
+  const shownLower = shown.flatMap((f) => (f.deepest?.limit?.lowerRatio === undefined ? [] : [f.deepest.limit.lowerRatio]))
   // Floor and Ceiling's own settings are read where a draft holds the rule; a rule no draft holds keeps the widest words.
-  const lowerKnown = !styles.includes('floor-and-ceiling') || (fc.length > 0 && fc.every((share) => share >= 0.005))
+  const lowerKnown = !styles.includes('floor-and-ceiling') || (fc.length > 0 && fc.every((s) => twoDigitShare(1 - s)) && shownLower.every(twoDigitShare))
+  const moved = (b: RuleLimitBase) => toWholeDollar(b.limitLow) !== toWholeDollar(b.limitHigh) || toWholeDollar(b.planLow) !== toWholeDollar(b.planHigh)
+  const shownKinds = (f: SpendingRuleFacts) => new Set([f.deepest?.limit?.couple?.kind, f.deepest?.limit?.alone?.kind].filter((k) => k !== undefined))
   return {
     styles,
     exact: dollars === null ? WIDE_EXACT : ninesOf(digitsOf(dollars), 1),
     grain: dollars === null ? WIDE_DOLLARS : ninesOf(digitsOf(Math.round(dollars / 100) * 100), 100),
     lowerShare: lowerKnown ? WIDE_DRIFT : copy.probabilityRuleJustUnder,
+    moves: drafts.some((d) => budgetGoverns(d.budget) && isRampedBudget(d.budget)) || bases.some(moved),
+    either: drafts.some((d) => budgetGoverns(d.budget)) || shown.some((f) => shownKinds(f).size > 1 || shownKinds(f).has('both')),
   }
 }
 
-/** Every pinned form a rule can show at the side's widest figures (pass 3): Floor and Ceiling at its lower limit in every
- *  base, at the essentials in every base, the two bases at different limits (a couple, either way round), and in words
- *  with and without its percent; Guardrails at the essentials, and in words. Both bases where the household is a couple,
- *  its one base where it is not. */
+/** A figure to the whole dollar, as the sentence prints it (`exactDollars`). */
+const toWholeDollar = (v: number): number => Math.round(v)
+
+/** Every pinned form a rule can show at the side's widest figures (passes 3 and 3b): Guardrails at its essentials; Floor and
+ *  Ceiling at its lower limit, at its essentials, and (where the two bases can bind differently) "whichever is higher";
+ *  each with one figure per base, and where figures can move with the year the plan-moves and range forms too ("that
+ *  year" with them); both bases where the household is a couple, its one base where it is not; and the form in words a
+ *  reading with no cuttable base would take. The range's second figure is the widest's twin, so the slot reads it as a
+ *  range at the same width. */
 function pinnedForms(style: SpendingStyleKind, self: string, ctx: RuleWordsContext, w: ReserveWidths): RulePinnedForm[] {
-  const ex: RuleLimitPair = [w.exact, w.exact]
-  const alone = ctx.couple ? ex : null
-  const essentials = { essentials: ctx.essentials, couple: ex, alone, twoPeople: ctx.couple }
-  if (style === 'guardrails') return [{ kind: 'essentials', cut: false, ...essentials }, { kind: 'moving-essentials', essentials: ctx.essentials }]
+  const ex = w.exact
+  const twin = `${ex.slice(0, -1)}8`
+  const figures: RuleLimitFigures[] = [
+    { limitLow: ex, limitHigh: ex, planLow: ex, planHigh: ex },
+    ...(w.moves ? [{ limitLow: ex, limitHigh: ex, planLow: ex, planHigh: twin }, { limitLow: ex, limitHigh: twin, planLow: ex, planHigh: twin }] : []),
+  ]
+  const thatYears = w.moves ? [false, true] : [false]
+  const leads: RulePinnedForm['lead'][] =
+    style === 'guardrails'
+      ? [{ kind: 'essentials', cut: false, essentials: ctx.essentials }]
+      : [
+          ...thatYears.map((thatYear): RulePinnedForm['lead'] => ({ kind: 'lower', share: w.lowerShare, self, thatYear })),
+          { kind: 'essentials', cut: true, essentials: ctx.essentials },
+          ...(w.either || w.moves ? thatYears.map((thatYear): RulePinnedForm['lead'] => ({ kind: 'either', share: w.lowerShare, self, essentials: ctx.essentials, thatYear })) : []),
+        ]
+  const words: RulePinnedForm['lead'] = style === 'guardrails' ? leads[0]! : { kind: 'either', share: null, self, essentials: ctx.essentials, thatYear: false }
+  // One person's figures at the same width but never equal to the couple's, so the slot prints both bases (two bases with
+  // the same figures print once, a shorter form).
+  const otherBase = (f: RuleLimitFigures): RuleLimitFigures => {
+    const o = (s: string) => s.replace(/^9/, '8')
+    return { limitLow: o(f.limitLow), limitHigh: o(f.limitHigh), planLow: o(f.planLow), planHigh: o(f.planHigh) }
+  }
   return [
-    { kind: 'lower', share: w.lowerShare, self, couple: ex, alone, twoPeople: ctx.couple },
-    { kind: 'essentials', cut: true, ...essentials },
-    ...(ctx.couple
-      ? (['lower', 'essentials'] as const).map((coupleAt): RulePinnedForm => ({ kind: 'mixed', share: w.lowerShare, essentials: ctx.essentials, coupleAt, couple: ex, alone: ex }))
-      : []),
-    { kind: 'moving-either', share: w.lowerShare, self, essentials: ctx.essentials },
-    { kind: 'moving-either', share: null, self, essentials: ctx.essentials },
+    ...leads.flatMap((lead) => figures.map((f): RulePinnedForm => ({ lead, couple: f, alone: ctx.couple ? otherBase(f) : null, twoPeople: ctx.couple }))),
+    { lead: words, couple: null, alone: null, twoPeople: ctx.couple },
   ]
 }
 
 /** Every low-year form a rule can show at the side's widest, as a caption opens it (`rule` named) or as fact 2 carries it
- *  (`fact`: a pinned form in words is followed by why it prints no dollars): off a limit (one person's year, the base named
- *  where the plan holds medical) as a percentile and as a tie's count, and every pinned form. */
+ *  (`fact`: a range is followed by the sentence that its dollars move with the year): off a limit (the representative's
+ *  base named where the plan holds medical) as a percentile and as a tie's count, and every pinned form. */
 const lowReserve = (name: string, style: SpendingStyleKind, self: string, ctx: RuleWordsContext, w: ReserveWidths, fact = false): string[] => [
   slots.probabilityRuleDeepest(name, copy.probabilityRuleJustUnder, self, w.grain, w.grain, true, ctx.medical),
-  slots.probabilityRuleDeepestTie(name, WIDE_FUTURES, true, copy.probabilityRuleJustUnder, self, w.grain, w.grain, true, ctx.medical),
-  ...pinnedForms(style, self, ctx, w).map(
-    (f) => `${slots.probabilityRulePinned(name, WIDE_FUTURES, true, f, ctx.medical)}${fact && (f.kind === 'moving-essentials' || f.kind === 'moving-either') ? ` ${limitMovesOf(style, ctx)}` : ''}`,
-  ),
+  slots.probabilityRuleDeepestTie(name, WIDE_FUTURES, true, copy.probabilityRuleJustUnder, self, w.grain, w.grain, ctx.couple ? 'couple' : null, ctx.medical),
+  ...pinnedForms(style, self, ctx, w).map((f) => `${slots.probabilityRulePinned(name, WIDE_FUTURES, true, f, ctx.medical)}${fact && formRanged(f) ? ` ${limitMovesOf(f, ctx)}` : ''}`),
 ]
 
 /** Every pair-law form a rule can show at the side's widest (held from the first frame of the pair, the bundles deciding
@@ -839,7 +886,7 @@ const pairReserve = (name: string, style: SpendingStyleKind, self: string, ctx: 
   const lead = slots.probabilityRulePairCuts(name, WIDE_FUTURES, true, style)
   return [
     `${lead} ${slots.probabilityRulePairWorst(copy.probabilityRuleJustUnder, self, w.grain, w.grain, true, ctx.medical)}`,
-    `${lead} ${slots.probabilityRuleDeepestTie(null, WIDE_FUTURES, true, copy.probabilityRuleJustUnder, self, w.grain, w.grain, true, ctx.medical)}`,
+    `${lead} ${slots.probabilityRuleDeepestTie(null, WIDE_FUTURES, true, copy.probabilityRuleJustUnder, self, w.grain, w.grain, ctx.couple ? 'couple' : null, ctx.medical)}`,
     `${lead} ${slots.probabilityRuleNeverBelow(name, self)}`,
     ...pinnedForms(style, self, ctx, w).map((f) =>
       style === 'guardrails' ? `${lead} ${slots.probabilityRulePinned(null, WIDE_FUTURES, true, f, ctx.medical)}` : slots.probabilityRulePinned(name, WIDE_FUTURES, true, f, ctx.medical),
@@ -920,27 +967,20 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
   })
   const d = facts.deepest
   const low = d !== undefined ? lowWords(name, self, d, facts, ctx) : slots.probabilityRuleNeverBelow(name, self)
-  const moves = d !== undefined && onLimit(d) && d.limit === undefined ? ` ${limitMovesOf(facts.style, ctx)}` : ''
+  // A range says once more, in fact 2, that its dollars move with the year (never where only the plan moves).
+  const form = d !== undefined && onLimit(d) ? pinnedFormOf(facts.style, d, self, ctx) : undefined
+  const moves = form !== undefined && formRanged(form) ? ` ${limitMovesOf(form, ctx)}` : ''
   const medApart = ctx.medical && !extra.namesMedical ? ` ${slots.probabilityRuleMedicalApart(name, exactDollars(ctx.medicalDollars))}` : ''
-  const cut = futuresOf(facts.cutFutures, n)
   if (facts.style === 'guardrails') {
+    const cut = futuresOf(facts.cutFutures, n)
     const s = extra.stops
     const stops = s === undefined ? '' : ` ${slots.probabilityRuleStops(s.cutBeforeAge, s.raiseBeforeAge, ctx.name, ctx.secondName, s.skip)}`
     out.push({ label: copy.probabilityRuleFactCutsLabel, text: `${slots.probabilityRuleFactCuts(cut.words, cut.plural, ctx.couple)}${stops} ${low}${moves}${medApart}` })
   } else {
-    const atLower = facts.atLowerBoundFutures ?? 0
-    const atEss = facts.atEssentialsFutures ?? 0
-    let text: string
-    if (d !== undefined && onLimit(d)) {
-      // The low year is the count of futures with a year on either limit: nothing else is counted beside it.
-      text = `${low}${moves}`
-    } else {
-      const limit =
-        atLower > 0 && atEss > 0
-          ? slots.probabilityRuleFactLimitBoth(cut.words, cut.plural, futuresOf(atLower, n).words, futuresOf(atEss, n).words, ctx.essentials)
-          : slots.probabilityRuleFactLimit(cut.words, cut.plural, atEss > 0 ? 'essentials' : 'lower', ctx.essentials)
-      text = `${limit} ${low}`
-    }
+    // On a limit the low year IS the count of futures with a year on either limit: nothing else is counted beside it. Off
+    // one, that same count (what the years SPENT, never bound events: pass 3b), then the low year off a limit.
+    const atLimit = futuresOf(facts.yearOnLimitFutures, n)
+    const text = form !== undefined ? `${low}${moves}` : `${slots.probabilityRuleFactLimitAny(atLimit.words, atLimit.plural, ctx.essentials)} ${low}`
     out.push({ label: copy.probabilityRuleFactLimitLabel, text: `${text}${medApart}` })
   }
   const runOuts = futuresOf(facts.runOuts, n)
@@ -1015,7 +1055,7 @@ function factsReserve(sideName: string, style: SpendingStyleKind, ctx: RuleWords
       : {
           label: copy.probabilityRuleFactLimitLabel,
           text: `${longest([
-            `${longest([slots.probabilityRuleFactLimitBoth(WIDE_FUTURES, true, WIDE_FUTURES, WIDE_FUTURES, ctx.essentials), slots.probabilityRuleFactLimit(WIDE_FUTURES, true, 'essentials', ctx.essentials)])} ${offLow}`,
+            `${slots.probabilityRuleFactLimitAny(WIDE_FUTURES, true, ctx.essentials)} ${longest([offLow, ...selves.map((self) => slots.probabilityRuleNeverBelow(name, self))])}`,
             low,
           ])}${medApart}`,
         },
@@ -1561,15 +1601,19 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   /** The bundle a half runs: the left's what-if, the right's kept what-if (none where the right half is your plan). */
   const bundleOf = (side: HalfView['side']): readonly WhatIfLeverV6[] => (side === 'alternative' ? whatIf.bundle : rightPick === 'plan' || right === undefined ? [] : right.bundle)
   /** What a half's rule reserve may hold (`ReserveWidths`): a half fixed on your plan's reading reads your plan's draft and
-   *  your plan's rule; any other half your plan's draft and its own copy, both rules (S2), its shown reading, and every
-   *  reading its pick has landed (pass 3: one held in flight from an older bundle never narrows the box at the next landing). */
+   *  your plan's rule; any other half your plan's draft and its own copy, its shown reading, and every reading its pick has
+   *  landed (pass 3: one held in flight from an older bundle never narrows the box at the next landing), and (pass 3b, in
+   *  place of S2's both rules always) each rule that can show on it: your plan's, its copy's (the run pending in flight
+   *  included), the reading it shows, and every reading its pick has landed. */
   const widthsFor = (side: HalfView['side'], r: RuleSide): ReserveWidths => {
     const planFixed = selvesFor(side).length === 1
-    const own = planFixed ? null : copyOf(bundleOf(side))
+    const bundle = bundleOf(side)
+    const own = planFixed ? null : copyOf(bundle)
     const drafts = own === null ? [answer.draft] : [answer.draft, own]
     const held = planFixed ? [] : side === 'alternative' ? (whatIf.heldRules ?? []) : (right?.heldRules ?? [])
     const shown = [...(r.src.kind === 'read' ? [r.src.summary.facts] : []), ...held]
-    return widthsOf(drafts, planFixed ? [styleOfSource(r.src)] : ALL_STYLES, shown)
+    const can = new Set<SpendingStyleKind | undefined>([styleOfSource(r.src), planStyle, own?.spendingStyle?.style, styleOfBundle(bundle), ...held.map((f) => f.style)])
+    return widthsOf(drafts, planFixed ? [styleOfSource(r.src)] : ALL_STYLES.filter((s) => can.has(s)), shown)
   }
   const ruleRowFor = (side: HalfView['side'], r: RuleSide | null): ReadingRow | undefined => (r === null ? undefined : ruleRowOf(side, r, ruleCtx, selvesFor(side), widthsFor(side, r)))
   /** Your plan's rows, for either half (the rule row carries that half's id). */

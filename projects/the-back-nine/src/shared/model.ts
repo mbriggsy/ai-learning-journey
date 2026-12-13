@@ -1474,17 +1474,18 @@ export const RULE_LIMIT = { none: 0, lower: 1, essentials: 2 } as const
  *  year off its limits) can sit closer than that; the most that does is join one such future to a count. */
 export const RULE_RATIO_TOLERANCE = 1e-9
 
-/** One of the household's bases on the limit the pinned caption names ({@link SpendingRuleFacts.deepest}'s `limit`):
- *  what binds there, its dollars, the plan's living spending in that base, and their ratio, so the screen divides
- *  nothing. */
+/** One of the household's bases on the limit the pinned caption names ({@link SpendingRuleFacts.deepest}'s `limit`), read
+ *  over every year the rule has terms for that base with something cuttable in it (at the cent): what binds, and the
+ *  binding limit's dollars and the plan's living spending, each as its lowest and highest over those years (equal on a
+ *  level budget). Every year the caption's count includes lies inside these ranges. */
 export interface RuleLimitBase {
-  /** Floor and Ceiling's lower limit, where its lowest living spending stands above the essentials at the cent; else
-   *  the essentials (Guardrails always). */
-  readonly kind: 'lower' | 'essentials'
-  readonly limit: number
-  readonly plan: number
-  /** `limit ÷ plan`. */
-  readonly ratio: number
+  /** Floor and Ceiling's lower limit in every such year (its lowest living spending above the essentials at the cent),
+   *  the essentials in every such year (Guardrails always), or each in some (`both`). */
+  readonly kind: 'lower' | 'essentials' | 'both'
+  readonly limitLow: number
+  readonly limitHigh: number
+  readonly planLow: number
+  readonly planHigh: number
 }
 
 /** A rule's reading that could not be read (R16): the plan-as-entered answer stands, and the row says why. */
@@ -1509,19 +1510,19 @@ export interface SpendingRuleFacts {
    *  many futures the median is over. `undefined` when no such age falls inside the run. */
   readonly drift: { readonly age: number; readonly year: number; readonly ratio: number; readonly living: number } | undefined
   /** FACT 2, the cuts. Guardrails: futures whose spending was cut at least once outside fact 4's window.
-   *  Floor and Ceiling: futures that spent at the rule's limit in some year, the lower bound or the essentials. */
+   *  Floor and Ceiling: futures with a bound EVENT in some year (its multiplier at the lower bound, or asking below the
+   *  essentials), which fires even where nothing is cuttable and the year spends at the plan; no sentence prints it (pass
+   *  3b: the page counts {@link yearOnLimitFutures}); only the measure record's script reads it. */
   readonly cutFutures: number
   /** Guardrails only (pass 3, the review's blocker 3): futures with at least one of its cuts, counted once, the
    *  after-death window included (`cuts > 0`). The pair caption's count, where "at least one of its cuts" names every
    *  cut; {@link cutFutures} keeps fact 2's own words ("not counting cuts in the year one of you is left on your own…").
    *  `undefined` for Floor and Ceiling. */
   readonly anyCutFutures: number | undefined
-  /** Floor and Ceiling only: of {@link cutFutures}, how many met each limit (a future can meet both). */
-  readonly atLowerBoundFutures: number | undefined
-  readonly atEssentialsFutures: number | undefined
   /** Both rules (pass 3, the review's blocker 1): futures with ANY year on a limit, read at the cent on what the year
    *  spent (`SpendingRuleRead.yearOnLimit`), in either of the household's bases: Floor and Ceiling's lower limit or the
-   *  essentials. The pinned caption's count ("have a year cut to" a limit). Never `cutFutures`, `atLowerBoundFutures` or
+   *  essentials. The pinned caption's count ("have a year cut to" a limit), and since pass 3b Floor and Ceiling's count
+   *  of futures at its lowest everywhere (fact 2 off a limit, the pair's lead). Never `cutFutures` or
    *  `yearsAtEssentials`, which count bound EVENTS (attack 4). */
   readonly yearOnLimitFutures: number
   /** FACT 2's depth: the 1-in-10 deepest year over ALL futures (nearest rank on each future's lowest ratio), as the
@@ -1535,17 +1536,19 @@ export interface SpendingRuleFacts {
    *    the earliest low year in that base, then the lowest future index.
    *  - `futuresAtOrBelow`: how many futures, over ALL futures, have a lowest ratio at or below the pick's, compared within
    *    {@link RULE_RATIO_TOLERANCE} (a tie at a limit splits by a float step: 0.82 and 0.8200000000000001 at a lower share
-   *    of 0.18). Never `cutFutures` or `atLowerBoundFutures`, which count bound EVENTS. Off a limit it is at least the
-   *    nearest rank (ties above it join): the tie's count form reads it.
+   *    of 0.18). Never `cutFutures`, which counts bound EVENTS. Off a limit it is at least the nearest rank (ties above
+   *    it join): the tie's count form reads it.
    *  - `atLimit`: what the representative's lowest year actually spent (`SpendingRuleRead.lowestAtLimit`): Floor and
    *    Ceiling's lower limit, the essentials, or neither.
    *  - `alone`: off a limit only, whether the representative's lowest year had one person living (set at fold time);
    *    `undefined` on a limit, where the caption prints each base's own figures and never the year's base.
-   *  - `limit`: on a limit only, what binds in each of the household's bases ({@link RuleLimitBase}): the two of you
-   *    (everyone living), and one of you (`undefined` for a household of one). A base is present only where something is
-   *    cuttable in it. The WHOLE is `undefined` unless every present base's kind, limit and plan are the same at the cent
-   *    in every year the rule has terms for that base: on a budget whose lines change over the years no one year's
-   *    dollars are true of the sentence. Never the picked future's own year. */
+   *  - `limit`: on a limit only, what binds in each of the household's bases ({@link RuleLimitBase}, its dollars as a
+   *    range over the base's years, pass 3b: never withheld because something moves): the two of you (everyone living),
+   *    and one of you (`undefined` for a household of one). A base is absent only where nothing is cuttable in any of
+   *    its years; the WHOLE is `undefined` only where neither base has anything cuttable. `lowerRatio`: Floor and
+   *    Ceiling's lower limit as a share of the plan's living spending (1 less the rule's own lower share), wherever it
+   *    binds in some year of either base; `undefined` where it never does (and for Guardrails). Never the picked future's
+   *    own year. */
   readonly deepest:
     | {
         readonly ratio: number
@@ -1555,7 +1558,7 @@ export interface SpendingRuleFacts {
         readonly futuresAtOrBelow: number
         readonly atLimit: 'lower' | 'essentials' | 'none'
         readonly alone: boolean | undefined
-        readonly limit: { readonly couple: RuleLimitBase | undefined; readonly alone: RuleLimitBase | undefined } | undefined
+        readonly limit: { readonly couple: RuleLimitBase | undefined; readonly alone: RuleLimitBase | undefined; readonly lowerRatio: number | undefined } | undefined
       }
     | undefined
   /** FACT 3: futures that still run out under the rule. */

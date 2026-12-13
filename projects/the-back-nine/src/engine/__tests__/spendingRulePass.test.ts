@@ -1395,7 +1395,7 @@ describe('the wire carries Distribution.rule field by field, its unread shape in
     read(direct.rule) // a real read, so every field is compared below
     const wire = runEngine(p, 21)
     if (wire.kind !== 'resolved' || wire.rule === undefined || 'unread' in wire.rule) throw new Error('[test] expected a resolved wire with a read rule')
-    // Packed as typed arrays, its 21 buffers distinct (each joins the transfer list).
+    // Packed as typed arrays, each buffer distinct (each joins the transfer list).
     expect(wire.rule.depletionYears).toBeInstanceOf(Int32Array)
     expect(wire.rule.lowestRatio).toBeInstanceOf(Float64Array)
     expect(new Set(ruleWireBuffers(wire.rule)).size).toBe(28)
@@ -1815,7 +1815,7 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
   })
 
   it('pass 3: a year on a limit is ANY year from the start, not the lowest one (the review’s blocker 1); the boundaries the review named', () => {
-    const bins = newRuleReadingBins(4, 6)
+    const bins = newRuleReadingBins(5, 6)
     // Guardrails, a couple then one of them on their own. Years 0 to 2: $80,000 with $24,000 cuttable (essentials $56,000,
     // 70%); the couple's years are cut to $57,600 (72%), above their essentials. Years 3 and 4: one person's $60,000 with
     // $15,000 cuttable (essentials $45,000, 75%), and the multiplier carried leaves it AT those essentials. Its lowest year
@@ -1843,9 +1843,14 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: [even, even, even], facts: FACTS, tally: tallyOf([1, 0.85, 1], [80_000, 68_000, 80_000], fill(3, 80_000)) }, 3, NEVER_DEPLETED)
     // `ranOutPastCutAge`'s `>=`: the first person 78 in year 0 runs out in year 2, at exactly 80, the cut's age: past it.
     foldRuleFuture(bins, 3, { rule: GUARDRAILS, terms: [couple, couple, couple], facts: { ...FACTS, firstPersonAge: 78 }, tally: tallyOf([1, 0.9, 0.9], [80_000, 80_000 - 8_000, 80_000 - 8_000], fill(3, 80_000)) }, 5, 2)
+    // Pass 3b (the six-lens review's S4): less than a cent cuttable is nothing cuttable, the grain the limit's dollars are
+    // read on. $0.004 cuttable and a year at its "essentials" ($79,999.996) reads as on no limit.
+    const sliver = { netUnclamped: 50_000, living: 80_000, cuttable: 0.004 }
+    foldRuleFuture(bins, 4, { rule: GUARDRAILS, terms: [sliver, sliver], facts: FACTS, tally: tallyOf([1, 0.99999995], [80_000, 80_000 - 0.004], fill(2, 80_000)) }, 2, NEVER_DEPLETED)
     expect(bins.lowestAtLimit.slice(0, 3)).toEqual([RULE_LIMIT.none, RULE_LIMIT.none, RULE_LIMIT.lower])
-    expect(bins.yearOnLimit).toEqual([1, 0, 1, 0])
-    expect(bins.ranOutPastCutAge).toEqual([0, 0, 0, 1])
+    expect(bins.lowestAtLimit[4]).toBe(RULE_LIMIT.none)
+    expect(bins.yearOnLimit).toEqual([1, 0, 1, 0, 0])
+    expect(bins.ranOutPastCutAge).toEqual([0, 0, 0, 1, 0])
   })
 
   it('pass 3 on real runs: each new fact recounts from the reading’s own per-future arrays; a future whose lowest year is on a limit always has a year on one, and on `budgetguardrails` some futures have one with their lowest year off it; the pick’s representative sits in the tie', () => {

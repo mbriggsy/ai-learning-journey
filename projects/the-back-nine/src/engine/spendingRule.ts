@@ -611,8 +611,6 @@ export function reduceRuleFacts(
 
   let cutFutures = 0
   let anyCut = 0
-  let atLower = 0
-  let atEssentials = 0
   let afterDeath = 0
   let onLimit = 0
   let runOuts = 0
@@ -625,12 +623,9 @@ export function reduceRuleFacts(
       if ((read.cuts[i] ?? 0) - (read.cutsAfterDeath[i] ?? 0) > 0) cutFutures++
       if ((read.cuts[i] ?? 0) > 0) anyCut++
       if ((read.cutsAfterDeath[i] ?? 0) > 0) afterDeath++
-    } else {
-      const lower = (read.yearsAtLowerBound[i] ?? 0) > 0
-      const essentials = (read.yearsAtEssentials[i] ?? 0) > 0
-      if (lower) atLower++
-      if (essentials) atEssentials++
-      if (lower || essentials) cutFutures++
+    } else if ((read.yearsAtLowerBound[i] ?? 0) > 0 || (read.yearsAtEssentials[i] ?? 0) > 0) {
+      // Bound events, the measure record's count; no sentence prints it (`SpendingRuleFacts.cutFutures`).
+      cutFutures++
     }
     const ranOut = read.depletionYears[i] !== NEVER_DEPLETED
     if (ranOut) {
@@ -671,7 +666,7 @@ export function reduceRuleFacts(
         futuresAtOrBelow,
         atLimit,
         alone: atLimit === 'none' ? read.lowestAlone[rep] === 1 : undefined,
-        limit: atLimit === 'none' ? undefined : levelLimit(read),
+        limit: atLimit === 'none' ? undefined : limitRanges(read),
       }
     }
   }
@@ -695,8 +690,6 @@ export function reduceRuleFacts(
     drift,
     cutFutures,
     anyCutFutures: guardrails ? anyCut : undefined,
-    atLowerBoundFutures: guardrails ? undefined : atLower,
-    atEssentialsFutures: guardrails ? undefined : atEssentials,
     yearOnLimitFutures: onLimit,
     deepest,
     runOuts,
@@ -728,37 +721,53 @@ function tieRepresentative(read: SpendingRuleRead, level: number, pick: number):
   return rep < 0 ? pick : rep
 }
 
-/** Pass 3 (the review's blocker 2): what binds in each of the household's bases, where it is the same in every year the
- *  rule has terms for that base ({@link RuleLimitBase}); `undefined` (no dollars) where any present base's kind, limit
- *  or plan differs at the cent between two such years, or where no base has anything cuttable. */
-function levelLimit(read: SpendingRuleRead): NonNullable<SpendingRuleFacts['deepest']>['limit'] {
+/** Pass 3b (the six-lens review's S1, F1, F2, F5): what binds in each of the household's bases and its dollars as a
+ *  range ({@link RuleLimitBase}), never withheld because something moves; Floor and Ceiling's lower limit as a share
+ *  wherever it binds. `undefined` only where neither base has anything cuttable in any year. */
+function limitRanges(read: SpendingRuleRead): NonNullable<SpendingRuleFacts['deepest']>['limit'] {
   const fc = read.style === 'floor-and-ceiling'
-  const couple = levelBase(read.couplePlanLivingByYear, fc ? read.coupleLowerLimitByYear : undefined, read.coupleEssentialsByYear)
-  const alone = levelBase(read.survivorPlanLivingByYear, fc ? read.survivorLowerLimitByYear : undefined, read.survivorEssentialsByYear)
-  if (couple === null || alone === null || (couple === undefined && alone === undefined)) return undefined
-  return { couple, alone }
+  const couple = baseRange(read.couplePlanLivingByYear, fc ? read.coupleLowerLimitByYear : undefined, read.coupleEssentialsByYear)
+  const alone = baseRange(read.survivorPlanLivingByYear, fc ? read.survivorLowerLimitByYear : undefined, read.survivorEssentialsByYear)
+  if (couple === undefined && alone === undefined) return undefined
+  return { couple: couple?.base, alone: alone?.base, lowerRatio: couple?.lowerRatio ?? alone?.lowerRatio }
 }
 
-/** One base's binding limit across its years: the base's figure where every year with terms reads the same kind, limit and
- *  plan at the cent; `undefined` where the base has no year with terms (a household of one's one-person base) or nothing
- *  cuttable; `null` where two years differ (or a year with a plan figure lacks its essentials: a defect read as "no one
- *  figure", never a guess). `lowest` is Floor and Ceiling's lowest living spending by year (`undefined` for Guardrails,
- *  which has only the essentials). */
-function levelBase(plan: readonly number[], lowest: readonly number[] | undefined, essentials: readonly number[]): RuleLimitBase | undefined | null {
-  let first: RuleLimitBase | undefined
+/** One base over its years: every year with terms and something cuttable at the cent (its plan above its essentials,
+ *  the same grain `limitSpentAt` reads), the binding limit (`lowest`, Floor and Ceiling's lowest living spending, where it
+ *  stands above the essentials at the cent, else the essentials; Guardrails passes no `lowest`), its lowest and highest
+ *  dollars and the plan's, what binds, and the lower limit's share in a year it binds (`lowest ÷ plan`, 1 less the rule's
+ *  own lower share). `undefined` where no year qualifies (a household of one's one-person base, nothing cuttable). */
+function baseRange(
+  plan: readonly number[],
+  lowest: readonly number[] | undefined,
+  essentials: readonly number[],
+): { readonly base: RuleLimitBase; readonly lowerRatio: number | undefined } | undefined {
+  let limitLow = Infinity
+  let limitHigh = -Infinity
+  let planLow = Infinity
+  let planHigh = -Infinity
+  let lowerYears = 0
+  let essentialsYears = 0
+  let lowerRatio: number | undefined
   for (let t = 0; t < plan.length; t++) {
     const L = plan[t] ?? RULE_NO_VALUE
-    if (L === RULE_NO_VALUE) continue
     const E = essentials[t] ?? RULE_NO_VALUE
-    const low = lowest === undefined ? E : (lowest[t] ?? RULE_NO_VALUE)
-    if (E === RULE_NO_VALUE || low === RULE_NO_VALUE) return null
-    const kind = lowest !== undefined && toCents(low - E) > 0 ? 'lower' : 'essentials'
-    const limit = kind === 'lower' ? low : E
-    if (first === undefined) first = { kind, limit, plan: L, ratio: limit / L }
-    else if (kind !== first.kind || toCents(limit - first.limit) !== 0 || toCents(L - first.plan) !== 0) return null
+    if (L === RULE_NO_VALUE || E === RULE_NO_VALUE || !(toCents(L - E) > 0)) continue
+    const low = lowest === undefined ? RULE_NO_VALUE : (lowest[t] ?? RULE_NO_VALUE)
+    const lower = low !== RULE_NO_VALUE && toCents(low - E) > 0
+    const limit = lower ? low : E
+    if (lower) {
+      lowerYears++
+      lowerRatio ??= low / L
+    } else essentialsYears++
+    limitLow = Math.min(limitLow, limit)
+    limitHigh = Math.max(limitHigh, limit)
+    planLow = Math.min(planLow, L)
+    planHigh = Math.max(planHigh, L)
   }
-  if (first === undefined || !(toCents(first.plan - first.limit) > 0)) return undefined
-  return first
+  if (lowerYears + essentialsYears === 0) return undefined
+  const kind = essentialsYears === 0 ? 'lower' : lowerYears === 0 ? 'essentials' : 'both'
+  return { base: { kind, limitLow, limitHigh, planLow, planHigh }, lowerRatio }
 }
 
 // ---------------------------------------------------------------------------
@@ -1215,13 +1224,14 @@ export function foldRuleFuture(bins: RuleReadingBins, p: number, pass: Pick<Rule
 }
 
 /** What a year's recorded living spending stood at ({@link RULE_LIMIT}): Floor and Ceiling's lower limit
- *  (`(1 − lowerShare) × L`), the year's essentials (`L − X`, only where something is cuttable), or neither, each read at the
- *  cent on the dollars the year SPENT, so a bound event the essentials held above reads as the essentials (attack 4).
- *  Where the two limits are the same dollars, the lower limit. A year with no terms or no living spending: neither. */
+ *  (`(1 − lowerShare) × L`), the year's essentials (`L − X`, only where a cent or more is cuttable: the grain the limit's
+ *  dollars are read on, `baseRange`), or neither, each read at the cent on the dollars the year SPENT, so a bound event
+ *  the essentials held above reads as the essentials (attack 4). Where the two limits are the same dollars, the lower
+ *  limit. A year with no terms or no living spending: neither. */
 function limitSpentAt(rule: SpendingRule, terms: SpendingRuleYearTerms | undefined, ruleLiving: number): number {
   if (terms === undefined || !(terms.living > 0)) return RULE_LIMIT.none
   if (rule.style === 'floor-and-ceiling' && toCents(ruleLiving - (1 - rule.lowerShare) * terms.living) <= 0) return RULE_LIMIT.lower
-  if (terms.cuttable > 0 && toCents(ruleLiving - (terms.living - terms.cuttable)) <= 0) return RULE_LIMIT.essentials
+  if (toCents(terms.cuttable) > 0 && toCents(ruleLiving - (terms.living - terms.cuttable)) <= 0) return RULE_LIMIT.essentials
   return RULE_LIMIT.none
 }
 

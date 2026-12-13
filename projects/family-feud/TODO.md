@@ -26,21 +26,16 @@
   Goff Sun 1:00 @ATL. If Mahomes is the call, he goes in before Thu 8:15. Waivers clear Wed ~03:15 ET, so claims go in
   Tuesday: run `external_projections.py --week 13` then. Week 14 byes ARI, DAL: none of ours.
 
-- 🚨 **NEW LAPTOP (2026-11-19): NONE of the four scheduled tasks exist here** (`Get-ScheduledTask`, re-checked 11-27), and the
-  Dell is dead, so nothing has run since Mon 11-16 night; `GAMEDAY.md`'s newest entry is 11-15. **Install them when Briggsy
-  says go ("not just yet, we will shortly", 11-19).** Checked 11-27: `gameday_check.py --stdout` runs live with no cargo;
-  sleep on AC is already never (`powercfg`); `jinja2` is still missing; **there is no G: drive** (the Google Drive app is
-  gone since 11-23), so `DRIVE_DIR` in `scripts/build_newsletter.py` points nowhere: settle that before the newsletter
-  goes in. In order: (1) bring back the three Dell files never committed: `DRAFT_ALERTS.md`,
-  `GAMEDAY.md` and `family-feud-newsletter.html`, from `~/.claude/wip/ai-learning-journey-uncommitted-2026-11-16.patch` (apply ONLY
-  its `projects/family-feud/` hunks; its B9 hunks were committed on 11-16); (2) the git-ignored cargo is in Drive `Claude backup -
-  project assets\ai-learning-journey-ignored-assets-2026-11-16.tar` (`projects/family-feud/newsletter`, 1,521 files, as of 11-16
-  17:50); (3) the Python add-ons the scripts import (`jinja2`, `reportlab`, `pypdf`, `defusedxml`) into the one Python 3.14 (never
-  a second Python: the installers bake in whichever `python` resolves first). **`tzdata` was also missing and is now
-  installed (11-22):** without it `gameday_check.py` dies at import on `ZoneInfo("America/New_York")`, because Windows has
-  no time-zone database of its own; (4) `scripts\install-mule.ps1`, `-watcher`,
-  `-newsletter`, `-gameday`, each from PowerShell with `-NoProfile -ExecutionPolicy Bypass -File`. The 11-17 to 11-19
-  Daily Feuds were never printed (Drive `Daily Feud`'s newest is `2026-11-16-edition-95.html`).
+- **The four scheduled jobs are RETIRED (Briggsy, 2026-12-13: "feud jobs are retired - they've served their
+  mission").** The mule, the draft watcher, the newsletter and game day are installed on no machine and never go
+  back in: no restore step installs them (RESTORE.md's step 10b was removed the same day) and no session lists
+  them as owed. This retires the jobs, not the project: `python scripts/gameday_check.py --stdout` still runs live
+  by hand, and on a fresh machine it needs `python -m pip install tzdata` first (Windows has no time-zone database,
+  so it dies at import on `ZoneInfo("America/New_York")`). **Cleanup owed by the next Feud session:** delete the
+  three scheduled-task landmines under "Tooling on this machine" (the UTC `StartBoundary`, the mule missing runs
+  while the laptop sleeps, a dead battery skipping game day) and CLAUDE.md's two scheduled-task notes (lines
+  90-94), after checking each lesson is already in `docs/insights/`; then decide with the code open whether
+  `scripts/install-*.ps1` and the job scripts are deleted too.
 
 - 🚨 **IR lock:** if Maye's tag ever changes from Out, Sleeper silently blocks EVERY lineup swap until he leaves IR
   (skill: *An ineligible man in an IR slot*), and the roster is full (16 + 1 IR), so leaving IR needs a drop first.

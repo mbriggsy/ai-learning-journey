@@ -1622,6 +1622,12 @@ export interface SpendingRuleFacts {
    *  `Infinity` or `NaN`) for a household of one and where no year hands a value. The screen quotes a figure only where the
    *  two ends print alike. */
   readonly survivorEssentials?: { readonly low: number; readonly high: number }
+  /** R9's floor with everyone living (pass 5: the promise's first figure is the engine's, as the one-person figure is):
+   *  `SpendingRuleRead.coupleEssentialsByYear`, its lowest and highest over every year that hands the rule everyone's
+   *  terms; a household of one's floor sits here. ABSENT where no year hands a value, on the same rules as
+   *  {@link survivorEssentials}. The engine holds the hold figure at the year's spending, so a spending below the hold
+   *  reads here as the spending, never as the hold. */
+  readonly coupleEssentials?: { readonly low: number; readonly high: number }
 }
 
 /** A spending rule's reading as a screen shows it (map gap 9; R11, R13, R14, R16): the rule pass's own count in the

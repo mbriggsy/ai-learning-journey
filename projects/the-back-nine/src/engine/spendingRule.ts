@@ -689,16 +689,11 @@ export function reduceRuleFacts(
     }
   }
 
-  // R9's one-person floor (pass 4): the plan's own essentials for one person, over every year that hands the rule one
-  // person's terms (the by-year figure is a plan figure, the same in every future). None for a household of one, whose
-  // survivor array holds no value in any year.
-  let aloneLow = Number.POSITIVE_INFINITY
-  let aloneHigh = Number.NEGATIVE_INFINITY
-  for (const v of read.survivorEssentialsByYear) {
-    if (v === RULE_NO_VALUE || !Number.isFinite(v)) continue
-    if (v < aloneLow) aloneLow = v
-    if (v > aloneHigh) aloneHigh = v
-  }
+  // R9's floors (passes 4 and 5): the plan's own essentials with everyone living (a household of one's sit here) and with
+  // one person living, each over every year that hands the rule that base's terms (the by-year figure is a plan figure,
+  // the same in every future). A base with no value in any year is absent (the one-person base for a household of one).
+  const together = essentialsSpan(read.coupleEssentialsByYear)
+  const alone = essentialsSpan(read.survivorEssentialsByYear)
 
   return {
     style: read.style,
@@ -715,8 +710,22 @@ export function reduceRuleFacts(
     survivorDrift,
     lostFutures: lost,
     lostFuturesAbovePlan: lostAbove,
-    ...(aloneLow <= aloneHigh ? { survivorEssentials: { low: aloneLow, high: aloneHigh } } : {}),
+    ...(together !== undefined ? { coupleEssentials: together } : {}),
+    ...(alone !== undefined ? { survivorEssentials: alone } : {}),
   }
+}
+
+/** A by-year essentials array's lowest and highest over the years that hold a value; `undefined` where none does (never
+ *  `Infinity` on the wire). */
+function essentialsSpan(byYear: readonly number[]): { readonly low: number; readonly high: number } | undefined {
+  let low = Number.POSITIVE_INFINITY
+  let high = Number.NEGATIVE_INFINITY
+  for (const v of byYear) {
+    if (v === RULE_NO_VALUE || !Number.isFinite(v)) continue
+    if (v < low) low = v
+    if (v > high) high = v
+  }
+  return low <= high ? { low, high } : undefined
 }
 
 /** Pass 3 (the review's blocker 4, attack 3 off a limit): the future whose lowest year stands for the pick's level, taken

@@ -8115,8 +8115,11 @@ export const slots = {
   // --- Act 6 · RC4, Probability (`probabilityView.ts`) and the Odds by stop year chart ---
   /** The survivor row under a ring: the count through the X-of-10 slots. `rule`: the side's run holds a spending style,
    *  and the engine reads the survivor count on spending as entered (`buildSurvivorReading`), so the row says it is
-   *  without the rule (pass 4, the Caddie's re-read: it sat under "With Guardrails: 9 of 10" and read as the rule's). */
-  probabilitySurvivorRow: (count: string, rule?: string): string => (rule === undefined ? `As the survivor: ${count}` : `As the survivor, without ${rule}: ${count}`),
+   *  without the rule (pass 4, the Caddie's re-read: it sat under "With Guardrails: 9 of 10" and read as the rule's).
+   *  "Without it", never the rule's name again (pass 5): the rule's own row sits above it in the same half, and with the
+   *  name a count at the ceiling wrapped to two lines at 1440 (385 px, and 432 px with the longer name, in a 363 px half),
+   *  so the row's reserve held an empty line under every count. */
+  probabilitySurvivorRow: (count: string, rule?: string): string => (rule === undefined ? `As the survivor: ${count}` : `As the survivor, without it: ${count}`),
   /** The essentials row under a ring. */
   probabilityEssentialsRow: (count: string): string => `Essentials only: ${count}`,
   /** The difference line: the two printed counts and nothing else. */
@@ -8163,8 +8166,10 @@ export const slots = {
   /** Whose ages a fact names, in the possessive. */
   probabilityRuleWhose: (name: string): string => (name === '' ? 'your' : `${name}’s`),
   /** The ONE price figure, fact 1's form (the veto's figure, Guardrails only, where the drift prints below 100%). Each
-   *  caption's first sentence names the rule, so it reads alone under both halves. */
-  probabilityRuleDrift: (rule: string, share: string, self: string, when: string): string => `With ${rule}, the typical future spends ${share} of what ${self} spends ${when}.`,
+   *  caption's first sentence names the rule, so it reads alone under both halves. "At most" (pass 5, the second panel): a
+   *  future that has run out counts at what it last spent, so the share is an upper bound, and fact 1's hedge sits under
+   *  the fold; the caption says which way it can be off. */
+  probabilityRuleDrift: (rule: string, share: string, self: string, when: string): string => `With ${rule}, the typical future spends at most ${share} of what ${self} spends ${when}.`,
   /** The ONE price figure, the 1-in-10 low year, where that year sits on NO limit (the caption council, 2026-12-12: there
    *  "1 in 10 … or less" is a true percentile). Both dollar figures on a $100 grain; the pair is that future's own lowest
    *  year. `base`: on a couple, whose the DOLLARS are, the two of you's or one of you's (that year had one person living,
@@ -8348,9 +8353,10 @@ export const slots = {
   probabilityRuleFactDriftNone: (whose: string, couple: boolean): string =>
     `Not read: this run has no year at ${whose} 80, 85 or 90 in which at least half the futures still have ${couple ? 'one of you' : 'you'} living.`,
   /** Fact 2, Guardrails: futures with one of the rule's own cuts, outside fact 4's window (a couple only has that window);
-   *  a skipped inflation raise is not one of its cuts (it shows in fact 1's drift). */
-  probabilityRuleFactCuts: (futures: string, plural: boolean, couple: boolean): string =>
-    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} at least one of its cuts${couple ? ', not counting cuts in the year one of you is left on your own or the three years after (below)' : ''}. Years it skips the raise for inflation are not counted here; they show in the typical spending above.`,
+   *  a skipped inflation raise is not one of its cuts (it shows in fact 1's drift), said only where the side's Guardrails
+   *  skips the raise (`skip`, pass 5: with the skip off the sentence described something that never happens). */
+  probabilityRuleFactCuts: (futures: string, plural: boolean, couple: boolean, skip: boolean): string =>
+    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} at least one of its cuts${couple ? ', not counting cuts in the year one of you is left on your own or the three years after (below)' : ''}.${skip ? ' Years it skips the raise for inflation are not counted here; they show in the typical spending above.' : ''}`,
   /** Fact 2, Floor and Ceiling off a limit (pass 3b, the six-lens review's engine-facts S2): futures with a year that SPENT
    *  at one of its limits, read at the cent (`yearOnLimitFutures`), never its bound events, which fire where nothing is
    *  cuttable and the year spends at the plan. `met` (pass 3c, the 3b verification's sentences N4): the limits those years

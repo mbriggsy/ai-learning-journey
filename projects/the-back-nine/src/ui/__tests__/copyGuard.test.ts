@@ -1628,7 +1628,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     ].join(' '),
     probabilityRuleFactDrift: slots.probabilityRuleFactDrift('when Alex is 90', '85%', 'your plan', 'about 58 in 100 futures', true),
     probabilityRuleFactDriftNone: slots.probabilityRuleFactDriftNone('Alex’s', true),
-    probabilityRuleFactCuts: slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true),
+    probabilityRuleFactCuts: [slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true, true), slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true, false)].join(' '),
     probabilityRuleFactLimitAny: [
       slots.probabilityRuleFactLimitAny('fewer than 1 in 100 futures', true, 'the part of your spending that has to hold', undefined),
       slots.probabilityRuleFactLimitAny('about 4 in 100 futures', true, 'your essentials', 'essentials'),

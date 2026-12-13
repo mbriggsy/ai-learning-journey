@@ -97,7 +97,8 @@ function Row({ row, captionShared }: { readonly row: ReadingRow; readonly captio
   if (row.rule === undefined) {
     return (
       <div className="flex flex-col gap-0.5" data-reading-row="" data-row-kind={row.kind}>
-        <p className="text-body text-stone-900">{row.text}</p>
+        {/* A row whose words can change at a landing (the survivor row under a rule row, pass 5) holds its widest forms. */}
+        {row.textReserve !== undefined ? <Reserved text={row.text} reserve={row.textReserve} className="text-body text-stone-900" /> : <p className="text-body text-stone-900">{row.text}</p>}
         {row.notes.map((n) => (
           <p key={n} className="text-label text-stone-600">
             {n}

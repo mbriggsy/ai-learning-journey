@@ -47,6 +47,11 @@ well-formed value — a boolean, a rectangle, a number, an element — that LOOK
 - Pin a Playwright radio by an attribute that survives the click (`[value="…"]`), never by the state the
   click changes.
 
+> **Out of date (corrected 2026-12-13):** `src/ui/__tests__/twoPaneHonestyFloor.test.ts` and the band whose rule it
+> pinned were deleted with the old answer page at Act 6 · RC4a (`7f56682e9`, 2026-11-24), so the third instrument's
+> worked example has no file today. The lesson stands for any test that reads CSS source text; the chart words are
+> audited today by `e2e/hcTextAudit.ts` (`hcAudit`, `hcTextFailures`).
+
 ## Key Insight
 
 - **Run the negative control on any instrument before trusting its positive.** If a check cannot return

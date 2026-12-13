@@ -67,6 +67,14 @@ var R={ rowsPresent: rows.length>=10,
 `teamIsOurs` checks the **team name**, never the account handle. `briggsy007` is Hunter (see
 CLAUDE.md). If the team ever gets renamed, re-read it from `/rosters` + `/users`. Don't guess.
 
+🚨 **Sleeper's BETA layout is NOT mapped, and this self-test fails on it** (measured 2026-12-13, the day
+Briggsy switched it on to try it). With the beta on, `/leagues/<id>/team` redirects to
+`/beta/leagues/<id>/team`, a different page underneath: **zero** `.team-roster-item` rows, no
+`a.link-button.cell-position`, Tailwind-style class names (`dls-*`, `typography-*`), and React handlers
+under `__reactProps$…` instead of `__reactEventHandlers$…` (so `hp()` above finds nothing). Every selector
+in *In season* below was measured on the classic layout. On a `/beta/` URL: stop, and either have the
+classic layout switched back or re-map from scratch before any click. Reads through the API are unaffected.
+
 ### Lineup swap — `/team`
 
 | step | click THIS node | oracle |

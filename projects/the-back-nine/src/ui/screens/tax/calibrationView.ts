@@ -180,6 +180,10 @@ export interface CalibrationInput {
   readonly answerKey?: string | null
   /** Where the brokerage payouts the run counts come from (`taxableYield.ts`): the estimate, typed forms, or both. */
   readonly yieldSource?: YieldSource
+  /** R23's line (gap 9's U9), where the plan holds a spending style: both areas are your plan with spending as entered
+   *  (a rule moves pre-tax draws and so the room under a line). The notes' last line on the figured view; null or absent
+   *  with none. */
+  readonly ruleClause?: string | null
 }
 
 export type YieldSource = 'estimate' | 'forms' | 'mixed'
@@ -654,7 +658,7 @@ export function calibrationView(input: CalibrationInput): CalibrationView {
     heading: years[index]!.text,
     readout,
     chartNotes,
-    notes: trayNote,
+    notes: [...trayNote, ...(input.ruleClause != null ? [input.ruleClause] : [])],
     updating: plan.updating || (without?.updating ?? false),
   }
 }

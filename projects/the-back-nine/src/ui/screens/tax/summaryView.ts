@@ -72,7 +72,9 @@ export function compactDollars(dollars: number): string {
   return formatDeltaDollar(v)
 }
 
-export function summaryView(snapshot: MemoryModelSnapshot): SummaryView {
+/** `ruleClause`: R23's line (gap 9's U9), where the plan holds a spending style (the solve ranks on your plan with spending
+ *  as entered, KTD10); the bars' footnotes' last line. */
+export function summaryView(snapshot: MemoryModelSnapshot, ruleClause: string | null = null): SummaryView {
   const solve = snapshot.solve
   if (solve.kind !== 'committed' || solve.payload.kind !== 'recommended') return { kind: 'waiting', words: copy.taxStratWaiting, action: copy.taxStratToStrategies }
   const healthcarePriced = spineMedicarePriced(snapshot.draft)
@@ -107,6 +109,6 @@ export function summaryView(snapshot: MemoryModelSnapshot): SummaryView {
     ...(view.grade.deltaQualifier !== undefined ? { qualifier: view.grade.deltaQualifier } : {}),
     ...(view.grade.shapeNote !== undefined ? { shapeNote: view.grade.shapeNote } : {}),
     description: copy.taxStratSummaryDescription,
-    footnotes: [...view.disclosures.map((d) => d.text), ...(!speaksState && stateClause !== null ? [stateClause] : [])],
+    footnotes: [...view.disclosures.map((d) => d.text), ...(!speaksState && stateClause !== null ? [stateClause] : []), ...(ruleClause !== null ? [ruleClause] : [])],
   }
 }

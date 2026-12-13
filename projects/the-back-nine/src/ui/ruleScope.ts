@@ -1,0 +1,94 @@
+/**
+ * src/ui/ruleScope.ts: R23's line for every screen that stays on spending as entered (gap 9's U9). The headline, the
+ * date, the solver and every table lane run without the spending rule (KTD10); the rule's own reading shows only on
+ * Retirement → Analysis → Probability and in Retirement Details' rule chart. Each page's host asks here for the one line
+ * that names the rule, says the page's figures are with spending as entered, without it, and says where its reading is.
+ * A plan, run or pair that holds no style gets null, and its page prints nothing new. No line claims a direction, except
+ * Snapshot's ring card where the headline's own run reads the rule's count lower (`planRuleLower`, the shared lead's own
+ * test).
+ */
+import { spendingRuleBuildForRun } from '@intake/intakeMap'
+import type { ModelAnswer } from '@store/memoryModel'
+import type { SpendingStyleKind, WhatIfLeverV6 } from '@shared/model'
+import type { BandPlanClockAnchor } from './bandAnnotations'
+import { copy, slots } from './copy'
+import { planRuleDateWhere, planRuleLower } from './screens/retirement/probabilityView'
+import { planRuleName, styleName, styleOfBundle } from './spendingStyleName'
+
+type Resolved = Extract<ModelAnswer, { kind: 'headline' | 'date' }>
+const resolved = (answer: ModelAnswer): Resolved | null => (answer.kind === 'headline' || answer.kind === 'date' ? answer : null)
+
+/** Where your plan's rule reading is: Probability, and Retirement Details' rule chart where the plan's style builds a rule
+ *  (the same build the run spreads the rule from, so the pointer never names a chart the menu does not offer). */
+function planWhere(answer: Resolved, rule: string): string {
+  return slots.ruleScopePlanWhere(rule, spendingRuleBuildForRun(answer.draft)?.kind === 'rule')
+}
+
+/** A page that draws your plan's own run (Cash Flows on your plan, Social Security, Stress Test, Health Care, Tax →
+ *  Calibration, Blueprint → Goals). */
+export function planRuleScope(answer: ModelAnswer): string | null {
+  const a = resolved(answer)
+  const rule = a === null ? null : planRuleName(a.draft)
+  return a === null || rule === null ? null : slots.ruleScopePlan(rule, planWhere(a, rule))
+}
+
+/** Snapshot's ring card, for the whole page: all retired, the "lower" form where the headline's own run reads the rule's
+ *  count lower; still working, the date said exactly as the Analysis tabs' "where" clause says it, at Probability. */
+export function snapshotRuleScope(answer: ModelAnswer, planClock: BandPlanClockAnchor): string | null {
+  const a = resolved(answer)
+  const rule = a === null ? null : planRuleName(a.draft)
+  if (a === null || rule === null) return null
+  if (a.kind === 'date') return slots.ruleScopePlan(rule, planRuleDateWhere(a, planClock, copy.ruleScopeAtProbability) ?? planWhere(a, rule))
+  return (planRuleLower(a) ? slots.ruleScopePlanLower : slots.ruleScopePlan)(rule, planWhere(a, rule))
+}
+
+/** The solver's pages (Tax Strategies' tabs): every strategy ranked and drawn on your plan with spending as entered. */
+export function strategiesRuleScope(answer: ModelAnswer): string | null {
+  const a = resolved(answer)
+  const rule = a === null ? null : planRuleName(a.draft)
+  return a === null || rule === null ? null : slots.ruleScopeStrategies(rule, planWhere(a, rule))
+}
+
+/** What Cash Flows draws: your plan, the picked run (a what-if, the working one or a kept one, or Recommended), or your
+ *  plan beside the what-if open on Analysis. */
+export type CashFlowsRuleRun =
+  | { readonly kind: 'plan' }
+  | { readonly kind: 'what-if'; readonly bundle: readonly WhatIfLeverV6[] }
+  | { readonly kind: 'recommended'; readonly bundle: readonly WhatIfLeverV6[] }
+  | {
+      readonly kind: 'paired'
+      readonly bundle: readonly WhatIfLeverV6[]
+      /** The what-if's name inside a sentence. */
+      readonly whatIfName: string
+      /** KTD16: the what-if differs from your plan only in its spending style (the two tables are identical). */
+      readonly styleOnly: boolean
+      /** The left side is Recommended (the solver's pick, never read with a rule, KTD10). */
+      readonly recommended: boolean
+    }
+
+/** Cash Flows' line for the run it draws: the rule ITS copy holds, never your plan's by default. */
+export function cashFlowsRuleScope(answer: ModelAnswer, run: CashFlowsRuleRun): string | null {
+  const a = resolved(answer)
+  if (a === null) return null
+  const planStyle: SpendingStyleKind | undefined = a.draft.spendingStyle?.style
+  const retired = a.kind === 'headline'
+  if (run.kind === 'plan') return planRuleScope(a)
+  const own = styleOfBundle(run.bundle, planStyle)
+  if (run.kind === 'what-if') return own === undefined ? null : slots.ruleScopeWhatIf(styleName(own), retired)
+  if (run.kind === 'recommended') return own === undefined ? null : slots.ruleScopeRecommended(styleName(own), planWhere(a, styleName(own)))
+  // The pair: both tables drawn with spending as entered, where either side holds a style.
+  if (planStyle === undefined && own === undefined) return null
+  const rule = planStyle === undefined ? styleName(own!) : own === undefined || own === planStyle ? styleName(planStyle) : null
+  // Where the readings are. All retired: each side that holds a rule shows it under its ring on Probability (your plan's on
+  // the right, the what-if's on the left once open there). Still working: only your plan's is read (R12), so a what-if's
+  // rule is said to have no reading.
+  // Recommended beside your plan: only your plan's reading exists.
+  const where = run.recommended
+    ? planStyle !== undefined
+      ? planWhere(a, styleName(planStyle))
+      : ''
+    : retired
+    ? slots.ruleScopePairedWhere(planStyle !== undefined && own !== undefined ? null : rule)
+    : [...(planStyle !== undefined ? [planWhere(a, styleName(planStyle))] : []), ...(own !== undefined ? [copy.ruleScopeWorkingWhatIf] : [])].join(' ')
+  return slots.ruleScopePaired(run.whatIfName, rule, run.styleOnly, where).trimEnd()
+}

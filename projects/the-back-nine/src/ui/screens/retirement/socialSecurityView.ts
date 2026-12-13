@@ -301,6 +301,9 @@ export interface ClaimsNotesInput {
   readonly stateClause: string | null
   /** The plan's age in years (`yearsSincePlanBuilt`): every age and year here is the build year's. */
   readonly planClockYears: number
+  /** R23's line (gap 9's U9), where the plan holds a spending style: every strategy is your plan with spending as
+   *  entered (ranking claim ages under a rule rewards the one that forces more cuts). Null or absent with none. */
+  readonly ruleClause?: string | null
 }
 
 /** On a plan built in an earlier year, the one line that its ages and years are as of that year (the page speaks the
@@ -421,7 +424,7 @@ export function claimsComparisonView(input: ClaimsComparisonInput): ClaimsCompar
   const va = cumulativeChart ? cumulative(ya) : ya
   const vb = cumulativeChart ? cumulative(yb) : yb
   const lattice = niceLattice(Math.max(1, ...va, ...vb))
-  const notes = [...runNotes(meta, input.notes.planClockYears), ...(input.notes.stateClause !== null ? [input.notes.stateClause] : [])]
+  const notes = [...runNotes(meta, input.notes.planClockYears), ...(input.notes.stateClause !== null ? [input.notes.stateClause] : []), ...(input.notes.ruleClause != null ? [input.notes.ruleClause] : [])]
   const series: [ClaimSeries, ClaimSeries] = [
     { id: 'claims-a', name: sa.label, role: 'alternative', points: va.map((value, t) => ({ age: ageAt(t), value })) },
     { id: 'claims-b', name: sb.label, role: 'compared', points: vb.map((value, t) => ({ age: ageAt(t), value })) },
@@ -551,7 +554,7 @@ export function claimsSummaryView(input: ClaimsSummaryInput): ClaimsSummaryView 
   })
   const totals = bars.flatMap((b) => (b.total === null ? [] : [b.total]))
   const lattice = niceLattice(Math.max(1, ...totals))
-  const notes = [...ranOut, ...runNotes(meta, input.notes.planClockYears), ...(input.notes.stateClause !== null ? [input.notes.stateClause] : [])]
+  const notes = [...ranOut, ...runNotes(meta, input.notes.planClockYears), ...(input.notes.stateClause !== null ? [input.notes.stateClause] : []), ...(input.notes.ruleClause != null ? [input.notes.ruleClause] : [])]
   const shownReadings = strategies.map((s) => input.readings[s.id] as Extract<ReadingState, { kind: 'ready' }>)
   // On the essentials-only pass the odds under the bars are that pass's, said beside them as the ring says it.
   const floorPass = shownReadings.some((r) => r.reading.kind === 'offset' && r.reading.track === 'floor')
@@ -590,7 +593,7 @@ export interface ClaimsSettledView {
 
 /** Everyone already claims: each one's benefit and the lifetime total, and that no claim choice is left (plan RC9). While
  *  the plan's rows are from before the latest change (`updating`), the re-figuring line says so beside the old figures. */
-export function claimsSettledView(people: readonly ClaimPerson[], plan: RunRows, stateClause: string | null, planClockYears: number): ClaimsSettledView {
+export function claimsSettledView(people: readonly ClaimPerson[], plan: RunRows, stateClause: string | null, planClockYears: number, ruleClause: string | null = null): ClaimsSettledView {
   const each = people.map((p) =>
     p.benefit > 0 ? slots.claimsReceives(capitalize(p.words.mid), p.words.you, formatDeltaDollar(p.benefit)) : slots.claimsNoBenefit(capitalize(p.words.mid), p.words.you),
   )
@@ -601,7 +604,7 @@ export function claimsSettledView(people: readonly ClaimPerson[], plan: RunRows,
   const total = slots.claimsLifetimeTotal(formatDeltaDollar(snapToGrain(lifetimeTotal(yearly(plan.rows, last)))))
   return {
     lines: [...lines, out === null ? total : slots.claimsRanOut(copy.claimsStrategyPlan, plan.meta.startCalendarYear + out), ...(plan.updating ? [copy.answerRefiguringCaption] : [])],
-    notes: [...runNotes(plan.meta, planClockYears), ...(stateClause !== null ? [stateClause] : [])],
+    notes: [...runNotes(plan.meta, planClockYears), ...(stateClause !== null ? [stateClause] : []), ...(ruleClause !== null ? [ruleClause] : [])],
   }
 }
 

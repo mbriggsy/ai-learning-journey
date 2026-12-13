@@ -181,6 +181,16 @@ describe('the marketplace cliff share', () => {
   })
 })
 
+describe('gap 9’s U9 (R23): the host’s line', () => {
+  it('closes the retired route’s footnotes and the working route’s; nothing with none', () => {
+    const line = 'Every figure on this page uses spending as entered, without Guardrails. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
+    const plain = charts(retired())
+    const styled = charts(healthCareView({ ...retiredInput(), ruleClause: line }))
+    expect(styled.footnotes).toEqual([...plain.footnotes, line])
+    expect(charts(working({}, 'ages', line)).footnotes).toEqual([...charts(working()).footnotes, line])
+  })
+})
+
 describe('the words come from the sheet’s composers', () => {
   it('IRMAA’s words are the health sheet composer’s own step card, with the stopgap until a per-year share exists', () => {
     const v = charts(retired())
@@ -331,7 +341,7 @@ const meta = {
   ],
 } as unknown as TableMeta
 
-function working(over: Partial<TableMeta> = {}, timeAxis: TimeAxis = 'ages') {
+function working(over: Partial<TableMeta> = {}, timeAxis: TimeAxis = 'ages', ruleClause?: string) {
   const rows = [
     row(0, { acaNet: 0, medicare: 3_000, irmaaSurcharge: 400, medicareExtras: 2_900 }),
     row(1, { acaNet: 0, medicare: 3_100, irmaaSurcharge: 0, medicareExtras: 2_900 }),
@@ -347,6 +357,7 @@ function working(over: Partial<TableMeta> = {}, timeAxis: TimeAxis = 'ages') {
     sincePlanBuilt: 0,
     refiguring: false,
     timeAxis,
+    ...(ruleClause !== undefined ? { ruleClause } : {}),
   })
 }
 

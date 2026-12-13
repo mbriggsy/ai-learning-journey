@@ -180,6 +180,9 @@ export interface BlueprintInput {
   readonly anchor: BandPlanClockAnchor
   /** Legend ids Edit has hidden on this tab. */
   readonly hidden?: ReadonlySet<string>
+  /** R23's line (gap 9's U9), where the answered plan holds a spending style: printed on Goals while the stop tile shows
+   *  the answer's date lead (still working), which reads the date with spending as entered. Null or absent with none. */
+  readonly ruleClause?: string | null
 }
 
 // ── Shared ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -679,6 +682,7 @@ export function blueprintView(input: BlueprintInput): BlueprintView {
     const goals = goalsBody(d, stop)
     body = goals.body
     lines = goals.lines
+    if (dateRoute && answerShown && input.ruleClause != null) notes = [input.ruleClause]
   } else {
     headline = copy.blueprintTabIse
     body = iseBody(d, readOnly, input.balancesYear)

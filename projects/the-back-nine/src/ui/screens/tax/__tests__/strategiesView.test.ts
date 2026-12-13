@@ -294,6 +294,18 @@ describe('Strategies: every state renders its copy, and no bars or list where th
     expect(s.hero).toBe(v.winner!.hero)
   })
 
+  it('gap 9’s U9 (R23): the host’s line closes the Winner card’s footnotes and the Summary’s; the empty ask with no record prints none', () => {
+    const line = 'Every figure on this page is read on your plan with spending as entered, without Guardrails: B9 never ranks strategies with a spending rule. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
+    const plain = solveView(strategiesView(solved()))
+    const styled = solveView(strategiesView(solved(leaveMoreRec(), { ruleClause: line })))
+    expect(styled.footnotes).toEqual([...plain.footnotes, line])
+    expect(solveView(strategiesView(base({ ruleClause: line }))).footnotes, 'no Winner card, no record: no figure, no line').toEqual([copy.verdictStateUnpricedNote])
+    const s = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())), line)
+    const s0 = summaryView(snap(RETIRED, headlineAnswer(RETIRED), committed(payLessRec())))
+    if (s.kind !== 'bars' || s0.kind !== 'bars') throw new Error(s.kind)
+    expect(s.footnotes).toEqual([...s0.footnotes, line])
+  })
+
   it('Calculating: the bold sentence and the label, nothing else to press', () => {
     const v = solveView(strategiesView(base({ snapshot: snap(RETIRED, headlineAnswer(RETIRED), { kind: 'pending', label: 'solving', fingerprint: 'fp' as never }) })))
     expect(v.calculating).toEqual({ sentence: copy.recommendPendingLabel, label: copy.taxStratCalculating })

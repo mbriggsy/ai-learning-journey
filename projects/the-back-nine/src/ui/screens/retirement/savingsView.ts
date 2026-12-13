@@ -122,7 +122,7 @@ export function savingsView(input: AnalysisInput & { readonly chart: SavingsChar
   const [kind, sideId] = chart.split(':') as [SavingsKind, SideId]
   const side = gate.sides.find((s) => s.id === sideId) ?? gate.sides.at(-1)!
   const title = charts.find((c) => c.id === chart)!.label
-  const tail = futureNotes(input, [side])
+  const tail = futureNotes(input, [side], false, undefined, false)
   // A run whose money runs out in its first year deposits nothing (that row forfeits its deposits) and has no working
   // year to show: every chart says why, never a calm "nothing goes in".
   if (side.rows[0]?.ranOut === true) return { ...menu, kind: 'words', words: ranOutNote([side], steady, null)!, metrics: [], notes: tail }

@@ -115,6 +115,9 @@ export interface ComparisonInput {
   readonly stateClause: string | null
   /** The Display drawer's time axis (`displaySettings.ts`): the charts' x axis on the first person's age or the year. */
   readonly timeAxis: TimeAxis
+  /** R23's line (gap 9's U9), where the plan holds a spending style: both runs are drawn on your plan with spending as
+   *  entered (KTD10). The notes' last line; null or absent with none. */
+  readonly ruleClause?: string | null
 }
 
 /** The charts' x axis, as both kinds of chart read it. */
@@ -234,6 +237,7 @@ export function comparisonView(input: ComparisonInput): ComparisonView {
   const axis = comparisonAxis(baseline.meta, input.timeAxis)
 
   const out = ranOutWindow(winner, baseline, steady)
+  const scope = input.ruleClause != null ? [input.ruleClause] : []
   const inheritedPaid = ledgerRowInheritedSpent
 
   if (chart === 'withdrawals') {
@@ -259,7 +263,7 @@ export function comparisonView(input: ComparisonInput): ComparisonView {
       stacks: [stack(copy.recVizWithLabel, winner), stack(copy.recVizWithoutLabel, baseline)],
       lattice,
       axisDollar: mmAxisFormatterFor(lattice.ceiling),
-      notes: [inheritedDrawn ? copy.taxStratStackOrderInherited : copy.taxStratStackOrder, ...(out !== undefined ? [out.note(false)] : [])],
+      notes: [inheritedDrawn ? copy.taxStratStackOrderInherited : copy.taxStratStackOrder, ...(out !== undefined ? [out.note(false)] : []), ...scope],
       updating,
     }
   }
@@ -304,7 +308,7 @@ export function comparisonView(input: ComparisonInput): ComparisonView {
     lattice,
     axisDollar: mmAxisFormatterFor(lattice.ceiling),
     metric,
-    notes: [...(out !== undefined ? [out.note(true)] : []), ...chartNotes],
+    notes: [...(out !== undefined ? [out.note(true)] : []), ...chartNotes, ...scope],
     updating,
   }
 }
@@ -371,6 +375,9 @@ export interface DetailsInput {
   /** The estimate line's flags for the runs' draft (`yieldEstimateFlags`): REQUIRED (empty where none applies), so a host
    *  that forgot it cannot compile and read calm. */
   readonly estimate: readonly YieldEstimateFlag[]
+  /** R23's line (gap 9's U9), where the plan holds a spending style: both runs are drawn on your plan with spending as
+   *  entered (KTD10). The notes' last line; null or absent with none. */
+  readonly ruleClause?: string | null
 }
 
 export function detailsView(input: DetailsInput): DetailsView {
@@ -383,6 +390,7 @@ export function detailsView(input: DetailsInput): DetailsView {
   const lead = (r: LedgerYearRow) => ({ year: String(run.meta.startCalendarYear + r.t), age: ageText(run.meta, r) })
   const end = endOf(run)
   const ranOut = end.ranOut ? [slots.taxStratDetailsRanOut(end.year, future === 'steady')] : []
+  const scope = input.ruleClause != null ? [input.ruleClause] : []
   if (table === 'withdrawals') {
     // An inherited IRA's withdrawals and balance (gap 3's review), only where the run holds one, so a household without
     // one keeps its table.
@@ -424,7 +432,7 @@ export function detailsView(input: DetailsInput): DetailsView {
           ...(inherited ? { 'from-inherited': ledgerRowInheritedSpent(r), 'inherited-end': (r.inherited ?? []).reduce((t, e) => t + e.end, 0) } : {}),
         },
       })),
-      notes: inherited ? [...ranOut, copy.taxStratDetailsInheritedNote, ...left] : ranOut,
+      notes: [...(inherited ? [...ranOut, copy.taxStratDetailsInheritedNote, ...left] : ranOut), ...scope],
       updating: run.updating,
     }
   }
@@ -476,6 +484,7 @@ export function detailsView(input: DetailsInput): DetailsView {
               formatEnteredDollar(pinned.tiers[0]!.singleMagiThreshold),
             ),
           ]),
+      ...scope,
     ],
     updating: run.updating,
   }

@@ -219,7 +219,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
       ticks: buildYTicks(lattice, axisDollar),
       metric,
       // Each bar already names its side's stop year, so no stop-year lever line repeats it (`stopNotes`).
-      notes: [...lead, spine ? copy.cmpTodayNote : copy.cmpAtRetirementNote, ...(out !== undefined ? [out] : []), ...futureNotes(input, sides, true)],
+      notes: [...lead, spine ? copy.cmpTodayNote : copy.cmpAtRetirementNote, ...(out !== undefined ? [out] : []), ...futureNotes(input, sides, true, undefined, false)],
       updating: gate.updating,
     }
   }

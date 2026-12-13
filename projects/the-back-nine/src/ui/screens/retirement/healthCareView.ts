@@ -325,6 +325,9 @@ export interface HealthCareInput {
    *  the Tier 0 26¢ entry's 2026-12-03 bullets): `none` where none is owed. REQUIRED, so a host that forgot it cannot compile
    *  (the composer would fail closed to words, never to the marginal figure, but the block would never show). */
   readonly conversionCounter: ConversionCounter
+  /** R23's line (gap 9's U9), where the plan holds a spending style: the lifetime cost and every chart read the run with
+   *  spending as entered. Null or absent with none; the footnotes' last line. */
+  readonly ruleClause?: string | null
 }
 
 /** The page's x axis: its title (whose age, or "Year") and what to add to an age to reach its number. */
@@ -448,7 +451,7 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
           ? chartsStop
           : [slots.healthLifetimeAca(lifeFig(life.aca)), slots.healthLifetimeMedicare(lifeFig(life.medicare)), copy.healthLifetimeEachOwn, ...ranOut, ...chartsStop],
       notes,
-      footnotes: pageFootnotes(draft),
+      footnotes: [...pageFootnotes(draft), ...(input.ruleClause != null ? [input.ruleClause] : [])],
       // While the store figures the answer again the committed charts stay, veiled and saying so.
       updating: input.refiguring,
       updatingLabel: copy.answerRefiguringCaption,
@@ -460,10 +463,10 @@ export function healthCareView(input: HealthCareInput): HealthCareView {
   if (rows.kind === 'withheld') return { kind: 'words', words: rows.words }
   if (rows.kind === 'error') return { kind: 'words', words: copy.healthRowsError }
   if (rows.kind === 'loading') return { kind: 'words', words: copy.healthRowsWaiting }
-  return workingView(rows.rows, rows.meta, rows.updating, draft, acaLines, input.timeAxis)
+  return workingView(rows.rows, rows.meta, rows.updating, draft, acaLines, input.timeAxis, input.ruleClause ?? null)
 }
 
-function workingView(rows: readonly LedgerYearRow[], meta: TableMeta, updating: boolean, draft: ScenarioDraft, acaLines: readonly string[], timeAxis: TimeAxis): HealthCareView {
+function workingView(rows: readonly LedgerYearRow[], meta: TableMeta, updating: boolean, draft: ScenarioDraft, acaLines: readonly string[], timeAxis: TimeAxis, ruleClause: string | null): HealthCareView {
   const last = lastIndexOf(meta, rows)
   const years = ledgerYears(rows, last)
   if (years.length === 0) return { kind: 'words', words: copy.healthNone }
@@ -505,7 +508,7 @@ function workingView(rows: readonly LedgerYearRow[], meta: TableMeta, updating: 
     heroLine: floor ? copy.healthHeroLineSteadyEssentials : copy.healthHeroLineSteady,
     metricLines: [slots.healthLifetimeAca(lifeFig(aca)), slots.healthLifetimeMedicare(lifeFig(medicare))],
     notes,
-    footnotes: [copy.healthWorkingStopgap, ...ranOut, lifespansLine(meta.people), ...stop, ...(floor ? [copy.healthFloorTrack] : []), ...pageFootnotes(draft)],
+    footnotes: [copy.healthWorkingStopgap, ...ranOut, lifespansLine(meta.people), ...stop, ...(floor ? [copy.healthFloorTrack] : []), ...pageFootnotes(draft), ...(ruleClause !== null ? [ruleClause] : [])],
     updating,
     updatingLabel: copy.healthRowsWaiting,
   }

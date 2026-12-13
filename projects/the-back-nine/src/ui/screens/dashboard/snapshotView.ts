@@ -86,6 +86,9 @@ export interface SnapshotInput {
   readonly recommendation: SnapshotRecommendationInput
   /** The Display drawer's time axis (`displaySettings.ts`): the fan's x axis on the first person's age or the year. */
   readonly timeAxis: TimeAxis
+  /** R23's one line for the whole page (gap 9's U9), where the shown answer's plan holds a spending style: the host's
+   *  (`ruleScopePlan`, or its "lower" form or its date sentence). Null or absent with no style. */
+  readonly ruleClause?: string | null
 }
 
 export interface StatFigure {
@@ -166,6 +169,9 @@ export interface SnapshotView {
     readonly missing?: MissingFactsView
     /** The page's one state clause (`composeVerdictStateNote`), on a shown answer. */
     readonly stateClause: string | null
+    /** R23's line (gap 9's U9): every figure on the page is your plan with spending as entered, without its rule, and
+     *  where the rule's own reading is. In the ring card, under the state clause; null with no style or no answer. */
+    readonly ruleClause: string | null
   }
   readonly stats: StatsView
   readonly invested: InvestedView
@@ -463,10 +469,11 @@ export function snapshotView(input: SnapshotInput): SnapshotView {
   const answer = snapshot.answer
   const shown = answer.kind === 'headline' || answer.kind === 'date' ? answer : undefined
   const stateClause = shown === undefined ? null : composeVerdictStateNote(pricedStateForRun(shown.draft), false)
+  const ruleClause = shown === undefined ? null : (input.ruleClause ?? null)
   let missing: SnapshotView['ring']['missing']
   if (view.kind === 'fallback') missing = missingFactsView(missingRequiredFacts(snapshot.draft), snapshot.draft, readOnly)
   return {
-    ring: { title: copy.snapshotRingTitle, view, ...(missing !== undefined ? { missing } : {}), stateClause },
+    ring: { title: copy.snapshotRingTitle, view, ...(missing !== undefined ? { missing } : {}), stateClause, ruleClause },
     stats: statsView(steady, isDateRoute(shown?.draft ?? snapshot.draft)),
     invested: investedView(snapshot.draft, agedBalancesYear),
     fan: { title: copy.snapshotFanTitle, valuesLine: copy.bandYAxis, view: fanView(snapshot, elevated, anchor, agedBalancesYear, readOnly, timeAxis) },

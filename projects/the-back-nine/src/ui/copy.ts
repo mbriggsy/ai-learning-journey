@@ -3031,6 +3031,12 @@ export const copy = {
   probabilityRuleDateAtNearest: 'under “The nearest any year came”',
   probabilityRuleDateAtTop: 'on this tab',
   probabilityRuleDateAtTab: 'on the Probability tab',
+  /** Gap 9's U9: the place {@link slots.probabilityRuleDateWhere} names on a page off the Analysis tabs (Snapshot, still
+   *  working): the full path, so the date sentence is said exactly as the Analysis tabs say it. */
+  ruleScopeAtProbability: 'on Retirement → Analysis → Probability',
+  /** Gap 9's U9, Cash Flows' paired form still working, where the what-if holds a style: R12's scope
+   *  (`probabilityRuleDateWhatIfStyleOnly`'s lexicon). */
+  ruleScopeWorkingWhatIf: 'While you’re still working, a spending rule is read only on your plan, not on a what-if.',
   probabilityRuleDateAtChart: 'under the chart',
   /** The rule's date at the window's edge (its track `window-edge-unconfirmed`): no later year was looked at, so nothing
    *  confirms the date holds (the entered date's own tell, `dateWindowEdgeNote`, in the block's words). */
@@ -8547,6 +8553,85 @@ export const slots = {
     if (lead.endsWith(ENTERED_SO_FAR_TAIL)) return `${lead.slice(0, -1)}, without ${rule}.`
     const closed = lead.endsWith('.')
     return `${closed ? lead.slice(0, -1) : lead}, with spending as entered, without ${rule}${closed ? '.' : ''}`
+  },
+
+  // --- Gap 9's U9: R23's line on every screen that stays on spending as entered (the lexicon is U7's above) ---
+  /** R23's "where" for a page that draws your plan's own run: Probability's row (or, still working, its date block) and
+   *  Retirement Details' rule chart. `details` false where the plan's style builds no rule (no hold figure answered, no
+   *  savings): Retirement Details then has no rule chart, so the pointer names Probability alone, whose row says why.
+   *  "Reading", one word for read and unread. */
+  ruleScopePlanWhere: (rule: string, details: boolean): string =>
+    details ? `Your plan’s reading with ${rule} is on Retirement → Analysis, under Probability and Retirement Details.` : `Your plan’s reading with ${rule} is on Retirement → Analysis, under Probability.`,
+  /** R23's line on a page that draws your plan's own run (Snapshot, Cash Flows on your plan, Social Security, Stress Test,
+   *  Health Care, Tax → Calibration, Blueprint → Goals): every figure on the page uses spending as entered, without the
+   *  rule, then where your plan's reading is (`where`: {@link ruleScopePlanWhere}, or on the date route the Analysis tabs'
+   *  own {@link probabilityRuleDateWhere} at Probability, so a later, missing or unread date is said as there). No
+   *  direction. Measured (b9-98, the builder's step 2): "uses" in place of the brief's "is your plan with" keeps a line on
+   *  Snapshot and Stress Test at the longer rule name at his window (3 lines to 2, 4 to 3), and is truer on the pages
+   *  whose figures are other runs of your plan (Social Security's claim strategies, Stress Test's stresses, Calibration's
+   *  run without conversions). */
+  ruleScopePlan: (rule: string, where: string): string => `Every figure on this page uses spending as entered, without ${rule}. ${where}`,
+  /** R23's one exception off the Analysis tabs, Snapshot's ring card alone: where the headline's own run reads the rule's
+   *  count lower than your plan's, the shared lead's own clause, the ring named (the page has three other figures). */
+  ruleScopePlanLower: (rule: string, where: string): string =>
+    `Every figure on this page uses spending as entered, without ${rule}; with it, the ring’s count is lower. ${where}`,
+  /** The solver's pages (Tax Strategies' Strategies and Summary, its Comparison and Details on the winner and baseline
+   *  runs, Snapshot's Recommendations card): every strategy is ranked and drawn on your plan with spending as entered,
+   *  never under a rule (KTD10: ranked under a rule, the strategy that forces more cuts would win by them). */
+  ruleScopeStrategies: (rule: string, where: string): string =>
+    `Every figure on this page is read on your plan with spending as entered, without ${rule}: B9 never ranks strategies with a spending rule. ${where}`,
+  /** Cash Flows with a what-if picked (the working one or a kept one): the run drawn is the what-if, the rule its copy
+   *  holds; its own reading is under its ring on Probability, once it is open there (all retired), or, still working, no
+   *  what-if is read with a rule (R12; `probabilityRuleDateWhatIfStyleOnly`'s lexicon). */
+  ruleScopeWhatIf: (rule: string, retired: boolean): string =>
+    retired
+      ? `Every figure on this page is this what-if with spending as entered, without ${rule}. Its reading with ${rule} is under its ring on Retirement → Analysis → Probability, once it is open there.`
+      : `Every figure on this page is this what-if with spending as entered, without ${rule}. While you’re still working, a spending rule is read only on your plan, not on a what-if.`,
+  /** Cash Flows with Recommended picked: the solver's own pick, run with the rule stripped (KTD10). `where`: your plan's
+   *  ({@link ruleScopePlanWhere}). */
+  ruleScopeRecommended: (rule: string, where: string): string =>
+    `Every figure on this page is the Recommended strategy with spending as entered, without ${rule}: B9 never ranks strategies with a spending rule. ${where}`,
+  /** Cash Flows' "Your plan beside the what-if" where either side holds a style: both tables are drawn with spending as
+   *  entered. `styleOnly`: the two differ only in their spending style, so the two tables are identical by construction,
+   *  said so (KTD16's family, {@link analysisStyleOnly}). `rule` null where the two hold different rules. `where`: where
+   *  the readings are (the Probability tab under each ring, all retired; still working, only your plan's). */
+  ruleScopePaired: (whatIf: string, rule: string | null, styleOnly: boolean, where: string): string =>
+    `${styleOnly ? `Your plan and ${whatIf} differ only in how spending reacts to the markets. Both tables are drawn with spending as entered, so no difference shows here.` : `Both tables are drawn with spending as entered, ${rule === null ? 'without either side’s spending rule' : `without ${rule}`}.`} ${where}`,
+  /** The paired form's "where", all retired: each side that holds a rule shows it under its ring on Probability. */
+  ruleScopePairedWhere: (rule: string | null): string =>
+    rule === null
+      ? 'Each side’s reading with its rule is under its ring on Retirement → Analysis → Probability.'
+      : `The reading with ${rule} is under its ring on Retirement → Analysis → Probability.`,
+  /** Probability's Recommended half (KTD10's seat, in place of a rule row): its ring is read with spending as entered,
+   *  and why there is no rule reading beside it. */
+  probabilityRuleRecommendedRow: (rule: string): string => `Read with spending as entered, without ${rule}: B9 never ranks strategies with a spending rule.`,
+  /** Probability, still working: a what-if half whose copy holds a style, in a pair that is not style-only (its ring and
+   *  figures are read as entered: `copyRunFor` strips the rule on this route, R12). */
+  probabilityRuleDateWhatIfRow: (rule: string): string =>
+    `Read with spending as entered, without ${rule}: while you’re still working, a spending rule is read only on your plan.`,
+  /** Odds by stop year's notes and spoken description, where your plan holds a style: each bar is the entered odds (the
+   *  chart draws the rule's own date year at those odds too). */
+  probabilityRuleOddsNote: (rule: string): string => `Each bar is that stop year’s odds with spending as entered, without ${rule}.`,
+  /** The comparing tabs (Comparisons, Savings, Retirement Details): a what-if or Recommended side that holds a style says
+   *  its charts are drawn with spending as entered. `where`: the what-if's reading under its ring (all retired), that no
+   *  what-if is read with a rule (still working), or, for Recommended, that B9 never ranks strategies with one. */
+  analysisStyleSide: (side: string, rule: string, where: 'ring' | 'working' | 'recommended'): string =>
+    `${side}’s charts are drawn with spending as entered, without ${rule}.${where === 'ring' ? ` Its reading with ${rule} is the first row under its ring on the Probability tab.` : where === 'working' ? ' While you’re still working, no what-if is read with a spending rule.' : ' B9 never ranks strategies with a spending rule.'}`,
+  /** The comparing tabs: a pair that differs in its spending style AND another lever. The change of style shows no
+   *  difference on these charts (both drawn with spending as entered); `where` as {@link analysisStyleSide}'s, for the
+   *  pair: each side's reading under its ring, the one rule's, or that no what-if is read with a rule. */
+  analysisStylePair: (a: string, b: string, where: { readonly kind: 'each' } | { readonly kind: 'one'; readonly rule: string; readonly side: string } | { readonly kind: 'working' } | { readonly kind: 'none' }): string => {
+    const head = `${a} and ${b} also differ in how spending reacts to the markets. These charts draw both with spending as entered, so that change shows no difference here.`
+    switch (where.kind) {
+      case 'each':
+        return `${head} Each side’s reading with its rule is the first row under its ring on the Probability tab.`
+      case 'one':
+        return `${head} The reading with ${where.rule} is the first row under ${where.side} on the Probability tab.`
+      case 'working':
+        return `${head} While you’re still working, no what-if is read with a spending rule.`
+      case 'none':
+        return head
+    }
   },
 
   /** The plan list (RC5): a copy's name, numbered past the first copy. */

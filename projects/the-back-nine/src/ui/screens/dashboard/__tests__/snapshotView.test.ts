@@ -235,6 +235,16 @@ describe('Snapshot: the stat rings read the steady future, each on the populatio
 })
 
 describe('Snapshot: the ring card’s states and its one state clause', () => {
+  it('gap 9’s U9 (R23): the host’s line rides the ring card under the state clause on a shown answer; none before an answer or with none', () => {
+    const line = 'Every figure on this page uses spending as entered, without Guardrails. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
+    const d = DEV_SEEDS.elsewhere
+    const v = snapshotView(input(snap(d, headlineAnswer(d)), { ruleClause: line }))
+    expect(v.ring.ruleClause).toBe(line)
+    expect(v.ring.stateClause, 'the state clause stays as it is').toBe(copy.verdictStateUnpricedNote)
+    expect(snapshotView(input(snap(d, headlineAnswer(d)))).ring.ruleClause, 'no style: nothing').toBeNull()
+    expect(snapshotView(input(snap(RETIRED, { kind: 'pending' } as ModelAnswer), { ruleClause: line })).ring.ruleClause, 'no answer shown: nothing').toBeNull()
+  })
+
   it('on `elsewhere` the card’s state clause is the unpriced one', () => {
     const d = DEV_SEEDS.elsewhere
     expect(snapshotView(input(snap(d, headlineAnswer(d)))).ring.stateClause).toBe(copy.verdictStateUnpricedNote)

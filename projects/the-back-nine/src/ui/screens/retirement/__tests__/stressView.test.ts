@@ -119,6 +119,14 @@ describe('stressView — the bars', () => {
     expect(barsOf(off).notes).toEqual([slots.stressNotRun([copy.stressDropAtRetirement, copy.stressSubsidyRules])])
   })
 
+  it('gap 9’s U9 (R23): the host’s line closes the notes after the state clause; nothing with none', () => {
+    const offers = stressOffers(DEV_SEEDS.retired)
+    const line = 'Every figure on this page uses spending as entered, without Guardrails. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
+    const v = stressView({ startCalendarYear: START, plan: headline(8), planClockYears: 0, offers, committed: START_SETTINGS, bars: new Map(), stateClause: 'STATE', refiguring: false, noDate: false, ruleClause: line })
+    expect(barsOf(v).notes).toEqual([...notRunLine(offers), 'STATE', line])
+    expect(barsOf(view(headline(8), [], offers, 'STATE')).notes, 'no style: as it was').toEqual([...notRunLine(offers), 'STATE'])
+  })
+
   it('an answered $0 out of pocket is the household’s own answer: on the not-run list by name, the tray saying why; a blank card keeps its own sentence, and only a plan with no budget shows one', () => {
     const zero: ScenarioDraft = { ...DEV_SEEDS.retired, health: { ...DEV_SEEDS.retired.health, oopMedicalAnnual: 0 } }
     const offers = stressOffers(zero)

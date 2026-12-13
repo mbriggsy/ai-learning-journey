@@ -9305,3 +9305,103 @@ test.describe(`The what-if rules line at his window (${REAL.width}×${REAL.heigh
     await noSidewaysScroll(page, 'healthnc PHONE Probability beside current law')
   })
 })
+
+// ── Gap 9's U9 · R23's line on every screen that stays on spending as entered (b9-98) ─────────────────────────────────
+// docs/plans/features/reacting-spending-build-spec.md, R23 and U9. On the two all-retired rule seeds at his window each page
+// that draws a run (Snapshot's ring card, Cash Flows, Social Security, Stress Test, Health Care, Tax → Calibration) shows
+// the one line naming the rule and the place, visible and unclipped; on `retired` (no style) none does. The vault plant
+// `recbudgetguardrails` lands on Probability's Recommended half, whose row stands in a rule row's seat. Still working
+// (`dateguardrails`): Snapshot's line names the date's place, and Odds by stop year's notes say each bar is as entered.
+// Snapshot's frame held before the line (the caveat at 518.8 and 561.8 of 731, b9-98's readings), so it is asserted.
+const U9_PAGES = [
+  { name: 'Cash Flows', hash: '#/retirement/cash-flows' },
+  { name: 'Social Security', hash: '#/retirement/social-security' },
+  { name: 'Stress Test', hash: '#/retirement/stress-test' },
+  { name: 'Health Care', hash: '#/retirement/health-care' },
+  { name: 'Tax → Calibration', hash: '#/tax/strategies', tab: copy.taxStratTabCalibration },
+] as const
+
+/** The line is drawn once, wholly visible, its box not scrolling inside itself and inside the page's width. */
+async function assertRuleLineShown(page: Page, line: Locator, who: string): Promise<void> {
+  await expect(line, `${who}: R23's line drawn once`).toHaveCount(1, { timeout: 60_000 })
+  await line.scrollIntoViewIfNeeded()
+  await expect(line, `${who}: R23's line visible`).toBeVisible()
+  const box = await line.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return { sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight, left: r.left, right: r.right, h: r.height, vw: document.documentElement.clientWidth }
+  })
+  expect(box.h, `${who}: R23's line has height`).toBeGreaterThan(1)
+  expect(box.sw, `${who}: R23's line clipped sideways`).toBeLessThanOrEqual(box.cw + 1)
+  expect(box.sh, `${who}: R23's line clipped below`).toBeLessThanOrEqual(box.ch + 1)
+  expect(box.left, `${who}: R23's line starts inside the page`).toBeGreaterThanOrEqual(0)
+  expect(box.right, `${who}: R23's line ends inside the page`).toBeLessThanOrEqual(box.vw + 0.5)
+}
+
+async function toU9Page(page: Page, stop: (typeof U9_PAGES)[number]): Promise<void> {
+  await page.evaluate((h) => (window.location.hash = h), stop.hash)
+  await expect(page.locator('main.result [data-caveat]'), `${stop.name}: the page drew`).toHaveCount(1, { timeout: 30_000 })
+  if ('tab' in stop) await page.getByRole('tab', { name: stop.tab }).click()
+  await settleLayout(page)
+}
+
+test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.height} @ ${REAL_DPR}dpr)`, () => {
+  test.use({ viewport: REAL, deviceScaleFactor: REAL_DPR })
+  for (const [seed, rule] of [
+    ['budgetguardrails', copy.spendStyleGuardrails],
+    ['floorceiling', copy.spendStyleFloorCeiling],
+  ] as const) {
+    test(`?seed=${seed}: Snapshot's ring card and each page that draws a run show the line naming ${rule} and the place; Snapshot's caveat in frame`, async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS + 240_000)
+      await gotoSeedFinal(page, seed)
+      const where = slots.ruleScopePlanWhere(rule, true)
+      const snap = page.locator('[data-ring-card] [data-rule-scope]')
+      await assertRuleLineShown(page, snap, `${seed} Snapshot`)
+      await expect(snap).toContainText(`Every figure on this page uses spending as entered, without ${rule}`)
+      await expect(snap).toContainText(where)
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await settleLayout(page)
+      await assertOneVisibleCaveat(page, REAL.height)
+      for (const stop of U9_PAGES) {
+        await toU9Page(page, stop)
+        await assertRuleLineShown(page, page.locator('main.result').getByText(slots.ruleScopePlan(rule, where), { exact: true }), `${seed} ${stop.name}`)
+      }
+    })
+  }
+
+  test('?seed=retired: no page that draws a run prints R23’s line (no style, no line)', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 180_000)
+    await gotoSeedFinal(page, 'retired')
+    await expect(page.locator('[data-ring-card]')).toBeVisible()
+    await expect(page.locator('main.result [data-rule-scope]'), 'retired Snapshot').toHaveCount(0)
+    for (const stop of U9_PAGES) {
+      await toU9Page(page, stop)
+      await page.waitForTimeout(1500)
+      await expect(page.locator('main.result').getByText(/spending as entered, without/), `retired ${stop.name}`).toHaveCount(0)
+    }
+  })
+
+  test('?vault=recbudgetguardrails: Probability’s Recommended half carries the row in a rule row’s seat (KTD10)', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 120_000)
+    await gotoVaultFinal(page, 'recbudgetguardrails')
+    await toProbability(page, 'recbudgetguardrails')
+    const row = page.locator('[data-half="alternative"] [data-row-kind="rule-scope"]')
+    await assertRuleLineShown(page, row, 'recbudgetguardrails Recommended half')
+    await expect(row).toHaveText(slots.probabilityRuleRecommendedRow(copy.spendStyleGuardrails))
+    await expect(page.locator('[data-half="compared"] [data-row-kind="rule"]'), 'your plan keeps its own rule row').toHaveCount(1)
+  })
+
+  test('?seed=dateguardrails: Snapshot’s line names the date’s place on Probability; Odds by stop year says each bar is as entered', async ({ page }) => {
+    test.setTimeout(FINAL_TIER_MS + 150_000)
+    await gotoSeedFinal(page, 'dateguardrails')
+    const snap = page.locator('[data-ring-card] [data-rule-scope]')
+    await assertRuleLineShown(page, snap, 'dateguardrails Snapshot')
+    await expect(snap).toContainText('Every figure on this page uses spending as entered, without Guardrails.')
+    await expect(snap).toContainText(copy.ruleScopeAtProbability)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await settleLayout(page)
+    await assertOneVisibleCaveat(page, REAL.height)
+    await toProbability(page, 'dateguardrails')
+    await openOdds(page)
+    await assertRuleLineShown(page, page.locator('main.result').getByText(slots.probabilityRuleOddsNote(copy.spendStyleGuardrails), { exact: true }), 'dateguardrails odds notes')
+  })
+})

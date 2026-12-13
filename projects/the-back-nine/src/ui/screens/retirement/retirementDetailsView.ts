@@ -51,6 +51,7 @@ import type { PatternKind } from '@viz/charts/patterns'
 import { INHERITED_COLOR_INDEX } from '@viz/palette'
 import type { LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../copy'
+import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar, formatMmDollar, mmAxisFormatterFor } from '../../money'
 import { comparisonAxis, type ComparisonAxis } from '../tax/taxRunsView'
 import { floorCeilingChart, guardrailsChart, type FloorCeilingChartView, type GuardrailsChartView, type SideRule } from './ruleChartView'
@@ -253,7 +254,7 @@ function ruleView(
   if (rows.kind === 'loading') return { ...menu, kind: 'words', words: copy.analysisRunsWaiting }
   if (rows.kind === 'error') return { ...menu, kind: 'words', words: copy.analysisRunsError }
   // R16 (KTD6): the rule's pass failed in this lane's run, so it returned no rows: the unread words, never "nothing fired".
-  const name = rule.settings.style === 'guardrails' ? copy.spendStyleGuardrails : copy.spendStyleFloorCeiling
+  const name = styleName(rule.settings.style)
   if (rows.kind === 'unread') return { ...menu, kind: 'words', words: slots.probabilityRuleUnreadFailed(name) }
   const ruleInput = {
     settings: rule.settings,
@@ -262,7 +263,7 @@ function ruleView(
     axis: comparisonAxis(rows.meta, input.timeAxis),
     self: side.plan === true ? copy.probabilityRuleSelfPlan : copy.probabilityRuleSelfWhatIf,
     // The future's notes, never the essentials-only level's: the rule lane runs the rule's own pass, not the floor track.
-    tail: futureNotes(input, [{ ...side, meta: { ...side.meta, track: 'full' } }]),
+    tail: futureNotes(input, [{ ...side, meta: { ...side.meta, track: 'full' } }], false, undefined, false),
     updating: updating || rows.updating,
   }
   const view = rule.settings.style === 'guardrails' ? guardrailsChart(ruleInput) : floorCeilingChart(ruleInput)

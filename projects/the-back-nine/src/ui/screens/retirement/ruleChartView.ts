@@ -26,6 +26,7 @@ import { RULE_EVENT, RULE_FIRED } from '@engine/spendingRule'
 import { buildYTicks, niceLattice } from '@viz/bandData'
 import type { GuardrailsSettings, LedgerRuleYear, LedgerYearRow, RuleNoRailsCause, SpendingRule } from '@shared/model'
 import { copy, slots } from '../../copy'
+import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar, mmAxisFormatterFor } from '../../money'
 import type { PartView, RuleYield } from '../../workbench/whatIfRun'
 import type { TableMeta } from '../../workbench/tableRun'
@@ -367,7 +368,7 @@ export function guardrailsChart(input: RuleChartInput): GuardrailsChartView | nu
   const allDrawn = futures.flatMap((rows) => ruleDrawnRows(meta, rows))
   const { axisTitle, axisOffset } = input.axis
   const n = (r: LedgerYearRow) => slots.rdRuleAt(axisTitle, yearOf(meta, r) + axisOffset, yearOf(meta, r))
-  const rule = copy.spendStyleGuardrails
+  const rule = styleName('guardrails')
 
   // ── The check's top, once across both futures: over 200%, the side's highest x and each mark's room ──
   const xs = allDrawn.flatMap((r) => (ry(r).test !== undefined && Number.isFinite(ry(r).test!.x) ? [ry(r)] : []))
@@ -547,7 +548,7 @@ export function floorCeilingChart(input: RuleChartInput): FloorCeilingChartView 
   const allDrawn = bothFutures(input.rows).flatMap((rows) => ruleDrawnRows(meta, rows))
   const { axisTitle, axisOffset } = input.axis
   const n = (r: LedgerYearRow) => slots.rdRuleAt(axisTitle, yearOf(meta, r) + axisOffset, yearOf(meta, r))
-  const rule = copy.spendStyleFloorCeiling
+  const rule = styleName('floor-and-ceiling')
   const maxSpend = Math.max(0, ...allDrawn.flatMap((r) => [ry(r).livingTaken ?? 0, ry(r).livingEntered ?? 0, ry(r).bounds?.upper ?? 0]))
   const ticks = dollarTicks(maxSpend * 1.05)
   const living = drawn.filter((r) => ry(r).livingTaken !== undefined && ry(r).livingEntered !== undefined)

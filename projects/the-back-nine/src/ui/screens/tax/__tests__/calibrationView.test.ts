@@ -283,6 +283,13 @@ describe('calibrationView: the chosen year’s readout (KTD11, R12)', () => {
     expect(m.notes).toEqual([copy.calibrationTrayRoth])
     expect(m.chartNotes).toContain(copy.trayRothMedicareLineNote)
   })
+
+  it('gap 9’s U9 (R23): the host’s line closes the notes, after the tray’s; nothing with none', () => {
+    const d = seed('health')
+    expect(viewOf(d, 'medicare', { trayRoth: true, ruleClause: 'LINE' }).notes).toEqual([copy.calibrationTrayRoth, 'LINE'])
+    expect(viewOf(d, 'medicare', { ruleClause: 'LINE' }).notes).toEqual(['LINE'])
+    expect(viewOf(d, 'medicare').notes).toEqual([])
+  })
 })
 
 describe('calibrationView: the year the plan’s conversions take past the marketplace limit (the Tier 0, b9-cloud-19)', () => {

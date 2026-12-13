@@ -94,6 +94,14 @@ function Reserved({ text, reserve, className, id, ...rest }: { readonly text: st
 /** One row of the half's block. Rows are keyed by their kind (gap 9's U7), never by their text: a count change must not
  *  remount the row. The rule's row carries its id (the ring is described by it) and holds its reserve. */
 function Row({ row, captionShared }: { readonly row: ReadingRow; readonly captionShared: boolean }) {
+  // R23's row (gap 9's U9): one quiet line in the rule row's seat, saying the half is read with spending as entered.
+  if (row.kind === 'rule-scope') {
+    return (
+      <p className="text-label text-stone-600" data-reading-row="" data-row-kind="rule-scope" data-rule-scope="">
+        {row.text}
+      </p>
+    )
+  }
   if (row.rule === undefined) {
     return (
       <div className="flex flex-col gap-0.5" data-reading-row="" data-row-kind={row.kind}>

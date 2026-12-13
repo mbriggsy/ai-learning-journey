@@ -173,6 +173,9 @@ export interface CashFlowsInput {
   readonly wallCalendarYear: number
   /** The page's one state clause (`composeVerdictStateNote`), or null before an answer. */
   readonly stateClause: string | null
+  /** R23's line (gap 9's U9), for the run the page draws (your plan, the picked run, or the pair), where it holds a
+   *  spending style: the host's. Null or absent with no style. Joins the stopgap lines and closes the CSV. */
+  readonly ruleClause?: string | null
 }
 
 // ---------------------------------------------------------------------------
@@ -568,11 +571,12 @@ export function headerRows(columns: readonly CfNode[]): string[][] {
   return out
 }
 
-export function cashFlowsCsv(columns: readonly CfNode[], rows: readonly CfRow[]): string {
+export function cashFlowsCsv(columns: readonly CfNode[], rows: readonly CfRow[], closing: string | null = null): string {
   const leaves = leavesOf(columns)
   // A header's no-break spaces hold its words together on the page (`cashFlowsColPayIncomeTax`); a file carries plain ones.
   const heads = headerRows(columns).map((cells) => cells.map((c) => c.replace(/\u00a0/g, ' ')))
-  const lines = [...heads, ...rows.map((r) => leaves.map((l) => r.cells[l.id]?.text ?? ''))]
+  // R23's line (gap 9's U9) closes a file whose run holds a spending style: one empty row, then the line in the first cell.
+  const lines = [...heads, ...rows.map((r) => leaves.map((l) => r.cells[l.id]?.text ?? '')), ...(closing !== null ? [[], [closing]] : [])]
   return lines.map((cells) => cells.map(csvField).join(',')).join('\r\n')
 }
 
@@ -676,7 +680,13 @@ function fileSlug(label: string, fallback: string): string {
 /** The page's stopgap lines: the state clause and the kinds line. (KTD32's yield line left with the yearly yield build's
  *  U4: the engine charges the yield in every year.) */
 function stopgapLines(input: CashFlowsInput, maps = false): string[] {
-  return [...(input.stateClause !== null ? [input.stateClause] : []), maps ? copy.mapsKindsMissing : copy.workbenchKindsMissing]
+  return [
+    ...(input.stateClause !== null ? [input.stateClause] : []),
+    maps ? copy.mapsKindsMissing : copy.workbenchKindsMissing,
+    // R23 (gap 9's U9): the run drawn is read with spending as entered, said last (the deferred rule-track year table's
+    // stopgap, the build spec's Deferred list).
+    ...(input.ruleClause != null ? [input.ruleClause] : []),
+  ]
 }
 
 export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
@@ -813,7 +823,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
       tableNotes: [],
       footnotes,
       sourceKey: [],
-      csv: busy ? null : cashFlowsCsv(columns, rows),
+      csv: busy ? null : cashFlowsCsv(columns, rows, input.ruleClause ?? null),
       csvName: nameFor(false),
     }
   }
@@ -895,7 +905,7 @@ export function cashFlowsView(input: CashFlowsInput): CashFlowsView {
     tableNotes: leavesOf(columns).some((l) => l.id === 'yield-taxed') ? [copy.cashFlowsYieldTaxedNote] : [],
     footnotes: singleFootnotes(columns, meta, tab === 'accounts' && input.accounts === 'deposits', showsTotal),
     sourceKey: composed.sourceKey,
-    csv: run.updating ? null : cashFlowsCsv(columns, tableRows),
+    csv: run.updating ? null : cashFlowsCsv(columns, tableRows, input.ruleClause ?? null),
     csvName: nameFor(validDrill),
   }
 }

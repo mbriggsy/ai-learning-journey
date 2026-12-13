@@ -166,7 +166,9 @@ import { savingsView, type SavingsChart } from '../screens/retirement/savingsVie
 import { confidenceView, runOutShare } from '../screens/retirement/confidenceView'
 import { ActionItemsTray, type TrayFocus } from '../screens/retirement/ActionItemsTray'
 import { acaCommit, copayHelpReach, discountEndsReach } from '../screens/retirement/trayView'
-import { keptIdOf, landingPick, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
+import { effectiveStyleToken, keptIdOf, landingPick, nonStyleToken, probabilityView, type LeftPick, type ProbabilityChart, type RightPick } from '../screens/retirement/probabilityView'
+import { cashFlowsRuleScope, planRuleScope, snapshotRuleScope, strategiesRuleScope, type CashFlowsRuleRun } from '../ruleScope'
+import { bundleRuleName, planRuleName } from '../spendingStyleName'
 import { PlanListDrawer, type NameBox } from '../screens/retirement/PlanListDrawer'
 import { copyEdit, deleteEdit, keepEdit, listWrites, nameError, orderEdit, outcomeWords, planListView, renameEdit, type KeptEdit, type KeptWriteOutcome } from '../screens/retirement/planListView'
 import { Settings } from '../screens/settings/Settings'
@@ -820,6 +822,7 @@ export default function Shell({
             onRetry: retryAnswer,
             steady,
             timeAxis: display.timeAxis,
+            ruleClause: snapshotRuleScope(snapshot.answer, anchor),
             ...(agedBalancesYear !== undefined ? { agedBalancesYear } : {}),
             recommendation: {
               solve: snapshot.solve,
@@ -829,7 +832,7 @@ export default function Shell({
             },
           })
         : null,
-    [screen, snapshot, wallCalendarYear, readOnly, retryAnswer, steady, display.timeAxis, agedBalancesYear, recSave?.view, recordCard, todayEpochDay],
+    [screen, snapshot, wallCalendarYear, readOnly, retryAnswer, steady, display.timeAxis, agedBalancesYear, recSave?.view, recordCard, todayEpochDay, anchor],
   )
   const doorTo = (screenId: ScreenId) => {
     const to = routeOfScreen(screenId)
@@ -940,7 +943,8 @@ export default function Shell({
   // The spending rule's reading, spoken once as it lands (gap 9's U7, R11): per side, only the side whose OWN reading went
   // from in flight (null) to landed (its row and its caption's first sentence), on the Probability tab; never a reading
   // already there on arrival, never the other side's, never again on a re-render. On the retired route the plan's own
-  // reading lands with the answer, whose pinned lead the announcer above speaks (that lead does not name the rule). On the
+  // reading lands with the answer, whose pinned lead the announcer above speaks (since gap 9's U9 in the Analysis lead's
+  // own as-entered form, `pinnedLines`: it names the rule, and the rule's reading is spoken only when it lands later). On the
   // date route the plan's rule date lands with the final tier, in the same commit as the lead's announcement, and this
   // write replaces that one (`createAnnouncer` sets the region's text), so its words carry the page's lead themselves
   // (`probabilityView`'s `dateSpoken`).
@@ -1008,6 +1012,22 @@ export default function Shell({
     const otherView = cfPick === 'paired' ? whatIf.view : cfShares === undefined ? cfOwn.view : cfShares
     const otherName = cfPick === 'paired' ? leftName : cfPick === 'new' ? (cfOffers.working ?? copy.probabilityPickNew) : cfPick === 'recommended' ? copy.probabilityPickRecommended : (cfKept?.name ?? leftName)
     const years = roughWindowYears()
+    const cfRuleRun: CashFlowsRuleRun =
+      cfPick === 'plan'
+        ? { kind: 'plan' }
+        : cfPick === 'paired'
+          ? {
+              kind: 'paired',
+              bundle: whatIf.shown,
+              // Inside a sentence: a built-in name in lower case, a kept what-if's as typed (Probability's `inSentence`).
+              whatIfName: leftKept !== undefined && whatIf.mode !== 'recommendation' ? leftName : leftName.toLowerCase(),
+              // KTD16's own two tokens: the what-if beside your plan (the empty bundle) changes only the spending style.
+              styleOnly: cfAnswer !== null && nonStyleToken(whatIf.shown) === nonStyleToken([]) && effectiveStyleToken(whatIf.shown, cfAnswer.draft) !== effectiveStyleToken([], cfAnswer.draft),
+              recommended: whatIf.mode === 'recommendation',
+            }
+          : cfPick === 'recommended'
+            ? { kind: 'recommended', bundle: cfBundle }
+            : { kind: 'what-if', bundle: cfBundle }
     return cashFlowsView({
       tab: cfTab,
       drill: cfDrill,
@@ -1023,9 +1043,11 @@ export default function Shell({
       roughYears: { ...years, years: ROUGH_WINDOW_YEARS },
       wallCalendarYear,
       stateClause: cfAnswer !== null ? composeVerdictStateNote(notes.statePricedNote, false) : null,
+      // R23 (gap 9's U9): the run drawn and the rule ITS copy holds (your plan's, a what-if's, Recommended's, or the pair).
+      ruleClause: cashFlowsRuleScope(snapshot.answer, cfRuleRun),
     })
     // `cfOffers`, `leftName` and `cfKept` are derived each render from the keys listed.
-  }, [screen, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, kept, rightRec, wallCalendarYear, notes.statePricedNote])
+  }, [screen, cfTab, cfDrill, cfAccounts, cfMapT, cfMapChoice, readOnly, view, cfPick, run, results, snapshot.refiguring, snapshot.draft.startCalendarYear, cfAnswer, whatIf.view, whatIf.shown, whatIf.own, whatIf.source, whatIf.mode, whatIf.changedFromKept, cfShares, cfOwn.view, kept, rightRec, wallCalendarYear, notes.statePricedNote, cfBundle, snapshot.answer])
   const cfIntro = useMemo((): PinnedIntroWords | null => {
     if (screen !== 'cash-flows') return null
     const lines = pinnedLines(snapshot, wallCalendarYear)
@@ -1287,6 +1309,19 @@ export default function Shell({
         const rightSide = slotRule(right.view, snapshot.refiguring)
         return { ...(plan !== undefined ? { planRule: plan } : {}), ...(left !== undefined ? { leftRule: left } : {}), ...(rightSide !== undefined ? { rightRule: rightSide } : {}) }
       })(),
+      // What each side's bundle holds (gap 9's U9, D5), whether or not its run carries the rule: R23's line on its charts.
+      ...(() => {
+        const planDraft = committedAnswer?.draft ?? snapshot.draft
+        const planStyle = planDraft.spendingStyle?.style
+        const planName = planRuleName(planDraft)
+        const leftName = whatIf.shown.length === 0 ? null : bundleRuleName(whatIf.shown, planStyle)
+        const rightName = prob.comparedPicker.value === 'plan' ? null : bundleRuleName(rightBundle, planStyle)
+        return {
+          ...(planName !== null ? { planHolds: { rule: planName, recommended: false } } : {}),
+          ...(leftName !== null ? { leftHolds: { rule: leftName, recommended: prob.picker.value === 'recommended' } } : {}),
+          ...(rightName !== null ? { rightHolds: { rule: rightName, recommended: prob.comparedPicker.value === 'recommended' } } : {}),
+        }
+      })(),
     })
     const years = roughWindowYears()
     return {
@@ -1300,8 +1335,11 @@ export default function Shell({
       planFan: planLane.kind === 'ready' ? (planFans.find((f) => f.answerKey === planLane.answerKey) ?? null) : null,
       // KTD16: Probability's own pair test, for the tabs whose table lanes carry no spending rule.
       styleOnly: prob.styleOnly ?? null,
+      // Gap 9's U9 (D5): a pair that differs in its style and another lever; still working, no what-if reads a rule.
+      styleAndOther: prob.styleAndOther === true,
+      working: committedAnswer?.kind === 'date',
     }
-  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, ruleResults, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans])
+  }, [trayTab, analysisTab, prob, committedAnswer, snapshot.draft, rightBundle, snapshot.draft.startCalendarYear, snapshot.refiguring, run, results, ruleResults, analysisFuture, right.view, whatIf.shown, whatIf.view, display.timeAxis, notes.statePricedNote, readOnly, planFans])
   // The panel takes the page's one R13 caveat from Analysis, which owns it (`Analysis.tsx`'s `runs`).
   const runsPanel = ((): ((caveat: ReactNode) => ReactNode) | undefined => {
     if (runsInput === null) return undefined
@@ -1352,6 +1390,7 @@ export default function Shell({
             wallCalendarYear,
             repick,
             committedRows,
+            ruleClause: strategiesRuleScope(snapshot.answer),
           })
         : null,
     [onTaxScreen, snapshot, goalShown, bracketShown, recSave?.view, recordCard, readOnly, todayEpochDay, wallCalendarYear, repick, committedRows],
@@ -1431,6 +1470,7 @@ export default function Shell({
         trayRoth,
         answerKey: runKey,
         yieldSource: yieldSourceOf(committedAnswer.draft),
+        ruleClause: planRuleScope(committedAnswer),
       })}
       chart={calChart}
       onChart={setCalChart}
@@ -1459,7 +1499,7 @@ export default function Shell({
     const toStrategies = () => setTaxTab('strategies')
     const summary =
       taxTab === 'summary' ? (
-        <SummaryPanel view={summaryView(snapshot)} caveat={taxCaveat} onStrategies={toStrategies} />
+        <SummaryPanel view={summaryView(snapshot, strategiesRuleScope(snapshot.answer))} caveat={taxCaveat} onStrategies={toStrategies} />
       ) : null
     if (taxTab !== 'comparison' && taxTab !== 'details') return { summary, comparison: null, details: null }
     // Nothing to run year by year unless the Strategies tab shows an active Winner card: its own words instead.
@@ -1485,7 +1525,7 @@ export default function Shell({
     const comparison =
       taxTab === 'comparison' ? (
         <ComparisonPanel
-          view={comparisonView({ chart: taxChart, future: taxFuture, winner: winnerRows, baseline: baselineRows, stateClause: taxStateClause, timeAxis: display.timeAxis })}
+          view={comparisonView({ chart: taxChart, future: taxFuture, winner: winnerRows, baseline: baselineRows, stateClause: taxStateClause, timeAxis: display.timeAxis, ruleClause: strategiesRuleScope(snapshot.answer) })}
           chart={taxChart}
           onChart={setTaxChart}
           future={taxFuture}
@@ -1504,6 +1544,7 @@ export default function Shell({
             // Both runs are built from the committed answer's draft (`taxBundles`), so its entered accounts are the ones
             // the Medicare incomes read.
             estimate: committedAnswer !== null ? yieldEstimateFlags(committedAnswer.draft, readOnly) : [],
+            ruleClause: strategiesRuleScope(snapshot.answer),
           })}
           table={detailsTable}
           onTable={setDetailsTable}
@@ -1551,7 +1592,9 @@ export default function Shell({
     if (run.kind === 'withheld') return { kind: 'words', ...noAnswerWords(copy.claimsWaiting) }
     const planSteady = planRows(run, results.steady, snapshot.refiguring)
     const clock = anchor.yearsSincePlanBuilt
-    if (claimChoices.kind === 'all-claimed') return { kind: 'settled', view: claimsSettledView(claimChoices.people, planSteady, taxStateClause, clock) }
+    // R23 (gap 9's U9): every claim strategy runs with spending as entered, the plan's own included.
+    const ruleClause = planRuleScope(claimsAnswer)
+    if (claimChoices.kind === 'all-claimed') return { kind: 'settled', view: claimsSettledView(claimChoices.people, planSteady, taxStateClause, clock, ruleClause) }
     const views = [claimRun0.view, claimRun1.view, claimRun2.view]
     const rows: Partial<Record<StrategyId, ReturnType<typeof planRows>>> = { plan: planSteady }
     const plan = planReadingFor(snapshot.answer)
@@ -1569,7 +1612,7 @@ export default function Shell({
       else if (v.many.kind === 'ready') readings[st.id] = { kind: 'ready', reading: v.many.value.whatIf, updating: v.many.updating || snapshot.refiguring }
       else readings[st.id] = v.many.kind === 'error' ? { kind: 'withheld', words: copy.claimsRunsError } : { kind: 'loading' }
     })
-    const notes = { choices: claimChoices, stateClause: taxStateClause, planClockYears: clock }
+    const notes = { choices: claimChoices, stateClause: taxStateClause, planClockYears: clock, ruleClause }
     const picked = claimPicks(claimChoices.strategies, claimsA, claimsB)
     const a = claimChoices.strategies.find((st) => st.id === picked.a)!
     return {
@@ -1608,6 +1651,7 @@ export default function Shell({
       // The run's own draft: its entered accounts are the ones its marketplace and Medicare incomes read (KTD11).
       estimate: yieldEstimateFlags(committedAnswer.draft, readOnly),
       conversionCounter,
+      ruleClause: planRuleScope(committedAnswer),
     })
   }, [onHealth, committedAnswer, run, results.steady, snapshot.refiguring, todayEpochDay, anchor.yearsSincePlanBuilt, noAnswerWords, display.timeAxis, readOnly, conversionCounter])
   // The tray's facts are the plan as it stands (the live draft, as the Profile cards print it): a door opens the fact's
@@ -1644,6 +1688,7 @@ export default function Shell({
       refiguring: snapshot.refiguring,
       // The answer found no date: the plan's reading is the window's last year (`buildTableBase`'s `no-date` route).
       noDate: run.kind === 'run' && run.meta.route === 'no-date',
+      ruleClause: planRuleScope(stressAnswer),
     })
   })()
   // Higher taxes' line reads the plan's own first-year tax off the answer's year-by-year rows (`firstYearTaxOf`), the

@@ -344,6 +344,11 @@ describe('Goals', () => {
     expect(blueprintView(input(working, { ...settled, hidden: new Set(['retirement']) })).answerShown, 'Edit hid the stops').toBe(true)
     expect(blueprintView(input(working, { ...settled, hidden: new Set(['retirement', 'social-security', 'medicare', 'spending']) })).answerShown, 'every category hidden').toBe(true)
     expect(blueprintView(input(retired, { tab: 'goals' })).answerShown, 'a retired household’s timeline prints no answer').toBe(false)
+    // Gap 9's U9 (R23): the host's line prints on Goals only while the stop tile shows the answer's date lead.
+    expect(blueprintView(input(working, { ...settled, ruleClause: 'LINE' })).notes).toEqual(['LINE'])
+    expect(blueprintView(input(working, settled)).notes, 'no style: as it was').toEqual([])
+    expect(blueprintView(input(working, { tab: 'goals', ruleClause: 'LINE' })).notes, 'pending: no date shown, no line').toEqual([])
+    expect(blueprintView(input(retired, { tab: 'goals', ruleClause: 'LINE' })).notes, 'all retired: no date, no line').toEqual([])
   })
 
   it('a fact still missing puts its tile in "Not on the timeline yet", never at a guessed year', () => {

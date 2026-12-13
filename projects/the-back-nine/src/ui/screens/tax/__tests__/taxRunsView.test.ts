@@ -161,6 +161,21 @@ describe('Comparison', () => {
     expect(assets.kind === 'pair' && assets.notes, 'the assets chart says what its balance counts').toEqual([copy.taxStratAssetsNote])
   })
 
+  it('gap 9’s U9 (R23): the host’s line closes every chart’s notes and each Details table’s; nothing with none', () => {
+    for (const { id } of COMPARISON_CHARTS) {
+      const plain = comparisonView({ timeAxis: 'ages', chart: id, future: 'steady', winner: ready(lowerTax), baseline: ready(), stateClause: copy.verdictStateUnpricedNote })
+      const styled = comparisonView({ timeAxis: 'ages', chart: id, future: 'steady', winner: ready(lowerTax), baseline: ready(), stateClause: copy.verdictStateUnpricedNote, ruleClause: 'LINE' })
+      if ((plain.kind !== 'pair' && plain.kind !== 'stacks') || (styled.kind !== 'pair' && styled.kind !== 'stacks')) throw new Error(plain.kind)
+      expect(styled.notes, id).toEqual([...plain.notes, 'LINE'])
+    }
+    for (const table of ['withdrawals', 'medicare'] as const) {
+      const plain = detailsView({ table, pick: 'recommended', future: 'steady', rows: ready(), estimate: [] })
+      const styled = detailsView({ table, pick: 'recommended', future: 'steady', rows: ready(), estimate: [], ruleClause: 'LINE' })
+      if (plain.kind !== 'table' || styled.kind !== 'table') throw new Error(plain.kind)
+      expect(styled.notes, table).toEqual([...plain.notes, 'LINE'])
+    }
+  })
+
   it('the same two runs read "about the same", never a $0 difference', () => {
     const v = comparisonView({ timeAxis: 'ages', chart: 'rmd', future: 'rough', winner: ready(), baseline: ready(), stateClause: null })
     expect(v.kind === 'pair' && v.metric).toBe(slots.taxStratCompareRmd('0', 'same', false))

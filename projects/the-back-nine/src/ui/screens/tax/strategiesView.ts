@@ -195,6 +195,9 @@ export interface StrategiesInput {
   /** The committed answer's rows (gap 6's KTD11): the Winner card names the years a line plan fills to its line. Absent
    *  or null: the line alone. */
   readonly committedRows?: CommittedPlanRows | null
+  /** R23's line (gap 9's U9), where the plan holds a spending style: every strategy is ranked on your plan with spending
+   *  as entered (KTD10). Printed with a Winner card or a record card, the page's figures. Null or absent with none. */
+  readonly ruleClause?: string | null
 }
 
 // ── The pieces ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -468,7 +471,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
       ...(record !== undefined ? { record } : {}),
       calculating: { sentence: copy.recommendPendingLabel, label: copy.taxStratCalculating },
       disclosures: [],
-      footnotes: stateClause !== null ? [stateClause] : [],
+      footnotes: [...(stateClause !== null ? [stateClause] : []), ...(record !== undefined && input.ruleClause != null ? [input.ruleClause] : [])],
     }
   }
 
@@ -485,6 +488,7 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
       footnotes: [
         ...(view.grade.shapeNote !== undefined ? [view.grade.shapeNote] : []),
         ...(!speaksState && stateClause !== null ? [stateClause] : []),
+        ...(input.ruleClause != null ? [input.ruleClause] : []),
       ],
     }
   }
@@ -504,6 +508,6 @@ export function strategiesView(input: StrategiesInput): StrategiesView {
     ...(notice !== undefined ? { notice } : {}),
     ask: askFor(input),
     disclosures: [],
-    footnotes: stateClause !== null ? [stateClause] : [],
+    footnotes: [...(stateClause !== null ? [stateClause] : []), ...(record !== undefined && input.ruleClause != null ? [input.ruleClause] : [])],
   }
 }

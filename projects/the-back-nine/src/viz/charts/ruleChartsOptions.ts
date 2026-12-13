@@ -17,7 +17,9 @@
  * Colour is never the only signal (`back-nine-design`): each line has its own dash (`chartTheme.css`, on the line AND its
  * legend item: styled mode drops a dash set here) and its worded legend item; the cut, raise and skip marks are three
  * shapes (a triangle pointing down, one pointing up, a diamond), each named in the legend; every pairing is an `RC_PAIRS`
- * row. Every series sets `animation: false`; the chart's 250 ms morph on a change of future moves the area and the marks.
+ * row. Every series sets `animation: false`; the chart's 250 ms morph on a change of future moves the area, and the marks
+ * are placed at once (measured with motion on; the register's *On the Guardrails pair, the cut, raise and skipped-raise
+ * marks jump to place…*).
  */
 import type { Options, PointOptionsObject, SeriesAreaOptions, SeriesLineOptions, SeriesScatterOptions } from 'highcharts/highcharts.src'
 import { chartWordsOptions, hcPlain, type ChartWords } from './chartA11y'

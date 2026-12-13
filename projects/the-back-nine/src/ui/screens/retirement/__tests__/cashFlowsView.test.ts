@@ -503,6 +503,27 @@ describe('cashFlowsView — the plan select and the paired form', () => {
     expect(maps.stopgaps).toEqual(kinds(true))
     for (const v of [paired, one, maps]) expect(v.stopgaps.join(' '), 'no line says the yield is left out').not.toMatch(/interest and dividends/i)
   })
+
+  it('gap 9’s U9 (R23): the host’s line joins the stopgaps last on every form (one run, Maps, the pair) and closes the CSV after one empty row; nothing with none', () => {
+    const line = 'Every figure on this page uses spending as entered, without Guardrails. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
+    const noPay = (r: LedgerYearRow) => ({ ...r, payByPerson: [0, 0] })
+    const holds = ROWS.map(noPay)
+    const kinds = (maps: boolean) => [copy.verdictStateUnpricedNote, maps ? copy.mapsKindsMissing : copy.workbenchKindsMissing]
+    const one = cashFlowsView(input({ offers, plan: ready(holds), ruleClause: line }))
+    expect(one.stopgaps).toEqual([...kinds(false), line])
+    const maps = cashFlowsView(input({ offers, plan: ready(holds), tab: 'maps', ruleClause: line }))
+    expect(maps.stopgaps).toEqual([...kinds(true), line])
+    const paired = cashFlowsView(input({ offers, pick: 'paired', plan: ready(holds), other: ready(holds), otherName: 'Work to 63', pairedColumns: ['income-tax', 'end-total'], ruleClause: line }))
+    expect(paired.stopgaps).toEqual([...kinds(false), line])
+    for (const v of [one, paired]) {
+      const lines = v.csv!.split('\r\n')
+      expect(lines.at(-2), 'one empty row').toBe('')
+      expect(lines.at(-1), 'the line, its commas quoted').toBe(`"${line}"`)
+    }
+    const plain = cashFlowsView(input({ offers, plan: ready(holds) }))
+    expect(plain.csv!.split('\r\n').at(-1), 'no style: the file ends on its last year').not.toBe('')
+    expect(cashFlowsView(input({ offers, plan: ready(holds), ruleClause: null })).csv, 'null is byte for byte the plain file').toBe(plain.csv)
+  })
 })
 
 describe('cashFlowsView — the CSV holds exactly the shown cells', () => {

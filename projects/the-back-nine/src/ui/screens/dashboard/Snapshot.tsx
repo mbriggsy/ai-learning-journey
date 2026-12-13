@@ -145,6 +145,11 @@ export function Snapshot({ view, headingRef, doors, strategies, onKeep, onTry, o
               </div>
             ) : null}
             {ring.stateClause !== null ? <p className="text-label text-stone-600">{ring.stateClause}</p> : null}
+            {ring.ruleClause !== null ? (
+              <p className="text-label text-stone-600" data-rule-scope="">
+                {ring.ruleClause}
+              </p>
+            ) : null}
           </div>
           <Caveat lines={view.caveat} />
         </Card>

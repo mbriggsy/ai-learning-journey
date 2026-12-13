@@ -15,6 +15,8 @@ import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import { missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import type { OutcomeState } from '@shared/model'
+import { dateLeadAsEntered, leadAsEntered, planRuleLower } from '../screens/retirement/probabilityView'
+import { planRuleName } from '../spendingStyleName'
 
 const OUTCOME_WORDS: Readonly<Record<Exclude<OutcomeState, 'indeterminate'>, string>> = {
   'on-track': copy.outcomeOnTrack,
@@ -53,12 +55,17 @@ export function pinnedLines(snapshot: MemoryModelSnapshot, wallCalendarYear: num
     const lead = heroLead(hero, windowTopYears, anchor, snapshot.refiguring)
     const odds = hero.kind === 'no-date-in-window' ? '' : ` (${dateOddsText(hero.grade.quantizedLowerBound)})`
     const second = split.kind === 'split' ? floorLineText(split, windowTopYears, anchor, snapshot.refiguring) : undefined
-    return { lead: `${lead}${odds}`, ...(second !== undefined ? { second } : {}), ...(status !== undefined ? { status } : {}) }
+    // R23 (gap 9's U9, D3): on a plan that holds a style, the Analysis tabs' own date lead tail, from the one composer.
+    return { lead: dateLeadAsEntered(`${lead}${odds}`, answer), ...(second !== undefined ? { second } : {}), ...(status !== undefined ? { status } : {}) }
   }
   if (answer.kind === 'headline') {
     const state = answer.result.headline.outcomeState
     // Indeterminate is an answer with no reading yet, said in the ring's own words (never "isn't ready" over rows).
-    const lead = state === 'indeterminate' ? copy.snapshotRingNoReading : `${OUTCOME_WORDS[state]}: ${verdictReadingText(state, answer.result.headline.xOfTen.value)}`
+    // R23 (gap 9's U9, D3): on a plan that holds a style, the Analysis tabs' own as-entered lead, from the one composer
+    // (its "lower" clause where the headline's own run reads the rule's count lower).
+    const rule = planRuleName(answer.draft)
+    const reading = state === 'indeterminate' ? null : { word: OUTCOME_WORDS[state], text: verdictReadingText(state, answer.result.headline.xOfTen.value) }
+    const lead = reading === null ? copy.snapshotRingNoReading : rule === null ? `${reading.word}: ${reading.text}` : leadAsEntered(reading.word, reading.text, rule, planRuleLower(answer))
     return { lead, ...(status !== undefined ? { status } : {}) }
   }
   if (answer.kind === 'compute-error') return { lead: copy.answerError }
@@ -91,6 +98,7 @@ export function reserveForms(snapshot: MemoryModelSnapshot, wallCalendarYear: nu
     const anchor = planClockAnchor(answer.draft.startCalendarYear, wallCalendarYear)
     const ahead = Math.max(1, top - anchor.yearsSincePlanBuilt)
     const topYear = anchor.startCalendarYear + top
+    const styled = (l: string): string => dateLeadAsEntered(l, answer)
     return {
       leads: [
         slots.noDateInWindow(top),
@@ -100,7 +108,7 @@ export function reserveForms(snapshot: MemoryModelSnapshot, wallCalendarYear: nu
         ...(anchor.yearsSincePlanBuilt > 0
           ? [`${slots.dateInYearsPast(topYear)} (${slots.withOddsAtCeiling()})`, `${slots.dateInYearsNow(topYear)} (${slots.withOddsAtCeiling()})`]
           : []),
-      ],
+      ].map(styled),
       seconds: [
         slots.dateFloorNotWithinEither(top),
         slots.dateFloorNotWithin(top),
@@ -118,7 +126,12 @@ export function reserveForms(snapshot: MemoryModelSnapshot, wallCalendarYear: nu
   }
   if (answer.kind === 'headline') {
     const states = Object.keys(OUTCOME_WORDS) as (keyof typeof OUTCOME_WORDS)[]
-    return { leads: states.map((state) => `${OUTCOME_WORDS[state]}: ${verdictReadingText(state, 9)}`), seconds: [] }
+    // A styled plan's lead takes the as-entered form at its widest (the "lower" clause), so the box never grows at a landing.
+    const rule = planRuleName(answer.draft)
+    return {
+      leads: states.map((state) => (rule === null ? `${OUTCOME_WORDS[state]}: ${verdictReadingText(state, 9)}` : leadAsEntered(OUTCOME_WORDS[state], verdictReadingText(state, 9), rule, true))),
+      seconds: [],
+    }
   }
   return { leads: [], seconds: [] }
 }

@@ -192,6 +192,8 @@ describe('the strategies', () => {
     // Rows from before the latest change: the old figures stay, said as not yet carrying the change.
     const stale = claimsSettledView(c.people, { ...(ready(r) as Extract<RunRows, { kind: 'ready' }>), updating: true }, null, 0)
     expect(stale.lines.at(-1)).toBe(copy.answerRefiguringCaption)
+    // Gap 9's U9 (R23): the host's line closes the settled view's notes.
+    expect(claimsSettledView(c.people, ready(r), null, 0, 'LINE').notes).toEqual([...v.notes, 'LINE'])
   })
 
   it('no one with a benefit: the page says there is nothing to compare', () => {
@@ -481,6 +483,21 @@ describe('the lifetime totals and the Summary', () => {
     const noDate = claimsComparisonView({ timeAxis: 'ages', chart: 'annual', a: 'seventy', b: 'plan', notes: NOTES(c), rows: { seventy: run('no-date'), plan: run('no-date') } })
     if (noDate.kind !== 'pair') throw new Error(noDate.kind)
     expect(noDate.notes).toContain(slots.claimsWorkStopsNoDate(2031))
+  })
+
+  it('gap 9’s U9 (R23): the host’s line closes both views’ notes, after the state clause; nothing with none', () => {
+    const line = 'Every figure on this page uses spending as entered, without Guardrails. Your plan’s reading with Guardrails is on Retirement → Analysis, under Probability and Retirement Details.'
+    const withLine = { ...NOTES(c, 'STATE'), ruleClause: line }
+    const summary = claimsSummaryView({ notes: withLine, rows, readings })
+    if (summary.kind !== 'bars') throw new Error(summary.kind)
+    expect(summary.notes.slice(-2)).toEqual(['STATE', line])
+    const run = handRun([20_000, 20_000, 20_000], 2)
+    const pair = claimsComparisonView({ timeAxis: 'ages', chart: 'annual', a: 'seventy', b: 'plan', notes: withLine, rows: { seventy: run, plan: run } })
+    if (pair.kind !== 'pair') throw new Error(pair.kind)
+    expect(pair.notes.at(-1)).toBe(line)
+    const plain = claimsSummaryView({ notes: NOTES(c, 'STATE'), rows, readings })
+    if (plain.kind !== 'bars') throw new Error(plain.kind)
+    expect(summary.notes.slice(0, -1), 'every other note as it was').toEqual(plain.notes)
   })
 
   it('a strategy still running shows words, never a part of the bars', () => {

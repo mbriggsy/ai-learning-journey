@@ -195,6 +195,9 @@ export interface StressViewInput {
   readonly refiguring: boolean
   /** The answer found no date in its window: the reading is the window's last year (`buildTableBase`'s `no-date` route). */
   readonly noDate: boolean
+  /** R23's line (gap 9's U9), where the plan holds a spending style: every bar is read with spending as entered (a count
+   *  under a rule may not show without its four facts, which do not fit under each bar). Null or absent with none. */
+  readonly ruleClause?: string | null
 }
 
 export type StressPageView =
@@ -320,7 +323,7 @@ export function stressView(input: StressViewInput): StressPageView {
     axisTitle: copy.stressAxisTitle,
     description: copy.stressDescription,
     loading,
-    notes: [...counts, ...why, ...(input.stateClause !== null ? [input.stateClause] : [])],
+    notes: [...counts, ...why, ...(input.stateClause !== null ? [input.stateClause] : []), ...(input.ruleClause != null ? [input.ruleClause] : [])],
     lead: counts.length,
   }
 }

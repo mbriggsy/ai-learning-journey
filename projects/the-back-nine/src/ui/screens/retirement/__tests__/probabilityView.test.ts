@@ -2762,3 +2762,66 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
     expect(texts.join(' ')).not.toMatch(/about 0\b/)
   })
 })
+
+// ── Gap 9's U9 (R23): Probability's own three (D4) and the pair fact the comparing tabs read (D5) ─────────────────────
+describe('Gap 9’s U9: R23’s lines on Probability', () => {
+  const G = guardrailsAtDefaults()
+  const G_PLAN: ScenarioDraft = { ...RETIRED, spendingStyle: G, holdFigureReal: 0.6 * RETIRED.annualSpendingReal! }
+  const G_DIP: ScenarioDraft = { ...DIP, spendingStyle: G }
+  const lever = (style: 'none' | 'guardrails' | 'floor-and-ceiling') =>
+    ({ kind: 'spending-style', choice: style === 'none' ? { kind: 'none' } : { kind: 'rule', rule: style === 'guardrails' ? G : floorCeilingAtDefaults() } }) as unknown as ProbabilityInput['whatIf']['bundle'][number]
+  const TOTAL = SPEND_LEVER[0]!
+  const current: SavedRecommendationStatus = { current: true } as unknown as SavedRecommendationStatus
+  const v6 = { action: { policy: 'proportional', rothConversion: { kind: 'none' } } } as unknown as SavedRecommendationV3
+  const REC_ROW = 'Read with spending as entered, without Guardrails: B9 never ranks strategies with a spending rule.'
+  const scopeRows = (h: HalfView) => h.rows.filter((r) => r.kind === 'rule-scope').map((r) => r.text)
+
+  it('the Recommended half takes a rule row’s seat with the as-entered row, on either side, from the first frame; none on a plan with no style', () => {
+    const s = snap(G_PLAN, headlineAnswer(G_PLAN, RETIRED_RUN))
+    const bundle = recommendationBundle(v6)!
+    const left = reads(probabilityView(input(s, { record: { record: v6, status: current }, whatIf: { pick: 'recommended', bundle, view: null } })))
+    expect(left.halves.alternative.title).toBe(copy.probabilityPickRecommended)
+    expect(left.halves.alternative.rows[0]).toEqual({ kind: 'rule-scope', text: REC_ROW, notes: [] })
+    expect(scopeRows(left.halves.compared), 'your plan keeps its own rule row, no scope row').toEqual([])
+    const right = reads(probabilityView(input(s, { record: { record: v6, status: current }, compared: { pick: 'recommended', bundle, view: null } })))
+    expect(right.halves.compared.rows[0]).toEqual({ kind: 'rule-scope', text: REC_ROW, notes: [] })
+    const plain = snap(RETIRED, headlineAnswer(RETIRED, RETIRED_RUN))
+    const none = reads(probabilityView(input(plain, { record: { record: v6, status: current }, whatIf: { pick: 'recommended', bundle, view: null } })))
+    expect(scopeRows(none.halves.alternative), 'no style: no row').toEqual([])
+  })
+
+  it('Odds by stop year: on a styled plan the notes and the spoken description say each bar is as entered, after the plan caveat; on a plan with no style, as before', () => {
+    const NOTE = 'Each bar is that stop year’s odds with spending as entered, without Guardrails.'
+    const v = reads(probabilityView(input(snap(G_DIP, dateAnswer(G_DIP, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' })), { chart: 'odds' })))
+    const notes = v.odds!.notes
+    expect(notes[notes.indexOf(copy.ladderPlanCaveat) + 1]).toBe(NOTE)
+    expect(v.odds!.labels.description).toBe(`${copy.oddsChartDescription} ${NOTE}`)
+    const plain = reads(probabilityView(input(snap(DIP, dateAnswer(DIP, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' })), { chart: 'odds' })))
+    expect(plain.odds!.notes).not.toContain(NOTE)
+    expect(plain.odds!.labels.description).toBe(copy.oddsChartDescription)
+  })
+
+  it('still working: a what-if half whose copy holds a style, outside a style-only pair, says it is read as entered; a style-only pair leaves the line to the difference cell', () => {
+    const ROW = 'Read with spending as entered, without Guardrails: while you’re still working, a spending rule is read only on your plan.'
+    const s = snap(G_DIP, dateAnswer(G_DIP, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' }))
+    const other = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [TOTAL], view: null } })))
+    expect(scopeRows(other.halves.alternative)).toEqual([ROW])
+    expect(scopeRows(other.halves.compared), 'your plan’s half: none').toEqual([])
+    const styleOnly = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [lever('floor-and-ceiling')], view: null } })))
+    expect(scopeRows(styleOnly.halves.alternative), 'a style-only pair: KTD16’s line, no row').toEqual([])
+    const keepsPace = reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle: [lever('none'), TOTAL], view: null } })))
+    expect(scopeRows(keepsPace.halves.alternative), 'a what-if that keeps pace holds no rule').toEqual([])
+    const unstyled = snap(DIP, dateAnswer(DIP, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' }))
+    expect(scopeRows(reads(probabilityView(input(unstyled, { whatIf: { pick: 'new', bundle: [TOTAL], view: null } }))).halves.alternative), 'nothing styled: no row').toEqual([])
+  })
+
+  it('the pair fact for the comparing tabs: a style AND another lever (in any order), never a style-only pair or a pair alike in style', () => {
+    const s = snap(G_PLAN, headlineAnswer(G_PLAN, RETIRED_RUN))
+    const of = (bundle: ProbabilityInput['whatIf']['bundle']) => reads(probabilityView(input(s, { whatIf: { pick: 'new', bundle, view: null } }))).styleAndOther
+    expect(of([lever('floor-and-ceiling'), TOTAL])).toBe(true)
+    expect(of([TOTAL, lever('none')])).toBe(true)
+    expect(of([lever('floor-and-ceiling')]), 'style-only').toBeUndefined()
+    expect(of([TOTAL]), 'alike in style').toBeUndefined()
+    expect(of([lever('guardrails'), TOTAL]), 'the plan’s own style again: alike').toBeUndefined()
+  })
+})

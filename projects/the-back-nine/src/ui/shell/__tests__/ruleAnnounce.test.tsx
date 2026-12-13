@@ -25,6 +25,8 @@ import type { WhatIfSlotLanes } from '../../workbench/whatIfRun'
 import { appModel } from '../../appModel'
 import { DEV_SEEDS } from '../../devSeeds'
 import { copy } from '../../copy'
+import { leadAsEntered } from '../../screens/retirement/probabilityView'
+import { verdictReadingText } from '../../verdictSentence'
 
 vi.spyOn(appModel, 'recompute').mockResolvedValue(true)
 vi.spyOn(appModel, 'dispatchSolve').mockResolvedValue(undefined)
@@ -279,5 +281,33 @@ describe('Gap 9’s U7, the date route: the final landing’s one announcement c
     // records read the second write's text. The lead's own words are never left in the region alone, which is why the
     // rule's words carry the lead; the listener hears them once, whole.
     expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([words, words])
+  })
+})
+
+/**
+ * Gap 9's U9 (D3, R23): the Shell's polite announcement of the lead on every screen is the Analysis lead's own as-entered
+ * form (one composer, `leadAsEntered` in `probabilityView.ts`, through `pinnedLines`), so on a styled plan a screen reader
+ * hears the count as your plan with spending as entered, without the rule. Read as the whole sequence: a new answer on
+ * the all-retired route speaks the lead once, naming the rule, and no rule words beside it (your plan's reading lands
+ * with its answer, never spoken apart).
+ */
+describe('Gap 9’s U9: the lead’s announcement names the rule', () => {
+  it('a new answer on a styled plan speaks the as-entered lead once, and nothing said twice or contradicting', async () => {
+    act(() => appModel.update(() => PLAN))
+    const lanes = { many: heldLane(), steady: heldLane(), rough: heldLane() }
+    const lanesOf = (s: typeof lanes): WhatIfSlotLanes => ({ many: s.many.lane, steady: s.steady.lane, rough: s.rough.lane })
+    const table = heldLane()
+    const answerAt = (value: number, state: string): ModelAnswer =>
+      ({ ...(spine(PLAN) as object), inputKey: `s-${value}`, result: { ...(spine(PLAN) as unknown as { result: object }).result, headline: { xOfTen: { value, marginToEdge: 0.1 }, outcomeState: state, stateMarginToEdge: 0.1 } } }) as unknown as ModelAnswer
+    const element = (answer: ModelAnswer) => <Room answer={answer} left={lanesOf(lanes)} right={lanesOf(lanes)} table={{ steady: table.lane, rough: table.lane }} />
+    const view = render(element(answerAt(7, 'borderline')))
+    await waitFor(() => expect(document.querySelector('[data-intro-lead]')).not.toBeNull())
+    const rec = armRecorder()
+    view.rerender(element(answerAt(8, 'on-track')))
+    await new Promise((r) => setTimeout(r, 50))
+    rec.stop()
+    const lead = leadAsEntered(copy.outcomeOnTrack, verdictReadingText('on-track', 8), 'Floor and Ceiling', false)
+    expect(lead).toContain('futures your plan covers with spending as entered, without Floor and Ceiling.')
+    expect(rec.spoken, `spoken: ${JSON.stringify(rec.spoken)}`).toEqual([lead])
   })
 })

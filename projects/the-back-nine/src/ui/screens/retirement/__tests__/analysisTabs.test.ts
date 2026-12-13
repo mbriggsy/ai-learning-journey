@@ -1164,3 +1164,71 @@ describe('a style-only pair on the comparing tabs (KTD16)', () => {
     expect(wordsOf(own)).not.toContain('differ only')
   })
 })
+
+/**
+ * Gap 9's U9 (R23, D5): a what-if or Recommended side that holds a style is drawn with spending as entered (no table lane
+ * carries a rule), and a pair that differs in a style AND another lever says the change of style shows no difference on
+ * these charts, once for the pair. Your plan's own style is the shared lead's (A1). Hand-typed words.
+ */
+describe('R23 on the comparing tabs (gap 9’s U9)', () => {
+  const G = { rule: 'Guardrails', recommended: false } as const
+  const FC = { rule: 'Floor and Ceiling', recommended: false } as const
+  const holding = (id: RunSide['id'], holds: RunSide['holds'], title?: string, plan = false): RunSide => ({ ...side(id, ready(RETIRED.rows), title), ...(holds !== undefined ? { holds } : {}), ...(plan ? { plan: true } : {}) })
+  const notesOf = (o: Partial<AnalysisInput>, chart: ComparisonsChart = 'assets'): readonly string[] => {
+    const v = comparisonsView({ ...input(o), chart })
+    if (v.kind === 'words') throw new Error(v.words)
+    return v.notes
+  }
+  const RING = 'New what-if’s charts are drawn with spending as entered, without Floor and Ceiling. Its reading with Floor and Ceiling is the first row under its ring on the Probability tab.'
+
+  it('a what-if side that holds a style says so with where its reading is; Recommended says why it has none; still working, no what-if reads one', () => {
+    expect(notesOf({ alternative: holding('alternative', FC), compared: holding('compared', G, 'Your plan', true) })).toContain(RING)
+    expect(notesOf({ alternative: holding('alternative', { rule: 'Guardrails', recommended: true }, 'Recommended'), compared: holding('compared', G, 'Your plan', true) })).toContain(
+      'Recommended’s charts are drawn with spending as entered, without Guardrails. B9 never ranks strategies with a spending rule.',
+    )
+    expect(notesOf({ working: true, alternative: holding('alternative', G), compared: holding('compared', G, 'Your plan', true) })).toContain(
+      'New what-if’s charts are drawn with spending as entered, without Guardrails. While you’re still working, no what-if is read with a spending rule.',
+    )
+  })
+
+  it('your plan’s own side says nothing here (the shared lead does), and no style anywhere prints nothing new', () => {
+    const plain = notesOf({ alternative: side('alternative', ready(RETIRED.rows)) })
+    expect(notesOf({ alternative: side('alternative', ready(RETIRED.rows)), compared: holding('compared', G, 'Your plan', true) })).toEqual(plain)
+    expect(plain.join(' ')).not.toMatch(/spending as entered/)
+  })
+
+  it('a pair that differs in a style and another lever: one line for the pair, where each reading is, by route', () => {
+    const pair = (o: Partial<AnalysisInput>) => notesOf({ styleAndOther: true, alternative: holding('alternative', FC), compared: holding('compared', G, 'Your plan', true), ...o })
+    const HEAD = 'New what-if and your plan also differ in how spending reacts to the markets. These charts draw both with spending as entered, so that change shows no difference here.'
+    expect(pair({})).toContain(`${HEAD} Each side’s reading with its rule is the first row under its ring on the Probability tab.`)
+    expect(pair({})).not.toContain(RING)
+    expect(pair({ alternative: holding('alternative', undefined) })).toContain(`${HEAD} The reading with Guardrails is the first row under Your plan on the Probability tab.`)
+    expect(pair({ working: true })).toContain(`${HEAD} While you’re still working, no what-if is read with a spending rule.`)
+    expect(pair({ working: true, alternative: holding('alternative', undefined) }), 'still working, only your plan holds one: the head alone').toContain(HEAD)
+  })
+
+  it('a two-sided chart on a style-only pair prints nothing here (KTD16’s line takes the metric); the chart of what each begins with prints nothing either way', () => {
+    const styleOnly = { styleOnly: { kind: 'both' } as const, alternative: holding('alternative', FC), compared: holding('compared', G, 'Your plan', true) }
+    expect(notesOf(styleOnly).join(' ')).not.toMatch(/charts are drawn with spending as entered/)
+    expect(notesOf({ alternative: holding('alternative', FC), compared: holding('compared', G, 'Your plan', true) }, 'at-retirement').join(' ')).not.toMatch(/spending as entered/)
+  })
+
+  it('the shell’s mapping carries what each side’s bundle holds (`analysisSides`)', () => {
+    const rows = ready(RETIRED.rows)
+    const s = analysisSides({
+      rightPick: 'plan',
+      rightTitle: 'Your plan',
+      rightRows: rows,
+      leftPick: 'new',
+      leftTitle: 'New what-if',
+      leftEmpty: false,
+      leftRows: rows,
+      planRows: rows,
+      planTitle: 'Your plan',
+      planHolds: G,
+      leftHolds: FC,
+    })
+    expect(s.compared.holds).toEqual(G)
+    expect(s.alternative?.holds).toEqual(FC)
+  })
+})

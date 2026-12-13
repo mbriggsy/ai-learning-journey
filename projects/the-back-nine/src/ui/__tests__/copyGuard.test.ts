@@ -1675,6 +1675,34 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     dateTradeoffWithout: [slots.dateTradeoffWithout('Guardrails', 1, 'around 2035', '8 of 10'), slots.dateTradeoffWithout('Floor and Ceiling', 2, 'around 2035', '7 of 10')].join(' '),
     probabilityBarAsEntered: [slots.probabilityBarAsEntered('Floor and Ceiling'), slots.probabilityBarAsEntered(null)].join(' '),
     probabilityDateLeadAsEntered: slots.probabilityDateLeadAsEntered('No fuck-off date within the next 10 years — with what you’ve entered so far.', 'Floor and Ceiling'),
+    ruleScopePlanWhere: [slots.ruleScopePlanWhere('Guardrails', true), slots.ruleScopePlanWhere('Floor and Ceiling', false)].join(' '),
+    ruleScopePlan: [
+      slots.ruleScopePlan('Floor and Ceiling', slots.ruleScopePlanWhere('Floor and Ceiling', true)),
+      slots.ruleScopePlan('Guardrails', slots.probabilityRuleDateWhere('Guardrails', 'later', copy.ruleScopeAtProbability)),
+    ].join(' '),
+    ruleScopePlanLower: slots.ruleScopePlanLower('Guardrails', slots.ruleScopePlanWhere('Guardrails', true)),
+    ruleScopeStrategies: slots.ruleScopeStrategies('Floor and Ceiling', slots.ruleScopePlanWhere('Floor and Ceiling', true)),
+    ruleScopeWhatIf: [slots.ruleScopeWhatIf('Guardrails', true), slots.ruleScopeWhatIf('Floor and Ceiling', false)].join(' '),
+    ruleScopeRecommended: slots.ruleScopeRecommended('Guardrails', slots.ruleScopePlanWhere('Guardrails', true)),
+    ruleScopePaired: [
+      slots.ruleScopePaired('new what-if', 'Guardrails', true, slots.ruleScopePairedWhere('Guardrails')),
+      slots.ruleScopePaired('Retire at 62', null, false, slots.ruleScopePairedWhere(null)),
+      slots.ruleScopePaired('new what-if', 'Floor and Ceiling', false, copy.ruleScopeWorkingWhatIf),
+    ].join(' '),
+    ruleScopePairedWhere: [slots.ruleScopePairedWhere('Guardrails'), slots.ruleScopePairedWhere(null)].join(' '),
+    probabilityRuleRecommendedRow: slots.probabilityRuleRecommendedRow('Floor and Ceiling'),
+    probabilityRuleDateWhatIfRow: slots.probabilityRuleDateWhatIfRow('Guardrails'),
+    probabilityRuleOddsNote: slots.probabilityRuleOddsNote('Floor and Ceiling'),
+    analysisStyleSide: [
+      slots.analysisStyleSide('New what-if', 'Guardrails', 'ring'),
+      slots.analysisStyleSide('Retire at 62', 'Floor and Ceiling', 'working'),
+      slots.analysisStyleSide('Recommended', 'Guardrails', 'recommended'),
+    ].join(' '),
+    analysisStylePair: (
+      [{ kind: 'each' }, { kind: 'one', rule: 'Guardrails', side: 'the ring that reads your plan' }, { kind: 'working' }, { kind: 'none' }] as const
+    )
+      .map((w) => slots.analysisStylePair('New what-if', 'your plan', w))
+      .join(' '),
     planListCopyName: slots.planListCopyName('Move to Florida', 2),
     planListNameLong: slots.planListNameLong(60),
     planListKeepAlready: slots.planListKeepAlready('Move to Florida'),

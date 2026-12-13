@@ -47,6 +47,16 @@ export interface RunSide {
   /** The side's spending rule (map gap 9's U8): the settings its rule lane runs and that lane's rows, present only where
    *  the side's run carries a rule. Retirement Details offers the rule's chart from it; no other tab reads it. */
   readonly rule?: SideRule
+  /** The rule this side's bundle holds (gap 9's U9, D5: its copy's style, Recommended's included, whether or not its
+   *  run carries the rule; never `rule`, which is absent for an unbuilt style, Recommended and every still-working
+   *  what-if), with whether the side is Recommended. Absent where the side's copy keeps pace with inflation. */
+  readonly holds?: SideHolds
+}
+
+/** What a side's bundle holds (gap 9's U9): the rule's name, and whether the side is the solver's Recommended pick. */
+export interface SideHolds {
+  readonly rule: string
+  readonly recommended: boolean
 }
 
 export interface ReadySide {
@@ -61,6 +71,7 @@ export interface ReadySide {
   readonly answerKey: string
   readonly plan?: boolean
   readonly rule?: SideRule
+  readonly holds?: SideHolds
 }
 
 /** Your plan's many-futures fan, keyed to the answer it rode (the spine's `bandFan`, or the date route's crowned band,
@@ -96,6 +107,11 @@ export interface AnalysisInput {
    *  pair and with one side. No table lane carries a rule, so such a pair is one run drawn twice: where a comparison
    *  would print that the sides hold, pay or spend about the same, `styleOnlyLine` stands in its place. */
   readonly styleOnly: StyleOnlyPair | null
+  /** Gap 9's U9 (D5): the two sides differ in their spending style AND another lever (`ProbabilityView.styleAndOther`,
+   *  the same pair tokens). Optional: false where absent. */
+  readonly styleAndOther?: boolean
+  /** Still working (the date route): no what-if is read with a rule (R12). Optional: false where absent. */
+  readonly working?: boolean
 }
 
 /** KTD16's line for a comparison that came out even on a style-only pair, else null (the comparison's own sentence
@@ -135,6 +151,7 @@ export function gateSides(input: Pick<AnalysisInput, 'compared' | 'alternative'>
       answerKey: s.rows.answerKey,
       ...(s.plan === true ? { plan: true } : {}),
       ...(s.rule !== undefined ? { rule: s.rule } : {}),
+      ...(s.holds !== undefined ? { holds: s.holds } : {}),
     })
   }
   const keys = new Set(all.map((s) => (s.rows.kind === 'ready' ? s.rows.answerKey : '')))
@@ -281,13 +298,48 @@ export function stopNotes(sides: readonly ReadySide[], yearsShown: boolean): str
  *  `slots.analysisSteadyBesideMiddle`): inside the paragraph it costs only its own words' lines, where a note of its own
  *  would add a line gap too, on a frame with about one line to spare (the register's *Three "middle" end balances…*,
  *  b9-36's room). */
-export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], yearsShown = false, steadyCaption?: string): string[] {
+export function futureNotes(input: AnalysisInput, sides: readonly ReadySide[], yearsShown = false, steadyCaption?: string, ruleScope = true): string[] {
   return [
     input.future === 'steady' ? (steadyCaption ?? copy.analysisSteadyWhat) : input.roughWhat,
     ...(sides.some((s) => s.meta.track === 'floor') ? [copy.analysisFloorTrack] : []),
     ...stopNotes(sides, yearsShown),
     ...(input.stateClause !== null ? [input.stateClause] : []),
+    ...(ruleScope ? ruleScopeNotes(input, sides) : []),
   ]
+}
+
+/**
+ * R23 on the comparing tabs (gap 9's U9, D5): every chart is drawn from table lanes, which carry no spending rule, so a
+ * side whose bundle holds a style is drawn with spending as entered. Your plan's own style is said by the shared lead
+ * over all five tabs (A1); a what-if or Recommended side that holds a style says it here, with where its reading is. A
+ * pair that differs in a style AND another lever says the change of style shows no difference on these charts, once for
+ * the pair. A two-sided chart on a style-only pair says nothing here: KTD16's line takes the comparison's metric
+ * (`styleOnlyLine`). The caller turns this off (`futureNotes`' `ruleScope`) on a chart a rule cannot move: what each
+ * side holds as retirement begins (R5a), Savings' working years, and the rule's own chart.
+ */
+export function ruleScopeNotes(input: Pick<AnalysisInput, 'styleOnly' | 'styleAndOther' | 'working'>, sides: readonly ReadySide[]): string[] {
+  const working = input.working === true
+  if (sides.length === 2 && input.styleOnly !== null) return []
+  if (sides.length === 2 && input.styleAndOther === true && sides.some((s) => s.holds !== undefined)) {
+    const [a, b] = sides as readonly [ReadySide, ReadySide]
+    // Where each side's reading is: the sides whose own run reads a rule (never Recommended's), each under its ring; the
+    // left side on your plan's reading is named as the ring that reads your plan (its picker names the new what-if).
+    const read = sides.filter((s) => s.holds !== undefined && !s.holds.recommended)
+    const place = (s: ReadySide): string => (s.id === 'alternative' && s.plan === true ? copy.probabilityRuleSideAsPlan : s.title)
+    const where: Parameters<typeof slots.analysisStylePair>[2] = working
+      ? read.some((s) => s.plan !== true)
+        ? { kind: 'working' }
+        : { kind: 'none' }
+      : read.length === 2
+        ? { kind: 'each' }
+        : read.length === 1
+          ? { kind: 'one', rule: read[0]!.holds!.rule, side: place(read[0]!) }
+          : { kind: 'none' }
+    return [slots.analysisStylePair(a.title, b.mid, where)]
+  }
+  return sides.flatMap((s) =>
+    s.holds === undefined || s.plan === true ? [] : [slots.analysisStyleSide(s.title, s.holds.rule, s.holds.recommended ? 'recommended' : working ? 'working' : 'ring')],
+  )
 }
 
 /** The pickers' values and titles, and the rows each candidate side would read, as the shell holds them. */
@@ -312,6 +364,10 @@ export interface SidePicks {
   readonly rightRule?: SideRule
   readonly leftRule?: SideRule
   readonly planRule?: SideRule
+  /** What each candidate side's bundle holds (gap 9's U9): the right side's, the left what-if's, your plan's. */
+  readonly rightHolds?: SideHolds
+  readonly leftHolds?: SideHolds
+  readonly planHolds?: SideHolds
 }
 
 /** The two sides as Probability shows them: the right side is the compared plan (your plan's own lane, or its slot's
@@ -323,6 +379,7 @@ export function analysisSides(p: SidePicks): Pick<AnalysisInput, 'compared' | 'a
   const rightPlan = p.rightPick === 'plan'
   // Each side's rule rides with its rows (U8): your plan's lane wherever your plan's rows are the side's.
   const rightRule = rightPlan ? p.planRule : p.rightRule
+  const rightHolds = rightPlan ? p.planHolds : p.rightHolds
   const compared: RunSide = {
     id: 'compared',
     title: p.rightTitle,
@@ -330,17 +387,27 @@ export function analysisSides(p: SidePicks): Pick<AnalysisInput, 'compared' | 'a
     rows: rightPlan ? p.planRows : p.rightRows,
     ...(rightPlan ? { plan: true } : {}),
     ...(rightRule !== undefined ? { rule: rightRule } : {}),
+    ...(rightHolds !== undefined ? { holds: rightHolds } : {}),
   }
   const alternative: RunSide | null = p.leftEmpty
     ? rightPlan
       ? null
-      : { id: 'alternative', title: p.planTitle, mid: lower(p.planTitle), rows: p.planRows, plan: true, ...(p.planRule !== undefined ? { rule: p.planRule } : {}) }
+      : {
+          id: 'alternative',
+          title: p.planTitle,
+          mid: lower(p.planTitle),
+          rows: p.planRows,
+          plan: true,
+          ...(p.planRule !== undefined ? { rule: p.planRule } : {}),
+          ...(p.planHolds !== undefined ? { holds: p.planHolds } : {}),
+        }
     : {
         id: 'alternative',
         title: p.leftTitle,
         mid: p.leftPick === 'new' || p.leftPick === 'recommended' ? lower(p.leftTitle) : p.leftTitle,
         rows: p.leftRows,
         ...(p.leftRule !== undefined ? { rule: p.leftRule } : {}),
+        ...(p.leftHolds !== undefined ? { holds: p.leftHolds } : {}),
       }
   return { compared, alternative }
 }

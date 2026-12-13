@@ -1402,6 +1402,17 @@ describe('the wire carries Distribution.rule field by field, its unread shape in
     const back = fromWire(wire)
     if (!back.ok) throw new Error('[test] the wire did not resolve')
     expect(back.result.distribution.rule).toEqual(direct.rule)
+    // Pass 3c's run-level figures ride beside the buffers by clone, never a buffer: whole through a real structured clone
+    // (the worker's postMessage), on a Floor and Ceiling run whose futures meet its lower limit (so figures are compared).
+    const pf = withRule(seed('retired', 60), FLOOR_AND_CEILING)
+    const fcDirect = read(dist(simulate(pf, 21)).rule)
+    expect(fcDirect.limitsMet.couple ?? fcDirect.limitsMet.alone, 'a base met, so the round trip compares figures').toBeDefined()
+    const fcWire = runEngine(pf, 21)
+    if (fcWire.kind !== 'resolved' || fcWire.rule === undefined || 'unread' in fcWire.rule) throw new Error('[test] expected a read Floor and Ceiling rule')
+    expect(new Set(ruleWireBuffers(fcWire.rule)).size).toBe(28)
+    const cloned = fromWire(structuredClone(fcWire))
+    if (!cloned.ok) throw new Error('[test] the cloned wire did not resolve')
+    expect(cloned.result.distribution.rule).toEqual(fcDirect)
 
     const planted = { ...p, _spendingRulePlant: { pathIndex: 0, fault: 'throw' as const } }
     const unread = fromWire(runEngine(planted, 21))
@@ -1763,8 +1774,10 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     // Every plan figure rides through as handed, each to its own field; a set that does not cover the run's six years, or
     // holds a not-a-number, is refused.
     for (const k of Object.keys(plan) as (keyof typeof plan)[]) expect(r[k], k).toEqual(plan[k])
-    // No future's years stood on a limit (each spends $72,000 or more of $80,000 with $48,000 of essentials, or never ran).
+    // No future's years stood on a limit (each spends $72,000 or more of $80,000 with $48,000 of essentials, or never ran),
+    // so no base met one (pass 3c's run-level figures).
     expect(r.yearOnLimit).toEqual([0, 0, 0, 0])
+    expect(r.limitsMet).toEqual({ couple: undefined, alone: undefined, lowerRatio: undefined })
     expect(() => finishRuleReading(newRuleReadingBins(4, 6), 'guardrails', 4, (s) => bandPercentile(s, 0.5), { ...plan, couplePlanLivingByYear: fill(5, 80_000) })).toThrow(/do not cover/)
     expect(() => finishRuleReading(newRuleReadingBins(4, 6), 'guardrails', 4, (s) => bandPercentile(s, 0.5), { ...plan, survivorLowerLimitByYear: [...fill(5, 1), Number.NaN] })).toThrow(/do not cover/)
     expect(r.survivalFraction).toBe(0.75) // futures 0, 2 and 3 last
@@ -1844,13 +1857,62 @@ describe('the reading, gathered future by future and reduced (KTD7)', () => {
     // `ranOutPastCutAge`'s `>=`: the first person 78 in year 0 runs out in year 2, at exactly 80, the cut's age: past it.
     foldRuleFuture(bins, 3, { rule: GUARDRAILS, terms: [couple, couple, couple], facts: { ...FACTS, firstPersonAge: 78 }, tally: tallyOf([1, 0.9, 0.9], [80_000, 80_000 - 8_000, 80_000 - 8_000], fill(3, 80_000)) }, 5, 2)
     // Pass 3b (the six-lens review's S4): less than a cent cuttable is nothing cuttable, the grain the limit's dollars are
-    // read on. $0.004 cuttable and a year at its "essentials" ($79,999.996) reads as on no limit.
+    // read on. $0.004 cuttable and a year at its "essentials" ($79,999.996) reads as on no limit (since pass 3c also as a
+    // year less than a cent under its plan).
     const sliver = { netUnclamped: 50_000, living: 80_000, cuttable: 0.004 }
     foldRuleFuture(bins, 4, { rule: GUARDRAILS, terms: [sliver, sliver], facts: FACTS, tally: tallyOf([1, 0.99999995], [80_000, 80_000 - 0.004], fill(2, 80_000)) }, 2, NEVER_DEPLETED)
     expect(bins.lowestAtLimit.slice(0, 3)).toEqual([RULE_LIMIT.none, RULE_LIMIT.none, RULE_LIMIT.lower])
     expect(bins.lowestAtLimit[4]).toBe(RULE_LIMIT.none)
     expect(bins.yearOnLimit).toEqual([1, 0, 1, 0, 0])
     expect(bins.ranOutPastCutAge).toEqual([0, 0, 0, 1, 0])
+  })
+
+  it('pass 3c: a year stands on a limit only where it spent a cent or more under its plan (the 3b verification’s ranges R1); each base’s figures are gathered over the years that did (ranges R2)', () => {
+    const bins = newRuleReadingBins(4, 6)
+    const yr = (living: number, cuttable: number) => ({ netUnclamped: 40_000, living, cuttable })
+    const couple = yr(80_000, 32_000)
+    // Future 0: Floor and Ceiling at a lower share of 0, the drawer's "never below the plan": its lower limit IS the plan,
+    // and every year spends it (or more). No year was cut, so none stands on a limit.
+    const zero = { ...FLOOR_AND_CEILING, lowerShare: 0 }
+    foldRuleFuture(bins, 0, { rule: zero, terms: [couple, couple, couple], facts: FACTS, tally: tallyOf([1, 1, 1.1], [80_000, 80_000, 88_000], fill(3, 80_000)) }, 3, NEVER_DEPLETED)
+    // Future 1, at 0.15: the start year at the plan (on nothing); year 1 at the couple's lower limit, $68,000 of $80,000.
+    // From the first death (year 2) one person's $60,000 with $6,000 cuttable: its essentials ($54,000) stop the cut above
+    // 85% ($51,000), so year 2 spends $54,000, the essentials. Year 3 plans $70,000 (a car) with $16,000 cuttable: 85%,
+    // $59,500, is above its essentials ($54,000), so it spends $59,500, the lower limit.
+    foldRuleFuture(
+      bins,
+      1,
+      { rule: FLOOR_AND_CEILING, terms: [couple, couple, yr(60_000, 6_000), yr(70_000, 16_000)], facts: { ...FACTS, firstDeathYear: 2 }, tally: tallyOf([1, 0.85, 0.9, 0.85], [80_000, 68_000, 54_000, 59_500], [80_000, 80_000, 60_000, 70_000]) },
+      4,
+      NEVER_DEPLETED,
+    )
+    // Future 2: a one-time car in its start year ($105,000 planned, spent whole: the rule opens at the plan), then year 1 at
+    // $68,000 of $80,000. The car's year is on no limit, so its dollars ($89,250 at 85%) reach no figure.
+    foldRuleFuture(bins, 2, { rule: FLOOR_AND_CEILING, terms: [yr(105_000, 57_000), couple], facts: FACTS, tally: tallyOf([1, 0.85], [105_000, 68_000], [105_000, 80_000]) }, 2, NEVER_DEPLETED)
+    foldRuleFutureUnrun(bins, 3)
+    expect(bins.yearOnLimit).toEqual([0, 1, 1, 0])
+    expect(bins.lowestAtLimit[0], 'the lowest year of a future never under its plan').toBe(RULE_LIMIT.none)
+    const plan = {
+      survivorPlanLivingByYear: fill(6, 60_000),
+      survivorLowerLimitByYear: fill(6, 51_000),
+      couplePlanLivingByYear: fill(6, 80_000),
+      coupleLowerLimitByYear: fill(6, 68_000),
+      coupleEssentialsByYear: fill(6, 48_000),
+      survivorEssentialsByYear: fill(6, 54_000),
+    }
+    const r = finishRuleReading(bins, 'floor-and-ceiling', 4, (sorted) => bandPercentile(sorted, 0.5), plan)
+    // Hand arithmetic: the two of you met only the lower limit, $68,000 of $80,000 (futures 1 and 2's year 1); one of you
+    // met the essentials ($54,000 of $60,000) and the lower limit ($59,500 of $70,000), each its own figure.
+    expect(r.limitsMet).toEqual({
+      couple: { kind: 'lower', limitLow: 68_000, limitHigh: 68_000, planLow: 80_000, planHigh: 80_000, lower: { low: 68_000, high: 68_000 }, essentials: undefined },
+      alone: { kind: 'both', limitLow: 54_000, limitHigh: 59_500, planLow: 60_000, planHigh: 70_000, lower: { low: 59_500, high: 59_500 }, essentials: { low: 54_000, high: 54_000 } },
+      lowerRatio: 0.85,
+    })
+    // Guardrails passes no lower share, whatever its years met.
+    const g = newRuleReadingBins(1, 6)
+    foldRuleFuture(g, 0, { rule: GUARDRAILS, terms: [couple, couple], facts: FACTS, tally: tallyOf([1, 0.6], [80_000, 48_000], fill(2, 80_000)) }, 2, NEVER_DEPLETED)
+    const gr = finishRuleReading(g, 'guardrails', 1, (sorted) => bandPercentile(sorted, 0.5), plan)
+    expect(gr.limitsMet).toEqual({ couple: { kind: 'essentials', limitLow: 48_000, limitHigh: 48_000, planLow: 80_000, planHigh: 80_000, lower: undefined, essentials: { low: 48_000, high: 48_000 } }, alone: undefined, lowerRatio: undefined })
   })
 
   it('pass 3 on real runs: each new fact recounts from the reading’s own per-future arrays; a future whose lowest year is on a limit always has a year on one, and on `budgetguardrails` some futures have one with their lowest year off it; the pick’s representative sits in the tie', () => {

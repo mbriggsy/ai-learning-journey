@@ -4412,11 +4412,12 @@ export interface RuleLimitFigures {
 }
 
 /**
- * What the pinned caption names (gap 9's U7, passes 3 and 3b; the engine's `deepest.limit`): the limit it names (`lead`)
- * and each base's dollars (`couple` / `alone`, null where that base is absent; `twoPeople` names a lone base for a
- * couple). The lead: Floor and Ceiling's lower limit with its percent where it binds in every year of every base, the
- * essentials where they do, else "as far as it can cut … whichever is higher" (its percent wherever the lower limit binds
- * anywhere; `thatYear` where the plan's spending moves). The dollars: limit and plan where each is one figure ("$X
+ * What the pinned caption names (gap 9's U7, passes 3 to 3c; the engine's `deepest.limit`, read over the years its count
+ * includes): the limit it names (`lead`) and each base's dollars (`couple` / `alone`, null where that base is absent;
+ * `twoPeople` names a lone base for a couple). The lead: Floor and Ceiling's lower limit with its percent where every
+ * counted year met it, the essentials where every one met them, else "as far as it can cut … whichever is higher" (its
+ * percent wherever a counted year met the lower limit; `thatYear` where the plan's spending moves among those years).
+ * Every printed end is a figure some counted year met. The dollars: limit and plan where each is one figure ("$X
  * instead of $Y"), the limit alone where only the plan moves, the limit's range where it moves ("$A to $B a year …,
  * depending on the year"); two bases with the same figures print once. `essentials`: the plan's own word for them.
  * Guardrails' essentials read "a year at" them, never "cut to": a skipped raise for inflation, which fact 2 says is not
@@ -8220,15 +8221,19 @@ export const slots = {
     }
   },
   /** Fact 2 after a pinned sentence whose limit's dollars move with the year (pass 3b): its range, said once more as the
-   *  reason. `which`: the limit just named (Guardrails' or Floor and Ceiling's essentials, Floor and Ceiling's lower limit,
-   *  or both of its limits); `essentials`: the plan's own word for them (`plural`: its verb agrees). Never printed where
-   *  only the plan's spending moves: the essentials are then one figure, and the sentence would be false. */
-  probabilityRuleLimitMoves: (which: 'essentials' | 'lower' | 'both', essentials: string, plural: boolean): string =>
+   *  reason, naming only a limit whose dollars moved among the years the count includes (pass 3c, the 3b verification's
+   *  sentences N3). `which`: the essentials (Guardrails' or Floor and Ceiling's), Floor and Ceiling's lower limit, both of
+   *  its limits, or neither (`switch`: each limit held one figure, and the range is which of the two was higher);
+   *  `essentials`: the plan's own word for them (`plural`: its verb agrees). Never printed where only the plan's spending
+   *  moves: the limit is then one figure, and the sentence would be false. */
+  probabilityRuleLimitMoves: (which: 'essentials' | 'lower' | 'both' | 'switch', essentials: string, plural: boolean): string =>
     which === 'lower'
       ? 'In dollars its lower limit changes from year to year, so it shows as a range.'
       : which === 'both'
         ? 'In dollars these limits change from year to year, so they show as a range.'
-        : `In dollars ${essentials} ${plural ? 'change' : 'changes'} from year to year, so ${plural ? 'they show' : 'it shows'} as a range.`,
+        : which === 'switch'
+          ? 'Which of the two is higher changes from year to year, so it shows as a range.'
+          : `In dollars ${essentials} ${plural ? 'change' : 'changes'} from year to year, so ${plural ? 'they show' : 'it shows'} as a range.`,
   /** The pair law (the caption council's item 7): where the two halves hold two DIFFERENT rules, each caption leads with a
    *  MEASURED count of its own rule's cuts (Guardrails: futures with one of its cuts, every cut counted, the after-death
    *  window included, pass 3; Floor and Ceiling off a limit: futures with a year at its lowest), never a rank written as a
@@ -8327,9 +8332,17 @@ export const slots = {
     `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} at least one of its cuts${couple ? ', not counting cuts in the year one of you is left on your own or the three years after (below)' : ''}. Years it skips the raise for inflation are not counted here; they show in the typical spending above.`,
   /** Fact 2, Floor and Ceiling off a limit (pass 3b, the six-lens review's engine-facts S2): futures with a year that SPENT
    *  at one of its limits, read at the cent (`yearOnLimitFutures`), never its bound events, which fire where nothing is
-   *  cuttable and the year spends at the plan. Its two limits are named together, as the pinned form does. */
-  probabilityRuleFactLimitAny: (futures: string, plural: boolean, essentials: string): string =>
-    `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} a year cut as far as it can cut: to its lower limit or to ${essentials}, whichever is higher.`,
+   *  cuttable and the year spends at the plan. `met` (pass 3c, the 3b verification's sentences N4): the limits those years
+   *  met (`SpendingRuleFacts.limitsMet`), so the row says which it was; both named together, as the pinned form does, where
+   *  both were met or none was (a count of none). */
+  probabilityRuleFactLimitAny: (futures: string, plural: boolean, essentials: string, met: 'lower' | 'essentials' | 'both' | undefined): string => {
+    const subject = `${futures.charAt(0).toUpperCase()}${futures.slice(1)} ${plural ? 'have' : 'has'} a year cut`
+    return met === 'lower'
+      ? `${subject} to its lower limit.`
+      : met === 'essentials'
+        ? `${subject} to ${essentials}.`
+        : `${subject} as far as it can cut: to its lower limit or to ${essentials}, whichever is higher.`
+  },
   /** Fact 3. */
   probabilityRuleFactRunOuts: (futures: string, plural: boolean, rule: string): string =>
     `${futures.charAt(0).toUpperCase()}${futures.slice(1)} still ${plural ? 'run' : 'runs'} out of money with ${rule}.`,

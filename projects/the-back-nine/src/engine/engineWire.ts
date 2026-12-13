@@ -15,6 +15,7 @@ import type {
   Headline,
   HealthReadout,
   LedgerYearRow,
+  RuleLimitBase,
   SimulationResult,
   SpendingRule,
   SpendingRuleRead,
@@ -84,10 +85,30 @@ export interface SpendingRuleReadWire {
   readonly coupleLowerLimitByYear: Float64Array
   readonly coupleEssentialsByYear: Float64Array
   readonly survivorEssentialsByYear: Float64Array
+  /** Run-level figures, not a per-future array (pass 3c): a few numbers, crossing by structured clone. */
+  readonly limitsMet: SpendingRuleRead['limitsMet']
 }
 
 /** The rule's reading on the wire: read (buffers), or unread (three plain fields, by clone). */
 export type SpendingRuleWire = SpendingRuleReadWire | SpendingRuleUnread
+
+/** The run-level figures copied field by field, both ways across the wire (a field added to {@link RuleLimitBase} must be
+ *  added here, or the round-trip test reds). */
+export function copyLimitsMet(m: SpendingRuleRead['limitsMet']): SpendingRuleRead['limitsMet'] {
+  const base = (b: RuleLimitBase | undefined): RuleLimitBase | undefined =>
+    b === undefined
+      ? undefined
+      : {
+          kind: b.kind,
+          limitLow: b.limitLow,
+          limitHigh: b.limitHigh,
+          planLow: b.planLow,
+          planHigh: b.planHigh,
+          lower: b.lower === undefined ? undefined : { low: b.lower.low, high: b.lower.high },
+          essentials: b.essentials === undefined ? undefined : { low: b.essentials.low, high: b.essentials.high },
+        }
+  return { couple: base(m.couple), alone: base(m.alone), lowerRatio: m.lowerRatio }
+}
 
 /** UNPACK a rule reading (typed arrays → plain number[], field by field); the unread shape crosses verbatim. */
 export function ruleFromWire(wire: SpendingRuleWire): SpendingRuleReading {
@@ -123,6 +144,7 @@ export function ruleFromWire(wire: SpendingRuleWire): SpendingRuleReading {
     coupleLowerLimitByYear: Array.from(wire.coupleLowerLimitByYear),
     coupleEssentialsByYear: Array.from(wire.coupleEssentialsByYear),
     survivorEssentialsByYear: Array.from(wire.survivorEssentialsByYear),
+    limitsMet: copyLimitsMet(wire.limitsMet),
   }
   return read
 }

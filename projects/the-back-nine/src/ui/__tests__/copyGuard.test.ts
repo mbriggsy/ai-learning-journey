@@ -1573,7 +1573,7 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
         slots.probabilityRulePinned('Floor and Ceiling', 'fewer than 1 in 100 futures', false, { lead: { kind: 'either', share: null, self: 'your plan', essentials: 'your essentials', thatYear: false }, couple: null, alone: null, twoPeople: true }, false),
       ].join(' ')
     })(),
-    probabilityRuleLimitMoves: [slots.probabilityRuleLimitMoves('essentials', 'your essentials', true), slots.probabilityRuleLimitMoves('essentials', 'the part of your spending that has to hold', false), slots.probabilityRuleLimitMoves('lower', 'your essentials', true), slots.probabilityRuleLimitMoves('both', 'your essentials', true)].join(' '),
+    probabilityRuleLimitMoves: [slots.probabilityRuleLimitMoves('essentials', 'your essentials', true), slots.probabilityRuleLimitMoves('essentials', 'the part of your spending that has to hold', false), slots.probabilityRuleLimitMoves('lower', 'your essentials', true), slots.probabilityRuleLimitMoves('both', 'your essentials', true), slots.probabilityRuleLimitMoves('switch', 'your essentials', true)].join(' '),
     probabilityRulePairCuts: [
       slots.probabilityRulePairCuts('Guardrails', 'about 25 in 100 futures', true, 'guardrails'),
       slots.probabilityRulePairCuts('Floor and Ceiling', 'about 56 in 100 futures', true, 'floor-and-ceiling'),
@@ -1609,7 +1609,12 @@ describe('copyGuard — R12 honesty by construction (U7)', () => {
     probabilityRuleFactDrift: slots.probabilityRuleFactDrift('when Alex is 90', '85%', 'your plan', 'about 58 in 100 futures', true),
     probabilityRuleFactDriftNone: slots.probabilityRuleFactDriftNone('Alex’s', true),
     probabilityRuleFactCuts: slots.probabilityRuleFactCuts('about 25 in 100 futures', true, true),
-    probabilityRuleFactLimitAny: slots.probabilityRuleFactLimitAny('fewer than 1 in 100 futures', true, 'the part of your spending that has to hold'),
+    probabilityRuleFactLimitAny: [
+      slots.probabilityRuleFactLimitAny('fewer than 1 in 100 futures', true, 'the part of your spending that has to hold', undefined),
+      slots.probabilityRuleFactLimitAny('about 4 in 100 futures', true, 'your essentials', 'essentials'),
+      slots.probabilityRuleFactLimitAny('about 8 in 100 futures', true, 'your essentials', 'lower'),
+      slots.probabilityRuleFactLimitAny('about 65 in 100 futures', true, 'your essentials', 'both'),
+    ].join(' '),
     probabilityRuleFactRunOuts: slots.probabilityRuleFactRunOuts('about 9 in 100 futures', true, 'Guardrails'),
     probabilityRuleFactSurvivorCuts: slots.probabilityRuleFactSurvivorCuts('about 2 in 100 futures', true),
     probabilityRuleFactSurvivorSteady: slots.probabilityRuleFactSurvivorSteady('your plan'),

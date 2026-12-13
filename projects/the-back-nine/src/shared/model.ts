@@ -1400,14 +1400,16 @@ export interface SpendingRuleRead {
    *  limits, read on its recorded dollars at the cent, never from a bound event (a bound can fire while the essentials
    *  hold spending above it, the council's attack 4): {@link RULE_LIMIT}'s `lower` where the year stood at Floor and
    *  Ceiling's lower limit, `essentials` where it stood at the year's essentials (living spending less the cuttable
-   *  dollars), `none` otherwise; {@link RULE_NO_VALUE} with no lowest year. */
+   *  dollars), `none` otherwise and in a year that spent less than a cent under its plan (pass 3c); {@link RULE_NO_VALUE}
+   *  with no lowest year. */
   readonly lowestAtLimit: readonly number[]
   /** Per future (item 3d): 1 where that lowest year falls in or after the first-death year (one person living), 0 where it
    *  falls before it or no death falls in the run; {@link RULE_NO_VALUE} with no lowest year. Set at fold time. */
   readonly lowestAlone: readonly number[]
   /** Per future (pass 3 of the caption, the review's blocker 1): 1 where ANY year from the rule's start year up to the year
    *  the future ran out stood on a limit, read as {@link lowestAtLimit} is (the cent-read on that year's RECORDED living
-   *  spending against its terms: Floor and Ceiling's lower limit, or the essentials where something is cuttable); 0
+   *  spending against its terms: Floor and Ceiling's lower limit, or the essentials where something is cuttable, only in a
+   *  year that spent a cent or more under its plan, pass 3c); 0
    *  otherwise, for a future the rule never started in, and for an unrun future. Never a bound event (attack 4). The
    *  pinned caption's count of futures that "have a year cut to" a limit reads this, never the lowest year alone: a future
    *  cut deeper in a couple's year off any limit can still stand on one person's essentials later. */
@@ -1461,6 +1463,21 @@ export interface SpendingRuleRead {
   readonly coupleLowerLimitByYear: readonly number[]
   readonly coupleEssentialsByYear: readonly number[]
   readonly survivorEssentialsByYear: readonly number[]
+  /** RUN-LEVEL, not per future (pass 3c, the 3b verification's ranges R2 and sentences N2 to N4): what the years that
+   *  stood on a limit met ({@link yearOnLimit}'s years, every future's), gathered at fold time per base (the two of you:
+   *  before the future's first death; one of you: from it; a household of one's in `couple`). Each base's figures are
+   *  read over those years alone, so every end a sentence prints is a figure some counted year met, and a limit no
+   *  counted year met is never named. A base is `undefined` where no counted year fell in it. `lowerRatio`: Floor and
+   *  Ceiling's lower limit as a share of the plan (1 less the rule's lower share) where some counted year met it, else
+   *  `undefined`. The by-year plan arrays above stay for fact 4. */
+  readonly limitsMet: RuleLimitsMet
+}
+
+/** The limits the counted years met ({@link SpendingRuleRead.limitsMet}, {@link SpendingRuleFacts.deepest}'s `limit`). */
+export interface RuleLimitsMet {
+  readonly couple: RuleLimitBase | undefined
+  readonly alone: RuleLimitBase | undefined
+  readonly lowerRatio: number | undefined
 }
 
 /** What a future's lowest year spent against the rule's limits ({@link SpendingRuleRead.lowestAtLimit}). */
@@ -1474,18 +1491,28 @@ export const RULE_LIMIT = { none: 0, lower: 1, essentials: 2 } as const
  *  year off its limits) can sit closer than that; the most that does is join one such future to a count. */
 export const RULE_RATIO_TOLERANCE = 1e-9
 
-/** One of the household's bases on the limit the pinned caption names ({@link SpendingRuleFacts.deepest}'s `limit`), read
- *  over every year the rule has terms for that base with something cuttable in it (at the cent): what binds, and the
- *  binding limit's dollars and the plan's living spending, each as its lowest and highest over those years (equal on a
- *  level budget). Every year the caption's count includes lies inside these ranges. */
+/** One of the household's bases as the years that stood on a limit met it ({@link SpendingRuleRead.limitsMet}; pass 3c, in
+ *  place of 3b's read over every plan year): what they met, and the limit's dollars and the plan's living spending, each as
+ *  its lowest and highest over those years (equal where every such year met one figure). Each end is a figure some
+ *  counted year met. */
 export interface RuleLimitBase {
-  /** Floor and Ceiling's lower limit in every such year (its lowest living spending above the essentials at the cent),
-   *  the essentials in every such year (Guardrails always), or each in some (`both`). */
+  /** Floor and Ceiling's lower limit in every such year, the essentials in every such year (Guardrails always), or each
+   *  in some (`both`). */
   readonly kind: 'lower' | 'essentials' | 'both'
   readonly limitLow: number
   readonly limitHigh: number
   readonly planLow: number
   readonly planHigh: number
+  /** Each limit's own dollars, lowest and highest, over the years that met it (`undefined` where none did), so a
+   *  sentence that a limit's dollars change names only a limit that moved. */
+  readonly lower: RuleLimitSpan | undefined
+  readonly essentials: RuleLimitSpan | undefined
+}
+
+/** One limit's dollars over the years that met it ({@link RuleLimitBase}). */
+export interface RuleLimitSpan {
+  readonly low: number
+  readonly high: number
 }
 
 /** A rule's reading that could not be read (R16): the plan-as-entered answer stands, and the row says why. */
@@ -1521,10 +1548,15 @@ export interface SpendingRuleFacts {
   readonly anyCutFutures: number | undefined
   /** Both rules (pass 3, the review's blocker 1): futures with ANY year on a limit, read at the cent on what the year
    *  spent (`SpendingRuleRead.yearOnLimit`), in either of the household's bases: Floor and Ceiling's lower limit or the
-   *  essentials. The pinned caption's count ("have a year cut to" a limit), and since pass 3b Floor and Ceiling's count
-   *  of futures at its lowest everywhere (fact 2 off a limit, the pair's lead). Never `cutFutures` or
-   *  `yearsAtEssentials`, which count bound EVENTS (attack 4). */
+   *  essentials, only in a year that spent a cent or more under its plan (pass 3c: at a lower share of 0 the limit is the
+   *  plan, and a year at the plan was cut by nothing). The pinned caption's count ("have a year cut to" a limit), and since
+   *  pass 3b Floor and Ceiling's count of futures at its lowest everywhere (fact 2 off a limit, the pair's lead). Never
+   *  `cutFutures` or `yearsAtEssentials`, which count bound EVENTS (attack 4). */
   readonly yearOnLimitFutures: number
+  /** Pass 3c (the 3b verification's sentences N4): which limits the years {@link yearOnLimitFutures} counts met, over both
+   *  bases (`SpendingRuleRead.limitsMet`'s kinds); `undefined` where no year met one. Read on and off a limit, so Floor and
+   *  Ceiling's fact 2 off a limit names only the limits met. */
+  readonly limitsMet: 'lower' | 'essentials' | 'both' | undefined
   /** FACT 2's depth: the 1-in-10 deepest year over ALL futures (nearest rank on each future's lowest ratio), as the
    *  rule's living spending against that same year's plan, both dollar figures, living spending with the out-of-pocket
    *  medical in neither (the rule's base). `undefined` when that future's rule never asked for less than the plan.
@@ -1542,13 +1574,12 @@ export interface SpendingRuleFacts {
    *    Ceiling's lower limit, the essentials, or neither.
    *  - `alone`: off a limit only, whether the representative's lowest year had one person living (set at fold time);
    *    `undefined` on a limit, where the caption prints each base's own figures and never the year's base.
-   *  - `limit`: on a limit only, what binds in each of the household's bases ({@link RuleLimitBase}, its dollars as a
-   *    range over the base's years, pass 3b: never withheld because something moves): the two of you (everyone living),
-   *    and one of you (`undefined` for a household of one). A base is absent only where nothing is cuttable in any of
-   *    its years; the WHOLE is `undefined` only where neither base has anything cuttable. `lowerRatio`: Floor and
-   *    Ceiling's lower limit as a share of the plan's living spending (1 less the rule's own lower share), wherever it
-   *    binds in some year of either base; `undefined` where it never does (and for Guardrails). Never the picked future's
-   *    own year. */
+   *  - `limit`: on a limit only, what the years the count includes met in each of the household's bases
+   *    (`SpendingRuleRead.limitsMet`, pass 3c: read over those years alone, never every plan year; never withheld because
+   *    something moves, pass 3b): the two of you (everyone living), and one of you (`undefined` for a household of one,
+   *    and where no counted year fell in that base). `lowerRatio`: Floor and Ceiling's lower limit as a share of the plan's
+   *    living spending (1 less the rule's own lower share), where some counted year met it; `undefined` where none did
+   *    (and for Guardrails). Never the picked future's own year. */
   readonly deepest:
     | {
         readonly ratio: number
@@ -1558,7 +1589,7 @@ export interface SpendingRuleFacts {
         readonly futuresAtOrBelow: number
         readonly atLimit: 'lower' | 'essentials' | 'none'
         readonly alone: boolean | undefined
-        readonly limit: { readonly couple: RuleLimitBase | undefined; readonly alone: RuleLimitBase | undefined; readonly lowerRatio: number | undefined } | undefined
+        readonly limit: RuleLimitsMet | undefined
       }
     | undefined
   /** FACT 3: futures that still run out under the rule. */

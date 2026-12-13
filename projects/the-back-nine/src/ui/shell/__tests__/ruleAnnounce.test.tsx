@@ -54,6 +54,7 @@ const RULE: SpendingRuleSummary = {
     // Every future with a cut, the after-death window included (pass 3): the pair caption's count.
     anyCutFutures: 540,
     yearOnLimitFutures: 0,
+    limitsMet: undefined,
     deepest: { ratio: 0.73, year: 27, ruleLiving: 43_000, planLiving: 60_000, futuresAtOrBelow: 200, atLimit: 'none', alone: false, limit: undefined },
     runOuts: 170,
     runOutsPastCutAge: 170,
@@ -95,6 +96,7 @@ const PLAN_RULE: SpendingRuleSummary = {
     cutFutures: 1100,
     anyCutFutures: undefined,
     yearOnLimitFutures: 1125,
+    limitsMet: 'lower',
     deepest: {
       ratio: 0.85,
       year: 4,
@@ -104,8 +106,8 @@ const PLAN_RULE: SpendingRuleSummary = {
       atLimit: 'lower',
       alone: undefined,
       limit: {
-        couple: { kind: 'lower', limitLow: 66_300, limitHigh: 66_300, planLow: 78_000, planHigh: 78_000 },
-        alone: { kind: 'lower', limitLow: 49_725, limitHigh: 49_725, planLow: 58_500, planHigh: 58_500 },
+        couple: { kind: 'lower', limitLow: 66_300, limitHigh: 66_300, planLow: 78_000, planHigh: 78_000, lower: { low: 66_300, high: 66_300 }, essentials: undefined },
+        alone: { kind: 'lower', limitLow: 49_725, limitHigh: 49_725, planLow: 58_500, planHigh: 58_500, lower: { low: 49_725, high: 49_725 }, essentials: undefined },
         lowerRatio: 0.85,
       },
     },

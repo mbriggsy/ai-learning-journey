@@ -1066,8 +1066,16 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
   // 100), the typical one at 84.7% (85%); 499 with a cut (24.95 → about 25); the 1-in-10 low year at 72.9% (73%) with
   // $43,464 against $59,600 (a $100 grain: $43,500 and $59,600); 174 run out (8.7 → about 9); 47 cut just after one of
   // them is on their own (2.35 → about 2).
-  /** A base whose limit and plan are each one figure in every year (a level plan). */
-  const lvl = (kind: RuleLimitBase['kind'], limit: number, plan: number): RuleLimitBase => ({ kind, limitLow: limit, limitHigh: limit, planLow: plan, planHigh: plan })
+  /** A base whose counted years met one limit at one figure, against one plan figure. */
+  const lvl = (kind: 'lower' | 'essentials', limit: number, plan: number): RuleLimitBase => ({
+    kind,
+    limitLow: limit,
+    limitHigh: limit,
+    planLow: plan,
+    planHigh: plan,
+    lower: kind === 'lower' ? { low: limit, high: limit } : undefined,
+    essentials: kind === 'essentials' ? { low: limit, high: limit } : undefined,
+  })
   const G_FACTS: SpendingRuleFacts = {
     style: 'guardrails',
     futures: 2000,
@@ -1077,6 +1085,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     // window included; 370 with a year at the essentials.
     anyCutFutures: 534,
     yearOnLimitFutures: 370,
+    limitsMet: 'essentials',
     // Off a limit, as `budgetguardrails` reads it: 201 futures at or below 72.9%, in a year both of them are living.
     deepest: { ratio: 0.7293, year: 27, ruleLiving: 43_464, planLiving: 59_600, futuresAtOrBelow: 201, atLimit: 'none', alone: false, limit: undefined },
     runOuts: 174,
@@ -1099,8 +1108,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     anyCutFutures: undefined,
     // Every future with a year on a limit (pass 3): the same 1,125 here, where no year can stand at the essentials.
     yearOnLimitFutures: 1125,
-    // ON its lower limit, as `floorceiling` reads it: 1,125 futures at 85% (none lower); its lower limit binds in both bases
-    // in every year ($66,300 of $78,000 together, $49,725 of $58,500 for one: 85% of each, hand arithmetic).
+    limitsMet: 'lower',
+    // ON its lower limit, as `floorceiling` reads it: 1,125 futures at 85% (none lower); every counted year in both bases met
+    // its lower limit ($66,300 of $78,000 together, $49,725 of $58,500 for one: 85% of each, hand arithmetic).
     deepest: {
       ratio: 0.85,
       year: 4,
@@ -1202,7 +1212,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(JSON.stringify(fcView)).not.toContain('64%')
   })
 
-  it('Floor and Ceiling’s fact 2 counts what the futures SPENT, never bound events (pass 3b, the six-lens review’s engine-facts S2): on a limit the pinned sentence alone; off one, the futures with a year at either limit, then the low year', () => {
+  it('Floor and Ceiling’s fact 2 counts what the futures SPENT, never bound events (pass 3b, the six-lens review’s engine-facts S2): on a limit the pinned sentence alone; off one, the futures with a year at a limit, naming the limits met, then the low year', () => {
     // On its lower limit, with bound EVENTS in many more futures (`cutFutures` 1,700): nothing printed beside the count.
     const lowerAndEss = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, cutFutures: 1700 }, headline(9))))
     expect(lowerAndEss.facts![0]!.facts[1]!.text).toBe(FC_LOW('your plan'))
@@ -1214,12 +1224,18 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       'With Floor and Ceiling, about 17 in 100 futures have a year cut to the part of your spending that has to hold: $70,200 instead of $78,000 for the two of you, $53,400 instead of $58,500 for one of you.',
     )
     // Off both limits (a pick at 95%, 201 futures at or below it: about 10 in 100, as the rank reads): the futures with a year
-    // that spent at either limit (150: about 8 in 100; its 1,700 bound events never print), then the true percentile.
+    // that spent at a limit (150: about 8 in 100; its 1,700 bound events never print), naming only the limits those years met
+    // (pass 3c, the 3b verification's N4), then the true percentile.
     const offDeepest = { ...FC_FACTS.deepest!, ratio: 0.95, ruleLiving: 74_100, atLimit: 'none' as const, alone: false, limit: undefined, futuresAtOrBelow: 201 }
-    const off = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, deepest: offDeepest, yearOnLimitFutures: 150, cutFutures: 1700 }, headline(9))))
-    expect(off.facts![0]!.facts[1]!.text).toBe(
-      'About 8 in 100 futures have a year cut as far as it can cut: to its lower limit or to the part of your spending that has to hold, whichever is higher. With Floor and Ceiling, 1 in 10 futures have a year’s spending at 95% of what your plan spends, or less: about $74,100 a year instead of about $78,000.',
-    )
+    const offWith = (limitsMet: SpendingRuleFacts['limitsMet'], yearOnLimitFutures = 150) =>
+      view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, deepest: offDeepest, yearOnLimitFutures, limitsMet, cutFutures: 1700 }, headline(9)))).facts![0]!.facts[1]!.text
+    const LOW = 'With Floor and Ceiling, 1 in 10 futures have a year’s spending at 95% of what your plan spends, or less: about $74,100 a year instead of about $78,000.'
+    expect(offWith('both')).toBe(`About 8 in 100 futures have a year cut as far as it can cut: to its lower limit or to the part of your spending that has to hold, whichever is higher. ${LOW}`)
+    expect(offWith('lower')).toBe(`About 8 in 100 futures have a year cut to its lower limit. ${LOW}`)
+    expect(offWith('essentials')).toBe(`About 8 in 100 futures have a year cut to the part of your spending that has to hold. ${LOW}`)
+    // A count of none keeps the generic words.
+    expect(offWith(undefined, 0).startsWith('Fewer than 1 in 100 futures have a year cut as far as it can cut: to its lower limit or to the part of your spending that has to hold, whichever is higher.')).toBe(true)
+    const off = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, deepest: offDeepest, yearOnLimitFutures: 150, limitsMet: 'both', cutFutures: 1700 }, headline(9))))
     expect(JSON.stringify(off.facts), 'no count of its lower limit alone').not.toMatch(/at its lower limit|held at/)
     // Its pair lead counts the same futures (the review's F3: it printed the bound events, "about 85 in 100", beside a plan
     // where no year spent below the plan): beside a Guardrails what-if, 150 of 2,000.
@@ -1644,28 +1660,41 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     expect(either.facts![0]!.facts[1]!.text, 'fact 2: the one count, once, and no range sentence').toBe(EITHER)
     heldInReserve(either)
 
-    // `rampfc`'s shape (1,122 of 2,000 with a year on a limit): each base reads both limits over its years, so its range,
-    // the percent from the engine's own share, "that year" (the plan moves), and fact 2's sentence that the dollars move.
+    // `rampfc`'s shape (1,122 of 2,000 with a year on a limit, measured): each base's counted years met both limits, each at
+    // one figure (the essentials $41,600 and 85% $64,260 together; $38,000 and $53,975 for one), so its range is which of the
+    // two was higher (pass 3c, the 3b verification's N3: "these limits change" was half false, the essentials never moved).
+    const both = (lower: [number, number], essentials: [number, number], plan: [number, number]): RuleLimitBase => ({
+      kind: 'both',
+      limitLow: Math.min(lower[0], essentials[0]),
+      limitHigh: Math.max(lower[1], essentials[1]),
+      planLow: plan[0],
+      planHigh: plan[1],
+      lower: { low: lower[0], high: lower[1] },
+      essentials: { low: essentials[0], high: essentials[1] },
+    })
     const rampDeepest = {
       ...FC_FACTS.deepest!,
       ruleLiving: 64_260,
       planLiving: 75_600,
       futuresAtOrBelow: 963,
-      limit: {
-        couple: { kind: 'both' as const, limitLow: 41_600, limitHigh: 64_260, planLow: 45_600, planHigh: 75_600 },
-        alone: { kind: 'both' as const, limitLow: 38_000, limitHigh: 53_975, planLow: 41_000, planHigh: 63_500 },
-        lowerRatio: 0.85,
-      },
+      limit: { couple: both([64_260, 64_260], [41_600, 41_600], [45_600, 75_600]), alone: both([53_975, 53_975], [38_000, 38_000], [41_000, 63_500]), lowerRatio: 0.85 },
     }
-    const ramp = view(B_FC, runWith(headline(9), read({ ...FC_FACTS, yearOnLimitFutures: 1122, deepest: rampDeepest }, headline(9))))
+    const ramp = view(B_FC, runWith(headline(9), read({ ...FC_FACTS, yearOnLimitFutures: 1122, limitsMet: 'both', deepest: rampDeepest }, headline(9))))
     const RAMP =
       'With Floor and Ceiling, about 56 in 100 futures have a year cut as far as it can cut: to its lower limit, 85% of what your plan spends that year, or to your essentials, whichever is higher, not counting medical: $41,600 to $64,260 a year for the two of you, $38,000 to $53,975 for one of you, depending on the year.'
     expect(ramp.sharedRule?.caption).toBe(`${RAMP} ${REACTS} ${POINTER}`)
-    expect(ramp.facts![0]!.facts[1]!.text).toBe(`${RAMP} In dollars these limits change from year to year, so they show as a range.`)
+    expect(ramp.facts![0]!.facts[1]!.text).toBe(`${RAMP} Which of the two is higher changes from year to year, so it shows as a range.`)
     heldInReserve(ramp)
+    // The same lead where a limit's own dollars moved: only that limit is named; both moved, both.
+    const movedFact = (couple: RuleLimitBase) =>
+      view(B_FC, runWith(headline(9), read({ ...FC_FACTS, yearOnLimitFutures: 1122, limitsMet: 'both', deepest: { ...rampDeepest, limit: { ...rampDeepest.limit, couple } } }, headline(9)))).facts![0]!.facts[1]!.text
+    expect(movedFact(both([60_000, 64_260], [41_600, 41_600], [45_600, 75_600])).endsWith('In dollars its lower limit changes from year to year, so it shows as a range.')).toBe(true)
+    expect(movedFact(both([64_260, 64_260], [40_000, 41_600], [45_600, 75_600])).endsWith('In dollars your essentials change from year to year, so they show as a range.')).toBe(true)
+    expect(movedFact(both([60_000, 64_260], [40_000, 41_600], [45_600, 75_600])).endsWith('In dollars these limits change from year to year, so they show as a range.')).toBe(true)
 
     // Its lower limit in every year with a moving plan (`mortgagefc`'s shape): "its lower limit" changes, so it shows as a range.
-    const mortgage = { ...FC_FACTS.deepest!, limit: { couple: { kind: 'lower' as const, limitLow: 35_360, limitHigh: 50_660, planLow: 41_600, planHigh: 59_600 }, alone: { kind: 'lower' as const, limitLow: 28_475, limitHigh: 43_775, planLow: 33_500, planHigh: 51_500 }, lowerRatio: 0.85 } }
+    const lowerMoves = (low: number, high: number, plan: [number, number]): RuleLimitBase => ({ kind: 'lower', limitLow: low, limitHigh: high, planLow: plan[0], planHigh: plan[1], lower: { low, high }, essentials: undefined })
+    const mortgage = { ...FC_FACTS.deepest!, limit: { couple: lowerMoves(35_360, 50_660, [41_600, 59_600]), alone: lowerMoves(28_475, 43_775, [33_500, 51_500]), lowerRatio: 0.85 } }
     const m = view(B_FC, runWith(headline(9), read({ ...FC_FACTS, deepest: mortgage }, headline(9))))
     expect(m.facts![0]!.facts[1]!.text).toBe(
       'With Floor and Ceiling, about 56 in 100 futures have a year cut to its lower limit, 85% of what your plan spends that year, not counting medical: $35,360 to $50,660 a year for the two of you, $28,475 to $43,775 for one of you, depending on the year. In dollars its lower limit changes from year to year, so it shows as a range.',
@@ -1683,7 +1712,7 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     heldInReserve(gb)
     // Its essentials move (a mortgage that ends): the range, and the sentence, in the plan's own word for them (plural for
     // a budget's, singular for a hold figure's).
-    const essMoves = { ...ESS_FACTS, deepest: { ...ESS_DEEPEST, limit: { couple: { ...lvl('essentials', 46_000, 66_000), limitLow: 28_000 }, alone: lvl('essentials', 42_000, 57_000), lowerRatio: undefined } } }
+    const essMoves = { ...ESS_FACTS, deepest: { ...ESS_DEEPEST, limit: { couple: { ...lvl('essentials', 46_000, 66_000), limitLow: 28_000, essentials: { low: 28_000, high: 46_000 } }, alone: lvl('essentials', 42_000, 57_000), lowerRatio: undefined } } }
     const gm = view(DEV_SEEDS.budgetguardrails, runWith(headline(7, 'borderline'), read(essMoves, headline(9))))
     expect(gm.sharedRule?.caption).toBe(
       `With Guardrails, about 26 in 100 futures have a year at your essentials, not counting medical: $28,000 to $46,000 a year for the two of you, $42,000 for one of you, depending on the year. ${REACTS} ${POINTER}`,
@@ -1732,7 +1761,9 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       annualSpendingReal: 41_600 + 5_000 + 6_000,
     } as ScenarioDraft
     const carFact = view(car, realRun(car)).facts![0]!.facts[1]!.text
-    expect(carFact).toMatch(/With Guardrails, about \d+ in 100 futures have a year at your essentials, not counting medical: \$41,600 a year for the two of you, \$38,000 for one of you\./)
+    // Pass 3c: the figures are the counted years' (the 3b verification's N2), and no counted year fell in the car's year, so
+    // each base's plan is one figure too: "instead of" ($46,600 planned together, $41,750 for one, in every counted year).
+    expect(carFact).toMatch(/With Guardrails, about \d+ in 100 futures have a year at your essentials, not counting medical: \$41,600 instead of \$46,600 for the two of you, \$38,000 instead of \$41,750 for one of you\./)
     expect(carFact).not.toContain('from year to year')
     // Every line essential, on Floor and Ceiling: nothing is cuttable, no future spends below the plan, and fact 2 counts no
     // year at its lower limit (the old count printed its bound events: "about 56 in 100 futures at its lower limit").
@@ -1750,6 +1781,45 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
       expect(v.facts![0]!.facts[1]!.text.endsWith(never), name).toBe(true)
       expect(JSON.stringify([v.sharedRule, v.facts]), name).not.toContain('in any year')
     }
+  })
+
+  it('pass 3c, the 3b verification’s households on the real engine: a lower share of 0 cuts nothing, so nothing counts (R1, N1); a first-year line and a late-rising one print only what the counted years met (R2, N2)', () => {
+    const bg = DEV_SEEDS.budgetguardrails
+    const fc0 = (d: ScenarioDraft) => ({ ...d, spendingStyle: { ...floorCeilingAtDefaults(), lowerShare: 0 } }) as ScenarioDraft
+    // A lower share of 0, no budget, a budget, every line essential: never "every future has a year cut".
+    const p0 = fc0(DEV_SEEDS.floorceiling)
+    const p0Run = realRun(p0)
+    for (const [label, d, words] of [
+      ['fc0', p0, 'the part of your spending that has to hold'],
+      ['budfc0', fc0(bg), 'your essentials'],
+      ['allessential_fc0', fc0({ ...bg, budget: bg.budget!.map((l) => ({ ...l, tier: 'essentials' as const })) } as ScenarioDraft), 'your essentials'],
+    ] as const) {
+      const run = d === p0 ? p0Run : realRun(d)
+      expect(run.ruleSummary?.kind === 'read' ? run.ruleSummary.facts.yearOnLimitFutures : null, label).toBe(0)
+      expect(view(d, run).facts![0]!.facts[1]!.text, label).toBe(
+        `Fewer than 1 in 100 futures have a year cut as far as it can cut: to its lower limit or to ${words}, whichever is higher. With Floor and Ceiling, at least 9 in 10 futures never spend below what your plan spends while their money lasts.`,
+      )
+    }
+    // Its pair lead beside a Guardrails what-if: none at its lowest (3b: "every future").
+    const g = { ...p0, spendingStyle: guardrailsAtDefaults() } as ScenarioDraft
+    const gRun = realRun(g)
+    const pair = view(p0, p0Run, { whatIf: { pick: 'new', bundle: [styleLever('guardrails')], view: readyView({ kind: 'headline', headline: gRun.headline }, { kind: 'headline', headline: gRun.headline }, headlineExtras(gRun)) } })
+    expect(ruleRow(pair.halves.compared)!.notes[0]!.startsWith('With Floor and Ceiling, fewer than 1 in 100 futures have a year at its lowest spending.')).toBe(true)
+    // `car0_fc`: a $25,000 car in the first rule year, where the rule opens at the plan. Every counted year met $50,660 of
+    // $59,600 together and $43,775 of $51,500 for one (85% of the budget's $59,600 and of one person's $51,500), so one
+    // figure each; 3b printed the car year's $71,910 and a "changes from year to year" sentence.
+    const car0 = { ...B_FC, budget: [...bg.budget!, { id: 'line-car', category: 'transportation', label: 'New car', annualAmountReal: 25_000, tier: 'discretionary', startYear: 0, endYear: 0 }], annualSpendingReal: 65_600 + 25_000 } as ScenarioDraft
+    const c = view(car0, realRun(car0))
+    expect(c.sharedRule?.caption).toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have a year cut to its lower limit, 85% of what your plan spends, not counting medical: \$50,660 instead of \$59,600 for the two of you, \$43,775 instead of \$51,500 for one of you\./)
+    expect(c.facts![0]!.facts[1]!.text).not.toContain('from year to year')
+    // `rated_fc`: food rising at 6% a year. Its essentials bind only in late years no counted couple year reaches, so the
+    // caption names the lower limit alone (3b: "or to your essentials, whichever is higher"), its range the counted years'.
+    const rated = { ...B_FC, budget: bg.budget!.map((l) => (l.category === 'food' ? { ...l, growthRate: 0.06 } : l.category === 'travel' ? { ...l, growthRate: 0 } : l)) } as ScenarioDraft
+    const r = view(rated, realRun(rated))
+    expect(r.sharedRule?.caption).toMatch(/^With Floor and Ceiling, about \d+ in 100 futures have a year cut to its lower limit, 85% of what your plan spends that year, not counting medical: \$50,323 to \$[\d,]+ a year for the two of you, \$43,523 to \$[\d,]+ for one of you, depending on the year\./)
+    expect(r.facts![0]!.facts[1]!.text).toContain('In dollars its lower limit changes from year to year, so it shows as a range.')
+    heldInReserve(c)
+    heldInReserve(r)
   })
 
   it('pass 3, a tie off a limit (the review’s blocker 4; pass 3b’s base, the six-lens review’s S4): where the futures at or below the level do not read as 1 in 10, their measured count, the representative’s base said beside its dollars for a couple, the two of you as well as one of you; untied, the percentile stands; the pair law’s twin never says “With Guardrails,” twice', () => {
@@ -1868,12 +1938,45 @@ describe('Gap 9’s U7: the spending rule on Probability (the retired route)', (
     const widestEither = slots.probabilityRulePinned('Floor and Ceiling', 'more than 99 in 100 futures', true, { lead: { kind: 'either', share: '99%', self: 'your plan', essentials: 'your essentials', thatYear: true }, couple: ranged, alone: rangedOne, twoPeople: true }, true)
     expect(r.sharedRule!.reserve).toContain(`${widestEither}${tail}`)
     const fact2 = Math.max(...r.facts![0]!.reserve.map((x) => x.facts[1]!.text.length))
-    expect(fact2, 'fact 2’s reserve holds the range and its sentence').toBeGreaterThanOrEqual(`${widestEither} ${slots.probabilityRuleLimitMoves('both', 'your essentials', true)}`.length)
+    const widestMoves = Math.max(...(['lower', 'essentials', 'both', 'switch'] as const).map((w) => slots.probabilityRuleLimitMoves(w, 'your essentials', true).length))
+    expect(fact2, 'fact 2’s reserve holds the range and its widest sentence').toBeGreaterThanOrEqual(`${widestEither} `.length + widestMoves)
     // Exactly 0.5% prints "just under 100%" (99.5 rounds to 100), so its reserve holds those words, never "99%"; 0.51%
     // prints "99%".
     const share = (lowerShare: number) => view({ ...FC_PLAN, spendingStyle: { ...floorCeilingAtDefaults(), lowerShare } }, runWith(headline(9), read(FC_FACTS, headline(9)))).sharedRule!.reserve.join(' ')
     expect(share(0.005)).toContain('cut to its lower limit, just under 100% of what your plan spends')
     expect(share(0.0051)).not.toContain('just under 100% of what your plan spends:')
+  })
+
+  it('pass 3c, the 3b verification’s reserve-lever items: “whichever is higher” held on a half with no budget (R1); a line at its own rate holds the digits its readings carry (R2); a held reading’s own share narrows the percent (R4)', () => {
+    // R1: `floorceiling` (no budget), a what-if half in flight on a spending lever, nothing landed: at the cent its two bases
+    // can meet different limits, so the "whichever is higher" form is held from the press (3b held none here).
+    const total = [{ kind: 'spending', op: 'total', annualSpendingReal: 78_000 }] as unknown as ProbabilityInput['whatIf']['bundle']
+    const inFlight = ruleRow(view(FC_PLAN, runWith(headline(9), read(FC_FACTS, headline(9))), { whatIf: { pick: 'new', bundle: total, view: null } }).halves.alternative)!.rule!.captionReserve
+    expect(inFlight.some((r) => r.includes('cut as far as it can cut: to its lower limit, 99% of what this what-if spends, or to'))).toBe(true)
+    // R2: Floor and Ceiling on a budget whose travel grows 15% a year (no ceiling a draft states), its reading printing a
+    // seven-digit range end: the reserve holds seven digits, never `WIDE_EXACT`'s six.
+    const rated = { ...B_FC, budget: B_FC.budget!.map((l) => (l.category === 'travel' ? { ...l, growthRate: 0.15 } : l)) } as ScenarioDraft
+    const lowerMoves = (low: number, high: number, plan: [number, number]): RuleLimitBase => ({ kind: 'lower', limitLow: low, limitHigh: high, planLow: plan[0], planHigh: plan[1], lower: { low, high }, essentials: undefined })
+    const big = { ...FC_FACTS, deepest: { ...FC_FACTS.deepest!, limit: { couple: lowerMoves(50_660, 3_576_153, [59_600, 4_207_239]), alone: lowerMoves(43_775, 3_062_000, [51_500, 3_602_353]), lowerRatio: 0.85 } } }
+    const rv = view(rated, runWith(headline(9), read(big, headline(9))))
+    expect(rv.sharedRule!.reserve.join(' ')).toContain('$9,999,999')
+    heldInReserve(rv)
+    // R4: a Guardrails plan, a non-style what-if whose pick landed a Floor and Ceiling reading earlier (85%, two digits): its
+    // forms are held at "99%", as a draft holding the rule would hold them, never "just under 100%".
+    const B = DEV_SEEDS.budgetguardrails
+    const BRUN = runWith(headline(7, 'borderline'), read(G_FACTS, headline(9)))
+    const drop = [{ kind: 'spending', op: 'remove', lineId: 'line-food' }] as unknown as ProbabilityInput['whatIf']['bundle']
+    const own: WhatIfReading = { kind: 'headline', headline: headline(9) }
+    const held = ruleRow(view(B, BRUN, { whatIf: { pick: 'new', bundle: drop, view: readyView(own, planPair(BRUN), { ...headlineExtras(BRUN), rule: read(G_FACTS, headline(9)) }), heldRules: [FC_FACTS] } }).halves.alternative)!.rule!.captionReserve
+    expect(held.some((r) => r.includes('its lower limit, 99% of what'))).toBe(true)
+    expect(held.some((r) => r.includes('its lower limit, just under 100%'))).toBe(false)
+    // Fact 2's reserve holds the "whichever is higher" range with its LONGEST moves sentence: on a hold figure, the
+    // essentials' own words ("the part of your spending that has to hold changes"), where only they moved.
+    const essOnlyMoved: RuleLimitBase = { kind: 'both', limitLow: 40_000, limitHigh: 64_260, planLow: 70_000, planHigh: 75_600, lower: { low: 64_260, high: 64_260 }, essentials: { low: 40_000, high: 41_600 } }
+    const hv = view(FC_PLAN, runWith(headline(9), read({ ...FC_FACTS, limitsMet: 'both', deepest: { ...FC_FACTS.deepest!, limit: { couple: essOnlyMoved, alone: essOnlyMoved, lowerRatio: 0.85 } } }, headline(9))))
+    const hf2 = hv.facts![0]!.facts[1]!.text
+    expect(hf2.endsWith('In dollars the part of your spending that has to hold changes from year to year, so it shows as a range.')).toBe(true)
+    expect(Math.max(...hv.facts![0]!.reserve.map((r) => r.facts[1]!.text.length)), 'fact 2 inside its reserve').toBeGreaterThanOrEqual(hf2.length)
   })
 
   it('the reserve holds only what this side can print (the pilot’s pass-2b ruling): your plan’s rule alone on a half fixed on your plan; dollars as wide as its own planned living spending; no percent wider than its settings allow; the medical clause only where it enters medical', () => {
@@ -1965,11 +2068,12 @@ describe('Gap 9’s U7: the spending rule’s date on Probability (the date rout
             atLimit: 'lower',
             alone: undefined,
             limit: {
-              couple: { kind: 'lower', limitLow: 51_000, limitHigh: 51_000, planLow: 60_000, planHigh: 60_000 },
-              alone: { kind: 'lower', limitLow: 38_250, limitHigh: 38_250, planLow: 45_000, planHigh: 45_000 },
+              couple: { kind: 'lower', limitLow: 51_000, limitHigh: 51_000, planLow: 60_000, planHigh: 60_000, lower: { low: 51_000, high: 51_000 }, essentials: undefined },
+              alone: { kind: 'lower', limitLow: 38_250, limitHigh: 38_250, planLow: 45_000, planHigh: 45_000, lower: { low: 38_250, high: 38_250 }, essentials: undefined },
               lowerRatio: 0.85,
             },
           },
+    limitsMet: style === 'guardrails' ? 'essentials' : 'lower',
     runOuts: 100,
     runOutsPastCutAge: style === 'guardrails' ? 60 : undefined,
     afterDeathCutFutures: style === 'guardrails' ? 40 : undefined,

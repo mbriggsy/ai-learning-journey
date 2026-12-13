@@ -31,7 +31,7 @@ import {
   type RuleSettleYear,
   type RuleState,
 } from '@engine/spendingRule'
-import { NEVER_DEPLETED, RULE_LIMIT, RULE_NO_VALUE, type SpendingRule, type SpendingRuleRead, type SpendingRuleYearTerms } from '@shared/model'
+import { NEVER_DEPLETED, RULE_LIMIT, RULE_NO_VALUE, type RuleLimitBase, type SpendingRule, type SpendingRuleRead, type SpendingRuleYearTerms } from '@shared/model'
 
 /** $80,000 after one 10% cut. Written as the difference: the bare figure is the 2026 §415(c) ceiling, which the
  *  constants gate lets no file outside the constants module type (`constants.shape.test.ts`, single-source). */
@@ -1786,6 +1786,17 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     for (const [k, v] of Object.entries(over)) xs[Number(k)] = v
     return xs
   }
+  /** A base whose counted years all met one limit at one figure, against one plan figure (pass 3c's run-level figures). */
+  const metAt = (kind: 'lower' | 'essentials', limit: number, plan: number): RuleLimitBase => ({
+    kind,
+    limitLow: limit,
+    limitHigh: limit,
+    planLow: plan,
+    planHigh: plan,
+    lower: kind === 'lower' ? { low: limit, high: limit } : undefined,
+    essentials: kind === 'essentials' ? { low: limit, high: limit } : undefined,
+  })
+  const G_MET = { couple: metAt('essentials', 49_600, 80_000), alone: metAt('essentials', 37_200, 60_000), lowerRatio: undefined }
   const read = (over: Partial<SpendingRuleRead> = {}): SpendingRuleRead => ({
     style: 'guardrails',
     survivalFraction: 0.6,
@@ -1824,6 +1835,8 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
     coupleLowerLimitByYear: byYear(RULE_NO_VALUE),
     coupleEssentialsByYear: byYear(49_600),
     survivorEssentialsByYear: byYear(37_200),
+    // What the counted years met (futures 1 and 3): the essentials in each base, at the plan's one figure.
+    limitsMet: G_MET,
     ...over,
   })
   /** As entered, futures 1 and 4 run out; future 3 lasts (it is lost under the rule). */
@@ -1871,9 +1884,9 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
   it('the 1-in-10 deepest year ranks every future, the ones the rule never moved included, and gives both dollar figures', () => {
     // Five futures: the tenth percentile, nearest rank, is the lowest one: future 1 at 0.62, $49,600 against $80,000.
     // That year stood at its essentials (the reading's flag), so the caption council's facts ride with it: one future at or
-    // below 0.62 (itself), no one-person flag on a limit, and what binds in each base over its years: Guardrails'
-    // essentials, $49,600 of $80,000 together and $37,200 of $60,000 for one, the same in every year (so each range is one
-    // figure); no lower limit.
+    // below 0.62 (itself), no one-person flag on a limit, and what the counted years met in each base (pass 3c, the
+    // reading's run-level figures): Guardrails' essentials, $49,600 of $80,000 together and $37,200 of $60,000 for one;
+    // no lower limit.
     expect(reduceRuleFacts(read(), 60, ENTERED).deepest).toEqual({
       ratio: 0.62,
       year: 27,
@@ -1883,8 +1896,8 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       atLimit: 'essentials',
       alone: undefined,
       limit: {
-        couple: { kind: 'essentials', limitLow: 49_600, limitHigh: 49_600, planLow: 80_000, planHigh: 80_000 },
-        alone: { kind: 'essentials', limitLow: 37_200, limitHigh: 37_200, planLow: 60_000, planHigh: 60_000 },
+        couple: { kind: 'essentials', limitLow: 49_600, limitHigh: 49_600, planLow: 80_000, planHigh: 80_000, lower: undefined, essentials: { low: 49_600, high: 49_600 } },
+        alone: { kind: 'essentials', limitLow: 37_200, limitHigh: 37_200, planLow: 60_000, planHigh: 60_000, lower: undefined, essentials: { low: 37_200, high: 37_200 } },
         lowerRatio: undefined,
       },
     })
@@ -1954,14 +1967,16 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
         coupleEssentialsByYear: byYear(48_000),
         survivorPlanLivingByYear: byYear(60_000),
         survivorLowerLimitByYear: byYear(51_000),
+        limitsMet: LOWER_BOTH,
         ...over,
       })
     const L = RULE_LIMIT.lower
     const E = RULE_LIMIT.essentials
     const N = RULE_LIMIT.none
     const NEVER10 = Array.from({ length: 10 }, () => NEVER_DEPLETED)
-    const LOWER_COUPLE = { kind: 'lower', limitLow: 68_000, limitHigh: 68_000, planLow: 80_000, planHigh: 80_000 }
-    const LOWER_ALONE = { kind: 'lower', limitLow: 51_000, limitHigh: 51_000, planLow: 60_000, planHigh: 60_000 }
+    // What the counted years met: the lower limit, $68,000 of $80,000 together and $51,000 of $60,000 for one.
+    const LOWER_COUPLE = metAt('lower', 68_000, 80_000)
+    const LOWER_ALONE = metAt('lower', 51_000, 60_000)
     const LOWER_BOTH = { couple: LOWER_COUPLE, alone: LOWER_ALONE, lowerRatio: 0.85 }
 
     it('a tie at the limit, lower share 0.15: every future at the limit counts, whichever float step it landed on', () => {
@@ -1974,8 +1989,7 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       expect(f.futuresAtOrBelow).toBe(6)
       expect(f.atLimit).toBe('lower')
       expect(f.alone, 'no one-person flag on a limit: the caption prints each base’s own figures').toBeUndefined()
-      // What binds in each base, every year alike: $68,000 of $80,000 together, $51,000 of $60,000 for one, its lower limit
-      // 68,000 ÷ 80,000 = 0.85 of the plan. Hand arithmetic, never read off the engine.
+      // What the counted years met in each base: the reading's run-level figures, passed through.
       expect(f.limit).toEqual(LOWER_BOTH)
     })
 
@@ -2008,107 +2022,43 @@ describe('the reading, reduced to the four facts (R13, R14; KTD7)', () => {
       expect(f.limit, 'no limit dollars off a limit').toBeUndefined()
     })
 
-    it('a household of one: the limit in its one base only; no base with terms: no limit dollars', () => {
-      const single = ten([0.85, 0.9, 0.9, 0.9, 0.9, 1, 1, 1, 1, 1], [L, N, N, N, N, N, N, N, N, N], {
-        survivorPlanLivingByYear: byYear(RULE_NO_VALUE),
-        survivorLowerLimitByYear: byYear(RULE_NO_VALUE),
-        survivorEssentialsByYear: byYear(RULE_NO_VALUE),
-      })
-      expect(reduceRuleFacts(single, 60, NEVER10).deepest!.limit).toEqual({ couple: LOWER_COUPLE, alone: undefined, lowerRatio: 0.85 })
-      const none = ten([0.85, 0.9, 0.9, 0.9, 0.9, 1, 1, 1, 1, 1], [L, N, N, N, N, N, N, N, N, N], {
-        couplePlanLivingByYear: byYear(RULE_NO_VALUE),
-        survivorPlanLivingByYear: byYear(RULE_NO_VALUE),
-      })
-      expect(reduceRuleFacts(none, 60, NEVER10).deepest!.limit).toBeUndefined()
-    })
-
-    describe('pass 3b, what binds in each base and its dollars over the base’s years, as a range, never withheld because something moves (the six-lens review’s S1, F1, F2, F5)', () => {
+    describe('pass 3c, the limit is what the counted years met (the reading’s run-level figures, gathered at fold time), never every plan year (the 3b verification’s ranges R2, sentences N2 to N4)', () => {
       const pinned = [L, N, N, N, N, N, N, N, N, N]
       const RATIOS = [0.85, 0.9, 0.9, 0.9, 0.9, 1, 1, 1, 1, 1]
-      const limitOf = (over: Partial<SpendingRuleRead>) => reduceRuleFacts(ten(RATIOS, pinned, over), 60, NEVER10).deepest!.limit
+      const factsOf = (over: Partial<SpendingRuleRead>) => reduceRuleFacts(ten(RATIOS, pinned, over), 60, NEVER10)
 
-      it('years with no terms (still working) are skipped: the years the rule acts read alike, so each range is one figure', () => {
-        const working = { 0: RULE_NO_VALUE, 1: RULE_NO_VALUE, 2: RULE_NO_VALUE }
-        expect(
-          limitOf({
-            couplePlanLivingByYear: byYear(80_000, working),
-            coupleLowerLimitByYear: byYear(68_000, working),
-            coupleEssentialsByYear: byYear(48_000, working),
-          }),
-        ).toEqual(LOWER_BOTH)
+      it('the by-year plan figures never reach it: a first rule year, a year no future reaches, a limit no counted year met (car0_fc, rated_fc)', () => {
+        // The plan's year 0 lifted by a one-time car (its 85% $71,910 of $84,600), and the essentials binding late (from year
+        // 35, where no future is): 3b printed those ends. The counted years met $68,000 and $51,000, so those are the dollars.
+        const f = factsOf({ couplePlanLivingByYear: byYear(80_000, { 0: 84_600 }), coupleLowerLimitByYear: byYear(68_000, { 0: 71_910 }), coupleEssentialsByYear: byYear(48_000, { 35: 79_000 }) })
+        expect(f.deepest!.limit).toEqual(LOWER_BOTH)
+        expect(f.limitsMet).toBe('lower')
       })
 
-      it('`rampfc`’s shape: the essentials bind in its first years and 85% after, so the base reads both, over the range of each', () => {
-        // Years 0 to 2 spend $45,600 with $41,600 of essentials (8.8% cuttable: the essentials bind above 85%); from year 3 a
-        // $30,000 line lifts it to $75,600, where 85% ($64,260) binds. Hand arithmetic: limit $41,600 to $64,260, plan
-        // $45,600 to $75,600; its lower limit 64,260 ÷ 75,600 = 0.85 of the plan.
-        const f = limitOf({
-          couplePlanLivingByYear: byYear(75_600, { 0: 45_600, 1: 45_600, 2: 45_600 }),
-          coupleLowerLimitByYear: byYear(64_260, { 0: 41_600, 1: 41_600, 2: 41_600 }),
-          coupleEssentialsByYear: byYear(41_600),
-        })
-        expect(f?.couple).toEqual({ kind: 'both', limitLow: 41_600, limitHigh: 64_260, planLow: 45_600, planHigh: 75_600 })
-        expect(f?.lowerRatio).toBeCloseTo(0.85, 12)
+      it('a household of one: its one base; no base met: no limit dollars, and nothing met', () => {
+        expect(factsOf({ limitsMet: { couple: LOWER_COUPLE, alone: undefined, lowerRatio: 0.85 } }).deepest!.limit).toEqual({ couple: LOWER_COUPLE, alone: undefined, lowerRatio: 0.85 })
+        const none = factsOf({ limitsMet: { couple: undefined, alone: undefined, lowerRatio: undefined } })
+        expect(none.deepest!.limit).toBeUndefined()
+        expect(none.limitsMet).toBeUndefined()
       })
 
-      it('only the plan moves (an extras line that ends, a one-time car): the limit stays one figure, the plan a range (the review’s S1)', () => {
-        // Guardrails, $49,600 of essentials every year, the plan $80,000 but $105,000 in year 5 (a $25,000 car): the essentials
-        // are one figure, so the caption prints them and never says they change.
-        const g = reduceRuleFacts(read({ couplePlanLivingByYear: byYear(80_000, { 5: 105_000 }) }), 60, ENTERED).deepest!.limit!
-        expect(g.couple).toEqual({ kind: 'essentials', limitLow: 49_600, limitHigh: 49_600, planLow: 80_000, planHigh: 105_000 })
+      it('which limits were met, over both bases, on a limit and off one (fact 2 off a limit names them)', () => {
+        const ess = metAt('essentials', 54_000, 60_000)
+        expect(factsOf({ limitsMet: { couple: LOWER_COUPLE, alone: ess, lowerRatio: 0.85 } }).limitsMet, 'each base its own: both').toBe('both')
+        const both: RuleLimitBase = { ...LOWER_COUPLE, kind: 'both', limitLow: 41_600, essentials: { low: 41_600, high: 41_600 } }
+        expect(factsOf({ limitsMet: { couple: both, alone: undefined, lowerRatio: 0.85 } }).limitsMet).toBe('both')
+        expect(factsOf({ limitsMet: { couple: ess, alone: ess, lowerRatio: undefined } }).limitsMet).toBe('essentials')
+        // Off a limit (the pick at 0.9, on none), the same: the count's limits are read for every reading.
+        const off = reduceRuleFacts(ten([0.9, 0.9, 0.95, 1, 1, 1, 1, 1, 1, 1], [N, N, N, N, N, N, N, N, N, N], { yearOnLimit: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0], limitsMet: { couple: undefined, alone: ess, lowerRatio: undefined } }), 60, NEVER10)
+        expect(off.deepest!.atLimit).toBe('none')
+        expect(off.deepest!.limit).toBeUndefined()
+        expect(off.limitsMet).toBe('essentials')
       })
 
-      it('the limit moves with the plan level (an essential line ends as an extras line of the same dollars starts): its range (the review’s T2)', () => {
-        const g = reduceRuleFacts(read({ coupleEssentialsByYear: byYear(49_600, { 20: 44_800, 21: 44_800 }) }), 60, ENTERED).deepest!.limit!
-        expect(g.couple).toEqual({ kind: 'essentials', limitLow: 44_800, limitHigh: 49_600, planLow: 80_000, planHigh: 80_000 })
-        // The one-person base is read the same way.
-        expect(reduceRuleFacts(read({ survivorEssentialsByYear: byYear(37_200, { 39: 36_000 }) }), 60, ENTERED).deepest!.limit!.alone).toEqual({
-          kind: 'essentials',
-          limitLow: 36_000,
-          limitHigh: 37_200,
-          planLow: 60_000,
-          planHigh: 60_000,
-        })
-      })
-
-      it('the range is read on the raw figures: half a dollar shows (the review’s T8), a float step is the view’s to round away', () => {
-        expect(limitOf({ couplePlanLivingByYear: byYear(80_000, { 30: 80_000.5 }), coupleLowerLimitByYear: byYear(68_000, { 30: 68_000.425 }) })?.couple).toEqual({
-          kind: 'lower',
-          limitLow: 68_000,
-          limitHigh: 68_000.425,
-          planLow: 80_000,
-          planHigh: 80_000.5,
-        })
-      })
-
-      it('a year with nothing cuttable is no year a count can include: it joins no range', () => {
-        // Year 20 has nothing cuttable together (its essentials are its whole plan): the range is the other years'.
-        expect(limitOf({ coupleEssentialsByYear: byYear(48_000, { 20: 80_000 }), coupleLowerLimitByYear: byYear(68_000, { 20: 80_000 }) })).toEqual(LOWER_BOTH)
-      })
-
-      it('the bases binding differently: each says what binds in it, with its own dollars', () => {
-        // `levelfc`'s shape: one person's $60,000 has only $6,000 cuttable (essentials $54,000), so its lowest is the
-        // essentials, $54,000 (above 85%'s $51,000: 60,000 + max(−6,000, −9,000)).
-        const f = limitOf({ survivorLowerLimitByYear: byYear(54_000), survivorEssentialsByYear: byYear(54_000) })
-        expect(f).toEqual({ couple: LOWER_COUPLE, alone: { kind: 'essentials', limitLow: 54_000, limitHigh: 54_000, planLow: 60_000, planHigh: 60_000 }, lowerRatio: 0.85 })
-      })
-
-      it('where the lower limit and the essentials are the same dollars, the essentials (not above them at the cent)', () => {
-        // $12,000 cuttable is exactly 15% of $80,000: the lowest ($68,000) does not stand above the essentials ($68,000).
-        expect(limitOf({ coupleEssentialsByYear: byYear(68_000) })?.couple).toEqual({ kind: 'essentials', limitLow: 68_000, limitHigh: 68_000, planLow: 80_000, planHigh: 80_000 })
-      })
-
-      it('a base with nothing cuttable in any year is left out; with nothing cuttable in either, no dollars; no lower year, no share', () => {
-        const flat = { coupleLowerLimitByYear: byYear(80_000), coupleEssentialsByYear: byYear(80_000) }
-        expect(limitOf(flat)).toEqual({ couple: undefined, alone: LOWER_ALONE, lowerRatio: 0.85 })
-        expect(limitOf({ ...flat, survivorLowerLimitByYear: byYear(60_000), survivorEssentialsByYear: byYear(60_000) })).toBeUndefined()
-        // The essentials binding above 85% in both bases ($70,000 of $80,000; $54,000 of $60,000): no year at the lower limit.
-        expect(limitOf({ survivorLowerLimitByYear: byYear(54_000), survivorEssentialsByYear: byYear(54_000), coupleEssentialsByYear: byYear(70_000), coupleLowerLimitByYear: byYear(70_000) })?.lowerRatio).toBeUndefined()
-      })
-
-      it('Guardrails reads the essentials in both bases, never a lower limit or its share', () => {
-        const g = reduceRuleFacts(read(), 60, ENTERED).deepest!.limit
-        expect([g?.couple?.kind, g?.alone?.kind, g?.lowerRatio]).toEqual(['essentials', 'essentials', undefined])
+      it('the pick a fraction of a cent under its plan is no cut (the 3b verification’s ranges R4): no deepest year', () => {
+        // Every future's lowest year $0.004 under $80,000: below 1 as a float, never at the cent.
+        const sub = reduceRuleFacts(ten(RATIOS.map(() => 1 - 0.004 / 80_000), pinned, { lowestRuleLiving: RATIOS.map(() => 80_000 - 0.004) }), 60, NEVER10)
+        expect(sub.deepest).toBeUndefined()
       })
     })
 

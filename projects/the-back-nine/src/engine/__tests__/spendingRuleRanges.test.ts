@@ -1,10 +1,14 @@
 /**
- * Gap 9's U7, pass 3b (the six-lens review's S1, F1, F2, F5): the pinned caption prints each base's limit as a range over
- * the base's years, and every figure a range prints must be true of every year its count includes. Checked on REAL runs:
- * each future's finished rule pass is recorded as the engine folds it (a pass-through of `foldRuleFuture`, the way the
- * pass tests reach the longevity draw), and an independent read of each year, written here from the plan's own terms,
- * finds the years that spent at a limit. Every such year's binding limit lies inside its base's range, and the futures
- * with such a year are the caption's count. No expected figure is read from the engine.
+ * Gap 9's U7, passes 3b and 3c: the pinned caption prints each base's limit and plan as figures read over the years its
+ * count includes (pass 3c, the 3b verification's ranges R1 to R3: 3b read every plan year, so an end could be a first rule
+ * year, a year no future reaches, or a limit no counted year met). Checked on REAL runs: each future's finished rule pass
+ * is recorded as the engine folds it (a pass-through of `foldRuleFuture`, the way the pass tests reach the longevity
+ * draw), and an independent read of each year, written here from its own terms, finds the years that SPENT at a limit (a
+ * cent or more under its plan, at Floor and Ceiling's lower limit or at the essentials where a cent is cuttable). Then:
+ * the futures with such a year are the caption's count; each base is present exactly where a counted year fell in it, with
+ * the limits those years met; every counted year lies inside its base's figures; and every printed end (the limit's, the
+ * plan's, each limit's own span) is a figure some counted year met, to the whole dollar the sentence prints. No expected
+ * figure is read from the engine.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { simulate } from '@engine/simulate'
@@ -13,7 +17,7 @@ import { buildSpineParams } from '@intake/intakeMap'
 import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRuleDefaults'
 import { DEV_SEEDS } from '@ui/devSeeds'
 import type { ScenarioDraft } from '@store/memoryModel'
-import type { RuleLimitBase, SpendingRule, SpendingRuleRead } from '@shared/model'
+import type { BudgetLineItem, RuleLimitBase, SpendingRule, SpendingRuleRead } from '@shared/model'
 
 interface Folded {
   readonly rule: SpendingRule
@@ -39,42 +43,56 @@ afterEach(() => {
 })
 
 const bg = DEV_SEEDS.budgetguardrails
+const fc = (d: ScenarioDraft, lowerShare?: number): ScenarioDraft => ({ ...d, spendingStyle: { ...floorCeilingAtDefaults(), ...(lowerShare !== undefined ? { lowerShare } : {}) } }) as ScenarioDraft
 const ess = () => bg.budget!.filter((l) => l.tier === 'essentials')
 const line = (category: string, annualAmountReal: number, more: Record<string, unknown> = {}) =>
-  ({ id: `line-${category}`, category, label: category, annualAmountReal, tier: 'discretionary', startYear: 0, ...more }) as const
+  ({ id: `line-${category}`, category, label: category, annualAmountReal, tier: 'discretionary', startYear: 0, ...more }) as BudgetLineItem
+const withLines = (d: ScenarioDraft, f: (l: BudgetLineItem) => BudgetLineItem, extra: BudgetLineItem[] = [], spending?: number): ScenarioDraft =>
+  ({ ...d, budget: [...d.budget!.map(f), ...extra], ...(spending !== undefined ? { annualSpendingReal: spending } : {}) }) as ScenarioDraft
 const HOUSEHOLDS: Record<string, ScenarioDraft> = {
-  // A mortgage that ends: the essentials and the lower limit both move.
-  mortgagefc: { ...bg, spendingStyle: floorCeilingAtDefaults(), budget: bg.budget!.map((l) => (l.category === 'housing' ? { ...l, endYear: 6 } : l)) } as ScenarioDraft,
-  mortgageg: { ...bg, budget: bg.budget!.map((l) => (l.category === 'housing' ? { ...l, endYear: 6 } : l)) } as ScenarioDraft,
-  // `rampfc`: the essentials bind in its first years, 85% after a travel line starts.
-  rampfc: { ...bg, spendingStyle: floorCeilingAtDefaults(), budget: [...ess(), line('gifts', 4_000), line('travel', 30_000, { startYear: 3 })], annualSpendingReal: 41_600 + 4_000 + 6_000 } as ScenarioDraft,
-  // The review's one-time car: only the plan moves.
-  smallextras_car: {
-    ...bg,
-    budget: [
-      ...bg.budget!.map((l) => (l.category === 'travel' ? { ...l, annualAmountReal: 3_000 } : l.category === 'gifts' ? { ...l, annualAmountReal: 2_000 } : l)),
-      { id: 'line-car', category: 'transportation', label: 'New car', annualAmountReal: 25_000, tier: 'discretionary', startYear: 5, endYear: 5 },
-    ],
-    annualSpendingReal: 41_600 + 5_000 + 6_000,
-  } as ScenarioDraft,
+  // A lower share of 0 (the drawer's "never below the plan"): no budget, a budget, every line essential. No year was cut.
+  fc0: fc(DEV_SEEDS.floorceiling, 0),
+  budfc0: fc(bg, 0),
+  allessential_fc0: fc(withLines(bg, (l) => ({ ...l, tier: 'essentials' })), 0),
+  // A one-time line in the first rule year (its 85% never met: the rule opens at the plan).
+  car0_fc: fc(withLines(bg, (l) => l, [line('transportation', 25_000, { id: 'line-car', endYear: 0 })], 65_600 + 25_000)),
+  // A line rising at its own rate (late years no counted future reaches).
+  rated_fc: fc(withLines(bg, (l) => (l.category === 'food' ? { ...l, growthRate: 0.06 } : l.category === 'travel' ? { ...l, growthRate: 0 } : l))),
+  // A mortgage that ends: the lower limit moves among the counted years.
+  mortgagefc: fc(withLines(bg, (l) => (l.category === 'housing' ? { ...l, endYear: 6 } : l))),
+  mortgageg: withLines(bg, (l) => (l.category === 'housing' ? { ...l, endYear: 6 } : l)),
+  // `rampfc`: the essentials bind in its first years, 85% after a travel line starts (each limit met at one figure).
+  rampfc: fc({ ...bg, budget: [...ess(), line('gifts', 4_000), line('travel', 30_000, { startYear: 3 })], annualSpendingReal: 41_600 + 4_000 + 6_000 } as ScenarioDraft),
+  // The review's one-time car in year 5: only the plan moves.
+  smallextras_car: withLines(
+    bg,
+    (l) => (l.category === 'travel' ? { ...l, annualAmountReal: 3_000 } : l.category === 'gifts' ? { ...l, annualAmountReal: 2_000 } : l),
+    [line('transportation', 25_000, { id: 'line-car', startYear: 5, endYear: 5 })],
+    41_600 + 5_000 + 6_000,
+  ),
   // `levelfc`: the bases bind at different limits.
-  levelfc: { ...bg, spendingStyle: floorCeilingAtDefaults(), budget: [...ess(), line('travel', 8_000)], annualSpendingReal: 41_600 + 8_000 + 6_000 } as ScenarioDraft,
+  levelfc: fc({ ...bg, budget: [...ess(), line('travel', 8_000)], annualSpendingReal: 41_600 + 8_000 + 6_000 } as ScenarioDraft),
   floorceiling: DEV_SEEDS.floorceiling,
   retiredg: { ...DEV_SEEDS.floorceiling, spendingStyle: guardrailsAtDefaults() } as ScenarioDraft,
 }
 
-/** The binding limit a year SPENT at, read here from its own terms at the cent (the lower limit where it stands at or above
- *  the essentials, else the essentials where a cent or more is cuttable), or null where the year spent above both. */
-function limitSpent(rule: SpendingRule, terms: Folded['terms'][number], spent: number): number | null {
-  if (terms === undefined || !(terms.living > 0)) return null
-  const essentials = terms.living - terms.cuttable
-  const share = rule.style === 'floor-and-ceiling' ? rule.lowerShare : null
-  if (share !== null && Math.round((spent - (1 - share) * terms.living) * 100) <= 0) return terms.living - Math.min(terms.cuttable, share * terms.living)
-  if (Math.round(terms.cuttable * 100) > 0 && Math.round((spent - essentials) * 100) <= 0) return essentials
+/** What a year SPENT at, read here from its own terms: a cent or more under its plan, then Floor and Ceiling's lower limit
+ *  (checked first), else the essentials where a cent or more is cuttable; null where it spent at or above its plan or above
+ *  both limits. */
+function limitSpent(rule: SpendingRule, terms: Folded['terms'][number], spent: number): 'lower' | 'essentials' | null {
+  if (terms === undefined || !(terms.living > 0) || !(Math.round((terms.living - spent) * 100) > 0)) return null
+  if (rule.style === 'floor-and-ceiling' && Math.round((spent - (1 - rule.lowerShare) * terms.living) * 100) <= 0) return 'lower'
+  if (Math.round(terms.cuttable * 100) > 0 && Math.round((spent - (terms.living - terms.cuttable)) * 100) <= 0) return 'essentials'
   return null
 }
 
-describe('pass 3b, on real runs: every year the pinned count includes lies inside its base’s printed range', () => {
+interface CountedYear {
+  readonly kind: 'lower' | 'essentials'
+  readonly spent: number
+  readonly plan: number
+}
+
+describe('pass 3c, on real runs: every printed end is a figure some counted year met, every counted year lies inside, and the count recounts', () => {
   for (const [label, draft] of Object.entries(HOUSEHOLDS)) {
     it(label, () => {
       const p = buildSpineParams(draft)
@@ -86,33 +104,52 @@ describe('pass 3b, on real runs: every year the pinned count includes lies insid
       if (out.indeterminate || out.infeasible) throw new Error(`[test] ${label}: ${out.reason}`)
       const read = out.distribution.rule as SpendingRuleRead
       const facts = reduceRuleFacts(read, params.people[0]!.currentAge, out.distribution.depletionYears)
-      const folded = record.futures
-      expect(folded.length, '[test setup] one fold per future that ran').toBeGreaterThan(300)
-      const limit = facts.deepest?.limit
-      // The households whose pick sits on a limit print a range, so each year is checked against it (`mortgageg` and
-      // `retiredg` pick off a limit: their count alone is checked).
-      if (label !== 'mortgageg' && label !== 'retiredg') expect(limit, `[test setup] ${label} prints its limit`).toBeDefined()
+      expect(record.futures.length, '[test setup] one fold per future that ran').toBeGreaterThan(300)
+      const bases: Record<'couple' | 'alone', CountedYear[]> = { couple: [], alone: [] }
       let counted = 0
-      let years = 0
-      for (const f of folded) {
+      for (const f of record.futures) {
         let onLimit = false
         for (let t = f.facts.startYear; t < f.ruleLiving.length; t++) {
-          const at = limitSpent(f.rule, f.terms[t], f.ruleLiving[t]!)
-          if (at === null) continue
+          const kind = limitSpent(f.rule, f.terms[t], f.ruleLiving[t]!)
+          if (kind === null) continue
           onLimit = true
-          years++
-          if (limit === undefined) continue
-          const alone = f.facts.firstDeathYear !== undefined && t >= f.facts.firstDeathYear
-          const base: RuleLimitBase | undefined = alone ? limit.alone : limit.couple
-          expect(base, `${label}: a counted year's base is in the sentence`).toBeDefined()
-          expect(at, `${label}: year ${t}'s limit inside its base's range`).toBeGreaterThanOrEqual(base!.limitLow - 0.005)
-          expect(at, `${label}: year ${t}'s limit inside its base's range`).toBeLessThanOrEqual(base!.limitHigh + 0.005)
+          bases[f.facts.firstDeathYear !== undefined && t >= f.facts.firstDeathYear ? 'alone' : 'couple'].push({ kind, spent: f.ruleLiving[t]!, plan: f.terms[t]!.living })
         }
         if (onLimit) counted++
       }
-      // The caption's count is the futures with such a year, recounted here.
       expect(facts.yearOnLimitFutures, `${label}: the count`).toBe(counted)
-      expect(years, `[test setup] ${label} has years on a limit`).toBeGreaterThan(0)
+      // A lower share of 0: no year was cut, so nothing counts and no limit prints.
+      if (label.endsWith('fc0')) expect(counted, `${label}: no year under its plan`).toBe(0)
+      const whole = (v: number) => Math.round(v)
+      for (const name of ['couple', 'alone'] as const) {
+        const ys = bases[name]
+        const b: RuleLimitBase | undefined = read.limitsMet[name]
+        expect(b === undefined, `${label}: the ${name} base is present exactly where a counted year fell in it`).toBe(ys.length === 0)
+        if (b === undefined) continue
+        const kinds = new Set(ys.map((y) => y.kind))
+        expect(b.kind, `${label}: what the ${name} base met`).toBe(kinds.size === 2 ? 'both' : [...kinds][0])
+        const met = (end: number, of: (y: CountedYear) => number, kind?: CountedYear['kind']) => ys.some((y) => (kind === undefined || y.kind === kind) && whole(of(y)) === whole(end))
+        for (const [end, v, of, kind] of [
+          ['limitLow', b.limitLow, (y: CountedYear) => y.spent, undefined],
+          ['limitHigh', b.limitHigh, (y: CountedYear) => y.spent, undefined],
+          ['planLow', b.planLow, (y: CountedYear) => y.plan, undefined],
+          ['planHigh', b.planHigh, (y: CountedYear) => y.plan, undefined],
+          ...(b.lower ? ([['lower.low', b.lower.low, (y: CountedYear) => y.spent, 'lower'], ['lower.high', b.lower.high, (y: CountedYear) => y.spent, 'lower']] as const) : []),
+          ...(b.essentials ? ([['essentials.low', b.essentials.low, (y: CountedYear) => y.spent, 'essentials'], ['essentials.high', b.essentials.high, (y: CountedYear) => y.spent, 'essentials']] as const) : []),
+        ] as const) {
+          expect(met(v, of, kind), `${label}: the ${name} base's ${end} ($${whole(v)}) is a figure a counted year met`).toBe(true)
+        }
+        for (const y of ys) {
+          expect(whole(y.spent), `${label}: a counted ${name} year inside its limit's figures`).toBeGreaterThanOrEqual(whole(b.limitLow))
+          expect(whole(y.spent)).toBeLessThanOrEqual(whole(b.limitHigh))
+          expect(whole(y.plan), `${label}: a counted ${name} year inside its plan's figures`).toBeGreaterThanOrEqual(whole(b.planLow))
+          expect(whole(y.plan)).toBeLessThanOrEqual(whole(b.planHigh))
+        }
+      }
+      // On a limit, the caption's figures are these; off one, none print.
+      const d = facts.deepest
+      if (d !== undefined && d.atLimit !== 'none') expect(d.limit, `${label}: the caption reads the counted years' figures`).toBe(read.limitsMet)
+      if (label === 'car0_fc' || label === 'rated_fc' || label === 'mortgagefc' || label === 'rampfc') expect(d?.atLimit, `[test setup] ${label}'s pick sits on a limit`).not.toBe('none')
     })
   }
 })

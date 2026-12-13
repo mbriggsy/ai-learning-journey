@@ -291,7 +291,7 @@ to a single commit.
   the 2026-08-02 pin**, because it promised a month tied to NC's own certification that no longer
   gates anything, and a withhold that names a date it cannot keep is exactly the promise this
   product must not make. A future state's pin event may have any timing, so the shipped slot commits
-  to none (`copy.ts:6329`).
+  to none (`copy.ts:6448`).
 - **No live household fires the withheld render today, and that is a CLEARED clause, not a
   regression.** Both blocking clauses cleared after U16 shipped: S.L. 2026-41 § 44.1(a) pinned
   `ncRateSchedule` to an enacted statutory schedule on 2026-08-02, retiring the last directional
@@ -399,7 +399,7 @@ to a single commit.
   `ScenarioDraft` key to ride, and the vocabulary cannot key on `keyof ScenarioDraft`. A new id
   fails `tsc` until its builder and its humane string are authored. Both dispositions render here
   as read-only notes — no inert editing affordance ships on this surface (wall #5). `heirBracket`
-  also holds a `row-editable` seat in `assumptionRegistry.ts:134`, and its editor is **NOT inline**:
+  also holds a `row-editable` seat in `assumptionRegistry.ts:137`, and its editor is **NOT inline**:
   it shipped 2026-08-14 as the AssumptionPanel `heir-bracket` seat, on Result.tsx's measured
   67–161px breach and insight 058's one-editor-home rule. `r7-editable` therefore means "an editable
   home exists somewhere", never "render a control right here".

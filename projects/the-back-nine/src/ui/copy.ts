@@ -2897,6 +2897,125 @@ export const copy = {
   settingsRothPlanLine:
     'Each year of the conversion, that much moves from pre-tax savings to Roth. Tax Assumptions says how its tax is paid.',
   settingsSurvivorRatioDoor: 'Change it in Living expenses',
+  // --- Gap 9's U9, part B: the methodology seat (R24), Settings → Methodology's three spending-style rows. The lead's words
+  // (b9-98, `seat-words-v3.md`), each a paragraph of its row. Every MEASURED figure below is a fixed fact of the record,
+  // typed exactly as `docs/decisions/spending-rule-measure.md` gives it (the line each was confirmed on sits beside it);
+  // every SETTING is read from the draft or the defaults' one home (`spendingRuleDefaults.ts`), through the slots. ---
+  settingsSpendRuleName: 'Spending style',
+  settingsSpendRuleDoor: 'Change it in Living expenses',
+  settingsSpendRuleHoldUnanswered: 'How much has to hold isn’t answered yet, so the rule isn’t worked out',
+  /** 1.2, Floor and Ceiling (row 1 on a plan that holds it; row 3's first line on a Guardrails plan). */
+  settingsSpendRuleFloorCeilingDoes:
+    'What it does: each year, as the year opens, Floor and Ceiling sets your living spending by your savings. It compares your savings with where a steady market would have left them, and spends that same share of what you entered for the year, kept between a lower and an upper limit. When savings are ahead, the raise is the smaller of two gaps: how far they are ahead of the steady market, and how far they stand above where they were in the rule’s first year, in today’s dollars. So while your savings are below that first-year level, no raise comes.',
+  settingsSpendRuleNoCut: 'Your plan’s Guardrails makes no cut.',
+  settingsSpendRuleNoRaise: 'Your plan’s Guardrails makes no raise.',
+  settingsSpendRuleSkipOff: 'Your plan’s Guardrails never skips a raise for inflation.',
+  settingsSpendRuleStartWorking: 'The rule starts from the share of your savings you draw in its first year, worked out in each future.',
+  settingsSpendRuleStartRetired:
+    'The rule starts from the share of your savings you draw in your plan’s first year, which is the rule’s first year. B9 works that out in each future; with no one working, each future starts from the same year.',
+  /** 1.5, a one-figure plan. */
+  settingsSpendRuleFolded:
+    'With one spending figure, anything you folded into that figure can’t be told apart from living spending: a premium, a tax, a loan payment, or medical costs you did not enter on their own. A raise lifts it too. A cut takes it down too, unless the amount that has to hold is large enough to cover it: that amount is the only thing that keeps a cut off those bills.',
+  /** 1.9. Measured: `m` 1549 to 1568 (U4.5): the gap 0.39% to 0.41% at 56% to 61% stocks, 0.03% to 0.05% at 97% to 98%;
+   *  year 10 above the steady savings 52.7% to 56.1% at 56% to 61% stocks, 49.7% to 50.7% at 97% to 98%. */
+  settingsSpendRuleSteady:
+    'A steady market, here and on the rule’s charts, means stocks and bonds each earning their own middle return every year (the return that half of years beat and half fall short of), on the dollars your plan draws as entered. It is a yardstick, never a forecast. A mixed portfolio’s own middle future grows a little faster than that yardstick: about 0.4% a year at 60% stocks, under 0.1% near all stocks. On B9’s test plans, ten years in, a little over half of futures sat ahead of it (the raise side of the check) at about 60% stocks, and about half near all stocks.',
+  /** 1.10, row 1's last line: the legend for the two rows below. */
+  settingsSpendRuleLegend:
+    'The two rows below say how B9 reads each rule, and what B9 measured when it tried another reading. Those measurements come from B9’s own 20 test plans, never from your plan; your own figures are on Probability. “Points” are percentage points of the share of futures that last. A “count” is one test plan’s “N of 10”. “Lower” and “higher” say what the other reading did to that share, compared with B9’s reading. A higher share is not by itself the better reading, since a rule can lift it by cutting spending deeper; each reading was ruled on its own grounds.',
+  /** 2.2. */
+  settingsSpendRuleGuardrailsIntro:
+    'Each point below is B9’s reading, where RightCapital’s pages are silent or where B9 departs from them. Guardrails was run on each of the 20 test plans with the skip on and with it off: 40 runs, so the counts below are out of 40.',
+  /** 2.3 (R5e). */
+  settingsSpendRuleGuardrailsByYear:
+    'B9 works from each year’s own spending in your plan, so when a budget line starts or ends, your spending under the rule steps with it. RightCapital’s pages don’t say how the rule meets spending that changes by year.',
+  /** 2.3m. Measured: `m` 11726 to 11785 ("start year's living spending, level"), counts `m` 11571: 17 plans lower, 3
+   *  unchanged, the deepest `datefixed` skip off −58.91 (`m` 11784); counts 8 + 9 = 17 of 40. */
+  settingsSpendRuleGuardrailsByYearM:
+    'The other way, measured: working from your first retirement year’s spending in every year, so a plan whose budget steps down later is held at its first year’s spending for life. That is still Guardrails, not a plan with no rule. It lowered the share of futures that last on 17 of the 20 test plans and left it unchanged on 3, by as much as 58.91 points; 17 of the 40 counts fell.',
+  /** 2.5 (R5p (1)). */
+  settingsSpendRuleLaterYears:
+    'Over later years your plan does reach the check. Once the markets have moved your savings off the steady path, the dollars your plan draws change how far off it reads, since a fixed draw weighs more on smaller savings; the parts that read the year’s dollars add to that. So your plan’s own events shift when Guardrails acts in later years, in both directions. Your own plan’s cuts and raises are on Probability and Retirement Details.',
+  /** 2.5m. Measured: the direction table, `m` 11172 to 11177; the worst year, `m` 11165 (`offtracktypical`, skip off,
+   *  year 6, 132 of 1,989). */
+  settingsSpendRuleLaterYearsM:
+    'Measured: B9 took each kind of plan event out of the test plans and found, in each future, the first cut or raise that came out differently. That counts each future’s first difference, not how often the rule acts. With Social Security in the plan: fewer cuts and more raises than without it. With required withdrawals: fewer cuts and fewer raises. With Medicare’s bill: slightly more cuts and more raises. With a loan’s payments: more cuts and more raises. In the worst single year, on one test plan with the skip off, taking Social Security out changed the first cut or raise in 132 of the 1,989 futures with a benefit in force that year (6.64%).',
+  /** 2.6 (R5p, the income clause): ONE paragraph, never split. Measured: `m` 9401 (`retired`, the skip on): cuts 310
+   *  and 1,104; the deepest year 75.06% and 67.03%; lasting 99.10% and 97.85%, both 9; as entered 88.05%. "At least 16
+   *  of the 20": `m` 7397 to 7408, and `docs/decisions/spending-rule-council-fourth.md` 521. */
+  settingsSpendRuleIncome:
+    'Where income pays part of your spending, B9’s check and a check on the withdrawal rate part ways, and B9 changed from one to the other. B9’s own earlier rule checked the rate, which reads the year’s own dollars: a planned step, like a Social Security claim starting, Medicare at 65 or a required withdrawal, could make a cut or a raise come due by itself. Measured, that happened on at least 16 of the 20 test plans. This rule’s check holds no dollar of the year. The change has a cost. Say you spend $100,000 on living costs, income pays $50,000 and savings pay the other $50,000. A 10% cut takes $10,000 off your spending. B9’s check moves by that 10%. The withdrawal rate falls by 20%, because $10,000 is a fifth of what you draw (tax and premiums aside). So in a plan like this a check on the rate is satisfied sooner, and B9 cuts more often. (Where loan payments, medical, premiums and tax take more of what you draw than income pays, it runs the other way.) On one test plan with the skip on, this rule made 1,104 cuts where the earlier one made 310. In the worst 1 in 10 futures its leanest year was 67.03% of the plan’s spending or less, where the earlier rule’s was 75.06% or less. And the share of futures that last was 97.85%, where the earlier rule’s was 99.10% (the same count both times; 88.05% with no rule). So on that plan the change cost cuts and a little of the share that lasts. When spending stands above your plan it runs the other way: B9 raises again, or leaves a cut untaken, where the earlier rule would not have.',
+  /** 2.7 (R5b, R5r). */
+  settingsSpendRuleStartShare:
+    'The starting share is the share of your savings you draw in the rule’s first year, worked out in each future from that future’s own first year with no one working.',
+  /** 2.7m. Measured: the flip table, `m` 11424 to 11463 (R5b +2.53 to +4.38 on four still-working plans), counts
+   *  `m` 11378 to 11385. */
+  settingsSpendRuleStartShareM:
+    'The other way, measured: one figure for the whole plan. Higher by 2.5 to 4.4 points on the four still-working test plans whose first year with no one working differs by future, no change on the others; no count moved. A third way, working it out from the year’s whole spending before income, was not built: measured before the rule was built, it made a raise come due in the first year itself, in every future of a plan with income that year.',
+  /** 2.9 (R5d). */
+  settingsSpendRuleDrawCounts:
+    'The share of your savings you draw in a year counts the dollars that leave savings to pay for the year: spending, tax and health premiums, after income. A Roth conversion’s amount doesn’t count, nor does the part of a required withdrawal you don’t spend, which moves to your brokerage account; the tax a conversion causes does.',
+  /** 2.9m. Measured: `m` 11724 to 11785 and 11569 to 11575 (R5d literal: `healthgap` −2.70 and −2.90, every other row
+   *  within 0.26). */
+  settingsSpendRuleDrawCountsM:
+    'The other way, measured: RightCapital’s rate counts the conversion and the moved withdrawal too. Counted that way: lower by 2.70 and 2.90 points on one test plan that converts in its first year (2 counts fell), within 0.26 points on every other. Leaving premiums and a conversion’s tax out instead: within 2 points either way; no count moved.',
+  /** 2.10 (R5i). */
+  settingsSpendRuleLoss:
+    '“Earns nothing or loses money” is read before inflation: your investments ended the year flat or down in that year’s own dollars. A skipped raise is the size of that year’s inflation on B9’s own price measure, the yearly price rise it uses to turn a fixed dollar amount into today’s dollars.',
+  /** 2.10m. Measured: R5i to +2.05, `datefixed` −0.01 (`m` 11724 to 11785). */
+  settingsSpendRuleLossM: 'The other way, measured: sized by the one inflation figure the market’s returns are measured against. Higher by up to 2.05 points (0.01 lower on one plan); no count moved.',
+  /** 2.11 (R5c). */
+  settingsSpendRuleNeverMadeUp: 'A skipped raise is never made up.',
+  /** 2.11m. Measured: R5c every row 0 or lower, to −11.60 (`m` 11424 to 11463). */
+  settingsSpendRuleNeverMadeUpM: 'The other way, measured: made up in the next year with no skip. Never higher, and lower by as much as 11.60 points; 4 counts fell.',
+  /** 2.12 (R5j). */
+  settingsSpendRuleBothDue:
+    'When a skipped raise and a raise fall in the same year, both apply. When a skipped raise and a cut do, B9 takes the smaller of the two alone if that alone makes next year a covered year (below), else the larger alone if that does, else both.',
+  /** 2.12m. Measured: R5j every row 0 or lower, to −0.95 (`m` 11424 to 11463). */
+  settingsSpendRuleBothDueM: 'The other way, measured: letting the cut or the raise win over the skip. Never higher, and lower by under 1 point; no count moved.',
+  /** 2.13 (R5m). */
+  settingsSpendRuleRepeats: 'Cuts and raises repeat: each year the check sits past its trigger, it acts again.',
+  /** 2.13m. Measured: R5m −6.85 to +10.15 (`m` 11424 to 11463). */
+  settingsSpendRuleRepeatsM: 'The other way, measured: acting once per crossing. Mixed, from 6.85 points lower to 10.15 higher; 2 counts rose and 1 fell.',
+  /** 2.14 (R5n, R5s, R5t): one paragraph, so they cannot part. */
+  settingsSpendRuleCovered:
+    'Years your income already covers. A year is covered when your income pays all of its spending, loan payments and out-of-pocket medical included. In a covered year, and in the year before one, no new cut is made and no raise for inflation is skipped. Decided in the year before, either would land in the covered year, where it could not lower what you draw. Decided in the covered year itself, it is held back by B9’s rule, even where the year after draws again. A cut made earlier still stands, but in a covered year it is counted only down to what income alone pays, and never above your plan’s own spending; what the year draws from savings is the same either way. A raise can still come due. If it would land in a covered year it goes no higher than your plan’s own spending, and from at or above your plan it does not happen. And a year your plan as entered draws nothing from savings in has no check at all.',
+  /** 2.14m. Measured: the plan's R5s and R5t rows, and `m` 11401 to 11406 (137,065 years "ran out as entered"). */
+  settingsSpendRuleCoveredM:
+    'Measured: before the raise’s stop at the plan was built, it held back 2,074 raises on one test plan and 4,118 on another, trimmed none, and moved no count. Counting a covered year’s cut that way changes no money: every future’s dollars were exactly equal with and without it. No test plan has a year that draws nothing as entered while its plan still has money, so that other reading could not be measured.',
+  /** 2.15m. Measured: `m` 9189 to 9195 (`dip` and `daterepeat`: 0.05 to 0.08 points) and `m` 11042 to 11043. */
+  settingsSpendRuleEssentialsBoundM:
+    'The other way, measured: B9’s first form of this, which reset the rule’s level to the essentials in every year that stood at them (so a year with nothing to cut forgot every earlier cut) and had no bound at the year a cut lands in. Lower by 0.05 to 0.08 points on the two test plans with budget windows that the record compares.',
+  /** 2.16, a household of one. */
+  settingsSpendRuleAgesOne: 'The cut’s age and the raise’s age are your own.',
+  /** 2.17m. Measured: R5f no restart −7.20 to +1.65; the multiplier back to 1, −8.10 to +0.82 (`m` 11424 to 11463). */
+  settingsSpendRuleRestartM:
+    'The other way, measured: with no restart: mixed, from 7.20 points lower, on plans that often run out, to 1.65 higher; 4 counts fell. With spending put back to your plan’s level at the restart: from 8.10 points lower to 0.82 higher; 2 counts fell.',
+  /** 2.18 (R5p (3), against no restart). */
+  settingsSpendRuleRestartDiffers: 'After a restart, a later cut or raise can differ from what the rule would do with no restart at all.',
+  /** 2.18m. Measured: the plan's R5p row (line 76), sentence (3). */
+  settingsSpendRuleRestartDiffersM:
+    'Measured: of 225,755 test futures with a restart year, 54,858 had one differ. In each one’s first differing year, 15,218 cuts and 27,774 raises came only without the restart, and 6,491 cuts and 5,375 raises only with it. So, counting first differences, the restart more often takes a later cut or raise away than adds one, raises most of all.',
+  /** 2.19 (R5p (3), the done-gate council's count): ONE paragraph, never split. Measured: `m` 10114 to 10119, 10811 to
+   *  10824, 10300 to 10322, 10803 to 10805, 11069 to 11086 and 11104 to 11114. */
+  settingsSpendRuleRestartCost:
+    'What the restart can cost you: how it sets its new start can decide whether a later cut is made, and in a rare future that decides whether the money lasts. B9 traced the test futures that lasted under its earlier rule and run out under this one, on the runs where this rule lasts in fewer futures: 750 of them. They are the cost side of the move from the earlier rule to this one, and it is not mostly cuts: in 663 of the 750 this rule spent more than the earlier one at the first difference, most often (585) a raise where the earlier rule called nothing, from spending that stood above the plan (above, the last sentence of “Where income pays part of your spending”). In 1 of the 750 the outcome turned on how the restart sizes the new start: a cut went untaken and the money ran out. In the others the first thing the two rules did differently was something else, most often the check itself. (The earlier rule sized the new start by how much it drew that year against what your plan drew. Counted with your plan’s own level as the new start, which neither rule uses, it is 3.) On the runs where this rule’s share did not fall, 211 more such futures were traced the same way, and the restart’s sizing turned the call in 3 of them. The futures that went the other way, lasting under this rule and not the earlier one, were not traced. The same trace against no restart at all was not run.',
+  /** 2.20 (R5h). */
+  settingsSpendRuleStress: 'A market drop from a stress would count as that year’s return for the skip; no screen runs the rule under a stress today.',
+  /** 3.8, the first other reading (only the limits); from "Which way it pushes" on, the chair's words
+   *  (`docs/decisions/spending-rule-council-r5e-bounds.md` line 49), checked against the "bounds alone" column. */
+  settingsSpendRuleLevelLimitsM:
+    'The other way, measured: only the limits held level from the first year, with spending still following each year’s plan, as in the example above. Floor and Ceiling was run once on each of the 20 test plans, so its counts are out of 20. Which way it pushes: on B9’s 20 test plans, limits held level lowered the share of futures that last on 17 plans, left it unchanged on 3 and raised it on none. Six counts fell. The largest drop was from 95.94% to 18.17%, and the biggest drops all came from one test household’s plans with stepped spending. Level limits hold spending higher in the years a plan sets lower than its first year.',
+  /** 3.5 (R5e), the second other reading (everything from the first year). Measured: `m` 11726 to 11785, the deepest
+   *  `datefixed` −81.85 (`m` 11785); 8 of 20 counts. */
+  settingsSpendRuleFirstYearM:
+    'A wider other reading, measured: everything taken from the first retirement year, the spending the rule works from and its limits both. That is still Floor and Ceiling, not a plan with no rule. It lowered the share of futures that last on 17 of the 20 test plans and left it unchanged on 3, by as much as 81.85 points; 8 of the 20 counts fell.',
+  /** 3.4 (R5p for this rule, with R2's raise test). */
+  settingsSpendRuleBetweenLimits:
+    'Between the limits, spending follows your savings against a steady market. This is B9’s reading; RightCapital’s follows them against the first year’s savings alone. On a steady market a planned drawdown moves your savings and the steady path alike, so it makes no cut by itself. Once the markets have moved your savings off that path, the same draw weighs more on smaller savings; B9 measured that effect for Guardrails only, not for this rule. A raise keeps RightCapital’s test as well: spending goes above your plan by no larger share than your savings stand above where they were in the rule’s first year, in today’s dollars, so a drawdown below that level holds a raise back.',
+  /** 3.7 (R5k), a couple. */
+  settingsSpendRuleNoRestart:
+    'Floor and Ceiling does not start again when one of you is left on your own, and that year moves nothing by itself: what the one of you left draws is in the steady path too.',
   settingsWorkingCostDoor: 'Open Pre-retirement living expenses',
   settingsLeftOverDoor: 'Answer it in Pre-retirement living expenses',
   settingsLeftOverChangeDoor: 'Change it in Pre-retirement living expenses',
@@ -8633,6 +8752,113 @@ export const slots = {
         return head
     }
   },
+
+  // --- Gap 9's U9, part B: the methodology seat (R24), Settings → Methodology's three spending-style rows (the lead's
+  // words, `seat-words-v3.md`; the flat paragraphs sit beside `settingsSpendRuleName`). A slot's flags are the brief's
+  // branch tags: `oneFigure` is [one figure] (no budget governs), `couple` [couple], `working` [working], `skip` [skip on]. ---
+  /** Row 1's value on a one-figure plan: the hold figure in the period the drawer asks it in. */
+  settingsSpendRuleHoldValue: (dollars: string, period: 'month' | 'year'): string => `Has to hold: $${dollars} a ${period}`,
+  /** 1.1 (R23): where the rule is shown, and that every other figure is without it. */
+  settingsSpendRuleShown: (rule: string): string =>
+    `${rule} is shown in two places: on Retirement → Analysis → Probability, where your plan with ${rule} sits beside your plan without it, and in its charts on Retirement Details. Every other figure in B9, Stress Test’s included, is your plan with spending as entered, without ${rule}.`,
+  /** 1.1b: against reading a higher count or an earlier date as free. */
+  settingsSpendRuleNotFree: (rule: string, working: boolean): string =>
+    `${working ? `An earlier date with ${rule} than without it` : `A higher count with ${rule} than without it`} is not free: it comes from spending less in some futures (and, now and then, from the tax and any income-based health premium moving with what the rule draws). The facts listed with ${rule} on Probability say how often and how deep.`,
+  /** 1.2, Guardrails (row 1 on a plan that holds it; row 2's first line on a Floor and Ceiling plan, `pointer` 'below'
+   *  there since that row IS the Guardrails row). The essentials take the household's own name. */
+  settingsSpendRuleGuardrailsDoes: (oneFigure: boolean, couple: boolean, pointer: 'row' | 'below'): string =>
+    `What it does: each year Guardrails compares two shares. The spending share is where Guardrails’ own cuts, raises and skipped raises have set your living spending, as a share of what you entered for that year; it starts at 100%. ${oneFigure ? 'The amount that has to hold can keep what you actually spend above it.' : 'Your essentials can hold what you actually spend above it.'}${couple ? ` After one of you is left on your own, it is counted from where it stood then (${pointer === 'row' ? 'the Guardrails row below' : 'below'}).` : ''} The savings share is your savings, as a share of where a steady market would have left them. When the spending share runs far enough above the savings share, Guardrails cuts your living spending. When it runs far enough below, it raises it. A cut or a raise decided from one year’s check takes effect in the next year’s spending.`,
+  /** 1.3, the plan's cut: `who` the first person ("you turn" for a one-person plan's blank name), `times` 1 plus the
+   *  trigger share as a plain number. */
+  settingsSpendRuleCut: (who: string, you: boolean, age: number, size: string, trigger: string, times: string): string =>
+    `Your cut: before ${you ? 'you turn' : `${who} turns`} ${age}, a cut of ${size}% each year the spending share is ${trigger}% higher than the savings share (more than ${times} times it).`,
+  settingsSpendRuleRaise: (who: string, you: boolean, age: number, size: string, trigger: string, times: string): string =>
+    `Your raise: before ${you ? 'you turn' : `${who} turns`} ${age}, a raise of ${size}% each year the spending share is ${trigger}% lower than the savings share (less than ${times} times it), and the share of your savings you draw that year is also ${trigger}% below where it started.`,
+  /** 1.3, a couple: whose ages they are (`first` the first person's possessive pronoun, "Alex’s" or "yours"). */
+  settingsSpendRuleAgesPass: (first: string, second: string, secondPossessive: string): string =>
+    `Those ages are ${first}. If ${second} is later the one on their own, they are ${secondPossessive} from then on: if ${second} is already past an age then, no new cut or raise of that kind is made, and if ${second} is not yet at it, they can come again.`,
+  /** 1.3: moves repeat and stack (R5m). */
+  settingsSpendRuleRepeat: (couple: boolean): string =>
+    `A cut or a raise is made again each year the gap stays that wide, each one taken from your living spending as the rule then has it, so cuts can stack. Once the cut’s age is reached no new cut is made, and once the raise’s age is reached no new raise${couple ? ', unless the ages pass to the younger of you (above)' : ''}; cuts and raises already made stay in place.`,
+  /** 1.3, the skip on (R5c). */
+  settingsSpendRuleSkipOn: (oneFigure: boolean): string =>
+    `After a year your investments earn nothing or lose money, the next year’s raise for inflation is skipped, at any age (the Guardrails row below says when it is held back). A skipped raise is never made up, so it keeps your spending lower in every later year ${oneFigure ? 'the amount that has to hold doesn’t hold it up' : 'your essentials don’t hold it up'}.`,
+  /** 1.3, a typed starting share (R5q). */
+  settingsSpendRuleStartTyped: (rate: string): string =>
+    `The rule starts from a share of your savings you chose: ${rate}%. Take care with it: a share typed far from what your plan really draws can make a cut or a raise from the first year, in any market. The Guardrails row below says how.`,
+  /** 1.3, Floor and Ceiling's limits. */
+  settingsSpendRuleLimits: (lower: string, upper: string): string => `Your limits: spending can go ${lower}% below and ${upper}% above what your plan sets for that year.`,
+  /** 1.4 (R6): living spending only. */
+  settingsSpendRuleLivingOnly: (oneFigure: boolean): string =>
+    `It cuts and raises your living spending only. Loan payments, out-of-pocket medical, health premiums${oneFigure ? ' and tax that you entered on their own' : ' and tax'} are never what it cuts or raises. Tax, and any health premium that depends on your income, still follow what you draw.`,
+  /** 1.6 (R7, R9) with a budget. */
+  settingsSpendRuleNeverAsksBudget: (rule: string, couple: boolean): string =>
+    `${rule} never asks you to spend less than the lines you marked essential, as your plan sets them for each year.${couple ? ' Once one of you is on your own, the essential lines that step down are lower, and so is that limit.' : ''} A future can still run out of money.`,
+  /** 1.6 with one figure, the hold answered: `ratio` the plan's survivor share (a couple), null for a household of one. */
+  settingsSpendRuleNeverAsksHold: (rule: string, ratio: string | null): string =>
+    `${rule} never asks you to spend less than the amount you said has to hold.${ratio !== null ? ` Once one of you is on your own, that amount steps down the way the rest of your spending does: to ${ratio}% of it, with any out-of-pocket medical you entered kept whole.` : ''} A future can still run out of money.`,
+  /** 1.6 with one figure, the hold not answered. */
+  settingsSpendRuleNeverAsksUnanswered: (rule: string): string =>
+    `${rule} will never ask you to spend less than the amount you say has to hold. That isn’t answered yet, so the rule isn’t worked out; Living expenses asks it. A future can still run out of money.`,
+  /** 1.7 (R5a): when the rule starts. */
+  settingsSpendRuleStarts: (working: boolean): string =>
+    working
+      ? 'The rule starts in each future’s first year with no one working, and does nothing before it. RightCapital’s pages don’t say when a rule starts; this is B9’s reading.'
+      : 'With no one working, the rule starts in your plan’s first year. RightCapital’s pages don’t say when a rule starts; this is B9’s reading.',
+  /** 1.8 (R5o): what ends its cuts and raises. `skip`: the plan's Guardrails skips a raise for inflation. */
+  settingsSpendRuleEnds: (style: 'guardrails' | 'floor-and-ceiling', skip: boolean, oneFigure: boolean): string =>
+    `Two things end its cuts and raises in a future. Once that future’s savings are gone the rule stops, and the future counts as run out. And from the year your plan as entered would have run out in that future, the steady market’s path has no plan dollars left to follow, so even if spending less has left you money,${style === 'guardrails' ? ` Guardrails makes no more cuts or raises there: the spending share stays where its last move left it${skip ? ', though a raise for inflation can still be skipped' : ''}.` : ' from the year after, Floor and Ceiling holds the share of your plan it had last reached.'}${oneFigure ? ' The amount that has to hold can still keep what you spend above that share in a later year.' : ' Your essentials can still hold what you spend above that share in a later year.'}`,
+  /** Rows 2 and 3's names: the other rule's row says it is the spending style the plan does not use. */
+  settingsSpendRuleGuardrailsName: (other: boolean): string => (other ? 'Guardrails, the other spending style: how B9 reads it' : 'Guardrails: how B9 reads it'),
+  settingsSpendRuleFloorCeilingName: (other: boolean): string => (other ? 'Floor and Ceiling, the other spending style: how B9 reads it' : 'Floor and Ceiling: how B9 reads it'),
+  /** The other rule's row, drawn closed: the one sentence always shown beside it, saying what is inside (round 2). */
+  settingsSpendRuleOtherNote: (rule: string): string =>
+    `How B9 reads ${rule}, the spending style your plan doesn’t use, and what B9 measured: open this if you try it as a what-if.`,
+  /** 2.1's second half (a Floor and Ceiling plan): Guardrails at its starting settings, every figure from the defaults. */
+  settingsSpendRuleGuardrailsDefaults: (cutAge: number, cutSize: string, cutTrigger: string, raiseAge: number, raiseSize: string, raiseTrigger: string, skip: boolean): string =>
+    `At its starting settings: before age ${cutAge} a cut of ${cutSize}% when the spending share is ${cutTrigger}% higher than the savings share, before age ${raiseAge} a raise of ${raiseSize}% when it is ${raiseTrigger}% lower${skip ? ', and the next year’s raise for inflation is skipped after a year your investments earn nothing or lose money' : ''}.`,
+  /** 2.4 (R5p, the departure, with every part that reads the year). `trigger`: the raise's share (the plan's, else the
+   *  default). */
+  settingsSpendRuleCheck: (couple: boolean, oneFigure: boolean, trigger: string): string =>
+    `B9 checks Guardrails against your own plan on a steady market. RightCapital checks it against the first year’s withdrawal rate (the share of your savings you draw in a year). This is B9’s reading, not RightCapital’s formula. Because of it, none of these makes a cut or a raise come due in the year it happens: a Social Security claim starting, Medicare at 65, a required withdrawal, a budget line ending, a loan’s last payment${couple ? ', or one of you being left on your own after the rule has started' : ''}. The check compares shares and holds no dollar of that year. Other parts of the rule do read that year’s dollars. A raise must also pass RightCapital’s own test: the share of your savings you draw that year has to be ${trigger}% below where it started. A cut or a skipped raise is held back around a year your income already covers, and a raise landing in one stops at your plan (below). ${oneFigure ? 'And the amount that has to hold can stop a cut.' : 'And your essentials for the year a cut lands in can stop it.'} So in its own year a planned step in your spending or income can let a raise through or hold one back, and can decide whether a cut that is due is taken.`,
+  /** 2.8 (R5q, R5r): the typed share, as a warning. */
+  settingsSpendRuleTypedShare: (couple: boolean): string =>
+    `A starting share you type: read this before typing one. It stays as typed when you edit your plan. The check then starts from how far it sits from each future’s own first-year share, so a share typed far enough from what your plan really draws can make a cut or a raise from the first year, in any market.${couple ? ' It also sets the line a raise has to pass, until one of you is on your own after the rule has started, when that year’s own share takes its place.' : ' It also sets the line a raise has to pass.'} In a future whose first year draws nothing from savings, it only sets that line.`,
+  /** 2.15 (R5l): the essentials' bound. */
+  settingsSpendRuleEssentialsBound: (oneFigure: boolean): string =>
+    `A cut or a skipped raise never asks for less than ${oneFigure ? 'the amount that has to hold in the year it lands in' : 'your essentials for the year it lands in'}. One that would lower nothing is held back and shown as held, never as a cut. And a year with nothing to cut leaves earlier cuts as they were, so they still count once there is something to cut again.`,
+  /** 2.16 (R5g), a couple: `first` the first person (`you` for a blank name), `firstPossessive` theirs ("Alex’s",
+   *  "your"), `second` and `secondPossessive` the other. */
+  settingsSpendRuleAgesCouple: (first: string, you: boolean, firstPossessive: string, second: string, secondPossessive: string): string =>
+    `The cut’s age and the raise’s age are ${you ? 'yours while you are living' : `${firstPossessive} while ${first} is living`}; if ${second} is later the one on their own, they are ${secondPossessive}, so a cut or a raise that ${firstPossessive} age had closed can come again if ${second} is younger. RightCapital’s form reads the first person’s age, and has no rule for a year one of you is on your own.`,
+  /** 2.16m, a couple. Measured: R5g the first person's age −7.10 to +0.05 (`m` 11424 to 11463); the second person's
+   *  −2.20 to +3.65 (`m` 11724 to 11785). */
+  settingsSpendRuleAgesCoupleM: (firstPossessive: string, secondPossessive: string): string =>
+    `The other way, measured: ${firstPossessive} age throughout: from 7.10 points lower to 0.05 higher, almost all of the fall on one test plan, where 2 counts fell. ${secondPossessive.charAt(0).toUpperCase()}${secondPossessive.slice(1)} age throughout: mixed, from 2.20 points lower to 3.65 higher; no count moved.`,
+  /** 2.17 (R5f), a couple: the restart. `skip` the Guardrails settings the row speaks for. */
+  settingsSpendRuleRestart: (skip: boolean): string =>
+    `When one of you is left on your own after the rule has started, Guardrails starts again from that year: on the savings then, from that year’s own share. It sets the earlier market gap aside, a shortfall and a cushion alike, and takes spending as it then stands, after earlier cuts and raises, as the new starting level. That year makes no cut and no raise${skip ? ', though a raise for inflation can still be skipped' : ''}. (If it happens before the rule starts, the rule simply starts on the one of you left.) Where spending then stands above your plan, the rule can later cut even on a steady market. RightCapital has no rule for this.`,
+  /** 3.2 (R5e): the limits each year (the chair's words). `atStart`: a Guardrails plan reads Floor and Ceiling at its
+   *  starting settings. `oneFigure`: the added sentence for a one-figure plan, by household (null with a budget). */
+  settingsSpendRuleLimitsEach: (low: number, high: number, atStart: boolean, oneFigure: 'one' | 'couple' | null): string =>
+    `${atStart ? 'At its starting settings, Floor and Ceiling keeps living spending each year between' : 'Each year, Floor and Ceiling keeps living spending between'} ${low}% and ${high}% of what your plan sets for that year. RightCapital sets both limits once, from your first retirement year, and keeps them level in today’s dollars for life. This is B9’s reading, not RightCapital’s formula. When your living spending is level, the limits are the same.${
+      oneFigure === 'one'
+        ? ' Your plan has one spending figure, so its living spending is level; the example and the measurements below are about plans whose spending changes by year.'
+        : oneFigure === 'couple'
+          ? ' Your plan has one spending figure, so its living spending is level except in a year one of you is on your own (below). That step is where the measurements below reach a plan like yours; the example is about plans whose spending changes every year.'
+          : ''
+    }`,
+  /** 3.3: the worked example, its dollars computed from the limits; `above` false where the level lower limit is at or
+   *  under the later year's plan (a lower share of 50% or more), so the clause would be false. */
+  settingsSpendRuleExample: (lowLater: string, highLater: string, lowLevel: string, highLevel: string, above: boolean): string =>
+    `Say your plan sets $80,000 for your first year and $40,000 for a later year. In that later year, B9’s limits are $${lowLater} and $${highLater}. Limits held level from the first year would be $${lowLevel} and $${highLevel}${above ? ', which is above your plan even on a steady market' : ''}. A year planned higher than your first gets higher limits than RightCapital’s.`,
+  /** 3.6, a one-figure couple: the least the rule spends for one of you, against the couple's spending. `isDefault`: the
+   *  plan holds B9's starting survivor share. */
+  settingsSpendRuleAloneLeastHold: (low: number, ratio: string, isDefault: boolean, together: string): string =>
+    `In a year one of you is on your own, the least the rule spends is ${low}% of the survivor’s plan. At ${ratio}%, ${isDefault ? 'B9’s starting figure' : 'your plan’s figure'} for what one of you spends on the costs that step down (you can change it in Living expenses), that is about ${together}% of your living spending together, unless the amount that has to hold stops the cut first.`,
+  /** 3.6, a couple with a budget; `own` (a Floor and Ceiling plan) points at the rule's facts on Probability. */
+  settingsSpendRuleAloneLeastBudget: (low: number, own: boolean): string =>
+    `In a year one of you is on your own, the least the rule spends is ${low}% of the survivor’s plan, unless the essentials stop the cut first. With a budget, how that compares with what you spend together depends on which lines step down.${own ? ' The rule’s facts on Probability print your own figures.' : ''}`,
 
   /** The plan list (RC5): a copy's name, numbered past the first copy. */
   planListCopyName: (name: string, n: number): string => (n <= 1 ? `Copy of ${name}` : `Copy of ${name} (${n})`),

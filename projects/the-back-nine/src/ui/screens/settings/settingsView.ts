@@ -46,6 +46,7 @@ import { paceOffers, paceWords, policyWords, rothDoorOpen } from '../../workbenc
 import { lineEchoWords, type CommittedPlanRows } from '../../rothLinePlan'
 import { ONE_TIME_WORDS, oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
 import { extrasValue, stateLabel, type DrawerTarget } from '../profile/profileView'
+import { spendRuleRows } from './spendRuleRows'
 
 export const SETTINGS_TABS = ['methodology', 'returns', 'tax', 'health', 'other'] as const
 export type SettingsTab = (typeof SETTINGS_TABS)[number]
@@ -71,15 +72,26 @@ export type SettingsDoor =
   | { readonly kind: 'tray'; readonly lever: WhatIfLeverKind; readonly label: string }
   | { readonly kind: 'tax-strategies'; readonly label: string }
 
+/** One plain line under a row's value. A `measured` line (gap 9's U9, part B: a spending rule's other reading, measured)
+ *  is typed so on its entry, never detected from its words, and drawn in the page's quieter line style; its opening
+ *  words ("The other way, measured:", "Measured:") mark it too, so the style is never the only signal. */
+export type SettingsLine = string | { readonly text: string; readonly tone: 'measured' }
+/** A line's words, whatever its tone. */
+export const lineText = (l: SettingsLine): string => (typeof l === 'string' ? l : l.text)
+
 export interface SettingsRow {
   readonly seat: AssumptionSeat
   readonly name: string
   /** The value, one line each (the market row's three moments; one person's extras each). */
   readonly values: readonly string[]
   /** The plain lines under the value: what it means, following the value. */
-  readonly lines: readonly string[]
+  readonly lines: readonly SettingsLine[]
   /** Absent on a read-only tab, and where the home cannot act. */
   readonly door?: SettingsDoor
+  /** The row's lines sit in a native disclosure under its name (gap 9's U9, part B: how B9 reads each spending rule).
+   *  `open` on first draw; `note`, on a row drawn closed, the one sentence always shown beside it that says what is
+   *  inside (outside the disclosure, so it is true open or closed). Absent: the lines are always shown. */
+  readonly fold?: { readonly open: boolean; readonly note?: string }
 }
 
 export interface SettingsView {
@@ -260,6 +272,10 @@ export function settingsRows(
       ],
     })
   }
+  // The spending style (gap 9's U9, part B; R24): three rows, shown exactly when the plan holds a style (`spendRuleRows`):
+  // what the plan's rule does to this household, then how B9 reads each rule, the plan's own first. Its door is the Living
+  // expenses drawer, the style's one home; the two reading rows have none.
+  methodology.push(...spendRuleRows(d, door))
   methodology.push(survivor)
   if (dateRoute) {
     // W: the value line is the sentence (it names the figure and where it came from, or that it is unanswered or stale).

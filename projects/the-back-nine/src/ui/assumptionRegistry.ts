@@ -53,6 +53,9 @@ export type AssumptionSeat =
   | 'roth-conversion' // the Roth plan — tried and applied in the Action Items tray
   | 'subsidy-regime' // the marketplace subsidy rules — tried and applied in the Action Items tray
   | 'inherited-pace' // each inherited IRA's withdrawal pace (U17) — tried and applied in the Action Items tray; a nested fact (`enteredAccounts[].inherited.pace`), so the fact registry's INHERITED_FACTS accounts for it, not a draft disposition
+  | 'spending-rule' // what the plan's spending style does to this household (gap 9's U9, part B, R24), present only when the plan holds a style; its door is the Living expenses drawer. Pinned by hand in `settingsView.test.ts` (the style's disposition is `profile`, so the completeness walk never sees it)
+  | 'spending-rule-guardrails' // how B9 reads Guardrails, with what B9 measured (R24), present whenever the plan holds either style; no door
+  | 'spending-rule-floor-ceiling' // how B9 reads Floor and Ceiling, with what B9 measured (R24), present whenever the plan holds either style; no door
   | 'one-time-money' // how an inheritance, gift or home sale counts (gap 5's U5 and U11, R14), present only when the plan holds one — a disclosure with no door: the items are facts whose one home is Profile → Income (`oneTimeInflows`' `profile` disposition), never a second editor here
   | 'working-year-cost' // W, what a year costs while someone still works (date route); its door is the W drawer
   | 'working-year-left-over' // build 2's left-over answer (date route, where the question is asked); the W drawer holds it

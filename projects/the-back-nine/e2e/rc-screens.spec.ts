@@ -9390,7 +9390,7 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await expect(page.locator('[data-half="compared"] [data-row-kind="rule"]'), 'your plan keeps its own rule row').toHaveCount(1)
   })
 
-  test('?seed=dateguardrails: Snapshot’s line names the date’s place on Probability; Odds by stop year says each bar is as entered', async ({ page }) => {
+  test('?seed=dateguardrails: Snapshot’s line names the date’s place on Probability; Odds by stop year says each bar is as entered; Blueprint → Goals carries the line', async ({ page }) => {
     test.setTimeout(FINAL_TIER_MS + 150_000)
     await gotoSeedFinal(page, 'dateguardrails')
     const snap = page.locator('[data-ring-card] [data-rule-scope]')
@@ -9403,5 +9403,92 @@ test.describe(`Gap 9's U9 · R23's line at his window (${REAL.width}×${REAL.hei
     await toProbability(page, 'dateguardrails')
     await openOdds(page)
     await assertRuleLineShown(page, page.locator('main.result').getByText(slots.probabilityRuleOddsNote(copy.spendStyleGuardrails), { exact: true }), 'dateguardrails odds notes')
+    // Blueprint → Goals prints the answer's date lead in its stop tile: the line rides its notes (part B's carry-over).
+    await page.evaluate(() => (window.location.hash = '#/profile/blueprint'))
+    await page.getByRole('tab', { name: copy.shellPageGoals }).click()
+    await expect(page.locator('[data-bp-headline]'), 'Blueprint → Goals drew').toHaveText(copy.shellPageGoals, { timeout: 30_000 })
+    await assertRuleLineShown(page, page.locator('[data-bp-note]').filter({ hasText: 'Every figure on this page uses spending as entered, without Guardrails.' }), 'dateguardrails Blueprint → Goals')
   })
 })
+
+// Gap 9's U9, part B (R24): Settings → Methodology on the two all-retired rule seeds shows the three spending-style seats,
+// the plan's own rule's row first, every line visible and unclipped, at his window and on the phone; `retired` shows
+// none. Settings scrolls, so no frame assert. Rows 2 and 3 fold under their names (round 2, the app's native <details>
+// pattern): the plan's own rule's row is read open with no press, the other's is opened (by keyboard on one seed, by a
+// click on the other) before its lines are read; the closed row's always-shown sentence is visible beside it.
+const U9_SEATS = ['spending-rule', 'spending-rule-guardrails', 'spending-rule-floor-ceiling'] as const
+
+/** Every line of the three seats: drawn, inside the page's width, its box not clipping its own text. */
+async function assertSeatLines(page: Page, who: string, seats: readonly string[] = U9_SEATS): Promise<number> {
+  const bad = await page.evaluate((seats) => {
+    const out: string[] = []
+    let n = 0
+    for (const seat of seats) {
+      const root = document.querySelector(`[data-assumption-seat="${seat}"]`)
+      if (root === null) {
+        out.push(`${seat}: no seat`)
+        continue
+      }
+      for (const el of root.querySelectorAll('h3, summary, [data-settings-value] p, [data-settings-line], [data-settings-fold-note]')) {
+        n++
+        const r = el.getBoundingClientRect()
+        const vw = document.documentElement.clientWidth
+        const style = getComputedStyle(el)
+        if (r.height <= 1 || style.visibility === 'hidden' || style.display === 'none') out.push(`${seat}: hidden “${(el.textContent ?? '').slice(0, 40)}”`)
+        if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) out.push(`${seat}: clipped “${(el.textContent ?? '').slice(0, 40)}”`)
+        if (r.left < 0 || r.right > vw + 0.5) out.push(`${seat}: outside the page “${(el.textContent ?? '').slice(0, 40)}”`)
+      }
+    }
+    return { out, n }
+  }, [...seats])
+  expect(bad.out, `${who}: every seat line visible and unclipped`).toEqual([])
+  return bad.n
+}
+
+for (const size of [
+  { name: 'his window', viewport: REAL, dpr: REAL_DPR, mobile: false },
+  { name: 'the phone', viewport: PHONE, dpr: PHONE_DPR, mobile: true },
+] as const) {
+  test.describe(`Gap 9's U9 · the spending style's methodology seat on ${size.name} (${size.viewport.width}×${size.viewport.height})`, () => {
+    test.use({ viewport: size.viewport, deviceScaleFactor: size.dpr, isMobile: size.mobile, hasTouch: size.mobile })
+    test('?seed=budgetguardrails and ?seed=floorceiling: Settings → Methodology shows the three seats, the plan’s own rule first, every line visible and unclipped; ?seed=retired shows none', async ({ page }) => {
+      test.setTimeout(FINAL_TIER_MS * 2 + 120_000)
+      for (const [seed, first] of [
+        ['budgetguardrails', 'spending-rule-guardrails'],
+        ['floorceiling', 'spending-rule-floor-ceiling'],
+      ] as const) {
+        await gotoSeedFinal(page, seed)
+        await toSettings(page)
+        await expect(page.locator('[data-screen="settings"][data-settings-tab="methodology"]'), `${seed}: Settings opens on Methodology`).toBeVisible()
+        const order = await page.evaluate(() => [...document.querySelectorAll('[data-assumption-seat^="spending-rule"]')].map((el) => el.getAttribute('data-assumption-seat')))
+        expect(order, `${seed}: the three seats, the plan’s own rule first`).toEqual(['spending-rule', first, U9_SEATS.find((s) => s !== 'spending-rule' && s !== first)])
+        const other = U9_SEATS.find((s) => s !== 'spending-rule' && s !== first)!
+        await expect(page.locator(`[data-assumption-seat="${first}"] details`), `${seed}: the plan’s own rule’s row is open`).toHaveAttribute('open', '')
+        await expect(page.locator(`[data-assumption-seat="${other}"] details`), `${seed}: the other rule’s row is closed`).not.toHaveAttribute('open')
+        await expect(page.locator(`[data-assumption-seat="${other}"] [data-settings-fold-note]`), `${seed}: the closed row’s sentence`).toBeVisible()
+        await expect(page.locator(`[data-assumption-seat="${first}"] [data-settings-fold-note]`), `${seed}: the open row carries no such sentence`).toHaveCount(0)
+        // The open rows' lines, with no press.
+        const n = await assertSeatLines(page, `${seed} ${size.name}`, ['spending-rule', first])
+        expect(n, `${seed}: the open seats drew their lines`).toBeGreaterThan(20)
+        // The measured paragraphs are drawn in the quieter style, and only they.
+        const measured = await page.locator(`[data-assumption-seat="${first}"] [data-settings-measured]`).count()
+        expect(measured, `${seed}: the measured paragraphs carry their tone`).toBeGreaterThan(1)
+        // Open the closed row: by keyboard on the first seed, by a click on the second; the summary is a 44 px target.
+        const summary = page.locator(`[data-assumption-seat="${other}"] summary`)
+        expect((await summary.boundingBox())!.height, `${seed}: the summary’s hit area`).toBeGreaterThanOrEqual(43.5)
+        if (seed === 'budgetguardrails') {
+          await summary.focus()
+          await page.keyboard.press('Enter')
+        } else await summary.click()
+        await expect(page.locator(`[data-assumption-seat="${other}"] details`), `${seed}: the other rule’s row opened`).toHaveAttribute('open', '')
+        await settleLayout(page)
+        await assertSeatLines(page, `${seed} ${size.name}, the other row opened`, [other])
+        await expect(page.locator('[data-assumption-seat="spending-rule"] [data-settings-door]'), `${seed}: row 1’s door`).toHaveText(copy.settingsSpendRuleDoor)
+        await noSidewaysScroll(page, `${seed} ${size.name} Settings`)
+      }
+      await gotoSeedFinal(page, 'retired')
+      await toSettings(page)
+      await expect(page.locator('[data-assumption-seat^="spending-rule"]'), 'retired: no seat').toHaveCount(0)
+    })
+  })
+}

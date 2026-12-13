@@ -20,7 +20,7 @@ import { planClockAnchor } from '../../../bandAnnotations'
 import { requiredSeats, type AssumptionSeat } from '../../../assumptionRegistry'
 import { formatBracketPercent } from '../../../money'
 import { DEFAULT_HEIR_BRACKET } from '../../tax/strategiesView'
-import { SETTINGS_TABS, settingsRows, settingsView, type SettingsRow, type SettingsTab } from '../settingsView'
+import { SETTINGS_TABS, lineText, settingsRows, settingsView, type SettingsRow, type SettingsTab } from '../settingsView'
 import { leftOverValue } from '../../profile/profileView'
 
 /** The year the balances are as of, the clock every `applyBundle` host takes (the dev seeds' first year). */
@@ -244,7 +244,7 @@ describe('the doors: each editable row opens its one home', () => {
     for (const d of [saved, absent]) {
       expect(row(d, 'working-year-left-over').lines).toHaveLength(1)
       expect(row(d, 'working-year-left-over').lines[0]).toMatch(waits)
-      expect(row(d, 'working-year-tax').lines.some((line) => waits.test(line))).toBe(true)
+      expect(row(d, 'working-year-tax').lines.some((line) => waits.test(lineText(line)))).toBe(true)
     }
     // The door is the state's, not the words': W's own question still comes first.
     expect(row(spent, 'working-year-left-over').door).toMatchObject({ label: copy.settingsWorkingCostDoor })
@@ -458,5 +458,267 @@ describe('how an inheritance or gift counts (gap 5’s U5, R14)', () => {
     const oneOf: ScenarioDraft = { ...INHERIT, oneTimeInflows: [{ ...seeded, heirIndex: 0, leftTo: 'someone-else' }] }
     expect(rowsOf(oneOf).methodology.find((x) => x.seat === 'one-time-money')!.lines).toEqual([copy.settingsOneTimeLine, copy.settingsOneTimeGiftLine, copy.settingsOneTimeHeirLine])
     for (const d of [RETIRED, SAVED]) expect(allRows(d).some((x) => x.seat === 'one-time-money')).toBe(false)
+  })
+})
+
+/**
+ * Gap 9's U9, part B: the methodology seat for a spending style (R24). Three hand-built rows the completeness walk never
+ * sees (the style's disposition is `profile`), so pinned by hand: present exactly when the plan holds a style, the plan's
+ * own rule's row first, every R5 row's line, every branch, and the bans. Expected words are typed by hand where a figure
+ * is a measurement (a typo in one must red).
+ */
+describe('the spending style’s methodology seat (gap 9’s U9, part B, R24)', () => {
+  const G_SEED = DEV_SEEDS.budgetguardrails
+  const FC_SEED = DEV_SEEDS.floorceiling
+  const WORKING_G = DEV_SEEDS.datencguardrails
+  const SEATS = ['spending-rule', 'spending-rule-guardrails', 'spending-rule-floor-ceiling'] as const
+  const rowsFor = (d: ScenarioDraft) => rowsOf(d).methodology
+  const seat = (d: ScenarioDraft, s: (typeof SEATS)[number]): SettingsRow => {
+    const r = rowsFor(d).find((x) => x.seat === s)
+    if (r === undefined) throw new Error(`[test] no ${s}`)
+    return r
+  }
+  const text = (d: ScenarioDraft): string => rowsFor(d).filter((r) => (SEATS as readonly string[]).includes(r.seat)).flatMap((r) => [r.name, ...r.values, ...r.lines.map(lineText)]).join('\n')
+  const onePerson = (d: ScenarioDraft): ScenarioDraft => ({ ...d, people: [d.people[0]!] }) as unknown as ScenarioDraft
+  const unstyled = (d: ScenarioDraft): ScenarioDraft => {
+    const { spendingStyle: _s, ...rest } = d
+    return rest as ScenarioDraft
+  }
+  const gWith = (over: Record<string, unknown>): ScenarioDraft => ({ ...G_SEED, spendingStyle: { ...G_SEED.spendingStyle!, ...over } }) as ScenarioDraft
+
+  it('present exactly when the plan holds a style: after one-time money, before the survivor’s share; the plan’s own rule’s row first; none on a plan with no style, which reads byte for byte as before', () => {
+    const order = (d: ScenarioDraft) => rowsFor(d).map((r) => r.seat)
+    expect(order(G_SEED).filter((s) => s.startsWith('spending-rule') || s === 'survivor-ratio')).toEqual(['spending-rule', 'spending-rule-guardrails', 'spending-rule-floor-ceiling', 'survivor-ratio'])
+    expect(order(FC_SEED).filter((s) => s.startsWith('spending-rule'))).toEqual(['spending-rule', 'spending-rule-floor-ceiling', 'spending-rule-guardrails'])
+    expect(order(WORKING_G).filter((s) => s.startsWith('spending-rule'))).toEqual([...SEATS])
+    expect(seat(G_SEED, 'spending-rule-floor-ceiling').name).toBe('Floor and Ceiling, the other spending style: how B9 reads it')
+    expect(seat(G_SEED, 'spending-rule-guardrails').name).toBe('Guardrails: how B9 reads it')
+    expect(seat(FC_SEED, 'spending-rule-guardrails').name).toBe('Guardrails, the other spending style: how B9 reads it')
+    for (const d of [RETIRED, SAVED]) expect(allRows(d).some((r) => r.seat.startsWith('spending-rule'))).toBe(false)
+    expect(rowsOf(unstyled(G_SEED))).toEqual(
+      Object.fromEntries(Object.entries(rowsOf(G_SEED)).map(([t, rows]) => [t, rows.filter((r) => !r.seat.startsWith('spending-rule'))])),
+    )
+  })
+
+  it('row 1: the rule, the hold figure on a one-figure plan in the drawer’s period, the Living expenses door (none read-only); its settings echo the draft', () => {
+    expect(seat(G_SEED, 'spending-rule').values).toEqual(['Guardrails'])
+    expect(seat(FC_SEED, 'spending-rule').values).toEqual(['Floor and Ceiling', 'Has to hold: $3,900 a month'])
+    const { holdFigureReal: _h, ...noHold } = FC_SEED
+    expect(seat(noHold as ScenarioDraft, 'spending-rule').values[1]).toBe('How much has to hold isn’t answered yet, so the rule isn’t worked out')
+    expect(seat(G_SEED, 'spending-rule').door).toEqual({ kind: 'drawer', target: { kind: 'living' }, label: 'Change it in Living expenses' })
+    expect(settingsRows(G_SEED, true, anchorOf(G_SEED), G_SEED).methodology.find((r) => r.seat === 'spending-rule')!.door).toBeUndefined()
+    const own = seat(gWith({ cutBeforeAge: 78, raiseBeforeAge: 83, cutSize: 0.12, raiseSize: 0.05, cutTriggerShare: 0.25, raiseTriggerShare: 0.15 }), 'spending-rule').lines.map(lineText)
+    expect(own).toContain('Your cut: before Alex turns 78, a cut of 12% each year the spending share is 25% higher than the savings share (more than 1.25 times it).')
+    expect(own).toContain(
+      'Your raise: before Alex turns 83, a raise of 5% each year the spending share is 15% lower than the savings share (less than 0.85 times it), and the share of your savings you draw that year is also 15% below where it started.',
+    )
+    expect(seat(gWith({ raiseTriggerShare: 0.15 }), 'spending-rule-guardrails').lines.map(lineText).join(' '), '2.4 reads the plan’s raise share').toContain('has to be 15% below where it started')
+    expect(seat({ ...FC_SEED, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0.1, upperShare: 0.3 } } as ScenarioDraft, 'spending-rule').lines.map(lineText)).toContain(
+      'Your limits: spending can go 10% below and 30% above what your plan sets for that year.',
+    )
+  })
+
+  // The record's measured figures (`seat-words-v3.md`'s list): row 1 carries none of them outside 1.9.
+  const MEASURED = ['58.91', '81.85', '6.64', '1,989', '1,104', '310', '67.03', '75.06', '97.85', '99.10', '88.05', '2.70', '2.90', '0.26', '2.05', '11.60', '6.85', '10.15', '2,074', '4,118', '7.10', '7.20', '8.10', '0.82', '225,755', '54,858', '15,218', '27,774', '6,491', '5,375', '750', '663', '585', '211', '95.94', '18.17', '0.05 to 0.08', '2.5 to 4.4', 'at least 16']
+  it('row 1 carries none of the record’s measured figures outside the steady market’s line (1.9); every measured figure prints exactly as the record gives it', () => {
+    for (const d of [G_SEED, FC_SEED, WORKING_G]) {
+      const own = seat(d, 'spending-rule').lines.map(lineText).filter((l) => l !== copy.settingsSpendRuleSteady).join(' ')
+      for (const m of MEASURED) expect(own, m).not.toContain(m)
+    }
+    const all = text(G_SEED)
+    for (const m of MEASURED) expect(all, m).toContain(m)
+    expect(copy.settingsSpendRuleSteady).toContain('about 0.4% a year at 60% stocks, under 0.1% near all stocks')
+  })
+
+  // The brief's table: each R5 row's line, so a row dropped later reds (on a couple with a budget, the skip on).
+  it('every R5 row has its line (R5a to R5t), R6, R7 and R9, R23', () => {
+    const g = text(G_SEED)
+    const table: [string, string][] = [
+      ['R5a', slots.settingsSpendRuleStarts(false)],
+      ['R5b', copy.settingsSpendRuleStartShare],
+      ['R5c', copy.settingsSpendRuleNeverMadeUp],
+      ['R5d', copy.settingsSpendRuleDrawCounts],
+      ['R5e', copy.settingsSpendRuleGuardrailsByYear],
+      ['R5e', copy.settingsSpendRuleFirstYearM],
+      ['R5e', copy.settingsSpendRuleLevelLimitsM],
+      ['R5f', slots.settingsSpendRuleRestart(true)],
+      ['R5f', copy.settingsSpendRuleRestartCost],
+      ['R5g', slots.settingsSpendRuleAgesCouple('Alex', false, 'Alex’s', 'Sam', 'Sam’s')],
+      ['R5h', copy.settingsSpendRuleStress],
+      ['R5i', copy.settingsSpendRuleLoss],
+      ['R5j', copy.settingsSpendRuleBothDue],
+      ['R5k', copy.settingsSpendRuleNoRestart],
+      ['R5l', slots.settingsSpendRuleEssentialsBound(false)],
+      ['R5m', copy.settingsSpendRuleRepeats],
+      ['R5n R5s R5t', copy.settingsSpendRuleCovered],
+      ['R5o', slots.settingsSpendRuleEnds('guardrails', true, false)],
+      ['R5p', slots.settingsSpendRuleCheck(true, false, '20')],
+      ['R5p', copy.settingsSpendRuleLaterYears],
+      ['R5p', copy.settingsSpendRuleIncome],
+      ['R5p', copy.settingsSpendRuleBetweenLimits],
+      ['R5q R5r', slots.settingsSpendRuleTypedShare(true)],
+      ['R6', slots.settingsSpendRuleLivingOnly(false)],
+      ['R7 R9', slots.settingsSpendRuleNeverAsksBudget('Guardrails', true)],
+      ['R23', slots.settingsSpendRuleShown('Guardrails')],
+    ]
+    for (const [id, line] of table) expect(g.split('\n'), id).toContain(line)
+  })
+
+  it('the order and the split: each measured paragraph follows its reading at once; 2.6 and 2.19 are one entry each; row 3 in its stated order', () => {
+    const g = seat(G_SEED, 'spending-rule-guardrails').lines.map(lineText)
+    const after = (reading: string, m: string) => expect(g[g.indexOf(reading) + 1], m.slice(0, 40)).toBe(m)
+    after(copy.settingsSpendRuleGuardrailsByYear, copy.settingsSpendRuleGuardrailsByYearM)
+    after(copy.settingsSpendRuleLaterYears, copy.settingsSpendRuleLaterYearsM)
+    after(copy.settingsSpendRuleStartShare, copy.settingsSpendRuleStartShareM)
+    after(copy.settingsSpendRuleDrawCounts, copy.settingsSpendRuleDrawCountsM)
+    after(copy.settingsSpendRuleLoss, copy.settingsSpendRuleLossM)
+    after(copy.settingsSpendRuleNeverMadeUp, copy.settingsSpendRuleNeverMadeUpM)
+    after(copy.settingsSpendRuleBothDue, copy.settingsSpendRuleBothDueM)
+    after(copy.settingsSpendRuleRepeats, copy.settingsSpendRuleRepeatsM)
+    after(copy.settingsSpendRuleCovered, copy.settingsSpendRuleCoveredM)
+    after(slots.settingsSpendRuleEssentialsBound(false), copy.settingsSpendRuleEssentialsBoundM)
+    after(slots.settingsSpendRuleRestart(true), copy.settingsSpendRuleRestartM)
+    after(copy.settingsSpendRuleRestartDiffers, copy.settingsSpendRuleRestartDiffersM)
+    for (const l of g.filter((x) => /^(The other way, measured:|Measured:)/.test(x))) expect(g.indexOf(l)).toBeGreaterThan(0)
+    expect(g.filter((l) => l.startsWith('Where income pays part of your spending')).length).toBe(1)
+    expect(g.filter((l) => l.includes('What the restart can cost you')).length).toBe(1)
+    expect(copy.settingsSpendRuleIncome.endsWith('where the earlier rule would not have.')).toBe(true)
+    expect(copy.settingsSpendRuleRestartCost.endsWith('The same trace against no restart at all was not run.')).toBe(true)
+    const f = seat(FC_SEED, 'spending-rule-floor-ceiling').lines.map(lineText)
+    expect(f.slice(1, 5)).toEqual([slots.settingsSpendRuleExample('34,000', '48,000', '68,000', '96,000', true), copy.settingsSpendRuleLevelLimitsM, copy.settingsSpendRuleFirstYearM, copy.settingsSpendRuleBetweenLimits])
+    expect(copy.settingsSpendRuleFirstYearM.startsWith('A wider other reading, measured:')).toBe(true)
+    // On a Guardrails plan row 3 opens with what Floor and Ceiling does (3.1); on a Floor and Ceiling plan row 2 with
+    // what Guardrails does, at its defaults (2.1).
+    expect(seat(G_SEED, 'spending-rule-floor-ceiling').lines.map(lineText)[0]).toBe(copy.settingsSpendRuleFloorCeilingDoes)
+    expect(seat(FC_SEED, 'spending-rule-guardrails').lines.map(lineText)[0]).toBe(
+      `${slots.settingsSpendRuleGuardrailsDoes(true, true, 'below')} At its starting settings: before age 80 a cut of 10% when the spending share is 20% higher than the savings share, before age 80 a raise of 10% when it is 20% lower, and the next year’s raise for inflation is skipped after a year your investments earn nothing or lose money.`,
+    )
+    expect(seat(FC_SEED, 'spending-rule-floor-ceiling').lines.map(lineText)[0]).toBe(slots.settingsSpendRuleLimitsEach(85, 120, false, 'couple'))
+  })
+
+  it('one figure against a budget: 1.4 to 1.6, 3.2’s added sentence, 3.6, and the essentials’ two names in 1.2, 1.3, 2.4 and 2.15', () => {
+    const one = text(WORKING_G)
+    const budget = text(G_SEED)
+    expect(one).toContain(slots.settingsSpendRuleLivingOnly(true))
+    expect(budget).toContain(slots.settingsSpendRuleLivingOnly(false))
+    expect(one).toContain(copy.settingsSpendRuleFolded)
+    expect(budget).not.toContain(copy.settingsSpendRuleFolded)
+    expect(one).toContain('Guardrails never asks you to spend less than the amount you said has to hold. Once one of you is on your own, that amount steps down the way the rest of your spending does: to 75% of it, with any out-of-pocket medical you entered kept whole. A future can still run out of money.')
+    expect(budget).toContain('Guardrails never asks you to spend less than the lines you marked essential, as your plan sets them for each year. Once one of you is on your own, the essential lines that step down are lower, and so is that limit. A future can still run out of money.')
+    expect(one).toContain('The amount that has to hold can keep what you actually spend above it.')
+    expect(budget).toContain('Your essentials can hold what you actually spend above it.')
+    expect(one).toContain('in every later year the amount that has to hold doesn’t hold it up.')
+    expect(budget).toContain('in every later year your essentials don’t hold it up.')
+    expect(one).toContain('And the amount that has to hold can stop a cut.')
+    expect(budget).toContain('And your essentials for the year a cut lands in can stop it.')
+    expect(one).toContain('never asks for less than the amount that has to hold in the year it lands in.')
+    expect(budget).toContain('never asks for less than your essentials for the year it lands in.')
+    expect(one).toContain('Your plan has one spending figure, so its living spending is level except in a year one of you is on your own (below).')
+    expect(budget).not.toContain('Your plan has one spending figure')
+    expect(text(FC_SEED)).toContain(
+      'In a year one of you is on your own, the least the rule spends is 85% of the survivor’s plan. At 75%, B9’s starting figure for what one of you spends on the costs that step down (you can change it in Living expenses), that is about 64% of your living spending together, unless the amount that has to hold stops the cut first.',
+    )
+    expect(budget).toContain('In a year one of you is on your own, the least the rule spends is 85% of the survivor’s plan, unless the essentials stop the cut first. With a budget, how that compares with what you spend together depends on which lines step down.')
+    expect(budget, '3.6’s last sentence absent on a Guardrails plan').not.toContain('The rule’s facts on Probability print your own figures.')
+    const fcBudget = { ...G_SEED, spendingStyle: { style: 'floor-and-ceiling', lowerShare: 0.15, upperShare: 0.2 } } as ScenarioDraft
+    expect(text(fcBudget), 'on a Floor and Ceiling plan with a budget').toContain('depends on which lines step down. The rule’s facts on Probability print your own figures.')
+  })
+
+  it('the hold answered against not answered (1.6); a non-default survivor share (1.6, 3.6)', () => {
+    const { holdFigureReal: _h, ...rest } = FC_SEED
+    expect(text(rest as ScenarioDraft)).toContain(
+      'Floor and Ceiling will never ask you to spend less than the amount you say has to hold. That isn’t answered yet, so the rule isn’t worked out; Living expenses asks it. A future can still run out of money.',
+    )
+    const ratio = { ...FC_SEED, survivorSpendingRatio: 0.8 } as ScenarioDraft
+    expect(text(ratio)).toContain('to 80% of it, with any out-of-pocket medical you entered kept whole.')
+    expect(text(ratio)).toContain('At 80%, your plan’s figure for what one of you spends on the costs that step down (you can change it in Living expenses), that is about 68% of your living spending together')
+  })
+
+  it('a couple against one person: 1.2’s clause, 1.3’s ages line and the repeat line’s clause, 2.4’s clause, 2.8, 2.16 to 2.19, 3.2, 3.6, 3.7', () => {
+    const couple = text(WORKING_G)
+    const one = text(onePerson(WORKING_G))
+    expect(couple).toContain('After one of you is left on your own, it is counted from where it stood then (the Guardrails row below).')
+    expect(one).not.toContain('After one of you is left on your own')
+    expect(couple).toContain('Those ages are Alex’s.')
+    expect(one).not.toContain('Those ages are')
+    expect(couple).toContain('unless the ages pass to the younger of you (above)')
+    expect(one).toContain('once the raise’s age is reached no new raise; cuts and raises already made stay in place.')
+    expect(couple).toContain('a loan’s last payment, or one of you being left on your own after the rule has started.')
+    expect(one).toContain('a loan’s last payment. The check compares shares')
+    expect(one).toContain(slots.settingsSpendRuleTypedShare(false))
+    expect(one).toContain(copy.settingsSpendRuleAgesOne)
+    for (const l of [slots.settingsSpendRuleRestart(true), copy.settingsSpendRuleRestartM, copy.settingsSpendRuleRestartDiffers, copy.settingsSpendRuleRestartDiffersM, copy.settingsSpendRuleRestartCost, copy.settingsSpendRuleNoRestart]) {
+      expect(couple, l.slice(0, 30)).toContain(l)
+      expect(one, l.slice(0, 30)).not.toContain(l)
+    }
+    expect(couple).toContain('The other way, measured: Alex’s age throughout: from 7.10 points lower to 0.05 higher, almost all of the fall on one test plan, where 2 counts fell. Sam’s age throughout: mixed, from 2.20 points lower to 3.65 higher; no count moved.')
+    expect(one).toContain('Your plan has one spending figure, so its living spending is level; the example and the measurements below are about plans whose spending changes by year.')
+    expect(one).not.toContain('In a year one of you is on your own, the least the rule spends')
+    expect(one).toContain('Your cut: before Alex turns 80')
+  })
+
+  it('still working against retired (1.1b, 1.3’s calculated start, 1.7); a typed starting share; a cut or a raise of 0; the skip off', () => {
+    expect(text(WORKING_G)).toContain('An earlier date with Guardrails than without it is not free')
+    expect(text(G_SEED)).toContain('A higher count with Guardrails than without it is not free')
+    expect(text(WORKING_G)).toContain(copy.settingsSpendRuleStartWorking)
+    expect(text(G_SEED)).toContain(copy.settingsSpendRuleStartRetired)
+    expect(text(WORKING_G)).toContain(slots.settingsSpendRuleStarts(true))
+    expect(text(G_SEED)).toContain(slots.settingsSpendRuleStarts(false))
+    expect(text(gWith({ startingRate: 0.045 }))).toContain('The rule starts from a share of your savings you chose: 4.5%. Take care with it:')
+    const zero = text(gWith({ cutSize: 0, raiseSize: 0 }))
+    expect(zero).toContain('Your plan’s Guardrails makes no cut.')
+    expect(zero).toContain('Your plan’s Guardrails makes no raise.')
+    const off = text(gWith({ skipInflationAfterLoss: false }))
+    expect(off).toContain('Your plan’s Guardrails never skips a raise for inflation.')
+    expect(off).not.toContain('though a raise for inflation can still be skipped')
+    expect(text(G_SEED)).toContain('the spending share stays where its last move left it, though a raise for inflation can still be skipped.')
+  })
+
+  it('Floor and Ceiling with other shares: 3.3’s dollars computed, the "above your plan" clause gone at a lower share of 50%', () => {
+    const fc = (lowerShare: number, upperShare: number) => ({ ...FC_SEED, spendingStyle: { style: 'floor-and-ceiling', lowerShare, upperShare } }) as ScenarioDraft
+    expect(text(fc(0.1, 0.3))).toContain(
+      'In that later year, B9’s limits are $36,000 and $52,000. Limits held level from the first year would be $72,000 and $104,000, which is above your plan even on a steady market.',
+    )
+    expect(text(fc(0.5, 0.3))).toContain('Limits held level from the first year would be $40,000 and $104,000. A year planned higher')
+    expect(text(fc(0.1, 0.3))).toContain('Each year, Floor and Ceiling keeps living spending between 90% and 130% of what your plan sets for that year.')
+  })
+
+  it('round 2: the fold. The plan’s own rule’s row open, the other’s closed with its always-shown sentence; row 1 never folded', () => {
+    const NOTE_FC = 'How B9 reads Floor and Ceiling, the spending style your plan doesn’t use, and what B9 measured: open this if you try it as a what-if.'
+    const NOTE_G = 'How B9 reads Guardrails, the spending style your plan doesn’t use, and what B9 measured: open this if you try it as a what-if.'
+    expect(seat(G_SEED, 'spending-rule-guardrails').fold).toEqual({ open: true })
+    expect(seat(G_SEED, 'spending-rule-floor-ceiling').fold).toEqual({ open: false, note: NOTE_FC })
+    expect(seat(FC_SEED, 'spending-rule-floor-ceiling').fold).toEqual({ open: true })
+    expect(seat(FC_SEED, 'spending-rule-guardrails').fold).toEqual({ open: false, note: NOTE_G })
+    for (const d of [G_SEED, FC_SEED]) expect(seat(d, 'spending-rule').fold, 'row 1 is never folded').toBeUndefined()
+    // Only these two rows fold anywhere on the page.
+    expect(allRows(G_SEED).filter((r) => r.fold !== undefined).map((r) => r.seat)).toEqual(['spending-rule-guardrails', 'spending-rule-floor-ceiling'])
+  })
+
+  it('round 2: the measured tone on exactly the measured paragraphs, typed on the entry (and every measured paragraph opens with its marking words)', () => {
+    const OPENS = /^(The other way, measured:|Measured:|A wider other reading, measured:)/
+    for (const d of [G_SEED, FC_SEED, WORKING_G, onePerson(G_SEED)]) {
+      for (const r of rowsFor(d)) {
+        for (const l of r.lines) {
+          const tone = typeof l === 'string' ? 'plain' : l.tone
+          expect(tone === 'measured', `${r.seat}: “${lineText(l).slice(0, 50)}”`).toBe(OPENS.test(lineText(l)))
+        }
+      }
+    }
+    // Not vacuous: the Guardrails row of a couple carries thirteen measured paragraphs, row 3 two.
+    expect(seat(G_SEED, 'spending-rule-guardrails').lines.filter((l) => typeof l !== 'string')).toHaveLength(13)
+    expect(seat(G_SEED, 'spending-rule-floor-ceiling').lines.filter((l) => typeof l !== 'string')).toHaveLength(2)
+  })
+
+  it('the bans, on every line of all three rows, over every branch', () => {
+    const drafts = [G_SEED, FC_SEED, WORKING_G, DEV_SEEDS.dateguardrails, onePerson(WORKING_G), onePerson(G_SEED), gWith({ skipInflationAfterLoss: false, startingRate: 0.04, cutSize: 0 })]
+    const BANS = [/RightCapital would/, /the two match/, /\bsafer\b/i, /\bfloor\b(?! and ceiling)/i, /only the markets/, /\bneutral\b/i, /\bon plan\b/, /about 0 of 10/, /typical future/, /\breadings\b/, /nothing left to measure/, /never takes spending below/i, /\b(death|dies|died|dead|widow\w*)\b/i]
+    for (const d of drafts) {
+      for (const line of text(d).split('\n')) for (const b of BANS) expect(line, `${b} in “${line.slice(0, 60)}”`).not.toMatch(b)
+    }
+    // Keys: no verdict or hedge prefix, never "survivor".
+    const keys = [...Object.keys(copy), ...Object.keys(slots)].filter((k) => k.startsWith('settingsSpendRule'))
+    expect(keys.length).toBeGreaterThan(50)
+    for (const k of keys) expect(k).not.toMatch(/survivor/i)
   })
 })

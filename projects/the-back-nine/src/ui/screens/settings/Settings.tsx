@@ -14,7 +14,7 @@ import type { Ref } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Button, PageFrame } from '../../kit'
 import { copy } from '../../copy'
-import type { SettingsDoor, SettingsRow, SettingsTab, SettingsView } from './settingsView'
+import { lineText, type SettingsDoor, type SettingsLine, type SettingsRow, type SettingsTab, type SettingsView } from './settingsView'
 
 export interface SettingsProps {
   readonly view: SettingsView
@@ -26,8 +26,39 @@ export interface SettingsProps {
   readonly onReview?: () => void
 }
 
+/** One plain line: a measured line (gap 9's U9, part B) in the page's quieter line style, the footnote's. */
+function Line({ line }: { readonly line: SettingsLine }) {
+  const measured = typeof line !== 'string'
+  return (
+    <p className={measured ? 'text-label text-stone-600' : 'text-body text-stone-600'} data-settings-line="" {...(measured ? { 'data-settings-measured': '' } : {})}>
+      {lineText(line)}
+    </p>
+  )
+}
+
 function Row({ row, onDoor }: { readonly row: SettingsRow; readonly onDoor: (door: SettingsDoor) => void }) {
   const nameId = `settings-${row.seat}`
+  const lines = row.lines.map((l) => <Line key={lineText(l)} line={l} />)
+  if (row.fold !== undefined) {
+    // A row folded under its name (gap 9's U9, part B): the app's one disclosure pattern, Tax Strategies' native
+    // <details> (Enter and Space toggle it; the page's focus ring is global). The name is the summary; a closed row's
+    // note sits outside, so it reads true open or closed.
+    return (
+      <section className="flex min-w-0 flex-col gap-2" data-assumption-seat={row.seat} aria-labelledby={nameId}>
+        <details open={row.fold.open} data-settings-fold={row.fold.open ? 'open' : 'closed'}>
+          <summary id={nameId} className="min-h-11 cursor-pointer py-2 text-intro font-regular text-stone-900" data-settings-summary="">
+            {row.name}
+          </summary>
+          <div className="flex flex-col gap-2 pt-2">{lines}</div>
+        </details>
+        {row.fold.note !== undefined ? (
+          <p className="text-body text-stone-600" data-settings-fold-note="">
+            {row.fold.note}
+          </p>
+        ) : null}
+      </section>
+    )
+  }
   return (
     <section className="flex min-w-0 flex-col gap-2" data-assumption-seat={row.seat} aria-labelledby={nameId}>
       <h3 id={nameId} className="text-intro font-regular text-stone-900">
@@ -43,11 +74,7 @@ function Row({ row, onDoor }: { readonly row: SettingsRow; readonly onDoor: (doo
           ))}
         </div>
       ) : null}
-      {row.lines.map((l) => (
-        <p key={l} className="text-body text-stone-600" data-settings-line="">
-          {l}
-        </p>
-      ))}
+      {lines}
       {row.door !== undefined ? (
         <div>
           <Button variant="secondary" size="sm" onClick={() => onDoor(row.door!)} data-settings-door={row.door.kind}>
